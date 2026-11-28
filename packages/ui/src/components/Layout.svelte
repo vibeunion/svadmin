@@ -43,7 +43,7 @@
   let shortcutsOpen = $state(false);
   let mobileMenuOpen = $state(false);
 
-  interface Props {
+  export interface LayoutProps {
     children: Snippet;
     title?: string;
     menu?: MenuItem[];
@@ -73,7 +73,7 @@
     onnotificationopen,
     showFullscreen = false,
     class: className = '',
-  }: Props = $props();
+  }: LayoutProps = $props();
   const layoutId = $props.id();
   const layoutScope = `svadmin-layout-${layoutId}`;
   const mainContentId = `${layoutScope}-main`;

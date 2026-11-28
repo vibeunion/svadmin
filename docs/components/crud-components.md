@@ -39,6 +39,38 @@ import { AutoTable } from '@svadmin/ui';
 
 Use `createResourceRenderers` from `@svadmin/ui/rendering` to validate and type existing cell, row-action, expanded-row and summary snippets against a resource contract. The existing dynamic component props remain compatible. See [Typed native Svelte rendering](../typed-rendering.md) for runtime boundaries and examples without TSX.
 
+## Table composition / 表格组合
+
+Keep `AutoTable` as the resource-backed CRUD boundary. When the page already
+owns its data, choose the smallest table surface instead of adding another
+mega-table API:
+
+| Need / 场景 | Component / 组件 |
+| --- | --- |
+| Resource query, permissions, filters, selection and CRUD actions / 资源查询、权限、筛选、选择和 CRUD 操作 | `AutoTable` |
+| Multi-level headers over an existing row array / 已有行数组的多级表头 | `GroupedTable` |
+| Hierarchy, selection, lazy children or tree keyboard navigation / 层级、选择、懒加载子节点或树键盘导航 | `TreeTable` |
+| Large, fixed-height read-only lists / 大数据量固定行高只读列表 | `VirtualTable` |
+
+```svelte
+<script lang="ts">
+  import { AutoTable, GroupedTable, TreeTable, VirtualTable } from '@svadmin/ui';
+</script>
+
+<!-- Keep resource-backed behavior in AutoTable. -->
+<AutoTable resourceName="orders" />
+
+<!-- Compose a static or already-loaded view with the narrowest surface. -->
+<GroupedTable {columns} {rows} rowKey={(row) => row.id} />
+<TreeTable data={treeRows} columns={treeColumns} primaryKey="id" />
+<VirtualTable items={largeRows} columns={virtualColumns} rowKey="id" scopeKey={tenantId} />
+```
+
+These components do not own the host query, authorization or persistence.
+`VirtualTable` requires stable row identities and fixed row height; `TreeTable`
+keeps selection and hierarchy in the supplied tree. For Lite/SSR pages, use
+server pagination or bounded data instead of assuming client virtualization.
+
 ---
 
 # AutoForm
