@@ -48,7 +48,7 @@ Current snapshot: **55 direct**, **13 alias**, **1 partial**, **0 missing**,
 | Collapse | `Collapse` | ✅ | aligned expansion behavior |
 | ColorPicker | `ColorPicker` | ✅ | |
 | Comment | `CommentThread`, alias `Comment` | 🔁 | |
-| ConfigProvider | `ConfigProvider` | ✅ | Size, density, direction, and locale. `componentDefaults` is read only by Button, EmptyState, and ListPagination. `getPopupContainer` receives the trigger or anchor for overlays. Not reference prop/event compatibility |
+| ConfigProvider | `ConfigProvider` | ✅ | Size, density, direction, and locale. Typed `componentDefaults` is limited to Button, EmptyState, and ListPagination; `getPopupContainer` receives the trigger or anchor for overlays. Not reference prop/event compatibility |
 | DatePicker | `DatePicker`, `DateRangePicker`, `DateTimePicker` | ✅ | |
 | Descriptions | `DescriptionList`, alias `Descriptions` | 🔁 | |
 | Divider | `Separator`, alias `Divider` | ✅ | |
@@ -258,8 +258,8 @@ server rendering from throwing when a portal resolves its container, and passes
 the trigger or anchor node into `getPopupContainer` for Popover, Dialog, Sheet,
 and Tooltip. Dropdown already passed its source node.
 
-`componentDefaults` is not a blanket prop map. The keys that components read
-today are:
+`componentDefaults` is not a blanket prop map. Its public type only accepts the
+keys that components read today:
 
 | Map key | Component | Examples |
 | --- | --- | --- |
