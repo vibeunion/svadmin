@@ -22,29 +22,9 @@ import { AppearanceSettings, Avatar, Badge, Button, Checkbox, Grid, Input, JsonS
   import { untrack } from 'svelte';
   import type { FormStep } from '@svadmin/ui/components/StepForm.svelte';
   import type { JsonSchemaFormSchema } from '@svadmin/ui';
+  import { templateRoutes } from './template-routes';
 
-  const navItems = [
-    { id: 'workplace', label: 'Workplace' },
-    { id: 'monitor', label: 'Monitor' },
-    { id: 'analysis', label: 'Analysis' },
-    { id: 'analysis-multi', label: 'Multi-dimension' },
-    { id: 'search-table', label: 'Search table' },
-    { id: 'card-list', label: 'Card list' },
-    { id: 'group-form', label: 'Group form' },
-    { id: 'step-form', label: 'Step form' },
-    { id: 'advanced-form', label: 'Advanced form' },
-    { id: 'schema-form', label: 'Schema form' },
-    { id: 'basic-detail', label: 'Basic detail' },
-    { id: 'advanced-detail', label: 'Advanced detail' },
-    { id: 'profile', label: 'Profile' },
-    { id: 'user-info', label: 'User info' },
-    { id: 'user-settings', label: 'User settings' },
-    { id: 'result', label: 'Result' },
-    { id: 'result-error', label: 'Result error' },
-    { id: 'exception', label: 'Exception 403' },
-    { id: 'exception-404', label: 'Exception 404' },
-    { id: 'exception-500', label: 'Exception 500' },
-  ];
+  const navItems = templateRoutes.map(({ id, label }) => ({ id, label }));
   let { route = '/templates', standalone = false }: { route?: string; standalone?: boolean } = $props();
   const routeTemplate = untrack(() => route.split('/').filter(Boolean).pop() ?? (typeof window === 'undefined' ? '' : window.location.hash.split('?')[0]?.split('/').filter(Boolean).pop()) ?? '');
   let active = $state<string>(untrack(() => navItems.some((item) => item.id === routeTemplate) ? routeTemplate : 'workplace'));

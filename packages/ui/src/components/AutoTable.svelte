@@ -110,7 +110,7 @@
   const i18n = useTranslation();
 
   // ─── Props with Snippet composability ─────────────────────────
-  interface Props {
+  export interface AutoTableProps {
     resourceName: string;
     /** 嵌入仪表盘的多个表格应关闭 URL 同步，避免互相覆盖筛选与分页。 */
     syncWithLocation?: boolean;
@@ -213,7 +213,7 @@
     exportFormat = 'csv',
     exportMaxItemCount,
     detailWorkspace,
-  }: Props = $props();
+  }: AutoTableProps = $props();
 
   let densityOverride = $state<'compact' | 'comfortable' | undefined>(undefined);
   let tableRegion = $state<HTMLElement | undefined>(undefined);

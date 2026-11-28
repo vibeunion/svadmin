@@ -117,6 +117,7 @@ Current snapshot: **55 direct**, **13 alias**, **1 partial**, **0 missing**,
 | Form / Group | `/templates/group-form` | ✅ | |
 | Form / Step | `/templates/step-form` | ✅ | |
 | Form / Advanced | `/templates/advanced-form` | ✅ | |
+| Form / Schema | `/templates/schema-form` | ⚠️ | `JsonSchemaForm` covers declarative layout, conditional visibility and derived fields; it intentionally does not copy `Form.Item` |
 | Profile / Basic | `/templates/profile` | ✅ | Public-profile composition |
 | Detail / Basic and advanced | `/templates/basic-detail`, `/templates/advanced-detail` | ✅ | |
 | Result / Success | `/templates/result` | ✅ | |

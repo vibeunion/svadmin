@@ -39,7 +39,7 @@
 
   const i18n = useTranslation();
 
-  interface Props {
+  export interface AutoFormProps {
     resourceName: string;
     rendering?: ResourceRendering | undefined;
     id?: string | number | undefined;
@@ -103,7 +103,7 @@
     draftFields,
     onDraftChange,
     autoSave,
-  }: Props = $props();
+  }: AutoFormProps = $props();
   const navigation = useNavigation();
   const context = captureAdminContext();
   const binding = useResourceContract(() => resourceName);
@@ -288,7 +288,7 @@
   }
 
   let lastDraftScope: typeof scope | undefined;
-  let lastDraftCallback: Props['onDraftChange'];
+  let lastDraftCallback: AutoFormProps['onDraftChange'];
   let lastDraftSignature: string | undefined;
   $effect(() => {
     const origin = scope;
