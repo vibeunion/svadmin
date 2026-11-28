@@ -16,6 +16,8 @@
     suffix?: string | undefined;
     /** 辅助副标题或时间跨度，如 "近 30 天"、"统计周期: Q3" */
     subtitle?: string | undefined;
+    /** 限制副标题最大显示行数并保留固定高度（多列看板对齐防挤占，悬停仍显示完整文本） */
+    subtitleLines?: number | undefined;
     /** 上一期数值，若提供则自动使用 TrendIndicator 计算并展示同环比 */
     prevValue?: number | undefined;
     /** 同环比前缀，如 "YoY" 或 "环比" */
@@ -48,6 +50,7 @@
     prefix = '',
     suffix = '',
     subtitle,
+    subtitleLines,
     prevValue,
     trendPrefix = '环比',
     reverseTrendColor = false,
@@ -122,7 +125,7 @@
 <div
   data-svadmin-component="KpiCard"
   class={cn(
-    'relative flex flex-col justify-between rounded-md border p-5 shadow-xs transition-all hover:shadow-sm',
+    'relative flex h-full flex-col justify-between rounded-md border p-5 shadow-xs transition-all hover:shadow-sm',
     alertClasses,
     className
   )}
@@ -150,7 +153,25 @@
           {/if}
         </div>
         {#if subtitle}
-          <p class="text-xs text-muted-foreground" title={subtitle}>{subtitle}</p>
+          {@const clampClass =
+            subtitleLines === 1
+              ? 'line-clamp-1'
+              : subtitleLines === 2
+                ? 'line-clamp-2'
+                : subtitleLines === 3
+                  ? 'line-clamp-3'
+                  : subtitleLines && subtitleLines >= 4
+                    ? 'line-clamp-4'
+                    : ''}
+          <p
+            class={cn('text-xs text-muted-foreground leading-relaxed', clampClass)}
+            style={subtitleLines && subtitleLines > 0
+              ? `min-height:${(subtitleLines * 1.45).toFixed(2)}em;`
+              : undefined}
+            title={subtitle}
+          >
+            {subtitle}
+          </p>
         {/if}
       </div>
 

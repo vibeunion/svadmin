@@ -103,4 +103,23 @@ describe('KpiCard Component', () => {
     const valueRow = getByText('发酵期').parentElement;
     expect(valueRow?.className).toContain('whitespace-nowrap');
   });
+
+  it('stretches to full grid height and clamps subtitle when subtitleLines is set', () => {
+    const longSub = '核心龙≤3只 · 单票≤35% (主题≤35%) · 综合拟配 0% · 超长说明文字测试';
+    const { container, getByText } = render(KpiCard, {
+      props: {
+        title: '策略目标仓位',
+        value: '50%–70%',
+        subtitle: longSub,
+        subtitleLines: 2,
+      },
+    });
+
+    const root = container.querySelector('[data-svadmin-component="KpiCard"]');
+    expect(root?.className).toContain('h-full');
+    const subEl = getByText(longSub);
+    expect(subEl.getAttribute('title')).toBe(longSub);
+    expect(subEl.className).toContain('line-clamp-2');
+    expect(subEl.getAttribute('style')).toContain('min-height: 2.90em');
+  });
 });
