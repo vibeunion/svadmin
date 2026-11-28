@@ -1,6 +1,6 @@
 # Component / Pro parity audit
 
-Status date: 2026-11-01
+Status date: 2026-11-29
 
 This audit compares the current `@svadmin/ui` surface with:
 
@@ -216,7 +216,7 @@ tracked separately so the route/component coverage remains honest.
 
 | Area | Reference behavior | Current svadmin surface | Next action |
 | --- | --- | --- | --- |
-| Table | Selection, expandable rows, tree data and virtualization in one table API | Split across `AutoTable`, `TreeTable`, `VirtualTable`, `GroupedTable` | Keep the split; add composition examples instead of a mega-table |
+| Table | Selection, expandable rows, tree data and virtualization in one table API | Split across `AutoTable`, `TreeTable`, `VirtualTable`, `GroupedTable` | Composition examples now cover flat, grouped, tree and virtual modes; keep the split instead of adding a mega-table |
 | Upload | Drag/drop, directory upload, custom request | `FileUpload` has drag/drop, progress, cancel and retry | Directory upload remains host-owned |
 | Select | Remote search and virtualized option list | Native `Select` plus `ComboboxField` with remote search/virtualization | Prefer `ComboboxField` for large remote lists |
 | ConfigProvider | Reference defaults cascade into every component's props and events | `componentSize` / `density` reach Button, Input, Select, Badge, and Tag. `componentDefaults` is read only by Button (`Button`), EmptyState (`Empty`), and ListPagination (`Pagination`). `getPopupContainer(node)` receives the trigger or anchor for Dropdown, Popover, Dialog, Sheet, and Tooltip | Do not treat `componentDefaults` as a general prop injector. Do not extend it to Input, Select, Badge, or Tag unless that wiring is trivial and tested. Do not claim full reference component API compatibility |
@@ -242,6 +242,8 @@ tracked separately so the route/component coverage remains honest.
   center and tabbed settings compositions.
 - Added `contentPercentage`, `chat` and `comparison` slots plus their gallery
   demos and E2E checks.
+- Added a SearchTable gallery switcher that demonstrates flat, grouped, tree
+  and virtual table composition without changing the public API.
 - Added `Alert` closable state and `Notification` top/bottom-left/right
   placement support.
 - Added Refine router and i18n provider adapters, completing the Refine-style

@@ -69,6 +69,22 @@ remain in `FilterToolbar`.
 | `rowActions` | `Snippet?` | frequent row actions |
 | `emptyState` | `Snippet?` | initial or filtered-empty content |
 
+### Choosing a table surface
+
+`AutoTable` is the resource-backed CRUD boundary. For data that the page
+already owns, compose the narrowest table component:
+
+| Need | Surface |
+| --- | --- |
+| Resource queries, permissions, filters, selection and CRUD actions | `AutoTable` |
+| Multi-level headers over loaded rows | `GroupedTable` |
+| Hierarchy, selection and lazy children | `TreeTable` |
+| Large fixed-height read-only lists | `VirtualTable` |
+
+Do not merge these into one mega-table API. `VirtualTable` requires stable row
+keys and fixed row height; `TreeTable` owns only the supplied hierarchy. The
+host still owns queries, authorization and persistence.
+
 ## CreatePage
 
 ```svelte

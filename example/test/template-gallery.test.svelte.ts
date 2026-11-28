@@ -80,6 +80,23 @@ describe('template gallery interactions', () => {
     expect(screen.getByRole('cell', { name: 'Northwind renewal' })).toBeTruthy();
   });
 
+  it('switches between composed table surfaces', async () => {
+    render(TemplateGalleryPage);
+    await openTemplate('Search table');
+    expect(screen.getByRole('table', { name: 'Records' })).toBeTruthy();
+
+    await fireEvent.click(screen.getByRole('radio', { name: 'Grouped' }));
+    expect(screen.getByRole('table', { name: 'Records' })).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'Summary' })).toBeTruthy();
+
+    await fireEvent.click(screen.getByRole('radio', { name: 'Tree' }));
+    expect(screen.getByRole('treegrid', { name: 'Record hierarchy' })).toBeTruthy();
+
+    await fireEvent.click(screen.getByRole('radio', { name: 'Virtual' }));
+    expect(screen.getByRole('table', { name: 'Virtual records' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Virtual records' })).toBeTruthy();
+  });
+
   it('adds a card from the card list', async () => {
     render(TemplateGalleryPage);
     await openTemplate('Card list');

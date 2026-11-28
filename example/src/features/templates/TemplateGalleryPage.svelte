@@ -1,6 +1,33 @@
 <!-- // @vibe-escape: Level 3 Headless / showcase template gallery layout composition -->
 <script lang="ts">
-import { AppearanceSettings, Avatar, Badge, Button, Checkbox, Grid, Input, JsonSchemaForm, ListPagination, Menu, NotificationsSettings, PageHeader, ProfilePage, SecuritySettings, SegmentedControl, Statistic, Steps, Textarea, Timeline, TwoFactorStepper } from '@svadmin/ui';
+  import {
+    AppearanceSettings,
+    Avatar,
+    Badge,
+    Button,
+    Checkbox,
+    Grid,
+    GroupedTable,
+    Input,
+    JsonSchemaForm,
+    ListPagination,
+    Menu,
+    NotificationsSettings,
+    PageHeader,
+    ProfilePage,
+    SecuritySettings,
+    SegmentedControl,
+    Statistic,
+    Steps,
+    Textarea,
+    Timeline,
+    TreeTable,
+    TwoFactorStepper,
+    VirtualTable,
+    type TableColumn,
+    type TreeTableColumn,
+    type VirtualTableColumn,
+  } from '@svadmin/ui';
   import {
     AdvancedDetailTemplate,
     AdvancedFormTemplate,
@@ -57,6 +84,14 @@ import { AppearanceSettings, Avatar, Badge, Button, Checkbox, Grid, Input, JsonS
     { value: 'product' as const, label: 'Product' },
     { value: 'channel' as const, label: 'Channel' },
   ];
+  type TableMode = 'flat' | 'grouped' | 'tree' | 'virtual';
+  let tableMode = $state<TableMode>('flat');
+  const tableModeOptions = [
+    { value: 'flat' as const, label: 'Flat' },
+    { value: 'grouped' as const, label: 'Grouped' },
+    { value: 'tree' as const, label: 'Tree' },
+    { value: 'virtual' as const, label: 'Virtual' },
+  ];
   let cardScope = $state<'all' | 'quality' | 'service'>('all');
   const cardScopeOptions = [
     { value: 'all' as const, label: 'All cards' },
@@ -79,11 +114,40 @@ import { AppearanceSettings, Avatar, Badge, Button, Checkbox, Grid, Input, JsonS
     { id: 'a2', title: 'Review requested for invoice batch', time: '10:05', tone: 'warning' as const },
     { id: 'a3', title: 'New member joined the workspace', time: '11:30', tone: 'info' as const },
   ];
-  let records = $state([
+  interface GalleryRecord {
+    id: string;
+    name: string;
+    owner: string;
+    status: string;
+    amount: string;
+  }
+  let records = $state<GalleryRecord[]>([
     { id: 'r1', name: 'Northwind renewal', owner: 'Avery Chen', status: 'In review', amount: '$12,400' },
     { id: 'r2', name: 'Harbor onboarding', owner: 'Mina Park', status: 'Approved', amount: '$8,900' },
     { id: 'r3', name: 'Atlas expansion', owner: 'Noah Silva', status: 'Draft', amount: '$21,300' },
   ]);
+  const groupedTableColumns: TableColumn<GalleryRecord>[] = [
+    { key: 'name', title: 'Record' },
+    { key: 'owner', title: 'Owner' },
+    {
+      key: 'summary',
+      title: 'Summary',
+      children: [
+        { key: 'amount', title: 'Amount', align: 'right' },
+        { key: 'status', title: 'Status' },
+      ],
+    },
+  ];
+  const treeTableColumns: TreeTableColumn[] = [
+    { key: 'name', label: 'Record', sortable: true },
+    { key: 'owner', label: 'Owner', sortable: true },
+    { key: 'status', label: 'Status' },
+  ];
+  const virtualTableColumns: VirtualTableColumn[] = [
+    { key: 'name', label: 'Record' },
+    { key: 'owner', label: 'Owner' },
+    { key: 'status', label: 'Status' },
+  ];
   let searchQuery = $state('');
   let ownerQuery = $state('');
   let formName = $state('');
@@ -186,6 +250,29 @@ import { AppearanceSettings, Avatar, Badge, Button, Checkbox, Grid, Input, JsonS
   const pagedRecords = $derived(filteredRecords.slice((currentRecordPage - 1) * recordPageSize, currentRecordPage * recordPageSize));
   const recordRangeStart = $derived(filteredRecords.length === 0 ? 0 : (currentRecordPage - 1) * recordPageSize + 1);
   const recordRangeEnd = $derived(Math.min(currentRecordPage * recordPageSize, filteredRecords.length));
+  const treeRecords = $derived<Record<string, unknown>[]>(filteredRecords.length === 0 ? [] : [
+    {
+      id: 'operations',
+      name: 'Operations',
+      owner: 'Team',
+      status: 'Group',
+      children: filteredRecords.slice(0, 2),
+    },
+    {
+      id: 'finance',
+      name: 'Finance',
+      owner: 'Team',
+      status: 'Group',
+      children: filteredRecords.slice(2),
+    },
+  ].filter((group) => Array.isArray(group.children) && group.children.length > 0));
+  const virtualRecords = $derived<Record<string, unknown>[]>(
+    filteredRecords.flatMap((record) => Array.from({ length: 8 }, (_, index) => ({
+      ...record,
+      id: `virtual-${record.id}-${index + 1}`,
+      name: `${record.name} #${index + 1}`,
+    }))),
+  );
 
   let recordFilter = $state('');
   // 筛选词变化时回到第一页。首次运行只记录当前筛选，不打断用户翻页。
@@ -322,6 +409,39 @@ import { AppearanceSettings, Avatar, Badge, Button, Checkbox, Grid, Input, JsonS
             <span role="cell">{record.name}</span><span role="cell">{record.owner}</span><span role="cell">{record.amount}</span><span role="cell">{record.status}</span>
           </div>
         {/each}
+      </div>
+    {/snippet}
+    {#snippet searchTable()}
+      <div class="svadmin-template-gallery__stack">
+        <div class="svadmin-template-gallery__dimensions">
+          <span>Table mode</span>
+          <SegmentedControl options={tableModeOptions} bind:value={tableMode} ariaLabel="Table mode" />
+        </div>
+        {#if tableMode === 'flat'}
+          {@render table()}
+        {:else if tableMode === 'grouped'}
+          <p class="svadmin-template-gallery__empty" role="status">{filteredRecords.length === 0 ? 'No matching records. Adjust the search or create one.' : `${filteredRecords.length} matching records`}</p>
+          <GroupedTable columns={groupedTableColumns} rows={pagedRecords} rowKey={(row) => row.id} caption="Records" />
+        {:else if tableMode === 'tree'}
+          <p class="svadmin-template-gallery__empty" role="status">{filteredRecords.length === 0 ? 'No matching records. Adjust the search or create one.' : `${filteredRecords.length} matching records`}</p>
+          <TreeTable
+            data={treeRecords}
+            columns={treeTableColumns}
+            primaryKey="id"
+            childrenKey="children"
+            ariaLabel="Record hierarchy"
+          />
+        {:else}
+          <p class="svadmin-template-gallery__empty" role="status">{filteredRecords.length === 0 ? 'No matching records. Adjust the search or create one.' : `${filteredRecords.length} matching records`}</p>
+          <VirtualTable
+            items={virtualRecords}
+            columns={virtualTableColumns}
+            rowKey="id"
+            scopeKey={tableMode}
+            ariaLabel="Virtual records"
+            height={240}
+          />
+        {/if}
       </div>
     {/snippet}
     {#snippet charts()}
@@ -568,7 +688,7 @@ import { AppearanceSettings, Avatar, Badge, Button, Checkbox, Grid, Input, JsonS
     {:else if active === 'analysis-multi'}
       <MultiDimensionAnalysisTemplate title="Multi-dimension analysis" description="Compare regions, products and channels with the same metric definitions" actions={actions} dimensions={dimensions} metrics={metrics} chart={charts} breakdown={list} insights={activity} footer={footer} />
     {:else if active === 'search-table'}
-      <SearchTableTemplate title="Search records" description="Composable filters with result summary" actions={actions} filters={filters} bulkActions={bulkActions} metrics={metrics} table={table} pagination={pagination} footer={footer} />
+      <SearchTableTemplate title="Search records" description="Composable filters with result summary" actions={actions} filters={filters} bulkActions={bulkActions} metrics={metrics} table={searchTable} pagination={pagination} footer={footer} />
     {:else if active === 'card-list'}
       <CardListTemplate title="Resource library" description="Browse reusable workspace assets" actions={actions} tabs={cardTabs} filters={filters} addCard={addCard} items={cards} footer={footer} />
     {:else if active === 'group-form'}
