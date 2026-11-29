@@ -179,6 +179,21 @@ compositions stay in the UI layer.
   validation stay with the host or UI layer.
 - Trigger/Portal remain internal, matching Refine's UI-kit boundary.
 
+## Boundary map: use these native entry points
+
+This is the short migration map for the five deliberate Arco boundary areas.
+Each row names the supported svadmin entry point and the contract that remains
+with the host. The map is intentionally separate from the generated component
+matrix and API-depth candidates below.
+
+| Area | Native entry point | Covered capability | Explicit boundary |
+| --- | --- | --- | --- |
+| Directory upload | `@svadmin/lite/components/compatibility/LiteDirectoryUpload.svelte` | Directory selection, multiple files, ZIP fallback | Lite-only; SPA `FileUpload` does not add directory mode. Paths, permissions, server validation, and persistence stay host-owned |
+| Time zones / business calendars | `DateTimeInput`, `DateRangeInput`, `FieldRenderer.dateInput` | Instant values, configured time zone, DST disambiguation, disabled dates, presets | No workday, schedule, recurrence, or complex calendar engine. Host rules and server revalidation are required |
+| Modal / Drawer / Dropdown | `Dialog`, `Sheet`, `DropdownMenu` plus `Modal` / `Drawer` / `Dropdown` aliases | Overlay and form compositions | Namespace aliases are not Arco compound APIs; do not add `Modal.confirm` or equivalent call-shape shims |
+| `Form.Item` | `AutoForm`, `JsonSchemaForm`, `StepForm`, `FormDependency` | Schema-first fields, dependencies, conditional layout and submission lifecycle | `Form.Item` is intentionally not public; keep one schema/form validation owner |
+| Portal / Trigger | High-level overlays + `ConfigProvider.getPopupContainer` | Popup placement and host container selection | Portal/Trigger primitives are internal implementation details, not public entry points |
+
 ## Classification standard
 
 Lite parity entries follow one published rule set, not per-entry judgement:

@@ -176,6 +176,20 @@ svadmin 将外部企业 UI 方案作为覆盖范围和交互行为的参考，�
 | `Layout` / `ProLayout` | `Layout` + `AppShellPage` + `PageContainer` | 导航模式、页面标题、标签页、主题、语言和响应式工作区 | 不复制 ProLayout 的菜单数据结构和运行时上下文 |
 | 页面模板 / Result / Exception | `@svadmin/ui` templates + `PagePattern` | 工作台、分析、详情、结果和 403/404/500 恢复路径 | 模板只负责组合壳，数据、权限和持久化由宿主负责 |
 
+### 五个边界的直接入口
+
+> **迁移先看这里：** 下面的能力都有 svadmin 原生入口，但不是 Arco
+> React/Pro 的 API 兼容层。按“入口”接入，按“限制”分配宿主责任；不要把
+> Arco 的调用形状直接替换过来。
+
+| 领域 | svadmin 入口 | 已覆盖能力 | 明确限制 / 宿主责任 |
+| --- | --- | --- | --- |
+| 目录上传 | `@svadmin/lite/components/compatibility/LiteDirectoryUpload.svelte` | `webkitdirectory` / `directory`、多文件选择和 ZIP fallback | 仅 Lite 目录增强；SPA `FileUpload` 不内置目录模式。目录路径、权限、服务端安全校验和持久化由宿主负责 |
+| 时区 / 业务日历 | `DateTimeInput`、`DateRangeInput`；资源字段使用 `FieldRenderer.dateInput` | `timeZone`、`valueMode="instant"`、DST `disambiguation`、`disabledDate`、`presets` | 不提供工作日历、排班、递归规则或复杂日历面板。业务规则由宿主提供，服务端必须按同一时区和规则重新校验 |
+| Modal / Drawer / Dropdown | `Dialog`、`Sheet`、`DropdownMenu`；别名 `Modal`、`Drawer`、`Dropdown`；业务组合 `ModalForm` / `DrawerForm` | 对话框、抽屉、菜单及表单工作流 | 是命名空间别名，不是 Arco compound API；不承诺 `Modal.confirm` 或 Arco `Dropdown` 的调用形状 |
+| `Form.Item` | `AutoForm`、`JsonSchemaForm`、`StepForm`、`FormDependency` | Schema 字段、依赖联动、条件显示、错误总览、自动保存和未保存保护 | 不提供 `Form.Item` 复合 API；校验与提交由 schema / 表单契约统一负责 |
+| Portal / Trigger | 高层浮层组件 + `ConfigProvider.getPopupContainer` | 可配置浮层挂载容器，回调可拿到触发器或锚点 | `PopupPortal`、`Dialog.Trigger` 等是内部实现，不是独立公共原语；不要直接依赖内部文件 |
+
 这些入口保持 svadmin 原生 API，不新增兼容别名。需要扩展时优先使用
 snippet、`PagePattern` 和公共 Props 类型，而不是复制另一套页面壳。
 
