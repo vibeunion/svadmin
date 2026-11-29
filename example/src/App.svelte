@@ -22,7 +22,7 @@
   import LazyWorkspaceDock from './components/LazyWorkspaceDock.svelte';
   import LazyTemplateGallery from './components/LazyTemplateGallery.svelte';
   import LazyTemplatePage from './components/LazyTemplatePage.svelte';
-  import { templateRoutes } from './features/templates/template-routes';
+  import { templateRoutes } from './features/templates';
 
   // DesignPrinciplesPage and other showcase resources are lazy-loaded via LazyResourcePage
   registerExampleMenuTranslations();
