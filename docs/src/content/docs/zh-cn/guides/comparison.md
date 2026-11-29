@@ -1,6 +1,6 @@
 ---
-title: 框架对比
-description: svadmin 与 Refine、React Admin、AdminJS 以及后端一体化平台的对比
+title: 框架与企业 UI 对比
+description: svadmin 与 Arco Design、Arco Pro、Refine、React Admin、AdminJS 以及后端一体化平台的对比
 ---
 
 svadmin 是面向 Svelte 5 的 Headless 管理后台框架。Refine 是最接近的架构同类：
@@ -10,6 +10,9 @@ svadmin 是面向 Svelte 5 的 Headless 管理后台框架。Refine 是最接近
 
 版本背景：本页按 Refine 5、React Admin 5、AdminJS 7 和 svadmin 的 Svelte 5
 产品线描述。各项目版本迭代较快，做决策前请以官方文档为准。
+
+Arco Design 与 Arco Pro 在本文中作为企业 UI 组件和页面工作流的参考对象，
+用于检查能力覆盖与交互边界，不代表 svadmin 提供 Arco 的运行时或 API 兼容层。
 
 ## 框架总览
 
@@ -160,6 +163,35 @@ Schema、API 和管理界面打包在一起。需要整套栈时选它们；后�
 - **你需要完整类型安全** — `ResourceTypeMap` + Elysia/Drizzle 推导。
 - **你想在管理面板内集成 AI** — ChatProvider、AgentProvider、工具审批门控和
   MCP 网关都是独立包。
+
+### 与 Arco Design / Arco Pro 的对齐方式
+
+svadmin 将外部企业 UI 方案作为覆盖范围和交互行为的参考，不复制其运行时、
+品牌视觉或组件命名。当前对齐重点是三条可复用工作流：
+
+| Arco / Arco Pro 参考面 | svadmin 原生入口 | 对齐内容 | 明确不兼容 |
+| --- | --- | --- | --- |
+| `Table` / `ProTable` | `AutoTable` + `QueryFilter` | 查询、筛选、列设置、保存视图、批量操作、导出和详情抽屉 | 不复制 `columns`、`request`、`actionRef` 等 React 调用形状 |
+| `Form` / `ProForm` | `AutoForm` + `FormDependency` | Schema 字段、依赖联动、错误总览、上传、自动保存和未保存保护 | 不提供 `Form.Item` 复合 API；校验由 schema 和表单契约负责 |
+| `Layout` / `ProLayout` | `Layout` + `AppShellPage` + `PageContainer` | 导航模式、页面标题、标签页、主题、语言和响应式工作区 | 不复制 ProLayout 的菜单数据结构和运行时上下文 |
+| 页面模板 / Result / Exception | `@svadmin/ui` templates + `PagePattern` | 工作台、分析、详情、结果和 403/404/500 恢复路径 | 模板只负责组合壳，数据、权限和持久化由宿主负责 |
+
+### 五个边界的直接入口
+
+> **迁移先看这里：** 下面的能力都有 svadmin 原生入口，但不是 Arco
+> React/Pro 的 API 兼容层。按“入口”接入，按“限制”分配宿主责任；不要把
+> Arco 的调用形状直接替换过来。
+
+| 领域 | svadmin 入口 | 已覆盖能力 | 明确限制 / 宿主责任 |
+| --- | --- | --- | --- |
+| 目录上传 | `@svadmin/lite/components/compatibility/LiteDirectoryUpload.svelte` | `webkitdirectory` / `directory`、多文件选择和 ZIP fallback | 仅 Lite 目录增强；SPA `FileUpload` 不内置目录模式。目录路径、权限、服务端安全校验和持久化由宿主负责 |
+| 时区 / 业务日历 | `DateTimeInput`、`DateRangeInput`；资源字段使用 `FieldRenderer.dateInput` | `timeZone`、`valueMode="instant"`、DST `disambiguation`、`disabledDate`、`presets` | 不提供工作日历、排班、递归规则或复杂日历面板。业务规则由宿主提供，服务端必须按同一时区和规则重新校验 |
+| Modal / Drawer / Dropdown | `Dialog`、`Sheet`、`DropdownMenu`；别名 `Modal`、`Drawer`、`Dropdown`；业务组合 `ModalForm` / `DrawerForm` | 对话框、抽屉、菜单及表单工作流 | 是命名空间别名，不是 Arco compound API；不承诺 `Modal.confirm` 或 Arco `Dropdown` 的调用形状 |
+| `Form.Item` | `AutoForm`、`JsonSchemaForm`、`StepForm`、`FormDependency` | Schema 字段、依赖联动、条件显示、错误总览、自动保存和未保存保护 | 不提供 `Form.Item` 复合 API；校验与提交由 schema / 表单契约统一负责 |
+| Portal / Trigger | 高层浮层组件 + `ConfigProvider.getPopupContainer` | 可配置浮层挂载容器，回调可拿到触发器或锚点 | `PopupPortal`、`Dialog.Trigger` 等是内部实现，不是独立公共原语；不要直接依赖内部文件 |
+
+这些入口保持 svadmin 原生 API，不新增兼容别名。需要扩展时优先使用
+snippet、`PagePattern` 和公共 Props 类型，而不是复制另一套页面壳。
 
 ## 什么时候选 Refine
 

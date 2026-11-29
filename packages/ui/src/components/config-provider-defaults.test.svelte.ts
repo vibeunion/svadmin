@@ -57,4 +57,22 @@ describe('ConfigProvider app defaults', () => {
     expect(view.container.querySelector('[data-testid="popup-b"]')?.contains(moved ?? null)).toBe(true);
     expect(view.container.querySelector('[data-testid="popup-a"]')?.contains(moved ?? null)).toBe(false);
   });
+
+  it('keeps explicit component props ahead of provider defaults', () => {
+    render(Host, {
+      componentDefaults: {
+        Button: { variant: 'outline', size: 'lg' },
+        Empty: { title: 'Provider empty' },
+        Pagination: { showJumper: true },
+      },
+      buttonVariant: 'secondary',
+      emptyTitle: 'Local empty',
+      paginationShowJumper: false,
+    });
+
+    expect(screen.getByRole('heading', { name: 'Local empty' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Action' }).getAttribute('data-variant')).toBe('secondary');
+    expect(screen.getByRole('button', { name: 'Action' }).getAttribute('data-size')).toBe('lg');
+    expect(screen.queryByLabelText('Records page number')).toBeNull();
+  });
 });

@@ -1,7 +1,6 @@
 <script module lang="ts">
   import { getContext } from 'svelte';
-
-  export type ComponentPropDefaults = Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  import type { ButtonProps } from './ui/button/index.js';
 
   export interface EmptyStateDefaults {
     readonly title?: string;
@@ -18,6 +17,16 @@
     readonly showJumper?: boolean;
     readonly size?: 'mini' | 'small' | 'default' | 'large';
   }
+
+  /**
+   * 只声明当前有消费者的默认值。未知组件名不会成为隐式的全局 prop 注入。
+   * 组件上的显式属性仍然优先于这里的默认值。
+   */
+  export type ComponentPropDefaults = Readonly<{
+    readonly Button?: Readonly<Pick<ButtonProps, 'variant' | 'size'>>;
+    readonly Empty?: Readonly<Pick<EmptyStateDefaults, 'title' | 'description' | 'image' | 'imageAlt'>>;
+    readonly Pagination?: Readonly<PaginationDefaults>;
+  }>;
 
   /**
    * 弹出层挂载点。`node` 是触发器或锚点，不是已经挂到 body 上的浮层。

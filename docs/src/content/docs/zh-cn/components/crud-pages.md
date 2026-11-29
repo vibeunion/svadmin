@@ -62,6 +62,21 @@ CRUD 页面包装器组合了 PageHeader、面包屑、AutoTable/AutoForm 和操
 | `rowActions` | `Snippet?` | 高频行操作 |
 | `emptyState` | `Snippet?` | 初始空或筛选无结果的自定义内容 |
 
+### 选择表格表面
+
+`AutoTable` 是资源型 CRUD 的边界。页面已经持有数据时，应组合最小的表格
+组件，不要再扩展一个包揽所有能力的超级表格：
+
+| 场景 | 表面 |
+| --- | --- |
+| 资源查询、权限、筛选、选择和 CRUD 操作 | `AutoTable` |
+| 已加载行的多级表头 | `GroupedTable` |
+| 层级、选择和懒加载子节点 | `TreeTable` |
+| 大数据量固定行高只读列表 | `VirtualTable` |
+
+不要把这些能力合并成一个超级表格 API。`VirtualTable` 要求稳定行键和固定
+行高；`TreeTable` 只管理传入的层级树。查询、授权和持久化仍由宿主负责。
+
 ## CreatePage
 
 ```svelte

@@ -3,8 +3,8 @@ title: 生态覆盖对照
 description: external UI kits 推荐库在 svadmin 与 Svelte 生态中的对应关系
 ---
 
-external UI kits 为 React 生态维护了一份[推荐库清单](https://ant.design)。
-本页把每个分类映射到 svadmin 包、Svelte 生态替代品，或明确标注为缺口。
+Arco Design / Arco Pro 等 external UI kits 为 React 生态维护了成熟的组件与页面
+工作流。本页把每个分类映射到 svadmin 包、Svelte 生态替代品，或明确标注为缺口。
 只有能力由一方包交付或由框架运行时提供时，才标记为已覆盖。
 
 状态图例：✅ 一方实现 · 🔶 部分覆盖或框架提供 · 🧩 交由 Svelte 生态包 · ❌ 一方缺口 · ➖ 不适合后台场景。
@@ -15,6 +15,9 @@ external UI kits 为 React 生态维护了一份[推荐库清单](https://ant.de
 | 流图 | reactflow | `@svadmin/flow`（xyflow/svelte） | @xyflow/svelte | ✅ |
 | Hooks 库 | ahooks | `@svadmin/core` 数据/认证 hooks + `@svadmin/ui` runes hooks：`useMediaQuery`、`useDeviceDetect`、`useClipboard`、`useLocalStorage`、`useDebouncedValue`、`useInterval`、`useEventListener`、`useOnClickOutside`、`useWindowSize` | runed | ✅ |
 | 表单 | ProForm / Formily / react-hook-form / Formik | `AutoForm`、`JsonSchemaForm`、`StepForm`、`useModal` / `useDrawer` + `AutoForm`、字段组件 | sveltekit-superforms | ✅ |
+| 企业列表工作流 | Arco ProTable 类页面组合 | `AutoTable` + `QueryFilter` + `SavedViewsMenu` + `ColumnSettings` + `BatchActionBar` + `AsyncExportModal` + `RecordDetailDrawer` | — | ✅ 已覆盖，数据和权限由 Provider/宿主负责 |
+| 企业表单工作流 | Arco ProForm 类页面组合 | `AutoForm` + `FormDependency` + `ErrorSummary` + `AutoSaveIndicator` + `FileUpload` + `UnsavedChangesGuard` | — | ✅ 已覆盖，提交和持久化由 Provider/宿主负责 |
+| 应用壳与页面模板 | Arco ProLayout / 页面模板 | `Layout`、`AppShellPage`、`PageContainer`、`PagePattern`、`@svadmin/ui` templates、`create-svadmin add block` | SvelteKit | ✅ 已覆盖，路由和业务数据由宿主负责 |
 | 路由 | react-router | `useParsed`、`NavigateToResource`、core 路由、SvelteKit 适配 | SvelteKit | ✅ |
 | 布局 / 停靠 | react-grid-layout、react-grid-system、rc-dock | `DraggableGrid`、`ResizableGrid`、`SplitPaneLayout`、`WorkspaceSplitPane`、`MultiTabKeepAlive`、`@svadmin/dock` | paneforge、dockview、svelte-grid | ✅ 分栏与可停靠工作区 |
 | 拖拽 | dnd-kit | `DraggableRowTable`、`DraggableHeader`、`DraggableGrid`、`KanbanBoard` | svelte-dnd-action | ✅ |
@@ -64,6 +67,25 @@ external UI kits 为 React 生态维护了一份[推荐库清单](https://ant.de
   （租户、权限、脱敏），不重导出也不 vendor 该依赖。
 - **❌ 一方缺口**：既无一方组件，也尚未指定生态包。上表中此列已为空。
 - **➖ 不适合**：该分类超出后台框架的产品边界。这里显式记录，避免被误解为遗漏。
+
+## 参考工作流边界
+
+列表、表单和应用壳已经按后台产品工作流交付，不再额外维护一套兼容组件命名。
+稳定公共类型可直接从 `@svadmin/ui` 导入：
+
+```ts
+import type {
+  AutoFormProps,
+  AutoTableProps,
+  LayoutProps,
+  PageContainerProps,
+  QueryFilterProps,
+} from '@svadmin/ui';
+```
+
+这些类型只描述浏览器端组件的输入契约，不替代服务端授权、租户隔离、字段校验、
+事务提交或审计持久化。需要更强的页面定制时，优先使用组件的 snippet 和
+`PagePattern`，不要复制一套新的页面壳。
 
 ## 交由 Svelte 生态补位
 

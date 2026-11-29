@@ -13,6 +13,26 @@ Version context: this page describes Refine 5, React Admin 5, AdminJS 7, and the
 Svelte 5 line of svadmin. Package versions move quickly; verify details in each
 project's documentation before making a decision.
 
+## Arco Design / Arco Pro alignment
+
+Arco Design and Arco Pro are reference points for enterprise UI capability and
+workflow coverage. svadmin keeps its native Svelte API and does not provide an
+Arco React runtime or API compatibility layer.
+
+### Direct entry points and boundary rules
+
+> **Read this before migrating:** use the native entry point in the second column,
+> then assign the stated boundary to the host application. Do not copy an Arco
+> call shape into svadmin.
+
+| Area | svadmin entry point | Covered capability | Boundary / host responsibility |
+| --- | --- | --- | --- |
+| Directory upload | `@svadmin/lite/components/compatibility/LiteDirectoryUpload.svelte` | `webkitdirectory` / `directory`, multiple files, and ZIP fallback | Lite-only directory enhancement; SPA `FileUpload` has no built-in directory mode. The host owns paths, permissions, server security, and persistence |
+| Time zones / business calendars | `DateTimeInput`, `DateRangeInput`; `FieldRenderer.dateInput` for resources | `timeZone`, `valueMode="instant"`, DST `disambiguation`, `disabledDate`, and `presets` | No workday calendar, scheduling, recurrence engine, or complex calendar panel. The host supplies business rules and the server revalidates them in the same time zone |
+| Modal / Drawer / Dropdown | `Dialog`, `Sheet`, `DropdownMenu`; aliases `Modal`, `Drawer`, `Dropdown`; `ModalForm` / `DrawerForm` compositions | Dialogs, drawers, menus, and form workflows | Namespace aliases, not the Arco compound API; `Modal.confirm` and Arco `Dropdown` call shapes are not promised |
+| `Form.Item` | `AutoForm`, `JsonSchemaForm`, `StepForm`, `FormDependency` | Schema fields, dependencies, conditional visibility, error summary, auto-save, and unsaved-change protection | No `Form.Item` compound API; schema and the form contract remain the single validation/submission owner |
+| Portal / Trigger | High-level overlay components + `ConfigProvider.getPopupContainer` | Configurable overlay mount container; callback receives the trigger or anchor | `PopupPortal`, `Dialog.Trigger`, and similar primitives are internal, not standalone public APIs; do not import internal files |
+
 ## Framework comparison
 
 | | **svadmin** | **Refine** | **React Admin** | **AdminJS** |

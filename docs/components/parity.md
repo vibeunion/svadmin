@@ -1,6 +1,6 @@
 # Component / Pro parity audit
 
-Status date: 2026-11-01
+Status date: 2026-11-29
 
 This audit compares the current `@svadmin/ui` surface with:
 
@@ -48,7 +48,7 @@ Current snapshot: **55 direct**, **13 alias**, **1 partial**, **0 missing**,
 | Collapse | `Collapse` | ✅ | aligned expansion behavior |
 | ColorPicker | `ColorPicker` | ✅ | |
 | Comment | `CommentThread`, alias `Comment` | 🔁 | |
-| ConfigProvider | `ConfigProvider` | ✅ | Size, density, direction, and locale. `componentDefaults` is read only by Button, EmptyState, and ListPagination. `getPopupContainer` receives the trigger or anchor for overlays. Not reference prop/event compatibility |
+| ConfigProvider | `ConfigProvider` | ✅ | Size, density, direction, and locale. Typed `componentDefaults` is limited to Button, EmptyState, and ListPagination; `getPopupContainer` receives the trigger or anchor for overlays. Not reference prop/event compatibility |
 | DatePicker | `DatePicker`, `DateRangePicker`, `DateTimePicker` | ✅ | |
 | Descriptions | `DescriptionList`, alias `Descriptions` | 🔁 | |
 | Divider | `Separator`, alias `Divider` | ✅ | |
@@ -117,6 +117,7 @@ Current snapshot: **55 direct**, **13 alias**, **1 partial**, **0 missing**,
 | Form / Group | `/templates/group-form` | ✅ | |
 | Form / Step | `/templates/step-form` | ✅ | |
 | Form / Advanced | `/templates/advanced-form` | ✅ | |
+| Form / Schema | `/templates/schema-form` | ⚠️ | `JsonSchemaForm` covers declarative layout, conditional visibility and derived fields; it intentionally does not copy `Form.Item` |
 | Profile / Basic | `/templates/profile` | ✅ | Public-profile composition |
 | Detail / Basic and advanced | `/templates/basic-detail`, `/templates/advanced-detail` | ✅ | |
 | Result / Success | `/templates/result` | ✅ | |
@@ -178,6 +179,21 @@ compositions stay in the UI layer.
   validation stay with the host or UI layer.
 - Trigger/Portal remain internal, matching Refine's UI-kit boundary.
 
+## Boundary map: use these native entry points
+
+This is the short migration map for the five deliberate Arco boundary areas.
+Each row names the supported svadmin entry point and the contract that remains
+with the host. The map is intentionally separate from the generated component
+matrix and API-depth candidates below.
+
+| Area | Native entry point | Covered capability | Explicit boundary |
+| --- | --- | --- | --- |
+| Directory upload | `@svadmin/lite/components/compatibility/LiteDirectoryUpload.svelte` | Directory selection, multiple files, ZIP fallback | Lite-only; SPA `FileUpload` does not add directory mode. Paths, permissions, server validation, and persistence stay host-owned |
+| Time zones / business calendars | `DateTimeInput`, `DateRangeInput`, `FieldRenderer.dateInput` | Instant values, configured time zone, DST disambiguation, disabled dates, presets | No workday, schedule, recurrence, or complex calendar engine. Host rules and server revalidation are required |
+| Modal / Drawer / Dropdown | `Dialog`, `Sheet`, `DropdownMenu` plus `Modal` / `Drawer` / `Dropdown` aliases | Overlay and form compositions | Namespace aliases are not Arco compound APIs; do not add `Modal.confirm` or equivalent call-shape shims |
+| `Form.Item` | `AutoForm`, `JsonSchemaForm`, `StepForm`, `FormDependency` | Schema-first fields, dependencies, conditional layout and submission lifecycle | `Form.Item` is intentionally not public; keep one schema/form validation owner |
+| Portal / Trigger | High-level overlays + `ConfigProvider.getPopupContainer` | Popup placement and host container selection | Portal/Trigger primitives are internal implementation details, not public entry points |
+
 ## Classification standard
 
 Lite parity entries follow one published rule set, not per-entry judgement:
@@ -215,7 +231,7 @@ tracked separately so the route/component coverage remains honest.
 
 | Area | Reference behavior | Current svadmin surface | Next action |
 | --- | --- | --- | --- |
-| Table | Selection, expandable rows, tree data and virtualization in one table API | Split across `AutoTable`, `TreeTable`, `VirtualTable`, `GroupedTable` | Keep the split; add composition examples instead of a mega-table |
+| Table | Selection, expandable rows, tree data and virtualization in one table API | Split across `AutoTable`, `TreeTable`, `VirtualTable`, `GroupedTable` | Composition examples now cover flat, grouped, tree and virtual modes; keep the split instead of adding a mega-table |
 | Upload | Drag/drop, directory upload, custom request | `FileUpload` has drag/drop, progress, cancel and retry | Directory upload remains host-owned |
 | Select | Remote search and virtualized option list | Native `Select` plus `ComboboxField` with remote search/virtualization | Prefer `ComboboxField` for large remote lists |
 | ConfigProvider | Reference defaults cascade into every component's props and events | `componentSize` / `density` reach Button, Input, Select, Badge, and Tag. `componentDefaults` is read only by Button (`Button`), EmptyState (`Empty`), and ListPagination (`Pagination`). `getPopupContainer(node)` receives the trigger or anchor for Dropdown, Popover, Dialog, Sheet, and Tooltip | Do not treat `componentDefaults` as a general prop injector. Do not extend it to Input, Select, Badge, or Tag unless that wiring is trivial and tested. Do not claim full reference component API compatibility |
@@ -241,6 +257,8 @@ tracked separately so the route/component coverage remains honest.
   center and tabbed settings compositions.
 - Added `contentPercentage`, `chat` and `comparison` slots plus their gallery
   demos and E2E checks.
+- Added a SearchTable gallery switcher that demonstrates flat, grouped, tree
+  and virtual table composition without changing the public API.
 - Added `Alert` closable state and `Notification` top/bottom-left/right
   placement support.
 - Added Refine router and i18n provider adapters, completing the Refine-style
@@ -255,8 +273,8 @@ server rendering from throwing when a portal resolves its container, and passes
 the trigger or anchor node into `getPopupContainer` for Popover, Dialog, Sheet,
 and Tooltip. Dropdown already passed its source node.
 
-`componentDefaults` is not a blanket prop map. The keys that components read
-today are:
+`componentDefaults` is not a blanket prop map. Its public type only accepts the
+keys that components read today:
 
 | Map key | Component | Examples |
 | --- | --- | --- |

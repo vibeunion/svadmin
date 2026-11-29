@@ -31,6 +31,7 @@ export { default as AdminApp, type AdminPageRoute } from './components/AdminApp.
 
 // Admin components
 export { default as AutoTable } from './components/AutoTable.svelte';
+export type { AutoTableProps } from './components/AutoTable.svelte';
 export { default as SavedViewsMenu } from './components/SavedViewsMenu.svelte';
 export { default as ListPagination } from './components/ListPagination.svelte';
 export { default as ListFooter } from './components/ListFooter.svelte';
@@ -55,12 +56,13 @@ export type { BatchSelection } from './components/table-contract.js';
 export { cloneListFilter, cloneListStateSnapshot } from './components/list-state.svelte.js';
 export type { ListStateSnapshot } from './components/list-state.svelte.js';
 export { default as AutoForm } from './components/AutoForm.svelte';
+export type { AutoFormProps } from './components/AutoForm.svelte';
 export { default as ShowPage } from './components/ShowPage.svelte';
 export { default as ConfirmDialog } from './components/ConfirmDialog.svelte';
 export { default as Icon } from './components/Icon.svelte';
 export { default as Sidebar } from './components/Sidebar.svelte';
 export { default as Layout } from './components/Layout.svelte';
-export type { LayoutAIAssistantProps } from './components/Layout.svelte';
+export type { LayoutAIAssistantProps, LayoutProps } from './components/Layout.svelte';
 export { default as Header } from './components/Header.svelte';
 export { default as SvadminLogo } from './components/SvadminLogo.svelte';
 export { default as ErrorBoundary } from './components/ErrorBoundary.svelte';
