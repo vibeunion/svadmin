@@ -103,4 +103,52 @@ describe('KpiCard Component', () => {
     const valueRow = getByText('发酵期').parentElement;
     expect(valueRow?.className).toContain('whitespace-nowrap');
   });
+
+  it('stretches to full grid height and clamps subtitle with the shared variable contract', () => {
+    const longSub = '核心龙≤3只 · 单票≤35% (主题≤35%) · 综合拟配 0% · 超长说明文字测试';
+    const { container, getByText } = render(KpiCard, {
+      props: {
+        title: '策略目标仓位',
+        value: '50%–70%',
+        subtitle: longSub,
+        subtitleLines: 2,
+      },
+    });
+
+    const root = container.querySelector('[data-svadmin-component="KpiCard"]');
+    expect(root?.className).toContain('h-full');
+    const subEl = getByText(longSub);
+    expect(subEl.getAttribute('title')).toBe(longSub);
+    expect(subEl.className).toContain('[-webkit-line-clamp:var(--line-clamp)]');
+    expect(subEl.className).toContain('[-webkit-box-orient:vertical]');
+    expect(subEl.className).toContain('[display:-webkit-box]');
+    expect(subEl.getAttribute('style')).toContain('--line-clamp: 2');
+    expect(subEl.getAttribute('style')).toContain('min-height: 3.250em');
+  });
+
+  it('supports arbitrary positive line counts and ignores invalid values', () => {
+    const { getByText } = render(KpiCard, {
+      props: {
+        title: '多行说明',
+        value: 42,
+        subtitle: '这是一段较长的说明文字',
+        subtitleLines: 4,
+      },
+    });
+
+    const subtitle = getByText('这是一段较长的说明文字');
+    expect(subtitle.getAttribute('style')).toContain('--line-clamp: 4');
+    expect(subtitle.getAttribute('style')).toContain('min-height: 6.500em');
+
+    const invalid = render(KpiCard, {
+      props: {
+        title: '无效行数',
+        value: 42,
+        subtitle: '不应裁切',
+        subtitleLines: Number.NaN,
+      },
+    }).getByText('不应裁切');
+    expect(invalid.className).not.toContain('[-webkit-line-clamp:var(--line-clamp)]');
+    expect(invalid.getAttribute('style')).toBeNull();
+  });
 });

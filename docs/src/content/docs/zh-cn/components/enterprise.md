@@ -910,6 +910,7 @@ const fields: FieldDefinition[] = [
 - 集成主指标数值格式化、千分位及自定义货币前后缀。
 - 内置同环比走势胶囊（`<TrendIndicator>`），自动对比上一期指标并高亮涨跌幅。
 - 内置纯 SVG 平滑 Sparkline 走势微图与目标达成率进度条（Target Progress Bar）。
+- 可选 `subtitleLines` 将较长辅助说明限制在固定行数内，同时通过原生 tooltip 保留完整文本。
 - 支持骨架屏加载过渡态（`loading`）与 SLA 阈值异常预警横幅（`alertStatus` / `alertMessage`）。
 
 ```svelte
@@ -929,6 +930,8 @@ const fields: FieldDefinition[] = [
   sparklineTone="success"
   targetProgress={{ current: 1284500, target: 1500000, label: 'Q3 目标达成' }}
   badge="核心 KPI"
+  subtitle="截至当前季度的收入说明"
+  subtitleLines={2}
 />
 ```
 
