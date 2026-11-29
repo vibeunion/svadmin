@@ -63,7 +63,7 @@
 <style>
   /* Token colours come from the opt-in `lite-code-theme.css` variables, so one
      override re-themes every rich content surface on this page. */
-  .lite-code-block {
+  :global(.lite-code-block) {
     --lite-token-keyword: #7FD1FF;
     --lite-token-string: #9BE39B;
     --lite-token-number: #FFC17A;
@@ -75,5 +75,5 @@
     color: #E5E6EB;
     overflow-x: auto;
   }
-  .lite-grid-tight > * + * { margin-top: 12px; }
+  :global(.lite-grid-tight > * + *) { margin-top: 12px; }
 </style>
