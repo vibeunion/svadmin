@@ -2,14 +2,8 @@
   "reviewedCount": 135,
   "unresolved": [],
   "referenceHookCount": 108,
-  "preservedCount": 107,
-  "coveragePercentage": 99.1,
-  "missing": [
-    {
-      "name": "BackTop",
-      "category": "layout",
-      "liteComponent": "LiteBackTop.svelte"
-    }
-  ],
-  "timestamp": "2026-11-16T08:09:15.206Z"
+  "preservedCount": 108,
+  "coveragePercentage": 100,
+  "missing": [],
+  "timestamp": "2026-11-29T22:43:26.659Z"
 }

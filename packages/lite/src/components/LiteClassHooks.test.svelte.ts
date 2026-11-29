@@ -2,6 +2,7 @@ import { cleanup, render } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import LiteAnchor from './LiteAnchor.svelte';
+import LiteBackTop from './LiteBackTop.svelte';
 import LiteBreadcrumbs from './LiteBreadcrumbs.svelte';
 import LiteFloatButton from './LiteFloatButton.svelte';
 import LiteGrid from './LiteGrid.svelte';
@@ -197,6 +198,17 @@ describe('Lite styling hook contract', () => {
     expect(element?.tagName.toLowerCase()).toBe('div');
     expect(element?.classList.contains('host-surface')).toBe(true);
     expect(element?.classList.contains('lite-float-button')).toBe(true);
+  });
+
+  it('merges the caller class on LiteBackTop', () => {
+    const element = render(LiteBackTop, {
+      class: 'host-surface',
+      href: '#content',
+      label: 'Back to top',
+    }).container.querySelector('.lite-back-top');
+    expect(element?.tagName.toLowerCase()).toBe('a');
+    expect(element?.classList.contains('host-surface')).toBe(true);
+    expect(element?.classList.contains('lite-back-top')).toBe(true);
   });
 
   it('merges the caller class on LiteStatsCard', () => {
