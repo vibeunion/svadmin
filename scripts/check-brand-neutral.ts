@@ -33,9 +33,20 @@ const SELF_PATHS = new Set([
   'scripts/sanitize-changelog-brand.ts',
 ]);
 
+// 对比文档必须点名参考生态；这些路径中的品牌词是边界说明，不是产品品牌回流。
+const ALLOWED_DOCUMENT_PATHS = new Set([
+  'docs/components/parity.md',
+  'docs/src/content/docs/guides/comparison.md',
+  'docs/src/content/docs/zh-cn/guides/comparison.md',
+  'docs/src/content/docs/zh-cn/guides/ecosystem-coverage.md',
+]);
+
 const files = execFileSync('git', ['ls-files'], { encoding: 'utf8' })
   .split('\n')
-  .filter((file) => file.length > 0 && !SELF_PATHS.has(file) && TEXT_EXTENSIONS.test(file));
+  .filter((file) => file.length > 0
+    && !SELF_PATHS.has(file)
+    && !ALLOWED_DOCUMENT_PATHS.has(file)
+    && TEXT_EXTENSIONS.test(file));
 
 const violations: string[] = [];
 for (const file of files) {
