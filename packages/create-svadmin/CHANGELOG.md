@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.61.5](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.61.4...create-svadmin-v0.61.5) (2026-11-29)
+
+
+### Dependencies
+
+* Synchronize generated project dependencies with current workspace releases.
+
 ## [0.61.4](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.61.3...create-svadmin-v0.61.4) (2026-11-25)
 
 

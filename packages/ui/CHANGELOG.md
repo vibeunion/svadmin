@@ -16,7 +16,7 @@
 
 ### 📝 Documentation
 
-* **ui:** clarify Arco workflow alignment ([5061cdc](https://github.com/vibeunion/svadmin/commit/5061cdc034b7ab9a9dee94107824c5a7408989b2))
+* **ui:** clarify reference workflow alignment ([5061cdc](https://github.com/vibeunion/svadmin/commit/5061cdc034b7ab9a9dee94107824c5a7408989b2))
 
 ## [0.138.3](https://github.com/vibeunion/svadmin/compare/ui-v0.138.2...ui-v0.138.3) (2026-11-25)
 
