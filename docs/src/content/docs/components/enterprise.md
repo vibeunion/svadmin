@@ -1142,6 +1142,7 @@ Multi-dimensional KPI scorecard designed for executive, financial, and operation
 - Main metric value formatting with thousands separators, currency prefixes, and custom suffixes.
 - Integrated `<TrendIndicator>` capsule for period-over-period comparisons with semantic color adaptation.
 - Pure SVG smooth Sparkline mini trend line and Target Progress Bar.
+- Optional `subtitleLines` clamps long supporting copy to a fixed number of lines while retaining the full text in a native tooltip.
 - Skeleton loading placeholder (`loading`) and SLA threshold alert banners (`alertStatus` / `alertMessage`).
 
 ```svelte
@@ -1161,6 +1162,8 @@ Multi-dimensional KPI scorecard designed for executive, financial, and operation
   sparklineTone="success"
   targetProgress={{ current: 1284500, target: 1500000, label: 'Q3 Target' }}
   badge="Primary KPI"
+  subtitle="Revenue through the current quarter"
+  subtitleLines={2}
 />
 ```
 

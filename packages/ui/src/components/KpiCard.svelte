@@ -66,6 +66,12 @@
     class: className = '',
   }: KpiCardProps = $props();
 
+  const subtitleLineCount = $derived.by(() => {
+    if (typeof subtitleLines !== 'number' || !Number.isFinite(subtitleLines)) return undefined;
+    const lines = Math.floor(subtitleLines);
+    return lines > 0 ? lines : undefined;
+  });
+
   const formattedValue = $derived.by(() => {
     if (typeof value === 'number') {
       return formatAdminNumber(value, 'en-US');
@@ -153,20 +159,13 @@
           {/if}
         </div>
         {#if subtitle}
-          {@const clampClass =
-            subtitleLines === 1
-              ? 'line-clamp-1'
-              : subtitleLines === 2
-                ? 'line-clamp-2'
-                : subtitleLines === 3
-                  ? 'line-clamp-3'
-                  : subtitleLines && subtitleLines >= 4
-                    ? 'line-clamp-4'
-                    : ''}
           <p
-            class={cn('text-xs text-muted-foreground leading-relaxed', clampClass)}
-            style={subtitleLines && subtitleLines > 0
-              ? `min-height:${(subtitleLines * 1.45).toFixed(2)}em;`
+            class={cn(
+              'text-xs text-muted-foreground leading-relaxed',
+              subtitleLineCount && 'overflow-hidden [-webkit-box-orient:vertical] [-webkit-line-clamp:var(--line-clamp)] [display:-webkit-box]'
+            )}
+            style={subtitleLineCount
+              ? `--line-clamp: ${subtitleLineCount}; min-height: ${(subtitleLineCount * 1.625).toFixed(3)}em;`
               : undefined}
             title={subtitle}
           >
