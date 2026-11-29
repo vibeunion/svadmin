@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.33.6](https://github.com/vibeunion/svadmin/compare/lite-v0.33.5...lite-v0.33.6) (2026-11-29)
+
+
+### 🐛 Bug Fixes
+
+* **lite:** complete back-top styling hook ([17ad0df](https://github.com/vibeunion/svadmin/commit/17ad0df87721309c97e35a704f6e7af9de751f33))
+* **lite:** scope rich content example styles ([52fc909](https://github.com/vibeunion/svadmin/commit/52fc9099c391495f8f77cc02d82097ea2263b095))
+
 ## [0.33.5](https://github.com/vibeunion/svadmin/compare/lite-v0.33.4...lite-v0.33.5) (2026-11-25)
 
 
