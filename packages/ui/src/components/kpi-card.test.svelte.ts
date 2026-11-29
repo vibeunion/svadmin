@@ -127,7 +127,7 @@ describe('KpiCard Component', () => {
   });
 
   it('supports arbitrary positive line counts and ignores invalid values', () => {
-    const { container, getByText } = render(KpiCard, {
+    const { getByText } = render(KpiCard, {
       props: {
         title: '多行说明',
         value: 42,
