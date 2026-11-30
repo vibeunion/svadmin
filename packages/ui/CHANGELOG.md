@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.139.0](https://github.com/vibeunion/svadmin/compare/ui-v0.138.3...ui-v0.139.0) (2026-11-29)
+
+
+### 🚀 Features
+
+* **ui:** default KpiCard to h-full and add subtitleLines clamping ([e12b7fd](https://github.com/vibeunion/svadmin/commit/e12b7fdfb92e55ab10539beb6decb18bca0c0912))
+
+
+### 🐛 Bug Fixes
+
+* **ui:** make KpiCard subtitle clamping reliable ([0fd9bd8](https://github.com/vibeunion/svadmin/commit/0fd9bd8914df9a9c448cb8a16131321f5fd85a15))
+* **ui:** type ConfigProvider component defaults ([b88c7f8](https://github.com/vibeunion/svadmin/commit/b88c7f8e6c6a16d2fa82897ce63d5ac334de6a07))
+
+
+### 📝 Documentation
+
+* **ui:** clarify reference workflow alignment ([5061cdc](https://github.com/vibeunion/svadmin/commit/5061cdc034b7ab9a9dee94107824c5a7408989b2))
+
 ## [0.138.3](https://github.com/vibeunion/svadmin/compare/ui-v0.138.2...ui-v0.138.3) (2026-11-25)
 
 
