@@ -19,6 +19,9 @@
     confirming?: boolean;
     loading?: boolean;
     confirmLoading?: boolean;
+    confirmDisabled?: boolean;
+    error?: string;
+    children?: Snippet;
     onconfirm: () => void;
     oncancel: () => void;
   };
@@ -35,6 +38,9 @@
     confirming = false,
     loading,
     confirmLoading,
+    confirmDisabled = false,
+    error = '',
+    children,
     onconfirm,
     oncancel,
   }: Props = $props();
@@ -51,23 +57,31 @@
   const resolvedContent = $derived(content ?? message);
   const resolvedLoading = $derived(loading ?? confirmLoading ?? confirming);
 
-  let confirmed = $state(false);
+  let closingFromConfirm = $state(false);
 
   function handleConfirm() {
-    confirmed = true;
+    if (resolvedLoading || confirmDisabled) return;
+    closingFromConfirm = true;
     onconfirm();
+    queueMicrotask(() => {
+      if (open) closingFromConfirm = false;
+    });
   }
 
   function handleOpenChange(v: boolean) {
-    if (!v && !confirmed) {
+    if (!v && resolvedLoading) {
+      open = true;
+      return;
+    }
+    if (!v && !closingFromConfirm) {
       oncancel();
     }
-    if (!v) confirmed = false;
+    if (!v) closingFromConfirm = false;
   }
 </script>
 
 <AlertDialog.Root bind:open onOpenChange={handleOpenChange}>
-  <AlertDialog.Content>
+  <AlertDialog.Content escapeKeydownBehavior={resolvedLoading ? 'ignore' : 'close'}>
     <AlertDialog.Header>
       <AlertDialog.Title>{resolvedTitle}</AlertDialog.Title>
       <AlertDialog.Description>
@@ -78,6 +92,12 @@
         {/if}
       </AlertDialog.Description>
     </AlertDialog.Header>
+    {#if children}
+      <div class="svadmin-confirm-dialog__body">{@render children()}</div>
+    {/if}
+    {#if error}
+      <p class="svadmin-confirm-dialog__error" role="alert">{error}</p>
+    {/if}
     <AlertDialog.Footer>
       <AlertDialog.Cancel>
         {#snippet child({ props })}
@@ -88,7 +108,7 @@
       </AlertDialog.Cancel>
       <AlertDialog.Action>
         {#snippet child({ props })}
-          <Button {...props} variant={variantMap[variant as keyof typeof variantMap]} data-status={variant === 'warning' ? 'warning' : undefined} disabled={resolvedLoading} onclick={handleConfirm}>
+          <Button {...props} variant={variantMap[variant as keyof typeof variantMap]} data-status={variant === 'warning' ? 'warning' : undefined} disabled={resolvedLoading || confirmDisabled} onclick={handleConfirm}>
             {#if resolvedLoading}
               <Loader2 class="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
             {/if}
@@ -99,3 +119,17 @@
     </AlertDialog.Footer>
   </AlertDialog.Content>
 </AlertDialog.Root>
+
+<style>
+  .svadmin-confirm-dialog__body {
+    padding: 0.75rem 1.5rem 0;
+  }
+
+  .svadmin-confirm-dialog__error {
+    margin: 0;
+    padding: 0.5rem 1.5rem 0;
+    color: var(--destructive);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+</style>

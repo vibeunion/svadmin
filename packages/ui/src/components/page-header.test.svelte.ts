@@ -1,6 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setLocale } from '../../test/legacy-locale';
 import PageHeader from './PageHeader.svelte';
+
+afterEach(() => {
+  setLocale('en');
+});
 
 describe('PageHeader', () => {
   it('renders title and description cleanly', () => {
@@ -27,6 +32,27 @@ describe('PageHeader', () => {
     expect(backBtn).toBeTruthy();
     await fireEvent.click(backBtn);
     expect(onBack).toHaveBeenCalled();
+  });
+
+  it('localizes the default back label when backLabel is omitted', () => {
+    const onBack = vi.fn();
+
+    setLocale('en');
+    const english = render(PageHeader, {
+      title: 'Order #1024',
+      onBack,
+      showBreadcrumbs: false,
+    });
+    expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
+    english.unmount();
+
+    setLocale('zh-CN');
+    render(PageHeader, {
+      title: '订单 #1024',
+      onBack,
+      showBreadcrumbs: false,
+    });
+    expect(screen.getByRole('button', { name: '返回' })).toBeTruthy();
   });
 
   it('renders the page title with the stable title hook', () => {

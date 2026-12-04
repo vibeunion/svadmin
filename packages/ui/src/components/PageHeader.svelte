@@ -4,6 +4,7 @@
   import Breadcrumbs from './Breadcrumbs.svelte';
   import { Button } from './ui/button/index.js';
   import { cn } from '../utils.js';
+  import { useTranslation } from '@svadmin/core/i18n';
 
   interface Props {
     title: string | Snippet;
@@ -35,13 +36,15 @@
     breadcrumb,
     footer,
     onBack,
-    backLabel = 'Back',
+    backLabel,
     showBreadcrumbs = true,
     headerStyle,
     class: className = '',
   }: Props = $props();
 
+  const i18n = useTranslation();
   const effectiveDescription = $derived(subTitle ?? description);
+  const resolvedBackLabel = $derived(backLabel ?? i18n.t('common.back'));
 </script>
 
 <div class={cn('svadmin-page-header', className)} style={headerStyle}>
@@ -62,8 +65,8 @@
           size="icon-xs"
           class="svadmin-page-header__back"
           onclick={onBack}
-          aria-label={backLabel}
-          title={backLabel}
+          aria-label={resolvedBackLabel}
+          title={resolvedBackLabel}
         >
           {@render backIcon()}
         </Button>
@@ -73,8 +76,8 @@
           size="icon-xs"
           class="svadmin-page-header__back"
           onclick={onBack}
-          aria-label={backLabel}
-          title={backLabel}
+          aria-label={resolvedBackLabel}
+          title={resolvedBackLabel}
         >
           <ArrowLeft class="svadmin-page-header__back-icon" />
         </Button>
