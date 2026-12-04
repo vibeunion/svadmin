@@ -7,12 +7,14 @@
     caption = '测试记录',
     stickyActions = false,
     toolbarText = '',
+    footerText = '',
   }: {
     title?: string;
     count?: number;
     caption?: string;
     stickyActions?: boolean;
     toolbarText?: string;
+    footerText?: string;
   } = $props();
 </script>
 
@@ -23,12 +25,29 @@
   </table>
 {/snippet}
 
-{#if toolbarText}
+{#if toolbarText && footerText}
   <DataTableShell {title} {count} {caption} {stickyActions}>
     {#snippet toolbar()}
       <button type="button">{toolbarText}</button>
     {/snippet}
     {@render tableContent()}
+    {#snippet footer()}
+      <span>{footerText}</span>
+    {/snippet}
+  </DataTableShell>
+{:else if toolbarText}
+  <DataTableShell {title} {count} {caption} {stickyActions}>
+    {#snippet toolbar()}
+      <button type="button">{toolbarText}</button>
+    {/snippet}
+    {@render tableContent()}
+  </DataTableShell>
+{:else if footerText}
+  <DataTableShell {title} {count} {caption} {stickyActions}>
+    {@render tableContent()}
+    {#snippet footer()}
+      <span>{footerText}</span>
+    {/snippet}
   </DataTableShell>
 {:else}
   <DataTableShell {title} {count} {caption} {stickyActions}>

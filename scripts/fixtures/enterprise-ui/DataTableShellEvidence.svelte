@@ -51,6 +51,9 @@
     {:else}
       <Table.Root class="wide-table">{@render tableContent()}</Table.Root>
     {/if}
+    {#snippet footer()}
+      <span class="evidence-footer" data-evidence-footer>第 1 页 · 展示 3 条</span>
+    {/snippet}
   </DataTableShell>
 </main>
 
@@ -59,5 +62,6 @@
   .evidence-shell { min-height: 100vh; padding: 48px; display: grid; align-content: start; gap: 16px; }
   h1 { margin: 0; font-size: 24px; }
   .evidence-copy { margin: 0 0 12px; color: #475569; }
+  .evidence-footer { font-size: 13px; color: #475569; }
   :global(.wide-table) { min-width: 1800px; }
 </style>

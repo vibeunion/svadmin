@@ -16,11 +16,22 @@ describe('DataTableShell', () => {
     expect(screen.getByText('FA-001')).not.toBeNull();
   });
 
-  it('supports an untitled table and omits the header entirely', () => {
+  it('supports an untitled table and omits the header and footer when unused', () => {
     render(DataTableShellHarness, { props: { caption: '无标题列表' } });
     expect(screen.getByRole('region', { name: '无标题列表' })).not.toBeNull();
     expect(screen.queryByRole('heading')).toBeNull();
     expect(document.querySelector('[data-slot="data-table-shell-header"]')).toBeNull();
+    expect(document.querySelector('[data-slot="data-table-shell-footer"]')).toBeNull();
+  });
+
+  it('renders an optional footer slot inside the bordered shell', () => {
+    render(DataTableShellHarness, {
+      props: { title: '委托单', count: 12, caption: '委托单列表', footerText: '第 1 / 2 页' },
+    }, 'zh-CN');
+    const footer = document.querySelector('[data-slot="data-table-shell-footer"]');
+    expect(footer).not.toBeNull();
+    expect(footer?.textContent).toContain('第 1 / 2 页');
+    expect(document.querySelector('[data-svadmin-data-table-shell]')?.contains(footer)).toBe(true);
   });
 
   it('marks the shell when the last column stays sticky', () => {
