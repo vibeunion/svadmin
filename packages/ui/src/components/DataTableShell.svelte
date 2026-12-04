@@ -17,6 +17,8 @@
     stickyActions?: boolean;
     /** Toolbar content rendered opposite the heading. */
     toolbar?: Snippet | undefined;
+    /** Optional footer content (e.g., ListPagination or CursorListFooter) rendered inside the shell below the table viewport. */
+    footer?: Snippet | undefined;
     children: Snippet;
     class?: string | undefined;
   }
@@ -27,6 +29,7 @@
     caption,
     stickyActions = false,
     toolbar,
+    footer,
     children,
     class: className = '',
   }: Props = $props();
@@ -56,6 +59,11 @@
   <div class="svadmin-data-table-shell__viewport" data-slot="data-table-shell-viewport">
     {@render children()}
   </div>
+  {#if footer}
+    <footer class="svadmin-data-table-shell__footer" data-slot="data-table-shell-footer">
+      {@render footer()}
+    </footer>
+  {/if}
 </section>
 
 <style>
@@ -109,6 +117,15 @@
     overflow-x: auto;
     overscroll-behavior-inline: contain;
     scrollbar-width: thin;
+  }
+  .svadmin-data-table-shell__footer {
+    border-top: 1px solid var(--border);
+    padding: 0.75rem 1.25rem;
+    background: var(--card, var(--background));
+  }
+  :global(.svadmin-data-table-shell__footer > [data-svadmin-cursor-list-footer]) {
+    border-top: 0;
+    padding-top: 0;
   }
   :global(.svadmin-data-table-shell__viewport [data-slot='table-container']) {
     width: 100%;
