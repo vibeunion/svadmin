@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.140.0](https://github.com/vibeunion/svadmin/compare/ui-v0.139.0...ui-v0.140.0) (2026-12-04)
+
+
+### 🚀 Features
+
+* **ui:** add optional footer snippet to DataTableShell ([#959](https://github.com/vibeunion/svadmin/issues/959)) ([9829ddc](https://github.com/vibeunion/svadmin/commit/9829ddc9642a088ee17f0c419092a2d880edbb5c))
+
+
+### 🐛 Bug Fixes
+
+* **ui:** fix ConfirmDialog cancel/loading guard and PageHeader i18n backLabel ([#960](https://github.com/vibeunion/svadmin/issues/960)) ([493cc61](https://github.com/vibeunion/svadmin/commit/493cc61f530e427a5505273d1a869c9e12dda98f))
+* **ui:** preserve DetailDrawer header clearance under host Tailwind layers ([#958](https://github.com/vibeunion/svadmin/issues/958)) ([f3f3bc6](https://github.com/vibeunion/svadmin/commit/f3f3bc60ad832704498bc9c8dc00dab65dbc99e0))
+
 ## [0.139.0](https://github.com/vibeunion/svadmin/compare/ui-v0.138.3...ui-v0.139.0) (2026-11-29)
 
 
