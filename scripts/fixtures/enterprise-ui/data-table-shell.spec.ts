@@ -13,6 +13,7 @@ test('DataTableShell renders the titled table surface with toolbar and sticky ac
   await expect(shell.getByText('共 128 条')).toBeVisible();
   await expect(shell.getByRole('button', { name: '导出' })).toBeVisible();
   await expect(shell.getByText('FA-2026-003')).toBeVisible();
+  await expect(shell.locator('[data-slot="data-table-shell-footer"]')).toContainText('第 1 页 · 展示 3 条');
   await page.setViewportSize({ width: 900, height: 720 });
   await page.evaluate(() => {
     const viewport = document.querySelector<HTMLElement>('[data-slot="data-table-shell-viewport"]');
