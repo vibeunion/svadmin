@@ -96,7 +96,7 @@
       <div class="svadmin-confirm-dialog__body">{@render children()}</div>
     {/if}
     {#if error}
-      <p class="svadmin-confirm-dialog__error text-sm text-destructive" role="alert">{error}</p>
+      <p class="svadmin-confirm-dialog__error" role="alert">{error}</p>
     {/if}
     <AlertDialog.Footer>
       <AlertDialog.Cancel>
@@ -119,3 +119,17 @@
     </AlertDialog.Footer>
   </AlertDialog.Content>
 </AlertDialog.Root>
+
+<style>
+  .svadmin-confirm-dialog__body {
+    padding: 0.75rem 1.5rem 0;
+  }
+
+  .svadmin-confirm-dialog__error {
+    margin: 0;
+    padding: 0.5rem 1.5rem 0;
+    color: var(--destructive);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+</style>
