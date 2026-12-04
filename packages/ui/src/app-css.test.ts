@@ -292,4 +292,39 @@ describe('native component CSS', () => {
     expect(css).toContain('-webkit-overflow-scrolling: touch;');
     expect(css).toMatch(/@media \(max-width: 48rem\) and \(hover: none\) and \(pointer: coarse\) \{[\s\S]*?font-size: 1rem;/);
   });
+
+  it('reserves DetailDrawer header close-button clearance in component CSS instead of split px/pr utilities', () => {
+    const css = readAppCss();
+    const drawer = readFileSync(join(currentDir, 'components', 'DetailDrawer.svelte'), 'utf8');
+    const headerRules: { media: string | null; decls: Record<string, string> }[] = [];
+
+    postcss.parse(css).walkRules((rule) => {
+      if (rule.selector.trim() !== '.svadmin-sheet-panel[data-svadmin-component="DetailDrawer"] .svadmin-detail-drawer__header') return;
+      const decls: Record<string, string> = {};
+      rule.walkDecls((decl) => { decls[decl.prop] = decl.value; });
+      const parent = rule.parent;
+      const media = parent?.type === 'atrule' && parent.name === 'media' ? parent.params : null;
+      headerRules.push({ media, decls });
+    });
+
+    expect(drawer).not.toMatch(/svadmin-detail-drawer__header[^"]*\bpx-6\b/);
+    expect(headerRules).toEqual([
+      {
+        media: null,
+        decls: {
+          'padding-block': 'var(--svadmin-space-4, 1rem)',
+          'padding-inline-start': 'var(--svadmin-space-5, 1.5rem)',
+          'padding-inline-end': '3rem',
+        },
+      },
+      {
+        media: '(max-width: 26.25rem)',
+        decls: {
+          'padding-block': '.75rem',
+          'padding-inline-start': '.75rem',
+          'padding-inline-end': '3rem',
+        },
+      },
+    ]);
+  });
 });

@@ -2286,6 +2286,15 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
   padding: var(--svadmin-space-3) var(--svadmin-space-4);
 }
 
+/* Reserve inline-end clearance for .svadmin-sheet-close in component styles rather than
+ * pairing px-6 + pr-12 utilities, so a Tailwind v4 host defining .px-6 in @layer utilities
+ * cannot override @layer utilities.svadmin-ui's .pr-12 and collide with the close button. */
+.svadmin-sheet-panel[data-svadmin-component="DetailDrawer"] .svadmin-detail-drawer__header {
+  padding-block: var(--svadmin-space-4, 1rem);
+  padding-inline-start: var(--svadmin-space-5, 1.5rem);
+  padding-inline-end: 3rem;
+}
+
 /* Narrow screens use the full viewport for detail work and keep touch scrolling
  * inside the content region instead of forcing a desktop-width side panel. */
 @media (max-width: 26.25rem) {
@@ -2302,7 +2311,6 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
     border-inline: 0;
   }
 
-  .svadmin-sheet-panel[data-svadmin-component="DetailDrawer"] .svadmin-detail-drawer__header,
   .svadmin-sheet-panel[data-svadmin-component="DetailDrawer"] .svadmin-detail-drawer__content,
   .svadmin-sheet-panel[data-svadmin-component="DetailDrawer"] .svadmin-detail-drawer__footer {
     padding-inline: .75rem;
@@ -2310,6 +2318,8 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
 
   .svadmin-sheet-panel[data-svadmin-component="DetailDrawer"] .svadmin-detail-drawer__header {
     padding-block: .75rem;
+    padding-inline-start: .75rem;
+    padding-inline-end: 3rem;
   }
 
   .svadmin-sheet-panel[data-svadmin-component="DetailDrawer"] .svadmin-detail-drawer__content {
