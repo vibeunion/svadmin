@@ -96,6 +96,33 @@ test('glob 7 remains compatible with the patched minimatch 11 matcher', async ()
   }
 });
 
+test('glob bounds ignore brace expansion with the same limit as matched patterns', () => {
+  const glob = require('glob') as {
+    sync: (pattern: string, options: { cwd: string; nodir: boolean; ignore?: string }) => string[];
+  };
+  // ignore 走与模式相同的 braceExpandMax=10000，否则 ignore 会成为花括号放大入口。
+  const braceList = (names: string[]): string => `{${names.join(',')}}`;
+  const directory = mkdtempSync(join(tmpdir(), 'svadmin-glob-ignore-bound-'));
+  try {
+    for (const name of ['keep.txt', 'drop-a.txt', 'drop-b.txt']) {
+      writeFileSync(join(directory, name), 'fixture');
+    }
+    expect(glob.sync('*.txt', { cwd: directory, nodir: true, ignore: braceList(['drop-a.txt', 'drop-b.txt']) }))
+      .toEqual(['keep.txt']);
+
+    const names = Array.from({ length: 10_001 }, (_, index) => `${index}.json`);
+    for (const name of names) writeFileSync(join(directory, name), '{}');
+    // 分支数与名称同长控制，使模式长度仍低于 64KB 上限，分离出花括号展开上限本身。
+    const braceIgnore = `{${names.map((name) => name.slice(0, -'.json'.length)).join(',')}}.json`;
+    // 第 10001 个分支被上限截断，因此仍在 ignore 之外；模式侧匹配同样只展开前 10000 个分支。
+    expect(glob.sync('*.json', { cwd: directory, nodir: true, ignore: braceIgnore }))
+      .toEqual([names[names.length - 1]]);
+    expect(glob.sync(braceIgnore, { cwd: directory, nodir: true }).length).toBe(10_000);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 interface Ast { type: string; value?: string; nodes?: Ast[]; depth?: number; invalid?: boolean }
 type BraceMethod = (input: string | Ast, options?: Record<string, unknown>) => unknown;
 interface Braces {

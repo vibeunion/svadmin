@@ -63,5 +63,22 @@
     "files": {
       "lib/parse.js": "368bb54545d779adaefe913275412436eebdb3f1247c951c372ba7bbcf9cfb22"
     }
+  },
+  {
+    "name": "glob",
+    "version": "7.2.3",
+    "advisory": "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g",
+    "advisoryId": 1251594,
+    "affectedRange": "<=14.0.5",
+    "severity": "moderate",
+    "patch": "patches/glob@7.2.3.patch",
+    "sha256": "7c19ecffdc283655bca394d05b29512d84cda31b4bf65c5296da085d08414ad5",
+    "reason": "Bound brace expansion in ignore patterns with the pattern-path limit; glob 7 has no root option, so the absolute-ignore composition in the advisory is unreachable.",
+    "files": {
+      "common.js": "ad78b8934ae22ba49c30af31a85790f8b7e2ba4fb0024457bd38322d0df100f0",
+      "glob.js": "5ea8fdb86e83c0c178625a724a47c3ae19bf9d177de21f83d779de1764a1b7a7",
+      "sync.js": "add06c3ea77da200e484dade81b88eebf53f138a70e6fe6f6f8a088229fda036"
+    },
+    "main": "glob.js"
   }
 ]
