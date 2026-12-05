@@ -5,20 +5,24 @@
   import WorkspaceLayout from './WorkspaceLayout.svelte';
 
   let {
-    title, description, actions, metrics, secondary, children,
+    title, eyebrow, description, actions, toolbar, metrics, secondary, children,
     pageId = 'dashboard',
+    headingLevel = 'h1',
   }: {
     title: string;
+    eyebrow?: string;
     description?: string;
     actions?: Snippet;
+    toolbar?: Snippet;
     metrics?: Snippet;
     secondary?: Snippet;
     children: Snippet;
     pageId?: string;
+    headingLevel?: 'h1' | 'h2';
   } = $props();
 </script>
 
-<ContentPageShell {title} {pageId} width="wide" {...definedOptions({ description, actions })}>
+<ContentPageShell {title} {pageId} {headingLevel} width="wide" {...definedOptions({ eyebrow, description, actions, toolbar })}>
   {#if metrics}
     <div class="svadmin-dashboard-metrics" data-svadmin-dashboard-metrics>{@render metrics()}</div>
   {/if}
