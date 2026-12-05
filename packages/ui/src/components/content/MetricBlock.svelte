@@ -12,6 +12,10 @@
     trendTone?: MetricTrendTone;
     icon?: Snippet;
     loading?: boolean;
+    href?: string;
+    onclick?: (event: MouseEvent) => void;
+    valueTitle?: string;
+    detailTitle?: string;
     class?: string;
   }
   let {
@@ -22,12 +26,17 @@
     trendTone = 'neutral',
     icon,
     loading = false,
+    href,
+    onclick,
+    valueTitle,
+    detailTitle,
     class: className = '',
   }: Props = $props();
-  const styles = $derived(metricBlock({ trendTone }));
+  const isInteractive = $derived(Boolean(href || onclick));
+  const styles = $derived(metricBlock({ trendTone, interactive: isInteractive }));
 </script>
 
-<div data-svadmin-metric-card role="region" aria-label={label} class={styles.root + ' ' + className}>
+{#snippet cardBody()}
   <div class={styles.header}>
     <p class={styles.label}>{label}</p>
     {#if icon}<span class={styles.icon} aria-hidden="true">{@render icon()}</span>{/if}
@@ -35,7 +44,40 @@
   {#if loading}
     <Skeleton class={styles.skeleton} />
   {:else}
-    <p data-svadmin-metric-value class={styles.value}>{value}</p>
-    {#if detail || trend}<div class={styles.meta}>{#if trend}<span class={styles.trend}>{trend}</span>{/if}{#if detail}<span class={styles.detail}>{detail}</span>{/if}</div>{/if}
+    <p data-svadmin-metric-value class={styles.value} title={valueTitle}>{value}</p>
+    {#if detail || trend}
+      <div class={styles.meta}>
+        {#if trend}<span class={styles.trend}>{trend}</span>{/if}
+        {#if detail}<span class={styles.detail} title={detailTitle}>{detail}</span>{/if}
+      </div>
+    {/if}
   {/if}
-</div>
+{/snippet}
+
+{#if href}
+  <a
+    {href}
+    {onclick}
+    data-svadmin-metric-card
+    data-interactive="true"
+    aria-label={label}
+    class={styles.root + ' ' + className}
+  >
+    {@render cardBody()}
+  </a>
+{:else if onclick}
+  <button
+    type="button"
+    {onclick}
+    data-svadmin-metric-card
+    data-interactive="true"
+    aria-label={label}
+    class={styles.root + ' ' + className}
+  >
+    {@render cardBody()}
+  </button>
+{:else}
+  <div data-svadmin-metric-card role="region" aria-label={label} class={styles.root + ' ' + className}>
+    {@render cardBody()}
+  </div>
+{/if}

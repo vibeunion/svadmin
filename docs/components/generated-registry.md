@@ -148,6 +148,10 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | trend | string |  |  |  |  |
 | trendTone | enum |  | neutral | positive, negative, warning, neutral |  |
 | loading | boolean |  | false |  |  |
+| href | string |  |  |  |  |
+| onclick | (event: MouseEvent) => void |  |  |  |  |
+| valueTitle | string |  |  |  |  |
+| detailTitle | string |  |  |  |  |
 | class | string |  |  |  |  |
 
 ### State matrix
