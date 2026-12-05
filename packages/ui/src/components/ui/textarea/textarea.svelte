@@ -1,9 +1,11 @@
 <script lang="ts">
 	import type { HTMLTextareaAttributes } from "svelte/elements";
+	import { useTranslation } from "@svadmin/core/i18n";
 	import { CircleX } from "@lucide/svelte";
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import { textareaRecipe as uiTextarea } from "../../../recipes.js";
 	import { useComponentConfig } from "../../ConfigProvider.svelte";
+	import { listText } from "../../list-i18n.js";
 
 	type TextareaStatus = "success" | "error" | "loading" | "warning" | "normal";
 	type TextareaSize = "mini" | "small" | "compact" | "sm" | "default" | "large" | "lg";
@@ -15,6 +17,7 @@
 		maxLength?: number | undefined;
 		showWordLimit?: boolean | undefined;
 		allowClear?: boolean | undefined;
+		clearLabel?: string | undefined;
 		onfocus?: HTMLTextareaAttributes["onfocus"];
 		onblur?: HTMLTextareaAttributes["onblur"];
 		onselect?: HTMLTextareaAttributes["onselect"];
@@ -27,8 +30,10 @@
 		status,
 		size: sizeProp,
 		maxLength,
+		maxlength: htmlMaxLength,
 		showWordLimit = false,
 		allowClear = false,
+		clearLabel,
 		class: className,
 		"aria-invalid": ariaInvalid,
 		onfocus,
@@ -37,6 +42,9 @@
 		...restProps
 	}: Props = $props();
 
+	const i18n = useTranslation();
+	const resolvedMaxLength = $derived(maxLength ?? (typeof htmlMaxLength === "number" ? htmlMaxLength : undefined));
+	const resolvedClearLabel = $derived(clearLabel ?? listText(i18n, "textarea.clear"));
 	const config = useComponentConfig();
 	const size = $derived.by(() => {
 		const requested = sizeProp ?? (config.density === "compact" || config.componentSize === "sm" ? "compact" : "default");
@@ -105,7 +113,7 @@
 		aria-busy={inputState === "loading" ? "true" : undefined}
 		class={cn(uiTextarea().root, hasWrapper && "w-full border-0 shadow-none bg-transparent resize-y", className)}
 		{disabled}
-		maxlength={maxLength}
+		maxlength={resolvedMaxLength}
 		bind:value
 		{...restProps}
 		onfocus={handleFocus}
@@ -126,7 +134,8 @@
 			<button
 				type="button"
 				class="svadmin-textarea-clear"
-				aria-label="Clear textarea"
+				aria-label={resolvedClearLabel}
+				title={resolvedClearLabel}
 				onclick={clearTextarea}
 			>
 				<CircleX size={12} aria-hidden="true" />
@@ -136,9 +145,9 @@
 			<span
 				class="svadmin-textarea-word-limit"
 				data-slot="textarea-word-limit"
-				data-limit-state={maxLength !== undefined && charCount >= maxLength ? "error" : undefined}
+				data-limit-state={resolvedMaxLength !== undefined && charCount >= resolvedMaxLength ? "error" : undefined}
 			>
-				{charCount}{maxLength !== undefined ? ` / ${maxLength}` : ""}
+				{charCount}{resolvedMaxLength !== undefined ? ` / ${resolvedMaxLength}` : ""}
 			</span>
 		{/if}
 	</div>

@@ -33,6 +33,10 @@ const english = {
   'cursorListFooter.nextUnavailable': 'No next page is available.',
   'scrollableTable.horizontalScroll': 'Scroll table horizontally',
   'scrollableTable.topHorizontalScroll': 'Scroll table horizontally above the table',
+  'filterToolbar.search': 'Search',
+  'filterToolbar.clearSearch': 'Clear search',
+  'filterToolbar.filters': 'Filters',
+  'textarea.clear': 'Clear textarea',
 } as const;
 
 type ListMessageKey = keyof typeof english;
@@ -69,6 +73,10 @@ const chinese: Record<ListMessageKey, string> = {
   'cursorListFooter.nextUnavailable': '没有更多页面。',
   'scrollableTable.horizontalScroll': '列表横向滚动',
   'scrollableTable.topHorizontalScroll': '列表上方横向滚动',
+  'filterToolbar.search': '搜索',
+  'filterToolbar.clearSearch': '清除搜索',
+  'filterToolbar.filters': '筛选',
+  'textarea.clear': '清空输入',
 };
 
 type TranslationContext = Pick<ReturnType<typeof useTranslation>, 'locale' | 't'>;

@@ -49,6 +49,7 @@
   import SchemaUnsupportedFixture from './SchemaUnsupportedFixture.svelte';
   import ModalDrawerFormFixture from './ModalDrawerFormFixture.svelte';
   import RowActionsEvidence from './RowActionsEvidence.svelte';
+  import FilterToolbarTextareaEvidence from './FilterToolbarTextareaEvidence.svelte';
   import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
   import type { SchemaFormSchema } from '@svadmin/core/schema-form';
 
@@ -243,6 +244,8 @@
     <SchemaUnsupportedFixture />
   {:else if requestedView === 'row-actions-evidence'}
     <RowActionsEvidence />
+  {:else if requestedView === 'filter-toolbar-textarea'}
+    <FilterToolbarTextareaEvidence />
   {:else if requestedView === 'modal-drawer-form'}
     <ModalDrawerFormFixture kind={new URLSearchParams(window.location.search).get('kind') === 'drawer' ? 'drawer' : 'modal'} />
   {:else}

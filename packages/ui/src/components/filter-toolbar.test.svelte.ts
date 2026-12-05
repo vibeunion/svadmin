@@ -1,9 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
+import { setLocale } from '../../test/legacy-locale';
 import FilterToolbar from './content/FilterToolbar.svelte';
 import PageChromeHarness from '../../test/fixtures/PageChromeHarness.svelte';
+
+afterEach(() => {
+  setLocale('en');
+});
 
 describe('FilterToolbar', () => {
   it('renders search input with clear button when query is present', async () => {
@@ -122,5 +127,21 @@ describe('FilterToolbar', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Export' })).toBeTruthy();
+  });
+
+  it('localizes default labels under zh-CN and invokes onClear callback', async () => {
+    setLocale('zh-CN');
+    const onClear = vi.fn();
+    const advanced = createRawSnippet(() => ({ render: () => '<div>高阶筛选条件</div>' }));
+    render(FilterToolbar, { query: 'FA-26', advanced, onClear });
+
+    const input = screen.getByLabelText('搜索') as HTMLInputElement;
+    expect(screen.getByRole('button', { name: '筛选' })).toBeTruthy();
+    const clearBtn = screen.getByRole('button', { name: '清除搜索' });
+    await fireEvent.click(clearBtn);
+
+    expect(input.value).toBe('');
+    expect(document.activeElement).toBe(input);
+    expect(onClear).toHaveBeenCalledTimes(1);
   });
 });

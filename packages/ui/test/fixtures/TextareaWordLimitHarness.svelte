@@ -3,15 +3,19 @@
 
   let {
     value = $bindable(""),
-    maxLength = 100,
+    maxLength,
+    maxlength,
     showWordLimit = true,
     allowClear = true,
+    clearLabel,
   }: {
     value?: string;
-    maxLength?: number;
+    maxLength?: number | undefined;
+    maxlength?: number | undefined;
     showWordLimit?: boolean;
     allowClear?: boolean;
+    clearLabel?: string | undefined;
   } = $props();
 </script>
 
-<Textarea bind:value {maxLength} {showWordLimit} {allowClear} />
+<Textarea bind:value {maxLength} {maxlength} {showWordLimit} {allowClear} {clearLabel} />
