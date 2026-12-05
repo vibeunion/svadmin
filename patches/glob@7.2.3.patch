@@ -2,16 +2,18 @@ diff --git a/common.js b/common.js
 index 424c46e1dab1be6b6e357b0620d3efbc059ee0b8..bedc130a9ea39aad5d7f6f0578fc5ffda62d025c 100644
 --- a/common.js
 +++ b/common.js
-@@ -16,6 +16,40 @@ var minimatch = require("minimatch")
+@@ -16,6 +16,42 @@ var minimatch = require("minimatch")
  var isAbsolute = require("path-is-absolute")
  var Minimatch = minimatch.Minimatch
-
+ 
 +// 保留 glob 7 的路径遍历语义及 set/globSet 索引对应关系。
 +// 只在这个旧调用方禁用行合并，仍使用上游修复后的非递归 Matcher。
 +class GlobMinimatch extends Minimatch {
 +  constructor (pattern, options) {
 +    super(pattern, Object.assign({}, options, {
 +      optimizationLevel: 0,
++      // 忽略模式与模式走同一花括号展开上限，避免 ignore 成为放大入口。
++      braceExpandMax: 10000,
 +      allowWindowsEscape: true,
 +      windowsPathsNoEscape: false,
 +    }))
@@ -43,21 +45,21 @@ index 424c46e1dab1be6b6e357b0620d3efbc059ee0b8..bedc130a9ea39aad5d7f6f0578fc5ffd
  function alphasort (a, b) {
    return a.localeCompare(b, 'en')
  }
-@@ -36,11 +70,11 @@ function ignoreMap (pattern) {
+@@ -36,11 +72,11 @@ function ignoreMap (pattern) {
    var gmatcher = null
    if (pattern.slice(-3) === '/**') {
      var gpattern = pattern.replace(/(\/\*\*)+$/, '')
 -    gmatcher = new Minimatch(gpattern, { dot: true })
-+    gmatcher = new GlobMinimatch(gpattern, { dot: true })
++    gmatcher = new GlobMinimatch(gpattern, { dot: true, braceExpandMax: 10000 })
    }
-
+ 
    return {
 -    matcher: new Minimatch(pattern, { dot: true }),
-+    matcher: new GlobMinimatch(pattern, { dot: true }),
++    matcher: new GlobMinimatch(pattern, { dot: true, braceExpandMax: 10000 }),
      gmatcher: gmatcher
    }
  }
-@@ -113,7 +147,7 @@ function setopts (self, pattern, options) {
+@@ -113,7 +149,7 @@ function setopts (self, pattern, options) {
    // always treat \ in patterns as escapes, not path separators
    options.allowWindowsEscape = false
 
