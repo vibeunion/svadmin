@@ -13,7 +13,7 @@ import { resetContext, setDataProvider } from './context.svelte';
 import { captureContractContext } from './contract-context.svelte';
 import { HttpError, type DataProvider } from './types';
 import type { ReadState } from './query-source.test.types';
-import Host from './query-source.test-host.svelte';
+import Host from './__fixtures__/query-source.test-host.svelte';
 
 const clients: QueryClient[] = [];
 afterEach(() => {
@@ -36,7 +36,7 @@ describe('query-keys v2', () => {
     const roots = ['query-keys.ts', 'contract-context.svelte.ts', 'query-invalidation.ts',
       'query-keys.test.svelte.ts', 'query-source.test.types.ts'].map(name => resolve(directory, name));
     const virtual = new Map(['query-source.test-host.svelte', 'query-source.test-probe.svelte'].map(name => {
-      const path = resolve(directory, name);
+      const path = resolve(directory, '__fixtures__', name);
       return [`${path}.tsx`, svelte2tsx(readFileSync(path, 'utf8'), { filename: path, isTsFile: true, mode: 'ts' }).code];
     }));
     const negativePath = resolve(directory, 'query-keys.test.virtual.ts');

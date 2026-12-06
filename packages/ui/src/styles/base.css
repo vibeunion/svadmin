@@ -1,0 +1,594 @@
+@layer base {
+  /* Use the semantic token so consumers can normalize legacy channel-only
+   * values without the base reset falling back to currentColor. */
+  *,
+  ::after,
+  ::before {
+    border-color: var(--color-border, var(--border));
+  }
+
+  :root {
+    --radius: 0.25rem;
+    /* Product light ramp. One action color. */
+    --background: #F7F8FA;
+    --foreground: #1D2129;
+    --card: #FFFFFF;
+    --card-foreground: #1D2129;
+    --popover: #FFFFFF;
+    --popover-foreground: #1D2129;
+    /* Built-in preset when no persisted or explicit preset exists. */
+    --primary: #165DFF;
+    --primary-foreground: #FFFFFF;
+    --secondary: #F2F3F5;
+    --secondary-foreground: #1D2129;
+    --muted: #F2F3F5;
+    --muted-foreground: #4E5969;
+    --accent: #E8F3FF;
+    --accent-foreground: #0E42D2;
+    --destructive: #F53F3F;
+    --destructive-foreground: #FFFFFF;
+    --color-white: #FFFFFF;
+    --border: #E5E6EB;
+    --input: #E5E6EB;
+    --ring: #165DFF;
+    --chart-1: #165DFF;
+    --chart-2: #14C9C9;
+    --chart-3: #00B42A;
+    --chart-4: #FF7D00;
+    --chart-5: #722ED1;
+    --success: #00B42A;
+    --success-foreground: #FFFFFF;
+    --warning: #FF7D00;
+    --warning-foreground: #1D2129;
+    --info: #3491FA;
+    --info-foreground: #FFFFFF;
+    --sidebar: #FFFFFF;
+    --sidebar-foreground: #4E5969;
+    --sidebar-primary: #165DFF;
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: #E8F3FF;
+    --sidebar-accent-foreground: #0E42D2;
+    --sidebar-border: var(--border);
+    --sidebar-ring: #165DFF;
+    --svadmin-shadow-control: 0 1px 2px rgb(15 23 42 / 0.04);
+    --svadmin-shadow-surface: 0 1px 2px rgb(15 23 42 / 0.035);
+    --svadmin-shadow-surface-hover: 0 2px 5px rgb(15 23 42 / 0.06);
+
+    /* Size rhythm. Single source of truth for control, row, spacing and type
+     * sizes; components read these tokens and hosts override the token instead
+     * of re-writing component CSS. Values stay on the 4px grid from DESIGN.md
+     * (xs 4, sm 8, md 16, lg 24, xl 32). */
+    --svadmin-control-h-mini: 1.5rem; /* 24px，size-mini */
+    --svadmin-control-h-sm: 1.75rem; /* 28px，small */
+    --svadmin-control-h: 2rem; /* 32px，default */
+    --svadmin-control-h-lg: 2.25rem; /* 36px，large */
+    --svadmin-row-h: 2.5rem; /* 40px，table row */
+    --svadmin-table-head-h: 2.5rem; /* 40px，table head */
+    --svadmin-table-state-min-h: 8rem; /* 128px */
+    --svadmin-table-state-min-h-compact: 6rem; /* 96px */
+    --svadmin-space-1: 0.25rem; /* 4px */
+    --svadmin-space-2: 0.5rem; /* 8px */
+    --svadmin-space-3: 0.75rem; /* 12px */
+    --svadmin-space-4: 1rem; /* 16px */
+    --svadmin-space-5: 1.5rem; /* 24px */
+    --svadmin-space-6: 2rem; /* 32px */
+    --svadmin-section-gap: var(--svadmin-space-5);
+    --svadmin-text-caption: 0.75rem; /* 12px */
+    --svadmin-text-label: 0.8125rem; /* 13px */
+    --svadmin-text-body: 0.875rem; /* 14px */
+    --svadmin-text-section: 1rem; /* 16px */
+    --svadmin-text-title: 1.25rem; /* 20px */
+    --svadmin-text-title-3: 1.5rem; /* 24px，title-3 */
+    --svadmin-text-display-1: 2.25rem; /* 36px */
+    --svadmin-text-display-2: 3rem; /* 48px */
+    --svadmin-text-display-3: 3.5rem; /* 56px */
+    --svadmin-paragraph-gap: 1.375rem; /* 22px，14px × 1.5715 */
+    --svadmin-leading-tight: 1.25;
+    --svadmin-leading-snug: 1.35;
+    /* Official body line-height: 1.5715. */
+    --svadmin-leading-body: 1.5715;
+    --svadmin-focus-width: 2px;
+    --svadmin-switch-width: 2.5rem; /* 40px，官方 default */
+    --svadmin-switch-height: 1.5rem; /* 24px */
+    --svadmin-switch-width-sm: 1.75rem; /* 28px，small */
+    --svadmin-switch-height-sm: 1rem; /* 16px */
+    --svadmin-switch-hit-area: 0.5rem;
+    --svadmin-measure: 65ch;
+    --svadmin-shell-sidebar-w: 15rem;
+    --svadmin-shell-sidebar-w-collapsed: 3.5rem;
+    --svadmin-shell-topbar-h: 3.5rem;
+    --svadmin-shell-gutter: var(--svadmin-space-5);
+    --svadmin-shell-max: 74rem;
+    --svadmin-chrome-basis: 16rem;
+    --svadmin-shell-aside-w: 22rem;
+    --svadmin-shadow-overlay: 0 20px 52px rgb(15 23 42 / 0.18), 0 6px 16px rgb(15 23 42 / 0.1);
+    /* Official dropdown, popover, and Message shadow: 0 4px 10px rgba(0,0,0,.1). Dialogs keep the overlay shadow above. */
+    --svadmin-shadow-popup: 0 4px 10px rgb(0 0 0 / 0.1);
+    /* 亮色官方色阶。6 号色就是现有 --primary / --success / --warning / --destructive / --info，不改名。 */
+    --primary-5: #4080FF;
+    --primary-7: #0E42D2;
+    --primary-3: #94BFFF;
+    --success-5: #23C343;
+    --success-7: #009A29;
+    --success-3: #7BE188;
+    --warning-5: #FF9A2E;
+    --warning-7: #D25F00;
+    --warning-3: #FFCF8B;
+    --danger-5: #F76560;
+    --danger-7: #CB272D;
+    --danger-3: #FBACA3;
+    --info-5: #57A9FB;
+    --info-7: #206CCF;
+    --info-3: #9FD4FD;
+    --link-6: var(--primary);
+    --link-5: var(--primary-5);
+    --link-7: var(--primary-7);
+    --color-primary-5: var(--primary-5);
+    --color-primary-7: var(--primary-7);
+    --color-success-5: var(--success-5);
+    --color-success-7: var(--success-7);
+    --color-warning-5: var(--warning-5);
+    --color-warning-7: var(--warning-7);
+    --color-danger-5: var(--danger-5);
+    --color-danger-7: var(--danger-7);
+    --color-info-5: var(--info-5);
+    --color-info-7: var(--info-7);
+    --svadmin-text-3: #86909C;
+    --svadmin-text-4: #C9CDD4;
+    --color-text-3: var(--svadmin-text-3);
+    --color-text-4: var(--svadmin-text-4);
+    --svadmin-fill-1: #F7F8FA;
+    --svadmin-fill-2: #F2F3F5;
+    --svadmin-fill-3: #E5E6EB;
+    --svadmin-fill-4: #C9CDD4;
+    --color-fill-1: var(--svadmin-fill-1);
+    --color-fill-2: var(--svadmin-fill-2);
+    --color-fill-3: var(--svadmin-fill-3);
+    --color-fill-4: var(--svadmin-fill-4);
+    --svadmin-bg-4: #FFFFFF;
+    --svadmin-bg-5: #FFFFFF;
+    --color-bg-4: var(--svadmin-bg-4);
+    --color-bg-5: var(--svadmin-bg-5);
+    --color-text-1: var(--foreground);
+    --color-text-2: var(--muted-foreground);
+    /* Official border-1 is neutral-2 (#F2F3F5). Border-2 is #E5E6EB. */
+    --color-border-1: var(--svadmin-fill-2);
+    --color-border-2: var(--border);
+    --color-border-3: var(--svadmin-fill-4);
+    --color-border-4: var(--svadmin-text-3);
+    --color-bg-1: var(--card);
+    --color-bg-2: var(--popover);
+    --color-bg-3: var(--background);
+    /* Official light steps 1/2/4. light-3 still points at the written color-3. */
+    --primary-1: #E8F3FF;
+    --primary-2: #BEDAFF;
+    --primary-4: #6AA1FF;
+    --primary-light-1: var(--primary-1);
+    --primary-light-2: var(--primary-2);
+    --primary-light-3: var(--primary-3);
+    --primary-light-4: var(--primary-4);
+    --success-1: #E8FFEA;
+    --success-2: #AFF0B5;
+    --success-4: #4CD263;
+    --success-light-1: var(--success-1);
+    --success-light-2: var(--success-2);
+    --success-light-3: var(--success-3);
+    --success-light-4: var(--success-4);
+    --warning-1: #FFF7E8;
+    --warning-2: #FFE4BA;
+    --warning-4: #FFB65D;
+    --warning-light-1: var(--warning-1);
+    --warning-light-2: var(--warning-2);
+    --warning-light-3: var(--warning-3);
+    --warning-light-4: var(--warning-4);
+    --danger-1: #FFECE8;
+    --danger-2: #FDCDC5;
+    --danger-4: #F98981;
+    --danger-light-1: var(--danger-1);
+    --danger-light-2: var(--danger-2);
+    --danger-light-3: var(--danger-3);
+    --danger-light-4: var(--danger-4);
+    /* Complete 8-10 shade steps for semantic tokens. */
+    --primary-8: #092B9C;
+    --primary-9: #041A6B;
+    --primary-10: #020E42;
+    --success-8: #007A22;
+    --success-9: #005C1B;
+    --success-10: #003E14;
+    --warning-8: #A64700;
+    --warning-9: #7A3200;
+    --warning-10: #4F1E00;
+    --danger-8: #A1151E;
+    --danger-9: #770A13;
+    --danger-10: #4D030B;
+    --info-8: #144FA3;
+    --info-9: #0A3678;
+    --info-10: #041F4D;
+    /* 13-family x 10-step chromatic palette (light). */
+    --color-red-1: #FFECE8; --color-red-2: #FDCDC5; --color-red-3: #FBACA3; --color-red-4: #F98981; --color-red-5: #F76560; --color-red-6: #F53F3F; --color-red-7: #CB272D; --color-red-8: #A1151E; --color-red-9: #770A13; --color-red-10: #4D030B;
+    --color-orangered-1: #FFF3E8; --color-orangered-2: #FDDDC3; --color-orangered-3: #FCC59F; --color-orangered-4: #FAAC7B; --color-orangered-5: #F99057; --color-orangered-6: #F77234; --color-orangered-7: #CC5120; --color-orangered-8: #A23511; --color-orangered-9: #771E07; --color-orangered-10: #4D0E00;
+    --color-orange-1: #FFF7E8; --color-orange-2: #FFE4BA; --color-orange-3: #FFCF8B; --color-orange-4: #FFB65D; --color-orange-5: #FF9A2E; --color-orange-6: #FF7D00; --color-orange-7: #D25F00; --color-orange-8: #A64700; --color-orange-9: #7A3200; --color-orange-10: #4F1E00;
+    --color-gold-1: #FFFCE8; --color-gold-2: #FDF4BF; --color-gold-3: #FCE996; --color-gold-4: #FADC6D; --color-gold-5: #F9CC45; --color-gold-6: #F7BA1E; --color-gold-7: #CC9213; --color-gold-8: #A26D0A; --color-gold-9: #774B04; --color-gold-10: #4D2D00;
+    --color-yellow-1: #FEFFE8; --color-yellow-2: #FEFEBE; --color-yellow-3: #FDFA94; --color-yellow-4: #FCF26B; --color-yellow-5: #FBE842; --color-yellow-6: #FADC19; --color-yellow-7: #CFAF0F; --color-yellow-8: #A38408; --color-yellow-9: #785D03; --color-yellow-10: #4D3800;
+    --color-lime-1: #FCFFE8; --color-lime-2: #EDF8BB; --color-lime-3: #DCF190; --color-lime-4: #C9E968; --color-lime-5: #B5E241; --color-lime-6: #9FDB1D; --color-lime-7: #7EB712; --color-lime-8: #5F940A; --color-lime-9: #437004; --color-lime-10: #2A4D00;
+    --color-green-1: #E8FFEA; --color-green-2: #AFF0B5; --color-green-3: #7BE188; --color-green-4: #4CD263; --color-green-5: #23C343; --color-green-6: #00B42A; --color-green-7: #009A29; --color-green-8: #007A22; --color-green-9: #005C1B; --color-green-10: #003E14;
+    --color-cyan-1: #E8FFFB; --color-cyan-2: #B7F4EC; --color-cyan-3: #89E9E0; --color-cyan-4: #5EDFD6; --color-cyan-5: #37D4CF; --color-cyan-6: #14C9C9; --color-cyan-7: #0DA5AA; --color-cyan-8: #07828B; --color-cyan-9: #03616C; --color-cyan-10: #00424D;
+    --color-blue-1: #E8F7FF; --color-blue-2: #C3E7FE; --color-blue-3: #9FD4FD; --color-blue-4: #7BC0FC; --color-blue-5: #57A9FB; --color-blue-6: #3491FA; --color-blue-7: #206CCF; --color-blue-8: #144FA3; --color-blue-9: #0A3678; --color-blue-10: #041F4D;
+    --color-brandblue-1: #E8F3FF; --color-brandblue-2: #BEDAFF; --color-brandblue-3: #94BFFF; --color-brandblue-4: #6AA1FF; --color-brandblue-5: #4080FF; --color-brandblue-6: #165DFF; --color-brandblue-7: #0E42D2; --color-brandblue-8: #092B9C; --color-brandblue-9: #041A6B; --color-brandblue-10: #020E42;
+    --color-purple-1: #F5E8FF; --color-purple-2: #DDBEF6; --color-purple-3: #C396ED; --color-purple-4: #A871E3; --color-purple-5: #8D4EDA; --color-purple-6: #722ED1; --color-purple-7: #551DB0; --color-purple-8: #3C108F; --color-purple-9: #27066E; --color-purple-10: #16004D;
+    --color-pinkpurple-1: #FFE8FB; --color-pinkpurple-2: #F7BAEF; --color-pinkpurple-3: #F08EE6; --color-pinkpurple-4: #E865DF; --color-pinkpurple-5: #E13EDB; --color-pinkpurple-6: #D91AD9; --color-pinkpurple-7: #B010B6; --color-pinkpurple-8: #8A0993; --color-pinkpurple-9: #650370; --color-pinkpurple-10: #42004D;
+    --color-magenta-1: #FFE8F1; --color-magenta-2: #FDC2DB; --color-magenta-3: #FB9DC7; --color-magenta-4: #F979B7; --color-magenta-5: #F754A8; --color-magenta-6: #F5319D; --color-magenta-7: #CB1E83; --color-magenta-8: #A11069; --color-magenta-9: #77064F; --color-magenta-10: #4D0034;
+    /* gray-5. Empty descriptions use this, not text-2. */
+    --svadmin-text-5: #A9AEB8;
+    --color-primary-light-1: var(--primary-light-1);
+    --color-primary-light-2: var(--primary-light-2);
+    --color-primary-light-3: var(--primary-light-3);
+    --color-primary-light-4: var(--primary-light-4);
+    --color-success-light-1: var(--success-light-1);
+    --color-success-light-2: var(--success-light-2);
+    --color-success-light-3: var(--success-light-3);
+    --color-success-light-4: var(--success-light-4);
+    --color-warning-light-1: var(--warning-light-1);
+    --color-warning-light-2: var(--warning-light-2);
+    --color-warning-light-3: var(--warning-light-3);
+    --color-warning-light-4: var(--warning-light-4);
+    --color-danger-light-1: var(--danger-light-1);
+    --color-danger-light-2: var(--danger-light-2);
+    --color-danger-light-3: var(--danger-light-3);
+    --color-danger-light-4: var(--danger-light-4);
+    /* 遮罩在亮暗主题都是同一块深色纱，不用 --foreground，避免暗色反相。 */
+    --svadmin-mask: rgb(29 33 41 / 60%);
+    --color-mask-bg: var(--svadmin-mask);
+    /* Host aliases for the published neutral, radius, and feedback names.
+       They point at existing tokens so a nested or brand theme still inherits. */
+    --color-secondary-hover: var(--svadmin-fill-3);
+    --color-secondary-active: var(--svadmin-fill-4);
+    --color-secondary-disabled: var(--svadmin-fill-1);
+    --color-link-light-1: var(--primary-light-1);
+    --color-link-light-2: var(--primary-light-2);
+    --color-link-light-3: var(--primary-light-3);
+    --color-link-light-4: var(--primary-light-4);
+    --color-neutral-1: var(--svadmin-fill-1);
+    --color-neutral-2: var(--svadmin-fill-2);
+    --color-neutral-3: var(--svadmin-fill-3);
+    --color-neutral-4: var(--svadmin-fill-4);
+    --color-neutral-5: var(--svadmin-text-5);
+    --color-neutral-6: var(--svadmin-text-3);
+    --color-neutral-7: #6B7785;
+    --color-neutral-8: var(--muted-foreground);
+    --color-neutral-9: #272E3B;
+    --color-neutral-10: var(--foreground);
+    --border-radius-none: 0;
+    --border-radius-small: 2px;
+    --border-radius-medium: 4px;
+    --border-radius-large: 8px;
+    --border-radius-circle: 50%;
+    --color-tooltip-bg: #1D2129;
+    --color-spin-layer-bg: rgb(255 255 255 / 60%);
+    --color-bg-popup: var(--popover);
+    --color-bg-white: var(--color-white);
+    --svadmin-shadow-notification: 0 4px 12px rgb(0 0 0 / 0.15);
+  }
+
+  :is(.dark, [data-color-scheme="dark"]) {
+    --background: #17171A;
+    --foreground: #E6E6E6;
+    --card: #232324;
+    --card-foreground: #E6E6E6;
+    --popover: #232324;
+    --popover-foreground: #E6E6E6;
+    --primary: #3C7EFF;
+    --primary-foreground: #FFFFFF;
+    --secondary: #2A2A2B;
+    --secondary-foreground: #E6E6E6;
+    --muted: #2A2A2B;
+    --muted-foreground: #B3B3B3;
+    --accent: #1B2B4A;
+    --accent-foreground: #94BFFF;
+    --destructive: #F76965;
+    --destructive-foreground: #FFFFFF;
+    --border: #484849;
+    --input: #5F5F60;
+    --ring: #3C7EFF;
+    --chart-1: #3C7EFF;
+    --chart-2: #14C9C9;
+    --chart-3: #27C346;
+    --chart-4: #FF9A2E;
+    --chart-5: #A871E3;
+    --success: #27C346;
+    --success-foreground: #FFFFFF;
+    --warning: #FF9A2E;
+    --warning-foreground: #1D2129;
+    --info: #57A9FB;
+    --info-foreground: #FFFFFF;
+    --sidebar: #17171A;
+    --sidebar-foreground: #E6E6E6;
+    --sidebar-primary: #3C7EFF;
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: #1B2B4A;
+    --sidebar-accent-foreground: #94BFFF;
+    --sidebar-border: #484849;
+    --sidebar-ring: #3C7EFF;
+    --svadmin-shadow-control: 0 1px 2px rgb(0 0 0 / 0.24), 0 0 0 1px rgb(255 255 255 / 0.025);
+    --svadmin-shadow-surface: 0 1px 2px rgb(0 0 0 / 0.22), 0 1px 3px rgb(0 0 0 / 0.16);
+    --svadmin-shadow-surface-hover: 0 2px 5px rgb(0 0 0 / 0.28), 0 1px 2px rgb(0 0 0 / 0.2);
+    --svadmin-shadow-overlay: 0 20px 56px rgb(0 0 0 / 0.5), 0 4px 16px rgb(0 0 0 / 0.32);
+    /* 暗色官方色阶。--primary 仍是 #3C7EFF，不改已对齐的功能色本体。 */
+    --primary-5: #306FFF;
+    --primary-7: #689FFF;
+    --primary-3: #0E32A6;
+    --success-5: #1DB440;
+    --success-7: #50D266;
+    --success-3: #0A802D;
+    --warning-5: #FF8D1F;
+    --warning-7: #FFB357;
+    --warning-3: #A64B0A;
+    --danger-5: #F54E4E;
+    --danger-7: #F98D86;
+    --danger-3: #A1161F;
+    --info-5: #469AFA;
+    --info-7: #7DC1FC;
+    --info-3: #134CA3;
+    --svadmin-text-3: rgb(255 255 255 / 50%);
+    --svadmin-text-4: rgb(255 255 255 / 30%);
+    --svadmin-fill-1: rgb(255 255 255 / 4%);
+    --svadmin-fill-2: rgb(255 255 255 / 8%);
+    --svadmin-fill-3: rgb(255 255 255 / 12%);
+    --svadmin-fill-4: rgb(255 255 255 / 16%);
+    --svadmin-bg-4: #313132;
+    --svadmin-bg-5: #373739;
+    /* Official dark light steps are color-6 at 20/35/50/65%, not the light palette. The primary-3 disabled fill stays. */
+    --primary-light-1: rgb(60 126 255 / 20%);
+    --primary-light-2: rgb(60 126 255 / 35%);
+    --primary-light-3: rgb(60 126 255 / 50%);
+    --primary-light-4: rgb(60 126 255 / 65%);
+    --success-light-1: rgb(39 195 70 / 20%);
+    --success-light-2: rgb(39 195 70 / 35%);
+    --success-light-3: rgb(39 195 70 / 50%);
+    --success-light-4: rgb(39 195 70 / 65%);
+    --warning-light-1: rgb(255 154 46 / 20%);
+    --warning-light-2: rgb(255 154 46 / 35%);
+    --warning-light-3: rgb(255 154 46 / 50%);
+    --warning-light-4: rgb(255 154 46 / 65%);
+    --danger-light-1: rgb(247 105 101 / 20%);
+    --danger-light-2: rgb(247 105 101 / 35%);
+    --danger-light-3: rgb(247 105 101 / 50%);
+    --danger-light-4: rgb(247 105 101 / 65%);
+    /* 13-family x 10-step chromatic palette (dark). */
+    --color-red-1: rgb(247 105 101 / 16%); --color-red-2: rgb(247 105 101 / 28%); --color-red-3: #A1161F; --color-red-4: #CB2E34; --color-red-5: #F54E4E; --color-red-6: #F76965; --color-red-7: #F98D86; --color-red-8: #FBB0A7; --color-red-9: #FDD1CA; --color-red-10: #FFF0EC;
+    --color-orangered-1: rgb(249 144 87 / 16%); --color-orangered-2: rgb(249 144 87 / 28%); --color-orangered-3: #A23511; --color-orangered-4: #CC5120; --color-orangered-5: #F77234; --color-orangered-6: #F99057; --color-orangered-7: #FAAC7B; --color-orangered-8: #FCC59F; --color-orangered-9: #FDDDC3; --color-orangered-10: #FFF3E8;
+    --color-orange-1: rgb(255 154 46 / 16%); --color-orange-2: rgb(255 154 46 / 28%); --color-orange-3: #A64B0A; --color-orange-4: #D26913; --color-orange-5: #FF8D1F; --color-orange-6: #FF9A2E; --color-orange-7: #FFB357; --color-orange-8: #FFCD87; --color-orange-9: #FFE3B8; --color-orange-10: #FFF7E8;
+    --color-gold-1: rgb(249 204 69 / 16%); --color-gold-2: rgb(249 204 69 / 28%); --color-gold-3: #A26D0A; --color-gold-4: #CC9213; --color-gold-5: #F7BA1E; --color-gold-6: #F9CC45; --color-gold-7: #FADC6D; --color-gold-8: #FCE996; --color-gold-9: #FDF4BF; --color-gold-10: #FFFCE8;
+    --color-yellow-1: rgb(251 232 66 / 16%); --color-yellow-2: rgb(251 232 66 / 28%); --color-yellow-3: #A38408; --color-yellow-4: #CFAF0F; --color-yellow-5: #FADC19; --color-yellow-6: #FBE842; --color-yellow-7: #FCF26B; --color-yellow-8: #FDFA94; --color-yellow-9: #FEFEBE; --color-yellow-10: #FEFFE8;
+    --color-lime-1: rgb(181 226 65 / 16%); --color-lime-2: rgb(181 226 65 / 28%); --color-lime-3: #5F940A; --color-lime-4: #7EB712; --color-lime-5: #9FDB1D; --color-lime-6: #B5E241; --color-lime-7: #C9E968; --color-lime-8: #DCF190; --color-lime-9: #EDF8BB; --color-lime-10: #FCFFE8;
+    --color-green-1: rgb(39 195 70 / 16%); --color-green-2: rgb(39 195 70 / 28%); --color-green-3: #0A802D; --color-green-4: #129A37; --color-green-5: #1DB440; --color-green-6: #27C346; --color-green-7: #50D266; --color-green-8: #7EE18B; --color-green-9: #B2F0B8; --color-green-10: #E8FFEA;
+    --color-cyan-1: rgb(55 212 207 / 16%); --color-cyan-2: rgb(55 212 207 / 28%); --color-cyan-3: #07828B; --color-cyan-4: #0DA5AA; --color-cyan-5: #14C9C9; --color-cyan-6: #37D4CF; --color-cyan-7: #5EDFD6; --color-cyan-8: #89E9E0; --color-cyan-9: #B7F4EC; --color-cyan-10: #E8FFFB;
+    --color-blue-1: rgb(87 169 251 / 16%); --color-blue-2: rgb(87 169 251 / 28%); --color-blue-3: #134CA3; --color-blue-4: #2468CA; --color-blue-5: #469AFA; --color-blue-6: #57A9FB; --color-blue-7: #7DC1FC; --color-blue-8: #A1D5FD; --color-blue-9: #C6E8FE; --color-blue-10: #EAF8FF;
+    --color-brandblue-1: rgb(60 126 255 / 16%); --color-brandblue-2: rgb(60 126 255 / 28%); --color-brandblue-3: #0E32A6; --color-brandblue-4: #1D4ED8; --color-brandblue-5: #306FFF; --color-brandblue-6: #3C7EFF; --color-brandblue-7: #689FFF; --color-brandblue-8: #94BFFF; --color-brandblue-9: #BEDAFF; --color-brandblue-10: #EAF4FF;
+    --color-purple-1: rgb(168 113 227 / 16%); --color-purple-2: rgb(168 113 227 / 28%); --color-purple-3: #3C108F; --color-purple-4: #551DB0; --color-purple-5: #722ED1; --color-purple-6: #A871E3; --color-purple-7: #C396ED; --color-purple-8: #DDBEF6; --color-purple-9: #EFE0FC; --color-purple-10: #F5E8FF;
+    --color-pinkpurple-1: rgb(225 62 219 / 16%); --color-pinkpurple-2: rgb(225 62 219 / 28%); --color-pinkpurple-3: #8A0993; --color-pinkpurple-4: #B010B6; --color-pinkpurple-5: #D91AD9; --color-pinkpurple-6: #E13EDB; --color-pinkpurple-7: #E865DF; --color-pinkpurple-8: #F08EE6; --color-pinkpurple-9: #F7BAEF; --color-pinkpurple-10: #FFE8FB;
+    --color-magenta-1: rgb(247 84 168 / 16%); --color-magenta-2: rgb(247 84 168 / 28%); --color-magenta-3: #A11069; --color-magenta-4: #CB1E83; --color-magenta-5: #F5319D; --color-magenta-6: #F754A8; --color-magenta-7: #F979B7; --color-magenta-8: #FB9DC7; --color-magenta-9: #FDC2DB; --color-magenta-10: #FFE8F1;
+    --svadmin-text-5: rgb(255 255 255 / 40%);
+    --color-neutral-7: rgb(255 255 255 / 60%);
+    --color-neutral-9: rgb(255 255 255 / 80%);
+    --color-tooltip-bg: #373739;
+    --color-spin-layer-bg: rgb(51 51 51 / 60%);
+  }
+
+  /* ── Color Theme Overrides ──────────────────────────────
+   * Each [data-theme] selector overrides the primary-related
+   * CSS variables for both light and dark mode.
+   * Values match builtinPresets in @svadmin/core/theme.
+   * This CSS-level fallback prevents FOUC before JS inits.
+   */
+
+  /* Neutral */
+  [data-theme="neutral"] {
+    --primary: oklch(0.205 0.006 286);
+    --primary-foreground: oklch(0.985 0 0);
+    --ring: oklch(0.205 0.006 286);
+    --sidebar-primary: oklch(0.205 0.006 286);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-ring: oklch(0.205 0.006 286);
+    --chart-1: oklch(0.558 0.22 278);
+  }
+  :is(.dark, [data-color-scheme="dark"])[data-theme="neutral"],
+  :is(.dark, [data-color-scheme="dark"]) [data-theme="neutral"] {
+    --primary: oklch(0.922 0.004 286);
+    --primary-foreground: oklch(0.205 0.006 286);
+    --ring: oklch(0.556 0.004 286);
+    --sidebar-primary: oklch(0.922 0.004 286);
+    --sidebar-primary-foreground: oklch(0.205 0.006 286);
+    --sidebar-ring: oklch(0.556 0.004 286);
+    --chart-1: oklch(0.68 0.18 278);
+  }
+
+  /* Indigo (compatibility preset) */
+  [data-theme="indigo"] {
+    --primary: oklch(0.558 0.22 278);
+    --primary-foreground: oklch(0.985 0 0);
+    --ring: oklch(0.558 0.22 278);
+    --sidebar-primary: oklch(0.558 0.22 278);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-ring: oklch(0.558 0.22 278);
+    --chart-1: oklch(0.558 0.22 278);
+  }
+  :is(.dark, [data-color-scheme="dark"])[data-theme="indigo"],
+  :is(.dark, [data-color-scheme="dark"]) [data-theme="indigo"] {
+    --primary: oklch(0.68 0.18 278);
+    --primary-foreground: oklch(0.15 0.04 265);
+    --ring: oklch(0.68 0.18 278);
+    --sidebar-primary: oklch(0.68 0.18 278);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-ring: oklch(0.68 0.18 278);
+    --chart-1: oklch(0.68 0.18 278);
+  }
+
+  /* Built-in preset (matches @svadmin/core builtinPresets.default). */
+  [data-theme="default"] {
+    --primary: #165DFF;
+    --primary-foreground: #FFFFFF;
+    --ring: #165DFF;
+    --sidebar-primary: #165DFF;
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-ring: #165DFF;
+    --chart-1: #165DFF;
+  }
+  :is(.dark, [data-color-scheme="dark"])[data-theme="default"],
+  :is(.dark, [data-color-scheme="dark"]) [data-theme="default"],
+  [data-theme="default"][data-theme-mode="dark"] {
+    --primary: #3C7EFF;
+    --primary-foreground: #FFFFFF;
+    --ring: #3C7EFF;
+    --sidebar-primary: #3C7EFF;
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-ring: #3C7EFF;
+    --chart-1: #3C7EFF;
+  }
+
+  /* Stripe-inspired preset (matches @svadmin/core builtinPresets.stripe). */
+  [data-theme="stripe"] {
+    --primary: oklch(0.54 0.24 293);
+    --primary-foreground: oklch(0.99 0 0);
+    --ring: oklch(0.54 0.24 293);
+    --sidebar-primary: oklch(0.54 0.24 293);
+    --sidebar-primary-foreground: oklch(0.99 0 0);
+    --sidebar-ring: oklch(0.54 0.24 293);
+    --chart-1: oklch(0.54 0.24 293);
+  }
+  :is(.dark, [data-color-scheme="dark"])[data-theme="stripe"],
+  :is(.dark, [data-color-scheme="dark"]) [data-theme="stripe"],
+  [data-theme="stripe"][data-theme-mode="dark"] {
+    --primary: oklch(0.72 0.19 293);
+    --primary-foreground: oklch(0.16 0.02 270);
+    --ring: oklch(0.72 0.19 293);
+    --sidebar-primary: oklch(0.72 0.19 293);
+    --sidebar-primary-foreground: oklch(0.16 0.02 270);
+    --sidebar-ring: oklch(0.72 0.19 293);
+    --chart-1: oklch(0.72 0.19 293);
+  }
+
+  /* Blue */
+  [data-theme="blue"] {
+    --primary: oklch(0.546 0.245 262.881);
+    --primary-foreground: oklch(0.985 0 0);
+    --ring: oklch(0.546 0.245 262.881);
+    --sidebar-primary: oklch(0.546 0.245 262.881);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-ring: oklch(0.546 0.245 262.881);
+    --chart-1: oklch(0.546 0.245 262.881);
+  }
+  :is(.dark, [data-color-scheme="dark"])[data-theme="blue"],
+  :is(.dark, [data-color-scheme="dark"]) [data-theme="blue"] {
+    --primary: oklch(0.623 0.214 259.815);
+    --primary-foreground: oklch(0.15 0.04 265);
+    --ring: oklch(0.546 0.245 262.881);
+    --sidebar-primary: oklch(0.623 0.214 259.815);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-ring: oklch(0.546 0.245 262.881);
+    --chart-1: oklch(0.623 0.214 259.815);
+  }
+
+  /* Green */
+  [data-theme="green"] {
+    --primary: oklch(0.527 0.185 150.069);
+    --primary-foreground: oklch(0.985 0 0);
+    --ring: oklch(0.527 0.185 150.069);
+    --sidebar-primary: oklch(0.527 0.185 150.069);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-ring: oklch(0.527 0.185 150.069);
+    --chart-1: oklch(0.527 0.185 150.069);
+  }
+  :is(.dark, [data-color-scheme="dark"])[data-theme="green"],
+  :is(.dark, [data-color-scheme="dark"]) [data-theme="green"] {
+    --primary: oklch(0.627 0.194 149.214);
+    --primary-foreground: oklch(0.15 0.05 150);
+    --ring: oklch(0.527 0.185 150.069);
+    --sidebar-primary: oklch(0.627 0.194 149.214);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-ring: oklch(0.527 0.185 150.069);
+    --chart-1: oklch(0.627 0.194 149.214);
+  }
+
+  /* Rose */
+  [data-theme="rose"] {
+    --primary: oklch(0.577 0.245 27.325);
+    --primary-foreground: oklch(0.985 0 0);
+    --ring: oklch(0.577 0.245 27.325);
+    --sidebar-primary: oklch(0.577 0.245 27.325);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-ring: oklch(0.577 0.245 27.325);
+    --chart-1: oklch(0.577 0.245 27.325);
+  }
+  :is(.dark, [data-color-scheme="dark"])[data-theme="rose"],
+  :is(.dark, [data-color-scheme="dark"]) [data-theme="rose"] {
+    --primary: oklch(0.577 0.245 27.325);
+    --primary-foreground: oklch(0.985 0 0);
+    --ring: oklch(0.577 0.245 27.325);
+    --sidebar-primary: oklch(0.577 0.245 27.325);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-ring: oklch(0.577 0.245 27.325);
+    --chart-1: oklch(0.577 0.245 27.325);
+  }
+
+  /* Orange */
+  [data-theme="orange"] {
+    --primary: oklch(0.646 0.222 41.116);
+    --primary-foreground: oklch(0.985 0 0);
+    --ring: oklch(0.646 0.222 41.116);
+    --sidebar-primary: oklch(0.646 0.222 41.116);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-ring: oklch(0.646 0.222 41.116);
+    --chart-1: oklch(0.646 0.222 41.116);
+  }
+  :is(.dark, [data-color-scheme="dark"])[data-theme="orange"],
+  :is(.dark, [data-color-scheme="dark"]) [data-theme="orange"] {
+    --primary: oklch(0.646 0.222 41.116);
+    --primary-foreground: oklch(0.985 0 0);
+    --ring: oklch(0.646 0.222 41.116);
+    --sidebar-primary: oklch(0.646 0.222 41.116);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-ring: oklch(0.646 0.222 41.116);
+    --chart-1: oklch(0.646 0.222 41.116);
+  }
+
+  /* Violet */
+  [data-theme="violet"] {
+    --primary: oklch(0.541 0.281 293.009);
+    --primary-foreground: oklch(0.985 0 0);
+    --ring: oklch(0.541 0.281 293.009);
+    --sidebar-primary: oklch(0.541 0.281 293.009);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-ring: oklch(0.541 0.281 293.009);
+    --chart-1: oklch(0.541 0.281 293.009);
+  }
+  :is(.dark, [data-color-scheme="dark"])[data-theme="violet"],
+  :is(.dark, [data-color-scheme="dark"]) [data-theme="violet"] {
+    --primary: oklch(0.541 0.281 293.009);
+    --primary-foreground: oklch(0.985 0 0);
+    --ring: oklch(0.541 0.281 293.009);
+    --sidebar-primary: oklch(0.541 0.281 293.009);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-ring: oklch(0.541 0.281 293.009);
+    --chart-1: oklch(0.541 0.281 293.009);
+  }
+
+  /* 无法混色时沿用所在明暗主题的浅色阶，避免变量到计算值阶段才失效。 */
+  @supports (color: color-mix(in srgb, black, white)) {
+    :is(
+      [data-theme="neutral"],
+      [data-theme="indigo"],
+      [data-theme="stripe"],
+      [data-theme="blue"],
+      [data-theme="green"],
+      [data-theme="rose"],
+      [data-theme="orange"],
+      [data-theme="violet"]
+    ) {
+      --primary-light-1: color-mix(in srgb, var(--primary) 12%, var(--card));
+      --primary-light-2: color-mix(in srgb, var(--primary) 20%, var(--card));
+      --primary-light-4: color-mix(in srgb, var(--primary) 35%, var(--card));
+    }
+  }
+
+}

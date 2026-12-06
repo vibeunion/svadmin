@@ -2,6 +2,8 @@
   import {
     applySchemaFormComputed,
     assertSchemaFormSchema,
+    isSchemaFormNodeDisabled,
+    isSchemaFormNodeRequired,
     isSchemaFormNodeVisible,
     prepareSchemaFormValue,
     resolveSchemaFormLayout,
@@ -27,6 +29,8 @@
   } from './enterprise/recursive-schema-form.js';
   import { resolveSchemaFormReferences, type SchemaFormReferenceDocuments } from './enterprise/schema-form-references.js';
   import { parseSchemaNumber, type JsonScalar, type SchemaFormIssue } from './enterprise/json-schema-form.js';
+  import SchemaFormLayoutShell from './SchemaFormLayoutShell.svelte';
+  import { formLayoutStyle, scrollFieldIntoView, type SchemaFormLayoutType } from './auto-form-values.js';
   interface JsonSchema extends JsonSchemaFormSchema {
     properties?: Record<string, JsonSchema>;
     items?: JsonSchema;
@@ -52,6 +56,16 @@
     referenceDocuments?: SchemaFormReferenceDocuments;
     /** Use a unique stable prefix when several schema forms share a page. */
     idPrefix?: string;
+    layout?: 'vertical' | 'horizontal' | 'inline';
+    layoutType?: SchemaFormLayoutType;
+    open?: boolean;
+    title?: string;
+    triggerText?: string;
+    trigger?: import('svelte').Snippet<[{ open: () => void }]>;
+    onopenchange?: (open: boolean) => void;
+    labelWidth?: number | string;
+    labelAlign?: 'left' | 'right';
+    scrollToFirstError?: boolean;
     class?: string;
   }
 
@@ -68,6 +82,16 @@
     onschemaerror,
     referenceDocuments = {},
     idPrefix,
+    layout = 'vertical',
+    layoutType = 'Form',
+    open = $bindable(false),
+    title,
+    triggerText,
+    trigger,
+    onopenchange,
+    labelWidth,
+    labelAlign = 'left',
+    scrollToFirstError = true,
     class: className = '',
   }: Props = $props();
 
@@ -78,6 +102,7 @@
   const labels = $derived(isZh ? { add: '添加项目', remove: '删除', empty: '暂无项目', failed: '提交未完成，请检查状态后重试。', invalid: '请检查表单输入。' }
     : { add: 'Add item', remove: 'Remove item', empty: 'No items', failed: 'Submission did not complete. Check its status before retrying.', invalid: 'Check the form input.' });
   let isSubmitting = $state(false);
+  let activeStepIndex = $state(0);
   // 引用只展开一次；递归编译、默认值、渲染、条件显示、只读与提交共用同一结果。
   const resolution = $derived(resolveSchemaFormReferences(schema, referenceDocuments));
   const resolvedSchema = $derived(resolution.schema);
@@ -444,7 +469,11 @@
       if (problems.length) {
         invalid(problems);
         await tick();
-        formElement?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+        const firstInvalid = formElement?.querySelector<HTMLElement>('[aria-invalid="true"]');
+        if (firstInvalid) {
+          if (scrollToFirstError) scrollFieldIntoView(firstInvalid);
+          firstInvalid.focus();
+        }
         return;
       }
       payload = schemaFormSnapshot(result?.data ?? submittedValue);
@@ -474,6 +503,9 @@
 <form
   novalidate
   data-testid="json-schema-form"
+  data-form-layout={layout}
+  data-label-align={labelAlign}
+  style={formLayoutStyle(labelWidth)}
   bind:this={formElement}
   aria-busy={isSubmitting}
   onsubmit={handleSubmit}
@@ -494,7 +526,10 @@
     {@const current = readPath(path)}
     {@const id = `${prefix}_${path.map(encodeURIComponent).join('/')}`}
     {@const type = nodeType(node)}
-    {@const fieldLocked = locked || pathReadonly(path) || Boolean(coreSchema && (node as SchemaFormSchema).computed)}
+    {@const currentRoot = prepared.ok ? prepared.value : {}}
+    {@const fieldDisabled = coreSchema ? isSchemaFormNodeDisabled(node as SchemaFormSchema, currentRoot) : false}
+    {@const fieldRequired = coreSchema ? isSchemaFormNodeRequired(node as SchemaFormSchema, required, currentRoot) : required}
+    {@const fieldLocked = locked || pathReadonly(path) || fieldDisabled || Boolean(coreSchema && (node as SchemaFormSchema).computed)}
     {@const error = fieldInvalid(path)}
     {@const options = choices(node)}
     {@const descriptionId = node.description ? `${id}:description` : undefined}
@@ -516,7 +551,7 @@
         {#if node.description}<p id={descriptionId} class="text-[11px] text-muted-foreground">{node.description}</p>{/if}
         <div class="space-y-1">
           <label for={selectorId} class="block font-medium text-foreground">
-            {oneOf.propertyName}{#if required}<span class="text-destructive">*</span>{/if}
+            {oneOf.propertyName}{#if fieldRequired}<span class="text-destructive">*</span>{/if}
           </label>
           <select id={selectorId} disabled={selectorLocked} aria-invalid={selectionError ? 'true' : undefined} aria-describedby={selectionError ? `${selectorId}:error` : undefined} value={oneOfOptionIndex(oneOf.values, oneOfValue)} onchange={(event) => {
             if (selectorLocked || !editable()) return;
@@ -588,11 +623,11 @@
     {:else}
       <div class="space-y-1">
         <label for={id} class="block font-medium text-foreground">
-          {title}{#if required}<span class="text-destructive">*</span>{/if}
+          {title}{#if fieldRequired}<span class="text-destructive">*</span>{/if}
         </label>
         {#if node.description}<p id={descriptionId} class="text-[11px] text-muted-foreground">{node.description}</p>{/if}
         {#if options}
-          <select id={id} name={path.join('.')} disabled={fieldLocked} aria-invalid={error ? 'true' : undefined} aria-describedby={[descriptionId, errorId].filter(Boolean).join(' ') || undefined} required={required} value={enumIndex(current, options) < 0 ? '' : enumToken(enumIndex(current, options))} onchange={(event) => writePath(path, enumValue(event.currentTarget.value, options))} class="svadmin-select" data-size="compact">
+          <select id={id} name={path.join('.')} disabled={fieldLocked} aria-invalid={error ? 'true' : undefined} aria-describedby={[descriptionId, errorId].filter(Boolean).join(' ') || undefined} required={fieldRequired} value={enumIndex(current, options) < 0 ? '' : enumToken(enumIndex(current, options))} onchange={(event) => writePath(path, enumValue(event.currentTarget.value, options))} class="svadmin-select" data-size="compact">
             <option value="">{i18n.t('common.selectOption')}</option>
             {#each options as option, index (index)}<option value={enumToken(index)}>{String(option)}</option>{/each}
           </select>
@@ -601,9 +636,9 @@
         {:else if type === 'boolean'}
           <input id={id} name={path.join('.')} disabled={fieldLocked} aria-invalid={error ? 'true' : undefined} aria-describedby={[descriptionId, errorId].filter(Boolean).join(' ') || undefined} type="checkbox" checked={Boolean(current)} onchange={(event) => writePath(path, event.currentTarget.checked)} />
         {:else if type === 'number' || type === 'integer'}
-          <input id={id} name={path.join('.')} disabled={fieldLocked} aria-invalid={error ? 'true' : undefined} aria-describedby={[descriptionId, errorId].filter(Boolean).join(' ') || undefined} type="number" step={type === 'integer' ? 1 : 'any'} min={node.minimum} max={node.maximum} required={required} value={current == null ? '' : String(current)} oninput={(event) => writeNumber(path, event.currentTarget)} class="svadmin-select" data-size="compact" />
+          <input id={id} name={path.join('.')} disabled={fieldLocked} aria-invalid={error ? 'true' : undefined} aria-describedby={[descriptionId, errorId].filter(Boolean).join(' ') || undefined} type="number" step={type === 'integer' ? 1 : 'any'} min={node.minimum} max={node.maximum} required={fieldRequired} value={current == null ? '' : String(current)} oninput={(event) => writeNumber(path, event.currentTarget)} class="svadmin-select" data-size="compact" />
         {:else}
-          <input id={id} name={path.join('.')} disabled={fieldLocked} aria-invalid={error ? 'true' : undefined} aria-describedby={[descriptionId, errorId].filter(Boolean).join(' ') || undefined} type="text" minlength={node.minLength} maxlength={node.maxLength} required={required} value={String(current ?? '')} oninput={(event) => writePath(path, event.currentTarget.value)} class="svadmin-select" data-size="compact" />
+          <input id={id} name={path.join('.')} disabled={fieldLocked} aria-invalid={error ? 'true' : undefined} aria-describedby={[descriptionId, errorId].filter(Boolean).join(' ') || undefined} type="text" minlength={node.minLength} maxlength={node.maxLength} required={fieldRequired} value={String(current ?? '')} oninput={(event) => writePath(path, event.currentTarget.value)} class="svadmin-select" data-size="compact" />
         {/if}
         {#if error}<p id={errorId}>{i18n.t('validation.invalidFormat')}</p>{/if}
       </div>
@@ -611,7 +646,8 @@
   {/snippet}
 
   {#snippet renderObjectGroups(node: JsonSchema, compiled: RecursiveSchemaFormNode | undefined, path: string[])}
-    {#each layoutGroups(node) as group (group.key)}
+    {@const groups = layoutGroups(node)}
+    {#each (layoutType === 'StepsForm' && path.length === 0 ? groups.slice(activeStepIndex, activeStepIndex + 1) : groups) as group (group.key)}
       <div class="space-y-2">
         {#if group.title}
           <h3 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{group.title}</h3>
@@ -629,23 +665,43 @@
         </div>
       </div>
     {/each}
+    {#if layoutType === 'StepsForm' && path.length === 0 && groups.length > 1}
+      <div class="flex items-center justify-between pt-2">
+        <Button type="button" variant="outline" size="sm" disabled={activeStepIndex === 0} onclick={() => { activeStepIndex = Math.max(0, activeStepIndex - 1); }}>
+          {isZh ? '上一步' : 'Previous'}
+        </Button>
+        <span class="text-xs text-muted-foreground">{activeStepIndex + 1} / {groups.length}</span>
+        <Button type="button" variant="outline" size="sm" disabled={activeStepIndex >= groups.length - 1} onclick={() => { activeStepIndex = Math.min(groups.length - 1, activeStepIndex + 1); }}>
+          {isZh ? '下一步' : 'Next'}
+        </Button>
+      </div>
+    {/if}
   {/snippet}
 
-  <fieldset class="schema-form-fields space-y-4" disabled={locked}>
-  {#if prepared.ok}
-    {#if model.node?.kind === 'oneOf'}
-      {@render renderField(resolvedSchema as JsonSchema, model.node, [], resolvedSchema?.title ?? '', false)}
-    {:else}
-      {@render renderObjectGroups(resolvedSchema as JsonSchema, model.node?.kind === 'object' ? model.node : undefined, [])}
+  <SchemaFormLayoutShell
+    {layoutType}
+    bind:open
+    {...(title !== undefined ? { title } : {})}
+    {...(triggerText !== undefined ? { triggerText } : {})}
+    {...(trigger !== undefined ? { trigger } : {})}
+    {...(onopenchange !== undefined ? { onopenchange } : {})}
+  >
+    <fieldset class="schema-form-fields space-y-4" disabled={locked}>
+    {#if prepared.ok}
+      {#if model.node?.kind === 'oneOf'}
+        {@render renderField(resolvedSchema as JsonSchema, model.node, [], resolvedSchema?.title ?? '', false)}
+      {:else}
+        {@render renderObjectGroups(resolvedSchema as JsonSchema, model.node?.kind === 'object' ? model.node : undefined, [])}
+      {/if}
     {/if}
-  {/if}
-  <div class="pt-4 border-t border-border/60 flex justify-end">
-    <Button type="submit" size="sm" disabled={locked} class="gap-1 min-w-24">
-      {#if isSubmitting}<Loader2 class="h-3.5 w-3.5 animate-spin" />{/if}
-      {submitText}
-    </Button>
-  </div>
-  </fieldset>
+    <div class="pt-4 border-t border-border/60 flex justify-end">
+      <Button type="submit" size="sm" disabled={locked} class="gap-1 min-w-24">
+        {#if isSubmitting}<Loader2 class="h-3.5 w-3.5 animate-spin" />{/if}
+        {submitText}
+      </Button>
+    </div>
+    </fieldset>
+  </SchemaFormLayoutShell>
 </form>
 
 <style>

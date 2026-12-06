@@ -5,9 +5,12 @@
   import { Toaster, toast as sonner, type ToasterProps } from 'svelte-sonner';
   import {
     consumePromiseQueue,
+    consumeToastDismissQueue,
     consumeToastQueue,
     getPromiseQueue,
     getResolvedTheme,
+    getToastConfig,
+    getToastDismissQueue,
     getToastQueue,
     getToasts,
     removeToast,
@@ -15,11 +18,13 @@
   import { registerToastHost, type ToastHostRegistration } from './toast-host.svelte.js';
   import UndoableNotification from './UndoableNotification.svelte';
 
-  let { placement }: { placement?: 'top' | 'bottom' } = $props();
+  let { placement: placementProp }: { placement?: 'top' | 'bottom' } = $props();
   let host = $state<ToastHostRegistration | null>(null);
   let sheetOpen = $state(false);
   const isActiveHost = $derived(host?.isActive() ?? false);
   const theme = $derived(getResolvedTheme() === 'dark' ? 'dark' : 'light');
+  const globalToastCfg = $derived(getToastConfig());
+  const placement = $derived(placementProp ?? globalToastCfg.placement);
   // 默认仍是 top-right，抽屉打开时改到 bottom-left，避开底部居中的撤销条。
   // 显式 placement 才用顶部 / 底部居中。
   const toastPosition = $derived<'top-right' | 'bottom-left' | 'top-center' | 'bottom-center'>(
@@ -47,16 +52,31 @@
     const queue = getToastQueue();
     if (queue.length > 0) {
       for (const t of queue) {
-        const options = definedOptions({ duration: t.duration, id: t.key ?? t.id });
+        const options = definedOptions({
+          duration: t.duration === 0 ? Number.POSITIVE_INFINITY : t.duration,
+          id: t.key ?? t.id,
+        });
         switch (t.type) {
           case 'success': sonner.success(t.message, options); break;
           case 'error': sonner.error(t.message, options); break;
           case 'warning': sonner.warning(t.message, options); break;
           case 'info': sonner.info(t.message, options); break;
+          case 'loading': sonner.loading(t.message, options); break;
           case 'normal': sonner.message(t.message, options); break;
         }
       }
       consumeToastQueue();
+    }
+  });
+
+  $effect(() => {
+    if (!isActiveHost) return;
+    const dQueue = getToastDismissQueue();
+    if (dQueue.length > 0) {
+      for (const item of dQueue) {
+        sonner.dismiss(item.key === null ? undefined : item.key);
+      }
+      consumeToastDismissQueue();
     }
   });
 
@@ -76,7 +96,8 @@
     richColors: true,
     closeButton: true,
     expand: false,
-    visibleToasts: 3,
+    visibleToasts: globalToastCfg.maxCount ?? 3,
+    ...(globalToastCfg.top !== undefined ? { offset: globalToastCfg.top } : {}),
     theme,
     toastOptions: {
       classes: {

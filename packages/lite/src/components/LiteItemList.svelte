@@ -11,12 +11,13 @@
     items: ListItem[];
     title?: string;
     emptyText?: string;
+    class?: string;
   }
 
-  let { items, title, emptyText = 'No items' }: Props = $props();
+  let { items, title, emptyText = 'No items', class: className = '' }: Props = $props();
 </script>
 
-<section class="lite-item-list lite-card">
+<section class="lite-item-list lite-card {className}">
   {#if title}<h2>{title}</h2>{/if}
   {#if items.length === 0}
     <p class="lite-muted">{emptyText}</p>

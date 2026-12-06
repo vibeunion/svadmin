@@ -5,7 +5,10 @@
   import { Loader2 } from '@lucide/svelte';
   import { cn } from '../utils.js';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { useComponentConfig } from './component-config.js';
+  import { componentText } from './component-messages.js';
   import FeedbackNotice from './content/FeedbackNotice.svelte';
+  import SchemaDialogFormBody from './SchemaDialogFormBody.svelte';
 
   interface Props {
     open?: boolean;
@@ -20,6 +23,15 @@
     submitText?: string;
     okText?: string;
     cancelText?: string;
+    showSaveAndContinue?: boolean;
+    saveAndContinueText?: string;
+    resetOnOpen?: boolean;
+    autoFocusFirst?: boolean;
+    resourceName?: string;
+    action?: 'create' | 'edit';
+    recordId?: string | number | undefined;
+    schemaColumns?: 1 | 2 | 3 | 4;
+    onFormSuccess?: (() => void) | undefined;
     side?: 'left' | 'right';
     placement?: 'left' | 'right';
     widthClass?: string;
@@ -32,6 +44,8 @@
     footer?: Snippet | false;
     onsubmit?: (() => void | Promise<void>) | undefined;
     onOk?: (() => void | Promise<void>) | undefined;
+    onSaveAndContinue?: (() => void | Promise<void>) | undefined;
+    onReset?: (() => void) | undefined;
     oncancel?: (() => void) | undefined;
     onCancel?: (() => void) | undefined;
     onOpenChange?: ((open: boolean) => void) | undefined;
@@ -54,18 +68,29 @@
     submitText = 'Save',
     okText,
     cancelText = 'Cancel',
-    side = 'right',
+    showSaveAndContinue = false,
+    saveAndContinueText,
+    resetOnOpen = false,
+    autoFocusFirst = false,
+    resourceName,
+    action = 'create',
+    recordId,
+    schemaColumns = 1,
+    onFormSuccess,
+    side: sideProp,
     placement,
     widthClass = 'sm:max-w-md w-full',
     width,
-    maskClosable = true,
+    maskClosable: maskClosableProp,
     isSubmitting = false,
     confirmLoading = false,
     disabled = false,
-    destroyOnClose = false,
+    destroyOnClose: destroyOnCloseProp,
     footer,
     onsubmit,
     onOk,
+    onSaveAndContinue,
+    onReset,
     oncancel,
     onCancel,
     onOpenChange,
@@ -81,6 +106,11 @@
     }
   });
 
+  const componentConfig = useComponentConfig();
+  const drawerDefaults = $derived(componentConfig.componentDefaults['Drawer'] ?? {});
+  const side = $derived(sideProp ?? drawerDefaults.side ?? 'right');
+  const maskClosable = $derived(maskClosableProp ?? drawerDefaults.maskClosable ?? true);
+  const destroyOnClose = $derived(destroyOnCloseProp ?? drawerDefaults.destroyOnClose ?? false);
   const resolvedSide = $derived(placement ?? side);
   const effectiveSubmit = $derived(onOk ?? onsubmit);
   const effectiveCancel = $derived(onCancel ?? oncancel);
@@ -96,11 +126,13 @@
         : undefined
   );
   const i18n = useTranslation();
+  const effectiveSaveAndContinueText = $derived(saveAndContinueText ?? componentText(i18n, i18n.locale, 'form.saveAndContinue'));
+  const hasSaveAndContinue = $derived(showSaveAndContinue || onSaveAndContinue !== undefined);
   let submitError = $state('');
   let round = 0;
   let nextRequestId = 0;
-  let activeRequest: { id: number; round: number; onsubmit?: Props['onsubmit'] } | undefined;
-  let formElement: HTMLFormElement | undefined;
+  let activeRequest: { id: number; round: number; onsubmit?: Props['onsubmit']; keepOpen?: boolean } | undefined;
+  let formElement = $state<HTMLFormElement | undefined>(undefined);
   let destroyed = false;
 
   let lastOpen: boolean | undefined = undefined;
@@ -113,10 +145,29 @@
     submitError = '';
   }
 
+  function focusFirstField() {
+    if (!autoFocusFirst || destroyed || !open) return;
+    queueMicrotask(() => {
+      if (destroyed || !open || !formElement) return;
+      const target = formElement.querySelector<HTMLElement>(
+        'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])',
+      );
+      target?.focus();
+    });
+  }
+
   $effect(() => {
     if (open === lastOpen) return;
+    const opening = open && lastOpen === false;
     lastOpen = open;
     resetRequestState();
+    if (opening || open) {
+      if (resetOnOpen) {
+        onReset?.();
+        formElement?.reset();
+      }
+      focusFirstField();
+    }
   });
 
   $effect(() => {
@@ -137,8 +188,9 @@
     resetRequestState();
   });
 
-  function isCurrentRequest(token: { id: number; round: number; onsubmit?: Props['onsubmit'] }) {
-    return !destroyed && activeRequest === token && token.round === round && token.onsubmit === effectiveSubmit;
+  function isCurrentRequest(token: { id: number; round: number; onsubmit?: Props['onsubmit']; keepOpen?: boolean }) {
+    const expected = token.keepOpen ? (onSaveAndContinue ?? effectiveSubmit) : effectiveSubmit;
+    return !destroyed && activeRequest === token && token.round === round && token.onsubmit === expected;
   }
 
   function closeForm() {
@@ -170,18 +222,22 @@
     onVisibleChange?.(false);
   }
 
-  async function handleSubmit(e: SubmitEvent) {
-    e.preventDefault();
-    if (!open || destroyed || e.currentTarget !== formElement || disabled || busy) return;
-    const handler = effectiveSubmit;
-    const token = { id: ++nextRequestId, round, onsubmit: handler };
+  async function runSubmit(handler: Props['onsubmit'], keepOpen: boolean) {
+    if (!open || destroyed || disabled || busy) return;
+    const token = { id: ++nextRequestId, round, onsubmit: handler, keepOpen };
     activeRequest = token;
     loading = true;
     submitError = '';
     try {
       await handler?.();
       if (!isCurrentRequest(token)) return;
-      closeForm();
+      if (keepOpen) {
+        onReset?.();
+        formElement?.reset();
+        focusFirstField();
+      } else {
+        closeForm();
+      }
     } catch {
       if (!isCurrentRequest(token)) return;
       submitError = i18n.t('common.submitRejected');
@@ -191,6 +247,16 @@
         loading = false;
       }
     }
+  }
+
+  async function handleSubmit(e: SubmitEvent) {
+    e.preventDefault();
+    if (e.currentTarget !== formElement) return;
+    await runSubmit(effectiveSubmit, false);
+  }
+
+  async function handleSaveAndContinue() {
+    await runSubmit(onSaveAndContinue ?? effectiveSubmit, true);
   }
 
   function handleCancel() {
@@ -230,53 +296,95 @@
   style={widthStyle}
 >
   <Sheet.Content class="flex flex-col h-full gap-0 p-0">
-    <form bind:this={formElement} onsubmit={handleSubmit} aria-busy={busy} class="flex flex-col h-full">
-      <Sheet.Header class="px-6 py-4 border-b border-border/60">
-        <Sheet.Title>{title}</Sheet.Title>
-        {#if description}
-          <Sheet.Description>{description}</Sheet.Description>
-        {/if}
-      </Sheet.Header>
-
-      <div class="flex-1 px-6 py-4 overflow-y-auto space-y-4">
-        {#if submitError}
-          <FeedbackNotice tone="danger" message={submitError} />
-        {/if}
-        {#if !destroyOnClose || open}
-          {#if children}
-            {@render children()}
+    {#if resourceName && !children}
+      <div class="flex flex-col h-full">
+        <Sheet.Header class="px-6 py-4 border-b border-border/60">
+          <Sheet.Title>{title}</Sheet.Title>
+          {#if description}
+            <Sheet.Description>{description}</Sheet.Description>
           {/if}
-        {/if}
-      </div>
-
-      {#if footer !== false}
-        <Sheet.Footer class="px-6 py-3 border-t border-border/60 flex flex-row items-center justify-end gap-2 bg-muted/20">
-          {#if footer}
-            {@render footer()}
-          {:else}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={busy}
-              onclick={handleCancel}
-            >
+        </Sheet.Header>
+        <div class="flex-1 px-6 py-4 overflow-y-auto space-y-4">
+          {#if !destroyOnClose || open}
+            <SchemaDialogFormBody
+              {resourceName}
+              {action}
+              {recordId}
+              {schemaColumns}
+              showSaveAndContinue={hasSaveAndContinue}
+              saveAndContinueText={effectiveSaveAndContinueText}
               {cancelText}
-            </Button>
-            <Button
-              type="submit"
-              size="sm"
-              disabled={busy || disabled}
-              class="gap-1.5 min-w-20"
-            >
-              {#if busy}
-                <Loader2 class="h-4 w-4 animate-spin" />
-              {/if}
-              {effectiveSubmitText}
-            </Button>
+              submitText={effectiveSubmitText}
+              {disabled}
+              onCancel={handleCancel}
+              onCloseSuccess={closeForm}
+              {onReset}
+              {onFormSuccess}
+            />
           {/if}
-        </Sheet.Footer>
-      {/if}
-    </form>
+        </div>
+      </div>
+    {:else}
+      <form bind:this={formElement} onsubmit={handleSubmit} aria-busy={busy} class="flex flex-col h-full">
+        <Sheet.Header class="px-6 py-4 border-b border-border/60">
+          <Sheet.Title>{title}</Sheet.Title>
+          {#if description}
+            <Sheet.Description>{description}</Sheet.Description>
+          {/if}
+        </Sheet.Header>
+
+        <div class="flex-1 px-6 py-4 overflow-y-auto space-y-4">
+          {#if submitError}
+            <FeedbackNotice tone="danger" message={submitError} />
+          {/if}
+          {#if !destroyOnClose || open}
+            {#if children}
+              {@render children()}
+            {/if}
+          {/if}
+        </div>
+
+        {#if footer !== false}
+          <Sheet.Footer class="px-6 py-3 border-t border-border/60 flex flex-row items-center justify-end gap-2 bg-muted/20">
+            {#if footer}
+              {@render footer()}
+            {:else}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                onclick={handleCancel}
+              >
+                {cancelText}
+              </Button>
+              {#if hasSaveAndContinue}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  data-svadmin-save-and-continue="true"
+                  disabled={busy || disabled}
+                  onclick={handleSaveAndContinue}
+                >
+                  {effectiveSaveAndContinueText}
+                </Button>
+              {/if}
+              <Button
+                type="submit"
+                size="sm"
+                disabled={busy || disabled}
+                class="gap-1.5 min-w-20"
+              >
+                {#if busy}
+                  <Loader2 class="h-4 w-4 animate-spin" />
+                {/if}
+                {effectiveSubmitText}
+              </Button>
+            {/if}
+          </Sheet.Footer>
+        {/if}
+      </form>
+    {/if}
   </Sheet.Content>
 </Sheet.Root>

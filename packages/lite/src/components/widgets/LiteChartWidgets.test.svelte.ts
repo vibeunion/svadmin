@@ -11,6 +11,10 @@ import LiteRadarChart from './LiteRadarChart.svelte';
 import LiteRoseChart from './LiteRoseChart.svelte';
 import LiteScatterChart from './LiteScatterChart.svelte';
 import LiteWaterfallChart from './LiteWaterfallChart.svelte';
+import LiteBulletChart from './LiteBulletChart.svelte';
+import LiteDualAxesChart from './LiteDualAxesChart.svelte';
+import LiteRadialBarChart from './LiteRadialBarChart.svelte';
+import LiteLiquidChart from './LiteLiquidChart.svelte';
 
 afterEach(() => cleanup());
 
@@ -121,5 +125,32 @@ describe('Lite chart widgets', () => {
     expect(view.getByRole('region', { name: 'bar data' })).toBeTruthy();
     expect(view.queryByRole('heading')).toBeNull();
     expect(view.getByRole('cell', { name: 'A' })).toBeTruthy();
+  });
+
+  it('renders SSR Bullet, DualAxes, RadialBar, and Liquid charts with accessible tables', () => {
+    const bullet = render(LiteBulletChart, {
+      title: 'Revenue Target',
+      data: [{ label: 'Q1', value: 78, target: 85, max: 100 }],
+    });
+    expect(bullet.getByRole('img', { name: 'Revenue Target chart' })).toBeTruthy();
+    expect(bullet.getByRole('cell', { name: '78' })).toBeTruthy();
+
+    const dual = render(LiteDualAxesChart, {
+      title: 'Volume Rate',
+      data: [{ label: 'Jan', barValue: 40, lineValue: 18 }, { label: 'Feb', barValue: 75, lineValue: 26 }],
+    });
+    expect(dual.container.querySelectorAll('rect')).toHaveLength(2);
+    expect(dual.container.querySelector('polyline')).toBeTruthy();
+
+    const radial = render(LiteRadialBarChart, {
+      title: 'SLO Rings',
+      data: [{ label: 'API', value: 94, max: 100 }],
+    });
+    expect(radial.container.querySelectorAll('circle')).toHaveLength(2);
+    expect(radial.getByRole('cell', { name: 'API' })).toBeTruthy();
+
+    const liquid = render(LiteLiquidChart, { title: 'Quota', percent: 0.68 });
+    expect(liquid.getByRole('img', { name: 'Quota chart' })).toBeTruthy();
+    expect(liquid.container.textContent).toContain('68%');
   });
 });

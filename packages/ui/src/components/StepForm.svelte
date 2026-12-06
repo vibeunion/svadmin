@@ -4,6 +4,10 @@
   import { Check, ChevronRight, ChevronLeft, Loader2 } from '@lucide/svelte';
   import { cn } from '../utils.js';
 
+  import { useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
+  import { componentText } from './component-messages.js';
+
   export interface FormStep {
     title: string;
     description?: string;
@@ -31,14 +35,23 @@
     onstepchange,
     onfinish,
     oncancel,
-    submitText = 'Submit',
-    nextText = 'Next Step',
-    prevText = 'Previous Step',
+    submitText,
+    nextText,
+    prevText,
     isSubmitting = false,
     class: className = '',
     children,
     stepContent,
   }: Props = $props();
+
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const configActive = hasComponentConfig();
+  const activeLocale = $derived(configActive ? config.locale : i18n.locale);
+  const resolvedCancelText = $derived(componentText(i18n, activeLocale, 'common.cancel', config.localeMessages));
+  const resolvedPrevText = $derived(prevText ?? componentText(i18n, activeLocale, 'common.previous', config.localeMessages));
+  const resolvedNextText = $derived(nextText ?? componentText(i18n, activeLocale, 'stepForm.next', config.localeMessages));
+  const resolvedSubmitText = $derived(submitText ?? componentText(i18n, activeLocale, 'common.submit', config.localeMessages));
 
   let isMoving = $state(false);
 
@@ -141,7 +154,7 @@
     <div>
       {#if oncancel}
         <Button variant="ghost" size="sm" onclick={oncancel} disabled={isSubmitting || isMoving}>
-          Cancel
+          {resolvedCancelText}
         </Button>
       {/if}
     </div>
@@ -156,7 +169,7 @@
           class="gap-1"
         >
           <ChevronLeft class="h-4 w-4" />
-          {prevText}
+          {resolvedPrevText}
         </Button>
       {/if}
 
@@ -169,9 +182,9 @@
         {#if isSubmitting || isMoving}
           <Loader2 class="h-4 w-4 animate-spin" />
         {:else if currentStep === steps.length - 1}
-          {submitText}
+          {resolvedSubmitText}
         {:else}
-          {nextText}
+          {resolvedNextText}
           <ChevronRight class="h-4 w-4" />
         {/if}
       </Button>

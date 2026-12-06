@@ -1,6 +1,8 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { onDestroy, type Snippet } from 'svelte';
   import { ImageOff, ZoomIn } from '@lucide/svelte';
+  import ImagePreview from './ImagePreview.svelte';
+  import { useImagePreviewGroup } from './image-preview-context.js';
   import { cn } from '../utils.js';
 
   interface Props {
@@ -14,6 +16,7 @@
     rounded?: boolean;
     preview?: boolean;
     fallback?: string;
+    placeholder?: string | Snippet;
     error?: Snippet | undefined;
     class?: string;
     children?: Snippet;
@@ -31,6 +34,7 @@
     rounded = false,
     preview = false,
     fallback = 'Image unavailable',
+    placeholder,
     error,
     class: className = '',
     children,
@@ -38,6 +42,32 @@
   }: Props = $props();
 
   let failed = $state(false);
+  let loaded = $state(false);
+  let previewOpen = $state(false);
+  const previewId = $props.id();
+  const groupCtx = useImagePreviewGroup();
+
+  $effect(() => {
+    if (!preview || !src || failed || !groupCtx) {
+      groupCtx?.unregister(previewId);
+      return;
+    }
+    groupCtx.register({ id: previewId, src, alt });
+  });
+
+  onDestroy(() => {
+    groupCtx?.unregister(previewId);
+  });
+
+  function handleTriggerClick(event: MouseEvent): void {
+    onclick?.(event);
+    if (event.defaultPrevented || !preview || failed || !src) return;
+    if (groupCtx) {
+      groupCtx.openById(previewId);
+    } else {
+      previewOpen = true;
+    }
+  }
 
   const sizeStyle = $derived([
     width === undefined ? undefined : `width:${typeof width === 'number' ? `${width}px` : width}`,
@@ -48,6 +78,11 @@
 {#snippet content()}
   <span class="svadmin-image__frame">
     {#if src && !failed}
+      {#if !loaded && placeholder}
+        <span class="svadmin-image__placeholder absolute inset-0 grid place-items-center bg-muted/60 text-xs text-muted-foreground" data-svadmin-image-placeholder>
+          {#if typeof placeholder === 'string'}{placeholder}{:else}{@render placeholder()}{/if}
+        </span>
+      {/if}
       <img
         class="svadmin-image__img"
         {src}
@@ -55,6 +90,7 @@
         loading="lazy"
         decoding="async"
         style={`object-fit:${fit}`}
+        onload={() => { loaded = true; }}
         onerror={() => { failed = true; }}
       />
       {#if preview}
@@ -87,12 +123,15 @@
     type="button"
     class="svadmin-image__button"
     aria-label={alt ? `Preview ${alt}` : 'Preview image'}
-    {onclick}
+    onclick={handleTriggerClick}
   >
     <figure class={cn('svadmin-image', className)} class:is-rounded={rounded} class:is-preview={preview} style={sizeStyle || undefined}>
       {@render content()}
     </figure>
   </button>
+  {#if preview && previewOpen && !groupCtx && src && !failed}
+    <ImagePreview hideTrigger bind:open={previewOpen} {src} {alt} />
+  {/if}
 {:else}
   <figure class={cn('svadmin-image', className)} class:is-rounded={rounded} style={sizeStyle || undefined}>
     {@render content()}

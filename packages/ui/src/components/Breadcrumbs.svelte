@@ -8,6 +8,7 @@
 
   import * as Breadcrumb from './ui/breadcrumb/index.js';
   import * as DropdownMenu from './ui/dropdown-menu/index.js';
+  import { findMenuTrailByPrefix, normalizePathnameOnly } from './admin-route-helpers.js';
 
   export interface BreadcrumbItem {
     label?: string;
@@ -51,17 +52,42 @@
   };
 
   function normalizePath(path: string): string {
-    const normalized = path.replace(/^#/, '').replace(/[?#].*$/, '').replace(/\/$/, '');
-    return normalized || '/';
+    return normalizePathnameOnly(path);
   }
 
-  function findMenuTrail(items: MenuItem[], path: string, ancestors: MenuItem[] = []): MenuItem[] | undefined {
-    for (const item of items) {
-      const trail = [...ancestors, item];
-      if (item.href && normalizePath(item.href) === path) return trail;
-      if (item.children) {
-        const match = findMenuTrail(item.children, path, trail);
-        if (match) return match;
+  function appendSegmentCrumbs(
+    segments: string[],
+    basePath: string,
+    resourceNames: string[],
+    result: Crumb[],
+  ): void {
+    let currentPath = basePath;
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      if (seg === undefined) continue;
+      currentPath += `/${seg}`;
+
+      if (resourceNames.includes(seg)) {
+        const res = resources.find((r) => r.name === seg);
+        if (res) {
+          result.push({ label: res.label, href: adminContext.formatLink(currentPath) });
+        }
+      } else if (seg === 'create') {
+        result.push({ label: i18n.t('common.create') ?? 'Create', href: adminContext.formatLink(currentPath) });
+      } else if (['edit', 'show', 'clone'].includes(seg) && segments[i + 1]) {
+        const actionLabel = seg === 'edit' ? (i18n.t('common.edit') ?? 'Edit') :
+          seg === 'show' ? (i18n.t('common.detail') ?? 'Details') :
+            (i18n.t('common.clone') ?? 'Clone');
+        const id = segments[i + 1];
+        currentPath += `/${id}`;
+        result.push({ label: `${actionLabel} #${id}`, href: adminContext.formatLink(currentPath) });
+        i++;
+      } else if (seg === 'settings') {
+        result.push({ label: i18n.t('settings.title') ?? 'Settings', href: adminContext.formatLink(currentPath) });
+      } else if (i > 0 && segments[i - 1] === 'settings') {
+        result.push({ label: seg.replace(/-/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase()), href: adminContext.formatLink(currentPath) });
+      } else if (i > 0 && resourceNames.some((name) => name === segments[i - 1])) {
+        result.push({ label: `#${seg}`, href: adminContext.formatLink(currentPath) });
       }
     }
   }
@@ -83,53 +109,29 @@
     if (currentPathname === '/') return result;
 
     const canonicalPath = memberAliases[currentPathname];
-    const menuTrail = menu
-      ? findMenuTrail(menu, currentPathname)
-        ?? (canonicalPath ? findMenuTrail(menu, canonicalPath) : undefined)
+    const menuMatch = menu
+      ? findMenuTrailByPrefix(menu, currentPathname)
+        ?? (canonicalPath ? findMenuTrailByPrefix(menu, canonicalPath) : undefined)
       : undefined;
-    if (menuTrail) {
-      for (const item of menuTrail) {
+    const resourceNames = resources.map((r) => r.name);
+    if (menuMatch) {
+      for (const item of menuMatch.trail) {
         result.push(definedOptions({
           label: item.label ?? item.name,
           href: item.href ? adminContext.formatLink(normalizePath(item.href)) : undefined,
         }));
       }
+      if (!menuMatch.exact) {
+        const matchedBase = menuMatch.matchedHref === '/' ? '' : menuMatch.matchedHref;
+        const remainder = (canonicalPath ?? currentPathname).slice(matchedBase.length).split('/').filter(Boolean);
+        appendSegmentCrumbs(remainder, matchedBase, resourceNames, result);
+      }
       return result;
     }
 
     const path = currentPathname.replace(/^\//, '');
-
     const segments = path.split('/').filter(Boolean);
-    const resourceNames = resources.map(r => r.name);
-    
-    let currentPath = '';
-
-    for (let i = 0; i < segments.length; i++) {
-       const seg = segments[i];
-       if (seg === undefined) continue;
-       currentPath += `/${seg}`;
-
-       if (resourceNames.includes(seg)) {
-          const res = resources.find(r => r.name === seg);
-          if (res) {
-            result.push({ label: res.label, href: adminContext.formatLink(currentPath) });
-          }
-       } else if (seg === 'create') {
-          result.push({ label: i18n.t('common.create') ?? 'Create', href: adminContext.formatLink(currentPath) });
-       } else if (['edit', 'show', 'clone'].includes(seg) && segments[i+1]) {
-          const actionLabel = seg === 'edit' ? (i18n.t('common.edit') ?? 'Edit') :
-                              seg === 'show' ? (i18n.t('common.detail') ?? 'Details') :
-                              (i18n.t('common.clone') ?? 'Clone');
-          const id = segments[i+1];
-          currentPath += `/${id}`; // advance path by id
-          result.push({ label: `${actionLabel} #${id}`, href: adminContext.formatLink(currentPath) });
-          i++; // skip next segment since we consumed the id
-       } else if (i > 0 && resourceNames.some((name) => name === segments[i-1])) {
-          // This is a parent ID (e.g. /teams/123/users) and we are not an action
-          result.push({ label: `#${seg}`, href: adminContext.formatLink(currentPath) });
-       }
-    }
-
+    appendSegmentCrumbs(segments, '', resourceNames, result);
     return result;
   });
 

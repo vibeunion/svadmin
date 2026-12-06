@@ -98,7 +98,7 @@
 </script>
 
 <div
-  class="w-full flex flex-col gap-6 p-6 bg-background text-foreground rounded-xl border border-border shadow-sm {className}"
+  class="w-full flex flex-col gap-6 p-6 bg-background text-foreground rounded-md border border-border shadow-sm {className}"
   data-svadmin-component="PrintTemplateDesigner"
   data-svadmin-resource="print_templates"
 >
@@ -169,7 +169,7 @@
   <div class="flex flex-col lg:flex-row gap-6">
     <!-- Left: Designer Configuration Panel (Shown when DESIGN or on side) -->
     {#if activeTab === 'DESIGN'}
-      <div class="w-full lg:w-96 flex flex-col gap-4 p-4 rounded-xl border border-border bg-card text-xs">
+      <div class="w-full lg:w-96 flex flex-col gap-4 p-4 rounded-md border border-border bg-card text-xs">
         <h3 class="font-bold text-sm text-foreground border-b border-border pb-2">版式与基本参数</h3>
 
         <!-- Paper Size -->
@@ -252,7 +252,7 @@
     {/if}
 
     <!-- Right: High-Fidelity Paper Preview -->
-    <div class="flex-1 flex flex-col items-center justify-start p-6 rounded-xl border border-border bg-muted/20 overflow-x-auto">
+    <div class="flex-1 flex flex-col items-center justify-start p-6 rounded-md border border-border bg-muted/20 overflow-x-auto">
       <!-- Copy multi-tabs switcher -->
       {#if config.copies.length > 1}
         <div class="flex items-center gap-2 mb-4">

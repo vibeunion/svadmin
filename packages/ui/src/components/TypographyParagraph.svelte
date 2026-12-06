@@ -1,0 +1,33 @@
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  import TypographyText, { type TypographyEllipsisConfig, type TypographyType } from './TypographyText.svelte';
+  import { cn } from '../utils.js';
+
+  let {
+    text = $bindable(''),
+    type = 'default',
+    copyable = false,
+    ellipsis = false,
+    editable = false,
+    class: className = '',
+    children,
+    onchange,
+    oncopied,
+  }: {
+    text?: string;
+    type?: TypographyType;
+    copyable?: boolean;
+    ellipsis?: boolean | TypographyEllipsisConfig;
+    editable?: boolean;
+    class?: string;
+    children?: Snippet;
+    onchange?: (text: string) => void;
+    oncopied?: (text: string) => void;
+  } = $props();
+</script>
+
+<div class={cn('svadmin-typography-paragraph mb-4 text-sm leading-relaxed text-foreground', className)} data-svadmin-component="TypographyParagraph">
+  <TypographyText bind:text {type} {copyable} {ellipsis} {editable} multiline={true} {onchange} {oncopied}>
+    {#if children}{@render children()}{:else}{text}{/if}
+  </TypographyText>
+</div>

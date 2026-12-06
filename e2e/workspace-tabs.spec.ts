@@ -7,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
  * 不伪造后端数据，也不改变任何业务就绪或状态断言。
  *
  * 系统代理关闭是浏览器启动级配置，按引擎放在
- * playwright.workspace-tabs.cross-browser.config.ts 的 launchOptions 中；
+ * e2e/configs/playwright.workspace-tabs.cross-browser.config.ts 的 launchOptions 中；
  * 这里不再用 `test.use({ proxy })` 冒充 loopback 直连。
  */
 async function isolateNonBusinessFontStylesheet(page: Page): Promise<void> {

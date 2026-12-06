@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
 import { Type } from 'typebox';
-import AdminConfigRuntimeTestHost from './admin-config-runtime.test-host.svelte';
+import AdminConfigRuntimeTestHost from './__fixtures__/admin-config-runtime.test-host.svelte';
 import { defineAdminConfig, defineSvadminPlugin } from './admin-config';
 import { createProviderBundle } from './provider-bundle';
 import { defineResource } from './resource-contract';

@@ -172,7 +172,7 @@
 </script>
 
 <div
-  class={cn('w-full rounded-2xl border border-border bg-card text-foreground shadow-sm flex flex-col overflow-hidden', className)}
+  class={cn('w-full rounded-md border border-border bg-card text-foreground shadow-sm flex flex-col overflow-hidden', className)}
   data-svadmin-component="abac-policy-matrix"
 >
   <!-- 头部控制栏与指标 -->

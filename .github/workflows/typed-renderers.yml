@@ -7,7 +7,7 @@ on:
       - 'packages/core/**'
       - 'example/**'
       - 'e2e/business-rendering.spec.ts'
-      - 'playwright.rendering.config.ts'
+      - 'e2e/configs/playwright.rendering.config.ts'
       - 'scripts/fixtures/ui-rendering/**'
       - '.github/workflows/typed-renderers.yml'
       - 'bun.lock'
@@ -90,7 +90,7 @@ jobs:
       - name: All resource routes, inline editing, persistence, and screenshots
         env:
           UI_SCREENSHOT_DIR: test-results/screenshots
-        run: bun run playwright test --config playwright.rendering.config.ts
+        run: bun run playwright test --config e2e/configs/playwright.rendering.config.ts
       - uses: actions/upload-artifact@v7
         if: always()
         with:

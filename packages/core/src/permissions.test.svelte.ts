@@ -10,7 +10,7 @@ import { HttpError, type DataProvider } from './types';
 import type { AccessQueryState } from './useCan.test.types';
 import { createAdminContext, captureAdminContext, getProviderBundle, resetContext, setDataProvider } from './context.svelte';
 import { resetLogoutVersion } from './auth-hooks.svelte';
-import Host from './useCan.test-host.svelte';
+import Host from './__fixtures__/useCan.test-host.svelte';
 import { captureAccessControlProvider, decodeCanResults, prepareCanBatchCheck } from './access-control-contract';
 import { createCaslAccessControl } from './adapters/casl';
 import { createCasbinAccessControl } from './adapters/casbin';
@@ -78,7 +78,7 @@ describe('checked single and batch contracts', () => {
       'adapters/casbin.ts', 'permissions.test.svelte.ts', 'useCan.ts', 'useCan.test.svelte.ts',
       'context.svelte.ts'].map(name => resolve(directory, name));
     const virtual = new Map(['useCan.test-host.svelte', 'useCan.test-probe.svelte'].map(name => {
-      const path = resolve(directory, name);
+      const path = resolve(directory, '__fixtures__', name);
       return [`${path}.tsx`, svelte2tsx(readFileSync(path, 'utf8'), { filename: path, isTsFile: true, mode: 'ts' }).code];
     }));
     const virtualPath = resolve(directory, 'permissions.test.virtual.ts');

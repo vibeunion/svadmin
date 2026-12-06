@@ -308,6 +308,27 @@ function doctorIssueForDependency(
     : duplicateDependencyIssue(desired, { ...state, alternateVersion: state.alternateVersion });
 }
 
+export function doctorProjectFiles(projectDir: string): string[] {
+  const warnings: string[] = [];
+  if (!existsSyncOrNull(projectDir, 'tsconfig.json')) {
+    warnings.push('Missing tsconfig.json in project root.');
+  }
+  const hasConfig = existsSyncOrNull(projectDir, 'src/svadmin.config.ts') || existsSyncOrNull(projectDir, 'svadmin.config.ts');
+  if (!hasConfig) {
+    warnings.push('Missing svadmin.config.ts or src/svadmin.config.ts.');
+  }
+  return warnings;
+}
+
+function existsSyncOrNull(dir: string, rel: string): boolean {
+  try {
+    readFileSync(`${dir}/${rel}`, 'utf8');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function doctorProjectPackageJson(
   packageJsonCandidate: unknown,
   scaffold: ScaffoldManifest,

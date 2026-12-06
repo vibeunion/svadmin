@@ -9,6 +9,7 @@
     type SimulationLinkDatum,
     type SimulationNodeDatum,
   } from 'd3-force';
+  import ChartTooltip from './ChartTooltip.svelte';
   import type { GraphData, GraphLink, GraphNode } from './graph.js';
 
   interface Props {
@@ -17,6 +18,7 @@
     width?: number;
     linkDistance?: number;
     charge?: number;
+    showTooltip?: boolean;
     format?: (value: number) => string;
     class?: string;
     onselect?: (node: GraphNode) => void;
@@ -38,6 +40,7 @@
     width: initialWidth = 520,
     linkDistance = 90,
     charge = -220,
+    showTooltip = true,
     format = (value: number) => value.toLocaleString(),
     class: className = '',
     onselect,
@@ -45,6 +48,7 @@
 
   let host = $state<HTMLDivElement | null>(null);
   let width = $state(untrack(() => initialWidth));
+  let hoveredNode = $state<{ node: LayoutNode; color: string } | null>(null);
   const palette = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)'] as const;
 
   const layout = $derived.by(() => {
@@ -92,7 +96,7 @@
   });
 </script>
 
-<div bind:this={host} class={className} style={`width:100%;height:${height}px`}>
+<div bind:this={host} class="relative {className}" style={`width:100%;height:${height}px`} data-svadmin-component="GraphChart">
   {#if layout.nodes.length === 0}
     <p class="svadmin-chart-empty">No data</p>
   {:else}
@@ -121,6 +125,8 @@
           tabindex="0"
           aria-label={`${node.label ?? node.id}${node.value ? `: ${format(node.value)}` : ''}`}
           style="cursor:pointer"
+          onmouseenter={() => (hoveredNode = { node, color })}
+          onmouseleave={() => (hoveredNode = null)}
           onclick={() => onselect?.(node)}
           onkeydown={(event) => {
             if (event.key === 'Enter' || event.key === ' ') {
@@ -145,6 +151,16 @@
         </g>
       {/each}
     </svg>
+    {#if showTooltip && hoveredNode}
+      <div class="pointer-events-none absolute top-2 right-2 z-10">
+        <ChartTooltip
+          title={hoveredNode.node.label ?? hoveredNode.node.id}
+          seriesName={hoveredNode.node.group}
+          value={hoveredNode.node.value !== undefined ? format(hoveredNode.node.value) : hoveredNode.node.id}
+          color={hoveredNode.color}
+        />
+      </div>
+    {/if}
   {/if}
 </div>
 

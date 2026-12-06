@@ -17,8 +17,15 @@
   }
 
   let { title, eyebrow, description, actions, metrics, details, activity, related, footer, pageId = 'advanced-detail', width = 'wide' }: Props = $props();
-  const secondary = $derived(activity ?? related);
+  const hasSecondary = $derived(Boolean(activity || related));
 </script>
+
+{#snippet secondaryContent()}
+  <div class="svadmin-template-stack">
+    {#if activity}{@render activity()}{/if}
+    {#if related}{@render related()}{/if}
+  </div>
+{/snippet}
 
 <TemplatePageShell
   {title}
@@ -27,10 +34,14 @@
   {...(actions ? { actions } : {})}
   {...(metrics ? { metrics } : {})}
   primary={details}
-  {...(secondary ? { secondary } : {})}
+  {...(hasSecondary ? { secondary: secondaryContent } : {})}
   {...(footer ? { footer } : {})}
   {pageId}
   {width}
   primaryLabel="Record details"
   secondaryLabel="Activity and related records"
 />
+
+<style>
+  .svadmin-template-stack { display: grid; gap: var(--svadmin-space-4); min-width: 0; }
+</style>

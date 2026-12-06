@@ -48,6 +48,7 @@ export { default as LiteFileUpload } from './components/LiteFileUpload.svelte';
 export { default as LiteLogin } from './components/LiteLogin.svelte';
 export { default as LiteShow } from './components/LiteShow.svelte';
 export { default as LiteSearch } from './components/LiteSearch.svelte';
+export { default as LiteCheckboxGroup, type LiteCheckboxGroupOption } from './components/LiteCheckboxGroup.svelte';
 export { default as LiteAlert } from './components/LiteAlert.svelte';
 export { default as LiteErrorSummary } from './components/LiteErrorSummary.svelte';
 export type { LiteFormErrorEntry } from './components/LiteErrorSummary.svelte';
@@ -262,6 +263,20 @@ export { default as LiteWorkflowNodeInspector } from './components/LiteWorkflowN
 export { default as LiteMicroAppSandbox } from './components/LiteMicroAppSandbox.svelte';
 export { default as LiteMicroAppStateBusIndicator } from './components/LiteMicroAppStateBusIndicator.svelte';
 export { default as LiteMicroAppRouteSync } from './components/LiteMicroAppRouteSync.svelte';
+
+// Enterprise wave 4 parity fallbacks (complete coverage)
+export { default as LitePrintableReportLayout } from './components/LitePrintableReportLayout.svelte';
+export { default as LiteConversionFunnel } from './components/LiteConversionFunnel.svelte';
+export { default as LiteSankeyChart } from './components/LiteSankeyChart.svelte';
+export { default as LiteSchemaVisualModeler } from './components/LiteSchemaVisualModeler.svelte';
+export { default as LiteMicroAppBridge } from './components/LiteMicroAppBridge.svelte';
+export { default as LiteRuleExpressionBuilder } from './components/LiteRuleExpressionBuilder.svelte';
+export { default as LiteClusterTopologyGraph } from './components/LiteClusterTopologyGraph.svelte';
+export { default as LiteSnapshotTimelineReplay } from './components/LiteSnapshotTimelineReplay.svelte';
+export { default as LiteActionPalette } from './components/LiteActionPalette.svelte';
+export { default as LiteI18nLanguagePackEditor } from './components/LiteI18nLanguagePackEditor.svelte';
+export { default as LiteProFormGroup } from './components/LiteProFormGroup.svelte';
+export { default as LiteValueEnumBadge } from './components/LiteValueEnumBadge.svelte';
 
 // Rich content rendering (SSR-safe Markdown + rich HTML allowlist)
 export {

@@ -14,6 +14,7 @@
     expanded?: boolean | undefined;
     expandText?: string | undefined;
     collapseText?: string | undefined;
+    suffix?: string | undefined;
     tooltip?: string | undefined;
     /** 展开按钮的附加说明，例如“展开全部 12 条”。 */
     expandLabel?: string | undefined;
@@ -28,6 +29,7 @@
     expanded = $bindable(false),
     expandText,
     collapseText,
+    suffix,
     tooltip,
     expandLabel,
     class: className = '',
@@ -77,7 +79,7 @@
     class:is-clamped={!expanded}
     title={tooltip}
   >
-    {@render children()}
+    {@render children()}{#if suffix && !expanded}<span class="svadmin-typography-ellipsis__suffix text-muted-foreground">{suffix}</span>{/if}
   </div>
   {#if expandable && (overflowing || expanded)}
     <button

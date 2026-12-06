@@ -7,6 +7,9 @@ export default defineConfig({
   ],
   server: {
     port: 5174,
+    proxy: {
+      '/api': { target: 'http://127.0.0.1:3100', changeOrigin: true },
+    },
   },
   optimizeDeps: {
     exclude: ['@svadmin/core', '@svadmin/ai-elements', '@svadmin/ui', '@svadmin/supabase'],

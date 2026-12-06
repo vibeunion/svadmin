@@ -51,6 +51,10 @@ interface FormOptions<S extends ContractSchemas, A extends ContractFormAction> {
   meta?: Record<string, unknown>;
   dataProviderName?: string;
   validate?: (values: NoInfer<Draft<S, A>>) => Record<string, string> | null;
+  /** 回显进入表单草稿前转换值（例如时间戳或嵌套结构体解构）。 */
+  convertValues?: (values: Record<string, unknown>) => Record<string, unknown>;
+  /** 提交写入 Provider 前转换值（例如拼装提交格式）。 */
+  transformValues?: (values: Record<string, unknown>) => Record<string, unknown>;
   onMutationSuccess?: (result: { data: NoInfer<ContractRecord<S>> }) => void | Promise<void>;
   onMutationError?: (error: HttpError) => void | Promise<void>;
   /** 为 false 时不弹默认失败 toast。调用方已有表单内提示时使用。 */
@@ -271,7 +275,10 @@ export function useContractForm<S extends ContractSchemas, A extends ContractFor
       autoSaveData = null;
       autoSaveError = null;
       hydratedKey = undefined;
-      values = snapshotContractFormDraft(options.resource, options.action, options.defaultValues ?? {});
+      const initialDefaults = options.convertValues
+        ? options.convertValues({ ...(options.defaultValues ?? {}) })
+        : (options.defaultValues ?? {});
+      values = snapshotContractFormDraft(options.resource, options.action, initialDefaults as Partial<Values<S, A>>);
       initial = snapshotContractFormDraft(options.resource, options.action, values);
       workflow?.reset();
     }
@@ -280,7 +287,8 @@ export function useContractForm<S extends ContractSchemas, A extends ContractFor
     if (scope.action === 'create') { hydratedKey = scope.key; return; }
     const result = checkedQueryData();
     if (hydratedKey !== scope.key && result) {
-      values = recordDraft(scope, result.data);
+      const hydrated = recordDraft(scope, result.data);
+      values = options.convertValues ? draft(scope, options.convertValues({ ...hydrated })) : hydrated;
       initial = draft(scope, values);
       errors = {};
       tainted = {};
@@ -486,7 +494,15 @@ export function useContractForm<S extends ContractSchemas, A extends ContractFor
         ? [target.id] : suppliedId === undefined ? [] : [suppliedId];
       try {
         if (!isCurrent(target) || active?.token !== token) throw cancelled();
-        const request = { resource: target.contract.name, variables: snapshotPlainData(payload),
+        const plainPayload = snapshotPlainData(payload);
+        const outgoing =
+          options.transformValues &&
+          typeof plainPayload === 'object' &&
+          plainPayload !== null &&
+          !Array.isArray(plainPayload)
+            ? options.transformValues(plainPayload)
+            : plainPayload;
+        const request = { resource: target.contract.name, variables: snapshotPlainData(outgoing),
           ...definedOptions({ meta: target.meta === undefined ? undefined : decodeBaseRecord(snapshotPlainData(target.meta)) }) };
         dispatched = true;
         const response = target.action === 'edit' && target.id !== undefined
@@ -534,7 +550,8 @@ export function useContractForm<S extends ContractSchemas, A extends ContractFor
         throw failed.error;
       }
       if (!record || resultId === undefined) return rejectProviderResponse(true);
-      const persisted = recordDraft(target, record);
+      const persistedRaw = recordDraft(target, record);
+      const persisted = options.convertValues ? draft(target, options.convertValues({ ...persistedRaw })) : persistedRaw;
       const changed = Object.keys(values).filter(key => JSON.stringify(ownValue(values, key)) !== JSON.stringify(ownValue(source, key)));
       for (const key of Object.keys(source)) {
         if (!Object.hasOwn(values, key) && !changed.includes(key)) changed.push(key);

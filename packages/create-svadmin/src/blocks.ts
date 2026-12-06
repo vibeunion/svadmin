@@ -13,6 +13,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import type { AddPlanEntry, AddWriteResult } from './add-command';
 import { loadScaffoldManifest } from './project-manifest';
+import { createProBlocks } from './pro-blocks';
 
 export const MATERIAL_STATE_FILENAME = 'svadmin.materials.json';
 export const MATERIAL_STATE_VERSION = 1;
@@ -250,7 +251,7 @@ export const BLOCKS: readonly BlockMaterial[] = [
       [`src/features/${target}/SettingsSection.svelte`]: pageSource(
         `<SettingsPage title="Workspace settings" description="Profile, security, and notification preferences.">
   {#snippet basic()}
-    <NotificationsSettings />
+    <AppearanceSettings />
   {/snippet}
   {#snippet security()}
     <SecuritySettings />
@@ -259,10 +260,11 @@ export const BLOCKS: readonly BlockMaterial[] = [
     <NotificationsSettings />
   {/snippet}
 </SettingsPage>`,
-        `  import { NotificationsSettings, SecuritySettings, SettingsPage } from '@svadmin/ui';`,
+        `  import { AppearanceSettings, NotificationsSettings, SecuritySettings, SettingsPage } from '@svadmin/ui';`,
       ),
     }),
   },
+  ...createProBlocks(UI_PEER_RANGE),
 ];
 
 export function listBlocks(): ReadonlyArray<Pick<BlockMaterial, 'name' | 'version' | 'peerRange' | 'requires' | 'title' | 'description'>> {

@@ -3,7 +3,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'app.css'), 'utf8');
+const css = [
+  'app.css',
+  'styles/tokens.css',
+  'styles/base.css',
+  'styles/primitives.css',
+  'styles/legacy-components.css',
+].map((file) => readFileSync(join(dirname(fileURLToPath(import.meta.url)), file), 'utf8')).join('\n');
 
 function rule(selector: string): string {
   const start = css.indexOf(selector);

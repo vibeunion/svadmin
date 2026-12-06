@@ -160,7 +160,7 @@
           type="button"
           class="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
           onclick={() => (open = false)}
-          aria-label="Close"
+          aria-label={i18n.t('common.close')}
         >
           <X size={16} />
         </button>

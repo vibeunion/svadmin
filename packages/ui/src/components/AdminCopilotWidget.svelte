@@ -174,7 +174,7 @@
   {:else}
     <!-- Open Window Card -->
     <div
-      class="w-[380px] sm:w-[420px] h-[520px] max-h-[85vh] rounded-2xl border border-border bg-card text-card-foreground shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+      class="w-[380px] sm:w-[420px] h-[520px] max-h-[85vh] rounded-md border border-border bg-card text-card-foreground shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200"
     >
       <!-- Header -->
       <header class="flex items-center justify-between border-b border-border px-4 py-3 bg-muted/30 shrink-0">
@@ -223,7 +223,7 @@
             <div class={cn('space-y-1.5 max-w-[82%]', msg.role === 'user' ? 'items-end' : 'items-start')}>
               <div
                 class={cn(
-                  'p-3 rounded-2xl text-xs leading-relaxed',
+                  'p-3 rounded-md text-xs leading-relaxed',
                   msg.role === 'user'
                     ? 'bg-primary text-primary-foreground rounded-tr-none'
                     : 'bg-muted/40 border border-border/80 text-foreground rounded-tl-none shadow-2xs'
@@ -291,7 +291,7 @@
       <!-- Input Footer -->
       <footer class="p-3 border-t border-border bg-background shrink-0">
         <form
-          class="flex items-center gap-1.5 rounded-xl border border-input bg-muted/20 px-3 py-1.5 focus-within:ring-2 focus-within:ring-primary/40 focus-within:bg-background transition-all"
+          class="flex items-center gap-1.5 rounded-md border border-input bg-muted/20 px-3 py-1.5 focus-within:ring-2 focus-within:ring-primary/40 focus-within:bg-background transition-all"
           onsubmit={(e) => { e.preventDefault(); handleSend(); }}
         >
           <input

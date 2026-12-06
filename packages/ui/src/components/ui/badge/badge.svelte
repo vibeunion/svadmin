@@ -9,7 +9,7 @@
 <script lang="ts">
 	import type { HTMLAnchorAttributes } from "svelte/elements";
 	import { cn, type WithElementRef } from "../../../utils.js";
-	import { useComponentConfig } from "../../ConfigProvider.svelte";
+	import { useComponentConfig } from "../../component-config.js";
 
 	let {
 		ref = $bindable(null),
@@ -18,7 +18,7 @@
 		variant = "default",
 		size: sizeProp,
 		count,
-		overflowCount = 99,
+		overflowCount: overflowCountProp,
 		maxCount,
 		dot = false,
 		status,
@@ -47,7 +47,9 @@
 	} = $props();
 
 	const config = useComponentConfig();
-	const size = $derived(sizeProp ?? (config.density === "compact" || config.componentSize === "sm" ? "compact" : "default"));
+	const badgeDefaults = $derived(config.componentDefaults['Badge'] ?? {});
+	const size = $derived(sizeProp ?? badgeDefaults.size ?? (config.density === "compact" || config.componentSize === "sm" ? "compact" : "default"));
+	const overflowCount = $derived(overflowCountProp ?? badgeDefaults.overflowCount ?? 99);
 	const isSmall = $derived(size === 'small' || size === 'compact' || size === 'mini');
 
 	const isStatusMode = $derived(count !== undefined || dot || status !== undefined);

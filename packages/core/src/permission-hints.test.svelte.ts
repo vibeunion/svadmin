@@ -6,7 +6,7 @@ import type { PermissionHintsState } from './permission-hints.test.types';
 import { resetContext } from './context.svelte';
 import { resetLogoutVersion } from './auth-hooks.svelte';
 import { PermissionHintsError } from './permission-hints-contract';
-import Host from './permission-hints.test-host.svelte';
+import Host from './__fixtures__/permission-hints.test-host.svelte';
 
 function mount(getPermissions?: AuthProvider['getPermissions']) {
   const provider: AuthProvider = {

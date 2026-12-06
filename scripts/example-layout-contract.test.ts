@@ -6,7 +6,21 @@ import { parse } from 'svelte/compiler';
 import { assertExampleLayoutCss } from './example-layout-contract.js';
 
 const root = resolve(import.meta.dir, '..');
-const states = readFileSync(resolve(root, 'packages/ui/src/app.css'), 'utf8');
+const modularStyleImports = new Set([
+  './styles/tokens.css',
+  './styles/base.css',
+  './styles/primitives.css',
+  './styles/legacy-components.css',
+]);
+function readUiAppCss(): string {
+  const uiSrc = resolve(root, 'packages/ui/src');
+  const entry = readFileSync(resolve(uiSrc, 'app.css'), 'utf8');
+  return entry.replace(/^@import\s+["'](\.[^"']+\.css)["'];\s*$/gm, (full, specifier: string) => {
+    if (!modularStyleImports.has(specifier)) return full;
+    return readFileSync(resolve(uiSrc, specifier), 'utf8').trimEnd();
+  });
+}
+const states = readUiAppCss();
 const radius = '.svadmin-u-5f22e64f2282 { border-radius: var(--radius-lg) }';
 const css = states + radius;
 

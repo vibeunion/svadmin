@@ -133,7 +133,7 @@
 </script>
 
 <div
-  class={cn('w-full rounded-2xl border border-border bg-card text-foreground shadow-sm flex flex-col p-4 gap-3', className)}
+  class={cn('w-full rounded-md border border-border bg-card text-foreground shadow-sm flex flex-col p-4 gap-3', className)}
   data-svadmin-component="dashboard-layout-storage"
 >
   <!-- 预设方案头部 -->
@@ -172,7 +172,7 @@
 
   <!-- 新增预设输入条 -->
   {#if isSavingNew}
-    <div class="p-3 rounded-xl border border-primary/30 bg-primary/5 flex flex-col gap-2 animate-in fade-in-0 duration-150">
+    <div class="p-3 rounded-md border border-primary/30 bg-primary/5 flex flex-col gap-2 animate-in fade-in-0 duration-150">
       <div class="flex items-center justify-between">
         <span class="text-xs font-semibold text-foreground">另存当前画布为新大屏方案</span>
         <button type="button" class="text-muted-foreground hover:text-foreground" onclick={() => (isSavingNew = false)}>
@@ -212,7 +212,7 @@
       {@const isActive = preset.id === currentPresetId}
       <div
         class={cn(
-          'p-3 rounded-xl border text-left transition-all duration-150 flex flex-col justify-between gap-2 relative',
+          'p-3 rounded-md border text-left transition-all duration-150 flex flex-col justify-between gap-2 relative',
           isActive
             ? 'border-primary/50 bg-primary/5 shadow-xs'
             : 'border-border bg-card hover:border-border/80 hover:bg-muted/30'

@@ -97,7 +97,7 @@
 </script>
 
 <div
-  class="relative overflow-hidden rounded-xl border border-border bg-card shadow-lg transition-all"
+  class="relative overflow-hidden rounded-md border border-border bg-card shadow-lg transition-all"
   data-svadmin-component="AuditSnapshotCapture"
 >
   <!-- Security Watermark Background Overlay -->

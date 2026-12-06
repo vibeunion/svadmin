@@ -226,7 +226,7 @@
   >
     <!-- Modal Card -->
     <div
-      class="relative w-full max-w-lg rounded-xl border border-border bg-card p-6 shadow-2xl transition-all"
+      class="relative w-full max-w-lg rounded-md border border-border bg-card p-6 shadow-2xl transition-all"
     >
       <!-- Close button -->
       {#if !isLocked}
@@ -243,7 +243,7 @@
       <!-- Header Icon & Security Summary -->
       <div class="flex items-start gap-4 mb-5">
         <div
-          class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-destructive/10 text-destructive border border-destructive/20"
+          class="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-destructive/10 text-destructive border border-destructive/20"
         >
           <ShieldAlert class="h-6 w-6" />
         </div>

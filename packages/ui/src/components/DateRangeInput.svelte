@@ -1,12 +1,19 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { definedOptions } from '@svadmin/core/options';
+  import { CalendarDays } from '@lucide/svelte';
   import DateTimeInput, { type DateTimeInputMode } from './DateTimeInput.svelte';
+  import DateRangePanel from './DateRangePanel.svelte';
+  import * as Popover from './ui/popover/index.js';
+  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
   import { cn } from '../utils.js';
   import { useTranslation } from '@svadmin/core/i18n';
   import { dateInputAllowed, dateInputNumber } from '../date-input-policy.js';
   import { Select } from './ui/select/index.js';
   import type { DateInputOptions } from '@svadmin/core';
   import { formatCivilDateTime, parseDateTimeInstant, type DateTimeValueMode, type DateTimeDisambiguation } from '@svadmin/core/date-time';
+  import type { DisabledTimeConfig } from './time-picker-utils.js';
 
   export interface DateRangeInputValue {
     start: string | null;
@@ -14,7 +21,18 @@
   }
   export type DateRangePreset = NonNullable<DateInputOptions['presets']>[number];
 
+  export type DateRangePickerMode = 'date' | 'week' | 'month' | 'quarter' | 'year';
+
   interface Props {
+    /** 开启双月弹出范围选择面板；默认 false 保留原生输入契约。 */
+    panel?: boolean | undefined;
+    /** 在双月范围面板底部展示起止时间选择。 */
+    showTime?: boolean | undefined;
+    picker?: DateRangePickerMode | undefined;
+    allowEmpty?: boolean | [boolean, boolean] | undefined;
+    needConfirm?: boolean | undefined;
+    cellRender?: Snippet<[{ date: string; day: number; outside?: boolean }]> | undefined;
+    locale?: string | undefined;
     value?: DateRangeInputValue | null | undefined;
     mode?: DateTimeInputMode | undefined;
     valueMode?: DateTimeValueMode | undefined;
@@ -24,7 +42,11 @@
     max?: string | undefined;
     step?: number | undefined;
     disabledDate?: ((date: string) => boolean) | undefined;
+    disabledTime?: ((which: 'start' | 'end') => DisabledTimeConfig) | undefined;
     presets?: DateRangePreset[] | undefined;
+    shortcutsPosition?: 'left' | 'right' | 'bottom' | undefined;
+    dayStartOfWeek?: 0 | 1 | undefined;
+    extra?: Snippet | undefined;
     startId?: string | undefined;
     endId?: string | undefined;
     startName?: string | undefined;
@@ -49,6 +71,13 @@
   let {
     value = $bindable({ start: null, end: null }),
     defaultValue,
+    panel = false,
+    showTime = false,
+    picker = 'date',
+    allowEmpty = false,
+    needConfirm = false,
+    cellRender,
+    locale: localeProp,
     mode = 'date',
     valueMode = 'civil',
     timeZone,
@@ -57,7 +86,11 @@
     max,
     step,
     disabledDate,
+    disabledTime,
     presets = [],
+    shortcutsPosition = 'left',
+    dayStartOfWeek = 1,
+    extra,
     startId,
     endId,
     startName,
@@ -79,6 +112,14 @@
   }: Props = $props();
 
   const i18n = useTranslation();
+  const config = useComponentConfig();
+  const provided = hasComponentConfig();
+  const activeLocale = $derived(resolveComponentLocale({
+    explicit: localeProp,
+    configLocale: provided ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  let panelOpen = $state(false);
   const resolvedSeparator = $derived(separator ?? i18n.t('dateInput.to'));
   const startPlaceholder = $derived(
     Array.isArray(placeholder) ? placeholder[0] : typeof placeholder === 'string' ? placeholder : undefined
@@ -156,6 +197,93 @@
   }
 </script>
 
+{#if panel}
+  <div
+    class={cn('flex items-center rounded-md', className)}
+    data-date-range-input
+    data-panel="true"
+    data-size={size !== 'default' ? size : undefined}
+    data-status={status !== 'normal' ? status : undefined}
+  >
+    {#if startName}
+      <input type="hidden" name={startName} value={value?.start ?? ''} />
+    {/if}
+    {#if endName}
+      <input type="hidden" name={endName} value={value?.end ?? ''} />
+    {/if}
+    <Popover.Root bind:open={panelOpen}>
+      <Popover.Trigger {disabled} class="w-full">
+        {#snippet child({ props })}
+          <button
+            type="button"
+            {...props}
+            {disabled}
+            aria-label={startAriaLabel ?? componentText(i18n, activeLocale, 'datePicker.selectDateRange')}
+            aria-describedby={describedby}
+            data-invalid={invalid ? 'true' : undefined}
+            class="svadmin-date-range-trigger"
+            data-size={size !== 'default' ? size : undefined}
+            data-status={status !== 'normal' ? status : undefined}
+          >
+            <span class={value?.start ? 'text-foreground' : 'text-muted-foreground'}>
+              {value?.start || startPlaceholder || componentText(i18n, activeLocale, 'datePicker.startDate')}
+            </span>
+            <span aria-hidden="true" class="mx-1.5 text-xs text-muted-foreground">{resolvedSeparator}</span>
+            <span class={value?.end ? 'text-foreground' : 'text-muted-foreground'}>
+              {value?.end || endPlaceholder || componentText(i18n, activeLocale, 'datePicker.endDate')}
+            </span>
+            <CalendarDays class="ml-auto h-4 w-4 opacity-50" aria-hidden="true" />
+          </button>
+        {/snippet}
+      </Popover.Trigger>
+      <Popover.Content class="svadmin-date-picker-panel w-auto p-0" align="start">
+        <DateRangePanel
+          {value}
+          {mode}
+          {valueMode}
+          {timeZone}
+          {disambiguation}
+          {min}
+          {max}
+          {disabledDate}
+          {presets}
+          {presetAllowed}
+          {showTime}
+          {picker}
+          {allowEmpty}
+          {needConfirm}
+          {cellRender}
+          {disabledTime}
+          locale={activeLocale}
+          {allowClear}
+          {disabled}
+          {shortcutsPosition}
+          {dayStartOfWeek}
+          {extra}
+          onapply={(next) => {
+            value = next;
+            emitChange(next);
+            panelOpen = false;
+          }}
+          onclear={() => {
+            clearRange();
+            panelOpen = false;
+          }}
+        />
+      </Popover.Content>
+    </Popover.Root>
+    {#if allowClear && (value?.start || value?.end) && !disabled}
+      <button
+        type="button"
+        aria-label="Clear date range"
+        class="ml-1 text-muted-foreground hover:text-foreground text-xs p-1 rounded transition-colors"
+        onclick={clearRange}
+      >
+        ✕
+      </button>
+    {/if}
+  </div>
+{:else}
 <div
   class={cn('flex items-center rounded-md', className)}
   data-date-range-input
@@ -223,3 +351,31 @@
     </button>
   {/if}
 </div>
+{/if}
+
+<style>
+  .svadmin-date-range-trigger {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    width: 100%;
+    min-height: var(--svadmin-control-h);
+    padding: 0 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--border-radius-small, 2px);
+    background: var(--card);
+    color: var(--foreground);
+    font-size: var(--svadmin-text-body);
+    cursor: pointer;
+  }
+  .svadmin-date-range-trigger:focus-visible {
+    border-color: var(--ring);
+    outline: var(--svadmin-focus-width) solid var(--ring);
+    outline-offset: var(--svadmin-focus-offset);
+  }
+  .svadmin-date-range-trigger:disabled {
+    cursor: not-allowed;
+    background: var(--muted);
+    color: var(--muted-foreground);
+  }
+</style>

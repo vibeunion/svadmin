@@ -266,7 +266,7 @@
           type="button"
           class="flex h-7 w-7 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
           onclick={() => (open = false)}
-          aria-label="Close"
+          aria-label={i18n.t('common.close')}
         >
           <X class="h-4 w-4" />
         </button>

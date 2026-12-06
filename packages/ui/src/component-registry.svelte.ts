@@ -29,7 +29,7 @@ export interface ComponentRegistry {
 
   // Pages
   LoginPage: typeof LoginPage;
-  AutoTable: typeof AutoTable;
+  AutoTable: Component<ComponentProps<typeof AutoTable>>;
   AutoForm: Component<ComponentProps<typeof AutoForm>>;
   ShowPage: typeof ShowPage;
   ErrorPage?: typeof ErrorPage;

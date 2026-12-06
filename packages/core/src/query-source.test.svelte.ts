@@ -20,7 +20,7 @@ import { HttpError, type AuthProvider, type AuthActionResult, type BaseRecord, t
   type ResourceDefinition, type GetOneParams, type GetManyParams, type Filter, type Sort } from './types';
 import { snapshotOneParams, snapshotManyParams } from './query-snapshot';
 import type { ReadKind, ReadState } from './query-source.test.types';
-import Host from './query-source.test-host.svelte';
+import Host from './__fixtures__/query-source.test-host.svelte';
 
 const kinds: ReadKind[] = ['list', 'one', 'many', 'show', 'table'];
 const posts = defineResource('posts', { record: Type.Object({ id: Type.Number(), title: Type.String() }) });
@@ -134,7 +134,7 @@ describe('standard query provider sources', () => {
       'session-query.svelte.ts', 'query-session.svelte.ts', 'query-hooks.svelte.ts', 'auth-hooks.svelte.ts', 'record-decoder.ts',
       'query-snapshot.ts', 'select-options.ts'].map(file => resolve(directory, file));
     const virtual = new Map(['query-source.test-host.svelte', 'query-source.test-probe.svelte'].map(file => {
-      const filename = resolve(directory, file);
+      const filename = resolve(directory, '__fixtures__', file);
       return [`${filename}.tsx`, svelte2tsx(readFileSync(filename, 'utf8'), { filename, isTsFile: true, mode: 'ts' }).code];
     }));
     const options: ts.CompilerOptions = {

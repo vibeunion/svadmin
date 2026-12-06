@@ -6,7 +6,7 @@ on:
       - 'packages/ui/**'
       - 'packages/core/**'
       - 'scripts/fixtures/enterprise-ui/**'
-      - 'playwright.enterprise.config.ts'
+      - 'e2e/configs/playwright.enterprise.config.ts'
       - '.github/workflows/enterprise-ui.yml'
       - 'bun.lock'
       - 'package.json'
@@ -44,7 +44,7 @@ jobs:
       - name: Install Chromium
         run: bun run playwright install --with-deps chromium
       - name: Verify contracts and capture responsive state evidence
-        run: bun run playwright test --config playwright.enterprise.config.ts
+        run: bun run playwright test --config e2e/configs/playwright.enterprise.config.ts
       - name: Record exact source and whitespace verification
         if: always()
         env:

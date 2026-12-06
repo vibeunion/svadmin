@@ -6,6 +6,7 @@
   export interface MenuEntry {
     id: string;
     label: string;
+    type?: 'item' | 'group' | 'divider' | 'itemGroup';
     href?: string;
     disabled?: boolean;
     badge?: string | number;
@@ -14,12 +15,14 @@
 
   interface Props {
     items: MenuEntry[];
-    mode?: 'vertical' | 'horizontal';
+    mode?: 'vertical' | 'horizontal' | 'pop' | 'popButton';
     theme?: 'light' | 'dark';
     accordion?: boolean;
     selected?: string;
     openKeys?: string[];
     collapsed?: boolean;
+    levelIndent?: number;
+    maxVisibleItems?: number;
     label?: string;
     class?: string;
     icon?: Snippet<[MenuEntry]>;
@@ -37,12 +40,22 @@
     selected = $bindable(),
     openKeys = $bindable([]),
     collapsed = false,
+    levelIndent = 16,
+    maxVisibleItems,
     label = 'Menu',
     class: className = '',
     icon,
     onselect,
     onopenchange,
   }: Props = $props();
+
+  const isPopupMode = $derived(collapsed || mode === 'pop' || mode === 'popButton');
+  const effectiveItems = $derived.by((): MenuEntry[] => {
+    if (mode !== 'horizontal' || maxVisibleItems === undefined || items.length <= maxVisibleItems) return items;
+    const head = items.slice(0, Math.max(1, maxVisibleItems));
+    const tail = items.slice(Math.max(1, maxVisibleItems));
+    return [...head, { id: '__svadmin_menu_overflow__', label: '···', children: tail }];
+  });
 
   function isOpen(item: MenuEntry): boolean {
     return openKeys.includes(item.id);
@@ -61,7 +74,7 @@
   }
 
   function closeFlyout(event: PointerEvent | FocusEvent, item: MenuEntry): void {
-    if (!collapsed || !(event.currentTarget instanceof HTMLElement)) return;
+    if (!isPopupMode || !(event.currentTarget instanceof HTMLElement)) return;
     const owner = event.currentTarget;
     if (event.relatedTarget instanceof Node && owner.contains(event.relatedTarget)) return;
     if (event.type === 'pointerleave' && owner.contains(document.activeElement)) return;
@@ -130,53 +143,72 @@
 </script>
 
 {#snippet renderItems(nodes: MenuEntry[], depth: number)}
-  <ul class="svadmin-menu__list" data-depth={depth}>
+  <ul
+    class="svadmin-menu__list"
+    data-depth={depth}
+    style={depth > 0 && mode === 'vertical' && !isPopupMode ? `padding-inline-start:${levelIndent}px;` : undefined}
+  >
     {#each nodes as item (item.id)}
-      <li
-        class="svadmin-menu__item"
-        data-open={isOpen(item) ? 'true' : undefined}
-        onpointerenter={() => { if (collapsed) setOpen(item, true); }}
-        onpointerleave={(event) => closeFlyout(event, item)}
-        onfocusin={() => { if (collapsed) setOpen(item, true); }}
-        onfocusout={(event) => closeFlyout(event, item)}
-      >
-        {#if item.href && !item.children?.length}
-          <a
-            class="svadmin-menu__link"
-            data-selected={selected === item.id ? 'true' : undefined}
-            data-disabled={item.disabled ? 'true' : undefined}
-            aria-current={selected === item.id ? 'page' : undefined}
-            aria-label={collapsed ? item.label : undefined}
-            href={item.href}
-            onclick={() => select(item)}
-            onkeydown={(event) => onkeydown(event, item)}
-          >
-            {#if icon}<span class="svadmin-menu__icon">{@render icon(item)}</span>{/if}
-            <span class="svadmin-menu__label">{item.label}</span>
-            {#if item.badge !== undefined}<span class="svadmin-menu__badge">{item.badge}</span>{/if}
-          </a>
-        {:else}
-          <button
-            type="button"
-            class="svadmin-menu__link"
-            data-selected={selected === item.id ? 'true' : undefined}
-            data-disabled={item.disabled ? 'true' : undefined}
-            aria-expanded={item.children?.length ? isOpen(item) : undefined}
-            aria-label={collapsed ? item.label : undefined}
-            disabled={item.disabled}
-            onclick={() => select(item)}
-            onkeydown={(event) => onkeydown(event, item)}
-          >
-            {#if icon}<span class="svadmin-menu__icon">{@render icon(item)}</span>{/if}
-            <span class="svadmin-menu__label">{item.label}</span>
-            {#if item.badge !== undefined}<span class="svadmin-menu__badge">{item.badge}</span>{/if}
-            {#if item.children?.length}<span class="svadmin-menu__chevron"><ChevronDown size={14} aria-hidden="true" /></span>{/if}
-          </button>
-        {/if}
-        {#if item.children?.length && isOpen(item)}
-          {@render renderItems(item.children, depth + 1)}
-        {/if}
-      </li>
+      {#if item.type === 'divider'}
+        <li class="my-1 border-t border-border/70" role="separator"></li>
+      {:else if item.type === 'group' || item.type === 'itemGroup'}
+        <li class="svadmin-menu__group py-1" role="group" aria-label={item.label}>
+          {#if !collapsed}
+            <div class="px-3 py-1 text-[11px] font-medium text-muted-foreground">{item.label}</div>
+          {/if}
+          {#if item.children?.length}
+            {@render renderItems(item.children, depth)}
+          {/if}
+        </li>
+      {:else}
+        <li
+          class="svadmin-menu__item"
+          data-open={isOpen(item) ? 'true' : undefined}
+          onpointerenter={() => { if (isPopupMode) setOpen(item, true); }}
+          onpointerleave={(event) => closeFlyout(event, item)}
+          onfocusin={() => { if (isPopupMode) setOpen(item, true); }}
+          onfocusout={(event) => closeFlyout(event, item)}
+        >
+          {#if item.href && !item.children?.length}
+            <a
+              class="svadmin-menu__link"
+              data-selected={selected === item.id ? 'true' : undefined}
+              data-disabled={item.disabled ? 'true' : undefined}
+              aria-current={selected === item.id ? 'page' : undefined}
+              aria-label={isPopupMode ? item.label : undefined}
+              title={isPopupMode ? item.label : undefined}
+              href={item.href}
+              onclick={() => select(item)}
+              onkeydown={(event) => onkeydown(event, item)}
+            >
+              {#if icon}<span class="svadmin-menu__icon">{@render icon(item)}</span>{/if}
+              <span class="svadmin-menu__label">{item.label}</span>
+              {#if item.badge !== undefined}<span class="svadmin-menu__badge">{item.badge}</span>{/if}
+            </a>
+          {:else}
+            <button
+              type="button"
+              class="svadmin-menu__link"
+              data-selected={selected === item.id ? 'true' : undefined}
+              data-disabled={item.disabled ? 'true' : undefined}
+              aria-expanded={item.children?.length ? isOpen(item) : undefined}
+              aria-label={isPopupMode ? item.label : undefined}
+              title={isPopupMode ? item.label : undefined}
+              disabled={item.disabled}
+              onclick={() => select(item)}
+              onkeydown={(event) => onkeydown(event, item)}
+            >
+              {#if icon}<span class="svadmin-menu__icon">{@render icon(item)}</span>{/if}
+              <span class="svadmin-menu__label">{item.label}</span>
+              {#if item.badge !== undefined}<span class="svadmin-menu__badge">{item.badge}</span>{/if}
+              {#if item.children?.length}<span class="svadmin-menu__chevron"><ChevronDown size={14} aria-hidden="true" /></span>{/if}
+            </button>
+          {/if}
+          {#if item.children?.length && isOpen(item)}
+            {@render renderItems(item.children, depth + 1)}
+          {/if}
+        </li>
+      {/if}
     {/each}
   </ul>
 {/snippet}
@@ -187,10 +219,11 @@
   data-mode={mode}
   data-theme={theme}
   data-collapsed={collapsed ? 'true' : 'false'}
+  data-pop-button={mode === 'popButton' ? 'true' : undefined}
   data-accordion={accordion ? 'true' : undefined}
   aria-label={label}
 >
-  {@render renderItems(items, 0)}
+  {@render renderItems(effectiveItems, 0)}
 </nav>
 
 <style>

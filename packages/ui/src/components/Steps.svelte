@@ -20,9 +20,10 @@
     items: StepItem[];
     direction?: 'horizontal' | 'vertical';
     labelPlacement?: 'horizontal' | 'vertical';
-    type?: 'default' | 'dot' | 'arrow' | 'navigation';
+    type?: 'default' | 'dot' | 'arrow' | 'navigation' | 'inline';
     size?: 'default' | 'small' | 'mini' | 'large';
     status?: 'wait' | 'process' | 'finish' | 'error';
+    percent?: number;
     clickable?: boolean;
     class?: string;
     onchange?: (index: number) => void;
@@ -38,6 +39,7 @@
     type = 'default',
     size = 'default',
     status = 'process',
+    percent,
     clickable = false,
     class: className = '',
     onchange,
@@ -58,6 +60,9 @@
     onchange?.(index);
     onChange?.(index);
   }
+  const normalizedPercent = $derived(
+    percent === undefined ? undefined : Math.max(0, Math.min(100, percent)),
+  );
 </script>
 
 <ol
@@ -78,7 +83,24 @@
         onclick={() => choose(index)}
         aria-current={index === current ? 'step' : undefined}
       >
-        <span class="svadmin-steps__indicator" aria-hidden="true">
+        <span
+          class="svadmin-steps__indicator"
+          aria-hidden="true"
+          data-step-percent={type !== 'dot' && type !== 'inline' && stateValue === 'process' && normalizedPercent !== undefined ? normalizedPercent : undefined}
+        >
+          {#if type !== 'dot' && type !== 'inline' && stateValue === 'process' && normalizedPercent !== undefined}
+            <svg class="svadmin-steps__ring" viewBox="0 0 32 32" aria-hidden="true">
+              <circle class="svadmin-steps__ring-track" cx="16" cy="16" r="14" />
+              <circle
+                class="svadmin-steps__ring-fill"
+                cx="16"
+                cy="16"
+                r="14"
+                stroke-dasharray="87.96"
+                stroke-dashoffset={87.96 * (1 - normalizedPercent / 100)}
+              />
+            </svg>
+          {/if}
           {#if type === 'dot'}
             <span class="svadmin-steps__dot"></span>
           {:else if stateValue === 'finish'}
@@ -135,6 +157,7 @@
     outline-offset: var(--svadmin-focus-offset);
   }
   .svadmin-steps__indicator {
+    position: relative;
     display: inline-flex;
     flex: 0 0 auto;
     align-items: center;
@@ -247,6 +270,106 @@
   }
   .svadmin-steps[data-type='dot'][data-direction='vertical'] .svadmin-steps__connector {
     margin: 0 0 0 0.375rem;
+  }
+
+  .svadmin-steps__ring {
+    position: absolute;
+    inset: -3px;
+    width: calc(100% + 6px);
+    height: calc(100% + 6px);
+    transform: rotate(-90deg);
+    pointer-events: none;
+  }
+  .svadmin-steps__ring-track,
+  .svadmin-steps__ring-fill {
+    fill: none;
+    stroke-width: 2;
+  }
+  .svadmin-steps__ring-track {
+    stroke: var(--border);
+  }
+  .svadmin-steps__ring-fill {
+    stroke: var(--primary);
+    stroke-linecap: round;
+    transition: stroke-dashoffset 200ms var(--svadmin-motion-easing, cubic-bezier(0.4, 0, 0.2, 1));
+  }
+
+  .svadmin-steps[data-type='inline'] {
+    gap: 0.375rem;
+    align-items: center;
+  }
+  .svadmin-steps[data-type='inline'] .svadmin-steps__item {
+    gap: 0.375rem;
+  }
+  .svadmin-steps[data-type='inline'] .svadmin-steps__indicator {
+    width: 1.25rem;
+    height: 1.25rem;
+    font-size: 0.6875rem;
+  }
+  .svadmin-steps[data-type='inline'] .svadmin-steps__title {
+    font-size: var(--svadmin-text-caption);
+    line-height: 1.25rem;
+  }
+  .svadmin-steps[data-type='inline'] .svadmin-steps__description {
+    display: none;
+  }
+  .svadmin-steps[data-type='inline'] .svadmin-steps__connector {
+    min-width: 0.75rem;
+    margin-block-start: 0.625rem;
+  }
+
+  .svadmin-steps[data-type='arrow'] {
+    gap: 2px;
+    align-items: stretch;
+  }
+  .svadmin-steps[data-type='arrow'] .svadmin-steps__item {
+    position: relative;
+    padding: var(--svadmin-space-2) var(--svadmin-space-4);
+    background: var(--muted);
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%);
+  }
+  .svadmin-steps[data-type='arrow'] .svadmin-steps__item:first-child {
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
+  }
+  .svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='process'] {
+    background: color-mix(in srgb, var(--primary) 14%, var(--background));
+  }
+  .svadmin-steps[data-type='arrow'] .svadmin-steps__connector {
+    display: none;
+  }
+
+  .svadmin-steps[data-type='navigation'] {
+    border-bottom: 1px solid var(--border);
+  }
+  .svadmin-steps[data-type='navigation'] .svadmin-steps__item {
+    position: relative;
+    padding-block: var(--svadmin-space-2);
+    justify-content: center;
+  }
+  .svadmin-steps[data-type='navigation'] .svadmin-steps__item[data-status='process']::after {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: -1px;
+    height: 2px;
+    background: var(--primary);
+    content: '';
+  }
+  .svadmin-steps[data-type='navigation'] .svadmin-steps__connector {
+    flex: 0 0 auto;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    margin: 0;
+    background: transparent;
+  }
+  .svadmin-steps[data-type='navigation'] .svadmin-steps__connector::before {
+    content: '›';
+    color: var(--muted-foreground);
+    font-size: 1rem;
+    line-height: 1.75rem;
+  }
+  .svadmin-steps[data-type='navigation'] .svadmin-steps__connector-fill {
+    display: none;
   }
 
   @media (max-width: 40rem) {

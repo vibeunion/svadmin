@@ -6,6 +6,9 @@
 
   interface Props {
     loading?: boolean;
+    spinning?: boolean;
+    fullscreen?: boolean;
+    percent?: number | "auto";
     tip?: string | Snippet;
     size?: SpinSize;
     dot?: boolean;
@@ -18,6 +21,9 @@
 
   let {
     loading = true,
+    spinning,
+    fullscreen = false,
+    percent,
     tip = "",
     size = "default",
     dot = false,
@@ -30,11 +36,13 @@
 
   const resolvedIcon = $derived(element ?? icon);
 
+  const isSpinning = $derived(spinning !== undefined ? spinning : loading);
   // svelte-ignore state_referenced_locally
-  let visibleLoading = $state(loading && delay <= 0);
+  let visibleLoading = $state((spinning !== undefined ? spinning : loading) && delay <= 0);
+  let autoPercent = $state(0);
 
   $effect(() => {
-    if (!loading) {
+    if (!isSpinning) {
       visibleLoading = false;
       return;
     }
@@ -47,6 +55,39 @@
     }, delay);
     return () => clearTimeout(timer);
   });
+
+  $effect(() => {
+    if (!visibleLoading || percent !== "auto") {
+      autoPercent = 0;
+      return;
+    }
+    autoPercent = 12;
+    const timer = setInterval(() => {
+      autoPercent = autoPercent >= 90 ? 90 : Math.min(90, autoPercent + Math.max(2, Math.round((90 - autoPercent) * 0.12)));
+    }, 250);
+    return () => clearInterval(timer);
+  });
+
+  const numericPercent = $derived.by(() => {
+    if (percent === undefined) return null;
+    if (percent === "auto") return autoPercent;
+    return Math.max(0, Math.min(100, Number.isFinite(percent) ? percent : 0));
+  });
+
+  const ringPx = $derived.by(() => {
+    if (typeof size === "number") return size;
+    switch (size) {
+      case "mini": return 14;
+      case "small": return 16;
+      case "large": return 28;
+      case "default":
+      default: return 20;
+    }
+  });
+  const ringCircumference = $derived(2 * Math.PI * 8);
+  const ringOffset = $derived(
+    numericPercent === null ? ringCircumference * 0.75 : ringCircumference * (1 - numericPercent / 100),
+  );
 
   const isNumericSize = $derived(typeof size === "number");
   const sizeStyle = $derived(isNumericSize ? `width: ${size}px; height: ${size}px;` : undefined);
@@ -87,6 +128,28 @@
     <span class="svadmin-spin__custom-icon" style={sizeStyle} aria-hidden="true">
       {@render resolvedIcon()}
     </span>
+  {:else if numericPercent !== null}
+    <svg
+      class="svadmin-spin__progress-ring"
+      width={ringPx}
+      height={ringPx}
+      viewBox="0 0 20 20"
+      aria-hidden="true"
+      data-percent={Math.round(numericPercent)}
+    >
+      <circle class="svadmin-spin__ring-track" cx="10" cy="10" r="8" fill="none" stroke-width="2" />
+      <circle
+        class="svadmin-spin__ring-indicator"
+        cx="10"
+        cy="10"
+        r="8"
+        fill="none"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-dasharray={`${ringCircumference} ${ringCircumference}`}
+        stroke-dashoffset={ringOffset}
+      />
+    </svg>
   {:else if dot}
     <span
       class={cn("svadmin-spin__dots", dotContainerSizeClass)}
@@ -107,8 +170,27 @@
   {/if}
 {/snippet}
 
-{#if children}
-  <div class={cn("svadmin-spin-container relative", className)}>
+{#if fullscreen && visibleLoading}
+  <div
+    class={cn("svadmin-spin svadmin-spin--fullscreen fixed inset-0 z-50 flex flex-col items-center justify-center gap-2 bg-background/80 backdrop-blur-[1px]", className)}
+    data-fullscreen="true"
+    data-percent={percent}
+    role="status"
+    aria-live="polite"
+  >
+    {@render spinIndicator()}
+    {#if tip}
+      <span class="svadmin-spin__tip text-xs font-medium">
+        {#if typeof tip === "string"}
+          {tip}
+        {:else}
+          {@render tip()}
+        {/if}
+      </span>
+    {/if}
+  </div>
+{:else if children}
+  <div class={cn("svadmin-spin-container relative", className)} data-percent={percent}>
     <div class={cn("svadmin-spin-children transition-opacity duration-200", visibleLoading && "opacity-40 pointer-events-none select-none")}>
       {@render children()}
     </div>
@@ -128,7 +210,7 @@
     {/if}
   </div>
 {:else if visibleLoading}
-  <div class={cn("svadmin-spin inline-flex items-center gap-2", className)} role="status" aria-live="polite">
+  <div class={cn("svadmin-spin inline-flex items-center gap-2", className)} data-percent={percent} role="status" aria-live="polite">
     {@render spinIndicator()}
     {#if tip}
       <span class="svadmin-spin__tip text-xs">
@@ -143,6 +225,17 @@
 {/if}
 
 <style>
+  .svadmin-spin__progress-ring {
+    transform: rotate(-90deg);
+    color: var(--primary);
+  }
+  .svadmin-spin__ring-track {
+    stroke: var(--svadmin-fill-3, var(--border));
+  }
+  .svadmin-spin__ring-indicator {
+    stroke: currentColor;
+    transition: stroke-dashoffset 0.25s var(--svadmin-motion-easing, ease);
+  }
   .svadmin-spin__dots {
     display: inline-grid;
     grid-template-columns: repeat(2, 1fr);

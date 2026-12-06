@@ -12,9 +12,11 @@
     readonly?: boolean;
     error?: boolean;
     status?: 'error' | 'warning' | 'normal';
+    variant?: 'outlined' | 'filled' | 'borderless' | 'underlined';
     autoFocus?: boolean;
     size?: 'mini' | 'small' | 'default' | 'large' | 'sm' | 'md' | 'lg';
-    separator?: string;
+    separator?: string | ((index: number) => string);
+    formatter?: (char: string) => string;
     class?: string;
     'aria-label'?: string;
     onchange?: (value: string) => void;
@@ -31,9 +33,11 @@
     readonly = false,
     error = false,
     status = 'normal',
+    variant = 'outlined',
     autoFocus = false,
     size = 'md',
     separator,
+    formatter,
     class: className = '',
     'aria-label': groupAriaLabel = 'OTP verification code input',
     onchange,
@@ -41,6 +45,7 @@
   }: OtpInputProps = $props();
 
   const isError = $derived(error || status === 'error');
+  const isWarning = $derived(!isError && status === 'warning');
   const normalizedSize = $derived.by(() => {
     if (size === 'mini' || size === 'small' || size === 'sm') return 'sm';
     if (size === 'large' || size === 'lg') return 'lg';
@@ -116,7 +121,7 @@
     const char = rawVal.slice(-1);
 
     if (char && isValidChar(char)) {
-      digits[index] = char;
+      digits[index] = formatter ? formatter(char) : char;
       if (index < length - 1) {
         inputRefs[index + 1]?.focus();
       }
@@ -210,27 +215,38 @@
   aria-label={groupAriaLabel}
 >
   {#each digits as digit, index (index)}
-    {#if separator && index > 0 && index % 3 === 0}
-      <span class="svadmin-otp-separator text-muted-foreground font-mono select-none" aria-hidden="true">{separator}</span>
-    {/if}
+    {@const sepText =
+      typeof separator === 'function'
+        ? (index < length - 1 ? separator(index) : '')
+        : (separator && index > 0 && index % 3 === 0 ? separator : '')}
     <input
       use:registerInput={index}
       type={mask ? 'password' : 'text'}
       inputmode={type === 'number' ? 'numeric' : 'text'}
       pattern={type === 'number' ? '[0-9]*' : undefined}
       maxlength={1}
-      value={digit}
+      value={formatter && digit ? formatter(digit) : digit}
       {disabled}
       {readonly}
       aria-label={`Digit ${index + 1} of ${length}`}
       aria-invalid={isError ? 'true' : undefined}
+      data-status={isError ? 'error' : isWarning ? 'warning' : 'normal'}
+      data-variant={variant}
       class={cn(
-        'rounded-sm border text-center font-mono font-semibold transition-all outline-none',
+        'svadmin-otp-cell rounded-sm border text-center font-mono font-semibold transition-all outline-none',
         'focus:border-primary focus:ring-2 focus:ring-primary/20',
         sizeClasses[normalizedSize],
         isError
           ? 'border-destructive text-destructive focus:ring-destructive'
-          : 'border-input bg-background text-foreground',
+          : isWarning
+            ? 'border-warning text-warning-foreground focus:border-warning focus:ring-warning/20'
+            : variant === 'filled'
+              ? 'border-transparent bg-muted text-foreground focus:bg-card'
+              : variant === 'borderless'
+                ? 'border-transparent bg-transparent text-foreground'
+                : variant === 'underlined'
+                  ? 'rounded-none border-0 border-b border-input bg-transparent text-foreground'
+                  : 'border-input bg-background text-foreground',
         disabled ? 'cursor-not-allowed bg-muted opacity-50' : 'cursor-text'
       )}
       oninput={(e) => handleInput(e, index)}
@@ -238,5 +254,8 @@
       onpaste={handlePaste}
       onfocus={(e) => (e.target as HTMLInputElement).select()}
     />
+    {#if sepText}
+      <span class="svadmin-otp-separator text-muted-foreground font-mono select-none" aria-hidden="true">{sepText}</span>
+    {/if}
   {/each}
 </div>

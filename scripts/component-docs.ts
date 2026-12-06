@@ -17,6 +17,8 @@ import {
 export const COMPONENT_DOCS_START = '<!-- component-docs:start -->';
 export const COMPONENT_DOCS_END = '<!-- component-docs:end -->';
 const DOCUMENT_PATH = resolve(import.meta.dir, '..', 'docs/components/generated-registry.md');
+const EN_CATALOG_PATH = resolve(import.meta.dir, '..', 'docs/src/content/docs/components/api-catalog.md');
+const ZH_CATALOG_PATH = resolve(import.meta.dir, '..', 'docs/src/content/docs/zh-cn/components/api-catalog.md');
 
 function componentName(entry: ComponentRegistryEntry): string {
   const file = entry.component.split('/').pop() ?? entry.component;
@@ -113,11 +115,89 @@ export function generateComponentDocs(
   ].join('\n');
 }
 
+function readBarrelExports(relativeEntryPath: string): string[] {
+  const fullPath = resolve(import.meta.dir, '..', relativeEntryPath);
+  if (!existsSync(fullPath)) return [];
+  const source = readFileSync(fullPath, 'utf8');
+  const names = new Set<string>();
+  for (const m of source.matchAll(/export\s+\{\s*default\s+as\s+([A-Z][A-Za-z0-9_]*)/g)) {
+    if (m[1]) names.add(m[1]);
+  }
+  for (const m of source.matchAll(/export\s+\{([^}]+)\}\s+from\s+/g)) {
+    const block = m[1] ?? '';
+    if (!m[0].includes('export type')) {
+      for (const part of block.split(',')) {
+        const clean = part.replace(/\btype\s+\S+/g, '').trim();
+        const aliasMatch = clean.match(/\bas\s+([A-Z][A-Za-z0-9_]*)$/);
+        const symbol = aliasMatch?.[1] ?? (/^[A-Z][A-Za-z0-9_]*$/.test(clean) ? clean : undefined);
+        if (symbol) names.add(symbol);
+      }
+    }
+  }
+  return [...names].sort();
+}
+
+export function generateStarlightCatalog(locale: 'en' | 'zh-CN'): string {
+  const isZh = locale === 'zh-CN';
+  const title = isZh ? '组件 API 全量索引' : 'Component API Catalog';
+  const desc = isZh
+    ? '从 component-registry 与 design-contract 自动生成的标准组件 Props、状态矩阵与 Svelte 5 用法示例。'
+    : 'Auto-generated Props reference, state matrix, and Svelte 5 snippets from the component registry.';
+  let body = generateComponentDocs()
+    .replace(COMPONENT_DOCS_START, '')
+    .replace(COMPONENT_DOCS_END, '')
+    .trim();
+
+  if (isZh) {
+    body = body
+      .replace(/^# Generated component reference$/m, '# 组件参考与 Props 清单')
+      .replace(/^## Design contract$/m, '## 设计契约（Design Contract）')
+      .replace(/^### Props$/gm, '### 属性（Props）')
+      .replace(/^\| Prop \| Kind \| Required \| Default \| Values \| Description \|$/gm, '| 属性 | 类型 | 必填 | 默认值 | 可选值 | 说明 |')
+      .replace(/^### State matrix$/gm, '### 状态矩阵（State Matrix）')
+      .replace(/^\| State \| Component \|$/gm, '| 状态 | 组件 |')
+      .replace(/^### Copy as Svelte$/gm, '### 复制 Svelte 5 代码示例');
+  }
+
+  const uiExports = readBarrelExports('packages/ui/src/index.ts');
+  const chartExports = readBarrelExports('packages/charts/src/index.ts');
+  const indexHeading = isZh ? '## 公共包全量导出索引' : '## Public Package Export Index';
+  const uiSub = isZh ? `### @svadmin/ui（${uiExports.length} 个组件导出）` : `### @svadmin/ui (${uiExports.length} component exports)`;
+  const chartsSub = isZh ? `### @svadmin/charts（${chartExports.length} 个图表导出）` : `### @svadmin/charts (${chartExports.length} chart exports)`;
+
+  return [
+    `---`,
+    `title: ${title}`,
+    `description: ${desc}`,
+    `---`,
+    ``,
+    body,
+    ``,
+    indexHeading,
+    ``,
+    uiSub,
+    ``,
+    uiExports.map((n) => `\`${n}\``).join(' · '),
+    ``,
+    chartsSub,
+    ``,
+    chartExports.map((n) => `\`${n}\``).join(' · '),
+    ``,
+  ].join('\n');
+}
+
 export function componentDocsDrift(documentPath = DOCUMENT_PATH): string[] {
-  const expected = generateComponentDocs().trimEnd();
-  if (!existsSync(documentPath)) return [`${documentPath} (missing)`];
-  const current = readFileSync(documentPath, 'utf8').trimEnd();
-  return current === expected ? [] : [`${documentPath} (out of date)`];
+  const drift: string[] = [];
+  const targets: Array<[string, string]> = [
+    [documentPath, generateComponentDocs().trimEnd()],
+    [EN_CATALOG_PATH, generateStarlightCatalog('en').trimEnd()],
+    [ZH_CATALOG_PATH, generateStarlightCatalog('zh-CN').trimEnd()],
+  ];
+  for (const [path, expected] of targets) {
+    if (!existsSync(path)) drift.push(`${path} (missing)`);
+    else if (readFileSync(path, 'utf8').trimEnd() !== expected) drift.push(`${path} (out of date)`);
+  }
+  return drift;
 }
 
 if (import.meta.main) {
@@ -125,7 +205,9 @@ if (import.meta.main) {
   const check = process.argv.includes('--check');
   if (write) {
     writeFileSync(DOCUMENT_PATH, generateComponentDocs());
-    console.info(`[OK] Wrote ${DOCUMENT_PATH}`);
+    writeFileSync(EN_CATALOG_PATH, generateStarlightCatalog('en'));
+    writeFileSync(ZH_CATALOG_PATH, generateStarlightCatalog('zh-CN'));
+    console.info(`[OK] Wrote ${DOCUMENT_PATH}, ${EN_CATALOG_PATH}, ${ZH_CATALOG_PATH}`);
   } else {
     console.info(generateComponentDocs());
   }

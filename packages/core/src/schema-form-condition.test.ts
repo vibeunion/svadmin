@@ -2,7 +2,10 @@ import { describe, expect, it } from 'bun:test';
 import {
   applySchemaFormComputed,
   assertSchemaFormSchema,
+  isSchemaFormNodeDisabled,
+  isSchemaFormNodeRequired,
   matchesSchemaFormCondition,
+  prepareSchemaFormValue,
   type SchemaFormSchema,
 } from './schema-form';
 
@@ -94,7 +97,7 @@ describe('schema form computed fields', () => {
       type: 'object',
       properties: {
         x: { type: 'string' },
-        y: { type: 'string', computed: { from: ['x'], op: 'multiply' as 'sum' } },
+        y: { type: 'string', computed: { from: ['x'], op: 'eval' as 'sum' } },
       },
     })).toThrow(/Invalid schema form configuration/);
     expect(() => assertSchemaFormSchema({
@@ -104,5 +107,36 @@ describe('schema form computed fields', () => {
         y: { type: 'string', computed: { from: ['x'], op: 'first', separator: ' ' } },
       },
     })).toThrow(/Invalid schema form configuration/);
+  });
+
+  it('supports extended comparison operators, disabledWhen/requiredWhen, and arithmetic computed ops', () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        tier: { type: 'string' },
+        qty: { type: 'number' },
+        unitPrice: { type: 'number' },
+        discount: { type: 'number' },
+        note: { type: 'string', disabledWhen: { path: ['tier'], in: ['free', 'trial'] } },
+        approvalCode: { type: 'string', requiredWhen: { path: ['qty'], gte: 10 } },
+        subtotal: { type: 'number', computed: { from: ['qty', 'unitPrice'], op: 'multiply' as const } },
+        netTotal: { type: 'number', computed: { from: ['qty', 'discount'], op: 'diff' as const } },
+        unitAvg: { type: 'number', computed: { from: ['qty', 'unitPrice'], op: 'avg' as const } },
+        ratio: { type: 'number', computed: { from: ['qty', 'discount'], op: 'divide' as const } },
+        low: { type: 'number', computed: { from: ['qty', 'unitPrice'], op: 'min' as const } },
+        high: { type: 'number', computed: { from: ['qty', 'unitPrice'], op: 'max' as const } },
+      },
+    };
+    assertSchemaFormSchema(schema);
+    expect(matchesSchemaFormCondition({ path: ['tier'], in: ['pro', 'enterprise'] }, { tier: 'pro' })).toBe(true);
+    expect(matchesSchemaFormCondition({ path: ['tier'], notIn: ['free'] }, { tier: 'pro' })).toBe(true);
+    expect(matchesSchemaFormCondition({ path: ['qty'], gt: 5, lte: 10 }, { qty: 10 })).toBe(true);
+    expect(matchesSchemaFormCondition({ path: ['note'], contains: 'urgent' }, { note: 'mark urgent order' })).toBe(true);
+    const derived = applySchemaFormComputed(schema, { tier: 'free', qty: 10, unitPrice: 20, discount: 2 });
+    expect(derived).toMatchObject({ subtotal: 200, netTotal: 8, unitAvg: 15, ratio: 5, low: 10, high: 20 });
+    expect(isSchemaFormNodeDisabled(schema.properties.note, { tier: 'free' })).toBe(true);
+    expect(isSchemaFormNodeRequired(schema.properties.approvalCode, false, { qty: 10 })).toBe(true);
+    expect(prepareSchemaFormValue(schema, { tier: 'pro', qty: 12 }).errors.some((e: { path: string }) => e.path.includes('approvalCode'))).toBe(true);
+    expect(prepareSchemaFormValue(schema, { tier: 'pro', qty: 2 }).errors).toHaveLength(0);
   });
 });

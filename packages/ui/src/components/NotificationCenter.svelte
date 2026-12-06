@@ -5,6 +5,7 @@
   import * as Popover from './ui/popover/index.js';
   import { formatAdminTime } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { useOptionalNotificationInbox } from './notification-inbox.svelte.js';
   import { cn } from '../utils.js';
 
   const i18n = useTranslation();
@@ -42,7 +43,7 @@
   }
 
   let {
-    items = [],
+    items: itemsProp,
     title,
     emptyText,
     markAllText,
@@ -62,6 +63,10 @@
     class: className = '',
   }: Props = $props();
 
+  const sharedInbox = useOptionalNotificationInbox();
+  const items = $derived<NotificationItem[]>(
+    itemsProp ?? ((sharedInbox?.items ?? []) as NotificationItem[]),
+  );
   const resolvedTitle = $derived(title ?? i18n.t('notificationCenter.title'));
   const resolvedEmptyText = $derived(emptyText ?? i18n.t('notificationCenter.empty'));
   const resolvedMarkAllText = $derived(markAllText ?? i18n.t('notificationCenter.markAllRead'));
@@ -86,7 +91,10 @@
   }
 
   async function read(item: NotificationItem): Promise<void> {
-    if (!item.read) await onread?.(item);
+    if (!item.read) {
+      sharedInbox?.markRead(item.id);
+      await onread?.(item);
+    }
   }
 
   async function activate(item: NotificationItem): Promise<void> {
@@ -181,6 +189,7 @@
             class="w-full text-xs text-primary"
             onclick={() => {
               open = false;
+              sharedInbox?.setDrawerOpen(true);
               onopendrawer?.();
             }}
           >

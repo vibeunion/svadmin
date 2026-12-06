@@ -52,33 +52,34 @@
   }
 </script>
 
+{#snippet renderComment(comment: CommentItem, depth: number)}
+  <li class="svadmin-comments__item" data-depth={depth}>
+    <Avatar src={comment.avatar} alt={comment.author} fallback={comment.author.slice(0, 1)} size={depth > 0 ? 'sm' : 'default'} />
+    <div class="svadmin-comments__body">
+      <header>
+        <strong>{comment.author}</strong>
+        {#if comment.time}<time datetime={comment.time instanceof Date ? comment.time.toISOString() : comment.time}>{formatTime(comment.time)}</time>{/if}
+      </header>
+      <p>{comment.content}</p>
+      {#if comment.actions}<div class="svadmin-comments__actions">{@render comment.actions()}</div>{/if}
+      {#if comment.replies?.length}
+        <ol class="svadmin-comments__replies">
+          {#each comment.replies as reply (reply.id)}
+            {@render renderComment(reply, depth + 1)}
+          {/each}
+        </ol>
+      {/if}
+    </div>
+  </li>
+{/snippet}
+
 <section class={cn('svadmin-comments', className)} aria-label="Comments">
   {#if comments.length === 0}
     <p class="svadmin-comments__empty">{emptyText}</p>
   {:else}
     <ol class="svadmin-comments__list">
       {#each comments as comment (comment.id)}
-        <li class="svadmin-comments__item">
-          <Avatar src={comment.avatar} alt={comment.author} fallback={comment.author.slice(0, 1)} />
-          <div class="svadmin-comments__body">
-            <header>
-              <strong>{comment.author}</strong>
-              {#if comment.time}<time datetime={comment.time instanceof Date ? comment.time.toISOString() : comment.time}>{formatTime(comment.time)}</time>{/if}
-            </header>
-            <p>{comment.content}</p>
-            {#if comment.actions}<div class="svadmin-comments__actions">{@render comment.actions()}</div>{/if}
-            {#if comment.replies?.length}
-              <ol class="svadmin-comments__replies">
-                {#each comment.replies as reply (reply.id)}
-                  <li>
-                    <strong>{reply.author}</strong>
-                    <p>{reply.content}</p>
-                  </li>
-                {/each}
-              </ol>
-            {/if}
-          </div>
-        </li>
+        {@render renderComment(comment, 0)}
       {/each}
     </ol>
   {/if}

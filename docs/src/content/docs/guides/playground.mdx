@@ -1,0 +1,67 @@
+---
+title: Playground
+description: Ready-to-run vertical examples, interactive Theme Studio, and CLI workflows
+---
+
+import ThemeStudioWidget from '../../../components/ThemeStudioWidget.astro';
+import LiveUiSandbox from '../../../components/demos/LiveUiSandbox.svelte';
+import ControlsDemo from '../../../components/demos/ControlsDemo.svelte';
+import ProWorkflowDemo from '../../../components/demos/ProWorkflowDemo.svelte';
+import ThemeTokensDemo from '../../../components/demos/ThemeTokensDemo.svelte';
+
+svadmin already ships runnable vertical examples and interactive tooling. Use these instead of generating a large template farm.
+
+## Example app
+
+The repository `example/` app is the browser playground. It includes ready vertical workspaces:
+
+- Property and real-estate operations
+- Inventory, products, and purchase orders
+- CRM accounts, contacts, and deals
+- Mail, planning, and people administration
+
+Start it from the repository root:
+
+```sh
+bun run dev
+```
+
+## Theme Studio
+
+Use the interactive Theme Studio below to test custom brand hex colors, toggle light/dark surfaces, and export JSON preferences (`svadmin.preferences.json` / `ConfigProvider.cssOverrides`) or CSS variables:
+
+<ThemeStudioWidget />
+
+## Live Svelte 5 Component Islands
+
+Try interactive `@svadmin/ui` primitives, editable Pro workflows, and multi-format token export (`CSS` / `Tailwind @theme` / `W3C DTCG`) directly in the browser:
+
+<LiveUiSandbox client:only="svelte" />
+
+<ControlsDemo client:only="svelte" />
+
+<ProWorkflowDemo client:only="svelte" />
+
+<ThemeTokensDemo client:only="svelte" />
+
+## Scaffold blueprints and CLI workflows
+
+`@svadmin/create` includes two vertical blueprints and rapid enterprise workflows you can run right away:
+
+- `packages/create-svadmin/blueprints/customer-workspace` — customer list, detail, and provider wiring
+- `packages/create-svadmin/blueprints/product-workspace` — product workspace composition
+
+### Enterprise presets and OpenAPI generation
+
+- **Minimal vs. Enterprise Pro preset**: pass `--preset simple` for a lean starter shell or `--preset pro` to include `svadmin.preferences.json` with split navigation, tab bar, and header/sidebar defaults.
+- **OpenAPI to resources**: pass `--from-openapi <url-or-file>` to `create-svadmin init` or `create-svadmin infer` to generate typed `defineResource()` schemas directly from your OpenAPI 3.x specification.
+- **Zero-backend mock server**: run `create-svadmin mock` (supports `--port`, `--delay`, and resource fixture loading) to start a REST mock server backed by your project resources before wiring a live backend.
+
+```sh
+bunx create-svadmin init my-admin --preset pro --from-openapi ./openapi.json
+cd my-admin && bunx create-svadmin mock --port 4100 --delay 150
+```
+
+`create-svadmin add block --list` shows the shipped page materials, and `create-svadmin add block search-table --write` installs one under `src/features/`. `create-svadmin add provider <name> --write` wires `src/svadmin.config.ts`, `.env.example`, and `src/examples/<name>-smoke.ts`. Run that smoke file with Bun to exercise the provider. Hosted backends still need real credentials; the smoke command reports the missing variable instead of leaving a TODO stub.
+
+`create-svadmin infer` writes a strict `defineResource()` contract that AutoTable and AutoForm can resolve.

@@ -95,14 +95,14 @@
 <div
   data-svadmin-component="ScheduledJobManager"
   class={cn(
-    'w-full rounded-2xl border border-border bg-card text-card-foreground shadow-xs p-6 space-y-4 flex flex-col text-xs',
+    'w-full rounded-md border border-border bg-card text-card-foreground shadow-xs p-6 space-y-4 flex flex-col text-xs',
     className,
   )}
 >
   <!-- Header Bar -->
   <div class="flex items-center justify-between border-b border-border/70 pb-4">
     <div class="flex items-center gap-2.5">
-      <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/20">
+      <div class="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary border border-primary/20">
         <CalendarClock class="h-5 w-5" />
       </div>
       <div>
@@ -117,7 +117,7 @@
   </div>
 
   <!-- Jobs Table -->
-  <div class="rounded-xl border border-border overflow-hidden">
+  <div class="rounded-md border border-border overflow-hidden">
     <table class="w-full text-left text-xs border-collapse">
       <thead class="bg-muted/40 border-b border-border text-muted-foreground font-semibold">
         <tr>

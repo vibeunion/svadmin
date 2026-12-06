@@ -12,13 +12,18 @@
     prefix?: string | Snippet;
     suffix?: string | Snippet;
     extra?: string | Snippet;
-    groupSeparator?: boolean;
+    groupSeparator?: boolean | string;
     separator?: string;
+    decimalSeparator?: string;
     trend?: 'up' | 'down' | 'neutral';
     trendLabel?: string;
     loading?: boolean;
+    countUp?: boolean;
+    countFrom?: number;
+    duration?: number;
     valueStyle?: string;
     class?: string;
+    formatter?: Snippet<[{ value: number | string; formatted: string }]>;
     children?: Snippet;
   }
 
@@ -33,22 +38,71 @@
     extra,
     groupSeparator = false,
     separator,
+    decimalSeparator = '.',
     trend,
     trendLabel,
     loading = false,
+    countUp = false,
+    countFrom = 0,
+    duration = 600,
     valueStyle,
     class: className = '',
+    formatter,
     children,
   }: Props = $props();
 
-  const isGrouped = $derived(groupSeparator || separator !== undefined);
-  const resolvedTip = $derived(tooltip ?? tip);
-
-  const display = $derived(
-    typeof value === 'number'
-      ? formatAdminNumber(value, { locale: isGrouped ? 'en-US' : null, minimumFractionDigits: precision, maximumFractionDigits: precision })
-      : value,
+  const resolvedSeparator = $derived(
+    separator !== undefined ? separator : typeof groupSeparator === 'string' ? groupSeparator : undefined,
   );
+  const isGrouped = $derived(Boolean(groupSeparator) || separator !== undefined);
+  const resolvedTip = $derived(tooltip ?? tip);
+  let animatedValue = $state<number | null>(null);
+
+  $effect(() => {
+    if (!countUp || typeof value !== 'number' || typeof window === 'undefined' || duration <= 0) {
+      animatedValue = null;
+      return;
+    }
+    const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || typeof requestAnimationFrame !== 'function') {
+      animatedValue = value;
+      return;
+    }
+    const target = value;
+    const from = countFrom;
+    const started = performance.now();
+    let frameId = 0;
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - started) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      animatedValue = from + (target - from) * eased;
+      if (progress < 1) {
+        frameId = requestAnimationFrame(step);
+      } else {
+        animatedValue = target;
+      }
+    };
+    animatedValue = from;
+    frameId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frameId);
+  });
+
+  const activeValue = $derived(typeof value === 'number' && countUp && animatedValue !== null ? animatedValue : value);
+  const display = $derived.by(() => {
+    if (typeof activeValue !== 'number') return activeValue;
+    const raw = formatAdminNumber(activeValue, {
+      locale: isGrouped ? 'en-US' : null,
+      minimumFractionDigits: precision,
+      maximumFractionDigits: precision,
+    });
+    if (!isGrouped && decimalSeparator === '.' && resolvedSeparator === undefined) return raw;
+    // en-US 格式化固定为 "," 千位分隔符和 "." 小数点，先拆段再替换避免自定义字符互相冲突
+    const dotIndex = raw.indexOf('.');
+    const intPart = dotIndex >= 0 ? raw.slice(0, dotIndex) : raw;
+    const fracPart = dotIndex >= 0 ? raw.slice(dotIndex + 1) : '';
+    const finalInt = isGrouped ? intPart.replace(/,/g, resolvedSeparator ?? ',') : intPart;
+    return dotIndex >= 0 ? `${finalInt}${decimalSeparator}${fracPart}` : finalInt;
+  });
 </script>
 
 <div class={cn('svadmin-statistic', className)} aria-busy={loading || undefined}>
@@ -71,6 +125,8 @@
     {#if loading}
       <span class="svadmin-statistic__skeleton" aria-hidden="true"></span>
       <span class="svadmin-statistic__sr">{display}</span>
+    {:else if formatter}
+      {@render formatter({ value: activeValue, formatted: String(display) })}
     {:else}
       {display}
     {/if}

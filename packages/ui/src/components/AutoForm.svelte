@@ -32,6 +32,27 @@
   import ConfirmDialog from './ConfirmDialog.svelte';
   import ErrorSummary from './ErrorSummary.svelte';
   import AutoSaveIndicator from './AutoSaveIndicator.svelte';
+  import AutoFormReadonlyView from './AutoFormReadonlyView.svelte';
+  import AutoFormGroupCard from './AutoFormGroupCard.svelte';
+  import { useComponentConfig } from './component-config.js';
+  import {
+    applyConvertValues,
+    applyTransformValues,
+    focusFirstActionableControl,
+    formLayoutStyle,
+    scrollFieldIntoView,
+  } from './auto-form-values.js';
+  import { provideFormValuesContext } from './form-values-context.js';
+  import {
+    defaultFieldValueForType,
+    gridColStyle,
+    gridRowStyle,
+    omitNilValues,
+    readUrlFormValues,
+    writeUrlFormValues,
+    type ProFormColProps,
+    type ProFormRowProps,
+  } from './auto-form-pro-utils.js';
   import { withoutArrayFieldMetadata } from './fields/array-field-metadata.js';
   import { schemaFormSnapshot } from './json-schema-form-state.js';
   import { cn } from '../utils.js';
@@ -79,6 +100,24 @@
     onDraftChange?: (draft: Record<string, unknown> | undefined) => void;
     /** 脏字段停止输入后自动保存；与手动保存共用同一合同校验和写入路径。 */
     autoSave?: AutoSaveOptions;
+    layout?: 'vertical' | 'horizontal' | 'inline';
+    labelWidth?: number | string;
+    labelCol?: number;
+    labelAlign?: 'left' | 'right';
+    scrollToFirstError?: boolean;
+    readonlyMode?: 'disabled' | 'descriptions';
+    validate?: (values: Record<string, unknown>) => Record<string, string> | null;
+    convertValues?: (values: Record<string, unknown>) => Record<string, unknown>;
+    transformValues?: (values: Record<string, unknown>) => Record<string, unknown>;
+    collapsibleGroups?: boolean;
+    defaultCollapsedGroups?: string[];
+    groupExtra?: Snippet<[{ group: FormLayoutGroup; index: number }]>;
+    grid?: boolean;
+    rowProps?: ProFormRowProps;
+    colProps?: ProFormColProps;
+    request?: () => Promise<Record<string, unknown>>;
+    omitNil?: boolean;
+    syncToUrl?: boolean;
   }
 
   let {
@@ -103,11 +142,33 @@
     draftFields,
     onDraftChange,
     autoSave,
+    layout: layoutProp,
+    labelWidth,
+    labelCol,
+    labelAlign: labelAlignProp,
+    scrollToFirstError: scrollToFirstErrorProp,
+    readonlyMode = 'disabled',
+    validate: customValidate,
+    convertValues: formConvertValues,
+    transformValues: formTransformValues,
+    collapsibleGroups = false,
+    defaultCollapsedGroups = [],
+    groupExtra,
+    grid = false,
+    rowProps,
+    colProps,
+    request: proRequest,
+    omitNil = false,
+    syncToUrl = false,
   }: AutoFormProps = $props();
+  const componentConfig = useComponentConfig();
   const navigation = useNavigation();
   const context = captureAdminContext();
   const binding = useResourceContract(() => resourceName);
   const activeRendering = $derived(bindResourceRendering(rendering, binding.resource));
+  const layout = $derived(layoutProp ?? componentConfig.componentDefaults.Form?.layout ?? 'vertical');
+  const labelAlign = $derived(labelAlignProp ?? componentConfig.componentDefaults.Form?.labelAlign ?? 'left');
+  const scrollToFirstError = $derived(scrollToFirstErrorProp ?? componentConfig.componentDefaults.Form?.scrollToFirstError ?? true);
   const isReadonly = $derived(mode === 'show');
   const instanceId = $props.id();
 
@@ -153,29 +214,24 @@
   const hasGroups = $derived(groups.length > 0);
   const gridClass = $derived(gridClassFor(effectiveColumns));
 
-  // ─── Default values from field metadata ───────────────────────────
-  function getDefaultForType(field: FieldDefinition): unknown {
-    switch (field.type) {
-      case 'text': case 'textarea': case 'richtext': case 'image': return '';
-      case 'number': return 0;
-      case 'boolean': return false;
-      case 'tags': case 'images': case 'multiselect': return [];
-      case 'select': return field.options?.[0]?.value ?? '';
-      case 'relation': return field.multiple ? [] : null;
-      case 'json': return {};
-      // 文件/引用的空值不是字符串；未上传时保持 undefined 不进入合同快照。
-      case 'file': return undefined;
-      default: return '';
-    }
-  }
-
   const defaults = $derived((() => {
     const d: Record<string, unknown> = {};
-    for (const f of formFields) d[f.key] = f.defaultValue ?? getDefaultForType(f);
+    for (const f of formFields) d[f.key] = f.defaultValue ?? defaultFieldValueForType(f);
     return d;
   })());
 
-  const validator = $derived(deriveValidator(formFields, { translate: i18n.t }));
+  const validator = $derived.by(() => {
+    const fieldValidator = deriveValidator(formFields, { translate: i18n.t });
+    const hostValidate = customValidate;
+    return (values: Record<string, unknown>) => {
+      const fieldErrors = fieldValidator(values) ?? {};
+      const customErrors = hostValidate ? (hostValidate(values) ?? {}) : {};
+      const merged = { ...fieldErrors, ...customErrors };
+      return Object.keys(merged).length > 0 ? merged : null;
+    };
+  });
+  const hasFieldConvert = $derived(!!formConvertValues || formFields.some((f) => !!f.convertValue));
+  const hasFieldTransform = $derived(omitNil || syncToUrl || !!formTransformValues || formFields.some((f) => !!f.transform));
 
   // ─── useForm: single source of truth for values, errors, tainted ──
   const form = useForm(definedReactiveOptions({
@@ -191,6 +247,18 @@
     errorNotification: false,
     get autoSave() { return autoSave; },
     get validate() { return validator; },
+    get convertValues() {
+      return hasFieldConvert ? (vals: Record<string, unknown>) => applyConvertValues(formFields, vals, formConvertValues) : undefined;
+    },
+    get transformValues() {
+      return hasFieldTransform
+        ? (vals: Record<string, unknown>) => {
+            const next = applyTransformValues(formFields, vals, formTransformValues);
+            if (syncToUrl) writeUrlFormValues(next);
+            return omitNil ? omitNilValues(next) : next;
+          }
+        : undefined;
+    },
     get onMutationSuccess() {
       const callback = onSuccess;
       return callback ? () => callback() : undefined;
@@ -208,6 +276,16 @@
     } catch {
       return { ok: false, values: {} };
     }
+  });
+
+  // 为子表单中的 FormDependency / ProFormFieldSet 提供当前表单值上下文
+  provideFormValuesContext({
+    get values() {
+      return (authoritativeDraft.values as Record<string, unknown>) ?? {};
+    },
+    setFieldValue: (name, value) => {
+      form.setFieldValue(name, value);
+    },
   });
   let acceptedDraft = $state.raw<{
     snapshot: typeof authoritativeDraft;
@@ -359,46 +437,24 @@
       uploadStates = { ...uploadStates, [fieldKey]: state };
     };
   });
+  let proHydrated = false;
+  $effect(() => {
+    if (proHydrated || !form.ready || !allowed || isReadonly) return;
+    proHydrated = true;
+    if (syncToUrl) {
+      const fromUrl = readUrlFormValues(formFields);
+      if (Object.keys(fromUrl).length > 0) form.setValues(fromUrl, { taint: false });
+    }
+    if (proRequest) {
+      void Promise.resolve(proRequest()).then((loaded) => {
+        if (mounted && loaded && typeof loaded === 'object') form.setValues(loaded, { taint: false });
+      }).catch(() => {});
+    }
+  });
   $effect(() => () => { mounted = false; submission = undefined; });
 
   function fieldErrorId(fieldKey: string): string {
     return `${instanceId}-${resourceName}-${fieldKey}-error`;
-  }
-
-  const focusableFieldSelector = [
-    'input:not([type="hidden"])', 'textarea', 'select', 'button', '[tabindex]',
-  ].join(', ');
-  const richTextFieldSelector = '[contenteditable="true"][role="textbox"]';
-
-  function isActionableControl(element: HTMLElement): boolean {
-    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
-      if (!(parent instanceof HTMLFieldSetElement) || !parent.disabled) continue;
-      const legend = Array.from(parent.children).find(child => child instanceof HTMLLegendElement);
-      if (!legend?.contains(element)) return false;
-    }
-    return !element.hasAttribute('disabled')
-      && !element.matches('input[type="hidden"]')
-      && !element.matches(':disabled')
-      && !element.closest('[hidden], [inert], [aria-disabled="true"]');
-  }
-
-  function focusFirstActionableControl(field: Element, definition?: FieldDefinition): boolean {
-    // 仅默认渲染的顶层 richtext 字段优先正文；数组等容器仍按 DOM 顺序，
-    // 自定义 fieldRenderer 也不替宿主猜测正文入口。
-    if (!fieldRenderer && definition?.type === 'richtext') {
-      const richText = field.querySelector<HTMLElement>(richTextFieldSelector);
-      if (richText && isActionableControl(richText)) {
-        richText.focus();
-        if (document.activeElement === richText) return true;
-      }
-    }
-    const candidates = field.querySelectorAll<HTMLElement>(focusableFieldSelector);
-    for (const candidate of candidates) {
-      if (!isActionableControl(candidate)) continue;
-      candidate.focus();
-      if (document.activeElement === candidate) return true;
-    }
-    return false;
   }
 
   function focusFirstInvalidField(): void {
@@ -407,7 +463,10 @@
       const key = field.getAttribute('data-svadmin-field-key');
       const error = key ? form.errors[key] : undefined;
       const definition = key ? formFields.find(fieldDefinition => fieldDefinition.key === key) : undefined;
-      if (typeof error === 'string' && error.length > 0 && focusFirstActionableControl(field, definition)) return;
+      if (typeof error === 'string' && error.length > 0) {
+        if (scrollToFirstError) scrollFieldIntoView(field);
+        if (focusFirstActionableControl(field, definition, !fieldRenderer)) return;
+      }
     }
   }
 
@@ -415,7 +474,7 @@
     const field = formElement?.querySelector<HTMLElement>(
       `[data-svadmin-form-field][data-svadmin-field-key="${CSS.escape(fieldKey)}"]`,
     );
-    if (field) focusFirstActionableControl(field, formFields.find(definition => definition.key === fieldKey));
+    if (field) focusFirstActionableControl(field, formFields.find(definition => definition.key === fieldKey), !fieldRenderer);
   }
 
   const handleSubmit = $derived.by(() => {
@@ -558,51 +617,44 @@
 >
   {#if showHeader}
     <div class="flex items-center gap-4">
-      <TooltipButton
-        tooltip={i18n.t('common.back')}
-        onclick={back}
-      >
-        <ArrowLeft class="h-5 w-5" aria-hidden="true" />
-      </TooltipButton>
+      <TooltipButton tooltip={i18n.t('common.back')} onclick={back}><ArrowLeft class="h-5 w-5" aria-hidden="true" /></TooltipButton>
       <h1 class="text-xl font-semibold text-foreground">{pageTitle}</h1>
-      {#if headerContent}
-        {@render headerContent()}
-      {/if}
-      {#if form.isTainted()}
-        <Badge variant="outline" role="status" aria-live="polite" class="border-warning/30 bg-warning/10 text-warning-foreground">{i18n.t('common.unsaved')}</Badge>
-      {/if}
+      {#if headerContent}{@render headerContent()}{/if}
+      {#if form.isTainted()}<Badge variant="outline" role="status" aria-live="polite" class="border-warning/30 bg-warning/10 text-warning-foreground">{i18n.t('common.unsaved')}</Badge>{/if}
     </div>
   {/if}
-
   {#if form.loading || permissionPending}
     <div class="max-w-4xl space-y-6">
       <div class="rounded-lg shadow-sm ring-1 ring-border/10 p-6 space-y-5">
-        {#each Array(4) as _, _i (_i)}
-          <div class="space-y-2">
-            <Skeleton class="h-4 w-24" />
-            <Skeleton class="h-10 w-full" />
-          </div>
-        {/each}
+        {#each Array(4) as _, _i (_i)}<div class="space-y-2"><Skeleton class="h-4 w-24" /><Skeleton class="h-10 w-full" /></div>{/each}
       </div>
     </div>
   {:else if !allowed}
-    {#if permissionError}
-      <p role="alert">{i18n.t('common.permissionUnavailable')}</p>
-      <Button type="button" variant="outline" onclick={refreshPermission}>
-        {i18n.t('common.retry')}
-      </Button>
-    {:else}
-      <p role="alert">{i18n.t('common.permissionDenied')}</p>
-    {/if}
+    {#if permissionError}<p role="alert">{i18n.t('common.permissionUnavailable')}</p><Button type="button" variant="outline" onclick={refreshPermission}>{i18n.t('common.retry')}</Button>{:else}<p role="alert">{i18n.t('common.permissionDenied')}</p>{/if}
   {:else if !form.ready && form.error}
-    <p role="alert">{i18n.t('common.operationFailed')}</p>
-    <Button type="button" variant="outline" onclick={retry}>
-      {i18n.t('common.retry')}
-    </Button>
+    <p role="alert">{i18n.t('common.operationFailed')}</p><Button type="button" variant="outline" onclick={retry}>{i18n.t('common.retry')}</Button>
   {:else if !renderedDraft.ok}
     <p role="alert">{i18n.t('common.operationFailed')}</p>
   {:else if form.ready}
-    <form bind:this={formElement} onsubmit={submitEvent} class="max-w-4xl space-y-6" novalidate>
+    {#if isReadonly && readonlyMode === 'descriptions'}
+      <AutoFormReadonlyView
+        fields={formFields}
+        {groups}
+        {hasGroups}
+        values={renderedDraft.values}
+        columns={effectiveColumns}
+        {layout}
+      />
+    {:else}
+    <form
+      bind:this={formElement}
+      onsubmit={submitEvent}
+      data-form-layout={layout}
+      data-label-align={labelAlign}
+      style={formLayoutStyle(labelWidth, labelCol)}
+      class="max-w-4xl space-y-6"
+      novalidate
+    >
       {#if submitError}
         <div transition:slide={{ duration: 300, axis: 'y' }} class="svadmin-shake">
           <Alert.Root variant="destructive">
@@ -622,62 +674,31 @@
       {/if}
 
       {#if hasGroups}
-        {#each groups as group, _i (_i)}
-          <Card.Root class="border-border/40 shadow-sm">
-            {#if group.name}
-              <Card.Header>
-                <Card.Title class="text-lg">{group.name}</Card.Title>
-                {#if group.description}<p class="text-[11px] text-muted-foreground">{group.description}</p>{/if}
-              </Card.Header>
-            {/if}
-            <Card.Content class="px-4 sm:px-6 pb-4 sm:pb-6 pt-0">
-              <div class={gridClassFor(group.columns)} data-svadmin-form-grid data-columns={group.columns}>
-                {#each group.fields as field (field.key)}
-                  {@const customField = fields?.[field.key]}
-                  <div
-                    data-svadmin-form-field
-                    data-svadmin-field-key={field.key}
-                    data-svadmin-field={field.key}
-                    data-svadmin-field-type={field.type}
-                    class={cn(group.columns > 1 && isFullWidthField(field) && 'col-span-full', spanClass(spanByKey.get(field.key)), !!form.errors[field.key] && 'border-destructive')}
-                  >
-                    {#if customField}
-                      {@render customField({
-                        field,
-                        value: renderedDraft.values[field.key],
-                        onchange: fieldChange(field.key),
-                        disabled: isReadonly,
-                        invalid: !!form.errors[field.key],
-                      })}
-                    {:else if fieldRenderer}
-                      {@render fieldRenderer({ field, value: renderedDraft.values[field.key], onchange: fieldChange(field.key) })}
-                    {:else}
-                      <FieldRenderer
-                        {field}
-                        value={renderedDraft.values[field.key]}
-                        onchange={fieldChange(field.key)}
-                        invalid={!!form.errors[field.key]}
-                        {...definedOptions({ "errorId": form.errors[field.key] ? fieldErrorId(field.key) : undefined })}
-                        disabled={isReadonly}
-                        fileReferenceMode
-                        {fileScopeKey}
-                        {...definedOptions({ upload, cancelUpload })}
-                        onUploadStateChange={(state: UploadState) => setUploadState(field.key, state)}
-                      />
-                    {/if}
-                    {#if form.errors[field.key]}
-                      <p id={fieldErrorId(field.key)} data-svadmin-field-error class="text-destructive text-[0.8125rem] mt-1" role="alert" aria-live="polite">{form.errors[field.key]}</p>
-                    {/if}
-                  </div>
-                {/each}
-              </div>
-            </Card.Content>
-          </Card.Root>
+        {#each groups as group, index (group.name || index)}
+          <AutoFormGroupCard
+            {group}
+            {index}
+            values={renderedDraft.values}
+            errors={form.errors}
+            {spanByKey}
+            {isReadonly}
+            {fileScopeKey}
+            {upload}
+            {cancelUpload}
+            collapsible={collapsibleGroups}
+            defaultCollapsed={defaultCollapsedGroups.includes(group.name)}
+            {fields}
+            {fieldRenderer}
+            {groupExtra}
+            {fieldChange}
+            {fieldErrorId}
+            onUploadStateChange={(key: string, state: UploadState) => setUploadState(key, state)}
+          />
         {/each}
       {:else}
         <Card.Root class="border-border/40 shadow-sm">
           <Card.Content class="px-4 pt-5 pb-4 sm:px-6 sm:pt-6 sm:pb-6">
-              <div class={gridClass} data-svadmin-form-grid data-columns={effectiveColumns}>
+              <div class={grid ? 'grid grid-cols-24 gap-4' : gridClass} style={grid ? gridRowStyle(rowProps) : undefined} data-svadmin-form-grid data-grid={grid ? 'true' : undefined} data-columns={effectiveColumns}>
               {#each formFields as field (field.key)}
                 {@const customField = fields?.[field.key]}
                 <div
@@ -685,7 +706,8 @@
                   data-svadmin-field-key={field.key}
                   data-svadmin-field={field.key}
                   data-svadmin-field-type={field.type}
-                  class={cn(effectiveColumns > 1 && isFullWidthField(field) && 'col-span-full', spanClass(spanByKey.get(field.key)), !!form.errors[field.key] && 'border-destructive')}
+                  style={grid ? (gridColStyle(colProps) ?? 'grid-column: span 24 / span 24;') : undefined}
+                  class={cn(!grid && effectiveColumns > 1 && isFullWidthField(field) && 'col-span-full', !grid && spanClass(spanByKey.get(field.key)), !!form.errors[field.key] && 'border-destructive')}
                 >
                   {#if customField}
                     {@render customField({
@@ -750,6 +772,7 @@
         {/if}
       </div>
     </form>
+    {/if}
   {/if}
 </div>
 

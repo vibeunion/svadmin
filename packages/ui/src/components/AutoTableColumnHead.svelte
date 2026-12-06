@@ -1,0 +1,92 @@
+<script lang="ts">
+  import type { CrudOperator, FieldDefinition } from '@svadmin/core';
+  import { Button } from './ui/button/index.js';
+  import ColumnHeaderFilter from './ColumnHeaderFilter.svelte';
+  import { cn } from '../utils.js';
+
+  interface Props {
+    field?: FieldDefinition | undefined;
+    columnId: string;
+    canSort: boolean;
+    sortDirection: 'asc' | 'desc' | false;
+    sortIndex?: number;
+    multiSort?: boolean;
+    headerFilter?: boolean;
+    currentFilterValue?: unknown;
+    currentFilterOperator?: CrudOperator | undefined;
+    onToggleSort: (event: MouseEvent) => void;
+    onApplyFilter?: (operator: CrudOperator, value: unknown) => void;
+    onClearFilter?: () => void;
+  }
+
+  let {
+    field,
+    columnId,
+    canSort,
+    sortDirection,
+    sortIndex = -1,
+    multiSort = false,
+    headerFilter = false,
+    currentFilterValue,
+    currentFilterOperator,
+    onToggleSort,
+    onApplyFilter,
+    onClearFilter,
+  }: Props = $props();
+
+  const label = $derived(field?.label ?? columnId);
+  const alignClass = $derived(
+    field?.align === 'right'
+      ? 'justify-end w-full'
+      : field?.align === 'center'
+        ? 'justify-center w-full'
+        : '',
+  );
+</script>
+
+<span class={cn('inline-flex items-center gap-1', alignClass)}>
+  {#if canSort}
+    <Button
+      variant="ghost"
+      size="sm"
+      class="flex items-center gap-1 hover:text-foreground -ml-2 h-auto py-1 px-2 uppercase tracking-wide text-[0.7rem] font-semibold"
+      data-column-sort={columnId}
+      onclick={(event: MouseEvent) => onToggleSort(event)}
+    >
+      {label}
+      <span class="inline-flex items-center gap-0.5 text-xs opacity-60">
+        {#if sortDirection === 'asc'}↑
+        {:else if sortDirection === 'desc'}↓
+        {:else}⇅
+        {/if}
+        {#if multiSort && sortIndex >= 0}
+          <span
+            class="inline-flex size-3.5 items-center justify-center rounded-full bg-muted text-[9px] font-bold text-foreground"
+            data-sort-priority={columnId}
+          >{sortIndex + 1}</span>
+        {/if}
+      </span>
+    </Button>
+  {:else}
+    <span>{label}</span>
+  {/if}
+
+  {#if field?.tooltip}
+    <span
+      class="inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-border text-[10px] font-medium text-muted-foreground"
+      title={field.tooltip}
+      aria-label={field.tooltip}
+      data-column-tooltip={field.key}
+    >?</span>
+  {/if}
+
+  {#if headerFilter && field && field.filterable !== false}
+    <ColumnHeaderFilter
+      {field}
+      currentValue={currentFilterValue}
+      {...(currentFilterOperator === undefined ? {} : { currentOperator: currentFilterOperator })}
+      {...(onApplyFilter ? { onapply: onApplyFilter } : {})}
+      {...(onClearFilter ? { onclear: onClearFilter } : {})}
+    />
+  {/if}
+</span>

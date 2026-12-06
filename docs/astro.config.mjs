@@ -18,7 +18,7 @@ export default defineConfig({
     svelte(),
     starlight({
       plugins: [
-        starlightLlmsTxt(),
+        starlightLlmsTxt({ rawContent: true }),
         starlightImageZoom(),
         starlightLinksValidator(),
       ],
@@ -139,6 +139,7 @@ export default defineConfig({
             { slug: 'components/ai-components' },
             { slug: 'components/ecosystem-adapters' },
             { slug: 'components/rich-content' },
+            { slug: 'components/api-catalog' },
           ],
         },
         {

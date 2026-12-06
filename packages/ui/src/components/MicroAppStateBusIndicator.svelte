@@ -53,7 +53,7 @@
 </script>
 
 <div
-  class={cn('w-full rounded-2xl border border-border bg-card text-foreground shadow-sm flex flex-col overflow-hidden', className)}
+  class={cn('w-full rounded-md border border-border bg-card text-foreground shadow-sm flex flex-col overflow-hidden', className)}
   data-svadmin-component="micro-app-state-bus"
 >
   <!-- 头部控制栏 -->
@@ -134,12 +134,12 @@
 
     <div class="space-y-2 max-h-60 overflow-y-auto">
       {#if bus.messages.length === 0}
-        <div class="p-4 rounded-xl border border-dashed border-border bg-muted/10 text-center text-xs text-muted-foreground">
+        <div class="p-4 rounded-md border border-dashed border-border bg-muted/10 text-center text-xs text-muted-foreground">
           暂无跨端广播消息，点击上方按钮模拟向子应用广播全局状态
         </div>
       {:else}
         {#each bus.messages as msg (msg.timestamp)}
-          <div class="p-2.5 rounded-xl border border-border bg-card flex flex-col gap-1 text-xs">
+          <div class="p-2.5 rounded-md border border-border bg-card flex flex-col gap-1 text-xs">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2">
                 <span class="font-semibold text-primary font-mono">{msg.type}</span>

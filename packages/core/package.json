@@ -87,6 +87,26 @@
       "types": "./src/i18n.svelte.ts",
       "default": "./src/i18n.svelte.ts"
     },
+    "./locales": {
+      "types": "./src/locales/index.ts",
+      "default": "./src/locales/index.ts"
+    },
+    "./locales/loader": {
+      "types": "./src/locales/loader.ts",
+      "default": "./src/locales/loader.ts"
+    },
+    "./locales/zh-TW": {
+      "types": "./src/locales/zh-TW.ts",
+      "default": "./src/locales/zh-TW.ts"
+    },
+    "./locales/ja-JP": {
+      "types": "./src/locales/ja-JP.ts",
+      "default": "./src/locales/ja-JP.ts"
+    },
+    "./locales/ko-KR": {
+      "types": "./src/locales/ko-KR.ts",
+      "default": "./src/locales/ko-KR.ts"
+    },
     "./permissions": {
       "types": "./src/permissions.svelte.ts",
       "default": "./src/permissions.svelte.ts"
@@ -178,7 +198,8 @@
     "!src/**/*.test-*",
     "!src/**/*.spec.*",
     "!src/**/vitest.config.*",
-    "!src/**/setupTest.*"
+    "!src/**/setupTest.*",
+    "!src/__fixtures__/**"
   ],
   "homepage": "https://github.com/vibeunion/svadmin#readme",
   "license": "MIT",

@@ -10,11 +10,13 @@ import type { FieldDefinition, ResourceDefinition } from './types';
 
 interface OpenAPISchema {
   openapi?: string;
+  swagger?: string;
   info?: { title?: string; version?: string };
   paths?: Record<string, OpenAPIPathItem>;
   components?: {
     schemas?: Record<string, OpenAPISchemaObject>;
   };
+  definitions?: Record<string, OpenAPISchemaObject>;
 }
 
 interface OpenAPIPathItem {
@@ -51,6 +53,9 @@ interface OpenAPISchemaObject {
   items?: OpenAPISchemaObject | OpenAPIRef;
   required?: string[];
   enum?: (string | number)[];
+  allOf?: Array<OpenAPISchemaObject | OpenAPIRef>;
+  oneOf?: Array<OpenAPISchemaObject | OpenAPIRef>;
+  anyOf?: Array<OpenAPISchemaObject | OpenAPIRef>;
   $ref?: string;
   description?: string;
   nullable?: boolean;
@@ -67,8 +72,8 @@ function isRef(obj: unknown): obj is OpenAPIRef {
 // ─── Schema Resolution ───────────────────────────────────────
 
 function resolveRef(ref: string, root: OpenAPISchema): OpenAPISchemaObject | null {
-  // $ref format: "#/components/schemas/Post"
-  const parts = ref.replace('#/', '').split('/');
+  // Supports OpenAPI 3 "#/components/schemas/Post" and Swagger 2 "#/definitions/Post"
+  const parts = ref.replace(/^#\//, '').split('/').map((part) => decodeURIComponent(part.replace(/~1/g, '/').replace(/~0/g, '~')));
   let current: unknown = root;
   for (const part of parts) {
     if (current === null || typeof current !== 'object') return null;
@@ -78,11 +83,57 @@ function resolveRef(ref: string, root: OpenAPISchema): OpenAPISchemaObject | nul
   return current as OpenAPISchemaObject;
 }
 
-function resolveSchema(schemaOrRef: OpenAPISchemaObject | OpenAPIRef, root: OpenAPISchema): OpenAPISchemaObject | null {
-  if (isRef(schemaOrRef)) {
-    return resolveRef(schemaOrRef.$ref, root);
+function mergeComposedSchemas(
+  schema: OpenAPISchemaObject,
+  root: OpenAPISchema,
+  seen: Set<string>,
+): OpenAPISchemaObject {
+  if (schema.allOf && schema.allOf.length > 0) {
+    const mergedProps: Record<string, OpenAPISchemaObject | OpenAPIRef> = { ...(schema.properties ?? {}) };
+    const mergedRequired = new Set<string>(schema.required ?? []);
+    let resolvedType = schema.type ?? 'object';
+    for (const part of schema.allOf) {
+      const resolvedPart = resolveSchema(part, root, seen);
+      if (!resolvedPart) continue;
+      if (resolvedPart.type) resolvedType = resolvedPart.type;
+      if (resolvedPart.properties) Object.assign(mergedProps, resolvedPart.properties);
+      for (const req of resolvedPart.required ?? []) mergedRequired.add(req);
+    }
+    return {
+      ...schema,
+      type: resolvedType,
+      properties: mergedProps,
+      required: [...mergedRequired],
+    };
   }
-  return schemaOrRef;
+
+  const union = schema.oneOf ?? schema.anyOf;
+  if (union && union.length > 0) {
+    const nonNull = union.find((item) => {
+      const resolved = resolveSchema(item, root, seen);
+      return resolved && resolved.type !== 'null';
+    });
+    if (nonNull) {
+      return resolveSchema(nonNull, root, seen) ?? schema;
+    }
+  }
+
+  return schema;
+}
+
+function resolveSchema(
+  schemaOrRef: OpenAPISchemaObject | OpenAPIRef,
+  root: OpenAPISchema,
+  seen: Set<string> = new Set(),
+): OpenAPISchemaObject | null {
+  if (isRef(schemaOrRef)) {
+    if (seen.has(schemaOrRef.$ref)) return null;
+    const nextSeen = new Set(seen);
+    nextSeen.add(schemaOrRef.$ref);
+    const target = resolveRef(schemaOrRef.$ref, root);
+    return target ? mergeComposedSchemas(target, root, nextSeen) : null;
+  }
+  return mergeComposedSchemas(schemaOrRef, root, seen);
 }
 
 // ─── Type Mapping ────────────────────────────────────────────
@@ -161,7 +212,10 @@ export function inferFromOpenAPI(
   options: InferFromOpenAPIOptions = {}
 ): ResourceDefinition[] {
   const { primaryKey = 'id', include, exclude } = options;
-  const schemas = spec.components?.schemas ?? {};
+  const schemas = {
+    ...(spec.definitions ?? {}),
+    ...(spec.components?.schemas ?? {}),
+  };
   const resources: ResourceDefinition[] = [];
 
   // Detect which schemas have CRUD paths
@@ -173,7 +227,8 @@ export function inferFromOpenAPI(
     if (exclude && exclude.includes(schemaName)) continue;
 
     const resolved = resolveSchema(schemaObj as OpenAPISchemaObject | OpenAPIRef, spec);
-    if (!resolved || resolved.type !== 'object' || !resolved.properties) continue;
+    if (!resolved || (!resolved.properties && resolved.type !== 'object')) continue;
+    if (!resolved.properties) continue;
 
     const fields: FieldDefinition[] = [];
     const requiredFields = new Set(resolved.required ?? []);

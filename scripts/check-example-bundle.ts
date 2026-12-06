@@ -12,9 +12,22 @@ const manifestPath = join(outputDirectory, '.vite', 'manifest.json');
 const maximumChunkBytes = 1_550_000;
 // Chrome 105 主题回退将首屏从 1,424,923 增至 1,426,039 字节；
 // Svelte 5.59 与 bits-ui 2.22 升级后首屏为 1,439,428 字节；完整 zh-CN
-// 字典与溢出提示监听测得 1,452,381 字节。按实测成本调整原始体积预算，
-// gzip 预算保持不变。
-const maximumInitialBytes = 1_455_000;
+// 字典与溢出提示监听测得 1,452,381 字节；企业工作流与壳增强（确认弹窗宿主、
+// 分栏/多标签/水印导航、ThemeSettingsDrawer 自定义主色、ConfigProvider 默认配置）
+// 实测 1,504,985 字节。P0–P2 全套闭环（多标签固定/Keep-Alive/LRU/右键、锁屏与动态菜单、
+// SpaceCompact 与交互选择器、ProList/ProDescriptions/EditableTable/LoginPage、实时调优 Token 与 Schema 字段）
+// 实测 1,549,733 字节；Wave 11–13（LayoutKeepAliveViewport、OverflowList、
+// 扩展 ConfigProvider.componentDefaults 与主题多格式导出）实测 1,561,636 字节；
+// Waves 15–17（RTL 同步、Popconfirm 异步、ImagePreviewGroup、Sheet 推拉调宽、
+// AutoTable 卡片网格/列序、AutoForm 折叠分组、ChartContainer 工具栏）实测 1,566,018 字节；
+// Waves 19–21（AutoTable 列元与标签页、7 语种文案目录、NumberInput/ColorPicker 渐变、
+// useAdminFeedback、主题导入与 densityPreset）实测 1,575,199 字节；Waves 23–30（全局 ControlVariant、
+// isolateRouteErrors、Header 语种/用户菜单、Standalone AutoTable request/tree/virtual/summary、
+// initialState 与 createRequestClient）与 Wave 31（RichSelect / RangeSlider / DatePicker 工具函数 /
+// Switch / PopoverTrigger / Form / FileUpload XHR 等补全）实测 1,635,612 字节；
+// Wave 32（15 语种按需加载器与 Phase 3/4 全量闭环）实测 1,646,614 字节；
+// DevTools 条件懒加载 + Auth 页面按需懒加载 + locales/loader 解耦后实测 1,600,004 字节，收紧预算。
+const maximumInitialBytes = 1_615_000;
 // Enterprise closeout measured 390055 gzip bytes on 2026-10-26; the released
 // enterprise feedback changes measured 390223 gzip bytes on 2026-10-27, and the
 // unified visual system measured 390547 gzip bytes on 2026-10-29, and the shell
@@ -31,8 +44,13 @@ const maximumInitialBytes = 1_455_000;
 // bytes; the enterprise component parity enhancements across Skeleton, Badge,
 // Tree, and form controls measured 430060 gzip bytes. Svelte 5.59 and
 // bits-ui 2.22 measured 436148 gzip bytes after the toolchain refresh; the
-// complete zh-CN dictionary and overflow-tooltip observer measured 439820.
-const maximumInitialGzipBytes = 441_000;
+// complete zh-CN dictionary and overflow-tooltip observer measured 439820;
+// enterprise table/form/layout/config-provider depth measured 455940 gzip bytes;
+// full shell closure, interactive panels, pro data workflows and theme tokens measured 471024 gzip bytes;
+// Wave 11-13 additions stay within 476 kB gzip; Waves 19-21 measured 479559 gzip bytes;
+// Waves 23-30 measured 487711 gzip bytes; Waves 23-31 measured 497884 gzip bytes;
+// DevTools + Auth pages lazy loading reduced startup JS to 487317 gzip bytes.
+const maximumInitialGzipBytes = 495_000;
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);

@@ -15,7 +15,13 @@
     loop?: boolean;
     arrowType?: "always" | "hover" | "never";
     showArrow?: "always" | "hover" | "never";
-    indicatorType?: "dot" | "line";
+    indicatorType?: "dot" | "line" | "slider" | "never";
+    indicatorPosition?: "inner" | "outer";
+    dotPosition?: "top" | "bottom" | "left" | "right";
+    effect?: "scrollx" | "fade";
+    animation?: "slide" | "fade" | "card";
+    direction?: "horizontal" | "vertical";
+    trigger?: "click" | "hover";
     ariaLabel?: string;
     children?: Snippet<[number]>;
     class?: string;
@@ -34,12 +40,22 @@
     arrowType = "hover",
     showArrow,
     indicatorType = "dot",
+    indicatorPosition = "inner",
+    dotPosition = "bottom",
+    effect: transitionEffect,
+    animation,
+    direction = "horizontal",
+    trigger = "click",
     ariaLabel = "Carousel",
     children,
     class: className = "",
     onchange,
     onChange,
   }: Props = $props();
+
+  const effectiveEffect = $derived<"slide" | "fade" | "card">(
+    animation ?? (transitionEffect === "fade" ? "fade" : "slide"),
+  );
 
   let initialCarouselSync = false;
   $effect.pre(() => {
@@ -92,9 +108,20 @@
 </script>
 
 <section
-  class={cn("svadmin-carousel", className)}
+  class={cn(
+    "svadmin-carousel",
+    dotPosition === "top" && "svadmin-carousel--dots-top",
+    dotPosition === "left" && "svadmin-carousel--dots-left",
+    dotPosition === "right" && "svadmin-carousel--dots-right",
+    indicatorPosition === "outer" && "svadmin-carousel--outer",
+    className,
+  )}
   data-arrow-type={effectiveArrowType}
   data-indicator-type={indicatorType}
+  data-indicator-position={indicatorPosition}
+  data-dot-position={dotPosition}
+  data-effect={effectiveEffect}
+  data-direction={direction}
   aria-label={ariaLabel}
   aria-roledescription="carousel"
   onmouseenter={() => (paused = true)}
@@ -103,9 +130,32 @@
   onfocusout={() => (paused = false)}
 >
   <div class="svadmin-carousel__viewport group">
-    <div class="svadmin-carousel__track" style:transform={`translateX(-${index * 100}%)`}>
+    <div
+      class={cn(
+        "svadmin-carousel__track",
+        effectiveEffect === "fade" && "svadmin-carousel__track--fade",
+        effectiveEffect === "card" && "svadmin-carousel__track--card",
+        direction === "vertical" && effectiveEffect === "slide" && "svadmin-carousel__track--vertical",
+      )}
+      style:transform={effectiveEffect === "slide"
+        ? (direction === "vertical" ? `translateY(-${index * 100}%)` : `translateX(-${index * 100}%)`)
+        : undefined}
+    >
       {#each Array.from({ length: count }, (_, item) => item) as item (item)}
-        <div class="svadmin-carousel__slide" role="group" aria-roledescription="slide" aria-label={`${item + 1} / ${count}`} aria-hidden={item !== index}>
+        {@const active = item === index}
+        {@const prevIdx = (index - 1 + count) % count}
+        {@const nextIdx = (index + 1) % count}
+        <div
+          class={cn(
+            "svadmin-carousel__slide",
+            active && "is-active",
+            effectiveEffect === "card" && (item === prevIdx ? "is-prev" : item === nextIdx ? "is-next" : ""),
+          )}
+          role="group"
+          aria-roledescription="slide"
+          aria-label={`${item + 1} / ${count}`}
+          aria-hidden={!active}
+        >
           {@render children?.(item)}
         </div>
       {/each}
@@ -137,9 +187,14 @@
       </Button>
     {/if}
   </div>
-  {#if count > 1}
+  {#if count > 1 && indicatorType !== "never"}
     <div
-      class={cn("svadmin-carousel__dots", indicatorType === "line" && "svadmin-carousel__dots--line")}
+      class={cn(
+        "svadmin-carousel__dots",
+        indicatorType === "line" && "svadmin-carousel__dots--line",
+        indicatorType === "slider" && "svadmin-carousel__dots--slider",
+        (dotPosition === "left" || dotPosition === "right") && "svadmin-carousel__dots--vertical",
+      )}
       role="tablist"
       aria-label="Slides"
     >
@@ -149,6 +204,7 @@
           role="tab"
           aria-selected={item === index}
           aria-label={`Go to slide ${item + 1}`}
+          onmouseenter={trigger === "hover" ? () => go(item) : undefined}
           onclick={() => go(item)}
         ></button>
       {/each}
@@ -157,17 +213,33 @@
 </section>
 
 <style>
-  .svadmin-carousel { display: grid; gap: var(--svadmin-space-3); min-width: 0; }
-  .svadmin-carousel__viewport { position: relative; overflow: hidden; border-radius: var(--radius-lg); }
-  .svadmin-carousel__track { display: flex; transition: transform 220ms ease; }
+  .svadmin-carousel { display: flex; flex-direction: column; gap: var(--svadmin-space-2); min-width: 0; position: relative; }
+  .svadmin-carousel--dots-top { flex-direction: column-reverse; }
+  .svadmin-carousel--dots-left { flex-direction: row-reverse; align-items: center; }
+  .svadmin-carousel--dots-right { flex-direction: row; align-items: center; }
+  .svadmin-carousel__viewport { position: relative; flex: 1 1 auto; min-width: 0; overflow: hidden; border-radius: var(--border-radius-medium, 4px); }
+  .svadmin-carousel__track { display: flex; transition: transform 240ms var(--svadmin-easing-standard, ease); }
+  .svadmin-carousel__track--vertical { flex-direction: column; height: 100%; }
+  .svadmin-carousel__track--fade { position: relative; display: grid; }
+  .svadmin-carousel__track--fade .svadmin-carousel__slide { grid-area: 1 / 1; opacity: 0; pointer-events: none; transition: opacity 280ms ease; }
+  .svadmin-carousel__track--fade .svadmin-carousel__slide.is-active { opacity: 1; pointer-events: auto; z-index: 1; }
+  .svadmin-carousel__track--card { position: relative; display: grid; padding-inline: 10%; }
+  .svadmin-carousel__track--card .svadmin-carousel__slide { grid-area: 1 / 1; opacity: 0.45; transform: scale(0.86); transition: transform 260ms ease, opacity 260ms ease; pointer-events: none; }
+  .svadmin-carousel__track--card .svadmin-carousel__slide.is-prev { opacity: 0.72; transform: translateX(-16%) scale(0.9); z-index: 1; }
+  .svadmin-carousel__track--card .svadmin-carousel__slide.is-next { opacity: 0.72; transform: translateX(16%) scale(0.9); z-index: 1; }
+  .svadmin-carousel__track--card .svadmin-carousel__slide.is-active { opacity: 1; transform: translateX(0) scale(1); z-index: 2; pointer-events: auto; }
   .svadmin-carousel__slide { flex: 0 0 100%; min-width: 0; }
   .svadmin-carousel__prev, .svadmin-carousel__next { position: absolute; inset-block-start: 50%; transform: translateY(-50%); z-index: 10; }
   .svadmin-carousel__prev { inset-inline-start: var(--svadmin-space-2); }
   .svadmin-carousel__next { inset-inline-end: var(--svadmin-space-2); }
-  .svadmin-carousel__dots { display: flex; justify-content: center; gap: var(--svadmin-space-1); }
+  .svadmin-carousel__dots { display: flex; justify-content: center; align-items: center; gap: var(--svadmin-space-1); }
+  .svadmin-carousel__dots--vertical { flex-direction: column; }
   .svadmin-carousel__dots button { width: 0.5rem; height: 0.5rem; padding: 0; border: 0; border-radius: 999px; background: var(--border); transition: all 200ms ease; cursor: pointer; }
   .svadmin-carousel__dots button[aria-selected="true"] { width: 1.25rem; background: var(--primary); }
+  .svadmin-carousel__dots--vertical button[aria-selected="true"] { width: 0.5rem; height: 1.25rem; }
   .svadmin-carousel__dots--line button { width: 1rem; height: 3px; border-radius: 1px; }
   .svadmin-carousel__dots--line button[aria-selected="true"] { width: 1.75rem; }
-  @media (prefers-reduced-motion: reduce) { .svadmin-carousel__track { transition: none; } }
+  .svadmin-carousel__dots--slider button { flex: 1 1 0; max-width: 2.5rem; height: 3px; border-radius: 1px; }
+  .svadmin-carousel__dots--slider button[aria-selected="true"] { background: var(--primary); width: auto; }
+  @media (prefers-reduced-motion: reduce) { .svadmin-carousel__track, .svadmin-carousel__slide { transition: none; } }
 </style>

@@ -38,20 +38,20 @@
 
   const presetBgClasses: Record<string, string> = {
     primary: 'bg-primary text-primary-foreground',
-    success: 'bg-primary text-primary-foreground',
-    warning: 'bg-accent text-accent-foreground',
+    success: 'bg-success text-success-foreground',
+    warning: 'bg-warning text-warning-foreground',
     destructive: 'bg-destructive text-destructive-foreground',
-    info: 'bg-secondary text-secondary-foreground',
+    info: 'bg-info text-info-foreground',
     purple: 'bg-chart-4 text-primary-foreground',
     pink: 'bg-chart-5 text-primary-foreground',
   };
 
   const presetCornerClasses: Record<string, string> = {
     primary: 'border-t-primary/80',
-    success: 'border-t-primary/70',
-    warning: 'border-t-accent/80',
+    success: 'border-t-success/80',
+    warning: 'border-t-warning/80',
     destructive: 'border-t-destructive/80',
-    info: 'border-t-secondary/80',
+    info: 'border-t-info/80',
     purple: 'border-t-chart-4/80',
     pink: 'border-t-chart-5/80',
   };
@@ -71,7 +71,7 @@
       class={cn(
         'absolute top-2 z-10 flex h-[22px] items-center px-2 text-[11px] font-semibold tracking-wide shadow-xs select-none',
         resolvedPlacement === 'end' ? '-right-2 rounded-l-[3px]' : '-left-2 rounded-r-[3px]',
-        isPresetColor ? presetBgClasses[color] : 'text-white',
+        isPresetColor ? presetBgClasses[color] : 'text-primary-foreground',
         ribbonClass,
       )}
       style={!isPresetColor ? `background-color: ${color};` : undefined}

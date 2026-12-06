@@ -139,7 +139,7 @@
 
 <div
   class={cn(
-    'group relative flex flex-col justify-between rounded-xl border border-border/80 bg-card p-5 text-card-foreground shadow-sm transition-all hover:border-primary/50 hover:shadow-md',
+    'group relative flex flex-col justify-between rounded-md border border-border/80 bg-card p-5 text-card-foreground shadow-sm transition-all hover:border-primary/50 hover:shadow-md',
     priority === 'P0' ? 'ring-1 ring-destructive/30' : '',
     className
   )}

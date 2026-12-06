@@ -1,15 +1,37 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { connectPanelChannel, type PanelChannel } from 'devframe/in-page-channel';
   import { DEVTOOLS_CHANNEL } from '@vibeunion/devtools-devframe';
   import {
     type DevtoolsCacheMutation,
     type DevtoolsQuerySelector,
-    type SvadminDevframeProtocol,
     type SvadminDevtoolsSnapshot,
   } from '../devtools-bridge.js';
 
-  let channel = $state<PanelChannel<SvadminDevframeProtocol> | null>(null);
+  interface DevframePanelChannel {
+    readonly status: string;
+    readonly events: {
+      on(event: string, listener: () => void): unknown;
+    };
+    call(method: 'getSnapshot'): Promise<SvadminDevtoolsSnapshot | null>;
+    call(
+      method: 'cacheAction',
+      params: { action: DevtoolsCacheMutation; selector?: DevtoolsQuerySelector },
+    ): Promise<unknown>;
+    close(): void;
+  }
+
+  interface DevframeChannelModule {
+    connectPanelChannel?: (options: {
+      name: string;
+      functions: Record<string, never>;
+    }) => DevframePanelChannel;
+  }
+
+  function isDevframeChannelModule(value: unknown): value is DevframeChannelModule {
+    return typeof value === 'object' && value !== null;
+  }
+
+  let channel = $state<DevframePanelChannel | null>(null);
   let snapshot = $state<SvadminDevtoolsSnapshot | null>(null);
   let status = $state('connecting');
   let busy = $state(false);
@@ -38,21 +60,39 @@
   }
 
   onMount(() => {
-    const nextChannel = connectPanelChannel<SvadminDevframeProtocol>({
-      name: DEVTOOLS_CHANNEL,
-      functions: {},
-    });
-    channel = nextChannel;
-    status = nextChannel.status;
-    const onStatus = () => {
-      status = nextChannel.status;
-      if (nextChannel.status === 'connected') {
-        void nextChannel.call('getSnapshot').then((next) => { snapshot = next; });
-      }
+    let cancelled = false;
+    let activeChannel: DevframePanelChannel | null = null;
+    // 可选 devframe 通信通道仅在挂载时动态加载
+    import('devframe/in-page-channel')
+      .then((pkg) => {
+        if (cancelled) return;
+        if (!isDevframeChannelModule(pkg) || typeof pkg.connectPanelChannel !== 'function') {
+          status = 'unavailable';
+          return;
+        }
+        const nextChannel = pkg.connectPanelChannel({
+          name: DEVTOOLS_CHANNEL,
+          functions: {},
+        });
+        activeChannel = nextChannel;
+        channel = nextChannel;
+        status = nextChannel.status;
+        const onStatus = () => {
+          status = nextChannel.status;
+          if (nextChannel.status === 'connected') {
+            void nextChannel.call('getSnapshot').then((next) => { snapshot = next; });
+          }
+        };
+        nextChannel.events.on('status:updated', onStatus);
+        onStatus();
+      })
+      .catch(() => {
+        if (!cancelled) status = 'unavailable';
+      });
+    return () => {
+      cancelled = true;
+      activeChannel?.close();
     };
-    nextChannel.events.on('status:updated', onStatus);
-    onStatus();
-    return () => nextChannel.close();
   });
 
   function unique(values: string[]): string[] {

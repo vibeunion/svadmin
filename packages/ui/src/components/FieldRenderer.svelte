@@ -6,7 +6,7 @@
 <script lang="ts">
   import { definedOptions } from '@svadmin/core/options';
 
-  import type { FieldDefinition } from '@svadmin/core';
+  import { valueEnumToOptions, type FieldDefinition } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
   import { Input } from './ui/input/index.js';
   import { Textarea } from './ui/textarea/index.js';
@@ -15,8 +15,7 @@
   import { Label } from './ui/label/index.js';
   import { Select } from './ui/select/index.js';
   import { Checkbox } from './ui/checkbox/index.js';
-  import { Button } from './ui/button/index.js';
-  import TooltipButton from './TooltipButton.svelte';
+  import CheckboxGroup, { type CheckboxGroupOption } from './CheckboxGroup.svelte';
   import ComboboxField from './ComboboxField.svelte';
   import NumberInput from './NumberInput.svelte';
   import MoneyInput from './MoneyInput.svelte';
@@ -33,8 +32,7 @@
   import Cascader, { type CascaderOption } from './Cascader.svelte';
   import Transfer, { type TransferItem } from './Transfer.svelte';
   import ArrayField from './fields/ArrayField.svelte';
-  import MediaThumbnail from './content/MediaThumbnail.svelte';
-  import { Plus, X } from '@lucide/svelte';
+  import FieldRendererExtraEditors from './FieldRendererExtraEditors.svelte';
   import type { Snippet } from 'svelte';
   import { getRichTextEditor } from '../editor-config.svelte.js';
   import { numericInputValue } from '../numeric-input.js';
@@ -86,11 +84,17 @@
   const boolVal = $derived((value as boolean) ?? false);
   const tagsVal = $derived((value as string[]) ?? []);
   const multiVal = $derived((value as (string | number)[]) ?? []);
+  const selectOptions = $derived(
+    field.options ?? (field.valueEnum ? valueEnumToOptions(field.valueEnum) : undefined),
+  );
   const selectToken = $derived.by(() => {
-    const index = field.options?.findIndex((option: FieldOption) => option.value === value) ?? -1;
+    const index = selectOptions?.findIndex((option: FieldOption) => option.value === value) ?? -1;
     return index < 0 ? '' : `option:${index}`;
   });
-  const imagesVal = $derived((value as string[]) ?? []);
+  const EXTRA_EDITOR_TYPES = new Set([
+    'password', 'image', 'images', 'code', 'jsonCode', 'markdown', 'avatar', 'copy',
+    'digitRange', 'segmented', 'slider', 'otp', 'progress', 'second', 'index', 'indexBorder', 'fromNow',
+  ]);
   let jsonEditText = $state('');
   let jsonEditing = false;
 
@@ -106,7 +110,7 @@
       onchange(null);
       return;
     }
-    const option = field.options?.find((_option: FieldOption, index: number) => token === `option:${index}`);
+    const option = selectOptions?.find((_option: FieldOption, index: number) => token === `option:${index}`);
     if (option && !option.disabled) onchange(option.value);
   }
 
@@ -118,24 +122,6 @@
     } else {
       onchange([...multiVal, optValue]);
     }
-  }
-
-  // Images management：禁用态保留回显，但所有入口都不能改值。
-  function addImage() {
-    if (disabled) return;
-    onchange([...imagesVal, '']);
-  }
-
-  function updateImage(index: number, url: string) {
-    if (disabled) return;
-    const next = [...imagesVal];
-    next[index] = url;
-    onchange(next);
-  }
-
-  function removeImage(index: number) {
-    if (disabled) return;
-    onchange(imagesVal.filter((_: string, i: number) => i !== index));
   }
 </script>
 
@@ -171,7 +157,7 @@
       {...definedOptions({ upload, cancelUpload, onUploadStateChange, fileScopeKey })}
     />
 
-  {:else if field.type === 'text' || field.type === 'image'}
+  {:else if field.type === 'text' || String(field.type) === 'string'}
     <Input
       id={controlId}
       name={nativeFieldName}
@@ -415,7 +401,7 @@
 
   {:else if field.type === 'select'}
     <input type="hidden" name={nativeFieldName} value={value == null ? '' : String(value)} {disabled} />
-    {#if (field.options?.length ?? 0) > 8}
+    {#if (selectOptions?.length ?? 0) > 8}
       <select
         id={controlId}
         data-slot="select"
@@ -428,7 +414,7 @@
         disabled={disabled}
       >
         <option value="">{i18n.t('field.selectPlaceholder')}</option>
-        {#each field.options ?? [] as opt, _i (_i)}
+        {#each selectOptions ?? [] as opt, _i (_i)}
           <option value={`option:${_i}`} disabled={opt.disabled}>{opt.label}</option>
         {/each}
       </select>
@@ -443,7 +429,7 @@
         {disabled}
       >
         <option value="">{i18n.t('field.selectPlaceholder')}</option>
-        {#each field.options ?? [] as opt, _i (_i)}
+        {#each selectOptions ?? [] as opt, _i (_i)}
           <option value={`option:${_i}`} disabled={opt.disabled}>{opt.label}</option>
         {/each}
       </Select>
@@ -605,53 +591,20 @@
       />
     {/if}
 
-  {:else if field.type === 'images'}
-    {#each imagesVal as url, imageIndex (imageIndex)}
-      <input type="hidden" name={nativeArrayName} value={url} {disabled} />
-    {/each}
-    <div class="space-y-2">
-      {#each imagesVal as url, i (i)}
-        <div class="flex items-center gap-2">
-          <Input
-            id={i === 0 ? controlId : undefined}
-            type="text"
-            value={url}
-            oninput={(e) => updateImage(i, (e.target as HTMLInputElement).value)}
-            placeholder="https://example.com/image.jpg"
-            class="flex-1"
-            aria-invalid={invalid || undefined}
-            aria-describedby={describedBy}
-            {disabled}
-          />
-          {#if url}
-            <div class="size-9 shrink-0"><MediaThumbnail src={url} alt="preview" size="full" fit="cover" showOverlay={false} /></div>
-          {/if}
-          <TooltipButton
-            tooltip={i18n.t('common.removeImage')}
-            variant="ghost"
-            size="icon"
-            class="h-8 w-8 shrink-0"
-            aria-describedby={describedBy}
-            aria-invalid={invalid || undefined}
-            {disabled}
-            onclick={() => removeImage(i)}
-          >
-            <X class="h-3.5 w-3.5" />
-          </TooltipButton>
-        </div>
-      {/each}
-      <Button
-        variant="outline"
-        size="sm"
-        type="button"
-        aria-describedby={describedBy}
-        aria-invalid={invalid || undefined}
-        {disabled}
-        onclick={addImage}
-      >
-        <Plus class="h-3.5 w-3.5 mr-1" /> {i18n.t('field.addImage')}
-      </Button>
-    </div>
+  {:else if EXTRA_EDITOR_TYPES.has(field.type)}
+    <FieldRendererExtraEditors
+      {field}
+      {value}
+      {onchange}
+      {disabled}
+      {invalid}
+      {controlId}
+      {describedBy}
+      {nativeFieldName}
+      {nativeArrayName}
+      {fileReferenceMode}
+      {...definedOptions({ upload, cancelUpload, onUploadStateChange, fileScopeKey })}
+    />
 
   {:else if field.type === 'json'}
     <Textarea
@@ -677,6 +630,22 @@
       aria-describedby={describedBy}
       rows={6}
       class="resize-y font-mono text-xs"
+    />
+
+  {:else if field.type === 'checkbox-group'}
+    <CheckboxGroup
+      options={(field.options ?? []).map((opt): CheckboxGroupOption<string | number> => ({
+        value: opt.value,
+        label: opt.label,
+        ...(opt.disabled === undefined ? {} : { disabled: opt.disabled }),
+      }))}
+      value={multiVal}
+      ariaLabel={field.label}
+      {...definedOptions({ name: nativeArrayName, describedby: describedBy })}
+      {disabled}
+      required={Boolean(field.required)}
+      {invalid}
+      onchange={(next: Array<string | number>) => onchange(next)}
     />
 
   {:else}

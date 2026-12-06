@@ -3,6 +3,7 @@
   import { hierarchy, type HierarchyRectangularNode } from 'd3-hierarchy';
   import { Chart, Layer } from 'layerchart';
   import { Treemap } from 'layerchart/hierarchy';
+  import ChartTooltip from './ChartTooltip.svelte';
   import type { TreemapNode } from './treemap.js';
 
   interface Props {
@@ -11,6 +12,7 @@
     width?: number;
     padding?: number;
     colors?: string[];
+    showTooltip?: boolean;
     format?: (value: number) => string;
     class?: string;
     onselect?: (node: TreemapNode) => void;
@@ -22,6 +24,7 @@
     width: initialWidth = 480,
     padding = 2,
     colors = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)'],
+    showTooltip = true,
     format = (value: number) => value.toLocaleString(),
     class: className = '',
     onselect,
@@ -29,6 +32,7 @@
 
   let host = $state<HTMLDivElement | null>(null);
   let width = $state(untrack(() => initialWidth));
+  let hoveredNode = $state<{ name: string; value: number; color: string } | null>(null);
 
   const root = $derived(
     hierarchy<TreemapNode>(data)
@@ -50,7 +54,7 @@
   });
 </script>
 
-<div bind:this={host} class={className} style={`width:100%;height:${height}px`}>
+<div bind:this={host} class="relative {className}" style={`width:100%;height:${height}px`} data-svadmin-component="TreemapChart">
   <Chart {width} {height} padding={0} ssr={false}>
     <Layer>
       <Treemap hierarchy={root} {padding}>
@@ -65,6 +69,8 @@
                 tabindex="0"
                 aria-label={`${node.data.name}: ${format(node.value ?? 0)}`}
                 style="cursor:pointer"
+                onmouseenter={() => (hoveredNode = { name: node.data.name, value: node.value ?? 0, color: colorOf(node, index) })}
+                onmouseleave={() => (hoveredNode = null)}
                 onclick={() => onselect?.(node.data)}
                 onkeydown={(event) => {
                   if (event.key === 'Enter' || event.key === ' ') {
@@ -117,4 +123,9 @@
       </Treemap>
     </Layer>
   </Chart>
+  {#if showTooltip && hoveredNode}
+    <div class="pointer-events-none absolute top-2 right-2 z-10">
+      <ChartTooltip title={hoveredNode.name} value={format(hoveredNode.value)} color={hoveredNode.color} />
+    </div>
+  {/if}
 </div>

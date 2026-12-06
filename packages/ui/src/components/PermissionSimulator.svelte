@@ -172,7 +172,7 @@
 </script>
 
 <div
-  class={cn('w-full rounded-2xl border border-border bg-card text-foreground shadow-sm flex flex-col overflow-hidden', className)}
+  class={cn('w-full rounded-md border border-border bg-card text-foreground shadow-sm flex flex-col overflow-hidden', className)}
   data-svadmin-component="permission-simulator"
 >
   <!-- 头部与身份选择条 -->
@@ -246,7 +246,7 @@
 
       <div class="space-y-2">
         {#each simulatedMenus as menu (menu.id)}
-          <div class="p-2.5 rounded-xl border border-border bg-card flex items-center justify-between text-xs">
+          <div class="p-2.5 rounded-md border border-border bg-card flex items-center justify-between text-xs">
             <div class="flex flex-col">
               <span class="font-medium text-foreground">{menu.title}</span>
               <span class="text-[10px] text-muted-foreground font-mono">{menu.path}</span>
@@ -280,7 +280,7 @@
         {#each simulatedActions as act (act.action)}
           {@const meta = getEffectBadge(act.effect)}
           {@const MetaIcon = meta.icon}
-          <div class="p-2.5 rounded-xl border border-border bg-card flex items-start justify-between gap-2 text-xs">
+          <div class="p-2.5 rounded-md border border-border bg-card flex items-start justify-between gap-2 text-xs">
             <div class="flex flex-col min-w-0">
               <span class="font-medium text-foreground truncate">{act.action}</span>
               <span class="text-[10px] text-muted-foreground">资源: {act.resource}</span>
@@ -303,7 +303,7 @@
         <span>行级数据范围 (RLS) 注入推演</span>
       </div>
 
-      <div class="p-3 rounded-xl border border-border bg-muted/20 flex flex-col gap-2 text-xs">
+      <div class="p-3 rounded-md border border-border bg-muted/20 flex flex-col gap-2 text-xs">
         <p class="text-[11px] text-muted-foreground">
           当该员工在界面发起列表或图表查询时，底层 DataProvider 自动注入的条件表达式：
         </p>

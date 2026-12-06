@@ -27,6 +27,7 @@ interface ListStateOptions {
   writeURLState: (state: Parameters<typeof writeURLState>[0]) => void;
   onDirty: () => void;
   onStateChange?: ((state: ListStateSnapshot) => void) | undefined;
+  searchDebounceMs?: () => number | undefined;
 }
 
 export function cloneListFilter(filter: Filter): Filter {
@@ -187,12 +188,13 @@ export function createListState(options: ListStateOptions) {
     options.onDirty();
     searchText = value;
     cancelSearch();
+    const delay = Math.max(0, options.searchDebounceMs?.() ?? 300);
     searchTimer = setTimeout(() => {
       appliedSearchText = searchText;
       options.onDirty();
       pagination = { ...pagination, current: 1 };
       searchTimer = undefined;
-    }, 300);
+    }, delay);
   }
 
   function flushSearch(): void {

@@ -7,6 +7,7 @@
 		value: string;
 		active?: boolean;
 		destroyOnHide?: boolean;
+		lazyload?: boolean;
 	};
 
 	let {
@@ -14,6 +15,7 @@
 		value,
 		active,
 		destroyOnHide: destroyProp,
+		lazyload: lazyProp,
 		class: className,
 		children,
 		...restProps
@@ -22,9 +24,15 @@
 	const tabs = getTabsContext();
 	const isActive = $derived(active ?? tabs.value === value);
 	const shouldDestroy = $derived(destroyProp ?? tabs.destroyOnHide ?? true);
+	const isLazy = $derived(lazyProp ?? tabs.lazyload ?? false);
+	let hasActivated = $state(false);
+	$effect.pre(() => {
+		if (isActive) hasActivated = true;
+	});
+	const shouldMount = $derived(shouldDestroy ? isActive : (!isLazy || hasActivated || isActive));
 </script>
 
-{#if shouldDestroy ? isActive : true}
+{#if shouldMount}
 	<div
 		bind:this={ref}
 		data-slot="tabs-content"

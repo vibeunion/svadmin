@@ -166,7 +166,7 @@
 </script>
 
 <div
-  class="w-full flex flex-col gap-6 p-6 bg-background text-foreground rounded-xl border border-border shadow-sm {className}"
+  class="w-full flex flex-col gap-6 p-6 bg-background text-foreground rounded-md border border-border shadow-sm {className}"
   data-svadmin-component="DataRetentionPolicyEditor"
   data-svadmin-resource="data_retention_policies"
 >
@@ -267,7 +267,7 @@
   </div>
 
   <!-- Policies Table -->
-  <div class="rounded-xl border border-border bg-card overflow-hidden text-xs">
+  <div class="rounded-md border border-border bg-card overflow-hidden text-xs">
     <table class="w-full border-collapse">
       <thead>
         <tr class="bg-muted/40 border-b border-border text-muted-foreground font-semibold">
@@ -362,7 +362,7 @@
   <!-- Create / Edit Modal -->
   {#if isEditing}
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div class="w-full max-w-md rounded-xl bg-card border border-border p-6 shadow-xl flex flex-col gap-4 text-foreground text-xs">
+      <div class="w-full max-w-md rounded-md bg-card border border-border p-6 shadow-xl flex flex-col gap-4 text-foreground text-xs">
         <div class="flex items-center justify-between pb-2 border-b border-border">
           <h3 class="font-bold text-sm text-foreground">
             {editId.startsWith('ret-') && editName === '' ? '新建数据生命周期规则' : '编辑数据生命周期规则'}

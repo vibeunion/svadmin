@@ -32,6 +32,8 @@ import LiteApiPlayground from './LiteApiPlayground.svelte';
 import LitePlanUsageQuotaBar from './LitePlanUsageQuotaBar.svelte';
 import LiteTierFeatureComparison from './LiteTierFeatureComparison.svelte';
 import LiteBillingInvoiceDrawer from './LiteBillingInvoiceDrawer.svelte';
+import LiteProFormGroup from './LiteProFormGroup.svelte';
+import LiteValueEnumBadge from './LiteValueEnumBadge.svelte';
 
 afterEach(() => cleanup());
 
@@ -455,4 +457,15 @@ it('renders enterprise suites wave 2: StepWizard, WorkflowStepper, DualApprovalG
     expect(inv.getByText('¥18,450')).toBeTruthy();
     expect(inv.getByText('企业席位租用')).toBeTruthy();
     expect(inv.getByRole('link', { name: '下载发票 (PDF)' }).getAttribute('href')).toBe('https://example.test/inv.pdf');
+
+    const group = render(LiteProFormGroup, { title: 'Metadata', subTitle: 'Core' });
+    expect(group.container.querySelector('fieldset.lite-pro-form-group')).toBeTruthy();
+    expect(group.getByText('Metadata')).toBeTruthy();
+
+    const enumBadge = render(LiteValueEnumBadge, {
+      value: 'active',
+      valueEnum: { active: { text: 'Active', status: 'Success' } },
+    });
+    expect(enumBadge.getByText('Active')).toBeTruthy();
+    expect(enumBadge.container.querySelector('[data-status="Success"]')).toBeTruthy();
   });

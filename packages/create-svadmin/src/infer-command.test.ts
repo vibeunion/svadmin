@@ -204,6 +204,8 @@ describe('executeInfer with mock fetch & files', () => {
     expect(result.resources.length).toBe(1);
     expect(requireValue(result.resources[0]).name).toBe('tasks');
     expect(requireValue(result.resources[0]).fields.find((f: { key: string }) => f.key === 'completed')?.type).toBe('boolean');
+    expect(result.files.some((f) => f.relativePath === 'api-client.ts')).toBe(true);
+    expect(result.files.some((f) => f.relativePath === 'svadmin.schema.json')).toBe(true);
   });
 
   test('infers from GraphQL endpoint mock URL using introspection query', async () => {

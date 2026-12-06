@@ -1,9 +1,12 @@
 <script lang="ts">
   import { definedOptions } from '@svadmin/core/options';
+  import type { Snippet } from 'svelte';
 
   import { captureAdminContext } from '@svadmin/core';
+  import { getLocaleDisplayName, isRtlLocale } from '@svadmin/core/locales/loader';
   import type { AccessControlProvider, Action, Identity, MenuItem } from '@svadmin/core';
   import { getPath } from '../router-state.svelte.js';
+  import { hasActiveMenuDescendant } from './admin-route-helpers.js';
   import { useTranslation } from '@svadmin/core/i18n';
 
   import { toggleTheme, getResolvedTheme, getColorThemes, getColorTheme, setColorTheme } from '@svadmin/core';
@@ -18,13 +21,28 @@
   import { Avatar } from './ui/avatar/index.js';
   import {
     LayoutDashboard, Settings,
-    ChevronLeft, ChevronRight, ChevronDown, LogOut, Sun, Moon, Palette,
+    ChevronLeft, ChevronRight, ChevronDown, LogOut, Sun, Moon, Palette, Search,
   } from '@lucide/svelte';
   import { resolveIcon, type IconComponent } from '../icons.js';
+  import { uiPreferences } from '../ui-preferences.svelte.js';
+  import { componentText } from './component-messages.js';
 
   const i18n = useTranslation();
 
-  let { collapsed, identity, title, onToggle, onLogout, menu, routeMode = 'auto' }: {
+  let {
+    collapsed,
+    identity,
+    title,
+    onToggle,
+    onLogout,
+    menu,
+    routeMode = 'auto',
+    searchable = false,
+    accordion = false,
+    loading = false,
+    menuHeader,
+    menuFooter,
+  }: {
     collapsed: boolean;
     identity: Identity | null;
     title: string;
@@ -32,6 +50,11 @@
     onLogout: () => void;
     menu?: MenuItem[];
     routeMode?: 'hash' | 'path' | 'auto';
+    searchable?: boolean;
+    accordion?: boolean;
+    loading?: boolean;
+    menuHeader?: Snippet<[{ collapsed: boolean }]>;
+    menuFooter?: Snippet<[{ collapsed: boolean }]>;
   } = $props();
   const adminContext = captureAdminContext();
   const accessControlProvider = $derived(adminContext.accessControlProvider);
@@ -162,13 +185,18 @@
   const LOCALE_STORAGE_KEY = 'svadmin-locale';
 
   function localeName(locale: string): string {
-    if (locale === 'zh-CN') return '简体中文';
-    if (locale === 'en') return 'English';
-    return locale;
+    return getLocaleDisplayName(locale);
+  }
+
+  function applyDocumentLocaleDirection(locale: string): void {
+    if (typeof document === 'undefined') return;
+    document.documentElement.lang = locale;
+    document.documentElement.dir = isRtlLocale(locale) ? 'rtl' : 'ltr';
   }
 
   function selectLocale(locale: string): void {
     i18n.setLocale(locale);
+    applyDocumentLocaleDirection(locale);
     if (typeof window !== 'undefined') localStorage.setItem(LOCALE_STORAGE_KEY, locale);
   }
 
@@ -179,6 +207,7 @@
     const storedLocale = localStorage.getItem(LOCALE_STORAGE_KEY);
     if (storedLocale && available.includes(storedLocale)) {
       i18n.setLocale(storedLocale);
+      applyDocumentLocaleDirection(storedLocale);
     }
   });
 
@@ -205,21 +234,78 @@
     return groups;
   });
 
+  let menuSearch = $state('');
+  let accordionMenuName = $state<string | null>(null);
   let openGroups = $state<Set<string>>(new Set());
   let colorPickerOpen = $state(false);
   let colorPickerRef = $state<HTMLDivElement | null>(null);
   let colorPickerOpenedAt = 0;
 
-  let density = $state<'compact' | 'standard'>('standard');
-  
+  function matchesSearchText(candidate: string | undefined, query: string): boolean {
+    return typeof candidate === 'string' && candidate.toLowerCase().includes(query);
+  }
+
+  function filterCustomMenuTree(items: MenuItem[], rawQuery: string): MenuItem[] {
+    const query = rawQuery.trim().toLowerCase();
+    if (!query) return items;
+    const filtered: MenuItem[] = [];
+    for (const item of items) {
+      const label = item.label ?? i18n.t(`menu.${item.name}`);
+      const selfMatches = matchesSearchText(label, query) || matchesSearchText(item.name, query) || matchesSearchText(item.href, query);
+      if (item.children?.length) {
+        const matchedChildren = filterCustomMenuTree(item.children, rawQuery);
+        if (matchedChildren.length > 0 || selfMatches) {
+          filtered.push({ ...item, children: selfMatches ? item.children : matchedChildren });
+        }
+      } else if (selfMatches) {
+        filtered.push(item);
+      }
+    }
+    return filtered;
+  }
+
+  const displayedCustomMenuItems = $derived(filterCustomMenuTree(customMenuItems, menuSearch));
+
+  const displayedNavGroups = $derived.by((): NavGroup[] => {
+    const query = menuSearch.trim().toLowerCase();
+    if (!query) return navGroups;
+    return navGroups
+      .map((group) => ({
+        ...group,
+        items: group.items.filter(
+          (item) => matchesSearchText(item.label, query) || matchesSearchText(item.path, query) || matchesSearchText(item.group, query),
+        ),
+      }))
+      .filter((group) => group.items.length > 0);
+  });
+
+  $effect(() => {
+    if (!accordion) return;
+    const activeParent = customMenuItems.find((m) => m.children?.length && hasActiveMenuDescendant(m, path));
+    if (activeParent) accordionMenuName = activeParent.name;
+  });
+
+  $effect(() => {
+    const activeGroup = navGroups.find((g) => g.name && g.items.some((item) => isActive(item.path)));
+    if (!activeGroup?.name) return;
+    if (accordion) {
+      openGroups = new Set([activeGroup.name]);
+    } else if (!openGroups.has(activeGroup.name)) {
+      openGroups = new Set([...openGroups, activeGroup.name]);
+    }
+  });
+
+  let storedDensity = $state<'compact' | 'standard'>('standard');
+  const density = $derived<'compact' | 'standard'>(uiPreferences.compactDensity ? 'compact' : storedDensity);
+
   $effect(() => {
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem('svadmin-sidebar-density');
-      if (stored === 'compact' || stored === 'standard') density = stored;
-      
+      if (stored === 'compact' || stored === 'standard') storedDensity = stored;
+
       const onDensityChange = (e: Event) => {
         const customEvent = e as CustomEvent<'compact' | 'standard'>;
-        density = customEvent.detail;
+        storedDensity = customEvent.detail;
       };
       window.addEventListener('svadmin-density-change', onDensityChange);
       return () => window.removeEventListener('svadmin-density-change', onDensityChange);
@@ -266,12 +352,12 @@
 <aside
   data-svadmin-sidebar
   aria-label={i18n.t('common.mainNavigation')}
-  class="fixed inset-y-0 left-0 z-30 flex flex-col border-r border-border/40 transition-all duration-300"
+  class="fixed inset-y-0 start-0 z-30 flex flex-col border-e border-border/40 transition-all duration-300"
   style="background-color: var(--sidebar);"
   class:svadmin-sidebar-expanded={!collapsed}
   class:svadmin-sidebar-collapsed={collapsed}
 >
-  <div class="flex h-[70px] items-center shrink-0" class:px-5={!collapsed} class:justify-center={collapsed}>
+  <div class="flex h-[var(--svadmin-shell-topbar-h)] items-center shrink-0" class:px-5={!collapsed} class:justify-center={collapsed}>
     {#if !collapsed}
       <a href={formatSidebarLink('/')} class="group flex items-center gap-2.5 min-w-0" title={title} onclick={(e) => { e.preventDefault(); adminContext.navigate('/'); }}>
         <SvadminLogo />
@@ -291,23 +377,65 @@
   </div>
 
   <ScrollArea class="flex-1 sidebar-scroll">
-  <nav aria-label={i18n.t('common.menu')} class={collapsed ? 'pb-4 px-2' : 'pb-4 px-[10px]'}>
-    {#if menu && menu.length > 0}
+  {#if menuHeader}
+    <div class="px-3 pb-2" data-svadmin-sidebar-menu-header>
+      {@render menuHeader({ collapsed })}
+    </div>
+  {/if}
+  {#if searchable && !collapsed}
+    <div class="px-[10px] pb-2">
+      <div class="relative">
+        <Search class="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-sidebar-foreground/45" aria-hidden="true" />
+        <input
+          type="search"
+          bind:value={menuSearch}
+          data-svadmin-sidebar-search
+          aria-label={componentText(i18n, i18n.locale, 'sidebar.searchPlaceholder')}
+          placeholder={componentText(i18n, i18n.locale, 'sidebar.searchPlaceholder')}
+          class="h-8 w-full rounded-md border border-border/60 bg-background/80 ps-8 pe-2 text-xs text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-ring"
+        />
+      </div>
+    </div>
+  {/if}
+  <nav aria-label={i18n.t('common.menu')} data-sidebar-density={density} class={collapsed ? 'pb-4 px-2' : 'pb-4 px-[10px]'}>
+    {#if loading}
+      <div class="space-y-2 py-2" data-svadmin-sidebar-loading="true" role="status" aria-label={componentText(i18n, i18n.locale, 'sidebar.loadingMenu')}>
+        {#each [1, 2, 3, 4] as row (row)}
+          <div class="h-8 w-full animate-pulse rounded-md bg-sidebar-accent/40"></div>
+        {/each}
+      </div>
+    {:else if menu && menu.length > 0}
       <div class="space-y-[2px]">
-        {#each customMenuItems as item (item.name)}
-          <SidebarItem {item} currentPath={path} {collapsed} depth={0} />
+        {#each displayedCustomMenuItems as item (item.name)}
+          <SidebarItem
+            {item}
+            currentPath={path}
+            {collapsed}
+            depth={0}
+            accordionOpen={accordion ? accordionMenuName === item.name : undefined}
+            onAccordionToggle={accordion ? (name, nextOpen) => {
+              accordionMenuName = nextOpen ? name : (accordionMenuName === name ? null : accordionMenuName);
+            } : undefined}
+          />
         {/each}
       </div>
     {:else}
-    {#each navGroups as group, _i (_i)}
+    {#each displayedNavGroups as group, _i (_i)}
       {#if group.name && !collapsed}
-        <Collapsible.Root open={openGroups.has(group.name)} onOpenChange={(isOpen) => {
-          const next = new Set(openGroups);
-          if (isOpen) next.add(group.name as string); else next.delete(group.name as string);
-          openGroups = next;
-        }}>
+        <Collapsible.Root
+          open={Boolean(menuSearch.trim()) || openGroups.has(group.name)}
+          onOpenChange={(isOpen) => {
+            if (accordion) {
+              openGroups = isOpen ? new Set([group.name as string]) : new Set();
+              return;
+            }
+            const next = new Set(openGroups);
+            if (isOpen) next.add(group.name as string); else next.delete(group.name as string);
+            openGroups = next;
+          }}
+        >
           <Collapsible.Trigger
-            class="svadmin-collapsible-trigger flex w-full items-center justify-between px-[10px] py-[6px] mt-4 mb-[2px] text-[10.5px] font-semibold tracking-[0.06em] uppercase text-sidebar-foreground/45 hover:text-sidebar-foreground/70 transition-colors"
+            class="svadmin-collapsible-trigger flex w-full items-center justify-between px-[10px] py-[6px] mt-4 mb-[2px] text-xs font-semibold text-sidebar-foreground/55 hover:text-sidebar-foreground transition-colors"
           >
             <span>{group.name}</span>
             <ChevronDown class="h-3 w-3 transition-transform duration-200 {openGroups.has(group.name) ? 'rotate-180' : ''}" />
@@ -373,6 +501,11 @@
     {/each}
     {/if}
   </nav>
+  {#if menuFooter}
+    <div class="px-3 pt-2 pb-1" data-svadmin-sidebar-menu-footer>
+      {@render menuFooter({ collapsed })}
+    </div>
+  {/if}
   </ScrollArea>
 
   <div class="shrink-0 border-t border-border/40">
@@ -384,7 +517,7 @@
             onclick={() => { if (!colorPickerOpen) colorPickerOpenedAt = Date.now(); colorPickerOpen = !colorPickerOpen; }}
           >
             <Palette class="h-3.5 w-3.5" />
-            <span class="flex-1 text-left">{i18n.t('common.toggleTheme')}</span>
+            <span class="flex-1 text-start">{i18n.t('common.toggleTheme')}</span>
             <span
               class="h-3 w-3 rounded-full ring-1 ring-offset-1 ring-offset-sidebar"
               style="background-color: {getColorThemes().find(c => c.id === getColorTheme())?.color ?? 'var(--primary)'}; --tw-ring-color: {getColorThemes().find(c => c.id === getColorTheme())?.color ?? 'var(--primary)'}"

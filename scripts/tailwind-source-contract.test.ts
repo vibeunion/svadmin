@@ -4,12 +4,25 @@ import { join, resolve } from 'node:path';
 import postcss from 'postcss';
 
 const repositoryRoot = resolve(import.meta.dir, '..');
+const modularStyleImports = new Set([
+  './styles/tokens.css',
+  './styles/base.css',
+  './styles/primitives.css',
+  './styles/legacy-components.css',
+]);
 function readRepositoryFile(path: string): string {
   return readFileSync(join(repositoryRoot, path), 'utf8');
 }
+function readUiAppCss(): string {
+  const entry = readRepositoryFile('packages/ui/src/app.css');
+  return entry.replace(/^@import\s+["'](\.[^"']+\.css)["'];\s*$/gm, (full, specifier: string) => {
+    if (!modularStyleImports.has(specifier)) return full;
+    return readRepositoryFile(join('packages/ui/src', specifier)).trimEnd();
+  });
+}
 // The live entry (not the hash-pinned design snapshot) owns the shipped preset.
 function readCleanFlatCss(): string {
-  const uiCss = readRepositoryFile('packages/ui/src/app.css');
+  const uiCss = readUiAppCss();
   const marker = '/* --- Admin UI layout preset (clean-flat) --- */';
   const markerIndex = uiCss.indexOf(marker);
   expect(markerIndex).toBeGreaterThanOrEqual(0);
@@ -94,7 +107,7 @@ describe('@svadmin/ui native stylesheet contract', () => {
   });
 
   it('keeps the Stripe preset scoped to the clean-flat layout', () => {
-    const css = readRepositoryFile('packages/ui/src/app.css');
+    const css = readUiAppCss();
     expect(css).toContain('--primary: oklch(0.54 0.24 293);');
     expect(css).toContain('--ring: oklch(0.54 0.24 293);');
     // 已注册的自定义预设可能在模块加载后才注册，因此持久化 id 一律保留；
@@ -114,7 +127,7 @@ describe('@svadmin/ui native stylesheet contract', () => {
   });
 
   it('keeps auth and table shells free of nested-card chrome', () => {
-    const css = readRepositoryFile('packages/ui/src/app.css');
+    const css = readUiAppCss();
     expect(css).toContain('.layout-clean-flat [data-svadmin-demo-credentials]');
     expect(css).not.toContain('border-radius: 1rem');
     expect(css).not.toContain('border-radius: 0.875rem');

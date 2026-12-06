@@ -226,7 +226,7 @@
       <button
         type="button"
         aria-label={item.title || `预览媒体 ${item.id}`}
-        class="group relative aspect-video cursor-pointer overflow-hidden rounded-xl border border-border bg-muted/30 shadow-xs transition-all hover:border-primary/50 hover:shadow-md"
+        class="group relative aspect-video cursor-pointer overflow-hidden rounded-md border border-border bg-muted/30 shadow-xs transition-all hover:border-primary/50 hover:shadow-md"
         onclick={() => openLightbox(idx)}
       >
         {#if customThumbnail}
@@ -435,7 +435,7 @@
               class="max-h-[85vh] max-w-full rounded-lg shadow-xl"
             ></video>
           {:else if item.type === 'audio'}
-            <div class="flex flex-col items-center gap-6 rounded-2xl border border-border bg-card p-8 shadow-xl">
+            <div class="flex flex-col items-center gap-6 rounded-md border border-border bg-card p-8 shadow-xl">
               <span class="flex h-20 w-20 items-center justify-center rounded-full bg-primary/20 text-primary">
                 <svg class="h-10 w-10 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
@@ -448,7 +448,7 @@
               <audio src={item.src} controls class="w-72 sm:w-80"></audio>
             </div>
           {:else if item.type === 'document'}
-            <div class="flex flex-col items-center gap-4 rounded-2xl border border-border bg-card p-10 text-center shadow-xl">
+            <div class="flex flex-col items-center gap-4 rounded-md border border-border bg-card p-10 text-center shadow-xl">
               <span class="flex h-20 w-20 items-center justify-center rounded-full bg-muted text-muted-foreground">
                 <svg class="h-10 w-10 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />

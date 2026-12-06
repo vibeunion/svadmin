@@ -11,6 +11,7 @@ interface ListSelectionOptions {
   total: () => number;
   selectable: () => boolean;
   allowAllMatching: () => boolean;
+  selectionMode?: (() => 'checkbox' | 'radio') | undefined;
   onCriteriaChange: () => void;
 }
 
@@ -39,9 +40,16 @@ export function createListSelection(options: ListSelectionOptions) {
     previousCriteria = nextCriteria;
   });
   $effect.pre(() => {
-    if (!options.selectable() || !options.allowAllMatching()) clearMatching();
+    if (!options.selectable() || !options.allowAllMatching() || options.selectionMode?.() === 'radio') clearMatching();
     if (!options.selectable()) clearExplicit();
   });
+
+  function selectSingle(key: string, id: string | number): void {
+    clearMatching();
+    selectedIdValueByKey.clear();
+    selectedIdValueByKey.set(key, id);
+    rowSelection = { [key]: true };
+  }
 
   function clearMatching(): void {
     allMatchingSelected = false;
@@ -113,7 +121,7 @@ export function createListSelection(options: ListSelectionOptions) {
     get allMatchingSelected() { return allMatchingSelected; },
     get selectedIds() { return selectedIds; },
     get selectedCount() { return selectedCount; },
-    rowIsSelected, trackRow, toggleExcluded, selectAllMatching, snapshot,
+    rowIsSelected, trackRow, selectSingle, toggleExcluded, selectAllMatching, snapshot,
     reset, clearExplicit, captureExplicit, restoreExplicit, retainFailedIds,
   };
 }

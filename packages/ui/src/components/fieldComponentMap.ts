@@ -33,13 +33,18 @@ import PhoneField from './fields/PhoneField.svelte';
 import PercentField from './fields/PercentField.svelte';
 import RatingField from './fields/RatingField.svelte';
 import CodeField from './fields/CodeField.svelte';
+import ColorField from './fields/ColorField.svelte';
 import AvatarField from './fields/AvatarField.svelte';
+import IndexField from './fields/IndexField.svelte';
+import ProgressField from './fields/ProgressField.svelte';
+import SecondField from './fields/SecondField.svelte';
 import CopyField from './fields/CopyField.svelte';
 import FileField from './fields/FileField.svelte';
 import MarkdownField from './fields/MarkdownField.svelte';
 import { jsonValueSchema } from './fields/json-value';
 import PasswordField from './fields/PasswordField.svelte';
 import ChoiceField from './fields/ChoiceField.svelte';
+import DigitRangeField from './fields/DigitRangeField.svelte';
 
 function validatedDisplay<S extends TObject>(
   schema: S,
@@ -111,6 +116,7 @@ export const builtinDisplayComponents: FieldComponentMap
   url: validatedDisplay(props(text), UrlField),
   select: validatedDisplay(Type.Object({ value: scalar, options: choices }), SelectField, choiceProps),
   multiselect: multiChoiceDisplay,
+  'checkbox-group': multiChoiceDisplay,
   'tree-select': treeChoiceDisplay,
   treeselect: treeChoiceDisplay,
   cascader: multiChoiceDisplay,
@@ -120,7 +126,7 @@ export const builtinDisplayComponents: FieldComponentMap
   }), RelationField, input => definedOptions({ value: input.value, resourceName: input.resourceName })),
   json: validatedDisplay(props(nullable(jsonValueSchema)), JsonField),
   array: validatedDisplay(props(nullable(Type.Array(jsonValueSchema))), JsonField),
-  color: textDisplay,
+  color: validatedDisplay(props(text), ColorField),
   password: validatedDisplay(props(text), PasswordField),
   richtext: validatedDisplay(props(text), RichTextField),
   textarea: validatedDisplay(props(text), RichTextField),
@@ -135,6 +141,22 @@ export const builtinDisplayComponents: FieldComponentMap
   copy: validatedDisplay(props(scalar), CopyField),
   file: validatedDisplay(props(text), FileField),
   markdown: validatedDisplay(props(text), MarkdownField),
+  digitRange: validatedDisplay(props(nullable(Type.Tuple([nullable(Type.Number()), nullable(Type.Number())]))), DigitRangeField),
+  segmented: validatedDisplay(Type.Object({ value: scalar, options: choices }), SelectField, choiceProps),
+  slider: validatedDisplay(props(numeric), NumberField),
+  otp: textDisplay,
+  fromNow: validatedDisplay(
+    Type.Object({ value: date, format: Type.Literal('relative') }, { additionalProperties: false }),
+    DateField, input => ({ value: input.value, format: 'relative' }),
+  ),
+  index: validatedDisplay(props(scalar), IndexField),
+  indexBorder: validatedDisplay(
+    Type.Object({ value: scalar, bordered: Type.Literal(true) }, { additionalProperties: false }),
+    IndexField, input => ({ value: input.value, bordered: true }),
+  ),
+  progress: validatedDisplay(props(numeric), ProgressField),
+  second: validatedDisplay(props(numeric), SecondField),
+  jsonCode: validatedDisplay(props(nullable(jsonValueSchema)), CodeField),
 });
 
 const customDisplayComponents = new Map<string, Component<FieldDisplayProps>>();

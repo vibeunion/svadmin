@@ -3,7 +3,7 @@
 	import type { HTMLTableAttributes } from "svelte/elements";
 	import { cn, type WithElementRef } from "../../../utils.js";
 
-	export type TableDensity = "compact" | "comfortable";
+	export type TableDensity = "compact" | "default" | "comfortable";
 
 	type Props = WithElementRef<HTMLTableAttributes, HTMLTableElement> & {
 		/** @deprecated Retained for compatibility; comfortable is the shared default. */

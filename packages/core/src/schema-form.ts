@@ -15,6 +15,20 @@ export interface SchemaFormCondition {
   exists?: boolean;
   /** 与另一字段的当前值比较（路径从表单根开始）。 */
   equalsField?: readonly string[];
+  /** 当前值是否属于封闭枚举集合。 */
+  in?: readonly SchemaFormScalar[];
+  /** 当前值是否不属于封闭枚举集合。 */
+  notIn?: readonly SchemaFormScalar[];
+  /** 数值大于阈值。 */
+  gt?: number;
+  /** 数值大于等于阈值。 */
+  gte?: number;
+  /** 数值小于阈值。 */
+  lt?: number;
+  /** 数值小于等于阈值。 */
+  lte?: number;
+  /** 字符串包含子串，或数组包含标量成员。 */
+  contains?: string | number | boolean;
   all?: readonly SchemaFormCondition[];
   any?: readonly SchemaFormCondition[];
   not?: SchemaFormCondition;
@@ -36,7 +50,7 @@ export interface SchemaFormLayout {
 }
 
 /** 封闭集合的派生规则；不编译表达式，避免把 schema 变成代码执行入口。 */
-export type SchemaFormComputedOp='sum'|'count'|'first'|'concat';
+export type SchemaFormComputedOp='sum'|'count'|'first'|'concat'|'diff'|'multiply'|'divide'|'min'|'max'|'avg';
 
 export interface SchemaFormComputed {
   from: readonly string[];
@@ -55,6 +69,8 @@ export interface SchemaFormSchema {
   default?: unknown;
   required?: string[];
   visibleWhen?: SchemaFormCondition;
+  disabledWhen?: SchemaFormCondition;
+  requiredWhen?: SchemaFormCondition;
   computed?: SchemaFormComputed;
   layout?: SchemaFormLayout;
   minLength?: number;
@@ -68,9 +84,9 @@ export interface SchemaFormSchema {
 
 const keys = new Set([
   'type', 'title', 'description', 'properties', 'items', 'enum', 'default', 'required',
-  'visibleWhen', 'computed', 'layout', 'minLength', 'maxLength', 'pattern', 'minimum', 'maximum', 'minItems', 'maxItems',
+  'visibleWhen', 'disabledWhen', 'requiredWhen', 'computed', 'layout', 'minLength', 'maxLength', 'pattern', 'minimum', 'maximum', 'minItems', 'maxItems',
 ]);
-const COMPUTED_OPS=new Set<SchemaFormComputedOp>(['sum','count','first','concat']);
+const COMPUTED_OPS=new Set<SchemaFormComputedOp>(['sum','count','first','concat','diff','multiply','divide','min','max','avg']);
 const LAYOUT_TYPES=new Set<SchemaFormLayoutType>(['grid','section','steps']);
 const scalar = (value: unknown): value is SchemaFormScalar => value === null ||
   typeof value === 'string' || typeof value === 'boolean' ||
@@ -94,10 +110,10 @@ function assertFieldPath(schema: SchemaFormSchema, parts: readonly string[]): vo
 /** 条件结构自校验：组合器与路径二选一，并限制递归深度。 */
 function assertCondition(condition: SchemaFormCondition, root: SchemaFormSchema, depth: number): void {
   if (!condition || typeof condition !== 'object' || Array.isArray(condition) || depth > 8) fail();
-  const allowed=['path','equals','notEquals','exists','equalsField','all','any','not'];
+  const allowed=['path','equals','notEquals','exists','equalsField','in','notIn','gt','gte','lt','lte','contains','all','any','not'];
   if (Object.keys(condition).some(key => !allowed.includes(key))) fail();
   const combinators=['all','any','not'].filter(key => Object.hasOwn(condition, key));
-  const comparators=['equals','notEquals','exists','equalsField'].filter(key => Object.hasOwn(condition, key));
+  const comparators=['equals','notEquals','exists','equalsField','in','notIn','gt','gte','lt','lte','contains'].filter(key => Object.hasOwn(condition, key));
   const hasPath=condition.path !== undefined;
   if (combinators.length === 0 && !hasPath) fail();
   if (combinators.length > 0 && (hasPath || comparators.length > 0)) fail();
@@ -111,6 +127,23 @@ function assertCondition(condition: SchemaFormCondition, root: SchemaFormSchema,
   if ((Object.hasOwn(condition, 'equals') && !scalar(condition.equals)) ||
       (Object.hasOwn(condition, 'notEquals') && !scalar(condition.notEquals)) ||
       (Object.hasOwn(condition, 'exists') && typeof condition.exists !== 'boolean')) fail();
+  if (Object.hasOwn(condition, 'in') &&
+      (!Array.isArray(condition.in) || condition.in.length === 0 || condition.in.length > 256 || !condition.in.every(scalar))) fail();
+  if (Object.hasOwn(condition, 'notIn') &&
+      (!Array.isArray(condition.notIn) || condition.notIn.length === 0 || condition.notIn.length > 256 || !condition.notIn.every(scalar))) fail();
+  for (const numericKey of ['gt', 'gte', 'lt', 'lte'] as const) {
+    if (Object.hasOwn(condition, numericKey)) {
+      const bound = condition[numericKey];
+      if (typeof bound !== 'number' || !Number.isFinite(bound)) fail();
+    }
+  }
+  if (Object.hasOwn(condition, 'contains')) {
+    const token = condition.contains;
+    const validContains = typeof token === 'string'
+      || (typeof token === 'number' && Number.isFinite(token))
+      || typeof token === 'boolean';
+    if (!validContains) fail();
+  }
   if (condition.all !== undefined &&
       (!Array.isArray(condition.all) || condition.all.length === 0 || condition.all.length > 16)) fail();
   if (condition.any !== undefined &&
@@ -156,7 +189,7 @@ export function assertSchemaFormSchema(schema: SchemaFormSchema): void {
     if (node.items !== undefined) {
       if (kind !== 'array') fail();
       visit(node.items, depth + 1);
-      if (node.items.visibleWhen !== undefined) fail();
+      if (node.items.visibleWhen !== undefined || node.items.disabledWhen !== undefined || node.items.requiredWhen !== undefined) fail();
     }
     if (node.required !== undefined && (kind !== 'object' || !Array.isArray(node.required) ||
         node.required.some(key => typeof key !== 'string' || !Object.hasOwn(node.properties ?? {}, key)))) fail();
@@ -177,10 +210,11 @@ export function assertSchemaFormSchema(schema: SchemaFormSchema): void {
     for (const [min, max] of [[node.minLength, node.maxLength], [node.minItems, node.maxItems], [node.minimum, node.maximum]]) {
       if (min !== undefined && max !== undefined && min > max) fail();
     }
-    const condition = node.visibleWhen;
-    if (condition !== undefined) {
-      assertCondition(condition, schema, 0);
-      assertConditionPaths(condition, schema);
+    for (const condition of [node.visibleWhen, node.disabledWhen, node.requiredWhen]) {
+      if (condition !== undefined) {
+        assertCondition(condition, schema, 0);
+        assertConditionPaths(condition, schema);
+      }
     }
     const layout = node.layout;
     if (layout !== undefined) {
@@ -239,11 +273,34 @@ export function matchesSchemaFormCondition(condition: SchemaFormCondition | unde
   if (Object.hasOwn(condition, 'notEquals') && Object.is(current, condition.notEquals)) return false;
   if (condition.equalsField !== undefined &&
       !Object.is(current, readSchemaFormPath(value, condition.equalsField))) return false;
+  if (condition.in !== undefined && !condition.in.some((item) => Object.is(current, item))) return false;
+  if (condition.notIn !== undefined && condition.notIn.some((item) => Object.is(current, item))) return false;
+  if (condition.gt !== undefined && !(typeof current === 'number' && Number.isFinite(current) && current > condition.gt)) return false;
+  if (condition.gte !== undefined && !(typeof current === 'number' && Number.isFinite(current) && current >= condition.gte)) return false;
+  if (condition.lt !== undefined && !(typeof current === 'number' && Number.isFinite(current) && current < condition.lt)) return false;
+  if (condition.lte !== undefined && !(typeof current === 'number' && Number.isFinite(current) && current <= condition.lte)) return false;
+  if (condition.contains !== undefined) {
+    if (typeof current === 'string') {
+      if (!current.includes(String(condition.contains))) return false;
+    } else if (Array.isArray(current)) {
+      if (!current.some((item) => Object.is(item, condition.contains))) return false;
+    } else {
+      return false;
+    }
+  }
   return true;
 }
 
 export function isSchemaFormNodeVisible(schema: SchemaFormSchema, rootValue: unknown): boolean {
   return matchesSchemaFormCondition(schema.visibleWhen, rootValue);
+}
+
+export function isSchemaFormNodeDisabled(schema: SchemaFormSchema, rootValue: unknown): boolean {
+  return schema.disabledWhen !== undefined && matchesSchemaFormCondition(schema.disabledWhen, rootValue);
+}
+
+export function isSchemaFormNodeRequired(schema: SchemaFormSchema, staticRequired: boolean, rootValue: unknown): boolean {
+  return staticRequired || (schema.requiredWhen !== undefined && matchesSchemaFormCondition(schema.requiredWhen, rootValue));
 }
 
 export interface SchemaFormLayoutField {
@@ -407,7 +464,12 @@ export function prepareSchemaFormValue(schema: SchemaFormSchema, value: unknown)
       for (const [key, child] of Object.entries(node.properties ?? {})) {
         if (!isSchemaFormNodeVisible(child, value)) continue;
         const own = Object.hasOwn(source, key);
-        const next = visit(child, own ? source[key] : undefined, [...path, key], node.required?.includes(key) ?? false);
+        const next = visit(
+          child,
+          own ? source[key] : undefined,
+          [...path, key],
+          isSchemaFormNodeRequired(child, node.required?.includes(key) ?? false, value),
+        );
         if (own || next !== undefined) Object.defineProperty(result, key, { value: next, enumerable: true, writable: true, configurable: true });
       }
       return result;
@@ -425,14 +487,57 @@ function readComputedSource(value: unknown, path: string): unknown {
   return readSchemaFormPath(value, path.split('.'));
 }
 
+function extractFiniteNumbers(sources: readonly unknown[]): number[] {
+  const result: number[] = [];
+  for (const entry of sources) {
+    const numeric = typeof entry === 'number'
+      ? entry
+      : typeof entry === 'string' && entry.trim() !== ''
+        ? Number(entry)
+        : Number.NaN;
+    if (Number.isFinite(numeric)) result.push(numeric);
+  }
+  return result;
+}
+
 function computeSchemaFormNode(node: SchemaFormComputed, value: unknown): SchemaFormScalar {
   const sources=node.from.map((path) => readComputedSource(value, path));
   switch (node.op) {
     case 'count': return sources.filter((entry) => entry !== undefined && entry !== null && entry !== '').length;
-    case 'sum': return sources.reduce<number>((total, entry) => {
-      const numeric=typeof entry === 'number' ? entry : typeof entry === 'string' ? Number(entry) : Number.NaN;
-      return Number.isFinite(numeric) ? total + numeric : total;
-    }, 0);
+    case 'sum': return extractFiniteNumbers(sources).reduce((total, numeric) => total + numeric, 0);
+    case 'diff': {
+      const [first, ...rest] = extractFiniteNumbers(sources);
+      if (first === undefined) return 0;
+      return rest.reduce((total, numeric) => total - numeric, first);
+    }
+    case 'multiply': {
+      const nums = extractFiniteNumbers(sources);
+      if (nums.length === 0) return 0;
+      return nums.reduce((total, numeric) => total * numeric, 1);
+    }
+    case 'divide': {
+      const [first, ...rest] = extractFiniteNumbers(sources);
+      if (first === undefined) return null;
+      let result = first;
+      for (const divisor of rest) {
+        if (divisor === 0) return null;
+        result /= divisor;
+      }
+      return Number.isFinite(result) ? result : null;
+    }
+    case 'min': {
+      const nums = extractFiniteNumbers(sources);
+      return nums.length === 0 ? null : Math.min(...nums);
+    }
+    case 'max': {
+      const nums = extractFiniteNumbers(sources);
+      return nums.length === 0 ? null : Math.max(...nums);
+    }
+    case 'avg': {
+      const nums = extractFiniteNumbers(sources);
+      if (nums.length === 0) return 0;
+      return nums.reduce((total, numeric) => total + numeric, 0) / nums.length;
+    }
     case 'first': {
       const first=sources.find((entry) => scalar(entry));
       return scalar(first) ? first : null;

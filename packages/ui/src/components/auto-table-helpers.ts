@@ -1,0 +1,228 @@
+import type { Column, ColumnDef, Header, TableFeatures } from '@tanstack/table-core';
+import {
+  column_getAfter,
+  column_getIsPinned,
+  column_getStart,
+  header_getSize,
+} from '@tanstack/table-core/static-functions';
+import type { FieldDefinition } from '@svadmin/core';
+import { snapshotPlainData } from '@svadmin/core/schema';
+import type { LightFilterItem } from './light-filter-types.js';
+import { canMigrateLegacyListPreferences, type ListPreferenceScope } from './saved-list-views.js';
+import type { TableRecord } from './table-contract.js';
+
+export interface AutoTableScopeSnapshot {
+  readonly contract: unknown;
+  readonly resourceName: string;
+  readonly provider: unknown;
+  readonly meta: string | undefined;
+  readonly tenant: unknown;
+  readonly auth: unknown;
+  readonly router: unknown;
+  readonly permissionProvider: unknown;
+  readonly canRead: boolean;
+  readonly canDelete: boolean;
+  readonly variables: unknown;
+}
+
+export function readLocalPreference(key: string): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function readScopedPreference(
+  ready: boolean,
+  scope: ListPreferenceScope,
+  scopedKey: string,
+  legacyKey: string,
+): string | null {
+  if (!ready) return null;
+  const scoped = readLocalPreference(scopedKey);
+  if (scoped !== null || !canMigrateLegacyListPreferences(scope)) return scoped;
+  const legacy = readLocalPreference(legacyKey);
+  if (legacy === null || typeof window === 'undefined') return null;
+  try {
+    localStorage.setItem(scopedKey, legacy);
+    localStorage.removeItem(legacyKey);
+  } catch { /* 迁移无法持久化时保持旧值可读 */ }
+  return legacy;
+}
+
+export function sameScopeExceptIdentity(left: ListPreferenceScope, right: ListPreferenceScope): boolean {
+  return left.resourceName === right.resourceName
+    && left.providerName === right.providerName
+    && left.tenantIdentity === right.tenantIdentity;
+}
+
+export function clonePlainValue(value: unknown): unknown {
+  return value === undefined ? undefined : snapshotPlainData(value);
+}
+
+export function buildLightFilterItems(fields: readonly FieldDefinition[]): LightFilterItem[] {
+  return fields.map((field) => ({
+    key: field.key,
+    label: field.label,
+    type: field.type === 'select' || field.valueEnum ? 'select' : field.type === 'date' ? 'date' : 'input',
+    ...(field.valueEnum ? { valueEnum: field.valueEnum } : {}),
+    ...(field.options ? { options: field.options.map((o) => ({ label: o.label, value: o.value })) } : {}),
+  }));
+}
+
+export function computePaginationPages(currentPage: number, totalPages: number): (number | '...')[] {
+  const pages: (number | '...')[] = [];
+  if (totalPages <= 7) {
+    for (let i = 1; i <= totalPages; i++) pages.push(i);
+    return pages;
+  }
+  pages.push(1);
+  if (currentPage > 3) pages.push('...');
+  const start = Math.max(2, currentPage - 1);
+  const end = Math.min(totalPages - 1, currentPage + 1);
+  for (let i = start; i <= end; i++) pages.push(i);
+  if (currentPage < totalPages - 2) pages.push('...');
+  pages.push(totalPages);
+  return pages;
+}
+
+export function stickySide(column: Column<TableFeatures, TableRecord, unknown>): 'left' | 'right' | false {
+  const pinned = column_getIsPinned(column);
+  return pinned === 'start' ? 'left' : pinned === 'end' ? 'right' : false;
+}
+
+export function stickyEdgeAttr(
+  column: Column<TableFeatures, TableRecord, unknown>,
+  stickyEdgeIds: { left?: string | undefined; right?: string | undefined },
+): 'left' | 'right' | undefined {
+  const side = stickySide(column);
+  if (side === 'left' && column.id === stickyEdgeIds.left) return 'left';
+  if (side === 'right' && column.id === stickyEdgeIds.right) return 'right';
+  return undefined;
+}
+
+export function columnStickyStyle(
+  column: Column<TableFeatures, TableRecord, unknown>,
+  explicitWidth?: number,
+): string | undefined {
+  const side = stickySide(column);
+  const parts: string[] = [];
+  if (explicitWidth !== undefined && Number.isFinite(explicitWidth)) {
+    parts.push(`width:${explicitWidth}px`, `min-width:${explicitWidth}px`);
+  }
+  if (side === 'left') {
+    const offset = column_getStart(column, 'start');
+    parts.push(`--svadmin-sticky-offset:${offset}px`, `inset-inline-start:${offset}px`);
+  } else if (side === 'right') {
+    const offset = column_getAfter(column, 'end');
+    parts.push(`--svadmin-sticky-offset:${offset}px`, `inset-inline-end:${offset}px`);
+  }
+  return parts.length > 0 ? parts.join(';') : undefined;
+}
+
+export function headerColumnStyle(
+  header: Header<TableFeatures, TableRecord, unknown>,
+  resizableColumns: boolean,
+): string | undefined {
+  const size = header_getSize(header);
+  const explicitWidth = resizableColumns || (size != null && size !== 150) ? size : undefined;
+  return columnStickyStyle(header.column, explicitWidth);
+}
+
+export function tableScopesEqual(left: AutoTableScopeSnapshot, right: AutoTableScopeSnapshot): boolean {
+  return left.contract === right.contract
+    && left.resourceName === right.resourceName
+    && left.provider === right.provider
+    && left.meta === right.meta
+    && left.tenant === right.tenant
+    && left.auth === right.auth
+    && left.router === right.router
+    && left.permissionProvider === right.permissionProvider
+    && left.canRead === right.canRead
+    && left.canDelete === right.canDelete
+    && left.variables === right.variables;
+}
+
+export function buildAutoTableColumns(options: {
+  selectionColumnVisible: boolean;
+  hasExpandedRowRender: boolean;
+  visibleFields: readonly FieldDefinition[];
+  resizableColumns: boolean;
+  actionsLabel: string;
+}): ColumnDef<TableFeatures, TableRecord, unknown>[] {
+  return [
+    ...(options.selectionColumnVisible ? [{
+      id: '_select',
+      header: () => '',
+      cell: () => '',
+      size: 40,
+      enableSorting: false,
+      enableResizing: false,
+    } satisfies ColumnDef<TableFeatures, TableRecord, unknown>] : []),
+    ...(options.hasExpandedRowRender ? [{
+      id: '_expand',
+      header: () => '',
+      cell: () => '',
+      size: 40,
+      enableSorting: false,
+      enableResizing: false,
+    } satisfies ColumnDef<TableFeatures, TableRecord, unknown>] : []),
+    ...options.visibleFields.map((field): ColumnDef<TableFeatures, TableRecord, unknown> => {
+      const size = field.width ? parseInt(String(field.width)) : undefined;
+      return {
+        id: field.key,
+        accessorKey: field.key,
+        header: () => field.label,
+        enableResizing: options.resizableColumns,
+        ...(size === undefined ? {} : { size }),
+      };
+    }),
+    {
+      id: '_actions',
+      header: () => options.actionsLabel,
+      cell: () => '',
+      size: 100,
+      enableSorting: false,
+      enableResizing: false,
+    },
+  ];
+}
+
+export function applyColumnOrder(
+  columns: readonly ColumnDef<TableFeatures, TableRecord, unknown>[],
+  columnOrder: readonly string[],
+): ColumnDef<TableFeatures, TableRecord, unknown>[] {
+  if (!columnOrder.length) return [...columns];
+  const columnsById = new Map(columns.map((column) => [column.id, column]));
+  return [
+    ...columnOrder.flatMap((id) => {
+      const column = columnsById.get(id);
+      return column ? [column] : [];
+    }),
+    ...columns.filter((column) => !columnOrder.includes(column.id ?? '')),
+  ];
+}
+
+export function computeSwappedColumnOrder(
+  allIds: readonly string[],
+  columnId: string,
+  delta: -1 | 1,
+): Array<{ id: string }> | null {
+  const dataIds = allIds.filter((id) => !id.startsWith('_'));
+  const currentDataIdx = dataIds.indexOf(columnId);
+  const targetDataIdx = currentDataIdx + delta;
+  if (currentDataIdx < 0 || targetDataIdx < 0 || targetDataIdx >= dataIds.length) return null;
+  const neighborId = dataIds[targetDataIdx];
+  const a = allIds.indexOf(columnId);
+  const b = neighborId ? allIds.indexOf(neighborId) : -1;
+  if (a < 0 || b < 0) return null;
+  const itemA = allIds[a];
+  const itemB = allIds[b];
+  if (itemA === undefined || itemB === undefined) return null;
+  const nextIds = [...allIds];
+  nextIds[a] = itemB;
+  nextIds[b] = itemA;
+  return nextIds.map((id) => ({ id }));
+}

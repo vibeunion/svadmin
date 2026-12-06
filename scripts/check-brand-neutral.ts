@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 /**
@@ -46,7 +46,8 @@ const files = execFileSync('git', ['ls-files'], { encoding: 'utf8' })
   .filter((file) => file.length > 0
     && !SELF_PATHS.has(file)
     && !ALLOWED_DOCUMENT_PATHS.has(file)
-    && TEXT_EXTENSIONS.test(file));
+    && TEXT_EXTENSIONS.test(file)
+    && existsSync(file));
 
 const violations: string[] = [];
 for (const file of files) {

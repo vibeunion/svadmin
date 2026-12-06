@@ -177,7 +177,7 @@
     ></div>
 
     <div
-      class="absolute left-0 mt-1.5 w-80 rounded-xl border border-border bg-card text-foreground shadow-xl z-50 overflow-hidden flex flex-col animate-in fade-in-0 zoom-in-95 duration-150"
+      class="absolute left-0 mt-1.5 w-80 rounded-md border border-border bg-card text-foreground shadow-xl z-50 overflow-hidden flex flex-col animate-in fade-in-0 zoom-in-95 duration-150"
       role="listbox"
     >
       <!-- 搜索栏 -->

@@ -1,7 +1,10 @@
 <script lang="ts">
-  import NumericInput from './NumericInput.svelte';
+  import NumericInput, {
+    type NumericInputControlsMode,
+    type NumericInputMode,
+  } from './NumericInput.svelte';
+  import type { ControlVariant } from './component-config.js';
   import type { NumericInputLocale } from './numeric-format.js';
-  import type { NumericInputMode } from './NumericInput.svelte';
 
   interface Props {
     value?: number | null | undefined;
@@ -10,9 +13,19 @@
     max?: number | undefined;
     step?: number | undefined;
     precision?: number | undefined;
+    controls?: boolean | undefined;
+    controlsMode?: NumericInputControlsMode | undefined;
+    formatter?: ((value: string) => string) | undefined;
+    parser?: ((displayValue: string) => string) | undefined;
+    prefix?: string | undefined;
+    suffix?: string | undefined;
+    stringMode?: boolean | undefined;
+    stringValue?: string | null | undefined;
+    onstringchange?: ((value: string | null) => void) | undefined;
     id?: string | undefined;
     name?: string | undefined;
     placeholder?: string | undefined;
+    variant?: ControlVariant | undefined;
     disabled?: boolean | undefined;
     required?: boolean | undefined;
     invalid?: boolean | undefined;
@@ -21,7 +34,11 @@
     onchange?: ((value: number | null) => void) | undefined;
   }
 
-  let { value = $bindable(null), ...props }: Props = $props();
+  let {
+    value = $bindable(null),
+    stringValue = $bindable(null),
+    ...props
+  }: Props = $props();
 </script>
 
-<NumericInput {...props} bind:value mode={'number' satisfies NumericInputMode} />
+<NumericInput {...props} bind:value bind:stringValue mode={'number' satisfies NumericInputMode} />

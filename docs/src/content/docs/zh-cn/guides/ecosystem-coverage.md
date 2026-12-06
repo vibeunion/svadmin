@@ -11,15 +11,15 @@ Arco Design / Arco Pro 等 external UI kits 为 React 生态维护了成熟的�
 
 | 分类 | external UI kits 推荐 | svadmin 实现 | Svelte 生态 | 状态 |
 | --- | --- | --- | --- | --- |
-| 可视化图表 | chart libraries | `@svadmin/charts`（`BoxPlotChart`、`SunburstChart`、`GraphChart`、`TreemapChart`、`SankeyChart`）+ `BarChart`、`LineChart`、`PieChart`、`AreaChart`、`ScatterChart`、`RadarChart`、`GaugeChart`、`FunnelChart`、`HeatmapChart`、`WaterfallChart`、`RoseChart` | LayerChart | ✅ 基础与高级统计图表 |
+| 可视化图表 | chart libraries | `@svadmin/charts`（15 种高级图表：`BoxPlotChart`、`SunburstChart`、`GraphChart`、`TreemapChart`、`SankeyChart`、`BubbleChart`、`CandlestickChart`、`BulletChart`、`RadialBarChart`、`DualAxesChart`、`LiquidChart`、`HistogramChart`、`CalendarHeatmapChart`、`WordCloudChart`、`ChordChart`）+ 多系列交互式 `BarChart`、`LineChart`、`AreaChart`、`PieChart`、`ScatterChart`、`RadarChart`、`GaugeChart`、`FunnelChart`、`HeatmapChart`、`WaterfallChart`、`RoseChart` | LayerChart | ✅ 基础与高级统计图表 |
 | 流图 | reactflow | `@svadmin/flow`（xyflow/svelte） | @xyflow/svelte | ✅ |
 | Hooks 库 | ahooks | `@svadmin/core` 数据/认证 hooks + `@svadmin/ui` runes hooks：`useMediaQuery`、`useDeviceDetect`、`useClipboard`、`useLocalStorage`、`useDebouncedValue`、`useInterval`、`useEventListener`、`useOnClickOutside`、`useWindowSize` | runed | ✅ |
-| 表单 | ProForm / Formily / react-hook-form / Formik | `AutoForm`、`JsonSchemaForm`、`StepForm`、`useModal` / `useDrawer` + `AutoForm`、字段组件 | sveltekit-superforms | ✅ |
-| 企业列表工作流 | Arco ProTable 类页面组合 | `AutoTable` + `QueryFilter` + `SavedViewsMenu` + `ColumnSettings` + `BatchActionBar` + `AsyncExportModal` + `RecordDetailDrawer` | — | ✅ 已覆盖，数据和权限由 Provider/宿主负责 |
-| 企业表单工作流 | Arco ProForm 类页面组合 | `AutoForm` + `FormDependency` + `ErrorSummary` + `AutoSaveIndicator` + `FileUpload` + `UnsavedChangesGuard` | — | ✅ 已覆盖，提交和持久化由 Provider/宿主负责 |
-| 应用壳与页面模板 | Arco ProLayout / 页面模板 | `Layout`、`AppShellPage`、`PageContainer`、`PagePattern`、`@svadmin/ui` templates、`create-svadmin add block` | SvelteKit | ✅ 已覆盖，路由和业务数据由宿主负责 |
+| 表单 | ProForm / Formily / react-hook-form / Formik | `AutoForm`（vertical/horizontal/inline/readonly、`convertValues`/`transformValues`）、`JsonSchemaForm`、`StepForm`、`FormDependency`（异步防竞态联动）、`DynamicFormList`（拖拽排序/`inline`）、`ModalForm`/`DrawerForm`（`resourceName`/保存并继续/打开重置聚焦）、`digitRange`/`segmented`/`slider`/`otp` 字段映射 | sveltekit-superforms | ✅ |
+| 企业列表工作流 | Arco ProTable 类页面组合 | `AutoTable`（固定列/调宽/行拖拽排序/分组表头/`cellSpan`/单选/`filterMode="light"`/轮询/`actionRef`）+ `LightFilter` + `QueryFilter` + `ProList` + `ProDescriptions`（响应式断点与写回）+ `CheckCardGroup` / `StatisticCardGroup` + 可控 `EditableTable` | — | ✅ 已覆盖，数据和权限由 Provider/宿主负责 |
+| 企业表单工作流 | Arco ProForm 类页面组合 | `AutoForm` + `FormDependency` + `FooterToolbar` + `ErrorSummary` + `AutoSaveIndicator` + 照片墙/粘贴/排序 `FileUpload` + 异步 `MentionsInput` + `UnsavedChangesGuard` + `confirmDialog()` | — | ✅ 已覆盖，提交和持久化由 Provider/宿主负责 |
+| 应用壳与页面模板 | Arco ProLayout / 页面模板 | `Layout`（`side`/`top`/`mix`/`split`、`LayoutHeader`/`Sider`/`Content`/`Footer`、`OverflowList`、`LayoutKeepAliveViewport`）、`App`/`useApp`/`modalConfirm`、`useBreakpoint`、`AdminLockController`、异步 `menuLoader`、`provideInitialState`、`ThemeSettingsDrawer`、22 套 `create-svadmin add block`（含 `basic-list`/`search-list`/`basic-form` 与 `--ssr`） | SvelteKit | ✅ 已覆盖，路由和业务数据由宿主负责 |
 | 路由 | react-router | `useParsed`、`NavigateToResource`、core 路由、SvelteKit 适配 | SvelteKit | ✅ |
-| 布局 / 停靠 | react-grid-layout、react-grid-system、rc-dock | `DraggableGrid`、`ResizableGrid`、`SplitPaneLayout`、`WorkspaceSplitPane`、`MultiTabKeepAlive`、`@svadmin/dock` | paneforge、dockview、svelte-grid | ✅ 分栏与可停靠工作区 |
+| 布局 / 停靠 | react-grid-layout、react-grid-system、rc-dock | `DraggableGrid`、`ResizableGrid`、`Splitter` / `SplitterPanel`、`Masonry` 瀑布流、`SplitPaneLayout`、`WorkspaceSplitPane`、`LayoutKeepAliveViewport`、`@svadmin/dock` | paneforge、dockview、svelte-grid | ✅ 分栏与可停靠工作区 |
 | 拖拽 | dnd-kit | `DraggableRowTable`、`DraggableHeader`、`DraggableGrid`、`KanbanBoard` | svelte-dnd-action | ✅ |
 | 代码编辑器 | CodeMirror、Monaco | `CodeEditor` 按需适配器（`@svadmin/ui/code-editor`，基于 `svelte-codemirror-editor`） | svelte-codemirror-editor、svelte-monaco | ✅ |
 | 富文本编辑器 | react-quill | `@svadmin/editor`（Tiptap） | svelte-tiptap | ✅ |
@@ -34,7 +34,7 @@ Arco Design / Arco Pro 等 external UI kits 为 React 生态维护了成熟的�
 | 实时运维大屏 | — | `RealtimeMonitorView` 实时流与集群指标大屏 | — | ✅ |
 | 二维码 | qrcode.react | `QRCode` 按需适配器（`@svadmin/ui/qr-code`，基于 `qrcode`） | svelte-qrcode、qrcode | ✅ |
 | 顶部进度条 | nprogress | `TopProgressBar` | — | ✅ |
-| 应用国际化 | FormatJS / react-i18next | `@svadmin/core` i18n、`useTranslation` | svelte-i18n、inlang | ✅ |
+| 应用国际化 | FormatJS / react-i18next | `@svadmin/core` i18n、`@svadmin/core/locales`（15 语种含 `zh-TW`/`ja-JP`/`ko-KR`/`ar-EG`/`he-IL`/`de-DE`/`fr-FR`/`es-ES`/`pt-BR`/`ru-RU`/`it-IT`/`nl-NL`/`vi-VN`/`th-TH`/`id-ID`）、`isRtlLocale`、逻辑 CSS 工具类、`ConfigProvider.localeMessages`、`useTranslation` | svelte-i18n、inlang | ✅ |
 | 代码高亮 | react-syntax-highlighter | ai-elements `CodeBlock`（Shiki）、editor lowlight | shiki | ✅ |
 | Markdown 渲染 | react-markdown | ai-elements `Response`（marked/rehype） | mdsvex | ✅ |
 | 无限滚动 | @rc-component/virtual-list、react-infinite-scroll-component | `InfiniteList`、`VirtualTable`、`scroll-area` 原语 | @tanstack/svelte-virtual、virtua | ✅ |
@@ -53,7 +53,7 @@ Arco Design / Arco Pro 等 external UI kits 为 React 生态维护了成熟的�
 | 应用程序框架 | umi、remix、refine | svadmin 自身、`@svadmin/refine-adapter` | SvelteKit | ✅ |
 | 电话输入 | react-phone-number-input | `PhoneField`（展示）、`PhoneInput`（输入） | svelte-tel-input | ✅ |
 | AI 对话应用 | external AI workspace patterns | `@svadmin/ai-elements` | — | ✅ |
-| 命令行工具 | admin CLIs | `create-svadmin`、`agmesh` | — | ✅ |
+| 命令行工具 | admin CLIs | `create-svadmin`（`--preset simple\|pro\|enterprise`、`--framework vite\|sveltekit`、`--ssr`、`--from-openapi`、`mock`、`add`/`infer`/`swizzle`/`doctor`/`upgrade`）、`agmesh` | — | ✅ |
 | PDF | react-pdf、@react-pdf/renderer | `PdfDocumentViewer` | pdfjs-dist、svelte-pdf | ✅ |
 | 手势库 | use-gesture | `useSwipe`（基于 pointer） | svelte-gestures | ✅ 简单 swipe；复杂手势用 svelte-gestures |
 
@@ -126,10 +126,15 @@ bun add layerchart
 否则应交给上表列出的 Svelte 生态包，应用代码只保留集成缝。
 绝不要把受委托的包 vendor 进 `@svadmin/ui`。
 
-现有的 `HighlightText`、`Marquee`、`MediaPlayer`、`TopProgressBar`、
-`PhoneInput`、`AppFooter`、`ResizableGrid`、`AreaChart`、`ScatterChart`、
-`useMediaQuery` / `useDeviceDetect`，以及 `useClipboard`、`useLocalStorage`、
-`useDebouncedValue`、`useInterval`、`useEventListener`、`useOnClickOutside`、
-`useWindowSize`、`useSwipe` 是**一方实现**的例子。`CodeEditor`（含
+`DigitRangeInput`、`SegmentedControl`、`Slider`、`OtpInput`、`CheckboxGroup`（含 `LiteCheckboxGroup` SSR 与 `'checkbox-group'` Schema 映射）、本地 `AutoComplete`、`ConfigProvider.variant`（`ControlVariant`）、`AutoTable`（`headerFilter`/`multiSort`/`rowClassName`/`onRowClick`）、`ProCardGroup`、`PageContainer`（`loading`/`watermark`/`tabBarExtraContent`）、`Steps` 进度环与 `inline` 模式、`DynamicFormList`（HTML5 拖拽排序与 `inline` 变体）、
+`ModalForm` / `DrawerForm`（`resourceName` 直连、`showSaveAndContinue`、`resetOnOpen`）、`AutoForm` 可折叠分组（`collapsibleGroups`）、
+`SchemaForm` 封闭联动扩展（`in`/`notIn`/`gt`/`gte`/`lt`/`lte`/`contains`、`disabledWhen`/`requiredWhen` 与 `diff`/`multiply`/`divide`/`min`/`max`/`avg` 派生）、
+`AutoTable` 列级声明（`ellipsis`/`copyable`/`tooltip`/`align`/`stickyHeader`/`toolbarTabs`）、`NumberInput`（步进器、`formatter`/`parser`、`stringMode`）、渐变 `ColorPicker`、`useAdminFeedback()`、正交 `densityPreset` 与 JSON/DTCG 导入、
+`OverflowList`、`Splitter` / `SplitterPanel`、`Masonry`、`CheckCardGroup`、`StatisticCardGroup`、`MentionsInput`（防抖异步 `@` 提及），
+`HighlightText`、`Marquee`、`MediaPlayer`、`TopProgressBar`、
+`PhoneInput`、`AppFooter`、`ResizableGrid`、`AreaChart`、`ScatterChart`、`ChartContainer`（SVG/CSV 导出与数据表视图）、
+`ModalStepsForm`、`ImagePreviewGroup`，以及 `useMediaQuery` / `useDeviceDetect`、
+`useClipboard`、`useLocalStorage`、`useDebouncedValue`、`useInterval`、`useEventListener`、
+`useOnClickOutside`、`useWindowSize`、`useSwipe`、`createRequestClient`、`provideInitialState`、`SliderCaptcha`、`ProFormFieldSet`、`InputSearch`、`ButtonGroup`、`CardMeta` / `CardGrid`、`DropdownButton`、`CheckableTag`、`DirectoryTree`、`StatisticTimer`、`FloatButtonBackTop`、`RadioItem`、`TypographyParagraph`、`App` / `useApp` / `modalConfirm`、`useBreakpoint` 是**一方实现**的例子。`CodeEditor`（含
 `@svadmin/ui/code-editor/presets`）、`JsonEditor`、`QRCode` 是生态包的
 **按需适配器**，见[生态适配器](/zh-cn/components/ecosystem-adapters/)。

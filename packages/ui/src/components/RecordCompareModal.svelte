@@ -2,6 +2,9 @@
   import { X, ArrowLeftRight, Check, Copy, Search, SlidersHorizontal } from '@lucide/svelte';
   import { untrack } from 'svelte';
   import { cn } from '../utils.js';
+  import { useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
+  import { componentText } from './component-messages.js';
 
   export interface CompareFieldConfig<T = Record<string, unknown>> {
     key: string;
@@ -61,6 +64,10 @@
     onclose,
     onsync,
   }: RecordCompareModalProps = $props();
+
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const closeLabel = $derived(componentText(i18n, hasComponentConfig() ? config.locale : i18n.locale, 'common.close', config.localeMessages));
 
   let onlyDiff = $state(untrack(() => defaultOnlyDiff || defaultHideIdentical));
   let highlightDiff = $state(true);
@@ -226,7 +233,7 @@
           type="button"
           onclick={handleClose}
           class="flex h-8 w-8 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
-          aria-label="Close"
+          aria-label={closeLabel}
         >
           <X class="h-4 w-4" />
         </button>

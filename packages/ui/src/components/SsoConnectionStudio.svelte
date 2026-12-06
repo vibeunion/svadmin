@@ -300,7 +300,7 @@
 </script>
 
 <div
-  class="w-full flex flex-col gap-6 p-6 bg-background text-foreground rounded-xl border border-border shadow-sm {className}"
+  class="w-full flex flex-col gap-6 p-6 bg-background text-foreground rounded-md border border-border shadow-sm {className}"
   data-svadmin-component="SsoConnectionStudio"
   data-svadmin-resource="sso_connections"
 >
@@ -429,7 +429,7 @@
   {:else}
     <div class="grid grid-cols-1 gap-3">
       {#each filteredConnections as conn (conn.id)}
-        <div class="p-4 rounded-xl border border-border bg-card hover:border-primary/40 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="p-4 rounded-md border border-border bg-card hover:border-primary/40 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4">
           <!-- Left: Identity Provider Info -->
           <div class="flex flex-col gap-2">
             <div class="flex items-center gap-2.5 flex-wrap">
@@ -547,7 +547,7 @@
   <!-- Edit / Add Modal -->
   {#if isEditing}
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div class="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-xl bg-card border border-border p-6 shadow-xl flex flex-col gap-5 text-foreground">
+      <div class="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-md bg-card border border-border p-6 shadow-xl flex flex-col gap-5 text-foreground">
         <div class="flex items-center justify-between pb-3 border-b border-border">
           <h3 class="text-base font-bold text-foreground">
             {editId.startsWith('conn-') && editName === '' ? '新建企业身份源配置' : '编辑企业身份源配置'}

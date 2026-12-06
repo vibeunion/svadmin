@@ -210,7 +210,7 @@
 </script>
 
 <div
-  class={cn('w-full rounded-2xl border border-border bg-card text-foreground shadow-sm flex flex-col overflow-hidden', className)}
+  class={cn('w-full rounded-md border border-border bg-card text-foreground shadow-sm flex flex-col overflow-hidden', className)}
   data-svadmin-component="audit-trail-inspector"
 >
   <!-- 头部说明与统计指标 -->
@@ -407,7 +407,7 @@
 
           <!-- 展开详情面板：展示变更前/后对比与元数据详情 -->
           {#if isExpanded}
-            <div class="mt-2 p-3.5 rounded-xl border border-border bg-muted/20 text-xs flex flex-col gap-3 animate-in fade-in-0 duration-150">
+            <div class="mt-2 p-3.5 rounded-md border border-border bg-muted/20 text-xs flex flex-col gap-3 animate-in fade-in-0 duration-150">
               {#if event.changes && event.changes.length > 0}
                 <div>
                   <div class="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">

@@ -2,7 +2,7 @@
   import { SvelteSet } from 'svelte/reactivity';
   import type { Snippet } from 'svelte';
   import { untrack } from 'svelte';
-  import { ChevronRight, ChevronLeft, ChevronsRight, ChevronsLeft, Search } from '@lucide/svelte';
+  import { ChevronRight, ChevronLeft, ChevronsRight, ChevronsLeft, Search, Trash2 } from '@lucide/svelte';
   import { cn } from '../utils.js';
   import { Checkbox } from './ui/checkbox/index.js';
   import { Button } from './ui/button/index.js';
@@ -36,7 +36,10 @@
     showSearch?: boolean | undefined;
     oneWay?: boolean | undefined;
     disabled?: boolean | undefined;
+    pagination?: boolean | { pageSize?: number } | undefined;
+    filterOption?: ((query: string, item: TransferItem) => boolean) | undefined;
     class?: string | undefined;
+    footer?: Snippet<[{ direction: 'left' | 'right' }]> | undefined;
     onChange?: (
       nextTargetKeys: (string | number)[],
       direction: 'left' | 'right',
@@ -65,7 +68,10 @@
     showSearch,
     oneWay = false,
     disabled = false,
+    pagination = false,
+    filterOption,
     class: className,
+    footer,
     onChange,
     onchange,
     renderItem,
@@ -90,7 +96,7 @@
     }
   });
 
-  const effectiveTitles = $derived(titleText ?? titles);
+  const effectiveTitles = $derived<[string, string]>(titleText ?? titles);
   const effectiveSearchable = $derived(showSearch ?? searchable);
   const rawDataSource = $derived(data ?? dataSource);
   const normalizedDataSource = $derived(
@@ -107,6 +113,8 @@
 
   let leftSearch = $state('');
   let rightSearch = $state('');
+  let leftPage = $state(1);
+  let rightPage = $state(1);
   let observedSearchable = $state(untrack(() => effectiveSearchable));
 
   const leftSelected = new SvelteSet<string | number>();
@@ -144,21 +152,30 @@
     rightSearch = '';
   });
 
-  const filteredLeft = $derived(
-    leftDataSource.filter((item) => {
-      if (!leftSearch.trim()) return true;
-      const q = leftSearch.toLowerCase();
-      return item.title.toLowerCase().includes(q) || (item.description && item.description.toLowerCase().includes(q));
-    })
-  );
+  const pageSize = $derived(typeof pagination === 'object' ? Math.max(1, pagination.pageSize ?? 10) : pagination ? 10 : Number.MAX_SAFE_INTEGER);
 
-  const filteredRight = $derived(
-    rightDataSource.filter((item) => {
-      if (!rightSearch.trim()) return true;
-      const q = rightSearch.toLowerCase();
-      return item.title.toLowerCase().includes(q) || (item.description && item.description.toLowerCase().includes(q));
-    })
-  );
+  const matchesSearch = (item: TransferItem & { key: string | number; title: string }, query: string): boolean => {
+    const trimmed = query.trim();
+    if (!trimmed) return true;
+    if (filterOption) return filterOption(trimmed, item);
+    const q = trimmed.toLowerCase();
+    return item.title.toLowerCase().includes(q) || Boolean(item.description && item.description.toLowerCase().includes(q));
+  };
+
+  const filteredLeft = $derived(leftDataSource.filter((item) => matchesSearch(item, leftSearch)));
+
+  const filteredRight = $derived(rightDataSource.filter((item) => matchesSearch(item, rightSearch)));
+
+  const leftTotalPages = $derived(Math.max(1, Math.ceil(filteredLeft.length / pageSize)));
+  const rightTotalPages = $derived(Math.max(1, Math.ceil(filteredRight.length / pageSize)));
+
+  $effect.pre(() => {
+    if (leftPage > leftTotalPages) leftPage = leftTotalPages;
+    if (rightPage > rightTotalPages) rightPage = rightTotalPages;
+  });
+
+  const pagedLeft = $derived(pagination ? filteredLeft.slice((leftPage - 1) * pageSize, leftPage * pageSize) : filteredLeft);
+  const pagedRight = $derived(pagination ? filteredRight.slice((rightPage - 1) * pageSize, rightPage * pageSize) : filteredRight);
 
   function toggleLeftSelect(key: string | number) {
     if (disabled || !leftDataSource.some(item => item.key === key && !item.disabled)) return;
@@ -241,6 +258,16 @@
     rightSelected.clear();
     emitChange(next, 'left', moveKeys);
   }
+
+  function removeSingleFromRight(key: string | number) {
+    if (disabled) return;
+    const item = rightDataSource.find((entry) => entry.key === key);
+    if (!item || item.disabled) return;
+    const next = targetKeys.filter((k) => k !== key);
+    targetKeys = next;
+    rightSelected.delete(key);
+    emitChange(next, 'left', [key]);
+  }
 </script>
 
 <div
@@ -288,7 +315,7 @@
     {/if}
 
     <div class="flex-1 overflow-y-auto p-1 space-y-0.5">
-      {#each filteredLeft as item (item.key)}
+      {#each pagedLeft as item (item.key)}
         {@const selected = leftSelected.has(item.key)}
         <div
           role="button"
@@ -334,6 +361,16 @@
         </div>
       {/each}
     </div>
+    {#if pagination && filteredLeft.length > pageSize}
+      <div class="flex items-center justify-between border-t border-border/60 px-2.5 py-1.5 text-[11px] text-muted-foreground" data-transfer-pagination="left">
+        <button type="button" class="px-1.5 py-0.5 rounded hover:bg-muted disabled:opacity-40" disabled={leftPage <= 1} onclick={() => { leftPage = Math.max(1, leftPage - 1); }}>‹</button>
+        <span class="tabular-nums">{leftPage} / {leftTotalPages}</span>
+        <button type="button" class="px-1.5 py-0.5 rounded hover:bg-muted disabled:opacity-40" disabled={leftPage >= leftTotalPages} onclick={() => { leftPage = Math.min(leftTotalPages, leftPage + 1); }}>›</button>
+      </div>
+    {/if}
+    {#if footer}
+      <div class="border-t border-border/60 px-2.5 py-1.5">{@render footer({ direction: 'left' })}</div>
+    {/if}
   </div>
 
   <!-- Middle Action Buttons -->
@@ -391,12 +428,14 @@
   <div class="flex-1 w-full rounded-lg border border-border bg-card shadow-xs flex flex-col h-72">
     <div class="flex items-center justify-between border-b border-border/80 px-3 py-2 bg-muted/30">
       <div class="flex items-center gap-2">
-        <Checkbox
-          aria-label={effectiveTitles[1]}
-          checked={filteredRight.some((i) => !i.disabled) && filteredRight.filter((i) => !i.disabled).every((i) => rightSelected.has(i.key))}
-          disabled={disabled || filteredRight.filter((i) => !i.disabled).length === 0}
-          onCheckedChange={toggleAllRight}
-        />
+        {#if !oneWay}
+          <Checkbox
+            aria-label={effectiveTitles[1]}
+            checked={filteredRight.some((i) => !i.disabled) && filteredRight.filter((i) => !i.disabled).every((i) => rightSelected.has(i.key))}
+            disabled={disabled || filteredRight.filter((i) => !i.disabled).length === 0}
+            onCheckedChange={toggleAllRight}
+          />
+        {/if}
         <span class="text-xs font-medium text-foreground">{effectiveTitles[1]}</span>
       </div>
       <span class="text-[11px] text-muted-foreground tabular-nums">
@@ -421,7 +460,7 @@
     {/if}
 
     <div class="flex-1 overflow-y-auto p-1 space-y-0.5">
-      {#each filteredRight as item (item.key)}
+      {#each pagedRight as item (item.key)}
         {@const selected = rightSelected.has(item.key)}
         <div
           role="button"
@@ -432,24 +471,26 @@
             selected ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/50 text-foreground',
             item.disabled && 'opacity-50 cursor-not-allowed pointer-events-none'
           )}
-          onclick={() => toggleRightSelect(item.key)}
+          onclick={() => { if (!oneWay) toggleRightSelect(item.key); }}
           onkeydown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
+            if (!oneWay && (e.key === 'Enter' || e.key === ' ')) {
               e.preventDefault();
               toggleRightSelect(item.key);
             }
           }}
         >
-          <Checkbox
-            aria-label={item.title}
-            checked={selected}
-            disabled={disabled || item.disabled}
-            onclick={(event) => event.stopPropagation()}
-            onkeydown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
-            }}
-            onCheckedChange={() => toggleRightSelect(item.key)}
-          />
+          {#if !oneWay}
+            <Checkbox
+              aria-label={item.title}
+              checked={selected}
+              disabled={disabled || item.disabled}
+              onclick={(event) => event.stopPropagation()}
+              onkeydown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
+              }}
+              onCheckedChange={() => toggleRightSelect(item.key)}
+            />
+          {/if}
           <div class="min-w-0 flex-1">
             {#if renderItem}
               {@render renderItem({ item, direction: 'right' })}
@@ -460,6 +501,20 @@
               {/if}
             {/if}
           </div>
+          {#if oneWay && !disabled && !item.disabled}
+            <button
+              type="button"
+              data-transfer-oneway-remove={item.key}
+              aria-label={`${i18n.t('common.delete')} ${item.title}`}
+              class="ml-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+              onclick={(event) => {
+                event.stopPropagation();
+                removeSingleFromRight(item.key);
+              }}
+            >
+              <Trash2 class="h-3.5 w-3.5" />
+            </button>
+          {/if}
         </div>
       {:else}
         <div class="py-10 text-center text-xs text-muted-foreground">
@@ -467,5 +522,15 @@
         </div>
       {/each}
     </div>
+    {#if pagination && filteredRight.length > pageSize}
+      <div class="flex items-center justify-between border-t border-border/60 px-2.5 py-1.5 text-[11px] text-muted-foreground" data-transfer-pagination="right">
+        <button type="button" class="px-1.5 py-0.5 rounded hover:bg-muted disabled:opacity-40" disabled={rightPage <= 1} onclick={() => { rightPage = Math.max(1, rightPage - 1); }}>‹</button>
+        <span class="tabular-nums">{rightPage} / {rightTotalPages}</span>
+        <button type="button" class="px-1.5 py-0.5 rounded hover:bg-muted disabled:opacity-40" disabled={rightPage >= rightTotalPages} onclick={() => { rightPage = Math.min(rightTotalPages, rightPage + 1); }}>›</button>
+      </div>
+    {/if}
+    {#if footer}
+      <div class="border-t border-border/60 px-2.5 py-1.5">{@render footer({ direction: 'right' })}</div>
+    {/if}
   </div>
 </div>

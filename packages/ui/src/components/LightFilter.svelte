@@ -1,23 +1,11 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { valueEnumToOptions } from '@svadmin/core';
   import { Filter, X, RotateCcw, ChevronDown, Check } from '@lucide/svelte';
   import * as Popover from './ui/popover/index.js';
   import { cn } from '../utils.js';
   import { useTranslation } from '@svadmin/core/i18n';
-
-  export interface LightFilterOption {
-    label: string;
-    value: string | number;
-  }
-
-  export interface LightFilterItem {
-    key: string;
-    label: string;
-    placeholder?: string;
-    type?: 'select' | 'input' | 'date';
-    options?: LightFilterOption[];
-    allowClear?: boolean;
-  }
+  import type { LightFilterItem } from './light-filter-types.js';
 
   export interface LightFilterProps {
     /** Filter field definitions */
@@ -40,6 +28,12 @@
     size?: 'small' | 'default';
     /** Maximum visible items before collapsing into 'More' */
     maxDisplayCount?: number;
+    /** Collapse all filter items into a single filter button trigger. */
+    collapse?: boolean;
+    /** Label for collapsed trigger button. */
+    collapseLabel?: string;
+    /** Optional footer render inside popovers. */
+    footerRender?: import('svelte').Snippet<[{ reset: () => void; close?: () => void }]>;
     /** Extra elements on the right */
     extra?: import('svelte').Snippet;
     /** Custom class name */
@@ -58,6 +52,9 @@
     bordered = false,
     size = 'default',
     maxDisplayCount = 5,
+    collapse = false,
+    collapseLabel,
+    footerRender,
     extra,
     class: className = '',
     ...restProps
@@ -69,8 +66,8 @@
   let internalValues = $state(untrack(() => value ?? values ?? defaultValue));
   const effectiveValues = $derived(value ?? values ?? internalValues);
 
-  const primaryItems = $derived(effectiveItems.slice(0, maxDisplayCount));
-  const overflowItems = $derived(effectiveItems.slice(maxDisplayCount));
+  const primaryItems = $derived(collapse ? [] : effectiveItems.slice(0, maxDisplayCount));
+  const overflowItems = $derived(collapse ? effectiveItems : effectiveItems.slice(maxDisplayCount));
 
   const activeCount = $derived(
     Object.values(effectiveValues).filter((v) => v !== undefined && v !== '' && v !== null).length
@@ -107,13 +104,18 @@
     onchange?.({});
   }
 
+  function resolveItemOptions(item: LightFilterItem) {
+    return item.options ?? (item.valueEnum ? valueEnumToOptions(item.valueEnum) : []);
+  }
+
   function getDisplayLabel(item: LightFilterItem): string {
     const currentVal = effectiveValues[item.key];
     if (currentVal === undefined || currentVal === '' || currentVal === null) {
       return item.label;
     }
-    if (item.options) {
-      const match = item.options.find((o) => String(o.value) === String(currentVal));
+    const opts = resolveItemOptions(item);
+    if (opts.length > 0) {
+      const match = opts.find((o) => String(o.value) === String(currentVal));
       if (match) return `${item.label}: ${match.label}`;
     }
     return `${item.label}: ${String(currentVal)}`;
@@ -156,7 +158,10 @@
                 class="hover:text-destructive rounded-full p-0.5"
                 onclick={(e) => clearField(item.key, e)}
                 onkeydown={(e) => {
-                  if (e.key === 'Enter') clearField(item.key);
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    clearField(item.key);
+                  }
                 }}
               >
                 <X class="h-3 w-3" />
@@ -206,7 +211,7 @@
                 <Check class="h-3.5 w-3.5 text-primary" />
               {/if}
             </button>
-            {#each (item.options ?? []) as opt (opt.value)}
+            {#each resolveItemOptions(item) as opt (opt.value)}
               {@const selected = String(effectiveValues[item.key]) === String(opt.value)}
               <button
                 type="button"
@@ -243,7 +248,7 @@
             {...props}
           >
             <Filter class="h-3 w-3" />
-            <span>{i18n.t('common.filter') || 'More Filters'} ({overflowItems.length})</span>
+            <span>{collapse ? (collapseLabel ?? i18n.t('common.filter') ?? 'Filters') : (i18n.t('common.filter') || 'More Filters')} ({overflowItems.length})</span>
             <ChevronDown class="h-3 w-3 opacity-60" />
           </button>
         {/snippet}
@@ -252,7 +257,14 @@
         {#each overflowItems as item (item.key)}
           <div class="space-y-1">
             <div class="text-xs font-medium text-foreground">{item.label}</div>
-            {#if item.options}
+            {#if item.type === 'date'}
+              <input
+                type="date"
+                value={String(effectiveValues[item.key] ?? '')}
+                onchange={(e) => setFieldValue(item.key, (e.target as HTMLInputElement).value)}
+                class="w-full h-8 px-2 text-xs rounded-[4px] border border-input bg-background"
+              />
+            {:else if item.options}
               <select data-size="compact"
                 class="svadmin-select w-full h-8"
                 value={String(effectiveValues[item.key] ?? '')}
@@ -269,11 +281,16 @@
                 value={String(effectiveValues[item.key] ?? '')}
                 placeholder={item.placeholder ?? item.label}
                 oninput={(e) => setFieldValue(item.key, (e.target as HTMLInputElement).value)}
-                class="w-full h-8 px-2 text-xs rounded-[4px] border border-input bg-background"
+                class="w-full h-8 px-2.5 text-xs rounded-[4px] border border-input bg-background"
               />
             {/if}
           </div>
         {/each}
+        {#if footerRender}
+          <div class="border-t border-border pt-2">
+            {@render footerRender({ reset: handleResetAll })}
+          </div>
+        {/if}
       </Popover.Content>
     </Popover.Root>
   {/if}

@@ -1,9 +1,9 @@
 # @svadmin/ui ↔ @svadmin/lite 组件对齐矩阵
 
-> 自动生成时间：`2026-11-13T00:50:15.011Z`
-> 清单映射覆盖率：**100%**（284/284 组件）
-> 1:1 对齐率 (Exact)：**47.5%**（135）· 语义降级率 (Fallback)：**44%**（125）
-> 行为验证覆盖：**78.2%**（222/284 映射组件具备断言预算）· 仅被引用：0
+> 自动生成时间：`2026-12-06T15:21:59.881Z`
+> 清单映射覆盖率：**100%**（302/302 组件）
+> 1:1 对齐率 (Exact)：**46%**（139）· 语义降级率 (Fallback)：**45.7%**（138）
+> 行为验证覆盖：**82.5%**（249/302 映射组件具备断言预算）· 仅被引用：0
 >
 > 映射覆盖率包含语义降级与免适配，不能单独作为发布口径。推进目标看后两项：1:1 对齐率与行为断言覆盖。
 > 行为断言覆盖按"测试文件断言数 ÷ 该文件引入的 Lite 组件数 ≥ 2"估算，是文件级预算，不等价于逐组件深度验收。
@@ -12,11 +12,11 @@
 
 | 模块分类 | 组件总数 | 1:1 对齐 (Exact) | 语义降级 (Fallback) | 免适配 (SPA Only) | 待补齐 (Missing) | 1:1 对齐率 | 行为断言 | 仅引用 |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **pages** | 19 | 14 | 5 | 0 | 0 | **73.7%** | 15/19 | 0 |
-| **advanced** | 122 | 29 | 71 | 22 | 0 | **23.8%** | 89/122 | 0 |
-| **widgets** | 54 | 18 | 36 | 0 | 0 | **33.3%** | 48/54 | 0 |
-| **fields** | 50 | 42 | 7 | 1 | 0 | **84%** | 42/50 | 0 |
-| **layout** | 29 | 22 | 6 | 1 | 0 | **75.9%** | 24/29 | 0 |
+| **pages** | 22 | 14 | 8 | 0 | 0 | **63.6%** | 18/22 | 0 |
+| **advanced** | 124 | 29 | 73 | 22 | 0 | **23.4%** | 98/124 | 0 |
+| **widgets** | 60 | 19 | 40 | 1 | 0 | **31.7%** | 56/60 | 0 |
+| **fields** | 53 | 44 | 8 | 1 | 0 | **83%** | 45/53 | 0 |
+| **layout** | 33 | 23 | 9 | 1 | 0 | **69.7%** | 28/33 | 0 |
 | **buttons** | 10 | 10 | 0 | 0 | 0 | **100%** | 4/10 | 0 |
 
 > 样式钩子（`class`）覆盖是独立指标，见 [CLASS-HOOKS.md](./CLASS-HOOKS.md)，不影响本表状态。
@@ -57,6 +57,9 @@
 | `PageSkeleton` | `LiteSkeleton.svelte` | ✅ 1:1 对齐 | 由 props 决定的页面骨架结构（list/show/form + rows），服务端直接生成 |
 | `ListPagination` | `LitePagination.svelte` | ✅ 1:1 对齐 | URL 驱动分页；页码窗口由服务端输出 |
 | `ResultPage` | `LiteResultPage.svelte` | ⚡ 语义降级 | 服务端 7 大结果与异常状态语义图标、标题及操作按钮组；微光粒子与动态插槽由 SPA 承接 |
+| `ProDescriptions` | `LiteShow.svelte` | ⚡ 语义降级 | 服务端键值详情定义列表与格式化展示；行内编辑回写由 SPA 承接 |
+| `BasicProfileTemplate` | `pages/LiteShowPage.svelte` | ⚡ 语义降级 | 服务端个人资料与身份摘要展示页 |
+| `AdvancedProfileTemplate` | `pages/LiteShowPage.svelte` | ⚡ 语义降级 | 服务端多区块个人中心与审批清单页 |
 
 ### ADVANCED
 
@@ -134,15 +137,15 @@
 | `AudioFeedbackProvider` | — | 🚫 免适配 | 免适配 (Web Audio 业务声效) |
 | `useAudioAlert` | — | 🚫 免适配 | 免适配 (Web Audio 声效钩子) |
 | `ThreadedCommentDrawer` | `LiteThreadedCommentDrawer.svelte` | ⚡ 语义降级 | 服务端记录批注列表与原生 POST 回复表单；树形盖楼展开、表情反馈与 @联想由 SPA 承接 |
-| `PrintableReportLayout` | — | ⚡ 语义降级 | 服务端 A4 报表排版、单据元数据与签名栏；window.print 打印驱动由 SPA 承接 |
+| `PrintableReportLayout` | `LitePrintableReportLayout.svelte` | ⚡ 语义降级 | 服务端 A4 报表排版、单据元数据与签名栏；window.print 打印驱动由 SPA 承接 |
 | `usePrintExport` | — | 🚫 免适配 | 免适配 (浏览器打印与 PDF 导出钩子) |
-| `SchemaVisualModeler` | — | ⚡ 语义降级 | 服务端字段结构表格展示；交互式拖拽增删与 JSON 逆向推导由 SPA 承接 |
-| `MicroAppBridge` | — | ⚡ 语义降级 | 服务端微应用基础容器；跨域 postMessage 消息总线由 SPA 承接 |
+| `SchemaVisualModeler` | `LiteSchemaVisualModeler.svelte` | ⚡ 语义降级 | 服务端字段结构表格展示；交互式拖拽增删与 JSON 逆向推导由 SPA 承接 |
+| `MicroAppBridge` | `LiteMicroAppBridge.svelte` | ⚡ 语义降级 | 服务端微应用基础容器；跨域 postMessage 消息总线由 SPA 承接 |
 | `useMicroAppEvent` | — | 🚫 免适配 | 免适配 (跨域 postMessage 事件总线钩子) |
-| `RuleExpressionBuilder` | — | ⚡ 语义降级 | 服务端规则树与自然语言表达式展示；动态嵌套编排与 AST 编译由 SPA 承接 |
-| `SnapshotTimelineReplay` | — | ⚡ 语义降级 | 服务端历史版本快照列表与属性变动对比；时间旅行滑块拖动由 SPA 承接 |
-| `ActionPalette` | — | ⚡ 语义降级 | 服务端操作列表与快捷键提示；全键盘拼音检索与参数内联输入由 SPA 承接 |
-| `I18nLanguagePackEditor` | — | ⚡ 语义降级 | 服务端多语言词条表格展示；在线热修编辑与增量发布由 SPA 承接 |
+| `RuleExpressionBuilder` | `LiteRuleExpressionBuilder.svelte` | ⚡ 语义降级 | 服务端规则树与自然语言表达式展示；动态嵌套编排与 AST 编译由 SPA 承接 |
+| `SnapshotTimelineReplay` | `LiteSnapshotTimelineReplay.svelte` | ⚡ 语义降级 | 服务端历史版本快照列表与属性变动对比；时间旅行滑块拖动由 SPA 承接 |
+| `ActionPalette` | `LiteActionPalette.svelte` | ⚡ 语义降级 | 服务端操作列表与快捷键提示；全键盘拼音检索与参数内联输入由 SPA 承接 |
+| `I18nLanguagePackEditor` | `LiteI18nLanguagePackEditor.svelte` | ⚡ 语义降级 | 服务端多语言词条表格展示；在线热修编辑与增量发布由 SPA 承接 |
 | `useDynamicLocale` | — | 🚫 免适配 | 免适配 (动态语言补丁加载钩子) |
 | `WebhookSimulator` | `LiteWebhookSimulator.svelte` | ⚡ 语义降级 | 服务端 Webhook 事件模拟面板、端点与只读载荷展示；真实 HTTP 发送与响应交互由 SPA 承接 |
 | `HmacSignatureCalculator` | `LiteHmacSignatureCalculator.svelte` | ⚡ 语义降级 | 服务端预计算签名、算法标识与签名头展示；Web Crypto 现场验签比对由 SPA 承接 |
@@ -183,6 +186,8 @@
 | `MicroAppSandbox` | `LiteMicroAppSandbox.svelte` | ⚡ 语义降级 | 服务端子应用占位骨架与安全元数据展示；客户端无损沙箱运行时与崩溃自愈由 SPA 承接 |
 | `MicroAppStateBusIndicator` | `LiteMicroAppStateBusIndicator.svelte` | ⚡ 语义降级 | 服务端跨端状态总线频道与策略说明展示；客户端双向 BroadcastChannel 事件广播由 SPA 承接 |
 | `MicroAppRouteSync` | `LiteMicroAppRouteSync.svelte` | ⚡ 语义降级 | 服务端内部路由与宿主映射静态对照；客户端双向 PopState 路由无感同步由 SPA 承接 |
+| `LightFilter` | `LiteSearch.svelte` | ⚡ 语义降级 | 服务端原生 GET 查询表单；轻量化弹出收起过滤面板由 SPA 承接 |
+| `QueryFilter` | `LiteFilterBuilder.svelte` | ⚡ 语义降级 | 服务端原生条件筛选提交表单；多行折叠展开开关与客户端字段联动由 SPA 承接 |
 | `DevTools` | — | 🚫 免适配 | 免适配 (SPA 调试器) |
 
 ### WIDGETS
@@ -230,9 +235,9 @@
 | `MetricGrid` | `LiteMetricGrid.svelte` | ⚡ 语义降级 | 服务端网格、标题、加载骨架、空态与指标卡；自定义操作插槽和任意子组件由宿主服务端渲染 |
 | `OrgChart` | `LiteOrgChart.svelte` | ⚡ 语义降级 | 服务端层级表格与部门/职位信息；节点点击、缩放和图形连线由 SPA 承接 |
 | `KpiCard` | `LiteKpiCard.svelte` | ⚡ 语义降级 | 服务端静态指标数值、同环比胶囊、SVG 迷你走势与目标进度条；骨架过渡与动态动画由 SPA 承接 |
-| `ConversionFunnel` | — | ⚡ 语义降级 | 服务端业务漏斗转化各阶段数值与留存率统计；动态流向动效由 SPA 承接 |
-| `SankeyChart` | — | ⚡ 语义降级 | 服务端节点来源与去向列表权重展示；SVG 贝塞尔流向图由 SPA 承接 |
-| `ClusterTopologyGraph` | — | ⚡ 语义降级 | 服务端三层集群微服务节点矩阵展示；SVG 连线动效与交互下钻由 SPA 承接 |
+| `ConversionFunnel` | `LiteConversionFunnel.svelte` | ⚡ 语义降级 | 服务端业务漏斗转化各阶段数值与留存率统计；动态流向动效由 SPA 承接 |
+| `SankeyChart` | `LiteSankeyChart.svelte` | ⚡ 语义降级 | 服务端节点来源与去向列表权重展示；SVG 贝塞尔流向图由 SPA 承接 |
+| `ClusterTopologyGraph` | `LiteClusterTopologyGraph.svelte` | ⚡ 语义降级 | 服务端三层集群微服务节点矩阵展示；SVG 连线动效与交互下钻由 SPA 承接 |
 | `PlanUsageQuotaBar` | `LitePlanUsageQuotaBar.svelte` | ⚡ 语义降级 | 服务端多配额用量进度条、重置周期与超额状态提示；升级套餐引导由 SPA 承接 |
 | `PeriodComparisonCard` | `LitePeriodComparisonCard.svelte` | ⚡ 语义降级 | 服务端指标数值与环比/同比变动幅度胶囊展示；动态图表下钻由 SPA 承接 |
 | `TenantQuotasMatrix` | `LiteTenantQuotasMatrix.svelte` | ⚡ 语义降级 | 服务端多租户各资源配额水位进度条；配额申请与升级由 SPA 承接 |
@@ -243,6 +248,12 @@
 | `DashboardGridLayout` | `LiteDashboardGridLayout.svelte` | ⚡ 语义降级 | 服务端 12 栅格自适应小部件排版；客户端自由拖拽、伸缩与吸附由 SPA 承接 |
 | `DashboardLayoutStorage` | `LiteDashboardLayoutStorage.svelte` | ⚡ 语义降级 | 服务端大屏排版预设方案卡片与角色列表；客户端另存与 JSON 导入导出由 SPA 承接 |
 | `ChartAnnotationOverlay` | `LiteChartAnnotationOverlay.svelte` | ⚡ 语义降级 | 服务端大促/故障/发布大事件时间线列表；客户端图表绝对定位垂直标记线与图钉交互由 SPA 承接 |
+| `ProSkeleton` | `LiteSkeleton.svelte` | ✅ 1:1 对齐 | 服务端结构化占位骨架（list/show/form/text）与 aria-busy 加载语义 |
+| `BulletChart` | `widgets/LiteBulletChart.svelte` | ⚡ 语义降级 | SSR 内联 SVG 子弹目标图 + 可访问数据表 |
+| `DualAxesChart` | `widgets/LiteDualAxesChart.svelte` | ⚡ 语义降级 | SSR 内联 SVG 双轴柱折混合图 + 可访问数据表 |
+| `RadialBarChart` | `widgets/LiteRadialBarChart.svelte` | ⚡ 语义降级 | SSR 内联 SVG 同心圆环图 + 可访问数据表 |
+| `LiquidChart` | `widgets/LiteLiquidChart.svelte` | ⚡ 语义降级 | SSR 内联 SVG 水波填充进度图 |
+| `ChartTooltip` | — | 🚫 免适配 | 免适配 (鼠标悬浮提示属客户端交互) |
 
 ### FIELDS
 
@@ -298,6 +309,9 @@
 | `VirtualTreeSelect` | `LiteVirtualTreeSelect.svelte` | ⚡ 语义降级 | 原生层级 select 保留选项与单选/多选值；虚拟滚动、搜索和异步展开由 SPA 承接 |
 | `FormulaField` | `LiteFormulaField.svelte` | ⚡ 语义降级 | 服务端公式计算结果与标签展示；沙箱动态表达式推算与手动覆盖由 SPA 承接 |
 | `useFormulaEngine` | — | 🚫 免适配 | 免适配 (客户端公式求值引擎) |
+| `CheckboxGroup` | `LiteCheckboxGroup.svelte` | ✅ 1:1 对齐 | 原生 <fieldset> + 同名 <input type="checkbox"> 提交多选数组，服务端 getAll 解析；全选快捷逻辑属客户端增强 |
+| `ProFormCaptcha` | `LiteForm.svelte` | ⚡ 语义降级 | 服务端原生验证码文本输入与表单提交，客户端倒计时重发由 SPA 承接 |
+| `ValueEnumDisplay` | `LiteValueEnumBadge.svelte` | ✅ 1:1 对齐 | 服务端状态圆点徽章与语义文本映射（valueEnum） |
 
 ### LAYOUT
 
@@ -331,6 +345,10 @@
 | `VirtualCardGrid` | `LiteGrid.svelte` | ⚡ 语义降级 | 服务端卡片网格静态分页布局；窗口虚拟滚动由 SPA 承接 |
 | `TableAggregationFooter` | `LiteTableAggregationFooter.svelte` | ⚡ 语义降级 | 服务端全表合计与选中小计汇总栏静态排版；多选行动态即时计算由 SPA 承接 |
 | `TenantContextSwitcher` | `LiteTenantContextSwitcher.svelte` | ⚡ 语义降级 | 服务端多租户与工作区切换下拉表单；客户端即时切换与持久化由 SPA 承接 |
+| `ProCard` | `LiteStatsCard.svelte` | ⚡ 语义降级 | 服务端静态卡片容器与指标呈现；折叠、选项卡切换与 24 栅格跨度排版由 SPA 承接 |
+| `ProCardGroup` | `LiteMetricGrid.svelte` | ⚡ 语义降级 | 服务端响应式多卡片网格容器与间隙布局；24 栅格流由 SPA 承接 |
+| `PageContainer` | `LiteLayout.svelte` | ⚡ 语义降级 | 服务端页面外壳与面包屑/标题排版；粘性底栏、内置水印与骨架加载由 SPA 承接 |
+| `ProFormGroup` | `LiteProFormGroup.svelte` | ✅ 1:1 对齐 | 原生 <fieldset> / <legend> 多列分组表单区块 |
 | `ThemeToggle` | — | 🚫 免适配 | 免适配 (Lite 为固定 Slate/Indigo 配色) |
 
 ### BUTTONS

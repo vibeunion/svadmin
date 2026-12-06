@@ -5,6 +5,7 @@
 		setTabsContext,
 		type TabsVariant,
 		type TabsOrientation,
+		type TabsPosition,
 		type TabsSize,
 	} from "./tabs-context.svelte.js";
 
@@ -17,8 +18,11 @@
 		variant?: TabsVariant;
 		orientation?: TabsOrientation;
 		direction?: TabsOrientation;
+		tabPosition?: TabsPosition;
+		position?: TabsPosition;
 		size?: TabsSize;
 		destroyOnHide?: boolean;
+		lazyload?: boolean;
 		onValueChange?: (value: string) => void;
 		onChange?: (value: string) => void;
 		onchange?: (value: string) => void;
@@ -32,10 +36,13 @@
 		defaultActiveTab,
 		type,
 		variant: variantProp,
-		orientation = "horizontal",
+		orientation,
 		direction,
+		tabPosition: tabPositionProp,
+		position: positionProp,
 		size = "default",
 		destroyOnHide = true,
+		lazyload = false,
 		onValueChange,
 		onChange,
 		onchange,
@@ -55,7 +62,10 @@
 		}
 	});
 
-	const resolvedOrientation = $derived(direction ?? orientation);
+	const resolvedPosition = $derived<TabsPosition>(tabPositionProp ?? positionProp ?? (direction === "vertical" || orientation === "vertical" ? "left" : "top"));
+	const resolvedOrientation = $derived<TabsOrientation>(
+		direction ?? orientation ?? (resolvedPosition === "left" || resolvedPosition === "right" ? "vertical" : "horizontal"),
+	);
 	const resolvedVariant = $derived(type ?? variantProp ?? "default");
 
 	setTabsContext({
@@ -68,11 +78,17 @@
 		get orientation() {
 			return resolvedOrientation;
 		},
+		get tabPosition() {
+			return resolvedPosition;
+		},
 		get size() {
 			return size;
 		},
 		get destroyOnHide() {
 			return destroyOnHide;
+		},
+		get lazyload() {
+			return lazyload;
 		},
 		select(nextValue) {
 			if (nextValue === innerValue) return;
@@ -91,8 +107,19 @@
 	data-slot="tabs"
 	data-variant={resolvedVariant}
 	data-orientation={resolvedOrientation}
+	data-tab-position={resolvedPosition}
 	data-size={size}
-	class={cn("svadmin-tabs", className)}
+	class={cn(
+		"svadmin-tabs flex",
+		resolvedPosition === "bottom"
+			? "flex-col-reverse"
+			: resolvedPosition === "left"
+				? "flex-row items-start gap-4"
+				: resolvedPosition === "right"
+					? "flex-row-reverse items-start gap-4"
+					: "flex-col",
+		className,
+	)}
 	{...restProps}
 >
 	{@render children?.()}

@@ -49,7 +49,7 @@
 </script>
 
 <div
-  class="w-full flex flex-col gap-6 p-6 bg-background text-foreground rounded-xl border border-border shadow-sm {className}"
+  class="w-full flex flex-col gap-6 p-6 bg-background text-foreground rounded-md border border-border shadow-sm {className}"
   data-svadmin-component="ContentModerationCenter"
   data-svadmin-resource="content_moderation_tickets"
 >
@@ -91,12 +91,12 @@
   <!-- Ticket Cards List -->
   <div class="flex flex-col gap-3">
     {#if filteredTickets.length === 0}
-      <div class="flex flex-col items-center justify-center p-12 rounded-xl border border-dashed border-border text-muted-foreground text-xs gap-2">
+      <div class="flex flex-col items-center justify-center p-12 rounded-md border border-dashed border-border text-muted-foreground text-xs gap-2">
         <span>当前无待处理的风控审核工单</span>
       </div>
     {:else}
       {#each filteredTickets as ticket (ticket.id)}
-        <div class="p-4 rounded-xl border border-border bg-card flex flex-col md:flex-row md:items-center justify-between gap-4 hover:border-primary/40 transition-colors text-xs">
+        <div class="p-4 rounded-md border border-border bg-card flex flex-col md:flex-row md:items-center justify-between gap-4 hover:border-primary/40 transition-colors text-xs">
           <div class="flex flex-col gap-2 max-w-2xl">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="font-bold text-sm text-foreground">{ticket.title}</span>

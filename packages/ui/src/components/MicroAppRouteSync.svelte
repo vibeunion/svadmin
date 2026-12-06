@@ -70,7 +70,7 @@
 </script>
 
 <div
-  class={cn('w-full rounded-2xl border border-border bg-card text-foreground shadow-sm flex flex-col p-5 gap-4', className)}
+  class={cn('w-full rounded-md border border-border bg-card text-foreground shadow-sm flex flex-col p-5 gap-4', className)}
   data-svadmin-component="micro-app-route-sync"
 >
   <!-- 头部控制栏 -->
@@ -95,7 +95,7 @@
   <!-- 双向映射可视化卡片 -->
   <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
     <!-- 子应用内部路径 -->
-    <div class="p-3.5 rounded-xl border border-border bg-muted/20 flex flex-col gap-1.5">
+    <div class="p-3.5 rounded-md border border-border bg-muted/20 flex flex-col gap-1.5">
       <div class="flex items-center justify-between text-xs">
         <span class="text-muted-foreground font-medium">子应用单页路由 (Internal SubApp Path):</span>
         <span class="text-[10px] px-1.5 py-0.2 rounded bg-muted border border-border font-mono text-primary">
@@ -121,7 +121,7 @@
     </div>
 
     <!-- 宿主浏览器同步映射 URL -->
-    <div class="p-3.5 rounded-xl border border-border bg-muted/20 flex flex-col gap-1.5">
+    <div class="p-3.5 rounded-md border border-border bg-muted/20 flex flex-col gap-1.5">
       <div class="flex items-center justify-between text-xs">
         <span class="text-muted-foreground font-medium">宿主浏览器地址栏同步映射 (Host URL):</span>
         <button
@@ -146,7 +146,7 @@
   </div>
 
   <!-- 历史前进/后退与快捷直达 -->
-  <div class="p-3 rounded-xl border border-border bg-muted/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+  <div class="p-3 rounded-md border border-border bg-muted/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
     <div class="flex items-center gap-2 w-full sm:w-auto">
       <Button
         variant="outline"

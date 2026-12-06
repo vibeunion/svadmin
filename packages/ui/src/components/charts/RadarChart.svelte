@@ -1,4 +1,7 @@
 <script lang="ts">
+  import ChartTooltip from './ChartTooltip.svelte';
+  import { CHART_PALETTE, observeChartWidth } from './chart-utils.js';
+
   interface Indicator {
     name: string;
     max?: number;
@@ -16,14 +19,34 @@
     size?: number;
     levels?: number;
     showLegend?: boolean;
+    showTooltip?: boolean;
     class?: string;
   }
 
-  let { indicators, series, size = 260, levels = 4, showLegend = true, class: className = '' }: Props = $props();
+  let {
+    indicators,
+    series,
+    size = 260,
+    levels = 4,
+    showLegend = true,
+    showTooltip = true,
+    class: className = '',
+  }: Props = $props();
 
-  const palette = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)'];
-  const center = $derived(size / 2);
-  const radius = $derived(size / 2 - 34);
+  let containerEl = $state<HTMLElement | null>(null);
+  let measuredWidth = $state(0);
+  let hoveredPoint = $state<{ series: string; indicator: string; value: number; color: string } | null>(null);
+
+  $effect(() => {
+    if (!containerEl) return;
+    return observeChartWidth(containerEl, (nextWidth) => {
+      measuredWidth = nextWidth;
+    });
+  });
+
+  const renderSize = $derived(measuredWidth > 0 ? Math.max(180, Math.min(measuredWidth, size)) : size);
+  const center = $derived(renderSize / 2);
+  const radius = $derived(renderSize / 2 - 34);
   const count = $derived(indicators.length);
 
   function point(index: number, ratio: number) {
@@ -55,11 +78,11 @@
   );
 </script>
 
-<div class="inline-flex flex-col items-center gap-3 {className}">
+<div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-center gap-3 {className}">
   {#if count === 0 || series.length === 0}
     <p class="py-8 text-sm text-muted-foreground">No data</p>
   {:else}
-    <svg viewBox="0 0 {size} {size}" width={size} height={size} role="img" aria-label={description}>
+    <svg viewBox="0 0 {renderSize} {renderSize}" width={renderSize} height={renderSize} class="h-auto max-w-full" role="img" aria-label={description}>
       {#each Array.from({ length: levels }, (_, i) => (i + 1) / levels) as ratio (ratio)}
         <polygon
           points={polygon(ratio)}
@@ -86,7 +109,7 @@
       {/each}
 
       {#each series as item, index (item.name)}
-        {@const color = item.color ?? palette[index % palette.length]}
+        {@const color = item.color ?? CHART_PALETTE[index % CHART_PALETTE.length] ?? 'var(--chart-1)'}
         <polygon
           points={seriesPolygon(item.values)}
           fill={color}
@@ -100,13 +123,31 @@
           {#if indicator}
             {@const max = indicator.max ?? Math.max(...item.values, 1)}
             {@const p = point(i, Math.max(0, Math.min(1, value / (max || 1))))}
-            <circle cx={p.x} cy={p.y} r="2.5" fill={color}>
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
+            <circle
+              cx={p.x}
+              cy={p.y}
+              r={hoveredPoint?.series === item.name && hoveredPoint?.indicator === indicator.name ? '4' : '2.5'}
+              fill={color}
+              onmouseenter={() => (hoveredPoint = { series: item.name, indicator: indicator.name, value, color })}
+              onmouseleave={() => (hoveredPoint = null)}
+            >
               <title>{indicator.name}: {value}</title>
             </circle>
           {/if}
         {/each}
       {/each}
     </svg>
+    {#if showTooltip && hoveredPoint}
+      <div class="pointer-events-none absolute top-1 right-1 z-10">
+        <ChartTooltip
+          title={hoveredPoint.indicator}
+          seriesName={hoveredPoint.series}
+          value={hoveredPoint.value}
+          color={hoveredPoint.color}
+        />
+      </div>
+    {/if}
 
     {#if showLegend}
       <div class="flex flex-wrap justify-center gap-x-4 gap-y-1">
@@ -114,7 +155,7 @@
           <span class="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <span
               class="h-2.5 w-2.5 rounded-full"
-              style="background-color: {item.color ?? palette[index % palette.length]};"
+              style="background-color: {item.color ?? CHART_PALETTE[index % CHART_PALETTE.length]};"
             ></span>
             {item.name}
           </span>

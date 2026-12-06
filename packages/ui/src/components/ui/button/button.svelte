@@ -1,5 +1,6 @@
 <script lang="ts" module>
 	import { cn, type WithElementRef } from "../../../utils.js";
+	import type { Snippet } from "svelte";
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
 	import {
 		buttonVariants as resolveButtonVariants,
@@ -23,6 +24,9 @@
 			variant?: ButtonVariantValue;
 			size?: ButtonSizeValue | "mini" | "small" | "large";
 			loading?: boolean;
+			loadingFixedWidth?: boolean;
+			icon?: Snippet;
+			iconPosition?: "start" | "end";
 			shape?: ButtonShape;
 			status?: ButtonStatus;
 			long?: boolean;
@@ -39,9 +43,18 @@
 </script>
 
 <script lang="ts">
+	import { getContext } from "svelte";
 	import * as Tooltip from "../tooltip/index.js";
 	import { Loader2 } from "@lucide/svelte";
 	import { useComponentConfig } from "../../ConfigProvider.svelte";
+
+	interface ButtonGroupContext {
+		readonly size?: ButtonSizeValue | "mini" | "small" | "large";
+		readonly variant?: string;
+		readonly status?: ButtonStatus;
+		readonly disabled?: boolean;
+		readonly shape?: ButtonShape;
+	}
 
 	const BUTTON_VARIANTS = new Set(["default", "outline", "secondary", "ghost", "destructive", "link", "dashed", "text"]);
 	const BUTTON_SIZES = new Set(["default", "xs", "sm", "lg", "icon", "icon-xs", "icon-sm", "icon-lg"]);
@@ -80,15 +93,18 @@
 		variant: variantProp,
 		size: sizeProp,
 		loading = false,
-		shape,
-		status = "normal",
+		loadingFixedWidth = false,
+		icon,
+		iconPosition = "start",
+		shape: shapeProp,
+		status: statusProp,
 		long = false,
 		block = false,
 		ref = $bindable(null),
 		href = undefined,
 		type: typeProp = "button",
 		emphasis,
-		disabled,
+		disabled: disabledProp,
 		disabledReason = "",
 		disabledReasonDisplay = "tooltip",
 		disabledReasonSide = "top",
@@ -103,10 +119,30 @@
 	const htmlType = $derived(emphasis ? "button" : (typeProp as "button" | "submit" | "reset"));
 
 	const config = useComponentConfig();
+	const groupContext = getContext<ButtonGroupContext | undefined>("svadmin-button-group");
 	const buttonDefaults = $derived(config.componentDefaults['Button'] ?? {});
-	const baseVariant = $derived(variantProp ?? emphasisVariant ?? readButtonVariant(buttonDefaults['variant']) ?? "default");
+	const groupVariant = $derived(readButtonVariant(groupContext?.variant));
+	const baseVariant = $derived(variantProp ?? emphasisVariant ?? groupVariant ?? readButtonVariant(buttonDefaults['variant']) ?? "default");
+	const status = $derived<ButtonStatus>(statusProp ?? groupContext?.status ?? "normal");
+	const shape = $derived<ButtonShape | undefined>(shapeProp ?? groupContext?.shape);
+	const disabled = $derived(disabledProp ?? groupContext?.disabled);
 	const variant = $derived(status === "danger" && baseVariant === "default" ? "destructive" : baseVariant);
-	const size = $derived(readButtonSize(sizeProp) ?? readButtonSize(buttonDefaults['size']) ?? (config.density === "compact" || config.componentSize === "sm" ? "sm" : config.componentSize === "lg" ? "lg" : "default"));
+	const size = $derived(
+		readButtonSize(sizeProp)
+		?? readButtonSize(groupContext?.size)
+		?? readButtonSize(buttonDefaults['size'])
+		?? (config.density === "compact" || config.componentSize === "sm" ? "sm" : config.componentSize === "lg" ? "lg" : "default")
+	);
+
+	let autoSpaceTwoCjk = $state(false);
+	$effect(() => {
+		if (!config.autoInsertSpaceInButton || !ref) {
+			autoSpaceTwoCjk = false;
+			return;
+		}
+		const text = (ref.textContent ?? "").trim();
+		autoSpaceTwoCjk = /^[\u4e00-\u9fa5]{2}$/.test(text);
+	});
 
 	const restriction = $derived((disabledReason ?? "").trim());
 	const isDisabled = $derived(Boolean(disabled || loading || restriction));
@@ -121,14 +157,6 @@
 			? "rounded-full px-4"
 			: shape === "circle"
 				? "rounded-full p-0 aspect-square justify-center"
-				: ""
-	);
-
-	const statusClasses = $derived(
-		status === "warning"
-			? "border-warning text-warning hover:bg-warning/10"
-			: status === "success"
-				? "border-success text-success hover:bg-success/10"
 				: ""
 	);
 
@@ -152,11 +180,11 @@
 			data-shape={shape || undefined}
 			data-status={status !== "normal" ? status : undefined}
 			data-loading={loading ? "true" : undefined}
+			data-auto-space={autoSpaceTwoCjk ? "true" : undefined}
 			class={cn(
 				resolveButtonVariants({ variant, size }),
 				isFullWidth && "w-full",
 				shapeClasses,
-				statusClasses,
 				className
 			)}
 			href={isDisabled ? undefined : href}
@@ -175,10 +203,19 @@
 				restProps.onclick?.(event);
 			}}
 		>
-			{#if loading}
-				<Loader2 class={cn("animate-spin shrink-0", size === "xs" || size === "icon-xs" ? "size-3 mr-1" : "size-3.5 mr-1.5")} aria-hidden="true" />
+			{#if loading && iconPosition === "start"}
+				<Loader2 class={cn("animate-spin shrink-0", size === "xs" || size === "icon-xs" ? "size-3" : "size-3.5")} aria-hidden="true" />
+			{:else if icon && iconPosition === "start"}
+				<span class="svadmin-button__icon inline-flex shrink-0 items-center" aria-hidden="true">{@render icon()}</span>
 			{/if}
-			{@render children?.()}
+			{#if !(loading && loadingFixedWidth && !children)}
+				{@render children?.()}
+			{/if}
+			{#if loading && iconPosition === "end"}
+				<Loader2 class={cn("animate-spin shrink-0", size === "xs" || size === "icon-xs" ? "size-3" : "size-3.5")} aria-hidden="true" />
+			{:else if icon && iconPosition === "end"}
+				<span class="svadmin-button__icon inline-flex shrink-0 items-center" aria-hidden="true">{@render icon()}</span>
+			{/if}
 		</a>
 	{:else}
 		<button
@@ -189,11 +226,11 @@
 			data-shape={shape || undefined}
 			data-status={status !== "normal" ? status : undefined}
 			data-loading={loading ? "true" : undefined}
+			data-auto-space={autoSpaceTwoCjk ? "true" : undefined}
 			class={cn(
 				resolveButtonVariants({ variant, size }),
 				isFullWidth && "w-full",
 				shapeClasses,
-				statusClasses,
 				className
 			)}
 			type={htmlType}
@@ -202,10 +239,17 @@
 			aria-describedby={describedBy}
 			{...restProps}
 		>
-			{#if loading}
-				<Loader2 class={cn("animate-spin shrink-0", size === "xs" || size === "icon-xs" ? "size-3 mr-1" : "size-3.5 mr-1.5")} aria-hidden="true" />
+			{#if loading && iconPosition === "start"}
+				<Loader2 class={cn("animate-spin shrink-0", size === "xs" || size === "icon-xs" ? "size-3" : "size-3.5")} aria-hidden="true" />
+			{:else if icon && iconPosition === "start"}
+				<span class="svadmin-button__icon inline-flex shrink-0 items-center" aria-hidden="true">{@render icon()}</span>
 			{/if}
 			{@render children?.()}
+			{#if loading && iconPosition === "end"}
+				<Loader2 class={cn("animate-spin shrink-0", size === "xs" || size === "icon-xs" ? "size-3" : "size-3.5")} aria-hidden="true" />
+			{:else if icon && iconPosition === "end"}
+				<span class="svadmin-button__icon inline-flex shrink-0 items-center" aria-hidden="true">{@render icon()}</span>
+			{/if}
 		</button>
 	{/if}
 {/snippet}

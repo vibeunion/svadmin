@@ -182,9 +182,18 @@
     >
       <span class="svadmin-rate__star-wrapper">
         {#if character}
-          <span class={cn('svadmin-rate__character', isFilled ? 'text-warning' : 'text-muted-foreground')}>
-            {@render character({ index, value: rating })}
-          </span>
+          {#if isHalf}
+            <span class="svadmin-rate__half svadmin-rate__character text-warning" aria-hidden="true">
+              {@render character({ index, value: rating })}
+            </span>
+            <span class="svadmin-rate__character text-muted-foreground">
+              {@render character({ index, value: rating })}
+            </span>
+          {:else}
+            <span class={cn('svadmin-rate__character', isFilled ? 'text-warning' : 'text-muted-foreground')}>
+              {@render character({ index, value: rating })}
+            </span>
+          {/if}
         {:else if isHalf}
           <span class="svadmin-rate__half" aria-hidden="true">
             <Star fill="currentColor" size={starIconSize} />

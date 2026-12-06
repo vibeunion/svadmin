@@ -165,7 +165,7 @@
   <!-- 命令面板浮窗 -->
   <div
     class={cn(
-      'fixed left-1/2 top-[16%] -translate-x-1/2 z-50 w-full max-w-2xl rounded-2xl border border-border bg-card text-foreground shadow-2xl overflow-hidden flex flex-col animate-in fade-in-0 zoom-in-95 duration-150',
+      'fixed left-1/2 top-[16%] -translate-x-1/2 z-50 w-full max-w-2xl rounded-md border border-border bg-card text-foreground shadow-2xl overflow-hidden flex flex-col animate-in fade-in-0 zoom-in-95 duration-150',
       className
     )}
     role="dialog"
@@ -236,7 +236,7 @@
           <button
             type="button"
             class={cn(
-              'w-full flex items-center justify-between p-2.5 rounded-xl text-left transition-colors',
+              'w-full flex items-center justify-between p-2.5 rounded-md text-left transition-colors',
               isSelected ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50 text-foreground'
             )}
             onmouseenter={() => (selectedIndex = idx)}

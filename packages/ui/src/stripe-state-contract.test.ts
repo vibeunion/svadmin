@@ -5,7 +5,13 @@ import { describe, expect, it } from 'vitest';
 import postcss from 'postcss';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
-const css = readFileSync(resolve(currentDir, 'app.css'), 'utf8');
+const css = [
+  'app.css',
+  'styles/tokens.css',
+  'styles/base.css',
+  'styles/primitives.css',
+  'styles/legacy-components.css',
+].map((file) => readFileSync(resolve(currentDir, file), 'utf8')).join('\n');
 const root = postcss.parse(css);
 const stripe = '.layout-clean-flat[data-theme="default"]';
 

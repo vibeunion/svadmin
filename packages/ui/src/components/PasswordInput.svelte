@@ -11,6 +11,7 @@
 
   interface Props {
     id: string;
+    name?: string | undefined;
     label?: string;
     value?: string;
     defaultValue?: string;
@@ -28,10 +29,12 @@
     ariaInvalid?: 'true' | 'false' | undefined;
     ariaDescribedby?: string | undefined;
     onvisibilitychange?: (visible: boolean) => void;
+    onchange?: (value: string) => void;
   }
 
   let {
     id,
+    name,
     label = 'Password',
     defaultValue = '',
     value = $bindable(untrack(() => defaultValue)),
@@ -49,6 +52,7 @@
     ariaInvalid,
     ariaDescribedby,
     onvisibilitychange,
+    onchange,
   }: Props = $props();
 
   let internalVisibility = $state(untrack(() => defaultVisibility));
@@ -105,9 +109,11 @@
     <Lock class="svadmin-password-input__icon" data-svadmin-password-icon aria-hidden="true" />
     <Input
       {id}
+      {...(name ? { name } : {})}
       type={isVisible ? 'text' : 'password'}
       {placeholder}
       bind:value
+      oninput={(e) => onchange?.((e.target as HTMLInputElement).value)}
       class="svadmin-password-input__control"
       data-svadmin-password-control
       {autocomplete}

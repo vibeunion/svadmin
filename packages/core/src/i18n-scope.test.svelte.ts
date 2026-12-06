@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import I18nScopeTestHost from './i18n-scope.test-host.svelte';
+import I18nScopeTestHost from './__fixtures__/i18n-scope.test-host.svelte';
 import {
   createI18nScope,
   getLocale,

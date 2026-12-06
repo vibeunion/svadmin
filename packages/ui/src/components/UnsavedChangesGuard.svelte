@@ -2,6 +2,9 @@
   import { AlertTriangle, X } from '@lucide/svelte';
   import { onDestroy, type Snippet } from 'svelte';
   import { cn } from '../utils.js';
+  import { useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
+  import { componentText } from './component-messages.js';
   import { useUnsavedChanges } from './useUnsavedChanges.svelte.js';
 
   export interface UnsavedChangesGuardProps {
@@ -42,6 +45,10 @@
     children,
     modal,
   }: UnsavedChangesGuardProps = $props();
+
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const closeLabel = $derived(componentText(i18n, hasComponentConfig() ? config.locale : i18n.locale, 'common.close', config.localeMessages));
 
   const guard = useUnsavedChanges({
     isDirty: () => isDirty,
@@ -108,7 +115,7 @@
               type="button"
               onclick={guard.cancel}
               class="flex h-7 w-7 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-              aria-label="Close"
+              aria-label={closeLabel}
             >
               <X class="h-4 w-4" />
             </button>

@@ -18,7 +18,7 @@ import type { AuthProvider, AuthActionResult } from '@svadmin/core';
 import type { InfiniteState } from './infinite-contract.test.types';
 import type { ReadState } from '../../../core/src/query-source.test.types';
 import type { SelectState } from './select-contract.test.types';
-import QueryHost from '../../../core/src/query-source.test-host.svelte';
+import QueryHost from '../../../core/src/__fixtures__/query-source.test-host.svelte';
 import SelectHost from './select-contract.test-host.svelte';
 import Host from './infinite-contract.test-host.svelte';
 
@@ -408,7 +408,7 @@ describe('contract-bound infinite lists', () => {
     const components = [
       ...['InfiniteList.svelte', 'infinite-contract.test-host.svelte', 'infinite-contract.test-probe.svelte',
         'select-contract.test-host.svelte', 'select-contract.test-probe.svelte', 'ComboboxField.svelte'].map(file => resolve(directory, file)),
-      ...['query-source.test-host.svelte', 'query-source.test-probe.svelte'].map(file => resolve(core, file)),
+      ...['query-source.test-host.svelte', 'query-source.test-probe.svelte'].map(file => resolve(core, '__fixtures__', file)),
     ];
     const virtual = new Map(components.map(filename =>
       [`${filename}.tsx`, svelte2tsx(readFileSync(filename, 'utf8'), { filename, isTsFile: true, mode: 'ts' }).code]));

@@ -109,14 +109,14 @@
 <div
   data-svadmin-component="SqlConsole"
   class={cn(
-    'w-full rounded-2xl border border-border bg-card text-card-foreground shadow-xs p-6 space-y-4 flex flex-col text-xs',
+    'w-full rounded-md border border-border bg-card text-card-foreground shadow-xs p-6 space-y-4 flex flex-col text-xs',
     className,
   )}
 >
   <!-- Header Bar -->
   <div class="flex items-center justify-between border-b border-border/70 pb-4">
     <div class="flex items-center gap-2.5">
-      <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/20">
+      <div class="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary border border-primary/20">
         <Terminal class="h-5 w-5" />
       </div>
       <div>
@@ -156,7 +156,7 @@
         rows="4"
         placeholder="SELECT ... FROM ... WHERE ...;"
         class={cn(
-          'w-full rounded-xl border p-3 font-mono text-xs text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+          'w-full rounded-md border p-3 font-mono text-xs text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
           isDestructive ? 'border-destructive bg-destructive/5' : 'border-input bg-muted/20',
         )}
       ></textarea>
@@ -222,7 +222,7 @@
       </div>
 
       <!-- Results Data Grid -->
-      <div class="rounded-xl border border-border overflow-x-auto">
+      <div class="rounded-md border border-border overflow-x-auto">
         <table class="w-full text-left text-xs border-collapse">
           <thead class="bg-muted/40 border-b border-border font-semibold text-muted-foreground">
             <tr>

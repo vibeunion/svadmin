@@ -191,4 +191,45 @@ describe('inferFromOpenAPI',() => {
     const resources=inferFromOpenAPI({});
     expect(resources.length).toBe(0);
   });
+
+  test('supports Swagger 2.0 definitions, allOf composition, oneOf/anyOf unions, and cyclic refs', () => {
+    const swaggerSpec = {
+      swagger: '2.0',
+      paths: {
+        '/api/invoices': { get: {}, post: {} },
+      },
+      definitions: {
+        AuditStamped: {
+          type: 'object',
+          required: ['createdBy'],
+          properties: {
+            createdBy: { type: 'string' },
+          },
+        },
+        Invoice: {
+          allOf: [
+            { $ref: '#/definitions/AuditStamped' },
+            {
+              type: 'object',
+              required: ['code', 'total'],
+              properties: {
+                id: { type: 'string' },
+                code: { type: 'string' },
+                total: { type: 'number' },
+                channel: { oneOf: [{ type: 'null' }, { type: 'string', enum: ['web', 'pos'] }] },
+                parent: { $ref: '#/definitions/Invoice' },
+              },
+            },
+          ],
+        },
+      },
+    };
+    const resources = inferFromOpenAPI(swaggerSpec);
+    const invoice = requireValue(resources.find((r) => r.name === 'invoices'));
+    expect(invoice.canCreate).toBe(true);
+    expect(invoice.fields.find((f) => f.key === 'createdBy')?.required).toBe(true);
+    expect(invoice.fields.find((f) => f.key === 'code')?.required).toBe(true);
+    expect(invoice.fields.find((f) => f.key === 'channel')?.type).toBe('select');
+    expect(invoice.fields.some((f) => f.key === 'parent')).toBe(true);
+  });
 });

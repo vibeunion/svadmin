@@ -6,7 +6,7 @@
   import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
   import { componentText, resolveComponentLocale } from './component-messages.js';
 
-  export type QRCodeStatus = 'normal' | 'loading' | 'expired' | 'scanned';
+  export type QRCodeStatus = 'normal' | 'active' | 'loading' | 'expired' | 'scanned';
 
   /**
    * Renders a QR code from the Svelte ecosystem `qrcode` package as a crisp
@@ -28,6 +28,7 @@
     /** Quiet-zone width in modules. Keep at least 4 for reliable scanning. */
     margin?: number;
     errorCorrectionLevel?: 'L' | 'M' | 'Q' | 'H';
+    errorLevel?: 'L' | 'M' | 'Q' | 'H';
     /** Module color; defaults to the semantic foreground token. */
     color?: string;
     /** Background color; defaults to the semantic background token. */
@@ -55,6 +56,7 @@
     iconSize,
     margin = 4,
     errorCorrectionLevel = 'M',
+    errorLevel,
     color = 'var(--foreground, black)',
     background = 'var(--background, white)',
     status = 'normal',
@@ -89,10 +91,12 @@
   const centerIcon = $derived(image ?? icon);
   const effectiveIconSize = $derived(iconSize ?? Math.round(size / 4.5));
 
-  const matrix = $derived.by(() => {
+    const effectiveStatus = $derived(status === 'active' ? 'normal' : status);
+    const resolvedErrorLevel = $derived(errorLevel ?? errorCorrectionLevel);
+    const matrix = $derived.by(() => {
     if (!value) return null;
     try {
-      const qr = QRCodeLib.create(value, { errorCorrectionLevel });
+      const qr = QRCodeLib.create(value, { errorCorrectionLevel: resolvedErrorLevel });
       const moduleCount = qr.modules.size;
       const data = qr.modules.data;
       const total = moduleCount + margin * 2;
@@ -112,7 +116,7 @@
 <figure
   class={cn('svadmin-qr-code relative', !bordered && 'border-0 p-0 bg-transparent', className)}
   data-slot="qr-code"
-  data-status={status}
+  data-status={effectiveStatus}
   data-bordered={bordered}
 >
   {#if matrix}
@@ -129,7 +133,7 @@
         <rect width={matrix.total} height={matrix.total} fill={background} />
         <path d={matrix.path} fill={color} />
       </svg>
-      {#if centerIcon && status === 'normal'}
+      {#if centerIcon && effectiveStatus === 'normal'}
         <img
           src={centerIcon}
           alt=""
@@ -138,16 +142,16 @@
         />
       {/if}
     </div>
-    {#if status !== 'normal'}
+    {#if effectiveStatus !== 'normal'}
       <div
         class="svadmin-qr-code__mask"
         data-slot="qr-code-mask"
-        data-status={status}
+        data-status={effectiveStatus}
       >
-        {#if status === 'loading'}
+        {#if effectiveStatus === 'loading'}
           <Loader2 class="animate-spin text-primary size-7" />
           {#if statusText}<span class="svadmin-qr-code__status-text">{statusText}</span>{/if}
-        {:else if status === 'expired'}
+        {:else if effectiveStatus === 'expired'}
           <p class="svadmin-qr-code__status-text">{statusText ?? copy.expired}</p>
           <button
             type="button"
@@ -158,7 +162,7 @@
             <RefreshCw size={12} />
             <span>{copy.refresh}</span>
           </button>
-        {:else if status === 'scanned'}
+        {:else if effectiveStatus === 'scanned'}
           <CheckCircle2 class="text-success size-7" />
           <p class="svadmin-qr-code__status-text">{statusText ?? copy.scanned}</p>
         {/if}

@@ -108,7 +108,7 @@
 </script>
 
 <div
-  class="w-full flex flex-col gap-6 p-6 bg-background text-foreground rounded-xl border border-border shadow-sm {className}"
+  class="w-full flex flex-col gap-6 p-6 bg-background text-foreground rounded-md border border-border shadow-sm {className}"
   data-svadmin-component="SensitiveWordAuditor"
   data-svadmin-resource="content_moderation"
 >
@@ -141,7 +141,7 @@
   </div>
 
   <!-- Live Content Moderation Sandbox -->
-  <div class="p-5 rounded-xl border border-border bg-card flex flex-col gap-4 shadow-sm">
+  <div class="p-5 rounded-md border border-border bg-card flex flex-col gap-4 shadow-sm">
     <div class="flex items-center justify-between">
       <div class="flex items-center gap-2">
         <span class="text-sm font-bold text-foreground">实时内容合规检测沙箱</span>
@@ -234,7 +234,7 @@
   </div>
 
   <!-- Word List Table -->
-  <div class="rounded-xl border border-border bg-card overflow-hidden text-xs">
+  <div class="rounded-md border border-border bg-card overflow-hidden text-xs">
     <table class="w-full border-collapse">
       <thead>
         <tr class="bg-muted/40 border-b border-border text-muted-foreground font-semibold">
@@ -296,7 +296,7 @@
   <!-- Add Word Modal -->
   {#if isAddOpen}
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div class="w-full max-w-md rounded-xl bg-card border border-border p-6 shadow-xl flex flex-col gap-4 text-foreground text-xs">
+      <div class="w-full max-w-md rounded-md bg-card border border-border p-6 shadow-xl flex flex-col gap-4 text-foreground text-xs">
         <div class="flex items-center justify-between pb-2 border-b border-border">
           <h3 class="font-bold text-sm text-foreground">添加敏感词条</h3>
           <button type="button" onclick={() => (isAddOpen = false)} class="text-muted-foreground hover:text-foreground">✕</button>

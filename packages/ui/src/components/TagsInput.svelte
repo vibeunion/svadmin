@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { X, CircleX } from '@lucide/svelte';
   import { cn } from '../utils.js';
 
@@ -9,6 +9,15 @@
     name?: string | undefined;
     placeholder?: string | undefined;
     separator?: string | undefined;
+    tokenSeparators?: string[] | undefined;
+    dragToSort?: boolean | undefined;
+    saveOnBlur?: boolean | undefined;
+    validate?: ((input: string, values: string[]) => boolean | string) | undefined;
+    renderTag?: Snippet<[{ value: string; index: number; closable: boolean; onClose: () => void }]>;
+    prefix?: string | Snippet | undefined;
+    suffix?: string | Snippet | undefined;
+    addBefore?: string | Snippet | undefined;
+    addAfter?: string | Snippet | undefined;
     maxItems?: number | undefined;
     maxTagCount?: number | undefined;
     allowClear?: boolean | undefined;
@@ -30,6 +39,15 @@
     name,
     placeholder = 'Add a tag',
     separator = ',',
+    tokenSeparators,
+    dragToSort = false,
+    saveOnBlur = false,
+    validate: validateTag,
+    renderTag,
+    prefix,
+    suffix,
+    addBefore,
+    addAfter,
     maxItems,
     maxTagCount,
     allowClear = false,
@@ -51,6 +69,8 @@
 
   let draft = $state('');
   let composing = $state(false);
+  let validationError = $state<string | null>(null);
+  let dragFromIndex = $state<number | null>(null);
   const displayedTags = $derived(maxTagCount !== undefined && maxTagCount >= 0 ? effectiveValue.slice(0, maxTagCount) : effectiveValue);
   const overflowCount = $derived(maxTagCount !== undefined && maxTagCount >= 0 ? Math.max(0, effectiveValue.length - maxTagCount) : 0);
 
@@ -68,17 +88,57 @@
     onchange?.(result);
   }
 
+  function splitByTokens(raw: string): string[] {
+    const seps = tokenSeparators && tokenSeparators.length > 0 ? tokenSeparators : [separator];
+    let list = [raw];
+    for (const sep of seps) {
+      if (!sep) continue;
+      list = list.flatMap((chunk) => chunk.split(sep));
+    }
+    return list.map((item) => item.trim()).filter(Boolean);
+  }
+
   function add(raw: string): void {
     if (isInteractiveDisabled) return;
-    const candidates = raw.split(separator).map(item => item.trim()).filter(Boolean);
+    const candidates = splitByTokens(raw);
     if (candidates.length === 0) return;
-    const available = maxItems === undefined ? candidates : candidates.slice(0, Math.max(0, maxItems - effectiveValue.length));
+    const accepted: string[] = [];
+    for (const candidate of candidates) {
+      if (validateTag) {
+        const res = validateTag(candidate, [...effectiveValue, ...accepted]);
+        if (res === false) {
+          validationError = 'Invalid tag';
+          continue;
+        }
+        if (typeof res === 'string') {
+          validationError = res;
+          continue;
+        }
+      }
+      validationError = null;
+      accepted.push(candidate);
+    }
+    if (accepted.length === 0) return;
+    const available = maxItems === undefined ? accepted : accepted.slice(0, Math.max(0, maxItems - effectiveValue.length));
     update([...effectiveValue, ...available]);
     draft = '';
   }
 
+  function handleReorderDrop(targetIndex: number): void {
+    if (!dragToSort || isInteractiveDisabled || dragFromIndex === null || dragFromIndex === targetIndex) {
+      dragFromIndex = null;
+      return;
+    }
+    const next = [...effectiveValue];
+    const [moved] = next.splice(dragFromIndex, 1);
+    if (moved !== undefined) next.splice(targetIndex, 0, moved);
+    dragFromIndex = null;
+    update(next);
+  }
+
   function clearAll(): void {
     if (isInteractiveDisabled) return;
+    validationError = null;
     update([]);
   }
 
@@ -89,7 +149,8 @@
 
   function handleKeydown(event: KeyboardEvent): void {
     if (isInteractiveDisabled || composing) return;
-    if (event.key === 'Enter' || event.key === separator) {
+    const activeSeps = tokenSeparators && tokenSeparators.length > 0 ? tokenSeparators : [separator];
+    if (event.key === 'Enter' || activeSeps.includes(event.key)) {
       event.preventDefault();
       add(draft);
     } else if (event.key === 'Backspace' && draft === '' && effectiveValue.length > 0) {
@@ -99,31 +160,53 @@
   }
 </script>
 
+<div class={cn('inline-flex w-full items-stretch', className)}>
+{#if addBefore}
+  <span class="inline-flex items-center rounded-s-sm border border-e-0 border-border bg-muted px-2 text-xs text-muted-foreground">
+    {#if typeof addBefore === 'string'}{addBefore}{:else}{@render addBefore()}{/if}
+  </span>
+{/if}
 <div
-  class={cn('svadmin-tags-input', className)}
-  data-invalid={invalid || status === 'error' ? 'true' : undefined}
+  class={cn('svadmin-tags-input flex-1')}
+  data-invalid={invalid || status === 'error' || validationError ? 'true' : undefined}
   data-status={status !== 'normal' ? status : undefined}
   data-size={size !== 'default' ? size : undefined}
   data-disabled={disabled ? 'true' : undefined}
   data-readonly={readonly ? 'true' : undefined}
 >
+  {#if prefix}
+    <span class="inline-flex items-center px-1 text-xs text-muted-foreground">
+      {#if typeof prefix === 'string'}{prefix}{:else}{@render prefix()}{/if}
+    </span>
+  {/if}
   {#if name}
     {#each effectiveValue as tag (tag)}
       <input type="hidden" {name} value={tag} {disabled} />
     {/each}
   {/if}
   {#each displayedTags as tag, index (tag)}
-    <span class="svadmin-tags-input__tag">
-      <span>{tag}</span>
-      <button
-        type="button"
-        aria-label={`Remove ${tag}`}
-        disabled={isInteractiveDisabled}
-        onclick={() => remove(index)}
+    {#if renderTag}
+      {@render renderTag({ value: tag, index, closable: !isInteractiveDisabled, onClose: () => remove(index) })}
+    {:else}
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <span
+        class="svadmin-tags-input__tag"
+        draggable={dragToSort && !isInteractiveDisabled ? 'true' : undefined}
+        ondragstart={() => { if (dragToSort && !isInteractiveDisabled) dragFromIndex = index; }}
+        ondragover={(e) => { if (dragToSort && !isInteractiveDisabled) e.preventDefault(); }}
+        ondrop={(e) => { if (dragToSort && !isInteractiveDisabled) { e.preventDefault(); handleReorderDrop(index); } }}
       >
-        <X size={12} aria-hidden="true" />
-      </button>
-    </span>
+        <span>{tag}</span>
+        <button
+          type="button"
+          aria-label={`Remove ${tag}`}
+          disabled={isInteractiveDisabled}
+          onclick={() => remove(index)}
+        >
+          <X size={12} aria-hidden="true" />
+        </button>
+      </span>
+    {/if}
   {/each}
   {#if overflowCount > 0}
     <span class="svadmin-tags-input__tag svadmin-tags-input__tag--overflow" title={effectiveValue.slice(maxTagCount).join(", ")}>
@@ -137,9 +220,10 @@
     readonly={readonly}
     required={required && effectiveValue.length === 0}
     aria-label={ariaLabel}
-    aria-invalid={invalid || status === 'error' || undefined}
+    aria-invalid={invalid || status === 'error' || Boolean(validationError) || undefined}
     aria-describedby={describedby}
-    oninput={(event) => { draft = (event.currentTarget as HTMLInputElement).value; }}
+    oninput={(event) => { draft = (event.currentTarget as HTMLInputElement).value; validationError = null; }}
+    onblur={() => { if (saveOnBlur && draft.trim()) add(draft); }}
     onkeydown={handleKeydown}
     oncompositionstart={() => { composing = true; }}
     oncompositionend={(event) => { composing = false; draft = (event.currentTarget as HTMLInputElement).value; }}
@@ -154,6 +238,17 @@
       <CircleX size={12} aria-hidden="true" />
     </button>
   {/if}
+  {#if suffix}
+    <span class="inline-flex items-center px-1 text-xs text-muted-foreground">
+      {#if typeof suffix === 'string'}{suffix}{:else}{@render suffix()}{/if}
+    </span>
+  {/if}
+</div>
+{#if addAfter}
+  <span class="inline-flex items-center rounded-e-sm border border-s-0 border-border bg-muted px-2 text-xs text-muted-foreground">
+    {#if typeof addAfter === 'string'}{addAfter}{:else}{@render addAfter()}{/if}
+  </span>
+{/if}
 </div>
 
 <style>

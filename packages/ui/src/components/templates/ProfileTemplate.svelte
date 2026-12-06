@@ -14,17 +14,28 @@
   }
 
   let { title, description, actions, profile, activity, projects, pageId = 'profile', width = 'wide' }: Props = $props();
-  const secondary = $derived(activity ?? projects);
+  const hasSecondary = $derived(Boolean(activity || projects));
 </script>
+
+{#snippet secondaryContent()}
+  <div class="svadmin-template-stack">
+    {#if activity}{@render activity()}{/if}
+    {#if projects}{@render projects()}{/if}
+  </div>
+{/snippet}
 
 <TemplatePageShell
   {title}
   {...(description ? { description } : {})}
   {...(actions ? { actions } : {})}
   primary={profile}
-  {...(secondary ? { secondary } : {})}
+  {...(hasSecondary ? { secondary: secondaryContent } : {})}
   {pageId}
   {width}
   primaryLabel="Profile"
   secondaryLabel="Activity"
 />
+
+<style>
+  .svadmin-template-stack { display: grid; gap: var(--svadmin-space-4); min-width: 0; }
+</style>

@@ -21,8 +21,10 @@
     successText?: string | undefined;
     failText?: string | undefined;
     disabled?: boolean | undefined;
+    verified?: boolean | undefined;
     class?: string | undefined;
     onsuccess?: ((result: SliderCaptchaResult) => void) | undefined;
+    onverify?: ((verified: boolean) => void) | undefined;
     onfail?: (() => void) | undefined;
     onrefresh?: (() => void) | undefined;
   }
@@ -39,8 +41,10 @@
     successText,
     failText,
     disabled = false,
+    verified = $bindable(false),
     class: className = '',
     onsuccess,
+    onverify,
     onfail,
     onrefresh,
   }: SliderCaptchaProps = $props();
@@ -154,6 +158,10 @@
       resetTimer = null;
     }
     status = 'idle';
+    if (verified) {
+      verified = false;
+      onverify?.(false);
+    }
     currentX = 0;
     isDragging = false;
     isShaking = false;
@@ -264,6 +272,8 @@
 
     if (isDistanceValid && isTimeValid && isHumanValid) {
       status = 'success';
+      verified = true;
+      onverify?.(true);
       const token = `sc_${Math.random().toString(36).substring(2, 10)}_${Date.now()}`;
       onsuccess?.({ token, elapsedMs });
     } else {

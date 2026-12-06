@@ -6,7 +6,10 @@ import AdvancedDetailTemplate from './AdvancedDetailTemplate.svelte';
 import AdvancedFormTemplate from './AdvancedFormTemplate.svelte';
 import AnalysisTemplate from './AnalysisTemplate.svelte';
 import BasicDetailTemplate from './BasicDetailTemplate.svelte';
+import BasicFormTemplate from './BasicFormTemplate.svelte';
+import BasicListTemplate from './BasicListTemplate.svelte';
 import CardListTemplate from './CardListTemplate.svelte';
+import SearchListTemplate from './SearchListTemplate.svelte';
 import ExceptionTemplate from './ExceptionTemplate.svelte';
 import GroupFormTemplate from './GroupFormTemplate.svelte';
 import MonitorTemplate from './MonitorTemplate.svelte';
@@ -58,6 +61,18 @@ describe('page templates', () => {
 
     render(CardListTemplate, { props: { title: 'Card list', items: body } });
     heading('Card list');
+    cleanup();
+
+    render(BasicListTemplate, { props: { title: 'Basic list', items: body } });
+    heading('Basic list');
+    cleanup();
+
+    render(SearchListTemplate, { props: { title: 'Search list', filters: body, items: body } });
+    heading('Search list');
+    cleanup();
+
+    render(BasicFormTemplate, { props: { title: 'Basic form', form: body } });
+    heading('Basic form');
     cleanup();
 
     render(GroupFormTemplate, { props: { title: 'Group form', form: body } });

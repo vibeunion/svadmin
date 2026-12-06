@@ -100,7 +100,7 @@
     <!-- Modal Container -->
     <div
       class={cn(
-        'relative z-10 w-full max-w-lg rounded-2xl border border-border bg-card text-card-foreground shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150',
+        'relative z-10 w-full max-w-lg rounded-md border border-border bg-card text-card-foreground shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150',
         className,
       )}
     >
@@ -130,7 +130,7 @@
       <!-- Features Cards Stack -->
       <div class="max-h-80 overflow-y-auto p-5 space-y-2.5">
         {#each features as feat (feat.id)}
-          <div class="flex items-start gap-3 rounded-xl border border-border/70 bg-muted/20 p-3 hover:bg-muted/40 transition-colors">
+          <div class="flex items-start gap-3 rounded-md border border-border/70 bg-muted/20 p-3 hover:bg-muted/40 transition-colors">
             <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary border border-primary/20 mt-0.5">
               <Zap class="h-3.5 w-3.5" />
             </div>

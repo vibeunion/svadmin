@@ -11,6 +11,7 @@
 	import X from "@lucide/svelte/icons/x";
 	import { CheckCircle2, CircleAlert, Info, TriangleAlert } from "@lucide/svelte";
 	import type { Snippet } from "svelte";
+	import { useComponentConfig } from "../../component-config.js";
 
 	type Props = WithElementRef<HTMLAttributes<HTMLDivElement>> & {
 		variant?: AlertVariantValue;
@@ -44,7 +45,7 @@
 		closeElement,
 		title,
 		content,
-		showIcon = false,
+		showIcon: showIconProp,
 		banner = false,
 		action,
 		icon,
@@ -55,9 +56,12 @@
 		...restProps
 	}: Props = $props();
 
+	const componentConfig = useComponentConfig();
+	const alertDefaults = $derived(componentConfig.componentDefaults['Alert'] ?? {});
+	const showIcon = $derived(showIconProp ?? alertDefaults.showIcon ?? false);
 	let innerDismissed = $state(false);
 	const effectiveVisible = $derived(visible !== undefined ? visible : (!innerDismissed && (defaultVisible ?? true)));
-	const closable = $derived(closableProp ?? Boolean(closeText || closeElement));
+	const closable = $derived(closableProp ?? alertDefaults.closable ?? Boolean(closeText || closeElement));
 
 	const variant = $derived.by<AlertVariantValue>(() => {
 		if (variantProp) return variantProp;

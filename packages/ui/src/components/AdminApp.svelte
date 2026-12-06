@@ -13,20 +13,10 @@
     readonly access?: CustomRouteAccessConfig | false;
   }
 
-  const loadPublicProfilePage = () => import('./profile/PublicProfilePage.svelte');
-  const loadGetStartedPage = () => import('./account/GetStartedPage.svelte');
-  const loadUserProfilePage = () => import('./account/UserProfilePage.svelte');
-  const loadCompanyProfilePage = () => import('./account/CompanyProfilePage.svelte');
-  const loadSettingsPlainPage = () => import('./account/SettingsPlainPage.svelte');
-  const loadSettingsSidebarPage = () => import('./account/SettingsSidebarPage.svelte');
-  const loadSettingsEnterprisePage = () => import('./account/SettingsEnterprisePage.svelte');
-  const loadImportMembersPage = () => import('./account/ImportMembersPage.svelte');
-  const loadMembersStarterPage = () => import('./account/MembersStarterPage.svelte');
-  const loadTeamMembersPage = () => import('./account/TeamMembersPage.svelte');
-  const loadSecurityLogPage = () => import('./account/SecurityLogPage.svelte');
-  const loadUserCardsNFTPage = () => import('./network/UserCardsNFTPage.svelte');
-  const loadTeamCrewTablePage = () => import('./network/TeamCrewTablePage.svelte');
   const loadTwoFactorAuthPage = () => import('./TwoFactorAuthPage.svelte');
+  const loadRegisterPage = () => import('./RegisterPage.svelte');
+  const loadForgotPasswordPage = () => import('./ForgotPasswordPage.svelte');
+  const loadUpdatePasswordPage = () => import('./UpdatePasswordPage.svelte');
 </script>
 
 <script lang="ts">
@@ -36,7 +26,7 @@
 
   // Auto-inject design tokens so consumers don't need to manually import
   import '../app.css';
-  import { onDestroy, onMount, untrack, type Component, type Snippet } from 'svelte';
+  import { onDestroy, onMount, setContext, untrack, type Component, type Snippet } from 'svelte';
   import type {
     AccessControlProvider,
     AgentProvider,
@@ -55,6 +45,7 @@
     ResourceDefinition,
     RouterProvider,
     SessionProvider,
+    StorageProvider,
     TaskProvider,
     TenantAdapter,
     TenantContext,
@@ -67,40 +58,40 @@
     createI18nScope,
     provideAdminContext,
     provideI18nScope,
+    provideInitialState,
     registerThemeOwner,
     unregisterThemeOwner,
     updateThemeOwner,
   } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { isRtlLocale, loadLocalePack } from '@svadmin/core/locales/loader';
   import { QueryClient, QueryClientProvider, type DefaultOptions } from '@tanstack/svelte-query';
   import { setComponentRegistry, type ComponentRegistry } from '../component-registry.svelte.js';
   import Layout, { type LayoutAIAssistantProps } from './Layout.svelte';
   import AutoTable from './LazyAutoTable.svelte';
-  import ResourceOverview from './ResourceOverview.svelte';
-  import DataState from './content/DataState.svelte';
-  import { parseContractRouteId } from '@svadmin/core/schema';
   import { matchRoute } from '@svadmin/core/router';
   import { resolveAdminThemeConfig } from '../default-theme.js';
   import AutoForm from './LazyAutoForm.svelte';
   import ShowPage from './LazyShowPage.svelte';
   import Toast from './Toast.svelte';
   import NotificationHost from './NotificationHost.svelte';
-  import LoginPage from './LoginPage.svelte';
-  import RegisterPage from './RegisterPage.svelte';
-  import ForgotPasswordPage from './ForgotPasswordPage.svelte';
-  import UpdatePasswordPage from './UpdatePasswordPage.svelte';
+  import ConfirmDialogHost from './ConfirmDialogHost.svelte';
+  import AdminLockController from './AdminLockController.svelte';
+  import { filterAccessibleMenuTree } from './admin-menu-loader.js';
+  import { applyInitialUiPreferences, type UiPreferences } from '../ui-preferences.svelte.js';
+  import LoginPage from './LazyLoginPage.svelte';
   import ConfigErrorScreen from './ConfigErrorScreen.svelte';
   import Sidebar from './Sidebar.svelte';
   import Header from './Header.svelte';
   import TaskQueueDrawer from './LazyTaskQueueDrawer.svelte';
-  import SettingsPage from './LazySettingsPage.svelte';
   import ErrorPage from './ErrorPage.svelte';
   import SystemPageShell from './SystemPageShell.svelte';
   import LazyPage from './LazyPage.svelte';
-  import ResourceAccessGuard from './ResourceAccessGuard.svelte';
-  import RouteAccessGuard from './RouteAccessGuard.svelte';
-  import { resolveCustomRouteAccess } from './custom-route-access.js';
+  import AdminAppRouteOutlet from './AdminAppRouteOutlet.svelte';
+  import { resolveAdminDocumentTitle } from './admin-route-helpers.js';
   import { bindNotificationRoot, provideNotificationController } from '../notifications.svelte.js';
+  import { provideNotificationInbox } from './notification-inbox.svelte.js';
+  import { bindConfirmDialogRoot, provideConfirmDialogController } from '../confirm-dialog.svelte.js';
   import { Button } from './ui/button/index.js';
   import { Input } from './ui/input/index.js';
   import { Badge } from './ui/badge/index.js';
@@ -136,6 +127,8 @@
     identityGovernanceProvider?: IdentityGovernanceProvider;
     sessionProvider?: SessionProvider;
     credentialProvider?: CredentialProvider;
+    storageProvider?: StorageProvider;
+    getInitialState?: () => Promise<Record<string, unknown>> | Record<string, unknown>;
     /** Request/tree-scoped tenant. Tenant identifiers are never rendered by DevTools. */
     tenant?: TenantContext;
     resources: ResourceDefinition[];
@@ -162,7 +155,15 @@
       identifier?: string;
       password?: string;
       hint?: string;
+      layout?: 'centered' | 'split';
+      brandTitle?: string;
+      brandDescription?: string;
+      showRememberMe?: boolean;
     };
+    loginLayout?: 'centered' | 'split';
+    loginBrandTitle?: string;
+    loginBrandDescription?: string;
+    loginProps?: Record<string, unknown>;
     /** Override default components via DI */
     components?: Partial<ComponentRegistry>;
     /** Resource-specific page overrides while keeping svadmin defaults as fallback. */
@@ -185,6 +186,23 @@
     queryClient?: QueryClient;
     /** Optional TanStack Query default options override when QueryClient is not supplied. */
     queryClientDefaultOptions?: DefaultOptions;
+    footer?: Snippet | boolean;
+    watermark?: string | boolean;
+    showTabs?: boolean;
+    keepAliveTabs?: boolean;
+    showFullscreen?: boolean;
+    searchableSidebar?: boolean;
+    initialPreferences?: Partial<UiPreferences>;
+    menuLoader?: () => Promise<MenuItem[]> | MenuItem[];
+    enableLockScreen?: boolean;
+    lockIdleMinutes?: number;
+    onUnlock?: (password: string) => Promise<boolean> | boolean;
+    /** Isolate runtime errors inside routed views without unmounting the shell (default true). */
+    isolateRouteErrors?: boolean;
+    routeErrorFallback?: Snippet<[{ error: Error; reset: () => void }]>;
+    menuHeader?: Snippet<[{ collapsed: boolean }]>;
+    menuFooter?: Snippet<[{ collapsed: boolean }]>;
+    headerActions?: Snippet;
   }
 
   let {
@@ -208,6 +226,8 @@
     identityGovernanceProvider,
     sessionProvider,
     credentialProvider,
+    storageProvider,
+    getInitialState,
     tenant,
     resources,
     locale = $bindable(),
@@ -224,6 +244,10 @@
     onnotificationopen,
     loginPage,
     loginDefaults,
+    loginLayout,
+    loginBrandTitle,
+    loginBrandDescription,
+    loginProps,
     components: userComponents,
     resourcePages,
     menu,
@@ -232,12 +256,31 @@
     routeMode,
     queryClient: providedQueryClient,
     queryClientDefaultOptions,
+    footer,
+    watermark,
+    showTabs,
+    keepAliveTabs,
+    showFullscreen,
+    searchableSidebar,
+    initialPreferences,
+    menuLoader,
+    enableLockScreen = false,
+    lockIdleMinutes = 0,
+    onUnlock,
+    isolateRouteErrors = true,
+    routeErrorFallback,
+    menuHeader,
+    menuFooter,
+    headerActions,
   }: Props = $props();
 
   // Default component registry
   const defaultComponents: ComponentRegistry = {
     Layout, Sidebar, Header,
-    LoginPage, AutoTable, AutoForm: AutoForm as unknown as ComponentRegistry['AutoForm'], ShowPage,
+    LoginPage: LoginPage as unknown as ComponentRegistry['LoginPage'],
+    AutoTable,
+    AutoForm: AutoForm as unknown as ComponentRegistry['AutoForm'],
+    ShowPage,
     TaskQueueDrawer, ErrorPage,
     Button, Input, Badge, Skeleton,
   };
@@ -361,7 +404,44 @@
     get tenant() { return tenant; },
   }));
   const adminContext = captureAdminContext();
+  const initialStateFetcher = untrack(() => getInitialState);
+  if (initialStateFetcher) {
+    provideInitialState(initialStateFetcher);
+  }
+  const initialStorageProvider = untrack(() => storageProvider);
+  if (initialStorageProvider) {
+    setContext('svadmin-storage-provider', initialStorageProvider);
+  }
+  const sharedInbox = provideNotificationInbox(untrack(() => notifications ?? []));
+  $effect(() => {
+    if (notifications) sharedInbox.setItems(notifications);
+  });
+  const effectiveKeepAliveTabs = $derived(keepAliveTabs ?? Boolean(showTabs));
   const appNotifications = provideNotificationController();
+  const appConfirmDialog = provideConfirmDialogController();
+  $effect.pre(() => { if (initialPreferences) applyInitialUiPreferences(initialPreferences); });
+  let screenLocked = $state(false);
+  let rawLoadedMenu = $state<MenuItem[] | undefined>(undefined);
+  let loadedMenu = $state<MenuItem[] | undefined>(undefined);
+  let menuLoading = $state(false);
+  let menuLoadEpoch = 0;
+  $effect(() => {
+    const loader = menuLoader;
+    const access = resolvedAccessControlProvider;
+    const epoch = ++menuLoadEpoch;
+    if (!loader) { rawLoadedMenu = undefined; loadedMenu = undefined; menuLoading = false; return; }
+    menuLoading = true;
+    Promise.resolve(loader())
+      .then((items) => {
+        if (epoch === menuLoadEpoch) rawLoadedMenu = items;
+        return filterAccessibleMenuTree(items, access);
+      })
+      .then((filtered) => { if (epoch === menuLoadEpoch) { loadedMenu = filtered; menuLoading = false; } })
+      .catch(() => { if (epoch === menuLoadEpoch) { rawLoadedMenu = []; loadedMenu = []; menuLoading = false; } });
+  });
+  const effectiveMenu = $derived(menu ?? loadedMenu);
+  // 直接 URL 权限检查保留未裁剪菜单（或静态菜单），防止仅隐藏菜单项导致漏掉权限继承。
+  const accessCheckMenu = $derived(menu ?? rawLoadedMenu ?? loadedMenu);
 
   // Context must be available synchronously to descendants during their first render.
   syncComponentRegistry();
@@ -387,7 +467,6 @@
     }
     return undefined;
   });
-  const resourceNames = $derived(new Set(resources.map((resource) => resource.name)));
   const isStandaloneTwoFactor = $derived(route === '/2fa' || route === '/authentication/branded/2fa');
   const standaloneErrorStatus = $derived.by((): '404' | '500' | undefined => {
     if (route === '/authentication/error-404' || route === '/404' || (route === '/:resource' && params['resource'] === '404')) return '404';
@@ -413,59 +492,23 @@
   );
   const renderedRoute = $derived(route);
   const renderedParams = $derived(params);
-  const renderedResourceName = $derived(renderedParams['resource']);
-  const renderedRecord = $derived.by(() => {
-    const id = renderedParams['id'];
-    const contract = resources.find(resource => resource.name === renderedResourceName)?.contract;
-    try {
-      return { id: id === undefined || !contract ? id : parseContractRouteId(contract, id), invalid: false };
-    } catch {
-      return { id: undefined, invalid: true };
-    }
-  });
-  const renderedHasRouteResource = $derived(renderedResourceName !== undefined && resourceNames.has(renderedResourceName));
-  const renderedResourcePages = $derived(renderedParams['resource'] ? resourcePages?.[renderedParams['resource']] : undefined);
-  const documentTitle = $derived.by(() => {
-    const resource = renderedParams['resource']
-      ? resources.find((candidate) => candidate.name === renderedParams['resource'])
-      : undefined;
-    let pageLabel: string;
-
-    if (resource) {
-      pageLabel = resource.label || resource.name;
-    } else if (customRouteMatch) {
-      pageLabel = customRouteMatch.candidate.title || customRouteMatch.candidate.path;
-    } else if (renderedRoute.startsWith('/settings') || renderedRoute === '/account/:tab') {
-      const tab = renderedParams['tab'] === 'api-keys'
-        ? 'api'
-        : renderedParams['tab'] === 'audit-logs'
-          ? 'audit'
-          : renderedParams['tab'] ?? 'profile';
-      const labels: Record<string, string> = {
-        profile: translation.t('settings.profile'),
-        appearance: translation.t('settings.appearance'),
-        notifications: translation.t('settings.notifications'),
-        security: translation.t('settings.security'),
-        roles: translation.t('settings.rolesAndPermissions'),
-        integrations: translation.t('settings.integrations'),
-        api: translation.t('settings.api'),
-        audit: translation.t('settings.auditLogs'),
-        about: translation.t('settings.about'),
-      };
-      pageLabel = labels[tab] ?? translation.t('settings.title');
-    } else if (renderedRoute === '/login') {
-      pageLabel = translation.t('auth.login');
-    } else if (renderedRoute === '/' || renderedRoute === '/inventory-dashboard') {
-      pageLabel = translation.t('common.dashboard');
-    } else {
-      pageLabel = translation.t('common.pageNotFound');
-    }
-
-    return pageLabel && pageLabel !== title ? `${pageLabel} - ${title}` : title;
-  });
+  const currentIsRtl = $derived(isRtlLocale(translation.locale));
+  const documentTitle = $derived(resolveAdminDocumentTitle({
+    route: renderedRoute,
+    path,
+    params: renderedParams,
+    resources,
+    customRouteMatch,
+    title,
+    t: translation.t,
+  }));
 
   $effect(() => {
-    if (typeof document !== 'undefined') document.title = documentTitle;
+    void loadLocalePack(translation.locale);
+    if (typeof document === 'undefined') return;
+    document.title = documentTitle;
+    document.documentElement.lang = translation.locale;
+    document.documentElement.dir = currentIsRtl ? 'rtl' : 'ltr';
   });
 
   async function navigateWithinApp(path: string, options?: { replaceState?: boolean }) {
@@ -588,7 +631,7 @@
 </script>
 
 <QueryClientProvider client={queryClient}>
-  <div class="svadmin-admin-app" style="display: contents" use:bindNotificationRoot={appNotifications}>
+  <div class="svadmin-admin-app" dir={currentIsRtl ? 'rtl' : undefined} style="display: contents" use:bindNotificationRoot={appNotifications} use:bindConfirmDialogRoot={appConfirmDialog}>
   {#if !resolvedDataProvider}
     <ConfigErrorScreen title="{title} — {translation.t('common.dataProviderRequired')}" />
   {:else if !authChecked || authProviderPending}
@@ -603,17 +646,24 @@
   {:else if route === '/login' && resolvedAuthProvider}
     <LoginPage
       {title}
-      {...definedOptions({ "defaultIdentifier": loginDefaults?.identifier })}
-      {...definedOptions({ "defaultPassword": loginDefaults?.password })}
-      {...definedOptions({ "loginHint": loginDefaults?.hint })}
+      {...definedOptions({
+        defaultIdentifier: loginDefaults?.identifier,
+        defaultPassword: loginDefaults?.password,
+        loginHint: loginDefaults?.hint,
+        layout: loginLayout ?? loginDefaults?.layout,
+        brandTitle: loginBrandTitle ?? loginDefaults?.brandTitle,
+        brandDescription: loginBrandDescription ?? loginDefaults?.brandDescription,
+        showRememberMe: loginDefaults?.showRememberMe,
+      })}
+      {...(loginProps ?? {})}
       onSuccess={() => { isAuthenticated = true; void navigateWithinApp('/'); }}
     />
   {:else if route === '/register' && resolvedAuthProvider?.register}
-    <RegisterPage {title} />
+    <LazyPage loader={loadRegisterPage} props={{ title }} />
   {:else if route === '/forgot-password' && resolvedAuthProvider?.forgotPassword}
-    <ForgotPasswordPage {title} />
+    <LazyPage loader={loadForgotPasswordPage} props={{ title }} />
   {:else if route === '/update-password' && resolvedAuthProvider?.updatePassword}
-    <UpdatePasswordPage {title} />
+    <LazyPage loader={loadUpdatePasswordPage} props={{ title }} />
   {:else if route === '/login' || route === '/register' || route === '/forgot-password' || route === '/update-password'}
     <ConfigErrorScreen title="{title} — {translation.t('common.configRequired')}" />
   {:else if (isAuthenticated || !resolvedAuthProvider) && isStandaloneTwoFactor && !authRechecking}
@@ -626,7 +676,21 @@
       <ErrorComp status={standaloneErrorStatus} />
     </SystemPageShell>
   {:else if isAuthenticated || !resolvedAuthProvider}
-    <Layout {title} {...definedOptions({ "menu": menu })} {...definedOptions({ "siteUrl": siteUrl })} {...definedOptions({ "notifications": notifications, "notificationUnreadCount": notificationUnreadCount, "onnotificationread": onnotificationread, "onnotificationreadall": onnotificationreadall, "onnotificationopen": onnotificationopen })} routeMode={resolvedRouteMode} {...definedOptions({ "aiAssistant": aiAssistant })}>
+    {#snippet keepAliveRouteRenderer(tabPath: string)}
+      <AdminAppRouteOutlet
+        routePath={tabPath}
+        {...(tabPath === path ? { routeParams: renderedParams } : {})}
+        {resources}
+        {resourcePages}
+        {mergedComponents}
+        menu={accessCheckMenu}
+        {pageRoutes}
+        {dashboard}
+        {isolateRouteErrors}
+        {...definedOptions({ routeErrorFallback, notificationPreferencesProvider, memberDirectoryProvider })}
+      />
+    {/snippet}
+    <Layout {title} {...definedOptions({ "menu": effectiveMenu, "siteUrl": siteUrl, "notifications": notifications, "notificationUnreadCount": notificationUnreadCount, "onnotificationread": onnotificationread, "onnotificationreadall": onnotificationreadall, "onnotificationopen": onnotificationopen, "aiAssistant": aiAssistant, "footer": footer, "watermark": watermark, "showTabs": showTabs, "keepAlive": effectiveKeepAliveTabs, "renderRoute": effectiveKeepAliveTabs ? keepAliveRouteRenderer : undefined, "menuLoading": menuLoading, "showFullscreen": showFullscreen, "searchableSidebar": searchableSidebar, "menuHeader": menuHeader, "menuFooter": menuFooter, "headerActions": headerActions, "showLock": enableLockScreen || lockIdleMinutes > 0, "onlock": () => { screenLocked = true; } })} routeMode={resolvedRouteMode}>
       <div class="relative min-h-40" aria-busy={authRechecking}>
         {#if authRechecking}
           <div class="absolute inset-0 z-10 flex min-h-40 items-center justify-center bg-background/80" role="status" aria-live="polite">
@@ -636,105 +700,18 @@
             </div>
           </div>
         {:else}
-      {#key renderedRoute + (renderedParams['resource'] ?? '') + (renderedParams['id'] ?? '') + (renderedParams['variant'] ?? '') + (renderedParams['columns'] ?? '')}
-      <div class="svadmin-page-enter">
-      {#if renderedRoute === '/public-profile'}
-        <LazyPage loader={loadPublicProfilePage} props={{ variant: 'default', initialTab: 'projects' } as const} />
-      {:else if renderedRoute === '/public-profile/projects/:columns'}
-        <LazyPage loader={loadPublicProfilePage} props={{ variant: 'default', initialTab: 'projects', columns: renderedParams['columns']?.includes('3') ? 3 : 2 } as const} />
-      {:else if renderedRoute === '/public-profile/activity'}
-        <LazyPage loader={loadPublicProfilePage} props={{ variant: 'default', initialTab: 'activity' } as const} />
-      {:else if renderedRoute === '/public-profile/teams'}
-        <LazyPage loader={loadPublicProfilePage} props={{ variant: 'default', initialTab: 'teams' } as const} />
-      {:else if renderedRoute === '/public-profile/profiles/:variant'}
-        <LazyPage loader={loadPublicProfilePage} props={{ variant: (renderedParams['variant'] === 'company' || renderedParams['variant'] === 'gamer' || renderedParams['variant'] === 'default' ? renderedParams['variant'] : 'default') as 'company' | 'gamer' | 'default', showSections: true } as const} />
-      {:else if renderedRoute === '/account/get-started' || renderedRoute === '/account/home/get-started'}
-        <LazyPage loader={loadGetStartedPage} props={{}} />
-      {:else if renderedRoute === '/account/home/user-profile'}
-        <LazyPage loader={loadUserProfilePage} props={{}} />
-      {:else if renderedRoute === '/account/company-profile' || renderedRoute === '/account/home/company-profile'}
-        <LazyPage loader={loadCompanyProfilePage} props={{}} />
-      {:else if renderedRoute === '/account/settings-plain' || renderedRoute === '/account/home/settings-plain'}
-        <LazyPage loader={loadSettingsPlainPage} props={notificationPreferencesProvider ? { preferencesProvider: notificationPreferencesProvider } : {}} />
-      {:else if renderedRoute === '/account/settings-sidebar' || renderedRoute === '/account/home/settings-sidebar'}
-        <LazyPage loader={loadSettingsSidebarPage} props={{}} />
-      {:else if renderedRoute === '/account/settings-enterprise' || renderedRoute === '/account/home/settings-enterprise'}
-        <LazyPage loader={loadSettingsEnterprisePage} props={{}} />
-      {:else if renderedRoute === '/account/:tab'}
-        <SettingsPage {...notificationPreferencesProvider ? { preferencesProvider: notificationPreferencesProvider } : {}} />
-      {:else if renderedRoute === '/account/import-members' || renderedRoute === '/account/members/import-members'}
-        <LazyPage loader={loadImportMembersPage} props={{}} />
-      {:else if renderedRoute === '/account/members-starter' || renderedRoute === '/account/members/members-starter'}
-        <LazyPage loader={loadMembersStarterPage} props={memberDirectoryProvider ? { memberProvider: memberDirectoryProvider } : {}} />
-      {:else if renderedRoute === '/account/team-members' || renderedRoute === '/account/members/team-members'}
-        <LazyPage loader={loadTeamMembersPage} props={memberDirectoryProvider ? { memberProvider: memberDirectoryProvider } : {}} />
-      {:else if renderedRoute === '/account/security-log' || renderedRoute === '/account/security/security-log'}
-        <LazyPage loader={loadSecurityLogPage} props={{}} />
-      {:else if renderedRoute === '/network/user-cards' || renderedRoute === '/network/user-cards/nft'}
-        <LazyPage loader={loadUserCardsNFTPage} props={{}} />
-      {:else if renderedRoute === '/network/team-crew' || renderedRoute === '/network/user-table/team-crew'}
-        <LazyPage loader={loadTeamCrewTablePage} props={{}} />
-      {:else if renderedRoute.startsWith('/settings')}
-        <SettingsPage {...notificationPreferencesProvider ? { preferencesProvider: notificationPreferencesProvider } : {}} />
-      {:else if customRouteMatch}
-        {@const CustomPage = customRouteMatch.candidate.component}
-        {@const routeAccess = resolveCustomRouteAccess(customRouteMatch.candidate, path, menu, customRouteMatch.params)}
-        {#if routeAccess}
-          <RouteAccessGuard resource={routeAccess.resource} action={routeAccess.action} {...routeAccess.id === undefined ? {} : { id: routeAccess.id }}>
-            <CustomPage route={customRouteMatch.candidate.path} params={customRouteMatch.params} />
-          </RouteAccessGuard>
-        {:else}
-          <CustomPage route={customRouteMatch.candidate.path} params={customRouteMatch.params} />
-        {/if}
-      {:else if renderedRoute === '/' || renderedRoute === '' || renderedRoute === '/inventory-dashboard'}
-        {#if dashboard}
-          {@render dashboard()}
-        {:else}
-          <ResourceOverview />
-        {/if}
-      {:else if (renderedRoute === '/:resource' || renderedRoute === '/:parent/:parentId/:resource') && renderedHasRouteResource && renderedResourceName !== undefined}
-        {#key renderedParams['resource']}
-          {@const Comp = renderedResourcePages?.list ?? mergedComponents.AutoTable}
-          <ResourceAccessGuard resourceName={renderedResourceName} action="list">
-            <Comp resourceName={renderedResourceName} />
-          </ResourceAccessGuard>
-        {/key}
-      {:else if (renderedRoute === '/:resource/create' || renderedRoute === '/:parent/:parentId/:resource/create') && renderedHasRouteResource && renderedResourceName !== undefined}
-        {#key renderedParams['resource']}
-          {@const Comp = renderedResourcePages?.create ?? mergedComponents.AutoForm}
-          <ResourceAccessGuard resourceName={renderedResourceName} action="create">
-            <Comp resourceName={renderedResourceName} mode="create" />
-          </ResourceAccessGuard>
-        {/key}
-      {:else if renderedHasRouteResource && renderedRecord.invalid}
-        <DataState state="error" title={translation.t('common.operationFailed')} />
-      {:else if (renderedRoute === '/:resource/edit/:id' || renderedRoute === '/:resource/:id/edit' || renderedRoute === '/:parent/:parentId/:resource/edit/:id') && renderedHasRouteResource && renderedResourceName !== undefined && renderedRecord.id !== undefined}
-        {#key `${renderedParams['resource']}-${renderedParams['id']}`}
-          {@const Comp = renderedResourcePages?.edit ?? mergedComponents.AutoForm}
-          <ResourceAccessGuard resourceName={renderedResourceName} action="edit" id={renderedRecord.id}>
-            <Comp resourceName={renderedResourceName} mode="edit" id={renderedRecord.id} />
-          </ResourceAccessGuard>
-        {/key}
-      {:else if (renderedRoute === '/:resource/show/:id' || renderedRoute === '/:resource/:id' || renderedRoute === '/:parent/:parentId/:resource/show/:id') && renderedHasRouteResource && renderedResourceName !== undefined && renderedRecord.id !== undefined}
-        {#key `${renderedParams['resource']}-${renderedParams['id']}`}
-          {@const Comp = renderedResourcePages?.show ?? mergedComponents.ShowPage}
-          <ResourceAccessGuard resourceName={renderedResourceName} action="show" id={renderedRecord.id}>
-            <Comp resourceName={renderedResourceName} id={renderedRecord.id} />
-          </ResourceAccessGuard>
-        {/key}
-      {:else if (renderedRoute === '/:resource/clone/:id' || renderedRoute === '/:parent/:parentId/:resource/clone/:id') && renderedHasRouteResource && renderedResourceName !== undefined && renderedRecord.id !== undefined}
-        {#key `${renderedParams['resource']}-clone-${renderedParams['id']}`}
-          {@const Comp = renderedResourcePages?.clone ?? mergedComponents.AutoForm}
-          <ResourceAccessGuard resourceName={renderedResourceName} action="create" id={renderedRecord.id} requireSourceRead>
-            <Comp resourceName={renderedResourceName} mode="clone" id={renderedRecord.id} />
-          </ResourceAccessGuard>
-        {/key}
-      {:else}
-        {@const ErrorComp = mergedComponents.ErrorPage || ErrorPage}
-        <ErrorComp status="404" />
-      {/if}
-      </div>
-      {/key}
+          <AdminAppRouteOutlet
+            routePath={path}
+            routeParams={renderedParams}
+            {resources}
+            {resourcePages}
+            {mergedComponents}
+            menu={accessCheckMenu}
+            {pageRoutes}
+            {dashboard}
+            {isolateRouteErrors}
+            {...definedOptions({ routeErrorFallback, notificationPreferencesProvider, memberDirectoryProvider })}
+          />
         {/if}
       </div>
     </Layout>
@@ -745,5 +722,9 @@
   {/if}
   <Toast />
   <NotificationHost />
+  <ConfirmDialogHost />
+  {#if enableLockScreen || lockIdleMinutes > 0}
+    <AdminLockController bind:locked={screenLocked} idleTimeoutMinutes={lockIdleMinutes} {...definedOptions({ onUnlock })} />
+  {/if}
   </div>
 </QueryClientProvider>

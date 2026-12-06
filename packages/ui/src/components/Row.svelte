@@ -8,11 +8,12 @@
     gutter?: Gutter | [Gutter, Gutter];
     align?: 'start' | 'center' | 'end' | 'stretch' | 'top' | 'middle' | 'bottom';
     justify?: 'start' | 'center' | 'end' | 'between' | 'around' | 'space-between' | 'space-around';
+    wrap?: boolean;
     class?: string;
     children?: Snippet;
   }
 
-  let { gutter = 'md', align = 'stretch', justify = 'start', class: className = '', children }: Props = $props();
+  let { gutter = 'md', align = 'stretch', justify = 'start', wrap = true, class: className = '', children }: Props = $props();
 
   const gapValue = (value: Gutter): string => typeof value === 'number' ? `${value}px` : `var(--svadmin-space-${value === 'xs' ? '1' : value === 'sm' ? '2' : value === 'md' ? '3' : value === 'lg' ? '4' : '5'})`;
   const columnGap = $derived(Array.isArray(gutter) ? gapValue(gutter[0]) : gapValue(gutter));
@@ -39,6 +40,7 @@
 
 <div
   class={cn('svadmin-row', className)}
+  data-wrap={wrap ? 'true' : 'false'}
   style:column-gap={columnGap}
   style:row-gap={rowGap}
   style:align-items={alignMap[align]}

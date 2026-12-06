@@ -13,3 +13,7 @@ export { default as LiteWaterfallChart } from './LiteWaterfallChart.svelte';
 export { default as LiteRoseChart } from './LiteRoseChart.svelte';
 export { default as LiteDonutChart } from './LiteDonutChart.svelte';
 export { default as LiteChartTable } from './LiteChartTable.svelte';
+export { default as LiteBulletChart } from './LiteBulletChart.svelte';
+export { default as LiteDualAxesChart } from './LiteDualAxesChart.svelte';
+export { default as LiteRadialBarChart } from './LiteRadialBarChart.svelte';
+export { default as LiteLiquidChart } from './LiteLiquidChart.svelte';

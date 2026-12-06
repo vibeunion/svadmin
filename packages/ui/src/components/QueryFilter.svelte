@@ -1,5 +1,8 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
+  import { componentText } from './component-messages.js';
   import { cn } from '../utils';
 
   export interface QueryFilterProps {
@@ -31,6 +34,8 @@
     collapseText?: string;
     /** Text for expand button (default: '展开') */
     expandText?: string;
+    /** Explicit locale override when using localized QueryFilter labels */
+    locale?: string;
     /** Loading state for search action */
     loading?: boolean;
     /** Search loading state alias */
@@ -45,6 +50,12 @@
     children?: Snippet;
     /** Custom extra action buttons slot next to search/reset */
     extra?: Snippet;
+    /** Preserve hidden filter DOM/values when collapsed (default: true). */
+    preserve?: boolean;
+    /** Custom collapse toggle render snippet. */
+    collapseRender?: Snippet<[{ collapsed: boolean; toggle: () => void }]>;
+    /** Custom footer / action bar render snippet. */
+    footerRender?: Snippet<[{ collapsed: boolean; loading: boolean; toggle: () => void; reset: () => void }]>;
     /** Custom class for the wrapper container */
     class?: string;
   }
@@ -62,29 +73,101 @@
     searchText,
     resetBtnText,
     resetText,
-    collapseText = '收起',
-    expandText = '展开',
+    collapseText,
+    expandText,
+    locale,
     loading = false,
     searchLoading = false,
     showCollapseButton = true,
     showResetButton = true,
     layout = 'horizontal',
+    preserve = true,
     children,
     extra,
+    collapseRender,
+    footerRender,
     class: className = '',
   }: QueryFilterProps = $props();
 
-  const resolvedSearchText = $derived(searchText ?? searchBtnText ?? '查询');
-  const resolvedResetText = $derived(resetText ?? resetBtnText ?? '重置');
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const configActive = hasComponentConfig();
+  const useLocalized = $derived(locale !== undefined || configActive);
+  const activeLocale = $derived(locale ?? (configActive ? config.locale : i18n.locale));
+
+  const resolvedSearchText = $derived(searchText ?? searchBtnText ?? (useLocalized ? componentText(i18n, activeLocale, 'queryFilter.search', config.localeMessages) : '查询'));
+  const resolvedResetText = $derived(resetText ?? resetBtnText ?? (useLocalized ? componentText(i18n, activeLocale, 'queryFilter.reset', config.localeMessages) : '重置'));
+  const resolvedExpandText = $derived(expandText ?? (useLocalized ? componentText(i18n, activeLocale, 'queryFilter.expand', config.localeMessages) : '展开'));
+  const resolvedCollapseText = $derived(collapseText ?? (useLocalized ? componentText(i18n, activeLocale, 'queryFilter.collapse', config.localeMessages) : '收起'));
   const isSearchLoading = $derived(loading || searchLoading);
 
   // Internal collapsed state if not externally controlled
-  let internalCollapsed = $derived(collapsed ?? defaultCollapsed);
+  let internalCollapsed = $state(untrack(() => defaultCollapsed));
+  const isCollapsed = $derived(collapsed !== undefined ? collapsed : internalCollapsed);
+
+  let gridEl = $state<HTMLDivElement | null>(null);
+  let itemsHostEl = $state<HTMLDivElement | null>(null);
+  let containerWidth = $state(0);
+
+  $effect(() => {
+    if (!gridEl || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width ?? 0;
+      if (width > 0) containerWidth = width;
+    });
+    ro.observe(gridEl);
+    return () => ro.disconnect();
+  });
+
+  const responsiveCols = $derived.by(() => {
+    if (cols === 1) return 1;
+    if (containerWidth > 0) {
+      if (containerWidth < 520) return 1;
+      if (containerWidth < 768) return Math.min(cols, 2);
+      if (containerWidth < 1024) return Math.min(cols, 3);
+    }
+    return cols;
+  });
+
+  // 折叠时始终保留第一行（最多 responsiveCols - 1 项以便留出右侧操作栏）并仅用 CSS 隐藏溢出项。
+  const visibleLimit = $derived(
+    layout === 'inline'
+      ? Number.POSITIVE_INFINITY
+      : responsiveCols <= 1
+        ? 1
+        : Math.max(1, responsiveCols - 1),
+  );
+
+  $effect(() => {
+    const host = itemsHostEl;
+    if (!host) return;
+    const collapsedNow = isCollapsed;
+    const limit = visibleLimit;
+    let childElements = Array.from(host.children) as HTMLElement[];
+    if (childElements.length === 1 && childElements[0]?.tagName === 'DIV' && childElements[0].children.length > 1) {
+      if (!childElements[0].style.display) childElements[0].style.display = 'contents';
+      childElements = Array.from(childElements[0].children) as HTMLElement[];
+    }
+    for (let i = 0; i < childElements.length; i++) {
+      const el = childElements[i];
+      if (!el) continue;
+      const shouldHide = collapsedNow && i >= limit;
+      if (shouldHide) {
+        el.setAttribute('data-qf-hidden', 'true');
+        el.setAttribute('hidden', '');
+        el.style.display = 'none';
+      } else {
+        el.removeAttribute('data-qf-hidden');
+        el.removeAttribute('hidden');
+        if (el.style.display === 'none') el.style.display = '';
+      }
+    }
+  });
 
   function toggleCollapse() {
-    const next = !internalCollapsed;
+    const next = !isCollapsed;
     internalCollapsed = next;
-    collapsed = next;
+    if (collapsed !== undefined) collapsed = next;
     oncollapse?.(next);
   }
 
@@ -125,6 +208,7 @@
   onsubmit={handleSubmit}
 >
   <div
+    bind:this={gridEl}
     class={cn(
       'svadmin-query-filter-grid grid gap-x-4 gap-y-3.5',
       gridColsClass,
@@ -133,20 +217,22 @@
       layout === 'inline' && 'flex flex-wrap items-center'
     )}
   >
-    {#if !internalCollapsed && children}
-      {@render children()}
+    {#if children && (preserve || !isCollapsed)}
+      <div bind:this={itemsHostEl} class="svadmin-query-filter-items contents">
+        {@render children()}
+      </div>
     {/if}
 
     <!-- Actions area -->
     <div
       class={cn(
-        'svadmin-query-filter-actions flex items-center justify-end gap-2.5 pt-1 sm:pt-0',
-        cols === 1 ? 'col-span-1' : '',
-        cols === 2 ? 'col-span-1 md:col-span-2' : '',
-        cols === 3 ? 'col-span-1 sm:col-span-2 lg:col-span-3' : '',
-        cols === 4 ? 'col-span-1 sm:col-span-2 md:col-span-3 xl:col-span-4' : ''
+        'svadmin-query-filter-actions flex items-center justify-end gap-2.5 pt-1 sm:pt-0 justify-self-end',
+        layout !== 'inline' && 'col-end-[-1]'
       )}
     >
+      {#if footerRender}
+        {@render footerRender({ collapsed: isCollapsed, loading: isSearchLoading, toggle: toggleCollapse, reset: handleReset })}
+      {:else}
       {#if showResetButton}
         <button
           type="button"
@@ -204,29 +290,34 @@
       {/if}
 
       {#if showCollapseButton}
-        <button
-          type="button"
-          aria-expanded={!internalCollapsed}
-          aria-label={internalCollapsed ? (expandText ? `${expandText}筛选` : '展开筛选') : (collapseText ? `${collapseText}筛选` : '收起筛选')}
-          class="svadmin-btn-collapse ml-1 inline-flex items-center text-xs font-normal text-primary transition-colors hover:text-primary/80 focus-visible:outline-none"
-          onclick={toggleCollapse}
-        >
-          <span>{internalCollapsed ? expandText : collapseText}</span>
-          <svg
-            class={cn(
-              'ml-1 h-3.5 w-3.5 transition-transform duration-200',
-              !internalCollapsed ? 'rotate-180' : ''
-            )}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+        {#if collapseRender}
+          {@render collapseRender({ collapsed: isCollapsed, toggle: toggleCollapse })}
+        {:else}
+          <button
+            type="button"
+            aria-expanded={!isCollapsed}
+            aria-label={isCollapsed ? (resolvedExpandText === '展开' ? '展开筛选' : resolvedExpandText) : (resolvedCollapseText === '收起' ? '收起筛选' : resolvedCollapseText)}
+            class="svadmin-btn-collapse ml-1 inline-flex items-center text-xs font-normal text-primary transition-colors hover:text-primary/80 focus-visible:outline-none"
+            onclick={toggleCollapse}
           >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </button>
+            <span>{isCollapsed ? resolvedExpandText : resolvedCollapseText}</span>
+            <svg
+              class={cn(
+                'ml-1 h-3.5 w-3.5 transition-transform duration-200',
+                !isCollapsed ? 'rotate-180' : ''
+              )}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+        {/if}
+      {/if}
       {/if}
     </div>
   </div>

@@ -12,8 +12,11 @@ import {
   type DataProviderChoice,
 } from './project-manifest';
 
-export const PRESET_NAMES = ['supabase', 'rest', 'graphql'] as const;
+export const PRESET_NAMES = ['supabase', 'rest', 'graphql', 'simple', 'pro', 'enterprise'] as const;
 export type PresetName = (typeof PRESET_NAMES)[number];
+
+export const FRAMEWORK_CHOICES = ['vite', 'sveltekit'] as const;
+export type FrameworkChoice = (typeof FRAMEWORK_CHOICES)[number];
 
 export interface PresetSelection {
   dataProvider: DataProviderChoice;
@@ -25,18 +28,28 @@ export const INIT_PRESETS: Record<PresetName, PresetSelection> = {
   supabase: { dataProvider: 'supabase', authProvider: 'supabase' },
   rest: { dataProvider: 'simple-rest', authProvider: 'jwt' },
   graphql: { dataProvider: 'graphql', authProvider: 'mock' },
+  simple: { dataProvider: 'simple-rest', authProvider: 'mock' },
+  pro: { dataProvider: 'simple-rest', authProvider: 'jwt' },
+  enterprise: { dataProvider: 'simple-rest', authProvider: 'jwt' },
 };
 
 export interface InitArguments {
   projectName?: string;
   preset?: PresetName;
+  framework?: FrameworkChoice;
+  ssr?: boolean;
   dataProvider?: DataProviderChoice;
   authProvider?: AuthProviderChoice;
   installDependencies?: boolean;
+  fromOpenApi?: string;
 }
 
 function isPresetName(value: string): value is PresetName {
   return (PRESET_NAMES as readonly string[]).includes(value);
+}
+
+function isFrameworkChoice(value: string): value is FrameworkChoice {
+  return (FRAMEWORK_CHOICES as readonly string[]).includes(value);
 }
 
 function isDataProviderChoice(value: string): value is DataProviderChoice {
@@ -58,9 +71,12 @@ function takeValue(args: string[], index: number, option: string): string {
 export function parseInitArguments(args: string[]): InitArguments {
   let projectName: string | undefined;
   let preset: PresetName | undefined;
+  let framework: FrameworkChoice | undefined;
+  let ssr: boolean | undefined;
   let dataProvider: DataProviderChoice | undefined;
   let authProvider: AuthProviderChoice | undefined;
   let installDependencies: boolean | undefined;
+  let fromOpenApi: string | undefined;
 
   for (let index = 0; index < args.length; index++) {
     const argument = args[index];
@@ -72,6 +88,27 @@ export function parseInitArguments(args: string[]): InitArguments {
       }
       preset = value;
       index++;
+    } else if (argument === '--framework') {
+      const value = takeValue(args, index, '--framework');
+      if (!isFrameworkChoice(value)) {
+        throw new Error(`Unknown framework "${value}"; expected one of: ${FRAMEWORK_CHOICES.join(', ')}`);
+      }
+      framework = value;
+      index++;
+    } else if (argument.startsWith('--framework=')) {
+      const value = argument.slice(12);
+      if (!value) throw new Error('--framework requires a value');
+      if (!isFrameworkChoice(value)) {
+        throw new Error(`Unknown framework "${value}"; expected one of: ${FRAMEWORK_CHOICES.join(', ')}`);
+      }
+      framework = value;
+    } else if (argument === '--from-openapi') {
+      fromOpenApi = takeValue(args, index, '--from-openapi');
+      index++;
+    } else if (argument.startsWith('--from-openapi=')) {
+      const value = argument.slice(15);
+      if (!value) throw new Error('--from-openapi requires a value');
+      fromOpenApi = value;
     } else if (argument === '--data-provider') {
       const value = takeValue(args, index, '--data-provider');
       if (!isDataProviderChoice(value)) {
@@ -88,6 +125,10 @@ export function parseInitArguments(args: string[]): InitArguments {
       index++;
     } else if (argument === '--install') {
       installDependencies = true;
+    } else if (argument === '--ssr') {
+      ssr = true;
+    } else if (argument === '--no-ssr') {
+      ssr = false;
     } else if (argument === '--no-install') {
       installDependencies = false;
     } else if (argument.startsWith('-')) {
@@ -102,9 +143,12 @@ export function parseInitArguments(args: string[]): InitArguments {
   const resolved: InitArguments = {};
   if (projectName !== undefined) resolved.projectName = projectName;
   if (preset !== undefined) resolved.preset = preset;
+  if (framework !== undefined) resolved.framework = framework;
+  if (ssr !== undefined) resolved.ssr = ssr;
   if (dataProvider !== undefined) resolved.dataProvider = dataProvider;
   if (authProvider !== undefined) resolved.authProvider = authProvider;
   if (installDependencies !== undefined) resolved.installDependencies = installDependencies;
+  if (fromOpenApi !== undefined) resolved.fromOpenApi = fromOpenApi;
   return resolved;
 }
 

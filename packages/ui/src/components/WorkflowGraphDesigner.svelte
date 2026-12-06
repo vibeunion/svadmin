@@ -92,7 +92,7 @@
 </script>
 
 <div
-  class={cn('rounded-xl border border-border bg-card p-5 text-card-foreground shadow-xs flex flex-col space-y-4', className)}
+  class={cn('rounded-md border border-border bg-card p-5 text-card-foreground shadow-xs flex flex-col space-y-4', className)}
   data-svadmin-component="WorkflowGraphDesigner"
 >
   <header class="flex items-center justify-between border-b border-border pb-3">
@@ -114,7 +114,7 @@
           tabindex="0"
           onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { selectedNodeId = node.id; onselectnode?.(node); } }}
           class={cn(
-            'w-full rounded-xl border p-4 text-left transition-all cursor-pointer relative shadow-2xs group flex items-start gap-3',
+            'w-full rounded-md border p-4 text-left transition-all cursor-pointer relative shadow-2xs group flex items-start gap-3',
             selectedNodeId === node.id
               ? 'border-primary ring-2 ring-primary/20 bg-primary/5'
               : 'border-border bg-card hover:border-primary/50'

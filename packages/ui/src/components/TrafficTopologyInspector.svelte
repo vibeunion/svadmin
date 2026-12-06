@@ -140,7 +140,7 @@
 
 <div
   class={cn(
-    'flex flex-col rounded-xl border border-border bg-card text-card-foreground shadow-sm overflow-hidden',
+    'flex flex-col rounded-md border border-border bg-card text-card-foreground shadow-sm overflow-hidden',
     className
   )}
   data-svadmin-component="TrafficTopologyInspector"
@@ -148,7 +148,7 @@
   <!-- 头部总览条 -->
   <header class="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/30 px-5 py-4">
     <div class="flex items-center gap-3">
-      <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+      <div class="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10 text-primary">
         <Network class="h-5 w-5" />
       </div>
       <div>
@@ -204,7 +204,7 @@
           {@const statusBadge = getNodeStatusBadge(node.status)}
           <div
             class={cn(
-              'flex flex-col gap-2 rounded-xl border p-4 transition-all cursor-pointer shadow-xs',
+              'flex flex-col gap-2 rounded-md border p-4 transition-all cursor-pointer shadow-xs',
               selectedNodeId === node.id
                 ? 'border-primary bg-primary/5 ring-1 ring-primary'
                 : 'border-border bg-card hover:border-primary/50'
@@ -327,7 +327,7 @@
         </div>
 
         <!-- 旁路切流与熔断控制箱 -->
-        <div class="mt-2 rounded-xl border border-border bg-muted/20 p-4 space-y-3">
+        <div class="mt-2 rounded-md border border-border bg-muted/20 p-4 space-y-3">
           <div class="flex items-center justify-between">
             <div>
               <span class="font-semibold text-foreground block">流量旁路熔断控制</span>

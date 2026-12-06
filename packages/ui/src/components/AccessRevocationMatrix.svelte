@@ -192,7 +192,7 @@
 </script>
 
 <div
-  class="flex flex-col gap-5 rounded-xl border border-border/80 bg-card p-6 text-card-foreground shadow-sm transition-all"
+  class="flex flex-col gap-5 rounded-md border border-border/80 bg-card p-6 text-card-foreground shadow-sm transition-all"
   data-svadmin-component="AccessRevocationMatrix"
 >
   <!-- 头部特权回收与合规风险总览卡片 -->
@@ -390,7 +390,7 @@
   <!-- 批量回收高危确认弹窗 Modal -->
   {#if showBatchConfirm}
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-xs">
-      <div class="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-xl">
+      <div class="w-full max-w-md rounded-md border border-border bg-card p-6 shadow-xl">
         <div class="flex items-center gap-2 text-destructive">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />

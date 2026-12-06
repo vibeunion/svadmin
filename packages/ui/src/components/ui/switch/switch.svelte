@@ -5,26 +5,37 @@
 	import { Loader2 } from "@lucide/svelte";
 
 	type SwitchSize = "default" | "small" | "mini" | "medium" | "large";
+	type SwitchType = "circle" | "round" | "line";
 
-	type Props = WithElementRef<HTMLButtonAttributes, HTMLButtonElement> & {
-		checked?: boolean;
-		defaultChecked?: boolean;
-		disabled?: boolean;
-		loading?: boolean;
-		size?: SwitchSize;
-		checkedText?: string | Snippet;
-		uncheckedText?: string | Snippet;
-		checkedIcon?: Snippet;
-		uncheckedIcon?: Snippet;
-		onCheckedChange?: (checked: boolean) => void;
-		onChange?: (checked: boolean, event?: Event) => void;
-		onchange?: (checked: boolean, event?: Event) => void;
+	type Props = Omit<WithElementRef<HTMLButtonAttributes, HTMLButtonElement>, "type" | "value" | "onchange" | "disabled"> & {
+		checked?: boolean | undefined;
+		defaultChecked?: boolean | undefined;
+		value?: string | number | boolean | undefined;
+		checkedValue?: string | number | boolean | undefined;
+		uncheckedValue?: string | number | boolean | undefined;
+		type?: SwitchType | undefined;
+		beforeChange?: ((nextChecked: boolean) => boolean | Promise<boolean>) | undefined;
+		disabled?: boolean | undefined;
+		loading?: boolean | undefined;
+		size?: SwitchSize | undefined;
+		checkedText?: string | Snippet | undefined;
+		uncheckedText?: string | Snippet | undefined;
+		checkedIcon?: Snippet | undefined;
+		uncheckedIcon?: Snippet | undefined;
+		onCheckedChange?: ((checked: boolean) => void) | undefined;
+		onChange?: ((checked: boolean, event?: Event) => void) | undefined;
+		onchange?: ((checked: boolean, event?: Event) => void) | undefined;
 	};
 
 	let {
 		ref = $bindable(null),
 		checked = $bindable(false),
 		defaultChecked,
+		value = $bindable(),
+		checkedValue = true,
+		uncheckedValue = false,
+		type: switchType = "circle",
+		beforeChange,
 		disabled = false,
 		loading = false,
 		size: sizeProp = "default",
@@ -39,13 +50,19 @@
 		...restProps
 	}: Props = $props();
 
+	let pendingBeforeChange = $state(false);
 	let initialized = false;
 	$effect(() => {
 		if (!initialized) {
 			initialized = true;
-			if (defaultChecked !== undefined && !checked) {
+			if (value !== undefined) {
+				checked = value === checkedValue;
+			} else if (defaultChecked !== undefined && !checked) {
 				checked = defaultChecked;
 			}
+		} else if (value !== undefined) {
+			const nextFromValue = value === checkedValue;
+			if (nextFromValue !== checked) checked = nextFromValue;
 		}
 	});
 
@@ -54,14 +71,36 @@
 		return "default";
 	});
 
-	const inactive = $derived(disabled || loading);
+	const inactive = $derived(disabled || loading || pendingBeforeChange);
+
+	function commitToggle(next: boolean, event: MouseEvent) {
+		checked = next;
+		if (value !== undefined) {
+			value = next ? checkedValue : uncheckedValue;
+		}
+		onCheckedChange?.(next);
+		onChange?.(next, event);
+		onchange?.(next, event);
+	}
 
 	function toggle(event: MouseEvent) {
 		if (inactive) return;
-		checked = !checked;
-		onCheckedChange?.(checked);
-		onChange?.(checked, event);
-		onchange?.(checked, event);
+		const next = !checked;
+		if (!beforeChange) {
+			commitToggle(next, event);
+			return;
+		}
+		const decision = beforeChange(next);
+		if (decision instanceof Promise) {
+			pendingBeforeChange = true;
+			void decision.then((ok) => {
+				if (ok !== false) commitToggle(next, event);
+			}).finally(() => {
+				pendingBeforeChange = false;
+			});
+			return;
+		}
+		if (decision !== false) commitToggle(next, event);
 	}
 </script>
 
@@ -70,11 +109,12 @@
 	type="button"
 	role="switch"
 	aria-checked={checked}
-	aria-busy={loading ? "true" : undefined}
+	aria-busy={loading || pendingBeforeChange ? "true" : undefined}
 	data-state={checked ? "checked" : "unchecked"}
 	data-slot="switch"
 	data-size={size}
-	data-loading={loading ? "true" : undefined}
+	data-switch-type={switchType}
+	data-loading={loading || pendingBeforeChange ? "true" : undefined}
 	disabled={inactive}
 	class={cn("svadmin-switch", (checkedText || uncheckedText) && "svadmin-switch--with-text", className)}
 	onclick={toggle}

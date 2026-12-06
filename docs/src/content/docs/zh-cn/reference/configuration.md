@@ -187,7 +187,9 @@ Schema 表单可以直接声明排版：字段上的 `layout: { type: 'grid', co
 
 | 属性 | 作用 |
 |------|------|
-| `componentDefaults` | 类型上只支持目前会读取这张表的组件：`Button`、`Empty`（EmptyState）和 `Pagination`（ListPagination）。组件上的显式属性优先；未知组件名不会作为全局 prop 注入。Input、Select、Badge、Tag 不读这张表，它们仍跟随 `componentSize` 和 `density`。 |
+| `componentDefaults` | 类型受控的全局默认值，支持 `Button`、`Input`、`Table`（AutoTable）、`Form`（AutoForm）、`Empty`（EmptyState）和 `Pagination`（ListPagination）。组件显式属性优先；未知组件名不会作为无约束全局 prop 注入。Select、Badge、Tag 仍跟随 `componentSize` 和 `density`。 |
+| `cssOverrides` | 作用域级 CSS 自定义变量覆盖（`Record<string, string>`），仅作用于当前 `ConfigProvider` 子树。 |
+| `localeMessages` | 作用域级组件文案覆盖表，优先于 `@svadmin/core` 全局词条合并。 |
 | `empty` | 空状态的默认标题、说明和插图。 |
 | `pagination` | 默认页大小、每页条数选项、摘要、简洁模式和跳页。 |
 | `getPopupContainer` | 弹出层和浮层的挂载元素或选择器。回调会收到 Dropdown、Popover、Dialog、Sheet、Tooltip 的触发器或锚点，因此 `node?.closest(...)` 能看到源码树。默认是 `document.body`。 |

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, onDestroy, type Snippet } from 'svelte';
+  import { onMount, onDestroy, setContext, type Snippet } from 'svelte';
   import { cn } from '../utils.js';
 
   interface WatermarkFont {
@@ -24,6 +24,9 @@
     fontSize?: number;
     fontColor?: string;
     antiTamper?: boolean;
+    inherit?: boolean;
+    /** 可选组件标识（供兼容包装如 WatermarkContainer 保留 data-svadmin-component） */
+    componentName?: string;
     class?: string;
     style?: string;
     children?: Snippet;
@@ -43,6 +46,8 @@
     fontSize: explicitFontSize,
     fontColor: explicitFontColor,
     antiTamper = true,
+    inherit = true,
+    componentName,
     class: className = '',
     style,
     children,
@@ -55,97 +60,167 @@
   });
 
   let containerEl: HTMLDivElement | null = $state(null);
+  let overlayEl: HTMLDivElement | null = $state(null);
   let base64Url = $state<string>('');
-  let watermarkRevision = $state(0);
   let observer: MutationObserver | null = null;
   let isCleaningUp = false;
+
+  const inheritStyleVars = $derived(
+    inherit && base64Url
+      ? `--svadmin-watermark-image: url('${base64Url}'); --svadmin-watermark-size: ${gap[0] + width}px ${gap[1] + height}px; --svadmin-watermark-position: ${offset[0]}px ${offset[1]}px;`
+      : ''
+  );
+  const mergedWrapperStyle = $derived(
+    [style, inheritStyleVars].filter(Boolean).join('; ') || undefined
+  );
+
+  setContext('svadmin-watermark', () => ({
+    inherit,
+    image: base64Url,
+    size: `${gap[0] + width}px ${gap[1] + height}px`,
+    position: `${offset[0]}px ${offset[1]}px`,
+    zIndex,
+  }));
+
+  function applyOverlayStyle() {
+    if (!overlayEl) return;
+    overlayEl.hidden = false;
+    overlayEl.style.position = 'absolute';
+    overlayEl.style.inset = '0';
+    overlayEl.style.pointerEvents = 'none';
+    overlayEl.style.display = 'block';
+    overlayEl.style.visibility = 'visible';
+    overlayEl.style.opacity = '1';
+    overlayEl.style.zIndex = String(zIndex);
+    overlayEl.style.backgroundRepeat = 'repeat';
+    overlayEl.style.backgroundPosition = `${offset[0]}px ${offset[1]}px`;
+    if (base64Url) {
+      overlayEl.style.backgroundImage = `url('${base64Url}')`;
+      overlayEl.style.backgroundSize = `${gap[0] + width}px ${gap[1] + height}px`;
+    } else {
+      overlayEl.style.backgroundImage = '';
+    }
+  }
+
+  function observeDom() {
+    if (!observer || !containerEl || !overlayEl) return;
+    observer.observe(containerEl, { childList: true, subtree: false });
+    observer.observe(overlayEl, {
+      attributes: true,
+      attributeFilter: ['style', 'class', 'hidden'],
+    });
+  }
 
   function renderWatermark() {
     if (typeof window === 'undefined') return;
 
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    try {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
 
-    const ratio = window.devicePixelRatio || 1;
-    const [gapX, gapY] = gap;
-    const canvasWidth = (gapX + width) * ratio;
-    const canvasHeight = (gapY + height) * ratio;
+      const ratio = window.devicePixelRatio || 1;
+      const [gapX, gapY] = gap;
+      const canvasWidth = (gapX + width) * ratio;
+      const canvasHeight = (gapY + height) * ratio;
 
-    canvas.width = canvasWidth;
-    canvas.height = canvasHeight;
-    canvas.style.width = `${gapX + width}px`;
-    canvas.style.height = `${gapY + height}px`;
+      canvas.width = canvasWidth;
+      canvas.height = canvasHeight;
+      canvas.style.width = `${gapX + width}px`;
+      canvas.style.height = `${gapY + height}px`;
 
-    ctx.scale(ratio, ratio);
-    ctx.translate(offset[0], offset[1]);
-    ctx.rotate((rotate * Math.PI) / 180);
+      ctx.scale(ratio, ratio);
+      ctx.translate(offset[0], offset[1]);
+      ctx.rotate((rotate * Math.PI) / 180);
 
-    if (image) {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.referrerPolicy = 'no-referrer';
-      img.onload = () => {
+      if (image) {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.referrerPolicy = 'no-referrer';
+        img.onload = () => {
+          ctx.globalAlpha = opacity;
+          ctx.drawImage(img, -width / 2, -height / 2, width, height);
+          base64Url = typeof canvas.toDataURL === 'function' ? canvas.toDataURL() : '';
+          applyOverlayStyle();
+        };
+        img.src = image;
+      } else {
+        const {
+          fontSize = 14,
+          fontFamily = 'sans-serif',
+          fontWeight = 'normal',
+          fontStyle = 'normal',
+          color = 'currentColor',
+        } = effectiveFont;
+
+        ctx.font = `${fontStyle} ${fontWeight} ${fontSize}px ${fontFamily}`;
+        ctx.fillStyle = color === 'currentColor' ? 'rgba(128, 128, 128, 0.85)' : color;
         ctx.globalAlpha = opacity;
-        ctx.drawImage(img, -width / 2, -height / 2, width, height);
-        base64Url = canvas.toDataURL();
-      };
-      img.src = image;
-    } else {
-      const {
-        fontSize = 14,
-        fontFamily = 'sans-serif',
-        fontWeight = 'normal',
-        fontStyle = 'normal',
-        color = 'currentColor',
-      } = effectiveFont;
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'center';
 
-      ctx.font = `${fontStyle} ${fontWeight} ${fontSize}px ${fontFamily}`;
-      ctx.fillStyle = color === 'currentColor' ? 'rgba(128, 128, 128, 0.85)' : color;
-      ctx.globalAlpha = opacity;
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = 'center';
+        const contents = Array.isArray(content) ? content : [content];
+        const lineHeight = fontSize + 4;
+        const totalHeight = contents.length * lineHeight;
+        const startY = -(totalHeight / 2) + lineHeight / 2;
 
-      const contents = Array.isArray(content) ? content : [content];
-      const lineHeight = fontSize + 4;
-      const totalHeight = contents.length * lineHeight;
-      const startY = -(totalHeight / 2) + lineHeight / 2;
+        contents.forEach((text, i) => {
+          ctx.fillText(text, 0, startY + i * lineHeight);
+        });
 
-      contents.forEach((text, i) => {
-        ctx.fillText(text, 0, startY + i * lineHeight);
-      });
-
-      base64Url = canvas.toDataURL();
+        base64Url = typeof canvas.toDataURL === 'function' ? canvas.toDataURL() : '';
+      }
+    } catch {
+      base64Url = '';
     }
   }
 
   $effect(() => {
-    // Re-generate watermark when inputs change
-    if (content || image || width || height || rotate || gap || offset || opacity || font || explicitFontSize || explicitFontColor) {
-      renderWatermark();
-    }
+    void [content, image, width, height, rotate, gap, offset, opacity, font, explicitFontSize, explicitFontColor, zIndex];
+    renderWatermark();
+    applyOverlayStyle();
   });
 
   onMount(() => {
     renderWatermark();
+    applyOverlayStyle();
 
-    if (antiTamper && typeof MutationObserver !== 'undefined' && containerEl) {
+    if (antiTamper && typeof MutationObserver !== 'undefined' && containerEl && overlayEl) {
       observer = new MutationObserver((mutations) => {
-        if (isCleaningUp) return;
+        if (isCleaningUp || !containerEl || !overlayEl) return;
+        let needRestore = false;
         for (const mutation of mutations) {
-          if (mutation.type === 'childList' || mutation.type === 'attributes') {
-            watermarkRevision += 1;
+          if (mutation.type === 'childList' && !containerEl.contains(overlayEl)) {
+            needRestore = true;
             break;
           }
+          if (mutation.type === 'attributes' && mutation.target === overlayEl) {
+            const inlineStyle = overlayEl.getAttribute('style') ?? '';
+            if (
+              overlayEl.hidden ||
+              inlineStyle.includes('display: none') ||
+              inlineStyle.includes('visibility: hidden') ||
+              inlineStyle.includes('opacity: 0') ||
+              !inlineStyle.includes('pointer-events: none')
+            ) {
+              needRestore = true;
+              break;
+            }
+          }
+        }
+        if (needRestore) {
+          observer?.disconnect();
+          if (!containerEl.contains(overlayEl)) {
+            // 防篡改恢复：被恶意移除时重新挂载水印遮罩节点
+            // eslint-disable-next-line svelte/no-dom-manipulating
+            containerEl.appendChild(overlayEl);
+          }
+          applyOverlayStyle();
+          observeDom();
         }
       });
 
-      observer.observe(containerEl, {
-        attributes: true,
-        subtree: true,
-        childList: true,
-        attributeFilter: ['style', 'class', 'hidden'],
-      });
+      observeDom();
     }
   });
 
@@ -161,18 +236,18 @@
 <div
   bind:this={containerEl}
   class={cn('relative overflow-hidden', className)}
-  {style}
+  style={mergedWrapperStyle}
   data-svadmin-watermark-wrapper
+  data-watermark-inherit={inherit ? 'true' : 'false'}
+  data-svadmin-component={componentName}
 >
-  {#key watermarkRevision}
-    {#if base64Url}
-      <div
-        data-svadmin-watermark
-        class="absolute inset-0 pointer-events-none"
-        style="z-index: {zIndex}; background-image: url('{base64Url}'); background-position: {offset[0]}px {offset[1]}px; background-repeat: repeat;"
-      ></div>
-    {/if}
-  {/key}
+  <div
+    bind:this={overlayEl}
+    data-svadmin-watermark
+    data-svadmin-watermark-overlay="true"
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-0 select-none"
+  ></div>
   {#if children}
     {@render children()}
   {/if}

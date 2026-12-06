@@ -35,7 +35,15 @@
   }: Props = $props();
 
   const hasContext = $derived(Boolean(chat || activity || status || quickOperations || information));
+  const hasPrimary = $derived(Boolean(chart || alerts));
 </script>
+
+{#snippet primaryContent()}
+  <div class="svadmin-monitor-template__primary">
+    {#if chart}{@render chart()}{/if}
+    {#if alerts}{@render alerts()}{/if}
+  </div>
+{/snippet}
 
 {#snippet context()}
   <div class="svadmin-monitor-template__context">
@@ -52,7 +60,7 @@
   {...(description ? { description } : {})}
   {...(actions ? { actions } : {})}
   {metrics}
-  primary={chart ?? alerts ?? fallback}
+  primary={hasPrimary ? primaryContent : fallback}
   {...(hasContext ? { secondary: context } : {})}
   {pageId}
   {width}
@@ -65,6 +73,7 @@
 {/snippet}
 
 <style>
+  .svadmin-monitor-template__primary,
   .svadmin-monitor-template__context { display: grid; gap: var(--svadmin-space-4); min-width: 0; }
   .svadmin-monitor-template__empty { margin: 0; padding: var(--svadmin-space-5); border: 1px dashed var(--border); border-radius: var(--radius-md); color: var(--muted-foreground); text-align: center; }
 </style>
