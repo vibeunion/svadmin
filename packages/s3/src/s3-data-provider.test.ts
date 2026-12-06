@@ -435,9 +435,15 @@ describe('createS3DataProvider', () => {
       env: {},
     })).toThrow(/must not embed credentials/);
 
-    const runtime = globalThis as { document?: unknown; window?: unknown };
-    runtime.window = {};
-    runtime.document = {};
+    const runtime = globalThis as { document?: unknown };
+    const previousDocument = Object.getOwnPropertyDescriptor(runtime, 'document');
+    // 其他测试会用 defineProperty 留下不可写的 window。浏览器判定只看 document。
+    Object.defineProperty(runtime, 'document', {
+      configurable: true,
+      enumerable: true,
+      writable: true,
+      value: {},
+    });
     try {
       expect(() => createS3DataProvider({
         bucket: 'fixtures',
@@ -446,8 +452,8 @@ describe('createS3DataProvider', () => {
         env: {},
       })).toThrow(/browser/);
     } finally {
-      delete runtime.document;
-      delete runtime.window;
+      if (previousDocument === undefined) delete runtime.document;
+      else Object.defineProperty(runtime, 'document', previousDocument);
     }
   });
 
