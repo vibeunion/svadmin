@@ -12,7 +12,7 @@
   "packages/pocketbase": "0.14.12",
   "packages/supabase": "0.22.25",
   "packages/elysia": "0.14.43",
-  "packages/create-svadmin": "0.63.1",
+  "packages/create-svadmin": "0.63.2",
   "packages/airtable": "0.12.43",
   "packages/appwrite": "0.11.43",
   "packages/auth-utils": "0.9.3",
