@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.26](https://github.com/vibeunion/svadmin/compare/strapi-graphql-v0.2.25...strapi-graphql-v0.2.26) (2026-12-06)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/refine-adapter bumped to 0.15.22
+  * peerDependencies
+    * @svadmin/core bumped to 0.84.6
+
 ## [0.2.25](https://github.com/vibeunion/svadmin/compare/strapi-graphql-v0.2.24...strapi-graphql-v0.2.25) (2026-11-25)
 
 

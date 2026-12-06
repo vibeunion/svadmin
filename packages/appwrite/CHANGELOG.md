@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.11.43](https://github.com/vibeunion/svadmin/compare/appwrite-v0.11.42...appwrite-v0.11.43) (2026-12-06)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/refine-adapter bumped to 0.15.22
+  * peerDependencies
+    * @svadmin/core bumped to 0.84.6
+
 ## [0.11.42](https://github.com/vibeunion/svadmin/compare/appwrite-v0.11.41...appwrite-v0.11.42) (2026-11-25)
 
 

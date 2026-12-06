@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.84.6](https://github.com/vibeunion/svadmin/compare/core-v0.84.5...core-v0.84.6) (2026-12-06)
+
+
+### 🐛 Bug Fixes
+
+* **ui:** forward DashboardPage layout props and localize ProjectCard ([#968](https://github.com/vibeunion/svadmin/issues/968)) ([d04eb24](https://github.com/vibeunion/svadmin/commit/d04eb24adfd716f13849fd494fcf3896319da347))
+
 ## [0.84.5](https://github.com/vibeunion/svadmin/compare/core-v0.84.4...core-v0.84.5) (2026-11-25)
 
 

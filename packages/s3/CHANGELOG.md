@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.10](https://github.com/vibeunion/svadmin/compare/s3-v0.2.9...s3-v0.2.10) (2026-12-06)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.84.6
+
 ## [0.2.9](https://github.com/vibeunion/svadmin/compare/s3-v0.2.8...s3-v0.2.9) (2026-11-25)
 
 
