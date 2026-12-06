@@ -52,6 +52,8 @@
       "default": "./dist/app.css"
     },
     "./app.theme.css": {
+      "svelte": "./dist/app.theme.css",
+      "import": "./dist/app.theme.css",
       "style": "./dist/app.theme.css",
       "default": "./dist/app.theme.css"
     },

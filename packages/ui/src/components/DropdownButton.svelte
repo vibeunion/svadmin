@@ -33,7 +33,7 @@
     children?: Snippet;
     overlay?: Snippet;
     onclick?: (event: MouseEvent) => void;
-    onselect?: (key: string) => void;
+    onselect?: ((key: string) => void) | undefined;
   } = $props();
 </script>
 
@@ -61,9 +61,9 @@
       {:else}
         {#each items as item (item.key)}
           <DropdownMenu.Item
-            disabled={item.disabled}
-            destructive={item.destructive}
-            onclick={() => onselect?.(item.key)}
+            disabled={item.disabled ?? false}
+            destructive={item.destructive ?? false}
+            onclick={() => { onselect?.(item.key); }}
           >
             {item.label}
           </DropdownMenu.Item>

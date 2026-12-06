@@ -55,12 +55,9 @@ describe('Wave 27 P0 bug-fix regressions', () => {
     const qf = render(QueryFilter, {
       defaultCollapsed: false,
       preserve: true,
-      items: [
-        { name: 'k1', label: 'Keyword', type: 'input' },
-        { name: 'k2', label: 'Channel', type: 'input' },
-        { name: 'k3', label: 'Region', type: 'input' },
-        { name: 'k4', label: 'Status', type: 'input' },
-      ],
+      children: createRawSnippet(() => ({
+        render: () => '<input name="k1" /><input name="k2" /><input name="k3" /><input name="k4" />',
+      })),
     });
     const toggleBtn = qf.container.querySelector<HTMLButtonElement>('[data-qf-toggle]');
     if (toggleBtn) {

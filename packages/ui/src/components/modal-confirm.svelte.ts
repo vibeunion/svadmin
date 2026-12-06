@@ -28,7 +28,7 @@ export interface ModalConfirmInstance {
   cancelText?: string;
   showCancel: boolean;
   confirming: boolean;
-  error?: string;
+  error?: string | undefined;
   onOk?: () => void | Promise<void>;
   onCancel?: () => void;
   resolve: (confirmed: boolean) => void;

@@ -47,7 +47,7 @@
     ellipsis?: boolean | TypographyEllipsisConfig;
     class?: string;
     children?: Snippet;
-    onchange?: (text: string) => void;
+    onchange?: ((text: string) => void) | undefined;
     oncopied?: (text: string) => void;
   } = $props();
 

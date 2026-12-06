@@ -42,13 +42,14 @@
   const dataProvider: DataProvider = {
     getApiUrl: () => 'https://example.test',
     getList: async ({ filters }) => {
-      const status = filters?.find((entry: { field: string; value: unknown }) => entry.field === 'status')?.value;
+      const statusEntry = filters?.find((entry) => 'field' in entry && entry.field === 'status');
+      const status = statusEntry && 'value' in statusEntry ? statusEntry.value : undefined;
       const filtered = status ? rows.filter((row) => row.status === status) : rows;
       return { data: filtered as never[], total: filtered.length };
     },
     getOne: async ({ id }) => ({ data: (rows.find((row) => row.id === id) ?? rows[0]) as never }),
-    create: async ({ variables }) => ({ data: { id: '201', ...variables } as never }),
-    update: async ({ id, variables }) => ({ data: { id, ...variables } as never }),
+    create: async ({ variables }) => ({ data: { id: '201', ...(variables as Record<string, unknown>) } as never }),
+    update: async ({ id, variables }) => ({ data: { id, ...(variables as Record<string, unknown>) } as never }),
     deleteOne: async ({ id }) => ({ data: { id } as never }),
   };
 

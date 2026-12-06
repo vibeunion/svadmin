@@ -47,7 +47,7 @@
   let containerEl = $state<HTMLDivElement | null>(null);
   let measuredWidth = $state(0);
   let hiddenSeries = $state<Set<string>>(new Set());
-  let hovered = $state<{ label: string; seriesName: string; value: number; x?: number; color?: string } | null>(null);
+  let hovered = $state<{ label: string; seriesName: string; value: number; x?: number | undefined; color?: string | undefined } | null>(null);
 
   onMount(() => {
     if (!containerEl) return;

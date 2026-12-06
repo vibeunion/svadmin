@@ -11,7 +11,7 @@
     hoverable?: boolean;
     class?: string;
     children?: Snippet;
-    onclick?: (event: MouseEvent) => void;
+    onclick?: ((event: MouseEvent) => void) | undefined;
   } = $props();
 </script>
 

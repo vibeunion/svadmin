@@ -42,7 +42,7 @@
   interface Props {
     schema: JsonSchema;
     value?: Record<string, unknown>;
-    onsubmit?: (data: Record<string, unknown>) => void | Promise<void>;
+    onsubmit?: ((data: Record<string, unknown>) => void | Promise<void>) | undefined;
     submitText?: string;
     disabled?: boolean;
     readonly?: boolean;

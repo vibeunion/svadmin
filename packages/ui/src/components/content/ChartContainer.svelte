@@ -31,7 +31,7 @@
     showDataTable?: boolean;
     showBrush?: boolean;
     brushRange?: [number, number] | null;
-    onBrushChange?: (range: [number, number] | null) => void;
+    onBrushChange?: ((range: [number, number] | null) => void) | undefined;
   }
 
   let {

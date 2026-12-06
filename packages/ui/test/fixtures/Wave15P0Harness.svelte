@@ -51,8 +51,8 @@
     getApiUrl: () => 'https://example.test',
     getList: async () => ({ data: [], total: 0 }),
     getOne: async ({ id }) => ({ data: { id, name: 'Item' } as never }),
-    create: async ({ variables }) => ({ data: { id: '1', ...variables } as never }),
-    update: async ({ id, variables }) => ({ data: { id, ...variables } as never }),
+    create: async ({ variables }) => ({ data: { id: '1', ...(variables as Record<string, unknown>) } as never }),
+    update: async ({ id, variables }) => ({ data: { id, ...(variables as Record<string, unknown>) } as never }),
     deleteOne: async ({ id }) => ({ data: { id } as never }),
   };
   const routerProvider: RouterProvider = {

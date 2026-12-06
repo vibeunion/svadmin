@@ -333,12 +333,13 @@ class SourceMappingTests(unittest.TestCase):
     def setUp(self):
         import os
         import shutil
-        from validate import TOKEN_PATH, THEME_PATH, RECIPE_PATH, INDEX_PATH
+        from validate import TOKEN_PATH, THEME_PATH, RECIPE_PATH, INDEX_PATH, css_import_closure
         source = Path(os.environ.get('SVADMIN_REFERENCE_SOURCE_ROOT', KIT.parents[1]))
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        for name in (TOKEN_PATH, THEME_PATH, RECIPE_PATH, INDEX_PATH):
+        names = list(dict.fromkeys([*css_import_closure(source, TOKEN_PATH), THEME_PATH, RECIPE_PATH, INDEX_PATH]))
+        for name in names:
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source / name, target)
@@ -352,11 +353,21 @@ class SourceMappingTests(unittest.TestCase):
     def check(self):
         return validate_bundle(self.manifest, self.contract, self.root)
 
+    def patch_css(self, old: str, new: str) -> None:
+        changed = False
+        for path in self.root.rglob('*.css'):
+            text = path.read_text()
+            if old not in text:
+                continue
+            path.write_text(text.replace(old, new))
+            changed = True
+        self.assertTrue(changed, f'missing CSS text {old!r}')
+
     def test_actual_source_mapping(self):
         self.assertTrue(self.check()['sourceChecked'])
 
     def test_source_color_drift(self):
-        self.token.write_text(self.token.read_text().replace('var(--card)', 'var(--changed-card)'))
+        self.patch_css('var(--card)', 'var(--changed-card)')
         with self.assertRaisesRegex(ValidationError, 'colors.surface'):
             self.check()
 
@@ -373,13 +384,12 @@ class SourceMappingTests(unittest.TestCase):
             self.check()
 
     def test_css_color_alias_comment_is_not_a_binding(self):
-        self.token.write_text(self.token.read_text().replace(
-            '--color-card: var(--card);', '/* --color-card: var(--card); */'))
+        self.patch_css('--color-card: var(--card);', '/* --color-card: var(--card); */')
         with self.assertRaisesRegex(ValidationError, 'colors.surface'):
             self.check()
 
     def test_missing_actual_dark_variable(self):
-        self.token.write_text(self.token.read_text().replace('--success:', '--removed-success:'))
+        self.patch_css('--success:', '--removed-success:')
         with self.assertRaisesRegex(ValidationError, 'colors.success'):
             self.check()
 
@@ -400,16 +410,19 @@ class SourceMappingTests(unittest.TestCase):
             self.check()
 
     def test_css_spacing_and_font_drift(self):
-        original = self.token.read_text()
+        originals = {path: path.read_text() for path in self.root.rglob('*.css')}
         for old, new, error in [('gap: 0.25rem;', 'gap: 0.5rem;', 'spacing.xs'),
                                 ('gap: 1rem;', 'gap: 2rem;', 'spacing.md'),
                                 ('font-size: 0.75rem;', 'font-size: 1rem;', 'fontSizes.compact'),
                                 ('font-size: 0.875rem;', 'font-size: 1rem;', 'fontSizes.body')]:
             with self.subTest(error=error):
-                self.token.write_text(original.replace(old, new))
+                for path, text in originals.items():
+                    path.write_text(text)
+                self.patch_css(old, new)
                 with self.assertRaisesRegex(ValidationError, error):
                     self.check()
-        self.token.write_text(original)
+        for path, text in originals.items():
+            path.write_text(text)
 
     def test_missing_recipe_source_fails(self):
         self.recipe.unlink()

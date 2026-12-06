@@ -1,7 +1,7 @@
 import { render, waitFor } from '@testing-library/svelte';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetToast } from '@svadmin/core';
-import { registerAllLocalePacks, resetI18n } from '@svadmin/core';
+import { resetI18n } from '@svadmin/core';
 import { registerLocalePack } from '../../../core/src/locales/index.js';
 import ConfigProviderDepthHarness from '../../test/fixtures/ConfigProviderDepthHarness.svelte';
 
@@ -9,7 +9,6 @@ describe('ConfigProvider depth, Table/Form defaults, RTL, cssOverrides & localiz
   let animateSpy: ReturnType<typeof vi.spyOn> | undefined;
 
   beforeAll(() => {
-    void registerAllLocalePacks;
     animateSpy = vi.spyOn(Element.prototype, 'animate').mockImplementation(() => ({
       finished: Promise.resolve({} as Animation),
       cancel: () => {},

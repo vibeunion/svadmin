@@ -18,7 +18,7 @@
     | number
     | string;
 
-  export interface FlexProps extends Omit<HTMLAttributes<HTMLElement>, 'class'> {
+  export interface FlexProps extends Omit<HTMLAttributes<HTMLElement>, 'class' | 'children'> {
     /** 垂直主轴简写（等价于 direction = 'column'） */
     vertical?: boolean | undefined;
     direction?: 'row' | 'column' | 'row-reverse' | 'column-reverse' | undefined;

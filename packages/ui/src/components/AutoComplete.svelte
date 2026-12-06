@@ -53,7 +53,7 @@
     allowClear = true,
     freeSolo,
     filterOption,
-    value = null,
+    value = $bindable(null),
     defaultValue,
     onChange,
     onSelect,

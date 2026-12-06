@@ -16,16 +16,16 @@
   let { kind = 'cartesian' }: { kind?: 'cartesian' | 'radial' | 'analytical' } = $props();
 
   const barSeries = [
-    { name: 'Orders', data: [{ label: 'Q1', value: 42 }, { label: 'Q2', value: 68 }, { label: 'Q3', value: 84 }] },
-    { name: 'Renewals', data: [{ label: 'Q1', value: 24 }, { label: 'Q2', value: 36 }, { label: 'Q3', value: 52 }] },
+    { name: 'Orders', data: [42, 68, 84] },
+    { name: 'Renewals', data: [24, 36, 52] },
   ];
   const lineSeries = [
-    { name: 'RPS', data: [{ label: '09:00', value: 120 }, { label: '10:00', value: 165 }, { label: '11:00', value: 148 }] },
+    { name: 'RPS', data: [120, 165, 148] },
   ];
   const slices = [
-    { label: 'Direct', value: 54 },
-    { label: 'Organic', value: 32 },
-    { label: 'Partner', value: 14 },
+    { label: 'Direct', value: 54, color: '#165DFF' },
+    { label: 'Organic', value: 32, color: '#14C9C9' },
+    { label: 'Partner', value: 14, color: '#FF7D00' },
   ];
   const funnelData = [
     { label: 'Visit', value: 1000 },
@@ -36,20 +36,20 @@
 
 {#if kind === 'cartesian'}
   <div class="grid gap-4 md:grid-cols-2" data-story="charts-cartesian">
-    <ChartContainer title="Quarterly Bar Chart" data={barSeries[0]?.data ?? []} showExportPng>
-      <BarChart series={barSeries} height={200} stacked showLegend showTooltip />
+    <ChartContainer title="Quarterly Bar Chart" data={[{ label: 'Q1', value: 42 }, { label: 'Q2', value: 68 }, { label: 'Q3', value: 84 }]} showExportPng>
+      <BarChart series={barSeries} categories={['Q1', 'Q2', 'Q3']} height={200} stacked showLegend showTooltip />
     </ChartContainer>
-    <ChartContainer title="Throughput Area & Line" data={lineSeries[0]?.data ?? []}>
+    <ChartContainer title="Throughput Area & Line" data={[{ label: '09:00', value: 120 }, { label: '10:00', value: 165 }, { label: '11:00', value: 148 }]}>
       <div class="space-y-3">
-        <LineChart series={lineSeries} height={140} smooth showTooltip />
-        <AreaChart series={lineSeries} height={140} smooth showTooltip />
+        <LineChart series={lineSeries} categories={['09:00', '10:00', '11:00']} height={140} smooth showTooltip />
+        <AreaChart series={lineSeries} categories={['09:00', '10:00', '11:00']} height={140} smooth showTooltip />
       </div>
     </ChartContainer>
   </div>
 {:else if kind === 'radial'}
   <div class="flex flex-wrap items-center gap-6" data-story="charts-radial">
-    <PieChart data={slices} size={180} showLegend showTooltip />
-    <DonutChart data={slices} size={180} showLegend showTooltip />
+    <PieChart data={slices} size={180} showTooltip />
+    <DonutChart data={slices} size={180} showTooltip />
     <GaugeChart value={78} max={100} unit="%" label="SLA" size="sm" />
     <RoseChart data={slices} size={180} showLegend showTooltip />
   </div>

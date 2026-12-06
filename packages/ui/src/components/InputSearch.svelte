@@ -25,7 +25,7 @@
     enterButton?: boolean | string;
     size?: 'sm' | 'md' | 'lg';
     class?: string;
-    onsearch?: (value: string) => void;
+    onsearch?: ((value: string) => void) | undefined;
     onchange?: (value: string) => void;
     oninput?: (event: Event) => void;
   } = $props();

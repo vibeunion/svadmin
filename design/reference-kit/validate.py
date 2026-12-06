@@ -83,6 +83,63 @@ def load_json(path: Path) -> dict:
     return value
 
 
+CSS_IMPORT = re.compile(r'^[ \t]*@import\s+(["\'])(\.[^"\']+)\1\s*;[ \t]*$', re.M)
+
+
+def _compose_css(root: Path, relative: str, seen: tuple[str, ...] = ()) -> str:
+    """展开入口文件里的相对 @import，模块化样式仍按一份契约校验。"""
+    require(relative not in seen, relative, 'CSS import 循环')
+    source = _source(root, relative)
+
+    def replace(match: re.Match[str]) -> str:
+        spec = match.group(2)
+        parts: list[str] = []
+        for part in (*PurePosixPath(relative).parent.parts, *PurePosixPath(spec).parts):
+            if part in ('', '.'):
+                continue
+            if part == '..':
+                require(bool(parts), spec, '非法仓库路径')
+                parts.pop()
+                continue
+            parts.append(part)
+        resolved = '/'.join(parts)
+        if not (root / resolved).is_file():
+            # 生成文件不在源码契约里，缺席时不把入口判失败。
+            return ''
+        return _compose_css(root, resolved, (*seen, relative))
+
+    return CSS_IMPORT.sub(replace, source)
+
+
+def css_import_closure(root: Path, relative: str) -> list[str]:
+    """返回入口及其已存在的相对 import，供契约测试复制同一份源码。"""
+    found: list[str] = []
+    seen: set[str] = set()
+
+    def walk(current: str) -> None:
+        if current in seen or not (root / current).is_file():
+            return
+        seen.add(current)
+        found.append(current)
+        for match in CSS_IMPORT.finditer((root / current).read_text(encoding='utf-8')):
+            parts: list[str] | None = []
+            for part in (*PurePosixPath(current).parent.parts, *PurePosixPath(match.group(2)).parts):
+                if parts is None or part in ('', '.'):
+                    continue
+                if part == '..':
+                    if not parts:
+                        parts = None
+                        continue
+                    parts.pop()
+                    continue
+                parts.append(part)
+            if parts is not None:
+                walk('/'.join(parts))
+
+    walk(relative)
+    return found
+
+
 def _source(root: Path, relative: str) -> str:
     path = PurePosixPath(relative)
     require(not path.is_absolute() and '..' not in path.parts and '\\' not in relative,
@@ -219,7 +276,7 @@ def binding(value: dict, *path: str) -> str:
 
 def validate_sources(contract: dict, root: Path) -> None:
     source = contract['source']
-    css = _source(root, source['tokenPath'])
+    css = _compose_css(root, source['tokenPath'])
     aliases = css_rule(css, ':root, .svadmin-theme')
     theme = css_rule(_source(root, source['themePath']), '@theme inline')
     light = css_rule(css, ':root', within=('@layer base',))

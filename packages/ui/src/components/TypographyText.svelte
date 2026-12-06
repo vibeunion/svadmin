@@ -46,8 +46,8 @@
     cancelLabel?: string;
     class?: string;
     children?: Snippet;
-    onchange?: (text: string) => void;
-    oncopied?: (text: string) => void;
+    onchange?: ((text: string) => void) | undefined;
+    oncopied?: ((text: string) => void) | undefined;
   }
 
   let {

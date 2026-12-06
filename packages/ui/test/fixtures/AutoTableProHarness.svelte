@@ -95,9 +95,9 @@
       }));
       return { data: filtered as never, total: filtered.length };
     },
-    getOne: async ({ id }) => ({ data: (rows.find((r) => String(r.id) === String(id)) ?? rows[0]) as never }),
-    create: async ({ variables }) => ({ data: { id: 'new', ...variables } as never }),
-    update: async ({ id, variables }) => ({ data: { id, ...variables } as never }),
+    getOne: async ({ id }) => ({ data: (rows.find((r) => String(r['id']) === String(id)) ?? rows[0]) as never }),
+    create: async ({ variables }) => ({ data: { id: 'new', ...(variables as Record<string, unknown>) } as never }),
+    update: async ({ id, variables }) => ({ data: { id, ...(variables as Record<string, unknown>) } as never }),
     deleteOne: async ({ id }) => ({ data: { id } as never }),
   };
 

@@ -4,35 +4,35 @@ import { expect, test } from '@playwright/test';
 const LAZY_ROUTE_TIMEOUT = 30_000;
 
 const templates: { nav: string; heading: string; path?: string }[] = [
-  { nav: 'Workplace', heading: 'Workplace' },
-  { nav: 'Monitor', heading: 'Operations monitor' },
-  { nav: 'Analysis', heading: 'Revenue analysis' },
-  { nav: 'Multi-dimension', heading: 'Multi-dimension analysis', path: 'analysis-multi' },
-  { nav: 'Search table', heading: 'Search records' },
-  { nav: 'Card list', heading: 'Resource library' },
-  { nav: 'Group form', heading: 'Create workspace' },
-  { nav: 'Step form', heading: 'Create workspace' },
-  { nav: 'Advanced form', heading: 'Advanced request' },
-  { nav: 'Schema form', heading: 'Order request' },
-  { nav: 'Basic detail', heading: 'Request detail' },
-  { nav: 'Advanced detail', heading: 'Case detail' },
-  { nav: 'Profile', heading: 'Public profile' },
-  { nav: 'User info', heading: 'User info' },
-  { nav: 'User settings', heading: 'User settings' },
-  { nav: 'Result', heading: 'Workspace published' },
-  { nav: 'Result error', heading: 'Publish failed' },
+  { nav: 'Workplace', heading: 'Executive Workplace' },
+  { nav: 'Monitor', heading: 'Operations Live Monitor' },
+  { nav: 'Analysis', heading: 'Revenue & Conversion Analysis' },
+  { nav: 'Multi-dimension', heading: 'Multi-Dimension Analysis', path: 'analysis-multi' },
+  { nav: 'Search table', heading: 'Search & Operational Ledger' },
+  { nav: 'Card list', heading: 'Resource Catalog' },
+  { nav: 'Group form', heading: 'Create Operations Workspace' },
+  { nav: 'Step form', heading: 'Provisioning Wizard' },
+  { nav: 'Advanced form', heading: 'Advanced Pipeline Request' },
+  { nav: 'Schema form', heading: 'JSON Schema Order Form' },
+  { nav: 'Basic detail', heading: 'Request Specification Detail' },
+  { nav: 'Advanced detail', heading: 'Advanced Case Workbench' },
+  { nav: 'Profile', heading: 'Public Operator Profile' },
+  { nav: 'User info', heading: 'User Hub & Projects' },
+  { nav: 'User settings', heading: 'Account & Security Settings' },
+  { nav: 'Result', heading: 'Workspace Published' },
+  { nav: 'Result error', heading: 'Submission Failed' },
   { nav: 'Exception 403', heading: 'Access denied', path: 'exception' },
   { nav: 'Exception 404', heading: 'Page not found' },
   { nav: 'Exception 500', heading: 'Service unavailable' },
 ];
 
 const pageDepthChecks: Record<string, string> = {
-  Workplace: 'Content mix',
-  Monitor: 'Team chat',
-  'Search table': 'Add record',
+  Workplace: 'Active workstreams',
+  Monitor: 'Incident Room',
+  'Search table': 'Northwind Q4 Cloud Renewal',
   'Card list': '+ Add card',
-  'Basic detail': 'Parameter comparison',
-  'User info': 'Latest news',
+  'Basic detail': 'Parameter Comparison',
+  'User info': 'Internal Bulletins',
 };
 
 test('page template gallery renders every composition at desktop and mobile widths', async ({ page }, testInfo) => {
@@ -46,7 +46,10 @@ test('page template gallery renders every composition at desktop and mobile widt
 
   for (const template of templates) {
     const path = template.path ?? template.nav.toLowerCase().replaceAll(' ', '-');
-    await page.getByRole('button', { name: template.nav, exact: true }).click();
+    const switcher = page.getByRole('navigation', { name: 'Template switcher' });
+    const galleryNav = page.getByLabel('Template navigation');
+    const nav = (await switcher.count()) > 0 ? switcher : galleryNav;
+    await nav.getByRole('button', { name: template.nav, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`#/templates/${path}`));
     await expect(page.getByRole('heading', { name: template.heading, exact: true }).first()).toBeVisible();
     const depthText = pageDepthChecks[template.nav];
@@ -76,12 +79,12 @@ test('standalone template routes expose real business content', async ({ page })
   await expect(page).toHaveURL(/^[^#]+#\/(?:\?[^#]*)?$/);
 
   await page.goto('/#/templates/search-table');
-  await expect(page.getByRole('heading', { name: 'Search records', exact: true })).toBeVisible({ timeout: LAZY_ROUTE_TIMEOUT });
-  await expect(page.getByText('Northwind renewal')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Search & Operational Ledger', exact: true })).toBeVisible({ timeout: LAZY_ROUTE_TIMEOUT });
+  await expect(page.getByText('Northwind Q4 Cloud Renewal')).toBeVisible();
   await expect(page.getByRole('table', { name: 'Records' })).toBeVisible();
 
   await page.goto('/#/templates/profile');
-  await expect(page.getByRole('heading', { name: 'Public profile', exact: true })).toBeVisible({ timeout: LAZY_ROUTE_TIMEOUT });
+  await expect(page.getByRole('heading', { name: 'Public Operator Profile', exact: true })).toBeVisible({ timeout: LAZY_ROUTE_TIMEOUT });
   await expect(page.getByText('Avery Chen').first()).toBeVisible();
   await expect(page.getByRole('link', { name: /All page templates/ })).toBeVisible();
 });
@@ -112,10 +115,10 @@ test('user settings tabs expose security and verification sections', async ({ pa
   await expect(page).toHaveURL(/^[^#]+#\/(?:\?[^#]*)?$/);
 
   await page.goto('/#/templates/user-settings');
-  await expect(page.getByRole('heading', { name: 'User settings', exact: true })).toBeVisible({ timeout: LAZY_ROUTE_TIMEOUT });
+  await expect(page.getByRole('heading', { name: 'Account & Security Settings', exact: true })).toBeVisible({ timeout: LAZY_ROUTE_TIMEOUT });
   await expect(page.getByRole('radio', { name: 'Basic info' })).toHaveAttribute('aria-checked', 'true');
   await page.getByRole('radio', { name: 'Security' }).click();
   await expect(page.getByRole('heading', { name: 'Two-Factor Authentication (2FA)' })).toBeVisible();
   await page.getByRole('radio', { name: 'Verification' }).click();
-  await expect(page.getByText('Identity verification', { exact: true })).toBeVisible();
+  await expect(page.getByText('Two-Factor Enrollment', { exact: true })).toBeVisible();
 });

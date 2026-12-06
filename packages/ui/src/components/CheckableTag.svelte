@@ -15,7 +15,7 @@
     size?: 'mini' | 'small' | 'default' | 'large' | 'compact';
     class?: string;
     children?: Snippet;
-    onchange?: (checked: boolean) => void;
+    onchange?: ((checked: boolean) => void) | undefined;
   } = $props();
 </script>
 
