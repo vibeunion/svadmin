@@ -269,7 +269,8 @@ function defaultFetch(): FetchLike {
 
 function assertServerContext(): void {
   // 浏览器包里出现访问密钥就直接拒绝，避免宿主把 DataProvider 打进客户端。
-  if ((globalThis as { window?: unknown }).window !== undefined) {
+  // 只认 document。测试里的 location mock 会留下 window，但那不是浏览器页面。
+  if ((globalThis as { document?: unknown }).document !== undefined) {
     throw new Error('@svadmin/s3 is for a trusted server. It refuses to start in a browser context, where access keys would ship in the bundle.');
   }
 }

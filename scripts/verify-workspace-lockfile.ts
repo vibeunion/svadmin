@@ -64,7 +64,8 @@ function discoverWorkspaceManifests(repositoryRoot: string): WorkspacePackageMan
       return typeof name === 'string' && typeof version === 'string'
         ? [{ path: `packages/${entry.name}`, name, version }]
         : [];
-    });
+    })
+    .sort((left, right) => left.path.localeCompare(right.path));
 }
 
 /**

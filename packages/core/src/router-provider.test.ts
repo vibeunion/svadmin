@@ -1,6 +1,6 @@
 // Unit tests for RouterProvider implementations
 // Router provider tests need a DOM environment or a mock.
-import { describe, test, expect, beforeEach } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { createHashRouterProvider, createHistoryRouterProvider } from './router-provider';
 
 describe('createHashRouterProvider (unit — no DOM)', () => {
@@ -29,8 +29,11 @@ describe('createHistoryRouterProvider (unit — no DOM)', () => {
 
 // DOM-dependent tests — mocked window if not exists
 describe('createHashRouterProvider (with mock DOM)', () => {
+  let installedWindow = false;
+
   beforeEach(() => {
     if (typeof globalThis.window === 'undefined') {
+      installedWindow = true;
       let _hash = '';
       (globalThis as typeof globalThis & { window: Window & typeof globalThis }).window = {
         location: {
@@ -39,6 +42,12 @@ describe('createHashRouterProvider (with mock DOM)', () => {
         } as unknown as Location
       } as unknown as Window & typeof globalThis;
     }
+  });
+
+  afterEach(() => {
+    if (!installedWindow) return;
+    delete (globalThis as { window?: unknown }).window;
+    installedWindow = false;
   });
 
   test('parse returns empty segments for root', () => {
