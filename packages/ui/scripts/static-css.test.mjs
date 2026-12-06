@@ -37,6 +37,11 @@ test('both published CSS entries contain migrated utility and variant styles', (
     ]) assert.ok(css.includes(selector), `${name}: missing ${selector}`);
     assert.ok(css.includes('--color-primary'), `${name}: missing semantic token aliases`);
     assert.ok(css.includes('.svadmin-theme'), `${name}: missing nested aliases`);
+    assert.ok(
+      css.includes('[data-svadmin-workspace-columns][data-has-secondary="true"]')
+        && css.includes('--workspace-secondary-width'),
+      `${name}: missing desktop workspace column cascade contract`,
+    );
   }
 });
 
