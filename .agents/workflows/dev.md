@@ -18,7 +18,7 @@ description: 全流程开发 — 分析、实现、测试、验证
 
 ## 1.5 Stack Discovery Gate
 If the task creates, expands, or materially depends on a technical stack, fullstack web framework, database, or deployment target, record a Stack/Fullstack/Database/Deployment Profile before implementation:
-- Priority: user instruction > project docs (`AGENTS.md`, `GEMINI.md`, `README.md`, ADRs, `docs/`) > existing code/package/lock/config evidence > project overlay > recommended fallback > blocked.
+- Priority: user instruction > project docs (`AGENTS.md`, `README.md`, ADRs, `docs/`) > existing code/package/lock/config evidence > project overlay > recommended fallback > blocked.
 - Load `stack-profile-selector` and the concrete stack skills from `references/skills/INDEX.md`.
 - For hosting/deployment choices, also load `deployment-target-selector` and the concrete platform skill.
 - Recommended fallbacks apply only to greenfield work with no conflicting evidence.
