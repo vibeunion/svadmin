@@ -83,6 +83,7 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | pageId | string |  |  |  |  |
 | width | enum |  | default | narrow, default, wide |  |
 | density | enum |  | comfortable | comfortable, compact | Deprecated compatibility prop; use the shared baseline. |
+| headingLevel | enum |  | h1 | h1, h2 |  |
 | class | string |  |  |  |  |
 
 ### State matrix
@@ -97,10 +98,13 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 <ContentPageShell
   width="default"
   density="comfortable"
+  headingLevel="h1"
 >
   {#snippet children()}
   {/snippet}
   {#snippet actions()}
+  {/snippet}
+  {#snippet toolbar()}
   {/snippet}
 </ContentPageShell>
 ```
@@ -148,6 +152,10 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | trend | string |  |  |  |  |
 | trendTone | enum |  | neutral | positive, negative, warning, neutral |  |
 | loading | boolean |  | false |  |  |
+| href | string |  |  |  |  |
+| onclick | callback |  |  |  |  |
+| valueTitle | string |  |  |  |  |
+| detailTitle | string |  |  |  |  |
 | class | string |  |  |  |  |
 
 ### State matrix

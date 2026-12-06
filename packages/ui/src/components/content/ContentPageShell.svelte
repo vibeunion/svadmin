@@ -9,11 +9,13 @@
     eyebrow?: string;
     description?: string;
     actions?: Snippet;
+    toolbar?: Snippet;
     children: Snippet;
     pageId?: string;
     width?: 'narrow' | 'default' | 'wide';
     /** @deprecated Accepted for compatibility; the product baseline is shared. */
     density?: 'compact' | 'comfortable';
+    headingLevel?: 'h1' | 'h2';
     class?: string;
   }
 
@@ -22,10 +24,12 @@
     eyebrow,
     description,
     actions,
+    toolbar,
     children,
     pageId = 'content',
     width = 'default',
     density = 'comfortable',
+    headingLevel = 'h1',
     class: className = '',
   }: Props = $props();
 
@@ -42,6 +46,7 @@
   data-density={density}
   class={styles.root + ' ' + className}
 >
-  {#if title}<ContentPageHeader {title} {density} {...definedOptions({ "eyebrow": eyebrow })} {...definedOptions({ "description": description })} {...definedOptions({ "actions": actions })} />{/if}
+  {#if title}<ContentPageHeader {title} {density} {headingLevel} {...definedOptions({ "eyebrow": eyebrow })} {...definedOptions({ "description": description })} {...definedOptions({ "actions": actions })} />{/if}
+  {#if toolbar}<div data-svadmin-content-toolbar>{@render toolbar()}</div>{/if}
   {@render children()}
 </div>

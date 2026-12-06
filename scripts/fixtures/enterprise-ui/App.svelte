@@ -50,6 +50,8 @@
   import ModalDrawerFormFixture from './ModalDrawerFormFixture.svelte';
   import RowActionsEvidence from './RowActionsEvidence.svelte';
   import FilterToolbarTextareaEvidence from './FilterToolbarTextareaEvidence.svelte';
+  import WorkspaceCascadeEvidence from './WorkspaceCascadeEvidence.svelte';
+  import DashboardProjectCardEvidence from './DashboardProjectCardEvidence.svelte';
   import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
   import type { SchemaFormSchema } from '@svadmin/core/schema-form';
 
@@ -246,6 +248,10 @@
     <RowActionsEvidence />
   {:else if requestedView === 'filter-toolbar-textarea'}
     <FilterToolbarTextareaEvidence />
+  {:else if requestedView === 'workspace-cascade'}
+    <WorkspaceCascadeEvidence />
+  {:else if requestedView === 'dashboard-projectcard'}
+    <DashboardProjectCardEvidence />
   {:else if requestedView === 'modal-drawer-form'}
     <ModalDrawerFormFixture kind={new URLSearchParams(window.location.search).get('kind') === 'drawer' ? 'drawer' : 'modal'} />
   {:else}
