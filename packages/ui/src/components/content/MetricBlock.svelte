@@ -33,7 +33,12 @@
     class: className = '',
   }: Props = $props();
   const isInteractive = $derived(Boolean(href || onclick));
-  const styles = $derived(metricBlock({ trendTone, interactive: isInteractive }));
+  const styles = $derived(metricBlock({ trendTone }));
+  const interactiveRootClasses =
+    'block w-full cursor-pointer text-left no-underline transition-colors hover:border-primary/40 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  const rootClasses = $derived(
+    [styles.root, isInteractive ? interactiveRootClasses : '', className].filter(Boolean).join(' '),
+  );
 </script>
 
 {#snippet cardBody()}
@@ -46,9 +51,9 @@
   {:else}
     <p data-svadmin-metric-value class={styles.value} title={valueTitle}>{value}</p>
     {#if detail || trend}
-      <div class={styles.meta}>
+      <div class={styles.meta + ' min-w-0'}>
         {#if trend}<span class={styles.trend}>{trend}</span>{/if}
-        {#if detail}<span class={styles.detail} title={detailTitle}>{detail}</span>{/if}
+        {#if detail}<span class={styles.detail + ' min-w-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap'} title={detailTitle}>{detail}</span>{/if}
       </div>
     {/if}
   {/if}
@@ -61,7 +66,7 @@
     data-svadmin-metric-card
     data-interactive="true"
     aria-label={label}
-    class={styles.root + ' ' + className}
+    class={rootClasses}
   >
     {@render cardBody()}
   </a>
@@ -72,12 +77,12 @@
     data-svadmin-metric-card
     data-interactive="true"
     aria-label={label}
-    class={styles.root + ' ' + className}
+    class={rootClasses}
   >
     {@render cardBody()}
   </button>
 {:else}
-  <div data-svadmin-metric-card role="region" aria-label={label} class={styles.root + ' ' + className}>
+  <div data-svadmin-metric-card role="region" aria-label={label} class={rootClasses}>
     {@render cardBody()}
   </div>
 {/if}

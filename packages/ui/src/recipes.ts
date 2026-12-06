@@ -126,9 +126,9 @@ const metricBlockRecipeStyles = tv({
     icon: "text-muted-foreground",
     skeleton: "mt-3 h-8 w-24",
     value: "mt-2 overflow-hidden text-ellipsis whitespace-nowrap text-2xl font-semibold tabular-nums text-foreground",
-    meta: "mt-2 flex min-w-0 flex-wrap gap-2 text-xs",
+    meta: "mt-2 flex flex-wrap gap-2 text-xs",
     trend: "font-medium tabular-nums",
-    detail: "min-w-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-muted-foreground",
+    detail: "text-muted-foreground",
   },
   variants: {
     trendTone: {
@@ -137,14 +137,8 @@ const metricBlockRecipeStyles = tv({
       warning: { trend: "text-warning-foreground" },
       neutral: { trend: "text-muted-foreground" },
     },
-    interactive: {
-      true: {
-        root: "block w-full cursor-pointer text-left no-underline transition-colors hover:border-primary/40 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-      },
-      false: {},
-    },
   },
-  defaultVariants: { trendTone: "neutral", interactive: false },
+  defaultVariants: { trendTone: "neutral" },
 });
 
 const productSectionRecipeStyles = tv({

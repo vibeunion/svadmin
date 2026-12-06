@@ -149,7 +149,7 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | trendTone | enum |  | neutral | positive, negative, warning, neutral |  |
 | loading | boolean |  | false |  |  |
 | href | string |  |  |  |  |
-| onclick | (event: MouseEvent) => void |  |  |  |  |
+| onclick | callback |  |  |  |  |
 | valueTitle | string |  |  |  |  |
 | detailTitle | string |  |  |  |  |
 | class | string |  |  |  |  |

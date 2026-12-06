@@ -116,7 +116,7 @@ const registryEntries = [
       trendTone: variant("metricBlockRecipe", "trendTone"),
       loading: { kind: "boolean", default: false },
       href: { kind: "string" },
-      onclick: { kind: "(event: MouseEvent) => void" },
+      onclick: { kind: "callback" },
       valueTitle: { kind: "string" },
       detailTitle: { kind: "string" },
       class: { kind: "string" },
