@@ -1,4 +1,4 @@
-import { cleanup, render } from '@testing-library/svelte';
+import { cleanup, render, screen } from '@testing-library/svelte';
 import { renderWithI18n } from '../../../test/fixtures/render-with-i18n';
 import { createRawSnippet } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -46,6 +46,27 @@ describe('content page layout contract', () => {
     expect(header?.className).toContain('space-y-[var(--svadmin-space-3)]');
     expect(view.getByRole('heading', { level: 1 }).textContent).toBe('Exceptions');
     expect(view.getByRole('navigation', { name: 'Breadcrumb' })).not.toBeNull();
+  });
+
+  it('forwards headingLevel, eyebrow and toolbar slot on DashboardPage', () => {
+    const toolbar = createRawSnippet(() => ({
+      render: () => '<div data-testid="dash-toolbar">Perspective Switcher</div>',
+    }));
+    const children = createRawSnippet(() => ({
+      render: () => '<section>Main Workspace</section>',
+    }));
+    render(DashboardPage, {
+      title: 'Dashboard',
+      eyebrow: 'Identity Overview',
+      headingLevel: 'h2',
+      toolbar,
+      children,
+    });
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Dashboard' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    expect(screen.getByText('Identity Overview')).toBeTruthy();
+    expect(screen.getByTestId('dash-toolbar')).toBeTruthy();
   });
 
   it('forwards DashboardPage eyebrow, toolbar and secondary layout options', () => {

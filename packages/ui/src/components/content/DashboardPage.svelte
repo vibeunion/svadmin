@@ -7,6 +7,7 @@
   let {
     title, description, eyebrow, actions, toolbar, metrics, secondary, children,
     pageId = 'dashboard',
+    headingLevel = 'h1',
     secondaryWidth,
     secondaryCollapsed,
   }: {
@@ -19,12 +20,13 @@
     secondary?: Snippet;
     children: Snippet;
     pageId?: string;
+    headingLevel?: 'h1' | 'h2';
     secondaryWidth?: string;
     secondaryCollapsed?: boolean;
   } = $props();
 </script>
 
-<ContentPageShell {title} {pageId} width="wide" {...definedOptions({ eyebrow, description, actions })}>
+<ContentPageShell {title} {pageId} {headingLevel} width="wide" {...definedOptions({ eyebrow, description, actions })}>
   {#if metrics}
     <div class="svadmin-dashboard-metrics" data-svadmin-dashboard-metrics>{@render metrics()}</div>
   {/if}
