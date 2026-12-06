@@ -37,7 +37,7 @@
   "packages/elasticsearch": "0.2.17",
   "packages/pusher": "0.2.17",
   "packages/storage": "0.2.17",
-  "packages/s3": "0.2.10",
+  "packages/s3": "0.2.11",
   "packages/charts": "0.2.3",
   "packages/dock": "0.2.3",
   "packages/auth0": "0.2.15",
