@@ -49,8 +49,8 @@
     getApiUrl: () => 'https://example.test',
     getList: async () => ({ data: [{ id: '1', name: 'Alice' }] as never, total: 1 }),
     getOne: async () => ({ data: { id: '1', name: 'Alice' } as never }),
-    create: async ({ variables }) => ({ data: { id: '2', ...variables } as never }),
-    update: async ({ id, variables }) => ({ data: { id, ...variables } as never }),
+    create: async ({ variables }) => ({ data: { id: '2', ...(variables as Record<string, unknown>) } as never }),
+    update: async ({ id, variables }) => ({ data: { id, ...(variables as Record<string, unknown>) } as never }),
     deleteOne: async ({ id }) => ({ data: { id } as never }),
   };
 

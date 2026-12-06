@@ -84,15 +84,16 @@
   const dataProvider: DataProvider = {
     getApiUrl: () => 'https://example.test',
     getList: async ({ filters }) => {
-      const nameFilter = filters?.find((f: { field: string; value: unknown }) => f.field === 'name')?.value;
+      const nameEntry = filters?.find((f) => 'field' in f && f.field === 'name');
+      const nameFilter = nameEntry && 'value' in nameEntry ? nameEntry.value : undefined;
       const filtered = typeof nameFilter === 'string' && nameFilter
         ? tableRows.filter((row) => row.name.toLowerCase().includes(nameFilter.toLowerCase()))
         : tableRows;
       return { data: filtered as never[], total: filtered.length };
     },
     getOne: async ({ id }) => ({ data: (tableRows.find((r) => r.id === id) ?? tableRows[0]) as never }),
-    create: async ({ variables }) => ({ data: { id: '99', ...variables } as never }),
-    update: async ({ id, variables }) => ({ data: { id, ...variables } as never }),
+    create: async ({ variables }) => ({ data: { id: '99', ...(variables as Record<string, unknown>) } as never }),
+    update: async ({ id, variables }) => ({ data: { id, ...(variables as Record<string, unknown>) } as never }),
     deleteOne: async ({ id }) => ({ data: { id } as never }),
   };
 
@@ -167,7 +168,7 @@
       <Select aria-label="v-select" value="a"><option value="a">A</option></Select>
       <NumericInput bind:value={numericVal} />
       <NumberInput bind:value={numberVal} />
-      <DateTimeInput aria-label="v-datetime" value="2026-12-06" />
+      <DateTimeInput ariaLabel="v-datetime" value="2026-12-06" />
       <DatePicker ariaLabel="v-datepicker" value="2026-12-06" />
       <Cascader ariaLabel="v-cascader" options={cascaderOptions} />
       <TreeSelect ariaLabel="v-treeselect" options={treeOptions} />
@@ -179,17 +180,17 @@
       resourceName="services"
       headerFilter={true}
       multiSort={true}
-      rowClassName={(row) => (row.status === 'inactive' ? 'row-inactive-highlight' : undefined)}
+      rowClassName={(row) => (row['status'] === 'inactive' ? 'row-inactive-highlight' : undefined)}
       onRowClick={(record, index) => onRowClick?.(record, index)}
       onRowDoubleClick={(record, index) => onRowDoubleClick?.(record, index)}
     />
   {/snippet}
   <AdminApp {dataProvider} {resources} {routerProvider} dashboard={tableShell} />
 {:else if mode === 'admin-route-isolation'}
-  {#snippet menuHeaderSlot({ collapsed })}
+  {#snippet menuHeaderSlot({ collapsed }: { collapsed: boolean })}
     <div data-test-menu-header>{collapsed ? 'MiniHeader' : 'Workspace Header'}</div>
   {/snippet}
-  {#snippet menuFooterSlot({ collapsed })}
+  {#snippet menuFooterSlot({ collapsed }: { collapsed: boolean })}
     <div data-test-menu-footer>{collapsed ? 'MiniFooter' : 'Workspace Footer'}</div>
   {/snippet}
   {#snippet headerActionsSlot()}
@@ -219,7 +220,7 @@
       direction="vertical"
       onchange={(vals) => onCheckboxChange?.(vals)}
     />
-    <FieldRenderer field={checkboxField} bind:value={schemaChannels} mode="create" />
+    <FieldRenderer field={checkboxField} value={schemaChannels} onchange={(next) => { schemaChannels = Array.isArray(next) ? next.map(String) : []; }} />
     <AutoComplete
       aria-label="Standalone lookup"
       options={localAutoOptions}

@@ -13,7 +13,7 @@
     maxCached?: number;
     pageTransition?: boolean;
     pageTransitionPreset?: PageTransitionPreset;
-    renderRoute?: Snippet<[string]>;
+    renderRoute?: Snippet<[string]> | undefined;
     children: Snippet;
   }
 

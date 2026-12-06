@@ -165,8 +165,8 @@
         <button type="button" data-toggle-month onclick={() => onTypeChange('month')}>Month</button>
       </div>
     {/snippet}
-    {#snippet dateCellRender({ day, iso })}
-      <span data-cell-date={iso}>{day ? '*' : ''}</span>
+    {#snippet dateCellRender({ iso })}
+      <span data-cell-date={iso}>{iso ? '*' : ''}</span>
     {/snippet}
     {#snippet monthCellRender({ month })}
       <span data-cell-month={month}>M{month + 1}</span>
@@ -196,8 +196,8 @@
       direction="horizontal"
       getContainer={() => document.querySelector('[data-scroll-container]')}
       items={[
-        { key: 'sec-1', href: '#sec-1', title: 'Section 1' },
-        { key: 'sec-2', href: '#sec-2', title: 'Section 2' },
+        { id: 'sec-1', href: '#sec-1', title: 'Section 1' },
+        { id: 'sec-2', href: '#sec-2', title: 'Section 2' },
       ]}
     />
     <button type="button" bind:this={targetBtn} data-tour-target-btn>Target Action</button>
@@ -212,7 +212,7 @@
       bind:viewMode={tableViewMode}
     >
       {#snippet cardRender({ record, id })}
-        <div data-custom-card={String(id)}>{String(record.name ?? '')}</div>
+        <div data-custom-card={String(id)}>{String(record['name'] ?? '')}</div>
       {/snippet}
     </AutoTable>
   {/snippet}

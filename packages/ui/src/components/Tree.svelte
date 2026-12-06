@@ -56,7 +56,7 @@
     size?: 'mini' | 'small' | 'default' | 'large';
     blockNode?: boolean;
     /** Controlled expansion; omit for uncontrolled behavior. */
-    expandedKeys?: string[];
+    expandedKeys?: string[] | undefined;
     defaultExpandedKeys?: string[];
     selectedKeys?: string[];
     defaultSelectedKeys?: string[];
@@ -77,7 +77,7 @@
     virtualized?: boolean;
     itemHeight?: number;
     viewportHeight?: number;
-    fieldNames?: TreeFieldNames;
+    fieldNames?: TreeFieldNames | undefined;
     loadChildren?: (node: TreeNode) => Promise<TreeNode[]>;
     icon?: Snippet<[{ node: TreeNode; expanded: boolean }]>;
     emptyText?: string;

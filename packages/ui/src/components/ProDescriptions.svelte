@@ -80,7 +80,7 @@
     column,
     size = 'default',
     layout = 'horizontal',
-    items,
+    items = $bindable(),
     data,
     colon = false,
     editable = false,
@@ -216,9 +216,9 @@
           key: f.key,
           label: f.label,
           value: record[f.key],
-          type: (f.type === 'currency' || f.type === 'percent' || f.type === 'boolean' || f.type === 'date' || f.type === 'datetime' || f.type === 'url' || f.type === 'email' || f.type === 'code' || f.type === 'json' || f.type === 'number'
+          type: f.type === 'currency' || f.type === 'percent' || f.type === 'boolean' || f.type === 'date' || f.type === 'datetime' || f.type === 'url' || f.type === 'email' || f.type === 'code' || f.type === 'json' || f.type === 'number'
             ? f.type
-            : 'text') as ProDescriptionItem['type'],
+            : 'text',
         }));
     }
     return [];

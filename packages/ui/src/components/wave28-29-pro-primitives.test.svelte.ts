@@ -142,7 +142,7 @@ describe('Wave 28 & 29 Pro workflows and primitives', () => {
     }));
     const summaryColumns: AutoTableSummaryColumn[] = [
       { key: 'title', render: () => 'Total' },
-      { key: 'amount', render: (rows) => rows.reduce((sum, r) => sum + Number(r.amount ?? 0), 0), align: 'right' },
+      { key: 'amount', render: (rows) => rows.reduce((sum, r) => sum + Number(r['amount'] ?? 0), 0), align: 'right' },
     ];
 
     const { container } = render(TestHost, {

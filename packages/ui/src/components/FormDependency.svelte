@@ -22,11 +22,11 @@
     /** Optional handler when clearOnChange triggers outside AutoForm context */
     onClearFields?: (keys: string[]) => void;
     /** 异步选项加载器：自动处理防抖、AbortSignal 与防竞态 */
-    loadOptions?: (watched: Record<string, unknown>, signal: AbortSignal) => Promise<unknown[]>;
+    loadOptions?: ((watched: Record<string, unknown>, signal: AbortSignal) => Promise<unknown[]>) | undefined;
     /** 依赖变更后触发异步加载的防抖间隔（毫秒） */
     debounce?: number;
     /** 监听字段发生变化时回调（不含首次挂载） */
-    onDependencyChange?: (watched: Record<string, unknown>, previous: Record<string, unknown>) => void;
+    onDependencyChange?: ((watched: Record<string, unknown>, previous: Record<string, unknown>) => void) | undefined;
     /** Render snippet invoked with the watched subset of values and optional async state */
     children?: Snippet<[Record<string, unknown>, FormDependencyAsyncState]>;
   }

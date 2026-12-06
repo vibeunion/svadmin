@@ -53,13 +53,14 @@
   const dataProvider: DataProvider = {
     getApiUrl: () => 'https://example.test',
     getList: async ({ filters }) => {
-      const statusFilter = filters?.find((item: { field: string; value: unknown }) => item.field === 'status')?.value;
+      const statusEntry = filters?.find((item) => 'field' in item && item.field === 'status');
+      const statusFilter = statusEntry && 'value' in statusEntry ? statusEntry.value : undefined;
       const filtered = statusFilter ? rows.filter((row) => row.status === statusFilter) : rows;
       return { data: filtered as never[], total: filtered.length };
     },
     getOne: async ({ id }) => ({ data: (rows.find((row) => row.id === id) ?? rows[0]) as never }),
-    create: async ({ variables }) => ({ data: { id: '99', ...variables } as never }),
-    update: async ({ id, variables }) => ({ data: { id, ...variables } as never }),
+    create: async ({ variables }) => ({ data: { id: '99', ...(variables as Record<string, unknown>) } as never }),
+    update: async ({ id, variables }) => ({ data: { id, ...(variables as Record<string, unknown>) } as never }),
     deleteOne: async ({ id }) => ({ data: { id } as never }),
   };
 

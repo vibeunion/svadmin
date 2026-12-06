@@ -221,7 +221,7 @@
   data-col-span={resolvedColSpan === undefined ? undefined : String(resolvedColSpan)}
   data-responsive-span={!isScalarColSpan && colSpan !== undefined ? 'true' : undefined}
   data-direction={direction}
-  style={`${colSpanStyle}${restProps.style ?? ''}`}
+  style={`${colSpanStyle}${restProps['style'] ?? ''}`}
   onclick={checked !== undefined && oncheckedchange ? () => oncheckedchange(!checked) : undefined}
   class={cn(
     'relative flex flex-col transition-all duration-200',

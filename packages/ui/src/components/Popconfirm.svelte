@@ -84,7 +84,7 @@
     okButtonProps?: Record<string, unknown>;
     cancelButtonProps?: Record<string, unknown>;
     onVisibleChange?: (visible: boolean) => void;
-    onConfirm?: (() => Promise<unknown>) | (() => void);
+    onConfirm?: ((() => Promise<unknown>) | (() => void)) | undefined;
     onOk?: (() => Promise<unknown>) | (() => void);
     onCancel?: () => void;
     children: Snippet;

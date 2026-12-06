@@ -42,8 +42,8 @@
     getApiUrl: () => 'https://example.test',
     getList: async () => ({ data: [], total: 0 }),
     getOne: async ({ id }) => ({ data: { id } as never }),
-    create: async ({ variables }) => ({ data: { id: '1', ...variables } as never }),
-    update: async ({ id, variables }) => ({ data: { id, ...variables } as never }),
+    create: async ({ variables }) => ({ data: { id: '1', ...(variables as Record<string, unknown>) } as never }),
+    update: async ({ id, variables }) => ({ data: { id, ...(variables as Record<string, unknown>) } as never }),
     deleteOne: async ({ id }) => ({ data: { id } as never }),
   };
 
@@ -58,7 +58,7 @@
     logout: async () => ({ success: true }),
     check: async () => ({ authenticated: true }),
     getIdentity: async () => ({ id: '1', name: 'Admin User' }),
-    onError: async () => ({ error: undefined }),
+    onError: async () => ({}),
   };
 </script>
 

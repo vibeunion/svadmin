@@ -34,7 +34,7 @@
     dateCellRender?: Snippet<[{ date: Date; iso: string; events: CalendarEvent[]; selected: boolean; today: boolean; outside: boolean }]>;
     monthCellRender?: Snippet<[{ year: number; month: number; events: CalendarEvent[] }]>;
     headerRender?: Snippet<[{ value: string; viewYear: number; viewMonth: number; mode: 'month' | 'year'; onChange: (date: Date) => void; onTypeChange: (nextMode: 'month' | 'year') => void }]>;
-    onPanelChange?: (date: string, mode: 'month' | 'year') => void;
+    onPanelChange?: ((date: string, mode: 'month' | 'year') => void) | undefined;
     onchange?: (value: string) => void;
     onChange?: (value: string) => void;
   }

@@ -93,7 +93,7 @@ describe('Wave 12 P1 composable Pro components, primitives & design lab', () => 
 
   it('MentionsInput queries async onSearch with debounce and shows empty/notFoundContent state', async () => {
     const onSearchMentions = vi.fn(async (query: string) => {
-      if (query === 'al') return [{ label: 'Alice', value: 'alice', description: 'Admin' }];
+      if (query === 'al') return [{ id: 'alice', label: 'Alice', subtitle: 'Admin' }];
       return [];
     });
     const { container } = render(Wave12P1ComponentsHarness, {
@@ -130,7 +130,7 @@ describe('Wave 12 P1 composable Pro components, primitives & design lab', () => 
         modalOpen: true,
         drawerOpen: false,
         componentDefaults: {
-          Select: { size: 'sm' },
+          Select: { size: 'small' },
           Card: { size: 'sm', bordered: false, hoverable: true },
           Badge: { overflowCount: 50 },
           Alert: { showIcon: true, closable: true },
@@ -141,7 +141,7 @@ describe('Wave 12 P1 composable Pro components, primitives & design lab', () => 
       },
     });
 
-    expect(container.querySelector('[data-slot="select"]')?.getAttribute('data-size')).toBe('sm');
+    expect(container.querySelector('[data-slot="select"]')?.getAttribute('data-size')).toBe('small');
     const card = container.querySelector('[data-slot="card"]');
     expect(card?.getAttribute('data-size')).toBe('sm');
     expect(card?.className).toContain('border-0');
@@ -214,14 +214,18 @@ describe('Wave 12 P1 composable Pro components, primitives & design lab', () => 
     });
 
     const rows = Array.from(container.querySelectorAll<HTMLTableRowElement>('tbody tr'));
-    if (rows.length < 2) throw new Error('Expected draggable rows');
+    const sourceRow = rows[0];
+    const targetRow = rows[1];
+    if (!sourceRow || !targetRow) throw new Error('Expected draggable rows');
 
-    await fireEvent.dragStart(rows[0]);
-    await fireEvent.dragOver(rows[1]);
-    await fireEvent.drop(rows[1]);
+    await fireEvent.dragStart(sourceRow);
+    await fireEvent.dragOver(targetRow);
+    await fireEvent.drop(targetRow);
 
     expect(onRowReorder).toHaveBeenCalledTimes(1);
-    const [fromIndex, toIndex, reordered] = onRowReorder.mock.calls[0];
+    const call = onRowReorder.mock.calls[0];
+    if (!call) throw new Error('Expected a reorder call');
+    const [fromIndex, toIndex, reordered] = call;
     expect(fromIndex).toBe(0);
     expect(toIndex).toBe(1);
     expect(reordered[0]?.name).toBe('Bob');

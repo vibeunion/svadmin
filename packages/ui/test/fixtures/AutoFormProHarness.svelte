@@ -90,11 +90,11 @@
     getOne: async () => ({ data: { ...initialRecord } as never }),
     create: async ({ variables }) => {
       onCreate?.(variables as Record<string, unknown>);
-      return { data: { id: '2', ...variables } as never };
+      return { data: { id: '2', ...(variables as Record<string, unknown>) } as never };
     },
     update: async ({ id: recordId, variables }) => {
       onUpdate?.(variables as Record<string, unknown>);
-      return { data: { id: recordId, ...variables } as never };
+      return { data: { id: recordId, ...(variables as Record<string, unknown>) } as never };
     },
     deleteOne: async ({ id: recordId }) => ({ data: { id: recordId } as never }),
   };

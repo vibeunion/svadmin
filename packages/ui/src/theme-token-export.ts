@@ -33,7 +33,12 @@ export interface ThemeTokenExportInput {
   grayMode?: boolean;
   highContrast?: boolean;
   searchableSidebar?: boolean;
-  [key: string]: unknown;
+  compactDensity?: boolean;
+  colorWeak?: boolean;
+  navigation?: 'side' | 'top' | 'mix' | 'split';
+  navigationTheme?: 'light' | 'dark' | 'dark-sider' | 'system';
+  contentWidth?: 'fixed' | 'fluid' | 'wide';
+  radius?: 'compact' | 'default' | 'rounded';
 }
 
 function collectCssVariables(input: ThemeTokenExportInput): Record<string, string> {
@@ -136,46 +141,46 @@ export function parseImportedThemeTokens(
 
   const patch: Partial<ThemeTokenExportInput> = {};
 
-  if (obj.theme === 'light' || obj.theme === 'dark' || obj.theme === 'system') {
-    patch.theme = obj.theme;
+  if (obj['theme'] === 'light' || obj['theme'] === 'dark' || obj['theme'] === 'system') {
+    patch.theme = obj['theme'];
   }
-  if (typeof obj.colorTheme === 'string' && obj.colorTheme.trim() !== '') {
-    patch.colorTheme = obj.colorTheme.trim();
+  if (typeof obj['colorTheme'] === 'string' && obj['colorTheme'].trim() !== '') {
+    patch.colorTheme = obj['colorTheme'].trim();
   }
-  if (typeof obj.customBrandColor === 'string' && HEX_COLOR_RE.test(obj.customBrandColor.trim())) {
-    patch.customBrandColor = obj.customBrandColor.trim();
+  if (typeof obj['customBrandColor'] === 'string' && HEX_COLOR_RE.test(obj['customBrandColor'].trim())) {
+    patch.customBrandColor = obj['customBrandColor'].trim();
   }
-  const radiusPx = parsePxOption(obj.borderRadiusPx, [0, 2, 4, 6, 8]);
+  const radiusPx = parsePxOption(obj['borderRadiusPx'], [0, 2, 4, 6, 8]);
   if (radiusPx !== undefined) patch.borderRadiusPx = radiusPx;
 
-  const fontSizePx = parsePxOption(obj.fontSizePx, [13, 14, 15, 16]);
+  const fontSizePx = parsePxOption(obj['fontSizePx'], [13, 14, 15, 16]);
   if (fontSizePx !== undefined) patch.fontSizePx = fontSizePx;
 
-  if (obj.fontFamilyPreset === 'system' || obj.fontFamilyPreset === 'sans' || obj.fontFamilyPreset === 'serif' || obj.fontFamilyPreset === 'mono') {
-    patch.fontFamilyPreset = obj.fontFamilyPreset;
+  if (obj['fontFamilyPreset'] === 'system' || obj['fontFamilyPreset'] === 'sans' || obj['fontFamilyPreset'] === 'serif' || obj['fontFamilyPreset'] === 'mono') {
+    patch.fontFamilyPreset = obj['fontFamilyPreset'];
   }
-  if (obj.densityPreset === 'compact' || obj.densityPreset === 'default' || obj.densityPreset === 'comfortable') {
-    patch.densityPreset = obj.densityPreset;
-    patch.compactDensity = obj.densityPreset === 'compact';
-  } else if (typeof obj.compactDensity === 'boolean') {
-    patch.compactDensity = obj.compactDensity;
-    patch.densityPreset = obj.compactDensity ? 'compact' : 'default';
+  if (obj['densityPreset'] === 'compact' || obj['densityPreset'] === 'default' || obj['densityPreset'] === 'comfortable') {
+    patch.densityPreset = obj['densityPreset'];
+    patch.compactDensity = obj['densityPreset'] === 'compact';
+  } else if (typeof obj['compactDensity'] === 'boolean') {
+    patch.compactDensity = obj['compactDensity'];
+    patch.densityPreset = obj['compactDensity'] ? 'compact' : 'default';
   }
-  if (typeof obj.grayMode === 'boolean') patch.grayMode = obj.grayMode;
-  if (typeof obj.highContrast === 'boolean') patch.highContrast = obj.highContrast;
-  if (typeof obj.colorWeak === 'boolean') patch.colorWeak = obj.colorWeak;
-  if (typeof obj.searchableSidebar === 'boolean') patch.searchableSidebar = obj.searchableSidebar;
-  if (obj.navigation === 'side' || obj.navigation === 'top' || obj.navigation === 'mix' || obj.navigation === 'split') {
-    patch.navigation = obj.navigation;
+  if (typeof obj['grayMode'] === 'boolean') patch.grayMode = obj['grayMode'];
+  if (typeof obj['highContrast'] === 'boolean') patch.highContrast = obj['highContrast'];
+  if (typeof obj['colorWeak'] === 'boolean') patch.colorWeak = obj['colorWeak'];
+  if (typeof obj['searchableSidebar'] === 'boolean') patch.searchableSidebar = obj['searchableSidebar'];
+  if (obj['navigation'] === 'side' || obj['navigation'] === 'top' || obj['navigation'] === 'mix' || obj['navigation'] === 'split') {
+    patch.navigation = obj['navigation'];
   }
-  if (obj.navigationTheme === 'light' || obj.navigationTheme === 'dark' || obj.navigationTheme === 'dark-sider' || obj.navigationTheme === 'system') {
-    patch.navigationTheme = obj.navigationTheme;
+  if (obj['navigationTheme'] === 'light' || obj['navigationTheme'] === 'dark' || obj['navigationTheme'] === 'dark-sider' || obj['navigationTheme'] === 'system') {
+    patch.navigationTheme = obj['navigationTheme'];
   }
-  if (obj.contentWidth === 'fixed' || obj.contentWidth === 'fluid' || obj.contentWidth === 'wide') {
-    patch.contentWidth = obj.contentWidth;
+  if (obj['contentWidth'] === 'fixed' || obj['contentWidth'] === 'fluid' || obj['contentWidth'] === 'wide') {
+    patch.contentWidth = obj['contentWidth'];
   }
-  if (obj.radius === 'compact' || obj.radius === 'default' || obj.radius === 'rounded') {
-    patch.radius = obj.radius;
+  if (obj['radius'] === 'compact' || obj['radius'] === 'default' || obj['radius'] === 'rounded') {
+    patch.radius = obj['radius'];
   }
 
   for (const key of ['semanticSuccessColor', 'semanticWarningColor', 'semanticDestructiveColor', 'semanticInfoColor'] as const) {
@@ -186,10 +191,10 @@ export function parseImportedThemeTokens(
   }
 
   // Support W3C DTCG structure
-  const dtcgColor = asRecord(obj.color);
-  const dtcgRadius = asRecord(obj.radius);
-  const dtcgTypography = asRecord(obj.typography);
-  const dtcgSpacing = asRecord(obj.spacing);
+  const dtcgColor = asRecord(obj['color']);
+  const dtcgRadius = asRecord(obj['radius']);
+  const dtcgTypography = asRecord(obj['typography']);
+  const dtcgSpacing = asRecord(obj['spacing']);
 
   const primaryHex = readDtcgValue(dtcgColor, 'primary');
   if (typeof primaryHex === 'string' && HEX_COLOR_RE.test(primaryHex.trim())) {

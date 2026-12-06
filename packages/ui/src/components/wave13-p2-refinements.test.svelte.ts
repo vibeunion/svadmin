@@ -81,13 +81,16 @@ describe('Wave 13 P2 refinements', () => {
     expect(handles.length).toBe(3);
 
     const rows = Array.from(container.querySelectorAll<HTMLElement>('[data-dynamic-list-row]'));
-    expect(rows[0]?.getAttribute('data-variant')).toBe('inline');
-    expect(rows[0]?.getAttribute('draggable')).toBe('true');
+    const firstRow = rows[0];
+    const thirdRow = rows[2];
+    expect(firstRow?.getAttribute('data-variant')).toBe('inline');
+    expect(firstRow?.getAttribute('draggable')).toBe('true');
+    if (!firstRow || !thirdRow) throw new Error('Expected dynamic list rows');
 
-    await fireEvent.dragStart(rows[0]);
-    await fireEvent.dragOver(rows[2]);
-    expect(rows[2]?.getAttribute('data-drag-over')).toBe('true');
-    await fireEvent.drop(rows[2]);
+    await fireEvent.dragStart(firstRow);
+    await fireEvent.dragOver(thirdRow);
+    expect(thirdRow.getAttribute('data-drag-over')).toBe('true');
+    await fireEvent.drop(thirdRow);
 
     expect(onchange).toHaveBeenCalledTimes(1);
     const reordered = onchange.mock.calls[0]?.[0];

@@ -26,8 +26,8 @@
     id?: string | number | undefined;
     mode?: 'create' | 'edit';
     steps: StepDef[];
-    onSuccess?: () => void;
-    onStepChange?: (step: number) => void;
+    onSuccess?: (() => void) | undefined;
+    onStepChange?: ((step: number) => void) | undefined;
     onStepFinish?: (stepIndex: number, values: Record<string, unknown>) => Promise<boolean | undefined> | boolean | undefined;
     submitter?: Snippet<[{ step: number; total: number; prev: () => void; next: () => void; submit: () => void; submitting: boolean }]> | false;
   }

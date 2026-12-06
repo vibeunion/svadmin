@@ -1,9 +1,7 @@
 <script module lang="ts">
   import type { ComponentProps } from 'svelte';
   import type AutoTable from './AutoTable.svelte';
-  export interface LazyAutoTableProps extends ComponentProps<typeof AutoTable> {
-    resourceName?: ComponentProps<typeof AutoTable>['resourceName'];
-  }
+  export type LazyAutoTableProps = ComponentProps<typeof AutoTable>;
 </script>
 
 <script lang="ts">
