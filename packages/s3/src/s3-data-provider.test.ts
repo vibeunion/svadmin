@@ -435,8 +435,9 @@ describe('createS3DataProvider', () => {
       env: {},
     })).toThrow(/must not embed credentials/);
 
-    const runtime = globalThis as { window?: unknown };
+    const runtime = globalThis as { document?: unknown; window?: unknown };
     runtime.window = {};
+    runtime.document = {};
     try {
       expect(() => createS3DataProvider({
         bucket: 'fixtures',
@@ -445,6 +446,7 @@ describe('createS3DataProvider', () => {
         env: {},
       })).toThrow(/browser/);
     } finally {
+      delete runtime.document;
       delete runtime.window;
     }
   });

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.141.1](https://github.com/vibeunion/svadmin/compare/ui-v0.141.0...ui-v0.141.1) (2026-12-06)
+
+
+### 🐛 Bug Fixes
+
+* **ui:** set relative positioning on DataTableShell viewport ([#972](https://github.com/vibeunion/svadmin/issues/972)) ([848c339](https://github.com/vibeunion/svadmin/commit/848c3399771a5ec2c0b64f0b0388c09a7a16782d))
+
 ## [0.141.0](https://github.com/vibeunion/svadmin/compare/ui-v0.140.0...ui-v0.141.0) (2026-12-06)
 
 
