@@ -1,9 +1,11 @@
 import { cleanup, render, screen } from '@testing-library/svelte';
+import { renderWithI18n } from '../../../test/fixtures/render-with-i18n';
 import { createRawSnippet } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import ContentPageHeader from './ContentPageHeader.svelte';
 import ContentPageShell from './ContentPageShell.svelte';
 import DashboardPage from './DashboardPage.svelte';
+import ProjectCard from './ProjectCard.svelte';
 
 afterEach(cleanup);
 
@@ -65,5 +67,50 @@ describe('content page layout contract', () => {
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
     expect(screen.getByText('Identity Overview')).toBeTruthy();
     expect(screen.getByTestId('dash-toolbar')).toBeTruthy();
+  });
+
+  it('forwards DashboardPage eyebrow, toolbar and secondary layout options', () => {
+    const children = createRawSnippet(() => ({
+      render: () => '<div data-testid="dash-primary">Body</div>',
+    }));
+    const toolbar = createRawSnippet(() => ({
+      render: () => '<div data-testid="dash-toolbar">Filter strip</div>',
+    }));
+    const secondary = createRawSnippet(() => ({
+      render: () => '<div data-testid="dash-secondary">Aside</div>',
+    }));
+    const view = render(DashboardPage, {
+      title: 'Project Overview',
+      eyebrow: 'Workspace',
+      secondaryWidth: '24rem',
+      secondaryCollapsed: true,
+      toolbar,
+      secondary,
+      children,
+    });
+
+    expect(view.getByText('Workspace')).toBeTruthy();
+    expect(view.getByTestId('dash-toolbar').textContent).toBe('Filter strip');
+    const layout = view.container.querySelector<HTMLElement>('[data-svadmin-workspace-layout]');
+    expect(layout?.getAttribute('data-secondary-collapsed')).toBe('true');
+    expect(view.getByTestId('dash-secondary').textContent).toBe('Aside');
+  });
+
+  it('localizes ProjectCard status and progress labels and supports explicit overrides', () => {
+    const zhView = renderWithI18n(ProjectCard, {
+      props: { project: { id: 'p1', name: 'SupaCloud', status: 'on-hold', progress: 45 } },
+    }, 'zh-CN');
+    expect(zhView.getByText('已暂停')).toBeTruthy();
+    expect(zhView.getByText('进度')).toBeTruthy();
+
+    const enView = renderWithI18n(ProjectCard, {
+      props: {
+        project: { id: 'p2', name: 'SupaCloud', status: 'active', progress: 80 },
+        progressLabel: 'Completion',
+        statusLabel: 'Healthy',
+      },
+    }, 'en');
+    expect(enView.getByText('Healthy')).toBeTruthy();
+    expect(enView.getByText('Completion')).toBeTruthy();
   });
 });
