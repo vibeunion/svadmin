@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.64.0](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.63.2...create-svadmin-v0.64.0) (2026-12-06)
+
+
+### 🚀 Features
+
+* **ui:** complete waves 23-31 enterprise components, charts, locales and modular styles ([#976](https://github.com/vibeunion/svadmin/issues/976)) ([21ea059](https://github.com/vibeunion/svadmin/commit/21ea059bed470f41bf086d3097ceb8fdf7f84381))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/core bumped to 0.85.0
+
 ## [0.63.2](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.63.1...create-svadmin-v0.63.2) (2026-12-06)
 
 

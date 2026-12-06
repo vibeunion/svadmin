@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.12.44](https://github.com/vibeunion/svadmin/compare/nestjsx-crud-v0.12.43...nestjsx-crud-v0.12.44) (2026-12-06)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/refine-adapter bumped to 0.15.23
+  * peerDependencies
+    * @svadmin/core bumped to 0.85.0
+
 ## [0.12.43](https://github.com/vibeunion/svadmin/compare/nestjsx-crud-v0.12.42...nestjsx-crud-v0.12.43) (2026-12-06)
 
 
