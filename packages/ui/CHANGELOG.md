@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.142.0](https://github.com/vibeunion/svadmin/compare/ui-v0.141.1...ui-v0.142.0) (2026-12-06)
+
+
+### 🚀 Features
+
+* **ui:** complete waves 23-31 enterprise components, charts, locales and modular styles ([#976](https://github.com/vibeunion/svadmin/issues/976)) ([21ea059](https://github.com/vibeunion/svadmin/commit/21ea059bed470f41bf086d3097ceb8fdf7f84381))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/devtools bumped to 0.6.22
+  * devDependencies
+    * @svadmin/ai-elements bumped to 0.15.10
+  * peerDependencies
+    * @svadmin/core bumped to 0.85.0
+
 ## [0.141.1](https://github.com/vibeunion/svadmin/compare/ui-v0.141.0...ui-v0.141.1) (2026-12-06)
 
 
