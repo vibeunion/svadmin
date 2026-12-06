@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/vibeunion/svadmin/compare/charts-v0.2.3...charts-v0.3.0) (2026-12-06)
+
+
+### 🚀 Features
+
+* **ui:** complete waves 23-31 enterprise components, charts, locales and modular styles ([#976](https://github.com/vibeunion/svadmin/issues/976)) ([21ea059](https://github.com/vibeunion/svadmin/commit/21ea059bed470f41bf086d3097ceb8fdf7f84381))
+
 ## [0.2.3](https://github.com/vibeunion/svadmin/compare/charts-v0.2.2...charts-v0.2.3) (2026-11-24)
 
 

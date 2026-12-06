@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/firebase",
-  "version": "0.12.43",
+  "version": "0.12.44",
   "description": "Firebase DataProvider for svadmin",
   "type": "module",
   "sideEffects": false,

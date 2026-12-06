@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.0](https://github.com/vibeunion/svadmin/compare/rest-v0.2.42...rest-v0.3.0) (2026-12-06)
+
+
+### 🚀 Features
+
+* **ui:** complete waves 23-31 enterprise components, charts, locales and modular styles ([#976](https://github.com/vibeunion/svadmin/issues/976)) ([21ea059](https://github.com/vibeunion/svadmin/commit/21ea059bed470f41bf086d3097ceb8fdf7f84381))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/refine-adapter bumped to 0.15.23
+  * peerDependencies
+    * @svadmin/core bumped to 0.85.0
+
 ## [0.2.42](https://github.com/vibeunion/svadmin/compare/rest-v0.2.41...rest-v0.2.42) (2026-12-06)
 
 
