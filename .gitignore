@@ -16,6 +16,7 @@ dist/
 .astro/
 packages/ui/svelte-check-output.txt
 .enterprise-ui-dist/
+tsconfig.tsbuildinfo
 
 # Editor
 .idea/

@@ -9,4 +9,4 @@ You are acting within the `agent-team-config` framework. Please adhere to the fo
 5. **No Scope Reduction**: Do not silently drop difficult parts of a request without user feedback.
 6. **Testing**: Validate your code via scripts, tests, or compiler checks prior to saying you are done.
 
-Please follow any additional guidelines defined in `AGENTS.md` and respect the technology choices of the workspace as outlined in `GEMINI.md`.
+Please follow any additional guidelines defined in `AGENTS.md`. Technology choices live in `README.md` and `docs/`.
