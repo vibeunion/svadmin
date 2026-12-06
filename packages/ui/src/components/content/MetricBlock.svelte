@@ -51,9 +51,9 @@
   {:else}
     <p data-svadmin-metric-value class={styles.value} title={valueTitle}>{value}</p>
     {#if detail || trend}
-      <div class={styles.meta + ' min-w-0'}>
+      <div class={detailTitle ? `${styles.meta} min-w-0` : styles.meta}>
         {#if trend}<span class={styles.trend}>{trend}</span>{/if}
-        {#if detail}<span class={styles.detail + ' min-w-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap'} title={detailTitle}>{detail}</span>{/if}
+        {#if detail}<span class={detailTitle ? `${styles.detail} min-w-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap` : styles.detail} title={detailTitle}>{detail}</span>{/if}
       </div>
     {/if}
   {/if}
