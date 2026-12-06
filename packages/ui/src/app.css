@@ -5112,6 +5112,20 @@ details[data-svadmin-filter][open] > :not(summary),
 [data-svadmin-workspace-secondary][data-svadmin-workspace-secondary] {
   gap: var(--svadmin-space-4);
 }
+@media (min-width: 64rem) {
+  [data-svadmin-workspace-columns][data-has-secondary="true"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--workspace-secondary-width, 22rem));
+  }
+  [data-svadmin-workspace-columns][data-has-secondary="false"] {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+  }
+  [data-svadmin-workspace-columns] > [data-svadmin-workspace-primary] {
+    order: 1;
+  }
+  [data-svadmin-workspace-columns] > [data-svadmin-workspace-secondary] {
+    order: 2;
+  }
+}
 [data-svadmin-resource-operations] {
   color: var(--foreground);
   font-size: var(--svadmin-text-body);

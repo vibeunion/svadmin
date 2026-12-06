@@ -10,12 +10,14 @@ describe('Admin UI product layout compatibility', () => {
     expect(view.getByTestId('primary').textContent).toBe('Primary 0');
     expect(view.getByTestId('summary').textContent).toBe('Summary');
     expect(view.container.querySelector('aside')).toBeNull();
+    expect(view.container.querySelector('[data-svadmin-workspace-columns]')?.getAttribute('data-has-secondary')).toBe('false');
   });
   it.each(['primary-first', 'secondary-first'] as const)('preserves the requested %s DOM order', order => {
     const view = render(Host, { order });
     const nodes = view.container.querySelector('[data-svadmin-workspace-primary]')?.parentElement?.children;
     expect(nodes?.[0]?.tagName).toBe(order === 'secondary-first' ? 'ASIDE' : 'DIV');
     expect(view.container.querySelector('.consumer-layout')).not.toBeNull();
+    expect(view.container.querySelector('[data-svadmin-workspace-columns]')?.getAttribute('data-has-secondary')).toBe('true');
   });
   it.each([false, true])('keeps width and collapse bindings (%s)', collapsed => {
     const view = render(Host, { collapsed });
