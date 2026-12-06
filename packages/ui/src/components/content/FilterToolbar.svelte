@@ -7,17 +7,19 @@
   import { Input } from '../ui/input/index.js';
   import { Badge } from '../ui/badge/index.js';
   import { cn } from '../../utils.js';
+  import { listText } from '../list-i18n.js';
 
   const uid = $props.id();
 
   interface Props {
     query?: string;
-    placeholder?: string;
-    clearLabel?: string;
-    advancedLabel?: string;
+    placeholder?: string | undefined;
+    clearLabel?: string | undefined;
+    advancedLabel?: string | undefined;
     showSearch?: boolean;
     activeFilterCount?: number;
     advancedOpen?: boolean;
+    onClear?: (() => void) | undefined;
     filters?: Snippet;
     actions?: Snippet;
     advanced?: Snippet;
@@ -26,12 +28,13 @@
 
   let {
     query = $bindable(''),
-    placeholder = 'Search',
-    clearLabel = 'Clear search',
-    advancedLabel = 'Filters',
+    placeholder,
+    clearLabel,
+    advancedLabel,
     showSearch = true,
     activeFilterCount = 0,
     advancedOpen = $bindable(false),
+    onClear,
     filters,
     actions,
     advanced,
@@ -41,10 +44,14 @@
   let searchInput = $state<HTMLInputElement | null>(null);
   const advancedPanelId = `svadmin-filter-toolbar-advanced-${uid}`;
   const i18n = useTranslation();
+  const resolvedPlaceholder = $derived(placeholder ?? listText(i18n, 'filterToolbar.search'));
+  const resolvedClearLabel = $derived(clearLabel ?? listText(i18n, 'filterToolbar.clearSearch'));
+  const resolvedAdvancedLabel = $derived(advancedLabel ?? listText(i18n, 'filterToolbar.filters'));
   let mobile = $state(false);
   function clearSearch(): void {
     query = '';
     searchInput?.focus();
+    onClear?.();
   }
   onMount(() => {
     const media = window.matchMedia('(max-width: 767px)');
@@ -64,17 +71,17 @@
           bind:value={query}
           bind:ref={searchInput}
           type="search"
-          {placeholder}
+          placeholder={resolvedPlaceholder}
           class="svadmin-filter-toolbar__input"
-          aria-label={placeholder}
+          aria-label={resolvedPlaceholder}
         />
         {#if query}
           <Button
             variant="ghost"
             size="icon-xs"
             class="svadmin-filter-toolbar__clear"
-            aria-label={clearLabel}
-            title={clearLabel}
+            aria-label={resolvedClearLabel}
+            title={resolvedClearLabel}
             onclick={clearSearch}
           >
             <X class="svadmin-filter-toolbar__control-icon" aria-hidden="true" />
@@ -97,7 +104,7 @@
         aria-controls={advancedPanelId}
       >
         <SlidersHorizontal class="svadmin-filter-toolbar__control-icon" aria-hidden="true" />
-        <span>{advancedLabel}</span>
+        <span>{resolvedAdvancedLabel}</span>
         {#if activeFilterCount > 0}
           <Badge variant="secondary" class="svadmin-filter-toolbar__count">
             {activeFilterCount}
@@ -118,15 +125,15 @@
   </div>
   {#if mobile && (advanced || filters)}
     <Sheet.Root bind:open={advancedOpen} class="svadmin-filter-bottom-sheet" role="dialog" aria-modal="true"
-      aria-label={advancedLabel} id={advancedPanelId} closeLabel={i18n.t('common.close')}>
-      <Sheet.Header><Sheet.Title>{advancedLabel}</Sheet.Title></Sheet.Header>
+      aria-label={resolvedAdvancedLabel} id={advancedPanelId} closeLabel={i18n.t('common.close')}>
+      <Sheet.Header><Sheet.Title>{resolvedAdvancedLabel}</Sheet.Title></Sheet.Header>
       <Sheet.Content>
         {@render filters?.()}
         {@render advanced?.()}
       </Sheet.Content>
     </Sheet.Root>
   {:else if advanced && advancedOpen}
-    <div id={advancedPanelId} role="region" aria-label={advancedLabel} class="svadmin-filter-toolbar-advanced" aria-hidden="false">
+    <div id={advancedPanelId} role="region" aria-label={resolvedAdvancedLabel} class="svadmin-filter-toolbar-advanced" aria-hidden="false">
       {@render advanced()}
     </div>
   {/if}
