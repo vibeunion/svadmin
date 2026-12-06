@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.141.0](https://github.com/vibeunion/svadmin/compare/ui-v0.140.0...ui-v0.141.0) (2026-12-06)
+
+
+### 🚀 Features
+
+* **ui:** support interactive navigation and truncation tooltips on MetricBlock ([#964](https://github.com/vibeunion/svadmin/issues/964)) ([1601078](https://github.com/vibeunion/svadmin/commit/16010786a070225e832ef2bd536dc838086b11be))
+
+
+### 🐛 Bug Fixes
+
+* **ui:** forward DashboardPage layout props and localize ProjectCard ([#968](https://github.com/vibeunion/svadmin/issues/968)) ([d04eb24](https://github.com/vibeunion/svadmin/commit/d04eb24adfd716f13849fd494fcf3896319da347))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/devtools bumped to 0.6.21
+  * devDependencies
+    * @svadmin/ai-elements bumped to 0.15.9
+  * peerDependencies
+    * @svadmin/core bumped to 0.84.6
+
 ## [0.140.0](https://github.com/vibeunion/svadmin/compare/ui-v0.139.0...ui-v0.140.0) (2026-12-04)
 
 
