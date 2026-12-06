@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { render as renderBare, screen, within } from '@testing-library/svelte';
 import { renderWithI18n as render } from '../../test/fixtures/render-with-i18n';
@@ -73,5 +75,15 @@ describe('DataTableShell', () => {
 
     expect(view.getByText(expected)).not.toBeNull();
     expect(translate).toHaveBeenCalledWith('common.total', { total: 12 });
+  });
+
+  it('keeps the scrollable viewport relatively positioned to contain absolute descendants', () => {
+    const candidate = [
+      resolve(process.cwd(), 'src/components/DataTableShell.svelte'),
+      resolve(process.cwd(), 'packages/ui/src/components/DataTableShell.svelte'),
+    ].find((path) => existsSync(path));
+    if (!candidate) throw new Error('Could not locate DataTableShell.svelte');
+    const source = readFileSync(candidate, 'utf8');
+    expect(source).toMatch(/\.svadmin-data-table-shell__viewport\s*\{[^}]*position:\s*relative;/);
   });
 });
