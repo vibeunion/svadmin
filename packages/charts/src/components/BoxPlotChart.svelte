@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import ChartTooltip from './ChartTooltip.svelte';
   import type { BoxPlotGroup, BoxPlotStats } from './boxplot.js';
 
   interface Props {
@@ -7,6 +8,7 @@
     height?: number;
     width?: number;
     showOutliers?: boolean;
+    showTooltip?: boolean;
     format?: (value: number) => string;
     class?: string;
   }
@@ -16,12 +18,14 @@
     height = 280,
     width: initialWidth = 480,
     showOutliers = true,
+    showTooltip = true,
     format = (value: number) => value.toLocaleString(),
     class: className = '',
   }: Props = $props();
 
   let host = $state<HTMLDivElement | null>(null);
   let width = $state(untrack(() => initialWidth));
+  let hoveredStat = $state<BoxPlotStats | null>(null);
   const margins = { top: 16, right: 16, bottom: 32, left: 44 };
   const colors = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)'];
   const plotWidth = $derived(Math.max(40, width - margins.left - margins.right));
@@ -85,7 +89,7 @@
   });
 </script>
 
-<div bind:this={host} class={className} style={`width:100%;height:${height}px`}>
+<div bind:this={host} class="relative {className}" style={`width:100%;height:${height}px`} data-svadmin-component="BoxPlotChart">
   {#if stats.length === 0}
     <p class="svadmin-chart-empty">No data</p>
   {:else}
@@ -100,7 +104,12 @@
       {#each stats as item, index (item.label)}
         {@const center = x(index)}
         {@const color = item.color ?? colors[index % colors.length]}
-        <g>
+        <g
+          role="group"
+          aria-label={item.label}
+          onmouseenter={() => (hoveredStat = item)}
+          onmouseleave={() => (hoveredStat = null)}
+        >
           <title>{item.label}: min {format(item.min)}, Q1 {format(item.q1)}, median {format(item.median)}, Q3 {format(item.q3)}, max {format(item.max)}</title>
           <line x1={center} y1={y(item.min)} x2={center} y2={y(item.q1)} stroke={color} stroke-width="1.5" />
           <line x1={center} y1={y(item.q3)} x2={center} y2={y(item.max)} stroke={color} stroke-width="1.5" />
@@ -127,6 +136,16 @@
         </g>
       {/each}
     </svg>
+    {#if showTooltip && hoveredStat}
+      <div class="pointer-events-none absolute top-2 right-2 z-10">
+        <ChartTooltip
+          title={hoveredStat.label}
+          seriesName={`Q1 ${format(hoveredStat.q1)} · Q3 ${format(hoveredStat.q3)}`}
+          value={`Med ${format(hoveredStat.median)}`}
+          color={hoveredStat.color ?? colors[0]}
+        />
+      </div>
+    {/if}
   {/if}
 </div>
 

@@ -8,7 +8,7 @@ export interface AutoTableGridState {
   readonly primaryKey: string;
   readonly sorters: readonly Sort[];
   /** @deprecated Retained for custom grid renderers during the baseline transition. */
-  readonly density: 'compact' | 'comfortable';
+  readonly density: 'compact' | 'default' | 'comfortable';
   readonly locale: string;
   readonly label: string;
   readonly scopeKey: string;

@@ -114,7 +114,7 @@
 
       <!-- 审批人设置 -->
       {#if editedNode.type === 'approver'}
-        <div class="space-y-3 p-3 rounded-xl border border-border bg-muted/10">
+        <div class="space-y-3 p-3 rounded-md border border-border bg-muted/10">
           <div class="flex items-center gap-1.5 font-medium text-foreground">
             <UserCheck class="w-3.5 h-3.5 text-primary" />
             <span>审批人指定规则</span>
@@ -169,7 +169,7 @@
         </div>
 
         <!-- 超时策略 -->
-        <div class="space-y-2 p-3 rounded-xl border border-border bg-muted/10">
+        <div class="space-y-2 p-3 rounded-md border border-border bg-muted/10">
           <div class="flex items-center gap-1.5 font-medium text-foreground">
             <Clock class="w-3.5 h-3.5 text-primary" />
             <span>超时自动流转策略</span>
@@ -189,7 +189,7 @@
 
       <!-- 条件分支设置 -->
       {#if editedNode.type === 'gateway'}
-        <div class="space-y-2 p-3 rounded-xl border border-border bg-muted/10">
+        <div class="space-y-2 p-3 rounded-md border border-border bg-muted/10">
           <div class="flex items-center gap-1.5 font-medium text-foreground">
             <GitBranch class="w-3.5 h-3.5 text-primary" />
             <span>条件流转表达式</span>

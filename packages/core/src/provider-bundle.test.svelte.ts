@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { QueryClient } from '@tanstack/svelte-query';
 import { describe, expect, it, vi } from 'vitest';
-import ProviderBundleTestHost from './provider-bundle.test-host.svelte';
+import ProviderBundleTestHost from './__fixtures__/provider-bundle.test-host.svelte';
 import {
   createProviderBundle,
   withTenantDataProvider,

@@ -6,11 +6,22 @@ import postcss from 'postcss';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 
+const modularStyleImports = new Set([
+  './styles/tokens.css',
+  './styles/base.css',
+  './styles/primitives.css',
+  './styles/legacy-components.css',
+]);
+
 // src/app.css is the live entry that build-static-css.mjs publishes.
 // src/components.css is a hash-pinned historical snapshot used by the design
 // contract, so assertions must never read it as if it were the shipped CSS.
 function readAppCss(): string {
-  return readFileSync(join(currentDir, 'app.css'), 'utf8');
+  const entry = readFileSync(join(currentDir, 'app.css'), 'utf8');
+  return entry.replace(/^@import\s+["'](\.[^"']+\.css)["'];\s*$/gm, (full, specifier: string) => {
+    if (!modularStyleImports.has(specifier)) return full;
+    return readFileSync(join(currentDir, specifier), 'utf8').trimEnd();
+  });
 }
 
 function readCleanFlatCss(): string {
@@ -38,7 +49,7 @@ function hardcodedColors(css: string): string[] {
 }
 
 function readPublishedAppCss(): string {
-  return readFileSync(join(currentDir, 'app.css'), 'utf8');
+  return readAppCss();
 }
 
 function readSidebar(): string {
@@ -51,7 +62,7 @@ function readAppShellCss(): string {
 
 describe('native component CSS', () => {
   it('preserves a semantic keyboard focus outline without color-mix support', () => {
-    const css = postcss.parse(readFileSync(join(currentDir, 'app.css'), 'utf8'));
+    const css = postcss.parse(readAppCss());
     const outlines: string[] = [];
     css.walkRules((rule) => {
       if (!rule.selector.includes('.sidebar-menu-item:focus-visible')) return;

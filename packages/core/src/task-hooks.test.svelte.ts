@@ -5,7 +5,7 @@ import { resetContext } from './context.svelte';
 import { parseQueryKey } from './query-keys';
 import type { AuthActionResult, AuthProvider, NotificationProvider, TaskProvider, TaskRecord, SubmitTaskOptions } from './types';
 import type { TaskHookState } from './task-hooks.test.types';
-import TaskHookHost from './task-hooks.test-host.svelte';
+import TaskHookHost from './__fixtures__/task-hooks.test-host.svelte';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
@@ -128,7 +128,7 @@ describe('task hooks with the actual query runtime', () => {
   it('strictly compiles task hooks and their reactive fixture contracts', () => {
     const directory = dirname(fileURLToPath(import.meta.url));
     const virtual = new Map(['task-hooks.test-host.svelte', 'task-hooks.test-probe.svelte'].map(file => {
-      const filename = resolve(directory, file);
+      const filename = resolve(directory, '__fixtures__', file);
       return [`${filename}.tsx`, svelte2tsx(readFileSync(filename, 'utf8'), { filename, isTsFile: true, mode: 'ts' }).code];
     }));
     const options: ts.CompilerOptions = {

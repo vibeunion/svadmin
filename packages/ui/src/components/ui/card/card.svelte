@@ -2,6 +2,7 @@
 	import type { Snippet } from "svelte";
 	import type { HTMLAttributes } from "svelte/elements";
 	import { cn, type WithElementRef } from "../../../utils.js";
+	import { useComponentConfig } from "../../component-config.js";
 	import { Skeleton } from "../skeleton/index.js";
 	import CardHeader from "./card-header.svelte";
 	import CardTitle from "./card-title.svelte";
@@ -25,9 +26,9 @@
 		ref = $bindable(null),
 		class: className,
 		children,
-		size = "default",
-		hoverable = false,
-		bordered = true,
+		size: sizeProp,
+		hoverable: hoverableProp,
+		bordered: borderedProp,
 		loading = false,
 		title,
 		extra,
@@ -38,6 +39,11 @@
 		...restProps
 	}: Props = $props();
 
+	const componentConfig = useComponentConfig();
+	const cardDefaults = $derived(componentConfig.componentDefaults['Card'] ?? {});
+	const size = $derived(sizeProp ?? cardDefaults.size ?? "default");
+	const hoverable = $derived(hoverableProp ?? cardDefaults.hoverable ?? false);
+	const bordered = $derived(borderedProp ?? cardDefaults.bordered ?? true);
 	const normalizedSize = $derived(
 		size === "small" || size === "mini" ? "sm" : size
 	);

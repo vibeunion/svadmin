@@ -158,7 +158,7 @@
 </script>
 
 <div
-  class="flex flex-col gap-5 rounded-xl border border-border/80 bg-card p-6 text-card-foreground shadow-sm transition-all"
+  class="flex flex-col gap-5 rounded-md border border-border/80 bg-card p-6 text-card-foreground shadow-sm transition-all"
   data-svadmin-component="EmployeeOffboardingAuditor"
 >
   <!-- 顶部离职员工摘要卡片 -->
@@ -331,7 +331,7 @@
   <!-- 阻断原因填写弹层 Modal -->
   {#if blockingModalItemId}
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-xs">
-      <div class="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-xl">
+      <div class="w-full max-w-md rounded-md border border-border bg-card p-6 shadow-xl">
         <h3 class="text-base font-semibold text-foreground">标记交接事项阻断与异常</h3>
         <p class="mt-1 text-xs text-muted-foreground">请填写阻断原因（如资产损坏、资料未清、账务不平等），交接流程将暂停至异常解除。</p>
         <textarea

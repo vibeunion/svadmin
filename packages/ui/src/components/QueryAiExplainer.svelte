@@ -81,7 +81,7 @@
 </script>
 
 <div
-  class={cn('rounded-xl border border-border bg-card p-5 text-card-foreground shadow-xs space-y-4', className)}
+  class={cn('rounded-md border border-border bg-card p-5 text-card-foreground shadow-xs space-y-4', className)}
   data-svadmin-component="QueryAiExplainer"
 >
   <!-- Header -->

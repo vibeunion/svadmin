@@ -1,0 +1,67 @@
+---
+title: 演练场
+description: 可直接运行的垂直示例、交互式主题工作台与 CLI 工作流
+---
+
+import ThemeStudioWidget from '../../../../components/ThemeStudioWidget.astro';
+import LiveUiSandbox from '../../../../components/demos/LiveUiSandbox.svelte';
+import ControlsDemo from '../../../../components/demos/ControlsDemo.svelte';
+import ProWorkflowDemo from '../../../../components/demos/ProWorkflowDemo.svelte';
+import ThemeTokensDemo from '../../../../components/demos/ThemeTokensDemo.svelte';
+
+svadmin 已经带有可运行的垂直示例与交互式工具，不需要再铺一整套模板农场。
+
+## 示例应用
+
+仓库里的 `example/` 是浏览器演练场，包含这些现成工作区：
+
+- 房产运营
+- 库存、商品与采购单
+- CRM 客户、联系人与商机
+- 邮件、计划与人员管理
+
+在仓库根目录启动：
+
+```sh
+bun run dev
+```
+
+## 交互式主题工作台
+
+在下方实时调试品牌主色、切换明暗预览画布，并一键复制 `svadmin.preferences.json` / `ConfigProvider.cssOverrides` 配置或 CSS 变量片段：
+
+<ThemeStudioWidget locale="zh-CN" />
+
+## Svelte 5 实时交互组件演练
+
+直接在文档页面中体验真实 `@svadmin/ui` 原语组件、可控编辑工作流，以及多格式设计令牌导出（`CSS` / `Tailwind @theme` / `W3C DTCG`）：
+
+<LiveUiSandbox locale="zh-CN" client:only="svelte" />
+
+<ControlsDemo client:only="svelte" locale="zh-CN" />
+
+<ProWorkflowDemo client:only="svelte" locale="zh-CN" />
+
+<ThemeTokensDemo client:only="svelte" locale="zh-CN" />
+
+## 脚手架蓝图与 CLI 工作流
+
+`@svadmin/create` 自带两份垂直蓝图，以及开箱即用的企业级初始化和 Mock 能力：
+
+- `packages/create-svadmin/blueprints/customer-workspace` — 客户列表、详情与 provider 接线
+- `packages/create-svadmin/blueprints/product-workspace` — 产品工作区组合
+
+### 企业预设与 OpenAPI 自动生成
+
+- **极简与企业级预设**：使用 `--preset simple` 生成轻量起步外壳，或使用 `--preset pro` 附带 `svadmin.preferences.json`（包含分栏导航、多标签栏和固定顶栏/侧边栏默认偏好）。
+- **OpenAPI 直出资源定义**：在 `create-svadmin init` 或 `create-svadmin infer` 中传入 `--from-openapi <url-or-file>`，从 OpenAPI 3.x 规范自动推导 `defineResource()` 契约。
+- **本地零后端 Mock 服务**：运行 `create-svadmin mock`（支持 `--port`、`--delay` 等参数），基于当前工程资源定义直接拉起可增删改查的本地 REST Mock 服务。
+
+```sh
+bunx create-svadmin init my-admin --preset pro --from-openapi ./openapi.json
+cd my-admin && bunx create-svadmin mock --port 4100 --delay 150
+```
+
+`create-svadmin add block --list` 列出内置页面物料，`create-svadmin add block search-table --write` 会把物料安装到 `src/features/`。`create-svadmin add provider <name> --write` 会写入 `src/svadmin.config.ts`、`.env.example` 和 `src/examples/<name>-smoke.ts`。用 Bun 运行这个 smoke 文件即可检查 provider。托管后端仍然需要真实凭据；缺少变量时 smoke 会报出变量名，而不是留下 TODO 占位。
+
+`create-svadmin infer` 会生成 AutoTable 与 AutoForm 可通过 `defineResource()` 解析的严格资源契约。

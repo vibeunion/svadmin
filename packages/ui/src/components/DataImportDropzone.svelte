@@ -91,7 +91,7 @@
 </script>
 
 <div
-  class={cn('rounded-xl border border-border bg-card p-5 text-card-foreground shadow-xs space-y-4', className)}
+  class={cn('rounded-md border border-border bg-card p-5 text-card-foreground shadow-xs space-y-4', className)}
   data-svadmin-component="DataImportDropzone"
 >
   <!-- Header Bar -->
@@ -128,7 +128,7 @@
   {#if !selectedFile}
     <div
       class={cn(
-        'relative flex flex-col items-center justify-center p-8 rounded-xl border-2 border-dashed transition-all cursor-pointer text-center select-none',
+        'relative flex flex-col items-center justify-center p-8 rounded-md border-2 border-dashed transition-all cursor-pointer text-center select-none',
         isDragging
           ? 'border-primary bg-primary/5 scale-[0.99]'
           : 'border-border/80 hover:border-primary/60 bg-muted/10 hover:bg-muted/20'

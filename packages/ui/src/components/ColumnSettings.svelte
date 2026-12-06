@@ -3,7 +3,7 @@
   import { Button } from './ui/button/index.js';
   import { Checkbox } from './ui/checkbox/index.js';
   import * as Popover from './ui/popover/index.js';
-  import { SlidersHorizontal, RotateCcw, ArrowUp, ArrowDown, Search, Lock, Pin, PinOff } from '@lucide/svelte';
+  import { SlidersHorizontal, RotateCcw, ArrowUp, ArrowDown, Search, Lock, Pin, PinOff, GripVertical } from '@lucide/svelte';
   import { cn } from '../utils.js';
 
   export interface ColumnItem {
@@ -48,6 +48,22 @@
   const i18n = useTranslation();
   let filterText = $state('');
   let open = $state(false);
+  let draggedColKey = $state<string | null>(null);
+  let dragOverColKey = $state<string | null>(null);
+
+  function reorderByKey(sourceKey: string, targetKey: string): void {
+    if (sourceKey === targetKey) return;
+    const fromIdx = columns.findIndex((c) => c.key === sourceKey);
+    const toIdx = columns.findIndex((c) => c.key === targetKey);
+    if (fromIdx === -1 || toIdx === -1) return;
+    const next = [...columns];
+    const [moved] = next.splice(fromIdx, 1);
+    if (!moved) return;
+    next.splice(toIdx, 0, moved);
+    columns = next;
+    savePreference(columns);
+    onchange?.(columns);
+  }
 
   // Snapshot initial configuration for reset
   let initialSnapshot = $state<ColumnItem[]>(JSON.parse(JSON.stringify(columns)));
@@ -256,7 +272,41 @@
     <div class="mt-2 max-h-60 overflow-y-auto space-y-1 pr-1">
       {#each filteredColumns as col (col.key)}
         {@const realIdx = columns.findIndex((c) => c.key === col.key)}
-        <div class="flex items-center justify-between p-1 rounded-md hover:bg-muted/50 group transition-colors">
+        <div
+          role="listitem"
+          draggable="true"
+          data-column-item={col.key}
+          data-column-drag-over={dragOverColKey === col.key ? 'true' : undefined}
+          ondragstart={(e) => {
+            draggedColKey = col.key;
+            e.dataTransfer?.setData('text/plain', col.key);
+          }}
+          ondragover={(e) => {
+            if (!draggedColKey) return;
+            e.preventDefault();
+            dragOverColKey = col.key;
+          }}
+          ondragleave={() => {
+            if (dragOverColKey === col.key) dragOverColKey = null;
+          }}
+          ondrop={(e) => {
+            e.preventDefault();
+            if (draggedColKey) reorderByKey(draggedColKey, col.key);
+            draggedColKey = null;
+            dragOverColKey = null;
+          }}
+          ondragend={() => {
+            draggedColKey = null;
+            dragOverColKey = null;
+          }}
+          class={cn(
+            'flex items-center justify-between p-1 rounded-md hover:bg-muted/50 group transition-colors',
+            dragOverColKey === col.key && 'ring-1 ring-primary bg-primary/5',
+          )}
+        >
+          <span class="mr-1 inline-flex shrink-0 cursor-grab text-muted-foreground/60 hover:text-foreground" aria-hidden="true">
+            <GripVertical class="h-3.5 w-3.5" />
+          </span>
           <label class="flex items-center gap-2 cursor-pointer select-none truncate flex-1 pr-2" title={col.label}>
             <Checkbox
               checked={col.visible}

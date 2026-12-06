@@ -4,7 +4,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { DataProvider, ResourceDefinition } from './types';
 import type { AuditLogProvider } from './audit';
 import type { RouterProvider } from './router-provider';
-import Host from './hooks-parity.test-host.svelte';
+import Host from './__fixtures__/hooks-parity.test-host.svelte';
 import type { HooksParityState } from './hooks-parity.test.types';
 
 const resources: ResourceDefinition[] = [{ name: 'posts', label: 'Posts', fields: [] }];

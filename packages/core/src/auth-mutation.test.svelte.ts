@@ -9,7 +9,7 @@ import { beforeEach as registerGuard } from './router';
 import type { AuthProvider, NotificationProvider } from './types';
 import type { RouterProvider } from './router-provider';
 import type { AuthQueryState } from './auth-query.test.types';
-import Host from './auth-query.test-host.svelte';
+import Host from './__fixtures__/auth-query.test-host.svelte';
 
 function authProvider(): AuthProvider {
   return {

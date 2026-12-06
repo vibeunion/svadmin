@@ -111,7 +111,7 @@
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {#each masterFields as field (field.key)}
-          <div class="bg-card p-3 rounded-xl border border-border/70">
+          <div class="bg-card p-3 rounded-md border border-border/70">
             <span class="block text-[11px] text-muted-foreground">{field.label}</span>
             <span class="font-bold font-mono text-foreground text-xs mt-0.5 truncate block">
               {String(masterRecord[field.key] ?? '—')}
@@ -152,7 +152,7 @@
       </div>
 
       <!-- Sub-items Table -->
-      <div class="rounded-xl border border-border overflow-hidden">
+      <div class="rounded-md border border-border overflow-hidden">
         <table class="w-full text-left text-xs border-collapse">
           <thead class="bg-muted/40 border-b border-border text-muted-foreground font-semibold">
             <tr>

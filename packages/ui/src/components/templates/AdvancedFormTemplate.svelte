@@ -15,18 +15,29 @@
   }
 
   let { title, description, actions, form, summary, activity, footer, pageId = 'advanced-form', width = 'wide' }: Props = $props();
-  const secondary = $derived(summary ?? activity);
+  const hasSecondary = $derived(Boolean(summary || activity));
 </script>
+
+{#snippet secondaryContent()}
+  <div class="svadmin-template-stack">
+    {#if summary}{@render summary()}{/if}
+    {#if activity}{@render activity()}{/if}
+  </div>
+{/snippet}
 
 <TemplatePageShell
   {title}
   {...(description ? { description } : {})}
   {...(actions ? { actions } : {})}
   primary={form}
-  {...(secondary ? { secondary } : {})}
+  {...(hasSecondary ? { secondary: secondaryContent } : {})}
   {...(footer ? { footer } : {})}
   {pageId}
   {width}
   primaryLabel="Form"
   secondaryLabel="Summary"
 />
+
+<style>
+  .svadmin-template-stack { display: grid; gap: var(--svadmin-space-4); min-width: 0; }
+</style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { Users } from '@lucide/svelte';
   import { cn } from '../utils.js';
 
@@ -15,23 +16,32 @@
     users?: PresenceUser[] | undefined;
     maxVisible?: number | undefined;
     maxCount?: number | undefined;
+    maxPopoverTrigger?: 'hover' | 'click' | undefined;
+    shape?: 'circle' | 'square' | undefined;
     label?: string | undefined;
     size?: 'sm' | 'md' | 'lg' | 'mini' | 'small' | 'default' | 'large' | undefined;
     showStatusDot?: boolean | undefined;
     class?: string | undefined;
     onuserclick?: ((user: PresenceUser) => void) | undefined;
+    children?: Snippet | undefined;
   }
 
   let {
     users = [],
     maxVisible,
     maxCount,
+    maxPopoverTrigger = 'hover',
+    shape = 'circle',
     label,
     size = 'md',
     showStatusDot = true,
     class: className = '',
     onuserclick,
+    children,
   }: PresenceAvatarGroupProps = $props();
+
+  let popoverOpen = $state(false);
+  const shapeClass = $derived(shape === 'square' ? 'rounded-md' : 'rounded-full');
 
   const effectiveMax = $derived(maxVisible ?? maxCount ?? 4);
   const visibleUsers = $derived(users.slice(0, effectiveMax));
@@ -92,13 +102,20 @@
     </span>
   {/if}
 
-  <div class="flex items-center -space-x-2 overflow-visible py-1">
+  <div
+    class="flex items-center -space-x-2 overflow-visible py-1"
+    data-svadmin-avatar-group-composable={children && users.length === 0 ? 'true' : undefined}
+  >
+    {#if children && users.length === 0}
+      {@render children()}
+    {:else}
     {#each visibleUsers as user (user.id)}
       {@const tooltip = `${user.name}${user.role ? ` (${user.role})` : ''} · ${user.status ?? 'online'}`}
       <button
         type="button"
         class={cn(
-          'relative inline-flex shrink-0 items-center justify-center rounded-full border-2 border-background bg-muted font-semibold text-foreground shadow-xs transition-all hover:z-20 hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-primary',
+          'relative inline-flex shrink-0 items-center justify-center border-2 border-background bg-muted font-semibold text-foreground shadow-xs transition-all hover:z-20 hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-primary',
+          shapeClass,
           sizeMap[normalizedSize]
         )}
         title={tooltip}
@@ -107,7 +124,7 @@
         data-svadmin-presence-user={user.id}
       >
         {#if user.avatar}
-          <img src={user.avatar} alt={user.name} class="h-full w-full rounded-full object-cover" />
+          <img src={user.avatar} alt={user.name} class={cn('h-full w-full object-cover', shapeClass)} />
         {:else}
           <span>{getInitials(user.name)}</span>
         {/if}
@@ -131,16 +148,40 @@
 
     {#if hiddenCount > 0}
       <div
-        class={cn(
-          'relative inline-flex shrink-0 items-center justify-center rounded-full border-2 border-background bg-secondary font-medium text-secondary-foreground shadow-xs transition-transform hover:scale-105',
-          sizeMap[normalizedSize]
-        )}
-        title={hiddenUsers.map((u) => u.name).join(', ')}
-        aria-label={`+${hiddenCount} more users`}
-        data-svadmin-presence-overflow={hiddenCount}
+        role="group"
+        class="relative inline-block"
+        onmouseenter={() => { if (maxPopoverTrigger === 'hover') popoverOpen = true; }}
+        onmouseleave={() => { if (maxPopoverTrigger === 'hover') popoverOpen = false; }}
       >
-        +{hiddenCount}
+        <button
+          type="button"
+          class={cn(
+            'relative inline-flex shrink-0 items-center justify-center border-2 border-background bg-secondary font-medium text-secondary-foreground shadow-xs transition-transform hover:scale-105',
+            shapeClass,
+            sizeMap[normalizedSize]
+          )}
+          title={hiddenUsers.map((u) => u.name).join(', ')}
+          aria-label={`+${hiddenCount} more users`}
+          aria-expanded={popoverOpen}
+          data-svadmin-presence-overflow={hiddenCount}
+          onclick={() => { if (maxPopoverTrigger === 'click') popoverOpen = !popoverOpen; }}
+        >
+          +{hiddenCount}
+        </button>
+        {#if popoverOpen}
+          <div class="absolute end-0 top-full z-40 mt-1.5 min-w-44 rounded-md border border-border bg-popover p-2 text-xs text-popover-foreground shadow-md" data-svadmin-presence-popover>
+            {#each hiddenUsers as extraUser (extraUser.id)}
+              <div class="flex items-center justify-between gap-2 py-1">
+                <span class="truncate font-medium">{extraUser.name}</span>
+                {#if extraUser.status}
+                  <span class="text-[11px] text-muted-foreground">{extraUser.status}</span>
+                {/if}
+              </div>
+            {/each}
+          </div>
+        {/if}
       </div>
+    {/if}
     {/if}
   </div>
 </div>

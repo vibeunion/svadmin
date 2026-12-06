@@ -63,7 +63,7 @@
 
 <div
   class={cn(
-    'w-full rounded-2xl border border-border bg-card text-foreground shadow-sm flex flex-col overflow-hidden transition-all duration-200',
+    'w-full rounded-md border border-border bg-card text-foreground shadow-sm flex flex-col overflow-hidden transition-all duration-200',
     isFullscreen && 'fixed inset-4 z-50 shadow-2xl',
     className
   )}
@@ -154,7 +154,7 @@
     {:else if status === 'error'}
       <!-- 异常崩溃容灾降级面板 -->
       <div class="p-8 flex flex-col items-center justify-center text-center max-w-md mx-auto gap-3">
-        <div class="w-12 h-12 rounded-2xl bg-destructive/10 text-destructive border border-destructive/20 flex items-center justify-center">
+        <div class="w-12 h-12 rounded-md bg-destructive/10 text-destructive border border-destructive/20 flex items-center justify-center">
           <AlertTriangle class="w-6 h-6" />
         </div>
         <div>
@@ -171,7 +171,7 @@
     {:else}
       <!-- 模拟/真实 沙箱视图 -->
       <div class="w-full h-full p-4 flex flex-col justify-between">
-        <div class="p-4 rounded-xl border border-border bg-card flex flex-col gap-2">
+        <div class="p-4 rounded-md border border-border bg-card flex flex-col gap-2">
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold text-foreground">微前端隔离沙箱运行时 (Shadow DOM / iframe Guard)</span>
             <span class="text-[10px] text-muted-foreground font-mono">Token 已就绪: {token.slice(0, 16)}...</span>

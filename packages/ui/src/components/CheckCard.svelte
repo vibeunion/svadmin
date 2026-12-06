@@ -2,6 +2,7 @@
   import { untrack, type Snippet } from 'svelte';
   import { Loader2 } from '@lucide/svelte';
   import { cn } from '../utils.js';
+  import { useCheckCardGroup } from './check-card-context.js';
 
   export interface CheckCardProps {
     /** Whether the card is selected */
@@ -50,11 +51,26 @@
     ...restProps
   }: CheckCardProps = $props();
 
+  const groupCtx = useCheckCardGroup();
   let internalChecked = $state(untrack(() => defaultChecked));
-  const isChecked = $derived(checked !== undefined ? checked : internalChecked);
+  const effectiveDisabled = $derived(disabled || Boolean(groupCtx?.disabled));
+  const effectiveLoading = $derived(loading || Boolean(groupCtx?.loading));
+  const effectiveSize = $derived(groupCtx?.size && size === 'default' ? groupCtx.size : size);
+  const isChecked = $derived(
+    checked !== undefined
+      ? checked
+      : groupCtx && value !== undefined
+        ? groupCtx.isChecked(value)
+        : internalChecked,
+  );
 
   function handleClick() {
-    if (disabled || loading) return;
+    if (effectiveDisabled || effectiveLoading) return;
+    if (groupCtx && value !== undefined && checked === undefined) {
+      groupCtx.toggle(value);
+      onchange?.(groupCtx.isChecked(value));
+      return;
+    }
     const next = !isChecked;
     if (checked === undefined) {
       internalChecked = next;
@@ -63,7 +79,7 @@
   }
 
   function handleKeyDown(event: KeyboardEvent) {
-    if (disabled || loading) return;
+    if (effectiveDisabled || effectiveLoading) return;
     if (event.key === ' ' || event.key === 'Enter') {
       event.preventDefault();
       handleClick();
@@ -71,29 +87,31 @@
   }
 </script>
 
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
-  role="checkbox"
+  role={groupCtx && !groupCtx.multiple ? 'radio' : 'checkbox'}
   aria-checked={isChecked}
-  aria-disabled={disabled || loading}
-  aria-busy={loading}
-  tabindex={disabled || loading ? -1 : 0}
+  aria-disabled={effectiveDisabled || effectiveLoading}
+  aria-busy={effectiveLoading}
+  tabindex={effectiveDisabled || effectiveLoading ? -1 : 0}
   onclick={handleClick}
   onkeydown={handleKeyDown}
   data-svadmin-component="CheckCard"
   data-value={value !== undefined ? String(value) : undefined}
+  data-size={effectiveSize}
   class={cn(
     'svadmin-check-card relative flex flex-col justify-between border transition-all select-none cursor-pointer rounded-[4px] bg-card text-card-foreground',
-    size === 'small' ? 'p-3 text-xs min-w-[140px]' : 'p-4 text-sm min-w-[180px]',
+    effectiveSize === 'small' ? 'p-3 text-xs min-w-[140px]' : 'p-4 text-sm min-w-[180px]',
     isChecked
       ? 'border-primary bg-primary/5 shadow-sm'
       : 'border-border hover:border-primary/50 hover:bg-muted/30',
-    (disabled || loading) && 'opacity-50 cursor-not-allowed hover:border-border hover:bg-card',
-    loading && 'cursor-wait',
+    (effectiveDisabled || effectiveLoading) && 'opacity-50 cursor-not-allowed hover:border-border hover:bg-card',
+    effectiveLoading && 'cursor-wait',
     className
   )}
   {...restProps}
 >
-  {#if loading}
+  {#if effectiveLoading}
     <Loader2 class="absolute right-3 top-3 h-4 w-4 animate-spin text-muted-foreground" aria-hidden="true" />
   {/if}
   <!-- Active checkmark ribbon in the top-right corner -->

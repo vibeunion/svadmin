@@ -1,6 +1,11 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { getContext, type Snippet } from 'svelte';
   import { cn } from '../utils.js';
+  import * as Tooltip from './ui/tooltip/index.js';
+
+  interface FloatButtonGroupCtx {
+    readonly shape?: 'circle' | 'square';
+  }
 
   interface Props {
     icon?: Snippet;
@@ -26,7 +31,7 @@
     href,
     target,
     position = 'bottom-right',
-    shape = 'circle',
+    shape: shapeProp,
     type = 'default',
     badge,
     tooltip,
@@ -36,6 +41,10 @@
     onclick,
   }: Props = $props();
 
+  const groupCtx = getContext<FloatButtonGroupCtx | undefined>('svadmin-float-button-group');
+  const inGroup = Boolean(groupCtx);
+  const shape = $derived(shapeProp ?? groupCtx?.shape ?? 'circle');
+
   const classes = $derived(cn(
     'svadmin-float-button',
     shape === 'square' && 'svadmin-float-button--square',
@@ -44,10 +53,11 @@
   ));
 </script>
 
-<div class="svadmin-float-button__anchor" data-position={position}>
+{#snippet buttonEl(extraProps?: Record<string, unknown>)}
   <svelte:element
     this={href ? 'a' : 'button'}
     {...(href ? { href, target } : { type: 'button' })}
+    {...(extraProps ?? {})}
     class={classes}
     data-type={type}
     title={tooltip}
@@ -67,10 +77,26 @@
       <span class="svadmin-float-button__badge" aria-hidden="true">{badge}</span>
     {/if}
   </svelte:element>
+{/snippet}
+
+<div class="svadmin-float-button__anchor" class:svadmin-float-button__anchor--grouped={inGroup} data-position={inGroup ? undefined : position}>
+  {#if tooltip}
+    <Tooltip.Root>
+      <Tooltip.Trigger>
+        {#snippet child({ props })}
+          {@render buttonEl(props as Record<string, unknown>)}
+        {/snippet}
+      </Tooltip.Trigger>
+      <Tooltip.Content side={position.endsWith('left') ? 'right' : 'left'}>{tooltip}</Tooltip.Content>
+    </Tooltip.Root>
+  {:else}
+    {@render buttonEl()}
+  {/if}
 </div>
 
 <style>
   .svadmin-float-button__anchor { position: fixed; z-index: 60; }
+  .svadmin-float-button__anchor--grouped { position: relative; z-index: auto; }
   .svadmin-float-button__anchor[data-position='bottom-right'] { inset-block-end: 1.5rem; inset-inline-end: 1.5rem; }
   .svadmin-float-button__anchor[data-position='bottom-left'] { inset-block-end: 1.5rem; inset-inline-start: 1.5rem; }
   .svadmin-float-button__anchor[data-position='top-right'] { inset-block-start: 1.5rem; inset-inline-end: 1.5rem; }

@@ -6,7 +6,7 @@ import { resetLogoutVersion } from './auth-hooks.svelte';
 import { AuthQueryError } from './auth-query-contract';
 import type { AuthProvider } from './types';
 import type { AuthQueryState } from './auth-query.test.types';
-import Host from './auth-query.test-host.svelte';
+import Host from './__fixtures__/auth-query.test-host.svelte';
 
 function authProvider(): AuthProvider {
   return {

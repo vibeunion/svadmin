@@ -1,5 +1,10 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
+  import { captureAdminContext, formatAdminCurrency, formatAdminDate, formatAdminPercent, resolveValueEnumEntry, useOne, useUpdate, valueEnumToOptions, type FieldDefinition, type ValueEnumMap } from '@svadmin/core';
+  import { useTranslation } from '@svadmin/core/i18n';
+  import CopyButton from './CopyButton.svelte';
+  import FieldDisplay from './FieldDisplay.svelte';
+  import FieldRenderer from './FieldRenderer.svelte';
   import { cn } from '../utils';
 
   export interface ProDescriptionItem {
@@ -8,18 +13,40 @@
     value?: unknown;
     span?: number;
     editable?: boolean;
-    type?: 'text' | 'number' | 'tag' | 'badge';
+    copyable?: boolean;
+    ellipsis?: boolean;
+    currency?: string;
+    valueEnum?: ValueEnumMap;
+    options?: Array<{ label: string; value: string | number; disabled?: boolean }>;
+    type?: 'text' | 'number' | 'tag' | 'badge' | 'date' | 'datetime' | 'currency' | 'percent' | 'boolean' | 'url' | 'email' | 'code' | 'json';
     tone?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
+  }
+
+  export interface ProDescriptionsBreakpoints {
+    xs?: number;
+    sm?: number;
+    md?: number;
+    lg?: number;
+    xl?: number;
   }
 
   export interface ProDescriptionsProps {
     /** Title of the descriptions card */
     title?: string | Snippet;
+    /** Optional resource + id binding to auto-fetch and save edits via DataProvider */
+    resource?: string;
+    id?: string | number;
+    /** Optional standalone request loader */
+    request?: () => Promise<{ data?: Record<string, unknown>; items?: ProDescriptionItem[] } | Record<string, unknown> | ProDescriptionItem[]>;
+    /** Imperative action handle callback */
+    actionRef?: (actions: { reload: () => Promise<void> }) => void;
+    /** Empty placeholder label when no items */
+    emptyText?: string;
     /** Whether to display a border around the container and between cells (default: true) */
     bordered?: boolean;
-    /** Number of columns in a row (1, 2, 3, or 4, default: 3) */
-    columns?: 1 | 2 | 3 | 4;
-    column?: 1 | 2 | 3 | 4;
+    /** Number of columns in a row (1, 2, 3, or 4, or responsive breakpoint object, default: 3) */
+    columns?: 1 | 2 | 3 | 4 | ProDescriptionsBreakpoints;
+    column?: 1 | 2 | 3 | 4 | ProDescriptionsBreakpoints;
     /** Density / size of the cells: 'mini' | 'small' | 'default' | 'large' (default: 'default') */
     size?: 'mini' | 'small' | 'default' | 'large';
     /** Layout direction of label and value: 'horizontal' | 'vertical' (default: 'horizontal') */
@@ -43,6 +70,11 @@
 
   let {
     title,
+    resource,
+    id,
+    request,
+    actionRef,
+    emptyText,
     bordered = true,
     columns,
     column,
@@ -58,8 +90,169 @@
     class: className = '',
   }: ProDescriptionsProps = $props();
 
-  const effectiveColumns = $derived(column ?? columns ?? 3);
-  const effectiveItems = $derived(data ?? items ?? []);
+  const i18n = useTranslation();
+  const hasResourceBinding = untrack(() => Boolean(resource && id !== undefined));
+  const adminContext = hasResourceBinding ? captureAdminContext() : undefined;
+  const resourceDef = $derived(
+    hasResourceBinding && resource && adminContext
+      ? adminContext.resources.find((r) => r.name === resource)
+      : undefined,
+  );
+  const hasBoundResourceDef = untrack(() => Boolean(hasResourceBinding && resourceDef));
+  const oneQuery = hasBoundResourceDef
+    ? useOne(() => {
+        const contract = resourceDef?.contract;
+        if (!contract) throw new TypeError('Missing resource contract');
+        if (id === undefined) throw new TypeError('Missing record id');
+        return { resource: contract, id };
+      })
+    : undefined;
+  const updateMutation = hasBoundResourceDef
+    ? useUpdate({
+        get resource() {
+          const contract = resourceDef?.contract;
+          if (!contract) throw new TypeError('Missing resource contract');
+          return contract;
+        },
+        get id() {
+          if (id === undefined) throw new TypeError('Missing record id');
+          return id;
+        },
+      })
+    : undefined;
+
+  let requestItems = $state<ProDescriptionItem[] | undefined>(undefined);
+  let requestRecord = $state<Record<string, unknown> | undefined>(undefined);
+  let requestLoading = $state(false);
+  let requestError = $state<string | null>(null);
+  let reloadTick = $state(0);
+
+  async function runRequestReload(): Promise<void> {
+    if (!request) {
+      await oneQuery?.refetch?.();
+      return;
+    }
+    requestLoading = true;
+    requestError = null;
+    try {
+      const res = await request();
+      if (Array.isArray(res)) {
+        requestItems = res;
+      } else if (res && typeof res === 'object') {
+        const rec = res as { data?: unknown; items?: ProDescriptionItem[] };
+        if (Array.isArray(rec.items)) requestItems = rec.items;
+        else if (rec.data && typeof rec.data === 'object' && !Array.isArray(rec.data)) requestRecord = rec.data as Record<string, unknown>;
+        else requestRecord = res as Record<string, unknown>;
+      }
+    } catch (err) {
+      requestError = err instanceof Error ? err.message : i18n.t('common.operationFailed');
+    } finally {
+      requestLoading = false;
+    }
+  }
+
+  $effect(() => {
+    if (actionRef) actionRef({ reload: runRequestReload });
+  });
+
+  $effect(() => {
+    void reloadTick;
+    if (request) void runRequestReload();
+  });
+
+  const rawColumnSpec = $derived(column ?? columns);
+  const responsiveColumns = $derived<ProDescriptionsBreakpoints | undefined>(
+    typeof rawColumnSpec === 'object' && rawColumnSpec !== null
+      ? rawColumnSpec
+      : undefined,
+  );
+  const effectiveColumns = $derived.by(() => {
+    if (responsiveColumns) {
+      const top =
+        responsiveColumns.xl ??
+        responsiveColumns.lg ??
+        responsiveColumns.md ??
+        responsiveColumns.sm ??
+        responsiveColumns.xs ??
+        3;
+      return Math.max(1, Math.min(4, Math.round(top)));
+    }
+    if (typeof rawColumnSpec === 'number') {
+      return Math.max(1, Math.min(4, Math.round(rawColumnSpec)));
+    }
+    return 3;
+  });
+  const responsiveGridStyle = $derived.by(() => {
+    if (!responsiveColumns) return undefined;
+    const xs = Math.max(1, Math.min(4, Math.round(responsiveColumns.xs ?? 1)));
+    const sm = Math.max(1, Math.min(4, Math.round(responsiveColumns.sm ?? xs)));
+    const md = Math.max(1, Math.min(4, Math.round(responsiveColumns.md ?? sm)));
+    const lg = Math.max(1, Math.min(4, Math.round(responsiveColumns.lg ?? md)));
+    const xl = Math.max(1, Math.min(4, Math.round(responsiveColumns.xl ?? lg)));
+    return [
+      `--svadmin-desc-cols-xs: ${xs}`,
+      `--svadmin-desc-cols-sm: ${sm}`,
+      `--svadmin-desc-cols-md: ${md}`,
+      `--svadmin-desc-cols-lg: ${lg}`,
+      `--svadmin-desc-cols-xl: ${xl}`,
+    ].join('; ');
+  });
+  const effectiveItems = $derived.by((): ProDescriptionItem[] => {
+    if (requestItems && requestItems.length > 0) return requestItems;
+    const provided = data ?? items;
+    if (provided && provided.length > 0 && !hasResourceBinding && !requestRecord) return provided;
+    const oneResult = oneQuery?.data as { data?: Record<string, unknown> } | undefined;
+    const record = requestRecord ?? oneResult?.data ?? {};
+    if (provided && provided.length > 0) {
+      return provided.map((item) => ({
+        ...item,
+        value: item.value !== undefined ? item.value : record[item.key],
+      }));
+    }
+    if (resourceDef) {
+      return resourceDef.fields
+        .filter((f) => f.showInShow !== false)
+        .map((f) => ({
+          key: f.key,
+          label: f.label,
+          value: record[f.key],
+          type: (f.type === 'currency' || f.type === 'percent' || f.type === 'boolean' || f.type === 'date' || f.type === 'datetime' || f.type === 'url' || f.type === 'email' || f.type === 'code' || f.type === 'json' || f.type === 'number'
+            ? f.type
+            : 'text') as ProDescriptionItem['type'],
+        }));
+    }
+    return [];
+  });
+
+  function formatItemValue(item: ProDescriptionItem): string {
+    const val = item.value;
+    if (val === undefined || val === null || val === '') return '-';
+    const enumEntry = resolveValueEnumEntry(item.valueEnum, val);
+    if (enumEntry) return enumEntry.text;
+    const matchedOpt = item.options?.find((o) => String(o.value) === String(val));
+    if (matchedOpt) return matchedOpt.label;
+    if (item.type === 'date' || item.type === 'datetime') {
+      const normalized = val instanceof Date || typeof val === 'string' || typeof val === 'number' ? val : String(val);
+      return formatAdminDate(normalized, {
+        locale: i18n.locale,
+        dateStyle: 'medium',
+        ...(item.type === 'datetime' ? { timeStyle: 'short' } : {}),
+      }) || String(val);
+    }
+    if (item.type === 'currency' && typeof val === 'number') {
+      return formatAdminCurrency(val, { locale: i18n.locale, currency: item.currency ?? 'USD' });
+    }
+    if (item.type === 'percent' && typeof val === 'number') {
+      return formatAdminPercent(val, { locale: i18n.locale, scale: 'ratio' });
+    }
+    if (item.type === 'boolean') {
+      return val ? i18n.t('common.yes') : i18n.t('common.no');
+    }
+    if (item.type === 'json') {
+      return typeof val === 'string' ? val : JSON.stringify(val);
+    }
+    return String(val);
+  }
 
   let editingKey = $state<string | null>(null);
   let editValue = $state<unknown>('');
@@ -76,13 +269,14 @@
   }
 
   async function saveEdit(key: string) {
-    if (!onedit) {
-      editingKey = null;
-      return;
-    }
     isSaving = true;
     try {
-      await onedit(key, editValue);
+      if (hasResourceBinding && updateMutation) {
+        await updateMutation.mutation.mutateAsync({ variables: { [key]: editValue } as never });
+      }
+      if (onedit) {
+        await onedit(key, editValue);
+      }
       editingKey = null;
     } finally {
       isSaving = false;
@@ -160,12 +354,17 @@
     </div>
   {/if}
 
+  {#if requestError}
+    <p role="alert" class="mb-2 text-xs text-destructive">{requestError}</p>
+  {/if}
   {#if effectiveItems && effectiveItems.length > 0}
     <div
+      data-responsive-columns={responsiveColumns ? 'true' : undefined}
+      style={responsiveGridStyle}
       class={cn(
         'grid overflow-hidden rounded-[4px]',
         bordered && 'border border-border',
-        gridColsClass
+        responsiveColumns ? 'svadmin-descriptions-grid' : gridColsClass
       )}
     >
       {#each effectiveItems as item (item.key)}
@@ -204,18 +403,44 @@
             )}
           >
             {#if editingKey === item.key}
+              {@const editOptions = item.options ?? (item.valueEnum ? valueEnumToOptions(item.valueEnum) : undefined)}
               <!-- Inline edit mode -->
               <div class="flex w-full items-center gap-2">
-                <input
-                  type={item.type === 'number' ? 'number' : 'text'}
-                  bind:value={editValue}
-                  class="h-7 w-full rounded-[2px] border border-primary bg-background px-2 text-xs focus:outline-none"
-                  disabled={isSaving}
-                  onkeydown={(e) => {
-                    if (e.key === 'Enter') saveEdit(item.key);
-                    if (e.key === 'Escape') cancelEdit();
-                  }}
-                />
+                {#if editOptions && editOptions.length > 0}
+                  <select
+                    data-size="compact"
+                    aria-label={item.label}
+                    class="svadmin-select h-7 w-full text-xs"
+                    disabled={isSaving}
+                    value={String(editValue ?? '')}
+                    onchange={(e) => { editValue = (e.currentTarget as HTMLSelectElement).value; }}
+                  >
+                    {#each editOptions as opt (opt.value)}
+                      <option value={String(opt.value)} disabled={opt.disabled}>{opt.label}</option>
+                    {/each}
+                  </select>
+                {:else if item.type === 'number' || item.type === 'date' || item.type === 'datetime' || item.type === 'boolean' || item.type === 'currency' || item.type === 'percent'}
+                  <div class="min-w-0 flex-1 [&_.svadmin-field>label]:sr-only">
+                    <FieldRenderer
+                      field={{ key: item.key, label: item.label, type: item.type as FieldDefinition['type'] }}
+                      value={editValue}
+                      nativeSubmit={false}
+                      disabled={isSaving}
+                      onchange={(next) => { editValue = next; }}
+                    />
+                  </div>
+                {:else}
+                  <input
+                    type={item.type === 'email' ? 'email' : item.type === 'url' ? 'url' : 'text'}
+                    bind:value={editValue}
+                    class="h-7 w-full rounded-[2px] border border-primary bg-background px-2 text-xs focus:outline-none"
+                    disabled={isSaving}
+                    onkeydown={(e) => {
+                      if (e.key === 'Enter') saveEdit(item.key);
+                      if (e.key === 'Escape') cancelEdit();
+                    }}
+                  />
+                {/if}
                 <button
                   type="button"
                   aria-label="保存"
@@ -240,7 +465,7 @@
               </div>
             {:else}
               <!-- Display mode -->
-              <div class="flex items-center gap-2">
+              <div class="flex min-w-0 items-center gap-2">
                 {#if item.type === 'tag'}
                   <span
                     class={cn(
@@ -248,7 +473,7 @@
                       getTagToneClasses(item.tone)
                     )}
                   >
-                    {item.value ?? '-'}
+                    {formatItemValue(item)}
                   </span>
                 {:else if item.type === 'badge'}
                   <span class="inline-flex items-center gap-1.5">
@@ -261,10 +486,45 @@
                         (!item.tone || item.tone === 'primary') && 'bg-primary'
                       )}
                     ></span>
-                    <span>{item.value ?? '-'}</span>
+                    <span>{formatItemValue(item)}</span>
                   </span>
+                {:else if item.type === 'url' && item.value}
+                  <a href={String(item.value)} target="_blank" rel="noopener noreferrer" class="text-primary underline underline-offset-2 truncate">
+                    {formatItemValue(item)}
+                  </a>
+                {:else if item.type === 'email' && item.value}
+                  <a href={`mailto:${String(item.value)}`} class="text-primary underline underline-offset-2 truncate">
+                    {formatItemValue(item)}
+                  </a>
+                {:else if item.type === 'code' || item.type === 'json'}
+                  <code class="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px]">{formatItemValue(item)}</code>
+                {:else if item.type === 'boolean'}
+                  <FieldDisplay type="boolean" value={item.value} />
+                {:else if item.valueEnum}
+                  {@const entry = resolveValueEnumEntry(item.valueEnum, item.value)}
+                  {#if entry}
+                    <span class="inline-flex items-center gap-1.5" data-svadmin-value-enum={entry.status}>
+                      <span
+                        class={cn(
+                          'h-1.5 w-1.5 rounded-full',
+                          entry.status === 'success' && 'bg-success',
+                          entry.status === 'processing' && 'bg-primary animate-pulse',
+                          entry.status === 'warning' && 'bg-warning',
+                          entry.status === 'error' && 'bg-destructive',
+                          entry.status === 'default' && 'bg-muted-foreground',
+                        )}
+                        style={entry.color ? `background-color: ${entry.color};` : undefined}
+                      ></span>
+                      <span class={cn(item.ellipsis && 'truncate max-w-full')}>{entry.text}</span>
+                    </span>
+                  {:else}
+                    <span class={cn(item.ellipsis && 'truncate max-w-full')}>{formatItemValue(item)}</span>
+                  {/if}
                 {:else}
-                  <span>{item.value !== undefined && item.value !== null && item.value !== '' ? item.value : '-'}</span>
+                  <span class={cn(item.ellipsis && 'truncate max-w-full')}>{formatItemValue(item)}</span>
+                {/if}
+                {#if item.copyable && item.value !== undefined && item.value !== null && item.value !== ''}
+                  <CopyButton value={String(item.value)} />
                 {/if}
               </div>
 
@@ -285,6 +545,10 @@
           </div>
         </div>
       {/each}
+    </div>
+  {:else if effectiveItems.length === 0 && !requestLoading}
+    <div class="py-6 text-center text-xs text-muted-foreground" data-svadmin-descriptions-empty>
+      {emptyText ?? i18n.t('common.noData')}
     </div>
   {/if}
 

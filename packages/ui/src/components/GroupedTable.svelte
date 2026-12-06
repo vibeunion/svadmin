@@ -2,6 +2,9 @@
   import * as Table from './ui/table/index.js';
   import type { TableColumn } from './grouped-table.js';
   import { cn } from '../utils.js';
+  import { useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
+  import { componentText } from './component-messages.js';
 
   interface HeaderCell<T> {
     column: TableColumn<T>;
@@ -27,12 +30,18 @@
     rows,
     rowKey,
     caption,
-    emptyText = 'No data',
+    emptyText,
     striped = false,
     bordered = false,
     stickyHeader = false,
     class: className,
   }: Props = $props();
+
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const configActive = hasComponentConfig();
+  const activeLocale = $derived(configActive ? config.locale : i18n.locale);
+  const resolvedEmptyText = $derived(emptyText ?? componentText(i18n, activeLocale, 'common.noData', config.localeMessages));
 
   function depth(column: TableColumn<T>): number {
     return column.children?.length ? 1 + Math.max(...column.children.map(depth)) : 1;
@@ -119,7 +128,7 @@
       {#if rows.length === 0}
         <Table.Row>
           <Table.Cell colspan={leafColumns.length} class="h-24 text-center text-muted-foreground">
-            {emptyText}
+            {resolvedEmptyText}
           </Table.Cell>
         </Table.Row>
       {:else}

@@ -1,82 +1,82 @@
 {
-  "timestamp": "2026-11-13T00:50:15.011Z",
-  "totalComponents": 284,
-  "adaptedCount": 135,
-  "fallbackCount": 125,
-  "spaOnlyCount": 24,
+  "timestamp": "2026-12-06T15:21:59.881Z",
+  "totalComponents": 302,
+  "adaptedCount": 139,
+  "fallbackCount": 138,
+  "spaOnlyCount": 25,
   "missingCount": 0,
   "overallCoveragePercentage": 100,
-  "exactPercentage": 47.5,
-  "fallbackPercentage": 44,
-  "behaviorVerifiedCount": 222,
-  "behaviorVerifiedPercentage": 78.2,
-  "behaviorAssertedCount": 222,
-  "behaviorAssertedPercentage": 78.2,
+  "exactPercentage": 46,
+  "fallbackPercentage": 45.7,
+  "behaviorVerifiedCount": 249,
+  "behaviorVerifiedPercentage": 82.5,
+  "behaviorAssertedCount": 249,
+  "behaviorAssertedPercentage": 82.5,
   "categories": {
     "pages": {
       "category": "pages",
-      "total": 19,
+      "total": 22,
       "adapted": 14,
-      "fallback": 5,
+      "fallback": 8,
       "spaOnly": 0,
       "missing": 0,
       "percentage": 100,
-      "exactRate": 73.7,
-      "fallbackRate": 26.3,
-      "behaviorVerified": 15,
-      "behaviorAsserted": 15
+      "exactRate": 63.6,
+      "fallbackRate": 36.4,
+      "behaviorVerified": 18,
+      "behaviorAsserted": 18
     },
     "advanced": {
       "category": "advanced",
-      "total": 122,
+      "total": 124,
       "adapted": 29,
-      "fallback": 71,
+      "fallback": 73,
       "spaOnly": 22,
       "missing": 0,
       "percentage": 100,
-      "exactRate": 23.8,
-      "fallbackRate": 58.2,
-      "behaviorVerified": 89,
-      "behaviorAsserted": 89
+      "exactRate": 23.4,
+      "fallbackRate": 58.9,
+      "behaviorVerified": 98,
+      "behaviorAsserted": 98
     },
     "widgets": {
       "category": "widgets",
-      "total": 54,
-      "adapted": 18,
-      "fallback": 36,
-      "spaOnly": 0,
+      "total": 60,
+      "adapted": 19,
+      "fallback": 40,
+      "spaOnly": 1,
       "missing": 0,
       "percentage": 100,
-      "exactRate": 33.3,
+      "exactRate": 31.7,
       "fallbackRate": 66.7,
-      "behaviorVerified": 48,
-      "behaviorAsserted": 48
+      "behaviorVerified": 56,
+      "behaviorAsserted": 56
     },
     "fields": {
       "category": "fields",
-      "total": 50,
-      "adapted": 42,
-      "fallback": 7,
+      "total": 53,
+      "adapted": 44,
+      "fallback": 8,
       "spaOnly": 1,
       "missing": 0,
       "percentage": 100,
-      "exactRate": 84,
-      "fallbackRate": 14,
-      "behaviorVerified": 42,
-      "behaviorAsserted": 42
+      "exactRate": 83,
+      "fallbackRate": 15.1,
+      "behaviorVerified": 45,
+      "behaviorAsserted": 45
     },
     "layout": {
       "category": "layout",
-      "total": 29,
-      "adapted": 22,
-      "fallback": 6,
+      "total": 33,
+      "adapted": 23,
+      "fallback": 9,
       "spaOnly": 1,
       "missing": 0,
       "percentage": 100,
-      "exactRate": 75.9,
-      "fallbackRate": 20.7,
-      "behaviorVerified": 24,
-      "behaviorAsserted": 24
+      "exactRate": 69.7,
+      "fallbackRate": 27.3,
+      "behaviorVerified": 28,
+      "behaviorAsserted": 28
     },
     "buttons": {
       "category": "buttons",
@@ -1829,6 +1829,7 @@
     {
       "name": "PrintableReportLayout",
       "uiComponent": "PrintableReportLayout.svelte",
+      "liteComponent": "LitePrintableReportLayout.svelte",
       "category": "advanced",
       "status": "fallback",
       "strategy": "服务端 A4 报表排版、单据元数据与签名栏；window.print 打印驱动由 SPA 承接"
@@ -1843,6 +1844,7 @@
     {
       "name": "ConversionFunnel",
       "uiComponent": "ConversionFunnel.svelte",
+      "liteComponent": "LiteConversionFunnel.svelte",
       "category": "widgets",
       "status": "fallback",
       "strategy": "服务端业务漏斗转化各阶段数值与留存率统计；动态流向动效由 SPA 承接"
@@ -1850,6 +1852,7 @@
     {
       "name": "SankeyChart",
       "uiComponent": "SankeyChart.svelte",
+      "liteComponent": "LiteSankeyChart.svelte",
       "category": "widgets",
       "status": "fallback",
       "strategy": "服务端节点来源与去向列表权重展示；SVG 贝塞尔流向图由 SPA 承接"
@@ -1857,6 +1860,7 @@
     {
       "name": "SchemaVisualModeler",
       "uiComponent": "SchemaVisualModeler.svelte",
+      "liteComponent": "LiteSchemaVisualModeler.svelte",
       "category": "advanced",
       "status": "fallback",
       "strategy": "服务端字段结构表格展示；交互式拖拽增删与 JSON 逆向推导由 SPA 承接"
@@ -1864,6 +1868,7 @@
     {
       "name": "MicroAppBridge",
       "uiComponent": "MicroAppBridge.svelte",
+      "liteComponent": "LiteMicroAppBridge.svelte",
       "category": "advanced",
       "status": "fallback",
       "strategy": "服务端微应用基础容器；跨域 postMessage 消息总线由 SPA 承接"
@@ -1878,6 +1883,7 @@
     {
       "name": "RuleExpressionBuilder",
       "uiComponent": "RuleExpressionBuilder.svelte",
+      "liteComponent": "LiteRuleExpressionBuilder.svelte",
       "category": "advanced",
       "status": "fallback",
       "strategy": "服务端规则树与自然语言表达式展示；动态嵌套编排与 AST 编译由 SPA 承接"
@@ -1885,6 +1891,7 @@
     {
       "name": "ClusterTopologyGraph",
       "uiComponent": "ClusterTopologyGraph.svelte",
+      "liteComponent": "LiteClusterTopologyGraph.svelte",
       "category": "widgets",
       "status": "fallback",
       "strategy": "服务端三层集群微服务节点矩阵展示；SVG 连线动效与交互下钻由 SPA 承接"
@@ -1892,6 +1899,7 @@
     {
       "name": "SnapshotTimelineReplay",
       "uiComponent": "SnapshotTimelineReplay.svelte",
+      "liteComponent": "LiteSnapshotTimelineReplay.svelte",
       "category": "advanced",
       "status": "fallback",
       "strategy": "服务端历史版本快照列表与属性变动对比；时间旅行滑块拖动由 SPA 承接"
@@ -1899,6 +1907,7 @@
     {
       "name": "ActionPalette",
       "uiComponent": "ActionPalette.svelte",
+      "liteComponent": "LiteActionPalette.svelte",
       "category": "advanced",
       "status": "fallback",
       "strategy": "服务端操作列表与快捷键提示；全键盘拼音检索与参数内联输入由 SPA 承接"
@@ -1906,6 +1915,7 @@
     {
       "name": "I18nLanguagePackEditor",
       "uiComponent": "I18nLanguagePackEditor.svelte",
+      "liteComponent": "LiteI18nLanguagePackEditor.svelte",
       "category": "advanced",
       "status": "fallback",
       "strategy": "服务端多语言词条表格展示；在线热修编辑与增量发布由 SPA 承接"
@@ -2324,6 +2334,150 @@
       "category": "advanced",
       "status": "fallback",
       "strategy": "服务端内部路由与宿主映射静态对照；客户端双向 PopState 路由无感同步由 SPA 承接"
+    },
+    {
+      "name": "CheckboxGroup",
+      "uiComponent": "CheckboxGroup.svelte",
+      "liteComponent": "LiteCheckboxGroup.svelte",
+      "category": "fields",
+      "status": "exact",
+      "strategy": "原生 <fieldset> + 同名 <input type=\"checkbox\"> 提交多选数组，服务端 getAll 解析；全选快捷逻辑属客户端增强"
+    },
+    {
+      "name": "ProCard",
+      "uiComponent": "ProCard.svelte",
+      "liteComponent": "LiteStatsCard.svelte",
+      "category": "layout",
+      "status": "fallback",
+      "strategy": "服务端静态卡片容器与指标呈现；折叠、选项卡切换与 24 栅格跨度排版由 SPA 承接"
+    },
+    {
+      "name": "ProCardGroup",
+      "uiComponent": "ProCardGroup.svelte",
+      "liteComponent": "LiteMetricGrid.svelte",
+      "category": "layout",
+      "status": "fallback",
+      "strategy": "服务端响应式多卡片网格容器与间隙布局；24 栅格流由 SPA 承接"
+    },
+    {
+      "name": "PageContainer",
+      "uiComponent": "PageContainer.svelte",
+      "liteComponent": "LiteLayout.svelte",
+      "category": "layout",
+      "status": "fallback",
+      "strategy": "服务端页面外壳与面包屑/标题排版；粘性底栏、内置水印与骨架加载由 SPA 承接"
+    },
+    {
+      "name": "ProDescriptions",
+      "uiComponent": "ProDescriptions.svelte",
+      "liteComponent": "LiteShow.svelte",
+      "category": "pages",
+      "status": "fallback",
+      "strategy": "服务端键值详情定义列表与格式化展示；行内编辑回写由 SPA 承接"
+    },
+    {
+      "name": "ProSkeleton",
+      "uiComponent": "ProSkeleton.svelte",
+      "liteComponent": "LiteSkeleton.svelte",
+      "category": "widgets",
+      "status": "exact",
+      "strategy": "服务端结构化占位骨架（list/show/form/text）与 aria-busy 加载语义"
+    },
+    {
+      "name": "LightFilter",
+      "uiComponent": "LightFilter.svelte",
+      "liteComponent": "LiteSearch.svelte",
+      "category": "advanced",
+      "status": "fallback",
+      "strategy": "服务端原生 GET 查询表单；轻量化弹出收起过滤面板由 SPA 承接"
+    },
+    {
+      "name": "QueryFilter",
+      "uiComponent": "QueryFilter.svelte",
+      "liteComponent": "LiteFilterBuilder.svelte",
+      "category": "advanced",
+      "status": "fallback",
+      "strategy": "服务端原生条件筛选提交表单；多行折叠展开开关与客户端字段联动由 SPA 承接"
+    },
+    {
+      "name": "ProFormGroup",
+      "uiComponent": "ProFormGroup.svelte",
+      "liteComponent": "LiteProFormGroup.svelte",
+      "category": "layout",
+      "status": "exact",
+      "strategy": "原生 <fieldset> / <legend> 多列分组表单区块"
+    },
+    {
+      "name": "ProFormCaptcha",
+      "uiComponent": "ProFormCaptcha.svelte",
+      "liteComponent": "LiteForm.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "服务端原生验证码文本输入与表单提交，客户端倒计时重发由 SPA 承接"
+    },
+    {
+      "name": "BasicProfileTemplate",
+      "uiComponent": "templates/BasicProfileTemplate.svelte",
+      "liteComponent": "pages/LiteShowPage.svelte",
+      "category": "pages",
+      "status": "fallback",
+      "strategy": "服务端个人资料与身份摘要展示页"
+    },
+    {
+      "name": "AdvancedProfileTemplate",
+      "uiComponent": "templates/AdvancedProfileTemplate.svelte",
+      "liteComponent": "pages/LiteShowPage.svelte",
+      "category": "pages",
+      "status": "fallback",
+      "strategy": "服务端多区块个人中心与审批清单页"
+    },
+    {
+      "name": "ValueEnumDisplay",
+      "uiComponent": "AutoTableCellDisplay.svelte",
+      "liteComponent": "LiteValueEnumBadge.svelte",
+      "category": "fields",
+      "status": "exact",
+      "strategy": "服务端状态圆点徽章与语义文本映射（valueEnum）"
+    },
+    {
+      "name": "BulletChart",
+      "uiComponent": "widgets/LiteBulletChart.svelte",
+      "liteComponent": "widgets/LiteBulletChart.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "SSR 内联 SVG 子弹目标图 + 可访问数据表"
+    },
+    {
+      "name": "DualAxesChart",
+      "uiComponent": "widgets/LiteDualAxesChart.svelte",
+      "liteComponent": "widgets/LiteDualAxesChart.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "SSR 内联 SVG 双轴柱折混合图 + 可访问数据表"
+    },
+    {
+      "name": "RadialBarChart",
+      "uiComponent": "widgets/LiteRadialBarChart.svelte",
+      "liteComponent": "widgets/LiteRadialBarChart.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "SSR 内联 SVG 同心圆环图 + 可访问数据表"
+    },
+    {
+      "name": "LiquidChart",
+      "uiComponent": "widgets/LiteLiquidChart.svelte",
+      "liteComponent": "widgets/LiteLiquidChart.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "SSR 内联 SVG 水波填充进度图"
+    },
+    {
+      "name": "ChartTooltip",
+      "uiComponent": "charts/ChartTooltip.svelte",
+      "category": "widgets",
+      "status": "spa_only",
+      "strategy": "免适配 (鼠标悬浮提示属客户端交互)",
+      "note": "Lite SSR 图表直接附带无 JS 可访问数据表"
     },
     {
       "name": "ThemeToggle",

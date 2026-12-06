@@ -117,7 +117,7 @@
 </script>
 
 <div
-  class={cn('w-full rounded-2xl border border-border bg-card text-foreground shadow-sm flex flex-col overflow-hidden', className)}
+  class={cn('w-full rounded-md border border-border bg-card text-foreground shadow-sm flex flex-col overflow-hidden', className)}
   data-svadmin-component="dashboard-grid-layout"
 >
   <!-- 头部控制栏 -->
@@ -195,7 +195,7 @@
         {#each items as item (item.id)}
           <div
             class={cn(
-              'rounded-xl border border-border bg-card p-3.5 flex flex-col justify-between transition-all duration-150 relative shadow-2xs',
+              'rounded-md border border-border bg-card p-3.5 flex flex-col justify-between transition-all duration-150 relative shadow-2xs',
               isEditable && 'ring-1 ring-primary/30 border-primary/40',
               item.static && 'opacity-90'
             )}

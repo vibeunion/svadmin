@@ -508,7 +508,7 @@ describe('contract-bound single create', () => {
       'create-contract.test.types.ts', 'create-contract.test.type-fixture.ts',
     ].map(file => resolve(directory, file));
     const virtual = new Map(['create-contract.test-probe.svelte', 'create-contract.test-host.svelte',
-      '../../../core/src/provider-bundle.query-test-probe.svelte',
+      '../../../core/src/__fixtures__/provider-bundle.query-test-probe.svelte',
     ].map(file => {
       const filename = resolve(directory, file);
       return [`${filename}.tsx`, svelte2tsx(readFileSync(filename, 'utf8'), { filename, isTsFile: true, mode: 'ts' }).code];

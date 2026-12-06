@@ -7,6 +7,9 @@
   import { Button } from './ui/button/index.js';
   import * as Popover from './ui/popover/index.js';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { useComponentConfig, type ControlVariant } from './ConfigProvider.svelte';
+  import { splitHighlightSegments } from './text-highlight.js';
+  import { filterTreeNodes, normalizeCascaderNodes, filterCascaderCheckedPaths, expandCascaderCheckedPaths, remapTreeFieldNames, type CheckedStrategy, type TreeFieldNames } from './tree-utils.js';
 
   export interface CascaderOption {
     value?: string | number;
@@ -46,6 +49,10 @@
     multiple?: boolean | undefined;
     /** Checkable tree mode; implies multi-select. */
     checkable?: boolean | undefined;
+    /** 严格勾选模式：不联动子孙与父节点 */
+    checkStrictly?: boolean | undefined;
+    /** 多选/勾选回填策略：all 返回全部，parent 返回父节点，child 仅返回叶子 */
+    showCheckedStrategy?: CheckedStrategy | undefined;
     showSearch?: boolean | undefined;
     searchPlaceholder?: string | undefined;
     /** Maximum visible tags before showing +N. */
@@ -53,6 +60,8 @@
     displayRender?: ((labels: string[], selectedOptions: CascaderOption[][]) => string) | undefined;
     loadChildren?: ((node: CascaderOption) => Promise<CascaderOption[]>) | undefined;
     size?: 'mini' | 'small' | 'default' | 'large' | undefined;
+    variant?: ControlVariant | undefined;
+    fieldNames?: TreeFieldNames | undefined;
     class?: string | undefined;
     defaultValue?: CascaderPath | CascaderPath[] | undefined;
     onchange?: (value: CascaderPath | CascaderPath[] | undefined, selectedOptions: CascaderOption[] | CascaderOption[][]) => void;
@@ -73,9 +82,13 @@
     changeOnSelect = false,
     disabled = false,
     size = 'default',
+    variant: variantProp,
+    fieldNames,
     allowClear = true,
     multiple = false,
     checkable = false,
+    checkStrictly = false,
+    showCheckedStrategy = 'all',
     showSearch = false,
     searchPlaceholder,
     maxTagCount = 2,
@@ -96,6 +109,8 @@
     }
   });
 
+  const config = useComponentConfig();
+  const variant = $derived(variantProp ?? config.variant ?? 'outlined');
   const instanceId = $props.id();
   const triggerId = $derived(id ?? `${instanceId}-trigger`);
   const panelId = $derived(`${triggerId}-panel`);
@@ -175,29 +190,8 @@
     return changed ? next : nodes;
   }
 
-  function normalizeCascaderNodes(nodes: CascaderOption[]): CascaderOption[] {
-    let changed = false;
-    const next = nodes.map((node) => {
-      const needsVal = node.value === undefined && node.key !== undefined;
-      const needsLab = node.label === undefined && node.title !== undefined;
-      const children = node.children ? normalizeCascaderNodes(node.children) : undefined;
-      if (needsVal || needsLab || (children !== undefined && children !== node.children)) {
-        changed = true;
-        const nextChildren = children ?? node.children;
-        return {
-          ...node,
-          value: nodeValue(node),
-          label: node.label ?? node.title ?? String(nodeValue(node)),
-          ...(nextChildren === undefined ? {} : { children: nextChildren }),
-        };
-      }
-      return node;
-    });
-    return changed ? next : nodes;
-  }
-
-  const rawInputOptions = $derived(data ?? options);
-  const normalizedRawOptions = $derived(normalizeCascaderNodes(rawInputOptions));
+  const rawInputOptions = $derived(remapTreeFieldNames((data ?? options) as Record<string, unknown>[], fieldNames) as CascaderOption[]);
+  const normalizedRawOptions = $derived(normalizeCascaderNodes(rawInputOptions) as CascaderOption[]);
 
   // 每次读取都从宿主当前对象重建，避免克隆祖先形成旧快照。
   const effectiveOptions = $derived(mergeLoadedChildren(normalizedRawOptions, []));
@@ -359,12 +353,16 @@
     return Array.isArray(raw[0]) ? raw as CascaderPath[] : [raw as CascaderPath];
   });
 
-  const selectedMultiOptions = $derived(selectedPaths.map((path) => getOptionsForPath(path)));
+  const displayedMultiPaths = $derived(
+    checkStrictly ? selectedPaths : filterCascaderCheckedPaths(selectedPaths, effectiveOptions, showCheckedStrategy),
+  );
+
+  const selectedMultiOptions = $derived(displayedMultiPaths.map((path) => getOptionsForPath(path)));
 
   const displayLabel = $derived.by(() => {
     if (multi) {
       const labels = selectedMultiOptions.map((options) => options.map((option) => option.label).join(' '));
-      return displayRender?.(labels, selectedMultiOptions) ?? labels.map((_, index) => getOptionsForPath(selectedPaths[index] ?? []).at(-1)?.label ?? '').filter(Boolean).join(separator);
+      return displayRender?.(labels, selectedMultiOptions) ?? labels.map((_, index) => getOptionsForPath(displayedMultiPaths[index] ?? []).at(-1)?.label ?? '').filter(Boolean).join(separator);
     }
     if (selectedOptions.length === 0) return '';
     return selectedOptions.map((o) => o.label).join(separator);
@@ -389,18 +387,7 @@
 
   const treeNodes = $derived(effectiveOptions.map((option) => treeNode([], option)));
 
-  function searchTreeNodes(items: UiTreeNode[], term: string): UiTreeNode[] {
-    if (!term) return items;
-    const lowered = term.toLowerCase();
-    return items.flatMap((node) => {
-      const children = node.children ? searchTreeNodes(node.children, term) : undefined;
-      const matched = (node.label ?? '').toLowerCase().includes(lowered);
-      if (!matched && (!children || children.length === 0)) return [];
-      return [{ ...node, ...(children === undefined ? {} : { children }) }];
-    });
-  }
-
-  const filteredTreeNodes = $derived(searchTreeNodes(treeNodes, searchTerm.trim()));
+  const filteredTreeNodes = $derived(filterTreeNodes(treeNodes, searchTerm.trim()));
 
   const searchExpandedKeys = $derived.by(() => {
     if (!searchTerm.trim()) return undefined;
@@ -435,15 +422,17 @@
   }
 
   function emitChecked(paths: CascaderPath[]): void {
-    emitMulti(paths);
+    emitMulti(checkStrictly ? paths : filterCascaderCheckedPaths(paths, effectiveOptions, showCheckedStrategy));
   }
 
   function pathFromId(id: string): CascaderPath {
     return JSON.parse(id) as CascaderPath;
   }
 
-  const selectedTreeIds = $derived(selectedPaths.map(pathNodeId));
-  const checkedTreeIds = $derived(selectedTreeIds);
+  const selectedTreeIds = $derived(displayedMultiPaths.map(pathNodeId));
+  const checkedTreeIds = $derived(
+    (checkStrictly ? selectedPaths : expandCascaderCheckedPaths(selectedPaths, effectiveOptions)).map(pathNodeId),
+  );
 
   function selectSinglePath(path: CascaderPath): void {
     activePath = path;
@@ -648,9 +637,11 @@
           aria-controls={open ? panelId : undefined}
           aria-describedby={describedby}
           data-invalid={invalid || undefined}
+          data-variant={variant}
           bind:this={triggerElement}
           {disabled}
           class={cn(
+            'svadmin-cascader-trigger',
             'flex min-h-9 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-1.5 text-xs ring-offset-background placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 text-left',
             size === 'mini' && 'min-h-6 h-6 px-2 text-[11px]',
             size === 'small' && 'min-h-7 h-7 px-2.5 text-xs',
@@ -711,6 +702,7 @@
             selectedKeys={checkable ? [] : selectedTreeIds}
             checkedKeys={checkable ? checkedTreeIds : []}
             checkable={checkable}
+            checkStrictly={checkStrictly}
             multiple={!checkable}
             defaultExpandAll={!searchTerm.trim()}
             {...(loadChildren ? { loadChildren: treeLoadChildren } : {})}
@@ -727,7 +719,11 @@
               disabled={leaf.disabled}
               onclick={() => selectSinglePath(leaf.path)}
             >
-              <span class="truncate">{leaf.labels.join(separator)}</span>
+              <span class="truncate">
+                {#each splitHighlightSegments(leaf.labels.join(separator), searchTerm) as seg, sIdx (sIdx)}
+                  {#if seg.match}<mark class="svadmin-highlight-mark bg-primary/15 text-primary rounded-xs">{seg.text}</mark>{:else}{seg.text}{/if}
+                {/each}
+              </span>
               {#if value && samePath(value as CascaderPath, leaf.path)}<Check class="h-3.5 w-3.5 text-primary" />{/if}
             </button>
           {:else}

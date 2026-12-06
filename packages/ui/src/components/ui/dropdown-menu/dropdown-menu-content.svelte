@@ -23,7 +23,23 @@
 	const getOpen = getContext<() => boolean>("svadmin-dropdown-open");
 	const getRoot = getContext<(() => HTMLElement | null) | undefined>("svadmin-dropdown-root");
 	const contentBridge = getContext<{ node: HTMLElement | null } | undefined>("svadmin-dropdown-content");
+	const getTriggerMode = getContext<(() => "click" | "hover" | "contextMenu") | undefined>("svadmin-dropdown-trigger-mode");
+	const hoverCtrl = getContext<{ cancelClose: () => void; scheduleClose: () => void } | undefined>("svadmin-dropdown-hover");
 	let isOpen = $derived(getOpen?.() ?? true);
+
+	function handleMouseEnter(e: MouseEvent) {
+		if ((getTriggerMode?.() ?? "click") === "hover") {
+			hoverCtrl?.cancelClose();
+		}
+		restProps.onmouseenter?.(e as Parameters<NonNullable<typeof restProps.onmouseenter>>[0]);
+	}
+
+	function handleMouseLeave(e: MouseEvent) {
+		if ((getTriggerMode?.() ?? "click") === "hover") {
+			hoverCtrl?.scheduleClose();
+		}
+		restProps.onmouseleave?.(e as Parameters<NonNullable<typeof restProps.onmouseleave>>[0]);
+	}
 
 	function place(node: HTMLElement) {
 		const trigger = getRoot?.()?.querySelector<HTMLElement>('[data-slot="dropdown-menu-trigger"]');
@@ -85,6 +101,8 @@
 	data-slot="dropdown-menu-content"
 	class={cn("svadmin-dropdown-content", `svadmin-dropdown-align-${align}`, className)}
 	{...restProps}
+	onmouseenter={handleMouseEnter}
+	onmouseleave={handleMouseLeave}
 >
 	{@render children?.()}
 </div>

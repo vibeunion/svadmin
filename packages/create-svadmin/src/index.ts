@@ -14,11 +14,14 @@ import {
   type DataProviderChoice,
   type ScaffoldManifest,
 } from './project-manifest';
-import { inferCommand } from "./infer-command";
+import { inferCommand, executeInfer } from "./infer-command";
 import { generateCommand } from './generate-command';
+import { mockCommand } from './mock-command';
 import { swizzleCommand } from './swizzle-command';
 import { liteInitCommand } from './lite-init';
 import { parseInitArguments, resolvePresetSelections } from './init-arguments';
+import { applySvelteKitPackageJson, buildSvelteKitScaffoldFiles } from './sveltekit-scaffold';
+import { buildEnterpriseStarterFiles } from './enterprise-starter';
 import { addCommand } from './add-command';
 import { vibeCommand } from './vibe-command';
 import {
@@ -392,14 +395,171 @@ async function init(args: string[]): Promise<void> {
   console.log(pc.green('  ✔') + ' svadmin.config.ts, svadmin.ai.json and svadmin.schema.json generated');
 
   // 2. Generate package.json
-  const packageJson = createProjectPackageJson(scaffoldManifest, {
+  const basePackageJson = createProjectPackageJson(scaffoldManifest, {
     projectName: response.projectName,
     dataProvider: response.dataProvider,
     authProvider: response.authProvider,
   });
+  let packageJson = parsed.framework === 'sveltekit'
+    ? applySvelteKitPackageJson(basePackageJson)
+    : basePackageJson;
+  if (parsed.preset === 'pro' || parsed.preset === 'enterprise') {
+    packageJson = {
+      ...packageJson,
+      scripts: {
+        ...packageJson.scripts,
+        mock: 'npx @svadmin/create mock',
+      },
+    };
+  }
 
   fs.writeFileSync(path.join(projectDir, 'package.json'), `${JSON.stringify(packageJson, null, 2)}\n`);
   console.log(pc.green('  ✔') + ' package.json generated');
+
+  if (parsed.preset === 'pro' || parsed.preset === 'enterprise') {
+    const isEnterprise = parsed.preset === 'enterprise';
+    const proPreferences = isEnterprise
+      ? {
+          navigation: 'mix',
+          showTabs: true,
+          searchableSidebar: true,
+          fixSiderbar: true,
+          fixedHeader: true,
+          showWatermark: true,
+          sidebarAccordion: true,
+          borderRadiusPx: 6,
+          fontSizePx: 14,
+          densityPreset: 'default',
+        }
+      : {
+          navigation: 'side',
+          showTabs: true,
+          searchableSidebar: true,
+          fixSiderbar: true,
+          fixedHeader: true,
+          borderRadiusPx: 4,
+          fontSizePx: 14,
+          densityPreset: 'default',
+        };
+    const proPreferencesContent = `${JSON.stringify(proPreferences, null, 2)}\n`;
+    fs.writeFileSync(path.join(projectDir, 'svadmin.preferences.json'), proPreferencesContent);
+    fs.mkdirSync(path.join(projectDir, 'src'), { recursive: true });
+    fs.writeFileSync(path.join(projectDir, 'src', 'svadmin.preferences.json'), proPreferencesContent);
+    const isSvelteKit = parsed.framework === 'sveltekit';
+    const routerImport = isSvelteKit ? "\n  import { createAppRouter } from './lib/router';" : '';
+    const routerSetup = isSvelteKit ? '\n  const routerProvider = createAppRouter();' : '';
+    const routerProp = isSvelteKit ? '\n  {routerProvider}' : '';
+    const enterpriseImports = isEnterprise
+      ? "\n  import { enterpriseCustomRoutes, enterpriseMenu } from './lib/enterprise-routes';"
+      : '';
+    const menuLoaderBlock = isEnterprise
+      ? `\n  const menuLoader = async () => [
+    ...enterpriseMenu,
+    ...resolved.resources.map((res) => ({
+      name: res.name,
+      label: res.label,
+      href: \`/\${res.name}\`,
+      meta: { resource: res.name, action: 'list' },
+    })),
+  ];\n`
+      : '';
+    const menuLoaderProp = isEnterprise ? '\n  pageRoutes={enterpriseCustomRoutes}\n  {menuLoader}' : '';
+    if (isEnterprise) {
+      for (const file of buildEnterpriseStarterFiles(response.projectName.trim())) {
+        const target = path.join(projectDir, file.path);
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, file.content);
+      }
+    }
+    fs.writeFileSync(
+      path.join(projectDir, 'src', 'App.svelte'),
+      `<script lang="ts">
+  import { AdminApp } from '@svadmin/ui';
+  import { resolveAdminConfig } from '@svadmin/app';
+  import config from './svadmin.config';
+  import initialPreferences from './svadmin.preferences.json';
+  import Dashboard from './pages/Dashboard.svelte';
+  import Login from './pages/Login.svelte';${routerImport}${enterpriseImports}
+
+  const resolved = resolveAdminConfig(config);${routerSetup}${menuLoaderBlock}
+</script>
+
+<AdminApp
+  providerBundle={resolved.providers}
+  resources={[...resolved.resources]}
+  title="${response.projectName.trim()}"
+  locale="en"
+  {initialPreferences}${routerProp}
+  keepAliveTabs
+  enableLockScreen${menuLoaderProp}
+>
+  {#snippet dashboard()}<Dashboard />{/snippet}
+  {#snippet loginPage()}<Login />{/snippet}
+</AdminApp>
+`,
+    );
+    console.log(pc.green('  ✔') + ` svadmin.preferences.json & ${isEnterprise ? 'Enterprise' : 'Pro'} App.svelte wiring generated`);
+  } else if (parsed.framework === 'sveltekit') {
+    const defaultAppPath = path.join(projectDir, 'src', 'App.svelte');
+    if (fs.existsSync(defaultAppPath)) {
+      const existingApp = fs.readFileSync(defaultAppPath, 'utf8')
+        .replace(
+          "import Login from './pages/Login.svelte';",
+          "import Login from './pages/Login.svelte';\n  import { createAppRouter } from './lib/router';\n  const routerProvider = createAppRouter();",
+        )
+        .replace('locale="en"', 'locale="en"\n  {routerProvider}');
+      fs.writeFileSync(defaultAppPath, existingApp);
+    }
+  }
+
+  if (parsed.framework === 'sveltekit') {
+    const kitFiles = buildSvelteKitScaffoldFiles(response.projectName.trim(), {
+      enterprise: parsed.preset === 'enterprise',
+      ssr: parsed.ssr === true,
+    });
+    for (const file of kitFiles) {
+      const target = path.join(projectDir, file.path);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, file.content);
+    }
+    console.log(pc.green('  ✔') + ' SvelteKit routes and svelte.config.js generated');
+  }
+
+  if (parsed.fromOpenApi) {
+    const isHttp = parsed.fromOpenApi.startsWith('http://') || parsed.fromOpenApi.startsWith('https://');
+    const inferResult = await executeInfer({
+      ...(isHttp ? { url: parsed.fromOpenApi } : { file: path.resolve(process.cwd(), parsed.fromOpenApi) }),
+      type: 'openapi',
+      outDir: path.join(projectDir, 'src', 'resources'),
+      write: true,
+    });
+    const resourcesEntryPath = path.join(projectDir, 'src', 'resources.ts');
+    if (fs.existsSync(resourcesEntryPath) && inferResult.resources.length > 0) {
+      const existing = fs.readFileSync(resourcesEntryPath, 'utf8');
+      if (!existing.includes('./resources/index')) {
+        const updated = `import { inferredResources } from './resources/index';\n${existing}`.replace(
+          'export const resources: ResourceDefinition[] = [',
+          'export const resources: ResourceDefinition[] = [\n  ...inferredResources,',
+        );
+        fs.writeFileSync(resourcesEntryPath, updated);
+      }
+    }
+    if (fs.existsSync(path.join(projectDir, 'src', 'resources', 'api-client.ts'))) {
+      const apiDir = path.join(projectDir, 'src', 'api');
+      fs.mkdirSync(apiDir, { recursive: true });
+      fs.copyFileSync(
+        path.join(projectDir, 'src', 'resources', 'api-client.ts'),
+        path.join(apiDir, 'client.ts'),
+      );
+    }
+    if (fs.existsSync(path.join(projectDir, 'src', 'resources', 'svadmin.schema.json'))) {
+      fs.copyFileSync(
+        path.join(projectDir, 'src', 'resources', 'svadmin.schema.json'),
+        path.join(projectDir, 'svadmin.schema.json'),
+      );
+    }
+    console.log(pc.green('  ✔') + ' OpenAPI resources generated into src/resources and registered in src/resources.ts');
+  }
 
   // 3. Generate .gitignore
   fs.writeFileSync(path.join(projectDir, '.gitignore'), `node_modules
@@ -596,6 +756,10 @@ if (subcommand === 'eject') {
   runCommand(() => addCommand(rest, loadShippedScaffoldManifest()));
 } else if (subcommand === 'generate' || subcommand === 'gen') {
   runCommand(() => generateCommand(rest));
+} else if (subcommand === 'mock') {
+  runCommand(async () => {
+    await mockCommand(rest);
+  });
 } else if (subcommand === 'lite') {
   if (rest[0] !== 'init') {
     runCommand(() => {

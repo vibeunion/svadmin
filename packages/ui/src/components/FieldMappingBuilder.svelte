@@ -195,7 +195,7 @@
 </script>
 
 <div
-  class={cn( 'rounded-xl border border-border/80 bg-card text-card-foreground shadow-sm transition-all',
+  class={cn( 'rounded-md border border-border/80 bg-card text-card-foreground shadow-sm transition-all',
     className
   )}
   data-svadmin-component="FieldMappingBuilder"

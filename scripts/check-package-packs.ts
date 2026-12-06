@@ -1144,9 +1144,13 @@ async function verifyAiElementsPnpmConsumer(
 
   const rootManifest = JSON.parse(
     await readFile(join(repositoryRoot, 'package.json'), 'utf8'),
-  ) as { overrides?: Record<string, string>; dependencies?: Record<string, string> };
-  const typescriptVersion = rootManifest.dependencies?.['typescript'];
-  assert(typescriptVersion, 'root package.json: dependencies.typescript is required for strict consumer verification');
+  ) as {
+    overrides?: Record<string, string>;
+    dependencies?: Record<string, string>;
+    devDependencies?: Record<string, string>;
+  };
+  const typescriptVersion = rootManifest.devDependencies?.['typescript'] ?? rootManifest.dependencies?.['typescript'];
+  assert(typescriptVersion, 'root package.json: devDependencies.typescript is required for strict consumer verification');
   const svelteVersion = rootManifest.overrides?.['svelte'];
   const viteVersion = rootManifest.overrides?.['vite'];
   const queryVersion = aiElementsManifest.peerDependencies?.['@tanstack/svelte-query'];

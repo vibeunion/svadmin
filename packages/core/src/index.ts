@@ -151,7 +151,19 @@ export { createFirebaseLiveProvider } from './adapters/firebase';
 export type { FirebaseAdapterOptions, FirebaseLiveTransport } from './adapters/firebase';
 export { createGraphQLSubscriptionLiveProvider } from './adapters/graphql-subscription';
 export type { GraphQLSubscriptionTransport } from './adapters/graphql-subscription';
-export { toast, getToastQueue, consumeToastQueue, getPromiseQueue, consumePromiseQueue, getToasts, removeToast, resetToast } from './toast.svelte';
+export {
+  toast,
+  configureToast,
+  getToastConfig,
+  getToastQueue,
+  consumeToastQueue,
+  getPromiseQueue,
+  consumePromiseQueue,
+  getToasts,
+  removeToast,
+  resetToast,
+} from './toast.svelte';
+export type { ToastGlobalConfig } from './toast.svelte';
 export {
   notify,
   notifyWithProvider,
@@ -516,3 +528,60 @@ export type {
   StorageFileItem,
   StorageListOptions,
 } from './storage-contract';
+
+export {
+  ErrorShowType,
+  BizError,
+  createRequestClient,
+} from './request';
+export type {
+  ErrorShowTypeValue,
+  RequestConfig,
+  RequestBizErrorInfo,
+  RequestInterceptor,
+  ResponseInterceptor,
+  ErrorInterceptor,
+  RequestErrorConfig,
+  RequestClientOptions,
+  RequestClient,
+} from './request';
+
+export {
+  provideInitialState,
+  useInitialState,
+} from './initial-state.svelte';
+export type { InitialStateController } from './initial-state.svelte';
+
+export {
+  dismissToast,
+  getToastDismissQueue,
+  consumeToastDismissQueue,
+} from './toast.svelte';
+
+export {
+  normalizeValueEnum,
+  resolveValueEnumEntry,
+  valueEnumToOptions,
+} from './value-enum';
+export type {
+  ValueEnumStatus,
+  ValueEnumItem,
+  ValueEnumMap,
+  NormalizedValueEnumEntry,
+} from './value-enum';
+
+export { useRequest } from './useRequest.svelte';
+export type { UseRequestOptions, UseRequestResult } from './useRequest.svelte';
+
+export { createRouteTabs } from './route-tabs.svelte';
+export type { RouteTabEntry, CreateRouteTabsOptions } from './route-tabs.svelte';
+
+export {
+  getLocaleDisplayName,
+  isRtlLocale,
+  loadLocalePack,
+  LOCALE_DISPLAY_NAMES,
+  resolveExtraLocaleCode,
+  RTL_LOCALES,
+} from './locales/loader';
+export type { ExtraLocaleCode } from './locales/meta';

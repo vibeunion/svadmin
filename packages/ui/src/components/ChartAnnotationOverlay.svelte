@@ -123,7 +123,7 @@
 </script>
 
 <div
-  class={cn('w-full rounded-2xl border border-border bg-card text-foreground shadow-sm flex flex-col p-4 gap-3', className)}
+  class={cn('w-full rounded-md border border-border bg-card text-foreground shadow-sm flex flex-col p-4 gap-3', className)}
   data-svadmin-component="chart-annotation-overlay"
 >
   <div class="flex items-center justify-between">
@@ -137,7 +137,7 @@
   </div>
 
   <!-- 模拟时序图表与标注定位覆盖层 -->
-  <div class="relative w-full h-32 rounded-xl border border-border bg-muted/20 overflow-hidden flex flex-col justify-end p-2">
+  <div class="relative w-full h-32 rounded-md border border-border bg-muted/20 overflow-hidden flex flex-col justify-end p-2">
     <!-- 背景平滑网格参考线 -->
     <div class="absolute inset-0 flex flex-col justify-between p-3 opacity-20 pointer-events-none">
       <div class="border-b border-dashed border-border w-full"></div>
@@ -189,7 +189,7 @@
   {#if activeItem}
     {@const activeTone = getToneClass(activeItem.colorTone)}
     {@const ActiveIcon = activeTone.icon}
-    <div class="p-3 rounded-xl border border-border bg-muted/10 flex items-start justify-between gap-3 animate-in fade-in-0 duration-150">
+    <div class="p-3 rounded-md border border-border bg-muted/10 flex items-start justify-between gap-3 animate-in fade-in-0 duration-150">
       <div class="flex items-start gap-2.5">
         <div class={cn('flex items-center justify-center w-7 h-7 rounded-lg border shrink-0 mt-0.5', activeTone.pin)}>
           <ActiveIcon class="w-3.5 h-3.5" />

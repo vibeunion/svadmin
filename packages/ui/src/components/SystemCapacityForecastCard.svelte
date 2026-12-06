@@ -51,7 +51,7 @@
 </script>
 
 <div
-  class="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-sm {className}"
+  class="flex flex-col gap-3 rounded-md border border-border bg-card p-4 text-card-foreground shadow-sm {className}"
   data-svadmin-component="SystemCapacityForecastCard"
 >
   <header class="flex items-start justify-between gap-2">

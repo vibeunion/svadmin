@@ -13,7 +13,7 @@ export default defineConfig({
     },
   },
   ssr: {
-    noExternal: ['@tanstack/svelte-query', 'streamdown-svelte', 'katex'],
+    noExternal: ['@tanstack/svelte-query', 'streamdown-svelte', 'katex', /^@svar-ui\//],
   },
   test: {
     environment: 'happy-dom',

@@ -14,6 +14,7 @@
 		shape?: AvatarShapeValue;
 		fallback?: string;
 		style?: string;
+		autoFixFontSize?: boolean;
 		children?: Snippet;
 		triggerType?: "mask" | "button";
 		triggerIcon?: Snippet;
@@ -28,6 +29,7 @@
 		fallback,
 		class: className,
 		style,
+		autoFixFontSize = true,
 		children,
 		triggerType = "mask",
 		triggerIcon,
@@ -35,6 +37,9 @@
 	}: Props = $props();
 
 	let imgError = $state(false);
+	let wrapperEl = $state<HTMLSpanElement | null>(null);
+	let textEl = $state<HTMLSpanElement | null>(null);
+	let textScale = $state(1);
 
 	const isNumericSize = $derived(typeof size === "number");
 	const sizeStyle = $derived(
@@ -45,6 +50,22 @@
 	const mergedStyle = $derived(
 		[style, sizeStyle].filter(Boolean).join("; ") || undefined
 	);
+
+	$effect(() => {
+		if (!autoFixFontSize) {
+			textScale = 1;
+			return;
+		}
+		void [size, fallback, alt, children];
+		if (!wrapperEl || !textEl) return;
+		const containerWidth = wrapperEl.offsetWidth;
+		const contentWidth = textEl.scrollWidth;
+		if (containerWidth > 0 && contentWidth > containerWidth - 8) {
+			textScale = Math.min(1, Math.max(0.5, Number(((containerWidth - 8) / contentWidth).toFixed(3))));
+		} else {
+			textScale = 1;
+		}
+	});
 </script>
 
 {#snippet triggerOverlay()}
@@ -82,9 +103,11 @@
 	</span>
 {:else}
 	<span
+		bind:this={wrapperEl}
 		data-slot="avatar-fallback"
 		data-size={isNumericSize ? "custom" : size}
 		data-shape={shape}
+		data-auto-fix-font-size={autoFixFontSize ? "true" : "false"}
 		class={cn(
 			"relative overflow-hidden inline-flex",
 			resolveAvatarVariants({ size, shape }),
@@ -93,11 +116,17 @@
 		)}
 		style={mergedStyle}
 	>
-		{#if children}
-			{@render children()}
-		{:else}
-			{fallback ?? alt?.charAt(0).toUpperCase() ?? "?"}
-		{/if}
+		<span
+			bind:this={textEl}
+			class="svadmin-avatar-text inline-block whitespace-nowrap"
+			style={textScale < 1 ? `transform: scale(${textScale});` : undefined}
+		>
+			{#if children}
+				{@render children()}
+			{:else}
+				{fallback ?? alt?.charAt(0).toUpperCase() ?? "?"}
+			{/if}
+		</span>
 		{@render triggerOverlay()}
 	</span>
 {/if}

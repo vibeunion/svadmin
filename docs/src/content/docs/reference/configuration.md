@@ -203,7 +203,9 @@ through `useComponentConfig()`, and later changes flow through like `locale` and
 
 | Prop | Purpose |
 |------|---------|
-| `componentDefaults` | Statically supported defaults for `Button`, `Empty` (`EmptyState`), and `Pagination` (`ListPagination`). An explicit prop wins. Unknown component keys are not accepted as a global prop injector. Input, Select, Badge, and Tag do not read this map; they still follow `componentSize` and `density`. |
+| `componentDefaults` | Statically typed defaults for `Button`, `Input`, `Table` (`AutoTable`), `Form` (`AutoForm`), `Empty` (`EmptyState`), and `Pagination` (`ListPagination`). An explicit prop wins, and unknown component keys are not accepted as an untyped global prop injector. Select, Badge, and Tag follow `componentSize` and `density`. |
+| `cssOverrides` | Scoped CSS custom property overrides (`Record<string, string>`) applied inside the `ConfigProvider` subtree. |
+| `localeMessages` | Scoped component UI copy overrides merged before `@svadmin/core` translations. |
 | `empty` | Default empty-state title, description, and image. |
 | `pagination` | Default page size, page-size options, summary, simple mode, and jumper. |
 | `getPopupContainer` | Element or selector where popups and overlays mount. The callback receives the trigger or anchor node for Dropdown, Popover, Dialog, Sheet, and Tooltip, so `node?.closest(...)` can see the source tree. The default is `document.body`. |

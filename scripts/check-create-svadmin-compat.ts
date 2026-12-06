@@ -330,7 +330,9 @@ function toolchainIssues(project: GeneratedProject, context: CompatibilityContex
     label: project.label,
     dependencies: project.manifest.devDependencies,
     packageName: 'typescript',
-    expectedVersion: context.rootManifest.dependencies['typescript'],
+    expectedVersion:
+      context.rootManifest.devDependencies['typescript'] ??
+      context.rootManifest.dependencies['typescript'],
   }));
   const dependencies = allDependencies(project.manifest);
   for (const packageName of precompiledStylesheetDependencies) {

@@ -38,12 +38,19 @@
 
 <script lang="ts">
   import { Sheet } from './ui/sheet/index.js';
+  import { useOptionalNotificationInbox } from './notification-inbox.svelte.js';
 
   let {
     open = $bindable(false), items = $bindable([]), dndEnabled = $bindable(false),
     class: className = '', onClose, onItemClick, onMarkAllRead, onClearRead,
     onToggleDnd, onAction, onError, customItem,
   }: NotificationDrawerProps = $props();
+
+  const sharedInbox = useOptionalNotificationInbox();
+  const effectiveOpen = $derived(open || (sharedInbox?.drawerOpen ?? false));
+  const effectiveItems = $derived<NotificationItem[]>(
+    items.length > 0 ? items : ((sharedInbox?.items ?? []) as NotificationItem[]),
+  );
 
   type Filter = 'ALL' | 'UNREAD' | NotificationCategory;
   const categories: { key: Filter; label: string }[] = [
@@ -54,11 +61,11 @@
   let activeTab = $state<Filter>('ALL');
   let pendingOperation = $state<string | null>(null);
   let errorMessage = $state('');
-  const filteredItems = $derived(items.filter(item => activeTab === 'ALL'
+  const filteredItems = $derived(effectiveItems.filter(item => activeTab === 'ALL'
     || (activeTab === 'UNREAD' ? !item.read : item.category === activeTab)));
   const unreadCounts = $derived.by(() => {
     const counts: Record<Filter, number> = { ALL: 0, UNREAD: 0, TASKS: 0, ANNOUNCEMENTS: 0, SECURITY_ALERTS: 0 };
-    for (const item of items) {
+    for (const item of effectiveItems) {
       if (!item.read) { counts.ALL++; counts.UNREAD++; counts[item.category]++; }
     }
     return counts;
@@ -77,16 +84,18 @@
   }
   function handleMarkAllAsRead() {
     return runOperation('mark-all', async () => {
-      const ids = new Set(items.map(item => item.id));
+      const ids = new Set(effectiveItems.map(item => item.id));
       await onMarkAllRead?.();
-      items = items.map(item => ids.has(item.id) ? { ...item, read: true } : item);
+      sharedInbox?.markAllRead();
+      if (items.length > 0) items = items.map(item => ids.has(item.id) ? { ...item, read: true } : item);
     });
   }
   function handleClearRead() {
     return runOperation('clear-read', async () => {
-      const ids = new Set(items.filter(item => item.read).map(item => item.id));
+      const ids = new Set(effectiveItems.filter(item => item.read).map(item => item.id));
       await onClearRead?.();
-      items = items.filter(item => !ids.has(item.id));
+      sharedInbox?.clearRead();
+      if (items.length > 0) items = items.filter(item => !ids.has(item.id));
     });
   }
   function toggleDndMode() {
@@ -100,8 +109,9 @@
     return runOperation(`read:${item.id}`, async () => {
       const updated = { ...item, read: true };
       await onItemClick?.(updated);
+      sharedInbox?.markRead(item.id);
       // 不修改调用方传入对象，允许冻结快照和受控 props。
-      items = items.map(current => current.id === item.id ? { ...current, read: true } : current);
+      if (items.length > 0) items = items.map(current => current.id === item.id ? { ...current, read: true } : current);
     });
   }
   function handleActionClick(action: NotificationAction, item: NotificationItem) {
@@ -111,12 +121,14 @@
     });
   }
   function handleClose() {
+    open = false;
+    sharedInbox?.setDrawerOpen(false);
     try { void Promise.resolve(onClose?.()).catch(reportError); } catch (error) { reportError(error); }
   }
 </script>
 
 <Sheet
-  bind:open
+  open={effectiveOpen}
   onClose={handleClose}
   closeLabel="Close notification drawer"
   class="svadmin-notification-drawer {className}"
@@ -155,7 +167,7 @@
   <div class="notification-toolbar">
     <span>{filteredItems.length} item{filteredItems.length === 1 ? '' : 's'}</span>
     <button type="button" disabled={pendingOperation !== null || unreadCounts.ALL === 0} onclick={handleMarkAllAsRead}>Mark all as read</button>
-    <button type="button" disabled={pendingOperation !== null || !items.some(item => item.read)} onclick={handleClearRead}>Clear read</button>
+    <button type="button" disabled={pendingOperation !== null || !effectiveItems.some(item => item.read)} onclick={handleClearRead}>Clear read</button>
   </div>
   {#if errorMessage}<p class="notification-error" role="alert">{errorMessage}</p>{/if}
   <div class="notification-list" aria-busy={pendingOperation !== null}>

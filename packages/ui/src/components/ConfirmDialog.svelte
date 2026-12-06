@@ -15,7 +15,8 @@
     confirmText?: string;
     okText?: string;
     cancelText?: string;
-    variant?: 'danger' | 'warning' | 'info';
+    variant?: 'primary' | 'danger' | 'warning' | 'info' | 'success';
+    showCancel?: boolean;
     confirming?: boolean;
     loading?: boolean;
     confirmLoading?: boolean;
@@ -35,6 +36,7 @@
     okText,
     cancelText,
     variant = 'danger',
+    showCancel = true,
     confirming = false,
     loading,
     confirmLoading,
@@ -46,9 +48,11 @@
   }: Props = $props();
 
   const variantMap = {
+    primary: 'default' as const,
     danger: 'destructive' as const,
     warning: 'default' as const,
     info: 'default' as const,
+    success: 'default' as const,
   };
 
   const resolvedTitle = $derived(title ?? i18n.t('common.confirmAction'));
@@ -99,16 +103,24 @@
       <p class="svadmin-confirm-dialog__error" role="alert">{error}</p>
     {/if}
     <AlertDialog.Footer>
-      <AlertDialog.Cancel>
-        {#snippet child({ props })}
-          <Button variant="outline" {...props} disabled={resolvedLoading}>
-            {resolvedCancelText}
-          </Button>
-        {/snippet}
-      </AlertDialog.Cancel>
+      {#if showCancel}
+        <AlertDialog.Cancel>
+          {#snippet child({ props })}
+            <Button variant="outline" {...props} disabled={resolvedLoading}>
+              {resolvedCancelText}
+            </Button>
+          {/snippet}
+        </AlertDialog.Cancel>
+      {/if}
       <AlertDialog.Action>
         {#snippet child({ props })}
-          <Button {...props} variant={variantMap[variant as keyof typeof variantMap]} data-status={variant === 'warning' ? 'warning' : undefined} disabled={resolvedLoading || confirmDisabled} onclick={handleConfirm}>
+          <Button
+            {...props}
+            variant={variantMap[variant as keyof typeof variantMap]}
+            status={variant === 'warning' ? 'warning' : variant === 'success' ? 'success' : variant === 'danger' ? 'danger' : 'normal'}
+            disabled={resolvedLoading || confirmDisabled}
+            onclick={handleConfirm}
+          >
             {#if resolvedLoading}
               <Loader2 class="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
             {/if}

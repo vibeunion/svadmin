@@ -2,20 +2,54 @@
   import type { Snippet } from "svelte";
   import { untrack } from "svelte";
   import { CircleAlert } from "@lucide/svelte";
+  import { useTranslation } from "@svadmin/core/i18n";
+  import { hasComponentConfig, useComponentConfig } from "./component-config.js";
+  import { componentText, resolveComponentLocale } from "./component-messages.js";
   import Button from "./ui/button/button.svelte";
   import * as Popover from "./ui/popover/index.js";
   import * as Dialog from "./ui/dialog/index.js";
 
+  type PopconfirmPlacement =
+    | "top" | "top-start" | "top-end"
+    | "bottom" | "bottom-start" | "bottom-end"
+    | "left" | "left-start" | "left-end"
+    | "right" | "right-start" | "right-end"
+    | "tl" | "tr" | "bl" | "br" | "lt" | "lb" | "rt" | "rb";
+
+  function resolvePlacement(placement?: PopconfirmPlacement): {
+    side: "top" | "bottom" | "left" | "right";
+    align: "start" | "center" | "end";
+  } {
+    switch (placement) {
+      case "tl": case "top-start": return { side: "top", align: "start" };
+      case "tr": case "top-end": return { side: "top", align: "end" };
+      case "bottom": return { side: "bottom", align: "center" };
+      case "bl": case "bottom-start": return { side: "bottom", align: "start" };
+      case "br": case "bottom-end": return { side: "bottom", align: "end" };
+      case "left": return { side: "left", align: "center" };
+      case "lt": case "left-start": return { side: "left", align: "start" };
+      case "lb": case "left-end": return { side: "left", align: "end" };
+      case "right": return { side: "right", align: "center" };
+      case "rt": case "right-start": return { side: "right", align: "start" };
+      case "rb": case "right-end": return { side: "right", align: "end" };
+      case "top":
+      default:
+        return { side: "top", align: "center" };
+    }
+  }
+
   let {
     title,
     content,
-    okText = "确定",
-    cancelText = "取消",
+    okText: okTextProp,
+    cancelText: cancelTextProp,
     okType = "primary",
     risk = "light",
+    placement = "top",
     icon,
     okLoading = false,
     disabled = false,
+    locale: localeProp,
     popupVisible,
     visible,
     defaultPopupVisible = false,
@@ -38,9 +72,11 @@
      * irreversible：有风险或不可逆，改成对话框，不再弹出气泡。
      */
     risk?: "light" | "irreversible";
+    placement?: PopconfirmPlacement;
     icon?: Snippet;
     okLoading?: boolean;
     disabled?: boolean;
+    locale?: string;
     popupVisible?: boolean;
     visible?: boolean;
     defaultPopupVisible?: boolean;
@@ -48,29 +84,66 @@
     okButtonProps?: Record<string, unknown>;
     cancelButtonProps?: Record<string, unknown>;
     onVisibleChange?: (visible: boolean) => void;
-    onConfirm?: () => void;
-    onOk?: () => void;
+    onConfirm?: (() => Promise<unknown>) | (() => void);
+    onOk?: (() => Promise<unknown>) | (() => void);
     onCancel?: () => void;
     children: Snippet;
   } = $props();
 
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const provided = hasComponentConfig();
+  const activeLocale = $derived(
+    resolveComponentLocale({
+      explicit: localeProp,
+      configLocale: provided ? config.locale : undefined,
+      i18nLocale: i18n.locale,
+    })
+  );
+  const okText = $derived(okTextProp ?? componentText(i18n, activeLocale, "common.confirm", config.localeMessages));
+  const cancelText = $derived(cancelTextProp ?? componentText(i18n, activeLocale, "common.cancel", config.localeMessages));
+
   const resolvedDefaultVisible = untrack(() => defaultVisible ?? defaultPopupVisible);
   let internalOpen = $state(resolvedDefaultVisible);
+  let pendingConfirm = $state(false);
+  let confirmError = $state("");
   const isControlled = $derived(popupVisible !== undefined || visible !== undefined);
   const open = $derived(visible ?? popupVisible ?? internalOpen);
+  const isConfirmBusy = $derived(okLoading || pendingConfirm);
+  const resolvedPlacement = $derived(resolvePlacement(placement));
 
   function handleOpenChange(next: boolean) {
+    if (pendingConfirm && !next) return;
+    if (!next) confirmError = "";
     if (!isControlled) internalOpen = next;
     onVisibleChange?.(next);
   }
 
-  function confirm() {
-    if (disabled || okLoading) return;
-    (onOk ?? onConfirm)?.();
-    handleOpenChange(false);
+  async function confirm() {
+    if (disabled || isConfirmBusy) return;
+    const handler = onOk ?? onConfirm;
+    confirmError = "";
+    if (!handler) {
+      handleOpenChange(false);
+      return;
+    }
+    try {
+      const result: unknown = handler();
+      if (result !== null && typeof result === "object" && "then" in result && typeof (result as PromiseLike<unknown>).then === "function") {
+        pendingConfirm = true;
+        await (result as PromiseLike<unknown>);
+      }
+      pendingConfirm = false;
+      handleOpenChange(false);
+    } catch (error) {
+      pendingConfirm = false;
+      confirmError = error instanceof Error && error.message ? error.message : componentText(i18n, activeLocale, "common.error", config.localeMessages);
+    }
   }
 
   function cancel() {
+    if (pendingConfirm) return;
+    confirmError = "";
     onCancel?.();
     handleOpenChange(false);
   }
@@ -117,12 +190,15 @@
                 {/if}
               </div>
             {/if}
+            {#if confirmError}
+              <p role="alert" class="mt-1 text-xs text-destructive">{confirmError}</p>
+            {/if}
           </div>
         </div>
       </div>
       <Dialog.Footer>
-        <Button type="button" variant="outline" size="sm" disabled={okLoading} onclick={cancel} {...cancelButtonProps}>{cancelText}</Button>
-        <Button type="button" variant={okType === "danger" ? "destructive" : "default"} size="sm" loading={okLoading} disabled={okLoading} onclick={confirm} {...okButtonProps}>{okText}</Button>
+        <Button type="button" variant="outline" size="sm" disabled={isConfirmBusy} onclick={cancel} {...cancelButtonProps}>{cancelText}</Button>
+        <Button type="button" variant={okType === "danger" ? "destructive" : "default"} size="sm" loading={isConfirmBusy} disabled={isConfirmBusy} onclick={confirm} {...okButtonProps}>{okText}</Button>
       </Dialog.Footer>
     </Dialog.Content>
   </Dialog.Root>
@@ -133,7 +209,14 @@
         <span class="svadmin-popconfirm__trigger" {...props} aria-disabled={disabled || undefined}>{@render children()}</span>
       {/snippet}
     </Popover.Trigger>
-    <Popover.Content class="svadmin-popconfirm" data-confirm-weight="light" sideOffset={8}>
+    <Popover.Content
+      class="svadmin-popconfirm"
+      data-confirm-weight="light"
+      data-placement={placement}
+      side={resolvedPlacement.side}
+      align={resolvedPlacement.align}
+      sideOffset={8}
+    >
       <div class="flex items-start gap-2">
         {#if icon}
           {@render icon()}
@@ -157,11 +240,14 @@
               {/if}
             </div>
           {/if}
+          {#if confirmError}
+            <p role="alert" class="mt-1 text-xs text-destructive">{confirmError}</p>
+          {/if}
         </div>
       </div>
       <div class="svadmin-popconfirm__actions">
-        <Button type="button" variant="outline" size="xs" disabled={okLoading} onclick={cancel} {...cancelButtonProps}>{cancelText}</Button>
-        <Button type="button" variant={okType === "danger" ? "destructive" : "default"} size="xs" loading={okLoading} disabled={okLoading} onclick={confirm} {...okButtonProps}>{okText}</Button>
+        <Button type="button" variant="outline" size="xs" disabled={isConfirmBusy} onclick={cancel} {...cancelButtonProps}>{cancelText}</Button>
+        <Button type="button" variant={okType === "danger" ? "destructive" : "default"} size="xs" loading={isConfirmBusy} disabled={isConfirmBusy} onclick={confirm} {...okButtonProps}>{okText}</Button>
       </div>
     </Popover.Content>
   </Popover.Root>

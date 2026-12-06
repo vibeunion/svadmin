@@ -203,8 +203,8 @@
           class="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-40"
           onclick={refresh}
           disabled={isLoading}
-          title="Refresh"
-          aria-label="Refresh audit logs"
+          title={i18n.t('common.refresh')}
+          aria-label={i18n.t('common.refresh')}
         >
           <RefreshCw class="h-4 w-4 {isLoading ? 'animate-spin' : ''}" />
         </button>

@@ -28,6 +28,8 @@ const fieldTypes = {
   file: true, markdown: true, password: true, array: true, 'tree-select': true,
   treeselect: true, cascader: true, transfer: true, rate: true, rating: true,
   avatar: true, copy: true, code: true,
+  digitRange: true, segmented: true, slider: true, otp: true, 'checkbox-group': true,
+  fromNow: true, index: true, indexBorder: true, progress: true, second: true, jsonCode: true,
 } satisfies Record<FieldDefinition['type'], true>;
 
 function isFieldType(value: string): value is FieldDefinition['type'] {

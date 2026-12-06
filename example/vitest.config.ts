@@ -7,6 +7,9 @@ export default defineConfig({
   resolve: {
     conditions: ['browser'],
   },
+  ssr: {
+    noExternal: [/^@svar-ui\//],
+  },
   test: {
     environment: 'happy-dom',
     include: ['test/**/*.test.ts', 'test/**/*.test.svelte.ts'],

@@ -1,0 +1,168 @@
+import type { Snippet } from 'svelte';
+import type {
+  BaseRecord,
+  FieldDefinition,
+  Sort,
+  TaskProvider,
+} from '@svadmin/core';
+import type { ExportFormat } from '@svadmin/core';
+import type { ResourceRendering } from '../rendering/index.js';
+import type { AutoTableGridState } from './auto-table-grid.js';
+import type { ListStateSnapshot } from './list-state.svelte.js';
+import type { BatchSelection } from './table-contract.js';
+import type {
+  AutoTableRequestFn,
+  AutoTableSummaryColumn,
+} from './auto-table-request.js';
+import type {
+  SavedListViewColumnPinning,
+  SavedListViewProvider,
+} from './saved-list-views.js';
+import type { DetailWorkspaceSectionsConfig } from './detail-workspace.js';
+import type {
+  AutoTableActionRef,
+  AutoTableCellSpanContext,
+  AutoTableCellSpanResult,
+  AutoTableColumnGroup,
+  AutoTableEditableConfig,
+  AutoTableToolbarTab,
+} from './auto-table-enhancements.js';
+
+export interface AutoTableProps {
+  resourceName?: string;
+  /** 独立传入列定义与数据源时使用，不依赖资源注册。 */
+  fieldDefs?: FieldDefinition[] | undefined;
+  /** 独立异步请求回调，优先级高于内置 DataProvider `useList`。 */
+  request?: AutoTableRequestFn | undefined;
+  /** 嵌入仪表盘的多个表格应关闭 URL 同步，避免互相覆盖筛选与分页。 */
+  syncWithLocation?: boolean;
+  rendering?: ResourceRendering | undefined;
+  /** 可选主体渲染器：不替换资源、权限、工具栏和持久化逻辑。 */
+  gridBody?: Snippet<[AutoTableGridState]>;
+  selectable?: boolean;
+  /** 仅在业务回调支持按查询执行服务端命令时启用。 */
+  allowSelectAllMatching?: boolean;
+  /** 表格密度：compact / default / comfortable。 */
+  density?: 'compact' | 'default' | 'comfortable';
+  showHeader?: boolean;
+  title?: string;
+  showFilterTags?: boolean;
+  /** @deprecated Retained for compatibility; use the shared appearance baseline. */
+  showDensitySwitcher?: boolean;
+  showRefresh?: boolean;
+  /** Show the enterprise-style fullscreen toggle for the table region. */
+  showFullscreen?: boolean;
+  /** Custom header actions (right side) */
+  headerActions?: Snippet;
+  /** Custom cell renderers by field key */
+  columns?: Record<string, Snippet<[{ value: unknown; record: Record<string, unknown> }]>>;
+  /** Global fallback cell renderer */
+  defaultCellRenderer?: Snippet<[{ field: FieldDefinition; value: unknown; record: Record<string, unknown> }]>;
+  /** Custom row actions (edit/delete column) */
+  rowActions?: Snippet<[{ record: Record<string, unknown>; id: string | number }]>;
+  /** Custom empty state */
+  emptyState?: Snippet;
+  /** Expandable row content */
+  expandedRowRender?: Snippet<[{ record: Record<string, unknown> }]>;
+  /** 受控展开行 ID；提供后内部展开状态只读。 */
+  expandedRowKeys?: (string | number)[];
+  /** 非受控模式下的初始展开行 ID。 */
+  defaultExpandedRowKeys?: (string | number)[];
+  /** 展开状态变化回调，参数为记录 ID。 */
+  onExpandedRowsChange?: (keys: (string | number)[]) => void;
+  /** Externally controlled pagination */
+  pagination?: { current: number; pageSize: number };
+  /** Externally controlled sorters */
+  sorters?: Sort[];
+  /** 初次挂载时恢复的查询快照；优先级低于受控分页/排序和已启用的 URL 状态。 */
+  initialListState?: ListStateSnapshot | undefined;
+  /** 查询快照变化回调；搜索在 debounce 应用后才触发。 */
+  onListStateChange?: ((state: ListStateSnapshot) => void) | undefined;
+  /** 批量操作必须按 selection.scope 区分明确 ID 与全部查询结果。 */
+  batchActions?: Snippet<[{ selectedIds: (string | number)[]; selection: BatchSelection }]>;
+  /** Summary row rendered at table footer */
+  summary?: Snippet<[{ data: BaseRecord[]; total: number; visibleColumnsCount: number }]>;
+  /** 声明式汇总列定义（未传 summary snippet 时生效）。 */
+  summaryColumns?: readonly AutoTableSummaryColumn[] | undefined;
+  /** 树形数据子节点字段名。 */
+  childrenColumnName?: string | undefined;
+  /** 树形表格是否默认展开全部节点。 */
+  defaultExpandAllRows?: boolean | undefined;
+  /** 开启大数据量虚拟滚动窗口裁剪。 */
+  virtual?: boolean | undefined;
+  /** 虚拟滚动行高（px）。 */
+  virtualRowHeight?: number | undefined;
+  /** 虚拟滚动视口高度（px）。 */
+  virtualViewportHeight?: number | undefined;
+  deleteVariables?: unknown;
+  /** 团队/系统视图；写入需要 Provider 能力和显式可写标记。 */
+  savedViewProvider?: SavedListViewProvider;
+  /** 显式允许唯一的远程默认视图在无 URL/个人活动视图时初始化页面。 */
+  applyRemoteDefaultView?: boolean;
+  /** 提供任务名后按当前筛选/排序提交全量导出；未提供时仍导出当前已加载页。 */
+  exportTaskName?: string;
+  exportTaskProvider?: TaskProvider;
+  exportTaskIdempotencyKey?: string;
+  exportFormat?: ExportFormat;
+  exportMaxItemCount?: number;
+  /** Optional record-scoped detail workspace sections. Audit uses the existing AuditLogProvider. */
+  detailWorkspace?: DetailWorkspaceSectionsConfig;
+  /** 受控冻结列配置（left/right）。 */
+  columnPinning?: SavedListViewColumnPinning | undefined;
+  /** 非受控默认冻结列配置（left/right）。 */
+  defaultColumnPinning?: SavedListViewColumnPinning | undefined;
+  onColumnPinningChange?: ((pinning: SavedListViewColumnPinning) => void) | undefined;
+  /** 启用表头拖拽调整列宽与双击重置宽度。 */
+  resizableColumns?: boolean | undefined;
+  /** 声明式多级分组表头。 */
+  columnGroups?: AutoTableColumnGroup[] | undefined;
+  /** 单元格合并回调（rowSpan / colSpan）。 */
+  cellSpan?: ((ctx: AutoTableCellSpanContext) => AutoTableCellSpanResult | undefined) | undefined;
+  /** 选择模式：多选（默认）或单选。 */
+  selectionMode?: 'checkbox' | 'radio' | undefined;
+  /** 控制行是否允许被选中。 */
+  getRowSelectable?: ((record: Record<string, unknown>) => boolean) | undefined;
+  /** 不可选行悬浮提示文案。 */
+  rowDisabledReason?: ((record: Record<string, unknown>) => string | undefined) | undefined;
+  onSelectionChange?: ((selectedIds: Array<string | number>, selection: BatchSelection) => void) | undefined;
+  /** 筛选渲染形态：弹出菜单（默认）或展开式顶部筛选条。 */
+  filterMode?: 'popover' | 'bar' | 'light' | undefined;
+  /** 自动轮询间隔（毫秒）。 */
+  pollingInterval?: number | undefined;
+  /** 后台标签页是否继续轮询。 */
+  pollingInBackground?: boolean | undefined;
+  /** 开启表格行拖拽/键盘排序手柄。 */
+  draggableRows?: boolean | undefined;
+  onRowReorder?: ((fromIndex: number, toIndex: number, rows: Record<string, unknown>[]) => void | Promise<void>) | undefined;
+  /** 命令式引用回调：暴露 reload / reset / clearSelection / getSelectedIds 等动作。 */
+  actionRef?: ((actions: AutoTableActionRef) => void) | undefined;
+  /** 视图模式：表格（默认）或卡片网格。 */
+  viewMode?: 'table' | 'card' | undefined;
+  /** 是否显示表格/卡片视图切换按钮。 */
+  allowViewSwitch?: boolean | undefined;
+  /** 卡片视图自定义渲染槽位。 */
+  cardRender?: Snippet<[{ record: Record<string, unknown>; id: string | number; selected: boolean; toggleSelect: () => void }]> | undefined;
+  /** 长列表吸顶表头。 */
+  stickyHeader?: boolean | undefined;
+  /** 顶部状态快捷切换标签栏。 */
+  toolbarTabs?: readonly AutoTableToolbarTab[] | undefined;
+  /** 当前激活的工具栏状态标签 key。 */
+  activeToolbarTab?: string | undefined;
+  onToolbarTabChange?: ((key: string) => void) | undefined;
+  /** 启用表头字段弹出筛选（ColumnHeaderFilter）。 */
+  headerFilter?: boolean | undefined;
+  /** 启用多列组合排序与优先级序号显示。 */
+  multiSort?: boolean | undefined;
+  /** 行级条件样式类名。 */
+  rowClassName?: ((record: Record<string, unknown>, index: number) => string | undefined) | undefined;
+  /** 行点击事件（自动忽略内部按钮/输入控件点击）。 */
+  onRowClick?: ((record: Record<string, unknown>, index: number, event: MouseEvent) => void) | undefined;
+  /** 行双击事件（自动忽略内部按钮/输入控件点击）。 */
+  onRowDoubleClick?: ((record: Record<string, unknown>, index: number, event: MouseEvent) => void) | undefined;
+  bordered?: boolean | undefined;
+  params?: Record<string, unknown> | undefined;
+  manualRequest?: boolean | undefined;
+  debounceTime?: number | undefined;
+  tableAlertRender?: Snippet<[{ selectedRowKeys: Array<string | number>; selectedRows: Record<string, unknown>[]; onCleanSelected: () => void }]> | undefined;
+  editable?: AutoTableEditableConfig | undefined;
+}

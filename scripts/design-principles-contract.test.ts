@@ -24,8 +24,8 @@ describe('Admin UI design principles contract', () => {
     for (const path of [
       'docs/src/content/docs/guides/design-principles.md',
       'docs/src/content/docs/zh-cn/guides/design-principles.md',
-      'docs/src/content/docs/components/content-components.md',
-      'docs/src/content/docs/zh-cn/components/content-components.md',
+      'docs/src/content/docs/components/content-components.mdx',
+      'docs/src/content/docs/zh-cn/components/content-components.mdx',
       'docs/src/content/docs/zh-cn/components/ai-components.md',
     ]) expect(existsSync(resolve(root, path))).toBe(true);
 

@@ -1,0 +1,263 @@
+// @svadmin/ui/pro — 中后台应用壳、Pro 表格/表单、CRUD 页面与内容模式
+
+// Application shell & preferences
+export { default as AdminApp, type AdminPageRoute } from '../components/AdminApp.svelte';
+export { default as Layout, type LayoutAIAssistantProps, type LayoutProps } from '../components/Layout.svelte';
+export { default as Header } from '../components/Header.svelte';
+export { default as Sidebar } from '../components/Sidebar.svelte';
+export { default as AppFooter, type FooterLink, type FooterColumn } from '../components/AppFooter.svelte';
+export { default as AppShellPage } from '../components/AppShellPage.svelte';
+export { default as PageContainer, type PageContainerProps, type PageContainerTab, type PageContainerTag, type PageContainerBreadcrumb } from '../components/PageContainer.svelte';
+export { default as FooterToolbar, type FooterToolbarProps } from '../components/FooterToolbar.svelte';
+export { default as ProList, default as ItemList, type ListItem, type ProListProps } from '../components/ItemList.svelte';
+export { default as PageHeader } from '../components/PageHeader.svelte';
+export { default as PagePattern, type PagePatternKind, type PagePatternState } from '../components/PagePattern.svelte';
+export { default as ThemeSettingsDrawer } from '../components/ThemeSettingsDrawer.svelte';
+export { default as SplitNavigationRail } from '../components/SplitNavigationRail.svelte';
+export { default as LayoutTabBar } from '../components/LayoutTabBar.svelte';
+export { default as MultiTabKeepAlive } from '../components/MultiTabKeepAlive.svelte';
+export { default as CommandPalette, type CommandPaletteCustomItem } from '../components/CommandPalette.svelte';
+export { default as LockScreen, default as ScreenLock, type LockScreenUser } from '../components/LockScreen.svelte';
+export { default as GlobalShortcuts, type ShortcutItem } from '../components/GlobalShortcuts.svelte';
+export { default as KeyboardShortcuts } from '../components/KeyboardShortcuts.svelte';
+export { default as KeyboardShortcutsModal, type KeyboardShortcutsModalProps, type KeyboardShortcutEntry } from '../components/KeyboardShortcutsModal.svelte';
+export { default as FullscreenButton, default as FullScreenButton, type FullscreenButtonProps, type FullScreenButtonProps } from '../components/FullscreenButton.svelte';
+export { default as NotificationCenter, type NotificationItem } from '../components/NotificationCenter.svelte';
+export { default as NotificationDrawer, default as GlobalNoticeDrawer, type NotificationDrawerProps, type NotificationItem as NotificationDrawerItem, type NotificationAction, type NotificationCategory } from '../components/NotificationDrawer.svelte';
+export { default as TopProgressBar } from '../components/TopProgressBar.svelte';
+export {
+  DEFAULT_CUSTOM_BRAND_COLOR,
+  uiPreferences,
+  applyInitialUiPreferences,
+  applyUiPreferences,
+  getUiPreferences,
+  resetUiPreferences,
+  updateUiPreferences,
+  exportUiPreferencesSnapshot,
+  importUiPreferencesSnapshot,
+  type NavigationMode,
+  type NavigationTheme,
+  type ContentWidth,
+  type MotionPreference,
+  type UiPreferences,
+} from '../ui-preferences.svelte.js';
+
+// Pro Table & List workflow
+export { default as AutoTable } from '../components/AutoTable.svelte';
+export type { AutoTableProps } from '../components/auto-table-types.js';
+export type {
+  AutoTableColumnGroup,
+  AutoTableCellSpanResult,
+  AutoTableCellSpanContext,
+  AutoTableActionRef,
+  AutoTableToolbarTab,
+  AutoTableToolbarTabFilter,
+} from '../components/auto-table-enhancements.js';
+export type { SavedListViewColumnPinning } from '../components/saved-list-views.js';
+export type {
+  AutoTableRequestParams,
+  AutoTableRequestResult,
+  AutoTableRequestFn,
+  AutoTableSummaryColumn,
+  FlattenedTreeRow,
+} from '../components/auto-table-request.js';
+export type { ProListMetas } from '../components/ItemList.svelte';
+export { default as ProCardDivider } from '../components/ProCardDivider.svelte';
+export { default as ProCardTabPane } from '../components/ProCardTabPane.svelte';
+export { default as ProFormFieldSet } from '../components/ProFormFieldSet.svelte';
+export { default as ProFormGroup } from '../components/ProFormGroup.svelte';
+export { default as ProFormCaptcha } from '../components/ProFormCaptcha.svelte';
+export { type ProFormColProps, type ProFormRowProps } from '../components/auto-form-pro-utils.js';
+export { default as SliderCaptcha, type SliderCaptchaProps } from '../components/SliderCaptcha.svelte';
+export { default as DataTableShell } from '../components/DataTableShell.svelte';
+export { default as ScrollableTable } from '../components/ScrollableTable.svelte';
+export { default as TableToolbar, default as SearchTableToolbar, type TableToolbarProps } from '../components/TableToolbar.svelte';
+export { default as ColumnSettings, type ColumnItem, type ColumnPreset } from '../components/ColumnSettings.svelte';
+export { default as ColumnVisibilityDrawer, type ColumnVisibilityDrawerProps } from '../components/ColumnVisibilityDrawer.svelte';
+export { default as ColumnFilterBuilder, type ColumnFilterBuilderProps } from '../components/ColumnFilterBuilder.svelte';
+export { default as ColumnHeaderFilter } from '../components/ColumnHeaderFilter.svelte';
+export { default as SavedViewsMenu } from '../components/SavedViewsMenu.svelte';
+export { default as BatchActionBar } from '../components/BatchActionBar.svelte';
+export { default as BatchEditModal, default as BatchEditorModal, type BatchEditModalProps, type BatchEditChange, type BatchFieldOption } from '../components/BatchEditModal.svelte';
+export { default as ListPagination } from '../components/ListPagination.svelte';
+export { default as ListFooter } from '../components/ListFooter.svelte';
+export { default as CursorListFooter } from '../components/CursorListFooter.svelte';
+export { default as GroupedTable } from '../components/GroupedTable.svelte';
+export type { TableColumn } from '../components/grouped-table.js';
+export { default as TreeTable, type TreeTableColumn } from '../components/TreeTable.svelte';
+export { default as VirtualTable, type VirtualTableColumn } from '../components/VirtualTable.svelte';
+export { default as EditableTable, type EditableTableColumn, type EditableTableEditor, type EditableRecordCreatorProps } from '../components/EditableTable.svelte';
+export { default as DraggableRowTable, type DraggableTableColumn } from '../components/DraggableRowTable.svelte';
+export { default as TableSummary, type TableSummaryColumn, type AggregationType } from '../components/TableSummary.svelte';
+export { default as RowActions, type RowActionItem } from '../components/RowActions.svelte';
+export { default as InlineEdit } from '../components/InlineEdit.svelte';
+export { default as DraggableHeader } from '../components/DraggableHeader.svelte';
+export { default as InfiniteList } from '../components/InfiniteList.svelte';
+export { default as VirtualList, type VirtualListProps } from '../components/VirtualList.svelte';
+
+// Pro Form & Query filter workflow
+export { default as AutoForm, type AutoFormProps } from '../components/AutoForm.svelte';
+export { default as JsonSchemaForm } from '../components/JsonSchemaForm.svelte';
+export { default as StepForm, type FormStep } from '../components/StepForm.svelte';
+export { default as StepsForm } from '../components/StepsForm.svelte';
+export { default as ModalStepsForm } from '../components/ModalStepsForm.svelte';
+export type { StepDef } from '../components/steps-form-types.js';
+export { default as StepWizard, type StepWizardProps, type StepWizardItem, type StepWizardStatus } from '../components/StepWizard.svelte';
+export { default as WorkflowStepper, type WorkflowStepperProps, type WorkflowStepItem, type WorkflowStepStatus } from '../components/WorkflowStepper.svelte';
+export { default as ModalForm } from '../components/ModalForm.svelte';
+export { default as DrawerForm } from '../components/DrawerForm.svelte';
+export { default as QueryFilter, type QueryFilterProps } from '../components/QueryFilter.svelte';
+export { default as LightFilter, type LightFilterProps } from '../components/LightFilter.svelte';
+export type { LightFilterItem, LightFilterOption } from '../components/light-filter-types.js';
+export { default as FilterBuilder, type FilterRuleItem } from '../components/FilterBuilder.svelte';
+export { default as FilterDropdown } from '../components/FilterDropdown.svelte';
+export { default as QueryBuilder, default as AdvancedQueryBuilder, type QueryBuilderProps, type QueryGroup, type QueryRule, type QueryField, type LogicalOperator, type ComparisonOperator } from '../components/QueryBuilder.svelte';
+export { default as FilterTagBar, type FilterTagBarProps, type FilterTagItem, type SavedPresetView } from '../components/FilterTagBar.svelte';
+export { default as DynamicFormList } from '../components/DynamicFormList.svelte';
+export { default as FormDependency, type FormDependencyProps, type FormDependencyAsyncState } from '../components/FormDependency.svelte';
+export { default as FieldRenderer } from '../components/FieldRenderer.svelte';
+export { default as ComboboxField, type ComboboxOption } from '../components/ComboboxField.svelte';
+export { default as RelationPicker, type RelationPickerOption } from '../components/RelationPicker.svelte';
+export { default as ErrorSummary, type FormErrorEntry } from '../components/ErrorSummary.svelte';
+export { default as AutoSaveIndicator } from '../components/AutoSaveIndicator.svelte';
+export { default as UnsavedChangesPrompt } from '../components/UnsavedChangesPrompt.svelte';
+export { default as UnsavedChangesGuard, default as UnsavedChangesModal, type UnsavedChangesGuardProps } from '../components/UnsavedChangesGuard.svelte';
+
+// Pro Cards, Descriptions, Metrics & Charts
+export { default as ProCard, type ProCardProps, type ProCardTab, type ProCardColSpanBreakpoints } from '../components/ProCard.svelte';
+export { default as ProCardGroup, type ProCardGroupProps } from '../components/ProCardGroup.svelte';
+export { default as ProDescriptions, type ProDescriptionsProps, type ProDescriptionItem } from '../components/ProDescriptions.svelte';
+export { default as ProSkeleton, type ProSkeletonProps, type ProSkeletonType } from '../components/ProSkeleton.svelte';
+export { default as PageSkeleton, type PageSkeletonProps } from '../components/PageSkeleton.svelte';
+export { default as KpiCard, type KpiCardProps } from '../components/KpiCard.svelte';
+export { default as MetricGrid, default as DashboardMetricGrid, type MetricGridProps } from '../components/MetricGrid.svelte';
+export { default as MetricStrip, type MetricStripItem, type MetricTone } from '../components/MetricStrip.svelte';
+export { default as TrendIndicator, default as Trend, type TrendIndicatorProps } from '../components/TrendIndicator.svelte';
+export { default as CheckCard, type CheckCardProps } from '../components/CheckCard.svelte';
+export { default as CheckCardGroup, type CheckCardGroupProps, type CheckCardOption } from '../components/CheckCardGroup.svelte';
+export { default as StatisticCardGroup, type StatisticCardGroupProps } from '../components/StatisticCardGroup.svelte';
+export { default as JsonViewer, type JsonViewerProps } from '../components/JsonViewer.svelte';
+export { default as TextDiffViewer, default as DiffViewer, type TextDiffViewerProps, type DiffViewMode } from '../components/TextDiffViewer.svelte';
+export { default as VersionDiffViewer } from '../components/VersionDiffViewer.svelte';
+export { default as DetailDrawer } from '../components/DetailDrawer.svelte';
+export { default as RecordDetailDrawer } from '../components/RecordDetailDrawer.svelte';
+export { default as MasterDetailView } from '../components/MasterDetailView.svelte';
+export { default as ResizableGrid, type GridItem } from '../components/ResizableGrid.svelte';
+export { default as DraggableGrid } from '../components/DraggableGrid.svelte';
+export { default as Ribbon, default as BadgeRibbon, type RibbonProps, type RibbonPlacement } from '../components/Ribbon.svelte';
+export * from '../components/charts/index.js';
+
+// CRUD pages, auth, access control, inferencers & templates
+export { default as ListPage } from '../components/ListPage.svelte';
+export { default as CreatePage } from '../components/CreatePage.svelte';
+export { default as EditPage } from '../components/EditPage.svelte';
+export { default as ShowPage } from '../components/ShowPage.svelte';
+export { default as ResourceOperationsPage } from '../components/ResourceOperationsPage.svelte';
+export { default as DashboardView } from '../components/DashboardView.svelte';
+export { default as ResourceOverview } from '../components/ResourceOverview.svelte';
+export { default as ResultPage, type ResultPageProps, type ResultStatus } from '../components/ResultPage.svelte';
+export { default as ErrorPage } from '../components/ErrorPage.svelte';
+export { default as ErrorBoundary } from '../components/ErrorBoundary.svelte';
+export { default as ErrorComponent } from '../components/ErrorComponent.svelte';
+export { default as ConfigErrorScreen } from '../components/ConfigErrorScreen.svelte';
+export { default as LoginPage } from '../components/LoginPage.svelte';
+export { default as AuthPageShell } from '../components/AuthPageShell.svelte';
+export { default as RegisterPage } from '../components/RegisterPage.svelte';
+export { default as ForgotPasswordPage } from '../components/ForgotPasswordPage.svelte';
+export { default as UpdatePasswordPage } from '../components/UpdatePasswordPage.svelte';
+export { default as ProfilePage } from '../components/ProfilePage.svelte';
+export { default as SettingsPage } from '../components/SettingsPage.svelte';
+export { default as ConfigurationPage } from '../components/ConfigurationPage.svelte';
+export { default as Authenticated } from '../components/Authenticated.svelte';
+export { default as CanAccess, default as Can } from '../components/CanAccess.svelte';
+export { default as ResourceAccessGuard } from '../components/ResourceAccessGuard.svelte';
+export { default as RouteAccessGuard } from '../components/RouteAccessGuard.svelte';
+export { default as NavigateToResource } from '../components/NavigateToResource.svelte';
+export { default as CatchAllNavigate } from '../components/CatchAllNavigate.svelte';
+export { default as ThemedTitle } from '../components/ThemedTitle.svelte';
+export { default as InferencerPanel } from '../components/InferencerPanel.svelte';
+export { default as ListInferencer } from '../components/ListInferencer.svelte';
+export { default as CreateInferencer } from '../components/CreateInferencer.svelte';
+export { default as EditInferencer } from '../components/EditInferencer.svelte';
+export { default as ShowInferencer } from '../components/ShowInferencer.svelte';
+export { default as ResourceInferencer } from '../components/ResourceInferencer.svelte';
+export * from '../components/buttons/index.js';
+export * from '../components/templates/index.js';
+
+// Content primitives
+export { default as ContentPageShell } from '../components/content/ContentPageShell.svelte';
+export { default as DashboardPage } from '../components/content/DashboardPage.svelte';
+export { default as PageSection } from '../components/content/PageSection.svelte';
+export { default as DataPanel } from '../components/content/DataPanel.svelte';
+export { default as ContentPageHeader } from '../components/content/ContentPageHeader.svelte';
+export { default as SectionHeader } from '../components/content/SectionHeader.svelte';
+export { default as PageToolbar } from '../components/content/PageToolbar.svelte';
+export { default as WorkspaceLayout } from '../components/content/WorkspaceLayout.svelte';
+export { default as WorkspaceStageStepper, type WorkspaceStage, type WorkspaceStageStatus } from '../components/content/WorkspaceStageStepper.svelte';
+export { default as WorkspaceActionBar, type WorkspaceActionBarTone } from '../components/content/WorkspaceActionBar.svelte';
+export { default as WorkspaceTabBar, default as TabBar, type WorkspaceTabItem } from '../components/content/WorkspaceTabBar.svelte';
+export { default as WorkspaceInspector } from '../components/content/WorkspaceInspector.svelte';
+export { default as WorkspaceSplitPane } from '../components/content/WorkspaceSplitPane.svelte';
+export { default as SettingsGroup } from '../components/content/SettingsGroup.svelte';
+export { default as SettingsFieldRow } from '../components/content/SettingsFieldRow.svelte';
+export { default as MetricBlock, type MetricTrendTone } from '../components/content/MetricBlock.svelte';
+export { default as DescriptionList, default as Descriptions, type DescriptionItem } from '../components/content/DescriptionList.svelte';
+export { default as StatusBadge, type Status } from '../components/content/StatusBadge.svelte';
+export { default as StatusTabs, type StatusTabItem } from '../components/content/StatusTabs.svelte';
+export { default as FilterToolbar } from '../components/content/FilterToolbar.svelte';
+export { default as DataState, type BlockingDataStateKind, type DataStateKind } from '../components/content/DataState.svelte';
+export { default as ProjectCard, type ProjectSummary, type ProjectStatus } from '../components/content/ProjectCard.svelte';
+export { default as TeamCard, type TeamSummary } from '../components/content/TeamCard.svelte';
+export { default as FileList, type FileItem } from '../components/content/FileList.svelte';
+export { default as IntegrationCard, type IntegrationSummary } from '../components/content/IntegrationCard.svelte';
+export { default as ApiKeyList, type ApiKeySummary } from '../components/content/ApiKeyList.svelte';
+export { default as SecurityEventTable, type SecurityEvent } from '../components/content/SecurityEventTable.svelte';
+export { default as MemberList, type MemberSummary } from '../components/content/MemberList.svelte';
+export { default as ImportDropzone } from '../components/content/ImportDropzone.svelte';
+export { default as NetworkUserCard, type NetworkUser, type NetworkMetric } from '../components/content/NetworkUserCard.svelte';
+export { default as NetworkTable } from '../components/content/NetworkTable.svelte';
+export type { NetworkColumn } from '../components/content/NetworkTable.types.js';
+export { default as TwoFactorStepper } from '../components/content/TwoFactorStepper.svelte';
+export { default as SystemErrorState } from '../components/content/SystemErrorState.svelte';
+export { default as FeedbackNotice, type FeedbackNoticeTone, type FeedbackNoticePriority } from '../components/content/FeedbackNotice.svelte';
+export { default as AuditTimeline, type TimelineItem } from '../components/content/AuditTimeline.svelte';
+export { default as AuditSection, type AuditAccent } from '../components/content/AuditSection.svelte';
+export { default as ChartContainer } from '../components/content/ChartContainer.svelte';
+export { default as CoverageMatrix, type CoverageMatrixColumn, type CoverageMatrixRow } from '../components/content/CoverageMatrix.svelte';
+export { default as EvidenceCard } from '../components/content/EvidenceCard.svelte';
+export { default as StatusPill, type StatusPillTone } from '../components/content/StatusPill.svelte';
+export { default as MediaThumbnail, type MediaThumbnailSize, type MediaThumbnailFit } from '../components/content/MediaThumbnail.svelte';
+export {
+  parseImportedThemeTokens,
+  exportThemeTokens,
+  type DensityPreset,
+  type FontFamilyPreset,
+  type ThemeTokenExportFormat,
+} from '../theme-token-export.js';
+export { useAdminFeedback, useAppFeedback, type AdminFeedback } from '../admin-feedback.svelte.js';
+export { default as FileBrowser, type FileBrowserData, type FileBrowserInit, type FileBrowserMenuOptions, type FileBrowserProps } from '../components/content/FileBrowser.svelte';
+export { default as InputSearch } from '../components/InputSearch.svelte';
+export { default as ButtonGroup } from '../components/ButtonGroup.svelte';
+export { CardMeta, CardGrid } from '../components/ui/card/index.js';
+export { default as DropdownButton, type DropdownButtonItem } from '../components/DropdownButton.svelte';
+export { default as CheckableTag } from '../components/CheckableTag.svelte';
+export { default as DirectoryTree } from '../components/DirectoryTree.svelte';
+export { default as StatisticTimer } from '../components/StatisticTimer.svelte';
+export { default as FloatButtonBackTop } from '../components/FloatButtonBackTop.svelte';
+export { default as RadioItem } from '../components/RadioItem.svelte';
+export { default as TypographyParagraph } from '../components/TypographyParagraph.svelte';
+export { default as App } from '../components/App.svelte';
+export { useApp, provideAppContext, type AppContextValue } from '../components/app-context.svelte.js';
+export { modalConfirm, type ModalConfirmOptions, type ModalConfirmKind } from '../components/modal-confirm.svelte.js';
+export { useBreakpoint, type BreakpointKey, type BreakpointMap } from '../breakpoint.svelte.js';
+export { default as LayoutHeader } from '../components/LayoutHeader.svelte';
+export { default as LayoutSider } from '../components/LayoutSider.svelte';
+export { default as LayoutContent } from '../components/LayoutContent.svelte';
+export { default as LayoutFooter } from '../components/LayoutFooter.svelte';
+export { default as AdminLockController } from '../components/AdminLockController.svelte';
+export { default as LayoutKeepAliveViewport, type PageTransitionPreset } from '../components/LayoutKeepAliveViewport.svelte';
+export { default as RichSelect } from '../components/RichSelect.svelte';
+export { type RichSelectMode, type RichSelectSize, type RichSelectStatus, type SelectFieldNames, type SelectOptionInput, type SelectOptionItem } from '../components/select-utils.js';
+export { default as Form } from '../components/Form.svelte';
+export { default as FormItem } from '../components/FormItem.svelte';
+export { type FormColSpec, type FormLayout, type FormRequiredSymbol, type FormRule } from '../components/form-context.svelte.js';

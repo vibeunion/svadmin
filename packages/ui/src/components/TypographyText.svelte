@@ -3,7 +3,11 @@
   import { Check, Pencil, X } from '@lucide/svelte';
   import CopyButton from './CopyButton.svelte';
   import TypographyEllipsis from './TypographyEllipsis.svelte';
+  import * as Tooltip from './ui/tooltip/index.js';
   import { cn } from '../utils.js';
+  import { useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
+  import { componentText } from './component-messages.js';
 
   export type TypographyType = 'default' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger';
 
@@ -12,7 +16,9 @@
     expandable?: boolean;
     expandText?: string;
     collapseText?: string;
+    suffix?: string;
     tooltip?: boolean | string;
+    showTooltip?: boolean | string | { content?: string };
   }
 
   export interface TypographyTextProps {
@@ -26,6 +32,8 @@
     delete?: boolean;
     mark?: boolean;
     code?: boolean;
+    blockquote?: boolean;
+    spacing?: 'default' | 'close';
     copyable?: boolean;
     copyLabel?: string;
     copyDescription?: string;
@@ -53,6 +61,8 @@
     delete: strikethrough = false,
     mark = false,
     code = false,
+    blockquote = false,
+    spacing = 'default',
     copyable = false,
     copyLabel,
     copyDescription,
@@ -60,25 +70,40 @@
     editable = false,
     editing = $bindable(false),
     multiline = false,
-    editLabel = 'Edit text',
-    saveLabel = 'Save',
-    cancelLabel = 'Cancel',
+    editLabel,
+    saveLabel,
+    cancelLabel,
     class: className = '',
     children,
     onchange,
     oncopied,
   }: TypographyTextProps = $props();
 
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const configActive = hasComponentConfig();
+  const activeLocale = $derived(configActive ? config.locale : i18n.locale);
+  const resolvedEditLabel = $derived(editLabel ?? componentText(i18n, activeLocale, 'typography.editText', config.localeMessages));
+  const resolvedSaveLabel = $derived(saveLabel ?? componentText(i18n, activeLocale, 'common.save', config.localeMessages));
+  const resolvedCancelLabel = $derived(cancelLabel ?? componentText(i18n, activeLocale, 'common.cancel', config.localeMessages));
+
   const isStrong = $derived(bold || strong);
-  const isSingleEllipsis = $derived(ellipsis === true || (typeof ellipsis === 'object' && (!ellipsis.rows || ellipsis.rows === 1)));
-  const multiEllipsis = $derived(typeof ellipsis === 'object' && typeof ellipsis.rows === 'number' && ellipsis.rows > 1 ? ellipsis : null);
+  const useEllipsisPanel = $derived(
+    typeof ellipsis === 'object' &&
+      (Boolean(ellipsis.expandable) || Boolean(ellipsis.suffix) || (typeof ellipsis.rows === 'number' && ellipsis.rows > 1)),
+  );
+  const isSingleEllipsis = $derived(!useEllipsisPanel && Boolean(ellipsis));
+  const richEllipsis = $derived(useEllipsisPanel && typeof ellipsis === 'object' ? ellipsis : null);
   const ellipsisTooltip = $derived.by(() => {
     if (!ellipsis) return undefined;
-    if (typeof ellipsis === 'object' && ellipsis.tooltip) {
-      return typeof ellipsis.tooltip === 'string' ? ellipsis.tooltip : text;
+    if (typeof ellipsis === 'object') {
+      const tipCfg = ellipsis.showTooltip ?? ellipsis.tooltip;
+      if (typeof tipCfg === 'string') return tipCfg;
+      if (tipCfg && typeof tipCfg === 'object' && typeof tipCfg.content === 'string') return tipCfg.content;
+      if (tipCfg) return text || undefined;
+      return undefined;
     }
-    if (ellipsis === true) return text || undefined;
-    return undefined;
+    return text || undefined;
   });
 
   let draft = $state(text);
@@ -123,12 +148,15 @@
   class={cn('svadmin-typography-text', disabled && 'opacity-50 cursor-not-allowed select-none', className)}
   data-type={type}
   data-disabled={disabled || undefined}
+  data-blockquote={blockquote ? 'true' : undefined}
+  data-spacing={spacing}
   class:is-strong={isStrong}
   class:is-italic={italic}
   class:is-underline={underline}
   class:is-delete={strikethrough}
   class:is-mark={mark}
   class:is-code={code}
+  class:is-blockquote={blockquote}
 >
   {#if editing}
     <span class="svadmin-typography-text__editor">
@@ -137,30 +165,47 @@
       {:else}
         <input bind:this={input} bind:value={draft} onkeydown={keydown} />
       {/if}
-      <button type="button" class="svadmin-typography-text__action" aria-label={saveLabel} onclick={save}>
+      <button type="button" class="svadmin-typography-text__action" aria-label={resolvedSaveLabel} onclick={save}>
         <Check size={13} />
       </button>
-      <button type="button" class="svadmin-typography-text__action" aria-label={cancelLabel} onclick={cancel}>
+      <button type="button" class="svadmin-typography-text__action" aria-label={resolvedCancelLabel} onclick={cancel}>
         <X size={13} />
       </button>
     </span>
   {:else}
-    {#if multiEllipsis}
-      <TypographyEllipsis
-        rows={multiEllipsis.rows ?? 1}
-        expandable={multiEllipsis.expandable ?? false}
-        expandText={multiEllipsis.expandText}
-        collapseText={multiEllipsis.collapseText}
-        tooltip={ellipsisTooltip}
-      >
-        {#if children}{@render children()}{:else}{text}{/if}
-      </TypographyEllipsis>
+    {#snippet renderedBody()}
+      {#if richEllipsis}
+        <TypographyEllipsis
+          rows={richEllipsis.rows ?? 1}
+          expandable={richEllipsis.expandable ?? false}
+          expandText={richEllipsis.expandText}
+          collapseText={richEllipsis.collapseText}
+          suffix={richEllipsis.suffix}
+          tooltip={ellipsisTooltip}
+        >
+          {#if children}{@render children()}{:else}{text}{/if}
+        </TypographyEllipsis>
+      {:else}
+        <span
+          class="svadmin-typography-text__content"
+          class:truncate={isSingleEllipsis}
+          title={ellipsisTooltip}
+        >{#if children}{@render children()}{:else}{text}{/if}</span>
+      {/if}
+    {/snippet}
+    {#if ellipsisTooltip}
+      <Tooltip.Root>
+        <Tooltip.Trigger>
+          {#snippet child({ props })}
+            <span {...props} class="inline-flex min-w-0 max-w-full">
+              {@render renderedBody()}
+            </span>
+          {/snippet}
+        </Tooltip.Trigger>
+        <Tooltip.Content>{ellipsisTooltip}</Tooltip.Content>
+      </Tooltip.Root>
     {:else}
-      <span
-        class="svadmin-typography-text__content"
-        class:truncate={isSingleEllipsis && ellipsis !== false}
-        title={ellipsisTooltip}
-      >{#if children}{@render children()}{:else}{text}{/if}</span>
+      {@render renderedBody()}
     {/if}
     {#if copyable}
       <CopyButton value={text} description={copyDescription} label={copyLabel} oncopy={oncopied} class="svadmin-typography-text__action" />
@@ -169,7 +214,7 @@
       <button
         type="button"
         class="svadmin-typography-text__action"
-        aria-label={editLabel}
+        aria-label={resolvedEditLabel}
         onclick={startEditing}
       >
         <Pencil size={13} />
@@ -208,6 +253,14 @@
     background: var(--muted);
     font-family: var(--svadmin-font-mono, ui-monospace, monospace);
     font-size: 0.9em;
+  }
+  .svadmin-typography-text[data-spacing='close'] {
+    line-height: 1.35;
+  }
+  .svadmin-typography-text.is-blockquote {
+    padding-inline-start: var(--svadmin-space-3, 12px);
+    border-inline-start: 2px solid var(--border);
+    color: var(--muted-foreground);
   }
   .svadmin-typography-text__content { min-width: 0; overflow-wrap: anywhere; }
   .svadmin-typography-text__editor { display: inline-flex; align-items: center; gap: 0.25rem; }

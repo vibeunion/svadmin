@@ -65,7 +65,8 @@
   const initialWidth = width;
   const initialHeight = height;
   let dragging = $state(false);
-  let start: { x: number; y: number; width: number; height: number } | null = null;
+  type ResizeEdge = 'right' | 'left' | 'bottom' | 'top' | 'corner';
+  let start: { x: number; y: number; width: number; height: number; edge: ResizeEdge } | null = null;
 
   const clamp = (value: number, min: number, max?: number): number => Math.min(max ?? value, Math.max(min, value));
 
@@ -76,7 +77,19 @@
 
   function onPointerMove(event: PointerEvent): void {
     if (!start) return;
-    resize(start.width + event.clientX - start.x, start.height + event.clientY - start.y);
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    const nextWidth = start.edge === 'left'
+      ? start.width - dx
+      : start.edge === 'top' || start.edge === 'bottom'
+        ? start.width
+        : start.width + dx;
+    const nextHeight = start.edge === 'top'
+      ? start.height - dy
+      : start.edge === 'left' || start.edge === 'right'
+        ? start.height
+        : start.height + dy;
+    resize(nextWidth, nextHeight);
   }
 
   function stop(): void {
@@ -87,10 +100,10 @@
     window.removeEventListener('pointercancel', stop);
   }
 
-  function startResize(event: PointerEvent): void {
+  function startResize(event: PointerEvent, edge: ResizeEdge = 'corner'): void {
     if (disabled || !element) return;
     event.preventDefault();
-    start = { x: event.clientX, y: event.clientY, width: element.offsetWidth, height: element.offsetHeight };
+    start = { x: event.clientX, y: event.clientY, width: element.offsetWidth, height: element.offsetHeight, edge };
     dragging = true;
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', stop);
@@ -129,6 +142,21 @@
 >
   <div class="svadmin-resize-box__content">{@render children?.()}</div>
   {#if !disabled}
+    {#each (directions ?? []) as edge (edge)}
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+      <div
+        class="svadmin-resize-box__edge"
+        data-resize-edge={edge}
+        role="separator"
+        tabindex="0"
+        aria-label={`${label} (${edge})`}
+        aria-orientation={edge === 'top' || edge === 'bottom' ? 'horizontal' : 'vertical'}
+        onpointerdown={(e) => startResize(e, edge)}
+        onkeydown={onKeydown}
+        ondblclick={reset}
+      ></div>
+    {/each}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <div
@@ -140,7 +168,7 @@
       aria-valuenow={resolvedDirection === 'vertical' ? (height ?? element?.offsetHeight ?? resolvedMinHeight) : (width ?? element?.offsetWidth ?? resolvedMinWidth)}
       aria-valuemin={resolvedDirection === 'vertical' ? resolvedMinHeight : resolvedMinWidth}
       aria-valuemax={resolvedDirection === 'vertical' ? (resolvedMaxHeight ?? undefined) : (resolvedMaxWidth ?? undefined)}
-      onpointerdown={startResize}
+      onpointerdown={(e) => startResize(e, 'corner')}
       onkeydown={onKeydown}
       ondblclick={reset}
     ></div>
@@ -158,6 +186,11 @@
   }
   .svadmin-resize-box__content { min-width: 0; padding: var(--svadmin-space-3); }
   .svadmin-resize-box[data-dragging='true'] { user-select: none; }
+  .svadmin-resize-box__edge { position: absolute; z-index: 2; touch-action: none; }
+  .svadmin-resize-box__edge[data-resize-edge='right'] { inset-block: 0; inset-inline-end: 0; width: 6px; cursor: ew-resize; }
+  .svadmin-resize-box__edge[data-resize-edge='left'] { inset-block: 0; inset-inline-start: 0; width: 6px; cursor: ew-resize; }
+  .svadmin-resize-box__edge[data-resize-edge='bottom'] { inset-inline: 0; inset-block-end: 0; height: 6px; cursor: ns-resize; }
+  .svadmin-resize-box__edge[data-resize-edge='top'] { inset-inline: 0; inset-block-start: 0; height: 6px; cursor: ns-resize; }
   .svadmin-resize-box__handle {
     position: absolute;
     inset-inline-end: 0;

@@ -4,10 +4,19 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const uiRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const appCss = readFileSync(resolve(uiRoot, 'src/app.css'), 'utf8');
+const appCss = [
+  'src/app.css',
+  'src/styles/tokens.css',
+  'src/styles/base.css',
+  'src/styles/primitives.css',
+  'src/styles/legacy-components.css',
+].map((file) => readFileSync(resolve(uiRoot, file), 'utf8')).join('\n');
 const modalForm = readFileSync(resolve(uiRoot, 'src/components/ModalForm.svelte'), 'utf8');
 const toastHost = readFileSync(resolve(uiRoot, 'src/components/Toast.svelte'), 'utf8');
-const autoTable = readFileSync(resolve(uiRoot, 'src/components/AutoTable.svelte'), 'utf8');
+const autoTable = [
+  readFileSync(resolve(uiRoot, 'src/components/AutoTable.svelte'), 'utf8'),
+  readFileSync(resolve(uiRoot, 'src/components/AutoTableLoadingView.svelte'), 'utf8'),
+].join('\n');
 
 describe('interaction contract', () => {
   it('keeps popconfirm within 320px and dialog sizes at 400/520/720', () => {
@@ -20,8 +29,8 @@ describe('interaction contract', () => {
 
   it('keeps form dialogs from closing on the mask and gives message a normal type', () => {
     expect(modalForm).toContain('closeOnOverlayClick={maskClosable}');
-    expect(modalForm).toContain('maskClosable = false');
-    expect(modalForm).toContain("size = 'md'");
+    expect(modalForm).toContain('modalDefaults.maskClosable ?? false');
+    expect(modalForm).toContain("modalDefaults.size ?? 'md'");
     expect(toastHost).toContain("case 'normal'");
     expect(toastHost).toContain("placement === 'top' ? 'top-center'");
   });

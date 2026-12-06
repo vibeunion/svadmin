@@ -1,5 +1,8 @@
 <script lang="ts">
   import { cn } from '../utils.js';
+  import { useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
+  import { componentText } from './component-messages.js';
 
   interface Props {
     /** 0–100 progress. Leave undefined for an idle/hidden bar. */
@@ -19,9 +22,13 @@
     indeterminate = false,
     height = 3,
     fixed = true,
-    ariaLabel = 'Loading',
+    ariaLabel,
     class: className = '',
   }: Props = $props();
+
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const resolvedAriaLabel = $derived(ariaLabel ?? componentText(i18n, hasComponentConfig() ? config.locale : i18n.locale, 'common.loading', config.localeMessages));
 
   const visible = $derived(indeterminate || (value !== null && value !== undefined));
   const clamped = $derived(Math.max(0, Math.min(100, value ?? 0)));
@@ -34,7 +41,7 @@
     data-fixed={fixed ? 'true' : 'false'}
     style={`--svadmin-top-progress-height: ${height}px;`}
     role="progressbar"
-    aria-label={ariaLabel}
+    aria-label={resolvedAriaLabel}
     aria-valuemin="0"
     aria-valuemax="100"
     aria-valuenow={indeterminate ? undefined : clamped}

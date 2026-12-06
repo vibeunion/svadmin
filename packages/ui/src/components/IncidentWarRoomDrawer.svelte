@@ -103,7 +103,7 @@
       </Sheet.Title>
 
       <!-- Impact Stats Bar -->
-      <div class="grid grid-cols-2 gap-3 bg-muted/40 p-3 rounded-xl border border-border/60 mt-3 font-mono">
+      <div class="grid grid-cols-2 gap-3 bg-muted/40 p-3 rounded-md border border-border/60 mt-3 font-mono">
         <div>
           <span class="block text-[10px] text-muted-foreground uppercase">{chinese ? '影响用户数' : 'Impacted Users'}</span>
           <span class="font-bold text-destructive text-sm mt-0.5 block">{impactUsers.toLocaleString()}</span>

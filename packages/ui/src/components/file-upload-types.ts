@@ -30,6 +30,26 @@ export interface UploadHandler {
     Promise<{ url?: string; uploadId?: string } | undefined> | Promise<void>;
 }
 
+export type BeforeUploadResult = boolean | File | Blob;
+
+export interface BeforeUploadHandler {
+  (file: File, fileList: File[]): BeforeUploadResult | Promise<BeforeUploadResult>;
+}
+
+export interface ChunkUploadPayload {
+  file: File;
+  chunk: Blob;
+  chunkIndex: number;
+  totalChunks: number;
+  uploadId?: string;
+  signal: AbortSignal;
+}
+
+export interface ChunkUploadHandler {
+  (payload: ChunkUploadPayload):
+    Promise<{ url?: string; uploadId?: string } | undefined> | Promise<void>;
+}
+
 export interface UploadCancelHandler {
   (file: File, cancellation: UploadCancellation): Promise<void>;
 }

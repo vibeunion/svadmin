@@ -1,33 +1,40 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { ChevronRight, Loader2 } from '@lucide/svelte';
   import { Checkbox } from './ui/checkbox/index.js';
   import { cn } from '../utils.js';
+  import { splitHighlightSegments } from './text-highlight.js';
+  import { filterTreeNodes, isDescendantKey, remapTreeFieldNames, type TreeFieldNames } from './tree-utils.js';
 
   export type TreeNode = {
-    id?: string;
-    key?: string;
-    title?: string;
-    label?: string;
-    children?: TreeNode[];
-    disabled?: boolean;
-    isLeaf?: boolean;
-    hasChildren?: boolean;
+    id?: string | undefined;
+    key?: string | undefined;
+    title?: string | undefined;
+    label?: string | undefined;
+    children?: TreeNode[] | undefined;
+    disabled?: boolean | undefined;
+    isLeaf?: boolean | undefined;
+    hasChildren?: boolean | undefined;
   };
 
   /** 归一化后 id / label 一定存在，后续索引与渲染都按这个类型收窄。 */
-  type NormalizedTreeNode = TreeNode & { id: string; label: string };
+  type NormalizedTreeNode = Omit<TreeNode, 'children'> & {
+    id: string;
+    label: string;
+    children?: NormalizedTreeNode[] | undefined;
+  };
   /** 子节点来源既可能是归一化结果，也可能是调用方传入的原始节点。 */
   type NaiveNodeLike = TreeNode;
 
   function normalizeNode(raw: TreeNode): NormalizedTreeNode {
     const id = raw.id ?? raw.key ?? '';
     const label = raw.label ?? raw.title ?? '';
+    const { children, ...rest } = raw;
     return {
-      ...raw,
+      ...rest,
       id,
       label,
-      ...(raw.children === undefined ? {} : { children: raw.children.map(normalizeNode) }),
+      ...(children === undefined ? {} : { children: children.map(normalizeNode) }),
     };
   }
 
@@ -56,12 +63,23 @@
     checkedKeys?: string[];
     defaultCheckedKeys?: string[];
     checkable?: boolean;
+    /** 严格模式：复选框不再父子级联或产生半选状态 */
+    checkStrictly?: boolean;
     multiple?: boolean;
     defaultExpandAll?: boolean;
     showLine?: boolean;
     draggable?: boolean;
+    allowDrop?: (info: TreeDragInfo) => boolean;
     disabled?: boolean;
+    searchValue?: string;
+    filterTreeNode?: (node: TreeNode, query: string) => boolean;
+    highlightSearch?: boolean;
+    virtualized?: boolean;
+    itemHeight?: number;
+    viewportHeight?: number;
+    fieldNames?: TreeFieldNames;
     loadChildren?: (node: TreeNode) => Promise<TreeNode[]>;
+    icon?: Snippet<[{ node: TreeNode; expanded: boolean }]>;
     emptyText?: string;
     class?: string;
     onexpand?: (keys: string[]) => void;
@@ -73,6 +91,7 @@
     onload?: (id: string, children: TreeNode[]) => void;
     onLoad?: (id: string, children: TreeNode[]) => void;
     ondragend?: (info: TreeDragInfo) => void;
+    ondrop?: (info: TreeDragInfo) => void;
   }
 
   let {
@@ -88,12 +107,22 @@
     checkedKeys = $bindable([]),
     defaultCheckedKeys,
     checkable = false,
+    checkStrictly = false,
     multiple = false,
     defaultExpandAll = false,
     showLine = false,
     draggable = false,
+    allowDrop,
     disabled = false,
+    searchValue = '',
+    filterTreeNode,
+    highlightSearch = true,
+    virtualized = false,
+    itemHeight = 32,
+    viewportHeight = 320,
+    fieldNames,
     loadChildren,
+    icon: nodeIcon,
     emptyText = 'No data',
     class: className = '',
     onexpand,
@@ -105,9 +134,10 @@
     onload,
     onLoad,
     ondragend,
+    ondrop,
   }: Props = $props();
 
-  const rawInputNodes = $derived(data ?? treeData ?? nodes);
+  const rawInputNodes = $derived(remapTreeFieldNames(data ?? treeData ?? nodes, fieldNames));
   const normalizedNodes = $derived(rawInputNodes.map(normalizeNode));
 
   let internalExpanded = $state<string[]>(
@@ -166,18 +196,32 @@
 
   const expanded = $derived(new Set(expandedKeys ?? internalExpanded));
 
+  const filteredEffectiveNodes = $derived.by(() => {
+    const q = searchValue.trim();
+    if (!q) return effectiveNodes;
+    return filterTreeNodes(effectiveNodes, q, filterTreeNode);
+  });
+
   const visible = $derived.by(() => {
     const out: Array<{ node: NormalizedTreeNode; depth: number; parentId?: string }> = [];
     const walk = (items: NormalizedTreeNode[], depth: number, parentId?: string) => {
       for (const node of items) {
         out.push({ node, depth, ...(parentId === undefined ? {} : { parentId }) });
         const children = childrenOf(node);
-        if (children && expanded.has(node.id)) walk(children, depth + 1, node.id);
+        if (children && (expanded.has(node.id) || searchValue.trim().length > 0)) walk(children, depth + 1, node.id);
       }
     };
-    walk(effectiveNodes, 0);
+    walk(filteredEffectiveNodes, 0);
     return out;
   });
+
+  let treeScrollTop = $state(0);
+  const shouldVirtualize = $derived(virtualized && visible.length >= 200);
+  const virtualStart = $derived(shouldVirtualize ? Math.max(0, Math.floor(treeScrollTop / itemHeight) - 5) : 0);
+  const virtualEnd = $derived(
+    shouldVirtualize ? Math.min(visible.length, Math.ceil((treeScrollTop + viewportHeight) / itemHeight) + 5) : visible.length,
+  );
+  const renderedVisible = $derived(shouldVirtualize ? visible.slice(virtualStart, virtualEnd) : visible);
 
   const selected = $derived(new Set(selectedKeys));
   const checked = $derived(new Set(checkedKeys));
@@ -239,6 +283,7 @@
   }
 
   function checkState(node: NormalizedTreeNode, keys: ReadonlySet<string> = checked): 'checked' | 'half' | 'none' {
+    if (checkStrictly) return keys.has(node.id) ? 'checked' : 'none';
     const children = childrenOf(node);
     if (!children?.length) return keys.has(node.id) ? 'checked' : 'none';
     const states = children.map((child) => checkState(child, keys));
@@ -248,6 +293,7 @@
   }
 
   function halfCheckedKeys(): string[] {
+    if (checkStrictly) return [];
     return [...index.keys()].filter((id) => {
       const entry = index.get(id);
       return entry !== undefined && checkState(entry.node) === 'half';
@@ -256,6 +302,16 @@
 
   function toggleCheck(node: NormalizedTreeNode): void {
     if (disabled || node.disabled) return;
+    if (checkStrictly) {
+      const next = new Set(checkedKeys);
+      if (next.has(node.id)) next.delete(node.id);
+      else next.add(node.id);
+      checkedKeys = [...next];
+      const info = { checkedKeys, halfCheckedKeys: [] };
+      oncheck?.(checkedKeys, info);
+      onCheck?.(checkedKeys, info);
+      return;
+    }
     const ids = subtreeIds(node).filter((id) => {
       const target = index.get(id)?.node;
       return target !== undefined && !target.disabled;
@@ -325,13 +381,23 @@
     if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
   }
 
+  function canAcceptDrop(sourceId: string, targetId: string, position: TreeDragInfo['position']): boolean {
+    if (sourceId === targetId) return false;
+    if (isDescendantKey(effectiveNodes, sourceId, targetId)) return false;
+    return allowDrop ? allowDrop({ dragId: sourceId, dropId: targetId, position }) : true;
+  }
+
   function handleDragOver(event: DragEvent, node: NormalizedTreeNode): void {
     if (!draggable || disabled || node.disabled || dragId === undefined || dragId === node.id) return;
-    event.preventDefault();
     const target = event.currentTarget as HTMLElement;
     const rect = target.getBoundingClientRect();
     const offset = event.clientY - rect.top;
     const position: TreeDragInfo['position'] = offset < rect.height / 3 ? 'before' : offset > (rect.height * 2) / 3 ? 'after' : 'inside';
+    if (!canAcceptDrop(dragId, node.id, position)) {
+      dropTarget = undefined;
+      return;
+    }
+    event.preventDefault();
     dropTarget = { id: node.id, position };
   }
 
@@ -339,7 +405,11 @@
     if (!draggable || dragId === undefined) return;
     event.preventDefault();
     const position = dropTarget?.id === node.id ? dropTarget.position : 'inside';
-    ondragend?.({ dragId, dropId: node.id, position });
+    if (canAcceptDrop(dragId, node.id, position)) {
+      const info: TreeDragInfo = { dragId, dropId: node.id, position };
+      ondragend?.(info);
+      ondrop?.(info);
+    }
     dragId = undefined;
     dropTarget = undefined;
   }
@@ -355,8 +425,92 @@
   data-disabled={disabled || undefined}
   data-size={size}
   data-block-node={blockNode ? 'true' : undefined}
+  style={shouldVirtualize ? `max-height:${viewportHeight}px;overflow-y:auto;` : undefined}
+  onscroll={(event) => {
+    if (shouldVirtualize) treeScrollTop = event.currentTarget.scrollTop;
+  }}
 >
-  {#each visible as item, position (item.node.id)}
+  {#if shouldVirtualize}
+    <div style={`height:${visible.length * itemHeight}px;position:relative;`}>
+      <div style={`position:absolute;top:${virtualStart * itemHeight}px;left:0;right:0;`}>
+        {#each renderedVisible as item, offset (item.node.id)}
+          {@const position = virtualStart + offset}
+          {@const node = item.node}
+          {@const state = checkable ? checkState(node) : 'none'}
+          <div
+            id={`svadmin-tree-node-${node.id}`}
+            role="treeitem"
+            aria-level={item.depth + 1}
+            aria-selected={selected.has(node.id)}
+            aria-expanded={toggleable(node) ? expanded.has(node.id) : undefined}
+            aria-checked={checkable ? (state === 'half' ? 'mixed' : state === 'checked') : undefined}
+            aria-disabled={node.disabled || disabled || undefined}
+            tabindex={focusedId === node.id || (focusedId === undefined && position === 0) ? 0 : -1}
+            class="svadmin-tree__row"
+            class:is-selected={selected.has(node.id)}
+            class:is-disabled={disabled || node.disabled}
+            class:is-dragging={dragId === node.id}
+            data-drop-position={dropTarget?.id === node.id ? dropTarget.position : undefined}
+            draggable={draggable && !disabled && !node.disabled ? 'true' : undefined}
+            style={`height:${itemHeight}px;--svadmin-tree-line-offset:${item.depth * 1.25}rem;`}
+            data-has-depth={item.depth > 0 ? 'true' : undefined}
+            onclick={() => selectNode(node)}
+            onfocusin={() => { focusedId = node.id; }}
+            onkeydown={(event) => handleKeydown(event, item)}
+            ondragstart={(event) => handleDragStart(event, node)}
+            ondragover={(event) => handleDragOver(event, node)}
+            ondragleave={() => { if (dropTarget?.id === node.id) dropTarget = undefined; }}
+            ondrop={(event) => handleDrop(event, node)}
+          >
+            <span class="svadmin-tree__indent" style:padding-inline-start={`${item.depth * 1.25}rem`}>
+              {#if toggleable(node)}
+                <button
+                  type="button"
+                  class="svadmin-tree__switcher"
+                  aria-label={`${expanded.has(node.id) ? 'Collapse' : 'Expand'} ${node.label}`}
+                  tabindex="-1"
+                  disabled={disabled || node.disabled}
+                  onclick={(event) => { event.stopPropagation(); void toggleExpand(node); }}
+                >
+                  {#if loading[node.id]}
+                    <Loader2 class="svadmin-tree__spinner" size={14} />
+                  {:else}
+                    <span class="svadmin-tree__chevron-wrap" class:is-open={expanded.has(node.id)}><ChevronRight class="svadmin-tree__chevron" size={14} /></span>
+                  {/if}
+                </button>
+              {:else}
+                <span class="svadmin-tree__switcher svadmin-tree__switcher--leaf" aria-hidden="true"></span>
+              {/if}
+              {#if checkable}
+                <Checkbox
+                  checked={state === 'checked'}
+                  indeterminate={state === 'half'}
+                  disabled={disabled || node.disabled}
+                  onclick={(event: MouseEvent) => event.stopPropagation()}
+                  onCheckedChange={() => toggleCheck(node)}
+                  aria-label={`Select ${node.label}`}
+                />
+              {/if}
+              {#if nodeIcon}
+                <span class="svadmin-tree__icon inline-flex shrink-0 items-center">{@render nodeIcon({ node, expanded: expanded.has(node.id) })}</span>
+              {/if}
+              <span class="svadmin-tree__label">
+                {#if highlightSearch && searchValue.trim()}
+                  {#each splitHighlightSegments(node.label, searchValue) as seg, sIdx (sIdx)}
+                    {#if seg.match}<mark class="svadmin-highlight-mark bg-primary/15 text-primary rounded-xs">{seg.text}</mark>{:else}{seg.text}{/if}
+                  {/each}
+                {:else}
+                  {node.label}
+                {/if}
+              </span>
+              {#if loadErrors[node.id]}<span class="svadmin-tree__error" role="alert">Load failed</span>{/if}
+            </span>
+          </div>
+        {/each}
+      </div>
+    </div>
+  {:else}
+  {#each renderedVisible as item, position (item.node.id)}
     {@const node = item.node}
     {@const state = checkable ? checkState(node) : 'none'}
     <div
@@ -374,6 +528,8 @@
       class:is-dragging={dragId === node.id}
       data-drop-position={dropTarget?.id === node.id ? dropTarget.position : undefined}
       draggable={draggable && !disabled && !node.disabled ? 'true' : undefined}
+      style={`--svadmin-tree-line-offset:${item.depth * 1.25}rem;`}
+      data-has-depth={item.depth > 0 ? 'true' : undefined}
       onclick={() => selectNode(node)}
       onfocusin={() => { focusedId = node.id; }}
       onkeydown={(event) => handleKeydown(event, item)}
@@ -413,13 +569,26 @@
           />
         {/if}
 
-        <span class="svadmin-tree__label">{node.label}</span>
+        {#if nodeIcon}
+          <span class="svadmin-tree__icon inline-flex shrink-0 items-center">{@render nodeIcon({ node, expanded: expanded.has(node.id) })}</span>
+        {/if}
+
+        <span class="svadmin-tree__label">
+          {#if highlightSearch && searchValue.trim()}
+            {#each splitHighlightSegments(node.label, searchValue) as seg, sIdx (sIdx)}
+              {#if seg.match}<mark class="svadmin-highlight-mark bg-primary/15 text-primary rounded-xs">{seg.text}</mark>{:else}{seg.text}{/if}
+            {/each}
+          {:else}
+            {node.label}
+          {/if}
+        </span>
         {#if loadErrors[node.id]}<span class="svadmin-tree__error" role="alert">Load failed</span>{/if}
       </span>
     </div>
   {:else}
     <p class="svadmin-tree__empty">{emptyText}</p>
   {/each}
+  {/if}
 </div>
 
 <style>
@@ -492,10 +661,10 @@
   .svadmin-tree__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .svadmin-tree__error { color: var(--destructive); font-size: var(--svadmin-text-caption); }
   .svadmin-tree__empty { margin: 0; padding: var(--svadmin-space-4); color: var(--muted-foreground); text-align: center; }
-  .svadmin-tree--lines .svadmin-tree__row::before {
+  .svadmin-tree--lines .svadmin-tree__row[data-has-depth='true']::before {
     position: absolute;
     inset-block: 0;
-    inset-inline-start: calc(var(--svadmin-tree-line-offset, 0) + 0.6rem);
+    inset-inline-start: calc(var(--svadmin-tree-line-offset, 0) - 0.65rem);
     width: 1px;
     background: var(--border);
     content: '';

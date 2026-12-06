@@ -26,7 +26,7 @@ export interface SavedListViewState {
   columnVisibility: Record<string, boolean>;
   columnOrder: string[];
   /** 表格密度；旧视图缺失时沿用宿主当前密度。 */
-  density?: 'compact' | 'comfortable';
+  density?: 'compact' | 'default' | 'comfortable';
   /** 冻结列；旧视图缺失时沿用宿主当前冻结列。 */
   columnPinning?: SavedListViewColumnPinning;
 }
@@ -234,7 +234,7 @@ function parseState(value: unknown, allowedColumnIds: Set<string>, pruned: Set<s
   const columnOrder = parseColumnOrder(value['columnOrder'], allowedColumnIds, pruned);
   if (!sorters || !columnVisibility || !columnOrder) return undefined;
   const density = value['density'] === undefined ? undefined : value['density'];
-  if (density !== undefined && density !== 'compact' && density !== 'comfortable') return undefined;
+  if (density !== undefined && density !== 'compact' && density !== 'default' && density !== 'comfortable') return undefined;
   const columnPinning = parseColumnPinning(value['columnPinning'], allowedColumnIds, pruned);
   if (columnPinning === null) return undefined;
 
@@ -375,7 +375,7 @@ export function decodeSavedListViewMutationResult(
       const state = candidate['state'];
       if (!isRecord(state) || Object.keys(state).some(key =>
         !['search', 'filters', 'sorters', 'pagination', 'columnVisibility', 'columnOrder', 'density', 'columnPinning'].includes(key))) return;
-      if (state['density'] !== undefined && state['density'] !== 'compact' && state['density'] !== 'comfortable') return;
+      if (state['density'] !== undefined && state['density'] !== 'compact' && state['density'] !== 'default' && state['density'] !== 'comfortable') return;
       if (state['columnPinning'] !== undefined) {
         const pinning = state['columnPinning'];
         if (!isRecord(pinning) || Object.keys(pinning).some(key => key !== 'left' && key !== 'right')) return;
@@ -514,6 +514,14 @@ export function columnVisibilityStorageKey(scope: ListPreferenceScope): string {
 
 export function columnOrderStorageKey(scope: ListPreferenceScope): string {
   return `svadmin-colorder-v2-${listPreferenceScopeId(scope)}`;
+}
+
+export function columnPinningStorageKey(scope: ListPreferenceScope): string {
+  return `svadmin-colpin-v2-${listPreferenceScopeId(scope)}`;
+}
+
+export function columnSizingStorageKey(scope: ListPreferenceScope): string {
+  return `svadmin-colsize-v2-${listPreferenceScopeId(scope)}`;
 }
 
 export function legacySavedListViewsStorageKey(resourceName: string): string {

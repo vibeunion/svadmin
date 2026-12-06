@@ -1,5 +1,8 @@
 <script lang="ts">
   import { untrack, type Snippet } from 'svelte';
+  import FooterToolbar from './FooterToolbar.svelte';
+  import ProSkeleton from './ProSkeleton.svelte';
+  import Watermark from './Watermark.svelte';
   import { cn } from '../utils.js';
 
   export interface PageContainerTab {
@@ -65,8 +68,18 @@
     header?: Snippet;
     /** Extra actions slot placed on top right */
     extra?: Snippet;
-    /** Footer slot for header (below tabs or extra info) */
+    /** Footer slot for header or sticky FooterToolbar when stickyFooter=true */
     footer?: Snippet;
+    /** Render footer inside sticky FooterToolbar at the bottom of the page */
+    stickyFooter?: boolean;
+    /** Show structural loading skeleton inside the content area */
+    loading?: boolean;
+    /** Skeleton layout preset when loading is true */
+    loadingType?: 'list' | 'result' | 'descriptions' | 'table' | 'form' | 'cards';
+    /** Extra content aligned right in the header tab strip */
+    tabBarExtraContent?: Snippet;
+    /** Optional page watermark configuration */
+    watermark?: boolean | { content?: string | string[]; opacity?: number; gap?: [number, number] };
     /** Additional classes */
     class?: string;
   }
@@ -96,11 +109,24 @@
     header,
     extra,
     footer,
+    stickyFooter = false,
+    loading = false,
+    loadingType = 'table',
+    tabBarExtraContent,
+    watermark = false,
     class: className = '',
   }: PageContainerProps = $props();
 
   const resolvedBreadcrumbs = $derived(breadcrumbProp ?? breadcrumbsProp);
   const resolvedTabs = $derived(tabList ?? tabsProp);
+  const resolvedSkeletonType = $derived(loadingType === 'cards' ? 'list' : loadingType);
+  const watermarkConfig = $derived(
+    watermark === true
+      ? {}
+      : watermark && typeof watermark === 'object'
+        ? watermark
+        : null
+  );
   // callbacks resolved on demand
 
   let internalActiveTab = $state(untrack(() => (defaultTabActiveKey ?? defaultActiveTab) ?? (tabList ?? tabsProp)?.[0]?.key ?? ''));
@@ -218,17 +244,17 @@
             {/if}
 
             {#if typeof subTitle === 'function'}
-              <div class="hidden sm:inline-block border-l border-border pl-2.5 text-xs text-muted-foreground">
+              <div class="hidden sm:inline-block border-s border-border ps-2.5 text-xs text-muted-foreground">
                 {@render subTitle()}
               </div>
             {:else if subTitle}
-              <span class="hidden sm:inline-block border-l border-border pl-2.5 text-xs text-muted-foreground">
+              <span class="hidden sm:inline-block border-s border-border ps-2.5 text-xs text-muted-foreground">
                 {subTitle}
               </span>
             {/if}
 
             {#if tags && tags.length > 0}
-              <div class="flex max-w-full flex-wrap items-center gap-1.5 sm:ml-1">
+              <div class="flex max-w-full flex-wrap items-center gap-1.5 sm:ms-1">
                 {#each tags as tag (tag.label)}
                   <span
                     class={cn(
@@ -262,34 +288,41 @@
 
         <!-- Header Tabs -->
         {#if resolvedTabs && resolvedTabs.length > 0}
-          <div role="tablist" class="svadmin-page-container__tablist flex max-w-full items-center gap-4 sm:gap-6 overflow-x-auto border-t border-border/60 -mb-[1px]">
-            {#each resolvedTabs as tab (tab.key)}
-              <button
-                type="button"
-                role="tab"
-                aria-selected={effectiveActiveTab === tab.key}
-                disabled={tab.disabled}
-                class={cn(
-                  'relative shrink-0 whitespace-nowrap py-2.5 text-xs font-medium transition-colors focus-visible:outline-none',
-                  effectiveActiveTab === tab.key
-                    ? 'text-primary font-semibold'
-                    : 'text-muted-foreground hover:text-primary',
-                  tab.disabled && 'cursor-not-allowed opacity-40 hover:text-inherit'
-                )}
-                onclick={() => handleTabClick(tab)}
-              >
-                {tab.label}
-                {#if effectiveActiveTab === tab.key}
-                  <span
-                    class="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-primary"
-                  ></span>
-                {/if}
-              </button>
-            {/each}
+          <div class="svadmin-page-container__tabs-row flex items-center justify-between gap-3 border-t border-border/60 -mb-[1px]">
+            <div role="tablist" class="svadmin-page-container__tablist flex max-w-full flex-1 items-center gap-4 sm:gap-6 overflow-x-auto">
+              {#each resolvedTabs as tab (tab.key)}
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={effectiveActiveTab === tab.key}
+                  disabled={tab.disabled}
+                  class={cn(
+                    'relative shrink-0 whitespace-nowrap py-2.5 text-xs font-medium transition-colors focus-visible:outline-none',
+                    effectiveActiveTab === tab.key
+                      ? 'text-primary font-semibold'
+                      : 'text-muted-foreground hover:text-primary',
+                    tab.disabled && 'cursor-not-allowed opacity-40 hover:text-inherit'
+                  )}
+                  onclick={() => handleTabClick(tab)}
+                >
+                  {tab.label}
+                  {#if effectiveActiveTab === tab.key}
+                    <span
+                      class="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-primary"
+                    ></span>
+                  {/if}
+                </button>
+              {/each}
+            </div>
+            {#if tabBarExtraContent}
+              <div class="shrink-0 flex items-center gap-2 py-1.5" data-slot="tab-bar-extra">
+                {@render tabBarExtraContent()}
+              </div>
+            {/if}
           </div>
         {/if}
 
-        {#if footer}
+        {#if footer && !stickyFooter}
           <div class="pt-2 pb-3">
             {@render footer()}
           </div>
@@ -307,9 +340,27 @@
         !ghost && 'rounded-[4px] border border-border bg-card p-3.5 sm:p-5 shadow-xs'
       )}
     >
-      {#if children}
+      {#if loading}
+        <ProSkeleton type={resolvedSkeletonType} />
+      {:else if watermarkConfig}
+        <Watermark
+          content={watermarkConfig.content ?? 'CONFIDENTIAL'}
+          opacity={watermarkConfig.opacity ?? 0.12}
+          gap={watermarkConfig.gap ?? [100, 100]}
+        >
+          {#if children}
+            {@render children()}
+          {/if}
+        </Watermark>
+      {:else if children}
         {@render children()}
       {/if}
     </div>
   </main>
+
+  {#if footer && stickyFooter}
+    <FooterToolbar>
+      {@render footer()}
+    </FooterToolbar>
+  {/if}
 </div>

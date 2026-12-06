@@ -1,6 +1,6 @@
 <script lang="ts" generics="T = Record<string, unknown>">
-  import type { Snippet } from 'svelte';
-  import { Plus, Trash2, ArrowUp, ArrowDown, Copy } from '@lucide/svelte';
+  import { untrack, type Snippet } from 'svelte';
+  import { Plus, Trash2, ArrowUp, ArrowDown, Copy, GripVertical } from '@lucide/svelte';
   import { Button } from './ui/button/index.js';
   import { useTranslation } from '@svadmin/core/i18n';
   import TooltipButton from './TooltipButton.svelte';
@@ -17,7 +17,14 @@
     defaultItem?: T;
     createItem?: () => T;
     disabled?: boolean;
+    draggable?: boolean;
+    variant?: 'card' | 'inline';
     emptyText?: string;
+    alwaysShowItemLabel?: boolean;
+    creatorButtonProps?: { creatorButtonText?: string; position?: 'top' | 'bottom'; disabled?: boolean } | false;
+    copyIconProps?: { tooltipText?: string; disabled?: boolean } | false;
+    deleteIconProps?: { tooltipText?: string; disabled?: boolean } | false;
+    actionRef?: (actions: { add: (item?: T) => void; remove: (index: number) => void; move: (from: number, to: number) => void; duplicate: (index: number) => void }) => void;
     onchange?: (items: T[]) => void;
     children?: Snippet<[{
       item: T;
@@ -42,25 +49,62 @@
     defaultItem,
     createItem,
     disabled = false,
+    draggable = false,
+    variant = 'card',
     emptyText,
+    alwaysShowItemLabel = false,
+    creatorButtonProps,
+    copyIconProps,
+    deleteIconProps,
+    actionRef,
     onchange,
     children,
     headerExtra,
   }: Props = $props();
 
+  function cloneListItem<V>(val: V): V {
+    const raw = untrack(() => {
+      try {
+        return $state.snapshot(val);
+      } catch {
+        return val;
+      }
+    });
+    if (raw === null || typeof raw !== 'object') return raw as V;
+    try {
+      return structuredClone(raw) as V;
+    } catch {
+      return JSON.parse(JSON.stringify(raw)) as V;
+    }
+  }
+
+  let objectKeySeq = 0;
+  const objectKeys = new WeakMap<object, number>();
+  function getStableRowKey(item: T, index: number): string | number {
+    if (item !== null && typeof item === 'object') {
+      let existing = objectKeys.get(item as object);
+      if (existing === undefined) {
+        existing = ++objectKeySeq;
+        objectKeys.set(item as object, existing);
+      }
+      return `obj-${existing}`;
+    }
+    return `prim-${index}-${String(item)}`;
+  }
+
   function createNewItem(): T {
     if (createItem) {
-      return createItem();
+      return cloneListItem(createItem());
     }
     if (defaultItem !== undefined) {
-      return structuredClone(defaultItem);
+      return cloneListItem(defaultItem);
     }
     throw new Error('DynamicFormList requires defaultItem or createItem when adding without a value');
   }
 
   export function add(customItem?: T): void {
     if (disabled || items.length >= maxItems) return;
-    const itemToAdd = customItem !== undefined ? structuredClone(customItem) : createNewItem();
+    const itemToAdd = customItem !== undefined ? cloneListItem(customItem) : createNewItem();
     items = [...items, itemToAdd];
     onchange?.(items);
   }
@@ -72,6 +116,30 @@
     items = next;
     onchange?.(items);
   }
+
+  export function move(fromIndex: number, toIndex: number): void {
+    if (
+      disabled ||
+      !Number.isInteger(fromIndex) ||
+      !Number.isInteger(toIndex) ||
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= items.length ||
+      toIndex >= items.length ||
+      fromIndex === toIndex
+    ) {
+      return;
+    }
+    const next = [...items];
+    const [moved] = next.splice(fromIndex, 1);
+    if (moved === undefined) return;
+    next.splice(toIndex, 0, moved);
+    items = next;
+    onchange?.(items);
+  }
+
+  let draggedIndex = $state<number | null>(null);
+  let dragOverIndex = $state<number | null>(null);
 
   export function moveUp(index: number): void {
     if (disabled || !Number.isInteger(index) || index <= 0 || index >= items.length) return;
@@ -94,14 +162,30 @@
   export function duplicate(index: number): void {
     if (disabled || items.length >= maxItems || !Number.isInteger(index) || index < 0 || index >= items.length) return;
     const next = [...items];
-    const cloned = structuredClone(next.slice(index, index + 1));
-    next.splice(index + 1, 0, ...cloned);
+    next.splice(index + 1, 0, cloneListItem(items[index] as T));
     items = next;
     onchange?.(items);
   }
+
+  $effect(() => {
+    actionRef?.({ add, remove, move, duplicate });
+  });
 </script>
 
-<div class="w-full space-y-3" data-testid="dynamic-form-list">
+<div class="w-full space-y-3" data-testid="dynamic-form-list" data-always-show-label={alwaysShowItemLabel ? 'true' : undefined}>
+  {#if creatorButtonProps !== false && creatorButtonProps?.position === 'top' && items.length < maxItems}
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      class="w-full gap-1.5 border-dashed"
+      disabled={disabled || creatorButtonProps?.disabled || (defaultItem === undefined && createItem === undefined)}
+      onclick={() => add()}
+    >
+      <Plus class="h-4 w-4" />
+      {creatorButtonProps?.creatorButtonText ?? addButtonLabel ?? (i18n.t('common.add', undefined) ?? '添加一项')}
+    </Button>
+  {/if}
   {#if label || description || headerExtra}
     <div class="flex items-center justify-between gap-2">
       <div>
@@ -118,12 +202,67 @@
     </div>
   {/if}
 
-  <div class="space-y-2">
-    {#each items as item, index (index)}
+  <div role="list" class={variant === 'inline' ? 'divide-y divide-border/60 rounded-lg border border-border/70 bg-card px-3' : 'space-y-2'}>
+    {#each items as item, index (getStableRowKey(item, index))}
       {@const isFirst = index === 0}
       {@const isLast = index === items.length - 1}
-      <div class="group relative rounded-lg border border-border/70 bg-card p-3 shadow-xs transition-colors hover:border-border">
+      <div
+        role="listitem"
+        data-dynamic-list-row={index}
+        data-variant={variant}
+        data-draggable={draggable ? 'true' : undefined}
+        data-drag-over={dragOverIndex === index ? 'true' : undefined}
+        draggable={draggable && !disabled}
+        ondragstart={(e) => {
+          if (!draggable || disabled) return;
+          const targetEl = e.target instanceof HTMLElement ? e.target : null;
+          if (targetEl?.closest('input, textarea, select, button, [contenteditable]')) {
+            e.preventDefault();
+            return;
+          }
+          e.stopPropagation();
+          draggedIndex = index;
+          e.dataTransfer?.setData('text/plain', String(index));
+        }}
+        ondragover={(e) => {
+          if (!draggable || disabled || draggedIndex === null) return;
+          e.preventDefault();
+          e.stopPropagation();
+          dragOverIndex = index;
+        }}
+        ondragleave={() => {
+          if (dragOverIndex === index) dragOverIndex = null;
+        }}
+        ondrop={(e) => {
+          if (!draggable || disabled) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const source = draggedIndex;
+          draggedIndex = null;
+          dragOverIndex = null;
+          if (source !== null) {
+            move(source, index);
+          }
+        }}
+        ondragend={(e) => {
+          e.stopPropagation();
+          draggedIndex = null;
+          dragOverIndex = null;
+        }}
+        class={variant === 'inline'
+          ? 'group relative py-2 transition-colors data-[drag-over=true]:bg-primary/5'
+          : 'group relative rounded-lg border border-border/70 bg-card p-3 shadow-xs transition-colors hover:border-border data-[drag-over=true]:border-primary data-[drag-over=true]:bg-primary/5'}
+      >
         <div class="flex items-start gap-3">
+          {#if draggable}
+            <span
+              class="mt-1 inline-flex shrink-0 cursor-grab items-center text-muted-foreground hover:text-foreground"
+              data-drag-handle
+              aria-hidden="true"
+            >
+              <GripVertical class="h-4 w-4" />
+            </span>
+          {/if}
           <div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-medium text-muted-foreground">
             {index + 1}
           </div>
@@ -153,7 +292,7 @@
               variant="ghost"
               size="icon-sm"
               disabled={disabled || isFirst}
-              onclick={() => moveUp(index)}
+              onclick={(e) => { e.stopPropagation(); moveUp(index); }}
             >
               <ArrowUp class="h-3.5 w-3.5" />
             </TooltipButton>
@@ -163,31 +302,35 @@
               variant="ghost"
               size="icon-sm"
               disabled={disabled || isLast}
-              onclick={() => moveDown(index)}
+              onclick={(e) => { e.stopPropagation(); moveDown(index); }}
             >
               <ArrowDown class="h-3.5 w-3.5" />
             </TooltipButton>
 
-            <TooltipButton
-              tooltip={i18n.t('common.clone', undefined) ?? '复制'}
-              variant="ghost"
-              size="icon-sm"
-              disabled={disabled || items.length >= maxItems}
-              onclick={() => duplicate(index)}
-            >
-              <Copy class="h-3.5 w-3.5" />
-            </TooltipButton>
+            {#if copyIconProps !== false}
+              <TooltipButton
+                tooltip={(typeof copyIconProps === 'object' ? copyIconProps.tooltipText : undefined) ?? i18n.t('common.clone', undefined) ?? '复制'}
+                variant="ghost"
+                size="icon-sm"
+                disabled={disabled || (typeof copyIconProps === 'object' && copyIconProps.disabled) || items.length >= maxItems}
+                onclick={(e) => { e.stopPropagation(); duplicate(index); }}
+              >
+                <Copy class="h-3.5 w-3.5" />
+              </TooltipButton>
+            {/if}
 
-            <TooltipButton
-              tooltip={i18n.t('common.delete', undefined) ?? '删除'}
-              variant="ghost"
-              size="icon-sm"
-              class="text-muted-foreground hover:text-destructive"
-              disabled={disabled || items.length <= minItems}
-              onclick={() => remove(index)}
-            >
-              <Trash2 class="h-3.5 w-3.5" />
-            </TooltipButton>
+            {#if deleteIconProps !== false}
+              <TooltipButton
+                tooltip={(typeof deleteIconProps === 'object' ? deleteIconProps.tooltipText : undefined) ?? i18n.t('common.delete', undefined) ?? '删除'}
+                variant="ghost"
+                size="icon-sm"
+                class="text-muted-foreground hover:text-destructive"
+                disabled={disabled || (typeof deleteIconProps === 'object' && deleteIconProps.disabled) || items.length <= minItems}
+                onclick={() => remove(index)}
+              >
+                <Trash2 class="h-3.5 w-3.5" />
+              </TooltipButton>
+            {/if}
           </div>
         </div>
       </div>
@@ -198,17 +341,17 @@
     {/each}
   </div>
 
-  {#if items.length < maxItems}
+  {#if creatorButtonProps !== false && creatorButtonProps?.position !== 'top' && items.length < maxItems}
     <Button
       type="button"
       variant="outline"
       size="sm"
       class="w-full gap-1.5 border-dashed"
-      disabled={disabled || (defaultItem === undefined && createItem === undefined)}
+      disabled={disabled || (typeof creatorButtonProps === 'object' && creatorButtonProps.disabled) || (defaultItem === undefined && createItem === undefined)}
       onclick={() => add()}
     >
       <Plus class="h-4 w-4" />
-      {addButtonLabel ?? (i18n.t('common.add', undefined) ?? '添加一项')}
+      {(typeof creatorButtonProps === 'object' ? creatorButtonProps.creatorButtonText : undefined) ?? addButtonLabel ?? (i18n.t('common.add', undefined) ?? '添加一项')}
     </Button>
   {/if}
 </div>

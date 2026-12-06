@@ -1,4 +1,4 @@
-import { getContext, onDestroy, setContext } from 'svelte';
+import { getContext, onDestroy, setContext, type Snippet } from 'svelte';
 
 export type NotificationTone = 'info' | 'success' | 'warning' | 'danger';
 export type NotificationPlacement = 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';
@@ -7,14 +7,17 @@ export type NotificationPosition = NotificationPlacement | 'topRight' | 'topLeft
 export interface NotificationOptions {
   key?: string;
   id?: string;
-  title: string;
-  description?: string;
-  content?: string;
+  title: string | Snippet;
+  description?: string | Snippet;
+  content?: string | Snippet;
+  icon?: Snippet;
+  btn?: Snippet<[() => void]>;
   tone?: NotificationTone;
   type?: NotificationTone;
   placement?: NotificationPlacement;
   position?: NotificationPosition;
   duration?: number;
+  pauseOnHover?: boolean;
   actionLabel?: string;
   onAction?: () => void;
 }
@@ -24,19 +27,23 @@ export interface NotificationRecord extends Omit<NotificationOptions, 'id'> {
   tone: NotificationTone;
   placement: NotificationPlacement;
   duration: number;
+  pauseOnHover: boolean;
 }
 
 export interface NotificationController {
   readonly items: NotificationRecord[];
   open(options: NotificationOptions): number;
+  update(idOrKey: number | string, patch: Partial<NotificationOptions>): void;
+  pauseTimer(id: number): void;
+  resumeTimer(id: number): void;
   close(id: number): void;
   closeByKey(key: string): void;
   clear(): void;
-  info(title: string, description?: string, options?: Omit<NotificationOptions, 'title' | 'description' | 'tone'>): number;
-  success(title: string, description?: string, options?: Omit<NotificationOptions, 'title' | 'description' | 'tone'>): number;
-  warning(title: string, description?: string, options?: Omit<NotificationOptions, 'title' | 'description' | 'tone'>): number;
-  danger(title: string, description?: string, options?: Omit<NotificationOptions, 'title' | 'description' | 'tone'>): number;
-  error(title: string, description?: string, options?: Omit<NotificationOptions, 'title' | 'description' | 'tone'>): number;
+  info(title: string | Snippet, description?: string | Snippet, options?: Omit<NotificationOptions, 'title' | 'description' | 'tone'>): number;
+  success(title: string | Snippet, description?: string | Snippet, options?: Omit<NotificationOptions, 'title' | 'description' | 'tone'>): number;
+  warning(title: string | Snippet, description?: string | Snippet, options?: Omit<NotificationOptions, 'title' | 'description' | 'tone'>): number;
+  danger(title: string | Snippet, description?: string | Snippet, options?: Omit<NotificationOptions, 'title' | 'description' | 'tone'>): number;
+  error(title: string | Snippet, description?: string | Snippet, options?: Omit<NotificationOptions, 'title' | 'description' | 'tone'>): number;
 }
 
 type ToneOptions = Omit<NotificationOptions, 'title' | 'description' | 'tone'>;
@@ -63,9 +70,31 @@ export function createNotificationController(): NotificationController {
     items = [];
   }
 
-  function open(options: NotificationOptions): number {
-    const key = options.key ?? options.id;
-    if (key) closeByKey(key);
+  function scheduleClose(id: number, duration: number): void {
+    const prev = timers.get(id);
+    if (prev) clearTimeout(prev);
+    timers.delete(id);
+    if (duration > 0) {
+      timers.set(id, setTimeout(() => close(id), duration));
+    }
+  }
+
+  function pauseTimer(id: number): void {
+    const timer = timers.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      timers.delete(id);
+    }
+  }
+
+  function resumeTimer(id: number): void {
+    const found = items.find((entry) => entry.id === id);
+    if (found && found.pauseOnHover && found.duration > 0) {
+      scheduleClose(found.id, found.duration);
+    }
+  }
+
+  function resolvePlacement(options: Partial<NotificationOptions>): NotificationPlacement {
     const placementMap: Record<string, NotificationPlacement> = {
       topRight: 'top-right',
       topLeft: 'top-left',
@@ -76,7 +105,13 @@ export function createNotificationController(): NotificationController {
       'bottom-right': 'bottom-right',
       'bottom-left': 'bottom-left',
     };
-    const resolvedPlacement = placementMap[options.placement ?? options.position ?? 'top-right'] ?? 'top-right';
+    return placementMap[options.placement ?? options.position ?? 'top-right'] ?? 'top-right';
+  }
+
+  function open(options: NotificationOptions): number {
+    const key = options.key ?? options.id;
+    if (key) closeByKey(key);
+    const resolvedPlacement = resolvePlacement(options);
     const resolvedDescription = options.description ?? options.content;
     const resolvedTone = options.tone ?? options.type ?? 'info';
 
@@ -88,22 +123,45 @@ export function createNotificationController(): NotificationController {
       tone: resolvedTone,
       placement: resolvedPlacement,
       duration: options.duration ?? 3000,
+      pauseOnHover: options.pauseOnHover ?? true,
     };
     items = [...items, item];
-    if (item.duration > 0) {
-      timers.set(item.id, setTimeout(() => close(item.id), item.duration));
-    }
+    scheduleClose(item.id, item.duration);
     return item.id;
   }
 
+  function update(idOrKey: number | string, patch: Partial<NotificationOptions>): void {
+    items = items.map((entry) => {
+      const matched = typeof idOrKey === 'number' ? entry.id === idOrKey : entry.key === idOrKey;
+      if (!matched) return entry;
+      const next: NotificationRecord = {
+        ...entry,
+        ...patch,
+        id: entry.id,
+        tone: patch.tone ?? patch.type ?? entry.tone,
+        placement: patch.placement || patch.position ? resolvePlacement(patch) : entry.placement,
+        duration: patch.duration ?? entry.duration,
+        pauseOnHover: patch.pauseOnHover ?? entry.pauseOnHover,
+      };
+      if (patch.content !== undefined && patch.description === undefined) {
+        next.description = patch.content;
+      }
+      scheduleClose(next.id, next.duration);
+      return next;
+    });
+  }
+
   function withTone(tone: NotificationTone) {
-    return (title: string, description?: string, options?: ToneOptions) =>
+    return (title: string | Snippet, description?: string | Snippet, options?: ToneOptions) =>
       open({ ...options, title, ...(description ? { description } : {}), tone });
   }
 
   return {
     get items() { return items; },
     open,
+    update,
+    pauseTimer,
+    resumeTimer,
     close,
     closeByKey,
     clear,
@@ -190,6 +248,9 @@ export function clearNotifications(): void {
 export const notification: NotificationController = {
   get items() { return activeController().items; },
   open: (options) => activeController().open(options),
+  update: (idOrKey, patch) => activeController().update(idOrKey, patch),
+  pauseTimer: (id) => activeController().pauseTimer(id),
+  resumeTimer: (id) => activeController().resumeTimer(id),
   close: (id) => activeController().close(id),
   closeByKey: (key) => activeController().closeByKey(key),
   clear: () => activeController().clear(),

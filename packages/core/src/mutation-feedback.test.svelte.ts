@@ -6,7 +6,7 @@ import { defineResource } from './resource-contract';
 import { resetContext } from './context.svelte';
 import { getToastQueue, resetToast } from './toast.svelte';
 import { HttpError, type AuditLogProvider, type AuthProvider, type DataProvider, type LiveProvider, type NotificationProvider, type ResourceDefinition } from './index';
-import Host from './mutation-feedback.test-host.svelte';
+import Host from './__fixtures__/mutation-feedback.test-host.svelte';
 import type { FeedbackOperation, FeedbackState } from './mutation-feedback.test.types';
 import ts from 'typescript';
 import { svelte2tsx } from 'svelte2tsx';
@@ -35,7 +35,7 @@ it('typechecks the changed hooks, notification fixtures and false-only options',
   const targets = ['create-hooks.svelte.ts', 'update-many-hooks.svelte.ts', 'delete-many-hooks.svelte.ts',
     'mutation-feedback.test.svelte.ts'].map(name => resolve(directory, name));
   const virtual = new Map(['mutation-feedback.test-host.svelte', 'mutation-feedback.test-probe.svelte'].map(name => {
-    const filename = resolve(directory, name);
+    const filename = resolve(directory, '__fixtures__', name);
     return [`${filename}.tsx`, svelte2tsx(readFileSync(filename, 'utf8'), { filename, isTsFile: true, mode: 'ts' }).code];
   }));
   const negative = resolve(directory, 'mutation-feedback.test.virtual.ts');

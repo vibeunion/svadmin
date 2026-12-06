@@ -6,7 +6,7 @@ import { flushSync, mount, unmount, type ComponentProps } from 'svelte';
 import { defineResource } from './resource-contract';
 import { resetContext } from './context.svelte';
 import type { DataProvider } from './types';
-import Host from './query-source.test-host.svelte';
+import Host from './__fixtures__/query-source.test-host.svelte';
 
 const clients: QueryClient[] = [];
 const contract = defineResource('posts', {

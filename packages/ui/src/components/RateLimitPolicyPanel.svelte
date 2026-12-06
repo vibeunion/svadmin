@@ -104,13 +104,13 @@
 </script>
 
 <div
-  class="relative rounded-xl border border-border bg-card p-6 shadow-lg transition-all"
+  class="relative rounded-md border border-border bg-card p-6 shadow-lg transition-all"
   data-svadmin-component="RateLimitPolicyPanel"
 >
   <!-- Header Banner -->
   <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-border">
     <div class="flex items-center gap-3">
-      <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/20">
+      <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary border border-primary/20">
         <Activity class="h-6 w-6" />
       </div>
       <div>
@@ -216,7 +216,7 @@
 
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     <!-- Left Section: Token Bucket Rate Limiting -->
-    <div class="space-y-4 rounded-xl border border-border bg-card p-5">
+    <div class="space-y-4 rounded-md border border-border bg-card p-5">
       <div class="flex items-center gap-2 text-sm font-semibold text-foreground border-b border-border pb-3">
         <Gauge class="h-4 w-4 text-primary" />
         <span>令牌桶速率限制 (Token Bucket Rate Limiting)</span>
@@ -284,7 +284,7 @@
     </div>
 
     <!-- Right Section: Circuit Breaker Parameters & Fallback -->
-    <div class="space-y-4 rounded-xl border border-border bg-card p-5">
+    <div class="space-y-4 rounded-md border border-border bg-card p-5">
       <div class="flex items-center gap-2 text-sm font-semibold text-foreground border-b border-border pb-3">
         <ServerCrash class="h-4 w-4 text-destructive" />
         <span>熔断器阈值与降级兜底策略</span>

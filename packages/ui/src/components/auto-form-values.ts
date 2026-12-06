@@ -1,0 +1,100 @@
+import type { FieldDefinition } from '@svadmin/core';
+
+export type SchemaFormLayoutType =
+  | 'Form'
+  | 'ModalForm'
+  | 'DrawerForm'
+  | 'QueryFilter'
+  | 'LightFilter'
+  | 'StepsForm';
+
+const focusableFieldSelector = [
+  'input:not([type="hidden"])',
+  'textarea',
+  'select',
+  'button',
+  '[tabindex]',
+].join(', ');
+
+const richTextFieldSelector = '[contenteditable="true"][role="textbox"]';
+
+export function isActionableControl(element: HTMLElement): boolean {
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    if (!(parent instanceof HTMLFieldSetElement) || !parent.disabled) continue;
+    const legend = Array.from(parent.children).find((child) => child instanceof HTMLLegendElement);
+    if (!legend?.contains(element)) return false;
+  }
+  return !element.hasAttribute('disabled')
+    && !element.matches('input[type="hidden"]')
+    && !element.matches(':disabled')
+    && !element.closest('[hidden], [inert], [aria-disabled="true"]');
+}
+
+export function focusFirstActionableControl(
+  field: Element,
+  definition?: FieldDefinition,
+  useRichText = true,
+): boolean {
+  if (useRichText && definition?.type === 'richtext') {
+    const richText = field.querySelector<HTMLElement>(richTextFieldSelector);
+    if (richText && isActionableControl(richText)) {
+      richText.focus();
+      if (document.activeElement === richText) return true;
+    }
+  }
+  const candidates = field.querySelectorAll<HTMLElement>(focusableFieldSelector);
+  for (const candidate of candidates) {
+    if (!isActionableControl(candidate)) continue;
+    candidate.focus();
+    if (document.activeElement === candidate) return true;
+  }
+  return false;
+}
+
+export function scrollFieldIntoView(element: HTMLElement): void {
+  if (typeof element.scrollIntoView === 'function') {
+    element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+/** 回显阶段先按字段级 `convertValue` 处理，再执行表单级 `convertValues`。 */
+export function applyConvertValues(
+  fields: readonly FieldDefinition[],
+  values: Record<string, unknown>,
+  formConvert?: (values: Record<string, unknown>) => Record<string, unknown>,
+): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...values };
+  for (const field of fields) {
+    if (field.convertValue && Object.prototype.hasOwnProperty.call(next, field.key)) {
+      next[field.key] = field.convertValue(next[field.key], next);
+    }
+  }
+  return formConvert ? formConvert(next) : next;
+}
+
+/** 提交阶段先按字段级 `transform` 处理，再执行表单级 `transformValues`。 */
+export function applyTransformValues(
+  fields: readonly FieldDefinition[],
+  values: Record<string, unknown>,
+  formTransform?: (values: Record<string, unknown>) => Record<string, unknown>,
+): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...values };
+  for (const field of fields) {
+    if (field.transform && Object.prototype.hasOwnProperty.call(next, field.key)) {
+      next[field.key] = field.transform(next[field.key], next);
+    }
+  }
+  return formTransform ? formTransform(next) : next;
+}
+
+export function formLayoutStyle(labelWidth?: number | string, labelCol?: number): string | undefined {
+  if (labelWidth !== undefined && labelWidth !== '') {
+    const cssWidth = typeof labelWidth === 'number' ? `${labelWidth}px` : String(labelWidth);
+    return `--svadmin-form-label-width:${cssWidth}`;
+  }
+  if (labelCol !== undefined && labelCol > 0 && labelCol <= 24) {
+    const pct = Math.round((labelCol / 24) * 10000) / 100;
+    return `--svadmin-form-label-width:${pct}%`;
+  }
+  return undefined;
+}

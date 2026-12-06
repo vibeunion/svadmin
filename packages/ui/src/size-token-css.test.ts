@@ -7,7 +7,13 @@ import postcss from 'postcss';
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const read = (path: string) => readFileSync(join(currentDir, path), 'utf8');
 
-const appCss = read('app.css');
+const appCss = [
+  'app.css',
+  'styles/tokens.css',
+  'styles/base.css',
+  'styles/primitives.css',
+  'styles/legacy-components.css',
+].map(read).join('\n');
 const recipes = read('recipes.ts');
 const shellComponent = read('components/AppShellPage.svelte');
 const pageSectionComponent = read('components/content/PageSection.svelte');

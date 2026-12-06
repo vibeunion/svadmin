@@ -76,14 +76,14 @@
 <div
   data-svadmin-component="TenantQuotasMatrix"
   class={cn(
-    'w-full rounded-2xl border border-border bg-card text-card-foreground shadow-xs p-6 space-y-4 flex flex-col text-xs',
+    'w-full rounded-md border border-border bg-card text-card-foreground shadow-xs p-6 space-y-4 flex flex-col text-xs',
     className,
   )}
 >
   <!-- Header Bar -->
   <div class="flex items-center justify-between border-b border-border/70 pb-4">
     <div class="flex items-center gap-2.5">
-      <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/20">
+      <div class="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary border border-primary/20">
         <PieChart class="h-5 w-5" />
       </div>
       <div>
@@ -105,7 +105,7 @@
     {#each enrichedQuotas as quota (quota.id)}
       <div
         class={cn(
-          'relative flex flex-col justify-between p-4 rounded-xl border transition-all bg-card shadow-2xs space-y-3',
+          'relative flex flex-col justify-between p-4 rounded-md border transition-all bg-card shadow-2xs space-y-3',
           quota.isExhausted
             ? 'border-destructive/60 ring-2 ring-destructive/20 bg-destructive/5'
             : quota.isNearLimit
@@ -191,9 +191,9 @@
     aria-label="Quota Exhausted"
     class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm"
   >
-    <div class="w-full max-w-md rounded-2xl border border-destructive/40 bg-card p-6 shadow-2xl text-xs space-y-3">
+    <div class="w-full max-w-md rounded-md border border-destructive/40 bg-card p-6 shadow-2xl text-xs space-y-3">
       <div class="flex items-start gap-3">
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-destructive/15 text-destructive border border-destructive/20 shrink-0">
+        <div class="flex h-10 w-10 items-center justify-center rounded-md bg-destructive/15 text-destructive border border-destructive/20 shrink-0">
           <AlertTriangle class="h-5 w-5" />
         </div>
         <div class="flex-1">

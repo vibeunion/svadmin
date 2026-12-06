@@ -2,12 +2,17 @@
   import type { Snippet } from 'svelte';
   import { untrack } from 'svelte';
   import { cn } from '../utils.js';
+  import { useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
+  import { componentText } from './component-messages.js';
 
   export interface TourStep {
-    target?: string;
+    target?: string | (() => HTMLElement | null);
     title: string;
     description?: string;
     placement?: 'top' | 'bottom' | 'left' | 'right' | 'auto';
+    type?: 'default' | 'primary';
+    cover?: Snippet;
   }
 
   interface Props {
@@ -18,6 +23,7 @@
     current?: number;
     defaultCurrent?: number;
     mask?: boolean;
+    type?: 'default' | 'primary';
     title?: string;
     nextText?: string;
     previousText?: string;
@@ -42,11 +48,12 @@
     current = $bindable(0),
     defaultCurrent,
     mask = true,
+    type = 'default',
     title = 'Guided tour',
-    nextText = 'Next',
-    previousText = 'Back',
-    finishText = 'Done',
-    skipText = 'Skip',
+    nextText,
+    previousText,
+    finishText,
+    skipText,
     storageKey,
     onFinish,
     onfinish,
@@ -57,6 +64,15 @@
     class: className = '',
     children,
   }: Props = $props();
+
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const configActive = hasComponentConfig();
+  const activeLocale = $derived(configActive ? config.locale : i18n.locale);
+  const resolvedSkipText = $derived(skipText ?? componentText(i18n, activeLocale, 'common.skip', config.localeMessages));
+  const resolvedPrevText = $derived(previousText ?? componentText(i18n, activeLocale, 'common.previous', config.localeMessages));
+  const resolvedNextText = $derived(nextText ?? componentText(i18n, activeLocale, 'common.next', config.localeMessages));
+  const resolvedFinishText = $derived(finishText ?? componentText(i18n, activeLocale, 'common.finish', config.localeMessages));
 
   const emitStepChange = (index: number): void => {
     onstepchange?.(index);
@@ -92,20 +108,29 @@
     }
   });
 
+  const uid = $props.id();
   let panel = $state<HTMLElement | null>(null);
   let rect = $state<{ top: number; left: number; width: number; height: number } | null>(null);
-  const maskId = `svadmin-tour-mask-${Math.random().toString(36).slice(2, 8)}`;
+  const maskId = `svadmin-tour-mask-${uid}`;
 
   const step = $derived(steps[Math.max(0, Math.min(current, steps.length - 1))]);
   const last = $derived(current >= steps.length - 1);
+  const effectiveType = $derived(step?.type ?? type);
+
+  function resolveStepTarget(target: TourStep['target']): HTMLElement | null {
+    if (!target) return null;
+    if (typeof target === 'function') return target();
+    const el = document.querySelector(target);
+    return el instanceof HTMLElement ? el : null;
+  }
 
   function measure(): void {
     if (!open || !step?.target) {
       rect = null;
       return;
     }
-    const target = document.querySelector(step.target);
-    if (!(target instanceof HTMLElement)) {
+    const target = resolveStepTarget(step.target);
+    if (!target) {
       rect = null;
       return;
     }
@@ -117,12 +142,13 @@
     if (!rect) return '';
     const gap = 12;
     const width = Math.min(320, window.innerWidth - 24);
+    const panelHeight = panel?.offsetHeight || 180;
     let top = rect.top + rect.height + gap;
     let left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
     const placement = step?.placement ?? 'auto';
 
     if (placement === 'top') {
-      top = rect.top - gap - 160;
+      top = rect.top - gap - panelHeight;
     } else if (placement === 'left') {
       left = Math.max(12, rect.left - width - gap);
       top = rect.top;
@@ -131,9 +157,15 @@
       top = rect.top;
     } else if (placement === 'bottom') {
       top = rect.top + rect.height + gap;
+    } else {
+      const spaceBelow = window.innerHeight - (rect.top + rect.height + gap);
+      const spaceAbove = rect.top - gap;
+      if (spaceBelow < panelHeight && spaceAbove > spaceBelow) {
+        top = rect.top - gap - panelHeight;
+      }
     }
 
-    const maxTop = Math.max(12, window.innerHeight - 200);
+    const maxTop = Math.max(12, window.innerHeight - panelHeight - 12);
     top = Math.max(12, Math.min(top, maxTop));
     return `top:${top}px;left:${left}px;width:${width}px`;
   }
@@ -206,11 +238,14 @@
 
   $effect(() => {
     if (!open) return;
+    const activeTargetSpec = step?.target;
+    const _stepIdx = current;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     untrack(() => {
-      const target = step?.target ? document.querySelector(step.target) : null;
+      void _stepIdx;
+      const target = resolveStepTarget(activeTargetSpec);
       target?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
       measure();
       panel?.focus();
@@ -227,7 +262,7 @@
 </script>
 
 {#if open}
-  <div data-svadmin-component="TourGuide" data-targeted={rect ? 'true' : 'false'} data-mask={mask} class={cn('svadmin-tour', className)}>
+  <div data-svadmin-component="TourGuide" data-targeted={rect ? 'true' : 'false'} data-mask={mask} data-tour-type={effectiveType} class={cn('svadmin-tour', className)}>
     <!-- Background dismissal trigger to block click-through -->
     {#if mask}
       <button type="button" tabindex="-1" class="svadmin-tour__dismiss" aria-label={skipText} onclick={close}></button>
@@ -272,6 +307,7 @@
     <div
       bind:this={panel}
       class="svadmin-tour__panel"
+      data-tour-type={effectiveType}
       role="dialog"
       aria-modal="true"
       aria-labelledby="svadmin-tour-title"
@@ -289,14 +325,17 @@
         <h2 id="svadmin-tour-title">{step?.title}</h2>
         {#if step?.description}<p class="svadmin-tour__description">{step.description}</p>{/if}
       </header>
+      {#if step?.cover}
+        <div class="svadmin-tour__cover">{@render step.cover()}</div>
+      {/if}
       {#if children && step}
         <div class="svadmin-tour__content">{@render children(step, current)}</div>
       {/if}
       <footer class="svadmin-tour__footer">
-        <button type="button" class="svadmin-tour__button" onclick={close}>{skipText}</button>
+        <button type="button" class="svadmin-tour__button" onclick={close}>{resolvedSkipText}</button>
         <div class="svadmin-tour__actions">
-          <button type="button" class="svadmin-tour__button" disabled={current === 0} onclick={() => move(-1)}>{previousText}</button>
-          <button type="button" class="svadmin-tour__button is-primary" onclick={() => (last ? finish() : move(1))}>{last ? finishText : nextText}</button>
+          <button type="button" class="svadmin-tour__button" disabled={current === 0} onclick={() => move(-1)}>{resolvedPrevText}</button>
+          <button type="button" class="svadmin-tour__button is-primary" onclick={() => (last ? finish() : move(1))}>{last ? resolvedFinishText : resolvedNextText}</button>
         </div>
       </footer>
     </div>
@@ -336,5 +375,24 @@
   .svadmin-tour__button { min-height: var(--svadmin-control-h-sm); padding-inline: var(--svadmin-space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--background); color: var(--foreground); font-size: var(--svadmin-text-label); cursor: pointer; }
   .svadmin-tour__button:disabled { opacity: 0.45; cursor: not-allowed; }
   .svadmin-tour__button.is-primary { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
+  .svadmin-tour__panel[data-tour-type='primary'] {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  .svadmin-tour__panel[data-tour-type='primary'] .svadmin-tour__eyebrow,
+  .svadmin-tour__panel[data-tour-type='primary'] .svadmin-tour__description {
+    color: color-mix(in srgb, var(--primary-foreground) 85%, transparent);
+  }
+  .svadmin-tour__panel[data-tour-type='primary'] .svadmin-tour__button {
+    border-color: color-mix(in srgb, var(--primary-foreground) 35%, transparent);
+    background: transparent;
+    color: var(--primary-foreground);
+  }
+  .svadmin-tour__panel[data-tour-type='primary'] .svadmin-tour__button.is-primary {
+    border-color: var(--primary-foreground);
+    background: var(--primary-foreground);
+    color: var(--primary);
+  }
   .svadmin-tour__button:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
 </style>

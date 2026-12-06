@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import type { FieldDefinition, CrudOperator } from '@svadmin/core';
+  import { valueEnumToOptions, type FieldDefinition, type CrudOperator } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
   import * as Popover from './ui/popover/index.js';
   import { Button } from './ui/button/index.js';
@@ -31,6 +31,9 @@
   let filterVal = $state<string>(untrack(() => String(currentValue ?? '')));
 
   const hasActiveFilter = $derived(currentValue !== undefined && String(currentValue).trim().length > 0);
+  const selectOptions = $derived(
+    field.options ?? (field.valueEnum ? valueEnumToOptions(field.valueEnum) : undefined),
+  );
 
   const applicableOperators = $derived.by(() => {
     switch (field.type) {
@@ -119,14 +122,14 @@
 
       <div class="space-y-1">
         <label class="block text-[11px] text-muted-foreground" for="header_filter_val_{field.key}">{i18n.t('headerFilter.value')}</label>
-        {#if field.type === 'select' && field.options}
+        {#if (field.type === 'select' || field.valueEnum) && selectOptions}
           <select data-size="compact"
             id="header_filter_val_{field.key}"
             bind:value={filterVal}
             class="svadmin-select h-7.5 w-full"
           >
             <option value="">{i18n.t('common.all')}</option>
-            {#each field.options as opt (opt.value)}
+            {#each selectOptions as opt (opt.value)}
               <option value={String(opt.value)}>{opt.label}</option>
             {/each}
           </select>

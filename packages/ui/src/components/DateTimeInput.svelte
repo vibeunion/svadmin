@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Input } from './ui/input/index.js';
+  import type { ControlVariant } from './component-config.js';
   import { cn } from '../utils.js';
   import { useTranslation } from '@svadmin/core/i18n';
   import { civilDateTimeToInstant, parseDateTimeInstant, formatCivilDateTime, type DateTimeValueMode, type DateTimeDisambiguation } from '@svadmin/core/date-time';
@@ -26,6 +27,7 @@
     ariaLabel?: string | undefined;
     size?: 'mini' | 'small' | 'default' | 'large' | undefined;
     status?: 'error' | 'warning' | 'normal' | undefined;
+    variant?: ControlVariant | undefined;
     class?: string | undefined;
     defaultValue?: string | null | undefined;
     onChange?: ((value: string | null) => void) | undefined;
@@ -54,6 +56,7 @@
     ariaLabel,
     size = 'default',
     status,
+    variant,
     class: className = '',
     onChange,
     onchange,
@@ -144,6 +147,7 @@
     {required}
     {size}
     {status}
+    variant={variant}
     aria-invalid={invalid || policyInvalid || undefined}
     aria-describedby={describedby}
     aria-label={ariaLabel}

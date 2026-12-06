@@ -110,14 +110,14 @@
 <div
   data-svadmin-component="RolePermissionComparator"
   class={cn(
-    'w-full rounded-2xl border border-border bg-card text-card-foreground shadow-xs p-6 space-y-4 flex flex-col text-xs',
+    'w-full rounded-md border border-border bg-card text-card-foreground shadow-xs p-6 space-y-4 flex flex-col text-xs',
     className,
   )}
 >
   <!-- Header Bar -->
   <div class="flex items-center justify-between border-b border-border/70 pb-4">
     <div class="flex items-center gap-2.5">
-      <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-destructive/10 text-destructive border border-destructive/20">
+      <div class="flex h-9 w-9 items-center justify-center rounded-md bg-destructive/10 text-destructive border border-destructive/20">
         <ShieldAlert class="h-5 w-5" />
       </div>
       <div>
@@ -139,7 +139,7 @@
 
   <!-- High Risk Escalation Warning -->
   {#if highRiskChanges.length > 0}
-    <div role="alert" class="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-3.5 text-destructive text-xs">
+    <div role="alert" class="flex items-start gap-3 rounded-md border border-destructive/30 bg-destructive/10 p-3.5 text-destructive text-xs">
       <AlertOctagon class="h-5 w-5 shrink-0 mt-0.5" />
       <div class="space-y-1">
         <div class="font-bold">{chinese ? '高危越权/特权提权预警 (Privilege Escalation Alert)' : 'High Risk Permission Escalation Detected'}</div>
@@ -153,7 +153,7 @@
   {/if}
 
   <!-- Differences Table -->
-  <div class="rounded-xl border border-border overflow-hidden">
+  <div class="rounded-md border border-border overflow-hidden">
     <table class="w-full text-left text-xs border-collapse">
       <thead class="bg-muted/40 border-b border-border text-muted-foreground font-semibold">
         <tr>
@@ -240,7 +240,7 @@
   </div>
 
   <!-- Mandatory Ticket & Commit Footer -->
-  <div class="flex flex-wrap items-center justify-between gap-4 border-t border-border/70 pt-4 bg-muted/10 p-3 rounded-xl">
+  <div class="flex flex-wrap items-center justify-between gap-4 border-t border-border/70 pt-4 bg-muted/10 p-3 rounded-md">
     <div class="flex items-center gap-2 flex-1 min-w-64">
       <label for="approval-ticket-input" class="font-bold text-foreground whitespace-nowrap">
         {chinese ? '审批工单号 (必填) *' : 'Approval Ticket *'}

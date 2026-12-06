@@ -1,7 +1,19 @@
 <script lang="ts">
-  import { untrack, type Snippet } from 'svelte';
+  import { setContext, untrack, type Snippet } from 'svelte';
   import { ChevronRight, HelpCircle, Loader2 } from '@lucide/svelte';
   import { cn } from '../utils.js';
+  import { useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
+  import { componentText } from './component-messages.js';
+
+  export interface ProCardColSpanBreakpoints {
+    xs?: number | string;
+    sm?: number | string;
+    md?: number | string;
+    lg?: number | string;
+    xl?: number | string;
+    xxl?: number | string;
+  }
 
   export interface ProCardTab {
     key: string;
@@ -28,6 +40,8 @@
     bodyStyle?: string;
     /** Whether the card has an outer border */
     bordered?: boolean;
+    /** Whether header divider border is rendered explicitly */
+    headerBordered?: boolean;
     /** Whether the card elevates on hover */
     hoverable?: boolean;
     /** Ghost mode: removes background, border, and padding for seamless grid nesting */
@@ -52,6 +66,18 @@
     size?: 'default' | 'small';
     /** Loading indicator */
     loading?: boolean;
+    /** 24-grid column span (number, fraction/px/percent string, or responsive breakpoints) */
+    colSpan?: number | string | ProCardColSpanBreakpoints;
+    /** Inner gutter between child cards (px or [horizontal, vertical]) */
+    gutter?: number | [number, number];
+    /** Flex direction when acting as a group container */
+    direction?: 'row' | 'column';
+    /** Content alignment layout */
+    layout?: 'default' | 'center';
+    /** Selectable checked state */
+    checked?: boolean;
+    /** Callback when selectable checked state toggles */
+    oncheckedchange?: (checked: boolean) => void;
     /** Additional class names for header */
     headerClass?: string;
     /** Additional class names for card body */
@@ -73,6 +99,7 @@
     headerStyle,
     bodyStyle,
     bordered = true,
+    headerBordered = false,
     hoverable = false,
     ghost = false,
     collapsible = false,
@@ -85,6 +112,12 @@
     ontabchange,
     size = 'default',
     loading = false,
+    colSpan,
+    gutter,
+    direction = 'column',
+    layout = 'default',
+    checked,
+    oncheckedchange,
     headerClass = '',
     bodyClass = '',
     class: className = '',
@@ -92,11 +125,17 @@
     ...restProps
   }: ProCardProps = $props();
 
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const loadingLabel = $derived(componentText(i18n, hasComponentConfig() ? config.locale : i18n.locale, 'common.loading', config.localeMessages));
+
   let internalCollapsed = $state(untrack(() => defaultCollapsed));
   const isCollapsed = $derived(collapsed !== undefined ? collapsed : internalCollapsed);
 
   let internalActiveTab = $state(untrack(() => activeTabKey ?? tabs?.[0]?.key));
   const currentTab = $derived(activeTabKey !== undefined ? activeTabKey : internalActiveTab);
+
+  setContext('svadmin-procard-tabs', () => currentTab);
 
   function toggleCollapse() {
     if (!collapsible) return;
@@ -119,21 +158,81 @@
   const hasHeader = $derived(
     Boolean(title || subTitle || tooltip || extra || collapsible || (tabs && tabs.length > 0))
   );
+
+  const isScalarColSpan = $derived(typeof colSpan === 'number' || typeof colSpan === 'string');
+
+  const responsiveColSpanCss = $derived.by(() => {
+    if (colSpan === undefined || isScalarColSpan) return '';
+    const bp = colSpan as ProCardColSpanBreakpoints;
+    const formatBp = (val: number | string | undefined): string | undefined => {
+      if (val === undefined) return undefined;
+      if (typeof val === 'number') return `span ${Math.max(1, Math.min(24, val))} / span ${Math.max(1, Math.min(24, val))}`;
+      return undefined;
+    };
+    const xs = formatBp(bp.xs);
+    const sm = formatBp(bp.sm) ?? xs;
+    const md = formatBp(bp.md) ?? sm;
+    const lg = formatBp(bp.lg) ?? md;
+    const xl = formatBp(bp.xl) ?? lg;
+    const xxl = formatBp(bp.xxl) ?? xl;
+    return [
+      xs ? `--procard-col-xs:${xs}` : '',
+      sm ? `--procard-col-sm:${sm}` : '',
+      md ? `--procard-col-md:${md}` : '',
+      lg ? `--procard-col-lg:${lg}` : '',
+      xl ? `--procard-col-xl:${xl}` : '',
+      xxl ? `--procard-col-xxl:${xxl}` : '',
+    ].filter(Boolean).join(';');
+  });
+
+  const resolvedColSpan = $derived.by(() => {
+    if (colSpan === undefined) return undefined;
+    if (typeof colSpan === 'number' || typeof colSpan === 'string') return colSpan;
+    return colSpan.lg ?? colSpan.md ?? colSpan.sm ?? colSpan.xl ?? colSpan.xxl ?? colSpan.xs;
+  });
+
+  const colSpanStyle = $derived.by(() => {
+    if (colSpan === undefined) return '';
+    if (!isScalarColSpan) return responsiveColSpanCss ? `${responsiveColSpanCss};` : '';
+    if (typeof resolvedColSpan === 'number') {
+      return `grid-column: span ${Math.max(1, Math.min(24, resolvedColSpan))} / span ${Math.max(1, Math.min(24, resolvedColSpan))};`;
+    }
+    if (typeof resolvedColSpan === 'string' && resolvedColSpan.endsWith('%')) {
+      return `flex: 0 0 ${resolvedColSpan}; max-width: ${resolvedColSpan};`;
+    }
+    return `width: ${resolvedColSpan}; flex-shrink: 0;`;
+  });
+
+  const resolvedGutterStyle = $derived.by(() => {
+    if (gutter === undefined) return '';
+    const [gx, gy] = Array.isArray(gutter) ? gutter : [gutter, gutter];
+    return `gap: ${gy}px ${gx}px;`;
+  });
 </script>
 
 <div
   data-svadmin-component="ProCard"
   data-ghost={ghost}
   data-collapsed={isCollapsed}
+  data-header-bordered={headerBordered ? 'true' : undefined}
+  data-layout={layout}
+  data-checked={checked ? 'true' : undefined}
   data-size={size}
+  data-col-span={resolvedColSpan === undefined ? undefined : String(resolvedColSpan)}
+  data-responsive-span={!isScalarColSpan && colSpan !== undefined ? 'true' : undefined}
+  data-direction={direction}
+  style={`${colSpanStyle}${restProps.style ?? ''}`}
+  onclick={checked !== undefined && oncheckedchange ? () => oncheckedchange(!checked) : undefined}
   class={cn(
     'relative flex flex-col transition-all duration-200',
+    !isScalarColSpan && colSpan !== undefined && 'svadmin-procard-responsive-span',
     ghost
       ? 'bg-transparent border-0 shadow-none'
       : cn(
           'bg-card text-card-foreground rounded-[4px]',
           bordered && 'border border-border',
-          hoverable && 'hover:shadow-md hover:border-primary/40 cursor-pointer'
+          hoverable && 'hover:shadow-md hover:border-primary/40 cursor-pointer',
+          checked && 'border-primary ring-2 ring-primary/20 bg-primary/5',
         ),
     className
   )}
@@ -142,7 +241,7 @@
   {#if loading}
     <div
       role="status"
-      aria-label="Loading"
+      aria-label={loadingLabel}
       class="absolute inset-0 z-20 flex items-center justify-center bg-card/60 backdrop-blur-[1px] rounded-[4px]"
     >
       <Loader2 class="h-6 w-6 animate-spin text-primary" />
@@ -267,9 +366,11 @@
         ghost ? '' : (size === 'small' ? 'p-3' : 'p-4'),
         split === 'vertical' && 'flex flex-row divide-x divide-border',
         split === 'horizontal' && 'flex flex-col divide-y divide-border',
+        layout === 'center' && 'flex flex-col items-center justify-center text-center',
+        direction === 'row' && !split && layout !== 'center' && 'grid grid-cols-1 md:grid-cols-24',
         bodyClass
       )}
-      style={bodyStyle}
+      style={`${resolvedGutterStyle}${bodyStyle ?? ''}`}
     >
       {#if children}
         {@render children()}
@@ -288,3 +389,24 @@
     {/if}
   {/if}
 </div>
+
+<style>
+  .svadmin-procard-responsive-span {
+    grid-column: var(--procard-col-xs, span 24 / span 24);
+  }
+  @media (min-width: 40rem) {
+    .svadmin-procard-responsive-span { grid-column: var(--procard-col-sm, var(--procard-col-xs, span 24 / span 24)); }
+  }
+  @media (min-width: 48rem) {
+    .svadmin-procard-responsive-span { grid-column: var(--procard-col-md, var(--procard-col-sm, span 24 / span 24)); }
+  }
+  @media (min-width: 64rem) {
+    .svadmin-procard-responsive-span { grid-column: var(--procard-col-lg, var(--procard-col-md, span 24 / span 24)); }
+  }
+  @media (min-width: 80rem) {
+    .svadmin-procard-responsive-span { grid-column: var(--procard-col-xl, var(--procard-col-lg, span 24 / span 24)); }
+  }
+  @media (min-width: 96rem) {
+    .svadmin-procard-responsive-span { grid-column: var(--procard-col-xxl, var(--procard-col-xl, span 24 / span 24)); }
+  }
+</style>

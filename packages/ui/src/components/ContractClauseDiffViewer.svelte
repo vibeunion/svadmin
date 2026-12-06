@@ -194,7 +194,7 @@
 
 <div
   class={cn(
-    'flex flex-col rounded-xl border border-border bg-card text-card-foreground shadow-sm overflow-hidden',
+    'flex flex-col rounded-md border border-border bg-card text-card-foreground shadow-sm overflow-hidden',
     className
   )}
   data-svadmin-component="ContractClauseDiffViewer"

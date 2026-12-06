@@ -420,6 +420,10 @@ export interface MenuItem {
   href?: string;
   /** Open in new tab (useful for external links) */
   target?: '_blank' | '_self';
+  /** Badge text or count shown on the right side of the menu item */
+  badge?: string | number;
+  /** Visual variant for the menu badge */
+  badgeVariant?: 'default' | 'secondary' | 'destructive' | 'outline';
   /** Permission check metadata */
   meta?: {
     resource?: string;
@@ -454,18 +458,25 @@ export interface FieldDefinition {
   type: 'text' | 'number' | 'boolean' | 'date' | 'time' | 'datetime' | 'daterange' | 'select' | 'multiselect' | 'tags'
     | 'textarea' | 'richtext' | 'image' | 'images' | 'json' | 'relation' | 'color'
     | 'url' | 'email' | 'phone' | 'currency' | 'percent' | 'file' | 'markdown' | 'password' | 'array'
-    | 'tree-select' | 'treeselect' | 'cascader' | 'transfer' | 'rate' | 'rating' | 'avatar' | 'copy' | 'code';
+    | 'tree-select' | 'treeselect' | 'cascader' | 'transfer' | 'rate' | 'rating' | 'avatar' | 'copy' | 'code'
+    | 'digitRange' | 'segmented' | 'slider' | 'otp' | 'checkbox-group'
+    | 'fromNow' | 'index' | 'indexBorder' | 'progress' | 'second' | 'jsonCode';
   required?: boolean;
   searchable?: boolean;
   sortable?: boolean;
   filterable?: boolean;
   width?: string;
+  ellipsis?: boolean;
+  copyable?: boolean;
+  tooltip?: string;
+  align?: 'left' | 'center' | 'right';
   showInList?: boolean;
   showInForm?: boolean;
   showInCreate?: boolean;
   showInEdit?: boolean;
   showInShow?: boolean;
   options?: { label: string; value: string | number; children?: unknown[]; disabled?: boolean }[];
+  valueEnum?: import('./value-enum').ValueEnumMap;
   treeOptions?: { label: string; value: string | number; children?: unknown[]; disabled?: boolean }[];
   cascaderOptions?: { label: string; value: string | number; children?: unknown[]; disabled?: boolean }[];
   transferData?: { key: string | number; title: string; description?: string; disabled?: boolean }[];
@@ -479,6 +490,7 @@ export interface FieldDefinition {
   step?: number;
   precision?: number;
   currency?: string;
+  otpLength?: number;
   locale?: string;
   scale?: '100' | '1';
   // 日期输入策略与数值上下限分离，不隐式转换时区。
@@ -493,7 +505,10 @@ export interface FieldDefinition {
   // Array support
   subFields?: FieldDefinition[]; // nested fields for array types
   // Validation
-  validate?: (value: unknown) => string | null;
+  validate?: (value: unknown, values?: Record<string, unknown>) => string | null;
+  // Value conversion hooks
+  convertValue?: (value: unknown, values: Record<string, unknown>) => unknown;
+  transform?: (value: unknown, values: Record<string, unknown>) => unknown;
   // Grouping
   group?: string;
   /**

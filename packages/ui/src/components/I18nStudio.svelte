@@ -269,7 +269,7 @@
 </script>
 
 <div
-  class="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 text-foreground shadow-sm"
+  class="flex flex-col gap-4 rounded-md border border-border bg-card p-5 text-foreground shadow-sm"
   data-svadmin-component="I18nStudio"
 >
   <!-- Studio Header -->

@@ -26,6 +26,8 @@ export interface FormLayoutGroup {
   description: string | undefined;
   columns: number;
   fields: FieldDefinition[];
+  collapsible?: boolean | undefined;
+  defaultCollapsed?: boolean | undefined;
 }
 
 /** Map declarative layout spans into a lookup the field renderer can use. */

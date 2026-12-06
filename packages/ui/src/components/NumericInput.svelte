@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Input } from './ui/input/index.js';
+  import type { ControlVariant } from './component-config.js';
   import { cn } from '../utils.js';
   import { useTranslation } from '@svadmin/core/i18n';
   import {
@@ -12,6 +13,7 @@
   } from './numeric-format.js';
 
   export type NumericInputMode = 'number' | 'currency' | 'percent';
+  export type NumericInputControlsMode = 'embed' | 'button';
 
   interface Props {
     value?: number | null | undefined;
@@ -23,9 +25,19 @@
     max?: number | undefined;
     step?: number | undefined;
     precision?: number | undefined;
+    controls?: boolean | undefined;
+    controlsMode?: NumericInputControlsMode | undefined;
+    formatter?: ((value: string) => string) | undefined;
+    parser?: ((displayValue: string) => string) | undefined;
+    prefix?: string | undefined;
+    suffix?: string | undefined;
+    stringMode?: boolean | undefined;
+    stringValue?: string | null | undefined;
+    onstringchange?: ((value: string | null) => void) | undefined;
     id?: string | undefined;
     name?: string | undefined;
     placeholder?: string | undefined;
+    variant?: ControlVariant | undefined;
     disabled?: boolean | undefined;
     required?: boolean | undefined;
     invalid?: boolean | undefined;
@@ -44,9 +56,19 @@
     max,
     step,
     precision,
+    controls = false,
+    controlsMode = 'embed',
+    formatter,
+    parser,
+    prefix,
+    suffix,
+    stringMode = false,
+    stringValue = $bindable(null),
+    onstringchange,
     id,
     name,
     placeholder,
+    variant,
     disabled = false,
     required = false,
     invalid = false,
@@ -74,6 +96,8 @@
   let localeInputElement = $state<HTMLInputElement | null>(null);
   let localeComposing = $state(false);
   let composedText: string | null = null;
+  let customFocused = $state(false);
+  let customDraft = $state<string | null>(null);
 
   const localeBoundaryInvalid = $derived.by(() => {
     if (!localeRequested || value == null) return false;
@@ -119,8 +143,25 @@
       : displayValue,
   );
 
+  const useCustomTextMode = $derived(!localeRequested && (Boolean(formatter) || stringMode));
+  const customRawText = $derived(
+    customDraft !== null
+      ? customDraft
+      : stringMode
+        ? (stringValue ?? displayValue)
+        : displayValue,
+  );
+  const customInputValue = $derived(
+    customFocused
+      ? customRawText
+      : formatter
+        ? formatter(customRawText)
+        : customRawText,
+  );
   const submittedValue = $derived(
-    value == null || !Number.isFinite(value) ? '' : String(value),
+    stringMode && stringValue
+      ? stringValue
+      : value == null || !Number.isFinite(value) ? '' : String(value),
   );
   const hiddenDisabled = $derived(
     disabled || localeInvalid || localeUnsupported || localeBoundaryInvalid || localeComposing,
@@ -271,35 +312,118 @@
     if (!localeInvalid) localeDraft = null;
   }
 
-  function handleLocaleKeyDown(event: KeyboardEvent): void {
-    if (disabled || localeUnsupported || !localeValue) return;
-    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
-    event.preventDefault();
-    if (localeComposing || event.isComposing) return;
+  function stepBy(direction: 1 | -1): void {
+    if (disabled || localeUnsupported) return;
     const increment = displayStep !== undefined && Number.isFinite(displayStep) && displayStep > 0
       ? displayStep
       : 1;
     const base = value ?? min ?? 0;
     const displayedBase = mode === 'percent' && scale === '1' ? base * 100 : base;
-    const nextDisplayed = addNumericStep(
-      displayedBase,
-      increment,
-      event.key === 'ArrowUp' ? 1 : -1,
-    );
+    const nextDisplayed = addNumericStep(displayedBase, increment, direction);
     const stored = mode === 'percent' && scale === '1' ? nextDisplayed / 100 : nextDisplayed;
     const next = clamp(stored);
-    localeInvalid = false;
-    localeInputElement?.setCustomValidity('');
-    localeDraft = formatNumericEditingText(
-      localeValue,
-      mode === 'percent' && scale === '1' ? next * 100 : next,
-      normalizedPrecision,
-    );
+    if (localeRequested && localeValue) {
+      localeInvalid = false;
+      localeInputElement?.setCustomValidity('');
+      localeDraft = formatNumericEditingText(
+        localeValue,
+        mode === 'percent' && scale === '1' ? next * 100 : next,
+        normalizedPrecision,
+      );
+    }
+    if (stringMode) {
+      const nextStr = normalizedPrecision === undefined ? String(next) : next.toFixed(normalizedPrecision);
+      stringValue = nextStr;
+      onstringchange?.(nextStr);
+      customDraft = customFocused ? nextStr : null;
+    } else if (useCustomTextMode) {
+      customDraft = null;
+    }
     commit(next);
+  }
+
+  function handleCustomInput(event: Event): void {
+    const input = event.currentTarget;
+    if (!(input instanceof HTMLInputElement) || disabled) return;
+    const raw = input.value;
+    const parsedStr = parser ? parser(raw) : raw;
+    const trimmed = parsedStr.trim();
+    customDraft = trimmed;
+    if (trimmed === '') {
+      if (stringMode) {
+        stringValue = null;
+        onstringchange?.(null);
+      }
+      commit(null);
+      return;
+    }
+    if (stringMode) {
+      if (/^-?(?:\d+(?:\.\d*)?|\.\d+)$/u.test(trimmed)) {
+        stringValue = trimmed;
+        onstringchange?.(trimmed);
+        const numeric = Number(trimmed);
+        if (Number.isFinite(numeric)) {
+          const stored = mode === 'percent' && scale === '1' ? numeric / 100 : numeric;
+          commit(clamp(stored));
+        }
+      }
+      return;
+    }
+    const numeric = Number(trimmed);
+    if (!Number.isFinite(numeric)) return;
+    const stored = mode === 'percent' && scale === '1' ? numeric / 100 : numeric;
+    commit(clamp(stored));
+  }
+
+  function handleCustomFocus(): void {
+    if (disabled) return;
+    customFocused = true;
+    customDraft = stringMode ? (stringValue ?? displayValue) : displayValue;
+  }
+
+  function handleCustomBlur(): void {
+    customFocused = false;
+    customDraft = null;
+  }
+
+  function handleCustomKeyDown(event: KeyboardEvent): void {
+    if (disabled) return;
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      stepBy(1);
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      stepBy(-1);
+    }
+  }
+
+  function handleLocaleKeyDown(event: KeyboardEvent): void {
+    if (disabled || localeUnsupported || !localeValue) return;
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    if (localeComposing || event.isComposing) return;
+    stepBy(event.key === 'ArrowUp' ? 1 : -1);
   }
 </script>
 
-<div class={cn('flex items-center justify-between', className)} data-numeric-input={mode}>
+<div
+  class={cn('svadmin-numeric-input flex items-center justify-between gap-1', className)}
+  data-numeric-input={mode}
+  data-controls-mode={controls ? controlsMode : undefined}
+>
+  {#if controls && controlsMode === 'button'}
+    <button
+      type="button"
+      class="svadmin-button h-8 w-8 shrink-0 border border-border bg-background text-foreground rounded-sm inline-flex items-center justify-center disabled:opacity-50"
+      data-numeric-step="down"
+      aria-label="Decrease"
+      {disabled}
+      onclick={() => stepBy(-1)}
+    >-</button>
+  {/if}
+  {#if prefix}
+    <span class="svadmin-numeric-prefix text-muted-foreground shrink-0 text-xs" data-slot="numeric-prefix">{prefix}</span>
+  {/if}
   {#if mode === 'currency' && currency}
     <span class="text-muted-foreground shrink-0" aria-hidden="true">{currency}</span>
   {/if}
@@ -328,6 +452,7 @@
       aria-valuemax={displayMax}
       aria-valuenow={displayNumber ?? undefined}
       {placeholder}
+      {variant}
       {disabled}
       {required}
       aria-invalid={invalid || localeInvalid || localeBoundaryInvalid || localeUnsupported || undefined}
@@ -339,6 +464,39 @@
       oncompositionstart={handleCompositionStart}
       oncompositionend={handleCompositionEnd}
     />
+  {:else if useCustomTextMode}
+    {#if name}
+      <input
+        type="hidden"
+        {name}
+        value={submittedValue}
+        {disabled}
+        data-numeric-submit-value
+      />
+    {/if}
+    <Input
+      {id}
+      type="text"
+      inputmode="decimal"
+      role="spinbutton"
+      value={customInputValue}
+      min={displayMin}
+      max={displayMax}
+      step={resolvedStep}
+      aria-valuemin={displayMin}
+      aria-valuemax={displayMax}
+      aria-valuenow={displayNumber ?? undefined}
+      {placeholder}
+      {variant}
+      {disabled}
+      {required}
+      aria-invalid={invalid || undefined}
+      aria-describedby={describedby}
+      onfocus={handleCustomFocus}
+      onblur={handleCustomBlur}
+      onkeydown={handleCustomKeyDown}
+      oninput={handleCustomInput}
+    />
   {:else}
     <Input
       {id}
@@ -349,6 +507,7 @@
       max={displayMax}
       step={resolvedStep}
       {placeholder}
+      {variant}
       {disabled}
       {required}
       aria-invalid={invalid || undefined}
@@ -356,7 +515,39 @@
       oninput={handleLegacyInput}
     />
   {/if}
+  {#if suffix}
+    <span class="svadmin-numeric-suffix text-muted-foreground shrink-0 text-xs" data-slot="numeric-suffix">{suffix}</span>
+  {/if}
   {#if mode === 'percent'}
     <span class="text-muted-foreground shrink-0" aria-hidden="true">%</span>
+  {/if}
+  {#if controls && controlsMode === 'button'}
+    <button
+      type="button"
+      class="svadmin-button h-8 w-8 shrink-0 border border-border bg-background text-foreground rounded-sm inline-flex items-center justify-center disabled:opacity-50"
+      data-numeric-step="up"
+      aria-label="Increase"
+      {disabled}
+      onclick={() => stepBy(1)}
+    >+</button>
+  {:else if controls && controlsMode === 'embed'}
+    <div class="svadmin-numeric-steppers flex flex-col shrink-0 border border-border rounded-sm overflow-hidden">
+      <button
+        type="button"
+        class="h-4 w-6 bg-background text-foreground hover:bg-muted text-[10px] leading-none inline-flex items-center justify-center border-b border-border disabled:opacity-50"
+        data-numeric-step="up"
+        aria-label="Increase"
+        {disabled}
+        onclick={() => stepBy(1)}
+      >+</button>
+      <button
+        type="button"
+        class="h-4 w-6 bg-background text-foreground hover:bg-muted text-[10px] leading-none inline-flex items-center justify-center disabled:opacity-50"
+        data-numeric-step="down"
+        aria-label="Decrease"
+        {disabled}
+        onclick={() => stepBy(-1)}
+      >-</button>
+    </div>
   {/if}
 </div>

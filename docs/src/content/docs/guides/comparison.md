@@ -110,12 +110,13 @@ bridge any remaining Refine data provider.
 
 | Feature | **svadmin** | **Refine** | **React Admin** |
 |---------|-----------|-----------|----------------|
-| AutoTable | ✅ Zero-config | ❌ Requires composing a UI kit | ✅ `<DataGrid>` |
-| AutoForm | ✅ Zero-config | ❌ Requires composing a UI kit | ✅ `<SimpleForm>` |
-| Field components | 27 exported field components, plus nested `ArrayField` | UI-kit dependent | 20+ types |
-| Dark mode | ✅ Light / Dark / System | UI-kit dependent | ✅ |
-| Color presets | ✅ 9 built-in presets | UI-kit dependent | ✅ |
-| Auth page shell | ✅ `AuthPageShell` | UI-kit dependent | ✅ |
+| AutoTable | ✅ Zero-config + pinning, `stickyHeader`, `toolbarTabs`, column `align`/`ellipsis`/`copyable`/`tooltip`, drag resize, column ordering, `draggableRows`, grouped headers, `cellSpan`, radio/predicate selection, `actionRef`, polling, `filterMode="light"`, `viewMode="card"` | ❌ Requires composing a UI kit | ✅ `<DataGrid>` |
+| AutoForm | ✅ Zero-config + collapsible groups, horizontal/inline/readonly modes, `convertValues`/`transformValues`, async `FormDependency`, closed `disabledWhen`/`requiredWhen`/arithmetic `computed`, draggable `DynamicFormList`, `ModalForm`/`DrawerForm`/`ModalStepsForm` | ❌ Requires composing a UI kit | ✅ `<SimpleForm>` |
+| Field & layout composition | 30+ exported field components (`digitRange`, `segmented`, `slider`, `otp`), `NumberInput` (`controls`, `formatter`/`parser`, `stringMode`), column `TimePicker`/`TimeRangePicker`/`DateTimePicker`, hover & `disabledTime` `DateRangePanel`, multi-date & year/month `Calendar`, chunked/directory `FileUpload` + `ImagePreviewGroup`, `Transfer` pagination, countUp `Statistic`, resizable/push `Sheet`, fullscreen `Dialog`, `ChartContainer` SVG/CSV export + data table, `useAdminFeedback()` | UI-kit dependent | 20+ types |
+| Dark mode & i18n | ✅ Light / Dark / System + Grayscale / High Contrast + orthogonal `densityPreset` (`compact`/`default`/`comfortable`) + full 7-locale `@svadmin/core/locales` parity (incl. `ar-EG` RTL) | UI-kit dependent | ✅ |
+| Color & token export | ✅ 9 built-in presets + solid/gradient 2D HSV/Alpha `ColorPicker`, live radius/font-size/font-family/semantic color tokens & bidirectional CSS / Tailwind `@theme` / W3C DTCG / JSON export & import | UI-kit dependent | ✅ |
+| Layered UI imports | ✅ `@svadmin/ui/primitives`, `@svadmin/ui/pro`, `@svadmin/ui/enterprise` | Bring your own UI kit | Monolithic MUI bundle |
+| Auth page shell | ✅ `AuthPageShell` + multi-mode split `LoginPage` (account / OTP / QR) & `AdminLockController` | UI-kit dependent | ✅ |
 | Command palette | ✅ Built-in | ✅ `@refinedev/kbar` | ❌ |
 | Permission matrix | ✅ Built-in component | No official component | DIY |
 | Audit JSON snapshot viewer | ✅ Built-in component | ✅ Core `auditLogProvider` | DIY |
@@ -128,7 +129,7 @@ bridge any remaining Refine data provider.
 |---------|-----------|-----------|----------------|
 | Resource Type Registry | ✅ Compile-time | ❌ | ❌ |
 | End-to-end type inference | ✅ via Elysia / Drizzle | ❌ | ❌ |
-| CLI scaffolding | ✅ `@svadmin/create` with add / infer / swizzle / doctor / upgrade / migrate | ✅ `create-refine-app` + Refine CLI | ✅ `create-react-admin` |
+| CLI scaffolding | ✅ `@svadmin/create` with init (`--preset simple\|pro\|enterprise`, `--framework vite\|sveltekit`, `--ssr`), 22 Pro/feature `add block` templates, infer (`--from-openapi`), `mock`, swizzle, doctor, upgrade, migrate | ✅ `create-refine-app` + Refine CLI | ✅ `create-react-admin` |
 | Overtime tracking | ✅ `useLoadingOvertime` | ✅ `useLoadingOvertime` | ❌ |
 | Steps form | ✅ `useStepsForm` | ✅ | ❌ |
 | Component customization | ✅ `svadmin swizzle` | Community | ❌ |
@@ -185,6 +186,7 @@ must remain independent.
   inference.
 - **You want runtime AI inside the admin** — ChatProvider, AgentProvider, tool
   approval gates, and the MCP gateway ship as packages.
+- **You want full-control form variants & route isolation** — App-wide `ControlVariant` (`outlined`/`filled`/`borderless`/`underlined`), `AutoTable` `request`/`fieldDefs`/`summaryColumns`/expandable tree/`virtual`/`headerFilter`/`multiSort`/`rowClassName`/`onRowClick`, route-level `ErrorBoundary` isolation (`isolateRouteErrors`), `CheckboxGroup` (+ `LiteCheckboxGroup`), standalone local `AutoComplete`, `App`/`useApp`/`modalConfirm`, `useBreakpoint`, P2 primitives (`InputSearch`, `ButtonGroup`, `CardMeta`/`CardGrid`, `DropdownButton`, `CheckableTag`, `DirectoryTree`, `StatisticTimer`, `FloatButtonBackTop`, `RadioItem`, `TypographyParagraph`, `LayoutHeader`/`Sider`/`Content`/`Footer`), 15 `@svadmin/charts` visualizations, 15 `@svadmin/core/locales` + `ar-EG`/`he-IL` RTL + logical CSS utilities, live `@svadmin/ui` docs demos, and Storybook `play()` suites.
 
 ## When to choose Refine
 

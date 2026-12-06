@@ -2795,3 +2795,25 @@ XLSX 文件，默认扩展名为 `.xlsx`。本地历史 SpreadsheetML 导出仍�
 
 当前证据为本地真实管理上下文与 QueryClient 组合测试及下载地址边界测试；
 未包含真实任务存储、对象存储、跨客户端恢复、浏览器下载验收或部署证明。
+
+## 分层导出与企业工作流深度能力入口
+
+在保留原有 `@svadmin/ui` 根目录导出与原生 Svelte 5 契约的前提下，组件库补充了按职责拆分的子路径与企业级工作流增强能力：
+
+| 能力域 | 推荐入口 | 说明与边界 |
+| --- | --- | --- |
+| 分层子路径导入 | `@svadmin/ui/primitives`、`@svadmin/ui/pro`、`@svadmin/ui/enterprise` | 按基础原语、Pro 数据工作流与企业业务模块按需导入；原 `@svadmin/ui` 全量入口保持兼容。 |
+| 命令式确认对话框 | `confirmDialog()` + `ConfirmDialogHost`（已集成于 `AdminApp`） | 返回 `Promise<boolean>`，适用于批量删除与危险动作二次确认，无需手工维护状态开关。 |
+| `AutoTable` 列表深度能力 | 列固定（`fixed`）、拖拽调宽（`resizableColumns`）、分组表头（`columnGroups`）、单元格合并（`cellSpan`）、单选/条件禁用（`selectionMode="radio"` / `enableRowSelection`）、查询条模式（`filterMode="bar"`）、轮询与 `actionRef` | 仍保留 `AutoTable` / `TreeTable` / `VirtualTable` / `GroupedTable` 的显式职责拆分。 |
+| `AutoForm` 与异步联动 | `layout="horizontal" \| "inline" \| "vertical"`、`readonlyMode`、跨字段 `validate`、`convertValues` / `transformValues`、`FormDependency`（`loadOptions` / `debounce`） | 保持 Schema 优先校验，不引入 `Form.Item` 复合 API。 |
+| 应用壳与主题设置 | `Layout` `navMode="split"`、多标签栏（`showTabs`）、菜单搜索与手风琴、自定义品牌色选择器、配置 JSON 导出（`exportUiPreferencesSnapshot()`） | 纯 CSS 变量 + OKLCH 配色运行时切换，不依赖预处理器编译插件。 |
+| 全局配置与多语言包 | `ConfigProvider`（`componentDefaults` 扩展至 `Button` / `Input` / `Select` / `DatePicker` / `Card` / `Badge` / `Alert` / `Modal` / `Drawer` / `Table` / `Form` / `Empty` / `Pagination`、`cssOverrides`、`localeMessages`、RTL）与 `@svadmin/core/locales`（7 语种含 `ar-EG` RTL） | 组件显式 props 始终优先，扩展语种通过 `registerLocalePack` / `isRtlLocale` 注册与判定。 |
+| 脚手架与多框架入口 | `create-svadmin init --preset simple\|pro\|enterprise --framework vite\|sveltekit --from-openapi`、`create-svadmin mock` | 支持 Pro / Enterprise 预设、`menuLoader` 与 `SvelteKit` SPA 路由生成，兼容 19 套 `add block` Pro 页面模板。 |
+| 壳层闭环与锁屏 | `AdminApp`（`initialPreferences`、`menuLoader`、`enableLockScreen`、`keepAliveTabs`）、`LayoutTabBar`、`LayoutKeepAliveViewport`、`AdminLockController` | 支持多标签页固定、LRU 淘汰、右键菜单与真实 DOM Keep-Alive 缓存及刷新、异步菜单权限过滤与骨架屏，以及顶栏一键锁屏与超时自动锁屏。 |
+| 紧凑拼接与富交互选择器 | `SpaceCompact`、`TimePickerPanel`、`TimeRangePicker`、`DateTimePicker`、`DateRangePanel`（悬停预览/`disabledTime`）、多选 `DatePicker`、2D `ColorPicker`、增强 `FileUpload` / `ImagePreview` / `ImagePreviewGroup` | 支持多控件无边框拼接、`12h`/步长/禁用时间选择面板、照片墙剪贴板粘贴/拖拽排序/`beforeUpload`/`directory`/分片上传、HSV+Alpha 拾色及图片画廊导览。 |
+| 反馈浮层、导览与数据展示 | `Popconfirm` 异步确认、多向可调整 `Sheet`、可拖拽全屏 `Dialog`/`ModalForm`/`ModalStepsForm`、`Calendar` 月/年切换、`Transfer` 分页、动画 `Statistic`、横向 `Anchor`、`Tour` 动态目标、`ChartContainer` 导出工具栏 | 统一由主题与动效 token 驱动，异步提交防重入、失败原地留存提示，`ChartContainer` 支持 SVG/CSV 下载与内嵌数据表。 |
+| Pro 列表/详情/可控编辑与登录 | `ProList`（`ItemList`）、`ProDescriptions`（响应式断点）、可控 `EditableTable`、`AutoTable`（`filterMode="light"`/`draggableRows`/卡片网格视图/列序移动）、`FooterToolbar`、多模式分屏 `LoginPage` | 支持卡片栅格切换与自定义卡片槽位、详情断点布局与 `DataProvider` 写回、行拖拽排序与受控编辑、吸底操作栏及账号/OTP/扫码三模登录。 |
+| 主题 Token 实时调优 | `ThemeSettingsDrawer`、`ThemeStudioWidget`、`exportThemeTokens()`、`parseImportedThemeTokens()`、`importUiPreferencesSnapshot()` | 运行时调节圆角（0–8px）、字号（13–16px）、字体族、`densityPreset`（`compact`/`default`/`comfortable`）与语义色，支持 CSS / Tailwind `@theme` / W3C DTCG / JSON 双向导出导入。 |
+| Schema 扩展与分组折叠 | `DigitRangeInput`、`SegmentedControl`、`Slider`、`OtpInput`、`DynamicFormList`、`ModalForm`/`DrawerForm`、`JsonSchemaForm` | 原生支持 `digitRange`/`segmented`/`slider`/`otp`，封闭条件下标 `in`/`notIn`/`gt`/`gte`/`lt`/`lte`/`contains`、`disabledWhen`/`requiredWhen` 与加减乘除/极值均值派生。 |
+| 高级布局、表格、数值与上下文 | `AutoTable`（`stickyHeader`/`toolbarTabs`/列 `align`/`ellipsis`/`copyable`/`tooltip`）、`NumberInput`（`controls`/`formatter`/`stringMode`）、渐变 `ColorPicker`、`useAdminFeedback()`、`OverflowList`、`Splitter`、`Masonry`、`CheckCardGroup`、`StatisticCardGroup`、`MentionsInput` | 补齐高频表格快捷过滤与单元格交互、高精度数值步进器、线性渐变拾色、统一反馈上下文钩子与企业级排版组合件，并在 `LiveUiSandbox` / Storybook 提供实时预览。 |
+| 控件变体、隔离路由与文档交互演进 | `ConfigProvider` `variant`（`ControlVariant`）、`AutoTable`（`headerFilter`/`multiSort`/`rowClassName`/`onRowClick`）、`AdminApp` `isolateRouteErrors` + 壳层扩展槽位、`CheckboxGroup`（+ `LiteCheckboxGroup` SSR）、本地 `AutoComplete`、`Cascader`/`TreeSelect` `showCheckedStrategy`、24 栅格 `ProCardGroup`、`PageContainer`（`loading`/`tabBarExtraContent`/`watermark`）、`Steps` 进度环与 `inline` 模式 | 全局统一表单外观变体，列表多列排序与行交互闭环，路由级错误隔离防止整壳崩溃，全站文档示演切换至 `@svadmin/ui` 真实运行时并补充 Storybook `play()` 交互断言。 |

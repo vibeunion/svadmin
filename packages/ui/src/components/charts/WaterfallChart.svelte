@@ -1,4 +1,7 @@
 <script lang="ts">
+  import ChartTooltip from './ChartTooltip.svelte';
+  import { observeChartWidth } from './chart-utils.js';
+
   interface Item {
     label: string;
     value: number;
@@ -10,13 +13,33 @@
     width?: number;
     height?: number;
     showLegend?: boolean;
+    showTooltip?: boolean;
     class?: string;
   }
 
-  let { data, width = 360, height = 220, showLegend = true, class: className = '' }: Props = $props();
+  let {
+    data,
+    width = 360,
+    height = 220,
+    showLegend = true,
+    showTooltip = true,
+    class: className = '',
+  }: Props = $props();
 
+  let containerEl = $state<HTMLElement | null>(null);
+  let measuredWidth = $state(0);
+  let hoveredIndex = $state<number | null>(null);
+
+  $effect(() => {
+    if (!containerEl) return;
+    return observeChartWidth(containerEl, (nextWidth) => {
+      measuredWidth = nextWidth;
+    });
+  });
+
+  const renderWidth = $derived(measuredWidth > 0 ? Math.max(240, measuredWidth) : width);
   const padding = { top: 12, right: 8, bottom: 28, left: 36 };
-  const plotWidth = $derived(width - padding.left - padding.right);
+  const plotWidth = $derived(renderWidth - padding.left - padding.right);
   const plotHeight = $derived(height - padding.top - padding.bottom);
   const barWidth = $derived((plotWidth / Math.max(data.length, 1)) * 0.56);
 
@@ -54,12 +77,12 @@
   }
 </script>
 
-<div class="inline-flex flex-col items-center gap-2 {className}">
+<div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-center gap-2 {className}">
   {#if data.length === 0}
     <p class="py-8 text-sm text-muted-foreground">No data</p>
   {:else}
-    <svg viewBox="0 0 {width} {height}" width={width} height={height} role="img" aria-label="Waterfall chart">
-      <line x1={padding.left} y1={y(0)} x2={width - padding.right} y2={y(0)} stroke="var(--border)" />
+    <svg viewBox="0 0 {renderWidth} {height}" width={renderWidth} height={height} class="h-auto max-w-full" role="img" aria-label="Waterfall chart">
+      <line x1={padding.left} y1={y(0)} x2={renderWidth - padding.right} y2={y(0)} stroke="var(--border)" />
       <text x={padding.left - 6} y={y(bounds.max) + 4} text-anchor="end" fill="var(--muted-foreground)" font-size="9">
         {bounds.max.toLocaleString()}
       </text>
@@ -70,7 +93,19 @@
         {@const left = padding.left + (plotWidth / Math.max(steps.length, 1)) * index + (plotWidth / Math.max(steps.length, 1) - barWidth) / 2}
         {@const top = Math.min(y(step.start), y(step.end))}
         {@const barHeight = Math.max(1, Math.abs(y(step.start) - y(step.end)))}
-        <rect x={left} y={top} width={barWidth} height={barHeight} rx="2" fill={fill(step.type)} fill-opacity={step.type === 'total' ? 0.7 : 0.9}>
+        <rect
+          x={left}
+          y={top}
+          width={barWidth}
+          height={barHeight}
+          rx="2"
+          fill={fill(step.type)}
+          fill-opacity={hoveredIndex === index ? 1 : step.type === 'total' ? 0.7 : 0.9}
+          role="img"
+          aria-label="{step.label}: {step.value}"
+          onmouseenter={() => (hoveredIndex = index)}
+          onmouseleave={() => (hoveredIndex = null)}
+        >
           <title>{step.label}: {step.value}</title>
         </rect>
         {#if index < steps.length - 1}
@@ -89,6 +124,17 @@
         </text>
       {/each}
     </svg>
+    {@const hoveredStep = showTooltip && hoveredIndex !== null ? steps[hoveredIndex] : undefined}
+    {#if hoveredStep}
+      <div class="pointer-events-none absolute top-1 right-1 z-10">
+        <ChartTooltip
+          title={hoveredStep.label}
+          seriesName={hoveredStep.type === 'total' ? 'Total' : hoveredStep.type === 'decrease' ? 'Decrease' : 'Increase'}
+          value={hoveredStep.value.toLocaleString()}
+          color={fill(hoveredStep.type)}
+        />
+      </div>
+    {/if}
     {#if showLegend}
       <div class="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
         <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-primary"></span>Increase</span>

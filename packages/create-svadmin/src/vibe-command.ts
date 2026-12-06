@@ -121,7 +121,7 @@ function buildProductGeneratedFiles(plan: ProductPlan, selectedRoleIds: readonly
     "import type { FieldDefinition, ResourceDefinition } from '@svadmin/core';",
     "import { productPlan } from './product-plan';",
     "",
-    "const supportedFieldTypes = new Set<string>(['text','number','boolean','date','time','datetime','daterange','select','multiselect','tags','textarea','richtext','image','images','json','relation','color','url','email','phone','currency','percent','file','markdown','password','array','tree-select','treeselect','cascader','transfer','rate','rating','avatar','copy','code']);",
+    "const supportedFieldTypes = new Set<string>(['text','number','boolean','date','time','datetime','daterange','select','multiselect','tags','textarea','richtext','image','images','json','relation','color','url','email','phone','currency','percent','file','markdown','password','array','tree-select','treeselect','cascader','transfer','rate','rating','avatar','copy','code','digitRange','segmented','slider','otp']);",
     "function toFieldType(type: string): FieldDefinition['type'] {",
     "  return (supportedFieldTypes.has(type) ? type : 'text') as FieldDefinition['type'];",
     "}",

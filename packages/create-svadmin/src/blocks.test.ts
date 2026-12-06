@@ -200,3 +200,37 @@ test('block peer ranges match the scaffold UI dependency', async () => {
   if (uiVersion === undefined) throw new Error('scaffold-manifest.json is missing @svadmin/ui');
   for (const block of listBlocks()) expect(block.peerRange).toBe(uiVersion);
 });
+
+test('all 14 Pro page templates are registered as installable CLI blocks', async () => {
+  const proNames = [
+    'analysis',
+    'card-list',
+    'basic-list',
+    'search-list',
+    'basic-form',
+    'step-form',
+    'group-form',
+    'advanced-form',
+    'basic-detail',
+    'advanced-detail',
+    'user-info',
+    'user-settings',
+    'result',
+    'exception',
+  ] as const;
+  const blocks = listBlocks();
+  expect(blocks.map((block) => block.name)).toEqual(expect.arrayContaining([...proNames]));
+  expect(blocks).toHaveLength(22);
+
+  const directory = await project();
+  try {
+    for (const name of proNames) {
+      const plan = planAddBlock(directory, name);
+      expect(plan.entries).toHaveLength(1);
+      expect(plan.entries[0]?.content).toContain("from '@svadmin/ui'");
+      expect(plan.entries[0]?.relativePath).toMatch(new RegExp(`src/features/${name}/`));
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

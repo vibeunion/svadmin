@@ -1,0 +1,97 @@
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  import { AlertCircle } from '@lucide/svelte';
+  import * as Popover from './ui/popover/index.js';
+  import { cn } from '../utils.js';
+
+  export interface FooterToolbarErrorItem {
+    field: string;
+    label?: string | undefined;
+    message: string;
+  }
+
+  export interface FooterToolbarProps {
+    extra?: Snippet;
+    children?: Snippet;
+    fixed?: boolean;
+    errors?: FooterToolbarErrorItem[] | undefined;
+    onErrorClick?: ((field: string) => void) | undefined;
+    class?: string;
+  }
+
+  let {
+    extra,
+    children,
+    fixed = true,
+    errors = [],
+    onErrorClick,
+    class: className = '',
+  }: FooterToolbarProps = $props();
+
+  let errorOpen = $state(false);
+
+  function focusField(field: string): void {
+    errorOpen = false;
+    if (onErrorClick) {
+      onErrorClick(field);
+      return;
+    }
+    if (typeof document !== 'undefined') {
+      const target =
+        document.querySelector<HTMLElement>(`[data-svadmin-field-key="${CSS.escape(field)}"]`) ??
+        document.getElementById(field);
+      target?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      const focusable = target?.querySelector<HTMLElement>('input, select, textarea, button, [tabindex]') ?? target;
+      focusable?.focus?.();
+    }
+  }
+</script>
+
+<div
+  data-svadmin-component="FooterToolbar"
+  data-fixed={fixed ? 'true' : undefined}
+  class={cn('svadmin-footer-toolbar', fixed && 'svadmin-footer-toolbar--fixed', className)}
+>
+  <div class="svadmin-footer-toolbar__left flex items-center gap-3">
+    {@render extra?.()}
+    {#if errors && errors.length > 0}
+      <Popover.Root bind:open={errorOpen}>
+        <Popover.Trigger>
+          {#snippet child({ props })}
+            <button
+              {...props}
+              type="button"
+              data-footer-error-trigger
+              class="inline-flex items-center gap-1.5 rounded-md border border-destructive/30 bg-destructive/10 px-2.5 py-1 text-xs font-medium text-destructive hover:bg-destructive/15"
+            >
+              <AlertCircle class="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{errors.length}</span>
+            </button>
+          {/snippet}
+        </Popover.Trigger>
+        <Popover.Content align="start" class="w-80 p-2">
+          <ul class="max-h-60 divide-y divide-border/60 overflow-y-auto text-xs" data-footer-error-list>
+            {#each errors as err (err.field)}
+              <li>
+                <button
+                  type="button"
+                  class="flex w-full items-start gap-2 px-2 py-1.5 text-left hover:bg-muted rounded-sm"
+                  onclick={() => focusField(err.field)}
+                >
+                  <AlertCircle class="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" aria-hidden="true" />
+                  <div class="min-w-0 flex-1">
+                    <div class="font-medium text-foreground truncate">{err.message}</div>
+                    <div class="text-muted-foreground truncate">{err.label ?? err.field}</div>
+                  </div>
+                </button>
+              </li>
+            {/each}
+          </ul>
+        </Popover.Content>
+      </Popover.Root>
+    {/if}
+  </div>
+  <div class="svadmin-footer-toolbar__right">
+    {@render children?.()}
+  </div>
+</div>

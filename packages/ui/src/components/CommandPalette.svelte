@@ -8,13 +8,27 @@
 
   const i18n = useTranslation();
 
+  export interface CommandPaletteCustomItem {
+    id: string;
+    title: string;
+    description?: string;
+    shortcut?: string;
+    keywords?: string[];
+    disabled?: boolean;
+    handler?: () => void | Promise<void>;
+  }
+
   interface Props {
     open?: boolean;
     /** Callback fired when user selects "Ask AI" with a query string */
     onAskAI?: (query: string) => void;
+    /** 可选自定义命令项列表（统一替代独立 OmnibarCommandPalette 的静态命令能力） */
+    items?: CommandPaletteCustomItem[];
+    /** 选中自定义命令项时回调 */
+    onSelectItem?: (item: CommandPaletteCustomItem) => void;
   }
 
-  let { open = $bindable(false), onAskAI }: Props = $props();
+  let { open = $bindable(false), onAskAI, items = [], onSelectItem }: Props = $props();
   const adminContext = captureAdminContext();
   const navigation = useNavigation();
   let searchValue = $state('');
@@ -164,6 +178,26 @@
             <Sun class="h-4 w-4 text-muted-foreground" />
             {i18n.t('common.toggleTheme')}
           </Command.Item>
+          {#each items as item (item.id)}
+            <Command.Item
+              value={`${item.id} ${item.title} ${item.description ?? ''} ${(item.keywords ?? []).join(' ')}`}
+              disabled={item.disabled ?? false}
+              onSelect={() => act(() => {
+                onSelectItem?.(item);
+                void item.handler?.();
+              })}
+              class={itemClass}
+            >
+              <Search class="h-4 w-4 text-muted-foreground" />
+              <span class="truncate">{item.title}</span>
+              {#if item.description}
+                <span class="text-xs text-muted-foreground truncate ml-1">{item.description}</span>
+              {/if}
+              {#if item.shortcut}
+                <kbd class="ml-auto shrink-0 text-[10px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border">{item.shortcut}</kbd>
+              {/if}
+            </Command.Item>
+          {/each}
         </Command.Group>
       </Command.List>
     </Command.Root>

@@ -1,2 +1,2 @@
-export { createRestDataProvider } from './data-provider';
-export type { RestDataProviderArgs } from './data-provider';
+export { createRestDataProvider, createRequestRestDataProvider } from './data-provider';
+export type { RestDataProviderArgs, RestClientDataProviderOptions } from './data-provider';

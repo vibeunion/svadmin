@@ -13,7 +13,7 @@ import type { DataProvider } from './types';
 import type { LiveEvent, LiveProvider } from './live.svelte';
 import type { LiveSubscriptionParams } from './hook-utils.svelte';
 import { setAdminOptions, resetAdminOptions } from './options.svelte';
-import Host from './live-hooks.test-host.svelte';
+import Host from './__fixtures__/live-hooks.test-host.svelte';
 import ts from 'typescript';
 import { svelte2tsx } from 'svelte2tsx';
 import { readFileSync } from 'node:fs';
@@ -217,7 +217,7 @@ describe('checked live hooks', () => {
       'query-invalidation.ts', 'invalidation-contract.ts', 'strict-hooks.svelte.ts',
       'hooks.svelte.ts', 'query-hooks.svelte.ts', 'hook-utils.test.svelte.ts'].map(file => resolve(directory, file));
     const virtual = new Map(['live-hooks.test-host.svelte', 'live-hooks.test-probe.svelte'].map(file => {
-      const filename = resolve(directory, file);
+      const filename = resolve(directory, '__fixtures__', file);
       return [`${filename}.tsx`, svelte2tsx(readFileSync(filename, 'utf8'), { filename, isTsFile: true, mode: 'ts' }).code];
     }));
     const options: ts.CompilerOptions = {

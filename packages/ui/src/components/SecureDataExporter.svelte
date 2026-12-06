@@ -171,12 +171,12 @@
     class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm"
   >
     <div
-      class="relative z-10 w-full max-w-lg rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150 text-xs"
+      class="relative z-10 w-full max-w-lg rounded-md border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150 text-xs"
     >
       <!-- Header -->
       <div class="flex items-start justify-between border-b border-border/70 pb-3">
         <div class="flex items-center gap-2.5">
-          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/20">
+          <div class="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10 text-primary border border-primary/20">
             <Fingerprint class="h-5 w-5" />
           </div>
           <div>
@@ -200,7 +200,7 @@
       </div>
 
       <!-- Scope & Security Warning Banner -->
-      <div class="rounded-xl border border-warning/30 bg-warning/5 p-3.5 space-y-2">
+      <div class="rounded-md border border-warning/30 bg-warning/5 p-3.5 space-y-2">
         <div class="flex items-center justify-between font-medium">
           <span class="flex items-center gap-1.5 text-warning font-bold">
             <AlertTriangle class="h-4 w-4" />

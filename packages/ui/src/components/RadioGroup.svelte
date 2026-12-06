@@ -1,4 +1,16 @@
+<script module lang="ts">
+  export const RADIO_GROUP_CTX = Symbol('svadmin-radio-group-ctx');
+  export interface RadioGroupContext {
+    getValue: () => string | number | null | undefined;
+    getName: () => string | undefined;
+    isDisabled: () => boolean;
+    isCard: () => boolean;
+    selectValue: (val: string | number) => void;
+  }
+</script>
+
 <script lang="ts" generics="T extends string">
+  import { setContext, type Snippet } from 'svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../utils.js';
 
@@ -10,38 +22,66 @@
   }
 
   interface Props<T extends string = string> {
-    options: readonly RadioGroupOption<T>[];
+    options?: readonly RadioGroupOption<T>[];
     value?: T | null;
     name?: string | undefined;
     legend?: string;
     ariaLabel?: string;
     direction?: 'horizontal' | 'vertical';
-    type?: 'radio' | 'button';
+    type?: 'radio' | 'button' | 'card';
+    optionType?: 'default' | 'button' | 'card';
+    variant?: 'default' | 'button' | 'card';
+    card?: boolean;
     size?: 'mini' | 'small' | 'default' | 'large';
     disabled?: boolean;
     required?: boolean;
     invalid?: boolean;
     describedby?: string;
     class?: string;
+    children?: Snippet;
     onchange?: (value: T) => void;
   }
 
   let {
-    options,
+    options = [],
     value = $bindable(null),
     name,
     legend,
     ariaLabel,
     direction = 'vertical',
     type = 'radio',
+    optionType,
+    variant,
+    card = false,
     size = 'default',
     disabled = false,
     required = false,
     invalid = false,
     describedby,
     class: className = '',
+    children,
     onchange,
   }: Props<T> = $props();
+
+  const effectiveType = $derived<'radio' | 'button' | 'card'>(
+    card || variant === 'card' || optionType === 'card' || type === 'card'
+      ? 'card'
+      : variant === 'button' || optionType === 'button' || type === 'button'
+        ? 'button'
+        : 'radio',
+  );
+
+  setContext<RadioGroupContext>(RADIO_GROUP_CTX, {
+    getValue: () => value,
+    getName: () => name,
+    isDisabled: () => disabled,
+    isCard: () => effectiveType === 'card',
+    selectValue: (val) => {
+      if (disabled) return;
+      value = String(val) as T;
+      onchange?.(value);
+    },
+  });
   const instanceId = $props.id();
   const i18n = useTranslation();
   let groupRoot: HTMLFieldSetElement;
@@ -262,44 +302,51 @@
     class={cn(
       'svadmin-radio-group__options',
       direction === 'horizontal' && 'svadmin-radio-group__options--horizontal',
-      type === 'button' && 'svadmin-radio-group__options--button',
+      effectiveType === 'button' && 'svadmin-radio-group__options--button',
     )}
     data-direction={direction}
-    data-type={type}
+    data-type={effectiveType}
     data-size={size}
   >
-    {#each options as option, index (option.value)}
-      {@const inputId = `${instanceId}-radio-${index}`}
-      {@const isChecked = value === option.value}
-      <label
-        class={cn(
-          'svadmin-radio-group__option',
-          type === 'button' && 'svadmin-radio-group__button-option',
-          isChecked && type === 'button' && 'svadmin-radio-group__button-option--checked',
-        )}
-        class:svadmin-radio-group__option--disabled={disabled || option.disabled}
-        for={inputId}
-      >
-        <input
-          id={inputId}
-          type="radio"
-          {name}
-          value={option.value}
-          checked={isChecked}
-          disabled={disabled || option.disabled}
-          required={required && Boolean(name)}
-          aria-describedby={describedby}
-          tabindex={name ? undefined : !disabled && !option.disabled && option.value === tabValue ? 0 : -1}
-          onkeydown={handleKeydown}
-          onchange={() => select(option)}
-          class={type === 'button' ? 'sr-only' : undefined}
-        />
-        <span class="svadmin-radio-group__copy">
-          <span>{option.label}</span>
-          {#if option.description && type !== 'button'}<small>{option.description}</small>{/if}
-        </span>
-      </label>
-    {/each}
+    {#if children && options.length === 0}
+      {@render children()}
+    {:else}
+      {#each options as option, index (option.value)}
+        {@const inputId = `${instanceId}-radio-${index}`}
+        {@const isChecked = value === option.value}
+        <label
+          class={cn(
+            'svadmin-radio-group__option',
+            effectiveType === 'button' && 'svadmin-radio-group__button-option',
+            effectiveType === 'card' && 'rounded-md border border-border px-3 py-2.5 transition-colors hover:border-primary/60',
+            isChecked && effectiveType === 'button' && 'svadmin-radio-group__button-option--checked',
+            isChecked && effectiveType === 'card' && 'border-primary bg-primary/5',
+          )}
+          class:svadmin-radio-group__option--disabled={disabled || option.disabled}
+          data-checked={isChecked ? 'true' : undefined}
+          for={inputId}
+        >
+          <input
+            id={inputId}
+            type="radio"
+            {name}
+            value={option.value}
+            checked={isChecked}
+            disabled={disabled || option.disabled}
+            required={required && Boolean(name)}
+            aria-describedby={describedby}
+            tabindex={name ? undefined : !disabled && !option.disabled && option.value === tabValue ? 0 : -1}
+            onkeydown={handleKeydown}
+            onchange={() => select(option)}
+            class={effectiveType === 'button' ? 'sr-only' : undefined}
+          />
+          <span class="svadmin-radio-group__copy">
+            <span>{option.label}</span>
+            {#if option.description && effectiveType !== 'button'}<small>{option.description}</small>{/if}
+          </span>
+        </label>
+      {/each}
+    {/if}
   </div>
 </fieldset>
 

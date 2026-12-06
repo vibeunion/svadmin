@@ -1,22 +1,26 @@
 <script lang="ts">
   import { untrack, type Snippet } from "svelte";
   import X from "@lucide/svelte/icons/x";
+  import Loader2 from "@lucide/svelte/icons/loader-2";
   import { cn } from "../utils.js";
   import { badgeVariants, type BadgeVariant } from "./ui/badge/index.js";
   import { useComponentConfig } from "./ConfigProvider.svelte";
 
   export type TagColor =
-    | "blue"
-    | "green"
-    | "orange"
     | "red"
-    | "purple"
-    | "cyan"
-    | "gray"
+    | "orangered"
+    | "orange"
     | "gold"
+    | "yellow"
     | "lime"
-    | "magenta"
+    | "green"
+    | "cyan"
+    | "blue"
+    | "brandblue"
+    | "purple"
     | "pinkpurple"
+    | "magenta"
+    | "gray"
     | string;
 
   export type TagSize = "mini" | "small" | "default" | "large" | "compact";
@@ -35,6 +39,7 @@
     visible?: boolean;
     defaultVisible?: boolean;
     disabled?: boolean;
+    loading?: boolean;
     closeLabel?: string;
     icon?: Snippet;
     class?: string;
@@ -59,6 +64,7 @@
     visible: visibleProp,
     defaultVisible = true,
     disabled = false,
+    loading = false,
     closeLabel = "Remove tag",
     icon,
     class: className,
@@ -82,10 +88,14 @@
 
   const presetColorClasses: Record<string, string> = {
     blue: "bg-primary/10 text-primary border-primary/20",
+    brandblue: "bg-primary/10 text-primary border-primary/20",
+    arcoblue: "bg-primary/10 text-primary border-primary/20",
     green: "bg-success/10 text-success border-success/20",
     lime: "bg-success/10 text-success border-success/20",
     orange: "bg-warning/10 text-warning border-warning/20",
+    orangered: "bg-warning/10 text-warning border-warning/20",
     gold: "bg-warning/10 text-warning border-warning/20",
+    yellow: "bg-warning/10 text-warning border-warning/20",
     red: "bg-destructive/10 text-destructive border-destructive/20",
     magenta: "bg-destructive/10 text-destructive border-destructive/20",
     purple: "bg-accent text-accent-foreground border-border",
@@ -101,7 +111,7 @@
   });
 
   function handleCheck(): void {
-    if (disabled) return;
+    if (disabled || loading) return;
     const next = !checked;
     if (checkedProp === undefined) {
       innerChecked = next;
@@ -111,7 +121,7 @@
   }
 
   function handleClose(event: MouseEvent): void {
-    if (disabled) return;
+    if (disabled || loading) return;
     if (visibleProp === undefined) {
       innerVisible = false;
     }
@@ -138,9 +148,12 @@
   data-size={size}
   data-shape={shape !== "square" ? shape : undefined}
   data-color={color}
+  data-loading={loading ? "true" : undefined}
   data-checked={checkable ? String(checked) : undefined}
 >
-  {#if icon}
+  {#if loading}
+    <Loader2 size={12} class="svadmin-tag__icon shrink-0 mr-1 animate-spin" aria-hidden="true" />
+  {:else if icon}
     <span class="svadmin-tag__icon shrink-0 mr-1 flex items-center" aria-hidden="true">
       {@render icon()}
     </span>
@@ -150,7 +163,7 @@
       type="button"
       class="svadmin-tag__control"
       aria-pressed={checked}
-      {disabled}
+      disabled={disabled || loading}
       onclick={handleCheck}
     >
       {@render children?.()}
@@ -163,7 +176,7 @@
       type="button"
       class="svadmin-tag__close"
       aria-label={closeLabel}
-      {disabled}
+      disabled={disabled || loading}
       onclick={handleClose}
     >
       <X size={12} aria-hidden="true" />

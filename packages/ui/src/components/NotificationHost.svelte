@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { X } from '@lucide/svelte';
+  import { CheckCircle2, Info, AlertTriangle, XCircle, X } from '@lucide/svelte';
   import { useNotificationController, type NotificationPlacement } from '../notifications.svelte.js';
 
   const placements: NotificationPlacement[] = ['top-right', 'top-left', 'bottom-right', 'bottom-left'];
@@ -20,11 +20,39 @@
     aria-live="polite"
   >
     {#each group.items as item (item.id)}
-      <section class="svadmin-notification-host__item" data-tone={item.tone} role="status">
+      <section
+        class="svadmin-notification-host__item"
+        data-tone={item.tone}
+        data-key={item.key}
+        role="status"
+        onmouseenter={() => { if (item.pauseOnHover) controller.pauseTimer(item.id); }}
+        onmouseleave={() => { if (item.pauseOnHover) controller.resumeTimer(item.id); }}
+      >
+        <span class="svadmin-notification-host__icon mt-0.5 shrink-0" aria-hidden="true">
+          {#if item.icon}
+            {@render item.icon()}
+          {:else if item.tone === 'success'}
+            <CheckCircle2 size={16} class="text-success" />
+          {:else if item.tone === 'warning'}
+            <AlertTriangle size={16} class="text-warning" />
+          {:else if item.tone === 'danger'}
+            <XCircle size={16} class="text-destructive" />
+          {:else}
+            <Info size={16} class="text-primary" />
+          {/if}
+        </span>
         <div class="svadmin-notification-host__content">
-          <p class="svadmin-notification-host__title">{item.title}</p>
-          {#if item.description}<p class="svadmin-notification-host__description">{item.description}</p>{/if}
-          {#if item.actionLabel && item.onAction}
+          <div class="svadmin-notification-host__title">
+            {#if typeof item.title === 'string'}{item.title}{:else}{@render item.title()}{/if}
+          </div>
+          {#if item.description}
+            <div class="svadmin-notification-host__description">
+              {#if typeof item.description === 'string'}{item.description}{:else}{@render item.description()}{/if}
+            </div>
+          {/if}
+          {#if item.btn}
+            <div class="mt-2">{@render item.btn(() => controller.close(item.id))}</div>
+          {:else if item.actionLabel && item.onAction}
             <button type="button" class="svadmin-notification-host__action" onclick={() => { item.onAction?.(); controller.close(item.id); }}>{item.actionLabel}</button>
           {/if}
         </div>
@@ -41,7 +69,7 @@
   .svadmin-notification-host[data-placement='top-left'] { inset-inline-start: 20px; inset-inline-end: auto; }
   .svadmin-notification-host[data-placement='bottom-right'] { inset-block-start: auto; inset-block-end: 20px; }
   .svadmin-notification-host[data-placement='bottom-left'] { inset-block-start: auto; inset-block-end: 20px; inset-inline-start: 20px; inset-inline-end: auto; }
-  .svadmin-notification-host__item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; width: 340px; max-width: 100%; padding: 20px; border: 1px solid var(--border); border-inline-start: 3px solid var(--info); border-radius: 4px; background: var(--card); color: var(--foreground); box-shadow: var(--svadmin-shadow-notification, 0 4px 12px rgb(0 0 0 / 0.15)); pointer-events: auto; }
+  .svadmin-notification-host__item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; width: 340px; max-width: 100%; padding: 20px; border: 1px solid var(--border); border-inline-start: 3px solid var(--info); border-radius: 4px; background: var(--card); color: var(--foreground); box-shadow: var(--svadmin-shadow-notification, 0 4px 12px rgb(0 0 0 / 0.15)); pointer-events: auto; }
   .svadmin-notification-host__item[data-tone='success'] { border-inline-start-color: var(--success); }
   .svadmin-notification-host__item[data-tone='warning'] { border-inline-start-color: var(--warning); }
   .svadmin-notification-host__item[data-tone='danger'] { border-inline-start-color: var(--destructive); }

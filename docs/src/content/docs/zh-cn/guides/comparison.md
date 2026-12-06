@@ -91,12 +91,13 @@ svadmin 目前提供 24 个第一方数据提供器，另有
 
 | 功能 | **svadmin** | **Refine** | **React Admin** |
 |------|-----------|-----------|----------------|
-| AutoTable | ✅ 零配置 | ❌ 需要自行组合 UI 套件 | ✅ `<DataGrid>` |
-| AutoForm | ✅ 零配置 | ❌ 需要自行组合 UI 套件 | ✅ `<SimpleForm>` |
-| 字段组件 | 27 个导出字段组件，另有嵌套 `ArrayField` | 依赖 UI 套件 | 20+ 种 |
-| 深色模式 | ✅ 浅色 / 深色 / 跟随系统 | 依赖 UI 套件 | ✅ |
-| 配色预设 | ✅ 9 套内置预设 | 依赖 UI 套件 | ✅ |
-| 认证页面外壳 | ✅ `AuthPageShell` | 依赖 UI 套件 | ✅ |
+| AutoTable | ✅ 零配置 + 固定列、拖拽调宽、列序移动、`draggableRows`、分组表头、`cellSpan`、单选/条件禁用、`actionRef`、轮询、`filterMode="light"` 与卡片视图切换 | ❌ 需要自行组合 UI 套件 | ✅ `<DataGrid>` |
+| AutoForm | ✅ 零配置 + 可折叠分组、horizontal/inline/readonly 布局、`convertValues`/`transformValues`、异步 `FormDependency`、可拖拽 `DynamicFormList`、`ModalForm`/`DrawerForm`/`ModalStepsForm` | ❌ 需要自行组合 UI 套件 | ✅ `<SimpleForm>` |
+| 字段与布局组合 | 30+ 导出字段、分栏 `TimePicker`/`TimeRangePicker`/`DateTimePicker`、月/年视图 `Calendar`、分片与目录 `FileUpload` + `ImagePreviewGroup`、分页 `Transfer`、动画 `Statistic`、多向推拉 `Sheet`、可拖拽全屏 `Dialog` 与可导出 `ChartContainer` | 依赖 UI 套件 | 20+ 种 |
+| 深色模式 | ✅ 浅色 / 深色 / 跟随系统 + RTL | 依赖 UI 套件 | ✅ |
+| 配色预设 | ✅ 9 套内置预设 + 自定义品牌主色拾色器与配置 JSON 导出 | 依赖 UI 套件 | ✅ |
+| 分层子路径导出 | ✅ `@svadmin/ui/primitives`、`@svadmin/ui/pro`、`@svadmin/ui/enterprise` | 自行选择 UI 套件 | 整体 MUI 套件 |
+| 认证页面外壳 | ✅ `AuthPageShell` + 多模式分屏 `LoginPage`（账号/OTP/扫码）+ `AdminLockController` | 依赖 UI 套件 | ✅ |
 | 命令面板 | ✅ 内置 | ✅ `@refinedev/kbar` | ❌ |
 | 权限矩阵 | ✅ 内置组件 | 官方未提供组件 | 需自行实现 |
 | 审计 JSON 快照 | ✅ 内置组件 | ✅ Core `auditLogProvider` | 需自行实现 |
@@ -109,9 +110,8 @@ svadmin 目前提供 24 个第一方数据提供器，另有
 |------|-----------|-----------|----------------|
 | 资源类型注册表 | ✅ 编译时检查 | ❌ | ❌ |
 | 端到端类型推导 | ✅ Elysia / Drizzle | ❌ | ❌ |
-| CLI 脚手架 | ✅ `@svadmin/create`，含 add / infer / swizzle / doctor / upgrade / migrate | ✅ `create-refine-app` + Refine CLI | ✅ `create-react-admin` |
-| 超时跟踪 | ✅ `useLoadingOvertime` | ✅ `useLoadingOvertime` | ❌ |
-| 步骤表单 | ✅ `useStepsForm` | ✅ | ❌ |
+| 脚手架与文档沙箱 | ✅ `@svadmin/create`，含 init（`--preset simple\|pro\|enterprise`、`--framework vite\|sveltekit` 可运行 SPA 路由）、19 套 `add block` 物料、infer（`--from-openapi`）、`mock`，以及文档站真实 `@svadmin/ui` `LiveUiSandbox` 与扩展 Storybook 覆盖 | ✅ `create-refine-app` + Refine CLI | ✅ `create-react-admin` |
+| 状态与反馈 Hook | ✅ `useAdminFeedback()` 统一消息/通知/弹窗/配置，`useLoadingOvertime`、`useStepsForm`、`SchemaForm` `disabledWhen`/`requiredWhen`/`multiply`/`diff`/`avg` | ✅ `useLoadingOvertime` | ✅ |
 | 组件定制 | ✅ `svadmin swizzle` | 社区 | ❌ |
 | 代码与 Schema 推断 | ✅ `svadmin infer` | 社区 | ❌ |
 | DevTools | ✅ Headless 诊断 + `DevTools` 组件 | ✅ Refine DevTools | ❌ |
@@ -171,9 +171,9 @@ svadmin 将外部企业 UI 方案作为覆盖范围和交互行为的参考，�
 
 | Arco / Arco Pro 参考面 | svadmin 原生入口 | 对齐内容 | 明确不兼容 |
 | --- | --- | --- | --- |
-| `Table` / `ProTable` | `AutoTable` + `QueryFilter` | 查询、筛选、列设置、保存视图、批量操作、导出和详情抽屉 | 不复制 `columns`、`request`、`actionRef` 等 React 调用形状 |
-| `Form` / `ProForm` | `AutoForm` + `FormDependency` | Schema 字段、依赖联动、错误总览、上传、自动保存和未保存保护 | 不提供 `Form.Item` 复合 API；校验由 schema 和表单契约负责 |
-| `Layout` / `ProLayout` | `Layout` + `AppShellPage` + `PageContainer` | 导航模式、页面标题、标签页、主题、语言和响应式工作区 | 不复制 ProLayout 的菜单数据结构和运行时上下文 |
+| `Table` / `ProTable` | `AutoTable` + `QueryFilter`（以及 `TreeTable` / `VirtualTable` / `GroupedTable`） | 独立 `request`/`fieldDefs`、汇总行 `summaryColumns`、树形展开 `childrenColumnName`、虚拟滚动 `virtual`、3 档密度、查询条/弹窗/`light`筛选、固定列、调宽/行拖拽、分组表头、`cellSpan`、单选、轮询、`actionRef`、导出 | 保持表格按能力拆分与 schema-first；不复制 React 风格混合 `Form.Item` 联动 |
+| `Form` / `ProForm` | `AutoForm` + `JsonSchemaForm` + `FormDependency` + `DynamicFormList` | 垂直/水平/行内/只读态排版、跨字段校验、`convertValues` / `transformValues`、防竞态异步下拉联动、可拖拽列表与弹窗 Schema 表单、自动保存与未保存保护、全局 `ControlVariant` 与 `CheckboxGroup` / 本地 `AutoComplete` | 不提供 `Form.Item` 复合 API；校验由 schema 和表单契约负责 |
+| `Layout` / `ProLayout` | `Layout`（含 `LayoutHeader`/`Sider`/`Content`/`Footer`）+ `LayoutKeepAliveViewport` + `OverflowList` + `PageContainer` + `ThemeSettingsDrawer` + `ProCardGroup` | `side`/`top`/`mix`/`split` 导航、`ErrorBoundary` 路由隔离、多标签 Keep-Alive 缓存、`useBreakpoint`、24 栅格卡片、`provideInitialState`/`createRequestClient`、15 语种与 `ar-EG`/`he-IL` RTL、22 套 CLI 模板（含 `--ssr`） | 不复制 ProLayout 的菜单数据结构和 Less 编译插件 |
 | 页面模板 / Result / Exception | `@svadmin/ui` templates + `PagePattern` | 工作台、分析、详情、结果和 403/404/500 恢复路径 | 模板只负责组合壳，数据、权限和持久化由宿主负责 |
 
 ### 五个边界的直接入口
@@ -186,7 +186,7 @@ svadmin 将外部企业 UI 方案作为覆盖范围和交互行为的参考，�
 | --- | --- | --- | --- |
 | 目录上传 | `@svadmin/lite/components/compatibility/LiteDirectoryUpload.svelte` | `webkitdirectory` / `directory`、多文件选择和 ZIP fallback | 仅 Lite 目录增强；SPA `FileUpload` 不内置目录模式。目录路径、权限、服务端安全校验和持久化由宿主负责 |
 | 时区 / 业务日历 | `DateTimeInput`、`DateRangeInput`；资源字段使用 `FieldRenderer.dateInput` | `timeZone`、`valueMode="instant"`、DST `disambiguation`、`disabledDate`、`presets` | 不提供工作日历、排班、递归规则或复杂日历面板。业务规则由宿主提供，服务端必须按同一时区和规则重新校验 |
-| Modal / Drawer / Dropdown | `Dialog`、`Sheet`、`DropdownMenu`；别名 `Modal`、`Drawer`、`Dropdown`；业务组合 `ModalForm` / `DrawerForm` | 对话框、抽屉、菜单及表单工作流 | 是命名空间别名，不是 Arco compound API；不承诺 `Modal.confirm` 或 Arco `Dropdown` 的调用形状 |
+| Modal / Drawer / Dropdown | `Dialog`、`Sheet`、`DropdownMenu`；别名 `Modal`、`Drawer`、`Dropdown`；`App` / `useApp` / `modalConfirm`、`DropdownButton` | 对话框、抽屉、级联子菜单、`DropdownButton` 及指令式 `modalConfirm`（通过 `<App>` / `useApp()` 隔离上下文） | 在 Svelte 生态中以 `<App>` + `useApp()` 与独立 `modalConfirm` 提供命令式弹窗，而不强耦合全局单例 DOM 注入 |
 | `Form.Item` | `AutoForm`、`JsonSchemaForm`、`StepForm`、`FormDependency` | Schema 字段、依赖联动、条件显示、错误总览、自动保存和未保存保护 | 不提供 `Form.Item` 复合 API；校验与提交由 schema / 表单契约统一负责 |
 | Portal / Trigger | 高层浮层组件 + `ConfigProvider.getPopupContainer` | 可配置浮层挂载容器，回调可拿到触发器或锚点 | `PopupPortal`、`Dialog.Trigger` 等是内部实现，不是独立公共原语；不要直接依赖内部文件 |
 

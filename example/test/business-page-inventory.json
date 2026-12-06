@@ -100,6 +100,58 @@
     "mode": "local-state"
   },
   {
+    "file": "features/templates/demos/AdvancedFormDemo.svelte",
+    "mode": "local-state"
+  },
+  {
+    "file": "features/templates/demos/AnalysisDemo.svelte",
+    "mode": "local-state"
+  },
+  {
+    "file": "features/templates/demos/CardListDemo.svelte",
+    "mode": "local-state"
+  },
+  {
+    "file": "features/templates/demos/DetailDemo.svelte",
+    "mode": "local-state"
+  },
+  {
+    "file": "features/templates/demos/FeedbackDemo.svelte",
+    "mode": "local-state"
+  },
+  {
+    "file": "features/templates/demos/GroupFormDemo.svelte",
+    "mode": "local-state"
+  },
+  {
+    "file": "features/templates/demos/MonitorDemo.svelte",
+    "mode": "local-state"
+  },
+  {
+    "file": "features/templates/demos/MultiDimensionAnalysisDemo.svelte",
+    "mode": "local-state"
+  },
+  {
+    "file": "features/templates/demos/SchemaFormDemo.svelte",
+    "mode": "local-state"
+  },
+  {
+    "file": "features/templates/demos/SearchTableDemo.svelte",
+    "mode": "local-state"
+  },
+  {
+    "file": "features/templates/demos/StepFormDemo.svelte",
+    "mode": "local-state"
+  },
+  {
+    "file": "features/templates/demos/UserWorkspaceDemo.svelte",
+    "mode": "local-state"
+  },
+  {
+    "file": "features/templates/demos/WorkplaceDemo.svelte",
+    "mode": "local-state"
+  },
+  {
     "file": "features/workspace/WorkspaceResourceEditor.svelte",
     "mode": "local-state"
   },

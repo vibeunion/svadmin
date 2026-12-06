@@ -24,6 +24,7 @@
     items: TimelineEntry[];
     mode?: 'vertical' | 'horizontal' | 'alternate' | 'right';
     direction?: 'horizontal' | 'vertical';
+    labelPosition?: 'same' | 'relative';
     reverse?: boolean;
     pending?: boolean | string | Snippet;
     pendingDot?: Snippet;
@@ -39,6 +40,7 @@
     items,
     mode = 'vertical',
     direction,
+    labelPosition = 'same',
     reverse = false,
     pending,
     pendingDot,
@@ -65,9 +67,10 @@
   }
 </script>
 
-<ol class={cn('svadmin-timeline', className)} data-mode={effectiveMode} aria-label={label}>
+<ol class={cn('svadmin-timeline', className)} data-mode={effectiveMode} data-label-position={labelPosition} aria-label={label}>
   {#each displayItems as item, index (item.id)}
-    {@const side = mode === 'alternate' ? (index % 2 === 0 ? 'left' : 'right') : undefined}
+    {@const side = effectiveMode === 'alternate' ? (index % 2 === 0 ? 'left' : 'right') : undefined}
+    {@const isRelativeLabel = labelPosition === 'relative' && effectiveMode !== 'horizontal'}
     <li
       class="svadmin-timeline__item"
       data-tone={item.tone ?? 'neutral'}
@@ -75,6 +78,11 @@
       data-side={side}
       style={itemStyle(item)}
     >
+      {#if isRelativeLabel && (item.time ?? item.label)}
+        <div class="svadmin-timeline__opposite">
+          <time class="svadmin-timeline__time is-relative">{item.time ?? item.label}</time>
+        </div>
+      {/if}
       {#if item.dot}
         <span class="svadmin-timeline__custom-dot" aria-hidden="true">{@render item.dot()}</span>
       {:else if dot}
@@ -86,7 +94,7 @@
         {#if children}
           {@render children(item)}
         {:else}
-          {#if item.time ?? item.label}<time class="svadmin-timeline__time">{item.time ?? item.label}</time>{/if}
+          {#if !isRelativeLabel && (item.time ?? item.label)}<time class="svadmin-timeline__time">{item.time ?? item.label}</time>{/if}
           <p class="svadmin-timeline__title">{item.title}</p>
           {#if item.description}<p class="svadmin-timeline__description">{item.description}</p>{/if}
         {/if}
@@ -136,24 +144,39 @@
     position: absolute;
     inset-block: 1rem calc(-1 * var(--svadmin-space-4));
     inset-inline-start: 0.3125rem;
-    width: 1px;
-    background: var(--border);
+    width: 0;
+    border-inline-start: 1px var(--timeline-item-line-style, solid) var(--timeline-item-line-color, var(--border));
     content: '';
+  }
+  .svadmin-timeline[data-mode='right'] .svadmin-timeline__item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    text-align: end;
+  }
+  .svadmin-timeline[data-mode='right'] .svadmin-timeline__marker,
+  .svadmin-timeline[data-mode='right'] .svadmin-timeline__custom-dot {
+    order: 2;
+  }
+  .svadmin-timeline[data-mode='right'] .svadmin-timeline__content {
+    order: 1;
+  }
+  .svadmin-timeline[data-mode='right'] .svadmin-timeline__item:not(:last-child)::before {
+    inset-inline-start: auto;
+    inset-inline-end: 0.3125rem;
   }
   .svadmin-timeline__marker {
     width: 0.6875rem;
     height: 0.6875rem;
     margin-block-start: 0.3rem;
-    border: 2px solid var(--border);
+    border: 2px solid var(--timeline-dot-color, var(--border));
     border-radius: 999px;
     background: var(--card);
   }
-  .svadmin-timeline__item[data-tone='info'] .svadmin-timeline__marker { border-color: var(--info, var(--primary)); }
-  .svadmin-timeline__item[data-tone='success'] .svadmin-timeline__marker { border-color: var(--success, var(--primary)); }
-  .svadmin-timeline__item[data-tone='warning'] .svadmin-timeline__marker { border-color: var(--warning, var(--primary)); }
-  .svadmin-timeline__item[data-tone='danger'] .svadmin-timeline__marker { border-color: var(--destructive); }
-  .svadmin-timeline__item[data-active='true'] .svadmin-timeline__marker { background: var(--primary); border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent); }
-  .svadmin-timeline__custom-dot { display: inline-flex; align-items: center; justify-content: center; margin-block-start: 0.15rem; z-index: 1; color: var(--primary); }
+  .svadmin-timeline__item[data-tone='info'] .svadmin-timeline__marker { border-color: var(--timeline-dot-color, var(--info, var(--primary))); }
+  .svadmin-timeline__item[data-tone='success'] .svadmin-timeline__marker { border-color: var(--timeline-dot-color, var(--success, var(--primary))); }
+  .svadmin-timeline__item[data-tone='warning'] .svadmin-timeline__marker { border-color: var(--timeline-dot-color, var(--warning, var(--primary))); }
+  .svadmin-timeline__item[data-tone='danger'] .svadmin-timeline__marker { border-color: var(--timeline-dot-color, var(--destructive)); }
+  .svadmin-timeline__item[data-active='true'] .svadmin-timeline__marker { background: var(--timeline-dot-color, var(--primary)); border-color: var(--timeline-dot-color, var(--primary)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--timeline-dot-color, var(--primary)) 20%, transparent); }
+  .svadmin-timeline__custom-dot { display: inline-flex; align-items: center; justify-content: center; margin-block-start: 0.15rem; z-index: 1; color: var(--timeline-dot-color, var(--primary)); }
   .svadmin-timeline__content { min-width: 0; }
   .svadmin-timeline__time { color: var(--muted-foreground); font-size: var(--svadmin-text-caption); line-height: 1.667; }
   .svadmin-timeline__title { margin: 0; color: var(--foreground); font-size: var(--svadmin-text-body); font-weight: 500; }
@@ -165,7 +188,9 @@
   .svadmin-timeline[data-mode='horizontal'] .svadmin-timeline__item:not(:last-child)::before {
     inset: 0.3125rem calc(-1 * var(--svadmin-space-4)) auto auto;
     width: auto;
-    height: 1px;
+    height: 0;
+    border-inline-start: 0;
+    border-block-start: 1px var(--timeline-item-line-style, solid) var(--timeline-item-line-color, var(--border));
   }
 
   /* Alternate mode */
@@ -207,5 +232,28 @@
   .svadmin-timeline[data-mode='alternate'] .svadmin-timeline__item[data-side='right'] .svadmin-timeline__marker,
   .svadmin-timeline[data-mode='alternate'] .svadmin-timeline__item[data-side='right'] .svadmin-timeline__custom-dot {
     transform: translateX(calc(-1 * (var(--svadmin-space-4) + 0.34375rem)));
+  }
+
+  /* Relative label position */
+  .svadmin-timeline[data-label-position='relative']:not([data-mode='horizontal']):not([data-mode='alternate']) .svadmin-timeline__item {
+    grid-template-columns: minmax(0, 7.5rem) auto minmax(0, 1fr);
+  }
+  .svadmin-timeline[data-label-position='relative']:not([data-mode='horizontal']):not([data-mode='alternate']) .svadmin-timeline__opposite {
+    text-align: end;
+    padding-top: 0.1rem;
+  }
+  .svadmin-timeline[data-label-position='relative']:not([data-mode='horizontal']):not([data-mode='alternate']) .svadmin-timeline__item:not(:last-child)::before {
+    inset-inline-start: calc(7.5rem + var(--svadmin-space-3) + 0.3125rem);
+  }
+  .svadmin-timeline[data-label-position='relative'][data-mode='right'] .svadmin-timeline__item {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 7.5rem);
+  }
+  .svadmin-timeline[data-label-position='relative'][data-mode='right'] .svadmin-timeline__opposite {
+    order: 3;
+    text-align: start;
+  }
+  .svadmin-timeline[data-label-position='relative'][data-mode='right'] .svadmin-timeline__item:not(:last-child)::before {
+    inset-inline-start: auto;
+    inset-inline-end: calc(7.5rem + var(--svadmin-space-3) + 0.3125rem);
   }
 </style>

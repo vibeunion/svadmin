@@ -17,7 +17,7 @@ import { captureAuthLiveScope, resetLogoutVersion } from './auth-hooks.svelte';
 import { resetContext } from './context.svelte';
 import { decodeCanResult, prepareCanCheck, snapshotCanParams } from './access-control-contract';
 import { parseQueryKey } from './query-keys';
-import Host from './useCan.test-host.svelte';
+import Host from './__fixtures__/useCan.test-host.svelte';
 
 const clients: QueryClient[] = [];
 function client() {
@@ -89,7 +89,7 @@ describe('owned access queries', () => {
     const roots = ['useCan.ts', 'access-control-contract.ts', 'session-query.svelte.ts', 'query-session.svelte.ts',
       'useCan.test.svelte.ts', 'useCan.test.types.ts'].map(name => resolve(directory, name));
     const virtual = new Map(['useCan.test-host.svelte', 'useCan.test-probe.svelte'].map(name => {
-      const path = resolve(directory, name);
+      const path = resolve(directory, '__fixtures__', name);
       return [`${path}.tsx`, svelte2tsx(readFileSync(path, 'utf8'), { filename: path, isTsFile: true, mode: 'ts' }).code];
     }));
     const negativePath = resolve(directory, 'useCan.test.virtual.ts');

@@ -7,7 +7,8 @@
 
 	export type CheckboxSize = "default" | "compact" | "small" | "mini" | "large";
 
-	let labelId = `svadmin-cb-${Math.random().toString(36).slice(2, 9)}`;
+	const uid = $props.id();
+	const labelId = `svadmin-cb-${uid}`;
 
 	let {
 		ref = $bindable(null),

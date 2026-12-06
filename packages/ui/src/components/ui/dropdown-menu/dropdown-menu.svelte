@@ -1,40 +1,67 @@
 <script lang="ts">
+	import { onDestroy, setContext } from "svelte";
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import type { HTMLAttributes } from "svelte/elements";
 
 	type Props = WithElementRef<HTMLAttributes<HTMLDivElement>> & {
 		open?: boolean;
 		onOpenChange?: (open: boolean) => void;
+		trigger?: "click" | "hover" | "contextMenu";
+		closeDelay?: number;
 	};
 
 	let {
 		ref = $bindable(null),
 		open = $bindable(false),
 		onOpenChange,
+		trigger = "click",
+		closeDelay = 120,
 		class: className,
 		children,
 		...restProps
 	}: Props = $props();
 
-	import { setContext } from "svelte";
-
+	let closeTimer: ReturnType<typeof setTimeout> | null = null;
 	// 溢出菜单可以挂到 body。点击判断必须把这块节点算进去，否则捕获阶段会先把菜单卸掉。
 	const contentBridge: { node: HTMLElement | null } = { node: null };
+
+	function cancelClose() {
+		if (closeTimer) {
+			clearTimeout(closeTimer);
+			closeTimer = null;
+		}
+	}
+
+	function setOpen(next: boolean) {
+		cancelClose();
+		open = next;
+		onOpenChange?.(next);
+	}
+
+	function scheduleClose() {
+		if (trigger !== "hover") return;
+		cancelClose();
+		closeTimer = setTimeout(() => {
+			closeTimer = null;
+			setOpen(false);
+		}, closeDelay);
+	}
 
 	function handleClickOutside(e: MouseEvent) {
 		const target = e.target;
 		if (!(target instanceof Node)) return;
 		if (ref?.contains(target) || contentBridge.node?.contains(target)) return;
-		open = false;
-		onOpenChange?.(false);
+		setOpen(false);
 	}
 
 	setContext("svadmin-dropdown-open", () => open);
 	setContext("svadmin-dropdown-content", contentBridge);
 	setContext("svadmin-dropdown-root", () => ref);
+	setContext("svadmin-dropdown-trigger-mode", () => trigger);
+	setContext("svadmin-dropdown-set-open", setOpen);
+	setContext("svadmin-dropdown-hover", { cancelClose, scheduleClose });
 	setContext("svadmin-dropdown-toggle", () => {
-		open = !open;
-		onOpenChange?.(open);
+		setOpen(!open);
 	});
 
 	$effect(() => {
@@ -42,6 +69,10 @@
 			document.addEventListener('click', handleClickOutside, true);
 			return () => document.removeEventListener('click', handleClickOutside, true);
 		}
+	});
+
+	onDestroy(() => {
+		cancelClose();
 	});
 </script>
 

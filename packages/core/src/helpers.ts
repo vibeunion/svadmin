@@ -107,41 +107,42 @@ export function deriveValidator(
         }
       }
 
-      // Skip further checks for empty non-required fields
-      if (value === undefined || value === null || value === '') continue;
-
-      // Type-specific validation
-      switch (field.type) {
-        case 'email': {
-          const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-          if (typeof value === 'string' && !emailRegex.test(value)) {
-            errors[field.key] = translate('validation.invalidEmail');
+      // Skip format checks for empty non-required fields
+      const isEmpty = value === undefined || value === null || value === '';
+      if (!isEmpty) {
+        // Type-specific validation
+        switch (field.type) {
+          case 'email': {
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (typeof value === 'string' && !emailRegex.test(value)) {
+              errors[field.key] = translate('validation.invalidEmail');
+            }
+            break;
           }
-          break;
-        }
-        case 'url': {
-          try {
-            new URL(value as string);
-          } catch {
-            errors[field.key] = translate('validation.invalidUrl');
+          case 'url': {
+            try {
+              new URL(value as string);
+            } catch {
+              errors[field.key] = translate('validation.invalidUrl');
+            }
+            break;
           }
-          break;
-        }
-        case 'number': {
-          if (typeof value === 'string' && isNaN(Number(value))) {
-            errors[field.key] = translate('validation.invalidNumber');
-          } else if (typeof value === 'number' && isNaN(value)) {
-            errors[field.key] = translate('validation.invalidNumber');
-          } else if (typeof value !== 'string' && typeof value !== 'number') {
-            errors[field.key] = translate('validation.invalidNumber');
+          case 'number': {
+            if (typeof value === 'string' && isNaN(Number(value))) {
+              errors[field.key] = translate('validation.invalidNumber');
+            } else if (typeof value === 'number' && isNaN(value)) {
+              errors[field.key] = translate('validation.invalidNumber');
+            } else if (typeof value !== 'string' && typeof value !== 'number') {
+              errors[field.key] = translate('validation.invalidNumber');
+            }
+            break;
           }
-          break;
         }
       }
 
-      // Custom per-field validator (always runs last, can override type checks)
+      // Custom per-field validator (always runs last, supports cross-field validation via values)
       if (field.validate && !errors[field.key]) {
-        const msg = field.validate(value);
+        const msg = field.validate(value, values);
         if (msg) { errors[field.key] = msg; }
       }
     }

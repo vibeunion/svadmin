@@ -8,7 +8,7 @@
 	import { useTranslation } from "@svadmin/core/i18n";
 	import { definedOptions } from "@svadmin/core/options";
 	import { cn, type WithElementRef } from "../../../utils.js";
-	import { useComponentConfig } from "../../ConfigProvider.svelte";
+	import { useComponentConfig, type ControlVariant } from "../../ConfigProvider.svelte";
 
 	type InputValue = Type extends "number" | "range"
 		? number | null | undefined
@@ -26,10 +26,15 @@
 
 	type Props = WithElementRef<Omit<HTMLInputAttributes, "type" | "value" | "size" | "onfocus" | "onblur" | "onselect" | "prefix">> &
 			{
-				size?: InputSize;
+				size?: InputSize | undefined;
+				variant?: ControlVariant | undefined;
 				nativeSize?: number;
 				status?: InputStatus | undefined;
 				allowClear?: boolean;
+				showCount?: boolean;
+				maxLength?: number;
+				addonBefore?: string | Snippet;
+				addonAfter?: string | Snippet;
 				prefix?: Snippet;
 				suffix?: Snippet;
 			} &
@@ -45,9 +50,14 @@
 		files = $bindable(),
 		disabled,
 		size: sizeProp,
+		variant: variantProp,
 		nativeSize,
 		status,
-		allowClear = false,
+		allowClear: allowClearProp,
+		showCount = false,
+		maxLength,
+		addonBefore,
+		addonAfter,
 		prefix,
 		suffix,
 		class: className,
@@ -60,8 +70,11 @@
 	}: Props = $props();
 
 	const config = useComponentConfig();
+	const inputDefaults = $derived(config.componentDefaults['Input'] ?? {});
+	const allowClear = $derived(allowClearProp ?? inputDefaults.allowClear ?? false);
+	const variant = $derived(variantProp ?? inputDefaults.variant ?? config.variant ?? 'outlined');
 	const size = $derived.by(() => {
-		const requested = sizeProp ?? (config.density === "compact" || config.componentSize === "sm" ? "compact" : "default");
+		const requested = sizeProp ?? inputDefaults.size ?? (config.density === "compact" || config.componentSize === "sm" ? "compact" : "default");
 		if (requested === "sm" || requested === "small") return "compact";
 		if (requested === "large") return "lg";
 		return requested;
@@ -128,7 +141,9 @@
 		value = "" as InputValue;
 	}
 
-	const hasWrapper = $derived(!isFileInput && Boolean(allowClear || prefix || suffix));
+	const hasWrapper = $derived(!isFileInput && Boolean(allowClear || showCount || prefix || suffix || addonBefore || addonAfter));
+	const resolvedMaxLength = $derived(maxLength ?? (typeof restProps.maxlength === 'number' ? restProps.maxlength : undefined));
+	const currentCharCount = $derived(typeof value === 'string' || typeof value === 'number' ? String(value).length : 0);
 </script>
 
 {#snippet inputElement()}
@@ -136,6 +151,7 @@
 		bind:this={ref}
 		data-slot={dataSlot}
 		data-size={size}
+		data-variant={variant}
 		data-input-state={inputState}
 		aria-invalid={ariaInvalid}
 		aria-busy={inputState === "loading" ? "true" : undefined}
@@ -179,11 +195,17 @@
 	</div>
 {:else if hasWrapper}
 	<div
-		class={cn("svadmin-input-wrapper", className)}
+		class={cn("svadmin-input-wrapper flex items-center", className)}
 		data-slot="input-wrapper"
 		data-size={size}
+		data-variant={variant}
 		data-input-state={inputState}
 	>
+		{#if addonBefore}
+			<span class="svadmin-input-addon-before shrink-0 border-e border-border bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground" data-slot="input-addon-before">
+				{#if typeof addonBefore === 'string'}{addonBefore}{:else}{@render addonBefore()}{/if}
+			</span>
+		{/if}
 		{#if prefix}
 			<span class="svadmin-input-prefix" aria-hidden="true">
 				{@render prefix()}
@@ -200,9 +222,19 @@
 				<CircleX size={12} aria-hidden="true" />
 			</button>
 		{/if}
+		{#if showCount}
+			<span class="svadmin-input-count px-2 text-[11px] tabular-nums text-muted-foreground" data-svadmin-input-count>
+				{resolvedMaxLength !== undefined ? `${currentCharCount}/${resolvedMaxLength}` : currentCharCount}
+			</span>
+		{/if}
 		{#if suffix}
 			<span class="svadmin-input-suffix" aria-hidden="true">
 				{@render suffix()}
+			</span>
+		{/if}
+		{#if addonAfter}
+			<span class="svadmin-input-addon-after shrink-0 border-s border-border bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground" data-slot="input-addon-after">
+				{#if typeof addonAfter === 'string'}{addonAfter}{:else}{@render addonAfter()}{/if}
 			</span>
 		{/if}
 	</div>

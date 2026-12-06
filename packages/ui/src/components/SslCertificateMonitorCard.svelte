@@ -135,7 +135,7 @@
 
 <div
   class={cn(
-    'flex flex-col rounded-xl border bg-card text-card-foreground shadow-sm transition-all overflow-hidden',
+    'flex flex-col rounded-md border bg-card text-card-foreground shadow-sm transition-all overflow-hidden',
     status.border,
     className
   )}
@@ -145,7 +145,7 @@
   <header class="flex flex-wrap items-start justify-between gap-4 p-5 border-b border-border bg-muted/20">
     <div class="flex items-start gap-4">
       <!-- 锁与到期倒计时雷达环 -->
-      <div class="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-border bg-background p-2 shadow-xs">
+      <div class="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-md border border-border bg-background p-2 shadow-xs">
         <svg viewBox="0 0 36 36" class="h-full w-full">
           <path
             class="text-muted stroke-current"

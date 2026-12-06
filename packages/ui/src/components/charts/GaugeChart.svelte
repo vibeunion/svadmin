@@ -1,6 +1,7 @@
 <script lang="ts">
   import { cn } from '../../utils.js';
   import type { Snippet } from 'svelte';
+  import ChartTooltip from './ChartTooltip.svelte';
 
   export type GaugeTone = 'primary' | 'success' | 'warning' | 'destructive' | 'info' | 'muted';
   export type GaugeType = 'half' | 'arc' | 'circle';
@@ -62,6 +63,8 @@
     showBadge?: boolean | undefined;
     /** Whether to render outer card border and surface background (default: true) */
     bordered?: boolean | undefined;
+    /** Whether to show interactive tooltip on hover (default: true) */
+    showTooltip?: boolean | undefined;
     /** Additional CSS classes for the outer container */
     class?: string | undefined;
     /** Optional bottom actions or extra details slot */
@@ -95,9 +98,12 @@
     color,
     showBadge = true,
     bordered = true,
+    showTooltip = true,
     class: className = '',
     footer,
   }: GaugeChartProps = $props();
+
+  let hovered = $state(false);
 
   const effectiveThickness = $derived(strokeWidth ?? thickness ?? 14);
 
@@ -332,6 +338,8 @@
       aria-label={label ?? `${displayFormatter(value)}`}
       viewBox={geometry.viewBox}
       class="w-full h-auto max-w-full select-none"
+      onmouseenter={() => (hovered = true)}
+      onmouseleave={() => (hovered = false)}
     >
       <!-- Base track arc -->
       <path
@@ -458,6 +466,15 @@
         </span>
       {/if}
     </div>
+    {#if showTooltip && hovered}
+      <div class="pointer-events-none absolute top-1 right-1 z-10">
+        <ChartTooltip
+          title={label ?? activeThreshold.label ?? 'Value'}
+          value="{displayFormatter(clampedValue)}{unit}"
+          color={activeColor}
+        />
+      </div>
+    {/if}
   </div>
 
   {#if subtext}

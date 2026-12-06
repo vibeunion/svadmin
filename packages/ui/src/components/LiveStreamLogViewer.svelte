@@ -74,7 +74,7 @@
 </script>
 
 <div
-  class="flex flex-col rounded-xl border border-border bg-card text-card-foreground shadow-sm overflow-hidden {className}"
+  class="flex flex-col rounded-md border border-border bg-card text-card-foreground shadow-sm overflow-hidden {className}"
   data-svadmin-component="LiveStreamLogViewer"
 >
   <!-- Header -->

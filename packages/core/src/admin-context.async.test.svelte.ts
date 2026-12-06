@@ -1,7 +1,7 @@
 import { definedOptions } from './defined-options';
 import { fireEvent,render,screen,waitFor } from '@testing-library/svelte';
 import { beforeEach,describe,expect,it,vi } from 'vitest';
-import AdminContextAsyncTestHost from './admin-context.async.test-host.svelte';
+import AdminContextAsyncTestHost from './__fixtures__/admin-context.async.test-host.svelte';
 import type { AuthProvider,DataProvider,TaskProvider } from './types';
 import type { RouterProvider } from './router-provider';
 import {

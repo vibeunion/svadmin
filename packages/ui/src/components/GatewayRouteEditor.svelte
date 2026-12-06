@@ -180,13 +180,13 @@
 </script>
 
 <div
-  class="relative rounded-xl border border-border bg-card p-6 shadow-lg transition-all"
+  class="relative rounded-md border border-border bg-card p-6 shadow-lg transition-all"
   data-svadmin-component="GatewayRouteEditor"
 >
   <!-- Header Title & Status -->
   <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-border">
     <div class="flex items-center gap-3">
-      <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/20">
+      <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary border border-primary/20">
         <Network class="h-6 w-6" />
       </div>
       <div>

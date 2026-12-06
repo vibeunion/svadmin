@@ -13,11 +13,20 @@
   } from '@lucide/svelte';
 
 
-  let { item, currentPath, collapsed = false, depth = 0 }: {
+  let {
+    item,
+    currentPath,
+    collapsed = false,
+    depth = 0,
+    accordionOpen,
+    onAccordionToggle,
+  }: {
     item: MenuItem;
     currentPath: string;
     collapsed?: boolean;
     depth?: number;
+    accordionOpen?: boolean | undefined;
+    onAccordionToggle?: ((name: string, nextOpen: boolean) => void) | undefined;
   } = $props();
   const adminContext = captureAdminContext();
 
@@ -93,7 +102,13 @@
   const finalHref = $derived(isExternal ? item.href : (item.href ? adminContext.formatLink(item.href) : undefined));
 
   let isOpen = $state(false);
+  let flyoutOpen = $state(false);
   $effect(() => { if (childActive) isOpen = true; });
+  const effectiveOpen = $derived(accordionOpen !== undefined ? accordionOpen : isOpen);
+  function handleCollapsibleOpenChange(next: boolean): void {
+    isOpen = next;
+    onAccordionToggle?.(item.name, next);
+  }
 
   const Icon = $derived(getIcon(item.icon));
   const label = $derived(getLabel(item));
@@ -108,7 +123,7 @@
 {:else if hasChildren && !collapsed}
   {#if isTopLevel}
     <div class="mt-2 first:mt-0">
-      <Collapsible.Root bind:open={isOpen}>
+      <Collapsible.Root open={effectiveOpen} onOpenChange={handleCollapsibleOpenChange}>
         <Collapsible.Trigger
           title={label}
           class="svadmin-collapsible-trigger sidebar-menu-item flex w-full items-center justify-between rounded-md py-[7px] text-[13px] font-medium transition-colors duration-150
@@ -121,7 +136,12 @@
             <Icon class="h-[18px] w-[18px] flex-shrink-0 {childActive ? 'text-primary' : 'text-sidebar-foreground/50'}" />
             <span class="truncate">{label}</span>
           </span>
-          <ChevronDown class="h-3.5 w-3.5 shrink-0 text-sidebar-foreground/40 transition-transform duration-200 {isOpen ? 'rotate-180' : ''}" />
+          <span class="flex items-center gap-1.5 shrink-0">
+            {#if item.badge !== undefined}
+              <Badge variant={item.badgeVariant ?? 'secondary'} class="h-[18px] px-1.5 text-[10px] font-medium">{item.badge}</Badge>
+            {/if}
+            <ChevronDown class="h-3.5 w-3.5 shrink-0 text-sidebar-foreground/40 transition-transform duration-200 {effectiveOpen ? 'rotate-180' : ''}" />
+          </span>
         </Collapsible.Trigger>
         <Collapsible.Content>
           <div class="relative mt-[2px]">
@@ -160,6 +180,66 @@
       </Collapsible.Content>
     </Collapsible.Root>
   {/if}
+{:else if collapsed && hasChildren}
+  <div
+    class="relative svadmin-sidebar-flyout-host"
+    role="none"
+    onmouseenter={() => { flyoutOpen = true; }}
+    onmouseleave={() => { flyoutOpen = false; }}
+    onfocusin={() => { flyoutOpen = true; }}
+    onfocusout={(e) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) flyoutOpen = false;
+    }}
+    onkeydown={(e) => { if (e.key === 'Escape') flyoutOpen = false; }}
+  >
+    <button
+      type="button"
+      aria-label={label}
+      aria-haspopup="menu"
+      aria-expanded={flyoutOpen}
+      class="sidebar-menu-item flex w-full items-center justify-center rounded-md px-2 py-[7px] transition-colors duration-150
+      {active || childActive
+        ? 'sidebar-menu-item-active bg-sidebar-accent text-primary'
+        : 'text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground'}"
+      onclick={() => {
+        if (finalHref) {
+          adminContext.navigate(finalHref);
+          flyoutOpen = false;
+        } else {
+          flyoutOpen = !flyoutOpen;
+        }
+      }}
+    >
+      <Icon class="h-[18px] w-[18px] flex-shrink-0" />
+    </button>
+    {#if flyoutOpen}
+      <div
+        role="menu"
+        aria-label={label}
+        data-svadmin-sidebar-flyout
+        class="absolute left-full top-0 z-50 ml-1.5 min-w-44 rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
+      >
+        <div class="px-2 py-1 text-xs font-semibold text-foreground border-b border-border/50 mb-1">
+          {label}
+        </div>
+        {#each item.children as child (child.name)}
+          {@const childHref = child.href ? adminContext.formatLink(child.href) : undefined}
+          {@const childIsActive = isActive(child.href)}
+          <a
+            role="menuitem"
+            href={childHref}
+            onclick={() => { flyoutOpen = false; }}
+            class="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs transition-colors {childIsActive ? 'bg-accent text-accent-foreground font-medium' : 'text-popover-foreground hover:bg-accent/60'}"
+          >
+            <span class="truncate">{getLabel(child)}</span>
+            {#if child.badge !== undefined}
+              <Badge variant={child.badgeVariant ?? 'secondary'} class="h-4 px-1 text-[10px]">{child.badge}</Badge>
+            {/if}
+          </a>
+        {/each}
+      </div>
+    {/if}
+  </div>
 {:else if collapsed}
   <Tooltip.Root>
     <Tooltip.Trigger>
@@ -197,7 +277,9 @@
     >
       <Icon class="h-[18px] w-[18px] flex-shrink-0 {active ? 'text-primary' : 'text-sidebar-foreground/50'}" />
       <span class="flex-1 truncate">{label}</span>
-      {#if soon}
+      {#if item.badge !== undefined}
+        <Badge variant={item.badgeVariant ?? 'secondary'} class="h-[18px] px-1.5 text-[10px] font-medium">{item.badge}</Badge>
+      {:else if soon}
         <Badge variant="secondary" class="h-[18px] px-1.5 text-[10px] font-medium">Soon</Badge>
       {/if}
       {#if isExternal}
@@ -218,7 +300,9 @@
     >
       <Circle class="h-[5px] w-[5px] flex-shrink-0 {active ? 'fill-primary text-primary' : 'fill-sidebar-foreground/30 text-sidebar-foreground/30'}" />
       <span class="flex-1 truncate">{label}</span>
-      {#if soon}
+      {#if item.badge !== undefined}
+        <Badge variant={item.badgeVariant ?? 'secondary'} class="h-[18px] px-1.5 text-[10px] font-medium">{item.badge}</Badge>
+      {:else if soon}
         <Badge variant="secondary" class="h-[18px] px-1.5 text-[10px] font-medium">Soon</Badge>
       {/if}
       {#if isExternal}

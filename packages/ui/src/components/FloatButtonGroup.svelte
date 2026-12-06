@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { onMount, type Snippet } from 'svelte';
+  import { onMount, setContext, type Snippet } from 'svelte';
   import { Plus, X } from '@lucide/svelte';
   import { cn } from '../utils.js';
 
   export type FloatButtonPosition = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
+  export type FloatButtonPlacement = 'top' | 'bottom' | 'left' | 'right';
   export type FloatButtonShape = 'circle' | 'square';
 
   export interface FloatButtonGroupProps {
@@ -17,6 +18,8 @@
     shape?: FloatButtonShape;
     /** Screen corner position */
     position?: FloatButtonPosition;
+    /** Direction to expand child buttons */
+    placement?: FloatButtonPlacement;
     /** Primary button style */
     type?: 'default' | 'primary';
     /** Custom main icon snippet */
@@ -41,6 +44,7 @@
     open = $bindable(defaultOpen),
     shape = 'circle',
     position = 'bottom-right',
+    placement,
     type = 'primary',
     icon,
     closeIcon,
@@ -52,6 +56,14 @@
   }: FloatButtonGroupProps = $props();
 
   let containerEl: HTMLElement | null = $state(null);
+
+  setContext('svadmin-float-button-group', {
+    get shape() { return shape; },
+  });
+
+  const resolvedPlacement = $derived<FloatButtonPlacement>(
+    placement ?? (position.startsWith('bottom') ? 'top' : 'bottom'),
+  );
 
   function setOpen(next: boolean) {
     if (open === next) return;
@@ -89,10 +101,17 @@
   });
 
   const positionClasses: Record<FloatButtonPosition, string> = {
-    'bottom-right': 'bottom-6 right-6 flex-col-reverse',
-    'bottom-left': 'bottom-6 left-6 flex-col-reverse',
-    'top-right': 'top-6 right-6 flex-col',
-    'top-left': 'top-6 left-6 flex-col',
+    'bottom-right': 'bottom-6 right-6',
+    'bottom-left': 'bottom-6 left-6',
+    'top-right': 'top-6 right-6',
+    'top-left': 'top-6 left-6',
+  };
+
+  const placementContainerClasses: Record<FloatButtonPlacement, string> = {
+    top: 'flex-col-reverse',
+    bottom: 'flex-col',
+    left: 'flex-row-reverse',
+    right: 'flex-row',
   };
 </script>
 
@@ -100,10 +119,12 @@
   bind:this={containerEl}
   data-svadmin-component="FloatButtonGroup"
   data-position={position}
+  data-placement={resolvedPlacement}
   data-open={open}
   class={cn(
     'fixed z-60 inline-flex items-center gap-2.5 transition-all select-none',
     positionClasses[position],
+    placementContainerClasses[resolvedPlacement],
     className,
   )}
   onmouseenter={handleMouseEnter}
@@ -120,7 +141,7 @@
     title={tooltip}
     class={cn(
       'relative flex h-11 w-11 items-center justify-center border shadow-md transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-      shape === 'circle' ? 'rounded-full' : 'rounded-lg',
+      shape === 'circle' ? 'rounded-full' : 'rounded',
       type === 'primary'
         ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'
         : 'border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground',
@@ -153,7 +174,7 @@
     <div
       class={cn(
         'flex items-center gap-2 transition-all animate-in fade-in-0 zoom-in-95 duration-150',
-        position.startsWith('bottom') ? 'flex-col-reverse' : 'flex-col',
+        placementContainerClasses[resolvedPlacement],
       )}
     >
       {@render children()}

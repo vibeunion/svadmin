@@ -159,7 +159,7 @@
 
 <div
   class={cn(
-    'flex flex-col rounded-xl border bg-card text-card-foreground shadow-sm transition-all overflow-hidden',
+    'flex flex-col rounded-md border bg-card text-card-foreground shadow-sm transition-all overflow-hidden',
     riskConfig.border,
     className
   )}

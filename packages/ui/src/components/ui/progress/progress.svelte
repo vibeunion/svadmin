@@ -4,6 +4,7 @@
 
   type ProgressStatus = 'normal' | 'success' | 'warning' | 'danger';
   type ProgressSize = 'mini' | 'small' | 'default' | 'large' | number;
+  type StrokeColor = string | { from: string; to: string; direction?: string };
 
   let {
     value = 0,
@@ -12,41 +13,70 @@
     variant = 'line',
     type: typeProp,
     indeterminate = false,
+    active = false,
     status = 'normal',
     size = 'default',
     strokeWidth,
+    strokeLinecap = 'round',
     showInfo = false,
     showText,
     steps,
+    buffer,
+    successPercent,
     format,
     color,
+    strokeColor,
     trackColor,
     width,
+    gapDegree = 75,
+    gapPosition = 'bottom',
     class: className,
     ...restProps
   }: {
     value?: number;
     percent?: number;
     max?: number;
-    variant?: 'line' | 'circle';
-    type?: 'line' | 'circle';
+    variant?: 'line' | 'circle' | 'dashboard';
+    type?: 'line' | 'circle' | 'dashboard';
     indeterminate?: boolean;
+    active?: boolean;
     status?: ProgressStatus;
     size?: ProgressSize;
     strokeWidth?: number;
+    strokeLinecap?: 'round' | 'butt' | 'square';
     showInfo?: boolean;
     showText?: boolean;
     steps?: number;
+    buffer?: number;
+    successPercent?: number;
     format?: (percentage: number) => string;
-    color?: string;
+    color?: StrokeColor;
+    strokeColor?: StrokeColor;
     trackColor?: string;
     width?: number | string;
+    gapDegree?: number;
+    gapPosition?: 'top' | 'bottom' | 'left' | 'right';
     class?: string;
   } & Record<string, unknown> = $props();
 
   const resolvedValue = $derived(percent !== undefined ? percent : value);
   const resolvedVariant = $derived(typeProp ?? variant);
   const resolvedShowInfo = $derived(showText ?? showInfo);
+  const rawColor = $derived(strokeColor ?? color);
+  const gradientId = $props.id();
+
+  const solidOrGradientBg = $derived.by(() => {
+    if (!rawColor) return undefined;
+    if (typeof rawColor === 'string') return rawColor;
+    const dir = rawColor.direction ?? '90deg';
+    return `linear-gradient(${dir}, ${rawColor.from}, ${rawColor.to})`;
+  });
+
+  const strokeColorCss = $derived.by(() => {
+    if (!rawColor) return undefined;
+    if (typeof rawColor === 'string') return rawColor;
+    return `url(#${gradientId})`;
+  });
 
   const numericCircleSize = $derived.by(() => {
     if (typeof width === 'number') return width;
@@ -59,7 +89,7 @@
 
   const resolvedStrokeWidth = $derived.by(() => {
     if (strokeWidth !== undefined) return strokeWidth;
-    if (resolvedVariant === 'circle') {
+    if (resolvedVariant === 'circle' || resolvedVariant === 'dashboard') {
       if (size === 'mini') return 3;
       if (size === 'small') return 4;
       if (size === 'large') return 6;
@@ -72,9 +102,25 @@
   });
 
   const percentage = $derived(Math.min(100, Math.max(0, max > 0 ? (resolvedValue / max) * 100 : 0)));
+  const resolvedBuffer = $derived.by(() => {
+    const src = buffer ?? successPercent;
+    if (src === undefined) return undefined;
+    return Math.min(100, Math.max(0, max > 0 ? (src / max) * 100 : 0));
+  });
   const radius = $derived(Math.max(0, (numericCircleSize - resolvedStrokeWidth) / 2));
   const circumference = $derived(2 * Math.PI * radius);
-  const dashOffset = $derived(circumference * (1 - percentage / 100));
+  const isDashboard = $derived(resolvedVariant === 'dashboard');
+  const clampedGap = $derived(isDashboard ? Math.max(0, Math.min(295, gapDegree)) : 0);
+  const visibleArcLength = $derived(circumference * ((360 - clampedGap) / 360));
+  const dashOffset = $derived(visibleArcLength * (1 - percentage / 100));
+  const dashboardRotation = $derived.by(() => {
+    if (!isDashboard) return -90;
+    const halfGap = clampedGap / 2;
+    if (gapPosition === 'top') return -90 + halfGap;
+    if (gapPosition === 'left') return 180 + halfGap;
+    if (gapPosition === 'right') return halfGap;
+    return 90 + halfGap;
+  });
   const info = $derived(format ? format(percentage) : `${Math.round(percentage)}%`);
 
   const totalSteps = $derived(Number.isSafeInteger(steps) && (steps as number) > 0 ? (steps as number) : 0);
@@ -85,11 +131,13 @@
   <div
     class={cn('svadmin-progress-steps-wrapper', resolvedShowInfo && 'svadmin-progress--with-info', className)}
     data-status={status}
+    data-size={typeof size === 'string' ? size : undefined}
     role="progressbar"
     aria-valuenow={resolvedValue}
     aria-valuemin={0}
     aria-valuemax={max}
     style:width={typeof width === 'number' ? `${width}px` : (width ?? undefined)}
+    data-stroke-linecap={strokeLinecap}
     {...restProps}
   >
     <div class="svadmin-progress-steps" style:--svadmin-progress-height={`${resolvedStrokeWidth}px`}>
@@ -99,7 +147,7 @@
             'svadmin-progress-step-item',
             i < activeSteps ? 'svadmin-progress-step-item--active' : 'svadmin-progress-step-item--inactive'
           )}
-          style:background-color={i < activeSteps ? (color ?? undefined) : (trackColor ?? undefined)}
+          style:background={i < activeSteps ? solidOrGradientBg : (trackColor ?? undefined)}
         ></div>
       {/each}
     </div>
@@ -109,11 +157,13 @@
       </span>
     {/if}
   </div>
-{:else if resolvedVariant === 'circle'}
+{:else if resolvedVariant === 'circle' || resolvedVariant === 'dashboard'}
   <div
-    class={cn('svadmin-progress svadmin-progress--circle', className)}
+    class={cn('svadmin-progress svadmin-progress--circle', isDashboard && 'svadmin-progress--dashboard', className)}
     data-status={status}
+    data-size={typeof size === 'string' ? size : undefined}
     data-indeterminate={indeterminate ? 'true' : undefined}
+    data-active={active ? 'true' : undefined}
     role="progressbar"
     aria-valuenow={indeterminate ? undefined : resolvedValue}
     aria-valuemin={0}
@@ -121,18 +171,51 @@
     style:--svadmin-progress-size={`${numericCircleSize}px`}
     style:--svadmin-progress-stroke={`${resolvedStrokeWidth}px`}
     style:width={typeof width === 'number' ? `${width}px` : (width ?? undefined)}
+    data-stroke-linecap={strokeLinecap}
     {...restProps}
   >
-    <svg viewBox={`0 0 ${numericCircleSize} ${numericCircleSize}`} aria-hidden="true">
-      <circle class="svadmin-progress__track" cx={numericCircleSize / 2} cy={numericCircleSize / 2} r={radius} style:stroke={trackColor ?? undefined} />
+    <svg
+      viewBox={`0 0 ${numericCircleSize} ${numericCircleSize}`}
+      style:transform={`rotate(${dashboardRotation}deg)`}
+      aria-hidden="true"
+    >
+      {#if rawColor && typeof rawColor === 'object'}
+        <defs>
+          <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color={rawColor.from} />
+            <stop offset="100%" stop-color={rawColor.to} />
+          </linearGradient>
+        </defs>
+      {/if}
+      <circle
+        class="svadmin-progress__track"
+        cx={numericCircleSize / 2}
+        cy={numericCircleSize / 2}
+        r={radius}
+        style:stroke={trackColor ?? undefined}
+        style:stroke-linecap={strokeLinecap}
+        style:stroke-dasharray={isDashboard ? `${visibleArcLength} ${circumference}` : undefined}
+      />
+      {#if resolvedBuffer !== undefined}
+        <circle
+          class="svadmin-progress__buffer"
+          cx={numericCircleSize / 2}
+          cy={numericCircleSize / 2}
+          r={radius}
+          style:stroke-linecap={strokeLinecap}
+          style:stroke-dasharray={`${visibleArcLength} ${circumference}`}
+          style:stroke-dashoffset={visibleArcLength * (1 - resolvedBuffer / 100)}
+        />
+      {/if}
       <circle
         class="svadmin-progress__indicator"
         cx={numericCircleSize / 2}
         cy={numericCircleSize / 2}
         r={radius}
-        style:stroke-dasharray={`${circumference} ${circumference}`}
-        style:stroke-dashoffset={indeterminate ? circumference * 0.7 : dashOffset}
-        style:stroke={color ?? undefined}
+        style:stroke-linecap={strokeLinecap}
+        style:stroke-dasharray={`${visibleArcLength} ${circumference}`}
+        style:stroke-dashoffset={indeterminate ? visibleArcLength * 0.7 : dashOffset}
+        style:stroke={strokeColorCss}
       />
     </svg>
     {#if resolvedShowInfo}<span class="svadmin-progress__info flex items-center justify-center">{#if indeterminate}…{:else if status === "success"}<Check class="size-4 text-success" aria-hidden="true" />{:else if status === "danger"}<X class="size-4 text-destructive" aria-hidden="true" />{:else}{info}{/if}</span>{/if}
@@ -141,22 +224,51 @@
   <div
     class={cn('svadmin-progress', resolvedShowInfo && 'svadmin-progress--with-info', className)}
     data-status={status}
+    data-size={typeof size === 'string' ? size : undefined}
     data-indeterminate={indeterminate ? 'true' : undefined}
+    data-active={active ? 'true' : undefined}
     role="progressbar"
     aria-valuenow={indeterminate ? undefined : resolvedValue}
     aria-valuemin={0}
     aria-valuemax={max}
     style:--svadmin-progress-height={`${resolvedStrokeWidth}px`}
     style:width={typeof width === 'number' ? `${width}px` : (width ?? undefined)}
+    data-stroke-linecap={strokeLinecap}
     {...restProps}
   >
     {#if resolvedShowInfo}
-      <div class="svadmin-progress__line-track" style:background-color={trackColor ?? undefined}>
-        <div class="svadmin-progress-value" style:background-color={color ?? undefined} style:transform={indeterminate ? undefined : `translateX(-${100 - percentage}%)`}></div>
+      <div
+        class="svadmin-progress__line-track"
+        style:background-color={trackColor ?? undefined}
+        style:border-radius={strokeLinecap === 'butt' || strokeLinecap === 'square' ? '0px' : undefined}
+      >
+        {#if resolvedBuffer !== undefined}
+          <div
+            class="svadmin-progress-buffer"
+            style:transform={`translateX(-${100 - resolvedBuffer}%)`}
+          ></div>
+        {/if}
+        <div
+          class="svadmin-progress-value"
+          style:background={solidOrGradientBg}
+          style:border-radius={strokeLinecap === 'butt' || strokeLinecap === 'square' ? '0px' : undefined}
+          style:transform={indeterminate ? undefined : `translateX(-${100 - percentage}%)`}
+        ></div>
       </div>
       <span class="svadmin-progress__info flex items-center justify-end">{#if indeterminate}…{:else if status === "success"}<Check class="size-3.5 text-success" aria-hidden="true" />{:else if status === "danger"}<X class="size-3.5 text-destructive" aria-hidden="true" />{:else}{info}{/if}</span>
     {:else}
-      <div class="svadmin-progress-value" style:background-color={color ?? undefined} style:transform={indeterminate ? undefined : `translateX(-${100 - percentage}%)`}></div>
+      {#if resolvedBuffer !== undefined}
+        <div
+          class="svadmin-progress-buffer"
+          style:transform={`translateX(-${100 - resolvedBuffer}%)`}
+        ></div>
+      {/if}
+      <div
+        class="svadmin-progress-value"
+        style:background={solidOrGradientBg}
+        style:border-radius={strokeLinecap === 'butt' || strokeLinecap === 'square' ? '0px' : undefined}
+        style:transform={indeterminate ? undefined : `translateX(-${100 - percentage}%)`}
+      ></div>
     {/if}
   </div>
 {/if}
@@ -193,12 +305,29 @@
   .svadmin-progress-steps-wrapper[data-status='success'] .svadmin-progress-step-item--active { background: var(--success); }
   .svadmin-progress-steps-wrapper[data-status='warning'] .svadmin-progress-step-item--active { background: var(--warning); }
   .svadmin-progress-steps-wrapper[data-status='danger'] .svadmin-progress-step-item--active { background: var(--destructive); }
+  .svadmin-progress-buffer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    background: color-mix(in oklab, var(--success) 38%, transparent);
+    transition: transform 0.4s var(--svadmin-easing-standard, cubic-bezier(0.34, 0.69, 0.1, 1));
+  }
   .svadmin-progress-value {
+    position: relative;
     width: 100%;
     height: 100%;
     border-radius: inherit;
     background: var(--primary);
     transition: transform 0.6s var(--svadmin-easing-standard, cubic-bezier(0.34, 0.69, 0.1, 1));
+  }
+  .svadmin-progress[data-active='true'] .svadmin-progress-value::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+    animation: svadmin-progress-active-sheen 1.6s ease-in-out infinite;
   }
   .svadmin-progress--with-info {
     display: flex;
@@ -209,11 +338,12 @@
     background: transparent;
   }
   .svadmin-progress__line-track {
+    position: relative;
     flex: 1;
     min-width: 0;
     height: var(--svadmin-progress-height, 4px);
     overflow: hidden;
-    border-radius: inherit;
+    border-radius: 999px;
     background: var(--svadmin-fill-3, var(--border));
   }
   .svadmin-progress[data-status='success'] .svadmin-progress-value { background: var(--success); }
@@ -240,11 +370,13 @@
     transform: rotate(-90deg);
   }
   .svadmin-progress__track,
+  .svadmin-progress__buffer,
   .svadmin-progress__indicator {
     fill: none;
     stroke-width: var(--svadmin-progress-stroke);
   }
   .svadmin-progress__track { stroke: var(--svadmin-fill-3, var(--border)); }
+  .svadmin-progress__buffer { stroke: color-mix(in oklab, var(--success) 38%, transparent); }
   .svadmin-progress__indicator {
     stroke: var(--primary);
     stroke-linecap: round;
@@ -267,10 +399,16 @@
     0% { transform: translateX(-110%); }
     100% { transform: translateX(260%); }
   }
+  @keyframes svadmin-progress-active-sheen {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
   @keyframes svadmin-progress-spin { to { transform: rotate(270deg); } }
   @media (prefers-reduced-motion: reduce) {
     .svadmin-progress-value,
+    .svadmin-progress-buffer,
     .svadmin-progress__indicator,
+    .svadmin-progress[data-active='true'] .svadmin-progress-value::after,
     .svadmin-progress--circle svg { animation: none; transition: none; }
   }
 </style>

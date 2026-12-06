@@ -3,13 +3,13 @@
   import { useTranslation } from '@svadmin/core/i18n';
   import { useComponentConfig, DEFAULT_PAGE_SIZE_OPTIONS } from './ConfigProvider.svelte';
   import { listText } from './list-i18n.js';
-  import { listPaginationItems } from './list-pagination.js';
+  import { listPaginationSlots } from './list-pagination.js';
 
   type Props = Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children'> & {
     page?: number | undefined;
     current?: number | undefined;
     defaultCurrent?: number | undefined;
-    totalPages: number;
+    totalPages?: number | undefined;
     total: number;
     label?: string | undefined;
     rangeStart?: number | undefined;
@@ -19,7 +19,10 @@
     pageSizeOptions?: readonly number[] | undefined;
     pageSizeLabel?: string | undefined;
     showSummary?: boolean | undefined;
-    showTotal?: boolean | undefined;
+    showTotal?: boolean | ((total: number, range: [number, number]) => string) | undefined;
+    hideOnSinglePage?: boolean | undefined;
+    sizeCanChange?: boolean | undefined;
+    bufferSize?: number | undefined;
     simple?: boolean | undefined;
     showJumper?: boolean | undefined;
     disabled?: boolean | undefined;
@@ -34,7 +37,7 @@
     page,
     current,
     defaultCurrent,
-    totalPages,
+    totalPages: totalPagesProp,
     total,
     label = '',
     rangeStart = 0,
@@ -45,6 +48,9 @@
     pageSizeLabel,
     showSummary,
     showTotal,
+    hideOnSinglePage = false,
+    sizeCanChange = false,
+    bufferSize = 1,
     simple,
     showJumper,
     disabled = false,
@@ -90,7 +96,7 @@
   );
   const resolvedShowSummary = $derived(
     showSummary
-      ?? showTotal
+      ?? (typeof showTotal === 'function' ? true : showTotal)
       ?? paginationDefaults.showSummary
       ?? booleanDefault(paginationComponentDefaults['showSummary'])
       ?? true,
@@ -120,10 +126,24 @@
       ?? 'default',
   );
 
-  const items = $derived(listPaginationItems(resolvedPage, totalPages));
+  const totalPages = $derived(
+    totalPagesProp ?? Math.max(1, Math.ceil((total ?? 0) / (resolvedPageSize || 10))),
+  );
+  const items = $derived(listPaginationSlots(resolvedPage, totalPages, bufferSize));
   const paginated = $derived(totalPages > 1);
   // 条数选择独立于页码和汇总文字，扩大每页条数后仍能切回原来的值。
-  const showPageSizeControl = $derived(Boolean((onPageSizeChange || onChange) && resolvedPageSize !== undefined));
+  const showPageSizeControl = $derived(Boolean((sizeCanChange || onPageSizeChange || onChange) && (resolvedPageSize !== undefined || sizeCanChange)));
+  const resolvedPageSizeValue = $derived(resolvedPageSize ?? resolvedPageSizeOptions[0] ?? 10);
+  const effectiveRangeStart = $derived(rangeStart || ((resolvedPage - 1) * resolvedPageSizeValue + (total > 0 ? 1 : 0)));
+  const effectiveRangeEnd = $derived(rangeEnd || Math.min(total, resolvedPage * resolvedPageSizeValue));
+  const summaryText = $derived.by(() => {
+    if (typeof showTotal === 'function') {
+      return showTotal(total, [effectiveRangeStart, effectiveRangeEnd]);
+    }
+    return paginated
+      ? listText(i18n, 'listPagination.range', { start: rangeStart, end: rangeEnd, total })
+      : listText(i18n, 'common.total', { total });
+  });
 
   const emitPageChange = (nextPage: number): void => {
     onPageChange?.(nextPage);
@@ -145,7 +165,9 @@
   }
 </script>
 
-{#if paginated || showPageSizeControl}
+{#if hideOnSinglePage && totalPages <= 1}
+  <!-- hidden on single page -->
+{:else if paginated || showPageSizeControl}
   <div
     {...restProps}
     class={`svadmin-list-pagination ${className}`.trim()}
@@ -160,15 +182,13 @@
   >
     {#if resolvedShowSummary || showPageSizeControl}
       <div class="svadmin-list-pagination__info">
-        {#if resolvedShowSummary}<span>{paginated
-          ? listText(i18n, 'listPagination.range', { start: rangeStart, end: rangeEnd, total })
-          : listText(i18n, 'common.total', { total })}</span>{/if}
+        {#if resolvedShowSummary}<span>{summaryText}</span>{/if}
         {#if showPageSizeControl}
           <span class="svadmin-list-pagination__size">{pageSizeLabel ?? listText(i18n, 'listPagination.pageSizeLabel')}
             <select
               disabled={resolvedDisabled}
               aria-label={listText(i18n, 'listPagination.pageSizeAria', { label: label || 'list' })}
-              value={resolvedPageSize}
+              value={resolvedPageSizeValue}
               onchange={(event) => { if (!resolvedDisabled) emitPageSizeChange(Number((event.currentTarget as HTMLSelectElement).value)); }}
             >
               {#each resolvedPageSizeOptions as size (size)}<option value={size}>{listText(i18n, 'listPagination.pageSizeOption', { size })}</option>{/each}
@@ -186,9 +206,16 @@
         <span class="svadmin-list-pagination__simple">{listText(i18n, 'listPagination.simplePage', { page: resolvedPage, total: totalPages })}</span>
       {:else}
         <div class="svadmin-list-pagination__pages" role="group" aria-label={listText(i18n, 'listPagination.pageList', { label: label || 'list' })}>
-          {#each items as item, index (item === 'ellipsis' ? `ellipsis-${index}` : item)}
-            {#if item === 'ellipsis'}
-              <span class="svadmin-list-pagination__ellipsis" aria-hidden="true">…</span>
+          {#each items as item (typeof item === 'number' ? item : item)}
+            {#if item === 'prev-jump' || item === 'next-jump'}
+              {@const jumpTarget = item === 'prev-jump' ? Math.max(1, resolvedPage - 5) : Math.min(totalPages, resolvedPage + 5)}
+              <button
+                type="button"
+                class="svadmin-list-pagination__ellipsis hover:text-primary cursor-pointer"
+                disabled={resolvedDisabled}
+                aria-label={item === 'prev-jump' ? '-5 pages' : '+5 pages'}
+                onclick={() => { if (!resolvedDisabled) emitPageChange(jumpTarget); }}
+              >{item === 'prev-jump' ? '«' : '»'}</button>
             {:else}
               <button type="button" class="svadmin-list-pagination__page"
                 class:svadmin-list-pagination__page--active={item === resolvedPage}
@@ -224,7 +251,7 @@
     class:svadmin-list-pagination--small={resolvedSize === 'small'}
     class:svadmin-list-pagination--large={resolvedSize === 'large'}
     data-size={resolvedSize}
-  >{listText(i18n, 'common.total', { total })}</p>
+  >{summaryText}</p>
 {/if}
 
 <style>

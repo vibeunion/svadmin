@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
 import { Type } from 'typebox';
-import ResourceScopeTestHost from './resource-scope.test-host.svelte';
+import ResourceScopeTestHost from './__fixtures__/resource-scope.test-host.svelte';
 import { defineAdminConfig } from './admin-config';
 import { createProviderBundle } from './provider-bundle';
 import { defineResource } from './resource-contract';

@@ -1,0 +1,656 @@
+---
+/**
+ * Self-contained interactive Theme Studio widget for docs Playground.
+ * Supports primary + 4 semantic tokens, neutral/shadow/motion presets,
+ * live 10-step palette generation, WCAG 2.1 contrast scoring, and
+ * bidirectional JSON / W3C DTCG import + CSS download.
+ */
+interface Props {
+  locale?: 'en' | 'zh-CN';
+}
+
+const { locale = 'en' } = Astro.props;
+const isZh = locale === 'zh-CN';
+
+const copy = {
+  title: isZh ? '交互式主题工作台（Theme Studio）' : 'Interactive Theme Studio',
+  subtitle: isZh
+    ? '定制品牌主色与 4 大语义色、中性色阶、阴影与动效档位，实时计算 WCAG 对比度并导入/导出完整 Token。'
+    : 'Customize brand & 4 semantic colors, neutral scale, shadow & motion presets, inspect live WCAG contrast ratios, and import/export tokens.',
+  brandColorLabel: isZh ? '品牌主色' : 'Brand Hex',
+  presetsLabel: isZh ? '快捷色板' : 'Quick Presets',
+  modeLight: isZh ? '浅色预览' : 'Light Preview',
+  modeDark: isZh ? '深色预览' : 'Dark Preview',
+  previewBadge: isZh ? '运行时令牌' : 'Runtime Tokens',
+  previewTitle: isZh ? '主题预览工作区' : 'Theme Preview Surface',
+  previewDesc: isZh
+    ? '按钮、标签、表单焦点框、语义徽章与阴影层级实时响应当前 Token。'
+    : 'Buttons, tags, focus rings, semantic badges, and surface elevation respond live to active tokens.',
+  primaryBtn: isZh ? '主要操作' : 'Primary Action',
+  secondaryBtn: isZh ? '次要按钮' : 'Outline Button',
+  inputPlaceholder: isZh ? '聚焦查看焦点环' : 'Focus to inspect ring',
+  tabJson: isZh ? 'JSON / 偏好快照' : 'Preferences JSON',
+  tabCss: isZh ? 'CSS 变量' : 'CSS Variables',
+  tabTailwind: 'Tailwind @theme',
+  tabDtcg: 'W3C DTCG',
+  copyBtn: isZh ? '复制' : 'Copy',
+  copiedBtn: isZh ? '已复制' : 'Copied',
+  downloadBtn: isZh ? '下载 .css' : 'Download .css',
+  resetBtn: isZh ? '重置' : 'Reset',
+  radiusLabel: isZh ? '圆角' : 'Radius',
+  fontSizeLabel: isZh ? '字号' : 'Font Size',
+  neutralLabel: isZh ? '中性色阶' : 'Neutral',
+  shadowLabel: isZh ? '阴影层级' : 'Shadow',
+  motionLabel: isZh ? '动效曲线' : 'Motion',
+  densityLabel: isZh ? '密度' : 'Density',
+  densityCompact: isZh ? '紧凑' : 'Compact',
+  densityDefault: isZh ? '标准' : 'Default',
+  densityComfortable: isZh ? '宽松' : 'Comfortable',
+  successLabel: isZh ? '成功' : 'Success',
+  warningLabel: isZh ? '告警' : 'Warning',
+  destructiveLabel: isZh ? '危险' : 'Danger',
+  infoLabel: isZh ? '信息' : 'Info',
+  grayLabel: isZh ? '灰色模式' : 'Grayscale',
+  contrastLabel: isZh ? '高对比度' : 'High Contrast',
+  paletteTitle: isZh ? '10 阶品牌衍生色板（点击复制）' : 'Generated 10-Step Brand Scale (click to copy)',
+  wcagTitle: isZh ? '实时 WCAG 2.1 对比度检查' : 'Live WCAG 2.1 Contrast Audit',
+  importTitle: isZh ? '导入 JSON / W3C DTCG 配置' : 'Import JSON / W3C DTCG',
+  importPlaceholder: isZh ? '粘贴 CSS JSON overrides 或 W3C DTCG JSON...' : 'Paste Preferences JSON or W3C DTCG JSON...',
+  importApply: isZh ? '应用导入' : 'Apply Import',
+};
+
+const presets = [
+  { id: 'cobalt', label: isZh ? '默认蓝' : 'Cobalt', hex: '#165DFF' },
+  { id: 'violet', label: isZh ? '紫罗兰' : 'Violet', hex: '#722ED1' },
+  { id: 'emerald', label: isZh ? '翡翠绿' : 'Emerald', hex: '#00B42A' },
+  { id: 'amber', label: isZh ? '琥珀橙' : 'Amber', hex: '#FF7D00' },
+  { id: 'crimson', label: isZh ? '绯红' : 'Crimson', hex: '#F53F3F' },
+  { id: 'teal', label: isZh ? '青碧' : 'Teal', hex: '#0FC6C2' },
+];
+---
+
+<div
+  class="sv-theme-studio not-content"
+  data-sv-theme-studio
+  data-copy-label={copy.copyBtn}
+  data-copied-label={copy.copiedBtn}
+>
+  <div class="sv-ts-header">
+    <div>
+      <h4 class="sv-ts-title">{copy.title}</h4>
+      <p class="sv-ts-subtitle">{copy.subtitle}</p>
+    </div>
+    <div class="sv-ts-mode-group" role="group" aria-label="Surface mode">
+      <button type="button" class="sv-ts-btn is-active" data-sv-ts-mode="light">{copy.modeLight}</button>
+      <button type="button" class="sv-ts-btn" data-sv-ts-mode="dark">{copy.modeDark}</button>
+      <button type="button" class="sv-ts-btn" data-sv-ts-reset>{copy.resetBtn}</button>
+    </div>
+  </div>
+
+  <div class="sv-ts-grid">
+    <div class="sv-ts-controls">
+      <div class="sv-ts-field">
+        <span class="sv-ts-label">{copy.presetsLabel}</span>
+        <div class="sv-ts-swatches">
+          {presets.map((preset) => (
+            <button
+              type="button"
+              class="sv-ts-swatch"
+              data-sv-ts-preset={preset.hex}
+              title={`${preset.label} (${preset.hex})`}
+              aria-label={`${preset.label} ${preset.hex}`}
+              style={`background-color: ${preset.hex};`}
+            />
+          ))}
+        </div>
+      </div>
+
+      <div class="sv-ts-row-wrap">
+        <label class="sv-ts-field">
+          <span class="sv-ts-label">{copy.brandColorLabel}</span>
+          <div class="sv-ts-color-row">
+            <input type="color" value="#165DFF" class="sv-ts-color-input" data-sv-ts-picker aria-label={copy.brandColorLabel} />
+            <input type="text" value="#165DFF" maxlength="7" spellcheck="false" class="sv-ts-hex-input" data-sv-ts-hex aria-label={copy.brandColorLabel} />
+          </div>
+        </label>
+        <label class="sv-ts-field"><span class="sv-ts-label">{copy.successLabel}</span><input type="color" value="#00B42A" class="sv-ts-color-input" data-sv-ts-success aria-label={copy.successLabel} /></label>
+        <label class="sv-ts-field"><span class="sv-ts-label">{copy.warningLabel}</span><input type="color" value="#FF7D00" class="sv-ts-color-input" data-sv-ts-warning aria-label={copy.warningLabel} /></label>
+        <label class="sv-ts-field"><span class="sv-ts-label">{copy.destructiveLabel}</span><input type="color" value="#F53F3F" class="sv-ts-color-input" data-sv-ts-destructive aria-label={copy.destructiveLabel} /></label>
+        <label class="sv-ts-field"><span class="sv-ts-label">{copy.infoLabel}</span><input type="color" value="#165DFF" class="sv-ts-color-input" data-sv-ts-info aria-label={copy.infoLabel} /></label>
+      </div>
+
+      <div class="sv-ts-row-wrap">
+        <label class="sv-ts-field">
+          <span class="sv-ts-label">{copy.radiusLabel}</span>
+          <select class="sv-ts-select" data-sv-ts-radius aria-label={copy.radiusLabel}>
+            <option value="0">0px</option>
+            <option value="2">2px</option>
+            <option value="4" selected>4px</option>
+            <option value="6">6px</option>
+            <option value="8">8px</option>
+          </select>
+        </label>
+        <label class="sv-ts-field">
+          <span class="sv-ts-label">{copy.fontSizeLabel}</span>
+          <select class="sv-ts-select" data-sv-ts-fontsize aria-label={copy.fontSizeLabel}>
+            <option value="13">13px</option>
+            <option value="14" selected>14px</option>
+            <option value="15">15px</option>
+            <option value="16">16px</option>
+          </select>
+        </label>
+        <label class="sv-ts-field">
+          <span class="sv-ts-label">{copy.densityLabel}</span>
+          <select class="sv-ts-select" data-sv-ts-density aria-label={copy.densityLabel}>
+            <option value="compact">{copy.densityCompact}</option>
+            <option value="default" selected>{copy.densityDefault}</option>
+            <option value="comfortable">{copy.densityComfortable}</option>
+          </select>
+        </label>
+        <label class="sv-ts-field">
+          <span class="sv-ts-label">{copy.neutralLabel}</span>
+          <select class="sv-ts-select" data-sv-ts-neutral aria-label={copy.neutralLabel}>
+            <option value="slate" selected>Slate</option>
+            <option value="zinc">Zinc</option>
+            <option value="neutral">Neutral</option>
+          </select>
+        </label>
+        <label class="sv-ts-field">
+          <span class="sv-ts-label">{copy.shadowLabel}</span>
+          <select class="sv-ts-select" data-sv-ts-shadow aria-label={copy.shadowLabel}>
+            <option value="none">None</option>
+            <option value="subtle" selected>Subtle</option>
+            <option value="elevated">Elevated</option>
+          </select>
+        </label>
+        <label class="sv-ts-field">
+          <span class="sv-ts-label">{copy.motionLabel}</span>
+          <select class="sv-ts-select" data-sv-ts-motion aria-label={copy.motionLabel}>
+            <option value="standard" selected>Standard</option>
+            <option value="snappy">Snappy</option>
+            <option value="reduced">Reduced</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="sv-ts-row-wrap">
+        <label class="sv-ts-btn sv-ts-check"><input type="checkbox" data-sv-ts-gray /><span>{copy.grayLabel}</span></label>
+        <label class="sv-ts-btn sv-ts-check"><input type="checkbox" data-sv-ts-contrast /><span>{copy.contrastLabel}</span></label>
+      </div>
+
+      <div class="sv-ts-preview" data-sv-ts-preview data-mode="light">
+        <div class="sv-ts-preview-top">
+          <span class="sv-ts-badge">{copy.previewBadge}</span>
+          <code class="sv-ts-hex-tag" data-sv-ts-hex-readout>#165DFF</code>
+        </div>
+        <div class="sv-ts-preview-heading">{copy.previewTitle}</div>
+        <p class="sv-ts-preview-desc">{copy.previewDesc}</p>
+        <div class="sv-ts-preview-actions">
+          <button type="button" class="sv-ts-demo-primary">{copy.primaryBtn}</button>
+          <button type="button" class="sv-ts-demo-outline">{copy.secondaryBtn}</button>
+          <input type="text" class="sv-ts-demo-input" value={copy.inputPlaceholder} readonly />
+        </div>
+        <div class="sv-ts-sem-strip" data-sv-ts-sem-strip>
+          <span class="sv-ts-sem-pill" data-sem="success">OK</span>
+          <span class="sv-ts-sem-pill" data-sem="warning">WARN</span>
+          <span class="sv-ts-sem-pill" data-sem="destructive">ERR</span>
+          <span class="sv-ts-sem-pill" data-sem="info">INFO</span>
+        </div>
+      </div>
+
+      <div class="sv-ts-field">
+        <span class="sv-ts-label">{copy.paletteTitle}</span>
+        <div class="sv-ts-scale" data-sv-ts-scale></div>
+      </div>
+
+      <div class="sv-ts-field">
+        <span class="sv-ts-label">{copy.wcagTitle}</span>
+        <div class="sv-ts-wcag-row" data-sv-ts-wcag></div>
+      </div>
+    </div>
+
+    <div class="sv-ts-output">
+      <div class="sv-ts-output-bar">
+        <div class="sv-ts-tabs" role="tablist">
+          <button type="button" role="tab" class="sv-ts-btn is-active" data-sv-ts-tab="json" aria-selected="true">{copy.tabJson}</button>
+          <button type="button" role="tab" class="sv-ts-btn" data-sv-ts-tab="css" aria-selected="false">{copy.tabCss}</button>
+          <button type="button" role="tab" class="sv-ts-btn" data-sv-ts-tab="tailwind" aria-selected="false">{copy.tabTailwind}</button>
+          <button type="button" role="tab" class="sv-ts-btn" data-sv-ts-tab="dtcg" aria-selected="false">{copy.tabDtcg}</button>
+        </div>
+        <div class="sv-ts-tabs">
+          <button type="button" class="sv-ts-btn" data-sv-ts-download>{copy.downloadBtn}</button>
+          <button type="button" class="sv-ts-btn" data-sv-ts-copy>{copy.copyBtn}</button>
+        </div>
+      </div>
+      <pre class="sv-ts-code"><code data-sv-ts-code></code></pre>
+
+      <div class="sv-ts-import-box">
+        <span class="sv-ts-label">{copy.importTitle}</span>
+        <textarea class="sv-ts-import-input" rows="3" placeholder={copy.importPlaceholder} data-sv-ts-import-text></textarea>
+        <div class="sv-ts-output-bar" style="margin-bottom:0">
+          <span class="sv-ts-hex-tag" data-sv-ts-import-status></span>
+          <button type="button" class="sv-ts-btn" data-sv-ts-import-btn>{copy.importApply}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  (() => {
+    const DEFAULT_HEX = '#165DFF';
+    const STEPS = [
+      ['50', '#FFFFFF', 0.90],
+      ['100', '#FFFFFF', 0.78],
+      ['200', '#FFFFFF', 0.60],
+      ['300', '#FFFFFF', 0.40],
+      ['400', '#FFFFFF', 0.20],
+      ['500', '#FFFFFF', 0],
+      ['600', '#000000', 0.14],
+      ['700', '#000000', 0.28],
+      ['800', '#000000', 0.44],
+      ['900', '#000000', 0.60],
+    ];
+
+    function normalizeHex(raw) {
+      const cleaned = String(raw || '').trim().toUpperCase();
+      if (/^#[0-9A-F]{6}$/.test(cleaned)) return cleaned;
+      if (/^[0-9A-F]{6}$/.test(cleaned)) return `#${cleaned}`;
+      return null;
+    }
+
+    function hexToRgb(hex) {
+      const n = parseInt(hex.slice(1), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+
+    function relativeLuminance(hex) {
+      const [r, g, b] = hexToRgb(hex).map((v) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+
+    function wcagRatio(hexA, hexB) {
+      const l1 = relativeLuminance(hexA);
+      const l2 = relativeLuminance(hexB);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    }
+
+    function wcagGrade(ratio) {
+      if (ratio >= 7) return 'AAA';
+      if (ratio >= 4.5) return 'AA';
+      if (ratio >= 3) return 'AA18';
+      return 'Fail';
+    }
+
+    function mixHex(hexA, hexB, weightB) {
+      const [r1, g1, b1] = hexToRgb(hexA);
+      const [r2, g2, b2] = hexToRgb(hexB);
+      const mix = (a, b) => Math.round(a * (1 - weightB) + b * weightB);
+      return `#${[mix(r1, r2), mix(g1, g2), mix(b1, b2)].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+    }
+
+    function contrastForeground(hex) {
+      return wcagRatio('#FFFFFF', hex) >= wcagRatio('#111827', hex) ? '#FFFFFF' : '#111827';
+    }
+
+    function initStudio(root) {
+      if (root.dataset.svTsBound === 'true') return;
+      root.dataset.svTsBound = 'true';
+
+      let state = {
+        brandHex: DEFAULT_HEX,
+        mode: 'light',
+        activeTab: 'json',
+        borderRadiusPx: 4,
+        fontSizePx: 14,
+        densityPreset: 'default',
+        neutralScale: 'slate',
+        shadowPreset: 'subtle',
+        motionPreset: 'standard',
+        successHex: '#00B42A',
+        warningHex: '#FF7D00',
+        destructiveHex: '#F53F3F',
+        infoHex: '#165DFF',
+        grayMode: false,
+        highContrast: false,
+      };
+
+      const NEUTRALS = {
+        slate: { lightBg: '#FFFFFF', lightBorder: '#CBD5E1', darkBg: '#0F172A', darkBorder: '#334155' },
+        zinc: { lightBg: '#FFFFFF', lightBorder: '#D4D4D8', darkBg: '#18181B', darkBorder: '#3F3F46' },
+        neutral: { lightBg: '#FFFFFF', lightBorder: '#D4D4D4', darkBg: '#171717', darkBorder: '#404040' },
+      };
+      const SHADOWS = {
+        none: 'none',
+        subtle: '0 1px 3px rgba(15, 23, 42, 0.08)',
+        elevated: '0 8px 24px rgba(15, 23, 42, 0.14)',
+      };
+      const MOTIONS = { standard: '180ms', snappy: '100ms', reduced: '0ms' };
+
+      const q = (sel) => root.querySelector(sel);
+      const picker = q('[data-sv-ts-picker]');
+      const hexInput = q('[data-sv-ts-hex]');
+      const radiusEl = q('[data-sv-ts-radius]');
+      const fontEl = q('[data-sv-ts-fontsize]');
+      const densityEl = q('[data-sv-ts-density]');
+      const neutralEl = q('[data-sv-ts-neutral]');
+      const shadowEl = q('[data-sv-ts-shadow]');
+      const motionEl = q('[data-sv-ts-motion]');
+      const successEl = q('[data-sv-ts-success]');
+      const warningEl = q('[data-sv-ts-warning]');
+      const destructiveEl = q('[data-sv-ts-destructive]');
+      const infoEl = q('[data-sv-ts-info]');
+      const grayEl = q('[data-sv-ts-gray]');
+      const contrastEl = q('[data-sv-ts-contrast]');
+      const readoutEl = q('[data-sv-ts-hex-readout]');
+      const preview = q('[data-sv-ts-preview]');
+      const scaleEl = q('[data-sv-ts-scale]');
+      const wcagEl = q('[data-sv-ts-wcag]');
+      const codeEl = q('[data-sv-ts-code]');
+      const copyBtn = q('[data-sv-ts-copy]');
+      const downloadBtn = q('[data-sv-ts-download]');
+      const resetBtn = q('[data-sv-ts-reset]');
+      const importText = q('[data-sv-ts-import-text]');
+      const importStatus = q('[data-sv-ts-import-status]');
+      const importBtn = q('[data-sv-ts-import-btn]');
+      const presetBtns = Array.from(root.querySelectorAll('[data-sv-ts-preset]'));
+      const modeBtns = Array.from(root.querySelectorAll('[data-sv-ts-mode]'));
+      const tabBtns = Array.from(root.querySelectorAll('[data-sv-ts-tab]'));
+
+      function buildCssText(fgHex, hoverHex, tintHex) {
+        return [
+          ':root {',
+          `  --primary: ${state.brandHex};`,
+          `  --primary-foreground: ${fgHex};`,
+          `  --primary-hover: ${hoverHex};`,
+          `  --primary-light-1: ${tintHex};`,
+          `  --success: ${state.successHex};`,
+          `  --warning: ${state.warningHex};`,
+          `  --destructive: ${state.destructiveHex};`,
+          `  --info: ${state.infoHex};`,
+          `  --radius: ${state.borderRadiusPx}px;`,
+          `  --svadmin-font-size-base: ${state.fontSizePx}px;`,
+          `  --svadmin-shadow-card: ${SHADOWS[state.shadowPreset]};`,
+          `  --svadmin-motion-duration: ${MOTIONS[state.motionPreset]};`,
+          `  --ring: ${state.brandHex};`,
+          '}',
+        ].join('\n');
+      }
+
+      function render() {
+        const hoverHex = mixHex(state.brandHex, state.mode === 'dark' ? '#FFFFFF' : '#000000', 0.14);
+        const tintHex = mixHex(state.brandHex, state.mode === 'dark' ? '#0F172A' : '#FFFFFF', 0.84);
+        const fgHex = contrastForeground(state.brandHex);
+        const neut = NEUTRALS[state.neutralScale] || NEUTRALS.slate;
+        const surfaceHex = state.mode === 'dark' ? neut.darkBg : neut.lightBg;
+
+        if (preview) {
+          preview.setAttribute('data-mode', state.mode);
+          preview.style.background = surfaceHex;
+          preview.style.borderColor = state.mode === 'dark' ? neut.darkBorder : neut.lightBorder;
+          preview.style.boxShadow = SHADOWS[state.shadowPreset];
+          preview.style.setProperty('--studio-primary', state.brandHex);
+          preview.style.setProperty('--studio-primary-hover', hoverHex);
+          preview.style.setProperty('--studio-primary-fg', fgHex);
+          preview.style.setProperty('--studio-primary-tint', tintHex);
+          preview.style.borderRadius = `${state.borderRadiusPx}px`;
+          preview.style.fontSize = `${state.fontSizePx}px`;
+          preview.style.padding = state.densityPreset === 'compact' ? '0.65rem' : state.densityPreset === 'comfortable' ? '1.35rem' : '1rem';
+          preview.style.filter = state.grayMode ? 'grayscale(100%)' : state.highContrast ? 'contrast(115%)' : '';
+          preview.querySelectorAll('[data-sem]').forEach((el) => {
+            const sem = el.getAttribute('data-sem');
+            const c = sem === 'success' ? state.successHex : sem === 'warning' ? state.warningHex : sem === 'destructive' ? state.destructiveHex : state.infoHex;
+            el.style.borderColor = c;
+            el.style.color = c;
+          });
+        }
+
+        if (picker) picker.value = state.brandHex;
+        if (hexInput && document.activeElement !== hexInput) hexInput.value = state.brandHex;
+        if (successEl) successEl.value = state.successHex;
+        if (warningEl) warningEl.value = state.warningHex;
+        if (destructiveEl) destructiveEl.value = state.destructiveHex;
+        if (infoEl) infoEl.value = state.infoHex;
+        if (radiusEl) radiusEl.value = String(state.borderRadiusPx);
+        if (fontEl) fontEl.value = String(state.fontSizePx);
+        if (densityEl) densityEl.value = state.densityPreset;
+        if (neutralEl) neutralEl.value = state.neutralScale;
+        if (shadowEl) shadowEl.value = state.shadowPreset;
+        if (motionEl) motionEl.value = state.motionPreset;
+        if (grayEl) grayEl.checked = state.grayMode;
+        if (contrastEl) contrastEl.checked = state.highContrast;
+        if (readoutEl) readoutEl.textContent = state.brandHex;
+
+        if (scaleEl) {
+          scaleEl.innerHTML = '';
+          STEPS.forEach(([step, mixTarget, weight]) => {
+            const hex = weight === 0 ? state.brandHex : mixHex(state.brandHex, mixTarget, weight);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'sv-ts-step';
+            btn.title = `${step}: ${hex}`;
+            btn.style.backgroundColor = hex;
+            btn.style.color = contrastForeground(hex);
+            btn.textContent = step;
+            btn.addEventListener('click', () => {
+              navigator.clipboard?.writeText(hex).catch(() => {});
+            });
+            scaleEl.appendChild(btn);
+          });
+        }
+
+        if (wcagEl) {
+          const pairs = [
+            ['Primary / Surface', wcagRatio(state.brandHex, surfaceHex)],
+            ['Btn Text / Primary', wcagRatio(fgHex, state.brandHex)],
+            ['Danger / Surface', wcagRatio(state.destructiveHex, surfaceHex)],
+          ];
+          wcagEl.innerHTML = pairs
+            .map(([label, ratio]) => {
+              const grade = wcagGrade(ratio);
+              return `<span class="sv-ts-wcag-pill" data-grade="${grade}">${label}: ${ratio.toFixed(2)}:1 (${grade})</span>`;
+            })
+            .join('');
+        }
+
+        presetBtns.forEach((btn) => btn.classList.toggle('is-active', btn.dataset.svTsPreset === state.brandHex));
+        modeBtns.forEach((btn) => btn.classList.toggle('is-active', btn.dataset.svTsMode === state.mode));
+        tabBtns.forEach((btn) => {
+          const sel = btn.dataset.svTsTab === state.activeTab;
+          btn.classList.toggle('is-active', sel);
+          btn.setAttribute('aria-selected', sel ? 'true' : 'false');
+        });
+
+        if (!codeEl) return;
+        if (state.activeTab === 'json') {
+          codeEl.textContent = JSON.stringify(
+            {
+              theme: state.mode,
+              customBrandColor: state.brandHex,
+              borderRadiusPx: state.borderRadiusPx,
+              fontSizePx: state.fontSizePx,
+              densityPreset: state.densityPreset,
+              neutralScale: state.neutralScale,
+              shadowPreset: state.shadowPreset,
+              motionPreset: state.motionPreset,
+              semanticSuccessColor: state.successHex,
+              semanticWarningColor: state.warningHex,
+              semanticDestructiveColor: state.destructiveHex,
+              semanticInfoColor: state.infoHex,
+              grayMode: state.grayMode,
+              highContrast: state.highContrast,
+            },
+            null,
+            2,
+          );
+        } else if (state.activeTab === 'tailwind') {
+          codeEl.textContent = [
+            '@theme {',
+            `  --primary: ${state.brandHex};`,
+            `  --primary-foreground: ${fgHex};`,
+            `  --success: ${state.successHex};`,
+            `  --warning: ${state.warningHex};`,
+            `  --destructive: ${state.destructiveHex};`,
+            `  --info: ${state.infoHex};`,
+            `  --radius: ${state.borderRadiusPx}px;`,
+            `  --svadmin-font-size-base: ${state.fontSizePx}px;`,
+            '}',
+          ].join('\n');
+        } else if (state.activeTab === 'dtcg') {
+          codeEl.textContent = JSON.stringify(
+            {
+              $schema: 'https://tr.designtokens.org/format/',
+              color: {
+                primary: { $type: 'color', $value: state.brandHex },
+                success: { $type: 'color', $value: state.successHex },
+                warning: { $type: 'color', $value: state.warningHex },
+                destructive: { $type: 'color', $value: state.destructiveHex },
+                info: { $type: 'color', $value: state.infoHex },
+              },
+              dimension: {
+                radius: { $type: 'dimension', $value: `${state.borderRadiusPx}px` },
+                fontSize: { $type: 'dimension', $value: `${state.fontSizePx}px` },
+              },
+            },
+            null,
+            2,
+          );
+        } else {
+          codeEl.textContent = buildCssText(fgHex, hoverHex, tintHex);
+        }
+      }
+
+      presetBtns.forEach((b) => b.addEventListener('click', () => {
+        const next = normalizeHex(b.dataset.svTsPreset);
+        if (next) { state.brandHex = next; render(); }
+      }));
+      picker?.addEventListener('input', (e) => { const n = normalizeHex(e.target?.value); if (n) { state.brandHex = n; render(); } });
+      hexInput?.addEventListener('input', (e) => { const n = normalizeHex(e.target?.value); if (n) { state.brandHex = n; render(); } });
+      successEl?.addEventListener('input', (e) => { const n = normalizeHex(e.target?.value); if (n) { state.successHex = n; render(); } });
+      warningEl?.addEventListener('input', (e) => { const n = normalizeHex(e.target?.value); if (n) { state.warningHex = n; render(); } });
+      destructiveEl?.addEventListener('input', (e) => { const n = normalizeHex(e.target?.value); if (n) { state.destructiveHex = n; render(); } });
+      infoEl?.addEventListener('input', (e) => { const n = normalizeHex(e.target?.value); if (n) { state.infoHex = n; render(); } });
+      radiusEl?.addEventListener('change', (e) => { state.borderRadiusPx = Number(e.target?.value || 4); render(); });
+      fontEl?.addEventListener('change', (e) => { state.fontSizePx = Number(e.target?.value || 14); render(); });
+      densityEl?.addEventListener('change', (e) => { state.densityPreset = e.target?.value || 'default'; render(); });
+      neutralEl?.addEventListener('change', (e) => { state.neutralScale = e.target?.value || 'slate'; render(); });
+      shadowEl?.addEventListener('change', (e) => { state.shadowPreset = e.target?.value || 'subtle'; render(); });
+      motionEl?.addEventListener('change', (e) => { state.motionPreset = e.target?.value || 'standard'; render(); });
+      grayEl?.addEventListener('change', (e) => { state.grayMode = Boolean(e.target?.checked); render(); });
+      contrastEl?.addEventListener('change', (e) => { state.highContrast = Boolean(e.target?.checked); render(); });
+      modeBtns.forEach((b) => b.addEventListener('click', () => { state.mode = b.dataset.svTsMode === 'dark' ? 'dark' : 'light'; render(); }));
+      tabBtns.forEach((b) => b.addEventListener('click', () => {
+        const t = b.dataset.svTsTab;
+        state.activeTab = t === 'css' || t === 'tailwind' || t === 'dtcg' ? t : 'json';
+        render();
+      }));
+
+      resetBtn?.addEventListener('click', () => {
+        state = {
+          brandHex: DEFAULT_HEX, mode: 'light', activeTab: 'json', borderRadiusPx: 4, fontSizePx: 14,
+          densityPreset: 'default', neutralScale: 'slate', shadowPreset: 'subtle', motionPreset: 'standard',
+          successHex: '#00B42A', warningHex: '#FF7D00', destructiveHex: '#F53F3F', infoHex: '#165DFF',
+          grayMode: false, highContrast: false,
+        };
+        render();
+      });
+
+      downloadBtn?.addEventListener('click', () => {
+        const fgHex = contrastForeground(state.brandHex);
+        const hoverHex = mixHex(state.brandHex, state.mode === 'dark' ? '#FFFFFF' : '#000000', 0.14);
+        const tintHex = mixHex(state.brandHex, state.mode === 'dark' ? '#0F172A' : '#FFFFFF', 0.84);
+        const blob = new Blob([buildCssText(fgHex, hoverHex, tintHex)], { type: 'text/css;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'svadmin-theme.css';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 0);
+      });
+
+      importBtn?.addEventListener('click', () => {
+        try {
+          const parsed = JSON.parse(importText?.value || '{}');
+          const primary = normalizeHex(parsed.customBrandColor || parsed.color?.primary?.$value || parsed.cssOverrides?.['--primary']);
+          const sHex = normalizeHex(parsed.semanticSuccessColor || parsed.color?.success?.$value);
+          const wHex = normalizeHex(parsed.semanticWarningColor || parsed.color?.warning?.$value);
+          const dHex = normalizeHex(parsed.semanticDestructiveColor || parsed.color?.destructive?.$value);
+          const iHex = normalizeHex(parsed.semanticInfoColor || parsed.color?.info?.$value);
+          if (primary) state.brandHex = primary;
+          if (sHex) state.successHex = sHex;
+          if (wHex) state.warningHex = wHex;
+          if (dHex) state.destructiveHex = dHex;
+          if (iHex) state.infoHex = iHex;
+          if (typeof parsed.borderRadiusPx === 'number') state.borderRadiusPx = parsed.borderRadiusPx;
+          if (typeof parsed.fontSizePx === 'number') state.fontSizePx = parsed.fontSizePx;
+          if (parsed.theme === 'dark' || parsed.theme === 'light') state.mode = parsed.theme;
+          if (importStatus) importStatus.textContent = 'Applied imported tokens';
+          render();
+        } catch {
+          if (importStatus) importStatus.textContent = 'Invalid JSON / DTCG payload';
+        }
+      });
+
+      copyBtn?.addEventListener('click', async () => {
+        const text = codeEl?.textContent || '';
+        const defaultLabel = root.dataset.copyLabel || 'Copy';
+        const copiedLabel = root.dataset.copiedLabel || 'Copied';
+        try {
+          if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+          copyBtn.textContent = copiedLabel;
+          setTimeout(() => { copyBtn.textContent = defaultLabel; }, 1500);
+        } catch {
+          copyBtn.textContent = defaultLabel;
+        }
+      });
+
+      render();
+    }
+
+    document.querySelectorAll('[data-sv-theme-studio]').forEach(initStudio);
+  })();
+</script>
+
+<style>
+  .sv-theme-studio { margin: 1.5rem 0; padding: 1.25rem; border: 1px solid var(--sl-color-hairline); border-radius: 10px; background: var(--sl-color-bg-nav, var(--sl-color-bg)); }
+  .sv-ts-header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+  .sv-ts-title { margin: 0; font-size: 1rem; font-weight: 600; }
+  .sv-ts-subtitle { margin: 0.25rem 0 0; font-size: 0.85rem; color: var(--sl-color-gray-3); }
+  .sv-ts-mode-group, .sv-ts-tabs, .sv-ts-output-bar, .sv-ts-row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .sv-ts-output-bar { justify-content: space-between; margin-bottom: 0.5rem; }
+  .sv-ts-btn { padding: 0.3rem 0.6rem; font-size: 0.75rem; font-weight: 500; border-radius: 6px; border: 1px solid var(--sl-color-hairline); background: transparent; color: inherit; cursor: pointer; }
+  .sv-ts-check { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .sv-ts-btn.is-active { background: var(--sl-color-accent); border-color: var(--sl-color-accent); color: var(--sl-color-black); }
+  .sv-ts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+  .sv-ts-controls, .sv-ts-output { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+  .sv-ts-field { display: flex; flex-direction: column; gap: 0.3rem; }
+  .sv-ts-label { font-size: 0.72rem; font-weight: 600; color: var(--sl-color-gray-2); }
+  .sv-ts-swatches, .sv-ts-color-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+  .sv-ts-swatch { width: 1.5rem; height: 1.5rem; border-radius: 999px; border: 2px solid transparent; cursor: pointer; }
+  .sv-ts-swatch.is-active { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
+  .sv-ts-color-input { width: 2.1rem; height: 1.85rem; padding: 0; border: 1px solid var(--sl-color-hairline); border-radius: 6px; background: transparent; cursor: pointer; }
+  .sv-ts-hex-input, .sv-ts-select { width: 5.5rem; padding: 0.3rem 0.45rem; font-size: 0.78rem; border: 1px solid var(--sl-color-hairline); border-radius: 6px; background: var(--sl-color-bg); color: inherit; }
+  .sv-ts-preview { padding: 1rem; border-radius: 6px; border: 1px solid #cbd5e1; }
+  .sv-ts-preview[data-mode='dark'] { color: #f8fafc; }
+  .sv-ts-preview[data-mode='light'] { color: #111827; }
+  .sv-ts-preview-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.4rem; }
+  .sv-ts-badge { display: inline-block; padding: 0.125rem 0.5rem; font-size: 0.72rem; font-weight: 500; border-radius: 999px; background: var(--studio-primary-tint); color: var(--studio-primary); }
+  .sv-ts-hex-tag { font-size: 0.72rem; opacity: 0.8; }
+  .sv-ts-preview-heading { font-size: 0.95rem; font-weight: 600; }
+  .sv-ts-preview-desc { margin: 0.25rem 0 0.65rem; font-size: 0.8rem; opacity: 0.82; }
+  .sv-ts-preview-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+  .sv-ts-demo-primary { padding: 0.35rem 0.75rem; border: 1px solid var(--studio-primary); border-radius: 4px; background: var(--studio-primary); color: var(--studio-primary-fg); font-size: 0.78rem; font-weight: 500; cursor: pointer; }
+  .sv-ts-demo-outline { padding: 0.35rem 0.75rem; border: 1px solid var(--studio-primary); border-radius: 4px; background: transparent; color: var(--studio-primary); font-size: 0.78rem; font-weight: 500; cursor: pointer; }
+  .sv-ts-demo-input { min-width: 8rem; flex: 1 1 8rem; padding: 0.32rem 0.55rem; font-size: 0.78rem; border-radius: 4px; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); background: transparent; color: inherit; }
+  .sv-ts-sem-strip, .sv-ts-wcag-row { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.55rem; }
+  .sv-ts-sem-pill, .sv-ts-wcag-pill { padding: 0.12rem 0.45rem; border: 1px solid var(--sl-color-hairline); border-radius: 4px; font-size: 0.7rem; font-family: ui-monospace, monospace; }
+  .sv-ts-wcag-pill[data-grade='Fail'] { border-color: #ef4444; color: #ef4444; }
+  .sv-ts-scale { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0.2rem; }
+  .sv-ts-step { border: 0; border-radius: 4px; padding: 0.35rem 0; font-size: 0.65rem; font-weight: 600; cursor: pointer; }
+  .sv-ts-code { margin: 0; padding: 0.75rem; flex: 1; overflow: auto; border-radius: 8px; border: 1px solid var(--sl-color-hairline); background: var(--sl-color-bg); font-size: 0.78rem; line-height: 1.45; }
+  .sv-ts-import-box { display: flex; flex-direction: column; gap: 0.35rem; }
+  .sv-ts-import-input { width: 100%; padding: 0.4rem; border-radius: 6px; border: 1px solid var(--sl-color-hairline); background: var(--sl-color-bg); color: inherit; font-family: ui-monospace, monospace; font-size: 0.75rem; }
+</style>

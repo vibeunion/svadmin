@@ -11,20 +11,20 @@ Complete reference for all `@svadmin/ui` components.
 | Component | Description / 描述 | Docs |
 |-----------|-------------------|------|
 | [AdminApp](./admin-app.md) | One-stop admin entry / 一站式入口组件 | ✅ |
-| [AutoTable](./auto-table.md) | Auto-generated CRUD table / 自动 CRUD 表格 | ✅ |
-| [AutoForm](./auto-form.md) | Auto-generated create/edit form / 自动表单 | ✅ |
-| [ShowPage](./show-page.md) | Record detail page / 记录详情页 | ✅ |
-| [Layout](./layout.md) | Sidebar, top, mixed and split navigation layouts / 侧边栏、顶部、混合与分栏布局 | ✅ |
-| [Header](./header.md) | Top navigation bar / 顶部导航栏 | ✅ |
-| [Sidebar](./sidebar.md) | Navigation sidebar / 导航侧边栏 | ✅ |
-| [PageHeader](./page-header.md) | Page title + breadcrumbs + actions / 页面标题 | ✅ |
-| [EmptyState](./empty-state.md) | Empty data placeholder / 空数据占位 | ✅ |
-| [StatsCard](./stats-card.md) | Dashboard statistics card / 统计卡片 | ✅ |
-| [Breadcrumbs](./breadcrumbs.md) | Navigation breadcrumbs / 面包屑导航 | ✅ |
+| [AutoTable](./crud-components.md#autotable) | Auto-generated CRUD table / 自动 CRUD 表格 | ✅ |
+| [AutoForm](./crud-components.md#autoform) | Auto-generated create/edit form / 自动表单 | ✅ |
+| [ShowPage](./crud-components.md#showpage) | Record detail page / 记录详情页 | ✅ |
+| [Layout](./admin-components.md#layout) | Sidebar, top, mixed and split navigation layouts / 侧边栏、顶部、混合与分栏布局 | ✅ |
+| [Header](./admin-components.md#header) | Top navigation bar / 顶部导航栏 | ✅ |
+| [Sidebar](./admin-components.md#sidebar) | Navigation sidebar / 导航侧边栏 | ✅ |
+| [PageHeader](./admin-components.md#pageheader) | Page title + breadcrumbs + actions / 页面标题 | ✅ |
+| [EmptyState](./admin-components.md#emptystate) | Empty data placeholder / 空数据占位 | ✅ |
+| [StatsCard](./admin-components.md#statscard) | Dashboard statistics card / 统计卡片 | ✅ |
+| [Breadcrumbs](./admin-components.md#breadcrumbs) | Navigation breadcrumbs / 面包屑导航 | ✅ |
 | [Toast](./toast.md) | Notification toasts / 通知提示 | ✅ |
-| [ConfirmDialog](./confirm-dialog.md) | Confirmation modal / 确认对话框 | ✅ |
-| [ErrorBoundary](./error-boundary.md) | Error catch boundary / 错误边界 | ✅ |
-| [FieldRenderer](./field-renderer.md) | Field value renderer / 字段值渲染器 | ✅ |
+| [ConfirmDialog](./admin-components.md#confirmdialog) | Confirmation modal / 确认对话框 | ✅ |
+| [ErrorBoundary](./admin-components.md#errorboundary) | Error catch boundary / 错误边界 | ✅ |
+| [FieldRenderer](./crud-components.md#fieldrenderer) | Field value renderer / 字段值渲染器 | ✅ |
 | [Theming](./theming.md) | Dark mode + color themes / 暗色模式 + 多色主题 | ✅ |
 | [Page templates](./templates.md) | Workplace, monitor, analysis, list, form, detail, user center, settings, result and exception compositions / 工作台、监控、分析、列表、表单、详情、结果和异常页组合 | ✅ |
 | NotificationCenter | Header notification menu with unread state and category filters / 顶栏通知中心（含分类筛选） | ✅ |
@@ -75,7 +75,7 @@ Complete reference for all `@svadmin/ui` components.
 | ResizeBox | Pointer and keyboard resizable container / 可调整容器 |
 | Tour | Guided step overlay / 引导式步骤 |
 | Menu | Recursive navigation menu / 递归导航菜单 |
-| ConfigProvider | Size, density, direction, and locale. `componentDefaults` currently applies to Button, EmptyState, and ListPagination only / 尺寸、密度、方向与语言。`componentDefaults` 目前只作用于 Button、EmptyState、ListPagination |
+| ConfigProvider | Size, density, direction, locale, `cssOverrides`, `localeMessages`, and typed `componentDefaults` (`Button`, `Input`, `Table`, `Form`, `Empty`, `Pagination`) / 尺寸、密度、方向、语言、作用域 CSS 覆盖与受控默认值（`Button`、`Input`、`Table`、`Form`、`Empty`、`Pagination`） |
 | Progress | Determinate progress bar / 进度条 |
 | Popover | Anchored popover primitive / 浮层 |
 | Overflow | Visible slice with dropdown remainder / 自适应溢出列表 |

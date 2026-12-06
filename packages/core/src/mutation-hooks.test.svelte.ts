@@ -16,7 +16,7 @@ import { defineResource } from './resource-contract';
 import { resetContext } from './context.svelte';
 import type { DataProvider, GetListResult } from './types';
 import type { ReadState } from './query-source.test.types';
-import Host from './query-source.test-host.svelte';
+import Host from './__fixtures__/query-source.test-host.svelte';
 
 const clients: QueryClient[] = [];
 const subscriptions: (() => void)[] = [];
@@ -63,7 +63,7 @@ describe('owned cache boundaries after legacy retirement', () => {
     const targets = ['query-invalidation.ts', 'query-keys.ts', 'index.ts', 'hooks.svelte.ts',
       'mutation-hooks.test.svelte.ts', 'query-source.test.types.ts'].map(name => resolve(directory, name));
     const virtual = new Map(['query-source.test-host.svelte', 'query-source.test-probe.svelte'].map(name => {
-      const filename = resolve(directory, name);
+      const filename = resolve(directory, '__fixtures__', name);
       return [`${filename}.tsx`, svelte2tsx(readFileSync(filename, 'utf8'), { filename, isTsFile: true, mode: 'ts' }).code];
     }));
     const negativePath = resolve(directory, 'mutation-hooks.test.virtual.ts');

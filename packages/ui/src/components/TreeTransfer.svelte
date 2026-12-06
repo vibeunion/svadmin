@@ -67,6 +67,24 @@
     return leaves;
   }
 
+  function filterTreeNodes(nodes: TreeTransferNode[], rawQuery: string): TreeTransferNode[] {
+    const q = rawQuery.trim().toLowerCase();
+    if (!q) return nodes;
+    const next: TreeTransferNode[] = [];
+    for (const node of nodes) {
+      const selfMatch = node.title.toLowerCase().includes(q);
+      const filteredChildren = node.children ? filterTreeNodes(node.children, q) : undefined;
+      if (selfMatch || (filteredChildren && filteredChildren.length > 0)) {
+        next.push({
+          ...node,
+          ...(filteredChildren ? { children: selfMatch ? node.children : filteredChildren } : {}),
+        });
+      }
+    }
+    return next;
+  }
+
+  const filteredTreeData = $derived(filterTreeNodes(dataSource, leftSearch));
   const allLeaves = $derived(getAllLeaves(dataSource));
   const leafMap = $derived(new Map(allLeaves.map((l) => [l.key, l])));
 
@@ -162,9 +180,7 @@
         {@const expanded = expandedKeys[node.key] ?? true}
         {@const selected = isNodeSelected(node)}
         {@const indeterminate = isNodeIndeterminate(node)}
-        {@const matchesSearch = !leftSearch.trim() || node.title.toLowerCase().includes(leftSearch.toLowerCase())}
 
-        {#if matchesSearch || hasChildren}
           <div class="select-none">
             <div
               class={cn(
@@ -213,14 +229,13 @@
               </div>
             {/if}
           </div>
-        {/if}
       {/snippet}
 
-      {#each dataSource as rootNode (rootNode.key)}
+      {#each filteredTreeData as rootNode (rootNode.key)}
         {@render renderTreeNode(rootNode)}
       {/each}
 
-      {#if dataSource.length === 0}
+      {#if filteredTreeData.length === 0}
         <div class="py-8 text-center text-xs text-muted-foreground">{i18n.t('org.empty')}</div>
       {/if}
     </div>

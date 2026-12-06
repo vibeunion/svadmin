@@ -1,3 +1,13 @@
+<script lang="ts" module>
+  export interface AutoCompleteOption {
+    value: string | number;
+    label?: string;
+    group?: string;
+    disabled?: boolean;
+    description?: string;
+  }
+</script>
+
 <script lang="ts">
   import { definedReactiveOptions } from '@svadmin/core/options';
   import { useTranslation } from '@svadmin/core/i18n';
@@ -9,7 +19,11 @@
   import { RotateCw, X } from '@lucide/svelte';
 
   interface Props {
-    resource: string;
+    resource?: string | undefined;
+    options?: readonly (string | AutoCompleteOption)[] | undefined;
+    allowClear?: boolean | undefined;
+    freeSolo?: boolean | undefined;
+    filterOption?: ((query: string, option: AutoCompleteOption) => boolean) | undefined;
     value?: string | number | null;
     defaultValue?: string | number | null;
     onChange?: (value: string | number | null) => void;
@@ -35,6 +49,10 @@
 
   let {
     resource,
+    options: localOptionsProp,
+    allowClear = true,
+    freeSolo,
+    filterOption,
     value = null,
     defaultValue,
     onChange,
@@ -108,19 +126,23 @@
     Number.isSafeInteger(viewportHeight) && viewportHeight >= 120 && viewportHeight <= 800 ? viewportHeight : 280,
   );
 
-  const binding = useResourceContract(() => resource);
-  const context = captureAdminContext();
+  const hasResource = untrack(() => resource !== undefined);
+  const initialResource = untrack(() => resource ?? '');
+  const isRemoteMode = $derived(hasResource && resource !== undefined);
+  const allowFreeSolo = $derived(freeSolo ?? !isRemoteMode);
+  const binding = hasResource ? useResourceContract(() => resource ?? initialResource) : undefined;
+  const context = binding ? captureAdminContext() : undefined;
   const sourceScope = $derived({
-    contract: binding.resource, provider: context.providers?.[binding.dataProviderName],
-    meta: JSON.stringify(binding.meta), tenant: context.tenantCacheKey?.__svadminTenant,
-    auth: context.authProvider, session: captureAuthSession(context.authProvider).cacheKey,
-    access: context.accessControlProvider, router: context.routerProvider,
+    contract: binding?.resource, provider: binding ? context?.providers?.[binding.dataProviderName] : undefined,
+    meta: binding ? JSON.stringify(binding.meta) : '', tenant: context?.tenantCacheKey?.__svadminTenant,
+    auth: context?.authProvider, session: context?.authProvider ? captureAuthSession(context.authProvider).cacheKey : undefined,
+    access: context?.accessControlProvider, router: context?.routerProvider,
     optionLabel, optionValue, onSearch, normalizedFetchSize, requestTimeout: String(requestTimeout),
   });
   function sameSourceScope(left: typeof sourceScope, right: typeof sourceScope): boolean {
     return (Object.keys(left) as (keyof typeof sourceScope)[]).every(key => left[key] === right[key]);
   }
-  type Option = { value: string | number; label: string };
+  type Option = { value: string | number; label: string; group?: string; disabled?: boolean; description?: string };
   let loaded = $state.raw<{ scope: typeof sourceScope; search: string; options: Option[] }>();
   let observedSourceScope = untrack(() => sourceScope);
 
@@ -138,29 +160,31 @@
       return { filters: [], invalid: true };
     }
   });
-  const select = useSelect(definedReactiveOptions({
-    get resource() { return binding.resource; },
-    get dataProviderName() { return binding.dataProviderName; },
-    get optionLabel() { return optionLabel; },
-    get optionValue() {
-      const field = optionValue;
-      return (row: BaseRecord) => {
-        const candidate = row[field];
-        if (typeof candidate === 'string' || (typeof candidate === 'number' && Number.isFinite(candidate))) return candidate;
-        throw new TypeError('Invalid autocomplete value field');
-      };
-    },
-    get projectionKey() { return `autocomplete:${optionLabel}:${optionValue}`; },
-    get fetchSize() { return normalizedFetchSize; },
-    get requestTimeout() { return requestTimeout; },
-    get pagination() { return { current: page, pageSize: normalizedFetchSize }; },
-    get defaultValue() {
-      return value === null || value === undefined || value === '' ? [] : [value];
-    },
-    get filters() { return searchFilters.filters; },
-    get queryOptions() { return { enabled: !searchFilters.invalid }; },
-  }));
-  onDestroy(() => select.cancel());
+  const select = binding
+    ? useSelect(definedReactiveOptions({
+        get resource() { return binding.resource; },
+        get dataProviderName() { return binding.dataProviderName; },
+        get optionLabel() { return optionLabel; },
+        get optionValue() {
+          const field = optionValue;
+          return (row: BaseRecord) => {
+            const candidate = row[field];
+            if (typeof candidate === 'string' || (typeof candidate === 'number' && Number.isFinite(candidate))) return candidate;
+            throw new TypeError('Invalid autocomplete value field');
+          };
+        },
+        get projectionKey() { return `autocomplete:${optionLabel}:${optionValue}`; },
+        get fetchSize() { return normalizedFetchSize; },
+        get requestTimeout() { return requestTimeout; },
+        get pagination() { return { current: page, pageSize: normalizedFetchSize }; },
+        get defaultValue() {
+          return value === null || value === undefined || value === '' ? [] : [value];
+        },
+        get filters() { return searchFilters.filters; },
+        get queryOptions() { return { enabled: !searchFilters.invalid && isRemoteMode }; },
+      }))
+    : undefined;
+  onDestroy(() => select?.cancel());
 
   $effect.pre(() => {
     const nextScope = sourceScope;
@@ -175,12 +199,12 @@
     activeIndex = -1;
     loaded = undefined;
     listScrollTop = 0;
-    select.cancel();
+    select?.cancel();
   });
 
   $effect(() => {
-    const data = select.query.data;
-    if (!data || select.query.isFetching || select.isError || searchFilters.invalid) return;
+    const data = select?.query.data;
+    if (!isRemoteMode || !data || select?.query.isFetching || select?.isError || searchFilters.invalid) return;
     const scope = sourceScope;
     const search = appliedSearch;
     const previous = untrack(() => loaded);
@@ -192,43 +216,88 @@
     loaded = { scope, search, options: [...options.values()] };
   });
 
+  const normalizedLocalOptions = $derived.by<Option[]>(() =>
+    (localOptionsProp ?? []).map((item) =>
+      typeof item === 'string'
+        ? { value: item, label: item }
+        : {
+            value: item.value,
+            label: item.label ?? String(item.value),
+            ...(item.group === undefined ? {} : { group: item.group }),
+            ...(item.disabled === undefined ? {} : { disabled: item.disabled }),
+            ...(item.description === undefined ? {} : { description: item.description }),
+          },
+    ),
+  );
+
   const availableOptions = $derived.by(() => {
-    if (select.isError || searchFilters.invalid) return [];
+    if (!isRemoteMode) {
+      const q = (searchDraft ?? '').trim();
+      if (!q) return normalizedLocalOptions;
+      const qLower = q.toLowerCase();
+      return normalizedLocalOptions.filter((option) =>
+        filterOption
+          ? filterOption(q, option)
+          : option.label.toLowerCase().includes(qLower) || String(option.value).toLowerCase().includes(qLower),
+      );
+    }
+    if (select?.isError || searchFilters.invalid) return [];
     const options = new Map<string | number, Option>(
       loaded && sameSourceScope(loaded.scope, sourceScope) && loaded.search === appliedSearch
         ? loaded.options.map(option => [option.value, option]) : [],
     );
-    for (const option of select.options) options.set(option.value, option);
+    for (const option of select?.options ?? []) options.set(option.value, option);
     return [...options.values()];
   });
   const selectionOptions = $derived.by(() => {
+    if (!isRemoteMode) {
+      return new Map<string | number, Option>(normalizedLocalOptions.map(option => [option.value, option]));
+    }
     const options = new Map<string | number, Option>();
-    if (select.defaultValueQuery.isError) return options;
+    if (select?.defaultValueQuery.isError) return options;
     if (loaded && sameSourceScope(loaded.scope, sourceScope)) {
       for (const option of loaded.options) options.set(option.value, option);
     }
-    for (const option of select.options) options.set(option.value, option);
+    for (const option of select?.options ?? []) options.set(option.value, option);
     return options;
   });
   const selectedLabel = $derived(value === null || value === undefined
-    ? '' : selectionOptions.get(value)?.label ?? '');
-  const totalOptions = $derived(select.query.data?.total ?? availableOptions.length);
-  const hasMore = $derived(open && (totalOptions > page * normalizedFetchSize
-    || (select.query.isFetching && page > 1)) && !select.isError && !searchFilters.invalid
+    ? '' : selectionOptions.get(value)?.label ?? (allowFreeSolo ? String(value) : ''));
+  const totalOptions = $derived((isRemoteMode ? select?.query.data?.total : undefined) ?? availableOptions.length);
+  const hasMore = $derived(isRemoteMode && open && (totalOptions > page * normalizedFetchSize
+    || ((select?.query.isFetching ?? false) && page > 1)) && !(select?.isError ?? false) && !searchFilters.invalid
     && !searchPending);
-  const invalidOptions = $derived(select.isError || searchFilters.invalid);
+  const invalidOptions = $derived(isRemoteMode && ((select?.isError ?? false) || searchFilters.invalid));
 
   const shouldVirtualize = $derived(virtualized && availableOptions.length >= 200);
-  const virtualTotalHeight = $derived(availableOptions.length * normalizedItemHeight);
+  const virtualRows = $derived.by(() => {
+    const rows: Array<{ kind: 'group'; label: string } | { kind: 'option'; opt: Option; optionIndex: number }> = [];
+    let lastGroup: string | undefined;
+    for (let i = 0; i < availableOptions.length; i++) {
+      const opt = availableOptions[i];
+      if (!opt) continue;
+      if (opt.group && opt.group !== lastGroup) {
+        lastGroup = opt.group;
+        rows.push({ kind: 'group', label: opt.group });
+      }
+      rows.push({ kind: 'option', opt, optionIndex: i });
+    }
+    return rows;
+  });
+  const virtualTotalHeight = $derived(virtualRows.length * normalizedItemHeight);
   const virtualMaxScroll = $derived(Math.max(0, virtualTotalHeight - normalizedViewportHeight));
   const clampedListScrollTop = $derived(Math.max(0, Math.min(listScrollTop, virtualMaxScroll)));
   const virtualStart = $derived(Math.max(0, Math.floor(clampedListScrollTop / normalizedItemHeight) - 5));
-  const virtualEnd = $derived(Math.min(availableOptions.length,
+  const virtualEnd = $derived(Math.min(virtualRows.length,
     Math.ceil((clampedListScrollTop + normalizedViewportHeight) / normalizedItemHeight) + 5));
-  const renderedOptions = $derived(shouldVirtualize
-    ? availableOptions.slice(virtualStart, virtualEnd) : availableOptions);
+  const renderedVirtualRows = $derived(shouldVirtualize
+    ? virtualRows.slice(virtualStart, virtualEnd)
+    : []);
+  const activeVirtualRowIndex = $derived(
+    activeIndex >= 0 ? virtualRows.findIndex((row) => row.kind === 'option' && row.optionIndex === activeIndex) : -1,
+  );
   const activeOptionId = $derived(open && activeIndex >= 0 && availableOptions[activeIndex]
-    && (!shouldVirtualize || (activeIndex >= virtualStart && activeIndex < virtualEnd))
+    && (!shouldVirtualize || (activeVirtualRowIndex >= virtualStart && activeVirtualRowIndex < virtualEnd))
     ? optionId(activeIndex) : undefined);
 
   let observedValue = untrack(() => value);
@@ -254,7 +323,7 @@
   });
   $effect(() => {
     if (!shouldVirtualize || activeIndex < 0) return;
-    if (activeIndex < virtualStart || activeIndex >= virtualEnd) activeIndex = -1;
+    if (activeVirtualRowIndex < virtualStart || activeVirtualRowIndex >= virtualEnd) activeIndex = -1;
   });
   $effect.pre(() => {
     if (disabled) closeMenu(false);
@@ -272,7 +341,7 @@
     searchDraft = null;
     clearTimeout(timer);
     timer = undefined;
-    select.cancel();
+    select?.cancel();
     if (restore) inputValue = selectedLabel;
   }
 
@@ -325,6 +394,16 @@
     openMenu();
     inputValue = next;
     searchDraft = next;
+    if (!isRemoteMode) {
+      appliedSearch = next;
+      if (allowFreeSolo) {
+        const nextVal = next === '' ? null : next;
+        observedValue = nextVal;
+        value = nextVal;
+        emitChange(nextVal);
+      }
+      return;
+    }
     clearTimeout(timer);
     const scope = sourceScope;
     const apply = () => {
@@ -336,10 +415,11 @@
   }
 
   function pick(option: Option): void {
-    if (disabled || invalidOptions || select.isFetching || searchPending) return;
+    if (disabled || option.disabled || invalidOptions || (isRemoteMode && ((select?.isFetching ?? false) || searchPending))) return;
     if (!availableOptions.some(candidate => candidate.value === option.value)) return;
     inputValue = option.label;
     closeMenu(false);
+    observedValue = option.value;
     value = option.value;
     emitChange(option.value);
     onSelect?.(option.value);
@@ -347,7 +427,8 @@
 
   function revealActive(): void {
     if (!shouldVirtualize || activeIndex < 0) return;
-    const top = activeIndex * normalizedItemHeight;
+    const rowIdx = activeVirtualRowIndex >= 0 ? activeVirtualRowIndex : activeIndex;
+    const top = rowIdx * normalizedItemHeight;
     const bottom = top + normalizedItemHeight;
     if (top < clampedListScrollTop) listScrollTop = top;
     else if (bottom > clampedListScrollTop + normalizedViewportHeight) {
@@ -402,7 +483,7 @@
   }
 
   function loadMore(): void {
-    if (disabled || select.isFetching || !hasMore) return;
+    if (disabled || (select?.isFetching ?? false) || !hasMore) return;
     page += 1;
   }
 </script>
@@ -422,7 +503,7 @@
     aria-label={ariaLabel}
     aria-describedby={ariaDescribedby}
     aria-invalid={invalidOptions || ariaInvalid || undefined}
-    aria-busy={select.isFetching}
+    aria-busy={select?.isFetching ?? false}
     placeholder={placeholder ?? i18n.t('field.selectPlaceholder')}
     value={inputValue}
     {disabled}
@@ -431,7 +512,7 @@
     onclick={() => openMenu()}
     onkeydown={handleKeydown}
   />
-  {#if value !== null && value !== undefined}
+  {#if allowClear && value !== null && value !== undefined && !disabled}
     <button
       type="button"
       class="autocomplete-clear"
@@ -461,13 +542,13 @@
           if (event.currentTarget instanceof HTMLElement) listScrollTop = event.currentTarget.scrollTop;
         }}
       >
-        {#if select.isLoading}
+        {#if select?.isLoading}
           <div role="status" class="autocomplete-state">{i18n.t('common.loading')}</div>
         {:else if invalidOptions}
           <div role="alert" class="autocomplete-error">
             <span>{i18n.t('select.loadFailed')}</span>
-            <button type="button" disabled={select.isFetching}
-              title={i18n.t('common.retry')} aria-label={i18n.t('common.retry')} onclick={() => select.refetch()}>
+            <button type="button" disabled={select?.isFetching ?? false}
+              title={i18n.t('common.retry')} aria-label={i18n.t('common.retry')} onclick={() => void select?.refetch()}>
               <RotateCw aria-hidden="true" />
             </button>
           </div>
@@ -476,32 +557,42 @@
         {:else if shouldVirtualize}
           <div style={`height:${virtualTotalHeight}px;position:relative;`}>
             <div style={`position:absolute;top:${virtualStart * normalizedItemHeight}px;left:0;right:0;`}>
-              {#each renderedOptions as option, offset (`${typeof option.value}:${option.value}`)}
-                {@const index = virtualStart + offset}
-                <button
-                  type="button"
-                  tabindex={-1}
-                  id={optionId(index)}
-                  role="option"
-                  aria-selected={option.value === value}
-                  aria-posinset={index + 1}
-                  aria-setsize={availableOptions.length}
-                  class="autocomplete-option"
-                  class:active={index === activeIndex}
-                  style={`height:${normalizedItemHeight}px;`}
-                  onmousedown={(event: MouseEvent) => event.preventDefault()}
-                  onclick={() => pick(option)}
-                >{option.label}</button>
+              {#each renderedVirtualRows as row, offset (row.kind === 'group' ? `grp:${virtualStart + offset}:${row.label}` : `${typeof row.opt.value}:${row.opt.value}`)}
+                {#if row.kind === 'group'}
+                  <div class="autocomplete-group" role="presentation" style={`height:${normalizedItemHeight}px;`}>{row.label}</div>
+                {:else}
+                  {@const option = row.opt}
+                  {@const index = row.optionIndex}
+                  <button
+                    type="button"
+                    tabindex={-1}
+                    id={optionId(index)}
+                    role="option"
+                    disabled={option.disabled}
+                    aria-selected={option.value === value}
+                    aria-posinset={index + 1}
+                    aria-setsize={availableOptions.length}
+                    class="autocomplete-option"
+                    class:active={index === activeIndex}
+                    style={`height:${normalizedItemHeight}px;`}
+                    onmousedown={(event: MouseEvent) => event.preventDefault()}
+                    onclick={() => pick(option)}
+                  >{option.label}</button>
+                {/if}
               {/each}
             </div>
           </div>
         {:else}
           {#each availableOptions as option, index (`${typeof option.value}:${option.value}`)}
+            {#if option.group && (index === 0 || availableOptions[index - 1]?.group !== option.group)}
+              <div class="autocomplete-group" role="presentation">{option.group}</div>
+            {/if}
             <button
               type="button"
               tabindex={-1}
               id={optionId(index)}
               role="option"
+              disabled={option.disabled}
               aria-selected={option.value === value}
               aria-posinset={index + 1}
               aria-setsize={availableOptions.length}
@@ -509,13 +600,18 @@
               class:active={index === activeIndex}
               onmousedown={(event: MouseEvent) => event.preventDefault()}
               onclick={() => pick(option)}
-            >{option.label}</button>
+            >
+              <span>{option.label}</span>
+              {#if option.description}
+                <span class="autocomplete-desc">{option.description}</span>
+              {/if}
+            </button>
           {/each}
         {/if}
       </div>
       {#if hasMore}
-        <button type="button" class="autocomplete-more" aria-disabled={select.isFetching}
-          aria-busy={select.isFetching} onclick={loadMore}>
+        <button type="button" class="autocomplete-more" aria-disabled={select?.isFetching ?? false}
+          aria-busy={select?.isFetching ?? false} onclick={loadMore}>
           {i18n.t('select.loadMore')}
         </button>
       {/if}
@@ -630,5 +726,20 @@
     border-top: 1px solid var(--border);
     padding: 0.5rem;
     font-size: 0.875rem;
+  }
+  .autocomplete-group {
+    padding: 0.35rem 0.75rem 0.2rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+  .autocomplete-desc {
+    margin-inline-start: auto;
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+  }
+  .autocomplete-option[disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 </style>

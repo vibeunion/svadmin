@@ -169,7 +169,7 @@
 
 <div
   class={cn(
-    'flex flex-col rounded-xl border border-border bg-card text-card-foreground shadow-sm overflow-hidden',
+    'flex flex-col rounded-md border border-border bg-card text-card-foreground shadow-sm overflow-hidden',
     className
   )}
   data-svadmin-component="AudioVisualInspector"
@@ -177,7 +177,7 @@
   <!-- 头部：媒体信息与质检总分胶囊 -->
   <header class="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/30 px-5 py-4">
     <div class="flex items-center gap-3.5">
-      <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+      <div class="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10 text-primary">
         {#if media.mediaType === 'video'}
           <FileVideo class="h-5 w-5" />
         {:else}

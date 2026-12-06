@@ -46,13 +46,21 @@ describe('QueryFilter', () => {
     expect(screen.getByText('收起')).toBeTruthy();
   });
 
-  it('hides filter content while collapsed and reveals it when expanded', async () => {
-    render(QueryFilter, {
-      children: createRawSnippet(() => ({ render: () => '<span>filter content</span>' })),
+  it('preserves first-row filter content while collapsing overflow items via CSS and reveals all when expanded', async () => {
+    const { container } = render(QueryFilter, {
+      cols: 3,
+      defaultCollapsed: true,
+      children: createRawSnippet(() => ({
+        render: () => '<div><label>First<input value="keep-1" /></label><label>Second<input value="keep-2" /></label><label>Third<input value="keep-3" /></label></div>',
+      })),
     });
-    expect(screen.queryByText('filter content')).toBeNull();
+    const host = container.querySelector('.svadmin-query-filter-items');
+    expect(host?.children.length).toBeGreaterThanOrEqual(1);
+    const hiddenItems = container.querySelectorAll('[data-qf-hidden="true"]');
+    expect(hiddenItems.length).toBeGreaterThan(0);
     await fireEvent.click(screen.getByRole('button', { name: '展开筛选' }));
-    expect(screen.getByText('filter content')).toBeTruthy();
+    expect(container.querySelectorAll('[data-qf-hidden="true"]').length).toBe(0);
+    expect((container.querySelector('input[value="keep-3"]') as HTMLInputElement)?.value).toBe('keep-3');
   });
 
   it('honors showResetButton and custom button labels', () => {

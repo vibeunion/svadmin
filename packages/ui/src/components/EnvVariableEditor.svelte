@@ -126,14 +126,14 @@
 <div
   data-svadmin-component="EnvVariableEditor"
   class={cn(
-    'w-full rounded-2xl border border-border bg-card text-card-foreground shadow-xs p-6 space-y-4 flex flex-col text-xs',
+    'w-full rounded-md border border-border bg-card text-card-foreground shadow-xs p-6 space-y-4 flex flex-col text-xs',
     className,
   )}
 >
   <!-- Header Bar -->
   <div class="flex items-center justify-between border-b border-border/70 pb-4">
     <div class="flex items-center gap-2.5">
-      <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/20">
+      <div class="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary border border-primary/20">
         <KeyRound class="h-5 w-5" />
       </div>
       <div>
@@ -160,7 +160,7 @@
   </div>
 
   <!-- Actions Toolbar -->
-  <div class="flex items-center justify-between bg-muted/20 p-3 rounded-xl border border-border/60">
+  <div class="flex items-center justify-between bg-muted/20 p-3 rounded-md border border-border/60">
     <div class="flex items-center gap-2">
       <Button variant="outline" size="sm" class="h-7 text-xs gap-1" onclick={addVariable}>
         <Plus class="h-3.5 w-3.5" />
@@ -190,7 +190,7 @@
   </div>
 
   <!-- Variables List Table -->
-  <div class="rounded-xl border border-border overflow-hidden">
+  <div class="rounded-md border border-border overflow-hidden">
     <table class="w-full text-left text-xs border-collapse">
       <thead class="bg-muted/40 border-b border-border text-muted-foreground font-semibold">
         <tr>
@@ -262,7 +262,7 @@
     aria-label="Import .env"
     class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm"
   >
-    <div class="w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-2xl text-xs space-y-3">
+    <div class="w-full max-w-lg rounded-md border border-border bg-card p-6 shadow-2xl text-xs space-y-3">
       <div class="flex items-center justify-between border-b border-border/70 pb-3">
         <h4 class="text-sm font-bold text-foreground">{chinese ? '批量导入 .env 文本' : 'Import .env Content'}</h4>
         <button type="button" onclick={() => (showImportModal = false)} class="text-muted-foreground hover:text-foreground">✕</button>

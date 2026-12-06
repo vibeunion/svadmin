@@ -2,7 +2,7 @@ import { createContext } from 'svelte';
 import { matchRoute } from '@svadmin/core/router';
 import type { RouterProvider } from '@svadmin/core';
 
-const ROUTES = [
+export const ADMIN_ROUTES = [
   '/login',
   '/register',
   '/forgot-password',
@@ -91,7 +91,7 @@ export function createRouterState(): RouterState {
         : '/';
     }
 
-    const match = matchRoute(nextPath, ROUTES);
+    const match = matchRoute(nextPath, ADMIN_ROUTES);
     route = match?.route ?? '/';
     path = nextPath;
     params = { ...providerParams, ...(match?.params ?? {}) };

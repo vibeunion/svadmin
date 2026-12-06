@@ -10,10 +10,13 @@
   let {
     children,
     fallback,
+    inline = false,
   }: {
     children: Snippet;
     /** Optional custom error UI snippet */
     fallback?: Snippet<[{ error: Error; reset: () => void }]>;
+    /** Render compact container for route-level containment instead of full viewport height */
+    inline?: boolean;
   } = $props();
 
   function handleError(error: unknown) {
@@ -28,7 +31,10 @@
     {#if fallback}
       {@render fallback({ error: error instanceof Error ? error : new Error(String(error)), reset })}
     {:else}
-      <div class="flex h-screen items-center justify-center bg-background">
+      <div
+        class={inline ? 'flex items-center justify-center bg-background py-12' : 'flex h-screen items-center justify-center bg-background'}
+        data-error-boundary-inline={inline ? 'true' : undefined}
+      >
         <div class="max-w-md w-full px-4">
           <Alert.Root variant="destructive" class="space-y-4">
             <div class="flex items-start gap-3">

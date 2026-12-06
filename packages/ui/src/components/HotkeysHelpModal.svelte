@@ -170,7 +170,7 @@
     onOpenAutoFocus={(event) => { event.preventDefault(); searchInput?.focus(); }}
   >
     <div
-      class="relative flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl {className}"
+      class="relative flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-md border border-border bg-card shadow-2xl {className}"
       data-svadmin-component="HotkeysHelpModal"
     >
       <!-- Modal Header -->
@@ -247,7 +247,7 @@
               <h3 class="mb-2 text-xs font-semibold tracking-wider uppercase text-muted-foreground">
                 {category}
               </h3>
-              <div class="divide-y divide-border/40 rounded-xl border border-border bg-card">
+              <div class="divide-y divide-border/40 rounded-md border border-border bg-card">
                 {#each items as item (item.id)}
                   <div class="flex items-center justify-between gap-4 p-3 transition-colors hover:bg-muted/30">
                     <div class="min-w-0 flex-1">

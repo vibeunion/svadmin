@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { untrack } from 'svelte';
   import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from '@lucide/svelte';
   import { useTranslation } from '@svadmin/core/i18n';
@@ -23,8 +24,17 @@
     max?: string;
     card?: boolean;
     panel?: boolean;
+    mode?: 'month' | 'year';
+    showModeSwitch?: boolean;
+    disabledDate?: (date: Date, iso: string) => boolean;
+    showTodayButton?: boolean;
+    headerType?: 'button' | 'select';
     disabled?: boolean;
     class?: string;
+    dateCellRender?: Snippet<[{ date: Date; iso: string; events: CalendarEvent[]; selected: boolean; today: boolean; outside: boolean }]>;
+    monthCellRender?: Snippet<[{ year: number; month: number; events: CalendarEvent[] }]>;
+    headerRender?: Snippet<[{ value: string; viewYear: number; viewMonth: number; mode: 'month' | 'year'; onChange: (date: Date) => void; onTypeChange: (nextMode: 'month' | 'year') => void }]>;
+    onPanelChange?: (date: string, mode: 'month' | 'year') => void;
     onchange?: (value: string) => void;
     onChange?: (value: string) => void;
   }
@@ -39,8 +49,17 @@
     max,
     card = false,
     panel,
+    mode = $bindable<'month' | 'year'>('month'),
+    showModeSwitch = true,
+    disabledDate,
+    showTodayButton = true,
+    headerType = 'button',
     disabled = false,
     class: className = '',
+    dateCellRender,
+    monthCellRender,
+    headerRender,
+    onPanelChange,
     onchange,
     onChange,
   }: Props = $props();
@@ -101,7 +120,7 @@
         today: iso === toIso(new Date()),
         selected: iso === value,
         events: events.filter((event) => event.date === iso),
-        disabled: disabled || Boolean(min && iso < min) || Boolean(max && iso > max),
+        disabled: disabled || Boolean(min && iso < min) || Boolean(max && iso > max) || Boolean(disabledDate?.(date, iso)),
       };
     });
   });
@@ -113,14 +132,55 @@
     return `${year}-${month}-${day}`;
   }
 
+  const months = $derived.by(() => {
+    const format = new Intl.DateTimeFormat(activeLocale, { month: 'short' });
+    return Array.from({ length: 12 }, (_, monthIndex) => {
+      const monthPrefix = `${viewYear}-${String(monthIndex + 1).padStart(2, '0')}-`;
+      return {
+        index: monthIndex,
+        label: format.format(new Date(viewYear, monthIndex, 1, 12)),
+        active: monthIndex === viewMonth,
+        events: events.filter((event) => event.date.startsWith(monthPrefix)),
+      };
+    });
+  });
+
+  function emitPanelChange(nextMode: 'month' | 'year' = mode): void {
+    const panelDate = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-01`;
+    onPanelChange?.(panelDate, nextMode);
+  }
+
   function move(delta: number): void {
+    if (mode === 'year') {
+      moveYear(delta);
+      return;
+    }
     const next = new Date(viewYear, viewMonth + delta, 1);
     viewYear = next.getFullYear();
     viewMonth = next.getMonth();
+    emitPanelChange();
   }
 
   function moveYear(delta: number): void {
     viewYear += delta;
+    emitPanelChange();
+  }
+
+  function setMode(nextMode: 'month' | 'year'): void {
+    if (mode === nextMode) return;
+    mode = nextMode;
+    emitPanelChange(nextMode);
+  }
+
+  function selectMonth(monthIndex: number): void {
+    viewMonth = monthIndex;
+    setMode('month');
+  }
+
+  function applyHeaderDate(nextDate: Date): void {
+    viewYear = nextDate.getFullYear();
+    viewMonth = nextDate.getMonth();
+    emitPanelChange();
   }
 
   function onGridKeydown(event: KeyboardEvent): void {
@@ -144,6 +204,27 @@
     onchange?.(iso);
     onChange?.(iso);
   }
+
+  function jumpToToday(): void {
+    const now = new Date();
+    viewYear = now.getFullYear();
+    viewMonth = now.getMonth();
+    const todayIso = toIso(now);
+    const todayDisabled = disabled || Boolean(min && todayIso < min) || Boolean(max && todayIso > max) || Boolean(disabledDate?.(now, todayIso));
+    if (!todayDisabled) {
+      select(todayIso, false);
+    }
+    emitPanelChange();
+  }
+
+  const selectYears = $derived(Array.from({ length: 21 }, (_, idx) => viewYear - 10 + idx));
+  const selectMonths = $derived.by(() => {
+    const fmt = new Intl.DateTimeFormat(activeLocale, { month: 'short' });
+    return Array.from({ length: 12 }, (_, idx) => ({
+      index: idx,
+      label: fmt.format(new Date(viewYear, idx, 1, 12)),
+    }));
+  });
 </script>
 
 <section
@@ -152,17 +233,100 @@
   aria-label={title}
 >
   <header class="svadmin-calendar__header">
-    <div class="svadmin-calendar__nav">
-      <button type="button" aria-label={copy.previousYear} onclick={() => moveYear(-1)}><ChevronsLeft size={12} /></button>
-      <button type="button" aria-label={copy.previousMonth} onclick={() => move(-1)}><ChevronLeft size={12} /></button>
-    </div>
-    <strong>{title}</strong>
-    <div class="svadmin-calendar__nav">
-      <button type="button" aria-label={copy.nextMonth} onclick={() => move(1)}><ChevronRight size={12} /></button>
-      <button type="button" aria-label={copy.nextYear} onclick={() => moveYear(1)}><ChevronsRight size={12} /></button>
-    </div>
+    {#if headerRender}
+      {@render headerRender({
+        value: `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-01`,
+        viewYear,
+        viewMonth,
+        mode,
+        onChange: applyHeaderDate,
+        onTypeChange: setMode,
+      })}
+    {:else}
+      <div class="svadmin-calendar__nav">
+        <button type="button" aria-label={copy.previousYear} onclick={() => moveYear(-1)}><ChevronsLeft size={12} /></button>
+        <button type="button" aria-label={copy.previousMonth} onclick={() => move(-1)}><ChevronLeft size={12} /></button>
+      </div>
+      {#if headerType === 'select'}
+        <div class="flex flex-1 items-center justify-center gap-1" data-calendar-header-select>
+          <select
+            aria-label={copy.previousYear}
+            class="h-6 rounded border border-border bg-background px-1 text-xs"
+            value={String(viewYear)}
+            onchange={(e) => {
+              viewYear = Number((e.currentTarget as HTMLSelectElement).value);
+              emitPanelChange();
+            }}
+          >
+            {#each selectYears as yr (yr)}
+              <option value={String(yr)}>{yr}</option>
+            {/each}
+          </select>
+          <select
+            aria-label={copy.previousMonth}
+            class="h-6 rounded border border-border bg-background px-1 text-xs"
+            value={String(viewMonth)}
+            onchange={(e) => {
+              viewMonth = Number((e.currentTarget as HTMLSelectElement).value);
+              emitPanelChange();
+            }}
+          >
+            {#each selectMonths as m (m.index)}
+              <option value={String(m.index)}>{m.label}</option>
+            {/each}
+          </select>
+        </div>
+      {:else}
+        <strong>{mode === 'year' ? String(viewYear) : title}</strong>
+      {/if}
+      {#if showTodayButton}
+        <button
+          type="button"
+          class="svadmin-calendar__mode rounded border border-border px-1.5 py-0.5 text-xs hover:bg-muted"
+          data-calendar-today
+          onclick={jumpToToday}
+        >
+          {activeLocale.toLowerCase().startsWith('zh') ? '今天' : 'Today'}
+        </button>
+      {/if}
+      {#if showModeSwitch}
+        <div class="svadmin-calendar__modes" role="group" aria-label={title}>
+          <button type="button" class="svadmin-calendar__mode" data-active={mode === 'month'} aria-pressed={mode === 'month'} onclick={() => setMode('month')}>M</button>
+          <button type="button" class="svadmin-calendar__mode" data-active={mode === 'year'} aria-pressed={mode === 'year'} onclick={() => setMode('year')}>Y</button>
+        </div>
+      {/if}
+      <div class="svadmin-calendar__nav">
+        <button type="button" aria-label={copy.nextMonth} onclick={() => move(1)}><ChevronRight size={12} /></button>
+        <button type="button" aria-label={copy.nextYear} onclick={() => moveYear(1)}><ChevronsRight size={12} /></button>
+      </div>
+    {/if}
   </header>
   <div class="svadmin-calendar__body">
+  {#if mode === 'year'}
+    <div class="svadmin-calendar__months" role="group" aria-label={String(viewYear)}>
+      {#each months as item (item.index)}
+        <button
+          type="button"
+          class="svadmin-calendar__month"
+          class:is-selected={item.active}
+          {disabled}
+          aria-pressed={item.active}
+          onclick={() => selectMonth(item.index)}
+        >
+          {#if monthCellRender}
+            {@render monthCellRender({ year: viewYear, month: item.index, events: item.events })}
+          {:else}
+            <span>{item.label}</span>
+            {#if item.events.length > 0}
+              <span class="svadmin-calendar__events" aria-hidden="true">
+                {#each item.events.slice(0, 3) as event (event.id)}<i data-tone={event.tone ?? 'neutral'}></i>{/each}
+              </span>
+            {/if}
+          {/if}
+        </button>
+      {/each}
+    </div>
+  {:else}
   <div class="svadmin-calendar__weekdays" aria-hidden="true">
     {#each weekdays as weekday (weekday)}<span>{weekday}</span>{/each}
   </div>
@@ -181,7 +345,9 @@
         onclick={() => select(day.iso, day.disabled)}
       >
         <span class="svadmin-calendar__date">{day.day}</span>
-        {#if day.events.length > 0}
+        {#if dateCellRender}
+          {@render dateCellRender({ date: day.date, iso: day.iso, events: day.events, selected: day.selected, today: day.today, outside: day.outside })}
+        {:else if day.events.length > 0}
           <span class="svadmin-calendar__events" aria-hidden="true">
             {#each day.events.slice(0, 3) as event (event.id)}<i data-tone={event.tone ?? 'neutral'}></i>{/each}
           </span>
@@ -189,6 +355,7 @@
       </button>
     {/each}
   </div>
+  {/if}
   </div>
 </section>
 
@@ -231,7 +398,39 @@
     cursor: pointer;
   }
   .svadmin-calendar__nav button:hover { background: var(--svadmin-fill-3, var(--border)); }
+  .svadmin-calendar__modes { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+  .svadmin-calendar__mode {
+    border: 0;
+    background: transparent;
+    color: var(--muted-foreground);
+    padding: 2px 6px;
+    font-size: var(--svadmin-text-caption);
+    cursor: pointer;
+  }
+  .svadmin-calendar__mode[data-active='true'] {
+    background: var(--primary-light-1, var(--accent));
+    color: var(--primary);
+    font-weight: 600;
+  }
+  .svadmin-calendar__months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .svadmin-calendar__month {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 4px;
+    min-height: 44px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--foreground);
+    font-size: var(--svadmin-text-body);
+    cursor: pointer;
+  }
+  .svadmin-calendar__month:hover:not(:disabled) { background: var(--primary-light-1, var(--accent)); color: var(--primary); }
+  .svadmin-calendar__month.is-selected { background: var(--primary); color: var(--primary-foreground); }
   .svadmin-calendar__nav button:focus-visible,
+  .svadmin-calendar__mode:focus-visible,
+  .svadmin-calendar__month:focus-visible,
   .svadmin-calendar__day:focus-visible {
     outline: var(--svadmin-focus-width) solid var(--ring);
     outline-offset: var(--svadmin-focus-offset);

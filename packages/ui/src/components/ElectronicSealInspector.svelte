@@ -198,7 +198,7 @@
 
 <div
   class={cn(
-    'flex flex-col rounded-xl border bg-card text-card-foreground shadow-sm transition-all',
+    'flex flex-col rounded-md border bg-card text-card-foreground shadow-sm transition-all',
     statusConfig.cardBorder,
     className
   )}
@@ -208,7 +208,7 @@
   <div class="flex flex-wrap items-start justify-between gap-4 p-5">
     <div class="flex items-start gap-4">
       <!-- 纯 SVG 矢量电子印章预览模拟器 -->
-      <div class="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-xl border border-destructive/20 bg-destructive/5 p-2">
+      <div class="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-md border border-destructive/20 bg-destructive/5 p-2">
         <svg viewBox="0 0 100 100" class="h-full w-full text-destructive select-none">
           <!-- 外圆圈 -->
           <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="2.5" opacity="0.85" />

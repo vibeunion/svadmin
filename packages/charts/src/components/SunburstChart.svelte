@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import { hierarchy, partition, type HierarchyRectangularNode } from 'd3-hierarchy';
+  import ChartTooltip from './ChartTooltip.svelte';
   import type { SunburstNode } from './sunburst.js';
 
   interface Props {
@@ -8,6 +9,7 @@
     height?: number;
     width?: number;
     maxDepth?: number;
+    showTooltip?: boolean;
     format?: (value: number) => string;
     class?: string;
     onselect?: (node: SunburstNode) => void;
@@ -18,6 +20,7 @@
     height = 280,
     width: initialWidth = 480,
     maxDepth = 3,
+    showTooltip = true,
     format = (value: number) => value.toLocaleString(),
     class: className = '',
     onselect,
@@ -25,6 +28,7 @@
 
   let host = $state<HTMLDivElement | null>(null);
   let width = $state(untrack(() => initialWidth));
+  let hoveredNode = $state<{ name: string; value: number; color: string } | null>(null);
   const size = $derived(Math.min(width, height));
   const radius = $derived(size / 2 - 8);
   const palette = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)'] as const;
@@ -86,7 +90,7 @@
   });
 </script>
 
-<div bind:this={host} class={className} style={`width:100%;height:${height}px`}>
+<div bind:this={host} class="relative {className}" style={`width:100%;height:${height}px`} data-svadmin-component="SunburstChart">
   {#if root.value === 0}
     <p class="svadmin-chart-empty">No data</p>
   {:else}
@@ -104,6 +108,8 @@
           tabindex="0"
           aria-label={`${node.data.name}: ${format(node.value ?? 0)}`}
           style="cursor:pointer"
+          onmouseenter={() => (hoveredNode = { name: node.data.name, value: node.value ?? 0, color: colorOf(node) })}
+          onmouseleave={() => (hoveredNode = null)}
           onclick={() => activate(node.data)}
           onkeydown={(event) => {
             if (event.key === 'Enter' || event.key === ' ') {
@@ -136,6 +142,11 @@
         {format(root.value ?? 0)}
       </text>
     </svg>
+    {#if showTooltip && hoveredNode}
+      <div class="pointer-events-none absolute top-2 right-2 z-10">
+        <ChartTooltip title={hoveredNode.name} value={format(hoveredNode.value)} color={hoveredNode.color} />
+      </div>
+    {/if}
   {/if}
 </div>
 

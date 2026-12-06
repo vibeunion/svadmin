@@ -92,7 +92,7 @@
 </script>
 
 <div
-  class="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-sm {className}"
+  class="flex flex-col gap-4 rounded-md border border-border bg-card p-4 text-card-foreground shadow-sm {className}"
   data-svadmin-component="DataLineageGraph"
 >
   <header class="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">

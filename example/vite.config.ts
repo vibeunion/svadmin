@@ -5,7 +5,16 @@ import tailwindcss from '@tailwindcss/vite';
 function manualChunks(id: string): string | undefined {
   const normalizedId = id.replaceAll('\\', '/');
 
-  if (normalizedId.includes('/packages/core/')) return 'svadmin-core';
+  if (normalizedId.includes('/packages/core/')) {
+    if (
+      normalizedId.includes('/packages/core/src/locales/')
+      && !normalizedId.endsWith('/meta.ts')
+      && !normalizedId.endsWith('/loader.ts')
+    ) {
+      return undefined;
+    }
+    return 'svadmin-core';
+  }
   if (!normalizedId.includes('/node_modules/')) return undefined;
 
   if (/\/node_modules\/prosemirror-[^/]+\//.test(normalizedId)) return 'editor-prosemirror';

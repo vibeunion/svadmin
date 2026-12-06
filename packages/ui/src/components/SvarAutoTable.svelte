@@ -3,7 +3,8 @@
   import { captureAdminContext, captureAuthSession } from '@svadmin/core';
   import AutoTable from './AutoTable.svelte';
   import SvarDataGrid from './SvarDataGrid.svelte';
-  export type SvarAutoTableProps = Omit<ComponentProps<typeof AutoTable>, 'gridBody'> & {
+  export type SvarAutoTableProps = Omit<ComponentProps<typeof AutoTable>, 'gridBody' | 'resourceName'> & {
+    resourceName: string;
     Grid: ComponentProps<typeof SvarDataGrid>['Grid'];
     Theme: ComponentProps<typeof SvarDataGrid>['Theme'];
     height?: number;
@@ -26,7 +27,7 @@
       {#snippet gridBody(state)}
         <details><summary>{state.locale.startsWith('zh') ? '表格选择与列顺序' : 'Selection and column order'}</summary>{@render state.controls()}</details>
         <SvarDataGrid {Grid} {Theme} items={state.records} columns={state.columns} primaryKey={state.primaryKey}
-          density={state.density}
+          density={state.density === 'compact' ? 'compact' : 'comfortable'}
           {height} freezeLeft={Math.min(freezeLeft, state.columns.length - Math.min(freezeRight, state.columns.length - 1))}
           freezeRight={Math.min(freezeRight, state.columns.length - 1)}
           queryMode="server" sorters={state.sorters} onSortChange={state.onSortChange}

@@ -2,7 +2,7 @@
   import { definedOptions, definedReactiveOptions } from '@svadmin/core/options';
 
   import { fly } from 'svelte/transition';
-  import { tick } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
   import { captureAdminContext, captureAuthSession, deriveValidator, useStepsForm, useResourceContract, getContractFormFields, useCan } from '@svadmin/core';
   import type { FieldDefinition } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
@@ -16,14 +16,10 @@
   import FieldRenderer from './FieldRenderer.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import { Skeleton } from './ui/skeleton/index.js';
+  import type { StepDef } from './steps-form-types.js';
   import { withoutArrayFieldMetadata } from './fields/array-field-metadata.js';
 
   const i18n = useTranslation();
-
-  interface StepDef {
-    title: string;
-    fields: string[];
-  }
 
   interface Props {
     resourceName: string;
@@ -31,9 +27,12 @@
     mode?: 'create' | 'edit';
     steps: StepDef[];
     onSuccess?: () => void;
+    onStepChange?: (step: number) => void;
+    onStepFinish?: (stepIndex: number, values: Record<string, unknown>) => Promise<boolean | undefined> | boolean | undefined;
+    submitter?: Snippet<[{ step: number; total: number; prev: () => void; next: () => void; submit: () => void; submitting: boolean }]> | false;
   }
 
-  let { resourceName, id, mode = 'create', steps, onSuccess }: Props = $props();
+  let { resourceName, id, mode = 'create', steps, onSuccess, onStepChange, onStepFinish, submitter }: Props = $props();
   const adminContext = captureAdminContext();
   const binding = useResourceContract(() => resourceName);
 
@@ -172,6 +171,7 @@
       if (!currentRendered(origin) || !allowed || form.submitting) return;
       submitError = null;
       if (!form.steps.gotoStep(step)) void focusInvalid(origin.scope);
+      else onStepChange?.(step);
     };
   });
   const fieldChange = $derived.by(() => {
@@ -237,8 +237,17 @@
       if (!currentRendered(origin) || !allowed || form.submitting || submission) return;
       submitError = null;
       if (!isLastStep) {
+        if (onStepFinish) {
+          const ok = await onStepFinish(origin.step, form.values as Record<string, unknown>);
+          if (ok === false || !currentRendered(origin)) return;
+        }
         if (!form.steps.nextStep()) void focusInvalid(origin.scope);
+        else onStepChange?.(form.steps.currentStep);
         return;
+      }
+      if (onStepFinish) {
+        const ok = await onStepFinish(origin.step, form.values as Record<string, unknown>);
+        if (ok === false || !currentRendered(origin)) return;
       }
       const token = {};
       submission = token;
@@ -310,6 +319,9 @@
   <Card.Root>
     <Card.CardHeader>
       <Card.CardTitle>{steps[form.steps.currentStep]?.title ?? ''}</Card.CardTitle>
+      {#if steps[form.steps.currentStep]?.description}
+        <Card.CardDescription>{steps[form.steps.currentStep]?.description}</Card.CardDescription>
+      {/if}
       <Badge variant="outline" class="w-fit">
         {i18n.t('common.step')} {form.steps.currentStep + 1} / {totalSteps}
       </Badge>
@@ -333,6 +345,18 @@
           {/if}
         {/each}
 
+        {#if submitter === false}
+          <!-- submitter suppressed by caller -->
+        {:else if submitter}
+          {@render submitter({
+            step: form.steps.currentStep,
+            total: totalSteps,
+            prev: back,
+            next: () => void handleSubmit(),
+            submit: () => void handleSubmit(),
+            submitting: form.submitting || !!submission,
+          })}
+        {:else}
         <div class="flex items-center justify-between pt-4">
           <Button
             type="button"
@@ -355,6 +379,7 @@
             {isLastStep ? i18n.t('common.save') : i18n.t('common.next')}
           </Button>
         </div>
+        {/if}
       </form>
       {/key}
     </Card.CardContent>

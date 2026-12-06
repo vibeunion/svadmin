@@ -1,5 +1,3 @@
-import { Address4, Address6 } from 'ip-address';
-
 export type IpRuleType = 'SINGLE' | 'CIDR' | 'RANGE';
 export type IpRuleAction = 'ALLOW' | 'DENY';
 export type IpAccessMode = 'WHITELIST' | 'BLACKLIST';
@@ -19,20 +17,90 @@ export interface IpAccessRule {
 }
 
 interface AddressBounds { family: 4 | 6; first: bigint; last: bigint }
-const ipv4 = /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
 
-function parseAddress(address: string): Address4 | Address6 | null {
-  if (ipv4.test(address)) return new Address4(address);
-  if (!address.includes(':') || /[/\s%[\]]/.test(address) || !Address6.isValid(address)) return null;
-  return new Address6(address);
+const ipv4 = /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
+const hextet = /^[0-9a-fA-F]{1,4}$/;
+const ipv4MaskAll = 0xffff_ffffn;
+const ipv6MaskAll = (1n << 128n) - 1n;
+const ipv4MappedPrefix = 0xffffn << 32n;
+
+function parseIpv4BigInt(address: string): bigint | null {
+  if (!ipv4.test(address)) return null;
+  let value = 0n;
+  for (const part of address.split('.')) {
+    value = (value << 8n) | BigInt(Number(part));
+  }
+  return value;
+}
+
+function expandIpv6Side(side: string, allowIpv4Suffix: boolean): number[] | null {
+  if (side === '') return [];
+  const rawParts = side.split(':');
+  const groups: number[] = [];
+  for (let index = 0; index < rawParts.length; index++) {
+    const token = rawParts[index];
+    if (token === undefined || token === '') return null;
+    if (allowIpv4Suffix && index === rawParts.length - 1 && token.includes('.')) {
+      const v4 = parseIpv4BigInt(token);
+      if (v4 === null) return null;
+      groups.push(Number((v4 >> 16n) & 0xffffn), Number(v4 & 0xffffn));
+      continue;
+    }
+    if (!hextet.test(token)) return null;
+    groups.push(Number.parseInt(token, 16));
+  }
+  return groups;
+}
+
+function parseIpv6BigInt(address: string): bigint | null {
+  if (!address.includes(':') || /[/\s%[\]]/.test(address)) return null;
+  const doubleColonIndex = address.indexOf('::');
+  let groups: number[] | null;
+
+  if (doubleColonIndex === -1) {
+    groups = expandIpv6Side(address, true);
+    if (!groups || groups.length !== 8) return null;
+  } else {
+    if (address.indexOf('::', doubleColonIndex + 2) !== -1) return null;
+    const leftRaw = address.slice(0, doubleColonIndex);
+    const rightRaw = address.slice(doubleColonIndex + 2);
+    const left = expandIpv6Side(leftRaw, rightRaw === '');
+    const right = expandIpv6Side(rightRaw, true);
+    if (!left || !right) return null;
+    const explicitCount = left.length + right.length;
+    if (explicitCount > 7) return null;
+    const zeros = new Array<number>(8 - explicitCount).fill(0);
+    groups = [...left, ...zeros, ...right];
+  }
+
+  let value = 0n;
+  for (const group of groups) {
+    value = (value << 16n) | BigInt(group);
+  }
+  return value;
+}
+
+function isMappedIpv4(value: bigint): boolean {
+  return (value >> 32n) === 0xffffn;
+}
+
+function parseAddress(address: string): { family: 4 | 6; value: bigint } | null {
+  const v4 = parseIpv4BigInt(address);
+  if (v4 !== null) return { family: 4, value: v4 };
+  const v6 = parseIpv6BigInt(address);
+  if (v6 !== null) return { family: 6, value: v6 };
+  return null;
 }
 
 function singleBounds(address: string): AddressBounds | null {
   const parsed = parseAddress(address);
   if (!parsed) return null;
   // 映射 IPv6 与普通 IPv4 必须使用同一比较域，防止同一连接绕过冲突检查。
-  const normalized = parsed instanceof Address6 && parsed.isMapped4() ? parsed.to4() : parsed;
-  return { family: normalized instanceof Address4 ? 4 : 6, first: normalized.bigInt(), last: normalized.bigInt() };
+  if (parsed.family === 6 && isMappedIpv4(parsed.value)) {
+    const v4 = parsed.value & ipv4MaskAll;
+    return { family: 4, first: v4, last: v4 };
+  }
+  return { family: parsed.family, first: parsed.value, last: parsed.value };
 }
 
 function cidrBounds(pattern: string): AddressBounds | null {
@@ -40,14 +108,18 @@ function cidrBounds(pattern: string): AddressBounds | null {
   const address = parts[0] ? parseAddress(parts[0]) : null;
   if (parts.length !== 2 || !address || !/^(0|[1-9]\d*)$/.test(parts[1] ?? '')) return null;
   const prefix = Number(parts[1]);
-  const maximum = address instanceof Address4 ? 32 : 128;
+  const maximum = address.family === 4 ? 32 : 128;
   if (prefix > maximum) return null;
-  const subnet = address instanceof Address4 ? new Address4(pattern) : new Address6(pattern);
-  if (subnet instanceof Address6 && subnet.isMapped4() && prefix >= 96) {
-    const mapped = subnet.to4();
-    return { family: 4, first: mapped.startAddress().bigInt(), last: mapped.endAddress().bigInt() };
+  const hostBits = BigInt(maximum - prefix);
+  const allMask = address.family === 4 ? ipv4MaskAll : ipv6MaskAll;
+  const hostMask = hostBits === 0n ? 0n : (1n << hostBits) - 1n;
+  const networkMask = allMask ^ hostMask;
+  const first = address.value & networkMask;
+  const last = first | hostMask;
+  if (address.family === 6 && isMappedIpv4(address.value) && prefix >= 96) {
+    return { family: 4, first: first & ipv4MaskAll, last: last & ipv4MaskAll };
   }
-  return { family: maximum === 32 ? 4 : 6, first: subnet.startAddress().bigInt(), last: subnet.endAddress().bigInt() };
+  return { family: address.family, first, last };
 }
 
 function patternBounds(type: IpRuleType, pattern: string): AddressBounds | null {
@@ -85,7 +157,7 @@ function matchesAddress(bounds: AddressBounds, address: AddressBounds): boolean 
   if (bounds.family === address.family) return bounds.first <= address.first && address.first <= bounds.last;
   // IPv6 的 /0 等广域规则也必须覆盖 IPv4-mapped 连接。
   if (bounds.family === 6 && address.family === 4) {
-    const mapped = new Address6(`::ffff:${Address4.fromBigInt(address.first).correctForm()}`).bigInt();
+    const mapped = ipv4MappedPrefix | address.first;
     return bounds.first <= mapped && mapped <= bounds.last;
   }
   return false;

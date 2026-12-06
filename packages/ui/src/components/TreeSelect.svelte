@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { definedOptions } from '@svadmin/core/options';
-
   import { SvelteMap, SvelteSet } from 'svelte/reactivity';
   import { onDestroy, tick, untrack } from 'svelte';
   import { ChevronRight, ChevronDown, Check, X, Search, ChevronsUpDown, Loader2, Minus, RotateCw } from '@lucide/svelte';
@@ -9,6 +7,9 @@
   import { Input } from './ui/input/index.js';
   import { Badge } from './ui/badge/index.js';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { useComponentConfig, type ControlVariant } from './ConfigProvider.svelte';
+  import { splitHighlightSegments } from './text-highlight.js';
+  import { filterTreeNodes, expandSelectedTreeLeaves, resolveTreeCheckedValue, remapTreeFieldNames, type CheckedStrategy, type TreeFieldNames } from './tree-utils.js';
 
   export interface TreeSelectOption {
     value?: string | number;
@@ -34,17 +35,23 @@
     data?: TreeSelectOption[] | undefined;
     value?: string | number | (string | number)[] | undefined;
     multiple?: boolean | undefined;
+    maxTagCount?: number | undefined;
+    checkStrictly?: boolean | undefined;
+    onSearch?: ((query: string) => void) | undefined;
     placeholder?: string | undefined;
     searchable?: boolean | undefined;
     showSearch?: boolean | undefined;
     onlyLeafSelectable?: boolean | undefined;
     disabled?: boolean | undefined;
+    showCheckedStrategy?: CheckedStrategy | undefined;
     allowClear?: boolean | undefined;
     loadChildren?: ((node: TreeSelectOption) => Promise<TreeSelectOption[]>) | undefined;
     virtualized?: boolean | undefined;
     itemHeight?: number | undefined;
     viewportHeight?: number | undefined;
     size?: 'mini' | 'small' | 'default' | 'large' | undefined;
+    variant?: ControlVariant | undefined;
+    fieldNames?: TreeFieldNames | undefined;
     class?: string | undefined;
     defaultValue?: string | number | (string | number)[] | undefined;
     onchange?: (value: string | number | (string | number)[] | undefined) => void;
@@ -62,12 +69,18 @@
     value = $bindable(undefined),
     defaultValue,
     multiple = false,
+    maxTagCount,
+    checkStrictly = false,
+    showCheckedStrategy = 'child',
+    onSearch,
     placeholder,
     searchable = true,
     showSearch,
     onlyLeafSelectable = false,
     disabled = false,
     size = 'default',
+    variant: variantProp,
+    fieldNames,
     allowClear = true,
     loadChildren,
     virtualized = true,
@@ -88,6 +101,8 @@
     }
   });
 
+  const config = useComponentConfig();
+  const variant = $derived(variantProp ?? config.variant ?? 'outlined');
   const effectiveSearchable = $derived(showSearch ?? searchable);
 
   /** 归一化后 value / label 一定存在，渲染层按这个类型收窄。 */
@@ -123,7 +138,7 @@
     return (changed ? next : nodes) as NormalizedTreeSelectOption[];
   }
 
-  const rawInputOptions = $derived(treeData ?? data ?? options);
+  const rawInputOptions = $derived(remapTreeFieldNames((treeData ?? data ?? options) as Record<string, unknown>[], fieldNames) as TreeSelectOption[]);
   const effectiveOptions = $derived(normalizeTreeNodes(rawInputOptions));
 
   const instanceId = $props.id();
@@ -288,13 +303,19 @@
     return (node.children ?? []).flatMap(selectableLeaves);
   }
 
+  const selectedLeafSet = $derived(
+    !multiple || checkStrictly
+      ? new Set<string | number>(selectedValues)
+      : expandSelectedTreeLeaves(selectedValues, optionMap, hasChildren, selectableLeaves, optionKey),
+  );
+
   function isSelected(val: string | number): boolean {
-    return selectedValues.includes(val);
+    return multiple && !checkStrictly ? selectedLeafSet.has(val) : selectedValues.includes(val);
   }
 
   function isNodeSelected(node: TreeSelectOption): boolean {
     node = optionMap.get(optionKey(node)) ?? node;
-    if (!multiple || !hasChildren(node)) return isSelected(optionKey(node));
+    if (checkStrictly || !multiple || !hasChildren(node)) return isSelected(optionKey(node));
     const leaves = selectableLeaves(node);
     return leaves.length > 0 && !hasUnloadedDescendants(node) && leaves.every((leaf) => isSelected(optionKey(leaf)));
   }
@@ -307,7 +328,7 @@
 
   function isPartiallySelected(node: TreeSelectOption): boolean {
     node = optionMap.get(optionKey(node)) ?? node;
-    if (!multiple || !hasChildren(node)) return false;
+    if (checkStrictly || !multiple || !hasChildren(node)) return false;
     const leaves = selectableLeaves(node);
     const count = leaves.filter((leaf) => isSelected(optionKey(leaf))).length;
     return count > 0 && (count < leaves.length || hasUnloadedDescendants(node));
@@ -405,17 +426,31 @@
     if (request) request.retrying = true;
   }
 
-  function setMultipleSelection(node: TreeSelectOption): void {
-    const leaves = selectableLeaves(node);
-    if (leaves.length === 0) return;
-    const leafValues = new Set(leaves.map((leaf) => optionKey(leaf)));
-    const shouldRemove = leaves.length > 0 && leaves.every((leaf) => isSelected(optionKey(leaf)));
-    const next = shouldRemove
-      ? selectedValues.filter((value) => !leafValues.has(value))
-      : [...selectedValues, ...leaves.map((leaf) => optionKey(leaf)).filter((value) => !isSelected(value))];
+  function emitMultipleNext(next: (string | number)[]): void {
     value = next;
     onchange?.(next);
     onChange?.(next);
+  }
+
+  function toggleMultipleKeys(keys: (string | number)[], forceRemove?: boolean): void {
+    if (checkStrictly) {
+      const target = new Set(keys);
+      const shouldRemove = forceRemove ?? keys.every((k) => selectedValues.includes(k));
+      emitMultipleNext(shouldRemove ? selectedValues.filter((v) => !target.has(v)) : [...selectedValues, ...keys.filter((k) => !selectedValues.includes(k))]);
+      return;
+    }
+    const nextLeaves = new Set(selectedLeafSet);
+    const shouldRemove = forceRemove ?? (keys.length > 0 && keys.every((k) => isSelected(k)));
+    for (const k of keys) { if (shouldRemove) nextLeaves.delete(k); else nextLeaves.add(k); }
+    emitMultipleNext(resolveTreeCheckedValue(
+      nextLeaves, selectedValues, effectiveOptions, optionMap, hasChildren, optionKey,
+      (n) => n.children, (n) => disabledValues.has(optionKey(n)), hasUnloadedDescendants, showCheckedStrategy,
+    ));
+  }
+
+  function setMultipleSelection(node: TreeSelectOption): void {
+    const leaves = selectableLeaves(node).map(optionKey);
+    if (leaves.length > 0) toggleMultipleKeys(leaves);
   }
 
   function isCurrentSelection(attempt: SelectionAttempt): boolean {
@@ -483,7 +518,7 @@
     }
 
     if (multiple) {
-      if (nodeHasChildren) {
+      if (nodeHasChildren && !checkStrictly) {
         if (hasUnloadedDescendants(node)) await selectSubtree(node);
         else {
           selectionAttempt = undefined;
@@ -493,12 +528,7 @@
       }
       else {
         selectionAttempt = undefined;
-        const next = isSelected(optionKey(node))
-          ? selectedValues.filter((selected) => selected !== optionKey(node))
-          : [...selectedValues, optionKey(node)];
-        value = next;
-        onchange?.(next);
-        onChange?.(next);
+        toggleMultipleKeys([optionKey(node)]);
       }
     } else {
       const next = optionKey(node);
@@ -671,35 +701,16 @@
     selectionAttempt = undefined;
     open = false;
     if (multiple) {
-      const next = selectedValues.filter((v) => v !== val);
-      value = next;
-      onchange?.(next);
-      onChange?.(next);
+      const target = optionMap.get(val);
+      const keys = !checkStrictly && target && hasChildren(target) ? selectableLeaves(target).map(optionKey) : [val];
+      toggleMultipleKeys(keys, true);
     }
     triggerElement?.focus();
   }
 
-  function filterTree(nodes: NormalizedTreeSelectOption[], query: string): NormalizedTreeSelectOption[] {
-    const q = query.trim().toLowerCase();
-    if (!q) return nodes;
-
-    const filtered: NormalizedTreeSelectOption[] = [];
-    for (const node of nodes) {
-      const matchSelf = (node.label ?? node.title ?? '').toLowerCase().includes(q);
-      const filteredChildren = node.children ? filterTree(node.children, q) : undefined;
-      const matchChildren = filteredChildren && filteredChildren.length > 0;
-
-      if (matchSelf || matchChildren) {
-        filtered.push(definedOptions({
-          ...node,
-          children: filteredChildren ?? node.children,
-        }));
-      }
-    }
-    return filtered;
-  }
-
-  const visibleOptions = $derived(filterTree(effectiveOptions, searchQuery));
+  const visibleOptions = $derived(
+    onSearch ? effectiveOptions : filterTreeNodes(effectiveOptions, searchQuery),
+  );
 
   interface VisibleNode {
     node: NormalizedTreeSelectOption;
@@ -812,7 +823,15 @@
           <span class="inline-block h-4 w-4 shrink-0"></span>
         {/if}
 
-        <span class="truncate">{node.label}</span>
+        <span class="truncate">
+          {#if searchQuery.trim()}
+            {#each splitHighlightSegments(node.label, searchQuery) as seg, sIdx (sIdx)}
+              {#if seg.match}<mark class="svadmin-highlight-mark bg-primary/15 text-primary rounded-xs">{seg.text}</mark>{:else}{seg.text}{/if}
+            {/each}
+          {:else}
+            {node.label}
+          {/if}
+        </span>
       </div>
 
       {#if loadErrors.has(node.value) || selectionErrors.has(node.value) || capabilityErrors.has(node.value)}
@@ -853,8 +872,10 @@
         <div bind:this={controlElement}
           data-disabled={disabled || undefined}
           data-invalid={invalid || undefined}
+          data-variant={variant}
           class={cn(
             'tree-select-control',
+            'svadmin-tree-select-trigger',
             'flex min-h-9 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-1.5 text-xs ring-offset-background placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 text-left',
             size === 'mini' && 'min-h-6 h-6 px-2 text-[11px]',
             size === 'small' && 'min-h-7 h-7 px-2.5 text-xs',
@@ -885,7 +906,7 @@
                 {placeholder ?? (i18n.t('field.selectPlaceholder', undefined) ?? '请选择…')}
               </span>
             {:else if multiple}
-              {#each selectedValues as val (val)}
+              {#each (maxTagCount !== undefined ? selectedValues.slice(0, maxTagCount) : selectedValues) as val (val)}
                 {@const opt = optionMap.get(val)}
                 <Badge variant="secondary" class="h-5 px-1.5 py-0 text-[11px] gap-1 shrink-0">
                   <span>{opt?.label ?? val}</span>
@@ -901,6 +922,11 @@
                   {/if}
                 </Badge>
               {/each}
+              {#if maxTagCount !== undefined && selectedValues.length > maxTagCount}
+                <Badge variant="outline" class="h-5 px-1.5 py-0 text-[11px] shrink-0">
+                  +{selectedValues.length - maxTagCount}
+                </Badge>
+              {/if}
             {:else}
               <span class="truncate text-foreground font-normal">
                 {selectedLabels[0] ?? ''}
@@ -943,6 +969,7 @@
             bind:value={searchQuery}
             aria-label={i18n.t('common.search')}
             aria-controls={treeId}
+            oninput={(e) => onSearch?.((e.currentTarget as HTMLInputElement).value)}
             onkeydown={handleSearchKeydown}
             placeholder={i18n.t('common.search', undefined) ?? '搜索…'}
             class="h-8 pl-8 pr-2 text-xs"
@@ -987,48 +1014,18 @@
 </div>
 
 <style>
-  .tree-select-control {
-    position: relative;
-    isolation: isolate;
-    min-inline-size: 0;
-  }
+  .tree-select-control { position: relative; isolation: isolate; min-inline-size: 0; }
   .tree-select-trigger {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    width: 100%;
-    height: 100%;
-    border: 0;
-    border-radius: inherit;
-    background: transparent;
-    cursor: pointer;
+    position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%;
+    border: 0; border-radius: inherit; background: transparent; cursor: pointer;
   }
   .tree-select-trigger:focus-visible,
-  .tree-select-action:focus-visible {
-    outline: var(--svadmin-focus-width) solid var(--ring);
-    outline-offset: var(--svadmin-focus-offset);
-  }
-  .tree-select-control[data-disabled] {
-    opacity: 0.5;
-  }
-  .tree-select-trigger:disabled {
-    cursor: not-allowed;
-  }
-  .tree-select-display {
-    position: relative;
-    z-index: 1;
-    pointer-events: none;
-    min-inline-size: 0;
-  }
+  .tree-select-action:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
+  .tree-select-control[data-disabled] { opacity: 0.5; }
+  .tree-select-trigger:disabled { cursor: not-allowed; }
+  .tree-select-display { position: relative; z-index: 1; pointer-events: none; min-inline-size: 0; }
   .tree-select-action {
-    pointer-events: auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
+    pointer-events: auto; display: inline-flex; align-items: center; justify-content: center;
+    padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer;
   }
 </style>

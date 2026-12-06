@@ -4,7 +4,7 @@
 	import { CircleX } from "@lucide/svelte";
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import { textareaRecipe as uiTextarea } from "../../../recipes.js";
-	import { useComponentConfig } from "../../ConfigProvider.svelte";
+	import { useComponentConfig, type ControlVariant } from "../../ConfigProvider.svelte";
 	import { listText } from "../../list-i18n.js";
 
 	type TextareaStatus = "success" | "error" | "loading" | "warning" | "normal";
@@ -14,10 +14,13 @@
 	type Props = WithElementRef<Omit<HTMLTextareaAttributes, "onfocus" | "onblur" | "onselect">> & {
 		status?: TextareaStatus | undefined;
 		size?: TextareaSize | undefined;
+		variant?: ControlVariant | undefined;
 		maxLength?: number | undefined;
 		showWordLimit?: boolean | undefined;
 		allowClear?: boolean | undefined;
 		clearLabel?: string | undefined;
+		autoSize?: boolean | { minRows?: number; maxRows?: number } | undefined;
+		onclear?: (() => void) | undefined;
 		onfocus?: HTMLTextareaAttributes["onfocus"];
 		onblur?: HTMLTextareaAttributes["onblur"];
 		onselect?: HTMLTextareaAttributes["onselect"];
@@ -29,11 +32,14 @@
 		disabled,
 		status,
 		size: sizeProp,
+		variant: variantProp,
 		maxLength,
 		maxlength: htmlMaxLength,
 		showWordLimit = false,
 		allowClear = false,
 		clearLabel,
+		autoSize = false,
+		onclear,
 		class: className,
 		"aria-invalid": ariaInvalid,
 		onfocus,
@@ -46,6 +52,7 @@
 	const resolvedMaxLength = $derived(maxLength ?? (typeof htmlMaxLength === "number" ? htmlMaxLength : undefined));
 	const resolvedClearLabel = $derived(clearLabel ?? listText(i18n, "textarea.clear"));
 	const config = useComponentConfig();
+	const variant = $derived(variantProp ?? config.componentDefaults['Input']?.variant ?? config.variant ?? 'outlined');
 	const size = $derived.by(() => {
 		const requested = sizeProp ?? (config.density === "compact" || config.componentSize === "sm" ? "compact" : "default");
 		if (requested === "sm" || requested === "small") return "compact";
@@ -98,9 +105,37 @@
 	function clearTextarea() {
 		if (disabled) return;
 		value = "";
+		onclear?.();
 	}
 
 	const hasWrapper = $derived(Boolean(showWordLimit || allowClear));
+
+	$effect(() => {
+		const el = ref;
+		if (!el || !autoSize) return;
+		void value;
+		const cfg = typeof autoSize === "object" ? autoSize : {};
+		const minRows = cfg.minRows ?? 1;
+		const maxRows = cfg.maxRows;
+		const computed = typeof getComputedStyle === "function" ? getComputedStyle(el) : null;
+		const lineH = computed ? (parseFloat(computed.lineHeight) || 20) : 20;
+		const padY = computed ? ((parseFloat(computed.paddingTop) || 0) + (parseFloat(computed.paddingBottom) || 0)) : 8;
+		const minH = minRows * lineH + padY;
+		el.style.height = "auto";
+		let nextH = Math.max(minH, el.scrollHeight || minH);
+		if (maxRows !== undefined) {
+			const maxH = maxRows * lineH + padY;
+			if (nextH > maxH) {
+				nextH = maxH;
+				el.style.overflowY = "auto";
+			} else {
+				el.style.overflowY = "hidden";
+			}
+		} else {
+			el.style.overflowY = "hidden";
+		}
+		el.style.height = `${nextH}px`;
+	});
 </script>
 
 {#snippet textareaElement()}
@@ -108,6 +143,7 @@
 		bind:this={ref}
 		data-slot="textarea"
 		data-size={size}
+		data-variant={variant}
 		data-input-state={inputState}
 		aria-invalid={ariaInvalid}
 		aria-busy={inputState === "loading" ? "true" : undefined}
@@ -127,6 +163,7 @@
 		class={cn("svadmin-textarea-wrapper", className)}
 		data-slot="textarea-wrapper"
 		data-size={size}
+		data-variant={variant}
 		data-input-state={inputState}
 	>
 		{@render textareaElement()}
