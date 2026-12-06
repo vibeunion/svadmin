@@ -110,6 +110,7 @@
     gap: 0.625rem;
   }
   .svadmin-data-table-shell__viewport {
+    position: relative;
     display: block;
     width: 100%;
     min-width: 0;
