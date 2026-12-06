@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.11](https://github.com/vibeunion/svadmin/compare/s3-v0.2.10...s3-v0.2.11) (2026-12-06)
+
+
+### 🐛 Bug Fixes
+
+* **s3:** restore document instead of assigning window in the browser test ([#975](https://github.com/vibeunion/svadmin/issues/975)) ([e2b6ba7](https://github.com/vibeunion/svadmin/commit/e2b6ba7707db49646ad744cbf980df92f6e4b933))
+
 ## [0.2.10](https://github.com/vibeunion/svadmin/compare/s3-v0.2.9...s3-v0.2.10) (2026-12-06)
 
 

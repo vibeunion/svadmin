@@ -711,7 +711,7 @@
     },
     "packages/s3": {
       "name": "@svadmin/s3",
-      "version": "0.2.10",
+      "version": "0.2.11",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
