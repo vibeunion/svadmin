@@ -20,5 +20,5 @@
     * @svadmin/core bumped to 0.85.0
     * @svadmin/ui bumped to 0.142.0
   * peerDependencies
-    * @svadmin/core bumped from >=0.84.0 <0.86.0 to >=0.85.0
-    * @svadmin/ui bumped from >=0.140.0 <0.142.0 to >=0.142.0
+    * @svadmin/core remains compatible with >=0.84.0 <0.86.0
+    * @svadmin/ui bumped from >=0.140.0 <0.142.0 to >=0.140.0 <0.143.0
