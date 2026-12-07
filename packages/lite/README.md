@@ -262,13 +262,29 @@ it, so the rest of Lite has no extra runtime dependency. Install the peer with
 import LiteQRCode from '@svadmin/lite/components/LiteQRCode.svelte';
 ```
 
-`@svadmin/lite` provides **100% mapping coverage** (193/193 components) corresponding to `@svadmin/ui`: 134 exact 1:1 renderings, 54 semantic fallbacks, and 5 SPA-only components that intentionally have no server rendering. See [PARITY.md](./PARITY.md) for the generated complete matrix and status details.
+`@svadmin/lite` provides **100% mapping coverage** (554/554 components) for the complete `@svadmin/ui`, `@svadmin/ui-enterprise` and `@svadmin/charts` public catalog: 246 exact 1:1 renderings, 267 semantic fallbacks, and 41 SPA-only components that intentionally have no server rendering. Every exported `.svelte` surface is mapped or explicitly declared `spa_only`; `bun run check:parity:verify` fails when a new public export escapes the matrix. See [PARITY.md](./PARITY.md) for the generated complete matrix and status details.
 
 ### Core Pages & Layout
 
 | Component | Description |
 |-----------|-------------|
 | `LiteLayout` | Responsive sidebar + header + main shell (supports nested `menu` links) |
+| `LiteRow` / `LiteCol` / `LiteFlex` / `LiteSpace` / `LiteDivider` | 24-grid, flex and spacing primitives with server-rendered styles |
+| `LiteLayoutContent` / `LiteLayoutFooter` / `LitePageSection` / `LiteSectionHeader` / `LitePageToolbar` | Page shell, section and toolbar containers |
+| `LiteButtonGroup` / `LiteDropdownButton` / `LiteTooltipButton` / `LiteFloatButtonGroup` | Grouped actions, disclosure link lists and fixed action groups |
+| `LiteCheckCard` / `LiteCheckCardGroup` | Native checkbox cards and fieldset groups |
+| `LiteTypography` / `LiteRibbon` / `LiteDescriptionList` / `LiteStatisticCardGroup` | Typography variants, ribbons, key-value lists and metric groups |
+| `LiteTableToolbar` / `LiteFilterTagBar` / `LiteDirectoryTree` / `LiteMarquee` / `LiteCopyableText` / `LiteInputGroup` | Toolbars, filter chips, static trees, notice strips, read-only values and input groups |
+| `LitePasswordInput` / `LiteNumberInput` / `LiteMoneyInput` / `LitePercentInput` / `LitePhoneInput` | Native single-value inputs with server-rendered labels and error text |
+| `LiteDigitRangeInput` / `LiteDateRangeInput` / `LiteDateTimeInput` / `LiteTimeInput` / `LiteTimeRangePicker` | Native range and date/time inputs with paired `name` submission |
+| `LiteComboboxInput` / `LiteRadioItem` / `LiteImportDropzone` / `LiteFileList` | Datalist suggestions, native radios, multipart file inputs and file link tables |
+| `LiteDateTimeRangePicker` | Paired `datetime-local` range with independent field names |
+| `LiteBatchActionBar` / `LiteBatchEditModal` / `LiteFooterToolbar` / `LiteFilterToolbar` | Native POST batch/action bars, batch field forms and filter forms |
+| `LiteDataState` / `LiteDataTableShell` / `LiteFormItem` / `LiteProFormFieldSet` | State surfaces, table shells, form items and fieldset groups |
+| `LiteOverflow` / `LiteCursorListFooter` / `LiteSavedViewsMenu` / `LiteSplitNavigationRail` / `LiteSecurityEventTable` | Static overflow lists, cursor pagination, saved views, section rails and security tables |
+| `LiteSettingsPanel` / `LiteIcon` | Settings section shell and accessible icon container |
+| `LiteFeatureFlagStudio` / `LiteGatewayRouteEditor` / `LiteI18nStudio` / `LiteRealtimeMonitorView` | Server snapshots for flags, gateway routes, dictionaries and live metrics/logs |
+| `LiteAudioVisualInspector` / `LiteEmployeeOffboardingAuditor` / `LiteTrafficTopologyInspector` / `LiteWorkflowDesigner` / `LitePivotDrilldown` / `LiteExcelImportWizard` | Inspection markers, offboarding checklists, topology tables, workflow nodes, drilldown records and import fields |
 | `LitePageHeader` / `LiteStatusTabs` / `LiteStatusBadge` | Page heading, status filters and semantic status pills |
 | `LiteMenu` / `LiteAnchor` / `LiteAffix` / `LiteCollapse` / `LiteLink` | Static navigation, in-page anchors and native disclosure |
 | `LiteSpace` / `LiteGrid` / `LiteResizeBox` / `LiteFloatButton` / `LiteBackTop` | Layout and fixed-action primitives |
@@ -276,6 +292,17 @@ import LiteQRCode from '@svadmin/lite/components/LiteQRCode.svelte';
 | `LiteCalendar` / `LiteCarousel` / `LiteTimeline` / `LiteStatistic` / `LiteCountdown` | Read-only dashboards and chronological displays |
 | `LiteCommentThread` / `LiteTour` / `LiteNotificationCenter` / `LiteDetailDrawer` / `LitePopconfirm` | Server-rendered collaboration and disclosure surfaces |
 | `LiteTaskCenter` / `LiteAuditLog` / `LiteAuditTimeline` | Server-rendered task queues, audit trails and field-level change diffs |
+| `LiteApprovalTimeline` / `LiteAuditSnapshotCapture` / `LiteAccessRevocationMatrix` | Approval history, audit snapshot hashes and system access revocation matrices |
+| `LiteContentModerationCenter` / `LiteSensitiveWordAuditor` / `LiteCannedResponsePicker` | Moderation queues, sensitive-word dictionaries and reply templates |
+| `LiteContractClauseDiffViewer` / `LiteElectronicSealInspector` / `LiteMediaAuthenticityAuditCard` | Clause diffs, seal verification and media EXIF/watermark audits |
+| `LiteDataImportPipeline` / `LiteFieldMappingBuilder` / `LiteDataRetentionPolicyEditor` | Import field specs, mapping rules and retention policies |
+| `LitePricingCard` / `LitePricingTable` / `LiteUsageCard` / `LiteQuotaProgressBar` | Server-rendered plans, feature lists and quota usage |
+| `LiteNumberRoll` / `LiteWidgetContainer` / `LiteMediaGallery` | Static KPI formatting, widget shells and media link grids |
+| `LiteOrgTreePicker` / `LiteTreeTransfer` / `LiteShiftScheduler` | Organization trees, tree selection state and shift assignments |
+| `LiteServerStatusGrid` / `LiteSslCertificateMonitorCard` / `LiteRateLimitPolicyPanel` | Node health, certificate expiry and rate-limit policy snapshots |
+| `LiteSsoConnectionStudio` / `LiteSsoSpMetadataPanel` / `LiteRoleSwitcher` / `LiteIpAccessRuleEditor` | SSO connection summaries, SP metadata, role and IP access tables |
+| `LiteHotkeysHelpModal` / `LitePrintPreviewModal` / `LitePrintTemplateDesigner` / `LiteExcelExportButton` | Shortcut matrices, print previews, template summaries and export manifests |
+| `LiteDataFreshnessIndicator` / `LiteServiceDeskTicketCard` / `LiteWorkflowProcessCard` | Freshness snapshots, ticket summaries and workflow step tables |
 | `LiteSafeDeleteConfirm` / `LiteConcurrentConflictModal` | Native POST confirmation and field-level conflict resolution forms |
 | `LiteMicroAppFrame` | Sandboxed iframe embedding with a direct fallback link |
 | `LiteSteps` / `LiteProgress` / `LiteSpin` / `LiteSkeleton` / `LiteResult` | Progress, loading and outcome surfaces |
@@ -326,6 +353,9 @@ import LiteQRCode from '@svadmin/lite/components/LiteQRCode.svelte';
 | `LiteBarChart`, `LiteLineChart`, `LitePieChart` | Server-rendered SVG/HTML charts with fallback data tables |
 | `LiteAreaChart`, `LiteScatterChart`, `LiteRadarChart`, `LiteGaugeChart` | Bounded chart data tables where a client chart engine is unavailable |
 | `LiteFunnelChart`, `LiteHeatmapChart`, `LiteWaterfallChart`, `LiteRoseChart`, `LiteDonutChart` | Bounded chart data tables with the same fallback contract |
+| `LiteBulletChart`, `LiteDualAxesChart`, `LiteRadialBarChart`, `LiteLiquidChart` | Server-rendered target, dual-axis, radial and liquid fills with data tables |
+| `LiteBoxPlotChart`, `LiteBubbleChart`, `LiteCalendarHeatmapChart`, `LiteCandlestickChart`, `LiteHistogramChart` | Statistical, scatter, calendar, OHLC and distribution fallbacks |
+| `LiteChordChart`, `LiteGraphChart`, `LiteSunburstChart`, `LiteTreemapChart`, `LiteWordCloudChart` | Flow, topology, hierarchy and keyword fallbacks with accessible tables |
 | `LitePresenceAvatarGroup`, `LiteGanttChart`, `LiteOfflineSyncBanner` | Presence, schedule, and offline mutation status rendered without client hydration |
 
 ### Compatibility & Degradation Primitives

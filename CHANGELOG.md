@@ -14,6 +14,15 @@ All notable changes to this project will be documented in this file.
 
 ### Features
 
+* **lite:** complete the public catalog: all 519 exported `.svelte` surfaces across `@svadmin/ui`, `@svadmin/ui-enterprise` and `@svadmin/charts` are now mapped (554 parity entries) or explicitly declared `spa_only`; `PARITY_REFERENCE_EXCLUSIONS` is empty.
+* **lite:** add 12 snapshot/shell SSR surfaces (`SettingsPanel`, `Icon`, `AudioVisualInspector`, `EmployeeOffboardingAuditor`, `FeatureFlagStudio`, `GatewayRouteEditor`, `I18nStudio`, `PivotDrilldown`, `RealtimeMonitorView`, `TrafficTopologyInspector`, `WorkflowDesigner`, `ExcelImportWizard`) and upgrade 11 previous `spa_only` boundaries to fallbacks.
+* **lite:** add 14 table/form composition SSR primitives (`DateTimeRangePicker`, `BatchActionBar`, `BatchEditModal`, `CursorListFooter`, `DataState`, `DataTableShell`, `FilterToolbar`, `FooterToolbar`, `FormItem`, `Overflow`, `ProFormFieldSet`, `SavedViewsMenu`, `SecurityEventTable`, `SplitNavigationRail`) and map 10 more composition pieces; the matrix reaches 466 entries with 54 documented exclusions.
+* **lite:** add 14 standalone native input SSR primitives (`PasswordInput`, `NumberInput`, `MoneyInput`, `PercentInput`, `PhoneInput`, `DigitRangeInput`, `DateRangeInput`, `DateTimeInput`, `TimeInput`, `TimeRangePicker`, `ComboboxInput`, `RadioItem`, `ImportDropzone`, `FileList`) and map 8 more field/file surfaces to Lite counterparts; the matrix reaches 439 entries.
+* **lite:** add 25 core layout/typography/toolbar SSR primitives and map 20 more public components to existing Lite counterparts; the parity catalog reaches 417 entries (194 exact, 187 fallback, 36 SPA-only).
+* **parity:** fail `check:parity:verify` when a public `@svadmin/ui`, `@svadmin/ui-enterprise` or `@svadmin/charts` export is neither mapped nor documented in `PARITY_REFERENCE_EXCLUSIONS`.
+* **lite:** map all 48 remaining `@svadmin/ui-enterprise` components: 36 receive server-rendered fallback/exact counterparts (pricing, SSO, quota, audit, moderation, retention, print, media and ops panels) and 12 are documented as SPA-only boundaries.
+* **lite:** add SSR counterparts for the 10 remaining chart surfaces (`BoxPlotChart`, `BubbleChart`, `CalendarHeatmapChart`, `CandlestickChart`, `ChordChart`, `GraphChart`, `HistogramChart`, `SunburstChart`, `TreemapChart`, `WordCloudChart`) with accessible data tables and behavior tests.
+* **lite:** move the enterprise component parity catalog to 360 entries, refresh the generated matrix, and drop the stale `ThemeToggle` mapping.
 * **ui,lite:** expand the enterprise component parity catalog to 103/103 components across fields, buttons, pages, layout, widgets, and advanced workflows.
 * **ui,lite:** add server-rendered counterparts for forms, tables, workflow views, media tools, annotations, spreadsheets, decision tables, and offline status.
 * **cli:** add enterprise data interaction generation support and keep Lite parity checks synchronized with exported UI components.

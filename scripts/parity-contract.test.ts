@@ -8,6 +8,7 @@ import {
   collectBehaviorTestedComponents,
   generateMarkdownReport,
   parityArtifactDrift,
+  referenceCatalogDrift,
   parityOutputPaths,
 } from './check-parity';
 
@@ -294,6 +295,10 @@ describe('UI/Lite Parity Tracking Contract', () => {
     expect(paths.jsonPath).toBe('/tmp/caller-cwd/packages/lite/parity.json');
   });
 
+  it('keeps every public reference component mapped or explicitly excluded', () => {
+    expect(referenceCatalogDrift()).toEqual([]);
+  });
+
   it('points every mapped entry at a real Lite component and keeps names unique', () => {
     const report = buildParityReport();
     const liteComponents = resolve(import.meta.dir, '../packages/lite/src/components');
@@ -313,5 +318,38 @@ describe('UI/Lite Parity Tracking Contract', () => {
 
     expect(duplicateNames).toEqual([]);
     expect(missingTargets).toEqual([]);
+  });
+
+  it('resolves every mapped reference against a real UI/enterprise/charts component, never Lite itself', () => {
+    const report = buildParityReport();
+    const root = resolve(import.meta.dir, '..');
+    const referenceDirs = [
+      resolve(root, 'packages/ui/src'),
+      resolve(root, 'packages/ui-enterprise/src'),
+      resolve(root, 'packages/charts/src'),
+    ];
+    const referenceNames = new Set<string>();
+    for (const directory of referenceDirs) {
+      for (const entry of readdirSync(directory, { recursive: true, withFileTypes: true })) {
+        if (entry.isFile()) referenceNames.add(entry.name);
+      }
+    }
+    const liteDirectory = resolve(root, 'packages/lite/src/components');
+
+    const unresolved: string[] = [];
+    const selfReferences: string[] = [];
+    for (const item of report.items) {
+      const referencePath = item.uiComponent ?? '';
+      if (!referencePath) continue;
+      if (referencePath.includes('Lite') || existsSync(resolve(liteDirectory, referencePath))) {
+        selfReferences.push(`${item.name} -> ${referencePath}`);
+        continue;
+      }
+      const fileName = referencePath.split('/').at(-1) ?? referencePath;
+      if (!referenceNames.has(fileName)) unresolved.push(`${item.name} -> ${referencePath}`);
+    }
+
+    expect(selfReferences).toEqual([]);
+    expect(unresolved).toEqual([]);
   });
 });

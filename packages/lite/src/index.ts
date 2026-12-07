@@ -278,6 +278,117 @@ export { default as LiteI18nLanguagePackEditor } from './components/LiteI18nLang
 export { default as LiteProFormGroup } from './components/LiteProFormGroup.svelte';
 export { default as LiteValueEnumBadge } from './components/LiteValueEnumBadge.svelte';
 
+// Enterprise wave 15 parity fallbacks (audit, pricing, SSO, quotas & ops)
+export { default as LiteAccessRevocationMatrix } from './components/LiteAccessRevocationMatrix.svelte';
+export { default as LiteApprovalTimeline } from './components/LiteApprovalTimeline.svelte';
+export { default as LiteAuditSnapshotCapture } from './components/LiteAuditSnapshotCapture.svelte';
+export { default as LiteCannedResponsePicker } from './components/LiteCannedResponsePicker.svelte';
+export { default as LiteContentModerationCenter } from './components/LiteContentModerationCenter.svelte';
+export { default as LiteContractClauseDiffViewer } from './components/LiteContractClauseDiffViewer.svelte';
+export { default as LiteDataFreshnessIndicator } from './components/LiteDataFreshnessIndicator.svelte';
+export { default as LiteDataImportPipeline } from './components/LiteDataImportPipeline.svelte';
+export { default as LiteDataRetentionPolicyEditor } from './components/LiteDataRetentionPolicyEditor.svelte';
+export { default as LiteElectronicSealInspector } from './components/LiteElectronicSealInspector.svelte';
+export { default as LiteExcelExportButton } from './components/LiteExcelExportButton.svelte';
+export { default as LiteFieldMappingBuilder } from './components/LiteFieldMappingBuilder.svelte';
+export { default as LiteHotkeysHelpModal } from './components/LiteHotkeysHelpModal.svelte';
+export { default as LiteIpAccessRuleEditor } from './components/LiteIpAccessRuleEditor.svelte';
+export { default as LiteMediaAuthenticityAuditCard } from './components/LiteMediaAuthenticityAuditCard.svelte';
+export { default as LiteMediaGallery } from './components/LiteMediaGallery.svelte';
+export { default as LiteNumberRoll } from './components/LiteNumberRoll.svelte';
+export { default as LiteOrgTreePicker } from './components/LiteOrgTreePicker.svelte';
+export { default as LitePricingCard } from './components/LitePricingCard.svelte';
+export { default as LitePricingTable } from './components/LitePricingTable.svelte';
+export { default as LitePrintPreviewModal } from './components/LitePrintPreviewModal.svelte';
+export { default as LitePrintTemplateDesigner } from './components/LitePrintTemplateDesigner.svelte';
+export { default as LiteQuotaProgressBar } from './components/LiteQuotaProgressBar.svelte';
+export { default as LiteRateLimitPolicyPanel } from './components/LiteRateLimitPolicyPanel.svelte';
+export { default as LiteRoleSwitcher } from './components/LiteRoleSwitcher.svelte';
+export { default as LiteSensitiveWordAuditor } from './components/LiteSensitiveWordAuditor.svelte';
+export { default as LiteServerStatusGrid } from './components/LiteServerStatusGrid.svelte';
+export { default as LiteServiceDeskTicketCard } from './components/LiteServiceDeskTicketCard.svelte';
+export { default as LiteShiftScheduler } from './components/LiteShiftScheduler.svelte';
+export { default as LiteSslCertificateMonitorCard } from './components/LiteSslCertificateMonitorCard.svelte';
+export { default as LiteSsoConnectionStudio } from './components/LiteSsoConnectionStudio.svelte';
+export { default as LiteSsoSpMetadataPanel } from './components/LiteSsoSpMetadataPanel.svelte';
+export { default as LiteTreeTransfer } from './components/LiteTreeTransfer.svelte';
+export { default as LiteUsageCard } from './components/LiteUsageCard.svelte';
+export { default as LiteWidgetContainer } from './components/LiteWidgetContainer.svelte';
+export { default as LiteWorkflowProcessCard } from './components/LiteWorkflowProcessCard.svelte';
+
+// Core layout, typography and toolbar primitives
+export { default as LiteButtonGroup } from './components/LiteButtonGroup.svelte';
+export { default as LiteCheckCard } from './components/LiteCheckCard.svelte';
+export { default as LiteCheckCardGroup } from './components/LiteCheckCardGroup.svelte';
+export { default as LiteDivider } from './components/LiteDivider.svelte';
+export { default as LiteCol } from './components/LiteCol.svelte';
+export { default as LiteRow } from './components/LiteRow.svelte';
+export { default as LiteFlex } from './components/LiteFlex.svelte';
+export { default as LiteFloatButtonGroup } from './components/LiteFloatButtonGroup.svelte';
+export { default as LiteLayoutContent } from './components/LiteLayoutContent.svelte';
+export { default as LiteLayoutFooter } from './components/LiteLayoutFooter.svelte';
+export { default as LiteDescriptionList } from './components/LiteDescriptionList.svelte';
+export { default as LiteSectionHeader } from './components/LiteSectionHeader.svelte';
+export { default as LitePageSection } from './components/LitePageSection.svelte';
+export { default as LitePageToolbar } from './components/LitePageToolbar.svelte';
+export { default as LiteStatisticCardGroup } from './components/LiteStatisticCardGroup.svelte';
+export { default as LiteTypography } from './components/LiteTypography.svelte';
+export { default as LiteRibbon } from './components/LiteRibbon.svelte';
+export { default as LiteInputGroup } from './components/LiteInputGroup.svelte';
+export { default as LiteMarquee } from './components/LiteMarquee.svelte';
+export { default as LiteTableToolbar } from './components/LiteTableToolbar.svelte';
+export { default as LiteFilterTagBar } from './components/LiteFilterTagBar.svelte';
+export { default as LiteTooltipButton } from './components/LiteTooltipButton.svelte';
+export { default as LiteCopyableText } from './components/LiteCopyableText.svelte';
+export { default as LiteDropdownButton } from './components/LiteDropdownButton.svelte';
+export { default as LiteDirectoryTree } from './components/LiteDirectoryTree.svelte';
+
+// Core native input primitives
+export { default as LitePasswordInput } from './components/LitePasswordInput.svelte';
+export { default as LiteMoneyInput } from './components/LiteMoneyInput.svelte';
+export { default as LiteNumberInput } from './components/LiteNumberInput.svelte';
+export { default as LitePercentInput } from './components/LitePercentInput.svelte';
+export { default as LitePhoneInput } from './components/LitePhoneInput.svelte';
+export { default as LiteDigitRangeInput } from './components/LiteDigitRangeInput.svelte';
+export { default as LiteDateRangeInput } from './components/LiteDateRangeInput.svelte';
+export { default as LiteDateTimeInput } from './components/LiteDateTimeInput.svelte';
+export { default as LiteTimeInput } from './components/LiteTimeInput.svelte';
+export { default as LiteTimeRangePicker } from './components/LiteTimeRangePicker.svelte';
+export { default as LiteComboboxInput } from './components/LiteComboboxInput.svelte';
+export { default as LiteRadioItem } from './components/LiteRadioItem.svelte';
+export { default as LiteImportDropzone } from './components/LiteImportDropzone.svelte';
+export { default as LiteFileList } from './components/LiteFileList.svelte';
+
+// Table/form composition primitives
+export { default as LiteDateTimeRangePicker } from './components/LiteDateTimeRangePicker.svelte';
+export { default as LiteBatchActionBar } from './components/LiteBatchActionBar.svelte';
+export { default as LiteBatchEditModal } from './components/LiteBatchEditModal.svelte';
+export { default as LiteCursorListFooter } from './components/LiteCursorListFooter.svelte';
+export { default as LiteDataState } from './components/LiteDataState.svelte';
+export { default as LiteDataTableShell } from './components/LiteDataTableShell.svelte';
+export { default as LiteFilterToolbar } from './components/LiteFilterToolbar.svelte';
+export { default as LiteFooterToolbar } from './components/LiteFooterToolbar.svelte';
+export { default as LiteFormItem } from './components/LiteFormItem.svelte';
+export { default as LiteOverflow } from './components/LiteOverflow.svelte';
+export { default as LiteProFormFieldSet } from './components/LiteProFormFieldSet.svelte';
+export { default as LiteSavedViewsMenu } from './components/LiteSavedViewsMenu.svelte';
+export { default as LiteSecurityEventTable } from './components/LiteSecurityEventTable.svelte';
+export { default as LiteSplitNavigationRail } from './components/LiteSplitNavigationRail.svelte';
+
+// Snapshot and shell surfaces for the final parity sweep
+export { default as LiteSettingsPanel } from './components/LiteSettingsPanel.svelte';
+export { default as LiteIcon } from './components/LiteIcon.svelte';
+export { default as LiteAudioVisualInspector } from './components/LiteAudioVisualInspector.svelte';
+export { default as LiteEmployeeOffboardingAuditor } from './components/LiteEmployeeOffboardingAuditor.svelte';
+export { default as LiteFeatureFlagStudio } from './components/LiteFeatureFlagStudio.svelte';
+export { default as LiteGatewayRouteEditor } from './components/LiteGatewayRouteEditor.svelte';
+export { default as LiteI18nStudio } from './components/LiteI18nStudio.svelte';
+export { default as LitePivotDrilldown } from './components/LitePivotDrilldown.svelte';
+export { default as LiteRealtimeMonitorView } from './components/LiteRealtimeMonitorView.svelte';
+export { default as LiteTrafficTopologyInspector } from './components/LiteTrafficTopologyInspector.svelte';
+export { default as LiteWorkflowDesigner } from './components/LiteWorkflowDesigner.svelte';
+export { default as LiteExcelImportWizard } from './components/LiteExcelImportWizard.svelte';
+
 // Rich content rendering (SSR-safe Markdown + rich HTML allowlist)
 export {
   configureMarkdownRenderer,

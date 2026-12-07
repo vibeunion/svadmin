@@ -15,6 +15,7 @@
     imageAlt?: string;
     actionLabel?: string;
     actionUrl?: string;
+    class?: string;
   }
 
   let {
@@ -25,10 +26,11 @@
     imageAlt,
     actionLabel,
     actionUrl,
+    class: className = '',
   }: Props = $props();
 </script>
 
-<div class="lite-empty-state lite-card" style="text-align:center;padding:48px 24px;">
+<div class="lite-empty-state lite-card {className}" style="text-align:center;padding:48px 24px;">
   {#if imageUrl}
     <img src={imageUrl} alt={imageAlt ?? ''} loading="lazy" style="display:block;width:96px;height:96px;object-fit:contain;margin:0 auto 16px auto;" />
   {:else if icon}

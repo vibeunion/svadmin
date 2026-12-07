@@ -1,9 +1,9 @@
 # @svadmin/ui ↔ @svadmin/lite 组件对齐矩阵
 
-> 自动生成时间：`2026-12-06T15:21:59.881Z`
-> 清单映射覆盖率：**100%**（302/302 组件）
-> 1:1 对齐率 (Exact)：**46%**（139）· 语义降级率 (Fallback)：**45.7%**（138）
-> 行为验证覆盖：**82.5%**（249/302 映射组件具备断言预算）· 仅被引用：0
+> 自动生成时间：`2026-12-07T22:06:24.615Z`
+> 清单映射覆盖率：**100%**（554/554 组件）
+> 1:1 对齐率 (Exact)：**44.4%**（246）· 语义降级率 (Fallback)：**48.2%**（267）
+> 行为验证覆盖：**86.3%**（478/554 映射组件具备断言预算）· 仅被引用：0
 >
 > 映射覆盖率包含语义降级与免适配，不能单独作为发布口径。推进目标看后两项：1:1 对齐率与行为断言覆盖。
 > 行为断言覆盖按"测试文件断言数 ÷ 该文件引入的 Lite 组件数 ≥ 2"估算，是文件级预算，不等价于逐组件深度验收。
@@ -12,12 +12,12 @@
 
 | 模块分类 | 组件总数 | 1:1 对齐 (Exact) | 语义降级 (Fallback) | 免适配 (SPA Only) | 待补齐 (Missing) | 1:1 对齐率 | 行为断言 | 仅引用 |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **pages** | 22 | 14 | 8 | 0 | 0 | **63.6%** | 18/22 | 0 |
-| **advanced** | 124 | 29 | 73 | 22 | 0 | **23.4%** | 98/124 | 0 |
-| **widgets** | 60 | 19 | 40 | 1 | 0 | **31.7%** | 56/60 | 0 |
-| **fields** | 53 | 44 | 8 | 1 | 0 | **83%** | 45/53 | 0 |
-| **layout** | 33 | 23 | 9 | 1 | 0 | **69.7%** | 28/33 | 0 |
-| **buttons** | 10 | 10 | 0 | 0 | 0 | **100%** | 4/10 | 0 |
+| **pages** | 57 | 18 | 39 | 0 | 0 | **31.6%** | 53/57 | 0 |
+| **advanced** | 205 | 45 | 125 | 35 | 0 | **22%** | 165/205 | 0 |
+| **widgets** | 92 | 37 | 54 | 1 | 0 | **40.2%** | 87/92 | 0 |
+| **fields** | 80 | 65 | 14 | 1 | 0 | **81.3%** | 71/80 | 0 |
+| **layout** | 105 | 69 | 32 | 4 | 0 | **65.7%** | 93/105 | 0 |
+| **buttons** | 15 | 12 | 3 | 0 | 0 | **80%** | 9/15 | 0 |
 
 > 样式钩子（`class`）覆盖是独立指标，见 [CLASS-HOOKS.md](./CLASS-HOOKS.md)，不影响本表状态。
 
@@ -60,6 +60,41 @@
 | `ProDescriptions` | `LiteShow.svelte` | ⚡ 语义降级 | 服务端键值详情定义列表与格式化展示；行内编辑回写由 SPA 承接 |
 | `BasicProfileTemplate` | `pages/LiteShowPage.svelte` | ⚡ 语义降级 | 服务端个人资料与身份摘要展示页 |
 | `AdvancedProfileTemplate` | `pages/LiteShowPage.svelte` | ⚡ 语义降级 | 服务端多区块个人中心与审批清单页 |
+| `ErrorComponent` | `LiteResultPage.svelte` | ✅ 1:1 对齐 | 服务端错误状态页与重试链接 |
+| `ErrorPage` | `LiteResultPage.svelte` | ✅ 1:1 对齐 | 服务端错误页与返回入口 |
+| `SystemErrorState` | `LiteResultPage.svelte` | ✅ 1:1 对齐 | 服务端系统异常状态与操作按钮 |
+| `ConfigErrorScreen` | `LiteResultPage.svelte` | ✅ 1:1 对齐 | 服务端配置错误提示与排查说明 |
+| `LockScreen` | `LiteLogin.svelte` | ⚡ 语义降级 | 服务端锁屏提示与重新认证表单；自动锁定计时由 SPA 承接 |
+| `TwoFactorAuthPage` | `LiteTwoFactorStepper.svelte` | ⚡ 语义降级 | 服务端两步验证步骤与验证码表单；扫码轮询由 SPA 承接 |
+| `AboutSettings` | `LiteSettingsPanel.svelte` | ⚡ 语义降级 | 服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接 |
+| `ApiSettings` | `LiteSettingsPanel.svelte` | ⚡ 语义降级 | 服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接 |
+| `AppearanceSettings` | `LiteSettingsPanel.svelte` | ⚡ 语义降级 | 服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接 |
+| `IntegrationsSettings` | `LiteSettingsPanel.svelte` | ⚡ 语义降级 | 服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接 |
+| `NotificationsSettings` | `LiteSettingsPanel.svelte` | ⚡ 语义降级 | 服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接 |
+| `SecuritySettings` | `LiteSettingsPanel.svelte` | ⚡ 语义降级 | 服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接 |
+| `SettingsEnterprisePage` | `LiteSettingsPanel.svelte` | ⚡ 语义降级 | 服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接 |
+| `SettingsPage` | `LiteSettingsPanel.svelte` | ⚡ 语义降级 | 服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接 |
+| `SettingsPlainPage` | `LiteSettingsPanel.svelte` | ⚡ 语义降级 | 服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接 |
+| `SettingsSidebarPage` | `LiteSettingsPanel.svelte` | ⚡ 语义降级 | 服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接 |
+| `ConfigurationPage` | `LiteSettingsPanel.svelte` | ⚡ 语义降级 | 服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接 |
+| `ThemeSettingsDrawer` | `LiteSettingsPanel.svelte` | ⚡ 语义降级 | 服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接 |
+| `DashboardPage` | `LiteDashboardGridLayout.svelte` | ⚡ 语义降级 | 服务端 12 栅格仪表盘排版；拖拽与自适应由 SPA 承接 |
+| `ProfileCard` | `LiteShowPage.svelte` | ⚡ 语义降级 | 服务端个人资料卡与身份摘要；编辑入口由宿主承接 |
+| `ProfileVariantSections` | `LiteShowPage.svelte` | ⚡ 语义降级 | 服务端多区块个人资料页；选项卡切换由 SPA 承接 |
+| `UserProfilePage` | `LiteShowPage.svelte` | ⚡ 语义降级 | 服务端用户资料页与安全区块 |
+| `CompanyProfilePage` | `LiteShowPage.svelte` | ⚡ 语义降级 | 服务端企业资料页与工商信息 |
+| `PublicProfilePage` | `LiteShowPage.svelte` | ⚡ 语义降级 | 服务端公开资料页与身份摘要 |
+| `MemberList` | `LiteListPage.svelte` | ⚡ 语义降级 | 服务端成员列表与分页；批量操作与邀请由宿主承接 |
+| `NetworkTable` | `LiteListPage.svelte` | ⚡ 语义降级 | 服务端人脉网络列表与分页 |
+| `TeamMembersPage` | `LiteListPage.svelte` | ⚡ 语义降级 | 服务端团队成员列表与角色列 |
+| `TeamCrewTablePage` | `LiteListPage.svelte` | ⚡ 语义降级 | 服务端团队排班表与成员信息 |
+| `ImportMembersPage` | `LiteListPage.svelte` | ⚡ 语义降级 | 服务端成员导入预览与结果列表 |
+| `SecurityLogPage` | `LiteListPage.svelte` | ⚡ 语义降级 | 服务端安全日志列表与分页；筛选与导出由 SPA 承接 |
+| `MembersStarterPage` | `LiteResultPage.svelte` | ⚡ 语义降级 | 服务端成员引导页与操作入口 |
+| `GetStartedPage` | `LiteResultPage.svelte` | ⚡ 语义降级 | 服务端上手引导页与步骤入口 |
+| `TeamsShowcase` | `LiteResultPage.svelte` | ⚡ 语义降级 | 服务端团队展示页与说明 |
+| `UserCardsNFTPage` | `LiteResultPage.svelte` | ⚡ 语义降级 | 服务端用户卡展示页与操作入口 |
+| `ResourceOverview` | `LiteResultPage.svelte` | ⚡ 语义降级 | 服务端资源概览与统计入口 |
 
 ### ADVANCED
 
@@ -188,6 +223,87 @@
 | `MicroAppRouteSync` | `LiteMicroAppRouteSync.svelte` | ⚡ 语义降级 | 服务端内部路由与宿主映射静态对照；客户端双向 PopState 路由无感同步由 SPA 承接 |
 | `LightFilter` | `LiteSearch.svelte` | ⚡ 语义降级 | 服务端原生 GET 查询表单；轻量化弹出收起过滤面板由 SPA 承接 |
 | `QueryFilter` | `LiteFilterBuilder.svelte` | ⚡ 语义降级 | 服务端原生条件筛选提交表单；多行折叠展开开关与客户端字段联动由 SPA 承接 |
+| `AccessRevocationMatrix` | `LiteAccessRevocationMatrix.svelte` | ⚡ 语义降级 | 服务端离职人员系统授权矩阵表格；批量撤销动作与二次确认由宿主表单承接 |
+| `ApprovalTimeline` | `LiteApprovalTimeline.svelte` | ✅ 1:1 对齐 | 服务端有序审批步骤、当前节点与审批人信息；展开动效由宿主样式承接 |
+| `AuditSnapshotCapture` | `LiteAuditSnapshotCapture.svelte` | ✅ 1:1 对齐 | 服务端审计快照元数据、哈希校验状态与字段 diff 表格 |
+| `CannedResponsePicker` | `LiteCannedResponsePicker.svelte` | ⚡ 语义降级 | 服务端话术模板、分类与快捷码表格；选择插入与变量实时替换由 SPA 承接 |
+| `ContentModerationCenter` | `LiteContentModerationCenter.svelte` | ⚡ 语义降级 | 服务端审核工单、风险分与状态表格；通过/驳回/打码动作与筛选由 SPA 承接 |
+| `ContractClauseDiffViewer` | `LiteContractClauseDiffViewer.svelte` | ⚡ 语义降级 | 服务端条款变更、风险等级与原/修订文本对照表；批注折叠与批量决策由 SPA 承接 |
+| `DataFreshnessIndicator` | `LiteDataFreshnessIndicator.svelte` | ⚡ 语义降级 | 服务端最后更新时间、状态与轮询间隔快照；实时轮询与立即同步由 SPA 承接 |
+| `DataImportPipeline` | `LiteDataImportPipeline.svelte` | ⚡ 语义降级 | 服务端目标字段规范与导入预览表格；分步校验、错误修正与提交由 SPA 承接 |
+| `DataRetentionPolicyEditor` | `LiteDataRetentionPolicyEditor.svelte` | ⚡ 语义降级 | 服务端保留策略、资源与执行周期表格；策略编辑与手动归档由 SPA 承接 |
+| `ElectronicSealInspector` | `LiteElectronicSealInspector.svelte` | ⚡ 语义降级 | 服务端印章主体、证书与验签状态摘要；重新验真与报告导出由 SPA 承接 |
+| `ExcelExportButton` | `LiteExcelExportButton.svelte` | ⚡ 语义降级 | 服务端导出列、文件名、格式与行数摘要；浏览器端生成与下载由 SPA 承接 |
+| `FieldMappingBuilder` | `LiteFieldMappingBuilder.svelte` | ⚡ 语义降级 | 服务端源字段到目标字段的映射规则表格；智能匹配与映射编辑由 SPA 承接 |
+| `HotkeysHelpModal` | `LiteHotkeysHelpModal.svelte` | ✅ 1:1 对齐 | 服务端快捷键分类矩阵与 kbd 键位渲染；全局热键监听由 SPA 承接 |
+| `IpAccessRuleEditor` | `LiteIpAccessRuleEditor.svelte` | ⚡ 语义降级 | 服务端 IP 规则类型、动作与有效期表格；规则增删与模式切换由 SPA 承接 |
+| `IpWhitelistDrawer` | `LiteIpAccessRuleEditor.svelte` | ⚡ 语义降级 | 复用服务端 IP 规则表格；抽屉形态与保存动作由宿主页面承接 |
+| `MediaAuthenticityAuditCard` | `LiteMediaAuthenticityAuditCard.svelte` | ✅ 1:1 对齐 | 服务端 EXIF、GPS、隐形水印与篡改风险摘要展示 |
+| `MediaGallery` | `LiteMediaGallery.svelte` | ⚡ 语义降级 | 服务端缩略图与文件链接列表；缩放、旋转、下载与水印交互由 SPA 承接 |
+| `OrgTreePicker` | `LiteOrgTreePicker.svelte` | ⚡ 语义降级 | 服务端部门层级列表与成员表格；搜索、展开与多选回填由 SPA 承接 |
+| `PricingCard` | `LitePricingCard.svelte` | ✅ 1:1 对齐 | 服务端套餐价格、周期、徽标与权益清单；购买动作由宿主承接 |
+| `PricingTable` | `LitePricingTable.svelte` | ✅ 1:1 对齐 | 服务端多套餐价格与权益对比表；月/年切换交互由 SPA 承接 |
+| `PrintPreviewModal` | `LitePrintPreviewModal.svelte` | ⚡ 语义降级 | 服务端单据头信息与明细表格预览；浏览器打印与弹窗开合由 SPA 承接 |
+| `PrintTemplateDesigner` | `LitePrintTemplateDesigner.svelte` | ⚡ 语义降级 | 服务端模板名称、纸张与条码/水印配置摘要；拖拽排版与实时预览由 SPA 承接 |
+| `RateLimitPolicyPanel` | `LiteRateLimitPolicyPanel.svelte` | ⚡ 语义降级 | 服务端限流 QPS、熔断阈值与降级策略摘要；策略编辑与保存由 SPA 承接 |
+| `RoleSwitcher` | `LiteRoleSwitcher.svelte` | ⚡ 语义降级 | 服务端角色清单、当前角色与权限摘要；即时切换与持久化由 SPA 承接 |
+| `SensitiveWordAuditor` | `LiteSensitiveWordAuditor.svelte` | ⚡ 语义降级 | 服务端敏感词、分类与严重级别表格；词库编辑与保存由 SPA 承接 |
+| `ServerStatusGrid` | `LiteServerStatusGrid.svelte` | ✅ 1:1 对齐 | 服务端节点健康、延迟与资源占用表格；节点下钻由宿主链接承接 |
+| `ServiceDeskTicketCard` | `LiteServiceDeskTicketCard.svelte` | ⚡ 语义降级 | 服务端工单编号、优先级、SLA 与处理人摘要；流转动作由宿主表单承接 |
+| `ShiftScheduler` | `LiteShiftScheduler.svelte` | ⚡ 语义降级 | 服务端班次定义与排班分配表格；拖拽排班、冲突提示与保存由 SPA 承接 |
+| `SslCertificateMonitorCard` | `LiteSslCertificateMonitorCard.svelte` | ⚡ 语义降级 | 服务端证书有效期、剩余天数、算法与链状态摘要；自动续期与重扫由 SPA 承接 |
+| `SsoConnectionStudio` | `LiteSsoConnectionStudio.svelte` | ⚡ 语义降级 | 服务端 SSO 连接协议、状态与域名表格；连接测试与配置保存由 SPA 承接 |
+| `SsoSpMetadataPanel` | `LiteSsoSpMetadataPanel.svelte` | ✅ 1:1 对齐 | 服务端 SP Entity ID 与 ACS URL 参数展示；一键复制由 SPA 承接 |
+| `TreeTransfer` | `LiteTreeTransfer.svelte` | ⚡ 语义降级 | 服务端树形节点与选中态表格；双向穿梭、搜索与展开由 SPA 承接 |
+| `WorkflowProcessCard` | `LiteWorkflowProcessCard.svelte` | ⚡ 语义降级 | 服务端流程编号、发起人、整体状态与步骤表格；流转操作由宿主承接 |
+| `StepUpAuthModal` | — | 🚫 免适配 | 免适配 (二次身份验证挑战弹窗) |
+| `DirectoryTree` | `LiteDirectoryTree.svelte` | ⚡ 语义降级 | 服务端静态目录层级与链接；展开折叠、重命名与拖拽由 SPA 承接 |
+| `ScrollableTable` | `LiteTable.svelte` | ✅ 1:1 对齐 | 服务端可横向滚动原生表格 |
+| `GroupedTable` | `LiteTable.svelte` | ⚡ 语义降级 | 服务端原生表格与分组标题行；分组折叠与虚拟滚动由 SPA 承接 |
+| `ActivityTimeline` | `LiteActivityFeed.svelte` | ⚡ 语义降级 | 服务端动态时间线与评论列表；实时插入与筛选由 SPA 承接 |
+| `AuditSection` | `LiteAuditLog.svelte` | ⚡ 语义降级 | 服务端审计记录表与字段 diff；搜索、筛选与展开由 SPA 承接 |
+| `NotificationDrawer` | `LiteNotificationCenter.svelte` | ⚡ 语义降级 | 服务端通知列表与已读链接；抽屉开合与实时角标由 SPA 承接 |
+| `KeyboardShortcuts` | `LiteHotkeysHelpModal.svelte` | ✅ 1:1 对齐 | 服务端快捷键矩阵与 kbd 键位；全局监听由 SPA 承接 |
+| `ModalStepsForm` | `LiteStepForm.svelte` | ⚡ 语义降级 | 服务端分步表单与 POST 步骤；弹窗开合与草稿由 SPA 承接 |
+| `StepsForm` | `LiteStepForm.svelte` | ⚡ 语义降级 | 服务端分步表单与 POST 步骤；动态校验与草稿由 SPA 承接 |
+| `FileBrowser` | `LiteFileList.svelte` | ⚡ 语义降级 | 服务端文件列表与链接；目录导航、预览与上传交互由 SPA 承接 |
+| `UnsavedChangesPrompt` | `LiteUnsavedChangesGuard.svelte` | ⚡ 语义降级 | 服务端未保存变更横幅与确认表单；beforeunload 阻拦由 SPA 承接 |
+| `CommandPalette` | `LiteOmnibarCommandPalette.svelte` | ⚡ 语义降级 | 服务端命令与资源检索静态索引列表；⌘K 呼出与拼音检索由 SPA 承接 |
+| `BatchActionBar` | `LiteBatchActionBar.svelte` | ⚡ 语义降级 | 服务端已选计数与原生 POST 批量动作表单；浮动吸底与动效由 SPA 承接 |
+| `BatchEditModal` | `LiteBatchEditModal.svelte` | ⚡ 语义降级 | 服务端批量字段表单与原生提交；弹窗开合、差异预览与校验由 SPA 承接 |
+| `CursorListFooter` | `LiteCursorListFooter.svelte` | ✅ 1:1 对齐 | 服务端游标分页页码、已加载数量与上一页/下一页链接 |
+| `DataState` | `LiteDataState.svelte` | ✅ 1:1 对齐 | 服务端 loading/empty/error/ready 四态与 role=status 语义 |
+| `DataTableShell` | `LiteDataTableShell.svelte` | ✅ 1:1 对齐 | 服务端表格外壳、标题、计数、正文与页脚插槽 |
+| `SecurityEventTable` | `LiteSecurityEventTable.svelte` | ✅ 1:1 对齐 | 服务端安全事件时间、级别、操作者、动作与结果表格 |
+| `QueryBuilder` | `LiteFilterBuilder.svelte` | ⚡ 语义降级 | 服务端多条件筛选表单；嵌套分组编辑与运算符联动由 SPA 承接 |
+| `DraggableHeader` | — | 🚫 免适配 | 免适配 (表头拖拽排序与列宽调整) |
+| `FormDependency` | — | 🚫 免适配 | 免适配 (表单字段联动求值与条件显隐) |
+| `VirtualList` | — | 🚫 免适配 | 免适配 (窗口虚拟滚动列表) |
+| `AudioVisualInspector` | `LiteAudioVisualInspector.svelte` | ⚡ 语义降级 | 服务端媒体元数据、违规标记时间点与扣分表格；播放、拖拽定位与截图由 SPA 承接 |
+| `EmployeeOffboardingAuditor` | `LiteEmployeeOffboardingAuditor.svelte` | ⚡ 语义降级 | 服务端离职交接清单、状态与责任人表格；协同勾选与会签由宿主工作流承接 |
+| `ExcelImportWizard` | `LiteExcelImportWizard.svelte` | ⚡ 语义降级 | 服务端导入字段规范、模板下载与 multipart 上传表单；浏览器端解析与逐行校验由 SPA 承接 |
+| `FeatureFlagStudio` | `LiteFeatureFlagStudio.svelte` | ⚡ 语义降级 | 服务端开关清单、环境与灰度比例表格；模拟推演与一键熔断由 SPA 承接 |
+| `GatewayRouteEditor` | `LiteGatewayRouteEditor.svelte` | ⚡ 语义降级 | 服务端路由路径、方法、上游与启用状态表格；规则编辑与灰度发布由 SPA 承接 |
+| `I18nStudio` | `LiteI18nStudio.svelte` | ⚡ 语义降级 | 服务端词条键名与源/目标语言对照表；在线热修与增量发布由 SPA 承接 |
+| `PivotDrilldownModal` | `LitePivotDrilldown.svelte` | ⚡ 语义降级 | 服务端下钻过滤条件与明细表格；弹窗开合与导出由 SPA 承接 |
+| `RealtimeMonitorView` | `LiteRealtimeMonitorView.svelte` | ⚡ 语义降级 | 服务端监控指标与日志快照；实时流、码率刷新与日志吸底由 SPA 承接 |
+| `TrafficTopologyInspector` | `LiteTrafficTopologyInspector.svelte` | ⚡ 语义降级 | 服务端节点与边关系表格；SVG 拓扑、交互下钻与高亮由 SPA 承接 |
+| `WorkflowDesigner` | `LiteWorkflowDesigner.svelte` | ⚡ 语义降级 | 服务端流程节点有序列表与表格；拖拽编排、连线与条件配置由 SPA 承接 |
+| `ConfirmDialogHost` | `LiteConfirmDialog.svelte` | ⚡ 语义降级 | 服务端锚点确认对话框；命令式弹窗队列由 SPA 承接 |
+| `NotificationHost` | `LiteNotificationCenter.svelte` | ⚡ 语义降级 | 服务端通知列表与已读链接；命令式弹出队列由 SPA 承接 |
+| `GlobalShortcuts` | `LiteHotkeysHelpModal.svelte` | ✅ 1:1 对齐 | 服务端快捷键矩阵；全局事件监听由 SPA 承接 |
+| `ApiKeyList` | `LiteSecurityEventTable.svelte` | ⚡ 语义降级 | 服务端密钥名称、权限与过期时间表格；复制、吊销与新建由 SPA 承接 |
+| `CoverageMatrix` | `LiteTable.svelte` | ⚡ 语义降级 | 服务端覆盖矩阵表格；筛选与导出由宿主承接 |
+| `FeedbackNotice` | `LiteAlert.svelte` | ✅ 1:1 对齐 | 服务端反馈通知条与语义状态 |
+| `CreateInferencer` | — | 🚫 免适配 | 免适配 (从数据源生成 ResourceDefinition 的脚手架) |
+| `EditInferencer` | — | 🚫 免适配 | 免适配 (从数据源生成 ResourceDefinition 的脚手架) |
+| `ListInferencer` | — | 🚫 免适配 | 免适配 (从数据源生成 ResourceDefinition 的脚手架) |
+| `ShowInferencer` | — | 🚫 免适配 | 免适配 (从数据源生成 ResourceDefinition 的脚手架) |
+| `ResourceInferencer` | — | 🚫 免适配 | 免适配 (从数据源生成 ResourceDefinition 的脚手架) |
+| `InferencerPanel` | — | 🚫 免适配 | 免适配 (数据源推断面板与实时预览) |
+| `DevframePanel` | — | 🚫 免适配 | 免适配 (前端调试悬浮面板) |
+| `AdminLockController` | — | 🚫 免适配 | 免适配 (客户端空闲锁定与倒计时控制器) |
+| `InfiniteList` | — | 🚫 免适配 | 免适配 (无限滚动列表) |
 | `DevTools` | — | 🚫 免适配 | 免适配 (SPA 调试器) |
 
 ### WIDGETS
@@ -253,6 +369,38 @@
 | `DualAxesChart` | `widgets/LiteDualAxesChart.svelte` | ⚡ 语义降级 | SSR 内联 SVG 双轴柱折混合图 + 可访问数据表 |
 | `RadialBarChart` | `widgets/LiteRadialBarChart.svelte` | ⚡ 语义降级 | SSR 内联 SVG 同心圆环图 + 可访问数据表 |
 | `LiquidChart` | `widgets/LiteLiquidChart.svelte` | ⚡ 语义降级 | SSR 内联 SVG 水波填充进度图 |
+| `BoxPlotChart` | `widgets/LiteBoxPlotChart.svelte` | ⚡ 语义降级 | 服务端五数概括箱线图与可访问数据表；tooltip、异常点筛选与缩放由 SPA 承接 |
+| `BubbleChart` | `widgets/LiteBubbleChart.svelte` | ⚡ 语义降级 | 服务端气泡散点图与可访问数据表；tooltip、图例切换与缩放由 SPA 承接 |
+| `CalendarHeatmapChart` | `widgets/LiteCalendarHeatmapChart.svelte` | ⚡ 语义降级 | 服务端日历热力格子与可访问数据表；周切换、月份导航与 tooltip 由 SPA 承接 |
+| `CandlestickChart` | `widgets/LiteCandlestickChart.svelte` | ⚡ 语义降级 | 服务端 K 线蜡烛图与可访问数据表；十字光标、缩放与区间选择由 SPA 承接 |
+| `ChordChart` | `widgets/LiteChordChart.svelte` | ⚡ 语义降级 | 服务端节点占比与流向关系表；SVG 弦图弧线与悬停高亮由 SPA 承接 |
+| `GraphChart` | `widgets/LiteGraphChart.svelte` | ⚡ 语义降级 | 服务端节点清单与边关系表；力导向布局、拖拽与点击下钻由 SPA 承接 |
+| `HistogramChart` | `widgets/LiteHistogramChart.svelte` | ⚡ 语义降级 | 服务端分箱计数柱状图与可访问数据表；分箱数交互调整与 tooltip 由 SPA 承接 |
+| `SunburstChart` | `widgets/LiteSunburstChart.svelte` | ⚡ 语义降级 | 服务端层级占比缩进列表与可访问数据表；环形下钻与悬停高亮由 SPA 承接 |
+| `TreemapChart` | `widgets/LiteTreemapChart.svelte` | ⚡ 语义降级 | 服务端比例矩形与可访问数据表；矩形下钻、缩放与 tooltip 由 SPA 承接 |
+| `WordCloudChart` | `widgets/LiteWordCloudChart.svelte` | ⚡ 语义降级 | 服务端词频字号排布与可访问数据表；碰撞布局动画与 tooltip 由 SPA 承接 |
+| `NumberRoll` | `LiteNumberRoll.svelte` | ✅ 1:1 对齐 | 服务端数字千分位、小数位与前后缀静态格式化；滚动动画由 SPA 承接 |
+| `QuotaProgressBar` | `LiteQuotaProgressBar.svelte` | ✅ 1:1 对齐 | 服务端用量、总量、百分比与阈值状态进度条，保留原生 progressbar 语义 |
+| `UsageCard` | `LiteUsageCard.svelte` | ✅ 1:1 对齐 | 服务端套餐、续费日期与各项用量百分比表格 |
+| `StatisticCardGroup` | `LiteStatisticCardGroup.svelte` | ✅ 1:1 对齐 | 服务端指标卡分组容器与列数标记 |
+| `Marquee` | `LiteMarquee.svelte` | ⚡ 语义降级 | 服务端滚动内容列表；动画播放与暂停由 SPA 承接 |
+| `EmptyState` | `LiteEmptyState.svelte` | ✅ 1:1 对齐 | 服务端空态图标/文案与可选操作链接 |
+| `CheckableTag` | `LiteTag.svelte` | ⚡ 语义降级 | 服务端标签与删除链接；可选中切换由宿主原生表单承接 |
+| `StatisticCard` | `LiteStatsCard.svelte` | ✅ 1:1 对齐 | 服务端指标卡、趋势与说明文本 |
+| `StatusPill` | `LiteStatusBadge.svelte` | ✅ 1:1 对齐 | 服务端状态到语义徽章的映射 |
+| `MetricBlock` | `LiteStatsCard.svelte` | ✅ 1:1 对齐 | 复用服务端指标卡、趋势与说明 |
+| `ChartContainer` | `LiteWidgetContainer.svelte` | ✅ 1:1 对齐 | 复用服务端图表外壳、更新时间与加载/错误态 |
+| `StatisticTimer` | `LiteStatistic.svelte` | ✅ 1:1 对齐 | 服务端静态统计值与前后缀；实时计时刷新由 SPA 承接 |
+| `FileList` | `LiteFileList.svelte` | ✅ 1:1 对齐 | 服务端文件名、类型、大小、更新时间与下载链接表格 |
+| `ImagePreviewGroup` | `LiteImagePreview.svelte` | ⚡ 语义降级 | 服务端缩略图与下载链接；缩放、旋转与画廊切换由 SPA 承接 |
+| `TopProgressBar` | `LiteProgress.svelte` | ✅ 1:1 对齐 | 服务端路由进度条快照 |
+| `EvidenceCard` | `LiteStatsCard.svelte` | ✅ 1:1 对齐 | 服务端证据摘要卡与指标 |
+| `TeamCard` | `LiteStatsCard.svelte` | ✅ 1:1 对齐 | 服务端团队摘要卡与成员指标 |
+| `IntegrationCard` | `LiteStatsCard.svelte` | ✅ 1:1 对齐 | 服务端集成摘要卡与状态 |
+| `ProjectCard` | `LiteStatsCard.svelte` | ✅ 1:1 对齐 | 服务端项目摘要卡与进度 |
+| `NetworkUserCard` | `LiteStatsCard.svelte` | ✅ 1:1 对齐 | 服务端用户摘要卡与关系状态 |
+| `MediaPlayer` | `LiteVideoPlayer.svelte` | ⚡ 语义降级 | 服务端原生 video/audio controls 与字幕轨；播放器功能由浏览器承接 |
+| `AnimatedCounter` | `LiteStatistic.svelte` | ✅ 1:1 对齐 | 服务端静态统计值；数字滚动动画由 SPA 承接 |
 | `ChartTooltip` | — | 🚫 免适配 | 免适配 (鼠标悬浮提示属客户端交互) |
 
 ### FIELDS
@@ -312,6 +460,33 @@
 | `CheckboxGroup` | `LiteCheckboxGroup.svelte` | ✅ 1:1 对齐 | 原生 <fieldset> + 同名 <input type="checkbox"> 提交多选数组，服务端 getAll 解析；全选快捷逻辑属客户端增强 |
 | `ProFormCaptcha` | `LiteForm.svelte` | ⚡ 语义降级 | 服务端原生验证码文本输入与表单提交，客户端倒计时重发由 SPA 承接 |
 | `ValueEnumDisplay` | `LiteValueEnumBadge.svelte` | ✅ 1:1 对齐 | 服务端状态圆点徽章与语义文本映射（valueEnum） |
+| `CheckCard` | `LiteCheckCard.svelte` | ✅ 1:1 对齐 | 服务端卡片式勾选项，原生 checkbox 提交与禁用态 |
+| `CheckCardGroup` | `LiteCheckCardGroup.svelte` | ✅ 1:1 对齐 | 服务端 fieldset 分组与同名 checkbox 多选，服务端 getAll 解析 |
+| `InputGroup` | `LiteInputGroup.svelte` | ✅ 1:1 对齐 | 服务端输入组容器与可访问分组名称 |
+| `InputSearch` | `LiteSearch.svelte` | ⚡ 语义降级 | 服务端原生 GET 搜索表单；输入联想与即时提交由 SPA 承接 |
+| `UploadField` | `LiteFileUpload.svelte` | ✅ 1:1 对齐 | 原生 file input 与 multipart POST，accept/multiple 透传 |
+| `PasswordInput` | `LitePasswordInput.svelte` | ✅ 1:1 对齐 | 服务端原生 password input 与错误回显；可见性切换由 SPA 承接 |
+| `MoneyInput` | `LiteMoneyInput.svelte` | ✅ 1:1 对齐 | 服务端 number input、币种前缀、min/max/step 透传 |
+| `NumberInput` | `LiteNumberInput.svelte` | ✅ 1:1 对齐 | 服务端原生 number input 与 min/max/step 约束 |
+| `NumericInput` | `LiteNumberInput.svelte` | ✅ 1:1 对齐 | 复用服务端原生 number input |
+| `PercentInput` | `LitePercentInput.svelte` | ✅ 1:1 对齐 | 服务端 0-100 number input 与百分号后缀 |
+| `PhoneInput` | `LitePhoneInput.svelte` | ✅ 1:1 对齐 | 服务端原生 tel input 与 tel 自动填充提示 |
+| `DigitRangeInput` | `LiteDigitRangeInput.svelte` | ✅ 1:1 对齐 | 服务端双 number input 数值区间与各自 name 提交 |
+| `DigitRangeField` | `LiteDigitRangeInput.svelte` | ✅ 1:1 对齐 | 复用服务端双 number input 数值区间 |
+| `DateRangeInput` | `LiteDateRangeInput.svelte` | ✅ 1:1 对齐 | 服务端双 date input 区间与 min/max 透传 |
+| `DateTimeInput` | `LiteDateTimeInput.svelte` | ✅ 1:1 对齐 | 服务端原生 datetime-local input |
+| `TimePickerPanel` | `LiteTimeInput.svelte` | ⚡ 语义降级 | 服务端原生 time input；弹层选择面板与 12/24 小时切换由 SPA 承接 |
+| `TimeRangePicker` | `LiteTimeRangePicker.svelte` | ✅ 1:1 对齐 | 服务端双 time input 时间区间与各自 name 提交 |
+| `ComboboxField` | `LiteComboboxInput.svelte` | ⚡ 语义降级 | 服务端 input + datalist 建议；异步查询、远程分页与键盘弹层由 SPA 承接 |
+| `RichSelect` | `LiteComboboxInput.svelte` | ⚡ 语义降级 | 服务端 input + datalist 建议；富选项渲染与远程加载由 SPA 承接 |
+| `RadioItem` | `LiteRadioItem.svelte` | ✅ 1:1 对齐 | 服务端原生 radio input、名称分组与禁用态 |
+| `ImportDropzone` | `LiteImportDropzone.svelte` | ⚡ 语义降级 | 服务端原生 file input、accept/multiple 透传与模板下载；拖拽与大文件分片由 SPA 承接 |
+| `DateTimeRangePicker` | `LiteDateTimeRangePicker.svelte` | ✅ 1:1 对齐 | 服务端双 datetime-local input 区间与各自 name 提交 |
+| `FormItem` | `LiteFormItem.svelte` | ✅ 1:1 对齐 | 服务端标签、必填标记、帮助文本与错误回显容器 |
+| `ProFormFieldSet` | `LiteProFormFieldSet.svelte` | ✅ 1:1 对齐 | 服务端 fieldset/legend 字段分组与水平/垂直排列 |
+| `FieldRenderer` | `LiteShowField.svelte` | ⚡ 语义降级 | 服务端只读字段值渲染；行内编辑与动态控件切换由 SPA 承接 |
+| `Form` | `LiteForm.svelte` | ✅ 1:1 对齐 | 复用服务端原生 POST 表单、字段契约与服务端错误回显 |
+| `SettingsFieldRow` | `LiteFormItem.svelte` | ✅ 1:1 对齐 | 服务端设置字段行、标签与帮助文本 |
 
 ### LAYOUT
 
@@ -349,7 +524,79 @@
 | `ProCardGroup` | `LiteMetricGrid.svelte` | ⚡ 语义降级 | 服务端响应式多卡片网格容器与间隙布局；24 栅格流由 SPA 承接 |
 | `PageContainer` | `LiteLayout.svelte` | ⚡ 语义降级 | 服务端页面外壳与面包屑/标题排版；粘性底栏、内置水印与骨架加载由 SPA 承接 |
 | `ProFormGroup` | `LiteProFormGroup.svelte` | ✅ 1:1 对齐 | 原生 <fieldset> / <legend> 多列分组表单区块 |
-| `ThemeToggle` | — | 🚫 免适配 | 免适配 (Lite 为固定 Slate/Indigo 配色) |
+| `WidgetContainer` | `LiteWidgetContainer.svelte` | ✅ 1:1 对齐 | 服务端小部件外壳、更新时间、加载与错误态；刷新与全屏由 SPA 承接 |
+| `Divider` | `LiteDivider.svelte` | ✅ 1:1 对齐 | 服务端分隔线、可选标题与 role=separator 语义 |
+| `Col` | `LiteCol.svelte` | ✅ 1:1 对齐 | 24 栅格列宽与偏移，服务端百分比宽度 |
+| `Row` | `LiteRow.svelte` | ✅ 1:1 对齐 | 服务端 Flex 行容器、对齐与 gutter 负边距 |
+| `Flex` | `LiteFlex.svelte` | ✅ 1:1 对齐 | 服务端 Flex 方向、对齐与间距容器 |
+| `FloatButtonGroup` | `LiteFloatButtonGroup.svelte` | ✅ 1:1 对齐 | 服务端浮动按钮组容器与可访问分组名称 |
+| `LayoutContent` | `LiteLayoutContent.svelte` | ✅ 1:1 对齐 | 服务端 main 内容区容器 |
+| `LayoutFooter` | `LiteLayoutFooter.svelte` | ✅ 1:1 对齐 | 服务端 footer 页脚容器 |
+| `DescriptionList` | `LiteDescriptionList.svelte` | ✅ 1:1 对齐 | 服务端 dl/dt/dd 键值定义列表与空态 |
+| `SectionHeader` | `LiteSectionHeader.svelte` | ✅ 1:1 对齐 | 服务端区块标题、说明与标题层级 |
+| `PageSection` | `LitePageSection.svelte` | ✅ 1:1 对齐 | 服务端页面区块卡片外壳与标题说明 |
+| `PageToolbar` | `LitePageToolbar.svelte` | ✅ 1:1 对齐 | 服务端页头工具栏、标题说明与操作区容器 |
+| `Typography` | `LiteTypography.svelte` | ✅ 1:1 对齐 | 服务端标题/正文/次要文本/省略样式映射 |
+| `Ribbon` | `LiteRibbon.svelte` | ✅ 1:1 对齐 | 服务端角标文本与语义色徽章 |
+| `TableToolbar` | `LiteTableToolbar.svelte` | ✅ 1:1 对齐 | 服务端表格工具栏、标题与已选计数 |
+| `FilterTagBar` | `LiteFilterTagBar.svelte` | ✅ 1:1 对齐 | 服务端筛选条件徽章与移除/清空链接 |
+| `CopyableText` | `LiteCopyableText.svelte` | ⚡ 语义降级 | 服务端只读代码文本与打开链接；剪贴板复制由 SPA 承接 |
+| `FloatButtonBackTop` | `LiteBackTop.svelte` | ✅ 1:1 对齐 | 固定回顶锚点 |
+| `LayoutHeader` | `LiteHeader.svelte` | ✅ 1:1 对齐 | 服务端顶栏容器、面包屑与用户菜单 |
+| `LayoutSider` | `LiteSidebar.svelte` | ✅ 1:1 对齐 | 服务端侧边导航容器与权限裁剪 |
+| `SpaceCompact` | `LiteSpace.svelte` | ✅ 1:1 对齐 | 服务端紧凑间距容器 |
+| `GridCell` | `LiteGrid.svelte` | ✅ 1:1 对齐 | 服务端网格单元布局 |
+| `TypographyText` | `LiteTypography.svelte` | ✅ 1:1 对齐 | 复用服务端文本排版映射 |
+| `TypographyParagraph` | `LiteTypography.svelte` | ✅ 1:1 对齐 | 复用服务端段落排版映射 |
+| `TypographyEllipsis` | `LiteTypography.svelte` | ✅ 1:1 对齐 | 复用服务端单行省略排版 |
+| `Text` | `LiteTypography.svelte` | ✅ 1:1 对齐 | 复用服务端文本排版映射 |
+| `ProCardDivider` | `LiteDivider.svelte` | ✅ 1:1 对齐 | 复用服务端分隔线与标题 |
+| `ProCardTabPane` | `LiteTabs.svelte` | ✅ 1:1 对齐 | 复用 URL 驱动的服务端选项卡 |
+| `ViewModeToggle` | `LiteTabs.svelte` | ✅ 1:1 对齐 | URL 驱动的视图切换链接与当前项标记 |
+| `EllipsisText` | `LiteTypography.svelte` | ✅ 1:1 对齐 | 服务端单行省略排版与 title 提示 |
+| `FilterDropdown` | `LiteSearch.svelte` | ⚡ 语义降级 | 服务端原生 GET 查询表单；下拉面板与即时筛选由 SPA 承接 |
+| `FilterToolbar` | `LiteFilterToolbar.svelte` | ✅ 1:1 对齐 | 服务端原生 GET/POST 筛选表单与提交按钮 |
+| `FooterToolbar` | `LiteFooterToolbar.svelte` | ✅ 1:1 对齐 | 服务端页脚操作区与字段错误摘要；固定吸底由 SPA 承接 |
+| `Overflow` | `LiteOverflow.svelte` | ⚡ 语义降级 | 服务端截断列表与剩余计数徽章；按容器宽度动态溢出计算由 SPA 承接 |
+| `SavedViewsMenu` | `LiteSavedViewsMenu.svelte` | ✅ 1:1 对齐 | 服务端已保存视图链接、当前项标记与空态 |
+| `SplitNavigationRail` | `LiteSplitNavigationRail.svelte` | ✅ 1:1 对齐 | 服务端分区导航栏、当前分区 aria-current 与徽章 |
+| `DataPanel` | `LiteWidgetContainer.svelte` | ✅ 1:1 对齐 | 复用服务端面板外壳、更新时间与加载/错误态 |
+| `EditableTabs` | `LiteTabs.svelte` | ✅ 1:1 对齐 | 复用 URL 驱动的服务端选项卡 |
+| `ListFooter` | `LitePagination.svelte` | ✅ 1:1 对齐 | 复用 URL 驱动的服务端分页链接 |
+| `OverflowList` | `LiteOverflow.svelte` | ⚡ 语义降级 | 复用服务端截断列表与剩余计数；动态溢出计算由 SPA 承接 |
+| `PagePattern` | `LitePageSection.svelte` | ⚡ 语义降级 | 服务端页面区块外壳、标题与说明；指标/次级区插槽与密度切换由宿主承接 |
+| `Splitter` | `LiteSplitPaneLayout.svelte` | ⚡ 语义降级 | 服务端双栏弹性分屏；拖拽尺寸与持久化由 SPA 承接 |
+| `SplitterPanel` | `LiteSplitPaneLayout.svelte` | ⚡ 语义降级 | 复用服务端双栏分屏布局 |
+| `ResizableSplitter` | `LiteSplitPaneLayout.svelte` | ⚡ 语义降级 | 服务端双栏弹性分屏；拖拽尺寸、折叠与持久化由 SPA 承接 |
+| `App` | `LiteLayout.svelte` | ⚡ 语义降级 | 服务端应用外壳与导航布局；路由切换与客户端运行时由宿主承接 |
+| `AdminApp` | `LiteLayout.svelte` | ⚡ 语义降级 | 服务端管理后台外壳；路由表、懒加载与客户端 Provider 由宿主承接 |
+| `AppShellPage` | `LiteLayout.svelte` | ⚡ 语义降级 | 服务端应用页壳与导航；侧栏折叠与快捷键由 SPA 承接 |
+| `AuthPageShell` | `LiteLayout.svelte` | ⚡ 语义降级 | 服务端认证页外壳与品牌区；表单交互由原生 POST 承接 |
+| `ContentPageShell` | `LiteLayout.svelte` | ⚡ 语义降级 | 服务端内容页外壳、面包屑与标题区 |
+| `WorkspaceLayout` | `LiteLayout.svelte` | ⚡ 语义降级 | 服务端工作区三栏布局；面板拖拽与状态恢复由 SPA 承接 |
+| `WorkspaceSplitPane` | `LiteSplitPaneLayout.svelte` | ⚡ 语义降级 | 服务端工作区分屏布局；尺寸拖拽由 SPA 承接 |
+| `AppFooter` | `LiteLayoutFooter.svelte` | ✅ 1:1 对齐 | 服务端页脚容器与版权信息 |
+| `WorkspaceActionBar` | `LitePageToolbar.svelte` | ✅ 1:1 对齐 | 服务端工作区操作栏、标题与按钮容器 |
+| `WorkspaceInspector` | `LiteDetailDrawer.svelte` | ⚡ 语义降级 | 服务端检查器详情面板；抽屉开合与联动选中由 SPA 承接 |
+| `WorkspaceStageStepper` | `LiteSteps.svelte` | ✅ 1:1 对齐 | 服务端阶段步骤条与当前状态 |
+| `WorkspaceTabBar` | `LiteMultiTabKeepAlive.svelte` | ⚡ 语义降级 | 服务端工作区标签栏；标签激活、关闭与缓存由 SPA 承接 |
+| `LayoutTabBar` | `LiteMultiTabKeepAlive.svelte` | ⚡ 语义降级 | 服务端布局标签栏；标签状态与路由缓存由 SPA 承接 |
+| `LayoutKeepAliveViewport` | `LiteMultiTabKeepAlive.svelte` | ⚡ 语义降级 | 服务端多标签视图容器；keep-alive 缓存由 SPA 承接 |
+| `Authenticated` | `LiteCanAccess.svelte` | ✅ 1:1 对齐 | 服务端同步认证门控容器 |
+| `RouteAccessGuard` | `LiteCanAccess.svelte` | ✅ 1:1 对齐 | 服务端路由权限门控与拒绝提示 |
+| `ResourceAccessGuard` | `LiteCanAccess.svelte` | ✅ 1:1 对齐 | 服务端资源权限门控与拒绝提示 |
+| `CatchAllNavigate` | `LiteLink.svelte` | ⚡ 语义降级 | 服务端兜底跳转链接；客户端路由重定向由宿主承接 |
+| `NavigateToResource` | `LiteLink.svelte` | ⚡ 语义降级 | 服务端资源跳转链接；客户端导航由宿主承接 |
+| `ThemedTitle` | `LitePageHeader.svelte` | ✅ 1:1 对齐 | 服务端品牌标题与说明区 |
+| `SvadminLogo` | `LiteTypography.svelte` | ⚡ 语义降级 | 服务端品牌文字或内联 SVG 由宿主承接 |
+| `Icon` | `LiteIcon.svelte` | ✅ 1:1 对齐 | 服务端图标容器与可访问名称；图标源由宿主注册 |
+| `SettingsGroup` | `LitePageSection.svelte` | ✅ 1:1 对齐 | 服务端设置分组区块与说明 |
+| `HighlightText` | `LiteTypography.svelte` | ✅ 1:1 对齐 | 服务端高亮文本排版 |
+| `ProjectsGrid` | `LiteGrid.svelte` | ⚡ 语义降级 | 服务端项目卡片网格与筛选结果；拖拽排序与懒加载由 SPA 承接 |
+| `ConfigProvider` | — | 🚫 免适配 | 免适配 (客户端运行时配置与主题注入器) |
+| `Masonry` | — | 🚫 免适配 | 免适配 (瀑布流测量与重排) |
+| `ResizableGrid` | — | 🚫 免适配 | 免适配 (可拖拽缩放网格) |
+| `DraggableGrid` | — | 🚫 免适配 | 免适配 (可拖拽重排网格) |
 
 ### BUTTONS
 
@@ -365,3 +612,8 @@
 | `SaveButton` | `buttons/LiteSaveButton.svelte` | ✅ 1:1 对齐 | 原生 <button type="submit"> |
 | `ExportButton` | `buttons/LiteExportButton.svelte` | ✅ 1:1 对齐 | 服务端 CSV/Excel 导出链接 |
 | `ImportButton` | `buttons/LiteImportButton.svelte` | ✅ 1:1 对齐 | 原生文件上传表单 |
+| `ButtonGroup` | `LiteButtonGroup.svelte` | ✅ 1:1 对齐 | 服务端 role=group 容器与横/纵排列，子按钮由宿主渲染 |
+| `TooltipButton` | `LiteTooltipButton.svelte` | ✅ 1:1 对齐 | 服务端按钮或链接与 title 提示文本 |
+| `DropdownButton` | `LiteDropdownButton.svelte` | ⚡ 语义降级 | 服务端操作链接列表；弹层展开与键盘导航由 SPA 承接 |
+| `CopyButton` | `LiteCopyableText.svelte` | ⚡ 语义降级 | 服务端只读代码文本与打开链接；剪贴板复制由 SPA 承接 |
+| `FullscreenButton` | `LiteTooltipButton.svelte` | ⚡ 语义降级 | 服务端按钮或链接；Fullscreen API 由 SPA 承接 |

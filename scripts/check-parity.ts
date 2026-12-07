@@ -428,14 +428,290 @@ const PARITY_ITEMS: ParityItem[] = [
   { name: 'BasicProfileTemplate', uiComponent: 'templates/BasicProfileTemplate.svelte', liteComponent: 'pages/LiteShowPage.svelte', category: 'pages', status: 'fallback', strategy: '服务端个人资料与身份摘要展示页' },
   { name: 'AdvancedProfileTemplate', uiComponent: 'templates/AdvancedProfileTemplate.svelte', liteComponent: 'pages/LiteShowPage.svelte', category: 'pages', status: 'fallback', strategy: '服务端多区块个人中心与审批清单页' },
   { name: 'ValueEnumDisplay', uiComponent: 'AutoTableCellDisplay.svelte', liteComponent: 'LiteValueEnumBadge.svelte', category: 'fields', status: 'exact', strategy: '服务端状态圆点徽章与语义文本映射（valueEnum）' },
-  { name: 'BulletChart', uiComponent: 'widgets/LiteBulletChart.svelte', liteComponent: 'widgets/LiteBulletChart.svelte', category: 'widgets', status: 'fallback', strategy: 'SSR 内联 SVG 子弹目标图 + 可访问数据表' },
-  { name: 'DualAxesChart', uiComponent: 'widgets/LiteDualAxesChart.svelte', liteComponent: 'widgets/LiteDualAxesChart.svelte', category: 'widgets', status: 'fallback', strategy: 'SSR 内联 SVG 双轴柱折混合图 + 可访问数据表' },
-  { name: 'RadialBarChart', uiComponent: 'widgets/LiteRadialBarChart.svelte', liteComponent: 'widgets/LiteRadialBarChart.svelte', category: 'widgets', status: 'fallback', strategy: 'SSR 内联 SVG 同心圆环图 + 可访问数据表' },
-  { name: 'LiquidChart', uiComponent: 'widgets/LiteLiquidChart.svelte', liteComponent: 'widgets/LiteLiquidChart.svelte', category: 'widgets', status: 'fallback', strategy: 'SSR 内联 SVG 水波填充进度图' },
+  { name: 'BulletChart', uiComponent: 'BulletChart.svelte', liteComponent: 'widgets/LiteBulletChart.svelte', category: 'widgets', status: 'fallback', strategy: 'SSR 内联 SVG 子弹目标图 + 可访问数据表' },
+  { name: 'DualAxesChart', uiComponent: 'DualAxesChart.svelte', liteComponent: 'widgets/LiteDualAxesChart.svelte', category: 'widgets', status: 'fallback', strategy: 'SSR 内联 SVG 双轴柱折混合图 + 可访问数据表' },
+  { name: 'RadialBarChart', uiComponent: 'RadialBarChart.svelte', liteComponent: 'widgets/LiteRadialBarChart.svelte', category: 'widgets', status: 'fallback', strategy: 'SSR 内联 SVG 同心圆环图 + 可访问数据表' },
+  { name: 'LiquidChart', uiComponent: 'LiquidChart.svelte', liteComponent: 'widgets/LiteLiquidChart.svelte', category: 'widgets', status: 'fallback', strategy: 'SSR 内联 SVG 水波填充进度图' },
+  { name: 'BoxPlotChart', uiComponent: 'BoxPlotChart.svelte', liteComponent: 'widgets/LiteBoxPlotChart.svelte', category: 'widgets', status: 'fallback', strategy: '服务端五数概括箱线图与可访问数据表；tooltip、异常点筛选与缩放由 SPA 承接' },
+  { name: 'BubbleChart', uiComponent: 'BubbleChart.svelte', liteComponent: 'widgets/LiteBubbleChart.svelte', category: 'widgets', status: 'fallback', strategy: '服务端气泡散点图与可访问数据表；tooltip、图例切换与缩放由 SPA 承接' },
+  { name: 'CalendarHeatmapChart', uiComponent: 'CalendarHeatmapChart.svelte', liteComponent: 'widgets/LiteCalendarHeatmapChart.svelte', category: 'widgets', status: 'fallback', strategy: '服务端日历热力格子与可访问数据表；周切换、月份导航与 tooltip 由 SPA 承接' },
+  { name: 'CandlestickChart', uiComponent: 'CandlestickChart.svelte', liteComponent: 'widgets/LiteCandlestickChart.svelte', category: 'widgets', status: 'fallback', strategy: '服务端 K 线蜡烛图与可访问数据表；十字光标、缩放与区间选择由 SPA 承接' },
+  { name: 'ChordChart', uiComponent: 'ChordChart.svelte', liteComponent: 'widgets/LiteChordChart.svelte', category: 'widgets', status: 'fallback', strategy: '服务端节点占比与流向关系表；SVG 弦图弧线与悬停高亮由 SPA 承接' },
+  { name: 'GraphChart', uiComponent: 'GraphChart.svelte', liteComponent: 'widgets/LiteGraphChart.svelte', category: 'widgets', status: 'fallback', strategy: '服务端节点清单与边关系表；力导向布局、拖拽与点击下钻由 SPA 承接' },
+  { name: 'HistogramChart', uiComponent: 'HistogramChart.svelte', liteComponent: 'widgets/LiteHistogramChart.svelte', category: 'widgets', status: 'fallback', strategy: '服务端分箱计数柱状图与可访问数据表；分箱数交互调整与 tooltip 由 SPA 承接' },
+  { name: 'SunburstChart', uiComponent: 'SunburstChart.svelte', liteComponent: 'widgets/LiteSunburstChart.svelte', category: 'widgets', status: 'fallback', strategy: '服务端层级占比缩进列表与可访问数据表；环形下钻与悬停高亮由 SPA 承接' },
+  { name: 'TreemapChart', uiComponent: 'TreemapChart.svelte', liteComponent: 'widgets/LiteTreemapChart.svelte', category: 'widgets', status: 'fallback', strategy: '服务端比例矩形与可访问数据表；矩形下钻、缩放与 tooltip 由 SPA 承接' },
+  { name: 'WordCloudChart', uiComponent: 'WordCloudChart.svelte', liteComponent: 'widgets/LiteWordCloudChart.svelte', category: 'widgets', status: 'fallback', strategy: '服务端词频字号排布与可访问数据表；碰撞布局动画与 tooltip 由 SPA 承接' },
+
+  // ─── Enterprise suites wave 15 (Audit, pricing, SSO, quotas & ops) ─────
+  { name: 'AccessRevocationMatrix', uiComponent: 'AccessRevocationMatrix.svelte', liteComponent: 'LiteAccessRevocationMatrix.svelte', category: 'advanced', status: 'fallback', strategy: '服务端离职人员系统授权矩阵表格；批量撤销动作与二次确认由宿主表单承接' },
+  { name: 'ApprovalTimeline', uiComponent: 'ApprovalTimeline.svelte', liteComponent: 'LiteApprovalTimeline.svelte', category: 'advanced', status: 'exact', strategy: '服务端有序审批步骤、当前节点与审批人信息；展开动效由宿主样式承接' },
+  { name: 'AuditSnapshotCapture', uiComponent: 'AuditSnapshotCapture.svelte', liteComponent: 'LiteAuditSnapshotCapture.svelte', category: 'advanced', status: 'exact', strategy: '服务端审计快照元数据、哈希校验状态与字段 diff 表格' },
+  { name: 'CannedResponsePicker', uiComponent: 'CannedResponsePicker.svelte', liteComponent: 'LiteCannedResponsePicker.svelte', category: 'advanced', status: 'fallback', strategy: '服务端话术模板、分类与快捷码表格；选择插入与变量实时替换由 SPA 承接' },
+  { name: 'ContentModerationCenter', uiComponent: 'ContentModerationCenter.svelte', liteComponent: 'LiteContentModerationCenter.svelte', category: 'advanced', status: 'fallback', strategy: '服务端审核工单、风险分与状态表格；通过/驳回/打码动作与筛选由 SPA 承接' },
+  { name: 'ContractClauseDiffViewer', uiComponent: 'ContractClauseDiffViewer.svelte', liteComponent: 'LiteContractClauseDiffViewer.svelte', category: 'advanced', status: 'fallback', strategy: '服务端条款变更、风险等级与原/修订文本对照表；批注折叠与批量决策由 SPA 承接' },
+  { name: 'DataFreshnessIndicator', uiComponent: 'DataFreshnessIndicator.svelte', liteComponent: 'LiteDataFreshnessIndicator.svelte', category: 'advanced', status: 'fallback', strategy: '服务端最后更新时间、状态与轮询间隔快照；实时轮询与立即同步由 SPA 承接' },
+  { name: 'DataImportPipeline', uiComponent: 'DataImportPipeline.svelte', liteComponent: 'LiteDataImportPipeline.svelte', category: 'advanced', status: 'fallback', strategy: '服务端目标字段规范与导入预览表格；分步校验、错误修正与提交由 SPA 承接' },
+  { name: 'DataRetentionPolicyEditor', uiComponent: 'DataRetentionPolicyEditor.svelte', liteComponent: 'LiteDataRetentionPolicyEditor.svelte', category: 'advanced', status: 'fallback', strategy: '服务端保留策略、资源与执行周期表格；策略编辑与手动归档由 SPA 承接' },
+  { name: 'ElectronicSealInspector', uiComponent: 'ElectronicSealInspector.svelte', liteComponent: 'LiteElectronicSealInspector.svelte', category: 'advanced', status: 'fallback', strategy: '服务端印章主体、证书与验签状态摘要；重新验真与报告导出由 SPA 承接' },
+  { name: 'ExcelExportButton', uiComponent: 'ExcelExportButton.svelte', liteComponent: 'LiteExcelExportButton.svelte', category: 'advanced', status: 'fallback', strategy: '服务端导出列、文件名、格式与行数摘要；浏览器端生成与下载由 SPA 承接' },
+  { name: 'FieldMappingBuilder', uiComponent: 'FieldMappingBuilder.svelte', liteComponent: 'LiteFieldMappingBuilder.svelte', category: 'advanced', status: 'fallback', strategy: '服务端源字段到目标字段的映射规则表格；智能匹配与映射编辑由 SPA 承接' },
+  { name: 'HotkeysHelpModal', uiComponent: 'HotkeysHelpModal.svelte', liteComponent: 'LiteHotkeysHelpModal.svelte', category: 'advanced', status: 'exact', strategy: '服务端快捷键分类矩阵与 kbd 键位渲染；全局热键监听由 SPA 承接' },
+  { name: 'IpAccessRuleEditor', uiComponent: 'IpAccessRuleEditor.svelte', liteComponent: 'LiteIpAccessRuleEditor.svelte', category: 'advanced', status: 'fallback', strategy: '服务端 IP 规则类型、动作与有效期表格；规则增删与模式切换由 SPA 承接' },
+  { name: 'IpWhitelistDrawer', uiComponent: 'IpWhitelistDrawer.svelte', liteComponent: 'LiteIpAccessRuleEditor.svelte', category: 'advanced', status: 'fallback', strategy: '复用服务端 IP 规则表格；抽屉形态与保存动作由宿主页面承接' },
+  { name: 'MediaAuthenticityAuditCard', uiComponent: 'MediaAuthenticityAuditCard.svelte', liteComponent: 'LiteMediaAuthenticityAuditCard.svelte', category: 'advanced', status: 'exact', strategy: '服务端 EXIF、GPS、隐形水印与篡改风险摘要展示' },
+  { name: 'MediaGallery', uiComponent: 'MediaGallery.svelte', liteComponent: 'LiteMediaGallery.svelte', category: 'advanced', status: 'fallback', strategy: '服务端缩略图与文件链接列表；缩放、旋转、下载与水印交互由 SPA 承接' },
+  { name: 'NumberRoll', uiComponent: 'NumberRoll.svelte', liteComponent: 'LiteNumberRoll.svelte', category: 'widgets', status: 'exact', strategy: '服务端数字千分位、小数位与前后缀静态格式化；滚动动画由 SPA 承接' },
+  { name: 'OrgTreePicker', uiComponent: 'OrgTreePicker.svelte', liteComponent: 'LiteOrgTreePicker.svelte', category: 'advanced', status: 'fallback', strategy: '服务端部门层级列表与成员表格；搜索、展开与多选回填由 SPA 承接' },
+  { name: 'PricingCard', uiComponent: 'PricingCard.svelte', liteComponent: 'LitePricingCard.svelte', category: 'advanced', status: 'exact', strategy: '服务端套餐价格、周期、徽标与权益清单；购买动作由宿主承接' },
+  { name: 'PricingTable', uiComponent: 'PricingTable.svelte', liteComponent: 'LitePricingTable.svelte', category: 'advanced', status: 'exact', strategy: '服务端多套餐价格与权益对比表；月/年切换交互由 SPA 承接' },
+  { name: 'PrintPreviewModal', uiComponent: 'PrintPreviewModal.svelte', liteComponent: 'LitePrintPreviewModal.svelte', category: 'advanced', status: 'fallback', strategy: '服务端单据头信息与明细表格预览；浏览器打印与弹窗开合由 SPA 承接' },
+  { name: 'PrintTemplateDesigner', uiComponent: 'PrintTemplateDesigner.svelte', liteComponent: 'LitePrintTemplateDesigner.svelte', category: 'advanced', status: 'fallback', strategy: '服务端模板名称、纸张与条码/水印配置摘要；拖拽排版与实时预览由 SPA 承接' },
+  { name: 'QuotaProgressBar', uiComponent: 'QuotaProgressBar.svelte', liteComponent: 'LiteQuotaProgressBar.svelte', category: 'widgets', status: 'exact', strategy: '服务端用量、总量、百分比与阈值状态进度条，保留原生 progressbar 语义' },
+  { name: 'RateLimitPolicyPanel', uiComponent: 'RateLimitPolicyPanel.svelte', liteComponent: 'LiteRateLimitPolicyPanel.svelte', category: 'advanced', status: 'fallback', strategy: '服务端限流 QPS、熔断阈值与降级策略摘要；策略编辑与保存由 SPA 承接' },
+  { name: 'RoleSwitcher', uiComponent: 'RoleSwitcher.svelte', liteComponent: 'LiteRoleSwitcher.svelte', category: 'advanced', status: 'fallback', strategy: '服务端角色清单、当前角色与权限摘要；即时切换与持久化由 SPA 承接' },
+  { name: 'SensitiveWordAuditor', uiComponent: 'SensitiveWordAuditor.svelte', liteComponent: 'LiteSensitiveWordAuditor.svelte', category: 'advanced', status: 'fallback', strategy: '服务端敏感词、分类与严重级别表格；词库编辑与保存由 SPA 承接' },
+  { name: 'ServerStatusGrid', uiComponent: 'ServerStatusGrid.svelte', liteComponent: 'LiteServerStatusGrid.svelte', category: 'advanced', status: 'exact', strategy: '服务端节点健康、延迟与资源占用表格；节点下钻由宿主链接承接' },
+  { name: 'ServiceDeskTicketCard', uiComponent: 'ServiceDeskTicketCard.svelte', liteComponent: 'LiteServiceDeskTicketCard.svelte', category: 'advanced', status: 'fallback', strategy: '服务端工单编号、优先级、SLA 与处理人摘要；流转动作由宿主表单承接' },
+  { name: 'ShiftScheduler', uiComponent: 'ShiftScheduler.svelte', liteComponent: 'LiteShiftScheduler.svelte', category: 'advanced', status: 'fallback', strategy: '服务端班次定义与排班分配表格；拖拽排班、冲突提示与保存由 SPA 承接' },
+  { name: 'SslCertificateMonitorCard', uiComponent: 'SslCertificateMonitorCard.svelte', liteComponent: 'LiteSslCertificateMonitorCard.svelte', category: 'advanced', status: 'fallback', strategy: '服务端证书有效期、剩余天数、算法与链状态摘要；自动续期与重扫由 SPA 承接' },
+  { name: 'SsoConnectionStudio', uiComponent: 'SsoConnectionStudio.svelte', liteComponent: 'LiteSsoConnectionStudio.svelte', category: 'advanced', status: 'fallback', strategy: '服务端 SSO 连接协议、状态与域名表格；连接测试与配置保存由 SPA 承接' },
+  { name: 'SsoSpMetadataPanel', uiComponent: 'SsoSpMetadataPanel.svelte', liteComponent: 'LiteSsoSpMetadataPanel.svelte', category: 'advanced', status: 'exact', strategy: '服务端 SP Entity ID 与 ACS URL 参数展示；一键复制由 SPA 承接' },
+  { name: 'TreeTransfer', uiComponent: 'TreeTransfer.svelte', liteComponent: 'LiteTreeTransfer.svelte', category: 'advanced', status: 'fallback', strategy: '服务端树形节点与选中态表格；双向穿梭、搜索与展开由 SPA 承接' },
+  { name: 'UsageCard', uiComponent: 'UsageCard.svelte', liteComponent: 'LiteUsageCard.svelte', category: 'widgets', status: 'exact', strategy: '服务端套餐、续费日期与各项用量百分比表格' },
+  { name: 'WidgetContainer', uiComponent: 'WidgetContainer.svelte', liteComponent: 'LiteWidgetContainer.svelte', category: 'layout', status: 'exact', strategy: '服务端小部件外壳、更新时间、加载与错误态；刷新与全屏由 SPA 承接' },
+  { name: 'WorkflowProcessCard', uiComponent: 'WorkflowProcessCard.svelte', liteComponent: 'LiteWorkflowProcessCard.svelte', category: 'advanced', status: 'fallback', strategy: '服务端流程编号、发起人、整体状态与步骤表格；流转操作由宿主承接' },
+
+  // ─── Enterprise wave 15 SPA-only surfaces ──────────────────────────────
+  { name: 'StepUpAuthModal', uiComponent: 'StepUpAuthModal.svelte', category: 'advanced', status: 'spa_only', strategy: '免适配 (二次身份验证挑战弹窗)', note: '验证挑战与令牌必须由服务端认证流程签发和校验' },
+
+  // ─── Core primitives wave 16 (layout, typography, toolbars) ────────────
+  { name: 'ButtonGroup', uiComponent: 'ButtonGroup.svelte', liteComponent: 'LiteButtonGroup.svelte', category: 'buttons', status: 'exact', strategy: '服务端 role=group 容器与横/纵排列，子按钮由宿主渲染' },
+  { name: 'CheckCard', uiComponent: 'CheckCard.svelte', liteComponent: 'LiteCheckCard.svelte', category: 'fields', status: 'exact', strategy: '服务端卡片式勾选项，原生 checkbox 提交与禁用态' },
+  { name: 'CheckCardGroup', uiComponent: 'CheckCardGroup.svelte', liteComponent: 'LiteCheckCardGroup.svelte', category: 'fields', status: 'exact', strategy: '服务端 fieldset 分组与同名 checkbox 多选，服务端 getAll 解析' },
+  { name: 'Divider', uiComponent: 'Divider.svelte', liteComponent: 'LiteDivider.svelte', category: 'layout', status: 'exact', strategy: '服务端分隔线、可选标题与 role=separator 语义' },
+  { name: 'Col', uiComponent: 'Col.svelte', liteComponent: 'LiteCol.svelte', category: 'layout', status: 'exact', strategy: '24 栅格列宽与偏移，服务端百分比宽度' },
+  { name: 'Row', uiComponent: 'Row.svelte', liteComponent: 'LiteRow.svelte', category: 'layout', status: 'exact', strategy: '服务端 Flex 行容器、对齐与 gutter 负边距' },
+  { name: 'Flex', uiComponent: 'Flex.svelte', liteComponent: 'LiteFlex.svelte', category: 'layout', status: 'exact', strategy: '服务端 Flex 方向、对齐与间距容器' },
+  { name: 'FloatButtonGroup', uiComponent: 'FloatButtonGroup.svelte', liteComponent: 'LiteFloatButtonGroup.svelte', category: 'layout', status: 'exact', strategy: '服务端浮动按钮组容器与可访问分组名称' },
+  { name: 'LayoutContent', uiComponent: 'LayoutContent.svelte', liteComponent: 'LiteLayoutContent.svelte', category: 'layout', status: 'exact', strategy: '服务端 main 内容区容器' },
+  { name: 'LayoutFooter', uiComponent: 'LayoutFooter.svelte', liteComponent: 'LiteLayoutFooter.svelte', category: 'layout', status: 'exact', strategy: '服务端 footer 页脚容器' },
+  { name: 'DescriptionList', uiComponent: 'DescriptionList.svelte', liteComponent: 'LiteDescriptionList.svelte', category: 'layout', status: 'exact', strategy: '服务端 dl/dt/dd 键值定义列表与空态' },
+  { name: 'SectionHeader', uiComponent: 'SectionHeader.svelte', liteComponent: 'LiteSectionHeader.svelte', category: 'layout', status: 'exact', strategy: '服务端区块标题、说明与标题层级' },
+  { name: 'PageSection', uiComponent: 'PageSection.svelte', liteComponent: 'LitePageSection.svelte', category: 'layout', status: 'exact', strategy: '服务端页面区块卡片外壳与标题说明' },
+  { name: 'PageToolbar', uiComponent: 'PageToolbar.svelte', liteComponent: 'LitePageToolbar.svelte', category: 'layout', status: 'exact', strategy: '服务端页头工具栏、标题说明与操作区容器' },
+  { name: 'StatisticCardGroup', uiComponent: 'StatisticCardGroup.svelte', liteComponent: 'LiteStatisticCardGroup.svelte', category: 'widgets', status: 'exact', strategy: '服务端指标卡分组容器与列数标记' },
+  { name: 'Typography', uiComponent: 'Typography.svelte', liteComponent: 'LiteTypography.svelte', category: 'layout', status: 'exact', strategy: '服务端标题/正文/次要文本/省略样式映射' },
+  { name: 'Ribbon', uiComponent: 'Ribbon.svelte', liteComponent: 'LiteRibbon.svelte', category: 'layout', status: 'exact', strategy: '服务端角标文本与语义色徽章' },
+  { name: 'InputGroup', uiComponent: 'InputGroup.svelte', liteComponent: 'LiteInputGroup.svelte', category: 'fields', status: 'exact', strategy: '服务端输入组容器与可访问分组名称' },
+  { name: 'Marquee', uiComponent: 'Marquee.svelte', liteComponent: 'LiteMarquee.svelte', category: 'widgets', status: 'fallback', strategy: '服务端滚动内容列表；动画播放与暂停由 SPA 承接' },
+  { name: 'TableToolbar', uiComponent: 'TableToolbar.svelte', liteComponent: 'LiteTableToolbar.svelte', category: 'layout', status: 'exact', strategy: '服务端表格工具栏、标题与已选计数' },
+  { name: 'FilterTagBar', uiComponent: 'FilterTagBar.svelte', liteComponent: 'LiteFilterTagBar.svelte', category: 'layout', status: 'exact', strategy: '服务端筛选条件徽章与移除/清空链接' },
+  { name: 'TooltipButton', uiComponent: 'TooltipButton.svelte', liteComponent: 'LiteTooltipButton.svelte', category: 'buttons', status: 'exact', strategy: '服务端按钮或链接与 title 提示文本' },
+  { name: 'CopyableText', uiComponent: 'CopyableText.svelte', liteComponent: 'LiteCopyableText.svelte', category: 'layout', status: 'fallback', strategy: '服务端只读代码文本与打开链接；剪贴板复制由 SPA 承接' },
+  { name: 'DropdownButton', uiComponent: 'DropdownButton.svelte', liteComponent: 'LiteDropdownButton.svelte', category: 'buttons', status: 'fallback', strategy: '服务端操作链接列表；弹层展开与键盘导航由 SPA 承接' },
+  { name: 'DirectoryTree', uiComponent: 'DirectoryTree.svelte', liteComponent: 'LiteDirectoryTree.svelte', category: 'advanced', status: 'fallback', strategy: '服务端静态目录层级与链接；展开折叠、重命名与拖拽由 SPA 承接' },
+
+  // ─── Core primitives mapped to existing Lite counterparts ─────────────
+  { name: 'EmptyState', uiComponent: 'EmptyState.svelte', liteComponent: 'LiteEmptyState.svelte', category: 'widgets', status: 'exact', strategy: '服务端空态图标/文案与可选操作链接' },
+  { name: 'CheckableTag', uiComponent: 'CheckableTag.svelte', liteComponent: 'LiteTag.svelte', category: 'widgets', status: 'fallback', strategy: '服务端标签与删除链接；可选中切换由宿主原生表单承接' },
+  { name: 'FloatButtonBackTop', uiComponent: 'FloatButtonBackTop.svelte', liteComponent: 'LiteBackTop.svelte', category: 'layout', status: 'exact', strategy: '固定回顶锚点' },
+  { name: 'LayoutHeader', uiComponent: 'LayoutHeader.svelte', liteComponent: 'LiteHeader.svelte', category: 'layout', status: 'exact', strategy: '服务端顶栏容器、面包屑与用户菜单' },
+  { name: 'LayoutSider', uiComponent: 'LayoutSider.svelte', liteComponent: 'LiteSidebar.svelte', category: 'layout', status: 'exact', strategy: '服务端侧边导航容器与权限裁剪' },
+  { name: 'SpaceCompact', uiComponent: 'SpaceCompact.svelte', liteComponent: 'LiteSpace.svelte', category: 'layout', status: 'exact', strategy: '服务端紧凑间距容器' },
+  { name: 'GridCell', uiComponent: 'GridCell.svelte', liteComponent: 'LiteGrid.svelte', category: 'layout', status: 'exact', strategy: '服务端网格单元布局' },
+  { name: 'StatisticCard', uiComponent: 'StatisticCard.svelte', liteComponent: 'LiteStatsCard.svelte', category: 'widgets', status: 'exact', strategy: '服务端指标卡、趋势与说明文本' },
+  { name: 'StatusPill', uiComponent: 'StatusPill.svelte', liteComponent: 'LiteStatusBadge.svelte', category: 'widgets', status: 'exact', strategy: '服务端状态到语义徽章的映射' },
+  { name: 'TypographyText', uiComponent: 'TypographyText.svelte', liteComponent: 'LiteTypography.svelte', category: 'layout', status: 'exact', strategy: '复用服务端文本排版映射' },
+  { name: 'TypographyParagraph', uiComponent: 'TypographyParagraph.svelte', liteComponent: 'LiteTypography.svelte', category: 'layout', status: 'exact', strategy: '复用服务端段落排版映射' },
+  { name: 'TypographyEllipsis', uiComponent: 'TypographyEllipsis.svelte', liteComponent: 'LiteTypography.svelte', category: 'layout', status: 'exact', strategy: '复用服务端单行省略排版' },
+  { name: 'Text', uiComponent: 'Text.svelte', liteComponent: 'LiteTypography.svelte', category: 'layout', status: 'exact', strategy: '复用服务端文本排版映射' },
+  { name: 'InputSearch', uiComponent: 'InputSearch.svelte', liteComponent: 'LiteSearch.svelte', category: 'fields', status: 'fallback', strategy: '服务端原生 GET 搜索表单；输入联想与即时提交由 SPA 承接' },
+  { name: 'ProCardDivider', uiComponent: 'ProCardDivider.svelte', liteComponent: 'LiteDivider.svelte', category: 'layout', status: 'exact', strategy: '复用服务端分隔线与标题' },
+  { name: 'ProCardTabPane', uiComponent: 'ProCardTabPane.svelte', liteComponent: 'LiteTabs.svelte', category: 'layout', status: 'exact', strategy: '复用 URL 驱动的服务端选项卡' },
+  { name: 'MetricBlock', uiComponent: 'MetricBlock.svelte', liteComponent: 'LiteStatsCard.svelte', category: 'widgets', status: 'exact', strategy: '复用服务端指标卡、趋势与说明' },
+  { name: 'ChartContainer', uiComponent: 'ChartContainer.svelte', liteComponent: 'LiteWidgetContainer.svelte', category: 'widgets', status: 'exact', strategy: '复用服务端图表外壳、更新时间与加载/错误态' },
+  { name: 'ScrollableTable', uiComponent: 'ScrollableTable.svelte', liteComponent: 'LiteTable.svelte', category: 'advanced', status: 'exact', strategy: '服务端可横向滚动原生表格' },
+  { name: 'GroupedTable', uiComponent: 'GroupedTable.svelte', liteComponent: 'LiteTable.svelte', category: 'advanced', status: 'fallback', strategy: '服务端原生表格与分组标题行；分组折叠与虚拟滚动由 SPA 承接' },
+
+  // ─── Core primitives wave 16b (mapped to existing Lite counterparts) ──
+  { name: 'ActivityTimeline', uiComponent: 'ActivityTimeline.svelte', liteComponent: 'LiteActivityFeed.svelte', category: 'advanced', status: 'fallback', strategy: '服务端动态时间线与评论列表；实时插入与筛选由 SPA 承接' },
+  { name: 'AuditSection', uiComponent: 'AuditSection.svelte', liteComponent: 'LiteAuditLog.svelte', category: 'advanced', status: 'fallback', strategy: '服务端审计记录表与字段 diff；搜索、筛选与展开由 SPA 承接' },
+  { name: 'StatisticTimer', uiComponent: 'StatisticTimer.svelte', liteComponent: 'LiteStatistic.svelte', category: 'widgets', status: 'exact', strategy: '服务端静态统计值与前后缀；实时计时刷新由 SPA 承接' },
+  { name: 'UploadField', uiComponent: 'UploadField.svelte', liteComponent: 'LiteFileUpload.svelte', category: 'fields', status: 'exact', strategy: '原生 file input 与 multipart POST，accept/multiple 透传' },
+  { name: 'NotificationDrawer', uiComponent: 'NotificationDrawer.svelte', liteComponent: 'LiteNotificationCenter.svelte', category: 'advanced', status: 'fallback', strategy: '服务端通知列表与已读链接；抽屉开合与实时角标由 SPA 承接' },
+  { name: 'ViewModeToggle', uiComponent: 'ViewModeToggle.svelte', liteComponent: 'LiteTabs.svelte', category: 'layout', status: 'exact', strategy: 'URL 驱动的视图切换链接与当前项标记' },
+  { name: 'EllipsisText', uiComponent: 'EllipsisText.svelte', liteComponent: 'LiteTypography.svelte', category: 'layout', status: 'exact', strategy: '服务端单行省略排版与 title 提示' },
+  { name: 'CopyButton', uiComponent: 'CopyButton.svelte', liteComponent: 'LiteCopyableText.svelte', category: 'buttons', status: 'fallback', strategy: '服务端只读代码文本与打开链接；剪贴板复制由 SPA 承接' },
+  { name: 'FullscreenButton', uiComponent: 'FullscreenButton.svelte', liteComponent: 'LiteTooltipButton.svelte', category: 'buttons', status: 'fallback', strategy: '服务端按钮或链接；Fullscreen API 由 SPA 承接' },
+  { name: 'KeyboardShortcuts', uiComponent: 'KeyboardShortcuts.svelte', liteComponent: 'LiteHotkeysHelpModal.svelte', category: 'advanced', status: 'exact', strategy: '服务端快捷键矩阵与 kbd 键位；全局监听由 SPA 承接' },
+  { name: 'ModalStepsForm', uiComponent: 'ModalStepsForm.svelte', liteComponent: 'LiteStepForm.svelte', category: 'advanced', status: 'fallback', strategy: '服务端分步表单与 POST 步骤；弹窗开合与草稿由 SPA 承接' },
+  { name: 'StepsForm', uiComponent: 'StepsForm.svelte', liteComponent: 'LiteStepForm.svelte', category: 'advanced', status: 'fallback', strategy: '服务端分步表单与 POST 步骤；动态校验与草稿由 SPA 承接' },
+
+  // ─── Core form input wave 17 (native input primitives) ────────────────
+  { name: 'PasswordInput', uiComponent: 'PasswordInput.svelte', liteComponent: 'LitePasswordInput.svelte', category: 'fields', status: 'exact', strategy: '服务端原生 password input 与错误回显；可见性切换由 SPA 承接' },
+  { name: 'MoneyInput', uiComponent: 'MoneyInput.svelte', liteComponent: 'LiteMoneyInput.svelte', category: 'fields', status: 'exact', strategy: '服务端 number input、币种前缀、min/max/step 透传' },
+  { name: 'NumberInput', uiComponent: 'NumberInput.svelte', liteComponent: 'LiteNumberInput.svelte', category: 'fields', status: 'exact', strategy: '服务端原生 number input 与 min/max/step 约束' },
+  { name: 'NumericInput', uiComponent: 'NumericInput.svelte', liteComponent: 'LiteNumberInput.svelte', category: 'fields', status: 'exact', strategy: '复用服务端原生 number input' },
+  { name: 'PercentInput', uiComponent: 'PercentInput.svelte', liteComponent: 'LitePercentInput.svelte', category: 'fields', status: 'exact', strategy: '服务端 0-100 number input 与百分号后缀' },
+  { name: 'PhoneInput', uiComponent: 'PhoneInput.svelte', liteComponent: 'LitePhoneInput.svelte', category: 'fields', status: 'exact', strategy: '服务端原生 tel input 与 tel 自动填充提示' },
+  { name: 'DigitRangeInput', uiComponent: 'DigitRangeInput.svelte', liteComponent: 'LiteDigitRangeInput.svelte', category: 'fields', status: 'exact', strategy: '服务端双 number input 数值区间与各自 name 提交' },
+  { name: 'DigitRangeField', uiComponent: 'DigitRangeField.svelte', liteComponent: 'LiteDigitRangeInput.svelte', category: 'fields', status: 'exact', strategy: '复用服务端双 number input 数值区间' },
+  { name: 'DateRangeInput', uiComponent: 'DateRangeInput.svelte', liteComponent: 'LiteDateRangeInput.svelte', category: 'fields', status: 'exact', strategy: '服务端双 date input 区间与 min/max 透传' },
+  { name: 'DateTimeInput', uiComponent: 'DateTimeInput.svelte', liteComponent: 'LiteDateTimeInput.svelte', category: 'fields', status: 'exact', strategy: '服务端原生 datetime-local input' },
+  { name: 'TimePickerPanel', uiComponent: 'TimePickerPanel.svelte', liteComponent: 'LiteTimeInput.svelte', category: 'fields', status: 'fallback', strategy: '服务端原生 time input；弹层选择面板与 12/24 小时切换由 SPA 承接' },
+  { name: 'TimeRangePicker', uiComponent: 'TimeRangePicker.svelte', liteComponent: 'LiteTimeRangePicker.svelte', category: 'fields', status: 'exact', strategy: '服务端双 time input 时间区间与各自 name 提交' },
+  { name: 'ComboboxField', uiComponent: 'ComboboxField.svelte', liteComponent: 'LiteComboboxInput.svelte', category: 'fields', status: 'fallback', strategy: '服务端 input + datalist 建议；异步查询、远程分页与键盘弹层由 SPA 承接' },
+  { name: 'RichSelect', uiComponent: 'RichSelect.svelte', liteComponent: 'LiteComboboxInput.svelte', category: 'fields', status: 'fallback', strategy: '服务端 input + datalist 建议；富选项渲染与远程加载由 SPA 承接' },
+  { name: 'RadioItem', uiComponent: 'RadioItem.svelte', liteComponent: 'LiteRadioItem.svelte', category: 'fields', status: 'exact', strategy: '服务端原生 radio input、名称分组与禁用态' },
+  { name: 'ImportDropzone', uiComponent: 'ImportDropzone.svelte', liteComponent: 'LiteImportDropzone.svelte', category: 'fields', status: 'fallback', strategy: '服务端原生 file input、accept/multiple 透传与模板下载；拖拽与大文件分片由 SPA 承接' },
+  { name: 'FileList', uiComponent: 'FileList.svelte', liteComponent: 'LiteFileList.svelte', category: 'widgets', status: 'exact', strategy: '服务端文件名、类型、大小、更新时间与下载链接表格' },
+  { name: 'FileBrowser', uiComponent: 'FileBrowser.svelte', liteComponent: 'LiteFileList.svelte', category: 'advanced', status: 'fallback', strategy: '服务端文件列表与链接；目录导航、预览与上传交互由 SPA 承接' },
+
+  // ─── Core form inputs mapped to existing Lite counterparts ────────────
+  { name: 'ImagePreviewGroup', uiComponent: 'ImagePreviewGroup.svelte', liteComponent: 'LiteImagePreview.svelte', category: 'widgets', status: 'fallback', strategy: '服务端缩略图与下载链接；缩放、旋转与画廊切换由 SPA 承接' },
+  { name: 'FilterDropdown', uiComponent: 'FilterDropdown.svelte', liteComponent: 'LiteSearch.svelte', category: 'layout', status: 'fallback', strategy: '服务端原生 GET 查询表单；下拉面板与即时筛选由 SPA 承接' },
+  { name: 'UnsavedChangesPrompt', uiComponent: 'UnsavedChangesPrompt.svelte', liteComponent: 'LiteUnsavedChangesGuard.svelte', category: 'advanced', status: 'fallback', strategy: '服务端未保存变更横幅与确认表单；beforeunload 阻拦由 SPA 承接' },
+  { name: 'CommandPalette', uiComponent: 'CommandPalette.svelte', liteComponent: 'LiteOmnibarCommandPalette.svelte', category: 'advanced', status: 'fallback', strategy: '服务端命令与资源检索静态索引列表；⌘K 呼出与拼音检索由 SPA 承接' },
+
+  // ─── Table/form composition wave 18 ───────────────────────────────────
+  { name: 'DateTimeRangePicker', uiComponent: 'DateTimeRangePicker.svelte', liteComponent: 'LiteDateTimeRangePicker.svelte', category: 'fields', status: 'exact', strategy: '服务端双 datetime-local input 区间与各自 name 提交' },
+  { name: 'BatchActionBar', uiComponent: 'BatchActionBar.svelte', liteComponent: 'LiteBatchActionBar.svelte', category: 'advanced', status: 'fallback', strategy: '服务端已选计数与原生 POST 批量动作表单；浮动吸底与动效由 SPA 承接' },
+  { name: 'BatchEditModal', uiComponent: 'BatchEditModal.svelte', liteComponent: 'LiteBatchEditModal.svelte', category: 'advanced', status: 'fallback', strategy: '服务端批量字段表单与原生提交；弹窗开合、差异预览与校验由 SPA 承接' },
+  { name: 'CursorListFooter', uiComponent: 'CursorListFooter.svelte', liteComponent: 'LiteCursorListFooter.svelte', category: 'advanced', status: 'exact', strategy: '服务端游标分页页码、已加载数量与上一页/下一页链接' },
+  { name: 'DataState', uiComponent: 'DataState.svelte', liteComponent: 'LiteDataState.svelte', category: 'advanced', status: 'exact', strategy: '服务端 loading/empty/error/ready 四态与 role=status 语义' },
+  { name: 'DataTableShell', uiComponent: 'DataTableShell.svelte', liteComponent: 'LiteDataTableShell.svelte', category: 'advanced', status: 'exact', strategy: '服务端表格外壳、标题、计数、正文与页脚插槽' },
+  { name: 'FilterToolbar', uiComponent: 'FilterToolbar.svelte', liteComponent: 'LiteFilterToolbar.svelte', category: 'layout', status: 'exact', strategy: '服务端原生 GET/POST 筛选表单与提交按钮' },
+  { name: 'FooterToolbar', uiComponent: 'FooterToolbar.svelte', liteComponent: 'LiteFooterToolbar.svelte', category: 'layout', status: 'exact', strategy: '服务端页脚操作区与字段错误摘要；固定吸底由 SPA 承接' },
+  { name: 'FormItem', uiComponent: 'FormItem.svelte', liteComponent: 'LiteFormItem.svelte', category: 'fields', status: 'exact', strategy: '服务端标签、必填标记、帮助文本与错误回显容器' },
+  { name: 'Overflow', uiComponent: 'Overflow.svelte', liteComponent: 'LiteOverflow.svelte', category: 'layout', status: 'fallback', strategy: '服务端截断列表与剩余计数徽章；按容器宽度动态溢出计算由 SPA 承接' },
+  { name: 'ProFormFieldSet', uiComponent: 'ProFormFieldSet.svelte', liteComponent: 'LiteProFormFieldSet.svelte', category: 'fields', status: 'exact', strategy: '服务端 fieldset/legend 字段分组与水平/垂直排列' },
+  { name: 'SavedViewsMenu', uiComponent: 'SavedViewsMenu.svelte', liteComponent: 'LiteSavedViewsMenu.svelte', category: 'layout', status: 'exact', strategy: '服务端已保存视图链接、当前项标记与空态' },
+  { name: 'SecurityEventTable', uiComponent: 'SecurityEventTable.svelte', liteComponent: 'LiteSecurityEventTable.svelte', category: 'advanced', status: 'exact', strategy: '服务端安全事件时间、级别、操作者、动作与结果表格' },
+  { name: 'SplitNavigationRail', uiComponent: 'SplitNavigationRail.svelte', liteComponent: 'LiteSplitNavigationRail.svelte', category: 'layout', status: 'exact', strategy: '服务端分区导航栏、当前分区 aria-current 与徽章' },
+
+  // ─── Composition pieces mapped to existing Lite counterparts ──────────
+  { name: 'DataPanel', uiComponent: 'DataPanel.svelte', liteComponent: 'LiteWidgetContainer.svelte', category: 'layout', status: 'exact', strategy: '复用服务端面板外壳、更新时间与加载/错误态' },
+  { name: 'EditableTabs', uiComponent: 'EditableTabs.svelte', liteComponent: 'LiteTabs.svelte', category: 'layout', status: 'exact', strategy: '复用 URL 驱动的服务端选项卡' },
+  { name: 'FieldRenderer', uiComponent: 'FieldRenderer.svelte', liteComponent: 'LiteShowField.svelte', category: 'fields', status: 'fallback', strategy: '服务端只读字段值渲染；行内编辑与动态控件切换由 SPA 承接' },
+  { name: 'Form', uiComponent: 'Form.svelte', liteComponent: 'LiteForm.svelte', category: 'fields', status: 'exact', strategy: '复用服务端原生 POST 表单、字段契约与服务端错误回显' },
+  { name: 'ListFooter', uiComponent: 'ListFooter.svelte', liteComponent: 'LitePagination.svelte', category: 'layout', status: 'exact', strategy: '复用 URL 驱动的服务端分页链接' },
+  { name: 'OverflowList', uiComponent: 'OverflowList.svelte', liteComponent: 'LiteOverflow.svelte', category: 'layout', status: 'fallback', strategy: '复用服务端截断列表与剩余计数；动态溢出计算由 SPA 承接' },
+  { name: 'PagePattern', uiComponent: 'PagePattern.svelte', liteComponent: 'LitePageSection.svelte', category: 'layout', status: 'fallback', strategy: '服务端页面区块外壳、标题与说明；指标/次级区插槽与密度切换由宿主承接' },
+  { name: 'QueryBuilder', uiComponent: 'QueryBuilder.svelte', liteComponent: 'LiteFilterBuilder.svelte', category: 'advanced', status: 'fallback', strategy: '服务端多条件筛选表单；嵌套分组编辑与运算符联动由 SPA 承接' },
+  { name: 'Splitter', uiComponent: 'Splitter.svelte', liteComponent: 'LiteSplitPaneLayout.svelte', category: 'layout', status: 'fallback', strategy: '服务端双栏弹性分屏；拖拽尺寸与持久化由 SPA 承接' },
+  { name: 'SplitterPanel', uiComponent: 'SplitterPanel.svelte', liteComponent: 'LiteSplitPaneLayout.svelte', category: 'layout', status: 'fallback', strategy: '复用服务端双栏分屏布局' },
+
+  // ─── Composition wave 18 SPA-only surfaces ───────────────────────────
+  { name: 'DraggableHeader', uiComponent: 'DraggableHeader.svelte', category: 'advanced', status: 'spa_only', strategy: '免适配 (表头拖拽排序与列宽调整)', note: '排序结果必须由服务端保存并校验' },
+  { name: 'FormDependency', uiComponent: 'FormDependency.svelte', category: 'advanced', status: 'spa_only', strategy: '免适配 (表单字段联动求值与条件显隐)', note: 'SSR 不持有字段依赖图；服务端校验必须独立执行' },
+  { name: 'VirtualList', uiComponent: 'VirtualList.svelte', category: 'advanced', status: 'spa_only', strategy: '免适配 (窗口虚拟滚动列表)', note: 'SSR 请使用分页表格或限制数据量' },
+
+  // ─── Final catalog sweep (settings, shell, snapshots) ────────────────
+  { name: 'AudioVisualInspector', uiComponent: 'AudioVisualInspector.svelte', liteComponent: 'LiteAudioVisualInspector.svelte', category: 'advanced', status: 'fallback', strategy: '服务端媒体元数据、违规标记时间点与扣分表格；播放、拖拽定位与截图由 SPA 承接' },
+  { name: 'EmployeeOffboardingAuditor', uiComponent: 'EmployeeOffboardingAuditor.svelte', liteComponent: 'LiteEmployeeOffboardingAuditor.svelte', category: 'advanced', status: 'fallback', strategy: '服务端离职交接清单、状态与责任人表格；协同勾选与会签由宿主工作流承接' },
+  { name: 'ExcelImportWizard', uiComponent: 'ExcelImportWizard.svelte', liteComponent: 'LiteExcelImportWizard.svelte', category: 'advanced', status: 'fallback', strategy: '服务端导入字段规范、模板下载与 multipart 上传表单；浏览器端解析与逐行校验由 SPA 承接' },
+  { name: 'FeatureFlagStudio', uiComponent: 'FeatureFlagStudio.svelte', liteComponent: 'LiteFeatureFlagStudio.svelte', category: 'advanced', status: 'fallback', strategy: '服务端开关清单、环境与灰度比例表格；模拟推演与一键熔断由 SPA 承接' },
+  { name: 'GatewayRouteEditor', uiComponent: 'GatewayRouteEditor.svelte', liteComponent: 'LiteGatewayRouteEditor.svelte', category: 'advanced', status: 'fallback', strategy: '服务端路由路径、方法、上游与启用状态表格；规则编辑与灰度发布由 SPA 承接' },
+  { name: 'I18nStudio', uiComponent: 'I18nStudio.svelte', liteComponent: 'LiteI18nStudio.svelte', category: 'advanced', status: 'fallback', strategy: '服务端词条键名与源/目标语言对照表；在线热修与增量发布由 SPA 承接' },
+  { name: 'PivotDrilldownModal', uiComponent: 'PivotDrilldownModal.svelte', liteComponent: 'LitePivotDrilldown.svelte', category: 'advanced', status: 'fallback', strategy: '服务端下钻过滤条件与明细表格；弹窗开合与导出由 SPA 承接' },
+  { name: 'RealtimeMonitorView', uiComponent: 'RealtimeMonitorView.svelte', liteComponent: 'LiteRealtimeMonitorView.svelte', category: 'advanced', status: 'fallback', strategy: '服务端监控指标与日志快照；实时流、码率刷新与日志吸底由 SPA 承接' },
+  { name: 'TrafficTopologyInspector', uiComponent: 'TrafficTopologyInspector.svelte', liteComponent: 'LiteTrafficTopologyInspector.svelte', category: 'advanced', status: 'fallback', strategy: '服务端节点与边关系表格；SVG 拓扑、交互下钻与高亮由 SPA 承接' },
+  { name: 'WorkflowDesigner', uiComponent: 'WorkflowDesigner.svelte', liteComponent: 'LiteWorkflowDesigner.svelte', category: 'advanced', status: 'fallback', strategy: '服务端流程节点有序列表与表格；拖拽编排、连线与条件配置由 SPA 承接' },
+  { name: 'ResizableSplitter', uiComponent: 'ResizableSplitter.svelte', liteComponent: 'LiteSplitPaneLayout.svelte', category: 'layout', status: 'fallback', strategy: '服务端双栏弹性分屏；拖拽尺寸、折叠与持久化由 SPA 承接' },
+  { name: 'App', uiComponent: 'App.svelte', liteComponent: 'LiteLayout.svelte', category: 'layout', status: 'fallback', strategy: '服务端应用外壳与导航布局；路由切换与客户端运行时由宿主承接' },
+  { name: 'AdminApp', uiComponent: 'AdminApp.svelte', liteComponent: 'LiteLayout.svelte', category: 'layout', status: 'fallback', strategy: '服务端管理后台外壳；路由表、懒加载与客户端 Provider 由宿主承接' },
+  { name: 'AppShellPage', uiComponent: 'AppShellPage.svelte', liteComponent: 'LiteLayout.svelte', category: 'layout', status: 'fallback', strategy: '服务端应用页壳与导航；侧栏折叠与快捷键由 SPA 承接' },
+  { name: 'AuthPageShell', uiComponent: 'AuthPageShell.svelte', liteComponent: 'LiteLayout.svelte', category: 'layout', status: 'fallback', strategy: '服务端认证页外壳与品牌区；表单交互由原生 POST 承接' },
+  { name: 'ContentPageShell', uiComponent: 'ContentPageShell.svelte', liteComponent: 'LiteLayout.svelte', category: 'layout', status: 'fallback', strategy: '服务端内容页外壳、面包屑与标题区' },
+  { name: 'WorkspaceLayout', uiComponent: 'WorkspaceLayout.svelte', liteComponent: 'LiteLayout.svelte', category: 'layout', status: 'fallback', strategy: '服务端工作区三栏布局；面板拖拽与状态恢复由 SPA 承接' },
+  { name: 'WorkspaceSplitPane', uiComponent: 'WorkspaceSplitPane.svelte', liteComponent: 'LiteSplitPaneLayout.svelte', category: 'layout', status: 'fallback', strategy: '服务端工作区分屏布局；尺寸拖拽由 SPA 承接' },
+  { name: 'AppFooter', uiComponent: 'AppFooter.svelte', liteComponent: 'LiteLayoutFooter.svelte', category: 'layout', status: 'exact', strategy: '服务端页脚容器与版权信息' },
+  { name: 'WorkspaceActionBar', uiComponent: 'WorkspaceActionBar.svelte', liteComponent: 'LitePageToolbar.svelte', category: 'layout', status: 'exact', strategy: '服务端工作区操作栏、标题与按钮容器' },
+  { name: 'WorkspaceInspector', uiComponent: 'WorkspaceInspector.svelte', liteComponent: 'LiteDetailDrawer.svelte', category: 'layout', status: 'fallback', strategy: '服务端检查器详情面板；抽屉开合与联动选中由 SPA 承接' },
+  { name: 'WorkspaceStageStepper', uiComponent: 'WorkspaceStageStepper.svelte', liteComponent: 'LiteSteps.svelte', category: 'layout', status: 'exact', strategy: '服务端阶段步骤条与当前状态' },
+  { name: 'WorkspaceTabBar', uiComponent: 'WorkspaceTabBar.svelte', liteComponent: 'LiteMultiTabKeepAlive.svelte', category: 'layout', status: 'fallback', strategy: '服务端工作区标签栏；标签激活、关闭与缓存由 SPA 承接' },
+  { name: 'LayoutTabBar', uiComponent: 'LayoutTabBar.svelte', liteComponent: 'LiteMultiTabKeepAlive.svelte', category: 'layout', status: 'fallback', strategy: '服务端布局标签栏；标签状态与路由缓存由 SPA 承接' },
+  { name: 'LayoutKeepAliveViewport', uiComponent: 'LayoutKeepAliveViewport.svelte', liteComponent: 'LiteMultiTabKeepAlive.svelte', category: 'layout', status: 'fallback', strategy: '服务端多标签视图容器；keep-alive 缓存由 SPA 承接' },
+  { name: 'Authenticated', uiComponent: 'Authenticated.svelte', liteComponent: 'LiteCanAccess.svelte', category: 'layout', status: 'exact', strategy: '服务端同步认证门控容器' },
+  { name: 'RouteAccessGuard', uiComponent: 'RouteAccessGuard.svelte', liteComponent: 'LiteCanAccess.svelte', category: 'layout', status: 'exact', strategy: '服务端路由权限门控与拒绝提示' },
+  { name: 'ResourceAccessGuard', uiComponent: 'ResourceAccessGuard.svelte', liteComponent: 'LiteCanAccess.svelte', category: 'layout', status: 'exact', strategy: '服务端资源权限门控与拒绝提示' },
+  { name: 'CatchAllNavigate', uiComponent: 'CatchAllNavigate.svelte', liteComponent: 'LiteLink.svelte', category: 'layout', status: 'fallback', strategy: '服务端兜底跳转链接；客户端路由重定向由宿主承接' },
+  { name: 'NavigateToResource', uiComponent: 'NavigateToResource.svelte', liteComponent: 'LiteLink.svelte', category: 'layout', status: 'fallback', strategy: '服务端资源跳转链接；客户端导航由宿主承接' },
+  { name: 'ConfirmDialogHost', uiComponent: 'ConfirmDialogHost.svelte', liteComponent: 'LiteConfirmDialog.svelte', category: 'advanced', status: 'fallback', strategy: '服务端锚点确认对话框；命令式弹窗队列由 SPA 承接' },
+  { name: 'NotificationHost', uiComponent: 'NotificationHost.svelte', liteComponent: 'LiteNotificationCenter.svelte', category: 'advanced', status: 'fallback', strategy: '服务端通知列表与已读链接；命令式弹出队列由 SPA 承接' },
+  { name: 'ErrorComponent', uiComponent: 'ErrorComponent.svelte', liteComponent: 'LiteResultPage.svelte', category: 'pages', status: 'exact', strategy: '服务端错误状态页与重试链接' },
+  { name: 'ErrorPage', uiComponent: 'ErrorPage.svelte', liteComponent: 'LiteResultPage.svelte', category: 'pages', status: 'exact', strategy: '服务端错误页与返回入口' },
+  { name: 'SystemErrorState', uiComponent: 'SystemErrorState.svelte', liteComponent: 'LiteResultPage.svelte', category: 'pages', status: 'exact', strategy: '服务端系统异常状态与操作按钮' },
+  { name: 'ConfigErrorScreen', uiComponent: 'ConfigErrorScreen.svelte', liteComponent: 'LiteResultPage.svelte', category: 'pages', status: 'exact', strategy: '服务端配置错误提示与排查说明' },
+  { name: 'LockScreen', uiComponent: 'LockScreen.svelte', liteComponent: 'LiteLogin.svelte', category: 'pages', status: 'fallback', strategy: '服务端锁屏提示与重新认证表单；自动锁定计时由 SPA 承接' },
+  { name: 'TwoFactorAuthPage', uiComponent: 'TwoFactorAuthPage.svelte', liteComponent: 'LiteTwoFactorStepper.svelte', category: 'pages', status: 'fallback', strategy: '服务端两步验证步骤与验证码表单；扫码轮询由 SPA 承接' },
+  { name: 'GlobalShortcuts', uiComponent: 'GlobalShortcuts.svelte', liteComponent: 'LiteHotkeysHelpModal.svelte', category: 'advanced', status: 'exact', strategy: '服务端快捷键矩阵；全局事件监听由 SPA 承接' },
+  { name: 'TopProgressBar', uiComponent: 'TopProgressBar.svelte', liteComponent: 'LiteProgress.svelte', category: 'widgets', status: 'exact', strategy: '服务端路由进度条快照' },
+  { name: 'ThemedTitle', uiComponent: 'ThemedTitle.svelte', liteComponent: 'LitePageHeader.svelte', category: 'layout', status: 'exact', strategy: '服务端品牌标题与说明区' },
+  { name: 'SvadminLogo', uiComponent: 'SvadminLogo.svelte', liteComponent: 'LiteTypography.svelte', category: 'layout', status: 'fallback', strategy: '服务端品牌文字或内联 SVG 由宿主承接' },
+  { name: 'Icon', uiComponent: 'Icon.svelte', liteComponent: 'LiteIcon.svelte', category: 'layout', status: 'exact', strategy: '服务端图标容器与可访问名称；图标源由宿主注册' },
+  { name: 'AboutSettings', uiComponent: 'AboutSettings.svelte', liteComponent: 'LiteSettingsPanel.svelte', category: 'pages', status: 'fallback', strategy: '服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接' },
+  { name: 'ApiSettings', uiComponent: 'ApiSettings.svelte', liteComponent: 'LiteSettingsPanel.svelte', category: 'pages', status: 'fallback', strategy: '服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接' },
+  { name: 'AppearanceSettings', uiComponent: 'AppearanceSettings.svelte', liteComponent: 'LiteSettingsPanel.svelte', category: 'pages', status: 'fallback', strategy: '服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接' },
+  { name: 'IntegrationsSettings', uiComponent: 'IntegrationsSettings.svelte', liteComponent: 'LiteSettingsPanel.svelte', category: 'pages', status: 'fallback', strategy: '服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接' },
+  { name: 'NotificationsSettings', uiComponent: 'NotificationsSettings.svelte', liteComponent: 'LiteSettingsPanel.svelte', category: 'pages', status: 'fallback', strategy: '服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接' },
+  { name: 'SecuritySettings', uiComponent: 'SecuritySettings.svelte', liteComponent: 'LiteSettingsPanel.svelte', category: 'pages', status: 'fallback', strategy: '服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接' },
+  { name: 'SettingsEnterprisePage', uiComponent: 'SettingsEnterprisePage.svelte', liteComponent: 'LiteSettingsPanel.svelte', category: 'pages', status: 'fallback', strategy: '服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接' },
+  { name: 'SettingsPage', uiComponent: 'SettingsPage.svelte', liteComponent: 'LiteSettingsPanel.svelte', category: 'pages', status: 'fallback', strategy: '服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接' },
+  { name: 'SettingsPlainPage', uiComponent: 'SettingsPlainPage.svelte', liteComponent: 'LiteSettingsPanel.svelte', category: 'pages', status: 'fallback', strategy: '服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接' },
+  { name: 'SettingsSidebarPage', uiComponent: 'SettingsSidebarPage.svelte', liteComponent: 'LiteSettingsPanel.svelte', category: 'pages', status: 'fallback', strategy: '服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接' },
+  { name: 'ConfigurationPage', uiComponent: 'ConfigurationPage.svelte', liteComponent: 'LiteSettingsPanel.svelte', category: 'pages', status: 'fallback', strategy: '服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接' },
+  { name: 'ThemeSettingsDrawer', uiComponent: 'ThemeSettingsDrawer.svelte', liteComponent: 'LiteSettingsPanel.svelte', category: 'pages', status: 'fallback', strategy: '服务端设置分区标题与字段容器；保存、主题即时切换与抽屉由 SPA 承接' },
+  { name: 'SettingsFieldRow', uiComponent: 'SettingsFieldRow.svelte', liteComponent: 'LiteFormItem.svelte', category: 'fields', status: 'exact', strategy: '服务端设置字段行、标签与帮助文本' },
+  { name: 'SettingsGroup', uiComponent: 'SettingsGroup.svelte', liteComponent: 'LitePageSection.svelte', category: 'layout', status: 'exact', strategy: '服务端设置分组区块与说明' },
+  { name: 'ApiKeyList', uiComponent: 'ApiKeyList.svelte', liteComponent: 'LiteSecurityEventTable.svelte', category: 'advanced', status: 'fallback', strategy: '服务端密钥名称、权限与过期时间表格；复制、吊销与新建由 SPA 承接' },
+  { name: 'DashboardPage', uiComponent: 'DashboardPage.svelte', liteComponent: 'LiteDashboardGridLayout.svelte', category: 'pages', status: 'fallback', strategy: '服务端 12 栅格仪表盘排版；拖拽与自适应由 SPA 承接' },
+  { name: 'CoverageMatrix', uiComponent: 'CoverageMatrix.svelte', liteComponent: 'LiteTable.svelte', category: 'advanced', status: 'fallback', strategy: '服务端覆盖矩阵表格；筛选与导出由宿主承接' },
+  { name: 'EvidenceCard', uiComponent: 'EvidenceCard.svelte', liteComponent: 'LiteStatsCard.svelte', category: 'widgets', status: 'exact', strategy: '服务端证据摘要卡与指标' },
+  { name: 'FeedbackNotice', uiComponent: 'FeedbackNotice.svelte', liteComponent: 'LiteAlert.svelte', category: 'advanced', status: 'exact', strategy: '服务端反馈通知条与语义状态' },
+  { name: 'HighlightText', uiComponent: 'HighlightText.svelte', liteComponent: 'LiteTypography.svelte', category: 'layout', status: 'exact', strategy: '服务端高亮文本排版' },
+  { name: 'ProfileCard', uiComponent: 'ProfileCard.svelte', liteComponent: 'LiteShowPage.svelte', category: 'pages', status: 'fallback', strategy: '服务端个人资料卡与身份摘要；编辑入口由宿主承接' },
+  { name: 'ProfileVariantSections', uiComponent: 'ProfileVariantSections.svelte', liteComponent: 'LiteShowPage.svelte', category: 'pages', status: 'fallback', strategy: '服务端多区块个人资料页；选项卡切换由 SPA 承接' },
+  { name: 'UserProfilePage', uiComponent: 'UserProfilePage.svelte', liteComponent: 'LiteShowPage.svelte', category: 'pages', status: 'fallback', strategy: '服务端用户资料页与安全区块' },
+  { name: 'CompanyProfilePage', uiComponent: 'CompanyProfilePage.svelte', liteComponent: 'LiteShowPage.svelte', category: 'pages', status: 'fallback', strategy: '服务端企业资料页与工商信息' },
+  { name: 'PublicProfilePage', uiComponent: 'PublicProfilePage.svelte', liteComponent: 'LiteShowPage.svelte', category: 'pages', status: 'fallback', strategy: '服务端公开资料页与身份摘要' },
+  { name: 'TeamCard', uiComponent: 'TeamCard.svelte', liteComponent: 'LiteStatsCard.svelte', category: 'widgets', status: 'exact', strategy: '服务端团队摘要卡与成员指标' },
+  { name: 'IntegrationCard', uiComponent: 'IntegrationCard.svelte', liteComponent: 'LiteStatsCard.svelte', category: 'widgets', status: 'exact', strategy: '服务端集成摘要卡与状态' },
+  { name: 'ProjectCard', uiComponent: 'ProjectCard.svelte', liteComponent: 'LiteStatsCard.svelte', category: 'widgets', status: 'exact', strategy: '服务端项目摘要卡与进度' },
+  { name: 'NetworkUserCard', uiComponent: 'NetworkUserCard.svelte', liteComponent: 'LiteStatsCard.svelte', category: 'widgets', status: 'exact', strategy: '服务端用户摘要卡与关系状态' },
+  { name: 'MemberList', uiComponent: 'MemberList.svelte', liteComponent: 'LiteListPage.svelte', category: 'pages', status: 'fallback', strategy: '服务端成员列表与分页；批量操作与邀请由宿主承接' },
+  { name: 'NetworkTable', uiComponent: 'NetworkTable.svelte', liteComponent: 'LiteListPage.svelte', category: 'pages', status: 'fallback', strategy: '服务端人脉网络列表与分页' },
+  { name: 'TeamMembersPage', uiComponent: 'TeamMembersPage.svelte', liteComponent: 'LiteListPage.svelte', category: 'pages', status: 'fallback', strategy: '服务端团队成员列表与角色列' },
+  { name: 'TeamCrewTablePage', uiComponent: 'TeamCrewTablePage.svelte', liteComponent: 'LiteListPage.svelte', category: 'pages', status: 'fallback', strategy: '服务端团队排班表与成员信息' },
+  { name: 'ImportMembersPage', uiComponent: 'ImportMembersPage.svelte', liteComponent: 'LiteListPage.svelte', category: 'pages', status: 'fallback', strategy: '服务端成员导入预览与结果列表' },
+  { name: 'SecurityLogPage', uiComponent: 'SecurityLogPage.svelte', liteComponent: 'LiteListPage.svelte', category: 'pages', status: 'fallback', strategy: '服务端安全日志列表与分页；筛选与导出由 SPA 承接' },
+  { name: 'MembersStarterPage', uiComponent: 'MembersStarterPage.svelte', liteComponent: 'LiteResultPage.svelte', category: 'pages', status: 'fallback', strategy: '服务端成员引导页与操作入口' },
+  { name: 'GetStartedPage', uiComponent: 'GetStartedPage.svelte', liteComponent: 'LiteResultPage.svelte', category: 'pages', status: 'fallback', strategy: '服务端上手引导页与步骤入口' },
+  { name: 'TeamsShowcase', uiComponent: 'TeamsShowcase.svelte', liteComponent: 'LiteResultPage.svelte', category: 'pages', status: 'fallback', strategy: '服务端团队展示页与说明' },
+  { name: 'UserCardsNFTPage', uiComponent: 'UserCardsNFTPage.svelte', liteComponent: 'LiteResultPage.svelte', category: 'pages', status: 'fallback', strategy: '服务端用户卡展示页与操作入口' },
+  { name: 'ResourceOverview', uiComponent: 'ResourceOverview.svelte', liteComponent: 'LiteResultPage.svelte', category: 'pages', status: 'fallback', strategy: '服务端资源概览与统计入口' },
+  { name: 'MediaPlayer', uiComponent: 'MediaPlayer.svelte', liteComponent: 'LiteVideoPlayer.svelte', category: 'widgets', status: 'fallback', strategy: '服务端原生 video/audio controls 与字幕轨；播放器功能由浏览器承接' },
+  { name: 'AnimatedCounter', uiComponent: 'AnimatedCounter.svelte', liteComponent: 'LiteStatistic.svelte', category: 'widgets', status: 'exact', strategy: '服务端静态统计值；数字滚动动画由 SPA 承接' },
+
+  { name: 'ProjectsGrid', uiComponent: 'ProjectsGrid.svelte', liteComponent: 'LiteGrid.svelte', category: 'layout', status: 'fallback', strategy: '服务端项目卡片网格与筛选结果；拖拽排序与懒加载由 SPA 承接' },
+  // ─── Final catalog sweep SPA-only surfaces ──────────────────────────
+  { name: 'CreateInferencer', uiComponent: 'CreateInferencer.svelte', category: 'advanced', status: 'spa_only', strategy: '免适配 (从数据源生成 ResourceDefinition 的脚手架)', note: '生成器不渲染界面；请使用 CLI 或服务端 schema 生成' },
+  { name: 'EditInferencer', uiComponent: 'EditInferencer.svelte', category: 'advanced', status: 'spa_only', strategy: '免适配 (从数据源生成 ResourceDefinition 的脚手架)', note: '生成器不渲染界面；请使用 CLI 或服务端 schema 生成' },
+  { name: 'ListInferencer', uiComponent: 'ListInferencer.svelte', category: 'advanced', status: 'spa_only', strategy: '免适配 (从数据源生成 ResourceDefinition 的脚手架)', note: '生成器不渲染界面；请使用 CLI 或服务端 schema 生成' },
+  { name: 'ShowInferencer', uiComponent: 'ShowInferencer.svelte', category: 'advanced', status: 'spa_only', strategy: '免适配 (从数据源生成 ResourceDefinition 的脚手架)', note: '生成器不渲染界面；请使用 CLI 或服务端 schema 生成' },
+  { name: 'ResourceInferencer', uiComponent: 'ResourceInferencer.svelte', category: 'advanced', status: 'spa_only', strategy: '免适配 (从数据源生成 ResourceDefinition 的脚手架)', note: '生成器不渲染界面；请使用 CLI 或服务端 schema 生成' },
+  { name: 'InferencerPanel', uiComponent: 'InferencerPanel.svelte', category: 'advanced', status: 'spa_only', strategy: '免适配 (数据源推断面板与实时预览)', note: '推断结果应由服务端生成并审计' },
+  { name: 'ConfigProvider', uiComponent: 'ConfigProvider.svelte', category: 'layout', status: 'spa_only', strategy: '免适配 (客户端运行时配置与主题注入器)', note: 'SSR 由宿主在服务端注入配置与样式' },
+  { name: 'DevframePanel', uiComponent: 'DevframePanel.svelte', category: 'advanced', status: 'spa_only', strategy: '免适配 (前端调试悬浮面板)', note: '生产 SSR 不加载开发调试器' },
+  { name: 'AdminLockController', uiComponent: 'AdminLockController.svelte', category: 'advanced', status: 'spa_only', strategy: '免适配 (客户端空闲锁定与倒计时控制器)', note: '锁屏状态必须由服务端会话校验' },
+  { name: 'Masonry', uiComponent: 'Masonry.svelte', category: 'layout', status: 'spa_only', strategy: '免适配 (瀑布流测量与重排)', note: 'SSR 请使用固定网格或 LiteGrid' },
+  { name: 'ResizableGrid', uiComponent: 'ResizableGrid.svelte', category: 'layout', status: 'spa_only', strategy: '免适配 (可拖拽缩放网格)', note: 'SSR 请使用 LiteGrid 或 LiteDashboardGridLayout' },
+  { name: 'DraggableGrid', uiComponent: 'DraggableGrid.svelte', category: 'layout', status: 'spa_only', strategy: '免适配 (可拖拽重排网格)', note: '排序结果必须由服务端保存并校验；SSR 请使用 LiteGrid' },
+  { name: 'InfiniteList', uiComponent: 'InfiniteList.svelte', category: 'advanced', status: 'spa_only', strategy: '免适配 (无限滚动列表)', note: 'SSR 请使用分页表格或 LiteListPage' },
 
   // ─── SPA Only (No SSR counterpart needed) ───────────────────────────────
   { name: 'ChartTooltip', uiComponent: 'charts/ChartTooltip.svelte', category: 'widgets', status: 'spa_only', strategy: '免适配 (鼠标悬浮提示属客户端交互)', note: 'Lite SSR 图表直接附带无 JS 可访问数据表' },
-  { name: 'ThemeToggle', uiComponent: 'ThemeToggle.svelte', category: 'layout', status: 'spa_only', strategy: '免适配 (Lite 为固定 Slate/Indigo 配色)', note: 'IE11 不支持 CSS 变量与客户端主题即时切换' },
   { name: 'DevTools', uiComponent: 'DevTools.svelte', category: 'advanced', status: 'spa_only', strategy: '免适配 (SPA 调试器)', note: '受限环境不需要客户端 DevTools 悬浮球' },
 ];
 
@@ -695,6 +971,64 @@ export function parityArtifactDrift(
       continue;
     }
     if (current !== expectedValue) drift.push(`${path} (out of date)`);
+  }
+  return drift;
+}
+
+/**
+ * Reference surfaces that intentionally stay outside the parity matrix.
+ *
+ * The audit treats every public `.svelte` export from `@svadmin/ui`,
+ * `@svadmin/ui-enterprise` and `@svadmin/charts` as a reference component. A new
+ * export must either gain a mapping or be added here with a reason, so the matrix
+ * cannot silently fall behind the shipped catalog again.
+ */
+export const PARITY_REFERENCE_EXCLUSIONS: ReadonlyArray<{ pattern: RegExp; reason: string }> = [];
+
+/** Public reference component files exported from the three UI packages. */
+export function collectPublicReferenceComponents(
+  repositoryRoot = resolve(import.meta.dir, '..'),
+): string[] {
+  const files = new Set<string>();
+  for (const entry of [
+    'packages/ui/src/index.ts',
+    'packages/ui-enterprise/src/index.ts',
+    'packages/charts/src/index.ts',
+  ]) {
+    const path = resolve(repositoryRoot, entry);
+    if (!existsSync(path)) continue;
+    const baseDirectory = resolve(path, '..');
+    for (const match of readFileSync(path, 'utf8').matchAll(/from\s*['"]([^'"]+\.svelte)['"]/gu)) {
+      const specifier = match[1];
+      if (!specifier) continue;
+      // Only real `.svelte` files are render surfaces; `.svelte.ts` modules are not.
+      if (!existsSync(resolve(baseDirectory, specifier))) continue;
+      files.add(specifier.split('/').at(-1) as string);
+    }
+  }
+  return [...files].sort();
+}
+
+/**
+ * Public reference components that are neither mapped nor documented as an
+ * exclusion. The guard fails CI when a shipped component silently escapes the
+ * matrix again.
+ */
+export function referenceCatalogDrift(
+  repositoryRoot = resolve(import.meta.dir, '..'),
+): string[] {
+  const report = buildParityReport();
+  const mapped = new Set<string>();
+  for (const item of report.items) {
+    if (item.uiComponent) mapped.add(item.uiComponent.split('/').at(-1) ?? item.uiComponent);
+    mapped.add(`${item.name}.svelte`);
+  }
+  const drift: string[] = [];
+  for (const file of collectPublicReferenceComponents(repositoryRoot)) {
+    if (mapped.has(file)) continue;
+    const name = file.replace(/\.svelte$/u, '');
+    if (PARITY_REFERENCE_EXCLUSIONS.some((entry) => entry.pattern.test(name))) continue;
+    drift.push(file);
   }
   return drift;
 }
@@ -990,6 +1324,13 @@ if (import.meta.main) {
   }
 
   if (isCheck) {
+    const catalogDrift = referenceCatalogDrift();
+    if (catalogDrift.length > 0) {
+      console.error('[FAIL] Public components are missing from the parity matrix:');
+      for (const entry of catalogDrift) console.error(`  - ${entry}`);
+      console.error('Map them in scripts/check-parity.ts or document a PARITY_REFERENCE_EXCLUSIONS reason.');
+      process.exit(1);
+    }
     const drift = [...parityArtifactDrift(), ...classHookArtifactDrift(), ...ecosystemDrift()];
     if (drift.length > 0) {
       console.error('[FAIL] Parity artifacts are out of date:');

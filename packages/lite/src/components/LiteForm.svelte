@@ -27,6 +27,7 @@
     submitLabel?: string;
     /** Cancel URL */
     cancelUrl?: string;
+    class?: string;
   }
 
   let {
@@ -38,6 +39,7 @@
     action = '',
     submitLabel,
     cancelUrl,
+    class: className = '',
   }: Props = $props();
 
   const formFields = $derived(
@@ -83,7 +85,7 @@
 
 </script>
 
-<form method="POST" action={action || undefined} class="lite-card" enctype="multipart/form-data">
+<form method="POST" action={action || undefined} class="lite-card {className}" enctype="multipart/form-data">
   {#if mode === 'edit'}
     {@const pk = resource?.primaryKey ?? 'id'}
     {#if values[pk] != null}

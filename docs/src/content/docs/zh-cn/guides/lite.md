@@ -74,10 +74,12 @@ import LiteQRCode from '@svadmin/lite/components/LiteQRCode.svelte';
 4. **布局与导航 (Layout - 25 个)**:
    - `LiteLayout`、`LiteSidebar`、`LiteHeader`、`LiteBreadcrumbs`、`LiteCanAccess`、`LiteErrorBoundary`、`LiteSplitPaneLayout`、`LiteMultiTabKeepAlive`。
    - `LitePageHeader`、`LiteStatusTabs`、`LiteMenu`、`LiteAnchor`、`LiteAffix`、`LiteCollapse`、`LiteLink`、`LiteSpace`、`LiteGrid`、`LiteResizeBox`、`LiteFloatButton`、`LiteBackTop`、`LitePagination`。
-   - `ThemeToggle` 明确为仅 SPA 组件；`LiteTabs` 与 `LiteEmptyState` 仍作为 SSR 基础组件提供，但不计入对齐矩阵条目。
-5. **挂件与图表 (Widgets & Charts - 37 个)**:
+   - 客户端主题切换（`ThemeToggle` / `ThemeSettingsDrawer`）明确为仅 SPA 能力；Lite 使用固定 Slate/Indigo 配色。`LiteTabs` 与 `LiteEmptyState` 仍作为 SSR 基础组件提供，但不计入对齐矩阵条目。
+5. **挂件与图表 (Widgets & Charts - 47 个)**:
    - `LiteStatsCard`、`LiteMetricStrip`、`LiteAnomalyBadge`、`LiteBadge`、`LiteStatusBadge`、`LiteItemList`、`LiteStatistic`、`LiteCountdown`、`LiteTimeline`、`LiteCalendar`、`LiteCarousel`、`LiteImage`、`LiteImagePreview`、`LiteVideoPlayer`、`LiteQRCode`、`LiteMediaThumbnail`、`LiteSkeleton`、`LiteSpin`、`LiteProgress`（KPI、媒体、时间与加载状态）。
-   - `LiteBarChart`、`LiteLineChart`、`LitePieChart`、`LiteAreaChart`、`LiteScatterChart`、`LiteRadarChart`、`LiteGaugeChart`、`LiteFunnelChart`、`LiteHeatmapChart`、`LiteWaterfallChart`、`LiteRoseChart`、`LiteDonutChart`、`LitePresenceAvatarGroup`、`LiteGanttChart`、`LiteOfflineSyncBanner`（服务端 SVG/HTML 或有界数据表降级）。
+   - `LiteBarChart`、`LiteLineChart`、`LitePieChart`、`LiteAreaChart`、`LiteScatterChart`、`LiteRadarChart`、`LiteGaugeChart`、`LiteFunnelChart`、`LiteHeatmapChart`、`LiteWaterfallChart`、`LiteRoseChart`、`LiteDonutChart`、`LiteBulletChart`、`LiteDualAxesChart`、`LiteRadialBarChart`、`LiteLiquidChart`（服务端 SVG/HTML 或有界数据表降级）。
+   - `LiteBoxPlotChart`、`LiteBubbleChart`、`LiteCalendarHeatmapChart`、`LiteCandlestickChart`、`LiteChordChart`、`LiteGraphChart`、`LiteHistogramChart`、`LiteSunburstChart`、`LiteTreemapChart`、`LiteWordCloudChart` 提供统计、拓扑、层级与词频的服务端降级，并保留可访问数据表。
+   - `LitePresenceAvatarGroup`、`LiteGanttChart`、`LiteOfflineSyncBanner`（服务端存在感、排期与离线状态）。
    - `LiteInsightCard` 继续作为 Lite 独有的 SSR 基础组件提供，不计入 `@svadmin/ui` 对齐矩阵。
 6. **高级交互与查询构造器 (Advanced UX - 43 个)**:
    - `LiteTable`（原生排序表格、横向滚动与可选固定边缘/操作列）。
@@ -90,6 +92,11 @@ import LiteQRCode from '@svadmin/lite/components/LiteQRCode.svelte';
    - `LiteSpreadsheetView` 是有界原生表单降级，不提供 SPA 公式计算、交互切表或客户端导出；服务端承接这些操作。
    - `LiteCommentThread`、`LiteTour`、`LiteNotificationCenter`、`LiteDetailDrawer`、`LitePopconfirm`、`LiteRowActions`、`LiteTree`、`LiteResult` 提供服务端协作、披露与导航降级。
    - `DevTools` 明确为仅 SPA 组件，不提供 Lite 对应物。
+   - 企业运营波次：`LitePricingCard`、`LitePricingTable`、`LiteUsageCard`、`LiteQuotaProgressBar`、`LiteServerStatusGrid`、`LiteSslCertificateMonitorCard`、`LiteSsoConnectionStudio`、`LiteSsoSpMetadataPanel`、`LiteIpAccessRuleEditor`、`LiteRoleSwitcher`、`LiteDataRetentionPolicyEditor`、`LiteFieldMappingBuilder`、`LiteDataImportPipeline`、`LitePrintPreviewModal`、`LitePrintTemplateDesigner`、`LiteExcelExportButton`、`LiteHotkeysHelpModal`、`LiteAuditSnapshotCapture`、`LiteApprovalTimeline`、`LiteAccessRevocationMatrix`、`LiteContractClauseDiffViewer`、`LiteElectronicSealInspector`、`LiteMediaAuthenticityAuditCard`、`LiteMediaGallery`、`LiteOrgTreePicker`、`LiteTreeTransfer`、`LiteShiftScheduler`、`LiteWorkflowProcessCard`、`LiteServiceDeskTicketCard`、`LiteRateLimitPolicyPanel`、`LiteDataFreshnessIndicator`、`LiteContentModerationCenter`、`LiteSensitiveWordAuditor`、`LiteCannedResponsePicker`、`LiteNumberRoll`、`LiteWidgetContainer` 提供服务端摘要与表格；编辑、实时轮询、拖拽与草稿流程仍由 SPA 承接。
+   - 基础原语波次：`LiteRow`/`LiteCol`/`LiteFlex`/`LiteDivider`、`LiteLayoutContent`/`LiteLayoutFooter`、`LitePageSection`/`LiteSectionHeader`/`LitePageToolbar`、`LiteButtonGroup`/`LiteDropdownButton`/`LiteTooltipButton`、`LiteCheckCard`/`LiteCheckCardGroup`、`LiteTypography`/`LiteRibbon`/`LiteDescriptionList`、`LiteTableToolbar`/`LiteFilterTagBar`/`LiteDirectoryTree`/`LiteMarquee`/`LiteCopyableText`/`LiteInputGroup`。当新的 UI 公开导出既没有映射、也没有在 `PARITY_REFERENCE_EXCLUSIONS` 中记录原因时，`bun run check:parity:verify` 会直接失败。
+   - 原生输入波次：`LitePasswordInput`、`LiteNumberInput`、`LiteMoneyInput`、`LitePercentInput`、`LitePhoneInput`、`LiteDigitRangeInput`、`LiteDateRangeInput`、`LiteDateTimeInput`、`LiteTimeInput`、`LiteTimeRangePicker`、`LiteComboboxInput`、`LiteRadioItem`、`LiteImportDropzone`、`LiteFileList` 统一使用 `lite-input` 基线与原生 name 提交；富弹层、远程搜索与拖拽上传仍由 SPA 承接。
+   - 组合件波次：`LiteDateTimeRangePicker`、`LiteBatchActionBar`、`LiteBatchEditModal`、`LiteFooterToolbar`、`LiteFilterToolbar`、`LiteDataState`、`LiteDataTableShell`、`LiteFormItem`、`LiteProFormFieldSet`、`LiteOverflow`、`LiteCursorListFooter`、`LiteSavedViewsMenu`、`LiteSecurityEventTable`、`LiteSplitNavigationRail`。表头拖拽、依赖图与虚拟列表仍明确标记为 `spa_only` 边界。
+   - 最终清点波次：`LiteSettingsPanel`、`LiteIcon`、`LiteFeatureFlagStudio`、`LiteGatewayRouteEditor`、`LiteI18nStudio`、`LiteRealtimeMonitorView`、`LiteAudioVisualInspector`、`LiteEmployeeOffboardingAuditor`、`LiteTrafficTopologyInspector`、`LiteWorkflowDesigner`、`LitePivotDrilldown`、`LiteExcelImportWizard` 承接服务端快照；生成器、Provider 与虚拟/媒体网格明确保留为 `spa_only`，所有公开 `.svelte` 导出现已全部纳入矩阵。
 
 ---
 

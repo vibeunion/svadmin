@@ -1,9 +1,9 @@
 {
-  "reviewedCount": 139,
+  "reviewedCount": 246,
   "unresolved": [],
-  "referenceHookCount": 114,
-  "preservedCount": 114,
+  "referenceHookCount": 204,
+  "preservedCount": 204,
   "coveragePercentage": 100,
   "missing": [],
-  "timestamp": "2026-12-06T15:21:59.889Z"
+  "timestamp": "2026-12-07T22:06:24.628Z"
 }
