@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LiteMediaThumbnail from './LiteMediaThumbnail.svelte';
+
   export interface LiteMediaGalleryItem {
     id: string | number;
     src: string;
@@ -48,7 +50,7 @@
         {#each visible as item (item.id)}
           <li class="lite-media-gallery__item">
             {#if (item.type ?? 'image') === 'image'}
-              <img src={item.thumbSrc ?? item.src} alt={item.title ?? 'media item'} loading="lazy" />
+              <LiteMediaThumbnail src={item.thumbSrc ?? item.src} alt={item.title ?? 'media item'} height={96} />
             {/if}
             <a href={item.src}>{item.title ?? item.src}</a>
             <span class="lite-muted">{item.type ?? 'image'}{item.size ? ` · ${item.size}` : ''}{item.uploadDate ? ` · ${item.uploadDate}` : ''}</span>
