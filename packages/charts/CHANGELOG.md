@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.0](https://github.com/vibeunion/svadmin/compare/charts-v0.2.3...charts-v0.3.0) (2026-12-07)
+
+
+### 🚀 Features
+
+* **ui:** complete waves 23-31 enterprise components, charts, locales and modular styles ([#976](https://github.com/vibeunion/svadmin/issues/976)) ([21ea059](https://github.com/vibeunion/svadmin/commit/21ea059bed470f41bf086d3097ceb8fdf7f84381))
+
+
+### 🐛 Bug Fixes
+
+* **ci:** build charts before surface and pack charts in consumer ([#980](https://github.com/vibeunion/svadmin/issues/980)) ([91fcde4](https://github.com/vibeunion/svadmin/commit/91fcde47fb8debac0ab6fc23e7144000fc934e17))
+
+
+### 💅 Elegance & Refactoring
+
+* **monorepo:** complete stage 3 architecture consolidation and cleanup ([#979](https://github.com/vibeunion/svadmin/issues/979)) ([109383c](https://github.com/vibeunion/svadmin/commit/109383ca7d6294935b2c57c6a702b96c0f0c4d05))
+
 ## [0.2.3](https://github.com/vibeunion/svadmin/compare/charts-v0.2.2...charts-v0.2.3) (2026-11-24)
 
 

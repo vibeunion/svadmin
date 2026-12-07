@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.23.0](https://github.com/vibeunion/svadmin/compare/surface-v0.22.21...surface-v0.23.0) (2026-12-07)
+
+
+### 🚀 Features
+
+* **ui:** complete waves 23-31 enterprise components, charts, locales and modular styles ([#976](https://github.com/vibeunion/svadmin/issues/976)) ([21ea059](https://github.com/vibeunion/svadmin/commit/21ea059bed470f41bf086d3097ceb8fdf7f84381))
+
+
+### 💅 Elegance & Refactoring
+
+* **monorepo:** complete stage 3 architecture consolidation and cleanup ([#979](https://github.com/vibeunion/svadmin/issues/979)) ([109383c](https://github.com/vibeunion/svadmin/commit/109383ca7d6294935b2c57c6a702b96c0f0c4d05))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/charts bumped from ^0.2.3 to ^0.3.0
+  * peerDependencies
+    * @svadmin/core bumped from >=0.82.0 <0.85.0 to >=0.82.0 <0.86.0
+    * @svadmin/ui bumped from >=0.127.0 <0.142.0 to >=0.127.0 <0.143.0
+
 ## [0.22.21](https://github.com/vibeunion/svadmin/compare/surface-v0.22.20...surface-v0.22.21) (2026-12-06)
 
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.15.10](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.15.9...ai-elements-v0.15.10) (2026-12-07)
+
+
+### 💅 Elegance & Refactoring
+
+* **monorepo:** complete stage 3 architecture consolidation and cleanup ([#979](https://github.com/vibeunion/svadmin/issues/979)) ([109383c](https://github.com/vibeunion/svadmin/commit/109383ca7d6294935b2c57c6a702b96c0f0c4d05))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.85.0
+
 ## [0.15.9](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.15.8...ai-elements-v0.15.9) (2026-12-06)
 
 

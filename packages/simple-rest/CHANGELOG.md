@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.13.0](https://github.com/vibeunion/svadmin/compare/simple-rest-v0.12.43...simple-rest-v0.13.0) (2026-12-07)
+
+
+### 🚀 Features
+
+* **ui:** complete waves 23-31 enterprise components, charts, locales and modular styles ([#976](https://github.com/vibeunion/svadmin/issues/976)) ([21ea059](https://github.com/vibeunion/svadmin/commit/21ea059bed470f41bf086d3097ceb8fdf7f84381))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/refine-adapter bumped to 0.15.23
+  * peerDependencies
+    * @svadmin/core bumped to 0.85.0
+
 ## [0.12.43](https://github.com/vibeunion/svadmin/compare/simple-rest-v0.12.42...simple-rest-v0.12.43) (2026-12-06)
 
 
