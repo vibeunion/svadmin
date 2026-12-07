@@ -104,13 +104,13 @@ The following `@svadmin/*` packages internally use `@svadmin/refine-adapter` to 
 |-----------------|---------------|
 | `@svadmin/supabase` | `@refinedev/supabase` |
 | `@svadmin/appwrite` | `@refinedev/appwrite` |
-| `@svadmin/strapi` | `@refinedev/strapi-v4` |
-| `@svadmin/hasura` | `@refinedev/hasura` |
-| `@svadmin/graphql` | `@refinedev/graphql` |
-| `@svadmin/airtable` | `@refinedev/airtable` |
-| `@svadmin/medusa` | `@refinedev/medusa` |
-| `@svadmin/nestjs-query` | `@refinedev/nestjs-query` |
-| `@svadmin/nestjsx-crud` | `@refinedev/nestjsx-crud` |
+| `@svadmin/refine-adapter/strapi` | `@refinedev/strapi-v4` |
+| `@svadmin/refine-adapter/hasura` | `@refinedev/hasura` |
+| `@svadmin/refine-adapter/graphql` | `@refinedev/graphql` |
+| `@svadmin/refine-adapter/airtable` | `@refinedev/airtable` |
+| `@svadmin/refine-adapter/medusa` | `@refinedev/medusa` |
+| `@svadmin/refine-adapter/nestjs-query` | `@refinedev/nestjs-query` |
+| `@svadmin/refine-adapter/nestjsx-crud` | `@refinedev/nestjsx-crud` |
 | `@svadmin/simple-rest` | `@refinedev/simple-rest` |
 
 ## License

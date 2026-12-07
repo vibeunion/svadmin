@@ -1,3 +1,17 @@
+export { default as AreaChart } from './components/AreaChart.svelte';
+export { default as BarChart } from './components/BarChart.svelte';
+export { default as LineChart } from './components/LineChart.svelte';
+export { default as PieChart } from './components/PieChart.svelte';
+export { default as ScatterChart } from './components/ScatterChart.svelte';
+export { default as RadarChart } from './components/RadarChart.svelte';
+export { default as GaugeChart, default as SpeedometerGauge } from './components/GaugeChart.svelte';
+export type { GaugeChartProps, GaugeThreshold, GaugeTone, GaugeType, GaugeMode } from './components/GaugeChart.svelte';
+export { default as FunnelChart } from './components/FunnelChart.svelte';
+export { default as HeatmapChart } from './components/HeatmapChart.svelte';
+export { default as WaterfallChart } from './components/WaterfallChart.svelte';
+export { default as RoseChart } from './components/RoseChart.svelte';
+export { default as DonutChart } from './components/DonutChart.svelte';
+export { CHART_PALETTE, observeChartWidth, smoothLinePath, type MarkLineSpec } from './components/chart-utils.js';
 export { default as TreemapChart } from './components/TreemapChart.svelte';
 export { default as SankeyChart } from './components/SankeyChart.svelte';
 export { default as BoxPlotChart } from './components/BoxPlotChart.svelte';

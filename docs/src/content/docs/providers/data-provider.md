@@ -57,7 +57,7 @@ If you also use `@supacloud/js`, keep using `createSupabaseDataProvider()` for C
 ### GraphQL
 
 ```typescript
-import { createGraphQLDataProvider } from '@svadmin/graphql';
+import { createGraphQLDataProvider } from '@svadmin/refine-adapter/graphql';
 const dataProvider = createGraphQLDataProvider('https://api.example.com/graphql');
 ```
 
@@ -122,8 +122,8 @@ Direct database access via Drizzle ORM — supports SQLite, PostgreSQL, MySQL, a
 ### Airtable
 
 ```typescript
-// bun add @svadmin/airtable @refinedev/airtable
-import { createAirtableDataProvider } from '@svadmin/airtable';
+// bun add @svadmin/refine-adapter @refinedev/airtable
+import { createAirtableDataProvider } from '@svadmin/refine-adapter/airtable';
 
 const dataProvider = await createAirtableDataProvider('base-id', process.env.AIRTABLE_API_KEY);
 ```
@@ -140,7 +140,7 @@ const dataProvider = createDirectusDataProvider('https://directus.example.com', 
 
 ```typescript
 // Pass an initialized @refinedev/firebase (or compatible) provider.
-import { createFirebaseDataProvider } from '@svadmin/firebase';
+import { createFirebaseDataProvider } from '@svadmin/refine-adapter/firebase';
 
 const dataProvider = createFirebaseDataProvider(refineFirebaseProvider);
 ```
@@ -148,9 +148,9 @@ const dataProvider = createFirebaseDataProvider(refineFirebaseProvider);
 ### Hasura
 
 ```typescript
-// bun add @svadmin/hasura @refinedev/hasura graphql-request
+// bun add @svadmin/refine-adapter @refinedev/hasura graphql-request
 import { GraphQLClient } from 'graphql-request';
-import { createHasuraDataProvider } from '@svadmin/hasura';
+import { createHasuraDataProvider } from '@svadmin/refine-adapter/hasura';
 
 const client = new GraphQLClient('https://api.example.com/v1/graphql', {
   headers: { 'x-hasura-admin-secret': process.env.HASURA_ADMIN_SECRET ?? '' },
@@ -163,8 +163,8 @@ Keep the Hasura admin secret on the server. Browser clients should send a Hasura
 ### Medusa
 
 ```typescript
-// bun add @svadmin/medusa @refinedev/medusa
-import { createMedusaDataProvider } from '@svadmin/medusa';
+// bun add @svadmin/refine-adapter @refinedev/medusa
+import { createMedusaDataProvider } from '@svadmin/refine-adapter/medusa';
 
 const dataProvider = await createMedusaDataProvider('https://medusa.example.com');
 ```
@@ -172,12 +172,12 @@ const dataProvider = await createMedusaDataProvider('https://medusa.example.com'
 ### NestJS Query and NestJSX CRUD
 
 ```typescript
-// bun add @svadmin/nestjs-query @refinedev/nestjs-query
-import { createNestjsQueryDataProvider } from '@svadmin/nestjs-query';
+// bun add @svadmin/refine-adapter @refinedev/nestjs-query
+import { createNestjsQueryDataProvider } from '@svadmin/refine-adapter/nestjs-query';
 const queryProvider = await createNestjsQueryDataProvider('https://api.example.com/graphql');
 
-// bun add @svadmin/nestjsx-crud @refinedev/nestjsx-crud
-import { createNestjsxCrudDataProvider } from '@svadmin/nestjsx-crud';
+// bun add @svadmin/refine-adapter @refinedev/nestjsx-crud
+import { createNestjsxCrudDataProvider } from '@svadmin/refine-adapter/nestjsx-crud';
 const crudProvider = await createNestjsxCrudDataProvider('https://api.example.com');
 ```
 
@@ -192,12 +192,12 @@ const dataProvider = createSanityDataProvider('project-id', 'production', proces
 ### Strapi and Strapi GraphQL
 
 ```typescript
-// bun add @svadmin/strapi @refinedev/strapi-v4
-import { createStrapiDataProvider } from '@svadmin/strapi';
+// bun add @svadmin/refine-adapter @refinedev/strapi-v4
+import { createStrapiDataProvider } from '@svadmin/refine-adapter/strapi';
 const restProvider = await createStrapiDataProvider('https://strapi.example.com');
 
-// bun add @svadmin/strapi-graphql @refinedev/strapi-graphql
-import { createStrapiGraphQLDataProvider } from '@svadmin/strapi-graphql';
+// bun add @svadmin/refine-adapter @refinedev/strapi-graphql
+import { createStrapiGraphQLDataProvider } from '@svadmin/refine-adapter/strapi-graphql';
 const graphqlProvider = await createStrapiGraphQLDataProvider('https://strapi.example.com/graphql');
 ```
 
@@ -315,16 +315,16 @@ const objects = createS3DataProvider({
 | `@svadmin/supabase` | `createSupabaseDataProvider` | Data + auth + live |
 | `@svadmin/pocketbase` | `createPocketBaseDataProvider` | Data + auth + live |
 | `@svadmin/appwrite` | `createAppwriteDataProvider` | Data + auth + live |
-| `@svadmin/graphql` | `createGraphQLDataProvider` | Generic GraphQL |
-| `@svadmin/hasura` | `createHasuraDataProvider` | Refine Hasura bridge |
-| `@svadmin/nestjs-query` | `createNestjsQueryDataProvider` | Refine bridge |
-| `@svadmin/nestjsx-crud` | `createNestjsxCrudDataProvider` | Refine bridge |
-| `@svadmin/strapi` | `createStrapiDataProvider` | Refine bridge |
-| `@svadmin/strapi-graphql` | `createStrapiGraphQLDataProvider` | Refine bridge |
+| `@svadmin/refine-adapter/graphql` | `createGraphQLDataProvider` | Generic GraphQL |
+| `@svadmin/refine-adapter/hasura` | `createHasuraDataProvider` | Refine Hasura bridge |
+| `@svadmin/refine-adapter/nestjs-query` | `createNestjsQueryDataProvider` | Refine bridge |
+| `@svadmin/refine-adapter/nestjsx-crud` | `createNestjsxCrudDataProvider` | Refine bridge |
+| `@svadmin/refine-adapter/strapi` | `createStrapiDataProvider` | Refine bridge |
+| `@svadmin/refine-adapter/strapi-graphql` | `createStrapiGraphQLDataProvider` | Refine bridge |
 | `@svadmin/directus` | `createDirectusDataProvider` | Native Directus client |
-| `@svadmin/firebase` | `createFirebaseDataProvider` | Refine Firebase bridge |
-| `@svadmin/airtable` | `createAirtableDataProvider` | Refine Airtable bridge |
-| `@svadmin/medusa` | `createMedusaDataProvider` | Refine Medusa bridge |
+| `@svadmin/refine-adapter/firebase` | `createFirebaseDataProvider` | Refine Firebase bridge |
+| `@svadmin/refine-adapter/airtable` | `createAirtableDataProvider` | Refine Airtable bridge |
+| `@svadmin/refine-adapter/medusa` | `createMedusaDataProvider` | Refine Medusa bridge |
 | `@svadmin/sanity` | `createSanityDataProvider` | Native Sanity client |
 | `@svadmin/meilisearch` | `createMeilisearchDataProvider` | Search and facets |
 | `@svadmin/typesense` | `createTypesenseDataProvider` | Typo-tolerant search |

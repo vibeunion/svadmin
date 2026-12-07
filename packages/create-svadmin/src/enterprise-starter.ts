@@ -9,12 +9,11 @@ export interface EnterpriseStarterFile {
  */
 export function buildEnterpriseStarterFiles(projectName: string): EnterpriseStarterFile[] {
   const starterPage = `<script lang="ts">
+  import { AreaChart, GaugeChart } from '@svadmin/charts';
   import {
-    AreaChart,
     BasicDetailTemplate,
     ChartContainer,
     ExceptionTemplate,
-    GaugeChart,
     MonitorTemplate,
     ProCard,
     ProDescriptions,

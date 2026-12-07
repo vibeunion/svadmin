@@ -1,3 +1,7 @@
+<script module lang="ts">
+  export type { CascaderOption, CascaderPath } from './cascader-utils.js';
+</script>
+
 <script lang="ts">
   import { ChevronRight, Check, X, ChevronsUpDown, Search } from '@lucide/svelte';
   import Tree, { type TreeNode as UiTreeNode } from './Tree.svelte';
@@ -10,25 +14,25 @@
   import { useComponentConfig, type ControlVariant } from './ConfigProvider.svelte';
   import { splitHighlightSegments } from './text-highlight.js';
   import { filterTreeNodes, normalizeCascaderNodes, filterCascaderCheckedPaths, expandCascaderCheckedPaths, remapTreeFieldNames, type CheckedStrategy, type TreeFieldNames } from './tree-utils.js';
-
-  export interface CascaderOption {
-    value?: string | number;
-    key?: string | number;
-    label?: string;
-    title?: string;
-    children?: CascaderOption[];
-    hasChildren?: boolean;
-    disabled?: boolean;
-    isLeaf?: boolean;
-    [key: string]: unknown;
-  }
-
-  export type CascaderPath = (string | number)[];
-
-  /** 归一化后的节点值：宿主可以用 value 或 key，缺省时退化为空串。 */
-  function nodeValue(option: CascaderOption): string | number {
-    return option.value ?? option.key ?? '';
-  }
+  import {
+    buildCascaderColumns,
+    cascaderHasChildren as hasChildren,
+    cascaderNodeValue as nodeValue,
+    cascaderPathFromId as pathFromId,
+    cascaderPathId as pathId,
+    cascaderPathId as pathNodeId,
+    collectCascaderSearchExpandedKeys,
+    collectCascaderSearchLeaves,
+    isCascaderNodeUnavailable,
+    isSameCascaderPath as samePath,
+    mergeCascaderLoadedChildren,
+    resolveCascaderOptionsForPath,
+    toCascaderTreeNode,
+    type CascaderOption as OptionItem,
+    type CascaderPath as PathValue,
+    type CascaderLoadedChildren as LoadedChildren,
+    type CascaderSearchLeaf as SearchLeaf,
+  } from './cascader-utils.js';
 
   const i18n = useTranslation();
 
@@ -37,9 +41,9 @@
     ariaLabel?: string | undefined;
     describedby?: string | undefined;
     invalid?: boolean | undefined;
-    options?: CascaderOption[] | undefined;
-    data?: CascaderOption[] | undefined;
-    value?: CascaderPath | CascaderPath[] | undefined;
+    options?: OptionItem[] | undefined;
+    data?: OptionItem[] | undefined;
+    value?: PathValue | PathValue[] | undefined;
     separator?: string | undefined;
     placeholder?: string | undefined;
     changeOnSelect?: boolean | undefined;
@@ -57,15 +61,15 @@
     searchPlaceholder?: string | undefined;
     /** Maximum visible tags before showing +N. */
     maxTagCount?: number | undefined;
-    displayRender?: ((labels: string[], selectedOptions: CascaderOption[][]) => string) | undefined;
-    loadChildren?: ((node: CascaderOption) => Promise<CascaderOption[]>) | undefined;
+    displayRender?: ((labels: string[], selectedOptions: OptionItem[][]) => string) | undefined;
+    loadChildren?: ((node: OptionItem) => Promise<OptionItem[]>) | undefined;
     size?: 'mini' | 'small' | 'default' | 'large' | undefined;
     variant?: ControlVariant | undefined;
     fieldNames?: TreeFieldNames | undefined;
     class?: string | undefined;
-    defaultValue?: CascaderPath | CascaderPath[] | undefined;
-    onchange?: (value: CascaderPath | CascaderPath[] | undefined, selectedOptions: CascaderOption[] | CascaderOption[][]) => void;
-    onChange?: (value: CascaderPath | CascaderPath[] | undefined, selectedOptions: CascaderOption[] | CascaderOption[][]) => void;
+    defaultValue?: PathValue | PathValue[] | undefined;
+    onchange?: (value: PathValue | PathValue[] | undefined, selectedOptions: OptionItem[] | OptionItem[][]) => void;
+    onChange?: (value: PathValue | PathValue[] | undefined, selectedOptions: OptionItem[] | OptionItem[][]) => void;
   }
 
   let {
@@ -122,7 +126,7 @@
   // Active selected path while navigating panels
   let activePath = $state<(string | number)[]>([]);
   interface ChildLoad {
-    node: CascaderOption;
+    node: OptionItem;
     path: (string | number)[];
     loader: Props['loadChildren'];
     treeEpoch: number;
@@ -133,11 +137,6 @@
   let loadErrors = new SvelteMap<string, ChildLoad>();
   let mounted = true;
   let treeEpoch = 0;
-  // 只缓存实际加载结果，按完整路径隔离；不改写宿主 options，也不附加任何标记。
-  interface LoadedChildren {
-    node: CascaderOption;
-    children: CascaderOption[];
-  }
   const loadedChildren = new SvelteMap<string, LoadedChildren>();
   let observedOptions = untrack(() => options);
   let observedLoader = untrack(() => loadChildren);
@@ -149,52 +148,15 @@
   let displacedFocusElement: HTMLElement | null = null;
   onDestroy(() => { mounted = false; loads.clear(); });
 
-  // hasChildren 只表达“是否应展开子列”，不保证 children 已存在（异步懒加载）。
-  function hasChildren(option: CascaderOption | undefined): boolean {
-    if (!option || option.isLeaf) return false;
-    if (option.hasChildren !== undefined) return option.hasChildren;
-    return Boolean(option.children && option.children.length > 0);
+  function isNodeUnavailable(node: OptionItem, path: (string | number)[]): boolean {
+    return isCascaderNodeUnavailable(effectiveOptions, disabled, node, path);
   }
 
-  // 路径身份：不同父级下允许出现相同 value，加载状态必须按完整路径隔离。
-  function pathId(path: (string | number)[]): string {
-    return JSON.stringify(path);
-  }
-
-  function isNodeUnavailable(node: CascaderOption, path: (string | number)[]): boolean {
-    if (disabled || node.disabled === true) return true;
-    const ancestors = getOptionsForPath(path.slice(0, -1));
-    return ancestors.length !== path.length - 1 || ancestors.some(ancestor => ancestor.disabled);
-  }
-
-  // 在宿主实时树上叠加实际加载结果；宿主补齐/替换 children、改为 isLeaf
-  // 或替换节点对象后，旧缓存立即失效。不同路径的条目各自独立，不会互相覆盖。
-  function mergeLoadedChildren(nodes: CascaderOption[], prefix: (string | number)[]): CascaderOption[] {
-    let changed = false;
-    const next = nodes.map((node) => {
-      const path = [...prefix, nodeValue(node)];
-      const entry = loadedChildren.get(pathId(path));
-      const applyLoaded = node.children === undefined && node.isLeaf !== true
-        && !!entry && entry.node === node;
-      const children = applyLoaded ? entry.children : node.children;
-      const mergedChildren = children ? mergeLoadedChildren(children, path) : undefined;
-      if (children === node.children && mergedChildren === children) return node;
-      changed = true;
-      const { children: _nodeChildren, ...nodeWithoutChildren } = node;
-      return {
-        ...nodeWithoutChildren,
-        ...(mergedChildren !== undefined ? { children: mergedChildren } : {}),
-        ...(applyLoaded && entry ? { hasChildren: entry.children.length > 0 } : {}),
-      };
-    });
-    return changed ? next : nodes;
-  }
-
-  const rawInputOptions = $derived(remapTreeFieldNames((data ?? options) as Record<string, unknown>[], fieldNames) as CascaderOption[]);
-  const normalizedRawOptions = $derived(normalizeCascaderNodes(rawInputOptions) as CascaderOption[]);
+  const rawInputOptions = $derived(remapTreeFieldNames((data ?? options) as Record<string, unknown>[], fieldNames) as OptionItem[]);
+  const normalizedRawOptions = $derived(normalizeCascaderNodes(rawInputOptions) as OptionItem[]);
 
   // 每次读取都从宿主当前对象重建，避免克隆祖先形成旧快照。
-  const effectiveOptions = $derived(mergeLoadedChildren(normalizedRawOptions, []));
+  const effectiveOptions = $derived(mergeCascaderLoadedChildren(normalizedRawOptions, [], loadedChildren));
 
   // 外部替换选项或加载器、禁用字段时，旧请求不得再写入或提交。
   $effect.pre(() => {
@@ -230,7 +192,7 @@
     }
   });
 
-  async function ensureChildren(node: CascaderOption, path: (string | number)[]): Promise<boolean> {
+  async function ensureChildren(node: OptionItem, path: (string | number)[]): Promise<boolean> {
     const key = pathId(path);
     if (!mounted || isNodeUnavailable(node, path)) return false;
     if (node.children) return true;
@@ -278,79 +240,19 @@
     return request.promise;
   }
 
-  function samePath(left: (string | number)[], right: (string | number)[]): boolean {
-    return left.length === right.length && left.every((value, index) => Object.is(value, right[index]));
-  }
-
-  async function activateOption(colIndex: number, option: CascaderOption, commitSelection: boolean): Promise<{ loaded: boolean; path: (string | number)[] }> {
-    if (isOptionDisabled(colIndex, option)) return { loaded: false, path: activePath };
-    const nextPath = [...activePath.slice(0, colIndex), nodeValue(option)];
-    activePath = nextPath;
-    const loaded = await ensureChildren(option, nextPath);
-    if (!loaded || !open || !samePath(activePath, nextPath)) return { loaded: false, path: nextPath };
-    const currentOption = getOptionsForPath(nextPath).at(-1);
-    if (!currentOption || isOptionDisabled(colIndex, currentOption)) return { loaded: false, path: nextPath };
-    const currentHasChildren = hasChildren(currentOption);
-    if (commitSelection && (!currentHasChildren || changeOnSelect)) {
-      // 同一异步分支在请求期间被重复激活时，只有第一次可以提交。
-      if (!multi && (!value || !samePath(value as CascaderPath, nextPath))) {
-        value = nextPath;
-        const opts = getOptionsForPath(nextPath);
-        onchange?.(nextPath, opts);
-        onChange?.(nextPath, opts);
-      }
-    }
-    if (commitSelection && !currentHasChildren) open = false;
-    return { loaded: true, path: nextPath };
-  }
-
-  $effect(() => {
-    if (!multi && value && Array.isArray(value)) {
-      activePath = [...value as CascaderPath];
-    } else if (!multi) {
-      activePath = [];
-    }
-  });
-
   // Calculate columns based on activePath
-  const columns = $derived.by<CascaderOption[][]>(() => {
-    const cols: CascaderOption[][] = [effectiveOptions];
-    let currentOptions = effectiveOptions;
-
-    for (const val of activePath) {
-      const selectedOpt = currentOptions.find((o) => o.value === val);
-      if (!selectedOpt || !hasChildren(selectedOpt)) break;
-      cols.push(selectedOpt.children ?? []);
-      if (!selectedOpt.children) break;
-      currentOptions = selectedOpt.children;
-    }
-
-    return cols;
-  });
+  const columns = $derived(buildCascaderColumns(effectiveOptions, activePath));
 
   // Selected options objects corresponding to value
-  const selectedOptions = $derived.by<CascaderOption[]>(() => {
+  const selectedOptions = $derived.by<OptionItem[]>(() => {
     if (multi || !value || !Array.isArray(value) || value.length === 0) return [];
-    const opts: CascaderOption[] = [];
-    let currentLevel = effectiveOptions;
-
-    for (const val of value) {
-      const found = currentLevel.find((o) => o.value === val);
-      if (found) {
-        opts.push(found);
-        if (!hasChildren(found) || !found.children) break;
-        currentLevel = found.children;
-      } else {
-        break;
-      }
-    }
-    return opts;
+    return resolveCascaderOptionsForPath(effectiveOptions, value as PathValue);
   });
 
-  const selectedPaths = $derived.by<CascaderPath[]>(() => {
+  const selectedPaths = $derived.by<PathValue[]>(() => {
     if (!multi || !Array.isArray(value) || value.length === 0) return [];
     const raw = value as unknown[];
-    return Array.isArray(raw[0]) ? raw as CascaderPath[] : [raw as CascaderPath];
+    return Array.isArray(raw[0]) ? raw as PathValue[] : [raw as PathValue];
   });
 
   const displayedMultiPaths = $derived(
@@ -368,65 +270,66 @@
     return selectedOptions.map((o) => o.label).join(separator);
   });
 
-  function pathNodeId(path: CascaderPath): string {
-    return JSON.stringify(path);
+  async function activateOption(colIndex: number, option: OptionItem, commitSelection: boolean): Promise<{ loaded: boolean; path: (string | number)[] }> {
+    if (isOptionDisabled(colIndex, option)) return { loaded: false, path: activePath };
+    const nextPath = [...activePath.slice(0, colIndex), nodeValue(option)];
+    activePath = nextPath;
+    const loaded = await ensureChildren(option, nextPath);
+    if (!loaded || !open || !samePath(activePath, nextPath)) return { loaded: false, path: nextPath };
+    const currentOption = getOptionsForPath(nextPath).at(-1);
+    if (!currentOption || isOptionDisabled(colIndex, currentOption)) return { loaded: false, path: nextPath };
+    const currentHasChildren = hasChildren(currentOption);
+    if (commitSelection && (!currentHasChildren || changeOnSelect)) {
+      // 同一异步分支在请求期间被重复激活时，只有第一次可以提交。
+      if (!multi && (!value || !samePath(value as PathValue, nextPath))) {
+        value = nextPath;
+        const opts = getOptionsForPath(nextPath);
+        onchange?.(nextPath, opts);
+        onChange?.(nextPath, opts);
+      }
+    }
+    if (commitSelection && !currentHasChildren) open = false;
+    return { loaded: true, path: nextPath };
   }
 
-  function treeNode(path: CascaderPath, option: CascaderOption): UiTreeNode {
-    const nodePath = [...path, nodeValue(option)];
-    const children = option.children?.map((child) => treeNode(nodePath, child));
-    return {
-      id: pathNodeId(nodePath),
-      label: option.label ?? String(nodeValue(option)),
-      ...(children === undefined ? {} : { children }),
-      ...(option.disabled === true ? { disabled: true } : {}),
-      ...(option.isLeaf === true ? { isLeaf: true } : {}),
-      ...(hasChildren(option) && children === undefined ? { hasChildren: true } : {}),
-    };
-  }
+  $effect(() => {
+    if (!multi && value && Array.isArray(value)) {
+      activePath = [...value as PathValue];
+    } else if (!multi) {
+      activePath = [];
+    }
+  });
 
-  const treeNodes = $derived(effectiveOptions.map((option) => treeNode([], option)));
+  const treeNodes = $derived(effectiveOptions.map((option) => toCascaderTreeNode([], option)));
 
   const filteredTreeNodes = $derived(filterTreeNodes(treeNodes, searchTerm.trim()));
 
-  const searchExpandedKeys = $derived.by(() => {
-    if (!searchTerm.trim()) return undefined;
-    const ids: string[] = [];
-    const walk = (items: UiTreeNode[]) => {
-      for (const node of items) {
-        if (node.children?.length && node.id !== undefined) { ids.push(node.id); walk(node.children); }
-      }
-    };
-    walk(filteredTreeNodes);
-    return ids;
-  });
+  const searchExpandedKeys = $derived(
+    searchTerm.trim() ? collectCascaderSearchExpandedKeys(filteredTreeNodes) : undefined,
+  );
 
-  function treeChildren(path: CascaderPath): UiTreeNode[] {
-    return (getOptionsForPath(path).at(-1)?.children ?? []).map((child) => treeNode(path, child));
+  function treeChildren(path: PathValue): UiTreeNode[] {
+    return (getOptionsForPath(path).at(-1)?.children ?? []).map((child) => toCascaderTreeNode(path, child));
   }
 
   async function treeLoadChildren(node: UiTreeNode): Promise<UiTreeNode[]> {
     if (node.id === undefined) return [];
-    const path = JSON.parse(node.id) as CascaderPath;
+    const path = pathFromId(node.id);
     const current = getOptionsForPath(path).at(-1);
     if (!current) return [];
     await ensureChildren(current, path);
     return treeChildren(path);
   }
 
-  function emitMulti(paths: CascaderPath[]): void {
+  function emitMulti(paths: PathValue[]): void {
     value = paths;
     const opts = paths.map((path) => getOptionsForPath(path));
     onchange?.(paths, opts);
     onChange?.(paths, opts);
   }
 
-  function emitChecked(paths: CascaderPath[]): void {
+  function emitChecked(paths: PathValue[]): void {
     emitMulti(checkStrictly ? paths : filterCascaderCheckedPaths(paths, effectiveOptions, showCheckedStrategy));
-  }
-
-  function pathFromId(id: string): CascaderPath {
-    return JSON.parse(id) as CascaderPath;
   }
 
   const selectedTreeIds = $derived(displayedMultiPaths.map(pathNodeId));
@@ -434,7 +337,7 @@
     (checkStrictly ? selectedPaths : expandCascaderCheckedPaths(selectedPaths, effectiveOptions)).map(pathNodeId),
   );
 
-  function selectSinglePath(path: CascaderPath): void {
+  function selectSinglePath(path: PathValue): void {
     activePath = path;
     value = path;
     const opts = getOptionsForPath(path);
@@ -443,48 +346,24 @@
     open = false;
   }
 
-  interface SearchLeaf { path: CascaderPath; labels: string[]; disabled: boolean; }
-  const searchLeaves = $derived.by<SearchLeaf[]>(() => {
-    const leaves: SearchLeaf[] = [];
-    const walk = (items: CascaderOption[], prefix: CascaderPath, labels: string[]) => {
-      for (const item of items) {
-        const path = [...prefix, nodeValue(item)];
-        const nextLabels = [...labels, item.label ?? String(nodeValue(item))];
-        if (!hasChildren(item)) leaves.push({ path, labels: nextLabels, disabled: item.disabled === true });
-        else if (item.children) walk(item.children, path, nextLabels);
-      }
-    };
-    walk(effectiveOptions, [], []);
-    const term = searchTerm.trim().toLowerCase();
-    return leaves.filter((leaf) => !term || leaf.labels.join(separator).toLowerCase().includes(term));
-  });
+  const searchLeaves = $derived<SearchLeaf[]>(collectCascaderSearchLeaves(effectiveOptions, searchTerm, separator));
 
-  async function handleSelectOption(colIndex: number, option: CascaderOption): Promise<void> {
+  async function handleSelectOption(colIndex: number, option: OptionItem): Promise<void> {
     focusSeq += 1;
     await activateOption(colIndex, option, true);
   }
 
-  function getOptionsForPath(path: (string | number)[]): CascaderOption[] {
-    const result: CascaderOption[] = [];
-    let currentLevel = effectiveOptions;
-    for (const val of path) {
-      const found = currentLevel.find((o) => o.value === val);
-      if (found) {
-        result.push(found);
-        if (!hasChildren(found) || !found.children) break;
-        currentLevel = found.children;
-      } else break;
-    }
-    return result;
+  function getOptionsForPath(path: (string | number)[]): OptionItem[] {
+    return resolveCascaderOptionsForPath(effectiveOptions, path);
   }
 
-  function isOptionDisabled(colIndex: number, option: CascaderOption): boolean {
+  function isOptionDisabled(colIndex: number, option: OptionItem): boolean {
     const ancestors = getOptionsForPath(activePath.slice(0, colIndex));
     return disabled || option.disabled === true || ancestors.length !== colIndex
       || ancestors.some(ancestor => ancestor.disabled);
   }
 
-  function columnParent(colIndex: number): CascaderOption | undefined {
+  function columnParent(colIndex: number): OptionItem | undefined {
     if (colIndex === 0) return undefined;
     return getOptionsForPath(activePath.slice(0, colIndex)).at(-1);
   }
@@ -566,7 +445,7 @@
     if (!open) triggerElement?.focus();
   }
 
-  async function handleOptionKeydown(event: KeyboardEvent, colIndex: number, option: CascaderOption): Promise<void> {
+  async function handleOptionKeydown(event: KeyboardEvent, colIndex: number, option: OptionItem): Promise<void> {
     const column = event.currentTarget as HTMLButtonElement;
     if (!open || isOptionDisabled(colIndex, option) || column.disabled
       || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -724,7 +603,7 @@
                   {#if seg.match}<mark class="svadmin-highlight-mark bg-primary/15 text-primary rounded-xs">{seg.text}</mark>{:else}{seg.text}{/if}
                 {/each}
               </span>
-              {#if value && samePath(value as CascaderPath, leaf.path)}<Check class="h-3.5 w-3.5 text-primary" />{/if}
+              {#if value && samePath(value as PathValue, leaf.path)}<Check class="h-3.5 w-3.5 text-primary" />{/if}
             </button>
           {:else}
             <p class="px-2 py-4 text-center text-xs text-muted-foreground">{i18n.t('common.noData', undefined) ?? 'No data'}</p>

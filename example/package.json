@@ -21,6 +21,7 @@
     "@svadmin/mcp": "workspace:*",
     "@svadmin/surface": "workspace:*",
     "@svadmin/ui": "workspace:*",
+    "@svadmin/ui-enterprise": "workspace:*",
     "@tanstack/svelte-query": "^6.4.5",
     "bits-ui": "^2.22.0",
     "clsx": "^2.1.1",

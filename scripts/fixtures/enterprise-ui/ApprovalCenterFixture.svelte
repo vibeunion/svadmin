@@ -1,6 +1,6 @@
 <script lang="ts">
   import { provideAdminContext, createEnterpriseRequestContext, type ApprovalProvider, type ApprovalRecord, type ApprovalTransition, type DataProvider, type EnterpriseProviderRequestContext } from '@svadmin/core';
-  import ApprovalCenter from '../../../packages/ui/src/components/ApprovalCenter.svelte';
+  import ApprovalCenter from '../../../packages/ui-enterprise/src/components/ApprovalCenter.svelte';
 
   let reads = 0;
   let transitions = 0;

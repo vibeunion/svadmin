@@ -1,10 +1,9 @@
 <script lang="ts">
+  import { AreaChart, DonutChart } from '@svadmin/charts';
   import {
-    AreaChart,
     Badge,
     Button,
     ChartContainer,
-    DonutChart,
     Grid,
     ProCard,
     Progress,

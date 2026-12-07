@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { captureAdminContext, captureAuthSession, IMPORT_LIMITS, invalidImportPreviewFailure, snapshotImportArtifact, snapshotImportTaskResult, useCan, useImport, useResourceContract, useSubmitTask, useTask } from '@svadmin/core';
+  import { captureAdminContext, captureAuthSession, IMPORT_LIMITS, snapshotImportArtifact, snapshotImportTaskResult, useCan, useImport, useResourceContract, useSubmitTask, useTask } from '@svadmin/core';
   import { untrack } from 'svelte';
   import { definedReactiveOptions } from '@svadmin/core/options';
   import { useTranslation } from '@svadmin/core/i18n';
@@ -8,15 +8,23 @@
   import { normalizeTaskStatus, resolveTaskProgress, canCancelTask } from './task-utils.js';
   import TaskStatusBadge from './TaskStatusBadge.svelte';
   import CancelTaskButton from './CancelTaskButton.svelte';
-  import { parseCSV, toCsv } from '@svadmin/core';
   import * as Dialog from './ui/dialog/index.js';
   import { Button } from './ui/button/index.js';
   import { Progress } from './ui/progress/index.js';
   import { Badge } from './ui/badge/index.js';
   import { Upload, ArrowRight, ArrowLeft, AlertCircle, Download, FileSpreadsheet, Loader2, RotateCw } from '@lucide/svelte';
-
-  /** 仅用于标记文件读取或 JSON 语法异常，避免把浏览器原始诊断展示给用户。 */
-  class ImportFileReadError extends Error {}
+  import {
+    ImportFileReadError,
+    buildAutoColumnMapping,
+    downloadImportErrorCsv,
+    evaluateMappedImportRows,
+    firstInvalidMappedImportRow,
+    formatImportFailureMessage,
+    mapImportRecordRow,
+    parseImportFileRecords,
+    readImportFileText,
+    snapshotImportPreviewResult,
+  } from './import-wizard-helpers.js';
 
   interface Props {
     resourceName: string;
@@ -155,60 +163,22 @@
         throw new Error(i18n.t('import.invalidLimits'));
       }
       if (file.size > maxBytes) throw new Error(i18n.t('import.limit'));
-      const text = await readFileText(file);
+      const text = await readImportFileText(file);
       if (!current(origin, token)) return;
       if (text.length > maxBytes) throw new Error(i18n.t('import.limit'));
       const cleanText = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
 
-      if (file.name.toLowerCase().endsWith('.json')) {
-        const json: unknown = parseImportJson(cleanText);
-        if (Array.isArray(json) && json.length > maxRows) throw new Error(i18n.t('import.limit'));
-        if (!Array.isArray(json) || json.length === 0 || json.some((item) => (
-          typeof item !== 'object' || item === null || Array.isArray(item)
-        ))) {
-          throw new Error('The JSON file must contain a non-empty array of records.');
-        }
-        const records = json as Record<string, unknown>[];
-        if (records.length > maxRows) throw new Error(i18n.t('import.limit'));
-        const keys = [...new Set(records.flatMap(item => Object.keys(item)))];
-        if (keys.length === 0) throw new Error('The import file has no columns.');
-        rawHeaders = keys;
-        rawRows = records.map((item) => keys.map((key) => item[key]));
-      } else if (file.name.toLowerCase().endsWith('.csv')) {
-        const rows = parseCSV(cleanText);
-        const firstRow = rows[0];
-        if (!firstRow || firstRow.length === 0 || firstRow.every((cell) => !cell.trim())) {
-          throw new Error('The CSV file has no header row.');
-        }
-        if (firstRow.some(header => !header.trim()) || new Set(firstRow).size !== firstRow.length) {
-          throw new Error('CSV column names must be non-empty and unique.');
-        }
-        const records = rows.slice(1).filter((r: string[]) =>
-          r.some((cell: string) => cell.trim().length > 0));
-        if (records.length === 0) throw new Error('The import file has no records.');
-        if (records.length > maxRows) throw new Error(i18n.t('import.limit'));
-        if (records.some((row) => row.length !== firstRow.length)) {
-          throw new Error('The CSV file contains rows with inconsistent column counts.');
-        }
-        rawHeaders = firstRow;
-        rawRows = records;
-      } else {
-        throw new Error('Only CSV and JSON files are supported.');
-      }
-
+      const parsed = parseImportFileRecords({
+        fileName: file.name,
+        cleanText,
+        maxRows,
+        limitMessage: i18n.t('import.limit'),
+      });
       if (!current(origin, token)) return;
       selectedFile = file;
-      const initialMapping: Record<string, string> = {};
-      for (const h of rawHeaders) {
-        const normalized = h.toLowerCase().trim().replace(/[-_]/g, '');
-        const match = availableFields.find(
-          (f) =>
-            f.key.toLowerCase().replace(/[-_]/g, '') === normalized ||
-            f.label.toLowerCase().replace(/[-_]/g, '') === normalized
-        );
-        initialMapping[h] = match ? match.key : '';
-      }
-      columnMapping = initialMapping;
+      rawHeaders = parsed.headers;
+      rawRows = parsed.rows;
+      columnMapping = buildAutoColumnMapping(parsed.headers, availableFields);
       currentStep = 2;
     } catch (error) {
       if (!current(origin, token)) return;
@@ -216,22 +186,6 @@
         ? i18n.t('import.fileReadFailed')
         : error instanceof Error ? error.message : i18n.t('import.fileReadFailed');
       currentStep = 1;
-    }
-  }
-
-  async function readFileText(file: File): Promise<string> {
-    try {
-      return await file.text();
-    } catch {
-      throw new ImportFileReadError();
-    }
-  }
-
-  function parseImportJson(text: string): unknown {
-    try {
-      return JSON.parse(text);
-    } catch {
-      throw new ImportFileReadError();
     }
   }
 
@@ -243,34 +197,13 @@
   }
 
   function mapRow(row: Record<string, unknown>): Record<string, unknown> {
-    const record: Record<string, unknown> = {};
-    rawHeaders.forEach((header) => {
-      const targetFieldKey = columnMapping[header];
-      if (!targetFieldKey) return;
-      const fieldDef = availableFields.find((f) => f.key === targetFieldKey);
-      let val: unknown = row[header];
-      if (typeof val === 'string') {
-        if (fieldDef?.type === 'number' || fieldDef?.type === 'currency' || fieldDef?.type === 'percent') {
-          const num = val.trim() === '' ? NaN : Number(val);
-          val = val.trim() === '' ? undefined : Number.isFinite(num) ? num : val;
-        } else if (fieldDef?.type === 'boolean') {
-          const normalized = val.trim().toLowerCase();
-          if (['true', '1', 'yes', '是'].includes(normalized)) val = true;
-          else if (['false', '0', 'no', '否'].includes(normalized)) val = false;
-        } else if (fieldDef?.type === 'select' && fieldDef.options && selectedFile?.name.toLowerCase().endsWith('.csv')) {
-          const matches = fieldDef.options.filter(option => String(option.value) === val);
-          const match = matches[0];
-          if (matches.length !== 1 || !match || match.disabled) throw new Error('Invalid import option.');
-          val = match.value;
-        } else if (fieldDef?.type === 'json' && selectedFile?.name.toLowerCase().endsWith('.csv')) {
-          val = JSON.parse(val);
-        }
-      }
-      if (val !== undefined) {
-        Object.defineProperty(record, targetFieldKey, { value: val, enumerable: true });
-      }
+    return mapImportRecordRow({
+      row,
+      rawHeaders,
+      columnMapping,
+      availableFields,
+      isCsvFile: Boolean(selectedFile?.name.toLowerCase().endsWith('.csv')),
     });
-    return record;
   }
 
   function mapSourceRow(source: unknown[]): Record<string, unknown> {
@@ -278,43 +211,15 @@
   }
 
   function snapshotPreviewResult(result: ImportPreviewResult): ImportPreviewResult {
-    const failedRows = result.failedRows.map(failure => Object.freeze({
-      row: failure.row,
-      error: failure.error,
-    }));
-    Object.freeze(failedRows);
-    return Object.freeze({
-      totalRows: result.totalRows,
-      importableRows: result.importableRows,
-      failedRows,
-    });
+    return snapshotImportPreviewResult(result);
   }
 
   function evaluateMappedRows(): ImportPreviewResult {
-    const failedRows: ImportPreviewResult['failedRows'] = [];
-    for (const [index, source] of rawRows.entries()) {
-      try {
-        parseContractCreateInput(binding.resource, mapSourceRow(source));
-      } catch {
-        failedRows.push(invalidImportPreviewFailure(index + 1));
-      }
-    }
-    return snapshotPreviewResult({
-      totalRows: rawRows.length,
-      importableRows: rawRows.length - failedRows.length,
-      failedRows,
-    });
+    return evaluateMappedImportRows(rawRows, binding.resource, mapSourceRow);
   }
 
   function firstInvalidMappedRow(): number | undefined {
-    for (const [index, source] of rawRows.entries()) {
-      try {
-        parseContractCreateInput(binding.resource, mapSourceRow(source));
-      } catch {
-        return index + 1;
-      }
-    }
-    return undefined;
+    return firstInvalidMappedImportRow(rawRows, binding.resource, mapSourceRow);
   }
 
   function validateMappedRows(): string | null {
@@ -480,29 +385,7 @@
 
   /** Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本地化文案。 */
   function importFailureMessage(error: unknown, row?: number): string {
-    let code: unknown;
-    try {
-      if (typeof error === 'object' && error !== null) {
-        code = Object.getOwnPropertyDescriptor(error, 'code')?.value;
-      }
-    } catch { /* 错误对象属于不可信诊断来源。 */ }
-    if (code === 'IMPORT_LIMIT_EXCEEDED') return i18n.t('import.limit');
-    if (code === 'INVALID_RESOURCE_INPUT') {
-      const failedRow = row ?? failureRow(error);
-      if (failedRow !== undefined) return i18n.t('import.invalidRow', { row: failedRow });
-    }
-    return i18n.t('common.operationFailed', { defaultValue: 'Import failed' });
-  }
-
-  function failureRow(error: unknown): number | undefined {
-    try {
-      if (typeof error !== 'object' || error === null) return undefined;
-      const details: unknown = Object.getOwnPropertyDescriptor(error, 'details')?.value;
-      if (typeof details !== 'object' || details === null) return undefined;
-      const row: unknown = Object.getOwnPropertyDescriptor(details, 'row')?.value;
-      return typeof row === 'number' && Number.isSafeInteger(row) && row >= 1 && row <= maxRows
-        ? row : undefined;
-    } catch { return undefined; }
+    return formatImportFailureMessage(error, maxRows, i18n.t, row);
   }
 
   async function retryFailedRows(): Promise<void> {
@@ -552,25 +435,7 @@
   }
 
   function downloadErrors() {
-    if (failedRecords.length === 0 || typeof document === 'undefined') return;
-    const errorRows = failedRecords.map((f) => ({
-      ...f.row,
-      _error_reason: f.error,
-    }));
-    const csvContent = toCsv(errorRows);
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    const safeResourceName = resourceName.replace(/[^A-Za-z0-9._-]+/g, '-')
-      .replace(/^[._-]+/, '').slice(0, 100).replace(/[._-]+$/, '') || 'resource';
-    link.download = `${safeResourceName}-import-errors.csv`;
-    try {
-      link.click();
-    } finally {
-      // 浏览器需要在 click 返回后仍能读取对象 URL，延迟回收避免空下载。
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    }
+    downloadImportErrorCsv(failedRecords, resourceName);
   }
 
   function reset() {

@@ -1,5 +1,0 @@
-{
-  "extends": "../core/tsconfig.contracts.json",
-  "compilerOptions": { "types": ["@types/bun", "svelte"] },
-  "include": ["src/**/*"]
-}

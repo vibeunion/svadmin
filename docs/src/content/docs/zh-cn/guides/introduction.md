@@ -45,19 +45,19 @@ svadmin 原生基于 **Svelte 5 runes** 构建，采用基于 Provider 的架构
 | `@svadmin/supabase` | Supabase 数据 + 认证 + 实时 Provider |
 | `@svadmin/pocketbase` | PocketBase 数据 + 认证 + 实时 Provider |
 | `@svadmin/appwrite` | Appwrite 数据 + 认证 + 实时 Provider |
-| `@svadmin/graphql` | GraphQL 数据 Provider |
+| `@svadmin/refine-adapter/graphql` | GraphQL 数据 Provider |
 | `@svadmin/elysia` | Elysia 数据 Provider（自动类型推断） |
 | `@svadmin/drizzle` | Drizzle ORM 数据 Provider — SQLite、PostgreSQL、MySQL、D1 |
 | `@svadmin/sso` | OIDC/OAuth2 SSO 认证 Provider — Okta、Azure AD、Cognito、Keycloak、Google |
 | `@svadmin/auth-utils` | 认证工具包 — 密码哈希、会话管理、TOTP |
 | `@svadmin/sveltekit` | SvelteKit 集成 |
-| `@svadmin/strapi` | Strapi CMS 数据 Provider |
+| `@svadmin/refine-adapter/strapi` | Strapi CMS 数据 Provider |
 | `@svadmin/directus` | Directus 数据 Provider |
-| `@svadmin/firebase` | Firebase / Firestore 数据 Provider |
-| `@svadmin/hasura` | Hasura GraphQL 数据 Provider |
+| `@svadmin/refine-adapter/firebase` | Firebase / Firestore 数据 Provider |
+| `@svadmin/refine-adapter/hasura` | Hasura GraphQL 数据 Provider |
 | `@svadmin/sanity` | Sanity.io 数据 Provider |
-| `@svadmin/airtable` | Airtable 数据 Provider |
-| `@svadmin/medusa` | Medusa Commerce 数据 Provider |
-| `@svadmin/nestjs-query` | NestJS GraphQL 数据 Provider |
-| `@svadmin/nestjsx-crud` | NestJS CRUD 数据 Provider |
+| `@svadmin/refine-adapter/airtable` | Airtable 数据 Provider |
+| `@svadmin/refine-adapter/medusa` | Medusa Commerce 数据 Provider |
+| `@svadmin/refine-adapter/nestjs-query` | NestJS GraphQL 数据 Provider |
+| `@svadmin/refine-adapter/nestjsx-crud` | NestJS CRUD 数据 Provider |
 | `@svadmin/create` | CLI 脚手架工具 |

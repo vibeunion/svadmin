@@ -22,12 +22,18 @@
     runSvadminDevtoolsCacheAction,
   } from '../devtools-bridge.js';
   import {
-    componentSource,
     filterInspectorRows,
-    redactValueSummary,
     type DevtoolsInspectorRow,
     type DevtoolsTimelineEntry,
   } from '../devtools-inspector.js';
+  import {
+    buildDataProviderSummaries,
+    buildDevtoolsWritebackPayload,
+    buildFrameworkProviderDiagnostics,
+    collectDevtoolsCacheSnapshot,
+    inspectTargetComponentBox,
+    type DevtoolsHoveredBox,
+  } from './devtools-helpers.js';
 
   import TooltipButton from './TooltipButton.svelte';
   import * as Tabs from './ui/tabs/index.js';
@@ -40,7 +46,6 @@
 
   import type {
     DevtoolsCacheDiagnostics,
-    DevtoolsProviderDiagnostic,
     DevtoolsQueryDiagnostic,
   } from '../devtools-bridge.js';
 
@@ -113,15 +118,7 @@
   }
 
   let inspecting = $state(false);
-  let hoveredBox = $state<{
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-    component: string;
-    resource?: string;
-    field?: string;
-  } | null>(null);
+  let hoveredBox = $state<DevtoolsHoveredBox | null>(null);
   let toastMessage = $state<string | null>(null);
 
   function showToast(msg: string) {
@@ -138,30 +135,9 @@
 
   function handleDocumentMouseMove(event: MouseEvent) {
     if (!inspecting) return;
-    const target = event.target as HTMLElement | null;
-    if (!target) return;
-    if (target.closest('.svadmin-devtools-container') || target.closest('[data-svadmin-inspector-overlay]')) return;
-
-    const compEl = target.closest('[data-svadmin-component]') as HTMLElement | null;
-    const fieldEl = target.closest('[data-svadmin-field]') as HTMLElement | null;
-
-    if (compEl || fieldEl) {
-      const el = fieldEl ?? compEl;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const resource = compEl ? compEl.getAttribute('data-svadmin-resource') : null;
-      const field = fieldEl ? fieldEl.getAttribute('data-svadmin-field') : null;
-      const nextHoveredBox: NonNullable<typeof hoveredBox> = {
-        x: rect.left,
-        y: rect.top,
-        width: rect.width,
-        height: rect.height,
-        component: compEl?.getAttribute('data-svadmin-component') ?? 'Component',
-      };
-      if (resource !== null) nextHoveredBox.resource = resource;
-      if (field !== null) nextHoveredBox.field = field;
-      hoveredBox = nextHoveredBox;
-    } else {
+    const nextBox = inspectTargetComponentBox(event.target as HTMLElement | null);
+    if (nextBox) hoveredBox = nextBox;
+    else if (!(event.target as HTMLElement | null)?.closest('.svadmin-devtools-container, [data-svadmin-inspector-overlay]')) {
       hoveredBox = null;
     }
   }
@@ -174,18 +150,7 @@
     event.preventDefault();
     event.stopPropagation();
 
-    const prompt = hoveredBox.field && hoveredBox.resource
-      ? `在 svadmin 中修改资源 '${hoveredBox.resource}' 的 <${hoveredBox.component}> 组件：为字段 '${hoveredBox.field}' 定制显示与交互效果。`
-      : hoveredBox.resource
-      ? `在 svadmin 中定制资源 '${hoveredBox.resource}' 的 <${hoveredBox.component}> 组件。`
-      : `在 svadmin 中定制 <${hoveredBox.component}> 组件。`;
-
-    const patchPayload = {
-      resource: hoveredBox.resource,
-      component: hoveredBox.component,
-      field: hoveredBox.field,
-    };
-    const structuredPrompt = `${prompt}\n\n[SVADMIN_WRITEBACK_PATCH]\n${JSON.stringify(patchPayload, null, 2)}`;
+    const { patchPayload, structuredPrompt } = buildDevtoolsWritebackPayload(hoveredBox);
 
     if (navigator?.clipboard?.writeText) {
       void navigator.clipboard.writeText(structuredPrompt);
@@ -225,89 +190,15 @@
   }
 
   function refreshCacheDiagnostics() {
-    const queries = queryClient.getQueryCache().getAll();
-    const mutations = queryClient.getMutationCache().getAll();
-    const now = Date.now();
-    cacheDiagnostics = {
-      queries: {
-        total: queries.length,
-        fetching: queries.filter((query) => query.state.fetchStatus === 'fetching').length,
-        stale: queries.filter((query) => query.isStale()).length,
-        errors: queries.filter((query) => query.state.status === 'error').length,
-      },
-      mutations: {
-        total: mutations.length,
-        pending: mutations.filter((mutation) => mutation.state.status === 'pending').length,
-        paused: mutations.filter((mutation) => mutation.state.isPaused).length,
-        errors: mutations.filter((mutation) => mutation.state.status === 'error').length,
-      },
-    };
-    safeQueryDiagnostics = queries.flatMap((query) => {
-      const descriptor = parseQueryKey(query.queryKey);
-      if (!descriptor) return [];
-      return [{
-        provider: descriptor.provider,
-        resource: descriptor.kind === 'custom' ? '[custom]' : (descriptor.resource ?? '—'),
-        operation: `${descriptor.kind}:${descriptor.action ?? 'call'}`,
-        status: query.state.fetchStatus === 'fetching' ? 'fetching' : query.state.status,
-        retries: query.state.fetchFailureCount,
-        duration: queryTimings.get(query.queryHash)?.duration === undefined
-          ? '—'
-          : `${queryTimings.get(query.queryHash)?.duration}ms`,
-        cacheAge: query.state.dataUpdatedAt > 0
-          ? `${Math.max(0, Math.floor((now - query.state.dataUpdatedAt) / 1000))}s`
-          : '—',
-        invalidation: query.state.isInvalidated ? 'cache invalidation' : '—',
-      }];
+    const snapshot = collectDevtoolsCacheSnapshot({
+      queries: queryClient.getQueryCache().getAll(),
+      mutations: queryClient.getMutationCache().getAll(),
+      queryTimings,
+      triggers,
     });
-    const queryRows: DevtoolsInspectorRow[] = queries.flatMap((query) => {
-      const descriptor = parseQueryKey(query.queryKey);
-      if (!descriptor) return [];
-      const loose = query as typeof query & {
-        meta?: unknown;
-        options?: { meta?: unknown };
-        observers?: readonly unknown[];
-      };
-      const attribution = componentSource(loose.meta ?? loose.options?.meta, loose.observers?.length ?? 0);
-      const resource = descriptor.kind === 'custom' ? '[custom]' : (descriptor.resource ?? '—');
-      const operation = `${descriptor.kind}:${descriptor.action ?? 'call'}`;
-      return [{
-        id: query.queryHash,
-        kind: 'query' as const,
-        provider: descriptor.provider,
-        resource,
-        operation,
-        status: query.state.fetchStatus === 'fetching' ? 'fetching' : query.state.status,
-        component: attribution.component,
-        trigger: triggers.get(query.queryHash) ?? 'cache',
-        source: attribution.source,
-        requestSummary: redactValueSummary({ operation, resource }),
-        responseSummary: redactValueSummary(query.state.data),
-      }];
-    });
-    const mutationRows: DevtoolsInspectorRow[] = mutations.map((mutation, index) => {
-      const loose = mutation as typeof mutation & {
-        mutationId?: number;
-        options?: { meta?: unknown };
-        state: { status: string; variables?: unknown; data?: unknown };
-      };
-      const attribution = componentSource(loose.options?.meta, 0);
-      const id = `mutation:${loose.mutationId ?? index}`;
-      return {
-        id,
-        kind: 'mutation' as const,
-        provider: 'mutation',
-        resource: '[mutation]',
-        operation: 'mutation',
-        status: loose.state.status,
-        component: attribution.component,
-        trigger: triggers.get(id) ?? 'mutation',
-        source: attribution.source,
-        requestSummary: redactValueSummary(loose.state.variables),
-        responseSummary: redactValueSummary(loose.state.data),
-      };
-    });
-    inspectorRows = [...queryRows, ...mutationRows];
+    cacheDiagnostics = snapshot.cacheDiagnostics;
+    safeQueryDiagnostics = snapshot.safeQueryDiagnostics;
+    inspectorRows = snapshot.inspectorRows;
   }
 
   const filteredInspectorRows = $derived(filterInspectorRows(inspectorRows, {
@@ -384,98 +275,9 @@
     basePath: path,
   }));
 
-  const dataProviders = $derived.by(() => {
-    try {
-      return adminContext.getDataProviderNames().map((name) => {
-        const provider = adminContext.getDataProvider(name);
-        const capabilities = [
-          provider.getMany || provider.createMany || provider.updateMany || provider.deleteMany ? 'bulk' : undefined,
-          provider.custom ? 'custom' : undefined,
-        ].filter((capability): capability is string => Boolean(capability));
-        const resourceCount = resources.filter((resource) =>
-          (resource.provider?.dataProviderName ?? resource.meta?.dataProviderName ?? 'default') === name,
-        ).length;
-        return {
-          name,
-          resourceCount,
-          capabilities: capabilities.length > 0 ? capabilities.join(', ') : 'CRUD',
-        };
-      });
-    } catch {
-      return [];
-    }
-  });
+  const dataProviders = $derived(buildDataProviderSummaries(adminContext));
 
-  const frameworkProviders = $derived.by((): DevtoolsProviderDiagnostic[] => {
-    const access = adminContext.accessControlProvider;
-    const audit = adminContext.auditLogProvider;
-    const notification = adminContext.notificationProvider;
-    const chat = adminContext.chatProvider;
-    const agent = adminContext.agentProvider;
-    const live = adminContext.liveProvider;
-    const task = adminContext.taskProvider;
-    const auth = adminContext.authProvider;
-
-    return [
-      {
-        name: 'Auth',
-        configured: Boolean(auth),
-        capabilities: auth
-          ? [auth.getPermissions ? 'permissions' : undefined, auth.getRoles ? 'roles' : undefined]
-              .filter((capability): capability is string => Boolean(capability))
-              .join(', ') || 'identity'
-          : 'not configured',
-      },
-      {
-        name: 'Access control',
-        configured: Boolean(access),
-        capabilities: access?.options?.buttons?.enableAccessControl ? 'button checks enabled' : access ? 'policy checks' : 'not configured',
-      },
-      {
-        name: 'Live',
-        configured: Boolean(live),
-        capabilities: live
-          ? ['subscribe', live.publish ? 'publish' : undefined, live.unsubscribe ? 'unsubscribe' : undefined]
-              .filter((capability): capability is string => Boolean(capability))
-              .join(', ')
-          : 'not configured',
-      },
-      {
-        name: 'Audit',
-        configured: Boolean(audit),
-        capabilities: audit ? 'create, get' : 'not configured',
-      },
-      {
-        name: 'Notification',
-        configured: Boolean(notification),
-        capabilities: notification ? 'open, close' : 'built-in toast fallback',
-      },
-      {
-        name: 'Chat',
-        configured: Boolean(chat),
-        capabilities: chat ? 'message stream' : 'not configured',
-      },
-      {
-        name: 'Agent',
-        configured: Boolean(agent),
-        capabilities: agent ? `${agent.tools?.length ?? 0} tools (names hidden)` : 'not configured',
-      },
-      {
-        name: 'Task',
-        configured: Boolean(task),
-        capabilities: task
-          ? [task.list ? 'list' : undefined, task.subscribe ? 'subscribe' : undefined, task.retry ? 'retry' : undefined, task.cancel ? 'cancel' : undefined]
-              .filter((capability): capability is string => Boolean(capability))
-              .join(', ') || 'submit, get'
-          : 'not configured',
-      },
-      {
-        name: 'Tenant',
-        configured: Boolean(adminContext.tenant),
-        capabilities: adminContext.tenant ? 'tree scoped (identifier hidden)' : 'not configured',
-      },
-    ];
-  });
+  const frameworkProviders = $derived(buildFrameworkProviderDiagnostics(adminContext));
 
   $effect(() => {
     if (!isDev) return;

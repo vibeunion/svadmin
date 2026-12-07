@@ -115,11 +115,18 @@ export function generateComponentDocs(
   ].join('\n');
 }
 
-function readBarrelExports(relativeEntryPath: string): string[] {
+function readBarrelExports(relativeEntryPath: string, visited = new Set<string>()): string[] {
   const fullPath = resolve(import.meta.dir, '..', relativeEntryPath);
-  if (!existsSync(fullPath)) return [];
+  if (!existsSync(fullPath) || visited.has(fullPath)) return [];
+  visited.add(fullPath);
   const source = readFileSync(fullPath, 'utf8');
   const names = new Set<string>();
+  for (const m of source.matchAll(/export\s+\*\s+from\s+['"](\.[^'"]+)['"]/g)) {
+    const relTarget = m[1].replace(/\.js$/, '.ts');
+    const resolved = resolve(fullPath, '..', relTarget);
+    const nextRel = resolved.slice(resolve(import.meta.dir, '..').length + 1);
+    for (const sym of readBarrelExports(nextRel, visited)) names.add(sym);
+  }
   for (const m of source.matchAll(/export\s+\{\s*default\s+as\s+([A-Z][A-Za-z0-9_]*)/g)) {
     if (m[1]) names.add(m[1]);
   }
@@ -160,9 +167,11 @@ export function generateStarlightCatalog(locale: 'en' | 'zh-CN'): string {
   }
 
   const uiExports = readBarrelExports('packages/ui/src/index.ts');
+  const enterpriseExports = readBarrelExports('packages/ui-enterprise/src/index.ts');
   const chartExports = readBarrelExports('packages/charts/src/index.ts');
   const indexHeading = isZh ? '## 公共包全量导出索引' : '## Public Package Export Index';
   const uiSub = isZh ? `### @svadmin/ui（${uiExports.length} 个组件导出）` : `### @svadmin/ui (${uiExports.length} component exports)`;
+  const entSub = isZh ? `### @svadmin/ui-enterprise（${enterpriseExports.length} 个企业级导出）` : `### @svadmin/ui-enterprise (${enterpriseExports.length} enterprise exports)`;
   const chartsSub = isZh ? `### @svadmin/charts（${chartExports.length} 个图表导出）` : `### @svadmin/charts (${chartExports.length} chart exports)`;
 
   return [
@@ -178,6 +187,10 @@ export function generateStarlightCatalog(locale: 'en' | 'zh-CN'): string {
     uiSub,
     ``,
     uiExports.map((n) => `\`${n}\``).join(' · '),
+    ``,
+    entSub,
+    ``,
+    enterpriseExports.map((n) => `\`${n}\``).join(' · '),
     ``,
     chartsSub,
     ``,

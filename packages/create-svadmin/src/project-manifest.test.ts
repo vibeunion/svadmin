@@ -74,7 +74,7 @@ describe('create-svadmin project manifest', () => {
       authProvider: 'none',
     });
     for (const packageName of [
-      '@svadmin/graphql',
+      '@svadmin/refine-adapter',
       '@refinedev/graphql',
       '@refinedev/core',
       'graphql-request',
@@ -94,6 +94,6 @@ describe('create-svadmin project manifest', () => {
     expect(Object.keys(generated.dependencies).some((name) => name.startsWith('@refinedev/'))).toBe(false);
     expect(Object.keys(generated.dependencies).some((name) => name.startsWith('@svadmin/simple-rest'))).toBe(false);
     expect(Object.keys(generated.dependencies).some((name) => name.startsWith('@svadmin/supabase'))).toBe(false);
-    expect(Object.keys(generated.dependencies).some((name) => name.startsWith('@svadmin/graphql'))).toBe(false);
+    expect(Object.keys(generated.dependencies).some((name) => name.startsWith('@svadmin/refine-adapter'))).toBe(false);
   });
 });

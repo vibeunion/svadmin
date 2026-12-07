@@ -160,6 +160,21 @@ const expectations: PackageExpectation[] = [
     ],
   },
   {
+    directory: 'packages/ui-enterprise',
+    name: '@svadmin/ui-enterprise',
+    requiredFiles: [
+      'dist/index.js',
+      'dist/index.d.ts',
+      'dist/enterprise.css',
+    ],
+    contentAssertions: [
+      {
+        path: 'dist/enterprise.css',
+        excludes: ['@theme', '@source', '@apply', '@import "tailwindcss"'],
+      },
+    ],
+  },
+  {
     directory: 'packages/editor',
     name: '@svadmin/editor',
     requiredFiles: [

@@ -99,21 +99,21 @@ export interface AdminManifestProviderCatalogEntry {
 export const SCAFFOLD_OFFICIAL_PROVIDERS: readonly AdminManifestProviderCatalogEntry[] = [
   { name: 'simple-rest', package: '@svadmin/simple-rest', capabilities: ['data', 'jwt-auth', 'session'], stability: 'stable' },
   { name: 'supabase', package: '@svadmin/supabase', capabilities: ['data', 'auth', 'live', 'storage', 'audit'], stability: 'stable' },
-  { name: 'graphql', package: '@svadmin/graphql', capabilities: ['data', 'graphql'], stability: 'stable' },
+  { name: 'graphql', package: '@svadmin/refine-adapter', capabilities: ['data', 'graphql'], stability: 'stable' },
   { name: 'rest', package: '@svadmin/rest', capabilities: ['data', 'rest', 'custom-endpoints'], stability: 'experimental' },
-  { name: 'airtable', package: '@svadmin/airtable', capabilities: ['data'], stability: 'stable' },
+  { name: 'airtable', package: '@svadmin/refine-adapter', capabilities: ['data'], stability: 'stable' },
   { name: 'appwrite', package: '@svadmin/appwrite', capabilities: ['data', 'auth', 'storage', 'live'], stability: 'stable' },
   { name: 'directus', package: '@svadmin/directus', capabilities: ['data', 'auth'], stability: 'stable' },
   { name: 'drizzle', package: '@svadmin/drizzle', capabilities: ['server-data', 'migrations'], stability: 'stable' },
   { name: 'elysia', package: '@svadmin/elysia', capabilities: ['server-data'], stability: 'stable' },
-  { name: 'firebase', package: '@svadmin/firebase', capabilities: ['data', 'auth', 'storage', 'live'], stability: 'stable' },
-  { name: 'hasura', package: '@svadmin/hasura', capabilities: ['data', 'graphql', 'live'], stability: 'stable' },
-  { name: 'medusa', package: '@svadmin/medusa', capabilities: ['data', 'auth'], stability: 'stable' },
-  { name: 'nestjs-query', package: '@svadmin/nestjs-query', capabilities: ['data', 'graphql'], stability: 'stable' },
-  { name: 'nestjsx-crud', package: '@svadmin/nestjsx-crud', capabilities: ['data'], stability: 'stable' },
+  { name: 'firebase', package: '@svadmin/refine-adapter', capabilities: ['data', 'auth', 'storage', 'live'], stability: 'stable' },
+  { name: 'hasura', package: '@svadmin/refine-adapter', capabilities: ['data', 'graphql', 'live'], stability: 'stable' },
+  { name: 'medusa', package: '@svadmin/refine-adapter', capabilities: ['data', 'auth'], stability: 'stable' },
+  { name: 'nestjs-query', package: '@svadmin/refine-adapter', capabilities: ['data', 'graphql'], stability: 'stable' },
+  { name: 'nestjsx-crud', package: '@svadmin/refine-adapter', capabilities: ['data'], stability: 'stable' },
   { name: 'pocketbase', package: '@svadmin/pocketbase', capabilities: ['data', 'auth', 'storage', 'live'], stability: 'stable' },
   { name: 'sanity', package: '@svadmin/sanity', capabilities: ['data', 'live'], stability: 'stable' },
-  { name: 'strapi', package: '@svadmin/strapi', capabilities: ['data', 'auth'], stability: 'stable' },
+  { name: 'strapi', package: '@svadmin/refine-adapter', capabilities: ['data', 'auth'], stability: 'stable' },
   { name: 'refine-adapter', package: '@svadmin/refine-adapter', capabilities: ['adapter', 'refine-bridge'], stability: 'stable' },
   { name: 'sso', package: '@svadmin/sso', capabilities: ['auth', 'oidc', 'oauth2'], stability: 'stable' },
   { name: 'sveltekit', package: '@svadmin/sveltekit', capabilities: ['router', 'ssr'], stability: 'stable' },
@@ -156,7 +156,7 @@ export const SCAFFOLD_DATA_PROVIDERS: Record<DataProviderChoice, ScaffoldProvide
     capabilities: ['data', 'auth', 'live', 'storage'],
   },
   graphql: {
-    package: '@svadmin/graphql',
+    package: '@svadmin/refine-adapter',
     capabilities: ['data', 'graphql'],
   },
   rest: {
@@ -164,7 +164,7 @@ export const SCAFFOLD_DATA_PROVIDERS: Record<DataProviderChoice, ScaffoldProvide
     capabilities: ['data', 'rest', 'custom-endpoints'],
   },
   airtable: {
-    package: '@svadmin/airtable',
+    package: '@svadmin/refine-adapter',
     capabilities: ['data'],
   },
   appwrite: {
@@ -184,23 +184,23 @@ export const SCAFFOLD_DATA_PROVIDERS: Record<DataProviderChoice, ScaffoldProvide
     capabilities: ['server-data'],
   },
   firebase: {
-    package: '@svadmin/firebase',
+    package: '@svadmin/refine-adapter',
     capabilities: ['data', 'auth', 'storage', 'live'],
   },
   hasura: {
-    package: '@svadmin/hasura',
+    package: '@svadmin/refine-adapter',
     capabilities: ['data', 'graphql', 'live'],
   },
   medusa: {
-    package: '@svadmin/medusa',
+    package: '@svadmin/refine-adapter',
     capabilities: ['data', 'auth'],
   },
   'nestjs-query': {
-    package: '@svadmin/nestjs-query',
+    package: '@svadmin/refine-adapter',
     capabilities: ['data', 'graphql'],
   },
   'nestjsx-crud': {
-    package: '@svadmin/nestjsx-crud',
+    package: '@svadmin/refine-adapter',
     capabilities: ['data'],
   },
   pocketbase: {
@@ -212,7 +212,7 @@ export const SCAFFOLD_DATA_PROVIDERS: Record<DataProviderChoice, ScaffoldProvide
     capabilities: ['data', 'live'],
   },
   strapi: {
-    package: '@svadmin/strapi',
+    package: '@svadmin/refine-adapter',
     capabilities: ['data', 'auth'],
   },
   none: {
@@ -331,14 +331,13 @@ export const SCAFFOLD_UI_COMPONENTS: readonly AdminManifestComponent[] = [
     'ConfigErrorScreen',
     'AppFooter',
     'ResizableGrid',
-    'AreaChart',
-    'ScatterChart',
     'HighlightText',
     'Marquee',
     'MediaPlayer',
     'TopProgressBar',
     'PhoneInput',
   ].map((name) => ({ name, package: '@svadmin/ui', import: '@svadmin/ui' })),
+  ...['AreaChart', 'ScatterChart'].map((name) => ({ name, package: '@svadmin/charts', import: '@svadmin/charts' })),
   // Opt-in adapters over Svelte ecosystem packages; declared as optional peers.
   { name: 'CodeEditor', package: '@svadmin/ui', import: '@svadmin/ui/code-editor' },
   { name: 'CodeEditorPresets', package: '@svadmin/ui', import: '@svadmin/ui/code-editor/presets' },

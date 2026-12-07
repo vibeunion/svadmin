@@ -140,7 +140,49 @@
     "packages/refine-adapter": {
       "release-type": "node",
       "component": "refine-adapter",
-      "changelog-path": "CHANGELOG.md"
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "/packages/create-svadmin/scaffold-manifest.json",
+          "jsonpath": "$.svadmin.dependencyPacks[\"graphql\"][\"@svadmin/refine-adapter\"]"
+        },
+        {
+          "type": "json",
+          "path": "/packages/create-svadmin/scaffold-manifest.json",
+          "jsonpath": "$.svadmin.dependencyPacks[\"airtable\"][\"@svadmin/refine-adapter\"]"
+        },
+        {
+          "type": "json",
+          "path": "/packages/create-svadmin/scaffold-manifest.json",
+          "jsonpath": "$.svadmin.dependencyPacks[\"firebase\"][\"@svadmin/refine-adapter\"]"
+        },
+        {
+          "type": "json",
+          "path": "/packages/create-svadmin/scaffold-manifest.json",
+          "jsonpath": "$.svadmin.dependencyPacks[\"hasura\"][\"@svadmin/refine-adapter\"]"
+        },
+        {
+          "type": "json",
+          "path": "/packages/create-svadmin/scaffold-manifest.json",
+          "jsonpath": "$.svadmin.dependencyPacks[\"medusa\"][\"@svadmin/refine-adapter\"]"
+        },
+        {
+          "type": "json",
+          "path": "/packages/create-svadmin/scaffold-manifest.json",
+          "jsonpath": "$.svadmin.dependencyPacks[\"nestjs-query\"][\"@svadmin/refine-adapter\"]"
+        },
+        {
+          "type": "json",
+          "path": "/packages/create-svadmin/scaffold-manifest.json",
+          "jsonpath": "$.svadmin.dependencyPacks[\"nestjsx-crud\"][\"@svadmin/refine-adapter\"]"
+        },
+        {
+          "type": "json",
+          "path": "/packages/create-svadmin/scaffold-manifest.json",
+          "jsonpath": "$.svadmin.dependencyPacks[\"strapi\"][\"@svadmin/refine-adapter\"]"
+        }
+      ]
     },
     "packages/sso": {
       "release-type": "node",
@@ -188,18 +230,6 @@
       "component": "create-svadmin",
       "changelog-path": "CHANGELOG.md"
     },
-    "packages/airtable": {
-      "release-type": "node",
-      "component": "airtable",
-      "changelog-path": "CHANGELOG.md",
-      "extra-files": [
-        {
-          "type": "json",
-          "path": "/packages/create-svadmin/scaffold-manifest.json",
-          "jsonpath": "$.svadmin.dependencyPacks[\"airtable\"][\"@svadmin/airtable\"]"
-        }
-      ]
-    },
     "packages/appwrite": {
       "release-type": "node",
       "component": "appwrite",
@@ -229,78 +259,6 @@
         }
       ]
     },
-    "packages/firebase": {
-      "release-type": "node",
-      "component": "firebase",
-      "changelog-path": "CHANGELOG.md",
-      "extra-files": [
-        {
-          "type": "json",
-          "path": "/packages/create-svadmin/scaffold-manifest.json",
-          "jsonpath": "$.svadmin.dependencyPacks[\"firebase\"][\"@svadmin/firebase\"]"
-        }
-      ]
-    },
-    "packages/graphql": {
-      "release-type": "node",
-      "component": "graphql",
-      "changelog-path": "CHANGELOG.md",
-      "extra-files": [
-        {
-          "type": "json",
-          "path": "/packages/create-svadmin/scaffold-manifest.json",
-          "jsonpath": "$.svadmin.dependencyPacks[\"graphql\"][\"@svadmin/graphql\"]"
-        }
-      ]
-    },
-    "packages/hasura": {
-      "release-type": "node",
-      "component": "hasura",
-      "changelog-path": "CHANGELOG.md",
-      "extra-files": [
-        {
-          "type": "json",
-          "path": "/packages/create-svadmin/scaffold-manifest.json",
-          "jsonpath": "$.svadmin.dependencyPacks[\"hasura\"][\"@svadmin/hasura\"]"
-        }
-      ]
-    },
-    "packages/medusa": {
-      "release-type": "node",
-      "component": "medusa",
-      "changelog-path": "CHANGELOG.md",
-      "extra-files": [
-        {
-          "type": "json",
-          "path": "/packages/create-svadmin/scaffold-manifest.json",
-          "jsonpath": "$.svadmin.dependencyPacks[\"medusa\"][\"@svadmin/medusa\"]"
-        }
-      ]
-    },
-    "packages/nestjs-query": {
-      "release-type": "node",
-      "component": "nestjs-query",
-      "changelog-path": "CHANGELOG.md",
-      "extra-files": [
-        {
-          "type": "json",
-          "path": "/packages/create-svadmin/scaffold-manifest.json",
-          "jsonpath": "$.svadmin.dependencyPacks[\"nestjs-query\"][\"@svadmin/nestjs-query\"]"
-        }
-      ]
-    },
-    "packages/nestjsx-crud": {
-      "release-type": "node",
-      "component": "nestjsx-crud",
-      "changelog-path": "CHANGELOG.md",
-      "extra-files": [
-        {
-          "type": "json",
-          "path": "/packages/create-svadmin/scaffold-manifest.json",
-          "jsonpath": "$.svadmin.dependencyPacks[\"nestjsx-crud\"][\"@svadmin/nestjsx-crud\"]"
-        }
-      ]
-    },
     "packages/sanity": {
       "release-type": "node",
       "component": "sanity",
@@ -310,18 +268,6 @@
           "type": "json",
           "path": "/packages/create-svadmin/scaffold-manifest.json",
           "jsonpath": "$.svadmin.dependencyPacks[\"sanity\"][\"@svadmin/sanity\"]"
-        }
-      ]
-    },
-    "packages/strapi": {
-      "release-type": "node",
-      "component": "strapi",
-      "changelog-path": "CHANGELOG.md",
-      "extra-files": [
-        {
-          "type": "json",
-          "path": "/packages/create-svadmin/scaffold-manifest.json",
-          "jsonpath": "$.svadmin.dependencyPacks[\"strapi\"][\"@svadmin/strapi\"]"
         }
       ]
     },
@@ -343,11 +289,6 @@
     "packages/surface": {
       "release-type": "node",
       "component": "surface",
-      "changelog-path": "CHANGELOG.md"
-    },
-    "packages/strapi-graphql": {
-      "release-type": "node",
-      "component": "strapi-graphql",
       "changelog-path": "CHANGELOG.md"
     },
     "packages/clerk": {
@@ -458,6 +399,11 @@
     "packages/qdrant": {
       "release-type": "node",
       "component": "qdrant",
+      "changelog-path": "CHANGELOG.md"
+    },
+    "packages/ui-enterprise": {
+      "release-type": "node",
+      "component": "ui-enterprise",
       "changelog-path": "CHANGELOG.md"
     }
   },

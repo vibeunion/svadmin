@@ -35,7 +35,7 @@ interface WorkspaceManifests {
   ui: PackageManifest;
   simpleRest: PackageManifest;
   supabase: PackageManifest;
-  graphql: PackageManifest;
+  refineAdapter: PackageManifest;
 }
 
 interface CompatibilityContext {
@@ -59,21 +59,21 @@ export interface CompatibilityCheckOptions {
 const workspaceProviderByChoice = {
   'simple-rest': '@svadmin/simple-rest',
   supabase: '@svadmin/supabase',
-  graphql: '@svadmin/graphql',
+  graphql: '@svadmin/refine-adapter',
   rest: '@svadmin/rest',
-  airtable: '@svadmin/airtable',
+  airtable: '@svadmin/refine-adapter',
   appwrite: '@svadmin/appwrite',
   directus: '@svadmin/directus',
   drizzle: '@svadmin/drizzle',
   elysia: '@svadmin/elysia',
-  firebase: '@svadmin/firebase',
-  hasura: '@svadmin/hasura',
-  medusa: '@svadmin/medusa',
-  'nestjs-query': '@svadmin/nestjs-query',
-  'nestjsx-crud': '@svadmin/nestjsx-crud',
+  firebase: '@svadmin/refine-adapter',
+  hasura: '@svadmin/refine-adapter',
+  medusa: '@svadmin/refine-adapter',
+  'nestjs-query': '@svadmin/refine-adapter',
+  'nestjsx-crud': '@svadmin/refine-adapter',
   pocketbase: '@svadmin/pocketbase',
   sanity: '@svadmin/sanity',
-  strapi: '@svadmin/strapi',
+  strapi: '@svadmin/refine-adapter',
   none: null,
 } as const;
 
@@ -230,17 +230,17 @@ function generateProjects(repositoryRoot: string, scaffoldManifestPath?: string)
 
 async function loadCompatibilityContext(repositoryRoot: string): Promise<CompatibilityContext> {
   const packagePath = (directory: string) => join(repositoryRoot, 'packages', directory, 'package.json');
-  const [core, aiElements, ui, simpleRest, supabase, graphql, rootManifest, exampleManifest] = await Promise.all([
+  const [core, aiElements, ui, simpleRest, supabase, refineAdapter, rootManifest, exampleManifest] = await Promise.all([
     readPackageManifest(packagePath('core')),
     readPackageManifest(packagePath('ai-elements')),
     readPackageManifest(packagePath('ui')),
     readPackageManifest(packagePath('simple-rest')),
     readPackageManifest(packagePath('supabase')),
-    readPackageManifest(packagePath('graphql')),
+    readPackageManifest(packagePath('refine-adapter')),
     readPackageManifest(join(repositoryRoot, 'package.json')),
     readPackageManifest(join(repositoryRoot, 'example', 'package.json')),
   ]);
-  const workspacePackages = [core, aiElements, ui, simpleRest, supabase, graphql];
+  const workspacePackages = [core, aiElements, ui, simpleRest, supabase, refineAdapter];
   const providerDirectories = new Set(
     Object.values(workspaceProviderByChoice)
       .filter((name) => name !== null)
@@ -264,7 +264,7 @@ async function loadCompatibilityContext(repositoryRoot: string): Promise<Compati
       ui,
       simpleRest,
       supabase,
-      graphql,
+      refineAdapter,
     },
   };
 }
@@ -376,19 +376,19 @@ function graphqlDependencyIssues(
   project: GeneratedProject,
   workspace: WorkspaceManifests,
 ): string[] {
-  if (project.manifest.dependencies['@svadmin/graphql'] === undefined) return [];
+  if (project.dataProvider !== 'graphql') return [];
   return compactIssues([
     exactDependencyIssue({
       label: project.label,
       dependencies: project.manifest.dependencies,
       packageName: '@refinedev/graphql',
-      expectedVersion: workspace.graphql.peerDependencies['@refinedev/graphql'],
+      expectedVersion: workspace.refineAdapter.peerDependencies['@refinedev/graphql'],
     }),
     exactDependencyIssue({
       label: project.label,
       dependencies: project.manifest.dependencies,
       packageName: 'graphql-request',
-      expectedVersion: workspace.graphql.dependencies['graphql-request'],
+      expectedVersion: workspace.refineAdapter.peerDependencies['graphql-request'],
     }),
   ]);
 }

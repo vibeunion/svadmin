@@ -771,8 +771,18 @@ export function buildClassHookAudit(
 ): ClassHookAudit {
   const liteDirectory = resolve(repositoryRoot, 'packages/lite/src/components');
   const uiDirectory = resolve(repositoryRoot, 'packages/ui/src/components');
+  const enterpriseDirectory = resolve(repositoryRoot, 'packages/ui-enterprise/src/components');
+  const chartsDirectory = resolve(repositoryRoot, 'packages/charts/src/components');
   const liteIndex = componentIndex(liteDirectory);
-  const uiIndex = componentIndex(uiDirectory);
+  const uiIndex = new Map<string, string[]>();
+  for (const dir of [uiDirectory, enterpriseDirectory, chartsDirectory]) {
+    if (!existsSync(dir)) continue;
+    for (const [basenameKey, paths] of componentIndex(dir)) {
+      const merged = uiIndex.get(basenameKey) ?? [];
+      merged.push(...paths);
+      uiIndex.set(basenameKey, merged);
+    }
+  }
 
   let reviewedCount = 0;
   let referenceHookCount = 0;

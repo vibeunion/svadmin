@@ -10,7 +10,7 @@ description: 从历史 any 边界迁移到 unknown、具体类型和显式泛型
 ## 影响范围
 
 - 动态 Provider 初始化参数从 `any[]` 改为 `unknown[]`。
-- `@svadmin/graphql` 的 `GraphQLDataProviderOptions` 不再等同于 `any`，改为
+- `@svadmin/refine-adapter/graphql` 的 `GraphQLDataProviderOptions` 不再等同于 `any`，改为
   `unknown`。
 - Firebase、Hasura 等外部 SDK 或 Provider 入口参数改为 `unknown`，需要在宿主代码中先
   完成类型收窄。

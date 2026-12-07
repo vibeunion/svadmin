@@ -4,6 +4,7 @@ import path from 'node:path';
 import { requireValue } from '../../test-assertions';
 
 const screenshots = 'test-results/enterprise/screenshots';
+const outputRoot = path.resolve(import.meta.dirname, '../../../output');
 test('RolesSettings separates loading, failure and retry from actual permission grants', async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -249,8 +250,8 @@ test('Company profile retries reads and saves without losing the draft', async (
   await expect(page.getByTestId('company-saved')).toHaveText('null');
   await expect(page.getByTestId('company-writes')).toHaveText('1');
   await expect(page.locator('body')).not.toContainText('PRIVATE_COMPANY_SAVE_FIXTURE');
-  await mkdir('../../../output/playwright/company-profile', { recursive: true });
-  await company.screenshot({ path: `../../../output/playwright/company-profile/${testInfo.project.name}-save-failed.png` });
+  await mkdir(`${outputRoot}/playwright/company-profile`, { recursive: true });
+  await company.screenshot({ path: `${outputRoot}/playwright/company-profile/${testInfo.project.name}-save-failed.png` });
   await company.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(company.getByRole('status')).toHaveText('Organization saved');
   await expect(company.getByRole('alert')).toHaveCount(0);
@@ -307,8 +308,8 @@ test('Member directory retries reads and invitations without leaking provider er
   await expect(page.getByTestId('member-last-attempt')).toHaveText('new.member@example.com');
   await expect(page.getByTestId('member-invites')).toHaveText('1');
   await expect(page.locator('body')).not.toContainText('PRIVATE_MEMBER_INVITE_FIXTURE');
-  await mkdir('../../../output/playwright/member-directory', { recursive: true });
-  await member.screenshot({ path: `../../../output/playwright/member-directory/${testInfo.project.name}-invite-failed.png` });
+  await mkdir(`${outputRoot}/playwright/member-directory`, { recursive: true });
+  await member.screenshot({ path: `${outputRoot}/playwright/member-directory/${testInfo.project.name}-invite-failed.png` });
   await member.getByRole('button', { name: 'Send Invite', exact: true }).click();
   await expect(member.getByRole('status')).toHaveText('Invitation submitted');
   await expect(member.getByRole('alert')).toHaveCount(0);
@@ -383,8 +384,8 @@ test('Approval center retries reads and preserves a failed action for retry', as
   await expect(page.getByTestId('approval-transitions')).toHaveText('1');
   await expect(dialog.getByRole('textbox', { name: 'Comment', exact: true })).toHaveValue('Checked invoice');
   const firstAttempt = await page.getByTestId('approval-transition').innerText();
-  await mkdir('../../../output/playwright/approval-center', { recursive: true });
-  await page.screenshot({ path: `../../../output/playwright/approval-center/${testInfo.project.name}-action-failed.png`, fullPage: true });
+  await mkdir(`${outputRoot}/playwright/approval-center`, { recursive: true });
+  await page.screenshot({ path: `${outputRoot}/playwright/approval-center/${testInfo.project.name}-action-failed.png`, fullPage: true });
   await dialog.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(page.getByTestId('approval-transitions')).toHaveText('2');
   await expect(center.getByText('approved', { exact: true })).toBeVisible();
@@ -1704,9 +1705,9 @@ test(`conditional schema fields hide safely and require correction when restored
   await expectValidAssociations();
   await expect(page.getByTestId('form-submissions')).toHaveText('1');
   await expect(page.getByTestId('form-result')).toHaveText(JSON.stringify(hiddenPayload));
-  await mkdir('../../../output/playwright/schema-conditional', { recursive: true });
+  await mkdir(`${outputRoot}/playwright/schema-conditional`, { recursive: true });
   await page.getByRole('region', { name: 'Schema form', exact: true }).screenshot({
-    path: `../../../output/playwright/schema-conditional/${testInfo.project.name}-${kind}-restored-error.png`,
+    path: `${outputRoot}/playwright/schema-conditional/${testInfo.project.name}-${kind}-restored-error.png`,
   });
   await amount.fill('12');
   await form.getByRole('button', { name: 'Submit', exact: true }).click();
@@ -1890,8 +1891,8 @@ test('task title remains keyboard reachable with the actions column hidden', asy
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('task-selections')).toHaveText('2');
   await expect(page.getByTestId('task-form-submitted')).toHaveText('false');
-  await mkdir('../../../output/playwright/task-list', { recursive: true });
-  await task.screenshot({ path: `../../../output/playwright/task-list/${testInfo.project.name}.png` });
+  await mkdir(`${outputRoot}/playwright/task-list`, { recursive: true });
+  await task.screenshot({ path: `${outputRoot}/playwright/task-list/${testInfo.project.name}.png` });
 });
 
 test('task table remains inspectable through horizontal scrolling on narrow screens', async ({ page }, testInfo) => {
@@ -1919,8 +1920,8 @@ test('task table remains inspectable through horizontal scrolling on narrow scre
   }
   await details.click();
   await expect(page.getByTestId('task-selections')).toHaveText('1');
-  await mkdir('../../../output/playwright/task-list', { recursive: true });
-  await task.screenshot({ path: `../../../output/playwright/task-list/${testInfo.project.name}-scrolled.png` });
+  await mkdir(`${outputRoot}/playwright/task-list`, { recursive: true });
+  await task.screenshot({ path: `${outputRoot}/playwright/task-list/${testInfo.project.name}-scrolled.png` });
 });
 
 test('task action failures are visible, sanitized, and retryable', async ({ page }, testInfo) => {
@@ -1928,7 +1929,7 @@ test('task action failures are visible, sanitized, and retryable', async ({ page
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   const task = page.getByRole('region', { name: 'Task list' });
-  await mkdir('../../../output/playwright/task-list', { recursive: true });
+  await mkdir(`${outputRoot}/playwright/task-list`, { recursive: true });
   await task.getByTestId('fail-task-cancel').click();
   await task.getByRole('button', { name: 'Cancel', exact: true }).click();
   const alert = task.getByRole('alert');
@@ -1943,7 +1944,7 @@ test('task action failures are visible, sanitized, and retryable', async ({ page
   await expect(alert).toHaveAttribute('id', requireValue(describedBy));
   await alert.scrollIntoViewIfNeeded();
   await expect(alert).toBeVisible();
-  await task.screenshot({ path: `../../../output/playwright/task-list/${testInfo.project.name}-action-failed.png` });
+  await task.screenshot({ path: `${outputRoot}/playwright/task-list/${testInfo.project.name}-action-failed.png` });
   const alertBounds = await alert.boundingBox();
   const taskBounds = await task.boundingBox();
   expect(alertBounds).not.toBeNull();
@@ -1959,7 +1960,7 @@ test('task action failures are visible, sanitized, and retryable', async ({ page
   await expect(task.getByTestId('task-cancellations')).toHaveText('1');
   await expect(task.getByTestId('task-selections')).toHaveText('0');
   await expect(task.getByTestId('task-form-submitted')).toHaveText('false');
-  await task.screenshot({ path: `../../../output/playwright/task-list/${testInfo.project.name}-action-recovered.png` });
+  await task.screenshot({ path: `${outputRoot}/playwright/task-list/${testInfo.project.name}-action-recovered.png` });
   expect(errors).toEqual([]);
 });
 
@@ -1968,7 +1969,7 @@ test('task retry failures are visible, sanitized, and recoverable', async ({ pag
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   const task = page.getByRole('region', { name: 'Task list' });
-  await mkdir('../../../output/playwright/task-list', { recursive: true });
+  await mkdir(`${outputRoot}/playwright/task-list`, { recursive: true });
   await task.getByTestId('show-retry-task').click();
   const retryRow = task.getByRole('row').filter({ hasText: 'Retry report' });
   const retry = retryRow.getByRole('button', { name: 'Retry', exact: true });
@@ -1996,14 +1997,14 @@ test('task retry failures are visible, sanitized, and recoverable', async ({ pag
     expect(alertBounds.x + alertBounds.width).toBeLessThanOrEqual(tableBounds.x + tableBounds.width + 1);
     expect(alertBounds.y + alertBounds.height).toBeLessThanOrEqual(tableBounds.y + tableBounds.height + 1);
   }
-  await task.screenshot({ path: `../../../output/playwright/task-list/${testInfo.project.name}-retry-failed.png` });
+  await task.screenshot({ path: `${outputRoot}/playwright/task-list/${testInfo.project.name}-retry-failed.png` });
   await retry.click();
   await expect(alert).toBeHidden();
   await expect(retry).not.toHaveAttribute('aria-describedby');
   await expect(task.getByTestId('task-retries')).toHaveText('1');
   await expect(task.getByTestId('task-selections')).toHaveText('0');
   await expect(task.getByTestId('task-form-submitted')).toHaveText('false');
-  await task.screenshot({ path: `../../../output/playwright/task-list/${testInfo.project.name}-retry-recovered.png` });
+  await task.screenshot({ path: `${outputRoot}/playwright/task-list/${testInfo.project.name}-retry-recovered.png` });
   expect(errors).toEqual([]);
 });
 test('enterprise connection tests share a pending lock and recover after failure', async ({ page }, testInfo) => {
@@ -2021,8 +2022,8 @@ test('enterprise connection tests share a pending lock and recover after failure
   await expect(settings.getByRole('button', { name: 'Testing…', exact: true })).toBeDisabled();
   await expect(tests.nth(0)).toBeDisabled();
   await expect(tests.nth(1)).toBeDisabled();
-  await mkdir('../../../output/playwright/enterprise-settings', { recursive: true });
-  await page.screenshot({ path: `../../../output/playwright/enterprise-settings/${testInfo.project.name}-pending.png`, fullPage: true });
+  await mkdir(`${outputRoot}/playwright/enterprise-settings`, { recursive: true });
+  await page.screenshot({ path: `${outputRoot}/playwright/enterprise-settings/${testInfo.project.name}-pending.png`, fullPage: true });
   await controls.getByRole('button', { name: 'Fail test', exact: true }).click();
   await expect(controls.getByRole('status')).toHaveText('Operation failed');
   await expect(tests).toHaveCount(3);
@@ -2034,7 +2035,7 @@ test('enterprise connection tests share a pending lock and recover after failure
   await controls.getByRole('button', { name: 'Complete test', exact: true }).click();
   await expect(controls.getByRole('status')).toHaveText('Identity provider connection succeeded');
   for (const button of await tests.all()) await expect(button).toBeEnabled();
-  await page.screenshot({ path: `../../../output/playwright/enterprise-settings/${testInfo.project.name}-recovered.png`, fullPage: true });
+  await page.screenshot({ path: `${outputRoot}/playwright/enterprise-settings/${testInfo.project.name}-recovered.png`, fullPage: true });
   expect(errors).toEqual([]);
 });
 
@@ -2075,8 +2076,8 @@ test('enterprise settings retries reads and preserves policy and organization dr
   await expect(controls.getByTestId('organization-saves')).toHaveText('1');
   await expect(controls.getByTestId('saved-organization')).toHaveText('null');
   await expect(page.locator('body')).not.toContainText('PRIVATE_ENTERPRISE_ORGANIZATION_FIXTURE');
-  await mkdir('../../../output/playwright/enterprise-settings', { recursive: true });
-  await page.screenshot({ path: `../../../output/playwright/enterprise-settings/${testInfo.project.name}-save-failed.png`, fullPage: true });
+  await mkdir(`${outputRoot}/playwright/enterprise-settings`, { recursive: true });
+  await page.screenshot({ path: `${outputRoot}/playwright/enterprise-settings/${testInfo.project.name}-save-failed.png`, fullPage: true });
   await organizationSave.click();
   await expect(controls.getByRole('status')).toHaveText('Organization saved');
   await expect(organization).toHaveValue('Northwind Operations');
@@ -2092,7 +2093,7 @@ test('API settings preserve creation drafts and revoked records on failure', asy
   await page.goto('/?view=api');
   const api = page.getByTestId('api-page');
   const controls = page.getByRole('complementary', { name: 'Fixture controls' });
-  await mkdir('../../../output/playwright/api-settings', { recursive: true });
+  await mkdir(`${outputRoot}/playwright/api-settings`, { recursive: true });
   await expect(api.getByText('Existing key')).toBeVisible();
   await api.getByPlaceholder('CI deployment token').fill('Automation key');
   await controls.getByRole('button', { name: 'Fail next create', exact: true }).click();
@@ -2100,7 +2101,7 @@ test('API settings preserve creation drafts and revoked records on failure', asy
   await expect(controls.getByRole('status')).toHaveText('Operation failed');
   await expect(api.getByPlaceholder('CI deployment token')).toHaveValue('Automation key');
   await expect(page.locator('body')).not.toContainText('PRIVATE_API_CREATE_FIXTURE');
-  await page.screenshot({ path: `../../../output/playwright/api-settings/${testInfo.project.name}-create-failed.png`, fullPage: true });
+  await page.screenshot({ path: `${outputRoot}/playwright/api-settings/${testInfo.project.name}-create-failed.png`, fullPage: true });
   await api.getByRole('button', { name: 'Generate Token', exact: true }).click();
   await expect(api.locator('input[readonly]')).toHaveValue('sv_live_one_time_secret');
 
@@ -2111,12 +2112,12 @@ test('API settings preserve creation drafts and revoked records on failure', asy
   await expect(controls.getByRole('status')).toHaveText('Operation failed');
   await expect(existingKey).toBeVisible();
   await expect(page.locator('body')).not.toContainText('PRIVATE_API_REVOKE_FIXTURE');
-  await page.screenshot({ path: `../../../output/playwright/api-settings/${testInfo.project.name}-revoke-failed.png`, fullPage: true });
+  await page.screenshot({ path: `${outputRoot}/playwright/api-settings/${testInfo.project.name}-revoke-failed.png`, fullPage: true });
   await api.getByRole('button', { name: 'Delete Existing key', exact: true }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(existingKey).toBeHidden();
-  await mkdir('../../../output/playwright/api-settings', { recursive: true });
-  await api.screenshot({ path: `../../../output/playwright/api-settings/${testInfo.project.name}-recovered.png` });
+  await mkdir(`${outputRoot}/playwright/api-settings`, { recursive: true });
+  await api.screenshot({ path: `${outputRoot}/playwright/api-settings/${testInfo.project.name}-recovered.png` });
   expect(errors).toEqual([]);
 });
 
@@ -2125,20 +2126,20 @@ test('API settings retry restores the primary content after a read failure', asy
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/?view=api&fail-load');
   const api = page.getByTestId('api-page');
-  await mkdir('../../../output/playwright/api-settings', { recursive: true });
+  await mkdir(`${outputRoot}/playwright/api-settings`, { recursive: true });
   await expect(api.getByRole('alert')).toContainText('Operation failed');
   await expect(api.getByRole('alert')).toHaveCount(1);
   await expect(page.locator('body')).not.toContainText('PRIVATE_API_READ_FIXTURE');
   await expect(api).not.toContainText('Existing key');
   await expect(api.getByRole('button', { name: 'Add Webhook', exact: true })).toHaveCount(0);
   await expect(api.getByRole('button', { name: 'Retry', exact: true })).toBeVisible();
-  await page.screenshot({ path: `../../../output/playwright/api-settings/${testInfo.project.name}-read-failed.png`, fullPage: true });
+  await page.screenshot({ path: `${outputRoot}/playwright/api-settings/${testInfo.project.name}-read-failed.png`, fullPage: true });
   await api.getByRole('button', { name: 'Retry', exact: true }).click();
   await expect(api.getByText('Existing key')).toBeVisible();
   await expect(api.getByRole('alert')).toHaveCount(0);
   await expect(api.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(0);
-  await mkdir('../../../output/playwright/api-settings', { recursive: true });
-  await api.screenshot({ path: `../../../output/playwright/api-settings/${testInfo.project.name}-load-recovered.png` });
+  await mkdir(`${outputRoot}/playwright/api-settings`, { recursive: true });
+  await api.screenshot({ path: `${outputRoot}/playwright/api-settings/${testInfo.project.name}-load-recovered.png` });
   expect(errors).toEqual([]);
 });
 
@@ -2148,7 +2149,7 @@ test('Security settings preserve password input and sessions across failures', a
   await page.goto('/?view=security');
   const security = page.getByTestId('security-page');
   const controls = page.getByRole('complementary', { name: 'Fixture controls' });
-  await mkdir('../../../output/playwright/security-settings', { recursive: true });
+  await mkdir(`${outputRoot}/playwright/security-settings`, { recursive: true });
   await expect(security.getByText('Windows - Edge')).toBeVisible();
   await security.getByLabel('Current Password').fill('old-password');
   await security.getByLabel('New Password').fill('New-password-123');
@@ -2161,7 +2162,7 @@ test('Security settings preserve password input and sessions across failures', a
   await expect(security.getByLabel('Confirm Password')).toHaveValue('New-password-123');
   await expect(controls.getByRole('status')).toHaveText('');
   await expect(page.locator('body')).not.toContainText('PRIVATE_SECURITY_PASSWORD_FIXTURE');
-  await page.screenshot({ path: `../../../output/playwright/security-settings/${testInfo.project.name}-password-failed.png`, fullPage: true });
+  await page.screenshot({ path: `${outputRoot}/playwright/security-settings/${testInfo.project.name}-password-failed.png`, fullPage: true });
   await security.getByRole('button', { name: 'Update Password', exact: true }).click();
   await expect(controls.getByRole('status')).toHaveText('Password updated successfully');
   await expect(security.getByLabel('Current Password')).toHaveValue('');
@@ -2181,14 +2182,14 @@ test('Security settings preserve password input and sessions across failures', a
   await expect(controls.getByTestId('revoke-calls')).toHaveText('1');
   await expect(security.getByText('Windows - Edge')).toBeVisible();
   await expect(page.locator('body')).not.toContainText('PRIVATE_SECURITY_REVOKE_FIXTURE');
-  await page.screenshot({ path: `../../../output/playwright/security-settings/${testInfo.project.name}-revoke-failed.png`, fullPage: true });
+  await page.screenshot({ path: `${outputRoot}/playwright/security-settings/${testInfo.project.name}-revoke-failed.png`, fullPage: true });
   await revoke.click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(security.getByText('Windows - Edge')).toBeHidden();
   await expect(security.getByText('macOS - Safari')).toBeVisible();
   await expect(controls.getByTestId('revoke-calls')).toHaveText('2');
-  await mkdir('../../../output/playwright/security-settings', { recursive: true });
-  await security.screenshot({ path: `../../../output/playwright/security-settings/${testInfo.project.name}-recovered.png` });
+  await mkdir(`${outputRoot}/playwright/security-settings`, { recursive: true });
+  await security.screenshot({ path: `${outputRoot}/playwright/security-settings/${testInfo.project.name}-recovered.png` });
   expect(errors).toEqual([]);
 });
 
@@ -2204,8 +2205,8 @@ test('Security settings retry restores sessions after a read failure', async ({ 
   await expect(page.locator('body')).not.toContainText('PRIVATE_SECURITY_READ_FIXTURE');
   await expect(security).not.toContainText('Windows - Edge');
   await expect(security.getByRole('button', { name: 'Retry', exact: true })).toBeVisible();
-  await mkdir('../../../output/playwright/security-settings', { recursive: true });
-  await page.screenshot({ path: `../../../output/playwright/security-settings/${testInfo.project.name}-read-failed.png`, fullPage: true });
+  await mkdir(`${outputRoot}/playwright/security-settings`, { recursive: true });
+  await page.screenshot({ path: `${outputRoot}/playwright/security-settings/${testInfo.project.name}-read-failed.png`, fullPage: true });
   await security.getByRole('button', { name: 'Retry', exact: true }).click();
   await expect(security.getByText('Windows - Edge')).toBeVisible();
   await expect(security.getByRole('switch')).toBeEnabled();
@@ -2218,7 +2219,7 @@ test('Security settings retry restores sessions after a read failure', async ({ 
 test('Profile and MFA: profile failures preserve drafts and allow recovery', async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await mkdir('../../../output/playwright/profile-mfa', { recursive: true });
+  await mkdir(`${outputRoot}/playwright/profile-mfa`, { recursive: true });
   await page.goto('/?view=profile');
   const profile = page.getByTestId('profile-page');
   const controls = page.getByRole('complementary', { name: 'Fixture controls' });
@@ -2230,7 +2231,7 @@ test('Profile and MFA: profile failures preserve drafts and allow recovery', asy
   await expect(profile.getByText('Operation failed')).toBeVisible();
   await expect(profile.getByLabel('Name')).toHaveValue('Ada Byron Lovelace');
   await expect(page.locator('body')).not.toContainText('PRIVATE_PROFILE_FIXTURE');
-  await profile.screenshot({ path: `../../../output/playwright/profile-mfa/${testInfo.project.name}-profile-failed.png` });
+  await profile.screenshot({ path: `${outputRoot}/playwright/profile-mfa/${testInfo.project.name}-profile-failed.png` });
   await profile.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(profile.getByText('Ada Byron Lovelace')).toBeVisible();
   await expect(profile.getByText('Operation failed')).toHaveCount(0);
@@ -2245,20 +2246,20 @@ test('Profile and MFA: profile failures preserve drafts and allow recovery', asy
   await expect(profile.getByLabel('New Password', { exact: true })).toHaveValue('New-password-123');
   await expect(profile.getByLabel('Confirm Password')).toHaveValue('New-password-123');
   await expect(page.locator('body')).not.toContainText('PRIVATE_PASSWORD_FIXTURE');
-  await profile.screenshot({ path: `../../../output/playwright/profile-mfa/${testInfo.project.name}-password-failed.png` });
+  await profile.screenshot({ path: `${outputRoot}/playwright/profile-mfa/${testInfo.project.name}-password-failed.png` });
   await profile.getByRole('button', { name: 'Update Password', exact: true }).click();
   await expect(profile.getByLabel('Current Password')).toHaveValue('');
   await expect(profile.getByLabel('New Password', { exact: true })).toHaveValue('');
   await expect(profile.getByLabel('Confirm Password')).toHaveValue('');
-  await mkdir('../../../output/playwright/profile-mfa', { recursive: true });
-  await profile.screenshot({ path: `../../../output/playwright/profile-mfa/${testInfo.project.name}-profile-recovered.png` });
+  await mkdir(`${outputRoot}/playwright/profile-mfa`, { recursive: true });
+  await profile.screenshot({ path: `${outputRoot}/playwright/profile-mfa/${testInfo.project.name}-profile-recovered.png` });
   expect(errors).toEqual([]);
 });
 
 test('Profile and MFA: enrollment failures preserve codes without revealing recovery data', async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await mkdir('../../../output/playwright/profile-mfa', { recursive: true });
+  await mkdir(`${outputRoot}/playwright/profile-mfa`, { recursive: true });
   await page.goto('/?view=mfa');
   const mfa = page.getByTestId('mfa-page');
   const mfaControls = page.getByRole('complementary', { name: 'Fixture controls' });
@@ -2270,7 +2271,7 @@ test('Profile and MFA: enrollment failures preserve codes without revealing reco
   await expect(mfa).not.toContainText('recovery-2');
   await expect(mfa).not.toContainText('recovery-1');
   await expect(mfa.locator('code')).toHaveCount(0);
-  await mfa.screenshot({ path: `../../../output/playwright/profile-mfa/${testInfo.project.name}-begin-failed.png` });
+  await mfa.screenshot({ path: `${outputRoot}/playwright/profile-mfa/${testInfo.project.name}-begin-failed.png` });
   await mfa.getByRole('button', { name: 'Two-Factor Authentication Setup', exact: true }).click();
   await expect(mfa.getByText('JBSWY3DPEHPK3PXP')).toBeVisible();
   await mfa.getByLabel('Enter Verification Code').fill('123456');
@@ -2282,14 +2283,14 @@ test('Profile and MFA: enrollment failures preserve codes without revealing reco
   await expect(mfa.getByLabel('Enter Verification Code')).toHaveValue('123456');
   await expect(page.locator('body')).not.toContainText('PRIVATE_MFA_VERIFY_FIXTURE');
   await expect(mfa).not.toContainText('recovery-1');
-  await mfa.screenshot({ path: `../../../output/playwright/profile-mfa/${testInfo.project.name}-verify-failed.png` });
+  await mfa.screenshot({ path: `${outputRoot}/playwright/profile-mfa/${testInfo.project.name}-verify-failed.png` });
   await mfa.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(mfa.getByRole('status')).toContainText('Two-factor authentication is enabled');
   await expect(mfa).toContainText('recovery-1');
   await expect(mfa).toContainText('recovery-2');
   await expect(mfa.getByRole('alert')).toHaveCount(0);
   await expect(mfa.locator('code')).toHaveCount(0);
-  await mkdir('../../../output/playwright/profile-mfa', { recursive: true });
+  await mkdir(`${outputRoot}/playwright/profile-mfa`, { recursive: true });
   expect(errors).toEqual([]);
 });
 
@@ -2324,8 +2325,8 @@ for (const view of ['profile', 'security', 'mfa'] as const) {
     const target = view === 'profile' ? 'Name' : view === 'security' ? 'Current Password' : 'Enter Verification Code';
     await instances.nth(1).getByLabel(target, { exact: true }).fill(view === 'mfa' ? '123456' : 'Second instance');
     await expect(instances.nth(0).getByLabel(target, { exact: true })).toHaveValue(view === 'profile' ? 'Ada Lovelace' : '');
-    await mkdir('../../../output/playwright/auth-field-identity', { recursive: true });
-    await instances.nth(1).screenshot({ path: `../../../output/playwright/auth-field-identity/${testInfo.project.name}-${view}.png` });
+    await mkdir(`${outputRoot}/playwright/auth-field-identity`, { recursive: true });
+    await instances.nth(1).screenshot({ path: `${outputRoot}/playwright/auth-field-identity/${testInfo.project.name}-${view}.png` });
     expect(errors).toEqual([]);
   });
 }
@@ -2343,8 +2344,8 @@ test('Notification settings keep one error owner and preserve save drafts', asyn
   await expect(notifications.getByRole('switch')).toHaveCount(0);
   await expect(notifications.getByText('Security Alerts')).toHaveCount(0);
   await expect(page.locator('body')).not.toContainText('PRIVATE_NOTIFICATION_READ_FIXTURE');
-  await mkdir('../../../output/playwright/notifications', { recursive: true });
-  await page.screenshot({ path: `../../../output/playwright/notifications/${testInfo.project.name}-read-failed.png`, fullPage: true });
+  await mkdir(`${outputRoot}/playwright/notifications`, { recursive: true });
+  await page.screenshot({ path: `${outputRoot}/playwright/notifications/${testInfo.project.name}-read-failed.png`, fullPage: true });
   await notifications.getByRole('button', { name: 'Retry', exact: true }).click();
   const email = notifications.locator('section').filter({ has: page.getByRole('heading', { name: 'Email Notifications', exact: true }) });
   const security = email.getByRole('switch', { name: 'Security Alerts', exact: true });
@@ -2359,7 +2360,7 @@ test('Notification settings keep one error owner and preserve save drafts', asyn
   await expect(controls.getByRole('status')).toHaveText('');
   await expect(controls.getByTestId('saved-preferences')).toHaveText('null');
   await expect(page.locator('body')).not.toContainText('PRIVATE_NOTIFICATION_SAVE_FIXTURE');
-  await page.screenshot({ path: `../../../output/playwright/notifications/${testInfo.project.name}-save-failed.png`, fullPage: true });
+  await page.screenshot({ path: `${outputRoot}/playwright/notifications/${testInfo.project.name}-save-failed.png`, fullPage: true });
   await notifications.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(controls.getByRole('status')).toHaveText('Updated successfully');
   await expect(controls.getByTestId('saved-preferences')).toHaveText(JSON.stringify({
@@ -2369,7 +2370,7 @@ test('Notification settings keep one error owner and preserve save drafts', asyn
   }));
   await expect(security).not.toBeChecked();
   await expect(notifications.getByText('Operation failed')).toHaveCount(0);
-  await page.screenshot({ path: `../../../output/playwright/notifications/${testInfo.project.name}-recovered.png`, fullPage: true });
+  await page.screenshot({ path: `${outputRoot}/playwright/notifications/${testInfo.project.name}-recovered.png`, fullPage: true });
   expect(errors).toEqual([]);
 });
 

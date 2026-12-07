@@ -73,6 +73,7 @@
 | `@svadmin/devtools-contract` | JSON-safe DevTools trace, diagnostic, event, and redaction contracts |
 | `@svadmin/devtools`     | Headless diagnostics core: collector, provider/resource/route/permission diagnostics |
 | `@svadmin/ui`            | Pre-built admin components / 预构建管理组件（shadcn-svelte） |
+| `@svadmin/ui-enterprise` | Vertical enterprise UI suites (workflows, governance, BI, ops) / 企业级垂直业务套件 |
 | `@svadmin/create`        | CLI scaffolding tool / CLI 脚手架工具                        |
 | `@svadmin/refine-adapter`| Bridge any @refinedev/* data provider to svadmin / 桥接 Refine 生态数据源 |
 | `@svadmin/rest`         | Generic REST data provider bridging @refinedev/rest |
@@ -101,18 +102,18 @@
 | `@svadmin/drizzle`      | Drizzle ORM (SQLite, PostgreSQL, MySQL, D1)  |
 | `@svadmin/pocketbase`   | PocketBase (data + auth + live)              |
 | `@svadmin/appwrite`     | Appwrite (data + auth + live)                |
-| `@svadmin/graphql`      | GraphQL                                      |
+| `@svadmin/refine-adapter/graphql`      | GraphQL                                      |
 | `@svadmin/elysia`       | Elysia (auto type inference via Eden Treaty) |
-| `@svadmin/strapi`       | Strapi CMS (REST)                            |
-| `@svadmin/strapi-graphql` | Strapi GraphQL                             |
+| `@svadmin/refine-adapter/strapi`       | Strapi CMS (REST)                            |
+| `@svadmin/refine-adapter/strapi-graphql` | Strapi GraphQL                             |
 | `@svadmin/directus`     | Directus                                     |
-| `@svadmin/firebase`     | Firebase / Firestore                         |
-| `@svadmin/hasura`       | Hasura GraphQL                               |
+| `@svadmin/refine-adapter/firebase`     | Firebase / Firestore                         |
+| `@svadmin/refine-adapter/hasura`       | Hasura GraphQL                               |
 | `@svadmin/sanity`       | Sanity.io                                    |
-| `@svadmin/airtable`     | Airtable                                     |
-| `@svadmin/medusa`       | Medusa Commerce                              |
-| `@svadmin/nestjs-query` | NestJS GraphQL                               |
-| `@svadmin/nestjsx-crud` | NestJS CRUD                                  |
+| `@svadmin/refine-adapter/airtable`     | Airtable                                     |
+| `@svadmin/refine-adapter/medusa`       | Medusa Commerce                              |
+| `@svadmin/refine-adapter/nestjs-query` | NestJS GraphQL                               |
+| `@svadmin/refine-adapter/nestjsx-crud` | NestJS CRUD                                  |
 | `@svadmin/elasticsearch`| Full-text search and document provider       |
 | `@svadmin/pusher`       | Realtime event provider                     |
 | `@svadmin/ably`         | Ably Pub/Sub realtime event provider        |

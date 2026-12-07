@@ -16,7 +16,7 @@ Angular 的工作台治理：CLI、workspace、官方库体系、稳定 public A
 | 应用层 | `@svadmin/app` | `defineAdminConfig`、插件契约、`resolveAdminConfig`、运行时绑定、AI manifest |
 | UI 层 | `@svadmin/ui`、`@svadmin/lite` | Admin Shell、表格、表单、字段、页面 Recipe |
 | 路由/SSR | `@svadmin/sveltekit` | SvelteKit 路由、SSR 与 server 边界 |
-| Provider | `@svadmin/supabase`、`@svadmin/simple-rest`、`@svadmin/graphql` 等 | 数据、认证、实时、存储、迁移能力 |
+| Provider | `@svadmin/supabase`、`@svadmin/simple-rest`、`@svadmin/refine-adapter/graphql` 等 | 数据、认证、实时、存储、迁移能力 |
 | 工具链 | `@svadmin/create` | `init` / `add` / `generate` / `doctor` / `upgrade` / `migrate` / `eject` |
 | DevTools | `@svadmin/devtools-contract` | 查询追踪、Provider 诊断、权限诊断、资源与路由可视化 |
 

@@ -1,13 +1,11 @@
 <script lang="ts">
+  import { AreaChart, GaugeChart, HeatmapChart } from '@svadmin/charts';
   import {
-    AreaChart,
     Badge,
     Button,
     ChartContainer,
     DescriptionList,
-    GaugeChart,
     Grid,
-    HeatmapChart,
     MonitorTemplate,
     ProCard,
     toast,

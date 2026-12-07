@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import IpAccessRuleEditor, { type IpAccessRule } from '../../../packages/ui/src/components/IpAccessRuleEditor.svelte';
-  import IpWhitelistDrawer from '../../../packages/ui/src/components/IpWhitelistDrawer.svelte';
+  import IpAccessRuleEditor, { type IpAccessRule } from '../../../packages/ui-enterprise/src/components/IpAccessRuleEditor.svelte';
+  import IpWhitelistDrawer from '../../../packages/ui-enterprise/src/components/IpWhitelistDrawer.svelte';
   import { Button } from '../../../packages/ui/src/components/ui/button/index.js';
   import ShieldCheck from '@lucide/svelte/icons/shield-check';
   const currentClientIp = '203.0.113.195';

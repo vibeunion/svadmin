@@ -1,6 +1,7 @@
 @layer reset, theme, base, tokens, recipes, components, utilities;
 
 @import "@svadmin/ui/app.css";
+@import "@svadmin/ui-enterprise/enterprise.css";
 @import "../styles/compatibility.css";
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);

@@ -22,6 +22,7 @@
         "eslint": "^10.15.0",
         "eslint-plugin-svelte": "^3.24.1",
         "globals": "^17.14.0",
+        "graphql": "^16.15.0",
         "husky": "^9.1.7",
         "storybook": "10.6.8",
         "svelte-check": "^4.7.8",
@@ -58,6 +59,7 @@
         "@svadmin/mcp": "workspace:*",
         "@svadmin/surface": "workspace:*",
         "@svadmin/ui": "workspace:*",
+        "@svadmin/ui-enterprise": "workspace:*",
         "@tanstack/svelte-query": "^6.4.5",
         "bits-ui": "^2.22.0",
         "clsx": "^2.1.1",
@@ -133,21 +135,6 @@
       },
       "optionalPeers": [
         "svelte",
-      ],
-    },
-    "packages/airtable": {
-      "name": "@svadmin/airtable",
-      "version": "0.12.43",
-      "dependencies": {
-        "@svadmin/refine-adapter": "workspace:*",
-      },
-      "peerDependencies": {
-        "@refinedev/airtable": "^5.0.1",
-        "@svadmin/core": "workspace:*",
-      },
-      "optionalPeers": [
-        "@refinedev/airtable",
-        "@svadmin/core",
       ],
     },
     "packages/app": {
@@ -450,19 +437,6 @@
         "elysia",
       ],
     },
-    "packages/firebase": {
-      "name": "@svadmin/firebase",
-      "version": "0.12.43",
-      "dependencies": {
-        "@svadmin/refine-adapter": "workspace:*",
-      },
-      "peerDependencies": {
-        "@svadmin/core": "workspace:*",
-      },
-      "optionalPeers": [
-        "@svadmin/core",
-      ],
-    },
     "packages/flow": {
       "name": "@svadmin/flow",
       "version": "0.7.3",
@@ -484,39 +458,6 @@
       },
       "optionalPeers": [
         "svelte",
-      ],
-    },
-    "packages/graphql": {
-      "name": "@svadmin/graphql",
-      "version": "0.12.43",
-      "dependencies": {
-        "@svadmin/refine-adapter": "workspace:*",
-        "graphql-request": "^7.4.0",
-      },
-      "peerDependencies": {
-        "@refinedev/graphql": "^8.0.1",
-        "@svadmin/core": "workspace:*",
-      },
-      "optionalPeers": [
-        "@refinedev/graphql",
-        "@svadmin/core",
-      ],
-    },
-    "packages/hasura": {
-      "name": "@svadmin/hasura",
-      "version": "0.12.43",
-      "dependencies": {
-        "@svadmin/refine-adapter": "workspace:*",
-      },
-      "peerDependencies": {
-        "@refinedev/hasura": "^7.0.1",
-        "@svadmin/core": "workspace:*",
-        "graphql-request": "^7.4.0",
-      },
-      "optionalPeers": [
-        "@refinedev/hasura",
-        "@svadmin/core",
-        "graphql-request",
       ],
     },
     "packages/jsonapi": {
@@ -579,57 +520,12 @@
         "@svadmin/devtools",
       ],
     },
-    "packages/medusa": {
-      "name": "@svadmin/medusa",
-      "version": "0.12.43",
-      "dependencies": {
-        "@svadmin/refine-adapter": "workspace:*",
-      },
-      "peerDependencies": {
-        "@refinedev/medusa": "^4.0.1",
-        "@svadmin/core": "workspace:*",
-      },
-      "optionalPeers": [
-        "@refinedev/medusa",
-        "@svadmin/core",
-      ],
-    },
     "packages/meilisearch": {
       "name": "@svadmin/meilisearch",
       "version": "0.3.12",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
-    },
-    "packages/nestjs-query": {
-      "name": "@svadmin/nestjs-query",
-      "version": "0.12.43",
-      "dependencies": {
-        "@svadmin/refine-adapter": "workspace:*",
-      },
-      "peerDependencies": {
-        "@refinedev/nestjs-query": "^2.0.1",
-        "@svadmin/core": "workspace:*",
-      },
-      "optionalPeers": [
-        "@refinedev/nestjs-query",
-        "@svadmin/core",
-      ],
-    },
-    "packages/nestjsx-crud": {
-      "name": "@svadmin/nestjsx-crud",
-      "version": "0.12.43",
-      "dependencies": {
-        "@svadmin/refine-adapter": "workspace:*",
-      },
-      "peerDependencies": {
-        "@refinedev/nestjsx-crud": "^6.0.1",
-        "@svadmin/core": "workspace:*",
-      },
-      "optionalPeers": [
-        "@refinedev/nestjsx-crud",
-        "@svadmin/core",
-      ],
     },
     "packages/openfga": {
       "name": "@svadmin/openfga",
@@ -681,10 +577,28 @@
       "name": "@svadmin/refine-adapter",
       "version": "0.15.22",
       "peerDependencies": {
+        "@refinedev/airtable": "^5.0.1",
+        "@refinedev/graphql": "^8.0.1",
+        "@refinedev/hasura": "^7.0.1",
+        "@refinedev/medusa": "^4.0.1",
+        "@refinedev/nestjs-query": "^2.0.1",
+        "@refinedev/nestjsx-crud": "^6.0.1",
+        "@refinedev/strapi-graphql": "^6.0.5",
+        "@refinedev/strapi-v4": "^7.0.1",
         "@svadmin/core": "workspace:*",
+        "graphql-request": "^7.4.0",
       },
       "optionalPeers": [
+        "@refinedev/airtable",
+        "@refinedev/graphql",
+        "@refinedev/hasura",
+        "@refinedev/medusa",
+        "@refinedev/nestjs-query",
+        "@refinedev/nestjsx-crud",
+        "@refinedev/strapi-graphql",
+        "@refinedev/strapi-v4",
         "@svadmin/core",
+        "graphql-request",
       ],
     },
     "packages/rest": {
@@ -770,36 +684,6 @@
         "@svadmin/core": "workspace:*",
       },
     },
-    "packages/strapi": {
-      "name": "@svadmin/strapi",
-      "version": "0.12.43",
-      "dependencies": {
-        "@svadmin/refine-adapter": "workspace:*",
-      },
-      "peerDependencies": {
-        "@refinedev/strapi-v4": "^7.0.1",
-        "@svadmin/core": "workspace:*",
-      },
-      "optionalPeers": [
-        "@refinedev/strapi-v4",
-        "@svadmin/core",
-      ],
-    },
-    "packages/strapi-graphql": {
-      "name": "@svadmin/strapi-graphql",
-      "version": "0.2.26",
-      "dependencies": {
-        "@svadmin/refine-adapter": "workspace:*",
-      },
-      "peerDependencies": {
-        "@refinedev/strapi-graphql": "^6.0.5",
-        "@svadmin/core": "workspace:*",
-      },
-      "optionalPeers": [
-        "@refinedev/strapi-graphql",
-        "@svadmin/core",
-      ],
-    },
     "packages/supabase": {
       "name": "@svadmin/supabase",
       "version": "0.22.25",
@@ -832,6 +716,7 @@
       "name": "@svadmin/surface",
       "version": "0.22.21",
       "dependencies": {
+        "@svadmin/charts": "^0.2.3",
         "typebox": "^1.4.6",
       },
       "devDependencies": {
@@ -895,6 +780,7 @@
         "@codemirror/lang-sql": "^6.10.0",
         "@happy-dom/global-registrator": "^21.0.4",
         "@svadmin/ai-elements": "workspace:*",
+        "@svadmin/charts": "workspace:*",
         "@svar-ui/svelte-core": "^2.6.2",
         "@svar-ui/svelte-filemanager": "^2.6.0",
         "@sveltejs/vite-plugin-svelte": "^7.3.1",
@@ -961,6 +847,33 @@
         "vidstack",
       ],
     },
+    "packages/ui-enterprise": {
+      "name": "@svadmin/ui-enterprise",
+      "version": "0.1.0",
+      "dependencies": {
+        "@lucide/svelte": "^1.71.0",
+        "clsx": "^2.1.1",
+      },
+      "devDependencies": {
+        "@happy-dom/global-registrator": "^21.0.4",
+        "@svadmin/core": "workspace:*",
+        "@svadmin/ui": "workspace:*",
+        "@sveltejs/vite-plugin-svelte": "^7.3.1",
+        "@tailwindcss/cli": "4.3.5",
+        "@testing-library/dom": "^10.4.2",
+        "@testing-library/svelte": "^5.4.2",
+        "@testing-library/user-event": "^14.6.9",
+        "happy-dom": "^21.0.4",
+        "svelte": "5.59.1",
+        "tailwindcss": "4.3.5",
+        "vitest": "^5.1.0",
+      },
+      "peerDependencies": {
+        "@svadmin/core": ">=0.84.0 <0.86.0",
+        "@svadmin/ui": ">=0.140.0 <0.142.0",
+        "svelte": "^5.59.1",
+      },
+    },
     "packages/webhooks": {
       "name": "@svadmin/webhooks",
       "version": "0.2.12",
@@ -996,7 +909,6 @@
     "body-parser": "2.4.0",
     "brace-expansion": "5.0.12",
     "braces": "3.0.3",
-    "browserslist": "4.29.5",
     "cross-spawn": "7.1.2",
     "decode-uri-component": "0.5.1",
     "deepmerge": "4.3.1",
@@ -1033,7 +945,6 @@
     "svelte": "5.59.1",
     "svelte-toolbelt": "0.10.7",
     "svgo": "4.1.0",
-    "ts-deepmerge": "8.0.0",
     "undici": "8.12.4",
     "vite": "8.3.7",
     "vitest": "5.1.0",
@@ -1320,8 +1231,6 @@
     "@fortawesome/free-regular-svg-icons": ["@fortawesome/free-regular-svg-icons@7.3.1", "https://registry.npmmirror.com/@fortawesome/free-regular-svg-icons/-/free-regular-svg-icons-7.3.1.tgz", { "dependencies": { "@fortawesome/fontawesome-common-types": "7.3.1" } }, "sha512-q1EsmL7Q8DDnkRBUjSvrxbq7c9oVwwVjCn/xa5apKmdp65YSgzUg2y0Ltnd5aDbT6GdAQQdXql5Ha90ArqIReQ=="],
 
     "@fortawesome/free-solid-svg-icons": ["@fortawesome/free-solid-svg-icons@7.3.1", "https://registry.npmmirror.com/@fortawesome/free-solid-svg-icons/-/free-solid-svg-icons-7.3.1.tgz", { "dependencies": { "@fortawesome/fontawesome-common-types": "7.3.1" } }, "sha512-v0BLa0eqg7ubvVWeNSHVBs8fWH/GJicERZoJaxJ3FE/lj67VSqzoMg9pzfZVOfLMX10y0pGwQAuxoRVVH2patg=="],
-
-    "@graphql-typed-document-node/core": ["@graphql-typed-document-node/core@3.2.0", "https://registry.npmmirror.com/@graphql-typed-document-node/core/-/core-3.2.0.tgz", { "peerDependencies": { "graphql": "^0.8.0 || ^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0" } }, "sha512-mB9oAsNCm9aM3/SOv4YtBMqZbYj10R7dkq8byBqxGY/ncFwhf2oQzMV+LCRlWoDSEBJ3COiR1yeDvMtsoOsuFQ=="],
 
     "@happy-dom/global-registrator": ["@happy-dom/global-registrator@21.0.4", "https://registry.npmmirror.com/@happy-dom/global-registrator/-/global-registrator-21.0.4.tgz", { "dependencies": { "@types/node": ">=20.0.0", "happy-dom": "^21.0.4" } }, "sha512-Bbr0hW9hhDhBf3Jp0EyDlkCbFgbr0z2jd3BMKYOYW+fOkPM4Nx195GMXyCtRCGEgoNn6i09FabXrSkNFm2ONzg=="],
 
@@ -1699,8 +1608,6 @@
 
     "@svadmin/ai-elements": ["@svadmin/ai-elements@workspace:packages/ai-elements"],
 
-    "@svadmin/airtable": ["@svadmin/airtable@workspace:packages/airtable"],
-
     "@svadmin/app": ["@svadmin/app@workspace:packages/app"],
 
     "@svadmin/appwrite": ["@svadmin/appwrite@workspace:packages/appwrite"],
@@ -1741,13 +1648,7 @@
 
     "@svadmin/elysia": ["@svadmin/elysia@workspace:packages/elysia"],
 
-    "@svadmin/firebase": ["@svadmin/firebase@workspace:packages/firebase"],
-
     "@svadmin/flow": ["@svadmin/flow@workspace:packages/flow"],
-
-    "@svadmin/graphql": ["@svadmin/graphql@workspace:packages/graphql"],
-
-    "@svadmin/hasura": ["@svadmin/hasura@workspace:packages/hasura"],
 
     "@svadmin/jsonapi": ["@svadmin/jsonapi@workspace:packages/jsonapi"],
 
@@ -1759,13 +1660,7 @@
 
     "@svadmin/mcp": ["@svadmin/mcp@workspace:packages/mcp"],
 
-    "@svadmin/medusa": ["@svadmin/medusa@workspace:packages/medusa"],
-
     "@svadmin/meilisearch": ["@svadmin/meilisearch@workspace:packages/meilisearch"],
-
-    "@svadmin/nestjs-query": ["@svadmin/nestjs-query@workspace:packages/nestjs-query"],
-
-    "@svadmin/nestjsx-crud": ["@svadmin/nestjsx-crud@workspace:packages/nestjsx-crud"],
 
     "@svadmin/openfga": ["@svadmin/openfga@workspace:packages/openfga"],
 
@@ -1793,10 +1688,6 @@
 
     "@svadmin/storage": ["@svadmin/storage@workspace:packages/storage"],
 
-    "@svadmin/strapi": ["@svadmin/strapi@workspace:packages/strapi"],
-
-    "@svadmin/strapi-graphql": ["@svadmin/strapi-graphql@workspace:packages/strapi-graphql"],
-
     "@svadmin/supabase": ["@svadmin/supabase@workspace:packages/supabase"],
 
     "@svadmin/surface": ["@svadmin/surface@workspace:packages/surface"],
@@ -1806,6 +1697,8 @@
     "@svadmin/typesense": ["@svadmin/typesense@workspace:packages/typesense"],
 
     "@svadmin/ui": ["@svadmin/ui@workspace:packages/ui"],
+
+    "@svadmin/ui-enterprise": ["@svadmin/ui-enterprise@workspace:packages/ui-enterprise"],
 
     "@svadmin/webhooks": ["@svadmin/webhooks@workspace:packages/webhooks"],
 
@@ -2860,8 +2753,6 @@
     "graceful-fs": ["graceful-fs@4.2.11", "https://registry.npmmirror.com/graceful-fs/-/graceful-fs-4.2.11.tgz", {}, "sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ=="],
 
     "graphql": ["graphql@16.15.0", "https://registry.npmmirror.com/graphql/-/graphql-16.15.0.tgz", {}, "sha512-32kz9FecohDiC/tgcViwnRXM7HFBVTPiW7pHO+DikKOI5KjhU/jNULOReXsrFqt2WAYbE9xFXsTffJw6iTO8qw=="],
-
-    "graphql-request": ["graphql-request@7.4.0", "https://registry.npmmirror.com/graphql-request/-/graphql-request-7.4.0.tgz", { "dependencies": { "@graphql-typed-document-node/core": "^3.2.0" }, "peerDependencies": { "graphql": "14 - 16" } }, "sha512-xfr+zFb/QYbs4l4ty0dltqiXIp07U6sl+tOKAb0t50/EnQek6CVVBLjETXi+FghElytvgaAWtIOt3EV7zLzIAQ=="],
 
     "h3": ["h3@2.0.8", "https://registry.npmmirror.com/h3/-/h3-2.0.8.tgz", { "dependencies": { "rou3": "^1.0.0", "srvx": "^1.0.6" }, "peerDependencies": { "crossws": "^0.4.12", "ocache": ">=0.3.0" }, "optionalPeers": ["crossws", "ocache"], "bin": { "h3": "./bin/h3.mjs" } }, "sha512-ENuKlF9kC6E6PrvY1PUyE0qkrnnPTIt2/v48uyEEfTVfgoiqBCE0uwwf++2XrWwT1gxjQBDLQ8PAsmZVniKvTw=="],
 

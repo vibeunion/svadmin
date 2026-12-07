@@ -1,3 +1,7 @@
+<script module lang="ts">
+  export type { TreeSelectOption } from './tree-select-utils.js';
+</script>
+
 <script lang="ts">
   import { SvelteMap, SvelteSet } from 'svelte/reactivity';
   import { onDestroy, tick, untrack } from 'svelte';
@@ -7,56 +11,40 @@
   import { Input } from './ui/input/index.js';
   import { Badge } from './ui/badge/index.js';
   import { useTranslation } from '@svadmin/core/i18n';
-  import { useComponentConfig, type ControlVariant } from './ConfigProvider.svelte';
+  import { useComponentConfig } from './ConfigProvider.svelte';
   import { splitHighlightSegments } from './text-highlight.js';
-  import { filterTreeNodes, expandSelectedTreeLeaves, resolveTreeCheckedValue, remapTreeFieldNames, type CheckedStrategy, type TreeFieldNames } from './tree-utils.js';
-
-  export interface TreeSelectOption {
-    value?: string | number;
-    key?: string | number;
-    label?: string;
-    title?: string;
-    children?: TreeSelectOption[];
-    hasChildren?: boolean;
-    disabled?: boolean;
-    expanded?: boolean;
-    [key: string]: unknown;
-  }
+  import { filterTreeNodes, expandSelectedTreeLeaves, remapTreeFieldNames } from './tree-utils.js';
+  import {
+    buildTreeOptionMap,
+    collectDisabledTreeValues,
+    computeTreeMultipleSelectionNext,
+    computeTreeVirtualWindow,
+    flattenVisibleTreeNodes,
+    focusTreeSelectElement,
+    hasTreeChildren as hasChildren,
+    hasUnloadedTreeDescendants as hasUnloadedDescendants,
+    isTreeNodePartiallySelectedHelper,
+    isTreeNodeSelectedHelper,
+    normalizeTreeNodes,
+    optionKey,
+    ownerTreeItemElement as ownerTreeItem,
+    pruneStaleTreeLoads,
+    routeTreeSelectKeydown,
+    runEnsureTreeChildren,
+    runTreeSubtreeSelectionLoad,
+    selectableTreeLeaves as selectableLeaves,
+    subtreeLacksTreeLoadCapability,
+    treeSelectKey as treeKey,
+    treeSelectNodeId,
+    updateTreeOptionsChildren as updateOptionsChildren,
+    type NormalizedTreeSelectOption,
+    type TreeSelectOption as SelectOption,
+    type TreeChildLoad as ChildLoad,
+    type TreeSelectProps as Props,
+    type TreeSelectionAttempt as SelectionAttempt,
+  } from './tree-select-utils.js';
 
   const i18n = useTranslation();
-
-  interface Props {
-    id?: string | undefined;
-    ariaLabel?: string | undefined;
-    describedby?: string | undefined;
-    invalid?: boolean | undefined;
-    options?: TreeSelectOption[] | undefined;
-    treeData?: TreeSelectOption[] | undefined;
-    data?: TreeSelectOption[] | undefined;
-    value?: string | number | (string | number)[] | undefined;
-    multiple?: boolean | undefined;
-    maxTagCount?: number | undefined;
-    checkStrictly?: boolean | undefined;
-    onSearch?: ((query: string) => void) | undefined;
-    placeholder?: string | undefined;
-    searchable?: boolean | undefined;
-    showSearch?: boolean | undefined;
-    onlyLeafSelectable?: boolean | undefined;
-    disabled?: boolean | undefined;
-    showCheckedStrategy?: CheckedStrategy | undefined;
-    allowClear?: boolean | undefined;
-    loadChildren?: ((node: TreeSelectOption) => Promise<TreeSelectOption[]>) | undefined;
-    virtualized?: boolean | undefined;
-    itemHeight?: number | undefined;
-    viewportHeight?: number | undefined;
-    size?: 'mini' | 'small' | 'default' | 'large' | undefined;
-    variant?: ControlVariant | undefined;
-    fieldNames?: TreeFieldNames | undefined;
-    class?: string | undefined;
-    defaultValue?: string | number | (string | number)[] | undefined;
-    onchange?: (value: string | number | (string | number)[] | undefined) => void;
-    onChange?: (value: string | number | (string | number)[] | undefined) => void;
-  }
 
   let {
     id,
@@ -105,40 +93,7 @@
   const variant = $derived(variantProp ?? config.variant ?? 'outlined');
   const effectiveSearchable = $derived(showSearch ?? searchable);
 
-  /** 归一化后 value / label 一定存在，渲染层按这个类型收窄。 */
-  type NormalizedTreeSelectOption = TreeSelectOption & {
-    value: string | number;
-    label: string;
-    children?: NormalizedTreeSelectOption[] | undefined;
-  };
-
-  /** 归一化后的键：宿主可以用 value 或 key，缺省退化为空串。 */
-  function optionKey(option: TreeSelectOption): string | number {
-    return option.value ?? option.key ?? '';
-  }
-
-  function normalizeTreeNodes(nodes: TreeSelectOption[]): NormalizedTreeSelectOption[] {
-    let changed = false;
-    const next = nodes.map((node) => {
-      const needsVal = node.value === undefined && node.key !== undefined;
-      const needsLab = node.label === undefined && node.title !== undefined;
-      const children = node.children ? normalizeTreeNodes(node.children) : undefined;
-      if (needsVal || needsLab || (children !== undefined && children !== node.children)) {
-        changed = true;
-        const nextChildren = children ?? node.children;
-        return {
-          ...node,
-          value: node.value ?? node.key ?? '',
-          label: node.label ?? node.title ?? String(optionKey(node) ?? node.key ?? ''),
-          ...(nextChildren === undefined ? {} : { children: nextChildren }),
-        };
-      }
-      return node as NormalizedTreeSelectOption;
-    });
-    return (changed ? next : nodes) as NormalizedTreeSelectOption[];
-  }
-
-  const rawInputOptions = $derived(remapTreeFieldNames((treeData ?? data ?? options) as Record<string, unknown>[], fieldNames) as TreeSelectOption[]);
+  const rawInputOptions = $derived(remapTreeFieldNames((treeData ?? data ?? options) as Record<string, unknown>[], fieldNames) as SelectOption[]);
   const effectiveOptions = $derived(normalizeTreeNodes(rawInputOptions));
 
   const instanceId = $props.id();
@@ -148,14 +103,6 @@
   let open = $state(false);
   let searchQuery = $state('');
   let loadingValues = new SvelteSet<string | number>();
-  interface ChildLoad {
-    node: TreeSelectOption;
-    loader: NonNullable<Props['loadChildren']>;
-    treeEpoch: number;
-    selection: SelectionAttempt | undefined;
-    promise: Promise<boolean>;
-    retrying: boolean;
-  }
   let loadErrors = new SvelteMap<string | number, ChildLoad>();
   let expandedOverrides = new SvelteMap<string | number, boolean>();
   let mounted = true;
@@ -172,12 +119,6 @@
   const loads = new Map<string | number, ChildLoad>();
   let observedOptions = untrack(() => effectiveOptions);
   let observedLoader = untrack(() => loadChildren);
-  interface SelectionAttempt {
-    key: string | number;
-    epoch: number;
-    loader: Props['loadChildren'];
-    value: Props['value'];
-  }
   let selectionAttempt = $state.raw<SelectionAttempt>();
   const selectionErrors = new SvelteSet<string | number>();
   const capabilityErrors = new SvelteSet<string | number>();
@@ -185,31 +126,10 @@
   onDestroy(() => { mounted = false; loads.clear(); });
 
   // Map to quickly look up option info by value
-  const optionMap = $derived.by(() => {
-    const map = new Map<string | number, TreeSelectOption>();
-    function traverse(nodes: TreeSelectOption[]) {
-      for (const node of nodes) {
-        map.set(optionKey(node) ?? node.key ?? '', node);
-        if (node.children) traverse(node.children);
-      }
-    }
-    traverse(effectiveOptions);
-    return map;
-  });
+  const optionMap = $derived(buildTreeOptionMap(effectiveOptions));
 
   // 禁用状态沿完整数据树传播，搜索裁剪不能重新启用后代。
-  const disabledValues = $derived.by(() => {
-    const keys = new Set<string | number>();
-    function visit(nodes: TreeSelectOption[], inherited: boolean): void {
-      for (const node of nodes) {
-        const unavailable = inherited || node.disabled === true;
-        if (unavailable) keys.add(optionKey(node));
-        if (node.children) visit(node.children, unavailable);
-      }
-    }
-    visit(effectiveOptions, false);
-    return keys;
-  });
+  const disabledValues = $derived(collectDisabledTreeValues(effectiveOptions));
 
   // Selected values array normalized
   const selectedValues = $derived.by< (string | number)[]>(() => {
@@ -243,27 +163,31 @@
     }
     if (!multiple || onlyLeafSelectable || selectionAttempt?.value !== value
       || selectionAttempt && disabledValues.has(selectionAttempt.key)) selectionAttempt = undefined;
-    for (const [key, request] of loads) {
-      if (unavailable || disabledValues.has(key)
-        || request.treeEpoch !== treeEpoch || loader !== request.loader) {
-        if (request.selection === selectionAttempt) selectionAttempt = undefined;
-        loads.delete(key);
-        loadingValues.delete(key);
-        loadErrors.delete(key);
-      }
-    }
-    for (const [key, request] of loadErrors) {
-      if (unavailable || disabledValues.has(key)
-        || request.treeEpoch !== treeEpoch || loader !== request.loader) loadErrors.delete(key);
-    }
-    for (const key of [...capabilityErrors]) {
-      const current = optionMap.get(key);
-      if (unavailable || disabledValues.has(key) || !current
-        || !subtreeLacksLoadCapability(current)) {
-        capabilityErrors.delete(key);
-      }
-    }
+    pruneStaleTreeLoads({
+      unavailable,
+      treeEpoch,
+      loader,
+      disabledValues,
+      optionMap,
+      loads,
+      loadingValues,
+      loadErrors,
+      capabilityErrors,
+      selectionAttempt,
+      clearSelectionAttempt: () => { selectionAttempt = undefined; },
+      subtreeLacksCapability: subtreeLacksLoadCapability,
+    });
   });
+
+  function lacksLoadCapability(node: SelectOption): boolean {
+    const current = optionMap.get(optionKey(node)) ?? node;
+    return hasChildren(current) && !current.children && !loadChildren;
+  }
+
+  // 祖先反馈只有在整个可交互子树仍存在缺失加载能力的分支时保留。
+  function subtreeLacksLoadCapability(node: SelectOption, depth = 0): boolean {
+    return subtreeLacksTreeLoadCapability(node, optionMap, Boolean(loadChildren), depth);
+  }
 
   function toggleExpand(nodeValue: string | number, event?: MouseEvent) {
     event?.stopPropagation();
@@ -272,35 +196,11 @@
     expandedOverrides.set(nodeValue, !isNodeExpanded(node));
   }
 
-  function hasChildren(node: TreeSelectOption): boolean {
-    return Boolean(node.hasChildren ?? (node.children && node.children.length > 0));
-  }
-
-  function lacksLoadCapability(node: TreeSelectOption): boolean {
-    const current = optionMap.get(optionKey(node)) ?? node;
-    return hasChildren(current) && !current.children && !loadChildren;
-  }
-
-  // 祖先反馈只有在整个可交互子树仍存在缺失加载能力的分支时保留。
-  function subtreeLacksLoadCapability(node: TreeSelectOption, depth = 0): boolean {
-    const current = optionMap.get(optionKey(node)) ?? node;
-    if (current.disabled || depth > 64) return false;
-    if (hasChildren(current) && !current.children) return !loadChildren;
-    return (current.children ?? []).some(child => subtreeLacksLoadCapability(child, depth + 1));
-  }
-
-  function isNodeExpanded(node: TreeSelectOption): boolean {
+  function isNodeExpanded(node: SelectOption): boolean {
     if (searchQuery.trim()) return true; // Auto expand all on search
     return expandedOverrides.has(optionKey(node))
       ? expandedOverrides.get(optionKey(node)) === true
       : !!node.expanded;
-  }
-
-  function selectableLeaves(node: TreeSelectOption): TreeSelectOption[] {
-    if (node.disabled) return [];
-    if (!hasChildren(node)) return [node];
-    if (!node.children) return [];
-    return (node.children ?? []).flatMap(selectableLeaves);
   }
 
   const selectedLeafSet = $derived(
@@ -313,90 +213,36 @@
     return multiple && !checkStrictly ? selectedLeafSet.has(val) : selectedValues.includes(val);
   }
 
-  function isNodeSelected(node: TreeSelectOption): boolean {
-    node = optionMap.get(optionKey(node)) ?? node;
-    if (checkStrictly || !multiple || !hasChildren(node)) return isSelected(optionKey(node));
-    const leaves = selectableLeaves(node);
-    return leaves.length > 0 && !hasUnloadedDescendants(node) && leaves.every((leaf) => isSelected(optionKey(leaf)));
+  function isNodeSelected(node: SelectOption): boolean {
+    return isTreeNodeSelectedHelper({ node, optionMap, checkStrictly, multiple, isSelected });
   }
 
-  function hasUnloadedDescendants(node: TreeSelectOption): boolean {
-    if (node.disabled || !hasChildren(node)) return false;
-    if (!node.children) return true;
-    return node.children.some(hasUnloadedDescendants);
+  function isPartiallySelected(node: SelectOption): boolean {
+    return isTreeNodePartiallySelectedHelper({ node, optionMap, checkStrictly, multiple, isSelected });
   }
 
-  function isPartiallySelected(node: TreeSelectOption): boolean {
-    node = optionMap.get(optionKey(node)) ?? node;
-    if (checkStrictly || !multiple || !hasChildren(node)) return false;
-    const leaves = selectableLeaves(node);
-    const count = leaves.filter((leaf) => isSelected(optionKey(leaf))).length;
-    return count > 0 && (count < leaves.length || hasUnloadedDescendants(node));
-  }
-
-  function updateOptionsChildren(nodes: TreeSelectOption[], target: string | number, children: TreeSelectOption[]): TreeSelectOption[] {
-    let changed = false;
-    const next = nodes.map((node) => {
-      if (optionKey(node) === target) {
-        changed = true;
-        return { ...node, children, hasChildren: children.length > 0 };
-      }
-      if (!node.children) return node;
-      const updated = updateOptionsChildren(node.children, target, children);
-      if (updated === node.children) return node;
-      changed = true;
-      return { ...node, children: updated };
-    });
-    return (changed ? next : nodes) as NormalizedTreeSelectOption[];
-  }
-
-  async function ensureChildren(node: TreeSelectOption, selection?: SelectionAttempt): Promise<boolean> {
-    if (!mounted || disabled || disabledValues.has(optionKey(node))) return false;
-    const existing = loads.get(optionKey(node));
-    if (existing) {
-      if (selection) existing.selection = selection;
-      return existing.promise;
-    }
-    if (loadingValues.has(optionKey(node))) return false;
-    if (!node.hasChildren || node.children) return true;
-    const currentNode = optionMap.get(optionKey(node));
-    if (!loadChildren || !currentNode) return false;
-    const request: ChildLoad = {
-      node: currentNode,
-      loader: loadChildren,
-      treeEpoch,
+  async function ensureChildren(node: SelectOption, selection?: SelectionAttempt): Promise<boolean> {
+    return runEnsureTreeChildren({
+      node,
       selection,
-      promise: Promise.resolve(false),
-      retrying: false,
-    };
-    loads.set(optionKey(node), request);
-    const current = () => mounted && !disabled && loads.get(optionKey(node)) === request
-      && options === observedOptions && treeEpoch === request.treeEpoch
-      && optionMap.has(optionKey(node)) && !disabledValues.has(optionKey(node)) && loadChildren === request.loader;
-    loadingValues.add(optionKey(node));
-    loadErrors.delete(optionKey(node));
-    // 展开和级联选择共享包含归属校验、写入与清理的完整请求结果。
-    request.promise = (async () => {
-      try {
-        const children = await request.loader(request.node);
-        if (!current()) return false;
-        options = updateOptionsChildren(options, optionKey(node), children);
+      isMounted: () => mounted,
+      isDisabled: () => disabled,
+      getDisabledValues: () => disabledValues,
+      getOptionMap: () => optionMap,
+      getTreeEpoch: () => treeEpoch,
+      getLoader: () => loadChildren,
+      isSameOptionsReference: () => options === observedOptions,
+      loads,
+      loadingValues,
+      loadErrors,
+      onApplyChildren: (key, children) => {
+        options = updateOptionsChildren(options, key, children);
         observedOptions = options as NormalizedTreeSelectOption[];
-        return true;
-      } catch {
-        if (current()) loadErrors.set(optionKey(node), request);
-        return false;
-      } finally {
-        if (mounted && loads.get(optionKey(node)) === request) {
-          loads.delete(optionKey(node));
-          loadingValues.delete(optionKey(node));
-        }
-      }
-    })();
-    return request.promise;
+      },
+    });
   }
 
-  async function toggleExpandAsync(node: TreeSelectOption, event?: MouseEvent): Promise<void> {
+  async function toggleExpandAsync(node: SelectOption, event?: MouseEvent): Promise<void> {
     event?.stopPropagation();
     if (!mounted || disabled || disabledValues.has(optionKey(node))) return;
     if (loadingValues.has(optionKey(node))) return;
@@ -410,13 +256,7 @@
     toggleExpand(optionKey(node));
   }
 
-  function ownerTreeItem(event: Event): HTMLElement | null {
-    return event.currentTarget instanceof HTMLElement
-      ? event.currentTarget.closest<HTMLElement>('[role="treeitem"]')
-      : null;
-  }
-
-  function retryChildren(node: TreeSelectOption, event: Event): void {
+  function retryChildren(node: SelectOption, event: Event): void {
     event.stopPropagation();
     const owner = ownerTreeItem(event);
     owner?.focus();
@@ -433,22 +273,21 @@
   }
 
   function toggleMultipleKeys(keys: (string | number)[], forceRemove?: boolean): void {
-    if (checkStrictly) {
-      const target = new Set(keys);
-      const shouldRemove = forceRemove ?? keys.every((k) => selectedValues.includes(k));
-      emitMultipleNext(shouldRemove ? selectedValues.filter((v) => !target.has(v)) : [...selectedValues, ...keys.filter((k) => !selectedValues.includes(k))]);
-      return;
-    }
-    const nextLeaves = new Set(selectedLeafSet);
-    const shouldRemove = forceRemove ?? (keys.length > 0 && keys.every((k) => isSelected(k)));
-    for (const k of keys) { if (shouldRemove) nextLeaves.delete(k); else nextLeaves.add(k); }
-    emitMultipleNext(resolveTreeCheckedValue(
-      nextLeaves, selectedValues, effectiveOptions, optionMap, hasChildren, optionKey,
-      (n) => n.children, (n) => disabledValues.has(optionKey(n)), hasUnloadedDescendants, showCheckedStrategy,
-    ));
+    emitMultipleNext(computeTreeMultipleSelectionNext({
+      keys,
+      forceRemove,
+      checkStrictly,
+      selectedValues,
+      selectedLeafSet,
+      isSelected,
+      effectiveOptions,
+      optionMap,
+      disabledValues,
+      showCheckedStrategy,
+    }));
   }
 
-  function setMultipleSelection(node: TreeSelectOption): void {
+  function setMultipleSelection(node: SelectOption): void {
     const leaves = selectableLeaves(node).map(optionKey);
     if (leaves.length > 0) toggleMultipleKeys(leaves);
   }
@@ -460,54 +299,28 @@
       && options === observedOptions && attempt.loader === loadChildren && attempt.value === value;
   }
 
-  async function selectSubtree(node: TreeSelectOption): Promise<void> {
-    if (selectionAttempt?.key === optionKey(node) && isCurrentSelection(selectionAttempt)) return;
-    const attempt: SelectionAttempt = { key: optionKey(node), epoch: treeEpoch, loader: loadChildren, value };
+  async function selectSubtree(node: SelectOption): Promise<void> {
+    const rootKey = optionKey(node);
+    if (selectionAttempt?.key === rootKey && isCurrentSelection(selectionAttempt)) return;
+    const attempt: SelectionAttempt = { key: rootKey, epoch: treeEpoch, loader: loadChildren, value };
     selectionAttempt = attempt;
-    selectionErrors.delete(optionKey(node));
-    capabilityErrors.delete(optionKey(node));
-    let visited = 0;
-    let requests = 0;
-    let missingCapability = false;
-    // 级联加载有界且只在全部成功后写入选择；搜索裁剪不改变选择范围。
-    async function loadSubtree(key: string | number, depth: number): Promise<boolean> {
-      if (!isCurrentSelection(attempt)) return false;
-      const currentNode = optionMap.get(key);
-      if (!currentNode || ++visited > 10000 || depth > 64) return false;
-      if (currentNode.disabled) return true;
-      if (currentNode.hasChildren && !currentNode.children) {
-        if (lacksLoadCapability(currentNode)) {
-          missingCapability = true;
-          return false;
-        }
-        if (++requests > 100 || !await ensureChildren(currentNode, attempt)) return false;
-      }
-      if (!isCurrentSelection(attempt)) return false;
-      const loaded = optionMap.get(key);
-      if (!loaded) return false;
-      for (const child of loaded.children ?? []) {
-        if (!await loadSubtree(optionKey(child), depth + 1)) return false;
-      }
-      return true;
-    }
-    try {
-      if (!await loadSubtree(optionKey(node), 0)) {
-        if (isCurrentSelection(attempt)) {
-          if (missingCapability) capabilityErrors.add(optionKey(node));
-          else selectionErrors.add(optionKey(node));
-        }
-        return;
-      }
-      if (isCurrentSelection(attempt)) {
-        const loaded = optionMap.get(optionKey(node));
-        if (loaded) setMultipleSelection(loaded);
-      }
-    } finally {
-      if (selectionAttempt === attempt) selectionAttempt = undefined;
-    }
+    selectionErrors.delete(rootKey);
+    capabilityErrors.delete(rootKey);
+    await runTreeSubtreeSelectionLoad({
+      rootKey,
+      attempt,
+      getOptionMap: () => optionMap,
+      isCurrent: isCurrentSelection,
+      lacksCapability: lacksLoadCapability,
+      ensureChildren,
+      onMissingCapability: (key) => capabilityErrors.add(key),
+      onSelectionError: (key) => selectionErrors.add(key),
+      onCommitLoaded: setMultipleSelection,
+      onFinally: () => { if (selectionAttempt === attempt) selectionAttempt = undefined; },
+    });
   }
 
-  async function handleSelect(node: TreeSelectOption): Promise<void> {
+  async function handleSelect(node: SelectOption): Promise<void> {
     node = optionMap.get(optionKey(node)) ?? node;
     if (disabled || disabledValues.has(optionKey(node))) return;
     if (selectionAttempt?.key === optionKey(node) && isCurrentSelection(selectionAttempt)) return;
@@ -539,43 +352,24 @@
     }
   }
 
-  function findParent(nodes: TreeSelectOption[], target: string | number, parent?: TreeSelectOption): TreeSelectOption | undefined {
-    for (const node of nodes) {
-      if (optionKey(node) === target) return parent;
-      const match = node.children ? findParent(node.children, target, node) : undefined;
-      if (match) return match;
-    }
-    return undefined;
-  }
-
-  function treeKey(value: string | number): string {
-    return `${typeof value}:${String(value)}`;
-  }
-
   function nodeId(value: string | number): string {
-    return `${instanceId}-node-${treeKey(value).split('').map(unit => unit.charCodeAt(0).toString(16)).join('-')}`;
+    return treeSelectNodeId(instanceId, value);
   }
 
   async function focusTreeNode(valueToFocus: string | number): Promise<void> {
-    const index = flatVisibleNodes.findIndex(entry => optionKey(entry.node) === valueToFocus);
-    if (index < 0) return;
-    if (shouldVirtualize && treeRoot) {
-      const top = index * rowHeight;
-      if (top < treeScrollTop || top + rowHeight > treeScrollTop + windowHeight) {
-        treeScrollTop = Math.max(0, Math.min(top, totalHeight - windowHeight));
-        treeRoot.scrollTop = treeScrollTop;
-        await tick();
-      }
-    }
-    if (!mounted || !open) return;
-    const element = treeRoot?.querySelector<HTMLElement>(`[data-tree-key="${CSS.escape(treeKey(valueToFocus))}"]`);
-    element?.focus();
-  }
-
-  function focusSibling(nodeValue: string | number, offset: number): void {
-    const index = flatVisibleNodes.findIndex(entry => optionKey(entry.node) === nodeValue);
-    const target = flatVisibleNodes[index + offset];
-    if (target) void focusTreeNode(optionKey(target.node));
+    await focusTreeSelectElement({
+      valueToFocus,
+      flatVisibleNodes,
+      shouldVirtualize,
+      treeRoot,
+      rowHeight,
+      windowHeight,
+      totalHeight,
+      getScrollTop: () => treeScrollTop,
+      setScrollTop: (next) => { treeScrollTop = next; },
+      tickFn: tick,
+      isStillOpen: () => mounted && open,
+    });
   }
 
   async function handleOpenAutoFocus(event: Event): Promise<void> {
@@ -636,51 +430,28 @@
     void focusTreeNode(optionKey(first.node));
   }
 
-  function handleTreeKeydown(event: KeyboardEvent, node: TreeSelectOption, expanded: boolean): void {
-    if (event.target !== event.currentTarget || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const sourceNode = optionMap.get(optionKey(node)) ?? node;
-    const nodeHasChildren = hasChildren(sourceNode);
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      if (loads.get(optionKey(node))?.retrying) return;
-      if (loadErrors.has(optionKey(node)) || selectionErrors.has(optionKey(node))) retryChildren(sourceNode, event);
-      else void handleSelect(node);
-    } else if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      focusSibling(optionKey(node), 1);
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      focusSibling(optionKey(node), -1);
-    } else if (event.key === 'Home') {
-      event.preventDefault();
-      const first = flatVisibleNodes[0];
-      if (first) void focusTreeNode(optionKey(first.node));
-    } else if (event.key === 'End') {
-      event.preventDefault();
-      const last = flatVisibleNodes[flatVisibleNodes.length - 1];
-      if (last) void focusTreeNode(optionKey(last.node));
-    } else if (event.key === 'ArrowRight' && nodeHasChildren) {
-      event.preventDefault();
-      if (disabled || disabledValues.has(optionKey(sourceNode))) return;
-      if (searchQuery.trim() && !sourceNode.children) {
-        if (lacksLoadCapability(sourceNode)) capabilityErrors.add(optionKey(sourceNode));
-        else void ensureChildren(sourceNode);
-      }
-      else if (!expanded) void toggleExpandAsync(sourceNode);
-      else {
-        const index = flatVisibleNodes.findIndex(entry => optionKey(entry.node) === optionKey(node));
-        const current = flatVisibleNodes[index];
-        const next = flatVisibleNodes[index + 1];
-        if (current && next && next.level > current.level) void focusTreeNode(optionKey(next.node));
-      }
-    } else if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      if (nodeHasChildren && expanded) toggleExpand(optionKey(node));
-      else {
-        const parent = findParent(options, optionKey(node));
-        if (parent) void focusTreeNode(optionKey(parent));
-      }
-    }
+  function handleTreeKeydown(event: KeyboardEvent, node: SelectOption, expanded: boolean): void {
+    routeTreeSelectKeydown({
+      event,
+      node,
+      expanded,
+      optionMap,
+      flatVisibleNodes,
+      disabled,
+      disabledValues,
+      searchQuery,
+      optionsRoot: options,
+      isRetrying: (key) => Boolean(loads.get(key)?.retrying),
+      hasError: (key) => loadErrors.has(key) || selectionErrors.has(key),
+      lacksCapability: lacksLoadCapability,
+      onAddCapabilityError: (key) => capabilityErrors.add(key),
+      onRetry: (sourceNode, ev) => retryChildren(sourceNode, ev),
+      onSelect: (targetNode) => { void handleSelect(targetNode); },
+      onFocusNode: (key) => { void focusTreeNode(key); },
+      onEnsureChildren: (sourceNode) => { void ensureChildren(sourceNode); },
+      onToggleExpandAsync: (sourceNode) => { void toggleExpandAsync(sourceNode); },
+      onToggleExpand: (key) => toggleExpand(key),
+    });
   }
 
   function clearAll(event?: MouseEvent | KeyboardEvent) {
@@ -712,33 +483,21 @@
     onSearch ? effectiveOptions : filterTreeNodes(effectiveOptions, searchQuery),
   );
 
-  interface VisibleNode {
-    node: NormalizedTreeSelectOption;
-    level: number;
-    position: number;
-    size: number;
-  }
-  const flatVisibleNodes = $derived.by(() => {
-    const result: VisibleNode[] = [];
-    function visit(nodes: NormalizedTreeSelectOption[], level: number): void {
-      nodes.forEach((node, index) => {
-        result.push({ node, level, position: index + 1, size: nodes.length });
-        if (hasChildren(node) && isNodeExpanded(node) && node.children) visit(node.children, level + 1);
-      });
-    }
-    visit(visibleOptions, 0);
-    return result;
-  });
-  const rowHeight = $derived(Number.isSafeInteger(itemHeight) && itemHeight >= 32 && itemHeight <= 100 ? itemHeight : 36);
-  const windowHeight = $derived(Number.isSafeInteger(viewportHeight) && viewportHeight >= 120 && viewportHeight <= 800 ? viewportHeight : 280);
-  const shouldVirtualize = $derived(virtualized && flatVisibleNodes.length >= 200);
-  const totalHeight = $derived(flatVisibleNodes.length * rowHeight);
-  const clampedScrollTop = $derived(Math.max(0, Math.min(treeScrollTop, totalHeight - windowHeight)));
-  const virtualStart = $derived(Math.max(0, Math.floor(clampedScrollTop / rowHeight) - 5));
-  const virtualEnd = $derived(Math.min(flatVisibleNodes.length, Math.ceil((clampedScrollTop + windowHeight) / rowHeight) + 5));
-  const renderedNodes = $derived(shouldVirtualize
-    ? flatVisibleNodes.slice(virtualStart, virtualEnd)
-    : flatVisibleNodes);
+  const flatVisibleNodes = $derived(flattenVisibleTreeNodes(visibleOptions, isNodeExpanded));
+  const virtualWindow = $derived(computeTreeVirtualWindow({
+    flatVisibleNodes,
+    itemHeight,
+    viewportHeight,
+    virtualized,
+    treeScrollTop,
+  }));
+  const rowHeight = $derived(virtualWindow.rowHeight);
+  const windowHeight = $derived(virtualWindow.windowHeight);
+  const shouldVirtualize = $derived(virtualWindow.shouldVirtualize);
+  const totalHeight = $derived(virtualWindow.totalHeight);
+  const clampedScrollTop = $derived(virtualWindow.clampedScrollTop);
+  const virtualStart = $derived(virtualWindow.virtualStart);
+  const renderedNodes = $derived(virtualWindow.renderedNodes);
   // 当前节点被过滤、折叠或滚出渲染窗口时，仍保留一个有效的 Tab 入口。
   const tabStopValue = $derived(renderedNodes.some(entry => optionKey(entry.node) === activeTreeValue)
     ? activeTreeValue
