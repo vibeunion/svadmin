@@ -18,7 +18,7 @@
   }: Props = $props();
 </script>
 
-<fieldset class={className} data-kind="pro-form-fieldset" data-direction={direction} style:border="0" style:margin="0" style:padding="0">
+<fieldset class={className} data-kind="pro-form-fieldset" data-direction={direction} data-name={name || undefined} style:border="0" style:margin="0" style:padding="0">
   <legend>{label}</legend>
   <div data-direction={direction} style:display={direction === 'horizontal' ? 'flex' : 'block'}>
     {#if children}{@render children()}{/if}

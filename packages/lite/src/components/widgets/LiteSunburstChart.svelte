@@ -40,7 +40,7 @@
     <p>{emptyText}</p>
   {:else}
     <ul class="lite-chart-legend">
-      {#each rows as row, index (row.path)}
+      {#each rows as row (row.path)}
         <li style:padding-left={`${row.depth * 12}px`}>
           <span
             class="lite-chart-swatch"

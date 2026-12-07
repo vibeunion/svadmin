@@ -31,7 +31,7 @@
   {#if values.length === 0}
     <p>{emptyText}</p>
   {:else}
-    <svg viewBox={`0 0 320 160`} role="img" aria-label={`${title} chart`}>
+    <svg viewBox="0 0 320 160" role="img" aria-label={`${title} chart`}>
       <title>{title} chart</title>
       {#each counts as count, index (index)}
         {@const width = 320 / Math.max(1, counts.length)}
