@@ -40,6 +40,7 @@ jobs:
           bun run --cwd packages/devtools-contract build
           bun run --cwd packages/devtools build
           bun run --cwd packages/ui build
+          bun run --cwd packages/charts build
       - name: Install pinned real SVAR in isolated consumer
         run: npm ci --prefix scripts/fixtures/svar-grid --ignore-scripts --no-audit --no-fund
       - name: Repair upstream SVAR declaration self-import
