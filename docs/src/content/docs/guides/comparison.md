@@ -53,18 +53,18 @@ Arco React runtime or API compatibility layer.
 |---------|-----------|-----------|----------------|
 | REST API | ✅ `@svadmin/simple-rest`, `@svadmin/rest` | ✅ `@refinedev/simple-rest`, `@refinedev/rest` | ✅ `ra-data-simple-rest` |
 | Supabase | ✅ `@svadmin/supabase` | ✅ `@refinedev/supabase` | Community |
-| GraphQL | ✅ `@svadmin/graphql` | ✅ `@refinedev/graphql` | ✅ `ra-data-graphql` |
+| GraphQL | ✅ `@svadmin/refine-adapter/graphql` | ✅ `@refinedev/graphql` | ✅ `ra-data-graphql` |
 | Drizzle ORM | ✅ `@svadmin/drizzle` | Community | Community |
-| Firebase | ✅ `@svadmin/firebase` | Community | ✅ `ra-data-firebase` |
+| Firebase | ✅ `@svadmin/refine-adapter/firebase` | Community | ✅ `ra-data-firebase` |
 | PocketBase | ✅ `@svadmin/pocketbase` | Community | Community |
 | Appwrite | ✅ `@svadmin/appwrite` | ✅ `@refinedev/appwrite` | Community |
-| Strapi | ✅ `@svadmin/strapi`, `@svadmin/strapi-graphql` | ✅ `@refinedev/strapi-v4`, `@refinedev/strapi-graphql` | ✅ `ra-strapi-rest` |
+| Strapi | ✅ `@svadmin/refine-adapter/strapi`, `@svadmin/refine-adapter/strapi-graphql` | ✅ `@refinedev/strapi-v4`, `@refinedev/strapi-graphql` | ✅ `ra-strapi-rest` |
 | Directus | ✅ `@svadmin/directus` | Community | Community |
-| Hasura | ✅ `@svadmin/hasura` | ✅ `@refinedev/hasura` | ✅ `ra-data-hasura` |
-| NestJS | ✅ `@svadmin/nestjs-query`, `@svadmin/nestjsx-crud` | ✅ `@refinedev/nestjs-query`, `@refinedev/nestjsx-crud` | Community |
+| Hasura | ✅ `@svadmin/refine-adapter/hasura` | ✅ `@refinedev/hasura` | ✅ `ra-data-hasura` |
+| NestJS | ✅ `@svadmin/refine-adapter/nestjs-query`, `@svadmin/refine-adapter/nestjsx-crud` | ✅ `@refinedev/nestjs-query`, `@refinedev/nestjsx-crud` | Community |
 | Elysia (Bun) | ✅ `@svadmin/elysia` | Community | Community |
-| Airtable | ✅ `@svadmin/airtable` | Community | ✅ `ra-data-airtable` |
-| Medusa | ✅ `@svadmin/medusa` | ✅ `@refinedev/medusa` | Community |
+| Airtable | ✅ `@svadmin/refine-adapter/airtable` | Community | ✅ `ra-data-airtable` |
+| Medusa | ✅ `@svadmin/refine-adapter/medusa` | ✅ `@refinedev/medusa` | Community |
 | Sanity | ✅ `@svadmin/sanity` | Community | Community |
 | Full-text search | ✅ `@svadmin/elasticsearch`, `@svadmin/meilisearch`, `@svadmin/typesense` | Community | Community |
 | Analytical / vector data | ✅ `@svadmin/clickhouse`, `@svadmin/qdrant` | Community | Community |

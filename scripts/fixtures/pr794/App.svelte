@@ -1,6 +1,6 @@
 <script lang="ts">
-  import FeatureFlagStudio from '../../../packages/ui/src/components/FeatureFlagStudio.svelte';
-  import { createFeatureFlagRegistry, useFeatureFlag, type FeatureFlag } from '../../../packages/ui/src/components/useFeatureFlag.svelte.js';
+  import FeatureFlagStudio from '../../../packages/ui-enterprise/src/components/FeatureFlagStudio.svelte';
+  import { createFeatureFlagRegistry, useFeatureFlag, type FeatureFlag } from '../../../packages/ui-enterprise/src/components/useFeatureFlag.svelte.js';
 
   const flags: FeatureFlag[] = [
     { key: 'billing_v2', name: 'Billing Engine V2', description: 'Gradual release for the unified invoice calculator.', enabled: true, percentage: 25, tags: ['billing', 'beta'] },

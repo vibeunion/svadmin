@@ -1,13 +1,11 @@
 <script lang="ts">
+  import { BarChart, FunnelChart, PieChart } from '@svadmin/charts';
   import {
     AnalysisTemplate,
     Badge,
-    BarChart,
     Button,
     ChartContainer,
-    FunnelChart,
     Grid,
-    PieChart,
     ProCard,
     SegmentedControl,
     Statistic,

@@ -8,7 +8,7 @@ SVAdmin removed legacy explicit `any` annotations across core packages and tests
 ## Affected Boundaries
 
 - Dynamic provider initializer arguments changed from `any[]` to `unknown[]`.
-- `GraphQLDataProviderOptions` and adapter options in `@svadmin/graphql`, Firebase, and Hasura now accept `unknown` until narrowed by the host application.
+- `GraphQLDataProviderOptions` and adapter options in `@svadmin/refine-adapter/graphql`, Firebase, and Hasura now accept `unknown` until narrowed by the host application.
 - Rich text editor registration interfaces moved from `Component<any>` to `Component<Record<string, unknown>>`.
 - UI event handlers and test fixtures enforce strict `unknown` / concrete record typing without escaping through `any`.
 

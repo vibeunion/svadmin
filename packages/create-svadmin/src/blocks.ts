@@ -188,7 +188,7 @@ export const BLOCKS: readonly BlockMaterial[] = [
   <PageHeader title="Workflow" description="Compose and inspect the steps in a business process." />
   <WorkflowDesigner />
 </div>`,
-        `  import { PageHeader, WorkflowDesigner } from '@svadmin/ui';`,
+        `  import { PageHeader } from '@svadmin/ui';\n  import { WorkflowDesigner } from '@svadmin/ui-enterprise';`,
       ),
     }),
   },

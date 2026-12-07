@@ -34,18 +34,18 @@ Arco Design 与 Arco Pro 在本文中作为企业 UI 组件和页面工作流的
 |------|-----------|-----------|----------------|
 | REST API | ✅ `@svadmin/simple-rest`、`@svadmin/rest` | ✅ `@refinedev/simple-rest`、`@refinedev/rest` | ✅ `ra-data-simple-rest` |
 | Supabase | ✅ `@svadmin/supabase` | ✅ `@refinedev/supabase` | 社区 |
-| GraphQL | ✅ `@svadmin/graphql` | ✅ `@refinedev/graphql` | ✅ `ra-data-graphql` |
+| GraphQL | ✅ `@svadmin/refine-adapter/graphql` | ✅ `@refinedev/graphql` | ✅ `ra-data-graphql` |
 | Drizzle ORM | ✅ `@svadmin/drizzle` | 社区 | 社区 |
-| Firebase | ✅ `@svadmin/firebase` | 社区 | ✅ `ra-data-firebase` |
+| Firebase | ✅ `@svadmin/refine-adapter/firebase` | 社区 | ✅ `ra-data-firebase` |
 | PocketBase | ✅ `@svadmin/pocketbase` | 社区 | 社区 |
 | Appwrite | ✅ `@svadmin/appwrite` | ✅ `@refinedev/appwrite` | 社区 |
-| Strapi | ✅ `@svadmin/strapi`、`@svadmin/strapi-graphql` | ✅ `@refinedev/strapi-v4`、`@refinedev/strapi-graphql` | ✅ `ra-strapi-rest` |
+| Strapi | ✅ `@svadmin/refine-adapter/strapi`、`@svadmin/refine-adapter/strapi-graphql` | ✅ `@refinedev/strapi-v4`、`@refinedev/strapi-graphql` | ✅ `ra-strapi-rest` |
 | Directus | ✅ `@svadmin/directus` | 社区 | 社区 |
-| Hasura | ✅ `@svadmin/hasura` | ✅ `@refinedev/hasura` | ✅ `ra-data-hasura` |
-| NestJS | ✅ `@svadmin/nestjs-query`、`@svadmin/nestjsx-crud` | ✅ `@refinedev/nestjs-query`、`@refinedev/nestjsx-crud` | 社区 |
+| Hasura | ✅ `@svadmin/refine-adapter/hasura` | ✅ `@refinedev/hasura` | ✅ `ra-data-hasura` |
+| NestJS | ✅ `@svadmin/refine-adapter/nestjs-query`、`@svadmin/refine-adapter/nestjsx-crud` | ✅ `@refinedev/nestjs-query`、`@refinedev/nestjsx-crud` | 社区 |
 | Elysia (Bun) | ✅ `@svadmin/elysia` | 社区 | 社区 |
-| Airtable | ✅ `@svadmin/airtable` | 社区 | ✅ `ra-data-airtable` |
-| Medusa | ✅ `@svadmin/medusa` | ✅ `@refinedev/medusa` | 社区 |
+| Airtable | ✅ `@svadmin/refine-adapter/airtable` | 社区 | ✅ `ra-data-airtable` |
+| Medusa | ✅ `@svadmin/refine-adapter/medusa` | ✅ `@refinedev/medusa` | 社区 |
 | Sanity | ✅ `@svadmin/sanity` | 社区 | 社区 |
 | 全文检索 | ✅ `@svadmin/elasticsearch`、`@svadmin/meilisearch`、`@svadmin/typesense` | 社区 | 社区 |
 | 分析/向量数据 | ✅ `@svadmin/clickhouse`、`@svadmin/qdrant` | 社区 | 社区 |

@@ -98,15 +98,15 @@ You don't need to use this package directly if you're already using one of the `
 |-----------------|---------|---------------|
 | `@svadmin/supabase` | Supabase data/auth/live | `@refinedev/supabase` |
 | `@svadmin/appwrite` | Appwrite data/auth/live | `@refinedev/appwrite` |
-| `@svadmin/strapi` | Strapi CMS | `@refinedev/strapi-v4` |
-| `@svadmin/hasura` | Hasura GraphQL | `@refinedev/hasura` |
-| `@svadmin/graphql` | Generic GraphQL | `@refinedev/graphql` |
-| `@svadmin/airtable` | Airtable | `@refinedev/airtable` |
-| `@svadmin/medusa` | Medusa Commerce | `@refinedev/medusa` |
-| `@svadmin/nestjs-query` | NestJS GraphQL | `@refinedev/nestjs-query` |
-| `@svadmin/nestjsx-crud` | NestJS CRUD | `@refinedev/nestjsx-crud` |
+| `@svadmin/refine-adapter/strapi` | Strapi CMS | `@refinedev/strapi-v4` |
+| `@svadmin/refine-adapter/hasura` | Hasura GraphQL | `@refinedev/hasura` |
+| `@svadmin/refine-adapter/graphql` | Generic GraphQL | `@refinedev/graphql` |
+| `@svadmin/refine-adapter/airtable` | Airtable | `@refinedev/airtable` |
+| `@svadmin/refine-adapter/medusa` | Medusa Commerce | `@refinedev/medusa` |
+| `@svadmin/refine-adapter/nestjs-query` | NestJS GraphQL | `@refinedev/nestjs-query` |
+| `@svadmin/refine-adapter/nestjsx-crud` | NestJS CRUD | `@refinedev/nestjsx-crud` |
 | `@svadmin/simple-rest` | REST API | `@refinedev/simple-rest` |
-| `@svadmin/strapi-graphql` | Strapi GraphQL | `@refinedev/strapi-graphql` |
+| `@svadmin/refine-adapter/strapi-graphql` | Strapi GraphQL | `@refinedev/strapi-graphql` |
 
 ## Direct Usage
 
@@ -150,4 +150,4 @@ Some svadmin providers connect directly without Refine, because they use non-Ref
 | `@svadmin/drizzle` | Direct database access via Drizzle ORM (no HTTP API) |
 | `@svadmin/elysia` | Type-safe via Eden Treaty, infers `ResourceTypeMap` from Elysia routes |
 | `@svadmin/pocketbase` | Direct PocketBase SDK integration with auth + live |
-| `@svadmin/firebase` | Direct Firebase SDK with Firestore serialization |
+| `@svadmin/refine-adapter/firebase` | Direct Firebase SDK with Firestore serialization |

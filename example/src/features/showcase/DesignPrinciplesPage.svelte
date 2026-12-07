@@ -16,6 +16,7 @@ import { definedOptions } from '@svadmin/core/options';
     ShieldCheck,
     Sparkles,
   } from '@lucide/svelte';
+  import { ApprovalCenter } from '@svadmin/ui-enterprise';
   import {
     Button,
     ContentPageHeader,
@@ -33,7 +34,6 @@ import { definedOptions } from '@svadmin/core/options';
     SegmentedControl,
     Select,
     StatusBadge,
-    ApprovalCenter,
     DashboardView,
     ErrorSummary,
     ColorPicker,

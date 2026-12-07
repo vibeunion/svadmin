@@ -527,7 +527,7 @@ describe('release-please scaffold synchronization', () => {
       ['packages/ui', '$.dependencies["@svadmin/ui"]'],
       ['packages/simple-rest', '$.svadmin.dependencyPacks["simple-rest"]["@svadmin/simple-rest"]'],
       ['packages/supabase', '$.svadmin.dependencyPacks["supabase"]["@svadmin/supabase"]'],
-      ['packages/graphql', '$.svadmin.dependencyPacks["graphql"]["@svadmin/graphql"]'],
+      ['packages/refine-adapter', '$.svadmin.dependencyPacks["graphql"]["@svadmin/refine-adapter"]'],
     ] as const;
 
     for (const [packagePath, jsonpath] of expectedExtraFiles) {

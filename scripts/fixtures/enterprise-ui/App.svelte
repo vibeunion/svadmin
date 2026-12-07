@@ -2,7 +2,7 @@
   import { provideAdminContext, type DataProvider, type FieldDefinition, type Filter, type TaskProvider, type TaskRecord } from '@svadmin/core';
   import JsonSchemaForm from '../../../packages/ui/src/components/JsonSchemaForm.svelte';
   import FilterBuilder from '../../../packages/ui/src/components/FilterBuilder.svelte';
-  import SpreadsheetView, { type SheetData } from '../../../packages/ui/src/components/SpreadsheetView.svelte';
+  import SpreadsheetView, { type SheetData } from '../../../packages/ui-enterprise/src/components/SpreadsheetView.svelte';
   import TaskList from '../../../packages/ui/src/components/TaskList.svelte';
   import EnterpriseSettingsFixture from './EnterpriseSettingsFixture.svelte';
   import ApiSettingsFixture from './ApiSettingsFixture.svelte';

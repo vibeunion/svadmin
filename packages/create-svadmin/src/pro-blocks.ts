@@ -35,7 +35,7 @@ const PRO_BLOCK_DEFS: Array<{
     </ChartContainer>
   {/snippet}
 </AnalysisTemplate>`,
-      `  import { AnalysisTemplate, BarChart, ChartContainer, MetricBlock } from '@svadmin/ui';`,
+      `  import { BarChart } from '@svadmin/charts';\n  import { AnalysisTemplate, ChartContainer, MetricBlock } from '@svadmin/ui';`,
       `  const chartData = [
     { label: 'Mon', value: 120 },
     { label: 'Tue', value: 164 },

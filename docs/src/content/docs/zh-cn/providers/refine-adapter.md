@@ -91,13 +91,13 @@ Refine 的 `DataProvider` 接口与 svadmin 的 `DataProvider` 高度一致。�
 |------------|---------|-----------|
 | `@svadmin/supabase` | Supabase 数据/认证/实时 | `@refinedev/supabase` |
 | `@svadmin/appwrite` | Appwrite 数据/认证/实时 | `@refinedev/appwrite` |
-| `@svadmin/strapi` | Strapi CMS | `@refinedev/strapi-v4` |
-| `@svadmin/hasura` | Hasura GraphQL | `@refinedev/hasura` |
-| `@svadmin/graphql` | 通用 GraphQL | `@refinedev/graphql` |
-| `@svadmin/airtable` | Airtable | `@refinedev/airtable` |
-| `@svadmin/medusa` | Medusa Commerce | `@refinedev/medusa` |
-| `@svadmin/nestjs-query` | NestJS GraphQL | `@refinedev/nestjs-query` |
-| `@svadmin/nestjsx-crud` | NestJS CRUD | `@refinedev/nestjsx-crud` |
+| `@svadmin/refine-adapter/strapi` | Strapi CMS | `@refinedev/strapi-v4` |
+| `@svadmin/refine-adapter/hasura` | Hasura GraphQL | `@refinedev/hasura` |
+| `@svadmin/refine-adapter/graphql` | 通用 GraphQL | `@refinedev/graphql` |
+| `@svadmin/refine-adapter/airtable` | Airtable | `@refinedev/airtable` |
+| `@svadmin/refine-adapter/medusa` | Medusa Commerce | `@refinedev/medusa` |
+| `@svadmin/refine-adapter/nestjs-query` | NestJS GraphQL | `@refinedev/nestjs-query` |
+| `@svadmin/refine-adapter/nestjsx-crud` | NestJS CRUD | `@refinedev/nestjsx-crud` |
 | `@svadmin/simple-rest` | REST API | `@refinedev/simple-rest` |
 
 ## 直接使用
@@ -138,4 +138,4 @@ const dataProvider = createRefineAdapter(parseProvider);
 | `@svadmin/drizzle` | 通过 Drizzle ORM 直连数据库（无 HTTP API） |
 | `@svadmin/elysia` | 通过 Eden Treaty 实现类型安全，从 Elysia 路由推断 `ResourceTypeMap` |
 | `@svadmin/pocketbase` | 直接使用 PocketBase SDK，集成认证和实时订阅 |
-| `@svadmin/firebase` | 直接使用 Firebase SDK，支持 Firestore 序列化 |
+| `@svadmin/refine-adapter/firebase` | 直接使用 Firebase SDK，支持 Firestore 序列化 |

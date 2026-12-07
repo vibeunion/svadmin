@@ -57,7 +57,7 @@ const dataProvider = createSupabaseDataProvider(supabase);
 ### GraphQL
 
 ```typescript
-import { createGraphQLDataProvider } from '@svadmin/graphql';
+import { createGraphQLDataProvider } from '@svadmin/refine-adapter/graphql';
 const dataProvider = createGraphQLDataProvider('https://api.example.com/graphql');
 ```
 
@@ -122,8 +122,8 @@ const dataProvider = await createDrizzleDataProvider({ connection: db, schema })
 ### Airtable
 
 ```typescript
-// bun add @svadmin/airtable @refinedev/airtable
-import { createAirtableDataProvider } from '@svadmin/airtable';
+// bun add @svadmin/refine-adapter @refinedev/airtable
+import { createAirtableDataProvider } from '@svadmin/refine-adapter/airtable';
 
 const dataProvider = await createAirtableDataProvider('base-id', process.env.AIRTABLE_API_KEY);
 ```
@@ -140,7 +140,7 @@ const dataProvider = createDirectusDataProvider('https://directus.example.com', 
 
 ```typescript
 // 传入已初始化的 @refinedev/firebase（或兼容）Provider。
-import { createFirebaseDataProvider } from '@svadmin/firebase';
+import { createFirebaseDataProvider } from '@svadmin/refine-adapter/firebase';
 
 const dataProvider = createFirebaseDataProvider(refineFirebaseProvider);
 ```
@@ -148,9 +148,9 @@ const dataProvider = createFirebaseDataProvider(refineFirebaseProvider);
 ### Hasura
 
 ```typescript
-// bun add @svadmin/hasura @refinedev/hasura graphql-request
+// bun add @svadmin/refine-adapter @refinedev/hasura graphql-request
 import { GraphQLClient } from 'graphql-request';
-import { createHasuraDataProvider } from '@svadmin/hasura';
+import { createHasuraDataProvider } from '@svadmin/refine-adapter/hasura';
 
 const client = new GraphQLClient('https://api.example.com/v1/graphql', {
   headers: { 'x-hasura-admin-secret': process.env.HASURA_ADMIN_SECRET ?? '' },
@@ -163,8 +163,8 @@ Hasura admin secret 只能放在服务端。浏览器端应改为 Hasura JWT 或
 ### Medusa
 
 ```typescript
-// bun add @svadmin/medusa @refinedev/medusa
-import { createMedusaDataProvider } from '@svadmin/medusa';
+// bun add @svadmin/refine-adapter @refinedev/medusa
+import { createMedusaDataProvider } from '@svadmin/refine-adapter/medusa';
 
 const dataProvider = await createMedusaDataProvider('https://medusa.example.com');
 ```
@@ -172,12 +172,12 @@ const dataProvider = await createMedusaDataProvider('https://medusa.example.com'
 ### NestJS Query 与 NestJSX CRUD
 
 ```typescript
-// bun add @svadmin/nestjs-query @refinedev/nestjs-query
-import { createNestjsQueryDataProvider } from '@svadmin/nestjs-query';
+// bun add @svadmin/refine-adapter @refinedev/nestjs-query
+import { createNestjsQueryDataProvider } from '@svadmin/refine-adapter/nestjs-query';
 const queryProvider = await createNestjsQueryDataProvider('https://api.example.com/graphql');
 
-// bun add @svadmin/nestjsx-crud @refinedev/nestjsx-crud
-import { createNestjsxCrudDataProvider } from '@svadmin/nestjsx-crud';
+// bun add @svadmin/refine-adapter @refinedev/nestjsx-crud
+import { createNestjsxCrudDataProvider } from '@svadmin/refine-adapter/nestjsx-crud';
 const crudProvider = await createNestjsxCrudDataProvider('https://api.example.com');
 ```
 
@@ -192,12 +192,12 @@ const dataProvider = createSanityDataProvider('project-id', 'production', proces
 ### Strapi 与 Strapi GraphQL
 
 ```typescript
-// bun add @svadmin/strapi @refinedev/strapi-v4
-import { createStrapiDataProvider } from '@svadmin/strapi';
+// bun add @svadmin/refine-adapter @refinedev/strapi-v4
+import { createStrapiDataProvider } from '@svadmin/refine-adapter/strapi';
 const restProvider = await createStrapiDataProvider('https://strapi.example.com');
 
-// bun add @svadmin/strapi-graphql @refinedev/strapi-graphql
-import { createStrapiGraphQLDataProvider } from '@svadmin/strapi-graphql';
+// bun add @svadmin/refine-adapter @refinedev/strapi-graphql
+import { createStrapiGraphQLDataProvider } from '@svadmin/refine-adapter/strapi-graphql';
 const graphqlProvider = await createStrapiGraphQLDataProvider('https://strapi.example.com/graphql');
 ```
 
@@ -314,16 +314,16 @@ const objects = createS3DataProvider({
 | `@svadmin/supabase` | `createSupabaseDataProvider` | 数据 + 认证 + 实时 |
 | `@svadmin/pocketbase` | `createPocketBaseDataProvider` | 数据 + 认证 + 实时 |
 | `@svadmin/appwrite` | `createAppwriteDataProvider` | 数据 + 认证 + 实时 |
-| `@svadmin/graphql` | `createGraphQLDataProvider` | 通用 GraphQL |
-| `@svadmin/hasura` | `createHasuraDataProvider` | Refine Hasura 桥接 |
-| `@svadmin/nestjs-query` | `createNestjsQueryDataProvider` | Refine 桥接 |
-| `@svadmin/nestjsx-crud` | `createNestjsxCrudDataProvider` | Refine 桥接 |
-| `@svadmin/strapi` | `createStrapiDataProvider` | Refine 桥接 |
-| `@svadmin/strapi-graphql` | `createStrapiGraphQLDataProvider` | Refine 桥接 |
+| `@svadmin/refine-adapter/graphql` | `createGraphQLDataProvider` | 通用 GraphQL |
+| `@svadmin/refine-adapter/hasura` | `createHasuraDataProvider` | Refine Hasura 桥接 |
+| `@svadmin/refine-adapter/nestjs-query` | `createNestjsQueryDataProvider` | Refine 桥接 |
+| `@svadmin/refine-adapter/nestjsx-crud` | `createNestjsxCrudDataProvider` | Refine 桥接 |
+| `@svadmin/refine-adapter/strapi` | `createStrapiDataProvider` | Refine 桥接 |
+| `@svadmin/refine-adapter/strapi-graphql` | `createStrapiGraphQLDataProvider` | Refine 桥接 |
 | `@svadmin/directus` | `createDirectusDataProvider` | Directus 原生客户端 |
-| `@svadmin/firebase` | `createFirebaseDataProvider` | Refine Firebase 桥接 |
-| `@svadmin/airtable` | `createAirtableDataProvider` | Refine Airtable 桥接 |
-| `@svadmin/medusa` | `createMedusaDataProvider` | Refine Medusa 桥接 |
+| `@svadmin/refine-adapter/firebase` | `createFirebaseDataProvider` | Refine Firebase 桥接 |
+| `@svadmin/refine-adapter/airtable` | `createAirtableDataProvider` | Refine Airtable 桥接 |
+| `@svadmin/refine-adapter/medusa` | `createMedusaDataProvider` | Refine Medusa 桥接 |
 | `@svadmin/sanity` | `createSanityDataProvider` | Sanity 原生客户端 |
 | `@svadmin/meilisearch` | `createMeilisearchDataProvider` | 搜索与聚合 |
 | `@svadmin/typesense` | `createTypesenseDataProvider` | 容错搜索 |

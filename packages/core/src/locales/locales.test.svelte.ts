@@ -110,78 +110,15 @@ describe('@svadmin/core extended locale packs', () => {
     resetI18n();
   });
 
-/** 既有多词条同行拆分遗留未回填的 56 个键（待语言包任务补齐） */
-const PREEXISTING_UNBACKFILLED_MULTI_LINE_KEYS = new Set<string>([
-  'common.removeFilter',
-  'common.deletePreset',
-  'common.pollInterval',
-  'auth.signIn',
-  'common.apply',
-  'common.columnSettings',
-  'common.standard',
-  'common.keyboardShortcuts',
-  'common.warnUnsavedChanges',
-  'common.empty',
-  'common.filters',
-  'common.items',
-  'common.profile',
-  'common.more',
-  'common.toggleDensity',
-  'common.unableToLoadPage',
-  'common.dataProviderRequired',
-  'documentTitle.default',
-  'columnSettings.requiredColumn',
-  'columnSettings.pinLeft',
-  'columnSettings.unpin',
-  'permissions.description',
-  'permissions.roles',
-  'permissions.resources',
-  'permissions.currentRole',
-  'permissions.noneSelected',
-  'permissions.noResources',
-  'permissions.conflicts',
-  'permissions.toggleHint',
-  'notificationCenter.empty',
-  'notificationCenter.markAllRead',
-  'notificationCenter.unreadAria',
-  'notificationCenter.categoriesAria',
-  'notificationCenter.openDrawer',
-  'shortcuts.groupNavigation',
-  'shortcuts.openCommandPalette',
-  'shortcuts.showShortcuts',
-  'shortcuts.groupTable',
-  'shortcuts.closeDialog',
-  'shortcuts.groupTheme',
-  'shortcuts.toggleDarkMode',
-  'headerFilter.filterField',
-  'headerFilter.operator',
-  'headerFilter.searchPlaceholder',
-  'headerFilter.op.eqNum',
-  'headerFilter.op.gt',
-  'headerFilter.op.gte',
-  'headerFilter.op.lt',
-  'headerFilter.op.onDate',
-  'headerFilter.op.afterOrOn',
-  'headerFilter.op.beforeOrOn',
-  'headerFilter.op.is',
-  'headerFilter.op.contains',
-  'headerFilter.op.equals',
-  'headerFilter.op.notEquals',
-  'editor.image.apply',
-]);
-
   it('maintains 100% English base key and placeholder parity across all 15 packs and supports lazy loadLocalePack()', async () => {
-    const allBaseKeys = Object.keys(enMap);
-    expect(allBaseKeys.length).toBeGreaterThanOrEqual(1070);
-    const baseKeys = allBaseKeys.filter((key) => !PREEXISTING_UNBACKFILLED_MULTI_LINE_KEYS.has(key));
-    expect(baseKeys.length).toBeGreaterThanOrEqual(990);
+    const baseKeys = Object.keys(enMap);
+    expect(baseKeys.length).toBeGreaterThanOrEqual(1070);
 
     for (const [locale, dict] of Object.entries(BUILTIN_EXTRA_LOCALES)) {
       const missing = baseKeys.filter((key) => typeof dict[key] !== 'string' || dict[key].trim().length === 0);
       expect(missing, `${locale} missing base keys`).toEqual([]);
 
       for (const [key, enVal] of Object.entries(enMap)) {
-        if (PREEXISTING_UNBACKFILLED_MULTI_LINE_KEYS.has(key)) continue;
         const expectedParams = [...enVal.matchAll(/\{[a-zA-Z0-9_]+\}/g)].map((m) => m[0]).sort();
         if (expectedParams.length === 0) continue;
         const localized = dict[key] ?? '';

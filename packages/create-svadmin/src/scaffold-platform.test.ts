@@ -108,7 +108,7 @@ test('AI manifest captures providers, resources, and guardrails', () => {
   expect(manifest.project.entrypoints.manifest).toBe(ADMIN_AI_MANIFEST_FILENAME);
   expect(manifest.providers.data).toEqual({
     choice: 'graphql',
-    package: '@svadmin/graphql',
+    package: '@svadmin/refine-adapter',
     capabilities: ['data', 'graphql'],
   });
   expect(manifest.providers.auth.package).toBe('@svadmin/simple-rest');

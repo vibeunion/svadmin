@@ -50,7 +50,7 @@ const DATA_SNIPPETS: Record<DataProviderChoice, ProviderSnippet> = {
     exampleResource: 'posts',
   },
   graphql: {
-    imports: ["import { createGraphQLDataProvider } from '@svadmin/graphql';"],
+    imports: ["import { createGraphQLDataProvider } from '@svadmin/refine-adapter/graphql';"],
     body: "const dataProvider = await createGraphQLDataProvider(import.meta.env?.VITE_GRAPHQL_URL || 'https://countries.trevorblades.com');",
     env: { VITE_GRAPHQL_URL: 'https://countries.trevorblades.com' },
     exampleResource: 'countries',
@@ -62,7 +62,7 @@ const DATA_SNIPPETS: Record<DataProviderChoice, ProviderSnippet> = {
     exampleResource: 'posts',
   },
   airtable: {
-    imports: ["import { createAirtableDataProvider } from '@svadmin/airtable';"],
+    imports: ["import { createAirtableDataProvider } from '@svadmin/refine-adapter/airtable';"],
     body: requiredBody([
       "const dataProvider = await createAirtableDataProvider(requiredEnv('VITE_AIRTABLE_API_KEY'), requiredEnv('VITE_AIRTABLE_BASE_ID'));",
     ]),
@@ -138,7 +138,7 @@ const DATA_SNIPPETS: Record<DataProviderChoice, ProviderSnippet> = {
     exampleResource: 'posts',
   },
   firebase: {
-    imports: ["import { createFirebaseDataProvider } from '@svadmin/firebase';"],
+    imports: ["import { createFirebaseDataProvider } from '@svadmin/refine-adapter/firebase';"],
     body: requiredBody([
       "const firebaseUrl = requiredEnv('VITE_FIREBASE_DATABASE_URL');",
       "const loaded: unknown = await import('@refinedev/firebase');",
@@ -153,7 +153,7 @@ const DATA_SNIPPETS: Record<DataProviderChoice, ProviderSnippet> = {
   hasura: {
     imports: [
       "import { GraphQLClient } from 'graphql-request';",
-      "import { createHasuraDataProvider } from '@svadmin/hasura';",
+      "import { createHasuraDataProvider } from '@svadmin/refine-adapter/hasura';",
     ],
     body: requiredBody([
       '/**',
@@ -177,7 +177,7 @@ const DATA_SNIPPETS: Record<DataProviderChoice, ProviderSnippet> = {
     exampleResource: 'posts',
   },
   medusa: {
-    imports: ["import { createMedusaDataProvider } from '@svadmin/medusa';"],
+    imports: ["import { createMedusaDataProvider } from '@svadmin/refine-adapter/medusa';"],
     body: requiredBody([
       "const dataProvider = await createMedusaDataProvider(requiredEnv('VITE_MEDUSA_URL'), requiredEnv('VITE_MEDUSA_API_KEY'));",
     ]),
@@ -185,7 +185,7 @@ const DATA_SNIPPETS: Record<DataProviderChoice, ProviderSnippet> = {
     exampleResource: 'products',
   },
   'nestjs-query': {
-    imports: ["import { createNestjsQueryDataProvider } from '@svadmin/nestjs-query';"],
+    imports: ["import { createNestjsQueryDataProvider } from '@svadmin/refine-adapter/nestjs-query';"],
     body: requiredBody([
       "const dataProvider = await createNestjsQueryDataProvider(requiredEnv('VITE_NESTJS_QUERY_URL'));",
     ]),
@@ -193,7 +193,7 @@ const DATA_SNIPPETS: Record<DataProviderChoice, ProviderSnippet> = {
     exampleResource: 'posts',
   },
   'nestjsx-crud': {
-    imports: ["import { createNestjsxCrudDataProvider } from '@svadmin/nestjsx-crud';"],
+    imports: ["import { createNestjsxCrudDataProvider } from '@svadmin/refine-adapter/nestjsx-crud';"],
     body: requiredBody([
       "const dataProvider = await createNestjsxCrudDataProvider(requiredEnv('VITE_NESTJSX_CRUD_URL'));",
     ]),
@@ -225,7 +225,7 @@ const DATA_SNIPPETS: Record<DataProviderChoice, ProviderSnippet> = {
     exampleResource: 'posts',
   },
   strapi: {
-    imports: ["import { createStrapiDataProvider } from '@svadmin/strapi';"],
+    imports: ["import { createStrapiDataProvider } from '@svadmin/refine-adapter/strapi';"],
     body: requiredBody([
       "const strapiUrl = requiredEnv('VITE_STRAPI_URL');",
       "const strapiToken = requiredEnv('VITE_STRAPI_TOKEN');",

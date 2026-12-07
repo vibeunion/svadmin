@@ -145,7 +145,6 @@ export { default as MasterDetailView } from '../components/MasterDetailView.svel
 export { default as ResizableGrid, type GridItem } from '../components/ResizableGrid.svelte';
 export { default as DraggableGrid } from '../components/DraggableGrid.svelte';
 export { default as Ribbon, default as BadgeRibbon, type RibbonProps, type RibbonPlacement } from '../components/Ribbon.svelte';
-export * from '../components/charts/index.js';
 
 // CRUD pages, auth, access control, inferencers & templates
 export { default as ListPage } from '../components/ListPage.svelte';

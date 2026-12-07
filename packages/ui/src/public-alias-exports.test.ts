@@ -1,37 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  EmployeeOffboardingAuditor,
-  HandoverChecklistDrawer,
-  AccessRevocationMatrix,
-  PrivilegeDeprovisionCard,
-  DataRetentionPolicyEditor,
-  DataArchiveStudio,
-  SensitiveWordAuditor,
-  ComplianceWordFilter,
-  ContentModerationCenter,
-  ContentReviewWorkbench,
-  PrintTemplateDesigner,
-  DocumentPrintStudio,
-  PrintPreviewModal,
-  DocumentPrintPreview,
-  SsoConnectionStudio,
-  IdentityProviderManager,
-  GatewayRouteEditor,
-  ApiRouteRuleCard,
-  RateLimitPolicyPanel,
-  CircuitBreakerCard,
-  StepUpAuthModal,
-  PrivilegeElevationModal,
-  AuditSnapshotCapture,
-  ComplianceEvidenceCard,
-  MediaGallery,
-  MultiModalMediaGallery,
-  I18nStudio,
-  TranslationManager,
-  HotkeysHelpModal,
-  HotkeysGuideModal,
-  ResizableSplitter,
-  DynamicSplitter,
   Comment,
   CommentThread,
   Descriptions,
@@ -41,9 +9,6 @@ import {
   List,
   ItemList,
   Message,
-  Modal,
-  Drawer,
-  Dropdown,
   Notification,
   NumberInput,
   Radio,
@@ -68,26 +33,15 @@ import {
   LightFilter,
   LockScreen,
   ScreenLock,
-  FeatureFlagStudio,
-  GrayReleaseManager,
   GlobalShortcuts,
-  TreeTransfer,
-  OrgTreePicker,
   Ribbon,
   BadgeRibbon,
   FloatButtonGroup,
   ProSkeleton,
-  ExcelImportWizard,
-  ExcelExportButton,
-  PivotDrilldownModal,
   SafeDeleteConfirm,
   DoubleCheckModal,
-  GaugeChart,
-  SpeedometerGauge,
   UnsavedChangesGuard,
   UnsavedChangesModal,
-  RecordCompareModal,
-  EntityComparisonDrawer,
   MetricGrid,
   DashboardMetricGrid,
   SliderCaptcha,
@@ -98,12 +52,8 @@ import {
   TourGuide,
   TrendIndicator,
   Trend,
-  SignaturePad,
   VirtualTreeSelect,
-  CronExpressionBuilder,
-  OrgChart,
   Barcode,
-  NumberRoll,
   VirtualList,
   KpiCard,
   JsonViewer,
@@ -111,198 +61,25 @@ import {
   WatermarkContainer,
   AntiTamperWatermark,
   ContextMenu,
-  AnnouncementBanner,
-  AlertBanner,
   TextDiffViewer,
   DiffViewer,
-  AsyncExportModal,
-  ExportCenterModal,
-  WorkflowGraphDesigner,
-  BpmnWorkflowDesigner,
-  WorkflowExecutionTracker,
-  WorkflowInstanceTracker,
-  DataScopeRuleEditor,
-  RowLevelSecurityEditor,
-  AdminCopilotWidget,
-  CopilotFloatWidget,
-  QueryAiExplainer,
-  SqlRuleAiExplainer,
-  ScreenAntiLeakGuard,
-  WatermarkPolicyStudio,
-  DataLineageGraph,
-  FieldLineageTracker,
-  LiveStreamLogViewer,
-  TailLogConsole,
-  ElectronicSealStamp,
-  ContractSigningPad,
-  SystemCapacityForecastCard,
-  ResourceCapacityPredictor,
-  TenantContextSwitcher,
-  WorkspaceContextSwitcher,
-  OmnibarCommandPalette,
-  GlobalCommandOmnibar,
-  AuditTrailInspector,
-  SecurityAuditTimeline,
-  DashboardGridLayout,
-  DynamicWidgetGrid,
-  DashboardLayoutStorage,
-  DashboardPresetManager,
-  ChartAnnotationOverlay,
-  MetricEventAnnotation,
   TableToolbar,
   SearchTableToolbar,
   AvatarGroup,
-  AbacPolicyMatrix,
-  AttributeBasedAccessControlMatrix,
-  PermissionSimulator,
-  RolePermissionSandbox,
-  WorkflowNodeInspector,
-  ApprovalNodeDrawer,
-  MicroAppSandbox,
-  SubAppRuntimeSandbox,
-  MicroAppStateBusIndicator,
-  CrossAppStateBus,
-  MicroAppRouteSync,
-  SubAppUrlSynchronizer,
-  ShiftScheduler,
-  WorkShiftCalendar,
-  useMicroAppState,
-  DataImportDropzone,
-  BatchImportDropzone,
-  ColumnMappingTable,
-  FieldMappingTable,
-  FieldMappingBuilder,
-  ColumnMappingBuilder,
-  ImportPreviewValidator,
-  ImportDataValidator,
-  DataImportPipeline,
-  BatchImportPipeline,
-  PlanUsageQuotaBar,
-  MultiQuotaProgress,
-  TierFeatureComparison,
-  PricingMatrixTable,
-  BillingInvoiceDrawer,
-  InvoiceDetailDrawer,
-  WebhookSimulator,
-  WebhookEventSimulator,
-  HmacSignatureCalculator,
-  SignatureDebugger,
-  ApiPlayground,
-  HttpQuickRunner,
-  WidgetContainer,
-  DashboardWidget,
-  DataFreshnessIndicator,
-  FreshnessPill,
-  ServerStatusGrid,
-  ClusterHealthMatrix,
   QueryBuilder,
   AdvancedQueryBuilder,
   FilterTagBar,
   BatchEditModal,
   BatchEditorModal,
-  MicroAppFrame,
-  EmbeddedSandbox,
-  RoleSwitcher,
-  RealtimeMonitorView,
-  IconAudit,
-  IconWorkflow,
-  IconSeal,
-  IconTenant,
-  IconMonitor,
-  IconSecurity,
-  IconBilling,
-  IconCluster,
-  IconApprove,
-  IconReject,
   CheckCard,
   StatisticCard,
-  PricingCard,
-  QuotaProgressBar,
-  PricingTable,
-  UsageCard,
-  ApprovalTimeline,
-  WorkflowProcessCard,
   StepWizard,
   WorkflowStepper,
   ColumnVisibilityDrawer,
   ColumnFilterBuilder,
   useHotkeys,
   KeyboardShortcutsModal,
-  SessionTimeoutGuard,
   useSessionTimeout,
-  DualApprovalGate,
-  TwoPersonRuleModal,
-  TableClipboardManager,
-  useTableClipboard,
-  AudioFeedbackProvider,
-  useAudioAlert,
-  PrintableReportLayout,
-  ReportPrintLayout,
-  usePrintExport,
-  ConversionFunnel,
-  PipelineFunnelChart,
-  SankeyChart,
-  SchemaVisualModeler,
-  MicroAppBridge,
-  useMicroAppEvent,
-  RuleExpressionBuilder,
-  LogicalRuleTree,
-  ClusterTopologyGraph,
-  ServiceHealthGrid,
-  SnapshotTimelineReplay,
-  TimeTravelDiff,
-  ActionPalette,
-  QuickActionDrawer,
-  I18nLanguagePackEditor,
-  useDynamicLocale,
-  FormulaField,
-  useFormulaEngine,
-  DataScreenContainer,
-  FullscreenDashboardLayout,
-  ThreadedCommentDrawer,
-  RecordAnnotationBox,
-  TreeTransferSelect,
-  CascadingAssigner,
-  VirtualCardGrid,
-  MediaCardSelect,
-  ApprovalChainBuilder,
-  ApproverNodeConfig,
-  PeriodComparisonCard,
-  MetricsDeltaPill,
-  useStorageCache,
-  MemoryStorageAdapter,
-  SqlConsole,
-  DatabaseQueryRunner,
-  EnvVariableEditor,
-  SecretVaultManager,
-  FeatureAnnouncementModal,
-  WhatIsNewModal,
-  MasterSubTableDrawer,
-  NestedRecordExplorer,
-  ScheduledJobManager,
-  CronSchedulerMatrix,
-  SecureDataExporter,
-  ExportSecurityWatermark,
-  RolePermissionComparator,
-  PermissionAuditDiffModal,
-  TenantQuotasMatrix,
-  QuotaEnforcementGuard,
-  TableAggregationFooter,
-  TableColumnSumSummary,
-  IncidentWarRoomDrawer,
-  AlertIncidentTimeline,
-  PivotMatrix,
-  CrossTableSummary,
-  GeoScatterMap,
-  RegionDistributionMap,
-  DataMaskPolicyEngine,
-  DataMaskCenter,
-  MockDataInterceptor,
-  OfflineMockStudio,
-  SystemHealthCheckDashboard,
-  DiagnosticInspector,
-  MaskedText,
-  SensitiveDataMask,
   WaterMark,
   Watermark,
   EllipsisText,
@@ -310,42 +87,16 @@ import {
   TooltipButton,
   FullscreenButton,
   FullScreenButton,
-  IpAccessRuleEditor,
-  IpWhitelistDrawer,
-  IpAccessControlDrawer,
-
   NotificationCenter,
   NotificationDrawer,
   GlobalNoticeDrawer,
-  ContractClauseDiffViewer,
-  LegalClauseComparator,
-  ElectronicSealInspector,
-  StampAuthenticityCard,
-  ServiceDeskTicketCard,
-  SupportTicketCard,
-  CannedResponsePicker,
-  QuickReplyDrawer,
-  TrafficTopologyInspector,
-  ClusterTrafficVisualizer,
-  SslCertificateMonitorCard,
-  TlsCertExpiryRadar,
-  AudioVisualInspector,
-  MediaInspectionCard,
-  MediaAuthenticityAuditCard,
-  ExifMetadataAuditor,
   message,
   notification,
   toast,
 } from './index.js';
 
-describe('public compatibility aliases', () => {
-  it('keeps Reference-style component aliases bound to canonical components', () => {
-    expect(MediaGallery).toBeDefined();
-    expect(MultiModalMediaGallery).toBe(MediaGallery);
-    expect(HotkeysHelpModal).toBeDefined();
-    expect(HotkeysGuideModal).toBe(HotkeysHelpModal);
-    expect(ResizableSplitter).toBeDefined();
-    expect(DynamicSplitter).toBe(ResizableSplitter);
+describe('UI public component alias exports', () => {
+  it('exports aliases alongside canonical symbols cleanly', () => {
     expect(Comment).toBe(CommentThread);
     expect(Descriptions).toBe(DescriptionList);
     expect(InputTag).toBe(TagsInput);
@@ -359,79 +110,7 @@ describe('public compatibility aliases', () => {
     expect(ColumnFilterBuilder).toBeDefined();
     expect(useHotkeys).toBeDefined();
     expect(KeyboardShortcutsModal).toBeDefined();
-    expect(SessionTimeoutGuard).toBeDefined();
     expect(useSessionTimeout).toBeDefined();
-    expect(DualApprovalGate).toBeDefined();
-    expect(TwoPersonRuleModal).toBe(DualApprovalGate);
-    expect(TableClipboardManager).toBeDefined();
-    expect(useTableClipboard).toBeDefined();
-    expect(AudioFeedbackProvider).toBeDefined();
-    expect(useAudioAlert).toBeDefined();
-    expect(PrintableReportLayout).toBeDefined();
-    expect(ReportPrintLayout).toBe(PrintableReportLayout);
-    expect(usePrintExport).toBeDefined();
-    expect(ConversionFunnel).toBeDefined();
-    expect(PipelineFunnelChart).toBe(ConversionFunnel);
-    expect(SankeyChart).toBeDefined();
-    expect(SchemaVisualModeler).toBeDefined();
-    expect(MicroAppBridge).toBeDefined();
-    expect(useMicroAppEvent).toBeDefined();
-    expect(RuleExpressionBuilder).toBeDefined();
-    expect(LogicalRuleTree).toBe(RuleExpressionBuilder);
-    expect(ClusterTopologyGraph).toBeDefined();
-    expect(ServiceHealthGrid).toBe(ClusterTopologyGraph);
-    expect(SnapshotTimelineReplay).toBeDefined();
-    expect(TimeTravelDiff).toBe(SnapshotTimelineReplay);
-    expect(ActionPalette).toBeDefined();
-    expect(QuickActionDrawer).toBe(ActionPalette);
-    expect(I18nLanguagePackEditor).toBeDefined();
-    expect(useDynamicLocale).toBeDefined();
-    expect(FormulaField).toBeDefined();
-    expect(useFormulaEngine).toBeDefined();
-    expect(DataScreenContainer).toBeDefined();
-    expect(FullscreenDashboardLayout).toBe(DataScreenContainer);
-    expect(ThreadedCommentDrawer).toBeDefined();
-    expect(RecordAnnotationBox).toBe(ThreadedCommentDrawer);
-    expect(TreeTransferSelect).toBeDefined();
-    expect(CascadingAssigner).toBe(TreeTransferSelect);
-    expect(VirtualCardGrid).toBeDefined();
-    expect(MediaCardSelect).toBe(VirtualCardGrid);
-    expect(ApprovalChainBuilder).toBeDefined();
-    expect(ApproverNodeConfig).toBe(ApprovalChainBuilder);
-    expect(PeriodComparisonCard).toBeDefined();
-    expect(MetricsDeltaPill).toBe(PeriodComparisonCard);
-    expect(useStorageCache).toBeDefined();
-    expect(MemoryStorageAdapter).toBeDefined();
-    expect(SqlConsole).toBeDefined();
-    expect(DatabaseQueryRunner).toBe(SqlConsole);
-    expect(EnvVariableEditor).toBeDefined();
-    expect(SecretVaultManager).toBe(EnvVariableEditor);
-    expect(FeatureAnnouncementModal).toBeDefined();
-    expect(WhatIsNewModal).toBe(FeatureAnnouncementModal);
-    expect(MasterSubTableDrawer).toBeDefined();
-    expect(NestedRecordExplorer).toBe(MasterSubTableDrawer);
-    expect(ScheduledJobManager).toBeDefined();
-    expect(CronSchedulerMatrix).toBe(ScheduledJobManager);
-    expect(SecureDataExporter).toBeDefined();
-    expect(ExportSecurityWatermark).toBe(SecureDataExporter);
-    expect(RolePermissionComparator).toBeDefined();
-    expect(PermissionAuditDiffModal).toBe(RolePermissionComparator);
-    expect(TenantQuotasMatrix).toBeDefined();
-    expect(QuotaEnforcementGuard).toBe(TenantQuotasMatrix);
-    expect(TableAggregationFooter).toBeDefined();
-    expect(TableColumnSumSummary).toBe(TableAggregationFooter);
-    expect(IncidentWarRoomDrawer).toBeDefined();
-    expect(AlertIncidentTimeline).toBe(IncidentWarRoomDrawer);
-    expect(PivotMatrix).toBeDefined();
-    expect(CrossTableSummary).toBe(PivotMatrix);
-    expect(GeoScatterMap).toBeDefined();
-    expect(RegionDistributionMap).toBe(GeoScatterMap);
-    expect(DataMaskPolicyEngine).toBeDefined();
-    expect(DataMaskCenter).toBe(DataMaskPolicyEngine);
-    expect(MockDataInterceptor).toBeDefined();
-    expect(OfflineMockStudio).toBe(MockDataInterceptor);
-    expect(SystemHealthCheckDashboard).toBeDefined();
-    expect(DiagnosticInspector).toBe(SystemHealthCheckDashboard);
     expect(ScreenLock).toBe(LockScreen);
     expect(Split).toBe(SplitPaneLayout);
     expect(VerificationCode).toBe(OtpInput);
@@ -440,48 +119,14 @@ describe('public compatibility aliases', () => {
     expect(Paragraph).toBe(TypographyText);
     expect(Typography).toBe(Title);
     expect(TooltipButton).toBeDefined();
-  });
-
-  it('keeps compound namespace aliases bound to canonical namespaces', () => {
-    expect(Modal.Root).toBeDefined();
-    expect(Drawer.Root).toBeDefined();
-    expect(Dropdown.Root).toBeDefined();
-  });
-
-  it('exports enterprise pro suite components and business icons', () => {
-    expect(RoleSwitcher).toBeDefined();
-    expect(RealtimeMonitorView).toBeDefined();
-    expect(IconAudit).toBeDefined();
-    expect(IconWorkflow).toBeDefined();
-    expect(IconSeal).toBeDefined();
-    expect(IconTenant).toBeDefined();
-    expect(IconMonitor).toBeDefined();
-    expect(IconSecurity).toBeDefined();
-    expect(IconBilling).toBeDefined();
-    expect(IconCluster).toBeDefined();
-    expect(IconApprove).toBeDefined();
-    expect(IconReject).toBeDefined();
     expect(CheckCard).toBeDefined();
     expect(StatisticCard).toBeDefined();
-    expect(PricingCard).toBeDefined();
-    expect(QuotaProgressBar).toBeDefined();
     expect(Divider).toBeDefined();
     expect(ProCard).toBeDefined();
     expect(LightFilter).toBeDefined();
     expect(LockScreen).toBeDefined();
     expect(ScreenLock).toBeDefined();
-    expect(FeatureFlagStudio).toBeDefined();
-    expect(GrayReleaseManager).toBe(FeatureFlagStudio);
     expect(GlobalShortcuts).toBeDefined();
-    expect(PricingTable).toBeDefined();
-    expect(UsageCard).toBeDefined();
-    expect(ApprovalTimeline).toBeDefined();
-    expect(WorkflowProcessCard).toBeDefined();
-    expect(TreeTransfer).toBeDefined();
-    expect(OrgTreePicker).toBeDefined();
-    expect(ExcelImportWizard).toBeDefined();
-    expect(ExcelExportButton).toBeDefined();
-    expect(PivotDrilldownModal).toBeDefined();
     expect(SafeDeleteConfirm).toBeDefined();
     expect(DoubleCheckModal).toBe(SafeDeleteConfirm);
     expect(SliderCaptcha).toBeDefined();
@@ -492,12 +137,8 @@ describe('public compatibility aliases', () => {
     expect(TourGuide).toBe(Tour);
     expect(TrendIndicator).toBeDefined();
     expect(Trend).toBe(TrendIndicator);
-    expect(SignaturePad).toBeDefined();
     expect(VirtualTreeSelect).toBeDefined();
-    expect(CronExpressionBuilder).toBeDefined();
-    expect(OrgChart).toBeDefined();
     expect(Barcode).toBeDefined();
-    expect(NumberRoll).toBeDefined();
     expect(VirtualList).toBeDefined();
     expect(KpiCard).toBeDefined();
     expect(JsonViewer).toBeDefined();
@@ -505,166 +146,36 @@ describe('public compatibility aliases', () => {
     expect(WatermarkContainer).toBeDefined();
     expect(AntiTamperWatermark).toBe(WatermarkContainer);
     expect(ContextMenu).toBeDefined();
-    expect(AnnouncementBanner).toBeDefined();
-    expect(AlertBanner).toBe(AnnouncementBanner);
     expect(TextDiffViewer).toBeDefined();
     expect(DiffViewer).toBe(TextDiffViewer);
-    expect(AsyncExportModal).toBeDefined();
-    expect(ExportCenterModal).toBe(AsyncExportModal);
-    expect(WorkflowGraphDesigner).toBeDefined();
-    expect(BpmnWorkflowDesigner).toBe(WorkflowGraphDesigner);
-    expect(WorkflowExecutionTracker).toBeDefined();
-    expect(WorkflowInstanceTracker).toBe(WorkflowExecutionTracker);
-    expect(DataScopeRuleEditor).toBeDefined();
-    expect(RowLevelSecurityEditor).toBe(DataScopeRuleEditor);
-    expect(AdminCopilotWidget).toBeDefined();
-    expect(CopilotFloatWidget).toBe(AdminCopilotWidget);
-    expect(QueryAiExplainer).toBeDefined();
-    expect(SqlRuleAiExplainer).toBe(QueryAiExplainer);
-    expect(ScreenAntiLeakGuard).toBeDefined();
-    expect(WatermarkPolicyStudio).toBe(ScreenAntiLeakGuard);
-    expect(DataLineageGraph).toBeDefined();
-    expect(FieldLineageTracker).toBe(DataLineageGraph);
-    expect(LiveStreamLogViewer).toBeDefined();
-    expect(TailLogConsole).toBe(LiveStreamLogViewer);
-    expect(ElectronicSealStamp).toBeDefined();
-    expect(ContractSigningPad).toBe(ElectronicSealStamp);
-    expect(SystemCapacityForecastCard).toBeDefined();
-    expect(ResourceCapacityPredictor).toBe(SystemCapacityForecastCard);
-    expect(TenantContextSwitcher).toBeDefined();
-    expect(WorkspaceContextSwitcher).toBe(TenantContextSwitcher);
-    expect(OmnibarCommandPalette).toBeDefined();
-    expect(GlobalCommandOmnibar).toBe(OmnibarCommandPalette);
-    expect(AuditTrailInspector).toBeDefined();
-    expect(SecurityAuditTimeline).toBe(AuditTrailInspector);
-    expect(DashboardGridLayout).toBeDefined();
-    expect(DynamicWidgetGrid).toBe(DashboardGridLayout);
-    expect(DashboardLayoutStorage).toBeDefined();
-    expect(DashboardPresetManager).toBe(DashboardLayoutStorage);
-    expect(ChartAnnotationOverlay).toBeDefined();
-    expect(MetricEventAnnotation).toBe(ChartAnnotationOverlay);
     expect(TableToolbar).toBeDefined();
     expect(SearchTableToolbar).toBe(TableToolbar);
     expect(AvatarGroup).toBe(PresenceAvatarGroup);
-    expect(AbacPolicyMatrix).toBeDefined();
-    expect(AttributeBasedAccessControlMatrix).toBe(AbacPolicyMatrix);
-    expect(PermissionSimulator).toBeDefined();
-    expect(RolePermissionSandbox).toBe(PermissionSimulator);
-    expect(WorkflowNodeInspector).toBeDefined();
-    expect(ApprovalNodeDrawer).toBe(WorkflowNodeInspector);
-    expect(MicroAppSandbox).toBeDefined();
-    expect(SubAppRuntimeSandbox).toBe(MicroAppSandbox);
-    expect(MicroAppStateBusIndicator).toBeDefined();
-    expect(CrossAppStateBus).toBe(MicroAppStateBusIndicator);
-    expect(MicroAppRouteSync).toBeDefined();
-    expect(SubAppUrlSynchronizer).toBe(MicroAppRouteSync);
-    expect(ShiftScheduler).toBeDefined();
-    expect(WorkShiftCalendar).toBe(ShiftScheduler);
-    expect(useMicroAppState).toBeDefined();
-    expect(DataImportDropzone).toBeDefined();
-    expect(BatchImportDropzone).toBe(DataImportDropzone);
-    expect(ColumnMappingTable).toBeDefined();
-    expect(FieldMappingTable).toBe(ColumnMappingTable);
-    expect(FieldMappingBuilder).toBeDefined();
-    expect(ColumnMappingBuilder).toBe(FieldMappingBuilder);
-    expect(ImportPreviewValidator).toBeDefined();
-    expect(ImportDataValidator).toBe(ImportPreviewValidator);
-    expect(DataImportPipeline).toBeDefined();
-    expect(BatchImportPipeline).toBe(DataImportPipeline);
-    expect(PlanUsageQuotaBar).toBeDefined();
-    expect(MultiQuotaProgress).toBe(PlanUsageQuotaBar);
-    expect(TierFeatureComparison).toBeDefined();
-    expect(PricingMatrixTable).toBe(TierFeatureComparison);
-    expect(BillingInvoiceDrawer).toBeDefined();
-    expect(InvoiceDetailDrawer).toBe(BillingInvoiceDrawer);
-    expect(WebhookSimulator).toBeDefined();
-    expect(WebhookEventSimulator).toBe(WebhookSimulator);
-    expect(HmacSignatureCalculator).toBeDefined();
-    expect(SignatureDebugger).toBe(HmacSignatureCalculator);
-    expect(ApiPlayground).toBeDefined();
-    expect(HttpQuickRunner).toBe(ApiPlayground);
-    expect(WidgetContainer).toBeDefined();
-    expect(DashboardWidget).toBe(WidgetContainer);
-    expect(DataFreshnessIndicator).toBeDefined();
-    expect(FreshnessPill).toBe(DataFreshnessIndicator);
-    expect(ServerStatusGrid).toBeDefined();
-    expect(ClusterHealthMatrix).toBe(ServerStatusGrid);
     expect(QueryBuilder).toBeDefined();
     expect(AdvancedQueryBuilder).toBe(QueryBuilder);
     expect(FilterTagBar).toBeDefined();
     expect(BatchEditModal).toBeDefined();
     expect(BatchEditorModal).toBe(BatchEditModal);
-    expect(GaugeChart).toBeDefined();
-    expect(SpeedometerGauge).toBe(GaugeChart);
     expect(MetricGrid).toBeDefined();
     expect(DashboardMetricGrid).toBe(MetricGrid);
-    expect(MicroAppFrame).toBeDefined();
-    expect(EmbeddedSandbox).toBe(MicroAppFrame);
     expect(UnsavedChangesGuard).toBeDefined();
     expect(UnsavedChangesModal).toBe(UnsavedChangesGuard);
-    expect(RecordCompareModal).toBeDefined();
-    expect(EntityComparisonDrawer).toBe(RecordCompareModal);
     expect(Ribbon).toBeDefined();
     expect(BadgeRibbon).toBe(Ribbon);
     expect(FloatButtonGroup).toBeDefined();
     expect(ProSkeleton).toBeDefined();
-    expect(MaskedText).toBe(SensitiveDataMask);
     expect(WaterMark).toBe(Watermark);
     expect(EllipsisText).toBeDefined();
     expect(CopyableText).toBeDefined();
     expect(FullscreenButton).toBeDefined();
     expect(FullScreenButton).toBe(FullscreenButton);
     expect(Segmented).toBe(SegmentedControl);
-    expect(IpAccessRuleEditor).toBeDefined();
-    expect(IpWhitelistDrawer).toBeDefined();
-    expect(IpAccessControlDrawer).toBe(IpWhitelistDrawer);
-
     expect(NotificationCenter).toBeDefined();
     expect(NotificationDrawer).toBeDefined();
     expect(GlobalNoticeDrawer).toBe(NotificationDrawer);
-    expect(I18nStudio).toBeDefined();
-    expect(TranslationManager).toBe(I18nStudio);
-    expect(ContractClauseDiffViewer).toBeDefined();
-    expect(LegalClauseComparator).toBe(ContractClauseDiffViewer);
-    expect(ElectronicSealInspector).toBeDefined();
-    expect(StampAuthenticityCard).toBe(ElectronicSealInspector);
-    expect(GatewayRouteEditor).toBeDefined();
-    expect(ApiRouteRuleCard).toBe(GatewayRouteEditor);
-    expect(RateLimitPolicyPanel).toBeDefined();
-    expect(CircuitBreakerCard).toBe(RateLimitPolicyPanel);
-    expect(StepUpAuthModal).toBeDefined();
-    expect(PrivilegeElevationModal).toBe(StepUpAuthModal);
-    expect(AuditSnapshotCapture).toBeDefined();
-    expect(ComplianceEvidenceCard).toBe(AuditSnapshotCapture);
-    expect(ServiceDeskTicketCard).toBeDefined();
-    expect(SupportTicketCard).toBe(ServiceDeskTicketCard);
-    expect(CannedResponsePicker).toBeDefined();
-    expect(QuickReplyDrawer).toBe(CannedResponsePicker);
-
-    expect(EmployeeOffboardingAuditor).toBeDefined();
-    expect(HandoverChecklistDrawer).toBe(EmployeeOffboardingAuditor);
-    expect(AccessRevocationMatrix).toBeDefined();
-    expect(PrivilegeDeprovisionCard).toBe(AccessRevocationMatrix);
-    expect(DataRetentionPolicyEditor).toBeDefined();
-    expect(DataArchiveStudio).toBe(DataRetentionPolicyEditor);
-    expect(TrafficTopologyInspector).toBeDefined();
-    expect(ClusterTrafficVisualizer).toBe(TrafficTopologyInspector);
-    expect(SslCertificateMonitorCard).toBeDefined();
-    expect(TlsCertExpiryRadar).toBe(SslCertificateMonitorCard);
-    expect(SensitiveWordAuditor).toBeDefined();
-    expect(ComplianceWordFilter).toBe(SensitiveWordAuditor);
-    expect(ContentModerationCenter).toBeDefined();
-    expect(ContentReviewWorkbench).toBe(ContentModerationCenter);
-    expect(AudioVisualInspector).toBeDefined();
-    expect(MediaInspectionCard).toBe(AudioVisualInspector);
-    expect(MediaAuthenticityAuditCard).toBeDefined();
-    expect(ExifMetadataAuditor).toBe(MediaAuthenticityAuditCard);
-    expect(PrintTemplateDesigner).toBeDefined();
-    expect(DocumentPrintStudio).toBe(PrintTemplateDesigner);
-    expect(PrintPreviewModal).toBeDefined();
-    expect(DocumentPrintPreview).toBe(PrintPreviewModal);
-    expect(SsoConnectionStudio).toBeDefined();
-    expect(IdentityProviderManager).toBe(SsoConnectionStudio);
+    expect(Message).toBe(toast);
+    expect(message).toBe(toast);
+    expect(Notification).toBe(notification);
   });
 
   it('keeps service aliases bound to canonical services', () => {

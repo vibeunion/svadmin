@@ -1,7 +1,7 @@
 <script lang="ts">
-  import MediaGallery from '../../../packages/ui/src/components/MediaGallery.svelte';
-  import HotkeysHelpModal from '../../../packages/ui/src/components/HotkeysHelpModal.svelte';
-  import ResizableSplitter from '../../../packages/ui/src/components/ResizableSplitter.svelte';
+  import MediaGallery from '../../../packages/ui-enterprise/src/components/MediaGallery.svelte';
+  import HotkeysHelpModal from '../../../packages/ui-enterprise/src/components/HotkeysHelpModal.svelte';
+  import ResizableSplitter from '../../../packages/ui-enterprise/src/components/ResizableSplitter.svelte';
   let open = $state(false);
   let allocation = $state<[number, number]>([35, 65]);
   const items = [

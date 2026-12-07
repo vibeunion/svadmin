@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Value } from 'typebox/value';
-  import LineChart from '@svadmin/ui/components/charts/LineChart.svelte';
+  import LineChart from '@svadmin/charts/components/LineChart.svelte';
   import CardContent from '@svadmin/ui/components/ui/card/card-content.svelte';
   import CardHeader from '@svadmin/ui/components/ui/card/card-header.svelte';
   import CardTitle from '@svadmin/ui/components/ui/card/card-title.svelte';

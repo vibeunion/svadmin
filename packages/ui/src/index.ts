@@ -305,21 +305,6 @@ export { default as ErrorPage } from "./components/ErrorPage.svelte";
 export { default as DraggableGrid } from "./components/DraggableGrid.svelte";
 export type { GridModule } from "./types.js";
 
-// Dashboard Charts (zero-dependency SVG)
-export {
-  BarChart,
-  LineChart,
-  PieChart,
-  AreaChart,
-  ScatterChart,
-  RadarChart,
-  GaugeChart,
-  FunnelChart,
-  HeatmapChart,
-  WaterfallChart,
-  RoseChart,
-  DonutChart,
-} from './components/charts/index.js';
 // Field display components
 export { default as NumberField } from './components/fields/NumberField.svelte';
 export { default as DateField } from './components/fields/DateField.svelte';
@@ -732,8 +717,6 @@ export { default as ProSkeleton } from './components/ProSkeleton.svelte';
 export type { ProSkeletonProps, ProSkeletonType } from './components/ProSkeleton.svelte';
 export { default as TrendIndicator, default as Trend, type TrendIndicatorProps } from './components/TrendIndicator.svelte';
 export { default as VirtualTreeSelect, type VirtualTreeSelectProps, type VirtualTreeNode } from './components/VirtualTreeSelect.svelte';
-export { GaugeChart as SpeedometerGauge } from './components/charts/index.js';
-export type { GaugeChartProps, GaugeThreshold, GaugeTone, GaugeType, GaugeMode } from './components/charts/GaugeChart.svelte';
 export { default as MetricGrid, default as DashboardMetricGrid, type MetricGridProps } from './components/MetricGrid.svelte';
 export { default as VirtualList, type VirtualListProps } from './components/VirtualList.svelte';
 export { default as UnsavedChangesGuard, default as UnsavedChangesModal, type UnsavedChangesGuardProps } from './components/UnsavedChangesGuard.svelte';
@@ -809,5 +792,5 @@ export { default as ProFormGroup } from './components/ProFormGroup.svelte';
 export { default as ProFormCaptcha } from './components/ProFormCaptcha.svelte';
 export { type ProFormColProps, type ProFormRowProps } from './components/auto-form-pro-utils.js';
 
-// Enterprise vertical suites (@svadmin/ui/enterprise)
-export * from './enterprise/index.js';
+// Core workspace governance, audit, RBAC, print & task controls
+export * from './core-governance.js';

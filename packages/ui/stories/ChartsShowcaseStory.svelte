@@ -1,17 +1,17 @@
 <script lang="ts">
-  import AreaChart from '../src/components/charts/AreaChart.svelte';
-  import BarChart from '../src/components/charts/BarChart.svelte';
+  import AreaChart from '@svadmin/charts/components/AreaChart.svelte';
+  import BarChart from '@svadmin/charts/components/BarChart.svelte';
+  import DonutChart from '@svadmin/charts/components/DonutChart.svelte';
+  import FunnelChart from '@svadmin/charts/components/FunnelChart.svelte';
+  import GaugeChart from '@svadmin/charts/components/GaugeChart.svelte';
+  import HeatmapChart from '@svadmin/charts/components/HeatmapChart.svelte';
+  import LineChart from '@svadmin/charts/components/LineChart.svelte';
+  import PieChart from '@svadmin/charts/components/PieChart.svelte';
+  import RadarChart from '@svadmin/charts/components/RadarChart.svelte';
+  import RoseChart from '@svadmin/charts/components/RoseChart.svelte';
+  import ScatterChart from '@svadmin/charts/components/ScatterChart.svelte';
+  import WaterfallChart from '@svadmin/charts/components/WaterfallChart.svelte';
   import ChartContainer from '../src/components/content/ChartContainer.svelte';
-  import DonutChart from '../src/components/charts/DonutChart.svelte';
-  import FunnelChart from '../src/components/charts/FunnelChart.svelte';
-  import GaugeChart from '../src/components/charts/GaugeChart.svelte';
-  import HeatmapChart from '../src/components/charts/HeatmapChart.svelte';
-  import LineChart from '../src/components/charts/LineChart.svelte';
-  import PieChart from '../src/components/charts/PieChart.svelte';
-  import RadarChart from '../src/components/charts/RadarChart.svelte';
-  import RoseChart from '../src/components/charts/RoseChart.svelte';
-  import ScatterChart from '../src/components/charts/ScatterChart.svelte';
-  import WaterfallChart from '../src/components/charts/WaterfallChart.svelte';
 
   let { kind = 'cartesian' }: { kind?: 'cartesian' | 'radial' | 'analytical' } = $props();
 

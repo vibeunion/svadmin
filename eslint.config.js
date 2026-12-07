@@ -189,6 +189,7 @@ export default ts.config(
     files: [
       'example/src/**/*.svelte',
       'packages/ui/src/**/*.svelte',
+      'packages/ui-enterprise/src/**/*.svelte',
       'packages/ui/shadcn/candidate/**/*.svelte',
       'packages/lite/src/**/*.svelte',
       'packages/lite/example/src/**/*.svelte',
@@ -203,6 +204,8 @@ export default ts.config(
       'example/src/**/*.svelte.ts',
       'packages/ui/src/**/*.svelte',
       'packages/ui/src/**/*.svelte.ts',
+      'packages/ui-enterprise/src/**/*.svelte',
+      'packages/ui-enterprise/src/**/*.svelte.ts',
     ],
     rules: {
       'no-restricted-imports': ['error', {
@@ -241,6 +244,7 @@ export default ts.config(
       '**/.svelte-kit/**',
       '**/.astro/**',
       'storybook-static/**',
+      '.enterprise-ui-dist/**',
       'test-results/**',
       'playwright-report/**',
       'docs/.astro/**',

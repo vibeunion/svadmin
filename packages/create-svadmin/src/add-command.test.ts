@@ -134,11 +134,11 @@ test('addCommand --write updates package.json and manifest', async () => {
     addCommand(['provider', 'graphql', '--project-dir', projectDirectory, '--write'], scaffold);
 
     const packageJson = JSON.parse(await readFile(join(projectDirectory, 'package.json'), 'utf8'));
-    expect(packageJson.dependencies['@svadmin/graphql']).toBeDefined();
+    expect(packageJson.dependencies['@svadmin/refine-adapter']).toBeDefined();
     const manifest = JSON.parse(await readFile(join(projectDirectory, ADMIN_AI_MANIFEST_FILENAME), 'utf8'));
     expect(manifest.providers.data.choice).toBe('graphql');
     const config = await readFile(join(projectDirectory, 'src', 'svadmin.config.ts'), 'utf8');
-    expect(config).toContain("import { createGraphQLDataProvider } from '@svadmin/graphql';");
+    expect(config).toContain("import { createGraphQLDataProvider } from '@svadmin/refine-adapter/graphql';");
     expect(config).toContain('createGraphQLDataProvider(');
     expect(config).not.toContain('TODO');
     const envExample = await readFile(join(projectDirectory, '.env.example'), 'utf8');

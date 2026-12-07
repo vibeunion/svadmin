@@ -17,10 +17,55 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./airtable": {
+      "types": "./src/providers/airtable.ts",
+      "default": "./src/providers/airtable.ts"
+    },
+    "./firebase": {
+      "types": "./src/providers/firebase.ts",
+      "default": "./src/providers/firebase.ts"
+    },
+    "./graphql": {
+      "types": "./src/providers/graphql.ts",
+      "default": "./src/providers/graphql.ts"
+    },
+    "./hasura": {
+      "types": "./src/providers/hasura.ts",
+      "default": "./src/providers/hasura.ts"
+    },
+    "./medusa": {
+      "types": "./src/providers/medusa.ts",
+      "default": "./src/providers/medusa.ts"
+    },
+    "./nestjs-query": {
+      "types": "./src/providers/nestjs-query.ts",
+      "default": "./src/providers/nestjs-query.ts"
+    },
+    "./nestjsx-crud": {
+      "types": "./src/providers/nestjsx-crud.ts",
+      "default": "./src/providers/nestjsx-crud.ts"
+    },
+    "./strapi": {
+      "types": "./src/providers/strapi.ts",
+      "default": "./src/providers/strapi.ts"
+    },
+    "./strapi-graphql": {
+      "types": "./src/providers/strapi-graphql.ts",
+      "default": "./src/providers/strapi-graphql.ts"
     }
   },
   "peerDependencies": {
-    "@svadmin/core": "workspace:*"
+    "@svadmin/core": "workspace:*",
+    "@refinedev/airtable": "^5.0.1",
+    "@refinedev/graphql": "^8.0.1",
+    "@refinedev/hasura": "^7.0.1",
+    "@refinedev/medusa": "^4.0.1",
+    "@refinedev/nestjs-query": "^2.0.1",
+    "@refinedev/nestjsx-crud": "^6.0.1",
+    "@refinedev/strapi-v4": "^7.0.1",
+    "@refinedev/strapi-graphql": "^6.0.5",
+    "graphql-request": "^7.4.0"
   },
   "license": "MIT",
   "repository": {
@@ -30,6 +75,33 @@
   },
   "peerDependenciesMeta": {
     "@svadmin/core": {
+      "optional": true
+    },
+    "@refinedev/airtable": {
+      "optional": true
+    },
+    "@refinedev/graphql": {
+      "optional": true
+    },
+    "@refinedev/hasura": {
+      "optional": true
+    },
+    "@refinedev/medusa": {
+      "optional": true
+    },
+    "@refinedev/nestjs-query": {
+      "optional": true
+    },
+    "@refinedev/nestjsx-crud": {
+      "optional": true
+    },
+    "@refinedev/strapi-v4": {
+      "optional": true
+    },
+    "@refinedev/strapi-graphql": {
+      "optional": true
+    },
+    "graphql-request": {
       "optional": true
     }
   },

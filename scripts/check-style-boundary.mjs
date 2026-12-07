@@ -78,7 +78,7 @@ export function verifyVendorIntegrity(vendor) {
   }
 }
 
-export function verifyStyleBoundary({ sourceOnly = false, packages = ['ui', 'ai-elements', 'surface', 'lite', 'flow', 'editor'] } = {}) {
+export function verifyStyleBoundary({ sourceOnly = false, packages = ['ui', 'ui-enterprise', 'ai-elements', 'surface', 'lite', 'flow', 'editor'] } = {}) {
   const tracked = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
   const problems = [];
   const report = (file, values) => { for (const value of values) problems.push(`${file}: ${value}`); };
@@ -105,7 +105,7 @@ export function verifyStyleBoundary({ sourceOnly = false, packages = ['ui', 'ai-
   report('installed dependency graph', installedPackages(resolve(root, 'node_modules')));
   if (!sourceOnly) {
     for (const packageName of packages) {
-      assert.ok(['ui', 'ai-elements', 'surface', 'lite', 'flow', 'editor'].includes(packageName), `Unknown package: ${packageName}`);
+      assert.ok(['ui', 'ui-enterprise', 'ai-elements', 'surface', 'lite', 'flow', 'editor'].includes(packageName), `Unknown package: ${packageName}`);
       const directory = resolve(root, 'packages', packageName, 'dist');
       assert.ok(existsSync(directory), `${packageName} must be built before published-style verification`);
       for (const file of readdirSync(directory, { recursive: true })) {

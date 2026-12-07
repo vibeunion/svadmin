@@ -1,0 +1,83 @@
+{
+  "name": "@svadmin/ui-enterprise",
+  "version": "0.1.0",
+  "description": "Vertical enterprise suites for @svadmin/ui — workflows, security governance, BI pivot/spreadsheet, ops topology, and collaboration widgets",
+  "type": "module",
+  "sideEffects": [
+    "./dist/enterprise.css"
+  ],
+  "files": [
+    "dist",
+    "README.md",
+    "!dist/**/*.test.*",
+    "!dist/**/*.test-*",
+    "!dist/**/*.spec.*",
+    "!dist/**/*.spec-*"
+  ],
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "svelte": "./dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "svelte": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./enterprise.css": {
+      "svelte": "./dist/enterprise.css",
+      "import": "./dist/enterprise.css",
+      "style": "./dist/enterprise.css",
+      "default": "./dist/enterprise.css"
+    },
+    "./components/*.svelte": {
+      "types": "./dist/components/*.svelte.d.ts",
+      "svelte": "./dist/components/*.svelte",
+      "default": "./dist/components/*.svelte"
+    },
+    "./components/*": "./dist/components/*"
+  },
+  "dependencies": {
+    "@lucide/svelte": "^1.71.0",
+    "clsx": "^2.1.1"
+  },
+  "peerDependencies": {
+    "@svadmin/core": ">=0.84.0 <0.86.0",
+    "@svadmin/ui": ">=0.140.0 <0.142.0",
+    "svelte": "^5.59.1"
+  },
+  "devDependencies": {
+    "@happy-dom/global-registrator": "^21.0.4",
+    "@svadmin/core": "workspace:*",
+    "@svadmin/ui": "workspace:*",
+    "@sveltejs/vite-plugin-svelte": "^7.3.1",
+    "@tailwindcss/cli": "4.3.5",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/svelte": "^5.4.2",
+    "@testing-library/user-event": "^14.6.9",
+    "happy-dom": "^21.0.4",
+    "svelte": "5.59.1",
+    "tailwindcss": "4.3.5",
+    "vitest": "^5.1.0"
+  },
+  "scripts": {
+    "build": "node ../../node_modules/@sveltejs/package/svelte-package.js -i src -o dist && bun run clean-dist && bun run build:css",
+    "build:css": "tailwindcss -i styles/tailwind.css -o dist/enterprise.css --minify",
+    "clean-dist": "bun -e \"import { readdirSync, rmSync } from 'node:fs'; import { join } from 'node:path'; for (const f of readdirSync('dist', { recursive: true })) { if (typeof f === 'string' && /\\.(?:test|spec)[-.]/.test(f)) rmSync(join('dist', f), { force: true }); }\"",
+    "check": "svelte-check --tsgo-experimental-api --tsconfig ./tsconfig.json --threshold error",
+    "test": "vitest run --config ./vitest.config.ts"
+  },
+  "license": "MIT",
+  "author": "zuohuadong",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vibeunion/svadmin.git",
+    "directory": "packages/ui-enterprise"
+  },
+  "homepage": "https://github.com/vibeunion/svadmin#readme",
+  "bugs": {
+    "url": "https://github.com/vibeunion/svadmin/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

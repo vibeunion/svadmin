@@ -1,15 +1,13 @@
 <script lang="ts">
-  import { DualAxesChart } from '@svadmin/charts';
+  import { BarChart, DualAxesChart, RadarChart } from '@svadmin/charts';
   import {
     Badge,
-    BarChart,
     Button,
     ChartContainer,
     Grid,
     MultiDimensionAnalysisTemplate,
     ProCard,
     Progress,
-    RadarChart,
     SegmentedControl,
     Statistic,
   } from '@svadmin/ui';
