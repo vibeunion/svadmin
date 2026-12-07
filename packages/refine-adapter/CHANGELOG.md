@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.15.23](https://github.com/vibeunion/svadmin/compare/refine-adapter-v0.15.22...refine-adapter-v0.15.23) (2026-12-07)
+
+
+### 💅 Elegance & Refactoring
+
+* **monorepo:** complete stage 3 architecture consolidation and cleanup ([#979](https://github.com/vibeunion/svadmin/issues/979)) ([109383c](https://github.com/vibeunion/svadmin/commit/109383ca7d6294935b2c57c6a702b96c0f0c4d05))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.85.0
+
 ## [0.15.22](https://github.com/vibeunion/svadmin/compare/refine-adapter-v0.15.21...refine-adapter-v0.15.22) (2026-12-06)
 
 
