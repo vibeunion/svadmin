@@ -17,7 +17,7 @@
   "packages/auth-utils": "0.9.3",
   "packages/directus": "0.11.44",
   "packages/sanity": "0.11.44",
-  "packages/lite": "0.34.0",
+  "packages/lite": "0.35.0",
   "packages/mcp": "0.6.22",
   "packages/devtools-contract": "0.3.3",
   "packages/surface": "0.23.0",
