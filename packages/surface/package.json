@@ -79,7 +79,7 @@
     "svelte": "^5.59.1"
   },
   "dependencies": {
-    "@svadmin/charts": "^0.2.3",
+    "@svadmin/charts": "workspace:*",
     "typebox": "^1.4.6"
   },
   "devDependencies": {

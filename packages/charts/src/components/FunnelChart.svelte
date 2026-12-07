@@ -1,5 +1,4 @@
 <script lang="ts">
-  
   import ChartTooltip from './ChartTooltip.svelte';
   import { CHART_PALETTE, formatChartNumber, formatChartPercent, observeChartWidth } from './chart-utils.js';
 

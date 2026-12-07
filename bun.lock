@@ -716,7 +716,7 @@
       "name": "@svadmin/surface",
       "version": "0.22.21",
       "dependencies": {
-        "@svadmin/charts": "^0.2.3",
+        "@svadmin/charts": "workspace:*",
         "typebox": "^1.4.6",
       },
       "devDependencies": {

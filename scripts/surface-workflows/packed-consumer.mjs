@@ -18,7 +18,8 @@ mkdirSync(output, { recursive: true });
 try {
   const dependencies = { svelte: root.overrides.svelte, '@tanstack/svelte-query': manifest('ui').peerDependencies['@tanstack/svelte-query'],
     'typebox': manifest('surface').dependencies['typebox'] };
-  for (const name of ['devtools-contract', 'devtools', 'core', 'ui', 'surface']) {
+  // charts 是 surface 的工作区运行时依赖。发布前版本尚未进入 npm，必须打进同一 checkout 的 tarball。
+  for (const name of ['devtools-contract', 'devtools', 'core', 'ui', 'charts', 'surface']) {
     // 发布打包器解析 workspace 协议；独立消费者不依赖仓库工作区。
     const tarball = run('bun', ['pm', 'pack', '--quiet', '--ignore-scripts', '--destination', temporary], join(repository, 'packages', name)).trim();
     const [pack] = JSON.parse(run('npm', ['pack', tarball, '--dry-run', '--json', '--ignore-scripts']));
@@ -32,6 +33,11 @@ try {
       }
       assert.ok(!pack.files.some(file => /[.-](?:test|spec)[.-]/u.test(file.path)), 'Tests leaked into Surface package');
     }
+    if (name === 'charts') {
+      for (const component of ['BarChart', 'LineChart']) {
+        assert.ok(pack.files.some(file => file.path === `dist/components/${component}.svelte`), `Missing ${component} component`);
+      }
+    }
   }
   writeFileSync(join(temporary, 'package.json'), JSON.stringify({ name: 'surface-packed-acceptance', private: true, type: 'module',
     packageManager: 'pnpm@11.11.0', dependencies, devDependencies: {
@@ -43,6 +49,7 @@ try {
       '@svadmin/ui>@svadmin/devtools': dependencies['@svadmin/devtools'],
       '@svadmin/ui>@svadmin/devtools-contract': dependencies['@svadmin/devtools-contract'],
       '@svadmin/devtools>@svadmin/devtools-contract': dependencies['@svadmin/devtools-contract'],
+      '@svadmin/surface>@svadmin/charts': dependencies['@svadmin/charts'],
     },
   }, null, 2));
   run('npx', ['--yes', 'pnpm@11.11.0', 'install', '--strict-peer-dependencies', '--ignore-scripts', '--reporter', 'append-only']);
