@@ -73,6 +73,7 @@
   import AutoForm from './LazyAutoForm.svelte';
   import ShowPage from './LazyShowPage.svelte';
   import Toast from './Toast.svelte';
+  import NotificationHost from './NotificationHost.svelte';
   import { filterAccessibleMenuTree } from './admin-menu-loader.js';
   import { applyInitialUiPreferences, type UiPreferences } from '../ui-preferences.svelte.js';
   import LoginPage from './LazyLoginPage.svelte';
@@ -419,11 +420,6 @@
     confirmDialogHostPromise ??= import('./ConfirmDialogHost.svelte');
     return confirmDialogHostPromise;
   }
-  let notificationHostModulePromise: Promise<typeof import('./NotificationHost.svelte')> | null = null;
-  function getNotificationHostModule(): Promise<typeof import('./NotificationHost.svelte')> {
-    notificationHostModulePromise ??= import('./NotificationHost.svelte');
-    return notificationHostModulePromise;
-  }
   let adminLockControllerModulePromise: Promise<typeof import('./AdminLockController.svelte')> | null = null;
   function getAdminLockControllerModule(): Promise<typeof import('./AdminLockController.svelte')> {
     adminLockControllerModulePromise ??= import('./AdminLockController.svelte');
@@ -740,11 +736,7 @@
     </div>
   {/if}
   <Toast />
-  {#if appNotifications.items.length > 0}
-    {#await getNotificationHostModule() then notificationHostModule}
-      <notificationHostModule.default />
-    {/await}
-  {/if}
+  <NotificationHost />
   {#if appConfirmDialog.current}
     {#await getConfirmDialogHostModule() then confirmDialogHostModule}
       <confirmDialogHostModule.default />
