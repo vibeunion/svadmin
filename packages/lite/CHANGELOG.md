@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.35.0](https://github.com/vibeunion/svadmin/compare/lite-v0.34.0...lite-v0.35.0) (2026-12-07)
+
+
+### 🚀 Features
+
+* **lite:** complete SSR parity across the full UI catalog ([c14e27f](https://github.com/vibeunion/svadmin/commit/c14e27f3aeb8bbc1e03cb2aaac5fc3bf1be0a43b))
+
+
+### 🐛 Bug Fixes
+
+* **lite:** clear lint errors in new parity components ([e63dc3d](https://github.com/vibeunion/svadmin/commit/e63dc3d30940c53f3a1cf6b312b3a340c72d7157))
+* **lite:** render media gallery thumbnails through the owned image state machine ([22a49b6](https://github.com/vibeunion/svadmin/commit/22a49b6c2b8890221a5cce6ddfb3609c56f09f5a))
+
 ## [0.34.0](https://github.com/vibeunion/svadmin/compare/lite-v0.33.7...lite-v0.34.0) (2026-12-07)
 
 
