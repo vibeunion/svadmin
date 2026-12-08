@@ -1,5 +1,6 @@
 // useParsed — parse current URL hash into structured route info
 
+import { registerContextResetter } from './context-reset';
 import { registerRouterSync } from './router';
 import { captureAdminContext } from './context.svelte';
 import { parseResourceActionSegments } from './route-parsing';
@@ -34,6 +35,7 @@ function singularize(word: string): string {
 }
 
 registerRouterSync(syncGlobalPath);
+registerContextResetter(resetGlobalPath);
 
 if (typeof window !== 'undefined') {
   if (!('__svadminParsedInit' in window) || window.__svadminParsedInit !== true) {

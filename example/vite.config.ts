@@ -13,6 +13,12 @@ function manualChunks(id: string): string | undefined {
     ) {
       return undefined;
     }
+    // 仅由懒加载业务页使用的导入/表格/日历模块不强行并入首屏 svadmin-core chunk。
+    if (
+      /\/packages\/core\/src\/(?:import-contract\.ts|import-hooks\.svelte\.ts|spreadsheet-clipboard\.ts|spreadsheet-workbook\.ts|date-time\.ts)$/.test(normalizedId)
+    ) {
+      return undefined;
+    }
     return 'svadmin-core';
   }
   if (!normalizedId.includes('/node_modules/')) return undefined;

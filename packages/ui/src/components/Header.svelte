@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Moon, Sun, Search, MonitorUp, Lock, Globe, User, Settings, LogOut } from '@lucide/svelte';
+  import { Moon, Sun, Search, MonitorUp, Lock, Globe, User, Settings, Settings2, LogOut } from '@lucide/svelte';
   import { Button } from './ui/button';
   import TooltipButton from './TooltipButton.svelte';
   import { getResolvedTheme, toggleTheme, type Identity, type MenuItem } from '@svadmin/core';
@@ -8,7 +8,6 @@
   import { Avatar } from './ui/avatar/index.js';
   import Breadcrumbs from './Breadcrumbs.svelte';
   import NotificationCenter, { type NotificationItem } from './NotificationCenter.svelte';
-  import ThemeSettingsDrawer from './ThemeSettingsDrawer.svelte';
   import FullscreenButton from './FullscreenButton.svelte';
   import { useTranslation } from '@svadmin/core/i18n';
 
@@ -84,6 +83,16 @@
   const CustomThemeToggle = registry?.ThemeToggle;
   const CustomUserMenu = registry?.UserMenu;
   const CustomNotificationPanel = registry?.NotificationPanel;
+
+  // 主题设置抽屉仅在用户首次点击触发按钮时按需加载，避免首屏携带整套主题导出与滑块/抽屉依赖。
+  let themeSettingsOpen = $state(false);
+  let themeSettingsModule = $state.raw<Promise<typeof import('./ThemeSettingsDrawer.svelte')> | null>(null);
+  const themeSettingsTriggerLabel = $derived(i18n.t('themeSettings.triggerLabel'));
+
+  function openThemeSettings(): void {
+    themeSettingsModule ??= import('./ThemeSettingsDrawer.svelte');
+    themeSettingsOpen = true;
+  }
 </script>
 
 <header data-svadmin-topbar class="sticky top-0 z-30 flex w-full shrink-0 items-center justify-between border-b border-border bg-card px-4 md:px-6">
@@ -142,7 +151,20 @@
     {/if}
 
     {#if showThemeSettings}
-      <ThemeSettingsDrawer />
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={themeSettingsTriggerLabel}
+        title={themeSettingsTriggerLabel}
+        onclick={openThemeSettings}
+      >
+        <Settings2 size={16} aria-hidden="true" />
+      </Button>
+      {#if themeSettingsModule}
+        {#await themeSettingsModule then themeSettingsDrawerModule}
+          <themeSettingsDrawerModule.default bind:open={themeSettingsOpen} showTrigger={false} />
+        {/await}
+      {/if}
     {/if}
 
     {#if showFullscreen}

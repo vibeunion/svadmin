@@ -1,9 +1,10 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { svelteTesting } from '@testing-library/svelte/vite';
 import { defineConfig } from 'vitest/config';
+import { lucideDirectImports } from '../../scripts/vitest-lucide-plugin.ts';
 
 export default defineConfig({
-  plugins: [svelte(), svelteTesting()],
+  plugins: [svelte(), svelteTesting(), lucideDirectImports()],
   ssr: {
     // Compile the real packaged form and its Svelte dependencies in component tests.
     noExternal: ['@tanstack/svelte-query', '@svadmin/ui', 'bits-ui', '@lucide/svelte', /^@svar-ui\//],

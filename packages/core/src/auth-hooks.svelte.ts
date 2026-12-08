@@ -1,6 +1,7 @@
 import { definedOptions } from './defined-options';
 // Component-scoped auth calls with validated results and provider-scoped session revisions.
 
+import { registerContextResetter } from './context-reset';
 import { captureAdminContext } from './context.svelte';
 import type { AdminContextAccessor } from './context.svelte';
 import { notifyWithProvider } from './notification.svelte';
@@ -41,6 +42,8 @@ export function resetLogoutVersion() {
   _logoutVersion=0;
   sessions=new WeakMap<AuthProvider, AuthSession>();
 }
+
+registerContextResetter(resetLogoutVersion);
 
 function authSession(provider: AuthProvider | null) {
   if(!provider) return { cacheId: 0, observe: () => {}, changed: () => {},

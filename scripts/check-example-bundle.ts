@@ -26,8 +26,10 @@ const maximumChunkBytes = 1_550_000;
 // initialState 与 createRequestClient）与 Wave 31（RichSelect / RangeSlider / DatePicker 工具函数 /
 // Switch / PopoverTrigger / Form / FileUpload XHR 等补全）实测 1,635,612 字节；
 // Wave 32（15 语种按需加载器与 Phase 3/4 全量闭环）实测 1,646,614 字节；
-// DevTools 条件懒加载 + Auth 页面按需懒加载 + locales/loader 解耦后实测 1,600,004 字节，收紧预算。
-const maximumInitialBytes = 1_615_000;
+// DevTools 条件懒加载 + Auth 页面按需懒加载 + locales/loader 解耦后实测 1,600,004 字节；
+// 壳层非首屏组件（DevTools 生产剔除、ThemeSettingsDrawer、CommandPalette、KeyboardShortcuts、
+// LockScreen）按需动态分包并解耦 core 懒加载模块后实测 1,372,293 字节，进一步收紧预算。
+const maximumInitialBytes = 1_400_000;
 // Enterprise closeout measured 390055 gzip bytes on 2026-10-26; the released
 // enterprise feedback changes measured 390223 gzip bytes on 2026-10-27, and the
 // unified visual system measured 390547 gzip bytes on 2026-10-29, and the shell
@@ -49,8 +51,10 @@ const maximumInitialBytes = 1_615_000;
 // full shell closure, interactive panels, pro data workflows and theme tokens measured 471024 gzip bytes;
 // Wave 11-13 additions stay within 476 kB gzip; Waves 19-21 measured 479559 gzip bytes;
 // Waves 23-30 measured 487711 gzip bytes; Waves 23-31 measured 497884 gzip bytes;
-// DevTools + Auth pages lazy loading reduced startup JS to 487317 gzip bytes.
-const maximumInitialGzipBytes = 495_000;
+// DevTools + Auth pages lazy loading reduced startup JS to 487317 gzip bytes;
+// Shell lazy splitting (DevTools production DCE, ThemeSettingsDrawer, CommandPalette,
+// KeyboardShortcuts, LockScreen) and lazy core module splitting reduced startup JS to 418039 gzip bytes.
+const maximumInitialGzipBytes = 430_000;
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);

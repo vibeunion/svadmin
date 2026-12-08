@@ -3,7 +3,7 @@
 	import { useTranslation } from '@svadmin/core/i18n';
 	import DialogPortal from "./dialog-portal.svelte";
 	import type { Snippet } from "svelte";
-	import * as Dialog from "./index.js";
+	import DialogOverlay from "./dialog-overlay.svelte";
 	import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
 	import type { ComponentProps } from "svelte";
 	import { Button } from "../../ui/button/index.js";
@@ -149,7 +149,7 @@
 
 <DialogPortal {...portalProps}>
 	{#if effectiveMask}
-		<Dialog.Overlay />
+		<DialogOverlay />
 	{/if}
 	<DialogPrimitive.Content
 		bind:ref

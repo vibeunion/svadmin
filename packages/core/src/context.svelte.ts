@@ -47,10 +47,7 @@ import {
   navigateWithProvider,
   resetRouter,
 } from './router';
-import { resetUnsavedChanges } from './unsaved-changes.svelte';
-import { resetGlobalPath } from './useParsed.svelte';
-import { resetLogoutVersion } from './auth-hooks.svelte';
-import { resetSidebarCollapsed } from './hooks.svelte';
+import { runRegisteredContextResetters } from './context-reset';
 
 // ─── DataProvider (supports single or multiple) ─────────────────
 
@@ -564,8 +561,5 @@ export function resetContext(): void {
   resetToast();
   resetTheme();
   resetRouter();
-  resetUnsavedChanges();
-  resetGlobalPath();
-  resetLogoutVersion();
-  resetSidebarCollapsed();
+  runRegisteredContextResetters();
 }

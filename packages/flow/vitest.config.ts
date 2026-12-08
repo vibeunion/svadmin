@@ -9,6 +9,7 @@ export default defineConfig({
   },
   test: {
     environment: 'happy-dom',
+    pool: 'threads',
     globals: true,
     setupFiles: ['./setupTest.ts'],
     include: ['src/**/*.test.ts', 'src/**/*.test.svelte.ts'],

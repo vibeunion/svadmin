@@ -3,6 +3,10 @@
   "version": "0.2.3",
   "description": "Resizable split panes and dockable workspaces for svadmin",
   "type": "module",
+  "sideEffects": [
+    "*.css",
+    "./dist/components/DockLayout.svelte"
+  ],
   "files": [
     "dist",
     "README.md",
