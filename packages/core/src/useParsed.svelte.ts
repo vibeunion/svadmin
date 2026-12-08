@@ -87,11 +87,12 @@ export function useParsed(): ParsedRoute {
     if (segments.length === 0) return result;
 
     // Find the rightmost segment that matches a known resource name
-    const resourceNames = resources.map(r => r.name);
+    const resourceNameSet = new Set<string>();
+    for (const r of resources) resourceNameSet.add(r.name);
     let resourceIndex = -1;
     for (let i = segments.length - 1; i >= 0; i--) {
       const segment = segments[i];
-      if (segment !== undefined && resourceNames.includes(segment)) {
+      if (segment !== undefined && resourceNameSet.has(segment)) {
         resourceIndex = i;
         break;
       }

@@ -72,7 +72,8 @@
       next = selectedSet.has(item.id) ? [] : [item.id];
     }
     selectedIds = next;
-    const chosen = items.filter((i) => next.includes(i.id));
+    const nextSet = new Set(next);
+    const chosen = items.filter((i) => nextSet.has(i.id));
     onSelectionChange?.(next, chosen);
   }
 

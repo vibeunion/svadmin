@@ -82,9 +82,10 @@
     })
   );
 
+  let tenantsById = $derived(new Map(tenants.map((t) => [t.id, t])));
   let recentTenants = $derived(
     recentTenantIds
-      .map((id) => tenants.find((t) => t.id === id))
+      .map((id) => tenantsById.get(id))
       .filter((t): t is TenantItem => Boolean(t))
   );
 

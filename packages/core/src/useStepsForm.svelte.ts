@@ -32,7 +32,8 @@ export function useStepsForm<S extends ContractSchemas, A extends Action>(option
       const steps = snapshotPlainData(options.steps);
       if (!checkExact(stepsSchema, steps)) throw invalid();
       const names: readonly string[] = getContractFormFields(options.resource, options.action);
-      if (steps.some(step => step.fields.some(field => !names.includes(field)))) throw invalid();
+      const nameSet = new Set(names);
+      if (steps.some(step => step.fields.some(field => !nameSet.has(field)))) throw invalid();
       const defaultStep = options.defaultStep ?? 0;
       if (!Number.isInteger(defaultStep) || defaultStep < 0 || defaultStep >= steps.length ||
           (options.isBackValidate !== undefined && typeof options.isBackValidate !== 'boolean')) throw invalid();
@@ -79,7 +80,8 @@ export function useStepsForm<S extends ContractSchemas, A extends Action>(option
     const fields = step > currentStep
       ? layout.steps.slice(0, step).flatMap(item => item.fields)
       : layout.steps[currentStep]?.fields ?? [];
-    const selected = getContractFormFields(options.resource, options.action).filter(field => fields.includes(field));
+    const fieldSet = new Set(fields);
+    const selected = getContractFormFields(options.resource, options.action).filter(field => fieldSet.has(field));
     const valid = form.validateFields(selected);
     if (!current()) return false;
     if (!valid) focusErrorStep(current);

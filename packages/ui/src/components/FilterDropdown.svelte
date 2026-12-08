@@ -78,13 +78,11 @@
         : value != null && value !== ''
   );
 
-  const filteredOptions = $derived(
-    options
-      ? optionSearch
-        ? options.filter((opt) => opt.label.toLowerCase().includes(optionSearch.toLowerCase()))
-        : options
-      : []
-  );
+  const filteredOptions = $derived.by(() => {
+    if (!options) return [];
+    const query = optionSearch.toLowerCase();
+    return query ? options.filter((opt) => opt.label.toLowerCase().includes(query)) : options;
+  });
 
   function restoreDraft() {
     internalTextValue = getTextValue(value);

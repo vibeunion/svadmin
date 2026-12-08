@@ -151,7 +151,26 @@ export function reviewProductPlan(plan: ProductPlan): ProductReviewReport {
   const unserved = plan.workflows.filter(workflow => !served.has(workflow.id));
   unserved.forEach(workflow => addIssue(issues, { code: 'workflow.unserved', severity: workflow.priority === 'core' ? 'error' : 'warning', message: `Workflow "${workflow.name}" has no page or menu entry.`, path: `workflows.${workflow.id}`, suggestion: 'Add a surface or contextual entry, or mark the workflow as deferred.' }));
 
-  const roleVisibilityGaps = plan.workflows.filter(workflow => workflow.actorRoleIds.length > 0 && !plan.surfaces.some(surface => surface.workflowIds.includes(workflow.id) && (surface.roleIds.length === 0 || workflow.actorRoleIds.some(roleId => surface.roleIds.includes(roleId))))).length;
+  const workflowCoverage = new Map<string, { publicAccess: boolean; roles: Set<string> }>();
+  for (const surface of plan.surfaces) {
+    const isPublic = surface.roleIds.length === 0;
+    for (const workflowId of surface.workflowIds) {
+      let entry = workflowCoverage.get(workflowId);
+      if (!entry) {
+        entry = { publicAccess: false, roles: new Set() };
+        workflowCoverage.set(workflowId, entry);
+      }
+      if (isPublic) entry.publicAccess = true;
+      for (const roleId of surface.roleIds) entry.roles.add(roleId);
+    }
+  }
+  const roleVisibilityGaps = plan.workflows.filter((workflow) => {
+    if (workflow.actorRoleIds.length === 0) return false;
+    const coverage = workflowCoverage.get(workflow.id);
+    if (!coverage) return true;
+    if (coverage.publicAccess) return false;
+    return !workflow.actorRoleIds.some(roleId => coverage.roles.has(roleId));
+  }).length;
   const orphanResourceCount = plan.resources.filter(resource => resource.workflowIds.length === 0 && !resource.internal).length;
   const errors = issues.filter(issue => issue.severity === 'error');
   return {

@@ -4,7 +4,6 @@
   import { useTranslation } from '@svadmin/core/i18n';
   import type { Component, Snippet } from 'svelte';
   import type { ComponentRegistry } from '../component-registry.svelte.js';
-  import AdminAppBuiltinRoutes, { isBuiltinAdminRoute } from './AdminAppBuiltinRoutes.svelte';
   import ResourceOverview from './ResourceOverview.svelte';
   import DataState from './content/DataState.svelte';
   import ErrorBoundary from './ErrorBoundary.svelte';
@@ -15,9 +14,17 @@
   import type { NotificationPreferencesProvider } from './NotificationsSettings.svelte';
   import type { MemberDirectoryProvider } from './account/MemberDirectory.svelte';
   import {
+    isBuiltinAdminRoute,
     resolveRouteStateForPath,
     type AdminPageRouteLike,
   } from './admin-route-helpers.js';
+
+  // 内置账户/资料路由表按命中分支动态分包，避免普通首页/资源页首屏打包。
+  let builtinRoutesModulePromise: Promise<typeof import('./AdminAppBuiltinRoutes.svelte')> | null = null;
+  function getBuiltinRoutesModule(): Promise<typeof import('./AdminAppBuiltinRoutes.svelte')> {
+    builtinRoutesModulePromise ??= import('./AdminAppBuiltinRoutes.svelte');
+    return builtinRoutesModulePromise;
+  }
 
   interface ResourcePagesOverride {
     list?: Component<{ resourceName: string }>;
@@ -73,13 +80,15 @@
   <div class="svadmin-page-enter" data-svadmin-route-boundary={isolateRouteErrors ? 'true' : undefined}>
     {#snippet routeOutlet()}
       {#if isBuiltinAdminRoute(renderedRoute)}
-        <AdminAppBuiltinRoutes
-          {renderedRoute}
-          renderedPath={resolved.path}
-          {renderedParams}
-          {menu}
-          {...definedOptions({ notificationPreferencesProvider, memberDirectoryProvider })}
-        />
+        {#await getBuiltinRoutesModule() then builtinRoutesModule}
+          <builtinRoutesModule.default
+            {renderedRoute}
+            renderedPath={resolved.path}
+            {renderedParams}
+            {menu}
+            {...definedOptions({ notificationPreferencesProvider, memberDirectoryProvider })}
+          />
+        {/await}
       {:else if resolved.customRouteMatch}
         {@const CustomPage = resolved.customRouteMatch.candidate.component}
         {@const routeAccess = resolveCustomRouteAccess(

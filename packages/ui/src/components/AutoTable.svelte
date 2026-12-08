@@ -36,9 +36,7 @@
   import { bindResourceRendering } from '../rendering/index.js';
   import { useComponentConfig } from './component-config.js';
   import { Button } from './ui/button/index.js';
-  import ConfirmDialog from './ConfirmDialog.svelte';
   import RecordDetailDrawer from './RecordDetailDrawer.svelte';
-  import DetailWorkspaceSections from './DetailWorkspaceSections.svelte';
   import QuickEditDrawer from './QuickEditDrawer.svelte';
   import RecordRowActions from './RecordRowActions.svelte';
   import DataState from './content/DataState.svelte';
@@ -92,6 +90,19 @@
   } from './table-contract';
 
   const i18n = useTranslation();
+
+  // 删除确认与详情扩展区块仅在用户触发对应交互时按需加载，减轻列表页首包体积。
+  let confirmDialogModulePromise: Promise<typeof import('./ConfirmDialog.svelte')> | null = null;
+  function getConfirmDialogModule(): Promise<typeof import('./ConfirmDialog.svelte')> {
+    confirmDialogModulePromise ??= import('./ConfirmDialog.svelte');
+    return confirmDialogModulePromise;
+  }
+
+  let detailSectionsModulePromise: Promise<typeof import('./DetailWorkspaceSections.svelte')> | null = null;
+  function getDetailSectionsModule(): Promise<typeof import('./DetailWorkspaceSections.svelte')> {
+    detailSectionsModulePromise ??= import('./DetailWorkspaceSections.svelte');
+    return detailSectionsModulePromise;
+  }
 
   let {
     resourceName = 'table', fieldDefs, request, syncWithLocation = true, rendering, gridBody,
@@ -713,12 +724,18 @@
     onGoToPage={goToPage} />
 </div>
 
-<ConfirmDialog open={confirmOpen} message={confirmMessage} confirmText={i18n.t('common.delete')}
-  confirming={confirmPending || deletePermission.isLoading} onconfirm={confirmAction} oncancel={deletionModel.cancel} />
+{#if confirmOpen}
+  {#await getConfirmDialogModule() then confirmDialogModule}
+    <confirmDialogModule.default open={confirmOpen} message={confirmMessage} confirmText={i18n.t('common.delete')}
+      confirming={confirmPending || deletePermission.isLoading} onconfirm={confirmAction} oncancel={deletionModel.cancel} />
+  {/await}
+{/if}
 
 {#snippet workspaceSections()}
   {#if detailRecordId != null && detailWorkspace}
-    <DetailWorkspaceSections {resourceName} recordId={detailRecordId} sections={detailWorkspace} />
+    {#await getDetailSectionsModule() then detailSectionsModule}
+      <detailSectionsModule.default {resourceName} recordId={detailRecordId} sections={detailWorkspace} />
+    {/await}
   {/if}
 {/snippet}
 

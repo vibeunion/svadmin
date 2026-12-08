@@ -42,13 +42,20 @@
   const permission = useCan(() => definedOptions({ resource: resourceName, action: mode, id }));
   const allowed = $derived(permission.allowed && (mode === 'create' ? resource.canCreate !== false : resource.canEdit !== false));
 
+  const writableFieldSet = $derived(new Set(writableFields));
+  const fieldsByKey = $derived(new Map(resource.fields.map((f) => [f.key, f])));
+
   // All fields used across all steps
   const flatStepsFields = $derived(steps.flatMap(s => s.fields)
-    .map(key => resource.fields.find(f => f.key === key))
-    .filter((f): f is FieldDefinition => f != null && writableFields.includes(f.key)));
-  const configurationValid = $derived(steps.every(step => step.fields.every(key =>
-    flatStepsFields.some(field => field.key === key && key !== primaryKey && field.showInForm !== false &&
-      (mode === 'create' ? field.showInCreate !== false : field.showInEdit !== false)))));
+    .map(key => fieldsByKey.get(key))
+    .filter((f): f is FieldDefinition => f != null && writableFieldSet.has(f.key)));
+  const validStepFieldKeys = $derived(new Set(
+    flatStepsFields
+      .filter((field) => field.key !== primaryKey && field.showInForm !== false
+        && (mode === 'create' ? field.showInCreate !== false : field.showInEdit !== false))
+      .map((field) => field.key),
+  ));
+  const configurationValid = $derived(steps.every(step => step.fields.every(key => validStepFieldKeys.has(key))));
 
   // Default values from field metadata
   function getDefaultForType(field: FieldDefinition): unknown {
@@ -98,8 +105,8 @@
   // Fields for the current step
   const currentFields = $derived(
     steps[form.steps.currentStep]?.fields
-      .map(key => resource.fields.find(f => f.key === key))
-      .filter((f): f is FieldDefinition => f != null && f.key !== primaryKey && writableFields.includes(f.key)) ?? []
+      .map(key => fieldsByKey.get(key))
+      .filter((f): f is FieldDefinition => f != null && f.key !== primaryKey && writableFieldSet.has(f.key)) ?? []
   );
 
   let element = $state.raw<HTMLFormElement>();

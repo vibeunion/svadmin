@@ -36,8 +36,9 @@ function exactSchema(input: TSchema): TSchema {
     if (typeof schema.additionalProperties === 'object' && Type.IsSchema(schema.additionalProperties)) {
       schema.additionalProperties = exactSchema(schema.additionalProperties);
     }
+    const requiredSet = new Set(schema.required ?? []);
     const optional = Object.entries(schema.properties)
-      .filter(([key]) => !schema.required?.includes(key));
+      .filter(([key]) => !requiredSet.has(key));
     if (optional.length === 0) return schema;
 
     const constraints = optional.map(([key, property]) => Type.Union([

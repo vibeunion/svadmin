@@ -24,8 +24,7 @@
 
   import { definedOptions } from '@svadmin/core/options';
 
-  // Auto-inject design tokens so consumers don't need to manually import
-  import '../app.css';
+  // 宿主应用按 README 契约统一引入一次 `@svadmin/ui/app.css`，避免组件侧重复打入第二份全量样式。
   import { onDestroy, onMount, setContext, untrack, type Component, type Snippet } from 'svelte';
   import type {
     AccessControlProvider,
@@ -75,12 +74,9 @@
   import ShowPage from './LazyShowPage.svelte';
   import Toast from './Toast.svelte';
   import NotificationHost from './NotificationHost.svelte';
-  import ConfirmDialogHost from './ConfirmDialogHost.svelte';
-  import AdminLockController from './AdminLockController.svelte';
   import { filterAccessibleMenuTree } from './admin-menu-loader.js';
   import { applyInitialUiPreferences, type UiPreferences } from '../ui-preferences.svelte.js';
   import LoginPage from './LazyLoginPage.svelte';
-  import ConfigErrorScreen from './ConfigErrorScreen.svelte';
   import Sidebar from './Sidebar.svelte';
   import Header from './Header.svelte';
   import TaskQueueDrawer from './LazyTaskQueueDrawer.svelte';
@@ -419,6 +415,21 @@
   const effectiveKeepAliveTabs = $derived(keepAliveTabs ?? Boolean(showTabs));
   const appNotifications = provideNotificationController();
   const appConfirmDialog = provideConfirmDialogController();
+  let confirmDialogHostPromise: Promise<typeof import('./ConfirmDialogHost.svelte')> | null = null;
+  function getConfirmDialogHostModule(): Promise<typeof import('./ConfirmDialogHost.svelte')> {
+    confirmDialogHostPromise ??= import('./ConfirmDialogHost.svelte');
+    return confirmDialogHostPromise;
+  }
+  let adminLockControllerModulePromise: Promise<typeof import('./AdminLockController.svelte')> | null = null;
+  function getAdminLockControllerModule(): Promise<typeof import('./AdminLockController.svelte')> {
+    adminLockControllerModulePromise ??= import('./AdminLockController.svelte');
+    return adminLockControllerModulePromise;
+  }
+  let configErrorScreenModulePromise: Promise<typeof import('./ConfigErrorScreen.svelte')> | null = null;
+  function getConfigErrorScreenModule(): Promise<typeof import('./ConfigErrorScreen.svelte')> {
+    configErrorScreenModulePromise ??= import('./ConfigErrorScreen.svelte');
+    return configErrorScreenModulePromise;
+  }
   $effect.pre(() => { if (initialPreferences) applyInitialUiPreferences(initialPreferences); });
   let screenLocked = $state(false);
   let rawLoadedMenu = $state<MenuItem[] | undefined>(undefined);
@@ -633,7 +644,9 @@
 <QueryClientProvider client={queryClient}>
   <div class="svadmin-admin-app" dir={currentIsRtl ? 'rtl' : undefined} style="display: contents" use:bindNotificationRoot={appNotifications} use:bindConfirmDialogRoot={appConfirmDialog}>
   {#if !resolvedDataProvider}
-    <ConfigErrorScreen title="{title} — {translation.t('common.dataProviderRequired')}" />
+    {#await getConfigErrorScreenModule() then configErrorModule}
+      <configErrorModule.default title="{title} — {translation.t('common.dataProviderRequired')}" />
+    {/await}
   {:else if !authChecked || authProviderPending}
     <div class="flex h-screen items-center justify-center">
       <div class="space-y-4 text-center">
@@ -665,7 +678,9 @@
   {:else if route === '/update-password' && resolvedAuthProvider?.updatePassword}
     <LazyPage loader={loadUpdatePasswordPage} props={{ title }} />
   {:else if route === '/login' || route === '/register' || route === '/forgot-password' || route === '/update-password'}
-    <ConfigErrorScreen title="{title} — {translation.t('common.configRequired')}" />
+    {#await getConfigErrorScreenModule() then configErrorModule}
+      <configErrorModule.default title="{title} — {translation.t('common.configRequired')}" />
+    {/await}
   {:else if (isAuthenticated || !resolvedAuthProvider) && isStandaloneTwoFactor && !authRechecking}
     <SystemPageShell {title}>
       <LazyPage loader={loadTwoFactorAuthPage} props={mfaEnrollmentProvider ? { enrollmentProvider: mfaEnrollmentProvider } : {}} />
@@ -722,9 +737,15 @@
   {/if}
   <Toast />
   <NotificationHost />
-  <ConfirmDialogHost />
+  {#if appConfirmDialog.current}
+    {#await getConfirmDialogHostModule() then confirmDialogHostModule}
+      <confirmDialogHostModule.default />
+    {/await}
+  {/if}
   {#if enableLockScreen || lockIdleMinutes > 0}
-    <AdminLockController bind:locked={screenLocked} idleTimeoutMinutes={lockIdleMinutes} {...definedOptions({ onUnlock })} />
+    {#await getAdminLockControllerModule() then lockControllerModule}
+      <lockControllerModule.default bind:locked={screenLocked} idleTimeoutMinutes={lockIdleMinutes} {...definedOptions({ onUnlock })} />
+    {/await}
   {/if}
   </div>
 </QueryClientProvider>

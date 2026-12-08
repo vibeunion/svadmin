@@ -102,7 +102,8 @@
     const currentIds = displayedMembers.map((m) => m.id);
     let next: string[];
     if (isCurrentDeptAllSelected) {
-      next = selectedUserIds.filter((id) => !currentIds.includes(id));
+      const currentIdSet = new Set(currentIds);
+      next = selectedUserIds.filter((id) => !currentIdSet.has(id));
     } else {
       next = Array.from(new Set([...selectedUserIds, ...currentIds]));
       if (maxCount && next.length > maxCount) {

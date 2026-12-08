@@ -46,11 +46,13 @@ async function fixRelativeImports(directory: string): Promise<void> {
 
 const packageDirectory = process.cwd();
 const outputDirectory = resolve(packageDirectory, 'dist');
-const tscPath = resolve(import.meta.dir, '..', 'node_modules', 'typescript', 'bin', 'tsc');
+// 复用仓库统一的 @typescript/native (tsgo) 编译器构建 Node ESM 与类型声明，大幅缩短构建耗时。
+const tscPath = resolve(import.meta.dir, '..', 'node_modules', '@typescript', 'native', 'bin', 'tsc');
+const nodeBinary = process.env['NODE_BINARY'] ?? 'node';
 
 await rm(outputDirectory, { recursive: true, force: true });
 
-const result = spawnSync(process.execPath, [tscPath, '-p', 'tsconfig.json'], {
+const result = spawnSync(nodeBinary, [tscPath, '-p', 'tsconfig.json'], {
   cwd: packageDirectory,
   stdio: 'inherit',
 });

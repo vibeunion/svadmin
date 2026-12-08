@@ -5,30 +5,15 @@ import tailwindcss from '@tailwindcss/vite';
 function manualChunks(id: string): string | undefined {
   const normalizedId = id.replaceAll('\\', '/');
 
-  if (normalizedId.includes('/packages/core/')) {
-    if (
-      normalizedId.includes('/packages/core/src/locales/')
-      && !normalizedId.endsWith('/meta.ts')
-      && !normalizedId.endsWith('/loader.ts')
-    ) {
-      return undefined;
-    }
-    // 仅由懒加载业务页使用的导入/表格/日历模块不强行并入首屏 svadmin-core chunk。
-    if (
-      /\/packages\/core\/src\/(?:import-contract\.ts|import-hooks\.svelte\.ts|spreadsheet-clipboard\.ts|spreadsheet-workbook\.ts|date-time\.ts)$/.test(normalizedId)
-    ) {
-      return undefined;
-    }
-    return 'svadmin-core';
-  }
+  // 让 Rolldown 按真实引用图自动拆分 @svadmin/core，避免把 200+ 仅懒加载页用到的 hooks/schema/audit 强行拉入首屏。
   if (!normalizedId.includes('/node_modules/')) return undefined;
 
   if (/\/node_modules\/prosemirror-[^/]+\//.test(normalizedId)) return 'editor-prosemirror';
   if (normalizedId.includes('/node_modules/@tiptap/')) return 'editor-tiptap';
   if (normalizedId.includes('/node_modules/katex/')) return 'katex';
   if (/\/node_modules\/(?:highlight\.js|lowlight|linkifyjs|rope-sequence|dompurify|isomorphic-dompurify)\//.test(normalizedId)) return 'editor-support';
-  if (normalizedId.includes('/node_modules/@tanstack/')) return 'tanstack';
-  // 这两个库被 core 启动图引用。单独成块，避免共享模块落进懒加载页面后把整页拉回首屏。
+  // 仅将首屏 QueryClient 使用的 query 家族独立成块，避免把仅列表页使用的 @tanstack/table-* 拉入首屏。
+  if (/\/node_modules\/@tanstack\/(?:svelte-query|query-core)\//.test(normalizedId)) return 'tanstack-query';
   if (normalizedId.includes('/node_modules/papaparse/')) return 'papaparse';
   if (normalizedId.includes('/node_modules/@internationalized/date/')) return 'internationalized-date';
   if (/\/node_modules\/(?:clsx)\//.test(normalizedId)) return 'styling';
@@ -59,7 +44,7 @@ export default defineConfig({
       output: {
         codeSplitting: {
           includeDependenciesRecursively: false,
-          groups: [{ name: manualChunks }],
+          groups: [{ debugName: 'svadmin-manual-chunks', name: manualChunks }],
         },
       },
     },

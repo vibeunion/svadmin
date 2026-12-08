@@ -16,12 +16,19 @@
     removeToast,
   } from '@svadmin/core';
   import { registerToastHost, type ToastHostRegistration } from './toast-host.svelte.js';
-  import UndoableNotification from './UndoableNotification.svelte';
+
+  // 仅在出现可撤销删除提示时按需加载 UndoableNotification 及 Progress 组件。
+  let undoableNotificationModulePromise: Promise<typeof import('./UndoableNotification.svelte')> | null = null;
+  function getUndoableNotificationModule(): Promise<typeof import('./UndoableNotification.svelte')> {
+    undoableNotificationModulePromise ??= import('./UndoableNotification.svelte');
+    return undoableNotificationModulePromise;
+  }
 
   let { placement: placementProp }: { placement?: 'top' | 'bottom' } = $props();
   let host = $state<ToastHostRegistration | null>(null);
   let sheetOpen = $state(false);
   const isActiveHost = $derived(host?.isActive() ?? false);
+  const visibleUndoToasts = $derived(getToasts().slice(-3));
   const theme = $derived(getResolvedTheme() === 'dark' ? 'dark' : 'light');
   const globalToastCfg = $derived(getToastConfig());
   const placement = $derived(placementProp ?? globalToastCfg.placement);
@@ -119,19 +126,23 @@
 
 {#if isActiveHost}
   <Toaster {...toasterProps} />
-  <div
-    class="pointer-events-none fixed bottom-4 left-4 right-4 z-[100] flex flex-col-reverse gap-2 sm:bottom-6 sm:left-1/2 sm:right-auto sm:w-[min(32rem,calc(100vw-3rem))] sm:-translate-x-1/2"
-    data-svadmin-undo-stack
-  >
-    {#each getToasts().slice(-3) as item (item.id)}
-      <UndoableNotification
-        message={item.message}
-        {...definedOptions({ "duration": item.duration })}
-        embedded
-        managedExternally
-        onUndo={() => undo(item.id, item.onUndo)}
-        onTimeout={() => commit(item.id, item.onTimeout)}
-      />
-    {/each}
-  </div>
+  {#if visibleUndoToasts.length > 0}
+    {#await getUndoableNotificationModule() then undoableModule}
+      <div
+        class="pointer-events-none fixed bottom-4 left-4 right-4 z-[100] flex flex-col-reverse gap-2 sm:bottom-6 sm:left-1/2 sm:right-auto sm:w-[min(32rem,calc(100vw-3rem))] sm:-translate-x-1/2"
+        data-svadmin-undo-stack
+      >
+        {#each visibleUndoToasts as item (item.id)}
+          <undoableModule.default
+            message={item.message}
+            {...definedOptions({ "duration": item.duration })}
+            embedded
+            managedExternally
+            onUndo={() => undo(item.id, item.onUndo)}
+            onTimeout={() => commit(item.id, item.onTimeout)}
+          />
+        {/each}
+      </div>
+    {/await}
+  {/if}
 {/if}

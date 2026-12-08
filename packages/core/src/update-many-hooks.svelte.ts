@@ -134,13 +134,14 @@ export function useContractUpdateMany<S extends ContractSchemas>(options: Contra
   };
   const isCurrent = (scope: Scope) => targetCurrent(scope) && sessionCurrent(scope);
   function cancelled(scope: Scope | undefined, progress: Progress): HttpError {
+    const attemptedSet = new Set(progress.attempted);
     return new HttpError('Batch update scope changed', 409, undefined, {
       code: 'UPDATE_MANY_CANCELLED', details: {
         writeMayHaveSucceeded: progress.attempted.length > 0,
         attemptedIds: [...progress.attempted], failedIds: [...progress.failed],
         ...definedOptions({
           succeededIds: scope && sessionCurrent(scope) ? [...progress.succeeded] : undefined,
-          unattemptedIds: scope?.ids.filter(id => !progress.attempted.includes(id)),
+          unattemptedIds: scope?.ids.filter(id => !attemptedSet.has(id)),
         }),
       },
     });

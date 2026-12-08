@@ -377,10 +377,16 @@ export function createSavedListViews(options: SavedListViewsOptions) {
       if (!decoded) savedViewMutationError = 'failure';
       else if (!decoded.ok) savedViewMutationError = 'conflict';
       else if (decoded.view.access?.mode !== access.mode
-        || decoded.view.access.subjectIds.length !== access.subjectIds.length
-        || !decoded.view.access.subjectIds.every(id => access.subjectIds.includes(id))) {
+        || decoded.view.access.subjectIds.length !== access.subjectIds.length) {
         savedViewMutationError = 'failure';
-      } else remoteViewsReload += 1;
+      } else {
+        const expectedSubjectIds = new Set(access.subjectIds);
+        if (!decoded.view.access.subjectIds.every(id => expectedSubjectIds.has(id))) {
+          savedViewMutationError = 'failure';
+        } else {
+          remoteViewsReload += 1;
+        }
+      }
     }).catch(() => {
       if (current()) savedViewMutationError = 'failure';
     }).finally(() => {
