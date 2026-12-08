@@ -1,7 +1,7 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import type { SpawnSyncReturns } from 'node:child_process';
 import { access, cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { cpus, tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { AI_ELEMENT_PARITY } from '../packages/ai-elements/src/parity-manifest.js';
 
@@ -487,24 +487,77 @@ async function discoverWorkspacePackages(): Promise<WorkspacePackage[]> {
   return packages.sort((left, right) => left.manifest.name.localeCompare(right.manifest.name));
 }
 
-function run(command: string, args: string[], cwd: string, timeoutMs?: number): string {
-  const execution = spawnSync(command, args, {
-    cwd,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-    timeout: timeoutMs,
-  });
-  const invocation = `${command} ${args.join(' ')}`;
-  if (execution.error !== undefined) {
-    const timedOut = (execution.error as NodeJS.ErrnoException).code === 'ETIMEDOUT';
-    const cause = timedOut
-      ? `timed out after ${timeoutMs}ms`
-      : `failed to start: ${execution.error.message}`;
-    throw new Error(`${invocation}: ${cause}`);
+function resolvePackConcurrency(envName: string, cap: number): number {
+  const raw = process.env[envName];
+  if (raw !== undefined) {
+    const parsed = Number.parseInt(raw, 10);
+    if (Number.isFinite(parsed) && parsed >= 1) return parsed;
   }
+  return Math.min(cap, Math.max(2, cpus().length - 1));
+}
 
-  assert(execution.status === 0, `${invocation} failed:\n${execution.stderr || execution.stdout}`);
-  return execution.stdout;
+async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  concurrency: number,
+  mapper: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let cursor = 0;
+
+  const worker = async (): Promise<void> => {
+    while (true) {
+      const index = cursor++;
+      if (index >= items.length) return;
+      const item = items[index];
+      if (item === undefined) return;
+      results[index] = await mapper(item, index);
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, Math.max(1, items.length)) }, () => worker()));
+  return results;
+}
+
+function runAsync(command: string, args: string[], cwd: string, timeoutMs?: number): Promise<string> {
+  const invocation = `${command} ${args.join(' ')}`;
+  return new Promise((resolvePromise, rejectPromise) => {
+    const child = spawn(command, args, {
+      cwd,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let stdout = '';
+    let stderr = '';
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    if (timeoutMs !== undefined) {
+      timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        child.kill('SIGTERM');
+        rejectPromise(new Error(`${invocation}: timed out after ${timeoutMs}ms`));
+      }, timeoutMs);
+    }
+
+    child.stdout.on('data', (chunk: Buffer | string) => { stdout += chunk.toString(); });
+    child.stderr.on('data', (chunk: Buffer | string) => { stderr += chunk.toString(); });
+    child.on('error', (error) => {
+      if (timer !== undefined) clearTimeout(timer);
+      if (settled) return;
+      settled = true;
+      rejectPromise(new Error(`${invocation}: failed to start: ${error.message}`));
+    });
+    child.on('close', (code) => {
+      if (timer !== undefined) clearTimeout(timer);
+      if (settled) return;
+      settled = true;
+      if (code !== 0) {
+        rejectPromise(new Error(`${invocation} failed:\n${stderr || stdout}`));
+        return;
+      }
+      resolvePromise(stdout);
+    });
+  });
 }
 
 function commandOutput(execution: SpawnSyncReturns<string>): string {
@@ -634,7 +687,7 @@ async function installPackedCreatePackage(
       scripts: { 'packed-doctor': 'create-svadmin doctor' },
     }, null, 2)}\n`,
   );
-  run('npm', [
+  await runAsync('npm', [
     'install',
     '--ignore-scripts',
     '--no-audit',
@@ -932,14 +985,14 @@ export async function stagePublishedPack(
 ): Promise<PackResult> {
   const staging = await mkdtemp(join(packDirectory, 'publish-stage-'));
   try {
-    run('tar', ['-xzf', join(packDirectory, result.filename), '-C', staging], repositoryRoot);
+    await runAsync('tar', ['-xzf', join(packDirectory, result.filename), '-C', staging], repositoryRoot);
     const packageDirectory = join(staging, 'package');
     const manifestPath = join(packageDirectory, 'package.json');
     const original = JSON.parse(await readFile(manifestPath, 'utf8')) as PackageManifest;
     const published = publishedWorkspaceManifest(original, versions);
     // 仅改解包后的临时清单；源目录和实际发布版本不变，禁止再次执行生命周期脚本。
     await writeFile(manifestPath, `${JSON.stringify(published, null, 2)}\n`);
-    const packed = parsePackResult(run('npm', [
+    const packed = parsePackResult(await runAsync('npm', [
       'pack', '--ignore-scripts', '--json', '--pack-destination', packDirectory,
     ], packageDirectory), original.name);
     assert(
@@ -947,7 +1000,7 @@ export async function stagePublishedPack(
         JSON.stringify(result.files.map(({ path }) => path).sort()),
       `${original.name}: staging changed tarball file inventory`,
     );
-    const verified = JSON.parse(run('tar', [
+    const verified = JSON.parse(await runAsync('tar', [
       '-xOf', join(packDirectory, packed.filename), 'package/package.json',
     ], repositoryRoot)) as PackageManifest;
     assert(JSON.stringify(verified) === JSON.stringify(published), `${original.name}: staged manifest mismatch`);
@@ -987,12 +1040,12 @@ async function verifyUiPeerTree(
     }, null, 2)}\n`,
   );
 
-  run(
+  await runAsync(
     'npm',
     ['install', '--ignore-scripts', '--strict-peer-deps', '--no-audit', '--no-fund'],
     consumerDirectory,
   );
-  const dependencyTree = run('npm', ['ls', 'svelte', '--all'], consumerDirectory);
+  const dependencyTree = await runAsync('npm', ['ls', 'svelte', '--all'], consumerDirectory);
   const packageLock = await readFile(join(consumerDirectory, 'package-lock.json'), 'utf8');
 
   for (const forbiddenDependency of ['cmdk-sv', 'sonner-svelte', '@melt-ui/svelte']) {
@@ -1056,7 +1109,7 @@ async function verifyUiPnpmPeerTree(
   // peer resolver can pick v2, whose peer requires d3-selection 2. Pin the
   // compatible major so the packed consumer installs deterministically.
   await configurePackedPnpmConsumer(consumerDirectory, manifests, { 'd3-transition': '^3.0.1' });
-  run(
+  await runAsync(
     'npx',
     [
       '--yes',
@@ -1117,7 +1170,7 @@ async function verifyUiPnpmPeerTree(
     `@svadmin/ui: pnpm strict consumer did not resolve Svelte 5: ${resolvedSvelteVersion ?? 'none'}`,
   );
 
-  const dependencyTree = run(
+  const dependencyTree = await runAsync(
     'npx',
     ['--yes', `pnpm@${pnpmVersion}`, 'list', 'svelte', '--depth', 'Infinity'],
     consumerDirectory,
@@ -1134,7 +1187,7 @@ async function verifyUiPnpmPeerTree(
     `import { svelte } from '@sveltejs/vite-plugin-svelte';\nexport default { root: ${JSON.stringify(consumerDirectory)}, plugins: [svelte()], build: { lib: { entry: ${JSON.stringify(consumerEntry)}, formats: ['es'] } } };\n`,
   );
   const vitePath = join(repositoryRoot, 'node_modules', 'vite', 'bin', 'vite.js');
-  const optionalPeerBuild = run(
+  const optionalPeerBuild = await runAsync(
     'node',
     [vitePath, 'build', '--config', viteConfig],
     consumerDirectory,
@@ -1212,7 +1265,7 @@ async function verifyAiElementsPnpmConsumer(
   // peer resolver can pick v2, whose peer requires d3-selection 2. Pin the
   // compatible major so the packed consumer installs deterministically.
   await configurePackedPnpmConsumer(consumerDirectory, manifests, { 'd3-transition': '^3.0.1' });
-  run(
+  await runAsync(
     'npx',
     [
       '--yes',
@@ -1267,22 +1320,22 @@ async function verifyAiElementsPnpmConsumer(
     `@svadmin/ai-elements: pnpm strict consumer did not resolve Svelte 5: ${resolvedSvelteVersion ?? 'none'}`,
   );
 
-  const dependencyTree = run(
+  const dependencyTree = await runAsync(
     'npx',
     ['--yes', `pnpm@${pnpmVersion}`, 'list', 'svelte', '--depth', 'Infinity'],
     consumerDirectory,
   );
 
   await cp(aiElementsConsumerFixture, consumerDirectory, { recursive: true });
-  run('node', [tscPath, '--project', 'tsconfig.json'], consumerDirectory);
+  await runAsync('node', [tscPath, '--project', 'tsconfig.json'], consumerDirectory);
 
   const vitePath = join(repositoryRoot, 'node_modules', 'vite', 'bin', 'vite.js');
-  const optionalPeerBuild = run(
+  const optionalPeerBuild = await runAsync(
     'node',
     [vitePath, 'build', '--config', 'vite.config.mjs'],
     consumerDirectory,
   );
-  const ssrOutput = run('node', ['ssr-smoke.mjs'], consumerDirectory);
+  const ssrOutput = await runAsync('node', ['ssr-smoke.mjs'], consumerDirectory);
 
   return `@svadmin/ai-elements pnpm@${pnpmVersion} strict packed consumer passed\nContextUsage strict type consumer passed\n${ssrOutput.trim()}\n${optionalPeerBuild.trim()}\n${dependencyTree.trim()}\nresolved Svelte versions: ${resolvedSvelteVersion}`;
 }
@@ -1310,7 +1363,7 @@ async function createConsumer(packDirectory: string, results: Map<string, PackRe
 
     const packageDirectory = join(nodeModules, ...expectation.name.split('/'));
     await mkdir(packageDirectory, { recursive: true });
-    run(
+    await runAsync(
       'tar',
       ['-xzf', join(packDirectory, result.filename), '-C', packageDirectory, '--strip-components=1'],
       repositoryRoot,
@@ -1425,7 +1478,7 @@ console.info('consumer imports passed');
 `,
   );
 
-  const runtimeOutput = run('node', [smokePath], consumerDirectory);
+  const runtimeOutput = await runAsync('node', [smokePath], consumerDirectory);
 
   await writeFile(
     join(consumerDirectory, 'smoke.ts'),
@@ -1472,7 +1525,7 @@ void publishedTypes;
       include: ['smoke.ts'],
     }),
   );
-  run('node', [tscPath, '--project', join(consumerDirectory, 'tsconfig.json')], consumerDirectory);
+  await runAsync('node', [tscPath, '--project', join(consumerDirectory, 'tsconfig.json')], consumerDirectory);
 
   return `${runtimeOutput.trim()}\nconsumer type imports passed\n`;
 }
@@ -1580,7 +1633,7 @@ async function verifySurfaceCompatibility(
     );
 
     await configurePackedPnpmConsumer(consumerDirectory, manifests, combination.runtimeOverrides);
-    run('npx', [
+    await runAsync('npx', [
       '--yes',
       `pnpm@${pnpmVersion}`,
       'install',
@@ -1591,13 +1644,13 @@ async function verifySurfaceCompatibility(
       '--store-dir',
       join(consumerDirectory, '.pnpm-store'),
     ], consumerDirectory);
-    const nodeOutput = run(
+    const nodeOutput = await runAsync(
       'node',
       ['--input-type=module', '-e', "import('@svadmin/surface').then((module) => console.info(typeof module.validateSurfaceSpec))"],
       consumerDirectory,
     );
     const vitePath = join(repositoryRoot, 'node_modules', 'vite', 'bin', 'vite.js');
-    const buildOutput = run('node', [vitePath, 'build', '--config', 'vite.config.mjs'], consumerDirectory);
+    const buildOutput = await runAsync('node', [vitePath, 'build', '--config', 'vite.config.mjs'], consumerDirectory);
     outputs.push(`${combination.name}: ${nodeOutput.trim()}\n${buildOutput.trim()}`);
   }
 
@@ -1622,68 +1675,74 @@ async function main(): Promise<void> {
     assert(uiPackage, '@svadmin/ui: workspace package was not discovered');
     assertUiDependencyContract(uiPackage.manifest);
 
-    for (const workspacePackage of workspacePackages) {
-      const { directory: packageDirectory, manifest } = workspacePackage;
-      const expectation = expectationsByDirectory.get(packageDirectory);
-      const output = run(
-        'npm',
-        ['pack', '--json', '--pack-destination', temporaryDirectory],
-        packageDirectory,
-      );
-      const result = await stagePublishedPack(
-        temporaryDirectory, parsePackResult(output, manifest.name), versions,
-      );
-      const filePaths = new Set(result.files.map((file) => file.path));
+    const packConcurrency = resolvePackConcurrency('SVADMIN_PACK_CONCURRENCY', 6);
+    const packedEntries = await mapWithConcurrency(
+      workspacePackages,
+      packConcurrency,
+      async ({ directory: packageDirectory, manifest }) => {
+        const expectation = expectationsByDirectory.get(packageDirectory);
+        const output = await runAsync(
+          'npm',
+          ['pack', '--json', '--pack-destination', temporaryDirectory],
+          packageDirectory,
+        );
+        const result = await stagePublishedPack(
+          temporaryDirectory, parsePackResult(output, manifest.name), versions,
+        );
+        const filePaths = new Set(result.files.map((file) => file.path));
 
-      for (const target of collectManifestTargets(manifest)) {
-        assert(filePaths.has(target), `${manifest.name}: manifest target is missing from tarball: ${target}`);
-      }
+        for (const target of collectManifestTargets(manifest)) {
+          assert(filePaths.has(target), `${manifest.name}: manifest target is missing from tarball: ${target}`);
+        }
 
-      assert(
-        !result.files.some((file) => isUnexpectedPackedTestArtifact(manifest.name, file.path)),
-        `${manifest.name}: tarball unexpectedly publishes test or fixture files`,
-      );
+        assert(
+          !result.files.some((file) => isUnexpectedPackedTestArtifact(manifest.name, file.path)),
+          `${manifest.name}: tarball unexpectedly publishes test or fixture files`,
+        );
 
-      if (expectation) {
-        for (const requiredFile of expectation.requiredFiles) {
+        if (expectation) {
+          for (const requiredFile of expectation.requiredFiles) {
+            assert(
+              filePaths.has(requiredFile),
+              `${expectation.name}: tarball is missing ${requiredFile}`,
+            );
+          }
+
+          for (const contentAssertion of expectation.contentAssertions ?? []) {
+            const content = await readFile(join(packageDirectory, contentAssertion.path), 'utf8');
+            for (const expectedText of contentAssertion.includes ?? []) {
+              assert(
+                content.includes(expectedText),
+                `${expectation.name}: ${contentAssertion.path} is missing ${JSON.stringify(expectedText)}`,
+              );
+            }
+            for (const forbiddenText of contentAssertion.excludes ?? []) {
+              assert(
+                !content.includes(forbiddenText),
+                `${expectation.name}: ${contentAssertion.path} unexpectedly contains ${JSON.stringify(forbiddenText)}`,
+              );
+            }
+          }
+
+          // These packages are intentionally built to dist and must not fall back
+          // to publishing source files when their build step is misconfigured.
           assert(
-            filePaths.has(requiredFile),
-            `${expectation.name}: tarball is missing ${requiredFile}`,
+            !result.files.some((file) => file.path.startsWith('src/')),
+            `${expectation.name}: tarball unexpectedly publishes raw src files`,
           );
         }
 
-        for (const contentAssertion of expectation.contentAssertions ?? []) {
-          const content = await readFile(join(packageDirectory, contentAssertion.path), 'utf8');
-          for (const expectedText of contentAssertion.includes ?? []) {
-            assert(
-              content.includes(expectedText),
-              `${expectation.name}: ${contentAssertion.path} is missing ${JSON.stringify(expectedText)}`,
-            );
-          }
-          for (const forbiddenText of contentAssertion.excludes ?? []) {
-            assert(
-              !content.includes(forbiddenText),
-              `${expectation.name}: ${contentAssertion.path} unexpectedly contains ${JSON.stringify(forbiddenText)}`,
-            );
-          }
+        if (manifest.name === '@svadmin/ai-elements') {
+          await assertAiElementsPackageSurface(packageDirectory, manifest, filePaths);
         }
 
-        // These packages are intentionally built to dist and must not fall back
-        // to publishing source files when their build step is misconfigured.
-        assert(
-          !result.files.some((file) => file.path.startsWith('src/')),
-          `${expectation.name}: tarball unexpectedly publishes raw src files`,
-        );
+        return { manifest, result };
+      },
+    );
 
-      }
-
-      if (manifest.name === '@svadmin/ai-elements') {
-        await assertAiElementsPackageSurface(packageDirectory, manifest, filePaths);
-      }
-
+    for (const { manifest, result } of packedEntries) {
       results.set(manifest.name, result);
       manifests.set(manifest.name, manifest);
-
       console.info(`${manifest.name}: ${result.files.length} tarball entries verified`);
     }
 
@@ -1696,26 +1755,29 @@ async function main(): Promise<void> {
       }
     }
 
-    const consumerOutput = await createConsumer(temporaryDirectory, results);
-    console.info(consumerOutput.trim());
     const createSvadminPack = results.get('@svadmin/create');
     assert(createSvadminPack, '@svadmin/create: missing tarball for packed CLI verification');
-    const createSvadminOutput = await verifyCreateSvadminPackedCli(
-      join(temporaryDirectory, createSvadminPack.filename),
+
+    // 预先热身 npx pnpm 缓存，避免多个并发消费者安装同时首次下载 pnpm 导致缓存竞争。
+    await runAsync('npx', ['--yes', `pnpm@${pnpmVersion}`, '--version'], temporaryDirectory);
+
+    const consumerConcurrency = resolvePackConcurrency('SVADMIN_PACK_CONSUMER_CONCURRENCY', 3);
+    const consumerTasks: ReadonlyArray<() => Promise<string>> = [
+      () => createConsumer(temporaryDirectory, results),
+      () => verifyCreateSvadminPackedCli(join(temporaryDirectory, createSvadminPack.filename)),
+      () => verifyUiPeerTree(temporaryDirectory, results, manifests),
+      () => verifyUiPnpmPeerTree(temporaryDirectory, results, manifests),
+      () => verifyAiElementsPnpmConsumer(temporaryDirectory, results, manifests),
+      () => verifySurfaceCompatibility(temporaryDirectory, results, manifests),
+    ];
+    const consumerOutputs = await mapWithConcurrency(
+      consumerTasks,
+      consumerConcurrency,
+      async (task) => task(),
     );
-    console.info(createSvadminOutput.trim());
-    const peerTreeOutput = await verifyUiPeerTree(temporaryDirectory, results, manifests);
-    console.info(peerTreeOutput.trim());
-    const pnpmPeerTreeOutput = await verifyUiPnpmPeerTree(temporaryDirectory, results, manifests);
-    console.info(pnpmPeerTreeOutput.trim());
-    const aiElementsConsumerOutput = await verifyAiElementsPnpmConsumer(
-      temporaryDirectory,
-      results,
-      manifests,
-    );
-    console.info(aiElementsConsumerOutput.trim());
-    const surfaceCompatibilityOutput = await verifySurfaceCompatibility(temporaryDirectory, results, manifests);
-    console.info(surfaceCompatibilityOutput.trim());
+    for (const output of consumerOutputs) {
+      console.info(output.trim());
+    }
 
     for (const result of results.values()) {
       await access(join(temporaryDirectory, result.filename));

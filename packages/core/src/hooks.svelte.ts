@@ -17,6 +17,7 @@ export type { OvertimeResult,OvertimeOptions,NotificationConfig } from './hook-u
 
 // ─── Additional core hooks ─────────────────────────────────────────
 
+import { registerContextResetter } from './context-reset';
 import { captureAdminContext } from './context.svelte';
 import { createOvertimeTracker } from './hook-utils.svelte';
 import type { OvertimeOptions } from './hook-utils.svelte';
@@ -90,6 +91,8 @@ export function useDataProvider(): (dataProviderName?: string) => DataProvider {
 let _sidebarCollapsed=$state(false);
 
 export function resetSidebarCollapsed() { _sidebarCollapsed=false; }
+
+registerContextResetter(resetSidebarCollapsed);
 
 export function useThemedLayoutContext() {
   return {

@@ -3,6 +3,7 @@
   "version": "0.3.3",
   "description": "Re-export of @vibeunion/devtools-protocol for svadmin DevTools adapters",
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {

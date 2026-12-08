@@ -1,14 +1,16 @@
 import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { svelteTesting } from '@testing-library/svelte/vite';
+import { lucideDirectImports } from '../../scripts/vitest-lucide-plugin.ts';
 
 export default defineConfig({
-  plugins: [svelte(), svelteTesting()],
+  plugins: [svelte(), svelteTesting(), lucideDirectImports()],
   ssr: {
     noExternal: ['@tanstack/svelte-query'],
   },
   test: {
     environment: 'happy-dom',
+    pool: 'threads',
     globals: true,
     hookTimeout: 30_000,
     testTimeout: 60_000,

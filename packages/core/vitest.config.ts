@@ -11,6 +11,7 @@ export default defineConfig({
   },
   test: {
     environment: 'happy-dom',
+    pool: 'threads',
     globals: true,
     setupFiles: ['./setupTest.ts'],
     // Include specific test files

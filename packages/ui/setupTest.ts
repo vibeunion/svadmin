@@ -42,9 +42,14 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  const hasBodyLockStyle = (): boolean =>
+    typeof document !== 'undefined' && document.body.style.cssText.length > 0;
+  const needsScrollRestore = hasBodyLockStyle();
   cleanup();
-  // bits-ui restores body scroll styles asynchronously; wait for it before Happy DOM teardown.
-  await new Promise<void>((resolve) => {
-    setTimeout(resolve, 30);
-  });
+  if (needsScrollRestore || hasBodyLockStyle()) {
+    // bits-ui restores body scroll styles asynchronously after ~24ms; wait only when a lock touched body styles.
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 30);
+    });
+  }
 });

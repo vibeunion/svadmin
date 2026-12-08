@@ -4,5 +4,11 @@
     "packages"
   ],
   "maxSourceLines": 800,
-  "largeFileBaseline": {}
+  "largeFileBaseline": {},
+  "allowedRuntimeCycles": [
+    [
+      "packages/ui/src/components/FieldRenderer.svelte",
+      "packages/ui/src/components/fields/ArrayField.svelte"
+    ]
+  ]
 }

@@ -1,9 +1,79 @@
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { cpus } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import './check-strict-boundaries';
 import { assertStrictProject, checkWorkspaceCoverage } from './check-type-coverage';
 import { checkSupabaseSerializerSource } from './check-supabase-serializer-source';
+
+interface TypeCheckTask {
+  label: string;
+  command: string;
+  args: string[];
+}
+
+function resolveConcurrency(envName: string, cap: number): number {
+  const raw = process.env[envName];
+  if (raw !== undefined) {
+    const parsed = Number.parseInt(raw, 10);
+    if (Number.isFinite(parsed) && parsed >= 1) return parsed;
+  }
+  return Math.min(cap, Math.max(2, cpus().length - 1));
+}
+
+function runTaskAsync(task: TypeCheckTask, cwd: string): Promise<{ code: number; output: string }> {
+  return new Promise((resolvePromise) => {
+    const child = spawn(task.command, task.args, {
+      cwd,
+      env: process.env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let output = '';
+    child.stdout.on('data', (chunk: Buffer | string) => { output += chunk.toString(); });
+    child.stderr.on('data', (chunk: Buffer | string) => { output += chunk.toString(); });
+    child.on('error', (error) => {
+      resolvePromise({ code: 1, output: `${output}\n${error.message}`.trim() });
+    });
+    child.on('close', (code) => {
+      resolvePromise({ code: code ?? 1, output: output.trim() });
+    });
+  });
+}
+
+async function runTasksInPool(
+  tasks: readonly TypeCheckTask[],
+  cwd: string,
+  concurrency: number,
+): Promise<void> {
+  let cursor = 0;
+  let failure: { task: TypeCheckTask; code: number; output: string } | null = null;
+
+  const worker = async (): Promise<void> => {
+    while (failure === null) {
+      const index = cursor++;
+      if (index >= tasks.length) return;
+      const task = tasks[index];
+      if (task === undefined) return;
+      const result = await runTaskAsync(task, cwd);
+      if (result.code !== 0) {
+        if (failure === null) {
+          failure = { task, code: result.code, output: result.output };
+        }
+        return;
+      }
+      console.info(`✓ ${task.label}`);
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, tasks.length) }, () => worker()));
+
+  if (failure !== null) {
+    const failed = failure as { task: TypeCheckTask; code: number; output: string };
+    console.error(`\n✗ ${failed.task.label}`);
+    if (failed.output.length > 0) console.error(failed.output);
+    process.exit(failed.code);
+  }
+}
 
 checkWorkspaceCoverage();
 checkSupabaseSerializerSource();
@@ -11,8 +81,9 @@ checkSupabaseSerializerSource();
 const require = createRequire(import.meta.url);
 const compiler = resolve(dirname(require.resolve('@typescript/native/package.json')), 'bin/tsc');
 const root = resolve(import.meta.dir, '..');
+const nodeBinary = process.env['NODE_BINARY'] ?? 'node';
 
-for (const project of [
+const strictProjects = [
   'tsconfig.bun-tests.json',
   'packages/core/tsconfig.strict.json',
   'packages/core/tsconfig.bun-tests.json',
@@ -59,35 +130,47 @@ for (const project of [
   'scripts/fixtures/elysia-types/tsconfig.json',
   'scripts/fixtures/elysia-types/tsconfig.runtime.json',
   'example/tsconfig.schemas.json',
-]) {
-  console.info(`Checking all strict flags and dependency declarations: ${project}`);
-  assertStrictProject(project);
-  const contracts = spawnSync(process.env['NODE_BINARY'] ?? 'node', [
-    compiler, '--noEmit', '--pretty', 'false', '-p', project,
-  ], { cwd: root, stdio: 'inherit' });
-  if (contracts.error) console.error(contracts.error.message);
-  if (contracts.status !== 0) process.exit(contracts.status ?? 1);
-}
+] as const;
 
-// Separate programs keep declaration merging from leaking into fallback tests.
-for (const name of ['registered', 'unregistered', 'mutations', 'strict']) {
-  console.info(`Checking core resource types: ${name}`);
-  assertStrictProject(`scripts/fixtures/core-resource-types/tsconfig.${name}.json`);
-  const result = spawnSync(process.env['NODE_BINARY'] ?? 'node', [
-    compiler,
-    '--noEmit',
-    '--pretty', 'false',
-    '-p', `scripts/fixtures/core-resource-types/tsconfig.${name}.json`,
-  ], { cwd: root, stdio: 'inherit' });
-  if (result.error) console.error(result.error.message);
-  if (result.status !== 0) process.exit(result.status ?? 1);
-}
-
-// 原生模板也必须进入公共契约检查，不能只验证普通 TypeScript 文件。
+const coreResourceVariants = ['registered', 'unregistered', 'mutations', 'strict'] as const;
 const rendererProject = 'scripts/fixtures/ui-rendering/tsconfig.svelte.json';
+
+// 先同步校验全部严格配置声明，避免进入并发编译后再因配置缺漏失败。
+for (const project of strictProjects) assertStrictProject(project);
+for (const name of coreResourceVariants) {
+  assertStrictProject(`scripts/fixtures/core-resource-types/tsconfig.${name}.json`);
+}
 assertStrictProject(rendererProject);
-const rendererCheck = spawnSync(process.execPath, [
-  'run', 'svelte-check', '--tsgo-experimental-api', '--tsconfig', rendererProject, '--fail-on-warnings',
-], { cwd: root, stdio: 'inherit' });
-if (rendererCheck.error) console.error(rendererCheck.error.message);
-if (rendererCheck.status !== 0) process.exit(rendererCheck.status ?? 1);
+
+const tasks: TypeCheckTask[] = [
+  // 原生模板检查耗时较长，优先入队以缩短整体长尾。
+  {
+    label: `svelte-check: ${rendererProject}`,
+    command: process.execPath,
+    args: ['run', 'svelte-check', '--tsgo-experimental-api', '--tsconfig', rendererProject, '--fail-on-warnings'],
+  },
+  ...strictProjects.map((project): TypeCheckTask => ({
+    label: `strict tsconfig: ${project}`,
+    command: nodeBinary,
+    args: [compiler, '--noEmit', '--pretty', 'false', '-p', project],
+  })),
+  // Separate programs keep declaration merging from leaking into fallback tests.
+  ...coreResourceVariants.map((name): TypeCheckTask => ({
+    label: `core resource types: ${name}`,
+    command: nodeBinary,
+    args: [
+      compiler,
+      '--noEmit',
+      '--pretty',
+      'false',
+      '-p',
+      `scripts/fixtures/core-resource-types/tsconfig.${name}.json`,
+    ],
+  })),
+];
+
+const concurrency = resolveConcurrency('SVADMIN_TYPECHECK_CONCURRENCY', 6);
+const startedAt = performance.now();
+console.info(`Running ${tasks.length} type contract checks (concurrency=${concurrency})...`);
+await runTasksInPool(tasks, root, concurrency);
+console.info(`All ${tasks.length} type contract checks passed in ${((performance.now() - startedAt) / 1000).toFixed(2)}s.`);

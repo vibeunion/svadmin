@@ -81,6 +81,132 @@ function checkFeaturePublicImports(path: string): void {
   }
 }
 
+function extractRuntimeRelativeSpecifiers(path: string, source: string): string[] {
+  const scriptSource = path.endsWith('.svelte')
+    ? [...source.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gu)].map(match => match[1] ?? '').join('\n')
+    : source;
+  // 按分号/换行线性扫描顶层 import/export 语句，避免多行正则回溯。
+  const cleaned = scriptSource
+    .replace(/\/\*[\s\S]*?\*\//gu, '')
+    .replace(/^[ \t]*\/\/.*$/gmu, '');
+  const specifiers: string[] = [];
+  const lines = cleaned.split(/\r?\n/u);
+  let pending: string | null = null;
+
+  for (const line of lines) {
+    if (pending === null) {
+      if (!/^[ \t]*(?:import|export)\b/u.test(line)) continue;
+      if (/^[ \t]*(?:import|export)[ \t]+type\b/u.test(line)) continue;
+      // 跳过 export const/function/class/interface/enum/default 等声明
+      if (/^[ \t]*export[ \t]+(?:default|const|let|var|function|async|class|interface|enum|declare)\b/u.test(line)) continue;
+      pending = line;
+    } else {
+      pending += ` ${line.trim()}`;
+    }
+
+    const fromMatch = pending.match(/\bfrom[ \t]+['"](\.[^'"]+)['"]/u);
+    if (fromMatch !== null) {
+      const specifier = fromMatch[1];
+      if (specifier !== undefined) {
+        const brace = pending.match(/\{([^}]*)\}/u);
+        const isAllTypeBrace = brace !== null
+          && !pending.includes('*')
+          && !/^[ \t]*(?:import|export)[ \t]+[A-Za-z_$]/u.test(pending)
+          && (() => {
+            const members = (brace[1] ?? '').split(',').map(part => part.trim()).filter(Boolean);
+            return members.length > 0 && members.every(member => member.startsWith('type '));
+          })();
+        if (!isAllTypeBrace) specifiers.push(specifier);
+      }
+      pending = null;
+      continue;
+    }
+
+    // 单行裸 import 或带分号结束的声明不再向后延续
+    if (pending.includes(';') || pending.length > 2000) {
+      pending = null;
+    }
+  }
+  return specifiers;
+}
+
+function checkRuntimeCycles(files: readonly string[]): void {
+  const runtimeFiles = files.filter(file => {
+    if (file.includes('.stories.')) return false;
+    const rel = relative(root, file).replace(/\\/gu, '/');
+    return !rel.includes('/vendor/');
+  });
+  const allowedCycles = new Set(
+    (policy.allowedRuntimeCycles ?? []).map(group => [...group].sort().join(' <-> ')),
+  );
+  const fileSet = new Set(runtimeFiles);
+  const adjacency = new Map<string, string[]>();
+
+  for (const file of runtimeFiles) {
+    const source = readFileSync(file, 'utf8');
+    const deps: string[] = [];
+    for (const specifier of extractRuntimeRelativeSpecifiers(file, source)) {
+      const base = resolve(dirname(file), specifier);
+      const candidates = [
+        base,
+        `${base}.ts`,
+        `${base}.svelte`,
+        `${base}.svelte.ts`,
+        base.replace(/\.js$/u, '.ts'),
+        base.replace(/\.js$/u, '.svelte.ts'),
+        resolve(base, 'index.ts'),
+      ];
+      const hit = candidates.find(candidate => fileSet.has(candidate));
+      if (hit !== undefined && hit !== file) deps.push(hit);
+    }
+    adjacency.set(file, [...new Set(deps)]);
+  }
+
+  let nextIndex = 0;
+  const indices = new Map<string, number>();
+  const lowlink = new Map<string, number>();
+  const onStack = new Set<string>();
+  const stack: string[] = [];
+
+  const visit = (node: string): void => {
+    indices.set(node, nextIndex);
+    lowlink.set(node, nextIndex);
+    nextIndex++;
+    stack.push(node);
+    onStack.add(node);
+
+    for (const dep of adjacency.get(node) ?? []) {
+      if (!indices.has(dep)) {
+        visit(dep);
+        lowlink.set(node, Math.min(lowlink.get(node) ?? 0, lowlink.get(dep) ?? 0));
+      } else if (onStack.has(dep)) {
+        lowlink.set(node, Math.min(lowlink.get(node) ?? 0, indices.get(dep) ?? 0));
+      }
+    }
+
+    if (lowlink.get(node) === indices.get(node)) {
+      const scc: string[] = [];
+      while (true) {
+        const current = stack.pop();
+        if (current === undefined) break;
+        onStack.delete(current);
+        scc.push(relative(root, current).replace(/\\/gu, '/'));
+        if (current === node) break;
+      }
+      if (scc.length > 1) {
+        const signature = scc.sort().join(' <-> ');
+        if (!allowedCycles.has(signature)) {
+          failures.push(`Runtime circular dependency detected (${scc.length} files): ${signature}`);
+        }
+      }
+    }
+  };
+
+  for (const file of runtimeFiles) {
+    if (!indices.has(file)) visit(file);
+  }
+}
+
 checkFeatureRoots();
 const files = policy.sourceRoots.flatMap(sourceRoot => walk(resolve(root, sourceRoot)));
 for (const file of files) {
@@ -88,5 +214,6 @@ for (const file of files) {
   checkFeatureImports(file);
   checkFeaturePublicImports(file);
 }
+checkRuntimeCycles(files);
 if (failures.length > 0) throw new Error(`Architecture boundary check failed:\n${failures.join('\n')}`);
-console.info(`Architecture boundaries passed for ${files.length} source files.`);
+console.info(`Architecture boundaries passed for ${files.length} source files (0 unexpected runtime cycles).`);

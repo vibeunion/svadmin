@@ -1,7 +1,7 @@
 <script lang="ts">
   import { definedOptions } from '@svadmin/core/options';
   import { useTranslation } from '@svadmin/core/i18n';
-  import LockScreen, { type LockScreenUser } from './LockScreen.svelte';
+  import type { LockScreenUser } from './LockScreen.svelte';
   import { useSessionTimeout } from './useSessionTimeout.svelte.js';
   import { componentText } from './component-messages.js';
   import { Button } from './ui/button/index.js';
@@ -39,6 +39,19 @@
   function handleExtend(): void {
     session.extend();
   }
+
+  let lockScreenLoaded = $state(false);
+  let lockScreenModulePromise: Promise<typeof import('./LockScreen.svelte')> | null = null;
+  function getLockScreenModule(): Promise<typeof import('./LockScreen.svelte')> {
+    lockScreenModulePromise ??= import('./LockScreen.svelte');
+    return lockScreenModulePromise;
+  }
+
+  $effect(() => {
+    if (locked && !lockScreenLoaded) {
+      lockScreenLoaded = true;
+    }
+  });
 </script>
 
 {#if session.isWarning && !locked && idleTimeoutMinutes > 0}
@@ -55,11 +68,15 @@
   </div>
 {/if}
 
-<LockScreen
-  bind:locked
-  {...definedOptions({
-    user,
-    onUnlock,
-    onLock,
-  })}
-/>
+{#if locked || lockScreenLoaded}
+  {#await getLockScreenModule() then lockScreenModule}
+    <lockScreenModule.default
+      bind:locked
+      {...definedOptions({
+        user,
+        onUnlock,
+        onLock,
+      })}
+    />
+  {/await}
+{/if}

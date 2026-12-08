@@ -1,6 +1,7 @@
 // UnsavedChangesNotifier — guards against accidental navigation with dirty forms
 // Supports: browser tab close, hash-based SPA routing, and framework router interception
 
+import { registerContextResetter } from './context-reset';
 import { useTranslation } from './i18n.svelte';
 import { syncGlobalPath } from './useParsed.svelte';
 
@@ -15,6 +16,8 @@ export function resetUnsavedChanges(): void {
   _unsavedChangesCleanup?.();
   _unsavedChangesCleanup = null;
 }
+
+registerContextResetter(resetUnsavedChanges);
 
 export function getUnsavedChanges(): boolean {
   return dirty;

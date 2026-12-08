@@ -20,9 +20,6 @@
   import * as DropdownMenu from './ui/dropdown-menu/index.js';
   import OverflowList from './OverflowList.svelte';
   import Watermark from './Watermark.svelte';
-  import CommandPalette from './CommandPalette.svelte';
-  import KeyboardShortcuts from './KeyboardShortcuts.svelte';
-  import DevTools from './DevTools.svelte';
   import { DEV } from 'esm-env';
   import { useTranslation } from '@svadmin/core/i18n';
 
@@ -49,7 +46,28 @@
 
   let commandOpen = $state(false);
   let shortcutsOpen = $state(false);
+  let shortcutsLoaded = $state(false);
   let mobileMenuOpen = $state(false);
+
+  // 非首屏调试与弹层面板采用动态分包：生产构建下 DEV 为 false，可彻底移除 DevTools/devframe 代码。
+  let devToolsModulePromise: Promise<typeof import('./DevTools.svelte')> | null = null;
+  function getDevToolsModule(): Promise<typeof import('./DevTools.svelte')> | null {
+    if (!DEV) return null;
+    devToolsModulePromise ??= import('./DevTools.svelte');
+    return devToolsModulePromise;
+  }
+
+  let commandPaletteModulePromise: Promise<typeof import('./CommandPalette.svelte')> | null = null;
+  function getCommandPaletteModule(): Promise<typeof import('./CommandPalette.svelte')> {
+    commandPaletteModulePromise ??= import('./CommandPalette.svelte');
+    return commandPaletteModulePromise;
+  }
+
+  let keyboardShortcutsModulePromise: Promise<typeof import('./KeyboardShortcuts.svelte')> | null = null;
+  function getKeyboardShortcutsModule(): Promise<typeof import('./KeyboardShortcuts.svelte')> {
+    keyboardShortcutsModulePromise ??= import('./KeyboardShortcuts.svelte');
+    return keyboardShortcutsModulePromise;
+  }
 
   export interface LayoutProps {
     children: Snippet;
@@ -304,6 +322,7 @@
     }
     if (e.key === '?' && !(e.target instanceof Element && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName))) {
       e.preventDefault();
+      shortcutsLoaded = true;
       shortcutsOpen = true;
     }
   }
@@ -374,7 +393,13 @@
   </div>
   {#if DEV}
     <div class="hidden" aria-hidden="true">
-      <DevTools docked />
+      {#await getDevToolsModule()}
+        <button type="button" aria-label={i18n.t('devtools.title')}></button>
+      {:then devToolsModule}
+        {#if devToolsModule}
+          <devToolsModule.default docked />
+        {/if}
+      {/await}
     </div>
   {/if}
 {:else}
@@ -632,18 +657,28 @@
             {@render footer()}
           {/if}
           {#if DEV}
-            <DevTools docked />
+            {#await getDevToolsModule() then devToolsModule}
+              {#if devToolsModule}
+                <devToolsModule.default docked />
+              {/if}
+            {/await}
           {/if}
           {@render aiAssistant?.({ docked: true, scope: chatScope, ownerScope: layoutScope })}
         </footer>
       {/if}
     </div>
   </div>
-  <CommandPalette
-    bind:open={commandOpen}
-    {...definedOptions({ "onAskAI": aiAssistant ? handleAskAI : undefined })}
-  />
-  <KeyboardShortcuts bind:open={shortcutsOpen} />
+  {#await getCommandPaletteModule() then commandPaletteModule}
+    <commandPaletteModule.default
+      bind:open={commandOpen}
+      {...definedOptions({ "onAskAI": aiAssistant ? handleAskAI : undefined })}
+    />
+  {/await}
+  {#if shortcutsOpen || shortcutsLoaded}
+    {#await getKeyboardShortcutsModule() then keyboardShortcutsModule}
+      <keyboardShortcutsModule.default bind:open={shortcutsOpen} />
+    {/await}
+  {/if}
 {/if}
 
 <style>

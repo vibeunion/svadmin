@@ -5,6 +5,11 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [svelte(), svelteTesting()],
   resolve: { conditions: ['browser'] },
-  setupFiles: ['./setupTest.ts'],
-  test: { environment: 'happy-dom', globals: true, include: ['src/**/*.test.ts', 'src/**/*.test.svelte.ts'] },
+  test: {
+    environment: 'happy-dom',
+    pool: 'threads',
+    globals: true,
+    setupFiles: ['./setupTest.ts'],
+    include: ['src/**/*.test.ts', 'src/**/*.test.svelte.ts'],
+  },
 });
