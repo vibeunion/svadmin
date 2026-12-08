@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.85.1](https://github.com/vibeunion/svadmin/compare/core-v0.85.0...core-v0.85.1) (2026-12-08)
+
+
+### ⚡ Performance Improvements
+
+* **monorepo:** deduplicate UI CSS, slim startup bundle, and eliminate O(N*M) hot paths ([#985](https://github.com/vibeunion/svadmin/issues/985)) ([2e804db](https://github.com/vibeunion/svadmin/commit/2e804db749503e7eeccc0b32a8f76676e8d7c298))
+* **monorepo:** eliminate core cycle, slim startup bundle, and parallelize checks ([#983](https://github.com/vibeunion/svadmin/issues/983)) ([21efe8c](https://github.com/vibeunion/svadmin/commit/21efe8ce7afdd0f912029fe011a7bdea846a3636))
+
 ## [0.85.0](https://github.com/vibeunion/svadmin/compare/core-v0.84.6...core-v0.85.0) (2026-12-07)
 
 

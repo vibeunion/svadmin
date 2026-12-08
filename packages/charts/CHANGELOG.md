@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/vibeunion/svadmin/compare/charts-v0.3.0...charts-v0.3.1) (2026-12-08)
+
+
+### ⚡ Performance Improvements
+
+* **monorepo:** eliminate core cycle, slim startup bundle, and parallelize checks ([#983](https://github.com/vibeunion/svadmin/issues/983)) ([21efe8c](https://github.com/vibeunion/svadmin/commit/21efe8ce7afdd0f912029fe011a7bdea846a3636))
+
 ## [0.3.0](https://github.com/vibeunion/svadmin/compare/charts-v0.2.3...charts-v0.3.0) (2026-12-07)
 
 

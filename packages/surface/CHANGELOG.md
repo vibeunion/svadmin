@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.23.1](https://github.com/vibeunion/svadmin/compare/surface-v0.23.0...surface-v0.23.1) (2026-12-08)
+
+
+### ⚡ Performance Improvements
+
+* **monorepo:** eliminate core cycle, slim startup bundle, and parallelize checks ([#983](https://github.com/vibeunion/svadmin/issues/983)) ([21efe8c](https://github.com/vibeunion/svadmin/commit/21efe8ce7afdd0f912029fe011a7bdea846a3636))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/charts bumped from ^0.3.0 to ^0.3.1
+  * peerDependencies
+    * @svadmin/core remains compatible with >=0.82.0 <0.86.0
+    * @svadmin/ui remains compatible with >=0.127.0 <0.143.0
+
 ## [0.23.0](https://github.com/vibeunion/svadmin/compare/surface-v0.22.21...surface-v0.23.0) (2026-12-07)
 
 

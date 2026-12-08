@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.142.1](https://github.com/vibeunion/svadmin/compare/ui-v0.142.0...ui-v0.142.1) (2026-12-08)
+
+
+### ⚡ Performance Improvements
+
+* **monorepo:** deduplicate UI CSS, slim startup bundle, and eliminate O(N*M) hot paths ([#985](https://github.com/vibeunion/svadmin/issues/985)) ([2e804db](https://github.com/vibeunion/svadmin/commit/2e804db749503e7eeccc0b32a8f76676e8d7c298))
+* **monorepo:** eliminate core cycle, slim startup bundle, and parallelize checks ([#983](https://github.com/vibeunion/svadmin/issues/983)) ([21efe8c](https://github.com/vibeunion/svadmin/commit/21efe8ce7afdd0f912029fe011a7bdea846a3636))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/devtools bumped to 0.6.23
+    * @svadmin/devtools-contract bumped to 0.3.4
+  * devDependencies
+    * @svadmin/ai-elements bumped to 0.15.11
+    * @svadmin/charts bumped to 0.3.1
+  * peerDependencies
+    * @svadmin/core bumped to 0.85.1
+
 ## [0.142.0](https://github.com/vibeunion/svadmin/compare/ui-v0.141.1...ui-v0.142.0) (2026-12-07)
 
 

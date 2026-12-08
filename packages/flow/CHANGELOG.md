@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.4](https://github.com/vibeunion/svadmin/compare/flow-v0.7.3...flow-v0.7.4) (2026-12-08)
+
+
+### ⚡ Performance Improvements
+
+* **monorepo:** eliminate core cycle, slim startup bundle, and parallelize checks ([#983](https://github.com/vibeunion/svadmin/issues/983)) ([21efe8c](https://github.com/vibeunion/svadmin/commit/21efe8ce7afdd0f912029fe011a7bdea846a3636))
+
 ## [0.7.3](https://github.com/vibeunion/svadmin/compare/flow-v0.7.2...flow-v0.7.3) (2026-11-24)
 
 
