@@ -470,10 +470,11 @@ export function computeTreeMultipleSelectionNext(options: {
   const { keys, forceRemove, checkStrictly, selectedValues } = options;
   if (checkStrictly) {
     const target = new Set(keys);
-    const shouldRemove = forceRemove ?? keys.every((k) => selectedValues.includes(k));
+    const selectedSet = new Set(selectedValues);
+    const shouldRemove = forceRemove ?? keys.every((k) => selectedSet.has(k));
     return shouldRemove
       ? selectedValues.filter((v) => !target.has(v))
-      : [...selectedValues, ...keys.filter((k) => !selectedValues.includes(k))];
+      : [...selectedValues, ...keys.filter((k) => !selectedSet.has(k))];
   }
   const nextLeaves = new Set(options.selectedLeafSet);
   const shouldRemove = forceRemove ?? (keys.length > 0 && keys.every((k) => options.isSelected(k)));

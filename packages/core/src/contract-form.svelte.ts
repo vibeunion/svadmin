@@ -205,10 +205,10 @@ export function useContractForm<S extends ContractSchemas, A extends ContractFor
     return snapshotContractFormDraft(scope.contract, scope.action, value);
   }
   function recordDraft(scope: Scope, record: ContractRecord<S>): Draft<S, A> {
-    const names: readonly string[] = getContractFormFields(scope.contract, scope.action);
+    const nameSet = new Set<string>(getContractFormFields(scope.contract, scope.action));
     const skip = new Set(scope.action === 'clone'
       ? ['id', '_id', 'createdAt', 'updatedAt', 'created_at', 'updated_at', 'createdBy', 'updatedBy', 'created_by', 'updated_by'] : []);
-    const source = Object.fromEntries(Object.entries(record).filter(([key]) => names.includes(key) && !skip.has(key)));
+    const source = Object.fromEntries(Object.entries(record).filter(([key]) => nameSet.has(key) && !skip.has(key)));
     return draft(scope, { ...scope.defaults, ...source });
   }
   function queryKey(scope: Scope) {
@@ -316,12 +316,13 @@ export function useContractForm<S extends ContractSchemas, A extends ContractFor
     if (!checkExact(editSchema, settings)) throw new HttpError('Invalid form edit options', 422, undefined, { code: 'INVALID_RESOURCE_INPUT' });
     const patch = draft(scope, next);
     const changed = Object.keys(next);
-    const updated = draft(scope, { ...Object.fromEntries(Object.entries(values).filter(([key]) => !changed.includes(key))), ...patch });
+    const changedSet = new Set(changed);
+    const updated = draft(scope, { ...Object.fromEntries(Object.entries(values).filter(([key]) => !changedSet.has(key))), ...patch });
     if (!isCurrent(scope) || revision !== draftRevision) return;
     draftRevision = {};
     values = updated;
     if (settings.taint !== false) tainted = { ...tainted, ...Object.fromEntries(changed.map(key => [key, true])) };
-    errors = Object.fromEntries(Object.entries(errors).filter(([key]) => !changed.includes(key)));
+    errors = Object.fromEntries(Object.entries(errors).filter(([key]) => !changedSet.has(key)));
     error = null;
     if (options.autoSave?.enabled) {
       autoSaveFailedSignature = undefined;
@@ -370,13 +371,15 @@ export function useContractForm<S extends ContractSchemas, A extends ContractFor
     const current = () => isCurrent(scope) && revision === draftRevision;
     try {
       const names: readonly string[] = getContractFormFields(state.scope.contract, state.scope.action);
+      const nameSet = new Set(names);
       const selected = snapshotPlainData(fields ?? names);
-      if (!checkExact(Type.Array(Type.String()), selected) || selected.some(field => !names.includes(field))) {
+      if (!checkExact(Type.Array(Type.String()), selected) || selected.some(field => !nameSet.has(field))) {
         throw new HttpError('Invalid form fields', 422, undefined, { code: 'INVALID_RESOURCE_INPUT' });
       }
+      const selectedSet = new Set(selected);
       const checked = validationErrors(scope, draft(scope, values));
       if (!current()) return false;
-      errors = Object.fromEntries(Object.entries(checked).filter(([field]) => selected.includes(field) || field === '_root'));
+      errors = Object.fromEntries(Object.entries(checked).filter(([field]) => selectedSet.has(field) || field === '_root'));
       error = null;
       return Object.keys(errors).length === 0;
     } catch (cause) {
@@ -552,13 +555,16 @@ export function useContractForm<S extends ContractSchemas, A extends ContractFor
       if (!record || resultId === undefined) return rejectProviderResponse(true);
       const persistedRaw = recordDraft(target, record);
       const persisted = options.convertValues ? draft(target, options.convertValues({ ...persistedRaw })) : persistedRaw;
-      const changed = Object.keys(values).filter(key => JSON.stringify(ownValue(values, key)) !== JSON.stringify(ownValue(source, key)));
+      const changedSet = new Set(
+        Object.keys(values).filter(key => JSON.stringify(ownValue(values, key)) !== JSON.stringify(ownValue(source, key))),
+      );
       for (const key of Object.keys(source)) {
-        if (!Object.hasOwn(values, key) && !changed.includes(key)) changed.push(key);
+        if (!Object.hasOwn(values, key)) changedSet.add(key);
       }
+      const changed = [...changedSet];
       const reconciled = Object.fromEntries([
-        ...Object.entries(persisted).filter(([key]) => !changed.includes(key)),
-        ...Object.entries(values).filter(([key]) => changed.includes(key)),
+        ...Object.entries(persisted).filter(([key]) => !changedSet.has(key)),
+        ...Object.entries(values).filter(([key]) => changedSet.has(key)),
       ]);
       values = draft(target, reconciled);
       initial = draft(target, persisted);

@@ -48,10 +48,14 @@
   let searchQuery = $state('');
 
   const filteredLogs = $derived.by(() => {
-    return logs
-      .filter((l) => selectedLevel === 'ALL' || l.level === selectedLevel)
-      .filter((l) => !searchQuery.trim() || l.message.toLowerCase().includes(searchQuery.toLowerCase()))
-      .slice(-maxEntries);
+    const query = searchQuery.trim().toLowerCase();
+    const matched: LogEntry[] = [];
+    for (const entry of logs) {
+      if (selectedLevel !== 'ALL' && entry.level !== selectedLevel) continue;
+      if (query && !entry.message.toLowerCase().includes(query)) continue;
+      matched.push(entry);
+    }
+    return matched.length > maxEntries ? matched.slice(-maxEntries) : matched;
   });
 
   function getLevelConfig(level: LogLevel) {

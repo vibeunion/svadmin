@@ -21,7 +21,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "bun build src/index.ts --outdir dist --target browser && tsc -p tsconfig.json --emitDeclarationOnly",
+    "build": "bun build src/index.ts --outdir dist --target browser && node ../../node_modules/@typescript/native/bin/tsc -p tsconfig.json --emitDeclarationOnly",
     "test": "vitest run"
   },
   "dependencies": {

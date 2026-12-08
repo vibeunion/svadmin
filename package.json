@@ -16,7 +16,7 @@
     "build": "bun run build:packages && bun run --cwd example build && bun run bundle:check",
     "build:example": "bun run --cwd example build",
     "check": "bun run typecheck",
-    "lint": "eslint . --max-warnings 0",
+    "lint": "eslint . --concurrency auto --max-warnings 0",
     "typecheck": "bun scripts/run-typecheck.ts",
     "check:architecture": "bun scripts/check-architecture.ts",
     "check:brand": "bun scripts/check-brand-neutral.ts",

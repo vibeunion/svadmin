@@ -109,11 +109,12 @@
   const displayTitle = $derived(title ?? i18n.t('common.columnSettings', { defaultValue: 'Columns' }));
   const resetLabel = $derived(i18n.t('common.reset', { defaultValue: 'Reset' }));
 
-  const filteredColumns = $derived(
-    filterText.trim()
-      ? columns.filter((c) => c.label.toLowerCase().includes(filterText.toLowerCase()) || c.key.toLowerCase().includes(filterText.toLowerCase()))
-      : columns
-  );
+  const filteredColumns = $derived.by(() => {
+    const query = filterText.trim().toLowerCase();
+    return query
+      ? columns.filter((c) => c.label.toLowerCase().includes(query) || c.key.toLowerCase().includes(query))
+      : columns;
+  });
 
   const allVisible = $derived(columns.every((c) => c.visible));
   const someVisible = $derived(columns.some((c) => c.visible) && !allVisible);

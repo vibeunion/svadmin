@@ -107,27 +107,29 @@
     selectedSourceKeys = next;
   }
 
+  function resolveTargetLeaves(keys: readonly string[]) {
+    const keySet = new Set(keys);
+    return allLeaves.filter((l) => keySet.has(l.id));
+  }
+
   function moveToTarget() {
     const nextTargetKeys = Array.from(new Set([...targetKeys, ...Array.from(selectedSourceKeys)]));
     targetKeys = nextTargetKeys;
     selectedSourceKeys = new Set();
-    const targets = allLeaves.filter((l) => nextTargetKeys.includes(l.id));
-    onChange?.(nextTargetKeys, targets);
+    onChange?.(nextTargetKeys, resolveTargetLeaves(nextTargetKeys));
   }
 
   function removeFromTarget() {
     const nextTargetKeys = targetKeys.filter((k) => !selectedTargetKeys.has(k));
     targetKeys = nextTargetKeys;
     selectedTargetKeys = new Set();
-    const targets = allLeaves.filter((l) => nextTargetKeys.includes(l.id));
-    onChange?.(nextTargetKeys, targets);
+    onChange?.(nextTargetKeys, resolveTargetLeaves(nextTargetKeys));
   }
 
   function removeSingleTarget(id: string) {
     const nextTargetKeys = targetKeys.filter((k) => k !== id);
     targetKeys = nextTargetKeys;
-    const targets = allLeaves.filter((l) => nextTargetKeys.includes(l.id));
-    onChange?.(nextTargetKeys, targets);
+    onChange?.(nextTargetKeys, resolveTargetLeaves(nextTargetKeys));
   }
 
   function clearAllTargets() {

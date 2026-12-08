@@ -27,6 +27,12 @@ export interface ResolvedAdminRouteState {
   readonly hasRouteResource: boolean;
 }
 
+const BUILTIN_ADMIN_ROUTE_PREFIXES = ['/public-profile', '/account/', '/network/', '/settings'] as const;
+
+export function isBuiltinAdminRoute(route: string): boolean {
+  return BUILTIN_ADMIN_ROUTE_PREFIXES.some((prefix) => route === prefix || route.startsWith(prefix));
+}
+
 export function normalizePathnameOnly(path: string): string {
   return normalizeNavPath(path) || '/';
 }

@@ -54,7 +54,8 @@
       confirmationIds = [];
       return;
     }
-    const stillEligible = selectedSystemIds.filter(id => eligibleIds.includes(id));
+    const eligibleSet = new Set(eligibleIds);
+    const stillEligible = selectedSystemIds.filter(id => eligibleSet.has(id));
     if (stillEligible.length !== selectedSystemIds.length) {
       selectedSystemIds = stillEligible;
       showBatchConfirm = false;

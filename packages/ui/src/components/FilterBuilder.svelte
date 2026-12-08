@@ -52,12 +52,14 @@
   );
   // 金额、评分等数字字段沿用 core 的输入语义；树编译器统一按 number 验证。
   const editorFields = $derived(fields.map(field => isNumericField(field) ? { ...field, type: 'number' as const } : field));
+  const allowedOperatorSet = $derived(allowedOperators ? new Set(allowedOperators) : null);
   function operatorsFor(field: FieldDefinition | undefined): CrudOperator[] {
     const operators = filterOperators(field);
     const perField = field && fieldOperators && Object.hasOwn(fieldOperators, field.key)
       ? fieldOperators[field.key] : undefined;
-    return operators.filter(operator => (!allowedOperators || allowedOperators.includes(operator))
-      && (!perField || perField.includes(operator)));
+    const perFieldSet = perField ? new Set(perField) : null;
+    return operators.filter(operator => (!allowedOperatorSet || allowedOperatorSet.has(operator))
+      && (!perFieldSet || perFieldSet.has(operator)));
   }
   function defaultOperator(field: FieldDefinition | undefined): CrudOperator | undefined {
     const operators = operatorsFor(field);

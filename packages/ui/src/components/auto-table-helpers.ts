@@ -196,12 +196,13 @@ export function applyColumnOrder(
 ): ColumnDef<TableFeatures, TableRecord, unknown>[] {
   if (!columnOrder.length) return [...columns];
   const columnsById = new Map(columns.map((column) => [column.id, column]));
+  const orderedIds = new Set(columnOrder);
   return [
     ...columnOrder.flatMap((id) => {
       const column = columnsById.get(id);
       return column ? [column] : [];
     }),
-    ...columns.filter((column) => !columnOrder.includes(column.id ?? '')),
+    ...columns.filter((column) => !orderedIds.has(column.id ?? '')),
   ];
 }
 

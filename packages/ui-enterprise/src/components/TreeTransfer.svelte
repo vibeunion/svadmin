@@ -88,18 +88,23 @@
   const allLeaves = $derived(getAllLeaves(dataSource));
   const leafMap = $derived(new Map(allLeaves.map((l) => [l.key, l])));
 
+  const targetKeySet = $derived(new Set(targetKeys));
+
   function isNodeSelected(node: TreeTransferNode): boolean {
     if (!node.children || node.children.length === 0) {
-      return !node.disabled && targetKeys.includes(node.key);
+      return !node.disabled && targetKeySet.has(node.key);
     }
     const nodeLeaves = getAllLeaves([node]).filter((leaf) => !leaf.disabled);
-    return nodeLeaves.length > 0 && nodeLeaves.every((l) => targetKeys.includes(l.key));
+    return nodeLeaves.length > 0 && nodeLeaves.every((l) => targetKeySet.has(l.key));
   }
 
   function isNodeIndeterminate(node: TreeTransferNode): boolean {
     if (!node.children || node.children.length === 0) return false;
     const nodeLeaves = getAllLeaves([node]).filter((leaf) => !leaf.disabled);
-    const selectedCount = nodeLeaves.filter((l) => targetKeys.includes(l.key)).length;
+    let selectedCount = 0;
+    for (const leaf of nodeLeaves) {
+      if (targetKeySet.has(leaf.key)) selectedCount++;
+    }
     return selectedCount > 0 && selectedCount < nodeLeaves.length;
   }
 
@@ -111,7 +116,8 @@
 
     let next: string[];
     if (allSelected) {
-      next = targetKeys.filter((k) => !leafKeys.includes(k));
+      const leafKeySet = new Set(leafKeys);
+      next = targetKeys.filter((k) => !leafKeySet.has(k));
     } else {
       next = Array.from(new Set([...targetKeys, ...leafKeys]));
     }
@@ -132,12 +138,17 @@
     onchange?.([]);
   }
 
-  const selectedItems = $derived(
-    targetKeys
-      .map((k) => leafMap.get(k))
-      .filter((item): item is TreeTransferNode => item !== undefined)
-      .filter((item) => (rightSearch.trim() ? item.title.toLowerCase().includes(rightSearch.toLowerCase()) : true)),
-  );
+  const selectedItems = $derived.by(() => {
+    const query = rightSearch.trim().toLowerCase();
+    const matched: TreeTransferNode[] = [];
+    for (const key of targetKeys) {
+      const item = leafMap.get(key);
+      if (!item) continue;
+      if (query && !item.title.toLowerCase().includes(query)) continue;
+      matched.push(item);
+    }
+    return matched;
+  });
 
   $effect(() => {
     const validKeys = targetKeys.filter((key) => leafMap.has(key));

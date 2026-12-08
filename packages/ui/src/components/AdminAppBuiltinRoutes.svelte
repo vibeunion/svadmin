@@ -1,9 +1,5 @@
 <script module lang="ts">
-  const BUILTIN_PREFIXES = ['/public-profile', '/account/', '/network/', '/settings'] as const;
-
-  export function isBuiltinAdminRoute(route: string): boolean {
-    return BUILTIN_PREFIXES.some((prefix) => route === prefix || route.startsWith(prefix));
-  }
+  export { isBuiltinAdminRoute } from './admin-route-helpers.js';
 </script>
 
 <script lang="ts">

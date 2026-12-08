@@ -14,8 +14,6 @@
   import { fade } from 'svelte/transition';
   import Sidebar from './Sidebar.svelte';
   import Header from './Header.svelte';
-  import SplitNavigationRail from './SplitNavigationRail.svelte';
-  import LayoutTabBar from './LayoutTabBar.svelte';
   import LayoutKeepAliveViewport, { type PageTransitionPreset } from './LayoutKeepAliveViewport.svelte';
   import * as DropdownMenu from './ui/dropdown-menu/index.js';
   import OverflowList from './OverflowList.svelte';
@@ -27,7 +25,6 @@
   import type { Identity, MenuItem } from '@svadmin/core';
   import { getPath } from '../router-state.svelte.js';
   import { Skeleton } from './ui/skeleton/index.js';
-  import * as Sheet from './ui/sheet/index.js';
   import { Menu } from '@lucide/svelte';
   import { getComponentRegistry } from '../component-registry.svelte.js';
   import { Button } from './ui/button/index.js';
@@ -68,6 +65,30 @@
     keyboardShortcutsModulePromise ??= import('./KeyboardShortcuts.svelte');
     return keyboardShortcutsModulePromise;
   }
+
+  let splitRailModulePromise: Promise<typeof import('./SplitNavigationRail.svelte')> | null = null;
+  function getSplitRailModule(): Promise<typeof import('./SplitNavigationRail.svelte')> {
+    splitRailModulePromise ??= import('./SplitNavigationRail.svelte');
+    return splitRailModulePromise;
+  }
+
+  let layoutTabBarModulePromise: Promise<typeof import('./LayoutTabBar.svelte')> | null = null;
+  function getLayoutTabBarModule(): Promise<typeof import('./LayoutTabBar.svelte')> {
+    layoutTabBarModulePromise ??= import('./LayoutTabBar.svelte');
+    return layoutTabBarModulePromise;
+  }
+
+  let mobileDrawerLoaded = $state(false);
+  let sheetModulePromise: Promise<typeof import('./ui/sheet/index.js')> | null = null;
+  function getSheetModule(): Promise<typeof import('./ui/sheet/index.js')> {
+    sheetModulePromise ??= import('./ui/sheet/index.js');
+    return sheetModulePromise;
+  }
+  $effect(() => {
+    if (mobileMenuOpen && !mobileDrawerLoaded) {
+      mobileDrawerLoaded = true;
+    }
+  });
 
   export interface LayoutProps {
     children: Snippet;
@@ -427,16 +448,18 @@
 
     {#if isSplit}
       <div class="svadmin-layout__split-rail hidden md:flex fixed inset-y-0 left-0 z-30">
-        <SplitNavigationRail
-          items={topLevelMenu}
-          activeRootName={activeMixRoot?.name ?? null}
-          label={title}
-          onSelectRoot={(item) => {
-            selectedRootKey = item.name;
-            const targetHref = resolveFirstMenuHref(item);
-            if (targetHref) void adminContext.navigate(targetHref);
-          }}
-        />
+        {#await getSplitRailModule() then splitRailModule}
+          <splitRailModule.default
+            items={topLevelMenu}
+            activeRootName={activeMixRoot?.name ?? null}
+            label={title}
+            onSelectRoot={(item) => {
+              selectedRootKey = item.name;
+              const targetHref = resolveFirstMenuHref(item);
+              if (targetHref) void adminContext.navigate(targetHref);
+            }}
+          />
+        {/await}
       </div>
     {/if}
 
@@ -460,30 +483,34 @@
     {/if}
 
     <!-- Mobile sidebar via Sheet -->
-    <Sheet.Root
-      bind:open={mobileMenuOpen}
-      side="left"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={`${layoutScope}-mobile-navigation-title`}
-    >
-      <Sheet.Title id={`${layoutScope}-mobile-navigation-title`} class="sr-only">{title}</Sheet.Title>
-      <div class="md:hidden">
-        <Sidebar
-          collapsed={false}
-          {identity}
-          {title}
-          {...definedOptions({ "menu": effectiveSidebarMenu })}
-          {routeMode}
-          searchable={effectiveSearchableSidebar}
-          accordion={uiPreferences.sidebarAccordion}
-          loading={menuLoading}
-          {...definedOptions({ menuHeader, menuFooter })}
-          onToggle={() => { mobileMenuOpen = false; }}
-          onLogout={handleLogout}
-        />
-      </div>
-    </Sheet.Root>
+    {#if mobileMenuOpen || mobileDrawerLoaded}
+      {#await getSheetModule() then Sheet}
+        <Sheet.Root
+          bind:open={mobileMenuOpen}
+          side="left"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={`${layoutScope}-mobile-navigation-title`}
+        >
+          <Sheet.Title id={`${layoutScope}-mobile-navigation-title`} class="sr-only">{title}</Sheet.Title>
+          <div class="md:hidden">
+            <Sidebar
+              collapsed={false}
+              {identity}
+              {title}
+              {...definedOptions({ "menu": effectiveSidebarMenu })}
+              {routeMode}
+              searchable={effectiveSearchableSidebar}
+              accordion={uiPreferences.sidebarAccordion}
+              loading={menuLoading}
+              {...definedOptions({ menuHeader, menuFooter })}
+              onToggle={() => { mobileMenuOpen = false; }}
+              onLogout={handleLogout}
+            />
+          </div>
+        </Sheet.Root>
+      {/await}
+    {/if}
 
     <div
       class={cn(
@@ -612,19 +639,21 @@
       {/if}
 
       {#if tabsEnabled || maximized}
-        <LayoutTabBar
-          currentPath={getPath()}
-          menu={topLevelMenu}
-          maxTabs={maxKeepAliveTabs}
-          {maximized}
-          {...(beforeTabClose ? { beforeClose: beforeTabClose } : {})}
-          onToggleMaximize={() => { maximized = !maximized; }}
-          onTabsChange={(paths) => { openTabPaths = paths; }}
-          onrefresh={(tabPath) => {
-            tabRefreshEpoch = { ...tabRefreshEpoch, [tabPath]: (tabRefreshEpoch[tabPath] ?? 0) + 1 };
-            onTabRefresh?.(tabPath);
-          }}
-        />
+        {#await getLayoutTabBarModule() then tabBarModule}
+          <tabBarModule.default
+            currentPath={getPath()}
+            menu={topLevelMenu}
+            maxTabs={maxKeepAliveTabs}
+            {maximized}
+            {...(beforeTabClose ? { beforeClose: beforeTabClose } : {})}
+            onToggleMaximize={() => { maximized = !maximized; }}
+            onTabsChange={(paths) => { openTabPaths = paths; }}
+            onrefresh={(tabPath) => {
+              tabRefreshEpoch = { ...tabRefreshEpoch, [tabPath]: (tabRefreshEpoch[tabPath] ?? 0) + 1 };
+              onTabRefresh?.(tabPath);
+            }}
+          />
+        {/await}
       {/if}
 
       {#snippet mainViewport()}

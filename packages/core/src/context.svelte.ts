@@ -49,6 +49,39 @@ import {
 } from './router';
 import { runRegisteredContextResetters } from './context-reset';
 
+// 按 resources 数组引用弱缓存 O(1) 名称/标识符索引，避免每次查询、路由与权限校验线性扫描。
+interface ResourceLookupCache {
+  readonly length: number;
+  readonly byKey: Map<string, ResourceDefinition>;
+}
+const resourceLookupCache = new WeakMap<readonly ResourceDefinition[], ResourceLookupCache>();
+
+function findResourceByKey(
+  resourcesList: readonly ResourceDefinition[],
+  nameOrIdentifier: string,
+): ResourceDefinition | undefined {
+  let cached = resourceLookupCache.get(resourcesList);
+  if (!cached || cached.length !== resourcesList.length) {
+    const byKey = new Map<string, ResourceDefinition>();
+    // 逆序写入，使数组前部元素在同名冲突时保持与 Array.prototype.find 完全一致的优先语义。
+    for (let i = resourcesList.length - 1; i >= 0; i--) {
+      const candidate = resourcesList[i];
+      if (!candidate) continue;
+      if (candidate.name) byKey.set(candidate.name, candidate);
+      if (candidate.identifier) byKey.set(candidate.identifier, candidate);
+    }
+    cached = { length: resourcesList.length, byKey };
+    resourceLookupCache.set(resourcesList, cached);
+  }
+  const hit = cached.byKey.get(nameOrIdentifier);
+  if (hit && (hit.identifier === nameOrIdentifier || hit.name === nameOrIdentifier)) {
+    return hit;
+  }
+  return resourcesList.find(
+    (candidate) => candidate.identifier === nameOrIdentifier || candidate.name === nameOrIdentifier,
+  );
+}
+
 // ─── DataProvider (supports single or multiple) ─────────────────
 
 export type { DataProviderInput } from './provider-bundle';
@@ -367,7 +400,7 @@ export function captureAdminContext(): AdminContextAccessor {
     },
     getProviderMeta(resourceName,meta) {
       const resource=resourceName
-        ? accessor.resources.find((candidate) => candidate.identifier===resourceName||candidate.name===resourceName)
+        ? findResourceByKey(accessor.resources, resourceName)
         :undefined;
       const providerConfig=resource?.provider;
       const tenant=accessor.tenant;
@@ -382,9 +415,7 @@ export function captureAdminContext(): AdminContextAccessor {
       };
     },
     getResource(nameOrIdentifier) {
-      const resource=accessor.resources.find(
-        (candidate) => candidate.identifier===nameOrIdentifier||candidate.name===nameOrIdentifier,
-      );
+      const resource=findResourceByKey(accessor.resources, nameOrIdentifier);
       if(!resource) throw new Error(`Resource "${nameOrIdentifier}" not found in resource definitions.`);
       return resource;
     },

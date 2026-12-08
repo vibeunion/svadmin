@@ -146,6 +146,9 @@
                 {#if accessMode === 'restricted'}
                   {#if savedViews.provider.listAccessSubjects}
                     {@const selected = draft?.subjectIds ?? view.access?.subjectIds ?? []}
+                    {@const subjects = savedViews.accessSubjects.get(view.id) ?? []}
+                    {@const subjectLabels = new Map(subjects.map(subject => [subject.id, subject.label]))}
+                    {@const selectedSet = new Set(selected)}
                     <div>
                       <Input
                         aria-label={`${i18n.t('common.search')} ${view.name}`}
@@ -177,10 +180,10 @@
                             onchange={() => savedViews.accessDrafts.set(view.id, {
                               mode: 'restricted', subjectIds: selected.filter(candidate => candidate !== id),
                             })} />
-                          {savedViews.accessSubjects.get(view.id)?.find(subject => subject.id === id)?.label ?? id}
+                          {subjectLabels.get(id) ?? id}
                         </label>
                       {/each}
-                      {#each (savedViews.accessSubjects.get(view.id) ?? []).filter(subject => !selected.includes(subject.id)) as subject (subject.id)}
+                      {#each subjects.filter(subject => !selectedSet.has(subject.id)) as subject (subject.id)}
                         <label>
                           <input type="checkbox"
                             disabled={view.readOnly !== false || savedViews.savedViewMutationPending || savedViews.savedViewMutationError === 'conflict' || selected.length >= 200}

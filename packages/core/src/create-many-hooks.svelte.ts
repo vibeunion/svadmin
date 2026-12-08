@@ -137,13 +137,17 @@ export function useContractCreateMany<S extends ContractSchemas>(options: Contra
   };
   const isCurrent = (scope: Scope) => targetCurrent(scope) && sessionCurrent(scope);
   function cancelled(scope: Scope | undefined, progress: Progress): HttpError {
+    const attemptedSet = new Set(progress.attempted);
     return new HttpError('Batch create scope changed', 409, undefined, {
       code: 'CREATE_MANY_CANCELLED', details: {
         writeMayHaveSucceeded: progress.attempted.length > 0,
         attemptedIndexes: [...progress.attempted], failedIndexes: [...progress.failed],
         ...definedOptions({
           succeeded: scope && sessionCurrent(scope) ? snapshotPlainData(progress.succeeded) : undefined,
-          unattemptedIndexes: scope?.variables.map((_, index) => index).filter(index => !progress.attempted.includes(index)),
+          unattemptedIndexes: scope?.variables.reduce<number[]>((acc, _, index) => {
+            if (!attemptedSet.has(index)) acc.push(index);
+            return acc;
+          }, []),
         }),
       },
     });
