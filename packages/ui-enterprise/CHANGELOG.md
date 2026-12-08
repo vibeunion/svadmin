@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.1.2](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.1.1...ui-enterprise-v0.1.2) (2026-12-08)
+
+
+### ⚡ Performance Improvements
+
+* **monorepo:** deduplicate UI CSS, slim startup bundle, and eliminate O(N*M) hot paths ([#985](https://github.com/vibeunion/svadmin/issues/985)) ([2e804db](https://github.com/vibeunion/svadmin/commit/2e804db749503e7eeccc0b32a8f76676e8d7c298))
+* **monorepo:** eliminate core cycle, slim startup bundle, and parallelize checks ([#983](https://github.com/vibeunion/svadmin/issues/983)) ([21efe8c](https://github.com/vibeunion/svadmin/commit/21efe8ce7afdd0f912029fe011a7bdea846a3636))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/core bumped to 0.85.1
+    * @svadmin/ui bumped to 0.142.1
+  * peerDependencies
+    * @svadmin/core bumped from >=0.84.0 <0.86.0 to >=0.85.1
+    * @svadmin/ui bumped from >=0.140.0 <0.143.0 to >=0.142.1
+
 ## [0.1.1](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.1.0...ui-enterprise-v0.1.1) (2026-12-07)
 
 

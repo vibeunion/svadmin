@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.15](https://github.com/vibeunion/svadmin/compare/postgrest-v0.2.14...postgrest-v0.2.15) (2026-12-08)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.85.1
+
 ## [0.2.14](https://github.com/vibeunion/svadmin/compare/postgrest-v0.2.13...postgrest-v0.2.14) (2026-12-07)
 
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.15.11](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.15.10...ai-elements-v0.15.11) (2026-12-08)
+
+
+### ⚡ Performance Improvements
+
+* **monorepo:** eliminate core cycle, slim startup bundle, and parallelize checks ([#983](https://github.com/vibeunion/svadmin/issues/983)) ([21efe8c](https://github.com/vibeunion/svadmin/commit/21efe8ce7afdd0f912029fe011a7bdea846a3636))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.85.1
+
 ## [0.15.10](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.15.9...ai-elements-v0.15.10) (2026-12-07)
 
 

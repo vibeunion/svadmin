@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.6.23](https://github.com/vibeunion/svadmin/compare/devtools-v0.6.22...devtools-v0.6.23) (2026-12-08)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/devtools-contract bumped to 0.3.4
+  * peerDependencies
+    * @svadmin/core bumped to 0.85.1
+
 ## [0.6.22](https://github.com/vibeunion/svadmin/compare/devtools-v0.6.21...devtools-v0.6.22) (2026-12-07)
 
 
