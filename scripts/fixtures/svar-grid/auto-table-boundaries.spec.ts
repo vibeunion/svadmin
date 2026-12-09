@@ -100,10 +100,17 @@ test('AutoTable semantic colors follow a nested host theme at desktop and mobile
     await expect(page.getByRole('button', { name: 'Edit Stock', exact: true }).first()).toBeInViewport();
     for (const dark of [false, true]) {
       if (dark) await page.getByRole('button', { name: 'Theme', exact: true }).click();
-      const hostColor = await page.locator('main').evaluate(element => getComputedStyle(element).color);
+      const { hostColor, hostPrimary } = await page.locator('main').evaluate(element => {
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--primary)';
+        element.append(probe);
+        const primary = getComputedStyle(probe).color;
+        probe.remove();
+        return { hostColor: getComputedStyle(element).color, hostPrimary: primary };
+      });
       await expect(heading).toHaveCSS('color', hostColor);
       await expect(page.getByRole('button', { name: 'Edit Stock', exact: true }).first()).toHaveCSS('color', hostColor);
-      await expect(page.getByRole('button', { name: 'Filter', exact: true })).toHaveCSS('color', hostColor);
+      await expect(page.getByRole('button', { name: 'Filter', exact: true })).toHaveCSS('color', hostPrimary);
       const sizes = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth }));
       expect(sizes.document).toBeLessThanOrEqual(sizes.viewport);
     }
