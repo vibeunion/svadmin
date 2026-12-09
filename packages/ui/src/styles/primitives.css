@@ -224,9 +224,14 @@ h6,
 
 :is([data-slot="button"], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive),
 :is([data-svadmin-button], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive) {
-  background: var(--destructive);
+  /* danger-6 配白字对比不足 4.5。浅色用更深的 danger-7，暗色在下方改成深色字。 */
+  background: var(--danger-7, var(--destructive));
   color: var(--destructive-foreground);
   border-color: transparent;
+}
+:is(.dark, [data-color-scheme="dark"]) :is([data-slot="button"], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive),
+:is(.dark, [data-color-scheme="dark"]) :is([data-svadmin-button], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive) {
+  color: #1D2129;
 }
 
 :is([data-slot="button"], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive):hover,

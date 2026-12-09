@@ -3362,7 +3362,7 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | `minItems` | `number` |  |  | `0` |
 | `maxItems` | `number` |  |  | `Infinity` |
 | `defaultItem` | `T` |  |  |  |
-| `createItem` | `() => T` |  |  |  |
+| `createItem` | `(() => T)` |  |  |  |
 | `disabled` | `boolean` |  |  | `false` |
 | `draggable` | `boolean` |  |  | `false` |
 | `variant` | `'card' \| 'inline'` |  |  | `'card'` |
@@ -3376,7 +3376,7 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | `creatorButtonProps` | `{ creatorButtonText?: string; position?: 'top' \| 'bottom'; disabled?: boolean } \| false` |  |  |  |
 | `copyIconProps` | `{ tooltipText?: string; disabled?: boolean } \| false` |  |  |  |
 | `deleteIconProps` | `{ tooltipText?: string; disabled?: boolean } \| false` |  |  |  |
-| `actionRef` | `(actions: { add: (item?: T) => void; remove: (index: number) => void; move: (from: number, to: number) => v...` |  |  |  |
+| `actionRef` | `((actions: { add: (item?: T) => void; remove: (index: number) => void; move: (from: number, to: number) => ...` |  |  |  |
 | `onchange` | `(items: T[]) => void` |  |  |  |
 | `children` | `Snippet<[{ item: T; index: number; remove: () => void; moveUp: () => void; moveDown: () => void; duplicate:...` |  |  |  |
 | `headerExtra` | `Snippet<[{ count: number; add: (item?: T) => void }]>` |  |  |  |
@@ -10222,7 +10222,7 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | `onLoad` | `(id: string, children: TreeNode[]) => void` |  |  |  |
 | `ondragend` | `(info: TreeDragInfo) => void` |  |  |  |
 | `ondrop` | `(info: TreeDragInfo) => void` |  |  |  |
-| `ondoubleclick` | `(node: TreeNode) => void` |  |  |  |
+| `ondoubleclick` | `((node: TreeNode) => void)` |  |  |  |
 
 ### TreemapChart
 
