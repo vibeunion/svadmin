@@ -13,7 +13,7 @@ async function expectDesktopGeometry(
   page: Page,
   direction: 'ltr' | 'rtl',
   viewportWidth: number,
-  sidebarWidth: 252 | 70,
+  sidebarWidth: 240 | 70,
 ): Promise<void> {
   const sidebar = page.getByRole('complementary', { name: /navigation|主导航/i });
   const main = page.getByRole('main');
@@ -54,12 +54,12 @@ for (const direction of ['ltr', 'rtl'] as const) {
       const main = page.getByRole('main');
       await expect(sidebar).toHaveCount(1);
       await expect(main).toHaveCount(1);
-      await expectDesktopGeometry(page, direction, width, 252);
+      await expectDesktopGeometry(page, direction, width, 240);
       await sidebar.getByRole('button', { name: /Toggle sidebar|切换侧边栏/ }).click();
       await expectDesktopGeometry(page, direction, width, 70);
       await page.screenshot({ path: testInfo.outputPath('screenshots', `native-sidebar-${width}-${direction}.png`), fullPage: false });
       await sidebar.getByRole('button', { name: /Toggle sidebar|切换侧边栏/ }).click();
-      await expectDesktopGeometry(page, direction, width, 252);
+      await expectDesktopGeometry(page, direction, width, 240);
       await page.setViewportSize({ width: 390, height: 844 });
       await expect(sidebar).toHaveCount(0);
       await expect.poll(async () => {
@@ -69,7 +69,7 @@ for (const direction of ['ltr', 'rtl'] as const) {
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
       // Restore desktop to prove resize does not lose the expanded state.
       await page.setViewportSize({ width, height: 1080 });
-      await expectDesktopGeometry(page, direction, width, 252);
+      await expectDesktopGeometry(page, direction, width, 240);
     });
   }
 }
