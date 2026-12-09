@@ -110,7 +110,7 @@
   }
 </script>
 
-<AlertDialog.Root bind:open={() => open, (v) => handleOpenChange(v)}>
+<AlertDialog.Root bind:open onOpenChange={handleOpenChange}>
   <AlertDialog.Content
     escapeKeydownBehavior={resolvedLoading ? 'ignore' : 'close'}
     interactOutsideBehavior={maskClosable && !resolvedLoading ? 'close' : 'ignore'}

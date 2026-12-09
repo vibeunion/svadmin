@@ -28,8 +28,9 @@ for (const resource of Object.keys(demoSchemas)) {
     page.on('pageerror', error => errors.push(error.message));
     await login(page);
     await page.goto(`/#/${resource}`);
-    await expect(page.locator('[data-svadmin-content-page]').first()).toBeVisible();
-    await expect(page.locator('[data-svadmin-content-page]').first()).not.toBeEmpty();
+    const contentPage = page.locator('[data-svadmin-content-page]:visible').first();
+    await expect(contentPage).toBeVisible();
+    await expect(contentPage).not.toBeEmpty();
     await expect(page.locator('[role="alert"]')).toHaveCount(0);
     if (resource === 'roles') {
       await expect(page.locator('[data-role-workspace]')).toBeVisible();
@@ -37,7 +38,7 @@ for (const resource of Object.keys(demoSchemas)) {
     } else if (/^(products|skus|categories|suppliers|warehouses|stock_|cycle_|inventory_|reorder_|purchase_|sales_|users$|permissions$|user_|notifications$|store_|project_|ai_prompt$|invoice_|billing_|security_|referral_)/.test(resource)) {
       await openRecords(page);
       await expect(page.locator(`[data-svadmin-rendering-resource="${resource}"][data-svadmin-rendering-kind="table"]`)).toBeVisible();
-      await expect(page.locator('table tbody tr').first()).toBeVisible();
+      await expect(page.locator('table tbody tr:visible').first()).toBeVisible();
     }
     const definition = createResources('en').find(item => item.name === resource);
     if (!definition) throw new Error(`Missing resource definition: ${resource}`);
@@ -62,8 +63,8 @@ for (const resource of Object.keys(demoSchemas)) {
           (action === 'show' && definition.canShow === false)) continue;
         await page.goto(`/#/${resource}/${action}/${id}`);
         const kind = action === 'show' ? 'show' : 'form';
-        const boundary = page.locator(`[data-svadmin-rendering-resource="${resource}"][data-svadmin-rendering-kind="${kind}"]`);
-        // 等待路由退出动画移除旧表单，不用 first() 掩盖重复挂载。
+        const boundary = page.locator(`[data-svadmin-rendering-resource="${resource}"][data-svadmin-rendering-kind="${kind}"]:visible`);
+        // keep-alive 会保留旧标签页实例，只校验当前可见路由边界。
         await expect(boundary).toHaveCount(1);
         await expect(boundary).toBeVisible();
         if (kind === 'form') await expect(boundary.locator('form')).toBeVisible();
@@ -149,7 +150,7 @@ for (const route of ['', 'design_principles']) {
     page.on('pageerror', error => errors.push(error.message));
     await login(page);
     await page.goto(`/#/${route}`);
-    await expect(page.locator('[data-svadmin-content-page]').first()).toBeVisible();
+    await expect(page.locator('[data-svadmin-content-page]:visible').first()).toBeVisible();
     expect(errors).toEqual([]);
   });
 }

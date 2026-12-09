@@ -919,7 +919,7 @@ test('AutoForm transfer keeps required checkbox focus, summary keyboard return a
   const describedIds: string[][] = [];
   for (const form of await forms.all()) {
     const group = form.getByRole('group', { name: /^Roles/ });
-    const firstCheckbox = group.getByRole('checkbox', { name: '源列表', exact: true });
+    const firstCheckbox = group.getByRole('checkbox', { name: /^(源列表|Source)$/ });
     await expect(group).toHaveAccessibleDescription('Assign product roles.');
     await form.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(group).toHaveAttribute('data-invalid', 'true');
@@ -976,7 +976,7 @@ test('AutoForm transfer keeps required checkbox focus, summary keyboard return a
 
   const first = forms.nth(0);
   const firstGroup = first.getByRole('group', { name: /^Roles/ });
-  const firstCheckbox = firstGroup.getByRole('checkbox', { name: '源列表', exact: true });
+  const firstCheckbox = firstGroup.getByRole('checkbox', { name: /^(源列表|Source)$/ });
   const firstSummary = first.getByRole('region', { name: 'Please fix the following errors' });
   await firstSummary.getByRole('button', { name: /^Roles:/ }).click();
   await expect(firstCheckbox).toBeFocused();
@@ -992,7 +992,7 @@ test('AutoForm transfer keeps required checkbox focus, summary keyboard return a
   await expect(administrator).toBeFocused();
   await page.keyboard.press('Space');
   await expect(administrator).toBeChecked();
-  const moveRight = firstGroup.getByRole('button', { name: '转移所选项' });
+  const moveRight = firstGroup.getByRole('button', { name: /^(转移所选项|Move selected to target)$/ });
   await tabUntil(moveRight);
   await expect(moveRight).toBeFocused();
   await page.keyboard.press('Enter');
