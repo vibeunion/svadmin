@@ -37,13 +37,13 @@
   import { createListColumnPreferences } from './list-column-preferences.svelte.js';
   import { createListDeletion } from './list-deletion.svelte.js';
   import { listPreferenceScopeId, type ListPreferenceScope, type SavedListViewColumnPinning, type SavedListViewState } from './saved-list-views.js';
-  import { computeCellSpanMatrix, computeReorderedRows, computeResetColumnsState, computeTabFilters, toTanStackPinning, withHeaderFilter, withoutHeaderFilter, type AutoTableToolbarTab } from './auto-table-enhancements.js';
+  import { computeCellSpanMatrix, computeReorderedRows, computeTabFilters, createAutoTableColumnActions, toTanStackPinning, withHeaderFilter, withoutHeaderFilter, type AutoTableToolbarTab } from './auto-table-enhancements.js';
   import { createAutoTableEditableController } from './auto-table-editable.svelte.js';
   import { createAutoTableDetailController } from './auto-table-detail.svelte.js';
   import { createAutoTableDataController } from './auto-table-data.svelte.js';
   import { createAutoTableModel } from './auto-table-tanstack.svelte.js';
   import { computeVirtualWindow } from './auto-table-request.js';
-  import { buildCreatorDraftRow, mergeDraftRecords, persistColumnsState, readColumnsStateFromStorage, reorderColumnIdsList, resolveColumnsStateRestore } from './auto-table-columns-state.js';
+  import { buildCreatorDraftRow, mergeDraftRecords, persistColumnsState, readColumnsStateFromStorage, resolveColumnsStateRestore } from './auto-table-columns-state.js';
   import {
     buildLightFilterItems, clonePlainValue, computePaginationPages, observeHorizontalScrollEdges,
     readLocalPreference, readScopedPreference, sameScopeExceptIdentity, tableScopesEqual, type AutoTableScopeSnapshot,
@@ -125,15 +125,11 @@
     ?? componentConfig.componentDefaults.Table?.filterMode ?? 'popover'
   );
 
+  let tableRegion = $state<HTMLElement | undefined>(undefined); let fullscreenRoot = $state<HTMLElement | undefined>(undefined);
+  let desktopTableEl = $state<HTMLElement | undefined>(undefined); let virtualScrollTop = $state(0);
+  let scrollStartEdge = $state(false); let scrollEndEdge = $state(false);
   let densityOverride = $state<'compact' | 'default' | 'comfortable' | undefined>(undefined);
-  let tableRegion = $state<HTMLElement | undefined>(undefined);
-  let fullscreenRoot = $state<HTMLElement | undefined>(undefined);
-  let desktopTableEl = $state<HTMLElement | undefined>(undefined);
-  let scrollStartEdge = $state(false);
-  let scrollEndEdge = $state(false);
-  let virtualScrollTop = $state(0);
-  const currentDensity = $derived(densityOverride ?? baseDensity);
-  const adminContext = captureAdminContext();
+  const currentDensity = $derived(densityOverride ?? baseDensity); const adminContext = captureAdminContext();
   let queryClient: QueryClient;
   try { queryClient = useQueryClient(); } catch { queryClient = new QueryClient(); setQueryClientContext(queryClient); }
   const parsed = useParsed();
@@ -308,8 +304,7 @@
   });
   const {
     visibility: tableColumnVisibility, order: tableColumnOrder, pinning: tableColumnPinning, sizing: tableColumnSizing,
-    setVisibility: setColumnVisibility, setOrder: setColumnOrder, setPinning: setColumnPinning,
-    setSizing: setColumnSizing, resetSizing: resetColumnSizing,
+    setVisibility: setColumnVisibility, setOrder: setColumnOrder, setPinning: setColumnPinning, setSizing: setColumnSizing, resetSizing: resetColumnSizing,
   } = columnPreferences;
   const effectiveColumnPinning = $derived(columnPinning ?? tableColumnPinning.current);
   const tanStackPinning = $derived(toTanStackPinning(effectiveColumnPinning));
@@ -334,8 +329,7 @@
   const selectionColumnVisible = $derived(selectable && (canDelete || !!batchActions || selectionMode === 'radio' || !!onSelectionChange));
   const rowSelection = $derived(selectionModel.rowSelection);
   const allMatchingSelected = $derived(selectionModel.allMatchingSelected);
-  const selectedIds = $derived(selectionModel.selectedIds);
-  const selectedCount = $derived(selectionModel.selectedCount);
+  const selectedIds = $derived(selectionModel.selectedIds); const selectedCount = $derived(selectionModel.selectedCount);
   const { rowIsSelected } = selectionModel;
   function preferenceScopeIsLoaded(): boolean {
     return preferenceIdentityReady && loadedPreferenceScopeId === listPreferenceScopeId(listPreferenceScope);
@@ -346,24 +340,16 @@
     const extra = (editableCtrl.getPersistedDraftRows() as TableRecord[]).filter((r) => !baseIds.has(String(r[primaryKey] ?? r.id)));
     return mergeDraftRecords([...pageRecords.data, ...extra], editableCtrl.getDraftRows() as TableRecord[], editableConfig?.recordCreatorProps);
   });
-  function handleReorderColumns(fromId: string, toId: string): void {
-    const nextOrder = reorderColumnIdsList(tableColumnOrder.current, visibleFields, fromId, toId);
-    if (nextOrder) handleSetColumnOrder(nextOrder);
-  }
-  function handleUnpinColumn(column: { id: string }): void {
-    updateColumnPinning({
-      left: effectiveColumnPinning.left.filter((id) => id !== column.id),
-      right: effectiveColumnPinning.right.filter((id) => id !== column.id),
-    });
-  }
-  function handleResetColumns(): void {
-    const next = computeResetColumnsState(columnsState, visibleFields.map((f) => f.key));
-    for (const [k, v] of Object.entries(next.visibility)) setColumnVisibility(k, v);
-    setColumnOrder(next.order.map((id) => ({ id })));
-    if (columnPinning === undefined) setColumnPinning(next.pinning);
-    onColumnPinningChange?.(next.pinning);
-    persistColumnsState(columnsState, next.visibility, next.order, next.pinning);
-  }
+  const { reorder: handleReorderColumns, unpin: handleUnpinColumn, reset: handleResetColumns } = createAutoTableColumnActions({
+    config: () => columnsState, fields: () => visibleFields,
+    order: () => tableColumnOrder.current,
+    visibility: () => tableColumnVisibility.current,
+    pinning: () => effectiveColumnPinning,
+    setVisibility: setColumnVisibility,
+    setOrder: setColumnOrder,
+    applyPinning: updateColumnPinning,
+    setPinning: (next) => { if (columnPinning === undefined) setColumnPinning(next); onColumnPinningChange?.(next); },
+  });
   function handleAddCreatorRow(): void {
     editableCtrl.addCreatorDraft(editableConfig?.recordCreatorProps, primaryKey, buildCreatorDraftRow);
   }
@@ -395,10 +381,7 @@
     setListSorters: (next) => { listState.sorters = next; }, setColumnOrder: handleSetColumnOrder, setColumnSizing, updateColumnPinning,
     setRowSelection: (next) => { selectionModel.rowSelection = next; }, markSavedViewDirty,
   });
-  const {
-    tbl, sortingAtom, expandedAtom, isColumnVisible, rowIsExpanded,
-    toggleRowExpanded, toggleColumnSort, togglePinColumn, moveColumnOrder,
-  } = tableModel;
+  const { tbl, sortingAtom, expandedAtom, isColumnVisible, rowIsExpanded, toggleRowExpanded, toggleColumnSort, togglePinColumn, moveColumnOrder } = tableModel;
 
   function rowIdValue(row: Row<TableFeatures, TableRecord>): string | number { return row.original.id; }
   function isRowSelectableRecord(record: TableRecord): boolean {

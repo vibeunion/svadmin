@@ -5,7 +5,7 @@ import type { SavedListViewColumnPinning } from './saved-list-views.js';
 import type { TableRecord } from './table-contract.js';
 import type { ListStateSnapshot } from './list-state.svelte.js';
 import type { AutoTableColumnsStateConfig } from './auto-table-types.js';
-import { resolveColumnsStateRestore } from './auto-table-columns-state.js';
+import { persistColumnsState, reorderColumnIdsList, resolveColumnsStateRestore } from './auto-table-columns-state.js';
 
 export interface AutoTableToolbarTabFilter {
   field: string;
@@ -322,4 +322,45 @@ export function computeReorderedRows(
   if (!moved) return null;
   next.splice(toIndex, 0, moved);
   return { order: next.map((r) => String(r['id'] ?? '')), next };
+}
+
+export interface AutoTableColumnActionsDeps {
+  config: () => AutoTableColumnsStateConfig | undefined;
+  fields: () => readonly FieldDefinition[];
+  order: () => readonly string[];
+  visibility: () => Readonly<Record<string, boolean>>;
+  pinning: () => SavedListViewColumnPinning;
+  setVisibility: (id: string, visible: boolean) => void;
+  setOrder: (next: Array<{ id: string }>) => void;
+  applyPinning: (next: SavedListViewColumnPinning) => void;
+  setPinning: (next: SavedListViewColumnPinning) => void;
+}
+
+export function createAutoTableColumnActions(deps: AutoTableColumnActionsDeps): {
+  reorder: (fromId: string, toId: string) => void;
+  unpin: (column: { id: string }) => void;
+  reset: () => void;
+} {
+  return {
+    reorder(fromId, toId) {
+      const nextOrder = reorderColumnIdsList(deps.order(), deps.fields(), fromId, toId);
+      if (!nextOrder) return;
+      deps.setOrder(nextOrder);
+      persistColumnsState(deps.config(), deps.visibility(), nextOrder.map((item) => item.id), deps.pinning());
+    },
+    unpin(column) {
+      const pinning = deps.pinning();
+      deps.applyPinning({
+        left: pinning.left.filter((id) => id !== column.id),
+        right: pinning.right.filter((id) => id !== column.id),
+      });
+    },
+    reset() {
+      const next = computeResetColumnsState(deps.config(), deps.fields().map((field) => field.key));
+      for (const [key, visible] of Object.entries(next.visibility)) deps.setVisibility(key, visible);
+      deps.setOrder(next.order.map((id) => ({ id })));
+      deps.setPinning(next.pinning);
+      persistColumnsState(deps.config(), next.visibility, next.order, next.pinning);
+    },
+  };
 }
