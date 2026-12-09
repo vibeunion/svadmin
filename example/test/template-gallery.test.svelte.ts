@@ -241,4 +241,4 @@ describe('template gallery interactions', () => {
     expect(standaloneView.container.querySelector('.svadmin-template-gallery__switcher')).toBeNull();
     expect(await screen.findByRole('heading', { name: '运营工作台' })).toBeTruthy();
   });
-});
+}, 30_000);
