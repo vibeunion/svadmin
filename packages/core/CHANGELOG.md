@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.86.0](https://github.com/vibeunion/svadmin/compare/core-v0.85.1...core-v0.86.0) (2026-12-09)
+
+
+### 🚀 Features
+
+* **ui:** expand component parity, charts, and template coverage ([bf63d3d](https://github.com/vibeunion/svadmin/commit/bf63d3de0b2eb72f0a306f4e048971cf7e3f5031))
+
+
+### 🐛 Bug Fixes
+
+* **ui:** restore CI contracts broken by the parity pass ([6634a32](https://github.com/vibeunion/svadmin/commit/6634a3205408928c6c72f4d223b82e6d498ce0e3))
+* **ui:** restore CI contracts broken by the parity pass ([e5f2233](https://github.com/vibeunion/svadmin/commit/e5f22334c523fe6d22739cd5d7917c5e0ac062c1))
+
 ## [0.85.1](https://github.com/vibeunion/svadmin/compare/core-v0.85.0...core-v0.85.1) (2026-12-08)
 
 

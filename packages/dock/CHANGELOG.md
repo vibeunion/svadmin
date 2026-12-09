@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/vibeunion/svadmin/compare/dock-v0.2.4...dock-v0.3.0) (2026-12-09)
+
+
+### 🚀 Features
+
+* **ui:** expand component parity, charts, and template coverage ([bf63d3d](https://github.com/vibeunion/svadmin/commit/bf63d3de0b2eb72f0a306f4e048971cf7e3f5031))
+
 ## [0.2.4](https://github.com/vibeunion/svadmin/compare/dock-v0.2.3...dock-v0.2.4) (2026-12-08)
 
 

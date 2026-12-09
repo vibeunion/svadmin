@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.143.0](https://github.com/vibeunion/svadmin/compare/ui-v0.142.1...ui-v0.143.0) (2026-12-09)
+
+
+### 🚀 Features
+
+* **ui:** expand component parity, charts, and template coverage ([bf63d3d](https://github.com/vibeunion/svadmin/commit/bf63d3de0b2eb72f0a306f4e048971cf7e3f5031))
+
+
+### 🐛 Bug Fixes
+
+* **ui:** align style migration reference and destructive contrast ([7ea6150](https://github.com/vibeunion/svadmin/commit/7ea6150b72774dd5187a7286760fa193ea242044))
+* **ui:** keep AutoTable column actions within module limits ([ea09577](https://github.com/vibeunion/svadmin/commit/ea095771c7fa454bf3daa58aaaa1e2d90046e795))
+* **ui:** release workspace keep-alive and scope hidden e2e matches ([a180519](https://github.com/vibeunion/svadmin/commit/a180519ffb4dedbda99e3e22a3da06fe217aa57d))
+* **ui:** restore CI contracts broken by the parity pass ([6634a32](https://github.com/vibeunion/svadmin/commit/6634a3205408928c6c72f4d223b82e6d498ce0e3))
+* **ui:** restore CI contracts broken by the parity pass ([e5f2233](https://github.com/vibeunion/svadmin/commit/e5f22334c523fe6d22739cd5d7917c5e0ac062c1))
+* **ui:** restore keep-alive and dialog contracts ([969b0d4](https://github.com/vibeunion/svadmin/commit/969b0d44932bcc885c117832385c069a72569db5))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/devtools bumped to 0.6.24
+  * devDependencies
+    * @svadmin/ai-elements bumped to 0.16.0
+    * @svadmin/charts bumped to 0.4.0
+  * peerDependencies
+    * @svadmin/core bumped to 0.86.0
+
 ## [0.142.1](https://github.com/vibeunion/svadmin/compare/ui-v0.142.0...ui-v0.142.1) (2026-12-08)
 
 

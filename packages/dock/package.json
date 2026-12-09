@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/dock",
-  "version": "0.2.4",
+  "version": "0.3.0",
   "description": "Resizable split panes and dockable workspaces for svadmin",
   "type": "module",
   "sideEffects": [
