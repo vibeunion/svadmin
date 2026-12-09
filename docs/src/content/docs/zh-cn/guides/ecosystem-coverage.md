@@ -54,7 +54,7 @@ Arco Design / Arco Pro 等 external UI kits 为 React 生态维护了成熟的�
 | 电话输入 | react-phone-number-input | `PhoneField`（展示）、`PhoneInput`（输入） | svelte-tel-input | ✅ |
 | AI 对话应用 | external AI workspace patterns | `@svadmin/ai-elements` | — | ✅ |
 | 命令行工具 | admin CLIs | `create-svadmin`（`--preset simple\|pro\|enterprise`、`--framework vite\|sveltekit`、`--ssr`、`--from-openapi`、`mock`、`add`/`infer`/`swizzle`/`doctor`/`upgrade`）、`agmesh` | — | ✅ |
-| PDF | react-pdf、@react-pdf/renderer | `PdfDocumentViewer` | pdfjs-dist、svelte-pdf | ✅ |
+| PDF | react-pdf、@react-pdf/renderer | `PdfDocumentViewer` | EmbedPDF（`@embedpdf/svelte-pdf-viewer`），原生 iframe 降级 | ✅ 提供 `fileUrl` 时默认使用 EmbedPDF |
 | 手势库 | use-gesture | `useSwipe`（基于 pointer） | svelte-gestures | ✅ 简单 swipe；复杂手势用 svelte-gestures |
 
 ## 如何阅读这张表

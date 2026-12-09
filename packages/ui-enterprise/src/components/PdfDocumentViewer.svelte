@@ -32,6 +32,8 @@
     onpagechange?: (page: number) => void;
     ondownload?: () => void;
     onprint?: () => void;
+    /** Use the EmbedPDF renderer by default when a fileUrl is provided. */
+    embedpdf?: boolean;
     class?: string;
   }
 
@@ -44,12 +46,49 @@
     onpagechange,
     ondownload,
     onprint,
+    embedpdf = true,
     class: className = '',
   }: Props = $props();
 
   let zoomLevel = $state(100);
   let rotation = $state(0);
   let isFullscreen = $state(false);
+  let EmbedPdfViewer = $state<typeof import('@embedpdf/svelte-pdf-viewer').PDFViewer | null>(null);
+  let embedState = $state<'idle' | 'loading' | 'ready' | 'error'>('idle');
+
+  const embedPdfActive = $derived(Boolean(fileUrl) && embedpdf && embedState === 'ready' && EmbedPdfViewer !== null);
+  const embedPdfConfig = $derived({
+    src: fileUrl,
+    worker: true,
+    tabBar: 'never' as const,
+    fontFallback: null,
+    fonts: { ui: null, signature: null },
+    theme: { preference: 'system' as const },
+  });
+
+  $effect(() => {
+    if (!embedpdf || !fileUrl || typeof window === 'undefined') {
+      EmbedPdfViewer = null;
+      embedState = 'idle';
+      return;
+    }
+    let cancelled = false;
+    embedState = 'loading';
+    import('@embedpdf/svelte-pdf-viewer')
+      .then((module) => {
+        if (cancelled) return;
+        EmbedPdfViewer = module.PDFViewer;
+        embedState = 'ready';
+      })
+      .catch(() => {
+        if (cancelled) return;
+        EmbedPdfViewer = null;
+        embedState = 'error';
+      });
+    return () => {
+      cancelled = true;
+    };
+  });
 
   function prevPage() {
     if (currentPage > 1) {
@@ -132,6 +171,7 @@
     </div>
 
     <!-- Paging Controls -->
+    {#if !embedPdfActive}
     <div class="flex items-center gap-1.5">
       <Button
         variant="ghost"
@@ -161,9 +201,11 @@
         <ChevronRight class="h-4 w-4" />
       </Button>
     </div>
+    {/if}
 
     <!-- Zoom & Rotate Actions -->
     <div class="flex items-center gap-1">
+      {#if !embedPdfActive}
       <Button variant="ghost" size="sm" class="h-7 w-7 p-0" onclick={zoomOut} title="Zoom Out">
         <ZoomOut class="h-3.5 w-3.5" />
       </Button>
@@ -177,6 +219,7 @@
       <Button variant="ghost" size="sm" class="h-7 w-7 p-0" onclick={rotate} title="Rotate 90°">
         <RotateCw class="h-3.5 w-3.5" />
       </Button>
+      {/if}
 
       <Button
         variant="ghost"
@@ -205,6 +248,11 @@
 
   <!-- Document Viewport -->
   <div class="flex-1 overflow-auto bg-muted/40 p-6 flex items-center justify-center min-h-[400px]">
+    {#if embedPdfActive && EmbedPdfViewer}
+      <div class="relative h-[min(76vh,760px)] min-h-[520px] w-full overflow-hidden rounded-lg border border-border/80 bg-card shadow-md">
+        <EmbedPdfViewer config={embedPdfConfig} class="h-full w-full" />
+      </div>
+    {:else}
     <div
       class="relative bg-card rounded-lg shadow-md border border-border/80 transition-transform duration-200 overflow-hidden"
       style={`transform: scale(${zoomLevel / 100}) rotate(${rotation}deg); transform-origin: center center; width: 595px; min-height: 842px;`}
@@ -251,5 +299,6 @@
         </div>
       {/each}
     </div>
+    {/if}
   </div>
 </div>

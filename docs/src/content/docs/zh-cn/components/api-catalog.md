@@ -12748,6 +12748,7 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `totalPages` | `number` |  |  | `1` |  |
 | `currentPage` | `number` |  | $bindable | `1` |  |
 | `stamps` | `DocumentStamp[]` |  |  | `[]` |  |
+| `embedpdf` | `boolean` |  |  | `true` | Use the EmbedPDF renderer by default when a fileUrl is provided. |
 | `class` | `string` |  |  | `''` |  |
 
 #### 事件与回调（Events & Callbacks）

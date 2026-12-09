@@ -19,6 +19,18 @@ describe('PdfDocumentViewer, SpreadsheetView, DecisionTable, and OfflineSyncBann
     expect(view.container.textContent).toContain('Download');
   });
 
+  it('falls back to a native iframe when EmbedPDF is disabled', () => {
+    const view = render(PdfDocumentViewer, {
+      fileUrl: '/contracts/agreement.pdf',
+      fileName: 'Agreement.pdf',
+      embedpdf: false,
+    });
+
+    const iframe = view.container.querySelector('iframe');
+    expect(iframe?.getAttribute('src')).toBe('/contracts/agreement.pdf');
+    expect(iframe?.getAttribute('title')).toBe('Agreement.pdf');
+  });
+
   it('renders SpreadsheetView with grid and formula evaluation', () => {
     const view = render(SpreadsheetView, {
       sheets: [

@@ -53,7 +53,7 @@ Status legend: ✅ first-party · 🔶 partial or framework-provided · 🧩 del
 | Phone input | react-phone-number-input | `PhoneField` (display), `PhoneInput` (input) | svelte-tel-input | ✅ |
 | AI chat | external AI workspace patterns | `@svadmin/ai-elements` | — | ✅ |
 | CLI | admin CLIs | `create-svadmin`, `agmesh` | — | ✅ |
-| PDF | react-pdf, @react-pdf/renderer | `PdfDocumentViewer` | pdfjs-dist, svelte-pdf | ✅ |
+| PDF | react-pdf, @react-pdf/renderer | `PdfDocumentViewer` | EmbedPDF (`@embedpdf/svelte-pdf-viewer`), native iframe fallback | ✅ default EmbedPDF when `fileUrl` is set |
 | SaaS pricing & quota | stripe-pricing-table, pro billing | `PricingCard`, `QuotaProgressBar`, `PricingTable`, `UsageCard` | — | ✅ |
 | Security & Safe-delete | — | `SafeDeleteConfirm` (`DoubleCheckModal`), `SliderCaptcha` | — | ✅ high-risk destructive confirmation & canvas jigsaw captcha |
 | Realtime providers | ably, pusher, WebSocket, SSE | `@svadmin/sse` native HTTP/2 streaming live provider, `@svadmin/ably`, `@svadmin/pusher`, WebSocket | — | ✅ |

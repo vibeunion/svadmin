@@ -67,6 +67,7 @@
     "./components/*": "./dist/components/*"
   },
   "dependencies": {
+    "@embedpdf/svelte-pdf-viewer": "2.15.1",
     "@lucide/svelte": "^1.71.0",
     "clsx": "^2.1.1"
   },
