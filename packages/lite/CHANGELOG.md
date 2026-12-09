@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.36.0](https://github.com/vibeunion/svadmin/compare/lite-v0.35.1...lite-v0.36.0) (2026-12-09)
+
+
+### 🚀 Features
+
+* **ui:** expand component parity, charts, and template coverage ([bf63d3d](https://github.com/vibeunion/svadmin/commit/bf63d3de0b2eb72f0a306f4e048971cf7e3f5031))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped from >=0.34.2 <0.86.0 to >=0.34.2 <0.87.0
+
 ## [0.35.1](https://github.com/vibeunion/svadmin/compare/lite-v0.35.0...lite-v0.35.1) (2026-12-08)
 
 

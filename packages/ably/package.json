@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/ably",
-  "version": "0.2.15",
+  "version": "0.2.16",
   "description": "Ably Pub/Sub LiveProvider adapter for svadmin",
   "type": "module",
   "sideEffects": false,

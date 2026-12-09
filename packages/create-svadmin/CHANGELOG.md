@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.65.0](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.64.1...create-svadmin-v0.65.0) (2026-12-09)
+
+
+### 🚀 Features
+
+* **ui:** expand component parity, charts, and template coverage ([bf63d3d](https://github.com/vibeunion/svadmin/commit/bf63d3de0b2eb72f0a306f4e048971cf7e3f5031))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/core bumped to 0.86.0
+
 ## [0.64.1](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.64.0...create-svadmin-v0.64.1) (2026-12-08)
 
 

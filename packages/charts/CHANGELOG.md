@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/vibeunion/svadmin/compare/charts-v0.3.1...charts-v0.4.0) (2026-12-09)
+
+
+### 🚀 Features
+
+* **ui:** expand component parity, charts, and template coverage ([bf63d3d](https://github.com/vibeunion/svadmin/commit/bf63d3de0b2eb72f0a306f4e048971cf7e3f5031))
+
 ## [0.3.1](https://github.com/vibeunion/svadmin/compare/charts-v0.3.0...charts-v0.3.1) (2026-12-08)
 
 
