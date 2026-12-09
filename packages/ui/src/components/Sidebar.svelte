@@ -393,7 +393,7 @@
   <ScrollArea class="flex-1 sidebar-scroll">
   {#if tenants && tenants.length > 0}
     <div class="px-2 pb-2" class:pt-2={!showBrand} data-svadmin-sidebar-tenant-switcher>
-      <TenantSwitcher {tenants} currentTenantId={effectiveTenantId} {collapsed} onSwitch={onTenantSwitch} />
+      <TenantSwitcher {tenants} currentTenantId={effectiveTenantId} {collapsed} {...(onTenantSwitch ? { onSwitch: onTenantSwitch } : {})} />
     </div>
   {/if}
   {#if menuHeader}

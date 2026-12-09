@@ -303,7 +303,7 @@
     {/if}
     {#if tenants && tenants.length > 0}
       <div class="shrink-0 max-w-44" data-svadmin-header-tenant-switcher>
-        <TenantSwitcher {tenants} {currentTenantId} onSwitch={onTenantSwitch} />
+        <TenantSwitcher {tenants} {currentTenantId} {...(onTenantSwitch ? { onSwitch: onTenantSwitch } : {})} />
       </div>
     {/if}
   </div>

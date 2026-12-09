@@ -14,7 +14,7 @@
     tenants: Tenant[];
     currentTenantId?: string | undefined;
     collapsed?: boolean;
-    onSwitch?: ((tenantId: string) => void) | undefined;
+    onSwitch?: (tenantId: string) => void;
     headerSnippet?: Snippet;
   } = $props();
 
