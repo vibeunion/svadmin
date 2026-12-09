@@ -16,6 +16,7 @@ const toastHost = readFileSync(resolve(uiRoot, 'src/components/Toast.svelte'), '
 const autoTable = [
   readFileSync(resolve(uiRoot, 'src/components/AutoTable.svelte'), 'utf8'),
   readFileSync(resolve(uiRoot, 'src/components/AutoTableLoadingView.svelte'), 'utf8'),
+  readFileSync(resolve(uiRoot, 'src/components/AutoTableDefaultEmpty.svelte'), 'utf8'),
 ].join('\n');
 
 describe('interaction contract', () => {

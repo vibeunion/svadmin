@@ -143,7 +143,7 @@
         </div>
 
         <!-- Numbers Row -->
-        <div class="flex items-baseline justify-between font-mono text-xs">
+        <div class="flex items-baseline justify-between font-mono tabular-nums text-xs">
           <span class="font-bold text-foreground text-sm">
             {quota.used.toLocaleString()} <span class="text-[11px] text-muted-foreground font-normal">{quota.unit ?? ''}</span>
           </span>

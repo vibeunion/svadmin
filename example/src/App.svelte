@@ -19,6 +19,7 @@
   import LazyWorkspaceDock from './components/LazyWorkspaceDock.svelte';
   import LazyTemplateGallery from './components/LazyTemplateGallery.svelte';
   import LazyTemplatePage from './components/LazyTemplatePage.svelte';
+  import LazyMenuManagementPage from './components/LazyMenuManagementPage.svelte';
   import { templateRoutes } from './features/templates/data';
 
   // DesignPrinciplesPage and other showcase resources are lazy-loaded via LazyResourcePage
@@ -327,6 +328,7 @@
     { path: '/workspace', component: LazyWorkspaceTabs, title: 'Multi-tab Workspace' },
     { path: '/workspace/dock', component: LazyWorkspaceDock, title: 'Dock Workspace' },
     { path: '/templates', component: LazyTemplateGallery, title: 'Page Templates' },
+    { path: '/menu_management', component: LazyMenuManagementPage, title: 'Menu Management' },
     ...templateRoutes.map(({ id }) => ({
       path: `/templates/${id}`,
       component: LazyTemplatePage,

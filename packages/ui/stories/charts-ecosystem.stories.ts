@@ -4,6 +4,17 @@ import ChartsEcosystemStory from './ChartsEcosystemStory.svelte';
 const meta = {
   title: 'Data Visualization/Charts Ecosystem',
   component: ChartsEcosystemStory,
+  tags: ['autodocs'],
+  argTypes: {
+    kind: {
+      control: 'select',
+      options: ['core', 'echarts', 'layerchart'],
+      description: 'Chart adapter ecosystem layer.',
+    },
+  },
+  args: {
+    kind: 'core',
+  },
   parameters: {
     docs: {
       description: {

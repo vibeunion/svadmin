@@ -1,9 +1,9 @@
 <script lang="ts" generics="T extends string | number = string">
   import { setContext } from 'svelte';
-  import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
+  import { useTranslation } from '@svadmin/core/i18n';
   import { Checkbox } from './ui/checkbox/index.js';
   import { hasComponentConfig, resolveSizeToken, useComponentConfig } from './component-config.js';
-  import { resolveComponentLocale } from './component-messages.js';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { cn } from '../utils.js';
   import {
@@ -73,17 +73,11 @@
     configLocale: provided ? config.locale : undefined,
     i18nLocale: i18n.locale,
   }));
-  const resolvedSelectAllLabel = $derived.by(() => {
-    if (selectAllLabel !== undefined) return selectAllLabel;
-    const overridden = config.localeMessages?.['common.selectAll'];
-    if (overridden !== undefined) return overridden;
-    const target = activeLocale.trim().toLowerCase();
-    const current = i18n.locale?.trim().toLowerCase();
-    const direct = !target || !current || target === current;
-    const translated = direct ? i18n.t('common.selectAll') : translateForLocale(activeLocale, 'common.selectAll');
-    if (translated && translated !== 'common.selectAll') return translated;
-    return target.startsWith('zh') ? '全选' : 'Select all';
-  });
+  const resolvedSelectAllLabel = $derived(
+    selectAllLabel
+    ?? config.localeMessages?.['common.selectAll']
+    ?? componentText(i18n, activeLocale, 'checkboxGroup.selectAll', config.localeMessages),
+  );
 
   const groupId = $props.id();
   const enabledOptions = $derived(options.filter((opt) => !opt.disabled));

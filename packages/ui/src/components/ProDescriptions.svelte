@@ -10,7 +10,7 @@
 </script>
 
 <script lang="ts">
-  import { untrack, type Snippet } from 'svelte';
+  import { setContext, untrack, type Snippet } from 'svelte';
   import { captureAdminContext, resolveValueEnumEntry, useOne, useUpdate, valueEnumToOptions, type FieldDefinition } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
   import { HelpCircle, Check, X, Pencil } from '@lucide/svelte';
@@ -19,6 +19,12 @@
   import FieldRenderer from './FieldRenderer.svelte';
   import { normalizeValueType } from './fieldComponentMap.js';
   import ProDescriptionDictValue from './ProDescriptionDictValue.svelte';
+  import {
+    PRO_DESCRIPTIONS_CTX,
+    type ProDescriptionItemWithRules,
+    type ProDescriptionsContextValue,
+  } from './ProDescriptionsItem.svelte';
+  import { runFieldValidationRules } from './pro-form/pro-form-context.svelte.js';
   import ProSkeleton from './ProSkeleton.svelte';
   import RichSelect from './RichSelect.svelte';
   import { Input } from './ui/input/index.js';
@@ -47,6 +53,7 @@
     id,
     request,
     params,
+    debounceTime,
     actionRef,
     locale: localeProp,
     emptyText,
@@ -66,7 +73,7 @@
     extra,
     children,
     class: className = '',
-  }: ProDescriptionsProps = $props();
+  }: ProDescriptionsProps & { debounceTime?: number | undefined } = $props();
 
   const i18n = useTranslation();
   const componentConfig = useComponentConfig();
@@ -113,16 +120,41 @@
   let requestLoading = $state(false);
   let requestError = $state<string | null>(null);
   let reloadTick = $state(0);
+  let requestEpoch = 0;
+  let hasInitialRequestRun = false;
+  let declarativeEntries = $state<Array<{ token: symbol; order: number; item: ProDescriptionItemWithRules }>>([]);
+
+  setContext<ProDescriptionsContextValue>(PRO_DESCRIPTIONS_CTX, {
+    registerItem(token, order, item) {
+      untrack(() => {
+        const idx = declarativeEntries.findIndex((e) => e.token === token);
+        if (idx >= 0) {
+          const next = [...declarativeEntries];
+          next[idx] = { token, order, item };
+          declarativeEntries = next;
+        } else {
+          declarativeEntries = [...declarativeEntries, { token, order, item }].sort((a, b) => a.order - b.order);
+        }
+      });
+    },
+    unregisterItem(token) {
+      untrack(() => {
+        declarativeEntries = declarativeEntries.filter((e) => e.token !== token);
+      });
+    },
+  });
 
   async function runRequestReload(): Promise<void> {
     if (!request) {
       await oneQuery?.refetch?.();
       return;
     }
+    const epoch = ++requestEpoch;
     requestLoading = true;
     requestError = null;
     try {
       const res = await request(params);
+      if (epoch !== requestEpoch) return;
       if (Array.isArray(res)) {
         requestItems = res;
       } else if (res && typeof res === 'object') {
@@ -132,9 +164,11 @@
         else requestRecord = res as Record<string, unknown>;
       }
     } catch (err) {
-      requestError = err instanceof Error ? err.message : i18n.t('common.operationFailed');
+      if (epoch === requestEpoch) {
+        requestError = err instanceof Error ? err.message : i18n.t('common.operationFailed');
+      }
     } finally {
-      requestLoading = false;
+      if (epoch === requestEpoch) requestLoading = false;
     }
   }
 
@@ -143,10 +177,20 @@
   });
 
   const paramsSignature = $derived(params ? JSON.stringify(params) : '');
+  let lastReloadTick = untrack(() => reloadTick);
   $effect(() => {
-    void reloadTick;
+    const tickNow = reloadTick;
     void paramsSignature;
-    if (request) void runRequestReload();
+    if (!request) return;
+    const isManualReload = tickNow !== lastReloadTick;
+    lastReloadTick = tickNow;
+    const delay = debounceTime && debounceTime > 0 && hasInitialRequestRun && !isManualReload ? debounceTime : 0;
+    hasInitialRequestRun = true;
+    if (delay > 0) {
+      const timer = setTimeout(() => { void runRequestReload(); }, delay);
+      return () => clearTimeout(timer);
+    }
+    void runRequestReload();
   });
 
   const columnsAsItems = $derived(Array.isArray(columns) ? columns : undefined);
@@ -176,8 +220,10 @@
     localSavedOverrides = {};
   });
 
-  const effectiveItems = $derived.by((): ProDescriptionItem[] => {
-    const normalizeList = (list: ProDescriptionItem[]) =>
+  const declarativeItems = $derived(declarativeEntries.map((entry) => entry.item));
+
+  const effectiveItems = $derived.by((): ProDescriptionItemWithRules[] => {
+    const normalizeList = (list: ProDescriptionItemWithRules[]) =>
       list.map((item) => {
         const resolvedType = resolveProDescriptionItemType(item) as ProDescriptionFieldType | undefined;
         const hasOverride = Object.prototype.hasOwnProperty.call(localSavedOverrides, item.key);
@@ -194,6 +240,7 @@
     if (requestItems && requestItems.length > 0) return normalizeList(requestItems);
     const provided = data ?? items ?? columnsAsItems;
     if (provided && provided.length > 0) return normalizeList(provided);
+    if (declarativeItems.length > 0) return normalizeList(declarativeItems);
     if (resourceDef) {
       return resourceDef.fields
         .filter((f) => f.showInShow !== false && (f as { hideInDescriptions?: boolean }).hideInDescriptions !== true)
@@ -305,7 +352,7 @@
     editError = null;
   }
 
-  async function saveEdit(key: string, item?: ProDescriptionItem) {
+  async function saveEdit(key: string, item?: ProDescriptionItemWithRules) {
     const fallbackValue = item ? (item.value ?? '') : editValue;
     const nextVal = Object.prototype.hasOwnProperty.call(editDrafts, key)
       ? editDrafts[key]
@@ -313,6 +360,20 @@
     isSaving = true;
     editError = null;
     try {
+      const itemRules = item?.rules;
+      if (Array.isArray(itemRules) && itemRules.length > 0) {
+        const ruleMsg = await runFieldValidationRules(
+          key,
+          nextVal,
+          itemRules,
+          { ...activeRecord, [key]: nextVal },
+          `${item?.label ?? key} is required`,
+        );
+        if (ruleMsg) {
+          editError = ruleMsg;
+          return;
+        }
+      }
       if (validateEdit) {
         const msg = await validateEdit(key, nextVal);
         if (msg) {

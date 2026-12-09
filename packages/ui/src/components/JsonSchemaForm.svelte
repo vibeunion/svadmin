@@ -26,7 +26,7 @@
   import { resolveSchemaFormReferences } from './enterprise/schema-form-references.js';
   import { parseSchemaNumber, type SchemaFormIssue } from './enterprise/json-schema-form.js';
   import { buildFreshSchemaValues, choices, collectStepFieldKeys, discriminatorLocked, getSchemaLayoutGroups, mapSchemaRuleErrors, mergeDefaults, mergeLightFilterPatch, nodeType, normalizeFieldValueForSchema, normalizeSchemaPathSegments, pathReadonly, readSchemaPath, RICH_BETA_VALUE_TYPES, shiftArrayIssues, validateSchemaSubmission, type JsonSchema } from './json-schema-form-helpers.js';
-  import { buildBetaFieldDefinition, collectBetaDependencyFilter, columnsToJsonSchema, getBetaSchemaMeta, hasDependencyValuesChanged, pickDependencyValues, resolveBetaFieldMeta, schemaPropertiesToLightFilterItems, seedBetaColumnDefaults } from './beta-schema-columns.js';
+  import { applyBetaConvertValues, applyBetaTransforms, buildBetaFieldDefinition, collectBetaDependencyFilter, columnsToJsonSchema, getBetaSchemaMeta, hasDependencyValuesChanged, pickDependencyValues, resolveBetaFieldMeta, schemaPropertiesToLightFilterItems, seedBetaColumnDefaults } from './beta-schema-columns.js';
   import FieldRenderer from './FieldRenderer.svelte';
   import SchemaFormListBlock from './pro-form/SchemaFormListBlock.svelte';
   import SchemaFormSetBlock from './pro-form/SchemaFormSetBlock.svelte';
@@ -44,13 +44,14 @@
   import {
     clearSchemaUrlParams,
     createSchemaFormInstance,
+    hasSchemaFormListDependency,
     readSchemaUrlOverrides,
     resolveSchemaDependencyNodeNames,
     writeSchemaUrlParam,
     type JsonSchemaFormProps,
   } from './pro-form/schema-form-runtime-helpers.js';
   import { omitNilValues } from './auto-form-pro-utils.js';
-  import { formLayoutStyle, scrollFieldIntoView } from './auto-form-values.js';
+  import { focusFirstActionableControl, formLayoutStyle, scrollFieldIntoView } from './auto-form-values.js';
 
   let {
     schema: schemaProp,
@@ -89,6 +90,11 @@
     onopenchange,
     labelWidth,
     labelAlign = 'left',
+    labelCol,
+    wrapperCol,
+    size = 'default',
+    validateTrigger = 'submit',
+    autoFocusFirstInput = false,
     scrollToFirstError = true,
     grid = false,
     rowProps,
@@ -135,6 +141,7 @@
       : (schemaProp ?? { type: 'object', properties: {} }),
   );
   const schemaMeta = $derived(getBetaSchemaMeta(schema));
+  const triggerList = $derived(Array.isArray(validateTrigger) ? validateTrigger : [validateTrigger]);
   const activeLocale = $derived(locale ?? i18n.locale);
   const labels = $derived({
     add: componentText(i18n, activeLocale, 'schemaForm.addItem'),
@@ -188,6 +195,18 @@
   let authorityRevision = 0;
   let identity: readonly unknown[] = [];
   let internalValue: Record<string, unknown> | undefined;
+  let convertSeeded = false;
+  $effect.pre(() => {
+    if (convertSeeded || !schemaMeta) return;
+    convertSeeded = true;
+    if (Object.keys(schemaMeta.convertValueMap).length > 0 || Object.keys(schemaMeta.formListMetas).length > 0) {
+      const converted = applyBetaConvertValues(value, schemaMeta);
+      if (JSON.stringify(converted) !== JSON.stringify(value)) {
+        value = converted;
+        internalValue = converted;
+      }
+    }
+  });
 
   const prepared = $derived.by(() => {
     try {
@@ -316,18 +335,45 @@
         const k = path.join('.');
         onValuesChange?.({ [k]: nextValue }, value);
         writeSchemaUrlParam(syncToUrl, syncToUrlAsImportant, k, nextValue, urlSyncedKeys);
+        if (triggerList.includes('change')) void validateTriggerPath(path);
       }
       return true;
     } catch { failure = 'invalid'; return false; }
   }
+  async function validateTriggerPath(path?: readonly string[]): Promise<void> {
+    if (!prepared.ok) return;
+    const keys = path?.[0] ? new Set([path[0]]) : undefined;
+    const maybe = runValidation(keys);
+    const verdict = maybe instanceof Promise ? await maybe : maybe;
+    if (!verdict.ok) {
+      validationIssues = verdict.problems;
+      ruleErrorMessages = verdict.messages;
+      failure = 'invalid';
+    }
+  }
   const schemaFormApi: ProFormInstance = createSchemaFormInstance({
     readPath,
-    writePath,
+    writePath: (path, nextVal) => {
+      const key = path.join('.');
+      const conv = schemaMeta?.convertValueMap[key];
+      const finalVal = conv ? conv(nextVal, value) : nextVal;
+      return writePath(path, finalVal);
+    },
     normalizeSegments: normalizeSchemaPathSegments,
     getValuesSnapshot: () => ({ ...(prepared.ok ? prepared.value : value) }),
     runValidation: () => runValidation(),
     reset: handleQueryReset,
     submit: executeSubmit,
+  });
+  let autoFocused = false;
+  $effect(() => {
+    const rootEl = getRootEl();
+    if (!autoFocusFirstInput || autoFocused || !rootEl || readonly || disabled) return;
+    autoFocused = true;
+    queueMicrotask(() => {
+      const target = getRootEl();
+      if (target) focusFirstActionableControl(target);
+    });
   });
   $effect(() => {
     formRef?.(schemaFormApi);
@@ -346,7 +392,8 @@
           const merged = Object.fromEntries(
             Object.entries({ ...value, ...res }).filter(([, v]) => v !== undefined),
           );
-          value = syncToUrlAsImportant ? { ...merged, ...readSchemaUrlOverrides(syncToUrl, syncToUrlAsImportant, merged, urlSyncedKeys) } : merged;
+          const converted = applyBetaConvertValues(merged, schemaMeta);
+          value = syncToUrlAsImportant ? { ...converted, ...readSchemaUrlOverrides(syncToUrl, syncToUrlAsImportant, converted, urlSyncedKeys) } : converted;
           internalValue = value;
         }
       })
@@ -359,16 +406,24 @@
     get errors() { return mapSchemaRuleErrors(ruleErrorMessages); },
     get readonly() { return readonly; },
     get disabled() { return disabled; },
+    get size() { return size; },
     get layout() { return layout; },
+    get labelWidth() { return labelWidth; },
+    get labelAlign() { return labelAlign; },
+    get labelCol() { return labelCol; },
+    get wrapperCol() { return wrapperCol; },
     get grid() { return grid; },
     get colProps() { return colProps; },
     get submitting() { return isSubmitting; },
+    get validateTrigger() { return validateTrigger; },
+    get autoFocusFirstInput() { return autoFocusFirstInput; },
     get formRef() { return schemaFormApi; },
     getValue: (n) => schemaFormApi.getFieldValue(n),
     setValue: (n, v) => schemaFormApi.setFieldValue(n, v),
     getPathValue: (n) => schemaFormApi.getFieldValue(n),
     setPathValue: (n, v) => schemaFormApi.setFieldValue(n, v),
     registerField: () => () => {},
+    notifyFieldBlur: (n) => { if (triggerList.includes('blur')) void validateTriggerPath([String(n).split('.')[0] ?? '']); },
     validateField: async () => true,
     validateAll: schemaFormApi.validateAll,
     reset: handleQueryReset,
@@ -409,7 +464,8 @@
       const maybeVerdict = runValidation();
       const verdict = maybeVerdict instanceof Promise ? await maybeVerdict : maybeVerdict;
       if (!verdict.ok) { await reportInvalidVerdict(verdict.problems, verdict.messages); return; }
-      payload = omitNil ? omitNilValues(verdict.payload) : verdict.payload;
+      const transformed = applyBetaTransforms(verdict.payload, schemaMeta);
+      payload = omitNil ? omitNilValues(transformed) : transformed;
     } catch { invalid([{ path: '', code: 'invalid-value' }]); return; }
     const currentValue = value, currentSchema = schema, handler = onsubmit, revision = authorityRevision;
     const fingerprint = JSON.stringify(schemaFormSnapshot(prepared.value));
@@ -447,7 +503,7 @@
   }
   function handleQueryReset(): void {
     if (!resolvedSchema) return;
-    const fresh = buildFreshSchemaValues(resolvedSchema);
+    const fresh = applyBetaConvertValues(buildFreshSchemaValues(resolvedSchema), schemaMeta);
     value = fresh; internalValue = fresh; failure = null;
     validationIssues = []; ruleErrorMessages = {}; parseIssues = [];
     clearSchemaUrlParams(syncToUrl, syncToUrlAsImportant, urlSyncedKeys, Object.keys(resolvedSchema.properties ?? {}));
@@ -491,36 +547,13 @@
         {/if}
       </div>
     {:else if formSetMeta}
-      <SchemaFormSetBlock
-        {id}
-        {path}
-        {fieldKey}
-        {title}
-        {current}
-        {currentRoot}
-        {fieldLocked}
-        {formSetMeta}
-        {schemaFormApi}
-        onWritePath={writePath}
-      />
+      <SchemaFormSetBlock {id} {path} {fieldKey} {title} {current} {currentRoot} {fieldLocked} {formSetMeta} {schemaFormApi} onWritePath={writePath} />
     {:else if oneOf}
       <SchemaFormOneOfBlock
-        {id}
-        {path}
-        {title}
-        {node}
-        {oneOf}
-        {current}
-        {required}
-        {fieldLocked}
-        {fieldRequired}
-        {selectorLocked}
-        {selectionError}
-        {descriptionId}
-        canEdit={editable()}
-        onWritePath={writePath}
+        {id} {path} {title} {node} {oneOf} {current} {required} {fieldLocked} {fieldRequired} {selectorLocked} {selectionError} {descriptionId}
+        canEdit={editable()} onWritePath={writePath}
       >
-        {#snippet renderChildField(childNode, childCompiled, childPath, childTitle, childReq)}
+        {#snippet renderChildField(childNode: JsonSchema, childCompiled: RecursiveSchemaFormNode | undefined, childPath: string[], childTitle: string, childReq: boolean)}
           {@render renderField(childNode, childCompiled, childPath, childTitle, childReq)}
         {/snippet}
       </SchemaFormOneOfBlock>
@@ -549,23 +582,14 @@
         {@render renderObjectGroups(node, compiled, path)}
       </fieldset>
     {:else if node.valueType === 'formList'}
-      <SchemaFormListBlock
-        {path}
-        {fieldKey}
-        {title}
-        {node}
-        {current}
-        {fieldLocked}
-        {fieldRequired}
-        column={fieldMeta.column}
-        {resolvedFp}
-        {error}
-        {errorId}
-        {errorText}
-        onWritePath={writePath}
-      >
-        {#snippet renderItem(index)}
-          {#if node.items?.properties}
+      <SchemaFormListBlock {path} {fieldKey} {title} {node} {current} {fieldLocked} {fieldRequired} column={fieldMeta.column} {resolvedFp} {error} {errorId} {errorText} onWritePath={writePath}>
+        {#snippet renderItem(index: number)}
+          {@const listCols = schemaMeta?.formListColumns[fieldKey]}
+          {#if listCols && hasSchemaFormListDependency(listCols)}
+            {@const rowItem = Array.isArray(current) && current[index] && typeof current[index] === 'object' ? (current[index] as Record<string, unknown>) : {}}
+            {@const rowSchema = columnsToJsonSchema(listCols, undefined, { ...currentRoot, ...rowItem }) as JsonSchema}
+            {@render renderObjectGroups(rowSchema, undefined, [...path, String(index)])}
+          {:else if node.items?.properties}
             {@render renderObjectGroups(node.items, compiled?.kind === 'array' && compiled.item?.kind === 'object' ? compiled.item : undefined, [...path, String(index)])}
           {:else}
             {@render renderField(node.items ?? { type: 'string' }, compiled?.kind === 'array' ? compiled.item : undefined, [...path, String(index)], `${title} ${index + 1}`)}
@@ -573,44 +597,13 @@
         {/snippet}
       </SchemaFormListBlock>
     {:else if type === 'array'}
-      <SchemaFormArrayBlock
-        {path}
-        {title}
-        {node}
-        items={Array.isArray(current) ? current : []}
-        {fieldLocked}
-        {error}
-        {errorId}
-        {descriptionId}
-        {errorText}
-        {labels}
-        onAdd={editArrayField}
-        onRemove={removeArrayItem}
-      >
-        {#snippet renderItem(index)}
+      <SchemaFormArrayBlock {path} {title} {node} items={Array.isArray(current) ? current : []} {fieldLocked} {error} {errorId} {descriptionId} {errorText} {labels} onAdd={editArrayField} onRemove={removeArrayItem}>
+        {#snippet renderItem(index: number)}
           {@render renderField(node.items ?? { type: 'string' }, compiled?.kind === 'array' ? compiled.item : undefined, [...path, String(index)], `${title} ${index + 1}`)}
         {/snippet}
       </SchemaFormArrayBlock>
     {:else}
-      <SchemaFormPrimitiveField
-        {id}
-        {path}
-        {fieldKey}
-        {title}
-        {node}
-        {type}
-        {current}
-        {options}
-        {fieldLocked}
-        {fieldRequired}
-        {error}
-        {errorId}
-        {descriptionId}
-        {errorText}
-        useEnumPrefix={Boolean(coreSchema && model.issues.length)}
-        onWritePath={writePath}
-        onWriteNumber={writeNumber}
-      />
+      <SchemaFormPrimitiveField {id} {path} {fieldKey} {title} {node} {type} {current} {options} {fieldLocked} {fieldRequired} {error} {errorId} {descriptionId} {errorText} useEnumPrefix={Boolean(coreSchema && model.issues.length)} onWritePath={writePath} onWriteNumber={writeNumber} />
     {/if}
   {/snippet}
 
@@ -623,7 +616,7 @@
         {activeStepIndex}
         defaultStepPrefix={i18n.t('common.step') || 'Step'}
         {stepsRender}
-        onSelectStep={(sIdx) => { if (sIdx < activeStepIndex) setStepIndex(sIdx); else if (sIdx > activeStepIndex) void advanceStep(groups, sIdx); }}
+        onSelectStep={(sIdx: number) => { if (sIdx < activeStepIndex) setStepIndex(sIdx); else if (sIdx > activeStepIndex) void advanceStep(groups, sIdx); }}
       />
     {/if}
     {#if layoutType === 'QueryFilter' && path.length === 0}
@@ -638,7 +631,7 @@
         {colProps}
         {cols}
       >
-        {#snippet renderChildField(childNode, childCompiled, childPath, childTitle, childReq)}
+        {#snippet renderChildField(childNode: JsonSchema, childCompiled: RecursiveSchemaFormNode | undefined, childPath: string[], childTitle: string, childReq: boolean)}
           {@render renderField(childNode, childCompiled, childPath, childTitle, childReq)}
         {/snippet}
       </SchemaFormQueryItems>
@@ -655,7 +648,7 @@
         isStepsRoot={layoutType === 'StepsForm' && path.length === 0}
         {activeStepIndex}
       >
-        {#snippet renderChildField(childNode, childCompiled, childPath, childTitle, childReq)}
+        {#snippet renderChildField(childNode: JsonSchema, childCompiled: RecursiveSchemaFormNode | undefined, childPath: string[], childTitle: string, childReq: boolean)}
           {@render renderField(childNode, childCompiled, childPath, childTitle, childReq)}
         {/snippet}
       </SchemaFormGroupSection>
@@ -728,7 +721,7 @@
 {/snippet}
 
 {#snippet formElementBlock(boxed: boolean)}
-  <form id={formId} novalidate data-testid="json-schema-form" data-form-layout={layout} data-layout-type={layoutType} data-label-align={labelAlign} style={formLayoutStyle(labelWidth)} bind:this={formElement} aria-busy={isSubmitting} onsubmit={handleSubmit} class={cn('space-y-4 text-xs', boxed && 'rounded-md border border-border bg-card p-6 shadow-xs', className)}>
+  <form id={formId} novalidate data-testid="json-schema-form" data-form-layout={layout} data-layout-type={layoutType} data-label-align={labelAlign} data-size={size} style={formLayoutStyle(labelWidth, labelCol?.span)} bind:this={formElement} aria-busy={isSubmitting} onsubmit={handleSubmit} onfocusout={() => { if (triggerList.includes('blur')) void validateTriggerPath(); }} class={cn('space-y-4 text-xs', boxed && 'rounded-md border border-border bg-card p-6 shadow-xs', className)}>
     {@render formInnerContent()}
   </form>
 {/snippet}
@@ -738,7 +731,7 @@
 {#if isOverlayLayout}
   {@render layoutShellBlock(modalInnerForm)}
 {:else if isEmbedLayout}
-  <div bind:this={embedElement} data-testid="json-schema-form" data-form-layout={layout} data-layout-type={layoutType} data-label-align={labelAlign} style={formLayoutStyle(labelWidth)} aria-busy={isSubmitting} class={cn('space-y-4 text-xs', className)}>
+  <div bind:this={embedElement} data-testid="json-schema-form" data-form-layout={layout} data-layout-type={layoutType} data-label-align={labelAlign} data-size={size} style={formLayoutStyle(labelWidth, labelCol?.span)} aria-busy={isSubmitting} onfocusout={() => { if (triggerList.includes('blur')) void validateTriggerPath(); }} class={cn('space-y-4 text-xs', className)}>
     {@render layoutShellBlock(formInnerContent)}
   </div>
 {:else}

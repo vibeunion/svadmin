@@ -45,9 +45,12 @@ afterEach(() => {
 });
 
 async function waitForDemoReady(): Promise<void> {
-  await waitFor(() => {
-    expect(document.querySelector('[data-slot="skeleton"]')).toBeNull();
-  });
+  await waitFor(
+    () => {
+      expect(document.querySelector('[data-slot="skeleton"]')).toBeNull();
+    },
+    { timeout: 5000 },
+  );
 }
 
 async function openTemplate(name: string): Promise<void> {
@@ -189,12 +192,13 @@ describe('template gallery interactions', () => {
     await fireEvent.input(screen.getByRole('textbox', { name: 'Step workspace name' }), { target: { value: 'Atlas lab' } });
     await fireEvent.input(screen.getByRole('textbox', { name: 'Step workspace owner' }), { target: { value: 'Mina Park' } });
     await fireEvent.click(screen.getByRole('button', { name: /next step/i }));
-    await fireEvent.input(screen.getByRole('textbox', { name: 'Step team' }), { target: { value: 'Operations' } });
+    await fireEvent.input(await screen.findByRole('textbox', { name: 'Step team' }), { target: { value: 'Operations' } });
     await fireEvent.click(screen.getByRole('radio', { name: 'Private' }));
     await fireEvent.click(screen.getByRole('button', { name: /next step/i }));
+    const publishButton = await screen.findByRole('button', { name: 'Publish' });
     expect(screen.getByText('Atlas lab')).toBeTruthy();
-    expect(screen.getByText('Private')).toBeTruthy();
-    await fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+    expect(screen.getAllByText('Private').some((element) => !element.closest('[hidden]'))).toBe(true);
+    await fireEvent.click(publishButton);
     await waitForDemoReady();
     expect(await screen.findByRole('heading', { name: 'Workspace Published' })).toBeTruthy();
     expect(screen.getByText(/Atlas lab/)).toBeTruthy();

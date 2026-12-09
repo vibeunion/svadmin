@@ -1,5 +1,12 @@
 <script module lang="ts">
+  import type { Component } from 'svelte';
   import type { FormRule } from '../form-context.svelte.js';
+
+  export interface FormStep {
+    title: string;
+    description?: string;
+    icon?: Component;
+  }
 
   export interface StepTemplateField {
     key: string;
@@ -20,10 +27,13 @@
   import { useTranslation } from '@svadmin/core/i18n';
   import ContentPageShell from '../content/ContentPageShell.svelte';
   import ContentPageHeader from '../content/ContentPageHeader.svelte';
-  import StepForm, { type FormStep } from '../StepForm.svelte';
+  import StepsForm from '../StepsForm.svelte';
+  import StepsFormStepForm from '../pro-form/StepsFormStepForm.svelte';
   import FieldRenderer from '../FieldRenderer.svelte';
   import ResultTemplate from './ResultTemplate.svelte';
+  import { Button } from '../ui/button/index.js';
   import { Label } from '../ui/label/index.js';
+  import { ChevronLeft, ChevronRight, Loader2 } from '@lucide/svelte';
   import { validateTemplateFieldList, validateTemplateFieldSync, type TemplateFieldInput } from './template-form-helpers.js';
 
   interface Props {
@@ -79,10 +89,28 @@
   const resolvedSubmitText = $derived(submitText ?? (isZh ? '提交' : 'Submit'));
   const resolvedNextText = $derived(nextText ?? (isZh ? '下一步' : 'Next step'));
   const resolvedPrevText = $derived(prevText ?? (isZh ? '上一步' : 'Previous step'));
+  const resolvedCancelText = $derived(i18n.t('common.cancel'));
 
   let stepFieldErrors = $state<Record<string, string>>({});
   let stepAlertError = $state('');
   let completedResult = $state(false);
+  let formMapApi = $state<{
+    getValues: () => Record<string, unknown>;
+    setValues: (patch: Record<string, unknown>) => void;
+    reset: () => void;
+    gotoStep: (step: number) => Promise<boolean>;
+  } | undefined>(undefined);
+
+  const useDeclarativeStepBlocks = $derived(Boolean(stepContent || (stepFields && !children)));
+  const flatStepsProp = $derived(
+    useDeclarativeStepBlocks
+      ? undefined
+      : steps.map((s) => ({
+          title: s.title,
+          ...(s.description ? { description: s.description } : {}),
+          fields: [] as string[],
+        })),
+  );
 
   function toFieldDefinition(field: StepTemplateField): TemplateFieldInput {
     return {
@@ -116,30 +144,32 @@
     return true;
   }
 
-  async function handleStepChange(newStep: number, prevStep: number): Promise<boolean> {
-    if (newStep > prevStep && stepFields && !stepContent && !children) {
-      if (!(await validateStep(prevStep))) return false;
+  async function handleStepFinish(stepIndex: number): Promise<boolean> {
+    if (stepFields && !stepContent && !children) {
+      if (!(await validateStep(stepIndex))) return false;
     } else {
       stepFieldErrors = {};
       stepAlertError = '';
     }
-    if (onstepchange) {
-      const res = await onstepchange(newStep, prevStep);
+    if (onstepchange && stepIndex < steps.length - 1) {
+      const res = await onstepchange(stepIndex + 1, stepIndex);
       if (res === false) return false;
     }
     return true;
   }
 
-  async function handleFinish(): Promise<void> {
+  async function handleFinish(): Promise<boolean> {
     if (stepFields && !stepContent && !children) {
-      if (!(await validateStep(currentStep))) return;
+      if (!(await validateStep(currentStep))) return false;
     }
     await onfinish?.();
     if (showResult) completedResult = true;
+    return true;
   }
 
   function updateStepField(key: string, nextVal: unknown): void {
     values = { ...values, [key]: nextVal };
+    formMapApi?.setValues({ [key]: nextVal });
     if (stepFieldErrors[key]) {
       const rest = Object.fromEntries(Object.entries(stepFieldErrors).filter(([k]) => k !== key));
       stepFieldErrors = rest;
@@ -191,19 +221,67 @@
       {...(oncancel ? { secondaryAction: { label: isZh ? '返回' : 'Back', onclick: oncancel } } : {})}
     />
   {:else}
-    <StepForm
-      {steps}
-      bind:currentStep
-      {...(stepContent ? { stepContent } : stepFields && !children ? { stepContent: dataStepContent } : {})}
-      onstepchange={handleStepChange}
-      onfinish={handleFinish}
-      {...(oncancel ? { oncancel } : {})}
-      submitText={resolvedSubmitText}
-      nextText={resolvedNextText}
-      prevText={resolvedPrevText}
-      {isSubmitting}
+    <StepsForm
+      steps={flatStepsProp}
+      bind:current={currentStep}
+      initialValues={values}
+      formMapRef={(api) => { formMapApi = api; }}
+      onStepFinish={(idx) => handleStepFinish(idx)}
+      onStepChange={(next) => {
+        if (next !== currentStep) {
+          const prev = currentStep;
+          currentStep = next;
+          if (next < prev) {
+            stepFieldErrors = {};
+            stepAlertError = '';
+            void onstepchange?.(next, prev);
+          }
+        }
+      }}
+      onFinish={handleFinish}
     >
-      {#if children}{@render children()}{/if}
-    </StepForm>
+      {#if useDeclarativeStepBlocks}
+        {#each steps as step, stepIndex (stepIndex)}
+          <StepsFormStepForm name={`step-${stepIndex}`} title={step.title} description={step.description}>
+            {#if stepContent}
+              {@render stepContent(stepIndex)}
+            {:else if stepFields}
+              {@render dataStepContent(stepIndex)}
+            {/if}
+          </StepsFormStepForm>
+        {/each}
+      {:else if children}
+        {@render children()}
+      {/if}
+      {#snippet submitter({ step, total, prev, next, submitting })}
+        <div class="flex items-center justify-between pt-4 border-t border-border/60">
+          <div>
+            {#if oncancel}
+              <Button variant="ghost" size="sm" type="button" onclick={oncancel} disabled={isSubmitting || submitting}>
+                {resolvedCancelText}
+              </Button>
+            {/if}
+          </div>
+          <div class="flex items-center gap-2">
+            {#if step > 0}
+              <Button variant="outline" size="sm" type="button" onclick={prev} disabled={isSubmitting || submitting} class="gap-1">
+                <ChevronLeft class="h-4 w-4" />
+                {resolvedPrevText}
+              </Button>
+            {/if}
+            <Button size="sm" type="button" onclick={next} disabled={isSubmitting || submitting} class="gap-1 min-w-24">
+              {#if isSubmitting || submitting}
+                <Loader2 class="h-4 w-4 animate-spin" />
+              {:else if step >= total - 1}
+                {resolvedSubmitText}
+              {:else}
+                {resolvedNextText}
+                <ChevronRight class="h-4 w-4" />
+              {/if}
+            </Button>
+          </div>
+        </div>
+      {/snippet}
+    </StepsForm>
   {/if}
 </ContentPageShell>

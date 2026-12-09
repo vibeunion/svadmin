@@ -175,6 +175,15 @@ export interface EChartsComboPresetInput extends EChartsPresetEnhancements {
   yAxisName?: string | undefined;
   rightAxisName?: string | undefined;
   showLegend?: boolean | undefined;
+  alignTicks?: boolean | undefined;
+  yAxisMin?: number | undefined;
+  yAxisMax?: number | undefined;
+  yAxisFormatter?: string | ((value: number) => string) | undefined;
+  yAxisType?: 'value' | 'log' | undefined;
+  rightAxisMin?: number | undefined;
+  rightAxisMax?: number | undefined;
+  rightAxisFormatter?: string | ((value: number) => string) | undefined;
+  rightAxisType?: 'value' | 'log' | undefined;
 }
 
 function buildCartesianGrid(hasTitle: boolean, showLegend: boolean, hasDataZoom = false) {
@@ -577,16 +586,30 @@ export function createComboOption(input: EChartsComboPresetInput): EChartsCoreOp
     },
     yAxis: useDualAxis
       ? [
-          { type: 'value', ...(input.yAxisName ? { name: input.yAxisName } : {}) },
           {
-            type: 'value',
+            type: input.yAxisType ?? 'value',
+            ...(input.yAxisName ? { name: input.yAxisName } : {}),
+            ...(input.yAxisMin !== undefined ? { min: input.yAxisMin } : {}),
+            ...(input.yAxisMax !== undefined ? { max: input.yAxisMax } : {}),
+            ...(input.yAxisFormatter !== undefined ? { axisLabel: { formatter: input.yAxisFormatter } } : {}),
+            ...(input.alignTicks !== undefined ? { alignTicks: input.alignTicks } : {}),
+          },
+          {
+            type: input.rightAxisType ?? 'value',
             ...(input.rightAxisName ? { name: input.rightAxisName } : {}),
+            ...(input.rightAxisMin !== undefined ? { min: input.rightAxisMin } : {}),
+            ...(input.rightAxisMax !== undefined ? { max: input.rightAxisMax } : {}),
+            ...(input.rightAxisFormatter !== undefined ? { axisLabel: { formatter: input.rightAxisFormatter } } : {}),
+            ...(input.alignTicks !== undefined ? { alignTicks: input.alignTicks } : {}),
             splitLine: { show: false },
           },
         ]
       : {
-          type: 'value',
+          type: input.yAxisType ?? 'value',
           ...(input.yAxisName ? { name: input.yAxisName } : {}),
+          ...(input.yAxisMin !== undefined ? { min: input.yAxisMin } : {}),
+          ...(input.yAxisMax !== undefined ? { max: input.yAxisMax } : {}),
+          ...(input.yAxisFormatter !== undefined ? { axisLabel: { formatter: input.yAxisFormatter } } : {}),
         },
     series: input.series.map((s, idx) => {
       const isArea = s.type === 'area';

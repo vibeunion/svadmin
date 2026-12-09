@@ -2,12 +2,17 @@ import type { LiveProvider, LiveProviderReconnectOptions } from './live.svelte';
 import {
   captureLiveObserver,
   computeLiveReconnectDelay,
+  createLiveBroadcastRelay,
+  createLiveOfflineQueue,
   createLiveSubscribers,
   decodeLiveMessage,
   notifyLiveObserver,
   parseLiveReconnectOptions,
   readLiveOptions,
+  snapshotLiveEvent,
+  validateBroadcastChannelName,
   validateHeadersRecord,
+  validateOfflineQueueLimit,
 } from './live-transport';
 import { Type } from 'typebox';
 import { checkExact } from './schema-validation';
@@ -19,6 +24,8 @@ export interface SSELiveProviderOptions {
   headers?: Record<string, string>;
   fetchImpl?: typeof fetch;
   reconnect?: LiveProviderReconnectOptions;
+  maxOfflineQueue?: number;
+  broadcastChannelName?: string;
   onOpen?: () => void;
   onError?: (event: Event) => void;
 }
@@ -34,7 +41,10 @@ function checkedInit(value: unknown) {
 }
 
 function configuration(options: unknown) {
-  const input = readLiveOptions(options, ['url', 'eventSourceInit', 'headers', 'fetchImpl', 'reconnect', 'onOpen', 'onError']);
+  const input = readLiveOptions(options, [
+    'url', 'eventSourceInit', 'headers', 'fetchImpl', 'reconnect',
+    'maxOfflineQueue', 'broadcastChannelName', 'onOpen', 'onError',
+  ]);
   const url = input['url'];
   if (typeof url !== 'string' || !url) throw new TypeError('Invalid SSE live options');
   const eventSourceInit = checkedInit(input['eventSourceInit']);
@@ -48,6 +58,8 @@ function configuration(options: unknown) {
     { maxRetries: Infinity, baseDelayMs: 1000, maxDelayMs: 30_000, jitter: true },
     'Invalid SSE live options',
   );
+  const topQueueLimit = validateOfflineQueueLimit(input['maxOfflineQueue'], 'Invalid SSE live options');
+  const topBroadcast = validateBroadcastChannelName(input['broadcastChannelName'], 'Invalid SSE live options');
   const mergedHeaders = (topHeaders || reconnect.headers)
     ? { ...(reconnect.headers ?? {}), ...(topHeaders ?? {}) }
     : undefined;
@@ -59,6 +71,8 @@ function configuration(options: unknown) {
     headers: mergedHeaders,
     fetchImpl: fetchImpl as typeof fetch | undefined,
     reconnect,
+    maxOfflineQueue: topQueueLimit ?? reconnect.maxOfflineQueue,
+    broadcastChannelName: topBroadcast ?? reconnect.broadcastChannelName,
     onOpen,
     onError,
   };
@@ -70,17 +84,36 @@ function configuration(options: unknown) {
  * Per-subscription liveParams are unsupported and rejected.
  */
 export function createSSELiveProvider(options: SSELiveProviderOptions): LiveProvider & {
-  disconnect: () => void; getStatus: () => 'connecting' | 'connected' | 'disconnected';
+  disconnect: () => void;
+  getStatus: () => 'connecting' | 'connected' | 'disconnected';
+  getLastEventId: () => string | undefined;
+  getOfflineQueueSize: () => number;
 } {
-  const { url, eventSourceInit, headers, fetchImpl, reconnect, onOpen, onError } = configuration(options);
+  const {
+    url,
+    eventSourceInit,
+    headers,
+    fetchImpl,
+    reconnect,
+    maxOfflineQueue,
+    broadcastChannelName,
+    onOpen,
+    onError,
+  } = configuration(options);
   const subscribers = createLiveSubscribers();
-  const hasCustomHeaders = Boolean(headers && Object.keys(headers).length > 0);
+  const offlineQueue = createLiveOfflineQueue(maxOfflineQueue);
+  const broadcastRelay = createLiveBroadcastRelay(broadcastChannelName, (event) => {
+    subscribers.notify(event, () => !subscribers.empty);
+  });
+  const hasCustomHeaders = Boolean((headers && Object.keys(headers).length > 0) || fetchImpl);
   let source: EventSource | null = null;
   let activeFetchController: AbortController | null = null;
   let reconnectAttempts = 0;
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
   let heartbeatTimer: ReturnType<typeof setTimeout> | undefined;
   let status: 'connecting' | 'connected' | 'disconnected' = 'disconnected';
+  let lastEventId: string | undefined;
+  let serverRetryMs: number | undefined;
   const namedListeners = new Map<string, EventListener>();
 
   function clearTimers() {
@@ -111,7 +144,9 @@ export function createSSELiveProvider(options: SSELiveProviderOptions): LiveProv
     if (reconnectTimer !== undefined) clearTimeout(reconnectTimer);
     const attempt = reconnectAttempts;
     reconnectAttempts += 1;
-    const delay = computeLiveReconnectDelay(attempt, reconnect.baseDelayMs, reconnect.maxDelayMs, reconnect.jitter);
+    const delay = serverRetryMs !== undefined
+      ? serverRetryMs
+      : computeLiveReconnectDelay(attempt, reconnect.baseDelayMs, reconnect.maxDelayMs, reconnect.jitter);
     reconnectTimer = setTimeout(() => { reconnectTimer = undefined; connect(); }, delay);
   }
   function retireTransport() {
@@ -136,16 +171,31 @@ export function createSSELiveProvider(options: SSELiveProviderOptions): LiveProv
     const current = () => source === connection;
     const listener: EventListener = event => {
       if (!current() || namedListeners.get(resource) !== listener || !(event instanceof MessageEvent)) return;
+      if (typeof event.lastEventId === 'string' && event.lastEventId.length > 0) {
+        lastEventId = event.lastEventId;
+      }
       const data: unknown = event.data;
       const decoded = decodeLiveMessage(data, resource);
-      if (decoded) subscribers.notify(decoded, current);
+      if (decoded) {
+        subscribers.notify(decoded, current);
+        broadcastRelay.post(decoded);
+      }
     };
     namedListeners.set(resource, listener);
     connection.addEventListener(resource, listener);
   }
+  function flushOfflineQueue() {
+    for (const queued of offlineQueue.drain()) {
+      broadcastRelay.post(queued);
+    }
+  }
   function disconnect() {
     clearTimers();
     reconnectAttempts = 0;
+    lastEventId = undefined;
+    serverRetryMs = undefined;
+    offlineQueue.clear();
+    broadcastRelay.close();
     retireTransport();
   }
   function dispatchSseFrame(eventName: string, dataLines: string[], current: () => boolean) {
@@ -158,7 +208,10 @@ export function createSSELiveProvider(options: SSELiveProviderOptions): LiveProv
     } else if (subscribers.channels().some(ch => ch.resource === eventName)) {
       decoded = decodeLiveMessage(payload, eventName);
     }
-    if (decoded) subscribers.notify(decoded, current);
+    if (decoded) {
+      subscribers.notify(decoded, current);
+      broadcastRelay.post(decoded);
+    }
   }
   async function connectFetchStream() {
     const fetchFn = fetchImpl ?? (typeof globalThis.fetch === 'function' ? globalThis.fetch : undefined);
@@ -171,6 +224,7 @@ export function createSSELiveProvider(options: SSELiveProviderOptions): LiveProv
       const requestHeaders: Record<string, string> = {
         Accept: 'text/event-stream',
         'Cache-Control': 'no-cache',
+        ...(lastEventId !== undefined && lastEventId !== '' ? { 'Last-Event-ID': lastEventId } : {}),
         ...(headers ?? {}),
       };
       const response = await fetchFn(url, {
@@ -189,6 +243,7 @@ export function createSSELiveProvider(options: SSELiveProviderOptions): LiveProv
       }
       status = 'connected';
       reconnectAttempts = 0;
+      flushOfflineQueue();
       notifyLiveObserver(onOpen, undefined);
       resetHeartbeatWatchdog(current, abortController);
       const reader = response.body.getReader();
@@ -210,6 +265,13 @@ export function createSSELiveProvider(options: SSELiveProviderOptions): LiveProv
         if (value.startsWith(' ')) value = value.slice(1);
         if (field === 'event') eventName = value || 'message';
         else if (field === 'data') dataLines.push(value);
+        else if (field === 'id' && !value.includes('\0')) lastEventId = value;
+        else if (field === 'retry' && /^\d+$/.test(value)) {
+          const parsedRetry = Number(value);
+          if (Number.isSafeInteger(parsedRetry) && parsedRetry >= 0 && parsedRetry <= 2_147_483_647) {
+            serverRetryMs = parsedRetry;
+          }
+        }
       };
       while (current()) {
         const { done, value } = await reader.read();
@@ -262,13 +324,20 @@ export function createSSELiveProvider(options: SSELiveProviderOptions): LiveProv
       if (!current() || event instanceof MessageEvent) return;
       status = 'connected';
       reconnectAttempts = 0;
+      flushOfflineQueue();
       notifyLiveObserver(onOpen, undefined);
     };
     connection.onmessage = message => {
       if (!current()) return;
+      if (typeof message.lastEventId === 'string' && message.lastEventId.length > 0) {
+        lastEventId = message.lastEventId;
+      }
       const data: unknown = message.data;
       const event = decodeLiveMessage(data);
-      if (event) subscribers.notify(event, current);
+      if (event) {
+        subscribers.notify(event, current);
+        broadcastRelay.post(event);
+      }
     };
     connection.onerror = event => {
       if (!current() || event instanceof MessageEvent) return;
@@ -285,6 +354,7 @@ export function createSSELiveProvider(options: SSELiveProviderOptions): LiveProv
   return {
     subscribe(params) {
       const entry = subscribers.add(params, false);
+      broadcastRelay.open();
       if (!source && !activeFetchController) connect();
       else if (source && entry.first) addNamedListener(entry.resource);
       let active = true;
@@ -299,7 +369,18 @@ export function createSSELiveProvider(options: SSELiveProviderOptions): LiveProv
         if (subscribers.empty) disconnect();
       };
     },
+    publish(event) {
+      const checked = snapshotLiveEvent(event);
+      if (!checked) throw new TypeError('Invalid live event');
+      if (status === 'connected') {
+        broadcastRelay.post(checked);
+      } else {
+        offlineQueue.enqueue(checked);
+      }
+    },
     disconnect,
     getStatus: () => status,
+    getLastEventId: () => lastEventId,
+    getOfflineQueueSize: () => offlineQueue.size,
   };
 }

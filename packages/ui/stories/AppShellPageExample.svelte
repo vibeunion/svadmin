@@ -54,7 +54,7 @@
       <div class="demo-group">
         <p class="demo-group-label">{collapsed ? '' : group.label}</p>
         {#each group.items as item (item)}
-          <button type="button" class="demo-nav-item" class:demo-nav-item--active={item === '委托单'}>
+          <button type="button" class="demo-nav-item" class:demo-nav-item--active={item === '委托单'} aria-label={item}>
             <group.icon size={16} aria-hidden="true" />
             {#if !collapsed}<span>{item}</span>{/if}
           </button>

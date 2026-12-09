@@ -21,6 +21,8 @@
   import * as Tooltip from './ui/tooltip/index.js';
   import SidebarItem from './SidebarItem.svelte';
   import SvadminLogo from './SvadminLogo.svelte';
+  import TenantSwitcher from './TenantSwitcher.svelte';
+  import type { Tenant } from '../types.js';
 
   import { ScrollArea } from './ui/scroll-area/index.js';
   import * as Collapsible from './ui/collapsible/index.js';
@@ -74,6 +76,11 @@
     showSidebarFooterControls = true,
     menuWidth,
     onUserClick,
+    showBrand = true,
+    offsetTop = false,
+    tenants,
+    currentTenantId,
+    onTenantSwitch,
   }: {
     collapsed: boolean;
     identity: Identity | null;
@@ -97,8 +104,16 @@
     showSidebarFooterControls?: boolean;
     menuWidth?: number | undefined;
     onUserClick?: (() => void) | undefined;
+    showBrand?: boolean;
+    offsetTop?: boolean;
+    tenants?: Tenant[] | undefined;
+    currentTenantId?: string | undefined;
+    onTenantSwitch?: ((tenantId: string) => void) | undefined;
   } = $props();
   const adminContext = captureAdminContext();
+  const effectiveTenantId = $derived(
+    currentTenantId ?? (adminContext.tenant?.tenantId !== undefined ? String(adminContext.tenant.tenantId) : undefined),
+  );
   const syncAccess = useAccess();
   const accessControlProvider = $derived(adminContext.accessControlProvider);
 
@@ -349,33 +364,40 @@
   data-svadmin-sidebar
   data-sidebar-expanded={!collapsed ? 'true' : undefined}
   aria-label={i18n.t('common.mainNavigation')}
-  class="fixed inset-y-0 start-0 z-30 flex flex-col border-e border-border/40 transition-all duration-300"
+  class="{offsetTop ? 'fixed top-[var(--svadmin-shell-topbar-h)] bottom-0' : 'fixed inset-y-0'} start-0 z-30 flex flex-col border-e border-border/40 transition-all duration-300"
   style="background-color: var(--sidebar);"
   class:svadmin-sidebar-expanded={!collapsed}
   class:svadmin-sidebar-collapsed={collapsed}
 >
-  <div class="flex h-[var(--svadmin-shell-topbar-h)] items-center shrink-0" class:px-5={!collapsed} class:justify-center={collapsed}>
-    {#if !collapsed}
-      <a href={formatSidebarLink('/')} class="group flex items-center gap-2.5 min-w-0" title={title} onclick={(e) => { e.preventDefault(); adminContext.navigate('/'); }}>
-        <SvadminLogo />
-        <span class="font-semibold text-[15px] tracking-[-0.01em] text-sidebar-foreground truncate">{title}</span>
-      </a>
-    {:else}
-      <a
-        href={formatSidebarLink('/')}
-        class="group"
-        aria-label={title}
-        title={title}
-        onclick={(e) => { e.preventDefault(); adminContext.navigate('/'); }}
-      >
-        <SvadminLogo />
-      </a>
-    {/if}
-  </div>
+  {#if showBrand}
+    <div class="flex h-[var(--svadmin-shell-topbar-h)] items-center shrink-0" class:px-5={!collapsed} class:justify-center={collapsed}>
+      {#if !collapsed}
+        <a href={formatSidebarLink('/')} class="group flex items-center gap-2.5 min-w-0" title={title} onclick={(e) => { e.preventDefault(); adminContext.navigate('/'); }}>
+          <SvadminLogo />
+          <span class="font-semibold text-[15px] tracking-[-0.01em] text-sidebar-foreground truncate">{title}</span>
+        </a>
+      {:else}
+        <a
+          href={formatSidebarLink('/')}
+          class="group"
+          aria-label={title}
+          title={title}
+          onclick={(e) => { e.preventDefault(); adminContext.navigate('/'); }}
+        >
+          <SvadminLogo />
+        </a>
+      {/if}
+    </div>
+  {/if}
 
   <ScrollArea class="flex-1 sidebar-scroll">
+  {#if tenants && tenants.length > 0}
+    <div class="px-2 pb-2" class:pt-2={!showBrand} data-svadmin-sidebar-tenant-switcher>
+      <TenantSwitcher {tenants} currentTenantId={effectiveTenantId} {collapsed} onSwitch={onTenantSwitch} />
+    </div>
+  {/if}
   {#if menuHeader}
-    <div class="px-3 pb-2" data-svadmin-sidebar-menu-header>
+    <div class="px-3 pb-2" class:pt-2={!showBrand && !(tenants && tenants.length > 0)} data-svadmin-sidebar-menu-header>
       {@render menuHeader({ collapsed })}
     </div>
   {/if}

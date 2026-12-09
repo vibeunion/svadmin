@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Popover as PopoverPrimitive } from "bits-ui";
-	import { getContext } from "svelte";
-	import { cn } from "../../../utils.js";
+	import { getContext, type ComponentProps } from "svelte";
+	import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
 	import PopupPortal from "../popup-portal.svelte";
 	import {
 		POPOVER_TRIGGER_CONTEXT_KEY,
@@ -16,6 +16,7 @@
 		sideOffset = 4,
 		zIndex,
 		showArrow = true,
+		portalProps,
 		onmouseenter: userMouseEnter,
 		onmouseleave: userMouseLeave,
 		onfocusin: userFocusIn,
@@ -23,7 +24,12 @@
 		child,
 		children,
 		...restProps
-	}: PopoverPrimitive.ContentProps & { class?: string; zIndex?: number; showArrow?: boolean } = $props();
+	}: PopoverPrimitive.ContentProps & {
+		class?: string;
+		zIndex?: number;
+		showArrow?: boolean;
+		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof PopupPortal>> | undefined;
+	} = $props();
 
 	const triggerCtx = getContext<PopoverTriggerContextValue | undefined>(POPOVER_TRIGGER_CONTEXT_KEY);
 	const watermarkGetter = getWatermarkContext();
@@ -65,7 +71,7 @@
 	}
 </script>
 
-<PopupPortal kind="popover" {anchor}>
+<PopupPortal kind="popover" {anchor} {...portalProps}>
 	{#if child}
 		<PopoverPrimitive.Content
 			bind:ref

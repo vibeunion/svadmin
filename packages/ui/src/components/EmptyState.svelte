@@ -19,6 +19,7 @@
     icon,
     extra,
     layout = "vertical",
+    live = false,
     class: className = "",
     children,
   }: {
@@ -35,6 +36,8 @@
     /** Extra actions slot. */
     extra?: Snippet;
     layout?: "vertical" | "horizontal";
+    /** Enable aria-live status announcements when empty state represents an active search/filter result. */
+    live?: boolean;
     class?: string;
     children?: Snippet;
   } = $props();
@@ -72,8 +75,8 @@
 <div
   class={cn("empty-state", layout === "vertical" ? "empty-state--vertical" : "empty-state--horizontal", className)}
   data-layout={layout}
-  role="status"
-  aria-live="polite"
+  role={live ? "status" : undefined}
+  aria-live={live ? "polite" : undefined}
 >
   {#if shouldUseRenderEmpty && renderEmpty}
     {@render renderEmpty()}

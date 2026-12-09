@@ -99,14 +99,14 @@ console.info(`DevTools listening at ${server.url}`);
 
 | 面板 | Tab Key | 核心能力 |
 |------|---------|----------|
-| **状态（State）** | `state` | `DevToolsStatePanel` 实时查看 `initialState`、Models、语言、主题、资源列表及 SSE `/events` 推送流。 |
+| **状态（State）** | `state` | `DevToolsStatePanel` 实时查看 `initialState`、`useAccess()` 规则状态、资源 Schema/属性、Models、语言、主题及 SSE `/events` 推送流。 |
 | **提供器（Providers）** | `providers` | 展示 `DataProvider` 资源绑定与框架级 Provider 能力矩阵（`auth`、`access-control`、`live`、`audit-log`、`ai`、`task`、`router`、`tenant`、`sso`）。 |
 | **缓存（Cache）** | `cache` | 统计 TanStack Query 缓存数、失效记录、脱敏 Query Key v2 操作、过滤检索、依赖时间线与一键 `Refetch` 重放。 |
-| **权限（Access）** | `access` | `DevToolsAccessPanel` 检查 `useAccess()` 权限映射与资源级 CRUD 授权状态。 |
+| **权限（Access）** | `access` | `DevToolsAccessPanel` 实时评估 `accessControlProvider.can()` 资源级 CRUD 权限，并提供角色/权限覆盖模拟器。 |
 | **令牌（Tokens）** | `tokens` | `DevToolsTokenPanel` 查看当前语义化 CSS 变量、配色预设、亮暗色系与密度级别。 |
 | **网络（Network）** | `network` | `DevToolsNetworkPanel` 记录拦截到的 `fetch` 请求、耗时与脱敏请求摘要。 |
 | **路由（Route）** | `route` | `DevToolsRoutePanel` 展示当前路径、已注册资源路由、语言及事件计数。 |
 | **推断器（Inferencer）** | `inferencer` | `InferencerPanel` 从运行时样本推断字段与资源 Schema 定义。 |
 | **自愈诊断（Self-Healing）** | `selfhealing` | `DevToolsDiagnosticsPanel` 分类聚合运行时错误、角标计数并生成 AI 自愈修复提示词。 |
 
-开启准星图标的 **Visual Inspector（可视化拾取器）** 后，点击任意带有 `data-svadmin-component` / `data-svadmin-resource` / `data-svadmin-field` 属性的组件即可生成标准 `[SVADMIN_WRITEBACK_PATCH]` 写回提示词。
+开启准星图标的 **Visual Inspector（可视化拾取器）** 后，点击任意带有 `data-svadmin-component` / `data-svadmin-resource` / `data-svadmin-field` 属性的组件即可生成标准 `[SVADMIN_WRITEBACK_PATCH]` 写回提示词，并可通过限域开发端点 `POST /__svadmin_devtools/writeback` 预览与安全写回本地源码。

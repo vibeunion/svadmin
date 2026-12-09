@@ -1,4 +1,14 @@
 import { combineAbortSignals, createAbortError } from './request-helpers';
+import {
+  createSandboxWindow,
+  executeScriptInSandbox,
+  scopeCss,
+  type SandboxWindow,
+  type SandboxWindowOptions,
+} from './micro-app-sandbox';
+
+export { createSandboxWindow, scopeCss };
+export type { SandboxWindow, SandboxWindowOptions };
 
 export interface LoadRemoteEntryOptions {
   fetchImpl?: typeof fetch;
@@ -6,6 +16,8 @@ export interface LoadRemoteEntryOptions {
   timeoutMs?: number;
   scopeSelector?: string;
   container?: HTMLElement | null;
+  /** 当设置了 `scopeSelector` 时是否拉取外部 `<link rel="stylesheet">` 并进行样式作用域改写（默认 `true`）。 */
+  fetchStylesheets?: boolean;
 }
 
 export interface RemoteEntryScript {
@@ -72,109 +84,6 @@ function parseTagAttributes(attrSource: string): Record<string, string | boolean
     attrs[name] = value === undefined ? true : value;
   }
   return attrs;
-}
-
-function splitTopLevelSelectors(selectorList: string): string[] {
-  const parts: string[] = [];
-  let current = '';
-  let parenDepth = 0;
-  let bracketDepth = 0;
-
-  for (let i = 0; i < selectorList.length; i += 1) {
-    const ch = selectorList[i] ?? '';
-    if (ch === '(') parenDepth += 1;
-    else if (ch === ')') parenDepth = Math.max(0, parenDepth - 1);
-    else if (ch === '[') bracketDepth += 1;
-    else if (ch === ']') bracketDepth = Math.max(0, bracketDepth - 1);
-
-    if (ch === ',' && parenDepth === 0 && bracketDepth === 0) {
-      if (current.trim()) parts.push(current.trim());
-      current = '';
-    } else {
-      current += ch;
-    }
-  }
-  if (current.trim()) parts.push(current.trim());
-  return parts;
-}
-
-function scopeSingleSelector(selector: string, scopeSelector: string): string {
-  const trimmed = selector.trim();
-  if (!trimmed) return trimmed;
-  if (trimmed === scopeSelector || trimmed.startsWith(`${scopeSelector} `) || trimmed.startsWith(`${scopeSelector}.`) || trimmed.startsWith(`${scopeSelector}:`) || trimmed.startsWith(`${scopeSelector}>`)) {
-    return trimmed;
-  }
-  const rootReplaced = trimmed.replace(/^(?::root|html|body)(?=$|[\s.:#>+~[])/i, scopeSelector);
-  if (rootReplaced !== trimmed) {
-    return rootReplaced;
-  }
-  return `${scopeSelector} ${trimmed}`;
-}
-
-/** Rewrite CSS selectors so rules are scoped beneath `scopeSelector`. */
-export function scopeCss(css: string, scopeSelector: string): string {
-  const scope = scopeSelector.trim();
-  if (!scope || !css.trim()) return css;
-
-  const cleaned = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  let out = '';
-  let cursor = 0;
-  const len = cleaned.length;
-
-  while (cursor < len) {
-    while (cursor < len && /\s/.test(cleaned[cursor] ?? '')) {
-      out += cleaned[cursor];
-      cursor += 1;
-    }
-    if (cursor >= len) break;
-
-    const openBrace = cleaned.indexOf('{', cursor);
-    const semi = cleaned.indexOf(';', cursor);
-
-    if (semi !== -1 && (openBrace === -1 || semi < openBrace)) {
-      out += cleaned.slice(cursor, semi + 1);
-      cursor = semi + 1;
-      continue;
-    }
-    if (openBrace === -1) {
-      out += cleaned.slice(cursor);
-      break;
-    }
-
-    const header = cleaned.slice(cursor, openBrace).trim();
-    let depth = 1;
-    let scan = openBrace + 1;
-    while (scan < len && depth > 0) {
-      const ch = cleaned[scan];
-      if (ch === '{') depth += 1;
-      else if (ch === '}') depth -= 1;
-      scan += 1;
-    }
-    const blockBody = cleaned.slice(openBrace + 1, Math.max(openBrace + 1, scan - 1));
-    cursor = scan;
-
-    if (header.startsWith('@')) {
-      const lowerHeader = header.toLowerCase();
-      if (
-        lowerHeader.startsWith('@keyframes')
-        || lowerHeader.startsWith('@-webkit-keyframes')
-        || lowerHeader.startsWith('@font-face')
-        || lowerHeader.startsWith('@property')
-      ) {
-        out += `${header} {${blockBody}}`;
-      } else {
-        out += `${header} {${scopeCss(blockBody, scope)}}`;
-      }
-      continue;
-    }
-
-    const scopedSelectors = splitTopLevelSelectors(header)
-      .map((sel) => scopeSingleSelector(sel, scope))
-      .join(', ');
-    out += `${scopedSelectors} {${blockBody}}`;
-  }
-
-  return out;
 }
 
 function mountEntryStyles(
@@ -278,6 +187,8 @@ export async function loadRemoteEntry(
       return '';
     });
 
+    const pendingExternalStyles: Array<{ index: number; href: string }> = [];
+
     template = template.replace(/<link\b([^>]*)\/?>/gi, (full, attrSource: string) => {
       const attrs = parseTagAttributes(attrSource);
       const rawHref = typeof attrs['href'] === 'string' ? attrs['href'] : '';
@@ -288,11 +199,42 @@ export async function loadRemoteEntry(
       const href = resolveAssetUrl(rawHref, url);
       links.push({ rel, href });
       if (rel === 'stylesheet') {
+        const index = styles.length;
         styles.push({ href });
+        if (options.scopeSelector && options.fetchStylesheets !== false) {
+          pendingExternalStyles.push({ index, href });
+        }
         return '';
       }
       return full;
     });
+
+    if (options.scopeSelector && pendingExternalStyles.length > 0) {
+      const scopeSel = options.scopeSelector;
+      await Promise.all(
+        pendingExternalStyles.map(async ({ index, href }) => {
+          try {
+            const cssResp = await fetchFn(
+              href,
+              signalBundle.signal ? { signal: signalBundle.signal } : undefined,
+            );
+            if (!cssResp.ok) return;
+            const cssCt = (cssResp.headers.get('content-type') ?? '').toLowerCase();
+            const cssText = await cssResp.text();
+            if (cssCt.includes('text/html') || /^\s*(?:<!doctype|<html\b)/i.test(cssText)) return;
+            const trimmedCss = cssText.trim();
+            if (!trimmedCss) return;
+            styles[index] = {
+              href,
+              code: trimmedCss,
+              scopedCode: scopeCss(trimmedCss, scopeSel),
+            };
+          } catch {
+            // 外部样式拉取失败时保留原始 <link href> 降级挂载。
+          }
+        }),
+      );
+    }
 
     template = template.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (_full, attrSource: string, code: string) => {
       const attrs = parseTagAttributes(attrSource);
@@ -332,179 +274,6 @@ export async function loadRemoteEntry(
   }
 }
 
-export interface SandboxWindowOptions {
-  baseWindow?: Window & typeof globalThis;
-  initialProps?: Record<string, unknown>;
-  readOnlyGlobals?: readonly string[];
-}
-
-export interface SandboxWindow extends Record<string | symbol, unknown> {
-  readonly proxy: SandboxWindow;
-  readonly window: SandboxWindow;
-  readonly self: SandboxWindow;
-  readonly globalThis: SandboxWindow;
-  activate: () => void;
-  deactivate: () => void;
-  dispose: () => void;
-  getModifiedKeys: () => Array<string | symbol>;
-  addEventListener: (
-    type: string,
-    listener: EventListenerOrEventListenerObject,
-    options?: boolean | AddEventListenerOptions,
-  ) => void;
-  removeEventListener: (
-    type: string,
-    listener: EventListenerOrEventListenerObject,
-    options?: boolean | EventListenerOptions,
-  ) => void;
-}
-
-function shouldBindFunctionName(name: string): boolean {
-  return !name || /^[a-z]/.test(name);
-}
-
-/** Create an isolated Proxy-based window sandbox that prevents global property & listener leaks. */
-export function createSandboxWindow(options: SandboxWindowOptions = {}): SandboxWindow {
-  const baseWindow = (options.baseWindow
-    ?? (typeof window !== 'undefined' ? window : globalThis)) as unknown as Record<string | symbol, unknown>;
-  const updatedValues = new Map<string | symbol, unknown>();
-  const deletedProps = new Set<string | symbol>();
-  const readOnlySet = new Set<string | symbol>(options.readOnlyGlobals ?? []);
-  const registeredListeners: Array<{
-    type: string;
-    listener: EventListenerOrEventListenerObject;
-    options?: boolean | AddEventListenerOptions;
-  }> = [];
-  let active = true;
-
-  if (options.initialProps) {
-    for (const [k, v] of Object.entries(options.initialProps)) {
-      updatedValues.set(k, v);
-    }
-  }
-
-  const target: Record<string | symbol, unknown> = {};
-
-  const addSandboxedListener = (
-    type: string,
-    listener: EventListenerOrEventListenerObject,
-    listenerOptions?: boolean | AddEventListenerOptions,
-  ): void => {
-    const addFn = baseWindow['addEventListener'];
-    if (typeof addFn === 'function') {
-      (addFn as (...args: unknown[]) => void).call(baseWindow, type, listener, listenerOptions);
-      registeredListeners.push({
-        type,
-        listener,
-        ...(listenerOptions !== undefined ? { options: listenerOptions } : {}),
-      });
-    }
-  };
-
-  const removeSandboxedListener = (
-    type: string,
-    listener: EventListenerOrEventListenerObject,
-    listenerOptions?: boolean | EventListenerOptions,
-  ): void => {
-    const removeFn = baseWindow['removeEventListener'];
-    if (typeof removeFn === 'function') {
-      (removeFn as (...args: unknown[]) => void).call(baseWindow, type, listener, listenerOptions);
-    }
-    const idx = registeredListeners.findIndex(
-      (entry) => entry.type === type && entry.listener === listener,
-    );
-    if (idx !== -1) registeredListeners.splice(idx, 1);
-  };
-
-  const dispose = (): void => {
-    const removeFn = baseWindow['removeEventListener'];
-    if (typeof removeFn === 'function') {
-      for (const entry of [...registeredListeners]) {
-        (removeFn as (...args: unknown[]) => void).call(baseWindow, entry.type, entry.listener, entry.options);
-      }
-    }
-    registeredListeners.length = 0;
-    updatedValues.clear();
-    deletedProps.clear();
-    active = false;
-  };
-
-  const proxyRef: SandboxWindow = new Proxy(target, {
-    get(_target, prop) {
-      if (prop === 'proxy' || prop === 'window' || prop === 'self' || prop === 'globalThis') {
-        return proxyRef;
-      }
-      if (prop === 'activate') return () => { active = true; };
-      if (prop === 'deactivate') return () => { active = false; };
-      if (prop === 'dispose') return dispose;
-      if (prop === 'getModifiedKeys') return () => Array.from(updatedValues.keys());
-      if (prop === 'addEventListener') return addSandboxedListener;
-      if (prop === 'removeEventListener') return removeSandboxedListener;
-
-      if (active) {
-        if (updatedValues.has(prop)) return updatedValues.get(prop);
-        if (deletedProps.has(prop)) return undefined;
-      }
-
-      const value = baseWindow[prop];
-      if (typeof value === 'function' && shouldBindFunctionName(value.name)) {
-        return value.bind(baseWindow);
-      }
-      return value;
-    },
-    set(_target, prop, value) {
-      if (!active) return true;
-      if (readOnlySet.has(prop)) return false;
-      deletedProps.delete(prop);
-      updatedValues.set(prop, value);
-      return true;
-    },
-    has(_target, prop) {
-      if (prop === 'proxy' || prop === 'window' || prop === 'self' || prop === 'globalThis') {
-        return true;
-      }
-      if (active) {
-        if (updatedValues.has(prop)) return true;
-        if (deletedProps.has(prop)) return false;
-      }
-      return prop in baseWindow;
-    },
-    deleteProperty(_target, prop) {
-      if (!active) return true;
-      if (readOnlySet.has(prop)) return false;
-      updatedValues.delete(prop);
-      deletedProps.add(prop);
-      return true;
-    },
-    ownKeys() {
-      const keys = new Set<string | symbol>(Reflect.ownKeys(baseWindow));
-      if (active) {
-        for (const k of updatedValues.keys()) keys.add(k);
-        for (const k of deletedProps) keys.delete(k);
-      }
-      return Array.from(keys);
-    },
-    getOwnPropertyDescriptor(_target, prop) {
-      if (active && updatedValues.has(prop)) {
-        return {
-          configurable: true,
-          enumerable: true,
-          writable: true,
-          value: updatedValues.get(prop),
-        };
-      }
-      if (active && deletedProps.has(prop)) return undefined;
-      const desc = Object.getOwnPropertyDescriptor(baseWindow, prop);
-      if (desc && !desc.configurable) {
-        return { ...desc, configurable: true };
-      }
-      return desc;
-    },
-  }) as SandboxWindow;
-
-  return proxyRef;
-}
-
 export interface RemoteMicroAppLifecycleContext {
   readonly name: string;
   readonly container: HTMLElement | null;
@@ -532,6 +301,13 @@ export interface MountRemoteMicroAppOptions extends LoadRemoteEntryOptions {
     sandbox: SandboxWindow | undefined,
   ) => Promise<Record<string, unknown>>;
   globalName?: string;
+  prefetchedAssets?: RemoteEntryAssets;
+  hooks?: {
+    beforeMount?: (ctx: RemoteMicroAppLifecycleContext) => void | Promise<void>;
+    afterMount?: (ctx: RemoteMicroAppLifecycleContext) => void | Promise<void>;
+    beforeUnmount?: (ctx: RemoteMicroAppLifecycleContext) => void | Promise<void>;
+    afterUnmount?: (ctx: RemoteMicroAppLifecycleContext) => void | Promise<void>;
+  };
 }
 
 export interface MountedRemoteMicroApp {
@@ -647,10 +423,24 @@ export async function mountRemoteMicroApp(
     addedHostAttr = true;
   }
 
-  const assets = await loadRemoteEntry(url, {
-    ...options,
-    ...(scopeSelector ? { scopeSelector } : {}),
-  });
+  const loadedAssets = options.prefetchedAssets
+    ? {
+        ...options.prefetchedAssets,
+        styles: scopeSelector
+          ? options.prefetchedAssets.styles.map((style) =>
+              style.code && !style.scopedCode
+                ? { ...style, scopedCode: scopeCss(style.code, scopeSelector) }
+                : style,
+            )
+          : options.prefetchedAssets.styles,
+      }
+    : await loadRemoteEntry(url, {
+        ...options,
+        ...(scopeSelector ? { scopeSelector } : {}),
+      });
+  const assets: RemoteEntryAssets = options.prefetchedAssets
+    ? { ...loadedAssets, unmountStyles: mountEntryStyles(loadedAssets.styles, container) }
+    : loadedAssets;
 
   let templateHost: HTMLElement | null = null;
   let sandbox: SandboxWindow | undefined;
@@ -677,6 +467,8 @@ export async function mountRemoteMicroApp(
       ? undefined
       : createSandboxWindow({
           ...options.sandbox,
+          appName: options.sandbox?.appName ?? name,
+          container: options.sandbox?.container ?? container,
           initialProps: {
             ...(options.sandbox?.initialProps ?? {}),
             __SVADMIN_MICRO_APP_NAME__: name,
@@ -723,10 +515,7 @@ export async function mountRemoteMicroApp(
       const code = script.code ?? (script.src ? await fetchScriptText(script.src, options) : '');
       if (!code.trim()) continue;
       const moduleObj: { exports: Record<string, unknown> } = { exports: {} };
-      const runner = new Function('window', 'self', 'globalThis', 'module', 'exports', code) as (
-        w: unknown, s: unknown, g: unknown, m: { exports: Record<string, unknown> }, e: Record<string, unknown>,
-      ) => unknown;
-      const result = runner.call(globalScope, globalScope, globalScope, globalScope, moduleObj, moduleObj.exports);
+      const result = executeScriptInSandbox(code, globalScope, moduleObj);
       mergeLifecycles(lifecycles, moduleObj.exports);
       mergeLifecycles(lifecycles, result);
     }
@@ -748,7 +537,9 @@ export async function mountRemoteMicroApp(
     });
 
     if (lifecycles.bootstrap) await lifecycles.bootstrap(toCtx());
+    if (options.hooks?.beforeMount) await options.hooks.beforeMount(toCtx());
     if (lifecycles.mount) await lifecycles.mount(toCtx());
+    if (options.hooks?.afterMount) await options.hooks.afterMount(toCtx());
 
     let unmounted = false;
     return {
@@ -767,9 +558,11 @@ export async function mountRemoteMicroApp(
         if (unmounted) return;
         unmounted = true;
         try {
+          if (options.hooks?.beforeUnmount) await options.hooks.beforeUnmount(toCtx());
           if (lifecycles.unmount) await lifecycles.unmount(toCtx());
         } finally {
           cleanupDomAndSandbox();
+          if (options.hooks?.afterUnmount) await options.hooks.afterUnmount(toCtx());
         }
       },
     };

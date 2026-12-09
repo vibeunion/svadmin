@@ -1,6 +1,13 @@
 <script lang="ts">
   import { chartMessages } from './chart-i18n.js';
-  import { exportChartAsCSV, exportChartAsPNG, exportChartAsSVG, findChartSvg } from './chart-export.js';
+  import {
+    exportChartAsCSV,
+    exportChartAsPDF,
+    exportChartAsPNG,
+    exportChartAsSVG,
+    exportChartAsXLSX,
+    findChartSvg,
+  } from './chart-export.js';
 
   interface Props {
     container?: HTMLElement | null | undefined;
@@ -8,6 +15,7 @@
     rows?: readonly (readonly (string | number | null | undefined)[])[] | undefined;
     filename?: string | undefined;
     locale?: string | undefined;
+    showExportButtons?: boolean | undefined;
     showDataTableToggle?: boolean | undefined;
     dataTableOpen?: boolean | undefined;
     onToggleDataTable?: ((next: boolean) => void) | undefined;
@@ -20,6 +28,7 @@
     rows = [],
     filename = 'chart',
     locale,
+    showExportButtons = true,
     showDataTableToggle = false,
     dataTableOpen = false,
     onToggleDataTable,
@@ -49,34 +58,60 @@
   function handleCsv(): void {
     exportChartAsCSV(columns, rows, `${filename}.csv`);
   }
+
+  function handleXlsx(): void {
+    exportChartAsXLSX(columns, rows, `${filename}.xlsx`);
+  }
+
+  function handlePdf(): void {
+    exportChartAsPDF(columns, rows, `${filename}.pdf`, filename);
+  }
 </script>
 
 <div class="inline-flex flex-wrap items-center gap-1 text-[11px]" data-chart-export-toolbar>
-  <button
-    type="button"
-    data-chart-export="png"
-    class="rounded border border-border bg-card px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-    onclick={handlePng}
-  >
-    {msg.exportPng}
-  </button>
-  <button
-    type="button"
-    data-chart-export="svg"
-    class="rounded border border-border bg-card px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-    onclick={handleSvg}
-  >
-    {msg.exportSvg}
-  </button>
-  {#if rows.length > 0}
+  {#if showExportButtons}
     <button
       type="button"
-      data-chart-export="csv"
+      data-chart-export="png"
       class="rounded border border-border bg-card px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-      onclick={handleCsv}
+      onclick={handlePng}
     >
-      {msg.exportCsv}
+      {msg.exportPng}
     </button>
+    <button
+      type="button"
+      data-chart-export="svg"
+      class="rounded border border-border bg-card px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      onclick={handleSvg}
+    >
+      {msg.exportSvg}
+    </button>
+    {#if rows.length > 0}
+      <button
+        type="button"
+        data-chart-export="csv"
+        class="rounded border border-border bg-card px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        onclick={handleCsv}
+      >
+        {msg.exportCsv}
+      </button>
+      <button
+        type="button"
+        data-chart-export="xlsx"
+        class="rounded border border-border bg-card px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        onclick={handleXlsx}
+      >
+        XLSX
+      </button>
+      <button
+        type="button"
+        data-chart-export="pdf"
+        class="rounded border border-border bg-card px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        onclick={handlePdf}
+      >
+        PDF
+      </button>
+    {/if}
   {/if}
   {#if showDataTableToggle && onToggleDataTable && rows.length > 0}
     <button

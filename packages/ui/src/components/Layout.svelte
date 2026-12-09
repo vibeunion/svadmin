@@ -46,6 +46,8 @@
     provideShellVisibility,
     type LayoutProps,
   } from './layout-nav-helpers.svelte.js';
+  import type { Tenant } from '../types.js';
+  import type { WorkspaceTabStateAdapter } from './workspace-tab-state.js';
   import type { NotificationItem } from './NotificationCenter.svelte';
   import { useOptionalNotificationInbox } from './notification-inbox.svelte.js';
 
@@ -79,6 +81,9 @@
   const getAppFooterModule = createOnceModuleLoader(() => import('./AppFooter.svelte'));
   const getOverflowListModule = createOnceModuleLoader(() => import('./OverflowList.svelte'));
   const getThemeSettingsDrawerModule = createOnceModuleLoader(() => import('./ThemeSettingsDrawer.svelte'));
+  let themeSettingsOpen = $state(false);
+  let themeSettingsLoaded = $state(false);
+  let activeTabStateAdapter = $state<WorkspaceTabStateAdapter | undefined>(undefined);
   let mobileDrawerLoaded = $state(false);
   $effect(() => {
     if (mobileMenuOpen && !mobileDrawerLoaded) {
@@ -111,8 +116,15 @@
     navigation: navigationProp, navTheme, contentWidth: contentWidthProp,
     flushHeader = false, persistTabs, canOpenTab, activeTabPath,
     showSettingsTrigger = false, showSidebarFooterControls = false,
+    tenants, currentTenantId, onTenantSwitch, tenantPlacement = 'auto', devtoolsEnabled = true,
     onUserClick, class: className = '',
-  }: LayoutProps = $props();
+  }: LayoutProps & {
+    tenants?: Tenant[] | undefined;
+    currentTenantId?: string | undefined;
+    onTenantSwitch?: ((tenantId: string) => void) | undefined;
+    tenantPlacement?: 'sidebar' | 'header' | 'auto' | undefined;
+    devtoolsEnabled?: boolean | undefined;
+  } = $props();
   const resolvedViewportPath = $derived(activePath ?? getPath());
   let lastObservedRoutePath = untrack(() => activePath ?? getPath());
   $effect(() => {
@@ -138,6 +150,10 @@
   const isRootSwitchedMode = $derived(navigation === 'mix' || navigation === 'split');
   const showSidebar = $derived(effectiveShowMenu && navigation !== 'top');
   const showTopNavigation = $derived(effectiveShowMenu && (navigation === 'top' || navigation === 'mix'));
+  const isMixWithHeader = $derived(navigation === 'mix' && effectiveShowHeader && headerRender !== false);
+  const devToolsExtraProps = $derived<Record<string, boolean>>(
+    devtoolsEnabled !== undefined ? { enabled: devtoolsEnabled } : {},
+  );
 
   // 未提供自定义 menu 时，从已注册资源自动派生导航模型以支撑 top / mix / split 模式。
   const derivedResourceMenu = $derived(deriveResourceMenuItems(adminContext.resources, i18n.t('common.home')));
@@ -242,6 +258,20 @@
     }
   }
 
+  const resolvedTenants = $derived(
+    tenants ?? (Array.isArray(adminContext.tenant?.meta?.['tenants']) ? (adminContext.tenant.meta['tenants'] as Tenant[]) : undefined),
+  );
+  const resolvedTenantId = $derived(
+    currentTenantId ?? (adminContext.tenant?.tenantId !== undefined ? String(adminContext.tenant.tenantId) : undefined),
+  );
+  const showTenantInHeader = $derived(
+    Boolean(resolvedTenants?.length)
+      && effectiveShowHeader
+      && headerRender !== false
+      && (tenantPlacement === 'header' || (tenantPlacement === 'auto' && (!showSidebar || isMixWithHeader))),
+  );
+  const showTenantInSidebar = $derived(Boolean(resolvedTenants?.length) && !showTenantInHeader);
+
   const sidebarProps = $derived({
     identity,
     title,
@@ -257,6 +287,9 @@
       subMenuItemRender,
       menuWidth: siderWidth,
       onUserClick,
+      tenants: showTenantInSidebar ? resolvedTenants : undefined,
+      currentTenantId: showTenantInSidebar ? resolvedTenantId : undefined,
+      onTenantSwitch: showTenantInSidebar ? onTenantSwitch : undefined,
     }),
     routeMode,
     searchable: effectiveSearchableSidebar,
@@ -354,11 +387,12 @@
         {unfixedLayout}
         {flushHeader}
         activePath={resolvedViewportPath}
-        {...(tabsEnabled ? { activePaths: openTabPaths } : {})}
+        {...(tabsEnabled && openTabPaths.length > 0 ? { activePaths: openTabPaths } : {})}
         refreshEpochs={tabRefreshEpoch}
         maxCached={maxKeepAliveTabs}
         pageTransition={prefs.pageTransition && prefs.motion !== 'reduced'}
         pageTransitionPreset={effectivePageTransitionPreset}
+        tabStateAdapter={activeTabStateAdapter}
         {renderRoute}
       >
         {@render children()}
@@ -421,13 +455,13 @@
       </div>
     </div>
   </div>
-  {#if DEV}
+  {#if DEV && devtoolsEnabled !== false}
     <div class="hidden" aria-hidden="true">
       {#await getDevToolsModule()}
         <button type="button" aria-label={i18n.t('devtools.title')}></button>
       {:then devToolsModule}
         {#if devToolsModule}
-          <devToolsModule.default docked />
+          <devToolsModule.default docked {...devToolsExtraProps} />
         {/if}
       {/await}
     </div>
@@ -444,60 +478,90 @@
   >
     {@render viewportRegion()}
   </div>
-  {#if DEV}
+  {#if DEV && devtoolsEnabled !== false}
     {#await getDevToolsModule()}
       <span class="hidden" aria-hidden="true"></span>
     {:then devToolsModule}
       {#if devToolsModule}
-        <devToolsModule.default />
+        <devToolsModule.default {...devToolsExtraProps} />
       {/if}
     {/await}
   {/if}
 {:else}
-  <div
-    data-svadmin-layout-scope={layoutScope}
-    data-svadmin-layout
-    data-svadmin-layout-state="ready"
-    data-svadmin-navigation={navigation}
-    data-svadmin-navigation-theme={effectiveNavigationTheme}
-    data-svadmin-content-width={effectiveContentWidth}
-    data-svadmin-fixed-header={effectiveFixedHeader ? 'true' : 'false'}
-    data-svadmin-fix-siderbar={effectiveFixSiderbar ? 'true' : 'false'}
-    data-svadmin-layout-maximized={maximized ? 'true' : undefined}
-    style:--svadmin-sidebar-width={layoutSidebarWidth}
-    style:--svadmin-custom-menu-width="{effectiveMenuWidth}px"
-    aria-busy="false"
-    class={cn('relative flex bg-background', unfixedLayout ? 'min-h-screen' : 'h-screen', className)}
-    in:fade={{ duration: 200, delay: 50 }}
-  >
-    {#if bgLayoutImgList && bgLayoutImgList.length > 0}
-      <div class="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none" aria-hidden="true" data-svadmin-bg-layout-imgs>
-        {#each bgLayoutImgList as bgImg, idx (bgImg.src + idx)}
-          <img
-            src={bgImg.src}
-            alt=""
-            loading="lazy"
-            class="absolute"
-            style:left={formatBgImgLength(bgImg.left)}
-            style:right={formatBgImgLength(bgImg.right)}
-            style:top={formatBgImgLength(bgImg.top)}
-            style:bottom={formatBgImgLength(bgImg.bottom)}
-            style:width={formatBgImgLength(bgImg.width)}
-            style:height={formatBgImgLength(bgImg.height)}
-            style:opacity={bgImg.opacity}
-          />
-        {/each}
-      </div>
+  {#snippet topNavBlock(inline: boolean)}
+    <LayoutTopNav
+      items={topLevelMenu}
+      {navigation}
+      {title}
+      {inline}
+      {activeMixRoot}
+      {activeParentKeys}
+      {...definedOptions({ maxTopNavItems, menuItemRender, subMenuItemRender })}
+      {formatMenuHref}
+      onSelectRoot={(item) => { selectedRootKey = item.name; }}
+      loadOverflowList={getOverflowListModule}
+    />
+  {/snippet}
+  {#snippet inlineTopNav()}
+    {@render topNavBlock(true)}
+  {/snippet}
+  {#snippet layoutHeader()}
+    {#if effectiveShowHeader && headerRender !== false}
+      {#if typeof headerRender === 'function'}
+        {@render headerRender({ title, collapsed })}
+      {:else}
+        <Header
+          {title}
+          {...definedOptions({
+            siteUrl,
+            menu: rawResolvedMenuSource,
+            onlock, headerTitleRender, headerContentRender, avatarProps, breadcrumbRender,
+            appList, appListTitle,
+            notificationItems: notifications, notificationUnreadCount,
+            notificationHasMore, notificationLoadingMore, onnotificationloadmore,
+            onnotificationread, onnotificationreadall, onnotificationopen,
+            topNavigation: showTopNavigation && (navigation === 'top' || navigation === 'mix') ? inlineTopNav : undefined,
+            tenants: showTenantInHeader ? resolvedTenants : undefined,
+            currentTenantId: showTenantInHeader ? resolvedTenantId : undefined,
+            onTenantSwitch: showTenantInHeader ? onTenantSwitch : undefined,
+          })}
+          fixedHeader={effectiveFixedHeader}
+          showBrand={!showSidebar || isMixWithHeader}
+          brandHref={formatMenuHref('/')}
+          {showFullscreen}
+          showBreadcrumbs={showBreadcrumbs && prefs.showBreadcrumbs && !(showTopNavigation && (navigation === 'top' || navigation === 'mix'))}
+          {showThemeSettings}
+          {showLock}
+          {showSearch}
+          {showThemeToggle}
+          {identity}
+          onLogout={handleLogout}
+          onNavigate={(targetPath) => { void adminContext.navigate(targetPath); }}
+          onSearchClick={() => { commandOpen = true; }}
+          onThemeSettingsClick={() => { themeSettingsLoaded = true; themeSettingsOpen = true; }}
+        >
+          {#snippet children()}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              class="md:hidden gap-1.5 px-2.5"
+              aria-label={i18n.t('common.menu')}
+              onclick={() => { mobileMenuOpen = true; }}
+            >
+              <Menu class="h-5 w-5" />
+              <span class="text-xs">{i18n.t('common.menu')}</span>
+            </Button>
+          {/snippet}
+          {#snippet rightActions()}
+            {#if effectiveHeaderActions}{@render effectiveHeaderActions()}{/if}
+            {#if taskProvider && TaskQueueComponent}<TaskQueueComponent {taskProvider} />{/if}
+          {/snippet}
+        </Header>
+      {/if}
     {/if}
-    <button
-      type="button"
-      data-svadmin-skip-link={mainContentId}
-      class="absolute start-3 top-3 z-[100] -translate-y-16 rounded-md border border-border bg-background px-3 py-2 text-sm font-medium text-foreground shadow-sm transition-transform focus:translate-y-0 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-      onclick={focusMainContent}
-    >
-      {i18n.t('common.skipToMainContent')}
-    </button>
-
+  {/snippet}
+  {#snippet layoutBodyColumns()}
     {#if isSplit}
       <div class="svadmin-layout__split-rail hidden md:flex fixed inset-y-0 start-0 z-30">
         {#await getSplitRailModule() then splitRailModule}
@@ -515,14 +579,12 @@
       </div>
     {/if}
 
-    <!-- Desktop sidebar -->
     {#if showSidebar}
       <div class="svadmin-layout__desktop-sidebar">
-        <Sidebar {collapsed} {...sidebarProps} onToggle={handleSidebarCollapseToggle} />
+        <Sidebar {collapsed} {...sidebarProps} showBrand={!isMixWithHeader} offsetTop={isMixWithHeader} onToggle={handleSidebarCollapseToggle} />
       </div>
     {/if}
 
-    <!-- Mobile sidebar via Sheet -->
     {#if mobileMenuOpen || mobileDrawerLoaded}
       {#await getSheetModule() then Sheet}
         <Sheet.Root
@@ -552,84 +614,11 @@
       class:sidebar-content-collapsed={showSidebar && collapsed}
       class:svadmin-sidebar-split-offset={isSplit}
     >
-      {#snippet topNavBlock(inline: boolean)}
-        <LayoutTopNav
-          items={topLevelMenu}
-          {navigation}
-          {title}
-          {inline}
-          {activeMixRoot}
-          {activeParentKeys}
-          {...definedOptions({ maxTopNavItems, menuItemRender, subMenuItemRender })}
-          {formatMenuHref}
-          onSelectRoot={(item) => { selectedRootKey = item.name; }}
-          loadOverflowList={getOverflowListModule}
-        />
-      {/snippet}
-      {#snippet inlineTopNav()}
-        {@render topNavBlock(true)}
-      {/snippet}
-
-      <!-- Header with mobile hamburger -->
-      {#if effectiveShowHeader && headerRender !== false}
-      {#if typeof headerRender === 'function'}
-        {@render headerRender({ title, collapsed })}
-      {:else}
-      <Header
-        {title}
-        {...definedOptions({
-          siteUrl,
-          menu: rawResolvedMenuSource,
-          onlock, headerTitleRender, headerContentRender, avatarProps, breadcrumbRender,
-          appList, appListTitle,
-          notificationItems: notifications, notificationUnreadCount,
-          notificationHasMore, notificationLoadingMore, onnotificationloadmore,
-          onnotificationread, onnotificationreadall, onnotificationopen,
-          topNavigation: showTopNavigation && navigation === 'top' ? inlineTopNav : undefined,
-        })}
-        fixedHeader={effectiveFixedHeader}
-        showBrand={!showSidebar}
-        brandHref={formatMenuHref('/')}
-        {showFullscreen}
-        showBreadcrumbs={showBreadcrumbs && prefs.showBreadcrumbs && !(showTopNavigation && navigation === 'top')}
-        {showThemeSettings}
-        {showLock}
-        {showSearch}
-        {showThemeToggle}
-        {identity}
-        onLogout={handleLogout}
-        onNavigate={(targetPath) => { void adminContext.navigate(targetPath); }}
-        onSearchClick={() => { commandOpen = true; }}
-      >
-        {#snippet children()}
-          <!-- Mobile hamburger -->
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            class="md:hidden gap-1.5 px-2.5"
-            aria-label={i18n.t('common.menu')}
-            onclick={() => { mobileMenuOpen = true; }}
-          >
-            <Menu class="h-5 w-5" />
-            <span class="text-xs">{i18n.t('common.menu')}</span>
-          </Button>
-        {/snippet}
-        {#snippet rightActions()}
-          {#if effectiveHeaderActions}
-            {@render effectiveHeaderActions()}
-          {/if}
-          {#if taskProvider}
-            {#if TaskQueueComponent}
-              <TaskQueueComponent {taskProvider} />
-            {/if}
-          {/if}
-        {/snippet}
-      </Header>
-      {/if}
+      {#if !isMixWithHeader}
+        {@render layoutHeader()}
       {/if}
 
-      {#if showTopNavigation && (navigation === 'mix' || !effectiveShowHeader)}
+      {#if showTopNavigation && (!effectiveShowHeader || headerRender === false)}
         {@render topNavBlock(false)}
       {/if}
 
@@ -641,6 +630,8 @@
             {pageRoutes}
             maxTabs={maxKeepAliveTabs}
             {maximized}
+            scrollManagedExternally={keepAlive}
+            onAdapterReady={(adapter) => { activeTabStateAdapter = adapter; }}
             {...definedOptions({ tabStorageKey, tabStorage, persistTabs, canOpenTab })}
             {...(beforeTabClose ? { beforeClose: beforeTabClose } : {})}
             onToggleMaximize={() => { maximized = !maximized; }}
@@ -670,23 +661,76 @@
               <appFooterModule.default copyright={`© ${new Date().getFullYear()} ${title}`} class="flex-1 border-0 bg-transparent p-0" />
             {/await}
           {/if}
-          {#if DEV}
+          {#if DEV && devtoolsEnabled !== false}
             {#await getDevToolsModule() then devToolsModule}
               {#if devToolsModule}
-                <devToolsModule.default docked />
+                <devToolsModule.default docked {...devToolsExtraProps} />
               {/if}
             {/await}
           {/if}
           {@render aiAssistant?.({ docked: true, scope: chatScope, ownerScope: layoutScope })}
         </footer>
-      {:else if DEV}
+      {:else if DEV && devtoolsEnabled !== false}
         {#await getDevToolsModule() then devToolsModule}
           {#if devToolsModule}
-            <devToolsModule.default />
+            <devToolsModule.default {...devToolsExtraProps} />
           {/if}
         {/await}
       {/if}
     </div>
+  {/snippet}
+  <div
+    data-svadmin-layout-scope={layoutScope}
+    data-svadmin-layout
+    data-svadmin-layout-state="ready"
+    data-svadmin-navigation={navigation}
+    data-svadmin-navigation-theme={effectiveNavigationTheme}
+    data-svadmin-content-width={effectiveContentWidth}
+    data-svadmin-fixed-header={effectiveFixedHeader ? 'true' : 'false'}
+    data-svadmin-fix-siderbar={effectiveFixSiderbar ? 'true' : 'false'}
+    data-svadmin-layout-maximized={maximized ? 'true' : undefined}
+    style:--svadmin-sidebar-width={layoutSidebarWidth}
+    style:--svadmin-custom-menu-width="{effectiveMenuWidth}px"
+    aria-busy="false"
+    class={cn('relative flex bg-background', isMixWithHeader && 'flex-col', unfixedLayout ? 'min-h-screen' : 'h-screen', className)}
+    in:fade={{ duration: 200, delay: 50 }}
+  >
+    {#if bgLayoutImgList && bgLayoutImgList.length > 0}
+      <div class="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none" aria-hidden="true" data-svadmin-bg-layout-imgs>
+        {#each bgLayoutImgList as bgImg, idx (bgImg.src + idx)}
+          <img
+            src={bgImg.src}
+            alt=""
+            loading="lazy"
+            class="absolute"
+            style:inset-inline-start={formatBgImgLength(bgImg.left)}
+            style:inset-inline-end={formatBgImgLength(bgImg.right)}
+            style:inset-block-start={formatBgImgLength(bgImg.top)}
+            style:inset-block-end={formatBgImgLength(bgImg.bottom)}
+            style:width={formatBgImgLength(bgImg.width)}
+            style:height={formatBgImgLength(bgImg.height)}
+            style:opacity={bgImg.opacity}
+          />
+        {/each}
+      </div>
+    {/if}
+    <button
+      type="button"
+      data-svadmin-skip-link={mainContentId}
+      class="absolute start-3 top-3 z-[100] -translate-y-16 rounded-md border border-border bg-background px-3 py-2 text-sm font-medium text-foreground shadow-sm transition-transform focus:translate-y-0 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+      onclick={focusMainContent}
+    >
+      {i18n.t('common.skipToMainContent')}
+    </button>
+
+    {#if isMixWithHeader}
+      {@render layoutHeader()}
+      <div class={cn('relative flex flex-1 min-w-0', !unfixedLayout && 'min-h-0')}>
+        {@render layoutBodyColumns()}
+      </div>
+    {:else}
+      {@render layoutBodyColumns()}
+    {/if}
   </div>
   {#await getCommandPaletteModule() then commandPaletteModule}
     <commandPaletteModule.default
@@ -697,9 +741,9 @@
       {...definedOptions({ "onAskAI": aiAssistant ? handleAskAI : undefined })}
     />
   {/await}
-  {#if showSettingsTrigger}
+  {#if showSettingsTrigger || themeSettingsOpen || themeSettingsLoaded}
     {#await getThemeSettingsDrawerModule() then themeDrawerModule}
-      <themeDrawerModule.default showTrigger={false} showSettingsTrigger={true} />
+      <themeDrawerModule.default bind:open={themeSettingsOpen} showTrigger={false} {showSettingsTrigger} />
     {/await}
   {/if}
   {#if shortcutsOpen || shortcutsLoaded}
@@ -735,19 +779,9 @@
     }
     [data-svadmin-layout][data-svadmin-fix-siderbar='true'] [data-svadmin-content-expanded='true'] {
       margin-inline-start: var(--svadmin-custom-menu-width, 240px);
-      margin-left: var(--svadmin-custom-menu-width, 240px);
     }
     [data-svadmin-layout][data-svadmin-fix-siderbar='true'][data-svadmin-navigation='split'] [data-svadmin-content-expanded='true'] {
       margin-inline-start: calc(var(--svadmin-custom-menu-width, 240px) + 4rem);
-      margin-left: calc(var(--svadmin-custom-menu-width, 240px) + 4rem);
-    }
-    :global([dir='rtl']) [data-svadmin-layout][data-svadmin-fix-siderbar='true'] [data-svadmin-content-expanded='true'] {
-      margin-left: 0;
-      margin-right: var(--svadmin-custom-menu-width, 240px);
-    }
-    :global([dir='rtl']) [data-svadmin-layout][data-svadmin-fix-siderbar='true'][data-svadmin-navigation='split'] [data-svadmin-content-expanded='true'] {
-      margin-left: 0;
-      margin-right: calc(var(--svadmin-custom-menu-width, 240px) + 4rem);
     }
   }
   :global([data-svadmin-layout][data-svadmin-content-width='fluid']) :global([data-svadmin-main] > div) { max-width: none; }

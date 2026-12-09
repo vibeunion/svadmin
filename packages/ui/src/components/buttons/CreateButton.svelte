@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { getResource, useNavigation, useCan, useTranslation } from '@svadmin/core';
+  import { getResource, useAccess, useNavigation, useCan, useTranslation } from '@svadmin/core';
   import { Button } from '../ui/button/index.js';
   import { Plus } from '@lucide/svelte';
-  import type { ButtonAccessControl } from './access-control';
+  import { isActionAllowedBySyncAccess, type ButtonAccessControl } from './access-control';
 
   const i18n = useTranslation();
 
@@ -24,6 +24,7 @@
   } = $props();
 
   const nav = useNavigation();
+  const syncAccess = useAccess();
   const resourceDefinition = $derived.by(() => {
     try {
       return getResource(resource);
@@ -31,15 +32,17 @@
       return null;
     }
   });
+  const syncAllowed = $derived(isActionAllowedBySyncAccess(syncAccess, resource, 'create', accessControl?.accessKey));
   const can = useCan(() => ({
     resource,
     action: 'create',
     params: accessControl?.params,
     meta: accessControl?.meta,
-    queryOptions: { enabled: accessControl?.enabled ?? true }
+    queryOptions: { enabled: (accessControl?.enabled ?? true) && syncAllowed }
   }));
+  const policyAllowed = $derived(syncAllowed && can.allowed);
   const displayText = $derived(label ?? i18n.t('common.create'));
-  const hidden = $derived(resourceDefinition?.canCreate === false || (accessControl?.hideIfUnauthorized && !can.allowed));
+  const hidden = $derived(resourceDefinition?.canCreate === false || (accessControl?.hideIfUnauthorized && !policyAllowed));
 </script>
 
 {#if !hidden}
@@ -48,7 +51,7 @@
     size={hideText ? 'icon' : 'default'}
     class={className}
     aria-label={hideText ? displayText : undefined}
-    disabled={!can.allowed}
+    disabled={!policyAllowed}
     onclick={() => nav.create(resource)}
   >
     <Plus class="h-4 w-4" />

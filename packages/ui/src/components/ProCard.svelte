@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getContext, hasContext, setContext, untrack, type Snippet } from 'svelte';
-  import { ChevronRight, HelpCircle, Loader2, X } from '@lucide/svelte';
+  import { ChevronRight, HelpCircle, Loader2, Plus, X } from '@lucide/svelte';
   import { cn } from '../utils.js';
   import { resolveIcon } from '../icons.js';
   import { useTranslation } from '@svadmin/core/i18n';
@@ -30,8 +30,9 @@
     activeKey?: string | undefined;
     defaultActiveKey?: string | undefined;
     onChange?: ((key: string) => void) | undefined;
-    onEdit?: ((targetKey: string, action: 'add' | 'remove') => void) | undefined;
-    type?: 'line' | 'card' | undefined;
+    onEdit?: ((targetKey: string | undefined, action: 'add' | 'remove') => void) | undefined;
+    type?: 'line' | 'card' | 'editable-card' | undefined;
+    hideAdd?: boolean | undefined;
     destroyInactiveTabPane?: boolean | undefined;
   }
 
@@ -204,7 +205,8 @@
 
   const explicitTabItems = $derived<ProCardTab[]>(Array.isArray(tabs) ? tabs : (tabs?.items ?? []));
   const tabItems = $derived<ProCardTab[]>(explicitTabItems.length > 0 ? explicitTabItems : registeredTabs);
-  const resolvedTabsType = $derived<'line' | 'card'>((!Array.isArray(tabs) && tabs?.type) ? tabs.type : tabsType);
+  const resolvedTabsType = $derived<'line' | 'card'>((!Array.isArray(tabs) && tabs?.type) ? (tabs.type === 'editable-card' ? 'card' : tabs.type) : tabsType);
+  const canAddTabs = $derived(!Array.isArray(tabs) && Boolean(tabs?.onEdit) && !tabs?.hideAdd);
   const controlledTabKey = $derived(activeTabKey !== undefined ? activeTabKey : (!Array.isArray(tabs) ? tabs?.activeKey : undefined));
 
   let internalActiveTab = $state(untrack(() => activeTabKey ?? (!Array.isArray(tabs) ? (tabs?.activeKey ?? tabs?.defaultActiveKey ?? tabs?.items?.[0]?.key) : tabs?.[0]?.key)));
@@ -236,7 +238,7 @@
   }
 
   const hasHeader = $derived(
-    Boolean(title || subTitle || tooltip || extra || collapsible || (tabItems.length > 0 && tabPosition === 'top'))
+    Boolean(title || subTitle || tooltip || extra || collapsible || ((tabItems.length > 0 || canAddTabs) && tabPosition === 'top'))
   );
 
   const isScalarColSpan = $derived(typeof colSpan === 'number' || typeof colSpan === 'string');
@@ -244,17 +246,31 @@
   const responsiveColSpanCss = $derived.by(() => {
     if (colSpan === undefined || isScalarColSpan) return '';
     const bp = colSpan as ProCardColSpanBreakpoints;
-    const formatBp = (val: number | string | undefined): string | undefined => {
+    const formatGridBp = (val: number | string | undefined): string | undefined => {
       if (val === undefined) return undefined;
       if (typeof val === 'number') return `span ${Math.max(1, Math.min(24, val))} / span ${Math.max(1, Math.min(24, val))}`;
       return undefined;
     };
-    const xs = formatBp(bp.xs);
-    const sm = formatBp(bp.sm) ?? xs;
-    const md = formatBp(bp.md) ?? sm;
-    const lg = formatBp(bp.lg) ?? md;
-    const xl = formatBp(bp.xl) ?? lg;
-    const xxl = formatBp(bp.xxl) ?? xl;
+    const formatFlexBp = (val: number | string | undefined): string | undefined => {
+      if (val === undefined) return undefined;
+      if (typeof val === 'number') {
+        const clamped = Math.max(1, Math.min(24, val));
+        return `${Math.round((clamped / 24) * 10000) / 100}%`;
+      }
+      return val;
+    };
+    const xs = formatGridBp(bp.xs);
+    const sm = formatGridBp(bp.sm) ?? xs;
+    const md = formatGridBp(bp.md) ?? sm;
+    const lg = formatGridBp(bp.lg) ?? md;
+    const xl = formatGridBp(bp.xl) ?? lg;
+    const xxl = formatGridBp(bp.xxl) ?? xl;
+    const fxs = formatFlexBp(bp.xs);
+    const fsm = formatFlexBp(bp.sm) ?? fxs;
+    const fmd = formatFlexBp(bp.md) ?? fsm;
+    const flg = formatFlexBp(bp.lg) ?? fmd;
+    const fxl = formatFlexBp(bp.xl) ?? flg;
+    const fxxl = formatFlexBp(bp.xxl) ?? fxl;
     return [
       xs ? `--procard-col-xs:${xs}` : '',
       sm ? `--procard-col-sm:${sm}` : '',
@@ -262,6 +278,12 @@
       lg ? `--procard-col-lg:${lg}` : '',
       xl ? `--procard-col-xl:${xl}` : '',
       xxl ? `--procard-col-xxl:${xxl}` : '',
+      fxs ? `--procard-flex-xs:${fxs}` : '',
+      fsm ? `--procard-flex-sm:${fsm}` : '',
+      fmd ? `--procard-flex-md:${fmd}` : '',
+      flg ? `--procard-flex-lg:${flg}` : '',
+      fxl ? `--procard-flex-xl:${fxl}` : '',
+      fxxl ? `--procard-flex-xxl:${fxxl}` : '',
     ].filter(Boolean).join(';');
   });
 
@@ -364,6 +386,20 @@
         {/if}
       </span>
     {/each}
+    {#if canAddTabs}
+      <button
+        type="button"
+        data-procard-tab-add
+        aria-label={componentText(i18n, hasComponentConfig() ? config.locale : i18n.locale, 'tabs.add', config.localeMessages)}
+        class="ms-1 inline-flex size-6 shrink-0 items-center justify-center rounded-[2px] border border-border/60 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        onclick={(e) => {
+          e.stopPropagation();
+          if (!Array.isArray(tabs)) tabs?.onEdit?.(undefined, 'add');
+        }}
+      >
+        <Plus class="size-3.5" aria-hidden="true" />
+      </button>
+    {/if}
   </div>
 {/snippet}
 
@@ -379,6 +415,7 @@
   data-size={size}
   data-col-span={resolvedColSpan === undefined ? undefined : String(resolvedColSpan)}
   data-responsive-span={!isScalarColSpan && colSpan !== undefined ? 'true' : undefined}
+  data-parent-split={parentSplit}
   data-direction={direction}
   {...restProps}
   role={(restProps['role'] as string | undefined) ?? (isClickable ? 'button' : undefined)}
@@ -504,7 +541,7 @@
 
       <!-- Tabs or Extra Section -->
       <div class="flex items-center flex-wrap gap-2 max-w-full min-w-0">
-        {#if tabItems.length > 0 && tabPosition === 'top'}
+        {#if (tabItems.length > 0 || canAddTabs) && tabPosition === 'top'}
           {@render proCardTabStrip()}
         {/if}
 
@@ -533,7 +570,7 @@
         class={cn(
           'flex-1 min-w-0',
           ghost ? '' : (size === 'small' ? 'p-3' : 'p-4'),
-          split === 'vertical' && 'flex flex-row divide-x divide-border',
+          split === 'vertical' && cn('flex flex-row divide-x divide-border', wrap && 'flex-wrap'),
           split === 'horizontal' && 'flex flex-col divide-y divide-border',
           layout === 'center' && 'flex flex-col items-center justify-center text-center',
           direction === 'row' && !split && layout !== 'center' && 'grid grid-cols-24',
@@ -569,19 +606,43 @@
   .svadmin-procard-responsive-span {
     grid-column: var(--procard-col-xs, span 24 / span 24);
   }
+  .svadmin-procard-responsive-span[data-parent-split='vertical'] {
+    flex: 0 0 var(--procard-flex-xs, 100%);
+    max-width: var(--procard-flex-xs, 100%);
+  }
   @media (min-width: 40rem) {
     .svadmin-procard-responsive-span { grid-column: var(--procard-col-sm, var(--procard-col-xs, span 24 / span 24)); }
+    .svadmin-procard-responsive-span[data-parent-split='vertical'] {
+      flex: 0 0 var(--procard-flex-sm, var(--procard-flex-xs, 100%));
+      max-width: var(--procard-flex-sm, var(--procard-flex-xs, 100%));
+    }
   }
   @media (min-width: 48rem) {
     .svadmin-procard-responsive-span { grid-column: var(--procard-col-md, var(--procard-col-sm, span 24 / span 24)); }
+    .svadmin-procard-responsive-span[data-parent-split='vertical'] {
+      flex: 0 0 var(--procard-flex-md, var(--procard-flex-sm, var(--procard-flex-xs, 100%)));
+      max-width: var(--procard-flex-md, var(--procard-flex-sm, var(--procard-flex-xs, 100%)));
+    }
   }
   @media (min-width: 64rem) {
     .svadmin-procard-responsive-span { grid-column: var(--procard-col-lg, var(--procard-col-md, span 24 / span 24)); }
+    .svadmin-procard-responsive-span[data-parent-split='vertical'] {
+      flex: 0 0 var(--procard-flex-lg, var(--procard-flex-md, var(--procard-flex-sm, 100%)));
+      max-width: var(--procard-flex-lg, var(--procard-flex-md, var(--procard-flex-sm, 100%)));
+    }
   }
   @media (min-width: 80rem) {
     .svadmin-procard-responsive-span { grid-column: var(--procard-col-xl, var(--procard-col-lg, span 24 / span 24)); }
+    .svadmin-procard-responsive-span[data-parent-split='vertical'] {
+      flex: 0 0 var(--procard-flex-xl, var(--procard-flex-lg, var(--procard-flex-md, 100%)));
+      max-width: var(--procard-flex-xl, var(--procard-flex-lg, var(--procard-flex-md, 100%)));
+    }
   }
   @media (min-width: 96rem) {
     .svadmin-procard-responsive-span { grid-column: var(--procard-col-xxl, var(--procard-col-xl, span 24 / span 24)); }
+    .svadmin-procard-responsive-span[data-parent-split='vertical'] {
+      flex: 0 0 var(--procard-flex-xxl, var(--procard-flex-xl, var(--procard-flex-lg, 100%)));
+      max-width: var(--procard-flex-xxl, var(--procard-flex-xl, var(--procard-flex-lg, 100%)));
+    }
   }
 </style>

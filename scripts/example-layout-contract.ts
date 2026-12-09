@@ -13,11 +13,11 @@ const requirements: Requirement[] = [
     return [
       { label: `${state} sidebar width binding`, className: `svadmin-sidebar-${state}`, property: 'width', value: 'var(--svadmin-sidebar-width)' },
       { label: `${state} sidebar width`, className: `svadmin-sidebar-${state}`, property: '--svadmin-sidebar-width', value },
-      { label: `${state} desktop content offset`, className, property: 'margin-left', value, viewport: 'desktop' },
-      { label: `${state} RTL left reset`, className, property: 'margin-left', value: '0', viewport: 'desktop', rtl: true },
-      { label: `${state} RTL right offset`, className, property: 'margin-right', value, viewport: 'desktop', rtl: true },
+      { label: `${state} desktop content offset`, className, property: 'margin-inline-start', value, viewport: 'desktop' },
+      { label: `${state} RTL start offset`, className, property: 'margin-inline-start', value, viewport: 'desktop', rtl: true },
+      { label: `${state} RTL end reset`, className, property: 'margin-inline-end', value: '0', viewport: 'desktop', rtl: true },
       ...[className, `sidebar-content-${state}`].flatMap((mobileClass): Requirement[] =>
-        ['margin-left', 'margin-right'].map(property => ({
+        ['margin-inline-start', 'margin-inline-end'].map(property => ({
           label: `${mobileClass} mobile ${property}`, className: mobileClass, property, value: '0', viewport: 'mobile',
         }))),
     ];
@@ -60,6 +60,13 @@ export function assertExampleLayoutCss(css: string): void {
         if (node.type !== 'decl') continue;
         const value = node.value.trim().replace(/^0px$/, '0');
         if (node.prop === required.property && value === required.value && !node.important) found.add(required);
+        if (node.prop === 'margin-inline' && !node.important) {
+          const parts = value.split(/\s+/).map(v => v.replace(/^0px$/, '0'));
+          const inlineStart = parts[0];
+          const inlineEnd = parts[1] ?? parts[0];
+          if (required.property === 'margin-inline-start' && inlineStart === required.value) found.add(required);
+          if (required.property === 'margin-inline-end' && inlineEnd === required.value) found.add(required);
+        }
       }
     }
   });

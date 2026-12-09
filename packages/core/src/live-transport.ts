@@ -62,6 +62,8 @@ export interface ResolvedLiveReconnectConfig {
   jitter: boolean | number;
   heartbeatIntervalMs: number | undefined;
   headers: Record<string, string> | undefined;
+  maxOfflineQueue: number;
+  broadcastChannelName: string | undefined;
 }
 
 export function validateHeadersRecord(value: unknown, errorMessage: string): Record<string, string> | undefined {
@@ -91,6 +93,22 @@ function isValidRetryCount(value: unknown): value is number {
   return typeof value === 'number' && (value === Infinity || (Number.isSafeInteger(value) && value >= 0));
 }
 
+function isValidOfflineQueueSize(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= 10_000;
+}
+
+export function validateBroadcastChannelName(value: unknown, errorMessage: string): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string' || !value.trim()) throw new TypeError(errorMessage);
+  return value.trim();
+}
+
+export function validateOfflineQueueLimit(value: unknown, errorMessage: string): number | undefined {
+  if (value === undefined) return undefined;
+  if (!isValidOfflineQueueSize(value)) throw new TypeError(errorMessage);
+  return value;
+}
+
 export function parseLiveReconnectOptions(
   value: unknown,
   defaults: { maxRetries: number; baseDelayMs: number; maxDelayMs: number; jitter: boolean | number },
@@ -105,11 +123,14 @@ export function parseLiveReconnectOptions(
       jitter: defaults.jitter,
       heartbeatIntervalMs: undefined,
       headers: undefined,
+      maxOfflineQueue: 100,
+      broadcastChannelName: undefined,
     };
   }
   const input = readLiveOptions(value, [
     'enabled', 'retryCount', 'retryInterval', 'maxRetries',
     'baseDelayMs', 'maxDelayMs', 'jitter', 'heartbeatIntervalMs', 'headers',
+    'maxOfflineQueue', 'broadcastChannelName',
   ]);
   const enabled = input['enabled'] === undefined ? true : input['enabled'];
   if (typeof enabled !== 'boolean') throw new TypeError(errorMessage);
@@ -118,6 +139,7 @@ export function parseLiveReconnectOptions(
   const rawMaxDelay = input['maxDelayMs'] ?? defaults.maxDelayMs;
   const rawJitter = input['jitter'] ?? defaults.jitter;
   const rawHeartbeat = input['heartbeatIntervalMs'];
+  const rawOfflineQueue = input['maxOfflineQueue'] ?? 100;
   const validJitter = typeof rawJitter === 'boolean'
     || (typeof rawJitter === 'number' && Number.isFinite(rawJitter) && rawJitter >= 0 && rawJitter <= 1);
   if (
@@ -126,10 +148,12 @@ export function parseLiveReconnectOptions(
     || !isValidDelayInt(rawMaxDelay)
     || !validJitter
     || (rawHeartbeat !== undefined && !isValidDelayInt(rawHeartbeat))
+    || !isValidOfflineQueueSize(rawOfflineQueue)
   ) {
     throw new TypeError(errorMessage);
   }
   const headers = validateHeadersRecord(input['headers'], errorMessage);
+  const broadcastChannelName = validateBroadcastChannelName(input['broadcastChannelName'], errorMessage);
   return {
     enabled,
     maxRetries: enabled ? rawMaxRetries : 0,
@@ -138,6 +162,8 @@ export function parseLiveReconnectOptions(
     jitter: rawJitter,
     heartbeatIntervalMs: rawHeartbeat,
     headers,
+    maxOfflineQueue: rawOfflineQueue,
+    broadcastChannelName,
   };
 }
 
@@ -225,4 +251,83 @@ export function createLiveSubscribers() {
       }
     },
   };
+}
+
+/** 有界离线发布队列：断线期间缓存已校验事件，重连后按 FIFO 顺序自动冲刷。 */
+export function createLiveOfflineQueue(maxSize: number) {
+  const queue: LiveEvent[] = [];
+  return {
+    enqueue(event: LiveEvent): boolean {
+      if (maxSize <= 0) return false;
+      const checked = snapshotLiveEvent(event);
+      if (!checked) return false;
+      if (queue.length >= maxSize) queue.shift();
+      queue.push(checked);
+      return true;
+    },
+    drain(): LiveEvent[] {
+      if (queue.length === 0) return [];
+      return queue.splice(0, queue.length);
+    },
+    clear(): void {
+      queue.length = 0;
+    },
+    get size(): number {
+      return queue.length;
+    },
+  };
+}
+
+let nextRelaySenderSeq = 1;
+
+/** SSR 安全的跨标签页 BroadcastChannel 实时事件中继器。 */
+export function createLiveBroadcastRelay(
+  channelName: string | undefined,
+  onRemoteEvent: (event: LiveEvent) => void,
+) {
+  const senderId = `svadmin-live-${nextRelaySenderSeq++}`;
+  let channel: BroadcastChannel | null = null;
+
+  function open(): void {
+    if (!channelName || channel || typeof BroadcastChannel !== 'function') return;
+    try {
+      const bc = new BroadcastChannel(channelName);
+      bc.onmessage = (msgEvent: MessageEvent<unknown>) => {
+        const raw: unknown = msgEvent.data;
+        if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return;
+        const msgSender = Reflect.get(raw, 'senderId');
+        if (msgSender === senderId) return;
+        const checked = snapshotLiveEvent(Reflect.get(raw, 'event'));
+        if (checked) onRemoteEvent(checked);
+      };
+      channel = bc;
+    } catch {
+      channel = null;
+    }
+  }
+
+  function post(event: LiveEvent): void {
+    if (!channelName || typeof BroadcastChannel !== 'function') return;
+    if (!channel) open();
+    if (!channel) return;
+    const checked = snapshotLiveEvent(event);
+    if (!checked) return;
+    try {
+      channel.postMessage({ senderId, event: checked });
+    } catch {
+      // 忽略已关闭通道或跨上下文序列化异常
+    }
+  }
+
+  function close(): void {
+    if (!channel) return;
+    try {
+      channel.close();
+    } catch {
+      // 忽略关闭异常
+    }
+    channel = null;
+  }
+
+  return { open, post, close };
 }

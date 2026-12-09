@@ -28,6 +28,9 @@
     status?: 'wait' | 'process' | 'finish' | 'error';
     percent?: number;
     lineless?: boolean;
+    responsive?: boolean;
+    initial?: number;
+    progressDot?: Snippet<[{ index: number; status: 'wait' | 'process' | 'finish' | 'error'; title: string }]> | boolean | undefined;
     clickable?: boolean;
     changeable?: boolean;
     ariaLabel?: string | undefined;
@@ -47,6 +50,9 @@
     status = 'process',
     percent,
     lineless = false,
+    responsive = true,
+    initial = 0,
+    progressDot,
     clickable = false,
     changeable = false,
     ariaLabel,
@@ -101,6 +107,7 @@
   data-direction={direction}
   data-label-placement={labelPlacement}
   data-type={effectiveType}
+  data-responsive={responsive ? 'true' : 'false'}
   data-lineless={lineless ? 'true' : undefined}
   data-size={size}
   aria-label={stepsLabel}
@@ -127,7 +134,9 @@
               />
             </svg>
           {/if}
-          {#if type === 'dot'}
+          {#if typeof progressDot === 'function'}
+            {@render progressDot({ index: index + initial, status: stateValue, title: item.title })}
+          {:else if type === 'dot' || progressDot === true}
             <span class="svadmin-steps__dot"></span>
           {:else if stateValue === 'finish'}
             <Check size={size === 'small' ? 12 : 14} />
@@ -136,7 +145,7 @@
           {:else if item.icon}
             {@render item.icon()}
           {:else}
-            {index + 1}
+            {index + 1 + initial}
           {/if}
         </span>
         <span class="svadmin-steps__text">
@@ -468,15 +477,15 @@
   }
 
   @media (max-width: 40rem) {
-    .svadmin-steps[data-direction='horizontal'] { flex-direction: column; }
-    .svadmin-steps[data-direction='horizontal'] .svadmin-steps__connector { width: 1px; height: 1rem; margin-inline-start: 0.875rem; }
-    .svadmin-steps[data-direction='horizontal'] .svadmin-steps__connector-fill {
+    .svadmin-steps[data-direction='horizontal']:not([data-responsive='false']) { flex-direction: column; }
+    .svadmin-steps[data-direction='horizontal']:not([data-responsive='false']) .svadmin-steps__connector { width: 1px; height: 1rem; margin-inline-start: 0.875rem; }
+    .svadmin-steps[data-direction='horizontal']:not([data-responsive='false']) .svadmin-steps__connector-fill {
       inset-inline: 0;
       inset-block-start: 0;
       width: 100%;
       height: 0;
       transition: height 240ms var(--svadmin-motion-easing, cubic-bezier(0.4, 0, 0.2, 1));
     }
-    .svadmin-steps[data-direction='horizontal'] .svadmin-steps__connector[data-filled='true'] .svadmin-steps__connector-fill { height: 100%; }
+    .svadmin-steps[data-direction='horizontal']:not([data-responsive='false']) .svadmin-steps__connector[data-filled='true'] .svadmin-steps__connector-fill { height: 100%; }
   }
 </style>

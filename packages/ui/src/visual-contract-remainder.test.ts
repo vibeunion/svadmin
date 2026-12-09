@@ -99,7 +99,7 @@ describe('Remaining visual style contract', () => {
     expect(css).toContain('--color-text-1: var(--foreground);');
     expect(css).toContain('--color-text-2: var(--muted-foreground);');
     expect(css).toContain('--color-border-4: var(--svadmin-text-3);');
-    expect(css).toContain('--color-bg-3: var(--background);');
+    expect(css).toContain('--color-bg-3: #FFFFFF;');
     expect(css).toContain('--color-primary-light-3: var(--primary-light-3);');
     expect(css).toContain('--foreground: #1D2129;');
     expect(css).toContain('--primary: #165DFF;');

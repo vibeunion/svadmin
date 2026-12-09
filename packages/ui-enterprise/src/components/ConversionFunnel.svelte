@@ -120,7 +120,7 @@
             <span class="text-xs font-semibold text-foreground truncate" title={stage.label}>{stage.label}</span>
           </div>
 
-          <div class="flex items-center gap-2.5 shrink-0 font-mono text-xs whitespace-nowrap">
+          <div class="flex items-center gap-2.5 shrink-0 font-mono tabular-nums text-xs whitespace-nowrap">
             <span class="font-bold text-foreground">
               {valuePrefix}{stage.value.toLocaleString(i18n.locale)}{valueSuffix}
             </span>

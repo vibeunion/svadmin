@@ -1,7 +1,7 @@
 /**
- * Vite dev-server plugin that mounts `/__svadmin_devtools/events` (SSE) and
- * `/__svadmin_devtools/snapshot` (JSON) so `<DevToolsStatePanel>` connects
- * out of the box without 404s.
+ * Vite dev-server plugin that mounts `/__svadmin_devtools/events` (SSE),
+ * `/__svadmin_devtools/snapshot` (JSON), and path-jailed `/__svadmin_devtools/writeback`
+ * (dev-only POST) so `<DevToolsStatePanel>` and Visual Inspector connect out of the box.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createDevtoolsSnapshot, type DevtoolsEvent, type DevtoolsSnapshot } from '@svadmin/devtools-contract';
@@ -11,6 +11,9 @@ import { createDevtoolsHttpHandler } from './server';
 export const DEFAULT_DEVTOOLS_BASE_PATH = '/__svadmin_devtools';
 
 export interface DevtoolsViteServerLike {
+  config?: {
+    root?: string;
+  };
   middlewares: {
     use: (
       handler: (req: IncomingMessage, res: ServerResponse, next: (err?: unknown) => void) => void,
@@ -24,13 +27,17 @@ export interface DevtoolsViteServerLike {
 export interface DevtoolsVitePluginOptions {
   /** Base path prefix for mounted endpoints (default `'/__svadmin_devtools'`). */
   basePath?: string;
+  /** Workspace root jail for dev-only `POST /writeback` (defaults to Vite `server.config.root` or `process.cwd()`). */
+  root?: string;
+  /** Enable dev-only `POST <basePath>/writeback` endpoint (default `true`). */
+  writeback?: boolean;
   /** Optional collector instance used as default snapshot/event source. */
   collector?: DevtoolsCollector;
   /** Custom snapshot supplier; defaults to `collector.snapshot()` or an empty snapshot. */
   snapshot?: () => DevtoolsSnapshot | Promise<DevtoolsSnapshot>;
   /** Custom event subscription hook for SSE `devtools` frames. */
   subscribeEvents?: (listener: (event: DevtoolsEvent) => void) => () => void;
-  /** Optional bearer token required on `/snapshot` and `/events`. */
+  /** Optional bearer token required on `/snapshot`, `/events`, and `/writeback`. */
   token?: string;
   /** Keep-alive comment interval in ms for SSE connections (default 15000). */
   heartbeatMs?: number;
@@ -78,9 +85,13 @@ export function createDevtoolsVitePlugin(options: DevtoolsVitePluginOptions = {}
     name: 'svadmin:devtools',
     apply: 'serve',
     configureServer(server: DevtoolsViteServerLike) {
+      const writebackRoot = options.writeback === false
+        ? undefined
+        : (options.root ?? server.config?.root ?? process.cwd());
       const httpHandler = createDevtoolsHttpHandler({
         basePath,
         snapshot: resolveSnapshot,
+        ...(writebackRoot !== undefined ? { writebackRoot } : {}),
         ...(subscribeEvents ? { subscribeEvents } : {}),
         ...(options.token !== undefined ? { token: options.token } : {}),
         ...(options.heartbeatMs !== undefined ? { heartbeatMs: options.heartbeatMs } : {}),

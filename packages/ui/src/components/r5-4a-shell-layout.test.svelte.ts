@@ -240,7 +240,8 @@ describe('Wave R5-4A ProLayout shell & enterprise parity', () => {
     });
     await waitFor(() => {
       expect(mixView.container.querySelector('[data-svadmin-navigation="mix"]')).toBeTruthy();
-      expect(mixView.container.querySelector('header [data-svadmin-top-nav]')).toBeNull();
+      // 新版单行布局：mix 模式顶导同样内联进 header，sidebar 保留二级菜单
+      expect(mixView.container.querySelector('header [data-svadmin-top-nav]')).toBeTruthy();
       expect(mixView.container.querySelector('[data-svadmin-top-nav]')).toBeTruthy();
       expect(mixView.container.querySelector('[data-svadmin-sidebar]')).toBeTruthy();
     });

@@ -28,7 +28,10 @@
   const groupCtx = getContext<RadioGroupContext | undefined>(RADIO_GROUP_CTX);
   const resolvedName = $derived(name ?? groupCtx?.getName());
   const resolvedDisabled = $derived(disabled || Boolean(groupCtx?.isDisabled()));
-  const isCard = $derived(card || Boolean(groupCtx?.isCard()));
+  const groupType = $derived(groupCtx?.getType() ?? 'radio');
+  const buttonStyle = $derived(groupCtx?.getButtonStyle() ?? 'outline');
+  const isButton = $derived(groupType === 'button');
+  const isCard = $derived(card || (!isButton && Boolean(groupCtx?.isCard())));
   const isChecked = $derived(
     groupCtx && value !== undefined ? String(groupCtx.getValue()) === String(value) : checked,
   );
@@ -38,8 +41,13 @@
   data-svadmin-component="RadioItem"
   data-checked={isChecked ? 'true' : undefined}
   data-card={isCard ? 'true' : undefined}
+  data-button={isButton ? 'true' : undefined}
   class={cn(
-    'inline-flex items-center gap-2 text-sm text-foreground select-none',
+    isButton
+      ? 'svadmin-radio-group__option svadmin-radio-group__button-option'
+      : 'inline-flex items-center gap-2 text-sm text-foreground select-none',
+    isButton && isChecked && 'svadmin-radio-group__button-option--checked',
+    isButton && isChecked && buttonStyle === 'solid' && 'bg-primary text-primary-foreground',
     isCard && 'rounded-md border border-border px-3 py-2 transition-colors hover:border-primary/60',
     isCard && isChecked && 'border-primary bg-primary/5',
     resolvedDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
@@ -52,7 +60,7 @@
     value={value !== undefined ? String(value) : undefined}
     checked={isChecked}
     disabled={resolvedDisabled}
-    class="h-4 w-4 accent-[var(--primary)]"
+    class={isButton ? 'sr-only' : 'h-4 w-4 accent-[var(--primary)]'}
     onchange={(e: Event) => {
       const target = e.currentTarget as HTMLInputElement;
       checked = target.checked;

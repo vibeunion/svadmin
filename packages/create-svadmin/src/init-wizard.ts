@@ -4,6 +4,7 @@ import {
   type InitArguments,
   type PresetName,
   type ResolvedInitSelections,
+  type ValidatorChoice,
 } from './init-arguments';
 import type { AuthProviderChoice, DataProviderChoice } from './project-manifest';
 
@@ -44,10 +45,13 @@ export const INIT_LOCALE_CHOICES: ReadonlyArray<{ title: string; value: string }
 export interface InitWizardAnswers {
   projectName?: string;
   framework?: FrameworkChoice;
+  ssr?: boolean;
   preset?: PresetName;
   locale?: string;
   dataProvider?: DataProviderChoice;
   authProvider?: AuthProviderChoice;
+  fromOpenApi?: string;
+  validator?: ValidatorChoice;
   installDeps?: boolean;
 }
 
@@ -89,6 +93,16 @@ export function buildInitWizardQuestions(
     });
   }
 
+  if (parsed.ssr === undefined && isInteractiveWizard) {
+    questions.push({
+      type: (_prev: unknown, values: Record<string, unknown>) =>
+        (parsed.framework ?? values['framework']) === 'sveltekit' ? 'confirm' : null,
+      name: 'ssr',
+      message: 'Enable SvelteKit SSR?',
+      initial: false,
+    });
+  }
+
   if (parsed.preset === undefined && parsed.dataProvider === undefined && parsed.authProvider === undefined) {
     questions.push({
       type: 'select',
@@ -101,6 +115,8 @@ export function buildInitWizardQuestions(
         { title: 'GraphQL', value: 'graphql', description: 'GraphQL DataProvider starter' },
         { title: 'Pro Starter', value: 'pro', description: 'Pro layout, multi-tabs & workflows' },
         { title: 'Enterprise Starter', value: 'enterprise', description: 'Pro + governance & audit modules' },
+        { title: 'Minimal', value: 'minimal', description: 'Minimal starter without prewired data/auth providers' },
+        { title: 'Lite', value: 'lite', description: 'Lightweight REST CRUD starter without auth' },
       ],
       initial: 0,
     });
@@ -133,6 +149,31 @@ export function buildInitWizardQuestions(
         initial: 0,
       });
     }
+  }
+
+  if (parsed.fromOpenApi === undefined && isInteractiveWizard) {
+    questions.push({
+      type: 'text',
+      name: 'fromOpenApi',
+      message: 'OpenAPI spec path or URL (optional, press Enter to skip):',
+      initial: '',
+    });
+  }
+
+  if (parsed.validator === undefined && isInteractiveWizard) {
+    questions.push({
+      type: (_prev: unknown, values: Record<string, unknown>) => {
+        const openApiSource = parsed.fromOpenApi ?? (typeof values['fromOpenApi'] === 'string' ? values['fromOpenApi'].trim() : '');
+        return openApiSource ? 'select' : null;
+      },
+      name: 'validator',
+      message: 'OpenAPI validation schema generator:',
+      choices: [
+        { title: 'TypeBox', value: 'typebox', description: 'Zero-overhead JSON Schema & TypeBox contracts' },
+        { title: 'Zod', value: 'zod', description: 'Zod validation schemas & inferred types' },
+      ],
+      initial: 0,
+    });
   }
 
   if (parsed.locale === undefined && isInteractiveWizard) {

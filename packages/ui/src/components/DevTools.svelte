@@ -33,6 +33,7 @@
     buildFrameworkProviderDiagnostics,
     collectDevtoolsCacheSnapshot,
     inspectTargetComponentBox,
+    sendDevtoolsWriteback,
     type DevtoolsHoveredBox,
   } from './devtools-helpers.js';
 
@@ -63,7 +64,8 @@
     mutations: { total: 0, pending: 0, paused: 0, errors: 0 },
   };
 
-  const isDev = DEV;
+  let { docked = false, enabled = DEV }: { docked?: boolean; enabled?: boolean } = $props();
+  const isDev = $derived(Boolean(enabled));
   const i18n = useTranslation();
   const queryClient = useQueryClient();
   const adminContext = captureAdminContext();
@@ -77,7 +79,20 @@
   const msg = $derived(getDevtoolsMessages(i18n.locale));
   const isRtl = $derived(isDevtoolsRtl(i18n.locale));
 
-  let { docked = false }: { docked?: boolean } = $props();
+  let inspecting = $state(false);
+  let hoveredBox = $state<DevtoolsHoveredBox | null>(null);
+  let lastInspected = $state<{
+    box: DevtoolsHoveredBox;
+    patchPayload: { resource: string | undefined; component: string; field: string | undefined };
+    structuredPrompt: string;
+  } | null>(null);
+  let writebackFile = $state('');
+  let writebackTarget = $state('');
+  let writebackReplacement = $state('');
+  let writebackBusy = $state(false);
+  let writebackStatus = $state<string | null>(null);
+  let writebackPreview = $state<string | null>(null);
+  let toastMessage = $state<string | null>(null);
   let visible = $state(false);
   let collapsed = $state(false);
   let cacheDiagnostics = $state.raw<DevtoolsCacheDiagnostics>(EMPTY_CACHE_DIAGNOSTICS);
@@ -137,10 +152,6 @@
     visible = !visible;
   }
 
-  let inspecting = $state(false);
-  let hoveredBox = $state<DevtoolsHoveredBox | null>(null);
-  let toastMessage = $state<string | null>(null);
-
   function showToast(msg: string) {
     toastMessage = msg;
     setTimeout(() => {
@@ -171,6 +182,9 @@
     event.stopPropagation();
 
     const { patchPayload, structuredPrompt } = buildDevtoolsWritebackPayload(hoveredBox);
+    lastInspected = { box: hoveredBox, patchPayload, structuredPrompt };
+    writebackStatus = null;
+    writebackPreview = null;
 
     if (navigator?.clipboard?.writeText) {
       void navigator.clipboard.writeText(structuredPrompt);
@@ -192,6 +206,32 @@
     showToast(msg.inspectCopied);
     inspecting = false;
     hoveredBox = null;
+  }
+
+  async function submitLiveWriteback(dryRun: boolean): Promise<void> {
+    if (!lastInspected) return;
+    writebackBusy = true;
+    const res = await sendDevtoolsWriteback({
+      file: writebackFile.trim(),
+      target: writebackTarget,
+      replacement: writebackReplacement,
+      dryRun,
+      patch: lastInspected.patchPayload,
+      agentPrompt: lastInspected.structuredPrompt,
+    });
+    writebackBusy = false;
+    if (res.ok) {
+      writebackStatus = dryRun ? (res.changed ? 'Dry run: preview ready' : 'Dry run: no changes') : (res.applied ? 'Writeback applied' : 'No changes');
+      writebackPreview = res.preview ?? null;
+      showToast(writebackStatus);
+    } else {
+      if (res.fallbackToClipboard && navigator?.clipboard?.writeText) {
+        void navigator.clipboard.writeText(lastInspected.structuredPrompt);
+      }
+      writebackStatus = res.error ?? 'Writeback unavailable (copied prompt fallback)';
+      writebackPreview = null;
+      showToast(writebackStatus);
+    }
   }
 
   function handleKeydown(event: KeyboardEvent) {
@@ -408,6 +448,37 @@
       </div>
 
       {#if !collapsed}
+        {#if lastInspected}
+          <div class="border-b bg-muted/30 px-3 py-2 space-y-1.5 text-xs" data-testid="devtools-live-writeback">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono font-medium text-foreground">
+                &lt;{lastInspected.box.component}&gt;{lastInspected.box.resource ? ` · ${lastInspected.box.resource}` : ''}{lastInspected.box.field ? `.${lastInspected.box.field}` : ''}
+              </span>
+              <button type="button" class="text-[0.6875rem] text-muted-foreground hover:text-foreground" onclick={() => { lastInspected = null; writebackStatus = null; writebackPreview = null; }}>
+                {i18n.t('common.close')}
+              </button>
+            </div>
+            <div class="grid gap-1.5 sm:grid-cols-3">
+              <input class="h-7 rounded border bg-background px-2 font-mono text-[0.6875rem]" placeholder="relative/file.svelte" data-testid="devtools-writeback-file" bind:value={writebackFile} />
+              <input class="h-7 rounded border bg-background px-2 font-mono text-[0.6875rem]" placeholder="target snippet" data-testid="devtools-writeback-target" bind:value={writebackTarget} />
+              <input class="h-7 rounded border bg-background px-2 font-mono text-[0.6875rem]" placeholder="replacement" data-testid="devtools-writeback-replacement" bind:value={writebackReplacement} />
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" class="rounded border px-2 py-0.5 text-[0.6875rem] hover:bg-muted" disabled={writebackBusy} data-testid="devtools-writeback-dryrun" onclick={() => void submitLiveWriteback(true)}>
+                Dry Run
+              </button>
+              <button type="button" class="rounded border border-primary bg-primary/10 px-2 py-0.5 text-[0.6875rem] text-primary hover:bg-primary/15" disabled={writebackBusy} data-testid="devtools-writeback-apply" onclick={() => void submitLiveWriteback(false)}>
+                Apply Patch
+              </button>
+              {#if writebackStatus}
+                <span class="text-[0.6875rem] text-muted-foreground" data-testid="devtools-writeback-status">{writebackStatus}</span>
+              {/if}
+            </div>
+            {#if writebackPreview}
+              <pre class="max-h-20 overflow-auto rounded border bg-background p-1.5 font-mono text-[0.625rem]" data-testid="devtools-writeback-preview">{writebackPreview}</pre>
+            {/if}
+          </div>
+        {/if}
         <Tabs.Root value="state" class="w-full">
           <Tabs.List class="flex w-full overflow-x-auto h-8 rounded-none border-b">
             <Tabs.Trigger value="state" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">{msg.tabState}</Tabs.Trigger>

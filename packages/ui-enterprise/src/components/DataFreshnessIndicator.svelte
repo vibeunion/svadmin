@@ -106,7 +106,7 @@
 
 <div
   class={cn(
-    'inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-mono select-none transition-all shadow-2xs',
+    'inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-mono tabular-nums select-none transition-all shadow-2xs',
     statusTone.pill,
     className
   )}

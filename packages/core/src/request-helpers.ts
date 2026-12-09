@@ -124,6 +124,128 @@ export function serializeHeadersForDedupe(headers: Headers): string {
   );
 }
 
+const dedupeObjectIds = new WeakMap<object, number>();
+let nextDedupeObjectId = 1;
+
+function getDedupeObjectId(obj: object): number {
+  let id = dedupeObjectIds.get(obj);
+  if (id === undefined) {
+    id = nextDedupeObjectId++;
+    dedupeObjectIds.set(obj, id);
+  }
+  return id;
+}
+
+function canonicalizeDedupeValue(value: unknown): unknown {
+  if (value === null || value === undefined) return null;
+  if (typeof value === 'function') return `fn#${getDedupeObjectId(value)}`;
+  if (typeof value !== 'object') return value;
+  if (Array.isArray(value)) return value.map(canonicalizeDedupeValue);
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, val]) => val !== undefined)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, val]) => [key, canonicalizeDedupeValue(val)]);
+  return Object.fromEntries(entries);
+}
+
+/** 为并发 GET 去重生成包含 URL、响应模式、请求头与信封/凭证/错误处理配置的规范化键。 */
+export function buildGetDedupeKey(
+  url: string,
+  options: {
+    responseType?: string | undefined;
+    bizEnvelope?: unknown;
+    unwrapData?: unknown;
+    responseConfig?: unknown;
+    credentials?: RequestCredentials | undefined;
+    errorConfig?: unknown;
+  },
+  headers: Headers,
+): string {
+  const envelopeAndOptions = JSON.stringify(
+    canonicalizeDedupeValue({
+      bizEnvelope: options.bizEnvelope ?? null,
+      unwrapData: options.unwrapData ?? null,
+      responseConfig: options.responseConfig ?? null,
+      credentials: options.credentials ?? null,
+      errorConfig: options.errorConfig ?? null,
+    }),
+  );
+  return `GET::${url}::${options.responseType ?? 'auto'}::${serializeHeadersForDedupe(headers)}::${envelopeAndOptions}`;
+}
+
+export type CsrfHeaderOption = boolean | string | { name?: string; value?: string };
+
+const CSRF_MUTATING_METHODS = new Set(['POST', 'PUT', 'DELETE', 'PATCH']);
+
+/** 将 `HeadersInit` 合并为纯键值对象，便于请求拦截器使用展开语法读取或改写请求头。 */
+export function mergePlainHeaders(
+  base?: HeadersInit,
+  override?: HeadersInit,
+): Record<string, string> {
+  const result: Record<string, string> = {};
+  const lowerKeyToActual = new Map<string, string>();
+  const setCaseInsensitive = (key: string, value: string) => {
+    const lower = key.toLowerCase();
+    const prevKey = lowerKeyToActual.get(lower);
+    if (prevKey && prevKey !== key) {
+      Reflect.deleteProperty(result, prevKey);
+    }
+    lowerKeyToActual.set(lower, key);
+    result[key] = value;
+  };
+  const appendFrom = (source: HeadersInit | undefined) => {
+    if (!source) return;
+    if (source instanceof Headers) {
+      source.forEach((value, key) => {
+        setCaseInsensitive(key, value);
+      });
+      return;
+    }
+    if (Array.isArray(source)) {
+      for (const pair of source) {
+        if (pair[0]) setCaseInsensitive(pair[0], pair[1] ?? '');
+      }
+      return;
+    }
+    for (const [key, value] of Object.entries(source)) {
+      if (value !== undefined) setCaseInsensitive(key, String(value));
+    }
+  };
+  appendFrom(base);
+  appendFrom(override);
+  return result;
+}
+
+/** 在变更请求方法上按配置注入 CSRF 请求头（默认对齐 http.ts：X-Requested-With: XMLHttpRequest）。 */
+export function applyCsrfHeader(
+  headers: Headers,
+  method: string | undefined,
+  csrfProtection: boolean | undefined,
+  csrfHeader: CsrfHeaderOption | undefined,
+): void {
+  if (csrfProtection === false || csrfHeader === false) return;
+  const enabled = csrfProtection ?? true;
+  if (!enabled) return;
+  const upperMethod = (method ?? 'GET').toUpperCase();
+  if (!CSRF_MUTATING_METHODS.has(upperMethod)) return;
+
+  let headerName = 'X-Requested-With';
+  let headerValue = 'XMLHttpRequest';
+  if (typeof csrfHeader === 'string' && csrfHeader.trim()) {
+    headerName = csrfHeader.trim();
+  } else if (csrfHeader && typeof csrfHeader === 'object') {
+    if (typeof csrfHeader.name === 'string' && csrfHeader.name.trim()) {
+      headerName = csrfHeader.name.trim();
+    }
+    if (typeof csrfHeader.value === 'string' && csrfHeader.value.length > 0) {
+      headerValue = csrfHeader.value;
+    }
+  }
+  if (!headers.has(headerName)) {
+    headers.set(headerName, headerValue);
+  }
+}
+
 export function defaultSerializeParams(params: Record<string, unknown>): string {
   const parts: string[] = [];
   for (const [k, v] of Object.entries(params)) {
@@ -544,5 +666,66 @@ export function sendWithXhr(
 
     signal?.addEventListener('abort', onAbort, { once: true });
     xhr.send((options.body ?? null) as XMLHttpRequestBodyInit | null);
+  });
+}
+
+export interface InflightGetEntry {
+  controller: AbortController;
+  promise: Promise<unknown>;
+  subscribers: number;
+}
+
+export function subscribeToInflightGet<T, TConfig>(
+  entry: InflightGetEntry,
+  callerSignal: AbortSignal | undefined,
+  options: TConfig,
+  onErrorSafe: (error: unknown, opts: TConfig) => Promise<unknown>,
+): Promise<T> {
+  if (callerSignal?.aborted) {
+    return onErrorSafe(createAbortError(callerSignal.reason), options).then((processed) => Promise.reject(processed));
+  }
+  entry.subscribers += 1;
+  if (!callerSignal) {
+    return (entry.promise as Promise<T>).then(
+      (value) => value,
+      async (err) => {
+        throw await onErrorSafe(err, options);
+      },
+    ).finally(() => {
+      entry.subscribers = Math.max(0, entry.subscribers - 1);
+    });
+  }
+  return new Promise<T>((resolve, reject) => {
+    let settled = false;
+    const cleanup = () => {
+      callerSignal.removeEventListener('abort', onCallerAbort);
+    };
+    const onCallerAbort = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      entry.subscribers = Math.max(0, entry.subscribers - 1);
+      if (entry.subscribers === 0 && !entry.controller.signal.aborted) {
+        entry.controller.abort(callerSignal.reason);
+      }
+      void onErrorSafe(createAbortError(callerSignal.reason), options).then(reject);
+    };
+    callerSignal.addEventListener('abort', onCallerAbort, { once: true });
+    (entry.promise as Promise<T>).then(
+      (value) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        entry.subscribers = Math.max(0, entry.subscribers - 1);
+        resolve(value);
+      },
+      (err) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        entry.subscribers = Math.max(0, entry.subscribers - 1);
+        void onErrorSafe(err, options).then(reject);
+      },
+    );
   });
 }

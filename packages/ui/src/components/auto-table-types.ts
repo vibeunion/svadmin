@@ -201,6 +201,12 @@ export interface AutoTableProps {
   childrenColumnName?: string | undefined;
   /** 树形表格是否默认展开全部节点。 */
   defaultExpandAllRows?: boolean | undefined;
+  /** 异步懒加载树形子节点回调。 */
+  loadChildren?: ((record: Record<string, unknown>, id: string | number) => Promise<Record<string, unknown>[]>) | undefined;
+  /** 判断节点是否可懒加载子节点。 */
+  canLoadChildren?: ((record: Record<string, unknown>) => boolean) | undefined;
+  /** 批量操作栏形态：行内（默认）或底部悬浮。 */
+  batchBarVariant?: 'inline' | 'floating' | undefined;
   /** 开启大数据量虚拟滚动窗口裁剪。 */
   virtual?: boolean | undefined;
   /** 虚拟滚动行高（px）。 */

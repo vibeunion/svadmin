@@ -1,11 +1,17 @@
 import {
   init as defaultInit,
+  registerMap as defaultRegisterMap,
   registerTheme as defaultRegisterTheme,
   use as defaultUse,
   type EChartsCoreOption,
   type EChartsInitOpts,
   type EChartsType,
 } from 'echarts/core';
+import {
+  CHINA_GEO_FEATURES,
+  WORLD_GEO_FEATURES,
+  featuresToGeoJsonCollection,
+} from '../components/geo-maps.js';
 import {
   BarChart,
   BoxplotChart,
@@ -68,6 +74,48 @@ export interface EChartsNamespaceLike extends EChartsThemeRegistrar {
   ) => EChartsType;
   use?: ((ext: EChartsModulesInput) => void) | undefined;
   connect?: ((group: string | EChartsType[]) => string) | undefined;
+  registerMap?: typeof defaultRegisterMap | undefined;
+}
+
+export const registerMap = defaultRegisterMap;
+
+let builtinGeoMapsRegistered = false;
+
+/** 注册内置 `world` 与 `china` 矢量地理地图数据到 ECharts（幂等）。 */
+export function registerBuiltinGeoMaps(
+  customRegisterMap?: typeof defaultRegisterMap,
+): void {
+  if (!customRegisterMap && builtinGeoMapsRegistered) return;
+  const reg = customRegisterMap ?? defaultRegisterMap;
+  const worldGeoJson = featuresToGeoJsonCollection(WORLD_GEO_FEATURES);
+  const chinaGeoJson = featuresToGeoJsonCollection(CHINA_GEO_FEATURES);
+  reg('world', worldGeoJson as unknown as Parameters<typeof defaultRegisterMap>[1]);
+  reg('china', chinaGeoJson as unknown as Parameters<typeof defaultRegisterMap>[1]);
+  if (!customRegisterMap) {
+    builtinGeoMapsRegistered = true;
+  }
+}
+
+/** 判断 option 是否引用内置 `world` / `china` 地理地图。 */
+export function optionNeedsBuiltinGeoMaps(option: EChartsCoreOption | undefined | null): boolean {
+  if (!option || typeof option !== 'object') return false;
+  const rec = option as Record<string, unknown>;
+  const checkMap = (val: unknown) => val === 'world' || val === 'china';
+  const rawGeo = rec['geo'];
+  const geoList = Array.isArray(rawGeo) ? rawGeo : rawGeo ? [rawGeo] : [];
+  for (const g of geoList) {
+    if (g && typeof g === 'object' && checkMap((g as Record<string, unknown>)['map'])) {
+      return true;
+    }
+  }
+  const rawSeries = rec['series'];
+  const seriesList = Array.isArray(rawSeries) ? rawSeries : rawSeries ? [rawSeries] : [];
+  for (const s of seriesList) {
+    if (s && typeof s === 'object' && checkMap((s as Record<string, unknown>)['map'])) {
+      return true;
+    }
+  }
+  return false;
 }
 
 const DEFAULT_ECHARTS_EXTENSIONS: EChartsModulesInput = [
@@ -249,6 +297,9 @@ export function renderEChartToSVGString(opts: RenderEChartToSVGOptions): string 
   );
   if (!echartsModules && optionNeedsExtendedRegistration(option) && (!customNs || customNs.use)) {
     ensureExtendedEChartsRegistered(customNs?.use);
+  }
+  if (optionNeedsBuiltinGeoMaps(option) && (!customNs || customNs.registerMap)) {
+    registerBuiltinGeoMaps(customNs?.registerMap);
   }
 
   let resolvedTheme: string | Record<string, unknown> | null | undefined = theme;

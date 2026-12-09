@@ -8,6 +8,7 @@ export default defineConfig({
       '@floating-ui/dom',
       '@floating-ui/core',
       '@svadmin/core',
+      '@tanstack/svelte-query',
       'bits-ui',
       'esm-env',
       'runed',

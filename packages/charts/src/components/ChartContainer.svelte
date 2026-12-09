@@ -206,6 +206,7 @@
             rows={tableRows}
             filename={exportFilename}
             {locale}
+            showExportButtons={showExport}
             showDataTableToggle={showDataTable}
             dataTableOpen={tableOpen}
             onToggleDataTable={(next) => { tableOpen = next; }}

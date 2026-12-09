@@ -6,6 +6,7 @@
   import ChartExportToolbar from './ChartExportToolbar.svelte';
   import ChartDataTable from './ChartDataTable.svelte';
   import { getChartConfigResolver, resolveChartSeriesColor, type ChartConfig } from './chart-config.js';
+  import { observeChartRtl, type ChartDir } from './chart-core-helpers.js';
   import { chartMessages } from './chart-i18n.js';
   import type { TreemapNode } from './treemap.js';
 
@@ -26,6 +27,7 @@
     emptyText?: string;
     onretry?: () => void;
     locale?: string;
+    dir?: ChartDir;
     format?: (value: number) => string;
     class?: string;
     onselect?: (node: TreemapNode) => void;
@@ -49,6 +51,7 @@
     emptyText,
     onretry,
     locale,
+    dir,
     format = (value: number) => value.toLocaleString(),
     class: className = '',
     onselect,
@@ -60,6 +63,8 @@
   const msg = $derived(chartMessages(locale));
   let host = $state<HTMLDivElement | null>(null);
   let width = $state(untrack(() => initialWidth));
+  let isRtl = $state(false);
+  let tableOpen = $state(false);
   let drillPath = $state<string[]>([]);
   let hoveredNode = $state<{ name: string; value: number; color: string } | null>(null);
   let pointerPos = $state<{ x: number; y: number }>({ x: 120, y: 20 });
@@ -124,20 +129,28 @@
   const exportRows = $derived(leaves.map((node) => [node.data.name, node.value ?? 0]));
 
   onMount(() => {
-    if (!host || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry && entry.contentRect.width > 0) width = entry.contentRect.width;
+    if (!host) return;
+    const stopRtl = observeChartRtl(host, () => dir, (nextRtl) => {
+      isRtl = nextRtl;
     });
-    observer.observe(host);
-    return () => observer.disconnect();
+    const observer = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(([entry]) => {
+          if (entry && entry.contentRect.width > 0) width = entry.contentRect.width;
+        })
+      : null;
+    observer?.observe(host);
+    return () => {
+      stopRtl();
+      observer?.disconnect();
+    };
   });
 </script>
 
-<div bind:this={host} class="relative space-y-1.5 {className}" style={`width:100%;min-height:${height}px`} data-svadmin-component="TreemapChart">
+<div bind:this={host} class="relative space-y-1.5 {className}" style={`width:100%;min-height:${height}px`} data-svadmin-component="TreemapChart" data-rtl={isRtl ? 'true' : undefined} {dir}>
   {#if loading || error || leaves.length === 0}
     <ChartStatusState {loading} {error} empty={leaves.length === 0} {emptyText} {onretry} {locale} {height} />
   {:else}
-    {#if breadcrumbs.length > 1 || showExport}
+    {#if breadcrumbs.length > 1 || showExport || showDataTable}
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
         {#if breadcrumbs.length > 1}
           <nav class="flex flex-wrap items-center gap-1" aria-label="Treemap breadcrumb" data-treemap-breadcrumb>
@@ -165,11 +178,14 @@
         {:else}
           <span></span>
         {/if}
-        {#if showExport}
-          <ChartExportToolbar container={host} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+        {#if showExport || showDataTable}
+          <ChartExportToolbar container={host} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} showExportButtons={showExport} showDataTableToggle={showDataTable} dataTableOpen={tableOpen} onToggleDataTable={(next) => { tableOpen = next; }} />
         {/if}
       </div>
     {/if}
+    {#if tableOpen}
+      <ChartDataTable columns={exportColumns} rows={exportRows} {locale} visible={true} />
+    {:else}
     <svg
       viewBox={`0 0 ${width} ${height}`}
       width="100%"
@@ -284,6 +300,7 @@
                   y={node.y0 + 30}
                   fill="var(--muted-foreground)"
                   font-size="10"
+                  class="tabular-nums"
                   pointer-events="none"
                 >
                   {format(node.value ?? 0)}
@@ -309,6 +326,7 @@
     {/if}
     {#if showDataTable || showExport}
       <ChartDataTable columns={exportColumns} rows={exportRows} {locale} visible={showDataTable} />
+    {/if}
     {/if}
   {/if}
 </div>

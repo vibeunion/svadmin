@@ -7,10 +7,12 @@
   interface Props {
     images?: PreviewImage[];
     open?: boolean;
+    current?: number | undefined;
+    onChange?: ((current: number, prevCurrent: number) => void) | undefined;
     scales?: number[] | undefined;
     maskClosable?: boolean | undefined;
     closable?: boolean | undefined;
-    actions?: Snippet | undefined;
+    actions?: Snippet<[{ index: number; total: number }]> | undefined;
     actionsLayout?: string[] | undefined;
     children?: Snippet;
     class?: string;
@@ -19,10 +21,12 @@
   let {
     images: explicitImages = [],
     open = $bindable(false),
+    current,
+    onChange,
     scales,
     maskClosable,
     closable,
-    actions,
+    actions: customActions,
     actionsLayout,
     children,
     class: className = '',
@@ -30,6 +34,7 @@
 
   let registered = $state<PreviewGroupItem[]>([]);
   let activeIndex = $state(0);
+  const effectiveIndex = $derived(current !== undefined ? current : activeIndex);
 
   provideImagePreviewGroup({
     register(item) {
@@ -52,7 +57,10 @@
     },
     openById(id) {
       const idx = registered.findIndex((entry) => entry.id === id);
-      activeIndex = idx >= 0 ? idx : 0;
+      const nextIdx = idx >= 0 ? idx : 0;
+      const prevIdx = effectiveIndex;
+      activeIndex = nextIdx;
+      onChange?.(nextIdx, prevIdx);
       open = true;
     },
   });
@@ -72,16 +80,19 @@
 </div>
 
 {#if open && firstSrc}
+  {#snippet forwardedActions()}
+    {@render customActions?.({ index: effectiveIndex, total: resolvedImages.length })}
+  {/snippet}
   <ImagePreview
     hideTrigger
     bind:open
     src={firstSrc}
     images={resolvedImages}
-    initialIndex={activeIndex}
+    initialIndex={effectiveIndex}
     {scales}
     {maskClosable}
     {closable}
-    {actions}
     {actionsLayout}
+    actions={customActions ? forwardedActions : undefined}
   />
 {/if}

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
   import { ChevronLeft, ChevronRight } from '@lucide/svelte';
   import { useTranslation } from '@svadmin/core/i18n';
@@ -26,6 +26,9 @@
     sizeCanChange?: boolean | undefined;
     showSizeChanger?: boolean | undefined;
     bufferSize?: number | undefined;
+    showLessItems?: boolean | undefined;
+    responsive?: boolean | undefined;
+    itemRender?: Snippet<[{ page: number; type: 'page' | 'prev' | 'next' | 'jump-prev' | 'jump-next'; originalElement: string }]> | undefined;
     simple?: boolean | undefined;
     showJumper?: boolean | undefined;
     showQuickJumper?: boolean | undefined;
@@ -57,6 +60,9 @@
     sizeCanChange,
     showSizeChanger,
     bufferSize = 1,
+    showLessItems = false,
+    responsive = false,
+    itemRender,
     simple,
     showJumper,
     showQuickJumper,
@@ -142,10 +148,11 @@
   const totalPages = $derived(
     totalPagesProp ?? Math.max(1, Math.ceil((total ?? 0) / (resolvedPageSize || 10))),
   );
+  const resolvedBufferSize = $derived(showLessItems ? 1 : bufferSize);
   const resolvedPage = $derived(
     Math.max(1, Math.min(totalPages, page ?? current ?? internalPage)),
   );
-  const items = $derived(listPaginationSlots(resolvedPage, totalPages, bufferSize));
+  const items = $derived(listPaginationSlots(resolvedPage, totalPages, resolvedBufferSize));
   const paginated = $derived(totalPages > 1);
   // 条数选择独立于页码和汇总文字，扩大每页条数后仍能切回原来的值。
   const showPageSizeControl = $derived(Boolean((resolvedSizeCanChange || onPageSizeChange || onChange) && (resolvedPageSize !== undefined || resolvedSizeCanChange)));
@@ -202,6 +209,7 @@
     class:svadmin-list-pagination--disabled={resolvedDisabled}
     data-size={resolvedSize}
     data-align={align}
+    data-responsive={responsive ? 'true' : undefined}
     data-disabled={resolvedDisabled ? 'true' : undefined}
     role={paginated ? 'navigation' : 'group'}
     aria-label={listText(i18n, 'listPagination.navigation', { label: label || 'list' })}
@@ -262,7 +270,9 @@
                 aria-current={item === resolvedPage ? 'page' : undefined}
                 title={listText(i18n, item === resolvedPage ? 'listPagination.currentPage' : 'listPagination.goToPage', { page: item })}
                 disabled={resolvedDisabled || item === resolvedPage}
-                onclick={() => { if (!resolvedDisabled) emitPageChange(item); }}>{item}</button>
+                onclick={() => { if (!resolvedDisabled) emitPageChange(item); }}>
+                {#if itemRender}{@render itemRender({ page: item, type: 'page', originalElement: String(item) })}{:else}{item}{/if}
+              </button>
             {/if}
           {/each}
         </div>

@@ -3,6 +3,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 
 export default defineConfig({
   plugins: [svelte()],
+  ssr: { noExternal: ['layerchart'] },
   test: {
     environment: 'node',
     globals: true,

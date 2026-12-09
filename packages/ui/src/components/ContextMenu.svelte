@@ -57,6 +57,7 @@
   let isOpen = $state(false);
   let menuX = $state(0);
   let menuY = $state(0);
+  let lastPointerPos = $state({ x: 0, y: 0 });
   let activeSubmenuPath = $state<string[]>([]);
   let hoverOpenTimer: ReturnType<typeof setTimeout> | null = null;
   let hoverCloseTimer: ReturnType<typeof setTimeout> | null = null;
@@ -108,6 +109,82 @@
     }, closeDelay);
   }
 
+  function positionMenuFromPointer(node: HTMLElement) {
+    if (typeof window === 'undefined') return;
+    const gutter = 8;
+    const winW = window.innerWidth;
+    const winH = window.innerHeight;
+    const rect = node.getBoundingClientRect();
+    const width = rect.width || node.offsetWidth || 180;
+    const height = rect.height || node.offsetHeight || Math.max(items.length * 32, 36);
+
+    let posX = lastPointerPos.x;
+    let posY = lastPointerPos.y;
+    if (posX + width > winW - gutter) {
+      posX = Math.max(gutter, lastPointerPos.x - width);
+    }
+    if (posY + height > winH - gutter) {
+      posY = Math.max(gutter, lastPointerPos.y - height);
+    }
+    menuX = Math.max(gutter, Math.min(posX, Math.max(gutter, winW - width - gutter)));
+    menuY = Math.max(gutter, Math.min(posY, Math.max(gutter, winH - height - gutter)));
+  }
+
+  function measureMenuPosition(node: HTMLElement) {
+    positionMenuFromPointer(node);
+    const frame = requestAnimationFrame(() => positionMenuFromPointer(node));
+    return {
+      destroy() {
+        cancelAnimationFrame(frame);
+      },
+    };
+  }
+
+  function positionSubmenu(node: HTMLElement) {
+    const update = () => {
+      if (typeof window === 'undefined') return;
+      const gutter = 8;
+      const rtl = isRtlDirection(node, config.direction);
+      const parentRect = node.parentElement?.getBoundingClientRect();
+      const subRect = node.getBoundingClientRect();
+      const subWidth = subRect.width || node.offsetWidth || 160;
+      const subHeight = subRect.height || node.offsetHeight || 0;
+
+      if (rtl) {
+        const overflowsLeft = (parentRect ? parentRect.left - 4 - subWidth : subRect.left) < gutter;
+        const roomRight = parentRect ? window.innerWidth - parentRect.right - gutter : 0;
+        const roomLeft = parentRect ? parentRect.left - gutter : 0;
+        node.dataset['flipX'] = overflowsLeft && (!parentRect || roomRight >= roomLeft) ? 'true' : 'false';
+      } else {
+        const overflowsRight = (parentRect ? parentRect.right + 4 + subWidth : subRect.right) > window.innerWidth - gutter;
+        const roomLeft = parentRect ? parentRect.left - gutter : 0;
+        const roomRight = parentRect ? window.innerWidth - parentRect.right - gutter : 0;
+        node.dataset['flipX'] = overflowsRight && (!parentRect || roomLeft >= roomRight) ? 'true' : 'false';
+      }
+
+      if (parentRect && subHeight > 0 && parentRect.top + subHeight > window.innerHeight - gutter) {
+        const flipY = parentRect.bottom - subHeight >= gutter;
+        node.dataset['flipY'] = flipY ? 'true' : 'false';
+        if (!flipY) {
+          const offsetTop = Math.max(gutter - parentRect.top, window.innerHeight - gutter - subHeight - parentRect.top);
+          node.style.top = `${Math.round(offsetTop)}px`;
+        } else {
+          node.style.top = '';
+        }
+      } else {
+        node.dataset['flipY'] = 'false';
+        node.style.top = '';
+      }
+    };
+    update();
+    const frame = requestAnimationFrame(update);
+    return {
+      destroy() {
+        cancelAnimationFrame(frame);
+      },
+    };
+  }
+
   function handleContextMenu(e: MouseEvent) {
     if (effectiveDisabled || items.length === 0) return;
     e.preventDefault();
@@ -115,28 +192,12 @@
 
     clearHoverTimers();
     activeSubmenuPath = [];
-    const clientX = e.clientX;
-    const clientY = e.clientY;
-
-    const estimatedWidth = 190;
-    const estimatedHeight = items.length * 36;
-    const winW = typeof window !== 'undefined' ? window.innerWidth : 1024;
-    const winH = typeof window !== 'undefined' ? window.innerHeight : 768;
-
-    let posX = clientX;
-    let posY = clientY;
-
-    if (clientX + estimatedWidth > winW - 8) {
-      posX = Math.max(8, clientX - estimatedWidth);
-    }
-    if (clientY + estimatedHeight > winH - 8) {
-      posY = Math.max(8, clientY - estimatedHeight);
-    }
-
-    menuX = posX;
-    menuY = posY;
+    lastPointerPos = { x: e.clientX, y: e.clientY };
+    menuX = e.clientX;
+    menuY = e.clientY;
     isOpen = true;
     void tick().then(() => {
+      if (menuEl) positionMenuFromPointer(menuEl);
       const first = menuEl?.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])');
       first?.focus();
     });
@@ -226,10 +287,11 @@
     }
   }
 
-  function handleGlobalScroll() {
-    if (isOpen) {
-      closeMenu();
-    }
+  function handleGlobalScroll(e: Event) {
+    if (!isOpen) return;
+    const target = e.target;
+    if (target instanceof Node && menuEl?.contains(target)) return;
+    closeMenu();
   }
 
   onMount(() => {
@@ -321,7 +383,9 @@
 
         {#if hasChildren && item.children && activeSubmenuPath[depth] === item.key}
           <div
-            class="absolute start-full top-0 ms-1 min-w-[160px] rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none animate-in fade-in-80 zoom-in-95"
+            use:positionSubmenu
+            data-svadmin-context-menu-submenu="true"
+            class="svadmin-context-menu-submenu absolute start-full top-0 ms-1 min-w-[160px] rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none animate-in fade-in-80 zoom-in-95"
             role="menu"
             tabindex="-1"
             onkeydown={(e) => handleMenuKeydown(e, depth + 1)}
@@ -349,6 +413,7 @@
 {#snippet contextMenuPopup()}
   <div
     bind:this={menuEl}
+    use:measureMenuPosition
     class="fixed z-50 min-w-[180px] rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none animate-in fade-in-80 zoom-in-95"
     style:left="{menuX}px"
     style:top="{menuY}px"
@@ -371,3 +436,17 @@
     {@render contextMenuPopup()}
   {/if}
 {/if}
+
+<style>
+  .svadmin-context-menu-submenu:global([data-flip-x='true']) {
+    inset-inline-start: auto;
+    inset-inline-end: 100%;
+    margin-inline-start: 0;
+    margin-inline-end: 0.25rem;
+  }
+
+  .svadmin-context-menu-submenu:global([data-flip-y='true']) {
+    top: auto;
+    bottom: 0;
+  }
+</style>

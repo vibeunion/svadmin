@@ -5,7 +5,7 @@
   import { cn } from '../utils.js';
   import { Badge } from './ui/badge/index.js';
   import PopupPortal from './ui/popup-portal.svelte';
-  import { User, Hash } from '@lucide/svelte';
+  import { User, Hash, X } from '@lucide/svelte';
   import { hasComponentConfig, isRtlDirection, resolveSizeToken, useComponentConfig, useRenderEmpty, type ControlVariant } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { componentText } from './component-messages.js';
@@ -16,6 +16,7 @@
     type?: 'user' | 'tag' | 'entity';
     avatar?: string;
     subtitle?: string;
+    disabled?: boolean;
   }
 
   interface Props {
@@ -37,6 +38,10 @@
     status?: 'normal' | 'error' | 'warning' | 'success';
     invalid?: boolean;
     'aria-invalid'?: boolean | 'true' | 'false';
+    allowClear?: boolean;
+    placement?: 'top' | 'bottom';
+    validateSearch?: (text: string, prefix: string) => boolean;
+    filterOption?: false | ((input: string, option: MentionOption) => boolean);
     loading?: boolean;
     notFoundContent?: string;
     debounceMs?: number;
@@ -69,6 +74,10 @@
     status = 'normal',
     invalid = false,
     'aria-invalid': ariaInvalid,
+    allowClear = false,
+    placement,
+    validateSearch,
+    filterOption,
     loading: loadingProp = false,
     notFoundContent,
     debounceMs = 200,
@@ -107,6 +116,7 @@
   const resolvedNotFound = $derived(
     notFoundContent ?? resolveMentionLocaleText('mentions.notFound', 'No matching items', '无匹配项'),
   );
+  const clearText = $derived(componentText(i18n, activeLocale, 'input.clear', config.localeMessages));
   const loadingText = $derived(componentText(i18n, activeLocale, 'common.loading', config.localeMessages));
   const selectTagText = $derived(resolveMentionLocaleText('mentions.selectTag', 'Select Tag', '选择标签'));
   const mentionMemberText = $derived(resolveMentionLocaleText('mentions.mentionMember', 'Mention Member', '提及成员'));
@@ -255,8 +265,9 @@
       contextElement: ta,
     };
     const update = async () => {
+      const isRtl = isRtlDirection(ta, config.direction);
       const res = await computePosition(virtualAnchor, floating, {
-        placement: isRtlDirection(ta, config.direction) ? 'bottom-end' : 'bottom-start',
+        placement: placement === 'top' ? (isRtl ? 'top-end' : 'top-start') : (isRtl ? 'bottom-end' : 'bottom-start'),
         strategy: 'fixed',
         middleware: [offset(4), flip({ padding: 8 }), shift({ padding: 8 })],
       });
@@ -293,6 +304,10 @@
       const list = (activeTrigger && prefixOptions?.[activeTrigger]
         ? prefixOptions[activeTrigger]
         : (activeTrigger === '#' ? tags : effectiveUsers)) ?? [];
+      if (filterOption === false) return list;
+      if (typeof filterOption === 'function') {
+        return list.filter((item) => filterOption(searchQuery, item));
+      }
       if (!searchQuery.trim()) return list;
       return list.filter((item) =>
         item.label.toLowerCase().includes(searchQuery.toLowerCase().trim())
@@ -339,7 +354,8 @@
       const idx = textBeforeCursor.lastIndexOf(trig);
       if (idx !== -1 && (idx === 0 || /\s/.test(textBeforeCursor.charAt(idx - 1)))) {
         const query = textBeforeCursor.slice(idx + trig.length);
-        if (!/\s/.test(query)) {
+        const searchAllowed = validateSearch ? validateSearch(query, trig) : !/\s/.test(query);
+        if (searchAllowed) {
           matchTrigger = trig;
           matchIdx = idx;
           nextQuery = query;
@@ -353,8 +369,9 @@
       activeTrigger = matchTrigger;
       triggerIndex = matchIdx;
       showDropdown = true;
-      selectedIndex = 0;
       remoteOptions = null;
+      const firstEnabled = activeOptions.findIndex((item) => !item.disabled);
+      selectedIndex = firstEnabled >= 0 ? firstEnabled : 0;
       caretOffset = measureCaretOffset(target, cursorPos);
       triggerRemoteSearch(nextQuery, matchTrigger);
     } else {
@@ -366,7 +383,7 @@
   }
 
   function insertMention(opt: MentionOption) {
-    if (!textareaEl || triggerIndex === -1 || !activeTrigger) return;
+    if (opt.disabled || !textareaEl || triggerIndex === -1 || !activeTrigger) return;
     const before = value.slice(0, triggerIndex);
     const after = value.slice(textareaEl.selectionStart ?? triggerIndex);
     const mentionToken = `${activeTrigger}${opt.label}${split}`;
@@ -390,14 +407,26 @@
 
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      selectedIndex = (selectedIndex + 1) % activeOptions.length;
+      for (let step = 1; step <= activeOptions.length; step++) {
+        const candidate = (selectedIndex + step) % activeOptions.length;
+        if (!activeOptions[candidate]?.disabled) {
+          selectedIndex = candidate;
+          break;
+        }
+      }
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      selectedIndex = (selectedIndex - 1 + activeOptions.length) % activeOptions.length;
+      for (let step = 1; step <= activeOptions.length; step++) {
+        const candidate = (selectedIndex - step + activeOptions.length) % activeOptions.length;
+        if (!activeOptions[candidate]?.disabled) {
+          selectedIndex = candidate;
+          break;
+        }
+      }
     } else if (e.key === 'Enter' || e.key === 'Tab') {
       e.preventDefault();
       const selectedOption = activeOptions[selectedIndex];
-      if (selectedOption) {
+      if (selectedOption && !selectedOption.disabled) {
         insertMention(selectedOption);
       }
     } else if (e.key === 'Escape') {
@@ -454,6 +483,7 @@
       resolvedStatus === 'error' && 'border-destructive focus-visible:ring-destructive',
       resolvedStatus === 'warning' && 'border-warning focus-visible:ring-warning',
       resolvedStatus === 'success' && 'border-success focus-visible:ring-success',
+      allowClear && 'pe-7',
     )}
     oninput={handleInput}
     onkeydown={handleKeyDown}
@@ -469,6 +499,28 @@
       }
     }}
   ></textarea>
+
+  {#if allowClear && !disabled && value.length > 0}
+    <button
+      type="button"
+      data-svadmin-mentions-clear
+      aria-label={clearText}
+      class="absolute end-2 top-2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+      onmousedown={(event) => event.preventDefault()}
+      onclick={() => {
+        value = '';
+        onchange?.('');
+        onChange?.('');
+        showDropdown = false;
+        activeTrigger = null;
+        remoteOptions = null;
+        caretOffset = null;
+        textareaEl?.focus();
+      }}
+    >
+      <X class="h-3.5 w-3.5" aria-hidden="true" />
+    </button>
+  {/if}
 
   {#if showDropdown && (activeOptions.length > 0 || isLoading || resolvedNotFound)}
     <PopupPortal kind="popover" anchor={rootEl} {...(!configActive && rootEl ? { to: rootEl } : {})}>
@@ -486,7 +538,7 @@
             : `z-index:${effectiveZIndex};`}
         class={cn(
           'fixed z-50 min-w-48 max-h-56 overflow-y-auto rounded-sm border border-border bg-popover text-popover-foreground shadow-md p-1 animate-in fade-in-0 zoom-in-95',
-          !popupCoords && !caretOffset && 'absolute start-0 top-full mt-1',
+          !popupCoords && !caretOffset && (placement === 'top' ? 'absolute start-0 bottom-full mb-1' : 'absolute start-0 top-full mt-1'),
         )}
       >
         <div class="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
@@ -510,10 +562,16 @@
               type="button"
               id={optionId(idx)}
               role="option"
+              disabled={Boolean(opt.disabled)}
               aria-selected={idx === selectedIndex}
+              aria-disabled={opt.disabled ? 'true' : undefined}
               class={cn(
-                'w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-sm text-start text-xs transition-colors cursor-pointer border-0',
-                idx === selectedIndex ? 'bg-accent text-accent-foreground font-medium' : 'bg-transparent text-foreground hover:bg-muted/60'
+                'w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-sm text-start text-xs transition-colors border-0',
+                opt.disabled
+                  ? 'opacity-50 cursor-not-allowed bg-transparent text-muted-foreground'
+                  : idx === selectedIndex
+                    ? 'cursor-pointer bg-accent text-accent-foreground font-medium'
+                    : 'cursor-pointer bg-transparent text-foreground hover:bg-muted/60',
               )}
               onmousedown={(event) => event.preventDefault()}
               onclick={() => insertMention(opt)}

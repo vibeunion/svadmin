@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { TrendingUp, AlertTriangle, ArrowUpRight } from '@lucide/svelte';
   import { useTranslation } from '@svadmin/core/i18n';
 
@@ -54,6 +55,19 @@
   );
 
   let hoveredIndex = $state<number | null>(null);
+  let chartBoxEl = $state<HTMLDivElement | null>(null);
+  let measuredWidth = $state(280);
+
+  onMount(() => {
+    if (!chartBoxEl || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry && entry.contentRect.width > 0) {
+        measuredWidth = Math.round(entry.contentRect.width);
+      }
+    });
+    observer.observe(chartBoxEl);
+    return () => observer.disconnect();
+  });
 
   const usagePercent = $derived(
     hardLimit > 0 ? Math.min(100, Math.round((currentUsage / hardLimit) * 100)) : 0,
@@ -61,13 +75,13 @@
   const isUrgent = $derived(estimatedDaysRemaining <= 14 || usagePercent >= 90);
   const gradientId = $derived(`capacity-area-${uid}`);
 
-  const SVG_W = 280;
+  const SVG_W = $derived(Math.max(220, measuredWidth));
   const SVG_H = 88;
   const PAD_L = 28;
   const PAD_R = 10;
   const PAD_T = 10;
   const PAD_B = 18;
-  const PLOT_W = SVG_W - PAD_L - PAD_R;
+  const PLOT_W = $derived(SVG_W - PAD_L - PAD_R);
   const PLOT_H = SVG_H - PAD_T - PAD_B;
 
   const scaleInfo = $derived.by(() => {
@@ -149,7 +163,7 @@
 
     <!-- Countdown Badge -->
     <span
-      class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold {isUrgent ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-warning/30 bg-warning/10 text-warning'}"
+      class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums {isUrgent ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-warning/30 bg-warning/10 text-warning'}"
     >
       <AlertTriangle class="h-3 w-3" />
       <span>
@@ -159,12 +173,12 @@
   </header>
 
   <!-- Usage Metrics -->
-  <div class="flex items-baseline justify-between mt-1 text-xs">
+  <div class="flex items-baseline justify-between mt-1 text-xs tabular-nums">
     <div class="flex items-baseline gap-1.5">
-      <span class="text-2xl font-bold font-mono text-foreground">{currentUsage}</span>
-      <span class="text-xs text-muted-foreground">/ {hardLimit} {unit} ({usagePercent}%)</span>
+      <span class="text-2xl font-bold font-mono tabular-nums text-foreground">{currentUsage}</span>
+      <span class="text-xs text-muted-foreground tabular-nums">/ {hardLimit} {unit} ({usagePercent}%)</span>
     </div>
-    <span class="text-xs font-mono text-muted-foreground">
+    <span class="text-xs font-mono tabular-nums text-muted-foreground">
       {isZh ? `日均增长 +${growthRateDaily}%` : `Daily growth +${growthRateDaily}%`}
     </span>
   </div>
@@ -178,7 +192,7 @@
   </div>
 
   <!-- Data-Driven Capacity Trend Chart (SVG) -->
-  <div class="relative w-full rounded-lg bg-muted/20 border border-border p-2">
+  <div class="relative w-full rounded-lg bg-muted/20 border border-border p-2" bind:this={chartBoxEl}>
     {#if historicalPoints.length === 0}
       <div class="flex h-20 items-center justify-center text-xs text-muted-foreground" data-capacity-empty>
         {isZh ? '暂无历史容量观测数据' : 'No historical capacity data'}
@@ -203,7 +217,7 @@
       <svg
         class="h-24 w-full overflow-visible"
         viewBox="0 0 {SVG_W} {SVG_H}"
-        role="img"
+        role="group"
         aria-label={isZh ? `${resourceName} 容量趋势预测图` : `${resourceName} capacity trend forecast`}
         data-capacity-svg
       >

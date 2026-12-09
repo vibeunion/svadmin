@@ -22,13 +22,14 @@
   import type { StepDef } from './steps-form-types.js';
   import { withoutArrayFieldMetadata } from './fields/array-field-metadata.js';
   import type { FormRule } from './form-context.svelte.js';
-  import type { ProFormColProps, ProFormRowProps } from './auto-form-pro-utils.js';
+  import { gridRowStyle, type ProFormColProps, type ProFormRowProps } from './auto-form-pro-utils.js';
   import {
     applyProFormTransforms,
     getProFormPathValue,
+    isProFormThenable,
     normalizeProFormFieldName,
     provideProFormContext,
-    runFieldValidationRules,
+    runFieldValidationRulesSyncOrAsync,
     setProFormPathValue,
     STEPS_FORM_CTX_KEY,
     type ProFormContextValue,
@@ -36,6 +37,7 @@
     type ProFormInstance,
     type ProFormValueHook,
     type RegisteredStepFormEntry,
+    type StepsFormStepsProps,
   } from './pro-form/pro-form-context.svelte.js';
   import { provideFormValuesContext } from './form-values-context.js';
   import {
@@ -63,8 +65,9 @@
     colProps?: ProFormColProps | undefined;
     initialValues?: Record<string, unknown> | undefined;
     destroyInactiveStep?: boolean | undefined;
+    stepsProps?: StepsFormStepsProps | undefined;
     containerStyle?: string | undefined;
-    formMapRef?: ((ref: { getValues: () => Record<string, unknown>; setValues: (patch: Record<string, unknown>) => void; reset: () => void; gotoStep: (step: number) => void }) => void) | undefined;
+    formMapRef?: ((ref: { getValues: () => Record<string, unknown>; setValues: (patch: Record<string, unknown>) => void; reset: () => void; gotoStep: (step: number) => Promise<boolean> }) => void) | undefined;
     stepsRender?: Snippet<[{ steps: StepDef[]; current: number; goto: (index: number) => void }]> | undefined;
     stepFormRender?: Snippet<[{ step: StepDef; index: number; values: Record<string, unknown>; setValue: (key: string, val: unknown) => void; fields: FieldDefinition[] }]> | undefined;
     onFinish?:
@@ -90,9 +93,11 @@
     labelWidth,
     labelAlign = 'left',
     grid = false,
+    rowProps,
     colProps,
     initialValues = {},
     destroyInactiveStep = false,
+    stepsProps,
     containerStyle,
     formMapRef,
     stepsRender,
@@ -214,11 +219,7 @@
     return valid;
   }
 
-  async function validateProField(fieldName: ProFormFieldName): Promise<boolean> {
-    const key = normalizeProFormFieldName(fieldName) ?? '';
-    const entry = proRules.get(key);
-    if (!entry) return true;
-    const msg = await runFieldValidationRules(key, getProFormPathValue(localValues, entry.path), entry.getRules(), localValues);
+  function applyProFieldValidationResult(key: string, msg: string | undefined): boolean {
     if (msg) {
       localErrors = { ...localErrors, [key]: msg };
       return false;
@@ -228,6 +229,21 @@
       localErrors = rest;
     }
     return true;
+  }
+
+  function validateProFieldSync(fieldName: ProFormFieldName): boolean | Promise<boolean> {
+    const key = normalizeProFormFieldName(fieldName) ?? '';
+    const entry = proRules.get(key);
+    if (!entry) return true;
+    const msg = runFieldValidationRulesSyncOrAsync(key, getProFormPathValue(localValues, entry.path), entry.getRules(), localValues);
+    if (isProFormThenable<string | undefined>(msg)) {
+      return msg.then((resolved) => applyProFieldValidationResult(key, resolved));
+    }
+    return applyProFieldValidationResult(key, msg);
+  }
+
+  async function validateProField(fieldName: ProFormFieldName): Promise<boolean> {
+    return validateProFieldSync(fieldName);
   }
 
   async function validateAllProFields(): Promise<boolean> {
@@ -390,6 +406,7 @@
     },
     notifyFieldBlur: (n) => { void validateProField(n); },
     validateField: validateProField,
+    validateFieldSync: validateProFieldSync,
     validateAll: validateAllProFields,
     reset: () => reset(),
     submit: async () => { await form.submit(); },
@@ -405,6 +422,7 @@
           && prev.name === entry.name
           && prev.title === entry.title
           && prev.description === entry.description
+          && prev.stepProps === entry.stepProps
           && prev.onFinish === entry.onFinish
           && prev.validateStep === entry.validateStep
         ) {
@@ -440,7 +458,7 @@
         for (const [k, v] of Object.entries(patch)) form.setFieldValue(k, v);
       },
       reset,
-      gotoStep: (s) => { form.steps.gotoStep(s); },
+      gotoStep: (s) => navigateToStep(s, rendered),
     });
   });
 
@@ -496,29 +514,64 @@
       if (key && form.errors[key] && focusFirstActionableControlInField(field)) return;
     }
   }
+  function failStepNav(idx: number, origin: typeof rendered, focus = false): false {
+    localStep = idx;
+    if (current !== undefined) current = idx;
+    if (idx !== origin.step) onStepChange?.(idx);
+    if (focus) void focusInvalid(origin.scope);
+    return false;
+  }
+
+  function advanceStepNav(idx: number, targetLimit: number, step: number, origin: typeof rendered): boolean | Promise<boolean> {
+    if (idx >= targetLimit) {
+      if (!form.steps.gotoStep(step)) {
+        void focusInvalid(origin.scope);
+        return false;
+      }
+      onStepChange?.(form.steps.currentStep);
+      return true;
+    }
+    const stepEntry = hasDeclarativeSteps ? registeredSteps[idx] : undefined;
+    const afterEntryFinish = (): boolean | Promise<boolean> => {
+      if (onStepFinish) {
+        const ok = onStepFinish(idx, form.values as Record<string, unknown>);
+        if (isProFormThenable<boolean | undefined>(ok)) {
+          return ok.then((r) => (r === false || !currentRendered(origin) ? failStepNav(idx, origin) : advanceStepNav(idx + 1, targetLimit, step, origin)));
+        }
+        if (ok === false || !currentRendered(origin)) return failStepNav(idx, origin);
+      }
+      return advanceStepNav(idx + 1, targetLimit, step, origin);
+    };
+    const afterValidate = (): boolean | Promise<boolean> => {
+      if (stepEntry?.onFinish) {
+        const res = stepEntry.onFinish(form.values as Record<string, unknown>);
+        if (isProFormThenable<unknown>(res)) {
+          return res.then((r) => (r === false || !currentRendered(origin) ? failStepNav(idx, origin) : afterEntryFinish()));
+        }
+        if (res === false || !currentRendered(origin)) return failStepNav(idx, origin);
+      }
+      return afterEntryFinish();
+    };
+    if (stepEntry) {
+      const valid = stepEntry.validateStep();
+      if (isProFormThenable<boolean>(valid)) {
+        return valid.then((v) => (!v ? failStepNav(idx, origin, true) : afterValidate()));
+      }
+      if (!valid) return failStepNav(idx, origin, true);
+    }
+    return afterValidate();
+  }
+
+  function navigateToStep(step: number, origin: typeof rendered): Promise<boolean> {
+    if (!currentRendered(origin) || !allowed || form.submitting || submission) return Promise.resolve(false);
+    submitError = null;
+    const targetLimit = step > origin.step ? Math.min(steps.length - 1, step) : origin.step;
+    return Promise.resolve(advanceStepNav(origin.step, targetLimit, step, origin));
+  }
+
   const changeStep = $derived.by(() => {
     const origin = rendered;
-    return (step: number) => async () => {
-      if (!currentRendered(origin) || !allowed || form.submitting) return;
-      submitError = null;
-      if (hasDeclarativeSteps && step > origin.step) {
-        for (let idx = origin.step; idx < step; idx += 1) {
-          const stepEntry = registeredSteps[idx];
-          if (stepEntry) {
-            const valid = await stepEntry.validateStep();
-            if (!valid) {
-              localStep = idx;
-              if (current !== undefined) current = idx;
-              if (idx !== origin.step) onStepChange?.(idx);
-              void focusInvalid(origin.scope);
-              return;
-            }
-          }
-        }
-      }
-      if (!form.steps.gotoStep(step)) void focusInvalid(origin.scope);
-      else onStepChange?.(step);
-    };
+    return (step: number) => () => navigateToStep(step, origin);
   });
   const fieldChange = $derived.by(() => {
     const origin = rendered;
@@ -643,13 +696,15 @@
     {steps}
     currentStep={form.steps.currentStep}
     disabled={form.submitting || !!submission}
+    {stepsProps}
+    stepPropsList={hasDeclarativeSteps ? registeredSteps.map((s) => s.stepProps) : undefined}
     {stepsRender}
     onSelectStep={(idx: number) => { void changeStep(idx)(); }}
   />
 
   <!-- Step content -->
   {#snippet stepFormBody()}
-    <form bind:this={element} class="space-y-5" novalidate onsubmit={submitEvent} in:fly={{ x: 30, duration: 250 }}>
+    <form bind:this={element} class="space-y-5" style={grid ? gridRowStyle(rowProps) : undefined} novalidate onsubmit={submitEvent} in:fly={{ x: 30, duration: 250 }}>
       {#if submitError || form.error}
         <p role="alert">{submitError ?? i18n.t('common.operationFailed')}</p>
       {/if}

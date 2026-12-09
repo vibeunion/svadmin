@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -240,10 +241,14 @@ test('enterprise starter imports Progress from primitives, queries via DataProvi
   expect(fixturesFile).toContain('createEnterpriseMockDataProvider');
   expect(fixturesFile).toContain("defineCommand('enterprise.telemetry'");
 
+  const workspaceVersion = (name: string): string => {
+    const manifest = JSON.parse(readFileSync(join(import.meta.dir, `../../../packages/${name}/package.json`), 'utf8')) as { version: string };
+    return `^${manifest.version}`;
+  };
   const chartsRange = resolveSvadminPackageRange('@svadmin/charts');
-  expect(chartsRange).toMatch(/^\^0\.3\.\d+/);
+  expect(chartsRange).toBe(workspaceVersion('charts'));
   const devtoolsRange = resolveSvadminPackageRange('@svadmin/devtools');
-  expect(devtoolsRange).toMatch(/^\^0\.6\.\d+/);
+  expect(devtoolsRange).toBe(workspaceVersion('devtools'));
 
   const proBlocks = createProBlocks('^0.142.1');
   const analysis = proBlocks.find((b) => b.name === 'analysis');
@@ -262,18 +267,23 @@ test('SvelteKit scaffold wires SSR hydration, DevTools Vite plugin, progressive 
 
   const hooksServer = byPath.get('src/hooks.server.ts') ?? '';
   expect(hooksServer).toContain("from '@svadmin/sveltekit/ssr'");
+  expect(hooksServer).toContain('composeSvelteKitHandles');
   expect(hooksServer).toContain('createSvelteKitHandle');
   expect(hooksServer).toContain("event.url.pathname === '/api/health'");
 
   const rootLayoutServer = byPath.get('src/routes/+layout.server.ts') ?? '';
+  expect(rootLayoutServer).toContain('createAdminLayoutServerLoad');
+  expect(rootLayoutServer).toContain('dehydrateAdminState');
   expect(rootLayoutServer).toContain('translations');
 
   const rootLayout = byPath.get('src/routes/+layout.svelte') ?? '';
-  expect(rootLayout).toContain('setLocale(');
-  expect(rootLayout).toContain('setTheme(');
-  expect(rootLayout).toContain('setColorTheme(');
+  expect(rootLayout).not.toContain('setLocale(');
+  expect(rootLayout).not.toContain('setTheme(');
+  expect(rootLayout).not.toContain('setColorTheme(');
+  expect(rootLayout).not.toContain('$effect(');
+  expect(rootLayout).toContain('<ConfigProvider');
+  expect(rootLayout).toContain('createI18nScope');
   expect(rootLayout).toContain('provideI18nScope');
-  expect(rootLayout).toContain('translations: hydratedTranslations');
   expect(rootLayout).toContain('provideThemeScope');
 
   const resourcesLayout = byPath.get('src/routes/resources/+layout.svelte') ?? '';
@@ -285,12 +295,21 @@ test('SvelteKit scaffold wires SSR hydration, DevTools Vite plugin, progressive 
 
   const createPage = byPath.get('src/routes/resources/[resource]/create/+page.svelte') ?? '';
   expect(createPage).toContain("from '$app/forms'");
+  expect(createPage).toContain("from '@svadmin/sveltekit'");
+  expect(createPage).toContain('createFormActionBridge');
+  expect(createPage).toContain('serializeFormActionPayload');
+  expect(createPage).toContain('multipart/form-data');
+  expect(createPage).toContain('type="file"');
   expect(createPage).toContain('use:enhance');
   expect(createPage).toContain('<AutoForm');
   expect(createPage).toContain('method="POST"');
 
   const editPage = byPath.get('src/routes/resources/[resource]/[id]/edit/+page.svelte') ?? '';
   expect(editPage).toContain("from '$app/forms'");
+  expect(editPage).toContain("from '@svadmin/sveltekit'");
+  expect(editPage).toContain('createFormActionBridge');
+  expect(editPage).toContain('serializeFormActionPayload');
+  expect(editPage).toContain('multipart/form-data');
   expect(editPage).toContain('use:enhance');
   expect(editPage).toContain('action="?/update"');
   expect(editPage).toContain('action="?/delete"');

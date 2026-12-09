@@ -44,6 +44,7 @@ export interface AutoTableRecordCreatorProps {
   position?: 'top' | 'bottom' | undefined;
   newRecordType?: 'dataSource' | 'cache' | undefined;
   record?: (() => Record<string, unknown>) | undefined;
+  maxLength?: number | undefined;
 }
 
 export interface AutoTableEditableActionContext {
@@ -64,6 +65,7 @@ export interface AutoTableEditableActionContext {
 
 export interface AutoTableEditableConfig {
   type?: 'single' | 'multiple' | undefined;
+  editableMode?: 'row' | 'cell' | undefined;
   editableKeys?: Array<string | number> | undefined;
   onSave?: ((key: string | number, row: Record<string, unknown>, originRow: Record<string, unknown>) => Promise<unknown> | unknown) | undefined;
   onDelete?: ((key: string | number, row: Record<string, unknown>) => Promise<unknown> | unknown) | undefined;

@@ -14,6 +14,7 @@
   } = $props();
 
   let subEl = $state<HTMLDivElement | null>(null);
+  let subContentEl = $state<HTMLElement | null>(null);
   let openTimer: ReturnType<typeof setTimeout> | null = null;
   let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -46,7 +47,15 @@
   setContext('svadmin-dropdown-sub', {
     get open() { return open; },
     setOpen,
+    cancelClose: () => {
+      if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+    },
+    scheduleClose,
     getSubElement: () => subEl,
+    getSubContent: () => subContentEl,
+    setSubContent: (el: HTMLElement | null) => {
+      subContentEl = el;
+    },
   });
 
   onDestroy(clearTimers);

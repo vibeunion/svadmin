@@ -3,8 +3,10 @@ import {
   loadRemoteEntry,
   mountRemoteMicroApp,
   scopeCss,
+  type LoadRemoteEntryOptions,
   type MountedRemoteMicroApp,
   type MountRemoteMicroAppOptions,
+  type RemoteEntryAssets,
 } from './micro-app-loader';
 
 export {
@@ -26,6 +28,28 @@ export type {
   SandboxWindow,
   SandboxWindowOptions,
 } from './micro-app-loader';
+
+export type MicroAppGlobalHook = (ctx: MicroAppLifecycleContext) => void | Promise<void>;
+
+export interface MicroAppGlobalLifecycleHooks {
+  beforeLoad?: MicroAppGlobalHook | readonly MicroAppGlobalHook[];
+  beforeMount?: MicroAppGlobalHook | readonly MicroAppGlobalHook[];
+  afterMount?: MicroAppGlobalHook | readonly MicroAppGlobalHook[];
+  beforeUnmount?: MicroAppGlobalHook | readonly MicroAppGlobalHook[];
+  afterUnmount?: MicroAppGlobalHook | readonly MicroAppGlobalHook[];
+}
+
+export type PrefetchAppTarget =
+  | string
+  | {
+      readonly name: string;
+      readonly entry: string;
+      readonly remote?: MicroAppDefinition['remote'];
+    };
+
+export interface PrefetchAppsOptions extends Omit<LoadRemoteEntryOptions, 'container'> {
+  concurrency?: number;
+}
 
 export type MicroAppLifecycleStatus =
   | 'idle'
@@ -75,6 +99,9 @@ export interface MicroAppRuntime {
   unmount(name: string): Promise<MicroAppInstance | undefined>;
   updateProps(name: string, props: Record<string, unknown>): Promise<MicroAppInstance | undefined>;
   syncRoute(name: string, route: string): Promise<MicroAppInstance | undefined>;
+  registerLifeCycles(hooks: MicroAppGlobalLifecycleHooks): () => void;
+  clearLifeCycles(): void;
+  prefetchApps(apps?: readonly PrefetchAppTarget[], options?: PrefetchAppsOptions): Promise<Map<string, RemoteEntryAssets>>;
   reset(): void;
 }
 
@@ -97,11 +124,41 @@ function matchesRule(
   return rule(pathname);
 }
 
-/** Create an isolated micro-app runtime managing lifecycle states and error boundaries. */
-export function createMicroAppRuntime(): MicroAppRuntime {
+function normalizeHookList(
+  input: MicroAppGlobalHook | readonly MicroAppGlobalHook[] | undefined,
+): MicroAppGlobalHook[] {
+  if (!input) return [];
+  return typeof input === 'function' ? [input] : [...input];
+}
+
+/** Create an isolated micro-app runtime managing lifecycle states, global hooks, prefetching, and error boundaries. */
+export function createMicroAppRuntime(initialGlobalHooks?: MicroAppGlobalLifecycleHooks): MicroAppRuntime {
   const definitions = new Map<string, MicroAppDefinition>();
   const instances = new Map<string, MicroAppInstance>();
   const remoteHandles = new Map<string, MountedRemoteMicroApp>();
+  const prefetchedEntries = new Map<string, RemoteEntryAssets>();
+  const globalHooks: {
+    beforeLoad: Set<MicroAppGlobalHook>;
+    beforeMount: Set<MicroAppGlobalHook>;
+    afterMount: Set<MicroAppGlobalHook>;
+    beforeUnmount: Set<MicroAppGlobalHook>;
+    afterUnmount: Set<MicroAppGlobalHook>;
+  } = {
+    beforeLoad: new Set(normalizeHookList(initialGlobalHooks?.beforeLoad)),
+    beforeMount: new Set(normalizeHookList(initialGlobalHooks?.beforeMount)),
+    afterMount: new Set(normalizeHookList(initialGlobalHooks?.afterMount)),
+    beforeUnmount: new Set(normalizeHookList(initialGlobalHooks?.beforeUnmount)),
+    afterUnmount: new Set(normalizeHookList(initialGlobalHooks?.afterUnmount)),
+  };
+
+  async function runGlobalHooks(
+    stage: keyof typeof globalHooks,
+    ctx: MicroAppLifecycleContext,
+  ): Promise<void> {
+    for (const hook of [...globalHooks[stage]]) {
+      await hook(ctx);
+    }
+  }
 
   function toContext(inst: MicroAppInstance): MicroAppLifecycleContext {
     return {
@@ -156,6 +213,7 @@ export function createMicroAppRuntime(): MicroAppRuntime {
       inst.lastError = null;
       try {
         const ctx = toContext(inst);
+        await runGlobalHooks('beforeLoad', ctx);
         if (def.remote) {
           const prevHandle = remoteHandles.get(name);
           if (prevHandle) {
@@ -163,12 +221,20 @@ export function createMicroAppRuntime(): MicroAppRuntime {
             remoteHandles.delete(name);
           }
           const remoteOpts = typeof def.remote === 'object' ? def.remote : {};
+          const prefetchedAssets = prefetchedEntries.get(def.entry);
           const handle = await mountRemoteMicroApp(def.entry, {
             ...remoteOpts,
             name: def.name,
             container,
             props: ctx.props,
             route: ctx.route,
+            ...(prefetchedAssets ? { prefetchedAssets } : {}),
+            hooks: {
+              beforeMount: (hookCtx) => runGlobalHooks('beforeMount', hookCtx),
+              afterMount: (hookCtx) => runGlobalHooks('afterMount', hookCtx),
+              beforeUnmount: (hookCtx) => runGlobalHooks('beforeUnmount', hookCtx),
+              afterUnmount: (hookCtx) => runGlobalHooks('afterUnmount', hookCtx),
+            },
           });
           remoteHandles.set(name, handle);
           inst.bootstrapped = true;
@@ -177,7 +243,9 @@ export function createMicroAppRuntime(): MicroAppRuntime {
             await def.bootstrap(ctx);
             inst.bootstrapped = true;
           }
+          await runGlobalHooks('beforeMount', ctx);
           if (def.mount) await def.mount(ctx);
+          await runGlobalHooks('afterMount', ctx);
         }
         inst.status = 'mounted';
       } catch (err) {
@@ -191,12 +259,17 @@ export function createMicroAppRuntime(): MicroAppRuntime {
       const inst = instances.get(name);
       if (!def || !inst) return undefined;
       try {
+        const ctx = toContext(inst);
         const handle = remoteHandles.get(name);
         if (handle) {
           remoteHandles.delete(name);
           await handle.unmount();
+          if (def.unmount) await def.unmount(ctx);
+        } else {
+          await runGlobalHooks('beforeUnmount', ctx);
+          if (def.unmount) await def.unmount(ctx);
+          await runGlobalHooks('afterUnmount', ctx);
         }
-        if (def.unmount) await def.unmount(toContext(inst));
         inst.status = 'unmounted';
         inst.container = null;
       } catch (err) {
@@ -237,11 +310,91 @@ export function createMicroAppRuntime(): MicroAppRuntime {
       }
       return inst;
     },
+    registerLifeCycles(hooks) {
+      const added: Array<{ stage: keyof typeof globalHooks; fn: MicroAppGlobalHook }> = [];
+      const stages: Array<keyof typeof globalHooks> = [
+        'beforeLoad',
+        'beforeMount',
+        'afterMount',
+        'beforeUnmount',
+        'afterUnmount',
+      ];
+      for (const stage of stages) {
+        for (const fn of normalizeHookList(hooks[stage])) {
+          globalHooks[stage].add(fn);
+          added.push({ stage, fn });
+        }
+      }
+      return () => {
+        for (const entry of added) {
+          globalHooks[entry.stage].delete(entry.fn);
+        }
+      };
+    },
+    clearLifeCycles() {
+      globalHooks.beforeLoad.clear();
+      globalHooks.beforeMount.clear();
+      globalHooks.afterMount.clear();
+      globalHooks.beforeUnmount.clear();
+      globalHooks.afterUnmount.clear();
+    },
+    async prefetchApps(apps, options = {}) {
+      const targets: Array<{ name: string; entry: string; remote?: MicroAppDefinition['remote'] }> = [];
+      if (!apps) {
+        for (const def of definitions.values()) {
+          if (def.remote !== false) {
+            targets.push({ name: def.name, entry: def.entry, remote: def.remote });
+          }
+        }
+      } else {
+        for (const item of apps) {
+          if (typeof item === 'string') {
+            const def = definitions.get(item);
+            if (def) targets.push({ name: def.name, entry: def.entry, remote: def.remote });
+          } else {
+            targets.push(item);
+          }
+        }
+      }
+
+      const results = new Map<string, RemoteEntryAssets>();
+      const concurrency = Math.max(1, options.concurrency ?? 3);
+      let cursor = 0;
+
+      const worker = async () => {
+        while (cursor < targets.length) {
+          const target = targets[cursor++];
+          if (!target) continue;
+          const remoteOpts = typeof target.remote === 'object' ? target.remote : {};
+          const scopeSelector = options.scopeSelector
+            ?? remoteOpts.scopeSelector
+            ?? `[data-svadmin-micro-app-host="${target.name.replaceAll('"', '')}"]`;
+          const assets = await loadRemoteEntry(target.entry, {
+            ...remoteOpts,
+            ...options,
+            scopeSelector,
+          });
+          prefetchedEntries.set(target.entry, assets);
+          results.set(target.name, assets);
+        }
+      };
+
+      await Promise.all(
+        Array.from({ length: Math.min(concurrency, targets.length) }, () => worker()),
+      );
+      return results;
+    },
     reset() {
       for (const handle of remoteHandles.values()) {
         void handle.unmount();
       }
       remoteHandles.clear();
+      prefetchedEntries.clear();
+      globalHooks.beforeLoad.clear();
+      globalHooks.beforeMount.clear();
+      globalHooks.afterMount.clear();
+      globalHooks.beforeUnmount.clear();
+      globalHooks.afterUnmount.clear();
       definitions.clear();
       instances.clear();
     },
@@ -266,7 +419,98 @@ export const updateMicroAppProps = (
 ): Promise<MicroAppInstance | undefined> => defaultRuntime.updateProps(name, props);
 export const syncMicroAppRoute = (name: string, route: string): Promise<MicroAppInstance | undefined> =>
   defaultRuntime.syncRoute(name, route);
+export const registerMicroAppLifeCycles = (hooks: MicroAppGlobalLifecycleHooks): () => void =>
+  defaultRuntime.registerLifeCycles(hooks);
+export const clearMicroAppLifeCycles = (): void => defaultRuntime.clearLifeCycles();
+export const prefetchApps = (
+  apps?: readonly PrefetchAppTarget[],
+  options?: PrefetchAppsOptions,
+): Promise<Map<string, RemoteEntryAssets>> => defaultRuntime.prefetchApps(apps, options);
 export const resetMicroApps = (): void => defaultRuntime.reset();
+
+export type MicroAppGlobalState = Record<string, unknown>;
+export type OnGlobalStateChangeCallback = (
+  state: MicroAppGlobalState,
+  prevState: MicroAppGlobalState,
+) => void;
+
+export interface MicroAppGlobalStateActions {
+  onGlobalStateChange: (callback: OnGlobalStateChangeCallback, fireImmediately?: boolean) => () => void;
+  setGlobalState: (state: Partial<MicroAppGlobalState>) => boolean;
+  offGlobalStateChange: (callback?: OnGlobalStateChangeCallback) => boolean;
+  getGlobalState: () => MicroAppGlobalState;
+}
+
+function cloneGlobalState(state: MicroAppGlobalState): MicroAppGlobalState {
+  try {
+    return structuredClone(state);
+  } catch {
+    return { ...state };
+  }
+}
+
+/**
+ * 创建/初始化微应用跨应用响应式全局状态总线（兼容 Qiankun `initGlobalState` API）。
+ */
+export function initGlobalState(initialState: MicroAppGlobalState = {}): MicroAppGlobalStateActions {
+  let state: MicroAppGlobalState = cloneGlobalState(initialState);
+  let prevState: MicroAppGlobalState = cloneGlobalState(initialState);
+  const listeners = new Set<OnGlobalStateChangeCallback>();
+
+  const onGlobalStateChange = (
+    callback: OnGlobalStateChangeCallback,
+    fireImmediately = false,
+  ): (() => void) => {
+    listeners.add(callback);
+    if (fireImmediately) {
+      callback(cloneGlobalState(state), cloneGlobalState(prevState));
+    }
+    return () => {
+      listeners.delete(callback);
+    };
+  };
+
+  const setGlobalState = (nextPartial: Partial<MicroAppGlobalState>): boolean => {
+    if (!nextPartial || typeof nextPartial !== 'object') return false;
+    let changed = false;
+    const nextState: MicroAppGlobalState = { ...state };
+    for (const [key, val] of Object.entries(nextPartial)) {
+      if (!Object.is(state[key], val)) {
+        changed = true;
+      }
+      nextState[key] = val;
+    }
+    if (!changed) return false;
+
+    const snapshotPrev = cloneGlobalState(state);
+    prevState = snapshotPrev;
+    state = cloneGlobalState(nextState);
+    const snapshotNext = cloneGlobalState(state);
+
+    for (const listener of [...listeners]) {
+      listener(cloneGlobalState(snapshotNext), cloneGlobalState(snapshotPrev));
+    }
+    return true;
+  };
+
+  const offGlobalStateChange = (callback?: OnGlobalStateChangeCallback): boolean => {
+    if (callback) {
+      return listeners.delete(callback);
+    }
+    const hadListeners = listeners.size > 0;
+    listeners.clear();
+    return hadListeners;
+  };
+
+  const getGlobalState = (): MicroAppGlobalState => cloneGlobalState(state);
+
+  return {
+    onGlobalStateChange,
+    setGlobalState,
+    offGlobalStateChange,
+    getGlobalState,
+  };
+}
 
 export interface MicroAppBridgeMessage<TPayload = unknown> {
   channel: string;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import {
     Flag,
     AlertTriangle,
@@ -160,6 +161,19 @@
 
   let hoveredPointIdx = $state<number | null>(null);
   let hoveredAnnId = $state<string | null>(null);
+  let chartBoxEl = $state<HTMLDivElement | null>(null);
+  let measuredWidth = $state(560);
+
+  onMount(() => {
+    if (!chartBoxEl || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry && entry.contentRect.width > 0) {
+        measuredWidth = Math.round(entry.contentRect.width);
+      }
+    });
+    observer.observe(chartBoxEl);
+    return () => observer.disconnect();
+  });
 
   const gradientId = $derived(`ann-area-${uid}`);
   const activeItem = $derived(annotations.find((a) => a.id === activeId) ?? null);
@@ -172,13 +186,13 @@
     ),
   );
 
-  const SVG_W = 560;
+  const SVG_W = $derived(Math.max(320, measuredWidth));
   const SVG_H = 156;
   const PAD_L = 34;
   const PAD_R = 14;
   const PAD_T = 34;
   const PAD_B = 22;
-  const PLOT_W = SVG_W - PAD_L - PAD_R;
+  const PLOT_W = $derived(SVG_W - PAD_L - PAD_R);
   const PLOT_H = SVG_H - PAD_T - PAD_B;
 
   const yDomain = $derived.by(() => {
@@ -293,7 +307,7 @@
       <Tag class="w-4 h-4 text-primary" />
       <span class="text-xs font-semibold text-foreground tracking-tight">{resolvedTitle}</span>
     </div>
-    <span class="text-[10px] text-muted-foreground">
+    <span class="text-[10px] text-muted-foreground tabular-nums">
       {isZh ? `已标记 ${annotations.length} 个事件节点` : `${annotations.length} annotations`}
     </span>
   </div>
@@ -313,7 +327,7 @@
         >
           <span class="font-medium">{hoveredPoint.label}</span>
           <span class="mx-1 text-muted-foreground">·</span>
-          <span class="font-mono font-semibold text-primary">
+          <span class="font-mono tabular-nums font-semibold text-primary">
             {hoveredPoint.value.toLocaleString()}{unit ? ` ${unit}` : ''}
           </span>
         </div>
@@ -325,16 +339,16 @@
         >
           <span class="font-medium">{hoveredAnn.label}</span>
           {#if hoveredAnn.valueLabel}
-            <span class="ms-1.5 font-mono text-primary">{hoveredAnn.valueLabel}</span>
+            <span class="ms-1.5 font-mono tabular-nums text-primary">{hoveredAnn.valueLabel}</span>
           {/if}
         </div>
       {/if}
 
-      <div class="relative w-full">
+      <div class="relative w-full" bind:this={chartBoxEl}>
         <svg
           class="w-full h-40 overflow-visible"
           viewBox="0 0 {SVG_W} {SVG_H}"
-          role="img"
+          role="group"
           aria-label={resolvedTitle}
           data-annotation-svg
         >
@@ -481,12 +495,12 @@
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-xs font-semibold text-foreground">{activeItem.label}</span>
             {#if activeItem.valueLabel}
-              <span class={cn('text-[10px] px-1.5 py-0.5 rounded border font-medium font-mono', activeTone.badge)}>
+              <span class={cn('text-[10px] px-1.5 py-0.5 rounded border font-medium font-mono tabular-nums', activeTone.badge)}>
                 {activeItem.valueLabel}
               </span>
             {/if}
             {#if activeItem.timestamp}
-              <span class="text-[10px] text-muted-foreground font-mono">
+              <span class="text-[10px] text-muted-foreground font-mono tabular-nums">
                 {activeItem.timestamp}
               </span>
             {/if}

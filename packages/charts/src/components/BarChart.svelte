@@ -28,6 +28,8 @@
   import ChartExportToolbar from './ChartExportToolbar.svelte';
   import ChartDataZoomSlider from './ChartDataZoomSlider.svelte';
   import ChartDataTable from './ChartDataTable.svelte';
+  import { CANVAS_FAST_PATH_THRESHOLD, shouldUseCanvasFastPath } from './chart-decimation.js';
+  import { buildBarCanvasRects, configureDprCanvas, drawCanvasRects } from './chart-canvas-helpers.js';
 
   interface DataPoint {
     label: string;
@@ -58,47 +60,18 @@
     brushRange?: [number, number] | null | undefined; onBrushChange?: ((range: [number, number] | null) => void) | undefined;
     yDomain?: readonly [number, number] | undefined; xAxisType?: XAxisType | undefined; yScaleType?: YScaleType | undefined;
     includeZero?: boolean | undefined; labelRotation?: LabelRotationOption | undefined; showExport?: boolean | undefined;
-    exportFilename?: string | undefined; loading?: boolean | undefined; error?: string | boolean | Error | null | undefined;
+    showDataTable?: boolean | undefined; exportFilename?: string | undefined; loading?: boolean | undefined; error?: string | boolean | Error | null | undefined;
     emptyText?: string | undefined; onretry?: (() => void) | undefined; onSelect?: ((payload: BarSelectPayload) => void) | undefined;
     class?: string | undefined;
   }
 
   let {
-    data = [],
-    categories = [],
-    series,
-    config: configProp,
-    height = 220,
-    stacked = false,
-    percent = false,
-    orientation = 'vertical',
-    showBackground = false,
-    markLine = [],
-    markArea = [],
-    locale,
-    dir,
-    showValues = true,
-    showLabels,
-    showLegend = true,
-    showTooltip = true,
-    showZoomControls = false,
-    slider,
-    brush = false,
-    brushRange: brushRangeProp,
-    onBrushChange,
-    yDomain: yDomainProp,
-    xAxisType = 'category',
-    yScaleType = 'linear',
-    includeZero = true,
-    labelRotation,
-    showExport = false,
-    exportFilename = 'bar-chart',
-    loading = false,
-    error = null,
-    emptyText,
-    onretry,
-    onSelect,
-    class: className = '',
+    data = [], categories = [], series, config: configProp, height = 220, stacked = false, percent = false,
+    orientation = 'vertical', showBackground = false, markLine = [], markArea = [], locale, dir,
+    showValues = true, showLabels, showLegend = true, showTooltip = true, showZoomControls = false, slider,
+    brush = false, brushRange: brushRangeProp, onBrushChange, yDomain: yDomainProp, xAxisType = 'category',
+    yScaleType = 'linear', includeZero = true, labelRotation, showExport = false, showDataTable = false,
+    exportFilename = 'bar-chart', loading = false, error = null, emptyText, onretry, onSelect, class: className = '',
   }: Props = $props();
 
   const readContextConfig = getChartConfigResolver();
@@ -107,6 +80,8 @@
   const brushCtx = getChartBrushContext();
   let containerEl = $state<HTMLDivElement | null>(null);
   let svgEl = $state<SVGSVGElement | null>(null);
+  let canvasEl = $state<HTMLCanvasElement | null>(null);
+  let tableOpen = $state(false);
   let containerWidth = $state(480);
   let isRtl = $state(false);
   let hiddenSeries = $state<Set<string>>(new Set());
@@ -202,6 +177,7 @@
     }),
   );
   const visibleSeries = $derived(resolvedSeries.filter((s) => !hiddenSeries.has(s.name)));
+  const useCanvas = $derived(shouldUseCanvasFastPath(rawCategories.length, CANVAS_FAST_PATH_THRESHOLD));
 
   const categoryTotals = $derived(
     normalizedCategories.map((_, i) =>
@@ -305,6 +281,18 @@
     if (!series && data[origIdx]?.color) return data[origIdx]?.color ?? s.resolvedColor;
     return s.resolvedColor;
   }
+
+  $effect(() => {
+    if (!useCanvas || !canvasEl || tableOpen || loading || error || rawCategories.length === 0) return;
+    const ctx = configureDprCanvas(canvasEl, totalWidth, totalSvgHeight);
+    if (!ctx) return;
+    drawCanvasRects(ctx, canvasEl, buildBarCanvasRects({
+      count: normalizedCategories.length, orientation, isStacked, seriesList: visibleSeries,
+      hRowHeight, seriesCount, singleBarW, groupWidth, slotW, xZero, yZero, slotStartX,
+      valueToHorizX, valueToY, stackedBounds,
+      barColor: (sIdx, idx) => (visibleSeries[sIdx] ? barColor(visibleSeries[sIdx], idx) : 'var(--primary)'),
+    }));
+  });
 
   function toggleSeries(name: string): void {
     const next = new Set(hiddenSeries);
@@ -451,7 +439,7 @@
   {#if loading || error || rawCategories.length === 0}
     <ChartStatusState {loading} {error} empty={rawCategories.length === 0} {emptyText} {onretry} {locale} {height} />
   {:else}
-    {#if (showLegend && resolvedSeries.length > 1) || showExport}
+    {#if (showLegend && resolvedSeries.length > 1) || showExport || showDataTable}
       <div class="flex flex-wrap items-center justify-between gap-2">
         {#if showLegend && resolvedSeries.length > 1}
           <ChartLegendContent
@@ -465,13 +453,19 @@
         {:else}
           <span></span>
         {/if}
-        {#if showExport}
-          <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+        {#if showExport || showDataTable}
+          <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} showExportButtons={showExport} showDataTableToggle={showDataTable} dataTableOpen={tableOpen} onToggleDataTable={(next) => { tableOpen = next; }} />
         {/if}
       </div>
     {/if}
 
-    <div class="relative w-full overflow-x-auto">
+    {#if tableOpen}
+      <ChartDataTable columns={exportColumns} rows={exportRows} {locale} visible={true} />
+    {/if}
+    <div class="relative w-full overflow-x-auto {tableOpen ? 'hidden' : ''}">
+      {#if useCanvas}
+        <canvas bind:this={canvasEl} width={totalWidth} height={totalSvgHeight} class="pointer-events-none absolute inset-0 h-full w-full"></canvas>
+      {/if}
       <svg
         bind:this={svgEl}
         viewBox="0 0 {totalWidth} {totalSvgHeight}"
@@ -492,7 +486,7 @@
           {#each hTicks as tickVal (tickVal)}
             {@const gx = valueToHorizX(tickVal)}
             <line x1={gx} y1={10} x2={gx} y2={totalSvgHeight - 16} stroke="var(--border)" stroke-width={tickVal === 0 ? '1.25' : '1'} stroke-dasharray={tickVal === 0 ? 'none' : '3 3'} opacity={tickVal === 0 ? '0.85' : '0.55'} />
-            <text x={gx} y={totalSvgHeight - 4} text-anchor="middle" fill="var(--muted-foreground)" font-size="9">
+            <text x={gx} y={totalSvgHeight - 4} text-anchor="middle" fill="var(--muted-foreground)" font-size="9" class="tabular-nums">
               {percent ? `${Math.round(tickVal)}%` : formatChartNumberLocale(tickVal, locale)}
             </text>
           {/each}
@@ -511,7 +505,7 @@
             {@const lx = valueToHorizX(Number(line.value))}
             <line x1={lx} y1={10} x2={lx} y2={totalSvgHeight - 16} stroke={line.color ?? 'var(--warning)'} stroke-dasharray="4 4" stroke-width="1.5" />
             {#if line.label}
-              <text x={lx + 4} y={18} fill={line.color ?? 'var(--warning)'} font-size="10">{line.label}</text>
+              <text x={isRtl ? lx - 4 : lx + 4} y={18} text-anchor={isRtl ? 'end' : 'start'} fill={line.color ?? 'var(--warning)'} font-size="10">{line.label}</text>
             {/if}
           {/each}
           {#each normalizedCategories as catLabel, i (i)}
@@ -530,7 +524,7 @@
             >
               {catLabel}
             </text>
-            {#if isStacked}
+            {#if !useCanvas}{#if isStacked}
               {#if showBackground}
                 <rect x={hPlotLeft} y={rowY + 4} width={hPlotW} height={hRowHeight - 8} rx="3" fill="var(--muted)" opacity="0.35" />
               {/if}
@@ -611,7 +605,7 @@
                   </text>
                 {/if}
               {/each}
-            {/if}
+            {/if}{/if}
           {/each}
         {:else}
           {#each yTicks as tickVal (tickVal)}
@@ -623,6 +617,7 @@
               text-anchor={isRtl ? 'start' : 'end'}
               fill="var(--muted-foreground)"
               font-size="10"
+              class="tabular-nums"
             >
               {percent ? `${Math.round(tickVal)}%` : formatChartNumberLocale(tickVal, locale)}
             </text>
@@ -660,7 +655,7 @@
             {#if hoveredIndex === i}
               <rect x={sLeft + 2} y={padTop} width={Math.max(4, slotW - 4)} height={plotH} fill="var(--muted)" opacity="0.28" rx="3" />
             {/if}
-            {#if isStacked}
+            {#if !useCanvas}{#if isStacked}
               {#if showBackground}
                 <rect x={groupX} y={padTop} width={singleBarW} height={plotH} rx="3" fill="var(--muted)" opacity="0.35" />
               {/if}
@@ -732,7 +727,7 @@
                   </text>
                 {/if}
               {/each}
-            {/if}
+            {/if}{/if}
             {#if normalizedCategories.length <= 16 || i % Math.ceil(normalizedCategories.length / 8) === 0}
               <text
                 x={categoryCenterX(i)}
@@ -777,6 +772,6 @@
         onChange={(next) => { setZoomRange(next); }}
       />
     {/if}
-    <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
+    {#if !tableOpen}<ChartDataTable columns={exportColumns} rows={exportRows} {locale} />{/if}
   {/if}
 </div>

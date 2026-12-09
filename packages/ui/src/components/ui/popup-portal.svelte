@@ -38,7 +38,7 @@
   // 留在源码树中的标记。触发器尚未绑定时，用它做 closest() 的回退节点。
   let marker = $state<HTMLElement | null>(null);
   const popupNode = $derived(resolvePopupAnchor(anchor, marker, kind));
-  const portalReady = $derived(to !== undefined || popupNode !== undefined || typeof document === 'undefined');
+  const portalReady = $derived(typeof document !== 'undefined' && (to !== undefined || popupNode !== undefined));
   const target = $derived.by(() => {
     if (to !== undefined) return to;
     if (!portalReady) return undefined;
@@ -57,6 +57,7 @@
       data-theme={hasConfig ? (config.colorPreset || undefined) : undefined}
       data-theme-mode={hasConfig ? config.resolvedScheme : undefined}
       data-svadmin-density={hasConfig ? config.density : undefined}
+      data-motion={hasConfig && config.motion === false ? 'reduced' : undefined}
       data-component-size={hasConfig ? config.componentSize : undefined}
       data-size={hasConfig ? config.size : undefined}
       data-control-variant={hasConfig ? config.variant : undefined}

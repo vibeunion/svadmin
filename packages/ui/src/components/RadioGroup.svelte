@@ -3,6 +3,9 @@
   export interface RadioGroupContext {
     getValue: () => string | number | null | undefined;
     getName: () => string | undefined;
+    getType: () => 'radio' | 'button' | 'card';
+    getButtonStyle: () => 'solid' | 'outline';
+    getSize: () => 'mini' | 'small' | 'default' | 'large';
     isDisabled: () => boolean;
     isCard: () => boolean;
     selectValue: (val: string | number) => void;
@@ -32,6 +35,7 @@
     direction?: 'horizontal' | 'vertical';
     type?: 'radio' | 'button' | 'card';
     optionType?: 'default' | 'button' | 'card';
+    buttonStyle?: 'solid' | 'outline';
     variant?: 'default' | 'button' | 'card';
     card?: boolean;
     size?: 'mini' | 'small' | 'default' | 'large';
@@ -53,6 +57,7 @@
     direction = 'vertical',
     type = 'radio',
     optionType,
+    buttonStyle = 'outline',
     variant,
     card = false,
     size: sizeProp,
@@ -80,6 +85,9 @@
   setContext<RadioGroupContext>(RADIO_GROUP_CTX, {
     getValue: () => value,
     getName: () => name,
+    getType: () => effectiveType,
+    getButtonStyle: () => buttonStyle,
+    getSize: () => size,
     isDisabled: () => disabled,
     isCard: () => effectiveType === 'card',
     selectValue: (val) => {
@@ -312,6 +320,7 @@
     )}
     data-direction={direction}
     data-type={effectiveType}
+    data-button-style={buttonStyle}
     data-size={size}
   >
     {#if children && options.length === 0}
@@ -431,8 +440,13 @@
     font-size: 0.75rem;
   }
 
+  .svadmin-radio-group__options--button[data-button-style='solid'] .svadmin-radio-group__button-option--checked {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+
   .svadmin-radio-group__options--button[data-size='large'] .svadmin-radio-group__button-option {
-    height: 40px;
+    height: var(--svadmin-control-h-lg, 36px);
     padding: 0 16px;
     font-size: 0.875rem;
   }

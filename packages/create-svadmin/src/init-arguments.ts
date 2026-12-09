@@ -28,6 +28,9 @@ export type PresetName = (typeof PRESET_NAMES)[number];
 export const FRAMEWORK_CHOICES = ['vite', 'sveltekit'] as const;
 export type FrameworkChoice = (typeof FRAMEWORK_CHOICES)[number];
 
+export const VALIDATOR_CHOICES = ['typebox', 'zod'] as const;
+export type ValidatorChoice = (typeof VALIDATOR_CHOICES)[number];
+
 export interface PresetSelection {
   dataProvider: DataProviderChoice;
   authProvider: AuthProviderChoice;
@@ -54,6 +57,7 @@ export interface InitArguments {
   authProvider?: AuthProviderChoice;
   installDependencies?: boolean;
   fromOpenApi?: string;
+  validator?: ValidatorChoice;
   locale?: string;
   registry?: string;
 }
@@ -64,6 +68,10 @@ function isPresetName(value: string): value is PresetName {
 
 function isFrameworkChoice(value: string): value is FrameworkChoice {
   return (FRAMEWORK_CHOICES as readonly string[]).includes(value);
+}
+
+function isValidatorChoice(value: string): value is ValidatorChoice {
+  return (VALIDATOR_CHOICES as readonly string[]).includes(value);
 }
 
 function isDataProviderChoice(value: string): value is DataProviderChoice {
@@ -102,6 +110,7 @@ export function parseInitArguments(args: string[]): InitArguments {
   let authProvider: AuthProviderChoice | undefined;
   let installDependencies: boolean | undefined;
   let fromOpenApi: string | undefined;
+  let validator: ValidatorChoice | undefined;
   let locale: string | undefined;
   let registry: string | undefined;
 
@@ -142,6 +151,12 @@ export function parseInitArguments(args: string[]): InitArguments {
       framework = value;
     } else if (flag === '--from-openapi') {
       fromOpenApi = consumeValue();
+    } else if (flag === '--validator') {
+      const value = consumeValue();
+      if (!isValidatorChoice(value)) {
+        throw new Error(`Unknown validator "${value}"; expected one of: ${VALIDATOR_CHOICES.join(', ')}`);
+      }
+      validator = value;
     } else if (flag === '--locale') {
       locale = consumeValue();
     } else if (flag === '--registry') {
@@ -180,6 +195,7 @@ export function parseInitArguments(args: string[]): InitArguments {
   if (authProvider !== undefined) resolved.authProvider = authProvider;
   if (installDependencies !== undefined) resolved.installDependencies = installDependencies;
   if (fromOpenApi !== undefined) resolved.fromOpenApi = fromOpenApi;
+  if (validator !== undefined) resolved.validator = validator;
   if (locale !== undefined) resolved.locale = locale;
   if (registry !== undefined) resolved.registry = registry;
   return resolved;

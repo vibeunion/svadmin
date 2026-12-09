@@ -1,9 +1,10 @@
 <script lang="ts">
   import { onMount, onDestroy, type Snippet } from 'svelte';
-  import { Maximize2, Minimize2, RotateCw, AlertCircle, RefreshCw, Inbox } from '@lucide/svelte';
+  import { Maximize2, Minimize2, RotateCw, AlertCircle, RefreshCw, Inbox, Filter, X } from '@lucide/svelte';
   import { formatAdminTime } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../utils.js';
+  import { useDashboardFilterBus } from './dashboard-filter-bus.svelte.js';
 
   const i18n = useTranslation();
 
@@ -32,6 +33,12 @@
     onrefresh?: (() => Promise<void> | void) | undefined;
     /** 错误重试点击回调 */
     onretry?: (() => Promise<void> | void) | undefined;
+    /** 联动筛选字段名（接入 DashboardFilterBus 时点击可触发跨部件筛选） */
+    filterField?: string | undefined;
+    /** 联动筛选字段值 */
+    filterValue?: string | number | boolean | undefined;
+    /** 联动筛选显示文案 */
+    filterLabel?: string | undefined;
     class?: string | undefined;
     /** 右上角操作区扩展插槽 */
     actions?: Snippet | undefined;
@@ -52,6 +59,9 @@
     allowRefresh = true,
     onrefresh,
     onretry,
+    filterField,
+    filterValue,
+    filterLabel,
     class: className = '',
     actions,
     children,
@@ -59,6 +69,10 @@
 
   let isFullscreen = $state(false);
   let localRefreshing = $state(false);
+  const filterBus = useDashboardFilterBus();
+  const isFilterActive = $derived(
+    Boolean(filterBus && filterField && filterValue !== undefined && filterBus.filters[filterField]?.value === filterValue),
+  );
 
   const isZh = $derived(i18n.locale?.startsWith('zh') ?? false);
 
@@ -136,7 +150,7 @@
           {title}
         </h3>
         {#if formattedTime}
-          <span class="font-mono text-xs text-muted-foreground select-none">
+          <span class="font-mono text-xs tabular-nums text-muted-foreground select-none">
             ({formattedTime})
           </span>
         {/if}
@@ -150,6 +164,29 @@
     <div class="flex items-center gap-1 shrink-0 select-none text-xs">
       {#if actions}
         {@render actions()}
+      {/if}
+
+      {#if filterBus && filterField && filterValue !== undefined}
+        <button
+          type="button"
+          data-widget-filter-toggle
+          aria-pressed={isFilterActive}
+          class={cn(
+            'inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] transition-colors cursor-pointer',
+            isFilterActive
+              ? 'border-primary/40 bg-primary/10 text-primary font-medium'
+              : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
+          )}
+          onclick={() => filterBus.toggleFilter({
+            field: filterField,
+            value: filterValue,
+            label: filterLabel ?? String(filterValue),
+            sourceWidgetId: title,
+          })}
+        >
+          <Filter class="h-3 w-3" />
+          <span>{filterLabel ?? String(filterValue)}</span>
+        </button>
       {/if}
 
       {#if allowRefresh}
@@ -184,6 +221,20 @@
   </header>
 
   <!-- Widget Body -->
+  {#if filterBus && filterBus.activeList.length > 0}
+    <div class="mb-2 flex flex-wrap items-center gap-1.5 text-[11px]" data-widget-active-filters>
+      {#each filterBus.activeList as entry (entry.field)}
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-primary hover:bg-primary/15 cursor-pointer"
+          onclick={() => filterBus.clearFilter(entry.field)}
+        >
+          <span>{entry.field}: {entry.label ?? String(entry.value)}</span>
+          <X class="h-2.5 w-2.5" />
+        </button>
+      {/each}
+    </div>
+  {/if}
   <div class="flex-1 min-h-0 flex flex-col justify-center">
     {#if loading}
       <!-- Loading Skeleton Layout -->

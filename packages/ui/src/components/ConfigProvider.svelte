@@ -106,6 +106,7 @@
     colorPreset: colorPresetProp = undefined,
     themeConfig: themeConfigProp = undefined,
     density: densityProp = undefined,
+    motion: motionProp = undefined,
     direction: directionProp = undefined,
     locale: localeProp = undefined,
     componentSize: componentSizeProp = undefined,
@@ -177,13 +178,38 @@
         : [],
   );
 
-  const resolvedScheme = $derived(
+  let systemPrefersDark = $state(
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+      : false,
+  );
+
+  $effect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    systemPrefersDark = mq.matches;
+    const onChange = (event: MediaQueryListEvent) => {
+      systemPrefersDark = event.matches;
+    };
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', onChange);
+      return () => mq.removeEventListener('change', onChange);
+    }
+    mq.addListener?.(onChange);
+    return () => mq.removeListener?.(onChange);
+  });
+
+  const resolvedScheme = $derived<'light' | 'dark'>(
     theme === 'dark' || algorithms.includes('dark')
       ? 'dark'
       : theme === 'light'
         ? 'light'
-        : undefined,
+        : systemPrefersDark
+          ? 'dark'
+          : 'light',
   );
+
+  const motion = $derived(motionProp ?? (hasParentConfig ? parentConfig.motion : true));
 
   const density = $derived(
     densityProp !== undefined
@@ -255,19 +281,80 @@
   );
 
   const TOKEN_VAR_ALIASES: Record<string, string[]> = {
-    colorPrimary: ['--primary', '--svadmin-color-primary'],
-    colorSuccess: ['--success'],
-    colorWarning: ['--warning'],
-    colorError: ['--destructive'],
-    colorInfo: ['--info'],
-    colorBorder: ['--border'],
-    colorBgContainer: ['--card'],
-    colorBgElevated: ['--popover'],
-    colorText: ['--foreground'],
+    colorPrimary: ['--primary', '--svadmin-color-primary', '--primary-6'],
+    colorPrimaryHover: ['--primary-5'],
+    colorPrimaryActive: ['--primary-7'],
+    colorPrimaryBg: ['--primary-1', '--accent'],
+    colorPrimaryBgHover: ['--primary-2'],
+    colorPrimaryBorder: ['--primary-3'],
+    colorSuccess: ['--success', '--success-6'],
+    colorSuccessBg: ['--success-1'],
+    colorSuccessBorder: ['--success-3'],
+    colorWarning: ['--warning', '--warning-6'],
+    colorWarningBg: ['--warning-1'],
+    colorWarningBorder: ['--warning-3'],
+    colorError: ['--destructive', '--danger-6'],
+    colorErrorBg: ['--danger-1'],
+    colorErrorBorder: ['--danger-3'],
+    colorInfo: ['--info', '--info-6'],
+    colorInfoBg: ['--info-1'],
+    colorInfoBorder: ['--info-3'],
+    colorLink: ['--link-6'],
+    colorLinkHover: ['--link-5'],
+    colorLinkActive: ['--link-7'],
+    colorBorder: ['--border', '--color-border-2'],
+    colorBorderSecondary: ['--color-border-1'],
+    colorSplit: ['--border'],
+    colorBgLayout: ['--background'],
+    colorBgContainer: ['--card', '--color-bg-1'],
+    colorBgElevated: ['--popover', '--color-bg-2', '--color-bg-popup'],
+    colorBgSpotlight: ['--color-tooltip-bg'],
+    colorBgMask: ['--svadmin-mask', '--color-mask-bg'],
+    colorText: ['--foreground', '--color-text-1'],
+    colorTextSecondary: ['--muted-foreground', '--color-text-2'],
+    colorTextTertiary: ['--svadmin-text-3', '--color-text-3'],
+    colorTextQuaternary: ['--svadmin-text-4', '--color-text-4'],
+    colorTextPlaceholder: ['--svadmin-text-3'],
+    colorTextDisabled: ['--svadmin-text-4'],
+    colorFill: ['--svadmin-fill-3', '--color-fill-3'],
+    colorFillSecondary: ['--svadmin-fill-2', '--color-fill-2', '--muted', '--secondary'],
+    colorFillTertiary: ['--svadmin-fill-1', '--color-fill-1'],
+    colorFillQuaternary: ['--svadmin-fill-1'],
     borderRadius: ['--radius'],
+    borderRadiusXS: ['--border-radius-small'],
     borderRadiusSM: ['--radius-sm'],
+    borderRadiusMD: ['--radius-md'],
     borderRadiusLG: ['--radius-lg'],
+    borderRadiusXL: ['--radius-xl'],
+    fontSize: ['--svadmin-text-body', '--font-size-body-3'],
+    fontSizeSM: ['--svadmin-text-caption', '--font-size-body-1'],
+    fontSizeLG: ['--svadmin-text-section', '--font-size-title-1'],
+    fontSizeXL: ['--svadmin-text-title', '--font-size-title-2'],
+    fontSizeHeading1: ['--svadmin-text-display-1', '--font-size-display-1'],
+    fontSizeHeading2: ['--svadmin-text-heading-2'],
+    fontSizeHeading3: ['--svadmin-text-title-3', '--font-size-title-3'],
+    lineHeight: ['--svadmin-leading-body'],
+    controlHeight: ['--svadmin-control-h'],
+    controlHeightXS: ['--svadmin-control-h-mini'],
+    controlHeightSM: ['--svadmin-control-h-sm'],
+    controlHeightLG: ['--svadmin-control-h-lg'],
+    paddingXXS: ['--svadmin-space-1'],
+    paddingXS: ['--svadmin-space-2'],
+    paddingSM: ['--svadmin-space-3'],
+    padding: ['--svadmin-space-4'],
+    paddingMD: ['--svadmin-space-4'],
+    paddingLG: ['--svadmin-space-5'],
+    paddingXL: ['--svadmin-space-6'],
+    motionDurationFast: ['--svadmin-motion-fast', '--svadmin-duration-1'],
+    motionDurationMid: ['--svadmin-motion-standard', '--svadmin-duration-2'],
+    motionDurationSlow: ['--svadmin-motion-slow', '--svadmin-duration-3'],
+    motionEaseOut: ['--svadmin-motion-easing', '--svadmin-easing-standard'],
+    boxShadow: ['--svadmin-shadow-surface', '--shadow-1'],
+    boxShadowSecondary: ['--svadmin-shadow-overlay', '--shadow-3'],
+    boxShadowTertiary: ['--svadmin-shadow-popup', '--shadow-2'],
   };
+
+  const PX_TOKEN_PREFIXES = ['borderRadius', 'fontSize', 'controlHeight', 'padding'] as const;
 
   const inlineCssOverrides = $derived.by(() => {
     const vars: Record<string, string> = {};
@@ -299,7 +386,8 @@
         vars[cssKey] = val;
         const aliases = TOKEN_VAR_ALIASES[key];
         if (aliases) {
-          const normalizedVal = key.startsWith('borderRadius') && /^\d+(?:\.\d+)?$/.test(String(val)) ? `${val}px` : val;
+          const needsPx = PX_TOKEN_PREFIXES.some((prefix) => key.startsWith(prefix));
+          const normalizedVal = needsPx && /^\d+(?:\.\d+)?$/.test(String(val)) ? `${val}px` : val;
           for (const alias of aliases) vars[alias] = normalizedVal;
         }
       }
@@ -338,6 +426,7 @@
     get colorPreset() { return colorPreset; },
     get themeConfig() { return themeConfig; },
     get density() { return density; },
+    get motion() { return motion; },
     get direction() { return direction; },
     get locale() { return locale; },
     get componentSize() { return effectiveComponentSize; },
@@ -369,6 +458,7 @@
   data-theme={colorPreset || undefined}
   data-theme-mode={resolvedScheme}
   data-svadmin-density={density}
+  data-motion={motion === false ? 'reduced' : undefined}
   data-component-size={effectiveComponentSize}
   data-size={effectiveSize}
   data-control-variant={variant}

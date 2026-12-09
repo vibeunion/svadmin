@@ -89,7 +89,7 @@
         <span class="font-medium">{hoveredLink.sourceLabel}</span>
         <span class="mx-1 text-muted-foreground">→</span>
         <span class="font-medium">{hoveredLink.targetLabel}</span>
-        <span class="ms-2 font-mono font-semibold text-primary">{hoveredLink.value.toLocaleString(i18n.locale)}</span>
+        <span class="ms-2 font-mono tabular-nums font-semibold text-primary">{hoveredLink.value.toLocaleString(i18n.locale)}</span>
         <span class="ms-1 text-muted-foreground">({hoveredLink.sharePercent}%)</span>
       </div>
     {:else if hoveredNode}

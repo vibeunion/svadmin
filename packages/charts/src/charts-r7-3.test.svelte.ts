@@ -107,7 +107,7 @@ describe('Wave R7-3 @svadmin/charts upgrades', () => {
     expect(svgStr).toContain('<svg');
   });
 
-  it('resolves Arco 10-color palette fallbacks for chart-6..10 tokens', () => {
+  it('resolves 10-color enterprise palette fallbacks for chart-6..10 tokens', () => {
     expect(resolveCanvasColor('var(--chart-6)')).toBe('rgb(52, 145, 250)');
     expect(resolveCanvasColor('var(--chart-10)')).toBe('rgb(217, 26, 217)');
   });

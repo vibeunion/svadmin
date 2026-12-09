@@ -30,6 +30,8 @@
   import { useOptionalNotificationInbox } from './notification-inbox.svelte.js';
   import { getPath } from '../router-state.svelte.js';
   import SvadminLogo from './SvadminLogo.svelte';
+  import TenantSwitcher from './TenantSwitcher.svelte';
+  import type { Tenant } from '../types.js';
   import { resolveLocalizedText } from './layout-nav-helpers.svelte.js';
 
   import { getComponentRegistry } from '../component-registry.svelte.js';
@@ -77,6 +79,10 @@
     identity = null,
     onLogout,
     onNavigate,
+    onThemeSettingsClick,
+    tenants,
+    currentTenantId,
+    onTenantSwitch,
   }: {
     title?: string;
     showThemeToggle?: boolean;
@@ -116,6 +122,10 @@
     identity?: Identity | null;
     onLogout?: () => void;
     onNavigate?: (path: string) => void;
+    onThemeSettingsClick?: (() => void) | undefined;
+    tenants?: Tenant[] | undefined;
+    currentTenantId?: string | undefined;
+    onTenantSwitch?: ((tenantId: string) => void) | undefined;
   } = $props();
 
   const availableLocales = $derived(i18n.getAvailableLocales());
@@ -220,6 +230,10 @@
   const themeSettingsTriggerLabel = $derived(i18n.t('themeSettings.triggerLabel'));
 
   function openThemeSettings(): void {
+    if (onThemeSettingsClick) {
+      onThemeSettingsClick();
+      return;
+    }
     themeSettingsModule ??= import('./ThemeSettingsDrawer.svelte');
     themeSettingsOpen = true;
   }
@@ -286,6 +300,11 @@
       {:else}
         <Breadcrumbs {menu} />
       {/if}
+    {/if}
+    {#if tenants && tenants.length > 0}
+      <div class="shrink-0 max-w-44" data-svadmin-header-tenant-switcher>
+        <TenantSwitcher {tenants} {currentTenantId} onSwitch={onTenantSwitch} />
+      </div>
     {/if}
   </div>
   {#if topNavigation}
@@ -415,7 +434,7 @@
       >
         <Settings2 size={16} aria-hidden="true" />
       </Button>
-      {#if themeSettingsModule}
+      {#if !onThemeSettingsClick && themeSettingsModule}
         {#await themeSettingsModule then themeSettingsDrawerModule}
           <themeSettingsDrawerModule.default bind:open={themeSettingsOpen} showTrigger={false} />
         {/await}

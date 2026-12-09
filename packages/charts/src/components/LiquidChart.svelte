@@ -4,6 +4,7 @@
   import ChartExportToolbar from './ChartExportToolbar.svelte';
   import ChartDataTable from './ChartDataTable.svelte';
   import { getChartConfigResolver, resolveChartSeriesColor, type ChartConfig } from './chart-config.js';
+  import { observeChartRtl, type ChartDir } from './chart-core-helpers.js';
   import { observeChartWidth } from './chart-utils.js';
   import { chartMessages, formatChartPercentLocale } from './chart-i18n.js';
 
@@ -13,9 +14,11 @@
     label,
     config: configProp,
     locale,
+    dir,
     animate = true,
     showTooltip = true,
     showExport = false,
+    showDataTable = false,
     exportFilename = 'liquid-chart',
     loading = false,
     error = null,
@@ -27,9 +30,11 @@
     label?: string;
     config?: ChartConfig;
     locale?: string;
+    dir?: ChartDir;
     animate?: boolean;
     showTooltip?: boolean;
     showExport?: boolean;
+    showDataTable?: boolean;
     exportFilename?: string;
     loading?: boolean;
     error?: string | boolean | Error | null;
@@ -43,14 +48,23 @@
   const fillColor = $derived(resolveChartSeriesColor(config, 'ratio', 0));
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(0);
+  let isRtl = $state(false);
+  let tableOpen = $state(false);
   let hovered = $state(false);
   let pointerPos = $state<{ x: number; y: number }>({ x: 80, y: 20 });
 
   $effect(() => {
     if (!containerEl) return;
-    return observeChartWidth(containerEl, (nextWidth) => {
+    const stopWidth = observeChartWidth(containerEl, (nextWidth) => {
       measuredWidth = nextWidth;
     });
+    const stopRtl = observeChartRtl(containerEl, () => dir, (nextRtl) => {
+      isRtl = nextRtl;
+    });
+    return () => {
+      stopWidth();
+      stopRtl();
+    };
   });
 
   const renderSize = $derived(measuredWidth > 0 ? Math.max(100, Math.min(measuredWidth, size)) : size);
@@ -72,15 +86,18 @@
   const exportRows = $derived([[label ?? msg.fill, formatChartPercentLocale(clipped, locale)]]);
 </script>
 
-<div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-center gap-1 {className}" data-svadmin-component="LiquidChart" data-animated={animate ? 'true' : 'false'}>
+<div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-center gap-1 {className}" data-svadmin-component="LiquidChart" data-animated={animate ? 'true' : 'false'} data-rtl={isRtl ? 'true' : undefined} {dir}>
   {#if loading || error}
     <ChartStatusState {loading} {error} {onretry} {locale} height={renderSize} />
   {:else}
-    {#if showExport}
+    {#if showExport || showDataTable}
       <div class="flex w-full justify-end">
-        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} showExportButtons={showExport} showDataTableToggle={showDataTable} dataTableOpen={tableOpen} onToggleDataTable={(next) => { tableOpen = next; }} />
       </div>
     {/if}
+    {#if tableOpen}
+      <ChartDataTable columns={exportColumns} rows={exportRows} {locale} visible={true} />
+    {:else}
     <svg
       width={renderSize}
       height={renderSize}
@@ -115,7 +132,7 @@
         fill="var(--card)"
         fill-opacity="0.88"
       />
-      <text x={cx} y={cy} text-anchor="middle" dominant-baseline="middle" fill="var(--foreground)" font-size="16" font-weight="600">
+      <text x={cx} y={cy} text-anchor="middle" dominant-baseline="middle" fill="var(--foreground)" font-size="16" font-weight="600" class="tabular-nums">
         {label ?? displayPercent}
       </text>
     </svg>
@@ -133,6 +150,7 @@
       />
     {/if}
     <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
+    {/if}
   {/if}
 </div>
 

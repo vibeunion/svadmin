@@ -74,8 +74,33 @@ const LOCALE_ALIASES: Record<string, ExtraLocaleCode> = {
 };
 
 const dictionaryCache = new Map<ExtraLocaleCode, Promise<Record<string, string>>>();
+const globalResolvedDictionaries = new Map<string, Record<string, string>>();
+const globalDictionaryListeners = new Set<(locale: string, dict: Record<string, string>) => void>();
 const pendingScopedPackLoads = new WeakMap<I18nScope, Map<string, Promise<PackLoadOutcome>>>();
 const pendingGlobalPackLoads = new Map<string, Promise<PackLoadOutcome>>();
+
+/** 供 SSR 同步查表使用的全局预加载词典注册回调。 */
+export function registerGlobalLocaleListener(
+  listener: (locale: string, dict: Record<string, string>) => void,
+): () => void {
+  globalDictionaryListeners.add(listener);
+  return () => {
+    globalDictionaryListeners.delete(listener);
+  };
+}
+
+/** 同步读取已全局预加载的扩展语言包词典（仅包含非 `global: false` / 非 `scope` 隔离的全局包）。 */
+export function getGlobalPreloadedLocaleSync(locale: string): Record<string, string> | undefined {
+  const direct = globalResolvedDictionaries.get(locale);
+  if (direct) return direct;
+  const canonical = resolveExtraLocaleCode(locale);
+  return canonical ? globalResolvedDictionaries.get(canonical) : undefined;
+}
+
+/** 清理全局同步预加载缓存（供 `resetI18n()` 测试隔离使用）。 */
+export function clearGlobalPreloadedLocales(): void {
+  globalResolvedDictionaries.clear();
+}
 
 interface PackLoadOutcome {
   ok: boolean;
@@ -130,6 +155,31 @@ function getPackLoadBucket(scope: I18nScope | undefined): Map<string, Promise<Pa
   return bucket;
 }
 
+async function commitGlobalDictionary(
+  locale: string,
+  canonical: ExtraLocaleCode,
+  dict: Record<string, string>,
+): Promise<void> {
+  globalResolvedDictionaries.set(canonical, dict);
+  if (canonical !== locale) {
+    globalResolvedDictionaries.set(locale, dict);
+  }
+  if (globalDictionaryListeners.size > 0) {
+    for (const listener of [...globalDictionaryListeners]) {
+      listener(canonical, dict);
+      if (canonical !== locale) {
+        listener(locale, dict);
+      }
+    }
+    return;
+  }
+  const { addTranslations } = await import('../i18n.svelte.js');
+  addTranslations(canonical, dict, { global: true });
+  if (canonical !== locale) {
+    addTranslations(locale, dict, { global: true });
+  }
+}
+
 async function applyLoadedDictionary(
   locale: string,
   canonical: ExtraLocaleCode,
@@ -142,11 +192,7 @@ async function applyLoadedDictionary(
       options.scope.addTranslations?.(locale, dict);
     }
     if (options.global === true) {
-      const { addTranslations } = await import('../i18n.svelte.js');
-      addTranslations(canonical, dict, { global: true });
-      if (canonical !== locale) {
-        addTranslations(locale, dict, { global: true });
-      }
+      await commitGlobalDictionary(locale, canonical, dict);
     }
     return;
   }
@@ -155,11 +201,7 @@ async function applyLoadedDictionary(
     return;
   }
 
-  const { addTranslations } = await import('../i18n.svelte.js');
-  addTranslations(canonical, dict, { global: true });
-  if (canonical !== locale) {
-    addTranslations(locale, dict, { global: true });
-  }
+  await commitGlobalDictionary(locale, canonical, dict);
 }
 
 /** Resolve any short or regional language tag to a built-in extra locale pack code. */

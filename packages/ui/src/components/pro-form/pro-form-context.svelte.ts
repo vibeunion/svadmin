@@ -124,6 +124,13 @@ export function deleteProFormPathValue(
   if (segs.length === 0) return root;
   const delRec = (node: unknown, idx: number): unknown => {
     const seg = segs[idx] ?? '';
+    if (Array.isArray(node) && /^(0|[1-9]\d*)$/.test(seg)) {
+      const arrIdx = Number(seg);
+      if (arrIdx >= node.length || idx === segs.length - 1) return node;
+      const copy = [...node];
+      copy[arrIdx] = delRec(copy[arrIdx], idx + 1);
+      return copy;
+    }
     if (!isRecordContainer(node)) return node;
     if (idx === segs.length - 1) {
       const copy = { ...node };
@@ -145,16 +152,96 @@ export function applyProFormTransforms(
     if (!hasProFormPathValue(next, entry.path)) continue;
     const val = getProFormPathValue(next, entry.path);
     const transformed = entry.fn(val, next);
+    const segs = proFormPathSegments(entry.path);
+    const isNested = segs.length > 1 && (Array.isArray(entry.path) || !Object.prototype.hasOwnProperty.call(next, String(entry.path)));
     if (isPlainTransformRecord(transformed)) {
       next = deleteProFormPathValue(next, entry.path);
-      next = { ...next, ...transformed };
-    } else if (Array.isArray(entry.path) && entry.path.length > 1) {
+      if (isNested) {
+        const parentPath = segs.slice(0, -1);
+        const parentNode = getProFormPathValue(next, parentPath);
+        if (isRecordContainer(parentNode) || parentNode === undefined) {
+          next = setProFormPathValue(next, parentPath, {
+            ...(isRecordContainer(parentNode) ? parentNode : {}),
+            ...transformed,
+          });
+        } else {
+          next = { ...next, ...transformed };
+        }
+      } else {
+        next = { ...next, ...transformed };
+      }
+    } else if (isNested) {
       next = setProFormPathValue(next, entry.path, transformed);
     } else {
       next[key] = transformed;
     }
   }
   return next;
+}
+
+export function formatDateRangePart(
+  raw: string | null | undefined,
+  dataFormat?: string | ((value: string | null) => string) | undefined,
+): string | null {
+  if (raw === undefined || raw === null || raw === '') return null;
+  if (typeof dataFormat === 'function') return dataFormat(raw);
+  if (!dataFormat) return raw;
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+  if (!match) return raw;
+  const [, yyyy = '', mm = '', dd = '', hh = '00', min = '00', ss = '00'] = match;
+  return dataFormat
+    .replaceAll('YYYY', yyyy)
+    .replaceAll('MM', mm)
+    .replaceAll('DD', dd)
+    .replaceAll('HH', hh)
+    .replaceAll('mm', min)
+    .replaceAll('ss', ss);
+}
+
+export function toDateRangeInputObject(raw: unknown): { start: string | null; end: string | null } {
+  if (Array.isArray(raw)) {
+    const start = raw[0] === undefined || raw[0] === null ? null : String(raw[0]);
+    const end = raw[1] === undefined || raw[1] === null ? null : String(raw[1]);
+    return { start, end };
+  }
+  if (raw && typeof raw === 'object') {
+    const rec = raw as { start?: unknown; end?: unknown };
+    return {
+      start: rec.start === undefined || rec.start === null ? null : String(rec.start),
+      end: rec.end === undefined || rec.end === null ? null : String(rec.end),
+    };
+  }
+  return { start: null, end: null };
+}
+
+export function buildDateRangeTransformHook(opts: {
+  dataFormat?: string | ((value: string | null) => string) | undefined;
+  valueFormat?: 'object' | 'tuple' | undefined;
+  transformKeys?: readonly [string, string] | undefined;
+  transform?: ProFormValueHook | undefined;
+}): ProFormValueHook | undefined {
+  const { dataFormat, valueFormat, transformKeys, transform } = opts;
+  if (!transform && !dataFormat && !transformKeys && valueFormat !== 'tuple') {
+    return undefined;
+  }
+  return (val, allValues) => {
+    const obj = toDateRangeInputObject(val);
+    const start = formatDateRangePart(obj.start, dataFormat);
+    const end = formatDateRangePart(obj.end, dataFormat);
+    if (transformKeys) {
+      const split: Record<string, unknown> = {
+        [transformKeys[0]]: start,
+        [transformKeys[1]]: end,
+      };
+      return transform ? transform(split, allValues) : split;
+    }
+    if (valueFormat === 'tuple' || (valueFormat === undefined && Array.isArray(val))) {
+      const tuple: [string | null, string | null] = [start, end];
+      return transform ? transform(tuple, allValues) : tuple;
+    }
+    const nextObj = { start, end };
+    return transform ? transform(nextObj, allValues) : nextObj;
+  };
 }
 
 export function deserializeProFormUrlValue(raw: string, templateValue?: unknown): unknown {
@@ -273,6 +360,7 @@ export interface ProFormContextValue {
   registerConvertValue?: (name: ProFormFieldName, fn: ProFormValueHook) => () => void;
   notifyFieldBlur?: (name: ProFormFieldName) => void;
   validateField: (name: ProFormFieldName) => Promise<boolean>;
+  validateFieldSync?: ((name: ProFormFieldName) => boolean | Promise<boolean>) | undefined;
   validateAll: () => Promise<boolean>;
   reset: () => void;
   submit: () => Promise<void>;
@@ -322,17 +410,35 @@ export function useOptionalProFormContext(): ProFormContextValue | undefined {
   }
 }
 
+export interface StepsFormStepsProps {
+  direction?: 'horizontal' | 'vertical' | undefined;
+  size?: 'default' | 'small' | undefined;
+  type?: 'default' | 'navigation' | 'inline' | undefined;
+  progressDot?: boolean | undefined;
+  showProgress?: boolean | undefined;
+  class?: string | undefined;
+  style?: string | undefined;
+}
+
+export interface StepsFormStepProps {
+  disabled?: boolean | undefined;
+  subTitle?: string | undefined;
+  description?: string | undefined;
+  class?: string | undefined;
+}
+
 export interface RegisteredStepFormEntry {
   id: string;
   name?: string | undefined;
   title: string;
   description?: string | undefined;
+  stepProps?: StepsFormStepProps | undefined;
   onFinish?:
     | ((values: Record<string, unknown>) => boolean | undefined | Promise<boolean | undefined>)
     | ((values: Record<string, unknown>) => void)
     | ((values: Record<string, unknown>) => Promise<void>)
     | undefined;
-  validateStep: () => Promise<boolean>;
+  validateStep: () => boolean | Promise<boolean>;
   getFieldKeys?: (() => readonly string[]) | undefined;
 }
 
@@ -345,14 +451,22 @@ export interface StepsFormRegistryContext {
 
 export const STEPS_FORM_CTX_KEY = Symbol.for('svadmin-steps-form-ctx');
 
-export async function runFieldValidationRules(
+export function isProFormThenable<T = unknown>(value: unknown): value is PromiseLike<T> {
+  return (typeof value === 'object' || typeof value === 'function')
+    && value !== null
+    && typeof (value as { then?: unknown }).then === 'function';
+}
+
+export function runFieldValidationRulesSyncOrAsync(
   name: string,
   value: unknown,
   rules: readonly FormRule[],
   values: Record<string, unknown>,
   requiredMessage = `${name} is required`,
-): Promise<string | undefined> {
-  for (const rule of rules) {
+): string | undefined | Promise<string | undefined> {
+  for (let i = 0; i < rules.length; i += 1) {
+    const rule = rules[i];
+    if (!rule) continue;
     if (rule.required) {
       const empty =
         value === undefined
@@ -371,9 +485,26 @@ export async function runFieldValidationRules(
       return rule.message ?? 'Invalid format';
     }
     if (rule.validator) {
-      const msg = await rule.validator(value, values);
-      if (typeof msg === 'string' && msg) return msg;
+      const res = rule.validator(value, values);
+      if (isProFormThenable<string | undefined>(res)) {
+        return (async () => {
+          const msg = await res;
+          if (typeof msg === 'string' && msg) return msg;
+          return runFieldValidationRulesSyncOrAsync(name, value, rules.slice(i + 1), values, requiredMessage);
+        })();
+      }
+      if (typeof res === 'string' && res) return res;
     }
   }
   return undefined;
+}
+
+export async function runFieldValidationRules(
+  name: string,
+  value: unknown,
+  rules: readonly FormRule[],
+  values: Record<string, unknown>,
+  requiredMessage = `${name} is required`,
+): Promise<string | undefined> {
+  return runFieldValidationRulesSyncOrAsync(name, value, rules, values, requiredMessage);
 }

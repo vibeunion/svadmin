@@ -18,6 +18,15 @@ import TreemapChart from './components/TreemapChart.svelte';
 import ChordChart from './components/ChordChart.svelte';
 import CalendarHeatmapChart from './components/CalendarHeatmapChart.svelte';
 import GaugeChart from './components/GaugeChart.svelte';
+import { EChart, createBarOption } from './echarts/index.js';
+import {
+  LayerGaugeChart,
+  LayerTreemapChart,
+  LayerHeatmapChart,
+  LayerFunnelChart,
+  LayerCandlestickChart,
+  LayerSankeyChart,
+} from './layerchart/index.js';
 
 describe('SSR smoke tests for @svadmin/charts', () => {
   it('renders LineChart, GeoMapChart, StockChart, TinySparkline, FacetChart, SankeyChart, and new charts under svelte/server', () => {
@@ -135,5 +144,49 @@ describe('SSR smoke tests for @svadmin/charts', () => {
     });
     expect(gauge.body).toContain('<svg');
     expect(gauge.body).toContain('transform="rotate(');
+
+    const echartSsr = render(EChart, {
+      props: {
+        option: createBarOption({
+          categories: ['Q1', 'Q2'],
+          series: [{ name: 'Sales', data: [120, 240] }],
+        }),
+      },
+    });
+    expect(echartSsr.body).toContain('<svg');
+
+    const layerGauge = render(LayerGaugeChart, { props: { value: 72, max: 100, colorScheme: 'dark' } });
+    expect(layerGauge.body).toContain('data-svadmin-component="LayerGaugeChart"');
+    expect(layerGauge.body).toContain('data-color-scheme="dark"');
+
+    const layerFunnel = render(LayerFunnelChart, {
+      props: { data: [{ name: 'Visit', value: 100 }, { name: 'Paid', value: 40 }] },
+    });
+    expect(layerFunnel.body).toContain('data-svadmin-component="LayerFunnelChart"');
+
+    const layerHeatmap = render(LayerHeatmapChart, {
+      props: { data: [{ x: 'Mon', y: 'AM', value: 12 }] },
+    });
+    expect(layerHeatmap.body).toContain('data-svadmin-component="LayerHeatmapChart"');
+
+    const layerCandle = render(LayerCandlestickChart, {
+      props: { data: [{ label: 'D1', open: 10, high: 15, low: 8, close: 13 }] },
+    });
+    expect(layerCandle.body).toContain('data-svadmin-component="LayerCandlestickChart"');
+
+    const layerTreemap = render(LayerTreemapChart, {
+      props: { data: { name: 'Root', children: [{ name: 'A', value: 10 }, { name: 'B', value: 20 }] } },
+    });
+    expect(layerTreemap.body).toContain('data-svadmin-component="LayerTreemapChart"');
+
+    const layerSankey = render(LayerSankeyChart, {
+      props: {
+        data: {
+          nodes: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }],
+          links: [{ source: 'a', target: 'b', value: 10 }],
+        },
+      },
+    });
+    expect(layerSankey.body).toContain('data-svadmin-component="LayerSankeyChart"');
   });
 });

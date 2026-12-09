@@ -24,6 +24,9 @@
     minuteStep?: number;
     secondStep?: number;
     use12Hours?: boolean;
+    format?: string | undefined;
+    placeholder?: [string, string] | undefined;
+    order?: boolean | undefined;
     allowClear?: boolean;
     disabled?: boolean;
     size?: 'mini' | 'small' | 'default' | 'large' | undefined;
@@ -48,6 +51,9 @@
     minuteStep = 1,
     secondStep = 1,
     use12Hours = false,
+    format,
+    placeholder,
+    order = true,
     allowClear = true,
     disabled: disabledProp,
     size: sizeProp,
@@ -95,8 +101,24 @@
     onChange?.(next);
   }
 
+  function formatClockDisplay(raw: string | null | undefined): string {
+    if (!raw) return '--:--';
+    const [hhRaw = '00', mmRaw = '00', ssRaw = '00'] = raw.split(':');
+    const hh24 = Number(hhRaw) || 0;
+    const period = hh24 >= 12 ? 'PM' : 'AM';
+    const hh12 = hh24 % 12 || 12;
+    const activeFmt = format ?? (use12Hours ? (showSecond ? 'hh:mm:ss a' : 'hh:mm a') : (showSecond ? 'HH:mm:ss' : 'HH:mm'));
+    return activeFmt
+      .replaceAll('HH', hhRaw.padStart(2, '0'))
+      .replaceAll('hh', String(hh12).padStart(2, '0'))
+      .replaceAll('mm', mmRaw.padStart(2, '0'))
+      .replaceAll('ss', ssRaw.padStart(2, '0'))
+      .replaceAll('a', period.toLowerCase())
+      .replaceAll('A', period);
+  }
+
   function applyRange(): void {
-    const [start, end] = normalizeTimeRange(draftStart, draftEnd);
+    const [start, end] = order ? normalizeTimeRange(draftStart, draftEnd) : [draftStart, draftEnd];
     emit({ start, end });
     open = false;
   }
@@ -117,11 +139,17 @@
     open = false;
   }
 
+  const startPlaceholderText = $derived(
+    placeholder?.[0] ?? componentText(i18n, activeLocale, 'timePicker.startPlaceholder', config.localeMessages),
+  );
+  const endPlaceholderText = $derived(
+    placeholder?.[1] ?? componentText(i18n, activeLocale, 'timePicker.endPlaceholder', config.localeMessages),
+  );
   const hasValue = $derived(Boolean(value?.start || value?.end));
   const summaryText = $derived(
     hasValue
-      ? `${value?.start ?? '--:--'} ~ ${value?.end ?? '--:--'}`
-      : `${componentText(i18n, activeLocale, 'timePicker.startPlaceholder', config.localeMessages)} ~ ${componentText(i18n, activeLocale, 'timePicker.endPlaceholder', config.localeMessages)}`,
+      ? `${formatClockDisplay(value?.start)} ~ ${formatClockDisplay(value?.end)}`
+      : `${startPlaceholderText} ~ ${endPlaceholderText}`,
   );
 </script>
 
@@ -209,7 +237,7 @@
       <div class="grid gap-3 sm:grid-cols-2" lang={activeLocale}>
         <div data-time-range-side="start">
           <div class="mb-1 text-xs font-medium text-muted-foreground">
-            {componentText(i18n, activeLocale, 'timePicker.startPlaceholder', config.localeMessages)}
+            {startPlaceholderText}
           </div>
           <TimePickerPanel
             value={draftStart}
@@ -226,7 +254,7 @@
             onchange={(v) => {
               draftStart = v;
               if (disableConfirm) {
-                const [start, end] = normalizeTimeRange(draftStart, draftEnd);
+                const [start, end] = order ? normalizeTimeRange(draftStart, draftEnd) : [draftStart, draftEnd];
                 emit({ start, end });
               }
             }}
@@ -234,7 +262,7 @@
         </div>
         <div data-time-range-side="end">
           <div class="mb-1 text-xs font-medium text-muted-foreground">
-            {componentText(i18n, activeLocale, 'timePicker.endPlaceholder', config.localeMessages)}
+            {endPlaceholderText}
           </div>
           <TimePickerPanel
             value={draftEnd}
@@ -251,7 +279,7 @@
             onchange={(v) => {
               draftEnd = v;
               if (disableConfirm) {
-                const [start, end] = normalizeTimeRange(draftStart, draftEnd);
+                const [start, end] = order ? normalizeTimeRange(draftStart, draftEnd) : [draftStart, draftEnd];
                 emit({ start, end });
               }
             }}

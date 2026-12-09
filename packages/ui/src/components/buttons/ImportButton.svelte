@@ -1,11 +1,11 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { captureAdminContext, captureAuthSession, useCan, useTranslation, useImport, useResourceContract,
+  import { captureAdminContext, captureAuthSession, useAccess, useCan, useTranslation, useImport, useResourceContract,
     type ImportResult, type ContractSchemas } from '@svadmin/core';
   import { definedOptions, definedReactiveOptions } from '@svadmin/core/options';
   import { Button } from '../ui/button/index.js';
   import { Upload } from '@lucide/svelte';
-  import type { ButtonAccessControl } from './access-control';
+  import { isActionAllowedBySyncAccess, type ButtonAccessControl } from './access-control';
 
   const i18n = useTranslation();
 
@@ -27,16 +27,18 @@
   let fileInput: HTMLInputElement | undefined = $state();
 
   const context = captureAdminContext();
+  const syncAccess = useAccess();
   const binding = useResourceContract(() => resource);
+  const syncAllowed = $derived(isActionAllowedBySyncAccess(syncAccess, resource, 'import', accessControl?.accessKey));
   const can = useCan(() => definedOptions({
     resource,
     action: 'import',
     params: accessControl?.params,
     meta: accessControl?.meta,
-    queryOptions: { enabled: accessControl?.enabled ?? true },
+    queryOptions: { enabled: (accessControl?.enabled ?? true) && syncAllowed },
   }));
   const session = $derived(captureAuthSession(context.authProvider));
-  const policyAllowed = $derived(accessControl.enabled === false || can.allowed === true);
+  const policyAllowed = $derived(syncAllowed && (accessControl.enabled === false || can.allowed === true));
   const allowed = $derived(policyAllowed && session.available);
   const canCreate = $derived(context.getResource(resource).canCreate !== false);
   const hidden = $derived(!canCreate ||

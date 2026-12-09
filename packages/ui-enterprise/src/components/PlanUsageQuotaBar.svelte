@@ -106,7 +106,7 @@
   </header>
 
   <!-- Quota Bars Grid -->
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono tabular-nums">
     {#each quotas as q (q.id)}
       {@const pct = getQuotaPercentage(q.current, q.limit)}
       {@const tone = getProgressTone(pct, q.warningThreshold ?? 80, q.dangerThreshold ?? 95)}

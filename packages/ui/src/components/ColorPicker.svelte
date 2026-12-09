@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack, onDestroy } from 'svelte';
+  import { untrack, onDestroy, type Snippet } from 'svelte';
   import { Pipette, Plus, Trash2 } from '@lucide/svelte';
   import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
   import * as Popover from './ui/popover/index.js';
@@ -35,7 +35,10 @@
     id?: string | undefined;
     size?: ColorPickerSize | undefined;
     variant?: ControlVariant | undefined;
-    showText?: boolean | undefined;
+    showText?: boolean | ((color: string) => string) | undefined;
+    panelRender?: Snippet<[Snippet]> | undefined;
+    placement?: 'bottomLeft' | 'bottomRight' | 'topLeft' | 'topRight' | undefined;
+    destroyTooltipOnHide?: boolean | undefined;
     panel?: boolean | undefined;
     showAlpha?: boolean | undefined;
     disabledAlpha?: boolean | undefined;
@@ -70,6 +73,9 @@
     size: sizeProp,
     variant: variantProp,
     showText = false,
+    panelRender,
+    placement = 'bottomLeft',
+    destroyTooltipOnHide = false,
     panel = true,
     showAlpha = false,
     disabledAlpha = false,
@@ -479,7 +485,14 @@
           </button>
         {/snippet}
       </Popover.Trigger>
-      <Popover.Content class="svadmin-color-panel w-64 p-3" align="start" dir={isRtl ? 'rtl' : 'ltr'}>
+      <Popover.Content
+        class="svadmin-color-panel w-64 p-3"
+        side={placement.startsWith('top') ? 'top' : 'bottom'}
+        align={placement.endsWith('Right') ? 'end' : 'start'}
+        dir={isRtl ? 'rtl' : 'ltr'}
+      >
+        <div>
+        {#snippet colorPanelInner()}
         {#if allowModeSwitch}
           <div class="mb-2 flex items-center gap-1" role="group" aria-label={cpText('colorPicker.colorMode', 'Color mode', '颜色模式')}>
             {#each ['single', 'gradient'] as const as m (m)}
@@ -713,11 +726,18 @@
             </div>
           {/if}
         </div>
+        {/snippet}
+        {#if !destroyTooltipOnHide || open}
+          {#if panelRender}{@render panelRender(colorPanelInner)}{:else}{@render colorPanelInner()}{/if}
+        {/if}
+        </div>
       </Popover.Content>
     </Popover.Root>
 
     {#if showText}
-      <span class="svadmin-color-picker__text font-mono text-xs text-foreground">{value || '—'}</span>
+      <span class="svadmin-color-picker__text font-mono text-xs text-foreground">
+        {typeof showText === 'function' ? showText(value || '') : (value || '—')}
+      </span>
     {/if}
   </div>
 {/if}

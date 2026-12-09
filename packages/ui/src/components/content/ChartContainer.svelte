@@ -2,6 +2,7 @@
   import { setContext, untrack } from 'svelte';
   import type { Snippet } from 'svelte';
   import { Download, FileSpreadsheet, Table2 } from '@lucide/svelte';
+  import { downloadData } from '@svadmin/core';
   import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../../utils.js';
   import { Button } from '../ui/button/index.js';
@@ -41,6 +42,8 @@
     showExportSvg?: boolean | undefined;
     showExportPng?: boolean | undefined;
     showExportCsv?: boolean | undefined;
+    showExportXlsx?: boolean | undefined;
+    showExportPdf?: boolean | undefined;
     showDataTable?: boolean;
     showBrush?: boolean;
     brushRange?: [number, number] | null;
@@ -67,6 +70,8 @@
     showExportSvg,
     showExportPng,
     showExportCsv,
+    showExportXlsx,
+    showExportPdf,
     showDataTable = true,
     showBrush = true,
     brushRange = $bindable<[number, number] | null>(null),
@@ -91,6 +96,12 @@
   );
   const resolvedShowExportCsv = $derived(
     showExportCsv !== undefined ? showExportCsv : (showExport !== undefined ? showExport : true),
+  );
+  const resolvedShowExportXlsx = $derived(
+    showExportXlsx !== undefined ? showExportXlsx : (showExport === true),
+  );
+  const resolvedShowExportPdf = $derived(
+    showExportPdf !== undefined ? showExportPdf : (showExport === true),
   );
   let bodyEl = $state<HTMLElement | null>(null);
   let tableOpen = $state(false);
@@ -455,6 +466,28 @@
     return true;
   }
 
+  function buildExportRecords(): Record<string, unknown>[] {
+    return visibleData.map((row) => {
+      const record: Record<string, unknown> = {};
+      for (const col of resolvedColumns) {
+        record[col.label ?? col.key] = row[col.key];
+      }
+      return record;
+    });
+  }
+
+  export function exportXlsx(): boolean {
+    if (chartState !== 'ready' || resolvedColumns.length === 0 || visibleData.length === 0) return false;
+    downloadData(buildExportRecords(), exportFilename, 'xlsx');
+    return true;
+  }
+
+  export function exportPdf(): boolean {
+    if (chartState !== 'ready' || resolvedColumns.length === 0 || visibleData.length === 0) return false;
+    downloadData(buildExportRecords(), exportFilename, 'pdf');
+    return true;
+  }
+
   export function updateBrushRange(next: [number, number] | null): void {
     const normalized = next ? clampRange(next) : null;
     brushRange = normalized;
@@ -532,6 +565,18 @@
       <Button type="button" variant="outline" size="sm" data-chart-export="csv" onclick={exportCsv}>
         <FileSpreadsheet class="me-1 size-3.5" aria-hidden="true" />
         {componentText(i18n, activeLocale, 'chart.exportCsv', componentConfig.localeMessages)}
+      </Button>
+    {/if}
+    {#if resolvedShowExportXlsx && data.length > 0 && chartState === 'ready'}
+      <Button type="button" variant="outline" size="sm" data-chart-export="xlsx" onclick={exportXlsx}>
+        <FileSpreadsheet class="me-1 size-3.5" aria-hidden="true" />
+        {componentText(i18n, activeLocale, 'chart.exportXlsx', componentConfig.localeMessages)}
+      </Button>
+    {/if}
+    {#if resolvedShowExportPdf && data.length > 0 && chartState === 'ready'}
+      <Button type="button" variant="outline" size="sm" data-chart-export="pdf" onclick={exportPdf}>
+        <Download class="me-1 size-3.5" aria-hidden="true" />
+        {componentText(i18n, activeLocale, 'chart.exportPdf', componentConfig.localeMessages)}
       </Button>
     {/if}
     {#if showDataTable && data.length > 0 && chartState === 'ready'}

@@ -90,6 +90,7 @@
     showLegend?: boolean;
     showTooltip?: boolean;
     showExport?: boolean;
+    showDataTable?: boolean;
     exportFilename?: string;
     loading?: boolean;
     error?: string | boolean | Error | null;
@@ -129,6 +130,7 @@
     showLegend = true,
     showTooltip = true,
     showExport = false,
+    showDataTable = false,
     exportFilename = 'area-chart',
     loading = false,
     error = null,
@@ -145,6 +147,7 @@
   let containerEl = $state<HTMLDivElement | null>(null);
   let canvasEl = $state<HTMLCanvasElement | null>(null);
   let svgEl = $state<SVGSVGElement | null>(null);
+  let tableOpen = $state(false);
   let measuredWidth = $state(0);
   let isRtl = $state(false);
   let hiddenSeries = $state<Set<string>>(new Set());
@@ -478,7 +481,7 @@
   {#if loading || error || rawLabels.length === 0}
     <ChartStatusState {loading} {error} empty={rawLabels.length === 0} {emptyText} {onretry} {locale} {height} />
   {:else}
-    {#if (showLegend && resolvedSeries.length > 1) || showExport}
+    {#if (showLegend && resolvedSeries.length > 1) || showExport || showDataTable}
       <div class="flex flex-wrap items-center justify-between gap-2">
         {#if showLegend && resolvedSeries.length > 1}
           <ChartLegendContent
@@ -492,12 +495,15 @@
         {:else}
           <span></span>
         {/if}
-        {#if showExport && rawLabels.length > 0}
-          <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+        {#if (showExport || showDataTable) && rawLabels.length > 0}
+          <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} showExportButtons={showExport} showDataTableToggle={showDataTable} dataTableOpen={tableOpen} onToggleDataTable={(next) => { tableOpen = next; }} />
         {/if}
       </div>
     {/if}
-    <div class="relative w-full">
+    {#if tableOpen}
+      <ChartDataTable columns={exportColumns} rows={exportRows} {locale} visible={true} />
+    {/if}
+    <div class="relative w-full {tableOpen ? 'hidden' : ''}">
       {#if useCanvas}
         <canvas bind:this={canvasEl} {width} {height} class="pointer-events-none absolute inset-0 h-full w-full"></canvas>
       {/if}
@@ -542,6 +548,7 @@
             text-anchor={isRtl ? 'start' : 'end'}
             fill="var(--muted-foreground, currentColor)"
             font-size="10"
+            class="tabular-nums"
           >
             {formatChartNumberLocale(tickVal, locale)}
           </text>
@@ -666,7 +673,7 @@
         onChange={(next) => { setZoomRange(next); }}
       />
     {/if}
-    <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
+    {#if !tableOpen}<ChartDataTable columns={exportColumns} rows={exportRows} {locale} />{/if}
   {/if}
 </div>
 

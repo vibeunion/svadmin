@@ -99,14 +99,14 @@ The inspector provides **9 dedicated panels** plus a DOM visual element picker:
 
 | Panel | Tab Key | Capabilities |
 |-------|---------|--------------|
-| **State** | `state` | Live `DevToolsStatePanel` inspecting `initialState`, models, locale, theme, resources, and live SSE `/events` updates. |
+| **State** | `state` | Live `DevToolsStatePanel` inspecting `initialState`, `useAccess()` rule flags, resource schemas/props, models, locale, theme, and live SSE `/events` updates. |
 | **Providers** | `providers` | Configured `DataProvider` list, resource bindings, and framework provider capability matrix (`auth`, `access-control`, `live`, `audit-log`, `ai`, `task`, `router`, `tenant`, `sso`). |
 | **Cache** | `cache` | TanStack Query cache counters, recent invalidations, redacted Query Key v2 operations, activity filters, dependency timeline, and one-click `Refetch` replay. |
-| **Access** | `access` | `DevToolsAccessPanel` showing `useAccess()` rules and per-resource CRUD permission state. |
+| **Access** | `access` | `DevToolsAccessPanel` evaluating `accessControlProvider.can()` per-resource CRUD permissions with an interactive role/permission override simulator. |
 | **Tokens** | `tokens` | `DevToolsTokenPanel` inspecting active CSS semantic tokens, color preset, light/dark scheme, and density. |
 | **Network** | `network` | `DevToolsNetworkPanel` recording intercepted `fetch` calls and query timings with redacted payloads. |
 | **Route** | `route` | `DevToolsRoutePanel` showing active path, matched resource routes, locale, and navigation timeline count. |
 | **Inferencer** | `inferencer` | `InferencerPanel` for inspecting inferred field definitions and resource schemas from live data. |
 | **Self-Healing** | `selfhealing` | `DevToolsDiagnosticsPanel` with categorized runtime diagnostics, badge count, and AI-ready self-healing prompts. |
 
-When the crosshair **Visual Inspector** is active, clicking any element tagged with `data-svadmin-component` / `data-svadmin-resource` / `data-svadmin-field` generates a structured `[SVADMIN_WRITEBACK_PATCH]` prompt for AI-assisted edits.
+When the crosshair **Visual Inspector** is active, clicking any element tagged with `data-svadmin-component` / `data-svadmin-resource` / `data-svadmin-field` generates a structured `[SVADMIN_WRITEBACK_PATCH]` prompt and can preview/apply changes locally via the path-jailed dev endpoint `POST /__svadmin_devtools/writeback`.

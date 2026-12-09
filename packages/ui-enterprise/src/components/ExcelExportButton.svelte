@@ -3,6 +3,7 @@
   import { Download, Loader2 } from '@lucide/svelte';
   import { cn } from '../utils.js';
   import { useTranslation } from '@svadmin/core';
+  import { buildPdfBytes, buildXlsxBytes } from './export-binary.js';
 
   export interface ExcelExportColumn {
     key: string;
@@ -14,7 +15,7 @@
     columns: ExcelExportColumn[];
     dataSource: Record<string, unknown>[] | (() => Promise<Record<string, unknown>[]>);
     filename?: string | undefined;
-    format?: 'csv' | 'tsv' | undefined;
+    format?: 'csv' | 'tsv' | 'xlsx' | 'pdf' | undefined;
     disabled?: boolean | undefined;
     variant?: 'default' | 'outline' | 'secondary' | 'ghost' | undefined;
     size?: 'default' | 'sm' | 'lg' | undefined;
@@ -62,28 +63,45 @@
         records = dataSource;
       }
 
-      const delimiter = format === 'tsv' ? '\t' : ',';
-      const ext = format === 'tsv' ? 'tsv' : 'csv';
-
-      // 构建表头
-      const headerRow = columns.map((col) => formatCell(col.label, delimiter)).join(delimiter);
-
-      // 构建数据行
-      const bodyRows = records.map((record) => {
-        return columns
-          .map((col) => {
+      const ext = format;
+      let blob: Blob;
+      if (format === 'xlsx' || format === 'pdf') {
+        const headerLabels = columns.map((c) => c.label);
+        const matrixRows = records.map((record) =>
+          columns.map((col) => {
             const rawVal = record[col.key];
-            const displayVal = col.formatter ? col.formatter(rawVal, record) : rawVal;
-            return formatCell(displayVal, delimiter);
-          })
-          .join(delimiter);
-      });
-
-      // UTF-8 BOM 确保 Windows Excel 识别中文字符
-      const csvContent = '\uFEFF' + [headerRow, ...bodyRows].join('\r\n');
-      const blob = new Blob([csvContent], {
-        type: format === 'tsv' ? 'text/tab-separated-values;charset=utf-8' : 'text/csv;charset=utf-8',
-      });
+            const val = col.formatter ? col.formatter(rawVal, record) : rawVal;
+            return typeof val === 'number' || typeof val === 'string' ? val : val == null ? '' : String(val);
+          }),
+        );
+        const bytes = format === 'xlsx'
+          ? buildXlsxBytes(headerLabels, matrixRows, 'Export')
+          : buildPdfBytes(filename, headerLabels, matrixRows);
+        const copy = new Uint8Array(bytes.byteLength);
+        copy.set(bytes);
+        blob = new Blob([copy.buffer], {
+          type: format === 'xlsx'
+            ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            : 'application/pdf',
+        });
+      } else {
+        const delimiter = format === 'tsv' ? '\t' : ',';
+        const headerRow = columns.map((col) => formatCell(col.label, delimiter)).join(delimiter);
+        const bodyRows = records.map((record) =>
+          columns
+            .map((col) => {
+              const rawVal = record[col.key];
+              const displayVal = col.formatter ? col.formatter(rawVal, record) : rawVal;
+              return formatCell(displayVal, delimiter);
+            })
+            .join(delimiter),
+        );
+        // UTF-8 BOM 确保 Windows Excel 识别中文字符
+        const csvContent = '\uFEFF' + [headerRow, ...bodyRows].join('\r\n');
+        blob = new Blob([csvContent], {
+          type: format === 'tsv' ? 'text/tab-separated-values;charset=utf-8' : 'text/csv;charset=utf-8',
+        });
+      }
 
       // 触发下载
       const safeFilename = filename.endsWith(`.${ext}`) ? filename : `${filename}.${ext}`;

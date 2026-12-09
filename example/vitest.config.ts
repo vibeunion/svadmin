@@ -9,7 +9,7 @@ export default defineConfig({
     conditions: ['browser'],
   },
   ssr: {
-    noExternal: [/^@svar-ui\//],
+    noExternal: [/^@svar-ui\//, 'layerchart'],
   },
   test: {
     environment: 'happy-dom',

@@ -309,4 +309,32 @@ describe('@svadmin/core extended locale packs', () => {
       resetI18n();
     }
   });
+
+  it('populates synchronous SSR lookup via preloadLocalePacks() so t() and translateForLocale() never fall back to en', async () => {
+    resetI18n();
+    vi.stubGlobal('window', undefined);
+    try {
+      await preloadLocalePacks(['ja-JP', 'fr-FR', 'zh-TW']);
+
+      // Synchronous regional & canonical lookups without awaiting during SSR render
+      expect(translateForLocale('ja-JP', 'common.save')).toBe('保存');
+      expect(translateForLocale('fr-CA', 'common.save')).toBe('Enregistrer');
+      expect(translateForLocale('zh-Hant-HK', 'common.save')).toBe('儲存');
+
+      // Synchronous setLocale() + t() during SSR never flashes English fallback
+      void setLocale('fr-CA');
+      expect(getLocale()).toBe('fr-CA');
+      expect(t('common.save')).toBe('Enregistrer');
+
+      void setLocale('zh-Hant-TW');
+      expect(t('common.save')).toBe('儲存');
+
+      // Unscoped createI18nScope during SSR uses preloaded global catalog synchronously
+      const ssrScope = createI18nScope({ locale: 'ja-JP' });
+      expect(ssrScope.translate('common.save')).toBe('保存');
+    } finally {
+      vi.unstubAllGlobals();
+      resetI18n();
+    }
+  });
 });

@@ -25,6 +25,8 @@
   import ChartExportToolbar from './ChartExportToolbar.svelte';
   import ChartDataZoomSlider from './ChartDataZoomSlider.svelte';
   import ChartDataTable from './ChartDataTable.svelte';
+  import { CANVAS_FAST_PATH_THRESHOLD, renderCanvasPolyline, shouldUseCanvasFastPath } from './chart-decimation.js';
+  import { configureDprCanvas, drawCanvasRects, type CanvasRectSpec } from './chart-canvas-helpers.js';
 
   export interface DualAxesDatum {
     label: string;
@@ -69,6 +71,7 @@
     brushRange: brushRangeProp,
     onBrushChange,
     showExport = false,
+    showDataTable = false,
     exportFilename = 'dual-axes-chart',
     loading = false,
     error = null,
@@ -105,6 +108,7 @@
     brushRange?: [number, number] | null;
     onBrushChange?: (range: [number, number] | null) => void;
     showExport?: boolean;
+    showDataTable?: boolean;
     exportFilename?: string;
     loading?: boolean;
     error?: string | boolean | Error | null;
@@ -130,6 +134,8 @@
 
   let containerEl = $state<HTMLElement | null>(null);
   let svgEl = $state<SVGSVGElement | null>(null);
+  let canvasEl = $state<HTMLCanvasElement | null>(null);
+  let tableOpen = $state(false);
   let measuredWidth = $state(0);
   let isRtl = $state(false);
   let hoveredIndex = $state<number | null>(null);
@@ -140,6 +146,7 @@
   let didBrush = $state(false);
 
   const rawLabels = $derived(categories.length > 0 ? categories : data.map((d) => d.label));
+  const useCanvas = $derived(shouldUseCanvasFastPath(rawLabels.length, CANVAS_FAST_PATH_THRESHOLD));
   const rawBars = $derived<DualAxesSeriesItem[]>(
     barSeries && barSeries.length > 0
       ? barSeries.map((s) => ({ ...s, data: sanitizeFiniteSeries(s.data) }))
@@ -427,6 +434,28 @@
       ...visibleLines.map((s) => s.data[idx] ?? 0),
     ]),
   );
+
+  $effect(() => {
+    if (!useCanvas || !canvasEl || tableOpen || loading || error || rawLabels.length === 0) return;
+    const ctx = configureDprCanvas(canvasEl, renderWidth, height);
+    if (!ctx) return;
+    const baseZeroY = barScaleInfo.zero;
+    const rects: CanvasRectSpec[] = [];
+    for (let i = 0; i < labels.length; i += 1) {
+      const sLeft = slotLeft(i);
+      for (let sIdx = 0; sIdx < visibleBars.length; sIdx += 1) {
+        const s = visibleBars[sIdx];
+        if (!s) continue;
+        const yVal = barY(s.data[i] ?? 0);
+        rects.push({ x: sLeft + (stepX - barGroupW) / 2 + sIdx * barSlotW, y: Math.min(yVal, baseZeroY), width: Math.max(4, barSlotW - 2), height: Math.max(1, Math.abs(baseZeroY - yVal)), color: s.color });
+      }
+    }
+    drawCanvasRects(ctx, canvasEl, rects);
+    for (const s of visibleLines) {
+      const pts = labels.map((_, i) => ({ x: centerX(i), y: lineY(s.data[i] ?? 0) }));
+      renderCanvasPolyline(canvasEl, pts, s.color);
+    }
+  });
 </script>
 
 <div
@@ -439,7 +468,7 @@
   {#if loading || error || rawLabels.length === 0}
     <ChartStatusState {loading} {error} empty={rawLabels.length === 0} {emptyText} {onretry} {locale} {height} />
   {:else}
-    {#if showLegend || showExport}
+    {#if showLegend || showExport || showDataTable}
       <div class="flex flex-wrap items-center justify-between gap-2">
         {#if showLegend}
           <ChartLegendContent
@@ -453,11 +482,19 @@
         {:else}
           <span></span>
         {/if}
-        {#if showExport}
-          <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+        {#if showExport || showDataTable}
+          <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} showExportButtons={showExport} showDataTableToggle={showDataTable} dataTableOpen={tableOpen} onToggleDataTable={(next) => { tableOpen = next; }} />
         {/if}
       </div>
     {/if}
+
+    {#if tableOpen}
+      <ChartDataTable columns={exportColumns} rows={exportRows} {locale} visible={true} />
+    {/if}
+    <div class="relative w-full {tableOpen ? 'hidden' : ''}">
+      {#if useCanvas}
+        <canvas bind:this={canvasEl} width={renderWidth} {height} class="pointer-events-none absolute inset-0 h-full w-full"></canvas>
+      {/if}
 
     <svg
       bind:this={svgEl}
@@ -517,6 +554,7 @@
             text-anchor={isRtl ? 'start' : 'end'}
             fill="var(--muted-foreground)"
             font-size="9"
+            class="tabular-nums"
           >
             {formatLeft(Math.round(tick.leftVal * 100) / 100)}
           </text>
@@ -528,6 +566,7 @@
             text-anchor={isRtl ? 'end' : 'start'}
             fill="var(--muted-foreground)"
             font-size="9"
+            class="tabular-nums"
           >
             {formatRight(Math.round(tick.rightVal * 100) / 100)}
           </text>
@@ -541,6 +580,7 @@
       {#each labels as catLabel, i (`${catLabel}-${i}`)}
         {@const baseZeroY = barScaleInfo.zero}
         {@const sLeft = slotLeft(i)}
+        {#if !useCanvas}
         {#each visibleBars as s, sIdx (s.name + '-' + sIdx)}
           {@const val = s.data[i] ?? 0}
           {@const yVal = barY(val)}
@@ -561,6 +601,7 @@
             <title>{catLabel} · {s.displayLabel}: {formatLeft(val)}</title>
           </rect>
         {/each}
+        {/if}
         {#if labels.length <= 16 || i % Math.ceil(labels.length / 8) === 0}
           <text
             x={centerX(i)}
@@ -575,6 +616,7 @@
         {/if}
       {/each}
 
+      {#if !useCanvas}
       {#each visibleLines as s, sIdx (s.name + '-' + sIdx)}
         {@const pts = labels.map((_, i) => ({ x: centerX(i), y: lineY(s.data[i] ?? 0), v: s.data[i] ?? 0 }))}
         {@const pointsStr = pts.map((p) => `${p.x},${p.y}`).join(' ')}
@@ -593,7 +635,9 @@
           />
         {/each}
       {/each}
+      {/if}
     </svg>
+    </div>
 
     {#if showTooltip && hoveredIndex !== null && hoveredItems.length > 0}
       <ChartInteractiveOverlay
@@ -635,6 +679,6 @@
         onChange={(next) => { setZoomRange(next); }}
       />
     {/if}
-    <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
+    {#if !tableOpen}<ChartDataTable columns={exportColumns} rows={exportRows} {locale} />{/if}
   {/if}
 </div>

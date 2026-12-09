@@ -25,6 +25,8 @@
   import ChartExportToolbar from './ChartExportToolbar.svelte';
   import ChartDataZoomSlider from './ChartDataZoomSlider.svelte';
   import ChartDataTable from './ChartDataTable.svelte';
+  import { CANVAS_FAST_PATH_THRESHOLD, renderCanvasPolyline, shouldUseCanvasFastPath } from './chart-decimation.js';
+  import { configureDprCanvas, drawCanvasRects, type CanvasRectSpec } from './chart-canvas-helpers.js';
 
   export interface ComboSeriesItem {
     name: string;
@@ -61,6 +63,7 @@
     brushRange?: [number, number] | null;
     onBrushChange?: (range: [number, number] | null) => void;
     showExport?: boolean;
+    showDataTable?: boolean;
     exportFilename?: string;
     loading?: boolean;
     error?: string | boolean | Error | null;
@@ -97,6 +100,7 @@
     brushRange: brushRangeProp,
     onBrushChange,
     showExport = false,
+    showDataTable = false,
     exportFilename = 'combo-chart',
     loading = false,
     error = null,
@@ -122,6 +126,8 @@
 
   let containerEl = $state<HTMLElement | null>(null);
   let svgEl = $state<SVGSVGElement | null>(null);
+  let canvasEl = $state<HTMLCanvasElement | null>(null);
+  let tableOpen = $state(false);
   let measuredWidth = $state(480);
   let isRtl = $state(false);
   let hiddenSeries = $state<Set<string>>(new Set());
@@ -132,6 +138,7 @@
   let didBrush = $state(false);
 
   const showSlider = $derived(slider ?? categories.length > 10);
+  const useCanvas = $derived(shouldUseCanvasFastPath(categories.length, CANVAS_FAST_PATH_THRESHOLD));
 
   $effect(() => {
     const register = brushCtx?.registerInnerSlider;
@@ -429,6 +436,40 @@
   const exportRows = $derived(
     labels.map((lbl, idx) => [lbl, ...visibleSeries.map((s) => s.data[idx] ?? 0)]),
   );
+
+  $effect(() => {
+    if (!useCanvas || !canvasEl || tableOpen || loading || error || categories.length === 0) return;
+    const ctx = configureDprCanvas(canvasEl, measuredWidth, height);
+    if (!ctx) return;
+    const rects: CanvasRectSpec[] = [];
+    for (let i = 0; i < labels.length; i += 1) {
+      const sLeft = slotLeft(i);
+      if (stacked) {
+        for (let sIdx = 0; sIdx < barSeries.length; sIdx += 1) {
+          const s = barSeries[sIdx];
+          if (!s) continue;
+          const b = stackedBarBounds(i, sIdx);
+          const yTop = yFor(b.end, s.yAxis);
+          const yBot = yFor(b.start, s.yAxis);
+          rects.push({ x: sLeft + (stepX - barSlotW) / 2, y: Math.min(yTop, yBot), width: Math.max(4, barSlotW - 2), height: Math.max(1, Math.abs(yBot - yTop)), color: s.color });
+        }
+      } else {
+        for (let sIdx = 0; sIdx < barSeries.length; sIdx += 1) {
+          const s = barSeries[sIdx];
+          if (!s) continue;
+          const baseZero = (s.yAxis === 'right' ? rightScaleInfo : leftScaleInfo).zero;
+          const yTop = yFor(s.data[i] ?? 0, s.yAxis);
+          rects.push({ x: sLeft + (stepX - barGroupW) / 2 + sIdx * barSlotW, y: Math.min(yTop, baseZero), width: Math.max(4, barSlotW - 2), height: Math.max(1, Math.abs(baseZero - yTop)), color: s.color });
+        }
+      }
+    }
+    drawCanvasRects(ctx, canvasEl, rects);
+    for (const s of lineAreaSeries) {
+      const pts = labels.map((_, i) => ({ x: centerX(i), y: yFor(s.data[i] ?? 0, s.yAxis) }));
+      const areaZero = (s.yAxis === 'right' ? rightScaleInfo : leftScaleInfo).zero;
+      renderCanvasPolyline(canvasEl, pts, s.color, s.type === 'area' ? s.color : undefined, s.type === 'area' ? areaZero : undefined);
+    }
+  });
 </script>
 
 <div
@@ -449,7 +490,7 @@
       {height}
     />
   {:else}
-    {#if (showLegend && resolvedSeries.length > 0) || showExport}
+    {#if (showLegend && resolvedSeries.length > 0) || showExport || showDataTable}
       <div class="flex flex-wrap items-center justify-between gap-2">
         {#if showLegend}
           <ChartLegendContent
@@ -463,11 +504,19 @@
         {:else}
           <span></span>
         {/if}
-        {#if showExport}
-          <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+        {#if showExport || showDataTable}
+          <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} showExportButtons={showExport} showDataTableToggle={showDataTable} dataTableOpen={tableOpen} onToggleDataTable={(next) => { tableOpen = next; }} />
         {/if}
       </div>
     {/if}
+
+    {#if tableOpen}
+      <ChartDataTable columns={exportColumns} rows={exportRows} {locale} visible={true} />
+    {/if}
+    <div class="relative w-full {tableOpen ? 'hidden' : ''}">
+      {#if useCanvas}
+        <canvas bind:this={canvasEl} width={measuredWidth} {height} class="pointer-events-none absolute inset-0 h-full w-full"></canvas>
+      {/if}
 
     <svg
       bind:this={svgEl}
@@ -539,6 +588,7 @@
             text-anchor={isRtl ? 'start' : 'end'}
             fill="var(--muted-foreground)"
             font-size="9"
+            class="tabular-nums"
           >
             {fmtLeft(Math.round(tick.leftVal * 100) / 100)}
           </text>
@@ -550,6 +600,7 @@
             text-anchor={isRtl ? 'end' : 'start'}
             fill="var(--muted-foreground)"
             font-size="9"
+            class="tabular-nums"
           >
             {fmtRight(Math.round(tick.rightVal * 100) / 100)}
           </text>
@@ -586,6 +637,7 @@
 
       {#each labels as catLabel, i (`${catLabel}-${i}`)}
         {@const sLeft = slotLeft(i)}
+        {#if !useCanvas}
         {#if stacked}
           {#each barSeries as s, sIdx (s.name + '-' + sIdx)}
             {@const bounds = stackedBarBounds(i, sIdx)}
@@ -621,6 +673,7 @@
             />
           {/each}
         {/if}
+        {/if}
         {#if labels.length <= 16 || i % Math.ceil(labels.length / 8) === 0}
           <text
             x={centerX(i)}
@@ -635,6 +688,7 @@
         {/if}
       {/each}
 
+      {#if !useCanvas}
       {#each lineAreaSeries as s, sIdx (s.name + '-' + sIdx)}
         {@const pts = labels.map((_, i) => ({ x: centerX(i), y: yFor(s.data[i] ?? 0, s.yAxis) }))}
         {@const pathD = s.smooth ? smoothLinePath(pts) : pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')}
@@ -653,7 +707,9 @@
           <circle cx={pt.x} cy={pt.y} r={hoveredIndex === i ? '4.5' : '3'} fill={s.color} stroke="var(--background)" stroke-width="1.2" />
         {/each}
       {/each}
+      {/if}
     </svg>
+    </div>
 
     <ChartInteractiveOverlay
       visible={Boolean(hoveredIndex !== null && hoveredItems.length > 0)}
@@ -682,6 +738,6 @@
         onChange={(next) => { setZoomRange(next); }}
       />
     {/if}
-    <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
+    {#if !tableOpen}<ChartDataTable columns={exportColumns} rows={exportRows} {locale} />{/if}
   {/if}
 </div>

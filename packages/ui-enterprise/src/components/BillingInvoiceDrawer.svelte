@@ -120,7 +120,7 @@
         </div>
 
         <!-- Total Settlement Box -->
-        <div class="rounded-lg border border-primary/20 bg-primary/5 p-4 flex items-baseline justify-between font-mono">
+        <div class="rounded-lg border border-primary/20 bg-primary/5 p-4 flex items-baseline justify-between font-mono tabular-nums">
           <div>
             <span class="text-muted-foreground text-xs block">当期应付结算总额</span>
             <span class="text-2xl font-bold text-primary">{formatAdminCurrency(invoice.totalAmount, { locale: 'zh-CN', currency: 'CNY' })}</span>

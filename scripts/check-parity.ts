@@ -803,6 +803,11 @@ const PARITY_ITEMS: ParityItem[] = [
   { name: 'TagSelect', uiComponent: 'TagSelect.svelte', liteComponent: 'LiteFilterTagBar.svelte', category: 'fields', status: 'fallback', strategy: 'SSR 使用静态筛选标签栏；全选折叠展开与交互多选由 SPA 承接' },
   { name: 'AccountCenterTemplate', uiComponent: 'templates/AccountCenterTemplate.svelte', liteComponent: 'pages/LiteShowPage.svelte', category: 'pages', status: 'fallback', strategy: 'SSR 使用服务端个人详情页；标签增删与多标签页切换由 SPA 承接' },
   { name: 'AppListSwitcher', uiComponent: 'AppListSwitcher.svelte', liteComponent: 'LiteMenu.svelte', category: 'layout', status: 'fallback', strategy: 'SSR 使用静态跨应用导航链接；浮层应用面板由 SPA 承接' },
+  { name: 'PictorialBarChart', uiComponent: 'charts/PictorialBarChart.svelte', liteComponent: 'widgets/LiteBarChart.svelte', category: 'widgets', status: 'fallback', strategy: 'SSR 降级为柱状摘要表；象形符号 SVG 重复裁切渲染由 SPA 承接' },
+  { name: 'LayerScatterChart', uiComponent: 'charts/layerchart/LayerScatterChart.svelte', category: 'widgets', status: 'spa_only', strategy: '免适配 (可选 LayerChart v2 散点图容器适配层)' },
+  { name: 'LayerRadarChart', uiComponent: 'charts/layerchart/LayerRadarChart.svelte', category: 'widgets', status: 'spa_only', strategy: '免适配 (可选 LayerChart v2 雷达图容器适配层)' },
+  { name: 'LayerDualAxesChart', uiComponent: 'charts/layerchart/LayerDualAxesChart.svelte', category: 'widgets', status: 'spa_only', strategy: '免适配 (可选 LayerChart v2 双轴图容器适配层)' },
+  { name: 'MicroApp', uiComponent: 'MicroApp.svelte', liteComponent: 'LiteMicroAppFrame.svelte', category: 'advanced', status: 'fallback', strategy: 'SSR 降级为微应用宿主框；远程 HTML/ESM 沙箱挂载与生命周期卸载由 SPA 承接' },
 ];
 
 export function parityOutputPaths(repositoryRoot = resolve(import.meta.dir, '..')): {

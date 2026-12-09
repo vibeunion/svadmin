@@ -6,6 +6,8 @@
   import ChartStatusState from './ChartStatusState.svelte';
   import ChartExportToolbar from './ChartExportToolbar.svelte';
   import ChartDataTable from './ChartDataTable.svelte';
+  import { CANVAS_FAST_PATH_THRESHOLD, shouldUseCanvasFastPath } from './chart-decimation.js';
+  import { configureDprCanvas, drawCanvasRects } from './chart-canvas-helpers.js';
 
   let {
     values = [],
@@ -16,6 +18,7 @@
     dir,
     showTooltip = true,
     showExport = false,
+    showDataTable = false,
     exportFilename = 'histogram-chart',
     loading = false,
     error = null,
@@ -31,6 +34,7 @@
     dir?: ChartDir;
     showTooltip?: boolean;
     showExport?: boolean;
+    showDataTable?: boolean;
     exportFilename?: string;
     loading?: boolean;
     error?: string | boolean | Error | null;
@@ -42,6 +46,8 @@
   const msg = $derived(chartMessages(locale));
 
   let containerEl = $state<HTMLElement | null>(null);
+  let canvasEl = $state<HTMLCanvasElement | null>(null);
+  let tableOpen = $state(false);
   let measuredWidth = $state(0);
   let isRtl = $state(false);
   let hoveredIndex = $state<number | null>(null);
@@ -83,27 +89,70 @@
   });
   const maxCount = $derived(Math.max(1, ...histogram.map((b) => b.count)));
   const binW = $derived(histogram.length ? iw / histogram.length : iw);
+  const useCanvas = $derived(shouldUseCanvasFastPath(values.length, CANVAS_FAST_PATH_THRESHOLD));
   const hoveredBin = $derived(showTooltip && hoveredIndex !== null ? (histogram[hoveredIndex] ?? null) : null);
   const exportColumns = $derived([msg.category, msg.count]);
   const exportRows = $derived(histogram.map((b) => [b.label, b.count]));
+
+  function handleKeydown(event: KeyboardEvent): void {
+    if (histogram.length === 0) return;
+    const forwardKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+    const backwardKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+    if (event.key === forwardKey) {
+      event.preventDefault();
+      hoveredIndex = hoveredIndex === null ? 0 : Math.min(histogram.length - 1, hoveredIndex + 1);
+    } else if (event.key === backwardKey) {
+      event.preventDefault();
+      hoveredIndex = hoveredIndex === null ? histogram.length - 1 : Math.max(0, hoveredIndex - 1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      hoveredIndex = 0;
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      hoveredIndex = histogram.length - 1;
+    }
+  }
+
+  $effect(() => {
+    if (!useCanvas || !canvasEl || tableOpen || loading || error || histogram.length === 0) return;
+    const ctx = configureDprCanvas(canvasEl, renderWidth, height);
+    if (!ctx) return;
+    const bw = Math.max(4, binW - 2);
+    drawCanvasRects(
+      ctx,
+      canvasEl,
+      histogram.map((b, i) => {
+        const h = (b.count / maxCount) * ih;
+        const cx = mapCartesianX((i + 0.5) / Math.max(1, histogram.length), pad.left, iw, isRtl);
+        return { x: cx - bw / 2, y: pad.top + ih - h, width: bw, height: h, color: 'var(--chart-3)' };
+      }),
+    );
+  });
 </script>
 
 <div bind:this={containerEl} class="relative w-full {className}" data-svadmin-component="HistogramChart" data-rtl={isRtl ? 'true' : undefined} {dir}>
   {#if loading || error || histogram.length === 0}
     <ChartStatusState {loading} {error} empty={histogram.length === 0} {emptyText} {onretry} {locale} {height} />
   {:else}
-    {#if showExport}
+    {#if showExport || showDataTable}
       <div class="mb-1 flex w-full justify-end">
-        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} showExportButtons={showExport} showDataTableToggle={showDataTable} dataTableOpen={tableOpen} onToggleDataTable={(next) => { tableOpen = next; }} />
       </div>
     {/if}
-    <svg viewBox={`0 0 ${renderWidth} ${height}`} class="h-auto w-full" role="img" aria-label="Histogram chart">
+    {#if tableOpen}
+      <ChartDataTable columns={exportColumns} rows={exportRows} {locale} visible={true} />
+    {/if}
+    <div class="relative w-full {tableOpen ? 'hidden' : ''}">
+      {#if useCanvas}
+        <canvas bind:this={canvasEl} width={renderWidth} {height} class="pointer-events-none absolute inset-0 h-full w-full"></canvas>
+      {/if}
+    <svg viewBox={`0 0 ${renderWidth} ${height}`} class="h-auto w-full" role="group" aria-label="Histogram chart">
       {#each histogram as b, i (i)}
         {@const h = (b.count / maxCount) * ih}
         {@const cx = mapCartesianX((i + 0.5) / Math.max(1, histogram.length), pad.left, iw, isRtl)}
         {@const bw = Math.max(4, binW - 2)}
         {@const x = cx - bw / 2}
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        {#if !useCanvas}
         <rect
           {x}
           y={pad.top + ih - h}
@@ -112,14 +161,22 @@
           fill="var(--chart-3)"
           fill-opacity={hoveredIndex === i ? '1' : '0.85'}
           rx="2"
+          role="button"
+          tabindex="0"
+          aria-label="{b.label}: {b.count}"
+          class="cursor-pointer outline-none"
+          onfocus={() => (hoveredIndex = i)}
           onmouseenter={() => (hoveredIndex = i)}
           onmouseleave={() => (hoveredIndex = null)}
+          onkeydown={handleKeydown}
         >
           <title>{b.label}: {b.count}</title>
         </rect>
-        <text x={cx} y={height - 8} text-anchor="middle" fill="var(--muted-foreground)" font-size="9">{b.label}</text>
+        {/if}
+        <text x={cx} y={height - 8} text-anchor="middle" fill="var(--muted-foreground)" font-size="9" class="tabular-nums">{b.label}</text>
       {/each}
     </svg>
+    </div>
     {#if hoveredBin}
       <ChartInteractiveOverlay
         visible
@@ -132,6 +189,6 @@
         {locale}
       />
     {/if}
-    <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
+    {#if !tableOpen}<ChartDataTable columns={exportColumns} rows={exportRows} {locale} />{/if}
   {/if}
 </div>

@@ -188,7 +188,7 @@ describe('Wave R7-2B: DashboardView Charts, Complex Primitives, I18n/RTL, A11y &
         children: childSvg,
       },
     });
-    expect(zhView.container.querySelector('[data-chart-brush]')?.textContent).toContain('区间刷选');
+    expect(zhView.container.querySelector('[data-chart-brush]')?.textContent).toContain('时间范围刷选');
     expect(zhView.container.querySelector('[data-chart-export="svg"]')).toBeNull();
     expect(zhView.container.querySelector('[data-chart-export="png"]')).toBeNull();
     expect(zhView.container.querySelector('[data-chart-export="csv"]')).toBeNull();
@@ -214,7 +214,7 @@ describe('Wave R7-2B: DashboardView Charts, Complex Primitives, I18n/RTL, A11y &
     expect(overrideView.container.querySelector('[data-chart-export="csv"]')).not.toBeNull();
   });
 
-  it('ColorPicker propagates componentDisabled, aligns Arco control heights, mirrors RTL SV pad, and localizes panel labels', async () => {
+  it('ColorPicker propagates componentDisabled, aligns token control heights, mirrors RTL SV pad, and localizes panel labels', async () => {
     const src = readSrc('ColorPicker.svelte');
     expect(src).toContain('var(--svadmin-control-h-mini, 24px)');
     expect(src).toContain('var(--svadmin-control-h-sm, 28px)');
@@ -456,7 +456,7 @@ describe('Wave R7-2B: DashboardView Charts, Complex Primitives, I18n/RTL, A11y &
       context: makeConfigContext({ locale: 'zh-CN' }),
       props: { src: '' },
     });
-    expect(imgFallback.container.textContent).toContain('图片不可用');
+    expect(imgFallback.container.textContent).toContain('图片暂不可用');
     expect((await runAxe(imgFallback.container)).violations).toEqual([]);
     cleanup();
 
@@ -464,7 +464,7 @@ describe('Wave R7-2B: DashboardView Charts, Complex Primitives, I18n/RTL, A11y &
       context: makeConfigContext({ locale: 'zh-CN' }),
       props: { src: 'https://example.com/a.png', alt: '', loader: true, preview: true },
     });
-    expect(imgPreview.container.textContent).toContain('加载中…');
+    expect(imgPreview.container.textContent).toContain('图片加载中');
     expect(imgPreview.container.querySelector('button')?.getAttribute('aria-label')).toBe('预览图片');
     expect((await runAxe(imgPreview.container)).violations).toEqual([]);
   });

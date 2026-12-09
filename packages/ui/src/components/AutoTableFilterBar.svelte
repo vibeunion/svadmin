@@ -143,8 +143,11 @@
   }
 
   const filterLayout = $derived(searchConfig?.layout ?? 'horizontal');
+  let viewportWidth = $state(typeof window !== 'undefined' ? window.innerWidth : 1280);
   const colsCount = $derived<1 | 2 | 3 | 4>(
-    searchConfig?.span ? (Math.max(1, Math.min(4, Math.floor(24 / searchConfig.span))) as 1 | 2 | 3 | 4) : 3,
+    searchConfig?.span
+      ? (Math.max(1, Math.min(4, Math.floor(24 / searchConfig.span))) as 1 | 2 | 3 | 4)
+      : (viewportWidth >= 1920 ? 4 : 3),
   );
   const orderedFields = $derived.by(() => {
     const hasOrder = fields.some((f) => typeof f.order === 'number');
@@ -158,10 +161,13 @@
   ]);
 </script>
 
+<svelte:window onresize={() => { if (typeof window !== 'undefined') viewportWidth = window.innerWidth; }} />
+
 <div
   class="svadmin-auto-table__filter-bar"
   data-svadmin-component="AutoTableFilterBar"
   data-layout={searchConfig?.layout}
+  data-cols={colsCount}
 >
   <QueryFilter
     cols={colsCount}

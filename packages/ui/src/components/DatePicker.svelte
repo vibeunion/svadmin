@@ -780,7 +780,7 @@
   .svadmin-date-picker__day.is-outside > span { color: var(--svadmin-text-4); }
   .svadmin-date-picker__day.is-selected > span { background: var(--primary); color: var(--primary-foreground); }
   .svadmin-date-picker__day.is-today::after {
-    content: ''; position: absolute; bottom: -2px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 999px; background: var(--primary);
+    content: ''; position: absolute; bottom: -2px; inset-inline-start: 50%; width: 4px; height: 4px; margin-inline-start: -2px; border-radius: 999px; background: var(--primary);
   }
   .svadmin-date-picker__day:disabled { background: var(--svadmin-fill-1, var(--background)); }
   .svadmin-date-picker__day:disabled > span { background: transparent; color: var(--svadmin-text-4); }

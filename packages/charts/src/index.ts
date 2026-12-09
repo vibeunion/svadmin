@@ -78,6 +78,8 @@ export {
   exportChartAsCSV,
   exportChartAsSVG,
   exportChartAsPNG,
+  exportChartAsXLSX,
+  exportChartAsPDF,
   findChartSvg,
   resolveSvgCssVariables,
 } from './components/chart-export.js';
@@ -132,7 +134,21 @@ export {
   LayerScatterChart,
   LayerRadarChart,
   LayerDualAxesChart,
+  LayerGaugeChart,
+  LayerTreemapChart,
+  LayerHeatmapChart,
+  LayerFunnelChart,
+  LayerCandlestickChart,
+  LayerSankeyChart,
   type LayerScatterDatum,
+  type LayerGaugeThreshold,
+  type LayerTreemapNode,
+  type LayerHeatmapDatum,
+  type LayerFunnelDatum,
+  type LayerCandlestickDatum,
+  type LayerSankeyData,
+  type LayerSankeyNodeInput,
+  type LayerSankeyLinkInput,
 } from './layerchart/index.js';
 export {
   createCandlestickOption,
@@ -166,6 +182,34 @@ export {
   type EChartsPictorialBarSeriesInput,
   type EChartsPictorialBarPresetInput,
 } from './echarts/echarts-presets.js';
+export {
+  registerMap,
+  registerBuiltinGeoMaps,
+} from './echarts/echarts-register.js';
+export {
+  createWaterfallOption,
+  createBulletOption,
+  createLiquidFillOption,
+  createRadialBarOption,
+  createHistogramOption,
+  createBidirectionalBarOption,
+  createWordCloudOption,
+  createGeoEffectScatterOption,
+  createThemeRiverOption,
+  type EChartsWaterfallDatum,
+  type EChartsWaterfallPresetInput,
+  type EChartsBulletDatum,
+  type EChartsBulletPresetInput,
+  type EChartsLiquidFillPresetInput,
+  type EChartsRadialBarPresetInput,
+  type EChartsHistogramPresetInput,
+  type EChartsBidirectionalBarPresetInput,
+  type EChartsWordCloudDatum,
+  type EChartsWordCloudPresetInput,
+  type EChartsGeoEffectScatterDatum,
+  type EChartsGeoEffectScatterPresetInput,
+  type EChartsThemeRiverPresetInput,
+} from './echarts/echarts-specialty-presets.js';
 export type { TreemapNode } from './components/treemap.js';
 export type { SankeyData, SankeyLink, SankeyNode, SankeyNodeAlign } from './components/sankey.js';
 export type { BoxPlotGroup, BoxPlotSeriesInput, BoxPlotStats } from './components/boxplot.js';

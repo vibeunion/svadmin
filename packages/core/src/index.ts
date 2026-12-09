@@ -327,7 +327,8 @@ export type { CerbosAdapterOptions, CerbosOptions, CerbosPrincipal } from './ada
 export { createPermitAccessControl } from './adapters/permit';
 export type { PermitAdapterOptions, PermitOptions } from './adapters/permit';
 export type { CasbinAdapterOptions } from './adapters/casbin';
-export { downloadData, toCsv, toJson, toXlsx, parseCSV } from './data-transfer.svelte';
+export { downloadData, toCsv, toJson, toXlsx, toXlsxBytes, toPdfBytes, parseCSV } from './data-transfer.svelte';
+export type { ToXlsxBytesOptions, ToPdfBytesOptions } from './data-transfer.svelte';
 export { parseSpreadsheetClipboard, serializeSpreadsheetClipboard } from './spreadsheet-clipboard';
 export { parseSpreadsheetWorkbook, serializeSpreadsheetWorkbook, snapshotSpreadsheetWorkbook, SPREADSHEET_WORKBOOK_LIMITS } from './spreadsheet-workbook';
 export type { SpreadsheetCellFormat, SpreadsheetSheet, SpreadsheetWorkbook } from './spreadsheet-workbook';
@@ -566,6 +567,7 @@ export {
   cancelAll,
 } from './request';
 export type {
+  CsrfHeaderOption,
   ErrorShowTypeValue,
   RequestConfig,
   ResolvedRequestConfig,
@@ -682,15 +684,19 @@ export type { LoadLocalePackOptions, PreloadLocalePacksTarget } from './locales/
 export type { ExtraLocaleCode, LocaleCode, LocaleDirection, LocaleMetadata } from './locales/meta';
 
 export {
+  clearMicroAppLifeCycles,
   createMicroAppBridge,
   createMicroAppRuntime,
   createSandboxWindow,
   getMicroApps,
+  initGlobalState,
   loadRemoteEntry,
   matchMicroApp,
   mountMicroApp,
   mountRemoteMicroApp,
+  prefetchApps,
   registerMicroApp,
+  registerMicroAppLifeCycles,
   resetMicroApps,
   scopeCss,
   syncMicroAppRoute,
@@ -704,12 +710,19 @@ export type {
   MicroAppBridgeMessage,
   MicroAppBridgeOptions,
   MicroAppDefinition,
+  MicroAppGlobalHook,
+  MicroAppGlobalLifecycleHooks,
+  MicroAppGlobalState,
+  MicroAppGlobalStateActions,
   MicroAppInstance,
   MicroAppLifecycleContext,
   MicroAppLifecycleStatus,
   MicroAppRuntime,
   MountedRemoteMicroApp,
   MountRemoteMicroAppOptions,
+  OnGlobalStateChangeCallback,
+  PrefetchAppsOptions,
+  PrefetchAppTarget,
   RemoteEntryAssets,
   RemoteEntryLink,
   RemoteEntryScript,

@@ -64,6 +64,10 @@
     "mode": "delegated-rendering"
   },
   {
+    "file": "features/people/MenuManagementPage.svelte",
+    "mode": "local-state"
+  },
+  {
     "file": "features/people/UserManagementPage.svelte",
     "mode": "query-rendering"
   },

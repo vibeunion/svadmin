@@ -181,6 +181,7 @@
       get valueTypeMap() { return componentConfig.valueTypeMap; },
       get resolvedScheme() { return componentConfig.resolvedScheme; },
       get inlineCssOverrides() { return componentConfig.inlineCssOverrides; },
+      get motion() { return componentConfig.motion; },
     } satisfies ResolvedComponentConfig);
   }
 

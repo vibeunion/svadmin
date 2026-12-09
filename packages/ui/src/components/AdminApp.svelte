@@ -26,6 +26,7 @@
   import { isRtlLocale, loadLocalePack } from '@svadmin/core/locales/loader';
   import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
   import { setComponentRegistry, type ComponentRegistry } from '../component-registry.svelte.js';
+  import type { Tenant } from '../types.js';
   import Layout from './Layout.svelte';
   import AutoTable from './LazyAutoTable.svelte';
   import { matchRoute } from '@svadmin/core/router';
@@ -124,9 +125,16 @@
     menuDataRender, menuItemRender, subMenuItemRender, bgLayoutImgList,
     showHeader, showMenu, fixedHeader, fixSiderbar, siderWidth, showSearch, showThemeToggle, headerRender, onCollapse,
     showSettingsTrigger, showSidebarFooterControls, onUserClick,
+    tenants, currentTenantId, onTenantSwitch, tenantPlacement, devtoolsEnabled,
     initialPreferences, menuLoader, enableLockScreen = false, lockIdleMinutes = 0, onUnlock,
     isolateRouteErrors = true, routeErrorFallback,
-  }: AdminAppProps = $props();
+  }: AdminAppProps & {
+    tenants?: Tenant[] | undefined;
+    currentTenantId?: string | undefined;
+    onTenantSwitch?: ((tenantId: string) => void) | undefined;
+    tenantPlacement?: 'sidebar' | 'header' | 'auto' | undefined;
+    devtoolsEnabled?: boolean | undefined;
+  } = $props();
 
   // Default component registry
   const defaultComponents: ComponentRegistry = {
@@ -266,10 +274,13 @@
   const adminContext = captureAdminContext();
   const initialStateFetcher = untrack(() => getInitialState);
   const initialStateCtrl = initialStateFetcher ? provideInitialState(initialStateFetcher) : undefined;
-  const initialAccess = untrack(() => access);
-  const accessHolder = initialAccess !== undefined ? provideAccess(initialAccess) : undefined;
   const parentSyncAccess = useAccess();
-  const syncAccessSnapshot = $derived<AccessMap>(accessHolder ? { ...accessHolder.current } : { ...parentSyncAccess });
+  // 保持 access prop 响应式，确保角色或权限动态变更时同步生效。
+  const accessHolder = provideAccess((initialState) => {
+    if (access === undefined) return { ...parentSyncAccess };
+    return typeof access === 'function' ? access(initialState) : access;
+  });
+  const syncAccessSnapshot = $derived<AccessMap>({ ...accessHolder.current });
   const initialDict = untrack(() => getDict);
   if (initialDict) {
     provideDictProvider(initialDict);
@@ -715,6 +726,7 @@
       menuItemRender, subMenuItemRender, bgLayoutImgList,
       showHeader, showMenu, fixedHeader, fixSiderbar, siderWidth, showSearch, showThemeToggle, headerRender, onCollapse,
       showSettingsTrigger, showSidebarFooterControls, onUserClick,
+      tenants, currentTenantId, onTenantSwitch, tenantPlacement, devtoolsEnabled,
       showLock: enableLockScreen || lockIdleMinutes > 0,
       onlock: () => { screenLocked = true; },
       activeTabPath: tabPathAllowed ? verifiedOutletPath : lastAllowedTabPath,

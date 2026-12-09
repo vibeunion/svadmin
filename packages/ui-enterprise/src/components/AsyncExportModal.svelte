@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
   import {
     Download,
     FileSpreadsheet,
@@ -13,9 +14,10 @@
     RefreshCw,
   } from '@lucide/svelte';
   import { cn } from '../utils.js';
+  import { buildPdfBytes, buildXlsxBytes } from './export-binary.js';
 
   export type ExportScope = 'all' | 'filtered' | 'selected';
-  export type ExportFormat = 'xlsx' | 'csv' | 'json';
+  export type ExportFormat = 'xlsx' | 'csv' | 'json' | 'pdf';
   export type ExportTaskStatus = 'idle' | 'exporting' | 'completed' | 'error';
 
   export interface ExportColumnOption {
@@ -55,6 +57,8 @@
     totalCount?: number | undefined;
     /** 字段列选项列表 */
     columns: ExportColumnOption[];
+    /** 本地数据源记录（无自定义 onexport 时用于生成真实下载载荷） */
+    data?: Record<string, unknown>[] | undefined;
     /** 支持的导出格式清单 */
     supportedFormats?: ExportFormat[] | undefined;
     /** 异步导出执行函数 */
@@ -74,7 +78,8 @@
     filteredCount,
     totalCount,
     columns = [],
-    supportedFormats = ['xlsx', 'csv', 'json'],
+    data = [],
+    supportedFormats = ['xlsx', 'csv', 'json', 'pdf'],
     onexport,
     onclose,
     ondownload,
@@ -91,9 +96,20 @@
   let errorMessage = $state('');
   let exportResult = $state<ExportResult | null>(null);
   let isCopied = $state(false);
+  let activeBlobUrl = $state<string | null>(null);
+
+  function revokeActiveBlob() {
+    if (activeBlobUrl && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(activeBlobUrl);
+    }
+    activeBlobUrl = null;
+  }
+
+  onDestroy(revokeActiveBlob);
 
   $effect(() => {
     if (open) {
+      revokeActiveBlob();
       fileName = defaultFileName;
       currentFormat = supportedFormats[0] ?? 'xlsx';
       currentScope = selectedCount > 0 ? 'selected' : 'all';
@@ -153,30 +169,73 @@
         taskStatus = 'completed';
         exportResult = result;
       } else {
-        // Built-in simulated asynchronous export progression
-        await new Promise((r) => setTimeout(r, 600));
         exportProgress = 55;
         statusMessage = '正在序列化结构与压缩数据流…';
-        await new Promise((r) => setTimeout(r, 700));
-        exportProgress = 85;
-        statusMessage = '正在生成云端下载凭证…';
-        await new Promise((r) => setTimeout(r, 400));
+        await Promise.resolve();
         exportProgress = 100;
 
-        const rowCount =
-          currentScope === 'selected'
-            ? selectedCount
-            : currentScope === 'filtered'
-              ? (filteredCount ?? 280)
-              : (totalCount ?? 1420);
+        const chosenCols = columns.filter((c) => selectedColumnKeys.includes(c.key));
+        const headers = chosenCols.map((c) => c.label);
+        const sourceRows = data.length > 0
+          ? data
+          : [Object.fromEntries(chosenCols.map((c) => [c.key, c.label]))];
+        const matrix = sourceRows.map((row) =>
+          chosenCols.map((col) => {
+            const val = row[col.key];
+            return typeof val === 'number' || typeof val === 'string' ? val : val == null ? '' : String(val);
+          }),
+        );
 
+        let bytes: Uint8Array;
+        let mime: string;
+        if (currentFormat === 'xlsx') {
+          bytes = buildXlsxBytes(headers, matrix, resourceName || 'Export');
+          mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+        } else if (currentFormat === 'pdf') {
+          bytes = buildPdfBytes(fileName.trim(), headers, matrix);
+          mime = 'application/pdf';
+        } else if (currentFormat === 'json') {
+          const filteredObjects = sourceRows.map((row) =>
+            Object.fromEntries(chosenCols.map((c) => [c.key, row[c.key] ?? null])),
+          );
+          bytes = new TextEncoder().encode(JSON.stringify(filteredObjects, null, 2));
+          mime = 'application/json;charset=utf-8';
+        } else {
+          const esc = (v: string | number) => {
+            const s = String(v);
+            return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+          };
+          const csv = '\uFEFF' + [headers.map(esc).join(','), ...matrix.map((r) => r.map(esc).join(','))].join('\r\n');
+          bytes = new TextEncoder().encode(csv);
+          mime = 'text/csv;charset=utf-8';
+        }
+
+        const copy = new Uint8Array(bytes.byteLength);
+        copy.set(bytes);
+        let fileUrl: string | undefined;
+        if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+          revokeActiveBlob();
+          fileUrl = URL.createObjectURL(new Blob([copy.buffer], { type: mime }));
+          activeBlobUrl = fileUrl;
+        }
+
+        const rowCount =
+          data.length > 0
+            ? data.length
+            : currentScope === 'selected'
+              ? selectedCount
+              : currentScope === 'filtered'
+                ? (filteredCount ?? 0)
+                : (totalCount ?? 0);
+
+        const sizeKb = Math.max(1, Math.round(bytes.byteLength / 1024));
         taskStatus = 'completed';
         exportResult = {
           fileName: fullFileName,
-          fileSize: currentFormat === 'json' ? '1.8 MB' : '720 KB',
+          fileSize: `${sizeKb} KB`,
           rowCount,
           durationMs: Date.now() - startTime,
-          fileUrl: `https://downloads.svadmin.local/exports/${encodeURIComponent(fullFileName)}`,
+          ...(fileUrl ? { fileUrl } : {}),
         };
       }
     } catch (err: unknown) {
@@ -277,7 +336,7 @@
           <!-- 2. Format Selection -->
           <div>
             <span class="block font-medium text-foreground mb-1.5">导出文件格式</span>
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {#if supportedFormats.includes('xlsx')}
                 <button
                   type="button"
@@ -326,6 +385,23 @@
                   <FileCode class="h-5 w-5 mb-1" />
                   <span class="font-semibold text-xs">JSON 数组</span>
                   <span class="text-[10px] opacity-70">.json 原始载荷</span>
+                </button>
+              {/if}
+
+              {#if supportedFormats.includes('pdf')}
+                <button
+                  type="button"
+                  class={cn(
+                    'flex flex-col items-center justify-center p-3 rounded-lg border text-center transition-all cursor-pointer',
+                    currentFormat === 'pdf'
+                      ? 'border-primary bg-primary/5 text-primary ring-1 ring-primary/30'
+                      : 'border-border bg-card hover:bg-muted/40 text-muted-foreground'
+                  )}
+                  onclick={() => (currentFormat = 'pdf')}
+                >
+                  <FileText class="h-5 w-5 mb-1" />
+                  <span class="font-semibold text-xs">PDF 文档</span>
+                  <span class="text-[10px] opacity-70">.pdf 打印报表</span>
                 </button>
               {/if}
             </div>
@@ -438,7 +514,7 @@
                 style={`width: ${exportProgress}%`}
               ></div>
             </div>
-            <span class="font-mono text-xs text-muted-foreground">{exportProgress}%</span>
+            <span class="font-mono text-xs tabular-nums text-muted-foreground">{exportProgress}%</span>
           </div>
         {:else if taskStatus === 'completed' && exportResult}
           <!-- Completed State -->
@@ -451,7 +527,7 @@
               <p class="text-muted-foreground text-xs font-mono">{exportResult.fileName}</p>
             </div>
 
-            <div class="flex items-center gap-4 text-xs font-mono bg-muted/30 px-4 py-2 rounded-lg border border-border">
+            <div class="flex items-center gap-4 text-xs font-mono tabular-nums bg-muted/30 px-4 py-2 rounded-lg border border-border">
               {#if exportResult.rowCount !== undefined}
                 <div>
                   <span class="text-muted-foreground">数据行数:</span>

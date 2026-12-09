@@ -408,7 +408,8 @@ describe('R3-2 base component fixes, keyboard a11y, and form system', () => {
     const dmTrigger = dm.getByRole('button', { name: 'Actions' });
     await fireEvent.keyDown(dmTrigger, { key: 'ArrowDown' });
     await waitFor(() => {
-      expect(dm.container.querySelector('[role="menu"]')).toBeTruthy();
+      // 下拉菜单经 portal 渲染到 body
+      expect(document.body.querySelector('[role="menu"]')).toBeTruthy();
     });
     await fireEvent.keyDown(dmTrigger, { key: 'Escape' });
 

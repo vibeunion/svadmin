@@ -1,7 +1,9 @@
 <script lang="ts">
   import { onDestroy, untrack, type Snippet } from 'svelte';
   import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from '@lucide/svelte';
-  import { isRtlDirection, useComponentConfig } from './component-config.js';
+  import { useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, isRtlDirection, useComponentConfig } from './component-config.js';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
   import { useSplitterContext } from './splitter-context.js';
   import { cn } from '../utils.js';
 
@@ -27,7 +29,15 @@
     class: className = '',
   }: Props = $props();
 
+  const i18n = useTranslation();
   const config = useComponentConfig();
+  const configProvided = hasComponentConfig();
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: configProvided ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  const expandPanelLabel = $derived(componentText(i18n, activeLocale, 'splitter.expandPanel', config.localeMessages));
+  const collapsePanelLabel = $derived(componentText(i18n, activeLocale, 'splitter.collapsePanel', config.localeMessages));
   const panelId = $props.id();
   const ctx = useSplitterContext();
   if (ctx) {
@@ -121,7 +131,7 @@
         type="button"
         class="z-10 flex h-5 w-4 items-center justify-center rounded-sm border border-border bg-card text-muted-foreground hover:text-foreground shadow-xs"
         data-svadmin-splitter-collapse={panelIndex}
-        aria-label={collapsed ? 'Expand panel' : 'Collapse panel'}
+        aria-label={collapsed ? expandPanelLabel : collapsePanelLabel}
         onpointerdown={(e) => e.stopPropagation()}
         onclick={() => ctx.toggleCollapse(panelIndex, panelIndex + 1)}
       >
@@ -137,7 +147,7 @@
         type="button"
         class="z-10 flex h-5 w-4 items-center justify-center rounded-sm border border-border bg-card text-muted-foreground hover:text-foreground shadow-xs"
         data-svadmin-splitter-collapse={panelIndex + 1}
-        aria-label={nextCollapsed ? 'Expand panel' : 'Collapse panel'}
+        aria-label={nextCollapsed ? expandPanelLabel : collapsePanelLabel}
         onpointerdown={(e) => e.stopPropagation()}
         onclick={() => ctx.toggleCollapse(panelIndex + 1, panelIndex)}
       >

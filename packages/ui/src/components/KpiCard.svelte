@@ -184,7 +184,7 @@
     <!-- Main Metric Value & Trend / Sparkline -->
     <div class="my-3 flex items-baseline justify-between gap-3 min-w-0">
       <div
-        class="flex items-baseline gap-1 font-mono tracking-tight whitespace-nowrap min-w-0"
+        class="flex items-baseline gap-1 font-mono tabular-nums tracking-tight whitespace-nowrap min-w-0"
         title={`${prefix ?? ''}${formattedValue}${suffix ? ` ${suffix}` : ''}`}
       >
         {#if prefix}
@@ -232,7 +232,7 @@
       <!-- Target Completion Progress Bar -->
       {#if targetProgress}
         <div class="space-y-1">
-          <div class="flex items-center justify-between text-xs text-muted-foreground font-mono">
+          <div class="flex items-center justify-between text-xs text-muted-foreground font-mono tabular-nums">
             <span>{targetProgress.label ?? '目标达成'}</span>
             <span class="font-semibold text-foreground">{progressPercent}%</span>
           </div>

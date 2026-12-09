@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { render } from '@testing-library/svelte';
+import { cleanup } from '@testing-library/svelte';
+import { renderWithI18n as render } from '../../test/fixtures/render-with-i18n';
 import VirtualList from './VirtualList.svelte';
 
 describe('VirtualList Component', () => {
@@ -32,12 +33,12 @@ describe('VirtualList Component', () => {
   });
 
   it('renders empty fallback when items array is empty', () => {
-    const { container } = render(VirtualList, {
-      props: {
-        items: [],
-      },
-    });
+    const enView = render(VirtualList, { props: { items: [] } }, 'en');
+    expect(enView.container.textContent).toContain('No data');
+    cleanup();
 
-    expect(container.textContent).toContain('暂无数据');
+    const zhView = render(VirtualList, { props: { items: [] } }, 'zh-CN');
+    expect(zhView.container.textContent).toContain('暂无数据');
+    cleanup();
   });
 });

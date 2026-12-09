@@ -604,4 +604,180 @@ describe('@svadmin/core createRequestClient', () => {
       expect(delay).toBeGreaterThanOrEqual(0);
     }
   });
+
+  it('runs requestInterceptors before URL/params/data serialization so mutations reach fetch()', async () => {
+    const seen: Array<{ url: string; body: string | null; headers: Record<string, string> }> = [];
+    const client = createRequestClient({
+      baseURL: 'https://v1.api.test',
+      headers: { 'X-Client': 'core' },
+      fetchImpl: (async (url: RequestInfo | URL, init?: RequestInit) => {
+        const headers = new Headers(init?.headers);
+        seen.push({
+          url: String(url),
+          body: typeof init?.body === 'string' ? init.body : null,
+          headers: Object.fromEntries(Array.from(headers.entries(), ([k, v]) => [k.toLowerCase(), v])),
+        });
+        return new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }) as typeof fetch,
+      requestInterceptors: [
+        (url, options) => ({
+          url: `${url}/signed`,
+          options: {
+            ...options,
+            baseURL: 'https://v2.api.test',
+            params: { ...(options.params ?? {}), sig: 'xyz' },
+            data: { ...(options.data as Record<string, unknown>), tenant: 'acme' },
+            headers: {
+              ...(options.headers as Record<string, string>),
+              'X-Intercepted': 'yes',
+            },
+          },
+        }),
+      ],
+    });
+
+    await client.post('/items', { name: 'widget' }, { params: { page: 1 } });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.url).toBe('https://v2.api.test/items/signed?page=1&sig=xyz');
+    expect(JSON.parse(seen[0]?.body ?? '{}')).toEqual({ name: 'widget', tenant: 'acme' });
+    expect(seen[0]?.headers['x-client']).toBe('core');
+    expect(seen[0]?.headers['x-intercepted']).toBe('yes');
+    expect(seen[0]?.headers['x-requested-with']).toBe('XMLHttpRequest');
+  });
+
+  it('includes bizEnvelope, unwrapData, responseConfig, credentials, and errorConfig in GET dedupeKey', async () => {
+    let fetchCount = 0;
+    const gates: Array<() => void> = [];
+    const client = createRequestClient({
+      bizEnvelope: true,
+      fetchImpl: (async () => {
+        fetchCount += 1;
+        const seq = fetchCount;
+        await new Promise<void>((res) => { gates.push(res); });
+        return new Response(JSON.stringify({ success: true, data: { seq } }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }) as unknown as typeof fetch,
+    });
+
+    const pRaw = client.get<{ success: boolean; data: { seq: number } }>('/profile');
+    const pUnwrapped = client.get<{ seq: number }>('/profile', { unwrapData: true });
+    const pRespCfg = client.get<{ seq: number }>('/profile', { responseConfig: { unwrapData: true } });
+    const pCreds = client.get<{ success: boolean; data: { seq: number } }>('/profile', { credentials: 'include' });
+    const pErrA = client.get('/profile', { errorConfig: { errorThrower: () => {} } });
+    const pErrB = client.get('/profile', { errorConfig: { errorThrower: () => {} } });
+
+    await vi.waitFor(() => expect(gates).toHaveLength(6));
+    for (const release of gates) release();
+
+    const [rRaw, rUnwrapped, rRespCfg, rCreds, rErrA, rErrB] = await Promise.all([
+      pRaw, pUnwrapped, pRespCfg, pCreds, pErrA, pErrB,
+    ]);
+    expect(fetchCount).toBe(6);
+    expect(rRaw.data.seq).toBe(1);
+    expect(rUnwrapped).toEqual({ seq: 2 });
+    expect(rRespCfg).toEqual({ seq: 3 });
+    expect(rCreds.data.seq).toBe(4);
+    expect(rErrA).toBeDefined();
+    expect(rErrB).toBeDefined();
+  });
+
+  it('propagates refreshed tokens via onTokenRefreshed to subsequent requests and requires explicit true/token in runSingleFlightRefresh', async () => {
+    const refreshedCallbacks: Array<string | undefined> = [];
+    const seenAuth: Array<string | null> = [];
+    let tokenSeq = 0;
+
+    const client = createRequestClient({
+      headers: { Authorization: 'Bearer stale-default' },
+      refreshToken: async () => {
+        tokenSeq += 1;
+        return `fresh-v${tokenSeq}`;
+      },
+      onTokenRefreshed: (token) => {
+        refreshedCallbacks.push(token);
+      },
+      fetchImpl: (async (_url: RequestInfo | URL, init?: RequestInit) => {
+        const auth = new Headers(init?.headers).get('Authorization');
+        seenAuth.push(auth);
+        if (auth === 'Bearer fresh-v1') {
+          return new Response(JSON.stringify({ ok: true }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+        return new Response(JSON.stringify({ message: 'Expired' }), {
+          status: 401,
+          headers: { 'content-type': 'application/json' },
+        });
+      }) as typeof fetch,
+    });
+
+    await expect(client.get('/first')).resolves.toEqual({ ok: true });
+    // Subsequent request must automatically carry fresh-v1 instead of stale-default
+    await expect(client.get('/second')).resolves.toEqual({ ok: true });
+    expect(refreshedCallbacks).toEqual(['fresh-v1']);
+    expect(seenAuth).toEqual(['Bearer stale-default', 'Bearer fresh-v1', 'Bearer fresh-v1']);
+
+    // When refreshToken() returns void (undefined), concurrent queued calls must NOT treat it as success
+    let releaseSecond401!: () => void;
+    const gate = new Promise<void>((res) => { releaseSecond401 = res; });
+    let callIdx = 0;
+    let voidRefreshCalls = 0;
+    const voidClient = createRequestClient({
+      errorConfig: { errorHandler: () => {} },
+      refreshToken: (async () => {
+        voidRefreshCalls += 1;
+      }) as unknown as () => Promise<void>,
+      fetchImpl: (async () => {
+        callIdx += 1;
+        if (callIdx === 2) await gate;
+        return new Response(JSON.stringify({ message: 'Unauthorized' }), {
+          status: 401,
+          headers: { 'content-type': 'application/json' },
+        });
+      }) as unknown as typeof fetch,
+    });
+
+    const v1 = voidClient.get('/v1').catch((e) => e);
+    const v2 = voidClient.get('/v2').catch((e) => e);
+    const err1 = await v1;
+    releaseSecond401();
+    const err2 = await v2;
+    expect(err1).toBeInstanceOf(HttpError);
+    expect(err2).toBeInstanceOf(HttpError);
+    expect(voidRefreshCalls).toBe(2);
+  });
+
+  it('supports CSRF header injection and opt-out on mutating methods', async () => {
+    const capturedHeaders: Array<Record<string, string>> = [];
+    const fetchImpl = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+      capturedHeaders.push(
+        Object.fromEntries(Array.from(new Headers(init?.headers).entries(), ([k, v]) => [k.toLowerCase(), v])),
+      );
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }) as typeof fetch;
+
+    const defaultClient = createRequestClient({ fetchImpl });
+    await defaultClient.get('/safe');
+    await defaultClient.post('/mutate', { a: 1 });
+    await defaultClient.post('/opt-out', { a: 1 }, { csrfProtection: false });
+
+    const customClient = createRequestClient({
+      fetchImpl,
+      csrfHeader: { name: 'X-CSRF-Token', value: 'token-123' },
+    });
+    await customClient.put('/custom', { a: 1 });
+
+    expect(capturedHeaders[0]?.['x-requested-with']).toBeUndefined();
+    expect(capturedHeaders[1]?.['x-requested-with']).toBe('XMLHttpRequest');
+    expect(capturedHeaders[2]?.['x-requested-with']).toBeUndefined();
+    expect(capturedHeaders[3]?.['x-csrf-token']).toBe('token-123');
+  });
 });

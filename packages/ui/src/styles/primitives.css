@@ -1032,12 +1032,10 @@ main {
 
 @media (min-width: 768px) {
   .svadmin-sidebar-content-expanded {
-    margin-left: 252px;
     margin-inline-start: 252px;
   }
 
   .svadmin-sidebar-content-collapsed {
-    margin-left: 70px;
     margin-inline-start: 70px;
   }
 }
@@ -1063,15 +1061,11 @@ main {
   }
 
   [dir="rtl"] .svadmin-sidebar-content-expanded {
-    margin-left: 0;
-    margin-right: 252px;
     margin-inline-start: 252px;
     margin-inline-end: 0;
   }
 
   [dir="rtl"] .svadmin-sidebar-content-collapsed {
-    margin-left: 0;
-    margin-right: 70px;
     margin-inline-start: 70px;
     margin-inline-end: 0;
   }
@@ -1157,7 +1151,8 @@ main {
   border-radius: var(--radius-sm);
   background: var(--card);
   box-shadow: var(--shadow-control);
-  padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+  padding-block: 0.25rem;
+  padding-inline: 0.25rem 0.75rem;
   color: var(--muted-foreground);
   pointer-events: none;
   transition:
@@ -1632,6 +1627,10 @@ main {
   transform: translateX(-50%);
 }
 
+[dir="rtl"] .svadmin-slider__mark {
+  transform: translateX(50%);
+}
+
 button.svadmin-slider__mark { cursor: pointer; }
 button.svadmin-slider__mark:hover:not(:disabled) { color: var(--foreground); }
 button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin-text-4); }
@@ -1820,9 +1819,13 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
   top: 0.5rem;
   inset-inline-end: 2.5rem;
 }
+.svadmin-dialog-content[data-align-center="false"]:not([data-fullscreen="true"]) {
+  top: 64px;
+  transform: translate(-50%, 0);
+}
 .svadmin-dialog-content[data-fullscreen="true"] {
   top: 0;
-  left: 0;
+  inset-inline-start: 0;
   width: 100vw;
   max-width: 100vw;
   height: 100vh;
@@ -1857,6 +1860,10 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
 .svadmin-dialog-content[data-state="closed"] {
   opacity: 0;
   transform: translate(-50%, -50%) scale(0.98);
+}
+
+.svadmin-dialog-content[data-align-center="false"]:not([data-fullscreen="true"])[data-state="closed"] {
+  transform: translate(-50%, 0) scale(0.98);
 }
 
 .svadmin-dialog-content[hidden],
@@ -3308,7 +3315,7 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
 
 .svadmin-navigation-content {
   top: 0;
-  left: 0;
+  inset-inline-start: 0;
   width: 100%;
 }
 
@@ -3336,7 +3343,7 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
 .svadmin-navigation-viewport-wrapper {
   position: absolute;
   top: 100%;
-  left: 0;
+  inset-inline-start: 0;
   display: flex;
   justify-content: center;
 }

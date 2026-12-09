@@ -539,7 +539,7 @@ export function planGeneratedFiles(
     });
     files.push({
       relativePath: 'svadmin.schema.json',
-      content: buildSchemaSeedJson(resources),
+      content: buildSchemaSeedJson(resources, extra.spec),
     });
   }
 

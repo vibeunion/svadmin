@@ -25,6 +25,11 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+  --color-chart-8: var(--chart-8);
+  --color-chart-9: var(--chart-9);
+  --color-chart-10: var(--chart-10);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -39,9 +44,9 @@
   --color-warning-foreground: var(--warning-foreground);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
+  --radius-sm: max(2px, calc(var(--radius) - 2px));
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
   --radius-xl: calc(var(--radius) + 4px);
   --shadow-control: var(--svadmin-shadow-control);
   --shadow-surface: var(--svadmin-shadow-surface);
@@ -96,4 +101,26 @@
   --svadmin-easing-accelerate: cubic-bezier(0.26, 0, 0.6, 0.2);
   --svadmin-focus-offset: 2px;
   --svadmin-grid-size: 40px;
+}
+
+[data-motion='reduced'],
+[data-motion='reduced'] .svadmin-theme {
+  --svadmin-motion-fast: 0ms;
+  --svadmin-motion-standard: 0ms;
+  --svadmin-motion-slow: 0ms;
+  --svadmin-duration-1: 0s;
+  --svadmin-duration-2: 0s;
+  --svadmin-duration-3: 0s;
+  --svadmin-duration-4: 0s;
+  --svadmin-duration-5: 0s;
+  --svadmin-duration-loading: 0s;
+}
+
+[data-motion='reduced'] *,
+[data-motion='reduced'] *::before,
+[data-motion='reduced'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
 }

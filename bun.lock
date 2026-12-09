@@ -316,7 +316,7 @@
         "typescript": "^7.0.2",
       },
       "peerDependencies": {
-        "@svadmin/core": "workspace:*",
+        "@svadmin/core": "^0.86.0",
       },
       "optionalPeers": [
         "@svadmin/core",
@@ -873,6 +873,7 @@
       },
       "devDependencies": {
         "@happy-dom/global-registrator": "^21.0.4",
+        "@svadmin/charts": "workspace:*",
         "@svadmin/core": "workspace:*",
         "@svadmin/ui": "workspace:*",
         "@sveltejs/vite-plugin-svelte": "^7.3.1",
@@ -886,6 +887,7 @@
         "vitest": "^5.1.0",
       },
       "peerDependencies": {
+        "@svadmin/charts": ">=0.3.0 <0.4.0",
         "@svadmin/core": ">=0.84.0 <0.87.0",
         "@svadmin/ui": ">=0.140.0 <0.144.0",
         "svelte": "^5.59.1",

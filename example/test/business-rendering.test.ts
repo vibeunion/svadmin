@@ -67,6 +67,7 @@ describe('business rendering migration inventory', () => {
         expect([
           'features/case/CaseWorkspacePage.svelte',
           'features/dashboard/DashboardWorkspace.svelte',
+          'features/people/MenuManagementPage.svelte',
           'features/showcase/DesignPrinciplesPage.svelte',
           'features/templates/DockPanelContent.svelte',
           'features/templates/TemplateGalleryPage.svelte',
@@ -108,12 +109,15 @@ describe('business rendering migration inventory', () => {
     for (const [file, children] of [
       ['CreatePage', ['AutoForm']], ['EditPage', ['AutoForm']], ['ListPage', ['AutoTable']],
       ['ShowInferencer', ['ShowPage']], ['QuickEditDrawer', ['AutoForm']],
-      ['AutoTable', ['QuickEditDrawer', 'RecordDetailDrawer']],
+      ['AutoTableOverlays', ['QuickEditDrawer', 'RecordDetailDrawer']],
       ['RecordDetailDrawer', ['BoundRecordDetailDrawer']],
     ] as const) expect(assertRenderingChildren(
       source(`${root}${file}.svelte`),
       children,
     )).toBeGreaterThan(0);
+    const autoTableSource = source(`${root}AutoTable.svelte`);
+    expect(autoTableSource).toContain('<AutoTableOverlays');
+    expect(autoTableSource).toContain('{activeRendering}');
   });
 
   it('has a real contract-backed renderer for every registered schema and locale', () => {

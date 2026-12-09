@@ -17,6 +17,8 @@
   import ChartExportToolbar from './ChartExportToolbar.svelte';
   import ChartDataZoomSlider from './ChartDataZoomSlider.svelte';
   import ChartDataTable from './ChartDataTable.svelte';
+  import { CANVAS_FAST_PATH_THRESHOLD, renderCanvasPolyline, shouldUseCanvasFastPath } from './chart-decimation.js';
+  import { configureDprCanvas, drawCanvasCandles, drawCanvasRects, type CanvasCandleSpec, type CanvasRectSpec } from './chart-canvas-helpers.js';
 
   export interface StockDatum {
     date: string;
@@ -42,6 +44,7 @@
     brushRange?: [number, number] | null;
     onBrushChange?: (range: [number, number] | null) => void;
     showExport?: boolean;
+    showDataTable?: boolean;
     exportFilename?: string;
     loading?: boolean;
     error?: string | boolean | Error | null;
@@ -68,6 +71,7 @@
     brushRange: brushRangeProp,
     onBrushChange,
     showExport = false,
+    showDataTable = false,
     exportFilename = 'stock-chart',
     loading = false,
     error = null,
@@ -85,6 +89,8 @@
   const brushCtx = getChartBrushContext();
   let containerEl = $state<HTMLElement | null>(null);
   let svgEl = $state<SVGSVGElement | null>(null);
+  let canvasEl = $state<HTMLCanvasElement | null>(null);
+  let tableOpen = $state(false);
   let measuredWidth = $state(480);
   let isRtl = $state(false);
   let hoveredIndex = $state<number | null>(null);
@@ -95,6 +101,7 @@
   let brushEndIdx = $state<number | null>(null);
 
   const showSlider = $derived(slider ?? data.length > 10);
+  const useCanvas = $derived(shouldUseCanvasFastPath(data.length, CANVAS_FAST_PATH_THRESHOLD));
   const ctxBrushRange = $derived(brushCtx?.range ?? null);
   let userZoomRange = $state<[number, number] | null>(null);
   let syncedPropKey = $state<string>('undef');
@@ -330,6 +337,32 @@
       color: ma.color,
     })),
   );
+
+  $effect(() => {
+    if (!useCanvas || !canvasEl || tableOpen || loading || error || data.length === 0) return;
+    const ctx = configureDprCanvas(canvasEl, measuredWidth, height);
+    if (!ctx) return;
+    const candles: CanvasCandleSpec[] = [];
+    const volRects: CanvasRectSpec[] = [];
+    for (let i = 0; i < visibleData.length; i += 1) {
+      const d = visibleData[i];
+      if (!d) continue;
+      const cx = cxAt(i);
+      const kind = candleKind(d);
+      const color = kind === 'doji' ? 'var(--muted-foreground)' : kind === 'bullish' ? 'var(--success)' : 'var(--destructive)';
+      candles.push({ cx, yHigh: py(d.high), yLow: py(d.low), topBody: py(Math.max(d.open, d.close)), botBody: py(Math.min(d.open, d.close)), width: candleW, color });
+      if (showVolume && d.volume !== undefined) {
+        const vh = (d.volume / maxVol) * volHeight;
+        volRects.push({ x: cx - candleW / 2, y: volTop + volHeight - vh, width: candleW, height: Math.max(1, vh), color, alpha: 0.38 });
+      }
+    }
+    drawCanvasRects(ctx, canvasEl, volRects);
+    drawCanvasCandles(ctx, canvasEl, candles);
+    for (const ma of maPaths) {
+      const pts = ma.slice.map((avg, i) => ({ x: cxAt(i), y: py(avg) }));
+      renderCanvasPolyline(canvasEl, pts, ma.color);
+    }
+  });
 </script>
 
 <div bind:this={containerEl} class="relative w-full space-y-1.5 {className}" data-svadmin-component="StockChart" data-rtl={isRtl ? 'true' : undefined} {dir}>
@@ -349,10 +382,18 @@
       {:else}
         <span></span>
       {/if}
-      {#if showExport}
-        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+      {#if showExport || showDataTable}
+        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} showExportButtons={showExport} showDataTableToggle={showDataTable} dataTableOpen={tableOpen} onToggleDataTable={(next) => { tableOpen = next; }} />
       {/if}
     </div>
+
+    {#if tableOpen}
+      <ChartDataTable columns={exportColumns} rows={exportRows} {locale} visible={true} />
+    {/if}
+    <div class="relative w-full {tableOpen ? 'hidden' : ''}">
+      {#if useCanvas}
+        <canvas bind:this={canvasEl} width={measuredWidth} {height} class="pointer-events-none absolute inset-0 h-full w-full"></canvas>
+      {/if}
 
     <svg
       bind:this={svgEl}
@@ -393,45 +434,50 @@
           text-anchor={isRtl ? 'start' : 'end'}
           fill="var(--muted-foreground)"
           font-size="8"
+          class="tabular-nums"
         >
           {formatChartNumberLocale(maxVol, locale, 'compact')}
         </text>
       {/if}
 
-      {#each maPaths as ma (ma.period)}
-        <path d={ma.path} fill="none" stroke={ma.color} stroke-width="1.35" opacity="0.9" />
-      {/each}
+      {#if !useCanvas}
+        {#each maPaths as ma (ma.period)}
+          <path d={ma.path} fill="none" stroke={ma.color} stroke-width="1.35" opacity="0.9" />
+        {/each}
+      {/if}
 
       {#each visibleData as d, i (d.date + i)}
         {@const cx = cxAt(i)}
-        {@const kind = candleKind(d)}
-        {@const tone = kind === 'doji' ? 'var(--muted-foreground)' : kind === 'bullish' ? 'var(--success)' : 'var(--destructive)'}
-        {@const top = py(Math.max(d.open, d.close))}
-        {@const bot = py(Math.min(d.open, d.close))}
-        <line x1={cx} y1={py(d.high)} x2={cx} y2={py(d.low)} stroke={tone} stroke-width="1.4" />
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <rect
-          x={cx - candleW / 2}
-          y={top}
-          width={candleW}
-          height={kind === 'doji' ? 1.8 : Math.max(2, bot - top)}
-          fill={kind === 'bullish' && hollowBullish ? 'var(--background)' : tone}
-          stroke={tone}
-          stroke-width="1.3"
-          rx="1"
-          data-candle-type={kind}
-          onmouseenter={() => { hoveredIndex = i; }}
-        />
-        {#if showVolume && d.volume !== undefined}
-          {@const vh = (d.volume / maxVol) * volHeight}
+        {#if !useCanvas}
+          {@const kind = candleKind(d)}
+          {@const tone = kind === 'doji' ? 'var(--muted-foreground)' : kind === 'bullish' ? 'var(--success)' : 'var(--destructive)'}
+          {@const top = py(Math.max(d.open, d.close))}
+          {@const bot = py(Math.min(d.open, d.close))}
+          <line x1={cx} y1={py(d.high)} x2={cx} y2={py(d.low)} stroke={tone} stroke-width="1.4" />
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
           <rect
             x={cx - candleW / 2}
-            y={volTop + volHeight - vh}
+            y={top}
             width={candleW}
-            height={Math.max(1, vh)}
-            fill={tone}
-            fill-opacity="0.38"
+            height={kind === 'doji' ? 1.8 : Math.max(2, bot - top)}
+            fill={kind === 'bullish' && hollowBullish ? 'var(--background)' : tone}
+            stroke={tone}
+            stroke-width="1.3"
+            rx="1"
+            data-candle-type={kind}
+            onmouseenter={() => { hoveredIndex = i; }}
           />
+          {#if showVolume && d.volume !== undefined}
+            {@const vh = (d.volume / maxVol) * volHeight}
+            <rect
+              x={cx - candleW / 2}
+              y={volTop + volHeight - vh}
+              width={candleW}
+              height={Math.max(1, vh)}
+              fill={tone}
+              fill-opacity="0.38"
+            />
+          {/if}
         {/if}
         {#if i % Math.max(1, Math.ceil(visibleData.length / 6)) === 0}
           <text x={cx} y={height - 6} text-anchor="middle" fill="var(--muted-foreground)" font-size="9">{d.date}</text>
@@ -450,6 +496,7 @@
         text-anchor={isRtl ? 'start' : 'end'}
         fill="var(--muted-foreground)"
         font-size="9"
+        class="tabular-nums"
       >
         {formatChartNumberLocale(maxPrice, locale)}
       </text>
@@ -459,10 +506,12 @@
         text-anchor={isRtl ? 'start' : 'end'}
         fill="var(--muted-foreground)"
         font-size="9"
+        class="tabular-nums"
       >
         {formatChartNumberLocale(minPrice, locale)}
       </text>
     </svg>
+    </div>
 
     <ChartInteractiveOverlay
       visible={Boolean(hoveredItem)}
@@ -502,6 +551,6 @@
         onChange={(next) => { setZoomRange(next); }}
       />
     {/if}
-    <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
+    {#if !tableOpen}<ChartDataTable columns={exportColumns} rows={exportRows} {locale} />{/if}
   {/if}
 </div>

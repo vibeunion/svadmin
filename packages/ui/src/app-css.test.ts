@@ -224,10 +224,10 @@ describe('native component CSS', () => {
     expect(sidebar).toContain('class:svadmin-sidebar-collapsed={collapsed}');
     expect(css).toContain('.svadmin-sidebar-expanded {\n  --svadmin-sidebar-width: 252px;');
     expect(css).toContain('.svadmin-sidebar-collapsed {\n  --svadmin-sidebar-width: 70px;');
-    expect(css).toContain('.svadmin-sidebar-content-expanded {\n    margin-left: 252px;');
-    expect(css).toContain('.svadmin-sidebar-content-collapsed {\n    margin-left: 70px;');
-    expect(css).toContain('[dir="rtl"] .svadmin-sidebar-content-expanded {\n    margin-left: 0;\n    margin-right: 252px;');
-    expect(css).toContain('[dir="rtl"] .svadmin-sidebar-content-collapsed {\n    margin-left: 0;\n    margin-right: 70px;');
+    expect(css).toContain('.svadmin-sidebar-content-expanded {\n    margin-inline-start: 252px;');
+    expect(css).toContain('.svadmin-sidebar-content-collapsed {\n    margin-inline-start: 70px;');
+    expect(css).toContain('[dir="rtl"] .svadmin-sidebar-content-expanded {\n    margin-inline-start: 252px;\n    margin-inline-end: 0;');
+    expect(css).toContain('[dir="rtl"] .svadmin-sidebar-content-collapsed {\n    margin-inline-start: 70px;\n    margin-inline-end: 0;');
     expect(css).toMatch(/@media \(min-width: 768px\) \{[\s\S]*?\.svadmin-sidebar-content-expanded/);
     expect(css).not.toContain('class:w-[252px]');
     expect(css).not.toContain('class:w-[70px]');

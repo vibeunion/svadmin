@@ -1,5 +1,5 @@
 import type { EChartsCoreOption } from 'echarts/core';
-import { IS_ECHARTS_6_OR_NEWER } from './svadmin-echarts-theme.js';
+import { IS_ECHARTS_6_OR_NEWER, resolveSvadminEChartsTokens } from './svadmin-echarts-theme.js';
 
 function buildExtendedGrid(hasTitle: boolean, showLegend: boolean, hasDataZoom = false) {
   return {
@@ -28,6 +28,9 @@ export interface EChartsCandlestickPresetInput {
 /** 构建 K 线图（Candlestick）ECharts 配置，默认包含缩放与涨跌配色。 */
 export function createCandlestickOption(input: EChartsCandlestickPresetInput): EChartsCoreOption {
   const hasDataZoom = input.dataZoom ?? true;
+  const tokens = resolveSvadminEChartsTokens('auto');
+  const bullish = input.bullishColor ?? tokens.success;
+  const bearish = input.bearishColor ?? tokens.danger;
   return {
     ...(input.title ? { title: { text: input.title, left: 'left' } } : {}),
     tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
@@ -56,10 +59,10 @@ export function createCandlestickOption(input: EChartsCandlestickPresetInput): E
         type: 'candlestick',
         data: input.data,
         itemStyle: {
-          color: input.bullishColor ?? '#00B42A',
-          color0: input.bearishColor ?? '#F53F3F',
-          borderColor: input.bullishColor ?? '#00B42A',
-          borderColor0: input.bearishColor ?? '#F53F3F',
+          color: bullish,
+          color0: bearish,
+          borderColor: bullish,
+          borderColor0: bearish,
         },
       },
     ],
@@ -233,11 +236,22 @@ export interface EChartsGraphPresetInput {
   roam?: boolean | undefined;
   title?: string | undefined;
   showLegend?: boolean | undefined;
+  edgeSymbol?: string | [string, string] | undefined;
+  edgeSymbolSize?: number | [number, number] | undefined;
+  edgeLabel?: boolean | Record<string, unknown> | undefined;
+  draggable?: boolean | undefined;
+  curveness?: number | undefined;
 }
 
 /** 构建关系图（Graph）ECharts 配置，支持力导向与环形布局。 */
 export function createGraphOption(input: EChartsGraphPresetInput): EChartsCoreOption {
   const showLegend = input.showLegend ?? Boolean(input.categories && input.categories.length > 0);
+  const resolvedEdgeLabel =
+    input.edgeLabel === true
+      ? { show: true }
+      : input.edgeLabel === false
+        ? { show: false }
+        : input.edgeLabel;
   return {
     ...(input.title ? { title: { text: input.title, left: 'left' } } : {}),
     tooltip: { trigger: 'item' },
@@ -249,6 +263,11 @@ export function createGraphOption(input: EChartsGraphPresetInput): EChartsCoreOp
         type: 'graph',
         layout: input.layout ?? 'force',
         roam: input.roam ?? true,
+        ...(input.draggable !== undefined ? { draggable: input.draggable } : {}),
+        ...(input.edgeSymbol !== undefined ? { edgeSymbol: input.edgeSymbol } : {}),
+        ...(input.edgeSymbolSize !== undefined ? { edgeSymbolSize: input.edgeSymbolSize } : {}),
+        ...(resolvedEdgeLabel !== undefined ? { edgeLabel: resolvedEdgeLabel } : {}),
+        ...(input.curveness !== undefined ? { lineStyle: { curveness: input.curveness } } : {}),
         data: input.nodes,
         links: input.links,
         ...(input.categories ? { categories: input.categories } : {}),

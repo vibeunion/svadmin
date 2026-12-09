@@ -162,9 +162,7 @@
       if (hasProFormPathValue(next, entry.path)) {
         const cur = getProFormPathValue(next, entry.path);
         const converted = entry.fn(cur, next);
-        next = Array.isArray(entry.path) && entry.path.length > 1
-          ? setProFormPathValue(next, entry.path, converted)
-          : { ...next, [key]: converted };
+        next = setProFormPathValue(next, entry.path, converted);
         convertedKeys.add(key);
       }
     }
@@ -320,12 +318,43 @@
     }
   }
 
+  function setFieldValueImperative(name: ProFormFieldName, next: unknown): void {
+    const fieldKey = normalizeProFormFieldName(name) ?? '';
+    if (!fieldKey) return;
+    let resolvedNext = next;
+    const directEntry = convertValueRegistry.get(fieldKey);
+    if (directEntry) {
+      resolvedNext = directEntry.fn(resolvedNext, internalValues);
+      convertedKeys.add(fieldKey);
+    }
+    setValue(name, resolvedNext);
+    if (resolvedNext !== null && typeof resolvedNext === 'object' && !Array.isArray(resolvedNext)) {
+      const prefix = `${fieldKey}.`;
+      let updated = internalValues;
+      let changed = false;
+      for (const [key, entry] of convertValueRegistry.entries()) {
+        if (!key.startsWith(prefix) || !hasProFormPathValue(updated, entry.path)) continue;
+        const cur = getProFormPathValue(updated, entry.path);
+        const converted = entry.fn(cur, updated);
+        if (converted !== cur) {
+          updated = setProFormPathValue(updated, entry.path, converted);
+          changed = true;
+        }
+        convertedKeys.add(key);
+      }
+      if (changed) {
+        internalValues = updated;
+        values = updated;
+      }
+    }
+  }
+
   const formInstance: ProFormInstance = {
     getFieldValue: (name) => getProFormPathValue(internalValues, name),
     getFieldsValue: () => ({ ...internalValues }),
-    setFieldValue: setValue,
+    setFieldValue: setFieldValueImperative,
     setFieldsValue: (patch) => {
-      for (const [k, v] of Object.entries(patch)) setValue(k, v);
+      for (const [k, v] of Object.entries(patch)) setFieldValueImperative(k, v);
     },
     resetFields: (names) => {
       if (!names || names.length === 0) {

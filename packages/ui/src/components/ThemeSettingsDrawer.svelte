@@ -131,6 +131,7 @@
   const currentColor = $derived(getColorTheme());
   const brandColorValue = $derived(prefs.customBrandColor || DEFAULT_CUSTOM_BRAND_COLOR);
   let copiedConfig = $state(false);
+  let copiedLayoutConfig = $state(false);
   let exportFormat = $state<ThemeTokenExportFormat>('json');
   let importDraft = $state('');
   let importStatus = $state<'idle' | 'success' | 'invalid'>('idle');
@@ -162,6 +163,38 @@
       // Clipboard API may be unavailable in test hosts; still mark copied feedback.
     }
     copiedConfig = true;
+  }
+
+  function buildAdminAppConfigSnippet(): string {
+    const initialPrefs = {
+      navigation: prefs.navigation,
+      navigationTheme: prefs.navigationTheme,
+      contentWidth: prefs.contentWidth,
+      menuWidth: prefs.menuWidth,
+      fixedHeader: prefs.fixedHeader,
+      fixSiderbar: prefs.fixSiderbar,
+      showBreadcrumbs: prefs.showBreadcrumbs,
+      showFooter: prefs.showFooter,
+      showTabs: prefs.showTabs,
+      showWatermark: prefs.showWatermark,
+      densityPreset: prefs.densityPreset,
+      borderRadiusPx: prefs.borderRadiusPx,
+      fontSizePx: prefs.fontSizePx,
+      colorWeak: prefs.colorWeak,
+      grayMode: prefs.grayMode,
+      highContrast: prefs.highContrast,
+    };
+    return `<AdminApp\n  defaultTheme="${currentMode}"\n  showHeader={${effectiveShowHeader}}\n  showMenu={${effectiveShowMenu}}\n  initialPreferences={${JSON.stringify(initialPrefs, null, 2)}}\n/>`;
+  }
+
+  async function copyLayoutConfigSnippet(): Promise<void> {
+    const snippet = buildAdminAppConfigSnippet();
+    try {
+      await navigator.clipboard?.writeText(snippet);
+    } catch {
+      // Clipboard API may be unavailable in test hosts; still mark copied feedback.
+    }
+    copiedLayoutConfig = true;
   }
 </script>
 
@@ -555,6 +588,17 @@
         <Copy size={14} aria-hidden="true" />
         {copiedConfig ? componentText(i18n, i18n.locale, 'themeSettings.copied') : componentText(i18n, i18n.locale, 'themeSettings.copyConfig')}
       </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        class="svadmin-theme-settings__copy-layout-btn"
+        data-theme-copy-layout-config
+        data-copied={copiedLayoutConfig ? 'true' : undefined}
+        onclick={copyLayoutConfigSnippet}
+      >
+        <Copy size={14} aria-hidden="true" />
+        {copiedLayoutConfig ? componentText(i18n, i18n.locale, 'themeSettings.copied') : tText('themeSettings.copyLayoutConfig', 'Copy ProLayout Config', '复制 ProLayout 配置')}
+      </Button>
       <div class="svadmin-theme-settings__import">
         <label class="svadmin-theme-settings__field">
           <span>{componentText(i18n, i18n.locale, 'themeSettings.importConfig')}</span>
@@ -642,6 +686,7 @@
   .svadmin-theme-settings__semantic-item { display: flex; align-items: center; justify-content: space-between; gap: var(--svadmin-space-2); padding: 0.25rem 0.5rem; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: var(--svadmin-text-caption); color: var(--foreground); }
   .svadmin-theme-settings__semantic-item input[type='color'] { width: 1.5rem; height: 1.5rem; border: 0; padding: 0; background: transparent; cursor: pointer; }
   .svadmin-theme-settings__footer { display: grid; gap: var(--svadmin-space-2); padding-block-start: var(--svadmin-space-2); border-block-start: 1px solid var(--border); }
+  :global(.svadmin-theme-settings__copy-layout-btn) { width: 100%; }
   .svadmin-theme-settings__import { display: grid; gap: var(--svadmin-space-2); padding-block-start: var(--svadmin-space-2); border-block-start: 1px dashed var(--border); }
   .svadmin-theme-settings__import-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--svadmin-space-2); }
   .svadmin-theme-settings__import-status { font-size: var(--svadmin-text-caption); color: var(--success, var(--primary)); }

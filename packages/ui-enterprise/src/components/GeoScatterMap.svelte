@@ -7,6 +7,7 @@
     projectGeoJsonToContours,
     type GeoScatterFeatureCollection,
   } from './geo-map-paths.js';
+  import { getRegisteredGeoAtlas, loadGeoAtlas, type GeoAtlasInput } from './geo-atlas-loader.js';
 
   const i18n = useTranslation();
 
@@ -30,6 +31,8 @@
     selectedRegionId?: string | undefined;
     showBubbles?: boolean | undefined;
     geoJson?: GeoScatterFeatureCollection | undefined;
+    atlas?: string | GeoAtlasInput | undefined;
+    atlasFetcher?: typeof fetch | undefined;
     projection?: GeoProjectionType | undefined;
     zoomable?: boolean | undefined;
     pannable?: boolean | undefined;
@@ -73,6 +76,8 @@
     selectedRegionId = undefined,
     showBubbles = true,
     geoJson = undefined,
+    atlas = undefined,
+    atlasFetcher = undefined,
     projection = 'equirectangular',
     zoomable = true,
     pannable = true,
@@ -103,13 +108,50 @@
     moved: boolean;
   } | null>(null);
 
+  let resolvedAtlasGeoJson = $state<GeoScatterFeatureCollection | undefined>(
+    untrack(() => (typeof atlas === 'string' ? getRegisteredGeoAtlas(atlas) : undefined)),
+  );
+  let atlasLoadError = $state<string>('');
+
+  $effect(() => {
+    if (!atlas) {
+      resolvedAtlasGeoJson = undefined;
+      atlasLoadError = '';
+      return;
+    }
+    if (typeof atlas === 'string') {
+      const syncAtlas = getRegisteredGeoAtlas(atlas);
+      if (syncAtlas) {
+        resolvedAtlasGeoJson = syncAtlas;
+        atlasLoadError = '';
+        return;
+      }
+    }
+    let cancelled = false;
+    loadGeoAtlas(atlas, atlasFetcher)
+      .then((collection) => {
+        if (!cancelled) {
+          resolvedAtlasGeoJson = collection;
+          atlasLoadError = '';
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          atlasLoadError = err instanceof Error ? err.message : String(err);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  });
+
   const currentDrillRegion = $derived(
     drillStack.length > 0 ? drillStack[drillStack.length - 1] ?? null : null,
   );
   const currentLevelRegions = $derived(
     currentDrillRegion?.subRegions ?? baseRegions,
   );
-  const activeGeoJson = $derived(currentDrillRegion?.geoJson ?? geoJson);
+  const activeGeoJson = $derived(currentDrillRegion?.geoJson ?? geoJson ?? resolvedAtlasGeoJson);
 
   const resolvedTitle = $derived(
     title ?? (isZh ? '业务地域空间分布拓扑图' : 'Regional Spatial Distribution Map'),
@@ -127,7 +169,7 @@
         ? error
         : error === true
           ? (isZh ? '地图数据加载失败' : 'Failed to load map data')
-          : '',
+          : atlasLoadError,
   );
 
   $effect(() => {
@@ -492,7 +534,7 @@
             class="h-full w-full min-h-[280px]"
             viewBox={viewBoxStr}
             preserveAspectRatio="xMidYMid meet"
-            role="img"
+            role="group"
             aria-label={resolvedTitle}
             data-geo-svg
           >
@@ -618,7 +660,7 @@
             >
               <span class="h-1.5 w-1.5 rounded-full {region.status === 'warning' ? 'bg-warning' : region.status === 'critical' ? 'bg-destructive' : 'bg-primary'}"></span>
               <span class="whitespace-nowrap">{region.name.split(' ')[0]}</span>
-              <span class="opacity-80 text-[10px] font-mono">{region.value}</span>
+              <span class="opacity-80 text-[10px] font-mono tabular-nums">{region.value}</span>
             </button>
           {/each}
         </div>
@@ -652,7 +694,7 @@
               </span>
             </div>
             <div class="flex items-baseline gap-2">
-              <span class="text-2xl font-bold tracking-tight text-primary">
+              <span class="text-2xl font-bold tracking-tight text-primary tabular-nums">
                 {currentActiveRegion.value.toLocaleString(i18n.locale)}
               </span>
               <span class="text-xs text-muted-foreground">{resolvedMetricLabel}</span>
@@ -687,7 +729,7 @@
                     </span>
                     <span class="font-medium text-foreground">{r.name}</span>
                   </div>
-                  <span class="font-semibold text-foreground">{r.value.toLocaleString(i18n.locale)}</span>
+                  <span class="font-semibold text-foreground tabular-nums">{r.value.toLocaleString(i18n.locale)}</span>
                 </div>
                 <div class="h-1.5 w-full rounded-full bg-muted overflow-hidden">
                   <div

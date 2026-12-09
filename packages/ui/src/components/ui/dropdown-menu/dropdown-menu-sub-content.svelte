@@ -1,6 +1,8 @@
 <script lang="ts">
   import { getContext, type Snippet } from 'svelte';
-  import { hasComponentConfig, isRtlDirection, resolvePopupContainer, useComponentConfig } from '../../component-config.js';
+  import PopupPortal from '../popup-portal.svelte';
+  import { hasComponentConfig, isRtlDirection, useComponentConfig } from '../../component-config.js';
+  import { buildWatermarkOverlayStyle, getWatermarkContext } from '../../watermark-context.js';
   import { cn } from '../../../utils.js';
 
   let {
@@ -13,12 +15,26 @@
     children?: Snippet;
   } = $props();
 
-  const sub = getContext<{ open: boolean; setOpen: (next: boolean) => void; getSubElement?: () => HTMLElement | null } | undefined>('svadmin-dropdown-sub');
+  const sub = getContext<{
+    open: boolean;
+    setOpen: (next: boolean) => void;
+    cancelClose?: () => void;
+    scheduleClose?: () => void;
+    getSubElement?: () => HTMLElement | null;
+    setSubContent?: (el: HTMLElement | null) => void;
+  } | undefined>('svadmin-dropdown-sub');
   const setRootOpen = getContext<((next: boolean) => void) | undefined>('svadmin-dropdown-set-open');
+  const subNodesCtx = getContext<{ register: (node: HTMLElement) => () => void } | undefined>('svadmin-dropdown-sub-nodes');
+  const getTriggerMode = getContext<(() => 'click' | 'hover' | 'contextMenu') | undefined>('svadmin-dropdown-trigger-mode');
+  const hoverCtrl = getContext<{ cancelClose: () => void; scheduleClose: () => void } | undefined>('svadmin-dropdown-hover');
   const config = useComponentConfig();
   const configProvided = hasComponentConfig();
+  const watermarkGetter = getWatermarkContext();
+  const watermarkOverlayStyle = $derived(buildWatermarkOverlayStyle(watermarkGetter?.()));
+
   let subMenuEl = $state<HTMLDivElement | null>(null);
   let flipLeft = $state(false);
+  const parentSubEl = $derived(sub?.getSubElement?.() ?? null);
 
   function getDirectItems(container: HTMLElement): HTMLElement[] {
     return Array.from(
@@ -77,11 +93,20 @@
   }
 
   function positionSubLayer(node: HTMLElement) {
-    if (typeof window === 'undefined') return;
+    sub?.setSubContent?.(node);
+    const unregisterSubNode = subNodesCtx?.register(node);
+    if (typeof window === 'undefined') {
+      return {
+        destroy() {
+          unregisterSubNode?.();
+          sub?.setSubContent?.(null);
+        },
+      };
+    }
+
     const parentSub = sub?.getSubElement?.();
     if (portal && typeof document !== 'undefined' && parentSub) {
       const rtl = isRtlDirection(parentSub, config.direction);
-      const target = resolvePopupContainer(config.getPopupContainer, node) ?? document.body;
       if (configProvided) {
         node.classList.add('svadmin-theme');
         node.setAttribute('dir', config.direction);
@@ -107,33 +132,45 @@
       } else {
         node.setAttribute('dir', rtl ? 'rtl' : 'ltr');
       }
-      target.appendChild(node);
-      const rect = parentSub.getBoundingClientRect();
-      const width = node.offsetWidth || 160;
-      const height = node.offsetHeight || 120;
-      const rightCandidate = rect.right + 4;
-      const leftCandidate = rect.left - width - 4;
-      const fitsRight = rightCandidate + width <= window.innerWidth - 8;
-      const fitsLeft = leftCandidate >= 8;
-      const openLeft = rtl
-        ? (fitsLeft || (!fitsRight && rect.left >= window.innerWidth - rect.right))
-        : (!fitsRight && (fitsLeft || rect.left > window.innerWidth - rect.right));
-      const rawLeft = openLeft ? leftCandidate : rightCandidate;
-      const left = Math.max(8, Math.min(rawLeft, Math.max(8, window.innerWidth - width - 8)));
-      const top = Math.min(rect.top, Math.max(8, window.innerHeight - height - 8));
-      node.style.position = 'fixed';
-      node.style.left = `${Math.round(left)}px`;
-      node.style.top = `${Math.round(top)}px`;
-      node.style.margin = '0';
-      if (configProvided) {
-        node.style.zIndex = String((Number.isFinite(config.zIndex) ? config.zIndex : 1000) + 51);
-      }
+
+      const updatePortalPos = () => {
+        const rect = parentSub.getBoundingClientRect();
+        const width = node.offsetWidth || 160;
+        const height = node.offsetHeight || 120;
+        const rightCandidate = rect.right + 4;
+        const leftCandidate = rect.left - width - 4;
+        const fitsRight = rightCandidate + width <= window.innerWidth - 8;
+        const fitsLeft = leftCandidate >= 8;
+        const openLeft = rtl
+          ? (fitsLeft || (!fitsRight && rect.left >= window.innerWidth - rect.right))
+          : (!fitsRight && (fitsLeft || rect.left > window.innerWidth - rect.right));
+        const rawLeft = openLeft ? leftCandidate : rightCandidate;
+        const left = Math.max(8, Math.min(rawLeft, Math.max(8, window.innerWidth - width - 8)));
+        const top = Math.min(rect.top, Math.max(8, window.innerHeight - height - 8));
+        node.style.position = 'fixed';
+        node.style.left = `${Math.round(left)}px`;
+        node.style.top = `${Math.round(top)}px`;
+        node.style.margin = '0';
+        if (configProvided) {
+          node.style.zIndex = String((Number.isFinite(config.zIndex) ? config.zIndex : 1000) + 51);
+        }
+      };
+
+      updatePortalPos();
+      const frame = requestAnimationFrame(updatePortalPos);
+      window.addEventListener('scroll', updatePortalPos, true);
+      window.addEventListener('resize', updatePortalPos);
       return {
         destroy() {
-          node.remove();
+          cancelAnimationFrame(frame);
+          window.removeEventListener('scroll', updatePortalPos, true);
+          window.removeEventListener('resize', updatePortalPos);
+          unregisterSubNode?.();
+          sub?.setSubContent?.(null);
         },
       };
     }
+
     const rect = node.getBoundingClientRect();
     const rtl = isRtlDirection(parentSub ?? node, config.direction);
     const parentRect = parentSub?.getBoundingClientRect();
@@ -148,23 +185,57 @@
       const roomRight = parentRect ? window.innerWidth - parentRect.right - 8 : 0;
       flipLeft = overflowsRight && (!parentRect || roomLeft >= roomRight);
     }
+    return {
+      destroy() {
+        unregisterSubNode?.();
+        sub?.setSubContent?.(null);
+      },
+    };
   }
 </script>
 
-{#if sub?.open}
+{#snippet subMenuMarkup()}
   <div
     bind:this={subMenuEl}
     use:positionSubLayer
     role="menu"
     tabindex="-1"
     data-slot="dropdown-menu-sub-content"
+    data-watermark-inherit={watermarkOverlayStyle ? 'true' : undefined}
     class={cn(
       'absolute top-0 z-50 min-w-40 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md',
       !portal && (flipLeft ? 'end-full me-1' : 'start-full ms-1'),
       className,
     )}
     onkeydown={handleKeydown}
+    onmouseenter={() => {
+      sub?.cancelClose?.();
+      if ((getTriggerMode?.() ?? 'click') === 'hover') hoverCtrl?.cancelClose();
+    }}
+    onmouseleave={() => {
+      sub?.scheduleClose?.();
+      if ((getTriggerMode?.() ?? 'click') === 'hover') hoverCtrl?.scheduleClose();
+    }}
   >
     {@render children?.()}
+    {#if watermarkOverlayStyle}
+      <div
+        data-svadmin-watermark
+        data-svadmin-watermark-overlay="true"
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 select-none"
+        style={watermarkOverlayStyle}
+      ></div>
+    {/if}
   </div>
+{/snippet}
+
+{#if sub?.open}
+  {#if portal}
+    <PopupPortal anchor={parentSubEl}>
+      {@render subMenuMarkup()}
+    </PopupPortal>
+  {:else}
+    {@render subMenuMarkup()}
+  {/if}
 {/if}

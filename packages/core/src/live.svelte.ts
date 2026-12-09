@@ -33,6 +33,8 @@ export interface LiveProviderReconnectOptions {
   jitter?: boolean | number;
   heartbeatIntervalMs?: number;
   headers?: Record<string, string>;
+  maxOfflineQueue?: number;
+  broadcastChannelName?: string;
 }
 
 // ─── useLive — auto-invalidate queries on real-time events ──────

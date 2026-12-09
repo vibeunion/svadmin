@@ -1,4 +1,5 @@
 import { resolveCanvasColor } from './chart-decimation.js';
+import { buildPdfBytes, buildXlsxBytes } from './chart-binary-export.js';
 
 function triggerDownload(url: string, filename: string, revokeAfter = false): void {
   if (typeof document === 'undefined') return;
@@ -53,6 +54,53 @@ export function exportChartAsCSV(
     triggerDownload(url, filename, true);
   }
   return csv;
+}
+
+function triggerBinaryDownload(bytes: Uint8Array, mime: string, filename: string): void {
+  if (
+    typeof document !== 'undefined'
+    && typeof Blob !== 'undefined'
+    && typeof URL !== 'undefined'
+    && typeof URL.createObjectURL === 'function'
+  ) {
+    const copy = new Uint8Array(bytes.byteLength);
+    copy.set(bytes);
+    const blob = new Blob([copy.buffer], { type: mime });
+    const url = URL.createObjectURL(blob);
+    triggerDownload(url, filename, true);
+  }
+}
+
+/**
+ * 将二维图表数据导出为真实 OOXML `.xlsx` 工作簿并在浏览器环境中触发下载。
+ */
+export function exportChartAsXLSX(
+  columns: readonly string[],
+  rows: readonly (readonly (string | number | null | undefined)[])[],
+  filename = 'chart-data.xlsx',
+  sheetName = 'ChartData',
+): Uint8Array {
+  const bytes = buildXlsxBytes(columns, rows, sheetName);
+  triggerBinaryDownload(
+    bytes,
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    filename,
+  );
+  return bytes;
+}
+
+/**
+ * 将二维图表数据导出为标准 PDF 1.4 文档并在浏览器环境中触发下载。
+ */
+export function exportChartAsPDF(
+  columns: readonly string[],
+  rows: readonly (readonly (string | number | null | undefined)[])[],
+  filename = 'chart-data.pdf',
+  title = filename,
+): Uint8Array {
+  const bytes = buildPdfBytes(title, columns, rows);
+  triggerBinaryDownload(bytes, 'application/pdf', filename);
+  return bytes;
 }
 
 /**

@@ -4,12 +4,17 @@
 import { Type, type Static } from 'typebox';
 import { checkExact } from './schema-validation';
 import { snapshotPlainData } from './plain-data';
+import { toXlsxBytes, type ToXlsxBytesOptions } from './ooxml-xlsx';
+import { toPdfBytes, type ToPdfBytesOptions } from './pdf-export';
+
+export { toXlsxBytes, toPdfBytes };
+export type { ToXlsxBytesOptions, ToPdfBytesOptions };
 
 /** Supported export and import formats. */
-export type ExportFormat = 'csv' | 'json' | 'xlsx';
+export type ExportFormat = 'csv' | 'json' | 'xlsx' | 'pdf';
 const exportTaskResultSchema = Type.Object({
   downloadUrl: Type.String({ minLength: 1, maxLength: 4096 }),
-  format: Type.Union([Type.Literal('csv'), Type.Literal('json'), Type.Literal('xlsx')]),
+  format: Type.Union([Type.Literal('csv'), Type.Literal('json'), Type.Literal('xlsx'), Type.Literal('pdf')]),
   fileName: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
 }, { additionalProperties: false });
 export type ExportTaskResult = Static<typeof exportTaskResultSchema>;
@@ -120,6 +125,12 @@ ${dataRows}
 </Workbook>`;
 }
 
+function toExactArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
+}
+
 /**
  * Downloads records in the requested format.
  * Requires the browser document API, which must be mocked in Node or bun:test.
@@ -132,30 +143,33 @@ export function downloadData(
   if (records.length === 0) return;
   if (typeof document === 'undefined') return;
 
-  let content: string;
-  let mimeType: string;
+  let blob: Blob;
   let extension: string;
 
   switch (format) {
     case 'json':
-      content = toJson(records);
-      mimeType = 'application/json;charset=utf-8;';
+      blob = new Blob(['\uFEFF' + toJson(records)], { type: 'application/json;charset=utf-8;' });
       extension = 'json';
       break;
     case 'xlsx':
-      content = toXlsx(records);
-      mimeType = 'application/vnd.ms-excel;charset=utf-8;';
-      extension = 'xls';
+      blob = new Blob([toExactArrayBuffer(toXlsxBytes(records, { sheetName: resource }))], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+      extension = 'xlsx';
+      break;
+    case 'pdf':
+      blob = new Blob([toExactArrayBuffer(toPdfBytes(records, { title: resource }))], {
+        type: 'application/pdf',
+      });
+      extension = 'pdf';
       break;
     case 'csv':
     default:
-      content = toCsv(records);
-      mimeType = 'text/csv;charset=utf-8;';
+      blob = new Blob(['\uFEFF' + toCsv(records)], { type: 'text/csv;charset=utf-8;' });
       extension = 'csv';
       break;
   }
 
-  const blob = new Blob(['\uFEFF' + content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const downloadAnchor = document.createElement('a');
   downloadAnchor.href = url;

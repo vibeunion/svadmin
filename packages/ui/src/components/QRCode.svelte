@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import QRCodeLib from 'qrcode';
   import { Loader2, RefreshCw, CheckCircle2 } from '@lucide/svelte';
   import { useTranslation } from '@svadmin/core/i18n';
@@ -31,12 +32,16 @@
     margin?: number;
     errorCorrectionLevel?: 'L' | 'M' | 'Q' | 'H';
     errorLevel?: 'L' | 'M' | 'Q' | 'H';
+    boostLevel?: boolean;
     /** Module color; defaults to the semantic dark ink token. */
     color?: string;
     /** Background color; defaults to the crisp light white token. */
     background?: string;
+    bgColor?: string;
     /** Current status of the QR code */
     status?: QRCodeStatus;
+    /** Custom status overlay renderer */
+    statusRender?: Snippet<[{ status: QRCodeStatus; locale?: string }]>;
     /** Custom status text displayed on overlay */
     statusText?: string;
     /** Callback when user clicks the refresh button in expired status (alias) */
@@ -60,9 +65,12 @@
     margin = 4,
     errorCorrectionLevel = 'M',
     errorLevel,
+    boostLevel = true,
     color = 'var(--svadmin-ink, black)',
     background = 'var(--color-white, white)',
+    bgColor,
     status = 'normal',
+    statusRender,
     statusText,
     onRefresh,
     onrefresh,
@@ -91,12 +99,13 @@
     onRefresh?.();
   };
 
+  const effectiveBackground = $derived(bgColor ?? background);
   const centerIcon = $derived(image ?? icon);
   const effectiveIconSize = $derived(iconSize ?? Math.round(size / 4.5));
 
     let canvasEl = $state<HTMLCanvasElement | null>(null);
     const effectiveStatus = $derived(status === 'active' ? 'normal' : status);
-    const resolvedErrorLevel = $derived(errorLevel ?? errorCorrectionLevel);
+    const resolvedErrorLevel = $derived(errorLevel ?? errorCorrectionLevel ?? (boostLevel ? 'M' : 'L'));
     const matrix = $derived.by(() => {
     if (!value) return null;
     try {
@@ -158,7 +167,7 @@
     };
 
     const cell = size / matrix.total;
-    const resolvedBg = resolveCanvasColor(canvas, background, 'rgb(255, 255, 255)');
+    const resolvedBg = resolveCanvasColor(canvas, effectiveBackground, 'rgb(255, 255, 255)');
     const resolvedFg = resolveCanvasColor(canvas, color, 'rgb(0, 0, 0)');
     ctx.fillStyle = resolvedBg;
     ctx.fillRect(0, 0, size, size);
@@ -221,7 +230,7 @@
           aria-label={ariaLabel}
           shape-rendering="crispEdges"
         >
-          <rect width={matrix.total} height={matrix.total} fill={background} />
+          <rect width={matrix.total} height={matrix.total} fill={effectiveBackground} />
           <path d={matrix.path} fill={color} />
         </svg>
       {/if}
@@ -230,7 +239,7 @@
           src={centerIcon}
           alt=""
           class="svadmin-qr-code__icon absolute rounded-xs p-0.5 shadow-xs object-contain pointer-events-none"
-          style={`width: ${effectiveIconSize}px; height: ${effectiveIconSize}px; background: ${background};`}
+          style={`width: ${effectiveIconSize}px; height: ${effectiveIconSize}px; background: ${effectiveBackground};`}
         />
       {/if}
     </div>
@@ -240,7 +249,9 @@
         data-slot="qr-code-mask"
         data-status={effectiveStatus}
       >
-        {#if effectiveStatus === 'loading'}
+        {#if statusRender}
+          {@render statusRender({ status: effectiveStatus, locale: activeLocale })}
+        {:else if effectiveStatus === 'loading'}
           <Loader2 class="animate-spin text-primary size-7" />
           {#if statusText}<span class="svadmin-qr-code__status-text">{statusText}</span>{/if}
         {:else if effectiveStatus === 'expired'}

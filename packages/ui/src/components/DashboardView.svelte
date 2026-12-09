@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Loader2, RefreshCw } from '@lucide/svelte';
+  import { Loader2, RefreshCw, X } from '@lucide/svelte';
   import {
     DashboardContractError, captureAdminContext, captureAuthSession, createEnterpriseRequestContext,
     decodeDashboardQuery, decodeDashboardSnapshot,
@@ -14,8 +14,22 @@
   import ChartContainer from './content/ChartContainer.svelte';
   import { Button } from './ui/button/index.js';
   import { hasComponentConfig, useComponentConfig } from './component-config.js';
-  import { resolveComponentLocale } from './component-messages.js';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
   import { translateForLocale } from '@svadmin/core/i18n';
+  import {
+    buildAreaPath,
+    buildBuiltinChartModel,
+    buildLinePath,
+    buildLinePoints,
+    buildPieSlices,
+    CHART_TOKENS,
+    chartExtent,
+    computeSvgGeometry,
+    DASHBOARD_PAD,
+    extractChartRows,
+    formatCompactNumber,
+    resolveChartLabelKey,
+  } from './dashboard-chart-helpers.js';
 
   export interface DashboardChartWidget {
     id: string;
@@ -58,6 +72,8 @@
   let error = $state<'load' | 'invalid'>();
   let drillError = $state(false);
   let brushRanges = $state<Record<string, [number, number] | null>>({});
+  let crossFilter = $state<{ widgetId: string; label: string } | null>(null);
+  let containerWidth = $state(480);
   let hoveredTooltip = $state<{
     widgetId: string;
     title: string;
@@ -71,217 +87,51 @@
   let generatedContext: EnterpriseProviderRequestContext | undefined;
   onDestroy(() => { mounted = false; });
 
-  const CHART_TOKENS = [
-    'var(--chart-1)',
-    'var(--chart-2)',
-    'var(--chart-3)',
-    'var(--chart-4)',
-    'var(--chart-5)',
-  ] as const;
+  const svgGeo = $derived(computeSvgGeometry(containerWidth));
+  const SVG_W = $derived(svgGeo.svgW);
+  const SVG_H = $derived(svgGeo.svgH);
+  const PAD = DASHBOARD_PAD;
+  const PLOT_W = $derived(svgGeo.plotW);
+  const PLOT_H = $derived(svgGeo.plotH);
 
-  const SVG_W = 480;
-  const SVG_H = 220;
-  const PAD = { top: 16, right: 16, bottom: 30, left: 42 };
-  const PLOT_W = SVG_W - PAD.left - PAD.right;
-  const PLOT_H = SVG_H - PAD.top - PAD.bottom;
-
-  interface BuiltinChartSeries {
-    key: string;
-    label: string;
-    color: string;
-  }
-
-  interface BuiltinChartModel {
-    labels: string[];
-    series: BuiltinChartSeries[];
-    matrix: number[][];
-  }
-
-  function toFiniteNumber(val: unknown): number {
-    if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
-    if (typeof val === 'string' && val.trim() !== '') {
-      const parsed = Number(val);
-      return Number.isFinite(parsed) ? parsed : 0;
-    }
-    return 0;
-  }
-
-  function isNumericLike(val: unknown): boolean {
-    if (typeof val === 'number') return Number.isFinite(val);
-    if (typeof val === 'string' && val.trim() !== '') return Number.isFinite(Number(val));
-    return false;
-  }
-
-  function formatCompactNumber(num: number): string {
-    if (Math.abs(num) >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
-    if (Math.abs(num) >= 1_000) return `${(num / 1_000).toFixed(1)}k`;
-    return Number.isInteger(num) ? String(num) : num.toFixed(1);
-  }
-
-  function extractChartRows(widget: DashboardChartWidget): Record<string, unknown>[] {
-    const rawData = widget.chartProps?.['data'];
-    if (Array.isArray(rawData)) {
-      return rawData.filter((row): row is Record<string, unknown> => Boolean(row && typeof row === 'object' && !Array.isArray(row)));
-    }
-    const rawSeries = widget.chartProps?.['series'];
-    if (Array.isArray(rawSeries) && rawSeries.some((s) => s && typeof s === 'object' && Array.isArray((s as Record<string, unknown>)['data']))) {
-      const cats = Array.isArray(widget.chartProps?.['categories']) ? (widget.chartProps['categories'] as unknown[]) : [];
-      const maxLen = Math.max(cats.length, ...rawSeries.map((s) => (Array.isArray((s as Record<string, unknown>)['data']) ? ((s as Record<string, unknown>)['data'] as unknown[]).length : 0)));
-      return Array.from({ length: maxLen }, (_, idx) => {
-        const row: Record<string, unknown> = { label: cats[idx] ?? String(idx + 1) };
-        rawSeries.forEach((entry, sIdx) => {
-          if (!entry || typeof entry !== 'object') return;
-          const rec = entry as Record<string, unknown>;
-          const key = String(rec['key'] ?? rec['field'] ?? rec['name'] ?? rec['label'] ?? `series${sIdx + 1}`);
-          const arr = Array.isArray(rec['data']) ? rec['data'] : [];
-          row[key] = arr[idx] ?? 0;
-        });
-        return row;
-      });
-    }
-    return [];
-  }
-
-  function buildBuiltinChartModel(widget: DashboardChartWidget, rows: Record<string, unknown>[]): BuiltinChartModel {
-    if (rows.length === 0) return { labels: [], series: [], matrix: [] };
-    const cp = widget.chartProps ?? {};
-    const chartCfg = (cp['config'] && typeof cp['config'] === 'object' && !Array.isArray(cp['config']))
-      ? (cp['config'] as Record<string, { label?: string; color?: string }>)
-      : undefined;
-    const first = rows[0] ?? {};
-    const keys = Object.keys(first);
-    const explicitLabelKey = [cp['xField'], cp['labelField'], cp['categoryField'], cp['nameField']].find(
-      (k): k is string => typeof k === 'string' && keys.includes(k),
-    );
-    const labelKey = explicitLabelKey
-      ?? keys.find((k) => !isNumericLike(first[k]))
-      ?? keys[0]
-      ?? 'label';
-
-    const seriesList: BuiltinChartSeries[] = [];
-    const rawSeries = cp['series'];
-    if (Array.isArray(rawSeries) && rawSeries.length > 0) {
-      rawSeries.forEach((entry, idx) => {
-        const fallbackColor = CHART_TOKENS[idx % CHART_TOKENS.length] ?? 'var(--chart-1)';
-        if (typeof entry === 'string') {
-          seriesList.push({
-            key: entry,
-            label: chartCfg?.[entry]?.label ?? entry,
-            color: chartCfg?.[entry]?.color ?? fallbackColor,
-          });
-        } else if (entry && typeof entry === 'object') {
-          const rec = entry as Record<string, unknown>;
-          const key = String(rec['key'] ?? rec['field'] ?? rec['dataKey'] ?? rec['name'] ?? rec['label'] ?? `series${idx + 1}`);
-          const label = String(rec['label'] ?? rec['name'] ?? chartCfg?.[key]?.label ?? key);
-          const color = typeof rec['color'] === 'string'
-            ? rec['color']
-            : (chartCfg?.[key]?.color ?? fallbackColor);
-          seriesList.push({ key, label, color });
-        }
-      });
-    } else {
-      const explicitY = [cp['yField'], cp['valueField']].find(
-        (k): k is string => typeof k === 'string' && keys.includes(k),
-      );
-      const numericKeys = explicitY
-        ? [explicitY]
-        : keys.filter((k) => k !== labelKey && rows.some((r) => isNumericLike(r[k])));
-      numericKeys.forEach((key, idx) => {
-        const fallbackColor = CHART_TOKENS[idx % CHART_TOKENS.length] ?? 'var(--chart-1)';
-        seriesList.push({
-          key,
-          label: chartCfg?.[key]?.label ?? key,
-          color: chartCfg?.[key]?.color ?? fallbackColor,
-        });
-      });
-    }
-
-    const labels = rows.map((row, idx) => String(row[labelKey] ?? idx + 1));
-    const matrix = seriesList.map((s) => rows.map((row) => toFiniteNumber(row[s.key])));
-    return { labels, series: seriesList, matrix };
-  }
-
-  function chartExtent(matrix: number[][]): { min: number; max: number } {
-    const flat = matrix.flat();
-    if (flat.length === 0) return { min: 0, max: 1 };
-    const min = Math.min(0, ...flat);
-    const max = Math.max(0, ...flat);
-    return { min, max: max <= min ? min + 1 : max };
-  }
-
-  function buildLinePoints(values: number[], min: number, max: number): Array<{ x: number; y: number; value: number }> {
-    const span = max - min || 1;
-    const count = values.length;
-    const step = count > 1 ? PLOT_W / (count - 1) : 0;
-    return values.map((value, idx) => ({
-      x: Math.round((PAD.left + (count === 1 ? PLOT_W / 2 : step * idx)) * 100) / 100,
-      y: Math.round((PAD.top + PLOT_H - ((value - min) / span) * PLOT_H) * 100) / 100,
-      value,
-    }));
-  }
-
-  function buildLinePath(pts: ReadonlyArray<{ x: number; y: number }>): string {
-    return pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x} ${p.y}`).join(' ');
-  }
-
-  function buildAreaPath(pts: ReadonlyArray<{ x: number; y: number }>, baselineY: number): string {
-    const first = pts[0];
-    const last = pts[pts.length - 1];
-    if (!first || !last) return '';
-    return `${buildLinePath(pts)} L${last.x} ${baselineY} L${first.x} ${baselineY} Z`;
-  }
-
-  function buildPieSlices(
-    entries: Array<{ label: string; value: number; color: string }>,
-    innerRatio: number,
-  ): Array<{ label: string; value: number; color: string; path: string; midX: number; midY: number; pct: number }> {
-    const positive = entries.map((e) => ({ ...e, value: Math.max(0, e.value) }));
-    const total = positive.reduce((sum, e) => sum + e.value, 0);
-    if (total <= 0) return [];
-    const cx = SVG_W / 2;
-    const cy = SVG_H / 2;
-    const outer = Math.min(cx, cy) - 18;
-    const inner = outer * innerRatio;
-    const pt = (r: number, angle: number) => ({
-      x: Math.round((cx + r * Math.cos(angle)) * 100) / 100,
-      y: Math.round((cy + r * Math.sin(angle)) * 100) / 100,
-    });
-    let angle = -Math.PI / 2;
-    return positive.map((item) => {
-      const ratio = item.value / total;
-      const sweep = ratio * Math.PI * 2;
-      const midAngle = angle + sweep / 2;
-      const midR = (outer + inner) / 2;
-      const mid = pt(midR, midAngle);
-      let path: string;
-      if (sweep >= Math.PI * 2 - 0.0001) {
-        const halfAngle = angle + Math.PI;
-        const o1 = pt(outer, angle);
-        const o2 = pt(outer, halfAngle);
-        const i1 = pt(inner, angle);
-        const i2 = pt(inner, halfAngle);
-        path = inner > 0
-          ? `M${o1.x} ${o1.y} A${outer} ${outer} 0 1 1 ${o2.x} ${o2.y} A${outer} ${outer} 0 1 1 ${o1.x} ${o1.y} M${i1.x} ${i1.y} A${inner} ${inner} 0 1 0 ${i2.x} ${i2.y} A${inner} ${inner} 0 1 0 ${i1.x} ${i1.y} Z`
-          : `M${o1.x} ${o1.y} A${outer} ${outer} 0 1 1 ${o2.x} ${o2.y} A${outer} ${outer} 0 1 1 ${o1.x} ${o1.y} Z`;
-      } else if (sweep <= 0.0001) {
-        path = '';
-      } else {
-        const end = angle + sweep;
-        const largeArc = sweep > Math.PI ? 1 : 0;
-        const os = pt(outer, angle);
-        const oe = pt(outer, end);
-        if (inner > 0) {
-          const ie = pt(inner, end);
-          const is = pt(inner, angle);
-          path = `M${os.x} ${os.y} A${outer} ${outer} 0 ${largeArc} 1 ${oe.x} ${oe.y} L${ie.x} ${ie.y} A${inner} ${inner} 0 ${largeArc} 0 ${is.x} ${is.y} Z`;
-        } else {
-          path = `M${cx} ${cy} L${os.x} ${os.y} A${outer} ${outer} 0 ${largeArc} 1 ${oe.x} ${oe.y} Z`;
-        }
+  function observeChartContainer(node: HTMLElement) {
+    const measure = () => {
+      const rect = node.getBoundingClientRect();
+      const next = Math.round(rect.width || node.clientWidth || 0);
+      if (next > 0 && Math.abs(next - containerWidth) >= 4) {
+        containerWidth = next;
       }
-      angle += sweep;
-      return { ...item, path, midX: mid.x, midY: mid.y, pct: Math.round(ratio * 100) };
-    });
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') {
+      return {};
+    }
+    const observer = new ResizeObserver(() => measure());
+    observer.observe(node);
+    return {
+      destroy() {
+        observer.disconnect();
+      },
+    };
   }
+
+  function toggleCrossFilter(widgetId: string, label: string): void {
+    if (!label) return;
+    if (crossFilter && crossFilter.widgetId === widgetId && crossFilter.label === label) {
+      crossFilter = null;
+    } else {
+      crossFilter = { widgetId, label };
+    }
+  }
+
+  function handleChartKeyFilter(event: KeyboardEvent, widgetId: string, label: string): void {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      toggleCrossFilter(widgetId, label);
+    }
+  }
+
+  const clearText = $derived(componentText(i18n, activeLocale, 'input.clear', componentConfig.localeMessages));
 
   function resolveNoDataText(): string {
     const override = componentConfig.localeMessages?.['common.noData'];
@@ -439,12 +289,26 @@
   });
 </script>
 
-<section class="svadmin-dashboard-view" aria-label={title ?? i18n.t('dashboard.title')}>
+<section class="svadmin-dashboard-view tabular-nums" aria-label={title ?? i18n.t('dashboard.title')}>
   <header class="svadmin-dashboard-view__header">
     <h2>{title ?? i18n.t('dashboard.title')}</h2>
-    <Button type="button" variant="outline" size="sm" aria-label={i18n.t('common.refresh')} onclick={() => void load()}>
-      <RefreshCw aria-hidden="true" class={loading ? 'svadmin-dashboard-view__spin' : undefined} />
-    </Button>
+    <div class="flex items-center gap-2">
+      {#if crossFilter}
+        <button
+          type="button"
+          data-dashboard-cross-filter
+          aria-label={`${clearText}: ${crossFilter.label}`}
+          class="inline-flex items-center gap-1 rounded-sm border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs text-primary hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          onclick={() => { crossFilter = null; }}
+        >
+          <span>{crossFilter.label}</span>
+          <X class="h-3 w-3" aria-hidden="true" />
+        </button>
+      {/if}
+      <Button type="button" variant="outline" size="sm" aria-label={i18n.t('common.refresh')} onclick={() => void load()}>
+        <RefreshCw aria-hidden="true" class={loading ? 'svadmin-dashboard-view__spin' : undefined} />
+      </Button>
+    </div>
   </header>
   {#if loading}<div role="status"><Loader2 aria-hidden="true" /> {i18n.t('common.loading')}</div>
   {:else if error}<div role="alert">{i18n.t(`dashboard.${error}`)}
@@ -464,8 +328,13 @@
     {#each snapshot.widgets.filter((widget): widget is DashboardChartWidget => widget.kind === 'chart') as widget (widget.id)}
       {@const rawDesc = widget.chartProps?.['description']}
       {@const chartData = extractChartRows(widget)}
-      {@const activeBrush = brushRanges[widget.id] ?? null}
-      {@const visibleRows = activeBrush ? chartData.slice(activeBrush[0], activeBrush[1] + 1) : chartData}
+      {@const labelKey = resolveChartLabelKey(widget, chartData)}
+      {@const activeBrush = brushRanges[widget.id]}
+      {@const brushedRows = activeBrush ? chartData.slice(activeBrush[0], activeBrush[1] + 1) : chartData}
+      {@const siblingFilteredRows = crossFilter && crossFilter.widgetId !== widget.id
+        ? brushedRows.filter((row, rIdx) => String(row[labelKey] ?? rIdx + 1) === crossFilter?.label)
+        : []}
+      {@const visibleRows = siblingFilteredRows.length > 0 ? siblingFilteredRows : brushedRows}
       {@const chartDesc = typeof rawDesc === 'string' ? rawDesc : undefined}
       {@const chartModel = buildBuiltinChartModel(widget, visibleRows)}
       {@const chartKind = (widget.chartType ?? 'bar').toLowerCase()}
@@ -504,8 +373,8 @@
                     value: chartModel.matrix[0]?.[idx] ?? 0,
                     color: CHART_TOKENS[idx % CHART_TOKENS.length] ?? 'var(--chart-1)',
                   }))}
-              {@const slices = buildPieSlices(pieEntries, chartKind === 'donut' ? 0.56 : 0)}
-              <div class="relative w-full" data-dashboard-builtin-chart={chartKind}>
+              {@const slices = buildPieSlices(pieEntries, chartKind === 'donut' ? 0.56 : 0, SVG_W, SVG_H)}
+              <div use:observeChartContainer data-container-width={containerWidth} class="relative w-full" data-dashboard-builtin-chart={chartKind}>
                 <svg
                   data-chart-svg="true"
                   viewBox={`0 0 ${SVG_W} ${SVG_H}`}
@@ -523,9 +392,12 @@
                         fill={slice.color}
                         stroke="var(--card)"
                         stroke-width="1.5"
-                        data-chart-slice={slice.label}
-                        tabindex="0"
-                        class="cursor-pointer transition-opacity hover:opacity-85 focus-visible:outline-none"
+                          data-chart-slice={slice.label}
+                          tabindex="0"
+                          class="cursor-pointer transition-opacity hover:opacity-85 focus-visible:outline-none"
+                          opacity={crossFilter && crossFilter.label !== slice.label ? 0.35 : 1}
+                          onclick={() => toggleCrossFilter(widget.id, slice.label)}
+                          onkeydown={(e) => handleChartKeyFilter(e, widget.id, slice.label)}
                         onmouseenter={() => {
                           hoveredTooltip = {
                             widgetId: widget.id,
@@ -580,8 +452,8 @@
               {@const { min, max } = chartExtent(chartModel.matrix)}
               {@const span = max - min || 1}
               {@const baselineY = PAD.top + PLOT_H - ((0 - min) / span) * PLOT_H}
-              {@const labelStep = Math.max(1, Math.ceil(chartModel.labels.length / 6))}
-              <div class="relative w-full" data-dashboard-builtin-chart={chartKind}>
+              {@const labelStep = Math.max(1, Math.ceil(chartModel.labels.length / svgGeo.maxLabels))}
+              <div use:observeChartContainer data-container-width={containerWidth} class="relative w-full" data-dashboard-builtin-chart={chartKind}>
                 <svg
                   data-chart-svg="true"
                   viewBox={`0 0 ${SVG_W} ${SVG_H}`}
@@ -594,7 +466,7 @@
                     {@const tickVal = min + span * (1 - ratio)}
                     {@const gy = PAD.top + PLOT_H * ratio}
                     <line x1={PAD.left} y1={gy} x2={SVG_W - PAD.right} y2={gy} stroke="var(--border)" stroke-dasharray="3 3" stroke-width="1" />
-                    <text x={PAD.left - 6} y={gy + 3} text-anchor="end" font-size="10" fill="var(--muted-foreground)">
+                    <text x={PAD.left - 6} y={gy + 3} text-anchor="end" font-size="10" fill="var(--muted-foreground)" class="tabular-nums">
                       {formatCompactNumber(tickVal)}
                     </text>
                   {/each}
@@ -602,7 +474,7 @@
 
                   {#if chartKind === 'line' || chartKind === 'area'}
                     {#each chartModel.series as s, sIdx (s.key)}
-                      {@const pts = buildLinePoints(chartModel.matrix[sIdx] ?? [], min, max)}
+                      {@const pts = buildLinePoints(chartModel.matrix[sIdx] ?? [], min, max, PLOT_W, PLOT_H)}
                       {#if chartKind === 'area' && pts.length > 0}
                         <path d={buildAreaPath(pts, baselineY)} fill={s.color} fill-opacity="0.18" />
                       {/if}
@@ -622,6 +494,9 @@
                           data-chart-point={`${s.key}:${pIdx}`}
                           tabindex="0"
                           class="cursor-pointer focus-visible:outline-none"
+                          opacity={crossFilter && crossFilter.label !== (chartModel.labels[pIdx] ?? '') ? 0.35 : 1}
+                          onclick={() => toggleCrossFilter(widget.id, chartModel.labels[pIdx] ?? '')}
+                          onkeydown={(e) => handleChartKeyFilter(e, widget.id, chartModel.labels[pIdx] ?? '')}
                           onmouseenter={() => {
                             hoveredTooltip = {
                               widgetId: widget.id,
@@ -678,6 +553,9 @@
                           data-chart-bar={`${s.key}:${cIdx}`}
                           tabindex="0"
                           class="cursor-pointer transition-opacity hover:opacity-85 focus-visible:outline-none"
+                          opacity={crossFilter && crossFilter.label !== lbl ? 0.35 : 1}
+                          onclick={() => toggleCrossFilter(widget.id, lbl)}
+                          onkeydown={(e) => handleChartKeyFilter(e, widget.id, lbl)}
                           onmouseenter={() => {
                             hoveredTooltip = {
                               widgetId: widget.id,

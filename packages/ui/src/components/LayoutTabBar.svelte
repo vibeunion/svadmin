@@ -9,6 +9,7 @@
   import {
     createWorkspaceTabStateAdapter,
     provideWorkspaceTabStateAdapter,
+    type WorkspaceTabStateAdapter,
     type WorkspaceTabStateStorage,
   } from './workspace-tab-state.js';
 
@@ -27,6 +28,8 @@
     tabStorage?: 'session' | 'local' | undefined;
     persistTabs?: boolean | undefined;
     tabStateStorage?: WorkspaceTabStateStorage | null | undefined;
+    scrollManagedExternally?: boolean | undefined;
+    onAdapterReady?: ((adapter: WorkspaceTabStateAdapter | undefined) => void) | undefined;
     canOpenTab?: ((path: string) => boolean) | undefined;
     beforeClose?: ((paths: string[]) => boolean | Promise<boolean>) | undefined;
     onrefresh?: ((path: string) => void) | undefined;
@@ -45,6 +48,8 @@
     tabStorage = 'session',
     persistTabs = false,
     tabStateStorage,
+    scrollManagedExternally = false,
+    onAdapterReady,
     canOpenTab,
     beforeClose,
     onrefresh,
@@ -86,7 +91,9 @@
     ...(initialStorageKey ? { storageKey: initialStorageKey } : {}),
     storage: untrack(() => tabStorage),
   });
+  untrack(() => onAdapterReady?.(workspaceTabAdapter));
   onDestroy(() => {
+    onAdapterReady?.(undefined);
     workspaceTabAdapter?.dispose();
   });
   const tabs = $derived(
@@ -168,13 +175,19 @@
     const descriptor = resolveTabDescriptor(normalized);
     untrack(() => {
       if (workspaceTabAdapter && lastCapturedTabPath !== normalized) {
-        const mainEl = typeof document !== 'undefined' ? document.querySelector<HTMLElement>('[data-svadmin-main]') : null;
+        // KeepAliveViewport 开启时由视口在 DOM 折叠前统一采集 scrollTop/scrollLeft，避免重复或滞后覆盖。
+        const keepAliveOwnsScroll = scrollManagedExternally
+          || (typeof document !== 'undefined' && Boolean(document.querySelector('[data-svadmin-keep-alive="true"]')));
+        const mainEl = !keepAliveOwnsScroll && typeof document !== 'undefined'
+          ? document.querySelector<HTMLElement>('[data-svadmin-main]')
+          : null;
         workspaceTabAdapter.capture(
           { id: lastCapturedTabPath, path: lastCapturedTabPath },
           {
             query: typeof window !== 'undefined' ? window.location.search.replace(/^\?/, '') : '',
-            scrollTop: mainEl?.scrollTop ?? 0,
-            scrollLeft: mainEl?.scrollLeft ?? 0,
+            ...(keepAliveOwnsScroll
+              ? {}
+              : { scrollTop: mainEl?.scrollTop ?? 0, scrollLeft: mainEl?.scrollLeft ?? 0 }),
           },
         );
         workspaceTabAdapter.restore({ id: normalized, path: normalized });

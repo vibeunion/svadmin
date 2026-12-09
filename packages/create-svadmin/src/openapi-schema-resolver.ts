@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import type { FieldDefinition, ResourceDefinition } from '@svadmin/core';
 import { parseYamlLite } from './yaml-lite';
 
 export interface OpenApiSecuritySchemeConfig {
@@ -362,5 +363,160 @@ export function findOperationIoSchemas(
   return {
     ...(requestSchema ? { requestSchema } : {}),
     ...(responseSchema ? { responseSchema } : {}),
+  };
+}
+
+export interface MockSeedField {
+  key: string;
+  type?: string;
+  required?: boolean;
+  enum?: Array<string | number>;
+  minimum?: number;
+  maximum?: number;
+  pattern?: string;
+  example?: unknown;
+  fields?: MockSeedField[];
+}
+
+export interface MockSeedResource {
+  name: string;
+  fields: MockSeedField[];
+}
+
+function findMatchingResourceSchema(
+  res: ResourceDefinition,
+  specSchemas: Record<string, OpenApiJsonSchema>,
+): OpenApiJsonSchema | undefined {
+  const singular = res.name.endsWith('s') ? res.name.slice(0, -1) : res.name;
+  const candidates = [res.label, res.name, singular];
+  for (const name of candidates) {
+    if (name && specSchemas[name]) return specSchemas[name];
+  }
+  const lowerCandidates = new Set(candidates.filter(Boolean).map((c) => c.toLowerCase()));
+  for (const [key, val] of Object.entries(specSchemas)) {
+    if (lowerCandidates.has(key.toLowerCase())) return val;
+  }
+  return undefined;
+}
+
+function mapSchemaPropertyType(propSchema: OpenApiJsonSchema): string {
+  const { nonNullTypes } = inspectSchemaType(propSchema);
+  const primary = nonNullTypes[0];
+  if (primary === 'integer' || primary === 'number') return 'number';
+  if (primary === 'boolean') return 'boolean';
+  if (primary === 'array') return 'array';
+  if (primary === 'object') return 'json';
+  if (propSchema.format === 'email') return 'email';
+  if (propSchema.format === 'uri' || propSchema.format === 'url') return 'url';
+  if (propSchema.format === 'date' || propSchema.format === 'date-time') return 'date';
+  if (Array.isArray(propSchema.enum) && propSchema.enum.length > 0) return 'select';
+  return 'text';
+}
+
+function buildSeedFieldsFromJsonSchema(schema: OpenApiJsonSchema | undefined): MockSeedField[] | undefined {
+  const objSchema = schema?.properties ? schema : (schema?.items?.properties ? schema.items : undefined);
+  if (!objSchema?.properties) return undefined;
+  const requiredSet = new Set(objSchema.required ?? []);
+  const nested: MockSeedField[] = [];
+  for (const [key, prop] of Object.entries(objSchema.properties)) {
+    const subFields = buildSeedFieldsFromJsonSchema(prop);
+    const enumValues = Array.isArray(prop.enum) && prop.enum.length > 0 ? [...prop.enum] : undefined;
+    const minVal = typeof prop['minimum'] === 'number' ? prop['minimum'] : undefined;
+    const maxVal = typeof prop['maximum'] === 'number' ? prop['maximum'] : undefined;
+    const patternVal = typeof prop['pattern'] === 'string' ? prop['pattern'] : undefined;
+    const exampleVal = prop['example'] !== undefined
+      ? prop['example']
+      : (Array.isArray(prop['examples']) && prop['examples'].length > 0 ? prop['examples'][0] : undefined);
+
+    nested.push({
+      key,
+      type: mapSchemaPropertyType(prop),
+      ...(requiredSet.has(key) ? { required: true } : {}),
+      ...(enumValues ? { enum: enumValues } : {}),
+      ...(minVal !== undefined ? { minimum: minVal } : {}),
+      ...(maxVal !== undefined ? { maximum: maxVal } : {}),
+      ...(patternVal !== undefined ? { pattern: patternVal } : {}),
+      ...(exampleVal !== undefined ? { example: exampleVal } : {}),
+      ...(subFields && subFields.length > 0 ? { fields: subFields } : {}),
+    });
+  }
+  return nested.length > 0 ? nested : undefined;
+}
+
+function buildSeedFieldFromDefinition(
+  field: FieldDefinition,
+  propSchema: OpenApiJsonSchema | undefined,
+  requiredInSchema: boolean,
+): MockSeedField {
+  const looseField = field as FieldDefinition & { pattern?: unknown; example?: unknown };
+  const enumFromField = field.options && field.options.length > 0
+    ? field.options.map((opt) => opt.value)
+    : undefined;
+  const enumFromSchema = propSchema && Array.isArray(propSchema.enum) && propSchema.enum.length > 0
+    ? [...propSchema.enum]
+    : undefined;
+  const enumValues = enumFromSchema ?? enumFromField;
+
+  const minVal = typeof propSchema?.['minimum'] === 'number' ? propSchema['minimum'] : field.min;
+  const maxVal = typeof propSchema?.['maximum'] === 'number' ? propSchema['maximum'] : field.max;
+  const patternVal = typeof propSchema?.['pattern'] === 'string'
+    ? propSchema['pattern']
+    : (typeof looseField.pattern === 'string' ? looseField.pattern : undefined);
+  const exampleVal = propSchema?.['example'] !== undefined
+    ? propSchema['example']
+    : (Array.isArray(propSchema?.['examples']) && propSchema['examples'].length > 0
+      ? propSchema['examples'][0]
+      : looseField.example);
+
+  const nestedFromSchema = buildSeedFieldsFromJsonSchema(propSchema);
+  const nestedFromField = field.subFields && field.subFields.length > 0
+    ? field.subFields.map((sub) => buildSeedFieldFromDefinition(sub, undefined, false))
+    : undefined;
+  const nestedFields = nestedFromSchema ?? nestedFromField;
+
+  return {
+    key: field.key,
+    type: field.type,
+    ...(field.required === true || requiredInSchema ? { required: true } : {}),
+    ...(enumValues ? { enum: enumValues } : {}),
+    ...(minVal !== undefined ? { minimum: minVal } : {}),
+    ...(maxVal !== undefined ? { maximum: maxVal } : {}),
+    ...(patternVal !== undefined ? { pattern: patternVal } : {}),
+    ...(exampleVal !== undefined ? { example: exampleVal } : {}),
+    ...(nestedFields && nestedFields.length > 0 ? { fields: nestedFields } : {}),
+  };
+}
+
+/** Build the `svadmin.schema.json` payload while preserving JSON Schema constraints and nested object fields. */
+export function buildMockSeedPayload(
+  resources: ResourceDefinition[],
+  spec?: Record<string, unknown>,
+): { resources: MockSeedResource[] } {
+  const specSchemas = getSpecSchemasMap(spec);
+  return {
+    resources: resources.map((res): MockSeedResource => {
+      const rawSchema = findMatchingResourceSchema(res, specSchemas);
+      const schemaProps = rawSchema?.properties ?? {};
+      const requiredSet = new Set(rawSchema?.required ?? []);
+      const seenKeys = new Set<string>();
+      const fields: MockSeedField[] = [];
+
+      for (const f of res.fields) {
+        seenKeys.add(f.key);
+        fields.push(buildSeedFieldFromDefinition(f, schemaProps[f.key], requiredSet.has(f.key)));
+      }
+
+      const extraProps = buildSeedFieldsFromJsonSchema(rawSchema) ?? [];
+      for (const extraField of extraProps) {
+        if (!seenKeys.has(extraField.key)) {
+          fields.push(extraField);
+        }
+      }
+
+      return {
+        name: res.name,
+        fields,
+      };
+    }),
   };
 }

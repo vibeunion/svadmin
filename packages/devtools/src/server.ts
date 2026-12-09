@@ -7,6 +7,16 @@
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { redactDevtoolsRecord, type DevtoolsEvent, type DevtoolsSnapshot } from '@svadmin/devtools-contract';
+import { applyWritebackPatch, WritebackHttpError } from './writeback';
+export {
+  SVADMIN_WRITEBACK_MARKER,
+  WritebackHttpError,
+  applyWritebackPatch,
+  resolveJailedWritebackPath,
+  validateWritebackPayload,
+  type DevtoolsWritebackPayload,
+  type DevtoolsWritebackResult,
+} from './writeback';
 
 export interface DevtoolsHttpHandlerOptions {
   snapshot: () => DevtoolsSnapshot | Promise<DevtoolsSnapshot>;
@@ -18,6 +28,11 @@ export interface DevtoolsHttpHandlerOptions {
   token?: string;
   /** Keep-alive comment interval in ms for SSE connections (default 15000). */
   heartbeatMs?: number;
+  /**
+   * Optional workspace root directory enabling dev-only `POST <basePath>/writeback`.
+   * Leave undefined in production/standalone read-only inspection servers.
+   */
+  writebackRoot?: string;
 }
 
 export interface DevtoolsHttpHandler {
@@ -51,6 +66,35 @@ function normalizeBasePath(basePath: string | undefined): string {
   return withLeading.replace(/\/+$/u, '');
 }
 
+const MAX_WRITEBACK_BODY_BYTES = 1024 * 1024;
+
+function sendJson(response: ServerResponse, statusCode: number, payload: unknown): void {
+  response.writeHead(statusCode, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+  response.end(JSON.stringify(payload));
+}
+
+async function readWritebackJsonBody(request: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  let totalBytes = 0;
+  for await (const chunk of request) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk));
+    totalBytes += buf.length;
+    if (totalBytes > MAX_WRITEBACK_BODY_BYTES) {
+      throw new WritebackHttpError(413, 'payload_too_large', 'Writeback request body exceeds 1 MiB limit.');
+    }
+    chunks.push(buf);
+  }
+  const rawText = Buffer.concat(chunks).toString('utf8').trim();
+  if (!rawText) {
+    throw new WritebackHttpError(400, 'invalid_json', 'Writeback request body must be non-empty JSON.');
+  }
+  try {
+    return JSON.parse(rawText) as unknown;
+  } catch {
+    throw new WritebackHttpError(400, 'invalid_json', 'Writeback request body is not valid JSON.');
+  }
+}
+
 /**
  * Shared Node HTTP/SSE handler for DevTools `/snapshot` and `/events` endpoints.
  * Returns `true` from `handle()` when the request matched a DevTools endpoint.
@@ -59,8 +103,10 @@ export function createDevtoolsHttpHandler(options: DevtoolsHttpHandlerOptions): 
   const basePath = normalizeBasePath(options.basePath);
   const snapshotPath = `${basePath}/snapshot`;
   const eventsPath = `${basePath}/events`;
+  const writebackPath = `${basePath}/writeback`;
   const token = options.token;
   const heartbeatMs = options.heartbeatMs ?? 15_000;
+  const writebackRoot = options.writebackRoot;
   const activeStreams = new Set<() => void>();
 
   const handleSse = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
@@ -117,6 +163,29 @@ export function createDevtoolsHttpHandler(options: DevtoolsHttpHandlerOptions): 
 
   const handle = async (request: IncomingMessage, response: ServerResponse): Promise<boolean> => {
     const url = new URL(request.url ?? '/', `http://${request.headers.host ?? '127.0.0.1'}`);
+    if (url.pathname === writebackPath && writebackRoot !== undefined) {
+      if (request.method !== 'POST') {
+        sendJson(response, 405, { error: 'method_not_allowed' });
+        return true;
+      }
+      if (!isAuthorized(request, token)) {
+        unauthorized(response);
+        return true;
+      }
+      try {
+        const body = await readWritebackJsonBody(request);
+        const result = applyWritebackPatch(writebackRoot, body);
+        sendJson(response, 200, result);
+      } catch (err) {
+        if (err instanceof WritebackHttpError) {
+          sendJson(response, err.statusCode, { error: err.code, message: err.message });
+        } else {
+          sendJson(response, 500, { error: 'writeback_failed', message: 'Failed to apply writeback patch' });
+        }
+      }
+      return true;
+    }
+
     if (request.method !== 'GET' || (url.pathname !== snapshotPath && url.pathname !== eventsPath)) {
       return false;
     }

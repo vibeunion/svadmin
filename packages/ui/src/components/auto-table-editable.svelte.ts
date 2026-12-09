@@ -9,6 +9,7 @@ export interface AutoTableEditableController {
   getPersistedDraftRows: () => Record<string, unknown>[];
   addCreatorDraft: (recordCreatorProps: AutoTableEditableConfig['recordCreatorProps'], primaryKey: string, builder: (props: AutoTableEditableConfig['recordCreatorProps'], pk: string) => { id: string | number; row: Record<string, unknown> }) => void;
   isEditing: (key: string | number) => boolean;
+  isCellEditing: (key: string | number, fieldKey: string) => boolean;
   isNew: (key: string | number) => boolean;
   isSaving: (key: string | number) => boolean;
   getRowError: (key: string | number) => string | undefined;
@@ -18,11 +19,14 @@ export interface AutoTableEditableController {
   getDraftRow: (key: string | number, fallback: Record<string, unknown>) => Record<string, unknown>;
   getRowForm: (key: string | number, fallback: Record<string, unknown>) => AutoTableEditableRowForm;
   startEdit: (key: string | number, record: Record<string, unknown>, isNew?: boolean) => boolean;
+  startCellEdit: (key: string | number, fieldKey: string, record: Record<string, unknown>) => boolean;
   updateDraft: (key: string | number, fieldKey: string, val: unknown, dataSource?: readonly Record<string, unknown>[]) => void;
   getDraftValue: (key: string | number, fieldKey: string, fallback: unknown) => unknown;
   saveRow: (key: string | number, origin: Record<string, unknown>) => Promise<void>;
+  saveCell: (key: string | number, fieldKey: string, origin: Record<string, unknown>) => Promise<boolean>;
   deleteRow: (key: string | number, origin: Record<string, unknown>) => Promise<void>;
   cancelRow: (key: string | number, origin: Record<string, unknown>) => void;
+  cancelCell: (key: string | number, fieldKey: string, origin: Record<string, unknown>) => void;
 }
 
 const NUMERIC_TYPES = new Set(['number', 'currency', 'money', 'percent', 'rate', 'rating', 'slider']);
@@ -112,6 +116,7 @@ export function createAutoTableEditableController(
   let draftRows = $state<Record<string, unknown>[]>([]);
   let persistedDraftRows = $state<Record<string, unknown>[]>([]);
   let savingKeys = $state<Record<string, boolean>>({});
+  let activeCell = $state<{ key: string | number; fieldKey: string } | null>(null);
   let rowErrors = $state<Record<string, string>>({});
   let cellErrors = $state<Record<string, Record<string, string>>>({});
   let alertMessage = $state<string | null>(null);
@@ -155,6 +160,12 @@ export function createAutoTableEditableController(
       return persistedDraftRows;
     },
     addCreatorDraft(recordCreatorProps, primaryKey, builder) {
+      const cfg = getConfig();
+      const maxLength = recordCreatorProps && typeof recordCreatorProps === 'object' ? recordCreatorProps.maxLength : undefined;
+      if (maxLength !== undefined && (getDataSource?.() ?? []).length >= maxLength) {
+        alertMessage = cfg?.onlyAddOneLineAlertMessage ?? `Maximum ${maxLength} rows allowed`;
+        return;
+      }
       const { id, row } = builder(recordCreatorProps, primaryKey);
       if (this.startEdit(id, row, true)) {
         draftRows = [...draftRows, row];
@@ -162,6 +173,9 @@ export function createAutoTableEditableController(
     },
     isEditing(key) {
       return activeKeys().some((k) => String(k) === String(key));
+    },
+    isCellEditing(key, fieldKey) {
+      return Boolean(activeCell && String(activeCell.key) === String(key) && activeCell.fieldKey === fieldKey);
     },
     isNew(key) {
       return isDraftKey(key);
@@ -231,14 +245,16 @@ export function createAutoTableEditableController(
       const pk = getPrimaryKey();
       const sKey = String(key);
       const current = activeKeys();
-      if (cfg?.type === 'single') {
-        const anotherActive = current.some((k) => String(k) !== sKey);
-        if (anotherActive) {
-          alertMessage = isNew
-            ? (cfg.onlyAddOneLineAlertMessage ?? cfg.onlyOneLineEditorAlertMessage ?? 'Only one line can be added at a time')
-            : (cfg.onlyOneLineEditorAlertMessage ?? 'Only one line can be edited at a time');
-          return false;
-        }
+      const anotherActive = current.some((k) => String(k) !== sKey);
+      if (cfg?.type === 'single' && anotherActive) {
+        alertMessage = isNew
+          ? (cfg.onlyAddOneLineAlertMessage ?? cfg.onlyOneLineEditorAlertMessage ?? 'Only one line can be added at a time')
+          : (cfg.onlyOneLineEditorAlertMessage ?? 'Only one line can be edited at a time');
+        return false;
+      }
+      if (isNew && cfg?.onlyAddOneLineAlertMessage !== undefined && anotherActive) {
+        alertMessage = cfg.onlyAddOneLineAlertMessage;
+        return false;
       }
       alertMessage = null;
       drafts = { ...drafts, [sKey]: copyTableRecordForKey(record, pk) };
@@ -248,6 +264,28 @@ export function createAutoTableEditableController(
       } else if (!current.some((k) => String(k) === sKey)) {
         setKeys([...current, key]);
       }
+      return true;
+    },
+    startCellEdit(key, fieldKey, record) {
+      const cfg = getConfig();
+      const pk = getPrimaryKey();
+      const sKey = String(key);
+      if (cfg?.type === 'single' && activeCell && String(activeCell.key) !== sKey) {
+        alertMessage = cfg.onlyOneLineEditorAlertMessage ?? 'Only one line can be edited at a time';
+        return false;
+      }
+      alertMessage = null;
+      if (!drafts[sKey]) {
+        drafts = { ...drafts, [sKey]: copyTableRecordForKey(record, pk) };
+      }
+      const existingCells = cellErrors[sKey];
+      if (existingCells && existingCells[fieldKey]) {
+        const { [fieldKey]: _dropField, ...restFieldErrors } = existingCells;
+        cellErrors = Object.keys(restFieldErrors).length > 0
+          ? { ...cellErrors, [sKey]: restFieldErrors }
+          : (() => { const { [sKey]: _dropRow, ...restAll } = cellErrors; return restAll; })();
+      }
+      activeCell = { key, fieldKey };
       return true;
     },
     updateDraft(key, fieldKey, val, dataSource) {
@@ -356,6 +394,71 @@ export function createAutoTableEditableController(
         const { [sKey]: _done, ...restSaving } = savingKeys;
         savingKeys = restSaving;
       }
+    },
+    async saveCell(key, fieldKey, origin) {
+      const sKey = String(key);
+      const pk = getPrimaryKey();
+      const cfg = getConfig();
+      const draft = drafts[sKey] ?? copyTableRecordForKey(origin, pk);
+      savingKeys = { ...savingKeys, [sKey]: true };
+      try {
+        const fields = getFields?.() ?? [];
+        const field = fields.find((f) => f.key === fieldKey);
+        if (field) {
+          const source = getDataSource?.() ?? [];
+          const rowIndex = Math.max(0, source.findIndex((r) => String(resolveRowId(r, pk)) === sKey));
+          const form = this.getRowForm(key, origin);
+          const errMsg = await validateFieldRulesForRow(field, draft[fieldKey], draft, form, key, rowIndex);
+          if (errMsg) {
+            cellErrors = { ...cellErrors, [sKey]: { ...(cellErrors[sKey] ?? {}), [fieldKey]: errMsg } };
+            return false;
+          }
+        }
+        if (cfg?.validateRow) {
+          const verdict = await cfg.validateRow(key, draft);
+          if (typeof verdict === 'string' && verdict) {
+            rowErrors = { ...rowErrors, [sKey]: verdict };
+            return false;
+          }
+          if (verdict && typeof verdict === 'object' && verdict[fieldKey]) {
+            cellErrors = { ...cellErrors, [sKey]: { ...(cellErrors[sKey] ?? {}), [fieldKey]: verdict[fieldKey] } };
+            return false;
+          }
+        }
+        const savedRes = await cfg?.onSave?.(key, draft, copyTableRecordForKey(origin, pk));
+        const finalRow = savedRes && typeof savedRes === 'object' && !Array.isArray(savedRes)
+          ? copyTableRecordForKey({ ...draft, ...(savedRes as Record<string, unknown>) }, pk)
+          : copyTableRecordForKey(draft, pk);
+        onRowPersisted?.(finalRow, isDraftKey(key), 'bottom');
+        if (activeCell && String(activeCell.key) === sKey && activeCell.fieldKey === fieldKey) {
+          activeCell = null;
+        }
+        const { [sKey]: _removed, ...rest } = drafts;
+        drafts = rest;
+        clearErrorsForRow(sKey);
+        return true;
+      } catch (err) {
+        rowErrors = {
+          ...rowErrors,
+          [sKey]: err instanceof Error && err.message ? err.message : 'Save failed',
+        };
+        return false;
+      } finally {
+        const { [sKey]: _done, ...restSaving } = savingKeys;
+        savingKeys = restSaving;
+      }
+    },
+    cancelCell(key, fieldKey, origin) {
+      const sKey = String(key);
+      const pk = getPrimaryKey();
+      if (activeCell && String(activeCell.key) === sKey && activeCell.fieldKey === fieldKey) {
+        activeCell = null;
+      }
+      if (drafts[sKey]) {
+        drafts = { ...drafts, [sKey]: { ...drafts[sKey], [fieldKey]: origin[fieldKey] } };
+      }
+      clearErrorsForRow(sKey);
+      getConfig()?.onCancel?.(key, copyTableRecordForKey(origin, pk));
     },
     async deleteRow(key, origin) {
       const sKey = String(key);

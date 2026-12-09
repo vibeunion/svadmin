@@ -135,6 +135,18 @@ export function createModalController(): ModalConfirmController {
       update(patch: Partial<ModalConfirmOptions>) {
         queue = queue.map((item) => {
           if (item.id !== id) return item;
+          const baseOkButtonProps = patch.okButtonProps !== undefined ? patch.okButtonProps : item.okButtonProps;
+          let nextOkButtonProps = baseOkButtonProps;
+          if (patch.okType === 'danger') {
+            nextOkButtonProps = { variant: 'destructive', ...(baseOkButtonProps ?? {}) };
+          } else if (
+            patch.okType === 'primary' &&
+            patch.okButtonProps === undefined &&
+            baseOkButtonProps?.['variant'] === 'destructive'
+          ) {
+            const { variant: _removed, ...rest } = baseOkButtonProps;
+            nextOkButtonProps = Object.keys(rest).length > 0 ? rest : undefined;
+          }
           return {
             ...item,
             ...(patch.kind !== undefined ? { kind: patch.kind } : {}),
@@ -143,16 +155,20 @@ export function createModalController(): ModalConfirmController {
             ...(patch.okText !== undefined ? { okText: patch.okText } : {}),
             ...(patch.cancelText !== undefined ? { cancelText: patch.cancelText } : {}),
             ...(patch.showCancel !== undefined ? { showCancel: patch.showCancel } : {}),
+            ...(patch.okType !== undefined ? { okType: patch.okType } : {}),
             ...(patch.closable !== undefined ? { closable: patch.closable } : {}),
             ...(patch.maskClosable !== undefined ? { maskClosable: patch.maskClosable } : {}),
+            ...(patch.escToClose !== undefined ? { escToClose: patch.escToClose } : {}),
+            ...(patch.zIndex !== undefined ? { zIndex: patch.zIndex } : {}),
             ...(patch.width !== undefined ? { width: patch.width } : {}),
             ...(patch.icon !== undefined ? { icon: patch.icon } : {}),
-            ...(patch.okButtonProps !== undefined ? { okButtonProps: patch.okButtonProps } : {}),
+            ...(nextOkButtonProps !== undefined ? { okButtonProps: nextOkButtonProps } : { okButtonProps: undefined }),
             ...(patch.cancelButtonProps !== undefined ? { cancelButtonProps: patch.cancelButtonProps } : {}),
             ...(patch.footer !== undefined ? { footer: patch.footer } : {}),
             ...(patch.centered !== undefined ? { centered: patch.centered } : {}),
             ...(patch.onOk !== undefined ? { onOk: patch.onOk } : {}),
             ...(patch.onCancel !== undefined ? { onCancel: patch.onCancel } : {}),
+            ...(patch.afterClose !== undefined ? { afterClose: patch.afterClose } : {}),
           };
         });
       },

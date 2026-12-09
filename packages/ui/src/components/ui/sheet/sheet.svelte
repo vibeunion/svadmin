@@ -1,6 +1,4 @@
 <script lang="ts" module>
-	let bodyScrollLockDepth = 0;
-	let bodyOverflowBeforeLock = "";
 	interface SheetStackEntry {
 		panel: HTMLElement;
 		side: "left" | "right" | "top" | "bottom";
@@ -19,19 +17,6 @@
 		return () => {
 			sheetStackListeners = sheetStackListeners.filter((item) => item !== listener);
 		};
-	}
-
-	function lockBodyScroll() {
-		if (bodyScrollLockDepth === 0) bodyOverflowBeforeLock = document.body.style.overflow;
-		bodyScrollLockDepth += 1;
-		document.body.style.overflow = "hidden";
-	}
-
-	function unlockBodyScroll() {
-		bodyScrollLockDepth = Math.max(0, bodyScrollLockDepth - 1);
-		if (bodyScrollLockDepth > 0) return;
-		document.body.style.overflow = bodyOverflowBeforeLock;
-		bodyOverflowBeforeLock = "";
 	}
 
 	function registerSheet(panel: HTMLElement, side: "left" | "right" | "top" | "bottom") {
@@ -78,6 +63,12 @@
 	import { provideSheetContext } from "./sheet-context.js";
 	import type { HTMLAttributes } from "svelte/elements";
 	import { buildWatermarkOverlayStyle, getWatermarkContext } from "../../watermark-context.js";
+	import {
+		acquireBodyScrollLock,
+		consumeSuppressedLowerEscape,
+		isTopmostOverlayLayer,
+		pushOverlayEscapeLayer,
+	} from "../../scroll-lock.js";
 
 	const i18n = useTranslation();
 	const config = useComponentConfig();
@@ -383,14 +374,15 @@
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
-		if (event.defaultPrevented || !open || !ref || !isTopmostSheet(ref)) return;
+		if (!open || !ref || !isTopmostSheet(ref) || !isTopmostOverlayLayer(ref)) return;
 		if (event.key === "Escape") {
+			if (event.defaultPrevented && !consumeSuppressedLowerEscape()) return;
 			if (!effectiveEscToClose) return;
 			event.preventDefault();
 			close();
 			return;
 		}
-		if (event.key !== "Tab" || !effectiveFocusLock) return;
+		if (event.defaultPrevented || event.key !== "Tab" || !effectiveFocusLock) return;
 
 		const tabbable = tabbableElements();
 		if (tabbable.length === 0) {
@@ -422,7 +414,8 @@
 			stackTick += 1;
 		});
 		registerSheet(panel, effectiveSide);
-		lockBodyScroll();
+		const releaseScrollLock = acquireBodyScrollLock();
+		const releaseEscapeLayer = pushOverlayEscapeLayer(panel);
 		void tick().then(() => {
 			if (open && ref === panel && isTopmostSheet(panel)) {
 				(tabbableElements()[0] ?? panel).focus();
@@ -431,7 +424,8 @@
 		return () => {
 			unsubscribe();
 			unregisterSheet(panel);
-			unlockBodyScroll();
+			releaseEscapeLayer();
+			releaseScrollLock();
 			const remainingSheet = openSheets.at(-1)?.panel;
 			if (!remainingSheet || (previousFocus && remainingSheet.contains(previousFocus))) {
 				previousFocus?.focus();

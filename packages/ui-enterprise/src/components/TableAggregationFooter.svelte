@@ -81,7 +81,7 @@
 <div
   data-svadmin-component="TableAggregationFooter"
   class={cn(
-    'sticky bottom-0 z-20 w-full overflow-x-auto border-t-2 border-border/80 bg-card/95 backdrop-blur-md shadow-xs text-xs font-mono',
+    'sticky bottom-0 z-20 w-full overflow-x-auto border-t-2 border-border/80 bg-card/95 backdrop-blur-md shadow-xs text-xs font-mono tabular-nums',
     className,
   )}
 >

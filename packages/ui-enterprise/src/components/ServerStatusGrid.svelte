@@ -81,7 +81,7 @@
       <h3 class="font-bold text-sm text-foreground">{title}</h3>
     </div>
 
-    <div class="flex items-center gap-3 text-xs font-mono">
+    <div class="flex items-center gap-3 text-xs font-mono tabular-nums">
       <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-success/10 text-success font-medium">
         <span class="h-1.5 w-1.5 rounded-full bg-success"></span>
         {summary.healthy}/{summary.total} 健康在线

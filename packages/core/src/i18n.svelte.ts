@@ -25,7 +25,14 @@ import { formatIcuMessage } from './i18n-icu.js';
 import { setSchemaValidationTranslator } from './schema-validation.js';
 import { writeSsrCookie } from './ssr-cookies.js';
 
-import type { LoadLocalePackOptions, PreloadLocalePacksTarget } from './locales/loader.js';
+import {
+  clearGlobalPreloadedLocales,
+  getGlobalPreloadedLocaleSync,
+  registerGlobalLocaleListener,
+  resolveExtraLocaleCode,
+  type LoadLocalePackOptions,
+  type PreloadLocalePacksTarget,
+} from './locales/loader.js';
 
 export type { I18nParams, I18nParamValue, I18nProvider, I18nScope, I18nScopeOptions, SwitchLocaleOptions } from './i18n-types';
 export type { LoadLocalePackOptions, PreloadLocalePacksTarget } from './locales/loader.js';
@@ -259,6 +266,21 @@ function translateFromTables(
       return formatIcuMessage(globalAlias, locale, params);
     }
   }
+  const extraCanonical = resolveExtraLocaleCode(locale);
+  if (extraCanonical) {
+    const scopedExtra = scopedLocales?.[extraCanonical]?.[key];
+    if (scopedExtra !== undefined) {
+      return formatIcuMessage(scopedExtra, locale, params);
+    }
+    const globalExtra = locales[extraCanonical]?.[key] ?? getGlobalPreloadedLocaleSync(extraCanonical)?.[key];
+    if (globalExtra !== undefined) {
+      return formatIcuMessage(globalExtra, locale, params);
+    }
+  }
+  const preloadedDirect = getGlobalPreloadedLocaleSync(locale)?.[key];
+  if (preloadedDirect !== undefined) {
+    return formatIcuMessage(preloadedDirect, locale, params);
+  }
   const [prefix] = locale.split('-');
   if (prefix) {
     if (scopedLocales) {
@@ -474,6 +496,15 @@ export function createI18nScope(options: I18nScopeOptions = {}): I18nScope {
     if (aliased && (hasScopedLocale(aliased) || untrack(() => Boolean(locales[aliased])))) {
       return true;
     }
+    const extraCanonical = resolveExtraLocaleCode(locale);
+    if (
+      extraCanonical
+      && (hasScopedLocale(extraCanonical)
+        || untrack(() => Boolean(locales[extraCanonical]))
+        || Boolean(getGlobalPreloadedLocaleSync(extraCanonical)))
+    ) {
+      return true;
+    }
     return false;
   }
 
@@ -562,7 +593,7 @@ export function createI18nScope(options: I18nScopeOptions = {}): I18nScope {
 
   if (options.locale !== undefined) {
     synchronizeProviderLocale(options.locale);
-    void ensureLocaleLoaded(options.locale, scope, hasScopedLocale, scopeOnLoadError);
+    void ensureLocaleLoaded(options.locale, scope, hasScopedLocale, options.onLoadError);
   }
 
   return scope;
@@ -585,7 +616,12 @@ let legacySwitchSeq = 0;
 function hasGlobalLocaleOrAlias(locale: string): boolean {
   if (untrack(() => Boolean(locales[locale]))) return true;
   const aliased = DETECT_ALIASES[locale.trim().toLowerCase().replaceAll('_', '-')];
-  return Boolean(aliased && untrack(() => Boolean(locales[aliased])));
+  if (aliased && untrack(() => Boolean(locales[aliased]))) return true;
+  const extraCanonical = resolveExtraLocaleCode(locale);
+  return Boolean(
+    extraCanonical
+    && (untrack(() => Boolean(locales[extraCanonical])) || getGlobalPreloadedLocaleSync(extraCanonical)),
+  );
 }
 
 async function setLegacyLocale(locale: string, switchOptions?: SwitchLocaleOptions): Promise<void> {
@@ -698,14 +734,29 @@ export function resetI18n(): void {
   locales = structuredClone(initialLocales);
   i18nProvider = undefined;
   pendingLocaleLoads.clear();
+  clearGlobalPreloadedLocales();
 }
+
+registerGlobalLocaleListener((locale, dict) => {
+  addTranslations(locale, dict, { global: true });
+});
 
 export async function preloadLocalePacks(
   localesToLoad: string | readonly string[],
   scopeOrOptions?: PreloadLocalePacksTarget,
 ): Promise<Record<string, Record<string, string>>> {
   const mod = await import('./locales/loader.js');
-  return mod.preloadLocalePacks(localesToLoad, scopeOrOptions);
+  const loaded = await mod.preloadLocalePacks(localesToLoad, scopeOrOptions);
+  const isScopeTarget = typeof scopeOrOptions === 'object'
+    && scopeOrOptions !== null
+    && 'translate' in scopeOrOptions;
+  const globalDisabled = !isScopeTarget && (scopeOrOptions as LoadLocalePackOptions | undefined)?.global === false;
+  if (!isScopeTarget && !globalDisabled) {
+    for (const [loc, dict] of Object.entries(loaded)) {
+      addTranslations(loc, dict, { global: true });
+    }
+  }
+  return loaded;
 }
 
 export async function loadLocalePack(

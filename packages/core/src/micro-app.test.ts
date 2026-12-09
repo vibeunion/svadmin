@@ -1,12 +1,16 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  clearMicroAppLifeCycles,
   createSandboxWindow,
   getMicroApps,
+  initGlobalState,
   loadRemoteEntry,
   matchMicroApp,
   mountMicroApp,
   mountRemoteMicroApp,
+  prefetchApps,
   registerMicroApp,
+  registerMicroAppLifeCycles,
   resetMicroApps,
   scopeCss,
   syncMicroAppRoute,
@@ -323,5 +327,273 @@ describe('@svadmin/core micro-app runtime', () => {
         Reflect.deleteProperty(globalThis, 'document');
       }
     }
+  });
+
+  test('hardens scopeCss lexer against braces/comments inside quotes and urls, and fetches external <link rel="stylesheet">', async () => {
+    const trickyCss = `
+      /* comment with } and { and ; */
+      .icon::before { content: "} /* not a comment */ {"; color: red; }
+      .bg { background: url("data:image/svg+xml,<svg>{fill:red}</svg>"); }
+      @media (min-width: 640px) {
+        .btn[data-label="a}b"] { border: 1px solid #000; }
+      }
+    `;
+    const scoped = scopeCss(trickyCss, '[data-app="crm"]');
+    expect(scoped).toContain('[data-app="crm"] .icon::before { content: "} /* not a comment */ {"; color: red; }');
+    expect(scoped).toContain('[data-app="crm"] .bg { background: url("data:image/svg+xml,<svg>{fill:red}</svg>"); }');
+    expect(scoped).toContain('@media (min-width: 640px) {');
+    expect(scoped).toContain('[data-app="crm"] .btn[data-label="a}b"] { border: 1px solid #000; }');
+
+    const html = `
+      <html>
+        <head><link rel="stylesheet" href="./theme.css" /></head>
+        <body><div id="root">App</div></body>
+      </html>
+    `;
+    const assets = await loadRemoteEntry('https://cdn.example.test/app/index.html', {
+      scopeSelector: '[data-app="crm"]',
+      fetchImpl: (async (input: RequestInfo | URL) => {
+        const target = String(input);
+        if (target.endsWith('/theme.css')) {
+          return new Response('.panel { content: "x}y"; padding: 8px; }', {
+            status: 200,
+            headers: { 'content-type': 'text/css' },
+          });
+        }
+        return new Response(html, {
+          status: 200,
+          headers: { 'content-type': 'text/html' },
+        });
+      }) as typeof fetch,
+    });
+    expect(assets.styles).toHaveLength(1);
+    expect(assets.styles[0]?.href).toBe('https://cdn.example.test/app/theme.css');
+    expect(assets.styles[0]?.scopedCode).toContain('[data-app="crm"] .panel { content: "x}y"; padding: 8px; }');
+  });
+
+  test('createSandboxWindow proxies document title/cookie/head/body, timers, namespaced storage, history, and bare globals', async () => {
+    const clearedTimeouts: unknown[] = [];
+    const clearedIntervals: unknown[] = [];
+    const cancelledRafs: unknown[] = [];
+    let timerSeq = 100;
+
+    const headChildren: Array<{ tag: string; removed: boolean; remove: () => void }> = [];
+    const bodyChildren: Array<{ tag: string; removed: boolean; remove: () => void }> = [];
+    const listeners = new Map<string, Set<EventListenerOrEventListenerObject>>();
+    const docListeners = new Map<string, Set<EventListenerOrEventListenerObject>>();
+
+    const makeBackingStorage = (): Storage => {
+      const map = new Map<string, string>();
+      return {
+        get length() { return map.size; },
+        clear() { map.clear(); },
+        getItem(k: string) { return map.get(k) ?? null; },
+        key(i: number) { return Array.from(map.keys())[i] ?? null; },
+        removeItem(k: string) { map.delete(k); },
+        setItem(k: string, v: string) { map.set(k, v); },
+      };
+    };
+
+    const backingLocal = makeBackingStorage();
+    const backingSession = makeBackingStorage();
+    backingLocal.setItem('host_key', 'keep-me');
+
+    const mockDoc = {
+      title: 'Host Title',
+      cookie: 'host=1',
+      head: {
+        appendChild(node: { tag: string; removed: boolean; remove: () => void }) {
+          headChildren.push(node);
+          return node;
+        },
+      },
+      body: {
+        appendChild(node: { tag: string; removed: boolean; remove: () => void }) {
+          bodyChildren.push(node);
+          return node;
+        },
+      },
+      addEventListener(type: string, fn: EventListenerOrEventListenerObject) {
+        const set = docListeners.get(type) ?? new Set();
+        set.add(fn);
+        docListeners.set(type, set);
+      },
+      removeEventListener(type: string, fn: EventListenerOrEventListenerObject) {
+        docListeners.get(type)?.delete(fn);
+      },
+      createElement(tag: string) {
+        const el = {
+          tag,
+          removed: false,
+          remove() { this.removed = true; },
+        };
+        return el;
+      },
+    } as unknown as Document;
+
+    const mockWin = {
+      localStorage: backingLocal,
+      sessionStorage: backingSession,
+      history: { pushState: () => {}, replaceState: () => {} },
+      setTimeout: () => ++timerSeq,
+      clearTimeout: (id: unknown) => { clearedTimeouts.push(id); },
+      setInterval: () => ++timerSeq,
+      clearInterval: (id: unknown) => { clearedIntervals.push(id); },
+      requestAnimationFrame: () => ++timerSeq,
+      cancelAnimationFrame: (id: unknown) => { cancelledRafs.push(id); },
+      addEventListener(type: string, fn: EventListenerOrEventListenerObject) {
+        const set = listeners.get(type) ?? new Set();
+        set.add(fn);
+        listeners.set(type, set);
+      },
+      removeEventListener(type: string, fn: EventListenerOrEventListenerObject) {
+        listeners.get(type)?.delete(fn);
+      },
+    } as unknown as Window & typeof globalThis;
+
+    const sandboxA = createSandboxWindow({ baseWindow: mockWin, baseDocument: mockDoc, appName: 'alpha' });
+    const sandboxB = createSandboxWindow({ baseWindow: mockWin, baseDocument: mockDoc, appName: 'beta' });
+
+    // document.title & restore
+    const sDoc = sandboxA['document'] as Document;
+    sDoc.title = 'Alpha App';
+    expect(mockDoc.title).toBe('Alpha App');
+    sandboxA.deactivate();
+    expect(mockDoc.title).toBe('Host Title');
+    sandboxA.activate();
+    expect(mockDoc.title).toBe('Alpha App');
+
+    // document.head / body tracking
+    const headNode = sDoc.createElement('style');
+    const bodyNode = sDoc.createElement('div');
+    sDoc.head.appendChild(headNode);
+    sDoc.body.appendChild(bodyNode);
+    expect(headChildren).toHaveLength(1);
+    expect(bodyChildren).toHaveLength(1);
+
+    // document & history listeners
+    sDoc.addEventListener('visibilitychange', () => {});
+    const hist = sandboxA['history'] as { listen: (cb: () => void) => () => void };
+    hist.listen(() => {});
+    expect(docListeners.get('visibilitychange')?.size).toBe(1);
+    expect(listeners.get('popstate')?.size).toBe(1);
+
+    // timers
+    const tId = (sandboxA['setTimeout'] as (cb: () => void, ms: number) => number)(() => {}, 500);
+    const iId = (sandboxA['setInterval'] as (cb: () => void, ms: number) => number)(() => {}, 500);
+    const rId = (sandboxA['requestAnimationFrame'] as (cb: () => void) => number)(() => {});
+
+    // namespaced storage
+    const lsA = sandboxA['localStorage'] as Storage;
+    const lsB = sandboxB['localStorage'] as Storage;
+    lsA.setItem('token', 'a-1');
+    lsB.setItem('token', 'b-2');
+    expect(lsA.getItem('token')).toBe('a-1');
+    expect(lsB.getItem('token')).toBe('b-2');
+    expect(lsA.length).toBe(1);
+    lsA.clear();
+    expect(lsA.getItem('token')).toBeNull();
+    expect(lsB.getItem('token')).toBe('b-2');
+    expect(backingLocal.getItem('host_key')).toBe('keep-me');
+
+    // dispose cleans everything
+    sandboxA.dispose();
+    expect(mockDoc.title).toBe('Host Title');
+    expect((headNode as unknown as { removed: boolean }).removed).toBe(true);
+    expect((bodyNode as unknown as { removed: boolean }).removed).toBe(true);
+    expect(docListeners.get('visibilitychange')?.size).toBe(0);
+    expect(listeners.get('popstate')?.size).toBe(0);
+    expect(clearedTimeouts).toContain(tId);
+    expect(clearedIntervals).toContain(iId);
+    expect(cancelledRafs).toContain(rId);
+
+    // Bare-global isolation in non-module script via mountRemoteMicroApp
+    const bareHtml = `
+      <script>
+        bareSecretGlobal = 'sandbox-only';
+        function mount() { return Promise.resolve(); }
+      </script>
+    `;
+    const bareHandle = await mountRemoteMicroApp('https://bare.example.test/index.html', {
+      name: 'bare-app',
+      fetchImpl: (async () => new Response(bareHtml, {
+        status: 200,
+        headers: { 'content-type': 'text/html' },
+      })) as unknown as typeof fetch,
+    });
+    expect(bareHandle.sandbox?.['bareSecretGlobal']).toBe('sandbox-only');
+    expect((globalThis as Record<string, unknown>)['bareSecretGlobal']).toBeUndefined();
+    await bareHandle.unmount();
+  });
+
+  test('supports Qiankun global lifecycle hooks, prefetchApps(), and reactive initGlobalState()', async () => {
+    resetMicroApps();
+    const hookTrace: string[] = [];
+    const unregisterHooks = registerMicroAppLifeCycles({
+      beforeLoad: (ctx) => { hookTrace.push(`beforeLoad:${ctx.name}`); },
+      beforeMount: (ctx) => { hookTrace.push(`beforeMount:${ctx.name}`); },
+      afterMount: (ctx) => { hookTrace.push(`afterMount:${ctx.name}`); },
+      beforeUnmount: (ctx) => { hookTrace.push(`beforeUnmount:${ctx.name}`); },
+      afterUnmount: (ctx) => { hookTrace.push(`afterUnmount:${ctx.name}`); },
+    });
+
+    let fetchCount = 0;
+    const mockFetch = (async () => {
+      fetchCount += 1;
+      return new Response('<style>.x{color:blue}</style><script>window.mount = () => {};</script>', {
+        status: 200,
+        headers: { 'content-type': 'text/html' },
+      });
+    }) as unknown as typeof fetch;
+
+    registerMicroApp({
+      name: 'orders',
+      entry: 'https://orders.example.test/index.html',
+      activeRule: '/orders',
+      remote: { fetchImpl: mockFetch },
+    });
+
+    const prefetched = await prefetchApps(['orders']);
+    expect(prefetched.get('orders')?.template).toBe('');
+    expect(fetchCount).toBe(1);
+
+    // Mounting uses prefetched assets without fetching again
+    await mountMicroApp('orders', null);
+    expect(fetchCount).toBe(1);
+    await unmountMicroApp('orders');
+    expect(hookTrace).toEqual([
+      'beforeLoad:orders',
+      'beforeMount:orders',
+      'afterMount:orders',
+      'beforeUnmount:orders',
+      'afterUnmount:orders',
+    ]);
+    unregisterHooks();
+    clearMicroAppLifeCycles();
+
+    // Global state pub-sub
+    const actions = initGlobalState({ theme: 'light', count: 0 });
+    const changes: Array<{ next: Record<string, unknown>; prev: Record<string, unknown> }> = [];
+    const cb = (next: Record<string, unknown>, prev: Record<string, unknown>) => {
+      changes.push({ next, prev });
+    };
+    actions.onGlobalStateChange(cb, true);
+    expect(changes).toHaveLength(1);
+    expect(changes[0]?.next).toEqual({ theme: 'light', count: 0 });
+
+    // No-op when value unchanged
+    expect(actions.setGlobalState({ theme: 'light' })).toBe(false);
+    expect(changes).toHaveLength(1);
+
+    // Mutates and emits diff
+    expect(actions.setGlobalState({ theme: 'dark', count: 1 })).toBe(true);
+    expect(changes).toHaveLength(2);
+    expect(changes[1]?.prev).toEqual({ theme: 'light', count: 0 });
+    expect(changes[1]?.next).toEqual({ theme: 'dark', count: 1 });
+    expect(actions.getGlobalState()).toEqual({ theme: 'dark', count: 1 });
+
+    expect(actions.offGlobalStateChange(cb)).toBe(true);
+    expect(actions.setGlobalState({ count: 2 })).toBe(true);
+    expect(changes).toHaveLength(2);
   });
 });

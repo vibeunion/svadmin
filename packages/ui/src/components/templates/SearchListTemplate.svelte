@@ -1,15 +1,33 @@
 <script module lang="ts">
   export type SearchListMode = 'articles' | 'projects' | 'applications';
+
+  export interface SearchListRequestParams {
+    current: number;
+    pageSize: number;
+    keyword: string;
+    tags: string[];
+    mode: SearchListMode;
+    [key: string]: unknown;
+  }
+
+  export interface SearchListRequestResult {
+    data?: unknown[] | undefined;
+    total?: number | undefined;
+    articles?: ListItem[] | undefined;
+    projects?: ProjectSummary[] | undefined;
+    applications?: SearchListApplicationItem[] | undefined;
+  }
 </script>
 
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import { Search } from '@lucide/svelte';
   import TemplatePageShell from './TemplatePageShell.svelte';
   import ItemList, { type ListItem } from '../ItemList.svelte';
   import ProjectCard, { type ProjectSummary } from '../content/ProjectCard.svelte';
   import TagSelect, { type TagSelectOption } from '../TagSelect.svelte';
+  import { Button } from '../ui/button/index.js';
   import { Input } from '../ui/input/index.js';
   import * as Card from '../ui/card/index.js';
   import { Badge } from '../ui/badge/index.js';
@@ -43,6 +61,10 @@
     articles?: ListItem[];
     projects?: ProjectSummary[];
     applications?: SearchListApplicationItem[];
+    request?: ((params: SearchListRequestParams) => Promise<SearchListRequestResult>) | undefined;
+    params?: Record<string, unknown> | undefined;
+    pagination?: { current?: number | undefined; pageSize?: number | undefined; total?: number | undefined } | false | undefined;
+    onParamsChange?: ((params: SearchListRequestParams) => void) | undefined;
     pageId?: string;
     width?: 'narrow' | 'default' | 'wide';
   }
@@ -66,6 +88,10 @@
     articles = [],
     projects = [],
     applications = [],
+    request,
+    params,
+    pagination,
+    onParamsChange,
     pageId = 'search-list',
     width = 'wide',
   }: Props = $props();
@@ -78,6 +104,73 @@
   const resolvedSearchPlaceholder = $derived(
     searchPlaceholder ?? (isZh ? '请输入关键字搜索' : 'Search keywords…'),
   );
+
+  let currentPage = $state(untrack(() => (typeof pagination === 'object' ? pagination.current : undefined) ?? 1));
+  const pageSize = $derived((typeof pagination === 'object' ? pagination.pageSize : undefined) ?? 10);
+  let serverArticles = $state<ListItem[] | undefined>(undefined);
+  let serverProjects = $state<ProjectSummary[] | undefined>(undefined);
+  let serverApplications = $state<SearchListApplicationItem[] | undefined>(undefined);
+  let serverTotal = $state<number | undefined>(undefined);
+  let requestLoading = $state(false);
+  let requestError = $state<string | null>(null);
+
+  const filterSig = $derived(JSON.stringify({ mode, searchQuery, selectedTags, params: params ?? null }));
+  let lastFilterSig = untrack(() => filterSig);
+  $effect.pre(() => {
+    if (filterSig === lastFilterSig) return;
+    lastFilterSig = filterSig;
+    currentPage = 1;
+    onParamsChange?.({
+      current: 1,
+      pageSize,
+      keyword: searchQuery,
+      tags: [...selectedTags],
+      mode,
+      ...(params ?? {}),
+    });
+  });
+
+  const requestSig = $derived(JSON.stringify({ currentPage, pageSize, filterSig }));
+  $effect(() => {
+    void requestSig;
+    const loader = request;
+    if (!loader) {
+      serverArticles = undefined;
+      serverProjects = undefined;
+      serverApplications = undefined;
+      serverTotal = undefined;
+      requestError = null;
+      return;
+    }
+    let cancelled = false;
+    requestLoading = true;
+    requestError = null;
+    void loader({
+      current: currentPage,
+      pageSize,
+      keyword: searchQuery,
+      tags: [...selectedTags],
+      mode,
+      ...(params ?? {}),
+    })
+      .then((res) => {
+        if (cancelled) return;
+        serverTotal = res.total;
+        if (res.articles) serverArticles = res.articles;
+        else if (mode === 'articles' && Array.isArray(res.data)) serverArticles = res.data as ListItem[];
+        if (res.projects) serverProjects = res.projects;
+        else if (mode === 'projects' && Array.isArray(res.data)) serverProjects = res.data as ProjectSummary[];
+        if (res.applications) serverApplications = res.applications;
+        else if (mode === 'applications' && Array.isArray(res.data)) serverApplications = res.data as SearchListApplicationItem[];
+      })
+      .catch((err) => {
+        if (!cancelled) requestError = err instanceof Error ? err.message : (isZh ? '加载失败' : 'Failed to load');
+      })
+      .finally(() => {
+        if (!cancelled) requestLoading = false;
+      });
+    return () => { cancelled = true; };
+  });
 
   const normalizedQuery = $derived(searchQuery.trim().toLowerCase());
   const selectedTagSet = $derived(new Set(selectedTags));
@@ -92,25 +185,53 @@
   }
 
   const filteredArticles = $derived(
-    (listItems ?? articles).filter((item) =>
-      matchesTagsAndQuery(item.tags, `${item.title} ${item.subTitle ?? ''} ${item.description ?? ''}`),
-    ),
+    request && serverArticles
+      ? serverArticles
+      : (listItems ?? articles).filter((item) =>
+          matchesTagsAndQuery(item.tags, `${item.title} ${item.subTitle ?? ''} ${item.description ?? ''}`),
+        ),
   );
 
   const filteredProjects = $derived(
-    projects.filter((project) =>
-      matchesTagsAndQuery(project.tags, `${project.name} ${project.description ?? ''}`),
-    ),
+    request && serverProjects
+      ? serverProjects
+      : projects.filter((project) =>
+          matchesTagsAndQuery(project.tags, `${project.name} ${project.description ?? ''}`),
+        ),
   );
 
   const filteredApplications = $derived(
-    applications.filter((app) =>
-      matchesTagsAndQuery(
-        app.tags ?? (app.category ? [app.category] : undefined),
-        `${app.name} ${app.description ?? ''} ${app.category ?? ''}`,
-      ),
-    ),
+    request && serverApplications
+      ? serverApplications
+      : applications.filter((app) =>
+          matchesTagsAndQuery(
+            app.tags ?? (app.category ? [app.category] : undefined),
+            `${app.name} ${app.description ?? ''} ${app.category ?? ''}`,
+          ),
+        ),
   );
+
+  const activeTotal = $derived(
+    (typeof pagination === 'object' ? pagination.total : undefined)
+    ?? serverTotal
+    ?? (mode === 'projects' ? filteredProjects.length : mode === 'applications' ? filteredApplications.length : filteredArticles.length),
+  );
+  const totalPages = $derived(Math.max(1, Math.ceil(activeTotal / pageSize)));
+  const showPagination = $derived(pagination !== false && (Boolean(request) || typeof pagination === 'object') && activeTotal > 0);
+
+  function gotoPage(nextPage: number): void {
+    const clamped = Math.max(1, Math.min(totalPages, nextPage));
+    if (clamped === currentPage) return;
+    currentPage = clamped;
+    onParamsChange?.({
+      current: clamped,
+      pageSize,
+      keyword: searchQuery,
+      tags: [...selectedTags],
+      mode,
+      ...(params ?? {}),
+    });
+  }
 </script>
 
 {#snippet toolbar()}
@@ -156,40 +277,62 @@
 {/snippet}
 
 {#snippet defaultItems()}
-  {#if mode === 'projects' && hasModeTabs}
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {#each filteredProjects as project (project.id)}
-        <ProjectCard {project} />
-      {/each}
-    </div>
-  {:else if mode === 'applications' && hasModeTabs}
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {#each filteredApplications as app (app.id)}
-        <Card.Card>
-          <Card.CardContent class="space-y-3 p-4">
-            <div class="flex items-start justify-between gap-2">
-              <h3 class="text-sm font-semibold text-foreground">{app.name}</h3>
-              {#if app.category}<Badge variant="secondary">{app.category}</Badge>{/if}
-            </div>
-            {#if app.description}
-              <p class="text-xs text-muted-foreground">{app.description}</p>
-            {/if}
-            <div class="grid grid-cols-2 gap-2 border-t border-border pt-2 text-xs">
-              <div>
-                <span class="text-muted-foreground">{isZh ? '活跃用户' : 'Active'}</span>
-                <div class="font-semibold text-foreground">{app.activeUsers ?? '—'}</div>
+  <div aria-busy={requestLoading} data-svadmin-search-list-body>
+    {#if requestError}
+      <p role="alert" class="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+        {requestError}
+      </p>
+    {:else if mode === 'projects' && hasModeTabs}
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {#each filteredProjects as project (project.id)}
+          <ProjectCard {project} />
+        {/each}
+      </div>
+    {:else if mode === 'applications' && hasModeTabs}
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {#each filteredApplications as app (app.id)}
+          <Card.Card>
+            <Card.CardContent class="space-y-3 p-4">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="text-sm font-semibold text-foreground">{app.name}</h3>
+                {#if app.category}<Badge variant="secondary">{app.category}</Badge>{/if}
               </div>
-              <div>
-                <span class="text-muted-foreground">{isZh ? '新增用户' : 'New'}</span>
-                <div class="font-semibold text-foreground">{app.newUsers ?? '—'}</div>
+              {#if app.description}
+                <p class="text-xs text-muted-foreground">{app.description}</p>
+              {/if}
+              <div class="grid grid-cols-2 gap-2 border-t border-border pt-2 text-xs">
+                <div>
+                  <span class="text-muted-foreground">{isZh ? '活跃用户' : 'Active'}</span>
+                  <div class="font-semibold text-foreground">{app.activeUsers ?? '—'}</div>
+                </div>
+                <div>
+                  <span class="text-muted-foreground">{isZh ? '新增用户' : 'New'}</span>
+                  <div class="font-semibold text-foreground">{app.newUsers ?? '—'}</div>
+                </div>
               </div>
-            </div>
-          </Card.CardContent>
-        </Card.Card>
-      {/each}
+            </Card.CardContent>
+          </Card.Card>
+        {/each}
+      </div>
+    {:else}
+      <ItemList items={filteredArticles} />
+    {/if}
+  </div>
+{/snippet}
+
+{#snippet defaultFooter()}
+  {#if showPagination}
+    <div class="flex items-center justify-between gap-3 pt-2 text-xs text-muted-foreground" data-svadmin-search-list-pagination>
+      <span>{isZh ? `共 ${activeTotal} 条 · 第 ${currentPage} / ${totalPages} 页` : `${activeTotal} items · Page ${currentPage} of ${totalPages}`}</span>
+      <div class="flex items-center gap-2">
+        <Button type="button" variant="outline" size="sm" disabled={currentPage <= 1 || requestLoading} onclick={() => gotoPage(currentPage - 1)}>
+          {isZh ? '上一页' : 'Previous'}
+        </Button>
+        <Button type="button" variant="outline" size="sm" disabled={currentPage >= totalPages || requestLoading} onclick={() => gotoPage(currentPage + 1)}>
+          {isZh ? '下一页' : 'Next'}
+        </Button>
+      </div>
     </div>
-  {:else}
-    <ItemList items={filteredArticles} />
   {/if}
 {/snippet}
 
@@ -199,7 +342,7 @@
   {...(actions ? { actions } : {})}
   {toolbar}
   primary={items ?? defaultItems}
-  {...(footer ? { footer } : {})}
+  {...(footer ? { footer } : showPagination ? { footer: defaultFooter } : {})}
   {pageId}
   {width}
   primaryLabel={isZh ? '搜索结果' : 'Search results'}

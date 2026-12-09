@@ -39,6 +39,12 @@ const ROUTES: readonly VisualRoute[] = [
     requiresAuth: true,
   },
   {
+    name: 'analysis-multi-charts',
+    hashPath: '/#/templates/analysis-multi',
+    readySelector: 'svg',
+    requiresAuth: true,
+  },
+  {
     name: 'search-table',
     hashPath: '/#/templates/search-table',
     readySelector: 'table, [data-svadmin-component="AutoTable"]',
@@ -300,5 +306,41 @@ test.describe('Visual regression snapshots', () => {
         });
       });
     }
+  });
+
+  test.describe('open overlay & BI chart states', () => {
+    test.beforeEach(async ({ page }) => {
+      await applyColorScheme(page, 'light');
+      await login(page);
+    });
+
+    test('captures open CommandPalette overlay snapshot', async ({ page }) => {
+      await page.goto('/#/');
+      await applyDocumentScheme(page, 'light');
+      await page.locator('h1, h2').first().waitFor({ state: 'visible', timeout: 20_000 });
+      await page.keyboard.press('ControlOrMeta+KeyK');
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toBeVisible({ timeout: 10_000 });
+      const mask = await stabilizePage(page);
+      await expect(page).toHaveScreenshot('overlay-command-palette-light.png', {
+        animations: 'disabled',
+        fullPage: false,
+        mask,
+      });
+    });
+
+    test('captures open MenuManagement drawer overlay snapshot', async ({ page }) => {
+      await page.goto('/#/menu_management');
+      await applyDocumentScheme(page, 'light');
+      await page.locator('[data-svadmin-example-menu-management]').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.locator('[data-menu-add-root]').click();
+      await page.locator('#ex-menu-title').waitFor({ state: 'visible', timeout: 10_000 });
+      const mask = await stabilizePage(page);
+      await expect(page).toHaveScreenshot('overlay-menu-drawer-light.png', {
+        animations: 'disabled',
+        fullPage: false,
+        mask,
+      });
+    });
   });
 });

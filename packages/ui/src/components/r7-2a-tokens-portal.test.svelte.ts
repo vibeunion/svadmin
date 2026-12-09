@@ -482,7 +482,8 @@ describe('R7-2A: Styles, Tokens, ConfigProvider, PopupPortal & Primitives', () =
     const dropBtn = bcView.container.querySelector<HTMLButtonElement>('[data-breadcrumb-droplist] button');
     if (dropBtn) await fireEvent.click(dropBtn);
     await waitFor(() => {
-      const menuItem = bcView.container.querySelector('[data-slot="dropdown-menu-item"]');
+      // 下拉菜单经 portal 渲染到 body
+      const menuItem = document.body.querySelector('[data-slot="dropdown-menu-item"]');
       expect(menuItem).not.toBeNull();
       expect(menuItem?.querySelector('a')).toBeNull();
     });

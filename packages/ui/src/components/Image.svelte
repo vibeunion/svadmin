@@ -8,6 +8,14 @@
   import { resolveComponentLocale } from './component-messages.js';
   import { cn } from '../utils.js';
 
+  export interface ImagePreviewConfig {
+    src?: string | undefined;
+    visible?: boolean | undefined;
+    onVisibleChange?: ((visible: boolean) => void) | undefined;
+    mask?: string | Snippet | undefined;
+    scaleStep?: number | undefined;
+  }
+
   interface Props {
     src?: string | undefined;
     alt?: string;
@@ -17,7 +25,7 @@
     height?: string | number;
     fit?: 'cover' | 'contain' | 'fill' | 'none';
     rounded?: boolean;
-    preview?: boolean;
+    preview?: boolean | ImagePreviewConfig;
     loader?: boolean | Snippet;
     previewSrc?: string;
     footerPosition?: 'inner' | 'outer';
@@ -92,7 +100,15 @@
 
   let failed = $state(false);
   let loaded = $state(false);
-  let previewOpen = $state(false);
+  let internalPreviewOpen = $state(false);
+  const previewConfig = $derived(typeof preview === 'object' && preview !== null ? preview : undefined);
+  const previewEnabled = $derived(Boolean(preview));
+  const resolvedPreviewSrc = $derived(previewConfig?.src ?? src);
+  const previewOpen = $derived(previewConfig?.visible !== undefined ? previewConfig.visible : internalPreviewOpen);
+  const setPreviewOpen = (next: boolean) => {
+    if (previewConfig?.visible === undefined) internalPreviewOpen = next;
+    previewConfig?.onVisibleChange?.(next);
+  };
   const previewId = $props.id();
   const groupCtx = useImagePreviewGroup();
 
@@ -106,11 +122,11 @@
   });
 
   $effect(() => {
-    if (!preview || !src || failed || !groupCtx) {
+    if (!previewEnabled || !resolvedPreviewSrc || failed || !groupCtx) {
       groupCtx?.unregister(previewId);
       return;
     }
-    groupCtx.register({ id: previewId, src, alt });
+    groupCtx.register({ id: previewId, src: resolvedPreviewSrc, alt });
   });
 
   onDestroy(() => {
@@ -119,11 +135,11 @@
 
   function handleTriggerClick(event: MouseEvent): void {
     onclick?.(event);
-    if (event.defaultPrevented || !preview || failed || !src) return;
+    if (event.defaultPrevented || !previewEnabled || failed || !resolvedPreviewSrc) return;
     if (groupCtx) {
       groupCtx.openById(previewId);
     } else {
-      previewOpen = true;
+      setPreviewOpen(true);
     }
   }
 
@@ -167,9 +183,15 @@
       onload={() => { loaded = true; }}
       onerror={() => { failed = true; }}
     />
-    {#if preview}
+    {#if previewEnabled}
       <span class="svadmin-image__overlay" aria-hidden="true" data-slot="image-overlay">
-        <ZoomIn size={16} />
+        {#if typeof previewConfig?.mask === 'string'}
+          <span class="text-xs font-medium">{previewConfig.mask}</span>
+        {:else if previewConfig?.mask}
+          {@render previewConfig.mask()}
+        {:else}
+          <ZoomIn size={16} />
+        {/if}
       </span>
     {/if}
   {:else}
@@ -186,7 +208,7 @@
 
 {#snippet content()}
   <span class="svadmin-image__frame">
-    {#if preview || onclick}
+    {#if previewEnabled || onclick}
       <button
         type="button"
         class="svadmin-image__button"
@@ -220,11 +242,17 @@
   {/if}
 {/snippet}
 
-<figure class={cn('svadmin-image', className)} class:is-rounded={rounded} class:is-preview={preview} style={sizeStyle || undefined}>
+<figure class={cn('svadmin-image', className)} class:is-rounded={rounded} class:is-preview={previewEnabled} style={sizeStyle || undefined}>
   {@render content()}
 </figure>
-{#if (preview || onclick) && preview && previewOpen && !groupCtx && src && !failed}
-  <ImagePreview hideTrigger bind:open={previewOpen} {src} {alt} />
+{#if (previewEnabled || onclick) && previewEnabled && previewOpen && !groupCtx && resolvedPreviewSrc && !failed}
+  <ImagePreview
+    hideTrigger
+    bind:open={() => previewOpen, setPreviewOpen}
+    src={resolvedPreviewSrc}
+    {alt}
+    scales={previewConfig?.scaleStep ? [0.5, 1, 1 + previewConfig.scaleStep, 2, 3] : undefined}
+  />
 {/if}
 
 <style>

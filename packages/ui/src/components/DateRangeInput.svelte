@@ -33,6 +33,7 @@
     /** 时间选择是否展示秒列；默认 false。 */
     showSecond?: boolean | undefined;
     picker?: DateRangePickerMode | undefined;
+    format?: string | undefined;
     allowEmpty?: boolean | [boolean, boolean] | undefined;
     needConfirm?: boolean | undefined;
     cellRender?: Snippet<[{ date: string; day: number; outside?: boolean }]> | undefined;
@@ -45,7 +46,7 @@
     min?: string | undefined;
     max?: string | undefined;
     step?: number | undefined;
-    disabledDate?: ((date: string) => boolean) | undefined;
+    disabledDate?: ((date: string, info?: { from?: string | null }) => boolean) | undefined;
     disabledTime?: ((which: 'start' | 'end') => DisabledTimeConfig) | undefined;
     presets?: DateRangePreset[] | undefined;
     shortcutsPosition?: 'left' | 'right' | 'bottom' | undefined;
@@ -81,6 +82,7 @@
     showTime = false,
     showSecond = false,
     picker = 'date',
+    format,
     allowEmpty = false,
     needConfirm = false,
     cellRender,
@@ -142,6 +144,19 @@
   }));
   let panelOpen = $state(false);
   const resolvedSeparator = $derived(separator ?? i18n.t('dateInput.to'));
+  function formatRangeValueDisplay(raw: string | null | undefined): string {
+    if (!raw) return '';
+    if (!format) return raw;
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(raw);
+    if (!m) return raw;
+    return format
+      .replaceAll('YYYY', m[1] ?? '')
+      .replaceAll('MM', m[2] ?? '')
+      .replaceAll('DD', m[3] ?? '')
+      .replaceAll('HH', m[4] ?? '00')
+      .replaceAll('mm', m[5] ?? '00')
+      .replaceAll('ss', m[6] ?? '00');
+  }
   const clearRangeLabel = $derived.by(() => {
     const override = config.localeMessages?.['datePicker.clearRange'];
     if (override !== undefined) return override;
@@ -326,11 +341,11 @@
               data-disabled={disabled ? 'true' : undefined}
             >
               <span class={value?.start ? 'text-foreground' : 'text-muted-foreground'}>
-                {value?.start || startPlaceholder || componentText(i18n, activeLocale, 'datePicker.startDate')}
+                {formatRangeValueDisplay(value?.start) || startPlaceholder || componentText(i18n, activeLocale, 'datePicker.startDate')}
               </span>
               <span aria-hidden="true" class="mx-1.5 text-xs text-muted-foreground">{resolvedSeparator}</span>
               <span class={value?.end ? 'text-foreground' : 'text-muted-foreground'}>
-                {value?.end || endPlaceholder || componentText(i18n, activeLocale, 'datePicker.endDate')}
+                {formatRangeValueDisplay(value?.end) || endPlaceholder || componentText(i18n, activeLocale, 'datePicker.endDate')}
               </span>
               <CalendarDays class="ms-auto h-4 w-4 opacity-50" aria-hidden="true" />
             </button>

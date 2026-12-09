@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { downloadData, escapeCsvField, toCsv, toJson, toXlsx } from './export-format';
+import ExcelJS from 'exceljs';
+import { downloadData, escapeCsvField, toCsv, toJson, toPdfBytes, toXlsx, toXlsxBytes } from './export-format';
 import { parseCSV } from './helpers-pure';
 
 describe('parseCSV', () => {
@@ -142,5 +143,147 @@ describe('downloadData (browser API integration)', () => {
   test('empty records does nothing without document', () => {
     // Return safely when document is unavailable.
     expect(() => downloadData([], 'users', 'csv')).not.toThrow();
+  });
+
+  test('downloads genuine .xlsx and .pdf blobs with proper extensions and MIME types', async () => {
+    const origDocument = Object.getOwnPropertyDescriptor(globalThis, 'document');
+    const origCreateObjectUrl = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
+    const origRevokeObjectUrl = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+    const downloads: Array<{ filename: string; blob: Blob }> = [];
+    let currentBlob: Blob | undefined;
+
+    Object.defineProperty(globalThis, 'document', {
+      configurable: true,
+      value: {
+        createElement: () => ({
+          href: '',
+          download: '',
+          click() {
+            if (currentBlob) {
+              downloads.push({ filename: this.download, blob: currentBlob });
+            }
+          },
+        }),
+      },
+    });
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: (blob: Blob) => {
+        currentBlob = blob;
+        return 'blob:mock-url';
+      },
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      value: () => {},
+    });
+
+    try {
+      const rows = [{ id: 1, name: 'Ada Lovelace', active: true }];
+      downloadData(rows, 'users', 'xlsx');
+      downloadData(rows, 'users', 'pdf');
+
+      expect(downloads).toHaveLength(2);
+      const xlsxDownload = downloads[0];
+      const pdfDownload = downloads[1];
+      if (!xlsxDownload || !pdfDownload) throw new Error('Missing expected downloads');
+      expect(xlsxDownload.filename).toBe('users_export.xlsx');
+      expect(xlsxDownload.blob.type).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      const xlsxHeader = new Uint8Array(await xlsxDownload.blob.arrayBuffer()).slice(0, 4);
+      expect(Array.from(xlsxHeader)).toEqual([0x50, 0x4b, 0x03, 0x04]);
+
+      expect(pdfDownload.filename).toBe('users_export.pdf');
+      expect(pdfDownload.blob.type).toBe('application/pdf');
+      const pdfPrefix = new TextDecoder().decode(new Uint8Array(await pdfDownload.blob.arrayBuffer()).slice(0, 8));
+      expect(pdfPrefix).toBe('%PDF-1.4');
+    } finally {
+      if (origDocument) Object.defineProperty(globalThis, 'document', origDocument);
+      else Reflect.deleteProperty(globalThis, 'document');
+      if (origCreateObjectUrl) Object.defineProperty(URL, 'createObjectURL', origCreateObjectUrl);
+      if (origRevokeObjectUrl) Object.defineProperty(URL, 'revokeObjectURL', origRevokeObjectUrl);
+    }
+  });
+});
+
+describe('toXlsxBytes (genuine OOXML PKZIP)', () => {
+  test('produces a valid OOXML archive containing required entries and round-trips via ExcelJS', async () => {
+    const records = [
+      { id: 1, name: 'Alice & Bob <Admin>', score: 98.5, active: true, meta: { role: 'owner' } },
+      { id: 2, name: '  Spaced  ', score: 42, active: false, meta: null },
+    ];
+    const bytes = toXlsxBytes(records, { sheetName: 'Users/List*2026' });
+
+    // PKZIP signature & required OOXML filenames
+    expect(bytes[0]).toBe(0x50);
+    expect(bytes[1]).toBe(0x4b);
+    const latinText = new TextDecoder('latin1').decode(bytes);
+    for (const part of [
+      '[Content_Types].xml',
+      '_rels/.rels',
+      'xl/workbook.xml',
+      'xl/_rels/workbook.xml.rels',
+      'xl/styles.xml',
+      'xl/worksheets/sheet1.xml',
+    ]) {
+      expect(latinText).toContain(part);
+    }
+
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(bytes.slice().buffer as ArrayBuffer);
+    const sheet = wb.worksheets[0];
+    expect(sheet?.name).toBe('Users_List_2026');
+    expect(sheet?.getCell('A1').value).toBe('id');
+    expect(sheet?.getCell('B1').value).toBe('name');
+    expect(sheet?.getCell('A2').value).toBe(1);
+    expect(sheet?.getCell('B2').value).toBe('Alice & Bob <Admin>');
+    expect(sheet?.getCell('C2').value).toBe(98.5);
+    expect(sheet?.getCell('D2').value).toBe(true);
+    expect(sheet?.getCell('E2').value).toBe('{"role":"owner"}');
+    expect(sheet?.getCell('B3').value).toBe('  Spaced  ');
+    expect(sheet?.getCell('D3').value).toBe(false);
+  });
+
+  test('supports empty records and >26 columns (AA, AB)', async () => {
+    const emptyBytes = toXlsxBytes([]);
+    const emptyWb = new ExcelJS.Workbook();
+    await emptyWb.xlsx.load(emptyBytes.slice().buffer as ArrayBuffer);
+    expect(emptyWb.worksheets).toHaveLength(1);
+
+    const wideRow: Record<string, unknown> = {};
+    for (let i = 0; i < 28; i += 1) {
+      wideRow[`col_${i}`] = i;
+    }
+    const wideBytes = toXlsxBytes([wideRow]);
+    const wideWb = new ExcelJS.Workbook();
+    await wideWb.xlsx.load(wideBytes.slice().buffer as ArrayBuffer);
+    expect(wideWb.worksheets[0]?.getCell('AA2').value).toBe(26);
+    expect(wideWb.worksheets[0]?.getCell('AB2').value).toBe(27);
+  });
+});
+
+describe('toPdfBytes (PDF 1.4)', () => {
+  test('generates valid %PDF-1.4 document with xref, escaping, and multi-page pagination', () => {
+    const records = Array.from({ length: 65 }, (_, idx) => ({
+      id: idx + 1,
+      name: `Item (${idx + 1}) \\ test`,
+      status: idx % 2 === 0 ? 'Active' : 'Paused',
+    }));
+    const bytes = toPdfBytes(records, { title: 'Audit (Report) \\ 2026' });
+    const pdfText = new TextDecoder('latin1').decode(bytes);
+
+    expect(pdfText.startsWith('%PDF-1.4\n')).toBe(true);
+    expect(pdfText.endsWith('%%EOF\n')).toBe(true);
+    expect(pdfText).toContain('/Type /Catalog');
+    expect(pdfText).toContain('/Type /Pages');
+    expect(pdfText).toContain('/Count 2');
+    expect(pdfText).toContain('Audit \\(Report\\) \\\\ 2026');
+    expect(pdfText).toContain('Item \\(1\\) \\\\ test');
+    expect(pdfText).toContain('Page 1 / 2');
+    expect(pdfText).toContain('Page 2 / 2');
+    expect(pdfText).toContain('xref\n0 ');
+
+    const emptyPdf = new TextDecoder('latin1').decode(toPdfBytes([]));
+    expect(emptyPdf.startsWith('%PDF-1.4\n')).toBe(true);
+    expect(emptyPdf).toContain('No records to export');
   });
 });

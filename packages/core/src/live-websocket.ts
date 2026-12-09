@@ -2,11 +2,16 @@ import type { LiveProvider, LiveProviderReconnectOptions } from './live.svelte';
 import {
   captureLiveObserver,
   computeLiveReconnectDelay,
+  createLiveBroadcastRelay,
+  createLiveOfflineQueue,
   createLiveSubscribers,
   decodeLiveMessage,
   notifyLiveObserver,
   parseLiveReconnectOptions,
   readLiveOptions,
+  snapshotLiveEvent,
+  validateBroadcastChannelName,
+  validateOfflineQueueLimit,
 } from './live-transport';
 
 export interface WebSocketLiveProviderOptions {
@@ -18,6 +23,8 @@ export interface WebSocketLiveProviderOptions {
   /** Consecutive failed reconnects; defaults to Infinity. */
   maxReconnects?: number;
   reconnect?: LiveProviderReconnectOptions;
+  maxOfflineQueue?: number;
+  broadcastChannelName?: string;
   onOpen?: () => void;
   onClose?: (event: CloseEvent) => void;
   onError?: (event: Event) => void;
@@ -35,7 +42,10 @@ export interface WebSocketLike {
 export type WebSocketFactory = (url: string) => WebSocketLike;
 
 function configuration(options: unknown) {
-  const input = readLiveOptions(options, ['url', 'webSocketFactory', 'reconnectDelay', 'maxReconnects', 'reconnect', 'onOpen', 'onClose', 'onError']);
+  const input = readLiveOptions(options, [
+    'url', 'webSocketFactory', 'reconnectDelay', 'maxReconnects',
+    'reconnect', 'maxOfflineQueue', 'broadcastChannelName', 'onOpen', 'onClose', 'onError',
+  ]);
   const url = input['url'];
   const factory = input['webSocketFactory'];
   const reconnectDelay = input['reconnectDelay'] === undefined ? 3000 : input['reconnectDelay'];
@@ -57,6 +67,8 @@ function configuration(options: unknown) {
     },
     'Invalid WebSocket live options',
   );
+  const topQueueLimit = validateOfflineQueueLimit(input['maxOfflineQueue'], 'Invalid WebSocket live options');
+  const topBroadcast = validateBroadcastChannelName(input['broadcastChannelName'], 'Invalid WebSocket live options');
   const onOpen = captureLiveObserver(input['onOpen']);
   const onClose = captureLiveObserver(input['onClose']);
   const onError = captureLiveObserver(input['onError']);
@@ -64,6 +76,8 @@ function configuration(options: unknown) {
     url,
     webSocketFactory: factory as WebSocketFactory | undefined,
     reconnect,
+    maxOfflineQueue: topQueueLimit ?? reconnect.maxOfflineQueue,
+    broadcastChannelName: topBroadcast ?? reconnect.broadcastChannelName,
     onOpen,
     onClose,
     onError,
@@ -87,10 +101,25 @@ function readControlFrameType(data: unknown): 'PING' | 'PONG' | undefined {
 
 /** Each resource uses one checked parameter set until its last subscriber leaves. */
 export function createWebSocketLiveProvider(options: WebSocketLiveProviderOptions): LiveProvider & {
-  disconnect: () => void; getStatus: () => 'connecting' | 'connected' | 'disconnected';
+  disconnect: () => void;
+  getStatus: () => 'connecting' | 'connected' | 'disconnected';
+  getOfflineQueueSize: () => number;
 } {
-  const { url, webSocketFactory, reconnect, onOpen, onClose, onError } = configuration(options);
+  const {
+    url,
+    webSocketFactory,
+    reconnect,
+    maxOfflineQueue,
+    broadcastChannelName,
+    onOpen,
+    onClose,
+    onError,
+  } = configuration(options);
   const subscribers = createLiveSubscribers();
+  const offlineQueue = createLiveOfflineQueue(maxOfflineQueue);
+  const broadcastRelay = createLiveBroadcastRelay(broadcastChannelName, (event) => {
+    subscribers.notify(event, () => !subscribers.empty);
+  });
   let ws: WebSocketLike | null = null;
   let reconnectAttempts = 0;
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
@@ -133,15 +162,18 @@ export function createWebSocketLiveProvider(options: WebSocketLiveProviderOption
   function close(socket: WebSocketLike) {
     try { socket.close(); } catch { /* A retired transport cannot own current state. */ }
   }
-  function send(socket: WebSocketLike, message: object) {
-    if (ws !== socket) return;
-    try { socket.send(JSON.stringify(message)); }
-    catch {
+  function send(socket: WebSocketLike, message: object): boolean {
+    if (ws !== socket) return false;
+    try {
+      socket.send(JSON.stringify(message));
+      return true;
+    } catch {
       clearHeartbeat();
       ws = null;
       status = 'disconnected';
       close(socket);
       scheduleReconnect();
+      return false;
     }
   }
   function connect() {
@@ -157,6 +189,21 @@ export function createWebSocketLiveProvider(options: WebSocketLiveProviderOption
       if (!current()) return;
       status = 'connected';
       for (const channel of subscribers.channels()) send(socket, { type: 'SUBSCRIBE', ...channel });
+      if (current()) {
+        const pending = offlineQueue.drain();
+        for (let i = 0; i < pending.length; i += 1) {
+          const item = pending[i];
+          if (!item) continue;
+          if (!send(socket, item)) {
+            for (let j = i; j < pending.length; j += 1) {
+              const rem = pending[j];
+              if (rem) offlineQueue.enqueue(rem);
+            }
+            break;
+          }
+          broadcastRelay.post(item);
+        }
+      }
       if (current()) {
         reconnectAttempts = 0;
         clearHeartbeat();
@@ -175,7 +222,10 @@ export function createWebSocketLiveProvider(options: WebSocketLiveProviderOption
         return;
       }
       const event = decodeLiveMessage(data);
-      if (event) subscribers.notify(event, current);
+      if (event) {
+        subscribers.notify(event, current);
+        broadcastRelay.post(event);
+      }
     };
     socket.onclose = event => {
       if (!current()) return;
@@ -193,6 +243,8 @@ export function createWebSocketLiveProvider(options: WebSocketLiveProviderOption
     if (reconnectTimer !== undefined) { clearTimeout(reconnectTimer); reconnectTimer = undefined; }
     clearHeartbeat();
     reconnectAttempts = 0;
+    offlineQueue.clear();
+    broadcastRelay.close();
     const previous = ws;
     ws = null;
     status = 'disconnected';
@@ -202,6 +254,7 @@ export function createWebSocketLiveProvider(options: WebSocketLiveProviderOption
   return {
     subscribe(params) {
       const entry = subscribers.add(params);
+      broadcastRelay.open();
       if (!ws) connect();
       else if (entry.first && status === 'connected') {
         const channel = subscribers.channels().find(channel => channel.resource === entry.resource);
@@ -215,7 +268,21 @@ export function createWebSocketLiveProvider(options: WebSocketLiveProviderOption
         if (subscribers.empty) disconnect();
       };
     },
+    publish(event) {
+      const checked = snapshotLiveEvent(event);
+      if (!checked) throw new TypeError('Invalid live event');
+      if (ws && status === 'connected') {
+        if (send(ws, checked)) {
+          broadcastRelay.post(checked);
+        } else {
+          offlineQueue.enqueue(checked);
+        }
+        return;
+      }
+      offlineQueue.enqueue(checked);
+    },
     disconnect,
     getStatus: () => status,
+    getOfflineQueueSize: () => offlineQueue.size,
   };
 }

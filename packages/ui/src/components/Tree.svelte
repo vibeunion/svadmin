@@ -583,7 +583,7 @@
         <button
           type="button"
           class="svadmin-tree__switcher"
-          aria-label={`${expanded.has(node.id) ? 'Collapse' : 'Expand'} ${node.label}`}
+          aria-label={`${expanded.has(node.id) ? componentText(i18n, activeLocale, 'tree.collapse', config.localeMessages) : componentText(i18n, activeLocale, 'tree.expand', config.localeMessages)} ${node.label}`}
           tabindex="-1"
           disabled={disabled || node.disabled}
           onclick={(event) => { event.stopPropagation(); void toggleExpand(node); }}

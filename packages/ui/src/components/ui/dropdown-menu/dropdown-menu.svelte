@@ -24,6 +24,7 @@
 	let closeTimer: ReturnType<typeof setTimeout> | null = null;
 	// 溢出菜单可以挂到 body。点击判断必须把这块节点算进去，否则捕获阶段会先把菜单卸掉。
 	const contentBridge: { node: HTMLElement | null } = { node: null };
+	const subContentNodes = new Set<HTMLElement>();
 
 	function cancelClose() {
 		if (closeTimer) {
@@ -51,11 +52,22 @@
 		const target = e.target;
 		if (!(target instanceof Node)) return;
 		if (ref?.contains(target) || contentBridge.node?.contains(target)) return;
+		for (const subNode of subContentNodes) {
+			if (subNode.contains(target)) return;
+		}
 		setOpen(false);
 	}
 
 	setContext("svadmin-dropdown-open", () => open);
 	setContext("svadmin-dropdown-content", contentBridge);
+	setContext("svadmin-dropdown-sub-nodes", {
+		register(node: HTMLElement) {
+			subContentNodes.add(node);
+			return () => {
+				subContentNodes.delete(node);
+			};
+		},
+	});
 	setContext("svadmin-dropdown-root", () => ref);
 	setContext("svadmin-dropdown-trigger-mode", () => trigger);
 	setContext("svadmin-dropdown-set-open", setOpen);

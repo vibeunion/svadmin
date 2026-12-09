@@ -57,8 +57,9 @@ describe('VirtualTreeSelect Component', () => {
 
     await fireEvent.click(triggerBtn);
 
-    expect(container.textContent).toContain('Headquarters');
-    expect(container.textContent).toContain('Sales Division');
+    // 下拉内容通过 Popover portal 渲染到 body，而非组件容器内
+    expect(document.body.textContent).toContain('Headquarters');
+    expect(document.body.textContent).toContain('Sales Division');
   });
 
   it('selects single node and triggers onchange', async () => {
@@ -74,7 +75,7 @@ describe('VirtualTreeSelect Component', () => {
     if (!triggerBtn) throw new Error('Trigger button not found');
     await fireEvent.click(triggerBtn);
 
-    const nodeItem = Array.from(container.querySelectorAll('[role="button"]')).find((el) =>
+    const nodeItem = Array.from(document.body.querySelectorAll('[role="treeitem"], [role="button"]')).find((el) =>
       el.textContent?.includes('Sales Division')
     );
     expect(nodeItem).toBeDefined();

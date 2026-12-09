@@ -18,20 +18,67 @@ function renderResourceFormErrorBanner(): string {
   {/if}`;
 }
 
-function renderHiddenDraftInputs(): string {
-  return `{#each draftFields as key (key)}
-      {#each serializeEntry(draftValues[key]) as val, idx (\`\${key}-\${idx}\`)}
-        <input type="hidden" name={key} value={val} />
-      {/each}
+function renderProgressiveDraftInputs(): string {
+  return `{#each formFieldDefs as field (field.key)}
+      {#if field.type === 'file' || field.type === 'image' || field.type === 'images'}
+        <input
+          type="file"
+          name={field.key}
+          multiple={field.type === 'images'}
+          accept={field.accept}
+          class="sr-only"
+          tabindex={-1}
+          aria-hidden="true"
+        />
+      {:else}
+        {#each serializeEntry(draftValues[field.key]) as val, idx (\`\${field.key}-\${idx}\`)}
+          <input type="hidden" name={field.key} value={val} />
+        {/each}
+      {/if}
     {/each}`;
 }
 
-function renderSerializeEntryHelper(): string {
+function renderFormDataHelpers(): string {
   return `  function serializeEntry(value: unknown): string[] {
     if (value === undefined || value === null) return [];
-    if (Array.isArray(value)) return value.map((item) => String(item));
+    if (typeof Blob !== 'undefined' && value instanceof Blob) return [];
+    if (Array.isArray(value)) {
+      return value
+        .filter((item) => !(typeof Blob !== 'undefined' && item instanceof Blob))
+        .map((item) => (typeof item === 'object' && item !== null ? JSON.stringify(item) : String(item)));
+    }
     if (typeof value === 'object') return [JSON.stringify(value)];
     return [String(value)];
+  }
+
+  function syncDraftToFormData(formData: FormData, values: Record<string, unknown>): void {
+    const serialized = serializeFormActionPayload(values);
+    if (serialized instanceof FormData) {
+      for (const key of new Set(serialized.keys())) {
+        formData.delete(key);
+        for (const entry of serialized.getAll(key)) {
+          formData.append(key, entry);
+        }
+      }
+      return;
+    }
+    for (const [key, value] of Object.entries(values)) {
+      if (value === undefined || value === null) continue;
+      formData.delete(key);
+      if (typeof Blob !== 'undefined' && value instanceof Blob) {
+        formData.append(key, value);
+      } else if (Array.isArray(value)) {
+        for (const item of value) {
+          if (typeof Blob !== 'undefined' && item instanceof Blob) {
+            formData.append(key, item);
+          } else if (item !== undefined && item !== null) {
+            formData.append(key, typeof item === 'object' ? JSON.stringify(item) : String(item));
+          }
+        }
+      } else {
+        formData.append(key, typeof value === 'object' ? JSON.stringify(value) : String(value));
+      }
+    }
   }`;
 }
 
@@ -194,6 +241,7 @@ export const actions: Actions = {
   import { applyAction, enhance } from '$app/forms';
   import { goto, invalidateAll } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import { createFormActionBridge, serializeFormActionPayload } from '@svadmin/sveltekit';
   import { AutoForm, Button, PageHeader } from '@svadmin/ui';
   import { resources } from '../../../../resources';
 
@@ -215,14 +263,20 @@ export const actions: Actions = {
 
   const resource = $derived(resources.find((entry) => entry.name === data.resourceName));
   const primaryKey = $derived(resource?.primaryKey ?? 'id');
-  const draftFields = $derived(
-    resource?.fields
-      .filter((f) => f.key !== primaryKey && f.showInForm !== false && f.showInCreate !== false)
-      .map((f) => f.key) ?? [],
+  const formFieldDefs = $derived(
+    resource?.fields.filter((f) => f.key !== primaryKey && f.showInForm !== false && f.showInCreate !== false) ?? [],
+  );
+  const draftFields = $derived(formFieldDefs.map((f) => f.key));
+  const hasFileFields = $derived(
+    formFieldDefs.some((f) => f.type === 'file' || f.type === 'image' || f.type === 'images'),
   );
   let draftValues = $state<Record<string, unknown>>({});
   let submitting = $state(false);
   let autoFormRef = $state<{ restoreDraft?: (candidate: Record<string, unknown>) => boolean }>();
+  const actionBridge = createFormActionBridge({
+    resource: () => data.resourceName,
+    action: 'create',
+  });
 
   $effect(() => {
     if (form?.success === false && form.values && autoFormRef?.restoreDraft) {
@@ -230,7 +284,7 @@ export const actions: Actions = {
     }
   });
 
-${renderSerializeEntryHelper()}
+${renderFormDataHelpers()}
 
   const fieldErrorList = $derived(Object.entries(form?.fieldErrors ?? {}));
   const listHref = $derived(
@@ -260,9 +314,12 @@ ${renderSerializeEntryHelper()}
 
   <form
     method="POST"
+    enctype={hasFileFields ? 'multipart/form-data' : undefined}
     class="flex max-w-4xl items-center gap-3"
-    use:enhance={() => {
+    use:enhance={({ formData }) => {
       submitting = true;
+      syncDraftToFormData(formData, draftValues);
+      actionBridge.prepare?.(formData, draftValues);
       return async ({ result }) => {
         submitting = false;
         if (result.type === 'success') {
@@ -274,7 +331,7 @@ ${renderSerializeEntryHelper()}
       };
     }}
   >
-    ${renderHiddenDraftInputs()}
+    ${renderProgressiveDraftInputs()}
     <Button type="submit" disabled={submitting}>
       {submitting ? 'Saving...' : 'Create'}
     </Button>
@@ -392,6 +449,7 @@ export const actions: Actions = {
   import { applyAction, enhance } from '$app/forms';
   import { goto, invalidateAll } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import { createFormActionBridge, serializeFormActionPayload } from '@svadmin/sveltekit';
   import { AutoForm, Button, PageHeader } from '@svadmin/ui';
   import { resources } from '../../../../../resources';
 
@@ -413,15 +471,21 @@ export const actions: Actions = {
 
   const resource = $derived(resources.find((entry) => entry.name === data.resourceName));
   const primaryKey = $derived(resource?.primaryKey ?? 'id');
-  const draftFields = $derived(
-    resource?.fields
-      .filter((f) => f.key !== primaryKey && f.showInForm !== false && f.showInEdit !== false)
-      .map((f) => f.key) ?? [],
+  const formFieldDefs = $derived(
+    resource?.fields.filter((f) => f.key !== primaryKey && f.showInForm !== false && f.showInEdit !== false) ?? [],
+  );
+  const draftFields = $derived(formFieldDefs.map((f) => f.key));
+  const hasFileFields = $derived(
+    formFieldDefs.some((f) => f.type === 'file' || f.type === 'image' || f.type === 'images'),
   );
   let draftValues = $state<Record<string, unknown>>({});
   let submitting = $state(false);
   let deleting = $state(false);
   let autoFormRef = $state<{ restoreDraft?: (candidate: Record<string, unknown>) => boolean }>();
+  const actionBridge = createFormActionBridge({
+    resource: () => data.resourceName,
+    action: 'update',
+  });
 
   $effect(() => {
     if (form?.success === false && form.values && autoFormRef?.restoreDraft) {
@@ -429,7 +493,7 @@ export const actions: Actions = {
     }
   });
 
-${renderSerializeEntryHelper()}
+${renderFormDataHelpers()}
 
   const fieldErrorList = $derived(Object.entries(form?.fieldErrors ?? {}));
   const listHref = $derived(
@@ -496,9 +560,12 @@ ${renderSerializeEntryHelper()}
   <form
     method="POST"
     action="?/update"
+    enctype={hasFileFields ? 'multipart/form-data' : undefined}
     class="flex max-w-4xl items-center gap-3"
-    use:enhance={() => {
+    use:enhance={({ formData }) => {
       submitting = true;
+      syncDraftToFormData(formData, draftValues);
+      actionBridge.prepare?.(formData, draftValues);
       return async ({ result }) => {
         submitting = false;
         if (result.type === 'success') {
@@ -510,7 +577,7 @@ ${renderSerializeEntryHelper()}
       };
     }}
   >
-    ${renderHiddenDraftInputs()}
+    ${renderProgressiveDraftInputs()}
     <Button type="submit" disabled={submitting}>
       {submitting ? 'Saving...' : 'Save'}
     </Button>

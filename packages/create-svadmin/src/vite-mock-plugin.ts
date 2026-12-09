@@ -6,7 +6,9 @@ import { pathToFileURL } from 'node:url';
 import { synthesizeFieldValue, type MockFakerField } from './mock-faker';
 import {
   buildCompiledMockRoute,
+  dispatchNestedRestRoute,
   matchCustomMockRoute,
+  nextMockRecordId,
   parseRoutesFromExport,
   wrapMockResponse,
   type CustomMockHandler,
@@ -244,7 +246,7 @@ export function executeMockGraphql(
     return { errors: [{ message: 'Unable to resolve mock GraphQL field' }] };
   }
   if (verb === 'create') {
-    const created = { id: rows.length + 1, ...vars };
+    const created = { id: nextMockRecordId(rows), ...vars };
     rows.unshift(created);
     return { data: { [fieldKey]: created } };
   }
@@ -584,6 +586,21 @@ function createMockMiddlewareWithStore(
       return;
     }
 
+    if (await dispatchNestedRestRoute({
+      schemaStore,
+      subPath,
+      method,
+      pathname: url.pathname,
+      searchParams: url.searchParams,
+      req,
+      res,
+      readJsonBody,
+      queryListRows,
+      sendPayload,
+    })) {
+      return;
+    }
+
     const [resourceName, idSegment] = subPath.split('/');
     const rows = resourceName ? schemaStore.get(resourceName) : undefined;
     if (!rows) {
@@ -608,7 +625,7 @@ function createMockMiddlewareWithStore(
     }
     if (method === 'POST') {
       const body = await readJsonBody(req);
-      const created = { id: rows.length + 1, ...body };
+      const created = { id: nextMockRecordId(rows), ...body };
       rows.unshift(created);
       sendPayload(res, 201, method, url.pathname, created);
       return;
@@ -668,7 +685,7 @@ export interface ViteMockDevServerLike {
     on?: (event: 'add' | 'change' | 'unlink' | 'unlinkDir', listener: (filePath: string) => void) => void;
   };
   ws?: {
-    send?: (payload: { type: string; path?: string }) => void;
+    send?: (payload: { type: string; event?: string; data?: unknown; path?: string }) => void;
   };
 }
 
@@ -710,7 +727,11 @@ export function createMockPlugin(options: ViteMockPluginOptions = {}) {
     const resolved = path.resolve(changedPath);
     if (resolved === resolvedSchemaPath) {
       reloadSchema();
-      server?.ws?.send?.({ type: 'full-reload' });
+      server?.ws?.send?.({
+        type: 'custom',
+        event: 'svadmin:mock-updated',
+        data: { file: resolved, event },
+      });
       return true;
     }
     if (resolved === resolvedMockDir || resolved.startsWith(mockDirPrefix)) {
@@ -726,7 +747,11 @@ export function createMockPlugin(options: ViteMockPluginOptions = {}) {
           ssrLoadModule ? { ssrLoadModule } : {},
         );
       }
-      server?.ws?.send?.({ type: 'full-reload' });
+      server?.ws?.send?.({
+        type: 'custom',
+        event: 'svadmin:mock-updated',
+        data: { file: resolved, event },
+      });
       return true;
     }
     return false;

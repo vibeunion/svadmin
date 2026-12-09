@@ -7,6 +7,7 @@
   import ChartDataTable from './ChartDataTable.svelte';
   import { CHART_PALETTE } from './chart-utils.js';
   import { getChartConfigResolver, resolveChartSeriesColor, type ChartConfig } from './chart-config.js';
+  import { observeChartRtl, type ChartDir } from './chart-core-helpers.js';
   import { chartMessages } from './chart-i18n.js';
   import type { SunburstNode } from './sunburst.js';
 
@@ -26,6 +27,7 @@
     emptyText?: string;
     onretry?: () => void;
     locale?: string;
+    dir?: ChartDir;
     format?: (value: number) => string;
     class?: string;
     onselect?: (node: SunburstNode) => void;
@@ -47,6 +49,7 @@
     emptyText,
     onretry,
     locale,
+    dir,
     format = (value: number) => value.toLocaleString(),
     class: className = '',
     onselect,
@@ -57,6 +60,8 @@
   const msg = $derived(chartMessages(locale));
   let host = $state<HTMLDivElement | null>(null);
   let width = $state(untrack(() => initialWidth));
+  let isRtl = $state(false);
+  let tableOpen = $state(false);
   let drillPath = $state<string[]>([]);
   let hoveredNode = $state<{ name: string; value: number; color: string } | null>(null);
   const size = $derived(Math.min(width, height));
@@ -145,23 +150,31 @@
   }
 
   onMount(() => {
-    if (!host || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry && entry.contentRect.width > 0) width = entry.contentRect.width;
+    if (!host) return;
+    const stopRtl = observeChartRtl(host, () => dir, (nextRtl) => {
+      isRtl = nextRtl;
     });
-    observer.observe(host);
-    return () => observer.disconnect();
+    const observer = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(([entry]) => {
+          if (entry && entry.contentRect.width > 0) width = entry.contentRect.width;
+        })
+      : null;
+    observer?.observe(host);
+    return () => {
+      stopRtl();
+      observer?.disconnect();
+    };
   });
 
   const exportColumns = $derived([msg.category, msg.value]);
   const exportRows = $derived(nodes.map((node) => [node.data.name, node.value ?? 0]));
 </script>
 
-<div bind:this={host} class="relative space-y-1.5 {className}" style={`width:100%;min-height:${height}px`} data-svadmin-component="SunburstChart">
+<div bind:this={host} class="relative space-y-1.5 {className}" style={`width:100%;min-height:${height}px`} data-svadmin-component="SunburstChart" data-rtl={isRtl ? 'true' : undefined} {dir}>
   {#if loading || error || (root.value ?? 0) === 0}
     <ChartStatusState {loading} {error} empty={(root.value ?? 0) === 0} {emptyText} {onretry} {locale} {height} />
   {:else}
-    {#if breadcrumbs.length > 1 || showExport}
+    {#if breadcrumbs.length > 1 || showExport || showDataTable}
       <div class="mb-1 flex flex-wrap items-center justify-between gap-2 text-xs">
         {#if breadcrumbs.length > 1}
           <nav class="flex flex-wrap items-center gap-1" aria-label="Sunburst breadcrumb" data-sunburst-breadcrumb>
@@ -189,11 +202,14 @@
         {:else}
           <span></span>
         {/if}
-        {#if showExport}
-          <ChartExportToolbar container={host} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+        {#if showExport || showDataTable}
+          <ChartExportToolbar container={host} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} showExportButtons={showExport} showDataTableToggle={showDataTable} dataTableOpen={tableOpen} onToggleDataTable={(next) => { tableOpen = next; }} />
         {/if}
       </div>
     {/if}
+    {#if tableOpen}
+      <ChartDataTable columns={exportColumns} rows={exportRows} {locale} visible={true} />
+    {:else}
     <svg viewBox={`0 0 ${size} ${size}`} width="100%" height={height} role="img" aria-label="Sunburst chart">
       {#each nodes as node, idx (nodeKey(node, idx))}
         {@const mid = (node.x0 + node.x1) / 2}
@@ -258,7 +274,7 @@
       <text x={size / 2} y={size / 2 - 4} text-anchor="middle" fill="var(--foreground)" font-size="14" font-weight="700" pointer-events="none">
         {root.data.name}
       </text>
-      <text x={size / 2} y={size / 2 + 12} text-anchor="middle" fill="var(--muted-foreground)" font-size="10" pointer-events="none">
+      <text x={size / 2} y={size / 2 + 12} text-anchor="middle" fill="var(--muted-foreground)" font-size="10" class="tabular-nums" pointer-events="none">
         {format(root.value ?? 0)}
       </text>
     </svg>
@@ -274,6 +290,7 @@
     {/if}
     {#if showDataTable || showExport}
       <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
+    {/if}
     {/if}
   {/if}
 </div>

@@ -11,14 +11,16 @@
   } from 'echarts/core';
   import { cn } from '../components/chart-utils.js';
   import { chartMessages } from '../components/chart-i18n.js';
-  import type { ChartDir } from '../components/chart-core-helpers.js';
+  import { observeChartRtl, type ChartDir } from '../components/chart-core-helpers.js';
   import ChartStatusState from '../components/ChartStatusState.svelte';
   import ChartDataTable from '../components/ChartDataTable.svelte';
   import ChartExportToolbar from '../components/ChartExportToolbar.svelte';
   import {
     ensureEChartsModulesRegistered,
     ensureExtendedEChartsRegistered,
+    optionNeedsBuiltinGeoMaps,
     optionNeedsExtendedRegistration,
+    registerBuiltinGeoMaps,
     renderEChartToSVGString,
     type EChartsModulesInput,
     type EChartsNamespaceLike,
@@ -26,8 +28,17 @@
   import {
     createSvadminEChartsTheme,
     registerSvadminEChartsTheme,
+    resolveEChartsColorMode,
     resolveSvadminEChartsTokens,
   } from './svadmin-echarts-theme.js';
+  import {
+    applyRtlToEChartsOption,
+    captureReinitState,
+    mergePreservedReinitState,
+    parseSsrSvgTree,
+    type ReinitPreservedState,
+    type SsrSvgNode,
+  } from './echarts-state-helpers.js';
 
   export interface EChartTableFallback {
     caption?: string | undefined;
@@ -67,9 +78,12 @@
     class?: string | undefined;
     onChartReady?: ((instance: EChartsType) => void) | undefined;
     onClick?: ((params: ECElementEvent) => void) | undefined;
+    onDblClick?: ((params: ECElementEvent) => void) | undefined;
+    onContextMenu?: ((params: ECElementEvent) => void) | undefined;
     onLegendSelectChanged?: EChartEventHandler | undefined;
     onDataZoom?: EChartEventHandler | undefined;
     onBrushSelected?: EChartEventHandler | undefined;
+    onRestore?: EChartEventHandler | undefined;
     events?: Record<string, EChartEventHandler> | undefined;
   }
 
@@ -103,9 +117,12 @@
     class: className = '',
     onChartReady,
     onClick,
+    onDblClick,
+    onContextMenu,
     onLegendSelectChanged,
     onDataZoom,
     onBrushSelected,
+    onRestore,
     events,
   }: Props = $props();
 
@@ -114,11 +131,15 @@
   let chartInstance = $state.raw<EChartsType | null>(null);
   let reinitVersion = $state(0);
   let tableOpen = $state(false);
+  let observedRtl = $state(false);
+  const isRtl = $derived(dir === 'rtl' ? true : dir === 'ltr' ? false : observedRtl);
 
-  interface ReinitPreservedState {
-    legendSelected?: Record<string, boolean> | undefined;
-    dataZoom?: Array<Record<string, unknown>> | undefined;
-  }
+  $effect(() => {
+    if (!wrapperEl) return;
+    return observeChartRtl(wrapperEl, () => dir, (next) => {
+      observedRtl = next;
+    });
+  });
 
   // 非响应式标记，用于精准跳过初始化同一轮的重复同步，同时在 mock 复用同一实例引用时也不失配
   let initializedOptionSnapshot: { chart: EChartsType; option: EChartsCoreOption } | null = null;
@@ -126,6 +147,7 @@
   let initializedThemeSnapshot: { chart: EChartsType; theme: string | Record<string, unknown> | undefined } | null = null;
   let trackedLegendSelected: Record<string, boolean> | null = null;
   let trackedDataZoom: Array<Record<string, unknown>> | null = null;
+  let trackedBrushAreas: unknown[] | null = null;
   let pendingReinitState: ReinitPreservedState | null = null;
 
   const msg = $derived(chartMessages(locale));
@@ -136,7 +158,26 @@
   const isBlockedState = $derived(Boolean(error) || empty);
   const activeRenderer = $derived(renderer);
   const activeEChartsInstance = $derived(echartsInstance);
-  const activeOption = $derived(option);
+  const activeOption = $derived(applyRtlToEChartsOption(option, isRtl));
+  const ssrSvgTree = $derived.by(() => {
+    if (typeof window !== 'undefined' || isBlockedState || loading) return null;
+    try {
+      const initW = Number(initOptions?.width);
+      const initH = Number(initOptions?.height);
+      const markup = renderEChartToSVGString({
+        option: activeOption,
+        width: Number.isFinite(initW) && initW > 0 ? initW : 600,
+        height: Number.isFinite(initH) && initH > 0 ? initH : numericHeight,
+        theme: activeTheme,
+        mode: resolveEChartsColorMode(),
+        echartsModules,
+        echartsInstance: activeEChartsInstance,
+      });
+      return parseSsrSvgTree(markup);
+    } catch {
+      return null;
+    }
+  });
   const activeTheme = $derived(theme);
   const activeLoading = $derived(loading);
   const activeNotMerge = $derived(notMerge);
@@ -212,6 +253,7 @@
       width: w,
       height: h,
       theme: activeTheme,
+      mode: resolveEChartsColorMode(),
       echartsModules,
       echartsInstance: activeEChartsInstance,
     });
@@ -225,6 +267,12 @@
     opts?: Parameters<EChartsType['getDataURL']>[0],
   ): string | undefined {
     return chartInstance?.getDataURL(opts);
+  }
+
+  export function dispatchAction(
+    payload: Parameters<EChartsType['dispatchAction']>[0],
+  ): void {
+    chartInstance?.dispatchAction(payload);
   }
 
   function applyLoadingState(chart: EChartsType, isLoading: boolean): void {
@@ -254,69 +302,15 @@
   }
 
   function captureStateBeforeReinit(chart: EChartsType): void {
-    const maybeGetOption = (chart as unknown as { getOption?: () => Record<string, unknown> }).getOption;
-    let legendSelected = trackedLegendSelected ?? undefined;
-    let dataZoom = trackedDataZoom ?? undefined;
-    if (typeof maybeGetOption === 'function') {
-      const current = maybeGetOption.call(chart);
-      const rawLegend = Array.isArray(current?.['legend']) ? current['legend'][0] : current?.['legend'];
-      if (rawLegend && typeof rawLegend === 'object' && 'selected' in rawLegend) {
-        const sel = (rawLegend as { selected?: Record<string, boolean> }).selected;
-        if (sel && typeof sel === 'object') legendSelected = { ...sel };
-      }
-      const rawZoom = current?.['dataZoom'];
-      if (Array.isArray(rawZoom) && rawZoom.length > 0) {
-        dataZoom = rawZoom.map((item) => {
-          const rec = (item ?? {}) as Record<string, unknown>;
-          return {
-            ...(rec['start'] !== undefined ? { start: rec['start'] } : {}),
-            ...(rec['end'] !== undefined ? { end: rec['end'] } : {}),
-            ...(rec['startValue'] !== undefined ? { startValue: rec['startValue'] } : {}),
-            ...(rec['endValue'] !== undefined ? { endValue: rec['endValue'] } : {}),
-          };
-        });
-      }
+    const captured = captureReinitState(
+      chart,
+      trackedLegendSelected,
+      trackedDataZoom,
+      trackedBrushAreas,
+    );
+    if (captured) {
+      pendingReinitState = captured;
     }
-    if (legendSelected || dataZoom) {
-      pendingReinitState = { legendSelected, dataZoom };
-    }
-  }
-
-  function mergePreservedState(
-    baseOption: EChartsCoreOption,
-    preserved: ReinitPreservedState | null,
-  ): EChartsCoreOption {
-    if (!preserved) return baseOption;
-    const next: Record<string, unknown> = { ...(baseOption as Record<string, unknown>) };
-    if (preserved.legendSelected) {
-      const baseLegend = next['legend'];
-      if (Array.isArray(baseLegend)) {
-        next['legend'] = baseLegend.map((item, idx) =>
-          idx === 0 && item && typeof item === 'object'
-            ? { ...(item as Record<string, unknown>), selected: preserved.legendSelected }
-            : item,
-        );
-      } else if (baseLegend && typeof baseLegend === 'object') {
-        next['legend'] = { ...(baseLegend as Record<string, unknown>), selected: preserved.legendSelected };
-      } else {
-        next['legend'] = { selected: preserved.legendSelected };
-      }
-    }
-    if (preserved.dataZoom && preserved.dataZoom.length > 0) {
-      const baseZoom = next['dataZoom'];
-      if (Array.isArray(baseZoom)) {
-        next['dataZoom'] = baseZoom.map((item, idx) => ({
-          ...(item as Record<string, unknown>),
-          ...(preserved.dataZoom?.[idx] ?? {}),
-        }));
-      } else if (baseZoom && typeof baseZoom === 'object') {
-        next['dataZoom'] = {
-          ...(baseZoom as Record<string, unknown>),
-          ...(preserved.dataZoom[0] ?? {}),
-        };
-      }
-    }
-    return next as EChartsCoreOption;
   }
 
   function applyGroupConnect(chart: EChartsType, groupId: string | undefined, customNs?: EChartsNamespaceLike): void {
@@ -351,9 +345,12 @@
       Boolean(customNs && !customNs.use),
     );
 
-    const initialOption = untrack(() => option);
+    const initialOption = untrack(() => activeOption);
     if (!modules && optionNeedsExtendedRegistration(initialOption) && (!customNs || customNs.use)) {
       ensureExtendedEChartsRegistered(customNs?.use);
+    }
+    if (optionNeedsBuiltinGeoMaps(initialOption) && (!customNs || customNs.registerMap)) {
+      registerBuiltinGeoMaps(customNs?.registerMap);
     }
 
     if (initialTheme === 'svadmin') {
@@ -365,7 +362,8 @@
       renderer: currentRenderer,
     });
 
-    const restoredOption = mergePreservedState(initialOption, pendingReinitState);
+    const preservedState = pendingReinitState;
+    const restoredOption = mergePreservedReinitState(initialOption, preservedState);
     pendingReinitState = null;
     const initialNotMerge = untrack(() => notMerge);
     const initialLazyUpdate = untrack(() => lazyUpdate);
@@ -378,6 +376,12 @@
 
     const handleClick = (params: ECElementEvent) => {
       onClick?.(params);
+    };
+    const handleDblClick = (params: ECElementEvent) => {
+      onDblClick?.(params);
+    };
+    const handleContextMenu = (params: ECElementEvent) => {
+      onContextMenu?.(params);
     };
     const handleLegend = (params: unknown) => {
       const sel = (params as { selected?: Record<string, boolean> } | undefined)?.selected;
@@ -414,13 +418,26 @@
       onDataZoom?.(params);
     };
     const handleBrush = (params: unknown) => {
+      const bp = params as { batch?: Array<{ areas?: unknown[] }>; areas?: unknown[] } | undefined;
+      const areas = bp?.batch?.[0]?.areas ?? bp?.areas;
+      if (Array.isArray(areas)) {
+        trackedBrushAreas = [...areas];
+      }
       onBrushSelected?.(params);
+    };
+    const handleRestore = (params: unknown) => {
+      trackedBrushAreas = null;
+      trackedDataZoom = null;
+      onRestore?.(params);
     };
 
     chart.on('click', handleClick);
+    chart.on('dblclick', handleDblClick);
+    chart.on('contextmenu', handleContextMenu);
     chart.on('legendselectchanged', handleLegend);
     chart.on('datazoom', handleDataZoom);
     chart.on('brushselected', handleBrush);
+    chart.on('restore', handleRestore);
 
     applyGroupConnect(chart, untrack(() => group), customNs);
 
@@ -428,6 +445,13 @@
       notMerge: initialNotMerge,
       lazyUpdate: initialLazyUpdate,
     });
+    if (
+      preservedState?.brushAreas &&
+      preservedState.brushAreas.length > 0 &&
+      typeof (chart as unknown as { dispatchAction?: unknown }).dispatchAction === 'function'
+    ) {
+      chart.dispatchAction({ type: 'brush', areas: preservedState.brushAreas });
+    }
     applyLoadingState(chart, initialLoading);
     untrack(() => onChartReady?.(chart));
 
@@ -471,9 +495,12 @@
       themeObserver?.disconnect();
       mediaQuery?.removeEventListener?.('change', syncAutoTheme);
       chart.off('click', handleClick);
+      chart.off('dblclick', handleDblClick);
+      chart.off('contextmenu', handleContextMenu);
       chart.off('legendselectchanged', handleLegend);
       chart.off('datazoom', handleDataZoom);
       chart.off('brushselected', handleBrush);
+      chart.off('restore', handleRestore);
       chart.dispose();
       if (chartInstance === chart) {
         chartInstance = null;
@@ -531,6 +558,9 @@
     if (!modules && optionNeedsExtendedRegistration(currentOption) && (!customNs || customNs.use)) {
       ensureExtendedEChartsRegistered(customNs?.use);
     }
+    if (optionNeedsBuiltinGeoMaps(currentOption) && (!customNs || customNs.registerMap)) {
+      registerBuiltinGeoMaps(customNs?.registerMap);
+    }
     chart.setOption(currentOption, { notMerge: currentNotMerge, lazyUpdate: currentLazyUpdate });
   });
 
@@ -586,6 +616,15 @@
   });
 </script>
 
+{#snippet renderSsrSvgNode(node: SsrSvgNode)}
+  <svelte:element this={node.tag} {...node.attrs}>
+    {#if node.text}{node.text}{/if}
+    {#each node.children as child, idx (child.tag + '-' + idx)}
+      {@render renderSsrSvgNode(child)}
+    {/each}
+  </svelte:element>
+{/snippet}
+
 <div
   bind:this={wrapperEl}
   class={cn(
@@ -628,6 +667,7 @@
             columns={resolvedTableFallback?.columns ?? []}
             rows={resolvedTableFallback?.rows ?? []}
             {locale}
+            showExportButtons={showExport}
             showDataTableToggle={showDataTable}
             dataTableOpen={tableOpen}
             onToggleDataTable={(next) => { tableOpen = next; }}
@@ -668,7 +708,15 @@
       style:height={hasHeaderChrome ? resolvedHeight : undefined}
       role="img"
       aria-label={resolvedAriaLabel}
-    ></div>
+    >
+      {#if ssrSvgTree}
+        <svg {...ssrSvgTree.attrs}>
+          {#each ssrSvgTree.children as child, idx (child.tag + '-' + idx)}
+            {@render renderSsrSvgNode(child)}
+          {/each}
+        </svg>
+      {/if}
+    </div>
     {#if loading}
       {#if !chartInstance}
         <div class="relative z-10 w-full">

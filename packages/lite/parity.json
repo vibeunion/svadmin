@@ -1,17 +1,17 @@
 {
-  "timestamp": "2026-12-09T06:41:17.914Z",
-  "totalComponents": 640,
+  "timestamp": "2026-12-09T08:56:19.092Z",
+  "totalComponents": 645,
   "adaptedCount": 264,
-  "fallbackCount": 325,
-  "spaOnlyCount": 51,
+  "fallbackCount": 327,
+  "spaOnlyCount": 54,
   "missingCount": 0,
   "overallCoveragePercentage": 100,
-  "exactPercentage": 41.3,
-  "fallbackPercentage": 50.8,
-  "behaviorVerifiedCount": 547,
-  "behaviorVerifiedPercentage": 85.5,
-  "behaviorAssertedCount": 547,
-  "behaviorAssertedPercentage": 85.5,
+  "exactPercentage": 40.9,
+  "fallbackPercentage": 50.7,
+  "behaviorVerifiedCount": 548,
+  "behaviorVerifiedPercentage": 85,
+  "behaviorAssertedCount": 548,
+  "behaviorAssertedPercentage": 85,
   "categories": {
     "pages": {
       "category": "pages",
@@ -28,27 +28,27 @@
     },
     "advanced": {
       "category": "advanced",
-      "total": 207,
+      "total": 208,
       "adapted": 45,
-      "fallback": 126,
+      "fallback": 127,
       "spaOnly": 36,
       "missing": 0,
       "percentage": 100,
-      "exactRate": 21.7,
-      "fallbackRate": 60.9,
-      "behaviorVerified": 166,
-      "behaviorAsserted": 166
+      "exactRate": 21.6,
+      "fallbackRate": 61.1,
+      "behaviorVerified": 167,
+      "behaviorAsserted": 167
     },
     "widgets": {
       "category": "widgets",
-      "total": 120,
+      "total": 124,
       "adapted": 39,
-      "fallback": 74,
-      "spaOnly": 7,
+      "fallback": 75,
+      "spaOnly": 10,
       "missing": 0,
       "percentage": 100,
-      "exactRate": 32.5,
-      "fallbackRate": 61.7,
+      "exactRate": 31.5,
+      "fallbackRate": 60.5,
       "behaviorVerified": 102,
       "behaviorAsserted": 102
     },
@@ -5196,6 +5196,43 @@
       "category": "layout",
       "status": "fallback",
       "strategy": "SSR 使用静态跨应用导航链接；浮层应用面板由 SPA 承接"
+    },
+    {
+      "name": "PictorialBarChart",
+      "uiComponent": "charts/PictorialBarChart.svelte",
+      "liteComponent": "widgets/LiteBarChart.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "SSR 降级为柱状摘要表；象形符号 SVG 重复裁切渲染由 SPA 承接"
+    },
+    {
+      "name": "LayerScatterChart",
+      "uiComponent": "charts/layerchart/LayerScatterChart.svelte",
+      "category": "widgets",
+      "status": "spa_only",
+      "strategy": "免适配 (可选 LayerChart v2 散点图容器适配层)"
+    },
+    {
+      "name": "LayerRadarChart",
+      "uiComponent": "charts/layerchart/LayerRadarChart.svelte",
+      "category": "widgets",
+      "status": "spa_only",
+      "strategy": "免适配 (可选 LayerChart v2 雷达图容器适配层)"
+    },
+    {
+      "name": "LayerDualAxesChart",
+      "uiComponent": "charts/layerchart/LayerDualAxesChart.svelte",
+      "category": "widgets",
+      "status": "spa_only",
+      "strategy": "免适配 (可选 LayerChart v2 双轴图容器适配层)"
+    },
+    {
+      "name": "MicroApp",
+      "uiComponent": "MicroApp.svelte",
+      "liteComponent": "LiteMicroAppFrame.svelte",
+      "category": "advanced",
+      "status": "fallback",
+      "strategy": "SSR 降级为微应用宿主框；远程 HTML/ESM 沙箱挂载与生命周期卸载由 SPA 承接"
     }
   ]
 }

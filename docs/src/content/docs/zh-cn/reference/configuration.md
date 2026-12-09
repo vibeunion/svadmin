@@ -16,11 +16,26 @@ description: svadmin 完整配置参考
 | `identityGovernanceProvider` | `IdentityGovernanceProvider` | — | — |
 | `sessionProvider` | `SessionProvider` | — | — |
 | `credentialProvider` | `CredentialProvider` | — | — |
+| `liveProvider` | `LiveProvider` | — | — |
+| `chatProvider` | `ChatProvider` | — | — |
+| `agentProvider` | `AgentProvider` | — | — |
+| `taskProvider` | `TaskProvider` | — | — |
+| `tenantAdapter` | `TenantAdapter` | — | — |
 | `resources` | `ResourceDefinition[]` | ✅ | — |
 | `routerProvider` | `RouterProvider` | — | Hash 路由 |
 | `title` | `string` | — | `'Admin'` |
 | `defaultTheme` | `'light' \| 'dark' \| 'system'` | — | `'system'` |
 | `themeConfig` | `ThemeConfig` | — | — |
+| `initialPreferences` | `Partial<UiPreferences>` | — | — |
+| `navigation` | `'side' \| 'top' \| 'mix'` | — | `'side'` |
+| `keepAliveTabs` | `boolean` | — | `true` |
+| `enableLockScreen` | `boolean` | — | `true` |
+| `getInitialState` | `() => Promise<Record<string, unknown>> \| Record<string, unknown>` | — | — |
+| `access` | `(initialState) => Record<string, boolean>` | — | — |
+| `menuLoader` | `(context) => Promise<MenuEntry[]> \| MenuEntry[]` | — | — |
+| `pageRoutes` | `Record<string, PageRouteEntry \| Snippet>` | — | — |
+| `isolateRouteErrors` | `boolean` | — | `true` |
+| `devtoolsEnabled` | `boolean` | — | `DEV` |
 
 顶层未传 `dataProvider` 时，`providerBundle.dataProvider` 可满足必填数据源。为便于渐进迁移，顶层 Provider 属性会覆盖 `providerBundle` 内同名字段。企业 Provider 按组件树隔离；缺失时，对应的内置设置操作保持不可用，不会使用演示数据伪造持久化。
 

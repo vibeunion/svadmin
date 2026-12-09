@@ -2,11 +2,15 @@ import { cleanup, render } from '@testing-library/svelte';
 import axe from 'axe-core';
 import type { Component } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
+import * as AppShellStories from './app-shell.stories.js';
 import * as ChartsAdvancedStories from './charts-advanced-showcase.stories.js';
 import * as ChartsEcosystemStories from './charts-ecosystem.stories.js';
+import * as DataNavigationStories from './data-navigation.stories.js';
 import * as DevToolsStories from './devtools.stories.js';
 import * as EnterpriseSuiteStories from './enterprise-suite-showcase.stories.js';
+import * as OverlaysFeedbackStories from './overlays-feedback.stories.js';
 import * as PrimitivesShowcaseStories from './primitives-showcase.stories.js';
+import * as ProDataStories from './pro-data.stories.js';
 import * as ProWorkflowStories from './pro-workflow-showcase.stories.js';
 
 afterEach(() => cleanup());
@@ -17,8 +21,12 @@ interface StoryDef {
 }
 
 const modules: Array<[string, Record<string, unknown>]> = [
+  ['App Shell', AppShellStories],
   ['Primitives Showcase', PrimitivesShowcaseStories],
+  ['Pro Data & Inline Editing', ProDataStories],
   ['Pro Workflow Showcase', ProWorkflowStories],
+  ['Overlays & Feedback', OverlaysFeedbackStories],
+  ['Data & Navigation', DataNavigationStories],
   ['Charts Ecosystem', ChartsEcosystemStories],
   ['Charts Advanced Showcase', ChartsAdvancedStories],
   ['Enterprise Suite Showcase', EnterpriseSuiteStories],
@@ -43,18 +51,7 @@ describe('R7-5 Storybook showcase play() & axe-core a11y suite', () => {
           setTimeout(resolve, 260);
         });
         const axeResults = await axe.run(
-          {
-            include: [view.container],
-            // Upstream component a11y defects outside R7-5 ownership (reported in wave summary)
-            exclude: [
-              'textarea[role="combobox"]',
-              '[data-svadmin-component="LayerChartLegend"]',
-              'svg[aria-label="Treemap chart"]',
-              'svg[aria-label="Sankey diagram"]',
-              '[data-svadmin-component="ApprovalChainBuilder"] [role="button"]',
-              '[data-svadmin-component="StepsForm"] .svadmin-progress',
-            ],
-          },
+          view.container,
           {
             rules: {
               // happy-dom lacks computed stylesheet colors and page-level landmarks

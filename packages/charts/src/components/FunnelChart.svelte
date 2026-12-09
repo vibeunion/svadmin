@@ -4,6 +4,7 @@
   import ChartExportToolbar from './ChartExportToolbar.svelte';
   import ChartDataTable from './ChartDataTable.svelte';
   import { getChartConfigResolver, resolveChartSeriesColor, resolveChartSeriesLabel, type ChartConfig } from './chart-config.js';
+  import { observeChartRtl, type ChartDir } from './chart-core-helpers.js';
   import { observeChartWidth } from './chart-utils.js';
   import { chartMessages, formatChartNumberLocale, formatChartPercentLocale } from './chart-i18n.js';
 
@@ -22,12 +23,14 @@
     showValue?: boolean;
     showTooltip?: boolean;
     showExport?: boolean;
+    showDataTable?: boolean;
     exportFilename?: string;
     loading?: boolean;
     error?: string | boolean | Error | null;
     emptyText?: string;
     onretry?: () => void;
     locale?: string;
+    dir?: ChartDir;
     onSelect?: (stage: Stage, index: number) => void;
     class?: string;
   }
@@ -41,12 +44,14 @@
     showValue = true,
     showTooltip = true,
     showExport = false,
+    showDataTable = false,
     exportFilename = 'funnel-chart',
     loading = false,
     error = null,
     emptyText,
     onretry,
     locale,
+    dir,
     onSelect,
     class: className = '',
   }: Props = $props();
@@ -56,14 +61,23 @@
   const msg = $derived(chartMessages(locale));
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(0);
+  let isRtl = $state(false);
+  let tableOpen = $state(false);
   let hoveredIndex = $state<number | null>(null);
   let pointerPos = $state<{ x: number; y: number }>({ x: 160, y: 20 });
 
   $effect(() => {
     if (!containerEl) return;
-    return observeChartWidth(containerEl, (nextWidth) => {
+    const stopWidth = observeChartWidth(containerEl, (nextWidth) => {
       measuredWidth = nextWidth;
     });
+    const stopRtl = observeChartRtl(containerEl, () => dir, (nextRtl) => {
+      isRtl = nextRtl;
+    });
+    return () => {
+      stopWidth();
+      stopRtl();
+    };
   });
 
   const renderWidth = $derived(measuredWidth > 0 ? Math.max(220, Math.min(measuredWidth, width)) : width);
@@ -85,15 +99,18 @@
   );
 </script>
 
-<div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-center {className}" data-svadmin-component="FunnelChart">
+<div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-center {className}" data-svadmin-component="FunnelChart" data-rtl={isRtl ? 'true' : undefined} {dir}>
   {#if loading || error || data.length === 0}
     <ChartStatusState {loading} {error} empty={data.length === 0} {emptyText} {onretry} {locale} height={stageHeight * 3} />
   {:else}
-    {#if showExport}
+    {#if showExport || showDataTable}
       <div class="mb-2 flex w-full justify-end">
-        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} showExportButtons={showExport} showDataTableToggle={showDataTable} dataTableOpen={tableOpen} onToggleDataTable={(next) => { tableOpen = next; }} />
       </div>
     {/if}
+    {#if tableOpen}
+      <ChartDataTable columns={exportColumns} rows={exportRows} {locale} visible={true} />
+    {:else}
     <svg
       viewBox="0 0 {renderWidth} {height}"
       width={renderWidth}
@@ -140,7 +157,7 @@
           {resolveChartSeriesLabel(config, stage.label, stage.label)}
         </text>
         {#if showValue}
-          <text x={renderWidth / 2} y={top + 37} text-anchor="middle" fill="var(--muted-foreground)" font-size="11" pointer-events="none">
+          <text x={renderWidth / 2} y={top + 37} text-anchor="middle" fill="var(--muted-foreground)" font-size="11" class="tabular-nums" pointer-events="none">
             {formatChartNumberLocale(stage.value, locale)} · {formatChartPercentLocale(total > 0 ? stage.value / total : 0, locale)}
           </text>
         {/if}
@@ -169,5 +186,6 @@
       />
     {/if}
     <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
+    {/if}
   {/if}
 </div>

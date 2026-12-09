@@ -3,13 +3,18 @@ import type { DataProvider, ResourceDefinition } from '@svadmin/core';
 import { HttpError } from '../../core/src/types';
 import { isActionFailure, isRedirect } from '@sveltejs/kit';
 import {
+  composeSvelteKitHandles,
+  createAdminLayoutServerLoad,
+  createFormActionBridge,
   createSvelteKitHandle,
   dehydrateAdminState,
   extractSvelteKitRequestContext,
   hydrateAdminState,
   injectHtmlPageAttributes,
   parseAcceptLanguage,
+  parseFormActionPayload,
   resolveSsrContext,
+  serializeFormActionPayload,
   type SvelteKitLocalsSvadmin,
 } from '../src/ssr';
 import {
@@ -108,11 +113,11 @@ describe('@svadmin/sveltekit SSR state dehydration/hydration & server helpers', 
     expect(dehydrated.session?.user?.['fn']).toBeUndefined();
     expect(dehydrated.session?.user?.['self']).toBeUndefined();
 
-    const cacheWrites: Array<{ key: readonly unknown[]; data: unknown }> = [];
+    const cacheWrites: Array<{ key: readonly unknown[]; data: unknown; opts?: { updatedAt?: number } }> = [];
     const hydrated = hydrateAdminState(dehydrated, {
       queryClient: {
-        setQueryData: (key, data) => {
-          cacheWrites.push({ key, data });
+        setQueryData: (key, data, opts) => {
+          cacheWrites.push({ key, data, ...(opts ? { opts } : {}) });
         },
       },
     });
@@ -124,6 +129,7 @@ describe('@svadmin/sveltekit SSR state dehydration/hydration & server helpers', 
     expect(hydrated.initialState).toEqual({ org: 'svadmin' });
     expect(cacheWrites).toHaveLength(1);
     expect(cacheWrites[0]?.key).toEqual(['posts', 'list']);
+    expect(cacheWrites[0]?.opts).toEqual({ updatedAt: 1700000000 });
   });
 
   test('extractSvelteKitRequestContext resolves session, locale, theme, and colorScheme from cookies/headers', () => {
@@ -462,5 +468,160 @@ describe('@svadmin/sveltekit SSR state dehydration/hydration & server helpers', 
     const hydrated = hydrateAdminState(dehydrated);
     expect(hydrated.themeMode).toBe('dark');
     expect(hydrated.translations['fr-FR']?.['common.save']).toBe('Enregistrer');
+  });
+
+  test('composeSvelteKitHandles chains hooks and transformPageChunk, and canAccessRoute enforces RBAC on protectedPrefixes', async () => {
+    const order: string[] = [];
+    const svadminHandle = createSvelteKitHandle({
+      protectedPrefixes: ['/admin'],
+      authGuard: (_ev, ctx) => ({
+        authenticated: Boolean(ctx.token),
+        roles: ctx.token === 'admin-tok' ? ['admin'] : ['viewer'],
+      }),
+      canAccessRoute: ({ pathname, session }) => {
+        if (pathname.startsWith('/admin/settings')) {
+          return Boolean(session.roles?.includes('admin'));
+        }
+        return true;
+      },
+    });
+
+    const auditHandle = composeSvelteKitHandles(
+      async ({ event, resolve }) => {
+        order.push('outer-before');
+        const res = await resolve(event, {
+          transformPageChunk: ({ html }) => `${html}<!--outer-->`,
+        });
+        order.push('outer-after');
+        return res;
+      },
+      svadminHandle,
+      async ({ event, resolve }) => {
+        order.push('inner');
+        return resolve(event);
+      },
+    );
+
+    // Viewer blocked from /admin/settings with 403
+    const forbiddenRes = await auditHandle({
+      event: {
+        url: new URL('https://example.test/admin/settings'),
+        cookies: { get: (k) => (k === 'svadmin_session' ? 'viewer-tok' : undefined) },
+        request: { headers: new Headers() },
+        locals: {},
+      },
+      resolve: async () => new Response('<html></html>'),
+    });
+    expect(forbiddenRes.status).toBe(403);
+
+    // Admin allowed through composed handles & HTML transforms
+    order.length = 0;
+    const okRes = await auditHandle({
+      event: {
+        url: new URL('https://example.test/admin/settings'),
+        cookies: { get: (k) => (k === 'svadmin_session' ? 'admin-tok' : undefined) },
+        request: { headers: new Headers() },
+        locals: {},
+      },
+      resolve: async (_ev, opts) => {
+        const html = await opts?.transformPageChunk?.({ html: '<html><body>ok</body></html>', done: true }) ?? '';
+        return new Response(html);
+      },
+    });
+    expect(okRes.status).toBe(200);
+    const body = await okRes.text();
+    expect(body).toContain('lang="en"');
+    expect(body).toContain('<!--outer-->');
+    expect(order).toEqual(['outer-before', 'inner', 'outer-after']);
+  });
+
+  test('createAdminLayoutServerLoad returns top-level dehydrated state with translations', async () => {
+    const load = createAdminLayoutServerLoad({
+      defaultTheme: 'corporate',
+      extraLocales: ['ja-JP'],
+      initialState: () => ({ workspace: 'ops' }),
+      queries: () => [{ queryKey: ['me'], data: { id: 1 }, updatedAt: 12345 }],
+      meta: { region: 'ap-east' },
+    });
+
+    const state = await load({
+      cookies: { get: (k) => (k === 'svadmin_locale' ? 'de-DE' : undefined) },
+      request: { headers: new Headers() },
+      locals: {},
+    });
+
+    expect(state.locale).toBe('de-DE');
+    expect(state.theme).toBe('corporate');
+    expect(state.translations?.['de-DE']?.['common.save']).toBe('Speichern');
+    expect(state.translations?.['ja-JP']?.['common.save']).toBe('保存');
+    expect(state.initialState).toEqual({ workspace: 'ops' });
+    expect(state.queries?.[0]?.updatedAt).toBe(12345);
+    expect(state.meta).toEqual({ region: 'ap-east' });
+  });
+
+  test('serializeFormActionPayload & createFormActionBridge preserve File/Blob and support progressive enhance', async () => {
+    const avatar = new File(['png-bytes'], 'avatar.png', { type: 'image/png' });
+    const attachment = new Blob(['hello'], { type: 'text/plain' });
+    const payload = serializeFormActionPayload({
+      title: 'Hello',
+      avatar,
+      attachment,
+      tags: ['a', 'b'],
+      meta: { draft: true },
+      ignored: undefined,
+      nullable: null,
+    });
+
+    expect(payload.get('title')).toBe('Hello');
+    expect(payload.get('avatar')).toBeInstanceOf(File);
+    expect((payload.get('avatar') as File).name).toBe('avatar.png');
+    expect(payload.get('attachment')).toBeInstanceOf(Blob);
+    expect(payload.getAll('tags')).toEqual(['a', 'b']);
+    expect(payload.get('meta')).toBe('{"draft":true}');
+    expect(payload.has('ignored')).toBe(false);
+    expect(payload.has('nullable')).toBe(false);
+
+    const parsed = parseFormActionPayload(payload);
+    expect(parsed['avatar']).toBeInstanceOf(File);
+    expect(parsed['tags']).toEqual(['a', 'b']);
+
+    const successEvents: unknown[] = [];
+    let capturedBody: BodyInit | null | undefined;
+    let capturedHeaders: Headers | undefined;
+    const bridge = createFormActionBridge({
+      action: '?/save',
+      fetchImpl: (async (_url: RequestInfo | URL, init?: RequestInit) => {
+        capturedBody = init?.body;
+        capturedHeaders = new Headers(init?.headers);
+        return new Response(JSON.stringify({ type: 'success', status: 200, data: { saved: true } }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }) as typeof fetch,
+      onSuccess: (res) => { successEvents.push(res); },
+    });
+
+    const submitRes = await bridge.submit({ title: 'Upload', avatar });
+    expect(submitRes).toEqual({ type: 'success', status: 200, data: { saved: true } });
+    expect(capturedBody).toBeInstanceOf(FormData);
+    expect((capturedBody as FormData).get('avatar')).toBeInstanceOf(File);
+    expect(capturedHeaders?.get('x-sveltekit-action')).toBe('true');
+    expect(successEvents).toHaveLength(1);
+
+    // Progressive enhance callback
+    const enhanceFn = bridge.enhance({
+      extraData: { source: 'progressive' },
+    });
+    const formData = new FormData();
+    formData.set('name', 'Ada');
+    const afterSubmit = await enhanceFn({ formData });
+    expect(formData.get('source')).toBe('progressive');
+    let updatedOpts: unknown;
+    await afterSubmit({
+      result: { type: 'success', status: 200, data: { id: 9 } },
+      update: async (opts) => { updatedOpts = opts; },
+    });
+    expect(successEvents).toHaveLength(2);
+    expect(updatedOpts).toEqual({});
   });
 });

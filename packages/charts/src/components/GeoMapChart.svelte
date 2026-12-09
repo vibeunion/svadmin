@@ -51,6 +51,7 @@
     dir?: ChartDir;
     showTooltip?: boolean;
     showExport?: boolean;
+    showDataTable?: boolean;
     exportFilename?: string;
     loading?: boolean;
     error?: string | boolean | Error | null;
@@ -74,6 +75,7 @@
     dir,
     showTooltip = true,
     showExport = false,
+    showDataTable = false,
     exportFilename = 'geo-map',
     loading = false,
     error = null,
@@ -87,6 +89,7 @@
   const msg = $derived(chartMessages(locale));
   let containerEl = $state<HTMLElement | null>(null);
   let svgEl = $state<SVGSVGElement | null>(null);
+  let tableOpen = $state(false);
   let measuredWidth = $state(480);
   let isRtl = $state(false);
   let zoom = $state(1);
@@ -282,21 +285,24 @@
         <span>{msg.high}</span>
       </div>
       <div class="flex items-center gap-1.5">
-        {#if showExport}
-          <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+        {#if showExport || showDataTable}
+          <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} showExportButtons={showExport} showDataTableToggle={showDataTable} dataTableOpen={tableOpen} onToggleDataTable={(next) => { tableOpen = next; }} />
         {/if}
         <button type="button" class="rounded border border-border px-1.5 py-0.5 text-muted-foreground hover:bg-muted" onclick={() => { zoom = Math.min(4, Number((zoom + 0.35).toFixed(2))); }}>{msg.zoomIn}</button>
         <button type="button" class="rounded border border-border px-1.5 py-0.5 text-muted-foreground hover:bg-muted" onclick={() => { zoom = Math.max(0.75, Number((zoom - 0.35).toFixed(2))); }}>{msg.zoomOut}</button>
         <button type="button" class="rounded border border-border px-1.5 py-0.5 text-muted-foreground hover:bg-muted" onclick={resetView}>{msg.resetZoom}</button>
       </div>
     </div>
+    {#if tableOpen}
+      <ChartDataTable columns={exportColumns} rows={exportRows} {locale} visible={true} />
+    {:else}
     <div class="overflow-hidden rounded border border-border/60 bg-muted/20">
       <svg
         bind:this={svgEl}
         {viewBox}
         style:height={`${height}px`}
         class="w-full cursor-grab active:cursor-grabbing"
-        role="img"
+        role="group"
         aria-label={map === 'china' ? msg.china : map === 'world' ? msg.world : 'Geo map chart'}
         onpointerdown={handlePointerDown}
         onpointermove={handlePointerMove}
@@ -328,7 +334,6 @@
           {/each}
           {#each resolvedPoints as pt, idx (pt.label + '-' + idx)}
             {@const radius = (4 + (Math.max(0, Number.isFinite(pt.value) ? pt.value : 0) / maxVal) * 9) / Math.sqrt(zoom)}
-            <!-- svelte-ignore a11y_no_static_element_interactions -->
             <circle
               cx={pt.px}
               cy={pt.py}
@@ -337,11 +342,34 @@
               fill-opacity="0.85"
               stroke="var(--background)"
               stroke-width={1.5 / zoom}
+              role="button"
+              tabindex="0"
+              data-geo-bubble={pt.label}
+              aria-label={`${pt.label}: ${formatChartNumberLocale(pt.value, locale)}`}
+              class="cursor-pointer outline-none"
+              onfocus={() => {
+                hovered = { label: pt.label, value: pt.value, screenX: Math.round(measuredWidth / 2), screenY: Math.round(height / 2) };
+              }}
+              onblur={() => { hovered = null; }}
               onmouseenter={(e) => {
                 const pos = svgPointToContainer(pt.px, pt.py, e);
                 hovered = { label: pt.label, value: pt.value, screenX: pos.x, screenY: pos.y };
               }}
               onmouseleave={() => { hovered = null; }}
+              onkeydown={(e) => {
+                if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  const nextIdx = (idx + 1) % resolvedPoints.length;
+                  containerEl?.querySelectorAll<SVGElement>('[data-geo-bubble]')[nextIdx]?.focus();
+                } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  const prevIdx = (idx - 1 + resolvedPoints.length) % resolvedPoints.length;
+                  containerEl?.querySelectorAll<SVGElement>('[data-geo-bubble]')[prevIdx]?.focus();
+                } else if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  hovered = { label: pt.label, value: pt.value, screenX: Math.round(measuredWidth / 2), screenY: Math.round(height / 2) };
+                }
+              }}
             >
               <title>{pt.label}: {formatChartNumberLocale(pt.value, locale)}</title>
             </circle>
@@ -362,5 +390,6 @@
       />
     {/if}
     <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
+    {/if}
   {/if}
 </div>

@@ -8,6 +8,17 @@ export { default as LayerPieChart, type LayerPieDatum } from './LayerPieChart.sv
 export { default as LayerScatterChart, type LayerScatterDatum } from './LayerScatterChart.svelte';
 export { default as LayerRadarChart } from './LayerRadarChart.svelte';
 export { default as LayerDualAxesChart } from './LayerDualAxesChart.svelte';
+export { default as LayerGaugeChart, type LayerGaugeThreshold } from './LayerGaugeChart.svelte';
+export { default as LayerTreemapChart, type LayerTreemapNode } from './LayerTreemapChart.svelte';
+export { default as LayerHeatmapChart, type LayerHeatmapDatum } from './LayerHeatmapChart.svelte';
+export { default as LayerFunnelChart, type LayerFunnelDatum } from './LayerFunnelChart.svelte';
+export { default as LayerCandlestickChart, type LayerCandlestickDatum } from './LayerCandlestickChart.svelte';
+export {
+  default as LayerSankeyChart,
+  type LayerSankeyData,
+  type LayerSankeyNodeInput,
+  type LayerSankeyLinkInput,
+} from './LayerSankeyChart.svelte';
 export {
   LAYERCHART_PALETTE,
   LAYERCHART_CONTEXT_KEY,

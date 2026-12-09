@@ -86,6 +86,7 @@ const nodeBinary = process.env['NODE_BINARY'] ?? 'node';
 const strictProjects = [
   'tsconfig.bun-tests.json',
   'packages/core/tsconfig.strict.json',
+  'packages/core/tsconfig.strict-svelte.json',
   'packages/core/tsconfig.bun-tests.json',
   'packages/core/tsconfig.component-tests.json',
   'packages/auth-utils/tsconfig.strict.json',

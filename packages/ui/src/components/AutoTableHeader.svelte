@@ -1,10 +1,11 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { Download, Plus, Rows, Trash2 } from '@lucide/svelte';
+  import { ChevronDown, Download, Plus, Rows, Trash2 } from '@lucide/svelte';
   import type { Filter, ExportFormat, Sort, TaskProvider } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
   import { definedOptions } from '@svadmin/core/options';
   import { Button } from './ui/button/index.js';
+  import * as DropdownMenu from './ui/dropdown-menu/index.js';
   import BatchActionBar from './BatchActionBar.svelte';
   import ExportButton from './buttons/ExportButton.svelte';
   import AutoTableToolbarTabs from './AutoTableToolbarTabs.svelte';
@@ -46,9 +47,10 @@
     confirmPending: boolean;
     confirmOpen: boolean;
     canBatchDelete: boolean;
+    batchBarVariant?: 'inline' | 'floating' | undefined;
     toolbarTabs?: readonly AutoTableToolbarTab[];
     resolvedActiveToolbarTab?: string;
-    onExportCSV: () => void;
+    onExportCSV: (format?: ExportFormat) => void;
     onCreate: () => void;
     onClearSelection: () => void;
     onSelectAllMatching: () => void;
@@ -91,6 +93,7 @@
     confirmPending,
     confirmOpen,
     canBatchDelete,
+    batchBarVariant = 'inline',
     toolbarTabs,
     resolvedActiveToolbarTab,
     onExportCSV,
@@ -122,9 +125,27 @@
             accessControl={{ enabled: acEnabled, hideIfUnauthorized: true }}
           />
         {:else}
-          <Button variant="outline" size="sm" onclick={onExportCSV}>
-            <Download class="h-4 w-4" data-icon="inline-start" /> {i18n.t("common.export")}
-          </Button>
+          <div class="inline-flex items-center" data-svadmin-export-group>
+            <Button variant="outline" size="sm" class="rounded-e-none border-e-0" onclick={() => onExportCSV(exportFormat)}>
+              <Download class="h-4 w-4" data-icon="inline-start" /> {i18n.t("common.export")}
+            </Button>
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger>
+                {#snippet child({ props })}
+                  <Button variant="outline" size="sm" class="rounded-s-none px-1.5" data-export-format-menu aria-label={`${i18n.t("common.export")} (${exportFormat.toUpperCase()})`} {...props}>
+                    <ChevronDown class="h-3.5 w-3.5" aria-hidden="true" />
+                  </Button>
+                {/snippet}
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Content align="end" class="w-28">
+                {#each (['csv', 'json', 'xlsx', 'pdf'] as const) as fmt (fmt)}
+                  <DropdownMenu.Item data-export-format={fmt} class={exportFormat === fmt ? 'font-semibold text-primary' : ''} onclick={() => onExportCSV(fmt)}>
+                    {fmt.toUpperCase()}
+                  </DropdownMenu.Item>
+                {/each}
+              </DropdownMenu.Content>
+            </DropdownMenu.Root>
+          </div>
         {/if}
       {/if}
       {#if headerActions}
@@ -158,6 +179,7 @@
         {selectedCount}
         selectedLabel={selectionLabel}
         ariaLabel={selectionLabel}
+        variant={batchBarVariant === 'floating' ? 'floating' : 'default'}
         forceVisible={allMatchingSelected}
         pending={deleteBatchPending}
         onclear={onClearSelection}

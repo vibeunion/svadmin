@@ -1,0 +1,24 @@
+# SVAdmin Design System Overview & Semantic Tokens
+
+`@svadmin/ui` implements an Arco Design 2.x–aligned enterprise token system with strict semantic isolation.
+
+## Semantic Color Tokens
+
+- **Action & Brand**: `--primary` (`#165DFF` light / `#3C7EFF` dark), `--primary-foreground`, `--ring`
+- **Status Feedback**: `--success` (`#00B42A`), `--warning` (`#FF7D00`), `--destructive` (`#F53F3F`), `--info` (`#3491FA`)
+- **Surfaces & Typography**: `--background`, `--card`, `--popover`, `--muted`, `--border`, `--foreground`, `--muted-foreground`
+- **10-Color Chart Palette**: `--chart-1` through `--chart-10` synchronized between `@svadmin/ui`, `@svadmin/charts`, and `example/src/app.css`
+
+> **Rule**: Never hardcode raw hex values or Tailwind palette utilities (e.g. `text-green-500`) inside `@svadmin/ui` components. Always reference semantic tokens (`text-success`, `bg-card`, `var(--svadmin-*)`).
+
+## Spacing & Control Scale
+
+- **4 / 8 px Grid**: `xs = 4px`, `sm = 8px`, `md = 16px`, `lg = 24px`, `xl = 32px`
+- **Control Heights**: `--svadmin-control-h-mini` (`24px`), `--svadmin-control-h-sm` (`28px`), `--svadmin-control-h` (`32px`), `--svadmin-control-h-lg` (`36px`)
+
+## 4-Tier Escape Hatch Ladder
+
+1. **Level 1**: Schema-driven `ResourceDefinition` / `BetaSchemaForm`
+2. **Level 2**: Snippet slots (`AutoForm.fields`, `AutoTable.columns`)
+3. **Level 3**: Headless DataProvider hooks (`useList`, `useTable`, `useForm`) with `// @vibe-escape: <reason>`
+4. **Level 4**: Custom `@svadmin/core` hooks and bespoke workflows

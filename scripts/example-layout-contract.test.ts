@@ -33,14 +33,15 @@ test('emitted layout contract requires actual sidebar hooks, width bindings and 
 });
 
 test('desktop, mobile and RTL offsets retain exact breakpoint and direction coverage', () => {
-  expect(() => assertExampleLayoutCss(css.replaceAll('margin-left: 252px', 'margin-left: 253px'))).toThrow('expanded desktop');
-  expect(() => assertExampleLayoutCss(css.replaceAll('margin-left: 70px', 'margin-left: 71px'))).toThrow('collapsed desktop');
+  expect(() => assertExampleLayoutCss(css.replaceAll('margin-inline-start: 252px', 'margin-inline-start: 253px'))).toThrow('expanded desktop');
+  expect(() => assertExampleLayoutCss(css.replaceAll('margin-inline-start: 70px', 'margin-inline-start: 71px'))).toThrow('collapsed desktop');
   expect(() => assertExampleLayoutCss(css.replaceAll('(min-width: 768px)', '(min-width: 769px)'))).toThrow('desktop');
   expect(() => assertExampleLayoutCss(css.replaceAll('(max-width: 767px)', '(max-width: 766px)'))).toThrow('mobile');
-  expect(() => assertExampleLayoutCss(css.replaceAll('margin-right: 0;', 'margin-right: 70px;'))).toThrow('mobile margin-right');
-  expect(() => assertExampleLayoutCss(css.replaceAll('margin-left: 0;', 'margin-left: 70px;'))).toThrow('RTL left reset');
-  expect(() => assertExampleLayoutCss(css.replaceAll('margin-right: 252px', 'margin-right: 253px'))).toThrow('RTL right offset');
-  expect(() => assertExampleLayoutCss(css.replaceAll('margin-right: 70px', 'margin-right: 71px'))).toThrow('RTL right offset');
+  expect(() => assertExampleLayoutCss(css.replaceAll('margin-inline-end: 0;', 'margin-inline-end: 70px;'))).toThrow('mobile margin-inline-end');
+  expect(() => assertExampleLayoutCss(css.replaceAll('margin-inline-start: 0;', 'margin-inline-start: 70px;'))).toThrow('mobile margin-inline-start');
+  expect(() => assertExampleLayoutCss(css.replaceAll('margin-inline-end: 0;', 'margin-inline-end: 70px;'))).toThrow('RTL end reset');
+  expect(() => assertExampleLayoutCss(css.replaceAll('margin-inline-start: 252px', 'margin-inline-start: 253px'))).toThrow('RTL start offset');
+  expect(() => assertExampleLayoutCss(css.replaceAll('margin-inline-start: 70px', 'margin-inline-start: 71px'))).toThrow('RTL start offset');
   expect(() => assertExampleLayoutCss(css.replaceAll('[dir="rtl"]', '[dir="ltr"]'))).toThrow('RTL');
 });
 

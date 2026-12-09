@@ -234,7 +234,7 @@ export function useExport<S extends ContractSchemas>(options: UseExportOptions<S
       onError = options.onError;
       if (!Number.isSafeInteger(batchSize) || batchSize <= 0 ||
           (maxItems !== Infinity && (!Number.isSafeInteger(maxItems) || maxItems < 0)) ||
-          !['csv', 'json', 'xlsx'].includes(format) || typeof download !== 'boolean' ||
+          !['csv', 'json', 'xlsx', 'pdf'].includes(format) || typeof download !== 'boolean' ||
           (mapData !== undefined && typeof mapData !== 'function') ||
           (onError !== undefined && typeof onError !== 'function')) invalidInput();
       const handler = onError;

@@ -257,17 +257,19 @@ export {};
     {
       path: 'src/hooks.server.ts',
       content: `import type { Handle } from '@sveltejs/kit';
-import { createSvelteKitHandle } from '@svadmin/sveltekit/ssr';
+import { composeSvelteKitHandles, createSvelteKitHandle } from '@svadmin/sveltekit/ssr';
 
 const svadminHandle = createSvelteKitHandle();
 
-export const handle: Handle = async ({ event, resolve }) => {
+const apiHealthBypassHandle: Handle = async ({ event, resolve }) => {
   // Preserve /api/health proxy bypass without session or locale middleware overhead.
   if (event.url.pathname === '/api/health') {
     return resolve(event);
   }
   return svadminHandle({ event, resolve });
 };
+
+export const handle: Handle = composeSvelteKitHandles(apiHealthBypassHandle);
 `,
     },
     {
@@ -309,28 +311,35 @@ export const prerender = false;
     {
       path: 'src/routes/+layout.server.ts',
       content: `import type { LayoutServerLoad } from './$types';
-import { dehydrateAdminState } from '@svadmin/sveltekit/ssr';
+import { createAdminLayoutServerLoad, dehydrateAdminState } from '@svadmin/sveltekit/ssr';
 
-export const load: LayoutServerLoad = async ({ locals, cookies }) => {
-  const svadmin = locals.svadmin;
-  const hasSessionCookie = svadmin?.hasSession ?? locals.hasSession ?? Boolean(cookies.get('svadmin_session'));
-  const locale = svadmin?.locale ?? locals.locale ?? 'en';
-  const theme = svadmin?.theme ?? locals.theme ?? 'default';
-  const colorScheme = svadmin?.colorScheme ?? locals.colorScheme ?? 'system';
-  const translations = svadmin?.translations ?? {};
+const baseLayoutLoad = createAdminLayoutServerLoad();
+
+export const load: LayoutServerLoad = async (event) => {
+  const baseData = await baseLayoutLoad(event);
+  const svadmin = event.locals.svadmin;
+  const hasSessionCookie =
+    baseData?.hasSessionCookie
+    ?? svadmin?.hasSession
+    ?? event.locals.hasSession
+    ?? Boolean(event.cookies.get('svadmin_session'));
+  const locale = baseData?.locale ?? svadmin?.locale ?? event.locals.locale ?? 'en';
+  const theme = baseData?.theme ?? svadmin?.theme ?? event.locals.theme ?? 'default';
+  const colorScheme = baseData?.colorScheme ?? svadmin?.colorScheme ?? event.locals.colorScheme ?? 'system';
+  const translations = baseData?.translations ?? svadmin?.translations ?? {};
   const adminState = dehydrateAdminState({
     locale,
     theme,
     colorScheme,
-    session: svadmin?.session ?? locals.session ?? { authenticated: hasSessionCookie },
+    translations,
+    session: svadmin?.session ?? event.locals.session ?? { authenticated: hasSessionCookie },
     initialState: { hasSession: hasSessionCookie },
-    meta: { translations },
   });
 
   return {
     hasSessionCookie,
     locale,
-    direction: svadmin?.direction ?? 'ltr',
+    direction: baseData?.direction ?? svadmin?.direction ?? 'ltr',
     theme,
     colorScheme,
     translations,
@@ -343,7 +352,7 @@ export const load: LayoutServerLoad = async ({ locals, cookies }) => {
       path: 'src/routes/+layout.svelte',
       content: `<script lang="ts">
   import '../app.css';
-  import type { Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
   import { resolveAdminConfig } from '@svadmin/app';
   import {
@@ -352,10 +361,8 @@ export const load: LayoutServerLoad = async ({ locals, cookies }) => {
     provideI18nScope,
     provideInitialState,
     provideThemeScope,
-    setColorTheme,
-    setLocale,
-    setTheme,
   } from '@svadmin/core';
+  import { ConfigProvider } from '@svadmin/ui';
   import { hydrateAdminState } from '@svadmin/sveltekit/ssr';
   import config from '../svadmin.config';
   import { createAppRouter } from '../lib/router';
@@ -364,46 +371,32 @@ export const load: LayoutServerLoad = async ({ locals, cookies }) => {
   let { data, children }: { data: LayoutData; children?: Snippet } = $props();
 
   const queryClient = new QueryClient();
-  const hydrated = hydrateAdminState(data?.adminState, { queryClient });
-  const hydratedTranslations =
-    (hydrated.meta['translations'] as Record<string, Record<string, string>> | undefined)
-    ?? data?.translations;
+  const initialState = untrack(() => hydrateAdminState(data?.adminState, { queryClient }));
+  const initialTranslations =
+    initialState.translations && Object.keys(initialState.translations).length > 0
+      ? initialState.translations
+      : untrack(() => data?.translations);
   const resolved = resolveAdminConfig(config);
   const routerProvider = createAppRouter();
 
   const i18nScope = createI18nScope({
-    locale: hydrated.locale,
-    ...(hydratedTranslations ? { translations: hydratedTranslations } : {}),
+    locale: initialState.locale,
+    ...(initialTranslations ? { translations: initialTranslations } : {}),
   });
   provideI18nScope(i18nScope);
   provideThemeScope({
-    defaultTheme: hydrated.colorScheme,
-    themeConfig: { colorPreset: hydrated.theme },
-  });
-  void setLocale(hydrated.locale);
-  setTheme(hydrated.colorScheme);
-  setColorTheme(hydrated.theme);
-
-  $effect(() => {
-    const next = hydrateAdminState(data?.adminState);
-    const nextTranslations =
-      (next.meta['translations'] as Record<string, Record<string, string>> | undefined)
-      ?? data?.translations;
-    i18nScope.updateOwner({
-      locale: next.locale,
-      ...(nextTranslations ? { translations: nextTranslations } : {}),
-    });
-    void setLocale(next.locale);
-    setTheme(next.colorScheme);
-    setColorTheme(next.theme);
+    defaultTheme: initialState.colorScheme,
+    themeConfig: { colorPreset: initialState.theme },
   });
 
-  provideInitialState(() => hydrated.initialState, hydrated.initialState);
+  provideInitialState(() => initialState.initialState, initialState.initialState);
   provideAdminContext({
     ...resolved.providers,
     resources: [...resolved.resources],
     routerProvider,
   });
+
+  const currentState = $derived(hydrateAdminState(data?.adminState));
 </script>
 
 <svelte:head>
@@ -411,7 +404,14 @@ export const load: LayoutServerLoad = async ({ locals, cookies }) => {
 </svelte:head>
 
 <QueryClientProvider client={queryClient}>
-  {@render children?.()}
+  <ConfigProvider
+    locale={currentState.locale}
+    theme={currentState.colorScheme}
+    colorPreset={currentState.theme}
+    direction={data?.direction}
+  >
+    {@render children?.()}
+  </ConfigProvider>
 </QueryClientProvider>
 `,
     },

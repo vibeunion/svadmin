@@ -8,6 +8,11 @@
  */
 export { createDevtoolsSnapshot, redactDevtoolsRecord } from '@svadmin/devtools-contract';
 export type {
+  DevtoolsWritebackPayload,
+  DevtoolsWritebackResult,
+} from './writeback';
+
+export type {
   DevtoolsCacheDiagnostics,
   DevtoolsDiagnostic,
   DevtoolsEvent,

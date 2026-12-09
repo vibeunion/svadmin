@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { useTranslation } from "@svadmin/core/i18n";
   import { resolveSizeToken, useComponentConfig } from "./component-config.js";
   import { cn } from "../utils.js";
   import {
@@ -17,7 +18,7 @@
   let {
     status = "info",
     title,
-    subtitle = "",
+    subtitle,
     subTitle,
     icon,
     extra,
@@ -54,11 +55,27 @@
     "500": "text-destructive",
   };
 
+  const i18n = useTranslation();
   const config = useComponentConfig();
   const resolvedSize = $derived(resolveSizeToken(undefined, config));
   const IconComp = $derived(statusIcons[status] ?? Info);
   const iconToneClass = $derived(statusToneClasses[status] ?? "text-primary");
-  const resolvedSubtitle = $derived(subTitle ?? subtitle);
+  const defaultTitles = $derived({
+    "403": "403",
+    "404": "404",
+    "500": "500",
+  });
+  const defaultSubtitles = $derived({
+    "403": i18n.t("exception.403"),
+    "404": i18n.t("exception.404"),
+    "500": i18n.t("exception.500"),
+  });
+  const resolvedTitle = $derived(
+    title ?? (status === "403" || status === "404" || status === "500" ? defaultTitles[status] : undefined),
+  );
+  const resolvedSubtitle = $derived(
+    subTitle ?? subtitle ?? (status === "403" || status === "404" || status === "500" ? defaultSubtitles[status] : ""),
+  );
 </script>
 
 <section class={cn("svadmin-result", className)} data-status={status} data-size={resolvedSize}>
@@ -69,12 +86,12 @@
       <IconComp class="size-12" />
     {/if}
   </div>
-  {#if title}
+  {#if resolvedTitle}
     <h2 class="svadmin-result__title">
-      {#if typeof title === "string"}
-        {title}
+      {#if typeof resolvedTitle === "string"}
+        {resolvedTitle}
       {:else}
-        {@render (title as Snippet)()}
+        {@render (resolvedTitle as Snippet)()}
       {/if}
     </h2>
   {/if}

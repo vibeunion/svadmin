@@ -195,11 +195,11 @@
 {/if}
 
 <style>
-  .svadmin-tag { gap: 0.25rem; max-width: 100%; min-height: 24px; padding-inline: 8px; border-radius: 2px; font-weight: 500; }
+  .svadmin-tag { gap: 0.25rem; max-width: 100%; min-height: 24px; padding-inline: 8px; border-radius: 2px; font-weight: 500; font-size: 0.75rem; }
   .svadmin-tag[data-size="mini"],
   .svadmin-tag[data-size="compact"] { min-height: 20px; font-size: 0.75rem; padding-inline: 6px; }
-  .svadmin-tag[data-size="small"] { min-height: 24px; font-size: 0.75rem; padding-inline: 8px; }
-  .svadmin-tag[data-size="default"] { min-height: 28px; font-size: 0.8125rem; padding-inline: 8px; }
+  .svadmin-tag[data-size="small"] { min-height: 22px; font-size: 0.75rem; padding-inline: 8px; }
+  .svadmin-tag[data-size="default"] { min-height: 24px; font-size: 0.75rem; padding-inline: 8px; }
   .svadmin-tag[data-size="large"] { min-height: 32px; font-size: 0.875rem; padding-inline: 10px; }
   .svadmin-tag[data-color="red"] { background: var(--color-red-1); color: var(--color-red-6); border-color: var(--color-red-3); }
   .svadmin-tag[data-color="orangered"] { background: var(--color-orangered-1); color: var(--color-orangered-6); border-color: var(--color-orangered-3); }

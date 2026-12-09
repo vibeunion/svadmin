@@ -81,7 +81,7 @@
 
   <!-- Primary Metric & Delta Pill -->
   <div class="flex items-baseline justify-between gap-3">
-    <div class="font-mono text-2xl font-bold text-foreground tracking-tight">
+    <div class="font-mono tabular-nums text-2xl font-bold text-foreground tracking-tight">
       {prefix}{currentValue.toLocaleString()}{suffix}
     </div>
 

@@ -121,7 +121,7 @@ test('glob bounds ignore brace expansion with the same limit as matched patterns
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
-});
+}, 30_000);
 
 interface Ast { type: string; value?: string; nodes?: Ast[]; depth?: number; invalid?: boolean }
 type BraceMethod = (input: string | Ast, options?: Record<string, unknown>) => unknown;

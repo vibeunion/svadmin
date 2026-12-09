@@ -78,6 +78,7 @@ export default defineConfig({
             { slug: 'guides/comparison' },
             { slug: 'guides/playground' },
             { slug: 'guides/ecosystem-coverage' },
+            { slug: 'guides/packages-overview' },
             { slug: 'guides/cli-reference' },
             { slug: 'guides/devtools' },
             { slug: 'guides/i18n-rtl' },

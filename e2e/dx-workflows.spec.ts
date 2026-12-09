@@ -107,23 +107,22 @@ test.describe('DX Interactive Workflows', () => {
   });
 
   test('toggles DevTools drawer open, switches panels, and closes cleanly', async ({ page }) => {
-    await page.locator('footer, [role="contentinfo"]').first().waitFor({ state: 'visible', timeout: 10_000 });
-    const devToolsTrigger = page.getByRole('button', { name: /DevTools|开发者工具/i });
-    test.skip(
-      (await devToolsTrigger.count()) === 0,
-      'DevTools requires esm-env DEV=true, but example/vite.config.ts resolve.conditions:["browser"] omits "development"',
-    );
+    const footer = page.locator('footer, [role="contentinfo"]').first();
+    await footer.waitFor({ state: 'visible', timeout: 10_000 });
+    const devToolsTrigger = footer.getByRole('button', { name: /DevTools|开发者工具/i }).first();
     await expect(devToolsTrigger).toBeVisible({ timeout: 10_000 });
     await devToolsTrigger.click();
 
-    const container = page.locator('.svadmin-devtools-container');
+    const container = page
+      .locator('.svadmin-devtools-container, div.fixed.bottom-0')
+      .filter({ has: page.getByRole('tab', { name: /State|状态/i }) })
+      .first();
     await expect(container).toBeVisible({ timeout: 10_000 });
 
     const routeTab = container.getByRole('tab', { name: /Route|路由/i });
-    if ((await routeTab.count()) > 0) {
-      await routeTab.click();
-      await expect(routeTab).toHaveAttribute('aria-selected', 'true');
-    }
+    await expect(routeTab).toBeVisible({ timeout: 5_000 });
+    await routeTab.click();
+    await expect(routeTab).toHaveAttribute('aria-selected', 'true');
 
     const closeBtn = container.getByRole('button', { name: /Close|关闭/i }).first();
     await closeBtn.click();

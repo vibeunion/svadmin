@@ -13,12 +13,17 @@
     children?: Snippet;
   } = $props();
 
-  const sub = getContext<{ open: boolean; setOpen: (next: boolean) => void; getSubElement?: () => HTMLElement | null } | undefined>('svadmin-dropdown-sub');
+  const sub = getContext<{
+    open: boolean;
+    setOpen: (next: boolean) => void;
+    getSubElement?: () => HTMLElement | null;
+    getSubContent?: () => HTMLElement | null;
+  } | undefined>('svadmin-dropdown-sub');
 
   function focusFirstChild() {
     const subWrap = sub?.getSubElement?.();
     queueMicrotask(() => {
-      const subMenu = subWrap?.querySelector<HTMLElement>('[data-slot="dropdown-menu-sub-content"]');
+      const subMenu = sub?.getSubContent?.() ?? subWrap?.querySelector<HTMLElement>('[data-slot="dropdown-menu-sub-content"]');
       const firstItem = subMenu?.querySelector<HTMLElement>(
         '[role="menuitem"]:not([disabled]), [role="menuitemcheckbox"]:not([disabled]), [data-slot="dropdown-menu-item"]:not([disabled]), [data-slot="dropdown-menu-sub-trigger"]:not([disabled])',
       );

@@ -8,7 +8,7 @@
     /** Direction of the divider (orientation alias) */
     direction?: 'horizontal' | 'vertical';
     /** Alignment of the text title inside the horizontal divider */
-    orientation?: 'left' | 'center' | 'right';
+    orientation?: 'left' | 'center' | 'right' | 'start' | 'end';
     /** Margin between text and closest edge when orientation is left/right */
     orientationMargin?: number | string;
     /** Whether the divider line is dashed */
@@ -38,6 +38,8 @@
   }: DividerProps = $props();
 
   const resolvedType = $derived(type ?? direction ?? 'horizontal');
+  const isStart = $derived(orientation === 'left' || orientation === 'start');
+  const isEnd = $derived(orientation === 'right' || orientation === 'end');
   const marginStyle = $derived(
     orientationMargin !== undefined
       ? typeof orientationMargin === 'number'
@@ -67,7 +69,7 @@
     data-svadmin-component="Divider"
     data-svadmin-type="horizontal"
     class={cn(
-      'my-4 w-full border-0 border-t border-border',
+      'my-5 w-full border-0 border-t border-border',
       dashed && 'border-dashed',
       className
     )}
@@ -82,7 +84,7 @@
     data-svadmin-type="horizontal"
     data-orientation={orientation}
     class={cn(
-      'my-4 flex items-center w-full text-xs text-muted-foreground',
+      'my-5 flex items-center w-full text-xs text-muted-foreground',
       plain ? 'font-normal' : 'font-semibold text-foreground',
       className
     )}
@@ -93,9 +95,9 @@
       class={cn(
         'border-t border-border',
         dashed && 'border-dashed',
-        orientation === 'left' ? (marginStyle ? '' : 'w-6') : 'flex-1'
+        isStart ? (marginStyle ? '' : 'w-6') : 'flex-1'
       )}
-      style={orientation === 'left' && marginStyle ? `width: ${marginStyle}` : undefined}
+      style={isStart && marginStyle ? `width: ${marginStyle}` : undefined}
     ></span>
     <span class="px-3 whitespace-nowrap">
       {@render children()}
@@ -104,9 +106,9 @@
       class={cn(
         'border-t border-border',
         dashed && 'border-dashed',
-        orientation === 'right' ? (marginStyle ? '' : 'w-6') : 'flex-1'
+        isEnd ? (marginStyle ? '' : 'w-6') : 'flex-1'
       )}
-      style={orientation === 'right' && marginStyle ? `width: ${marginStyle}` : undefined}
+      style={isEnd && marginStyle ? `width: ${marginStyle}` : undefined}
     ></span>
   </div>
 {/if}

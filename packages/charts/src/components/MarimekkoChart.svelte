@@ -1,5 +1,6 @@
 <script lang="ts">
   import { CHART_PALETTE, observeChartWidth } from './chart-utils.js';
+  import { observeChartRtl, type ChartDir } from './chart-core-helpers.js';
   import { chartMessages, formatChartNumberLocale, formatChartPercentLocale } from './chart-i18n.js';
   import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
   import ChartStatusState from './ChartStatusState.svelte';
@@ -21,8 +22,10 @@
     data?: MarimekkoColumnDatum[];
     height?: number;
     locale?: string;
+    dir?: ChartDir;
     showTooltip?: boolean;
     showExport?: boolean;
+    showDataTable?: boolean;
     exportFilename?: string;
     loading?: boolean;
     error?: string | boolean | Error | null;
@@ -36,8 +39,10 @@
     data = [],
     height = 240,
     locale,
+    dir,
     showTooltip = true,
     showExport = false,
+    showDataTable = false,
     exportFilename = 'marimekko-chart',
     loading = false,
     error = null,
@@ -49,13 +54,22 @@
 
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(480);
+  let isRtl = $state(false);
+  let tableOpen = $state(false);
   let hovered = $state<{ col: string; series: string; value: number; share: number; color: string; x: number; y: number } | null>(null);
 
   $effect(() => {
     if (!containerEl) return;
-    return observeChartWidth(containerEl, (w) => {
+    const stopWidth = observeChartWidth(containerEl, (w) => {
       measuredWidth = Math.max(260, w);
     });
+    const stopRtl = observeChartRtl(containerEl, () => dir, (nextRtl) => {
+      isRtl = nextRtl;
+    });
+    return () => {
+      stopWidth();
+      stopRtl();
+    };
   });
 
   const msg = $derived(chartMessages(locale));
@@ -66,12 +80,13 @@
   const layout = $derived.by(() => {
     const colTotals = data.map((c) => c.segments.reduce((sum, s) => sum + Math.max(0, s.value), 0));
     const grandTotal = Math.max(1, colTotals.reduce((a, b) => a + b, 0));
-    let curX = pad.left;
+    let curX = isRtl ? pad.left + iw : pad.left;
     return data.map((col, cIdx) => {
       const colTotal = colTotals[cIdx] ?? 0;
-      const colW = Math.max(8, (colTotal / grandTotal) * iw - 2);
-      const x = curX;
-      curX += (colTotal / grandTotal) * iw;
+      const slotSpan = (colTotal / grandTotal) * iw;
+      const colW = Math.max(8, slotSpan - 2);
+      const x = isRtl ? curX - colW : curX;
+      curX += isRtl ? -slotSpan : slotSpan;
       let curY = pad.top + ih;
       const rects = col.segments.map((seg, sIdx) => {
         const val = Math.max(0, seg.value);
@@ -102,15 +117,18 @@
   );
 </script>
 
-<div bind:this={containerEl} class="relative w-full {className}" data-svadmin-component="MarimekkoChart">
+<div bind:this={containerEl} class="relative w-full {className}" data-svadmin-component="MarimekkoChart" data-rtl={isRtl ? 'true' : undefined} {dir}>
   {#if loading || error || empty || data.length === 0}
     <ChartStatusState {loading} {error} empty={empty || data.length === 0} {emptyText} {onretry} {locale} {height} />
   {:else}
-    {#if showExport}
+    {#if showExport || showDataTable}
       <div class="mb-1 flex justify-end">
-        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} showExportButtons={showExport} showDataTableToggle={showDataTable} dataTableOpen={tableOpen} onToggleDataTable={(next) => { tableOpen = next; }} />
       </div>
     {/if}
+    {#if tableOpen}
+      <ChartDataTable columns={exportColumns} rows={exportRows} {locale} visible={true} />
+    {:else}
     <svg viewBox={`0 0 ${measuredWidth} ${height}`} class="h-auto w-full" role="img" aria-label="Marimekko chart">
       {#each layout as col (col.label)}
         {#each col.rects as r (r.series)}
@@ -147,5 +165,6 @@
       />
     {/if}
     <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
+    {/if}
   {/if}
 </div>

@@ -55,6 +55,8 @@
     labelledby?: string | undefined;
     describedby?: string | undefined;
     invalid?: boolean | undefined;
+    status?: 'normal' | 'error' | 'warning' | undefined;
+    selectAllLabels?: [string, string] | undefined;
     dataSource?: TransferItem[] | undefined;
     data?: TransferItem[] | undefined;
     targetKeys?: (string | number)[] | undefined;
@@ -99,6 +101,8 @@
     labelledby,
     describedby,
     invalid = false,
+    status = 'normal',
+    selectAllLabels,
     dataSource = [],
     data,
     targetKeys = $bindable([]),
@@ -399,6 +403,20 @@
   const rightAllChecked = $derived(rightSelectableItems.length > 0 && rightCheckedCount === rightSelectableItems.length);
   const rightIndeterminate = $derived(rightCheckedCount > 0 && rightCheckedCount < rightSelectableItems.length);
 
+  const selectInvertText = $derived(componentText(i18n, activeLocale, 'transfer.selectInvert', config.localeMessages));
+  const selectNoneText = $derived(componentText(i18n, activeLocale, 'transfer.selectNone', config.localeMessages));
+  function invertSide(side: 'left' | 'right'): void {
+    if (disabled) return;
+    const pool = side === 'left' ? leftSelectableItems : rightSelectableItems;
+    const setRef = side === 'left' ? leftSelected : rightSelected;
+    for (const item of pool) {
+      if (setRef.has(item.key)) setRef.delete(item.key);
+      else setRef.add(item.key);
+    }
+    notifySelectChange();
+  }
+  const leftSelectAllText = $derived(selectAllLabels?.[0] ?? componentText(i18n, activeLocale, 'transfer.selectAll', config.localeMessages));
+  const rightSelectAllText = $derived(selectAllLabels?.[1] ?? componentText(i18n, activeLocale, 'transfer.selectAll', config.localeMessages));
   const effectiveBody = $derived(listBody ?? children);
 </script>
 
@@ -409,7 +427,8 @@
   aria-label={labelledby ? undefined : effectiveTitles.join(' / ')}
   aria-describedby={describedby}
   aria-disabled={disabled || undefined}
-  data-invalid={invalid || undefined}
+  data-invalid={invalid || status === 'error' || undefined}
+  data-status={status !== 'normal' ? status : undefined}
   data-size={resolvedSize}
   data-simple={simple ? 'true' : undefined}
   class={cn('flex flex-col sm:flex-row items-center gap-3 w-full', className)}
@@ -421,12 +440,16 @@
       <div class="flex items-center gap-2">
         {#if showSelectAll && !simple && !effectiveBody}
           <Checkbox
-            aria-label={effectiveTitles[0]}
+            aria-label={leftSelectAllText}
             checked={leftAllChecked}
             indeterminate={leftIndeterminate}
             disabled={disabled || leftSelectableItems.length === 0}
             onCheckedChange={toggleAllLeft}
           />
+          <button type="button" class="text-[11px] text-primary hover:underline cursor-pointer" onclick={() => invertSide('left')} title={selectInvertText}>{selectInvertText}</button>
+          {#if leftCheckedCount > 0}
+            <button type="button" class="text-[11px] text-muted-foreground hover:text-foreground cursor-pointer" onclick={() => setItemsSelectedAll('left', leftSelectableItems.map((i) => i.key), false)} title={selectNoneText}>{selectNoneText}</button>
+          {/if}
         {/if}
         <span class="text-xs font-medium text-foreground">{effectiveTitles[0]}</span>
       </div>
@@ -611,12 +634,16 @@
       <div class="flex items-center gap-2">
         {#if showSelectAll && !oneWay && !simple && !effectiveBody}
           <Checkbox
-            aria-label={effectiveTitles[1]}
+            aria-label={rightSelectAllText}
             checked={rightAllChecked}
             indeterminate={rightIndeterminate}
             disabled={disabled || rightSelectableItems.length === 0}
             onCheckedChange={toggleAllRight}
           />
+          <button type="button" class="text-[11px] text-primary hover:underline cursor-pointer" onclick={() => invertSide('right')} title={selectInvertText}>{selectInvertText}</button>
+          {#if rightCheckedCount > 0}
+            <button type="button" class="text-[11px] text-muted-foreground hover:text-foreground cursor-pointer" onclick={() => setItemsSelectedAll('right', rightSelectableItems.map((i) => i.key), false)} title={selectNoneText}>{selectNoneText}</button>
+          {/if}
         {/if}
         <span class="text-xs font-medium text-foreground">{effectiveTitles[1]}</span>
       </div>

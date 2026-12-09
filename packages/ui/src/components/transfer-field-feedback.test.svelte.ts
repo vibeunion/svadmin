@@ -53,7 +53,7 @@ describe('Transfer field feedback', () => {
       expect(group.getAttribute('aria-describedby')).toBe(`${description.id} roles-error-${index}`);
       expect(group.getAttribute('data-invalid')).toBe('true');
       ids.push(group.id);
-      expect(within(group).getByRole('checkbox', { name: 'Source' })).toBeTruthy();
+      expect(within(group).getAllByRole('checkbox', { name: 'Select all' }).length).toBeGreaterThan(0);
     }
     expect(new Set(ids).size).toBe(2);
   });
@@ -166,7 +166,7 @@ describe('Transfer field feedback', () => {
     expect(group.getAttribute('aria-disabled')).toBe('true');
     expect(group.getAttribute('aria-describedby')).toBe('roles-help');
     expect(group.getAttribute('data-invalid')).toBe('true');
-    const moveButtons = view.getAllByRole('button').filter(button => button.getAttribute('title'));
+    const moveButtons = view.getAllByRole('button').filter(button => button.getAttribute('data-transfer-action'));
     expect(moveButtons.length).toBeGreaterThan(0);
     for (const button of moveButtons) {
       expect(button.hasAttribute('disabled')).toBe(true);
@@ -228,7 +228,9 @@ describe('Transfer field feedback', () => {
       dataSource: [{ key: 'blocked', title: 'Blocked', disabled: true }],
       targetKeys: direction === 'right' ? ['blocked'] : [],
     });
-    const checkbox = view.getByRole('checkbox', { name: direction === 'left' ? 'Source' : 'Target' });
+    // 新版全选复选框统一命名为本地化 "Select all"，用面板顺序区分左右
+    const checkboxes = view.getAllByRole('checkbox', { name: 'Select all' });
+    const checkbox = direction === 'left' ? checkboxes[0] : checkboxes[checkboxes.length - 1];
     expect(checkbox.getAttribute('aria-checked')).toBe('false');
     expect(checkbox.hasAttribute('disabled')).toBe(true);
   });

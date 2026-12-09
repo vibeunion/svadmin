@@ -28,11 +28,15 @@
   const msg = $derived(getDevtoolsMessages(i18n.locale));
 
   const QUICK_ACTIONS = ['list', 'show', 'create', 'edit', 'delete'] as const;
+  const ROLE_PRESETS = ['admin', 'editor', 'viewer'] as const;
 
   let resource = $state('');
   let action = $state('list');
   let recordId = $state('');
   let historyFilter = $state('');
+  let simulatedOverride = $state<'inherit' | 'allow' | 'deny'>('inherit');
+  let simulatedRoles = $state<string[]>([]);
+  let customRoleInput = $state('');
   let checking = $state(false);
   let lastResult = $state<{ can: boolean; reason?: string } | null>(null);
   let history = $state<AccessHistoryItem[]>([]);
@@ -68,28 +72,63 @@
     return `await accessControlProvider.can({ resource: ${JSON.stringify(selectedResource)}, action: ${JSON.stringify(action || 'list')}${paramsPart} });`;
   }
 
+  function toggleSimulatedRole(role: string): void {
+    simulatedRoles = simulatedRoles.includes(role)
+      ? simulatedRoles.filter((item) => item !== role)
+      : [...simulatedRoles, role];
+  }
+
+  function addCustomRole(): void {
+    const trimmed = customRoleInput.trim();
+    if (!trimmed) return;
+    if (!simulatedRoles.includes(trimmed)) {
+      simulatedRoles = [...simulatedRoles, trimmed];
+    }
+    customRoleInput = '';
+  }
+
   async function runAccessCheck(): Promise<void> {
     checking = true;
     const targetResource = selectedResource;
     const targetAction = action || 'list';
     const targetRecordId = recordId.trim();
+    const rolesSummary = simulatedRoles.length > 0 ? ` [${simulatedRoles.join(', ')}]` : '';
     try {
-      const provider = adminContext.accessControlProvider;
-      if (!provider) {
+      if (simulatedOverride === 'allow') {
         lastResult = {
           can: true,
-          reason: 'No AccessControlProvider configured (default allow).',
+          reason: `Simulated override: allow${rolesSummary}`,
+        };
+      } else if (simulatedOverride === 'deny') {
+        lastResult = {
+          can: false,
+          reason: `Simulated override: deny${rolesSummary}`,
         };
       } else {
-        const res = await provider.can({
-          resource: targetResource,
-          action: targetAction,
-          ...(targetRecordId ? { params: { id: targetRecordId } } : {}),
-        });
-        lastResult = {
-          can: Boolean(res.can),
-          ...(res.reason !== undefined ? { reason: res.reason } : {}),
-        };
+        const provider = adminContext.accessControlProvider;
+        if (!provider) {
+          lastResult = {
+            can: true,
+            reason: `No AccessControlProvider configured (default allow).${rolesSummary}`,
+          };
+        } else {
+          const res = await provider.can({
+            resource: targetResource,
+            action: targetAction,
+            ...(targetRecordId || simulatedRoles.length > 0
+              ? {
+                  params: {
+                    ...(targetRecordId ? { id: targetRecordId } : {}),
+                    ...(simulatedRoles.length > 0 ? { simulatedRoles: [...simulatedRoles] } : {}),
+                  },
+                }
+              : {}),
+          });
+          lastResult = {
+            can: Boolean(res.can),
+            ...(res.reason !== undefined ? { reason: `${res.reason}${rolesSummary}` } : simulatedRoles.length > 0 ? { reason: `Roles${rolesSummary}` } : {}),
+          };
+        }
       }
     } catch (err) {
       lastResult = {
@@ -171,6 +210,56 @@
           {preset}
         </button>
       {/each}
+    </div>
+
+    <div class="rounded-md border bg-muted/20 p-2 space-y-1.5" data-testid="devtools-access-simulator">
+      <div class="flex flex-wrap items-center justify-between gap-1.5">
+        <span class="text-[0.6875rem] font-semibold uppercase tracking-wider text-muted-foreground">Role & Override Simulator</span>
+        <div class="flex items-center gap-1" role="group" aria-label="Override mode">
+          {#each ['inherit', 'allow', 'deny'] as mode (mode)}
+            <button
+              type="button"
+              data-testid={`devtools-access-override-${mode}`}
+              class="rounded border px-1.5 py-0.5 font-mono text-[0.625rem] transition-colors {simulatedOverride === mode ? 'border-primary bg-primary/10 text-foreground font-medium' : 'border-border text-muted-foreground hover:bg-muted/50'}"
+              onclick={() => { simulatedOverride = mode as 'inherit' | 'allow' | 'deny'; }}
+            >
+              {mode}
+            </button>
+          {/each}
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-1">
+        {#each ROLE_PRESETS as role (role)}
+          <button
+            type="button"
+            data-testid={`devtools-access-role-${role}`}
+            class="rounded border px-1.5 py-0.5 text-[0.625rem] transition-colors {simulatedRoles.includes(role) ? 'border-primary bg-primary/10 text-foreground font-medium' : 'border-border text-muted-foreground hover:bg-muted/50'}"
+            onclick={() => toggleSimulatedRole(role)}
+          >
+            {role}
+          </button>
+        {/each}
+        <Input
+          bind:value={customRoleInput}
+          placeholder="custom role..."
+          class="h-6 w-28 text-[0.6875rem]"
+          aria-label="Custom role"
+          onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomRole(); } }}
+        />
+        <Button type="button" size="sm" variant="ghost" class="h-6 px-1.5 text-[0.625rem]" onclick={addCustomRole}>+Add</Button>
+        {#if simulatedOverride !== 'inherit' || simulatedRoles.length > 0}
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            class="h-6 px-1.5 text-[0.625rem]"
+            data-testid="devtools-access-simulator-reset"
+            onclick={() => { simulatedOverride = 'inherit'; simulatedRoles = []; customRoleInput = ''; }}
+          >
+            Reset
+          </Button>
+        {/if}
+      </div>
     </div>
 
     <div class="flex items-center justify-between gap-2">

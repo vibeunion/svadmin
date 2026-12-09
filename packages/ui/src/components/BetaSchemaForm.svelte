@@ -45,6 +45,11 @@
     layout?: 'vertical' | 'horizontal' | 'inline' | undefined;
     labelWidth?: number | string | undefined;
     labelAlign?: 'left' | 'right' | undefined;
+    labelCol?: ProFormColProps | undefined;
+    wrapperCol?: ProFormColProps | undefined;
+    size?: 'mini' | 'small' | 'default' | 'large' | undefined;
+    validateTrigger?: 'change' | 'blur' | 'submit' | ReadonlyArray<'change' | 'blur' | 'submit'> | undefined;
+    autoFocusFirstInput?: boolean | undefined;
     disabled?: boolean | undefined;
     readonly?: boolean | undefined;
     locale?: string | undefined;
@@ -94,6 +99,11 @@
     layout = 'vertical',
     labelWidth,
     labelAlign = 'left',
+    labelCol,
+    wrapperCol,
+    size = 'default',
+    validateTrigger = 'submit',
+    autoFocusFirstInput = false,
     disabled = false,
     readonly = false,
     locale,
@@ -154,12 +164,17 @@
     {omitNil}
     {syncToUrl}
     {syncToUrlAsImportant}
+    {size}
+    {validateTrigger}
+    {autoFocusFirstInput}
     {...definedOptions({
       steps,
       onStepChange,
       stepsRender,
       rowProps,
       colProps,
+      labelCol,
+      wrapperCol,
       onValuesChange,
       onReset,
       onvalidationerror,

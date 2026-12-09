@@ -15,7 +15,7 @@
 	let {
 		ref = $bindable(null),
 		align = "end",
-		portal = false,
+		portal = true,
 		popupMaxHeight,
 		class: className,
 		children,
@@ -68,8 +68,10 @@
 			active?.dataset["slot"] === "dropdown-menu-sub-trigger"
 		) {
 			e.preventDefault();
-			active.click();
 			const subWrap = active.closest('[data-slot="dropdown-menu-sub"]');
+			if (active.getAttribute("aria-expanded") !== "true") {
+				active.click();
+			}
 			queueMicrotask(() => {
 				const subMenu = subWrap?.querySelector<HTMLElement>('[data-slot="dropdown-menu-sub-content"]');
 				if (subMenu) getDirectMenuItems(subMenu)[0]?.focus();

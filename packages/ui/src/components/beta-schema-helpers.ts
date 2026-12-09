@@ -2,10 +2,13 @@ import type { FieldDefinition, ValueEnumMap } from '@svadmin/core';
 import type { JsonSchemaFormSchema } from './json-schema-form-state.js';
 import type { SchemaFormIssue } from './enterprise/json-schema-form.js';
 import type { ProFormColProps, ProFormRowProps } from './auto-form-pro-utils.js';
+import { isPlainTransformRecord } from './auto-form-values.js';
 import type { LightFilterItem } from './light-filter-types.js';
 import type { RemoteFieldOption, RemoteOptionsRequest } from './fieldComponentMap.js';
 import {
+  deleteProFormPathValue,
   getProFormPathValue,
+  hasProFormPathValue,
   normalizeProFormFieldName,
   setProFormPathValue,
   type ProFormFieldName,
@@ -77,6 +80,8 @@ export interface BetaSchemaColumn {
   dependencies?: readonly ProFormFieldName[] | undefined;
   request?: RemoteOptionsRequest | undefined;
   params?: Record<string, unknown> | undefined;
+  convertValue?: ((value: unknown, values: Record<string, unknown>) => unknown) | undefined;
+  transform?: ((value: unknown, values: Record<string, unknown>, namePath?: readonly string[]) => unknown) | undefined;
   columns?: readonly BetaSchemaColumn[] | ((values: Record<string, unknown>) => readonly BetaSchemaColumn[]) | undefined;
 }
 
@@ -117,6 +122,8 @@ export interface BetaSchemaMeta {
   requestMap: Record<string, BetaSchemaColumn['request']>;
   paramsMap: Record<string, Record<string, unknown> | undefined>;
   dependenciesMap: Record<string, readonly string[] | undefined>;
+  convertValueMap: Record<string, NonNullable<BetaSchemaColumn['convertValue']>>;
+  transformMap: Record<string, NonNullable<BetaSchemaColumn['transform']>>;
   steps: BetaSchemaStepConfig[];
 }
 
@@ -202,6 +209,13 @@ export function collectBetaDependencyFilter(
       }
       if (col.valueType === 'group' && Array.isArray(col.columns)) {
         visit(col.columns);
+      } else if (col.valueType === 'formList' && Array.isArray(col.columns)) {
+        const listKey = Array.isArray(col.dataIndex) ? col.dataIndex.join('.') : (col.dataIndex ?? col.key);
+        const hasDepChild = col.columns.some((child) => child?.valueType === 'dependency');
+        if (hasDepChild) {
+          if (listKey) names.push(listKey);
+          else watchAll = true;
+        }
       }
     }
   };
@@ -379,6 +393,63 @@ export function stripSyntheticSchemaValues(
   return out;
 }
 
+export function applyBetaConvertValues(
+  raw: Record<string, unknown>,
+  meta: BetaSchemaMeta | undefined,
+): Record<string, unknown> {
+  if (!meta) return raw;
+  let next = { ...raw };
+  for (const [key, fn] of Object.entries(meta.convertValueMap)) {
+    if (!hasProFormPathValue(next, key)) continue;
+    const cur = getProFormPathValue(next, key);
+    next = setProFormPathValue(next, key, fn(cur, next));
+  }
+  for (const [listKey, listMeta] of Object.entries(meta.formListMetas)) {
+    if (!hasProFormPathValue(next, listKey)) continue;
+    const arr = getProFormPathValue(next, listKey);
+    if (!Array.isArray(arr)) continue;
+    const nextArr = arr.map((row) =>
+      row && typeof row === 'object' && !Array.isArray(row)
+        ? applyBetaConvertValues(row as Record<string, unknown>, listMeta)
+        : row,
+    );
+    next = setProFormPathValue(next, listKey, nextArr);
+  }
+  return next;
+}
+
+export function applyBetaTransforms(
+  raw: Record<string, unknown>,
+  meta: BetaSchemaMeta | undefined,
+  parentPath: readonly string[] = [],
+): Record<string, unknown> {
+  if (!meta) return raw;
+  let next = { ...raw };
+  for (const [key, fn] of Object.entries(meta.transformMap)) {
+    if (!hasProFormPathValue(next, key)) continue;
+    const cur = getProFormPathValue(next, key);
+    const transformed = fn(cur, next, [...parentPath, key]);
+    if (isPlainTransformRecord(transformed)) {
+      next = deleteProFormPathValue(next, key);
+      next = { ...next, ...transformed };
+    } else {
+      next = setProFormPathValue(next, key, transformed);
+    }
+  }
+  for (const [listKey, listMeta] of Object.entries(meta.formListMetas)) {
+    if (!hasProFormPathValue(next, listKey)) continue;
+    const arr = getProFormPathValue(next, listKey);
+    if (!Array.isArray(arr)) continue;
+    const nextArr = arr.map((row, idx) =>
+      row && typeof row === 'object' && !Array.isArray(row)
+        ? applyBetaTransforms(row as Record<string, unknown>, listMeta, [...parentPath, listKey, String(idx)])
+        : row,
+    );
+    next = setProFormPathValue(next, listKey, nextArr);
+  }
+  return next;
+}
+
 export function schemaPropertiesToLightFilterItems(
   properties: Record<string, JsonSchemaFormSchema> | undefined,
   meta: BetaSchemaMeta | undefined,
@@ -408,14 +479,16 @@ export function schemaPropertiesToLightFilterItems(
                       : vt === 'digit' || vt === 'number' || node.type === 'number'
                         ? 'number'
                         : 'input';
+    const colOpts = meta?.columnMap[key]?.options;
+    const rawOpts = Array.isArray(colOpts) && colOpts.length > 0 ? colOpts : node.enum;
     items.push({
       key,
       label: node.title ?? key,
       type,
       ...(node.placeholder ? { placeholder: node.placeholder } : {}),
       ...(node.valueEnum ? { valueEnum: node.valueEnum } : {}),
-      ...(node.enum ? {
-        options: node.enum.map((opt) =>
+      ...(rawOpts ? {
+        options: rawOpts.map((opt) =>
           opt && typeof opt === 'object' && 'value' in opt && 'label' in opt
             ? { label: String((opt as { label: unknown }).label), value: (opt as { value: string | number }).value }
             : { label: String(opt), value: typeof opt === 'number' ? opt : String(opt) },

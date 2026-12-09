@@ -264,3 +264,161 @@ export function wrapMockResponse(
     [messageKey]: 'ok',
   };
 }
+
+/** Generate collision-free monotonic numeric IDs matching `@svadmin/core` `mockDataProvider`. */
+export function nextMockRecordId(rows: ReadonlyArray<Record<string, unknown>>, idKey = 'id'): number {
+  const numericIds = rows
+    .map((r) => Number(r[idKey]))
+    .filter((id) => Number.isFinite(id));
+  return numericIds.length > 0 ? Math.max(...numericIds) + 1 : rows.length + 1;
+}
+
+export interface NestedMockRouteMatch {
+  parentName: string;
+  parentId: string;
+  childName: string;
+  childId?: string;
+  fkKey: string;
+  parentRows?: Array<Record<string, unknown>>;
+  childRows: Array<Record<string, unknown>>;
+}
+
+function singularizeResourceName(name: string): string {
+  if (name.endsWith('ies') && name.length > 3) return `${name.slice(0, -3)}y`;
+  if (name.endsWith('s') && name.length > 1) return name.slice(0, -1);
+  return name;
+}
+
+export function resolveNestedRestRoute(
+  schemaStore: Map<string, Array<Record<string, unknown>>>,
+  subPath: string,
+): NestedMockRouteMatch | null {
+  const segments = subPath.split('/').filter(Boolean);
+  if (segments.length < 3 || segments.length > 4) return null;
+
+  const [parentName, parentId, childName, childId] = segments;
+  if (!parentName || !parentId || !childName) return null;
+
+  const childRows = schemaStore.get(childName);
+  if (!childRows) return null;
+
+  const singular = singularizeResourceName(parentName);
+  const candidates = [
+    `${singular}Id`,
+    `${singular}_id`,
+    `${parentName}Id`,
+    `${parentName}_id`,
+    'parentId',
+    'parent_id',
+  ];
+  const detectedFk = candidates.find((candidate) =>
+    childRows.some((row) => Object.prototype.hasOwnProperty.call(row, candidate)),
+  );
+  const fkKey = detectedFk ?? `${singular}Id`;
+  const parentRows = schemaStore.get(parentName);
+
+  return {
+    parentName,
+    parentId,
+    childName,
+    ...(childId !== undefined ? { childId } : {}),
+    fkKey,
+    ...(parentRows !== undefined ? { parentRows } : {}),
+    childRows,
+  };
+}
+
+export function coerceForeignKeyValue(
+  parentId: string,
+  existingRows: ReadonlyArray<Record<string, unknown>>,
+  fkKey: string,
+): string | number {
+  const sample = existingRows.find((r) => r[fkKey] !== undefined)?.[fkKey];
+  if (typeof sample === 'number' && /^\d+$/.test(parentId)) {
+    return Number(parentId);
+  }
+  return parentId;
+}
+
+export interface NestedRestDispatchContext {
+  schemaStore: Map<string, Array<Record<string, unknown>>>;
+  subPath: string;
+  method: string;
+  pathname: string;
+  searchParams: URLSearchParams;
+  req: IncomingMessage;
+  res: ServerResponse;
+  readJsonBody: (req: IncomingMessage) => Promise<Record<string, unknown>>;
+  queryListRows: (
+    rows: Array<Record<string, unknown>>,
+    searchParams: URLSearchParams,
+  ) => { data: Array<Record<string, unknown>>; total: number };
+  sendPayload: (
+    res: ServerResponse,
+    statusCode: number,
+    method: string,
+    pathname: string,
+    payload: unknown,
+    total?: number,
+  ) => void;
+}
+
+export async function dispatchNestedRestRoute(ctx: NestedRestDispatchContext): Promise<boolean> {
+  const nestedMatch = resolveNestedRestRoute(ctx.schemaStore, ctx.subPath);
+  if (!nestedMatch) return false;
+
+  const { parentRows, parentId, childRows, childId, fkKey } = nestedMatch;
+  if (parentRows && !parentRows.some((r) => String(r['id']) === parentId)) {
+    ctx.sendPayload(ctx.res, 404, ctx.method, ctx.pathname, { error: 'Parent not found' });
+    return true;
+  }
+
+  const matchesParent = (row: Record<string, unknown>): boolean => String(row[fkKey]) === parentId;
+
+  if (ctx.method === 'GET' && !childId) {
+    const result = ctx.queryListRows(childRows.filter(matchesParent), ctx.searchParams);
+    ctx.res.setHeader('X-Total-Count', String(result.total));
+    ctx.sendPayload(ctx.res, 200, ctx.method, ctx.pathname, result, result.total);
+    return true;
+  }
+  if (ctx.method === 'GET' && childId) {
+    const found = childRows.find((r) => matchesParent(r) && String(r['id']) === childId);
+    ctx.sendPayload(ctx.res, found ? 200 : 404, ctx.method, ctx.pathname, found ?? { error: 'Not found' });
+    return true;
+  }
+  if (ctx.method === 'POST' && !childId) {
+    const body = await ctx.readJsonBody(ctx.req);
+    const fkValue = coerceForeignKeyValue(parentId, childRows, fkKey);
+    const created = { id: nextMockRecordId(childRows), [fkKey]: fkValue, ...body };
+    childRows.unshift(created);
+    ctx.sendPayload(ctx.res, 201, ctx.method, ctx.pathname, created);
+    return true;
+  }
+  if ((ctx.method === 'PUT' || ctx.method === 'PATCH') && childId) {
+    const body = await ctx.readJsonBody(ctx.req);
+    const idx = childRows.findIndex((r) => matchesParent(r) && String(r['id']) === childId);
+    const existingRow = idx >= 0 ? childRows[idx] : undefined;
+    if (existingRow) {
+      childRows[idx] = ctx.method === 'PUT'
+        ? { ...body, id: existingRow['id'], [fkKey]: existingRow[fkKey] }
+        : { ...existingRow, ...body };
+      ctx.sendPayload(ctx.res, 200, ctx.method, ctx.pathname, childRows[idx]);
+    } else {
+      ctx.sendPayload(ctx.res, 404, ctx.method, ctx.pathname, { error: 'Not found' });
+    }
+    return true;
+  }
+  if (ctx.method === 'DELETE' && childId) {
+    const idx = childRows.findIndex((r) => matchesParent(r) && String(r['id']) === childId);
+    const [removed] = idx >= 0 ? childRows.splice(idx, 1) : [null];
+    ctx.sendPayload(
+      ctx.res,
+      removed ? 200 : 404,
+      ctx.method,
+      ctx.pathname,
+      removed ? { deleted: true, data: removed } : { error: 'Not found' },
+    );
+    return true;
+  }
+  return false;
+}

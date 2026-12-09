@@ -229,7 +229,7 @@ describe('Wave R4-4A Real D3 Engines & Bug Fixes', () => {
         { label: 'Organic', value: 40, color: '#10b981' },
       ],
     });
-    const firstSlice = pie.container.querySelector('path[role="presentation"]');
+    const firstSlice = pie.container.querySelector('path[role="button"]');
     if (!firstSlice) throw new Error('Expected pie slice');
     fireEvent.mouseEnter(firstSlice);
     expect(pie.container.querySelector('[data-pie-tooltip-overlay]')).toBeTruthy();

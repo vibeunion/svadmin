@@ -15,25 +15,18 @@ import {
   type SchemaEmitContext,
 } from './openapi-codegen-emit';
 import {
+  buildMockSeedPayload,
   extractSecuritySchemesFromSpec,
   findOperationIoSchemas,
   getSpecSchemasMap,
   resolveOpenApiDocumentRefs,
+  type MockSeedField,
+  type MockSeedResource,
   type OpenApiJsonSchema,
   type OpenApiSecuritySchemeConfig,
 } from './openapi-schema-resolver';
 
-export type { OpenApiValidatorKind };
-
-export interface MockSeedField {
-  key: string;
-  type?: string;
-}
-
-export interface MockSeedResource {
-  name: string;
-  fields: MockSeedField[];
-}
+export type { MockSeedField, MockSeedResource, OpenApiValidatorKind };
 
 export interface OpenApiCodegenOptions {
   validator?: OpenApiValidatorKind;
@@ -772,12 +765,9 @@ ${GENERATED_MARKER_END}
 }
 
 /** Serialize inferred resources into a `svadmin.schema.json` manifest consumed by `svadmin mock`. */
-export function buildSchemaSeedJson(resources: ResourceDefinition[]): string {
-  const payload = {
-    resources: resources.map((res): MockSeedResource => ({
-      name: res.name,
-      fields: res.fields.map((f) => ({ key: f.key, type: f.type })),
-    })),
-  };
-  return `${JSON.stringify(payload, null, 2)}\n`;
+export function buildSchemaSeedJson(
+  resources: ResourceDefinition[],
+  spec?: Record<string, unknown>,
+): string {
+  return `${JSON.stringify(buildMockSeedPayload(resources, spec), null, 2)}\n`;
 }

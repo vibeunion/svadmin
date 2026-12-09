@@ -2,6 +2,11 @@
   import { setContext, untrack, type Snippet } from 'svelte';
   import { fade, fly, scale } from 'svelte/transition';
   import { cn } from '../utils.js';
+  import { provideKeepAliveContext } from './keep-alive-context.svelte.js';
+  import {
+    useOptionalWorkspaceTabStateAdapter,
+    type WorkspaceTabStateAdapter,
+  } from './workspace-tab-state.js';
 
   export type PageTransitionPreset = 'fade' | 'slide' | 'scale' | 'none';
 
@@ -16,6 +21,7 @@
     maxCached?: number;
     pageTransition?: boolean;
     pageTransitionPreset?: PageTransitionPreset;
+    tabStateAdapter?: WorkspaceTabStateAdapter | undefined;
     renderRoute?: Snippet<[string]> | undefined;
     children: Snippet;
   }
@@ -31,21 +37,28 @@
     maxCached = 12,
     pageTransition = true,
     pageTransitionPreset = 'slide',
+    tabStateAdapter,
     renderRoute,
     children,
   }: Props = $props();
 
   const normalizedActive = $derived(activePath || '/');
+  const contextTabAdapter = useOptionalWorkspaceTabStateAdapter();
+  const resolvedTabAdapter = $derived(tabStateAdapter ?? contextTabAdapter);
+  const keepAliveCtrl = provideKeepAliveContext({
+    getActivePath: () => normalizedActive,
+    getTabStateAdapter: () => resolvedTabAdapter,
+  });
   let cachedPaths = $state<string[]>(untrack(() => [activePath || '/']));
-  const scrollCache = new Map<string, number>();
+  const scrollCache = new Map<string, { top: number; left: number }>();
   let mainEl = $state<HTMLElement | undefined>();
   const maxScrollEntries = $derived(Math.max(1, maxCached));
 
-  function writeScrollCache(pathKey: string, top: number): void {
+  function writeScrollCache(pathKey: string, top: number, left = 0): void {
     if (scrollCache.has(pathKey)) {
       scrollCache.delete(pathKey);
     }
-    scrollCache.set(pathKey, top);
+    scrollCache.set(pathKey, { top, left });
     while (scrollCache.size > maxScrollEntries) {
       const oldest = scrollCache.keys().next().value;
       if (oldest === undefined) break;
@@ -53,12 +66,15 @@
     }
   }
 
-  function readScrollCache(pathKey: string): number {
+  function readScrollCache(pathKey: string): { top: number; left: number } {
     const existing = scrollCache.get(pathKey);
-    if (existing === undefined) return 0;
-    scrollCache.delete(pathKey);
-    scrollCache.set(pathKey, existing);
-    return existing;
+    if (existing !== undefined) {
+      scrollCache.delete(pathKey);
+      scrollCache.set(pathKey, existing);
+      return existing;
+    }
+    const restored = resolvedTabAdapter?.restore({ id: pathKey, path: pathKey });
+    return { top: restored?.scrollTop ?? 0, left: restored?.scrollLeft ?? 0 };
   }
 
   // 同步当前活跃标签集合：保留仍打开的路由实例并按 LRU 上限淘汰最久未访问实例（同步清理 scrollCache）。
@@ -93,6 +109,11 @@
           scrollCache.delete(cachedKey);
         }
       }
+      for (const prevPath of cachedPaths) {
+        if (!nextSet.has(prevPath)) {
+          keepAliveCtrl.evictPane(prevPath);
+        }
+      }
       cachedPaths = next;
     });
   });
@@ -101,24 +122,28 @@
   let previousUnfixed = untrack(() => unfixedLayout);
   let suppressScrollCapture = false;
 
-  function readActiveScrollOffset(useWindow: boolean): number {
+  function readActiveScrollOffsets(useWindow: boolean): { top: number; left: number } {
     if (useWindow && typeof window !== 'undefined') {
-      return window.scrollY || document.documentElement?.scrollTop || 0;
+      return {
+        top: window.scrollY || document.documentElement?.scrollTop || 0,
+        left: window.scrollX || document.documentElement?.scrollLeft || 0,
+      };
     }
-    return mainEl?.scrollTop ?? 0;
+    return { top: mainEl?.scrollTop ?? 0, left: mainEl?.scrollLeft ?? 0 };
   }
 
   function handleContainerScroll(): void {
     if (!keepAlive || unfixedLayout || suppressScrollCapture || !mainEl) return;
-    writeScrollCache(normalizedActive, mainEl.scrollTop);
+    writeScrollCache(normalizedActive, mainEl.scrollTop, mainEl.scrollLeft);
   }
 
   function handleWindowScroll(): void {
     if (!keepAlive || !unfixedLayout || suppressScrollCapture || typeof window === 'undefined') return;
-    writeScrollCache(normalizedActive, readActiveScrollOffset(true));
+    const pos = readActiveScrollOffsets(true);
+    writeScrollCache(normalizedActive, pos.top, pos.left);
   }
 
-  // 在 DOM 变更（hidden 折叠高度）之前捕获即将切出页签的滚动位置。
+  // 在 DOM 变更（hidden 折叠高度）之前捕获即将切出页签的滚动位置、草稿与生命周期。
   $effect.pre(() => {
     const next = normalizedActive;
     const nextUnfixed = unfixedLayout;
@@ -130,11 +155,19 @@
     }
     if (next !== previousActivePath) {
       suppressScrollCapture = true;
-      writeScrollCache(previousActivePath, readActiveScrollOffset(previousUnfixed));
+      const pos = readActiveScrollOffsets(previousUnfixed);
+      writeScrollCache(previousActivePath, pos.top, pos.left);
+      resolvedTabAdapter?.capture(
+        { id: previousActivePath, path: previousActivePath },
+        { scrollTop: pos.top, scrollLeft: pos.left },
+      );
+      keepAliveCtrl.notifyTransition(previousActivePath, next);
       previousActivePath = next;
       previousUnfixed = nextUnfixed;
     }
   });
+
+  let hasHandledInitialScroll = false;
 
   // 滚动位置随路径切换恢复，同时支持内部 <main> 滚动与 unfixed 整页 window 滚动。
   $effect(() => {
@@ -145,14 +178,21 @@
       suppressScrollCapture = false;
       return;
     }
-    const targetTop = readScrollCache(current);
+    const targetPos = readScrollCache(current);
+    const isInitialMount = !hasHandledInitialScroll;
+    hasHandledInitialScroll = true;
+    if (isInitialMount && targetPos.top === 0 && targetPos.left === 0) {
+      suppressScrollCapture = false;
+      return;
+    }
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
       if (useWindow && typeof window !== 'undefined') {
-        window.scrollTo?.(0, targetTop);
+        window.scrollTo?.(targetPos.left, targetPos.top);
       } else if (el && mainEl === el) {
-        el.scrollTop = targetTop;
+        el.scrollTop = targetPos.top;
+        el.scrollLeft = targetPos.left;
       }
       suppressScrollCapture = false;
     });
@@ -163,6 +203,11 @@
 
   const activeKey = $derived(`${normalizedActive}:${refreshEpochs[normalizedActive] ?? 0}`);
   setContext('svadmin-viewport-flush', () => flushHeader);
+
+  function markRenderingPane(panePath: string): true {
+    keepAliveCtrl.setRenderingPanePath(panePath);
+    return true;
+  }
 </script>
 
 <svelte:window onscroll={handleWindowScroll} />
@@ -182,28 +227,32 @@
     {#if keepAlive && renderRoute}
       {#each cachedPaths as cachedPath (cachedPath)}
         {@const epoch = refreshEpochs[cachedPath] ?? 0}
-        <div
-          data-svadmin-keep-alive-pane={cachedPath}
-          data-active={cachedPath === normalizedActive ? 'true' : undefined}
-          data-transition-preset={pageTransition ? pageTransitionPreset : 'none'}
-          hidden={cachedPath !== normalizedActive}
-        >
-          {#key `${cachedPath}:${epoch}`}
-            {@render renderRoute(cachedPath)}
-          {/key}
-        </div>
+        {#if markRenderingPane(cachedPath)}
+          <div
+            data-svadmin-keep-alive-pane={cachedPath}
+            data-active={cachedPath === normalizedActive ? 'true' : undefined}
+            data-transition-preset={pageTransition ? pageTransitionPreset : 'none'}
+            hidden={cachedPath !== normalizedActive}
+          >
+            {#key `${cachedPath}:${epoch}`}
+              {@render renderRoute(cachedPath)}
+            {/key}
+          </div>
+        {/if}
       {/each}
     {:else if keepAlive}
       {@const epoch = refreshEpochs[normalizedActive] ?? 0}
-      <div
-        data-svadmin-keep-alive-pane={normalizedActive}
-        data-active="true"
-        data-transition-preset={pageTransition ? pageTransitionPreset : 'none'}
-      >
-        {#key epoch}
-          {@render children()}
-        {/key}
-      </div>
+      {#if markRenderingPane(normalizedActive)}
+        <div
+          data-svadmin-keep-alive-pane={normalizedActive}
+          data-active="true"
+          data-transition-preset={pageTransition ? pageTransitionPreset : 'none'}
+        >
+          {#key epoch}
+            {@render children()}
+          {/key}
+        </div>
+      {/if}
     {:else}
       {#key activeKey}
         {#if pageTransition && pageTransitionPreset !== 'none'}

@@ -5,7 +5,7 @@
 <script lang="ts">
   import { X, ChevronsUpDown } from '@lucide/svelte';
   import { SvelteMap } from 'svelte/reactivity';
-  import { tick, untrack } from 'svelte';
+  import { tick, untrack, type Snippet } from 'svelte';
   import { cn } from '../utils.js';
   import { Button } from './ui/button/index.js';
   import * as Popover from './ui/popover/index.js';
@@ -38,6 +38,10 @@
     ariaLabel?: string | undefined;
     describedby?: string | undefined;
     invalid?: boolean | undefined;
+    status?: 'normal' | 'error' | 'warning' | undefined;
+    placement?: 'bottomLeft' | 'bottomRight' | 'topLeft' | 'topRight' | undefined;
+    popupClassName?: string | undefined;
+    notFoundContent?: string | undefined;
     mode?: 'default' | 'panel' | undefined;
     options?: OptionItem[] | undefined;
     data?: OptionItem[] | undefined;
@@ -61,7 +65,9 @@
     showSearch?: boolean | undefined;
     searchPlaceholder?: string | undefined;
     /** Maximum visible tags before showing +N. */
-    maxTagCount?: number | undefined;
+    maxTagCount?: number | 'responsive' | undefined;
+    maxTagPlaceholder?: ((omittedValues: OptionItem[][]) => string) | undefined;
+    tagRender?: Snippet<[{ label: string; value: PathValue; closable: boolean; onClose: () => void }]> | undefined;
     displayRender?: ((labels: string[], selectedOptions: OptionItem[][]) => string) | undefined;
     loadChildren?: ((node: OptionItem) => Promise<OptionItem[]>) | undefined;
     size?: 'mini' | 'small' | 'default' | 'large' | undefined;
@@ -78,6 +84,10 @@
     ariaLabel,
     describedby,
     invalid = false,
+    status = 'normal',
+    placement = 'bottomLeft',
+    popupClassName = '',
+    notFoundContent,
     mode = 'default',
     options = $bindable([]),
     data,
@@ -100,6 +110,8 @@
     showSearch = false,
     searchPlaceholder,
     maxTagCount = 2,
+    maxTagPlaceholder,
+    tagRender,
     displayRender,
     loadChildren,
     class: className,
@@ -140,6 +152,10 @@
   const multi = $derived(multiple || checkable || Boolean(showCheckboxes));
 
   let open = $state(false);
+  const isErrorStatus = $derived(invalid || status === 'error');
+  const resolvedSide = $derived<'top' | 'bottom'>(placement.startsWith('top') ? 'top' : 'bottom');
+  const resolvedAlign = $derived<'start' | 'end'>(placement.endsWith('Right') ? 'end' : 'start');
+  const effectiveMaxTagCount = $derived(maxTagCount === 'responsive' ? 2 : maxTagCount);
   let searchTerm = $state('');
   let activePath = $state<(string | number)[]>([]);
   let triggerElement = $state<HTMLButtonElement>();
@@ -285,17 +301,20 @@
   <Popover.Root bind:open>
     <div
       class={cn(
-        'cascader-control svadmin-cascader-trigger relative flex min-h-9 w-full items-center justify-between rounded-[2px] border border-input bg-card px-3 py-1.5 text-xs ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 text-start',
+        'cascader-control svadmin-cascader-trigger relative flex min-h-8 w-full items-center justify-between rounded-[2px] border border-input bg-card px-2.5 py-1 text-sm ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 text-start',
         variant === 'filled' && 'border-transparent bg-[var(--svadmin-fill-2)]',
         variant === 'borderless' && 'border-transparent bg-transparent',
         variant === 'underlined' && 'rounded-none border-0 border-b border-input bg-transparent px-0',
         size === 'mini' && 'min-h-6 h-6 px-2 text-xs',
         size === 'small' && 'min-h-7 h-7 px-2.5 text-xs',
-        size === 'large' && 'min-h-10 h-10 px-3.5 text-sm',
+        size === 'large' && 'min-h-9 h-9 px-3.5 text-sm',
+        isErrorStatus && 'border-destructive',
+        status === 'warning' && 'border-warning',
         disabled && 'cursor-not-allowed opacity-100 bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] border-border',
         open && 'ring-2 ring-ring ring-offset-2',
       )}
-      data-invalid={invalid || undefined}
+      data-invalid={isErrorStatus || undefined}
+      data-status={status !== 'normal' ? status : undefined}
       data-variant={variant}
       data-disabled={disabled || undefined}
     >
@@ -321,14 +340,18 @@
       </Popover.Trigger>
       <div class={cn('cascader-display flex min-w-0 flex-1 items-center gap-1 overflow-hidden', disabled ? 'text-[var(--svadmin-text-4)]' : (displayLabel ? 'text-foreground' : 'text-muted-foreground'))}>
         {#if multi && selectedMultiOptions.length > 0}
-          {#each selectedMultiOptions.slice(0, maxTagCount) as tagOptions, tagIndex (tagIndex)}
+          {#each (effectiveMaxTagCount !== undefined ? selectedMultiOptions.slice(0, effectiveMaxTagCount) : selectedMultiOptions) as tagOptions, tagIndex (tagIndex)}
             {@const tagPath = tagOptions.map((o) => nodeValue(o))}
+            {@const tagLabel = tagOptions.at(-1)?.label ?? ''}
+            {#if tagRender}
+              {@render tagRender({ label: tagLabel, value: tagPath, closable: !disabled, onClose: () => removeMultiPath(tagPath) })}
+            {:else}
             <span class="svadmin-cascader-tag inline-flex items-center gap-1" data-cascader-tag>
-              <span>{tagOptions.at(-1)?.label ?? ''}</span>
+              <span>{tagLabel}</span>
               {#if !disabled}
                 <button
                   type="button"
-                  aria-label={`${componentText(i18n, activeLocale, 'common.delete', config.localeMessages)} ${tagOptions.at(-1)?.label ?? ''}`.trim()}
+                  aria-label={`${componentText(i18n, activeLocale, 'common.delete', config.localeMessages)} ${tagLabel}`.trim()}
                   data-cascader-tag-remove
                   class="cascader-action inline-flex size-3.5 items-center justify-center rounded-full text-muted-foreground hover:text-foreground cursor-pointer"
                   onclick={(e) => { e.stopPropagation(); removeMultiPath(tagPath); }}
@@ -337,9 +360,11 @@
                 </button>
               {/if}
             </span>
+            {/if}
           {/each}
-          {#if selectedMultiOptions.length > maxTagCount}
-            <span class="svadmin-cascader-tag">+{selectedMultiOptions.length - maxTagCount}</span>
+          {#if effectiveMaxTagCount !== undefined && selectedMultiOptions.length > effectiveMaxTagCount}
+            {@const omitted = selectedMultiOptions.slice(effectiveMaxTagCount)}
+            <span class="svadmin-cascader-tag">{maxTagPlaceholder ? maxTagPlaceholder(omitted) : `+${omitted.length}`}</span>
           {/if}
         {:else}
           <span class="truncate">{displayLabel || selectPlaceholderText}</span>
@@ -370,12 +395,16 @@
       aria-labelledby={triggerId}
       onOpenAutoFocus={handleOpenAutoFocus}
       onCloseAutoFocus={handleCloseAutoFocus}
-      class="svadmin-cascader-panel w-auto min-w-[180px] p-0 shadow-lg border border-border"
-      align="start"
+      class={cn('svadmin-cascader-panel w-auto min-w-[180px] p-0 shadow-lg border border-border', popupClassName)}
+      side={resolvedSide}
+      align={resolvedAlign}
     >
       {#snippet child({ props, wrapperProps })}
         <div {...wrapperProps}>
           <div {...props}>
+            {#if normalizedRawOptions.length === 0 && notFoundContent}
+              <div class="px-3 py-4 text-center text-xs text-muted-foreground">{notFoundContent}</div>
+            {/if}
             <CascaderPanel
               bind:this={panelComponent}
               options={normalizedRawOptions}

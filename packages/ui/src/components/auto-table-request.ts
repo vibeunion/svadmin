@@ -1,10 +1,13 @@
 import type { Filter, Sort } from '@svadmin/core';
 
-export interface AutoTableRequestParams {
+export interface AutoTableRequestParams<
+  TFilter extends Record<string, unknown> = Record<string, unknown>,
+  TSort = Array<{ field: string; order: 'asc' | 'desc' }>,
+> {
   current: number;
   pageSize: number;
-  filters: Record<string, unknown>;
-  sorters: Array<{ field: string; order: 'asc' | 'desc' }>;
+  filters: TFilter;
+  sorters: TSort;
   search: string;
   params?: Record<string, unknown> | undefined;
 }
@@ -17,8 +20,12 @@ export interface AutoTableRequestResult<T extends Record<string, unknown> = Reco
   errorMessage?: string;
 }
 
-export type AutoTableRequestFn<T extends Record<string, unknown> = Record<string, unknown>> = (
-  params: AutoTableRequestParams,
+export type AutoTableRequestFn<
+  T extends Record<string, unknown> = Record<string, unknown>,
+  TFilter extends Record<string, unknown> = Record<string, unknown>,
+  TSort = Array<{ field: string; order: 'asc' | 'desc' }>,
+> = (
+  params: AutoTableRequestParams<TFilter, TSort>,
 ) => Promise<AutoTableRequestResult<T>>;
 
 export interface AutoTableSummaryColumn<T extends Record<string, unknown> = Record<string, unknown>> {
@@ -35,12 +42,19 @@ export interface FlattenedTreeRow<T extends Record<string, unknown> = Record<str
   key: string;
 }
 
+export interface FlattenTableTreeOptions<T extends Record<string, unknown> = Record<string, unknown>> {
+  loadedChildren?: ReadonlyMap<string, readonly T[]> | undefined;
+  canLoadChildren?: ((record: T) => boolean) | undefined;
+  hasLoader?: boolean | undefined;
+}
+
 export function flattenTableTreeRows<T extends Record<string, unknown>>(
   records: readonly T[],
   childrenColumnName: string,
   expandedKeys: ReadonlySet<string>,
   primaryKey = 'id',
   expandAll = false,
+  treeOptions?: FlattenTableTreeOptions<T>,
 ): FlattenedTreeRow<T>[] {
   const result: FlattenedTreeRow<T>[] = [];
   function visit(nodes: readonly T[], depth: number, prefix: string) {
@@ -49,11 +63,18 @@ export function flattenTableTreeRows<T extends Record<string, unknown>>(
       if (!node) continue;
       const rawKey = node[primaryKey] ?? node['id'] ?? `${prefix}${i}`;
       const key = String(rawKey);
-      const children = node[childrenColumnName];
-      const hasChildren = Array.isArray(children) && children.length > 0;
+      const loaded = treeOptions?.loadedChildren?.get(key);
+      const rawChildren = loaded ?? (Array.isArray(node[childrenColumnName]) ? (node[childrenColumnName] as T[]) : undefined);
+      const hasStaticChildren = Array.isArray(rawChildren) && rawChildren.length > 0;
+      const canLazyLoad = Boolean(
+        treeOptions?.hasLoader
+          && !treeOptions?.loadedChildren?.has(key)
+          && (treeOptions?.canLoadChildren?.(node) ?? !Array.isArray(node[childrenColumnName])),
+      );
+      const hasChildren = hasStaticChildren || canLazyLoad;
       result.push({ record: node, depth, hasChildren, key });
-      if (hasChildren && (expandAll || expandedKeys.has(key))) {
-        visit(children as T[], depth + 1, `${key}.`);
+      if (hasStaticChildren && (expandAll || expandedKeys.has(key))) {
+        visit(rawChildren, depth + 1, `${key}.`);
       }
     }
   }
@@ -182,9 +203,13 @@ export interface ExecuteRequestCallbacks<T extends Record<string, unknown>> {
   onSettled?: (() => void) | undefined;
 }
 
-export function executeAutoTableRequest<T extends Record<string, unknown>>(
-  fn: AutoTableRequestFn<T>,
-  params: AutoTableRequestParams,
+export function executeAutoTableRequest<
+  T extends Record<string, unknown>,
+  TFilter extends Record<string, unknown> = Record<string, unknown>,
+  TSort = Array<{ field: string; order: 'asc' | 'desc' }>,
+>(
+  fn: AutoTableRequestFn<T, TFilter, TSort>,
+  params: AutoTableRequestParams<TFilter, TSort>,
   prev: AutoTableRequestState<T>,
   onUpdate: (next: AutoTableRequestState<T>) => void,
   callbacks?: ExecuteRequestCallbacks<T>,

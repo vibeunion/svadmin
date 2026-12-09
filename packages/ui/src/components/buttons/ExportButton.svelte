@@ -1,10 +1,10 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { useCan, useTranslation, useExport, useResourceContract, type TaskProvider, type ExportFormat, type Filter, type Sort } from '@svadmin/core';
+  import { useAccess, useCan, useTranslation, useExport, useResourceContract, type TaskProvider, type ExportFormat, type Filter, type Sort } from '@svadmin/core';
   import { definedReactiveOptions } from '@svadmin/core/options';
   import { Button } from '../ui/button/index.js';
   import { Download } from '@lucide/svelte';
-  import type { ButtonAccessControl } from './access-control';
+  import { isActionAllowedBySyncAccess, type ButtonAccessControl } from './access-control';
 
   const i18n = useTranslation();
 
@@ -45,13 +45,16 @@
   } = $props();
 
   const binding = useResourceContract(() => resource);
+  const syncAccess = useAccess();
+  const syncAllowed = $derived(isActionAllowedBySyncAccess(syncAccess, resource, 'export', accessControl?.accessKey));
   const can = useCan(() => ({
     resource,
     action: 'export',
     params: accessControl?.params,
     meta: accessControl?.meta,
-    queryOptions: { enabled: accessControl?.enabled ?? true }
+    queryOptions: { enabled: (accessControl?.enabled ?? true) && syncAllowed }
   }));
+  const policyAllowed = $derived(syncAllowed && can.allowed);
   const exporter = useExport(definedReactiveOptions({
     get resource() { return binding.resource; },
     get dataProviderName() { return binding.dataProviderName; },
@@ -65,9 +68,9 @@
     get maxItemCount() { return maxItemCount; },
     get format() { return format; },
     get meta() { return meta ?? binding.meta; },
-    get enabled() { return can.allowed; },
+    get enabled() { return policyAllowed; },
   }));
-  const hidden = $derived(accessControl?.hideIfUnauthorized && !can.allowed);
+  const hidden = $derived(accessControl?.hideIfUnauthorized && !policyAllowed);
   const taskDownloadReady = $derived(exporter.artifact !== undefined);
   const busy = $derived(exporter.isLoading || (exporter.isTaskPending && !exporter.taskError));
   const displayText = $derived(taskDownloadReady ? i18n.t('common.download')
@@ -77,7 +80,7 @@
     : busy ? i18n.t('common.processing') : label ?? i18n.t('common.export'));
 
   async function exportRecords() {
-    if (!can.allowed || busy) return;
+    if (!policyAllowed || busy) return;
     if (exporter.taskError) {
       try { await exporter.refetchTask(); } catch { /* 查询错误由 hook 暴露。 */ }
       return;

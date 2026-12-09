@@ -16,6 +16,12 @@
   import { hasComponentConfig, isRtlDirection, useComponentConfig } from './component-config.js';
   import { componentText } from './component-messages.js';
   import PopupPortal from './ui/popup-portal.svelte';
+  import {
+    acquireBodyScrollLock,
+    consumeSuppressedLowerEscape,
+    isTopmostOverlayLayer,
+    pushOverlayEscapeLayer,
+  } from './scroll-lock.js';
 
   export interface TourStep {
     target?: string | (() => HTMLElement | null);
@@ -143,6 +149,7 @@
   let positionGen = 0;
   const maskId = `svadmin-tour-mask-${uid}`;
   const titleId = `svadmin-tour-title-${uid}`;
+  const tourLayerToken = Symbol('svadmin-tour-layer');
 
   const step = $derived(steps[Math.max(0, Math.min(current, steps.length - 1))]);
   const last = $derived(current >= steps.length - 1);
@@ -195,7 +202,7 @@
     const side = arrowCoords.side ?? arrowSide ?? 'top';
     const parts = [`${side}: -6px`];
     if (arrowCoords.x !== undefined) parts.push(`left: ${arrowCoords.x}px`);
-    else if (side === 'top' || side === 'bottom') parts.push('left: 24px');
+    else if (side === 'top' || side === 'bottom') parts.push('inset-inline-start: 24px');
     if (arrowCoords.y !== undefined) parts.push(`top: ${arrowCoords.y}px`);
     else if (side === 'left' || side === 'right') parts.push('top: 20px');
     return parts.join('; ');
@@ -235,7 +242,12 @@
 
   function onKeydown(event: KeyboardEvent): void {
     const rtl = isRtlDirection(panel, config.direction);
-    if (event.key === 'Escape') close();
+    if (event.key === 'Escape') {
+      if (!isTopmostOverlayLayer(tourLayerToken)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    }
     else if (event.key === 'ArrowRight') move(rtl ? -1 : 1);
     else if (event.key === 'ArrowLeft') move(rtl ? 1 : -1);
     else if (event.key === 'Tab' && panel) {
@@ -277,6 +289,15 @@
     }
   });
 
+  function handleDocumentKeydown(event: KeyboardEvent): void {
+    if (!open || event.key !== 'Escape') return;
+    if (!isTopmostOverlayLayer(tourLayerToken)) return;
+    if (event.defaultPrevented && !consumeSuppressedLowerEscape()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    close();
+  }
+
   $effect(() => {
     if (!open) return;
     const activeTargetSpec = step?.target;
@@ -285,8 +306,8 @@
     const floatingPanel = panel;
     const currentArrowEl = arrowEl;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const releaseScrollLock = acquireBodyScrollLock();
+    const releaseEscapeLayer = pushOverlayEscapeLayer(tourLayerToken);
 
     let active = true;
     let stopAutoUpdate: (() => void) | undefined;
@@ -351,13 +372,16 @@
       stopAutoUpdate?.();
       cancelAnimationFrame(rafId);
       clearTimeout(timerA);
-      document.body.style.overflow = overflow;
+      releaseEscapeLayer();
+      releaseScrollLock();
       window.removeEventListener('resize', handleSync);
       window.removeEventListener('scroll', handleSync, true);
       previous?.focus();
     };
   });
 </script>
+
+<svelte:document onkeydown={handleDocumentKeydown} />
 
 {#snippet tourMarkup()}
   <div data-svadmin-component="TourGuide" data-targeted={rect ? 'true' : 'false'} data-mask={mask} data-tour-type={effectiveType} class={cn('svadmin-tour', className)}>
@@ -558,8 +582,8 @@
     width: 10px;
     height: 10px;
     background: inherit;
-    border-left: 1px solid var(--border);
-    border-top: 1px solid var(--border);
+    border-inline-start: 1px solid var(--border);
+    border-block-start: 1px solid var(--border);
     transform: rotate(45deg);
     pointer-events: none;
   }
@@ -567,4 +591,8 @@
   .svadmin-tour__arrow[data-arrow-side='bottom'] { transform: rotate(225deg); }
   .svadmin-tour__arrow[data-arrow-side='left'] { transform: rotate(-45deg); }
   .svadmin-tour__arrow[data-arrow-side='right'] { transform: rotate(135deg); }
+  :global([dir='rtl']) .svadmin-tour__arrow[data-arrow-side='top'] { transform: rotate(-45deg); }
+  :global([dir='rtl']) .svadmin-tour__arrow[data-arrow-side='bottom'] { transform: rotate(135deg); }
+  :global([dir='rtl']) .svadmin-tour__arrow[data-arrow-side='left'] { transform: rotate(225deg); }
+  :global([dir='rtl']) .svadmin-tour__arrow[data-arrow-side='right'] { transform: rotate(45deg); }
 </style>

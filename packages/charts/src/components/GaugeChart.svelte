@@ -1,5 +1,6 @@
 <script lang="ts">
   import { cn, observeChartWidth } from './chart-utils.js';
+  import { observeChartRtl, type ChartDir } from './chart-core-helpers.js';
   import { chartMessages } from './chart-i18n.js';
   import type { Snippet } from 'svelte';
   import ChartTooltipContent from './ChartTooltipContent.svelte';
@@ -75,6 +76,7 @@
     /** Additional CSS classes for the outer container */
     class?: string | undefined;
     locale?: string | undefined;
+    dir?: ChartDir | undefined;
     loading?: boolean | undefined;
     error?: string | boolean | Error | null | undefined;
     onretry?: (() => void) | undefined;
@@ -111,6 +113,7 @@
     exportFilename = 'gauge-chart',
     class: className = '',
     locale,
+    dir,
     loading = false,
     error = null,
     onretry,
@@ -133,13 +136,22 @@
 
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(0);
+  let isRtl = $state(false);
+  let tableOpen = $state(false);
   let hovered = $state(false);
 
   $effect(() => {
     if (!containerEl) return;
-    return observeChartWidth(containerEl, (nextWidth) => {
+    const stopWidth = observeChartWidth(containerEl, (nextWidth) => {
       measuredWidth = nextWidth;
     });
+    const stopRtl = observeChartRtl(containerEl, () => dir, (nextRtl) => {
+      isRtl = nextRtl;
+    });
+    return () => {
+      stopWidth();
+      stopRtl();
+    };
   });
 
   const effectiveThickness = $derived(strokeWidth ?? thickness ?? 14);
@@ -347,15 +359,12 @@
 
 <div
   bind:this={containerEl}
-  role="meter"
-  aria-valuenow={safeValue}
-  aria-valuemin={safeMin}
-  aria-valuemax={safeMax}
-  aria-label={label ?? `${displayFormatter(safeValue)}${unit}`}
   data-svadmin-component="GaugeChart"
   data-tone={activeTone}
   data-gauge-type={type}
   data-bordered={bordered}
+  data-rtl={isRtl ? 'true' : undefined}
+  {dir}
   class={cn(
     'relative flex max-w-full flex-col items-center justify-between transition-all',
     bordered && 'rounded-md border border-border bg-card p-4 text-card-foreground shadow-sm',
@@ -363,19 +372,19 @@
   )}
   style="width: {baseWidthPx}px; max-width: 100%;"
 >
-  {#if label || target !== undefined || showExport}
+  {#if label || target !== undefined || showExport || showDataTable}
     <div class="mb-2 flex w-full items-center justify-between gap-2 px-1">
       <span class="truncate text-sm font-semibold tracking-tight text-foreground">
         {label ?? ''}
       </span>
       <div class="flex items-center gap-2">
         {#if target !== undefined}
-          <span class="font-mono text-[11px] font-medium text-muted-foreground">
+          <span class="font-mono text-[11px] font-medium tabular-nums text-muted-foreground">
             {resolvedTargetLabel}: {target}{unit}
           </span>
         {/if}
-        {#if showExport && !loading && !error}
-          <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+        {#if (showExport || showDataTable) && !loading && !error}
+          <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} showExportButtons={showExport} showDataTableToggle={showDataTable} dataTableOpen={tableOpen} onToggleDataTable={(next) => { tableOpen = next; }} />
         {/if}
       </div>
     </div>
@@ -383,8 +392,19 @@
 
   {#if loading || error}
     <ChartStatusState {loading} {error} {onretry} {locale} height={140} />
+  {:else if tableOpen}
+    <ChartDataTable columns={exportColumns} rows={exportRows} {locale} visible={true} />
   {:else}
-  <div class="relative flex w-full items-center justify-center overflow-hidden">
+  <div
+    role="meter"
+    aria-valuenow={safeValue}
+    aria-valuemin={safeMin}
+    aria-valuemax={safeMax}
+    aria-label={label ?? `${displayFormatter(safeValue)}${unit}`}
+    data-tone={activeTone}
+    data-gauge-type={type}
+    class="relative flex w-full items-center justify-center overflow-hidden"
+  >
     <svg
       role="img"
       aria-label={label ?? `${displayFormatter(safeValue)}`}
@@ -472,7 +492,7 @@
           x={minPos.x}
           y={minPos.y}
           text-anchor="middle"
-          class="fill-muted-foreground select-none font-mono text-[10px]"
+          class="fill-muted-foreground select-none font-mono text-[10px] tabular-nums"
         >
           {safeMin}
         </text>
@@ -480,7 +500,7 @@
           x={maxPos.x}
           y={maxPos.y}
           text-anchor="middle"
-          class="fill-muted-foreground select-none font-mono text-[10px]"
+          class="fill-muted-foreground select-none font-mono text-[10px] tabular-nums"
         >
           {safeMax}
         </text>
@@ -495,7 +515,7 @@
       )}
     >
       <div class="flex items-baseline gap-1">
-        <span class="font-mono text-2xl font-bold tracking-tight text-foreground md:text-3xl">
+        <span class="font-mono text-2xl font-bold tracking-tight tabular-nums text-foreground md:text-3xl">
           {displayFormatter(clampedValue)}
         </span>
         {#if unit}

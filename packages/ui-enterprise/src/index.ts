@@ -202,9 +202,23 @@ export { default as DataLineageGraph, default as FieldLineageTracker, type DataL
 export { default as ConversionFunnel, default as PipelineFunnelChart, type ConversionFunnelProps, type FunnelStageItem } from './components/ConversionFunnel.svelte';
 export { default as SankeyChart, type SankeyChartProps, type SankeyNode, type SankeyLink } from './components/SankeyChart.svelte';
 export { default as GeoScatterMap, default as RegionDistributionMap, type GeoScatterMapProps, type GeoRegionData } from './components/GeoScatterMap.svelte';
+export {
+  registerGeoAtlas,
+  getRegisteredGeoAtlas,
+  loadGeoAtlas,
+  normalizeGeoAtlas,
+  type GeoAtlasInput,
+  type TopoJsonTopology,
+} from './components/geo-atlas-loader.js';
 export { default as PeriodComparisonCard, default as MetricsDeltaPill, type PeriodComparisonCardProps } from './components/PeriodComparisonCard.svelte';
 export { default as DataScreenContainer, default as FullscreenDashboardLayout, type DataScreenContainerProps } from './components/DataScreenContainer.svelte';
 export { default as DashboardGridLayout, default as DynamicWidgetGrid, type DashboardGridLayoutProps, type DashboardGridItem } from './components/DashboardGridLayout.svelte';
+export {
+  provideDashboardFilterBus,
+  useDashboardFilterBus,
+  type DashboardFilterBus,
+  type DashboardFilterEntry,
+} from './components/dashboard-filter-bus.svelte.js';
 export { default as DashboardLayoutStorage, default as DashboardPresetManager, type DashboardLayoutStorageProps, type DashboardPreset } from './components/DashboardLayoutStorage.svelte';
 export { default as ChartAnnotationOverlay, default as MetricEventAnnotation, type ChartAnnotationOverlayProps, type ChartAnnotationItem } from './components/ChartAnnotationOverlay.svelte';
 export { default as WidgetContainer, default as DashboardWidget, type WidgetContainerProps } from './components/WidgetContainer.svelte';

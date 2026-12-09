@@ -1,7 +1,9 @@
 <script lang="ts">
-  import { getContext, hasContext, untrack, type Snippet } from 'svelte';
+  import { getContext, hasContext, setContext, untrack, type Snippet } from 'svelte';
   import { useBreadcrumb, useMenu } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { Plus, X } from '@lucide/svelte';
+  import { componentText } from './component-messages.js';
   import FooterToolbar from './FooterToolbar.svelte';
   import ProSkeleton from './ProSkeleton.svelte';
   import Watermark from './Watermark.svelte';
@@ -27,6 +29,8 @@
     label: string;
     disabled?: boolean;
     badge?: number | string;
+    closable?: boolean;
+    content?: Snippet;
   }
 
   export interface PageContainerTag {
@@ -119,10 +123,19 @@
     watermark?: boolean | { content?: string | string[]; opacity?: number; gap?: [number, number] };
     /** Optional sticky header affix options (Pro PageContainer compat) */
     affixProps?: { offsetTop?: number } | undefined;
+    /** Whether tab bar remains sticky at top when scrolling */
+    affixTabs?: boolean | undefined;
+    /** Destroy inactive tab pane DOM when switching tabs */
+    destroyInactiveTabPane?: boolean | undefined;
     /** Optional watermark props object alias (Pro PageContainer compat) */
     waterMarkProps?: { content?: string | string[]; opacity?: number; gap?: [number, number] } | undefined;
     /** Optional header tab strip styling configuration */
-    tabProps?: { size?: 'sm' | 'md'; type?: 'line' | 'card' } | undefined;
+    tabProps?: {
+      size?: 'sm' | 'md';
+      type?: 'line' | 'card' | 'editable-card';
+      hideAdd?: boolean;
+      onEdit?: (targetKey: string | undefined, action: 'add' | 'remove') => void;
+    } | undefined;
     /** Additional classes */
     class?: string;
   }
@@ -163,6 +176,8 @@
     tabBarExtraContent,
     watermark = false,
     affixProps,
+    affixTabs = false,
+    destroyInactiveTabPane = false,
     waterMarkProps,
     tabProps,
     class: className = '',
@@ -213,6 +228,11 @@
 
   let internalActiveTab = $state(untrack(() => (defaultTabActiveKey ?? defaultActiveTab) ?? (tabList ?? tabsProp)?.[0]?.key ?? ''));
   const effectiveActiveTab = $derived(tabActiveKey ?? activeTab ?? internalActiveTab);
+  const hasTabContents = $derived(Boolean(resolvedTabs?.some((t) => Boolean(t.content))));
+  setContext('svadmin-page-container-tabs', {
+    get activeTab() { return effectiveActiveTab; },
+    get destroyInactiveTabPane() { return destroyInactiveTabPane; },
+  });
 
   function handleTabClick(tab: PageContainerTab) {
     if (tab.disabled) return;
@@ -393,47 +413,93 @@
         {/if}
 
         <!-- Header Tabs -->
-        {#if resolvedTabs && resolvedTabs.length > 0}
-          {@const isCardTabs = tabProps?.type === 'card'}
-          <div class={cn('svadmin-page-container__tabs-row flex items-center justify-between gap-3 border-t border-border/60 -mb-[1px]', isCardTabs && 'pt-2')}>
+        {#if (resolvedTabs && resolvedTabs.length > 0) || tabProps?.type === 'editable-card'}
+          {@const isEditableCardTabs = tabProps?.type === 'editable-card'}
+          {@const isCardTabs = tabProps?.type === 'card' || isEditableCardTabs}
+          <div
+            data-affix-tabs={affixTabs ? 'true' : undefined}
+            data-tab-type={tabProps?.type ?? 'line'}
+            style:top={affixTabs && !isStickyHeader ? `${affixProps?.offsetTop ?? 0}px` : undefined}
+            class={cn(
+              'svadmin-page-container__tabs-row flex items-center justify-between gap-3 border-t border-border/60 -mb-[1px]',
+              isCardTabs && 'pt-2',
+              affixTabs && !isStickyHeader && 'sticky top-0 z-20 bg-card',
+            )}
+          >
             <div role="tablist" class={cn('svadmin-page-container__tablist flex max-w-full flex-1 items-center overflow-x-auto', isCardTabs ? 'gap-1' : 'gap-4 sm:gap-6')}>
-              {#each resolvedTabs as tab (tab.key)}
+              {#each resolvedTabs ?? [] as tab (tab.key)}
+                {@const showClose = isEditableCardTabs && tab.closable !== false && !tab.disabled}
+                <div class="inline-flex shrink-0 items-center">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={effectiveActiveTab === tab.key}
+                    disabled={tab.disabled}
+                    class={cn(
+                      'relative inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap font-medium transition-colors focus-visible:outline-none',
+                      isCardTabs
+                        ? cn(
+                            'rounded-t-[4px] border border-b-0 px-3',
+                            tabProps?.size === 'sm' ? 'py-1 text-[11px]' : 'py-2 text-xs',
+                            effectiveActiveTab === tab.key
+                              ? 'border-border bg-background text-primary font-semibold'
+                              : 'border-transparent bg-muted/40 text-muted-foreground hover:text-foreground',
+                          )
+                        : cn(
+                            tabProps?.size === 'sm' ? 'py-1.5 text-[11px]' : 'py-2.5 text-xs',
+                            effectiveActiveTab === tab.key ? 'text-primary font-semibold' : 'text-muted-foreground hover:text-primary',
+                          ),
+                      tab.disabled && 'cursor-not-allowed opacity-40 hover:text-inherit'
+                    )}
+                    onclick={() => handleTabClick(tab)}
+                  >
+                    {tab.label}
+                    {#if tab.badge !== undefined}
+                      <span class="rounded-full bg-muted px-1.5 py-0.5 text-[10px] leading-none text-muted-foreground">
+                        {tab.badge}
+                      </span>
+                    {/if}
+                    {#if showClose}
+                      <span
+                        role="button"
+                        tabindex="0"
+                        data-page-tab-close={tab.key}
+                        aria-label={`${i18n.t('common.close')} ${tab.label}`}
+                        class="ms-1 inline-flex size-4 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                        onclick={(e) => {
+                          e.stopPropagation();
+                          tabProps?.onEdit?.(tab.key, 'remove');
+                        }}
+                        onkeydown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            tabProps?.onEdit?.(tab.key, 'remove');
+                          }
+                        }}
+                      >
+                        <X class="size-3" aria-hidden="true" />
+                      </span>
+                    {/if}
+                    {#if !isCardTabs && effectiveActiveTab === tab.key}
+                      <span
+                        class="absolute bottom-0 start-0 end-0 h-[2px] rounded-full bg-primary"
+                      ></span>
+                    {/if}
+                  </button>
+                </div>
+              {/each}
+              {#if isEditableCardTabs && !tabProps?.hideAdd}
                 <button
                   type="button"
-                  role="tab"
-                  aria-selected={effectiveActiveTab === tab.key}
-                  disabled={tab.disabled}
-                  class={cn(
-                    'relative inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap font-medium transition-colors focus-visible:outline-none',
-                    isCardTabs
-                      ? cn(
-                          'rounded-t-[4px] border border-b-0 px-3',
-                          tabProps?.size === 'sm' ? 'py-1 text-[11px]' : 'py-2 text-xs',
-                          effectiveActiveTab === tab.key
-                            ? 'border-border bg-background text-primary font-semibold'
-                            : 'border-transparent bg-muted/40 text-muted-foreground hover:text-foreground',
-                        )
-                      : cn(
-                          tabProps?.size === 'sm' ? 'py-1.5 text-[11px]' : 'py-2.5 text-xs',
-                          effectiveActiveTab === tab.key ? 'text-primary font-semibold' : 'text-muted-foreground hover:text-primary',
-                        ),
-                    tab.disabled && 'cursor-not-allowed opacity-40 hover:text-inherit'
-                  )}
-                  onclick={() => handleTabClick(tab)}
+                  data-page-tab-add
+                  aria-label={componentText(i18n, i18n.locale, 'tabs.add')}
+                  class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] border border-border/60 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  onclick={() => tabProps?.onEdit?.(undefined, 'add')}
                 >
-                  {tab.label}
-                  {#if tab.badge !== undefined}
-                    <span class="rounded-full bg-muted px-1.5 py-0.5 text-[10px] leading-none text-muted-foreground">
-                      {tab.badge}
-                    </span>
-                  {/if}
-                  {#if !isCardTabs && effectiveActiveTab === tab.key}
-                    <span
-                      class="absolute bottom-0 start-0 end-0 h-[2px] rounded-full bg-primary"
-                    ></span>
-                  {/if}
+                  <Plus class="size-3.5" aria-hidden="true" />
                 </button>
-              {/each}
+              {/if}
             </div>
             {#if tabBarExtraContent}
               <div class="shrink-0 flex items-center gap-2 py-1.5" data-slot="tab-bar-extra">
@@ -465,6 +531,26 @@
     >
       {#if loading}
         <ProSkeleton type={resolvedSkeletonType} />
+      {:else if hasTabContents && resolvedTabs}
+        {#if destroyInactiveTabPane}
+          {@const currentPane = resolvedTabs.find((t) => t.key === effectiveActiveTab)}
+          {#if currentPane?.content}
+            <div data-page-tab-pane={currentPane.key} data-destroy-inactive="true">
+              {@render currentPane.content()}
+            </div>
+          {/if}
+        {:else}
+          {#each resolvedTabs as tab (tab.key)}
+            {#if tab.content}
+              <div data-page-tab-pane={tab.key} hidden={effectiveActiveTab !== tab.key}>
+                {@render tab.content()}
+              </div>
+            {/if}
+          {/each}
+        {/if}
+        {#if children}
+          {@render children()}
+        {/if}
       {:else if children}
         {@render children()}
       {/if}

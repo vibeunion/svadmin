@@ -49,6 +49,11 @@ export interface JsonSchemaFormProps {
   onopenchange?: (open: boolean) => void;
   labelWidth?: number | string;
   labelAlign?: 'left' | 'right';
+  labelCol?: ProFormColProps | undefined;
+  wrapperCol?: ProFormColProps | undefined;
+  size?: 'mini' | 'small' | 'default' | 'large' | undefined;
+  validateTrigger?: 'change' | 'blur' | 'submit' | ReadonlyArray<'change' | 'blur' | 'submit'> | undefined;
+  autoFocusFirstInput?: boolean | undefined;
   scrollToFirstError?: boolean;
   grid?: boolean;
   rowProps?: ProFormRowProps | undefined;
@@ -144,6 +149,15 @@ export function findSchemaGroupMeta(
 ): BetaSchemaGroupMeta | undefined {
   return schemaMeta?.groups.find(
     (g) => g.title === group.title || g.fieldKeys.some((fk) => group.fields.some((f) => f.key === fk)),
+  );
+}
+
+export function hasSchemaFormListDependency(cols: readonly BetaSchemaColumn[] | undefined): boolean {
+  if (!cols || cols.length === 0) return false;
+  return cols.some(
+    (c) =>
+      c?.valueType === 'dependency'
+      || (c?.valueType === 'group' && Array.isArray(c.columns) && hasSchemaFormListDependency(c.columns)),
   );
 }
 

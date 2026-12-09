@@ -21,7 +21,7 @@ function manualChunks(id: string): string | undefined {
   return undefined;
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     tailwindcss({ optimize: false }),
     svelte(),
@@ -30,7 +30,7 @@ export default defineConfig({
     port: 5173,
   },
   resolve: {
-    conditions: ['browser'],
+    conditions: mode === 'development' ? ['development', 'browser'] : ['browser'],
   },
   optimizeDeps: {
     exclude: ['@svadmin/core', '@svadmin/ai-elements', '@svadmin/surface', '@svadmin/ui', '@svadmin/supabase'],
@@ -49,4 +49,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

@@ -39,10 +39,16 @@
     fieldNames?: SelectFieldNames | undefined;
     mode?: RichSelectMode | undefined;
     multiple?: boolean | undefined;
+    maxCount?: number | undefined;
     maxTagCount?: number | 'responsive' | undefined;
     maxTagPlaceholder?: ((omittedValues: SelectOptionItem[]) => string) | undefined;
     tokenSeparators?: string[] | undefined;
     labelInValue?: boolean | undefined;
+    optionLabelProp?: string | undefined;
+    popupMatchSelectWidth?: boolean | number | undefined;
+    showArrow?: boolean | undefined;
+    prefix?: Snippet | undefined;
+    suffixIcon?: Snippet | undefined;
     virtual?: boolean | undefined;
     virtualList?: boolean | undefined;
     virtualItemHeight?: number | undefined;
@@ -88,10 +94,16 @@
     fieldNames,
     mode,
     multiple = false,
+    maxCount,
     maxTagCount,
     maxTagPlaceholder,
     tokenSeparators,
     labelInValue = false,
+    optionLabelProp,
+    popupMatchSelectWidth = true,
+    showArrow = true,
+    prefix,
+    suffixIcon,
     virtual,
     virtualList = false,
     virtualItemHeight,
@@ -286,7 +298,12 @@
 
   const optionLabelMap = $derived.by(() => {
     const map = new Map<string | number, string>();
-    for (const opt of normalizedOptions) map.set(opt.value, opt.label);
+    for (const opt of normalizedOptions) {
+      const display = optionLabelProp
+        ? String(opt.extra?.[optionLabelProp] ?? (optionLabelProp === 'value' ? opt.value : opt.label))
+        : opt.label;
+      map.set(opt.value, display);
+    }
     return map;
   });
 
@@ -355,7 +372,9 @@
               added.push({ value: part, label: part });
               onCreate?.(part);
             }
-            if (isMultiple && !nextSelected.includes(part)) nextSelected.push(part);
+            if (isMultiple && !nextSelected.includes(part) && (maxCount === undefined || nextSelected.length < maxCount)) {
+              nextSelected.push(part);
+            }
           }
           if (added.length > 0) createdItems = [...createdItems, ...added];
           if (isMultiple) commitValue(nextSelected);
@@ -379,6 +398,7 @@
     if (disabled || opt.disabled) return;
     if (isMultiple) {
       const exists = selectedArray.includes(opt.value);
+      if (!exists && maxCount !== undefined && selectedArray.length >= maxCount) return;
       const next = exists ? selectedArray.filter((v) => v !== opt.value) : [...selectedArray, opt.value];
       commitValue(next);
       return;
@@ -618,6 +638,9 @@
           data-status={status}
           class={cn(
             'svadmin-rich-select__trigger flex min-h-8 w-full items-center justify-between gap-1.5 rounded-[2px] border border-input bg-card px-2.5 py-1 text-sm text-foreground transition-colors cursor-pointer',
+            resolvedSize === 'mini' && 'min-h-6 px-2 py-0.5 text-xs',
+            (resolvedSize === 'small' || resolvedSize === 'compact') && 'min-h-7 px-2.5 py-0.5 text-xs',
+            resolvedSize === 'large' && 'min-h-9 px-3 py-1.5 text-sm',
             resolvedVariant === 'filled' && 'border-transparent bg-[var(--svadmin-fill-2)]',
             resolvedVariant === 'borderless' && 'border-transparent bg-transparent',
             resolvedVariant === 'underlined' && 'rounded-none border-0 border-b border-input bg-transparent px-0',
@@ -627,6 +650,9 @@
           )}
           onkeydown={handleTriggerKeydown}
         >
+          {#if prefix}
+            <span class="inline-flex shrink-0 items-center text-muted-foreground">{@render prefix()}</span>
+          {/if}
           <div bind:this={tagContainerEl} class="flex min-w-0 flex-1 flex-wrap items-center gap-1">
             {#if isMultiple && selectedArray.length > 0}
               {@const visible = effectiveMaxTagCount !== undefined ? selectedArray.slice(0, effectiveMaxTagCount) : selectedArray}
@@ -720,13 +746,24 @@
                 <X class="size-3" />
               </button>
             {/if}
-            <ChevronDown class={cn('size-3.5 text-muted-foreground transition-transform', open && 'rotate-180')} />
+            {#if suffixIcon}
+              <span class="inline-flex shrink-0 items-center text-muted-foreground">{@render suffixIcon()}</span>
+            {:else if showArrow}
+              <ChevronDown class={cn('size-3.5 text-muted-foreground transition-transform', open && 'rotate-180')} />
+            {/if}
           </div>
         </div>
       {/snippet}
     </Popover.Trigger>
 
-    <Popover.Content align="start" class="svadmin-rich-select__dropdown w-(--bits-popover-anchor-width,16rem) p-1">
+    <Popover.Content
+      align="start"
+      class={cn(
+        'svadmin-rich-select__dropdown p-1',
+        popupMatchSelectWidth === false ? 'w-auto min-w-44' : popupMatchSelectWidth === true ? 'w-(--bits-popover-anchor-width,16rem)' : '',
+      )}
+      style={typeof popupMatchSelectWidth === 'number' ? `width: ${popupMatchSelectWidth}px;` : undefined}
+    >
       {#if dropdownRender}
         {@render dropdownRender(listboxContent)}
       {:else}

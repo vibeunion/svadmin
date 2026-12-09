@@ -19,6 +19,7 @@
   import AvatarField from './fields/AvatarField.svelte';
   import IndexField from './fields/IndexField.svelte';
   import NumberInput from './NumberInput.svelte';
+  import DateTimeInput from './DateTimeInput.svelte';
   import { Plus, X, Copy, Check, Eye, Pencil } from '@lucide/svelte';
 
   const i18n = useTranslation();
@@ -70,6 +71,17 @@
   });
   let markdownPreview = $state(false);
   let copied = $state(false);
+
+  let codeEditorPromise = $derived(field.type === 'code' ? import('./CodeEditor.svelte') : undefined);
+  let jsonEditorPromise = $derived(field.type === 'jsonCode' ? import('./JsonEditor.svelte') : undefined);
+  const parsedJsonValue = $derived.by(() => {
+    if (typeof value !== 'string') return value;
+    try {
+      return value.trim() ? JSON.parse(value) : undefined;
+    } catch {
+      return value;
+    }
+  });
 
   function addImage() {
     if (disabled) return;
@@ -207,23 +219,97 @@
     </Button>
   </div>
 
-{:else if field.type === 'code' || field.type === 'jsonCode'}
+{:else if field.type === 'code'}
   <div class="overflow-hidden rounded-md border border-input bg-background">
     <div class="flex items-center justify-between border-b border-border/60 bg-muted/40 px-2.5 py-1 text-[11px] font-mono text-muted-foreground">
-      <span>{(fieldLanguage ?? (field.type === 'jsonCode' ? 'json' : 'code')).toUpperCase()}</span>
+      <span>{(fieldLanguage ?? 'code').toUpperCase()}</span>
     </div>
-    <Textarea
-      id={controlId}
-      name={nativeFieldName}
-      value={strVal}
-      oninput={(e) => onchange((e.target as HTMLTextAreaElement).value)}
-      aria-invalid={invalid || undefined}
-      aria-describedby={describedBy}
-      {disabled}
-      rows={6}
-      placeholder={fieldPlaceholder ?? i18n.t('field.enterValue', { label: field.label })}
-      class="border-0 rounded-none resize-y font-mono text-xs focus-visible:ring-0"
-    />
+    {#if codeEditorPromise}
+      {#await codeEditorPromise}
+        <Textarea
+          id={controlId}
+          name={nativeFieldName}
+          value={strVal}
+          oninput={(e) => onchange((e.target as HTMLTextAreaElement).value)}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
+          {disabled}
+          rows={6}
+          placeholder={fieldPlaceholder ?? i18n.t('field.enterValue', { label: field.label })}
+          class="border-0 rounded-none resize-y font-mono text-xs focus-visible:ring-0"
+        />
+      {:then mod}
+        {@const CodeEditor = mod.default}
+        <CodeEditor
+          value={strVal}
+          placeholder={fieldPlaceholder ?? i18n.t('field.enterValue', { label: field.label })}
+          editable={!disabled}
+          ariaLabel={field.label}
+          class="border-0 rounded-none"
+          onchange={(next) => onchange(next)}
+        />
+      {:catch}
+        <Textarea
+          id={controlId}
+          name={nativeFieldName}
+          value={strVal}
+          oninput={(e) => onchange((e.target as HTMLTextAreaElement).value)}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
+          {disabled}
+          rows={6}
+          placeholder={fieldPlaceholder ?? i18n.t('field.enterValue', { label: field.label })}
+          class="border-0 rounded-none resize-y font-mono text-xs focus-visible:ring-0"
+        />
+      {/await}
+    {/if}
+  </div>
+
+{:else if field.type === 'jsonCode'}
+  <div class="overflow-hidden rounded-md border border-input bg-background">
+    <div class="flex items-center justify-between border-b border-border/60 bg-muted/40 px-2.5 py-1 text-[11px] font-mono text-muted-foreground">
+      <span>{(fieldLanguage ?? 'json').toUpperCase()}</span>
+    </div>
+    {#if jsonEditorPromise}
+      {#await jsonEditorPromise}
+        <Textarea
+          id={controlId}
+          name={nativeFieldName}
+          value={strVal}
+          oninput={(e) => onchange((e.target as HTMLTextAreaElement).value)}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
+          {disabled}
+          rows={6}
+          placeholder={fieldPlaceholder ?? i18n.t('field.enterValue', { label: field.label })}
+          class="border-0 rounded-none resize-y font-mono text-xs focus-visible:ring-0"
+        />
+      {:then mod}
+        {@const JsonEditor = mod.default}
+        <JsonEditor
+          value={parsedJsonValue}
+          mode="text"
+          readonly={disabled}
+          height="14rem"
+          ariaLabel={field.label}
+          class="border-0 rounded-none"
+          onchange={(next) => onchange(typeof value === 'string' && typeof next !== 'string' ? JSON.stringify(next, null, 2) : next)}
+        />
+      {:catch}
+        <Textarea
+          id={controlId}
+          name={nativeFieldName}
+          value={strVal}
+          oninput={(e) => onchange((e.target as HTMLTextAreaElement).value)}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
+          {disabled}
+          rows={6}
+          placeholder={fieldPlaceholder ?? i18n.t('field.enterValue', { label: field.label })}
+          class="border-0 rounded-none resize-y font-mono text-xs focus-visible:ring-0"
+        />
+      {/await}
+    {/if}
   </div>
 
 {:else if field.type === 'markdown'}
@@ -373,15 +459,19 @@
   </div>
 
 {:else if field.type === 'fromNow'}
-  <Input
+  <DateTimeInput
     id={controlId}
-    name={nativeFieldName}
-    type="text"
-    value={strVal}
-    oninput={(e) => onchange((e.target as HTMLInputElement).value)}
-    placeholder={fieldPlaceholder ?? '2026-01-01T00:00:00Z'}
-    aria-invalid={invalid || undefined}
-    aria-describedby={describedBy}
+    mode="datetime"
+    value={strVal || null}
+    {...definedOptions({
+      name: nativeFieldName,
+      describedby: describedBy,
+      valueMode: strVal.endsWith('Z') ? 'instant' : undefined,
+      timeZone: strVal.endsWith('Z') ? 'UTC' : undefined,
+    })}
     {disabled}
+    {invalid}
+    ariaLabel={field.label}
+    onchange={(next) => onchange(next ?? '')}
   />
 {/if}

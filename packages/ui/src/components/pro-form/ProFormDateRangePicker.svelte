@@ -5,13 +5,26 @@
   import type { FormRule } from '../form-context.svelte.js';
   import type { ProFormColProps } from '../auto-form-pro-utils.js';
   import ProFormFieldShell from './ProFormFieldShell.svelte';
-  import { allocateFieldSetSlotName, normalizeProFormFieldName, readProFormValue, writeProFormValue, useOptionalProFormContext, type ProFormFieldName, type ProFormFieldWidth, type ProFormValueHook } from './pro-form-context.svelte.js';
+  import {
+    allocateFieldSetSlotName,
+    buildDateRangeTransformHook,
+    normalizeProFormFieldName,
+    readProFormValue,
+    toDateRangeInputObject,
+    writeProFormValue,
+    useOptionalProFormContext,
+    type ProFormFieldName,
+    type ProFormFieldWidth,
+    type ProFormValueHook,
+  } from './pro-form-context.svelte.js';
+
+  export type ProFormDateRangeValue = DateRangeInputValue | [string | null, string | null];
 
   interface Props {
     name?: ProFormFieldName | undefined;
     label?: string | undefined;
     tooltip?: string | undefined;
-    value?: DateRangeInputValue | undefined;
+    value?: ProFormDateRangeValue | undefined;
     required?: boolean | undefined;
     rules?: readonly FormRule[] | undefined;
     readonly?: boolean | undefined;
@@ -20,16 +33,19 @@
     width?: ProFormFieldWidth | undefined;
     colProps?: ProFormColProps | undefined;
     colSize?: number | undefined;
+    dataFormat?: string | ((value: string | null) => string) | undefined;
+    valueFormat?: 'object' | 'tuple' | undefined;
+    transformKeys?: readonly [string, string] | undefined;
     convertValue?: ProFormValueHook | undefined;
     transform?: ProFormValueHook | undefined;
-    onchange?: ((value: DateRangeInputValue) => void) | undefined;
+    onchange?: ((value: ProFormDateRangeValue) => void) | undefined;
   }
 
   let {
     name,
     label,
     tooltip,
-    value = $bindable<DateRangeInputValue>({ start: null, end: null }),
+    value = $bindable<ProFormDateRangeValue>({ start: null, end: null }),
     required,
     rules,
     readonly,
@@ -38,6 +54,9 @@
     width,
     colProps,
     colSize,
+    dataFormat,
+    valueFormat,
+    transformKeys,
     convertValue,
     transform,
     onchange,
@@ -47,21 +66,22 @@
   const allocatedSlot = untrack(() => (name === undefined ? allocateFieldSetSlotName(undefined) : undefined));
   const activeName = $derived(name ?? allocatedSlot);
   const htmlName = $derived(normalizeProFormFieldName(activeName));
-  const currentValue = $derived<DateRangeInputValue>(
-    (() => {
-      const raw = activeName && ctx ? readProFormValue(ctx, activeName) : value;
-      return raw && typeof raw === 'object' ? (raw as DateRangeInputValue) : { start: null, end: null };
-    })(),
+  const storedRaw = $derived(activeName && ctx ? readProFormValue(ctx, activeName) : value);
+  const currentValue = $derived<DateRangeInputValue>(toDateRangeInputObject(storedRaw));
+  const effectiveTransform = $derived(
+    buildDateRangeTransformHook({ dataFormat, valueFormat, transformKeys, transform }),
   );
 
   function updateValue(next: DateRangeInputValue): void {
-    value = next;
-    if (activeName && ctx) writeProFormValue(ctx, activeName, next);
-    onchange?.(next);
+    const emitTuple = valueFormat === 'tuple' || (valueFormat === undefined && Array.isArray(storedRaw));
+    const nextOut: ProFormDateRangeValue = emitTuple ? [next.start, next.end] : next;
+    value = nextOut;
+    if (activeName && ctx) writeProFormValue(ctx, activeName, nextOut);
+    onchange?.(nextOut);
   }
 </script>
 
-<ProFormFieldShell name={activeName} {label} {tooltip} {required} {rules} {readonly} {disabled} {hidden} {width} {colProps} {colSize} {convertValue} {transform} value={currentValue} valueType="daterange">
+<ProFormFieldShell name={activeName} {label} {tooltip} {required} {rules} {readonly} {disabled} {hidden} {width} {colProps} {colSize} {convertValue} transform={effectiveTransform} value={currentValue} valueType="daterange">
   {#snippet children({ controlId, disabled: fieldDisabled, invalid })}
     <DateRangePicker
       startId={controlId}
@@ -73,7 +93,7 @@
     />
   {/snippet}
   {#snippet renderReadonly({ value: val })}
-    {@const rng = val as DateRangeInputValue | undefined}
-    <span>{rng?.start || '—'} ~ {rng?.end || '—'}</span>
+    {@const rng = toDateRangeInputObject(val)}
+    <span>{rng.start || '—'} ~ {rng.end || '—'}</span>
   {/snippet}
 </ProFormFieldShell>

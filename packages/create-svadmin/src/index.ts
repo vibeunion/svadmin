@@ -320,6 +320,9 @@ async function init(args: string[]): Promise<void> {
   const effectiveSelections = presetSelections
     ?? (resolvedPreset ? INIT_PRESETS[resolvedPreset] : undefined);
   const resolvedFramework = parsed.framework ?? answers.framework ?? 'vite';
+  const resolvedSsr = parsed.ssr ?? answers.ssr ?? false;
+  const resolvedFromOpenApi = parsed.fromOpenApi ?? (answers.fromOpenApi?.trim() || undefined);
+  const resolvedValidator = parsed.validator ?? answers.validator;
   const resolvedLocale = parsed.locale ?? answers.locale ?? 'en';
   const resolvedDataProvider = parsed.dataProvider ?? effectiveSelections?.dataProvider;
   const resolvedAuthProvider = parsed.authProvider ?? effectiveSelections?.authProvider;
@@ -529,7 +532,7 @@ async function init(args: string[]): Promise<void> {
   if (resolvedFramework === 'sveltekit') {
     const kitFiles = buildSvelteKitScaffoldFiles(response.projectName.trim(), {
       enterprise: resolvedPreset === 'enterprise',
-      ssr: parsed.ssr === true,
+      ssr: resolvedSsr,
     });
     for (const file of kitFiles) {
       const target = path.join(projectDir, file.path);
@@ -539,11 +542,12 @@ async function init(args: string[]): Promise<void> {
     console.log(pc.green('  ✔') + ' SvelteKit routes and svelte.config.js generated');
   }
 
-  if (parsed.fromOpenApi) {
-    const isHttp = parsed.fromOpenApi.startsWith('http://') || parsed.fromOpenApi.startsWith('https://');
+  if (resolvedFromOpenApi) {
+    const isHttp = resolvedFromOpenApi.startsWith('http://') || resolvedFromOpenApi.startsWith('https://');
     const inferResult = await executeInfer({
-      ...(isHttp ? { url: parsed.fromOpenApi } : { file: path.resolve(process.cwd(), parsed.fromOpenApi) }),
+      ...(isHttp ? { url: resolvedFromOpenApi } : { file: path.resolve(process.cwd(), resolvedFromOpenApi) }),
       type: 'openapi',
+      ...(resolvedValidator ? { validator: resolvedValidator } : {}),
       outDir: path.join(projectDir, 'src', 'resources'),
       write: true,
     });

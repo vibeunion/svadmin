@@ -10,6 +10,7 @@ import {
   type Sort,
 } from '@svadmin/core';
 import { definedOptions } from '@svadmin/core/options';
+import { snapshotPlainData } from '@svadmin/core/schema';
 import type { ResourceRendering } from '../rendering/index.js';
 import {
   applyLocalDataQuery,
@@ -37,6 +38,8 @@ interface DataControllerOptions {
   primaryKey: () => string;
   childrenColumnName: () => string | undefined;
   defaultExpandAllRows: () => boolean;
+  loadChildren?: () => ((record: Record<string, unknown>, id: string | number) => Promise<Record<string, unknown>[]>) | undefined;
+  canLoadChildren?: () => ((record: Record<string, unknown>) => boolean) | undefined;
   pollingInterval: () => number | undefined;
   pollingInBackground: () => boolean;
   canRead: () => boolean;
@@ -57,6 +60,10 @@ interface DataControllerOptions {
 
 export function createAutoTableDataController(options: DataControllerOptions) {
   let expandedTreeKeys = $state<Set<string>>(new Set());
+  let loadedTreeChildren = $state<Map<string, TableRecord[]>>(new Map());
+  let treeLoadingKeys = $state<Set<string>>(new Set());
+  let treeLoadErrors = $state<Map<string, string>>(new Map());
+  let treeLoadGeneration = 0;
   let initializedTreeExpand = $state(false);
   let requestNonce = $state(0);
   let prevManualRequest = untrack(() => options.manualRequest());
@@ -86,6 +93,10 @@ export function createAutoTableDataController(options: DataControllerOptions) {
     if (extSource !== lastExternalDataSource) {
       lastExternalDataSource = extSource;
       localDataSourceOverride = null;
+      treeLoadGeneration += 1;
+      loadedTreeChildren = new Map();
+      treeLoadingKeys = new Set();
+      treeLoadErrors = new Map();
     }
   });
 
@@ -260,10 +271,59 @@ export function createAutoTableDataController(options: DataControllerOptions) {
     refetch: async () => { await refreshList(); },
   } : (dataSourceQuery ?? listResult));
 
+  async function loadTreeNodeChildren(key: string, record: TableRecord): Promise<void> {
+    const loader = options.loadChildren?.();
+    const colName = options.childrenColumnName();
+    if (!loader || !colName || treeLoadingKeys.has(key) || loadedTreeChildren.has(key)) return;
+    const canLoad = options.canLoadChildren?.();
+    if (!(canLoad ? canLoad(record) : !Array.isArray(record[colName]))) return;
+    const generation = treeLoadGeneration;
+    treeLoadingKeys = new Set([...treeLoadingKeys, key]);
+    if (treeLoadErrors.has(key)) {
+      const nextErrs = new Map(treeLoadErrors);
+      nextErrs.delete(key);
+      treeLoadErrors = nextErrs;
+    }
+    try {
+      const id = resolveRowId(record, options.primaryKey());
+      const rawChildren: unknown = snapshotPlainData(await loader(record, id));
+      if (generation !== treeLoadGeneration) return;
+      if (!Array.isArray(rawChildren) || !rawChildren.every((child): child is Record<string, unknown> =>
+        typeof child === 'object' && child !== null && !Array.isArray(child))) {
+        throw new Error('Invalid tree children');
+      }
+      const checked = checkedTableRowsForKey(rawChildren, options.primaryKey());
+      const nextLoaded = new Map(loadedTreeChildren);
+      nextLoaded.set(key, checked);
+      loadedTreeChildren = nextLoaded;
+    } catch (err) {
+      if (generation === treeLoadGeneration) {
+        const nextErrs = new Map(treeLoadErrors);
+        nextErrs.set(key, err instanceof Error && err.message ? err.message : 'Failed to load children');
+        treeLoadErrors = nextErrs;
+      }
+    } finally {
+      if (generation === treeLoadGeneration) {
+        const nextLoading = new Set(treeLoadingKeys);
+        nextLoading.delete(key);
+        treeLoadingKeys = nextLoading;
+      }
+    }
+  }
+
   function toggleTreeRow(key: string): void {
     const next = new Set(expandedTreeKeys);
-    if (next.has(key)) next.delete(key); else next.add(key);
+    if (next.has(key)) {
+      next.delete(key);
+      expandedTreeKeys = next;
+      return;
+    }
+    next.add(key);
     expandedTreeKeys = next;
+    const targetNode = treeFlattened?.find((item) => item.key === key);
+    if (targetNode) {
+      void loadTreeNodeChildren(key, targetNode.record);
+    }
   }
 
   $effect(() => {
@@ -281,7 +341,20 @@ export function createAutoTableDataController(options: DataControllerOptions) {
     if (!colName) return null;
     const rendering = options.activeRendering();
     const raw = rendering ? rendering.records(query.data?.data ?? []) : query.data?.data ?? [];
-    return flattenTableTreeRows(checkedTableRowsForKey(raw, options.primaryKey()), colName, expandedTreeKeys, options.primaryKey());
+    const loader = options.loadChildren?.();
+    const canLoad = options.canLoadChildren?.();
+    return flattenTableTreeRows(
+      checkedTableRowsForKey(raw, options.primaryKey()),
+      colName,
+      expandedTreeKeys,
+      options.primaryKey(),
+      false,
+      {
+        loadedChildren: loadedTreeChildren,
+        canLoadChildren: canLoad ? (r) => canLoad(r) : undefined,
+        hasLoader: Boolean(loader),
+      },
+    );
   });
 
   const treeMetaMap = $derived(
@@ -420,6 +493,8 @@ export function createAutoTableDataController(options: DataControllerOptions) {
     get pageRecords() { return pageRecords; },
     get treeMetaMap() { return treeMetaMap; },
     get expandedTreeKeys() { return expandedTreeKeys; },
+    get treeLoadingKeys() { return treeLoadingKeys; },
+    get treeLoadErrors() { return treeLoadErrors; },
     get requestNonce() { return requestNonce; },
     toggleTreeRow,
     refreshList,

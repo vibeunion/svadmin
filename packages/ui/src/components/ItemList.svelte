@@ -19,7 +19,7 @@
 
 <script lang="ts">
   import { untrack, type Snippet } from 'svelte';
-  import { captureAdminContext, useList } from '@svadmin/core';
+  import { captureAdminContext, readURLState, useList, writeURLState, type Sort } from '@svadmin/core';
   import { definedReactiveOptions } from '@svadmin/core/options';
   import { useTranslation } from '@svadmin/core/i18n';
   import { Search, LayoutGrid, List, Loader2 } from '@lucide/svelte';
@@ -79,6 +79,8 @@
     actionRef,
     loadMore,
     onReachBottom,
+    syncWithLocation = false,
+    sorters: sortersProp,
     header,
     footer,
     batchActions,
@@ -89,7 +91,10 @@
     renderItem,
     children,
     class: className = '',
-  }: ProListProps = $props();
+  }: ProListProps & {
+    syncWithLocation?: boolean | undefined;
+    sorters?: Sort[] | undefined;
+  } = $props();
 
   const i18n = useTranslation();
   const config = useComponentConfig();
@@ -99,20 +104,95 @@
     return token === 'mini' ? 'small' : token;
   });
   const hasResource = untrack(() => Boolean(resource));
-  const adminContext = hasResource ? captureAdminContext() : undefined;
+  const shouldCaptureContext = untrack(() => Boolean(resource || syncWithLocation));
+  let adminContext: ReturnType<typeof captureAdminContext> | undefined;
+  if (shouldCaptureContext) {
+    try {
+      adminContext = captureAdminContext();
+    } catch {
+      adminContext = undefined;
+    }
+  }
   const boundContract = $derived(
     hasResource && resource && adminContext
       ? adminContext.resources.find((r) => r.name === resource)?.contract
       : undefined,
   );
 
+  function readLocationUrlState(): { page?: number; pageSize?: number; search?: string; sorters?: Sort[] } {
+    if (!syncWithLocation || typeof window === 'undefined') return {};
+    if (adminContext?.routerProvider) return readURLState(adminContext);
+    const sp = new URLSearchParams(window.location.search);
+    const out: { page?: number; pageSize?: number; search?: string; sorters?: Sort[] } = {};
+    const p = parseInt(sp.get('page') ?? '', 10);
+    if (!isNaN(p) && p > 0) out.page = p;
+    const ps = parseInt(sp.get('pageSize') ?? '', 10);
+    if (!isNaN(ps) && ps > 0) out.pageSize = ps;
+    const q = sp.get('q');
+    if (q) out.search = q;
+    const sortField = sp.get('sort');
+    const sortOrder = sp.get('order');
+    if (sortField) out.sorters = [{ field: sortField, order: sortOrder === 'desc' ? 'desc' : 'asc' }];
+    return out;
+  }
+
+  function writeLocationUrlState(next: { page: number; pageSize: number; search: string; sorters: Sort[] }): void {
+    if (!syncWithLocation || typeof window === 'undefined') return;
+    if (adminContext?.routerProvider) {
+      writeURLState({
+        page: next.page,
+        pageSize: next.pageSize,
+        search: next.search || undefined,
+        sorters: next.sorters,
+      }, adminContext);
+      return;
+    }
+    const url = new URL(window.location.href);
+    if (next.page > 1) url.searchParams.set('page', String(next.page));
+    else url.searchParams.delete('page');
+    if (next.pageSize !== 10) url.searchParams.set('pageSize', String(next.pageSize));
+    else url.searchParams.delete('pageSize');
+    if (next.search) url.searchParams.set('q', next.search);
+    else url.searchParams.delete('q');
+    if (next.sorters.length > 0 && next.sorters[0]) {
+      url.searchParams.set('sort', next.sorters[0].field);
+      url.searchParams.set('order', next.sorters[0].order);
+    } else {
+      url.searchParams.delete('sort');
+      url.searchParams.delete('order');
+    }
+    window.history.replaceState({}, '', url.toString());
+  }
+
+  const initialLocationState = untrack(() => readLocationUrlState());
   const paginationObj = $derived(typeof pagination === 'object' && pagination !== null ? pagination : undefined);
-  let internalPage = $state(untrack(() => (typeof pagination === 'object' && pagination ? (pagination.current ?? pagination.defaultCurrent ?? 1) : 1)));
-  let internalPageSize = $state(untrack(() => (typeof pagination === 'object' && pagination ? (pagination.pageSize ?? pagination.defaultPageSize ?? 10) : 10)));
+  let internalPage = $state(untrack(() => initialLocationState.page ?? (typeof pagination === 'object' && pagination ? (pagination.current ?? pagination.defaultCurrent ?? 1) : 1)));
+  let internalPageSize = $state(untrack(() => initialLocationState.pageSize ?? (typeof pagination === 'object' && pagination ? (pagination.pageSize ?? pagination.defaultPageSize ?? 10) : 10)));
   const currentPage = $derived(paginationObj?.current ?? internalPage);
   const pageSize = $derived(paginationObj?.pageSize ?? internalPageSize);
   const isZhLocale = $derived((i18n.locale ?? '').toLowerCase().startsWith('zh'));
-  let searchQuery = $state('');
+  let searchQuery = $state(untrack(() => initialLocationState.search ?? ''));
+  let internalSorters = $state<Sort[]>(untrack(() => initialLocationState.sorters ?? []));
+  const effectiveSorters = $derived<Sort[]>(sortersProp ?? internalSorters);
+  let lastUrlSyncSignature = untrack(() => JSON.stringify({
+    page: internalPage,
+    pageSize: internalPageSize,
+    search: searchQuery.trim(),
+    sorters: sortersProp ?? internalSorters,
+  }));
+  $effect(() => {
+    if (!syncWithLocation) return;
+    const payload = {
+      page: currentPage,
+      pageSize,
+      search: searchQuery.trim(),
+      sorters: effectiveSorters,
+    };
+    const sig = JSON.stringify(payload);
+    if (sig === lastUrlSyncSignature) return;
+    lastUrlSyncSignature = sig;
+    writeLocationUrlState(payload);
+  });
   let requestItems = $state<ListItem[]>([]);
   let requestTotal = $state(0);
   let requestLoading = $state(false);
@@ -123,7 +203,7 @@
   $effect(() => {
     actionRef?.({
       reload: () => { reloadTick += 1; },
-      reset: () => { searchQuery = ''; internalPage = 1; reloadTick += 1; },
+      reset: () => { searchQuery = ''; internalPage = 1; internalSorters = []; reloadTick += 1; },
     });
   });
 
@@ -131,7 +211,12 @@
     void reloadTick;
     const fn = request;
     if (!fn) return;
-    const params = { page: currentPage, pageSize, search: searchQuery.trim() };
+    const params = {
+      page: currentPage,
+      pageSize,
+      search: searchQuery.trim(),
+      ...(effectiveSorters.length > 0 ? { sorters: effectiveSorters } : {}),
+    };
     const epoch = ++requestEpoch;
     requestLoading = true;
     requestError = null;
@@ -158,6 +243,7 @@
           return boundContract;
         },
         get pagination() { return { current: currentPage, pageSize }; },
+        get sorters() { return effectiveSorters; },
       }))
     : undefined;
 
@@ -190,7 +276,23 @@
     }
   });
 
-  const allItems = $derived(request ? rawItems : filterItemListBySearch(rawItems, searchQuery, metas));
+  const allItems = $derived.by(() => {
+    if (request) return rawItems;
+    const filtered = filterItemListBySearch(rawItems, searchQuery, metas);
+    if (effectiveSorters.length === 0) return filtered;
+    return [...filtered].sort((a, b) => {
+      for (const s of effectiveSorters) {
+        const av = (a as unknown as Record<string, unknown>)[s.field] ?? a.meta?.[s.field];
+        const bv = (b as unknown as Record<string, unknown>)[s.field] ?? b.meta?.[s.field];
+        if (av === bv) continue;
+        const cmp = typeof av === 'number' && typeof bv === 'number'
+          ? av - bv
+          : String(av ?? '').localeCompare(String(bv ?? ''));
+        if (cmp !== 0) return s.order === 'desc' ? -cmp : cmp;
+      }
+      return 0;
+    });
+  });
   const paginatedItems = $derived.by(() => {
     if (!pagination || hasResource || request) return allItems;
     const start = (currentPage - 1) * pageSize;

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Column, TableFeatures } from '@tanstack/table-core';
   import {
+    ChevronDown,
     Download,
     Filter as FilterIcon,
     HelpCircle,
@@ -99,7 +100,7 @@
     onClearFilters: () => void;
     onClearSearch: () => void;
     onRemoveActiveFilter: (index: number) => void;
-    onExportCSV: () => void;
+    onExportCSV: (format?: ExportFormat) => void;
     onToggleViewMode: () => void;
     onSelectDensity: (density: 'compact' | 'default' | 'comfortable') => void;
     onSetVisibility: (id: string, visible: boolean) => void;
@@ -509,9 +510,27 @@
           accessControl={{ enabled: acEnabled, hideIfUnauthorized: true }}
         />
       {:else}
-        <TooltipButton tooltip={i18n.t("common.export")} variant="outline" size="sm" class="h-9 px-2.5" onclick={onExportCSV}>
-          <Download class="h-4 w-4" aria-hidden="true" />
-        </TooltipButton>
+        <div class="inline-flex items-center" data-svadmin-export-group>
+          <TooltipButton tooltip={i18n.t("common.export")} variant="outline" size="sm" class="h-9 rounded-e-none border-e-0 px-2.5" onclick={() => onExportCSV(exportFormat)}>
+            <Download class="h-4 w-4" aria-hidden="true" />
+          </TooltipButton>
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger>
+              {#snippet child({ props })}
+                <Button variant="outline" size="sm" class="h-9 rounded-s-none px-1.5" data-export-format-menu aria-label={`${i18n.t("common.export")} (${exportFormat.toUpperCase()})`} {...props}>
+                  <ChevronDown class="h-3.5 w-3.5" aria-hidden="true" />
+                </Button>
+              {/snippet}
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Content align="end" class="w-28">
+              {#each (['csv', 'json', 'xlsx', 'pdf'] as const) as fmt (fmt)}
+                <DropdownMenu.Item data-export-format={fmt} class={exportFormat === fmt ? 'font-semibold text-primary' : ''} onclick={() => onExportCSV(fmt)}>
+                  {fmt.toUpperCase()}
+                </DropdownMenu.Item>
+              {/each}
+            </DropdownMenu.Content>
+          </DropdownMenu.Root>
+        </div>
       {/if}
     {/if}
 

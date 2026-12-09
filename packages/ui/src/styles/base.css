@@ -177,7 +177,7 @@
     --color-border-4: var(--svadmin-text-3);
     --color-bg-1: var(--card);
     --color-bg-2: var(--popover);
-    --color-bg-3: var(--background);
+    --color-bg-3: #FFFFFF;
     /* Official light steps 1/2/4. light-3 still points at the written color-3. */
     --primary-1: #E8F3FF;
     --primary-2: #BEDAFF;

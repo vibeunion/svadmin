@@ -367,7 +367,7 @@
   .grid-panes { display: flex; min-width: 0; width: 100%; }
   .grid-viewport { min-width: 0; }
   .center-pane { flex: 1; }
-  .right-pane { flex: none; max-width: 55%; border-left: 1px solid var(--border, GrayText); box-shadow: -3px 0 6px rgb(0 0 0 / 8%); }
+  .right-pane { flex: none; max-width: 55%; border-inline-start: 1px solid var(--border, GrayText); box-shadow: -3px 0 6px rgb(0 0 0 / 8%); }
   .grid-panes[inert] { opacity: 0.6; }
   p { margin: 0; padding: 0.75rem; }
   button { font: inherit; color: inherit; background: var(--card, Canvas); border: var(--wx-border); border-radius: var(--radius, 6px); padding: 0.375rem 0.75rem; cursor: pointer; }

@@ -12,6 +12,13 @@
 	import { Maximize2, Minimize2, Loader2 } from '@lucide/svelte';
 	import XIcon from '@lucide/svelte/icons/x';
 	import { buildWatermarkOverlayStyle, getWatermarkContext } from "../../watermark-context.js";
+	import {
+		acquireBodyScrollLock,
+		isTopmostOverlayLayer,
+		markSuppressedLowerEscape,
+		pushOverlayEscapeLayer,
+		subscribeOverlayEscapeLayers,
+	} from "../../scroll-lock.js";
 
 	const config = useComponentConfig();
 	const configActive = hasComponentConfig();
@@ -44,6 +51,8 @@
 		simple,
 		afterOpen,
 		afterClose,
+		preventScroll: preventScrollProp = undefined,
+		onEscapeKeydown: userOnEscapeKeydown = undefined,
 		...restProps
 	}: WithoutChildrenOrChild<DialogPrimitive.ContentProps> & {
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>> | undefined;
@@ -123,9 +132,42 @@
 	let hasOpened = $state(false);
 	let offsetX = $state(0);
 	let offsetY = $state(0);
+	let overlayStackTick = $state(0);
+	const dialogLayerToken = Symbol('svadmin-dialog-layer');
+	const effectivePreventScroll = $derived(preventScrollProp ?? true);
+	const isDialogTopmost = $derived.by(() => {
+		void overlayStackTick;
+		return isTopmostOverlayLayer(dialogLayerToken);
+	});
+
+	$effect(() => {
+		return subscribeOverlayEscapeLayers(() => {
+			overlayStackTick += 1;
+		});
+	});
 
 	function trackOpen(_node: HTMLElement, isOpen: boolean) {
 		let prevOpen = isOpen;
+		let releaseScrollLock: (() => void) | null = null;
+		let releaseEscapeLayer: (() => void) | null = null;
+
+		const syncLocks = (active: boolean) => {
+			if (active) {
+				if (effectivePreventScroll && !releaseScrollLock) {
+					releaseScrollLock = acquireBodyScrollLock();
+				}
+				if (!releaseEscapeLayer) {
+					releaseEscapeLayer = pushOverlayEscapeLayer(dialogLayerToken);
+				}
+			} else {
+				releaseScrollLock?.();
+				releaseScrollLock = null;
+				releaseEscapeLayer?.();
+				releaseEscapeLayer = null;
+			}
+		};
+
+		syncLocks(isOpen);
 		if (isOpen) {
 			if (!hasOpened) hasOpened = true;
 			queueMicrotask(() => {
@@ -134,6 +176,7 @@
 		}
 		return {
 			update(nextOpen: boolean) {
+				syncLocks(nextOpen);
 				if (nextOpen && !prevOpen) {
 					prevOpen = true;
 					if (!hasOpened) hasOpened = true;
@@ -150,6 +193,7 @@
 				}
 			},
 			destroy() {
+				syncLocks(false);
 				if (prevOpen) {
 					prevOpen = false;
 					offsetX = 0;
@@ -197,11 +241,9 @@
 		if (effectiveWidth !== undefined && !fullscreen) {
 			parts.push(`width: ${typeof effectiveWidth === 'number' ? `${effectiveWidth}px` : effectiveWidth}; max-width: calc(100vw - 2rem);`);
 		}
-		if (!effectiveAlignCenter && !fullscreen) {
-			const topVal = effectiveTop !== undefined
-				? (typeof effectiveTop === 'number' ? `${effectiveTop}px` : effectiveTop)
-				: '64px';
-			parts.push(`top: ${topVal}; transform: translate(-50%, 0);`);
+		if (!effectiveAlignCenter && !fullscreen && effectiveTop !== undefined) {
+			const topVal = typeof effectiveTop === 'number' ? `${effectiveTop}px` : effectiveTop;
+			parts.push(`top: ${topVal};`);
 		}
 		if (typeof styleProp === 'string' && styleProp.trim()) parts.push(styleProp.trim());
 		if (effectiveDraggable && !fullscreen && (offsetX !== 0 || offsetY !== 0)) {
@@ -266,10 +308,20 @@
 		data-draggable={effectiveDraggable ? 'true' : undefined}
 		data-fullscreen={fullscreen ? 'true' : undefined}
 		data-simple={effectiveSimple ? 'true' : undefined}
+		data-align-center={effectiveAlignCenter ? 'true' : 'false'}
 		data-watermark-inherit={watermarkOverlayStyle ? 'true' : undefined}
 		aria-busy={loading ? 'true' : undefined}
+		preventScroll={false}
 		interactOutsideBehavior={effectiveCloseOnOverlay ? 'close' : 'ignore'}
-		escapeKeydownBehavior={effectiveEscToClose ? 'close' : 'ignore'}
+		escapeKeydownBehavior={effectiveEscToClose || !isDialogTopmost ? 'close' : 'ignore'}
+		onEscapeKeydown={(event) => {
+			if (!isTopmostOverlayLayer(dialogLayerToken)) {
+				event.preventDefault();
+				markSuppressedLowerEscape();
+				return;
+			}
+			userOnEscapeKeydown?.(event);
+		}}
 		trapFocus={restProps.trapFocus ?? config.focusLock ?? true}
 		forceMount={restProps.forceMount ?? (!effectiveDestroyOnClose && hasOpened)}
 		style={mergedStyle}

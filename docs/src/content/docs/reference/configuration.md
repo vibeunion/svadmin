@@ -16,11 +16,26 @@ description: Complete configuration reference for svadmin
 | `identityGovernanceProvider` | `IdentityGovernanceProvider` | — | — |
 | `sessionProvider` | `SessionProvider` | — | — |
 | `credentialProvider` | `CredentialProvider` | — | — |
+| `liveProvider` | `LiveProvider` | — | — |
+| `chatProvider` | `ChatProvider` | — | — |
+| `agentProvider` | `AgentProvider` | — | — |
+| `taskProvider` | `TaskProvider` | — | — |
+| `tenantAdapter` | `TenantAdapter` | — | — |
 | `resources` | `ResourceDefinition[]` | ✅ | — |
 | `routerProvider` | `RouterProvider` | — | Hash router |
 | `title` | `string` | — | `'Admin'` |
 | `defaultTheme` | `'light' \| 'dark' \| 'system'` | — | `'system'` |
 | `themeConfig` | `ThemeConfig` | — | — |
+| `initialPreferences` | `Partial<UiPreferences>` | — | — |
+| `navigation` | `'side' \| 'top' \| 'mix'` | — | `'side'` |
+| `keepAliveTabs` | `boolean` | — | `true` |
+| `enableLockScreen` | `boolean` | — | `true` |
+| `getInitialState` | `() => Promise<Record<string, unknown>> \| Record<string, unknown>` | — | — |
+| `access` | `(initialState) => Record<string, boolean>` | — | — |
+| `menuLoader` | `(context) => Promise<MenuEntry[]> \| MenuEntry[]` | — | — |
+| `pageRoutes` | `Record<string, PageRouteEntry \| Snippet>` | — | — |
+| `isolateRouteErrors` | `boolean` | — | `true` |
+| `devtoolsEnabled` | `boolean` | — | `DEV` |
 
 `providerBundle.dataProvider` satisfies the required data provider when the top-level `dataProvider` prop is omitted. For incremental migration, top-level provider props override fields with the same name in `providerBundle`. Enterprise providers are tree-scoped; missing providers leave the corresponding built-in settings controls unavailable rather than using demo persistence.
 

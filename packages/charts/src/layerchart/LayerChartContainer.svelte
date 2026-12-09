@@ -31,6 +31,7 @@
     id?: string | undefined;
     config?: LayerChartConfig | undefined;
     theme?: 'light' | 'dark' | undefined;
+    colorScheme?: 'light' | 'dark' | undefined;
     title?: string | undefined;
     description?: string | undefined;
     actions?: Snippet | undefined;
@@ -62,6 +63,7 @@
     id,
     config = {},
     theme,
+    colorScheme,
     title,
     description,
     actions,
@@ -96,7 +98,9 @@
   const gradientId = $derived(`${chartId}-gradient`);
   const clipId = $derived(`${chartId}-clip`);
   let detectedDark = $state(detectDarkScheme());
-  const isDark = $derived(theme ? theme === 'dark' : detectedDark);
+  const isDark = $derived(
+    theme ? theme === 'dark' : colorScheme ? colorScheme === 'dark' : detectedDark,
+  );
 
   const activeBrushRange = $derived<[number, number] | null>(
     brushRangeProp !== undefined ? brushRangeProp : internalBrushRange,
@@ -114,7 +118,7 @@
   }
 
   $effect(() => {
-    if (typeof document === 'undefined' || theme !== undefined) return;
+    if (typeof document === 'undefined' || theme !== undefined || colorScheme !== undefined) return;
     const sync = () => {
       detectedDark = detectDarkScheme();
     };
@@ -249,6 +253,7 @@
             rows={tableRows}
             filename={exportFilename}
             {locale}
+            showExportButtons={showExport}
             showDataTableToggle={showDataTable}
             dataTableOpen={tableOpen}
             onToggleDataTable={(next) => { tableOpen = next; }}

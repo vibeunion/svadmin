@@ -312,7 +312,7 @@
     const side = arrowCoords.side ?? arrowSide;
     const parts = [`${side}: -5px`];
     if (arrowCoords.x !== undefined) parts.push(`left: ${arrowCoords.x}px`);
-    else if (side === 'top' || side === 'bottom') parts.push('left: calc(50% - 4px)');
+    else if (side === 'top' || side === 'bottom') parts.push('inset-inline-start: calc(50% - 4px)');
     if (arrowCoords.y !== undefined) parts.push(`top: ${arrowCoords.y}px`);
     else if (side === 'left' || side === 'right') parts.push('top: calc(50% - 4px)');
     return parts.join('; ');
@@ -458,8 +458,8 @@
     width: 8px;
     height: 8px;
     background: var(--popover);
-    border-left: 1px solid var(--border);
-    border-top: 1px solid var(--border);
+    border-inline-start: 1px solid var(--border);
+    border-block-start: 1px solid var(--border);
     transform: rotate(45deg);
     pointer-events: none;
   }
@@ -478,5 +478,21 @@
 
   .svadmin-trigger-arrow[data-arrow-side='right'] {
     transform: rotate(135deg);
+  }
+
+  :global([dir='rtl']) .svadmin-trigger-arrow[data-arrow-side='top'] {
+    transform: rotate(-45deg);
+  }
+
+  :global([dir='rtl']) .svadmin-trigger-arrow[data-arrow-side='bottom'] {
+    transform: rotate(135deg);
+  }
+
+  :global([dir='rtl']) .svadmin-trigger-arrow[data-arrow-side='left'] {
+    transform: rotate(225deg);
+  }
+
+  :global([dir='rtl']) .svadmin-trigger-arrow[data-arrow-side='right'] {
+    transform: rotate(45deg);
   }
 </style>

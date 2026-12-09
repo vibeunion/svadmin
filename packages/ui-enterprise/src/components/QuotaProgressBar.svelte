@@ -79,7 +79,7 @@
     <div class="flex items-center justify-between gap-4 text-sm">
       <div class="flex items-center gap-2 truncate">
         <span class="font-medium text-foreground">{label}</span>
-        <span class="text-xs text-muted-foreground">
+        <span class="text-xs text-muted-foreground tabular-nums">
           {formatter(used)}{unit ? ` ${unit}` : ''} / {formatter(total)}{unit ? ` ${unit}` : ''}
         </span>
       </div>
@@ -96,7 +96,7 @@
           ></div>
         </div>
         {#if showPercent}
-          <span class={cn('rounded px-1.5 py-0.5 text-xs font-semibold', statusBadgeColorClass)}>
+          <span class={cn('rounded px-1.5 py-0.5 text-xs font-semibold tabular-nums', statusBadgeColorClass)}>
             {percent}%
           </span>
         {/if}
@@ -107,12 +107,12 @@
       <div class="flex items-center gap-2">
         <span class="text-sm font-semibold text-foreground">{label}</span>
         {#if showPercent}
-          <span class={cn('rounded-full px-2 py-0.5 text-xs font-semibold', statusBadgeColorClass)}>
+          <span class={cn('rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums', statusBadgeColorClass)}>
             {percent}%
           </span>
         {/if}
       </div>
-      <div class="text-sm font-medium text-muted-foreground">
+      <div class="text-sm font-medium text-muted-foreground tabular-nums">
         <span class="text-foreground font-semibold">{formatter(used)}</span>
         {#if unit} <span class="text-xs">{unit}</span>{/if}
         <span class="mx-1">/</span>

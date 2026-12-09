@@ -5,6 +5,7 @@
   import ChartExportToolbar from './ChartExportToolbar.svelte';
   import ChartDataTable from './ChartDataTable.svelte';
   import { getChartConfigResolver, resolveChartSeriesColor, resolveChartSeriesLabel, type ChartConfig } from './chart-config.js';
+  import { observeChartRtl, type ChartDir } from './chart-core-helpers.js';
   import { observeChartWidth } from './chart-utils.js';
   import { chartMessages, formatChartNumberLocale } from './chart-i18n.js';
 
@@ -20,9 +21,11 @@
     config: configProp,
     size = 220,
     locale,
+    dir,
     showTooltip = true,
     showLegend = true,
     showExport = false,
+    showDataTable = false,
     exportFilename = 'radial-bar-chart',
     loading = false,
     error = null,
@@ -35,9 +38,11 @@
     config?: ChartConfig;
     size?: number;
     locale?: string;
+    dir?: ChartDir;
     showTooltip?: boolean;
     showLegend?: boolean;
     showExport?: boolean;
+    showDataTable?: boolean;
     exportFilename?: string;
     loading?: boolean;
     error?: string | boolean | Error | null;
@@ -53,16 +58,40 @@
 
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(0);
+  let isRtl = $state(false);
+  let tableOpen = $state(false);
   let hoveredIndex = $state<number | null>(null);
   let pointerPos = $state<{ x: number; y: number }>({ x: 110, y: 20 });
   let hiddenLabels = $state<Set<string>>(new Set());
 
   $effect(() => {
     if (!containerEl) return;
-    return observeChartWidth(containerEl, (nextWidth) => {
+    const stopWidth = observeChartWidth(containerEl, (nextWidth) => {
       measuredWidth = nextWidth;
     });
+    const stopRtl = observeChartRtl(containerEl, () => dir, (nextRtl) => {
+      isRtl = nextRtl;
+    });
+    return () => {
+      stopWidth();
+      stopRtl();
+    };
   });
+
+  function handleRingKeydown(event: KeyboardEvent, index: number): void {
+    if (visibleData.length === 0) return;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      const nextIdx = (index + 1) % visibleData.length;
+      hoveredIndex = nextIdx;
+      containerEl?.querySelectorAll<SVGElement>('[data-radial-ring]')[nextIdx]?.focus();
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const prevIdx = (index - 1 + visibleData.length) % visibleData.length;
+      hoveredIndex = prevIdx;
+      containerEl?.querySelectorAll<SVGElement>('[data-radial-ring]')[prevIdx]?.focus();
+    }
+  }
 
   const renderSize = $derived(measuredWidth > 0 ? Math.max(160, Math.min(measuredWidth, size)) : size);
   const cx = $derived(renderSize / 2);
@@ -99,21 +128,24 @@
   const exportRows = $derived(visibleData.map((d) => [d.label, d.value, d.max ?? 100]));
 </script>
 
-<div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-center gap-2 {className}" data-svadmin-component="RadialBarChart">
+<div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-center gap-2 {className}" data-svadmin-component="RadialBarChart" data-rtl={isRtl ? 'true' : undefined} {dir}>
   {#if loading || error || empty || data.length === 0}
     <ChartStatusState {loading} {error} empty={empty || data.length === 0} {emptyText} {onretry} {locale} height={renderSize} />
   {:else}
-    {#if showExport}
+    {#if showExport || showDataTable}
       <div class="flex w-full justify-end">
-        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} showExportButtons={showExport} showDataTableToggle={showDataTable} dataTableOpen={tableOpen} onToggleDataTable={(next) => { tableOpen = next; }} />
       </div>
     {/if}
+    {#if tableOpen}
+      <ChartDataTable columns={exportColumns} rows={exportRows} {locale} visible={true} />
+    {:else}
     <svg
       width={renderSize}
       height={renderSize}
       viewBox={`0 0 ${renderSize} ${renderSize}`}
       class="h-auto max-w-full"
-      role="img"
+      role="group"
       aria-label="Radial bar chart"
       onpointermove={updatePointer}
     >
@@ -124,7 +156,6 @@
         {@const pct = Math.max(0, Math.min(1, d.value / Math.max(1, d.max ?? 100)))}
         {@const color = d.color ?? resolveChartSeriesColor(config, d.label, Math.max(0, origIdx))}
         <circle {cx} {cy} {r} fill="none" stroke="var(--muted)" stroke-width="8" />
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
         <circle
           {cx}
           {cy}
@@ -135,8 +166,16 @@
           stroke-linecap="round"
           stroke-dasharray={`${c * pct} ${c}`}
           transform={`rotate(-90 ${cx} ${cy})`}
+          role="button"
+          tabindex="0"
+          data-radial-ring={d.label}
+          aria-label={`${resolveChartSeriesLabel(config, d.label, d.label)}: ${formatChartNumberLocale(d.value, locale)}`}
+          class="cursor-pointer outline-none"
+          onfocus={() => (hoveredIndex = i)}
+          onblur={() => { if (hoveredIndex === i) hoveredIndex = null; }}
           onmouseenter={() => (hoveredIndex = i)}
           onmouseleave={() => (hoveredIndex = null)}
+          onkeydown={(e) => handleRingKeydown(e, i)}
         >
           <title>{d.label}: {d.value}</title>
         </circle>
@@ -169,8 +208,10 @@
         hiddenKeys={hiddenLabels}
         onToggle={toggleLabel}
         {locale}
+        {dir}
       />
     {/if}
     <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
+    {/if}
   {/if}
 </div>

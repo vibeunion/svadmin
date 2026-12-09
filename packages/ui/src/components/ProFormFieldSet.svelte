@@ -30,7 +30,8 @@
     labelAlign?: 'left' | 'right' | undefined;
     labelCol?: ProFormColProps | undefined;
     wrapperCol?: ProFormColProps | undefined;
-    transform?: (value: unknown) => unknown;
+    convertValue?: ((value: unknown, values?: Record<string, unknown>) => unknown) | undefined;
+    transform?: ((value: unknown, values?: Record<string, unknown>) => unknown) | undefined;
     onchange?: (value: unknown) => void;
     class?: string;
     children?: Snippet<[unknown]>;
@@ -50,6 +51,7 @@
     labelAlign: labelAlignProp,
     labelCol: labelColProp,
     wrapperCol: wrapperColProp,
+    convertValue,
     transform,
     onchange,
     class: className = '',
@@ -186,9 +188,16 @@
 
   $effect(() => {
     const targetName = untrack(() => name);
+    const fn = convertValue;
+    if (targetName === undefined || !fn || !proFormCtx?.registerConvertValue) return;
+    return proFormCtx.registerConvertValue(targetName, (val, vals) => fn(val, vals));
+  });
+
+  $effect(() => {
+    const targetName = untrack(() => name);
     const fn = transform;
     if (targetName === undefined || !fn || !proFormCtx?.registerTransform) return;
-    return proFormCtx.registerTransform(targetName, (val) => fn(val));
+    return proFormCtx.registerTransform(targetName, (val, vals) => fn(val, vals));
   });
 
   const gapClass = $derived(
@@ -202,6 +211,7 @@
   data-fieldset-type={type}
   data-name={resolvedPrefix}
   data-readonly={readonly ?? proFormCtx?.readonly ? 'true' : undefined}
+  data-has-convert-value={convertValue ? 'true' : undefined}
   data-has-transform={transform ? 'true' : undefined}
   class={cn(
     'min-w-0 border-0 p-0 m-0',

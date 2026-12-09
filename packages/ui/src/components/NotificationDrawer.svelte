@@ -358,7 +358,7 @@
     color: var(--foreground);
     background: var(--card);
   }
-  .notification-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 3rem 1rem 1rem; border-bottom: 1px solid var(--border); }
+  .notification-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1rem; padding-inline: 1rem 3rem; border-bottom: 1px solid var(--border); }
   .notification-header h2 { margin: 0; font-size: var(--svadmin-text-section); font-weight: 500; }
   .notification-header p { margin: 0.25rem 0 0; color: var(--muted-foreground); font-size: var(--svadmin-text-caption); }
   button { font: inherit; cursor: pointer; }
@@ -373,7 +373,7 @@
   .notification-count[data-muted='true'] { background: var(--muted); color: var(--muted-foreground); }
   .notification-count[data-security='true'] { background: var(--destructive); color: var(--destructive-foreground); }
   .notification-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); font-size: var(--svadmin-text-caption); }
-  .notification-toolbar > span { margin-right: auto; color: var(--muted-foreground); }
+  .notification-toolbar > span { margin-inline-end: auto; color: var(--muted-foreground); }
   .notification-toolbar > button { padding: 0; border: 0; background: transparent; color: var(--primary); }
   .notification-toolbar > button.notification-unread-toggle { padding: 0.1875rem 0.5rem; border: 1px solid var(--border); border-radius: 999px; color: var(--muted-foreground); }
   .notification-toolbar > button.notification-unread-toggle[aria-pressed='true'] { border-color: var(--primary); background: var(--accent); color: var(--primary); font-weight: 500; }
@@ -392,7 +392,7 @@
   .notification-dot[data-security='true'] { background: var(--destructive); }
   .notification-dot[data-read='true'] { background: transparent; }
   .notification-badge { align-self: flex-start; border: 1px solid var(--border); border-radius: var(--radius); padding: 0.125rem 0.25rem; font-size: var(--svadmin-text-caption); }
-  .notification-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.5rem 0 0 1rem; }
+  .notification-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-block: 0.5rem 0; padding-inline: 1rem 0; }
   .notification-actions button { padding: 0.375rem 0.5rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--background); color: var(--foreground); font-size: var(--svadmin-text-caption); }
   .notification-actions button[data-variant='primary'] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
   .notification-actions button[data-variant='destructive'] { color: var(--destructive); border-color: var(--destructive); }

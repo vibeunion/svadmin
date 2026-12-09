@@ -424,10 +424,10 @@
           class={cn(
             'tree-select-control',
             'svadmin-tree-select-trigger',
-            'flex min-h-9 w-full items-center justify-between rounded-[2px] border border-input bg-card px-3 py-1.5 text-xs ring-offset-background placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed text-start',
-            resolvedControlSize === 'mini' && 'min-h-6 h-6 px-2 text-[11px]',
+            'flex min-h-8 w-full items-center justify-between rounded-[2px] border border-input bg-card px-2.5 py-1 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed text-start',
+            resolvedControlSize === 'mini' && 'min-h-6 h-6 px-2 text-xs',
             resolvedControlSize === 'small' && 'min-h-7 h-7 px-2.5 text-xs',
-            resolvedControlSize === 'large' && 'min-h-10 h-10 px-3.5 text-sm',
+            resolvedControlSize === 'large' && 'min-h-9 h-9 px-3.5 text-sm',
             status === 'error' && 'border-destructive',
             status === 'warning' && 'border-warning',
             open && 'ring-2 ring-ring ring-offset-2'

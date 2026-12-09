@@ -1,5 +1,6 @@
 <script lang="ts">
   import { observeChartWidth, CHART_PALETTE } from './chart-utils.js';
+  import { observeChartRtl, type ChartDir } from './chart-core-helpers.js';
   import { chartMessages, formatChartNumberLocale } from './chart-i18n.js';
   import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
   import ChartStatusState from './ChartStatusState.svelte';
@@ -17,6 +18,7 @@
     height = 240,
     rotations = [0],
     locale,
+    dir,
     showTooltip = true,
     showExport = false,
     showDataTable = false,
@@ -32,6 +34,7 @@
     height?: number;
     rotations?: readonly number[];
     locale?: string;
+    dir?: ChartDir;
     showTooltip?: boolean;
     showExport?: boolean;
     showDataTable?: boolean;
@@ -46,13 +49,22 @@
 
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(480);
+  let isRtl = $state(false);
+  let tableOpen = $state(false);
   let hoveredWord = $state<{ word: WordCloudDatum; x: number; y: number; color: string } | null>(null);
 
   $effect(() => {
     if (!containerEl) return;
-    return observeChartWidth(containerEl, (w) => {
+    const stopWidth = observeChartWidth(containerEl, (w) => {
       measuredWidth = Math.max(260, w);
     });
+    const stopRtl = observeChartRtl(containerEl, () => dir, (nextRtl) => {
+      isRtl = nextRtl;
+    });
+    return () => {
+      stopWidth();
+      stopRtl();
+    };
   });
 
   const msg = $derived(chartMessages(locale));
@@ -175,15 +187,18 @@
   const exportRows = $derived(words.map((w) => [w.text, w.weight]));
 </script>
 
-<div bind:this={containerEl} class="relative w-full {className}" data-svadmin-component="WordCloudChart" role="img" aria-label="Word cloud chart">
+<div bind:this={containerEl} class="relative w-full {className}" data-svadmin-component="WordCloudChart" data-rtl={isRtl ? 'true' : undefined} {dir} role="img" aria-label="Word cloud chart">
   {#if loading || error || words.length === 0}
     <ChartStatusState {loading} {error} empty={words.length === 0} {emptyText} {onretry} {locale} {height} />
   {:else}
-    {#if showExport}
+    {#if showExport || showDataTable}
       <div class="mb-1 flex w-full justify-end">
-        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} showExportButtons={showExport} showDataTableToggle={showDataTable} dataTableOpen={tableOpen} onToggleDataTable={(next) => { tableOpen = next; }} />
       </div>
     {/if}
+    {#if tableOpen}
+      <ChartDataTable columns={exportColumns} rows={exportRows} {locale} visible={true} />
+    {:else}
     <svg viewBox={`0 0 ${measuredWidth} ${height}`} class="h-auto w-full">
       {#each placed as item (item.word.text + item.fontSize)}
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -229,6 +244,7 @@
     {/if}
     {#if showDataTable || showExport}
       <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
+    {/if}
     {/if}
   {/if}
 </div>

@@ -2,11 +2,10 @@
   import { definedOptions } from '@svadmin/core/options';
 
   import type { Snippet } from 'svelte';
-  import { getResource, useNavigation, useCan, useTranslation } from '@svadmin/core';
+  import { getResource, useAccess, useNavigation, useCan, useTranslation } from '@svadmin/core';
   import { Button } from '../ui/button/index.js';
   import { Eye } from '@lucide/svelte';
-  import type { ButtonAccessControl } from './access-control';
-  import { withRecordId } from './access-control';
+  import { isActionAllowedBySyncAccess, withRecordId, type ButtonAccessControl } from './access-control';
 
   const i18n = useTranslation();
 
@@ -31,6 +30,7 @@
   } = $props();
 
   const nav = useNavigation();
+  const syncAccess = useAccess();
   const resourceDefinition = $derived.by(() => {
     try {
       return getResource(resource);
@@ -38,14 +38,16 @@
       return null;
     }
   });
+  const syncAllowed = $derived(isActionAllowedBySyncAccess(syncAccess, resource, 'show', accessControl?.accessKey));
   const can = useCan(() => (definedOptions({
     resource,
     action: 'show',
     params: withRecordId(accessControl?.params, recordItemId),
     meta: accessControl?.meta,
-    queryOptions: { enabled: accessControl?.enabled ?? true }
+    queryOptions: { enabled: (accessControl?.enabled ?? true) && syncAllowed }
   })));
-  const hidden = $derived(resourceDefinition?.canShow === false || (accessControl?.hideIfUnauthorized && !can.allowed));
+  const policyAllowed = $derived(syncAllowed && can.allowed);
+  const hidden = $derived(resourceDefinition?.canShow === false || (accessControl?.hideIfUnauthorized && !policyAllowed));
   const displayText = $derived(label ?? i18n.t('common.detail'));
 
   function navigateToRecord() {
@@ -61,7 +63,7 @@
     size={hideText ? 'icon' : 'sm'}
     class={className}
     aria-label={hideText ? displayText : undefined}
-    disabled={!can.allowed}
+    disabled={!policyAllowed}
     onclick={navigateToRecord}
   >
     <Eye class="h-4 w-4" />

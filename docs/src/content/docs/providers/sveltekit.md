@@ -5,8 +5,8 @@ description: SvelteKit 3 RouterProvider, SSR dehydration/hydration, and server l
 
 `@svadmin/sveltekit` integrates svadmin with SvelteKit 3 (`@sveltejs/kit ^3.0.0`) across three subpath entrypoints:
 
-- `@svadmin/sveltekit` — `createSvelteKitRouterProvider()` (plus SSR & server re-exports)
-- `@svadmin/sveltekit/ssr` — `createSvelteKitHandle()`, `extractSvelteKitRequestContext()`, `dehydrateAdminState()`, `hydrateAdminState()`
+- `@svadmin/sveltekit` — `createSvelteKitRouterProvider()`, `createFormActionBridge()`, `serializeFormActionPayload()`
+- `@svadmin/sveltekit/ssr` — `createSvelteKitHandle()`, `composeSvelteKitHandles()`, `createAdminLayoutServerLoad()`, `extractSvelteKitRequestContext()`, `dehydrateAdminState()`, `hydrateAdminState()`
 - `@svadmin/sveltekit/server` — `createResourceListLoader()`, `createResourceDetailLoader()`, `createResourceFormActions()`
 
 ## Installation
@@ -74,13 +74,13 @@ export const load: LayoutServerLoad = async ({ locals, cookies }) => {
 
 ### 3. Root Layout Hydration with Svelte 5 Runes (`+layout.svelte`)
 
-Hydrate `adminState` in `+layout.svelte`, scope i18n and theme per request tree, apply `setLocale` / `setTheme` / `setColorTheme`, and render children with `{@render children?.()}`:
+Hydrate `adminState` in `+layout.svelte`, create request-scoped `i18nScope` / `themeScope` during component initialization (never inside `$effect()` via global singletons), and pass reactive props into `<ConfigProvider>`:
 
 ```svelte
 <!-- src/routes/+layout.svelte -->
 <script lang="ts">
   import '../app.css';
-  import type { Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
   import { resolveAdminConfig } from '@svadmin/app';
   import {
@@ -89,10 +89,8 @@ Hydrate `adminState` in `+layout.svelte`, scope i18n and theme per request tree,
     provideI18nScope,
     provideInitialState,
     provideThemeScope,
-    setColorTheme,
-    setLocale,
-    setTheme,
   } from '@svadmin/core';
+  import { ConfigProvider } from '@svadmin/ui';
   import { createSvelteKitRouterProvider } from '@svadmin/sveltekit';
   import { hydrateAdminState } from '@svadmin/sveltekit/ssr';
   import config from '../svadmin.config';
@@ -101,36 +99,38 @@ Hydrate `adminState` in `+layout.svelte`, scope i18n and theme per request tree,
   let { data, children }: { data: LayoutData; children?: Snippet } = $props();
 
   const queryClient = new QueryClient();
-  const hydrated = hydrateAdminState(data?.adminState, { queryClient });
+  const initialState = untrack(() => hydrateAdminState(data?.adminState, { queryClient }));
   const resolved = resolveAdminConfig(config);
   const routerProvider = createSvelteKitRouterProvider();
 
-  provideI18nScope(createI18nScope({ locale: hydrated.locale }));
+  provideI18nScope(createI18nScope({
+    locale: initialState.locale,
+    ...(initialState.translations ? { translations: initialState.translations } : {}),
+  }));
   provideThemeScope({
-    defaultTheme: hydrated.colorScheme,
-    themeConfig: { colorPreset: hydrated.theme },
-  });
-  void setLocale(hydrated.locale);
-  setTheme(hydrated.colorScheme);
-  setColorTheme(hydrated.theme);
-
-  $effect(() => {
-    const next = hydrateAdminState(data?.adminState);
-    void setLocale(next.locale);
-    setTheme(next.colorScheme);
-    setColorTheme(next.theme);
+    defaultTheme: initialState.colorScheme,
+    themeConfig: { colorPreset: initialState.theme },
   });
 
-  provideInitialState(() => hydrated.initialState, hydrated.initialState);
+  provideInitialState(() => initialState.initialState, initialState.initialState);
   provideAdminContext({
     ...resolved.providers,
     resources: [...resolved.resources],
     routerProvider,
   });
+
+  const currentState = $derived(hydrateAdminState(data?.adminState));
 </script>
 
 <QueryClientProvider client={queryClient}>
-  {@render children?.()}
+  <ConfigProvider
+    locale={currentState.locale}
+    theme={currentState.colorScheme}
+    colorPreset={currentState.theme}
+    direction={data?.direction}
+  >
+    {@render children?.()}
+  </ConfigProvider>
 </QueryClientProvider>
 ```
 

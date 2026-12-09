@@ -5,12 +5,18 @@
   import * as Alert from './ui/alert/index.js';
   import { Button } from './ui/button/index.js';
   import ProForm from './pro-form/ProForm.svelte';
+  import ProFormFieldShell from './pro-form/ProFormFieldShell.svelte';
   import ProFormText from './pro-form/ProFormText.svelte';
   import ProFormPassword from './pro-form/ProFormPassword.svelte';
   import ProFormCaptcha from './ProFormCaptcha.svelte';
+  import PhoneInput from './PhoneInput.svelte';
+  import SliderCaptcha, { type SliderCaptchaProps, type SliderCaptchaResult } from './SliderCaptcha.svelte';
   import QRCode, { type QRCodeStatus } from './QRCode.svelte';
   import { componentText } from './component-messages.js';
-  import type { ProFormInstance, ProFormSubmitterConfig } from './pro-form/pro-form-context.svelte.js';
+  import {
+    type ProFormInstance,
+    type ProFormSubmitterConfig,
+  } from './pro-form/pro-form-context.svelte.js';
   import { cn } from '../utils.js';
 
   export type LoginFormTabKey = 'account' | 'phone' | 'qr' | string;
@@ -51,6 +57,9 @@
     qrCodeValue?: string | undefined;
     qrCodeStatus?: QRCodeStatus | undefined;
     onRefreshQrCode?: (() => void) | undefined;
+    phoneCountry?: string | undefined;
+    sliderCaptcha?: boolean | Partial<SliderCaptchaProps> | undefined;
+    onSliderCaptchaSuccess?: ((result: SliderCaptchaResult) => void) | undefined;
     onFinish?:
       | ((values: Record<string, unknown>) => boolean | undefined | Promise<boolean | undefined>)
       | ((values: Record<string, unknown>) => void)
@@ -83,6 +92,9 @@
     qrCodeValue = 'svadmin://login',
     qrCodeStatus = 'active',
     onRefreshQrCode,
+    phoneCountry = $bindable('CN'),
+    sliderCaptcha = false,
+    onSliderCaptchaSuccess,
     onFinish,
     class: className = '',
     children,
@@ -106,6 +118,16 @@
 
   let internalTab = $state<LoginFormTabKey>(untrack(() => activeTab ?? (tabs === true ? 'account' : Array.isArray(tabs) ? (tabs[0]?.key ?? 'account') : 'account')));
   const currentTab = $derived<LoginFormTabKey>(activeTab ?? internalTab);
+  let formApi = $state<ProFormInstance | undefined>(undefined);
+  let phoneNational = $state('');
+  let captchaVerified = $state(false);
+  const sliderCaptchaProps = $derived(typeof sliderCaptcha === 'object' ? sliderCaptcha : undefined);
+  const showSliderCaptcha = $derived(Boolean(sliderCaptcha) && currentTab !== 'qr');
+
+  function bindFormRef(inst: ProFormInstance): void {
+    formApi = inst;
+    formRef?.(inst);
+  }
 
   function selectTab(key: LoginFormTabKey): void {
     internalTab = key;
@@ -194,7 +216,7 @@
     <ProForm
       {initialValues}
       {disabled}
-      {formRef}
+      formRef={bindFormRef}
       {onFinish}
       submitter={resolvedSubmitter}
       class="space-y-4"
@@ -202,12 +224,29 @@
       {#if children}
         {@render children()}
       {:else if resolvedTabs.length > 0 && currentTab === 'phone'}
-        <ProFormText
+        <ProFormFieldShell
           name="phone"
           label={i18n.t('auth.phone') || 'Phone'}
-          placeholder={i18n.t('auth.phone') || 'Phone'}
           required={true}
-        />
+          value={phoneNational}
+        >
+          {#snippet children({ controlId, disabled: fieldDisabled, invalid })}
+            <PhoneInput
+              id={controlId}
+              name="phone"
+              bind:country={phoneCountry}
+              nationalNumber={phoneNational}
+              placeholder={i18n.t('auth.phone') || 'Phone'}
+              disabled={fieldDisabled}
+              {invalid}
+              ariaLabel={i18n.t('auth.phone') || 'Phone'}
+              onchange={({ nationalNumber, e164 }) => {
+                phoneNational = nationalNumber;
+                formApi?.setFieldValue('phone', e164 || nationalNumber);
+              }}
+            />
+          {/snippet}
+        </ProFormFieldShell>
         <ProFormCaptcha
           name="captcha"
           phoneName="phone"
@@ -235,6 +274,37 @@
           placeholder={i18n.t('auth.password')}
           required={true}
         />
+      {/if}
+      {#if showSliderCaptcha && !children}
+        <ProFormFieldShell
+          name="captchaVerified"
+          label={i18n.t('captcha.title') || 'Verification'}
+          value={captchaVerified}
+          rules={[{
+            validator: (val) => (val ? undefined : (i18n.t('captcha.required') || 'Please complete slider verification')),
+          }]}
+        >
+          {#snippet children({ disabled: fieldDisabled })}
+            <SliderCaptcha
+              width={296}
+              height={128}
+              {...sliderCaptchaProps}
+              disabled={fieldDisabled || Boolean(sliderCaptchaProps?.disabled)}
+              bind:verified={captchaVerified}
+              onsuccess={(result) => {
+                captchaVerified = true;
+                formApi?.setFieldValue('captchaVerified', true);
+                sliderCaptchaProps?.onsuccess?.(result);
+                onSliderCaptchaSuccess?.(result);
+              }}
+              onverify={(ok) => {
+                captchaVerified = ok;
+                formApi?.setFieldValue('captchaVerified', ok);
+                sliderCaptchaProps?.onverify?.(ok);
+              }}
+            />
+          {/snippet}
+        </ProFormFieldShell>
       {/if}
     </ProForm>
   </div>

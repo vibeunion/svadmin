@@ -6,9 +6,51 @@ import {
 } from '@svadmin/core/locales/loader';
 import { definedOptions } from '@svadmin/core/options';
 import { redirect } from '@sveltejs/kit';
+import {
+  composeSvelteKitHandles,
+  injectHtmlPageAttributes,
+  isPlainObject,
+  sanitizeJsonValue,
+  sanitizeRecord,
+  type AdminColorScheme,
+  type AdminThemeMode,
+  type InjectHtmlPageAttributesInput,
+  type SvelteKitCookieReader,
+  type SvelteKitHandle,
+  type SvelteKitHandleEventLike,
+  type SvelteKitResolveOptionsLike,
+} from './ssr-helpers';
 
-export type AdminColorScheme = 'light' | 'dark' | 'system';
-export type AdminThemeMode = 'light' | 'dark';
+export {
+  composeSvelteKitHandles,
+  injectHtmlPageAttributes,
+  type AdminColorScheme,
+  type AdminThemeMode,
+  type InjectHtmlPageAttributesInput,
+  type SvelteKitCookieReader,
+  type SvelteKitHandle,
+  type SvelteKitHandleEventLike,
+  type SvelteKitResolveOptionsLike,
+};
+
+export {
+  createFormActionBridge,
+  parseFormActionPayload,
+  serializeFormActionPayload,
+} from './form-bridge';
+export type {
+  FormActionBridgeErrorResult,
+  FormActionBridgeFailureResult,
+  FormActionBridgeOptions,
+  FormActionBridgeRedirectResult,
+  FormActionBridgeResult,
+  FormActionBridgeSuccessResult,
+  FormActionEnhanceInput,
+  FormActionEnhanceOptions,
+  FormActionInput,
+  FormActionSubmitOptions,
+  SerializeFormActionPayloadOptions,
+} from './form-bridge';
 
 export interface AdminSsrSession {
   authenticated: boolean;
@@ -61,7 +103,11 @@ export interface QueryClientLike {
 }
 
 export interface QueryClientHydrator {
-  setQueryData: (queryKey: readonly unknown[], updater: unknown) => unknown;
+  setQueryData: (
+    queryKey: readonly unknown[],
+    updater: unknown,
+    options?: { updatedAt?: number },
+  ) => unknown;
 }
 
 export interface DehydrateAdminStateInput {
@@ -84,10 +130,6 @@ export interface HydrateAdminStateOptions {
   defaultColorScheme?: AdminColorScheme;
   defaultThemeMode?: AdminThemeMode;
   queryClient?: QueryClientHydrator;
-}
-
-export interface SvelteKitCookieReader {
-  get: (name: string) => string | undefined;
 }
 
 export interface SvelteKitRequestContext {
@@ -115,52 +157,6 @@ export interface ExtractSvelteKitContextOptions {
   defaultTheme?: string;
   defaultColorScheme?: AdminColorScheme;
   defaultThemeMode?: AdminThemeMode;
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-  const proto = Object.getPrototypeOf(value);
-  return proto === Object.prototype || proto === null;
-}
-
-function sanitizeJsonValue(value: unknown, seen = new WeakSet<object>()): unknown {
-  if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
-  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
-  if (typeof value === 'bigint') return value.toString();
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.toISOString();
-  if (typeof value !== 'object') return undefined;
-  if (seen.has(value)) return undefined;
-  seen.add(value);
-
-  if (Array.isArray(value)) {
-    const items = value
-      .map((item) => sanitizeJsonValue(item, seen))
-      .map((item) => (item === undefined ? null : item));
-    seen.delete(value);
-    return items;
-  }
-
-  if (!isPlainObject(value)) {
-    seen.delete(value);
-    return undefined;
-  }
-
-  const out: Record<string, unknown> = {};
-  for (const [key, entry] of Object.entries(value)) {
-    if (entry === undefined || typeof entry === 'function' || typeof entry === 'symbol') continue;
-    const sanitized = sanitizeJsonValue(entry, seen);
-    if (sanitized !== undefined) {
-      out[key] = sanitized;
-    }
-  }
-  seen.delete(value);
-  return out;
-}
-
-function sanitizeRecord(value: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
-  if (!value) return undefined;
-  const sanitized = sanitizeJsonValue(value);
-  return isPlainObject(sanitized) ? sanitized : undefined;
 }
 
 function normalizeColorScheme(value: unknown, fallback: AdminColorScheme = 'system'): AdminColorScheme {
@@ -379,7 +375,11 @@ export function hydrateAdminState(
   const queries = Array.isArray(dehydrated?.queries) ? dehydrated.queries : [];
   if (options.queryClient) {
     for (const q of queries) {
-      options.queryClient.setQueryData(q.queryKey, q.data);
+      if (q.updatedAt !== undefined) {
+        options.queryClient.setQueryData(q.queryKey, q.data, { updatedAt: q.updatedAt });
+      } else {
+        options.queryClient.setQueryData(q.queryKey, q.data);
+      }
     }
   }
 
@@ -497,15 +497,12 @@ export interface SvelteKitHandleAuthResult {
   tenantId?: string;
 }
 
-export interface SvelteKitHandleEventLike {
-  cookies: SvelteKitCookieReader;
-  request: { headers: { get: (name: string) => string | null } };
-  url: URL;
-  locals: object;
-}
-
-export interface SvelteKitResolveOptionsLike {
-  transformPageChunk?: (input: { html: string; done: boolean }) => string | undefined | Promise<string | undefined>;
+export interface CanAccessRouteInput<TEvent extends SvelteKitHandleEventLike = SvelteKitHandleEventLike> {
+  event: TEvent;
+  pathname: string;
+  session: AdminSsrSession;
+  context: SvelteKitRequestContext;
+  locals: SvelteKitLocalsSvadmin;
 }
 
 export interface CreateSvelteKitHandleOptions extends ExtractSvelteKitContextOptions {
@@ -514,6 +511,16 @@ export interface CreateSvelteKitHandleOptions extends ExtractSvelteKitContextOpt
     event: SvelteKitHandleEventLike,
     context: SvelteKitRequestContext,
   ) => boolean | SvelteKitHandleAuthResult | Promise<boolean | SvelteKitHandleAuthResult>;
+  /** Optional RBAC check invoked for authenticated requests matching `protectedPrefixes`. */
+  canAccessRoute?: (input: CanAccessRouteInput) => boolean | Promise<boolean>;
+  /** Optional redirect target when `canAccessRoute` returns `false` (returns 403 Response if omitted). */
+  forbiddenPath?: string;
+  /** Optional custom forbidden response handler when `canAccessRoute` returns `false`. */
+  onForbidden?: (input: {
+    event: SvelteKitHandleEventLike;
+    pathname: string;
+    session: AdminSsrSession;
+  }) => Response | Promise<Response>;
   /** Route prefixes requiring authentication (e.g. `['/admin', '/dashboard']`). */
   protectedPrefixes?: readonly string[];
   /** Redirect path for unauthenticated requests to protected routes (default `'/login'`). */
@@ -526,65 +533,6 @@ export interface CreateSvelteKitHandleOptions extends ExtractSvelteKitContextOpt
   injectHtmlAttributes?: boolean;
   /** Override SvelteKit's `redirect` helper (useful in unit tests). */
   redirectTo?: (status: number, location: string) => never;
-}
-
-function escapeHtmlAttr(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;');
-}
-
-function setOrReplaceHtmlAttr(attrs: string, name: string, value: string): string {
-  const escaped = escapeHtmlAttr(value);
-  const pattern = new RegExp(`(\\s)${name}\\s*=\\s*(?:"[^"]*"|'[^']*'|[^\\s>]+)`, 'i');
-  if (pattern.test(attrs)) {
-    return attrs.replace(pattern, `$1${name}="${escaped}"`);
-  }
-  return `${attrs} ${name}="${escaped}"`;
-}
-
-function mergeHtmlClassAttr(attrs: string, modeClass: AdminThemeMode): string {
-  const pattern = /(\sclass\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i;
-  const match = pattern.exec(attrs);
-  if (match) {
-    const existingRaw = match[2] ?? match[3] ?? match[4] ?? '';
-    const tokens = existingRaw
-      .split(/\s+/)
-      .map((token) => token.trim())
-      .filter((token) => token.length > 0 && token !== 'light' && token !== 'dark');
-    tokens.push(modeClass);
-    return attrs.replace(pattern, `$1"${escapeHtmlAttr(tokens.join(' '))}"`);
-  }
-  return `${attrs} class="${modeClass}"`;
-}
-
-export interface InjectHtmlPageAttributesInput {
-  lang: string;
-  dir: LocaleDirection;
-  theme?: string;
-  themeMode?: AdminThemeMode;
-  colorScheme: AdminColorScheme;
-}
-
-export function injectHtmlPageAttributes(
-  html: string,
-  attrs: InjectHtmlPageAttributesInput,
-): string {
-  const resolvedMode: AdminThemeMode = attrs.themeMode ?? (attrs.colorScheme === 'dark' ? 'dark' : 'light');
-  return html.replace(/<html\b([^>]*)>/i, (_full, existingAttrs: string) => {
-    let next = mergeHtmlClassAttr(existingAttrs, resolvedMode);
-    next = setOrReplaceHtmlAttr(next, 'lang', attrs.lang);
-    next = setOrReplaceHtmlAttr(next, 'dir', attrs.dir);
-    if (attrs.theme) {
-      next = setOrReplaceHtmlAttr(next, 'data-theme', attrs.theme);
-    }
-    next = setOrReplaceHtmlAttr(next, 'data-theme-mode', resolvedMode);
-    next = setOrReplaceHtmlAttr(next, 'data-color-scheme', attrs.colorScheme);
-    return `<html${next}>`;
-  });
 }
 
 function normalizeRoutePrefix(prefix: string): string {
@@ -662,6 +610,29 @@ export function createSvelteKitHandle(options: CreateSvelteKitHandleOptions = {}
       doRedirect(302, target);
     }
 
+    if (isProtected && !isLoginRoute && session.authenticated && options.canAccessRoute) {
+      const allowed = await options.canAccessRoute({
+        event,
+        pathname,
+        session,
+        context,
+        locals: localsSvadmin,
+      });
+      if (!allowed) {
+        if (options.onForbidden) {
+          return await options.onForbidden({ event, pathname, session });
+        }
+        if (options.forbiddenPath) {
+          const doRedirect = options.redirectTo ?? ((status: number, location: string): never => redirect(status, location));
+          doRedirect(302, normalizeRoutePrefix(options.forbiddenPath));
+        }
+        return new Response('Forbidden', {
+          status: 403,
+          headers: { 'content-type': 'text/plain; charset=utf-8' },
+        });
+      }
+    }
+
     if (options.injectHtmlAttributes === false) {
       return await resolve(event);
     }
@@ -675,5 +646,83 @@ export function createSvelteKitHandle(options: CreateSvelteKitHandleOptions = {}
         colorScheme: context.colorScheme,
       }),
     });
+  };
+}
+
+export interface CreateAdminLayoutServerLoadOptions<
+  TEvent extends {
+    cookies: SvelteKitCookieReader;
+    request?: { headers?: { get: (name: string) => string | null } };
+    locals?: object;
+  } = {
+    cookies: SvelteKitCookieReader;
+    request?: { headers?: { get: (name: string) => string | null } };
+    locals?: object;
+  },
+> extends ExtractSvelteKitContextOptions {
+  preloadLocale?: boolean;
+  extraLocales?: readonly string[];
+  initialState?: Record<string, unknown> | ((event: TEvent) => Record<string, unknown> | Promise<Record<string, unknown>>);
+  queries?: ReadonlyArray<AdminDehydratedQuery> | ((event: TEvent) => ReadonlyArray<AdminDehydratedQuery> | Promise<ReadonlyArray<AdminDehydratedQuery>>);
+  meta?: Record<string, unknown> | ((event: TEvent) => Record<string, unknown> | Promise<Record<string, unknown>>);
+  session?: AdminSsrSession | ((event: TEvent) => AdminSsrSession | null | undefined | Promise<AdminSsrSession | null | undefined>);
+}
+
+/** 创建面向 `+layout.server.ts` 的顶层布局加载器，直接返回脱水后的 `AdminSsrState`（含 `translations`）。 */
+export function createAdminLayoutServerLoad<
+  TEvent extends {
+    cookies: SvelteKitCookieReader;
+    request?: { headers?: { get: (name: string) => string | null } };
+    locals?: object;
+  } = {
+    cookies: SvelteKitCookieReader;
+    request?: { headers?: { get: (name: string) => string | null } };
+    locals?: object;
+  },
+>(options: CreateAdminLayoutServerLoadOptions<TEvent> = {}) {
+  return async (event: TEvent): Promise<AdminSsrState> => {
+    const localsSvadmin = (event.locals as { svadmin?: Partial<SvelteKitLocalsSvadmin> } | undefined)?.svadmin;
+    const fallbackCtx = localsSvadmin ? undefined : resolveSsrContext(event, options);
+    const locale = localsSvadmin?.locale ?? fallbackCtx?.locale ?? options.defaultLocale ?? 'en';
+
+    let translations = localsSvadmin?.translations;
+    const shouldPreload = options.preloadLocale !== false;
+    const missingPrimary = !translations || Object.keys(translations).length === 0;
+    if (shouldPreload && (missingPrimary || (options.extraLocales && options.extraLocales.length > 0))) {
+      const targetLocales = [
+        ...(missingPrimary ? [locale] : []),
+        ...(options.extraLocales ?? []),
+      ];
+      if (targetLocales.length > 0) {
+        const loaded = await preloadLocalePacks(targetLocales, { global: false });
+        translations = { ...(translations ?? {}), ...loaded };
+      }
+    }
+
+    const session = typeof options.session === 'function'
+      ? await options.session(event)
+      : options.session;
+    const initialState = typeof options.initialState === 'function'
+      ? await options.initialState(event)
+      : options.initialState;
+    const queries = typeof options.queries === 'function'
+      ? await options.queries(event)
+      : options.queries;
+    const meta = typeof options.meta === 'function'
+      ? await options.meta(event)
+      : options.meta;
+
+    return dehydrateAdminState(definedOptions({
+      locale,
+      theme: localsSvadmin?.theme ?? fallbackCtx?.theme,
+      colorScheme: localsSvadmin?.colorScheme ?? fallbackCtx?.colorScheme,
+      themeMode: localsSvadmin?.themeMode ?? fallbackCtx?.themeMode,
+      session: session === undefined ? (localsSvadmin?.session ?? fallbackCtx?.session) : session,
+      locals: localsSvadmin,
+      translations,
+      initialState,
+      queries,
+      meta,
+    }));
   };
 }

@@ -283,3 +283,75 @@ export function buildFrameworkProviderDiagnostics(adminContext: AdminContextSnap
     },
   ];
 }
+
+export interface DevtoolsLiveWritebackRequest {
+  file: string;
+  target: string;
+  replacement: string;
+  dryRun?: boolean;
+  patch?: Record<string, unknown>;
+  agentPrompt?: string;
+}
+
+export interface DevtoolsLiveWritebackResponse {
+  ok: boolean;
+  applied: boolean;
+  dryRun: boolean;
+  changed: boolean;
+  file?: string;
+  preview?: string;
+  error?: string;
+  fallbackToClipboard?: boolean;
+}
+
+export async function sendDevtoolsWriteback(
+  request: DevtoolsLiveWritebackRequest,
+  fetchImpl: typeof fetch | undefined = typeof fetch === 'function' ? fetch : undefined,
+): Promise<DevtoolsLiveWritebackResponse> {
+  if (!fetchImpl) {
+    return { ok: false, applied: false, dryRun: Boolean(request.dryRun), changed: false, fallbackToClipboard: true, error: 'Fetch unavailable' };
+  }
+  try {
+    const res = await fetchImpl('/__svadmin_devtools/writeback', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        marker: '[SVADMIN_WRITEBACK_PATCH]',
+        file: request.file,
+        target: request.target,
+        replacement: request.replacement,
+        dryRun: Boolean(request.dryRun),
+        ...(request.patch ? { patch: JSON.stringify(request.patch) } : {}),
+        ...(request.agentPrompt ? { agentPrompt: request.agentPrompt } : {}),
+      }),
+    });
+    const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!res.ok) {
+      return {
+        ok: false,
+        applied: false,
+        dryRun: Boolean(request.dryRun),
+        changed: false,
+        fallbackToClipboard: res.status === 404,
+        error: typeof data?.['error'] === 'string' ? data['error'] : `HTTP ${res.status}`,
+      };
+    }
+    return {
+      ok: true,
+      applied: Boolean(data?.['applied']),
+      dryRun: Boolean(data?.['dryRun'] ?? request.dryRun),
+      changed: Boolean(data?.['changed']),
+      ...(typeof data?.['file'] === 'string' ? { file: data['file'] } : {}),
+      ...(typeof data?.['preview'] === 'string' ? { preview: data['preview'] } : {}),
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      applied: false,
+      dryRun: Boolean(request.dryRun),
+      changed: false,
+      fallbackToClipboard: true,
+      error: err instanceof Error ? err.message : 'Writeback failed',
+    };
+  }
+}

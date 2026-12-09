@@ -100,7 +100,7 @@
   </div>
 
   <div class="mt-6 flex items-baseline gap-1">
-    <span class="text-4xl font-extrabold tracking-tight">{price}</span>
+    <span class="text-4xl font-extrabold tracking-tight tabular-nums">{price}</span>
     {#if interval}
       <span class="text-sm font-medium text-muted-foreground">{interval}</span>
     {/if}

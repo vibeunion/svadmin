@@ -14,3 +14,22 @@ export { default as RegisterResultPage } from './components/RegisterResultPage.s
 export { default as TagSelect, type TagSelectOption } from './components/TagSelect.svelte';
 export { default as AppListSwitcher } from './components/AppListSwitcher.svelte';
 export type { ProListGridConfig } from './components/ItemList.svelte';
+export { default as ThemeProvider } from './components/ThemeProvider.svelte';
+export { default as ProDescriptionsItem } from './components/ProDescriptionsItem.svelte';
+export {
+  default as MenuManagementTemplate,
+  type MenuManagementItem,
+  type MenuManagementSaveMeta,
+} from './components/templates/MenuManagementTemplate.svelte';
+export {
+  provideKeepAliveContext,
+  useOptionalKeepAliveContext,
+  onActivated,
+  onDeactivated,
+  registerKeepAliveDraftAdapter,
+  type KeepAliveFormDraftAdapter,
+  type KeepAliveController,
+} from './components/keep-alive-context.svelte.js';
+export { default as StepsFormStepForm } from './components/pro-form/StepsFormStepForm.svelte';
+export { default as StepsFormIndicators } from './components/pro-form/StepsFormIndicators.svelte';
+export type { StepsFormStepsProps, StepsFormStepProps } from './components/pro-form/pro-form-context.svelte.js';

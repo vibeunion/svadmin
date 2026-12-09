@@ -104,6 +104,27 @@
   let modelNamespace = $state('');
   let inspectedModelJson = $state<string | null>(null);
   let modelError = $state<string | null>(null);
+  let selectedResourceName = $state<string | null>(null);
+
+  const inspectedResource = $derived(
+    selectedResourceName ? resources.find((item) => item.name === selectedResourceName) ?? null : null,
+  );
+  const inspectedResourceJson = $derived.by(() => {
+    if (!inspectedResource) return null;
+    const summary = {
+      name: inspectedResource.name,
+      identifier: inspectedResource.identifier ?? 'id',
+      label: inspectedResource.label,
+      fields: inspectedResource.fields.map((field) => ({
+        key: field.key,
+        type: field.type,
+        required: Boolean(field.required),
+        ...(field.label ? { label: field.label } : {}),
+        ...(field.description ? { description: field.description } : {}),
+      })),
+    };
+    return JSON.stringify(redactDevtoolsRecord(summary as Record<string, unknown>), null, 2);
+  });
 
   function inspectNamedModel(): void {
     const ns = modelNamespace.trim();
@@ -264,14 +285,30 @@
 
     <Separator />
 
-    <div class="py-1">
+    <div class="py-1 space-y-1.5">
       <h4 class="text-[0.6875rem] font-bold uppercase tracking-widest text-muted-foreground mb-1 px-1">{msg.resources} ({resources.length})</h4>
       {#each resources as resource (resource.identifier ?? resource.name)}
-        <div class="flex items-center justify-between px-1 py-0.5 rounded hover:bg-muted/50">
+        <button
+          type="button"
+          data-testid={`devtools-state-resource-${resource.name}`}
+          class="w-full flex items-center justify-between px-1 py-0.5 rounded text-start hover:bg-muted/50 {selectedResourceName === resource.name ? 'bg-primary/10 font-medium' : ''}"
+          onclick={() => {
+            selectedResourceName = selectedResourceName === resource.name ? null : resource.name;
+          }}
+        >
           <span class="text-xs text-foreground">{resource.name}</span>
           <Badge variant="outline" class="font-mono text-[0.6875rem]">{resource.fields.length} {msg.fields}</Badge>
-        </div>
+        </button>
       {/each}
+      {#if inspectedResource && inspectedResourceJson}
+        <div class="rounded border bg-muted/30 p-2 space-y-1" data-testid="devtools-resource-schema">
+          <div class="flex items-center justify-between text-[0.6875rem]">
+            <span class="font-mono font-semibold text-foreground">{inspectedResource.name} ({inspectedResource.identifier ?? 'id'})</span>
+            <span class="text-muted-foreground">{inspectedResource.fields.length} {msg.fields}</span>
+          </div>
+          <pre class="max-h-36 overflow-auto font-mono text-[0.6875rem]">{inspectedResourceJson}</pre>
+        </div>
+      {/if}
     </div>
   </div>
 </ScrollArea>

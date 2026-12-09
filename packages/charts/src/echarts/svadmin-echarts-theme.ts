@@ -47,6 +47,8 @@ export interface SvadminEChartsPaletteTokens {
   tooltipBg: string;
   tooltipBorder: string;
   loadingMask: string;
+  success: string;
+  danger: string;
 }
 
 export interface SvadminEChartsTheme {
@@ -288,6 +290,8 @@ export function resolveSvadminEChartsTokens(mode: SvadminThemeMode = 'auto'): Sv
     tooltipBg: readCssVar(style, ['--color-bg-popup', '--popover'], isDark ? '#373739' : '#FFFFFF'),
     tooltipBorder: readCssVar(style, ['--color-border-2', '--border'], isDark ? '#484849' : '#E5E6EB'),
     loadingMask: isDark ? 'rgba(23, 23, 26, 0.72)' : 'rgba(255, 255, 255, 0.76)',
+    success: readCssVar(style, ['--color-success', '--success'], c3),
+    danger: readCssVar(style, ['--color-danger', '--danger', '--destructive'], c7),
   };
 }
 

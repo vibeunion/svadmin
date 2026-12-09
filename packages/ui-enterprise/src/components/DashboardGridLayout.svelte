@@ -8,7 +8,7 @@
 </script>
 
 <script lang="ts">
-  import { onDestroy, type Snippet } from 'svelte';
+  import { onDestroy, untrack, type Snippet } from 'svelte';
   import {
     LayoutDashboard,
     GripVertical,
@@ -25,6 +25,8 @@
     ArrowDown,
     BarChart3,
     Table as TableIcon,
+    Filter,
+    X,
   } from '@lucide/svelte';
   import TinyArea from '@svadmin/charts/components/TinyArea.svelte';
   import TinyColumn from '@svadmin/charts/components/TinyColumn.svelte';
@@ -38,6 +40,10 @@
     resolveGridPositions,
     type DashboardGridItem,
   } from './dashboard-grid-utils.js';
+  import {
+    provideDashboardFilterBus,
+    type DashboardFilterEntry,
+  } from './dashboard-filter-bus.svelte.js';
 
   const i18n = useTranslation();
 
@@ -53,6 +59,8 @@
     onAddWidget?: ((type: DashboardGridItem['widgetType']) => void) | undefined;
     onRemoveWidget?: ((id: string) => void) | undefined;
     onResetLayout?: (() => void) | undefined;
+    initialFilters?: Record<string, DashboardFilterEntry> | undefined;
+    onFilterChange?: ((filters: Record<string, DashboardFilterEntry>) => void) | undefined;
   }
 
   let {
@@ -67,7 +75,13 @@
     onAddWidget,
     onRemoveWidget,
     onResetLayout,
+    initialFilters,
+    onFilterChange,
   }: DashboardGridLayoutProps = $props();
+
+  const filterBus = provideDashboardFilterBus(untrack(() => initialFilters), (next) => {
+    onFilterChange?.(next);
+  });
 
   let localCustomItems = $state<DashboardGridItem[] | null>(null);
   let gridHostEl = $state<HTMLDivElement | null>(null);
@@ -455,6 +469,34 @@
 
   <!-- 12 栅格自适应容器 -->
   <div class="p-4 bg-muted/5 min-h-[420px]">
+    {#if filterBus.activeList.length > 0}
+      <div
+        class="mb-3 flex flex-wrap items-center gap-1.5 rounded-md border border-border bg-card px-3 py-2 text-xs"
+        data-dashboard-filter-bar
+      >
+        <Filter class="h-3.5 w-3.5 text-primary shrink-0" />
+        <span class="text-muted-foreground">{isZh ? '联动筛选:' : 'Active filters:'}</span>
+        {#each filterBus.activeList as entry (entry.field)}
+          <button
+            type="button"
+            data-filter-pill={entry.field}
+            class="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary hover:bg-primary/15 cursor-pointer"
+            onclick={() => filterBus.clearFilter(entry.field)}
+          >
+            <span>{entry.field}: {entry.label ?? String(entry.value)}</span>
+            <X class="h-3 w-3" />
+          </button>
+        {/each}
+        <button
+          type="button"
+          data-clear-filters
+          class="ms-auto rounded border border-border px-2 py-0.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+          onclick={() => filterBus.clearAll()}
+        >
+          {isZh ? '清空筛选' : 'Clear all'}
+        </button>
+      </div>
+    {/if}
     {#if activeItems.length === 0}
       <div class="py-24 text-center text-sm text-muted-foreground">
         <LayoutDashboard class="w-10 h-10 mx-auto mb-2 opacity-30" />
@@ -514,9 +556,24 @@
                   <div class="flex items-center gap-1.5">
                     <span class="text-xs font-semibold text-foreground truncate">{item.title}</span>
                     {#if item.category}
-                      <span class="text-[9px] px-1.5 py-0.2 rounded bg-muted text-muted-foreground border border-border">
+                      <button
+                        type="button"
+                        data-widget-category-filter={item.id}
+                        class={cn(
+                          'text-[9px] px-1.5 py-0.2 rounded border transition-colors cursor-pointer',
+                          filterBus.filters['category']?.value === item.category
+                            ? 'bg-primary/15 text-primary border-primary/40 font-semibold'
+                            : 'bg-muted text-muted-foreground border-border hover:text-foreground',
+                        )}
+                        onclick={() => filterBus.toggleFilter({
+                          field: 'category',
+                          value: item.category ?? '',
+                          label: item.category,
+                          sourceWidgetId: item.id,
+                        })}
+                      >
                         {item.category}
-                      </span>
+                      </button>
                     {/if}
                   </div>
                   {#if item.description}
@@ -610,7 +667,7 @@
                 {@render children({ item })}
               {:else if item.widgetType === 'kpi'}
                 <div class="flex items-baseline justify-between mt-1">
-                  <span class="text-xl font-bold tracking-tight text-foreground font-mono">
+                  <span class="text-xl font-bold tracking-tight text-foreground font-mono tabular-nums">
                     {item.metricValue ?? '0'}
                   </span>
                   {#if item.metricTrend}

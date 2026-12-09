@@ -4,18 +4,21 @@
   import { gridRowStyle, type ProFormColProps, type ProFormRowProps } from '../auto-form-pro-utils.js';
   import { cn } from '../../utils.js';
   import {
+    isProFormThenable,
     normalizeProFormFieldName,
     provideProFormContext,
     STEPS_FORM_CTX_KEY,
     useOptionalProFormContext,
     type ProFormFieldName,
     type StepsFormRegistryContext,
+    type StepsFormStepProps,
   } from './pro-form-context.svelte.js';
 
   interface Props {
     name?: string | undefined;
     title: string;
     description?: string | undefined;
+    stepProps?: StepsFormStepProps | undefined;
     initialValues?: Record<string, unknown> | undefined;
     onFinish?:
       | ((values: Record<string, unknown>) => boolean | undefined | Promise<boolean | undefined>)
@@ -35,6 +38,7 @@
     name,
     title,
     description,
+    stepProps,
     initialValues,
     onFinish,
     layout,
@@ -55,12 +59,26 @@
 
   const stepFieldRules = new Map<string, { path: ProFormFieldName; getRules: () => readonly FormRule[] }>();
 
-  async function validateStep(): Promise<boolean> {
+  function validateStep(): boolean | Promise<boolean> {
     if (!parentProCtx) return true;
+    const entries = Array.from(stepFieldRules.values());
+    const validateOne = parentProCtx.validateFieldSync ?? ((p: ProFormFieldName) => parentProCtx.validateField(p));
     let allValid = true;
-    for (const entry of stepFieldRules.values()) {
-      const ok = await parentProCtx.validateField(entry.path);
-      if (!ok) allValid = false;
+    for (let i = 0; i < entries.length; i += 1) {
+      const entry = entries[i];
+      if (!entry) continue;
+      const res = validateOne(entry.path);
+      if (isProFormThenable<boolean>(res)) {
+        return (async () => {
+          if (!(await res)) allValid = false;
+          for (let j = i + 1; j < entries.length; j += 1) {
+            const nextEntry = entries[j];
+            if (nextEntry && !(await validateOne(nextEntry.path))) allValid = false;
+          }
+          return allValid;
+        })();
+      }
+      if (!res) allValid = false;
     }
     return allValid;
   }
@@ -72,6 +90,7 @@
       ...(name !== undefined ? { name } : {}),
       title,
       ...(description !== undefined ? { description } : {}),
+      ...(stepProps !== undefined ? { stepProps } : {}),
       ...(onFinish !== undefined ? { onFinish } : {}),
       validateStep,
       getFieldKeys: () => Array.from(stepFieldRules.keys()),
@@ -129,6 +148,9 @@
       registerConvertValue: (n, fn) => parentProCtx.registerConvertValue ? parentProCtx.registerConvertValue(n, fn) : () => {},
       notifyFieldBlur: (n) => parentProCtx.notifyFieldBlur?.(n),
       validateField: (n) => parentProCtx.validateField(n),
+      validateFieldSync: parentProCtx.validateFieldSync
+        ? (n) => parentProCtx.validateFieldSync?.(n) ?? parentProCtx.validateField(n)
+        : undefined,
       validateAll: () => parentProCtx.validateAll(),
       reset: () => parentProCtx.reset(),
       submit: () => parentProCtx.submit(),

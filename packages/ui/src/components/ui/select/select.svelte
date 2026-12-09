@@ -98,17 +98,60 @@
 	const borderless = $derived(borderlessProp ?? selectDefaults.borderless ?? false);
 	const variant = $derived<ControlVariant>(variantProp ?? (borderless ? 'borderless' : selectDefaults.variant ?? config.variant ?? 'outlined'));
 	const useRichMode = $derived(
-		options !== undefined || multiple || showSearch || allowCreate || allowClear || loading || mode !== undefined,
+		options !== undefined
+			|| multiple
+			|| showSearch
+			|| allowCreate
+			|| allowClear
+			|| loading
+			|| mode !== undefined
+			|| labelInValue
+			|| dropdownRender !== undefined
+			|| renderOption !== undefined
+			|| maxTagCount !== undefined,
 	);
+	let slotSourceEl = $state<HTMLSelectElement | null>(null);
+	let extractedOptions = $state<SelectOptionInput[]>([]);
+
+	$effect(() => {
+		if (!useRichMode || options !== undefined || !slotSourceEl) {
+			extractedOptions = [];
+			return;
+		}
+		const collected: SelectOptionInput[] = [];
+		const pushOption = (optEl: HTMLOptionElement, groupLabel?: string) => {
+			collected.push({
+				value: optEl.value,
+				label: (optEl.textContent ?? optEl.value).trim(),
+				...(optEl.disabled ? { disabled: true } : {}),
+				...(groupLabel ? { group: groupLabel } : {}),
+			});
+		};
+		for (const child of Array.from(slotSourceEl.children)) {
+			if (child instanceof HTMLOptionElement) {
+				pushOption(child);
+			} else if (child instanceof HTMLOptGroupElement) {
+				for (const nested of Array.from(child.querySelectorAll('option'))) {
+					pushOption(nested, child.label);
+				}
+			}
+		}
+		extractedOptions = collected;
+	});
 </script>
 
 {#if useRichMode}
+	{#if options === undefined && children}
+		<select bind:this={slotSourceEl} class="sr-only" tabindex="-1" aria-hidden="true">
+			{@render children()}
+		</select>
+	{/if}
 	<RichSelect
 		bind:value
 		bind:open
 		{defaultValue}
 		{defaultOpen}
-		{options}
+		options={options ?? extractedOptions}
 		{fieldNames}
 		{mode}
 		{multiple}
@@ -156,6 +199,8 @@
 		bind:this={ref}
 		data-slot="select"
 		data-size={size}
+		data-status={status}
+		aria-invalid={status === 'error' ? 'true' : undefined}
 		data-select-type={borderless ? "borderless" : "default"}
 		data-variant={variant}
 		class={cn(

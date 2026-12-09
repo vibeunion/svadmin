@@ -23,6 +23,8 @@ export type {
 };
 
 export {
+  applyBetaConvertValues,
+  applyBetaTransforms,
   collectBetaDependencyFilter,
   extractColumnDependencyNames,
   hasDependencyValuesChanged,
@@ -143,8 +145,43 @@ function createEmptyMeta(): BetaSchemaMeta {
     requestMap: {},
     paramsMap: {},
     dependenciesMap: {},
+    convertValueMap: {},
+    transformMap: {},
     steps: [],
   };
+}
+
+function deriveFormSetItemSchema(setCols: readonly BetaSchemaColumn[] | undefined): JsonSchemaFormSchema {
+  if (!Array.isArray(setCols) || setCols.length === 0) return { type: 'string' };
+  const types = Array.from(
+    new Set(
+      setCols.map((sc) =>
+        mapValueTypeToJsonType(
+          sc.valueType,
+          Boolean(sc.valueEnum || sc.request || Array.isArray(sc.options)),
+        ),
+      ),
+    ),
+  );
+  if (types.length === 1 && types[0]) {
+    const first = setCols[0];
+    const enumOpts = setCols.length === 1 && Array.isArray(first?.options)
+      ? first.options.map((o: unknown) => (o && typeof o === 'object' && 'value' in o ? o.value : o))
+      : undefined;
+    return {
+      type: types[0],
+      ...(enumOpts && enumOpts.length > 0 ? { enum: enumOpts as NonNullable<JsonSchemaFormSchema['enum']> } : {}),
+    };
+  }
+  const allOptions = setCols.every((sc) => Array.isArray(sc.options))
+    ? setCols.flatMap((sc) =>
+        (sc.options ?? []).map((o: unknown) => (o && typeof o === 'object' && 'value' in o ? o.value : o)),
+      )
+    : undefined;
+  if (allOptions && allOptions.length > 0) {
+    return { enum: allOptions as NonNullable<JsonSchemaFormSchema['enum']> };
+  }
+  return { type: types[0] ?? 'string' };
 }
 
 function buildColumnNode(
@@ -175,6 +212,8 @@ function buildColumnNode(
   if (col.params) meta.paramsMap[rawKey] = col.params;
   const normalizedDeps = normalizeBetaStringDeps(col.dependencies);
   if (normalizedDeps) meta.dependenciesMap[rawKey] = normalizedDeps;
+  if (col.convertValue) meta.convertValueMap[rawKey] = col.convertValue;
+  if (col.transform) meta.transformMap[rawKey] = col.transform;
 
   const hasChoiceSource = Boolean(
     col.valueEnum || col.request || Array.isArray(col.options) || Array.isArray(fp['options']),
@@ -185,11 +224,16 @@ function buildColumnNode(
   const colTitle = col.title ?? col.label;
   const colDesc = col.description ?? col.tooltip;
   const resolvedPlaceholder = typeof fp['placeholder'] === 'string' ? fp['placeholder'] : col.placeholder;
-  const resolvedEnum = Array.isArray(fp['options'])
-    ? (fp['options'] as NonNullable<JsonSchemaFormSchema['enum']>)
+  const rawEnumSource = Array.isArray(fp['options'])
+    ? fp['options']
     : Array.isArray(col.options)
-      ? (col.options as NonNullable<JsonSchemaFormSchema['enum']>)
+      ? col.options
       : undefined;
+  const resolvedEnum = Array.isArray(rawEnumSource) && rawEnumSource.length > 0
+    ? (rawEnumSource.map((opt) =>
+        opt && typeof opt === 'object' && 'value' in opt ? (opt as { value: unknown }).value : opt,
+      ) as NonNullable<JsonSchemaFormSchema['enum']>)
+    : undefined;
   const resolvedTreeOpts = Array.isArray(fp['treeOptions']) ? fp['treeOptions'] : col.treeOptions;
   const resolvedCascaderOpts = Array.isArray(fp['cascaderOptions']) ? fp['cascaderOptions'] : col.cascaderOptions;
   const node: JsonSchemaFormSchema = {
@@ -225,13 +269,35 @@ function buildColumnNode(
     const itemCols = typeof col.columns === 'function' ? col.columns(currentValues) : col.columns;
     if (Array.isArray(itemCols) && itemCols.length > 0) {
       meta.formListColumns[rawKey] = itemCols;
-      const itemSchema = columnsToJsonSchema(itemCols, undefined, currentValues);
-      const itemMeta = getBetaSchemaMeta(itemSchema);
-      if (itemMeta) meta.formListMetas[rawKey] = itemMeta;
+      const baseItemSchema = columnsToJsonSchema(itemCols, undefined, currentValues);
+      const mergedProps: Record<string, JsonSchemaFormSchema> = { ...(baseItemSchema.properties ?? {}) };
+      const baseMeta = getBetaSchemaMeta(baseItemSchema);
+      const rawRows = currentValues[rawKey];
+      const hasDepCol = itemCols.some((c) => c?.valueType === 'dependency');
+      if (hasDepCol && Array.isArray(rawRows)) {
+        for (const row of rawRows) {
+          if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
+          const rowCtx = { ...currentValues, ...(row as Record<string, unknown>) };
+          const rowSchema = columnsToJsonSchema(itemCols, undefined, rowCtx);
+          if (rowSchema.properties) Object.assign(mergedProps, rowSchema.properties);
+          const rowMeta = getBetaSchemaMeta(rowSchema);
+          if (baseMeta && rowMeta) {
+            Object.assign(baseMeta.columnMap, rowMeta.columnMap);
+            Object.assign(baseMeta.colPropsMap, rowMeta.colPropsMap);
+            Object.assign(baseMeta.fieldPropsMap, rowMeta.fieldPropsMap);
+            Object.assign(baseMeta.requestMap, rowMeta.requestMap);
+            Object.assign(baseMeta.paramsMap, rowMeta.paramsMap);
+            Object.assign(baseMeta.dependenciesMap, rowMeta.dependenciesMap);
+            Object.assign(baseMeta.convertValueMap, rowMeta.convertValueMap);
+            Object.assign(baseMeta.transformMap, rowMeta.transformMap);
+          }
+        }
+      }
+      if (baseMeta) meta.formListMetas[rawKey] = baseMeta;
       node.items = {
         type: 'object',
-        ...(itemSchema.properties ? { properties: itemSchema.properties } : {}),
-        ...(itemSchema.required ? { required: itemSchema.required } : {}),
+        properties: mergedProps,
+        ...(baseItemSchema.required ? { required: baseItemSchema.required } : {}),
       };
     } else {
       node.items = { type: 'object', properties: {} };
@@ -246,7 +312,7 @@ function buildColumnNode(
         ...(col.colProps ? { colProps: col.colProps } : {}),
       };
     }
-    node.items = { type: 'string' };
+    node.items = deriveFormSetItemSchema(setCols);
   }
 
   return { node, isRequired: isReq };
@@ -321,6 +387,8 @@ export function columnsToJsonSchema(
         Object.assign(meta.requestMap, stepMeta.requestMap);
         Object.assign(meta.paramsMap, stepMeta.paramsMap);
         Object.assign(meta.dependenciesMap, stepMeta.dependenciesMap);
+        Object.assign(meta.convertValueMap, stepMeta.convertValueMap);
+        Object.assign(meta.transformMap, stepMeta.transformMap);
       }
     });
     const out: JsonSchemaFormSchema = {

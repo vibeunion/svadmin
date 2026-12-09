@@ -43,15 +43,19 @@
 
   $effect(() => {
     if (!svgEl) return;
-    return observeChartWidth(svgEl, (nextWidth) => {
+    const target = svgEl.parentElement ?? svgEl;
+    return observeChartWidth(target, (nextWidth) => {
       measuredWidth = nextWidth;
     });
   });
 
   const isEmpty = $derived(empty || (variant !== 'ring' && data.length === 0));
   const resolvedComponentName = $derived(componentName ?? (variant === 'ring' ? 'RingProgress' : 'TinySparkline'));
+  const ringSize = $derived(
+    measuredWidth > 0 ? Math.max(24, Math.min(measuredWidth, width)) : width,
+  );
   const renderWidth = $derived(
-    variant === 'ring' ? width : (measuredWidth > 0 ? Math.max(60, Math.min(measuredWidth, width * 2)) : width),
+    variant === 'ring' ? ringSize : (measuredWidth > 0 ? Math.max(60, Math.min(measuredWidth, width * 2)) : width),
   );
   const safeData = $derived(data.map((val) => (Number.isFinite(val) ? val : 0)));
   const minVal = $derived(safeData.length ? Math.min(...safeData) : 0);
@@ -81,7 +85,7 @@
 
   const safePercent = $derived(Number.isFinite(percent) ? percent : 0);
   const clipped = $derived(Math.max(0, Math.min(1, safePercent > 1 ? safePercent / 100 : safePercent)));
-  const ringRadius = $derived(Math.max(8, Math.min(width, height) / 2 - 4));
+  const ringRadius = $derived(Math.max(8, Math.min(ringSize, ringSize) / 2 - 4));
   const circumference = $derived(2 * Math.PI * ringRadius);
 </script>
 
@@ -97,18 +101,18 @@
 {:else if variant === 'ring'}
   <svg
     bind:this={svgEl}
-    {width}
-    {height}
-    viewBox={`0 0 ${width} ${height}`}
-    class="inline-block {className}"
+    width={ringSize}
+    height={ringSize}
+    viewBox={`0 0 ${ringSize} ${ringSize}`}
+    class="inline-block max-w-full {className}"
     data-svadmin-component={resolvedComponentName}
     role="img"
     aria-label={`${Math.round(clipped * 100)}%`}
   >
-    <circle cx={width / 2} cy={height / 2} r={ringRadius} fill="none" stroke="var(--muted)" stroke-width={Math.max(3, strokeWidth * 2)} />
+    <circle cx={ringSize / 2} cy={ringSize / 2} r={ringRadius} fill="none" stroke="var(--muted)" stroke-width={Math.max(3, strokeWidth * 2)} />
     <circle
-      cx={width / 2}
-      cy={height / 2}
+      cx={ringSize / 2}
+      cy={ringSize / 2}
       r={ringRadius}
       fill="none"
       stroke={color}
@@ -116,7 +120,7 @@
       stroke-dasharray={circumference}
       stroke-dashoffset={circumference * (1 - clipped)}
       stroke-linecap="round"
-      transform={`rotate(-90 ${width / 2} ${height / 2})`}
+      transform={`rotate(-90 ${ringSize / 2} ${ringSize / 2})`}
     />
   </svg>
 {:else}

@@ -2,6 +2,9 @@
   import type { Snippet } from "svelte";
   import { ChevronLeft, ChevronRight } from "@lucide/svelte";
   import { onDestroy } from "svelte";
+  import { useTranslation } from "@svadmin/core/i18n";
+  import { hasComponentConfig, useComponentConfig } from "./component-config.js";
+  import { componentText, resolveComponentLocale } from "./component-messages.js";
   import { Button } from "./ui/button/index.js";
   import { cn } from "../utils.js";
 
@@ -18,6 +21,11 @@
     loop?: boolean;
     arrowType?: "always" | "hover" | "never";
     showArrow?: "always" | "hover" | "never";
+    arrows?: boolean;
+    draggable?: boolean;
+    slidesToShow?: number;
+    slidesToScroll?: number;
+    adaptiveHeight?: boolean;
     indicatorType?: "dot" | "line" | "slider" | "never";
     indicatorPosition?: "inner" | "outer";
     dotPosition?: "top" | "bottom" | "left" | "right";
@@ -47,6 +55,11 @@
     loop = true,
     arrowType = "hover",
     showArrow,
+    arrows,
+    draggable = false,
+    slidesToShow = 1,
+    slidesToScroll = 1,
+    adaptiveHeight = false,
     indicatorType = "dot",
     indicatorPosition = "inner",
     dotPosition = "bottom",
@@ -54,7 +67,7 @@
     animation,
     direction = "horizontal",
     trigger = "click",
-    ariaLabel = "Carousel",
+    ariaLabel,
     children,
     class: className = "",
     beforeChange,
@@ -78,7 +91,35 @@
     }
   });
 
-  const effectiveArrowType = $derived(showArrow ?? arrowType);
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const configProvided = hasComponentConfig();
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: configProvided ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  const resolvedAriaLabel = $derived(ariaLabel ?? componentText(i18n, activeLocale, 'carousel.ariaLabel', config.localeMessages));
+  const prevSlideLabel = $derived(componentText(i18n, activeLocale, 'carousel.previousSlide', config.localeMessages));
+  const nextSlideLabel = $derived(componentText(i18n, activeLocale, 'carousel.nextSlide', config.localeMessages));
+  const slidesLabel = $derived(componentText(i18n, activeLocale, 'carousel.slides', config.localeMessages));
+  const effectiveArrowType = $derived(
+    arrows === true ? "always" : arrows === false ? "never" : (showArrow ?? arrowType),
+  );
+  let dragStartPos = $state<number | null>(null);
+  function handleSwipeStart(e: PointerEvent) {
+    if (!draggable) return;
+    dragStartPos = direction === "vertical" ? e.clientY : e.clientX;
+  }
+  function handleSwipeEnd(e: PointerEvent) {
+    if (!draggable || dragStartPos === null) return;
+    const endPos = direction === "vertical" ? e.clientY : e.clientX;
+    const delta = endPos - dragStartPos;
+    dragStartPos = null;
+    if (Math.abs(delta) < 32) return;
+    const isRtl = direction !== "vertical" && typeof getComputedStyle === "function" && getComputedStyle(e.currentTarget as HTMLElement).direction === "rtl";
+    const forward = isRtl ? delta > 0 : delta < 0;
+    go(index + (forward ? slidesToScroll : -slidesToScroll));
+  }
   let paused = $state(false);
   let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -157,18 +198,22 @@
   )}
   style={[
     `--svadmin-carousel-speed:${moveSpeed}ms`,
+    `--svadmin-carousel-slides:${Math.max(1, slidesToShow)}`,
     timingFunc ? `--svadmin-carousel-easing:${timingFunc}` : undefined,
   ].filter(Boolean).join(";")}
   data-arrow-type={effectiveArrowType}
+  data-adaptive-height={adaptiveHeight ? "true" : undefined}
   data-indicator-type={indicatorType}
   data-indicator-position={indicatorPosition}
   data-dot-position={dotPosition}
   data-effect={effectiveEffect}
   data-direction={direction}
-  aria-label={ariaLabel}
+  aria-label={resolvedAriaLabel}
   aria-roledescription="carousel"
   tabindex="0"
   onkeydown={handleKeydown}
+  onpointerdown={handleSwipeStart}
+  onpointerup={handleSwipeEnd}
   onmouseenter={() => (paused = true)}
   onmouseleave={() => (paused = false)}
   onfocusin={() => (paused = true)}
@@ -211,8 +256,8 @@
           "svadmin-carousel__prev shadow-md transition-opacity duration-200",
           effectiveArrowType === "hover" && "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
         )}
-        aria-label="Previous slide"
-        onclick={() => go(index - 1)}
+        aria-label={prevSlideLabel}
+        onclick={() => go(index - slidesToScroll)}
       >
         <ChevronLeft size={16} class="rtl:rotate-180" />
       </Button>
@@ -223,8 +268,8 @@
           "svadmin-carousel__next shadow-md transition-opacity duration-200",
           effectiveArrowType === "hover" && "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
         )}
-        aria-label="Next slide"
-        onclick={() => go(index + 1)}
+        aria-label={nextSlideLabel}
+        onclick={() => go(index + slidesToScroll)}
       >
         <ChevronRight size={16} class="rtl:rotate-180" />
       </Button>
@@ -239,14 +284,14 @@
         (dotPosition === "left" || dotPosition === "right") && "svadmin-carousel__dots--vertical",
       )}
       role="tablist"
-      aria-label="Slides"
+      aria-label={slidesLabel}
     >
       {#each Array.from({ length: count }, (_, item) => item) as item (item)}
         <button
           type="button"
           role="tab"
           aria-selected={item === index}
-          aria-label={`Go to slide ${item + 1}`}
+          aria-label={componentText(i18n, activeLocale, 'carousel.goToSlide', config.localeMessages).replace('{index}', String(item + 1))}
           onmouseenter={trigger === "hover" ? () => go(item) : undefined}
           onclick={() => go(item)}
         ></button>

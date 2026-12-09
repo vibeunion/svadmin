@@ -549,10 +549,10 @@
     content: '';
     position: absolute;
     bottom: 0;
-    left: 50%;
+    inset-inline-start: 50%;
     width: 4px;
     height: 4px;
-    margin-left: -2px;
+    margin-inline-start: -2px;
     border-radius: 999px;
     background: var(--primary);
   }

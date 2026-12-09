@@ -508,7 +508,7 @@
                   <!-- Primary tree node column with indent -->
                   <div
                     class="tree-node-content flex items-center gap-1.5"
-                    style="padding-left: {row.level * 20}px;"
+                    style="padding-inline-start: {row.level * 20}px;"
                   >
                     {#if row.hasChildren}
                       <button

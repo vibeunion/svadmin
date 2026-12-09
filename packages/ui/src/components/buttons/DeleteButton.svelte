@@ -2,10 +2,10 @@
   import { definedOptions, definedReactiveOptions } from '@svadmin/core/options';
 
   import type { Snippet } from 'svelte';
-  import { captureAdminContext, captureAuthSession, useResourceContract, useDelete, useCan, useTranslation, UndoError } from '@svadmin/core';
+  import { captureAdminContext, captureAuthSession, useAccess, useResourceContract, useDelete, useCan, useTranslation, UndoError } from '@svadmin/core';
   import { Button } from '../ui/button/index.js';
   import { Trash2 } from '@lucide/svelte';
-  import type { ButtonAccessControl } from './access-control';
+  import { isActionAllowedBySyncAccess, type ButtonAccessControl } from './access-control';
 
   const i18n = useTranslation();
 
@@ -37,6 +37,8 @@
 
   const binding = useResourceContract(() => resource);
   const context = captureAdminContext();
+  const syncAccess = useAccess();
+  const syncAllowed = $derived(isActionAllowedBySyncAccess(syncAccess, resource, 'delete', accessControl?.accessKey));
   const resourceDefinition = $derived(context.getResource(resource));
   const can = useCan(() => (definedOptions({
     resource,
@@ -44,11 +46,11 @@
     id: recordItemId,
     params: accessControl?.params,
     meta: accessControl?.meta,
-    queryOptions: { enabled: accessControl?.enabled ?? true }
+    queryOptions: { enabled: (accessControl?.enabled ?? true) && syncAllowed }
   })));
   const displayText = $derived(label ?? i18n.t('common.delete'));
   const session = $derived(captureAuthSession(context.authProvider));
-  const policyAllowed = $derived(accessControl.enabled === false || can.allowed === true);
+  const policyAllowed = $derived(syncAllowed && (accessControl.enabled === false || can.allowed === true));
   const allowed = $derived(session.available && policyAllowed);
   const hidden = $derived(resourceDefinition.canDelete === false || (accessControl.hideIfUnauthorized && !allowed));
   const deleteMut = useDelete(definedReactiveOptions({

@@ -57,6 +57,28 @@ export type ComponentPropDefaults = Readonly<{
   readonly Form?: Readonly<{ layout?: 'vertical' | 'horizontal' | 'inline'; labelAlign?: 'left' | 'right'; scrollToFirstError?: boolean; variant?: ControlVariant }>;
   readonly Empty?: Readonly<Pick<EmptyStateDefaults, 'title' | 'description' | 'image' | 'imageAlt'>>;
   readonly Pagination?: Readonly<PaginationDefaults>;
+  readonly Tag?: Readonly<{ size?: 'small' | 'default' | 'large'; bordered?: boolean; closable?: boolean; checkable?: boolean }>;
+  readonly Tabs?: Readonly<{ type?: 'line' | 'card' | 'card-gutter' | 'text' | 'rounded' | 'capsule'; size?: 'mini' | 'small' | 'default' | 'large'; tabPosition?: 'top' | 'bottom' | 'left' | 'right'; destroyOnHide?: boolean }>;
+  readonly Steps?: Readonly<{ size?: 'small' | 'default'; type?: 'default' | 'arrow' | 'dot' | 'navigation'; direction?: 'horizontal' | 'vertical'; labelPlacement?: 'horizontal' | 'vertical'; lineless?: boolean }>;
+  readonly Switch?: Readonly<{ size?: 'small' | 'default'; type?: 'circle' | 'round' | 'line' }>;
+  readonly Checkbox?: Readonly<{ size?: 'mini' | 'small' | 'default' | 'large' | 'compact' }>;
+  readonly Radio?: Readonly<{ size?: 'mini' | 'small' | 'default' | 'large'; type?: 'radio' | 'button' }>;
+  readonly Slider?: Readonly<{ showTicks?: boolean; showInput?: boolean; range?: boolean }>;
+  readonly Transfer?: Readonly<{ showSearch?: boolean; oneWay?: boolean; simple?: boolean }>;
+  readonly Tree?: Readonly<{ size?: 'mini' | 'small' | 'default' | 'large'; blockNode?: boolean; showLine?: boolean; checkable?: boolean; selectable?: boolean }>;
+  readonly TreeSelect?: Readonly<{ size?: 'mini' | 'small' | 'default' | 'large'; allowClear?: boolean; allowSearch?: boolean; variant?: ControlVariant }>;
+  readonly Cascader?: Readonly<{ size?: 'mini' | 'small' | 'default' | 'large'; allowClear?: boolean; allowSearch?: boolean; expandTrigger?: 'click' | 'hover'; variant?: ControlVariant }>;
+  readonly TimePicker?: Readonly<{ size?: 'mini' | 'small' | 'default' | 'large'; allowClear?: boolean; use12Hours?: boolean; variant?: ControlVariant }>;
+  readonly ColorPicker?: Readonly<{ size?: 'mini' | 'small' | 'default' | 'large'; showText?: boolean; showHistory?: boolean; showPreset?: boolean }>;
+  readonly Collapse?: Readonly<{ accordion?: boolean; bordered?: boolean; ghost?: boolean; expandIconPosition?: 'left' | 'right' }>;
+  readonly Tooltip?: Readonly<{ position?: 'top' | 'tl' | 'tr' | 'bottom' | 'bl' | 'br' | 'left' | 'lt' | 'lb' | 'right' | 'rt' | 'rb'; mini?: boolean; trigger?: 'hover' | 'click' | 'focus' }>;
+  readonly Popover?: Readonly<{ position?: 'top' | 'tl' | 'tr' | 'bottom' | 'bl' | 'br' | 'left' | 'lt' | 'lb' | 'right' | 'rt' | 'rb'; trigger?: 'hover' | 'click' | 'focus'; showArrow?: boolean }>;
+  readonly Dropdown?: Readonly<{ trigger?: 'click' | 'hover' | 'contextMenu'; position?: 'top' | 'tl' | 'tr' | 'bottom' | 'bl' | 'br'; popupMaxHeight?: number | string }>;
+  readonly Upload?: Readonly<{ listType?: 'text' | 'picture' | 'picture-card'; multiple?: boolean; draggable?: boolean; showUploadList?: boolean }>;
+  readonly Mentions?: Readonly<{ size?: 'mini' | 'small' | 'default' | 'large'; allowClear?: boolean; variant?: ControlVariant; split?: string }>;
+  readonly Segmented?: Readonly<{ size?: 'mini' | 'small' | 'default' | 'large'; block?: boolean }>;
+  readonly Skeleton?: Readonly<{ animation?: boolean }>;
+  readonly Space?: Readonly<{ size?: 'mini' | 'small' | 'medium' | 'large' | number; direction?: 'horizontal' | 'vertical'; align?: 'start' | 'end' | 'center' | 'baseline'; wrap?: boolean }>;
 }>;
 
 /**
@@ -97,6 +119,7 @@ export interface ComponentConfig {
   colorPreset?: string;
   themeConfig?: ThemeConfigOverride;
   density?: 'default' | 'compact' | 'comfortable';
+  motion?: boolean;
   direction?: 'ltr' | 'rtl';
   locale?: string;
   componentSize?: 'mini' | 'sm' | 'md' | 'lg';
@@ -225,6 +248,7 @@ export const DEFAULT_COMPONENT_CONFIG: ResolvedComponentConfig = {
   colorPreset: '',
   themeConfig: DEFAULT_THEME_CONFIG,
   density: 'default',
+  motion: true,
   direction: 'ltr',
   locale: 'en',
   componentSize: 'md',

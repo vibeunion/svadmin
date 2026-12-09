@@ -24,6 +24,7 @@
     showTooltip?: boolean | undefined;
     showLegend?: boolean | undefined;
     showExport?: boolean | undefined;
+    showDataTable?: boolean | undefined;
     exportFilename?: string | undefined;
     loading?: boolean | undefined;
     error?: string | boolean | Error | null | undefined;
@@ -44,6 +45,7 @@
     showTooltip = true,
     showLegend = true,
     showExport = false,
+    showDataTable = false,
     exportFilename = 'pie-chart',
     loading = false,
     error = null,
@@ -61,8 +63,10 @@
   const msg = $derived(chartMessages(locale));
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(0);
+  let tableOpen = $state(false);
   let hiddenSlices = $state<Set<string>>(new Set());
   let hovered = $state<{ key: string; label: string; value: number; percentage: string; color: string } | null>(null);
+  let focusedIndex = $state<number | null>(null);
 
   $effect(() => {
     if (!containerEl) return;
@@ -143,6 +147,35 @@
     hiddenSlices = next;
   }
 
+  function handleSliceKeydown(event: KeyboardEvent, index: number): void {
+    if (slices.length === 0) return;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      const nextIdx = (index + 1) % slices.length;
+      focusedIndex = nextIdx;
+      const nextSlice = slices[nextIdx];
+      if (nextSlice) {
+        hovered = { key: nextSlice.key, label: nextSlice.displayLabel, value: nextSlice.safeValue, percentage: nextSlice.percentage, color: nextSlice.color };
+      }
+      const paths = containerEl?.querySelectorAll<SVGElement>('[data-pie-slice]');
+      paths?.[nextIdx]?.focus();
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const prevIdx = (index - 1 + slices.length) % slices.length;
+      focusedIndex = prevIdx;
+      const prevSlice = slices[prevIdx];
+      if (prevSlice) {
+        hovered = { key: prevSlice.key, label: prevSlice.displayLabel, value: prevSlice.safeValue, percentage: prevSlice.percentage, color: prevSlice.color };
+      }
+      const paths = containerEl?.querySelectorAll<SVGElement>('[data-pie-slice]');
+      paths?.[prevIdx]?.focus();
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      const currentSlice = slices[index];
+      if (currentSlice) onSelect?.(currentSlice, index);
+    }
+  }
+
   const legendItems = $derived(
     data.map((slice, idx) => {
       const meta = sliceMeta(slice, idx);
@@ -163,26 +196,35 @@
   {#if loading || error || data.length === 0}
     <ChartStatusState {loading} {error} empty={data.length === 0} {emptyText} {onretry} {locale} height={size} />
   {:else}
-    {#if showExport}
+    {#if showExport || showDataTable}
       <div class="flex w-full justify-end">
-        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} showExportButtons={showExport} showDataTableToggle={showDataTable} dataTableOpen={tableOpen} onToggleDataTable={(next) => { tableOpen = next; }} />
       </div>
     {/if}
+    {#if tableOpen}
+      <ChartDataTable columns={exportColumns} rows={exportRows} {locale} visible={true} />
+    {:else}
     <div class="relative flex items-center justify-center">
-      <svg viewBox="0 0 {renderSize} {renderSize}" width={renderSize} height={renderSize} class="h-auto max-w-full" role="img" aria-label={componentName === 'DonutChart' ? 'Donut chart' : 'Pie chart'}>
+      <svg viewBox="0 0 {renderSize} {renderSize}" width={renderSize} height={renderSize} class="h-auto max-w-full" role="group" aria-label={componentName === 'DonutChart' ? 'Donut chart' : 'Pie chart'}>
         {#each slices as slice, i (slice.label + '-' + i)}
           {@const pathD = getArcPath(slice.startAngle, slice.endAngle, radius, innerRadius)}
           {#if pathD}
             <path
-              role="presentation"
+              role="button"
+              tabindex="0"
+              data-pie-slice={slice.key}
+              aria-label={`${slice.displayLabel}: ${formatChartNumberLocale(slice.safeValue, locale)} (${slice.percentage}%)`}
               d={pathD}
               fill={slice.color}
-              class="cursor-pointer transition-all duration-200 hover:opacity-80"
+              class="cursor-pointer transition-all duration-200 hover:opacity-80 focus:outline-none"
               stroke="var(--background)"
-              stroke-width="2"
+              stroke-width={focusedIndex === i ? '3' : '2'}
+              onfocus={() => { hovered = { key: slice.key, label: slice.displayLabel, value: slice.safeValue, percentage: slice.percentage, color: slice.color }; focusedIndex = i; }}
+              onblur={() => { if (focusedIndex === i) focusedIndex = null; }}
               onmouseenter={() => { hovered = { key: slice.key, label: slice.displayLabel, value: slice.safeValue, percentage: slice.percentage, color: slice.color }; }}
               onmouseleave={() => { hovered = null; }}
               onclick={() => onSelect?.(slice, i)}
+              onkeydown={(e) => handleSliceKeydown(e, i)}
             >
               <title>{slice.displayLabel}: {slice.safeValue} ({slice.percentage}%)</title>
               <animate attributeName="opacity" from="0" to="1" dur="0.4s" begin="{i * 0.1}s" fill="freeze" />
@@ -191,7 +233,7 @@
         {/each}
 
         {#if donut > 0}
-          <text x={center} y={center - 6} text-anchor="middle" fill="var(--foreground)" font-size="20" font-weight="600">
+          <text x={center} y={center - 6} text-anchor="middle" fill="var(--foreground)" font-size="20" font-weight="600" class="tabular-nums">
             {formatChartNumberLocale(rawTotal, locale)}
           </text>
           <text x={center} y={center + 12} text-anchor="middle" fill="var(--muted-foreground)" font-size="11">
@@ -229,5 +271,6 @@
       />
     {/if}
     <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
+    {/if}
   {/if}
 </div>

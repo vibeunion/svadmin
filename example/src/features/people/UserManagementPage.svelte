@@ -9,6 +9,7 @@
   import { useList } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
   import { AutoTable, Avatar, Badge, Button, ContentPageHeader, ContentPageShell, MetricBlock } from '@svadmin/ui';
+  import PermissionMatrix from '@svadmin/ui/components/PermissionMatrix.svelte';
   import { Input } from '@svadmin/ui/components/ui/input/index.js';
   import * as Card from '@svadmin/ui/components/ui/card/index.js';
   import * as DropdownMenu from '@svadmin/ui/components/ui/dropdown-menu/index.js';
@@ -40,6 +41,9 @@
   let userRoleFilter = $state<number | null>(null);
   let userStatusFilter = $state('');
   let showRecords = $state(readHashParam('records') === '1');
+  let matrixSelectedRole = $state('');
+  let matrixOverrides = $state<Record<string, boolean>>({});
+  let matrixMessage = $state('');
 
   const locale = $derived(i18n.locale);
   const isZh = $derived(locale === 'zh-CN');
@@ -144,6 +148,32 @@
   const visiblePermissions = $derived(
     focusedRoleId ? permissions.filter((permission) => permission.roleId === focusedRoleId) : permissions,
   );
+  const matrixRoles = $derived(roles.map((r) => ({ code: String(r.id), name: r.name })));
+  const matrixResources = $derived(
+    Array.from(new Set(permissions.map((p) => p.module))).map((mod) => ({
+      code: mod,
+      name: permissionDomainLabel(mod),
+    })),
+  );
+  const matrixActions = $derived(
+    Array.from(new Set(permissions.map((p) => p.action))).map((act) => ({
+      code: act,
+      name: act,
+    })),
+  );
+  function isMatrixGranted(roleCode: string, resourceCode: string, actionCode: string): boolean {
+    const key = `${roleCode}:${resourceCode}:${actionCode}`;
+    if (key in matrixOverrides) return Boolean(matrixOverrides[key]);
+    return permissions.some(
+      (p) => String(p.roleId) === roleCode && p.module === resourceCode && p.action === actionCode && p.effect === 'allow',
+    );
+  }
+  function handleMatrixToggle(roleCode: string, resourceCode: string, actionCode: string, grant: boolean): void {
+    matrixOverrides = { ...matrixOverrides, [`${roleCode}:${resourceCode}:${actionCode}`]: grant };
+    matrixMessage = isZh
+      ? `${grant ? '已授予' : '已撤销'} ${resourceCode}.${actionCode}`
+      : `${grant ? 'Granted' : 'Revoked'} ${resourceCode}.${actionCode}`;
+  }
   const focusedRoleName = $derived(focusedRoleId ? roleName(focusedRoleId) : null);
   const pageCopy = $derived.by(() => {
     const copies: Record<UserManagementResource, { badge: string; title: string; description: string; action: string; focus: string }> = {
@@ -535,6 +565,17 @@
           </Card.Content>
         </Card.Root>
       {/if}
+      <Card.Root class="p-5">
+        <PermissionMatrix
+          roles={matrixRoles}
+          resources={matrixResources}
+          actions={matrixActions}
+          bind:selectedRole={matrixSelectedRole}
+          isGranted={isMatrixGranted}
+          message={matrixMessage}
+          onToggle={handleMatrixToggle}
+        />
+      </Card.Root>
       <div class="grid gap-4 lg:grid-cols-3">
       {#each visiblePermissions as permission (permission.id)}
         <Card.Root class={focusedRoleId === permission.roleId ? 'border-primary/25' : ''}>

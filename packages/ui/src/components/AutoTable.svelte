@@ -7,7 +7,7 @@
   import {
     captureAdminContext, captureAuthSession, defineResource, downloadData, getContractFormFields, readURLState,
     useCan, useDeleteMany, useGetIdentity, useNavigation, useParsed, useResourceContract, writeURLState,
-    type CrudOperator, type ResourceDefinition, type Sort,
+    type CrudOperator, type ExportFormat, type FieldDefinition, type ResourceDefinition, type Sort,
   } from '@svadmin/core';
   import { definedOptions } from '@svadmin/core/options';
   import { useTranslation } from '@svadmin/core/i18n';
@@ -29,6 +29,8 @@
   import AutoTableGridAdapter from './AutoTableGridAdapter.svelte';
   import AutoTableCardGrid from './AutoTableCardGrid.svelte';
   import AutoTableDesktopView from './AutoTableDesktopView.svelte';
+  import AutoTableEditableCell from './AutoTableEditableCell.svelte';
+  import AutoTableCellDisplay from './AutoTableCellDisplay.svelte';
   import AutoTablePagination from './AutoTablePagination.svelte';
   import AutoTableMobileList from './AutoTableMobileList.svelte';
   import { createSavedListViews } from './saved-list-views.svelte.js';
@@ -65,12 +67,12 @@
     showFilterTags = true, showDensitySwitcher = true, showRefresh = true, showFullscreen = true,
     headerActions, columns: customColumns, defaultCellRenderer, rowActions, emptyState, expandedRowRender,
     expandedRowKeys, defaultExpandedRowKeys, onExpandedRowsChange, batchActions, summary, summaryColumns,
-    childrenColumnName, defaultExpandAllRows = false, virtual = false, virtualRowHeight = 44,
+    childrenColumnName, defaultExpandAllRows = false, loadChildren, canLoadChildren, virtual = false, virtualRowHeight = 44,
     virtualViewportHeight = 480, pagination: externalPagination, sorters: externalSorters,
     initialListState, onListStateChange, deleteVariables, savedViewProvider, applyRemoteDefaultView = false,
     exportTaskName, exportTaskProvider, exportTaskIdempotencyKey, exportFormat = 'csv', exportMaxItemCount,
     detailWorkspace, columnPinning, defaultColumnPinning, onColumnPinningChange,
-    resizableColumns: resizableColumnsProp, columnGroups, cellSpan, selectionMode = 'checkbox',
+    resizableColumns: resizableColumnsProp, columnGroups, cellSpan, selectionMode = 'checkbox', batchBarVariant = 'inline',
     getRowSelectable, rowDisabledReason, onSelectionChange, filterMode: filterModeProp,
     pollingInterval, polling, pollingInBackground = false, draggableRows = false, dragSortKey,
     dragSortHandlerRender, onRowReorder, actionRef, formRef,
@@ -260,6 +262,7 @@
     beforeSearchSubmit: () => beforeSearchSubmit ?? (typeof searchConfig === 'object' ? searchConfig.beforeSearchSubmit : undefined),
     resourceName: () => resourceName, primaryKey: () => primaryKey,
     childrenColumnName: () => childrenColumnName, defaultExpandAllRows: () => defaultExpandAllRows,
+    loadChildren: () => loadChildren, canLoadChildren: () => canLoadChildren,
     pollingInterval: () => (typeof polling === 'function' ? polling(combinedRecordsData) : (polling ?? pollingInterval)), pollingInBackground: () => pollingInBackground,
     canRead: () => canRead, queryScopeReady: () => queryScopeReady, activeRendering: () => activeRendering,
     binding: () => binding, queryPagination: () => queryPagination, querySorters: () => querySorters,
@@ -525,7 +528,7 @@
     getIsFetching: () => query.isFetching, refreshList,
   });
 
-  function exportCSV() {
+  function exportData(format: ExportFormat = exportFormat) {
     if (!canRead || !canExport || !pageRecords.ok || query.isError || query.isFetching || !pageRecords.data.length) return;
     try {
       const exportFields = table_getAllLeafColumns(tbl).flatMap((column) => {
@@ -533,7 +536,7 @@
         return field && isColumnVisible(field.key) ? [field] : [];
       });
       if (!exportFields.length) return;
-      downloadData(exportAutoTableRows(pageRecords.data, exportFields, primaryKey), resourceName, 'csv');
+      downloadData(exportAutoTableRows(pageRecords.data, exportFields, primaryKey), resourceName, format);
     } catch { operationError = i18n.t('common.operationFailed'); }
   }
   function goToPage(page: number) {
@@ -577,6 +580,23 @@
   }
 </script>
 
+{#snippet cellEditableRenderer(ctx: { field: FieldDefinition; value: unknown; record: Record<string, unknown> })}
+  {@const colField = ctx.field as import('./auto-table-types.js').AutoTableColumnField}
+  {@const rKey = resolveRowId(ctx.record, primaryKey)}
+  {@const colCanEdit = colField.key !== primaryKey && colField.key !== 'id' && (typeof colField.editable === 'function' ? colField.editable(ctx.value, ctx.record, 0) : colField.editable !== false)}
+  {#if editableCtrl.isCellEditing(rKey, colField.key)}
+    {@const cellErr = editableCtrl.getCellError(rKey, colField.key)}
+    <div class="space-y-0.5" onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void editableCtrl.saveCell(rKey, colField.key, ctx.record); } else if (e.key === 'Escape') { e.preventDefault(); editableCtrl.cancelCell(rKey, colField.key, ctx.record); } }} role="none">
+      <AutoTableEditableCell field={colField} {primaryKey} record={editableCtrl.getDraftRow(rKey, ctx.record)} form={editableCtrl.getRowForm(rKey, ctx.record)} error={cellErr} value={editableCtrl.getDraftValue(rKey, colField.key, ctx.value)} onchange={(v: unknown) => editableCtrl.updateDraft(rKey, colField.key, v)} />
+      {#if cellErr}<span class="block text-[11px] text-destructive" role="alert" data-editable-cell-error={colField.key}>{cellErr}</span>{/if}
+    </div>
+  {:else if colCanEdit}
+    <div role="button" tabindex="0" data-svadmin-editable-cell-trigger={colField.key} class="cursor-pointer rounded px-1 py-0.5 hover:bg-muted/50" onclick={() => editableCtrl.startCellEdit(rKey, colField.key, ctx.record)} onkeydown={(e) => { if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); editableCtrl.startCellEdit(rKey, colField.key, ctx.record); } }}>
+      {#if defaultCellRenderer}{@render defaultCellRenderer(ctx)}{:else}<AutoTableCellDisplay field={colField} value={ctx.value} />{/if}
+    </div>
+  {:else if defaultCellRenderer}{@render defaultCellRenderer(ctx)}{:else}<AutoTableCellDisplay field={colField} value={ctx.value} />{/if}
+{/snippet}
+
 {#snippet defaultRowActions(id: string | number)}
   <RecordRowActions {resourceName} {id} {canShow} {canEdit} {canDelete}
     onShow={() => openDetail(id)} onEdit={() => navigation.edit(resourceName, id)}
@@ -599,10 +619,10 @@
 
   <AutoTableHeader {showHeader} {title} resourceLabel={resource.label} {resourceName} {primaryKey} {canExport} {canCreate} {acEnabled}
     {...definedOptions({ exportTaskName, exportTaskProvider, exportTaskIdempotencyKey, exportMaxItemCount, headerActions, tableAlertRender, tableAlertOptionRender, batchActions, toolbarTabs, resolvedActiveToolbarTab })}
-    {exportFormat} {activeFilters} {sorters} {selectedCount} {allMatchingSelected}
+    {exportFormat} {batchBarVariant} {activeFilters} {sorters} {selectedCount} {allMatchingSelected}
     deleteBatchPending={deleteManyMutation.isPending} deleteBatchActive={Boolean(deleteRequest?.batch)}
     pageRecordsData={pageRecords.data} {selectedRowsData} {selectedIds} {selectionLabel} {selectionReady} {canSelectAllMatching}
-    {matchingTotal} {confirmPending} {confirmOpen} {canBatchDelete} onExportCSV={exportCSV}
+    {matchingTotal} {confirmPending} {confirmOpen} {canBatchDelete} onExportCSV={exportData}
     onCreate={() => navigation.create(resourceName)} onClearSelection={clearSelection} onSelectAllMatching={selectAllMatching}
     onBatchDelete={confirmBatchDelete} onApplyToolbarTab={applyToolbarTab} {batchSelectionSnapshot} />
 
@@ -627,7 +647,7 @@
     onApplyToolbarConfigTab={applyToolbarConfigTab}
     onApplyFirstPage={() => { dataController.triggerManual(); listState.pagination = { ...pagination, current: 1 }; }}
     onClearFilters={clearFilters} onClearSearch={listState.clearSearch} onRemoveActiveFilter={removeActiveFilter}
-    onExportCSV={exportCSV} onToggleViewMode={() => { viewMode = viewMode === 'card' ? 'table' : 'card'; }}
+    onExportCSV={exportData} onToggleViewMode={() => { viewMode = viewMode === 'card' ? 'table' : 'card'; }}
     onSelectDensity={(d: 'compact' | 'default' | 'comfortable') => { densityOverride = d; persistTableDensity(columnsState, d); }} onSetVisibility={handleSetVisibility}
     onSetVisibilityBatch={handleSetVisibilityBatch}
     onMoveOrder={moveColumnOrder} onTogglePin={togglePinColumn} onUnpin={handleUnpinColumn} onResetSizing={handleResetColumnSizing}
@@ -682,9 +702,11 @@
         {rowIsSelected} {isRowSelectableRecord} {rowDisabledTooltip} {toggleRowSelection} {clonePlainValue} />
     {:else}
       {@const creatorAlert = editableCtrl.getAlertMessage()}
-      {@const showCreatorBtn = Boolean(editableConfig && editableConfig.recordCreatorProps !== false)}
+      {@const maxCreatorRows = editableConfig?.recordCreatorProps && typeof editableConfig.recordCreatorProps === 'object' ? editableConfig.recordCreatorProps.maxLength : undefined}
+      {@const showCreatorBtn = Boolean(editableConfig && editableConfig.recordCreatorProps !== false && (maxCreatorRows === undefined || combinedRecordsData.length < maxCreatorRows))}
       {@const creatorPos = editableConfig?.recordCreatorProps && typeof editableConfig.recordCreatorProps === 'object' ? (editableConfig.recordCreatorProps.position ?? 'bottom') : 'bottom'}
       {@const creatorLabel = (editableConfig?.recordCreatorProps && typeof editableConfig.recordCreatorProps === 'object' ? editableConfig.recordCreatorProps.creatorButtonText : undefined) ?? i18n.t('common.create')}
+      {@const effectiveDesktopCellRenderer = editableConfig?.editableMode === 'cell' ? cellEditableRenderer : defaultCellRenderer}
       <div in:fade={{ duration: 150 }}>
         {#if creatorAlert}
           <AutoTableCreatorBar kind="alert" alertMessage={creatorAlert} onClearAlert={() => editableCtrl.clearAlertMessage()} />
@@ -704,7 +726,7 @@
           {primaryKey} {resourceName} {multiSort} {headerFilter} tableSorting={tableModel.tableSorting.current}
           {activeFilters} draggableRows={effectiveDraggableRows} {dragSortKey} {cellSpanMatrix} {treeMetaMap} {expandedTreeKeys}
           {editableConfig} {editableCtrl}
-          {...definedOptions({ dragSortHandlerRender, columnGroups, customColumns, defaultCellRenderer, rowActions, emptyState, expandedRowRender, summary, summaryColumns, rowClassName, onRowClick, onRowDoubleClick })}
+          {...definedOptions({ dragSortHandlerRender, columnGroups, customColumns, defaultCellRenderer: effectiveDesktopCellRenderer, rowActions, emptyState, expandedRowRender, summary, summaryColumns, rowClassName, onRowClick, onRowDoubleClick })}
           {defaultRowActions} {defaultEmptyState} {isColumnVisible} {rowIsSelected} {rowIsExpanded}
           {isRowSelectableRecord} {rowDisabledTooltip}
           onSetColumnOrder={setColumnOrder} onToggleAllRows={toggleAllRowsSelection}

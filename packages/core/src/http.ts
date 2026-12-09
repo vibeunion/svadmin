@@ -6,14 +6,17 @@ import { HttpError,type ValidationErrors } from './types';
 import { Type } from 'typebox';
 import { Value } from 'typebox/value';
 import { definedOptions } from './defined-options';
+import { applyCsrfHeader, type CsrfHeaderOption } from './request-helpers';
 
 export interface FetchWithInterceptorOptions {
   /** Login path used for 401 redirects. */
   loginPath?: string;
   /** Error message used when a 403 response has no server-provided message. */
   forbiddenMessage?: string;
-  /** Whether to add the X-Requested-With header automatically for CSRF protection. */
+  /** Whether to add the CSRF header automatically for CSRF protection. */
   csrfProtection?: boolean;
+  /** Custom CSRF header name/value configuration (defaults to `X-Requested-With: XMLHttpRequest`). */
+  csrfHeader?: CsrfHeaderOption;
   /** Custom fetch implementation for testing or SSR injection. */
   fetchImpl?: FetchWithInterceptor;
   /** Custom 401 redirect handler for testing or SSR injection. */
@@ -22,7 +25,8 @@ export interface FetchWithInterceptorOptions {
 
 export type FetchWithInterceptor=(url: string,init?: RequestInit) => Promise<Response>;
 
-const DEFAULT_OPTIONS: Required<Omit<FetchWithInterceptorOptions,'fetchImpl'|'onUnauthorized'>>&{
+const DEFAULT_OPTIONS: Required<Omit<FetchWithInterceptorOptions,'fetchImpl'|'onUnauthorized'|'csrfHeader'>>&{
+  csrfHeader?: CsrfHeaderOption;
   fetchImpl: FetchWithInterceptor;
   onUnauthorized: (loginPath: string,returnTo: string) => void;
 }={
@@ -129,13 +133,7 @@ export function createFetchWithInterceptor(
 
   return async (url: string,init: RequestInit={}): Promise<Response> => {
     const headers=new Headers(init.headers||{});
-    if(
-      opts.csrfProtection
-      &&init.method
-      &&['POST','PUT','DELETE','PATCH'].includes(init.method.toUpperCase())
-    ) {
-      headers.set('X-Requested-With','XMLHttpRequest');
-    }
+    applyCsrfHeader(headers,init.method,opts.csrfProtection,opts.csrfHeader);
 
     let response: Response;
     try {

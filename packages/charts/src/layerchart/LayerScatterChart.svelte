@@ -1,13 +1,19 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { scaleLinear, scaleSqrt } from 'd3-scale';
-  import { Axis, Chart, Grid, Highlight, Points, Svg } from 'layerchart';
+  import { Axis, Canvas, Chart, Grid, Highlight, Points, Svg } from 'layerchart';
+  import { CANVAS_FAST_PATH_THRESHOLD, resolveCanvasColor } from '../components/chart-decimation.js';
   import { observeChartRtl, type ChartDir } from '../components/chart-core-helpers.js';
   import LayerChartContainer from './LayerChartContainer.svelte';
   import LayerChartLegend from './LayerChartLegend.svelte';
   import LayerChartTooltip from './LayerChartTooltip.svelte';
   import { resolveLayerChartColor, type LayerChartConfig } from './config.js';
   import type { ChartLegendItem } from '../components/ChartLegendContent.svelte';
+  import {
+    decimateLayerCartesianData,
+    resolveLayerRenderer,
+    type LayerRenderer,
+  } from './layer-helpers.js';
 
   export interface LayerScatterDatum {
     x: number;
@@ -27,12 +33,16 @@
     seriesKey?: string | undefined;
     config?: LayerChartConfig | undefined;
     theme?: 'light' | 'dark' | undefined;
+    colorScheme?: 'light' | 'dark' | undefined;
     title?: string | undefined;
     description?: string | undefined;
     actions?: Snippet | undefined;
     showExport?: boolean | undefined;
     exportFilename?: string | undefined;
     showDataTable?: boolean | undefined;
+    showBrush?: boolean | undefined;
+    brushRange?: [number, number] | null | undefined;
+    onBrushChange?: ((range: [number, number] | null) => void) | undefined;
     dir?: ChartDir | undefined;
     bordered?: boolean | undefined;
     onretry?: (() => void) | undefined;
@@ -40,6 +50,8 @@
     width?: number | undefined;
     height?: number | undefined;
     ssr?: boolean | undefined;
+    renderer?: LayerRenderer | undefined;
+    decimateThreshold?: number | undefined;
     pointRadius?: number | undefined;
     showGrid?: boolean | undefined;
     showLegend?: boolean | undefined;
@@ -60,12 +72,16 @@
     seriesKey = 'series',
     config = {},
     theme,
+    colorScheme,
     title,
     description,
     actions,
     showExport = false,
     exportFilename = 'layer-scatter-chart',
     showDataTable = false,
+    showBrush = false,
+    brushRange,
+    onBrushChange,
     dir,
     bordered = false,
     onretry,
@@ -73,6 +89,8 @@
     width,
     height = 260,
     ssr = false,
+    renderer,
+    decimateThreshold = CANVAS_FAST_PATH_THRESHOLD,
     pointRadius = 4.5,
     showGrid = true,
     showLegend = true,
@@ -125,8 +143,6 @@
     }));
   });
 
-  const visibleData = $derived(groupedSeries.flatMap((g) => g.items));
-
   function buildLegendItems(isDark: boolean): ChartLegendItem[] {
     return seriesNames.map((key, idx) => ({
       dataKey: key,
@@ -147,12 +163,16 @@
   {id}
   {config}
   {theme}
+  {colorScheme}
   {title}
   {description}
   {actions}
   {showExport}
   {exportFilename}
   {showDataTable}
+  {showBrush}
+  {brushRange}
+  {onBrushChange}
   data={data as unknown as Record<string, unknown>[]}
   {dir}
   {bordered}
@@ -165,13 +185,67 @@
   {locale}
   class={className}
 >
-  {#snippet children({ isDark })}
-    <div bind:this={wrapperEl} class="w-full" style:height={`${height}px`} data-svadmin-component="LayerScatterChart">
+  {#snippet children({ isDark, visibleData: brushedData })}
+    {@const brushedRows = brushedData as unknown as LayerScatterDatum[]}
+    {@const brushedSet = brushedRows.length !== data.length ? new Set(brushedRows) : null}
+    {@const filteredGroups = brushedSet
+      ? groupedSeries.map((g) => ({ ...g, items: g.items.filter((item) => brushedSet.has(item)) })).filter((g) => g.items.length > 0)
+      : groupedSeries}
+    {@const activePoints = filteredGroups.flatMap((g) => g.items)}
+    {@const useCanvas = resolveLayerRenderer(renderer, activePoints.length, decimateThreshold) === 'canvas'}
+    {@const renderedGroups = activePoints.length > decimateThreshold
+      ? filteredGroups.map((g) => ({
+          ...g,
+          items: decimateLayerCartesianData(
+            g.items,
+            [xKey, yKey],
+            Math.max(50, Math.floor(decimateThreshold / Math.max(1, filteredGroups.length))),
+          ),
+        }))
+      : filteredGroups}
+    {@const chartData = renderedGroups.flatMap((g) => g.items)}
+    {@const xRangeProp = isRtl ? ({ width: w }: { width: number }) => [w, 0] : undefined}
+    {#snippet layerBody()}
+      {#if showGrid}
+        <Grid x y />
+      {/if}
+      <Axis placement={isRtl ? 'right' : 'left'} rule />
+      <Axis placement="bottom" rule />
+      {#each renderedGroups as group, idx (group.key)}
+        {@const rawColor = resolveLayerChartColor(config, group.key, idx, isDark)}
+        {@const color = useCanvas ? resolveCanvasColor(rawColor, wrapperEl) : rawColor}
+        <Points
+          data={group.items}
+          fill={color}
+          fillOpacity={0.78}
+          stroke={color}
+          strokeWidth={1.25}
+          {...(!rKey ? { r: pointRadius } : {})}
+          {...(onSelect ? { onPointClick: (_e: MouseEvent, detail: { data: unknown }) => onSelect(detail.data as LayerScatterDatum) } : {})}
+        />
+      {/each}
+      {#if showTooltip}
+        <Highlight
+          lines
+          points
+          axis="both"
+          {...(onSelect ? { onPointClick: (_e: MouseEvent, detail: { data: unknown }) => onSelect(detail.data as LayerScatterDatum) } : {})}
+        />
+      {/if}
+    {/snippet}
+    <div
+      bind:this={wrapperEl}
+      class="w-full"
+      style:height={`${height}px`}
+      data-svadmin-component="LayerScatterChart"
+      data-renderer={useCanvas ? 'canvas' : 'svg'}
+    >
       <Chart
-        data={visibleData.length > 0 ? visibleData : data}
+        data={chartData.length > 0 ? chartData : brushedRows}
         x={xKey}
         xScale={scaleLinear()}
         xNice
+        {...(xRangeProp ? { xRange: xRangeProp } : {})}
         y={yKey}
         yScale={scaleLinear()}
         yNice
@@ -182,33 +256,15 @@
         {height}
         {ssr}
       >
-        <Svg>
-          {#if showGrid}
-            <Grid x y />
-          {/if}
-          <Axis placement={isRtl ? 'right' : 'left'} rule />
-          <Axis placement="bottom" rule />
-          {#each groupedSeries as group, idx (group.key)}
-            {@const color = resolveLayerChartColor(config, group.key, idx, isDark)}
-            <Points
-              data={group.items}
-              fill={color}
-              fillOpacity={0.78}
-              stroke={color}
-              strokeWidth={1.25}
-              {...(!rKey ? { r: pointRadius } : {})}
-              {...(onSelect ? { onPointClick: (_e: MouseEvent, detail: { data: unknown }) => onSelect(detail.data as LayerScatterDatum) } : {})}
-            />
-          {/each}
-          {#if showTooltip}
-            <Highlight
-              lines
-              points
-              axis="both"
-              {...(onSelect ? { onPointClick: (_e: MouseEvent, detail: { data: unknown }) => onSelect(detail.data as LayerScatterDatum) } : {})}
-            />
-          {/if}
-        </Svg>
+        {#if useCanvas}
+          <Canvas>
+            {@render layerBody()}
+          </Canvas>
+        {:else}
+          <Svg>
+            {@render layerBody()}
+          </Svg>
+        {/if}
         {#if showTooltip}
           <LayerChartTooltip keys={[xKey, yKey, ...(rKey ? [rKey] : [])]} {locale} />
         {/if}

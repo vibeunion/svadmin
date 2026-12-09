@@ -11,6 +11,8 @@ import {
 } from './request-envelope';
 import {
   appendQueryParams,
+  applyCsrfHeader,
+  buildGetDedupeKey,
   buildRequestBodyAndHeaders,
   combineAbortSignals,
   computeBoundedRetryDelay,
@@ -22,17 +24,20 @@ import {
   extractBearerToken,
   extractFilenameFromDisposition,
   isAbortError,
+  mergePlainHeaders,
   normalizeUploadPayload,
   parseErrorResponseDetails,
   parseRetryAfterMs,
   runRequestInterceptors,
   sendWithXhr,
-  serializeHeadersForDedupe,
   setAuthorizationHeader,
   sleepWithAbort,
+  subscribeToInflightGet,
   toProgressEvent,
   triggerBrowserDownload,
   wrapResponseWithDownloadProgress,
+  type CsrfHeaderOption,
+  type InflightGetEntry,
   type InterceptorManager,
   type ParamsSerializer,
   type RequestProgressEvent,
@@ -41,6 +46,7 @@ import { HttpError } from './types';
 
 export { ErrorShowType, BizError };
 export type {
+  CsrfHeaderOption,
   ErrorShowTypeValue,
   ParamsSerializer,
   RequestProgressEvent,
@@ -85,7 +91,11 @@ export interface RequestConfig extends RequestInit {
   onDownloadProgress?: (event: RequestProgressEvent) => void;
   /** Enable built-in `{ success, data, errorCode, errorMessage, showType }` envelope handling. */
   bizEnvelope?: boolean | ResponseEnvelopeConfig;
+  unwrapData?: boolean;
   responseConfig?: ResponseEnvelopeConfig;
+  errorConfig?: RequestErrorConfig;
+  csrfProtection?: boolean;
+  csrfHeader?: CsrfHeaderOption;
   /** Use browser `XMLHttpRequest` transport when `onUploadProgress` is provided (falls back to `fetch` in SSR/mocked `fetchImpl`). */
   useXhrForUploadProgress?: boolean;
   _retried?: boolean;
@@ -134,6 +144,9 @@ export interface RequestClientOptions {
   responseConfig?: ResponseEnvelopeConfig;
   useXhrForUploadProgress?: boolean;
   refreshToken?: (() => Promise<string | boolean>) | (() => Promise<void>);
+  onTokenRefreshed?: (token: string | undefined) => void | Promise<void>;
+  csrfProtection?: boolean;
+  csrfHeader?: CsrfHeaderOption;
   onUnauthorized?: (error: unknown) => void;
   onRedirect?: (targetPath: string) => void;
   loginPath?: string;
@@ -173,12 +186,6 @@ export function cancelAll(reason?: unknown): void {
 
 function isTransientNetworkError(error: unknown): boolean {
   return !isAbortError(error) && !(error instanceof BizError) && !(error instanceof HttpError);
-}
-
-interface InflightGetEntry {
-  controller: AbortController;
-  promise: Promise<unknown>;
-  subscribers: number;
 }
 
 export function createRequestClient(clientConfig: RequestClientOptions = {}): RequestClient {
@@ -232,17 +239,20 @@ export function createRequestClient(clientConfig: RequestClientOptions = {}): Re
     }
     if (!inflightRefresh) {
       inflightRefresh = Promise.resolve(clientConfig.refreshToken())
-        .then((res): string | boolean | undefined => {
+        .then(async (res): Promise<string | boolean> => {
           if (typeof res === 'string' && res.length > 0) {
             refreshedAccessToken = res;
             lastRefreshedToken = res;
             lastRefreshHadToken = true;
             refreshGeneration += 1;
+            try { await clientConfig.onTokenRefreshed?.(res); } catch { /* 忽略令牌刷新回调异常 */ }
             return res;
           }
-          if (res !== false) {
+          // 仅显式返回 true 视为无新令牌 字符串的刷新成功；void/undefined 不应跳过后续并发队列的刷新检查。
+          if (res === true) {
             lastRefreshHadToken = false;
             refreshGeneration += 1;
+            try { await clientConfig.onTokenRefreshed?.(undefined); } catch { /* 忽略令牌刷新回调异常 */ }
             return true;
           }
           return false;
@@ -256,7 +266,7 @@ export function createRequestClient(clientConfig: RequestClientOptions = {}): Re
       if (typeof res === 'string' && res.length > 0) {
         return { ok: true, token: res };
       }
-      return { ok: res !== false };
+      return { ok: res === true };
     } catch {
       return { ok: false };
     }
@@ -268,9 +278,10 @@ export function createRequestClient(clientConfig: RequestClientOptions = {}): Re
       const next = await interceptor(processed, opts);
       if (next !== undefined) processed = next;
     }
+    const errorHandler = opts.errorConfig?.errorHandler ?? clientConfig.errorConfig?.errorHandler;
     if (!opts.skipErrorHandler) {
-      if (clientConfig.errorConfig?.errorHandler) {
-        clientConfig.errorConfig.errorHandler(processed, opts);
+      if (errorHandler) {
+        errorHandler(processed, opts);
       } else if (processed instanceof BizError) {
         defaultDispatchShowType(processed.message, processed.showType, clientConfig.loginPath, clientConfig.onRedirect);
       } else if (processed instanceof HttpError) {
@@ -283,40 +294,59 @@ export function createRequestClient(clientConfig: RequestClientOptions = {}): Re
     throw processed;
   }
 
+  function hasExplicitAuthorizationHeader(headers: HeadersInit | undefined): boolean {
+    if (!headers) return false;
+    return new Headers(headers).has('Authorization');
+  }
+
+  function buildPreInterceptConfig(initialConfig: RequestConfig, overrideToken?: string): RequestConfig {
+    const plainHeaders = mergePlainHeaders(clientConfig.headers, initialConfig.headers);
+    if (overrideToken) {
+      plainHeaders['Authorization'] = `Bearer ${overrideToken}`;
+    } else if (refreshedAccessToken && !hasExplicitAuthorizationHeader(initialConfig.headers)) {
+      plainHeaders['Authorization'] = `Bearer ${refreshedAccessToken}`;
+    }
+    return {
+      ...initialConfig,
+      ...(clientConfig.baseURL !== undefined && initialConfig.baseURL === undefined
+        ? { baseURL: clientConfig.baseURL }
+        : {}),
+      headers: plainHeaders,
+    };
+  }
+
   function prepareOptionsSync(
     rawUrl: string,
-    initialConfig: RequestConfig,
+    interceptedConfig: RequestConfig,
   ): { url: string; options: RequestConfig; headers: Headers } {
     let url = rawUrl;
-    const baseURL = initialConfig.baseURL ?? clientConfig.baseURL ?? '';
+    const baseURL = interceptedConfig.baseURL ?? clientConfig.baseURL ?? '';
     if (baseURL && !/^https?:\/\//i.test(url)) {
       url = `${baseURL.replace(/\/+$/, '')}/${url.replace(/^\/+/, '')}`;
     }
     url = appendQueryParams(
       url,
-      initialConfig.params,
-      initialConfig.paramsSerializer ?? clientConfig.paramsSerializer,
+      interceptedConfig.params,
+      interceptedConfig.paramsSerializer ?? clientConfig.paramsSerializer,
     );
 
-    const mergedHeaders = new Headers({
-      ...(clientConfig.headers ?? {}),
-      ...(initialConfig.headers instanceof Headers
-        ? Object.fromEntries(initialConfig.headers.entries())
-        : (initialConfig.headers as Record<string, string> | undefined) ?? {}),
-    });
-
+    const mergedHeaders = new Headers(mergePlainHeaders(undefined, interceptedConfig.headers));
     if (refreshedAccessToken && !mergedHeaders.has('Authorization')) {
       mergedHeaders.set('Authorization', `Bearer ${refreshedAccessToken}`);
     }
+    applyCsrfHeader(
+      mergedHeaders,
+      interceptedConfig.method,
+      interceptedConfig.csrfProtection ?? clientConfig.csrfProtection,
+      interceptedConfig.csrfHeader ?? clientConfig.csrfHeader,
+    );
 
-    const body = buildRequestBodyAndHeaders(initialConfig.body, initialConfig.data, mergedHeaders);
-
+    const body = buildRequestBodyAndHeaders(interceptedConfig.body, interceptedConfig.data, mergedHeaders);
     const options: RequestConfig = {
-      ...initialConfig,
+      ...interceptedConfig,
       headers: mergedHeaders,
       ...(body !== undefined ? { body } : {}),
     };
-
     return { url, options, headers: mergedHeaders };
   }
 
@@ -400,27 +430,30 @@ export function createRequestClient(clientConfig: RequestClientOptions = {}): Re
         if (response.status === 401 && clientConfig.refreshToken && !resolvedOptions._retried) {
           const refreshed = await runSingleFlightRefresh(attemptRefreshGeneration, sentToken);
           if (refreshed.ok) {
-            const retryHeaders = refreshed.token
-              ? setAuthorizationHeader(resolvedOptions.headers, refreshed.token)
-              : new Headers(resolvedOptions.headers);
             const nextConfig: RequestConfig = {
               ...initialConfig,
-              headers: retryHeaders,
               _retried: true,
             };
-            const prepared = prepareOptionsSync(rawUrl, nextConfig);
-            const reIntercepted = await applyRequestInterceptors(prepared.url, prepared.options);
+            const preIntercept = buildPreInterceptConfig(
+              {
+                ...nextConfig,
+                ...(resolvedOptions.headers !== undefined ? { headers: resolvedOptions.headers } : {}),
+              },
+              refreshed.token,
+            );
+            const reIntercepted = await applyRequestInterceptors(rawUrl, preIntercept);
+            const prepared = prepareOptionsSync(reIntercepted.url, reIntercepted.options);
             // 在请求拦截器之后再次覆盖 Authorization，防止拦截器注入旧令牌。
             const finalRetryOptions = refreshed.token
               ? {
-                  ...reIntercepted.options,
-                  headers: setAuthorizationHeader(reIntercepted.options.headers, refreshed.token),
+                  ...prepared.options,
+                  headers: setAuthorizationHeader(prepared.headers, refreshed.token),
                 }
-              : reIntercepted.options;
+              : prepared.options;
             return await runAttemptLoop<T>(
               rawUrl,
               nextConfig,
-              reIntercepted.url,
+              prepared.url,
               finalRetryOptions,
               requestController,
               callerSignal,
@@ -571,60 +604,6 @@ export function createRequestClient(clientConfig: RequestClientOptions = {}): Re
     });
   }
 
-  function subscribeToInflightGet<T>(
-    entry: InflightGetEntry,
-    callerSignal: AbortSignal | undefined,
-    options: RequestConfig,
-  ): Promise<T> {
-    if (callerSignal?.aborted) {
-      return handleErrorSafe(createAbortError(callerSignal.reason), options).then((processed) => Promise.reject(processed));
-    }
-    entry.subscribers += 1;
-    if (!callerSignal) {
-      return (entry.promise as Promise<T>).then(
-        (value) => value,
-        async (err) => {
-          throw await handleErrorSafe(err, options);
-        },
-      ).finally(() => {
-        entry.subscribers = Math.max(0, entry.subscribers - 1);
-      });
-    }
-    return new Promise<T>((resolve, reject) => {
-      let settled = false;
-      const cleanup = () => {
-        callerSignal.removeEventListener('abort', onCallerAbort);
-      };
-      const onCallerAbort = () => {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        entry.subscribers = Math.max(0, entry.subscribers - 1);
-        if (entry.subscribers === 0 && !entry.controller.signal.aborted) {
-          entry.controller.abort(callerSignal.reason);
-        }
-        void handleErrorSafe(createAbortError(callerSignal.reason), options).then(reject);
-      };
-      callerSignal.addEventListener('abort', onCallerAbort, { once: true });
-      (entry.promise as Promise<T>).then(
-        (value) => {
-          if (settled) return;
-          settled = true;
-          cleanup();
-          entry.subscribers = Math.max(0, entry.subscribers - 1);
-          resolve(value);
-        },
-        (err) => {
-          if (settled) return;
-          settled = true;
-          cleanup();
-          entry.subscribers = Math.max(0, entry.subscribers - 1);
-          void handleErrorSafe(err, options).then(reject);
-        },
-      );
-    });
-  }
-
   async function handleErrorSafe(error: unknown, opts: RequestConfig): Promise<unknown> {
     try {
       return await handleError(error, opts);
@@ -656,10 +635,10 @@ export function createRequestClient(clientConfig: RequestClientOptions = {}): Re
       const resolvedHeaders = options.headers instanceof Headers
         ? options.headers
         : new Headers(options.headers as HeadersInit | undefined);
-      const dedupeKey = `GET::${url}::${options.responseType ?? 'auto'}::${serializeHeadersForDedupe(resolvedHeaders)}`;
+      const dedupeKey = buildGetDedupeKey(url, options, resolvedHeaders);
       const existing = inflightGets.get(dedupeKey);
       if (existing && !existing.controller.signal.aborted) {
-        return subscribeToInflightGet<T>(existing, callerSignal, options);
+        return subscribeToInflightGet<T, RequestConfig>(existing, callerSignal, options, handleErrorSafe);
       }
       const sharedController = new AbortController();
       let resolveRaw!: (value: unknown) => void;
@@ -675,7 +654,7 @@ export function createRequestClient(clientConfig: RequestClientOptions = {}): Re
         subscribers: 0,
       };
       inflightGets.set(dedupeKey, entry);
-      const subscriberPromise = subscribeToInflightGet<T>(entry, callerSignal, options);
+      const subscriberPromise = subscribeToInflightGet<T, RequestConfig>(entry, callerSignal, options, handleErrorSafe);
       const sharedOptions: RequestConfig = { ...options, skipErrorHandler: true };
       delete sharedOptions.signal;
       trackAndRun<T>(
@@ -711,24 +690,29 @@ export function createRequestClient(clientConfig: RequestClientOptions = {}): Re
 
   function execute<T = unknown>(rawUrl: string, initialConfig: RequestConfig = {}): Promise<T> {
     const attemptRefreshGeneration = refreshGeneration;
-    const prepared = prepareOptionsSync(rawUrl, initialConfig);
-    const maybeIntercepted = applyRequestInterceptors(prepared.url, prepared.options);
+    const preIntercept = buildPreInterceptConfig(initialConfig);
+    const maybeIntercepted = applyRequestInterceptors(rawUrl, preIntercept);
     if (maybeIntercepted instanceof Promise) {
-      return maybeIntercepted.then((intercepted) =>
-        executeIntercepted<T>(rawUrl, initialConfig, intercepted.url, intercepted.options, attemptRefreshGeneration),
-      );
+      return maybeIntercepted.then((intercepted) => {
+        const prepared = prepareOptionsSync(intercepted.url, intercepted.options);
+        return executeIntercepted<T>(rawUrl, initialConfig, prepared.url, prepared.options, attemptRefreshGeneration);
+      });
     }
-    return executeIntercepted<T>(rawUrl, initialConfig, maybeIntercepted.url, maybeIntercepted.options, attemptRefreshGeneration);
+    const prepared = prepareOptionsSync(maybeIntercepted.url, maybeIntercepted.options);
+    return executeIntercepted<T>(rawUrl, initialConfig, prepared.url, prepared.options, attemptRefreshGeneration);
   }
 
   function checkBizEnvelope(payload: unknown, opts: RequestConfig): unknown {
+    const requestResponseConfig = opts.unwrapData !== undefined
+      ? { ...(opts.responseConfig ?? {}), unwrapData: opts.unwrapData }
+      : opts.responseConfig;
     return applyBizEnvelopeCheck(payload, {
-      errorThrower: clientConfig.errorConfig?.errorThrower,
-      adaptResponse: clientConfig.errorConfig?.adaptResponse,
+      errorThrower: opts.errorConfig?.errorThrower ?? clientConfig.errorConfig?.errorThrower,
+      adaptResponse: opts.errorConfig?.adaptResponse ?? clientConfig.errorConfig?.adaptResponse,
       envelope: resolveEnvelopeConfig({
         clientResponseConfig: clientConfig.responseConfig,
         clientBizEnvelope: clientConfig.bizEnvelope,
-        requestResponseConfig: opts.responseConfig,
+        requestResponseConfig,
         requestBizEnvelope: opts.bizEnvelope,
       }),
     });

@@ -6,6 +6,8 @@
   import { Button } from './ui/button/index.js';
   import StepsForm from './StepsForm.svelte';
   import type { StepDef } from './steps-form-types.js';
+  import type { ProFormColProps, ProFormRowProps } from './auto-form-pro-utils.js';
+  import type { StepsFormStepsProps } from './pro-form/pro-form-context.svelte.js';
 
   interface Props {
     open?: boolean;
@@ -18,8 +20,17 @@
     resourceName?: string;
     id?: string | number | undefined;
     mode?: 'create' | 'edit';
-    steps: StepDef[];
+    steps?: StepDef[];
     initialValues?: Record<string, unknown> | undefined;
+    layout?: 'vertical' | 'horizontal' | 'inline' | undefined;
+    labelWidth?: number | string | undefined;
+    labelAlign?: 'left' | 'right' | undefined;
+    grid?: boolean | undefined;
+    rowProps?: ProFormRowProps | undefined;
+    colProps?: ProFormColProps | undefined;
+    destroyInactiveStep?: boolean | undefined;
+    stepsProps?: StepsFormStepsProps | undefined;
+    formMapRef?: ((ref: { getValues: () => Record<string, unknown>; setValues: (patch: Record<string, unknown>) => void; reset: () => void; gotoStep: (step: number) => Promise<boolean> }) => void) | undefined;
     widthClass?: string;
     draggable?: boolean;
     fullscreenable?: boolean;
@@ -37,6 +48,7 @@
     onStepChange?: ((step: number) => void) | undefined;
     onOpenChange?: ((open: boolean) => void) | undefined;
     triggerSnippet?: Snippet;
+    children?: Snippet | undefined;
     class?: string;
   }
 
@@ -51,8 +63,17 @@
     resourceName,
     id,
     mode = 'create',
-    steps,
+    steps = [],
     initialValues,
+    layout,
+    labelWidth,
+    labelAlign,
+    grid,
+    rowProps,
+    colProps,
+    destroyInactiveStep,
+    stepsProps,
+    formMapRef,
     widthClass = 'sm:max-w-2xl',
     draggable = false,
     fullscreenable = false,
@@ -66,6 +87,7 @@
     onStepChange,
     onOpenChange,
     triggerSnippet,
+    children,
     class: className = '',
   }: Props = $props();
 
@@ -106,11 +128,34 @@
     {#if open}
       <div class="py-2">
         <StepsForm
-          {...definedOptions({ resourceName, id, initialValues, submitter, stepsRender, stepFormRender, onFinish, onStepFinish, onStepChange })}
+          {...definedOptions({
+            resourceName,
+            id,
+            initialValues,
+            layout,
+            labelWidth,
+            labelAlign,
+            grid,
+            rowProps,
+            colProps,
+            destroyInactiveStep,
+            stepsProps,
+            formMapRef,
+            submitter,
+            stepsRender,
+            stepFormRender,
+            onFinish,
+            onStepFinish,
+            onStepChange,
+          })}
           {mode}
           {steps}
           onSuccess={handleSuccess}
-        />
+        >
+          {#if children}
+            {@render children()}
+          {/if}
+        </StepsForm>
       </div>
     {/if}
   </Dialog.Content>

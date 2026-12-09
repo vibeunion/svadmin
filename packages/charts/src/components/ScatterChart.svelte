@@ -46,6 +46,7 @@
     showTooltip = true,
     showLegend = true,
     showExport = false,
+    showDataTable = false,
     exportFilename = 'scatter-chart',
     loading = false,
     error = null,
@@ -75,6 +76,7 @@
     showTooltip?: boolean;
     showLegend?: boolean;
     showExport?: boolean;
+    showDataTable?: boolean;
     exportFilename?: string;
     loading?: boolean;
     error?: string | boolean | Error | null;
@@ -90,6 +92,7 @@
   let containerEl = $state<HTMLElement | null>(null);
   let canvasEl = $state<HTMLCanvasElement | null>(null);
   let svgEl = $state<SVGSVGElement | null>(null);
+  let tableOpen = $state(false);
   let measuredWidth = $state(0);
   let isRtl = $state(false);
   let hoveredIndex = $state<number | null>(null);
@@ -319,14 +322,17 @@
               {msg.resetZoom}
             </button>
           {/if}
-          {#if showExport && data.length > 0}
-            <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+          {#if (showExport || showDataTable) && data.length > 0}
+            <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} showExportButtons={showExport} showDataTableToggle={showDataTable} dataTableOpen={tableOpen} onToggleDataTable={(next) => { tableOpen = next; }} />
           {/if}
         </div>
       </div>
     {/if}
 
-    <div class="relative w-full">
+    {#if tableOpen}
+      <ChartDataTable columns={exportColumns} rows={exportRows} {locale} visible={true} />
+    {/if}
+    <div class="relative w-full {tableOpen ? 'hidden' : ''}">
       {#if useCanvas}
         <canvas bind:this={canvasEl} {width} {height} class="pointer-events-none absolute inset-0 h-full w-full"></canvas>
       {/if}
@@ -350,6 +356,7 @@
             text-anchor={isRtl ? 'start' : 'end'}
             fill="var(--muted-foreground, currentColor)"
             font-size="9"
+            class="tabular-nums"
           >
             {formatChartNumberLocale(tickVal, locale)}
           </text>
@@ -364,6 +371,7 @@
             transform={rotationDeg !== 0 ? `rotate(${rotationDeg} ${gx} ${height - 18})` : undefined}
             fill="var(--muted-foreground, currentColor)"
             font-size="9"
+            class="tabular-nums"
           >
             {formatChartNumberLocale(tickVal, locale)}
           </text>
@@ -467,7 +475,7 @@
         {locale}
       />
     {/if}
-    <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
+    {#if !tableOpen}<ChartDataTable columns={exportColumns} rows={exportRows} {locale} />{/if}
   {/if}
 </div>
 
