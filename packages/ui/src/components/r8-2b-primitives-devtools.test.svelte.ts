@@ -93,7 +93,7 @@ describe('Wave R8-2B: Complex Primitives, Access Buttons, Dashboard Cross-Filter
     vi.restoreAllMocks();
   });
 
-  it('VirtualTreeSelect avoids nested interactive buttons, supports keyboard navigation, and uses min-h-8 Arco sizing', async () => {
+  it('VirtualTreeSelect avoids nested interactive buttons, supports keyboard navigation, and uses min-h-8 compact sizing', async () => {
     const onchange = vi.fn();
     const { container, getByRole } = render(VirtualTreeSelect, {
       options: [
@@ -271,7 +271,7 @@ describe('Wave R8-2B: Complex Primitives, Access Buttons, Dashboard Cross-Filter
     expect(transfer.container.querySelector('[aria-label="All Source"]')).toBeTruthy();
   });
 
-  it('ListPagination, Steps, Result, Carousel, QRCode, EmptyState, KpiCard, Tag, Divider & ChartContainer implement Arco contracts', async () => {
+  it('ListPagination, Steps, Result, Carousel, QRCode, EmptyState, KpiCard, Tag, Divider & ChartContainer implement enterprise contracts', async () => {
     const pagerFull = render(ListPagination, { total: 200, pageSize: 10, page: 10, bufferSize: 2 });
     const fullCount = pagerFull.container.querySelectorAll('button').length;
     cleanup();
