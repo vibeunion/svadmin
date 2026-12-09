@@ -20,6 +20,7 @@
   import { useTranslation } from '@svadmin/core/i18n';
   import { useOptionalNotificationInbox } from './notification-inbox.svelte.js';
   import { componentText } from './component-messages.js';
+  import { resolveLocalizedText, resolveNotificationCategoryLabel } from './layout-nav-helpers.svelte.js';
   import { cn } from '../utils.js';
 
   const i18n = useTranslation();
@@ -92,7 +93,7 @@
   const resolvedMarkAllText = $derived(markAllText ?? i18n.t('notificationCenter.markAllRead'));
   const resolvedClearText = $derived(clearText ?? componentText(i18n, i18n.locale, 'notificationCenter.clear'));
   const resolvedLoadMoreText = $derived(
-    loadMoreText ?? (i18n.locale.toLowerCase().startsWith('zh') ? '加载更多' : 'Load more'),
+    loadMoreText ?? resolveLocalizedText(i18n, 'common.loadMore', 'Load more', '加载更多'),
   );
   const resolvedAllLabel = $derived(allLabel ?? i18n.t('common.all'));
 
@@ -125,10 +126,7 @@
   }
 
   function categoryDisplayLabel(value: string): string {
-    if (value === 'TASKS') return componentText(i18n, i18n.locale, 'notificationDrawer.tabTasks');
-    if (value === 'ANNOUNCEMENTS') return componentText(i18n, i18n.locale, 'notificationDrawer.tabAnnouncements');
-    if (value === 'SECURITY_ALERTS') return componentText(i18n, i18n.locale, 'notificationDrawer.tabSecurity');
-    return value;
+    return resolveNotificationCategoryLabel(i18n, value);
   }
 
   function formatTime(value: string | Date | undefined): string {

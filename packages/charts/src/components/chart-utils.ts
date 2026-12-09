@@ -1,12 +1,14 @@
 export const CHART_PALETTE = [
-  'var(--chart-1)',
-  'var(--chart-2)',
-  'var(--chart-3)',
-  'var(--chart-4)',
-  'var(--chart-5)',
-  'var(--primary)',
-  'var(--info)',
-  'var(--success)',
+  'var(--chart-1, #165DFF)',
+  'var(--chart-2, #14C9C9)',
+  'var(--chart-3, #00B42A)',
+  'var(--chart-4, #FF7D00)',
+  'var(--chart-5, #722ED1)',
+  'var(--chart-6, #3491FA)',
+  'var(--chart-7, #F53F3F)',
+  'var(--chart-8, #F7BA1E)',
+  'var(--chart-9, #9FDB1D)',
+  'var(--chart-10, #D91AD9)',
 ] as const;
 
 export interface ChartPointXY {

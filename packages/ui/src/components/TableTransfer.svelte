@@ -37,6 +37,9 @@
 </script>
 
 <script lang="ts">
+  import { useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, useComponentConfig } from './component-config.js';
+  import { resolveComponentLocale } from './component-messages.js';
   import Transfer from './Transfer.svelte';
   import { Checkbox } from './ui/checkbox/index.js';
   import { cn } from '../utils.js';
@@ -45,25 +48,34 @@
     dataSource = [],
     targetKeys = $bindable([]),
     defaultTargetKeys,
-    titles = ['源列表', '目标列表'],
-    columns = [
-      { dataIndex: 'title', title: 'Name' },
-      { dataIndex: 'description', title: 'Description' },
-    ],
+    titles,
+    columns,
     leftColumns,
     rightColumns,
     searchable = true,
     showSearch,
     oneWay = false,
-    disabled = false,
+    disabled,
     pagination = false,
     class: className = '',
     onChange,
     onchange,
   }: TableTransferProps = $props();
 
-  const resolvedLeftCols = $derived(leftColumns ?? columns);
-  const resolvedRightCols = $derived(rightColumns ?? columns);
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const provided = hasComponentConfig();
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: provided ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  const isZh = $derived(activeLocale.trim().toLowerCase().startsWith('zh'));
+  const defaultColumns = $derived<TableTransferColumn[]>([
+    { dataIndex: 'title', title: isZh ? '名称' : 'Name' },
+    { dataIndex: 'description', title: isZh ? '描述' : 'Description' },
+  ]);
+  const resolvedLeftCols = $derived(leftColumns ?? columns ?? defaultColumns);
+  const resolvedRightCols = $derived(rightColumns ?? columns ?? defaultColumns);
 
   function resolveKey(item: TransferItem): string | number {
     return item.key ?? item.value ?? item.title ?? '';
@@ -94,7 +106,7 @@
         <tr class="border-b border-border bg-muted/40 text-start text-muted-foreground">
           <th class="w-8 px-2 py-1.5">
             <Checkbox
-              aria-label={`Select all ${direction}`}
+              aria-label={isZh ? `全选${direction === 'left' ? '源列表' : '目标列表'}` : `Select all ${direction}`}
               checked={allChecked}
               disabled={panelDisabled || selectableItems.length === 0}
               onCheckedChange={(checked) => {
@@ -116,7 +128,7 @@
             class={cn(
               'border-b border-border/60 transition-colors cursor-pointer',
               isSelected ? 'bg-primary/10' : 'hover:bg-muted/40',
-              rowDisabled && 'opacity-50 cursor-not-allowed',
+              rowDisabled && 'text-[var(--svadmin-text-4)] cursor-not-allowed',
             )}
             data-selected={isSelected ? 'true' : undefined}
             onclick={() => {

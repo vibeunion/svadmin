@@ -3,6 +3,10 @@
   import { valueEnumToOptions } from '@svadmin/core';
   import { Filter, X, RotateCcw, ChevronDown, Check } from '@lucide/svelte';
   import * as Popover from './ui/popover/index.js';
+  import { Button } from './ui/button/index.js';
+  import DatePicker from './DatePicker.svelte';
+  import DateRangePicker from './DateRangePicker.svelte';
+  import RichSelect from './RichSelect.svelte';
   import Cascader, { type CascaderPath } from './Cascader.svelte';
   import TreeSelect from './TreeSelect.svelte';
   import DigitRangeInput, { type DigitRangeValue } from './DigitRangeInput.svelte';
@@ -74,6 +78,7 @@
 
   const effectiveItems = $derived(data ?? items);
   let internalValues = $state(untrack(() => value ?? values ?? defaultValue));
+  let overflowOpen = $state(false);
   const effectiveValues = $derived(value ?? values ?? (proFormCtx ? proFormCtx.values : internalValues));
 
   const primaryItems = $derived(collapse ? [] : effectiveItems.slice(0, maxDisplayCount));
@@ -141,6 +146,7 @@
     if (typeof currentVal === 'object') {
       const rec = currentVal as { start?: unknown; end?: unknown };
       if ('start' in rec || 'end' in rec) {
+        if (!rec.start && !rec.end) return item.label;
         return `${item.label}: ${String(rec.start ?? '')} ~ ${String(rec.end ?? '')}`;
       }
       return `${item.label}: ${JSON.stringify(currentVal)}`;
@@ -164,33 +170,26 @@
   {:else if item.type === 'date'}
     <div class="space-y-2">
       <div class="text-xs font-medium text-foreground">{item.label}</div>
-      <input
-        type="date"
-        value={String(effectiveValues[item.key] ?? '')}
-        onchange={(e) => setFieldValue(item.key, (e.target as HTMLInputElement).value)}
-        class="w-full h-8 px-2.5 text-xs rounded-[4px] border border-input bg-background focus:outline-none focus:ring-1 focus:ring-primary"
+      <DatePicker
+        size="small"
+        value={effectiveValues[item.key] ? String(effectiveValues[item.key]) : null}
+        placeholder={item.placeholder ?? item.label}
+        disabled={effectiveDisabled}
+        onchange={(next) => setFieldValue(item.key, next ?? undefined)}
       />
     </div>
   {:else if item.type === 'daterange'}
-    {@const drVal = (effectiveValues[item.key] && typeof effectiveValues[item.key] === 'object' ? effectiveValues[item.key] : { start: '', end: '' }) as { start?: string; end?: string }}
+    {@const rawDr = (effectiveValues[item.key] && typeof effectiveValues[item.key] === 'object' ? effectiveValues[item.key] : {}) as { start?: string | null; end?: string | null }}
     <div class="space-y-2">
       <div class="text-xs font-medium text-foreground">{item.label}</div>
-      <div class="grid grid-cols-2 gap-1.5">
-        <input
-          type="date"
-          aria-label="{item.label} start"
-          value={drVal.start ?? ''}
-          onchange={(e) => setFieldValue(item.key, { ...drVal, start: (e.target as HTMLInputElement).value })}
-          class="h-8 px-2 text-xs rounded-[4px] border border-input bg-background"
-        />
-        <input
-          type="date"
-          aria-label="{item.label} end"
-          value={drVal.end ?? ''}
-          onchange={(e) => setFieldValue(item.key, { ...drVal, end: (e.target as HTMLInputElement).value })}
-          class="h-8 px-2 text-xs rounded-[4px] border border-input bg-background"
-        />
-      </div>
+      <DateRangePicker
+        size="small"
+        value={{ start: rawDr.start ?? null, end: rawDr.end ?? null }}
+        startAriaLabel="{item.label} start"
+        endAriaLabel="{item.label} end"
+        disabled={effectiveDisabled}
+        onchange={(next) => setFieldValue(item.key, next?.start || next?.end ? next : undefined)}
+      />
     </div>
   {:else if item.type === 'number'}
     <div class="space-y-2">
@@ -363,7 +362,7 @@
 
   <!-- Overflow items grouped into 'More Filters' -->
   {#if overflowItems.length > 0}
-    <Popover.Root>
+    <Popover.Root bind:open={overflowOpen}>
       <Popover.Trigger>
         {#snippet child({ props })}
           <button
@@ -381,22 +380,21 @@
           </button>
         {/snippet}
       </Popover.Trigger>
-      <Popover.Content align="start" class="w-64 p-3 rounded-[4px] shadow-md border border-border space-y-3">
+      <Popover.Content align="start" class="w-72 p-3 rounded-[4px] shadow-md border border-border space-y-3">
         {#each overflowItems as item (item.key)}
           <div class="space-y-1">
             {#if (!item.type || item.type === 'select') && resolveItemOptions(item).length > 0}
               <div class="text-xs font-medium text-foreground">{item.label}</div>
-              <select
-                data-size="compact"
-                class="svadmin-select w-full h-8"
-                value={String(effectiveValues[item.key] ?? '')}
-                onchange={(e) => setFieldValue(item.key, (e.target as HTMLSelectElement).value)}
-              >
-                <option value="">{i18n.t('common.all') || 'All'}</option>
-                {#each resolveItemOptions(item) as opt (opt.value)}
-                  <option value={opt.value}>{opt.label}</option>
-                {/each}
-              </select>
+              <RichSelect
+                size="compact"
+                allowClear
+                ariaLabel={item.label}
+                placeholder={item.placeholder ?? (i18n.t('common.all') || 'All')}
+                options={resolveItemOptions(item).map((o) => ({ label: o.label, value: o.value }))}
+                value={effectiveValues[item.key] as string | number | undefined}
+                disabled={effectiveDisabled}
+                onchange={(next) => setFieldValue(item.key, next ?? undefined)}
+              />
             {:else}
               {@render renderFilterControl(item)}
             {/if}
@@ -404,7 +402,27 @@
         {/each}
         {#if footerRender}
           <div class="border-t border-border pt-2" data-light-filter-footer>
-            {@render footerRender({ reset: handleResetAll })}
+            {@render footerRender({ reset: handleResetAll, close: () => { overflowOpen = false; } })}
+          </div>
+        {:else}
+          <div class="flex items-center justify-end gap-2 border-t border-border pt-2" data-light-filter-overflow-footer>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={effectiveDisabled}
+              onclick={() => { handleResetAll(); }}
+            >
+              {i18n.t('common.reset') || 'Reset'}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={effectiveDisabled}
+              onclick={() => { overflowOpen = false; }}
+            >
+              {i18n.t('common.confirm') || 'Confirm'}
+            </Button>
           </div>
         {/if}
       </Popover.Content>

@@ -2,7 +2,7 @@
   import { Plus, X } from '@lucide/svelte';
   import type { Snippet } from 'svelte';
   import * as Tabs from './ui/tabs/index.js';
-  import type { TabsVariant } from './ui/tabs/tabs-context.svelte.js';
+  import type { TabsPosition, TabsSize, TabsVariant } from './ui/tabs/tabs-context.svelte.js';
 
   export interface EditableTabItem {
     value: string;
@@ -15,7 +15,12 @@
     items?: EditableTabItem[];
     value?: string;
     variant?: TabsVariant;
+    type?: TabsVariant;
+    size?: TabsSize;
+    tabPosition?: TabsPosition;
     orientation?: 'horizontal' | 'vertical';
+    destroyOnHide?: boolean;
+    lazyload?: boolean;
     scrollable?: boolean;
     addable?: boolean;
     addLabel?: string;
@@ -24,6 +29,8 @@
     panel?: Snippet<[string]>;
     extra?: Snippet;
     class?: string;
+    onChange?: (value: string) => void;
+    onchange?: (value: string) => void;
     onadd?: () => EditableTabItem | undefined;
     onremove?: (value: string) => void;
     onitemschange?: (items: EditableTabItem[]) => void;
@@ -34,7 +41,12 @@
     items = $bindable([]),
     value = $bindable(''),
     variant = 'line',
+    type,
+    size = 'default',
+    tabPosition,
     orientation = 'horizontal',
+    destroyOnHide = true,
+    lazyload = false,
     scrollable = true,
     addable = true,
     addLabel = 'Add tab',
@@ -43,6 +55,8 @@
     panel,
     extra,
     class: className = '',
+    onChange,
+    onchange,
     onadd,
     onremove,
     onitemschange,
@@ -97,10 +111,22 @@
   }
 </script>
 
-<Tabs.Root bind:value class={className}>
+<Tabs.Root
+  bind:value
+  type={type ?? variant}
+  {size}
+  {tabPosition}
+  {orientation}
+  {destroyOnHide}
+  {lazyload}
+  editable={addable}
+  {onChange}
+  {onchange}
+  class={className}
+>
   <div class="flex items-end gap-2">
     <Tabs.List
-      {variant}
+      variant={type ?? variant}
       {orientation}
       {scrollable}
       class={orientation === 'vertical' ? 'min-w-40' : ''}

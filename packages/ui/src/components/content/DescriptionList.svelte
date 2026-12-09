@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, type Snippet } from "svelte";
+  import { resolveSizeToken, useComponentConfig } from "../component-config.js";
   import { cn } from "../../utils.js";
 
   export interface DescriptionItem {
@@ -38,7 +39,7 @@
     columns = 1,
     column,
     layout = "vertical",
-    size = "default",
+    size: sizeProp,
     bordered = false,
     colon = false,
     labelStyle,
@@ -47,6 +48,11 @@
     class: className = "",
   }: Props = $props();
 
+  const config = useComponentConfig();
+  const size = $derived.by((): "small" | "default" | "large" => {
+    const token = resolveSizeToken(sizeProp, config);
+    return token === "mini" ? "small" : token;
+  });
   const resolvedItems = $derived(data ?? items ?? []);
   const rawColumns = $derived(column ?? columns);
   const resolvedValueStyle = $derived(contentStyle ?? valueStyle);
@@ -108,7 +114,7 @@
   });
 </script>
 
-<div class={cn("svadmin-description-list-wrapper w-full", className)} data-layout={layout} data-columns={resolvedColumns}>
+<div class={cn("svadmin-description-list-wrapper w-full", className)} data-layout={layout} data-columns={resolvedColumns} data-size={size}>
   {#if title || extra}
     <div class="flex items-center justify-between pb-2 mb-2" data-slot="description-list-header">
       {#if title}<h3 class="text-sm font-semibold text-foreground m-0">{title}</h3>{/if}
@@ -132,9 +138,9 @@
           >
             <dt
               class={cn(
-                "svadmin-description-list__label shrink-0 border-b sm:border-b-0 sm:border-e border-border/30 bg-muted/30",
+                "svadmin-description-list__label shrink-0 border-b border-border/30 bg-muted/30",
                 sizePadding,
-                isHorizontal ? "sm:w-1/3" : "",
+                isHorizontal ? "sm:w-1/3 sm:border-b-0 sm:border-e" : "",
               )}
               style={labelStyle}
             >
@@ -211,8 +217,7 @@
     overflow-wrap: anywhere;
   }
   .svadmin-description-list__colon {
-    margin-left: 2px;
-    margin-right: 4px;
+    margin-inline: 2px 4px;
     color: var(--muted-foreground);
   }
   div.flex > .svadmin-description-list__label { flex: none; min-width: 5rem; }

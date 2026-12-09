@@ -1,6 +1,6 @@
 <script lang="ts">
   import { definedOptions } from '@svadmin/core/options';
-  import type { MenuItem, ResourceDefinition } from '@svadmin/core';
+  import { useAccess, type MenuItem, type ResourceDefinition } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
   import type { Component, Snippet } from 'svelte';
   import type { ComponentRegistry } from '../component-registry.svelte.js';
@@ -10,7 +10,7 @@
   import ErrorPage from './ErrorPage.svelte';
   import ResourceAccessGuard from './ResourceAccessGuard.svelte';
   import RouteAccessGuard from './RouteAccessGuard.svelte';
-  import { resolveCustomRouteAccess } from './custom-route-access.js';
+  import { evaluateSyncAccess, resolveCustomRouteAccess, type SyncAccessRequirement } from './custom-route-access.js';
   import type { NotificationPreferencesProvider } from './NotificationsSettings.svelte';
   import type { MemberDirectoryProvider } from './account/MemberDirectory.svelte';
   import {
@@ -63,6 +63,7 @@
   } = $props();
 
   const translation = useTranslation();
+  const syncAccess = useAccess();
 
   const resolved = $derived(
     resolveRouteStateForPath(routePath, resources, pageRoutes, routeParams),
@@ -71,6 +72,12 @@
   const renderedParams = $derived(resolved.params);
   const renderedResourceName = $derived(resolved.resourceName);
   const renderedHasRouteResource = $derived(resolved.hasRouteResource);
+  const renderedResourceDef = $derived(
+    renderedResourceName ? resources.find((r) => r.name === renderedResourceName) : undefined,
+  );
+  const resourceSyncAllowed = $derived(
+    !renderedResourceDef || evaluateSyncAccess(syncAccess, renderedResourceDef as ResourceDefinition & SyncAccessRequirement),
+  );
   const renderedResourcePages = $derived(
     renderedResourceName ? resourcePages?.[renderedResourceName] : undefined,
   );
@@ -120,42 +127,62 @@
           <ResourceOverview />
         {/if}
       {:else if (renderedRoute === '/:resource' || renderedRoute === '/:parent/:parentId/:resource') && renderedHasRouteResource && renderedResourceName !== undefined}
-        {#key renderedResourceName}
-          {@const Comp = renderedResourcePages?.list ?? mergedComponents.AutoTable}
-          <ResourceAccessGuard resourceName={renderedResourceName} action="list">
-            <Comp resourceName={renderedResourceName} />
-          </ResourceAccessGuard>
-        {/key}
+        {#if !resourceSyncAllowed}
+          <DataState state="forbidden" description={translation.t('common.permissionDenied')} />
+        {:else}
+          {#key renderedResourceName}
+            {@const Comp = renderedResourcePages?.list ?? mergedComponents.AutoTable}
+            <ResourceAccessGuard resourceName={renderedResourceName} action="list">
+              <Comp resourceName={renderedResourceName} />
+            </ResourceAccessGuard>
+          {/key}
+        {/if}
       {:else if (renderedRoute === '/:resource/create' || renderedRoute === '/:parent/:parentId/:resource/create') && renderedHasRouteResource && renderedResourceName !== undefined}
-        {#key renderedResourceName}
-          {@const Comp = renderedResourcePages?.create ?? mergedComponents.AutoForm}
-          <ResourceAccessGuard resourceName={renderedResourceName} action="create">
-            <Comp resourceName={renderedResourceName} mode="create" />
-          </ResourceAccessGuard>
-        {/key}
+        {#if !resourceSyncAllowed}
+          <DataState state="forbidden" description={translation.t('common.permissionDenied')} />
+        {:else}
+          {#key renderedResourceName}
+            {@const Comp = renderedResourcePages?.create ?? mergedComponents.AutoForm}
+            <ResourceAccessGuard resourceName={renderedResourceName} action="create">
+              <Comp resourceName={renderedResourceName} mode="create" />
+            </ResourceAccessGuard>
+          {/key}
+        {/if}
       {:else if renderedHasRouteResource && resolved.recordInvalid}
         <DataState state="error" title={translation.t('common.operationFailed')} />
       {:else if (renderedRoute === '/:resource/edit/:id' || renderedRoute === '/:resource/:id/edit' || renderedRoute === '/:parent/:parentId/:resource/edit/:id') && renderedHasRouteResource && renderedResourceName !== undefined && resolved.recordId !== undefined}
-        {#key `${renderedResourceName}-${resolved.recordId}`}
-          {@const Comp = renderedResourcePages?.edit ?? mergedComponents.AutoForm}
-          <ResourceAccessGuard resourceName={renderedResourceName} action="edit" id={resolved.recordId}>
-            <Comp resourceName={renderedResourceName} mode="edit" id={resolved.recordId} />
-          </ResourceAccessGuard>
-        {/key}
+        {#if !resourceSyncAllowed}
+          <DataState state="forbidden" description={translation.t('common.permissionDenied')} />
+        {:else}
+          {#key `${renderedResourceName}-${resolved.recordId}`}
+            {@const Comp = renderedResourcePages?.edit ?? mergedComponents.AutoForm}
+            <ResourceAccessGuard resourceName={renderedResourceName} action="edit" id={resolved.recordId}>
+              <Comp resourceName={renderedResourceName} mode="edit" id={resolved.recordId} />
+            </ResourceAccessGuard>
+          {/key}
+        {/if}
       {:else if (renderedRoute === '/:resource/show/:id' || renderedRoute === '/:resource/:id' || renderedRoute === '/:parent/:parentId/:resource/show/:id') && renderedHasRouteResource && renderedResourceName !== undefined && resolved.recordId !== undefined}
-        {#key `${renderedResourceName}-${resolved.recordId}`}
-          {@const Comp = renderedResourcePages?.show ?? mergedComponents.ShowPage}
-          <ResourceAccessGuard resourceName={renderedResourceName} action="show" id={resolved.recordId}>
-            <Comp resourceName={renderedResourceName} id={resolved.recordId} />
-          </ResourceAccessGuard>
-        {/key}
+        {#if !resourceSyncAllowed}
+          <DataState state="forbidden" description={translation.t('common.permissionDenied')} />
+        {:else}
+          {#key `${renderedResourceName}-${resolved.recordId}`}
+            {@const Comp = renderedResourcePages?.show ?? mergedComponents.ShowPage}
+            <ResourceAccessGuard resourceName={renderedResourceName} action="show" id={resolved.recordId}>
+              <Comp resourceName={renderedResourceName} id={resolved.recordId} />
+            </ResourceAccessGuard>
+          {/key}
+        {/if}
       {:else if (renderedRoute === '/:resource/clone/:id' || renderedRoute === '/:parent/:parentId/:resource/clone/:id') && renderedHasRouteResource && renderedResourceName !== undefined && resolved.recordId !== undefined}
-        {#key `${renderedResourceName}-clone-${resolved.recordId}`}
-          {@const Comp = renderedResourcePages?.clone ?? mergedComponents.AutoForm}
-          <ResourceAccessGuard resourceName={renderedResourceName} action="create" id={resolved.recordId} requireSourceRead>
-            <Comp resourceName={renderedResourceName} mode="clone" id={resolved.recordId} />
-          </ResourceAccessGuard>
-        {/key}
+        {#if !resourceSyncAllowed}
+          <DataState state="forbidden" description={translation.t('common.permissionDenied')} />
+        {:else}
+          {#key `${renderedResourceName}-clone-${resolved.recordId}`}
+            {@const Comp = renderedResourcePages?.clone ?? mergedComponents.AutoForm}
+            <ResourceAccessGuard resourceName={renderedResourceName} action="create" id={resolved.recordId} requireSourceRead>
+              <Comp resourceName={renderedResourceName} mode="clone" id={resolved.recordId} />
+            </ResourceAccessGuard>
+          {/key}
+        {/if}
       {:else}
         {@const ErrorComp = mergedComponents.ErrorPage || ErrorPage}
         <ErrorComp status="404" />

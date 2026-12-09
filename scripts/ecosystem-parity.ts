@@ -264,7 +264,7 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     status: 'adopted',
     note: 'Responsive descriptions and interactive Svelte demo islands stay zero-dependency and token-driven.',
     evidence: [
-      { file: 'packages/ui/src/components/ProDescriptions.svelte', contains: 'export interface ProDescriptionsBreakpoints' },
+      { file: 'packages/ui/src/components/pro-descriptions-helpers.ts', contains: 'export interface ProDescriptionsBreakpoints' },
       { file: 'packages/ui/src/components/DynamicFormList.svelte', contains: 'data-drag-handle' },
       { file: 'packages/ui/src/components/time-picker-utils.ts', contains: 'export function isTimeStringDisabled' },
       { file: 'docs/src/components/demos/ControlsDemo.svelte', contains: 'data-sv-demo="controls"' },
@@ -280,7 +280,7 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     evidence: [
       { file: 'packages/ui/src/components/Sidebar.svelte', contains: "document.documentElement.dir = isRtlLocale(locale) ? 'rtl' : 'ltr';" },
       { file: 'packages/ui/src/components/Popconfirm.svelte', contains: 'let pendingConfirm = $state(false);' },
-      { file: 'packages/ui/src/components/ui/sheet/sheet.svelte', contains: 'resizable?: boolean;' },
+      { file: 'packages/ui/src/components/ui/sheet/sheet.svelte', contains: 'resizable?: boolean | undefined;' },
       { file: 'packages/ui/src/components/ui/dialog/dialog-content.svelte', contains: 'fullscreenable?: boolean' },
     ],
   },
@@ -365,6 +365,23 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
       { file: 'packages/core/src/locales/index.ts', contains: "import { ptBR } from './pt-BR.js'" },
       { file: 'packages/lite/src/components/LiteActionPalette.svelte', contains: 'data-svadmin-component="LiteActionPalette"' },
       { file: 'packages/create-svadmin/src/pro-blocks.ts', contains: "name: 'basic-list'" },
+    ],
+  },
+  {
+    id: 'wave-r5-enterprise-pro-ecosystem-parity',
+    counterpart: 'visual design tokens, compound Modal/Drawer/Layout, ProTable/BetaSchemaForm/ProLayout hooks, LayerChart/ECharts parity, SSR request isolation & 17-locale ICU',
+    capability: 'Exact dark/light surface & border ramps, compound `Modal` (`confirm`/`info`/`useModal`) + declarative `Drawer` + flexbox 24-grid `Row`/`Col`, `AutoTable` optimistic/drag/column-state persistence, `BetaSchemaForm` & `ProLayout` `menuDataRender`/`bgLayoutImgList` hooks, `@svadmin/charts` `ChartTooltipContent` init-context safety + bidirectional brush + RTL axes + `LayerAreaChart`/`LayerBarChart`/`LayerLineChart`/`LayerPieChart` + ECharts 5/6 `oklch` SSR presets, `@svadmin/core` SSR request isolation (`provideThemeScope`/`provideRequestCache`) + 401 re-intercept/progress/ICU plurals, `@svadmin/sveltekit` 3 SSR/Form Actions, OpenAPI 3.1 codegen, and multi-locale Storybook/DevTools',
+    surface: '`Modal`, `Drawer`, `LayoutPrimitive`, `AutoTable`, `BetaSchemaForm`, `@svadmin/charts`, `@svadmin/charts/layerchart`, `@svadmin/charts/echarts`, `@svadmin/core`, `@svadmin/sveltekit`, `create-svadmin`',
+    status: 'adopted',
+    note: 'Completes R5 visual alignment, enterprise widget parity, multi-engine chart adapters, SSR concurrency safety, and DX toolchain coverage cleanly within bundle budgets.',
+    evidence: [
+      { file: 'packages/ui/src/components/Drawer.svelte', contains: 'data-svadmin-component="Drawer"' },
+      { file: 'packages/ui/src/components/LayoutPrimitive.svelte', contains: 'data-svadmin-component="LayoutPrimitive"' },
+      { file: 'packages/charts/src/layerchart/LayerAreaChart.svelte', contains: 'LayerChartContainer' },
+      { file: 'packages/charts/src/echarts/echarts-register.ts', contains: 'export function renderEChartToSVGString' },
+      { file: 'packages/core/src/useRequest-cache.ts', contains: 'export function provideRequestCache' },
+      { file: 'packages/sveltekit/src/ssr.ts', contains: 'export function dehydrateAdminState' },
+      { file: 'packages/create-svadmin/src/pro-starter.ts', contains: 'ProCrudWorkspace.svelte' },
     ],
   },
   {

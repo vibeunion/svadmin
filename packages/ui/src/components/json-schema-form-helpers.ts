@@ -264,7 +264,7 @@ export function validateSchemaSubmission(opts: {
     if (problems.length) return { ok: false, problems, messages: ruleResult.messages };
     return { ok: true, payload: stripSyntheticSchemaValues(schemaFormSnapshot(result?.data ?? submittedValue), schemaMeta) };
   };
-  const maybeRules = validateBetaSchemaRules(schemaMeta?.rulesMap, submittedValue, targetKeys);
+  const maybeRules = validateBetaSchemaRules(schemaMeta?.rulesMap, submittedValue, targetKeys, schemaMeta?.formListMetas);
   if (maybeRules instanceof Promise) return maybeRules.then(finalize);
   return finalize(maybeRules);
 }
@@ -284,4 +284,57 @@ export function mergeLightFilterPatch(
     else Reflect.deleteProperty(merged, item.key);
   }
   return merged;
+}
+
+export const RICH_BETA_VALUE_TYPES = new Set([
+  'date', 'datetime', 'dateTime', 'daterange', 'dateRange', 'dateTimeRange', 'time', 'timeRange',
+  'dateWeek', 'dateMonth', 'dateQuarter', 'dateYear',
+  'dateWeekRange', 'dateMonthRange', 'dateQuarterRange', 'dateYearRange',
+  'money', 'currency', 'percent', 'digitRange', 'second', 'progress', 'fromNow',
+  'select', 'multiselect', 'radio', 'radioButton', 'checkbox', 'checkbox-group',
+  'cascader', 'treeSelect', 'tree-select', 'transfer', 'relation', 'tags', 'segmented',
+  'upload', 'file', 'image', 'images', 'avatar',
+  'textarea', 'password', 'code', 'jsonCode', 'markdown', 'richtext', 'json', 'copy',
+  'rate', 'rating', 'slider', 'color', 'switch', 'otp',
+  'email', 'url', 'phone', 'option',
+  'text', 'string', 'digit', 'number',
+]);
+
+export function normalizeFieldValueForSchema(node: JsonSchema, next: unknown): unknown {
+  if (next === null && node.type !== 'null' && !(Array.isArray(node.type) && node.type.includes('null'))) {
+    return undefined;
+  }
+  return next;
+}
+
+export function mapSchemaRuleErrors(messages: Record<string, string>): Record<string, string | undefined> {
+  const mapped: Record<string, string | undefined> = {};
+  for (const [ptr, msg] of Object.entries(messages)) {
+    mapped[ptr.replace(/^\//, '').replaceAll('/', '.')] = msg;
+  }
+  return mapped;
+}
+
+export function normalizeSchemaPathSegments(name: string | readonly (string | number)[]): string[] {
+  return Array.isArray(name) ? name.map(String) : String(name).split('.');
+}
+
+export function readSchemaPath(root: unknown, path: readonly string[]): unknown {
+  return path.reduce<unknown>((current, key) => (
+    current && typeof current === 'object' && Object.hasOwn(current, key) ? (current as Record<string, unknown>)[key] : undefined
+  ), root);
+}
+
+export function collectStepFieldKeys(groups: readonly SchemaFormLayoutGroup[], endStep: number): Set<string> {
+  const stepKeys = new Set<string>();
+  for (let idx = 0; idx <= endStep; idx += 1) {
+    for (const f of groups[idx]?.fields ?? []) stepKeys.add(f.key);
+  }
+  return stepKeys;
+}
+
+export function parseOneOfToken(token: string): [number, number] | undefined {
+  if (!/^(0|[1-9]\d*):(0|[1-9]\d*)$/u.test(token)) return undefined;
+  const [branchToken, valueToken] = token.split(':');
+  return [Number(branchToken), Number(valueToken)];
 }

@@ -12,6 +12,8 @@
 <script lang="ts" generics="T extends string">
   import { setContext, type Snippet } from 'svelte';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { resolveSizeToken, useComponentConfig } from './component-config.js';
+  import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { cn } from '../utils.js';
 
   export interface RadioGroupOption<T extends string = string> {
@@ -53,8 +55,8 @@
     optionType,
     variant,
     card = false,
-    size = 'default',
-    disabled = false,
+    size: sizeProp,
+    disabled: disabledProp,
     required = false,
     invalid = false,
     describedby,
@@ -63,6 +65,10 @@
     onchange,
   }: Props<T> = $props();
 
+  const config = useComponentConfig();
+  const formCtx = useOptionalDeclarativeFormContext();
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
+  const size = $derived(resolveSizeToken(sizeProp, config, formCtx?.size()));
   const effectiveType = $derived<'radio' | 'button' | 'card'>(
     card || variant === 'card' || optionType === 'card' || type === 'card'
       ? 'card'

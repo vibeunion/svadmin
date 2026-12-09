@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import { defaultGetPopupContainer, resolvePopupContainer } from './ConfigProvider.svelte';
+import { defaultGetPopupContainer, resolvePopupContainer } from './component-config.js';
 import OpenPopupHost from './popup-portal-host.svelte';
 
 describe('popup portal server rendering', () => {

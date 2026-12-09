@@ -43,7 +43,7 @@ describe('Toast host coordination', () => {
     render(ToastHostHarness);
     await waitFor(() => expect(screen.getAllByTestId('sonner-toaster')).toHaveLength(1));
 
-    expect(screen.getByTestId('sonner-toaster').getAttribute('data-position')).toBe('top-right');
+    expect(screen.getByTestId('sonner-toaster').getAttribute('data-position')).toBe('top-center');
     const sheet = document.createElement('div');
     sheet.className = 'svadmin-sheet-panel';
     document.body.append(sheet);
@@ -54,7 +54,7 @@ describe('Toast host coordination', () => {
 
     sheet.remove();
     await waitFor(() => {
-      expect(screen.getByTestId('sonner-toaster').getAttribute('data-position')).toBe('top-right');
+      expect(screen.getByTestId('sonner-toaster').getAttribute('data-position')).toBe('top-center');
     });
   });
 
@@ -87,7 +87,7 @@ describe('Toast host coordination', () => {
     });
     second.remove();
     await waitFor(() => {
-      expect(screen.getByTestId('sonner-toaster').getAttribute('data-position')).toBe('top-right');
+      expect(screen.getByTestId('sonner-toaster').getAttribute('data-position')).toBe('top-center');
     });
   });
 

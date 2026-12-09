@@ -2,7 +2,13 @@
   import type { Component, Snippet } from 'svelte';
   import { cn } from './chart-utils.js';
   import { formatChartNumberLocale } from './chart-i18n.js';
-  import { getChartConfigContext, resolveChartSeriesColor, sanitizeChartCssKey } from './chart-config.js';
+  import {
+    getChartConfigResolver,
+    resolveChartSeriesColor,
+    sanitizeChartCssKey,
+    type ChartConfig,
+  } from './chart-config.js';
+  import type { ChartDir } from './chart-core-helpers.js';
 
   export interface ChartTooltipPayloadItem {
     name?: string | undefined;
@@ -16,6 +22,7 @@
     active?: boolean | undefined;
     payload?: ChartTooltipPayloadItem[] | undefined;
     label?: string | number | undefined;
+    config?: ChartConfig | undefined;
     indicator?: 'dot' | 'line' | 'dashed' | undefined;
     hideLabel?: boolean | undefined;
     hideIndicator?: boolean | undefined;
@@ -24,6 +31,7 @@
     labelFormatter?: ((label: string | number, payload: ChartTooltipPayloadItem[]) => string) | undefined;
     formatter?: ((value: unknown, name: string, item: ChartTooltipPayloadItem, index: number) => string) | undefined;
     locale?: string | undefined;
+    dir?: ChartDir | undefined;
     class?: string | undefined;
   }
 
@@ -31,6 +39,7 @@
     active = true,
     payload = [],
     label,
+    config: configProp,
     indicator = 'dot',
     hideLabel = false,
     hideIndicator = false,
@@ -39,10 +48,13 @@
     labelFormatter,
     formatter,
     locale,
+    dir,
     class: className = '',
   }: Props = $props();
 
-  const config = $derived(getChartConfigContext());
+  // 组件初始化阶段同步捕获上下文引用，避免在 $derived 中调用 getContext 触发 Svelte 5 lifecycle_outside_component
+  const readContextConfig = getChartConfigResolver();
+  const config = $derived(configProp ?? readContextConfig());
 
   function resolveKey(item: ChartTooltipPayloadItem, index: number): string {
     if (nameKey && item.payload && typeof item.payload[nameKey] === 'string') {
@@ -73,10 +85,11 @@
     data-slot="chart-tooltip-content"
     data-svadmin-component="ChartTooltipContent"
     data-indicator={indicator}
+    {dir}
     role="status"
     aria-live="polite"
     class={cn(
-      'grid min-w-36 items-start gap-1.5 rounded-lg border border-border/60 bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-md',
+      'grid min-w-36 items-start gap-1.5 rounded-lg border border-border/60 bg-popover px-2.5 py-1.5 text-start text-xs text-popover-foreground shadow-md',
       className,
     )}
   >
@@ -109,7 +122,7 @@
               {:else if indicator === 'line'}
                 <span class="h-3 w-1 shrink-0 rounded-full" style:background-color={swatch} data-tooltip-indicator="line" aria-hidden="true"></span>
               {:else}
-                <span class="h-3 w-0 shrink-0 border-l-2 border-dashed" style:border-color={swatch} data-tooltip-indicator="dashed" aria-hidden="true"></span>
+                <span class="h-3 w-0 shrink-0 border-s-2 border-dashed" style:border-color={swatch} data-tooltip-indicator="dashed" aria-hidden="true"></span>
               {/if}
             {/if}
             <span>{displayName}</span>

@@ -23,7 +23,8 @@
   import type { AutoTableGridState } from './auto-table-grid.js';
   import type { AutoTableEditableController } from './auto-table-editable.svelte.js';
   import type { AutoTableEditableConfig } from './auto-table-enhancements.js';
-  import { copyTableRecord, type TableRecord } from './table-contract.js';
+  import { copyTableRecordForKey, resolveRowId } from './auto-table-helpers.js';
+  import type { TableRecord } from './table-contract.js';
 
   interface Props {
     gridBody: Snippet<[AutoTableGridState]>;
@@ -123,7 +124,7 @@
 
   const i18n = useTranslation();
 
-  const gridRowIndex = $derived(new Map(rows.map((row) => [row.original.id, row])));
+  const gridRowIndex = $derived(new Map(rows.map((row) => [resolveRowId(row.original, primaryKey), row])));
   const gridColumns = $derived.by(() => {
     void columnOrderDeps;
     void columnVisibilityDeps;
@@ -146,7 +147,7 @@
 {#snippet renderGridCell({ id, field }: { id: string | number; field: string })}
   {@const row = gridRowIndex.get(id)}
   {#if row}
-    {@const record = copyTableRecord(row.original)}
+    {@const record = copyTableRecordForKey(row.original, primaryKey)}
     {@const cell = row_getVisibleCells(row).find((item) => item.column.id === field)}
     {#if cell}
       <ContextMenu.Root>
@@ -264,21 +265,21 @@
       {#each rows as row (row.id)}
         {#if expandedRowRender && rowIsExpanded(row.id)}
           <TableUI.Row><TableUI.Cell colspan={Math.max(1, gridColumns.length)}>
-            {@render expandedRowRender({ record: copyTableRecord(row.original) })}
+            {@render expandedRowRender({ record: copyTableRecordForKey(row.original, primaryKey) })}
           </TableUI.Cell></TableUI.Row>
         {/if}
       {/each}
     </TableUI.Body>
     {#if summary}<TableUI.Footer>
-      {@render summary({ data: pageRecordsData.map(copyTableRecord), total, visibleColumnsCount: gridColumns.length })}
+      {@render summary({ data: pageRecordsData.map((r) => copyTableRecordForKey(r, primaryKey)), total, visibleColumnsCount: gridColumns.length })}
     </TableUI.Footer>{/if}
   </TableUI.Root>
 {/snippet}
 
 {@render gridBody({
-  records: pageRecordsData.map(copyTableRecord),
+  records: pageRecordsData.map((r) => copyTableRecordForKey(r, primaryKey)),
   columns: gridColumns,
-  primaryKey: 'id',
+  primaryKey,
   sorters: querySorters,
   density: currentDensity,
   locale: i18n.locale,

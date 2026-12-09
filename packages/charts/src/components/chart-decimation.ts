@@ -42,12 +42,17 @@ export function configureDprCanvas(
 }
 
 const DEFAULT_TOKEN_FALLBACKS: Record<string, string> = {
-  '--primary': 'rgb(59, 130, 246)',
-  '--chart-1': 'rgb(59, 130, 246)',
-  '--chart-2': 'rgb(16, 185, 129)',
-  '--chart-3': 'rgb(245, 158, 11)',
-  '--chart-4': 'rgb(139, 92, 246)',
-  '--chart-5': 'rgb(236, 72, 153)',
+  '--primary': 'rgb(22, 93, 255)',
+  '--chart-1': 'rgb(22, 93, 255)',
+  '--chart-2': 'rgb(20, 201, 201)',
+  '--chart-3': 'rgb(0, 180, 42)',
+  '--chart-4': 'rgb(255, 125, 0)',
+  '--chart-5': 'rgb(114, 46, 209)',
+  '--chart-6': 'rgb(52, 145, 250)',
+  '--chart-7': 'rgb(245, 63, 63)',
+  '--chart-8': 'rgb(247, 186, 30)',
+  '--chart-9': 'rgb(159, 219, 29)',
+  '--chart-10': 'rgb(217, 26, 217)',
   '--info': 'rgb(14, 165, 233)',
   '--success': 'rgb(34, 197, 94)',
   '--warning': 'rgb(245, 158, 11)',
@@ -129,17 +134,32 @@ export function resolveCanvasColor(
     return DEFAULT_TOKEN_FALLBACKS[parsed.name] ?? fallback;
   }
 
-  // 替换内嵌在颜色函数（如 color-mix / hsl / rgb）中的 var(--token)
-  const replaced = trimmed.replace(/var\(\s*(--[A-Za-z0-9_-]+)\s*(?:,\s*([^)]+))?\)/g, (_m, name: string, innerFb?: string) => {
-    const resolved = resolveCanvasColor(
-      innerFb ? `var(${name}, ${innerFb})` : `var(${name})`,
-      element,
-      fallback,
-      depth + 1,
-    );
-    return resolved;
-  });
-  return replaced.includes('var(') ? fallback : replaced;
+  // 替换内嵌在颜色函数（如 color-mix / hsl / rgb）中的 var(--token)（支持嵌套括号）
+  let out = '';
+  let idx = 0;
+  while (idx < trimmed.length) {
+    const start = trimmed.indexOf('var(', idx);
+    if (start === -1) {
+      out += trimmed.slice(idx);
+      break;
+    }
+    out += trimmed.slice(idx, start);
+    let parenDepth = 1;
+    let cursor = start + 4;
+    while (cursor < trimmed.length && parenDepth > 0) {
+      const ch = trimmed[cursor];
+      if (ch === '(') parenDepth += 1;
+      else if (ch === ')') parenDepth -= 1;
+      cursor += 1;
+    }
+    if (parenDepth !== 0) {
+      return fallback;
+    }
+    const expr = trimmed.slice(start, cursor);
+    out += resolveCanvasColor(expr, element, fallback, depth + 1);
+    idx = cursor;
+  }
+  return out.includes('var(') ? fallback : out;
 }
 
 /**

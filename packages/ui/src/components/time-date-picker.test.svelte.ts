@@ -23,8 +23,8 @@ describe('time and datetime picker entry points', () => {
     expect(view.container.querySelector('input')?.type).toBe('time');
   });
 
-  it('pins the input mode to datetime-local', () => {
-    const view = render(DateTimePicker, { value: '2026-09-20T09:30' });
+  it('pins the input mode to datetime-local when panel={false}', () => {
+    const view = render(DateTimePicker, { panel: false, value: '2026-09-20T09:30' });
     expect(view.container.querySelector('input')?.type).toBe('datetime-local');
   });
 

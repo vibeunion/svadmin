@@ -1,10 +1,15 @@
 import {
   sankey as d3Sankey,
+  sankeyCenter,
   sankeyJustify,
+  sankeyLeft,
   sankeyLinkHorizontal,
+  sankeyRight,
   type SankeyLink as D3SankeyLink,
   type SankeyNode as D3SankeyNode,
 } from 'd3-sankey';
+
+export type SankeyNodeAlign = 'justify' | 'left' | 'right' | 'center';
 
 export interface SankeyNode {
   id: string;
@@ -103,6 +108,19 @@ function filterAcyclicLinks(nodes: readonly SankeyNode[], links: readonly Sankey
 
 const linkPathGenerator = sankeyLinkHorizontal<InternalNode, InternalLink>();
 
+function resolveNodeAlign(align: SankeyNodeAlign) {
+  switch (align) {
+    case 'left':
+      return sankeyLeft;
+    case 'right':
+      return sankeyRight;
+    case 'center':
+      return sankeyCenter;
+    default:
+      return sankeyJustify;
+  }
+}
+
 /**
  * 基于 `d3-sankey` 计算多层 DAG 桑基图布局（无 DOM 依赖，SSR 与客户端均稳定运行）。
  */
@@ -112,6 +130,8 @@ export function computeSankeyLayout(
   height: number,
   nodeWidth = 10,
   nodePadding = 12,
+  nodeAlign: SankeyNodeAlign = 'justify',
+  rtl = false,
 ): { nodes: ComputedSankeyNode[]; links: ComputedSankeyLink[] } {
   const padX = 8;
   const padY = 12;
@@ -130,7 +150,7 @@ export function computeSankeyLayout(
     .nodeId((d) => d.id)
     .nodeWidth(nodeWidth)
     .nodePadding(nodePadding)
-    .nodeAlign(sankeyJustify)
+    .nodeAlign(resolveNodeAlign(nodeAlign))
     .extent([
       [padX, padY],
       [Math.max(padX + nodeWidth + 40, width - padX), Math.max(padY + 40, height - padY)],
@@ -143,14 +163,16 @@ export function computeSankeyLayout(
 
   const nodeById = new Map<string, ComputedSankeyNode>();
   const computedNodes: ComputedSankeyNode[] = graph.nodes.map((n: D3SankeyNode<InternalNode, InternalLink>, idx) => {
+    const rawX0 = n.x0 ?? padX;
+    const rawX1 = n.x1 ?? padX + nodeWidth;
     const computed: ComputedSankeyNode = {
       id: n.id,
       label: n.label,
       color: n.color,
       index: n.index ?? idx,
       depth: n.depth ?? 0,
-      x0: n.x0 ?? padX,
-      x1: n.x1 ?? padX + nodeWidth,
+      x0: rtl ? width - rawX1 : rawX0,
+      x1: rtl ? width - rawX0 : rawX1,
       y0: n.y0 ?? padY,
       y1: n.y1 ?? padY + 20,
       value: n.value ?? 0,
@@ -175,13 +197,21 @@ export function computeSankeyLayout(
     const tgtRaw = l.target as D3SankeyNode<InternalNode, InternalLink>;
     const src = nodeById.get(srcRaw.id) ?? fallbackNode;
     const tgt = nodeById.get(tgtRaw.id) ?? fallbackNode;
-    const path = linkPathGenerator(l) ?? undefined;
+    const y0 = l.y0 ?? src.y0;
+    const y1 = l.y1 ?? tgt.y0;
+    let path = linkPathGenerator(l) ?? undefined;
+    if (rtl) {
+      const sx = src.x0;
+      const tx = tgt.x1;
+      const cx = (sx + tx) / 2;
+      path = `M ${sx},${y0} C ${cx},${y0} ${cx},${y1} ${tx},${y1}`;
+    }
     return {
       index: l.rawIndex ?? idx,
       value: l.value,
       width: Math.max(1, l.width ?? 1),
-      y0: l.y0 ?? src.y0,
-      y1: l.y1 ?? tgt.y0,
+      y0,
+      y1,
       color: l.color,
       source: src,
       target: tgt,

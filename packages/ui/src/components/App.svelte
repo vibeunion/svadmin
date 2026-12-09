@@ -1,11 +1,12 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { toast } from '@svadmin/core';
+  import { toast, type ToastGlobalConfig } from '@svadmin/core';
   import { cn } from '../utils.js';
   import {
     createNotificationController,
     provideNotificationController,
     bindNotificationRoot,
+    type NotificationGlobalConfig,
   } from '../notifications.svelte.js';
   import {
     createModalController,
@@ -21,19 +22,35 @@
     class: className = '',
     mountToast = true,
     mountNotification = true,
+    messageConfig,
+    notificationConfig,
     children,
   }: {
     class?: string;
     mountToast?: boolean;
     mountNotification?: boolean;
+    messageConfig?: ToastGlobalConfig;
+    notificationConfig?: NotificationGlobalConfig;
     children?: Snippet;
   } = $props();
 
   const notificationController = provideNotificationController(createNotificationController());
   const modalController = provideModalController(createModalController());
 
+  $effect(() => {
+    if (notificationConfig) notificationController.config(notificationConfig);
+  });
+  $effect(() => {
+    if (messageConfig) toast.config(messageConfig);
+  });
+
+  const scopedMessage: typeof toast = {
+    ...toast,
+    useMessage: () => scopedMessage,
+  };
+
   provideAppContext({
-    message: toast,
+    message: scopedMessage,
     notification: notificationController,
     modal: modalController,
   });

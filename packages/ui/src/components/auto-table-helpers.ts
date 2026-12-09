@@ -6,10 +6,125 @@ import {
   header_getSize,
 } from '@tanstack/table-core/static-functions';
 import type { FieldDefinition } from '@svadmin/core';
-import { snapshotPlainData } from '@svadmin/core/schema';
+import { decodeBaseRecord, rejectProviderResponse, snapshotPlainData } from '@svadmin/core/schema';
 import type { LightFilterItem } from './light-filter-types.js';
 import { canMigrateLegacyListPreferences, type ListPreferenceScope } from './saved-list-views.js';
-import type { TableRecord } from './table-contract.js';
+import type { AutoTableColumnField, AutoTableColumnsStateConfig } from './auto-table-types.js';
+import { copyTableRecord, tableExportRows, tableRowKey, type TableRecord } from './table-contract.js';
+
+let confirmDialogModulePromise: Promise<typeof import('./ConfirmDialog.svelte')> | null = null;
+export function getConfirmDialogModule(): Promise<typeof import('./ConfirmDialog.svelte')> {
+  confirmDialogModulePromise ??= import('./ConfirmDialog.svelte');
+  return confirmDialogModulePromise;
+}
+
+let detailSectionsModulePromise: Promise<typeof import('./DetailWorkspaceSections.svelte')> | null = null;
+export function getDetailSectionsModule(): Promise<typeof import('./DetailWorkspaceSections.svelte')> {
+  detailSectionsModulePromise ??= import('./DetailWorkspaceSections.svelte');
+  return detailSectionsModulePromise;
+}
+
+export function resolveRowId(
+  record: Record<string, unknown> | undefined | null,
+  primaryKey = 'id',
+): string | number {
+  if (!record) return '';
+  const pkVal = record[primaryKey];
+  if (typeof pkVal === 'string' || (typeof pkVal === 'number' && Number.isFinite(pkVal))) return pkVal;
+  const idVal = record['id'];
+  if (typeof idVal === 'string' || (typeof idVal === 'number' && Number.isFinite(idVal))) return idVal;
+  const keyVal = record['key'];
+  if (typeof keyVal === 'string' || (typeof keyVal === 'number' && Number.isFinite(keyVal))) return keyVal;
+  return '';
+}
+
+export function copyTableRecordForKey(value: unknown, primaryKey = 'id'): TableRecord {
+  if (primaryKey === 'id') return copyTableRecord(value);
+  const record = decodeBaseRecord(snapshotPlainData(value));
+  const idVal = record[primaryKey] ?? record['id'] ?? record['key'];
+  if (typeof idVal !== 'string' && !(typeof idVal === 'number' && Number.isFinite(idVal))) {
+    return rejectProviderResponse();
+  }
+  return record as TableRecord;
+}
+
+export function checkedTableRowsForKey(rows: readonly unknown[], primaryKey = 'id'): TableRecord[] {
+  const records = rows.map((row) => copyTableRecordForKey(row, primaryKey));
+  const keys = new Set(records.map((record) => tableRowKey(resolveRowId(record, primaryKey))));
+  if (keys.size !== records.length) return rejectProviderResponse();
+  return records;
+}
+
+export function exportAutoTableRows(
+  rows: readonly TableRecord[],
+  fields: readonly { key: string; label: string }[],
+  primaryKey = 'id',
+): Record<string, unknown>[] {
+  if (primaryKey === 'id') return tableExportRows(rows, fields);
+  const normalized = rows.map((row) => ({
+    ...row,
+    id: row['id'] ?? resolveRowId(row, primaryKey),
+  })) as TableRecord[];
+  return tableExportRows(normalized, fields);
+}
+
+export function isColumnCheckboxDisabled(
+  columnsState: AutoTableColumnsStateConfig | undefined,
+  fields: readonly AutoTableColumnField[],
+  columnId: string,
+): boolean {
+  const stateDisable = columnsState?.value?.[columnId]?.disable ?? columnsState?.defaultValue?.[columnId]?.disable;
+  const fieldDisable = fields.find((f) => f.key === columnId)?.disable;
+  const cfg = stateDisable ?? fieldDisable;
+  if (cfg === true) return true;
+  if (cfg && typeof cfg === 'object') return Boolean(cfg.checkbox);
+  return false;
+}
+
+export function resolveCardBorderFlags(
+  cardBordered: boolean | { search?: boolean; table?: boolean } | undefined,
+  ghost: boolean,
+): { tableBordered: boolean; searchBordered: boolean } {
+  if (ghost) return { tableBordered: false, searchBordered: false };
+  if (cardBordered === false) return { tableBordered: false, searchBordered: false };
+  if (cardBordered && typeof cardBordered === 'object') {
+    return {
+      tableBordered: cardBordered.table !== false,
+      searchBordered: cardBordered.search !== false,
+    };
+  }
+  return { tableBordered: true, searchBordered: true };
+}
+
+export function resolvePaginationPositions(
+  position:
+    | Array<'topLeft' | 'topCenter' | 'topRight' | 'bottomLeft' | 'bottomCenter' | 'bottomRight'>
+    | 'top'
+    | 'bottom'
+    | 'both'
+    | undefined,
+): { top: boolean; bottom: boolean } {
+  if (!position) return { top: false, bottom: true };
+  if (position === 'top') return { top: true, bottom: false };
+  if (position === 'both') return { top: true, bottom: true };
+  if (position === 'bottom') return { top: false, bottom: true };
+  const top = position.some((p) => p.startsWith('top'));
+  const bottom = position.some((p) => p.startsWith('bottom'));
+  return { top, bottom: bottom || !top };
+}
+
+export function isColumnPinDisabled(
+  columnsState: AutoTableColumnsStateConfig | undefined,
+  fields: readonly AutoTableColumnField[],
+  columnId: string,
+): boolean {
+  const stateDisable = columnsState?.value?.[columnId]?.disable ?? columnsState?.defaultValue?.[columnId]?.disable;
+  const fieldDisable = fields.find((f) => f.key === columnId)?.disable;
+  const cfg = stateDisable ?? fieldDisable;
+  if (cfg === true) return true;
+  if (cfg && typeof cfg === 'object') return Boolean(cfg.icon);
+  return false;
+}
 
 export interface AutoTableScopeSnapshot {
   readonly contract: unknown;
@@ -63,13 +178,32 @@ export function clonePlainValue(value: unknown): unknown {
 }
 
 export function buildLightFilterItems(fields: readonly FieldDefinition[]): LightFilterItem[] {
-  return fields.map((field) => ({
-    key: field.key,
-    label: field.label,
-    type: field.type === 'select' || field.valueEnum ? 'select' : field.type === 'date' ? 'date' : 'input',
-    ...(field.valueEnum ? { valueEnum: field.valueEnum } : {}),
-    ...(field.options ? { options: field.options.map((o) => ({ label: o.label, value: o.value })) } : {}),
-  }));
+  return fields.map((field) => {
+    const resolvedType = (field as AutoTableColumnField).valueType ?? field.type;
+    let type: LightFilterItem['type'] = 'input';
+    if (resolvedType === 'multiselect' || resolvedType === 'checkbox-group') type = 'multiselect';
+    else if (resolvedType === 'select' || resolvedType === 'radio' || resolvedType === 'radioButton' || resolvedType === 'segmented' || field.valueEnum) type = 'select';
+    else if (resolvedType === 'boolean') type = 'switch';
+    else if (resolvedType === 'date' || resolvedType === 'datetime') type = 'date';
+    else if (resolvedType === 'daterange' || resolvedType === 'dateTimeRange') type = 'daterange';
+    else if (resolvedType === 'digitRange') type = 'digitRange';
+    else if (
+      resolvedType === 'number' || resolvedType === 'currency' || resolvedType === 'money'
+      || resolvedType === 'percent' || resolvedType === 'rate' || resolvedType === 'rating' || resolvedType === 'slider'
+    ) type = 'number';
+    else if (resolvedType === 'cascader') type = 'cascader';
+    else if (resolvedType === 'tree-select' || resolvedType === 'treeselect') type = 'treeSelect';
+
+    return {
+      key: field.key,
+      label: field.label,
+      type,
+      ...(field.valueEnum ? { valueEnum: field.valueEnum } : {}),
+      ...(field.options ? { options: field.options.map((o) => ({ label: o.label, value: o.value })) } : {}),
+      ...(field.treeOptions ? { treeOptions: field.treeOptions as NonNullable<LightFilterItem['treeOptions']> } : {}),
+      ...(field.cascaderOptions ? { cascaderOptions: field.cascaderOptions as NonNullable<LightFilterItem['cascaderOptions']> } : {}),
+    };
+  });
 }
 
 export function computePaginationPages(currentPage: number, totalPages: number): (number | '...')[] {

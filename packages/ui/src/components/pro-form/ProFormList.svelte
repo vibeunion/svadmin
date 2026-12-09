@@ -1,11 +1,17 @@
 <script lang="ts" generics="T = Record<string, unknown>">
   import { onDestroy, untrack, type Snippet } from 'svelte';
   import DynamicFormList from '../DynamicFormList.svelte';
-  import type { FormRule } from '../form-context.svelte.js';
-  import { useOptionalProFormContext } from './pro-form-context.svelte.js';
+  import { useOptionalDeclarativeFormContext, type FormRule } from '../form-context.svelte.js';
+  import {
+    normalizeProFormFieldName,
+    readProFormValue,
+    useOptionalProFormContext,
+    writeProFormValue,
+    type ProFormFieldName,
+  } from './pro-form-context.svelte.js';
 
   interface Props {
-    name?: string | undefined;
+    name?: ProFormFieldName | undefined;
     items?: T[] | undefined;
     value?: T[] | undefined;
     initialValue?: T[] | undefined;
@@ -18,6 +24,7 @@
     minItems?: number | undefined;
     maxItems?: number | undefined;
     defaultItem?: T | undefined;
+    creatorRecord?: T | (() => T) | undefined;
     createItem?: (() => T) | undefined;
     disabled?: boolean | undefined;
     readonly?: boolean | undefined;
@@ -60,6 +67,7 @@
     minItems,
     maxItems,
     defaultItem,
+    creatorRecord,
     createItem,
     disabled = false,
     readonly = false,
@@ -80,13 +88,18 @@
   }: Props = $props();
 
   const ctx = useOptionalProFormContext();
+  const declarativeCtx = useOptionalDeclarativeFormContext();
+  const resolvedName = $derived(normalizeProFormFieldName(name));
   const effectiveMin = $derived(min ?? minItems ?? 0);
   const effectiveMax = $derived(max ?? maxItems ?? Infinity);
-  const effectiveDisabled = $derived(disabled || readonly || (ctx?.disabled ?? false) || (ctx?.readonly ?? false));
+  const effectiveDisabled = $derived(disabled || readonly || (ctx?.disabled ?? false) || (ctx?.readonly ?? false) || (declarativeCtx?.disabled() ?? false));
+  let declarativeError = $state<string | undefined>(undefined);
+  const proError = $derived(resolvedName && ctx ? ctx.errors[resolvedName] : undefined);
+  const effectiveError = $derived(proError ?? (resolvedName && declarativeCtx ? (declarativeCtx.getError(resolvedName) ?? declarativeError) : declarativeError));
 
   let internalItems = $state<T[]>(
     untrack(() => {
-      const fromCtx = name && ctx ? ctx.getValue(name) : undefined;
+      const fromCtx = name && ctx ? readProFormValue(ctx, name) : (resolvedName && declarativeCtx ? declarativeCtx.getFieldValue(resolvedName) : undefined);
       if (Array.isArray(fromCtx)) return [...(fromCtx as T[])];
       if (Array.isArray(items)) return [...items];
       if (Array.isArray(value)) return [...value];
@@ -95,15 +108,35 @@
     }),
   );
 
+  let lastDeclarativeCtxVal: unknown = untrack(() => (resolvedName && declarativeCtx ? declarativeCtx.getFieldValue(resolvedName) : undefined));
+
   $effect(() => {
     if (name && ctx) {
-      const ctxVal = ctx.getValue(name);
+      const ctxVal = readProFormValue(ctx, name);
       untrack(() => {
         if (Array.isArray(ctxVal) && ctxVal !== internalItems && JSON.stringify(ctxVal) !== JSON.stringify(internalItems)) {
           internalItems = [...(ctxVal as T[])];
         } else if (ctxVal === undefined && internalItems.length > 0) {
-          ctx.setValue(name, internalItems);
+          writeProFormValue(ctx, name, internalItems);
         }
+      });
+    } else if (resolvedName && declarativeCtx) {
+      const ctxVal = declarativeCtx.getFieldValue(resolvedName);
+      untrack(() => {
+        if (Array.isArray(ctxVal)) {
+          if (ctxVal !== internalItems && JSON.stringify(ctxVal) !== JSON.stringify(internalItems)) {
+            internalItems = [...(ctxVal as T[])];
+            if (items !== undefined) items = [...(ctxVal as T[])];
+            if (value !== undefined) value = [...(ctxVal as T[])];
+          }
+        } else if (ctxVal === undefined && lastDeclarativeCtxVal !== undefined) {
+          internalItems = [];
+          if (items !== undefined) items = [];
+          if (value !== undefined) value = [];
+        } else if (ctxVal === undefined && internalItems.length > 0) {
+          declarativeCtx.setFieldValue(resolvedName, internalItems);
+        }
+        lastDeclarativeCtxVal = ctxVal;
       });
     }
   });
@@ -129,7 +162,7 @@
   const combinedRules = (): readonly FormRule[] => {
     const out: FormRule[] = [...rules];
     if (required && !out.some((r) => r.required)) {
-      out.unshift({ required: true, message: `${label ?? name ?? 'List'} is required` });
+      out.unshift({ required: true, message: `${label ?? resolvedName ?? 'List'} is required` });
     }
     if (effectiveMin > 0) {
       out.push({
@@ -140,30 +173,57 @@
         },
       });
     }
+    if (Number.isFinite(effectiveMax)) {
+      out.push({
+        validator: (val) => {
+          const arr = Array.isArray(val) ? val : internalItems;
+          if (arr.length > effectiveMax) return `At most ${effectiveMax} item(s) allowed`;
+          return undefined;
+        },
+      });
+    }
     return out;
   };
 
   let unregister: (() => void) | undefined;
+  let unregisterDeclarative: (() => void) | undefined;
   $effect(() => {
     unregister?.();
     unregister = undefined;
-    if (!name || !ctx) return;
-    unregister = ctx.registerField(name, combinedRules);
+    unregisterDeclarative?.();
+    unregisterDeclarative = undefined;
+    if (!name) return;
+    if (ctx) {
+      unregister = ctx.registerField(name, combinedRules);
+    } else if (resolvedName && declarativeCtx) {
+      unregisterDeclarative = declarativeCtx.registerField({
+        name: resolvedName,
+        getRules: () => [...combinedRules()],
+        getRequired: () => required,
+        setError: (err) => { declarativeError = err; },
+        getInitialValue: () => initialValue ?? (Array.isArray(items) ? items : Array.isArray(value) ? value : undefined),
+        getLabel: () => label ?? resolvedName,
+      });
+    }
   });
-  onDestroy(() => unregister?.());
+  onDestroy(() => {
+    unregister?.();
+    unregisterDeclarative?.();
+  });
 
   function handleListChange(next: T[]): void {
     internalItems = next;
     if (items !== undefined) items = next;
     if (value !== undefined) value = next;
-    if (name && ctx) ctx.setValue(name, next);
+    if (name && ctx) writeProFormValue(ctx, name, next);
+    if (resolvedName && declarativeCtx) declarativeCtx.setFieldValue(resolvedName, next);
     onchange?.(next);
   }
 </script>
 
-<div data-svadmin-component="ProFormList" data-pro-form-list={name}>
+<div data-svadmin-component="ProFormList" data-pro-form-list={resolvedName} data-invalid={effectiveError ? 'true' : undefined}>
   <DynamicFormList
-    {name}
+    name={resolvedName}
     items={internalItems}
     {label}
     {description}
@@ -172,7 +232,8 @@
     minItems={effectiveMin}
     maxItems={effectiveMax}
     {defaultItem}
-    {createItem}
+    {creatorRecord}
+    createItem={createItem ?? (creatorRecord === undefined && defaultItem === undefined ? (() => ({} as T)) : undefined)}
     disabled={effectiveDisabled}
     {draggable}
     {variant}
@@ -189,4 +250,7 @@
     onchange={handleListChange}
     {children}
   />
+  {#if effectiveError}
+    <p class="mt-1 text-xs text-destructive" role="alert">{effectiveError}</p>
+  {/if}
 </div>

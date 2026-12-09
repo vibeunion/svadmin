@@ -404,6 +404,21 @@ export function createRouteTabs(options: CreateRouteTabsOptions = {}) {
     if (fromIdx < 0 || toIdx < 0 || fromIdx >= tabs.length || toIdx >= tabs.length || fromIdx === toIdx) {
       return;
     }
+    const sourceTab = tabs[fromIdx];
+    const targetTab = tabs[toIdx];
+    if (!sourceTab || !targetTab) return;
+    // Fixed/pinned tabs stay grouped together; unpinned tabs cannot jump ahead of pinned tabs.
+    const sourceProtected = isProtectedTab(sourceTab);
+    const targetProtected = isProtectedTab(targetTab);
+    if (sourceProtected !== targetProtected) {
+      return;
+    }
+    if (!sourceProtected) {
+      const firstUnpinnedIdx = tabs.findIndex((t) => !isProtectedTab(t));
+      if (firstUnpinnedIdx !== -1 && toIdx < firstUnpinnedIdx) {
+        return;
+      }
+    }
     const next = [...tabs];
     const [moved] = next.splice(fromIdx, 1);
     if (!moved) return;

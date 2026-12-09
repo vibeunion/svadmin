@@ -50,8 +50,8 @@
 
 <script lang="ts">
   import { onDestroy, onMount, setContext, untrack } from 'svelte';
-  import { useTranslation } from '@svadmin/core/i18n';
-  import { componentMessageCatalog, componentText } from './component-messages.js';
+  import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
+  import { componentMessageCatalog, componentText, resolveComponentLocale } from './component-messages.js';
   import {
     CONFIG_CONTEXT_KEY,
     hasComponentConfig,
@@ -65,7 +65,7 @@
     getByNamePath,
     namePathToKey,
     provideDeclarativeFormContext,
-    runFieldValidation,
+    runFieldValidationDetailed,
     setByNamePath,
     type FormInstance,
     type FormLayout,
@@ -130,7 +130,7 @@
     scrollToFirstError: scrollToFirstErrorProp,
     variant: variantProp,
     size = 'default',
-    disabled = false,
+    disabled: disabledProp,
     autoLabelWidth = false,
     class: className = '',
     children,
@@ -144,6 +144,7 @@
 
   const componentConfig = useComponentConfig();
   const hasParentConfig = hasComponentConfig();
+  const disabled = $derived(disabledProp ?? componentConfig.componentDisabled);
   const formDefaults = $derived(componentConfig.componentDefaults?.Form ?? {});
   const layout = $derived<FormLayout>(layoutProp ?? formDefaults.layout ?? 'horizontal');
   const labelAlign = $derived<'left' | 'right'>(labelAlignProp ?? formDefaults.labelAlign ?? 'left');
@@ -162,6 +163,7 @@
       get locale() { return componentConfig.locale; },
       get componentSize() { return componentConfig.componentSize; },
       get size() { return componentConfig.size; },
+      get componentDisabled() { return Boolean(disabled); },
       get zIndex() { return componentConfig.zIndex; },
       get variant() { return variant; },
       get componentDefaults() { return componentConfig.componentDefaults; },
@@ -177,10 +179,18 @@
       get autoInsertSpaceInButton() { return componentConfig.autoInsertSpaceInButton; },
       get localeMessages() { return componentConfig.localeMessages; },
       get valueTypeMap() { return componentConfig.valueTypeMap; },
+      get resolvedScheme() { return componentConfig.resolvedScheme; },
+      get inlineCssOverrides() { return componentConfig.inlineCssOverrides; },
     } satisfies ResolvedComponentConfig);
   }
 
   const i18n = useTranslation();
+  const effectiveLocale = $derived(
+    resolveComponentLocale({
+      configLocale: hasParentConfig ? componentConfig.locale : undefined,
+      i18nLocale: i18n.locale,
+    }),
+  );
   function resolveValidateMessageOverride(key: string): string | undefined {
     if (!validateMessages) return undefined;
     switch (key) {
@@ -211,7 +221,7 @@
       return msg;
     }
     if (key in componentMessageCatalog) {
-      let msg = componentText(i18n, i18n.locale, key as keyof typeof componentMessageCatalog);
+      let msg = componentText(i18n, effectiveLocale, key as keyof typeof componentMessageCatalog, componentConfig.localeMessages);
       if (params) {
         for (const [k, v] of Object.entries(params)) {
           msg = msg.replaceAll(`{${k}}`, String(v));
@@ -219,7 +229,9 @@
       }
       return msg;
     }
-    return i18n.t(key, params);
+    return effectiveLocale !== i18n.locale
+      ? translateForLocale(effectiveLocale, key, params)
+      : i18n.t(key, params);
   };
 
   let snapshotInitial = untrack(() => ({ ...(initialValues ?? {}), ...model }));
@@ -236,6 +248,7 @@
   let formEl = $state<HTMLFormElement | null>(null);
   let measuredLabelWidthPx = $state(0);
   let errors = $state<Record<string, string>>({});
+  let warnings = $state<Record<string, string>>({});
   let validatingFields = $state<Record<string, boolean>>({});
   let touchedFields = $state<Record<string, boolean>>({});
   let formDestroyed = false;
@@ -301,9 +314,13 @@
     return [...formLevel, ...fieldLevel];
   }
 
+  function effectiveTriggersFor(key: string): FormValidateTrigger[] {
+    return fieldRegistry.get(key)?.getTriggers?.() ?? triggerList;
+  }
+
   function notifyFieldChange(name: FormNamePath): void {
     const key = namePathToKey(name);
-    if (triggerList.includes('change')) {
+    if (effectiveTriggersFor(key).includes('change')) {
       void validateField(key);
     }
     const deps = dependencyMap.get(key);
@@ -318,7 +335,7 @@
     const key = namePathToKey(name);
     touchedFields = { ...touchedFields, [key]: true };
     emitFieldsChange([key]);
-    if (triggerList.includes('blur')) {
+    if (effectiveTriggersFor(key).includes('blur')) {
       void validateField(key);
     }
   }
@@ -335,7 +352,7 @@
     entry?.setValidating?.(true);
 
     try {
-      const message = await runFieldValidation(
+      const outcome = await runFieldValidationDetailed(
         getByNamePath(model, key),
         model,
         fieldRules,
@@ -343,10 +360,21 @@
         labelText,
         (msgKey, msgParams) => translateRuleMessage(msgKey, { label: labelText, name: key, ...msgParams }),
       );
-      if (validateSeqMap.get(key) !== seq) return message;
-      if (message) {
-        errors = { ...errors, [key]: message };
-        entry?.setError(message);
+      if (validateSeqMap.get(key) !== seq) return outcome.error;
+      if (outcome.warning) {
+        warnings = { ...warnings, [key]: outcome.warning };
+        entry?.setWarning?.(outcome.warning);
+      } else if (key in warnings) {
+        const nextWarnings = { ...warnings };
+        Reflect.deleteProperty(nextWarnings, key);
+        warnings = nextWarnings;
+        entry?.setWarning?.(undefined);
+      } else {
+        entry?.setWarning?.(undefined);
+      }
+      if (outcome.error) {
+        errors = { ...errors, [key]: outcome.error };
+        entry?.setError(outcome.error);
       } else if (key in errors) {
         const nextErrors = { ...errors };
         Reflect.deleteProperty(nextErrors, key);
@@ -356,7 +384,7 @@
         entry?.setError(undefined);
       }
       emitFieldsChange([key]);
-      return message;
+      return outcome.error;
     } finally {
       if (validateSeqMap.get(key) === seq) {
         const nextValidating = { ...validatingFields };
@@ -390,24 +418,30 @@
   export function clearValidate(names?: FormNamePath[]): void {
     if (!names || names.length === 0) {
       errors = {};
+      warnings = {};
       validatingFields = {};
       for (const entry of fieldRegistry.values()) {
         entry.setError(undefined);
+        entry.setWarning?.(undefined);
         entry.setValidating?.(false);
       }
       return;
     }
     const next = { ...errors };
+    const nextWarn = { ...warnings };
     const nextVal = { ...validatingFields };
     for (const rawName of names) {
       const key = namePathToKey(rawName);
       Reflect.deleteProperty(next, key);
+      Reflect.deleteProperty(nextWarn, key);
       Reflect.deleteProperty(nextVal, key);
       const entry = fieldRegistry.get(key);
       entry?.setError(undefined);
+      entry?.setWarning?.(undefined);
       entry?.setValidating?.(false);
     }
     errors = next;
+    warnings = nextWarn;
     validatingFields = nextVal;
   }
 
@@ -551,6 +585,7 @@
     getFieldValue,
     getRules,
     getError: (name) => errors[namePathToKey(name)],
+    getWarning: (name) => warnings[namePathToKey(name)],
     isValidating: (name) => Boolean(validatingFields[namePathToKey(name)]),
     setFieldValue,
     registerField: (entry) => {

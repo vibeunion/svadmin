@@ -2,6 +2,7 @@
   import { onDestroy } from 'svelte';
   import { X, Pin, RefreshCw, XCircle } from '@lucide/svelte';
   import { Button } from './ui/button/index.js';
+  import { resolveIcon } from '../icons.js';
   import { cn } from '../utils.js';
 
   export interface WorkspaceTab {
@@ -533,8 +534,16 @@
   <div role="tablist" aria-label="Workspace tabs" aria-orientation="horizontal" class="flex items-center gap-1 overflow-x-auto py-1 scrollbar-none">
     {#each tabs as tab (tab.id)}
       {@const isActive = tab.id === activeTabId}
+      {@const TabIcon = tab.icon ? resolveIcon(tab.icon) : undefined}
       <div
         role="presentation"
+        onmousedown={(e) => { if (e.button === 1) e.preventDefault(); }}
+        onauxclick={(e) => {
+          if (e.button === 1 && isClosable(tab)) {
+            e.preventDefault();
+            void handleClose(e, tab.id);
+          }
+        }}
         class={cn(
           'group relative flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer border',
           isActive
@@ -553,6 +562,8 @@
         >
           {#if tab.pinned}
             <Pin aria-hidden="true" class="h-3 w-3 text-primary shrink-0 rotate-45" />
+          {:else if TabIcon}
+            <TabIcon aria-hidden="true" class="h-3 w-3 shrink-0 opacity-75" />
           {/if}
 
           <span class="truncate max-w-32">{tab.title}</span>

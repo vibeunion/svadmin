@@ -3,7 +3,9 @@ export {
   provideProFormContext,
   useOptionalProFormContext,
   resolveProFormWidthStyle,
+  normalizeProFormFieldName,
   type ProFormContextValue,
+  type ProFormFieldName,
   type ProFormFieldWidth,
   type ProFormFinishFailedInfo,
   type ProFormInstance,
@@ -38,3 +40,4 @@ export { default as ProFormRate } from './ProFormRate.svelte';
 export { default as ProFormColorPicker } from './ProFormColorPicker.svelte';
 export { default as ProFormSegmented } from './ProFormSegmented.svelte';
 export { default as ProFormDependency } from './ProFormDependency.svelte';
+export { default as StepsFormStepForm } from './StepsFormStepForm.svelte';

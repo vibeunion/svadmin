@@ -1,5 +1,11 @@
 import { addTranslations } from '../i18n.svelte.js';
-import { loadLocalePack, resolveExtraLocaleCode } from './loader.js';
+import {
+  loadLocalePack,
+  preloadLocalePacks,
+  resolveExtraLocaleCode,
+  type LoadLocalePackOptions,
+  type PreloadLocalePacksTarget,
+} from './loader.js';
 import {
   getLocaleDirection,
   getLocaleDisplayName,
@@ -72,4 +78,10 @@ export function registerAllLocalePacks(): void {
   }
 }
 
-export { loadLocalePack, resolveExtraLocaleCode };
+export {
+  loadLocalePack,
+  preloadLocalePacks,
+  resolveExtraLocaleCode,
+  type LoadLocalePackOptions,
+  type PreloadLocalePacksTarget,
+};

@@ -13,10 +13,11 @@
     ZoomIn,
     ZoomOut,
   } from '@lucide/svelte';
-  import { useTranslation } from '@svadmin/core/i18n';
+  import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
   import { Button } from './ui/button/index.js';
   import * as Dialog from './ui/dialog/index.js';
-  import { componentText } from './component-messages.js';
+  import { hasComponentConfig, isRtlDirection, useComponentConfig } from './component-config.js';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
   import { cn } from '../utils.js';
 
   export interface PreviewImage {
@@ -60,6 +61,26 @@
     class: className = '',
   }: Props = $props();
   const i18n = useTranslation();
+  const config = useComponentConfig();
+  const provided = hasComponentConfig();
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: provided ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  function previewText(key: string, en: string, zh: string): string {
+    const override = config.localeMessages?.[key];
+    if (override !== undefined) return override;
+    const normalizedTarget = activeLocale.trim().toLowerCase();
+    const normalizedCurrent = i18n.locale?.trim().toLowerCase();
+    const useDirect = !normalizedTarget || !normalizedCurrent || normalizedTarget === normalizedCurrent;
+    const translated = useDirect ? i18n.t(key) : translateForLocale(activeLocale, key);
+    if (translated && translated !== key) {
+      return normalizedTarget.startsWith('zh') && translated === en ? zh : translated;
+    }
+    return normalizedTarget.startsWith('zh') ? zh : en;
+  }
+  let triggerEl = $state<HTMLButtonElement | null>(null);
+  let stageEl = $state<HTMLElement | null>(null);
 
   function hasAction(key: string): boolean {
     if (!actionsLayout || actionsLayout.length === 0) return true;
@@ -168,8 +189,9 @@
 
   function handleKeydown(event: KeyboardEvent): void {
     if (!open) return;
-    if (event.key === 'ArrowLeft' && gallery.length > 1) move(-1);
-    else if (event.key === 'ArrowRight' && gallery.length > 1) move(1);
+    const rtl = isRtlDirection(stageEl ?? triggerEl, config.direction);
+    if (event.key === 'ArrowLeft' && gallery.length > 1) move(rtl ? 1 : -1);
+    else if (event.key === 'ArrowRight' && gallery.length > 1) move(rtl ? -1 : 1);
     else if (event.key === '+' || event.key === '=') zoom(scaleStep);
     else if (event.key === '-') zoom(-scaleStep);
     else if (event.key === '0') resetView();
@@ -179,7 +201,7 @@
 <svelte:window onkeydown={handleKeydown} />
 
 {#if !hideTrigger}
-  <button type="button" class={cn('svadmin-image-preview__trigger', className)} aria-label={`Open ${alt || 'image'} preview`} onclick={() => show()}>
+  <button bind:this={triggerEl} type="button" class={cn('svadmin-image-preview__trigger', className)} aria-label={previewText('imagePreview.open', `Open ${alt || 'image'} preview`, `预览${alt || '图片'}`)} onclick={() => show()}>
     <img {src} {alt} loading="lazy" />
     <span class="svadmin-image-preview__overlay" aria-hidden="true"><ZoomIn size={18} /></span>
   </button>
@@ -187,9 +209,10 @@
 
 <Dialog.Root bind:open>
   <Dialog.Content class="svadmin-image-preview" showCloseButton={false} mask={false} closeOnOverlayClick={maskClosable}>
-    <Dialog.Title class="svadmin-image-preview__title">{current.alt || alt || 'Image preview'}</Dialog.Title>
+    <Dialog.Title class="svadmin-image-preview__title">{current.alt || alt || previewText('imagePreview.title', 'Image preview', '图片预览')}</Dialog.Title>
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div
+      bind:this={stageEl}
       class="svadmin-image-preview__stage"
       onwheel={handleWheel}
       onclick={(event) => {
@@ -210,42 +233,42 @@
         onpointerup={handlePointerUp}
         onpointercancel={handlePointerUp}
       />
-      <div class="svadmin-image-preview__toolbar" role="toolbar" aria-label="Image controls">
+      <div class="svadmin-image-preview__toolbar" role="toolbar" aria-label={previewText('imagePreview.toolbar', 'Image controls', '图片控制')}>
         {#if hasAction('zoomOut')}
-          <Button variant="secondary" size="icon-sm" aria-label="Zoom out" disabled={scale <= effectiveMinScale} onclick={() => zoom(-scaleStep)}><ZoomOut size={16} /></Button>
+          <Button variant="secondary" size="icon-sm" aria-label={previewText('imagePreview.zoomOut', 'Zoom out', '缩小')} disabled={scale <= effectiveMinScale} onclick={() => zoom(-scaleStep)}><ZoomOut size={16} /></Button>
         {/if}
         <span class="svadmin-image-preview__zoom" aria-live="polite">{Math.round(scale * 100)}%</span>
         {#if hasAction('zoomIn')}
-          <Button variant="secondary" size="icon-sm" aria-label="Zoom in" disabled={scale >= effectiveMaxScale} onclick={() => zoom(scaleStep)}><ZoomIn size={16} /></Button>
+          <Button variant="secondary" size="icon-sm" aria-label={previewText('imagePreview.zoomIn', 'Zoom in', '放大')} disabled={scale >= effectiveMaxScale} onclick={() => zoom(scaleStep)}><ZoomIn size={16} /></Button>
         {/if}
         {#if hasAction('originalSize')}
-          <Button variant="secondary" size="sm" class="h-7 px-2 text-xs font-mono" aria-label="Actual size" onclick={setOriginalScale}>1:1</Button>
+          <Button variant="secondary" size="sm" class="h-7 px-2 text-xs font-mono" aria-label={previewText('imagePreview.actualSize', 'Actual size', '原始尺寸')} onclick={setOriginalScale}>1:1</Button>
         {/if}
         {#if hasAction('rotateLeft')}
-          <Button variant="secondary" size="icon-sm" aria-label={componentText(i18n, i18n.locale, 'imagePreview.rotateLeft')} onclick={() => rotate(-90)}><RotateCcw size={16} /></Button>
+          <Button variant="secondary" size="icon-sm" aria-label={componentText(i18n, activeLocale, 'imagePreview.rotateLeft', config.localeMessages)} onclick={() => rotate(-90)}><RotateCcw size={16} /></Button>
         {/if}
         {#if hasAction('rotateRight')}
-          <Button variant="secondary" size="icon-sm" aria-label="Rotate" onclick={() => rotate(90)}><RotateCw size={16} /></Button>
+          <Button variant="secondary" size="icon-sm" aria-label={componentText(i18n, activeLocale, 'imagePreview.rotateRight', config.localeMessages)} onclick={() => rotate(90)}><RotateCw size={16} /></Button>
         {/if}
         {#if hasAction('flipX')}
-          <Button variant="secondary" size="icon-sm" aria-label={componentText(i18n, i18n.locale, 'imagePreview.flipX')} aria-pressed={flipX} onclick={() => (flipX = !flipX)}><FlipHorizontal size={16} /></Button>
+          <Button variant="secondary" size="icon-sm" aria-label={componentText(i18n, activeLocale, 'imagePreview.flipX', config.localeMessages)} aria-pressed={flipX} onclick={() => (flipX = !flipX)}><FlipHorizontal size={16} /></Button>
         {/if}
         {#if hasAction('flipY')}
-          <Button variant="secondary" size="icon-sm" aria-label={componentText(i18n, i18n.locale, 'imagePreview.flipY')} aria-pressed={flipY} onclick={() => (flipY = !flipY)}><FlipVertical size={16} /></Button>
+          <Button variant="secondary" size="icon-sm" aria-label={componentText(i18n, activeLocale, 'imagePreview.flipY', config.localeMessages)} aria-pressed={flipY} onclick={() => (flipY = !flipY)}><FlipVertical size={16} /></Button>
         {/if}
         {#if hasAction('reset')}
-          <Button variant="secondary" size="icon-sm" aria-label={componentText(i18n, i18n.locale, 'imagePreview.reset')} onclick={resetView}><RefreshCw size={16} /></Button>
+          <Button variant="secondary" size="icon-sm" aria-label={componentText(i18n, activeLocale, 'imagePreview.reset', config.localeMessages)} onclick={resetView}><RefreshCw size={16} /></Button>
         {/if}
         {#if hasAction('download')}
-          <a class="svadmin-image-preview__download" href={current.src} download={current.alt || alt || 'image'} aria-label="Download image"><Download size={16} /></a>
+          <a class="svadmin-image-preview__download" href={current.src} download={current.alt || alt || 'image'} aria-label={componentText(i18n, activeLocale, 'common.download', config.localeMessages)}><Download size={16} /></a>
         {/if}
         {#if actions}
           {@render actions()}
         {/if}
       </div>
       {#if gallery.length > 1}
-        <Button variant="secondary" size="icon-sm" class="svadmin-image-preview__prev" aria-label="Previous image" onclick={() => move(-1)}><ChevronLeft size={18} /></Button>
-        <Button variant="secondary" size="icon-sm" class="svadmin-image-preview__next" aria-label="Next image" onclick={() => move(1)}><ChevronRight size={18} /></Button>
+        <Button variant="secondary" size="icon-sm" class="svadmin-image-preview__prev" aria-label={previewText('imagePreview.previous', 'Previous image', '上一张')} onclick={() => move(-1)}><ChevronLeft size={18} class="rtl:rotate-180" /></Button>
+        <Button variant="secondary" size="icon-sm" class="svadmin-image-preview__next" aria-label={previewText('imagePreview.next', 'Next image', '下一张')} onclick={() => move(1)}><ChevronRight size={18} class="rtl:rotate-180" /></Button>
       {/if}
     </div>
     {#if gallery.length > 1}
@@ -260,7 +283,7 @@
     {#if closable}
       <Dialog.Close>
         {#snippet child({ props })}
-          <Button {...props} variant="ghost" size="icon-sm" class="svadmin-image-preview__close" aria-label="Close preview"><X size={18} /></Button>
+          <Button {...props} variant="ghost" size="icon-sm" class="svadmin-image-preview__close" aria-label={previewText('imagePreview.close', 'Close preview', '关闭预览')}><X size={18} /></Button>
         {/snippet}
       </Dialog.Close>
     {/if}
@@ -327,7 +350,7 @@
   .svadmin-image-preview__toolbar {
     position: fixed;
     inset-block-end: var(--svadmin-space-5);
-    inset-inline-start: 50%;
+    left: 50%;
     transform: translateX(-50%);
     z-index: 3;
     display: flex;
@@ -349,7 +372,7 @@
   :global(.svadmin-dialog-content.svadmin-image-preview > .svadmin-image-preview__thumbs) {
     position: fixed;
     inset-block-end: calc(var(--svadmin-space-5) + 3.25rem);
-    inset-inline-start: 50%;
+    left: 50%;
     transform: translateX(-50%);
     z-index: 3;
     display: flex;

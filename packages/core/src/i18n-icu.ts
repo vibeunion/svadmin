@@ -1,15 +1,24 @@
+import { getLocaleMetadata } from './locales/meta.js';
+
 /**
  * Lightweight zero-dependency ICU MessageFormat formatter.
  * Supports `{var}`, `{count, plural, offset:N =0 {...} one {...} other {...}}`,
- * `{rank, selectordinal, ...}`, `{key, select, ...}`, `{x, number}`, `{x, date}`,
- * `{x, time}`, nested expressions, `#` / `{#}` substitution, and `''` / `'...'` quoting.
+ * `{rank, selectordinal, ...}`, `{key, select, ...}`, `{x, number}`, `{x, currency}`,
+ * `{x, date}`, `{x, time}`, `{x, relativeTime}`, `{x, list}`,
+ * nested expressions, `#` / `{#}` substitution, and `''` / `'...'` quoting.
  */
 
-export type IcuParamValue = string | number | boolean | Date;
+export type IcuParamValue = string | number | boolean | Date | readonly string[];
+
+export interface IcuFormatOptions {
+  currency?: string;
+}
 
 const pluralRulesCache = new Map<string, Intl.PluralRules>();
 const numberFormatCache = new Map<string, Intl.NumberFormat>();
 const dateTimeFormatCache = new Map<string, Intl.DateTimeFormat>();
+const relativeTimeFormatCache = new Map<string, Intl.RelativeTimeFormat>();
+const listFormatCache = new Map<string, Intl.ListFormat>();
 
 function getPluralRules(locale: string, type: 'cardinal' | 'ordinal' = 'cardinal'): Intl.PluralRules {
   const cacheKey = `${locale}::${type}`;
@@ -25,21 +34,48 @@ function getPluralRules(locale: string, type: 'cardinal' | 'ordinal' = 'cardinal
   return cached;
 }
 
-function getNumberFormatter(locale: string, style?: string): Intl.NumberFormat {
+function resolveCurrencyCode(
+  locale: string,
+  explicit?: string,
+  params?: Record<string, IcuParamValue>,
+  options?: IcuFormatOptions,
+): string {
+  const cleanExplicit = explicit?.trim();
+  if (cleanExplicit) return cleanExplicit.toUpperCase();
+  if (options?.currency?.trim()) return options.currency.trim().toUpperCase();
+  const paramCurrency = params?.['currency'];
+  if (typeof paramCurrency === 'string' && paramCurrency.trim()) {
+    return paramCurrency.trim().toUpperCase();
+  }
+  return getLocaleMetadata(locale).currency || 'USD';
+}
+
+function getNumberFormatter(
+  locale: string,
+  style?: string,
+  params?: Record<string, IcuParamValue>,
+  formatOptions?: IcuFormatOptions,
+): Intl.NumberFormat {
   const normalizedStyle = (style ?? '').trim();
-  const cacheKey = `${locale}::${normalizedStyle}`;
+  let resolvedCurrency: string | undefined;
+  let options: Intl.NumberFormatOptions | undefined;
+
+  if (normalizedStyle === 'integer') {
+    options = { maximumFractionDigits: 0 };
+  } else if (normalizedStyle === 'percent') {
+    options = { style: 'percent' };
+  } else if (normalizedStyle === 'currency') {
+    resolvedCurrency = resolveCurrencyCode(locale, undefined, params, formatOptions);
+    options = { style: 'currency', currency: resolvedCurrency };
+  } else if (normalizedStyle.startsWith('currency/') || normalizedStyle.startsWith('currency:')) {
+    const code = normalizedStyle.slice('currency/'.length).trim();
+    resolvedCurrency = resolveCurrencyCode(locale, code, params, formatOptions);
+    options = { style: 'currency', currency: resolvedCurrency };
+  }
+
+  const cacheKey = `${locale}::${normalizedStyle}::${resolvedCurrency ?? ''}`;
   let formatter = numberFormatCache.get(cacheKey);
   if (!formatter) {
-    let options: Intl.NumberFormatOptions | undefined;
-    if (normalizedStyle === 'integer') {
-      options = { maximumFractionDigits: 0 };
-    } else if (normalizedStyle === 'percent') {
-      options = { style: 'percent' };
-    } else if (normalizedStyle === 'currency') {
-      options = { style: 'currency', currency: 'USD' };
-    } else if (normalizedStyle.startsWith('currency/')) {
-      options = { style: 'currency', currency: normalizedStyle.slice('currency/'.length).trim() || 'USD' };
-    }
     try {
       formatter = new Intl.NumberFormat(locale, options);
     } catch {
@@ -50,8 +86,14 @@ function getNumberFormatter(locale: string, style?: string): Intl.NumberFormat {
   return formatter;
 }
 
-function formatNumber(locale: string, value: number, style?: string): string {
-  return getNumberFormatter(locale, style).format(value);
+function formatNumber(
+  locale: string,
+  value: number,
+  style?: string,
+  params?: Record<string, IcuParamValue>,
+  options?: IcuFormatOptions,
+): string {
+  return getNumberFormatter(locale, style, params, options).format(value);
 }
 
 function formatDateOrTime(
@@ -60,8 +102,8 @@ function formatDateOrTime(
   raw: IcuParamValue,
   style?: string,
 ): string {
-  if (typeof raw === 'boolean') return String(raw);
-  const date = raw instanceof Date ? raw : new Date(raw);
+  if (typeof raw === 'boolean' || Array.isArray(raw)) return String(raw);
+  const date = raw instanceof Date ? raw : new Date(raw as string | number);
   if (Number.isNaN(date.getTime())) return String(raw);
 
   const normalizedStyle = (style ?? '').trim();
@@ -83,6 +125,128 @@ function formatDateOrTime(
     dateTimeFormatCache.set(cacheKey, formatter);
   }
   return formatter.format(date);
+}
+
+const VALID_RTF_UNITS = new Set<Intl.RelativeTimeFormatUnit>([
+  'year', 'years', 'quarter', 'quarters', 'month', 'months', 'week', 'weeks',
+  'day', 'days', 'hour', 'hours', 'minute', 'minutes', 'second', 'seconds',
+]);
+const VALID_RTF_STYLES = new Set<Intl.RelativeTimeFormatStyle>(['long', 'short', 'narrow']);
+const VALID_RTF_NUMERIC = new Set<Intl.RelativeTimeFormatNumeric>(['always', 'auto']);
+
+function pickAutoRelativeUnit(diffMs: number): { value: number; unit: Intl.RelativeTimeFormatUnit } {
+  const absSeconds = Math.abs(diffMs) / 1000;
+  if (absSeconds < 60) return { value: Math.round(diffMs / 1000), unit: 'second' };
+  const absMinutes = absSeconds / 60;
+  if (absMinutes < 60) return { value: Math.round(diffMs / 60_000), unit: 'minute' };
+  const absHours = absMinutes / 60;
+  if (absHours < 24) return { value: Math.round(diffMs / 3_600_000), unit: 'hour' };
+  const absDays = absHours / 24;
+  if (absDays < 30) return { value: Math.round(diffMs / 86_400_000), unit: 'day' };
+  const absMonths = absDays / 30;
+  if (absMonths < 12) return { value: Math.round(diffMs / (86_400_000 * 30)), unit: 'month' };
+  return { value: Math.round(diffMs / (86_400_000 * 365)), unit: 'year' };
+}
+
+function formatRelativeTime(locale: string, raw: IcuParamValue, styleSpec?: string): string {
+  if (typeof raw === 'boolean' || Array.isArray(raw)) return String(raw);
+  const tokens = (styleSpec ?? '')
+    .split(/[/:,\s]+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  let unit: Intl.RelativeTimeFormatUnit | undefined;
+  let style: Intl.RelativeTimeFormatStyle = 'long';
+  let numeric: Intl.RelativeTimeFormatNumeric = 'auto';
+
+  for (const token of tokens) {
+    if (VALID_RTF_UNITS.has(token as Intl.RelativeTimeFormatUnit)) {
+      unit = token as Intl.RelativeTimeFormatUnit;
+    } else if (VALID_RTF_STYLES.has(token as Intl.RelativeTimeFormatStyle)) {
+      style = token as Intl.RelativeTimeFormatStyle;
+    } else if (VALID_RTF_NUMERIC.has(token as Intl.RelativeTimeFormatNumeric)) {
+      numeric = token as Intl.RelativeTimeFormatNumeric;
+    }
+  }
+
+  let value: number;
+  let resolvedUnit: Intl.RelativeTimeFormatUnit;
+  if (raw instanceof Date) {
+    const diffMs = raw.getTime() - Date.now();
+    if (!unit) {
+      const auto = pickAutoRelativeUnit(diffMs);
+      value = auto.value;
+      resolvedUnit = auto.unit;
+    } else {
+      resolvedUnit = unit;
+      const divisors: Record<string, number> = {
+        second: 1000, seconds: 1000,
+        minute: 60_000, minutes: 60_000,
+        hour: 3_600_000, hours: 3_600_000,
+        day: 86_400_000, days: 86_400_000,
+        week: 604_800_000, weeks: 604_800_000,
+        month: 2_592_000_000, months: 2_592_000_000,
+        quarter: 7_776_000_000, quarters: 7_776_000_000,
+        year: 31_536_000_000, years: 31_536_000_000,
+      };
+      value = Math.round(diffMs / (divisors[unit] ?? 86_400_000));
+    }
+  } else {
+    const num = typeof raw === 'number' ? raw : Number(raw);
+    if (!Number.isFinite(num)) return String(raw);
+    value = num;
+    resolvedUnit = unit ?? 'day';
+  }
+
+  const cacheKey = `${locale}::${style}::${numeric}`;
+  let formatter = relativeTimeFormatCache.get(cacheKey);
+  if (!formatter) {
+    try {
+      formatter = new Intl.RelativeTimeFormat(locale, { style, numeric });
+    } catch {
+      formatter = new Intl.RelativeTimeFormat('en', { style, numeric });
+    }
+    relativeTimeFormatCache.set(cacheKey, formatter);
+  }
+  return formatter.format(value, resolvedUnit);
+}
+
+const VALID_LIST_TYPES = new Set<Intl.ListFormatType>(['conjunction', 'disjunction', 'unit']);
+const VALID_LIST_STYLES = new Set<Intl.ListFormatStyle>(['long', 'short', 'narrow']);
+
+function formatList(locale: string, raw: IcuParamValue, styleSpec?: string): string {
+  const items = Array.isArray(raw)
+    ? raw.map((item) => String(item))
+    : typeof raw === 'string'
+      ? raw.split(',').map((s) => s.trim()).filter(Boolean)
+      : [String(raw)];
+
+  const tokens = (styleSpec ?? '')
+    .split(/[/:,\s]+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  let type: Intl.ListFormatType = 'conjunction';
+  let style: Intl.ListFormatStyle = 'long';
+  for (const token of tokens) {
+    if (VALID_LIST_TYPES.has(token as Intl.ListFormatType)) {
+      type = token as Intl.ListFormatType;
+    } else if (VALID_LIST_STYLES.has(token as Intl.ListFormatStyle)) {
+      style = token as Intl.ListFormatStyle;
+    }
+  }
+
+  const cacheKey = `${locale}::${type}::${style}`;
+  let formatter = listFormatCache.get(cacheKey);
+  if (!formatter) {
+    try {
+      formatter = new Intl.ListFormat(locale, { type, style });
+    } catch {
+      formatter = new Intl.ListFormat('en', { type, style });
+    }
+    listFormatCache.set(cacheKey, formatter);
+  }
+  return formatter.format(items);
 }
 
 function isIcuSyntaxChar(ch: string | undefined): boolean {
@@ -194,6 +358,7 @@ function evaluatePattern(
   template: string,
   locale: string,
   params: Record<string, IcuParamValue>,
+  formatOptions?: IcuFormatOptions,
   poundValue?: string,
 ): string {
   let out = '';
@@ -272,7 +437,14 @@ function evaluatePattern(
     if (kind === 'plural' || kind === 'selectordinal') {
       const { offset, cases } = parsePluralCases(rest);
       const raw = params[key];
-      const num = typeof raw === 'number' ? raw : Number(raw ?? 0);
+      if (raw === undefined) {
+        // Preserve `{key}` when parameter is omitted so legacy `.replace('{count}', ...)` callers work seamlessly.
+        const fallbackCase = cases['other'] ?? Object.values(cases)[0] ?? '';
+        out += evaluatePattern(fallbackCase, locale, params, formatOptions, `{${key}}`);
+        i = closeIdx + 1;
+        continue;
+      }
+      const num = typeof raw === 'number' ? raw : Number(raw);
       const exactKey = `=${num}`;
       const adjusted = Number.isFinite(num) ? num - offset : 0;
       const ruleType = kind === 'selectordinal' ? 'ordinal' : 'cardinal';
@@ -282,9 +454,9 @@ function evaluatePattern(
       const chosen =
         cases[exactKey] ?? cases[category] ?? cases['other'] ?? '';
       const formattedNum = Number.isFinite(num)
-        ? formatNumber(locale, adjusted)
-        : String(raw ?? '');
-      out += evaluatePattern(chosen, locale, params, formattedNum);
+        ? formatNumber(locale, adjusted, undefined, params, formatOptions)
+        : String(raw);
+      out += evaluatePattern(chosen, locale, params, formatOptions, formattedNum);
       i = closeIdx + 1;
       continue;
     }
@@ -293,7 +465,7 @@ function evaluatePattern(
       const cases = parseIcuCases(rest);
       const rawKey = String(params[key] ?? '');
       const chosen = cases[rawKey] ?? cases['other'] ?? '';
-      out += evaluatePattern(chosen, locale, params, poundValue);
+      out += evaluatePattern(chosen, locale, params, formatOptions, poundValue);
       i = closeIdx + 1;
       continue;
     }
@@ -302,11 +474,27 @@ function evaluatePattern(
       const raw = params[key];
       if (raw === undefined) {
         out += `{${inner}}`;
-      } else if (typeof raw === 'boolean' || raw instanceof Date) {
+      } else if (typeof raw === 'boolean' || raw instanceof Date || Array.isArray(raw)) {
         out += String(raw);
       } else {
         const num = typeof raw === 'number' ? raw : Number(raw);
-        out += Number.isFinite(num) ? formatNumber(locale, num, rest) : String(raw);
+        out += Number.isFinite(num) ? formatNumber(locale, num, rest, params, formatOptions) : String(raw);
+      }
+      i = closeIdx + 1;
+      continue;
+    }
+
+    if (kind === 'currency') {
+      const raw = params[key];
+      if (raw === undefined) {
+        out += `{${inner}}`;
+      } else if (typeof raw === 'boolean' || raw instanceof Date || Array.isArray(raw)) {
+        out += String(raw);
+      } else {
+        const num = typeof raw === 'number' ? raw : Number(raw);
+        const currencyCode = rest.trim();
+        const style = currencyCode ? `currency/${currencyCode}` : 'currency';
+        out += Number.isFinite(num) ? formatNumber(locale, num, style, params, formatOptions) : String(raw);
       }
       i = closeIdx + 1;
       continue;
@@ -317,6 +505,24 @@ function evaluatePattern(
       out += raw === undefined
         ? `{${inner}}`
         : formatDateOrTime(locale, kind, raw, rest);
+      i = closeIdx + 1;
+      continue;
+    }
+
+    if (kind === 'relativeTime') {
+      const raw = params[key];
+      out += raw === undefined
+        ? `{${inner}}`
+        : formatRelativeTime(locale, raw, rest);
+      i = closeIdx + 1;
+      continue;
+    }
+
+    if (kind === 'list') {
+      const raw = params[key];
+      out += raw === undefined
+        ? `{${inner}}`
+        : formatList(locale, raw, rest);
       i = closeIdx + 1;
       continue;
     }
@@ -337,7 +543,8 @@ export function formatIcuMessage(
   template: string,
   locale: string,
   params?: Record<string, IcuParamValue>,
+  options?: IcuFormatOptions,
 ): string {
   if (!template.includes('{') && !template.includes('\'')) return template;
-  return evaluatePattern(template, locale, params ?? {});
+  return evaluatePattern(template, locale, params ?? {}, options);
 }

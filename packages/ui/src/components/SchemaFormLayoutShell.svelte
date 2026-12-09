@@ -24,6 +24,9 @@
     defaultColsNumber?: number | undefined;
     labelWidth?: number | string | undefined;
     loading?: boolean | undefined;
+    searchText?: string | undefined;
+    resetText?: string | undefined;
+    showResetButton?: boolean | undefined;
     optionRender?: false | Snippet | undefined;
     onQuerySubmit?: (() => void) | undefined;
     onQueryReset?: (() => void) | undefined;
@@ -32,6 +35,7 @@
     onLightFilterChange?: ((next: Record<string, unknown>) => void) | undefined;
     onLightFilterReset?: (() => void) | undefined;
     extra?: Snippet | undefined;
+    overlayFooter?: Snippet | undefined;
     children: Snippet;
   }
 
@@ -48,6 +52,9 @@
     defaultColsNumber,
     labelWidth,
     loading = false,
+    searchText,
+    resetText,
+    showResetButton,
     optionRender,
     onQuerySubmit,
     onQueryReset,
@@ -56,6 +63,7 @@
     onLightFilterChange,
     onLightFilterReset,
     extra,
+    overlayFooter,
     children,
   }: Props = $props();
 
@@ -74,11 +82,18 @@
     </Button>
   {/if}
   <Dialog.Root bind:open onOpenChange={setOpen}>
-    <Dialog.Content class="max-w-2xl max-h-[85vh] overflow-y-auto" data-svadmin-schema-layout="ModalForm">
-      <Dialog.Header>
+    <Dialog.Content class="flex flex-col max-w-2xl max-h-[85vh] overflow-hidden p-0 gap-0" data-svadmin-schema-layout="ModalForm">
+      <Dialog.Header class="px-6 py-4 border-b border-border/60 shrink-0">
         <Dialog.Title>{title}</Dialog.Title>
       </Dialog.Header>
-      {@render children()}
+      <div class="flex-1 overflow-y-auto px-6 py-4">
+        {@render children()}
+      </div>
+      {#if overlayFooter}
+        <Dialog.Footer class="px-6 py-3 border-t border-border/60 shrink-0 gap-2">
+          {@render overlayFooter()}
+        </Dialog.Footer>
+      {/if}
     </Dialog.Content>
   </Dialog.Root>
 {:else if layoutType === 'DrawerForm'}
@@ -89,11 +104,20 @@
       {triggerText}
     </Button>
   {/if}
-  <Sheet.Root bind:open onClose={() => setOpen(false)}>
-    <div class="space-y-4 p-4" data-svadmin-schema-layout="DrawerForm">
-      <Sheet.Title>{title}</Sheet.Title>
-      {@render children()}
-    </div>
+  <Sheet.Root bind:open onClose={() => setOpen(false)} class="sm:max-w-lg w-full p-0 overflow-hidden">
+    <Sheet.Content class="flex flex-col h-full gap-0 p-0" data-svadmin-schema-layout="DrawerForm">
+      <Sheet.Header class="px-6 py-4 border-b border-border/60 shrink-0">
+        <Sheet.Title>{title}</Sheet.Title>
+      </Sheet.Header>
+      <div class="flex-1 overflow-y-auto px-6 py-4">
+        {@render children()}
+      </div>
+      {#if overlayFooter}
+        <Sheet.Footer class="px-6 py-3 border-t border-border/60 flex flex-row items-center justify-end gap-2 bg-muted/20 shrink-0">
+          {@render overlayFooter()}
+        </Sheet.Footer>
+      {/if}
+    </Sheet.Content>
   </Sheet.Root>
 {:else if layoutType === 'QueryFilter'}
   <div data-svadmin-schema-layout="QueryFilter">
@@ -101,7 +125,7 @@
       {cols}
       {defaultCollapsed}
       bind:collapsed
-      {...definedOptions({ defaultColsNumber, labelWidth, optionRender, extra })}
+      {...definedOptions({ defaultColsNumber, labelWidth, searchText, resetText, showResetButton, optionRender, extra })}
       {loading}
       onsubmit={() => onQuerySubmit?.()}
       onreset={() => onQueryReset?.()}

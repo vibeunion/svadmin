@@ -1,8 +1,10 @@
 <script lang="ts">
-  import ChartTooltip from './ChartTooltip.svelte';
+  import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
   import ChartStatusState from './ChartStatusState.svelte';
   import ChartExportToolbar from './ChartExportToolbar.svelte';
   import ChartDataTable from './ChartDataTable.svelte';
+  import { getChartConfigResolver, resolveChartSeriesColor, type ChartConfig } from './chart-config.js';
+  import { observeChartRtl, type ChartDir } from './chart-core-helpers.js';
   import { observeChartWidth } from './chart-utils.js';
   import { chartMessages, formatChartNumberLocale } from './chart-i18n.js';
   import { timeDay, timeMonth, timeSunday } from './chart-scales.js';
@@ -14,11 +16,13 @@
 
   let {
     data = [],
+    config: configProp,
     weeks = 12,
     startDate,
     endDate,
     showEmptyDays = false,
     locale,
+    dir,
     showTooltip = true,
     showLegend = true,
     showExport = false,
@@ -26,15 +30,18 @@
     loading = false,
     error = null,
     emptyText,
+    onretry,
     onSelect,
     class: className = '',
   }: {
     data?: CalendarHeatmapDatum[];
+    config?: ChartConfig;
     weeks?: number;
     startDate?: string | Date;
     endDate?: string | Date;
     showEmptyDays?: boolean;
     locale?: string;
+    dir?: ChartDir;
     showTooltip?: boolean;
     showLegend?: boolean;
     showExport?: boolean;
@@ -42,20 +49,33 @@
     loading?: boolean;
     error?: string | boolean | Error | null;
     emptyText?: string;
+    onretry?: () => void;
     onSelect?: (datum: CalendarHeatmapDatum) => void;
     class?: string;
   } = $props();
 
+  const readContextConfig = getChartConfigResolver();
+  const config = $derived(configProp ?? readContextConfig());
   const msg = $derived(chartMessages(locale));
+  const primaryColor = $derived(resolveChartSeriesColor(config, 'value', 0));
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(0);
+  let isRtl = $state(false);
   let hoveredDatum = $state<CalendarHeatmapDatum | null>(null);
+  let pointerPos = $state<{ x: number; y: number }>({ x: 100, y: 20 });
 
   $effect(() => {
     if (!containerEl) return;
-    return observeChartWidth(containerEl, (nextWidth) => {
+    const stopWidth = observeChartWidth(containerEl, (nextWidth) => {
       measuredWidth = nextWidth;
     });
+    const stopRtl = observeChartRtl(containerEl, () => dir, (nextRtl) => {
+      isRtl = nextRtl;
+    });
+    return () => {
+      stopWidth();
+      stopRtl();
+    };
   });
 
   function parseCalendarDate(input: string | Date): Date | null {
@@ -166,19 +186,32 @@
   const exportRows = $derived(grid.filter((d) => !d.empty).map((d) => [d.date, d.value]));
 </script>
 
-<div bind:this={containerEl} class="relative w-full overflow-x-auto {className}" data-svadmin-component="CalendarHeatmapChart">
-  {#if loading || error}
-    <ChartStatusState {loading} {error} {locale} height={svgH} />
+<div bind:this={containerEl} class="relative w-full overflow-x-auto {className}" data-svadmin-component="CalendarHeatmapChart" data-rtl={isRtl ? 'true' : undefined} {dir}>
+  {#if loading || error || data.length === 0}
+    <ChartStatusState {loading} {error} empty={data.length === 0} {emptyText} {onretry} {locale} height={svgH} />
   {:else}
     {#if showExport && data.length > 0}
       <div class="mb-2 flex justify-end">
         <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
       </div>
     {/if}
-    <svg width={svgW} height={svgH} viewBox={`0 0 ${svgW} ${svgH}`} class="max-w-full" role="img" aria-label="Calendar heatmap chart">
+    <svg
+      width={svgW}
+      height={svgH}
+      viewBox={`0 0 ${svgW} ${svgH}`}
+      class="max-w-full"
+      role="img"
+      aria-label="Calendar heatmap chart"
+      onpointermove={(e) => {
+        if (!containerEl) return;
+        const rect = containerEl.getBoundingClientRect();
+        pointerPos = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }}
+    >
       {#each monthLabels as m (m.label + m.col)}
+        {@const visualCol = isRtl ? Math.max(0, cols - 1 - m.col) : m.col}
         <text
-          x={leftPad + m.col * (cell + gap)}
+          x={leftPad + visualCol * (cell + gap)}
           y={11}
           fill="var(--muted-foreground)"
           font-size="9"
@@ -188,42 +221,59 @@
         </text>
       {/each}
       {#each grid as d (`${d.date}-${d.col}-${d.row}`)}
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        {@const visualCol = isRtl ? Math.max(0, cols - 1 - d.col) : d.col}
         <rect
-          x={leftPad + d.col * (cell + gap)}
+          x={leftPad + visualCol * (cell + gap)}
           y={topPad + d.row * (cell + gap)}
           width={cell}
           height={cell}
           rx="2"
-          fill="var(--primary)"
+          fill={primaryColor}
           fill-opacity={d.opacity}
           stroke={hoveredDatum?.date === d.date ? 'var(--foreground)' : 'none'}
           stroke-width="1"
           data-date={d.date}
           data-col={d.col}
           data-row={d.row}
+          role="button"
+          tabindex="0"
+          aria-label={`${d.date}: ${d.value}`}
           class="cursor-pointer"
           onmouseenter={() => (hoveredDatum = d)}
           onmouseleave={() => (hoveredDatum = null)}
           onclick={() => onSelect?.(d)}
+          onkeydown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onSelect?.(d);
+            }
+          }}
         >
           <title>{d.date}: {d.value}</title>
         </rect>
       {/each}
     </svg>
-    {#if data.length === 0}
-      <p class="py-4 text-center text-sm text-muted-foreground" data-chart-empty>{emptyText ?? msg.empty}</p>
-    {/if}
     {#if showTooltip && hoveredDatum}
-      <div class="pointer-events-none absolute top-1 right-1 z-10">
-        <ChartTooltip title={hoveredDatum.date} value={formatChartNumberLocale(hoveredDatum.value, locale)} color="var(--primary)" />
-      </div>
+      <ChartInteractiveOverlay
+        visible
+        x={pointerPos.x}
+        y={pointerPos.y}
+        containerWidth={svgW}
+        containerHeight={svgH}
+        rtl={isRtl}
+        {config}
+        title={hoveredDatum.date}
+        items={[
+          { name: msg.value, dataKey: 'value', value: formatChartNumberLocale(hoveredDatum.value, locale), color: primaryColor },
+        ]}
+        {locale}
+      />
     {/if}
     {#if showLegend && data.length > 0}
       <div class="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground" data-chart-legend>
         <span>{msg.less}</span>
         {#each [0.15, 0.35, 0.55, 0.8, 1] as level (level)}
-          <span class="h-2.5 w-2.5 rounded-sm bg-primary" style:opacity={level}></span>
+          <span class="h-2.5 w-2.5 rounded-sm" style:background-color={primaryColor} style:opacity={level}></span>
         {/each}
         <span>{msg.more}</span>
       </div>

@@ -1,6 +1,6 @@
 <script lang="ts" module>
   import type { Snippet } from 'svelte';
-  import type { GetPopupContainer } from './ConfigProvider.svelte';
+  import type { GetPopupContainer } from './component-config.js';
 
   export type TriggerAction = 'hover' | 'click' | 'focus' | 'contextMenu';
   export type TriggerPosition =
@@ -53,7 +53,7 @@
 
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
-  import { Portal } from 'bits-ui';
+  import PopupPortal from './ui/popup-portal.svelte';
   import {
     arrow,
     autoUpdate,
@@ -65,7 +65,7 @@
     type VirtualElement,
   } from '@floating-ui/dom';
   import { cn } from '../utils.js';
-  import { resolvePopupContainer, useComponentConfig } from './ConfigProvider.svelte';
+  import { hasComponentConfig, resolvePopupContainer, useComponentConfig } from './component-config.js';
 
   const POSITION_TO_PLACEMENT: Record<TriggerPosition, Placement> = {
     top: 'top',
@@ -111,7 +111,7 @@
     alignPoint = false,
     unmountOnExit = true,
     showArrow = false,
-    disabled = false,
+    disabled: disabledProp,
     clickOutsideToClose = true,
     escToClose = true,
     getPopupContainer,
@@ -124,6 +124,8 @@
   }: TriggerProps = $props();
 
   const config = useComponentConfig();
+  const configProvided = hasComponentConfig();
+  const disabled = $derived(disabledProp ?? config.componentDisabled);
   const uid = $props.id();
 
   let internalVisible = $state(false);
@@ -139,7 +141,9 @@
 
   const isOpen = $derived(!disabled && (popupVisible !== undefined ? popupVisible : internalVisible));
   const triggers = $derived<TriggerAction[]>(Array.isArray(trigger) ? trigger : [trigger]);
-  const effectiveZIndex = $derived(zIndexProp ?? config.zIndex ?? 1050);
+  const effectiveZIndex = $derived(
+    zIndexProp ?? (configProvided ? (Number.isFinite(config.zIndex) ? config.zIndex : 1000) + 50 : undefined),
+  );
 
   let triggerRef = $state<HTMLElement | null>(null);
   let popupRef = $state<HTMLElement | null>(null);
@@ -153,6 +157,7 @@
     top: 0,
     left: 0,
   });
+  let positioned = $state(false);
   let positionGen = 0;
 
   let enterTimer: ReturnType<typeof setTimeout> | null = null;
@@ -210,7 +215,10 @@
     const currentArrowEl = arrowRef;
     const currentPosition = position;
     const currentPoint = pointAnchor;
-    if (!isOpen || typeof window === 'undefined' || !triggerEl || !floatingEl) return;
+    if (!isOpen || typeof window === 'undefined' || !triggerEl || !floatingEl) {
+      positioned = false;
+      return;
+    }
 
     let active = true;
     const anchor: HTMLElement | VirtualElement =
@@ -255,6 +263,7 @@
         width: autoFitPopupWidth ? rect.width : undefined,
         minWidth: !autoFitPopupWidth && autoFitPopupMinWidth ? rect.width : undefined,
       };
+      positioned = true;
     };
 
     const stopAutoUpdate = autoUpdate(anchor, floatingEl, () => {
@@ -375,7 +384,13 @@
   onmouseenter={handleMouseEnter}
   onmouseleave={handleMouseLeave}
   onclick={handleClick}
-  onkeydown={(e) => { if (hasTrigger('click') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setOpen(!isOpen); } }}
+  onkeydown={(e) => {
+    if (!hasTrigger('click') || (e.key !== 'Enter' && e.key !== ' ')) return;
+    const target = e.target as HTMLElement | null;
+    if (target && target !== triggerRef && target.closest('input, textarea, select, button, a[href], [contenteditable="true"]')) return;
+    e.preventDefault();
+    setOpen(!isOpen);
+  }}
   oncontextmenu={handleContextMenu}
   onfocusin={handleFocusIn}
   onfocusout={handleFocusOut}
@@ -384,7 +399,7 @@
 </span>
 
 {#if popup && (isOpen || !unmountOnExit)}
-  <Portal to={portalTarget ?? 'body'}>
+  <PopupPortal anchor={triggerRef} {...(getPopupContainer && portalTarget ? { to: portalTarget } : {})}>
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       bind:this={popupRef}
@@ -402,7 +417,8 @@
       style:left={`${popupCoords.left}px`}
       style:width={popupCoords.width !== undefined ? `${popupCoords.width}px` : undefined}
       style:min-width={popupCoords.minWidth !== undefined ? `${popupCoords.minWidth}px` : undefined}
-      style:z-index={effectiveZIndex}
+      style:z-index={effectiveZIndex ?? 'var(--svadmin-z-index-popup, 1050)'}
+      style:visibility={isOpen && !positioned ? 'hidden' : undefined}
       onmouseenter={() => { if (hasTrigger('hover')) clearTimers(); }}
       onmouseleave={handleMouseLeave}
     >
@@ -417,7 +433,7 @@
       {/if}
       {@render popup()}
     </div>
-  </Portal>
+  </PopupPortal>
 {/if}
 
 <style>
@@ -442,7 +458,7 @@
     width: 8px;
     height: 8px;
     background: var(--popover);
-    border-inline-start: 1px solid var(--border);
+    border-left: 1px solid var(--border);
     border-top: 1px solid var(--border);
     transform: rotate(45deg);
     pointer-events: none;

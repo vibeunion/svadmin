@@ -1,3 +1,5 @@
+import { getContext, hasContext, setContext } from 'svelte';
+
 /**
  * 多标签工作区的状态适配器。
  *
@@ -737,4 +739,21 @@ export function createWorkspaceTabStateAdapter(
       return lastDraftDataIssue;
     },
   };
+}
+
+const WORKSPACE_TAB_STATE_ADAPTER_KEY = Symbol('svadmin-workspace-tab-state-adapter');
+
+export function provideWorkspaceTabStateAdapter(adapter: WorkspaceTabStateAdapter): WorkspaceTabStateAdapter {
+  setContext(WORKSPACE_TAB_STATE_ADAPTER_KEY, adapter);
+  return adapter;
+}
+
+export function useOptionalWorkspaceTabStateAdapter(): WorkspaceTabStateAdapter | undefined {
+  try {
+    return hasContext(WORKSPACE_TAB_STATE_ADAPTER_KEY)
+      ? getContext<WorkspaceTabStateAdapter>(WORKSPACE_TAB_STATE_ADAPTER_KEY)
+      : undefined;
+  } catch {
+    return undefined;
+  }
 }

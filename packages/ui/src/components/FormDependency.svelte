@@ -11,14 +11,22 @@
   import { untrack, type Snippet } from 'svelte';
 
   import { useOptionalFormValuesContext } from './form-values-context.js';
+  import {
+    getProFormPathValue,
+    normalizeProFormFieldName,
+    setProFormPathValue,
+    useOptionalProFormContext,
+    writeProFormValue,
+    type ProFormFieldName,
+  } from './pro-form/pro-form-context.svelte.js';
 
   export interface FormDependencyProps {
-    /** Field name or list of field names to observe */
-    name: string | string[];
+    /** Field name, nested NamePath, or list of NamePaths to observe */
+    name: ProFormFieldName | readonly ProFormFieldName[];
     /** Form values dictionary containing monitored field keys; falls back to AutoForm context when omitted. */
     values?: Record<string, unknown>;
     /** Field keys to automatically clear when watched dependencies change */
-    clearOnChange?: string[];
+    clearOnChange?: readonly ProFormFieldName[];
     /** Optional handler when clearOnChange triggers outside AutoForm context */
     onClearFields?: (keys: string[]) => void;
     /** 异步选项加载器：自动处理防抖、AbortSignal 与防竞态 */
@@ -43,13 +51,47 @@
   }: FormDependencyProps = $props();
 
   const formContext = useOptionalFormValuesContext();
-  const effectiveValues = $derived(values ?? formContext?.values ?? {});
+  const proFormContext = useOptionalProFormContext();
+  const effectiveValues = $derived(values ?? formContext?.values ?? proFormContext?.values ?? {});
+
+  function resolveNamePaths(
+    raw: ProFormFieldName | readonly ProFormFieldName[],
+    root: Record<string, unknown>,
+  ): ProFormFieldName[] {
+    if (!Array.isArray(raw)) return [raw as ProFormFieldName];
+    if (raw.length === 0) return [];
+    if (raw.some((item) => Array.isArray(item))) {
+      return [...(raw as readonly ProFormFieldName[])];
+    }
+    const flat = raw as readonly (string | number)[];
+    if (flat.some((item) => typeof item === 'number')) {
+      return [flat];
+    }
+    if (flat.length > 1) {
+      const first = String(flat[0] ?? '');
+      const second = String(flat[1] ?? '');
+      const firstVal = root[first];
+      if (
+        firstVal !== null
+        && typeof firstVal === 'object'
+        && !Object.prototype.hasOwnProperty.call(root, second)
+      ) {
+        return [flat];
+      }
+    }
+    return flat.map(String);
+  }
 
   let watched = $derived.by(() => {
-    const names = Array.isArray(name) ? name : [name];
-    const subset: Record<string, unknown> = {};
-    for (const key of names) {
-      subset[key] = effectiveValues[key];
+    const names = resolveNamePaths(name, effectiveValues);
+    let subset: Record<string, unknown> = {};
+    for (const entry of names) {
+      const val = getProFormPathValue(effectiveValues, entry);
+      if (Array.isArray(entry)) {
+        subset = setProFormPathValue(subset, entry, val);
+      } else {
+        subset[String(entry)] = val;
+      }
     }
     return subset;
   });
@@ -105,10 +147,17 @@
       untrack(() => {
         onDependencyChange?.(snapshot, prev);
         if (clearOnChange?.length) {
-          for (const key of clearOnChange) {
-            formContext?.setFieldValue?.(key, undefined);
+          const clearedKeys: string[] = [];
+          for (const target of clearOnChange) {
+            const normalized = normalizeProFormFieldName(target) ?? '';
+            if (normalized) clearedKeys.push(normalized);
+            if (proFormContext) {
+              writeProFormValue(proFormContext, target, undefined);
+            } else if (normalized) {
+              formContext?.setFieldValue?.(normalized, undefined);
+            }
           }
-          onClearFields?.(clearOnChange);
+          onClearFields?.(clearedKeys);
         }
       });
     }

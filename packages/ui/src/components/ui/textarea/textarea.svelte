@@ -4,9 +4,9 @@
 	import { CircleX } from "@lucide/svelte";
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import { textareaRecipe as uiTextarea } from "../../../recipes.js";
-	import { useComponentConfig, resolveControlSize, type ControlVariant } from "../../ConfigProvider.svelte";
+	import { hasComponentConfig, useComponentConfig, resolveControlSize, type ControlVariant } from "../../component-config.js";
 	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
-	import { listText } from "../../list-i18n.js";
+	import { componentText, resolveComponentLocale } from "../../component-messages.js";
 
 	type TextareaStatus = "success" | "error" | "loading" | "warning" | "normal";
 	type TextareaSize = "mini" | "small" | "compact" | "sm" | "default" | "large" | "lg";
@@ -50,11 +50,20 @@
 	}: Props = $props();
 
 	const i18n = useTranslation();
-	const formCtx = useOptionalDeclarativeFormContext();
-	const effectiveDisabled = $derived(disabled ?? formCtx?.disabled() ?? false);
-	const resolvedMaxLength = $derived(maxLength ?? (typeof htmlMaxLength === "number" ? htmlMaxLength : undefined));
-	const resolvedClearLabel = $derived(clearLabel ?? listText(i18n, "textarea.clear"));
 	const config = useComponentConfig();
+	const configActive = hasComponentConfig();
+	const formCtx = useOptionalDeclarativeFormContext();
+	const effectiveDisabled = $derived(disabled ?? formCtx?.disabled() ?? config.componentDisabled);
+	const resolvedMaxLength = $derived(maxLength ?? (typeof htmlMaxLength === "number" ? htmlMaxLength : undefined));
+	const effectiveLocale = $derived(
+		resolveComponentLocale({
+			configLocale: configActive ? config.locale : undefined,
+			i18nLocale: i18n.locale,
+		}),
+	);
+	const resolvedClearLabel = $derived(
+		clearLabel ?? componentText(i18n, effectiveLocale, "textarea.clear", config.localeMessages),
+	);
 	const variant = $derived(variantProp ?? config.componentDefaults['Input']?.variant ?? config.variant ?? 'outlined');
 	const size = $derived(
 		resolveControlSize(sizeProp ?? formCtx?.size(), config.componentDefaults['Input']?.size, config.componentSize, config.density),

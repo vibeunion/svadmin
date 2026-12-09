@@ -1,14 +1,16 @@
 <script lang="ts">
   import { captureAdminContext, type MenuItem } from '@svadmin/core';
+  import { useTranslation } from '@svadmin/core/i18n';
   import * as Collapsible from './ui/collapsible/index.js';
   import * as Tooltip from './ui/tooltip/index.js';
   import { Badge } from './ui/badge/index.js';
   import SidebarItem from './SidebarItem.svelte';
+  import type { MenuItemRenderSnippet, SubMenuItemRenderSnippet } from './admin-app-helpers.js';
+  import { resolveLocalizedText } from './layout-nav-helpers.svelte.js';
+  import { resolveIcon, type IconComponent } from '../icons.js';
   import {
-    LayoutDashboard, FileText, Users, Settings, Home,
-    ChevronDown, ChevronRight, Folder, ExternalLink, Repeat, ClipboardCheck, SlidersHorizontal, AlertTriangle,
-    Mail, Map as MapIcon, MessageSquare, Send, ShoppingBag, Star, Briefcase, Building2, Calendar, Bell, Clock, Tag, Trash2, Palette, Layout,
-    Download, ListTodo, TrendingUp, Sparkles, Images, Bot, Key, KeyRound, CreditCard, BookOpen, Wrench, Shield,
+    Settings,
+    ChevronDown, ChevronRight, ExternalLink,
     Circle,
   } from '@lucide/svelte';
 
@@ -20,6 +22,8 @@
     depth = 0,
     accordionOpen,
     onAccordionToggle,
+    menuItemRender,
+    subMenuItemRender,
   }: {
     item: MenuItem;
     currentPath: string;
@@ -27,58 +31,23 @@
     depth?: number;
     accordionOpen?: boolean | undefined;
     onAccordionToggle?: ((name: string, nextOpen: boolean) => void) | undefined;
+    menuItemRender?: MenuItemRenderSnippet | undefined;
+    subMenuItemRender?: SubMenuItemRenderSnippet | undefined;
   } = $props();
   const adminContext = captureAdminContext();
+  const i18n = useTranslation();
 
-  const iconMap: Record<string, typeof LayoutDashboard> = {
-    dashboard: LayoutDashboard,
-    posts: FileText,
-    file: FileText,
-    users: Users,
-    settings: Settings,
-    home: Home,
-    folder: Folder,
-    repeat: Repeat,
-    'clipboard-check': ClipboardCheck,
-    'sliders-horizontal': SlidersHorizontal,
-    'alert-triangle': AlertTriangle,
-    mail: Mail,
-    map: MapIcon,
-    'message-square': MessageSquare,
-    send: Send,
-    'shopping-bag': ShoppingBag,
-    star: Star,
-    briefcase: Briefcase,
-    building: Building2,
-    calendar: Calendar,
-    bell: Bell,
-    clock: Clock,
-    tag: Tag,
-    trash: Trash2,
-    palette: Palette,
-    layout: Layout,
-    download: Download,
-    'list-todo': ListTodo,
-    'trending-up': TrendingUp,
-    sparkles: Sparkles,
-    images: Images,
-    bot: Bot,
-    key: Key,
-    'key-round': KeyRound,
-    'credit-card': CreditCard,
-    'book-open': BookOpen,
-    wrench: Wrench,
-    shield: Shield,
-  };
-
-  function getIcon(name?: unknown): typeof LayoutDashboard {
-    if (!name) return depth === 0 ? Settings : Circle;
-    if (typeof name !== 'string') return name as typeof LayoutDashboard;
-    return iconMap[name] ?? Settings;
+  function getIcon(name?: unknown): IconComponent {
+    const fallback = (depth === 0 ? Settings : Circle) as IconComponent;
+    if (!name) return fallback;
+    if (typeof name !== 'string') return name as IconComponent;
+    return resolveIcon(name, Settings as IconComponent) ?? (Settings as IconComponent);
   }
 
   function getLabel(mi: MenuItem): string {
-    return mi.label ?? mi.name;
+    if (mi.label !== undefined) return mi.label;
+    const translated = i18n.t(`menu.${mi.name}`);
+    return translated && translated !== `menu.${mi.name}` ? translated : mi.name;
   }
 
   function isActive(itemHref: string | undefined): boolean {
@@ -141,6 +110,7 @@
   const Icon = $derived(getIcon(item.icon));
   const label = $derived(getLabel(item));
   const soon = $derived(Boolean((item.meta as { soon?: boolean } | undefined)?.soon));
+  const soonLabel = $derived(resolveLocalizedText(i18n, 'menu.soon', 'Soon', '即将推出'));
 
   const isTopLevel = $derived(depth === 0);
   const indentPx = $derived(isTopLevel ? 10 : 10 + depth * 16);
@@ -226,11 +196,15 @@
           {childActive
             ? 'text-sidebar-foreground'
             : 'text-sidebar-foreground/70 hover:text-sidebar-foreground'}"
-          style="padding-left: {indentPx}px; padding-right: 10px"
+          style="padding-inline-start: {indentPx}px; padding-inline-end: 10px"
         >
           <span class="flex items-center gap-2.5 min-w-0">
-            <Icon class="h-[18px] w-[18px] flex-shrink-0 {childActive ? 'text-primary' : 'text-sidebar-foreground/50'}" />
-            <span class="truncate">{label}</span>
+            {#if subMenuItemRender}
+              {@render subMenuItemRender({ item, isActive: active || childActive, collapsed })}
+            {:else}
+              <Icon class="h-[18px] w-[18px] flex-shrink-0 {childActive ? 'text-primary' : 'text-sidebar-foreground/50'}" />
+              <span class="truncate">{label}</span>
+            {/if}
           </span>
           <span class="flex items-center gap-1.5 shrink-0">
             {#if item.badge !== undefined}
@@ -244,7 +218,7 @@
             <div class="absolute start-[19px] top-0 bottom-0 w-px bg-border/60"></div>
             <div class="space-y-[1px]">
               {#each item.children as child, _i (_i)}
-                <SidebarItem item={child} {currentPath} {collapsed} depth={depth + 1} />
+                <SidebarItem item={child} {currentPath} {collapsed} depth={depth + 1} {menuItemRender} {subMenuItemRender} />
               {/each}
             </div>
           </div>
@@ -259,18 +233,22 @@
         {childActive
           ? 'text-primary font-medium'
           : 'text-sidebar-foreground/65 hover:text-sidebar-foreground'}"
-        style="padding-left: {indentPx}px; padding-right: 10px"
+        style="padding-inline-start: {indentPx}px; padding-inline-end: 10px"
       >
         <span class="flex items-center gap-2.5 min-w-0">
-          <Circle class="h-[5px] w-[5px] flex-shrink-0 {childActive ? 'fill-primary text-primary' : 'fill-sidebar-foreground/30 text-sidebar-foreground/30'}" />
-          <span class="truncate">{label}</span>
+          {#if subMenuItemRender}
+            {@render subMenuItemRender({ item, isActive: active || childActive, collapsed })}
+          {:else}
+            <Circle class="h-[5px] w-[5px] flex-shrink-0 {childActive ? 'fill-primary text-primary' : 'fill-sidebar-foreground/30 text-sidebar-foreground/30'}" />
+            <span class="truncate">{label}</span>
+          {/if}
         </span>
         <ChevronDown class="h-3 w-3 shrink-0 text-sidebar-foreground/35 transition-transform duration-200 {isOpen ? 'rotate-180' : ''}" />
       </Collapsible.Trigger>
       <Collapsible.Content>
         <div class="space-y-[1px] mt-[1px]">
           {#each item.children as child, _i (_i)}
-            <SidebarItem item={child} {currentPath} {collapsed} depth={depth + 1} />
+            <SidebarItem item={child} {currentPath} {collapsed} depth={depth + 1} {menuItemRender} {subMenuItemRender} />
           {/each}
         </div>
       </Collapsible.Content>
@@ -306,7 +284,11 @@
         }
       }}
     >
-      <Icon class="h-[18px] w-[18px] flex-shrink-0" />
+      {#if subMenuItemRender}
+        {@render subMenuItemRender({ item, isActive: active || childActive, collapsed })}
+      {:else}
+        <Icon class="h-[18px] w-[18px] flex-shrink-0" />
+      {/if}
     </button>
     {#if flyoutOpen}
       <div
@@ -337,7 +319,11 @@
             ? 'sidebar-menu-item-active bg-sidebar-accent text-primary'
             : 'text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground'}"
         >
-          <Icon class="h-[18px] w-[18px] flex-shrink-0" />
+          {#if menuItemRender}
+            {@render menuItemRender({ item, isActive: active, collapsed })}
+          {:else}
+            <Icon class="h-[18px] w-[18px] flex-shrink-0" />
+          {/if}
         </a>
       {/snippet}
     </Tooltip.Trigger>
@@ -357,14 +343,18 @@
       {active
         ? 'sidebar-menu-item-active text-primary bg-sidebar-accent'
         : 'text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/50'}"
-      style="padding-left: {indentPx}px; padding-right: 10px"
+      style="padding-inline-start: {indentPx}px; padding-inline-end: 10px"
     >
-      <Icon class="h-[18px] w-[18px] flex-shrink-0 {active ? 'text-primary' : 'text-sidebar-foreground/50'}" />
-      <span class="flex-1 truncate">{label}</span>
+      {#if menuItemRender}
+        {@render menuItemRender({ item, isActive: active, collapsed })}
+      {:else}
+        <Icon class="h-[18px] w-[18px] flex-shrink-0 {active ? 'text-primary' : 'text-sidebar-foreground/50'}" />
+        <span class="flex-1 truncate">{label}</span>
+      {/if}
       {#if item.badge !== undefined}
         <Badge variant={item.badgeVariant ?? 'secondary'} class="h-[18px] px-1.5 text-[10px] font-medium">{item.badge}</Badge>
       {:else if soon}
-        <Badge variant="secondary" class="h-[18px] px-1.5 text-[10px] font-medium">Soon</Badge>
+        <Badge variant="secondary" class="h-[18px] px-1.5 text-[10px] font-medium">{soonLabel}</Badge>
       {/if}
       {#if isExternal}
         <ExternalLink class="h-3 w-3 opacity-40" />
@@ -381,14 +371,18 @@
       {active
         ? 'sidebar-menu-item-active text-primary font-medium'
         : 'text-sidebar-foreground/65 hover:text-sidebar-foreground'}"
-      style="padding-left: {indentPx}px; padding-right: 10px"
+      style="padding-inline-start: {indentPx}px; padding-inline-end: 10px"
     >
-      <Circle class="h-[5px] w-[5px] flex-shrink-0 {active ? 'fill-primary text-primary' : 'fill-sidebar-foreground/30 text-sidebar-foreground/30'}" />
-      <span class="flex-1 truncate">{label}</span>
+      {#if menuItemRender}
+        {@render menuItemRender({ item, isActive: active, collapsed })}
+      {:else}
+        <Circle class="h-[5px] w-[5px] flex-shrink-0 {active ? 'fill-primary text-primary' : 'fill-sidebar-foreground/30 text-sidebar-foreground/30'}" />
+        <span class="flex-1 truncate">{label}</span>
+      {/if}
       {#if item.badge !== undefined}
         <Badge variant={item.badgeVariant ?? 'secondary'} class="h-[18px] px-1.5 text-[10px] font-medium">{item.badge}</Badge>
       {:else if soon}
-        <Badge variant="secondary" class="h-[18px] px-1.5 text-[10px] font-medium">Soon</Badge>
+        <Badge variant="secondary" class="h-[18px] px-1.5 text-[10px] font-medium">{soonLabel}</Badge>
       {/if}
       {#if isExternal}
         <ExternalLink class="h-3 w-3 opacity-40" />

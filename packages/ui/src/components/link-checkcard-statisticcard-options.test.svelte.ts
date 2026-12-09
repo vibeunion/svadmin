@@ -63,6 +63,6 @@ describe('Link, CheckCard, and StatisticCard option parity', () => {
       loading: false,
     });
     expect(container.querySelector('[aria-busy="true"]')).toBeNull();
-    expect(container.textContent).toContain('48200');
+    expect(container.textContent).toContain('48,200');
   });
 });

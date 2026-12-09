@@ -30,7 +30,7 @@ export type { IconComponent, IconMissHandler, IconRegistry, IconSource, IconSour
 export { default as AdminApp, type AdminPageRoute } from './components/AdminApp.svelte';
 
 // Admin components
-export { default as AutoTable } from './components/AutoTable.svelte';
+export { default as AutoTable, default as ProTable } from './components/AutoTable.svelte';
 export type { AutoTableProps } from './components/auto-table-types.js';
 export type {
   AutoTableColumnGroup,
@@ -204,9 +204,9 @@ export { default as VersionDiffViewer } from './components/VersionDiffViewer.sve
 export type { DetailWorkspaceSectionsConfig, DetailWorkspaceSection, DetailWorkspaceProvider, DetailWorkspaceScope, DetailWorkspaceVersionData } from './components/detail-workspace.js';
 export { default as VirtualTable } from './components/VirtualTable.svelte';
 export type { VirtualTableColumn } from './components/VirtualTable.svelte';
-export { default as EditableTable } from './components/EditableTable.svelte';
+export { default as EditableTable, default as EditableProTable } from './components/EditableTable.svelte';
 export type { EditableTableColumn, EditableTableEditor, EditableRecordCreatorProps } from './components/EditableTable.svelte';
-export { default as DraggableRowTable } from './components/DraggableRowTable.svelte';
+export { default as DraggableRowTable, default as DragSortTable } from './components/DraggableRowTable.svelte';
 export type { DraggableTableColumn } from './components/DraggableRowTable.svelte';
 export { default as SplitPaneLayout, default as Split } from './components/SplitPaneLayout.svelte';
 export { default as MasterDetailView } from './components/MasterDetailView.svelte';
@@ -356,7 +356,8 @@ export { Badge } from './components/ui/badge/index.js';
 export { default as Tag } from './components/Tag.svelte';
 export { Separator } from './components/ui/separator/index.js';
 export { default as Link } from './components/Link.svelte';
-export { default as Title, default as Typography } from './components/Typography.svelte';
+export { default as Title } from './components/Typography.svelte';
+export { Typography } from './components/typography-compound.js';
 export type { TitleLevel } from './components/Typography.svelte';
 export { default as Text } from './components/Text.svelte';
 export { default as TypographyEllipsis } from './components/TypographyEllipsis.svelte';
@@ -373,8 +374,8 @@ export type { ListItem as ListItemRecord, ProListProps } from './components/Item
 export { default as Tree } from './components/Tree.svelte';
 export type { TreeNode, TreeCheckInfo, TreeDragInfo } from './components/Tree.svelte';
 export { Avatar, type AvatarShape } from './components/ui/avatar/index.js';
+export { Skeleton } from './components/skeleton-compound.js';
 export {
-  Skeleton,
   Avatar as SkeletonAvatarPart,
   Button as SkeletonButtonPart,
   Input as SkeletonInputPart,
@@ -395,11 +396,10 @@ export {
   type SkeletonFormProps,
 } from './components/ui/skeleton/index.js';
 export * as Sheet from './components/ui/sheet/index.js';
-export * as Drawer from './components/ui/sheet/index.js';
+export { Drawer } from './components/drawer-compound.js';
 export * as Alert from './components/ui/alert/index.js';
 export * as Card from './components/ui/card/index.js';
 export * as Dialog from './components/ui/dialog/index.js';
-export * as Modal from './components/ui/dialog/index.js';
 export * as Table from './components/ui/table/index.js';
 export * as Tabs from './components/ui/tabs/index.js';
 export * as Tooltip from './components/ui/tooltip/index.js';
@@ -435,10 +435,15 @@ export { default as Tour, default as TourGuide } from './components/Tour.svelte'
 export type { TourStep, TourStep as TourGuideStep } from './components/Tour.svelte';
 export { default as Menu } from './components/Menu.svelte';
 export type { MenuEntry } from './components/Menu.svelte';
-export { default as ConfigProvider, useComponentConfig, hasComponentConfig, resolvePopupContainer } from './components/ConfigProvider.svelte';
-export type { ComponentConfig, ComponentPropDefaults, ControlVariant, EmptyStateDefaults, PaginationDefaults, GetPopupContainer } from './components/ConfigProvider.svelte';
+export { default as ConfigProvider } from './components/ConfigProvider.svelte';
+export { useComponentConfig, hasComponentConfig, resolvePopupContainer, useRenderEmpty, useEffectGlobalNotice } from './components/component-config.js';
+export type { ComponentConfig, ComponentPropDefaults, ControlVariant, EmptyStateDefaults, PaginationDefaults, GetPopupContainer } from './components/component-config.js';
 export type { CustomRouteAccessConfig } from './components/custom-route-access.js';
 export { toast, toast as message, toast as Message } from '@svadmin/core';
+import { toast as _svadminToast } from '@svadmin/core';
+export function useMessage() {
+  return _svadminToast;
+}
 
 // Utils
 export { cn } from './utils';
@@ -534,8 +539,7 @@ export type { SecurityEvent } from './components/content/SecurityEventTable.svel
 export { default as MemberList } from './components/content/MemberList.svelte';
 export type { MemberSummary } from './components/content/MemberList.svelte';
 export { default as ImportDropzone } from './components/content/ImportDropzone.svelte';
-export { default as FileUpload } from './components/FileUpload.svelte';
-export { default as Upload } from './components/FileUpload.svelte';
+export { FileUpload, Upload } from './components/FileUpload.js';
 export type { UploadItem, UploadItemStatus, UploadSession } from './components/FileUpload.svelte';
 export { default as NetworkUserCard } from './components/content/NetworkUserCard.svelte';
 export type { NetworkUser, NetworkMetric } from './components/content/NetworkUserCard.svelte';
@@ -662,8 +666,8 @@ export { default as CommentThread, default as Comment } from './components/Comme
 export type { CommentItem } from './components/CommentThread.svelte';
 export * from './components/templates/index.js';
 
-export { default as FloatButton } from './components/FloatButton.svelte';
-export { default as Steps } from './components/Steps.svelte';
+export { FloatButton } from './components/float-button-compound.js';
+export { Steps } from './components/steps-compound.js';
 export type { StepItem } from './components/Steps.svelte';
 
 // Enterprise page, form, description, and workflow components
@@ -749,7 +753,7 @@ export { default as TableToolbar, default as SearchTableToolbar, type TableToolb
 export { default as DigitRangeInput, type DigitRangeValue } from './components/DigitRangeInput.svelte';
 export { default as DigitRangeField } from './components/fields/DigitRangeField.svelte';
 export { default as OverflowList } from './components/OverflowList.svelte';
-export { default as CheckCardGroup, type CheckCardGroupProps, type CheckCardOption } from './components/CheckCardGroup.svelte';
+export { default as CheckCardGroup, type CheckCardGroupProps, type CheckCardOption, type CheckCardGroupBreakpoints } from './components/CheckCardGroup.svelte';
 export { default as StatisticCardGroup, type StatisticCardGroupProps } from './components/StatisticCardGroup.svelte';
 export { default as Splitter } from './components/Splitter.svelte';
 export { default as SplitterPanel } from './components/SplitterPanel.svelte';

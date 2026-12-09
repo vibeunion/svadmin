@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import type { Column, ColumnDef, Header, HeaderGroup, Row, SortingState, Table, TableFeatures } from '@tanstack/table-core';
+  import { untrack } from 'svelte';
+  import type { Column, Header, HeaderGroup, Row, SortingState, Table, TableFeatures } from '@tanstack/table-core';
   import {
     column_getCanResize,
     column_getCanSort,
@@ -36,17 +37,19 @@
   import type { AutoTableSummaryColumn, computeVirtualWindow } from './auto-table-request.js';
   import {
     columnStickyStyle,
+    copyTableRecordForKey,
     headerColumnStyle,
+    resolveRowId,
     stickyEdgeAttr,
     stickySide,
   } from './auto-table-helpers.js';
-  import { copyTableRecord, type TableRecord } from './table-contract.js';
+  import { table_getAllLeafColumns } from '@tanstack/table-core/static-functions';
+  import type { TableRecord } from './table-contract.js';
 
   interface Props {
     desktopTableEl?: HTMLElement | undefined;
     tbl: Table<TableFeatures, TableRecord>;
     headerGroups: HeaderGroup<TableFeatures, TableRecord>[];
-    columns: ColumnDef<TableFeatures, TableRecord, unknown>[];
     displayTableRows: Row<TableFeatures, TableRecord>[];
     pageRecordsData: readonly TableRecord[];
     total: number;
@@ -84,6 +87,7 @@
     activeFilters: Filter[];
     draggableRows: boolean;
     dragSortKey?: string | undefined;
+    dragSortHandlerRender?: Snippet<[{ rowData: Record<string, unknown>; index: number; id: string | number }]> | undefined;
     cellSpanMatrix: ReturnType<typeof computeCellSpanMatrix>;
     treeMetaMap: Map<string, { depth: number; hasChildren: boolean }> | null;
     expandedTreeKeys: Set<string>;
@@ -118,6 +122,7 @@
     onClearHeaderFilter: (fieldKey: string) => void;
     onReorderVisibleRow: (fromIndex: number, toIndex: number) => Promise<void>;
     onVirtualScrollTopChange: (scrollTop: number) => void;
+    onMeasureVirtualRow?: ((rowId: string, expanded: boolean, height: number) => void) | undefined;
     onOpenDetail: (id: string | number) => void;
     onEditRecord: (id: string | number) => void;
     onConfirmDelete: (id: string | number) => void;
@@ -127,7 +132,6 @@
     desktopTableEl = $bindable(undefined),
     tbl,
     headerGroups,
-    columns,
     displayTableRows,
     pageRecordsData,
     total,
@@ -165,6 +169,7 @@
     activeFilters,
     draggableRows,
     dragSortKey,
+    dragSortHandlerRender,
     cellSpanMatrix,
     treeMetaMap,
     expandedTreeKeys,
@@ -199,6 +204,7 @@
     onClearHeaderFilter,
     onReorderVisibleRow,
     onVirtualScrollTopChange,
+    onMeasureVirtualRow,
     onOpenDetail,
     onEditRecord,
     onConfirmDelete,
@@ -206,6 +212,44 @@
 
   const i18n = useTranslation();
   let draggedRowIndex = $state<number | null>(null);
+  let dragOverRowIndex = $state<number | null>(null);
+  let dragDropPosition = $state<'before' | 'after' | null>(null);
+
+  function clearDragState(): void {
+    draggedRowIndex = null;
+    dragOverRowIndex = null;
+    dragDropPosition = null;
+  }
+
+  function computeDropPos(event: DragEvent, rowIndex: number): 'before' | 'after' {
+    if (event.currentTarget instanceof HTMLElement && event.clientY > 0) {
+      const rect = event.currentTarget.getBoundingClientRect();
+      if (rect.height > 0) {
+        return event.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
+      }
+    }
+    return draggedRowIndex !== null && rowIndex < draggedRowIndex ? 'before' : 'after';
+  }
+
+  $effect(() => {
+    if (!virtual || !desktopTableEl || !onMeasureVirtualRow) return;
+    void virtualWindow?.visibleRows;
+    const rows = desktopTableEl.querySelectorAll<HTMLTableRowElement>('tr[data-svadmin-table-row][data-virtual-row-id]');
+    untrack(() => {
+      for (const tr of rows) {
+        const rId = tr.dataset['virtualRowId'];
+        if (!rId) continue;
+        const mainH = tr.getBoundingClientRect().height;
+        const nextEl = tr.nextElementSibling as HTMLElement | null;
+        const hasExpanded = nextEl?.dataset['expandedFor'] === rId;
+        const expH = hasExpanded ? nextEl.getBoundingClientRect().height : 0;
+        const totalH = mainH + expH;
+        if (totalH > 0) {
+          onMeasureVirtualRow(rId, hasExpanded, Math.round(totalH));
+        }
+      }
+    });
+  });
 </script>
 
 <!-- Desktop Table (hidden on mobile) -->
@@ -218,10 +262,14 @@
   data-scroll-start={scrollStartEdge ? 'true' : undefined}
   data-scroll-end={scrollEndEdge ? 'true' : undefined}
   data-svadmin-virtual={virtual ? 'true' : undefined}
-  style={virtual ? `max-height:${virtualViewportHeight}px;overflow-y:auto;` : undefined}
-  onscroll={(event: Event) => { if (virtual) onVirtualScrollTopChange((event.currentTarget as HTMLElement).scrollTop); }}
 >
-  <TableUI.Root density={currentDensity}>
+  <TableUI.Root
+    density={currentDensity}
+    containerStyle={virtual || stickyHeader ? `max-height:${virtualViewportHeight}px;overflow:auto;` : undefined}
+    oncontainerscroll={(event: Event) => {
+      if (virtual) onVirtualScrollTopChange((event.currentTarget as HTMLElement).scrollTop);
+    }}
+  >
     <TableUI.Header
       data-svadmin-table-head
       class={stickyHeader ? 'sticky top-0 z-20 bg-muted shadow-2xs' : undefined}
@@ -247,8 +295,9 @@
                 data-sticky-edge={stickyEdge}
                 class={cn(
                   'border-b border-border bg-muted font-medium tracking-normal text-foreground hover:bg-muted',
+                  sticky ? 'z-30' : stickyHeader ? 'z-20' : '',
                   headField?.align === 'center' && 'text-center',
-                  headField?.align === 'right' && 'text-right',
+                  headField?.align === 'right' && 'text-end',
                   !sticky && resizableColumns ? 'relative' : '',
                   dragProps.class,
                 )}
@@ -327,7 +376,7 @@
                   rowspan={headRowSpan}
                   {sticky}
                   data-sticky-edge={stickyEdge}
-                  class={cn('border-b border-border bg-muted/25 font-medium tracking-normal text-muted-foreground', isGroupHeader ? 'text-center border-x border-border/50' : '', !sticky && resizableColumns && !isGroupHeader ? 'relative' : '')}
+                  class={cn('border-b border-border bg-muted/25 font-medium tracking-normal text-muted-foreground', sticky ? 'z-30' : stickyHeader ? 'z-20' : '', isGroupHeader ? 'text-center border-x border-border/50' : '', !sticky && resizableColumns && !isGroupHeader ? 'relative' : '')}
                   style={isGroupHeader ? undefined : headerColumnStyle(header, resizableColumns)}
                 >
                   {#if isGroupHeader}
@@ -396,33 +445,63 @@
       {/if}
       {#each (virtualWindow ? virtualWindow.visibleRows : displayTableRows) as row, localIndex (row.id)}
         {@const rowIndex = virtualWindow ? virtualWindow.startIndex + localIndex : localIndex}
-        {@const record = copyTableRecord(row.original)}
-        {@const id = row.original.id}
+        {@const record = copyTableRecordForKey(row.original, primaryKey)}
+        {@const id = resolveRowId(row.original, primaryKey)}
         {@const rowCanSelect = isRowSelectableRecord(row.original)}
         {@const disabledTip = rowDisabledTooltip(row.original)}
         {@const visibleCells = row_getVisibleCells(row).filter((cell) => isColumnVisible(cell.column.id))}
+        {@const isRowDragging = draggableRows && draggedRowIndex === rowIndex}
+        {@const rowDropPos = draggableRows && dragOverRowIndex === rowIndex ? dragDropPosition : null}
         <ContextMenu.Root>
           <ContextMenu.Trigger>
             {#snippet child({ props })}
               <TableUI.Row
                 {...props}
-                draggable={draggableRows ? true : undefined}
-                ondragstart={() => { if (draggableRows) draggedRowIndex = rowIndex; }}
-                ondragover={(event: DragEvent) => { if (draggableRows) event.preventDefault(); }}
+                ondragstart={(event: DragEvent) => {
+                  if (!draggableRows) return;
+                  const targetEl = event.target instanceof Element ? event.target : null;
+                  const fromHandle = Boolean(targetEl?.closest('[data-svadmin-row-drag-handle]'));
+                  if (fromHandle || event.target === event.currentTarget) {
+                    draggedRowIndex = rowIndex;
+                    event.dataTransfer?.setData('text/plain', String(id));
+                  } else {
+                    event.preventDefault();
+                  }
+                }}
+                ondragover={(event: DragEvent) => {
+                  if (!draggableRows || draggedRowIndex === null || draggedRowIndex === rowIndex) return;
+                  event.preventDefault();
+                  dragOverRowIndex = rowIndex;
+                  dragDropPosition = computeDropPos(event, rowIndex);
+                }}
+                ondragleave={() => {
+                  if (dragOverRowIndex === rowIndex) {
+                    dragOverRowIndex = null;
+                    dragDropPosition = null;
+                  }
+                }}
                 ondrop={(event: DragEvent) => {
                   if (draggableRows && draggedRowIndex !== null) {
                     event.preventDefault();
-                    void onReorderVisibleRow(draggedRowIndex, rowIndex);
-                    draggedRowIndex = null;
+                    const fromIdx = draggedRowIndex;
+                    clearDragState();
+                    void onReorderVisibleRow(fromIdx, rowIndex);
                   }
                 }}
+                ondragend={clearDragState}
                 class={cn(
                   'transition-colors border-b border-border',
                   rowIsSelected(row.id) ? 'bg-primary/5' : 'hover:bg-muted/40',
+                  isRowDragging ? 'opacity-40 bg-muted/50' : '',
+                  rowDropPos === 'before' ? 'border-t-2 border-t-primary bg-primary/5' : '',
+                  rowDropPos === 'after' ? 'border-b-2 border-b-primary bg-primary/5' : '',
                   onRowClick || onRowDoubleClick ? 'cursor-pointer' : '',
                   rowClassName?.(row.original, rowIndex),
                 )}
                 data-svadmin-table-row
+                data-virtual-row-id={virtual ? row.id : undefined}
+                data-dragging={isRowDragging ? 'true' : undefined}
+                data-drop-position={rowDropPos ?? undefined}
                 data-state={rowIsSelected(row.id) ? 'selected' : undefined}
                 data-row-id={id}
                 onclick={(event: MouseEvent) => { if (onRowClick && !isInteractiveRowTarget(event.target)) onRowClick(row.original, rowIndex, event); }}
@@ -465,27 +544,38 @@
                       data-svadmin-field={cell.column.id}
                       {sticky}
                       data-sticky-edge={stickyEdge}
+                      class={sticky ? 'z-10' : undefined}
                       rowspan={span && span.rowSpan > 1 ? span.rowSpan : undefined}
                       colspan={span && span.colSpan > 1 ? span.colSpan : undefined}
                       style={columnStickyStyle(cell.column, resizableColumns ? column_getSize(cell.column) : undefined)}
                     >
                       {@const treeMeta = cell.column.id === firstDataColumnId && treeMetaMap ? treeMetaMap.get(String(id)) : undefined}
-                      {@const isDragHandleCol = draggableRows && (dragSortKey ? cell.column.id === dragSortKey : _i === 0)}
+                      {@const isDragHandleCol = draggableRows && (dragSortKey ? cell.column.id === dragSortKey : cell.column.id === (firstDataColumnId ?? visibleCells[0]?.column.id))}
                       {#if isDragHandleCol || treeMeta}
                         <div class="flex items-center gap-1.5" style={treeMeta ? `padding-inline-start:${treeMeta.depth * 18}px` : undefined}>
                           {#if isDragHandleCol}
                             <button
                               type="button"
+                              draggable={true}
                               class="inline-flex h-6 w-5 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground hover:text-foreground"
                               data-svadmin-row-drag-handle={String(id)}
                               data-drag-sort-key={dragSortKey}
                               aria-label={`Reorder row ${String(id)}`}
+                              ondragstart={(e: DragEvent) => {
+                                draggedRowIndex = rowIndex;
+                                e.dataTransfer?.setData('text/plain', String(id));
+                              }}
+                              ondragend={clearDragState}
                               onkeydown={(e) => {
                                 if (e.altKey && e.key === 'ArrowUp') { e.preventDefault(); void onReorderVisibleRow(rowIndex, rowIndex - 1); }
                                 else if (e.altKey && e.key === 'ArrowDown') { e.preventDefault(); void onReorderVisibleRow(rowIndex, rowIndex + 1); }
                               }}
                             >
-                              <GripVertical class="h-3.5 w-3.5" aria-hidden="true" />
+                              {#if dragSortHandlerRender}
+                                {@render dragSortHandlerRender({ rowData: record, index: rowIndex, id })}
+                              {:else}
+                                <GripVertical class="h-3.5 w-3.5" aria-hidden="true" />
+                              {/if}
                             </button>
                           {/if}
                           {#if treeMeta?.hasChildren}
@@ -525,7 +615,7 @@
           />
         </ContextMenu.Root>
         {#if expandedRowRender && rowIsExpanded(row.id)}
-          <TableUI.Row class="bg-muted/10 border-b border-border/10 transition-all">
+          <TableUI.Row data-expanded-for={row.id} class="bg-muted/10 border-b border-border/10 transition-all">
             <TableUI.Cell colspan={visibleCells.length}>
               {@render expandedRowRender({ record })}
             </TableUI.Cell>
@@ -533,7 +623,7 @@
         {/if}
       {:else}
         <TableUI.Row>
-          <TableUI.Cell colspan={columns.length} class="h-48 text-center">
+          <TableUI.Cell colspan={Math.max(1, visibleLeafColumnIds.length)} class="h-48 text-center">
             {#if emptyState}
               {@render emptyState()}
             {:else}
@@ -550,14 +640,24 @@
     </TableUI.Body>
     {#if summary}
       <TableUI.Footer class="bg-muted/30 font-medium">
-        {@render summary({ data: pageRecordsData.map(copyTableRecord), total, visibleColumnsCount: columns.filter((c) => c.id != null && isColumnVisible(c.id)).length })}
+        {@render summary({ data: pageRecordsData.map((r) => copyTableRecordForKey(r, primaryKey)), total, visibleColumnsCount: visibleLeafColumnIds.length })}
       </TableUI.Footer>
     {:else if summaryColumns && summaryColumns.length > 0}
       <AutoTableSummaryRow
         columnIds={visibleLeafColumnIds}
+        leafColumns={table_getAllLeafColumns(tbl).filter((col) => isColumnVisible(col.id))}
+        {stickyEdgeIds}
+        {resizableColumns}
+        hasColumnGroups={Boolean(columnGroups?.length)}
         {summaryColumns}
-        rows={pageRecordsData.map(copyTableRecord)}
+        rows={pageRecordsData.map((r) => copyTableRecordForKey(r, primaryKey))}
       />
     {/if}
   </TableUI.Root>
 </div>
+
+<style>
+  :global(.svadmin-auto-table__desktop[data-stripe="true"] tbody tr[data-svadmin-table-row]:nth-child(even):not([data-state="selected"]):not(:hover) > td[data-slot="table-cell"]) {
+    background: var(--svadmin-fill-1, var(--muted));
+  }
+</style>

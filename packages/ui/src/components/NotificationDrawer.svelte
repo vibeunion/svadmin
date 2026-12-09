@@ -41,6 +41,12 @@
   import { Sheet } from './ui/sheet/index.js';
   import { useOptionalNotificationInbox } from './notification-inbox.svelte.js';
   import { componentText } from './component-messages.js';
+  import {
+    isSecurityNotificationCategory,
+    resolveLocalizedText,
+    resolveNotificationCategoryLabel,
+    STANDARD_ENTERPRISE_CATEGORIES,
+  } from './layout-nav-helpers.svelte.js';
 
   const i18n = useTranslation();
   const adminContext = (() => {
@@ -55,7 +61,7 @@
   }: NotificationDrawerProps = $props();
 
   const resolvedLoadMoreText = $derived(
-    loadMoreText ?? (i18n.locale.toLowerCase().startsWith('zh') ? '加载更多' : 'Load more'),
+    loadMoreText ?? resolveLocalizedText(i18n, 'common.loadMore', 'Load more', '加载更多'),
   );
 
   const sharedInbox = useOptionalNotificationInbox();
@@ -65,27 +71,82 @@
     items.length > 0 ? items : ((sharedInbox?.items ?? []) as NotificationItem[]),
   );
 
-  type Filter = 'ALL' | 'UNREAD' | NotificationCategory;
+  type Filter = string;
+  let seenCategories = $state<string[]>([]);
+  const activeItemCategories = $derived.by(() => {
+    const unique: string[] = [];
+    for (const item of effectiveItems) {
+      if (item.category && !unique.includes(item.category)) {
+        unique.push(item.category);
+      }
+    }
+    return unique;
+  });
+
+  $effect(() => {
+    const current = activeItemCategories;
+    if (current.length === 0) return;
+    const missing = current.filter((cat) => !seenCategories.includes(cat));
+    if (missing.length > 0) {
+      seenCategories = [...seenCategories, ...missing];
+    }
+  });
+
+  // 动态对齐当前存在通知的分类与标准企业分类，确保点击抽屉分类标签始终命中真实条目。
+  const dynamicCategoryKeys = $derived.by(() => {
+    const activeSet = new Set(seenCategories);
+    const hasEnterprise = seenCategories.some((cat) =>
+      (STANDARD_ENTERPRISE_CATEGORIES as readonly string[]).includes(cat),
+    );
+    const keys: string[] = [];
+    if (seenCategories.length === 0 || hasEnterprise) {
+      for (const std of STANDARD_ENTERPRISE_CATEGORIES) {
+        keys.push(std);
+      }
+    }
+    for (const cat of activeSet) {
+      if (!keys.includes(cat)) {
+        keys.push(cat);
+      }
+    }
+    return keys;
+  });
+
   const categories = $derived<{ key: Filter; label: string }[]>([
     { key: 'ALL', label: componentText(i18n, i18n.locale, 'notificationDrawer.tabAll') },
     { key: 'UNREAD', label: componentText(i18n, i18n.locale, 'notificationDrawer.tabUnread') },
-    { key: 'TASKS', label: componentText(i18n, i18n.locale, 'notificationDrawer.tabTasks') },
-    { key: 'ANNOUNCEMENTS', label: componentText(i18n, i18n.locale, 'notificationDrawer.tabAnnouncements') },
-    { key: 'SECURITY_ALERTS', label: componentText(i18n, i18n.locale, 'notificationDrawer.tabSecurity') },
+    ...dynamicCategoryKeys.map((key) => ({
+      key,
+      label: resolveNotificationCategoryLabel(i18n, key),
+    })),
   ]);
   let activeTab = $state<Filter>('ALL');
+  let unreadOnly = $state(false);
+  $effect(() => {
+    if (activeTab !== 'ALL' && activeTab !== 'UNREAD' && !dynamicCategoryKeys.includes(activeTab)) {
+      activeTab = 'ALL';
+    }
+  });
   let pendingOperation = $state<string | null>(null);
   let errorMessage = $state('');
-  const filteredItems = $derived(effectiveItems.filter(item => activeTab === 'ALL'
-    || (activeTab === 'UNREAD' ? !item.read : item.category === activeTab)));
+  const filteredItems = $derived(
+    effectiveItems.filter(
+      (item) =>
+        (activeTab === 'ALL' || (activeTab === 'UNREAD' ? !item.read : item.category === activeTab))
+        && (!unreadOnly || !item.read),
+    ),
+  );
   const unreadCounts = $derived.by(() => {
-    const counts: Record<Filter, number> = { ALL: 0, UNREAD: 0, TASKS: 0, ANNOUNCEMENTS: 0, SECURITY_ALERTS: 0 };
+    const counts: Record<string, number> = { ALL: 0, UNREAD: 0 };
+    for (const key of dynamicCategoryKeys) {
+      counts[key] = 0;
+    }
     for (const item of effectiveItems) {
       if (!item.read) {
-        counts.ALL++;
-        counts.UNREAD++;
-        if (item.category && item.category in counts) {
-          counts[item.category as NotificationCategory]++;
+        counts['ALL'] = (counts['ALL'] ?? 0) + 1;
+        counts['UNREAD'] = (counts['UNREAD'] ?? 0) + 1;
+        if (item.category) {
+          counts[item.category] = (counts[item.category] ?? 0) + 1;
         }
       }
     }
@@ -191,7 +252,7 @@
   <header class="notification-header">
     <div>
       <h2>{componentText(i18n, i18n.locale, 'notificationDrawer.title')}</h2>
-      <p>{componentText(i18n, i18n.locale, unreadCounts.ALL === 1 ? 'notificationDrawer.unreadSingle' : 'notificationDrawer.unreadPlural').replace('{count}', String(unreadCounts.ALL))}</p>
+      <p>{componentText(i18n, i18n.locale, (unreadCounts['ALL'] ?? 0) === 1 ? 'notificationDrawer.unreadSingle' : 'notificationDrawer.unreadPlural').replace('{count}', String(unreadCounts['ALL'] ?? 0))}</p>
     </div>
     <button class="notification-dnd" type="button" aria-pressed={effectiveDnd} disabled={pendingOperation !== null}
       title={componentText(i18n, i18n.locale, 'notificationDrawer.dndTitle')} onclick={toggleDndMode}>
@@ -206,9 +267,10 @@
     {#each categories as category (category.key)}
       <button type="button" aria-pressed={activeTab === category.key} onclick={() => (activeTab = category.key)}>
         {category.label}
-        {#if unreadCounts[category.key] > 0}
-          <span class="notification-count" data-security={category.key === 'SECURITY_ALERTS'} data-muted={effectiveDnd && category.key !== 'SECURITY_ALERTS'}>
-            {unreadCounts[category.key] > 99 ? '99+' : unreadCounts[category.key]}
+        {#if (unreadCounts[category.key] ?? 0) > 0}
+          {@const securityTab = isSecurityNotificationCategory(category.key)}
+          <span class="notification-count" data-security={securityTab} data-muted={effectiveDnd && !securityTab}>
+            {(unreadCounts[category.key] ?? 0) > 99 ? '99+' : unreadCounts[category.key]}
           </span>
         {/if}
       </button>
@@ -216,7 +278,16 @@
   </nav>
   <div class="notification-toolbar">
     <span>{componentText(i18n, i18n.locale, filteredItems.length === 1 ? 'notificationDrawer.itemSingle' : 'notificationDrawer.itemPlural').replace('{count}', String(filteredItems.length))}</span>
-    <button type="button" disabled={pendingOperation !== null || unreadCounts.ALL === 0} onclick={handleMarkAllAsRead}>{componentText(i18n, i18n.locale, 'notificationDrawer.markAllRead')}</button>
+    <button
+      type="button"
+      class="notification-unread-toggle"
+      data-notification-unread-only
+      aria-pressed={unreadOnly}
+      onclick={() => { unreadOnly = !unreadOnly; }}
+    >
+      {resolveLocalizedText(i18n, 'notificationDrawer.unreadOnly', 'Unread only', '仅看未读')}
+    </button>
+    <button type="button" disabled={pendingOperation !== null || (unreadCounts['ALL'] ?? 0) === 0} onclick={handleMarkAllAsRead}>{componentText(i18n, i18n.locale, 'notificationDrawer.markAllRead')}</button>
     <button type="button" disabled={pendingOperation !== null || !effectiveItems.some(item => item.read)} onclick={handleClearRead}>{componentText(i18n, i18n.locale, 'notificationCenter.clear')}</button>
   </div>
   {#if errorMessage}<p class="notification-error" role="alert">{errorMessage}</p>{/if}
@@ -229,9 +300,10 @@
           {@render customItem({ item, index })}
         {:else}
           {@const formattedTime = formatTimestamp(item)}
-          <article class="notification-item" data-read={Boolean(item.read)} data-tone={itemTone(item)} data-security={item.category === 'SECURITY_ALERTS'}>
+          {@const isSecurityItem = isSecurityNotificationCategory(item.category)}
+          <article class="notification-item" data-read={Boolean(item.read)} data-tone={itemTone(item)} data-security={isSecurityItem}>
             <button class="notification-item-open" type="button" disabled={pendingOperation !== null} onclick={() => markSingleRead(item)}>
-              <span class="notification-dot" data-read={Boolean(item.read)} data-tone={itemTone(item)} data-muted={effectiveDnd && item.category !== 'SECURITY_ALERTS'} data-security={item.category === 'SECURITY_ALERTS'} aria-hidden="true"></span>
+              <span class="notification-dot" data-read={Boolean(item.read)} data-tone={itemTone(item)} data-muted={effectiveDnd && !isSecurityItem} data-security={isSecurityItem} aria-hidden="true"></span>
               <span class="notification-copy">
                 <strong>{item.title}</strong>
                 {#if item.description}<span>{item.description}</span>{/if}
@@ -243,16 +315,16 @@
               <div class="notification-actions">
                 {#if item.actions && item.actions.length > 0}
                   {#each item.actions as action (action.id)}
-                    <button type="button" data-variant={action.variant ?? 'default'} disabled={pendingOperation !== null}
+                    <button type="button" data-notification-action={action.id} data-variant={action.variant ?? 'default'} disabled={pendingOperation !== null}
                       onclick={() => handleActionClick(action, item)}>
                       {pendingOperation === `action:${item.id}:${action.id}` ? componentText(i18n, i18n.locale, 'notificationDrawer.working') : action.label}
                     </button>
                   {/each}
                 {/if}
-                {#if item.actionLabel}
-                  <button type="button" data-variant="primary" disabled={pendingOperation !== null}
+                {#if item.actionLabel || item.href}
+                  <button type="button" data-notification-primary-action data-variant="primary" disabled={pendingOperation !== null}
                     onclick={() => handlePrimaryHrefAction(item)}>
-                    {item.actionLabel}
+                    {item.actionLabel ?? resolveLocalizedText(i18n, 'common.view', 'View', '查看')}
                   </button>
                 {/if}
               </div>
@@ -303,6 +375,8 @@
   .notification-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); font-size: var(--svadmin-text-caption); }
   .notification-toolbar > span { margin-right: auto; color: var(--muted-foreground); }
   .notification-toolbar > button { padding: 0; border: 0; background: transparent; color: var(--primary); }
+  .notification-toolbar > button.notification-unread-toggle { padding: 0.1875rem 0.5rem; border: 1px solid var(--border); border-radius: 999px; color: var(--muted-foreground); }
+  .notification-toolbar > button.notification-unread-toggle[aria-pressed='true'] { border-color: var(--primary); background: var(--accent); color: var(--primary); font-weight: 500; }
   .notification-list { flex: 1; overflow-y: auto; padding: 0.5rem; min-height: 0; }
   .notification-item { border-bottom: 1px solid var(--border); padding: 0.75rem 0.5rem; }
   .notification-item-open { display: flex; gap: 0.5rem; width: 100%; padding: 0.25rem; border: 0; text-align: start; background: transparent; color: var(--foreground); }

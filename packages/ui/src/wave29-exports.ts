@@ -24,6 +24,7 @@ export {
   type ModalConfirmFacade,
 } from './components/modal-confirm.svelte.js';
 export { useBreakpoint, type BreakpointKey, type BreakpointMap } from './breakpoint.svelte.js';
+export { LayoutPrimitive, LayoutPrimitive as AppLayout } from './components/LayoutPrimitive.js';
 export { default as LayoutHeader } from './components/LayoutHeader.svelte';
 export { default as LayoutSider } from './components/LayoutSider.svelte';
 export { default as LayoutContent } from './components/LayoutContent.svelte';

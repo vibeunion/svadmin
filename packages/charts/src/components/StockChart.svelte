@@ -1,7 +1,18 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { observeChartWidth } from './chart-utils.js';
   import { chartMessages, formatChartNumberLocale } from './chart-i18n.js';
+  import { getChartBrushContext, getChartConfigResolver, type ChartConfig } from './chart-config.js';
+  import {
+    clampBrushRange,
+    computeWheelZoomRange,
+    formatBrushRangeKey,
+    mapCartesianX,
+    observeChartRtl,
+    type ChartDir,
+  } from './chart-core-helpers.js';
   import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
+  import ChartLegendContent from './ChartLegendContent.svelte';
   import ChartStatusState from './ChartStatusState.svelte';
   import ChartExportToolbar from './ChartExportToolbar.svelte';
   import ChartDataZoomSlider from './ChartDataZoomSlider.svelte';
@@ -18,62 +29,125 @@
 
   interface Props {
     data?: StockDatum[];
+    config?: ChartConfig;
     height?: number;
     maPeriods?: number[];
     hollowBullish?: boolean;
     showVolume?: boolean;
     showTooltip?: boolean;
+    showLegend?: boolean;
     showZoomControls?: boolean;
     slider?: boolean;
     brush?: boolean;
+    brushRange?: [number, number] | null;
+    onBrushChange?: (range: [number, number] | null) => void;
     showExport?: boolean;
     exportFilename?: string;
     loading?: boolean;
     error?: string | boolean | Error | null;
     emptyText?: string;
+    onretry?: () => void;
     locale?: string;
+    dir?: ChartDir;
     onSelect?: (datum: StockDatum, index: number) => void;
     class?: string;
   }
 
   let {
     data = [],
+    config: configProp,
     height = 320,
     maPeriods = [5, 10, 20],
     hollowBullish = true,
     showVolume = true,
     showTooltip = true,
+    showLegend = true,
     showZoomControls = true,
     slider,
     brush = false,
+    brushRange: brushRangeProp,
+    onBrushChange,
     showExport = false,
     exportFilename = 'stock-chart',
     loading = false,
     error = null,
     emptyText,
+    onretry,
     locale,
+    dir,
     onSelect,
     class: className = '',
   }: Props = $props();
 
+  const readContextConfig = getChartConfigResolver();
+  const config = $derived(configProp ?? readContextConfig());
   const msg = $derived(chartMessages(locale));
+  const brushCtx = getChartBrushContext();
   let containerEl = $state<HTMLElement | null>(null);
   let svgEl = $state<SVGSVGElement | null>(null);
   let measuredWidth = $state(480);
-  let zoomRange = $derived<[number, number]>([0, Math.max(0, data.length - 1)]);
+  let isRtl = $state(false);
   let hoveredIndex = $state<number | null>(null);
   let pointerPrice = $state<number | null>(null);
+  let pointerY = $state(16);
   let hiddenMa = $state<Set<number>>(new Set());
   let brushStartIdx = $state<number | null>(null);
   let brushEndIdx = $state<number | null>(null);
 
   const showSlider = $derived(slider ?? data.length > 10);
+  const ctxBrushRange = $derived(brushCtx?.range ?? null);
+  let userZoomRange = $state<[number, number] | null>(null);
+  let syncedPropKey = $state<string>('undef');
+  let syncedCtxKey = $state<string>('null');
+
+  $effect(() => {
+    const register = brushCtx?.registerInnerSlider;
+    if (!showSlider || data.length <= 2 || !register) return;
+    return untrack(() => register());
+  });
+
+  $effect(() => {
+    const key = formatBrushRangeKey(brushRangeProp);
+    if (key === syncedPropKey) return;
+    syncedPropKey = key;
+    if (brushRangeProp === null) userZoomRange = null;
+    else if (brushRangeProp !== undefined) {
+      userZoomRange = data.length > 0 ? clampBrushRange(brushRangeProp, data.length) : [brushRangeProp[0], brushRangeProp[1]];
+    }
+  });
+
+  $effect(() => {
+    const key = formatBrushRangeKey(ctxBrushRange);
+    if (key === syncedCtxKey) return;
+    syncedCtxKey = key;
+    userZoomRange = ctxBrushRange
+      ? (data.length > 0 ? clampBrushRange(ctxBrushRange, data.length) : [ctxBrushRange[0], ctxBrushRange[1]])
+      : null;
+  });
+
+  const zoomRange = $derived<[number, number]>(
+    brushRangeProp ?? userZoomRange ?? ctxBrushRange ?? [0, Math.max(0, data.length - 1)],
+  );
+
+  function setZoomRange(next: [number, number] | null): void {
+    const normalized = next && data.length > 0 ? clampBrushRange(next, data.length) : next;
+    userZoomRange = normalized;
+    onBrushChange?.(normalized);
+    brushCtx?.onBrushChange?.(normalized);
+  }
 
   $effect(() => {
     if (!containerEl) return;
-    return observeChartWidth(containerEl, (w) => {
+    const stopWidth = observeChartWidth(containerEl, (w) => {
       measuredWidth = Math.max(280, w);
     });
+    const stopRtl = observeChartRtl(containerEl, () => dir, (nextRtl) => {
+      isRtl = nextRtl;
+    });
+    return () => {
+      stopWidth();
+      stopRtl();
+    };
   });
 
   // 全量数据先行计算 MA5/MA10/MA20 均线，缩放或平移窗口时不会丢失前序均线上下文
@@ -105,7 +179,7 @@
     slicedRange.hi >= slicedRange.lo ? data.slice(slicedRange.lo, slicedRange.hi + 1) : [],
   );
 
-  const pad = { top: 16, right: 16, bottom: 24, left: 48 };
+  const pad = $derived({ top: 16, right: isRtl ? 48 : 16, bottom: 24, left: isRtl ? 16 : 48 });
   const iw = $derived(Math.max(60, measuredWidth - pad.left - pad.right));
   const priceHeight = $derived(showVolume ? Math.round((height - pad.top - pad.bottom) * 0.7) : height - pad.top - pad.bottom);
   const volTop = $derived(pad.top + priceHeight + 14);
@@ -128,7 +202,10 @@
   const candleW = $derived(Math.max(3, Math.min(14, stepX * 0.56)));
 
   const py = (val: number) => pad.top + priceHeight - ((val - minPrice) / priceSpan) * priceHeight;
-  const cxAt = (idx: number) => pad.left + idx * stepX + stepX / 2;
+  const cxAt = (idx: number) => {
+    const ratio = (idx + 0.5) / Math.max(1, visibleData.length);
+    return mapCartesianX(ratio, pad.left, iw, isRtl);
+  };
 
   const maPaths = $derived.by(() => {
     if (slicedRange.hi < slicedRange.lo) return [];
@@ -159,7 +236,8 @@
     if (rect.width <= 0 || rect.height <= 0) return null;
     const svgX = ((event.clientX - rect.left) / rect.width) * measuredWidth;
     const svgY = ((event.clientY - rect.top) / rect.height) * height;
-    const idx = Math.max(0, Math.min(visibleData.length - 1, Math.floor((svgX - pad.left) / Math.max(1, stepX))));
+    const relX = isRtl ? pad.left + iw - svgX : svgX - pad.left;
+    const idx = Math.max(0, Math.min(visibleData.length - 1, Math.floor(relX / Math.max(1, stepX))));
     const price = svgY >= pad.top && svgY <= pad.top + priceHeight
       ? minPrice + ((pad.top + priceHeight - svgY) / Math.max(1, priceHeight)) * priceSpan
       : null;
@@ -169,9 +247,22 @@
   function handlePointerMove(event: PointerEvent): void {
     const info = pointerToState(event);
     if (!info) return;
+    if (svgEl) {
+      const rect = svgEl.getBoundingClientRect();
+      if (rect.height > 0) pointerY = ((event.clientY - rect.top) / rect.height) * height;
+    }
     hoveredIndex = info.idx;
     pointerPrice = info.price;
     if (brush && brushStartIdx !== null) brushEndIdx = info.idx;
+  }
+
+  function handleWheel(event: WheelEvent): void {
+    if (!(showSlider || showZoomControls || brush) || data.length <= 2) return;
+    const next = computeWheelZoomRange(zoomRange, data.length, event.deltaY);
+    if (next) {
+      event.preventDefault();
+      setZoomRange(next);
+    }
   }
 
   function handlePointerDown(event: PointerEvent): void {
@@ -188,11 +279,42 @@
       const lo = Math.min(brushStartIdx, brushEndIdx);
       const hi = Math.max(brushStartIdx, brushEndIdx);
       if (hi - lo >= 1) {
-        zoomRange = [slicedRange.lo + lo, slicedRange.lo + hi];
+        setZoomRange([slicedRange.lo + lo, slicedRange.lo + hi]);
       }
     }
     brushStartIdx = null;
     brushEndIdx = null;
+  }
+
+  function handleKeydown(event: KeyboardEvent): void {
+    if (visibleData.length === 0) return;
+    const forwardKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+    const backwardKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+    if (event.key === forwardKey) {
+      event.preventDefault();
+      const next = hoveredIndex === null ? 0 : Math.min(visibleData.length - 1, hoveredIndex + 1);
+      hoveredIndex = next;
+      pointerPrice = visibleData[next]?.close ?? null;
+    } else if (event.key === backwardKey) {
+      event.preventDefault();
+      const next = hoveredIndex === null ? visibleData.length - 1 : Math.max(0, hoveredIndex - 1);
+      hoveredIndex = next;
+      pointerPrice = visibleData[next]?.close ?? null;
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      hoveredIndex = 0;
+      pointerPrice = visibleData[0]?.close ?? null;
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      const last = visibleData.length - 1;
+      hoveredIndex = last;
+      pointerPrice = visibleData[last]?.close ?? null;
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      const idx = hoveredIndex ?? 0;
+      const selected = visibleData[idx];
+      if (selected) onSelect?.(selected, slicedRange.lo + idx);
+    }
   }
 
   const hoveredItem = $derived(showTooltip && hoveredIndex !== null ? (visibleData[hoveredIndex] ?? null) : null);
@@ -200,42 +322,49 @@
   const exportRows = $derived(
     visibleData.map((d) => [d.date, d.open, d.high, d.low, d.close, d.volume ?? 0]),
   );
+  const hiddenMaKeys = $derived(new Set([...hiddenMa].map((p) => `MA${p}`)));
+  const legendItems = $derived(
+    fullMaSeries.map((ma) => ({
+      dataKey: `MA${ma.period}`,
+      value: `MA${ma.period}`,
+      color: ma.color,
+    })),
+  );
 </script>
 
-<div bind:this={containerEl} class="relative w-full space-y-1.5 {className}" data-svadmin-component="StockChart">
+<div bind:this={containerEl} class="relative w-full space-y-1.5 {className}" data-svadmin-component="StockChart" data-rtl={isRtl ? 'true' : undefined} {dir}>
   {#if loading || error || data.length === 0}
-    <ChartStatusState {loading} {error} empty={data.length === 0} {emptyText} {locale} {height} />
+    <ChartStatusState {loading} {error} empty={data.length === 0} {emptyText} {onretry} {locale} {height} />
   {:else}
     <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-      <div class="flex flex-wrap items-center gap-2" data-chart-legend>
-        {#each fullMaSeries as ma (ma.period)}
-          {@const hidden = hiddenMa.has(ma.period)}
-          <button
-            type="button"
-            aria-pressed={!hidden}
-            class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 transition-opacity {hidden ? 'opacity-40 line-through' : 'hover:bg-muted'}"
-            onclick={() => toggleMa(ma.period)}
-          >
-            <span class="h-0.5 w-3" style:background-color={ma.color}></span>
-            <span class="font-medium text-muted-foreground">MA{ma.period}</span>
-          </button>
-        {/each}
-      </div>
+      {#if showLegend}
+        <ChartLegendContent
+          payload={legendItems}
+          {config}
+          hiddenKeys={hiddenMaKeys}
+          onToggle={(key) => toggleMa(Number(key.replace(/^MA/, '')))}
+          {locale}
+          {dir}
+        />
+      {:else}
+        <span></span>
+      {/if}
       {#if showExport}
         <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
       {/if}
     </div>
 
-    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <svg
       bind:this={svgEl}
       viewBox={`0 0 ${measuredWidth} ${height}`}
       class="h-auto w-full touch-pan-y"
-      role="img"
+      role="button"
+      tabindex="0"
       aria-label="Stock OHLC chart"
       onpointermove={handlePointerMove}
       onpointerdown={handlePointerDown}
       onpointerup={handlePointerUp}
+      onwheel={handleWheel}
       onpointerleave={() => { hoveredIndex = null; pointerPrice = null; brushStartIdx = null; brushEndIdx = null; }}
       onclick={() => {
         const selected = hoveredIndex !== null ? visibleData[hoveredIndex] : undefined;
@@ -243,6 +372,7 @@
           onSelect?.(selected, slicedRange.lo + hoveredIndex);
         }
       }}
+      onkeydown={handleKeydown}
     >
       {#if brush && brushStartIdx !== null && brushEndIdx !== null}
         {@const bx1 = pad.left + Math.min(brushStartIdx, brushEndIdx) * stepX}
@@ -257,7 +387,15 @@
 
       {#if showVolume}
         <line x1={pad.left} y1={volTop - 5} x2={measuredWidth - pad.right} y2={volTop - 5} stroke="var(--border)" stroke-width="1" opacity="0.6" />
-        <text x={pad.left - 6} y={volTop + 8} text-anchor="end" fill="var(--muted-foreground)" font-size="8">{formatChartNumberLocale(maxVol, locale, 'compact')}</text>
+        <text
+          x={isRtl ? measuredWidth - pad.right + 6 : pad.left - 6}
+          y={volTop + 8}
+          text-anchor={isRtl ? 'start' : 'end'}
+          fill="var(--muted-foreground)"
+          font-size="8"
+        >
+          {formatChartNumberLocale(maxVol, locale, 'compact')}
+        </text>
       {/if}
 
       {#each maPaths as ma (ma.period)}
@@ -306,15 +444,34 @@
           <line x1={pad.left} y1={py(pointerPrice)} x2={measuredWidth - pad.right} y2={py(pointerPrice)} stroke="var(--muted-foreground)" stroke-width="1" stroke-dasharray="3 3" opacity="0.6" />
         {/if}
       {/if}
-      <text x={pad.left - 6} y={pad.top + 8} text-anchor="end" fill="var(--muted-foreground)" font-size="9">{formatChartNumberLocale(maxPrice, locale)}</text>
-      <text x={pad.left - 6} y={pad.top + priceHeight} text-anchor="end" fill="var(--muted-foreground)" font-size="9">{formatChartNumberLocale(minPrice, locale)}</text>
+      <text
+        x={isRtl ? measuredWidth - pad.right + 6 : pad.left - 6}
+        y={pad.top + 8}
+        text-anchor={isRtl ? 'start' : 'end'}
+        fill="var(--muted-foreground)"
+        font-size="9"
+      >
+        {formatChartNumberLocale(maxPrice, locale)}
+      </text>
+      <text
+        x={isRtl ? measuredWidth - pad.right + 6 : pad.left - 6}
+        y={pad.top + priceHeight}
+        text-anchor={isRtl ? 'start' : 'end'}
+        fill="var(--muted-foreground)"
+        font-size="9"
+      >
+        {formatChartNumberLocale(minPrice, locale)}
+      </text>
     </svg>
 
     <ChartInteractiveOverlay
       visible={Boolean(hoveredItem)}
       x={hoveredIndex !== null ? cxAt(hoveredIndex) : 0}
-      y={16}
+      y={pointerY}
       containerWidth={measuredWidth}
+      containerHeight={height}
+      rtl={isRtl}
+      {config}
       title={hoveredItem?.date ?? ''}
       items={hoveredItem ? [
         { name: msg.open, value: hoveredItem.open, color: 'var(--chart-1)' },
@@ -332,10 +489,18 @@
       {showZoomControls}
       totalCount={data.length}
       {zoomRange}
-      onZoomChange={(next) => { zoomRange = next; }}
+      onZoomChange={(next) => { setZoomRange(next); }}
     />
     {#if showSlider && data.length > 2}
-      <ChartDataZoomSlider totalCount={data.length} range={zoomRange} labels={data.map((d) => d.date)} {locale} onChange={(next) => { zoomRange = next; }} />
+      <ChartDataZoomSlider
+        totalCount={data.length}
+        range={zoomRange}
+        labels={data.map((d) => d.date)}
+        previewValues={data.map((d) => d.close)}
+        {locale}
+        {dir}
+        onChange={(next) => { setZoomRange(next); }}
+      />
     {/if}
     <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
   {/if}

@@ -32,7 +32,7 @@ describe('TagsInput', () => {
       onchange,
     });
     expect((view.getByRole('textbox') as HTMLInputElement).disabled).toBe(true);
-    expect(view.getAllByRole('button', { name: /Remove/ })[0]).toHaveProperty('disabled', true);
+    expect(view.getAllByRole('button', { name: /Delete/ })[0]).toHaveProperty('disabled', true);
     expect(onchange).not.toHaveBeenCalled();
   });
 

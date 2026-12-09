@@ -1,8 +1,12 @@
 <script lang="ts">
-  import { chartMessages, formatChartNumberLocale } from './chart-i18n.js';
+  import { chartMessages } from './chart-i18n.js';
+  import ChartTooltipContent, { type ChartTooltipPayloadItem } from './ChartTooltipContent.svelte';
+  import type { ChartConfig } from './chart-config.js';
+  import { observeChartRtl, type ChartDir } from './chart-core-helpers.js';
 
   export interface OverlaySeriesValue {
     name: string;
+    dataKey?: string | undefined;
     value: number | string;
     color?: string | undefined;
   }
@@ -12,9 +16,14 @@
     x?: number | undefined;
     y?: number | undefined;
     containerWidth?: number | undefined;
+    containerHeight?: number | undefined;
     title?: string | undefined;
     items?: OverlaySeriesValue[] | undefined;
+    config?: ChartConfig | undefined;
+    indicator?: 'dot' | 'line' | 'dashed' | undefined;
     locale?: string | undefined;
+    dir?: ChartDir | undefined;
+    rtl?: boolean | undefined;
     showZoomControls?: boolean | undefined;
     totalCount?: number | undefined;
     zoomRange?: [number, number] | undefined;
@@ -26,17 +35,46 @@
     x = 0,
     y = 0,
     containerWidth = 480,
+    containerHeight = 280,
     title = '',
     items = [],
+    config,
+    indicator = 'dot',
     locale,
+    dir,
+    rtl: rtlProp,
     showZoomControls = false,
     totalCount = 0,
     zoomRange = [0, 0],
     onZoomChange,
   }: Props = $props();
 
+  let anchorEl = $state<HTMLSpanElement | null>(null);
+  let detectedRtl = $state(false);
+
+  $effect(() => {
+    if (!anchorEl || rtlProp !== undefined) return;
+    return observeChartRtl(anchorEl, () => dir, (next) => {
+      detectedRtl = next;
+    });
+  });
+
+  const isRtl = $derived(rtlProp ?? detectedRtl);
   const msg = $derived(chartMessages(locale));
-  const alignRight = $derived(x > containerWidth * 0.65);
+  const safeWidth = $derived(Math.max(1, containerWidth));
+  const safeHeight = $derived(Math.max(1, containerHeight));
+  const inlineStartPx = $derived(isRtl ? safeWidth - x : x);
+  const alignEnd = $derived(inlineStartPx > safeWidth * 0.65);
+  const flipVertical = $derived(y > safeHeight * 0.65);
+
+  const tooltipPayload = $derived<ChartTooltipPayloadItem[]>(
+    items.map((entry) => ({
+      name: entry.name,
+      dataKey: entry.dataKey ?? entry.name,
+      value: entry.value,
+      color: entry.color,
+    })),
+  );
 
   function zoomBy(factor: number): void {
     if (!onZoomChange || totalCount <= 2) return;
@@ -59,34 +97,28 @@
   }
 </script>
 
+<span bind:this={anchorEl} class="sr-only" aria-hidden="true" {dir}></span>
+
 {#if visible && items.length > 0}
   <div
-    class="pointer-events-none absolute z-20 min-w-36 rounded-md border border-border bg-popover/95 px-2.5 py-2 text-xs text-popover-foreground shadow-sm"
-    style:inset-block-start={`${Math.max(8, Math.round(y) + 8)}px`}
-    style:inset-inline-start={alignRight ? undefined : `${Math.max(8, Math.round(x) + 10)}px`}
-    style:inset-inline-end={alignRight ? `${Math.max(8, Math.round(containerWidth - x) + 10)}px` : undefined}
+    class="pointer-events-none absolute z-20"
+    style:inset-block-start={flipVertical ? undefined : `${Math.max(8, Math.round(y) + 8)}px`}
+    style:inset-block-end={flipVertical ? `${Math.max(8, Math.round(safeHeight - y) + 10)}px` : undefined}
+    style:inset-inline-start={alignEnd ? undefined : `${Math.max(8, Math.round(inlineStartPx) + 10)}px`}
+    style:inset-inline-end={alignEnd ? `${Math.max(8, Math.round(safeWidth - inlineStartPx) + 10)}px` : undefined}
     data-chart-floating-tooltip
-    role="status"
-    aria-live="polite"
+    data-vertical-flip={flipVertical ? 'true' : undefined}
+    data-rtl={isRtl ? 'true' : undefined}
   >
-    {#if title}
-      <div class="mb-1 font-semibold text-foreground">{title}</div>
-    {/if}
-    <div class="space-y-1">
-      {#each items as entry (entry.name)}
-        <div class="flex items-center justify-between gap-3">
-          <span class="inline-flex items-center gap-1.5 text-muted-foreground">
-            {#if entry.color}
-              <span class="h-2 w-2 rounded-full" style:background-color={entry.color}></span>
-            {/if}
-            <span>{entry.name}</span>
-          </span>
-          <span class="font-semibold tabular-nums text-foreground">
-            {typeof entry.value === 'number' ? formatChartNumberLocale(entry.value, locale) : entry.value}
-          </span>
-        </div>
-      {/each}
-    </div>
+    <ChartTooltipContent
+      active={true}
+      label={title}
+      payload={tooltipPayload}
+      {config}
+      {indicator}
+      {locale}
+      dir={isRtl ? 'rtl' : dir}
+    />
   </div>
 {/if}
 

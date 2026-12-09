@@ -5,7 +5,9 @@ export interface SplitterPanelRegistration {
   min: number;
   max: number;
   collapsible: boolean;
+  resizable: boolean;
   defaultSize?: number | undefined;
+  size?: number | undefined;
 }
 
 export interface SplitterContextValue {
@@ -13,9 +15,12 @@ export interface SplitterContextValue {
   readonly lazy: boolean;
   registerPanel: (panel: SplitterPanelRegistration) => number;
   unregisterPanel: (id: string) => void;
+  getPanelIndex: (id: string) => number;
   getPanelSizePercent: (index: number) => number;
+  setPanelSize: (id: string, nextSize: number) => void;
   isPanelCollapsed: (index: number) => boolean;
   isPanelCollapsible: (index: number) => boolean;
+  isGutterResizable: (index: number) => boolean;
   panelCount: () => number;
   startDrag: (gutterIndex: number, event: PointerEvent) => void;
   stepResize: (gutterIndex: number, deltaPercent: number) => void;

@@ -10,9 +10,10 @@
     shift,
     type Placement,
   } from '@floating-ui/dom';
+  import { X } from '@lucide/svelte';
   import { cn } from '../utils.js';
   import { useTranslation } from '@svadmin/core/i18n';
-  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
+  import { hasComponentConfig, isRtlDirection, useComponentConfig } from './component-config.js';
   import { componentText } from './component-messages.js';
   import PopupPortal from './ui/popup-portal.svelte';
 
@@ -33,6 +34,8 @@
     current?: number;
     defaultCurrent?: number;
     mask?: boolean;
+    maskClosable?: boolean;
+    closable?: boolean;
     type?: 'default' | 'primary';
     title?: string;
     nextText?: string;
@@ -60,8 +63,10 @@
     current = $bindable(0),
     defaultCurrent,
     mask = true,
+    maskClosable = true,
+    closable = false,
     type = 'default',
-    title = 'Guided tour',
+    title: titleProp,
     nextText,
     previousText,
     finishText,
@@ -87,6 +92,10 @@
   const resolvedPrevText = $derived(previousText ?? componentText(i18n, activeLocale, 'common.previous', config.localeMessages));
   const resolvedNextText = $derived(nextText ?? componentText(i18n, activeLocale, 'common.next', config.localeMessages));
   const resolvedFinishText = $derived(finishText ?? componentText(i18n, activeLocale, 'common.finish', config.localeMessages));
+  const resolvedCloseText = $derived(componentText(i18n, activeLocale, 'common.close', config.localeMessages));
+  const resolvedTourTitle = $derived(
+    titleProp ?? componentText(i18n, activeLocale, 'tour.guideLabel', config.localeMessages),
+  );
 
   const emitStepChange = (index: number): void => {
     onstepchange?.(index);
@@ -225,9 +234,10 @@
   }
 
   function onKeydown(event: KeyboardEvent): void {
+    const rtl = isRtlDirection(panel, config.direction);
     if (event.key === 'Escape') close();
-    else if (event.key === 'ArrowRight') move(1);
-    else if (event.key === 'ArrowLeft') move(-1);
+    else if (event.key === 'ArrowRight') move(rtl ? -1 : 1);
+    else if (event.key === 'ArrowLeft') move(rtl ? 1 : -1);
     else if (event.key === 'Tab' && panel) {
       const focusable = [...panel.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]')]
         .filter(element => {
@@ -353,7 +363,13 @@
   <div data-svadmin-component="TourGuide" data-targeted={rect ? 'true' : 'false'} data-mask={mask} data-tour-type={effectiveType} class={cn('svadmin-tour', className)}>
     <!-- Background dismissal trigger to block click-through -->
     {#if mask}
-      <button type="button" tabindex="-1" class="svadmin-tour__dismiss" aria-label={resolvedSkipText} onclick={close}></button>
+      <button
+        type="button"
+        tabindex="-1"
+        class="svadmin-tour__dismiss"
+        aria-label={resolvedSkipText}
+        onclick={maskClosable ? close : undefined}
+      ></button>
     {/if}
 
     <!-- Pure SVG Viewport Cutout Mask for Target Element Spotlight -->
@@ -415,10 +431,17 @@
       {/if}
       <header class="svadmin-tour__header">
         <div class="flex items-center justify-between gap-2">
-          <p class="svadmin-tour__eyebrow">{title} · {current + 1}/{steps.length}</p>
-          <span class="text-xs font-mono px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
-            {current + 1} / {steps.length}
-          </span>
+          <p class="svadmin-tour__eyebrow">{resolvedTourTitle}</p>
+          <div class="flex items-center gap-1.5">
+            <span class="svadmin-tour__counter text-xs font-mono px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
+              {current + 1} / {steps.length}
+            </span>
+            {#if closable}
+              <button type="button" class="svadmin-tour__close" aria-label={resolvedCloseText} onclick={close}>
+                <X size={14} aria-hidden="true" />
+              </button>
+            {/if}
+          </div>
         </div>
         <h2 id={titleId}>{step?.title}</h2>
         {#if step?.description}<p class="svadmin-tour__description">{step.description}</p>{/if}
@@ -483,12 +506,27 @@
   }
   .svadmin-tour[data-targeted='false'] .svadmin-tour__panel { inset: 50% auto auto 50%; width: min(24rem, calc(100vw - 2rem)); transform: translate(-50%, -50%); }
   .svadmin-tour__eyebrow { margin: 0; color: var(--muted-foreground); font-size: var(--svadmin-text-caption); }
+  .svadmin-tour__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--muted-foreground);
+    cursor: pointer;
+  }
+  .svadmin-tour__close:hover { background: var(--svadmin-fill-2, var(--muted)); color: var(--foreground); }
+  .svadmin-tour__close:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
   .svadmin-tour__header h2 { margin: var(--svadmin-space-1) 0 0; font-size: var(--svadmin-text-title); line-height: var(--svadmin-leading-tight); }
   .svadmin-tour__description { margin: var(--svadmin-space-2) 0 0; color: var(--muted-foreground); font-size: var(--svadmin-text-label); line-height: var(--svadmin-leading-body); }
   .svadmin-tour__footer { display: flex; align-items: center; justify-content: space-between; gap: var(--svadmin-space-2); }
   .svadmin-tour__actions { display: flex; gap: var(--svadmin-space-2); }
   .svadmin-tour__button { min-height: var(--svadmin-control-h-sm); padding-inline: var(--svadmin-space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--background); color: var(--foreground); font-size: var(--svadmin-text-label); cursor: pointer; }
-  .svadmin-tour__button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .svadmin-tour__button:disabled { color: var(--svadmin-text-4); background: var(--svadmin-fill-2, var(--muted)); border-color: var(--border); opacity: 1; cursor: not-allowed; }
   .svadmin-tour__button.is-primary { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
   .svadmin-tour__panel[data-tour-type='primary'] {
     border-color: var(--primary);
@@ -496,8 +534,13 @@
     color: var(--primary-foreground);
   }
   .svadmin-tour__panel[data-tour-type='primary'] .svadmin-tour__eyebrow,
-  .svadmin-tour__panel[data-tour-type='primary'] .svadmin-tour__description {
+  .svadmin-tour__panel[data-tour-type='primary'] .svadmin-tour__description,
+  .svadmin-tour__panel[data-tour-type='primary'] .svadmin-tour__close {
     color: color-mix(in srgb, var(--primary-foreground) 85%, transparent);
+  }
+  .svadmin-tour__panel[data-tour-type='primary'] .svadmin-tour__counter {
+    background: color-mix(in srgb, var(--primary-foreground) 18%, transparent);
+    color: var(--primary-foreground);
   }
   .svadmin-tour__panel[data-tour-type='primary'] .svadmin-tour__button {
     border-color: color-mix(in srgb, var(--primary-foreground) 35%, transparent);
@@ -515,7 +558,7 @@
     width: 10px;
     height: 10px;
     background: inherit;
-    border-inline-start: 1px solid var(--border);
+    border-left: 1px solid var(--border);
     border-top: 1px solid var(--border);
     transform: rotate(45deg);
     pointer-events: none;

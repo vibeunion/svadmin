@@ -2,7 +2,9 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { ServerResponse } from 'node:http';
 import { createMockServer, parseMockArguments, type MockServerHandle } from './mock-command';
+import type { MockIncomingMessage } from './mock-route-matcher';
 
 describe('svadmin mock server command', () => {
   let activeServer: MockServerHandle | undefined;
@@ -105,5 +107,66 @@ describe('svadmin mock server command', () => {
     const custRes = await fetch(`${activeServer.url}/customers`);
     const customers = (await custRes.json()) as Array<Record<string, unknown>>;
     expect(String(customers[0]?.['email'])).toContain('@example.test');
+  });
+
+  test('supports Express :id path params, RegExp URL matching, and unified configurable response envelope', async () => {
+    activeServer = await createMockServer({
+      port: 0,
+      envelope: {
+        dataKey: 'result',
+        successKey: 'ok',
+        codeKey: 'status',
+        messageKey: 'msg',
+        totalKey: 'count',
+        successCode: 2000,
+      },
+      routes: [
+        {
+          method: 'GET',
+          pattern: '/api/orgs/:orgId/members/:memberId',
+          handler: (
+            _req: MockIncomingMessage,
+            _res: ServerResponse,
+            _body: Record<string, unknown>,
+            params?: Record<string, string>,
+          ) => ({
+            orgId: params?.['orgId'],
+            memberId: params?.['memberId'],
+          }),
+        },
+        {
+          method: 'GET',
+          pattern: /^\/api\/v(\d+)\/reports\/([a-z-]+)$/,
+          handler: (req: MockIncomingMessage) => ({ matchedUrl: req.url }),
+        },
+      ],
+    });
+
+    const baseOrigin = activeServer.url.replace('/api', '');
+    const paramRes = await fetch(`${baseOrigin}/api/orgs/acme/members/u-42`);
+    expect(paramRes.status).toBe(200);
+    expect(await paramRes.json()).toEqual({
+      ok: true,
+      status: 2000,
+      result: { orgId: 'acme', memberId: 'u-42' },
+      msg: 'ok',
+    });
+
+    const regexRes = await fetch(`${baseOrigin}/api/v2/reports/monthly-sales`);
+    expect(regexRes.status).toBe(200);
+    expect(await regexRes.json()).toEqual({
+      ok: true,
+      status: 2000,
+      result: { matchedUrl: '/api/v2/reports/monthly-sales' },
+      msg: 'ok',
+    });
+
+    const listRes = await fetch(`${activeServer.url}/users?page=1&pageSize=2`);
+    const listBody = await listRes.json() as Record<string, unknown>;
+    expect(listBody['ok']).toBe(true);
+    expect(listBody['status']).toBe(2000);
+    expect(listBody['count']).toBe(3);
+    expect(Array.isArray(listBody['result'])).toBe(true);
+    expect(listBody['result']).toHaveLength(2);
   });
 });

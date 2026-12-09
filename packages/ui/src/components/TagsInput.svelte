@@ -1,6 +1,9 @@
 <script lang="ts">
   import { untrack, type Snippet } from 'svelte';
   import { X, CircleX } from '@lucide/svelte';
+  import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, resolveSizeToken, useComponentConfig, type ControlVariant } from './component-config.js';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { cn } from '../utils.js';
 
@@ -25,6 +28,7 @@
     disabled?: boolean | undefined;
     readonly?: boolean | undefined;
     size?: 'mini' | 'small' | 'default' | 'large' | undefined;
+    variant?: ControlVariant | undefined;
     status?: 'error' | 'warning' | 'normal' | undefined;
     required?: boolean | undefined;
     invalid?: boolean | undefined;
@@ -40,7 +44,7 @@
     value = $bindable(),
     defaultValue = [],
     name,
-    placeholder = 'Add a tag',
+    placeholder,
     separator = ',',
     tokenSeparators,
     dragToSort = false,
@@ -57,6 +61,7 @@
     disabled: disabledProp,
     readonly = false,
     size: sizeProp,
+    variant: variantProp,
     status = 'normal',
     required = false,
     invalid = false,
@@ -68,9 +73,32 @@
     onchange,
   }: Props = $props();
 
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const provided = hasComponentConfig();
   const formCtx = useOptionalDeclarativeFormContext();
-  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? false);
-  const size = $derived(sizeProp ?? formCtx?.size() ?? 'default');
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: provided ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  function tagsText(key: string, en: string, zh: string): string {
+    const override = config.localeMessages?.[key];
+    if (override !== undefined) return override;
+    const normalizedTarget = activeLocale.trim().toLowerCase();
+    const normalizedCurrent = i18n.locale?.trim().toLowerCase();
+    const useDirect = !normalizedTarget || !normalizedCurrent || normalizedTarget === normalizedCurrent;
+    const translated = useDirect ? i18n.t(key) : translateForLocale(activeLocale, key);
+    if (translated && translated !== key) {
+      return normalizedTarget.startsWith('zh') && translated === en ? zh : translated;
+    }
+    return normalizedTarget.startsWith('zh') ? zh : en;
+  }
+  const resolvedPlaceholder = $derived(placeholder ?? tagsText('tagsInput.placeholder', 'Add a tag', '添加标签'));
+  const clearAllTagsLabel = $derived(tagsText('tagsInput.clearAll', 'Clear all tags', '清空全部标签'));
+  const removeTagPrefix = $derived(componentText(i18n, activeLocale, 'common.delete', config.localeMessages));
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
+  const size = $derived(resolveSizeToken(sizeProp, config, formCtx?.size()));
+  const variant = $derived(variantProp ?? config.componentDefaults['Input']?.variant ?? config.variant ?? 'outlined');
   let internalValue = $state(untrack(() => defaultValue));
   const effectiveValue = $derived(value !== undefined ? value : internalValue);
   const isInteractiveDisabled = $derived(disabled || readonly);
@@ -203,6 +231,7 @@
   data-invalid={isErrorState ? 'true' : undefined}
   data-status={status !== 'normal' ? status : isErrorState ? 'error' : undefined}
   data-size={size !== 'default' ? size : undefined}
+  data-variant={variant}
   data-disabled={disabled ? 'true' : undefined}
   data-readonly={readonly ? 'true' : undefined}
 >
@@ -231,7 +260,7 @@
         <span>{tag}</span>
         <button
           type="button"
-          aria-label={`Remove ${tag}`}
+          aria-label={`${removeTagPrefix} ${tag}`}
           disabled={isInteractiveDisabled}
           onclick={() => remove(index)}
         >
@@ -247,7 +276,7 @@
   {/if}
   <input
     value={draft}
-    {placeholder}
+    placeholder={resolvedPlaceholder}
     disabled={disabled || (maxItems !== undefined && effectiveValue.length >= maxItems)}
     readonly={readonly}
     required={required && effectiveValue.length === 0}
@@ -265,7 +294,7 @@
     <button
       type="button"
       class="svadmin-tags-input__clear"
-      aria-label="Clear all tags"
+      aria-label={clearAllTagsLabel}
       onclick={clearAll}
     >
       <CircleX size={12} aria-hidden="true" />
@@ -320,7 +349,8 @@
     box-sizing: border-box;
     max-inline-size: 100%;
     height: 24px;
-    padding: 0 4px 0 8px;
+    padding-block: 0;
+    padding-inline: 8px 4px;
     border: 1px solid transparent;
     border-radius: var(--border-radius-small, 2px);
     background: var(--svadmin-fill-2, var(--muted));

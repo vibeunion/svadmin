@@ -28,6 +28,7 @@
     selectionMode: 'checkbox' | 'radio';
     showBatchCheckbox: boolean;
     resourceName: string;
+    primaryKey?: string | undefined;
     selectRowLabel: (id: string | number) => string;
     rowIsSelected: (rowId: string) => boolean;
     isRowSelectableRecord: (record: TableRecord) => boolean;
@@ -51,6 +52,7 @@
     selectionMode,
     showBatchCheckbox,
     resourceName,
+    primaryKey = 'id',
     selectRowLabel,
     rowIsSelected,
     isRowSelectableRecord,
@@ -136,7 +138,7 @@
                       {@render customColumn({ value: clonePlainValue(value), record: entry.record })}
                     {:else if defaultCellRenderer}
                       {@render defaultCellRenderer({ field, value: clonePlainValue(value), record: entry.record })}
-                    {:else if field.key === 'id'}
+                    {:else if field.key === primaryKey || field.key === 'id'}
                       {entry.id}
                     {:else}
                       <FieldDisplay type={field.type} {value} options={field.options} resourceName={field.resource} />

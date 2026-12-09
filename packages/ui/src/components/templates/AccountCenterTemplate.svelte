@@ -17,6 +17,7 @@
     tags?: string[];
     updatedAt?: string;
     likes?: number;
+    stars?: number;
     comments?: number;
     href?: string;
   }
@@ -34,7 +35,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { useTranslation } from '@svadmin/core/i18n';
-  import { MapPin, Building2, Mail, Plus, X, FileText, AppWindow, FolderKanban, Heart, MessageSquare } from '@lucide/svelte';
+  import { MapPin, Building2, Mail, Plus, X, FileText, AppWindow, FolderKanban, Heart, Star, MessageSquare } from '@lucide/svelte';
   import ContentPageShell from '../content/ContentPageShell.svelte';
   import ContentPageHeader from '../content/ContentPageHeader.svelte';
   import ProjectCard, { type ProjectSummary } from '../content/ProjectCard.svelte';
@@ -54,6 +55,7 @@
     projects?: ProjectSummary[];
     activeTab?: 'articles' | 'applications' | 'projects';
     onTagsChange?: (tags: string[]) => void;
+    onArticleAction?: (action: 'like' | 'star' | 'comment', article: AccountCenterArticle) => void;
     actions?: Snippet;
     articlesSlot?: Snippet;
     applicationsSlot?: Snippet;
@@ -72,6 +74,7 @@
     projects = [],
     activeTab = $bindable<'articles' | 'applications' | 'projects'>('articles'),
     onTagsChange,
+    onArticleAction,
     actions,
     articlesSlot,
     applicationsSlot,
@@ -86,6 +89,27 @@
 
   let addingTag = $state(false);
   let draftTag = $state('');
+  let likedArticleIds = $state<Record<string, boolean>>({});
+  let starredArticleIds = $state<Record<string, boolean>>({});
+  let extraCommentsByArticle = $state<Record<string, number>>({});
+
+  function toggleArticleLike(article: AccountCenterArticle): void {
+    likedArticleIds = { ...likedArticleIds, [article.id]: !likedArticleIds[article.id] };
+    onArticleAction?.('like', article);
+  }
+
+  function toggleArticleStar(article: AccountCenterArticle): void {
+    starredArticleIds = { ...starredArticleIds, [article.id]: !starredArticleIds[article.id] };
+    onArticleAction?.('star', article);
+  }
+
+  function triggerArticleComment(article: AccountCenterArticle): void {
+    extraCommentsByArticle = {
+      ...extraCommentsByArticle,
+      [article.id]: (extraCommentsByArticle[article.id] ?? 0) + 1,
+    };
+    onArticleAction?.('comment', article);
+  }
 
   function commitTag(): void {
     const trimmed = draftTag.trim();
@@ -155,7 +179,7 @@
                   <span>{tag}</span>
                   <button
                     type="button"
-                    aria-label={`Remove ${tag}`}
+                    aria-label={isZh ? `移除 ${tag}` : `Remove ${tag}`}
                     onclick={() => removeTag(tag)}
                     class="rounded-full p-0.5 text-muted-foreground hover:bg-background hover:text-foreground cursor-pointer"
                   >
@@ -248,7 +272,13 @@
               {#each articles as article (article.id)}
                 <article class="space-y-2 py-4 first:pt-1 last:pb-1">
                   <div class="flex items-start justify-between gap-2">
-                    <h3 class="text-sm font-semibold text-foreground">{article.title}</h3>
+                    <h3 class="text-sm font-semibold text-foreground">
+                      {#if article.href}
+                        <a href={article.href} class="hover:text-primary hover:underline">{article.title}</a>
+                      {:else}
+                        {article.title}
+                      {/if}
+                    </h3>
                     {#if article.updatedAt}
                       <span class="shrink-0 text-xs text-muted-foreground">{article.updatedAt}</span>
                     {/if}
@@ -263,14 +293,36 @@
                   {#if article.summary}
                     <p class="text-sm text-muted-foreground">{article.summary}</p>
                   {/if}
-                  {#if article.likes !== undefined || article.comments !== undefined}
+                  {#if article.likes !== undefined || article.stars !== undefined || article.comments !== undefined}
+                    {@const liked = Boolean(likedArticleIds[article.id])}
+                    {@const starred = Boolean(starredArticleIds[article.id])}
+                    {@const likeCount = (article.likes ?? 0) + (liked ? 1 : 0)}
+                    {@const starCount = (article.stars ?? Math.round((article.likes ?? 0) / 3)) + (starred ? 1 : 0)}
+                    {@const commentCount = (article.comments ?? 0) + (extraCommentsByArticle[article.id] ?? 0)}
                     <div class="flex items-center gap-4 text-xs text-muted-foreground">
-                      {#if article.likes !== undefined}
-                        <span class="inline-flex items-center gap-1"><Heart class="h-3.5 w-3.5" />{article.likes}</span>
-                      {/if}
-                      {#if article.comments !== undefined}
-                        <span class="inline-flex items-center gap-1"><MessageSquare class="h-3.5 w-3.5" />{article.comments}</span>
-                      {/if}
+                      <button
+                        type="button"
+                        class="inline-flex items-center gap-1 cursor-pointer transition-colors {liked ? 'text-primary font-medium' : 'hover:text-foreground'}"
+                        aria-pressed={liked}
+                        onclick={() => toggleArticleLike(article)}
+                      >
+                        <Heart class="h-3.5 w-3.5" />{likeCount}
+                      </button>
+                      <button
+                        type="button"
+                        class="inline-flex items-center gap-1 cursor-pointer transition-colors {starred ? 'text-primary font-medium' : 'hover:text-foreground'}"
+                        aria-pressed={starred}
+                        onclick={() => toggleArticleStar(article)}
+                      >
+                        <Star class="h-3.5 w-3.5" />{starCount}
+                      </button>
+                      <button
+                        type="button"
+                        class="inline-flex items-center gap-1 cursor-pointer transition-colors hover:text-foreground"
+                        onclick={() => triggerArticleComment(article)}
+                      >
+                        <MessageSquare class="h-3.5 w-3.5" />{commentCount}
+                      </button>
                     </div>
                   {/if}
                 </article>
@@ -294,7 +346,7 @@
                           <span class="text-xs text-muted-foreground">{app.category}</span>
                         {/if}
                       </div>
-                      <Badge variant="secondary">Active</Badge>
+                      <Badge variant="secondary">{isZh ? '运行中' : 'Active'}</Badge>
                     </div>
                     {#if app.description}
                       <p class="text-xs text-muted-foreground">{app.description}</p>

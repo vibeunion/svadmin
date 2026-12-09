@@ -9,8 +9,11 @@ export interface ModalConfirmOptions {
   cancelText?: string;
   kind?: ModalConfirmKind;
   showCancel?: boolean;
+  okType?: 'primary' | 'danger' | undefined;
   closable?: boolean | undefined;
   maskClosable?: boolean | undefined;
+  escToClose?: boolean | undefined;
+  zIndex?: number | undefined;
   width?: number | string | undefined;
   icon?: Snippet | undefined;
   okButtonProps?: Record<string, unknown> | undefined;
@@ -19,6 +22,7 @@ export interface ModalConfirmOptions {
   centered?: boolean | undefined;
   onOk?: () => void | Promise<void>;
   onCancel?: () => void;
+  afterClose?: (() => void) | undefined;
 }
 
 export interface ModalConfirmHandle extends PromiseLike<boolean> {
@@ -30,13 +34,16 @@ export interface ModalConfirmHandle extends PromiseLike<boolean> {
 export interface ModalConfirmInstance {
   id: number;
   kind: ModalConfirmKind;
-  title: string;
+  title?: string | undefined;
   content: string | Snippet;
   okText?: string;
   cancelText?: string;
   showCancel: boolean;
+  okType?: 'primary' | 'danger' | undefined;
   closable?: boolean | undefined;
   maskClosable?: boolean | undefined;
+  escToClose?: boolean | undefined;
+  zIndex?: number | undefined;
   width?: number | string | undefined;
   icon?: Snippet | undefined;
   okButtonProps?: Record<string, unknown> | undefined;
@@ -47,6 +54,7 @@ export interface ModalConfirmInstance {
   error?: string | undefined;
   onOk?: () => void | Promise<void>;
   onCancel?: () => void;
+  afterClose?: (() => void) | undefined;
   resolve: (confirmed: boolean) => void;
 }
 
@@ -65,14 +73,6 @@ export interface ModalConfirmController extends ModalConfirmFacade {
   clear: () => void;
 }
 
-function defaultTitleForKind(kind: ModalConfirmKind): string {
-  if (kind === 'error') return 'Error';
-  if (kind === 'warning') return 'Warning';
-  if (kind === 'success') return 'Success';
-  if (kind === 'info') return 'Info';
-  return 'Confirm';
-}
-
 /** 创建隔离队列的命令式 Modal 控制器，供多实例 `<App>` / `Modal.useModal()` 复用。 */
 export function createModalController(): ModalConfirmController {
   let nextModalId = 1;
@@ -81,7 +81,10 @@ export function createModalController(): ModalConfirmController {
   function clear(): void {
     const pending = queue;
     queue = [];
-    for (const item of pending) item.resolve(false);
+    for (const item of pending) {
+      item.resolve(false);
+      item.afterClose?.();
+    }
   }
 
   function enqueue(kind: ModalConfirmKind, options: ModalConfirmOptions): ModalConfirmHandle {
@@ -95,25 +98,32 @@ export function createModalController(): ModalConfirmController {
         settled = true;
         resolve(confirmed);
       };
+      const mergedOkButtonProps = options.okType === 'danger'
+        ? { variant: 'destructive', ...(options.okButtonProps ?? {}) }
+        : options.okButtonProps;
       const item: ModalConfirmInstance = {
         id,
         kind,
-        title: options.title ?? defaultTitleForKind(kind),
+        ...(options.title !== undefined ? { title: options.title } : {}),
         content: options.content ?? '',
         ...(options.okText !== undefined ? { okText: options.okText } : {}),
         ...(options.cancelText !== undefined ? { cancelText: options.cancelText } : {}),
         showCancel: options.showCancel ?? kind === 'confirm',
+        ...(options.okType !== undefined ? { okType: options.okType } : {}),
         ...(options.closable !== undefined ? { closable: options.closable } : {}),
         ...(options.maskClosable !== undefined ? { maskClosable: options.maskClosable } : {}),
+        ...(options.escToClose !== undefined ? { escToClose: options.escToClose } : {}),
+        ...(options.zIndex !== undefined ? { zIndex: options.zIndex } : {}),
         ...(options.width !== undefined ? { width: options.width } : {}),
         ...(options.icon !== undefined ? { icon: options.icon } : {}),
-        ...(options.okButtonProps !== undefined ? { okButtonProps: options.okButtonProps } : {}),
+        ...(mergedOkButtonProps !== undefined ? { okButtonProps: mergedOkButtonProps } : {}),
         ...(options.cancelButtonProps !== undefined ? { cancelButtonProps: options.cancelButtonProps } : {}),
         ...(options.footer !== undefined ? { footer: options.footer } : {}),
         ...(options.centered !== undefined ? { centered: options.centered } : {}),
         confirming: false,
         ...(options.onOk ? { onOk: options.onOk } : {}),
         ...(options.onCancel ? { onCancel: options.onCancel } : {}),
+        ...(options.afterClose ? { afterClose: options.afterClose } : {}),
         resolve: resolveFn,
       };
       queue = [...queue, item];
@@ -147,8 +157,10 @@ export function createModalController(): ModalConfirmController {
         });
       },
       close() {
+        const target = queue.find((item) => item.id === id);
         queue = queue.filter((item) => item.id !== id);
         resolveFn(false);
+        target?.afterClose?.();
       },
     };
     return handle;
@@ -163,15 +175,17 @@ export function createModalController(): ModalConfirmController {
         await target.onOk();
         queue = queue.filter((item) => item.id !== id);
         target.resolve(true);
+        target.afterClose?.();
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        queue = queue.map((item) => (item.id === id ? { ...item, confirming: false, error: msg || 'Operation failed' } : item));
+        queue = queue.map((item) => (item.id === id ? { ...item, confirming: false, error: msg || '__OP_FAILED__' } : item));
       }
       return;
     }
     if (!confirmed) target.onCancel?.();
     queue = queue.filter((item) => item.id !== id);
     target.resolve(confirmed);
+    target.afterClose?.();
   }
 
   return {

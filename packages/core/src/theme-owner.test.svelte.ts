@@ -312,4 +312,33 @@ describe('theme owners', () => {
     expect(setItem.mock.calls.filter(([key]) => key === 'svadmin-theme')).toHaveLength(1);
     expect(setItem.mock.calls.filter(([key]) => key === 'svadmin-color-theme')).toHaveLength(1);
   });
+
+  it('writes SSR-readable cookies for theme, color scheme, and resolved theme mode', () => {
+    const writtenCookies: string[] = [];
+    const cookieDescriptor = Object.getOwnPropertyDescriptor(document, 'cookie');
+    Object.defineProperty(document, 'cookie', {
+      configurable: true,
+      get: () => writtenCookies.join('; '),
+      set: (value: string) => {
+        writtenCookies.push(value);
+      },
+    });
+    try {
+      setTheme('dark');
+      setColorTheme('indigo');
+      expect(writtenCookies.some((c) => c.startsWith('svadmin_color_scheme=dark; SameSite=Lax; Path=/'))).toBe(true);
+      expect(writtenCookies.some((c) => c.startsWith('svadmin_theme_mode=dark; SameSite=Lax; Path=/'))).toBe(true);
+      expect(writtenCookies.some((c) => c.startsWith('svadmin_theme=indigo; SameSite=Lax; Path=/'))).toBe(true);
+
+      setTheme('system');
+      expect(writtenCookies.some((c) => c.startsWith('svadmin_color_scheme=system; SameSite=Lax; Path=/'))).toBe(true);
+      expect(writtenCookies.some((c) => c.startsWith('svadmin_theme_mode=light; SameSite=Lax; Path=/'))).toBe(true);
+    } finally {
+      if (cookieDescriptor) {
+        Object.defineProperty(document, 'cookie', cookieDescriptor);
+      } else {
+        Reflect.deleteProperty(document, 'cookie');
+      }
+    }
+  });
 });

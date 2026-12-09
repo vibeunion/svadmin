@@ -4,6 +4,12 @@ export interface BoxPlotGroup {
   color?: string | undefined;
 }
 
+export interface BoxPlotSeriesInput {
+  name: string;
+  data: BoxPlotGroup[];
+  color?: string | undefined;
+}
+
 export interface BoxPlotStats {
   label: string;
   min: number;
@@ -11,6 +17,8 @@ export interface BoxPlotStats {
   median: number;
   q3: number;
   max: number;
+  mean?: number | undefined;
+  seriesName?: string | undefined;
   outliers: number[];
   color?: string | undefined;
 }

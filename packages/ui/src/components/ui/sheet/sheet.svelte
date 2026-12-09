@@ -69,18 +69,25 @@
 
 <script lang="ts">
 /* eslint-disable svelte/no-unused-svelte-ignore */
-	import { tick } from "svelte";
+	import { setContext, tick } from "svelte";
 	import PopupPortal from "../popup-portal.svelte";
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import { useTranslation } from "@svadmin/core/i18n";
-	import { useComponentConfig } from "../../component-config.js";
-	import { componentText } from "../../component-messages.js";
+	import { hasComponentConfig, useComponentConfig } from "../../component-config.js";
+	import { componentText, resolveComponentLocale } from "../../component-messages.js";
 	import { provideSheetContext } from "./sheet-context.js";
 	import type { HTMLAttributes } from "svelte/elements";
 	import { buildWatermarkOverlayStyle, getWatermarkContext } from "../../watermark-context.js";
 
 	const i18n = useTranslation();
 	const config = useComponentConfig();
+	const configActive = hasComponentConfig();
+	const effectiveLocale = $derived(
+		resolveComponentLocale({
+			configLocale: configActive ? config.locale : undefined,
+			i18nLocale: i18n.locale,
+		}),
+	);
 	const watermarkGetter = getWatermarkContext();
 	const watermarkOverlayStyle = $derived(buildWatermarkOverlayStyle(watermarkGetter?.()));
 	const drawerDefaults = $derived((config.componentDefaults?.Drawer ?? {}) as Record<string, unknown>);
@@ -96,26 +103,28 @@
 	].join(",");
 
 	type Props = WithElementRef<HTMLAttributes<HTMLDivElement>> & {
-		open?: boolean;
-		side?: "left" | "right" | "top" | "bottom";
-		resizable?: boolean;
-		minSize?: number;
-		maxSize?: number;
-		width?: number | string;
-		height?: number | string;
-		mask?: boolean;
-		closable?: boolean;
-		escToClose?: boolean;
-		unmountOnExit?: boolean;
-		destroyOnClose?: boolean;
-		loading?: boolean;
-		push?: boolean | { distance?: number };
-		focusLock?: boolean;
-		onClose?: () => void;
-		onCloseRequest?: (close: () => void) => void;
-		closeLabel?: string;
-		closeOnOverlayClick?: boolean;
-		maskClosable?: boolean;
+		open?: boolean | undefined;
+		side?: "left" | "right" | "top" | "bottom" | undefined;
+		resizable?: boolean | undefined;
+		minSize?: number | undefined;
+		maxSize?: number | undefined;
+		width?: number | string | undefined;
+		height?: number | string | undefined;
+		mask?: boolean | undefined;
+		closable?: boolean | undefined;
+		escToClose?: boolean | undefined;
+		unmountOnExit?: boolean | undefined;
+		destroyOnClose?: boolean | undefined;
+		loading?: boolean | undefined;
+		push?: boolean | { distance?: number } | undefined;
+		focusLock?: boolean | undefined;
+		zIndex?: number | undefined;
+		getContainer?: HTMLElement | string | (() => HTMLElement | string | null | undefined) | undefined;
+		onClose?: (() => void) | undefined;
+		onCloseRequest?: ((close: () => void) => void) | undefined;
+		closeLabel?: string | undefined;
+		closeOnOverlayClick?: boolean | undefined;
+		maskClosable?: boolean | undefined;
 	};
 
 	let {
@@ -129,15 +138,17 @@
 		height,
 		mask,
 		closable,
-		escToClose = true,
+		escToClose,
 		unmountOnExit,
 		destroyOnClose,
 		loading = false,
 		push,
 		focusLock,
+		zIndex,
+		getContainer,
 		onClose,
 		onCloseRequest,
-		closeLabel = i18n.t("common.close"),
+		closeLabel,
 		closeOnOverlayClick,
 		maskClosable,
 		class: className,
@@ -148,10 +159,18 @@
 	}: Props = $props();
 
 	let contentMaskClosable = $state<boolean | undefined>(undefined);
+	let contentZIndex = $state<number | undefined>(undefined);
 	provideSheetContext({
 		setMaskClosable: (next) => {
 			contentMaskClosable = next;
 		},
+	});
+	setContext(Symbol.for("svadmin-sheet-zindex"), (next: number | undefined) => {
+		contentZIndex = next;
+	});
+	const portalTarget = $derived.by(() => {
+		if (typeof getContainer === "function") return getContainer() ?? undefined;
+		return getContainer;
 	});
 
 	const effectiveSide = $derived<"left" | "right" | "top" | "bottom">(
@@ -177,6 +196,12 @@
 	);
 	const effectiveClosable = $derived(
 		closable ?? (typeof drawerDefaults["closable"] === "boolean" ? drawerDefaults["closable"] : true),
+	);
+	const effectiveEscToClose = $derived(
+		escToClose ?? (typeof drawerDefaults["escToClose"] === "boolean" ? drawerDefaults["escToClose"] : true),
+	);
+	const resolvedCloseLabel = $derived(
+		closeLabel ?? componentText(i18n, effectiveLocale, "common.close", config.localeMessages),
 	);
 	const effectiveUnmountOnExit = $derived(
 		destroyOnClose ??
@@ -223,7 +248,10 @@
 		if (!open || !ref) return 0;
 		return sheetDepthAt(ref);
 	});
-	const stackZIndex = $derived(1000 + sheetDepth * 2);
+	const baseZIndex = $derived(
+		contentZIndex ?? zIndex ?? (Number.isFinite(config.zIndex) ? config.zIndex : 1000),
+	);
+	const stackZIndex = $derived(baseZIndex + sheetDepth * 2);
 
 	const sizeInlineStyle = $derived.by(() => {
 		const parts: string[] = [];
@@ -357,7 +385,7 @@
 	function handleKeydown(event: KeyboardEvent) {
 		if (event.defaultPrevented || !open || !ref || !isTopmostSheet(ref)) return;
 		if (event.key === "Escape") {
-			if (!escToClose) return;
+			if (!effectiveEscToClose) return;
 			event.preventDefault();
 			close();
 			return;
@@ -415,7 +443,7 @@
 <svelte:document onkeydown={handleKeydown} />
 
 {#if shouldMount}
-	<PopupPortal kind="sheet">
+	<PopupPortal kind="sheet" {...(portalTarget !== undefined ? { to: portalTarget } : {})}>
 	<!-- Overlay -->
 	{#if effectiveMask}
 		<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
@@ -456,7 +484,7 @@
 			<div
 				role="separator"
 				tabindex={0}
-				aria-label={componentText(i18n, i18n.locale, "sheet.resizeDrawer", config.localeMessages)}
+				aria-label={componentText(i18n, effectiveLocale, "sheet.resizeDrawer", config.localeMessages)}
 				aria-orientation={effectiveSide === "left" || effectiveSide === "right" ? "vertical" : "horizontal"}
 				aria-valuemin={minSize}
 				aria-valuemax={maxSize}
@@ -493,7 +521,7 @@
 				<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 					<path d="M18 6 6 18"/><path d="m6 6 12 12"/>
 				</svg>
-				<span class="svadmin-sr-only">{closeLabel}</span>
+				<span class="svadmin-sr-only">{resolvedCloseLabel}</span>
 			</button>
 		{/if}
 	</div>

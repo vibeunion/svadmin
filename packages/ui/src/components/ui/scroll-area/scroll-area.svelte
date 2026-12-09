@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { onDestroy, onMount, type Snippet } from "svelte";
+	import { useTranslation } from "@svadmin/core/i18n";
 	import { cn } from "../../../utils.js";
+	import { hasComponentConfig, useComponentConfig } from "../../component-config.js";
+	import { componentText, resolveComponentLocale } from "../../component-messages.js";
 
 	export type ScrollAreaType = "hover" | "always" | "scroll" | "auto";
 	export type ScrollAreaOrientation = "vertical" | "horizontal" | "both";
@@ -59,6 +62,24 @@
 	let dragStartScrollPos = 0;
 	let scrollHideTimer: ReturnType<typeof setTimeout> | undefined;
 
+	const i18n = useTranslation();
+	const config = useComponentConfig();
+	const configActive = hasComponentConfig();
+	const effectiveLocale = $derived(
+		resolveComponentLocale({
+			configLocale: configActive ? config.locale : undefined,
+			i18nLocale: i18n.locale,
+		}),
+	);
+	const verticalScrollbarLabel = $derived(
+		componentText(i18n, effectiveLocale, "scrollArea.vertical", config.localeMessages),
+	);
+	const horizontalScrollbarLabel = $derived(
+		componentText(i18n, effectiveLocale, "scrollArea.horizontal", config.localeMessages),
+	);
+
+	const scrollAreaUid = $props.id();
+	const viewportId = `${scrollAreaUid}-viewport`;
 	const isRtl = $derived(dir ? dir === "rtl" : resolvedRtl);
 
 	const allowVertical = $derived(orientation === "vertical" || orientation === "both");
@@ -66,6 +87,8 @@
 
 	const hasVerticalOverflow = $derived(allowVertical && scrollHeight > clientHeight + 1);
 	const hasHorizontalOverflow = $derived(allowHorizontal && scrollWidth > clientWidth + 1);
+	const maxScrollTop = $derived(Math.max(0, scrollHeight - clientHeight));
+	const maxScrollLeft = $derived(Math.max(0, scrollWidth - clientWidth));
 
 	const vThumbSize = $derived.by(() => {
 		if (!hasVerticalOverflow || scrollHeight <= 0) return 0;
@@ -164,7 +187,10 @@
 		if (!viewportRef || event.button !== 0) return;
 		const track = event.currentTarget as HTMLElement;
 		const target = event.target as HTMLElement;
-		if (target.closest("[data-scrollbar-thumb]")) return;
+		if (target.closest("[data-scrollbar-thumb]")) {
+			handleThumbPointerDown(axis, event);
+			return;
+		}
 		const rect = track.getBoundingClientRect();
 		if (axis === "y") {
 			const clickOffset = event.clientY - rect.top;
@@ -222,6 +248,39 @@
 		}
 	}
 
+	function handleScrollbarKeydown(axis: "x" | "y", event: KeyboardEvent): void {
+		if (!viewportRef) return;
+		const step = 40;
+		const pageStep = axis === "y" ? Math.max(step, clientHeight * 0.8) : Math.max(step, clientWidth * 0.8);
+		if (axis === "y") {
+			let nextTop: number | null = null;
+			if (event.key === "ArrowDown") nextTop = Math.min(maxScrollTop, viewportRef.scrollTop + step);
+			else if (event.key === "ArrowUp") nextTop = Math.max(0, viewportRef.scrollTop - step);
+			else if (event.key === "PageDown") nextTop = Math.min(maxScrollTop, viewportRef.scrollTop + pageStep);
+			else if (event.key === "PageUp") nextTop = Math.max(0, viewportRef.scrollTop - pageStep);
+			else if (event.key === "Home") nextTop = 0;
+			else if (event.key === "End") nextTop = maxScrollTop;
+			if (nextTop !== null) {
+				event.preventDefault();
+				scrollTo({ top: nextTop });
+			}
+			return;
+		}
+		const dirFactor = isRtl ? -1 : 1;
+		const currentAbs = Math.abs(viewportRef.scrollLeft);
+		let nextAbs: number | null = null;
+		if (event.key === "ArrowRight") nextAbs = Math.min(maxScrollLeft, Math.max(0, currentAbs + step * dirFactor));
+		else if (event.key === "ArrowLeft") nextAbs = Math.min(maxScrollLeft, Math.max(0, currentAbs - step * dirFactor));
+		else if (event.key === "PageDown") nextAbs = Math.min(maxScrollLeft, currentAbs + pageStep);
+		else if (event.key === "PageUp") nextAbs = Math.max(0, currentAbs - pageStep);
+		else if (event.key === "Home") nextAbs = 0;
+		else if (event.key === "End") nextAbs = maxScrollLeft;
+		if (nextAbs !== null) {
+			event.preventDefault();
+			scrollTo({ left: isRtl ? -nextAbs : nextAbs });
+		}
+	}
+
 	onMount(() => {
 		updateMetrics();
 		if (typeof ResizeObserver === "undefined" || !viewportRef) return;
@@ -253,6 +312,7 @@
 	{...restProps}
 >
 	<div
+		id={viewportId}
 		bind:this={viewportRef}
 		data-slot="scroll-area-viewport"
 		class={cn(
@@ -274,9 +334,17 @@
 			data-slot="scroll-area-scrollbar"
 			data-scrollbar="vertical"
 			data-visible={showScrollbars ? "true" : "false"}
-			aria-hidden="true"
+			role="scrollbar"
+			tabindex={0}
+			aria-label={verticalScrollbarLabel}
+			aria-controls={viewportId}
+			aria-orientation="vertical"
+			aria-valuemin={0}
+			aria-valuemax={maxScrollTop}
+			aria-valuenow={Math.round(scrollTop)}
 			class="svadmin-scroll-area-bar svadmin-scroll-area-bar--vertical"
 			onpointerdown={(e) => handleTrackPointerDown("y", e)}
+			onkeydown={(e) => handleScrollbarKeydown("y", e)}
 		>
 			<div
 				data-slot="scroll-area-thumb"
@@ -285,7 +353,6 @@
 				class="svadmin-scroll-area-thumb"
 				style:height={`${vThumbSize}px`}
 				style:transform={`translateY(${vThumbOffset}px)`}
-				onpointerdown={(e) => handleThumbPointerDown("y", e)}
 			></div>
 		</div>
 	{/if}
@@ -295,9 +362,17 @@
 			data-slot="scroll-area-scrollbar"
 			data-scrollbar="horizontal"
 			data-visible={showScrollbars ? "true" : "false"}
-			aria-hidden="true"
+			role="scrollbar"
+			tabindex={0}
+			aria-label={horizontalScrollbarLabel}
+			aria-controls={viewportId}
+			aria-orientation="horizontal"
+			aria-valuemin={0}
+			aria-valuemax={maxScrollLeft}
+			aria-valuenow={Math.round(Math.abs(scrollLeft))}
 			class="svadmin-scroll-area-bar svadmin-scroll-area-bar--horizontal"
 			onpointerdown={(e) => handleTrackPointerDown("x", e)}
+			onkeydown={(e) => handleScrollbarKeydown("x", e)}
 		>
 			<div
 				data-slot="scroll-area-thumb"
@@ -306,7 +381,6 @@
 				class="svadmin-scroll-area-thumb"
 				style:width={`${hThumbSize}px`}
 				style:inset-inline-start={`${hThumbOffset}px`}
-				onpointerdown={(e) => handleThumbPointerDown("x", e)}
 			></div>
 		</div>
 	{/if}

@@ -55,14 +55,16 @@
     return 'fresh';
   });
 
+  const isZh = $derived(i18n.locale?.startsWith('zh') ?? false);
+
   const relativeText = $derived.by(() => {
-    if (loading) return '正在同步数据…';
-    if (elapsedSeconds < 5) return '刚刚更新';
-    if (elapsedSeconds < 60) return `${elapsedSeconds} 秒前`;
+    if (loading) return isZh ? '正在同步数据…' : 'Syncing…';
+    if (elapsedSeconds < 5) return isZh ? '刚刚更新' : 'Just now';
+    if (elapsedSeconds < 60) return isZh ? `${elapsedSeconds} 秒前` : `${elapsedSeconds}s ago`;
     const mins = Math.floor(elapsedSeconds / 60);
-    if (mins < 60) return `${mins} 分钟前`;
+    if (mins < 60) return isZh ? `${mins} 分钟前` : `${mins}m ago`;
     const hours = Math.floor(mins / 60);
-    return `${hours} 小时前`;
+    return isZh ? `${hours} 小时前` : `${hours}h ago`;
   });
 
   const statusTone = $derived.by(() => {
@@ -124,7 +126,7 @@
     type="button"
     class="font-semibold text-foreground hover:opacity-80 transition-opacity cursor-pointer flex items-center gap-1"
     onclick={() => onsyncnow?.()}
-    title="点击立即同步最新数据"
+    title={isZh ? '点击立即同步最新数据' : 'Click to sync latest data'}
   >
     {#if loading}
       <RotateCw class="h-3 w-3 animate-spin text-primary" />
@@ -142,11 +144,11 @@
       onchange={handleIntervalChange}
       aria-label={i18n.t('common.pollInterval')}
     >
-      <option value={5} class="text-foreground bg-card">5秒自动刷新</option>
-      <option value={15} class="text-foreground bg-card">15秒自动刷新</option>
-      <option value={30} class="text-foreground bg-card">30秒自动刷新</option>
-      <option value={60} class="text-foreground bg-card">1分钟自动刷新</option>
-      <option value={0} class="text-foreground bg-card">手动刷新</option>
+      <option value={5} class="text-foreground bg-card">{isZh ? '5秒自动刷新' : '5s auto'}</option>
+      <option value={15} class="text-foreground bg-card">{isZh ? '15秒自动刷新' : '15s auto'}</option>
+      <option value={30} class="text-foreground bg-card">{isZh ? '30秒自动刷新' : '30s auto'}</option>
+      <option value={60} class="text-foreground bg-card">{isZh ? '1分钟自动刷新' : '1m auto'}</option>
+      <option value={0} class="text-foreground bg-card">{isZh ? '手动刷新' : 'Manual'}</option>
     </select>
   </div>
 </div>

@@ -1,86 +1,41 @@
-import type { ValueEnumMap } from '@svadmin/core';
+import type { FieldDefinition, ValueEnumMap } from '@svadmin/core';
 import type { JsonSchemaFormSchema } from './json-schema-form-state.js';
-import type { SchemaFormIssue } from './enterprise/json-schema-form.js';
-import type { ProFormColProps, ProFormRowProps } from './auto-form-pro-utils.js';
-import type { LightFilterItem } from './light-filter-types.js';
+import type { ProFormColProps } from './auto-form-pro-utils.js';
+import {
+  extractColumnDependencyNames,
+  normalizeBetaStringDeps,
+  pickDependencyValues,
+  type BetaSchemaColumn,
+  type BetaSchemaFormSetMeta,
+  type BetaSchemaGroupMeta,
+  type BetaSchemaMeta,
+  type BetaSchemaRule,
+  type BetaSchemaStepConfig,
+} from './beta-schema-helpers.js';
 
-export interface BetaSchemaRule {
-  required?: boolean | undefined;
-  message?: string | undefined;
-  min?: number | undefined;
-  max?: number | undefined;
-  pattern?: string | RegExp | undefined;
-  validator?: ((value: unknown, values: Record<string, unknown>) => string | undefined | Promise<string | undefined>) | undefined;
-}
+export type {
+  BetaSchemaColumn,
+  BetaSchemaFormSetMeta,
+  BetaSchemaGroupMeta,
+  BetaSchemaMeta,
+  BetaSchemaRule,
+  BetaSchemaStepConfig,
+};
 
-export interface BetaSchemaColumn {
-  title?: string | undefined;
-  label?: string | undefined;
-  dataIndex?: string | string[] | undefined;
-  key?: string | undefined;
-  valueType?: string | undefined;
-  valueEnum?: ValueEnumMap | undefined;
-  initialValue?: unknown | undefined;
-  default?: unknown | undefined;
-  description?: string | undefined;
-  tooltip?: string | undefined;
-  readonly?: boolean | undefined;
-  hideInForm?: boolean | undefined;
-  required?: boolean | undefined;
-  fieldProps?: Record<string, unknown> | ((form: unknown, config: unknown) => Record<string, unknown>) | undefined;
-  formItemProps?: {
-    rules?: readonly BetaSchemaRule[] | undefined;
-    required?: boolean | undefined;
-    [key: string]: unknown;
-  } | undefined;
-  colProps?: ProFormColProps | undefined;
-  rowProps?: ProFormRowProps | undefined;
-  grid?: boolean | undefined;
-  dependencies?: string[] | undefined;
-  request?: ((params?: Record<string, unknown>) => Promise<readonly { label: string; value: string | number; disabled?: boolean }[]>) | undefined;
-  params?: Record<string, unknown> | undefined;
-  columns?: readonly BetaSchemaColumn[] | ((values: Record<string, unknown>) => readonly BetaSchemaColumn[]) | undefined;
-}
-
-export interface BetaSchemaStepConfig {
-  title?: string | undefined;
-  subTitle?: string | undefined;
-  description?: string | undefined;
-}
-
-export interface BetaSchemaGroupMeta {
-  key: string;
-  title?: string | undefined;
-  description?: string | undefined;
-  grid?: boolean | undefined;
-  rowProps?: ProFormRowProps | undefined;
-  colProps?: ProFormColProps | undefined;
-  fieldKeys: string[];
-}
-
-export interface BetaSchemaFormSetMeta {
-  key: string;
-  title?: string | undefined;
-  columns: readonly BetaSchemaColumn[];
-  colProps?: ProFormColProps | undefined;
-}
-
-export interface BetaSchemaMeta {
-  groups: BetaSchemaGroupMeta[];
-  dividerKeys: Set<string>;
-  dividerTitles: Record<string, string | undefined>;
-  formSets: Record<string, BetaSchemaFormSetMeta>;
-  formListColumns: Record<string, readonly BetaSchemaColumn[]>;
-  colPropsMap: Record<string, ProFormColProps>;
-  rulesMap: Record<string, readonly BetaSchemaRule[]>;
-  fieldPropsMap: Record<string, BetaSchemaColumn['fieldProps']>;
-  requestMap: Record<string, BetaSchemaColumn['request']>;
-  paramsMap: Record<string, Record<string, unknown> | undefined>;
-  dependenciesMap: Record<string, readonly string[] | undefined>;
-  steps: BetaSchemaStepConfig[];
-}
+export {
+  collectBetaDependencyFilter,
+  extractColumnDependencyNames,
+  hasDependencyValuesChanged,
+  normalizeBetaDependencyNames,
+  pickDependencyValues,
+  schemaPropertiesToLightFilterItems,
+  seedBetaColumnDefaults,
+  stripSyntheticSchemaValues,
+  validateBetaSchemaRules,
+} from './beta-schema-helpers.js';
 
 const schemaMetaRegistry = new WeakMap<object, BetaSchemaMeta>();
+const dependencyColumnCache = new WeakMap<BetaSchemaColumn, { sig: string; cols: readonly BetaSchemaColumn[] }>();
 
 export function getBetaSchemaMeta(schema: object | undefined): BetaSchemaMeta | undefined {
   return schema ? schemaMetaRegistry.get(schema) : undefined;
@@ -92,7 +47,7 @@ export function is2DBetaSchemaColumns(
   return Array.isArray(columns) && columns.length > 0 && Array.isArray(columns[0]);
 }
 
-function mapValueTypeToJsonType(valueType?: string): string {
+function mapValueTypeToJsonType(valueType?: string, hasOptions = false): string {
   switch (valueType) {
     case 'digit':
     case 'number':
@@ -102,22 +57,32 @@ function mapValueTypeToJsonType(valueType?: string): string {
     case 'rate':
     case 'rating':
     case 'slider':
+    case 'second':
+    case 'progress':
       return 'number';
     case 'switch':
     case 'boolean':
-    case 'checkbox':
       return 'boolean';
+    case 'checkbox':
+      return hasOptions ? 'array' : 'boolean';
     case 'dateRange':
     case 'daterange':
     case 'dateTimeRange':
     case 'timeRange':
+    case 'dateWeekRange':
+    case 'dateMonthRange':
+    case 'dateQuarterRange':
+    case 'dateYearRange':
       return 'object';
     case 'checkbox-group':
     case 'multiselect':
     case 'tags':
     case 'digitRange':
     case 'cascader':
+    case 'transfer':
     case 'upload':
+    case 'file':
+    case 'images':
     case 'formList':
     case 'formSet':
     case 'array':
@@ -170,6 +135,8 @@ function createEmptyMeta(): BetaSchemaMeta {
     dividerTitles: {},
     formSets: {},
     formListColumns: {},
+    formListMetas: {},
+    columnMap: {},
     colPropsMap: {},
     rulesMap: {},
     fieldPropsMap: {},
@@ -200,16 +167,31 @@ function buildColumnNode(
     meta.rulesMap[rawKey] = normalizedRules;
   }
   if (col.colProps) meta.colPropsMap[rawKey] = col.colProps;
+  meta.columnMap[rawKey] = col;
 
   const fp = typeof col.fieldProps === 'function' ? col.fieldProps(undefined, { entity: currentValues }) : (col.fieldProps ?? {});
   if (col.fieldProps) meta.fieldPropsMap[rawKey] = col.fieldProps;
   if (col.request) meta.requestMap[rawKey] = col.request;
   if (col.params) meta.paramsMap[rawKey] = col.params;
-  if (col.dependencies) meta.dependenciesMap[rawKey] = col.dependencies;
+  const normalizedDeps = normalizeBetaStringDeps(col.dependencies);
+  if (normalizedDeps) meta.dependenciesMap[rawKey] = normalizedDeps;
 
-  const jsonType = mapValueTypeToJsonType(col.valueType);
+  const hasChoiceSource = Boolean(
+    col.valueEnum || col.request || Array.isArray(col.options) || Array.isArray(fp['options']),
+  );
+  const jsonType = col.valueType === 'relation' && (col.multiple || fp['multiple'])
+    ? 'array'
+    : mapValueTypeToJsonType(col.valueType, hasChoiceSource);
   const colTitle = col.title ?? col.label;
   const colDesc = col.description ?? col.tooltip;
+  const resolvedPlaceholder = typeof fp['placeholder'] === 'string' ? fp['placeholder'] : col.placeholder;
+  const resolvedEnum = Array.isArray(fp['options'])
+    ? (fp['options'] as NonNullable<JsonSchemaFormSchema['enum']>)
+    : Array.isArray(col.options)
+      ? (col.options as NonNullable<JsonSchemaFormSchema['enum']>)
+      : undefined;
+  const resolvedTreeOpts = Array.isArray(fp['treeOptions']) ? fp['treeOptions'] : col.treeOptions;
+  const resolvedCascaderOpts = Array.isArray(fp['cascaderOptions']) ? fp['cascaderOptions'] : col.cascaderOptions;
   const node: JsonSchemaFormSchema = {
     type: jsonType,
     ...(colTitle ? { title: colTitle } : {}),
@@ -219,10 +201,10 @@ function buildColumnNode(
     ...(col.initialValue !== undefined ? { default: col.initialValue } : col.default !== undefined ? { default: col.default } : {}),
     ...(col.readonly ? { readOnly: true } : {}),
     ...(sectionLayout ? { layout: sectionLayout } : {}),
-    ...(typeof fp['placeholder'] === 'string' ? { placeholder: fp['placeholder'] } : {}),
-    ...(Array.isArray(fp['options']) ? { enum: fp['options'] as NonNullable<JsonSchemaFormSchema['enum']> } : {}),
-    ...(Array.isArray(fp['treeOptions']) ? { treeOptions: fp['treeOptions'] as NonNullable<JsonSchemaFormSchema['treeOptions']> } : {}),
-    ...(Array.isArray(fp['cascaderOptions']) ? { cascaderOptions: fp['cascaderOptions'] as NonNullable<JsonSchemaFormSchema['cascaderOptions']> } : {}),
+    ...(resolvedPlaceholder ? { placeholder: resolvedPlaceholder } : {}),
+    ...(resolvedEnum ? { enum: resolvedEnum } : {}),
+    ...(Array.isArray(resolvedTreeOpts) ? { treeOptions: resolvedTreeOpts as NonNullable<JsonSchemaFormSchema['treeOptions']> } : {}),
+    ...(Array.isArray(resolvedCascaderOpts) ? { cascaderOptions: resolvedCascaderOpts as NonNullable<JsonSchemaFormSchema['cascaderOptions']> } : {}),
   };
 
   for (const rule of rules) {
@@ -244,6 +226,8 @@ function buildColumnNode(
     if (Array.isArray(itemCols) && itemCols.length > 0) {
       meta.formListColumns[rawKey] = itemCols;
       const itemSchema = columnsToJsonSchema(itemCols, undefined, currentValues);
+      const itemMeta = getBetaSchemaMeta(itemSchema);
+      if (itemMeta) meta.formListMetas[rawKey] = itemMeta;
       node.items = {
         type: 'object',
         ...(itemSchema.properties ? { properties: itemSchema.properties } : {}),
@@ -268,6 +252,29 @@ function buildColumnNode(
   return { node, isRequired: isReq };
 }
 
+function evaluateDependencyColumns(
+  col: BetaSchemaColumn,
+  currentValues: Record<string, unknown>,
+): readonly BetaSchemaColumn[] {
+  const fn = col.columns;
+  if (typeof fn !== 'function') return [];
+  const depNames = extractColumnDependencyNames(col, currentValues);
+  if (!depNames || depNames.length === 0) {
+    const res = fn(currentValues);
+    return Array.isArray(res) ? res : [];
+  }
+  const picked = pickDependencyValues(currentValues, depNames);
+  const sig = JSON.stringify(picked);
+  const cached = dependencyColumnCache.get(col);
+  if (cached && cached.sig === sig) {
+    return cached.cols;
+  }
+  const res = fn(picked);
+  const normalized = Array.isArray(res) ? res : [];
+  dependencyColumnCache.set(col, { sig, cols: normalized });
+  return normalized;
+}
+
 export function columnsToJsonSchema(
   columns: readonly BetaSchemaColumn[] | readonly (readonly BetaSchemaColumn[])[],
   title?: string,
@@ -281,6 +288,7 @@ export function columnsToJsonSchema(
     columns.forEach((stepCols, stepIndex) => {
       const stepCfg = stepsConfig?.[stepIndex];
       const stepTitle = stepCfg?.title ?? `Step ${stepIndex + 1}`;
+      const stepDescription = stepCfg?.description ?? stepCfg?.subTitle;
       meta.steps.push({
         title: stepTitle,
         ...(stepCfg?.subTitle ? { subTitle: stepCfg.subTitle } : {}),
@@ -295,7 +303,7 @@ export function columnsToJsonSchema(
             type: 'steps',
             step: stepIndex + 1,
             title: stepTitle,
-            ...(stepCfg?.description ? { description: stepCfg.description } : {}),
+            ...(stepDescription ? { description: stepDescription } : {}),
           },
         };
       }
@@ -305,6 +313,8 @@ export function columnsToJsonSchema(
         Object.assign(meta.dividerTitles, stepMeta.dividerTitles);
         Object.assign(meta.formSets, stepMeta.formSets);
         Object.assign(meta.formListColumns, stepMeta.formListColumns);
+        Object.assign(meta.formListMetas, stepMeta.formListMetas);
+        Object.assign(meta.columnMap, stepMeta.columnMap);
         Object.assign(meta.colPropsMap, stepMeta.colPropsMap);
         Object.assign(meta.rulesMap, stepMeta.rulesMap);
         Object.assign(meta.fieldPropsMap, stepMeta.fieldPropsMap);
@@ -352,8 +362,8 @@ export function columnsToJsonSchema(
       }
 
       if (col.valueType === 'dependency' && typeof col.columns === 'function') {
-        const dynamicCols = col.columns(currentValues);
-        if (Array.isArray(dynamicCols)) visitColumns(dynamicCols, activeGroup);
+        const dynamicCols = evaluateDependencyColumns(col, currentValues);
+        if (dynamicCols.length > 0) visitColumns(dynamicCols, activeGroup);
         continue;
       }
 
@@ -402,131 +412,151 @@ export function columnsToJsonSchema(
   return schema;
 }
 
-function checkSyncRule(
-  key: string,
-  val: unknown,
-  rule: BetaSchemaRule,
-): string | undefined {
-  if (rule.required) {
-    const empty = val === undefined || val === null || val === '' || (Array.isArray(val) && val.length === 0);
-    if (empty) return rule.message ?? `${key} is required`;
+export function resolveBetaFieldMeta(
+  meta: BetaSchemaMeta | undefined,
+  path: readonly string[],
+): {
+  column?: BetaSchemaColumn | undefined;
+  fieldProps?: BetaSchemaColumn['fieldProps'] | undefined;
+  request?: BetaSchemaColumn['request'] | undefined;
+  params?: Record<string, unknown> | undefined;
+  dependencies?: readonly string[] | undefined;
+  colProps?: ProFormColProps | undefined;
+} {
+  if (!meta || path.length === 0) return {};
+  const fieldKey = path.join('.');
+  if (
+    meta.columnMap[fieldKey]
+    || meta.fieldPropsMap[fieldKey]
+    || meta.requestMap[fieldKey]
+    || meta.paramsMap[fieldKey]
+    || meta.dependenciesMap[fieldKey]
+    || meta.colPropsMap[fieldKey]
+  ) {
+    return {
+      column: meta.columnMap[fieldKey],
+      fieldProps: meta.fieldPropsMap[fieldKey],
+      request: meta.requestMap[fieldKey],
+      params: meta.paramsMap[fieldKey],
+      dependencies: meta.dependenciesMap[fieldKey],
+      colProps: meta.colPropsMap[fieldKey],
+    };
   }
-  if (rule.min !== undefined) {
-    if (typeof val === 'string' && val.length < rule.min) return rule.message ?? `Minimum length is ${rule.min}`;
-    if (typeof val === 'number' && val < rule.min) return rule.message ?? `Minimum value is ${rule.min}`;
-  }
-  if (rule.max !== undefined) {
-    if (typeof val === 'string' && val.length > rule.max) return rule.message ?? `Maximum length is ${rule.max}`;
-    if (typeof val === 'number' && val > rule.max) return rule.message ?? `Maximum value is ${rule.max}`;
-  }
-  if (rule.pattern && typeof val === 'string' && val) {
-    const re = typeof rule.pattern === 'string' ? new RegExp(rule.pattern) : rule.pattern;
-    if (!re.test(val)) return rule.message ?? 'Invalid format';
-  }
-  return undefined;
-}
-
-export function validateBetaSchemaRules(
-  rulesMap: Record<string, readonly BetaSchemaRule[]> | undefined,
-  values: Record<string, unknown>,
-  targetKeys?: ReadonlySet<string>,
-): { issues: SchemaFormIssue[]; messages: Record<string, string> } | Promise<{ issues: SchemaFormIssue[]; messages: Record<string, string> }> {
-  const issues: SchemaFormIssue[] = [];
-  const messages: Record<string, string> = {};
-  if (!rulesMap) return { issues, messages };
-
-  const asyncTasks: Array<{ key: string; promise: Promise<string | undefined> }> = [];
-  for (const [key, rules] of Object.entries(rulesMap)) {
-    if (targetKeys && !targetKeys.has(key)) continue;
-    const val = values[key];
-    for (const rule of rules) {
-      let failedMsg = checkSyncRule(key, val, rule);
-      if (!failedMsg && rule.validator) {
-        const res = rule.validator(val, values);
-        if (res && typeof (res as PromiseLike<string | undefined>).then === 'function') {
-          asyncTasks.push({ key, promise: res as Promise<string | undefined> });
-          break;
-        }
-        if (typeof res === 'string' && res) failedMsg = res;
-      }
-      if (failedMsg) {
-        const pointer = `/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`;
-        issues.push({ path: pointer, code: 'invalid-value' });
-        messages[pointer] = failedMsg;
-        break;
-      }
+  if (path.length >= 3) {
+    const listKey = path.slice(0, -2).join('.');
+    const idxSeg = path[path.length - 2] ?? '';
+    const itemKey = path[path.length - 1] ?? '';
+    const itemMeta = meta.formListMetas[listKey];
+    if (itemMeta && /^(0|[1-9]\d*)$/.test(idxSeg)) {
+      return {
+        column: itemMeta.columnMap[itemKey],
+        fieldProps: itemMeta.fieldPropsMap[itemKey],
+        request: itemMeta.requestMap[itemKey],
+        params: itemMeta.paramsMap[itemKey],
+        dependencies: itemMeta.dependenciesMap[itemKey],
+        colProps: itemMeta.colPropsMap[itemKey],
+      };
     }
   }
-  if (asyncTasks.length === 0) return { issues, messages };
-  return Promise.all(asyncTasks.map(async (t) => ({ key: t.key, msg: await t.promise }))).then((resolved) => {
-    for (const item of resolved) {
-      if (typeof item.msg === 'string' && item.msg) {
-        const pointer = `/${item.key.replaceAll('~', '~0').replaceAll('/', '~1')}`;
-        issues.push({ path: pointer, code: 'invalid-value' });
-        messages[pointer] = item.msg;
-      }
-    }
-    return { issues, messages };
-  });
+  return {};
 }
 
-export function stripSyntheticSchemaValues(
-  payload: Record<string, unknown>,
-  meta: BetaSchemaMeta | undefined,
-): Record<string, unknown> {
-  if (!meta || meta.dividerKeys.size === 0) return payload;
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(payload)) {
-    if (!meta.dividerKeys.has(k)) out[k] = v;
-  }
-  return out;
-}
+export function buildBetaFieldDefinition(opts: {
+  fieldKey: string;
+  title: string;
+  valueType: string;
+  required?: boolean;
+  description?: string | undefined;
+  placeholder?: string | undefined;
+  valueEnum?: ValueEnumMap | undefined;
+  enumOptions?: readonly unknown[] | undefined;
+  treeOptions?: unknown[] | undefined;
+  cascaderOptions?: unknown[] | undefined;
+  column?: BetaSchemaColumn | undefined;
+  resolvedFieldProps?: Record<string, unknown> | undefined;
+}): FieldDefinition {
+  const {
+    fieldKey,
+    title,
+    valueType,
+    required,
+    description,
+    placeholder,
+    valueEnum,
+    enumOptions,
+    treeOptions,
+    cascaderOptions,
+    column,
+    resolvedFieldProps,
+  } = opts;
+  const fp = resolvedFieldProps ?? {};
+  const rawOptions = Array.isArray(fp['options'])
+    ? fp['options']
+    : Array.isArray(column?.options)
+      ? column.options
+      : enumOptions;
+  const normalizedOptions = Array.isArray(rawOptions)
+    ? rawOptions.map((opt) =>
+        opt && typeof opt === 'object' && 'value' in opt && 'label' in opt
+          ? {
+              label: String((opt as { label: unknown }).label),
+              value: (opt as { value: string | number }).value,
+              ...('disabled' in opt && typeof (opt as { disabled?: unknown }).disabled === 'boolean'
+                ? { disabled: Boolean((opt as { disabled?: boolean }).disabled) }
+                : {}),
+            }
+          : { label: String(opt), value: typeof opt === 'number' ? opt : String(opt) },
+      )
+    : undefined;
+  const rawType = valueType === 'upload' ? 'file' : valueType;
+  const minVal = typeof fp['min'] === 'number' ? fp['min'] : column?.min;
+  const maxVal = typeof fp['max'] === 'number' ? fp['max'] : column?.max;
+  const stepVal = typeof fp['step'] === 'number' ? fp['step'] : column?.step;
+  const precisionVal = typeof fp['precision'] === 'number' ? fp['precision'] : column?.precision;
+  const scaleVal = fp['scale'] === '1' || fp['scale'] === '100' ? fp['scale'] : column?.scale;
+  const currencyVal = typeof fp['currency'] === 'string' ? fp['currency'] : column?.currency;
+  const resourceVal = typeof fp['resource'] === 'string' ? fp['resource'] : column?.resource;
+  const optionLabelVal = typeof fp['optionLabel'] === 'string' ? fp['optionLabel'] : column?.optionLabel;
+  const optionValueVal = typeof fp['optionValue'] === 'string' ? fp['optionValue'] : column?.optionValue;
+  const multipleVal = typeof fp['multiple'] === 'boolean' ? fp['multiple'] : column?.multiple;
+  const acceptVal = typeof fp['accept'] === 'string' ? fp['accept'] : column?.accept;
+  const maxSizeVal = typeof fp['maxSize'] === 'number' ? fp['maxSize'] : column?.maxSize;
+  const otpLengthVal = typeof fp['otpLength'] === 'number' ? fp['otpLength'] : column?.otpLength;
+  const resolvedPlaceholder = typeof fp['placeholder'] === 'string' ? fp['placeholder'] : (placeholder ?? column?.placeholder);
+  const resolvedTreeOpts = (Array.isArray(fp['treeOptions']) ? fp['treeOptions'] : column?.treeOptions ?? treeOptions) as FieldDefinition['treeOptions'] | undefined;
+  const resolvedCascaderOpts = (Array.isArray(fp['cascaderOptions']) ? fp['cascaderOptions'] : column?.cascaderOptions ?? cascaderOptions) as FieldDefinition['cascaderOptions'] | undefined;
+  const resolvedTransferData = (Array.isArray(fp['dataSource'])
+    ? fp['dataSource']
+    : Array.isArray(fp['transferData'])
+      ? fp['transferData']
+      : column?.transferData) as FieldDefinition['transferData'] | undefined;
+  const resolvedDateInput = (fp['dateInput'] && typeof fp['dateInput'] === 'object' ? fp['dateInput'] : column?.dateInput) as FieldDefinition['dateInput'] | undefined;
 
-export function schemaPropertiesToLightFilterItems(
-  properties: Record<string, JsonSchemaFormSchema> | undefined,
-  meta: BetaSchemaMeta | undefined,
-): LightFilterItem[] {
-  if (!properties) return [];
-  const items: LightFilterItem[] = [];
-  for (const [key, node] of Object.entries(properties)) {
-    if (meta?.dividerKeys.has(key) || node.valueType === 'divider') continue;
-    const vt = node.valueType;
-    const type: LightFilterItem['type'] =
-      vt === 'select' || node.valueEnum || (node.enum && node.enum.length > 0)
-        ? 'select'
-        : vt === 'multiselect' || vt === 'checkbox-group'
-          ? 'multiselect'
-          : vt === 'daterange' || vt === 'dateRange'
-            ? 'daterange'
-            : vt === 'date'
-              ? 'date'
-              : vt === 'digitRange'
-                ? 'digitRange'
-                : vt === 'switch'
-                  ? 'switch'
-                  : vt === 'cascader'
-                    ? 'cascader'
-                    : vt === 'treeSelect' || vt === 'tree-select'
-                      ? 'treeSelect'
-                      : vt === 'digit' || vt === 'number' || node.type === 'number'
-                        ? 'number'
-                        : 'input';
-    items.push({
-      key,
-      label: node.title ?? key,
-      type,
-      ...(node.placeholder ? { placeholder: node.placeholder } : {}),
-      ...(node.valueEnum ? { valueEnum: node.valueEnum } : {}),
-      ...(node.enum ? {
-        options: node.enum.map((opt) =>
-          opt && typeof opt === 'object' && 'value' in opt && 'label' in opt
-            ? { label: String((opt as { label: unknown }).label), value: (opt as { value: string | number }).value }
-            : { label: String(opt), value: typeof opt === 'number' ? opt : String(opt) },
-        ),
-      } : {}),
-      ...(node.treeOptions ? { treeOptions: node.treeOptions as NonNullable<LightFilterItem['treeOptions']> } : {}),
-      ...(node.cascaderOptions ? { cascaderOptions: node.cascaderOptions as NonNullable<LightFilterItem['cascaderOptions']> } : {}),
-    });
-  }
-  return items;
+  return {
+    key: fieldKey,
+    label: title,
+    type: rawType as FieldDefinition['type'],
+    ...(required ? { required: true } : {}),
+    ...(description ? { description } : {}),
+    ...(resolvedPlaceholder ? { placeholder: resolvedPlaceholder } : {}),
+    ...(valueEnum ? { valueEnum } : {}),
+    ...(normalizedOptions ? { options: normalizedOptions } : {}),
+    ...(resolvedTreeOpts ? { treeOptions: resolvedTreeOpts } : {}),
+    ...(resolvedCascaderOpts ? { cascaderOptions: resolvedCascaderOpts } : {}),
+    ...(resolvedTransferData ? { transferData: resolvedTransferData } : {}),
+    ...(resolvedDateInput ? { dateInput: resolvedDateInput } : {}),
+    ...(minVal !== undefined ? { min: minVal } : {}),
+    ...(maxVal !== undefined ? { max: maxVal } : {}),
+    ...(stepVal !== undefined ? { step: stepVal } : {}),
+    ...(precisionVal !== undefined ? { precision: precisionVal } : {}),
+    ...(scaleVal !== undefined ? { scale: scaleVal } : {}),
+    ...(currencyVal !== undefined ? { currency: currencyVal } : {}),
+    ...(resourceVal !== undefined ? { resource: resourceVal } : {}),
+    ...(optionLabelVal !== undefined ? { optionLabel: optionLabelVal } : {}),
+    ...(optionValueVal !== undefined ? { optionValue: optionValueVal } : {}),
+    ...(multipleVal !== undefined ? { multiple: multipleVal } : {}),
+    ...(acceptVal !== undefined ? { accept: acceptVal } : {}),
+    ...(maxSizeVal !== undefined ? { maxSize: maxSizeVal } : {}),
+    ...(otpLengthVal !== undefined ? { otpLength: otpLengthVal } : {}),
+  } as FieldDefinition;
 }

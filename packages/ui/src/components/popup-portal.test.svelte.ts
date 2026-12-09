@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it } from 'vitest';
-import { resolvePopupContainer } from './ConfigProvider.svelte';
+import { resolvePopupContainer } from './component-config.js';
 import { resolvePopupAnchor } from './ui/popup-anchor.js';
 import OpenPopupHost from './popup-portal-host.svelte';
 

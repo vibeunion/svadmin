@@ -25,6 +25,7 @@
     DiagnosticSeverity,
     RuntimeDiagnosticEntry,
   } from './devtools-diagnostics.svelte.js';
+  import { getDevtoolsMessages } from './devtools-i18n.js';
 
   interface Props {
     controller: DevtoolsDiagnosticsController;
@@ -35,6 +36,7 @@
   let { controller, appDiagnostics, onToast }: Props = $props();
   const i18n = useTranslation();
   const isZh = $derived(i18n.locale.toLowerCase().startsWith('zh'));
+  const msg = $derived(getDevtoolsMessages(i18n.locale));
 
   let severityFilter = $state<'all' | DiagnosticSeverity>('all');
   let busy = $state(false);
@@ -180,12 +182,10 @@
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
         <h4 class="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-          {isZh ? '运行时诊断与自愈' : 'Runtime Self-Healing'}
+          {msg.selfHealingTitle}
         </h4>
         <p class="text-[0.6875rem] text-muted-foreground">
-          {isZh
-            ? '实时捕获 Window / Promise / QueryCache 异常与一键恢复动作'
-            : 'Live runtime errors, Query/Mutation cache failures, and 1-click remediation'}
+          {msg.selfHealingSubtitle}
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-1">
@@ -212,7 +212,7 @@
         onclick={handleRetryAll}
       >
         <RefreshCw class="me-1 h-3 w-3" />
-        <span>{isZh ? '重试失败查询' : 'Retry Failed'}</span>
+        <span>{msg.retryFailed}</span>
       </Button>
       <Button
         type="button"
@@ -224,7 +224,7 @@
         onclick={handleClearStale}
       >
         <Trash2 class="me-1 h-3 w-3" />
-        <span>{isZh ? '清理过期缓存' : 'Clear Stale Cache'}</span>
+        <span>{msg.clearStale}</span>
       </Button>
       <Button
         type="button"
@@ -236,7 +236,7 @@
         onclick={handleResetErrors}
       >
         <RotateCcw class="me-1 h-3 w-3" />
-        <span>{isZh ? '重置错误状态' : 'Reset Errors'}</span>
+        <span>{msg.resetErrors}</span>
       </Button>
       <Button
         type="button"
@@ -251,7 +251,7 @@
         {:else}
           <Copy class="me-1 h-3 w-3" />
         {/if}
-        <span>{isZh ? '复制诊断 JSON' : 'Copy JSON'}</span>
+        <span>{msg.copyJson}</span>
       </Button>
       <Button
         type="button"
@@ -266,7 +266,7 @@
         {:else}
           <Sparkles class="me-1 h-3 w-3" />
         {/if}
-        <span>{isZh ? '复制自愈 Prompt' : 'Copy AI Prompt'}</span>
+        <span>{msg.copyPrompt}</span>
       </Button>
     </div>
 

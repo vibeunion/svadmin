@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test';
+import { attachRouterGuards, navigateWithProvider } from '@svadmin/core/router';
 
 const gotoMock = mock((_url: string, _options?: {
   replace?: boolean;
@@ -82,5 +83,40 @@ describe('createSvelteKitRouterProvider', () => {
     pageState.url = new URL('https://example.test/posts');
 
     expect(createSvelteKitRouterProvider().parse().pathname).toBe('/posts');
+  });
+
+  test('go() awaits goto() and returns false on error or cancellation so afterEach only runs on settled navigation', async () => {
+    const provider = createSvelteKitRouterProvider();
+    const afterEvents: string[] = [];
+    const detach = attachRouterGuards(provider, {
+      afterEach: (to: string) => afterEvents.push(to),
+    });
+
+    let resolveGoto!: () => void;
+    gotoMock.mockImplementationOnce(() => new Promise<void>((res) => {
+      resolveGoto = res;
+    }));
+
+    const pendingNav = navigateWithProvider(provider, '/posts/1');
+    await Promise.resolve();
+    expect(afterEvents).toEqual([]);
+
+    resolveGoto();
+    expect(await pendingNav).toBe(true);
+    expect(afterEvents).toEqual(['/posts/1']);
+
+    gotoMock.mockImplementationOnce(async () => {
+      throw new Error('Cancelled by beforeNavigate');
+    });
+    const origErr = console.error;
+    console.error = () => {};
+    try {
+      const failedNav = await navigateWithProvider(provider, '/posts/2');
+      expect(failedNav).toBe(false);
+      expect(afterEvents).toEqual(['/posts/1']);
+    } finally {
+      console.error = origErr;
+      detach();
+    }
   });
 });

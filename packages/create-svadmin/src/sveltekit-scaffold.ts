@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ProjectPackageJson } from './project-manifest';
+import { buildSvelteKitResourceRoutes } from './sveltekit-resource-routes';
 
 export interface ScaffoldFile {
   path: string;
@@ -17,11 +18,23 @@ export interface SvelteKitScaffoldOptions {
 export interface SvelteKitPackageOptions {
   svelteKitVersion?: string;
   adapterAutoVersion?: string;
+  tailwindVersion?: string;
   workspaceRoot?: string;
 }
 
-const DEFAULT_SVELTEKIT_RANGE = '^2.20.0';
-const DEFAULT_ADAPTER_AUTO_RANGE = '^4.0.0';
+const DEFAULT_SVELTEKIT_RANGE = '^3.0.0';
+const DEFAULT_ADAPTER_AUTO_RANGE = '^7.0.0';
+const DEFAULT_TAILWIND_RANGE = '^4.3.5';
+const DEFAULT_PACKAGE_FALLBACKS: Record<
+  '@svadmin/sveltekit' | '@svadmin/core' | '@svadmin/ui' | '@svadmin/charts' | '@svadmin/devtools',
+  string
+> = {
+  '@svadmin/sveltekit': '^0.13.43',
+  '@svadmin/core': '^0.85.1',
+  '@svadmin/ui': '^0.142.1',
+  '@svadmin/charts': '^0.3.1',
+  '@svadmin/devtools': '^0.6.23',
+};
 
 function readPackageVersionFromFile(pkgJsonPath: string): string | null {
   if (!existsSync(pkgJsonPath)) return null;
@@ -40,10 +53,11 @@ function readPackageVersionFromFile(pkgJsonPath: string): string | null {
  * `node_modules`, or the shipped `scaffold-manifest.json` instead of hardcoding stale versions.
  */
 export function resolveSvadminPackageRange(
-  packageName: '@svadmin/sveltekit' | '@svadmin/core' | '@svadmin/ui',
-  fallback: string,
+  packageName: '@svadmin/sveltekit' | '@svadmin/core' | '@svadmin/ui' | '@svadmin/charts' | '@svadmin/devtools',
+  fallback?: string,
   workspaceRoot?: string,
 ): string {
+  const effectiveFallback = fallback ?? DEFAULT_PACKAGE_FALLBACKS[packageName];
   const shortName = packageName.replace('@svadmin/', '');
   const moduleDir = path.dirname(fileURLToPath(import.meta.url));
   const candidates: string[] = [];
@@ -95,7 +109,7 @@ export function resolveSvadminPackageRange(
     }
   }
 
-  return fallback;
+  return effectiveFallback;
 }
 
 export function buildSvelteKitScaffoldFiles(
@@ -103,6 +117,7 @@ export function buildSvelteKitScaffoldFiles(
   options: SvelteKitScaffoldOptions = {},
 ): ScaffoldFile[] {
   const safeName = projectName.trim() || 'svadmin-app';
+  const safeJsName = safeName.replace(/'/g, "\\'");
   const ssrEnabled = options.ssr === true;
   const appComment = options.enterprise
     ? (ssrEnabled ? '// Enterprise SvelteKit SSR host' : '// Enterprise SvelteKit SPA host')
@@ -111,20 +126,59 @@ export function buildSvelteKitScaffoldFiles(
   return [
     {
       path: 'vite.config.ts',
-      content: `import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig } from 'vite';
+      content: `import { existsSync } from 'node:fs';
+import { sveltekit } from '@sveltejs/kit/vite';
+import tailwindcss from '@tailwindcss/vite';
+import { defineConfig, type PluginOption } from 'vite';
 
-export default defineConfig({
-  plugins: [sveltekit()],
+async function resolveMockPlugin(command: 'serve' | 'build'): Promise<PluginOption[]> {
+  if (command !== 'serve' || process.env['SVADMIN_MOCK'] === 'false') {
+    return [];
+  }
+  const hasMockArtifacts = existsSync('mock') || existsSync('svadmin.schema.json');
+  if (process.env['SVADMIN_MOCK'] !== 'true' && !hasMockArtifacts) {
+    return [];
+  }
+  try {
+    const { svadminMockVitePlugin } = await import('@svadmin/create/vite-mock-plugin');
+    return [svadminMockVitePlugin() as PluginOption];
+  } catch {
+    return [];
+  }
+}
+
+async function resolveDevtoolsPlugin(command: 'serve' | 'build'): Promise<PluginOption[]> {
+  if (command !== 'serve' || process.env['SVADMIN_DEVTOOLS'] === 'false') {
+    return [];
+  }
+  try {
+    const { svadminDevtoolsVitePlugin } = await import('@svadmin/devtools/vite');
+    return [svadminDevtoolsVitePlugin() as PluginOption];
+  } catch {
+    return [];
+  }
+}
+
+export default defineConfig(async ({ command }) => ({
+  plugins: [
+    tailwindcss(),
+    ...(await sveltekit()),
+    ...(await resolveMockPlugin(command)),
+    ...(await resolveDevtoolsPlugin(command)),
+  ],
   server: {
     proxy: {
-      '/api': { target: 'http://127.0.0.1:3100', changeOrigin: true },
+      // Keep local SvelteKit endpoints such as /api/health unproxied.
+      '^/api/(?!health(?:$|[/?#]))': { target: 'http://127.0.0.1:3100', changeOrigin: true },
     },
+  },
+  ssr: {
+    noExternal: ['@tanstack/svelte-query', '@svadmin/core', '@svadmin/ui', '@svadmin/sveltekit'],
   },
   optimizeDeps: {
     exclude: ['@svadmin/core', '@svadmin/ui', '@svadmin/sveltekit'],
   },
-});
+}));
 `,
     },
     {
@@ -144,6 +198,47 @@ export default config;
 `,
     },
     {
+      path: 'src/app.d.ts',
+      content: `import type {
+  AdminColorScheme,
+  AdminSsrSession,
+  AdminSsrState,
+  SvelteKitLocalsSvadmin,
+} from '@svadmin/sveltekit';
+
+declare global {
+  namespace App {
+    interface Error {
+      message: string;
+      code?: string;
+    }
+
+    interface Locals {
+      svadmin?: SvelteKitLocalsSvadmin;
+      hasSession?: boolean;
+      session?: AdminSsrSession;
+      locale?: string;
+      theme?: string;
+      colorScheme?: AdminColorScheme;
+      token?: string;
+    }
+
+    interface PageData {
+      hasSessionCookie: boolean;
+      locale: string;
+      direction?: 'ltr' | 'rtl';
+      theme: string;
+      colorScheme: AdminColorScheme;
+      translations?: Record<string, Record<string, string>>;
+      adminState: AdminSsrState;
+    }
+  }
+}
+
+export {};
+`,
+    },
+    {
       path: 'src/app.html',
       content: `<!doctype html>
 <html lang="en">
@@ -160,11 +255,48 @@ export default config;
 `,
     },
     {
+      path: 'src/hooks.server.ts',
+      content: `import type { Handle } from '@sveltejs/kit';
+import { createSvelteKitHandle } from '@svadmin/sveltekit/ssr';
+
+const svadminHandle = createSvelteKitHandle();
+
+export const handle: Handle = async ({ event, resolve }) => {
+  // Preserve /api/health proxy bypass without session or locale middleware overhead.
+  if (event.url.pathname === '/api/health') {
+    return resolve(event);
+  }
+  return svadminHandle({ event, resolve });
+};
+`,
+    },
+    {
       path: 'src/lib/router.ts',
       content: `import { createSvelteKitRouterProvider } from '@svadmin/sveltekit';
 
 export function createAppRouter() {
   return createSvelteKitRouterProvider();
+}
+`,
+    },
+    {
+      path: 'src/lib/server/data-provider.ts',
+      content: `import type { DataProvider, DataProviderInput, ResourceDefinition } from '@svadmin/core';
+
+export function resolveServerDataProvider(
+  input: DataProviderInput | undefined,
+  resource?: ResourceDefinition,
+): DataProvider | undefined {
+  if (!input) return undefined;
+  if (typeof (input as DataProvider).getList === 'function') {
+    return input as DataProvider;
+  }
+  const map = input as Record<string, DataProvider>;
+  const preferred = resource?.provider?.dataProviderName;
+  if (preferred && map[preferred]) {
+    return map[preferred];
+  }
+  return map['default'] ?? Object.values(map)[0];
 }
 `,
     },
@@ -176,9 +308,34 @@ export const prerender = false;
     },
     {
       path: 'src/routes/+layout.server.ts',
-      content: `export const load = async ({ cookies }: { cookies: { get: (name: string) => string | undefined } }) => {
-  const hasSessionCookie = Boolean(cookies.get('svadmin_session'));
-  return { hasSessionCookie };
+      content: `import type { LayoutServerLoad } from './$types';
+import { dehydrateAdminState } from '@svadmin/sveltekit/ssr';
+
+export const load: LayoutServerLoad = async ({ locals, cookies }) => {
+  const svadmin = locals.svadmin;
+  const hasSessionCookie = svadmin?.hasSession ?? locals.hasSession ?? Boolean(cookies.get('svadmin_session'));
+  const locale = svadmin?.locale ?? locals.locale ?? 'en';
+  const theme = svadmin?.theme ?? locals.theme ?? 'default';
+  const colorScheme = svadmin?.colorScheme ?? locals.colorScheme ?? 'system';
+  const translations = svadmin?.translations ?? {};
+  const adminState = dehydrateAdminState({
+    locale,
+    theme,
+    colorScheme,
+    session: svadmin?.session ?? locals.session ?? { authenticated: hasSessionCookie },
+    initialState: { hasSession: hasSessionCookie },
+    meta: { translations },
+  });
+
+  return {
+    hasSessionCookie,
+    locale,
+    direction: svadmin?.direction ?? 'ltr',
+    theme,
+    colorScheme,
+    translations,
+    adminState,
+  };
 };
 `,
     },
@@ -187,15 +344,75 @@ export const prerender = false;
       content: `<script lang="ts">
   import '../app.css';
   import type { Snippet } from 'svelte';
+  import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
+  import { resolveAdminConfig } from '@svadmin/app';
+  import {
+    createI18nScope,
+    provideAdminContext,
+    provideI18nScope,
+    provideInitialState,
+    provideThemeScope,
+    setColorTheme,
+    setLocale,
+    setTheme,
+  } from '@svadmin/core';
+  import { hydrateAdminState } from '@svadmin/sveltekit/ssr';
+  import config from '../svadmin.config';
+  import { createAppRouter } from '../lib/router';
+  import type { LayoutData } from './$types';
 
-  let { children }: { children?: Snippet } = $props();
+  let { data, children }: { data: LayoutData; children?: Snippet } = $props();
+
+  const queryClient = new QueryClient();
+  const hydrated = hydrateAdminState(data?.adminState, { queryClient });
+  const hydratedTranslations =
+    (hydrated.meta['translations'] as Record<string, Record<string, string>> | undefined)
+    ?? data?.translations;
+  const resolved = resolveAdminConfig(config);
+  const routerProvider = createAppRouter();
+
+  const i18nScope = createI18nScope({
+    locale: hydrated.locale,
+    ...(hydratedTranslations ? { translations: hydratedTranslations } : {}),
+  });
+  provideI18nScope(i18nScope);
+  provideThemeScope({
+    defaultTheme: hydrated.colorScheme,
+    themeConfig: { colorPreset: hydrated.theme },
+  });
+  void setLocale(hydrated.locale);
+  setTheme(hydrated.colorScheme);
+  setColorTheme(hydrated.theme);
+
+  $effect(() => {
+    const next = hydrateAdminState(data?.adminState);
+    const nextTranslations =
+      (next.meta['translations'] as Record<string, Record<string, string>> | undefined)
+      ?? data?.translations;
+    i18nScope.updateOwner({
+      locale: next.locale,
+      ...(nextTranslations ? { translations: nextTranslations } : {}),
+    });
+    void setLocale(next.locale);
+    setTheme(next.colorScheme);
+    setColorTheme(next.theme);
+  });
+
+  provideInitialState(() => hydrated.initialState, hydrated.initialState);
+  provideAdminContext({
+    ...resolved.providers,
+    resources: [...resolved.resources],
+    routerProvider,
+  });
 </script>
 
 <svelte:head>
   <title>${safeName}</title>
 </svelte:head>
 
-{@render children?.()}
+<QueryClientProvider client={queryClient}>
+  {@render children?.()}
+</QueryClientProvider>
 `,
     },
     {
@@ -218,116 +435,11 @@ export const prerender = false;
 <App />
 `,
     },
-    {
-      path: 'src/routes/resources/+page.svelte',
-      content: `<script lang="ts">
-  import type { ResourceDefinition } from '@svadmin/core';
-  import { ResourceOverview } from '@svadmin/ui';
-  import { resources } from '../../resources';
-
-  const resourceList: readonly ResourceDefinition[] = resources;
-</script>
-
-<ResourceOverview resources={[...resourceList]} />
-`,
-    },
-    {
-      path: 'src/routes/resources/[resource]/+page.ts',
-      content: `import type { ResourceDefinition } from '@svadmin/core';
-import { resources } from '../../../resources';
-
-export interface ResourcePageData {
-  resourceName: string;
-  resource: ResourceDefinition | null;
-}
-
-export const load = ({ params }: { params: { resource: string } }): ResourcePageData => {
-  const matched = resources.find((entry) => entry.name === params.resource) ?? null;
-  return {
-    resourceName: params.resource,
-    resource: matched,
-  };
-};
-`,
-    },
-    {
-      path: 'src/routes/resources/[resource]/+page.svelte',
-      content: `<script lang="ts">
-  import { AutoTable, ListPage } from '@svadmin/ui';
-  import type { ResourcePageData } from './+page';
-
-  let { data }: { data: ResourcePageData } = $props();
-</script>
-
-<ListPage resourceName={data.resourceName}>
-  <AutoTable resourceName={data.resourceName} />
-</ListPage>
-`,
-    },
-    {
-      path: 'src/routes/resources/[resource]/create/+page.ts',
-      content: `export const load = ({ params }: { params: { resource: string } }) => {
-  return { resourceName: params.resource };
-};
-`,
-    },
-    {
-      path: 'src/routes/resources/[resource]/create/+page.svelte',
-      content: `<script lang="ts">
-  import { AutoForm, CreatePage } from '@svadmin/ui';
-
-  let { data }: { data: { resourceName: string } } = $props();
-</script>
-
-<CreatePage resourceName={data.resourceName}>
-  <AutoForm resourceName={data.resourceName} mode="create" />
-</CreatePage>
-`,
-    },
-    {
-      path: 'src/routes/resources/[resource]/[id]/+page.ts',
-      content: `export const load = ({ params }: { params: { resource: string; id: string } }) => {
-  return { resourceName: params.resource, id: params.id };
-};
-`,
-    },
-    {
-      path: 'src/routes/resources/[resource]/[id]/+page.svelte',
-      content: `<script lang="ts">
-  import { AutoForm, ShowPage } from '@svadmin/ui';
-
-  let { data }: { data: { resourceName: string; id: string } } = $props();
-</script>
-
-<ShowPage resourceName={data.resourceName} id={data.id}>
-  <AutoForm resourceName={data.resourceName} id={data.id} mode="show" />
-</ShowPage>
-`,
-    },
-    {
-      path: 'src/routes/resources/[resource]/[id]/edit/+page.ts',
-      content: `export const load = ({ params }: { params: { resource: string; id: string } }) => {
-  return { resourceName: params.resource, id: params.id };
-};
-`,
-    },
-    {
-      path: 'src/routes/resources/[resource]/[id]/edit/+page.svelte',
-      content: `<script lang="ts">
-  import { AutoForm, EditPage } from '@svadmin/ui';
-
-  let { data }: { data: { resourceName: string; id: string } } = $props();
-</script>
-
-<EditPage resourceName={data.resourceName} id={data.id}>
-  <AutoForm resourceName={data.resourceName} id={data.id} mode="edit" />
-</EditPage>
-`,
-    },
+    ...buildSvelteKitResourceRoutes(safeJsName),
     {
       path: 'src/routes/api/health/+server.ts',
       content: `export const GET = async () => {
-  return new Response(JSON.stringify({ ok: true, service: '${safeName.replace(/'/g, "\\'")}', ssr: ${ssrEnabled} }), {
+  return new Response(JSON.stringify({ ok: true, service: '${safeJsName}', ssr: ${ssrEnabled} }), {
     headers: { 'content-type': 'application/json' },
   });
 };
@@ -355,18 +467,6 @@ export const load = ({ params }: { params: { resource: string } }): ResourcePage
           },
         ]
       : []),
-    ...(ssrEnabled
-      ? [
-          {
-            path: 'src/hooks.server.ts',
-            content: `export const handle = async ({ event, resolve }: { event: { locals: Record<string, unknown>; cookies: { get: (name: string) => string | undefined } }; resolve: (e: unknown) => Promise<Response> }) => {
-  event.locals['hasSession'] = Boolean(event.cookies.get('svadmin_session'));
-  return resolve(event);
-};
-`,
-          },
-        ]
-      : []),
   ];
 }
 
@@ -376,19 +476,25 @@ export function applySvelteKitPackageJson(
 ): ProjectPackageJson {
   const sveltekitRange = resolveSvadminPackageRange(
     '@svadmin/sveltekit',
-    pkg.dependencies['@svadmin/sveltekit'] ?? '^0.13.42',
+    pkg.dependencies['@svadmin/sveltekit'] ?? '^0.13.43',
     options.workspaceRoot,
   );
   const coreRange = resolveSvadminPackageRange(
     '@svadmin/core',
-    pkg.dependencies['@svadmin/core'] ?? '^0.85.0',
+    pkg.dependencies['@svadmin/core'] ?? '^0.85.1',
     options.workspaceRoot,
   );
   const uiRange = resolveSvadminPackageRange(
     '@svadmin/ui',
-    pkg.dependencies['@svadmin/ui'] ?? '^0.142.0',
+    pkg.dependencies['@svadmin/ui'] ?? '^0.142.1',
     options.workspaceRoot,
   );
+  const devtoolsRange = resolveSvadminPackageRange(
+    '@svadmin/devtools',
+    pkg.devDependencies['@svadmin/devtools'] ?? '^0.6.23',
+    options.workspaceRoot,
+  );
+  const tailwindVersion = options.tailwindVersion ?? DEFAULT_TAILWIND_RANGE;
 
   return {
     ...pkg,
@@ -407,8 +513,11 @@ export function applySvelteKitPackageJson(
     },
     devDependencies: {
       ...pkg.devDependencies,
+      '@svadmin/devtools': devtoolsRange,
       '@sveltejs/adapter-auto': options.adapterAutoVersion ?? DEFAULT_ADAPTER_AUTO_RANGE,
       '@sveltejs/kit': options.svelteKitVersion ?? DEFAULT_SVELTEKIT_RANGE,
+      '@tailwindcss/vite': tailwindVersion,
+      tailwindcss: tailwindVersion,
     },
   };
 }

@@ -1,8 +1,21 @@
 <script lang="ts">
   import { CheckCircle2, Info, AlertTriangle, XCircle, X } from '@lucide/svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, useComponentConfig } from './component-config.js';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
   import { useNotificationController, type NotificationPlacement } from '../notifications.svelte.js';
 
-  const placements: NotificationPlacement[] = ['top-right', 'top-left', 'bottom-right', 'bottom-left'];
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const configProvided = hasComponentConfig();
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: configProvided ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  const noticeRegionLabel = $derived(componentText(i18n, activeLocale, 'notificationHost.regionLabel', config.localeMessages));
+  const closeLabel = $derived(componentText(i18n, activeLocale, 'common.close', config.localeMessages));
+
+  const placements: NotificationPlacement[] = ['top-right', 'top-left', 'bottom-right', 'bottom-left', 'top', 'bottom'];
   const controller = useNotificationController();
   const hostConfig = $derived(controller.getConfig?.() ?? {});
   const groups = $derived(placements
@@ -28,17 +41,15 @@
     class="svadmin-notification-host"
     data-placement={group.placement}
     style={hostOffsetStyle(group.placement)}
-    aria-label={group.placement === 'top-right' ? 'Notifications' : `Notifications ${group.placement}`}
+    aria-label={group.placement === 'top-right' ? noticeRegionLabel : `${noticeRegionLabel} ${group.placement}`}
     aria-live="polite"
   >
     {#each group.items as item (item.id)}
-      <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
       <section
         class="svadmin-notification-host__item"
         data-tone={item.tone}
         data-key={item.key}
         role="status"
-        onclick={() => item.onClick?.()}
         onmouseenter={() => { if (item.pauseOnHover) controller.pauseTimer(item.id); }}
         onmouseleave={() => { if (item.pauseOnHover) controller.resumeTimer(item.id); }}
       >
@@ -56,13 +67,30 @@
           {/if}
         </span>
         <div class="svadmin-notification-host__content">
-          <div class="svadmin-notification-host__title">
-            {#if typeof item.title === 'string'}{item.title}{:else}{@render item.title()}{/if}
-          </div>
-          {#if item.description}
-            <div class="svadmin-notification-host__description">
-              {#if typeof item.description === 'string'}{item.description}{:else}{@render item.description()}{/if}
+          {#if item.onClick}
+            <button
+              type="button"
+              class="svadmin-notification-host__trigger block w-full cursor-pointer border-0 bg-transparent p-0 text-start"
+              onclick={() => item.onClick?.()}
+            >
+              <div class="svadmin-notification-host__title">
+                {#if typeof item.title === 'string'}{item.title}{:else}{@render item.title()}{/if}
+              </div>
+              {#if item.description}
+                <div class="svadmin-notification-host__description">
+                  {#if typeof item.description === 'string'}{item.description}{:else}{@render item.description()}{/if}
+                </div>
+              {/if}
+            </button>
+          {:else}
+            <div class="svadmin-notification-host__title">
+              {#if typeof item.title === 'string'}{item.title}{:else}{@render item.title()}{/if}
             </div>
+            {#if item.description}
+              <div class="svadmin-notification-host__description">
+                {#if typeof item.description === 'string'}{item.description}{:else}{@render item.description()}{/if}
+              </div>
+            {/if}
           {/if}
           {#if item.btn}
             <div class="mt-2">{@render item.btn(() => controller.close(item.id))}</div>
@@ -71,7 +99,7 @@
           {/if}
         </div>
         {#if item.closable !== false}
-          <button type="button" class="svadmin-notification-host__close" aria-label="Close notification" onclick={() => controller.close(item.id)}>
+          <button type="button" class="svadmin-notification-host__close" aria-label={closeLabel} onclick={() => controller.close(item.id)}>
             <X size={14} aria-hidden="true" />
           </button>
         {/if}
@@ -85,7 +113,11 @@
   .svadmin-notification-host[data-placement='top-left'] { inset-inline-start: 20px; inset-inline-end: auto; }
   .svadmin-notification-host[data-placement='bottom-right'] { inset-block-start: auto; inset-block-end: 20px; }
   .svadmin-notification-host[data-placement='bottom-left'] { inset-block-start: auto; inset-block-end: 20px; inset-inline-start: 20px; inset-inline-end: auto; }
-  .svadmin-notification-host__item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; width: 340px; max-width: 100%; padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: var(--foreground); box-shadow: var(--svadmin-shadow-notification, 0 4px 12px rgb(0 0 0 / 0.15)); pointer-events: auto; }
+  .svadmin-notification-host[data-placement='top'] { left: 50%; right: auto; transform: translateX(-50%); }
+  .svadmin-notification-host[data-placement='bottom'] { inset-block-start: auto; inset-block-end: 20px; left: 50%; right: auto; transform: translateX(-50%); }
+  .svadmin-notification-host__item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; width: 340px; max-width: 100%; padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: var(--foreground); box-shadow: var(--svadmin-shadow-notification, 0 4px 12px rgb(0 0 0 / 0.15)); pointer-events: auto; animation: svadmin-notification-enter 200ms var(--svadmin-motion-easing, cubic-bezier(0.16, 1, 0.3, 1)); }
+  @keyframes svadmin-notification-enter { from { opacity: 0; transform: translateY(-8px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .svadmin-notification-host__item { animation: none; } }
   .svadmin-notification-host__item[data-tone='info'] .svadmin-notification-host__icon { color: var(--info); }
   .svadmin-notification-host__item[data-tone='success'] .svadmin-notification-host__icon { color: var(--success); }
   .svadmin-notification-host__item[data-tone='warning'] .svadmin-notification-host__icon { color: var(--warning); }

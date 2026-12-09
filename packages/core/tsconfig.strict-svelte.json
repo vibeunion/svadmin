@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.contracts.json",
+  "compilerOptions": {
+    "types": ["svelte"]
+  },
+  "include": ["src/**/*.svelte.ts"],
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.svelte.ts"]
+}

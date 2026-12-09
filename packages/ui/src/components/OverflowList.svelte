@@ -7,6 +7,9 @@
     items: readonly T[];
     maxVisible?: number | undefined;
     collapseFrom?: 'end' | 'start';
+    from?: 'end' | 'start' | undefined;
+    margin?: number | undefined;
+    min?: number | undefined;
     item: Snippet<[T, number]>;
     overflow?: Snippet<[T[]]>;
     overflowLabel?: string;
@@ -16,12 +19,19 @@
   let {
     items,
     maxVisible,
-    collapseFrom = 'end',
+    collapseFrom: collapseFromProp = 'end',
+    from,
+    margin = 4,
+    min: minVisible = 1,
     item: itemSnippet,
     overflow: overflowSnippet,
     overflowLabel,
     class: className = '',
   }: Props = $props();
+
+  const effectiveCollapseFrom = $derived(from ?? collapseFromProp);
+  const effectiveMargin = $derived(Math.max(0, margin));
+  const effectiveMin = $derived(Math.max(0, minVisible));
 
   let containerEl: HTMLDivElement | undefined = $state();
   let measuredCount = $state<number | null>(null);
@@ -69,33 +79,34 @@
     }
 
     const widths = items.map((_, idx) => cachedWidths[idx] ?? 80);
-    const totalAllWidth = widths.reduce((sum, w) => sum + w, 0) + Math.max(0, widths.length - 1) * 4;
+    const totalAllWidth = widths.reduce((sum, w) => sum + w, 0) + Math.max(0, widths.length - 1) * effectiveMargin;
     if (totalAllWidth <= available) {
       measuredCount = null;
       return;
     }
 
     const triggerEl = containerEl.querySelector<HTMLElement>('[data-svadmin-overflow-trigger]');
-    const reservedOverflowWidth = (triggerEl && triggerEl.offsetWidth > 0 ? triggerEl.offsetWidth : 64) + 4;
+    const reservedOverflowWidth = (triggerEl && triggerEl.offsetWidth > 0 ? triggerEl.offsetWidth : 64) + effectiveMargin;
     const budget = Math.max(0, available - reservedOverflowWidth);
     let used = 0;
     let fit = 0;
-    if (collapseFrom === 'start') {
+    if (effectiveCollapseFrom === 'start') {
       for (let idx = widths.length - 1; idx >= 0; idx -= 1) {
         const w = widths[idx] ?? 80;
-        if (used + w > budget && fit > 0) break;
-        used += w + 4;
+        if (used + w > budget && fit >= effectiveMin) break;
+        used += w + effectiveMargin;
         fit += 1;
       }
     } else {
       for (let idx = 0; idx < widths.length; idx += 1) {
         const w = widths[idx] ?? 80;
-        if (used + w > budget && fit > 0) break;
-        used += w + 4;
+        if (used + w > budget && fit >= effectiveMin) break;
+        used += w + effectiveMargin;
         fit += 1;
       }
     }
-    measuredCount = fit >= items.length ? null : Math.max(1, fit);
+    const clampedFit = Math.min(items.length, Math.max(effectiveMin, fit));
+    measuredCount = clampedFit >= items.length ? null : clampedFit;
   }
 
   $effect(() => {
@@ -133,7 +144,7 @@
     if (items.length <= visibleLimit) {
       return { visible: items as readonly T[], hidden: [] as T[], offset: 0 };
     }
-    if (collapseFrom === 'start') {
+    if (effectiveCollapseFrom === 'start') {
       const hiddenCount = items.length - visibleLimit;
       return {
         visible: items.slice(hiddenCount),
@@ -154,7 +165,7 @@
   class={cn('svadmin-overflow-list flex items-center gap-1 min-w-0', className)}
   data-svadmin-component="OverflowList"
 >
-  {#if collapseFrom === 'start' && split.hidden.length > 0}
+  {#if effectiveCollapseFrom === 'start' && split.hidden.length > 0}
     <Popover.Root bind:open>
       <Popover.Trigger>
         {#snippet child({ props })}
@@ -188,7 +199,7 @@
     </div>
   {/each}
 
-  {#if collapseFrom === 'end' && split.hidden.length > 0}
+  {#if effectiveCollapseFrom === 'end' && split.hidden.length > 0}
     <Popover.Root bind:open>
       <Popover.Trigger>
         {#snippet child({ props })}

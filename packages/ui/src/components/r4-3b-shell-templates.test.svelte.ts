@@ -404,6 +404,7 @@ describe('Worker R4-3B: ProLayout meta/appList/passthrough/KeepAlive & standard 
     const { container } = render(TagSelect, {
       props: {
         label: 'Category',
+        defaultExpanded: true,
         options: [
           { value: 'cat1', label: 'Analytics' },
           { value: 'cat2', label: 'Security' },
@@ -418,7 +419,7 @@ describe('Worker R4-3B: ProLayout meta/appList/passthrough/KeepAlive & standard 
     if (allBtn) await fireEvent.click(allBtn);
     expect(onchange).toHaveBeenCalledWith(['cat1', 'cat2']);
     if (toggleBtn) await fireEvent.click(toggleBtn);
-    expect(container.querySelector('[data-svadmin-component="TagSelect"]')?.getAttribute('data-expanded')).toBe('true');
+    expect(container.querySelector('[data-svadmin-component="TagSelect"]')?.getAttribute('data-expanded')).toBe('false');
   });
 
   it('renders all upgraded library templates in data-driven zero-snippet mode + AccountCenterTemplate', async () => {

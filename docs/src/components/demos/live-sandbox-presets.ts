@@ -1,5 +1,14 @@
 import type { ControlVariant, DataTableColumn } from '@svadmin/ui/primitives';
 
+export type WorkbenchCategoryId =
+  | 'all'
+  | 'data-entry'
+  | 'data-display'
+  | 'navigation'
+  | 'feedback'
+  | 'layout'
+  | 'pro';
+
 export type WorkbenchComponentId =
   | 'button'
   | 'tag'
@@ -11,27 +20,92 @@ export type WorkbenchComponentId =
   | 'form'
   | 'card'
   | 'result'
-  | 'config';
+  | 'config'
+  | 'numberInput'
+  | 'richSelect'
+  | 'slider'
+  | 'rate'
+  | 'datePicker'
+  | 'tagsInput'
+  | 'radioGroup'
+  | 'checkboxGroup'
+  | 'timeline'
+  | 'statistic'
+  | 'emptyState'
+  | 'breadcrumbs'
+  | 'steps'
+  | 'menu'
+  | 'editableTabs'
+  | 'progress'
+  | 'spin'
+  | 'skeleton'
+  | 'popconfirm'
+  | 'flex'
+  | 'collapse'
+  | 'proCard'
+  | 'kpiCard'
+  | 'checkCardGroup';
+
+export interface WorkbenchCategoryMeta {
+  readonly id: WorkbenchCategoryId;
+  readonly label: string;
+  readonly zhLabel: string;
+}
 
 export interface WorkbenchItemMeta {
   readonly id: WorkbenchComponentId;
+  readonly category: Exclude<WorkbenchCategoryId, 'all'>;
   readonly label: string;
   readonly zhLabel: string;
   readonly pkg: string;
 }
 
+export const WORKBENCH_CATEGORIES: readonly WorkbenchCategoryMeta[] = [
+  { id: 'all', label: 'All (35)', zhLabel: '全部 (35)' },
+  { id: 'data-entry', label: 'Data Entry', zhLabel: '数据录入' },
+  { id: 'data-display', label: 'Data Display', zhLabel: '数据展示' },
+  { id: 'navigation', label: 'Navigation', zhLabel: '导航' },
+  { id: 'feedback', label: 'Feedback', zhLabel: '反馈' },
+  { id: 'layout', label: 'Layout', zhLabel: '布局' },
+  { id: 'pro', label: 'ProComponents', zhLabel: 'Pro 组件' },
+];
+
 export const WORKBENCH_COMPONENTS: readonly WorkbenchItemMeta[] = [
-  { id: 'button', label: 'Button', zhLabel: 'Button 按钮', pkg: '@svadmin/ui/primitives' },
-  { id: 'tag', label: 'Tag', zhLabel: 'Tag 标签', pkg: '@svadmin/ui/primitives' },
-  { id: 'alert', label: 'Alert', zhLabel: 'Alert 提示', pkg: '@svadmin/ui/primitives' },
-  { id: 'switch', label: 'Switch', zhLabel: 'Switch 开关', pkg: '@svadmin/ui/primitives' },
-  { id: 'input', label: 'Input', zhLabel: 'Input 输入框', pkg: '@svadmin/ui/primitives' },
-  { id: 'badge', label: 'Badge', zhLabel: 'Badge 徽标', pkg: '@svadmin/ui/primitives' },
-  { id: 'table', label: 'DataTable', zhLabel: 'DataTable 表格', pkg: '@svadmin/ui/primitives' },
-  { id: 'form', label: 'Form', zhLabel: 'Form 表单', pkg: '@svadmin/ui/primitives' },
-  { id: 'card', label: 'Card', zhLabel: 'Card 卡片', pkg: '@svadmin/ui/primitives' },
-  { id: 'result', label: 'Result', zhLabel: 'Result 结果页', pkg: '@svadmin/ui/primitives' },
-  { id: 'config', label: 'ConfigProvider', zhLabel: 'ConfigProvider 组合', pkg: '@svadmin/ui/pro' },
+  { id: 'button', category: 'data-entry', label: 'Button', zhLabel: 'Button 按钮', pkg: '@svadmin/ui/primitives' },
+  { id: 'input', category: 'data-entry', label: 'Input', zhLabel: 'Input 输入框', pkg: '@svadmin/ui/primitives' },
+  { id: 'numberInput', category: 'data-entry', label: 'NumberInput', zhLabel: 'NumberInput 数字输入', pkg: '@svadmin/ui/primitives' },
+  { id: 'switch', category: 'data-entry', label: 'Switch', zhLabel: 'Switch 开关', pkg: '@svadmin/ui/primitives' },
+  { id: 'richSelect', category: 'data-entry', label: 'RichSelect', zhLabel: 'RichSelect 选择器', pkg: '@svadmin/ui/primitives' },
+  { id: 'slider', category: 'data-entry', label: 'Slider', zhLabel: 'Slider 滑动输入条', pkg: '@svadmin/ui/primitives' },
+  { id: 'rate', category: 'data-entry', label: 'Rate', zhLabel: 'Rate 评分', pkg: '@svadmin/ui/primitives' },
+  { id: 'datePicker', category: 'data-entry', label: 'DatePicker', zhLabel: 'DatePicker 日期选择', pkg: '@svadmin/ui/primitives' },
+  { id: 'tagsInput', category: 'data-entry', label: 'TagsInput', zhLabel: 'TagsInput 标签输入', pkg: '@svadmin/ui/primitives' },
+  { id: 'radioGroup', category: 'data-entry', label: 'RadioGroup', zhLabel: 'RadioGroup 单选组', pkg: '@svadmin/ui/primitives' },
+  { id: 'checkboxGroup', category: 'data-entry', label: 'CheckboxGroup', zhLabel: 'CheckboxGroup 多选组', pkg: '@svadmin/ui/primitives' },
+  { id: 'tag', category: 'data-display', label: 'Tag', zhLabel: 'Tag 标签', pkg: '@svadmin/ui/primitives' },
+  { id: 'badge', category: 'data-display', label: 'Badge', zhLabel: 'Badge 徽标', pkg: '@svadmin/ui/primitives' },
+  { id: 'table', category: 'data-display', label: 'DataTable', zhLabel: 'DataTable 表格', pkg: '@svadmin/ui/primitives' },
+  { id: 'card', category: 'data-display', label: 'Card', zhLabel: 'Card 卡片', pkg: '@svadmin/ui/primitives' },
+  { id: 'timeline', category: 'data-display', label: 'Timeline', zhLabel: 'Timeline 时间轴', pkg: '@svadmin/ui/primitives' },
+  { id: 'statistic', category: 'data-display', label: 'Statistic', zhLabel: 'Statistic 统计数值', pkg: '@svadmin/ui/primitives' },
+  { id: 'emptyState', category: 'data-display', label: 'EmptyState', zhLabel: 'EmptyState 空状态', pkg: '@svadmin/ui/primitives' },
+  { id: 'breadcrumbs', category: 'navigation', label: 'Breadcrumbs', zhLabel: 'Breadcrumbs 面包屑', pkg: '@svadmin/ui/primitives' },
+  { id: 'steps', category: 'navigation', label: 'Steps', zhLabel: 'Steps 步骤条', pkg: '@svadmin/ui/primitives' },
+  { id: 'menu', category: 'navigation', label: 'Menu', zhLabel: 'Menu 导航菜单', pkg: '@svadmin/ui/primitives' },
+  { id: 'editableTabs', category: 'navigation', label: 'EditableTabs', zhLabel: 'EditableTabs 标签页', pkg: '@svadmin/ui/primitives' },
+  { id: 'alert', category: 'feedback', label: 'Alert', zhLabel: 'Alert 提示', pkg: '@svadmin/ui/primitives' },
+  { id: 'result', category: 'feedback', label: 'Result', zhLabel: 'Result 结果页', pkg: '@svadmin/ui/primitives' },
+  { id: 'progress', category: 'feedback', label: 'Progress', zhLabel: 'Progress 进度条', pkg: '@svadmin/ui/primitives' },
+  { id: 'spin', category: 'feedback', label: 'Spin', zhLabel: 'Spin 加载中', pkg: '@svadmin/ui/primitives' },
+  { id: 'skeleton', category: 'feedback', label: 'Skeleton', zhLabel: 'Skeleton 骨架屏', pkg: '@svadmin/ui/primitives' },
+  { id: 'popconfirm', category: 'feedback', label: 'Popconfirm', zhLabel: 'Popconfirm 气泡确认', pkg: '@svadmin/ui/primitives' },
+  { id: 'config', category: 'layout', label: 'ConfigProvider', zhLabel: 'ConfigProvider 组合', pkg: '@svadmin/ui/pro' },
+  { id: 'flex', category: 'layout', label: 'Flex & Space', zhLabel: 'Flex / Space 布局', pkg: '@svadmin/ui/primitives' },
+  { id: 'collapse', category: 'layout', label: 'Collapse', zhLabel: 'Collapse 折叠面板', pkg: '@svadmin/ui/primitives' },
+  { id: 'form', category: 'pro', label: 'Form', zhLabel: 'Form 表单', pkg: '@svadmin/ui/primitives' },
+  { id: 'proCard', category: 'pro', label: 'ProCard', zhLabel: 'ProCard 高级卡片', pkg: '@svadmin/ui/pro' },
+  { id: 'kpiCard', category: 'pro', label: 'KpiCard', zhLabel: 'KpiCard 指标卡', pkg: '@svadmin/ui/pro' },
+  { id: 'checkCardGroup', category: 'pro', label: 'CheckCardGroup', zhLabel: 'CheckCardGroup 选择卡', pkg: '@svadmin/ui/pro' },
 ];
 
 export interface SampleOrderRow extends Record<string, unknown> {
@@ -166,7 +240,46 @@ export interface WorkbenchSnippetState {
   accentColor: string;
 }
 
+const EXTENDED_SNIPPETS: Partial<Record<WorkbenchComponentId, (s: WorkbenchSnippetState) => string>> = {
+  numberInput: (s) => `<NumberInput controls controlsMode="${s.controlsMode}" disabled={${s.disabled}} step={50} prefix="$" />`,
+  richSelect: (s) => `<RichSelect options={options} placeholder="Select region" disabled={${s.disabled}} />`,
+  slider: (s) => `<Slider min={0} max={100} showTicks showInput disabled={${s.disabled}} />`,
+  rate: (s) => `<Rate allowHalf count={5} disabled={${s.disabled}} />`,
+  datePicker: (s) => `<DatePicker panel picker="date" disabled={${s.disabled}} />`,
+  tagsInput: (s) => `<TagsInput placeholder="Add tag..." allowClear disabled={${s.disabled}} />`,
+  radioGroup: (s) => `<RadioGroup options={options} disabled={${s.disabled}} />`,
+  checkboxGroup: (s) => `<CheckboxGroup options={options} disabled={${s.disabled}} />`,
+  timeline: () => `<Timeline items={[{ id: '1', title: 'Deployed', tone: 'success', time: '09:30' }]} />`,
+  statistic: (s) => `<Statistic title="Monthly Revenue" value={128450} prefix="$" trend="up" trendLabel="+14.2%" loading={${s.loading}} />`,
+  emptyState: () => `<EmptyState title="No matching records" description="Try clearing active search filters." />`,
+  breadcrumbs: () => `<Breadcrumbs items={[{ label: 'Console', href: '#/' }, { label: 'Clusters' }, { label: 'us-west-2' }]} />`,
+  steps: () => `<Steps current={1} items={[{ title: 'Configure' }, { title: 'Validate' }, { title: 'Deploy' }]} />`,
+  menu: () => `<Menu items={[{ id: 'overview', label: 'Overview' }, { id: 'nodes', label: 'Nodes', badge: 4 }]} />`,
+  editableTabs: () => `<EditableTabs items={[{ value: 'tab-1', label: 'General' }, { value: 'tab-2', label: 'Audit', closable: true }]} />`,
+  progress: () => `<Progress percent={72} status="normal" showInfo />`,
+  spin: (s) => `<Spin loading={${s.loading}} tip="Syncing cluster state..."><div>Panel Content</div></Spin>`,
+  skeleton: () => `<Skeleton.Root loading avatar paragraph={{ rows: 3 }} />`,
+  popconfirm: () => `<Popconfirm title="Confirm release rollout?"><Button variant="outline">Trigger Rollout</Button></Popconfirm>`,
+  flex: () => `<Flex gap="middle" align="center" wrap><Button>One</Button><Divider direction="vertical" /><Button variant="outline">Two</Button></Flex>`,
+  collapse: () => `<Collapse items={[{ id: '1', title: 'Runtime Diagnostics', content }]} />`,
+  proCard: (s) => `<ProCard title="Cluster Mesh" bordered={${s.bordered}} collapsible loading={${s.loading}}>ProCard body</ProCard>`,
+  kpiCard: (s) => `<KpiCard title="Availability" value="99.98%" prevValue={99.91} trendPrefix="WoW" loading={${s.loading}} />`,
+  checkCardGroup: (s) => `<CheckCardGroup columns={2} options={options} disabled={${s.disabled}} loading={${s.loading}} />`,
+};
+
+const EXTENDED_EXTRA_IMPORTS: Partial<Record<WorkbenchComponentId, readonly string[]>> = {
+  popconfirm: ['Button', 'Popconfirm'],
+  flex: ['Button', 'Divider', 'Flex'],
+};
+
 export function buildWorkbenchSnippet(s: WorkbenchSnippetState): string {
+  const extended = EXTENDED_SNIPPETS[s.activeComponent];
+  if (extended) {
+    const pkg = WORKBENCH_COMPONENTS.find((c) => c.id === s.activeComponent)?.pkg ?? '@svadmin/ui/primitives';
+    const compName = WORKBENCH_COMPONENTS.find((c) => c.id === s.activeComponent)?.label.split(' ')[0] ?? 'Button';
+    const importList = EXTENDED_EXTRA_IMPORTS[s.activeComponent]?.join(', ') ?? compName;
+    return `<script lang="ts">\n  import { ${importList} } from '${pkg}';\n</script>\n\n${extended(s)}`;
+  }
   switch (s.activeComponent) {
     case 'button':
       return `<script lang="ts">
@@ -307,34 +420,28 @@ export function buildWorkbenchSnippet(s: WorkbenchSnippetState): string {
 
     case 'result':
       return `<script lang="ts">
-  import { Result, Button } from '@svadmin/ui/primitives';
+  import { Result } from '@svadmin/ui/primitives';
 </script>
 
 <Result
   status="${s.resultStatus}"
   title="Operation Summary"
   subTitle="Deployment pipeline completed verification checks."
->
-  {#snippet extra()}
-    <Button variant="outline" size="sm">Back to Dashboard</Button>
-  {/snippet}
-</Result>`;
+/>`;
 
-    case 'config':
-      return `<ConfigProvider componentSize="${s.componentSize}" density="${s.density}" variant="${s.variant}" direction="${s.direction}">
+    default:
+      return `<script lang="ts">
+  import { ConfigProvider, SpaceCompact, Input, Button, NumberInput, ColorPicker } from '@svadmin/ui/primitives';
+  import { ProDescriptions } from '@svadmin/ui/pro';
+</script>
+
+<ConfigProvider componentSize="${s.componentSize}" density="${s.density}" variant="${s.variant}" direction="${s.direction}">
   <SpaceCompact>
-    <Input bind:value={endpointHost} disabled={${s.disabled}} />
-    <Button type="button" disabled={${s.disabled}}>Ping</Button>
+    <Input value="api.svadmin.dev" />
+    <Button>Ping</Button>
   </SpaceCompact>
-  <NumberInput
-    bind:value={amount}
-    controls
-    controlsMode="${s.controlsMode}"
-    disabled={${s.disabled}}
-    prefix="$"
-    suffix="USD"
-  />
-  <ColorPicker bind:value={accentColor} mode="${s.colorMode}" allowModeSwitch />
+  <NumberInput value={1280} controls controlsMode="${s.controlsMode}" prefix="$" />
+  <ColorPicker mode="${s.colorMode}" value="${s.accentColor}" />
 </ConfigProvider>`;
   }
 }

@@ -20,20 +20,25 @@
   import * as DropdownMenu from './ui/dropdown-menu/index.js';
   import { Input } from './ui/input/index.js';
   import * as Popover from './ui/popover/index.js';
-  import * as Select from './ui/select/index.js';
   import TooltipButton from './TooltipButton.svelte';
   import ExportButton from './buttons/ExportButton.svelte';
   import FullscreenButton from './FullscreenButton.svelte';
   import AutoTableColumnMenu from './AutoTableColumnMenu.svelte';
   import AutoTableFilterBar from './AutoTableFilterBar.svelte';
   import AutoTableToolbarTabs from './AutoTableToolbarTabs.svelte';
+  import DatePicker from './DatePicker.svelte';
+  import DateRangePicker from './DateRangePicker.svelte';
+  import DateTimeRangePicker from './DateTimeRangePicker.svelte';
+  import DigitRangeInput, { type DigitRangeValue } from './DigitRangeInput.svelte';
   import LightFilter from './LightFilter.svelte';
+  import RichSelect from './RichSelect.svelte';
   import SavedViewsMenu from './SavedViewsMenu.svelte';
   import { componentText } from './component-messages.js';
   import { listText } from './list-i18n.js';
   import type { LightFilterItem } from './light-filter-types.js';
   import type { createSavedListViews } from './saved-list-views.svelte.js';
-  import type { AutoTableSearchConfig, AutoTableToolbarConfig } from './auto-table-types.js';
+  import type { AutoTableToolbarTab } from './auto-table-enhancements.js';
+  import type { AutoTableColumnField, AutoTableColumnsStateConfig, AutoTableSearchConfig, AutoTableToolbarConfig } from './auto-table-types.js';
   import type { TableRecord } from './table-contract.js';
 
   interface ActiveFilterItem {
@@ -53,6 +58,9 @@
     filterMode: 'popover' | 'bar' | 'light';
     searchConfig?: AutoTableSearchConfig | false | undefined;
     toolbarConfig?: AutoTableToolbarConfig | undefined;
+    columnsState?: AutoTableColumnsStateConfig | undefined;
+    searchCardBordered?: boolean | undefined;
+    activeToolbarConfigTab?: string | undefined;
     resourceName: string;
     canExport: boolean;
     canCreate: boolean;
@@ -65,7 +73,7 @@
     activeFilters: Filter[];
     sorters: Sort[];
     searchableFields: readonly FieldDefinition[];
-    filterableFields: readonly FieldDefinition[];
+    filterableFields: readonly AutoTableColumnField[];
     searchText: string;
     appliedSearchText: string;
     filterValues: Record<string, string>;
@@ -85,6 +93,8 @@
     onCommitSearch?: (value?: string) => void;
     onSetFilterFromEvent: (field: string, event: Event) => void;
     onSetFilterValue: (field: string, value: string) => void;
+    onSubmitFilterValues?: ((values: Record<string, string>) => void) | undefined;
+    onApplyToolbarConfigTab?: ((tab: AutoTableToolbarTab) => void) | undefined;
     onApplyFirstPage: () => void;
     onClearFilters: () => void;
     onClearSearch: () => void;
@@ -93,6 +103,7 @@
     onToggleViewMode: () => void;
     onSelectDensity: (density: 'compact' | 'default' | 'comfortable') => void;
     onSetVisibility: (id: string, visible: boolean) => void;
+    onSetVisibilityBatch?: ((updates: Record<string, boolean>) => void) | undefined;
     onMoveOrder: (columnId: string, delta: -1 | 1) => void;
     onReorderColumns?: ((fromId: string, toId: string) => void) | undefined;
     onResetColumns?: (() => void) | undefined;
@@ -115,6 +126,9 @@
     filterMode,
     searchConfig,
     toolbarConfig,
+    columnsState,
+    searchCardBordered = true,
+    activeToolbarConfigTab,
     resourceName,
     canExport,
     canCreate,
@@ -147,6 +161,8 @@
     onCommitSearch,
     onSetFilterFromEvent,
     onSetFilterValue,
+    onSubmitFilterValues,
+    onApplyToolbarConfigTab,
     onApplyFirstPage,
     onClearFilters,
     onClearSearch,
@@ -155,6 +171,7 @@
     onToggleViewMode,
     onSelectDensity,
     onSetVisibility,
+    onSetVisibilityBatch,
     onMoveOrder,
     onReorderColumns,
     onResetColumns,
@@ -177,6 +194,8 @@
     const out: Record<string, unknown> = {};
     for (const [k, raw] of Object.entries(filterValues)) {
       if (raw === '' || raw === undefined) continue;
+      if (raw === 'true') { out[k] = true; continue; }
+      if (raw === 'false') { out[k] = false; continue; }
       if ((raw.startsWith('{') && raw.endsWith('}')) || (raw.startsWith('[') && raw.endsWith(']'))) {
         try { out[k] = JSON.parse(raw); continue; } catch { /* keep string */ }
       }
@@ -184,6 +203,58 @@
     }
     return out;
   });
+
+  function resolvePopoverFieldProps(field: AutoTableColumnField): Record<string, unknown> {
+    if (!field.fieldProps) return {};
+    return typeof field.fieldProps === 'function'
+      ? field.fieldProps(undefined, { entity: filterValues })
+      : field.fieldProps;
+  }
+
+  function serializePopoverAny(val: unknown): string {
+    if (val === undefined || val === null || val === '') return '';
+    if (typeof val === 'object') return JSON.stringify(val);
+    return String(val);
+  }
+
+  function unwrapPopoverSelectValue(val: unknown): string {
+    if (val === undefined || val === null) return '';
+    if (typeof val === 'object' && !Array.isArray(val) && 'value' in val) {
+      return String((val as { value: unknown }).value ?? '');
+    }
+    return String(val);
+  }
+
+  function parsePopoverMultiselect(raw: string | undefined): string[] {
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.map(String) : raw.split(',').filter(Boolean);
+    } catch {
+      return raw.split(',').filter(Boolean);
+    }
+  }
+
+  function parsePopoverDateRange(raw: string | undefined): { start: string | null; end: string | null } {
+    if (!raw) return { start: null, end: null };
+    try {
+      const parsed = JSON.parse(raw) as { start?: string; end?: string };
+      return { start: parsed.start || null, end: parsed.end || null };
+    } catch {
+      const [start = '', end = ''] = raw.split(',');
+      return { start: start || null, end: end || null };
+    }
+  }
+
+  function parsePopoverDigitRange(raw: string | undefined): DigitRangeValue {
+    if (!raw) return [null, null];
+    try {
+      const parsed = JSON.parse(raw) as [number | null, number | null];
+      return Array.isArray(parsed) ? [parsed[0] ?? null, parsed[1] ?? null] : [null, null];
+    } catch {
+      return [null, null];
+    }
+  }
 </script>
 
 <!-- Search, Filter & Table Utility Toolbar -->
@@ -210,8 +281,11 @@
 {#if toolbarConfig?.tabs?.items?.length}
   <AutoTableToolbarTabs
     tabs={toolbarConfig.tabs.items}
-    activeKey={toolbarConfig.tabs.activeKey ?? toolbarConfig.tabs.items[0]?.key}
-    onchange={(tab) => toolbarConfig.tabs?.onChange?.(tab.key)}
+    activeKey={toolbarConfig.tabs.activeKey ?? activeToolbarConfigTab ?? toolbarConfig.tabs.items[0]?.key}
+    onchange={(tab) => {
+      if (onApplyToolbarConfigTab) onApplyToolbarConfigTab(tab);
+      else toolbarConfig.tabs?.onChange?.(tab.key);
+    }}
   />
 {/if}
 
@@ -273,7 +347,7 @@
       </div>
     {/if}
 
-    {#if filterableFields.length > 0 && filterMode !== 'bar' && filterMode !== 'light'}
+    {#if searchConfig !== false && filterableFields.length > 0 && filterMode !== 'bar' && filterMode !== 'light'}
       <Popover.Root>
         <Popover.Trigger>
           {#snippet child({ props })}
@@ -290,28 +364,117 @@
           <div class="space-y-3">
             <h4 class="font-medium text-sm">{i18n.t("common.filter")}</h4>
             {#each filterableFields as field, _i (_i)}
-              {@const popoverSelectOptions = field.options ?? (field.valueEnum ? valueEnumToOptions(field.valueEnum) : undefined)}
+              {@const fp = resolvePopoverFieldProps(field)}
+              {@const resolvedType = field.valueType ?? field.type}
+              {@const popoverSelectOptions = (Array.isArray(fp['options']) ? fp['options'] as FieldDefinition['options'] : undefined) ?? field.options ?? (field.valueEnum ? valueEnumToOptions(field.valueEnum) : undefined)}
+              {@const fieldDisabled = Boolean(fp['disabled'])}
+              {@const placeholderText = typeof fp['placeholder'] === 'string' ? fp['placeholder'] : field.label}
+              {@const currentVal = filterValues[field.key] ?? ""}
               <div class="space-y-1">
                 <label class="text-xs text-muted-foreground" for="filter-{field.key}">{field.label}</label>
-                {#if (field.type === "select" || field.valueEnum) && popoverSelectOptions}
-                  <Select.Root
+                {#if field.renderFormItem}
+                  {@render field.renderFormItem({
+                    field,
+                    record: filterValues,
+                    value: currentVal,
+                    onchange: (next) => onSetFilterValue(field.key, serializePopoverAny(next)),
+                  })}
+                {:else if resolvedType === "multiselect" && popoverSelectOptions}
+                  <RichSelect
                     id="filter-{field.key}"
+                    ariaLabel={field.label}
+                    options={popoverSelectOptions}
+                    multiple={true}
+                    allowClear={true}
+                    size="small"
+                    disabled={fieldDisabled}
+                    value={parsePopoverMultiselect(currentVal)}
+                    onchange={(next) => onSetFilterValue(field.key, Array.isArray(next) && next.length > 0 ? JSON.stringify(next) : "")}
+                  />
+                {:else if (resolvedType === "select" || resolvedType === "radio" || resolvedType === "radioButton" || field.valueEnum) && popoverSelectOptions}
+                  <RichSelect
+                    id="filter-{field.key}"
+                    ariaLabel={field.label}
+                    options={popoverSelectOptions}
+                    allowClear={true}
+                    placeholder={i18n.t("common.all")}
+                    size="small"
+                    disabled={fieldDisabled}
+                    value={currentVal || null}
+                    onchange={(next) => onSetFilterValue(field.key, unwrapPopoverSelectValue(next))}
+                  />
+                {:else if resolvedType === "boolean"}
+                  <RichSelect
+                    id="filter-{field.key}"
+                    ariaLabel={field.label}
+                    options={[
+                      { label: i18n.t("common.yes"), value: "true" },
+                      { label: i18n.t("common.no"), value: "false" },
+                    ]}
+                    allowClear={true}
+                    placeholder={i18n.t("common.all")}
+                    size="small"
+                    disabled={fieldDisabled}
+                    value={currentVal || null}
+                    onchange={(next) => onSetFilterValue(field.key, unwrapPopoverSelectValue(next))}
+                  />
+                {:else if resolvedType === "dateTimeRange"}
+                  <DateTimeRangePicker
+                    startId="filter-{field.key}"
+                    startAriaLabel={field.label}
+                    endAriaLabel={field.label}
+                    size="small"
+                    allowClear={true}
+                    disabled={fieldDisabled}
+                    value={parsePopoverDateRange(currentVal)}
+                    onchange={(next) => onSetFilterValue(field.key, next.start || next.end ? JSON.stringify({ start: next.start ?? "", end: next.end ?? "" }) : "")}
+                  />
+                {:else if resolvedType === "daterange"}
+                  <DateRangePicker
+                    startId="filter-{field.key}"
+                    startAriaLabel={field.label}
+                    endAriaLabel={field.label}
+                    size="small"
+                    allowClear={true}
+                    disabled={fieldDisabled}
+                    value={parsePopoverDateRange(currentVal)}
+                    onchange={(next) => onSetFilterValue(field.key, next.start || next.end ? JSON.stringify({ start: next.start ?? "", end: next.end ?? "" }) : "")}
+                  />
+                {:else if resolvedType === "digitRange"}
+                  <DigitRangeInput
+                    id="filter-{field.key}"
+                    value={parsePopoverDigitRange(currentVal)}
+                    onchange={(pair) => onSetFilterValue(field.key, pair[0] === null && pair[1] === null ? "" : JSON.stringify(pair))}
+                  />
+                {:else if resolvedType === "date" || resolvedType === "datetime"}
+                  <DatePicker
+                    id="filter-{field.key}"
+                    ariaLabel={field.label}
+                    showTime={resolvedType === "datetime"}
+                    size="small"
+                    allowClear={true}
+                    disabled={fieldDisabled}
+                    value={currentVal || null}
+                    onchange={(val) => onSetFilterValue(field.key, val ?? "")}
+                  />
+                {:else if resolvedType === "number" || resolvedType === "currency" || resolvedType === "money" || resolvedType === "percent"}
+                  <Input
+                    id="filter-{field.key}"
+                    type="number"
+                    disabled={fieldDisabled}
+                    value={currentVal === "" ? undefined : Number(currentVal)}
+                    oninput={(e: Event) => onSetFilterFromEvent(field.key, e)}
+                    placeholder={placeholderText}
                     class="h-9 text-sm"
-                    value={filterValues[field.key] ?? ""}
-                    onchange={(e: Event) => onSetFilterFromEvent(field.key, e)}
-                  >
-                    <option value="">{i18n.t("common.all")}</option>
-                    {#each popoverSelectOptions as opt, _i (_i)}
-                      <option value={opt.value}>{opt.label}</option>
-                    {/each}
-                  </Select.Root>
+                  />
                 {:else}
                   <Input
                     id="filter-{field.key}"
                     type="text"
-                    value={filterValues[field.key] ?? ""}
+                    disabled={fieldDisabled}
+                    value={currentVal}
                     oninput={(e: Event) => onSetFilterFromEvent(field.key, e)}
-                    placeholder={field.label}
+                    placeholder={placeholderText}
                     class="h-9 text-sm"
                   />
                 {/if}
@@ -409,7 +572,9 @@
         {dataLeafColumns}
         visibleFields={[...visibleFields]}
         {columnVisibility}
+        {columnsState}
         {onSetVisibility}
+        {onSetVisibilityBatch}
         {onMoveOrder}
         {onReorderColumns}
         {onResetColumns}
@@ -455,8 +620,10 @@
     fields={[...filterableFields]}
     values={filterValues}
     loading={isFetching}
+    bordered={searchCardBordered}
     {searchConfig}
     onValueChange={onSetFilterValue}
+    onSubmitValues={onSubmitFilterValues}
     onSearch={onApplyFirstPage}
     onReset={onClearFilters}
   />

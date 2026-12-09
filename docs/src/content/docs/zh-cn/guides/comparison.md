@@ -110,7 +110,7 @@ svadmin 目前提供 24 个第一方数据提供器，另有
 |------|-----------|-----------|----------------|
 | 资源类型注册表 | ✅ 编译时检查 | ❌ | ❌ |
 | 端到端类型推导 | ✅ Elysia / Drizzle | ❌ | ❌ |
-| 脚手架与文档沙箱 | ✅ `@svadmin/create`，含 init（`--preset simple\|pro\|enterprise`、`--framework vite\|sveltekit` 可运行 SPA 路由）、19 套 `add block` 物料、infer（`--from-openapi`）、`mock`，以及文档站真实 `@svadmin/ui` `LiveUiSandbox` 与扩展 Storybook 覆盖 | ✅ `create-refine-app` + Refine CLI | ✅ `create-react-admin` |
+| 脚手架与文档沙箱 | ✅ `@svadmin/create`，含 init（`--preset simple\|pro\|enterprise`、`--framework vite\|sveltekit`、`--ssr` 支持 SvelteKit 3 SSR + Form Actions）、22 套 `add block` 物料、infer（`--from-openapi`）、`mock`，以及文档站真实 `@svadmin/ui` `LiveUiSandbox` 与扩展 Storybook 覆盖 | ✅ `create-refine-app` + Refine CLI | ✅ `create-react-admin` |
 | 状态与反馈 Hook | ✅ `useAdminFeedback()` 统一消息/通知/弹窗/配置，`useLoadingOvertime`、`useStepsForm`、`SchemaForm` `disabledWhen`/`requiredWhen`/`multiply`/`diff`/`avg` | ✅ `useLoadingOvertime` | ✅ |
 | 组件定制 | ✅ `svadmin swizzle` | 社区 | ❌ |
 | 代码与 Schema 推断 | ✅ `svadmin infer` | 社区 | ❌ |

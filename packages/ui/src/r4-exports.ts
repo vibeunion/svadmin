@@ -7,7 +7,7 @@ export { default as RangePicker } from './components/RangePicker.svelte';
 export { default as FormList } from './components/FormList.svelte';
 export { default as InputPassword } from './components/InputPassword.svelte';
 export { default as InputTextArea } from './components/InputTextArea.svelte';
-export { default as Modal } from './components/Modal.svelte';
+export { Modal } from './components/modal-compound.js';
 export { default as BetaSchemaForm, type BetaSchemaFormProps } from './components/BetaSchemaForm.svelte';
 export { default as ProField, type ProFieldProps } from './components/ProField.svelte';
 export { default as RegisterResultPage } from './components/RegisterResultPage.svelte';

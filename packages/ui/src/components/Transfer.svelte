@@ -8,7 +8,8 @@
   import { Button } from './ui/button/index.js';
   import { Input } from './ui/input/index.js';
   import { useTranslation } from '@svadmin/core/i18n';
-  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
+  import { hasComponentConfig, resolveSizeToken, useComponentConfig, useRenderEmpty } from './component-config.js';
+  import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
 
   export interface TransferItem {
@@ -23,6 +24,8 @@
 
   const i18n = useTranslation();
   const config = useComponentConfig();
+  const renderEmpty = useRenderEmpty();
+  const formCtx = useOptionalDeclarativeFormContext();
   const configActive = hasComponentConfig();
   const activeLocale = $derived(resolveComponentLocale({
     configLocale: configActive ? config.locale : undefined,
@@ -66,6 +69,7 @@
     oneWay?: boolean | undefined;
     simple?: boolean | undefined;
     disabled?: boolean | undefined;
+    size?: 'mini' | 'small' | 'default' | 'large' | undefined;
     pagination?: boolean | { pageSize?: number } | undefined;
     filterOption?: ((query: string, item: TransferItem) => boolean) | undefined;
     class?: string | undefined;
@@ -108,7 +112,8 @@
     showSearch,
     oneWay = false,
     simple = false,
-    disabled = false,
+    disabled: disabledProp,
+    size: sizeProp,
     pagination = false,
     filterOption,
     class: className,
@@ -122,6 +127,8 @@
     renderItem,
   }: Props = $props();
 
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
+  const resolvedSize = $derived(resolveSizeToken(sizeProp, config, formCtx?.size()));
   const emitChange = (
     next: (string | number)[],
     direction: 'left' | 'right',
@@ -149,6 +156,8 @@
   );
   const searchPlaceholder = $derived(transferText('common.search', 'Search…', '搜索…'));
   const emptyLabel = $derived(componentText(i18n, activeLocale, 'common.noData', config.localeMessages));
+  const previousPageLabel = $derived(componentText(i18n, activeLocale, 'pagination.previous', config.localeMessages));
+  const nextPageLabel = $derived(componentText(i18n, activeLocale, 'pagination.next', config.localeMessages));
   const moveRightLabel = $derived(operations?.[0] ?? transferText('transfer.moveRight', 'Move selected to target', '转移所选项'));
   const moveLeftLabel = $derived(operations?.[1] ?? transferText('transfer.moveLeft', 'Move selected to source', '移除所选项'));
   const moveAllRightLabel = $derived(transferText('transfer.moveAllRight', 'Move all to target', '全部转移'));
@@ -401,6 +410,7 @@
   aria-describedby={describedby}
   aria-disabled={disabled || undefined}
   data-invalid={invalid || undefined}
+  data-size={resolvedSize}
   data-simple={simple ? 'true' : undefined}
   class={cn('flex flex-col sm:flex-row items-center gap-3 w-full', className)}
   data-testid="transfer"
@@ -457,36 +467,44 @@
         {#each pagedLeft as item (item.key)}
           {@const selected = leftSelected.has(item.key)}
           <div
-            role="button"
-            tabindex={disabled || item.disabled ? -1 : 0}
+            data-transfer-row={item.key}
             aria-disabled={disabled || item.disabled || undefined}
             class={cn(
-              'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs transition-colors cursor-pointer select-none',
+              'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs transition-colors select-none',
               selected && !simple ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/50 text-foreground',
               item.disabled && 'bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] cursor-not-allowed pointer-events-none'
             )}
-            onclick={() => simple ? moveSingleToRight(item.key) : toggleLeftSelect(item.key)}
-            onkeydown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                if (simple) moveSingleToRight(item.key);
-                else toggleLeftSelect(item.key);
-              }
-            }}
           >
             {#if !simple}
               <Checkbox
                 aria-label={item.title}
                 checked={selected}
                 disabled={disabled || item.disabled}
-                onclick={(event) => event.stopPropagation()}
-                onkeydown={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
-                }}
                 onCheckedChange={() => toggleLeftSelect(item.key)}
               />
             {/if}
-            <div class="min-w-0 flex-1">
+            <div
+              role="button"
+              tabindex={disabled || item.disabled ? -1 : 0}
+              aria-disabled={disabled || item.disabled ? 'true' : undefined}
+              class={cn(
+                'min-w-0 flex-1 text-start text-inherit focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm',
+                disabled || item.disabled ? 'cursor-not-allowed' : 'cursor-pointer'
+              )}
+              onclick={() => {
+                if (disabled || item.disabled) return;
+                if (simple) moveSingleToRight(item.key);
+                else toggleLeftSelect(item.key);
+              }}
+              onkeydown={(e) => {
+                if (disabled || item.disabled) return;
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  if (simple) moveSingleToRight(item.key);
+                  else toggleLeftSelect(item.key);
+                }
+              }}
+            >
               {#if renderItem}
                 {@render renderItem({ item, direction: 'left' })}
               {:else}
@@ -498,17 +516,25 @@
             </div>
           </div>
         {:else}
-          <div class="py-10 text-center text-xs text-muted-foreground">
-            {emptyLabel}
-          </div>
+          {#if renderEmpty}
+            <div class="py-10 text-center text-xs text-muted-foreground">{@render renderEmpty()}</div>
+          {:else}
+            <div class="py-10 text-center text-xs text-muted-foreground">
+              {emptyLabel}
+            </div>
+          {/if}
         {/each}
       {/if}
     </div>
     {#if pagination && filteredLeft.length > pageSize}
       <div class="flex items-center justify-between border-t border-border/60 px-2.5 py-1.5 text-[11px] text-muted-foreground" data-transfer-pagination="left">
-        <button type="button" class="px-1.5 py-0.5 rounded hover:bg-muted disabled:text-[var(--svadmin-text-4)] disabled:cursor-not-allowed" disabled={leftPage <= 1} onclick={() => { leftPage = Math.max(1, leftPage - 1); }}>‹</button>
+        <button type="button" aria-label={previousPageLabel} class="inline-flex items-center justify-center px-1.5 py-0.5 rounded hover:bg-muted disabled:text-[var(--svadmin-text-4)] disabled:cursor-not-allowed" disabled={leftPage <= 1} onclick={() => { leftPage = Math.max(1, leftPage - 1); }}>
+          <ChevronLeft class="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
+        </button>
         <span class="tabular-nums">{leftPage} / {leftTotalPages}</span>
-        <button type="button" class="px-1.5 py-0.5 rounded hover:bg-muted disabled:text-[var(--svadmin-text-4)] disabled:cursor-not-allowed" disabled={leftPage >= leftTotalPages} onclick={() => { leftPage = Math.min(leftTotalPages, leftPage + 1); }}>›</button>
+        <button type="button" aria-label={nextPageLabel} class="inline-flex items-center justify-center px-1.5 py-0.5 rounded hover:bg-muted disabled:text-[var(--svadmin-text-4)] disabled:cursor-not-allowed" disabled={leftPage >= leftTotalPages} onclick={() => { leftPage = Math.min(leftTotalPages, leftPage + 1); }}>
+          <ChevronRight class="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
+        </button>
       </div>
     {/if}
     {#if footer}
@@ -530,7 +556,7 @@
       title={moveRightLabel}
     >
       {#if operations?.[0]}<span>{operations[0]}</span>{/if}
-      <ChevronRight class="h-4 w-4" />
+      <ChevronRight class="h-4 w-4 rtl:rotate-180" />
     </Button>
 
     {#if !oneWay}
@@ -544,7 +570,7 @@
       aria-label={moveLeftLabel}
       title={moveLeftLabel}
     >
-      <ChevronLeft class="h-4 w-4" />
+      <ChevronLeft class="h-4 w-4 rtl:rotate-180" />
       {#if operations?.[1]}<span>{operations[1]}</span>{/if}
     </Button>
     {/if}
@@ -559,7 +585,7 @@
       aria-label={moveAllRightLabel}
       title={moveAllRightLabel}
     >
-      <ChevronsRight class="h-4 w-4" />
+      <ChevronsRight class="h-4 w-4 rtl:rotate-180" />
     </Button>
 
     {#if !oneWay}
@@ -573,7 +599,7 @@
       aria-label={moveAllLeftLabel}
       title={moveAllLeftLabel}
     >
-      <ChevronsLeft class="h-4 w-4" />
+      <ChevronsLeft class="h-4 w-4 rtl:rotate-180" />
     </Button>
     {/if}
   </div>
@@ -631,72 +657,98 @@
         {#each pagedRight as item (item.key)}
           {@const selected = rightSelected.has(item.key)}
           <div
-            role="button"
-            tabindex={disabled || item.disabled ? -1 : 0}
+            data-transfer-row={item.key}
             aria-disabled={disabled || item.disabled || undefined}
             class={cn(
-              'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs transition-colors cursor-pointer select-none',
+              'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs transition-colors select-none',
               selected && !simple ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/50 text-foreground',
               item.disabled && 'bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] cursor-not-allowed pointer-events-none'
             )}
-            onclick={() => { if (!oneWay) { if (simple) removeSingleFromRight(item.key); else toggleRightSelect(item.key); } }}
-            onkeydown={(e) => {
-              if (!oneWay && (e.key === 'Enter' || e.key === ' ')) {
-                e.preventDefault();
-                if (simple) removeSingleFromRight(item.key);
-                else toggleRightSelect(item.key);
-              }
-            }}
           >
             {#if !oneWay && !simple}
               <Checkbox
                 aria-label={item.title}
                 checked={selected}
                 disabled={disabled || item.disabled}
-                onclick={(event) => event.stopPropagation()}
-                onkeydown={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
-                }}
                 onCheckedChange={() => toggleRightSelect(item.key)}
               />
             {/if}
-            <div class="min-w-0 flex-1">
-              {#if renderItem}
-                {@render renderItem({ item, direction: 'right' })}
-              {:else}
-                <div class="truncate">{item.title}</div>
-                {#if item.description}
-                  <div class="truncate text-[10px] text-muted-foreground">{item.description}</div>
+            {#if oneWay}
+              <div class="min-w-0 flex-1">
+                {#if renderItem}
+                  {@render renderItem({ item, direction: 'right' })}
+                {:else}
+                  <div class="truncate">{item.title}</div>
+                  {#if item.description}
+                    <div class="truncate text-[10px] text-muted-foreground">{item.description}</div>
+                  {/if}
                 {/if}
-              {/if}
-            </div>
+              </div>
+            {:else}
+              <div
+                role="button"
+                tabindex={disabled || item.disabled ? -1 : 0}
+                aria-disabled={disabled || item.disabled ? 'true' : undefined}
+                class={cn(
+                  'min-w-0 flex-1 text-start text-inherit focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm',
+                  disabled || item.disabled ? 'cursor-not-allowed' : 'cursor-pointer'
+                )}
+                onclick={() => {
+                  if (disabled || item.disabled) return;
+                  if (simple) removeSingleFromRight(item.key);
+                  else toggleRightSelect(item.key);
+                }}
+                onkeydown={(e) => {
+                  if (disabled || item.disabled) return;
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    if (simple) removeSingleFromRight(item.key);
+                    else toggleRightSelect(item.key);
+                  }
+                }}
+              >
+                {#if renderItem}
+                  {@render renderItem({ item, direction: 'right' })}
+                {:else}
+                  <div class="truncate">{item.title}</div>
+                  {#if item.description}
+                    <div class="truncate text-[10px] text-muted-foreground">{item.description}</div>
+                  {/if}
+                {/if}
+              </div>
+            {/if}
             {#if oneWay && !disabled && !item.disabled}
               <button
                 type="button"
                 data-transfer-oneway-remove={item.key}
                 aria-label={`${i18n.t('common.delete')} ${item.title}`}
                 class="ms-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                onclick={(event) => {
-                  event.stopPropagation();
-                  removeSingleFromRight(item.key);
-                }}
+                onclick={() => removeSingleFromRight(item.key)}
               >
                 <Trash2 class="h-3.5 w-3.5" />
               </button>
             {/if}
           </div>
         {:else}
-          <div class="py-10 text-center text-xs text-muted-foreground">
-            {emptyLabel}
-          </div>
+          {#if renderEmpty}
+            <div class="py-10 text-center text-xs text-muted-foreground">{@render renderEmpty()}</div>
+          {:else}
+            <div class="py-10 text-center text-xs text-muted-foreground">
+              {emptyLabel}
+            </div>
+          {/if}
         {/each}
       {/if}
     </div>
     {#if pagination && filteredRight.length > pageSize}
       <div class="flex items-center justify-between border-t border-border/60 px-2.5 py-1.5 text-[11px] text-muted-foreground" data-transfer-pagination="right">
-        <button type="button" class="px-1.5 py-0.5 rounded hover:bg-muted disabled:text-[var(--svadmin-text-4)] disabled:cursor-not-allowed" disabled={rightPage <= 1} onclick={() => { rightPage = Math.max(1, rightPage - 1); }}>‹</button>
+        <button type="button" aria-label={previousPageLabel} class="inline-flex items-center justify-center px-1.5 py-0.5 rounded hover:bg-muted disabled:text-[var(--svadmin-text-4)] disabled:cursor-not-allowed" disabled={rightPage <= 1} onclick={() => { rightPage = Math.max(1, rightPage - 1); }}>
+          <ChevronLeft class="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
+        </button>
         <span class="tabular-nums">{rightPage} / {rightTotalPages}</span>
-        <button type="button" class="px-1.5 py-0.5 rounded hover:bg-muted disabled:text-[var(--svadmin-text-4)] disabled:cursor-not-allowed" disabled={rightPage >= rightTotalPages} onclick={() => { rightPage = Math.min(rightTotalPages, rightPage + 1); }}>›</button>
+        <button type="button" aria-label={nextPageLabel} class="inline-flex items-center justify-center px-1.5 py-0.5 rounded hover:bg-muted disabled:text-[var(--svadmin-text-4)] disabled:cursor-not-allowed" disabled={rightPage >= rightTotalPages} onclick={() => { rightPage = Math.min(rightTotalPages, rightPage + 1); }}>
+          <ChevronRight class="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
+        </button>
       </div>
     {/if}
     {#if footer}

@@ -1,4 +1,26 @@
 import { onDestroy } from 'svelte';
+import {
+  clearCache,
+  clearRequestCache,
+  getCache,
+  provideRequestCache,
+  resolveRequestCacheStore,
+  setCache,
+  type RequestCacheEntry,
+  type RequestCacheEntryView,
+  type RequestCacheStore,
+  type SetRequestCacheOptions,
+  type SharedInflightEntry,
+} from './useRequest-cache';
+
+export {
+  clearCache,
+  clearRequestCache,
+  getCache,
+  provideRequestCache,
+  setCache,
+};
+export type { RequestCacheEntryView, SetRequestCacheOptions, RequestCacheStore };
 
 export interface UseRequestOptions<TData, TParams extends unknown[] = unknown[]> {
   /** 是否手动触发；为 false 时组件初始化自动执行一次。 */
@@ -25,6 +47,10 @@ export interface UseRequestOptions<TData, TParams extends unknown[] = unknown[]>
   pollingErrorRetryCount?: number;
   /** 窗口重新获得焦点时自动刷新（仅在 !manual 时生效）。 */
   refreshOnWindowFocus?: boolean;
+  /** 网络恢复在线（online 事件）时自动刷新（仅在 !manual 时生效）。 */
+  refreshOnReconnect?: boolean;
+  /** 浏览器离线（navigator.onLine === false）时暂停自动轮询与自动重拉。 */
+  pauseWhenOffline?: boolean;
   /** 窗口聚焦/可见性切换刷新的最小间隔（ms），默认 5000。 */
   focusTimespan?: number;
   /** 延迟显示 loading 状态（ms），避免极快响应闪烁。 */
@@ -47,6 +73,8 @@ export interface UseRequestOptions<TData, TParams extends unknown[] = unknown[]>
   refreshDepsAction?: () => void;
   /** 初始 data 占位。 */
   initialData?: TData;
+  /** 乐观更新投影函数：在请求发出前先行更新 data，若请求失败自动回滚。 */
+  optimisticUpdate?: (prev: TData | undefined, params: TParams) => TData;
   onBefore?: (params: TParams) => void;
   onSuccess?: (data: TData, params: TParams) => void;
   onError?: (error: Error, params: TParams) => void;
@@ -61,39 +89,11 @@ export interface UseRequestResult<TData, TParams extends unknown[] = unknown[]> 
   run: (...params: TParams) => void;
   runAsync: (...params: TParams) => Promise<TData>;
   refresh: () => Promise<TData | undefined>;
-  mutate: (next: TData | ((prev: TData | undefined) => TData)) => void;
+  mutate: (next: TData | ((prev: TData | undefined) => TData)) => () => void;
+  rollback: () => void;
   cancel: () => void;
 }
 
-export interface RequestCacheEntryView<TData = unknown> {
-  data: TData;
-  params: unknown[];
-  timestamp: number;
-}
-
-export interface SetRequestCacheOptions {
-  params?: unknown[];
-  cacheTime?: number;
-}
-
-interface RequestCacheEntry {
-  data: unknown;
-  params: unknown[];
-  timestamp: number;
-  cacheTime: number;
-  expiresAt: number;
-  timer: ReturnType<typeof setTimeout> | null;
-}
-
-interface SharedInflightEntry {
-  controller: AbortController;
-  promise: Promise<unknown>;
-  subscribers: number;
-}
-
-const requestCache = new Map<string, RequestCacheEntry>();
-const inflightCacheRequests = new Map<string, SharedInflightEntry>();
-const cacheSubscribers = new Map<string, Set<(entry: RequestCacheEntry) => void>>();
 let activeRequestSignal: AbortSignal | undefined;
 
 /** 内部辅助：在同步调用周期内绑定当前 AbortSignal（供同模块扩展 Hook 复用）。 */
@@ -110,89 +110,6 @@ export function bindRequestSignal<T>(signal: AbortSignal, fn: () => T): T {
 /** 获取当前正在同步启动的 service 调用所关联的中断信号。 */
 export function getCurrentRequestSignal(): AbortSignal | undefined {
   return activeRequestSignal;
-}
-
-function notifyCacheSubscribers(key: string, entry: RequestCacheEntry): void {
-  const subs = cacheSubscribers.get(key);
-  if (!subs) return;
-  for (const listener of [...subs]) {
-    listener(entry);
-  }
-}
-
-/** 读取指定 cacheKey 的有效缓存条目；不存在或已过期时返回 undefined。 */
-export function getCache<TData = unknown>(key: string): RequestCacheEntryView<TData> | undefined {
-  const entry = getCachedEntry(key);
-  if (!entry) return undefined;
-  return {
-    data: entry.data as TData,
-    params: entry.params,
-    timestamp: entry.timestamp,
-  };
-}
-
-/** 写入或更新指定 cacheKey 的缓存数据，并同步通知共享该 key 的活跃实例。 */
-export function setCache<TData = unknown>(
-  key: string,
-  data: TData,
-  options: SetRequestCacheOptions = {},
-): void {
-  setCachedEntry(key, data, options.params ?? [], options.cacheTime ?? 300_000);
-}
-
-/** 清理 useRequest 请求缓存；不传 key 时清空全部缓存。 */
-export function clearRequestCache(key?: string): void {
-  if (key !== undefined) {
-    const entry = requestCache.get(key);
-    if (entry?.timer) clearTimeout(entry.timer);
-    requestCache.delete(key);
-    return;
-  }
-  for (const entry of requestCache.values()) {
-    if (entry.timer) clearTimeout(entry.timer);
-  }
-  requestCache.clear();
-}
-
-/** `clearRequestCache` 别名，清理指定或全部请求缓存。 */
-export function clearCache(key?: string): void {
-  clearRequestCache(key);
-}
-
-function getCachedEntry(key: string): RequestCacheEntry | undefined {
-  const entry = requestCache.get(key);
-  if (!entry) return undefined;
-  if (entry.cacheTime >= 0 && Date.now() > entry.expiresAt) {
-    if (entry.timer) clearTimeout(entry.timer);
-    requestCache.delete(key);
-    return undefined;
-  }
-  return entry;
-}
-
-function setCachedEntry(key: string, data: unknown, params: unknown[], cacheTime: number): void {
-  const prev = requestCache.get(key);
-  if (prev?.timer) clearTimeout(prev.timer);
-  const now = Date.now();
-  const expiresAt = cacheTime < 0 ? Number.POSITIVE_INFINITY : now + cacheTime;
-  const timer = cacheTime >= 0 && Number.isFinite(cacheTime)
-    ? setTimeout(() => {
-        const current = requestCache.get(key);
-        if (current && current.timestamp === now) {
-          requestCache.delete(key);
-        }
-      }, cacheTime)
-    : null;
-  const nextEntry: RequestCacheEntry = {
-    data,
-    params,
-    timestamp: now,
-    cacheTime,
-    expiresAt,
-    timer,
-  };
-  requestCache.set(key, nextEntry);
-  notifyCacheSubscribers(key, nextEntry);
 }
 
 function tryOnDestroy(fn: () => void): void {
@@ -229,15 +146,20 @@ export function useRequest<TData, TParams extends unknown[] = unknown[]>(
   service: (...params: TParams) => Promise<TData>,
   options: UseRequestOptions<TData, TParams> = {},
 ): UseRequestResult<TData, TParams> {
-  const cachedInit = options.cacheKey ? getCachedEntry(options.cacheKey) : undefined;
+  const cacheStore = resolveRequestCacheStore();
+  const cachedInit = options.cacheKey ? cacheStore.getCache<TData>(options.cacheKey) : undefined;
   let data = $state<TData | undefined>(
-    cachedInit ? (cachedInit.data as TData) : options.initialData,
+    cachedInit ? cachedInit.data : options.initialData,
   );
   let loading = $state(false);
   let error = $state<Error | undefined>(undefined);
   let lastParams = $state<TParams>(
     (cachedInit?.params?.length ? cachedInit.params : (options.defaultParams ?? [])) as TParams,
   );
+  let lastRollbackSnapshot: { hasSnapshot: boolean; value: TData | undefined } = {
+    hasSnapshot: false,
+    value: undefined,
+  };
 
   let latestSeq = 0;
   let consecutivePollingErrors = 0;
@@ -263,21 +185,27 @@ export function useRequest<TData, TParams extends unknown[] = unknown[]>(
       data = entry.data as TData;
       error = undefined;
     };
-    let subs = cacheSubscribers.get(cacheKey);
+    let subs = cacheStore.cacheSubscribers.get(cacheKey);
     if (!subs) {
       subs = new Set();
-      cacheSubscribers.set(cacheKey, subs);
+      cacheStore.cacheSubscribers.set(cacheKey, subs);
     }
     subs.add(listener);
     tryOnDestroy(() => {
-      const currentSubs = cacheSubscribers.get(cacheKey);
+      const currentSubs = cacheStore.cacheSubscribers.get(cacheKey);
       if (!currentSubs) return;
       currentSubs.delete(listener);
-      if (currentSubs.size === 0) cacheSubscribers.delete(cacheKey);
+      if (currentSubs.size === 0) cacheStore.cacheSubscribers.delete(cacheKey);
     });
   }
 
+  function isOnline(): boolean {
+    if (typeof navigator === 'undefined' || typeof navigator.onLine !== 'boolean') return true;
+    return navigator.onLine;
+  }
+
   function isReady(): boolean {
+    if (options.pauseWhenOffline && !isOnline()) return false;
     if (typeof options.ready === 'function') return Boolean(options.ready());
     return options.ready !== false;
   }
@@ -356,6 +284,9 @@ export function useRequest<TData, TParams extends unknown[] = unknown[]>(
     ) {
       return;
     }
+    if (options.pauseWhenOffline && !isOnline()) {
+      return;
+    }
     pollingTimer = setTimeout(() => {
       pollingTimer = null;
       if (!unmounted && isReady()) {
@@ -389,8 +320,11 @@ export function useRequest<TData, TParams extends unknown[] = unknown[]>(
     }
   }
 
-  async function runAsyncInternal(fromFocusRevalidate: boolean, ...params: TParams): Promise<TData> {
-    if (!fromFocusRevalidate) {
+  async function runAsyncInternal(
+    behavior: { fromFocusRevalidate: boolean; forceRefresh: boolean },
+    ...params: TParams
+  ): Promise<TData> {
+    if (!behavior.fromFocusRevalidate) {
       cancelled = false;
     } else if (cancelled || options.manual) {
       return data as TData;
@@ -400,22 +334,37 @@ export function useRequest<TData, TParams extends unknown[] = unknown[]>(
     const callParams = (params.length > 0 ? params : lastParams) as TParams;
     lastParams = callParams;
 
-    // 同步检查 cacheKey：命中缓存立即更新 data，未过 staleTime 时直接返回不发异步请求
-    if (options.cacheKey) {
-      const cached = getCachedEntry(options.cacheKey);
+    // 同步检查 cacheKey：refresh() 强制重拉时跳过 staleTime 短路
+    if (options.cacheKey && !behavior.forceRefresh) {
+      const cached = cacheStore.getCache<TData>(options.cacheKey);
       if (cached) {
         const staleTime = options.staleTime ?? 0;
         const isFresh = staleTime < 0 || (staleTime > 0 && Date.now() - cached.timestamp < staleTime);
-        data = cached.data as TData;
+        data = cached.data;
         if (isFresh) {
           latestSeq += 1;
           abortActive();
           loading = false;
           error = undefined;
-          options.onSuccess?.(cached.data as TData, callParams);
+          options.onSuccess?.(cached.data, callParams);
           schedulePolling(callParams, false);
-          return cached.data as TData;
+          return cached.data;
         }
+      }
+    }
+
+    const optimisticSnapshot = options.optimisticUpdate
+      ? { hasValue: true, prev: data }
+      : { hasValue: false, prev: undefined as TData | undefined };
+    if (options.optimisticUpdate) {
+      const nextOptimistic = options.optimisticUpdate(data, callParams);
+      lastRollbackSnapshot = { hasSnapshot: true, value: optimisticSnapshot.prev };
+      data = nextOptimistic;
+      if (options.cacheKey) {
+        cacheStore.setCache(options.cacheKey, nextOptimistic, {
+          params: callParams,
+          cacheTime: options.cacheTime ?? 300_000,
+        });
       }
     }
 
@@ -445,9 +394,9 @@ export function useRequest<TData, TParams extends unknown[] = unknown[]>(
 
     try {
       let requestPromise: Promise<TData>;
-      if (options.cacheKey) {
+      if (options.cacheKey && !behavior.forceRefresh) {
         const cacheKey = options.cacheKey;
-        const existingShared = inflightCacheRequests.get(cacheKey);
+        const existingShared = cacheStore.inflightCacheRequests.get(cacheKey);
         if (existingShared && !existingShared.controller.signal.aborted) {
           existingShared.subscribers += 1;
           joinedSharedEntry = existingShared;
@@ -457,8 +406,8 @@ export function useRequest<TData, TParams extends unknown[] = unknown[]>(
         } else {
           const sharedController = new AbortController();
           const promise = invokeWithRetry(callParams, sharedController).finally(() => {
-            if (inflightCacheRequests.get(cacheKey)?.promise === promise) {
-              inflightCacheRequests.delete(cacheKey);
+            if (cacheStore.inflightCacheRequests.get(cacheKey)?.promise === promise) {
+              cacheStore.inflightCacheRequests.delete(cacheKey);
             }
           });
           const entry: SharedInflightEntry = {
@@ -466,7 +415,7 @@ export function useRequest<TData, TParams extends unknown[] = unknown[]>(
             promise,
             subscribers: 1,
           };
-          inflightCacheRequests.set(cacheKey, entry);
+          cacheStore.inflightCacheRequests.set(cacheKey, entry);
           joinedSharedEntry = entry;
           activeSharedEntry = entry;
           requestPromise = promise;
@@ -482,9 +431,13 @@ export function useRequest<TData, TParams extends unknown[] = unknown[]>(
       clearLoadingDelay();
       data = res;
       resolvedData = res;
+      lastRollbackSnapshot = { hasSnapshot: false, value: undefined };
       loading = false;
       if (options.cacheKey && isInitiator) {
-        setCachedEntry(options.cacheKey, res, callParams, options.cacheTime ?? 300_000);
+        cacheStore.setCache(options.cacheKey, res, {
+          params: callParams,
+          cacheTime: options.cacheTime ?? 300_000,
+        });
       }
       options.onSuccess?.(res, callParams);
       schedulePolling(callParams, false);
@@ -493,6 +446,15 @@ export function useRequest<TData, TParams extends unknown[] = unknown[]>(
       clearLoadingDelay();
       const normalized = err instanceof Error ? err : new Error(String(err));
       if (seq === latestSeq && !unmounted && !localController.signal.aborted) {
+        if (optimisticSnapshot.hasValue) {
+          data = optimisticSnapshot.prev;
+          if (options.cacheKey) {
+            cacheStore.setCache(options.cacheKey, optimisticSnapshot.prev, {
+              params: callParams,
+              cacheTime: options.cacheTime ?? 300_000,
+            });
+          }
+        }
         error = normalized;
         resolvedError = normalized;
         loading = false;
@@ -516,7 +478,7 @@ export function useRequest<TData, TParams extends unknown[] = unknown[]>(
   }
 
   async function runAsync(...params: TParams): Promise<TData> {
-    return runAsyncInternal(false, ...params);
+    return runAsyncInternal({ fromFocusRevalidate: false, forceRefresh: false }, ...params);
   }
 
   function executeDebouncedOrDirect(...params: TParams): void {
@@ -619,17 +581,46 @@ export function useRequest<TData, TParams extends unknown[] = unknown[]>(
 
   function refresh(): Promise<TData | undefined> {
     cancelled = false;
-    return runAsync(...lastParams);
+    return runAsyncInternal({ fromFocusRevalidate: false, forceRefresh: true }, ...lastParams);
   }
 
-  function mutate(next: TData | ((prev: TData | undefined) => TData)): void {
+  function rollback(): void {
+    if (!lastRollbackSnapshot.hasSnapshot) return;
+    const restored = lastRollbackSnapshot.value;
+    lastRollbackSnapshot = { hasSnapshot: false, value: undefined };
+    data = restored;
+    if (options.cacheKey) {
+      cacheStore.setCache(options.cacheKey, restored, {
+        params: lastParams,
+        cacheTime: options.cacheTime ?? 300_000,
+      });
+    }
+  }
+
+  function mutate(next: TData | ((prev: TData | undefined) => TData)): () => void {
+    const previous = data;
+    lastRollbackSnapshot = { hasSnapshot: true, value: previous };
     const nextValue = typeof next === 'function'
       ? (next as (prev: TData | undefined) => TData)(data)
       : next;
     data = nextValue;
     if (options.cacheKey) {
-      setCachedEntry(options.cacheKey, nextValue, lastParams, options.cacheTime ?? 300_000);
+      cacheStore.setCache(options.cacheKey, nextValue, {
+        params: lastParams,
+        cacheTime: options.cacheTime ?? 300_000,
+      });
     }
+    return () => {
+      if (unmounted) return;
+      data = previous;
+      lastRollbackSnapshot = { hasSnapshot: false, value: undefined };
+      if (options.cacheKey) {
+        cacheStore.setCache(options.cacheKey, previous, {
+          params: lastParams,
+          cacheTime: options.cacheTime ?? 300_000,
+        });
+      }
+    };
   }
 
   function cancel(): void {
@@ -653,7 +644,33 @@ export function useRequest<TData, TParams extends unknown[] = unknown[]>(
       return;
     }
     lastFocusRefreshAt = now;
-    void runAsyncInternal(true, ...lastParams).catch(() => {});
+    void runAsyncInternal({ fromFocusRevalidate: true, forceRefresh: false }, ...lastParams).catch(() => {});
+  }
+
+  if (options.refreshOnReconnect && typeof window !== 'undefined') {
+    const onOnline = () => {
+      if (unmounted || cancelled || loading || options.manual || !isReady()) return;
+      void runAsyncInternal({ fromFocusRevalidate: true, forceRefresh: true }, ...lastParams).catch(() => {});
+    };
+    window.addEventListener('online', onOnline);
+    tryOnDestroy(() => window.removeEventListener('online', onOnline));
+  }
+
+  if (options.pauseWhenOffline && typeof window !== 'undefined') {
+    const onOffline = () => {
+      clearPolling();
+    };
+    const onResumeOnline = () => {
+      if (!unmounted && !cancelled && !options.manual && (options.pollingInterval ?? 0) > 0 && isReady()) {
+        void runAsyncInternal({ fromFocusRevalidate: true, forceRefresh: false }, ...lastParams).catch(() => {});
+      }
+    };
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onResumeOnline);
+    tryOnDestroy(() => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onResumeOnline);
+    });
   }
 
   if (options.refreshOnWindowFocus) {
@@ -745,6 +762,7 @@ export function useRequest<TData, TParams extends unknown[] = unknown[]>(
     runAsync,
     refresh,
     mutate,
+    rollback,
     cancel,
   };
 }

@@ -196,7 +196,7 @@ describe('R3-2 base component fixes, keyboard a11y, and form system', () => {
         reverse: true,
         value: 25,
         marks: { 0: '0', 25: '25', 70: '70', 100: '100' },
-        onchange: (v) => sliderChanges.push(v),
+        onchange: (v: number) => sliderChanges.push(v),
       },
     });
     const sliderThumb = requireValue(sliderView.container.querySelector<HTMLElement>('[role="slider"]'));

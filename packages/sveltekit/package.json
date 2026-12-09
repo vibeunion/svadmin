@@ -5,19 +5,30 @@
   "type": "module",
   "sideEffects": false,
   "files": [
-    "src/**/*.ts",
-    "!src/**/*.test.*",
-    "!src/**/*.spec.*",
-    "!src/**/vitest.config.*",
-    "!src/**/setupTest.*"
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.spec.*"
   ],
-  "main": "src/index.ts",
-  "types": "src/index.ts",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./src/index.ts",
-      "default": "./src/index.ts"
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./ssr": {
+      "types": "./dist/ssr.d.ts",
+      "default": "./dist/ssr.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
     }
+  },
+  "scripts": {
+    "build": "bun build src/index.ts src/ssr.ts src/server.ts --outdir dist --target browser --format esm --external '$app/*' --external '@sveltejs/kit' --external '@svadmin/core' --external 'svelte' && node ../../node_modules/@typescript/native/bin/tsc -p tsconfig.build.json && node ../../node_modules/@typescript/native/bin/tsc -p tsconfig.json --noEmit",
+    "check": "node ../../node_modules/@typescript/native/bin/tsc -p tsconfig.json --noEmit",
+    "test": "bun test tests"
   },
   "peerDependencies": {
     "@sveltejs/kit": "^3.0.0",

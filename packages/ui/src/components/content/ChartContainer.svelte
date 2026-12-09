@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { setContext } from 'svelte';
+  import { setContext, untrack } from 'svelte';
   import type { Snippet } from 'svelte';
   import { Download, FileSpreadsheet, Table2 } from '@lucide/svelte';
-  import { useTranslation } from '@svadmin/core/i18n';
+  import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../../utils.js';
   import { Button } from '../ui/button/index.js';
-  import { componentText } from '../component-messages.js';
+  import { hasComponentConfig, useComponentConfig } from '../component-config.js';
+  import { componentText, resolveComponentLocale } from '../component-messages.js';
   import AuditSection from './AuditSection.svelte';
   import type { AuditDataState } from './audit-state.js';
 
@@ -14,9 +15,19 @@
     label?: string;
   }
 
+  interface ChartConfigEntry {
+    label?: string | undefined;
+    color?: string | undefined;
+    theme?: { light: string; dark: string } | undefined;
+  }
+
+  type ChartConfigMap = Record<string, ChartConfigEntry>;
+
   interface Props {
+    id?: string | undefined;
     title: string;
     description?: string;
+    config?: ChartConfigMap | undefined;
     actions?: Snippet;
     children?: Snippet;
     class?: string;
@@ -26,18 +37,23 @@
     data?: Record<string, unknown>[];
     columns?: ChartColumn[];
     exportFilename?: string;
-    showExportSvg?: boolean;
-    showExportPng?: boolean;
-    showExportCsv?: boolean;
+    showExport?: boolean | undefined;
+    showExportSvg?: boolean | undefined;
+    showExportPng?: boolean | undefined;
+    showExportCsv?: boolean | undefined;
     showDataTable?: boolean;
     showBrush?: boolean;
     brushRange?: [number, number] | null;
     onBrushChange?: ((range: [number, number] | null) => void) | undefined;
+    dir?: 'ltr' | 'rtl' | 'auto' | undefined;
+    theme?: 'light' | 'dark' | undefined;
   }
 
   let {
+    id,
     title,
     description,
+    config,
     actions,
     children,
     class: className = '',
@@ -47,33 +63,95 @@
     data = [],
     columns,
     exportFilename = 'chart-export',
-    showExportSvg = true,
-    showExportPng = false,
-    showExportCsv = true,
+    showExport,
+    showExportSvg,
+    showExportPng,
+    showExportCsv,
     showDataTable = true,
     showBrush = true,
     brushRange = $bindable<[number, number] | null>(null),
     onBrushChange,
+    dir,
+    theme,
   }: Props = $props();
 
+  const uid = $props.id();
   const i18n = useTranslation();
+  const componentConfig = useComponentConfig();
+  const configProvided = hasComponentConfig();
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: configProvided ? componentConfig.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  const resolvedShowExportSvg = $derived(
+    showExportSvg !== undefined ? showExportSvg : (showExport !== undefined ? showExport : true),
+  );
+  const resolvedShowExportPng = $derived(
+    showExportPng !== undefined ? showExportPng : (showExport === true),
+  );
+  const resolvedShowExportCsv = $derived(
+    showExportCsv !== undefined ? showExportCsv : (showExport !== undefined ? showExport : true),
+  );
   let bodyEl = $state<HTMLElement | null>(null);
   let tableOpen = $state(false);
   let hasChartSvg = $state(false);
   let size = $state<{ width: number; height: number }>({ width: 0, height: 0 });
+  let innerSliderCount = $state(0);
+
+  function sanitizeChartCssKey(key: string): string {
+    const sanitized = key.replace(/[^a-zA-Z0-9_-]/g, '-').replace(/^-+|-+$/g, '');
+    return sanitized || 'series';
+  }
+
+  function sanitizeCssValue(value: string): string {
+    return value.replace(/[<>;"'\\{}]/g, '').trim();
+  }
+
+  const chartId = $derived(sanitizeChartCssKey(id ?? `svadmin-chart-${uid}`));
+
+  const chartInlineVars = $derived.by(() => {
+    if (!config) return '';
+    const declarations: string[] = [];
+    for (const [key, entry] of Object.entries(config)) {
+      if (!entry) continue;
+      const color = theme === 'dark' ? (entry.theme?.dark ?? entry.color) : (entry.theme?.light ?? entry.color);
+      if (!color) continue;
+      declarations.push(`--color-${sanitizeChartCssKey(key)}:${sanitizeCssValue(color)}`);
+    }
+    return declarations.join(';');
+  });
+
+  const chartThemeCss = $derived.by(() => {
+    if (!config || theme) return '';
+    const darkVars: string[] = [];
+    for (const [key, entry] of Object.entries(config)) {
+      if (!entry?.theme?.dark) continue;
+      darkVars.push(`--color-${sanitizeChartCssKey(key)}: ${sanitizeCssValue(entry.theme.dark)};`);
+    }
+    if (darkVars.length === 0) return '';
+    return `.dark [data-chart="${chartId}"], [data-theme="dark"] [data-chart="${chartId}"], [data-chart="${chartId}"][data-chart-theme="dark"] { ${darkVars.join(' ')} }`;
+  });
 
   const resolvedColumns = $derived.by<ChartColumn[]>(() => {
     if (columns && columns.length > 0) return columns;
     const first = data[0];
     if (!first) return [];
-    return Object.keys(first).map((key) => ({ key, label: key }));
+    return Object.keys(first).map((key) => ({ key, label: config?.[key]?.label ?? key }));
   });
 
+  function clampRange(range: readonly [number, number]): [number, number] {
+    if (data.length === 0) return [Math.trunc(range[0]) || 0, Math.trunc(range[1]) || 0];
+    const maxIdx = data.length - 1;
+    const a = Number.isFinite(range[0]) ? Math.trunc(range[0]) : 0;
+    const b = Number.isFinite(range[1]) ? Math.trunc(range[1]) : maxIdx;
+    const lo = Math.max(0, Math.min(maxIdx, Math.min(a, b)));
+    const hi = Math.max(lo, Math.min(maxIdx, Math.max(a, b)));
+    return [lo, hi];
+  }
+
   const visibleData = $derived.by(() => {
-    if (!brushRange) return data;
-    const [start, end] = brushRange;
-    const lo = Math.max(0, Math.min(start, end));
-    const hi = Math.max(lo, Math.max(start, end));
+    if (!brushRange || data.length === 0) return data;
+    const [lo, hi] = clampRange(brushRange);
     return data.slice(lo, hi + 1);
   });
 
@@ -102,35 +180,92 @@
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }
 
+  function replaceCssVars(
+    value: string,
+    getVarValue: (name: string) => string,
+    depth = 0,
+  ): string {
+    if (depth > 5 || !value.includes('var(')) return value;
+    let out = '';
+    let idx = 0;
+    while (idx < value.length) {
+      const start = value.indexOf('var(', idx);
+      if (start === -1) {
+        out += value.slice(idx);
+        break;
+      }
+      out += value.slice(idx, start);
+      let parenDepth = 1;
+      let cursor = start + 4;
+      let commaPos = -1;
+      while (cursor < value.length && parenDepth > 0) {
+        const ch = value[cursor];
+        if (ch === '(') parenDepth += 1;
+        else if (ch === ')') parenDepth -= 1;
+        else if (ch === ',' && parenDepth === 1 && commaPos === -1) commaPos = cursor;
+        cursor += 1;
+      }
+      if (parenDepth !== 0) {
+        out += value.slice(start);
+        break;
+      }
+      const varName = (commaPos === -1 ? value.slice(start + 4, cursor - 1) : value.slice(start + 4, commaPos)).trim();
+      const fallback = commaPos === -1 ? '' : value.slice(commaPos + 1, cursor - 1).trim();
+      const resolved = varName.startsWith('--') ? getVarValue(varName) : '';
+      if (resolved) {
+        out += replaceCssVars(resolved, getVarValue, depth + 1);
+      } else if (fallback) {
+        out += replaceCssVars(fallback, getVarValue, depth + 1);
+      } else {
+        out += 'currentColor';
+      }
+      idx = cursor;
+    }
+    return out;
+  }
+
   function resolveSvgCssVariables(svg: SVGSVGElement): SVGSVGElement {
     const clone = svg.cloneNode(true) as SVGSVGElement;
     if (!clone.getAttribute('xmlns')) {
       clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
     }
+    const { width: visW, height: visH } = svgVisualSize(svg);
+    if (!clone.getAttribute('width') && visW > 0) clone.setAttribute('width', String(Math.round(visW)));
+    if (!clone.getAttribute('height') && visH > 0) clone.setAttribute('height', String(Math.round(visH)));
+
     if (typeof getComputedStyle === 'undefined') return clone;
-    const computed = getComputedStyle(svg);
-    const resolveVar = (val: string): string =>
-      val.replace(/var\(\s*(--[a-zA-Z0-9_-]+)\s*(?:,\s*([^)]+))?\)/g, (_m, varName: string, fallback?: string) => {
-        const resolved = computed.getPropertyValue(varName).trim();
-        return resolved || fallback?.trim() || 'currentColor';
-      });
+    const rootComputed = getComputedStyle(svg);
+    const docComputed = typeof document !== 'undefined' ? getComputedStyle(document.documentElement) : null;
+    if (!clone.getAttribute('color') && rootComputed.color) {
+      clone.setAttribute('color', rootComputed.color);
+    }
+
     const attrs = ['fill', 'stroke', 'color', 'stop-color', 'font-family', 'font-size', 'font-weight', 'style'];
-    const walk = (el: Element) => {
+    const walkPair = (srcEl: Element, dstEl: Element) => {
+      const elStyle = getComputedStyle(srcEl);
+      const getVarValue = (name: string) =>
+        elStyle.getPropertyValue(name).trim()
+        || rootComputed.getPropertyValue(name).trim()
+        || docComputed?.getPropertyValue(name).trim()
+        || '';
+
       for (const attr of attrs) {
-        const raw = el.getAttribute(attr);
+        const raw = dstEl.getAttribute(attr);
         if (raw && raw.includes('var(')) {
-          el.setAttribute(attr, resolveVar(raw));
+          dstEl.setAttribute(attr, replaceCssVars(raw, getVarValue));
         }
       }
-      if (typeof getComputedStyle === 'function' && (el.tagName === 'text' || el.tagName === 'path' || el.tagName === 'rect')) {
-        const cs = getComputedStyle(el);
-        if (!el.getAttribute('font-family') && el.tagName === 'text' && cs.fontFamily) {
-          el.setAttribute('font-family', cs.fontFamily);
-        }
+      if (srcEl.tagName === 'text' && !dstEl.getAttribute('font-family') && elStyle.fontFamily) {
+        dstEl.setAttribute('font-family', elStyle.fontFamily);
       }
-      for (const child of el.children) walk(child);
+      const count = Math.min(srcEl.children.length, dstEl.children.length);
+      for (let i = 0; i < count; i += 1) {
+        const sChild = srcEl.children[i];
+        const dChild = dstEl.children[i];
+        if (sChild && dChild) walkPair(sChild, dChild);
+      }
     };
-    walk(clone);
+    walkPair(svg, clone);
     return clone;
   }
 
@@ -175,7 +310,7 @@
     if (/\blucide\b/.test(cls)) return true;
     if (
       svg.closest(
-        'button, [role="button"], [data-chart-export], [data-chart-zoom], [data-chart-data-table], [data-chart-loading], [data-chart-error], [data-chart-empty]',
+        'button, [role="button"], [data-chart-export], [data-chart-export-toolbar], [data-chart-zoom], [data-chart-data-table], [data-chart-loading], [data-chart-error], [data-chart-empty]',
       )
     ) {
       return true;
@@ -229,6 +364,7 @@
   });
 
   export function exportSvg(): boolean {
+    if (chartState !== 'ready' || tableOpen) return false;
     const svg = findChartSvg(bodyEl);
     if (!svg || typeof XMLSerializer === 'undefined') return false;
     const resolved = resolveSvgCssVariables(svg);
@@ -237,10 +373,19 @@
     return true;
   }
 
+  function serializeBodyAsXhtml(root: HTMLElement): string {
+    const xhtml = document.createElementNS('http://www.w3.org/1999/xhtml', 'div');
+    xhtml.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
+    for (const child of root.childNodes) {
+      xhtml.appendChild(child.cloneNode(true));
+    }
+    return new XMLSerializer().serializeToString(xhtml);
+  }
+
   export function exportPng(): boolean {
-    if (typeof document === 'undefined') return false;
+    if (typeof document === 'undefined' || chartState !== 'ready' || tableOpen || !bodyEl) return false;
     const bg = resolveOpaqueBg();
-    const childCanvas = bodyEl?.querySelector('canvas');
+    const childCanvas = bodyEl.querySelector('canvas');
     const svg = findChartSvg(bodyEl);
     if (childCanvas && !svg) {
       const w = Math.max(childCanvas.width || 480, 1);
@@ -258,15 +403,16 @@
       }, 'image/png');
       return true;
     }
-    if (!bodyEl || typeof XMLSerializer === 'undefined' || typeof Image === 'undefined') {
+    if (typeof XMLSerializer === 'undefined' || typeof Image === 'undefined') {
       return false;
     }
+    const vis = svg ? svgVisualSize(svg) : { width: 0, height: 0 };
     const rect = (svg ?? bodyEl).getBoundingClientRect();
-    const w = Math.max(Math.round(rect.width) || Number(svg?.getAttribute('width')) || 480, 1);
-    const h = Math.max(Math.round(rect.height) || Number(svg?.getAttribute('height')) || 240, 1);
+    const w = Math.max(Math.round(rect.width || vis.width) || 480, 1);
+    const h = Math.max(Math.round(rect.height || vis.height) || 240, 1);
     const xml = svg
       ? new XMLSerializer().serializeToString(resolveSvgCssVariables(svg))
-      : `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${bodyEl.innerHTML}</foreignObject></svg>`;
+      : `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${serializeBodyAsXhtml(bodyEl)}</foreignObject></svg>`;
     const svgBlob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(svgBlob);
     const img = new Image();
@@ -280,6 +426,9 @@
           ctx.scale(2, 2);
           ctx.fillStyle = bg;
           ctx.fillRect(0, 0, w, h);
+          if (childCanvas) {
+            ctx.drawImage(childCanvas, 0, 0, w, h);
+          }
           ctx.drawImage(img, 0, 0, w, h);
           canvas.toBlob((pngBlob) => {
             if (pngBlob) triggerBlobDownload(pngBlob, `${exportFilename}.png`);
@@ -295,7 +444,7 @@
   }
 
   export function exportCsv(): boolean {
-    if (resolvedColumns.length === 0 || visibleData.length === 0) return false;
+    if (chartState !== 'ready' || resolvedColumns.length === 0 || visibleData.length === 0) return false;
     const escapeCell = (val: unknown) => {
       const text = val == null ? '' : String(val);
       return `"${text.replace(/"/g, '""')}"`;
@@ -307,9 +456,34 @@
   }
 
   export function updateBrushRange(next: [number, number] | null): void {
-    brushRange = next;
-    onBrushChange?.(next);
+    const normalized = next ? clampRange(next) : null;
+    brushRange = normalized;
+    onBrushChange?.(normalized);
   }
+
+  function registerInnerSlider(): () => void {
+    untrack(() => {
+      innerSliderCount += 1;
+    });
+    let active = true;
+    return () => {
+      if (!active) return;
+      active = false;
+      unregisterInnerSlider();
+    };
+  }
+
+  function unregisterInnerSlider(): void {
+    untrack(() => {
+      innerSliderCount = Math.max(0, innerSliderCount - 1);
+    });
+  }
+
+  setContext(Symbol.for('svadmin-chart-config'), {
+    get current() {
+      return config ?? {};
+    },
+  });
 
   setContext('svadmin-chart-brush', {
     get range() {
@@ -318,33 +492,46 @@
     get visibleData() {
       return visibleData;
     },
+    onBrushChange: updateBrushRange,
+    registerInnerSlider,
+    unregisterInnerSlider,
   });
 
-  const brushStart = $derived(brushRange ? Math.max(0, Math.min(brushRange[0], brushRange[1])) : 0);
+  const brushStart = $derived(brushRange ? clampRange(brushRange)[0] : 0);
   const brushEnd = $derived(
-    brushRange ? Math.min(Math.max(0, data.length - 1), Math.max(brushRange[0], brushRange[1])) : Math.max(0, data.length - 1),
+    brushRange ? clampRange(brushRange)[1] : Math.max(0, data.length - 1),
   );
+  const brushRangeLabel = $derived.by(() => {
+    const overridden = componentConfig.localeMessages?.['chart.rangeBrush'];
+    if (overridden !== undefined) return overridden;
+    const normalizedTarget = activeLocale.trim().toLowerCase();
+    const normalizedCurrent = i18n.locale?.trim().toLowerCase();
+    const useDirect = !normalizedTarget || !normalizedCurrent || normalizedTarget === normalizedCurrent;
+    const translated = useDirect ? i18n.t('chart.rangeBrush') : translateForLocale(activeLocale, 'chart.rangeBrush');
+    if (translated && translated !== 'chart.rangeBrush') return translated;
+    return normalizedTarget.startsWith('zh') ? '区间刷选' : 'Range';
+  });
 </script>
 
 {#snippet mergedActions()}
   <div class="flex flex-wrap items-center gap-1.5">
     {@render actions?.()}
-    {#if showExportSvg && chartState === 'ready' && !tableOpen && hasChartSvg}
+    {#if resolvedShowExportSvg && chartState === 'ready' && !tableOpen && hasChartSvg}
       <Button type="button" variant="outline" size="sm" data-chart-export="svg" onclick={exportSvg}>
         <Download class="me-1 size-3.5" aria-hidden="true" />
-        {componentText(i18n, i18n.locale, 'chart.exportSvg')}
+        {componentText(i18n, activeLocale, 'chart.exportSvg', componentConfig.localeMessages)}
       </Button>
     {/if}
-    {#if showExportPng && chartState === 'ready' && !tableOpen}
+    {#if resolvedShowExportPng && chartState === 'ready' && !tableOpen}
       <Button type="button" variant="outline" size="sm" data-chart-export="png" onclick={exportPng}>
         <Download class="me-1 size-3.5" aria-hidden="true" />
         PNG
       </Button>
     {/if}
-    {#if showExportCsv && data.length > 0 && chartState === 'ready'}
+    {#if resolvedShowExportCsv && data.length > 0 && chartState === 'ready'}
       <Button type="button" variant="outline" size="sm" data-chart-export="csv" onclick={exportCsv}>
         <FileSpreadsheet class="me-1 size-3.5" aria-hidden="true" />
-        {componentText(i18n, i18n.locale, 'chart.exportCsv')}
+        {componentText(i18n, activeLocale, 'chart.exportCsv', componentConfig.localeMessages)}
       </Button>
     {/if}
     {#if showDataTable && data.length > 0 && chartState === 'ready'}
@@ -357,7 +544,7 @@
         onclick={() => { tableOpen = !tableOpen; }}
       >
         <Table2 class="me-1 size-3.5" aria-hidden="true" />
-        {componentText(i18n, i18n.locale, 'chart.viewData')}
+        {componentText(i18n, activeLocale, 'chart.viewData', componentConfig.localeMessages)}
       </Button>
     {/if}
   </div>
@@ -376,17 +563,27 @@
   <div
     bind:this={bodyEl}
     class="svadmin-chart-container__body"
+    {dir}
+    data-chart={chartId}
+    data-chart-theme={theme}
+    data-chart-dir={dir}
     data-chart-width={size.width}
     data-chart-height={size.height}
-    style={`--svadmin-chart-width:${size.width}px;--svadmin-chart-height:${size.height}px`}
+    data-inner-slider-count={innerSliderCount}
+    aria-busy={chartState === 'loading' ? 'true' : undefined}
+    style={`--svadmin-chart-width:${size.width}px;--svadmin-chart-height:${size.height}px${chartInlineVars ? `;${chartInlineVars}` : ''}`}
   >
+    {#if chartThemeCss}
+      <svelte:element this={'style'}>{chartThemeCss}</svelte:element>
+    {/if}
     {#if tableOpen && resolvedColumns.length > 0}
       <div class="overflow-x-auto rounded-md border border-border" data-chart-data-table>
-        <table class="w-full text-start text-xs">
+        <table class="w-full text-start text-xs" aria-label={title}>
+          <caption class="sr-only">{title}</caption>
           <thead class="bg-muted/40 text-muted-foreground">
             <tr>
               {#each resolvedColumns as col (col.key)}
-                <th class="px-3 py-2 font-medium">{col.label ?? col.key}</th>
+                <th scope="col" class="px-3 py-2 font-medium">{col.label ?? col.key}</th>
               {/each}
             </tr>
           </thead>
@@ -405,19 +602,20 @@
       {@render children?.()}
     {/if}
   </div>
-  {#if showBrush && data.length > 1 && chartState === 'ready' && !tableOpen}
+  {#if showBrush && innerSliderCount === 0 && data.length > 1 && chartState === 'ready' && !tableOpen}
     <div
       class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2 text-xs text-muted-foreground"
+      {dir}
       data-chart-brush
     >
       <div class="flex flex-1 items-center gap-2 min-w-44">
-        <span class="shrink-0">{componentText(i18n, i18n.locale, 'datePicker.presets')}</span>
+        <span class="shrink-0">{brushRangeLabel}</span>
         <input
           type="range"
           min="0"
           max={data.length - 1}
           value={brushStart}
-          aria-label="Brush start"
+          aria-label={componentText(i18n, i18n.locale, 'datePicker.startDate')}
           class="h-1.5 w-full accent-primary"
           oninput={(e) => {
             const nextStart = Number((e.currentTarget as HTMLInputElement).value);
@@ -429,7 +627,7 @@
           min="0"
           max={data.length - 1}
           value={brushEnd}
-          aria-label="Brush end"
+          aria-label={componentText(i18n, i18n.locale, 'datePicker.endDate')}
           class="h-1.5 w-full accent-primary"
           oninput={(e) => {
             const nextEnd = Number((e.currentTarget as HTMLInputElement).value);

@@ -23,7 +23,7 @@
   {#if children}
     {@render children()}
   {:else if separator === 'arrow'}
-    <ChevronRight class="svadmin-breadcrumb-icon" />
+    <ChevronRight class="svadmin-breadcrumb-icon rtl:rotate-180" />
   {:else if separator === 'slash'}
     <span class="svadmin-breadcrumb-slash">/</span>
   {:else}

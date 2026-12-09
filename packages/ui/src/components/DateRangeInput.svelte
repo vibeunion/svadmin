@@ -5,11 +5,13 @@
   import DateTimeInput, { type DateTimeInputMode } from './DateTimeInput.svelte';
   import DateRangePanel from './DateRangePanel.svelte';
   import * as Popover from './ui/popover/index.js';
-  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
+  import { hasComponentConfig, useComponentConfig, type ControlVariant } from './component-config.js';
+  import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
   import { cn } from '../utils.js';
-  import { useTranslation } from '@svadmin/core/i18n';
+  import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
   import { dateInputAllowed, dateInputNumber } from '../date-input-policy.js';
+  import { isIsoDateDisabled, parseFormattedDate } from './date-picker-utils.js';
   import { Select } from './ui/select/index.js';
   import type { DateInputOptions } from '@svadmin/core';
   import { formatCivilDateTime, parseDateTimeInstant, type DateTimeValueMode, type DateTimeDisambiguation } from '@svadmin/core/date-time';
@@ -47,7 +49,8 @@
     disabledTime?: ((which: 'start' | 'end') => DisabledTimeConfig) | undefined;
     presets?: DateRangePreset[] | undefined;
     shortcutsPosition?: 'left' | 'right' | 'bottom' | undefined;
-    dayStartOfWeek?: 0 | 1 | undefined;
+    dayStartOfWeek?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | undefined;
+    inputReadOnly?: boolean | undefined;
     extra?: Snippet | undefined;
     startId?: string | undefined;
     endId?: string | undefined;
@@ -63,6 +66,7 @@
     placeholder?: [string, string] | string | undefined;
     allowClear?: boolean | undefined;
     size?: 'mini' | 'small' | 'default' | 'large' | undefined;
+    variant?: ControlVariant | undefined;
     status?: 'error' | 'warning' | 'normal' | undefined;
     class?: string | undefined;
     defaultValue?: DateRangeInputValue | null | undefined;
@@ -93,12 +97,13 @@
     presets = [],
     shortcutsPosition = 'left',
     dayStartOfWeek = 1,
+    inputReadOnly = true,
     extra,
     startId,
     endId,
     startName,
     endName,
-    disabled = false,
+    disabled: disabledProp,
     required = false,
     invalid = false,
     describedby,
@@ -107,7 +112,8 @@
     separator,
     placeholder,
     allowClear = true,
-    size = 'default',
+    size: sizeProp,
+    variant: variantProp,
     status = 'normal',
     class: className = '',
     onChange,
@@ -116,6 +122,18 @@
 
   const i18n = useTranslation();
   const config = useComponentConfig();
+  const formCtx = useOptionalDeclarativeFormContext();
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
+  const size = $derived.by(() => {
+    const explicit = sizeProp ?? formCtx?.size();
+    if (explicit) return explicit;
+    if (config.componentSize === 'mini') return 'mini';
+    if (config.density === 'compact' || config.componentSize === 'sm') return 'small';
+    if (config.componentSize === 'lg') return 'large';
+    return 'default';
+  });
+  const variant = $derived<ControlVariant>(variantProp ?? config.variant ?? 'outlined');
+  const resolvedStatus = $derived(status !== 'normal' ? status : invalid ? 'error' : 'normal');
   const provided = hasComponentConfig();
   const activeLocale = $derived(resolveComponentLocale({
     explicit: localeProp,
@@ -124,6 +142,16 @@
   }));
   let panelOpen = $state(false);
   const resolvedSeparator = $derived(separator ?? i18n.t('dateInput.to'));
+  const clearRangeLabel = $derived.by(() => {
+    const override = config.localeMessages?.['datePicker.clearRange'];
+    if (override !== undefined) return override;
+    const normalizedTarget = activeLocale.trim().toLowerCase();
+    const normalizedCurrent = i18n.locale?.trim().toLowerCase();
+    const useDirect = !normalizedTarget || !normalizedCurrent || normalizedTarget === normalizedCurrent;
+    const translated = useDirect ? i18n.t('datePicker.clearRange') : translateForLocale(activeLocale, 'datePicker.clearRange');
+    if (translated && translated !== 'datePicker.clearRange') return translated;
+    return normalizedTarget.startsWith('zh') ? '清除日期范围' : 'Clear date range';
+  });
   const startPlaceholder = $derived(
     Array.isArray(placeholder) ? placeholder[0] : typeof placeholder === 'string' ? placeholder : undefined
   );
@@ -198,15 +226,41 @@
     value = result;
     emitChange(result);
   }
+  let startEditText = $derived(value?.start ?? '');
+  let endEditText = $derived(value?.end ?? '');
+
+  function commitRangeText(part: 'start' | 'end', raw: string): void {
+    if (inputReadOnly || disabled) return;
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      update(part, null);
+      return;
+    }
+    const parsed = parseFormattedDate(trimmed);
+    if (!parsed || isIsoDateDisabled(parsed.slice(0, 10), { min, max, disabledDate })) {
+      if (part === 'start') startEditText = value?.start ?? '';
+      else endEditText = value?.end ?? '';
+      return;
+    }
+    const nextStart = part === 'start' ? parsed : (value?.start ?? null);
+    const nextEnd = part === 'end' ? parsed : (value?.end ?? null);
+    const result: DateRangeInputValue = nextStart && nextEnd && nextStart > nextEnd
+      ? { start: nextEnd, end: nextStart }
+      : { start: nextStart, end: nextEnd };
+    value = result;
+    emitChange(result);
+  }
 </script>
 
 {#if panel}
   <div
-    class={cn('flex items-center rounded-md', className)}
+    class={cn('flex items-center rounded-[2px]', className)}
     data-date-range-input
     data-panel="true"
     data-size={size !== 'default' ? size : undefined}
-    data-status={status !== 'normal' ? status : undefined}
+    data-variant={variant}
+    data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
+    data-disabled={disabled ? 'true' : undefined}
   >
     {#if startName}
       <input type="hidden" name={startName} value={value?.start ?? ''} {disabled} />
@@ -217,27 +271,70 @@
     <Popover.Root bind:open={panelOpen}>
       <Popover.Trigger {disabled} class="w-full">
         {#snippet child({ props })}
-          <button
-            type="button"
-            {...props}
-            id={startId}
-            {disabled}
-            aria-label={startAriaLabel ?? componentText(i18n, activeLocale, 'datePicker.selectDateRange')}
-            aria-describedby={describedby}
-            data-invalid={invalid ? 'true' : undefined}
-            class="svadmin-date-range-trigger"
-            data-size={size !== 'default' ? size : undefined}
-            data-status={status !== 'normal' ? status : undefined}
-          >
-            <span class={value?.start ? 'text-foreground' : 'text-muted-foreground'}>
-              {value?.start || startPlaceholder || componentText(i18n, activeLocale, 'datePicker.startDate')}
-            </span>
-            <span aria-hidden="true" class="mx-1.5 text-xs text-muted-foreground">{resolvedSeparator}</span>
-            <span class={value?.end ? 'text-foreground' : 'text-muted-foreground'}>
-              {value?.end || endPlaceholder || componentText(i18n, activeLocale, 'datePicker.endDate')}
-            </span>
-            <CalendarDays class="ms-auto h-4 w-4 opacity-50" aria-hidden="true" />
-          </button>
+          {#if !inputReadOnly}
+            <div
+              {...props}
+              role="group"
+              aria-label={startAriaLabel ?? componentText(i18n, activeLocale, 'datePicker.selectDateRange')}
+              data-invalid={invalid || resolvedStatus === 'error' ? 'true' : undefined}
+              class="svadmin-date-range-trigger"
+              data-size={size !== 'default' ? size : undefined}
+              data-variant={variant}
+              data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
+              data-disabled={disabled ? 'true' : undefined}
+            >
+              <input
+                id={startId}
+                type="text"
+                {disabled}
+                aria-label={startAriaLabel ?? componentText(i18n, activeLocale, 'datePicker.startDate')}
+                placeholder={startPlaceholder || componentText(i18n, activeLocale, 'datePicker.startDate')}
+                class="min-w-0 flex-1 bg-transparent text-inherit outline-none placeholder:text-muted-foreground"
+                bind:value={startEditText}
+                onclick={(e) => { e.stopPropagation(); if (!disabled) panelOpen = true; }}
+                onblur={() => commitRangeText('start', startEditText)}
+                onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitRangeText('start', startEditText); panelOpen = false; } }}
+              />
+              <span aria-hidden="true" class="mx-1.5 text-xs text-muted-foreground">{resolvedSeparator}</span>
+              <input
+                id={endId}
+                type="text"
+                {disabled}
+                aria-label={endAriaLabel ?? componentText(i18n, activeLocale, 'datePicker.endDate')}
+                placeholder={endPlaceholder || componentText(i18n, activeLocale, 'datePicker.endDate')}
+                class="min-w-0 flex-1 bg-transparent text-inherit outline-none placeholder:text-muted-foreground"
+                bind:value={endEditText}
+                onclick={(e) => { e.stopPropagation(); if (!disabled) panelOpen = true; }}
+                onblur={() => commitRangeText('end', endEditText)}
+                onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitRangeText('end', endEditText); panelOpen = false; } }}
+              />
+              <CalendarDays class="ms-auto h-4 w-4 opacity-50" aria-hidden="true" />
+            </div>
+          {:else}
+            <button
+              type="button"
+              {...props}
+              id={startId}
+              {disabled}
+              aria-label={startAriaLabel ?? componentText(i18n, activeLocale, 'datePicker.selectDateRange')}
+              aria-describedby={describedby}
+              data-invalid={invalid || resolvedStatus === 'error' ? 'true' : undefined}
+              class="svadmin-date-range-trigger"
+              data-size={size !== 'default' ? size : undefined}
+              data-variant={variant}
+              data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
+              data-disabled={disabled ? 'true' : undefined}
+            >
+              <span class={value?.start ? 'text-foreground' : 'text-muted-foreground'}>
+                {value?.start || startPlaceholder || componentText(i18n, activeLocale, 'datePicker.startDate')}
+              </span>
+              <span aria-hidden="true" class="mx-1.5 text-xs text-muted-foreground">{resolvedSeparator}</span>
+              <span class={value?.end ? 'text-foreground' : 'text-muted-foreground'}>
+                {value?.end || endPlaceholder || componentText(i18n, activeLocale, 'datePicker.endDate')}
+              </span>
+              <CalendarDays class="ms-auto h-4 w-4 opacity-50" aria-hidden="true" />
+            </button>
+          {/if}
         {/snippet}
       </Popover.Trigger>
       <Popover.Content class="svadmin-date-picker-panel w-auto p-0" align="start">
@@ -280,7 +377,7 @@
     {#if allowClear && (value?.start || value?.end) && !disabled}
       <button
         type="button"
-        aria-label="Clear date range"
+        aria-label={clearRangeLabel}
         class="ms-1 text-muted-foreground hover:text-foreground text-xs p-1 rounded transition-colors"
         onclick={clearRange}
       >
@@ -290,10 +387,11 @@
   </div>
 {:else}
 <div
-  class={cn('flex items-center rounded-md', className)}
+  class={cn('flex items-center rounded-[2px]', className)}
   data-date-range-input
   data-size={size !== 'default' ? size : undefined}
   data-status={status !== 'normal' ? status : undefined}
+  data-disabled={disabled ? 'true' : undefined}
 >
   {#if presets.length > 0}
     <Select
@@ -348,7 +446,7 @@
   {#if allowClear && (value?.start || value?.end) && !disabled}
     <button
       type="button"
-      aria-label="Clear date range"
+      aria-label={clearRangeLabel}
       class="ms-1 text-muted-foreground hover:text-foreground text-xs p-1 rounded transition-colors"
       onclick={clearRange}
     >
@@ -373,14 +471,52 @@
     font-size: var(--svadmin-text-body);
     cursor: pointer;
   }
+  .svadmin-date-range-trigger[data-size='mini'] {
+    min-height: 24px;
+    padding: 0 0.5rem;
+    font-size: 0.75rem;
+  }
+  .svadmin-date-range-trigger[data-size='small'] {
+    min-height: 28px;
+    padding: 0 0.625rem;
+    font-size: 0.8125rem;
+  }
+  .svadmin-date-range-trigger[data-size='large'] {
+    min-height: 36px;
+    padding: 0 0.875rem;
+    font-size: 0.9375rem;
+  }
+  .svadmin-date-range-trigger[data-variant='filled'] {
+    background: var(--svadmin-fill-2, var(--muted));
+    border-color: transparent;
+  }
+  .svadmin-date-range-trigger[data-variant='borderless'] {
+    background: transparent;
+    border-color: transparent;
+  }
+  .svadmin-date-range-trigger[data-variant='underlined'] {
+    border-width: 0 0 1px 0;
+    border-radius: 0;
+    padding-inline: 0;
+  }
+  .svadmin-date-range-trigger[data-status='error'],
+  .svadmin-date-range-trigger[data-invalid='true'] {
+    border-color: var(--destructive);
+  }
+  .svadmin-date-range-trigger[data-status='warning'] {
+    border-color: var(--warning);
+  }
   .svadmin-date-range-trigger:focus-visible {
     border-color: var(--ring);
     outline: var(--svadmin-focus-width) solid var(--ring);
     outline-offset: var(--svadmin-focus-offset);
   }
-  .svadmin-date-range-trigger:disabled {
+  .svadmin-date-range-trigger:disabled,
+  .svadmin-date-range-trigger[data-disabled='true'] {
     cursor: not-allowed;
-    background: var(--muted);
-    color: var(--muted-foreground);
+    opacity: 1;
+    border-color: transparent;
+    background: var(--svadmin-fill-2, var(--muted));
+    color: var(--svadmin-text-4);
   }
 </style>

@@ -1,6 +1,6 @@
 <script module lang="ts">
   import type { Snippet } from 'svelte';
-  import type { ControlVariant } from './ConfigProvider.svelte';
+  import type { ControlVariant } from './component-config.js';
 
   export type InputPairValue = [string, string];
   export type InputPairSize = 'mini' | 'small' | 'compact' | 'sm' | 'default' | 'large' | 'lg';
@@ -36,7 +36,7 @@
 <script lang="ts">
   import { CircleX } from '@lucide/svelte';
   import { cn } from '../utils.js';
-  import { resolveControlSize, useComponentConfig } from './ConfigProvider.svelte';
+  import { resolveControlSize, useComponentConfig } from './component-config.js';
 
   let {
     id,

@@ -1,10 +1,14 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
   import TemplatePageShell from './TemplatePageShell.svelte';
   import MetricBlock, { type MetricTrendTone } from '../content/MetricBlock.svelte';
-  import DescriptionList, { type DescriptionItem } from '../content/DescriptionList.svelte';
+  import ProDescriptions from '../ProDescriptions.svelte';
+  import type { DescriptionItem } from '../content/DescriptionList.svelte';
   import AuditTimeline, { type TimelineItem } from '../content/AuditTimeline.svelte';
   import MemberList, { type MemberSummary } from '../content/MemberList.svelte';
+  import * as Card from '../ui/card/index.js';
+  import { toProDescriptionItems } from './template-form-helpers.js';
 
   interface Props {
     title: string;
@@ -17,7 +21,7 @@
     related?: Snippet;
     footer?: Snippet;
     kpis?: Array<{ label: string; value: string | number; detail?: string; trend?: string; trendTone?: MetricTrendTone }>;
-    sections?: Array<{ title?: string; items: DescriptionItem[]; columns?: number }>;
+    sections?: Array<{ title?: string; items: DescriptionItem[]; columns?: 1 | 2 | 3 | 4 }>;
     fields?: DescriptionItem[];
     activityItems?: TimelineItem[];
     relatedMembers?: MemberSummary[];
@@ -44,6 +48,8 @@
     width = 'wide',
   }: Props = $props();
 
+  const i18n = useTranslation();
+  const isZh = $derived(i18n.locale.toLowerCase().startsWith('zh'));
   const hasMetrics = $derived(Boolean(metrics || kpis?.length));
   const hasSecondary = $derived(
     Boolean(activity || related || activityItems?.length || relatedMembers?.length),
@@ -67,13 +73,13 @@
 {#snippet dataDetails()}
   <div class="svadmin-template-stack">
     {#if fields?.length}
-      <DescriptionList items={fields} columns={2} bordered />
+      <ProDescriptions items={toProDescriptionItems(fields)} columns={2} bordered />
     {/if}
     {#if sections?.length}
       {#each sections as section, idx (section.title ?? idx)}
-        <DescriptionList
+        <ProDescriptions
           {...(section.title ? { title: section.title } : {})}
-          items={section.items}
+          items={toProDescriptionItems(section.items)}
           columns={section.columns ?? 2}
           bordered
         />
@@ -87,7 +93,11 @@
     {#if activity}
       {@render activity()}
     {:else if activityItems?.length}
-      <AuditTimeline items={activityItems} />
+      <Card.Card>
+        <Card.CardContent class="p-4">
+          <AuditTimeline items={activityItems} />
+        </Card.CardContent>
+      </Card.Card>
     {/if}
     {#if related}
       {@render related()}
@@ -108,8 +118,8 @@
   {...(footer ? { footer } : {})}
   {pageId}
   {width}
-  primaryLabel="Record details"
-  secondaryLabel="Activity and related records"
+  primaryLabel={isZh ? '记录详情' : 'Record details'}
+  secondaryLabel={isZh ? '动态与关联记录' : 'Activity and related records'}
 />
 
 <style>

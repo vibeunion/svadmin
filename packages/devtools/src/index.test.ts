@@ -9,6 +9,7 @@ import {
   buildResourcePatch,
   captureRuntimeError,
   createDevtoolsCollector,
+  subscribeDevtoolsEvents,
   toPermissionDiagnostic,
 } from './index';
 import type { DataProvider, ProviderBundle, ResourceDefinition } from '@svadmin/core';
@@ -221,5 +222,58 @@ describe('diagnostic builders', () => {
     expect(patch.suggestedPatchCode).toContain("hidden: true");
     expect(patch.agentPrompt).toContain('[SVADMIN_WRITEBACK_PATCH]');
     expect(patch.agentPrompt).toContain("Resource: posts");
+  });
+
+  test('subscribes to SSE devtools events and cleans up listeners on close', () => {
+    const listeners = new Map<string, Set<(event: MessageEvent<string>) => void>>();
+    let closed = false;
+    const mockEs = {
+      addEventListener(type: string, listener: (event: MessageEvent<string>) => void) {
+        if (!listeners.has(type)) listeners.set(type, new Set());
+        listeners.get(type)?.add(listener);
+      },
+      removeEventListener(type: string, listener: (event: MessageEvent<string>) => void) {
+        listeners.get(type)?.delete(listener);
+      },
+      close() {
+        closed = true;
+      },
+      onerror: null as ((event: Event) => void) | null,
+      onopen: null as ((event: Event) => void) | null,
+    };
+
+    const snapshots: unknown[] = [];
+    const events: unknown[] = [];
+    const errors: unknown[] = [];
+    let opened = false;
+
+    const unsubscribe = subscribeDevtoolsEvents({
+      url: 'http://127.0.0.1:4100/events',
+      createEventSource: () => mockEs,
+      onOpen: () => { opened = true; },
+      onSnapshot: (snap) => snapshots.push(snap),
+      onEvent: (evt) => events.push(evt),
+      onError: (err) => errors.push(err),
+    });
+
+    mockEs.onopen?.(new Event('open'));
+    expect(opened).toBe(true);
+
+    for (const cb of listeners.get('snapshot') ?? []) {
+      cb(new MessageEvent('snapshot', { data: JSON.stringify({ version: 1, traceId: 'snap-1' }) }));
+    }
+    for (const cb of listeners.get('devtools') ?? []) {
+      cb(new MessageEvent('devtools', { data: JSON.stringify({ type: 'query.finished', resource: 'orders' }) }));
+      cb(new MessageEvent('devtools', { data: '{invalid-json' }));
+    }
+
+    expect(snapshots).toHaveLength(1);
+    expect(events).toHaveLength(1);
+    expect(errors).toHaveLength(1);
+
+    unsubscribe();
+    expect(closed).toBe(true);
+    expect(listeners.get('snapshot')?.size).toBe(0);
+    expect(listeners.get('devtools')?.size).toBe(0);
   });
 });

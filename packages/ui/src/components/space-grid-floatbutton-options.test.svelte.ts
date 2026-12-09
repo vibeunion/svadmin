@@ -50,7 +50,8 @@ describe('Space, Row, Col, and FloatButton option parity', () => {
     });
 
     const btn = view.container.querySelector('button');
-    expect(btn?.getAttribute('title')).toBe('回到顶部');
+    expect(btn?.getAttribute('title')).toBeNull();
     expect(btn?.getAttribute('aria-label')).toBe('回到顶部');
+    expect(btn?.hasAttribute('data-tooltip-trigger')).toBe(true);
   });
 });

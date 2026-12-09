@@ -108,6 +108,7 @@
           { name: 'tpl_user_info', label: currentLocale === 'zh-CN' ? '用户信息' : 'User info', href: '/templates/user-info' },
           { name: 'tpl_user_settings', label: currentLocale === 'zh-CN' ? '账号设置' : 'User settings', href: '/templates/user-settings' },
           { name: 'tpl_login', label: currentLocale === 'zh-CN' ? '登录页' : 'Login', href: '/templates/login' },
+          { name: 'tpl_register', label: currentLocale === 'zh-CN' ? '注册页' : 'Register', href: '/templates/register' },
         ],
       },
     ],

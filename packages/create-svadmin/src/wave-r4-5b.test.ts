@@ -173,12 +173,77 @@ describe('Wave R4-5B CLI, OpenAPI codegen, Vite mock HMR, migrate & doctor', () 
         await new Promise<void>((resolve) => httpServer.close(() => resolve()));
       }
 
-      const templateVite = fs.readFileSync(
+        const templateVite = fs.readFileSync(
         path.resolve(import.meta.dir, '..', 'template', 'vite.config.ts'),
         'utf8',
       );
       expect(templateVite).toContain('@svadmin/create/vite-mock-plugin');
       expect(templateVite).toContain('svadminMockVitePlugin');
+
+      // Test ssrLoadModule for .ts mock handler, Express :id param, RegExp matching, and unified envelope
+      const tsMockFile = path.join(mockDir, 'dynamic-users.ts');
+      fs.writeFileSync(tsMockFile, '// TypeScript mock module loaded via server.ssrLoadModule\nexport default {};\n');
+      const ssrLoadedFiles: string[] = [];
+      let ssrMiddlewareFn: ((req: http.IncomingMessage, res: http.ServerResponse, next: () => void) => void) | undefined;
+      const ssrFakeServer: ViteMockDevServerLike = {
+        middlewares: {
+          use: (fn) => {
+            ssrMiddlewareFn = fn;
+          },
+        },
+        ssrLoadModule: async (url) => {
+          ssrLoadedFiles.push(url);
+          return {
+            default: {
+              'GET /api/tenants/:tenantId/users/:userId': (
+                _req: unknown,
+                _res: unknown,
+                _body: unknown,
+                params?: Record<string, string>,
+              ) => ({
+                tenantId: params?.['tenantId'],
+                userId: params?.['userId'],
+              }),
+              'GET /^\\/api\\/regex-check\\/([0-9]+)$/': (req: { url?: string }) => ({
+                matched: req.url,
+              }),
+            },
+          };
+        },
+      };
+      invalidateMockCache();
+      const ssrPlugin = createMockPlugin({ schemaPath, mockDir, envelope: true });
+      ssrPlugin.configureServer(ssrFakeServer);
+      const ssrHttpServer = http.createServer((req, res) => {
+        ssrMiddlewareFn?.(req, res, () => {
+          res.statusCode = 404;
+          res.end(JSON.stringify({ error: 'Not found' }));
+        });
+      });
+      await new Promise<void>((resolve) => ssrHttpServer.listen(0, '127.0.0.1', resolve));
+      const ssrPort = (ssrHttpServer.address() as { port: number }).port;
+      try {
+        const paramRes = await fetch(`http://127.0.0.1:${ssrPort}/api/tenants/acme/users/42`);
+        expect(paramRes.status).toBe(200);
+        expect(await paramRes.json()).toEqual({
+          success: true,
+          code: 0,
+          data: { tenantId: 'acme', userId: '42' },
+          message: 'ok',
+        });
+        expect(ssrLoadedFiles.some((file) => file.endsWith('dynamic-users.ts'))).toBe(true);
+
+        const regexRes = await fetch(`http://127.0.0.1:${ssrPort}/api/regex-check/999`);
+        expect(regexRes.status).toBe(200);
+        expect(await regexRes.json()).toEqual({
+          success: true,
+          code: 0,
+          data: { matched: '/api/regex-check/999' },
+          message: 'ok',
+        });
+      } finally {
+        await new Promise<void>((resolve) => ssrHttpServer.close(() => resolve()));
+      }
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

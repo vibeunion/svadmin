@@ -15,33 +15,31 @@
     DataTableSize,
     DataTableSorterState,
     DataTableSortOrder,
+    DataTableSummaryCell,
+    DataTableSummaryColumn,
   } from './data-table-helpers.js';
 </script>
 
 <script lang="ts" generics="T extends Record<string, unknown> = Record<string, unknown>">
-  import { untrack, type Snippet } from 'svelte';
+  import { untrack } from 'svelte';
   import type {
-    DataTableBorderedConfig,
-    DataTableCellAttributes,
     DataTableColumn,
-    DataTableExpandable,
-    DataTableLocale,
     DataTablePaginationConfig,
-    DataTableRowSelection,
-    DataTableScrollConfig,
+    DataTableProps,
     DataTableSize,
     DataTableSorterState,
     DataTableSortOrder,
   } from './data-table-helpers.js';
-  import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
-  import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, Filter } from '@lucide/svelte';
+  import { ChevronDown, ChevronRight } from '@lucide/svelte';
   import { cn } from '../utils.js';
   import * as TableUI from './ui/table/index.js';
-  import PopupPortal from './ui/popup-portal.svelte';
   import { Checkbox } from './ui/checkbox/index.js';
   import ListPagination from './ListPagination.svelte';
+  import DataTableFilterPopover from './DataTableFilterPopover.svelte';
+  import DataTableHeader from './DataTableHeader.svelte';
   import Spin from './Spin.svelte';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { resolveSizeToken, useComponentConfig, useRenderEmpty } from './component-config.js';
   import { observeHorizontalScrollEdges } from './auto-table-helpers.js';
   import {
     applyDataTableFilters,
@@ -49,57 +47,20 @@
     beginColumnResize,
     buildHeaderRows,
     collectExpandableRowKeys,
+    computeKeyboardResizeWidth,
     computeLeafStickyMeta,
+    computeVirtualWindow,
+    flattenAllTreeRecords,
     flattenLeafColumns,
     flattenTreeData,
-    formatWidthStyle,
     getDataTableColumnKey,
     getDataTableRowKey,
     hasAnyTreeChildren,
     readDataTableCellValue,
     resolveCellMerge,
+    resolveDataTableSummaryCells,
     type TreeFlatRow,
   } from './data-table-helpers.js';
-
-  interface Props {
-    columns: DataTableColumn<T>[];
-    data?: T[] | undefined;
-    dataSource?: T[] | undefined;
-    rowKey?: string | ((record: T) => string | number) | undefined;
-    loading?: boolean | undefined;
-    bordered?: boolean | DataTableBorderedConfig | undefined;
-    stripe?: boolean | undefined;
-    hover?: boolean | undefined;
-    size?: DataTableSize | undefined;
-    pagination?: false | DataTablePaginationConfig | undefined;
-    rowSelection?: DataTableRowSelection<T> | undefined;
-    expandable?: DataTableExpandable<T> | undefined;
-    childrenColumnName?: string | undefined;
-    indentSize?: number | undefined;
-    resizable?: boolean | undefined;
-    virtual?: boolean | undefined;
-    virtualHeight?: number | undefined;
-    rowHeight?: number | undefined;
-    spanMethod?: ((info: { record: T; column: DataTableColumn<T>; rowIndex: number; colIndex: number }) => DataTableCellAttributes | [number, number] | undefined) | undefined;
-    scroll?: DataTableScrollConfig | undefined;
-    showHeader?: boolean | undefined;
-    locale?: DataTableLocale | undefined;
-    empty?: string | Snippet | undefined;
-    summary?: Snippet<[{ data: T[] }]> | undefined;
-    rowClass?: ((record: T, index: number) => string) | undefined;
-    onRow?: ((record: T, index: number) => { onclick?: (event: MouseEvent) => void; ondblclick?: (event: MouseEvent) => void }) | undefined;
-    onChange?: ((
-      pagination: { current: number; pageSize: number },
-      filters: Record<string, (string | number | boolean)[]>,
-      sorter: DataTableSorterState,
-    ) => void) | undefined;
-    onchange?: ((
-      pagination: { current: number; pageSize: number },
-      filters: Record<string, (string | number | boolean)[]>,
-      sorter: DataTableSorterState,
-    ) => void) | undefined;
-    class?: string | undefined;
-  }
 
   let {
     columns = [],
@@ -110,13 +71,13 @@
     bordered = false,
     stripe = false,
     hover = true,
-    size = 'default',
-    pagination,
+    size: sizeProp,
+    pagination: paginationProp,
     rowSelection,
     expandable,
     childrenColumnName = 'children',
     indentSize = 16,
-    resizable = false,
+    resizable: resizableProp,
     virtual = false,
     virtualHeight,
     rowHeight = 44,
@@ -126,14 +87,32 @@
     locale,
     empty,
     summary,
+    summaryColumns,
     rowClass,
     onRow,
     onChange,
     onchange,
     class: className = '',
-  }: Props = $props();
+  }: DataTableProps<T> = $props();
 
   const i18n = useTranslation();
+  const config = useComponentConfig();
+  const renderEmpty = useRenderEmpty();
+  const tableDefaults = $derived(config.componentDefaults['Table'] ?? {});
+  const size = $derived.by((): DataTableSize => {
+    if (sizeProp !== undefined) return sizeProp;
+    if (tableDefaults.density === 'compact') return 'small';
+    if (tableDefaults.density === 'comfortable') return 'large';
+    return resolveSizeToken(undefined, config);
+  });
+  const resizable = $derived(resizableProp ?? tableDefaults.resizableColumns ?? false);
+  const pagination = $derived<false | DataTablePaginationConfig | undefined>(
+    paginationProp !== undefined
+      ? paginationProp
+      : config.tablePagination === false
+        ? false
+        : (Object.keys(config.tablePagination).length > 0 ? { ...config.tablePagination } : undefined),
+  );
   const rawRows = $derived<T[]>(dataSource ?? data ?? []);
   const leafColumns = $derived(flattenLeafColumns(columns));
   const headerRows = $derived(buildHeaderRows(columns));
@@ -164,13 +143,12 @@
   let filterState = $state<Record<string, (string | number | boolean)[]>>({});
   let openFilterKey = $state<string | null>(null);
   let filterTriggerEl = $state<HTMLElement | null>(null);
-  let filterPopupEl = $state<HTMLElement | null>(null);
-  let filterCoords = $state<{ top: number; left: number }>({ top: 0, left: 0 });
   let resizedWidths = $state<Record<string, number>>({});
   let surfaceEl = $state<HTMLDivElement | null>(null);
   let scrollStart = $state(false);
   let scrollEnd = $state(false);
   let virtualScrollTop = $state(0);
+  let virtualRowHeights = $state<Record<string, number>>({});
 
   let internalPage = $state(1);
   let internalPageSize = $state(untrack(() => (typeof pagination === 'object' && pagination.pageSize) ? pagination.pageSize : 10));
@@ -230,20 +208,13 @@
 
   const effectiveVirtualHeight = $derived(virtualHeight ?? (typeof scroll?.y === 'number' ? scroll.y : 400));
   const effectiveRowHeight = $derived(Math.max(24, rowHeight));
-  const virtualWindow = $derived.by(() => {
-    if (!virtual) {
-      return { start: 0, end: displayRows.length, topPad: 0, bottomPad: 0, rows: displayRows };
-    }
-    const start = Math.max(0, Math.floor(virtualScrollTop / effectiveRowHeight) - 5);
-    const end = Math.min(displayRows.length, Math.ceil((virtualScrollTop + effectiveVirtualHeight) / effectiveRowHeight) + 5);
-    return {
-      start,
-      end,
-      topPad: start * effectiveRowHeight,
-      bottomPad: Math.max(0, (displayRows.length - end) * effectiveRowHeight),
-      rows: displayRows.slice(start, end),
-    };
-  });
+  const virtualWindow = $derived(
+    computeVirtualWindow(displayRows, virtual, virtualScrollTop, effectiveVirtualHeight, effectiveRowHeight, (flatRow) => {
+      const exp = Boolean(expandable?.expandedRowRender && activeExpandedSet.has(flatRow.key));
+      const cacheKey = `${String(flatRow.key)}:${exp ? '1' : '0'}`;
+      return virtualRowHeights[cacheKey] ?? (effectiveRowHeight + (exp ? Math.max(80, effectiveRowHeight * 2) : 0));
+    }),
+  );
 
   const stickyMeta = $derived(
     computeLeafStickyMeta(leafColumns, {
@@ -299,10 +270,14 @@
   const allPageChecked = $derived(selectablePageRows.length > 0 && selectablePageRows.every((record, idx) => activeSelectedSet.has(getRowKey(record, idx))));
   const somePageChecked = $derived(selectablePageRows.some((record, idx) => activeSelectedSet.has(getRowKey(record, idx))) && !allPageChecked);
 
+  const uid = $props.id();
+  const radioGroupName = `svadmin-data-table-radio-${uid}`;
+
   function commitSelection(nextKeys: (string | number)[]): void {
     if (rowSelection?.selectedRowKeys === undefined) internalSelectedKeys = nextKeys;
     const nextSet = new Set(nextKeys);
-    const selectedRows = rawRows.filter((record, idx) => nextSet.has(getRowKey(record, idx)));
+    const allSearchableRows = flattenAllTreeRecords(rawRows, hasTreeData, childrenColumnName);
+    const selectedRows = allSearchableRows.filter((record, idx) => nextSet.has(getRowKey(record, idx)));
     rowSelection?.onChange?.(nextKeys, selectedRows);
     rowSelection?.onchange?.(nextKeys, selectedRows);
   }
@@ -347,6 +322,17 @@
     });
   }
 
+  function handleColumnResizeKeydown(event: KeyboardEvent, col: DataTableColumn<T>, colKey: string): void {
+    const cur = resizedWidths[colKey];
+    const next = computeKeyboardResizeWidth(event, {
+      ...(cur !== undefined ? { currentWidth: cur } : {}),
+      ...(col.width !== undefined ? { colWidth: col.width } : {}),
+      ...(col.minWidth !== undefined ? { minWidth: col.minWidth } : {}),
+      ...(col.maxWidth !== undefined ? { maxWidth: col.maxWidth } : {}),
+    });
+    if (next !== null) resizedWidths = { ...resizedWidths, [colKey]: next };
+  }
+
   $effect(() => {
     if (!surfaceEl) return;
     return observeHorizontalScrollEdges(surfaceEl, (start, end) => {
@@ -356,36 +342,31 @@
   });
 
   $effect(() => {
-    const anchor = filterTriggerEl;
-    const floating = filterPopupEl;
-    if (!openFilterKey || !anchor || !floating || typeof window === 'undefined') return;
-    let active = true;
-    const update = async () => {
-      const res = await computePosition(anchor, floating, {
-        placement: 'bottom-end',
-        strategy: 'fixed',
-        middleware: [offset(4), flip({ padding: 8 }), shift({ padding: 8 })],
-      });
-      if (!active || !openFilterKey) return;
-      filterCoords = { top: res.y, left: res.x };
-    };
-    const stopAuto = autoUpdate(anchor, floating, () => { void update(); });
-    const onPointerDown = (event: PointerEvent) => {
-      const t = event.target as Node | null;
-      if (t && (anchor.contains(t) || floating.contains(t))) return;
-      openFilterKey = null;
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') openFilterKey = null;
-    };
-    document.addEventListener('pointerdown', onPointerDown, true);
-    document.addEventListener('keydown', onKeyDown, true);
-    return () => {
-      active = false;
-      stopAuto();
-      document.removeEventListener('pointerdown', onPointerDown, true);
-      document.removeEventListener('keydown', onKeyDown, true);
-    };
+    if (!virtual || !surfaceEl) return;
+    void virtualWindow.rows;
+    void activeExpandedSet;
+    const rows = surfaceEl.querySelectorAll<HTMLTableRowElement>('tr[data-row-key]');
+    untrack(() => {
+      let changed = false;
+      const next = { ...virtualRowHeights };
+      for (const tr of rows) {
+        const keyAttr = tr.dataset['rowKey'];
+        if (!keyAttr) continue;
+        const mainH = tr.getBoundingClientRect().height;
+        const nextEl = tr.nextElementSibling as HTMLElement | null;
+        const hasExpanded = nextEl?.dataset['expandedFor'] === keyAttr;
+        const expH = hasExpanded ? nextEl.getBoundingClientRect().height : 0;
+        const totalH = Math.round(mainH + expH);
+        if (totalH > 0) {
+          const cacheKey = `${keyAttr}:${hasExpanded ? '1' : '0'}`;
+          if (Math.abs((next[cacheKey] ?? 0) - totalH) >= 1) {
+            next[cacheKey] = totalH;
+            changed = true;
+          }
+        }
+      }
+      if (changed) virtualRowHeights = next;
+    });
   });
 
   const totalColCount = $derived(leafColumns.length + (rowSelection ? 1 : 0) + (hasDetailExpandCol ? 1 : 0));
@@ -435,116 +416,35 @@
     >
       <TableUI.Root density={tableDensity} style={tableScrollXStyle}>
         {#if showHeader}
-          <TableUI.Header class={cn((scroll?.y || virtual) && 'sticky top-0 z-10 bg-card')}>
-            {#each headerRows as headerRow, headerRowIdx (headerRowIdx)}
-              <TableUI.Row>
-                {#if headerRowIdx === 0 && hasDetailExpandCol}
-                  <TableUI.Head
-                    rowspan={headerRows.length}
-                    class={cn('w-10 text-center', hasCellBorder && 'border-e border-border')}
-                    style={stickyMeta.expandStyle}
-                    aria-label="Expand"
-                  ></TableUI.Head>
-                {/if}
-                {#if headerRowIdx === 0 && rowSelection}
-                  <TableUI.Head
-                    rowspan={headerRows.length}
-                    class={cn('w-10 text-center', hasCellBorder && 'border-e border-border')}
-                    style={stickyMeta.selectionStyle}
-                    sticky={rowSelection.fixed ? 'left' : false}
-                    data-sticky-edge={stickyMeta.selectionEdge}
-                  >
-                    {#if rowSelection.type !== 'radio'}
-                      <Checkbox
-                        aria-label="Select all rows"
-                        checked={allPageChecked}
-                        indeterminate={somePageChecked}
-                        disabled={selectablePageRows.length === 0}
-                        onCheckedChange={handleSelectAll}
-                      />
-                    {/if}
-                  </TableUI.Head>
-                {/if}
-                {#each headerRow as cell (cell.key)}
-                  {@const col = cell.column}
-                  {@const colKey = cell.key}
-                  {@const leafMeta = cell.leafIndex !== undefined ? stickyMeta.columnMeta[cell.leafIndex] : undefined}
-                  {@const sortField = col.dataIndex ?? colKey}
-                  {@const activeOrder = sortState.field === sortField ? sortState.order : undefined}
-                  {@const activeFilterVals = effectiveFilters[colKey] ?? []}
-                  {@const canFilter = Boolean((col.filters && col.filters.length > 0) || col.filterDropdown)}
-                  {@const canResize = cell.isLeaf && (col.resizable ?? resizable)}
-                  <TableUI.Head
-                    colspan={cell.colSpan > 1 ? cell.colSpan : undefined}
-                    rowspan={cell.rowSpan > 1 ? cell.rowSpan : undefined}
-                    sticky={cell.isLeaf ? (col.fixed ?? false) : false}
-                    data-sticky-edge={leafMeta?.edge}
-                    aria-sort={activeOrder === 'ascend' ? 'ascending' : activeOrder === 'descend' ? 'descending' : undefined}
-                    class={cn(
-                      'relative',
-                      col.align === 'center' && 'text-center',
-                      col.align === 'right' && 'text-right',
-                      !cell.isLeaf && 'text-center',
-                      hasCellBorder && 'border-e border-border last:border-e-0',
-                    )}
-                    style={leafMeta?.style ?? formatWidthStyle(col.width)}
-                  >
-                    <div class={cn('inline-flex items-center gap-1.5', col.align === 'center' && 'justify-center', col.align === 'right' && 'justify-end')}>
-                      {#if cell.isLeaf && col.sorter}
-                        <button
-                          type="button"
-                          class="inline-flex items-center gap-1 font-medium text-inherit hover:text-primary cursor-pointer"
-                          onclick={() => toggleSort(col, cell.leafIndex ?? 0)}
-                        >
-                          <span>{#if col.headerRender}{@render col.headerRender({ column: col })}{:else}{col.title ?? ''}{/if}</span>
-                          {#if activeOrder === 'ascend'}
-                            <ArrowUp class="size-3.5 text-primary" aria-hidden="true" />
-                          {:else if activeOrder === 'descend'}
-                            <ArrowDown class="size-3.5 text-primary" aria-hidden="true" />
-                          {:else}
-                            <ArrowUpDown class="size-3.5 text-muted-foreground/60" aria-hidden="true" />
-                          {/if}
-                        </button>
-                      {:else}
-                        <span>{#if col.headerRender}{@render col.headerRender({ column: col })}{:else}{col.title ?? ''}{/if}</span>
-                      {/if}
-                      {#if cell.isLeaf && canFilter}
-                        <button
-                          type="button"
-                          class={cn(
-                            'inline-flex items-center justify-center rounded-sm p-0.5 hover:bg-muted cursor-pointer',
-                            activeFilterVals.length > 0 ? 'text-primary' : 'text-muted-foreground',
-                          )}
-                          aria-label={`Filter ${col.title ?? colKey}`}
-                          aria-expanded={openFilterKey === colKey}
-                          onclick={(e) => {
-                            if (openFilterKey === colKey) {
-                              openFilterKey = null;
-                            } else {
-                              filterTriggerEl = e.currentTarget;
-                              openFilterKey = colKey;
-                            }
-                          }}
-                        >
-                          <Filter class="size-3" aria-hidden="true" />
-                        </button>
-                      {/if}
-                    </div>
-                    {#if canResize}
-                      <span
-                        role="separator"
-                        aria-orientation="vertical"
-                        aria-label={`Resize ${col.title ?? colKey}`}
-                        data-column-resize-handle={colKey}
-                        class="svadmin-data-table__resize-handle"
-                        onpointerdown={(e) => startColumnResize(e, col, colKey)}
-                      ></span>
-                    {/if}
-                  </TableUI.Head>
-                {/each}
-              </TableUI.Row>
-            {/each}
-          </TableUI.Header>
+          <DataTableHeader
+            {headerRows}
+            {leafColumns}
+            {stickyMeta}
+            {hasDetailExpandCol}
+            {hasCellBorder}
+            stickyHeader={Boolean(scroll?.y || virtual)}
+            {rowSelection}
+            {allPageChecked}
+            {somePageChecked}
+            selectableCount={selectablePageRows.length}
+            {sortState}
+            {effectiveFilters}
+            {openFilterKey}
+            {resizable}
+            {resizedWidths}
+            onSelectAll={handleSelectAll}
+            onToggleSort={toggleSort}
+            onToggleFilterPopup={(colKey, triggerEl) => {
+              if (openFilterKey === colKey) {
+                openFilterKey = null;
+              } else {
+                filterTriggerEl = triggerEl;
+                openFilterKey = colKey;
+              }
+            }}
+            onStartResize={startColumnResize}
+            onResizeKeydown={handleColumnResizeKeydown}
+          />
         {/if}
 
         <TableUI.Body>
@@ -566,7 +466,7 @@
               data-row-key={String(rKey)}
               data-depth={hasTreeData ? flatRow.depth : undefined}
               data-state={isSelected ? 'selected' : undefined}
-              style={virtual ? `height:${effectiveRowHeight}px;` : undefined}
+              style={virtual ? `min-height:${effectiveRowHeight}px;` : undefined}
               class={cn(
                 stripe && rowIdx % 2 === 1 && 'bg-muted/30',
                 !hover && 'hover:bg-transparent',
@@ -586,7 +486,7 @@
                       aria-label={isExpanded ? 'Collapse row' : 'Expand row'}
                       onclick={(e) => { e.stopPropagation(); toggleExpandRow(record, rKey); }}
                     >
-                      {#if isExpanded}<ChevronDown class="size-3.5" aria-hidden="true" />{:else}<ChevronRight class="size-3.5" aria-hidden="true" />{/if}
+                      {#if isExpanded}<ChevronDown class="size-3.5" aria-hidden="true" />{:else}<ChevronRight class="size-3.5 rtl:rotate-180" aria-hidden="true" />{/if}
                     </button>
                   {/if}
                 </TableUI.Cell>
@@ -603,7 +503,7 @@
                   {#if rowSelection.type === 'radio'}
                     <input
                       type="radio"
-                      name="svadmin-data-table-radio"
+                      name={radioGroupName}
                       checked={isSelected}
                       disabled={checkboxProps?.disabled}
                       aria-label={`Select row ${String(rKey)}`}
@@ -632,11 +532,13 @@
                     data-sticky-edge={leafMeta?.edge}
                     rowspan={cellMerge.rowSpan > 1 ? cellMerge.rowSpan : undefined}
                     colspan={cellMerge.colSpan > 1 ? cellMerge.colSpan : undefined}
+                    title={col.ellipsis && (typeof cellVal === 'string' || typeof cellVal === 'number') ? String(cellVal) : undefined}
                     style={[leafMeta?.style, cellMerge.style].filter(Boolean).join('') || undefined}
                     class={cn(
                       col.align === 'center' && 'text-center',
-                      col.align === 'right' && 'text-right',
+                      col.align === 'right' && 'text-end',
                       col.ellipsis && 'max-w-0 truncate',
+                      size === 'mini' && 'py-1 px-2 text-xs',
                       hasCellBorder && 'border-e border-border last:border-e-0',
                       cellMerge.className,
                     )}
@@ -651,7 +553,7 @@
                             aria-label={flatRow.isExpanded ? 'Collapse row' : 'Expand row'}
                             onclick={(e) => { e.stopPropagation(); toggleExpandRow(record, rKey); }}
                           >
-                            {#if flatRow.isExpanded}<ChevronDown class="size-3.5" aria-hidden="true" />{:else}<ChevronRight class="size-3.5" aria-hidden="true" />{/if}
+                            {#if flatRow.isExpanded}<ChevronDown class="size-3.5" aria-hidden="true" />{:else}<ChevronRight class="size-3.5 rtl:rotate-180" aria-hidden="true" />{/if}
                           </button>
                         {:else}
                           <span class="inline-block size-5 shrink-0" aria-hidden="true"></span>
@@ -669,7 +571,7 @@
             </TableUI.Row>
 
             {#if expandable && isExpanded && expandable.expandedRowRender}
-              <TableUI.Row class="svadmin-data-table__expanded-row bg-muted/20">
+              <TableUI.Row data-expanded-for={String(rKey)} class="svadmin-data-table__expanded-row bg-muted/20">
                 <TableUI.Cell colspan={totalColCount} class="p-3">
                   {@render expandable.expandedRowRender({ record, index: rowIdx })}
                 </TableUI.Cell>
@@ -680,8 +582,14 @@
               <TableUI.Cell colspan={Math.max(1, totalColCount)} class="py-8 text-center text-muted-foreground">
                 {#if empty && typeof empty !== 'string'}
                   {@render empty()}
+                {:else if typeof empty === 'string'}
+                  {empty}
+                {:else if locale?.emptyText}
+                  {locale.emptyText}
+                {:else if renderEmpty}
+                  {@render renderEmpty()}
                 {:else}
-                  {typeof empty === 'string' ? empty : (locale?.emptyText ?? (i18n.t('common.noData', undefined) ?? 'No data'))}
+                  {i18n.t('common.noData', undefined) ?? 'No data'}
                 {/if}
               </TableUI.Cell>
             </TableUI.Row>
@@ -697,54 +605,42 @@
           <TableUI.Footer>
             {@render summary({ data: pagedRows })}
           </TableUI.Footer>
+        {:else if summaryColumns && summaryColumns.length > 0}
+          {@const summaryCells = resolveDataTableSummaryCells(summaryColumns, leafColumns, stickyMeta, pagedRows, { hasDetailExpandCol, hasSelectionCol: Boolean(rowSelection), selectionFixed: rowSelection?.fixed })}
+          <TableUI.Footer class="bg-muted/30 font-medium">
+            <TableUI.Row data-svadmin-summary-columns>
+              {#each summaryCells as cell (cell.key)}
+                <TableUI.Cell
+                  colspan={cell.colSpan}
+                  sticky={cell.sticky}
+                  data-sticky-edge={cell.edge}
+                  style={cell.style}
+                  class={cn(cell.align === 'center' && 'text-center', cell.align === 'right' && 'text-end', hasCellBorder && 'border-e border-border last:border-e-0')}
+                >
+                  {cell.text}
+                </TableUI.Cell>
+              {/each}
+            </TableUI.Row>
+          </TableUI.Footer>
         {/if}
       </TableUI.Root>
     </div>
   </Spin>
 
   {#if activeFilterColMeta}
-    {@const fCol = activeFilterColMeta.col}
-    {@const fKey = activeFilterColMeta.colKey}
-    {@const activeFilterVals = effectiveFilters[fKey] ?? []}
-    <PopupPortal kind="popover" anchor={filterTriggerEl}>
-      <div
-        bind:this={filterPopupEl}
-        data-svadmin-table-filter-dropdown={fKey}
-        role="dialog"
-        aria-label={`Filter ${fCol.title ?? fKey}`}
-        style={`position:fixed;top:${filterCoords.top}px;left:${filterCoords.left}px;z-index:var(--svadmin-z-index-popup, 1050);`}
-        class="min-w-36 rounded-md border border-border bg-popover p-1.5 text-popover-foreground shadow-md"
-      >
-        {#if fCol.filterDropdown}
-          {@render fCol.filterDropdown({
-            column: fCol,
-            selectedKeys: activeFilterVals,
-            setSelectedKeys: (keys) => setColumnFilterKeys(fKey, keys),
-            confirm: () => { openFilterKey = null; },
-            clearFilters: () => resetColumnFilter(fKey),
-            close: () => { openFilterKey = null; },
-          })}
-        {:else if fCol.filters}
-          <div class="max-h-48 overflow-y-auto space-y-1">
-            {#each fCol.filters as opt (String(opt.value))}
-              {@const checked = activeFilterVals.includes(opt.value)}
-              <label class="flex items-center gap-2 rounded-sm px-2 py-1 text-xs hover:bg-muted cursor-pointer">
-                <Checkbox {checked} onCheckedChange={() => toggleFilterValue(fKey, opt.value, fCol.filterMultiple !== false)} />
-                <span>{opt.text}</span>
-              </label>
-            {/each}
-          </div>
-          <div class="mt-1.5 flex items-center justify-between border-t border-border pt-1.5 text-xs">
-            <button type="button" class="text-muted-foreground hover:text-foreground cursor-pointer" onclick={() => resetColumnFilter(fKey)}>
-              {locale?.filterReset ?? (i18n.t('common.reset', undefined) ?? 'Reset')}
-            </button>
-            <button type="button" class="font-medium text-primary cursor-pointer" onclick={() => { openFilterKey = null; }}>
-              {locale?.filterConfirm ?? (i18n.t('common.confirm', undefined) ?? 'OK')}
-            </button>
-          </div>
-        {/if}
-      </div>
-    </PopupPortal>
+    <DataTableFilterPopover
+      col={activeFilterColMeta.col}
+      colKey={activeFilterColMeta.colKey}
+      anchorEl={filterTriggerEl}
+      activeFilterVals={effectiveFilters[activeFilterColMeta.colKey] ?? []}
+      {locale}
+      resetLabel={i18n.t('common.reset', undefined) ?? 'Reset'}
+      confirmLabel={i18n.t('common.confirm', undefined) ?? 'OK'}
+      onSetFilterKeys={setColumnFilterKeys}
+      onToggleFilterValue={toggleFilterValue}
+      onResetFilter={resetColumnFilter}
+      onClose={() => { openFilterKey = null; }}
+    />
   {/if}
 
   {#if isPaginationEnabled && resolvedTotal > 0}
@@ -781,13 +677,22 @@
     cursor: col-resize;
     user-select: none;
   }
-  .svadmin-data-table__resize-handle:hover {
+  .svadmin-data-table__resize-handle:hover,
+  .svadmin-data-table__resize-handle:focus-visible {
     background: color-mix(in srgb, var(--primary) 35%, transparent);
+    outline: var(--svadmin-focus-width, 2px) solid var(--ring);
+    outline-offset: -1px;
   }
   .svadmin-data-table__surface[data-scroll-start='true'] :global([data-sticky-edge='left']) {
     box-shadow: 6px 0 8px -4px color-mix(in srgb, var(--foreground) 12%, transparent);
   }
   .svadmin-data-table__surface[data-scroll-end='true'] :global([data-sticky-edge='right']) {
     box-shadow: -6px 0 8px -4px color-mix(in srgb, var(--foreground) 12%, transparent);
+  }
+  :global([dir='rtl']) .svadmin-data-table__surface[data-scroll-start='true'] :global([data-sticky-edge='left']) {
+    box-shadow: -6px 0 8px -4px color-mix(in srgb, var(--foreground) 12%, transparent);
+  }
+  :global([dir='rtl']) .svadmin-data-table__surface[data-scroll-end='true'] :global([data-sticky-edge='right']) {
+    box-shadow: 6px 0 8px -4px color-mix(in srgb, var(--foreground) 12%, transparent);
   }
 </style>

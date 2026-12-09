@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { getContext, setContext, untrack, type Snippet } from 'svelte';
+  import { getContext, onDestroy, setContext, untrack, type Snippet } from 'svelte';
   import { ChevronDown } from '@lucide/svelte';
   import { cn } from '../utils.js';
-  import { MENU_CONTEXT_KEY, MENU_DEPTH_KEY, type MenuContextValue } from './Menu.svelte';
+  import { MENU_CONTEXT_KEY, MENU_DEPTH_KEY, MENU_PARENT_ID_KEY, type MenuContextValue } from './Menu.svelte';
 
   interface Props {
     id?: string | undefined;
@@ -36,15 +36,29 @@
 
   const menuCtx = getContext<MenuContextValue | undefined>(MENU_CONTEXT_KEY);
   const parentDepth = getContext<number | undefined>(MENU_DEPTH_KEY) ?? 0;
+  const parentSubId = getContext<string | undefined>(MENU_PARENT_ID_KEY);
   setContext(MENU_DEPTH_KEY, parentDepth + 1);
 
   const subId = $derived(String(id ?? key ?? name ?? uid));
+  setContext(MENU_PARENT_ID_KEY, untrack(() => subId));
+  let unregisterSubMenu: (() => void) | undefined;
+  $effect(() => {
+    unregisterSubMenu?.();
+    unregisterSubMenu = menuCtx?.registerSubMenu?.(subId, parentSubId);
+  });
+  let hoverTimer: ReturnType<typeof setTimeout> | undefined;
+  onDestroy(() => {
+    unregisterSubMenu?.();
+    if (hoverTimer) clearTimeout(hoverTimer);
+  });
+
   const resolvedLabel = $derived(typeof title === 'string' ? title : (label ?? ''));
   let localOpen = $state(untrack(() => defaultOpen));
   const isOpen = $derived(menuCtx ? menuCtx.isOpen(subId) : localOpen);
   const isPopupMode = $derived(menuCtx?.isPopupMode ?? false);
   const levelIndent = $derived(menuCtx?.levelIndent ?? 16);
   const mode = $derived(menuCtx?.mode ?? 'vertical');
+  const hoverOpenEnabled = $derived(isPopupMode || mode === 'horizontal');
 
   function handleToggle(): void {
     if (disabled) return;
@@ -64,13 +78,39 @@
     }
   }
 
+  function scheduleFlyoutOpen(): void {
+    if (!hoverOpenEnabled || disabled) return;
+    if (hoverTimer) clearTimeout(hoverTimer);
+    const delay = menuCtx?.hoverOpenDelay ?? 90;
+    if (delay <= 0) {
+      handleSetOpen(true);
+      return;
+    }
+    hoverTimer = setTimeout(() => {
+      hoverTimer = undefined;
+      handleSetOpen(true);
+    }, delay);
+  }
+
   function closeFlyout(event: PointerEvent | FocusEvent): void {
-    if (!isPopupMode || !(event.currentTarget instanceof HTMLElement)) return;
+    if (!hoverOpenEnabled || !(event.currentTarget instanceof HTMLElement)) return;
     const owner = event.currentTarget;
     if (event.relatedTarget instanceof Node && owner.contains(event.relatedTarget)) return;
     if (event.type === 'pointerleave' && owner.contains(document.activeElement)) return;
     if (event.type === 'focusout' && owner.matches(':hover')) return;
-    handleSetOpen(false);
+    if (hoverTimer) {
+      clearTimeout(hoverTimer);
+      hoverTimer = undefined;
+    }
+    const delay = menuCtx?.hoverCloseDelay ?? 140;
+    if (event.type === 'focusout' || delay <= 0) {
+      handleSetOpen(false);
+      return;
+    }
+    hoverTimer = setTimeout(() => {
+      hoverTimer = undefined;
+      handleSetOpen(false);
+    }, delay);
   }
 </script>
 
@@ -78,7 +118,7 @@
   class={cn('svadmin-menu__item svadmin-submenu', className)}
   data-slot="sub-menu"
   data-open={isOpen ? 'true' : undefined}
-  onpointerenter={() => { if (isPopupMode) handleSetOpen(true); }}
+  onpointerenter={scheduleFlyoutOpen}
   onpointerleave={closeFlyout}
   onfocusin={() => { if (isPopupMode) handleSetOpen(true); }}
   onfocusout={closeFlyout}

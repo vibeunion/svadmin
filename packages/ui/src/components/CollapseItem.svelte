@@ -46,7 +46,7 @@
 
   const collapseCtx = getContext<CollapseContextValue | undefined>(COLLAPSE_CONTEXT_KEY);
   const itemId = $derived(String(id ?? key ?? name ?? uid));
-  const panelDomId = $derived(`svadmin-collapse-${itemId}`);
+  const panelDomId = $derived(`svadmin-collapse-${uid}-${itemId}`);
 
   let standaloneOpen = $state(untrack(() => open ?? defaultOpen));
   $effect(() => {
@@ -82,41 +82,38 @@
   data-collapse-item-id={itemId}
   data-state={isOpen ? 'open' : 'closed'}
 >
-  <button
-    type="button"
-    class={isOpen ? 'svadmin-collapse__trigger is-open' : 'svadmin-collapse__trigger'}
-    aria-expanded={isOpen}
-    aria-controls={panelDomId}
-    {disabled}
-    onclick={handleToggle}
-  >
-    {#if effectiveShowIcon && effectiveIconPos === 'left'}
-      <span class="svadmin-collapse__icon" aria-hidden="true">
-        {#if effectiveExpandIcon}{@render effectiveExpandIcon()}{:else}<ChevronDown class="svadmin-collapse__chevron" size={16} />{/if}
+  <div class="svadmin-collapse-item__header" data-state={isOpen ? 'open' : 'closed'}>
+    <button
+      type="button"
+      class={isOpen ? 'svadmin-collapse__trigger is-open' : 'svadmin-collapse__trigger'}
+      aria-expanded={isOpen}
+      aria-controls={panelDomId}
+      {disabled}
+      onclick={handleToggle}
+    >
+      {#if effectiveShowIcon && effectiveIconPos === 'left'}
+        <span class="svadmin-collapse__icon" aria-hidden="true">
+          {#if effectiveExpandIcon}{@render effectiveExpandIcon()}{:else}<ChevronDown class="svadmin-collapse__chevron" size={16} />{/if}
+        </span>
+      {/if}
+      <span class="svadmin-collapse__label">
+        <strong>
+          {#if typeof header === 'function'}{@render header()}{:else}{header ?? title ?? ''}{/if}
+        </strong>
+        {#if description}<small>{description}</small>{/if}
       </span>
-    {/if}
-    <span class="svadmin-collapse__label">
-      <strong>
-        {#if typeof header === 'function'}{@render header()}{:else}{header ?? title ?? ''}{/if}
-      </strong>
-      {#if description}<small>{description}</small>{/if}
-    </span>
+      {#if effectiveShowIcon && effectiveIconPos === 'right'}
+        <span class="svadmin-collapse__icon" aria-hidden="true">
+          {#if effectiveExpandIcon}{@render effectiveExpandIcon()}{:else}<ChevronDown class="svadmin-collapse__chevron" size={16} />{/if}
+        </span>
+      {/if}
+    </button>
     {#if extra}
-      <span
-        class="svadmin-collapse__extra"
-        role="presentation"
-        onclick={(e) => e.stopPropagation()}
-        onkeydown={(e) => e.stopPropagation()}
-      >
+      <div class="svadmin-collapse__extra">
         {@render extra()}
-      </span>
+      </div>
     {/if}
-    {#if effectiveShowIcon && effectiveIconPos === 'right'}
-      <span class="svadmin-collapse__icon" aria-hidden="true">
-        {#if effectiveExpandIcon}{@render effectiveExpandIcon()}{:else}<ChevronDown class="svadmin-collapse__chevron" size={16} />{/if}
-      </span>
-    {/if}
-  </button>
+  </div>
 
   {#if shouldMount}
     <div
@@ -141,11 +138,18 @@
     border-radius: var(--radius-md);
     background: var(--card);
   }
+  .svadmin-collapse-item--standalone .svadmin-collapse-item__header {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    background: var(--card);
+  }
   .svadmin-collapse-item--standalone .svadmin-collapse__trigger {
     display: flex;
     align-items: center;
     gap: var(--svadmin-space-2, 0.5rem);
-    width: 100%;
+    flex: 1;
+    min-width: 0;
     padding: 0.5rem 0.8125rem;
     font-size: var(--svadmin-text-body);
     line-height: var(--svadmin-leading-body);
@@ -155,10 +159,21 @@
     text-align: start;
     cursor: pointer;
   }
-  .svadmin-collapse-item--standalone .svadmin-collapse__trigger:hover,
+  .svadmin-collapse-item--standalone .svadmin-collapse__trigger:hover {
+    background: var(--svadmin-fill-2, var(--muted));
+  }
   .svadmin-collapse-item--standalone .svadmin-collapse__trigger:focus-visible {
     background: var(--svadmin-fill-2, var(--muted));
-    outline: none;
+    outline: var(--svadmin-focus-width, 2px) solid var(--ring);
+    outline-offset: -2px;
+  }
+  .svadmin-collapse-item--standalone .svadmin-collapse__extra {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    margin-inline-end: var(--svadmin-space-3, 0.75rem);
+    color: var(--muted-foreground);
+    font-size: var(--svadmin-text-caption, 0.75rem);
   }
   .svadmin-collapse-item--standalone .svadmin-collapse__label {
     display: grid;

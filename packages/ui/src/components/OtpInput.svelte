@@ -1,5 +1,9 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, isRtlDirection, resolveSizeToken, useComponentConfig } from './component-config.js';
+  import { resolveComponentLocale } from './component-messages.js';
+  import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { cn } from '../utils.js';
 
   export interface OtpInputProps {
@@ -30,29 +34,68 @@
     defaultValue = '',
     type = 'alphanumeric',
     mask = false,
-    disabled = false,
+    disabled: disabledProp,
     readonly = false,
     error = false,
     status = 'normal',
-    variant = 'outlined',
+    variant: variantProp,
     autoFocus = false,
-    size = 'md',
+    size: sizeProp,
     separator,
     formatter,
     class: className = '',
-    'aria-label': groupAriaLabel = 'OTP verification code input',
+    'aria-label': groupAriaLabel,
     onchange,
     oncomplete,
     onFinish,
   }: OtpInputProps = $props();
 
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const provided = hasComponentConfig();
+  const formCtx = useOptionalDeclarativeFormContext();
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: provided ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  function otpText(key: string, en: string, zh: string, params?: Record<string, string | number>): string {
+    const overridden = config.localeMessages?.[key];
+    let text = overridden;
+    if (text === undefined) {
+      const target = activeLocale.trim().toLowerCase();
+      const current = i18n.locale?.trim().toLowerCase();
+      const direct = !target || !current || target === current;
+      const translated = direct ? i18n.t(key, params) : translateForLocale(activeLocale, key, params);
+      if (translated && translated !== key) {
+        text = translated;
+      } else {
+        text = target.startsWith('zh') ? zh : en;
+      }
+    }
+    if (params) {
+      for (const [k, v] of Object.entries(params)) {
+        text = text.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
+      }
+    }
+    return text;
+  }
+  const resolvedGroupAriaLabel = $derived(
+    groupAriaLabel ?? otpText('otpInput.groupLabel', 'OTP verification code input', '验证码输入'),
+  );
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
+  const variant = $derived(variantProp ?? config.componentDefaults['Input']?.variant ?? config.variant ?? 'outlined');
   const isError = $derived(error || status === 'error');
   const isWarning = $derived(!isError && status === 'warning');
   const customMaskChar = $derived(typeof mask === 'string' && mask.length > 0 ? mask : undefined);
   const usePasswordMask = $derived(mask === true);
-  const normalizedSize = $derived.by(() => {
-    if (size === 'mini' || size === 'small' || size === 'sm') return 'sm';
-    if (size === 'large' || size === 'lg') return 'lg';
+  const normalizedSize = $derived.by((): 'sm' | 'md' | 'lg' => {
+    const raw: string | undefined = sizeProp ?? formCtx?.size();
+    if (raw === 'mini' || raw === 'small' || raw === 'sm' || raw === 'compact') return 'sm';
+    if (raw === 'large' || raw === 'lg') return 'lg';
+    if (raw === 'default' || raw === 'md') return 'md';
+    const token = resolveSizeToken(undefined, config);
+    if (token === 'mini' || token === 'small') return 'sm';
+    if (token === 'large') return 'lg';
     return 'md';
   });
 
@@ -163,14 +206,12 @@
         notifyChange();
       }
       e.preventDefault();
-    } else if (e.key === 'ArrowLeft') {
-      if (index > 0) {
-        inputRefs[index - 1]?.focus();
-        e.preventDefault();
-      }
-    } else if (e.key === 'ArrowRight') {
-      if (index < length - 1) {
-        inputRefs[index + 1]?.focus();
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const rtl = isRtlDirection(inputRefs[index], config.direction);
+      const delta = e.key === 'ArrowLeft' ? (rtl ? 1 : -1) : (rtl ? -1 : 1);
+      const nextIdx = index + delta;
+      if (nextIdx >= 0 && nextIdx < length) {
+        inputRefs[nextIdx]?.focus();
         e.preventDefault();
       }
     }
@@ -231,7 +272,7 @@
   class={cn('inline-flex items-center gap-2', className)}
   data-svadmin-component="OtpInput"
   role="group"
-  aria-label={groupAriaLabel}
+  aria-label={resolvedGroupAriaLabel}
 >
   {#each digits as digit, index (index)}
     {@const sepText =
@@ -248,7 +289,7 @@
       value={digit ? (customMaskChar ?? (formatter ? formatter(digit) : digit)) : ''}
       {disabled}
       {readonly}
-      aria-label={`Digit ${index + 1} of ${length}`}
+      aria-label={otpText('otpInput.digitLabel', 'Digit {index} of {total}', '第 {index} 位（共 {total} 位）', { index: index + 1, total: length })}
       aria-invalid={isError ? 'true' : undefined}
       data-status={isError ? 'error' : isWarning ? 'warning' : 'normal'}
       data-variant={variant}
@@ -256,17 +297,18 @@
         'svadmin-otp-cell rounded-sm border text-center font-mono font-semibold transition-all outline-none',
         'focus:border-primary focus:ring-2 focus:ring-primary/20',
         sizeClasses[normalizedSize],
+        variant === 'filled'
+          ? 'border-transparent bg-muted text-foreground focus:bg-card'
+          : variant === 'borderless'
+            ? 'border-transparent bg-transparent text-foreground'
+            : variant === 'underlined'
+              ? 'rounded-none border-0 border-b border-input bg-transparent text-foreground'
+              : 'border-input bg-card text-foreground',
         isError
-          ? 'border-destructive text-destructive focus:ring-destructive'
+          ? 'border-destructive text-destructive focus:border-destructive focus:ring-destructive'
           : isWarning
-            ? 'border-warning text-warning-foreground focus:border-warning focus:ring-warning/20'
-            : variant === 'filled'
-              ? 'border-transparent bg-muted text-foreground focus:bg-card'
-              : variant === 'borderless'
-                ? 'border-transparent bg-transparent text-foreground'
-                : variant === 'underlined'
-                  ? 'rounded-none border-0 border-b border-input bg-transparent text-foreground'
-                  : 'border-input bg-background text-foreground',
+            ? 'border-warning text-warning focus:border-warning focus:ring-warning/20'
+            : undefined,
         disabled ? 'cursor-not-allowed bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] border-border' : 'cursor-text'
       )}
       oninput={(e) => handleInput(e, index)}

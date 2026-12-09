@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import type { HTMLButtonAttributes } from "svelte/elements";
+	import { isRtlDirection, useComponentConfig } from "../../component-config.js";
 	import { getTabsContext, type TabsSize } from "./tabs-context.svelte.js";
 
 	type Props = WithElementRef<HTMLButtonAttributes, HTMLButtonElement> & {
@@ -24,6 +25,7 @@
 		...restProps
 	}: Props = $props();
 
+	const config = useComponentConfig();
 	const tabs = getTabsContext();
 	const isActive = $derived(active ?? tabs.value === value);
 	const size = $derived(sizeProp ?? tabs.size ?? "default");
@@ -54,11 +56,13 @@
 		const currentIndex = triggers.indexOf(event.currentTarget);
 		if (currentIndex === -1 || triggers.length === 0) return;
 
+		const rtl = isRtlDirection(event.currentTarget, config.direction);
+		const nextKey = rtl ? "ArrowLeft" : "ArrowRight";
 		const nextIndex = event.key === "Home"
 			? 0
 			: event.key === "End"
 				? triggers.length - 1
-				: event.key === "ArrowRight" || event.key === "ArrowDown"
+				: event.key === nextKey || event.key === "ArrowDown"
 					? (currentIndex + 1) % triggers.length
 					: (currentIndex - 1 + triggers.length) % triggers.length;
 

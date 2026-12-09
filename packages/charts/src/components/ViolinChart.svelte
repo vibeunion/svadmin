@@ -1,7 +1,11 @@
 <script lang="ts">
   import { CHART_PALETTE, observeChartWidth } from './chart-utils.js';
   import { chartMessages, formatChartNumberLocale } from './chart-i18n.js';
+  import { mapCartesianX, observeChartRtl, type ChartDir } from './chart-core-helpers.js';
   import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
+  import ChartStatusState from './ChartStatusState.svelte';
+  import ChartExportToolbar from './ChartExportToolbar.svelte';
+  import ChartDataTable from './ChartDataTable.svelte';
 
   export interface ViolinGroupDatum {
     label: string;
@@ -13,25 +17,56 @@
     data?: ViolinGroupDatum[];
     height?: number;
     locale?: string;
+    dir?: ChartDir;
     showTooltip?: boolean;
+    showExport?: boolean;
+    exportFilename?: string;
+    loading?: boolean;
+    error?: string | boolean | Error | null;
+    empty?: boolean;
+    emptyText?: string;
+    onretry?: (() => void) | undefined;
     class?: string;
   }
 
-  let { data = [], height = 240, locale, showTooltip = true, class: className = '' }: Props = $props();
+  let {
+    data = [],
+    height = 240,
+    locale,
+    dir,
+    showTooltip = true,
+    showExport = false,
+    exportFilename = 'violin-chart',
+    loading = false,
+    error = null,
+    empty = false,
+    emptyText,
+    onretry,
+    class: className = '',
+  }: Props = $props();
 
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(480);
+  let isRtl = $state(false);
   let hoveredIdx = $state<number | null>(null);
+  let pointerY = $state(20);
 
   $effect(() => {
     if (!containerEl) return;
-    return observeChartWidth(containerEl, (w) => {
+    const stopWidth = observeChartWidth(containerEl, (w) => {
       measuredWidth = Math.max(260, w);
     });
+    const stopRtl = observeChartRtl(containerEl, () => dir, (nextRtl) => {
+      isRtl = nextRtl;
+    });
+    return () => {
+      stopWidth();
+      stopRtl();
+    };
   });
 
   const msg = $derived(chartMessages(locale));
-  const pad = { top: 18, right: 16, bottom: 28, left: 40 };
+  const pad = $derived({ top: 18, right: isRtl ? 40 : 16, bottom: 28, left: isRtl ? 16 : 40 });
   const iw = $derived(Math.max(40, measuredWidth - pad.left - pad.right));
   const ih = $derived(Math.max(40, height - pad.top - pad.bottom));
 
@@ -68,7 +103,8 @@
         return { yVal, density };
       });
       const maxD = Math.max(1e-6, ...samples.map((s) => s.density));
-      const cx = pad.left + idx * colW + colW / 2;
+      const ratio = (idx + 0.5) / Math.max(1, data.length);
+      const cx = mapCartesianX(ratio, pad.left, iw, isRtl);
       const halfMax = Math.max(8, colW * 0.34);
       const rightPts = samples.map((s) => `${(cx + (s.density / maxD) * halfMax).toFixed(1)},${py(s.yVal).toFixed(1)}`);
       const leftPts = [...samples].reverse().map((s) => `${(cx - (s.density / maxD) * halfMax).toFixed(1)},${py(s.yVal).toFixed(1)}`);
@@ -85,13 +121,29 @@
   );
 
   const hovered = $derived(showTooltip && hoveredIdx !== null ? (profiles[hoveredIdx] ?? null) : null);
+  const exportColumns = $derived([msg.category, 'Q1', msg.median, 'Q3']);
+  const exportRows = $derived(profiles.map((p) => [p.label, Number(p.q1.toFixed(2)), Number(p.med.toFixed(2)), Number(p.q3.toFixed(2))]));
 </script>
 
-<div bind:this={containerEl} class="relative w-full {className}" data-svadmin-component="ViolinChart">
-  {#if data.length === 0}
-    <p class="py-8 text-center text-sm text-muted-foreground">{msg.empty}</p>
+<div bind:this={containerEl} class="relative w-full {className}" data-svadmin-component="ViolinChart" data-rtl={isRtl ? 'true' : undefined} {dir}>
+  {#if loading || error || empty || data.length === 0}
+    <ChartStatusState {loading} {error} empty={empty || data.length === 0} {emptyText} {onretry} {locale} {height} />
   {:else}
-    <svg viewBox={`0 0 ${measuredWidth} ${height}`} class="h-auto w-full" role="img" aria-label="Violin density chart">
+    {#if showExport}
+      <div class="mb-1 flex justify-end">
+        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+      </div>
+    {/if}
+    <svg
+      viewBox={`0 0 ${measuredWidth} ${height}`}
+      class="h-auto w-full"
+      role="img"
+      aria-label="Violin density chart"
+      onpointermove={(e) => {
+        if (!containerEl) return;
+        pointerY = e.clientY - containerEl.getBoundingClientRect().top;
+      }}
+    >
       {#each profiles as p, i (p.label + i)}
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <g onmouseenter={() => { hoveredIdx = i; }} onmouseleave={() => { hoveredIdx = null; }}>
@@ -106,8 +158,10 @@
       <ChartInteractiveOverlay
         visible
         x={hovered.cx}
-        y={20}
+        y={pointerY}
         containerWidth={measuredWidth}
+        containerHeight={height}
+        rtl={isRtl}
         title={hovered.label}
         items={[
           { name: 'Q3', value: formatChartNumberLocale(hovered.q3, locale), color: hovered.color },
@@ -117,5 +171,6 @@
         {locale}
       />
     {/if}
+    <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
   {/if}
 </div>

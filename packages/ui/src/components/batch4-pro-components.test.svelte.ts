@@ -95,9 +95,15 @@ describe('Batch 4 ProComponents & ProForm suite', () => {
     const moreBtn = screen.getByRole('button', { name: /2/ });
     await fireEvent.click(moreBtn);
     await waitFor(() => {
-      const sel = document.body.querySelector('select.svadmin-select');
-      expect(sel).toBeTruthy();
-      expect(sel?.textContent).toContain('Healthy');
+      const rich = document.body.querySelector('[data-svadmin-component="RichSelect"]');
+      expect(rich).toBeTruthy();
+    });
+    const statusTrigger = requireValue(
+      document.body.querySelector<HTMLElement>('[data-svadmin-component="RichSelect"] [aria-label="Status"]'),
+    );
+    await fireEvent.click(statusTrigger);
+    await waitFor(() => {
+      expect(screen.getByText('Healthy')).toBeTruthy();
     });
   });
 

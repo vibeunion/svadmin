@@ -1,16 +1,23 @@
 <script lang="ts">
   import { observeChartWidth } from './chart-utils.js';
+  import ChartStatusState from './ChartStatusState.svelte';
 
   interface Props {
-    variant?: 'line' | 'area' | 'column' | 'ring';
-    data?: number[];
-    percent?: number;
-    width?: number;
-    height?: number;
-    color?: string;
-    strokeWidth?: number;
-    componentName?: string;
-    class?: string;
+    variant?: 'line' | 'area' | 'column' | 'ring' | undefined;
+    data?: number[] | undefined;
+    percent?: number | undefined;
+    width?: number | undefined;
+    height?: number | undefined;
+    color?: string | undefined;
+    strokeWidth?: number | undefined;
+    componentName?: string | undefined;
+    loading?: boolean | undefined;
+    error?: string | boolean | Error | null | undefined;
+    empty?: boolean | undefined;
+    emptyText?: string | undefined;
+    onretry?: (() => void) | undefined;
+    locale?: string | undefined;
+    class?: string | undefined;
   }
 
   let {
@@ -22,6 +29,12 @@
     color = 'var(--primary)',
     strokeWidth = 1.75,
     componentName,
+    loading = false,
+    error = null,
+    empty = false,
+    emptyText,
+    onretry,
+    locale,
     class: className = '',
   }: Props = $props();
 
@@ -35,17 +48,24 @@
     });
   });
 
+  const isEmpty = $derived(empty || (variant !== 'ring' && data.length === 0));
+  const resolvedComponentName = $derived(componentName ?? (variant === 'ring' ? 'RingProgress' : 'TinySparkline'));
   const renderWidth = $derived(
     variant === 'ring' ? width : (measuredWidth > 0 ? Math.max(60, Math.min(measuredWidth, width * 2)) : width),
   );
-  const minVal = $derived(data.length ? Math.min(...data) : 0);
-  const maxVal = $derived(data.length ? Math.max(...data) : 1);
+  const safeData = $derived(data.map((val) => (Number.isFinite(val) ? val : 0)));
+  const minVal = $derived(safeData.length ? Math.min(...safeData) : 0);
+  const maxVal = $derived(safeData.length ? Math.max(...safeData) : 1);
+  const isFlat = $derived(safeData.length > 0 && maxVal === minVal);
   const span = $derived(Math.max(1e-6, maxVal - minVal));
 
+  const colBase = $derived(minVal >= 0 ? 0 : minVal);
+  const colSpan = $derived(Math.max(1e-6, maxVal - colBase));
+
   const points = $derived(
-    data.map((val, i) => {
-      const x = data.length <= 1 ? renderWidth / 2 : (i / (data.length - 1)) * (renderWidth - 4) + 2;
-      const y = height - 3 - ((val - minVal) / span) * (height - 6);
+    safeData.map((val, i) => {
+      const x = safeData.length <= 1 ? renderWidth / 2 : (i / (safeData.length - 1)) * (renderWidth - 4) + 2;
+      const y = isFlat ? height / 2 : height - 3 - ((val - minVal) / span) * (height - 6);
       return { x, y };
     }),
   );
@@ -59,19 +79,29 @@
       : '',
   );
 
-  const clipped = $derived(Math.max(0, Math.min(1, percent > 1 ? percent / 100 : percent)));
+  const safePercent = $derived(Number.isFinite(percent) ? percent : 0);
+  const clipped = $derived(Math.max(0, Math.min(1, safePercent > 1 ? safePercent / 100 : safePercent)));
   const ringRadius = $derived(Math.max(8, Math.min(width, height) / 2 - 4));
   const circumference = $derived(2 * Math.PI * ringRadius);
 </script>
 
-{#if variant === 'ring'}
+{#if loading || error || isEmpty}
+  <span
+    class="inline-flex max-w-full align-middle {className}"
+    style:width={`${width}px`}
+    data-svadmin-component={resolvedComponentName}
+    data-variant={variant}
+  >
+    <ChartStatusState {loading} {error} empty={isEmpty} {emptyText} {onretry} {locale} {height} />
+  </span>
+{:else if variant === 'ring'}
   <svg
     bind:this={svgEl}
     {width}
     {height}
     viewBox={`0 0 ${width} ${height}`}
     class="inline-block {className}"
-    data-svadmin-component={componentName ?? 'RingProgress'}
+    data-svadmin-component={resolvedComponentName}
     role="img"
     aria-label={`${Math.round(clipped * 100)}%`}
   >
@@ -96,16 +126,18 @@
     {height}
     viewBox={`0 0 ${renderWidth} ${height}`}
     class="inline-block max-w-full {className}"
-    data-svadmin-component={componentName ?? 'TinySparkline'}
+    data-svadmin-component={resolvedComponentName}
     data-variant={variant}
     role="img"
     aria-label={`Sparkline ${variant}`}
   >
     {#if variant === 'column'}
-      {@const slot = (renderWidth - 4) / Math.max(1, data.length)}
-      {@const barW = Math.max(2, slot * 0.7)}
-      {#each data as val, i (i)}
-        {@const bh = Math.max(2, ((val - minVal) / span) * (height - 4))}
+      {@const slot = (renderWidth - 4) / Math.max(1, safeData.length)}
+      {@const barW = slot < 3 ? Math.max(1, slot * 0.75) : Math.max(2, slot * 0.7)}
+      {#each safeData as val, i (i)}
+        {@const bh = isFlat
+          ? (val === 0 ? 2 : Math.max(2, (height - 4) * 0.5))
+          : Math.max(2, ((val - colBase) / colSpan) * (height - 4))}
         <rect x={2 + i * slot} y={height - 2 - bh} width={barW} height={bh} rx="1" fill={color} opacity="0.88" />
       {/each}
     {:else}

@@ -14,6 +14,17 @@
   } = $props();
 
   const sub = getContext<{ open: boolean; setOpen: (next: boolean) => void; getSubElement?: () => HTMLElement | null } | undefined>('svadmin-dropdown-sub');
+
+  function focusFirstChild() {
+    const subWrap = sub?.getSubElement?.();
+    queueMicrotask(() => {
+      const subMenu = subWrap?.querySelector<HTMLElement>('[data-slot="dropdown-menu-sub-content"]');
+      const firstItem = subMenu?.querySelector<HTMLElement>(
+        '[role="menuitem"]:not([disabled]), [role="menuitemcheckbox"]:not([disabled]), [data-slot="dropdown-menu-item"]:not([disabled]), [data-slot="dropdown-menu-sub-trigger"]:not([disabled])',
+      );
+      firstItem?.focus();
+    });
+  }
 </script>
 
 <button
@@ -26,9 +37,23 @@
   class={cn('svadmin-dropdown-item flex w-full items-center justify-between gap-2', className)}
   onclick={(e: MouseEvent) => {
     e.stopPropagation();
-    if (!disabled) sub?.setOpen(!sub.open);
+    if (disabled) return;
+    const next = !(sub?.open ?? false);
+    sub?.setOpen(next);
+    if (next && e.detail === 0) focusFirstChild();
+  }}
+  onkeydown={(e: KeyboardEvent) => {
+    if (disabled) return;
+    const isRtl = typeof getComputedStyle === 'function' && getComputedStyle(e.currentTarget as HTMLElement).direction === 'rtl';
+    const openKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+    if (e.key === openKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      sub?.setOpen(true);
+      focusFirstChild();
+    }
   }}
 >
   <span class="flex min-w-0 flex-1 items-center gap-2">{@render children?.()}</span>
-  <ChevronRight class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+  <ChevronRight class="h-3.5 w-3.5 text-muted-foreground rtl:rotate-180" aria-hidden="true" />
 </button>

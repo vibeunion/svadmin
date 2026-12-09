@@ -287,3 +287,34 @@ export function mapUploadRejectionKey(reason: string): string {
   if (reason === 'Maximum file count exceeded.') return 'upload.tooMany';
   return 'upload.failed';
 }
+
+function syncUploadTriggerA11y(node: HTMLElement, disabled: boolean): void {
+  const interactive = node.querySelector('button, a[href], input, select, textarea, [role="button"]') !== null;
+  if (interactive) {
+    node.removeAttribute('role');
+    node.removeAttribute('tabindex');
+    node.removeAttribute('aria-disabled');
+    return;
+  }
+  node.setAttribute('role', 'button');
+  node.tabIndex = disabled ? -1 : 0;
+  if (disabled) node.setAttribute('aria-disabled', 'true');
+  else node.removeAttribute('aria-disabled');
+}
+
+/** 仅在自定义触发子节点不含原生交互元素时补充 role="button" 与 tabindex，避免嵌套交互控件。 */
+export function uploadTriggerA11yAction(node: HTMLElement, initialDisabled: boolean) {
+  let currentDisabled = initialDisabled;
+  syncUploadTriggerA11y(node, currentDisabled);
+  const observer = new MutationObserver(() => syncUploadTriggerA11y(node, currentDisabled));
+  observer.observe(node, { childList: true, subtree: true });
+  return {
+    update(nextDisabled: boolean) {
+      currentDisabled = nextDisabled;
+      syncUploadTriggerA11y(node, currentDisabled);
+    },
+    destroy() {
+      observer.disconnect();
+    },
+  };
+}

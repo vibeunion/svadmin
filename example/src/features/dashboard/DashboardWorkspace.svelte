@@ -43,7 +43,7 @@
   interface DrillState {
     widgetId: string;
     widgetTitle: string;
-    kind: 'metric' | 'text';
+    kind: 'metric' | 'text' | 'chart';
     metricId?: string;
     metricLabel?: string;
   }
@@ -78,10 +78,12 @@
     };
     if (state.route === 'drilldown') {
       const widgetTitle = params.get('title');
+      const rawKind = params.get('kind');
+      const kind: DrillState['kind'] = rawKind === 'text' ? 'text' : rawKind === 'chart' ? 'chart' : 'metric';
       state.drill = {
         widgetId: params.get('widget') ?? '',
         widgetTitle: widgetTitle && widgetTitle.length ? widgetTitle : (params.get('widget') ?? ''),
-        kind: params.get('kind') === 'text' ? 'text' : 'metric',
+        kind,
         ...(params.get('metric') ? { metricId: params.get('metric') ?? '' } : {}),
         ...(params.get('metricLabel') ? { metricLabel: params.get('metricLabel') ?? '' } : {}),
       };
@@ -165,7 +167,7 @@
     return {
       widgetId: current.widgetId,
       widgetTitle: current.widgetTitle,
-      kind: current.kind,
+      kind: current.kind === 'text' ? 'text' : 'metric',
       ...(current.metricId ? { metricId: current.metricId } : {}),
       ...(current.metricLabel ? { metricLabel: current.metricLabel } : {}),
       filters: appliedRegion ? [{ field: 'region', value: appliedRegion }] : [],
@@ -198,11 +200,11 @@
   function applyFilters(event: SubmitEvent): void {
     event.preventDefault();
     if (!validDate(draftFrom) || !validDate(draftTo)) {
-      formError = 'Enter both a start and end date.';
+      formError = isZh ? '请输入完整的开始和结束日期。' : 'Enter both a start and end date.';
       return;
     }
     if (draftFrom > draftTo) {
-      formError = 'Start date must be on or before end date.';
+      formError = isZh ? '开始日期不能晚于结束日期。' : 'Start date must be on or before end date.';
       return;
     }
     formError = undefined;

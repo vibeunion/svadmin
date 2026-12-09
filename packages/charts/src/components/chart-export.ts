@@ -16,6 +16,7 @@ function triggerDownload(url: string, filename: string, revokeAfter = false): vo
 
 function escapeCsvCell(value: string | number | null | undefined): string {
   if (value === null || value === undefined) return '';
+  if (typeof value === 'number' && !Number.isFinite(value)) return '';
   const text = String(value);
   if (/[",\n\r]/.test(text)) {
     return `"${text.replace(/"/g, '""')}"`;
@@ -39,6 +40,7 @@ export function exportChartAsCSV(
     lines.push(row.map(escapeCsvCell).join(','));
   }
   const csv = lines.join('\n');
+  if (!csv) return '';
 
   if (
     typeof document !== 'undefined'
@@ -54,28 +56,113 @@ export function exportChartAsCSV(
 }
 
 /**
- * 替换 SVG 字符串内的 CSS 变量（var(--...)）以确保独立导出的 SVG/PNG 颜色准确。
+ * 替换 SVG 字符串内的 CSS 变量（支持嵌套 `var(--a, var(--b))`）以确保独立导出的 SVG/PNG 颜色准确。
  */
 export function resolveSvgCssVariables(svgMarkup: string, referenceEl?: Element | null): string {
-  return svgMarkup.replace(/var\([^)]+\)/g, (expr) => resolveCanvasColor(expr, referenceEl));
+  if (!svgMarkup.includes('var(')) return svgMarkup;
+  let out = '';
+  let idx = 0;
+  while (idx < svgMarkup.length) {
+    const start = svgMarkup.indexOf('var(', idx);
+    if (start === -1) {
+      out += svgMarkup.slice(idx);
+      break;
+    }
+    out += svgMarkup.slice(idx, start);
+    let depth = 1;
+    let cursor = start + 4;
+    while (cursor < svgMarkup.length && depth > 0) {
+      const ch = svgMarkup[cursor];
+      if (ch === '(') depth += 1;
+      else if (ch === ')') depth -= 1;
+      cursor += 1;
+    }
+    if (depth !== 0) {
+      out += svgMarkup.slice(start);
+      break;
+    }
+    const expr = svgMarkup.slice(start, cursor);
+    out += resolveCanvasColor(expr, referenceEl);
+    idx = cursor;
+  }
+  return out;
+}
+
+function parseViewBoxSize(svg: SVGSVGElement): { width: number; height: number } {
+  const vb = svg.getAttribute('viewBox')?.trim().split(/[\s,]+/);
+  if (vb && vb.length === 4) {
+    const w = Number.parseFloat(vb[2] ?? '');
+    const h = Number.parseFloat(vb[3] ?? '');
+    if (Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) {
+      return { width: w, height: h };
+    }
+  }
+  return { width: 0, height: 0 };
+}
+
+function measureSvgSize(svg: SVGSVGElement): { width: number; height: number } {
+  const rect = typeof svg.getBoundingClientRect === 'function' ? svg.getBoundingClientRect() : null;
+  if (rect && rect.width > 0 && rect.height > 0) {
+    return { width: rect.width, height: rect.height };
+  }
+  const attrW = Number.parseFloat(svg.getAttribute('width') ?? '');
+  const attrH = Number.parseFloat(svg.getAttribute('height') ?? '');
+  if (Number.isFinite(attrW) && Number.isFinite(attrH) && attrW > 0 && attrH > 0) {
+    return { width: attrW, height: attrH };
+  }
+  return parseViewBoxSize(svg);
 }
 
 /**
- * 将 SVG 元素序列化为独立 SVG 文档并在浏览器环境中触发下载。
+ * 在容器内定位真正的图表 `<svg>` 元素，自动跳过工具栏图标等小尺寸装饰 SVG。
+ */
+export function findChartSvg(target: HTMLElement | SVGSVGElement | null): SVGSVGElement | null {
+  if (!target) return null;
+  if (typeof SVGSVGElement !== 'undefined' && target instanceof SVGSVGElement) {
+    return target;
+  }
+  const svgs = Array.from(target.querySelectorAll('svg'));
+  let best: SVGSVGElement | null = null;
+  let bestScore = -1;
+  for (const svg of svgs) {
+    if (!svg.hasAttribute('data-chart-svg')) {
+      if (svg.getAttribute('aria-hidden') === 'true') continue;
+      if (/\blucide\b/.test(svg.getAttribute('class') ?? '')) continue;
+      if (svg.closest('[data-chart-export-toolbar], [data-chart-legend] button, [data-chart-zoom-controls]')) continue;
+      const { width, height } = measureSvgSize(svg);
+      if (width > 0 && height > 0 && width <= 32 && height <= 32) continue;
+    }
+    const { width, height } = measureSvgSize(svg);
+    const area = width > 0 && height > 0 ? width * height : 1;
+    const bonus = svg.hasAttribute('data-chart-svg') ? 1e9 : svg.getAttribute('role') === 'img' ? 1e5 : 0;
+    const score = bonus + area;
+    if (score > bestScore) {
+      bestScore = score;
+      best = svg;
+    }
+  }
+  return best;
+}
+
+/**
+ * 将 SVG 元素或 SVG 字符串序列化为独立 SVG 文档并在浏览器环境中触发下载。
  */
 export function exportChartAsSVG(
-  svgElement: SVGSVGElement | null,
+  svgElement: SVGSVGElement | string | null,
   filename = 'chart.svg',
 ): string {
   if (!svgElement) return '';
-  let markup = typeof XMLSerializer !== 'undefined'
-    ? new XMLSerializer().serializeToString(svgElement)
-    : (svgElement.outerHTML ?? '');
+  let markup = typeof svgElement === 'string'
+    ? svgElement
+    : typeof XMLSerializer !== 'undefined'
+      ? new XMLSerializer().serializeToString(svgElement)
+      : (svgElement.outerHTML ?? '');
   if (!markup) return '';
   if (!markup.includes('xmlns="http://www.w3.org/2000/svg"')) {
     markup = markup.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
   }
-  const resolved = resolveSvgCssVariables(markup, svgElement);
+  const refEl = typeof svgElement === 'string' ? null : svgElement;
+  const resolved = resolveSvgCssVariables(markup, refEl);
 
   if (
     typeof document !== 'undefined'
@@ -91,7 +178,7 @@ export function exportChartAsSVG(
 }
 
 /**
- * 将图表容器中的 Canvas 与 SVG 合成渲染为 PNG 并在浏览器环境中触发下载。
+ * 将图表容器中的 Canvas 与 SVG 合成渲染为高分屏 PNG 并在浏览器环境中触发下载。
  */
 export async function exportChartAsPNG(
   target: HTMLElement | SVGSVGElement | null,
@@ -99,31 +186,35 @@ export async function exportChartAsPNG(
   backgroundColor = 'var(--card)',
 ): Promise<string | null> {
   if (!target || typeof document === 'undefined') return null;
-  const svgEl =
-    typeof SVGSVGElement !== 'undefined' && target instanceof SVGSVGElement
-      ? target
-      : (target.querySelector('svg') as SVGSVGElement | null);
+  const svgEl = findChartSvg(target);
   const canvasSource =
     typeof SVGSVGElement !== 'undefined' && target instanceof SVGSVGElement
       ? null
       : (target.querySelector('canvas') as HTMLCanvasElement | null);
 
+  if (!svgEl && !canvasSource) return null;
+
   const rect = target.getBoundingClientRect?.();
+  const svgSize = svgEl ? measureSvgSize(svgEl) : { width: 0, height: 0 };
   const width = Math.max(
     1,
-    Math.round(rect?.width || Number(svgEl?.getAttribute('width')) || canvasSource?.width || 480),
+    Math.round(rect?.width || svgSize.width || canvasSource?.width || 480),
   );
   const height = Math.max(
     1,
-    Math.round(rect?.height || Number(svgEl?.getAttribute('height')) || canvasSource?.height || 260),
+    Math.round(rect?.height || svgSize.height || canvasSource?.height || 260),
   );
 
+  const dpr = 2;
   const offscreen = document.createElement('canvas');
-  offscreen.width = width;
-  offscreen.height = height;
+  offscreen.width = width * dpr;
+  offscreen.height = height * dpr;
   const ctx = offscreen.getContext?.('2d');
   if (!ctx) return null;
 
+  if (typeof ctx.scale === 'function') {
+    ctx.scale(dpr, dpr);
+  }
   ctx.fillStyle = resolveCanvasColor(backgroundColor, target, 'rgb(255, 255, 255)');
   ctx.fillRect(0, 0, width, height);
 
@@ -136,27 +227,40 @@ export async function exportChartAsPNG(
   }
 
   if (svgEl && typeof Image !== 'undefined') {
-    const svgText = resolveSvgCssVariables(
-      svgEl.outerHTML.includes('xmlns=')
-        ? svgEl.outerHTML
-        : svgEl.outerHTML.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'),
-      svgEl,
-    );
+    let rawSvg = typeof XMLSerializer !== 'undefined'
+      ? new XMLSerializer().serializeToString(svgEl)
+      : (svgEl.outerHTML ?? '');
+    if (!rawSvg.includes('xmlns="http://www.w3.org/2000/svg"')) {
+      rawSvg = rawSvg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+    }
+    const svgText = resolveSvgCssVariables(rawSvg, svgEl);
     const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgText)}`;
+    const isHappyDom = typeof navigator !== 'undefined' && /HappyDOM/i.test(navigator.userAgent ?? '');
+    const timeoutMs = isHappyDom ? 60 : 2000;
     await new Promise<void>((resolve) => {
+      let settled = false;
       const img = new Image();
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        resolve();
+      }, timeoutMs);
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve();
+      };
       img.onload = () => {
         try {
           ctx.drawImage(img, 0, 0, width, height);
         } catch {
           // 忽略画布绘制错误
         }
-        resolve();
+        done();
       };
-      img.onerror = () => resolve();
+      img.onerror = done;
       img.src = svgDataUrl;
-      // happy-dom 中 data URL 图像可能不会触发 onload，设置极短兜底避免挂起
-      setTimeout(resolve, 60);
     });
   }
 

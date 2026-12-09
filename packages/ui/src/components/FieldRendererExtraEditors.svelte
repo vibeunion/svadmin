@@ -38,6 +38,7 @@
     onUploadStateChange,
     fileReferenceMode = false,
     fileScopeKey,
+    placeholder,
   }: {
     field: FieldDefinition;
     value: unknown;
@@ -53,11 +54,13 @@
     onUploadStateChange?: (state: { busy: boolean; unresolved: boolean }) => void;
     fileReferenceMode?: boolean;
     fileScopeKey?: string | number | object;
+    placeholder?: string | undefined;
   } = $props();
 
   const strVal = $derived(typeof value === 'string' ? value : value == null ? '' : String(value));
   const imagesVal = $derived(Array.isArray(value) ? (value as string[]) : []);
   const fieldPlaceholder = $derived.by(() => {
+    if (typeof placeholder === 'string' && placeholder) return placeholder;
     const raw = Reflect.get(field, 'placeholder');
     return typeof raw === 'string' && raw ? raw : undefined;
   });

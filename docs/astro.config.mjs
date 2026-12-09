@@ -78,6 +78,9 @@ export default defineConfig({
             { slug: 'guides/comparison' },
             { slug: 'guides/playground' },
             { slug: 'guides/ecosystem-coverage' },
+            { slug: 'guides/cli-reference' },
+            { slug: 'guides/devtools' },
+            { slug: 'guides/i18n-rtl' },
             { slug: 'guides/swizzle' },
             { slug: 'guides/lite' },
             { slug: 'guides/accessibility' },
@@ -130,6 +133,7 @@ export default defineConfig({
             { slug: 'hooks/auth' },
             { slug: 'hooks/form-table' },
             { slug: 'hooks/browser' },
+            { slug: 'hooks/runtime' },
           ],
         },
         {

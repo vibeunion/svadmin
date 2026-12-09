@@ -1,27 +1,28 @@
 <script module lang="ts">
-  export interface LayoutAIAssistantProps {
-    docked: boolean;
-    scope: string;
-    ownerScope: string;
-  }
+/* eslint-disable no-import-assign */
+  export type {
+    LayoutAIAssistantProps,
+    LayoutBgImgItem,
+    LayoutProps,
+    LayoutWaterMarkProps,
+  } from './layout-nav-helpers.svelte.js';
 </script>
 
 <script lang="ts">
   import { definedOptions } from '@svadmin/core/options';
 
 /* eslint-disable svelte/no-useless-children-snippet */
-  import { setContext, type Snippet } from 'svelte';
+  import { setContext, untrack } from 'svelte';
   import { fade } from 'svelte/transition';
+  import { QueryClient, setQueryClientContext, useQueryClient } from '@tanstack/svelte-query';
   import Sidebar from './Sidebar.svelte';
-  import Header, { type LayoutAvatarProps } from './Header.svelte';
+  import Header from './Header.svelte';
   import LayoutKeepAliveViewport, { type PageTransitionPreset } from './LayoutKeepAliveViewport.svelte';
-  import * as DropdownMenu from './ui/dropdown-menu/index.js';
-  import OverflowList from './OverflowList.svelte';
-  import Watermark from './Watermark.svelte';
+  import LayoutTopNav from './LayoutTopNav.svelte';
   import { DEV } from 'esm-env';
   import { useTranslation } from '@svadmin/core/i18n';
 
-  import { captureAdminContext, type AppListItem, type Identity, type MenuItem } from '@svadmin/core';
+  import { captureAdminContext, type Identity } from '@svadmin/core';
   import { getPath } from '../router-state.svelte.js';
   import { Skeleton } from './ui/skeleton/index.js';
   import { Menu } from '@lucide/svelte';
@@ -29,9 +30,7 @@
   import { Button } from './ui/button/index.js';
   import { cn } from '../utils.js';
   import { attachOverflowTooltips } from '../overflow-tooltip.js';
-  import { uiPreferences } from '../ui-preferences.svelte.js';
-  import AppFooter from './AppFooter.svelte';
-  import type { CommandPaletteCustomItem, CommandPaletteRouteItem } from './CommandPalette.svelte';
+  import { getUiPreferencesScope, uiPreferences } from '../ui-preferences.svelte.js';
   import {
     deriveResourceMenuItems,
     hasActiveMenuDescendant,
@@ -39,11 +38,22 @@
     resolveActiveParentKeys,
     resolveFirstMenuHref,
   } from './admin-route-helpers.js';
+  import { createOnceModuleLoader } from './admin-app-helpers.js';
+  import {
+    formatBgImgLength,
+    isHorizontalScrollableTarget,
+    ownsLayoutEvent,
+    provideShellVisibility,
+    type LayoutProps,
+  } from './layout-nav-helpers.svelte.js';
   import type { NotificationItem } from './NotificationCenter.svelte';
   import { useOptionalNotificationInbox } from './notification-inbox.svelte.js';
 
   const i18n = useTranslation();
+  const prefs = getUiPreferencesScope() ?? uiPreferences;
   setContext('svadmin-layout-main', true);
+  try { useQueryClient(); } catch { setQueryClientContext(new QueryClient()); }
+  const shellVisibility = provideShellVisibility();
 
   $effect(() => {
     if (typeof document === 'undefined') return;
@@ -56,97 +66,25 @@
   let mobileMenuOpen = $state(false);
 
   // 非首屏调试与弹层面板采用动态分包：生产构建下 DEV 为 false，可彻底移除 DevTools/devframe 代码。
-  function onceLoader<T>(load: () => Promise<T>): () => Promise<T> {
-    let cached: Promise<T> | null = null;
-    return () => (cached ??= load());
-  }
-  const loadDevTools = onceLoader(() => import('./DevTools.svelte'));
+  const loadDevTools = createOnceModuleLoader(() => import('./DevTools.svelte'));
   const getDevToolsModule = () => (DEV ? loadDevTools() : null);
-  const getCommandPaletteModule = onceLoader(() => import('./CommandPalette.svelte'));
-  const getKeyboardShortcutsModule = onceLoader(() => import('./KeyboardShortcuts.svelte'));
+  const getCommandPaletteModule = createOnceModuleLoader(() => import('./CommandPalette.svelte'));
+  const getKeyboardShortcutsModule = createOnceModuleLoader(() => import('./KeyboardShortcuts.svelte'));
   let notificationDrawerLoaded = $state(false);
-  const getNotificationDrawerModule = onceLoader(() => import('./NotificationDrawer.svelte'));
-  const getSplitRailModule = onceLoader(() => import('./SplitNavigationRail.svelte'));
-  const getLayoutTabBarModule = onceLoader(() => import('./LayoutTabBar.svelte'));
-  const getSheetModule = onceLoader(() => import('./ui/sheet/index.js'));
+  const getNotificationDrawerModule = createOnceModuleLoader(() => import('./NotificationDrawer.svelte'));
+  const getSplitRailModule = createOnceModuleLoader(() => import('./SplitNavigationRail.svelte'));
+  const getLayoutTabBarModule = createOnceModuleLoader(() => import('./LayoutTabBar.svelte'));
+  const getSheetModule = createOnceModuleLoader(() => import('./ui/sheet/index.js'));
+  const getWatermarkModule = createOnceModuleLoader(() => import('./Watermark.svelte'));
+  const getAppFooterModule = createOnceModuleLoader(() => import('./AppFooter.svelte'));
+  const getOverflowListModule = createOnceModuleLoader(() => import('./OverflowList.svelte'));
+  const getThemeSettingsDrawerModule = createOnceModuleLoader(() => import('./ThemeSettingsDrawer.svelte'));
   let mobileDrawerLoaded = $state(false);
   $effect(() => {
     if (mobileMenuOpen && !mobileDrawerLoaded) {
       mobileDrawerLoaded = true;
     }
   });
-
-  export interface LayoutWaterMarkProps {
-    content?: string | string[] | undefined;
-    opacity?: number | undefined;
-    gap?: [number, number] | undefined;
-    rotate?: number | undefined;
-    fontSize?: number | undefined;
-    fontColor?: string | undefined;
-    image?: string | undefined;
-  }
-
-  export interface LayoutProps {
-    children: Snippet;
-    title?: string;
-    menu?: MenuItem[];
-    siteUrl?: string;
-    routeMode?: 'hash' | 'path' | 'auto';
-    aiAssistant?: Snippet<[LayoutAIAssistantProps]>;
-    notifications?: NotificationItem[];
-    notificationUnreadCount?: number;
-    notificationHasMore?: boolean;
-    notificationLoadingMore?: boolean;
-    onnotificationloadmore?: () => void | Promise<void>;
-    onnotificationread?: (item: NotificationItem) => void | Promise<void>;
-    onnotificationreadall?: () => void | Promise<void>;
-    onnotificationopen?: (item: NotificationItem) => void | Promise<void>;
-    appList?: readonly AppListItem[];
-    appListTitle?: string;
-    pageRoutes?: readonly CommandPaletteRouteItem[];
-    commandItems?: CommandPaletteCustomItem[];
-    showFullscreen?: boolean;
-    showBreadcrumbs?: boolean;
-    showThemeSettings?: boolean;
-    showLock?: boolean;
-    onlock?: () => void;
-    showTabs?: boolean;
-    keepAlive?: boolean;
-    maxKeepAliveTabs?: number;
-    maxTopNavItems?: number;
-    splitMenus?: boolean;
-    maximized?: boolean;
-    pageTransitionPreset?: PageTransitionPreset;
-    beforeTabClose?: (paths: string[]) => boolean | Promise<boolean>;
-    tabStorageKey?: string;
-    tabStorage?: 'session' | 'local';
-    renderRoute?: Snippet<[string]>;
-    menuLoading?: boolean;
-    onTabRefresh?: (path: string) => void;
-    footer?: Snippet | boolean;
-    watermark?: string | boolean;
-    waterMarkProps?: LayoutWaterMarkProps;
-    searchableSidebar?: boolean;
-    siderMenuType?: 'sub' | 'group';
-    flatMenu?: boolean;
-    layout?: boolean;
-    activePath?: string;
-    authRechecking?: boolean;
-    authRecheckingLabel?: string;
-    collapsedButtonRender?: Snippet<[{ collapsed: boolean; toggle: () => void }]> | false;
-    menuHeader?: Snippet<[{ collapsed: boolean }]>;
-    menuFooter?: Snippet<[{ collapsed: boolean }]>;
-    menuExtraRender?: Snippet<[{ collapsed: boolean }]>;
-    headerTitleRender?: Snippet<[{ title: string }]> | string;
-    headerContentRender?: Snippet;
-    avatarProps?: LayoutAvatarProps;
-    breadcrumbRender?: Snippet<[{ path: string }]> | false;
-    pageTitleRender?: Snippet<[{ title: string; path: string }]> | false;
-    headerActions?: Snippet;
-    actionsRender?: Snippet;
-    rightContentRender?: Snippet;
-    class?: string;
-  }
 
   let {
     children,
@@ -165,24 +103,46 @@
     searchableSidebar, siderMenuType = 'sub', flatMenu = false, layout = true, activePath,
     authRechecking = false, authRecheckingLabel, collapsedButtonRender, menuHeader, menuFooter,
     menuExtraRender, headerTitleRender, headerContentRender, avatarProps, breadcrumbRender,
-    pageTitleRender, headerActions, actionsRender, rightContentRender, class: className = '',
+    pageTitleRender, headerActions, actionsRender, rightContentRender,
+    menuDataRender, menuItemRender, subMenuItemRender, bgLayoutImgList,
+    showHeader = true, showMenu = true, fixedHeader, fixSiderbar, siderWidth,
+    showSearch = true, showThemeToggle = true, headerRender,
+    collapsed: collapsedProp, defaultCollapsed = false, onCollapse,
+    navigation: navigationProp, navTheme, contentWidth: contentWidthProp,
+    flushHeader = false, persistTabs, canOpenTab, activeTabPath,
+    showSettingsTrigger = false, showSidebarFooterControls = false,
+    onUserClick, class: className = '',
   }: LayoutProps = $props();
   const resolvedViewportPath = $derived(activePath ?? getPath());
-  const effectiveSearchableSidebar = $derived(searchableSidebar ?? uiPreferences.searchableSidebar);
+  let lastObservedRoutePath = untrack(() => activePath ?? getPath());
+  $effect(() => {
+    const nextPath = resolvedViewportPath;
+    if (nextPath !== lastObservedRoutePath) {
+      lastObservedRoutePath = nextPath;
+      if (mobileMenuOpen) mobileMenuOpen = false;
+    }
+  });
+  const effectiveSearchableSidebar = $derived(searchableSidebar ?? prefs.searchableSidebar);
   const layoutId = $props.id();
   const layoutScope = `svadmin-layout-${layoutId}`;
   const mainContentId = `${layoutScope}-main`;
   const chatScope = `${layoutScope}-chat`;
   const adminContext = captureAdminContext();
-  const navigation = $derived(splitMenus && uiPreferences.navigation === 'side' ? 'mix' : uiPreferences.navigation);
-  const isSplit = $derived(navigation === 'split');
-  const isRootSwitchedMode = $derived(navigation === 'mix' || isSplit);
-  const showSidebar = $derived(!maximized && navigation !== 'top');
-  const showTopNavigation = $derived(!maximized && (navigation === 'top' || navigation === 'mix'));
+  const baseNavigation = $derived(navigationProp ?? prefs.navigation);
+  const navigation = $derived(splitMenus && baseNavigation === 'side' ? 'mix' : baseNavigation);
+  const effectiveNavigationTheme = $derived(navTheme ?? prefs.navigationTheme);
+  const effectiveContentWidth = $derived(contentWidthProp ?? prefs.contentWidth);
+  const effectiveShowHeader = $derived(!maximized && showHeader && shellVisibility.showHeader);
+  const effectiveShowMenu = $derived(!maximized && showMenu && shellVisibility.showMenu);
+  const isSplit = $derived(effectiveShowMenu && navigation === 'split');
+  const isRootSwitchedMode = $derived(navigation === 'mix' || navigation === 'split');
+  const showSidebar = $derived(effectiveShowMenu && navigation !== 'top');
+  const showTopNavigation = $derived(effectiveShowMenu && (navigation === 'top' || navigation === 'mix'));
 
   // 未提供自定义 menu 时，从已注册资源自动派生导航模型以支撑 top / mix / split 模式。
   const derivedResourceMenu = $derived(deriveResourceMenuItems(adminContext.resources, i18n.t('common.home')));
-  const rawResolvedMenuSource = $derived(menu && menu.length > 0 ? menu : derivedResourceMenu);
+  const baseMenuSource = $derived(menu !== undefined ? menu : derivedResourceMenu);
+  const rawResolvedMenuSource = $derived(menuDataRender ? menuDataRender([...baseMenuSource]) : baseMenuSource);
   const resolvedMenuSource = $derived(flatMenu ? promoteFlatMenuItems(rawResolvedMenuSource) : rawResolvedMenuSource);
   const topLevelMenu = $derived(resolvedMenuSource.filter((item) => !item.meta?.hidden));
   const activeParentKeys = $derived(resolveActiveParentKeys(rawResolvedMenuSource, resolvedViewportPath));
@@ -193,7 +153,7 @@
   // mix / split 模式下当前激活的一级根菜单项
   const activeMixRoot = $derived.by(() => {
     if (!isRootSwitchedMode) return null;
-    const currentPath = getPath();
+    const currentPath = resolvedViewportPath;
     // URL 是深链接、后退和外部导航的事实来源。
     for (const item of topLevelMenu) {
       if (hasActiveMenuDescendant(item, currentPath, activeParentKeys)) {
@@ -215,7 +175,7 @@
       }
       return [activeMixRoot];
     }
-    return menu ? (flatMenu ? promoteFlatMenuItems(menu) : menu) : undefined;
+    return menu !== undefined || menuDataRender ? resolvedMenuSource : undefined;
   });
 
   const auth = $derived(adminContext.authProvider);
@@ -224,8 +184,8 @@
   const taskProvider = $derived(adminContext.taskProvider ?? undefined);
   const TaskQueueComponent = getComponentRegistry()?.TaskQueueDrawer;
 
-  const tabsEnabled = $derived(showTabs ?? uiPreferences.showTabs);
-  const footerEnabled = $derived(footer !== false && uiPreferences.showFooter);
+  const tabsEnabled = $derived(showTabs ?? prefs.showTabs);
+  const footerEnabled = $derived(footer !== false && prefs.showFooter);
   let tabRefreshEpoch = $state<Record<string, number>>({});
   let openTabPaths = $state<string[]>(['/']);
 
@@ -234,13 +194,16 @@
     return adminContext.routerProvider ? adminContext.formatLink(targetHref) : (targetHref.startsWith('/') ? `#${targetHref}` : targetHref);
   }
 
-  const unfixedLayout = $derived(!uiPreferences.fixedHeader || !uiPreferences.fixSiderbar);
+  const effectiveFixedHeader = $derived(fixedHeader ?? prefs.fixedHeader);
+  const effectiveFixSiderbar = $derived(fixSiderbar ?? prefs.fixSiderbar);
+  const effectiveMenuWidth = $derived(siderWidth ?? prefs.menuWidth);
+  const unfixedLayout = $derived(!effectiveFixedHeader || !effectiveFixSiderbar);
   const effectiveWatermarkText = $derived(
     waterMarkProps?.content !== undefined
       ? waterMarkProps.content
       : typeof watermark === 'string'
         ? watermark
-        : (watermark ?? uiPreferences.showWatermark)
+        : (watermark ?? prefs.showWatermark)
           ? (identity?.name ?? title)
           : '',
   );
@@ -283,11 +246,23 @@
     identity,
     title,
     siderMenuType,
-    ...definedOptions({ menu: effectiveSidebarMenu, rawMenu: menu, menuHeader, menuFooter, menuExtraRender, collapsedButtonRender }),
+    ...definedOptions({
+      menu: effectiveSidebarMenu,
+      rawMenu: rawResolvedMenuSource,
+      menuHeader,
+      menuFooter,
+      menuExtraRender,
+      collapsedButtonRender,
+      menuItemRender,
+      subMenuItemRender,
+      menuWidth: siderWidth,
+      onUserClick,
+    }),
     routeMode,
     searchable: effectiveSearchableSidebar,
-    accordion: uiPreferences.sidebarAccordion,
+    accordion: prefs.sidebarAccordion,
     loading: menuLoading,
+    showSidebarFooterControls,
     onLogout: handleLogout,
   });
 
@@ -302,16 +277,24 @@
     }));
   }
 
-  let collapsed = $state(false);
+  let internalCollapsed = $state(untrack(() => defaultCollapsed));
+  const collapsed = $derived(collapsedProp !== undefined ? collapsedProp : internalCollapsed);
+  function handleSidebarCollapseToggle() {
+    const next = !collapsed;
+    if (collapsedProp === undefined) {
+      internalCollapsed = next;
+    }
+    onCollapse?.(next);
+  }
   const sharedInbox = useOptionalNotificationInbox();
   $effect(() => {
     if (sharedInbox?.drawerOpen) notificationDrawerLoaded = true;
   });
   const effectivePageTransitionPreset = $derived<PageTransitionPreset>(
-    pageTransitionPreset ?? uiPreferences.pageTransitionPreset,
+    pageTransitionPreset ?? prefs.pageTransitionPreset,
   );
   const layoutSidebarWidth = $derived(
-    !showSidebar ? '0px' : collapsed ? '70px' : uiPreferences.menuWidth !== 240 ? `${uiPreferences.menuWidth}px` : '252px',
+    !showSidebar ? '0px' : collapsed ? '70px' : `${effectiveMenuWidth}px`,
   );
 
   // Swipe gesture for mobile menu
@@ -319,26 +302,8 @@
   let touchEndX = $state(0);
   let touchIgnored = $state(false);
 
-  function isHorizontalScrollableTarget(target: EventTarget | null): boolean {
-    if (!(target instanceof Element)) return false;
-    return Boolean(
-      target.closest(
-        '[data-slot="table-container"], [data-slot="data-table-shell-viewport"], .svadmin-table-container, .svadmin-scroll-area-horizontal, .svadmin-grouped-table, .svadmin-top-navigation, [role="tablist"], input, textarea, select, [data-slot="slider"]'
-      )
-    );
-  }
-
-  function ownsLayoutEvent(event: Event): boolean {
-    const target = event.target instanceof Element ? event.target : document.activeElement;
-    const owner = target
-      ?.closest<HTMLElement>('[data-svadmin-layout-scope]')
-      ?.dataset['svadminLayoutScope'];
-    if (owner) return owner === layoutScope;
-    return document.querySelectorAll('[data-svadmin-layout-scope]').length === 1;
-  }
-
   function handleGlobalKeydown(e: KeyboardEvent) {
-    if (!ownsLayoutEvent(e)) return;
+    if (!ownsLayoutEvent(e, layoutScope)) return;
     if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'k' || e.code === 'KeyK')) {
       e.preventDefault();
       commandOpen = true;
@@ -351,7 +316,7 @@
   }
 
   function handleTouchStart(e: TouchEvent) {
-    if (!showSidebar || !ownsLayoutEvent(e)) return;
+    if (!showSidebar || !ownsLayoutEvent(e, layoutScope)) return;
     touchIgnored = isHorizontalScrollableTarget(e.target);
     if (touchIgnored) return;
     const touch = e.touches.item(0);
@@ -362,7 +327,7 @@
   }
 
   function handleTouchMove(e: TouchEvent) {
-    if (!showSidebar || touchIgnored || !ownsLayoutEvent(e)) return;
+    if (!showSidebar || touchIgnored || !ownsLayoutEvent(e, layoutScope)) return;
     const touch = e.touches.item(0);
     if (e.touches.length === 1 && touch) {
       touchEndX = touch.clientX;
@@ -370,12 +335,10 @@
   }
 
   function handleTouchEnd(e: TouchEvent) {
-    if (!showSidebar || touchIgnored || !ownsLayoutEvent(e)) {
+    if (!showSidebar || touchIgnored || !ownsLayoutEvent(e, layoutScope)) {
       touchIgnored = false;
       return;
     }
-    // Only trigger swipe-to-open if starting near the left edge (e.g., within 30px)
-    // and swiping right by at least 50px
     if (touchStartX < 30 && touchEndX - touchStartX > 50) {
       mobileMenuOpen = true;
     }
@@ -388,11 +351,13 @@
       <LayoutKeepAliveViewport
         id={mainContentId}
         {keepAlive}
+        {unfixedLayout}
+        {flushHeader}
         activePath={resolvedViewportPath}
         {...(tabsEnabled ? { activePaths: openTabPaths } : {})}
         refreshEpochs={tabRefreshEpoch}
         maxCached={maxKeepAliveTabs}
-        pageTransition={uiPreferences.pageTransition && uiPreferences.motion !== 'reduced'}
+        pageTransition={prefs.pageTransition && prefs.motion !== 'reduced'}
         pageTransitionPreset={effectivePageTransitionPreset}
         {renderRoute}
       >
@@ -409,9 +374,15 @@
     </div>
   {/snippet}
   {#if hasWatermark}
-    <Watermark {...definedOptions({ ...(waterMarkProps ?? {}), content: effectiveWatermarkText })} class="flex-1 flex flex-col min-h-0 min-w-0">
-      {@render mainViewport()}
-    </Watermark>
+    {#await getWatermarkModule()}
+      <div class="relative flex-1 flex flex-col min-h-0 min-w-0" data-svadmin-watermark="pending">
+        {@render mainViewport()}
+      </div>
+    {:then watermarkModule}
+      <watermarkModule.default {...definedOptions({ ...(waterMarkProps ?? {}), content: effectiveWatermarkText })} class="flex-1 flex flex-col min-h-0 min-w-0">
+        {@render mainViewport()}
+      </watermarkModule.default>
+    {/await}
   {:else}
     {@render mainViewport()}
   {/if}
@@ -428,11 +399,12 @@
     data-svadmin-layout-scope={layoutScope}
     data-svadmin-layout
     data-svadmin-layout-state="loading"
+    data-svadmin-navigation-theme={effectiveNavigationTheme}
     aria-busy="true"
     class={cn('flex h-screen', className)}
     in:fade={{ duration: 150 }}
   >
-    <div class="svadmin-layout__desktop-sidebar w-[252px] bg-sidebar/80 p-4 space-y-4">
+    <div class="svadmin-layout__desktop-sidebar bg-sidebar/80 p-4 space-y-4" style:width="{effectiveMenuWidth}px">
       <Skeleton class="h-8 w-32" />
       <div class="space-y-2 mt-6">
         {#each Array(5) as _, _i (_i)}
@@ -466,26 +438,57 @@
     data-svadmin-layout
     data-svadmin-layout-mode="bare"
     data-svadmin-layout-state="ready"
+    data-svadmin-navigation-theme={effectiveNavigationTheme}
     class={cn('relative flex min-h-screen flex-col bg-background', className)}
     in:fade={{ duration: 150 }}
   >
     {@render viewportRegion()}
   </div>
+  {#if DEV}
+    {#await getDevToolsModule()}
+      <span class="hidden" aria-hidden="true"></span>
+    {:then devToolsModule}
+      {#if devToolsModule}
+        <devToolsModule.default />
+      {/if}
+    {/await}
+  {/if}
 {:else}
   <div
     data-svadmin-layout-scope={layoutScope}
     data-svadmin-layout
     data-svadmin-layout-state="ready"
     data-svadmin-navigation={navigation}
-    data-svadmin-content-width={uiPreferences.contentWidth}
-    data-svadmin-fixed-header={uiPreferences.fixedHeader ? 'true' : 'false'}
-    data-svadmin-fix-siderbar={uiPreferences.fixSiderbar ? 'true' : 'false'}
+    data-svadmin-navigation-theme={effectiveNavigationTheme}
+    data-svadmin-content-width={effectiveContentWidth}
+    data-svadmin-fixed-header={effectiveFixedHeader ? 'true' : 'false'}
+    data-svadmin-fix-siderbar={effectiveFixSiderbar ? 'true' : 'false'}
     data-svadmin-layout-maximized={maximized ? 'true' : undefined}
     style:--svadmin-sidebar-width={layoutSidebarWidth}
+    style:--svadmin-custom-menu-width="{effectiveMenuWidth}px"
     aria-busy="false"
-    class={cn('flex bg-background', unfixedLayout ? 'min-h-screen' : 'h-screen', className)}
+    class={cn('relative flex bg-background', unfixedLayout ? 'min-h-screen' : 'h-screen', className)}
     in:fade={{ duration: 200, delay: 50 }}
   >
+    {#if bgLayoutImgList && bgLayoutImgList.length > 0}
+      <div class="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none" aria-hidden="true" data-svadmin-bg-layout-imgs>
+        {#each bgLayoutImgList as bgImg, idx (bgImg.src + idx)}
+          <img
+            src={bgImg.src}
+            alt=""
+            loading="lazy"
+            class="absolute"
+            style:left={formatBgImgLength(bgImg.left)}
+            style:right={formatBgImgLength(bgImg.right)}
+            style:top={formatBgImgLength(bgImg.top)}
+            style:bottom={formatBgImgLength(bgImg.bottom)}
+            style:width={formatBgImgLength(bgImg.width)}
+            style:height={formatBgImgLength(bgImg.height)}
+            style:opacity={bgImg.opacity}
+          />
+        {/each}
+      </div>
+    {/if}
     <button
       type="button"
       data-svadmin-skip-link={mainContentId}
@@ -515,7 +518,7 @@
     <!-- Desktop sidebar -->
     {#if showSidebar}
       <div class="svadmin-layout__desktop-sidebar">
-        <Sidebar {collapsed} {...sidebarProps} onToggle={() => collapsed = !collapsed} />
+        <Sidebar {collapsed} {...sidebarProps} onToggle={handleSidebarCollapseToggle} />
       </div>
     {/if}
 
@@ -538,8 +541,9 @@
     {/if}
 
     <div
+      data-svadmin-content-expanded={showSidebar && !collapsed ? 'true' : undefined}
       class={cn(
-        'flex-1 flex flex-col transition-all duration-300',
+        'relative z-[1] flex-1 flex flex-col transition-all duration-300',
         unfixedLayout ? 'min-w-0' : 'overflow-hidden',
       )}
       class:svadmin-sidebar-content-expanded={showSidebar && !collapsed}
@@ -548,23 +552,50 @@
       class:sidebar-content-collapsed={showSidebar && collapsed}
       class:svadmin-sidebar-split-offset={isSplit}
     >
+      {#snippet topNavBlock(inline: boolean)}
+        <LayoutTopNav
+          items={topLevelMenu}
+          {navigation}
+          {title}
+          {inline}
+          {activeMixRoot}
+          {activeParentKeys}
+          {...definedOptions({ maxTopNavItems, menuItemRender, subMenuItemRender })}
+          {formatMenuHref}
+          onSelectRoot={(item) => { selectedRootKey = item.name; }}
+          loadOverflowList={getOverflowListModule}
+        />
+      {/snippet}
+      {#snippet inlineTopNav()}
+        {@render topNavBlock(true)}
+      {/snippet}
+
       <!-- Header with mobile hamburger -->
-      {#if !maximized}
+      {#if effectiveShowHeader && headerRender !== false}
+      {#if typeof headerRender === 'function'}
+        {@render headerRender({ title, collapsed })}
+      {:else}
       <Header
         {title}
         {...definedOptions({
-          siteUrl, menu, onlock, headerTitleRender, headerContentRender, avatarProps, breadcrumbRender,
+          siteUrl,
+          menu: rawResolvedMenuSource,
+          onlock, headerTitleRender, headerContentRender, avatarProps, breadcrumbRender,
           appList, appListTitle,
           notificationItems: notifications, notificationUnreadCount,
           notificationHasMore, notificationLoadingMore, onnotificationloadmore,
           onnotificationread, onnotificationreadall, onnotificationopen,
+          topNavigation: showTopNavigation && navigation === 'top' ? inlineTopNav : undefined,
         })}
+        fixedHeader={effectiveFixedHeader}
+        showBrand={!showSidebar}
+        brandHref={formatMenuHref('/')}
         {showFullscreen}
-        showBreadcrumbs={showBreadcrumbs && uiPreferences.showBreadcrumbs}
+        showBreadcrumbs={showBreadcrumbs && prefs.showBreadcrumbs && !(showTopNavigation && navigation === 'top')}
         {showThemeSettings}
         {showLock}
-        showSearch={true}
-        showThemeToggle={true}
+        {showSearch}
+        {showThemeToggle}
         {identity}
         onLogout={handleLogout}
         onNavigate={(targetPath) => { void adminContext.navigate(targetPath); }}
@@ -596,84 +627,24 @@
         {/snippet}
       </Header>
       {/if}
+      {/if}
 
-      {#if showTopNavigation}
-        <nav class="svadmin-top-navigation" aria-label={title} data-svadmin-top-nav>
-          <OverflowList items={topLevelMenu} {...(maxTopNavItems !== undefined ? { maxVisible: maxTopNavItems } : {})} overflowLabel="•••">
-            {#snippet item(menuItem)}
-              {@const isMixActive = navigation === 'mix' && activeMixRoot?.name === menuItem.name}
-              {@const isPathActive = hasActiveMenuDescendant(menuItem, getPath(), activeParentKeys)}
-              {@const active = navigation === 'mix' ? isMixActive : isPathActive}
-              {@const targetHref = resolveFirstMenuHref(menuItem)}
-              {#if navigation === 'top' && menuItem.children && menuItem.children.length > 0}
-                <DropdownMenu.Root>
-                  <DropdownMenu.Trigger>
-                    {#snippet child({ props }: { props: Record<string, unknown> })}
-                      <button type="button" class="svadmin-top-navigation__item" class:is-active={active} {...props}>
-                        {menuItem.label ?? i18n.t(`menu.${menuItem.name}`)}
-                      </button>
-                    {/snippet}
-                  </DropdownMenu.Trigger>
-                  <DropdownMenu.Content align="start">
-                    {#each menuItem.children as childItem (childItem.name)}
-                      {#if childItem.children && childItem.children.length > 0}
-                        <DropdownMenu.Sub>
-                          <DropdownMenu.SubTrigger>
-                            {childItem.label ?? i18n.t(`menu.${childItem.name}`)}
-                          </DropdownMenu.SubTrigger>
-                          <DropdownMenu.SubContent>
-                            {#each childItem.children as grandChild (grandChild.name)}
-                              <DropdownMenu.Item onclick={() => {
-                                const h = resolveFirstMenuHref(grandChild);
-                                if (h) void adminContext.navigate(h);
-                              }}>
-                                {grandChild.label ?? i18n.t(`menu.${grandChild.name}`)}
-                              </DropdownMenu.Item>
-                            {/each}
-                          </DropdownMenu.SubContent>
-                        </DropdownMenu.Sub>
-                      {:else}
-                        <DropdownMenu.Item onclick={() => { if (childItem.href) void adminContext.navigate(childItem.href); }}>
-                          {childItem.label ?? i18n.t(`menu.${childItem.name}`)}
-                        </DropdownMenu.Item>
-                      {/if}
-                    {/each}
-                  </DropdownMenu.Content>
-                </DropdownMenu.Root>
-              {:else}
-                <a
-                  class="svadmin-top-navigation__item"
-                  class:is-active={active}
-                  href={formatMenuHref(targetHref)}
-                  onclick={(event) => {
-                    event.preventDefault();
-                    if (navigation === 'mix') {
-                      selectedRootKey = menuItem.name;
-                    }
-                    if (targetHref) {
-                      void adminContext.navigate(targetHref);
-                    }
-                  }}
-                >
-                  {menuItem.label ?? i18n.t(`menu.${menuItem.name}`)}
-                </a>
-              {/if}
-            {/snippet}
-          </OverflowList>
-        </nav>
+      {#if showTopNavigation && (navigation === 'mix' || !effectiveShowHeader)}
+        {@render topNavBlock(false)}
       {/if}
 
       {#if tabsEnabled || maximized}
         {#await getLayoutTabBarModule() then tabBarModule}
           <tabBarModule.default
-            currentPath={getPath()}
+            currentPath={activeTabPath ?? resolvedViewportPath}
             menu={topLevelMenu}
+            {pageRoutes}
             maxTabs={maxKeepAliveTabs}
             {maximized}
-            {...definedOptions({ tabStorageKey, tabStorage })}
+            {...definedOptions({ tabStorageKey, tabStorage, persistTabs, canOpenTab })}
             {...(beforeTabClose ? { beforeClose: beforeTabClose } : {})}
             onToggleMaximize={() => { maximized = !maximized; }}
-            onTabsChange={(paths) => { openTabPaths = paths; }}
+            onTabsChange={(paths, keepAlivePaths) => { openTabPaths = keepAlivePaths ?? paths; }}
             onrefresh={(tabPath) => {
               tabRefreshEpoch = { ...tabRefreshEpoch, [tabPath]: (tabRefreshEpoch[tabPath] ?? 0) + 1 };
               onTabRefresh?.(tabPath);
@@ -684,7 +655,7 @@
 
       {#if typeof pageTitleRender === 'function'}
         <div class="border-b border-border/60 bg-background px-4 py-3 md:px-7.5" data-svadmin-page-title>
-          {@render pageTitleRender({ title, path: getPath() })}
+          {@render pageTitleRender({ title, path: resolvedViewportPath })}
         </div>
       {/if}
 
@@ -695,7 +666,9 @@
           {#if typeof footer === 'function'}
             {@render footer()}
           {:else if footer === true}
-            <AppFooter copyright={`© ${new Date().getFullYear()} ${title}`} class="flex-1 border-0 bg-transparent p-0" />
+            {#await getAppFooterModule() then appFooterModule}
+              <appFooterModule.default copyright={`© ${new Date().getFullYear()} ${title}`} class="flex-1 border-0 bg-transparent p-0" />
+            {/await}
           {/if}
           {#if DEV}
             {#await getDevToolsModule() then devToolsModule}
@@ -706,18 +679,29 @@
           {/if}
           {@render aiAssistant?.({ docked: true, scope: chatScope, ownerScope: layoutScope })}
         </footer>
+      {:else if DEV}
+        {#await getDevToolsModule() then devToolsModule}
+          {#if devToolsModule}
+            <devToolsModule.default />
+          {/if}
+        {/await}
       {/if}
     </div>
   </div>
   {#await getCommandPaletteModule() then commandPaletteModule}
     <commandPaletteModule.default
       bind:open={commandOpen}
-      menu={menu ?? []}
+      menu={menu !== undefined || menuDataRender ? rawResolvedMenuSource : []}
       {pageRoutes}
       items={commandItems}
       {...definedOptions({ "onAskAI": aiAssistant ? handleAskAI : undefined })}
     />
   {/await}
+  {#if showSettingsTrigger}
+    {#await getThemeSettingsDrawerModule() then themeDrawerModule}
+      <themeDrawerModule.default showTrigger={false} showSettingsTrigger={true} />
+    {/await}
+  {/if}
   {#if shortcutsOpen || shortcutsLoaded}
     {#await getKeyboardShortcutsModule() then keyboardShortcutsModule}
       <keyboardShortcutsModule.default bind:open={shortcutsOpen} />
@@ -744,19 +728,28 @@
 <style>
   [data-svadmin-layout] { height: 100vh; height: 100dvh; }
   [data-svadmin-layout-footer] { padding-block-end: env(safe-area-inset-bottom, 0px); }
-  .svadmin-top-navigation {
-    display: flex; align-items: center; gap: var(--svadmin-space-1); min-width: 0;
-    padding: var(--svadmin-space-2) var(--svadmin-space-5); overflow-x: auto;
-    -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
-    border-block-end: 1px solid var(--border); background: var(--background);
+  @media (min-width: 768px) {
+    [data-svadmin-layout] :global([data-svadmin-sidebar][data-sidebar-expanded='true']) {
+      --svadmin-sidebar-width: var(--svadmin-custom-menu-width, 240px);
+      width: var(--svadmin-custom-menu-width, 240px);
+    }
+    [data-svadmin-layout][data-svadmin-fix-siderbar='true'] [data-svadmin-content-expanded='true'] {
+      margin-inline-start: var(--svadmin-custom-menu-width, 240px);
+      margin-left: var(--svadmin-custom-menu-width, 240px);
+    }
+    [data-svadmin-layout][data-svadmin-fix-siderbar='true'][data-svadmin-navigation='split'] [data-svadmin-content-expanded='true'] {
+      margin-inline-start: calc(var(--svadmin-custom-menu-width, 240px) + 4rem);
+      margin-left: calc(var(--svadmin-custom-menu-width, 240px) + 4rem);
+    }
+    :global([dir='rtl']) [data-svadmin-layout][data-svadmin-fix-siderbar='true'] [data-svadmin-content-expanded='true'] {
+      margin-left: 0;
+      margin-right: var(--svadmin-custom-menu-width, 240px);
+    }
+    :global([dir='rtl']) [data-svadmin-layout][data-svadmin-fix-siderbar='true'][data-svadmin-navigation='split'] [data-svadmin-content-expanded='true'] {
+      margin-left: 0;
+      margin-right: calc(var(--svadmin-custom-menu-width, 240px) + 4rem);
+    }
   }
-  .svadmin-top-navigation__item {
-    flex: 0 0 auto; padding: var(--svadmin-space-2) var(--svadmin-space-3); border-radius: var(--radius-sm);
-    color: var(--muted-foreground); font-size: var(--svadmin-text-label); font-weight: 500;
-    text-decoration: none; white-space: nowrap;
-  }
-  .svadmin-top-navigation__item:hover { background: var(--accent); color: var(--accent-foreground); }
-  .svadmin-top-navigation__item.is-active { background: var(--accent); color: var(--accent-foreground); font-weight: 600; }
   :global([data-svadmin-layout][data-svadmin-content-width='fluid']) :global([data-svadmin-main] > div) { max-width: none; }
   :global([data-svadmin-layout][data-svadmin-content-width='wide']) :global([data-svadmin-main] > div) { max-width: 92rem; }
 </style>

@@ -22,7 +22,10 @@
 
 <script lang="ts">
   import { setContext, untrack, type Snippet } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
   import Affix from './Affix.svelte';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
+  import { hasComponentConfig, useComponentConfig } from './component-config.js';
   import { cn } from '../utils.js';
 
   function resolveItemId(item: AnchorItem): string {
@@ -60,7 +63,7 @@
     lineless = false,
     affix = false,
     changeHash = false,
-    label = 'On this page',
+    label: labelProp,
     getContainer,
     class: className = '',
     children,
@@ -68,6 +71,15 @@
     onSelect,
     onChange,
   }: Props = $props();
+
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const hasConfig = hasComponentConfig();
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: hasConfig ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  const label = $derived(labelProp ?? componentText(i18n, activeLocale, 'anchor.onThisPage', config.localeMessages));
 
   const effectiveOffset = $derived(typeof boundary === 'number' ? boundary : (targetOffset ?? offset));
   let registeredIds = $state<string[]>([]);
@@ -198,14 +210,18 @@
         {@const itemId = resolveItemId(item)}
         {@const itemLabel = resolveItemLabel(item)}
         <li style:padding-inline-start={`${Math.max(0, (item.level ?? 1) - 1) * 0.75}rem`}>
-          <button
-            type="button"
+          <a
+            href={`#${itemId}`}
+            class="svadmin-anchor__link"
             class:is-active={active === itemId}
             aria-current={active === itemId ? 'location' : undefined}
-            onclick={() => jump(itemId)}
+            onclick={(e) => {
+              e.preventDefault();
+              jump(itemId);
+            }}
           >
             {itemLabel}
-          </button>
+          </a>
         </li>
       {/each}
       {#if children}
@@ -227,12 +243,12 @@
   .svadmin-anchor { display: grid; gap: var(--svadmin-space-2); min-width: 0; }
   .svadmin-anchor__title { margin: 0; color: var(--muted-foreground); font-size: var(--svadmin-text-caption); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
   .svadmin-anchor :global(ul) { display: grid; gap: var(--svadmin-space-1); margin: 0; padding: 0; list-style: none; }
-  .svadmin-anchor :global(button) { width: 100%; padding: var(--svadmin-space-1) var(--svadmin-space-2); border: 0; border-inline-start: 2px solid transparent; background: transparent; color: var(--muted-foreground); font-size: var(--svadmin-text-label); text-align: start; cursor: pointer; }
-  .svadmin-anchor :global(button:hover),
-  .svadmin-anchor :global(button:focus-visible) { color: var(--foreground); background: var(--accent); outline: none; }
-  .svadmin-anchor :global(button.is-active) { border-inline-start-color: var(--primary); color: var(--primary); font-weight: 600; }
-  .svadmin-anchor--lineless :global(button),
-  .svadmin-anchor--lineless :global(button.is-active) { border-inline-start-color: transparent; }
+  .svadmin-anchor :global(a.svadmin-anchor__link) { display: block; width: 100%; padding: var(--svadmin-space-1) var(--svadmin-space-2); border: 0; border-inline-start: 2px solid transparent; background: transparent; color: var(--muted-foreground); font-size: var(--svadmin-text-label); text-align: start; text-decoration: none; cursor: pointer; }
+  .svadmin-anchor :global(a.svadmin-anchor__link:hover) { color: var(--foreground); background: var(--accent); }
+  .svadmin-anchor :global(a.svadmin-anchor__link:focus-visible) { color: var(--foreground); background: var(--accent); outline: var(--svadmin-focus-width, 2px) solid var(--ring); outline-offset: var(--svadmin-focus-offset, 2px); }
+  .svadmin-anchor :global(a.svadmin-anchor__link.is-active) { border-inline-start-color: var(--primary); color: var(--primary); font-weight: 600; }
+  .svadmin-anchor--lineless :global(a.svadmin-anchor__link),
+  .svadmin-anchor--lineless :global(a.svadmin-anchor__link.is-active) { border-inline-start-color: transparent; }
   .svadmin-anchor[data-direction='horizontal'] > ul {
     display: flex;
     flex-wrap: wrap;
@@ -240,12 +256,12 @@
     border-block-end: 1px solid var(--border);
     padding-block-end: var(--svadmin-space-1);
   }
-  .svadmin-anchor[data-direction='horizontal'] :global(button) {
+  .svadmin-anchor[data-direction='horizontal'] :global(a.svadmin-anchor__link) {
     width: auto;
     border-inline-start: 0;
     border-block-end: 2px solid transparent;
   }
-  .svadmin-anchor[data-direction='horizontal'] :global(button.is-active) {
+  .svadmin-anchor[data-direction='horizontal'] :global(a.svadmin-anchor__link.is-active) {
     border-inline-start-color: transparent;
     border-block-end-color: var(--primary);
   }

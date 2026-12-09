@@ -1,3 +1,32 @@
+import {
+  createSandboxWindow,
+  loadRemoteEntry,
+  mountRemoteMicroApp,
+  scopeCss,
+  type MountedRemoteMicroApp,
+  type MountRemoteMicroAppOptions,
+} from './micro-app-loader';
+
+export {
+  createSandboxWindow,
+  loadRemoteEntry,
+  mountRemoteMicroApp,
+  scopeCss,
+};
+export type {
+  LoadRemoteEntryOptions,
+  MountedRemoteMicroApp,
+  MountRemoteMicroAppOptions,
+  RemoteEntryAssets,
+  RemoteEntryLink,
+  RemoteEntryScript,
+  RemoteEntryStyle,
+  RemoteMicroAppLifecycleContext,
+  RemoteMicroAppLifecycles,
+  SandboxWindow,
+  SandboxWindowOptions,
+} from './micro-app-loader';
+
 export type MicroAppLifecycleStatus =
   | 'idle'
   | 'loading'
@@ -17,6 +46,7 @@ export interface MicroAppDefinition {
   readonly entry: string;
   readonly activeRule: string | RegExp | ((pathname: string) => boolean);
   readonly defaultProps?: Record<string, unknown>;
+  readonly remote?: boolean | Omit<MountRemoteMicroAppOptions, 'container' | 'name' | 'props'>;
   readonly bootstrap?: (ctx: MicroAppLifecycleContext) => void | Promise<void>;
   readonly mount?: (ctx: MicroAppLifecycleContext) => void | Promise<void>;
   readonly unmount?: (ctx: MicroAppLifecycleContext) => void | Promise<void>;
@@ -52,7 +82,17 @@ function matchesRule(
   rule: MicroAppDefinition['activeRule'],
   pathname: string,
 ): boolean {
-  if (typeof rule === 'string') return pathname === rule || pathname.startsWith(rule.endsWith('/') ? rule : `${rule}/`) || pathname.startsWith(rule);
+  if (typeof rule === 'string') {
+    const normalized = rule.length > 1 && rule.endsWith('/') ? rule.slice(0, -1) : rule;
+    if (normalized === '/') return pathname === '/' || pathname.startsWith('/?') || pathname.startsWith('/#');
+    return (
+      pathname === normalized
+      || pathname === `${normalized}/`
+      || pathname.startsWith(`${normalized}/`)
+      || pathname.startsWith(`${normalized}?`)
+      || pathname.startsWith(`${normalized}#`)
+    );
+  }
   if (rule instanceof RegExp) return rule.test(pathname);
   return rule(pathname);
 }
@@ -61,6 +101,7 @@ function matchesRule(
 export function createMicroAppRuntime(): MicroAppRuntime {
   const definitions = new Map<string, MicroAppDefinition>();
   const instances = new Map<string, MicroAppInstance>();
+  const remoteHandles = new Map<string, MountedRemoteMicroApp>();
 
   function toContext(inst: MicroAppInstance): MicroAppLifecycleContext {
     return {
@@ -115,11 +156,29 @@ export function createMicroAppRuntime(): MicroAppRuntime {
       inst.lastError = null;
       try {
         const ctx = toContext(inst);
-        if (!inst.bootstrapped && def.bootstrap) {
-          await def.bootstrap(ctx);
+        if (def.remote) {
+          const prevHandle = remoteHandles.get(name);
+          if (prevHandle) {
+            await prevHandle.unmount();
+            remoteHandles.delete(name);
+          }
+          const remoteOpts = typeof def.remote === 'object' ? def.remote : {};
+          const handle = await mountRemoteMicroApp(def.entry, {
+            ...remoteOpts,
+            name: def.name,
+            container,
+            props: ctx.props,
+            route: ctx.route,
+          });
+          remoteHandles.set(name, handle);
           inst.bootstrapped = true;
+        } else {
+          if (!inst.bootstrapped && def.bootstrap) {
+            await def.bootstrap(ctx);
+            inst.bootstrapped = true;
+          }
+          if (def.mount) await def.mount(ctx);
         }
-        if (def.mount) await def.mount(ctx);
         inst.status = 'mounted';
       } catch (err) {
         inst.status = 'error';
@@ -132,6 +191,11 @@ export function createMicroAppRuntime(): MicroAppRuntime {
       const inst = instances.get(name);
       if (!def || !inst) return undefined;
       try {
+        const handle = remoteHandles.get(name);
+        if (handle) {
+          remoteHandles.delete(name);
+          await handle.unmount();
+        }
         if (def.unmount) await def.unmount(toContext(inst));
         inst.status = 'unmounted';
         inst.container = null;
@@ -146,9 +210,11 @@ export function createMicroAppRuntime(): MicroAppRuntime {
       const inst = instances.get(name);
       if (!def || !inst) return undefined;
       inst.props = { ...inst.props, ...props };
-      if (inst.status === 'mounted' && def.update) {
+      if (inst.status === 'mounted') {
         try {
-          await def.update(toContext(inst));
+          const handle = remoteHandles.get(name);
+          if (handle) await handle.update(inst.props);
+          if (def.update) await def.update(toContext(inst));
         } catch (err) {
           inst.status = 'error';
           inst.lastError = err instanceof Error ? err : new Error(String(err));
@@ -172,6 +238,10 @@ export function createMicroAppRuntime(): MicroAppRuntime {
       return inst;
     },
     reset() {
+      for (const handle of remoteHandles.values()) {
+        void handle.unmount();
+      }
+      remoteHandles.clear();
       definitions.clear();
       instances.clear();
     },
@@ -197,3 +267,52 @@ export const updateMicroAppProps = (
 export const syncMicroAppRoute = (name: string, route: string): Promise<MicroAppInstance | undefined> =>
   defaultRuntime.syncRoute(name, route);
 export const resetMicroApps = (): void => defaultRuntime.reset();
+
+export interface MicroAppBridgeMessage<TPayload = unknown> {
+  channel: string;
+  type: string;
+  payload?: TPayload;
+}
+
+export interface MicroAppBridgeOptions {
+  channel?: string;
+  targetOrigin?: string;
+  allowedOrigins?: readonly string[];
+  targetWindow?: Pick<Window, 'postMessage'>;
+  listenWindow?: Pick<Window, 'addEventListener' | 'removeEventListener'>;
+}
+
+export interface MicroAppBridge {
+  send: <TPayload = unknown>(type: string, payload?: TPayload) => void;
+  subscribe: <TPayload = unknown>(handler: (msg: MicroAppBridgeMessage<TPayload>) => void) => () => void;
+}
+
+/** 创建基于 postMessage 的宿主与微应用通信桥（自动校验消息通道与来源）。 */
+export function createMicroAppBridge(options: MicroAppBridgeOptions = {}): MicroAppBridge {
+  const channel = options.channel ?? 'svadmin-micro-app';
+  const targetOrigin = options.targetOrigin ?? '*';
+  const allowedSet = options.allowedOrigins ? new Set(options.allowedOrigins) : null;
+
+  function send<TPayload = unknown>(type: string, payload?: TPayload): void {
+    const target = options.targetWindow ?? (typeof window !== 'undefined' ? window : undefined);
+    if (!target) return;
+    target.postMessage({ channel, type, payload }, targetOrigin);
+  }
+
+  function subscribe<TPayload = unknown>(handler: (msg: MicroAppBridgeMessage<TPayload>) => void): () => void {
+    const listenerHost = options.listenWindow ?? (typeof window !== 'undefined' ? window : undefined);
+    if (!listenerHost) return () => {};
+    const onMessage = (event: MessageEvent) => {
+      if (allowedSet && !allowedSet.has(event.origin)) return;
+      const data = event.data as Partial<MicroAppBridgeMessage<TPayload>> | null;
+      if (!data || typeof data !== 'object' || data.channel !== channel || typeof data.type !== 'string') return;
+      handler({ channel, type: data.type, ...(data.payload !== undefined ? { payload: data.payload } : {}) });
+    };
+    listenerHost.addEventListener('message', onMessage as EventListener);
+    return () => {
+      listenerHost.removeEventListener('message', onMessage as EventListener);
+    };
+  }
+
+  return { send, subscribe };
+}

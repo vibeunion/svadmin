@@ -2,11 +2,11 @@
   export interface MenuEntry {
     id: string;
     label: string;
-    type?: 'item' | 'group' | 'divider' | 'itemGroup';
+    type?: 'item' | 'group' | 'divider' | 'itemGroup' | undefined;
     href?: string | undefined;
-    disabled?: boolean;
+    disabled?: boolean | undefined;
     badge?: string | number | undefined;
-    children?: MenuEntry[];
+    children?: MenuEntry[] | undefined;
   }
 
   export interface MenuContextValue {
@@ -21,16 +21,21 @@
     toggle: (id: string, disabled?: boolean, hasChildren?: boolean) => void;
     select: (id: string, entry?: MenuEntry, hasChildren?: boolean) => void;
     handleKeydown: (event: KeyboardEvent, id: string, hasChildren?: boolean, disabled?: boolean) => void;
+    registerSubMenu?: (id: string, parentId?: string) => () => void;
+    readonly hoverOpenDelay?: number;
+    readonly hoverCloseDelay?: number;
   }
 
   export const MENU_CONTEXT_KEY = Symbol('svadmin-menu-context');
   export const MENU_DEPTH_KEY = Symbol('svadmin-menu-depth');
+  export const MENU_PARENT_ID_KEY = Symbol('svadmin-menu-parent-id');
 </script>
 
 <script lang="ts">
   import { onDestroy, onMount, setContext, tick, untrack, type Snippet } from 'svelte';
   import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
   import { ChevronDown } from '@lucide/svelte';
+  import { isRtlDirection, resolveSizeToken, useComponentConfig } from './component-config.js';
   import { cn } from '../utils.js';
 
   interface Props {
@@ -83,9 +88,12 @@
     onopenchange,
   }: Props = $props();
 
+  const config = useComponentConfig();
+  const resolvedSize = $derived(resolveSizeToken(undefined, config));
   let measuredVisibleCount = $state<number | undefined>(undefined);
   const cachedItemWidths = new Map<string, number>();
   const hoverTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  const subMenuParentMap = new Map<string, string | undefined>();
 
   onDestroy(() => {
     for (const timer of hoverTimers.values()) clearTimeout(timer);
@@ -202,7 +210,8 @@
       const anchor = flyout.parentElement;
       if (!anchor) continue;
       const depth = Number(flyout.getAttribute('data-depth') ?? '1');
-      const placement = mode === 'horizontal' && depth === 1 ? 'bottom-start' : 'right-start';
+      const rtlFlyout = isRtlDirection(nav, config.direction);
+      const placement = mode === 'horizontal' && depth === 1 ? 'bottom-start' : (rtlFlyout ? 'left-start' : 'right-start');
       const update = async () => {
         const res = await computePosition(anchor, flyout, {
           placement,
@@ -226,6 +235,20 @@
     activeEl?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   });
 
+  function getAncestorChain(id: string): string[] {
+    const fromItems = findAncestorIds(items, id);
+    if (fromItems) return fromItems;
+    const chain: string[] = [];
+    const seen = new Set<string>();
+    let cur = subMenuParentMap.get(id);
+    while (cur !== undefined && !seen.has(cur)) {
+      seen.add(cur);
+      chain.unshift(cur);
+      cur = subMenuParentMap.get(cur);
+    }
+    return chain;
+  }
+
   function isOpenById(id: string): boolean {
     return openKeys.includes(id);
   }
@@ -233,7 +256,17 @@
   function setOpenById(id: string, open: boolean, disabled = false, hasChildren = true): void {
     if (disabled) return;
     if (!hasChildren || isOpenById(id) === open) return;
-    const next = open ? (accordion ? [id] : [...openKeys, id]) : openKeys.filter((key) => key !== id);
+    let next: string[];
+    if (open) {
+      if (accordion) {
+        const ancestors = getAncestorChain(id);
+        next = Array.from(new Set([...ancestors, id]));
+      } else {
+        next = [...openKeys, id];
+      }
+    } else {
+      next = openKeys.filter((key) => key !== id);
+    }
     openKeys = next;
     onopenchange?.(next);
   }
@@ -334,6 +367,7 @@
       return;
     }
 
+    const isRtl = isRtlDirection(nav, config.direction);
     if (isRootHorizontal) {
       const rootLinks = nav
         ? [...nav.querySelectorAll<HTMLElement>(':scope > .svadmin-menu__list > .svadmin-menu__item > .svadmin-menu__link:not([disabled]):not([data-disabled="true"]):not([aria-disabled="true"])')]
@@ -342,7 +376,7 @@
       if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
         if (rootLinks.length === 0) return;
         event.preventDefault();
-        const delta = event.key === 'ArrowRight' ? 1 : -1;
+        const delta = event.key === 'ArrowRight' ? (isRtl ? -1 : 1) : (isRtl ? 1 : -1);
         const next = rootIdx < 0 ? 0 : (rootIdx + delta + rootLinks.length) % rootLinks.length;
         rootLinks[next]?.focus();
         return;
@@ -384,7 +418,9 @@
       (event.key === 'Home' ? allLinks[0] : allLinks[allLinks.length - 1])?.focus();
       return;
     }
-    if (event.key === 'ArrowRight' && activeEl) {
+    const openKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+    const closeKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+    if (event.key === openKey && activeEl) {
       const expanded = activeEl.getAttribute('aria-expanded');
       if (expanded === 'false') {
         event.preventDefault();
@@ -403,7 +439,7 @@
       }
       return;
     }
-    if (event.key === 'ArrowLeft' && activeEl) {
+    if (event.key === closeKey && activeEl) {
       const nested = activeEl.closest('.svadmin-menu__list[data-depth]:not([data-depth="0"])');
       const parent = nested?.parentElement?.querySelector<HTMLElement>(':scope > .svadmin-menu__link');
       if (parent) {
@@ -436,11 +472,19 @@
     get mode() { return mode; },
     get isPopupMode() { return isPopupMode; },
     get levelIndent() { return levelIndent; },
+    get hoverOpenDelay() { return hoverOpenDelay; },
+    get hoverCloseDelay() { return hoverCloseDelay; },
     isOpen: isOpenById,
     setOpen: setOpenById,
     toggle: toggleById,
     select: selectById,
     handleKeydown: handleKeydownById,
+    registerSubMenu: (id: string, parentId?: string) => {
+      subMenuParentMap.set(id, parentId);
+      return () => {
+        if (subMenuParentMap.get(id) === parentId) subMenuParentMap.delete(id);
+      };
+    },
   });
   setContext(MENU_DEPTH_KEY, 0);
 </script>
@@ -523,8 +567,10 @@
 <nav
   bind:this={nav}
   class={cn('svadmin-menu', theme === 'dark' && 'svadmin-menu--dark', className)}
+  data-svadmin-component="Menu"
   data-mode={mode}
-  data-theme={theme}
+  data-menu-theme={theme}
+  data-size={resolvedSize}
   data-collapsed={collapsed ? 'true' : 'false'}
   data-pop-button={mode === 'popButton' ? 'true' : undefined}
   data-accordion={accordion ? 'true' : undefined}
@@ -569,7 +615,7 @@
   .svadmin-menu :global(.svadmin-menu__badge) { margin-inline-start: auto; padding-inline: var(--svadmin-space-2); border-radius: 999px; background: var(--muted); color: var(--muted-foreground); font-size: var(--svadmin-text-caption); }
   .svadmin-menu :global(.svadmin-menu__chevron) { margin-inline-start: auto; transition: transform var(--svadmin-motion-fast) var(--svadmin-motion-easing); }
   .svadmin-menu :global(.svadmin-menu__item[data-open='true'] > .svadmin-menu__link .svadmin-menu__chevron) { transform: rotate(180deg); }
-  .svadmin-menu :global(.svadmin-menu__list[data-depth]:not([data-depth='0'])) { margin-block-start: var(--svadmin-space-1); margin-inline-start: 1.25rem; }
+  .svadmin-menu :global(.svadmin-menu__list[data-depth]:not([data-depth='0'])) { margin-block-start: var(--svadmin-space-1); }
   .svadmin-menu[data-collapsed='true'] :global(.svadmin-menu__label),
   .svadmin-menu[data-collapsed='true'] :global(.svadmin-menu__badge),
   .svadmin-menu[data-collapsed='true'] :global(.svadmin-menu__chevron) { display: none; }
@@ -642,23 +688,23 @@
   }
 
   /* Dark theme */
-  .svadmin-menu[data-theme='dark'] {
-    background: var(--svadmin-menu-dark-bg, var(--color-menu-dark-bg, oklch(0.21 0.008 265)));
+  .svadmin-menu[data-menu-theme='dark'] {
+    background: var(--svadmin-menu-dark-bg, var(--color-menu-dark-bg));
     color: var(--svadmin-menu-dark-fg, var(--color-menu-dark-fg, oklch(0.92 0.004 265)));
   }
-  .svadmin-menu[data-theme='dark'] :global(.svadmin-menu__link) {
+  .svadmin-menu[data-menu-theme='dark'] :global(.svadmin-menu__link) {
     color: var(--svadmin-menu-dark-fg, var(--color-menu-dark-fg, oklch(0.78 0.008 265)));
   }
-  .svadmin-menu[data-theme='dark'] :global(.svadmin-menu__link:hover) {
+  .svadmin-menu[data-menu-theme='dark'] :global(.svadmin-menu__link:hover) {
     background: var(--svadmin-menu-dark-hover-bg, rgb(255 255 255 / 8%));
     color: var(--svadmin-menu-dark-active-fg, oklch(0.98 0 0));
   }
-  .svadmin-menu[data-theme='dark'] :global(.svadmin-menu__link[data-selected='true']) {
+  .svadmin-menu[data-menu-theme='dark'] :global(.svadmin-menu__link[data-selected='true']) {
     background: var(--primary);
     color: var(--primary-foreground);
   }
-  .svadmin-menu[data-theme='dark'] :global(.svadmin-menu__list[data-depth]:not([data-depth='0'])) {
-    background: var(--svadmin-menu-dark-bg, var(--color-menu-dark-bg, oklch(0.21 0.008 265)));
+  .svadmin-menu[data-menu-theme='dark'] :global(.svadmin-menu__list[data-depth]:not([data-depth='0'])) {
+    background: var(--svadmin-menu-dark-bg, var(--color-menu-dark-bg));
     border-color: rgb(255 255 255 / 12%);
   }
 

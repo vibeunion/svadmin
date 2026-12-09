@@ -97,6 +97,17 @@
     window.addEventListener('pointerup', stopDrag);
   }
 
+  function handleResizeKeydown(event: KeyboardEvent, dir: 'left' | 'right'): void {
+    if (collapsed || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+    event.preventDefault();
+    const numericWidth = typeof width === 'number' ? width : parseInt(String(width), 10) || 220;
+    const isRtl = typeof getComputedStyle === 'function' && getComputedStyle(event.currentTarget as HTMLElement).direction === 'rtl';
+    const step = (event.shiftKey ? 24 : 8) * (event.key === 'ArrowRight' ? 1 : -1) * (dir === 'right' ? 1 : -1) * (isRtl ? -1 : 1);
+    const next = Math.min(maxWidth, Math.max(minWidth, numericWidth + step));
+    width = next;
+    onWidthChange?.(next);
+  }
+
   onDestroy(() => stopDrag());
 
   const resolvedWidth = $derived(
@@ -110,12 +121,12 @@
 <aside
   data-svadmin-component="LayoutSider"
   data-collapsed={collapsed ? 'true' : 'false'}
-  data-theme={theme}
+  data-sider-theme={theme}
   data-breakpoint={breakpoint}
   style={`width:${resolvedWidth};min-width:${resolvedWidth};`}
   class={cn(
     'relative flex shrink-0 flex-col border-e border-border transition-all',
-    theme === 'dark' ? 'bg-foreground text-background' : 'bg-sidebar text-sidebar-foreground',
+    theme === 'dark' ? 'svadmin-layout-sider--dark' : 'bg-sidebar text-sidebar-foreground',
     className
   )}
 >
@@ -125,7 +136,12 @@
       type="button"
       aria-label={i18n.t('common.toggleSidebar')}
       aria-expanded={!collapsed}
-      class="flex h-9 w-full items-center justify-center border-t border-border text-xs text-muted-foreground hover:bg-accent"
+      class={cn(
+        'flex h-9 w-full items-center justify-center border-t text-xs',
+        theme === 'dark'
+          ? 'border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent'
+          : 'border-border text-muted-foreground hover:bg-accent',
+      )}
       onclick={() => {
         collapsed = !collapsed;
         onCollapse?.(collapsed);
@@ -139,23 +155,49 @@
     </button>
   {/if}
   {#if resizeDirections?.includes('left') && !collapsed}
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
     <div
       role="separator"
+      tabindex="0"
       aria-orientation="vertical"
       aria-label={componentText(i18n, i18n.locale, 'sider.resizeLeft')}
+      aria-valuemin={minWidth}
+      aria-valuemax={maxWidth}
+      aria-valuenow={typeof width === 'number' ? width : parseInt(String(width), 10) || 220}
       data-resize-direction="left"
-      class="absolute inset-y-0 start-0 w-1 cursor-ew-resize hover:bg-primary/40"
+      class="absolute inset-y-0 start-0 w-1 cursor-ew-resize hover:bg-primary/40 focus-visible:bg-primary focus-visible:outline-2 focus-visible:outline-ring"
       onpointerdown={(event) => startDrag(event, 'left')}
+      onkeydown={(event) => handleResizeKeydown(event, 'left')}
     ></div>
   {/if}
   {#if resizeDirections?.includes('right') && !collapsed}
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
     <div
       role="separator"
+      tabindex="0"
       aria-orientation="vertical"
       aria-label={componentText(i18n, i18n.locale, 'sider.resizeRight')}
+      aria-valuemin={minWidth}
+      aria-valuemax={maxWidth}
+      aria-valuenow={typeof width === 'number' ? width : parseInt(String(width), 10) || 220}
       data-resize-direction="right"
-      class="absolute inset-y-0 end-0 w-1 cursor-ew-resize hover:bg-primary/40"
+      class="absolute inset-y-0 end-0 w-1 cursor-ew-resize hover:bg-primary/40 focus-visible:bg-primary focus-visible:outline-2 focus-visible:outline-ring"
       onpointerdown={(event) => startDrag(event, 'right')}
+      onkeydown={(event) => handleResizeKeydown(event, 'right')}
     ></div>
   {/if}
 </aside>
+
+<style>
+  .svadmin-layout-sider--dark {
+    --sidebar: var(--svadmin-menu-dark-bg);
+    --sidebar-foreground: var(--svadmin-menu-dark-fg);
+    --sidebar-border: var(--svadmin-menu-dark-border);
+    --sidebar-accent: var(--svadmin-menu-dark-hover);
+    --sidebar-accent-foreground: var(--color-bg-white);
+    --muted-foreground: var(--svadmin-menu-dark-muted);
+    background: var(--svadmin-menu-dark-bg);
+    color: var(--svadmin-menu-dark-fg);
+    border-color: var(--svadmin-menu-dark-border);
+  }
+</style>

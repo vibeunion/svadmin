@@ -1,13 +1,15 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import SegmentedControl, { type SegmentedControlItem } from '../SegmentedControl.svelte';
   import type { FormRule } from '../form-context.svelte.js';
   import type { ProFormColProps } from '../auto-form-pro-utils.js';
   import ProFormFieldShell, { type FieldOption } from './ProFormFieldShell.svelte';
-  import { useOptionalProFormContext, type ProFormFieldWidth } from './pro-form-context.svelte.js';
+  import { allocateFieldSetSlotName, normalizeProFormFieldName, readProFormValue, writeProFormValue, useOptionalProFormContext, type ProFormFieldName, type ProFormFieldWidth } from './pro-form-context.svelte.js';
 
   interface Props {
-    name?: string | undefined;
+    name?: ProFormFieldName | undefined;
     label?: string | undefined;
+    ariaLabel?: string | undefined;
     tooltip?: string | undefined;
     value?: string | undefined;
     options: readonly SegmentedControlItem<string>[];
@@ -25,6 +27,7 @@
   let {
     name,
     label,
+    ariaLabel,
     tooltip,
     value = $bindable<string | undefined>(undefined),
     options,
@@ -40,16 +43,19 @@
   }: Props = $props();
 
   const ctx = useOptionalProFormContext();
+  const allocatedSlot = untrack(() => (name === undefined ? allocateFieldSetSlotName(undefined) : undefined));
+  const activeName = $derived(name ?? allocatedSlot);
+  const htmlName = $derived(normalizeProFormFieldName(activeName));
   const currentValue = $derived<string | undefined>(
     (() => {
-      const raw = name && ctx ? ctx.getValue(name) : value;
+      const raw = activeName && ctx ? readProFormValue(ctx, activeName) : value;
       return raw === undefined || raw === null ? undefined : String(raw);
     })(),
   );
 
   function updateValue(next: string): void {
     value = next;
-    if (name && ctx) ctx.setValue(name, next);
+    if (activeName && ctx) writeProFormValue(ctx, activeName, next);
     onchange?.(next);
   }
 
@@ -62,10 +68,10 @@
   );
 </script>
 
-<ProFormFieldShell {name} {label} {tooltip} {required} {rules} {readonly} {disabled} {hidden} {width} {colProps} options={normalizedOptions} value={currentValue}>
+<ProFormFieldShell name={activeName} {label} {tooltip} {required} {rules} {readonly} {disabled} {hidden} {width} {colProps} options={normalizedOptions} value={currentValue}>
   {#snippet children({ disabled: fieldDisabled })}
     <SegmentedControl
-      ariaLabel={label ?? name ?? 'Segmented'}
+      ariaLabel={ariaLabel ?? label ?? htmlName ?? 'Segmented'}
       {options}
       {block}
       disabled={fieldDisabled}

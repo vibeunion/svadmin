@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { useComponentConfig } from './component-config.js';
   import { cn } from '../utils.js';
 
   interface Props {
@@ -27,8 +28,9 @@
     onchange,
     onChange,
   }: Props = $props();
+  const config = useComponentConfig();
   const effectiveBottom = $derived(offsetBottom ?? bottom);
-  const effectiveTop = $derived(offsetTop ?? top ?? (effectiveBottom === undefined ? 16 : undefined));
+  const effectiveTop = $derived(offsetTop ?? top ?? (effectiveBottom === undefined ? 0 : undefined));
   let stuck = $state(false);
   let useFixedFallback = $state(false);
   let fixedLeft = $state(0);
@@ -109,7 +111,7 @@
     if (typeof IntersectionObserver !== 'undefined') {
       const rootMargin = modeBottom
         ? `0px 0px -${effectiveBottom}px 0px`
-        : `-${effectiveTop ?? 16}px 0px 0px 0px`;
+        : `-${effectiveTop ?? 0}px 0px 0px 0px`;
       observer = new IntersectionObserver(
         ([entry]) => {
           if (!entry) return;
@@ -119,7 +121,7 @@
             setStuck(!entry.isIntersecting && entry.boundingClientRect.bottom >= rootBottom - (effectiveBottom ?? 0));
           } else {
             const rootTop = entry.rootBounds?.top ?? (rootEl ? rootEl.getBoundingClientRect().top : 0);
-            setStuck(!entry.isIntersecting && entry.boundingClientRect.top <= rootTop + (effectiveTop ?? 16));
+            setStuck(!entry.isIntersecting && entry.boundingClientRect.top <= rootTop + (effectiveTop ?? 0));
           }
         },
         { root: rootEl, rootMargin, threshold: [0] },
@@ -143,6 +145,18 @@
   });
 
   const isFixedActive = $derived(stuck && useFixedFallback);
+  const affixStyle = $derived.by(() => {
+    const parts: string[] = [];
+    if (isFixedActive) {
+      parts.push('position: fixed;', `left: ${fixedLeft}px;`);
+      if (fixedWidth > 0) parts.push(`width: ${fixedWidth}px;`);
+    }
+    if (effectiveTop !== undefined) parts.push(`top: ${effectiveTop}px;`);
+    if (effectiveBottom !== undefined) parts.push(`bottom: ${effectiveBottom}px;`);
+    if (stuck && config.zIndex !== undefined) parts.push(`z-index: ${config.zIndex};`);
+    if (style) parts.push(style);
+    return parts.join(' ') || undefined;
+  });
 </script>
 
 <div bind:this={topSentinel} aria-hidden="true" class="svadmin-affix__sentinel"></div>
@@ -154,12 +168,7 @@
   class={cn('svadmin-affix', className)}
   class:is-stuck={stuck}
   data-affix-mode={isFixedActive ? 'fixed' : 'sticky'}
-  style:position={isFixedActive ? 'fixed' : undefined}
-  style:left={isFixedActive ? `${fixedLeft}px` : undefined}
-  style:width={isFixedActive && fixedWidth > 0 ? `${fixedWidth}px` : undefined}
-  style:top={effectiveTop === undefined ? undefined : `${effectiveTop}px`}
-  style:bottom={effectiveBottom === undefined ? undefined : `${effectiveBottom}px`}
-  {style}
+  style={affixStyle}
 >
   {@render children()}
 </div>
@@ -168,5 +177,5 @@
 <style>
   .svadmin-affix__sentinel { height: 1px; }
   .svadmin-affix { position: sticky; z-index: 10; }
-  .svadmin-affix.is-stuck { box-shadow: var(--svadmin-shadow-surface); }
+  .svadmin-affix.is-stuck { z-index: 10; }
 </style>

@@ -35,6 +35,7 @@
     label?: string | undefined;
     render?: Snippet<[{ text: unknown; mode: 'read' | 'edit'; props: Record<string, unknown> }]> | undefined;
     renderFormItem?: Snippet<[{ text: unknown; mode: 'read' | 'edit'; value: unknown; onchange: (next: unknown) => void; props: Record<string, unknown> }]> | undefined;
+    children?: Snippet | undefined;
     onchange?: ((val: unknown) => void) | undefined;
     class?: string | undefined;
   }
@@ -61,6 +62,7 @@
     label,
     render,
     renderFormItem,
+    children,
     onchange,
     class: className = '',
   }: ProFieldProps = $props();
@@ -145,7 +147,28 @@
     {#if render}
       {@render render({ text: effectiveValue, mode: 'read', props: fieldProps ?? {} })}
     {:else if valueType === 'option'}
-      <span class="inline-flex items-center gap-2" data-pro-field-option></span>
+      {@const optionActions = Array.isArray(fieldProps?.['actions']) ? fieldProps['actions'] as Array<{ label?: string; href?: string; onClick?: () => void; onclick?: () => void }> : Array.isArray(effectiveValue) ? (effectiveValue as Array<{ label?: string; href?: string; onClick?: () => void; onclick?: () => void }>) : undefined}
+      <span class="inline-flex items-center gap-2" data-pro-field-option>
+        {#if children}
+          {@render children()}
+        {:else if optionActions && optionActions.length > 0}
+          {#each optionActions as act, idx (idx)}
+            {#if typeof act === 'string'}
+              <span class="text-sm text-primary">{act}</span>
+            {:else if act && typeof act === 'object'}
+              {#if act.href}
+                <a href={act.href} class="text-sm text-primary hover:underline">{act.label ?? act.href}</a>
+              {:else}
+                <button type="button" class="text-sm text-primary hover:underline" onclick={() => { act.onClick?.(); act.onclick?.(); }}>{act.label ?? ''}</button>
+              {/if}
+            {/if}
+          {/each}
+        {:else if resolvedOptions.length > 0}
+          {#each resolvedOptions as act (act.value)}
+            <span class="text-sm text-primary">{act.label}</span>
+          {/each}
+        {/if}
+      </span>
     {:else if (effectiveValue === undefined || effectiveValue === null || effectiveValue === '')
       && !['index', 'indexBorder', 'progress', 'rate', 'rating', 'switch', 'boolean'].includes(valueType)}
       <span class="text-sm text-muted-foreground">{emptyText}</span>
@@ -154,6 +177,8 @@
         type={valueType}
         value={effectiveValue}
         options={resolvedOptions}
+        {valueEnum}
+        {fieldProps}
         resourceName={typeof fieldProps?.['resource'] === 'string' ? fieldProps['resource'] : undefined}
       />
     {/if}

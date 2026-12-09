@@ -1,6 +1,6 @@
 <script lang="ts">
   import { chartMessages } from './chart-i18n.js';
-  import { exportChartAsCSV, exportChartAsPNG, exportChartAsSVG } from './chart-export.js';
+  import { exportChartAsCSV, exportChartAsPNG, exportChartAsSVG, findChartSvg } from './chart-export.js';
 
   interface Props {
     container?: HTMLElement | null | undefined;
@@ -8,6 +8,10 @@
     rows?: readonly (readonly (string | number | null | undefined)[])[] | undefined;
     filename?: string | undefined;
     locale?: string | undefined;
+    showDataTableToggle?: boolean | undefined;
+    dataTableOpen?: boolean | undefined;
+    onToggleDataTable?: ((next: boolean) => void) | undefined;
+    onExportSvg?: ((() => string | undefined) | (() => void)) | undefined;
   }
 
   let {
@@ -16,13 +20,26 @@
     rows = [],
     filename = 'chart',
     locale,
+    showDataTableToggle = false,
+    dataTableOpen = false,
+    onToggleDataTable,
+    onExportSvg,
   }: Props = $props();
 
   const msg = $derived(chartMessages(locale));
 
   function handleSvg(): void {
-    const svg = container?.querySelector('svg') as SVGSVGElement | null;
-    exportChartAsSVG(svg, `${filename}.svg`);
+    const svg = findChartSvg(container);
+    if (svg) {
+      exportChartAsSVG(svg, `${filename}.svg`);
+      return;
+    }
+    const fallbackMarkup = onExportSvg?.();
+    if (typeof fallbackMarkup === 'string' && fallbackMarkup) {
+      exportChartAsSVG(fallbackMarkup, `${filename}.svg`);
+      return;
+    }
+    exportChartAsSVG(null, `${filename}.svg`);
   }
 
   function handlePng(): void {
@@ -34,9 +51,10 @@
   }
 </script>
 
-<div class="inline-flex items-center gap-1 text-[11px]" data-chart-export-toolbar>
+<div class="inline-flex flex-wrap items-center gap-1 text-[11px]" data-chart-export-toolbar>
   <button
     type="button"
+    data-chart-export="png"
     class="rounded border border-border bg-card px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
     onclick={handlePng}
   >
@@ -44,6 +62,7 @@
   </button>
   <button
     type="button"
+    data-chart-export="svg"
     class="rounded border border-border bg-card px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
     onclick={handleSvg}
   >
@@ -52,10 +71,22 @@
   {#if rows.length > 0}
     <button
       type="button"
+      data-chart-export="csv"
       class="rounded border border-border bg-card px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       onclick={handleCsv}
     >
       {msg.exportCsv}
+    </button>
+  {/if}
+  {#if showDataTableToggle && onToggleDataTable && rows.length > 0}
+    <button
+      type="button"
+      data-chart-view-table
+      aria-pressed={dataTableOpen}
+      class="rounded border border-border bg-card px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      onclick={() => onToggleDataTable(!dataTableOpen)}
+    >
+      {msg.dataTable}
     </button>
   {/if}
 </div>

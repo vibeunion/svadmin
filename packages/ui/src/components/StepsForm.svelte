@@ -1,23 +1,50 @@
+<script module lang="ts">
+  export { default as StepForm } from './pro-form/StepsFormStepForm.svelte';
+</script>
+
 <script lang="ts">
   import { definedOptions, definedReactiveOptions } from '@svadmin/core/options';
 
   import { fly } from 'svelte/transition';
-  import { tick, untrack, type Snippet } from 'svelte';
+  import { setContext, tick, untrack, type Snippet } from 'svelte';
   import { captureAdminContext, captureAuthSession, deriveValidator, useStepsForm, useResourceContract, getContractFormFields, useCan } from '@svadmin/core';
   import type { FieldDefinition } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
 
-  import { cn } from '../utils.js';
   import { Button } from './ui/button/index.js';
   import * as Card from './ui/card/index.js';
   import { Badge } from './ui/badge/index.js';
-  import { Progress } from './ui/progress/index.js';
-  import { Save, ArrowLeft, ArrowRight, Check, Loader2 } from '@lucide/svelte';
+  import StepsFormIndicators from './pro-form/StepsFormIndicators.svelte';
+  import StepsFormSubmitter from './pro-form/StepsFormSubmitter.svelte';
   import FieldRenderer from './FieldRenderer.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import { Skeleton } from './ui/skeleton/index.js';
   import type { StepDef } from './steps-form-types.js';
   import { withoutArrayFieldMetadata } from './fields/array-field-metadata.js';
+  import type { FormRule } from './form-context.svelte.js';
+  import type { ProFormColProps, ProFormRowProps } from './auto-form-pro-utils.js';
+  import {
+    applyProFormTransforms,
+    getProFormPathValue,
+    normalizeProFormFieldName,
+    provideProFormContext,
+    runFieldValidationRules,
+    setProFormPathValue,
+    STEPS_FORM_CTX_KEY,
+    type ProFormContextValue,
+    type ProFormFieldName,
+    type ProFormInstance,
+    type ProFormValueHook,
+    type RegisteredStepFormEntry,
+  } from './pro-form/pro-form-context.svelte.js';
+  import { provideFormValuesContext } from './form-values-context.js';
+  import {
+    applyStepsConvertValues,
+    createStepsProFormInstance,
+    findFirstErrorStepIndex,
+    focusFirstActionableControlInField,
+    getDefaultForStepFieldType,
+  } from './pro-form/steps-form-helpers.js';
 
   const i18n = useTranslation();
 
@@ -25,9 +52,17 @@
     resourceName?: string | undefined;
     id?: string | number | undefined;
     mode?: 'create' | 'edit';
-    steps: StepDef[];
+    steps?: StepDef[] | undefined;
     current?: number | undefined;
+    bordered?: boolean | undefined;
+    layout?: 'vertical' | 'horizontal' | 'inline' | undefined;
+    labelWidth?: number | string | undefined;
+    labelAlign?: 'left' | 'right' | undefined;
+    grid?: boolean | undefined;
+    rowProps?: ProFormRowProps | undefined;
+    colProps?: ProFormColProps | undefined;
     initialValues?: Record<string, unknown> | undefined;
+    destroyInactiveStep?: boolean | undefined;
     containerStyle?: string | undefined;
     formMapRef?: ((ref: { getValues: () => Record<string, unknown>; setValues: (patch: Record<string, unknown>) => void; reset: () => void; gotoStep: (step: number) => void }) => void) | undefined;
     stepsRender?: Snippet<[{ steps: StepDef[]; current: number; goto: (index: number) => void }]> | undefined;
@@ -41,15 +76,23 @@
     onStepChange?: ((step: number) => void) | undefined;
     onStepFinish?: (stepIndex: number, values: Record<string, unknown>) => Promise<boolean | undefined> | boolean | undefined;
     submitter?: Snippet<[{ step: number; total: number; prev: () => void; next: () => void; submit: () => void; submitting: boolean }]> | false;
+    children?: Snippet | undefined;
   }
 
   let {
     resourceName,
     id,
     mode = 'create',
-    steps,
+    steps: stepsProp = [],
     current = $bindable<number | undefined>(undefined),
+    bordered = true,
+    layout = 'vertical',
+    labelWidth,
+    labelAlign = 'left',
+    grid = false,
+    colProps,
     initialValues = {},
+    destroyInactiveStep = false,
     containerStyle,
     formMapRef,
     stepsRender,
@@ -59,7 +102,20 @@
     onStepChange,
     onStepFinish,
     submitter,
+    children,
   }: Props = $props();
+
+  let registeredSteps = $state<RegisteredStepFormEntry[]>([]);
+  const steps = $derived<StepDef[]>(
+    stepsProp.length > 0
+      ? stepsProp
+      : registeredSteps.map((entry) => ({
+          title: entry.title,
+          ...(entry.description ? { description: entry.description } : {}),
+          fields: [],
+        })),
+  );
+  const hasDeclarativeSteps = $derived(stepsProp.length === 0 && registeredSteps.length > 0);
   const hasResource = untrack(() => Boolean(resourceName));
   const resolvedResourceName = untrack(() => resourceName ?? '');
   const adminContext = hasResource ? captureAdminContext() : undefined;
@@ -100,22 +156,9 @@
       : steps.every(step => step.fields.every(key => validStepFieldKeys.has(key))),
   );
 
-  // Default values from field metadata
-  function getDefaultForType(field: FieldDefinition): unknown {
-    switch (field.type) {
-      case 'text': case 'textarea': case 'richtext': case 'image': return '';
-      case 'number': return 0;
-      case 'boolean': return false;
-      case 'tags': case 'images': case 'multiselect': return [];
-      case 'select': return field.options?.[0]?.value ?? '';
-      case 'json': return {};
-      default: return '';
-    }
-  }
-
   const defaults = $derived((() => {
     const d: Record<string, unknown> = { ...initialValues };
-    for (const f of flatStepsFields) if (d[f.key] === undefined) d[f.key] = f.defaultValue ?? getDefaultForType(f);
+    for (const f of flatStepsFields) if (d[f.key] === undefined) d[f.key] = f.defaultValue ?? getDefaultForStepFieldType(f);
     return d;
   })());
 
@@ -149,6 +192,11 @@
       }))
     : undefined;
 
+  const proRules = new Map<string, { path: ProFormFieldName; getRules: () => readonly FormRule[] }>();
+  const proTransforms = new Map<string, { path: ProFormFieldName; fn: ProFormValueHook }>();
+  const proConverts = new Map<string, { path: ProFormFieldName; fn: ProFormValueHook }>();
+  const proConvertedKeys = new Set<string>();
+
   function validateStandaloneKeys(targetKeys: readonly string[]): boolean {
     const result = validator(localValues) ?? {};
     const nextErrors = { ...localErrors };
@@ -164,6 +212,30 @@
     }
     localErrors = nextErrors;
     return valid;
+  }
+
+  async function validateProField(fieldName: ProFormFieldName): Promise<boolean> {
+    const key = normalizeProFormFieldName(fieldName) ?? '';
+    const entry = proRules.get(key);
+    if (!entry) return true;
+    const msg = await runFieldValidationRules(key, getProFormPathValue(localValues, entry.path), entry.getRules(), localValues);
+    if (msg) {
+      localErrors = { ...localErrors, [key]: msg };
+      return false;
+    }
+    if (localErrors[key]) {
+      const { [key]: _drop, ...rest } = localErrors;
+      localErrors = rest;
+    }
+    return true;
+  }
+
+  async function validateAllProFields(): Promise<boolean> {
+    let ok = true;
+    for (const entry of proRules.values()) {
+      if (!(await validateProField(entry.path))) ok = false;
+    }
+    return ok;
   }
 
   const form = contractForm ?? {
@@ -182,13 +254,35 @@
         localErrors = rest;
       }
     },
-    reset() { localValues = { ...initialValues }; localErrors = {}; localStep = 0; current = 0; },
+    reset() {
+      proConvertedKeys.clear();
+      localValues = applyStepsConvertValues({ ...initialValues }, proConverts, proConvertedKeys);
+      localErrors = {};
+      localStep = 0;
+      current = 0;
+    },
     async submit() {
       const allKeys = steps.flatMap((s) => s.fields);
       if (!validateStandaloneKeys(allKeys)) return;
+      if (!(await validateAllProFields())) {
+        if (hasDeclarativeSteps) {
+          const curEntry = registeredSteps[current ?? localStep];
+          const curHasErr = (curEntry?.getFieldKeys?.() ?? []).some((k) => Boolean(localErrors[k]));
+          if (!curHasErr) {
+            const firstErrIdx = findFirstErrorStepIndex(registeredSteps, localErrors);
+            if (firstErrIdx >= 0 && firstErrIdx !== (current ?? localStep)) {
+              localStep = firstErrIdx;
+              if (current !== undefined) current = firstErrIdx;
+              onStepChange?.(firstErrIdx);
+            }
+          }
+        }
+        return;
+      }
       localSubmitting = true;
       try {
-        const ok = await onFinish?.({ ...localValues });
+        const transformed = applyProFormTransforms(localValues, proTransforms);
+        const ok = await onFinish?.(transformed);
         if (ok !== false) onSuccess?.();
       } finally {
         localSubmitting = false;
@@ -224,6 +318,116 @@
     },
   };
 
+  const stepsProFormInstance: ProFormInstance = createStepsProFormInstance({
+    getValues: () => form.values as Record<string, unknown>,
+    setFieldValue: (n, v) => {
+      if (hasResource) form.setFieldValue(normalizeProFormFieldName(n) ?? '', v);
+      else {
+        localValues = setProFormPathValue(localValues, n, v);
+        const key = normalizeProFormFieldName(n) ?? '';
+        if (localErrors[key]) {
+          const { [key]: _drop, ...rest } = localErrors;
+          localErrors = rest;
+        }
+      }
+    },
+    reset: () => reset(),
+    validateField: validateProField,
+    validateAll: validateAllProFields,
+    submit: async () => { await form.submit(); },
+    getRulesEntries: () => proRules.values(),
+    getErrors: () => localErrors,
+    normalizeName: normalizeProFormFieldName,
+    getPathValue: getProFormPathValue,
+  });
+
+  provideFormValuesContext({
+    get values() { return form.values as Record<string, unknown>; },
+    setFieldValue: (k, v) => stepsProFormInstance.setFieldValue(k, v),
+  });
+
+  const stepsProFormCtx: ProFormContextValue = provideProFormContext({
+    get values() { return form.values as Record<string, unknown>; },
+    get errors() { return form.errors; },
+    get readonly() { return false; },
+    get disabled() { return false; },
+    get layout() { return layout; },
+    get labelWidth() { return labelWidth; },
+    get labelAlign() { return labelAlign; },
+    get grid() { return grid; },
+    get colProps() { return colProps; },
+    get submitting() { return form.submitting; },
+    get formRef() { return stepsProFormInstance; },
+    getValue: (n) => stepsProFormInstance.getFieldValue(n),
+    setValue: (n, v) => stepsProFormInstance.setFieldValue(n, v),
+    getPathValue: (n) => stepsProFormInstance.getFieldValue(n),
+    setPathValue: (n, v) => stepsProFormInstance.setFieldValue(n, v),
+    registerField: (n, getRules) => {
+      const key = normalizeProFormFieldName(n) ?? '';
+      if (!key) return () => {};
+      proRules.set(key, { path: n, getRules });
+      return () => proRules.delete(key);
+    },
+    registerTransform: (n, fn) => {
+      const key = normalizeProFormFieldName(n) ?? '';
+      if (!key) return () => {};
+      proTransforms.set(key, { path: n, fn });
+      return () => proTransforms.delete(key);
+    },
+    registerConvertValue: (n, fn) => {
+      const key = normalizeProFormFieldName(n) ?? '';
+      if (!key) return () => {};
+      proConverts.set(key, { path: n, fn });
+      untrack(() => {
+        if (!proConvertedKeys.has(key) && !hasResource && getProFormPathValue(localValues, n) !== undefined) {
+          proConvertedKeys.add(key);
+          const cur = getProFormPathValue(localValues, n);
+          const converted = fn(cur, localValues);
+          if (converted !== cur) localValues = setProFormPathValue(localValues, n, converted);
+        }
+      });
+      return () => proConverts.delete(key);
+    },
+    notifyFieldBlur: (n) => { void validateProField(n); },
+    validateField: validateProField,
+    validateAll: validateAllProFields,
+    reset: () => reset(),
+    submit: async () => { await form.submit(); },
+  });
+
+  setContext(STEPS_FORM_CTX_KEY, {
+    registerStep: (entry: RegisteredStepFormEntry) => untrack(() => {
+      const existingIdx = registeredSteps.findIndex((s) => s.id === entry.id);
+      if (existingIdx >= 0) {
+        const prev = registeredSteps[existingIdx];
+        if (
+          prev
+          && prev.name === entry.name
+          && prev.title === entry.title
+          && prev.description === entry.description
+          && prev.onFinish === entry.onFinish
+          && prev.validateStep === entry.validateStep
+        ) {
+          return () => untrack(() => {
+            registeredSteps = registeredSteps.filter((s) => s.id !== entry.id);
+          });
+        }
+        registeredSteps = registeredSteps.map((s, idx) => (idx === existingIdx ? entry : s));
+      } else {
+        registeredSteps = [...registeredSteps, entry];
+      }
+      return () => untrack(() => {
+        registeredSteps = registeredSteps.filter((s) => s.id !== entry.id);
+      });
+    }),
+    isStepActive: (stepId: string) => {
+      const idx = registeredSteps.findIndex((s) => s.id === stepId);
+      return idx >= 0 && idx === form.steps.currentStep;
+    },
+    get destroyInactiveStep() { return destroyInactiveStep; },
+    proFormCtx: stepsProFormCtx,
+  });
+
   $effect(() => {
     if (current !== undefined && current !== form.steps.currentStep && hasResource) {
       form.steps.gotoStep(current);
@@ -241,7 +445,6 @@
   });
 
   const totalSteps = $derived(form.steps.totalSteps);
-  const progressValue = $derived(totalSteps > 0 ? ((form.steps.currentStep + 1) / totalSteps) * 100 : 0);
   const isLastStep = $derived(form.steps.currentStep >= totalSteps - 1);
 
   // Fields for the current step
@@ -284,41 +487,35 @@
   });
   $effect(() => () => { mounted = false; submission = undefined; confirmation = undefined; });
   function errorId(field: string): string { return `${instanceId}-${resolvedResourceName || 'steps'}-step-${field}-error`; }
-  const focusableFieldSelector = [
-    'input:not([type="hidden"])', 'textarea', 'select', 'button', '[tabindex]',
-  ].join(', ');
-  function insideDisabledFieldset(candidate: HTMLElement): boolean {
-    for (let parent = candidate.parentElement; parent; parent = parent.parentElement) {
-      if (!(parent instanceof HTMLFieldSetElement) || !parent.disabled) continue;
-      const legend = Array.from(parent.children).find(child => child instanceof HTMLLegendElement);
-      if (!legend?.contains(candidate)) return true;
-    }
-    return false;
-  }
-  function focusFirstActionableControl(field: HTMLElement): boolean {
-    for (const candidate of field.querySelectorAll<HTMLElement>(focusableFieldSelector)) {
-      if (candidate.matches(':disabled, [disabled], input[type="hidden"]')) continue;
-      if (candidate.closest('[hidden], [inert], [aria-disabled="true"]')) continue;
-      if (insideDisabledFieldset(candidate)) continue;
-      candidate.focus();
-      if (document.activeElement === candidate) return true;
-    }
-    return false;
-  }
   async function focusInvalid(origin: typeof scope) {
     await tick();
     if (!mounted || scope !== origin || !origin.session.isCurrent() || !element?.isConnected) return;
     // 嵌套数组的子字段键不属于当前步骤的顶层错误。
     for (const field of element.querySelectorAll<HTMLElement>(':scope > [data-svadmin-field]')) {
       const key = field.getAttribute('data-svadmin-field-key');
-      if (key && form.errors[key] && focusFirstActionableControl(field)) return;
+      if (key && form.errors[key] && focusFirstActionableControlInField(field)) return;
     }
   }
   const changeStep = $derived.by(() => {
     const origin = rendered;
-    return (step: number) => () => {
+    return (step: number) => async () => {
       if (!currentRendered(origin) || !allowed || form.submitting) return;
       submitError = null;
+      if (hasDeclarativeSteps && step > origin.step) {
+        for (let idx = origin.step; idx < step; idx += 1) {
+          const stepEntry = registeredSteps[idx];
+          if (stepEntry) {
+            const valid = await stepEntry.validateStep();
+            if (!valid) {
+              localStep = idx;
+              if (current !== undefined) current = idx;
+              if (idx !== origin.step) onStepChange?.(idx);
+              void focusInvalid(origin.scope);
+              return;
+            }
+          }
+        }
+      }
       if (!form.steps.gotoStep(step)) void focusInvalid(origin.scope);
       else onStepChange?.(step);
     };
@@ -386,6 +583,18 @@
     return async () => {
       if (!currentRendered(origin) || !allowed || form.submitting || submission) return;
       submitError = null;
+      const activeStepEntry = hasDeclarativeSteps ? registeredSteps[origin.step] : undefined;
+      if (activeStepEntry) {
+        const stepOk = await activeStepEntry.validateStep();
+        if (!stepOk) {
+          void focusInvalid(origin.scope);
+          return;
+        }
+        if (activeStepEntry.onFinish) {
+          const stepRes = await activeStepEntry.onFinish(form.values as Record<string, unknown>);
+          if (stepRes === false || !currentRendered(origin)) return;
+        }
+      }
       if (!isLastStep) {
         if (onStepFinish) {
           const ok = await onStepFinish(origin.step, form.values as Record<string, unknown>);
@@ -430,124 +639,99 @@
     {/if}
   {:else if form.ready}
   <!-- Step indicators -->
-  {#if stepsRender}
-    {@render stepsRender({ steps, current: form.steps.currentStep, goto: (idx) => { changeStep(idx)(); } })}
-  {:else}
-  <div class="space-y-3">
-    <div class="flex items-center justify-between text-sm">
-      {#each steps as step, i (i)}
-        <Button
-          variant="ghost"
-          type="button"
-          class="flex items-center gap-2 transition-colors h-auto py-1 px-2 {i === form.steps.currentStep ? 'text-primary font-semibold' : 'text-muted-foreground'}"
-          aria-current={i === form.steps.currentStep ? 'step' : undefined}
-          disabled={form.submitting || !!submission}
-          onclick={changeStep(i)}
-        >
-          <span
-            class={cn("flex h-7 w-7 items-center justify-center rounded-full text-xs font-medium transition-all duration-200", i === form.steps.currentStep && "ring-4 ring-primary/20")}
-            class:bg-primary={i <= form.steps.currentStep}
-            class:text-primary-foreground={i <= form.steps.currentStep}
-            class:bg-muted={i > form.steps.currentStep}
-            class:text-muted-foreground={i > form.steps.currentStep}
-
-          >
-            {#if i < form.steps.currentStep}
-              <Check class="h-3.5 w-3.5" />
-            {:else}
-              {i + 1}
-            {/if}
-          </span>
-          <span class="hidden sm:inline">{step.title}</span>
-        </Button>
-        {#if i < steps.length - 1}
-          <div class="flex-1 mx-2 h-px bg-border transition-colors duration-300" class:bg-primary={i < form.steps.currentStep}></div>
-        {/if}
-      {/each}
-    </div>
-    <Progress value={progressValue} class="h-1.5" />
-  </div>
-  {/if}
+  <StepsFormIndicators
+    {steps}
+    currentStep={form.steps.currentStep}
+    disabled={form.submitting || !!submission}
+    {stepsRender}
+    onSelectStep={(idx: number) => { void changeStep(idx)(); }}
+  />
 
   <!-- Step content -->
-  <Card.Root>
-    <Card.CardHeader>
-      <Card.CardTitle>{steps[form.steps.currentStep]?.title ?? ''}</Card.CardTitle>
-      {#if steps[form.steps.currentStep]?.description}
-        <Card.CardDescription>{steps[form.steps.currentStep]?.description}</Card.CardDescription>
+  {#snippet stepFormBody()}
+    <form bind:this={element} class="space-y-5" novalidate onsubmit={submitEvent} in:fly={{ x: 30, duration: 250 }}>
+      {#if submitError || form.error}
+        <p role="alert">{submitError ?? i18n.t('common.operationFailed')}</p>
       {/if}
-      <Badge variant="outline" class="w-fit">
-        {i18n.t('common.step')} {form.steps.currentStep + 1} / {totalSteps}
-      </Badge>
-    </Card.CardHeader>
-    <Card.CardContent>
+      {#if stepFormRender && steps[form.steps.currentStep]}
+        {@render stepFormRender({
+          step: steps[form.steps.currentStep] as StepDef,
+          index: form.steps.currentStep,
+          values: renderedValues,
+          setValue: (k, v) => fieldChange(k)(v),
+          fields: currentFields,
+        })}
+      {:else if children}
+        {@render children()}
+      {:else}
+      {#each currentFields as field (field.key)}
+        <FieldRenderer
+          {field}
+          value={renderedValues[field.key]}
+          onchange={fieldChange(field.key)}
+          invalid={!!form.errors[field.key]}
+          {...definedOptions({ errorId: form.errors[field.key] ? errorId(field.key) : undefined })}
+        />
+        {#if form.errors[field.key]}
+          <p id={errorId(field.key)} role="alert" aria-live="polite" class="text-destructive text-[0.8125rem] mt-1">{form.errors[field.key]}</p>
+        {/if}
+      {/each}
+      {/if}
+
+      <StepsFormSubmitter
+        currentStep={form.steps.currentStep}
+        totalSteps={totalSteps}
+        {isLastStep}
+        submitting={form.submitting}
+        disabled={form.submitting || !!submission}
+        {submitter}
+        onBack={back}
+        onSubmit={() => void handleSubmit()}
+      />
+    </form>
+  {/snippet}
+
+  {#snippet stepContentInner()}
+    {#if children}
+      {@render stepFormBody()}
+    {:else}
       {#key rendered}
-        <form bind:this={element} class="space-y-5" novalidate onsubmit={submitEvent} in:fly={{ x: 30, duration: 250 }}>
-        {#if submitError || form.error}
-          <p role="alert">{submitError ?? i18n.t('common.operationFailed')}</p>
-        {/if}
-        {#if stepFormRender && steps[form.steps.currentStep]}
-          {@render stepFormRender({
-            step: steps[form.steps.currentStep] as StepDef,
-            index: form.steps.currentStep,
-            values: renderedValues,
-            setValue: (k, v) => fieldChange(k)(v),
-            fields: currentFields,
-          })}
-        {:else}
-        {#each currentFields as field (field.key)}
-          <FieldRenderer
-            {field}
-            value={renderedValues[field.key]}
-            onchange={fieldChange(field.key)}
-            invalid={!!form.errors[field.key]}
-            {...definedOptions({ errorId: form.errors[field.key] ? errorId(field.key) : undefined })}
-          />
-          {#if form.errors[field.key]}
-            <p id={errorId(field.key)} role="alert" aria-live="polite" class="text-destructive text-[0.8125rem] mt-1">{form.errors[field.key]}</p>
-          {/if}
-        {/each}
-        {/if}
-
-        {#if submitter === false}
-          <!-- submitter suppressed by caller -->
-        {:else if submitter}
-          {@render submitter({
-            step: form.steps.currentStep,
-            total: totalSteps,
-            prev: back,
-            next: () => void handleSubmit(),
-            submit: () => void handleSubmit(),
-            submitting: form.submitting || !!submission,
-          })}
-        {:else}
-        <div class="flex items-center justify-between pt-4">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={form.submitting || !!submission}
-            onclick={back}
-          >
-            <ArrowLeft class="h-4 w-4" data-icon="inline-start" />
-            {form.steps.currentStep === 0 ? i18n.t('common.cancel') : i18n.t('common.back')}
-          </Button>
-
-          <Button type="submit" disabled={form.submitting || !!submission}>
-            {#if form.submitting}
-              <Loader2 class="h-4 w-4 animate-spin" data-icon="inline-start" />
-            {:else if isLastStep}
-              <Save class="h-4 w-4" data-icon="inline-start" />
-            {:else}
-              <ArrowRight class="h-4 w-4" data-icon="inline-start" />
-            {/if}
-            {isLastStep ? i18n.t('common.save') : i18n.t('common.next')}
-          </Button>
-        </div>
-        {/if}
-      </form>
+        {@render stepFormBody()}
       {/key}
-    </Card.CardContent>
-  </Card.Root>
+    {/if}
+  {/snippet}
+
+  {#if bordered}
+    <Card.Root>
+      <Card.CardHeader>
+        <Card.CardTitle>{steps[form.steps.currentStep]?.title ?? ''}</Card.CardTitle>
+        {#if steps[form.steps.currentStep]?.description}
+          <Card.CardDescription>{steps[form.steps.currentStep]?.description}</Card.CardDescription>
+        {/if}
+        <Badge variant="outline" class="w-fit">
+          {i18n.t('common.step')} {form.steps.currentStep + 1} / {totalSteps}
+        </Badge>
+      </Card.CardHeader>
+      <Card.CardContent>
+        {@render stepContentInner()}
+      </Card.CardContent>
+    </Card.Root>
+  {:else}
+    <div class="space-y-4" data-steps-form-borderless="true">
+      <div class="space-y-1">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-base font-semibold text-foreground">{steps[form.steps.currentStep]?.title ?? ''}</h3>
+          <Badge variant="outline" class="w-fit">
+            {i18n.t('common.step')} {form.steps.currentStep + 1} / {totalSteps}
+          </Badge>
+        </div>
+        {#if steps[form.steps.currentStep]?.description}
+          <p class="text-xs text-muted-foreground">{steps[form.steps.currentStep]?.description}</p>
+        {/if}
+      </div>
+      {@render stepContentInner()}
+    </div>
+  {/if}
   {/if}
 </div>
 

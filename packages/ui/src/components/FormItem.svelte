@@ -1,8 +1,11 @@
 <script lang="ts">
-  import { getContext, onDestroy, onMount, type Snippet } from 'svelte';
+  import { getContext, onDestroy, onMount, setContext, type Snippet } from 'svelte';
   import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
   import { CheckCircle2, AlertTriangle, XCircle, Loader2, HelpCircle } from '@lucide/svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
   import PopupPortal from './ui/popup-portal.svelte';
+  import { hasComponentConfig, useComponentConfig } from './component-config.js';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
   import {
     FORM_EXTRAS_CONTEXT_KEY,
     type FormColValue,
@@ -85,6 +88,19 @@
   }: Props = $props();
 
   const uid = $props.id();
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const configActive = hasComponentConfig();
+  const effectiveLocale = $derived(
+    resolveComponentLocale({
+      configLocale: configActive ? config.locale : undefined,
+      i18nLocale: i18n.locale,
+    }),
+  );
+  const helpFallbackLabel = $derived(
+    componentText(i18n, effectiveLocale, 'formItem.help', config.localeMessages),
+  );
+  setContext(Symbol.for('svadmin-in-form-item'), true);
   const formCtx = useOptionalDeclarativeFormContext();
   const formExtras = getContext<FormExtrasContextValue | undefined>(FORM_EXTRAS_CONTEXT_KEY);
   const resolvedField = $derived(field ?? name);
@@ -144,17 +160,21 @@
   });
 
   let registeredError = $state<string | undefined>(undefined);
+  let registeredWarning = $state<string | undefined>(undefined);
   let registeredValidating = $state(false);
   const effectiveError = $derived(
     resolvedFieldKey ? (formCtx?.getError(resolvedFieldKey) ?? registeredError) : registeredError,
+  );
+  const effectiveWarning = $derived(
+    resolvedFieldKey ? (formCtx?.getWarning?.(resolvedFieldKey) ?? registeredWarning) : registeredWarning,
   );
   const isValidating = $derived(
     registeredValidating || (resolvedFieldKey ? (formCtx?.isValidating(resolvedFieldKey) ?? false) : false),
   );
   const effectiveStatus = $derived(
-    validateStatus ?? (isValidating ? 'validating' : effectiveError ? 'error' : undefined),
+    validateStatus ?? (isValidating ? 'validating' : effectiveError ? 'error' : effectiveWarning ? 'warning' : undefined),
   );
-  const describedBy = $derived((effectiveError || help) ? helpId : undefined);
+  const describedBy = $derived((effectiveError || effectiveWarning || help) ? helpId : undefined);
   const hasRequiredMark = $derived(
     required || rules.some((r) => r.required) || (resolvedFieldKey ? (formCtx?.getRules(resolvedFieldKey).some((r) => r.required) ?? false) : false),
   );
@@ -173,7 +193,9 @@
       name: fieldName,
       getRules: () => rules,
       getRequired: () => required,
+      getTriggers: () => (itemValidateTrigger !== undefined ? resolvedTriggers : undefined),
       setError: (err) => { registeredError = err; },
+      setWarning: (warn) => { registeredWarning = warn; },
       setValidating: (v) => { registeredValidating = v; },
       getInitialValue: () => initialValue,
       getLabel: () => (typeof label === 'string' ? label : fieldName),
@@ -192,12 +214,15 @@
     }
   });
 
+  let justSetViaSlot = false;
+
   function setValue(next: unknown): void {
     if (!resolvedFieldKey || !formCtx) return;
+    justSetViaSlot = true;
+    queueMicrotask(() => {
+      justSetViaSlot = false;
+    });
     formCtx.setFieldValue(resolvedFieldKey, next);
-    if (resolvedTriggers.includes('change')) {
-      void formCtx.validateField(resolvedFieldKey);
-    }
   }
 
   async function validate(): Promise<string | undefined> {
@@ -206,16 +231,13 @@
   }
 
   function handleControlInput(): void {
-    if (!resolvedFieldKey || !formCtx || !resolvedTriggers.includes('change')) return;
-    void formCtx.validateField(resolvedFieldKey);
+    if (justSetViaSlot || !resolvedFieldKey || !formCtx) return;
+    formCtx.notifyFieldChange(resolvedFieldKey);
   }
 
   function handleControlFocusOut(): void {
     if (!resolvedFieldKey || !formCtx) return;
     formCtx.notifyFieldBlur(resolvedFieldKey);
-    if (resolvedTriggers.includes('blur')) {
-      void formCtx.validateField(resolvedFieldKey);
-    }
   }
 
   const activeBreakpoint = $derived<'xs' | 'sm' | 'md' | 'lg' | 'xl'>(
@@ -327,7 +349,7 @@
       <div
         class={cn(
           'svadmin-form-item__label flex min-h-8 items-center gap-1 text-sm text-foreground',
-          resolvedLabelAlign === 'right' && 'justify-end text-right',
+          resolvedLabelAlign === 'right' && 'justify-end text-end',
         )}
         style={labelWidthStyle}
       >
@@ -352,7 +374,7 @@
               type="button"
               data-slot="form-item-tooltip-trigger"
               class="inline-flex items-center text-muted-foreground hover:text-foreground"
-              aria-label={tooltipTitle ?? 'Help'}
+              aria-label={tooltipTitle ?? helpFallbackLabel}
               title={tooltipTitle}
               onmouseenter={() => { tooltipOpen = true; }}
               onmouseleave={() => { tooltipOpen = false; }}
@@ -430,6 +452,8 @@
       </div>
       {#if effectiveError}
         <p id={helpId} class="svadmin-form-item__error text-xs text-destructive" role="alert">{effectiveError}</p>
+      {:else if effectiveWarning}
+        <p id={helpId} class="svadmin-form-item__warning text-xs text-warning" role="status">{effectiveWarning}</p>
       {:else if help}
         <p id={helpId} class="svadmin-form-item__help text-xs text-muted-foreground">
           {#if typeof help === 'string'}{help}{:else}{@render help()}{/if}

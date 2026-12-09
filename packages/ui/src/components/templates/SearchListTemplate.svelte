@@ -202,5 +202,5 @@
   {...(footer ? { footer } : {})}
   {pageId}
   {width}
-  primaryLabel="Search results"
+  primaryLabel={isZh ? '搜索结果' : 'Search results'}
 />

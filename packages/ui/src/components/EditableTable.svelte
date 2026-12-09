@@ -1,126 +1,118 @@
+<script module lang="ts">
+  /* eslint-disable no-import-assign */
+  export type {
+    EditableActionRenderContext,
+    EditableDynamicPropContext,
+    EditableRecordCreatorProps,
+    EditableRowForm,
+    EditableStickyMetaItem,
+    EditableSummaryCell,
+    EditableTableColumn,
+    EditableTableEditor,
+  } from './editable-table-helpers.js';
+</script>
+
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import { Button } from './ui/button/index.js';
   import { Plus, Trash2, Save, Loader2, Pencil, Check, X, GripVertical } from '@lucide/svelte';
-  import type { FieldDefinition } from '@svadmin/core';
   import { componentText } from './component-messages.js';
-  import FieldDisplay from './FieldDisplay.svelte';
-  import FieldRenderer from './FieldRenderer.svelte';
+  import type { AutoTableSummaryColumn } from './auto-table-request.js';
+  import EditableTableCell from './EditableTableCell.svelte';
+  import {
+    computeEditableStickyMeta,
+    createEditableRowForm,
+    getEditableRowId,
+    isEditableColumnCellEditable,
+    resolveEditableDynamicProps,
+    resolveEditableSummaryCells,
+    validateEditableRowSync,
+    type EditableActionRenderContext,
+    type EditableRecordCreatorProps,
+    type EditableTableColumn,
+    type EditableTableEditor,
+  } from './editable-table-helpers.js';
   import { cn } from '../utils.js';
 
-  export interface EditableTableColumn {
-    key: string;
-    label: string;
-    type?: FieldDefinition['type'];
-    options?: Array<{ label: string; value: string | number }>;
-    required?: boolean;
-    width?: string;
-    readonly?: boolean;
-    validate?: (value: unknown, row: Record<string, unknown>) => string | null;
-  }
-
-  export interface EditableTableEditor {
-    rows: Record<string, unknown>[];
-    errors?: Readonly<Record<string, string>>;
-    saving?: boolean;
-    failure?: string | null;
-    onCell?: (rowIndex: number, key: string, value: unknown) => void;
-    onSubmit?: () => void | Promise<void>;
-    onRetry?: () => void | Promise<void>;
-    onAdd?: () => void;
-    onDelete?: (rowIndex: number) => void;
-  }
-
-  export interface EditableRecordCreatorProps {
-    position?: 'top' | 'bottom';
-    record?: () => Record<string, unknown>;
-    text?: string;
-  }
-
   interface Props {
+    title?: string;
     columns: EditableTableColumn[];
     data?: Record<string, unknown>[];
     rowKey?: string;
     allowAdd?: boolean;
     allowDelete?: boolean;
-    editableMode?: 'always' | 'single' | 'multiple';
+    maxLength?: number | undefined;
+    onlyAddOneLineAlertMessage?: string | undefined;
+    onlyOneLineEditorAlertMessage?: string | undefined;
+    editableMode?: 'always' | 'single' | 'multiple' | 'cell';
+    cellTrigger?: 'click' | 'dblclick';
     editableKeys?: Array<string | number>;
     recordCreatorProps?: EditableRecordCreatorProps | false;
     draggableRows?: boolean;
+    dragSortKey?: string | undefined;
+    actionRender?: Snippet<[EditableActionRenderContext]> | undefined;
+    summary?: Snippet<[{ data: Record<string, unknown>[]; columns: EditableTableColumn[] }]> | undefined;
+    summaryColumns?: readonly AutoTableSummaryColumn[] | undefined;
     onchange?: (data: Record<string, unknown>[]) => void;
     onsave?: (data: Record<string, unknown>[]) => void | Promise<void>;
     onRowSave?: (rowKey: string | number, row: Record<string, unknown>, index: number) => void | Promise<void>;
     onRowCancel?: (rowKey: string | number, row: Record<string, unknown>, index: number) => void;
+    onRowReorder?: (fromIndex: number, toIndex: number, data: Record<string, unknown>[]) => void | Promise<void>;
+    validateRow?: (rowKey: string | number, row: Record<string, unknown>, index: number) => Record<string, string> | string | undefined | Promise<Record<string, string> | string | undefined>;
     /** Headless contract from useEditableTable().editor. */
     editor?: EditableTableEditor;
     class?: string;
   }
 
   let {
+    title,
     columns,
     data = $bindable([]),
     rowKey = 'id',
     allowAdd = true,
     allowDelete = true,
+    maxLength,
+    onlyAddOneLineAlertMessage,
+    onlyOneLineEditorAlertMessage,
     editableMode = 'always',
+    cellTrigger = 'click',
     editableKeys = $bindable<Array<string | number>>([]),
     recordCreatorProps,
     draggableRows = false,
+    dragSortKey,
+    actionRender,
+    summary,
+    summaryColumns,
     onchange,
     onsave,
     onRowSave,
     onRowCancel,
+    onRowReorder,
+    validateRow: externalValidateRow,
     editor,
     class: className = '',
   }: Props = $props();
 
   const rows = $derived(editor ? editor.rows : data);
   const i18n = useTranslation();
+  const isZhLocale = $derived((i18n.locale ?? '').toLowerCase().startsWith('zh'));
 
   let isSaving = $state(false);
   let rowSnapshots = $state<Record<string, Record<string, unknown>>>({});
   let unsavedNewRowKeys = $state<Record<string, boolean>>({});
+  let editingCell = $state<{ rowKey: string | number; colKey: string; prevValue: unknown } | null>(null);
   let dragSourceIndex = $state<number | null>(null);
+  let dragOverIndex = $state<number | null>(null);
+  let dragDropPosition = $state<'before' | 'after' | null>(null);
   let validationErrors = $state<Record<string, string>>({});
+  let rowLevelErrors = $state<Record<string, string>>({});
+  let editorAlertMessage = $state<string | null>(null);
 
-  function validateRow(row: Record<string, unknown>, rowIndex: number): boolean {
-    const idKey = String(getRowId(row, rowIndex));
-    const nextErrors = { ...validationErrors };
-    let valid = true;
-    for (const col of columns) {
-      const cellKey = `${idKey}:${col.key}`;
-      const val = row[col.key];
-      let msg: string | null = null;
-      if (col.required && (val === undefined || val === null || val === '')) {
-        msg = componentText(i18n, i18n.locale, 'editableTable.required', { label: col.label });
-      } else if (col.validate) {
-        msg = col.validate(val, row);
-      }
-      if (msg) {
-        nextErrors[cellKey] = msg;
-        valid = false;
-      } else {
-        Reflect.deleteProperty(nextErrors, cellKey);
-      }
-    }
-    validationErrors = nextErrors;
-    return valid;
-  }
-
-  function validateAllRows(): boolean {
-    let allValid = true;
-    for (let i = 0; i < rows.length; i += 1) {
-      const r = rows[i];
-      if (r && !validateRow(r, i)) allValid = false;
-    }
-    return allValid;
-  }
-
-  const NATIVE_INLINE_TYPES = new Set([
-    undefined, 'text', 'string', 'select', 'boolean', 'number', 'currency', 'percent',
-    'date', 'datetime', 'color', 'email', 'url',
-  ]);
-
+  const effectiveDraggableRows = $derived(draggableRows || Boolean(dragSortKey));
+  const hasLeadingDragCol = $derived(effectiveDraggableRows && !dragSortKey);
+  const hasActionsCol = $derived(Boolean(allowDelete || (editableMode !== 'always' && editableMode !== 'cell') || actionRender));
+  const maxLengthReached = $derived(maxLength !== undefined && rows.length >= maxLength);
   const creatorEnabled = $derived(recordCreatorProps === false ? false : allowAdd);
   const creatorPosition = $derived(typeof recordCreatorProps === 'object' ? (recordCreatorProps.position ?? 'bottom') : 'bottom');
   const creatorText = $derived(
@@ -128,77 +120,181 @@
       ? recordCreatorProps.text
       : componentText(i18n, i18n.locale, 'editableTable.addRow'),
   );
+  const stickyMeta = $derived(computeEditableStickyMeta(columns, { hasLeadingDragCol }));
 
   function getRowId(row: Record<string, unknown>, rowIndex: number): string | number {
-    const candidate = row[rowKey];
-    return typeof candidate === 'string' || typeof candidate === 'number' ? candidate : rowIndex;
+    return getEditableRowId(row, rowKey, rowIndex);
+  }
+
+  const getRowForm = (rowIndex: number) => createEditableRowForm(rowIndex, () => rows, updateCell);
+
+  function validateRowSync(row: Record<string, unknown>, rowIndex: number): boolean {
+    const result = validateEditableRowSync(
+      columns,
+      row,
+      rowIndex,
+      rowKey,
+      validationErrors,
+      {
+        required: (label) => componentText(i18n, i18n.locale, 'editableTable.required', { label }),
+        min: (m) => componentText(i18n, i18n.locale, 'form.minValue').replace('{min}', String(m)),
+        max: (m) => componentText(i18n, i18n.locale, 'form.maxValue').replace('{max}', String(m)),
+        pattern: componentText(i18n, i18n.locale, 'form.validationFailed'),
+      },
+      getRowForm,
+    );
+    validationErrors = result.errors;
+    return result.valid;
+  }
+
+  async function validateRow(row: Record<string, unknown>, rowIndex: number): Promise<boolean> {
+    const syncValid = validateRowSync(row, rowIndex);
+    const key = getRowId(row, rowIndex);
+    const idKey = String(key);
+    const nextRowErrors = { ...rowLevelErrors };
+    Reflect.deleteProperty(nextRowErrors, idKey);
+    if (externalValidateRow) {
+      const verdict = await externalValidateRow(key, row, rowIndex);
+      if (typeof verdict === 'string' && verdict) {
+        nextRowErrors[idKey] = verdict;
+        rowLevelErrors = nextRowErrors;
+        return false;
+      }
+      if (verdict && typeof verdict === 'object') {
+        const nextErrors = { ...validationErrors };
+        let hasCellErr = false;
+        for (const [fieldKey, errMsg] of Object.entries(verdict)) {
+          if (errMsg) {
+            nextErrors[`${idKey}:${fieldKey}`] = errMsg;
+            hasCellErr = true;
+          }
+        }
+        validationErrors = nextErrors;
+        rowLevelErrors = nextRowErrors;
+        return syncValid && !hasCellErr;
+      }
+    }
+    rowLevelErrors = nextRowErrors;
+    return syncValid;
+  }
+
+  async function validateAllRows(): Promise<boolean> {
+    let allValid = true;
+    for (let i = 0; i < rows.length; i += 1) {
+      const r = rows[i];
+      if (r && !(await validateRow(r, i))) allValid = false;
+    }
+    return allValid;
+  }
+
+  function clearErrorsForRow(idKey: string): void {
+    const nextCellErrors: Record<string, string> = {};
+    for (const [k, v] of Object.entries(validationErrors)) {
+      if (!k.startsWith(`${idKey}:`)) nextCellErrors[k] = v;
+    }
+    validationErrors = nextCellErrors;
+    if (idKey in rowLevelErrors) {
+      const { [idKey]: _drop, ...rest } = rowLevelErrors;
+      rowLevelErrors = rest;
+    }
   }
 
   function isRowEditing(row: Record<string, unknown>, rowIndex: number): boolean {
     if (editableMode === 'always') return true;
+    if (editableMode === 'cell') return false;
     const key = getRowId(row, rowIndex);
     return editableKeys.includes(key);
   }
 
   function startEditRow(row: Record<string, unknown>, rowIndex: number) {
     const key = getRowId(row, rowIndex);
-    rowSnapshots = { ...rowSnapshots, [String(key)]: { ...row } };
-    if (editableMode === 'single') {
-      editableKeys = [key];
-    } else if (!editableKeys.includes(key)) {
-      editableKeys = [...editableKeys, key];
+    if (editableMode === 'single' && editableKeys.length > 0 && !editableKeys.includes(key)) {
+      editorAlertMessage = onlyOneLineEditorAlertMessage ?? (isZhLocale ? '只能同时编辑一行' : 'Only one row can be edited at a time');
+      return;
     }
+    editorAlertMessage = null;
+    rowSnapshots = { ...rowSnapshots, [String(key)]: { ...row } };
+    if (editableMode === 'single') editableKeys = [key];
+    else if (!editableKeys.includes(key)) editableKeys = [...editableKeys, key];
   }
 
   async function saveSingleRow(row: Record<string, unknown>, rowIndex: number) {
-    if (!validateRow(row, rowIndex)) return;
+    if (!(await validateRow(row, rowIndex))) return;
     const key = getRowId(row, rowIndex);
-    await onRowSave?.(key, row, rowIndex);
-    if (unsavedNewRowKeys[String(key)]) {
-      const { [String(key)]: _drop, ...rest } = unsavedNewRowKeys;
-      unsavedNewRowKeys = rest;
+    try {
+      await onRowSave?.(key, row, rowIndex);
+      if (unsavedNewRowKeys[String(key)]) {
+        const { [String(key)]: _drop, ...rest } = unsavedNewRowKeys;
+        unsavedNewRowKeys = rest;
+      }
+      editableKeys = editableKeys.filter((k) => k !== key);
+      editorAlertMessage = null;
+    } catch (err) {
+      rowLevelErrors = {
+        ...rowLevelErrors,
+        [String(key)]: err instanceof Error && err.message ? err.message : componentText(i18n, i18n.locale, 'editableTable.saveFailed'),
+      };
     }
-    editableKeys = editableKeys.filter((k) => k !== key);
   }
 
   function cancelEditRow(row: Record<string, unknown>, rowIndex: number) {
     const key = getRowId(row, rowIndex);
     const sKey = String(key);
+    clearErrorsForRow(sKey);
     if (unsavedNewRowKeys[sKey]) {
       const { [sKey]: _drop, ...rest } = unsavedNewRowKeys;
       unsavedNewRowKeys = rest;
-      data = data.filter((_, idx) => idx !== rowIndex);
-      onchange?.(data);
+      if (editor) {
+        editor.onDelete?.(rowIndex);
+      } else {
+        const next = data.filter((_, idx) => idx !== rowIndex);
+        data = next;
+        onchange?.(next);
+      }
     } else {
       const snapshot = rowSnapshots[sKey];
       if (snapshot) {
-        const next = [...data];
-        next[rowIndex] = snapshot;
-        data = next;
-        onchange?.(data);
+        if (editor) {
+          for (const fieldKey of new Set([...Object.keys(row), ...Object.keys(snapshot)])) {
+            if (row[fieldKey] !== snapshot[fieldKey]) {
+              editor.onCell?.(rowIndex, fieldKey, snapshot[fieldKey]);
+            }
+          }
+        } else {
+          const next = [...data];
+          next[rowIndex] = snapshot;
+          data = next;
+          onchange?.(next);
+        }
       }
     }
     editableKeys = editableKeys.filter((k) => k !== key);
+    editorAlertMessage = null;
     onRowCancel?.(key, row, rowIndex);
   }
 
   function updateCell(rowIndex: number, columnKey: string, value: unknown) {
     if (editor?.onCell) {
       editor.onCell(rowIndex, columnKey, value);
+      const nextRow = { ...(rows[rowIndex] ?? {}), [columnKey]: value };
+      validateRowSync(nextRow, rowIndex);
       return;
     }
     const nextData = [...data];
-    const updatedRow = {
-      ...nextData[rowIndex],
-      [columnKey]: value,
-    };
+    const updatedRow = { ...nextData[rowIndex], [columnKey]: value };
     nextData[rowIndex] = updatedRow;
     data = nextData;
-    validateRow(updatedRow, rowIndex);
-    onchange?.(data);
+    validateRowSync(updatedRow, rowIndex);
+    onchange?.(nextData);
   }
 
   function handleAddRow() {
+    if (maxLengthReached) return;
+    if (editableMode !== 'always' && editableMode !== 'cell' && editableKeys.length > 0 && (editableMode === 'single' || onlyAddOneLineAlertMessage !== undefined)) {
+      editorAlertMessage = onlyAddOneLineAlertMessage ?? (isZhLocale ? '请先保存当前编辑行再新增' : 'Please save the current row before adding a new one');
+      return;
+    }
+    editorAlertMessage = null;
     if (editor?.onAdd) {
       editor.onAdd();
       return;
@@ -206,46 +302,67 @@
     const newRow: Record<string, unknown> = typeof recordCreatorProps === 'object' && recordCreatorProps.record
       ? recordCreatorProps.record()
       : { [rowKey]: `row_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` };
-    if (!(rowKey in newRow)) {
-      newRow[rowKey] = `row_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    }
+    if (!(rowKey in newRow)) newRow[rowKey] = `row_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     for (const col of columns) {
       if (col.key in newRow) continue;
-      if (col.type === 'number' || col.type === 'currency' || col.type === 'percent') newRow[col.key] = 0;
+      if (col.type === 'number' || col.type === 'currency' || col.type === 'percent') newRow[col.key] = null;
       else if (col.type === 'boolean') newRow[col.key] = false;
       else newRow[col.key] = '';
     }
-    data = creatorPosition === 'top' ? [newRow, ...data] : [...data, newRow];
-    onchange?.(data);
-    if (editableMode !== 'always') {
-      const key = getRowId(newRow, creatorPosition === 'top' ? 0 : data.length - 1);
+    const nextData = creatorPosition === 'top' ? [newRow, ...data] : [...data, newRow];
+    data = nextData;
+    onchange?.(nextData);
+    if (editableMode !== 'always' && editableMode !== 'cell') {
+      const key = getRowId(newRow, creatorPosition === 'top' ? 0 : nextData.length - 1);
       unsavedNewRowKeys = { ...unsavedNewRowKeys, [String(key)]: true };
       editableKeys = editableMode === 'single' ? [key] : [...editableKeys, key];
     }
   }
 
   function handleDeleteRow(index: number) {
+    editorAlertMessage = null;
     if (editor?.onDelete) {
       editor.onDelete(index);
       return;
     }
-    data = data.filter((_, idx) => idx !== index);
-    onchange?.(data);
+    const nextData = data.filter((_, idx) => idx !== index);
+    data = nextData;
+    onchange?.(nextData);
+  }
+
+  function moveRow(fromIndex: number, toIndex: number) {
+    if (!effectiveDraggableRows || fromIndex === toIndex || toIndex < 0 || toIndex >= rows.length) return;
+    const next = [...rows];
+    const [moved] = next.splice(fromIndex, 1);
+    if (!moved) return;
+    next.splice(toIndex, 0, moved);
+    if (editor) {
+      editor.onReorder?.(fromIndex, toIndex, next);
+    } else {
+      data = next;
+      onchange?.(next);
+    }
+    void onRowReorder?.(fromIndex, toIndex, next);
   }
 
   function handleDropRow(targetIndex: number) {
-    if (!draggableRows || dragSourceIndex === null || dragSourceIndex === targetIndex) {
-      dragSourceIndex = null;
-      return;
-    }
-    const next = [...data];
-    const [moved] = next.splice(dragSourceIndex, 1);
-    if (moved) {
-      next.splice(targetIndex, 0, moved);
-      data = next;
-      onchange?.(data);
-    }
+    const fromIdx = dragSourceIndex;
     dragSourceIndex = null;
+    dragOverIndex = null;
+    dragDropPosition = null;
+    if (fromIdx === null) return;
+    moveRow(fromIdx, targetIndex);
+  }
+
+  function handleDragHandleKeydown(rowIndex: number, event: KeyboardEvent): void {
+    if (!effectiveDraggableRows) return;
+    if (event.key === 'ArrowUp' && rowIndex > 0) {
+      event.preventDefault();
+      moveRow(rowIndex, rowIndex - 1);
+    } else if (event.key === 'ArrowDown' && rowIndex < rows.length - 1) {
+      event.preventDefault();
+      moveRow(rowIndex, rowIndex + 1);
+    }
   }
 
   async function handleSave() {
@@ -253,7 +370,7 @@
       await editor.onSubmit();
       return;
     }
-    if (!validateAllRows()) return;
+    if (!(await validateAllRows())) return;
     isSaving = true;
     try {
       await onsave?.(data);
@@ -262,21 +379,19 @@
     }
   }
 
-  async function handleRetry() {
-    await editor?.onRetry?.();
-  }
+  const totalColCount = $derived(columns.length + (hasActionsCol ? 1 : 0) + (hasLeadingDragCol ? 1 : 0));
 </script>
 
-<div class={cn('space-y-3 rounded-md border border-border bg-card p-4 shadow-xs text-xs', className)} data-svadmin-component="EditableTable">
+<div class={cn('space-y-3 rounded-md border border-border bg-card p-4 shadow-xs text-xs', className)} data-svadmin-component="EditableTable" data-editable-mode={editableMode}>
   <div class="flex items-center justify-between gap-2 pb-2 border-b border-border/60">
     <div class="font-semibold text-foreground">
-      {componentText(i18n, i18n.locale, 'editableTable.title')}
+      {title ?? componentText(i18n, i18n.locale, 'editableTable.title')}
       <span class="text-muted-foreground font-normal">({componentText(i18n, i18n.locale, 'editableTable.records').replace('{count}', String(rows.length))})</span>
     </div>
 
     <div class="flex items-center gap-2">
       {#if creatorEnabled && creatorPosition === 'top'}
-        <Button variant="outline" size="sm" class="h-8 text-xs gap-1" onclick={handleAddRow}>
+        <Button variant="outline" size="sm" class="h-8 text-xs gap-1" disabled={maxLengthReached} data-editable-max-length-reached={maxLengthReached ? 'true' : undefined} onclick={handleAddRow}>
           <Plus class="h-3.5 w-3.5" />
           {creatorText}
         </Button>
@@ -292,7 +407,7 @@
         </Button>
       {/if}
       {#if editor?.failure && editor.onRetry}
-        <Button variant="outline" size="sm" class="h-8 text-xs" onclick={handleRetry}>
+        <Button variant="outline" size="sm" class="h-8 text-xs" onclick={() => editor?.onRetry?.()}>
           {componentText(i18n, i18n.locale, 'editableTable.retry')}
         </Button>
       {/if}
@@ -302,21 +417,37 @@
   {#if editor?.failure}
     <p class="text-destructive" data-testid="editable-table-failure">{editor.failure}</p>
   {/if}
+  {#if editorAlertMessage}
+    <p class="rounded border border-warning/40 bg-warning/10 px-3 py-1.5 text-xs text-warning" role="alert" data-editable-alert>
+      {editorAlertMessage}
+    </p>
+  {/if}
 
   <div class="overflow-x-auto rounded-lg border border-border/60">
     <table class="w-full text-start border-collapse">
       <thead class="bg-muted/40 font-semibold text-muted-foreground border-b border-border/60">
         <tr>
-          {#if draggableRows}
+          {#if hasLeadingDragCol}
             <th class="w-8 px-2 py-2.5"></th>
           {/if}
-          {#each columns as col (col.key)}
-            <th style={col.width ? `width: ${col.width};` : ''} class="px-3 py-2.5">
+          {#each columns as col, colIdx (col.key)}
+            {@const colSticky = stickyMeta[colIdx]}
+            <th
+              data-sticky={colSticky?.sticky ? colSticky.sticky : undefined}
+              data-sticky-edge={colSticky?.edge}
+              style={colSticky?.style}
+              class={cn(
+                'px-3 py-2.5',
+                col.align === 'center' && 'text-center',
+                col.align === 'right' && 'text-end',
+                colSticky?.sticky && 'sticky z-20 bg-muted/40',
+              )}
+            >
               {col.label}
               {#if col.required}<span class="text-destructive">*</span>{/if}
             </th>
           {/each}
-          {#if allowDelete || editableMode !== 'always'}
+          {#if hasActionsCol}
             <th class="w-24 px-3 py-2.5 text-center">{componentText(i18n, i18n.locale, 'editableTable.action')}</th>
           {/if}
         </tr>
@@ -325,139 +456,166 @@
         {#each rows as row, rowIndex (row[rowKey] ?? rowIndex)}
           {@const rowEditing = isRowEditing(row, rowIndex)}
           {@const id = getRowId(row, rowIndex)}
+          {@const rowErr = rowLevelErrors[String(id)] ?? editor?.errors?.[String(row[rowKey] ?? '')]}
+          {@const isOver = effectiveDraggableRows && dragOverIndex === rowIndex}
+          {@const rowForm = getRowForm(rowIndex)}
           <tr
-            class="hover:bg-muted/20 transition-colors"
+            class={cn(
+              'hover:bg-muted/20 transition-colors',
+              isOver && dragDropPosition === 'before' && 'border-t-2 border-t-primary bg-primary/5',
+              isOver && dragDropPosition === 'after' && 'border-b-2 border-b-primary bg-primary/5',
+            )}
             data-editable-row-id={String(id)}
-            draggable={draggableRows ? true : undefined}
-            ondragstart={() => { if (draggableRows) dragSourceIndex = rowIndex; }}
-            ondragover={(e) => { if (draggableRows) e.preventDefault(); }}
-            ondrop={(e) => { if (draggableRows) { e.preventDefault(); handleDropRow(rowIndex); } }}
+            data-drop-position={isOver && dragDropPosition ? dragDropPosition : undefined}
+            ondragstart={(e) => {
+              if (!effectiveDraggableRows) return;
+              const fromHandle = e.target instanceof Element && Boolean(e.target.closest('[data-editable-drag-handle]'));
+              if (fromHandle || e.target === e.currentTarget) dragSourceIndex = rowIndex;
+              else e.preventDefault();
+            }}
+            ondragover={(e) => {
+              if (!effectiveDraggableRows || dragSourceIndex === null || dragSourceIndex === rowIndex) return;
+              e.preventDefault();
+              dragOverIndex = rowIndex;
+              if (e.currentTarget instanceof HTMLElement && e.clientY > 0) {
+                const rect = e.currentTarget.getBoundingClientRect();
+                dragDropPosition = rect.height > 0 && e.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
+              } else {
+                dragDropPosition = rowIndex < dragSourceIndex ? 'before' : 'after';
+              }
+            }}
+            ondrop={(e) => { if (effectiveDraggableRows) { e.preventDefault(); handleDropRow(rowIndex); } }}
+            ondragend={() => { dragSourceIndex = null; dragOverIndex = null; dragDropPosition = null; }}
           >
-            {#if draggableRows}
-              <td class="px-2 py-1.5 text-muted-foreground cursor-grab">
-                <GripVertical class="h-3.5 w-3.5" />
+            {#if hasLeadingDragCol}
+              <td class="px-2 py-1.5 text-muted-foreground">
+                <button
+                  type="button"
+                  draggable={true}
+                  data-editable-drag-handle={String(id)}
+                  aria-label={`Reorder row ${String(id)}`}
+                  class="inline-flex items-center justify-center rounded p-0.5 text-muted-foreground hover:text-foreground cursor-grab"
+                  ondragstart={() => { dragSourceIndex = rowIndex; }}
+                  ondragend={() => { dragSourceIndex = null; dragOverIndex = null; dragDropPosition = null; }}
+                  onkeydown={(e) => handleDragHandleKeydown(rowIndex, e)}
+                >
+                  <GripVertical class="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
               </td>
             {/if}
-            {#each columns as col (col.key)}
+            {#each columns as col, colIdx (col.key)}
+              {@const colSticky = stickyMeta[colIdx]}
+              {@const dynProps = resolveEditableDynamicProps(col, row, rowIndex, id, rowForm)}
+              {@const cellEditable = isEditableColumnCellEditable(col, row, rowIndex, dynProps.fieldProps)}
+              {@const cellEditing = editableMode === 'cell'
+                ? (editingCell !== null && String(editingCell.rowKey) === String(id) && editingCell.colKey === col.key)
+                : rowEditing}
               {@const cellError = validationErrors[`${String(id)}:${col.key}`] ?? editor?.errors?.[`${rowIndex}.${col.key}`]}
-              <td class="p-1.5 align-top">
-                {#if col.readonly || !rowEditing}
-                  {#if col.type && col.type !== 'text'}
-                    <div class="px-2 py-1">
-                      <FieldDisplay type={col.type} value={row[col.key]} options={col.options} />
-                    </div>
-                  {:else}
-                    <div class="px-2 py-1 text-foreground truncate">{row[col.key] ?? '—'}</div>
+              {@const isDragCol = effectiveDraggableRows && dragSortKey === col.key}
+              <td
+                data-sticky={colSticky?.sticky ? colSticky.sticky : undefined}
+                data-sticky-edge={colSticky?.edge}
+                style={colSticky?.style}
+                class={cn(
+                  'p-1.5 align-top',
+                  col.align === 'center' && 'text-center',
+                  col.align === 'right' && 'text-end',
+                  colSticky?.sticky && 'sticky z-10 bg-card',
+                )}
+              >
+                <div class={isDragCol ? 'flex items-center gap-1.5' : undefined}>
+                  {#if isDragCol}
+                    <button
+                      type="button"
+                      draggable={true}
+                      data-editable-drag-handle={String(id)}
+                      data-drag-sort-key={dragSortKey}
+                      aria-label={`Reorder row ${String(id)}`}
+                      class="inline-flex shrink-0 items-center justify-center rounded p-0.5 text-muted-foreground hover:text-foreground cursor-grab"
+                      ondragstart={() => { dragSourceIndex = rowIndex; }}
+                      ondragend={() => { dragSourceIndex = null; dragOverIndex = null; dragDropPosition = null; }}
+                      onkeydown={(e) => handleDragHandleKeydown(rowIndex, e)}
+                    >
+                      <GripVertical class="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
                   {/if}
-                {:else if !NATIVE_INLINE_TYPES.has(col.type) && col.type}
-                  <div class="min-w-32 [&_.svadmin-field>label]:sr-only">
-                    <FieldRenderer
-                      field={{ key: col.key, label: col.label, type: col.type, ...(col.options ? { options: col.options } : {}) }}
+                  <div class={isDragCol ? 'min-w-0 flex-1' : undefined}>
+                    <EditableTableCell
+                      {col}
+                      {row}
+                      {rowIndex}
+                      rowId={id}
                       value={row[col.key]}
-                      nativeSubmit={false}
-                      invalid={Boolean(cellError)}
-                      onchange={(val) => updateCell(rowIndex, col.key, val)}
+                      {cellEditing}
+                      {cellEditable}
+                      {editableMode}
+                      {cellTrigger}
+                      {cellError}
+                      fieldProps={dynProps.fieldProps}
+                      formItemProps={dynProps.formItemProps}
+                      onUpdateCell={(val) => updateCell(rowIndex, col.key, val)}
+                      onStartCellEdit={() => {
+                        editingCell = { rowKey: id, colKey: col.key, prevValue: row[col.key] };
+                      }}
+                      onCommitCellEdit={() => { editingCell = null; }}
+                      onCancelCellEdit={() => {
+                        if (editingCell) {
+                          updateCell(rowIndex, editingCell.colKey, editingCell.prevValue);
+                          editingCell = null;
+                        }
+                      }}
                     />
                   </div>
-                {:else if col.type === 'select' && col.options}
-                  <select data-size="compact"
-                    class="svadmin-select h-7.5 w-full"
-                    value={String(row[col.key] ?? '')}
-                    onchange={(e) => updateCell(rowIndex, col.key, e.currentTarget.value)}
-                  >
-                    {#each col.options as opt (opt.value)}
-                      <option value={String(opt.value)}>{opt.label}</option>
-                    {/each}
-                  </select>
-                {:else if col.type === 'boolean'}
-                  <div class="flex items-center justify-center py-1">
-                    <input
-                      type="checkbox"
-                      class="h-4 w-4 rounded border-border text-primary focus:ring-primary/20 cursor-pointer"
-                      checked={Boolean(row[col.key])}
-                      onchange={(e) => updateCell(rowIndex, col.key, e.currentTarget.checked)}
-                    />
-                  </div>
-                {:else if col.type === 'number' || col.type === 'currency' || col.type === 'percent'}
-                  <input
-                    type="number"
-                    class="h-7.5 w-full rounded-md border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                    value={Number(row[col.key] ?? 0)}
-                    oninput={(e) => updateCell(rowIndex, col.key, Number(e.currentTarget.value))}
-                  />
-                {:else if col.type === 'date'}
-                  <input
-                    type="date"
-                    lang={i18n.locale}
-                    class="h-7.5 w-full rounded-md border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                    value={String(row[col.key] ?? '')}
-                    oninput={(e) => updateCell(rowIndex, col.key, e.currentTarget.value)}
-                  />
-                {:else if col.type === 'datetime'}
-                  <input
-                    type="datetime-local"
-                    lang={i18n.locale}
-                    class="h-7.5 w-full rounded-md border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                    value={String(row[col.key] ?? '')}
-                    oninput={(e) => updateCell(rowIndex, col.key, e.currentTarget.value)}
-                  />
-                {:else if col.type === 'color'}
-                  <input
-                    type="color"
-                    class="h-7.5 w-12 rounded-md border border-input bg-background p-0.5 cursor-pointer"
-                    value={String(row[col.key] ?? '')}
-                    oninput={(e) => updateCell(rowIndex, col.key, e.currentTarget.value)}
-                  />
-                {:else}
-                  <input
-                    type={col.type === 'email' ? 'email' : col.type === 'url' ? 'url' : 'text'}
-                    class="h-7.5 w-full rounded-md border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                    value={String(row[col.key] ?? '')}
-                    oninput={(e) => updateCell(rowIndex, col.key, e.currentTarget.value)}
-                  />
-                {/if}
-                {#if cellError}
-                  <p class="mt-0.5 text-[11px] text-destructive" data-editable-cell-error={`${String(id)}:${col.key}`}>{cellError}</p>
-                {/if}
+                </div>
               </td>
             {/each}
 
-            {#if allowDelete || editableMode !== 'always'}
+            {#if hasActionsCol}
               <td class="p-1.5 text-center whitespace-nowrap">
-                <div class="inline-flex items-center gap-1">
-                  {#if editableMode !== 'always'}
-                    {#if rowEditing}
-                      <Button variant="ghost" size="sm" class="h-7 w-7 p-0 text-primary" aria-label={i18n.t('common.save')} onclick={() => saveSingleRow(row, rowIndex)}>
-                        <Check class="h-3.5 w-3.5" />
-                      </Button>
-                      <Button variant="ghost" size="sm" class="h-7 w-7 p-0 text-muted-foreground" aria-label={i18n.t('common.cancel')} onclick={() => cancelEditRow(row, rowIndex)}>
-                        <X class="h-3.5 w-3.5" />
-                      </Button>
-                    {:else}
-                      <Button variant="ghost" size="sm" class="h-7 w-7 p-0 text-muted-foreground" aria-label={i18n.t('common.edit')} onclick={() => startEditRow(row, rowIndex)}>
-                        <Pencil class="h-3.5 w-3.5" />
+                {#if actionRender}
+                  {@render actionRender({
+                    row, rowIndex, key: id, isEditing: rowEditing,
+                    save: () => saveSingleRow(row, rowIndex),
+                    cancel: () => cancelEditRow(row, rowIndex),
+                    edit: () => startEditRow(row, rowIndex),
+                    remove: () => handleDeleteRow(rowIndex),
+                  })}
+                {:else}
+                  <div class="inline-flex items-center gap-1">
+                    {#if editableMode !== 'always' && editableMode !== 'cell'}
+                      {#if rowEditing}
+                        <Button variant="ghost" size="sm" class="h-7 w-7 p-0 text-primary" aria-label={i18n.t('common.save')} onclick={() => saveSingleRow(row, rowIndex)}>
+                          <Check class="h-3.5 w-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="sm" class="h-7 w-7 p-0 text-muted-foreground" aria-label={i18n.t('common.cancel')} onclick={() => cancelEditRow(row, rowIndex)}>
+                          <X class="h-3.5 w-3.5" />
+                        </Button>
+                      {:else}
+                        <Button variant="ghost" size="sm" class="h-7 w-7 p-0 text-muted-foreground" aria-label={i18n.t('common.edit')} onclick={() => startEditRow(row, rowIndex)}>
+                          <Pencil class="h-3.5 w-3.5" />
+                        </Button>
+                      {/if}
+                    {/if}
+                    {#if allowDelete}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        class="h-7 w-7 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                        aria-label={i18n.t('common.delete')}
+                        onclick={() => handleDeleteRow(rowIndex)}
+                      >
+                        <Trash2 class="h-3.5 w-3.5" />
                       </Button>
                     {/if}
-                  {/if}
-                  {#if allowDelete}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      class="h-7 w-7 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                      aria-label={i18n.t('common.delete')}
-                      onclick={() => handleDeleteRow(rowIndex)}
-                    >
-                      <Trash2 class="h-3.5 w-3.5" />
-                    </Button>
-                  {/if}
-                </div>
+                  </div>
+                {/if}
               </td>
             {/if}
           </tr>
-          {#if editor?.errors?.[String(row[rowKey] ?? '')]}
+          {#if rowErr}
             <tr>
-              <td colspan={columns.length + (allowDelete || editableMode !== 'always' ? 1 : 0) + (draggableRows ? 1 : 0)} class="px-3 py-1 text-destructive">
-                {editor.errors[String(row[rowKey] ?? '')]}
+              <td colspan={totalColCount} class="px-3 py-1 text-destructive">
+                <p role="alert" data-editable-row-error={String(id)}>{rowErr}</p>
               </td>
             </tr>
           {/if}
@@ -465,18 +623,45 @@
 
         {#if rows.length === 0}
           <tr>
-            <td colspan={columns.length + (allowDelete || editableMode !== 'always' ? 1 : 0) + (draggableRows ? 1 : 0)} class="py-8 text-center text-muted-foreground">
+            <td colspan={totalColCount} class="py-8 text-center text-muted-foreground">
               {componentText(i18n, i18n.locale, 'editableTable.emptyHint', { text: creatorText })}
             </td>
           </tr>
         {/if}
       </tbody>
+      {#if summary}
+        <tfoot class="border-t border-border bg-muted/30 font-medium">
+          {@render summary({ data: rows, columns })}
+        </tfoot>
+      {:else if summaryColumns && summaryColumns.length > 0}
+        {@const summaryCells = resolveEditableSummaryCells(summaryColumns, columns, stickyMeta, rows, { hasLeadingDragCol, hasActionsCol })}
+        <tfoot class="border-t border-border bg-muted/30 font-medium">
+          <tr data-svadmin-editable-summary>
+            {#each summaryCells as cell (cell.key)}
+              <td
+                colspan={cell.colSpan}
+                data-sticky={cell.sticky ? cell.sticky : undefined}
+                data-sticky-edge={cell.edge}
+                style={cell.style}
+                class={cn(
+                  'px-3 py-2',
+                  cell.align === 'center' && 'text-center',
+                  cell.align === 'right' && 'text-end',
+                  cell.sticky && 'sticky z-10 bg-muted/30',
+                )}
+              >
+                {cell.text}
+              </td>
+            {/each}
+          </tr>
+        </tfoot>
+      {/if}
     </table>
   </div>
 
   {#if creatorEnabled && creatorPosition === 'bottom'}
     <div class="pt-1">
-      <Button variant="outline" size="sm" class="h-8 w-full border-dashed text-xs gap-1" onclick={handleAddRow}>
+      <Button variant="outline" size="sm" class="h-8 w-full border-dashed text-xs gap-1" disabled={maxLengthReached} data-editable-max-length-reached={maxLengthReached ? 'true' : undefined} onclick={handleAddRow}>
         <Plus class="h-3.5 w-3.5" />
         {creatorText}
       </Button>

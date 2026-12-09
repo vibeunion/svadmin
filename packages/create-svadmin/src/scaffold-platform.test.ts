@@ -2,6 +2,8 @@ import { expect, test } from 'bun:test';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { buildEnterpriseStarterFiles } from './enterprise-starter';
+import { createProBlocks } from './pro-blocks';
 import {
   ADMIN_AI_MANIFEST_FILENAME,
   ADMIN_SCHEMA_FILENAME,
@@ -13,6 +15,7 @@ import {
   checkAdminManifest,
   wireConfigSource,
 } from './scaffold-platform';
+import { buildSvelteKitScaffoldFiles, resolveSvadminPackageRange } from './sveltekit-scaffold';
 import { DATA_PROVIDER_CHOICES } from './project-manifest';
 
 test('config source wires the selected data and auth providers', () => {
@@ -223,4 +226,81 @@ test('checkAdminManifest is opt-in and validates provider dependencies', async (
   } finally {
     await rm(projectDirectory, { recursive: true, force: true });
   }
+});
+
+test('enterprise starter imports Progress from primitives, queries via DataProvider hooks, and charts range resolves dynamically', () => {
+  const files = buildEnterpriseStarterFiles('acme-admin');
+  const starterPage = files.find((f) => f.path === 'src/pages/EnterpriseStarterPage.svelte')?.content ?? '';
+  const fixturesFile = files.find((f) => f.path === 'src/lib/enterprise-fixtures.ts')?.content ?? '';
+  expect(starterPage).toContain("import { Button, Input, Progress } from '@svadmin/ui/primitives';");
+  expect(starterPage).not.toMatch(/\bProgress,\s*\n[\s\S]*from '@svadmin\/ui\/pro'/);
+  expect(starterPage).toContain("import { useCustom, useList } from '@svadmin/core';");
+  expect(starterPage).toContain('useList({');
+  expect(starterPage).toContain('useCustom({');
+  expect(fixturesFile).toContain('createEnterpriseMockDataProvider');
+  expect(fixturesFile).toContain("defineCommand('enterprise.telemetry'");
+
+  const chartsRange = resolveSvadminPackageRange('@svadmin/charts');
+  expect(chartsRange).toMatch(/^\^0\.3\.\d+/);
+  const devtoolsRange = resolveSvadminPackageRange('@svadmin/devtools');
+  expect(devtoolsRange).toMatch(/^\^0\.6\.\d+/);
+
+  const proBlocks = createProBlocks('^0.142.1');
+  const analysis = proBlocks.find((b) => b.name === 'analysis');
+  expect(analysis?.requires).toEqual(['@svadmin/ui', '@svadmin/charts']);
+});
+
+test('SvelteKit scaffold wires SSR hydration, DevTools Vite plugin, progressive form actions, and health proxy bypass', () => {
+  const files = buildSvelteKitScaffoldFiles('demo-kit', { ssr: true, enterprise: true });
+  const byPath = new Map(files.map((f) => [f.path, f.content]));
+
+  const viteConfig = byPath.get('vite.config.ts') ?? '';
+  expect(viteConfig).toContain("'^/api/(?!health");
+  expect(viteConfig).not.toContain("'/api':");
+  expect(viteConfig).toContain("import('@svadmin/devtools/vite')");
+  expect(viteConfig).toContain('svadminDevtoolsVitePlugin');
+
+  const hooksServer = byPath.get('src/hooks.server.ts') ?? '';
+  expect(hooksServer).toContain("from '@svadmin/sveltekit/ssr'");
+  expect(hooksServer).toContain('createSvelteKitHandle');
+  expect(hooksServer).toContain("event.url.pathname === '/api/health'");
+
+  const rootLayoutServer = byPath.get('src/routes/+layout.server.ts') ?? '';
+  expect(rootLayoutServer).toContain('translations');
+
+  const rootLayout = byPath.get('src/routes/+layout.svelte') ?? '';
+  expect(rootLayout).toContain('setLocale(');
+  expect(rootLayout).toContain('setTheme(');
+  expect(rootLayout).toContain('setColorTheme(');
+  expect(rootLayout).toContain('provideI18nScope');
+  expect(rootLayout).toContain('translations: hydratedTranslations');
+  expect(rootLayout).toContain('provideThemeScope');
+
+  const resourcesLayout = byPath.get('src/routes/resources/+layout.svelte') ?? '';
+  expect(resourcesLayout).toContain('<Layout');
+
+  const resourceListPage = byPath.get('src/routes/resources/[resource]/+page.svelte') ?? '';
+  expect(resourceListPage).toContain('dataSource={data.records}');
+  expect(resourceListPage).toContain('<AutoTable');
+
+  const createPage = byPath.get('src/routes/resources/[resource]/create/+page.svelte') ?? '';
+  expect(createPage).toContain("from '$app/forms'");
+  expect(createPage).toContain('use:enhance');
+  expect(createPage).toContain('<AutoForm');
+  expect(createPage).toContain('method="POST"');
+
+  const editPage = byPath.get('src/routes/resources/[resource]/[id]/edit/+page.svelte') ?? '';
+  expect(editPage).toContain("from '$app/forms'");
+  expect(editPage).toContain('use:enhance');
+  expect(editPage).toContain('action="?/update"');
+  expect(editPage).toContain('action="?/delete"');
+  expect(editPage).toContain('<AutoForm');
+
+  const serverHelper = byPath.get('src/lib/server/data-provider.ts') ?? '';
+  expect(serverHelper).toContain('resolveServerDataProvider');
+  expect(serverHelper).toContain('dataProviderName');
+
+  const resourceServer = byPath.get('src/routes/resources/[resource]/+page.server.ts') ?? '';
+  expect(resourceServer).toContain('resolveServerDataProvider');
+  expect(resourceServer).toContain("from '@svadmin/sveltekit/server'");
 });

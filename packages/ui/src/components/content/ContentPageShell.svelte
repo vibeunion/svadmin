@@ -2,12 +2,21 @@
   import { definedOptions } from '@svadmin/core/options';
   import type { Snippet } from 'svelte';
   import { contentPageRecipe as contentPage } from '../../recipes.js';
-  import ContentPageHeader from './ContentPageHeader.svelte';
+  import ContentPageHeader, { type ContentPageBreadcrumbItem, type ContentPageTabItem } from './ContentPageHeader.svelte';
+  import Watermark from '../Watermark.svelte';
 
   interface Props {
     title?: string;
     eyebrow?: string;
     description?: string;
+    breadcrumbs?: ContentPageBreadcrumbItem[];
+    backIcon?: boolean;
+    onback?: () => void;
+    onBack?: () => void;
+    tabs?: ContentPageTabItem[];
+    activeTab?: string;
+    ontabchange?: (key: string) => void;
+    watermark?: boolean | { content?: string | string[]; opacity?: number; gap?: [number, number] };
     actions?: Snippet;
     toolbar?: Snippet;
     children: Snippet;
@@ -23,6 +32,14 @@
     title,
     eyebrow,
     description,
+    breadcrumbs,
+    backIcon,
+    onback,
+    onBack,
+    tabs,
+    activeTab,
+    ontabchange,
+    watermark = false,
     actions,
     toolbar,
     children,
@@ -38,7 +55,16 @@
   const styles = $derived(contentPage({
     width: resolvedWidth,
   }));
+  const watermarkCfg = $derived(
+    watermark === true ? {} : watermark && typeof watermark === 'object' ? watermark : null,
+  );
 </script>
+
+{#snippet shellContent()}
+  {#if title}<ContentPageHeader {title} {density} {headingLevel} {...definedOptions({ eyebrow, description, actions, breadcrumbs, backIcon, onback, onBack, tabs, activeTab, ontabchange })} />{/if}
+  {#if toolbar}<div data-svadmin-content-toolbar>{@render toolbar()}</div>{/if}
+  {@render children()}
+{/snippet}
 
 <div
   data-svadmin-content-page={pageId}
@@ -46,7 +72,15 @@
   data-density={density}
   class={styles.root + ' ' + className}
 >
-  {#if title}<ContentPageHeader {title} {density} {headingLevel} {...definedOptions({ "eyebrow": eyebrow })} {...definedOptions({ "description": description })} {...definedOptions({ "actions": actions })} />{/if}
-  {#if toolbar}<div data-svadmin-content-toolbar>{@render toolbar()}</div>{/if}
-  {@render children()}
+  {#if watermarkCfg}
+    <Watermark
+      content={watermarkCfg.content ?? 'CONFIDENTIAL'}
+      opacity={watermarkCfg.opacity ?? 0.12}
+      gap={watermarkCfg.gap ?? [100, 100]}
+    >
+      {@render shellContent()}
+    </Watermark>
+  {:else}
+    {@render shellContent()}
+  {/if}
 </div>

@@ -1,15 +1,31 @@
 <script lang="ts">
+  import { useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../../../utils.js';
   import type { Snippet } from 'svelte';
   import type { HTMLButtonAttributes } from 'svelte/elements';
   import { ChevronRight } from '@lucide/svelte';
+  import { hasComponentConfig, useComponentConfig } from '../../component-config.js';
+  import { componentText, resolveComponentLocale } from '../../component-messages.js';
 
-  let { class: className, children, ...restProps }: HTMLButtonAttributes & { children?: Snippet } = $props();
+  let { class: className, children, 'aria-label': ariaLabel, ...restProps }: HTMLButtonAttributes & { children?: Snippet } = $props();
+
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const configActive = hasComponentConfig();
+  const effectiveLocale = $derived(
+    resolveComponentLocale({
+      configLocale: configActive ? config.locale : undefined,
+      i18nLocale: i18n.locale,
+    }),
+  );
+  const resolvedLabel = $derived(
+    ariaLabel ?? componentText(i18n, effectiveLocale, 'pagination.next', config.localeMessages),
+  );
 </script>
 
 <button
   type="button"
-  aria-label="Go to next page"
+  aria-label={resolvedLabel}
   data-slot="pagination-next"
   class={cn('svadmin-pagination-item svadmin-pagination-control', className)}
   {...restProps}
@@ -17,6 +33,6 @@
   {#if children}
     {@render children()}
   {:else}
-    <ChevronRight class="svadmin-pagination-icon" />
+    <ChevronRight class="svadmin-pagination-icon rtl:rotate-180" />
   {/if}
 </button>

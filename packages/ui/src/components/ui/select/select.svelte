@@ -2,7 +2,7 @@
 	import type { Snippet } from "svelte";
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import type { HTMLSelectAttributes } from "svelte/elements";
-	import RichSelect from "../../RichSelect.svelte";
+	import RichSelect, { type RichSelectValue, type SelectLabeledValue } from "../../RichSelect.svelte";
 	import type { RichSelectMode, RichSelectStatus, SelectFieldNames, SelectOptionInput, SelectOptionItem } from "../../select-utils.js";
 	import { useComponentConfig, resolveControlSize, type ControlVariant } from "../../component-config.js";
 	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
@@ -11,13 +11,18 @@
 	// HTMLSelectElement.remove() returns void, incompatible with HTMLElement's Element return
 	type SelectSize = "mini" | "small" | "default" | "large" | "compact";
 	type Props = Omit<WithElementRef<HTMLSelectAttributes, HTMLElement>, "size" | "value"> & {
-		value?: string | number | null | (string | number)[] | undefined;
-		defaultValue?: string | number | null | (string | number)[] | undefined;
+		value?: string | number | SelectLabeledValue | null | (string | number | SelectLabeledValue)[] | undefined;
+		defaultValue?: string | number | SelectLabeledValue | null | (string | number | SelectLabeledValue)[] | undefined;
 		options?: readonly SelectOptionInput[] | undefined;
 		fieldNames?: SelectFieldNames | undefined;
 		mode?: RichSelectMode | undefined;
 		multiple?: boolean | undefined;
-		maxTagCount?: number | undefined;
+		maxTagCount?: number | "responsive" | undefined;
+		maxTagPlaceholder?: ((omittedValues: SelectOptionItem[]) => string) | undefined;
+		labelInValue?: boolean | undefined;
+		virtual?: boolean | undefined;
+		open?: boolean | undefined;
+		defaultOpen?: boolean | undefined;
 		allowCreate?: boolean | undefined;
 		showSearch?: boolean | undefined;
 		filterOption?: boolean | ((query: string, option: SelectOptionItem) => boolean) | undefined;
@@ -26,13 +31,17 @@
 		status?: RichSelectStatus | undefined;
 		placeholder?: string;
 		emptyText?: string;
+		notFoundContent?: string;
 		size?: SelectSize;
 		/** 无边框选择。和高度尺寸分开。 */
 		borderless?: boolean | undefined;
 		variant?: ControlVariant | undefined;
+		dropdownRender?: Snippet<[Snippet]>;
 		renderOption?: Snippet<[SelectOptionItem, boolean]>;
 		renderTag?: Snippet<[{ value: string | number; label: string; closable: boolean; onClose: () => void }]>;
-		onChange?: ((value: string | number | null | (string | number)[]) => void) | undefined;
+		onChange?: ((value: RichSelectValue) => void) | undefined;
+		onOpenChange?: ((open: boolean) => void) | undefined;
+		onDropdownVisibleChange?: ((open: boolean) => void) | undefined;
 		onsearch?: ((query: string) => void) | undefined;
 		onclear?: (() => void) | undefined;
 	};
@@ -46,6 +55,11 @@
 		mode,
 		multiple = false,
 		maxTagCount,
+		maxTagPlaceholder,
+		labelInValue = false,
+		virtual,
+		open = $bindable<boolean | undefined>(undefined),
+		defaultOpen = false,
 		allowCreate = false,
 		showSearch = false,
 		filterOption,
@@ -53,9 +67,13 @@
 		loading = false,
 		status = "normal",
 		emptyText,
+		notFoundContent,
+		dropdownRender,
 		renderOption,
 		renderTag,
 		onChange,
+		onOpenChange,
+		onDropdownVisibleChange,
 		onsearch,
 		onclear,
 		class: className,
@@ -69,7 +87,7 @@
 
 	const config = useComponentConfig();
 	const formCtx = useOptionalDeclarativeFormContext();
-	const effectiveDisabled = $derived(restProps.disabled ?? formCtx?.disabled() ?? false);
+	const effectiveDisabled = $derived(restProps.disabled ?? formCtx?.disabled() ?? config.componentDisabled);
 	const selectDefaults = $derived(config.componentDefaults['Select'] ?? {});
 	const size = $derived.by(() => {
 		const explicit = sizeProp ?? formCtx?.size() ?? selectDefaults.size;
@@ -87,12 +105,17 @@
 {#if useRichMode}
 	<RichSelect
 		bind:value
+		bind:open
 		{defaultValue}
+		{defaultOpen}
 		{options}
 		{fieldNames}
 		{mode}
 		{multiple}
 		{maxTagCount}
+		{maxTagPlaceholder}
+		{labelInValue}
+		{virtual}
 		{allowCreate}
 		{showSearch}
 		{filterOption}
@@ -101,10 +124,14 @@
 		{status}
 		{placeholder}
 		{emptyText}
+		{notFoundContent}
 		{size}
 		{variant}
+		{dropdownRender}
 		{renderOption}
 		{renderTag}
+		{onOpenChange}
+		{onDropdownVisibleChange}
 		{onsearch}
 		{onclear}
 		disabled={Boolean(effectiveDisabled)}
@@ -112,6 +139,10 @@
 		class={typeof className === 'string' ? className : cn(className)}
 		onchange={(next) => {
 			if (!onChange) return;
+			if (labelInValue) {
+				onChange(next);
+				return;
+			}
 			const unwrap = (v: unknown) =>
 				typeof v === 'object' && v !== null && 'value' in v ? (v as { value: string | number }).value : v;
 			const normalized = Array.isArray(next)

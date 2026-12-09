@@ -580,3 +580,138 @@ test('the decoder does not coerce unknown transport data', () => {
   expect(decodeLiveMessage({ toString: getter })).toBeUndefined();
   expect(getter).not.toHaveBeenCalled();
 });
+
+describe('R7-1 LiveProviderReconnectOptions (fetch SSE headers, exponential backoff, jitter & heartbeat)', () => {
+  test('SSE uses fetch streaming transport when custom headers are provided and reconnects on stream close', async () => {
+    const clock = timers();
+    const calls: Array<{ url: string; headers: Record<string, string> | undefined }> = [];
+    let attempt = 0;
+
+    const fetchImpl = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+      attempt += 1;
+      const rawHeaders = init?.headers;
+      const headerRecord: Record<string, string> | undefined =
+        rawHeaders && typeof rawHeaders === 'object' && !Array.isArray(rawHeaders) && !(rawHeaders instanceof Headers)
+          ? (rawHeaders as Record<string, string>)
+          : undefined;
+      calls.push({ url: String(input), headers: headerRecord });
+
+      const encoder = new TextEncoder();
+      const firstStream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(encoder.encode(`: keepalive\n\nevent: posts\ndata: ${JSON.stringify({ type: 'UPDATE', payload: { id: attempt } })}\n\n`));
+          controller.close();
+        },
+      });
+      return new Response(firstStream, {
+        status: 200,
+        headers: { 'content-type': 'text/event-stream' },
+      });
+    });
+
+    const provider = stream({
+      url: 'https://live.example.test/events',
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      reconnect: {
+        maxRetries: 1,
+        baseDelayMs: 50,
+        maxDelayMs: 200,
+        jitter: false,
+        headers: { Authorization: 'Bearer sse-secret' },
+      },
+    });
+
+    const received: LiveEvent[] = [];
+    const unsubscribe = provider.subscribe({
+      resource: 'posts',
+      callback: (ev) => { received.push(ev); },
+    });
+
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(Stream.instances).toHaveLength(0);
+    expect(calls[0]?.headers?.['Authorization']).toBe('Bearer sse-secret');
+    expect(calls[0]?.headers?.['Accept']).toBe('text/event-stream');
+    expect(received).toHaveLength(1);
+    expect(received[0]).toEqual({ type: 'UPDATE', resource: 'posts', payload: { id: 1 } });
+
+    expect(clock.jobs.size).toBe(1);
+    expect([...clock.jobs.values()][0]?.delay).toBe(50);
+    clock.next();
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(received).toHaveLength(2);
+    expect(received[1]).toEqual({ type: 'UPDATE', resource: 'posts', payload: { id: 2 } });
+    unsubscribe();
+  });
+
+  test('SSE native EventSource reconnects with exponential backoff on CLOSED', () => {
+    const clock = timers();
+    const provider = stream({
+      url: '/events',
+      reconnect: {
+        maxRetries: 2,
+        baseDelayMs: 25,
+        maxDelayMs: 40,
+        jitter: false,
+      },
+    });
+    provider.subscribe({ resource: 'posts', callback: () => {} });
+    const first = requireValue(Stream.instances[0]);
+    first.open();
+    first.close();
+    first.onerror?.(new Event('error'));
+
+    expect(clock.jobs.size).toBe(1);
+    expect([...clock.jobs.values()][0]?.delay).toBe(25);
+    clock.next();
+
+    const second = requireValue(Stream.instances[1]);
+    second.close();
+    second.onerror?.(new Event('error'));
+    expect(clock.jobs.size).toBe(1);
+    expect([...clock.jobs.values()][0]?.delay).toBe(40);
+  });
+
+  test('WebSocket applies exponential backoff with jitter and runs ping/pong heartbeat timers', () => {
+    const clock = timers();
+    const provider = socket({
+      url: '/ws',
+      reconnect: {
+        maxRetries: 2,
+        baseDelayMs: 100,
+        maxDelayMs: 150,
+        jitter: 0.5,
+        heartbeatIntervalMs: 1000,
+      },
+    });
+
+    provider.subscribe({ resource: 'posts', callback: () => {} });
+    const first = requireValue(Socket.instances[0]);
+    first.open();
+
+    // Heartbeat timer scheduled at 1000ms
+    const hb1 = [...clock.jobs.values()].find((j) => j.delay === 1000);
+    expect(hb1).toBeDefined();
+
+    // First heartbeat sends PING and reschedules
+    clock.next();
+    expect(first.sent.some((msg) => typeof msg === 'object' && msg !== null && Reflect.get(msg, 'type') === 'PING')).toBe(true);
+
+    // Server replies with PONG (keeps connection alive and resets awaitingPong)
+    first.message(JSON.stringify({ type: 'PONG' }));
+    clock.next();
+    expect(provider.getStatus()).toBe('connected');
+
+    // Missing PONG on next heartbeat triggers stale disconnect + bounded jittered reconnect
+    clock.next();
+    expect(provider.getStatus()).toBe('disconnected');
+    const reconnectDelay = [...clock.jobs.values()][0]?.delay ?? -1;
+    expect(reconnectDelay).toBeGreaterThanOrEqual(50);
+    expect(reconnectDelay).toBeLessThanOrEqual(150);
+  });
+});

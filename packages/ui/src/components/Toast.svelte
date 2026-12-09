@@ -16,6 +16,7 @@
     removeToast,
   } from '@svadmin/core';
   import { registerToastHost, type ToastHostRegistration } from './toast-host.svelte.js';
+  import { isRtlDirection, useComponentConfig } from './component-config.js';
 
   // 仅在出现可撤销删除提示时按需加载 UndoableNotification 及 Progress 组件。
   let undoableNotificationModulePromise: Promise<typeof import('./UndoableNotification.svelte')> | null = null;
@@ -25,26 +26,31 @@
   }
 
   let { placement: placementProp }: { placement?: 'top' | 'bottom' } = $props();
+  const config = useComponentConfig();
   let host = $state<ToastHostRegistration | null>(null);
   let sheetOpen = $state(false);
+  let domRtl = $state(false);
   const isActiveHost = $derived(host?.isActive() ?? false);
   const visibleUndoToasts = $derived(getToasts().slice(-3));
   const theme = $derived(getResolvedTheme() === 'dark' ? 'dark' : 'light');
   const globalToastCfg = $derived(getToastConfig());
   const placement = $derived(placementProp ?? globalToastCfg.placement);
-  // 默认仍是 top-right，抽屉打开时改到 bottom-left，避开底部居中的撤销条。
-  // 显式 placement 才用顶部 / 底部居中。
-  const toastPosition = $derived<'top-right' | 'bottom-left' | 'top-center' | 'bottom-center'>(
-    placement === 'top' ? 'top-center' : placement === 'bottom' ? 'bottom-center' : sheetOpen ? 'bottom-left' : 'top-right',
+  const isRtl = $derived(config.direction === 'rtl' || domRtl);
+  // 默认 top-center（消息提示规范）；抽屉打开且未指定 placement 时按方向放到 bottom-left / bottom-right，避开底部居中的撤销条。
+  const toastPosition = $derived<'top-right' | 'bottom-left' | 'bottom-right' | 'top-center' | 'bottom-center'>(
+    placement === 'top' ? 'top-center' : placement === 'bottom' ? 'bottom-center' : sheetOpen ? (isRtl ? 'bottom-right' : 'bottom-left') : 'top-center',
   );
 
   onMount(() => {
     const syncSheetState = (): void => {
-      sheetOpen = document.querySelector('.svadmin-sheet-panel') !== null;
+      const sheetEl = document.querySelector('.svadmin-sheet-panel');
+      sheetOpen = sheetEl !== null;
+      domRtl = isRtlDirection(sheetEl ?? document.body, config.direction);
     };
     syncSheetState();
     const sheetObserver = new MutationObserver(syncSheetState);
     sheetObserver.observe(document.body, { childList: true, subtree: true });
+    sheetObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['dir'] });
     const registration = registerToastHost();
     host = registration;
 
@@ -100,8 +106,9 @@
   });
 
   const toasterProps = $derived({
+    dir: isRtl ? 'rtl' : 'ltr',
     position: toastPosition,
-    richColors: true,
+    richColors: false,
     closeButton: true,
     expand: false,
     visibleToasts: globalToastCfg.maxCount ?? 3,

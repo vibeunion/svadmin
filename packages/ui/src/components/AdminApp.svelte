@@ -1,19 +1,5 @@
 <script module lang="ts">
-  import type { Component as PageComponent } from 'svelte';
-  import type { CustomRouteAccessConfig } from './custom-route-access.js';
-
-  export interface AdminPageRoute {
-    readonly path: string;
-    readonly component: PageComponent<{ route: string; params: Record<string, string | undefined> }>;
-    readonly title?: string;
-    /**
-     * 直接 URL 的权限。省略时继承同路径菜单的 `meta.resource` / `meta.action`。
-     * `false` 保持公开，即使菜单项受保护；也可传入 `useAccess()` 权限键。
-     */
-    readonly access?: CustomRouteAccessConfig | string | readonly string[] | false;
-    /** 设为 `false` 时隐藏全局侧栏/顶栏/页脚等外壳，仅保留裸视口。 */
-    readonly layout?: boolean;
-  }
+  export type { AdminPageRoute } from './admin-app-helpers.js';
 
   const loadTwoFactorAuthPage = () => import('./TwoFactorAuthPage.svelte');
   const loadRegisterPage = () => import('./RegisterPage.svelte');
@@ -23,46 +9,39 @@
 </script>
 
 <script lang="ts">
-  import { definedReactiveOptions } from '@svadmin/core/options';
-
-  import { definedOptions } from '@svadmin/core/options';
+  import { definedReactiveOptions, definedOptions } from '@svadmin/core/options';
 
   // 宿主应用按 README 契约统一引入一次 `@svadmin/ui/app.css`，避免组件侧重复打入第二份全量样式。
-  import { onDestroy, onMount, setContext, untrack, type Component, type Snippet } from 'svelte';
+  import { onDestroy, onMount, setContext, untrack } from 'svelte';
   import type {
-    AccessControlProvider, AccessFactory, AccessMap, AgentProvider, AuditLogProvider,
-    AuthProvider, ChatProvider, CredentialProvider, DataProviderInput, DictProvider,
-    IdentityGovernanceProvider, I18nProvider, LiveProvider, MenuItem, ModelFactory,
-    NotificationProvider, OrganizationProvider, ProviderBundle, ResourceDefinition,
-    RouterProvider, SessionProvider, StorageProvider, TaskProvider, TenantAdapter,
-    TenantContext, ThemeConfig, ThemeMode,
+    AccessMap, AuthProvider, MenuItem, ProviderBundle, RouterProvider,
   } from '@svadmin/core';
   import {
-    captureAdminContext, createHashRouterProvider, createI18nScope, provideAccess,
-    provideAdminContext, provideDictProvider, provideI18nScope, provideInitialState,
+    captureAdminContext, createHashRouterProvider, createI18nScope,
+    getPromiseQueue, getToastDismissQueue, getToastQueue, getToasts,
+    provideAccess, provideAdminContext, provideDictProvider, provideI18nScope, provideInitialState,
     provideModels, registerThemeOwner, unregisterThemeOwner, updateThemeOwner, useAccess,
   } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
   import { isRtlLocale, loadLocalePack } from '@svadmin/core/locales/loader';
-  import { QueryClient, QueryClientProvider, type DefaultOptions } from '@tanstack/svelte-query';
+  import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
   import { setComponentRegistry, type ComponentRegistry } from '../component-registry.svelte.js';
-  import Layout, { type LayoutProps } from './Layout.svelte';
+  import Layout from './Layout.svelte';
   import AutoTable from './LazyAutoTable.svelte';
   import { matchRoute } from '@svadmin/core/router';
   import { resolveAdminThemeConfig } from '../default-theme.js';
   import AutoForm from './LazyAutoForm.svelte';
   import ShowPage from './LazyShowPage.svelte';
-  import Toast from './Toast.svelte';
-  import NotificationHost from './NotificationHost.svelte';
   import { filterAccessibleMenuTree } from './admin-menu-loader.js';
   import {
     applyInitialUiPreferences,
     createUiPreferencesScope,
+    getUiPreferencesScope,
     provideUiPreferencesScope,
     uiPreferences,
-    type UiPreferences,
   } from '../ui-preferences.svelte.js';
   import LoginPage from './LazyLoginPage.svelte';
+  import NotificationHost from './NotificationHost.svelte';
   import Sidebar from './Sidebar.svelte';
   import Header from './Header.svelte';
   import TaskQueueDrawer from './LazyTaskQueueDrawer.svelte';
@@ -71,11 +50,20 @@
   import LazyPage from './LazyPage.svelte';
   import AdminAppRouteOutlet from './AdminAppRouteOutlet.svelte';
   import {
-    findMenuTrailByPrefix,
+    deriveResourceMenuItems,
     isPublicAuthOrSystemRoute,
     isRegisterResultPath,
     resolveAdminDocumentTitle,
   } from './admin-route-helpers.js';
+  import {
+    createOnceModuleLoader,
+    createTabRouteParamsCache,
+    filterSyncAccessibleMenuTree,
+    isMatchedMenuLayoutFalse,
+    resolveStandaloneErrorStatus,
+    type AdminAppProps,
+  } from './admin-app-helpers.js';
+  import { checkAdminRouteTabPermission } from './layout-nav-helpers.svelte.js';
   import { bindNotificationRoot, provideNotificationController } from '../notifications.svelte.js';
   import { provideNotificationInbox } from './notification-inbox.svelte.js';
   import { bindConfirmDialogRoot, provideConfirmDialogController } from '../confirm-dialog.svelte.js';
@@ -84,145 +72,6 @@
   import { Badge } from './ui/badge/index.js';
   import { Skeleton } from './ui/skeleton/index.js';
   import { provideRouterState } from '../router-state.svelte.js';
-  import type { AdminProviderBundle } from '../types.js';
-  import type { MfaEnrollmentProvider } from './TwoFactorAuthPage.svelte';
-  import type { NotificationPreferencesProvider } from './NotificationsSettings.svelte';
-  import type { MemberDirectoryProvider } from './account/MemberDirectory.svelte';
-
-  type AdminLayoutPassthroughProps = Pick<
-    LayoutProps,
-    | 'siteUrl'
-    | 'routeMode'
-    | 'aiAssistant'
-    | 'notifications'
-    | 'notificationUnreadCount'
-    | 'notificationHasMore'
-    | 'notificationLoadingMore'
-    | 'onnotificationloadmore'
-    | 'onnotificationread'
-    | 'onnotificationreadall'
-    | 'onnotificationopen'
-    | 'appList'
-    | 'appListTitle'
-    | 'showFullscreen'
-    | 'showTabs'
-    | 'maxKeepAliveTabs'
-    | 'maxTopNavItems'
-    | 'splitMenus'
-    | 'pageTransitionPreset'
-    | 'beforeTabClose'
-    | 'tabStorageKey'
-    | 'tabStorage'
-    | 'onTabRefresh'
-    | 'footer'
-    | 'watermark'
-    | 'waterMarkProps'
-    | 'searchableSidebar'
-    | 'siderMenuType'
-    | 'flatMenu'
-    | 'collapsedButtonRender'
-    | 'menuHeader'
-    | 'menuFooter'
-    | 'menuExtraRender'
-    | 'headerTitleRender'
-    | 'headerContentRender'
-    | 'avatarProps'
-    | 'breadcrumbRender'
-    | 'pageTitleRender'
-    | 'headerActions'
-    | 'actionsRender'
-    | 'rightContentRender'
-  >;
-
-  interface Props extends AdminLayoutPassthroughProps {
-    mfaEnrollmentProvider?: MfaEnrollmentProvider;
-    notificationPreferencesProvider?: NotificationPreferencesProvider;
-    memberDirectoryProvider?: MemberDirectoryProvider;
-    /** Single provider, or named providers such as `{ default, analytics }`. */
-    dataProvider?: DataProviderInput;
-    /** Core canonical provider bundle. Existing top-level props take precedence. */
-    providerBundle?: AdminProviderBundle;
-    /** Compatibility alias for providerBundle. */
-    providers?: AdminProviderBundle;
-    authProvider?: AuthProvider;
-    accessControlProvider?: AccessControlProvider;
-    liveProvider?: LiveProvider;
-    auditLogProvider?: AuditLogProvider;
-    notificationProvider?: NotificationProvider;
-    chatProvider?: ChatProvider;
-    agentProvider?: AgentProvider;
-    taskProvider?: TaskProvider;
-    routerProvider?: RouterProvider;
-    tenantAdapter?: TenantAdapter;
-    organizationProvider?: OrganizationProvider;
-    identityGovernanceProvider?: IdentityGovernanceProvider;
-    sessionProvider?: SessionProvider;
-    credentialProvider?: CredentialProvider;
-    storageProvider?: StorageProvider;
-    getInitialState?: () => Promise<Record<string, unknown>> | Record<string, unknown>;
-    /** Fallback rendered while async getInitialState is still resolving. */
-    initialStateLoadingFallback?: Snippet;
-    /** Remote dictionary loader injected into `@svadmin/core` `useDict()`. */
-    getDict?: DictProvider;
-    /** Synchronous declarative permission factory or map for `useAccess()` & `<Access>`. */
-    access?: AccessFactory<Record<string, boolean>, Record<string, unknown>>;
-    /** Shared model factories or instances for `useModel()`. */
-    models?: Record<string, ModelFactory | unknown>;
-    /** Request/tree-scoped tenant. Tenant identifiers are never rendered by DevTools. */
-    tenant?: TenantContext;
-    resources: ResourceDefinition[];
-    /** Undefined releases the bound locale to provider/browser detection (English during SSR). */
-    locale?: string | undefined;
-    /** Optional tree-local translation provider. */
-    i18nProvider?: I18nProvider;
-    title?: string;
-    defaultTheme?: ThemeMode;
-    /** Theme configuration for dark-first mode, CSS overrides, etc. */
-    themeConfig?: ThemeConfig;
-    dashboard?: Snippet;
-    loginPage?: Snippet;
-    /** Prefill and display credentials on the default login page, useful for demos/examples. */
-    loginDefaults?: {
-      identifier?: string;
-      password?: string;
-      hint?: string;
-      layout?: 'centered' | 'split';
-      brandTitle?: string;
-      brandDescription?: string;
-      showRememberMe?: boolean;
-    };
-    loginLayout?: 'centered' | 'split';
-    loginBrandTitle?: string;
-    loginBrandDescription?: string;
-    loginProps?: Record<string, unknown>;
-    /** Override default components via DI */
-    components?: Partial<ComponentRegistry>;
-    /** Resource-specific page overrides while keeping svadmin defaults as fallback. */
-    resourcePages?: Record<string, {
-      list?: Component<{ resourceName: string }>;
-      create?: Component<{ resourceName: string; mode?: 'create' }>;
-      edit?: Component<{ resourceName: string; mode?: 'edit'; id?: string | number }>;
-      show?: Component<{ resourceName: string; id?: string | number }>;
-      clone?: Component<{ resourceName: string; mode?: 'clone'; id?: string | number }>;
-    }>;
-    /** Custom multi-level menu configuration */
-    menu?: MenuItem[];
-    /** Product or application surface routes rendered before resource fallbacks. */
-    pageRoutes?: readonly AdminPageRoute[];
-    /** Optional TanStack Query client override. */
-    queryClient?: QueryClient;
-    /** Optional TanStack Query default options override when QueryClient is not supplied. */
-    queryClientDefaultOptions?: DefaultOptions;
-    keepAliveTabs?: boolean;
-    initialPreferences?: Partial<UiPreferences>;
-    menuLoader?: () => Promise<MenuItem[]> | MenuItem[];
-    enableLockScreen?: boolean;
-    lockIdleMinutes?: number;
-    onUnlock?: (password: string) => Promise<boolean> | boolean;
-    /** Isolate runtime errors inside routed views without unmounting the shell (default true). */
-    isolateRouteErrors?: boolean;
-    routeErrorFallback?: Snippet<[{ error: Error; reset: () => void }]>;
-  }
 
   let {
     mfaEnrollmentProvider,
@@ -272,9 +121,12 @@
     collapsedButtonRender, menuHeader, menuFooter, menuExtraRender,
     headerTitleRender, headerContentRender, avatarProps, breadcrumbRender, pageTitleRender,
     headerActions, actionsRender, rightContentRender,
+    menuDataRender, menuItemRender, subMenuItemRender, bgLayoutImgList,
+    showHeader, showMenu, fixedHeader, fixSiderbar, siderWidth, showSearch, showThemeToggle, headerRender, onCollapse,
+    showSettingsTrigger, showSidebarFooterControls, onUserClick,
     initialPreferences, menuLoader, enableLockScreen = false, lockIdleMinutes = 0, onUnlock,
     isolateRouteErrors = true, routeErrorFallback,
-  }: Props = $props();
+  }: AdminAppProps = $props();
 
   // Default component registry
   const defaultComponents: ComponentRegistry = {
@@ -434,32 +286,35 @@
   $effect(() => {
     if (notifications) sharedInbox.setItems(notifications);
   });
-  const effectiveKeepAliveTabs = $derived(keepAliveTabs ?? Boolean(showTabs || uiPreferences.showTabs));
+  const activePrefs = getUiPreferencesScope() ?? uiPreferences;
+  const effectiveKeepAliveTabs = $derived(keepAliveTabs ?? Boolean(showTabs || activePrefs.showTabs));
   const appNotifications = provideNotificationController();
+  const getToastModule = createOnceModuleLoader(() => import('./Toast.svelte'));
+  const hasPendingToastActivity = $derived(
+    getToastQueue().length > 0
+      || getToastDismissQueue().length > 0
+      || getPromiseQueue().length > 0
+      || getToasts().length > 0,
+  );
+  let toastHostLoaded = $state(false);
+  $effect(() => {
+    if (hasPendingToastActivity && !toastHostLoaded) toastHostLoaded = true;
+  });
   const appConfirmDialog = provideConfirmDialogController();
-  let confirmDialogHostPromise: Promise<typeof import('./ConfirmDialogHost.svelte')> | null = null;
-  function getConfirmDialogHostModule(): Promise<typeof import('./ConfirmDialogHost.svelte')> {
-    confirmDialogHostPromise ??= import('./ConfirmDialogHost.svelte');
-    return confirmDialogHostPromise;
-  }
-  let adminLockControllerModulePromise: Promise<typeof import('./AdminLockController.svelte')> | null = null;
-  function getAdminLockControllerModule(): Promise<typeof import('./AdminLockController.svelte')> {
-    adminLockControllerModulePromise ??= import('./AdminLockController.svelte');
-    return adminLockControllerModulePromise;
-  }
-  let configErrorScreenModulePromise: Promise<typeof import('./ConfigErrorScreen.svelte')> | null = null;
-  function getConfigErrorScreenModule(): Promise<typeof import('./ConfigErrorScreen.svelte')> {
-    configErrorScreenModulePromise ??= import('./ConfigErrorScreen.svelte');
-    return configErrorScreenModulePromise;
-  }
+  const getConfirmDialogHostModule = createOnceModuleLoader(() => import('./ConfirmDialogHost.svelte'));
+  const getAdminLockControllerModule = createOnceModuleLoader(() => import('./AdminLockController.svelte'));
+  const getConfigErrorScreenModule = createOnceModuleLoader(() => import('./ConfigErrorScreen.svelte'));
   $effect.pre(() => { if (initialPreferences) applyInitialUiPreferences(initialPreferences); });
   let screenLocked = $state(false);
   let rawLoadedMenu = $state<MenuItem[] | undefined>(undefined);
   let loadedMenuSource = $state.raw<MenuItem[] | undefined>(undefined);
   let loadedMenu = $state<MenuItem[] | undefined>(undefined);
   let menuLoading = $state(false);
+  let asyncFilteredStaticMenu = $state<MenuItem[] | undefined>(undefined);
+  let staticMenuFiltering = $state(false);
   let menuLoadEpoch = 0;
   let menuFilterEpoch = 0;
+  let staticMenuFilterEpoch = 0;
   $effect(() => {
     const loader = menuLoader;
     const epoch = ++menuLoadEpoch;
@@ -471,18 +326,64 @@
   });
   $effect(() => {
     const items = loadedMenuSource;
+    const renderData = menuDataRender;
     const accessProvider = resolvedAccessControlProvider;
     const syncMap = syncAccessSnapshot;
     const filterEpoch = ++menuFilterEpoch;
     if (!items) return;
+    const transformed = renderData ? renderData([...items]) : items;
     menuLoading = true;
-    void filterAccessibleMenuTree(items, accessProvider, syncMap)
+    void filterAccessibleMenuTree(transformed, accessProvider, syncMap)
       .then((filtered) => { if (filterEpoch === menuFilterEpoch) { loadedMenu = filtered; menuLoading = false; } })
       .catch(() => { if (filterEpoch === menuFilterEpoch) { loadedMenu = []; menuLoading = false; } });
   });
-  const effectiveMenu = $derived(menu ?? loadedMenu);
+  const staticMenuBase = $derived.by((): MenuItem[] | undefined => {
+    if (menu !== undefined) return menuDataRender ? menuDataRender([...menu]) : menu;
+    if (!menuLoader && menuDataRender) {
+      return menuDataRender(deriveResourceMenuItems(resources, translation.t('common.home')));
+    }
+    return undefined;
+  });
+  const syncFilteredStaticMenu = $derived(
+    staticMenuBase && !resolvedAccessControlProvider
+      ? filterSyncAccessibleMenuTree(staticMenuBase, syncAccessSnapshot)
+      : undefined,
+  );
+  $effect(() => {
+    const items = staticMenuBase;
+    const accessProvider = resolvedAccessControlProvider;
+    const syncMap = syncAccessSnapshot;
+    const filterEpoch = ++staticMenuFilterEpoch;
+    if (!items || !accessProvider) {
+      asyncFilteredStaticMenu = undefined;
+      staticMenuFiltering = false;
+      return;
+    }
+    // 存在 AccessControlProvider 时，静态菜单也必须先做权限裁剪，防止 Top/Mix/Split 导航与命令面板泄露受限项。
+    staticMenuFiltering = true;
+    asyncFilteredStaticMenu ??= [];
+    void filterAccessibleMenuTree(items, accessProvider, syncMap)
+      .then((filtered) => {
+        if (filterEpoch === staticMenuFilterEpoch) {
+          asyncFilteredStaticMenu = filtered;
+          staticMenuFiltering = false;
+        }
+      })
+      .catch(() => {
+        if (filterEpoch === staticMenuFilterEpoch) {
+          asyncFilteredStaticMenu = [];
+          staticMenuFiltering = false;
+        }
+      });
+  });
+  const effectiveMenu = $derived(
+    staticMenuBase !== undefined
+      ? (resolvedAccessControlProvider ? (asyncFilteredStaticMenu ?? []) : syncFilteredStaticMenu)
+      : loadedMenu,
+  );
+  const effectiveMenuLoading = $derived(menuLoading || staticMenuFiltering);
   // 直接 URL 权限检查保留未裁剪菜单（或静态菜单），防止仅隐藏菜单项导致漏掉权限继承。
-  const accessCheckMenu = $derived(menu ?? rawLoadedMenu ?? loadedMenu);
+  const accessCheckMenu = $derived(staticMenuBase ?? rawLoadedMenu ?? loadedMenu);
 
   // Context must be available synchronously to descendants during their first render.
   syncComponentRegistry();
@@ -510,11 +411,7 @@
   });
   const isRegisterResultRoute = $derived(isRegisterResultPath(route, path, params['resource']));
   const isStandaloneTwoFactor = $derived(route === '/2fa' || route === '/authentication/branded/2fa');
-  const standaloneErrorStatus = $derived.by((): '404' | '500' | undefined => {
-    if (route === '/authentication/error-404' || route === '/404' || (route === '/:resource' && params['resource'] === '404')) return '404';
-    if (route === '/authentication/error-500' || route === '/500' || (route === '/:resource' && params['resource'] === '500')) return '500';
-    return undefined;
-  });
+  const standaloneErrorStatus = $derived(resolveStandaloneErrorStatus(route, params));
 
   // Auth check
   let isAuthenticated = $state(untrack(() => !resolvedAuthProvider));
@@ -534,6 +431,69 @@
   );
   const renderedRoute = $derived(route);
   const renderedParams = $derived(params);
+  const verifiedOutletPath = $derived(authRechecking ? (checkedAuthPath ?? '/') : path);
+  let lastAllowedTabPath = $state('/');
+  let tabPathAllowed = $state(true);
+  let tabPermissionEpoch = 0;
+
+  $effect.pre(() => {
+    const candidatePath = verifiedOutletPath;
+    const candidateParams = renderedParams;
+    const resList = resources;
+    const customRoutes = pageRoutes;
+    const menuTree = accessCheckMenu;
+    const provider = resolvedAccessControlProvider ?? null;
+    const syncMap = syncAccessSnapshot;
+    const authed = isAuthenticated || !resolvedAuthProvider;
+    const rechecking = authRechecking;
+
+    if (!authed) {
+      tabPermissionEpoch += 1;
+      tabPathAllowed = false;
+      return;
+    }
+    if (rechecking) return;
+
+    const verdict = checkAdminRouteTabPermission({
+      routePath: candidatePath,
+      routeParams: candidateParams,
+      resources: resList,
+      pageRoutes: customRoutes,
+      menu: menuTree,
+      accessControlProvider: provider,
+      syncAccess: syncMap,
+      getProviderMeta: (res) => adminContext.getProviderMeta(res),
+    });
+    if (!verdict.syncAllowed) {
+      tabPermissionEpoch += 1;
+      tabPathAllowed = false;
+      return;
+    }
+    if (!verdict.asyncCheck) {
+      tabPermissionEpoch += 1;
+      tabPathAllowed = true;
+      lastAllowedTabPath = candidatePath;
+      return;
+    }
+    const epoch = ++tabPermissionEpoch;
+    tabPathAllowed = false;
+    void verdict.asyncCheck()
+      .then((allowed) => {
+        if (epoch !== tabPermissionEpoch) return;
+        tabPathAllowed = allowed;
+        if (allowed) lastAllowedTabPath = candidatePath;
+      })
+      .catch(() => {
+        if (epoch === tabPermissionEpoch) tabPathAllowed = false;
+      });
+  });
+
+  const tabRouteParamsCache = createTabRouteParamsCache(32);
+  $effect.pre(() => {
+    if (!authRechecking) {
+      tabRouteParamsCache.set(path, renderedParams);
+    }
+  });
   const currentIsRtl = $derived(isRtlLocale(translation.locale));
   const documentTitle = $derived(resolveAdminDocumentTitle({
     route: renderedRoute,
@@ -721,18 +681,15 @@
       <ErrorComp status={standaloneErrorStatus} />
     </SystemPageShell>
   {:else if isAuthenticated || !resolvedAuthProvider}
-    {@const matchedMenuLayoutFalse = (() => {
-      if (!accessCheckMenu?.length) return false;
-      const trailMatch = findMenuTrailByPrefix(accessCheckMenu, path);
-      const leaf = trailMatch?.trail[trailMatch.trail.length - 1];
-      return (leaf?.meta as { layout?: boolean } | undefined)?.layout === false;
-    })()}
+    {@const matchedMenuLayoutFalse = isMatchedMenuLayoutFalse(accessCheckMenu, path)}
     {@const effectiveRouteLayout = customRouteMatch?.candidate.layout !== false && !matchedMenuLayoutFalse}
-    {@const verifiedOutletPath = authRechecking ? (checkedAuthPath ?? '/') : path}
     {#snippet keepAliveRouteRenderer(tabPath: string)}
+      {@const tabParams = tabPath === path
+        ? (authRechecking ? {} : renderedParams)
+        : tabRouteParamsCache.get(tabPath)}
       <AdminAppRouteOutlet
         routePath={tabPath}
-        {...(tabPath === path ? { routeParams: renderedParams } : {})}
+        {...(tabParams ? { routeParams: tabParams } : {})}
         {resources}
         {resourcePages}
         {mergedComponents}
@@ -751,12 +708,17 @@
       showTabs, keepAlive: effectiveKeepAliveTabs,
       renderRoute: effectiveKeepAliveTabs ? keepAliveRouteRenderer : undefined,
       pageTransitionPreset, beforeTabClose, maxKeepAliveTabs, maxTopNavItems, splitMenus,
-      tabStorageKey, tabStorage, onTabRefresh, menuLoading, showFullscreen, searchableSidebar,
+      tabStorageKey, tabStorage, onTabRefresh, menuLoading: effectiveMenuLoading, showFullscreen, searchableSidebar,
       siderMenuType, flatMenu, collapsedButtonRender, menuHeader, menuFooter, menuExtraRender,
       headerTitleRender, headerContentRender, avatarProps, breadcrumbRender, pageTitleRender,
       headerActions: headerActions ?? actionsRender ?? rightContentRender,
+      menuItemRender, subMenuItemRender, bgLayoutImgList,
+      showHeader, showMenu, fixedHeader, fixSiderbar, siderWidth, showSearch, showThemeToggle, headerRender, onCollapse,
+      showSettingsTrigger, showSidebarFooterControls, onUserClick,
       showLock: enableLockScreen || lockIdleMinutes > 0,
       onlock: () => { screenLocked = true; },
+      activeTabPath: tabPathAllowed ? verifiedOutletPath : lastAllowedTabPath,
+      canOpenTab: (candidatePath: string) => candidatePath !== verifiedOutletPath || tabPathAllowed,
     })}
     <Layout {title} layout={effectiveRouteLayout} activePath={verifiedOutletPath} {authRechecking} authRecheckingLabel={translation.t('common.loading')} {...layoutShellProps} routeMode={resolvedRouteMode}>
       <AdminAppRouteOutlet
@@ -777,7 +739,11 @@
       <p class="text-muted-foreground">{translation.t('common.redirecting')}</p>
     </div>
   {/if}
-  <Toast />
+  {#if hasPendingToastActivity || toastHostLoaded}
+    {#await getToastModule() then toastModule}
+      <toastModule.default />
+    {/await}
+  {/if}
   <NotificationHost />
   {#if appConfirmDialog.current}
     {#await getConfirmDialogHostModule() then confirmDialogHostModule}

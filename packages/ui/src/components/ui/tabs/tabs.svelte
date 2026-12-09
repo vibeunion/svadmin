@@ -1,6 +1,10 @@
 <script lang="ts">
+	import { Plus } from "@lucide/svelte";
+	import { useTranslation } from "@svadmin/core/i18n";
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import type { HTMLAttributes } from "svelte/elements";
+	import { hasComponentConfig, resolveSizeToken, useComponentConfig } from "../../component-config.js";
+	import { componentText, resolveComponentLocale } from "../../component-messages.js";
 	import {
 		setTabsContext,
 		type TabsVariant,
@@ -9,24 +13,27 @@
 		type TabsSize,
 	} from "./tabs-context.svelte.js";
 
-	type Props = WithElementRef<HTMLAttributes<HTMLDivElement>> & {
+	type Props = WithElementRef<Omit<HTMLAttributes<HTMLDivElement>, "onchange">> & {
 		value?: string;
 		activeTab?: string;
 		defaultValue?: string;
 		defaultActiveTab?: string;
-		type?: TabsVariant;
-		variant?: TabsVariant;
-		orientation?: TabsOrientation;
-		direction?: TabsOrientation;
-		tabPosition?: TabsPosition;
-		position?: TabsPosition;
-		size?: TabsSize;
-		editable?: boolean;
-		destroyOnHide?: boolean;
-		lazyload?: boolean;
-		onValueChange?: (value: string) => void;
-		onChange?: (value: string) => void;
-		onchange?: (value: string) => void;
+		type?: TabsVariant | undefined;
+		variant?: TabsVariant | undefined;
+		orientation?: TabsOrientation | undefined;
+		direction?: TabsOrientation | undefined;
+		tabPosition?: TabsPosition | undefined;
+		position?: TabsPosition | undefined;
+		size?: TabsSize | undefined;
+		editable?: boolean | undefined;
+		addLabel?: string | undefined;
+		destroyOnHide?: boolean | undefined;
+		lazyload?: boolean | undefined;
+		onAdd?: (() => void) | undefined;
+		onDelete?: ((value: string) => void) | undefined;
+		onValueChange?: ((value: string) => void) | undefined;
+		onChange?: ((value: string) => void) | undefined;
+		onchange?: ((value: string) => void) | undefined;
 	};
 
 	let {
@@ -41,10 +48,13 @@
 		direction,
 		tabPosition: tabPositionProp,
 		position: positionProp,
-		size = "default",
+		size: sizeProp,
 		editable = false,
+		addLabel,
 		destroyOnHide = true,
 		lazyload = false,
+		onAdd,
+		onDelete,
 		onValueChange,
 		onChange,
 		onchange,
@@ -64,6 +74,19 @@
 		}
 	});
 
+	const i18n = useTranslation();
+	const config = useComponentConfig();
+	const configActive = hasComponentConfig();
+	const effectiveLocale = $derived(
+		resolveComponentLocale({
+			configLocale: configActive ? config.locale : undefined,
+			i18nLocale: i18n.locale,
+		}),
+	);
+	const resolvedAddLabel = $derived(
+		addLabel ?? componentText(i18n, effectiveLocale, "tabs.add", config.localeMessages),
+	);
+	const size = $derived<TabsSize>(resolveSizeToken(sizeProp, config));
 	const resolvedPosition = $derived<TabsPosition>(tabPositionProp ?? positionProp ?? (direction === "vertical" || orientation === "vertical" ? "left" : "top"));
 	const resolvedOrientation = $derived<TabsOrientation>(
 		direction ?? orientation ?? (resolvedPosition === "left" || resolvedPosition === "right" ? "vertical" : "horizontal"),
@@ -134,4 +157,16 @@
 	{...restProps}
 >
 	{@render children?.()}
+	{#if editable && onAdd}
+		<button
+			type="button"
+			data-slot="tabs-add"
+			aria-label={resolvedAddLabel}
+			class="svadmin-tabs__add inline-flex items-center gap-1 self-start rounded border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+			onclick={onAdd}
+		>
+			<Plus class="size-3.5" aria-hidden="true" />
+			<span>{resolvedAddLabel}</span>
+		</button>
+	{/if}
 </div>

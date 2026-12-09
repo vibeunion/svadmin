@@ -7,13 +7,14 @@
 	import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
 	import type { ComponentProps } from "svelte";
 	import { Button } from "../../ui/button/index.js";
-	import { useComponentConfig } from "../../ConfigProvider.svelte";
-	import { componentText } from "../../component-messages.js";
-	import { Maximize2, Minimize2 } from '@lucide/svelte';
+	import { hasComponentConfig, useComponentConfig } from "../../component-config.js";
+	import { componentText, resolveComponentLocale } from "../../component-messages.js";
+	import { Maximize2, Minimize2, Loader2 } from '@lucide/svelte';
 	import XIcon from '@lucide/svelte/icons/x';
 	import { buildWatermarkOverlayStyle, getWatermarkContext } from "../../watermark-context.js";
 
 	const config = useComponentConfig();
+	const configActive = hasComponentConfig();
 	const watermarkGetter = getWatermarkContext();
 	const watermarkOverlayStyle = $derived(buildWatermarkOverlayStyle(watermarkGetter?.()));
 	const modalDefaults = $derived((config.componentDefaults?.Modal ?? {}) as Record<string, unknown>);
@@ -24,7 +25,7 @@
 		style: styleProp,
 		portalProps,
 		children,
-		showCloseButton = true,
+		showCloseButton,
 		closeOnOverlayClick,
 		maskClosable,
 		destroyOnClose,
@@ -37,6 +38,7 @@
 		fullscreen = $bindable(false),
 		alignCenter,
 		top,
+		zIndex,
 		mask,
 		escToClose,
 		simple,
@@ -71,6 +73,8 @@
 		alignCenter?: boolean | undefined;
 		/** 非垂直居中时的顶部偏移（如 '100px' 或 80） */
 		top?: number | string | undefined;
+		/** 自定义层级 */
+		zIndex?: number | undefined;
 		/** 是否显示遮罩层（默认 true） */
 		mask?: boolean | undefined;
 		/** 是否允许 ESC 键关闭（默认 true） */
@@ -84,6 +88,20 @@
 	} = $props();
 
 	const i18n = useTranslation();
+	const effectiveLocale = $derived(
+		resolveComponentLocale({
+			configLocale: configActive ? config.locale : undefined,
+			i18nLocale: i18n.locale,
+		}),
+	);
+	const effectiveShowCloseButton = $derived(
+		showCloseButton ??
+			(typeof modalDefaults['closable'] === 'boolean'
+				? modalDefaults['closable']
+				: typeof modalDefaults['showCloseButton'] === 'boolean'
+					? modalDefaults['showCloseButton']
+					: true),
+	);
 	const effectiveCloseOnOverlay = $derived(
 		closeOnOverlayClick ??
 			maskClosable ??
@@ -173,6 +191,9 @@
 
 	const mergedStyle = $derived.by(() => {
 		const parts: string[] = [];
+		if (zIndex !== undefined) {
+			parts.push(`z-index: ${zIndex};`);
+		}
 		if (effectiveWidth !== undefined && !fullscreen) {
 			parts.push(`width: ${typeof effectiveWidth === 'number' ? `${effectiveWidth}px` : effectiveWidth}; max-width: calc(100vw - 2rem);`);
 		}
@@ -233,7 +254,7 @@
 
 <DialogPortal {...portalProps}>
 	{#if effectiveMask}
-		<DialogOverlay />
+		<DialogOverlay style={zIndex !== undefined ? `z-index: ${zIndex - 1};` : undefined} />
 	{/if}
 	<DialogPrimitive.Content
 		bind:ref
@@ -269,6 +290,16 @@
 				data-state={dialogOpen ? 'open' : 'closed'}
 			>
 				{@render children?.()}
+				{#if loading}
+					<div
+						class="svadmin-dialog-loading absolute inset-0 z-10 flex items-center justify-center bg-background/70"
+						role="status"
+						aria-live="polite"
+						data-dialog-loading-spinner
+					>
+						<Loader2 class="size-5 animate-spin text-primary" aria-hidden="true" />
+					</div>
+				{/if}
 				{#if watermarkOverlayStyle}
 					<div
 						data-svadmin-watermark
@@ -285,7 +316,7 @@
 						size="icon-sm"
 						class="svadmin-dialog-fullscreen"
 						data-dialog-fullscreen-toggle
-						aria-label={componentText(i18n, i18n.locale, fullscreen ? 'dialog.exitFullscreen' : 'dialog.fullscreen', config.localeMessages)}
+						aria-label={componentText(i18n, effectiveLocale, fullscreen ? 'dialog.exitFullscreen' : 'dialog.fullscreen', config.localeMessages)}
 						aria-pressed={fullscreen}
 						onclick={() => {
 							fullscreen = !fullscreen;
@@ -298,12 +329,12 @@
 						{/if}
 					</Button>
 				{/if}
-				{#if showCloseButton}
+				{#if effectiveShowCloseButton}
 					<DialogPrimitive.Close data-slot="dialog-close">
 						{#snippet child({ props: closeProps })}
 							<Button variant="ghost" class="svadmin-dialog-dismiss absolute top-2 end-2" size="icon-sm" {...closeProps}>
 								<XIcon />
-								<span class="svadmin-sr-only">{i18n.t('common.close')}</span>
+								<span class="svadmin-sr-only">{componentText(i18n, effectiveLocale, 'common.close', config.localeMessages)}</span>
 							</Button>
 						{/snippet}
 					</DialogPrimitive.Close>

@@ -8,7 +8,8 @@
 	import { useTranslation } from "@svadmin/core/i18n";
 	import { definedOptions } from "@svadmin/core/options";
 	import { cn, type WithElementRef } from "../../../utils.js";
-	import { useComponentConfig, resolveControlSize, type ControlVariant } from "../../ConfigProvider.svelte";
+	import { hasComponentConfig, useComponentConfig, resolveControlSize, type ControlVariant } from "../../component-config.js";
+	import { componentText, resolveComponentLocale } from "../../component-messages.js";
 	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
 
 	type InputValue = Type extends "number" | "range"
@@ -79,8 +80,9 @@
 	}: Props = $props();
 
 	const config = useComponentConfig();
+	const configActive = hasComponentConfig();
 	const formCtx = useOptionalDeclarativeFormContext();
-	const effectiveDisabled = $derived(disabled ?? formCtx?.disabled() ?? false);
+	const effectiveDisabled = $derived(disabled ?? formCtx?.disabled() ?? config.componentDisabled);
 	const inputDefaults = $derived(config.componentDefaults['Input'] ?? {});
 	const allowClear = $derived(allowClearProp ?? inputDefaults.allowClear ?? false);
 	const variant = $derived(variantProp ?? inputDefaults.variant ?? config.variant ?? 'outlined');
@@ -89,6 +91,15 @@
 	);
 
 	const i18n = useTranslation();
+	const effectiveLocale = $derived(
+		resolveComponentLocale({
+			configLocale: configActive ? config.locale : undefined,
+			i18nLocale: i18n.locale,
+		}),
+	);
+	const clearInputLabel = $derived(
+		componentText(i18n, effectiveLocale, "input.clear", config.localeMessages),
+	);
 	const isFileInput = $derived(type?.toLowerCase() === "file");
 	const isDateInput = $derived(["date", "datetime-local", "month", "week", "time"].includes(type?.toLowerCase() ?? ""));
 	const attributes = $derived(definedOptions({ ...restProps, disabled: effectiveDisabled, size: nativeSize, maxlength: maxLength ?? restProps.maxlength }));
@@ -167,9 +178,9 @@
 		data-input-state={inputState}
 		aria-invalid={ariaInvalid}
 		aria-busy={inputState === "loading" ? "true" : undefined}
-		class={cn("svadmin-input", hasWrapper && "border-0 shadow-none bg-transparent px-0 h-full", className)}
+		class={cn("svadmin-input", hasWrapper && "border-0 shadow-none bg-transparent px-0 h-full", !hasWrapper && className)}
 		{type}
-		lang={isDateInput ? i18n.locale : undefined}
+		lang={isDateInput ? effectiveLocale : undefined}
 		bind:value
 		{...attributes}
 		onfocus={handleFocus}
@@ -181,7 +192,7 @@
 {#if isFileInput}
 	<div
 		class={cn("svadmin-file-input", className)}
-		data-disabled={disabled ? "true" : undefined}
+		data-disabled={effectiveDisabled ? "true" : undefined}
 		data-input-state={inputState}
 	>
 		<input
@@ -192,7 +203,7 @@
 			data-input-state={inputState}
 			aria-invalid={ariaInvalid}
 			aria-busy={inputState === "loading" ? "true" : undefined}
-			class={cn("svadmin-input", className)}
+			class="svadmin-input"
 			type="file"
 			bind:files
 			{...attributes}
@@ -212,9 +223,11 @@
 		data-size={size}
 		data-variant={variant}
 		data-input-state={inputState}
+		data-has-addon-before={effectiveAddonBefore ? "true" : undefined}
+		data-has-addon-after={effectiveAddonAfter ? "true" : undefined}
 	>
 		{#if effectiveAddonBefore}
-			<span class="svadmin-input-addon-before shrink-0 border-e border-border bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground" data-slot="input-addon-before">
+			<span class="svadmin-input-addon-before" data-slot="input-addon-before">
 				{#if typeof effectiveAddonBefore === 'string'}{effectiveAddonBefore}{:else}{@render effectiveAddonBefore()}{/if}
 			</span>
 		{/if}
@@ -228,7 +241,7 @@
 			<button
 				type="button"
 				class="svadmin-input-clear"
-				aria-label="Clear input"
+				aria-label={clearInputLabel}
 				onclick={clearInput}
 			>
 				<CircleX size={12} aria-hidden="true" />
@@ -245,7 +258,7 @@
 			</span>
 		{/if}
 		{#if effectiveAddonAfter}
-			<span class="svadmin-input-addon-after shrink-0 border-s border-border bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground" data-slot="input-addon-after">
+			<span class="svadmin-input-addon-after" data-slot="input-addon-after">
 				{#if typeof effectiveAddonAfter === 'string'}{effectiveAddonAfter}{:else}{@render effectiveAddonAfter()}{/if}
 			</span>
 		{/if}

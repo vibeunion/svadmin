@@ -546,3 +546,81 @@ export function buildResourcePatch(patch: ResourcePatch): ResourcePatchResult {
     agentPrompt,
   };
 }
+
+// ─── Optional SSE Event Stream Subscription ───────────────────
+
+export interface DevtoolsEventSourceLike {
+  addEventListener(type: string, listener: (event: MessageEvent<string>) => void): void;
+  removeEventListener(type: string, listener: (event: MessageEvent<string>) => void): void;
+  close(): void;
+  onerror: ((event: Event) => void) | null;
+  onopen: ((event: Event) => void) | null;
+}
+
+export interface SubscribeDevtoolsEventsOptions {
+  url: string;
+  withCredentials?: boolean;
+  onSnapshot?: (snapshot: DevtoolsSnapshot) => void;
+  onEvent?: (event: DevtoolsEvent) => void;
+  onOpen?: () => void;
+  onError?: (err: unknown) => void;
+  createEventSource?: (url: string, init?: { withCredentials?: boolean }) => DevtoolsEventSourceLike;
+}
+
+/**
+ * Subscribes to an optional `@svadmin/devtools/server` `/events` SSE stream.
+ * Returns a cleanup handle that removes listeners and closes the EventSource.
+ */
+export function subscribeDevtoolsEvents(options: SubscribeDevtoolsEventsOptions): () => void {
+  const factory =
+    options.createEventSource
+    ?? (typeof EventSource !== 'undefined'
+      ? (u: string, init?: { withCredentials?: boolean }) =>
+          new EventSource(u, init) as unknown as DevtoolsEventSourceLike
+      : null);
+
+  if (!factory) {
+    options.onError?.(new Error('EventSource is unavailable in this environment'));
+    return () => {};
+  }
+
+  const es = factory(
+    options.url,
+    options.withCredentials !== undefined ? { withCredentials: options.withCredentials } : undefined,
+  );
+
+  const handleSnapshot = (msg: MessageEvent<string>): void => {
+    try {
+      const parsed = JSON.parse(msg.data) as DevtoolsSnapshot;
+      options.onSnapshot?.(parsed);
+    } catch (err) {
+      options.onError?.(err);
+    }
+  };
+
+  const handleDevtoolsEvent = (msg: MessageEvent<string>): void => {
+    try {
+      const parsed = JSON.parse(msg.data) as DevtoolsEvent;
+      options.onEvent?.(parsed);
+    } catch (err) {
+      options.onError?.(err);
+    }
+  };
+
+  es.addEventListener('snapshot', handleSnapshot);
+  es.addEventListener('devtools', handleDevtoolsEvent);
+  es.onopen = () => {
+    options.onOpen?.();
+  };
+  es.onerror = (evt) => {
+    options.onError?.(evt);
+  };
+
+  return () => {
+    es.removeEventListener('snapshot', handleSnapshot);
+    es.removeEventListener('devtools', handleDevtoolsEvent);
+    es.onopen = null;
+    es.onerror = null;
+    es.close();
+  };
+}

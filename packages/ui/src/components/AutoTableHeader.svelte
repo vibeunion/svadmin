@@ -9,7 +9,8 @@
   import ExportButton from './buttons/ExportButton.svelte';
   import AutoTableToolbarTabs from './AutoTableToolbarTabs.svelte';
   import type { AutoTableToolbarTab } from './auto-table-enhancements.js';
-  import { copyTableRecord, type BatchSelection, type TableRecord } from './table-contract.js';
+  import { copyTableRecordForKey, resolveRowId } from './auto-table-helpers.js';
+  import type { BatchSelection, TableRecord } from './table-contract.js';
 
   interface Props {
     showHeader: boolean;
@@ -32,9 +33,10 @@
     allMatchingSelected: boolean;
     deleteBatchPending: boolean;
     deleteBatchActive: boolean;
-    tableAlertRender?: Snippet<[{ selectedRowKeys: Array<string | number>; selectedRows: Record<string, unknown>[]; onCleanSelected: () => void }]>;
+    tableAlertRender?: false | Snippet<[{ selectedRowKeys: Array<string | number>; selectedRows: Record<string, unknown>[]; onCleanSelected: () => void }]>;
     tableAlertOptionRender?: Snippet<[{ selectedRowKeys: Array<string | number>; onCleanSelected: () => void }]>;
     pageRecordsData: readonly TableRecord[];
+    selectedRowsData?: readonly Record<string, unknown>[];
     selectedIds: readonly (string | number)[];
     selectionLabel: string;
     batchActions?: Snippet<[{ selectedIds: (string | number)[]; selection: BatchSelection }]>;
@@ -79,6 +81,7 @@
     tableAlertRender,
     tableAlertOptionRender,
     pageRecordsData,
+    selectedRowsData,
     selectedIds,
     selectionLabel,
     batchActions,
@@ -136,11 +139,20 @@
   </div>
 {/if}
 
-{#if selectedCount > 0 || allMatchingSelected || (deleteBatchActive && deleteBatchPending)}
+{#if tableAlertRender !== false && (selectedCount > 0 || allMatchingSelected || (deleteBatchActive && deleteBatchPending))}
   <div data-svadmin-batch-toolbar>
-    {#if tableAlertRender}
-      {@const selectedRows = pageRecordsData.filter((r) => selectedIds.includes(r[primaryKey] as string | number)).map(copyTableRecord)}
-      {@render tableAlertRender({ selectedRowKeys: [...selectedIds], selectedRows, onCleanSelected: onClearSelection })}
+    {#if typeof tableAlertRender === 'function'}
+      {@const selectedRows = (selectedRowsData ?? pageRecordsData.filter((r) => selectedIds.some((sid) => String(sid) === String(resolveRowId(r, primaryKey))))).map((r) => copyTableRecordForKey(r, primaryKey))}
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs">
+        <div class="min-w-0 flex-1">
+          {@render tableAlertRender({ selectedRowKeys: [...selectedIds], selectedRows, onCleanSelected: onClearSelection })}
+        </div>
+        {#if tableAlertOptionRender && selectedCount > 0}
+          <div class="flex shrink-0 items-center gap-2" data-svadmin-table-alert-options>
+            {@render tableAlertOptionRender({ selectedRowKeys: [...selectedIds], onCleanSelected: onClearSelection })}
+          </div>
+        {/if}
+      </div>
     {:else}
       <BatchActionBar
         {selectedCount}

@@ -1,7 +1,9 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
+  import { ChevronLeft, ChevronRight } from '@lucide/svelte';
   import { useTranslation } from '@svadmin/core/i18n';
-  import { useComponentConfig, DEFAULT_PAGE_SIZE_OPTIONS } from './ConfigProvider.svelte';
+  import { useComponentConfig, DEFAULT_PAGE_SIZE_OPTIONS } from './component-config.js';
   import { listText } from './list-i18n.js';
   import { listPaginationSlots } from './list-pagination.js';
 
@@ -22,9 +24,12 @@
     showTotal?: boolean | ((total: number, range: [number, number]) => string) | undefined;
     hideOnSinglePage?: boolean | undefined;
     sizeCanChange?: boolean | undefined;
+    showSizeChanger?: boolean | undefined;
     bufferSize?: number | undefined;
     simple?: boolean | undefined;
     showJumper?: boolean | undefined;
+    showQuickJumper?: boolean | undefined;
+    align?: 'start' | 'center' | 'end' | undefined;
     disabled?: boolean | undefined;
     size?: 'mini' | 'small' | 'default' | 'large' | undefined;
     onPageChange?: (page: number) => void;
@@ -49,11 +54,14 @@
     showSummary,
     showTotal,
     hideOnSinglePage = false,
-    sizeCanChange = false,
+    sizeCanChange,
+    showSizeChanger,
     bufferSize = 1,
     simple,
     showJumper,
-    disabled = false,
+    showQuickJumper,
+    align = 'end',
+    disabled: disabledProp,
     size,
     onPageChange,
     onChange,
@@ -83,8 +91,11 @@
     return value === 'mini' || value === 'small' || value === 'default' || value === 'large' ? value : undefined;
   }
 
-  const resolvedPage = $derived(page ?? current ?? defaultCurrent ?? 1);
-  const resolvedDisabled = $derived(Boolean(disabled));
+  let internalPage = $state(untrack(() => defaultCurrent ?? 1));
+  let internalPageSize = $state(untrack(() => defaultPageSize));
+  const isPageControlled = $derived(page !== undefined || current !== undefined);
+  const isPageSizeControlled = $derived(pageSize !== undefined);
+  const resolvedDisabled = $derived(Boolean(disabledProp ?? config.componentDisabled ?? false));
 
   const paginationDefaults = $derived(config.pagination);
   const paginationComponentDefaults = $derived(config.componentDefaults['Pagination'] ?? {});
@@ -108,13 +119,15 @@
       ?? false,
   );
   const resolvedShowJumper = $derived(
-    showJumper
+    showQuickJumper
+      ?? showJumper
       ?? paginationDefaults.showJumper
       ?? booleanDefault(paginationComponentDefaults['showJumper'])
       ?? false,
   );
+  const resolvedSizeCanChange = $derived(sizeCanChange ?? showSizeChanger ?? false);
   const resolvedPageSize = $derived(
-    pageSize
+    (isPageSizeControlled ? pageSize : internalPageSize)
       ?? defaultPageSize
       ?? paginationDefaults.pageSize
       ?? numberDefault(paginationComponentDefaults['pageSize']),
@@ -129,10 +142,13 @@
   const totalPages = $derived(
     totalPagesProp ?? Math.max(1, Math.ceil((total ?? 0) / (resolvedPageSize || 10))),
   );
+  const resolvedPage = $derived(
+    Math.max(1, Math.min(totalPages, page ?? current ?? internalPage)),
+  );
   const items = $derived(listPaginationSlots(resolvedPage, totalPages, bufferSize));
   const paginated = $derived(totalPages > 1);
   // 条数选择独立于页码和汇总文字，扩大每页条数后仍能切回原来的值。
-  const showPageSizeControl = $derived(Boolean((sizeCanChange || onPageSizeChange || onChange) && (resolvedPageSize !== undefined || sizeCanChange)));
+  const showPageSizeControl = $derived(Boolean((resolvedSizeCanChange || onPageSizeChange || onChange) && (resolvedPageSize !== undefined || resolvedSizeCanChange)));
   const resolvedPageSizeValue = $derived(resolvedPageSize ?? resolvedPageSizeOptions[0] ?? 10);
   const effectiveRangeStart = $derived(rangeStart || (total > 0 ? (resolvedPage - 1) * resolvedPageSizeValue + 1 : 0));
   const effectiveRangeEnd = $derived(rangeEnd || Math.min(total, resolvedPage * resolvedPageSizeValue));
@@ -146,10 +162,19 @@
   });
 
   const emitPageChange = (nextPage: number): void => {
-    onPageChange?.(nextPage);
-    onChange?.(nextPage, resolvedPageSize);
+    const clamped = Math.max(1, Math.min(totalPages, nextPage));
+    if (!isPageControlled) internalPage = clamped;
+    onPageChange?.(clamped);
+    onChange?.(clamped, resolvedPageSize);
   };
   const emitPageSizeChange = (nextPageSize: number): void => {
+    if (!isPageSizeControlled) {
+      internalPageSize = nextPageSize;
+      const nextTotalPages = totalPagesProp ?? Math.max(1, Math.ceil((total ?? 0) / (nextPageSize || 10)));
+      if (!isPageControlled && internalPage > nextTotalPages) {
+        internalPage = nextTotalPages;
+      }
+    }
     onPageSizeChange?.(nextPageSize);
     onChange?.(resolvedPage, nextPageSize);
   };
@@ -176,6 +201,7 @@
     class:svadmin-list-pagination--large={resolvedSize === 'large'}
     class:svadmin-list-pagination--disabled={resolvedDisabled}
     data-size={resolvedSize}
+    data-align={align}
     data-disabled={resolvedDisabled ? 'true' : undefined}
     role={paginated ? 'navigation' : 'group'}
     aria-label={listText(i18n, 'listPagination.navigation', { label: label || 'list' })}
@@ -198,12 +224,25 @@
       </div>
     {/if}
     {#if paginated}<div class="svadmin-list-pagination__controls">
-      <button type="button" class="svadmin-list-pagination__control" disabled={resolvedDisabled || resolvedPage <= 1}
+      <button type="button" class="svadmin-list-pagination__control inline-flex items-center justify-center" disabled={resolvedDisabled || resolvedPage <= 1}
         title={listText(i18n, resolvedPage <= 1 ? 'listPagination.firstPage' : 'listPagination.previous')}
         aria-label={listText(i18n, 'listPagination.previousAria', { label: label || 'list' })}
-        onclick={() => { if (!resolvedDisabled) emitPageChange(resolvedPage - 1); }}>{listText(i18n, 'listPagination.previous')}</button>
+        onclick={() => { if (!resolvedDisabled) emitPageChange(resolvedPage - 1); }}><ChevronLeft size={14} class="rtl:rotate-180" aria-hidden="true" /></button>
       {#if resolvedSimple}
-        <span class="svadmin-list-pagination__simple">{listText(i18n, 'listPagination.simplePage', { page: resolvedPage, total: totalPages })}</span>
+        <span class="svadmin-list-pagination__simple inline-flex items-center justify-center gap-1.5">
+          <input
+            type="number"
+            min="1"
+            max={totalPages}
+            value={resolvedPage}
+            disabled={resolvedDisabled}
+            aria-label={listText(i18n, 'listPagination.jumpToAria', { label: label || 'list' })}
+            class="svadmin-list-pagination__simple-input"
+            onchange={jump}
+            onkeydown={(event) => { if (event.key === 'Enter') jump(event); }}
+          />
+          <span>/ {totalPages}</span>
+        </span>
       {:else}
         <div class="svadmin-list-pagination__pages" role="group" aria-label={listText(i18n, 'listPagination.pageList', { label: label || 'list' })}>
           {#each items as item (typeof item === 'number' ? item : item)}
@@ -215,7 +254,7 @@
                 disabled={resolvedDisabled}
                 aria-label={listText(i18n, item === 'prev-jump' ? 'listPagination.jumpPrev5' : 'listPagination.jumpNext5')}
                 onclick={() => { if (!resolvedDisabled) emitPageChange(jumpTarget); }}
-              >{item === 'prev-jump' ? '«' : '»'}</button>
+              ><span class="inline-block rtl:rotate-180" aria-hidden="true">{item === 'prev-jump' ? '«' : '»'}</span></button>
             {:else}
               <button type="button" class="svadmin-list-pagination__page"
                 class:svadmin-list-pagination__page--active={item === resolvedPage}
@@ -237,10 +276,10 @@
           </label>
         {/if}
       {/if}
-      <button type="button" class="svadmin-list-pagination__control" disabled={resolvedDisabled || resolvedPage >= totalPages}
+      <button type="button" class="svadmin-list-pagination__control inline-flex items-center justify-center" disabled={resolvedDisabled || resolvedPage >= totalPages}
         title={listText(i18n, resolvedPage >= totalPages ? 'listPagination.lastPage' : 'listPagination.next')}
         aria-label={listText(i18n, 'listPagination.nextAria', { label: label || 'list' })}
-        onclick={() => { if (!resolvedDisabled) emitPageChange(resolvedPage + 1); }}>{listText(i18n, 'listPagination.next')}</button>
+        onclick={() => { if (!resolvedDisabled) emitPageChange(resolvedPage + 1); }}><ChevronRight size={14} class="rtl:rotate-180" aria-hidden="true" /></button>
     </div>{/if}
   </div>
 {:else if resolvedShowSummary}
@@ -256,7 +295,10 @@
 
 <style>
   .svadmin-list-pagination { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .75rem; min-width: 0; color: var(--foreground); }
-  .svadmin-list-pagination--disabled { opacity: 0.6; pointer-events: none; }
+  .svadmin-list-pagination[data-align='start'] { justify-content: flex-start; }
+  .svadmin-list-pagination[data-align='center'] { justify-content: center; }
+  .svadmin-list-pagination__simple-input { width: 3rem; height: 1.75rem; padding: 0 .35rem; border: 1px solid var(--border); border-radius: 2px; background: var(--background); color: var(--foreground); font: inherit; font-size: .8125rem; text-align: center; outline: none; }
+  .svadmin-list-pagination--disabled { opacity: 1; color: var(--svadmin-text-4); pointer-events: none; }
   .svadmin-list-pagination__info { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; font-size: .8125rem; color: var(--muted-foreground); }
   .svadmin-list-pagination__size { display: inline-flex; align-items: center; gap: .35rem; }
   .svadmin-list-pagination__size select {
@@ -265,7 +307,8 @@
     border-radius: var(--radius-sm, .25rem);
     background-color: var(--background);
     color: inherit;
-    padding: 0 1.75rem 0 .5rem;
+    padding-block: 0;
+    padding-inline: .5rem 1.75rem;
     font: inherit;
     font-size: .8125rem;
     appearance: none;
@@ -331,7 +374,8 @@
   .svadmin-list-pagination--mini .svadmin-list-pagination__size select {
     height: 1.5rem;
     font-size: .75rem;
-    padding: 0 1.25rem 0 .35rem;
+    padding-block: 0;
+    padding-inline: .35rem 1.25rem;
     background-size: .625rem .625rem;
     background-position: right 0.25rem center;
   }
@@ -359,7 +403,8 @@
   .svadmin-list-pagination--small .svadmin-list-pagination__size select {
     height: 1.75rem;
     font-size: .8125rem;
-    padding: 0 1.5rem 0 .4rem;
+    padding-block: 0;
+    padding-inline: .4rem 1.5rem;
     background-size: .6875rem .6875rem;
     background-position: right 0.35rem center;
   }
@@ -387,7 +432,17 @@
   .svadmin-list-pagination--large .svadmin-list-pagination__size select {
     height: 2.25rem;
     font-size: .875rem;
-    padding: 0 1.75rem 0 .625rem;
+    padding-block: 0;
+    padding-inline: .625rem 1.75rem;
+  }
+  :global([dir='rtl']) .svadmin-list-pagination__size select {
+    background-position: left 0.45rem center;
+  }
+  :global([dir='rtl']) .svadmin-list-pagination--mini .svadmin-list-pagination__size select {
+    background-position: left 0.25rem center;
+  }
+  :global([dir='rtl']) .svadmin-list-pagination--small .svadmin-list-pagination__size select {
+    background-position: left 0.35rem center;
   }
   .svadmin-list-pagination--large .svadmin-list-pagination__jumper input {
     width: 4rem;

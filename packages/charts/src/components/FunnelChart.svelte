@@ -1,9 +1,10 @@
 <script lang="ts">
-  import ChartTooltip from './ChartTooltip.svelte';
+  import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
   import ChartStatusState from './ChartStatusState.svelte';
   import ChartExportToolbar from './ChartExportToolbar.svelte';
   import ChartDataTable from './ChartDataTable.svelte';
-  import { CHART_PALETTE, observeChartWidth } from './chart-utils.js';
+  import { getChartConfigResolver, resolveChartSeriesColor, resolveChartSeriesLabel, type ChartConfig } from './chart-config.js';
+  import { observeChartWidth } from './chart-utils.js';
   import { chartMessages, formatChartNumberLocale, formatChartPercentLocale } from './chart-i18n.js';
 
   interface Stage {
@@ -14,6 +15,7 @@
 
   interface Props {
     data: Stage[];
+    config?: ChartConfig;
     width?: number;
     stageHeight?: number;
     gap?: number;
@@ -24,6 +26,7 @@
     loading?: boolean;
     error?: string | boolean | Error | null;
     emptyText?: string;
+    onretry?: () => void;
     locale?: string;
     onSelect?: (stage: Stage, index: number) => void;
     class?: string;
@@ -31,6 +34,7 @@
 
   let {
     data = [],
+    config: configProp,
     width = 320,
     stageHeight = 52,
     gap = 6,
@@ -41,15 +45,19 @@
     loading = false,
     error = null,
     emptyText,
+    onretry,
     locale,
     onSelect,
     class: className = '',
   }: Props = $props();
 
+  const readContextConfig = getChartConfigResolver();
+  const config = $derived(configProp ?? readContextConfig());
   const msg = $derived(chartMessages(locale));
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(0);
   let hoveredIndex = $state<number | null>(null);
+  let pointerPos = $state<{ x: number; y: number }>({ x: 160, y: 20 });
 
   $effect(() => {
     if (!containerEl) return;
@@ -79,20 +87,32 @@
 
 <div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-center {className}" data-svadmin-component="FunnelChart">
   {#if loading || error || data.length === 0}
-    <ChartStatusState {loading} {error} empty={data.length === 0} {emptyText} {locale} height={stageHeight * 3} />
+    <ChartStatusState {loading} {error} empty={data.length === 0} {emptyText} {onretry} {locale} height={stageHeight * 3} />
   {:else}
     {#if showExport}
       <div class="mb-2 flex w-full justify-end">
         <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
       </div>
     {/if}
-    <svg viewBox="0 0 {renderWidth} {height}" width={renderWidth} height={height} class="h-auto max-w-full" role="img" aria-label="Funnel chart">
+    <svg
+      viewBox="0 0 {renderWidth} {height}"
+      width={renderWidth}
+      {height}
+      class="h-auto max-w-full"
+      role="img"
+      aria-label="Funnel chart"
+      onpointermove={(e) => {
+        if (!containerEl) return;
+        const rect = containerEl.getBoundingClientRect();
+        pointerPos = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }}
+    >
       {#each data as stage, index (stage.label)}
         {@const top = index * (stageHeight + gap)}
         {@const topHalf = halfWidth(stage.value)}
         {@const next = data[index + 1]}
         {@const nextHalf = halfWidth(next?.value ?? stage.value * 0.7)}
-        {@const color = stage.color ?? CHART_PALETTE[index % CHART_PALETTE.length]}
+        {@const color = stage.color ?? resolveChartSeriesColor(config, stage.label, index)}
         {@const active = hoveredIndex === index}
         <polygon
           points="{renderWidth / 2 - topHalf},{top} {renderWidth / 2 + topHalf},{top} {renderWidth / 2 + nextHalf},{top + stageHeight} {renderWidth / 2 - nextHalf},{top + stageHeight}"
@@ -100,17 +120,24 @@
           fill-opacity={active ? '0.32' : '0.18'}
           stroke={color}
           stroke-width={active ? '2' : '1.5'}
-          role="img"
+          role="button"
+          tabindex="0"
           aria-label="{stage.label}: {stage.value}"
           class="cursor-pointer"
           onmouseenter={() => (hoveredIndex = index)}
           onmouseleave={() => (hoveredIndex = null)}
           onclick={() => onSelect?.(stage, index)}
+          onkeydown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onSelect?.(stage, index);
+            }
+          }}
         >
           <title>{stage.label}: {stage.value}</title>
         </polygon>
         <text x={renderWidth / 2} y={top + 20} text-anchor="middle" fill="var(--foreground)" font-size="12" font-weight="500" pointer-events="none">
-          {stage.label}
+          {resolveChartSeriesLabel(config, stage.label, stage.label)}
         </text>
         {#if showValue}
           <text x={renderWidth / 2} y={top + 37} text-anchor="middle" fill="var(--muted-foreground)" font-size="11" pointer-events="none">
@@ -121,13 +148,25 @@
     </svg>
     {@const hoveredStage = showTooltip && hoveredIndex !== null ? data[hoveredIndex] : undefined}
     {#if hoveredStage && hoveredIndex !== null}
-      <div class="pointer-events-none absolute top-2 right-2 z-10">
-        <ChartTooltip
-          title={hoveredStage.label}
-          value="{formatChartNumberLocale(hoveredStage.value, locale)} ({formatChartPercentLocale(total > 0 ? hoveredStage.value / total : 0, locale)})"
-          color={hoveredStage.color ?? CHART_PALETTE[hoveredIndex % CHART_PALETTE.length]}
-        />
-      </div>
+      {@const stageColor = hoveredStage.color ?? resolveChartSeriesColor(config, hoveredStage.label, hoveredIndex)}
+      <ChartInteractiveOverlay
+        visible
+        x={pointerPos.x}
+        y={pointerPos.y}
+        containerWidth={renderWidth}
+        containerHeight={height}
+        {config}
+        title={resolveChartSeriesLabel(config, hoveredStage.label, hoveredStage.label)}
+        items={[
+          {
+            name: msg.value,
+            dataKey: hoveredStage.label,
+            value: `${formatChartNumberLocale(hoveredStage.value, locale)} (${formatChartPercentLocale(total > 0 ? hoveredStage.value / total : 0, locale)})`,
+            color: stageColor,
+          },
+        ]}
+        {locale}
+      />
     {/if}
     <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
   {/if}

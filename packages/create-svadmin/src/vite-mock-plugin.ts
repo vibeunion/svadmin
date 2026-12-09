@@ -4,18 +4,27 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { synthesizeFieldValue, type MockFakerField } from './mock-faker';
+import {
+  buildCompiledMockRoute,
+  matchCustomMockRoute,
+  parseRoutesFromExport,
+  wrapMockResponse,
+  type CustomMockHandler,
+  type CustomMockRouteInput,
+  type LoadedCustomMockRoute,
+  type MockEnvelopeConfig,
+  type MockEnvelopeOptions,
+  type MockIncomingMessage,
+} from './mock-route-matcher';
 
-export type CustomMockHandler = (
-  req: IncomingMessage,
-  res: ServerResponse,
-  body: Record<string, unknown>,
-) => unknown | Promise<unknown>;
-
-export interface LoadedCustomMockRoute {
-  method: string;
-  pathname: string;
-  handler: CustomMockHandler | unknown;
-}
+export type {
+  CustomMockHandler,
+  CustomMockRouteInput,
+  LoadedCustomMockRoute,
+  MockEnvelopeConfig,
+  MockEnvelopeOptions,
+  MockIncomingMessage,
+};
 
 interface SchemaResourceSpec {
   name: string;
@@ -25,6 +34,12 @@ interface SchemaResourceSpec {
 interface CachedMockModule {
   mtimeMs: number;
   routes: LoadedCustomMockRoute[];
+}
+
+export type ViteSsrModuleLoader = (url: string, opts?: { fixStacktrace?: boolean }) => Promise<Record<string, unknown>>;
+
+export interface LoadCustomMockRoutesOptions {
+  ssrLoadModule?: ViteSsrModuleLoader;
 }
 
 const mockModuleCache = new Map<string, CachedMockModule>();
@@ -43,7 +58,7 @@ function collectMockFiles(dir: string, acc: string[] = []): string[] {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       collectMockFiles(fullPath, acc);
-    } else if (entry.isFile() && /\.(ts|js|mjs|cjs)$/i.test(entry.name)) {
+    } else if (entry.isFile() && /\.(ts|mts|js|mjs|cjs)$/i.test(entry.name)) {
       acc.push(fullPath);
     }
   }
@@ -85,30 +100,14 @@ function createSeededPrng(seed: number): () => number {
   };
 }
 
-function parseRoutesFromExport(table: Record<string, unknown>): LoadedCustomMockRoute[] {
-  const routes: LoadedCustomMockRoute[] = [];
-  for (const [routeKey, handler] of Object.entries(table)) {
-    const parts = routeKey.trim().split(/\s+/);
-    if (parts.length === 2) {
-      routes.push({
-        method: (parts[0] ?? 'GET').toUpperCase(),
-        pathname: parts[1] ?? '/',
-        handler,
-      });
-    } else if (routeKey.startsWith('/')) {
-      routes.push({ method: 'GET', pathname: routeKey, handler });
-    }
-  }
-  return routes;
-}
-
 /**
- * Load optional user mock modules recursively from `<cwd>/mock` (`.ts`, `.js`, `.mjs`, `.cjs`).
- * Uses file mtimeMs caching + pathToFileURL to avoid per-request ESM module cache leaks,
- * prunes deleted files (`unlink` / `unlinkDir`), and falls back cleanly for CJS modules.
+ * Load optional user mock modules recursively from `<cwd>/mock` (`.ts`, `.mts`, `.js`, `.mjs`, `.cjs`).
+ * Uses Vite `server.ssrLoadModule` for `.ts`/`.mts` modules when running inside Vite dev server,
+ * `mtimeMs` caching + `pathToFileURL` outside Vite, and prunes deleted files cleanly.
  */
 export async function loadCustomMockRoutes(
   mockDir = path.resolve(process.cwd(), 'mock'),
+  options: LoadCustomMockRoutesOptions = {},
 ): Promise<LoadedCustomMockRoute[]> {
   const resolvedMockDir = path.resolve(mockDir);
   const dirPrefix = resolvedMockDir.endsWith(path.sep) ? resolvedMockDir : `${resolvedMockDir}${path.sep}`;
@@ -146,17 +145,20 @@ export async function loadCustomMockRoutes(
     }
 
     try {
-      let table: Record<string, unknown> | undefined;
+      let exported: unknown;
       if (/\.cjs$/i.test(fullPath)) {
         Reflect.deleteProperty(requireFromHere.cache, fullPath);
-        const loadedCjs = requireFromHere(fullPath) as { default?: Record<string, unknown> } & Record<string, unknown>;
-        table = loadedCjs.default && typeof loadedCjs.default === 'object' ? loadedCjs.default : loadedCjs;
+        const loadedCjs = requireFromHere(fullPath) as { default?: unknown } & Record<string, unknown>;
+        exported = loadedCjs.default !== undefined ? loadedCjs.default : loadedCjs;
+      } else if (/\.(ts|mts)$/i.test(fullPath) && options.ssrLoadModule) {
+        const mod = await options.ssrLoadModule(fullPath);
+        exported = mod['default'] !== undefined ? mod['default'] : mod;
       } else {
         const fileUrl = `${pathToFileURL(fullPath).href}?v=${Math.trunc(mtimeMs)}`;
-        const mod = (await import(fileUrl)) as { default?: Record<string, unknown> } & Record<string, unknown>;
-        table = mod.default && typeof mod.default === 'object' ? mod.default : mod;
+        const mod = (await import(fileUrl)) as { default?: unknown } & Record<string, unknown>;
+        exported = mod.default !== undefined ? mod.default : mod;
       }
-      const parsed = table ? parseRoutesFromExport(table) : [];
+      const parsed = parseRoutesFromExport(exported);
       mockModuleCache.set(fullPath, { mtimeMs, routes: parsed });
       routes.push(...parsed);
     } catch {
@@ -325,6 +327,10 @@ export interface ViteMockPluginOptions {
   auth?: ViteMockAuthOptions;
   /** 可选初始内存资源数据，供程序化测试直接注入。 */
   resources?: Array<{ name: string; rows: Array<Record<string, unknown>> }>;
+  /** 可选编程式自定义路由（支持 `:id` 路径参数与 `RegExp` 匹配）。 */
+  routes?: CustomMockRouteInput[];
+  /** 可选统一响应信封包装配置（如 `{ success: true, code: 0, data, message: 'ok' }`）。 */
+  envelope?: MockEnvelopeConfig;
 }
 
 function parseCookies(cookieHeader: string | undefined): Record<string, string> {
@@ -446,12 +452,29 @@ function queryListRows(
 function createMockMiddlewareWithStore(
   options: ViteMockPluginOptions,
   schemaStore: Map<string, Array<Record<string, unknown>>>,
+  getSsrLoader?: () => ViteSsrModuleLoader | undefined,
 ) {
   const prefix = (options.prefix ?? '/api').replace(/\/$/, '');
   const graphqlPath = options.graphqlPath ?? '/graphql';
   const prng = options.seed !== undefined ? createSeededPrng(options.seed) : Math.random;
   const errorRate = Math.max(0, Math.min(1, Number(options.errorRate ?? 0)));
   const defaultErrorStatus = options.errorStatus ?? 500;
+  const inlineRoutes: LoadedCustomMockRoute[] = (options.routes ?? []).map((r) =>
+    buildCompiledMockRoute(r.method ?? 'GET', r.pattern, r.handler),
+  );
+
+  const sendPayload = (
+    res: ServerResponse,
+    statusCode: number,
+    method: string,
+    pathname: string,
+    payload: unknown,
+    total?: number,
+  ): void => {
+    res.statusCode = statusCode;
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.end(JSON.stringify(wrapMockResponse(payload, statusCode, method, pathname, options.envelope, total)));
+  };
 
   return async (req: IncomingMessage, res: ServerResponse, next: () => void): Promise<void> => {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
@@ -459,7 +482,15 @@ function createMockMiddlewareWithStore(
 
     const isGraphql = url.pathname === graphqlPath && method === 'POST';
     const isApiPrefix = url.pathname.startsWith(prefix);
-    if (!isGraphql && !isApiPrefix) {
+    const ssrLoadModule = getSsrLoader?.();
+    const diskRoutes = await loadCustomMockRoutes(
+      options.mockDir,
+      ssrLoadModule ? { ssrLoadModule } : {},
+    );
+    const allCustomRoutes = [...inlineRoutes, ...diskRoutes];
+    const customMatch = matchCustomMockRoute(allCustomRoutes, method, url.pathname, prefix);
+
+    if (!isGraphql && !isApiPrefix && !customMatch) {
       next();
       return;
     }
@@ -473,29 +504,31 @@ function createMockMiddlewareWithStore(
     }
 
     if (!checkMockAuth(req, url.pathname, prefix, options.auth)) {
-      res.statusCode = 401;
-      res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      res.end(JSON.stringify({ error: 'Unauthorized', message: 'Missing or invalid authentication token' }));
+      sendPayload(res, 401, method, url.pathname, {
+        error: 'Unauthorized',
+        message: 'Missing or invalid authentication token',
+      });
       return;
     }
 
-    // Per-request forced error status simulation via query or header, or global errorRate
     const forcedStatusRaw = url.searchParams.get('__status')
       ?? (typeof req.headers['x-mock-status'] === 'string' ? req.headers['x-mock-status'] : null);
     if (forcedStatusRaw !== null) {
       const forcedStatus = Number(forcedStatusRaw);
       if (Number.isInteger(forcedStatus) && forcedStatus >= 400 && forcedStatus <= 599) {
-        res.statusCode = forcedStatus;
-        res.setHeader('Content-Type', 'application/json; charset=utf-8');
-        res.end(JSON.stringify({ error: `Simulated HTTP ${forcedStatus}`, status: forcedStatus }));
+        sendPayload(res, forcedStatus, method, url.pathname, {
+          error: `Simulated HTTP ${forcedStatus}`,
+          status: forcedStatus,
+        });
         return;
       }
     }
 
     if (errorRate > 0 && prng() < errorRate) {
-      res.statusCode = defaultErrorStatus;
-      res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      res.end(JSON.stringify({ error: `Simulated mock error (${defaultErrorStatus})`, status: defaultErrorStatus }));
+      sendPayload(res, defaultErrorStatus, method, url.pathname, {
+        error: `Simulated mock error (${defaultErrorStatus})`,
+        status: defaultErrorStatus,
+      });
       return;
     }
 
@@ -506,45 +539,51 @@ function createMockMiddlewareWithStore(
       return;
     }
 
-    // Built-in mock auth endpoints
     const subPath = url.pathname.slice(prefix.length).replace(/^\/+/, '');
     if (subPath === 'auth/login' && method === 'POST') {
       const body = await readJsonBody(req);
       const token = options.auth?.token ?? 'mock-jwt-token';
-      res.setHeader('Content-Type', 'application/json; charset=utf-8');
       res.setHeader('Set-Cookie', `${options.auth?.cookieName ?? 'svadmin_token'}=${encodeURIComponent(token)}; Path=/; HttpOnly`);
-      res.end(JSON.stringify({
+      sendPayload(res, 200, method, url.pathname, {
         token,
         user: { id: '1', email: String(body['email'] ?? 'demo@example.com'), roles: ['admin'] },
-      }));
+      });
       return;
     }
     if (subPath === 'auth/me' && method === 'GET') {
-      res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      res.end(JSON.stringify({ id: '1', name: 'Demo User', email: 'demo@example.com', roles: ['admin'] }));
+      sendPayload(res, 200, method, url.pathname, {
+        id: '1',
+        name: 'Demo User',
+        email: 'demo@example.com',
+        roles: ['admin'],
+      });
       return;
     }
     if (subPath === 'auth/logout' && method === 'POST') {
-      res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      res.end(JSON.stringify({ ok: true }));
+      sendPayload(res, 200, method, url.pathname, { ok: true });
       return;
     }
 
-    const routes = await loadCustomMockRoutes(options.mockDir);
-    const match = routes.find((r) => r.method === method && (r.pathname === url.pathname || `${prefix}${r.pathname}` === url.pathname));
-    if (match) {
-      res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      if (typeof match.handler === 'function') {
+    if (customMatch) {
+      const matchedReq = req as MockIncomingMessage;
+      matchedReq.params = customMatch.params;
+      if (typeof customMatch.route.handler === 'function') {
         const body = method === 'GET' ? {} : await readJsonBody(req);
-        const out = await (match.handler as CustomMockHandler)(req, res, body);
-        if (!res.writableEnded && out !== undefined) res.end(JSON.stringify(out));
+        const out = await (customMatch.route.handler as CustomMockHandler)(
+          matchedReq,
+          res,
+          body,
+          customMatch.params,
+        );
+        if (!res.writableEnded && out !== undefined) {
+          sendPayload(res, res.statusCode >= 200 && res.statusCode < 600 ? res.statusCode : 200, method, url.pathname, out);
+        }
         return;
       }
-      res.end(JSON.stringify(match.handler));
+      sendPayload(res, 200, method, url.pathname, customMatch.route.handler);
       return;
     }
 
-    // Schema-driven REST CRUD fallback from svadmin.schema.json
     const [resourceName, idSegment] = subPath.split('/');
     const rows = resourceName ? schemaStore.get(resourceName) : undefined;
     if (!rows) {
@@ -552,29 +591,26 @@ function createMockMiddlewareWithStore(
       return;
     }
 
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
     if (method === 'GET' && !idSegment) {
       const result = queryListRows(rows, url.searchParams);
       res.setHeader('X-Total-Count', String(result.total));
-      res.end(JSON.stringify(result));
+      sendPayload(res, 200, method, url.pathname, result, result.total);
       return;
     }
     if (method === 'GET' && idSegment) {
       const found = rows.find((r) => String(r['id']) === idSegment);
       if (!found) {
-        res.statusCode = 404;
-        res.end(JSON.stringify({ error: 'Not found' }));
+        sendPayload(res, 404, method, url.pathname, { error: 'Not found' });
         return;
       }
-      res.end(JSON.stringify(found));
+      sendPayload(res, 200, method, url.pathname, found);
       return;
     }
     if (method === 'POST') {
       const body = await readJsonBody(req);
       const created = { id: rows.length + 1, ...body };
       rows.unshift(created);
-      res.statusCode = 201;
-      res.end(JSON.stringify(created));
+      sendPayload(res, 201, method, url.pathname, created);
       return;
     }
     if ((method === 'PUT' || method === 'PATCH') && idSegment) {
@@ -583,10 +619,9 @@ function createMockMiddlewareWithStore(
       const existingRow = idx >= 0 ? rows[idx] : undefined;
       if (existingRow) {
         rows[idx] = method === 'PUT' ? { ...body, id: existingRow['id'] } : { ...existingRow, ...body };
-        res.end(JSON.stringify(rows[idx]));
+        sendPayload(res, 200, method, url.pathname, rows[idx]);
       } else {
-        res.statusCode = 404;
-        res.end(JSON.stringify({ error: 'Not found' }));
+        sendPayload(res, 404, method, url.pathname, { error: 'Not found' });
       }
       return;
     }
@@ -594,11 +629,10 @@ function createMockMiddlewareWithStore(
       const idx = rows.findIndex((r) => String(r['id']) === idSegment);
       const [removed] = idx >= 0 ? rows.splice(idx, 1) : [null];
       if (!removed) {
-        res.statusCode = 404;
-        res.end(JSON.stringify({ error: 'Not found' }));
+        sendPayload(res, 404, method, url.pathname, { error: 'Not found' });
         return;
       }
-      res.end(JSON.stringify({ deleted: true, data: removed }));
+      sendPayload(res, 200, method, url.pathname, { deleted: true, data: removed });
       return;
     }
 
@@ -624,6 +658,11 @@ export interface ViteMockDevServerLike {
   middlewares: {
     use: (fn: (req: IncomingMessage, res: ServerResponse, next: () => void) => void) => void;
   };
+  ssrLoadModule?: ViteSsrModuleLoader;
+  moduleGraph?: {
+    getModuleById?: (id: string) => unknown;
+    invalidateModule?: (mod: unknown) => void;
+  };
   watcher?: {
     add?: (paths: string | readonly string[]) => void;
     on?: (event: 'add' | 'change' | 'unlink' | 'unlinkDir', listener: (filePath: string) => void) => void;
@@ -634,15 +673,18 @@ export interface ViteMockDevServerLike {
 }
 
 /**
- * Vite dev-server middleware plugin that serves `/api/*` mock routes, `mock/` overrides,
- * schema-driven CRUD fallback from `svadmin.schema.json`, and `/graphql` operations,
- * with live hot reload on `svadmin.schema.json` and recursive `mock/` file changes/deletions.
+ * Vite dev-server middleware plugin that serves `/api/*` mock routes, `mock/` overrides
+ * (via `server.ssrLoadModule` for `.ts` handlers), Express `:id` & `RegExp` URL matching,
+ * schema-driven CRUD fallback from `svadmin.schema.json`, unified response envelopes,
+ * and `/graphql` operations with live hot reload.
  */
 export function createMockPlugin(options: ViteMockPluginOptions = {}) {
   const resolvedSchemaPath = path.resolve(process.cwd(), options.schemaPath ?? 'svadmin.schema.json');
   const resolvedMockDir = path.resolve(process.cwd(), options.mockDir ?? 'mock');
   const mockDirPrefix = resolvedMockDir.endsWith(path.sep) ? resolvedMockDir : `${resolvedMockDir}${path.sep}`;
   const schemaStore = new Map<string, Array<Record<string, unknown>>>();
+  let activeServer: ViteMockDevServerLike | undefined;
+
   const reloadSchema = (): void => {
     populateSchemaMockStore(
       schemaStore,
@@ -654,7 +696,11 @@ export function createMockPlugin(options: ViteMockPluginOptions = {}) {
   };
   reloadSchema();
 
-  const middleware = createMockMiddlewareWithStore(options, schemaStore);
+  const middleware = createMockMiddlewareWithStore(
+    options,
+    schemaStore,
+    () => activeServer?.ssrLoadModule?.bind(activeServer),
+  );
 
   const handleMockWatchEvent = (
     event: 'add' | 'change' | 'unlink' | 'unlinkDir',
@@ -669,8 +715,16 @@ export function createMockPlugin(options: ViteMockPluginOptions = {}) {
     }
     if (resolved === resolvedMockDir || resolved.startsWith(mockDirPrefix)) {
       invalidateMockCache(resolved);
+      const graphMod = server?.moduleGraph?.getModuleById?.(resolved);
+      if (graphMod) {
+        server?.moduleGraph?.invalidateModule?.(graphMod);
+      }
       if (event === 'add' || event === 'change') {
-        void loadCustomMockRoutes(resolvedMockDir);
+        const ssrLoadModule = server?.ssrLoadModule?.bind(server);
+        void loadCustomMockRoutes(
+          resolvedMockDir,
+          ssrLoadModule ? { ssrLoadModule } : {},
+        );
       }
       server?.ws?.send?.({ type: 'full-reload' });
       return true;
@@ -681,6 +735,7 @@ export function createMockPlugin(options: ViteMockPluginOptions = {}) {
   return {
     name: 'svadmin-mock-plugin',
     configureServer(server: ViteMockDevServerLike) {
+      activeServer = server;
       server.middlewares.use((req, res, next) => {
         void middleware(req, res, next);
       });

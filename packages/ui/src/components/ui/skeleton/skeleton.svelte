@@ -30,6 +30,7 @@
 
 <script lang="ts">
 	import type { Snippet } from "svelte";
+	import { resolveSizeToken, useComponentConfig } from "../../component-config.js";
 
 	let {
 		ref = $bindable(null),
@@ -44,6 +45,8 @@
 		...restProps
 	}: SkeletonProps = $props();
 
+	const config = useComponentConfig();
+	const resolvedSize = $derived(resolveSizeToken(undefined, config));
 	const isAnimated = $derived(active !== undefined ? active : animation);
 
 	const textConfig = $derived.by(() => {
@@ -104,6 +107,7 @@
 		bind:this={ref}
 		data-slot="skeleton"
 		data-animation={isAnimated}
+		data-size={resolvedSize}
 		class={cn(
 			"w-full",
 			imageConfig && textConfig ? "flex items-start gap-4" : "space-y-3",
@@ -119,7 +123,7 @@
 				class={cn(
 					"svadmin-skeleton shrink-0",
 					imageSizeClass,
-					imageConfig.shape === 'circle' ? "rounded-full" : round ? "rounded-lg" : "rounded-md",
+					imageConfig.shape === 'circle' ? "rounded-full" : round ? "rounded-full" : "rounded-[var(--radius-sm)]",
 					!isAnimated && "animate-none"
 				)}
 			></div>
@@ -131,7 +135,7 @@
 						data-slot="skeleton-line"
 						class={cn(
 							"svadmin-skeleton h-4",
-							round ? "rounded-full" : "rounded-sm",
+							round ? "rounded-full" : "rounded-[var(--radius-sm)]",
 							!isAnimated && "animate-none"
 						)}
 						style:width={getLineWidth(idx, textConfig.rows, textConfig.width)}
@@ -145,7 +149,8 @@
 		bind:this={ref}
 		data-slot="skeleton"
 		data-animation={isAnimated}
-		class={cn("svadmin-skeleton", round ? "rounded-full" : "rounded-md", !isAnimated && "animate-none", className)}
+		data-size={resolvedSize}
+		class={cn("svadmin-skeleton", round ? "rounded-full" : "rounded-[var(--radius-sm)]", !isAnimated && "animate-none", className)}
 		{...restProps}
 	></div>
 {/if}

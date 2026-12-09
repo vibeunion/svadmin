@@ -41,15 +41,33 @@
   })();
   const isZh = $derived(i18n.locale.toLowerCase().startsWith('zh'));
 
-  function readEmailFromLocation(): string {
-    if (typeof window === 'undefined') return '';
-    const hashQuery = window.location.hash.split('?')[1] ?? '';
-    const searchQuery = window.location.search.replace(/^\?/, '');
+  function readEmailFromLocation(hashValue: string, searchValue: string): string {
+    const hashQuery = hashValue.split('?')[1] ?? '';
+    const searchQuery = searchValue.replace(/^\?/, '');
     const params = new URLSearchParams(hashQuery || searchQuery);
     return params.get('email') ?? '';
   }
 
-  const resolvedEmail = $derived((email ?? readEmailFromLocation()).trim() || 'user@example.com');
+  let locationHash = $state(typeof window !== 'undefined' ? window.location.hash : '');
+  let locationSearch = $state(typeof window !== 'undefined' ? window.location.search : '');
+
+  $effect(() => {
+    if (typeof window === 'undefined') return;
+    const syncLocation = () => {
+      locationHash = window.location.hash;
+      locationSearch = window.location.search;
+    };
+    window.addEventListener('hashchange', syncLocation);
+    window.addEventListener('popstate', syncLocation);
+    return () => {
+      window.removeEventListener('hashchange', syncLocation);
+      window.removeEventListener('popstate', syncLocation);
+    };
+  });
+
+  const resolvedEmail = $derived(
+    (email ?? readEmailFromLocation(locationHash, locationSearch)).trim() || 'user@example.com',
+  );
   const resolvedHeading = $derived(
     heading ?? (isZh ? '注册成功，请查收激活邮件' : 'Registration complete'),
   );

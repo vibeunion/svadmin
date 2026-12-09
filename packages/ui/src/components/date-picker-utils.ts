@@ -189,11 +189,12 @@ export function parseFormattedDate(input: string, format?: string): string | nul
   return null;
 }
 
-export function weekdayLabelsFromStart(locale: string, dayStartOfWeek: 0 | 1 = 1): string[] {
+export function weekdayLabelsFromStart(locale: string, dayStartOfWeek: 0 | 1 | 6 = 1): string[] {
   const formatter = new Intl.DateTimeFormat(locale, { weekday: 'short' });
-  // 2024-01-07 是星期日，2024-01-01 是星期一
-  const baseDay = dayStartOfWeek === 0 ? 7 : 1;
-  return Array.from({ length: 7 }, (_, i) => formatter.format(new Date(2024, 0, baseDay + i, 12)));
+  // 2024-01-07 是星期日
+  return Array.from({ length: 7 }, (_, i) =>
+    formatter.format(new Date(2024, 0, 7 + ((i + dayStartOfWeek) % 7), 12)),
+  );
 }
 
 export interface DatePickerShowTimeConfig {

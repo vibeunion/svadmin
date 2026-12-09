@@ -28,7 +28,7 @@ describe('DesignPrinciplesPage enterprise composition', () => {
     expect(inputs.querySelector('[aria-label="Accent color"]')).toBeTruthy();
     expect(inputs.querySelector('[aria-label="Start date"]')).toBeTruthy();
     expect(inputs.querySelector('[aria-label="Start time"]')).toBeTruthy();
-    expect(inputs.querySelector('input[type="datetime-local"]')).toBeTruthy();
+    expect(inputs.querySelector('[aria-label="Start date and time"]')).toBeTruthy();
     expect(inputs.querySelector('[role="radiogroup"]')).toBeTruthy();
     expect(inputs.querySelectorAll('[role="radio"]').length).toBeGreaterThan(0);
     expect(inputs.querySelector('fieldset')).toBeTruthy();

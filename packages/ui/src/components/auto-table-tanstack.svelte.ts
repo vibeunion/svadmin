@@ -30,11 +30,12 @@ import {
 import type { FieldDefinition, Sort } from '@svadmin/core';
 import type { AutoTableColumnGroup } from './auto-table-enhancements.js';
 import { buildGroupedColumnDefs, computeNextMultiSort, fromTanStackPinning } from './auto-table-enhancements.js';
-import { applyColumnOrder, buildAutoTableColumns, computeSwappedColumnOrder } from './auto-table-helpers.js';
+import { applyColumnOrder, buildAutoTableColumns, computeSwappedColumnOrder, resolveRowId } from './auto-table-helpers.js';
 import type { SavedListViewColumnPinning } from './saved-list-views.js';
 import { tableRowKey, type TableRecord } from './table-contract.js';
 
 interface TanStackTableOptions {
+  primaryKey: () => string;
   initialSorters: () => Sort[];
   defaultExpandedRowKeys: () => (string | number)[] | undefined;
   expandedRowKeys: () => (string | number)[] | undefined;
@@ -93,7 +94,7 @@ export function createAutoTableModel(options: TanStackTableOptions) {
     get columns() { return groupedColumns; },
     manualSorting: true,
     columnResizeMode: 'onChange',
-    getRowId: (row: TableRecord) => tableRowKey(row.id),
+    getRowId: (row: TableRecord) => tableRowKey(resolveRowId(row, options.primaryKey())),
     state: {
       get sorting() { return tableSorting.current; },
       get columnVisibility() { return options.columnVisibility(); },
@@ -171,14 +172,15 @@ export function createAutoTableModel(options: TanStackTableOptions) {
     if (ext !== undefined) return [...ext];
     const current = tableExpanded.current;
     const rows = table_getRowModel(tbl).flatRows;
-    if (current === true) return rows.map((row) => row.original.id);
-    return rows.filter((row) => current[row.id]).map((row) => row.original.id);
+    const pk = options.primaryKey();
+    if (current === true) return rows.map((row) => resolveRowId(row.original, pk));
+    return rows.filter((row) => current[row.id]).map((row) => resolveRowId(row.original, pk));
   }
 
   function toggleRowExpanded(rowId: string): void {
     const row = table_getRowModel(tbl).flatRows.find((candidate) => candidate.id === rowId);
-    const recordId = row?.original.id;
-    if (recordId === undefined) return;
+    const recordId = row ? resolveRowId(row.original, options.primaryKey()) : undefined;
+    if (recordId === undefined || recordId === '') return;
     const nextIds = rowIsExpanded(rowId)
       ? expandedRecordIds().filter((id) => tableRowKey(id) !== rowId)
       : [...expandedRecordIds(), recordId];

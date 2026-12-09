@@ -2,7 +2,7 @@
   import type { Snippet } from "svelte";
   import { ChevronUp } from "@lucide/svelte";
   import { useTranslation } from "@svadmin/core/i18n";
-  import { hasComponentConfig, useComponentConfig } from "./ConfigProvider.svelte";
+  import { hasComponentConfig, useComponentConfig } from "./component-config.js";
   import { resolveComponentLocale } from "./component-messages.js";
   import { cn } from "../utils.js";
 
@@ -26,11 +26,13 @@
     label,
     class: className = "",
     style,
-    duration = 450,
+    duration: durationProp,
     children,
     onclick,
     onClick,
   }: Props = $props();
+
+  const duration = $derived(durationProp ?? 450);
 
   const i18n = useTranslation();
   const config = useComponentConfig();
@@ -72,15 +74,41 @@
     return () => el.removeEventListener("scroll", check);
   });
 
+  let rafId = 0;
+
   function scrollTop() {
     const el = resolveTarget();
     if (!el) return;
-    // `duration` 只影响平滑滚动的节奏提示；系统减少动效时直接跳转。
     const reduceMotion = typeof window !== "undefined"
       && typeof window.matchMedia === "function"
       && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const behavior = duration <= 0 || reduceMotion ? "auto" : "smooth";
-    el.scrollTo({ top: 0, behavior });
+    if (rafId && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    const isWin = el === window || (typeof Window !== "undefined" && el instanceof Window);
+    const startTop = isWin ? (window.scrollY ?? window.pageYOffset ?? 0) : (el as HTMLElement).scrollTop;
+    if (duration <= 0 || reduceMotion || startTop <= 0 || typeof requestAnimationFrame !== "function") {
+      el.scrollTo({ top: 0, behavior: "auto" });
+    } else if (durationProp === undefined) {
+      el.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      const startTime = typeof performance !== "undefined" ? performance.now() : Date.now();
+      const step = (now: number) => {
+        const elapsed = Math.max(0, now - startTime);
+        const progress = Math.min(1, elapsed / duration);
+        // easeInOutCubic
+        const eased = progress < 0.5 ? 4 * progress * progress * progress : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+        const nextTop = Math.max(0, Math.round(startTop * (1 - eased)));
+        el.scrollTo({ top: nextTop, behavior: "auto" });
+        if (progress < 1) {
+          rafId = requestAnimationFrame(step);
+        } else {
+          rafId = 0;
+        }
+      };
+      rafId = requestAnimationFrame(step);
+    }
     onclick?.();
     onClick?.();
   }

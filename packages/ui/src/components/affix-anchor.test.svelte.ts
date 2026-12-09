@@ -18,15 +18,15 @@ describe("Anchor Enhancements", () => {
       },
     });
 
-    const btn = getByRole("button", { name: "Section 1" });
-    expect(btn).toBeDefined();
+    const link = getByRole("link", { name: "Section 1" });
+    expect(link).toBeDefined();
 
     // Stub target element
     const sec1 = document.createElement("div");
     sec1.id = "sec-1";
     document.body.appendChild(sec1);
 
-    await fireEvent.click(btn);
+    await fireEvent.click(link);
     expect(onselect).toHaveBeenCalledWith("sec-1");
 
     sec1.remove();

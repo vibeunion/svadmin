@@ -3,7 +3,17 @@ import http from 'node:http';
 import path from 'node:path';
 import pc from 'picocolors';
 import { synthesizeFieldValue } from './mock-faker';
-import { loadCustomMockRoutes, type LoadedCustomMockRoute } from './vite-mock-plugin';
+import {
+  buildCompiledMockRoute,
+  matchCustomMockRoute,
+  wrapMockResponse,
+  type CustomMockHandler,
+  type CustomMockRouteInput,
+  type LoadedCustomMockRoute,
+  type MockEnvelopeConfig,
+  type MockIncomingMessage,
+} from './mock-route-matcher';
+import { loadCustomMockRoutes } from './vite-mock-plugin';
 
 export interface MockResourceSeed {
   name: string;
@@ -23,6 +33,8 @@ export interface MockServerOptions {
   persistPath?: string;
   watch?: boolean;
   mockDir?: string;
+  routes?: CustomMockRouteInput[];
+  envelope?: MockEnvelopeConfig;
 }
 
 export interface MockServerHandle {
@@ -184,7 +196,10 @@ export async function createMockServer(options: MockServerOptions = {}): Promise
   const store = new Map<string, Array<Record<string, unknown>>>(
     seeds.map((seed) => [seed.name, seed.rows.map((row) => ({ ...row }))]),
   );
-  let customRoutes: LoadedCustomMockRoute[] = await loadCustomMockRoutes(options.mockDir);
+  let customRoutes: LoadedCustomMockRoute[] = [
+    ...(options.routes ?? []).map((r) => buildCompiledMockRoute(r.method ?? 'GET', r.pattern, r.handler)),
+    ...(await loadCustomMockRoutes(options.mockDir)),
+  ];
   const watchers: fs.FSWatcher[] = [];
   if (options.watch) {
     const schemaTarget = options.schemaPath
@@ -200,7 +215,12 @@ export async function createMockServer(options: MockServerOptions = {}): Promise
     const mockDirPath = options.mockDir ?? path.resolve(process.cwd(), 'mock');
     if (fs.existsSync(mockDirPath)) {
       watchers.push(fs.watch(mockDirPath, () => {
-        void loadCustomMockRoutes(mockDirPath).then((routes) => { customRoutes = routes; });
+        void loadCustomMockRoutes(mockDirPath).then((routes) => {
+          customRoutes = [
+            ...(options.routes ?? []).map((r) => buildCompiledMockRoute(r.method ?? 'GET', r.pattern, r.handler)),
+            ...routes,
+          ];
+        });
       }));
     }
   }
@@ -240,23 +260,34 @@ export async function createMockServer(options: MockServerOptions = {}): Promise
 
     const reqUrl = new URL(req.url ?? '/', `http://${host}`);
     const pathname = reqUrl.pathname;
+    const reqMethod = (req.method ?? 'GET').toUpperCase();
+    const sendEnvelopedJson = (
+      status: number,
+      payload: unknown,
+      headers: Record<string, string> = {},
+      total?: number,
+    ): void => {
+      sendJson(res, status, wrapMockResponse(payload, status, reqMethod, pathname, options.envelope, total), headers);
+    };
+
     if (pathname === '/health' || pathname === `${prefix}/health`) {
-      sendJson(res, 200, { ok: true, resources: [...store.keys()] });
+      sendEnvelopedJson(200, { ok: true, resources: [...store.keys()] });
       return;
     }
 
     const relative = prefix && pathname.startsWith(prefix) ? pathname.slice(prefix.length) : pathname;
-    const reqMethod = (req.method ?? 'GET').toUpperCase();
-    const customMatch = customRoutes.find((r) => r.method === reqMethod && (r.pathname === pathname || r.pathname === relative));
+    const customMatch = matchCustomMockRoute(customRoutes, reqMethod, pathname, prefix);
     if (customMatch) {
       try {
+        const matchedReq = req as MockIncomingMessage;
+        matchedReq.params = customMatch.params;
         const body = reqMethod === 'GET' || reqMethod === 'DELETE' ? {} : await readJsonBody(req);
-        const result = typeof customMatch.handler === 'function'
-          ? await (customMatch.handler as (r: http.IncomingMessage, s: http.ServerResponse, b: Record<string, unknown>) => unknown)(req, res, body)
-          : customMatch.handler;
-        if (!res.writableEnded) sendJson(res, 200, result ?? {});
+        const result = typeof customMatch.route.handler === 'function'
+          ? await (customMatch.route.handler as CustomMockHandler)(matchedReq, res, body, customMatch.params)
+          : customMatch.route.handler;
+        if (!res.writableEnded) sendEnvelopedJson(200, result ?? {});
       } catch (err) {
-        sendJson(res, 500, { error: err instanceof Error ? err.message : 'Mock handler error' });
+        sendEnvelopedJson(500, { error: err instanceof Error ? err.message : 'Mock handler error' });
       }
       return;
     }
@@ -342,17 +373,17 @@ export async function createMockServer(options: MockServerOptions = {}): Promise
         }
       }
 
-      sendJson(res, 200, sliced, { 'X-Total-Count': String(total) });
+      sendEnvelopedJson(200, sliced, { 'X-Total-Count': String(total) }, total);
       return;
     }
 
     if (req.method === 'GET' && recordId !== undefined) {
       const found = list.find((item) => String(item['id']) === recordId);
       if (!found) {
-        sendJson(res, 404, { error: 'Not found' });
+        sendEnvelopedJson(404, { error: 'Not found' });
         return;
       }
-      sendJson(res, 200, found);
+      sendEnvelopedJson(200, found);
       return;
     }
 
@@ -363,9 +394,9 @@ export async function createMockServer(options: MockServerOptions = {}): Promise
         const created = { ...body, id };
         list.push(created);
         flushStore();
-        sendJson(res, 201, created);
+        sendEnvelopedJson(201, created);
       } catch (err) {
-        sendJson(res, 400, { error: err instanceof Error ? err.message : 'Invalid JSON' });
+        sendEnvelopedJson(400, { error: err instanceof Error ? err.message : 'Invalid JSON' });
       }
       return;
     }
@@ -373,12 +404,12 @@ export async function createMockServer(options: MockServerOptions = {}): Promise
     if ((req.method === 'PATCH' || req.method === 'PUT') && recordId !== undefined) {
       const idx = list.findIndex((item) => String(item['id']) === recordId);
       if (idx === -1) {
-        sendJson(res, 404, { error: 'Not found' });
+        sendEnvelopedJson(404, { error: 'Not found' });
         return;
       }
       const existing = list[idx];
       if (!existing) {
-        sendJson(res, 404, { error: 'Not found' });
+        sendEnvelopedJson(404, { error: 'Not found' });
         return;
       }
       try {
@@ -386,9 +417,9 @@ export async function createMockServer(options: MockServerOptions = {}): Promise
         const updated = req.method === 'PUT' ? { ...body, id: existing['id'] } : { ...existing, ...body, id: existing['id'] };
         list[idx] = updated;
         flushStore();
-        sendJson(res, 200, updated);
+        sendEnvelopedJson(200, updated);
       } catch (err) {
-        sendJson(res, 400, { error: err instanceof Error ? err.message : 'Invalid JSON' });
+        sendEnvelopedJson(400, { error: err instanceof Error ? err.message : 'Invalid JSON' });
       }
       return;
     }
@@ -396,16 +427,16 @@ export async function createMockServer(options: MockServerOptions = {}): Promise
     if (req.method === 'DELETE' && recordId !== undefined) {
       const idx = list.findIndex((item) => String(item['id']) === recordId);
       if (idx === -1) {
-        sendJson(res, 404, { error: 'Not found' });
+        sendEnvelopedJson(404, { error: 'Not found' });
         return;
       }
       const [removed] = list.splice(idx, 1);
       flushStore();
-      sendJson(res, 200, removed);
+      sendEnvelopedJson(200, removed);
       return;
     }
 
-    sendJson(res, 405, { error: 'Method not allowed' });
+    sendEnvelopedJson(405, { error: 'Method not allowed' });
   });
 
   await new Promise<void>((resolve, reject) => {
@@ -461,6 +492,8 @@ export function parseMockArguments(args: string[]): MockServerOptions {
       options.persistPath = next;
     } else if (arg === '--watch' || arg === '-w') {
       options.watch = true;
+    } else if (arg === '--envelope') {
+      options.envelope = true;
     } else if (arg === '--help' || arg === '-h') {
       console.log(`
 ${pc.bold('svadmin mock')} — Start a local Simple-REST mock API server from svadmin.schema.json.
@@ -494,6 +527,7 @@ export async function mockCommand(args: string[]): Promise<MockServerHandle> {
     ...(parsed.seed === undefined ? {} : { seed: parsed.seed }),
     ...(parsed.persistPath === undefined ? {} : { persistPath: parsed.persistPath }),
     ...(parsed.watch === undefined ? {} : { watch: parsed.watch }),
+    ...(parsed.envelope === undefined ? {} : { envelope: parsed.envelope }),
   });
   console.log();
   console.log(pc.green('  ✔ Mock REST API running at ') + pc.bold(handle.url));

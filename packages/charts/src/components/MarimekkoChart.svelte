@@ -2,6 +2,9 @@
   import { CHART_PALETTE, observeChartWidth } from './chart-utils.js';
   import { chartMessages, formatChartNumberLocale, formatChartPercentLocale } from './chart-i18n.js';
   import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
+  import ChartStatusState from './ChartStatusState.svelte';
+  import ChartExportToolbar from './ChartExportToolbar.svelte';
+  import ChartDataTable from './ChartDataTable.svelte';
 
   export interface MarimekkoSegment {
     series: string;
@@ -19,10 +22,30 @@
     height?: number;
     locale?: string;
     showTooltip?: boolean;
+    showExport?: boolean;
+    exportFilename?: string;
+    loading?: boolean;
+    error?: string | boolean | Error | null;
+    empty?: boolean;
+    emptyText?: string;
+    onretry?: (() => void) | undefined;
     class?: string;
   }
 
-  let { data = [], height = 240, locale, showTooltip = true, class: className = '' }: Props = $props();
+  let {
+    data = [],
+    height = 240,
+    locale,
+    showTooltip = true,
+    showExport = false,
+    exportFilename = 'marimekko-chart',
+    loading = false,
+    error = null,
+    empty = false,
+    emptyText,
+    onretry,
+    class: className = '',
+  }: Props = $props();
 
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(480);
@@ -70,12 +93,24 @@
       return { label: col.label, x, w: colW, total: colTotal, rects };
     });
   });
+
+  const exportColumns = $derived([msg.category, msg.series, msg.value, msg.share]);
+  const exportRows = $derived(
+    layout.flatMap((col) =>
+      col.rects.map((r) => [col.label, r.series, r.value, formatChartPercentLocale(r.share, locale)]),
+    ),
+  );
 </script>
 
 <div bind:this={containerEl} class="relative w-full {className}" data-svadmin-component="MarimekkoChart">
-  {#if data.length === 0}
-    <p class="py-8 text-center text-sm text-muted-foreground">{msg.empty}</p>
+  {#if loading || error || empty || data.length === 0}
+    <ChartStatusState {loading} {error} empty={empty || data.length === 0} {emptyText} {onretry} {locale} {height} />
   {:else}
+    {#if showExport}
+      <div class="mb-1 flex justify-end">
+        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+      </div>
+    {/if}
     <svg viewBox={`0 0 ${measuredWidth} ${height}`} class="h-auto w-full" role="img" aria-label="Marimekko chart">
       {#each layout as col (col.label)}
         {#each col.rects as r (r.series)}
@@ -102,6 +137,7 @@
         x={hovered.x}
         y={hovered.y}
         containerWidth={measuredWidth}
+        containerHeight={height}
         title={`${hovered.col} · ${hovered.series}`}
         items={[
           { name: msg.actual, value: formatChartNumberLocale(hovered.value, locale), color: hovered.color },
@@ -110,5 +146,6 @@
         {locale}
       />
     {/if}
+    <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
   {/if}
 </div>

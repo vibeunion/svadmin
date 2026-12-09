@@ -7,7 +7,6 @@
 </script>
 
 <script lang="ts">
-/* eslint-disable svelte/no-unused-svelte-ignore */
   import type { Snippet } from 'svelte';
   import { onDestroy, untrack } from 'svelte';
   import { X, Upload, RotateCw, Ban, Eye, Download, Plus } from '@lucide/svelte';
@@ -16,6 +15,8 @@
   import FileUploadCropDialog from './FileUploadCropDialog.svelte';
   import MediaThumbnail from './content/MediaThumbnail.svelte';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { resolveSizeToken, useComponentConfig } from './component-config.js';
+  import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { componentText } from './component-messages.js';
   import {
     applyUploadItemUpdate,
@@ -28,6 +29,7 @@
     reorderList,
     revokePreviewUrl,
     uploadFileInChunks,
+    uploadTriggerA11yAction,
     validateUploadFile,
     type CustomRequestHandler,
     type UploadItemUpdate,
@@ -86,6 +88,7 @@
     uploadChunk?: ChunkUploadHandler | undefined;
     tip?: Snippet | string | undefined;
     renderUploadItem?: Snippet<[{ item: UploadItem; actions: { preview: () => void; remove: () => void; download: () => void; retry: () => void; cancel: () => void } }]>;
+    showCount?: boolean | undefined;
     children?: Snippet;
     class?: string | undefined;
   }
@@ -99,7 +102,7 @@
     limit,
     showUploadList = true,
     maxSize,
-    disabled = false,
+    disabled: disabledProp,
     required = false,
     ariaLabel,
     invalid = false,
@@ -118,10 +121,14 @@
     onChange,
     onReject, onDownload, beforeRemove, listType = 'text', allowPaste = false, sortable = false,
     onPreview, crop = false, drag = true, onCrop, beforeUpload, directory = false, chunkSize, uploadChunk, tip,
-    renderUploadItem, children, class: className = ''
+    renderUploadItem, showCount = true, children, class: className = ''
   }: Props = $props();
 
   const i18n = useTranslation();
+  const config = useComponentConfig();
+  const formCtx = useOptionalDeclarativeFormContext();
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
+  const resolvedSize = $derived(resolveSizeToken(undefined, config, formCtx?.size()));
   const effectiveUpload = $derived<UploadHandler | undefined>(
     upload ??
       (customRequest
@@ -131,6 +138,7 @@
           : (action ? createXhrUploadHandler({ action, headers, data, withCredentials, name }) : undefined)),
   );
   let input: HTMLInputElement | undefined = $state();
+  let triggerWrapEl: HTMLDivElement | undefined = $state();
   let items = $state<UploadItem[]>(untrack(() => (fileList ?? defaultFileList ?? []).map(entry => ({ ...entry }))));
   $effect(() => {
     if (fileList !== undefined) {
@@ -608,10 +616,16 @@
       input?.click();
     }
   }
+  function handleTriggerKeydown(event: KeyboardEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (target && target !== triggerWrapEl && target.closest('button, a[href], input, select, textarea, [role="button"]')) return;
+    if (triggerWrapEl?.getAttribute('role') !== 'button') return;
+    handleKeydown(event);
+  }
 </script>
 
 {#snippet pictureCardTile()}
-  <button type="button" class="svadmin-file-upload-picture-card-btn inline-flex h-24 w-24 flex-col items-center justify-center gap-1 rounded-sm border border-dashed border-border bg-muted/40 text-xs text-muted-foreground hover:border-primary hover:text-primary cursor-pointer"
+  <button type="button" class="svadmin-file-upload-picture-card-btn inline-flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-sm border border-dashed border-border bg-muted/40 text-xs text-muted-foreground hover:border-primary hover:text-primary cursor-pointer"
     data-svadmin-upload-picture-trigger data-drag-over={dragOver ? 'true' : undefined} aria-label={ariaLabel ?? i18n.t('upload.selectOrDrop')} aria-describedby={describedby} {disabled}
     onclick={() => { if (!disabled) input?.click(); }} ondragenter={handleDragEnter} ondragover={handleDragOver} ondragleave={handleDragLeave} ondrop={handleDrop}>
     <Plus class="size-5" aria-hidden="true" />
@@ -619,20 +633,23 @@
   </button>
 {/snippet}
 
-<div class={`svadmin-file-upload ${className}`} data-list-type={listType} onpaste={handlePaste}>
+<div class={`svadmin-file-upload ${className}`} data-list-type={listType} data-size={resolvedSize} onpaste={handlePaste}>
   <input bind:this={input} type="file" {id} name={effectiveUpload ? undefined : name} {accept} {multiple}
     webkitdirectory={directory ? true : undefined} disabled={disabled} required={effectiveUpload ? false : required}
     aria-label={ariaLabel} aria-invalid={invalid || undefined} aria-describedby={describedby}
     class="svadmin-file-upload-input" onchange={handleInput} />
   {#if children}
-    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
+      bind:this={triggerWrapEl}
+      use:uploadTriggerA11yAction={disabled}
       class="svadmin-file-upload-trigger inline-flex"
-      role="button"
-      tabindex={disabled ? -1 : 0}
-      aria-disabled={disabled || undefined}
       onclick={() => { if (!disabled) input?.click(); }}
-      onkeydown={handleKeydown}
+      onkeydown={handleTriggerKeydown}
+      ondragenter={drag ? handleDragEnter : undefined}
+      ondragover={drag ? handleDragOver : undefined}
+      ondragleave={drag ? handleDragLeave : undefined}
+      ondrop={drag ? handleDrop : undefined}
     >
       {@render children()}
     </div>
@@ -662,7 +679,7 @@
     />
   {/if}
 
-  <div role="status" aria-live="polite" class={listType === 'picture-card' ? 'sr-only' : undefined}>
+  <div role="status" aria-live="polite" class={listType === 'picture-card' || !showCount ? 'sr-only' : undefined}>
     {i18n.t('upload.selectedCount', { count: String(items.length), max: String(normalizedMaxFiles) })}
   </div>
   {#if rejected.length}
@@ -745,23 +762,13 @@
     </ul>
   {/if}
   {#if tip}
-    <div class="svadmin-file-upload-tip mt-1.5 text-xs text-muted-foreground" data-upload-tip>
-      {#if typeof tip === 'string'}{tip}{:else}{@render tip()}{/if}
-    </div>
+    <div class="svadmin-file-upload-tip mt-1.5 text-xs text-muted-foreground" data-upload-tip>{#if typeof tip === 'string'}{tip}{:else}{@render tip()}{/if}</div>
   {/if}
-
   {#if previewModalItem}
     {@const modalSrc = itemPreviewSrc(previewModalItem)}
     {@const activeIndex = previewGallery.findIndex(entry => entry.id === previewModalItem?.id)}
     {#if modalSrc}
-      <ImagePreview
-        hideTrigger
-        bind:open={previewOpen}
-        src={modalSrc}
-        alt={previewModalItem.file.name}
-        images={previewGallery.map(({ src, alt }) => ({ src, alt }))}
-        initialIndex={Math.max(0, activeIndex)}
-      />
+      <ImagePreview hideTrigger bind:open={previewOpen} src={modalSrc} alt={previewModalItem.file.name} images={previewGallery.map(({ src, alt }) => ({ src, alt }))} initialIndex={Math.max(0, activeIndex)} />
     {/if}
   {/if}
 </div>
@@ -775,7 +782,9 @@
   .svadmin-file-upload-picture-card-btn[data-drag-over="true"] { border-color: var(--primary); background: var(--primary-light-1, var(--accent)); color: var(--primary); }
   .svadmin-file-upload-dropzone[aria-disabled="true"] { cursor: not-allowed; opacity: 1; border-color: var(--svadmin-text-4); background: var(--svadmin-fill-1, var(--muted)); color: var(--svadmin-text-4); }
   .svadmin-file-upload-list { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
-  .svadmin-file-upload-list li { display: flex; align-items: center; gap: 8px; min-width: 0; box-sizing: border-box; padding: 8px 10px 8px 12px; border-radius: 2px; background: var(--svadmin-fill-1, var(--muted)); font-size: var(--svadmin-text-body); }
+  .svadmin-file-upload-list li { display: flex; align-items: center; gap: 8px; min-width: 0; box-sizing: border-box; padding-block: 8px; padding-inline: 12px 10px; border-radius: 2px; background: var(--svadmin-fill-1, var(--muted)); font-size: var(--svadmin-text-body); }
+  .svadmin-file-upload-list.svadmin-upload--picture-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .svadmin-file-upload-list.svadmin-upload--picture-card li { position: relative; flex-direction: column; justify-content: center; width: 80px; height: 80px; padding: 4px; overflow: hidden; border: 1px solid var(--border); }
   .svadmin-file-upload-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .svadmin-file-upload-status { color: var(--muted-foreground); font-size: 0.875rem; }
 </style>

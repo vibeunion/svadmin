@@ -7,16 +7,39 @@ import {
 } from './init-arguments';
 import type { AuthProviderChoice, DataProviderChoice } from './project-manifest';
 
-export const INIT_LOCALE_CHOICES = [
-  { title: 'English (en)', value: 'en' },
-  { title: '简体中文 (zh-CN)', value: 'zh-CN' },
-  { title: '繁體中文 (zh-TW)', value: 'zh-TW' },
-  { title: '日本語 (ja-JP)', value: 'ja-JP' },
-  { title: '한국어 (ko-KR)', value: 'ko-KR' },
-  { title: 'العربية (ar-EG, RTL)', value: 'ar-EG' },
-  { title: 'Deutsch (de-DE)', value: 'de-DE' },
-  { title: 'Français (fr-FR)', value: 'fr-FR' },
-] as const;
+export interface InitLocaleEntry {
+  readonly code: string;
+  readonly displayName: string;
+  readonly direction: 'ltr' | 'rtl';
+}
+
+/** All 17 locales supported by `@svadmin/core` (kept pure-TS so the CLI runs without Svelte compiler). */
+export const SUPPORTED_CORE_LOCALES: readonly InitLocaleEntry[] = [
+  { code: 'en', displayName: 'English', direction: 'ltr' },
+  { code: 'zh-CN', displayName: '简体中文', direction: 'ltr' },
+  { code: 'zh-TW', displayName: '繁體中文', direction: 'ltr' },
+  { code: 'ja-JP', displayName: '日本語', direction: 'ltr' },
+  { code: 'ko-KR', displayName: '한국어', direction: 'ltr' },
+  { code: 'ar-EG', displayName: 'العربية', direction: 'rtl' },
+  { code: 'he-IL', displayName: 'עברית', direction: 'rtl' },
+  { code: 'de-DE', displayName: 'Deutsch', direction: 'ltr' },
+  { code: 'fr-FR', displayName: 'Français', direction: 'ltr' },
+  { code: 'es-ES', displayName: 'Español', direction: 'ltr' },
+  { code: 'pt-BR', displayName: 'Português (BR)', direction: 'ltr' },
+  { code: 'ru-RU', displayName: 'Русский', direction: 'ltr' },
+  { code: 'it-IT', displayName: 'Italiano', direction: 'ltr' },
+  { code: 'nl-NL', displayName: 'Nederlands', direction: 'ltr' },
+  { code: 'vi-VN', displayName: 'Tiếng Việt', direction: 'ltr' },
+  { code: 'th-TH', displayName: 'ไทย', direction: 'ltr' },
+  { code: 'id-ID', displayName: 'Bahasa Indonesia', direction: 'ltr' },
+];
+
+export const INIT_LOCALE_CHOICES: ReadonlyArray<{ title: string; value: string }> = SUPPORTED_CORE_LOCALES.map(
+  (entry) => ({
+    title: `${entry.displayName} (${entry.code}${entry.direction === 'rtl' ? ', RTL' : ''})`,
+    value: entry.code,
+  }),
+);
 
 export interface InitWizardAnswers {
   projectName?: string;

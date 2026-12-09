@@ -1,9 +1,13 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
-	import { onMount } from "svelte";
+	import { onMount, tick } from "svelte";
 	import { ChevronLeft, ChevronRight, MoreHorizontal, Plus } from "@lucide/svelte";
+	import { useTranslation } from "@svadmin/core/i18n";
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import type { HTMLAttributes } from "svelte/elements";
+	import PopupPortal from "../popup-portal.svelte";
+	import { hasComponentConfig, isRtlDirection, useComponentConfig } from "../../component-config.js";
+	import { componentText, resolveComponentLocale } from "../../component-messages.js";
 	import {
 		getTabsContext,
 		type TabsSize,
@@ -34,7 +38,7 @@
 		justify = false,
 		overflow = "scroll",
 		editable = false,
-		addLabel = "Add tab",
+		addLabel,
 		onAdd,
 		onadd,
 		extra,
@@ -42,6 +46,29 @@
 		children,
 		...restProps
 	}: Props = $props();
+
+	const i18n = useTranslation();
+	const config = useComponentConfig();
+	const configActive = hasComponentConfig();
+	const effectiveLocale = $derived(
+		resolveComponentLocale({
+			configLocale: configActive ? config.locale : undefined,
+			i18nLocale: i18n.locale,
+		}),
+	);
+	const resolvedAddLabel = $derived(
+		addLabel ?? componentText(i18n, effectiveLocale, "tabs.add", config.localeMessages),
+	);
+	const isRtl = $derived(isRtlDirection(ref, config.direction));
+	const scrollPrevLabel = $derived(
+		componentText(i18n, effectiveLocale, isRtl ? "tabs.scrollRight" : "tabs.scrollLeft", config.localeMessages),
+	);
+	const scrollNextLabel = $derived(
+		componentText(i18n, effectiveLocale, isRtl ? "tabs.scrollLeft" : "tabs.scrollRight", config.localeMessages),
+	);
+	const moreTabsLabel = $derived(
+		componentText(i18n, effectiveLocale, "tabs.more", config.localeMessages),
+	);
 
 	let tabs = $derived.by(() => {
 		try {
@@ -68,6 +95,31 @@
 	let overflowItems = $state<OverflowTabItem[]>([]);
 	let overflowMenuEl = $state<HTMLDivElement | null>(null);
 	let overflowTriggerEl = $state<HTMLButtonElement | null>(null);
+	let overflowPopoverEl = $state<HTMLDivElement | null>(null);
+	let popoverCoords = $state<{ top: number; left: number }>({ top: 0, left: 0 });
+	let cachedRtlScrollModel = $state<"negative" | "zero-origin" | null>(null);
+
+	function resolveRtlScrollModel(el: HTMLElement): "negative" | "zero-origin" {
+		if (el.scrollLeft < 0) {
+			cachedRtlScrollModel = "negative";
+			return "negative";
+		}
+		if (el.scrollLeft > 0) {
+			cachedRtlScrollModel = "zero-origin";
+			return "zero-origin";
+		}
+		if (cachedRtlScrollModel) return cachedRtlScrollModel;
+		const prev = el.scrollLeft;
+		try {
+			el.scrollLeft = -1;
+			const supportsNegative = el.scrollLeft < 0;
+			el.scrollLeft = prev;
+			cachedRtlScrollModel = supportsNegative ? "negative" : "zero-origin";
+		} catch {
+			cachedRtlScrollModel = "zero-origin";
+		}
+		return cachedRtlScrollModel;
+	}
 
 	function syncOverflowState() {
 		if (!ref || orientation !== "horizontal") {
@@ -77,10 +129,20 @@
 			overflowItems = [];
 			return;
 		}
+		const maxScroll = Math.max(0, ref.scrollWidth - ref.clientWidth);
 		const overflowing = ref.scrollWidth > ref.clientWidth + 1;
 		hasOverflow = overflowing;
-		canScrollPrev = overflowing && ref.scrollLeft > 1;
-		canScrollNext = overflowing && ref.scrollLeft + ref.clientWidth < ref.scrollWidth - 1;
+		if (!overflowing) {
+			canScrollPrev = false;
+			canScrollNext = false;
+			overflowItems = [];
+			return;
+		}
+		const rtl = isRtlDirection(ref, config.direction);
+		const scrollModel = rtl ? resolveRtlScrollModel(ref) : "zero-origin";
+		const offsetFromStart = rtl && scrollModel === "negative" ? -ref.scrollLeft : ref.scrollLeft;
+		canScrollPrev = offsetFromStart > 1;
+		canScrollNext = offsetFromStart < maxScroll - 1;
 		if (overflow !== "dropdown" || !overflowing) {
 			overflowItems = [];
 			return;
@@ -105,8 +167,13 @@
 			})).filter((item) => item.value !== '');
 	}
 
-	function scrollTabs(delta: number) {
+	function scrollTabs(direction: "prev" | "next") {
 		if (!ref) return;
+		const rtl = isRtlDirection(ref, config.direction);
+		const scrollModel = rtl ? resolveRtlScrollModel(ref) : "zero-origin";
+		const step = 160;
+		const sign = rtl && scrollModel === "negative" ? -1 : 1;
+		const delta = (direction === "next" ? step : -step) * sign;
 		if (typeof ref.scrollBy === 'function') {
 			ref.scrollBy({ left: delta, behavior: 'smooth' });
 		} else {
@@ -115,11 +182,56 @@
 		syncOverflowState();
 	}
 
+	function updatePopoverPosition() {
+		if (!overflowTriggerEl || typeof window === 'undefined') return;
+		const rect = overflowTriggerEl.getBoundingClientRect();
+		const width = overflowPopoverEl?.offsetWidth || 144;
+		const height = overflowPopoverEl?.offsetHeight || 160;
+		const gutter = 8;
+		const rtl = isRtlDirection(overflowTriggerEl, config.direction);
+		const rawLeft = rtl ? rect.left : rect.right - width;
+		const left = Math.max(gutter, Math.min(rawLeft, Math.max(gutter, window.innerWidth - width - gutter)));
+		const spaceBelow = window.innerHeight - rect.bottom;
+		const top = spaceBelow < height + gutter && rect.top > spaceBelow
+			? Math.max(gutter, rect.top - height - 4)
+			: Math.min(rect.bottom + 4, Math.max(gutter, window.innerHeight - height - gutter));
+		popoverCoords = { top: Math.round(top), left: Math.round(left) };
+	}
+
+	function handleOverflowPopoverKeydown(e: KeyboardEvent) {
+		const buttons = Array.from(
+			overflowPopoverEl?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [],
+		);
+		const active = document.activeElement as HTMLButtonElement | null;
+		const idx = active ? buttons.indexOf(active) : -1;
+		if (e.key === 'ArrowDown') {
+			e.preventDefault();
+			if (buttons.length > 0) buttons[(idx + 1) % buttons.length]?.focus();
+		} else if (e.key === 'ArrowUp') {
+			e.preventDefault();
+			if (buttons.length > 0) buttons[(idx - 1 + buttons.length) % buttons.length]?.focus();
+		} else if (e.key === 'Home') {
+			e.preventDefault();
+			buttons[0]?.focus();
+		} else if (e.key === 'End') {
+			e.preventDefault();
+			buttons[buttons.length - 1]?.focus();
+		} else if (e.key === 'Escape') {
+			e.preventDefault();
+			dropdownOpen = false;
+			overflowTriggerEl?.focus();
+		}
+	}
+
 	$effect(() => {
 		if (!dropdownOpen || typeof document === 'undefined') return;
+		updatePopoverPosition();
+		const frame = typeof requestAnimationFrame === 'function'
+			? requestAnimationFrame(() => updatePopoverPosition())
+			: 0;
 		const onDocClick = (e: MouseEvent) => {
 			const target = e.target as Node | null;
-			if (target && !overflowMenuEl?.contains(target)) {
+			if (target && !overflowMenuEl?.contains(target) && !overflowPopoverEl?.contains(target)) {
 				dropdownOpen = false;
 			}
 		};
@@ -130,11 +242,17 @@
 				overflowTriggerEl?.focus();
 			}
 		};
+		const onMove = () => updatePopoverPosition();
 		document.addEventListener('click', onDocClick, true);
 		document.addEventListener('keydown', onDocKeydown, true);
+		window.addEventListener('scroll', onMove, true);
+		window.addEventListener('resize', onMove);
 		return () => {
+			if (frame && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame);
 			document.removeEventListener('click', onDocClick, true);
 			document.removeEventListener('keydown', onDocKeydown, true);
+			window.removeEventListener('scroll', onMove, true);
+			window.removeEventListener('resize', onMove);
 		};
 	});
 
@@ -162,13 +280,13 @@
 	{#if (scrollable || overflow === "scroll") && orientation === "horizontal" && hasOverflow}
 		<button
 			type="button"
-			class="svadmin-tabs-scroll-btn inline-flex size-7 shrink-0 items-center justify-center rounded-sm border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+			class="svadmin-tabs-scroll-btn inline-flex size-7 shrink-0 items-center justify-center rounded-sm border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
 			data-slot="tabs-scroll-prev"
-			aria-label="Scroll tabs left"
+			aria-label={scrollPrevLabel}
 			disabled={!canScrollPrev}
-			onclick={() => scrollTabs(-160)}
+			onclick={() => scrollTabs("prev")}
 		>
-			<ChevronLeft size={14} aria-hidden="true" />
+			<ChevronLeft size={14} class="rtl:rotate-180" aria-hidden="true" />
 		</button>
 	{/if}
 	<div
@@ -197,13 +315,13 @@
 	{#if (scrollable || overflow === "scroll") && orientation === "horizontal" && hasOverflow}
 		<button
 			type="button"
-			class="svadmin-tabs-scroll-btn inline-flex size-7 shrink-0 items-center justify-center rounded-sm border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+			class="svadmin-tabs-scroll-btn inline-flex size-7 shrink-0 items-center justify-center rounded-sm border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
 			data-slot="tabs-scroll-next"
-			aria-label="Scroll tabs right"
+			aria-label={scrollNextLabel}
 			disabled={!canScrollNext}
-			onclick={() => scrollTabs(160)}
+			onclick={() => scrollTabs("next")}
 		>
-			<ChevronRight size={14} aria-hidden="true" />
+			<ChevronRight size={14} class="rtl:rotate-180" aria-hidden="true" />
 		</button>
 	{/if}
 	{#if overflow === "dropdown" && orientation === "horizontal" && hasOverflow}
@@ -213,7 +331,7 @@
 				type="button"
 				class="svadmin-tabs-overflow-btn inline-flex size-7 items-center justify-center rounded-sm border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
 				data-slot="tabs-overflow-trigger"
-				aria-label="More tabs"
+				aria-label={moreTabsLabel}
 				aria-expanded={dropdownOpen}
 				onclick={() => {
 					syncOverflowState();
@@ -223,42 +341,52 @@
 					if (e.key === 'Escape' && dropdownOpen) {
 						e.preventDefault();
 						dropdownOpen = false;
+					} else if (e.key === 'ArrowDown') {
+						e.preventDefault();
+						if (!dropdownOpen) {
+							syncOverflowState();
+							dropdownOpen = true;
+						}
+						void tick().then(() => {
+							overflowPopoverEl?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')?.focus();
+						});
 					}
 				}}
 			>
 				<MoreHorizontal size={14} aria-hidden="true" />
 			</button>
 			{#if dropdownOpen}
-				<div
-					class="svadmin-tabs-overflow-popover absolute end-0 top-full z-40 mt-1 min-w-36 rounded-md border border-border bg-popover p-1 text-xs text-popover-foreground shadow-md"
-					role="menu"
-					tabindex="-1"
-					data-slot="tabs-overflow-popover"
-					onkeydown={(e) => {
-						if (e.key === 'Escape') {
-							e.preventDefault();
-							dropdownOpen = false;
-							overflowTriggerEl?.focus();
-						}
-					}}
-				>
-					{#each overflowItems as entry (entry.value)}
-						<button
-							type="button"
-							role="menuitem"
-							class={cn(
-								"flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-start hover:bg-muted",
-								tabs?.value === entry.value && "bg-primary/10 text-primary font-medium",
-							)}
-							onclick={() => {
-								tabs?.select(entry.value);
-								dropdownOpen = false;
-							}}
-						>
-							<span class="truncate">{entry.label}</span>
-						</button>
-					{/each}
-				</div>
+				<PopupPortal kind="popover" anchor={overflowTriggerEl}>
+					<div
+						bind:this={overflowPopoverEl}
+						class="svadmin-tabs-overflow-popover min-w-36 rounded-md border border-border bg-popover p-1 text-xs text-popover-foreground shadow-md"
+						style:position="fixed"
+						style:top={`${popoverCoords.top}px`}
+						style:left={`${popoverCoords.left}px`}
+						style:z-index={configActive ? (Number.isFinite(config.zIndex) ? config.zIndex + 50 : 1050) : 'var(--svadmin-z-index-popup, 1050)'}
+						role="menu"
+						tabindex="-1"
+						data-slot="tabs-overflow-popover"
+						onkeydown={handleOverflowPopoverKeydown}
+					>
+						{#each overflowItems as entry (entry.value)}
+							<button
+								type="button"
+								role="menuitem"
+								class={cn(
+									"flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-start hover:bg-muted",
+									tabs?.value === entry.value && "bg-primary/10 text-primary font-medium",
+								)}
+								onclick={() => {
+									tabs?.select(entry.value);
+									dropdownOpen = false;
+								}}
+							>
+								<span class="truncate">{entry.label}</span>
+							</button>
+						{/each}
+					</div>
+				</PopupPortal>
 			{/if}
 		</div>
 	{/if}
@@ -267,14 +395,14 @@
 			type="button"
 			class="svadmin-editable-tabs__add shrink-0"
 			data-slot="tabs-add"
-			aria-label={addLabel}
+			aria-label={resolvedAddLabel}
 			onclick={() => {
 				onAdd?.();
 				onadd?.();
 			}}
 		>
 			<Plus size={14} aria-hidden="true" />
-			<span>{addLabel}</span>
+			<span>{resolvedAddLabel}</span>
 		</button>
 	{/if}
 	{#if extra}

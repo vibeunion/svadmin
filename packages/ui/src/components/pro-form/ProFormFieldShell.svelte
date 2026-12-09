@@ -1,17 +1,21 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
-  import { getContext, hasContext, untrack } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { HelpCircle } from '@lucide/svelte';
   import { useDict, valueEnumToOptions, type FieldDefinition, type ValueEnumMap } from '@svadmin/core';
   import type { FormRule } from '../form-context.svelte.js';
-  import { gridColStyle, type ProFormColProps } from '../auto-form-pro-utils.js';
+  import { gridColStyle, resolveResponsiveColSpan, type ProFormColProps } from '../auto-form-pro-utils.js';
   import { useBreakpoint } from '../../breakpoint.svelte.js';
   import FieldRenderer from '../FieldRenderer.svelte';
   import { scheduleRemoteOptionsLoad, type RemoteOptionsRequest } from '../fieldComponentMap.js';
   import { cn } from '../../utils.js';
   import {
+    allocateFieldSetSlotName,
+    normalizeProFormFieldName,
+    readProFormValue,
     resolveProFormWidthStyle,
     useOptionalProFormContext,
+    writeProFormValue,
+    type ProFormFieldName,
     type ProFormFieldWidth,
     type ProFormValueHook,
   } from './pro-form-context.svelte.js';
@@ -23,7 +27,7 @@
   }
 
   interface Props {
-    name?: string | undefined;
+    name?: ProFormFieldName | undefined;
     label?: string | undefined;
     tooltip?: string | undefined;
     extra?: string | Snippet | undefined;
@@ -35,6 +39,12 @@
     hidden?: boolean | undefined;
     width?: ProFormFieldWidth | undefined;
     colProps?: ProFormColProps | undefined;
+    colSize?: number | undefined;
+    layout?: 'vertical' | 'horizontal' | 'inline' | undefined;
+    labelWidth?: number | string | undefined;
+    labelAlign?: 'left' | 'right' | undefined;
+    labelCol?: ProFormColProps | undefined;
+    wrapperCol?: ProFormColProps | undefined;
     value?: unknown;
     valueType?: FieldDefinition['type'] | undefined;
     convertValue?: ProFormValueHook | undefined;
@@ -44,7 +54,7 @@
     dict?: string | undefined;
     request?: RemoteOptionsRequest | undefined;
     params?: Record<string, unknown> | undefined;
-    dependencies?: readonly string[] | undefined;
+    dependencies?: readonly ProFormFieldName[] | undefined;
     debounceTime?: number | undefined;
     clearOnDependencyChange?: boolean | undefined;
     fieldProps?: Record<string, unknown> | undefined;
@@ -73,6 +83,12 @@
     hidden = false,
     width,
     colProps,
+    colSize,
+    layout: layoutProp,
+    labelWidth: labelWidthProp,
+    labelAlign: labelAlignProp,
+    labelCol: labelColProp,
+    wrapperCol: wrapperColProp,
     value,
     valueType,
     convertValue,
@@ -91,25 +107,35 @@
     renderReadonly,
   }: Props = $props();
 
-  const FIELDSET_CTX_KEY = Symbol.for('svadmin-pro-form-fieldset');
-  const fieldSetCtx = hasContext(FIELDSET_CTX_KEY)
-    ? getContext<{ allocateIndex: () => number }>(FIELDSET_CTX_KEY)
-    : undefined;
-  const allocatedTupleIndex = untrack(() => (!name && fieldSetCtx ? fieldSetCtx.allocateIndex() : undefined));
-  const resolvedFieldName = $derived(name ?? (allocatedTupleIndex !== undefined ? String(allocatedTupleIndex) : undefined));
+  const allocatedTupleIndex = untrack(() => (name === undefined ? allocateFieldSetSlotName(undefined) : undefined));
+  const resolvedFieldName = $derived(name ?? allocatedTupleIndex);
+  const resolvedFieldKey = $derived(normalizeProFormFieldName(resolvedFieldName));
 
   const ctx = useOptionalProFormContext();
   const bp = useBreakpoint();
   const fieldId = $props.id();
-  const controlId = $derived(resolvedFieldName ? `pro-form-${resolvedFieldName}-${fieldId}` : `pro-form-${fieldId}`);
+  const controlId = $derived(resolvedFieldKey ? `pro-form-${resolvedFieldKey}-${fieldId}` : `pro-form-${fieldId}`);
   const effectiveReadonly = $derived(readonlyProp ?? ctx?.readonly ?? false);
   const effectiveDisabled = $derived(disabledProp ?? (typeof fieldProps?.['disabled'] === 'boolean' ? fieldProps['disabled'] : undefined) ?? ctx?.disabled ?? false);
-  const effectiveError = $derived(resolvedFieldName ? ctx?.errors[resolvedFieldName] : undefined);
+  const effectiveError = $derived(resolvedFieldKey ? ctx?.errors[resolvedFieldKey] : undefined);
   const isRequired = $derived(required || rules.some((r) => Boolean(r.required)));
 
   const dictHandle = untrack(() => dict) ? useDict(untrack(() => dict as string)) : undefined;
   let requestOptions = $state<readonly FieldOption[]>([]);
-  const depSig = $derived(dependencies && ctx ? JSON.stringify(dependencies.map((d) => ctx.getValue(d))) : '');
+  const normalizedDependencies = $derived(
+    dependencies?.map((d) => normalizeProFormFieldName(d) ?? '').filter(Boolean),
+  );
+  const dependencyPathByKey = $derived.by(() => {
+    const map = new Map<string, ProFormFieldName>();
+    if (dependencies) {
+      for (const dep of dependencies) {
+        const key = normalizeProFormFieldName(dep);
+        if (key) map.set(key, dep);
+      }
+    }
+    return map;
+  });
+  const depSig = $derived(dependencies && ctx ? JSON.stringify(dependencies.map((d) => readProFormValue(ctx, d))) : '');
   const requestSig = $derived(JSON.stringify({ params: params ?? null, depSig }));
   let lastDepSig = untrack(() => depSig);
   let depDirty = false;
@@ -120,7 +146,7 @@
     lastDepSig = nextDep;
     depDirty = true;
     if (clearOnDependencyChange === true && resolvedFieldName && ctx) {
-      untrack(() => ctx.setValue(resolvedFieldName, undefined));
+      untrack(() => writeProFormValue(ctx, resolvedFieldName, undefined));
     }
   });
 
@@ -128,14 +154,16 @@
     void requestSig;
     const isDepChange = depDirty;
     return scheduleRemoteOptionsLoad(
-      request, params, dependencies, (d) => ctx?.getValue(d), debounceTime,
+      request, params, normalizedDependencies,
+      (d) => (ctx ? readProFormValue(ctx, dependencyPathByKey.get(d) ?? d) : undefined),
+      debounceTime,
       (res) => {
         requestOptions = res as readonly FieldOption[];
         if (isDepChange && clearOnDependencyChange !== false && resolvedFieldName && ctx) {
-          const cur = ctx.getValue(resolvedFieldName);
+          const cur = readProFormValue(ctx, resolvedFieldName);
           if (cur !== undefined && cur !== null && cur !== '' && !Array.isArray(cur)
             && !res.some((o) => String(o.value) === String(cur))) {
-            ctx.setValue(resolvedFieldName, undefined);
+            writeProFormValue(ctx, resolvedFieldName, undefined);
           }
         }
         depDirty = false;
@@ -194,10 +222,37 @@
     ctx?.grid ? (gridColStyle(colProps ?? ctx.colProps, bp.current) ?? 'grid-column: span 24 / span 24;') : undefined,
   );
   const widthStyle = $derived(resolveProFormWidthStyle(width));
+  const effectiveLayout = $derived(layoutProp ?? ctx?.layout ?? 'vertical');
+  const effectiveLabelWidth = $derived(labelWidthProp ?? ctx?.labelWidth);
+  const effectiveLabelAlign = $derived(labelAlignProp ?? ctx?.labelAlign ?? 'left');
+  const effectiveLabelCol = $derived(labelColProp ?? ctx?.labelCol);
+  const effectiveWrapperCol = $derived(wrapperColProp ?? ctx?.wrapperCol);
+  const labelStyle = $derived.by(() => {
+    if (effectiveLayout !== 'horizontal') return undefined;
+    if (effectiveLabelWidth !== undefined && effectiveLabelWidth !== '') {
+      const css = typeof effectiveLabelWidth === 'number' ? `${effectiveLabelWidth}px` : String(effectiveLabelWidth);
+      return `width: ${css}; flex-shrink: 0;`;
+    }
+    const span = resolveResponsiveColSpan(effectiveLabelCol, bp.current);
+    if (span && Number.isFinite(span)) {
+      const pct = Math.round((Math.max(1, Math.min(24, span)) / 24) * 10000) / 100;
+      return `width: ${pct}%; flex-shrink: 0;`;
+    }
+    return undefined;
+  });
+  const wrapperColStyle = $derived.by(() => {
+    if (effectiveLayout !== 'horizontal') return undefined;
+    const span = resolveResponsiveColSpan(effectiveWrapperCol, bp.current);
+    if (span && Number.isFinite(span)) {
+      const pct = Math.round((Math.max(1, Math.min(24, span)) / 24) * 10000) / 100;
+      return `flex: 0 0 ${pct}%; max-width: ${pct}%;`;
+    }
+    return undefined;
+  });
   const readonlyFieldDef = $derived<FieldDefinition | undefined>(
     valueType
       ? {
-          key: name ?? controlId,
+          key: resolvedFieldKey ?? controlId,
           label: label ?? '',
           type: valueType,
           options: resolvedOptions.map((o) => ({
@@ -214,21 +269,24 @@
 
 {#if !hidden}
   <div
-    data-svadmin-pro-field={name ?? controlId}
+    data-svadmin-pro-field={resolvedFieldKey ?? controlId}
     data-readonly={effectiveReadonly ? 'true' : undefined}
+    data-col-size={colSize !== undefined ? String(colSize) : undefined}
     style={activeColStyle}
     class={cn(
       'svadmin-pro-field flex gap-1.5',
-      ctx?.layout === 'horizontal' ? 'sm:flex-row sm:items-start sm:gap-3' : 'flex-col',
+      effectiveLayout === 'horizontal' ? 'sm:flex-row sm:items-center sm:gap-3' : 'flex-col',
       className,
     )}
   >
     {#if label}
       <label
         for={controlId}
+        style={labelStyle}
         class={cn(
           'inline-flex items-center gap-1 text-xs font-medium text-foreground',
-          ctx?.layout === 'horizontal' && 'sm:w-32 sm:shrink-0 sm:pt-2',
+          effectiveLayout === 'horizontal' && !labelStyle && 'sm:w-32 sm:shrink-0',
+          effectiveLayout === 'horizontal' && effectiveLabelAlign === 'right' && 'sm:justify-end sm:text-end',
         )}
       >
         {#if isRequired}
@@ -243,7 +301,7 @@
       </label>
     {/if}
 
-    <div class="min-w-0 flex-1 space-y-1">
+    <div class="min-w-0 flex-1 space-y-1" style={wrapperColStyle}>
       {#if effectiveReadonly}
         <div class="min-h-8 flex items-center text-sm text-foreground" data-pro-form-readonly>
           {#if renderReadonly}
@@ -260,7 +318,7 @@
         <div
           style={widthStyle}
           onfocusout={() => {
-            if (name && ctx && !effectiveDisabled) ctx.notifyFieldBlur?.(name);
+            if (resolvedFieldName && ctx && !effectiveDisabled) ctx.notifyFieldBlur?.(resolvedFieldName);
           }}
         >
           {@render children({

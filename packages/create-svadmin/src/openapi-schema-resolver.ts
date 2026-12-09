@@ -1,0 +1,366 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { parseYamlLite } from './yaml-lite';
+
+export interface OpenApiSecuritySchemeConfig {
+  key: string;
+  type: 'http' | 'apiKey' | 'oauth2' | 'openIdConnect' | string;
+  scheme?: string;
+  bearerFormat?: string;
+  in?: 'header' | 'query' | 'cookie' | string;
+  name?: string;
+  openIdConnectUrl?: string;
+  flows?: Record<string, {
+    authorizationUrl?: string;
+    tokenUrl?: string;
+    refreshUrl?: string;
+    scopes?: Record<string, string>;
+  }>;
+  description?: string;
+}
+
+export interface OpenApiJsonSchema {
+  type?: string | string[];
+  format?: string;
+  title?: string;
+  description?: string;
+  nullable?: boolean;
+  const?: string | number | boolean;
+  enum?: Array<string | number>;
+  'x-enumNames'?: string[];
+  'x-enum-varnames'?: string[];
+  properties?: Record<string, OpenApiJsonSchema>;
+  required?: string[];
+  additionalProperties?: boolean | OpenApiJsonSchema;
+  items?: OpenApiJsonSchema;
+  allOf?: OpenApiJsonSchema[];
+  oneOf?: OpenApiJsonSchema[];
+  anyOf?: OpenApiJsonSchema[];
+  discriminator?: {
+    propertyName: string;
+    mapping?: Record<string, string>;
+  };
+  $ref?: string;
+  'x-svadmin-circular'?: boolean;
+  [key: string]: unknown;
+}
+
+export interface ResolveOpenApiRefsOptions {
+  baseDir?: string;
+  externalDocs?: Record<string, Record<string, unknown>>;
+  maxDepth?: number;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function decodeJsonPointerToken(token: string): string {
+  return decodeURIComponent(token.replace(/~1/g, '/').replace(/~0/g, '~'));
+}
+
+export function resolveJsonPointer(doc: unknown, pointer: string): unknown {
+  if (!pointer || pointer === '#') return doc;
+  const normalized = pointer.startsWith('#/') ? pointer.slice(2) : pointer.replace(/^#/, '');
+  const parts = normalized.split('/').filter((p) => p.length > 0).map(decodeJsonPointerToken);
+  let current: unknown = doc;
+  for (const part of parts) {
+    if (!isPlainObject(current) && !Array.isArray(current)) return undefined;
+    current = Array.isArray(current)
+      ? current[Number(part)]
+      : current[part];
+    if (current === undefined) return undefined;
+  }
+  return current;
+}
+
+function deriveSchemaNameFromRef(ref: string): string {
+  const hashIdx = ref.indexOf('#');
+  const filePart = hashIdx >= 0 ? ref.slice(0, hashIdx) : ref;
+  const pointerPart = hashIdx >= 0 ? ref.slice(hashIdx + 1) : '';
+  const tail = pointerPart
+    ? pointerPart.split('/').filter(Boolean).pop()
+    : path.basename(filePart, path.extname(filePart));
+  const cleaned = (tail ?? 'ExternalSchema').replace(/[^A-Za-z0-9_]/g, '');
+  return cleaned || 'ExternalSchema';
+}
+
+function loadExternalDocument(
+  rawFileRef: string,
+  currentDir: string | undefined,
+  options: ResolveOpenApiRefsOptions,
+  docCache: Map<string, Record<string, unknown>>,
+): { doc: Record<string, unknown>; dir?: string } | null {
+  if (options.externalDocs && rawFileRef in options.externalDocs) {
+    const provided = options.externalDocs[rawFileRef];
+    return provided ? { doc: provided, ...(currentDir ? { dir: currentDir } : {}) } : null;
+  }
+
+  if (/^https?:\/\//i.test(rawFileRef)) return null;
+  const anchorDir = currentDir ?? options.baseDir;
+  if (!anchorDir) return null;
+
+  const resolvedPath = path.resolve(anchorDir, rawFileRef);
+  if (options.externalDocs && resolvedPath in options.externalDocs) {
+    const provided = options.externalDocs[resolvedPath];
+    return provided ? { doc: provided, dir: path.dirname(resolvedPath) } : null;
+  }
+
+  const cached = docCache.get(resolvedPath);
+  if (cached) return { doc: cached, dir: path.dirname(resolvedPath) };
+
+  if (!fs.existsSync(resolvedPath) || !fs.statSync(resolvedPath).isFile()) return null;
+  const rawText = fs.readFileSync(resolvedPath, 'utf8');
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    if (/\.ya?ml$/i.test(resolvedPath)) {
+      parsed = parseYamlLite(rawText);
+    } else {
+      return null;
+    }
+  }
+  if (!isPlainObject(parsed)) return null;
+  docCache.set(resolvedPath, parsed);
+  return { doc: parsed, dir: path.dirname(resolvedPath) };
+}
+
+/**
+ * Resolve local and external/relative `$ref` entries in an OpenAPI 3.0/3.1 document safely
+ * without infinite recursion. Cyclic `$ref`s preserve a canonical `#/components/schemas/<Name>`
+ * pointer marked with `x-svadmin-circular: true`, and resolved external component schemas are
+ * materialized into `components.schemas` so downstream schema inference and codegen see them.
+ */
+export function resolveOpenApiDocumentRefs(
+  rootDoc: Record<string, unknown>,
+  options: ResolveOpenApiRefsOptions = {},
+): Record<string, unknown> {
+  const cloned = structuredClone(rootDoc);
+  const components = isPlainObject(cloned['components']) ? cloned['components'] : {};
+  const rootSchemas = isPlainObject(components['schemas']) ? components['schemas'] : {};
+  components['schemas'] = rootSchemas;
+  cloned['components'] = components;
+
+  const docCache = new Map<string, Record<string, unknown>>();
+  const maxDepth = options.maxDepth ?? 32;
+
+  const resolveNode = (
+    node: unknown,
+    currentDoc: Record<string, unknown>,
+    currentDir: string | undefined,
+    activeRefs: Set<string>,
+    depth: number,
+  ): unknown => {
+    if (depth > maxDepth) return node;
+    if (Array.isArray(node)) {
+      return node.map((item) => resolveNode(item, currentDoc, currentDir, activeRefs, depth + 1));
+    }
+    if (!isPlainObject(node)) return node;
+
+    const refValue = node['$ref'];
+    if (typeof refValue === 'string' && refValue.length > 0) {
+      const hashIdx = refValue.indexOf('#');
+      const filePart = hashIdx >= 0 ? refValue.slice(0, hashIdx) : refValue;
+      const pointerPart = hashIdx >= 0 ? refValue.slice(hashIdx) : '#';
+
+      let targetDoc = currentDoc;
+      let targetDir = currentDir;
+      if (filePart.length > 0) {
+        const loaded = loadExternalDocument(filePart, currentDir, options, docCache);
+        if (!loaded) return node;
+        targetDoc = loaded.doc;
+        targetDir = loaded.dir;
+      }
+
+      const canonicalKey = `${targetDir ?? '<root>'}::${filePart}::${pointerPart}`;
+      const localName = deriveSchemaNameFromRef(refValue);
+
+      if (activeRefs.has(canonicalKey)) {
+        return {
+          ...node,
+          $ref: `#/components/schemas/${localName}`,
+          'x-svadmin-circular': true,
+        };
+      }
+
+      const target = resolveJsonPointer(targetDoc, pointerPart);
+      if (!isPlainObject(target)) return node;
+
+      const nextActive = new Set(activeRefs);
+      nextActive.add(canonicalKey);
+      const resolvedTarget = resolveNode(target, targetDoc, targetDir, nextActive, depth + 1);
+      if (!isPlainObject(resolvedTarget)) return node;
+
+      // Materialize external schema into root `components.schemas` for unified TypeScript emission.
+      if (filePart.length > 0 && !(localName in rootSchemas)) {
+        rootSchemas[localName] = structuredClone(resolvedTarget);
+      }
+
+      // Preserve sibling OpenAPI 3.1 keywords (e.g. description, nullable) alongside resolved target.
+      const siblings: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(node)) {
+        if (k !== '$ref') {
+          siblings[k] = resolveNode(v, currentDoc, currentDir, activeRefs, depth + 1);
+        }
+      }
+
+      if (Object.keys(siblings).length === 0 && refValue.startsWith('#/components/schemas/')) {
+        return {
+          ...resolvedTarget,
+          'x-svadmin-ref': refValue,
+        };
+      }
+
+      return {
+        ...resolvedTarget,
+        ...siblings,
+        ...(refValue.startsWith('#/components/schemas/')
+          ? { 'x-svadmin-ref': refValue }
+          : filePart.length > 0
+            ? { 'x-svadmin-ref': `#/components/schemas/${localName}` }
+            : {}),
+      };
+    }
+
+    const out: Record<string, unknown> = {};
+    for (const [key, val] of Object.entries(node)) {
+      out[key] = resolveNode(val, currentDoc, currentDir, activeRefs, depth + 1);
+    }
+    return out;
+  };
+
+  const result = resolveNode(cloned, cloned, options.baseDir, new Set<string>(), 0) as Record<string, unknown>;
+  const resultComponents = isPlainObject(result['components']) ? result['components'] : {};
+  const resultSchemas = isPlainObject(resultComponents['schemas']) ? resultComponents['schemas'] : {};
+  for (const [key, val] of Object.entries(rootSchemas)) {
+    if (!(key in resultSchemas)) {
+      resultSchemas[key] = val;
+    }
+  }
+  resultComponents['schemas'] = resultSchemas;
+  result['components'] = resultComponents;
+  return result;
+}
+
+/** Extract `components.securitySchemes` metadata from an OpenAPI document. */
+export function extractSecuritySchemesFromSpec(
+  spec: Record<string, unknown> | undefined,
+): OpenApiSecuritySchemeConfig[] {
+  if (!spec || !isPlainObject(spec['components'])) return [];
+  const rawSchemes = spec['components']['securitySchemes'];
+  if (!isPlainObject(rawSchemes)) return [];
+
+  const schemes: OpenApiSecuritySchemeConfig[] = [];
+  for (const [key, raw] of Object.entries(rawSchemes)) {
+    if (!isPlainObject(raw) || typeof raw['type'] !== 'string') continue;
+    const flowsValue = raw['flows'];
+    const entry: OpenApiSecuritySchemeConfig = {
+      key,
+      type: raw['type'],
+      ...(typeof raw['scheme'] === 'string' ? { scheme: raw['scheme'] } : {}),
+      ...(typeof raw['bearerFormat'] === 'string' ? { bearerFormat: raw['bearerFormat'] } : {}),
+      ...(typeof raw['in'] === 'string' ? { in: raw['in'] } : {}),
+      ...(typeof raw['name'] === 'string' ? { name: raw['name'] } : {}),
+      ...(typeof raw['openIdConnectUrl'] === 'string' ? { openIdConnectUrl: raw['openIdConnectUrl'] } : {}),
+      ...(typeof raw['description'] === 'string' ? { description: raw['description'] } : {}),
+      ...(isPlainObject(flowsValue)
+        ? { flows: flowsValue as NonNullable<OpenApiSecuritySchemeConfig['flows']> }
+        : {}),
+    };
+    schemes.push(entry);
+  }
+  return schemes;
+}
+
+/** Inspect OpenAPI 3.0 `nullable: true` and 3.1 `type: ['string', 'null']` / `oneOf` null branches. */
+export function inspectSchemaType(schema: OpenApiJsonSchema): {
+  nonNullTypes: string[];
+  isNullable: boolean;
+} {
+  let isNullable = schema.nullable === true;
+  const nonNullTypes: string[] = [];
+
+  if (Array.isArray(schema.type)) {
+    for (const item of schema.type) {
+      if (item === 'null') {
+        isNullable = true;
+      } else if (!nonNullTypes.includes(item)) {
+        nonNullTypes.push(item);
+      }
+    }
+  } else if (typeof schema.type === 'string') {
+    if (schema.type === 'null') {
+      isNullable = true;
+    } else {
+      nonNullTypes.push(schema.type);
+    }
+  }
+
+  const union = schema.oneOf ?? schema.anyOf;
+  if (Array.isArray(union)) {
+    for (const branch of union) {
+      if (branch.type === 'null' || (Array.isArray(branch.type) && branch.type.includes('null'))) {
+        isNullable = true;
+      }
+    }
+  }
+
+  return { nonNullTypes, isNullable };
+}
+
+export function getSpecSchemasMap(spec: Record<string, unknown> | undefined): Record<string, OpenApiJsonSchema> {
+  if (!spec) return {};
+  const definitions = isPlainObject(spec['definitions']) ? spec['definitions'] : {};
+  const components = isPlainObject(spec['components']) ? spec['components'] : {};
+  const schemas = isPlainObject(components['schemas']) ? components['schemas'] : {};
+  return {
+    ...(definitions as Record<string, OpenApiJsonSchema>),
+    ...(schemas as Record<string, OpenApiJsonSchema>),
+  };
+}
+
+export function readEnumNames(schema: OpenApiJsonSchema): string[] | undefined {
+  const raw = schema['x-enumNames'] ?? schema['x-enum-varnames'];
+  if (!Array.isArray(raw) || raw.some((item) => typeof item !== 'string')) return undefined;
+  return raw as string[];
+}
+
+export function findOperationIoSchemas(
+  spec: Record<string, unknown> | undefined,
+  method: string,
+  opPath: string,
+): { requestSchema?: OpenApiJsonSchema; responseSchema?: OpenApiJsonSchema } {
+  if (!spec || !isPlainObject(spec['paths'])) return {};
+  const pathItem = spec['paths'][opPath];
+  if (!isPlainObject(pathItem)) return {};
+  const op = pathItem[method.toLowerCase()];
+  if (!isPlainObject(op)) return {};
+
+  let requestSchema: OpenApiJsonSchema | undefined;
+  if (isPlainObject(op['requestBody']) && isPlainObject(op['requestBody']['content'])) {
+    const content = op['requestBody']['content'];
+    const jsonMedia = content['application/json'] ?? Object.values(content)[0];
+    if (isPlainObject(jsonMedia) && isPlainObject(jsonMedia['schema'])) {
+      requestSchema = jsonMedia['schema'] as OpenApiJsonSchema;
+    }
+  }
+
+  let responseSchema: OpenApiJsonSchema | undefined;
+  if (isPlainObject(op['responses'])) {
+    const responses = op['responses'];
+    const okResp = responses['200'] ?? responses['201'] ?? responses['202'] ?? responses['default'];
+    if (isPlainObject(okResp) && isPlainObject(okResp['content'])) {
+      const content = okResp['content'];
+      const jsonMedia = content['application/json'] ?? Object.values(content)[0];
+      if (isPlainObject(jsonMedia) && isPlainObject(jsonMedia['schema'])) {
+        responseSchema = jsonMedia['schema'] as OpenApiJsonSchema;
+      }
+    }
+  }
+
+  return {
+    ...(requestSchema ? { requestSchema } : {}),
+    ...(responseSchema ? { responseSchema } : {}),
+  };
+}

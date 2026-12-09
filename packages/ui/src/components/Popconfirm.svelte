@@ -42,6 +42,7 @@
   let {
     title,
     content,
+    description,
     okText: okTextProp,
     cancelText: cancelTextProp,
     okType = "primary",
@@ -49,7 +50,8 @@
     placement = "top",
     icon,
     okLoading = false,
-    disabled = false,
+    showCancel = true,
+    disabled: disabledProp,
     locale: localeProp,
     popupVisible,
     visible,
@@ -76,6 +78,8 @@
     placement?: PopconfirmPlacement;
     icon?: Snippet;
     okLoading?: boolean;
+    showCancel?: boolean;
+    description?: string | Snippet;
     disabled?: boolean;
     locale?: string;
     popupVisible?: boolean;
@@ -94,6 +98,7 @@
   const i18n = useTranslation();
   const config = useComponentConfig();
   const provided = hasComponentConfig();
+  const effectiveDisabled = $derived(disabledProp ?? config.componentDisabled);
   const activeLocale = $derived(
     resolveComponentLocale({
       explicit: localeProp,
@@ -108,6 +113,41 @@
   let internalOpen = $state(resolvedDefaultVisible);
   let pendingConfirm = $state(false);
   let confirmError = $state("");
+
+  function syncPopconfirmTrigger(node: HTMLElement): void {
+    const interactive = node.querySelector('button, a[href], input, select, textarea, [role="button"], [tabindex]') !== null;
+    if (interactive) {
+      node.removeAttribute("role");
+      node.removeAttribute("tabindex");
+    } else {
+      node.setAttribute("role", "button");
+      node.tabIndex = effectiveDisabled ? -1 : 0;
+    }
+  }
+
+  function popconfirmTriggerAction(node: HTMLElement, _isDisabled: boolean) {
+    syncPopconfirmTrigger(node);
+    const observer = new MutationObserver(() => syncPopconfirmTrigger(node));
+    observer.observe(node, { childList: true, subtree: true });
+    return {
+      update(_isDisabled: boolean) {
+        syncPopconfirmTrigger(node);
+      },
+      destroy() {
+        observer.disconnect();
+      },
+    };
+  }
+
+  function handleTriggerKeydown(event: KeyboardEvent): void {
+    if (effectiveDisabled) return;
+    const node = event.currentTarget as HTMLElement;
+    if (node.getAttribute("role") !== "button") return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      node.click();
+    }
+  }
   const isControlled = $derived(popupVisible !== undefined || visible !== undefined);
   const open = $derived(visible ?? popupVisible ?? internalOpen);
   const isConfirmBusy = $derived(okLoading || pendingConfirm);
@@ -121,7 +161,7 @@
   }
 
   async function confirm() {
-    if (disabled || isConfirmBusy) return;
+    if (effectiveDisabled || isConfirmBusy) return;
     const handler = onOk ?? onConfirm;
     confirmError = "";
     if (!handler) {
@@ -152,9 +192,15 @@
 
 {#if risk === "irreversible"}
   <Dialog.Root open={open} onOpenChange={handleOpenChange}>
-    <Dialog.Trigger disabled={disabled}>
+    <Dialog.Trigger disabled={effectiveDisabled}>
       {#snippet child({ props })}
-        <span class="svadmin-popconfirm__trigger" {...props} aria-disabled={disabled || undefined}>{@render children()}</span>
+        <span
+          use:popconfirmTriggerAction={effectiveDisabled}
+          class="svadmin-popconfirm__trigger"
+          {...props}
+          aria-disabled={effectiveDisabled || undefined}
+          onkeydown={handleTriggerKeydown}
+        >{@render children()}</span>
       {/snippet}
     </Dialog.Trigger>
     <Dialog.Content size="sm" closeOnOverlayClick={true} data-confirm-weight="irreversible">
@@ -175,19 +221,13 @@
             <CircleAlert class="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
           {/if}
           <div class="flex-1">
-            <p class="leading-5">
-              {#if typeof title === "string"}
-                {title}
-              {:else if title}
-                {@render title()}
-              {/if}
-            </p>
-            {#if content}
-              <div class="mt-1 text-xs text-muted-foreground">
-                {#if typeof content === "string"}
-                  {content}
-                {:else}
-                  {@render content()}
+            {#if content ?? description}
+              {@const bodyContent = content ?? description}
+              <div class="text-xs text-muted-foreground">
+                {#if typeof bodyContent === "string"}
+                  {bodyContent}
+                {:else if bodyContent}
+                  {@render bodyContent()}
                 {/if}
               </div>
             {/if}
@@ -198,16 +238,24 @@
         </div>
       </div>
       <Dialog.Footer>
-        <Button type="button" variant="outline" size="sm" disabled={isConfirmBusy} onclick={cancel} {...cancelButtonProps}>{cancelText}</Button>
+        {#if showCancel}
+          <Button type="button" variant="outline" size="sm" disabled={isConfirmBusy} onclick={cancel} {...cancelButtonProps}>{cancelText}</Button>
+        {/if}
         <Button type="button" variant={okType === "danger" ? "destructive" : "default"} size="sm" loading={isConfirmBusy} disabled={isConfirmBusy} onclick={confirm} {...okButtonProps}>{okText}</Button>
       </Dialog.Footer>
     </Dialog.Content>
   </Dialog.Root>
 {:else}
   <Popover.Root open={open} onOpenChange={handleOpenChange}>
-    <Popover.Trigger disabled={disabled}>
+    <Popover.Trigger disabled={effectiveDisabled}>
       {#snippet child({ props })}
-        <span class="svadmin-popconfirm__trigger" {...props} aria-disabled={disabled || undefined}>{@render children()}</span>
+        <span
+          use:popconfirmTriggerAction={effectiveDisabled}
+          class="svadmin-popconfirm__trigger"
+          {...props}
+          aria-disabled={effectiveDisabled || undefined}
+          onkeydown={handleTriggerKeydown}
+        >{@render children()}</span>
       {/snippet}
     </Popover.Trigger>
     <PopoverContent
@@ -233,12 +281,13 @@
               {@render title()}
             {/if}
           </div>
-          {#if content}
+          {#if content ?? description}
+            {@const bodyContent = content ?? description}
             <div class="svadmin-popconfirm__content mt-1 text-xs text-muted-foreground">
-              {#if typeof content === "string"}
-                {content}
-              {:else}
-                {@render content()}
+              {#if typeof bodyContent === "string"}
+                {bodyContent}
+              {:else if bodyContent}
+                {@render bodyContent()}
               {/if}
             </div>
           {/if}
@@ -248,7 +297,9 @@
         </div>
       </div>
       <div class="svadmin-popconfirm__actions">
-        <Button type="button" variant="outline" size="xs" disabled={isConfirmBusy} onclick={cancel} {...cancelButtonProps}>{cancelText}</Button>
+        {#if showCancel}
+          <Button type="button" variant="outline" size="xs" disabled={isConfirmBusy} onclick={cancel} {...cancelButtonProps}>{cancelText}</Button>
+        {/if}
         <Button type="button" variant={okType === "danger" ? "destructive" : "default"} size="xs" loading={isConfirmBusy} disabled={isConfirmBusy} onclick={confirm} {...okButtonProps}>{okText}</Button>
       </div>
     </PopoverContent>

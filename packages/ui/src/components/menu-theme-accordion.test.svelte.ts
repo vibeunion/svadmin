@@ -16,14 +16,14 @@ describe("Menu theme and accordion enhancements", () => {
     },
   ];
 
-  it("renders dark theme menu with data-theme attribute", () => {
+  it("renders dark theme menu with data-menu-theme attribute", () => {
     const { container } = render(Menu, {
       items,
       theme: "dark",
     });
 
     const nav = container.querySelector(".svadmin-menu");
-    expect(nav?.getAttribute("data-theme")).toBe("dark");
+    expect(nav?.getAttribute("data-menu-theme")).toBe("dark");
     expect(nav?.classList.contains("svadmin-menu--dark")).toBe(true);
   });
 

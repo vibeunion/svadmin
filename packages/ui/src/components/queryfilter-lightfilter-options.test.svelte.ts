@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { createRawSnippet } from 'svelte';
 import { render, fireEvent } from '@testing-library/svelte';
 import QueryFilter from './QueryFilter.svelte';
 import LightFilter from './LightFilter.svelte';
@@ -12,6 +13,9 @@ describe('QueryFilter and LightFilter option parity', () => {
         collapseText: 'Fold',
         expandText: 'Unfold',
         loading: true,
+        children: createRawSnippet(() => ({
+          render: () => '<div><input /><input /><input /></div>',
+        })),
       },
     });
 

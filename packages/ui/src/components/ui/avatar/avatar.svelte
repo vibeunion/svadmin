@@ -5,9 +5,12 @@
 </script>
 
 <script lang="ts">
+	import { useTranslation } from "@svadmin/core/i18n";
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import type { HTMLImgAttributes } from "svelte/elements";
 	import type { Snippet } from "svelte";
+	import { hasComponentConfig, useComponentConfig } from "../../component-config.js";
+	import { componentText, resolveComponentLocale } from "../../component-messages.js";
 
 	type Props = WithElementRef<HTMLImgAttributes, HTMLImageElement> & {
 		size?: AvatarSizeValue;
@@ -57,6 +60,20 @@
 		onTriggerClick,
 		...restProps
 	}: Props = $props();
+
+	const i18n = useTranslation();
+	const config = useComponentConfig();
+	const configActive = hasComponentConfig();
+	const effectiveLocale = $derived(
+		resolveComponentLocale({
+			configLocale: configActive ? config.locale : undefined,
+			i18nLocale: i18n.locale,
+		}),
+	);
+	const actionFallbackLabel = $derived(
+		componentText(i18n, effectiveLocale, "avatar.action", config.localeMessages),
+	);
+	const triggerAriaLabel = $derived(alt ? `${alt} - ${actionFallbackLabel}` : actionFallbackLabel);
 
 	let imgError = $state(false);
 	let wrapperEl = $state<HTMLSpanElement | null>(null);
@@ -110,8 +127,8 @@
 				type="button"
 				data-slot="avatar-trigger"
 				data-trigger-type="button"
-				aria-label={alt ? `${alt} action` : "Avatar action"}
-				class="svadmin-avatar-trigger absolute bottom-0 end-0 translate-x-1/4 translate-y-1/4 size-5 rounded-full border border-border bg-primary text-primary-foreground shadow-xs inline-flex items-center justify-center cursor-pointer"
+				aria-label={triggerAriaLabel}
+				class="svadmin-avatar-trigger absolute bottom-0 end-0 translate-x-1/4 rtl:-translate-x-1/4 translate-y-1/4 size-5 rounded-full border border-border bg-primary text-primary-foreground shadow-xs inline-flex items-center justify-center cursor-pointer"
 				onclick={(event) => {
 					event.stopPropagation();
 					onTriggerClick?.(event);
@@ -124,7 +141,7 @@
 				type="button"
 				data-slot="avatar-trigger"
 				data-trigger-type="mask"
-				aria-label={alt ? `${alt} action` : "Avatar action"}
+				aria-label={triggerAriaLabel}
 				style="background: var(--svadmin-mask); color: var(--svadmin-text-white, var(--color-white));"
 				class="svadmin-avatar-trigger absolute inset-0 flex items-center justify-center rounded-[inherit] border-0 opacity-0 hover:opacity-100 focus-visible:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
 				onclick={(event) => onTriggerClick?.(event)}

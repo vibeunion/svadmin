@@ -3,7 +3,8 @@
   import { useTranslation } from '@svadmin/core/i18n';
   import { Button } from './ui/button/index.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
-  import { useComponentConfig } from './component-config.js';
+  import { hasComponentConfig } from './component-config.js';
+  import { isRtlDirection, useComponentConfig } from './component-config.js';
   import {
     buildTimeRange,
     formatTimeString,
@@ -48,11 +49,16 @@
 
   const i18n = useTranslation();
   const config = useComponentConfig();
+  const configProvided = hasComponentConfig();
   const activeLocale = $derived(resolveComponentLocale({
     explicit: localeProp,
-    configLocale: config.locale,
+    configLocale: configProvided ? config.locale : undefined,
     i18nLocale: i18n.locale,
   }));
+  const hoursLabel = $derived(componentText(i18n, activeLocale, 'timePicker.hours', config.localeMessages));
+  const minutesLabel = $derived(componentText(i18n, activeLocale, 'timePicker.minutes', config.localeMessages));
+  const secondsLabel = $derived(componentText(i18n, activeLocale, 'timePicker.seconds', config.localeMessages));
+  const periodLabel = $derived(componentText(i18n, activeLocale, 'timePicker.period', config.localeMessages));
 
   let parts = $state<TimeParts>(untrack(() => parseTimeString(value)));
   let period = $state<'AM' | 'PM'>(untrack(() => (parseTimeString(value).hour >= 12 ? 'PM' : 'AM')));
@@ -155,7 +161,8 @@
       const cols = Array.from(panelEl.querySelectorAll<HTMLElement>('[data-time-col]'));
       const colIdx = cols.indexOf(col);
       if (colIdx < 0) return;
-      const delta = event.key === 'ArrowRight' ? 1 : -1;
+      const isRtl = isRtlDirection(panelEl, config.direction);
+      const delta = event.key === 'ArrowRight' ? (isRtl ? -1 : 1) : (isRtl ? 1 : -1);
       const nextCol = cols[(colIdx + delta + cols.length) % cols.length];
       if (!nextCol) return;
       const nextTarget =
@@ -171,7 +178,7 @@
 
 <div bind:this={panelEl} class="svadmin-time-panel" data-svadmin-component="TimePickerPanel" lang={activeLocale}>
   <div class="svadmin-time-panel__columns">
-    <div class="svadmin-time-panel__col" role="listbox" aria-label="Hours" data-time-col="hour">
+    <div class="svadmin-time-panel__col" role="listbox" aria-label={hoursLabel} data-time-col="hour">
       {#each hours as h, idx (h)}
         {@const h24 = use12Hours ? to24HourValue(h, period) : h}
         {@const isDisabled = disabledHourSet.has(h24)}
@@ -192,7 +199,7 @@
       {/each}
     </div>
 
-    <div class="svadmin-time-panel__col" role="listbox" aria-label="Minutes" data-time-col="minute">
+    <div class="svadmin-time-panel__col" role="listbox" aria-label={minutesLabel} data-time-col="minute">
       {#each minutes as m, idx (m)}
         {@const isDisabled = disabledMinuteSet.has(m)}
         {@const isSelected = parts.minute === m}
@@ -213,7 +220,7 @@
     </div>
 
     {#if showSecond}
-      <div class="svadmin-time-panel__col" role="listbox" aria-label="Seconds" data-time-col="second">
+      <div class="svadmin-time-panel__col" role="listbox" aria-label={secondsLabel} data-time-col="second">
         {#each seconds as s, idx (s)}
           {@const isDisabled = disabledSecondSet.has(s)}
           {@const isSelected = parts.second === s}
@@ -235,7 +242,7 @@
     {/if}
 
     {#if use12Hours}
-      <div class="svadmin-time-panel__col" role="listbox" aria-label="Period" data-time-col="period">
+      <div class="svadmin-time-panel__col" role="listbox" aria-label={periodLabel} data-time-col="period">
         {#each ['AM', 'PM'] as const as p (p)}
           {@const isSelected = period === p}
           <button

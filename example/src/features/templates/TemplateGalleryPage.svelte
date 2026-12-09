@@ -4,6 +4,7 @@
   import { untrack } from 'svelte';
   import { QueryClient, setQueryClientContext, useQueryClient } from '@tanstack/svelte-query';
   import { getDataProvider, setDataProvider, setResources } from '@svadmin/core';
+  import { useTranslation } from '@svadmin/core/i18n';
   import { Menu, Skeleton } from '@svadmin/ui';
   import { templateRoutes } from './template-routes';
   import { INITIAL_LEDGER_RECORDS, type TemplateLedgerRecord } from './demos/demo-data';
@@ -22,29 +23,33 @@
     setQueryClientContext(new QueryClient());
   }
 
-  const navItems = templateRoutes.map(({ id, label }) => ({ id, label }));
+  const i18n = useTranslation();
+  const isZh = $derived(i18n.locale.toLowerCase().startsWith('zh'));
+  const navItems = $derived(
+    templateRoutes.map(({ id, label, labelZh }) => ({ id, label: isZh ? labelZh : label })),
+  );
   let { route = '/templates', standalone = false }: { route?: string; standalone?: boolean } = $props();
 
   const routeTemplate = $derived.by(() => {
     const fromRoute = route.split('/').filter(Boolean).pop() ?? '';
-    if (navItems.some((item) => item.id === fromRoute)) return fromRoute;
+    if (templateRoutes.some((item) => item.id === fromRoute)) return fromRoute;
     const fromHash = typeof window === 'undefined'
       ? ''
       : (window.location.hash.split('?')[0]?.split('/').filter(Boolean).pop() ?? '');
-    return navItems.some((item) => item.id === fromHash) ? fromHash : 'workplace';
+    return templateRoutes.some((item) => item.id === fromHash) ? fromHash : 'workplace';
   });
 
   let active = $state<string>(untrack(() => routeTemplate));
   $effect(() => {
-    if (route && navItems.some((item) => item.id === route.split('/').filter(Boolean).pop())) {
+    const candidate = route.split('/').filter(Boolean).pop() ?? '';
+    if (route && templateRoutes.some((item) => item.id === candidate)) {
       active = routeTemplate;
     }
   });
-  let publishedSubtitle = $state(
-    'Workspace configuration has been published and distributed across edge regions.',
-  );
+  let publishedSubtitle = $state('');
   let ledgerRecords = $state<TemplateLedgerRecord[]>(INITIAL_LEDGER_RECORDS.map((r) => ({ ...r })));
   let draftWorkspaceName = $state('');
+  let registeredEmail = $state('jordan.lee@example.com');
 
   function selectTemplate(id: string): void {
     active = id;
@@ -83,6 +88,7 @@
     'exception-404': () => import('./demos/FeedbackDemo.svelte'),
     'exception-500': () => import('./demos/FeedbackDemo.svelte'),
     login: () => import('./demos/LoginDemo.svelte'),
+    register: () => import('./demos/RegisterDemo.svelte'),
   };
 
   const activeLoader = $derived(DEMO_LOADERS[active] ?? WORKPLACE_LOADER);
@@ -122,9 +128,22 @@
       case 'user-settings':
         return { ...base, mode: 'user-settings' };
       case 'result':
-        return { ...base, mode: 'result', subtitle: publishedSubtitle };
+        return {
+          ...base,
+          mode: 'result',
+          ...(publishedSubtitle ? { subtitle: publishedSubtitle } : {}),
+        };
       case 'result-error':
         return { ...base, mode: 'result-error' };
+      case 'register':
+        return {
+          ...base,
+          onRegistered: (email: string) => {
+            registeredEmail = email;
+          },
+        };
+      case 'register-result':
+        return { ...base, email: registeredEmail };
       case 'exception':
         return { ...base, mode: 'exception-403' };
       case 'exception-404':
@@ -139,28 +158,20 @@
 
 <div class="svadmin-template-gallery" class:is-standalone={standalone}>
   {#if !standalone}
-    <aside class="svadmin-template-gallery__nav" aria-label="Template navigation">
-      <p class="svadmin-template-gallery__eyebrow">Page templates ({navItems.length})</p>
+    <aside class="svadmin-template-gallery__nav" aria-label={isZh ? '页面模板导航' : 'Template navigation'}>
+      <p class="svadmin-template-gallery__eyebrow">
+        {isZh ? `页面模板 (${navItems.length})` : `Page templates (${navItems.length})`}
+      </p>
       <Menu items={navItems} bind:selected={active} onselect={(item) => selectTemplate(item.id)} />
     </aside>
   {/if}
 
-  <div role="region" aria-label="Template preview" class="svadmin-template-gallery__main">
+  <div role="region" aria-label={isZh ? '模板预览区' : 'Template preview'} class="svadmin-template-gallery__main">
     {#if standalone}
-      <div class="svadmin-template-gallery__standalone-nav" role="navigation" aria-label="Template switcher">
-        <a class="svadmin-template-gallery__back" href="#/templates">← All page templates</a>
-        <div class="svadmin-template-gallery__switcher">
-          {#each navItems as item (item.id)}
-            <button
-              type="button"
-              aria-pressed={active === item.id}
-              class="svadmin-template-gallery__switch"
-              onclick={() => selectTemplate(item.id)}
-            >
-              {item.label}
-            </button>
-          {/each}
-        </div>
+      <div class="svadmin-template-gallery__standalone-nav" role="navigation" aria-label={isZh ? '模板返回导航' : 'Template navigation'}>
+        <a class="svadmin-template-gallery__back" href="#/templates">
+          {isZh ? '← 返回页面模板库' : '← All page templates'}
+        </a>
       </div>
     {/if}
 
@@ -180,9 +191,6 @@
   .svadmin-template-gallery { display: grid; grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr); gap: var(--svadmin-space-5); padding: var(--svadmin-space-4); }
   .svadmin-template-gallery.is-standalone { grid-template-columns: minmax(0, 1fr); }
   .svadmin-template-gallery__standalone-nav { display: grid; gap: var(--svadmin-space-2); margin-block-end: var(--svadmin-space-3); }
-  .svadmin-template-gallery__switcher { display: flex; gap: var(--svadmin-space-1); overflow-x: auto; padding-block-end: var(--svadmin-space-1); }
-  .svadmin-template-gallery__switch { flex-shrink: 0; border: 1px solid var(--border); border-radius: 999px; padding: 0.25rem 0.625rem; background: var(--card); color: var(--muted-foreground); font: inherit; font-size: var(--svadmin-text-caption); cursor: pointer; }
-  .svadmin-template-gallery__switch[aria-pressed='true'] { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
   .svadmin-template-gallery__back { display: inline-flex; color: var(--primary); font-size: var(--svadmin-text-label); text-decoration: none; }
   .svadmin-template-gallery__back:hover { text-decoration: underline; }
   .svadmin-template-gallery__nav { position: sticky; inset-block-start: var(--svadmin-space-4); align-self: start; padding: var(--svadmin-space-3); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }

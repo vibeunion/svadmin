@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy } from "svelte";
+	import { getContext, onDestroy } from "svelte";
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import { useOptionalSheetContext } from "./sheet-context.js";
 	import type { HTMLAttributes } from "svelte/elements";
@@ -19,11 +19,16 @@
 	}: Props = $props();
 
 	const sheetContext = useOptionalSheetContext();
+	const setSheetZIndex = getContext<((next: number | undefined) => void) | undefined>(Symbol.for("svadmin-sheet-zindex"));
 	$effect(() => {
 		sheetContext?.setMaskClosable(maskClosable);
 	});
+	$effect(() => {
+		setSheetZIndex?.(zIndex);
+	});
 	onDestroy(() => {
 		sheetContext?.setMaskClosable(undefined);
+		setSheetZIndex?.(undefined);
 	});
 </script>
 
@@ -31,7 +36,6 @@
 	bind:this={ref}
 	data-slot="sheet-content"
 	data-mask-closable={(maskClosable ?? true) ? "true" : "false"}
-	style={zIndex !== undefined ? `z-index:${zIndex};` : undefined}
 	class={cn("svadmin-sheet-content", className)}
 	{...restProps}
 >

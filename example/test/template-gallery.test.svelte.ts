@@ -1,9 +1,46 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { setLocale } from '@svadmin/core/i18n';
 import TemplateGalleryPage from '../src/features/templates/TemplateGalleryPage.svelte';
+
+let animateSpy: ReturnType<typeof vi.spyOn> | undefined;
+
+beforeAll(() => {
+  animateSpy = vi.spyOn(Element.prototype, 'animate').mockImplementation(() => ({
+    finished: Promise.resolve({} as Animation),
+    cancel: () => {},
+    finish: () => {},
+    play: () => {},
+    pause: () => {},
+    reverse: () => {},
+    persist: () => {},
+    commitStyles: () => {},
+    updatePlaybackRate: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+    onfinish: null,
+    oncancel: null,
+    onremove: null,
+    effect: null,
+    id: '',
+    pending: false,
+    playState: 'finished',
+    replaceState: 'active',
+    startTime: 0,
+    currentTime: 0,
+    playbackRate: 1,
+    timeline: null,
+  }) as unknown as Animation);
+});
+
+afterAll(() => {
+  animateSpy?.mockRestore();
+});
 
 afterEach(() => {
   cleanup();
+  setLocale('en');
   window.location.hash = '';
 });
 
@@ -14,33 +51,46 @@ async function waitForDemoReady(): Promise<void> {
 }
 
 async function openTemplate(name: string): Promise<void> {
-  await fireEvent.click(screen.getByRole('button', { name }));
+  const buttons = screen.getAllByRole('button', { name });
+  await fireEvent.click(buttons[0] as HTMLElement);
   await waitForDemoReady();
 }
 
 describe('template gallery interactions', () => {
-  it('filters the search table and recovers from an empty result', async () => {
+  it('defaults search table to AutoTable and applies query filters on submit in flat mode', async () => {
     render(TemplateGalleryPage);
     await openTemplate('Search table');
+
+    // Default view renders Pro AutoTable
+    expect(document.querySelector('[data-svadmin-component="AutoTable"]')).toBeTruthy();
+
+    // Switch to Flat mode to test client-side QueryFilter submit & pagination
+    await fireEvent.click(screen.getByRole('radio', { name: 'Flat' }));
     expect(screen.getByRole('status').textContent).toContain('5 matching records');
     expect(screen.getByRole('cell', { name: 'Northwind Q4 Cloud Renewal' })).toBeTruthy();
 
+    // Typing alone does not filter until Query submit button is clicked
     await fireEvent.input(screen.getByRole('textbox', { name: 'Search records' }), { target: { value: 'Harbor' } });
+    expect(screen.getByRole('cell', { name: 'Northwind Q4 Cloud Renewal' })).toBeTruthy();
+    await fireEvent.click(screen.getByRole('button', { name: 'Query' }));
     expect(screen.getByRole('cell', { name: 'Harbor Enterprise Onboarding' })).toBeTruthy();
     expect(screen.queryByRole('cell', { name: 'Northwind Q4 Cloud Renewal' })).toBeNull();
     expect(screen.getByRole('status').textContent).toContain('1 matching records');
 
     await fireEvent.input(screen.getByRole('textbox', { name: 'Filter owner' }), { target: { value: 'Nobody' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Query' }));
     expect(screen.getByRole('status').textContent).toContain('No matching records');
     expect(screen.queryByRole('cell', { name: 'Harbor Enterprise Onboarding' })).toBeNull();
 
     await fireEvent.input(screen.getByRole('textbox', { name: 'Filter owner' }), { target: { value: '' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Query' }));
     expect(screen.getByRole('cell', { name: 'Harbor Enterprise Onboarding' })).toBeTruthy();
   });
 
   it('creates, saves a draft, and retries after a rejected publish', async () => {
     render(TemplateGalleryPage);
     await openTemplate('Search table');
+    await fireEvent.click(screen.getByRole('radio', { name: 'Flat' }));
     await fireEvent.input(screen.getByRole('textbox', { name: 'Search records' }), { target: { value: 'Northwind lab' } });
     await fireEvent.click(screen.getByRole('button', { name: 'Create' }));
     await waitForDemoReady();
@@ -70,13 +120,16 @@ describe('template gallery interactions', () => {
     expect(await screen.findByRole('heading', { name: 'Workspace Published' })).toBeTruthy();
 
     await openTemplate('Search table');
+    await fireEvent.click(screen.getByRole('radio', { name: 'Flat' }));
     await fireEvent.input(screen.getByRole('textbox', { name: 'Search records' }), { target: { value: 'Northwind lab' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Query' }));
     expect(screen.getByRole('cell', { name: 'Northwind lab' })).toBeTruthy();
   });
 
-  it('pages the local search records', async () => {
+  it('pages the local search records in flat mode', async () => {
     render(TemplateGalleryPage);
     await openTemplate('Search table');
+    await fireEvent.click(screen.getByRole('radio', { name: 'Flat' }));
     expect(screen.getByRole('cell', { name: 'Northwind Q4 Cloud Renewal' })).toBeTruthy();
     expect(screen.getByRole('cell', { name: 'Harbor Enterprise Onboarding' })).toBeTruthy();
     expect(screen.getByRole('cell', { name: 'Atlas Multi-Region Expansion' })).toBeTruthy();
@@ -93,6 +146,9 @@ describe('template gallery interactions', () => {
   it('switches between composed table surfaces', async () => {
     render(TemplateGalleryPage);
     await openTemplate('Search table');
+    expect(document.querySelector('[data-svadmin-component="AutoTable"]')).toBeTruthy();
+
+    await fireEvent.click(screen.getByRole('radio', { name: 'Flat' }));
     expect(screen.getByRole('table', { name: 'Records' })).toBeTruthy();
 
     await fireEvent.click(screen.getByRole('radio', { name: 'Grouped' }));
@@ -107,7 +163,7 @@ describe('template gallery interactions', () => {
     expect(screen.getByRole('region', { name: 'Virtual ledger' })).toBeTruthy();
   });
 
-  it('adds a card from the card list', async () => {
+  it('adds a card from the inline grid tile in card list', async () => {
     render(TemplateGalleryPage);
     await openTemplate('Card list');
     expect(screen.queryByText('Playbook Module #5')).toBeNull();
@@ -123,16 +179,13 @@ describe('template gallery interactions', () => {
     expect(screen.getByText('Added interactively from the card list template modal.')).toBeTruthy();
   });
 
-  it('publishes step-form fields and keeps them when the name is missing', async () => {
+  it('blocks step-form advancing when required name is missing, then publishes after filling', async () => {
     render(TemplateGalleryPage);
     await openTemplate('Step form');
     await fireEvent.click(screen.getByRole('button', { name: /next step/i }));
-    await fireEvent.click(screen.getByRole('button', { name: /next step/i }));
-    await fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
     expect(screen.getByRole('status').textContent).toContain('name is required');
-    expect(screen.getByRole('button', { name: 'Publish' })).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: 'Step workspace name' })).toBeTruthy();
 
-    await fireEvent.click(screen.getByRole('button', { name: /Basics/ }));
     await fireEvent.input(screen.getByRole('textbox', { name: 'Step workspace name' }), { target: { value: 'Atlas lab' } });
     await fireEvent.input(screen.getByRole('textbox', { name: 'Step workspace owner' }), { target: { value: 'Mina Park' } });
     await fireEvent.click(screen.getByRole('button', { name: /next step/i }));
@@ -147,12 +200,14 @@ describe('template gallery interactions', () => {
     expect(screen.getByText(/Atlas lab/)).toBeTruthy();
 
     await openTemplate('Search table');
+    await fireEvent.click(screen.getByRole('radio', { name: 'Flat' }));
     await fireEvent.input(screen.getByRole('textbox', { name: 'Search records' }), { target: { value: 'Atlas lab' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Query' }));
     expect(screen.getByRole('cell', { name: 'Atlas lab' })).toBeTruthy();
     expect(screen.getByRole('cell', { name: 'Mina Park' })).toBeTruthy();
   });
 
-  it('switches SearchList modes and filters with TagSelect, plus AccountCenter and RegisterResult demos', async () => {
+  it('switches SearchList modes, AccountCenter, Login -> Register -> RegisterResult, and standalone/zh-CN mode', async () => {
     render(TemplateGalleryPage);
     await openTemplate('Search list');
     expect(screen.getByRole('tab', { name: 'Articles' })).toBeTruthy();
@@ -166,7 +221,20 @@ describe('template gallery interactions', () => {
     await fireEvent.click(screen.getByRole('tab', { name: /Projects/i }));
     expect(screen.getByText('Multi-Region KeepAlive Shell')).toBeTruthy();
 
+    await openTemplate('Login');
+    await fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    await waitForDemoReady();
+    expect(await screen.findByRole('heading', { name: 'Create Account', level: 1 })).toBeTruthy();
+
     await openTemplate('Register result');
     expect(await screen.findByText('jordan.lee@example.com')).toBeTruthy();
+
+    // Standalone hides the horizontal 29-pill switcher and zh-CN switches all template labels
+    cleanup();
+    setLocale('zh-CN');
+    const standaloneView = render(TemplateGalleryPage, { props: { route: '/templates/workplace', standalone: true } });
+    await waitForDemoReady();
+    expect(standaloneView.container.querySelector('.svadmin-template-gallery__switcher')).toBeNull();
+    expect(await screen.findByRole('heading', { name: '运营工作台' })).toBeTruthy();
   });
 });

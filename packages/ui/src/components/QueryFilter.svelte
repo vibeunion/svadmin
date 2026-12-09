@@ -1,16 +1,30 @@
 <script lang="ts">
-  import { untrack, type Snippet } from 'svelte';
+  import { tick, untrack, type Snippet } from 'svelte';
   import { useTranslation } from '@svadmin/core/i18n';
-  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
-  import { componentText } from './component-messages.js';
+  import { hasComponentConfig, useComponentConfig } from './component-config.js';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
   import { provideFormValuesContext } from './form-values-context.js';
   import type { FormRule } from './form-context.svelte.js';
   import {
+    applyProFormTransforms,
+    getProFormPathValue,
+    normalizeProFormFieldName,
     provideProFormContext,
+    readProFormValue,
     runFieldValidationRules,
+    setProFormPathValue,
     useOptionalProFormContext,
+    writeProFormValue,
+    type ProFormFieldName,
+    type ProFormFinishFailedInfo,
     type ProFormInstance,
+    type ProFormSubmitterConfig,
+    type ProFormValueHook,
   } from './pro-form/pro-form-context.svelte.js';
+  import {
+    collectQueryFilterItemElements,
+    restoreQueryFilterDetachedOverflow,
+  } from './pro-form/query-filter-helpers.js';
   import { cn } from '../utils';
 
   export interface QueryFilterProps {
@@ -23,9 +37,13 @@
     /** Callback triggered when collapsed state changes */
     oncollapse?: ((collapsed: boolean) => void) | undefined;
     /** Callback triggered when search/filter form is submitted */
-    onsubmit?: ((event?: SubmitEvent) => void) | undefined;
+    onsubmit?: ((event?: SubmitEvent, values?: Record<string, unknown>) => void) | undefined;
     /** Callback alias for onsubmit */
-    onSearch?: ((event?: SubmitEvent) => void) | undefined;
+    onSearch?: ((event?: SubmitEvent, values?: Record<string, unknown>) => void) | undefined;
+    /** Callback triggered when validation fails */
+    onFinishFailed?: ((info: ProFormFinishFailedInfo) => void) | undefined;
+    /** Validation trigger timing for QueryFilter fields */
+    validateTrigger?: 'change' | 'blur' | 'submit' | ReadonlyArray<'change' | 'blur' | 'submit'> | undefined;
     /** Callback triggered when reset button is clicked */
     onreset?: (() => void) | undefined;
     /** Callback alias for onreset */
@@ -54,6 +72,8 @@
     size?: 'mini' | 'small' | 'default' | 'large' | undefined;
     /** Initial values for fields inside QueryFilter */
     initialValues?: Record<string, unknown> | undefined;
+    /** Sync draft values when initialValues changes */
+    syncToInitialValues?: boolean | undefined;
     /** Form ref */
     formRef?: ((form: ProFormInstance) => void) | undefined;
     /** Whether to show the expand/collapse toggle button (default: true) */
@@ -74,6 +94,12 @@
     optionRender?: false | Snippet | undefined;
     /** Optional label width forwarded by search config. */
     labelWidth?: number | string | undefined;
+    /** Optional label alignment */
+    labelAlign?: 'left' | 'right' | undefined;
+    /** Whether to display dashed divider above trailing action row / between filter rows */
+    split?: boolean | undefined;
+    /** Submitter configuration matching ProForm */
+    submitter?: ProFormSubmitterConfig | false | undefined;
     /** Explicit number of visible fields before collapsing (overrides cols - 1 calculation). */
     defaultColsNumber?: number | undefined;
     /** Custom footer / action bar render snippet. */
@@ -89,6 +115,8 @@
     oncollapse,
     onsubmit,
     onSearch,
+    onFinishFailed,
+    validateTrigger = 'submit',
     onreset,
     onReset,
     searchBtnText,
@@ -103,6 +131,7 @@
     disabled,
     size,
     initialValues = {},
+    syncToInitialValues = false,
     formRef,
     showCollapseButton = true,
     showResetButton = true,
@@ -114,6 +143,9 @@
     collapseRender,
     footerRender,
     labelWidth,
+    labelAlign,
+    split = false,
+    submitter,
     defaultColsNumber,
     class: className = '',
   }: QueryFilterProps = $props();
@@ -121,62 +153,158 @@
   const i18n = useTranslation();
   const config = useComponentConfig();
   const configActive = hasComponentConfig();
-  const useLocalized = $derived(locale !== undefined || configActive);
-  const activeLocale = $derived(locale ?? (configActive ? config.locale : i18n.locale));
+  const activeLocale = $derived(
+    resolveComponentLocale({
+      explicit: locale,
+      configLocale: configActive ? config.locale : undefined,
+      i18nLocale: i18n.locale,
+    }),
+  );
+  const isZhLocale = $derived(activeLocale.toLowerCase().startsWith('zh'));
 
-  const resolvedSearchText = $derived(searchText ?? searchBtnText ?? (useLocalized ? componentText(i18n, activeLocale, 'queryFilter.search', config.localeMessages) : '查询'));
-  const resolvedResetText = $derived(resetText ?? resetBtnText ?? (useLocalized ? componentText(i18n, activeLocale, 'queryFilter.reset', config.localeMessages) : '重置'));
-  const resolvedExpandText = $derived(expandText ?? (useLocalized ? componentText(i18n, activeLocale, 'queryFilter.expand', config.localeMessages) : '展开'));
-  const resolvedCollapseText = $derived(collapseText ?? (useLocalized ? componentText(i18n, activeLocale, 'queryFilter.collapse', config.localeMessages) : '收起'));
-  const isSearchLoading = $derived(loading || searchLoading);
+  const submitterObj = $derived(typeof submitter === 'object' ? submitter : undefined);
+  const resolvedSearchText = $derived(
+    searchText ?? searchBtnText ?? submitterObj?.searchConfig?.submitText ?? componentText(i18n, activeLocale, 'queryFilter.search', config.localeMessages),
+  );
+  const resolvedResetText = $derived(
+    resetText ?? resetBtnText ?? submitterObj?.searchConfig?.resetText ?? componentText(i18n, activeLocale, 'queryFilter.reset', config.localeMessages),
+  );
+  const resolvedExpandText = $derived(expandText ?? componentText(i18n, activeLocale, 'queryFilter.expand', config.localeMessages));
+  const resolvedCollapseText = $derived(collapseText ?? componentText(i18n, activeLocale, 'queryFilter.collapse', config.localeMessages));
+  const isSearchLoading = $derived(loading || searchLoading || Boolean(submitterObj?.submitButtonProps?.loading));
+  const effectiveShowReset = $derived(showResetButton && !submitterObj?.resetButtonProps?.hidden);
 
   // Internal collapsed state if not externally controlled
   let internalCollapsed = $state(untrack(() => defaultCollapsed));
   const isCollapsed = $derived(collapsed !== undefined ? collapsed : internalCollapsed);
+  const resolvedFormAriaLabel = $derived(isZhLocale ? '筛选表单' : 'Query filter form');
+  const resolvedCollapseAriaLabel = $derived(
+    isCollapsed
+      ? (isZhLocale && resolvedExpandText === '展开' ? '展开筛选' : resolvedExpandText)
+      : (isZhLocale && resolvedCollapseText === '收起' ? '收起筛选' : resolvedCollapseText),
+  );
 
   const parentProCtx = useOptionalProFormContext();
   const effectiveDisabled = $derived(disabled ?? parentProCtx?.disabled ?? false);
   const effectiveSize = $derived(size ?? parentProCtx?.size ?? 'default');
   let localValues = $state<Record<string, unknown>>(untrack(() => ({ ...initialValues })));
   let localErrors = $state<Record<string, string | undefined>>({});
-  const qfRules = new Map<string, () => readonly FormRule[]>();
+  let lastInitSig = untrack(() => JSON.stringify(initialValues));
+  $effect(() => {
+    if (!syncToInitialValues || parentProCtx) return;
+    const sig = JSON.stringify(initialValues);
+    if (sig === lastInitSig) return;
+    lastInitSig = sig;
+    localValues = { ...initialValues };
+    localErrors = {};
+  });
+  const qfRules = new Map<string, { path: ProFormFieldName; getRules: () => readonly FormRule[] }>();
+  const qfTransforms = new Map<string, { path: ProFormFieldName; fn: ProFormValueHook }>();
+  const qfConvertValues = new Map<string, { path: ProFormFieldName; fn: ProFormValueHook }>();
 
-  function setQfValue(name: string, next: unknown): void {
+  function hasQfTrigger(trigger: 'change' | 'blur' | 'submit'): boolean {
+    return Array.isArray(validateTrigger) ? validateTrigger.includes(trigger) : validateTrigger === trigger;
+  }
+
+  function getQfValue(name: ProFormFieldName): unknown {
+    if (parentProCtx) return readProFormValue(parentProCtx, name);
+    return getProFormPathValue(localValues, name);
+  }
+
+  function getQfAllValues(): Record<string, unknown> {
+    const raw = parentProCtx ? parentProCtx.values : localValues;
+    return applyProFormTransforms(raw, qfTransforms);
+  }
+
+  function setQfValue(name: ProFormFieldName, next: unknown): void {
+    const key = normalizeProFormFieldName(name) ?? '';
+    const converter = qfConvertValues.get(key);
+    const converted = converter ? converter.fn(next, parentProCtx ? parentProCtx.values : localValues) : next;
     if (parentProCtx) {
-      parentProCtx.setValue(name, next);
+      writeProFormValue(parentProCtx, name, converted);
+      if (hasQfTrigger('change')) {
+        void parentProCtx.validateField(name);
+      }
       return;
     }
-    localValues = { ...localValues, [name]: next };
-    if (localErrors[name]) {
-      const { [name]: _drop, ...rest } = localErrors;
+    localValues = setProFormPathValue(localValues, name, converted);
+    if (key && localErrors[key]) {
+      const { [key]: _drop, ...rest } = localErrors;
       localErrors = rest;
     }
+    if (key && hasQfTrigger('change')) {
+      void validateQfField(name);
+    }
+  }
+
+  async function validateQfField(name: ProFormFieldName): Promise<boolean> {
+    if (parentProCtx) return parentProCtx.validateField(name);
+    const key = normalizeProFormFieldName(name) ?? '';
+    const entry = qfRules.get(key);
+    if (!entry) return true;
+    const msg = await runFieldValidationRules(key, getProFormPathValue(localValues, entry.path), entry.getRules(), localValues);
+    if (msg) {
+      localErrors = { ...localErrors, [key]: msg };
+      return false;
+    }
+    if (localErrors[key]) {
+      const { [key]: _drop, ...rest } = localErrors;
+      localErrors = rest;
+    }
+    return true;
+  }
+
+  async function validateQfFields(names?: ProFormFieldName[]): Promise<Record<string, unknown>> {
+    if (parentProCtx?.formRef) {
+      return parentProCtx.formRef.validateFields(names);
+    }
+    const targetKeys = names && names.length > 0
+      ? names.map((n) => normalizeProFormFieldName(n) ?? '').filter(Boolean)
+      : [...qfRules.keys()];
+    const nextErr: Record<string, string | undefined> = names && names.length > 0 ? { ...localErrors } : {};
+    const errorFields: Array<{ name: string; errors: string[] }> = [];
+    for (const key of targetKeys) {
+      const entry = qfRules.get(key);
+      if (!entry) continue;
+      const msg = await runFieldValidationRules(key, getProFormPathValue(localValues, entry.path), entry.getRules(), localValues);
+      if (msg) {
+        nextErr[key] = msg;
+        errorFields.push({ name: key, errors: [msg] });
+      } else {
+        Reflect.deleteProperty(nextErr, key);
+      }
+    }
+    localErrors = nextErr;
+    const transformed = getQfAllValues();
+    if (errorFields.length > 0) {
+      const err: ProFormFinishFailedInfo = { values: transformed, errorFields };
+      throw err;
+    }
+    return transformed;
   }
 
   async function validateQfAll(): Promise<boolean> {
     if (parentProCtx) return parentProCtx.validateAll();
-    const nextErr: Record<string, string | undefined> = {};
-    let ok = true;
-    for (const [k, getter] of qfRules.entries()) {
-      const msg = await runFieldValidationRules(k, localValues[k], getter(), localValues);
-      if (msg) { nextErr[k] = msg; ok = false; }
+    try {
+      await validateQfFields();
+      return true;
+    } catch {
+      return false;
     }
-    localErrors = nextErr;
-    return ok;
   }
 
   const qfFormInstance: ProFormInstance = {
-    getFieldValue: (n) => (parentProCtx ? parentProCtx.getValue(n) : localValues[n]),
-    getFieldsValue: () => ({ ...(parentProCtx ? parentProCtx.values : localValues) }),
+    getFieldValue: getQfValue,
+    getFieldsValue: getQfAllValues,
     setFieldValue: setQfValue,
     setFieldsValue: (patch) => { for (const [k, v] of Object.entries(patch)) setQfValue(k, v); },
     resetFields: (names) => {
       if (!names || names.length === 0) { handleReset(); return; }
-      for (const n of names) setQfValue(n, initialValues[n]);
+      for (const n of names) setQfValue(n, getProFormPathValue(initialValues, n));
     },
-    validateFields: async () => ({ ...(parentProCtx ? parentProCtx.values : localValues) }),
+    validateFields: validateQfFields,
     validateAll: validateQfAll,
-    submit: async () => { onsubmit?.(); onSearch?.(); },
+    submit: async () => { await submitQueryFilter(); },
     reset: () => handleReset(),
   };
 
@@ -198,28 +326,51 @@
     get disabled() { return effectiveDisabled; },
     get size() { return effectiveSize; },
     get layout() { return layout; },
+    get labelWidth() { return labelWidth; },
+    get labelAlign() { return labelAlign; },
     get grid() { return false; },
     get colProps() { return undefined; },
     get submitting() { return isSearchLoading; },
+    get validateTrigger() { return validateTrigger; },
     get formRef() { return qfFormInstance; },
-    getValue: (n) => (parentProCtx ? parentProCtx.getValue(n) : localValues[n]),
+    getValue: getQfValue,
     setValue: setQfValue,
+    getPathValue: getQfValue,
+    setPathValue: setQfValue,
     registerField: (n, getRules) => {
       if (parentProCtx) return parentProCtx.registerField(n, getRules);
-      qfRules.set(n, getRules);
-      return () => qfRules.delete(n);
+      const key = normalizeProFormFieldName(n) ?? '';
+      if (!key) return () => {};
+      qfRules.set(key, { path: n, getRules });
+      return () => qfRules.delete(key);
     },
-    validateField: async (n) => {
-      if (parentProCtx) return parentProCtx.validateField(n);
-      const getter = qfRules.get(n);
-      if (!getter) return true;
-      const msg = await runFieldValidationRules(n, localValues[n], getter(), localValues);
-      if (msg) { localErrors = { ...localErrors, [n]: msg }; return false; }
-      return true;
+    registerTransform: (n, fn) => {
+      if (parentProCtx?.registerTransform) return parentProCtx.registerTransform(n, fn);
+      const key = normalizeProFormFieldName(n) ?? '';
+      if (!key) return () => {};
+      qfTransforms.set(key, { path: n, fn });
+      return () => qfTransforms.delete(key);
     },
+    registerConvertValue: (n, fn) => {
+      if (parentProCtx?.registerConvertValue) return parentProCtx.registerConvertValue(n, fn);
+      const key = normalizeProFormFieldName(n) ?? '';
+      if (!key) return () => {};
+      qfConvertValues.set(key, { path: n, fn });
+      return () => qfConvertValues.delete(key);
+    },
+    notifyFieldBlur: (n) => {
+      if (parentProCtx?.notifyFieldBlur) {
+        parentProCtx.notifyFieldBlur(n);
+        return;
+      }
+      if (hasQfTrigger('blur')) {
+        void validateQfField(n);
+      }
+    },
+    validateField: validateQfField,
     validateAll: validateQfAll,
     reset: () => handleReset(),
-    submit: async () => { onsubmit?.(); onSearch?.(); },
+    submit: async () => { await submitQueryFilter(); },
   });
 
   let gridEl = $state<HTMLDivElement | null>(null);
@@ -227,6 +378,27 @@
   let containerWidth = $state(0);
   let realFieldCount = $state(0);
   let hiddenFieldCount = $state(0);
+  let visibleSpanSum = $state(0);
+  let domRevision = $state(0);
+  let itemsObserver: MutationObserver | null = null;
+  const detachedOverflow: Array<{ el: HTMLElement; parent: HTMLElement; index: number }> = [];
+
+  $effect(() => {
+    const host = itemsHostEl;
+    if (!host || typeof MutationObserver === 'undefined') {
+      itemsObserver = null;
+      return;
+    }
+    const mo = new MutationObserver(() => {
+      domRevision += 1;
+    });
+    itemsObserver = mo;
+    mo.observe(host, { childList: true, subtree: true });
+    return () => {
+      mo.disconnect();
+      if (itemsObserver === mo) itemsObserver = null;
+    };
+  });
 
   $effect(() => {
     if (!gridEl || typeof ResizeObserver === 'undefined') return;
@@ -265,57 +437,93 @@
           : Math.max(1, responsiveCols - 1),
   );
 
-  function collectFilterItemElements(host: HTMLElement): HTMLElement[] {
-    let elements = Array.from(host.children).filter(
-      (node): node is HTMLElement => node instanceof HTMLElement && node.tagName !== 'STYLE',
-    );
-    while (
-      elements.length === 1
-      && (elements[0]?.tagName === 'DIV' || elements[0]?.tagName === 'FIELDSET')
-      && !elements[0].hasAttribute('data-svadmin-pro-field')
-      && !elements[0].hasAttribute('data-svadmin-field')
-      && !elements[0].classList.contains('svadmin-auto-table__filter-item')
-      && elements[0].children.length > 0
-    ) {
-      if (!elements[0].style.display) elements[0].style.display = 'contents';
-      elements = Array.from(elements[0].children).filter(
-        (node): node is HTMLElement => node instanceof HTMLElement && node.tagName !== 'STYLE',
-      );
-    }
-    return elements;
-  }
-
   $effect(() => {
+    void domRevision;
     const host = itemsHostEl;
     if (!host) {
+      detachedOverflow.length = 0;
       realFieldCount = 0;
       hiddenFieldCount = 0;
+      visibleSpanSum = 0;
       return;
     }
     const collapsedNow = isCollapsed;
+    const preserveNow = preserve;
     const limit = visibleLimit;
-    const childElements = collectFilterItemElements(host);
-    realFieldCount = childElements.length;
-    let hidden = 0;
-    for (let i = 0; i < childElements.length; i++) {
-      const el = childElements[i];
-      if (!el) continue;
-      const shouldHide = collapsedNow && i >= limit;
-      if (shouldHide) {
-        hidden += 1;
-        el.setAttribute('data-qf-hidden', 'true');
-        el.setAttribute('hidden', '');
-        el.style.display = 'none';
-      } else {
-        el.removeAttribute('data-qf-hidden');
-        el.removeAttribute('hidden');
-        if (el.style.display === 'none') el.style.display = '';
+    const maxCols = responsiveCols;
+    const inlineMode = layout === 'inline';
+    itemsObserver?.disconnect();
+    try {
+      restoreQueryFilterDetachedOverflow(detachedOverflow);
+      const childElements = collectQueryFilterItemElements(host);
+      realFieldCount = childElements.length;
+      let hidden = 0;
+      let usedSpan = 0;
+      let visibleSpan = 0;
+      for (let i = 0; i < childElements.length; i++) {
+        const el = childElements[i];
+        if (!el) continue;
+        const rawColSize = Number(el.getAttribute('data-col-size') ?? el.dataset['colSize'] ?? '1');
+        const colSpan = inlineMode
+          ? 1
+          : Math.max(1, Math.min(maxCols, Number.isFinite(rawColSize) && rawColSize > 0 ? Math.round(rawColSize) : 1));
+        if (!inlineMode) {
+          el.style.gridColumn = colSpan > 1 ? `span ${colSpan} / span ${colSpan}` : '';
+        }
+        const exceedsSpanBudget = defaultColsNumber === undefined && i > 0 && usedSpan + colSpan > limit;
+        const exceedsCountLimit = defaultColsNumber !== undefined && i >= limit;
+        const shouldHide = collapsedNow && (exceedsCountLimit || exceedsSpanBudget);
+        if (shouldHide) {
+          hidden += 1;
+          if (!preserveNow) {
+            const parent = el.parentElement;
+            if (parent) {
+              el.removeAttribute('data-qf-hidden');
+              el.removeAttribute('hidden');
+              if (el.style.display === 'none') el.style.display = '';
+              detachedOverflow.push({ el, parent, index: i });
+              el.remove();
+            }
+          } else {
+            el.setAttribute('data-qf-hidden', 'true');
+            el.setAttribute('hidden', '');
+            el.style.display = 'none';
+          }
+        } else {
+          usedSpan += colSpan;
+          visibleSpan += colSpan;
+          el.removeAttribute('data-qf-hidden');
+          el.removeAttribute('hidden');
+          if (el.style.display === 'none') el.style.display = '';
+        }
       }
+      hiddenFieldCount = hidden;
+      visibleSpanSum = visibleSpan;
+    } finally {
+      itemsObserver?.takeRecords();
+      itemsObserver?.observe(host, { childList: true, subtree: true });
     }
-    hiddenFieldCount = hidden;
   });
 
-  const canShowCollapse = $derived(showCollapseButton && (realFieldCount === 0 || realFieldCount > visibleLimit));
+  const actionsOnFullRow = $derived(
+    layout !== 'inline' && (realFieldCount === 0 || (visibleSpanSum > 0 && visibleSpanSum % responsiveCols === 0)),
+  );
+  const actionsGridSpan = $derived(
+    layout === 'inline'
+      ? undefined
+      : actionsOnFullRow
+        ? responsiveCols
+        : Math.max(1, responsiveCols - (visibleSpanSum % responsiveCols)),
+  );
+  const actionsGridStyle = $derived(
+    layout === 'inline'
+      ? undefined
+      : actionsOnFullRow
+        ? 'grid-column: 1 / -1;'
+        : `grid-column: span ${actionsGridSpan} / -1;`,
+  );
+
+  const canShowCollapse = $derived(showCollapseButton && realFieldCount > visibleLimit);
 
   function toggleCollapse() {
     const next = !isCollapsed;
@@ -324,48 +532,58 @@
     oncollapse?.(next);
   }
 
+  async function submitQueryFilter(event?: SubmitEvent): Promise<void> {
+    if (effectiveDisabled) return;
+    try {
+      const payload = await validateQfFields();
+      onsubmit?.(event, payload);
+      onSearch?.(event, payload);
+    } catch (err) {
+      onFinishFailed?.(err as ProFormFinishFailedInfo);
+    }
+  }
+
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
-    if (effectiveDisabled) return;
-    onsubmit?.(event);
-    onSearch?.(event);
+    void submitQueryFilter(event);
   }
 
   function handleReset() {
-    if (parentProCtx) {
-      parentProCtx.reset();
-    } else {
-      localValues = { ...initialValues };
-      localErrors = {};
-    }
+    const prevInitSig = JSON.stringify(initialValues);
+    if (parentProCtx) parentProCtx.reset();
+    else { localValues = { ...initialValues }; localErrors = {}; }
     onreset?.();
     onReset?.();
+    if (!parentProCtx) {
+      void tick().then(() => {
+        if (JSON.stringify(initialValues) !== prevInitSig) {
+          localValues = { ...initialValues };
+          localErrors = {};
+        }
+      });
+    }
   }
 
-  let gridColsClass = $derived.by(() => {
-    switch (cols) {
-      case 1:
-        return 'grid-cols-1';
-      case 2:
-        return 'grid-cols-1 md:grid-cols-2';
-      case 4:
-        return 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4';
-      case 3:
-      default:
-        return 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
-    }
-  });
+  let gridColsClass = $derived(
+    cols === 1 ? 'grid-cols-1'
+      : cols === 2 ? 'grid-cols-1 md:grid-cols-2'
+        : cols === 4 ? 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4'
+          : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
+  );
 </script>
 
 <form
   role="search"
-  aria-label="Query filter form"
+  aria-label={resolvedFormAriaLabel}
   data-svadmin-component="QueryFilter"
   data-layout={layout}
   data-label-width={labelWidth !== undefined ? String(labelWidth) : undefined}
+  data-label-align={labelAlign}
+  data-split={split ? 'true' : undefined}
   style={labelWidthStyle}
   class={cn(
     'svadmin-query-filter group/qf relative rounded-[4px] border border-border bg-card p-4 text-card-foreground shadow-xs transition-all duration-200',
+    split && 'svadmin-query-filter--split',
     className
   )}
   onsubmit={handleSubmit}
@@ -380,7 +598,7 @@
       layout === 'inline' && 'flex flex-wrap items-center'
     )}
   >
-    {#if children && (preserve || !isCollapsed)}
+    {#if children}
       <div
         bind:this={itemsHostEl}
         class="svadmin-query-filter-items contents"
@@ -393,24 +611,34 @@
 
     <!-- Actions area -->
     <div
+      style={actionsGridStyle}
+      data-qf-actions-full-row={actionsOnFullRow ? 'true' : undefined}
       class={cn(
-        'svadmin-query-filter-actions flex items-center justify-end gap-2.5 pt-1 sm:pt-0 justify-self-end',
-        layout !== 'inline' && 'col-end-[-1]'
+        'svadmin-query-filter-actions flex flex-wrap items-center justify-end gap-2.5 pt-1 sm:pt-0 justify-self-end w-full',
+        split && actionsOnFullRow && realFieldCount > 0 && 'border-t border-dashed border-border/70 pt-3'
       )}
     >
       {#if footerRender}
         {@render footerRender({ collapsed: isCollapsed, loading: isSearchLoading, toggle: toggleCollapse, reset: handleReset })}
       {:else}
-      {#if optionRender === false}
-        <!-- Default Submit/Reset buttons hidden when optionRender === false -->
+      {#if optionRender === false || submitter === false}
+        <!-- Default Submit/Reset buttons hidden when optionRender === false or submitter === false -->
+      {:else if submitterObj?.render}
+        {@render submitterObj.render({
+          submit: () => void submitQueryFilter(),
+          reset: handleReset,
+          submitting: isSearchLoading,
+          values: getQfAllValues(),
+        })}
       {:else if typeof optionRender === 'function'}
         {@render optionRender()}
       {:else}
-        {#if showResetButton}
+        {#if effectiveShowReset}
           <button
             type="button"
+            disabled={effectiveDisabled || Boolean(submitterObj?.resetButtonProps?.disabled)}
             aria-label={resolvedResetText}
-            class="svadmin-btn-reset inline-flex h-8 items-center justify-center rounded-[4px] border border-border bg-transparent px-3 text-xs font-normal text-muted-foreground transition-colors hover:bg-muted active:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+            class="svadmin-btn-reset inline-flex h-8 items-center justify-center rounded-[4px] border border-border bg-transparent px-3 text-xs font-normal text-muted-foreground transition-colors hover:bg-muted active:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 disabled:opacity-60 disabled:cursor-not-allowed"
             onclick={handleReset}
           >
             <svg
@@ -431,7 +659,7 @@
 
         <button
           type="submit"
-          disabled={isSearchLoading}
+          disabled={effectiveDisabled || isSearchLoading || Boolean(submitterObj?.submitButtonProps?.disabled)}
           aria-busy={isSearchLoading}
           aria-label={resolvedSearchText}
           class="svadmin-btn-search inline-flex h-8 items-center justify-center rounded-[4px] bg-primary px-3.5 text-xs font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 active:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60 disabled:cursor-not-allowed"
@@ -470,7 +698,7 @@
           <button
             type="button"
             aria-expanded={!isCollapsed}
-            aria-label={isCollapsed ? (resolvedExpandText === '展开' ? '展开筛选' : resolvedExpandText) : (resolvedCollapseText === '收起' ? '收起筛选' : resolvedCollapseText)}
+            aria-label={resolvedCollapseAriaLabel}
             class="svadmin-btn-collapse ms-1 inline-flex items-center text-xs font-normal text-primary transition-colors hover:text-primary/80 focus-visible:outline-none"
             onclick={toggleCollapse}
           >

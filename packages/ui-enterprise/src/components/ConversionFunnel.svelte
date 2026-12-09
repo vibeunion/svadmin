@@ -122,7 +122,7 @@
 
           <div class="flex items-center gap-2.5 shrink-0 font-mono text-xs whitespace-nowrap">
             <span class="font-bold text-foreground">
-              {valuePrefix}{stage.value.toLocaleString()}{valueSuffix}
+              {valuePrefix}{stage.value.toLocaleString(i18n.locale)}{valueSuffix}
             </span>
             {#if showPercentages}
               <span class="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
@@ -140,12 +140,16 @@
             <div class="my-1 flex items-center gap-1.5 text-xs text-muted-foreground/80 font-mono">
               <ArrowDown class="h-3 w-3 text-muted-foreground/60" />
               {#if delta >= 0}
-                <span class="text-destructive font-medium">-{nextStage.dropoff}% 流失</span>
-                <span>({valuePrefix}{delta.toLocaleString()})</span>
+                <span class="text-destructive font-medium">
+                  {chinese ? `-${nextStage.dropoff}% 流失` : `-${nextStage.dropoff}% drop-off`}
+                </span>
+                <span>({valuePrefix}{delta.toLocaleString(i18n.locale)})</span>
               {:else}
                 {@const gainPct = stage.value > 0 ? Math.round((Math.abs(delta) / stage.value) * 100) : 0}
-                <span class="text-success font-medium">+{gainPct}% 增长</span>
-                <span>(+{valuePrefix}{Math.abs(delta).toLocaleString()})</span>
+                <span class="text-success font-medium">
+                  {chinese ? `+${gainPct}% 增长` : `+${gainPct}% growth`}
+                </span>
+                <span>(+{valuePrefix}{Math.abs(delta).toLocaleString(i18n.locale)})</span>
               {/if}
             </div>
           {/if}

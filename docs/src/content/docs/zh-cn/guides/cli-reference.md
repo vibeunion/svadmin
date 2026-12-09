@@ -1,0 +1,165 @@
+---
+title: CLI 命令参考
+description: "@svadmin/create 完整命令手册（init、mock、infer、add、vibe、doctor、upgrade、migrate、swizzle、eject）"
+---
+
+`@svadmin/create`（通过 `bunx @svadmin/create` 或 `create-svadmin` 调用）覆盖项目全生命周期：脚手架初始化、OpenAPI 代码生成、本地 Mock 服务、22 套物料组装、AI 蓝图、健康检查、升级迁移与组件源码弹射。
+
+## 命令总览
+
+| 命令 | 用途 | 默认是否写盘 |
+|------|------|--------------|
+| `init` | 初始化 Vite 或 SvelteKit 3 管理后台项目 | 是（新建目录） |
+| `mock` | 启动本地 CRUD + 自定义路由 Mock API 服务 | 否（HTTP 服务） |
+| `infer` | 从 REST / GraphQL / OpenAPI 推断资源、TypeBox Schema 与页面 | 否（需 `--write`） |
+| `add` | 幂等添加 `resource`、`provider`、`auth` 与 22 套 `block` 页面物料 | 否（需 `--write`） |
+| `vibe` | 查询客户参考工作区、架构边界与只读 MCP stdio 服务 | 否（`init` 需 `--write`） |
+| `doctor` | 审计 `package.json`、锁文件、`svadmin.ai.json`、`svadmin.schema.json` 与 CSS 入口 | 否 |
+| `upgrade` | 预览或执行脚手架依赖升级（写入前自动生成时间戳备份） | 否（需 `--write`） |
+| `migrate` | 扫描并自动改写 v2 遗留导入、CSS 路径与废弃属性 | 否（需 `--write`） |
+| `swizzle` | 生成单文件组件包装器或多文件完整源码弹射（`--eject`） | 否（需 `--write`） |
+| `eject` | 将核心 `@svadmin/ui` 组件源码复制到 `src/components/svadmin` | 是 |
+
+---
+
+## `init`
+
+支持交互式向导或命令行参数直接生成项目：
+
+```bash
+bunx @svadmin/create init my-admin --preset enterprise --framework sveltekit --ssr
+```
+
+| 参数 | 说明 |
+|------|------|
+| `--preset` | `supabase`、`rest`、`graphql`、`simple`、`pro`、`enterprise`、`minimal`、`lite` |
+| `--framework` | `vite`（默认）或 `sveltekit` |
+| `--ssr` | 启用 SvelteKit 3 SSR（`ssr = true`、`createSvelteKitHandle`、Form Actions） |
+| `--data-provider` | 覆盖预设数据提供器（`simple-rest`、`supabase`、`graphql`、`rest`、`directus`、`drizzle`、`elysia`、`pocketbase`、`sanity`、`none` 等） |
+| `--auth-provider` | 覆盖预设认证提供器（`mock`、`jwt`、`supabase`、`none`） |
+| `--from-openapi` | 初始化时同步解析本地或远程 OpenAPI 3.0/3.1 规范并生成资源代码 |
+| `--locale` | 初始界面语种（默认 `en`，支持 17 种内置语言） |
+| `--registry` | 将自定义源写入 `.npmrc` 并透传至 `bun install` |
+| `--no-install` | 跳过自动安装依赖 |
+
+生成的项目会在 `vite.config.ts` 中默认挂载受保护的 `svadminMockVitePlugin` 与 `svadminDevtoolsVitePlugin`（`@svadmin/devtools/vite`）。
+
+---
+
+## `mock`
+
+基于 `svadmin.schema.json`、OpenAPI 规范或自定义 `mock/*.ts` 路由启动本地开发 Mock 服务器：
+
+```bash
+bunx @svadmin/create mock --port 3100 --watch
+```
+
+- 提供标准 REST CRUD 接口，支持 `X-Total-Count`、分页、排序与筛选。
+- 支持 Express 风格 `:id` 路径参数、`RegExp` 路由匹配、语义化 Faker 数据、可配置响应信封及 `--watch` 热重载。
+- 也可通过 `@svadmin/create/vite-mock-plugin`（`svadminMockVitePlugin`）直接内嵌到 Vite 开发服务器中。
+
+---
+
+## `infer`
+
+从 REST 样本、GraphQL SDL/内省或 OpenAPI 3.0/3.1 规范推断 `ResourceDefinition`、TypeBox Schema、Svelte 页面与类型化客户端：
+
+```bash
+bunx @svadmin/create infer --file ./openapi.yaml --out-dir src/resources --write
+bunx @svadmin/create infer --url https://api.example.test/users --resource users --write
+```
+
+| 参数 | 说明 |
+|------|------|
+| `--file <path>` | 本地 JSON 样本、`.graphql` SDL 或 OpenAPI JSON/YAML 文件 |
+| `--url <url>` | 远程 REST、GraphQL 或 OpenAPI 地址 |
+| `--type <kind>` | 指定推断类型：`rest`、`graphql` 或 `openapi` |
+| `--resource <name>` | 单资源推断时的目标资源名称 |
+| `--out-dir <dir>` | 输出目录（默认 `src/resources`） |
+| `--primary-key <key>` | 覆盖主键字段名（默认 `id`） |
+| `--header <k:v>` | 请求远程 `--url` 时附加的 HTTP 请求头 |
+| `--write` | 将生成计划写入磁盘（默认仅 dry-run 预览） |
+
+---
+
+## `add`
+
+以幂等、可审计的方式向现有项目增量添加资源、提供器或页面物料：
+
+```bash
+bunx @svadmin/create add resource invoices --write
+bunx @svadmin/create add provider supabase --write
+bunx @svadmin/create add auth jwt --write
+bunx @svadmin/create add block analysis --write
+```
+
+### 页面物料生命周期（`add block`）
+
+`@svadmin/create` 内置 **22 套可安装物料**（**8 套核心物料**如 `dashboard`、`monitor`、`settings`、`approval` + **14 套 Pro 页面模板**如 `analysis`、`card-list`、`basic-list`、`search-list`、`basic-form`、`step-form`、`advanced-form`、`basic-detail`、`advanced-detail`、`workplace`、`account-center`、`user-settings`、`result`、`exception`）：
+
+```bash
+bunx @svadmin/create add block --list
+bunx @svadmin/create add block analysis --json
+bunx @svadmin/create add block analysis --upgrade --write
+bunx @svadmin/create add block analysis --remove --write
+```
+
+所有已安装物料都会在 `svadmin.materials.json` 中记录 SHA-256 哈希，确保 `--upgrade` 与 `--remove` 不会静默覆盖本地修改过的文件。
+
+---
+
+## `vibe`
+
+管理标准客户工作区蓝图与只读 Vibe MCP 服务：
+
+```bash
+bunx @svadmin/create vibe catalog --query 审批
+bunx @svadmin/create vibe inspect approval
+bunx @svadmin/create vibe init ./my-workspace --write
+bunx @svadmin/create vibe mcp
+```
+
+- `vibe catalog` / `vibe inspect` — 检索并查看内置参考页面源码与架构边界。
+- `vibe init` — 生成带架构边界守卫的客户工程（`check-architecture.mjs`、`AGENTS.md`、`DESIGN.md`）。
+- `vibe mcp` — 启动 stdio MCP 服务器，暴露 `svadmin_vibe_search`、`svadmin_vibe_inspect` 与 `svadmin_vibe_preview` 三个只读工具。
+
+---
+
+## `doctor`、`upgrade` 与 `migrate`
+
+### `doctor`
+
+```bash
+bunx @svadmin/create doctor [project-directory]
+```
+
+对照 `scaffold-manifest.json` 检查依赖漂移、多锁文件冲突、`svadmin.ai.json` / `svadmin.schema.json` 合法性、CSS 入口冲突与工作区包导出完整性。干净返回 `0`，存在可修复问题返回 `1`，输入非法返回 `2`。
+
+### `upgrade`
+
+```bash
+bunx @svadmin/create upgrade [project-directory] --write
+```
+
+默认仅输出升级计划；携带 `--write` 时先创建 `package.json.svadmin-backup-<timestamp>` 备份，再更新依赖并保留用户自定义脚本与元数据。
+
+### `migrate`
+
+```bash
+bunx @svadmin/create migrate [project-directory] --write
+```
+
+扫描并自动迁移 v2 遗留导入（`svadmin/core`、`@svadmin/ui/src/*`）、CSS 导入路径（`@svadmin/ui/dist/app.css`）、`createSvadminTheme` → `registerColorTheme`、`getRowKey=` → `primaryKey=`，并给出 TypeBox v1 与废弃别名建议。
+
+---
+
+## `swizzle` 与 `eject`
+
+包装模式与 `--eject` 多文件源码弹射详解请参阅 [组件弹射 (Swizzle)](/zh-cn/guides/swizzle/)：
+
+```bash
+bunx @svadmin/create swizzle --list
+bunx @svadmin/create swizzle AutoTable --write
+bunx @svadmin/create swizzle BetaSchemaForm --eject --write
+bunx @svadmin/create eject AutoTable AutoForm
+```

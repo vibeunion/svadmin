@@ -4,15 +4,19 @@
     Alert,
     Badge,
     Button,
+    Card,
     ConfigProvider,
     Input,
+    Progress,
     SegmentedControl,
+    Slider,
     Switch,
     Tag,
   } from '@svadmin/ui/primitives';
   import {
     exportThemeTokens,
     parseImportedThemeTokens,
+    type FontFamilyPreset,
     type ThemeTokenExportFormat,
   } from '@svadmin/ui/pro';
 
@@ -31,13 +35,33 @@
     { name: 'Crimson', zh: '绯红', hex: '#F53F3F', h: 25, c: 0.21, l: 0.61 },
   ] as const;
 
+  const SHADOW_PRESETS = {
+    none: { surface: 'none', overlay: '0 0 0 1px rgb(15 23 42 / 0.08)' },
+    subtle: { surface: '0 1px 2px rgb(15 23 42 / 0.05)', overlay: '0 4px 12px rgb(15 23 42 / 0.09)' },
+    elevated: { surface: '0 4px 14px rgb(15 23 42 / 0.09)', overlay: '0 12px 28px rgb(15 23 42 / 0.16)' },
+  } as const;
+
+  const FONT_STACKS: Record<FontFamilyPreset, string> = {
+    system: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    sans: '"PingFang SC", "Inter", system-ui, sans-serif',
+    serif: '"Georgia", "Noto Serif SC", serif',
+    mono: '"JetBrains Mono", ui-monospace, SFMono-Regular, monospace',
+  };
+
   let hue = $state(256);
   let chroma = $state(0.22);
   let lightness = $state(0.56);
   let importedBrandHex = $state<string | null>(null);
+  let semanticSuccess = $state('#00B42A');
+  let semanticWarning = $state('#FF7D00');
+  let semanticDestructive = $state('#F53F3F');
+  let semanticInfo = $state('#3491FA');
   let radiusPx = $state<0 | 2 | 4 | 6 | 8>(4);
   let fontSizePx = $state<13 | 14 | 15 | 16>(14);
+  let fontFamilyPreset = $state<FontFamilyPreset>('system');
   let densityPreset = $state<'compact' | 'default' | 'comfortable'>('default');
+  let shadowPreset = $state<'none' | 'subtle' | 'elevated'>('subtle');
+  let spacingUnitPx = $state<4 | 6 | 8>(4);
   let buttonRadiusPx = $state(4);
   let cardPaddingPx = $state(16);
   let tableRowHeightPx = $state(44);
@@ -46,6 +70,7 @@
   let importText = $state('');
   let importStatus = $state('');
   let alertVisible = $state(true);
+  let sliderSample = $state(72);
 
   function clamp01(v: number): number {
     return Math.min(1, Math.max(0, v));
@@ -100,7 +125,12 @@
         customBrandColor: brandHex,
         borderRadiusPx: radiusPx,
         fontSizePx,
+        fontFamilyPreset,
         densityPreset,
+        semanticSuccessColor: semanticSuccess,
+        semanticWarningColor: semanticWarning,
+        semanticDestructiveColor: semanticDestructive,
+        semanticInfoColor: semanticInfo,
         componentTokens: {
           buttonRadius: `${buttonRadiusPx}px`,
           cardPadding: `${cardPaddingPx}px`,
@@ -114,15 +144,36 @@
   const liveCssOverrides = $derived({
     '--primary': brandHex,
     '--primary-foreground': primaryForeground,
+    '--ring': brandHex,
+    '--success': semanticSuccess,
+    '--warning': semanticWarning,
+    '--destructive': semanticDestructive,
+    '--info': semanticInfo,
     '--radius': `${radiusPx}px`,
+    '--font-sans': FONT_STACKS[fontFamilyPreset],
     '--svadmin-font-size-base': `${fontSizePx}px`,
+    '--svadmin-space-unit': `${spacingUnitPx}px`,
     '--svadmin-button-radius': `${buttonRadiusPx}px`,
     '--svadmin-card-padding': `${cardPaddingPx}px`,
     '--svadmin-table-row-height': `${tableRowHeightPx}px`,
+    '--svadmin-shadow-surface': SHADOW_PRESETS[shadowPreset].surface,
+    '--svadmin-shadow-overlay': SHADOW_PRESETS[shadowPreset].overlay,
   });
 
   const radiusOptions = ([0, 2, 4, 6, 8] as const).map((px) => ({ label: `${px}px`, value: px }));
   const fontSizeOptions = ([13, 14, 15, 16] as const).map((px) => ({ label: `${px}px`, value: px }));
+  const spacingOptions = ([4, 6, 8] as const).map((px) => ({ label: `${px}px`, value: px }));
+  const fontOptions: Array<{ label: string; value: FontFamilyPreset }> = [
+    { label: 'System', value: 'system' },
+    { label: 'Sans', value: 'sans' },
+    { label: 'Serif', value: 'serif' },
+    { label: 'Mono', value: 'mono' },
+  ];
+  const shadowOptions = $derived([
+    { label: isZh ? '无阴影' : 'Flat', value: 'none' as const },
+    { label: isZh ? '轻量' : 'Subtle', value: 'subtle' as const },
+    { label: isZh ? '悬浮' : 'Elevated', value: 'elevated' as const },
+  ]);
   const densityOptions = $derived([
     { label: isZh ? '紧凑' : 'Compact', value: 'compact' as const },
     { label: isZh ? '标准' : 'Default', value: 'default' as const },
@@ -139,18 +190,13 @@
   ];
 
   function resetStudio(): void {
-    hue = 256;
-    chroma = 0.22;
-    lightness = 0.56;
-    importedBrandHex = null;
-    radiusPx = 4;
-    fontSizePx = 14;
-    densityPreset = 'default';
-    buttonRadiusPx = 4;
-    cardPaddingPx = 16;
-    tableRowHeightPx = 44;
-    alertVisible = true;
-    importStatus = '';
+    hue = 256; chroma = 0.22; lightness = 0.56; importedBrandHex = null;
+    semanticSuccess = '#00B42A'; semanticWarning = '#FF7D00';
+    semanticDestructive = '#F53F3F'; semanticInfo = '#3491FA';
+    radiusPx = 4; fontSizePx = 14; fontFamilyPreset = 'system';
+    densityPreset = 'default'; shadowPreset = 'subtle'; spacingUnitPx = 4;
+    buttonRadiusPx = 4; cardPaddingPx = 16; tableRowHeightPx = 44;
+    alertVisible = true; sliderSample = 72; importStatus = '';
   }
 
   async function copyOutput(): Promise<void> {
@@ -173,7 +219,12 @@
     if (res.patch.customBrandColor) importedBrandHex = res.patch.customBrandColor;
     if (res.patch.borderRadiusPx !== undefined) radiusPx = res.patch.borderRadiusPx as 0 | 2 | 4 | 6 | 8;
     if (res.patch.fontSizePx !== undefined) fontSizePx = res.patch.fontSizePx as 13 | 14 | 15 | 16;
+    if (res.patch.fontFamilyPreset) fontFamilyPreset = res.patch.fontFamilyPreset;
     if (res.patch.densityPreset) densityPreset = res.patch.densityPreset;
+    if (res.patch.semanticSuccessColor) semanticSuccess = res.patch.semanticSuccessColor;
+    if (res.patch.semanticWarningColor) semanticWarning = res.patch.semanticWarningColor;
+    if (res.patch.semanticDestructiveColor) semanticDestructive = res.patch.semanticDestructiveColor;
+    if (res.patch.semanticInfoColor) semanticInfo = res.patch.semanticInfoColor;
     if (res.patch.componentTokens?.buttonRadius) {
       buttonRadiusPx = parseInt(res.patch.componentTokens.buttonRadius, 10) || buttonRadiusPx;
     }
@@ -193,8 +244,8 @@
       <h4>{isZh ? '实时交互式主题工作台（@svadmin/ui）' : 'Live Theme Studio (@svadmin/ui Runtime)'}</h4>
       <p>
         {isZh
-          ? '实时调节 OKLCH 主色、圆角、组件级令牌并对比 Light / Dark 真实组件渲染与 WCAG 对比度。'
-          : 'Tune OKLCH brand seed and component tokens with side-by-side Light & Dark previews and WCAG contrast scoring.'}
+          ? '完整调节品牌色、语义状态色、圆角、间距、阴影、字体与密度令牌，并实时对比 Light / Dark 真实组件渲染与 WCAG 对比度。'
+          : 'Tune brand, semantic status, radius, spacing, elevation shadow, typography, and density tokens with live Light & Dark previews and WCAG scoring.'}
       </p>
     </div>
     <div class="sv-live-ts__presets">
@@ -215,52 +266,33 @@
   </div>
 
   <div class="sv-live-ts__controls">
-    <label class="sv-live-ts__slider">
-      <span>{isZh ? `OKLCH 色相 (${hue}°)` : `OKLCH Hue (${hue}°)`}</span>
-      <input type="range" min="0" max="360" step="1" bind:value={hue} oninput={() => { importedBrandHex = null; }} />
-    </label>
-    <label class="sv-live-ts__slider">
-      <span>{isZh ? `彩度 (${chroma.toFixed(2)})` : `Chroma (${chroma.toFixed(2)})`}</span>
-      <input type="range" min="0.04" max="0.28" step="0.01" bind:value={chroma} oninput={() => { importedBrandHex = null; }} />
-    </label>
-    <label class="sv-live-ts__slider">
-      <span>{isZh ? `亮度 (${lightness.toFixed(2)})` : `Lightness (${lightness.toFixed(2)})`}</span>
-      <input type="range" min="0.35" max="0.78" step="0.01" bind:value={lightness} oninput={() => { importedBrandHex = null; }} />
-    </label>
-    <label class="sv-live-ts__slider">
-      <span>{isZh ? `按钮圆角 (${buttonRadiusPx}px)` : `Button Radius (${buttonRadiusPx}px)`}</span>
-      <input type="range" min="0" max="12" step="1" bind:value={buttonRadiusPx} />
-    </label>
-    <label class="sv-live-ts__slider">
-      <span>{isZh ? `卡片内边距 (${cardPaddingPx}px)` : `Card Padding (${cardPaddingPx}px)`}</span>
-      <input type="range" min="8" max="28" step="2" bind:value={cardPaddingPx} />
-    </label>
-    <label class="sv-live-ts__slider">
-      <span>{isZh ? `表格行高 (${tableRowHeightPx}px)` : `Table Row Height (${tableRowHeightPx}px)`}</span>
-      <input type="range" min="32" max="56" step="2" bind:value={tableRowHeightPx} />
-    </label>
+    <label class="sv-live-ts__slider"><span>{isZh ? `OKLCH 色相 (${hue}°)` : `OKLCH Hue (${hue}°)`}</span><input type="range" min="0" max="360" step="1" bind:value={hue} oninput={() => { importedBrandHex = null; }} /></label>
+    <label class="sv-live-ts__slider"><span>{isZh ? `彩度 (${chroma.toFixed(2)})` : `Chroma (${chroma.toFixed(2)})`}</span><input type="range" min="0.04" max="0.28" step="0.01" bind:value={chroma} oninput={() => { importedBrandHex = null; }} /></label>
+    <label class="sv-live-ts__slider"><span>{isZh ? `亮度 (${lightness.toFixed(2)})` : `Lightness (${lightness.toFixed(2)})`}</span><input type="range" min="0.35" max="0.78" step="0.01" bind:value={lightness} oninput={() => { importedBrandHex = null; }} /></label>
+    <label class="sv-live-ts__slider"><span>{isZh ? `按钮圆角 (${buttonRadiusPx}px)` : `Button Radius (${buttonRadiusPx}px)`}</span><input type="range" min="0" max="12" step="1" bind:value={buttonRadiusPx} /></label>
+    <label class="sv-live-ts__slider"><span>{isZh ? `卡片内边距 (${cardPaddingPx}px)` : `Card Padding (${cardPaddingPx}px)`}</span><input type="range" min="8" max="28" step="2" bind:value={cardPaddingPx} /></label>
+    <label class="sv-live-ts__slider"><span>{isZh ? `表格行高 (${tableRowHeightPx}px)` : `Table Row Height (${tableRowHeightPx}px)`}</span><input type="range" min="32" max="56" step="2" bind:value={tableRowHeightPx} /></label>
+  </div>
+
+  <div class="sv-live-ts__semantic-colors">
+    <label class="sv-live-ts__color-pick"><span>--success</span><input type="color" bind:value={semanticSuccess} /></label>
+    <label class="sv-live-ts__color-pick"><span>--warning</span><input type="color" bind:value={semanticWarning} /></label>
+    <label class="sv-live-ts__color-pick"><span>--destructive</span><input type="color" bind:value={semanticDestructive} /></label>
+    <label class="sv-live-ts__color-pick"><span>--info</span><input type="color" bind:value={semanticInfo} /></label>
   </div>
 
   <div class="sv-live-ts__segmented">
-    <div class="sv-live-ts__seg-group">
-      <span>{isZh ? '基础圆角' : 'Base Radius'}</span>
-      <SegmentedControl options={radiusOptions} bind:value={radiusPx} size="small" ariaLabel="Base radius" />
-    </div>
-    <div class="sv-live-ts__seg-group">
-      <span>{isZh ? '基础字号' : 'Base Font'}</span>
-      <SegmentedControl options={fontSizeOptions} bind:value={fontSizePx} size="small" ariaLabel="Base font size" />
-    </div>
-    <div class="sv-live-ts__seg-group">
-      <span>{isZh ? '密度预设' : 'Density'}</span>
-      <SegmentedControl options={densityOptions} bind:value={densityPreset} size="small" ariaLabel="Density preset" />
-    </div>
+    <div class="sv-live-ts__seg-group"><span>{isZh ? '基础圆角' : 'Base Radius'}</span><SegmentedControl options={radiusOptions} bind:value={radiusPx} size="small" ariaLabel="Base radius" /></div>
+    <div class="sv-live-ts__seg-group"><span>{isZh ? '基础间距步长' : 'Spacing Unit'}</span><SegmentedControl options={spacingOptions} bind:value={spacingUnitPx} size="small" ariaLabel="Spacing unit" /></div>
+    <div class="sv-live-ts__seg-group"><span>{isZh ? '阴影层级' : 'Shadow'}</span><SegmentedControl options={shadowOptions} bind:value={shadowPreset} size="small" ariaLabel="Shadow preset" /></div>
+    <div class="sv-live-ts__seg-group"><span>{isZh ? '基础字号' : 'Base Font'}</span><SegmentedControl options={fontSizeOptions} bind:value={fontSizePx} size="small" ariaLabel="Base font size" /></div>
+    <div class="sv-live-ts__seg-group"><span>{isZh ? '字体族' : 'Typography'}</span><SegmentedControl options={fontOptions} bind:value={fontFamilyPreset} size="small" ariaLabel="Font family" /></div>
+    <div class="sv-live-ts__seg-group"><span>{isZh ? '密度预设' : 'Density'}</span><SegmentedControl options={densityOptions} bind:value={densityPreset} size="small" ariaLabel="Density preset" /></div>
   </div>
 
   <div class="sv-live-ts__wcag">
     <span class="sv-live-ts__chip">{isZh ? '主色 Hex' : 'Primary'}: <code>{brandHex}</code></span>
-    <span class="sv-live-ts__chip">
-      #FFF / Primary: <strong>{whiteContrast}:1</strong> ({whiteContrast >= 4.5 ? 'AA' : whiteContrast >= 3 ? 'AA18' : 'Low'})
-    </span>
+    <span class="sv-live-ts__chip">#FFF / Primary: <strong>{whiteContrast}:1</strong> ({whiteContrast >= 4.5 ? 'AA' : whiteContrast >= 3 ? 'AA18' : 'Low'})</span>
     <span class="sv-live-ts__chip">Light Surface: <strong>{surfaceContrastLight}:1</strong></span>
     <span class="sv-live-ts__chip">Dark Surface: <strong>{surfaceContrastDark}:1</strong></span>
   </div>
@@ -273,27 +305,39 @@
           data-mode={mode}
           style:border-radius={`${radiusPx}px`}
           style:font-size={`${fontSizePx}px`}
+          style:font-family={FONT_STACKS[fontFamilyPreset]}
           style:padding={`${cardPaddingPx}px`}
+          style:box-shadow={SHADOW_PRESETS[shadowPreset].surface}
+          style:gap={`${spacingUnitPx * 2}px`}
         >
           <header class="sv-live-ts__surface-head">
             <Badge variant={mode === 'light' ? 'secondary' : 'outline'}>
               {mode === 'light' ? (isZh ? '浅色模式' : 'Light Mode') : (isZh ? '深色模式' : 'Dark Mode')}
             </Badge>
-            <Tag color="blue">{brandHex}</Tag>
+            <div class="sv-live-ts__tags">
+              <Tag color="green">success</Tag>
+              <Tag color="orange">warning</Tag>
+              <Tag color="red">danger</Tag>
+            </div>
           </header>
           <div class="sv-live-ts__row">
             <Button type="button" style={`border-radius:${buttonRadiusPx}px;`}>{isZh ? '主要按钮' : 'Primary'}</Button>
             <Button type="button" variant="outline" style={`border-radius:${buttonRadiusPx}px;`}>{isZh ? '次要按钮' : 'Outline'}</Button>
+            <Button type="button" variant="destructive" style={`border-radius:${buttonRadiusPx}px;`}>{isZh ? '危险' : 'Danger'}</Button>
             <Switch bind:checked={alertVisible} aria-label={isZh ? '切换提示卡片' : 'Toggle alert'} />
           </div>
           <Input placeholder={isZh ? '输入关键字过滤…' : 'Filter tokens…'} />
-          <div class="sv-live-ts__preview-row" style:min-height={`${tableRowHeightPx}px`} style:border-radius={`${radiusPx}px`}>
-            <span>--svadmin-table-row-height</span>
-            <code>{tableRowHeightPx}px</code>
-          </div>
+          <Slider bind:value={sliderSample} min={0} max={100} />
+          <Progress percent={sliderSample} showInfo />
+          <Card.Root title={isZh ? '排版与阴影卡片预览' : 'Typography & Elevation Preview'} size={densityPreset === 'compact' ? 'sm' : 'default'}>
+            <div class="sv-live-ts__preview-row" style:min-height={`${tableRowHeightPx}px`} style:border-radius={`${radiusPx}px`}>
+              <span>--svadmin-table-row-height · {fontFamilyPreset}</span>
+              <code>{tableRowHeightPx}px</code>
+            </div>
+          </Card.Root>
           {#if alertVisible}
             <Alert.Root variant="info">
-              <Alert.Title>{isZh ? '组件级令牌已同步' : 'Component tokens synced'}</Alert.Title>
+              <Alert.Title>{isZh ? '语义令牌、间距与阴影已实时同步' : 'Semantic, spacing & shadow tokens synced'}</Alert.Title>
             </Alert.Root>
           {/if}
         </section>
@@ -327,109 +371,30 @@
 </div>
 
 <style>
-  .sv-live-ts {
-    margin: 1.5rem 0;
-    padding: 1.25rem;
-    border: 1px solid var(--sl-color-hairline);
-    border-radius: 10px;
-    background: var(--sl-color-bg-nav, var(--sl-color-bg));
-  }
-  .sv-live-ts__header {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 1rem;
-  }
+  .sv-live-ts { margin: 1.5rem 0; padding: 1.25rem; border: 1px solid var(--sl-color-hairline); border-radius: 10px; background: var(--sl-color-bg-nav, var(--sl-color-bg)); }
+  .sv-live-ts__header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
   .sv-live-ts__header h4 { margin: 0 0 0.25rem; font-size: 1rem; }
   .sv-live-ts__header p { margin: 0; font-size: 0.85rem; color: var(--sl-color-gray-2); }
   .sv-live-ts__presets { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-  .sv-live-ts__swatch {
-    width: 1.5rem;
-    height: 1.5rem;
-    border-radius: 999px;
-    border: 2px solid var(--sl-color-hairline);
-    cursor: pointer;
-  }
-  .sv-live-ts__controls {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-    gap: 0.75rem 1rem;
-    margin-bottom: 0.875rem;
-  }
+  .sv-live-ts__swatch { width: 1.5rem; height: 1.5rem; border-radius: 999px; border: 2px solid var(--sl-color-hairline); cursor: pointer; }
+  .sv-live-ts__controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.75rem 1rem; margin-bottom: 0.875rem; }
   .sv-live-ts__slider { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.78rem; }
-  .sv-live-ts__segmented {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem 1.25rem;
-    margin-bottom: 1rem;
-  }
-  .sv-live-ts__seg-group {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
+  .sv-live-ts__semantic-colors { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin-bottom: 0.875rem; font-size: 0.78rem; }
+  .sv-live-ts__color-pick { display: inline-flex; align-items: center; gap: 0.4rem; font-family: ui-monospace, monospace; }
+  .sv-live-ts__segmented { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin-bottom: 1rem; }
+  .sv-live-ts__seg-group { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; }
   .sv-live-ts__wcag { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; font-size: 0.78rem; }
-  .sv-live-ts__chip {
-    padding: 0.2rem 0.55rem;
-    border-radius: 6px;
-    border: 1px solid var(--sl-color-hairline);
-  }
-  .sv-live-ts__previews {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 1rem;
-    margin-bottom: 1rem;
-  }
-  .sv-live-ts__surface {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: 1rem;
-    border-radius: 8px;
-    border: 1px solid var(--sl-color-hairline);
-    background: var(--background);
-    color: var(--foreground);
-  }
+  .sv-live-ts__chip { padding: 0.2rem 0.55rem; border-radius: 6px; border: 1px solid var(--sl-color-hairline); }
+  .sv-live-ts__previews { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+  .sv-live-ts__surface { display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem; border-radius: 8px; border: 1px solid var(--sl-color-hairline); background: var(--background); color: var(--foreground); }
   .sv-live-ts__surface[data-mode='dark'] { background: #17171A; color: #F5F5F7; }
-  .sv-live-ts__surface-head { display: flex; justify-content: space-between; align-items: center; }
+  .sv-live-ts__surface-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+  .sv-live-ts__tags { display: flex; gap: 0.35rem; flex-wrap: wrap; }
   .sv-live-ts__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-  .sv-live-ts__preview-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 0.65rem;
-    border: 1px solid var(--sl-color-hairline);
-    font-size: 0.78em;
-  }
-  .sv-live-ts__export-bar {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.5rem;
-  }
-  .sv-live-ts__code {
-    max-height: 220px;
-    overflow: auto;
-    padding: 0.75rem;
-    border-radius: 6px;
-    border: 1px solid var(--sl-color-hairline);
-    font-size: 0.78rem;
-  }
+  .sv-live-ts__preview-row { display: flex; align-items: center; justify-content: space-between; padding: 0 0.65rem; border: 1px solid var(--sl-color-hairline); font-size: 0.78em; }
+  .sv-live-ts__export-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+  .sv-live-ts__code { max-height: 220px; overflow: auto; padding: 0.75rem; border-radius: 6px; border: 1px solid var(--sl-color-hairline); font-size: 0.78rem; }
   .sv-live-ts__import { margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; }
-  .sv-live-ts__import textarea {
-    width: 100%;
-    padding: 0.5rem;
-    border-radius: 6px;
-    border: 1px solid var(--sl-color-hairline);
-    background: transparent;
-    color: inherit;
-    font-family: ui-monospace, monospace;
-    font-size: 0.78rem;
-  }
+  .sv-live-ts__import textarea { width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--sl-color-hairline); background: transparent; color: inherit; font-family: ui-monospace, monospace; font-size: 0.78rem; }
   .sv-live-ts__import-actions { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; }
 </style>

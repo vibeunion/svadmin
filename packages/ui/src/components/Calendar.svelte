@@ -4,7 +4,7 @@
   import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from '@lucide/svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../utils.js';
-  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
+  import { hasComponentConfig, isRtlDirection, useComponentConfig } from './component-config.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
   import { getDefaultWeekStartsOn } from './date-picker-utils.js';
 
@@ -55,7 +55,7 @@
     disabledDate,
     showTodayButton = true,
     headerType = 'button',
-    disabled = false,
+    disabled: disabledProp,
     class: className = '',
     dateCellRender,
     monthCellRender,
@@ -86,6 +86,7 @@
   const config = useComponentConfig();
   const i18n = useTranslation();
   const provided = hasComponentConfig();
+  const disabled = $derived(disabledProp ?? config.componentDisabled ?? false);
   // 显式 locale 仍优先。未传入时与 DatePicker 共用 ConfigProvider / i18n 解析。
   const activeLocale = $derived(resolveComponentLocale({
     explicit: locale,
@@ -108,6 +109,8 @@
     nextMonth: componentText(i18n, activeLocale, 'datePicker.nextMonth'),
     previousYear: componentText(i18n, activeLocale, 'datePicker.previousYear'),
     nextYear: componentText(i18n, activeLocale, 'datePicker.nextYear'),
+    yearSelectLabel: componentText(i18n, activeLocale, 'calendar.year', config.localeMessages),
+    monthSelectLabel: componentText(i18n, activeLocale, 'calendar.month', config.localeMessages),
     calendarDates: componentText(i18n, activeLocale, 'datePicker.calendarDates'),
     todayLabel: calendarLocalizedText('calendar.today', 'Today', '今天'),
     monthModeLabel: calendarLocalizedText('calendar.month', 'Month', '月'),
@@ -168,6 +171,7 @@
   }
 
   function move(delta: number): void {
+    if (disabled) return;
     if (mode === 'year') {
       moveYear(delta);
       return;
@@ -179,6 +183,7 @@
   }
 
   function moveYear(delta: number): void {
+    if (disabled) return;
     viewYear += delta;
     emitPanelChange();
   }
@@ -205,7 +210,16 @@
     const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
     const index = buttons.indexOf(event.target as HTMLButtonElement);
     if (index < 0) return;
-    const delta = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : event.key === 'ArrowUp' ? -7 : event.key === 'ArrowDown' ? 7 : 0;
+    const isRtl = isRtlDirection(event.currentTarget, config.direction);
+    const delta = event.key === 'ArrowLeft'
+      ? (isRtl ? 1 : -1)
+      : event.key === 'ArrowRight'
+        ? (isRtl ? -1 : 1)
+        : event.key === 'ArrowUp'
+          ? -7
+          : event.key === 'ArrowDown'
+            ? 7
+            : 0;
     if (delta !== 0) {
       event.preventDefault();
       buttons[Math.max(0, Math.min(index + delta, buttons.length - 1))]?.focus();
@@ -261,14 +275,15 @@
       })}
     {:else}
       <div class="svadmin-calendar__nav">
-        <button type="button" aria-label={copy.previousYear} onclick={() => moveYear(-1)}><ChevronsLeft size={12} /></button>
-        <button type="button" aria-label={copy.previousMonth} onclick={() => move(-1)}><ChevronLeft size={12} /></button>
+        <button type="button" {disabled} aria-label={copy.previousYear} onclick={() => moveYear(-1)}><ChevronsLeft size={12} class="rtl:rotate-180" /></button>
+        <button type="button" {disabled} aria-label={copy.previousMonth} onclick={() => move(-1)}><ChevronLeft size={12} class="rtl:rotate-180" /></button>
       </div>
       {#if headerType === 'select'}
         <div class="flex flex-1 items-center justify-center gap-1" data-calendar-header-select>
           <select
-            aria-label={copy.previousYear}
-            class="h-6 rounded border border-border bg-background px-1 text-xs"
+            aria-label={copy.yearSelectLabel}
+            {disabled}
+            class="h-6 rounded-[2px] border border-border bg-card px-1 text-xs disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)]"
             value={String(viewYear)}
             onchange={(e) => {
               viewYear = Number((e.currentTarget as HTMLSelectElement).value);
@@ -280,8 +295,9 @@
             {/each}
           </select>
           <select
-            aria-label={copy.previousMonth}
-            class="h-6 rounded border border-border bg-background px-1 text-xs"
+            aria-label={copy.monthSelectLabel}
+            {disabled}
+            class="h-6 rounded-[2px] border border-border bg-card px-1 text-xs disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)]"
             value={String(viewMonth)}
             onchange={(e) => {
               viewMonth = Number((e.currentTarget as HTMLSelectElement).value);
@@ -313,8 +329,8 @@
         </div>
       {/if}
       <div class="svadmin-calendar__nav">
-        <button type="button" aria-label={copy.nextMonth} onclick={() => move(1)}><ChevronRight size={12} /></button>
-        <button type="button" aria-label={copy.nextYear} onclick={() => moveYear(1)}><ChevronsRight size={12} /></button>
+        <button type="button" {disabled} aria-label={copy.nextMonth} onclick={() => move(1)}><ChevronRight size={12} class="rtl:rotate-180" /></button>
+        <button type="button" {disabled} aria-label={copy.nextYear} onclick={() => moveYear(1)}><ChevronsRight size={12} class="rtl:rotate-180" /></button>
       </div>
     {/if}
   </header>
@@ -410,13 +426,13 @@
   .svadmin-calendar:not(.svadmin-calendar--card) {
     width: 100%;
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: var(--border-radius-small, 2px);
     background: var(--card);
   }
   .svadmin-calendar--card {
     width: min(100%, 16.5625rem);
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: var(--border-radius-small, 2px);
     background: var(--card);
   }
   .svadmin-calendar__header {
@@ -448,8 +464,9 @@
     color: var(--muted-foreground);
     cursor: pointer;
   }
-  .svadmin-calendar__nav button:hover { background: var(--svadmin-fill-3, var(--border)); }
-  .svadmin-calendar__modes { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+  .svadmin-calendar__nav button:hover:not(:disabled) { background: var(--svadmin-fill-3, var(--border)); }
+  .svadmin-calendar__nav button:disabled { cursor: not-allowed; color: var(--svadmin-text-4); opacity: 1; }
+  .svadmin-calendar__modes { display: inline-flex; border: 1px solid var(--border); border-radius: var(--border-radius-small, 2px); overflow: hidden; }
   .svadmin-calendar__mode {
     border: 0;
     background: transparent;
@@ -471,7 +488,7 @@
     gap: 4px;
     min-height: 44px;
     border: 1px solid transparent;
-    border-radius: var(--radius-sm);
+    border-radius: var(--border-radius-small, 2px);
     background: transparent;
     color: var(--foreground);
     font-size: var(--svadmin-text-body);
@@ -614,7 +631,7 @@
     align-items: center;
     gap: var(--svadmin-space-1);
     padding: 1px 4px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--border-radius-small, 2px);
     background: var(--svadmin-fill-2, var(--muted));
     color: var(--foreground);
     font-size: var(--svadmin-text-caption);

@@ -28,13 +28,23 @@ export interface ExtractedPropInfo {
   readonly required: boolean;
   readonly bindable: boolean;
   readonly defaultValue: string;
+  readonly description: string;
 }
 
 export interface DocumentedComponentApi {
   readonly name: string;
   readonly packageName: string;
   readonly sourcePath: string;
+  readonly description: string;
   readonly props: readonly ExtractedPropInfo[];
+  readonly events: readonly ExtractedPropInfo[];
+  readonly snippets: readonly ExtractedPropInfo[];
+}
+
+interface MemberTypeMeta {
+  type: string;
+  optional: boolean;
+  description: string;
 }
 
 interface TypeDeclarationIndex {
@@ -42,6 +52,7 @@ interface TypeDeclarationIndex {
   readonly typeAliases: ReadonlyMap<string, ts.TypeAliasDeclaration>;
   readonly imports: ReadonlyMap<string, string>;
   readonly sourceFile: ts.SourceFile;
+  readonly rawSvelte: string;
 }
 
 const parsedFileCache = new Map<string, TypeDeclarationIndex>();
@@ -158,8 +169,7 @@ function resolveImportTarget(fromFile: string, specifier: string): string | null
   return null;
 }
 
-function extractScriptContent(fullPath: string): string {
-  const raw = readFileSync(fullPath, 'utf8');
+function extractScriptContent(raw: string, fullPath: string): string {
   if (!fullPath.endsWith('.svelte')) return raw;
   const blocks: string[] = [];
   for (const match of raw.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) {
@@ -172,7 +182,8 @@ function getTypeIndex(fullPath: string): TypeDeclarationIndex {
   const cached = parsedFileCache.get(fullPath);
   if (cached) return cached;
 
-  const content = existsSync(fullPath) ? extractScriptContent(fullPath) : '';
+  const rawSvelte = existsSync(fullPath) ? readFileSync(fullPath, 'utf8') : '';
+  const content = extractScriptContent(rawSvelte, fullPath);
   const sourceFile = ts.createSourceFile(fullPath, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   const interfaces = new Map<string, ts.InterfaceDeclaration>();
   const typeAliases = new Map<string, ts.TypeAliasDeclaration>();
@@ -188,27 +199,73 @@ function getTypeIndex(fullPath: string): TypeDeclarationIndex {
       if (!target || !stmt.importClause) continue;
       if (stmt.importClause.namedBindings && ts.isNamedImports(stmt.importClause.namedBindings)) {
         for (const spec of stmt.importClause.namedBindings.elements) {
-          imports.set(spec.name.text, target);
+          const importedName = spec.propertyName?.text ?? spec.name.text;
+          imports.set(spec.name.text, `${target}::${importedName}`);
         }
       }
     }
   }
 
-  const index: TypeDeclarationIndex = { interfaces, typeAliases, imports, sourceFile };
+  const index: TypeDeclarationIndex = { interfaces, typeAliases, imports, sourceFile, rawSvelte };
   parsedFileCache.set(fullPath, index);
   return index;
 }
 
 function escapeMarkdownCell(raw: string): string {
   const normalized = raw.replace(/\s+/g, ' ').trim();
-  const clipped = normalized.length > 110 ? `${normalized.slice(0, 107)}...` : normalized;
-  return clipped.replace(/\|/g, '\\|').replace(/`/g, "'");
+  return normalized.replace(/\|/g, '\\|').replace(/`/g, "'");
 }
 
 function cleanTypeText(typeNode: ts.TypeNode | undefined, sourceFile: ts.SourceFile): string {
   if (!typeNode) return 'unknown';
   const text = typeNode.getText(sourceFile).replace(/\s*\|\s*undefined\b/g, '').trim();
   return escapeMarkdownCell(text || 'unknown');
+}
+
+function cleanCommentText(raw: string): string {
+  const cleaned = raw
+    .replace(/^\/\*\*?/, '')
+    .replace(/\*\/$/, '')
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*\*\s?/, '').trim())
+    .filter((line) => line.length > 0 && !line.startsWith('@param') && !line.startsWith('@returns'))
+    .join(' ');
+  return escapeMarkdownCell(cleaned);
+}
+
+function extractLeadingJsDoc(node: ts.Node, sourceFile: ts.SourceFile): string {
+  const fullText = sourceFile.getFullText();
+  const ranges = ts.getLeadingCommentRanges(fullText, node.getFullStart());
+  if (!ranges || ranges.length === 0) return '';
+  for (let i = ranges.length - 1; i >= 0; i -= 1) {
+    const range = ranges[i];
+    if (!range) continue;
+    const raw = fullText.slice(range.pos, range.end);
+    if (raw.startsWith('/**')) {
+      return cleanCommentText(raw);
+    }
+  }
+  return '';
+}
+
+function extractComponentDescription(index: TypeDeclarationIndex): string {
+  const htmlMatch = index.rawSvelte.match(/<!--\s*@component\s+([\s\S]*?)-->/);
+  if (htmlMatch?.[1]) return escapeMarkdownCell(htmlMatch[1]);
+  const propsIface = index.interfaces.get('Props');
+  if (propsIface) {
+    const doc = extractLeadingJsDoc(propsIface, index.sourceFile);
+    if (doc) return doc;
+  }
+  const propsAlias = index.typeAliases.get('Props');
+  if (propsAlias) {
+    const doc = extractLeadingJsDoc(propsAlias, index.sourceFile);
+    if (doc) return doc;
+  }
+  for (const stmt of index.sourceFile.statements) {
+    const doc = extractLeadingJsDoc(stmt, index.sourceFile);
+    if (doc) return doc;
+  }
+  return '';
 }
 
 function readBindableDefault(initializer: ts.Expression, sourceFile: ts.SourceFile): { bindable: boolean; defaultValue: string } {
@@ -229,21 +286,45 @@ function readBindableDefault(initializer: ts.Expression, sourceFile: ts.SourceFi
   };
 }
 
+function extractStringLiteralKeys(
+  typeNode: ts.TypeNode,
+  ownerFile: string,
+  index: TypeDeclarationIndex,
+  out = new Set<string>(),
+): Set<string> {
+  if (ts.isLiteralTypeNode(typeNode) && ts.isStringLiteral(typeNode.literal)) {
+    out.add(typeNode.literal.text);
+  } else if (ts.isUnionTypeNode(typeNode)) {
+    for (const branch of typeNode.types) extractStringLiteralKeys(branch, ownerFile, index, out);
+  } else if (ts.isParenthesizedTypeNode(typeNode)) {
+    extractStringLiteralKeys(typeNode.type, ownerFile, index, out);
+  } else if (ts.isTypeReferenceNode(typeNode) && ts.isIdentifier(typeNode.typeName)) {
+    const alias = index.typeAliases.get(typeNode.typeName.text);
+    if (alias) extractStringLiteralKeys(alias.type, ownerFile, index, out);
+  } else if (ts.isTypeOperatorNode(typeNode) && typeNode.operator === ts.SyntaxKind.KeyOfKeyword) {
+    const members = new Map<string, MemberTypeMeta>();
+    collectMembersFromTypeNode(typeNode.type, ownerFile, index, members, new Set<string>());
+    for (const key of members.keys()) out.add(key);
+  }
+  return out;
+}
+
 function collectMembersFromTypeNode(
   typeNode: ts.TypeNode,
   ownerFile: string,
   index: TypeDeclarationIndex,
-  out: Map<string, { type: string; optional: boolean }>,
+  out: Map<string, MemberTypeMeta>,
   visited: Set<string>,
 ): void {
   if (ts.isTypeLiteralNode(typeNode)) {
     for (const member of typeNode.members) {
       if (ts.isPropertySignature(member) && member.name) {
         const name = member.name.getText(index.sourceFile).replace(/^['"]|['"]$/g, '');
-        if (!name || name === 'children' || name === 'ref') continue;
+        if (!name || name === 'ref') continue;
         out.set(name, {
           type: cleanTypeText(member.type, index.sourceFile),
           optional: Boolean(member.questionToken),
+          description: extractLeadingJsDoc(member, index.sourceFile),
         });
       }
     }
@@ -268,12 +349,31 @@ function collectMembersFromTypeNode(
       collectMembersFromTypeNode(typeNode.typeArguments[0], ownerFile, index, out, visited);
       return;
     }
-    if (typeName.startsWith('HTML') || typeName === 'Omit' || typeName === 'Pick' || typeName === 'Partial') {
-      if (typeName === 'Omit' && typeNode.typeArguments?.[0]) {
-        collectMembersFromTypeNode(typeNode.typeArguments[0], ownerFile, index, out, visited);
+    if (typeName === 'Partial' || typeName === 'Required') {
+      const targetArg = typeNode.typeArguments?.[0];
+      if (!targetArg) return;
+      const temp = new Map<string, MemberTypeMeta>();
+      collectMembersFromTypeNode(targetArg, ownerFile, index, temp, visited);
+      for (const [k, meta] of temp.entries()) {
+        out.set(k, { ...meta, optional: typeName === 'Partial' });
       }
       return;
     }
+    if ((typeName === 'Pick' || typeName === 'Omit') && typeNode.typeArguments?.[0]) {
+      const temp = new Map<string, MemberTypeMeta>();
+      collectMembersFromTypeNode(typeNode.typeArguments[0], ownerFile, index, temp, visited);
+      const keysNode = typeNode.typeArguments[1];
+      const keys = keysNode ? extractStringLiteralKeys(keysNode, ownerFile, index) : new Set<string>();
+      for (const [k, meta] of temp.entries()) {
+        if (typeName === 'Pick') {
+          if (keys.size === 0 || keys.has(k)) out.set(k, meta);
+        } else if (!keys.has(k)) {
+          out.set(k, meta);
+        }
+      }
+      return;
+    }
+    if (typeName.startsWith('HTML')) return;
 
     const visitKey = `${ownerFile}::${typeName}`;
     if (visited.has(visitKey)) return;
@@ -284,24 +384,22 @@ function collectMembersFromTypeNode(
       if (localInterface.heritageClauses) {
         for (const clause of localInterface.heritageClauses) {
           for (const baseType of clause.types) {
-            if (ts.isIdentifier(baseType.expression)) {
-              const baseName = baseType.expression.text;
-              const importedFile = index.imports.get(baseName);
-              const targetFile = importedFile ?? ownerFile;
-              const targetIndex = getTypeIndex(targetFile);
-              const fakeRef = ts.factory.createTypeReferenceNode(baseName);
-              collectMembersFromTypeNode(fakeRef, targetFile, targetIndex, out, visited);
-            }
+            const typeRef = ts.factory.createTypeReferenceNode(
+              ts.isIdentifier(baseType.expression) ? baseType.expression : ts.factory.createIdentifier(baseType.expression.getText(index.sourceFile)),
+              baseType.typeArguments,
+            );
+            collectMembersFromTypeNode(typeRef, ownerFile, index, out, visited);
           }
         }
       }
       for (const member of localInterface.members) {
         if (ts.isPropertySignature(member) && member.name) {
           const name = member.name.getText(index.sourceFile).replace(/^['"]|['"]$/g, '');
-          if (!name) continue;
+          if (!name || name === 'ref') continue;
           out.set(name, {
             type: cleanTypeText(member.type, index.sourceFile),
             optional: Boolean(member.questionToken),
+            description: extractLeadingJsDoc(member, index.sourceFile),
           });
         }
       }
@@ -314,25 +412,45 @@ function collectMembersFromTypeNode(
       return;
     }
 
-    const importedTarget = index.imports.get(typeName);
-    if (importedTarget) {
-      const targetIndex = getTypeIndex(importedTarget);
-      collectMembersFromTypeNode(typeNode, importedTarget, targetIndex, out, visited);
+    const importedSpec = index.imports.get(typeName);
+    if (importedSpec) {
+      const [importedTarget, importedName] = importedSpec.split('::');
+      if (importedTarget && importedName) {
+        const targetIndex = getTypeIndex(importedTarget);
+        const targetRef = ts.factory.createTypeReferenceNode(importedName, typeNode.typeArguments);
+        collectMembersFromTypeNode(targetRef, importedTarget, targetIndex, out, visited);
+      }
     }
   }
 }
 
-export function extractPropsFromSvelteFile(svelteAbsPath: string): ExtractedPropInfo[] {
-  if (!existsSync(svelteAbsPath)) return [];
+function isSnippetEntry(name: string, typeText: string): boolean {
+  if (name === 'children') return true;
+  const trimmed = typeText.trim();
+  return /^(?:\(?Snippet(?:<.*>)?(?:\s*\|\s*(?:null|false))?\)?)$/.test(trimmed);
+}
+
+function isEventCallbackEntry(name: string, typeText: string): boolean {
+  if (!/^on[A-Za-z]|^after[A-Z]/.test(name)) return false;
+  return typeText.includes('=>');
+}
+
+export function extractComponentApiFromSvelteFile(svelteAbsPath: string): {
+  description: string;
+  props: ExtractedPropInfo[];
+  events: ExtractedPropInfo[];
+  snippets: ExtractedPropInfo[];
+} {
+  if (!existsSync(svelteAbsPath)) return { description: '', props: [], events: [], snippets: [] };
   const index = getTypeIndex(svelteAbsPath);
   const defaults = new Map<string, { bindable: boolean; defaultValue: string }>();
-  const declaredTypes = new Map<string, { type: string; optional: boolean }>();
+  const declaredTypes = new Map<string, MemberTypeMeta>();
 
   const visit = (node: ts.Node): void => {
     if (
       ts.isVariableDeclaration(node) &&
       node.initializer &&
-      node.initializer.getText(index.sourceFile).includes('$props(')
+      node.initializer.getText(index.sourceFile).includes('$props')
     ) {
       if (ts.isObjectBindingPattern(node.name)) {
         for (const elem of node.name.elements) {
@@ -348,14 +466,11 @@ export function extractPropsFromSvelteFile(svelteAbsPath: string): ExtractedProp
           }
         }
       }
-      if (node.type) {
-        collectMembersFromTypeNode(
-          node.type,
-          svelteAbsPath,
-          index,
-          declaredTypes,
-          new Set<string>(),
-        );
+      const typeNode =
+        node.type ??
+        (ts.isCallExpression(node.initializer) ? node.initializer.typeArguments?.[0] : undefined);
+      if (typeNode) {
+        collectMembersFromTypeNode(typeNode, svelteAbsPath, index, declaredTypes, new Set<string>());
       }
     }
     ts.forEachChild(node, visit);
@@ -364,21 +479,39 @@ export function extractPropsFromSvelteFile(svelteAbsPath: string): ExtractedProp
   visit(index.sourceFile);
 
   const allNames = new Set<string>([...declaredTypes.keys(), ...defaults.keys()]);
-  const result: ExtractedPropInfo[] = [];
+  const props: ExtractedPropInfo[] = [];
+  const events: ExtractedPropInfo[] = [];
+  const snippets: ExtractedPropInfo[] = [];
+
   for (const name of allNames) {
     const typeMeta = declaredTypes.get(name);
     const defaultMeta = defaults.get(name);
     const hasDefault = Boolean(defaultMeta && defaultMeta.defaultValue.length > 0);
     const optional = typeMeta ? typeMeta.optional : true;
-    result.push({
+    const type = typeMeta?.type ?? 'unknown';
+    const info: ExtractedPropInfo = {
       name,
-      type: typeMeta?.type ?? 'unknown',
+      type,
       required: !optional && !hasDefault && !(defaultMeta?.bindable ?? false),
       bindable: defaultMeta?.bindable ?? false,
       defaultValue: defaultMeta?.defaultValue ?? '',
-    });
+      description: typeMeta?.description ?? '',
+    };
+    if (isSnippetEntry(name, type)) snippets.push(info);
+    else if (isEventCallbackEntry(name, type)) events.push(info);
+    else props.push(info);
   }
-  return result;
+
+  return {
+    description: extractComponentDescription(index),
+    props,
+    events,
+    snippets,
+  };
+}
+
+export function extractPropsFromSvelteFile(svelteAbsPath: string): ExtractedPropInfo[] {
+  return extractComponentApiFromSvelteFile(svelteAbsPath).props;
 }
 
 function collectSvelteComponentExports(
@@ -420,17 +553,23 @@ export function collectDocumentedComponentApis(): DocumentedComponentApi[] {
   collectSvelteComponentExports('packages/ui/src/index.ts', '@svadmin/ui', exportedMap);
   collectSvelteComponentExports('packages/ui/src/primitives/index.ts', '@svadmin/ui/primitives', exportedMap);
   collectSvelteComponentExports('packages/ui/src/pro/index.ts', '@svadmin/ui/pro', exportedMap);
+  collectSvelteComponentExports('packages/ui-enterprise/src/index.ts', '@svadmin/ui-enterprise', exportedMap);
   collectSvelteComponentExports('packages/charts/src/index.ts', '@svadmin/charts', exportedMap);
 
   const apis: DocumentedComponentApi[] = [];
   for (const [name, info] of [...exportedMap.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-    const props = extractPropsFromSvelteFile(info.absPath);
-    if (props.length === 0) continue;
+    const extracted = extractComponentApiFromSvelteFile(info.absPath);
+    if (extracted.props.length === 0 && extracted.events.length === 0 && extracted.snippets.length === 0) {
+      continue;
+    }
     apis.push({
       name,
       packageName: info.packageName,
       sourcePath: relative(REPO_ROOT, info.absPath).replace(/\\/g, '/'),
-      props,
+      description: extracted.description,
+      props: extracted.props,
+      events: extracted.events,
+      snippets: extracted.snippets,
     });
   }
   return apis;
@@ -445,33 +584,71 @@ function renderPropsApiSummarySection(locale: 'en' | 'zh-CN'): string[] {
       : `## Props API Summary (Auto-Parsed from TypeScript \`$props()\`, ${apis.length} Components)`,
     '',
     isZh
-      ? '以下表格由 `scripts/component-docs.ts` 通过 TypeScript AST 自动解析各组件 `<script lang="ts">` 中的 `interface Props` / 导出 Props 类型与 `$props()` 默认值生成。'
-      : 'Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspection of `interface Props`, exported prop types, and `$props()` defaults.',
+      ? '以下表格由 `scripts/component-docs.ts` 通过 TypeScript AST 自动解析各组件 `<script lang="ts">` 中的 `interface Props`、JSDoc 注释、工具类型展开（`Pick`/`Partial`/`Omit`）、事件回调与 Snippets 生成。'
+      : 'Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspection of `interface Props`, JSDoc comments, utility type expansion (`Pick`/`Partial`/`Omit`), events/callbacks, and Svelte 5 snippets.',
     '',
   ];
 
   for (const api of apis) {
     lines.push(`### ${api.name}`);
     lines.push('');
+    if (api.description) {
+      lines.push(api.description);
+      lines.push('');
+    }
     lines.push(
       isZh
         ? `- 包入口：\`${api.packageName}\` · 源码：\`${api.sourcePath}\``
         : `- Package: \`${api.packageName}\` · Source: \`${api.sourcePath}\``,
     );
     lines.push('');
-    lines.push(
-      isZh
-        ? '| 属性 | TypeScript 类型 | 必填 | 双向绑定 | 默认值 |'
-        : '| Prop | Type | Required | Bindable | Default |',
-    );
-    lines.push('| --- | --- | --- | --- | --- |');
-    for (const prop of api.props) {
-      const req = prop.required ? (isZh ? '是' : 'yes') : '';
-      const bind = prop.bindable ? '$bindable' : '';
-      const def = prop.defaultValue ? `\`${prop.defaultValue}\`` : '';
-      lines.push(`| \`${prop.name}\` | \`${prop.type}\` | ${req} | ${bind} | ${def} |`);
+    if (api.props.length > 0) {
+      lines.push(isZh ? '#### 属性（Props）' : '#### Props');
+      lines.push('');
+      lines.push(
+        isZh
+          ? '| 属性 | TypeScript 类型 | 必填 | 双向绑定 | 默认值 | 说明 |'
+          : '| Prop | Type | Required | Bindable | Default | Description |',
+      );
+      lines.push('| --- | --- | --- | --- | --- | --- |');
+      for (const prop of api.props) {
+        const req = prop.required ? (isZh ? '是' : 'yes') : '';
+        const bind = prop.bindable ? '$bindable' : '';
+        const def = prop.defaultValue ? `\`${prop.defaultValue}\`` : '';
+        lines.push(`| \`${prop.name}\` | \`${prop.type}\` | ${req} | ${bind} | ${def} | ${prop.description} |`);
+      }
+      lines.push('');
     }
-    lines.push('');
+    if (api.events.length > 0) {
+      lines.push(isZh ? '#### 事件与回调（Events & Callbacks）' : '#### Events & Callbacks');
+      lines.push('');
+      lines.push(
+        isZh
+          ? '| 事件/回调 | 签名 | 必填 | 说明 |'
+          : '| Event / Callback | Signature | Required | Description |',
+      );
+      lines.push('| --- | --- | --- | --- |');
+      for (const evt of api.events) {
+        const req = evt.required ? (isZh ? '是' : 'yes') : '';
+        lines.push(`| \`${evt.name}\` | \`${evt.type}\` | ${req} | ${evt.description} |`);
+      }
+      lines.push('');
+    }
+    if (api.snippets.length > 0) {
+      lines.push(isZh ? '#### 插槽（Snippets）' : '#### Snippets');
+      lines.push('');
+      lines.push(
+        isZh
+          ? '| 插槽 | 类型签名 | 必填 | 说明 |'
+          : '| Snippet | Type | Required | Description |',
+      );
+      lines.push('| --- | --- | --- | --- |');
+      for (const snip of api.snippets) {
+        const req = snip.required ? (isZh ? '是' : 'yes') : '';
+        lines.push(`| \`${snip.name}\` | \`${snip.type}\` | ${req} | ${snip.description} |`);
+      }
+      lines.push('');
+    }
   }
 
   return lines;
@@ -510,8 +687,8 @@ export function generateStarlightCatalog(locale: 'en' | 'zh-CN'): string {
   const isZh = locale === 'zh-CN';
   const title = isZh ? '组件 API 全量索引' : 'Component API Catalog';
   const desc = isZh
-    ? '从 component-registry、design-contract 与 TypeScript $props() 自动生成的标准组件 Props、状态矩阵与 Svelte 5 用法示例。'
-    : 'Auto-generated Props reference, TypeScript $props() API tables, state matrix, and Svelte 5 snippets.';
+    ? '从 component-registry、design-contract 与 TypeScript $props() 自动生成的标准组件 Props、事件回调、Snippets、状态矩阵与 Svelte 5 用法示例。'
+    : 'Auto-generated Props reference, TypeScript $props() API tables, events, snippets, state matrix, and Svelte 5 snippets.';
   let body = generateComponentDocs()
     .replace(COMPONENT_DOCS_START, '')
     .replace(COMPONENT_DOCS_END, '')

@@ -1,7 +1,7 @@
 // Router Provider — abstracts routing strategy (hash, history, SvelteKit, etc.)
 import { definedOptions } from './defined-options';
 
-export type RouterNavigationResult=false|ReturnType<() => void>;
+export type RouterNavigationResult=boolean|ReturnType<() => void>;
 
 export interface RouterProvider {
   /** Navigate to a path */

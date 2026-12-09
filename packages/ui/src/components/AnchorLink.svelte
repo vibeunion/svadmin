@@ -57,14 +57,18 @@
   data-active={isActive ? 'true' : undefined}
   style:padding-inline-start={`${Math.max(0, resolvedLevel - 1) * 0.75}rem`}
 >
-  <button
-    type="button"
+  <a
+    href={`#${linkId}`}
+    class="svadmin-anchor__link"
     class:is-active={isActive}
     aria-current={isActive ? 'location' : undefined}
-    onclick={() => anchorCtx?.jump(linkId)}
+    onclick={(e) => {
+      e.preventDefault();
+      anchorCtx?.jump(linkId);
+    }}
   >
     {linkLabel}
-  </button>
+  </a>
   {#if children}
     <ul class="svadmin-anchor__sublist">
       {@render children()}
@@ -73,7 +77,7 @@
 </li>
 
 <style>
-  button.is-active {
+  a.svadmin-anchor__link.is-active {
     border-inline-start-color: var(--primary);
     color: var(--primary);
     font-weight: 600;

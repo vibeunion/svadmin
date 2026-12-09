@@ -1,11 +1,11 @@
 <script lang="ts">
   import { untrack, onDestroy } from 'svelte';
   import { Pipette, Plus, Trash2 } from '@lucide/svelte';
-  import { useTranslation } from '@svadmin/core/i18n';
+  import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
   import * as Popover from './ui/popover/index.js';
   import { Button } from './ui/button/index.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
-  import { hasComponentConfig, useComponentConfig, type ControlVariant } from './ConfigProvider.svelte';
+  import { hasComponentConfig, isRtlDirection, useComponentConfig, type ControlVariant } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { cn } from '../utils.js';
   import {
@@ -105,7 +105,17 @@
     configLocale: provided ? config.locale : undefined,
     i18nLocale: i18n.locale,
   }));
-  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? false);
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
+  function cpText(key: string, en: string, zh: string): string {
+    const overridden = config.localeMessages?.[key];
+    if (overridden !== undefined) return overridden;
+    const target = activeLocale.trim().toLowerCase();
+    const current = i18n.locale?.trim().toLowerCase();
+    const direct = !target || !current || target === current;
+    const translated = direct ? i18n.t(key) : translateForLocale(activeLocale, key);
+    if (translated && translated !== key) return translated;
+    return target.startsWith('zh') ? zh : en;
+  }
   const size = $derived.by<ColorPickerSize>(() => {
     const explicit = sizeProp ?? formCtx?.size();
     if (explicit) return explicit;
@@ -143,7 +153,9 @@
     }
     return initial;
   }));
+  let rootEl = $state<HTMLDivElement | null>(null);
   let svSurface = $state<HTMLDivElement | null>(null);
+  const isRtl = $derived(isRtlDirection(svSurface ?? rootEl, config.direction));
 
   $effect(() => {
     if (mode === 'gradient') {
@@ -295,7 +307,8 @@
     const rect = svSurface.getBoundingClientRect();
     const width = rect.width > 0 ? rect.width : 100;
     const height = rect.height > 0 ? rect.height : 100;
-    const s = Math.max(0, Math.min(100, Math.round(((clientX - rect.left) / width) * 100)));
+    const sRaw = Math.max(0, Math.min(100, Math.round(((clientX - rect.left) / width) * 100)));
+    const s = isRtlDirection(svSurface, config.direction) ? 100 - sRaw : sRaw;
     const v = Math.max(0, Math.min(100, Math.round((1 - (clientY - rect.top) / height) * 100)));
     commitHsva({ ...hsva, s, v }, format, { recordRecent: false, complete: false });
   }
@@ -431,7 +444,7 @@
     {/if}
   </div>
 {:else}
-  <div class={cn('svadmin-color-picker-root inline-flex items-center gap-2', className)} data-svadmin-component="ColorPicker">
+  <div bind:this={rootEl} class={cn('svadmin-color-picker-root inline-flex items-center gap-2', className)} data-svadmin-component="ColorPicker">
     {#if name}
       <input type="hidden" {name} {value} {disabled} />
     {/if}
@@ -466,9 +479,9 @@
           </button>
         {/snippet}
       </Popover.Trigger>
-      <Popover.Content class="svadmin-color-panel w-64 p-3" align="start">
+      <Popover.Content class="svadmin-color-panel w-64 p-3" align="start" dir={isRtl ? 'rtl' : 'ltr'}>
         {#if allowModeSwitch}
-          <div class="mb-2 flex items-center gap-1" role="group" aria-label="Color mode">
+          <div class="mb-2 flex items-center gap-1" role="group" aria-label={cpText('colorPicker.colorMode', 'Color mode', '颜色模式')}>
             {#each ['single', 'gradient'] as const as m (m)}
               <Button
                 type="button"
@@ -500,7 +513,7 @@
                 max="360"
                 value={gradient.angle}
                 data-svadmin-gradient-angle
-                aria-label="Gradient angle"
+                aria-label={cpText('colorPicker.gradientAngle', 'Gradient angle', '渐变角度')}
                 class="flex-1"
                 oninput={(e: Event) => commitGradient({ ...gradient, angle: Number((e.currentTarget as HTMLInputElement).value) }, { complete: false })}
                 onchange={(e: Event) => commitGradient({ ...gradient, angle: Number((e.currentTarget as HTMLInputElement).value) }, { complete: true })}
@@ -522,36 +535,16 @@
                   <span>{stop.percent}%</span>
                 </button>
               {/each}
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                data-svadmin-gradient-add-stop
-                aria-label="Add gradient stop"
-                onclick={addGradientStop}
-              >
-                <Plus class="h-3 w-3" />
-              </Button>
+              <Button type="button" variant="outline" size="xs" data-svadmin-gradient-add-stop aria-label={cpText('colorPicker.addStop', 'Add gradient stop', '添加色标')} onclick={addGradientStop}><Plus class="h-3 w-3" /></Button>
               {#if gradient.stops.length > 2}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  data-svadmin-gradient-remove-stop
-                  aria-label="Remove gradient stop"
-                  onclick={() => removeGradientStop(activeStopIndex)}
-                >
-                  <Trash2 class="h-3 w-3" />
-                </Button>
+                <Button type="button" variant="ghost" size="xs" data-svadmin-gradient-remove-stop aria-label={cpText('colorPicker.removeStop', 'Remove gradient stop', '删除色标')} onclick={() => removeGradientStop(activeStopIndex)}><Trash2 class="h-3 w-3" /></Button>
               {/if}
               {#if gradient.stops.length > 0}
                 <input
-                  type="number"
-                  min="0"
-                  max="100"
+                  type="number" min="0" max="100"
                   value={gradient.stops[activeStopIndex]?.percent ?? 0}
                   data-svadmin-gradient-stop-percent
-                  aria-label="Stop position percent"
+                  aria-label={cpText('colorPicker.stopPercent', 'Stop position percent', '色标位置百分比')}
                   class="svadmin-input h-6 w-14 text-xs"
                   onchange={(e: Event) => {
                     const nextPct = Math.max(0, Math.min(100, Number((e.currentTarget as HTMLInputElement).value)));
@@ -571,7 +564,7 @@
             data-svadmin-color-sv
             role="slider"
             tabindex="0"
-            aria-label="Saturation and brightness"
+            aria-label={cpText('colorPicker.saturationAndBrightness', 'Saturation and brightness', '饱和度与明度')}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(hsva.s)}
@@ -583,10 +576,13 @@
           onkeydown={(e) => {
             if (disabled) return;
             const delta = e.shiftKey ? 1 : 5;
-            if (e.key === 'ArrowRight') {
+            const rtl = isRtlDirection(svSurface, config.direction);
+            const incKey = rtl ? 'ArrowLeft' : 'ArrowRight';
+            const decKey = rtl ? 'ArrowRight' : 'ArrowLeft';
+            if (e.key === incKey) {
               e.preventDefault();
               commitHsva({ ...hsva, s: Math.min(100, hsva.s + delta) });
-            } else if (e.key === 'ArrowLeft') {
+            } else if (e.key === decKey) {
               e.preventDefault();
               commitHsva({ ...hsva, s: Math.max(0, hsva.s - delta) });
             } else if (e.key === 'ArrowUp') {
@@ -601,14 +597,14 @@
           <div class="svadmin-color-panel__sv-white absolute inset-0"></div>
           <div class="svadmin-color-panel__sv-black absolute inset-0"></div>
           <span
-            class="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow"
-            style={`left: ${hsva.s}%; top: ${100 - hsva.v}%;`}
+            class="pointer-events-none absolute h-3 w-3 -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow"
+            style={`inset-inline-start: ${hsva.s}%; top: ${100 - hsva.v}%;`}
           ></span>
         </div>
 
         <div class="mt-3 space-y-2">
           <label class="block">
-            <span class="sr-only">Hue</span>
+            <span class="sr-only">{cpText('colorPicker.hue', 'Hue', '色相')}</span>
             <input
               type="range"
               min="0"
@@ -622,7 +618,7 @@
           </label>
           {#if effectiveShowAlpha}
             <label class="block">
-              <span class="sr-only">Alpha</span>
+              <span class="sr-only">{cpText('colorPicker.alpha', 'Alpha', '透明度')}</span>
               <input
                 type="range"
                 min="0"
@@ -637,7 +633,7 @@
             </label>
           {/if}
 
-          <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Color format">
+          <div class="flex flex-wrap items-center gap-1" role="group" aria-label={cpText('colorPicker.colorFormat', 'Color format', '颜色格式')}>
             {#each ['hex', 'rgb', 'hsb', 'hsl', 'hsv'] as const as fmt (fmt)}
               <Button
                 type="button"
@@ -657,15 +653,10 @@
           <div class="flex items-center gap-1.5">
             {#if eyeDropperSupported}
               <Button
-                type="button"
-                variant="outline"
-                size="icon-sm"
-                data-svadmin-color-eyedropper
-                aria-label="Pick color from screen"
+                type="button" variant="outline" size="icon-sm" data-svadmin-color-eyedropper
+                aria-label={cpText('colorPicker.eyedropper', 'Pick color from screen', '屏幕取色')}
                 onclick={() => void pickWithEyeDropper()}
-              >
-                <Pipette class="h-3.5 w-3.5" />
-              </Button>
+              ><Pipette class="h-3.5 w-3.5" /></Button>
             {/if}
             <input
               type="text"
@@ -735,59 +726,21 @@
   .svadmin-color-picker {
     display: block;
     inline-size: 40px;
-    block-size: 32px;
+    block-size: var(--svadmin-control-h, 32px);
     padding: 2px;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm, 6px);
     background: var(--background);
     cursor: pointer;
   }
-
-  .svadmin-color-picker[data-size='mini'] {
-    inline-size: 28px;
-    block-size: 22px;
-  }
-
-  .svadmin-color-picker[data-size='small'] {
-    inline-size: 32px;
-    block-size: 26px;
-  }
-
-  .svadmin-color-picker[data-size='large'] {
-    inline-size: 48px;
-    block-size: 38px;
-  }
-
-  .svadmin-color-picker[data-variant='filled'] {
-    background: var(--svadmin-fill-2, var(--muted));
-    border-color: transparent;
-  }
-
-  .svadmin-color-picker[data-variant='borderless'] {
-    background: transparent;
-    border-color: transparent;
-  }
-
-  .svadmin-color-picker[data-variant='underlined'] {
-    border-radius: 0;
-    border-inline: none;
-    border-top: none;
-  }
-
-  .svadmin-color-picker[data-invalid='true'] {
-    border-color: var(--destructive);
-  }
-
-  .svadmin-color-picker:focus-visible {
-    outline: var(--svadmin-focus-width) solid var(--ring);
-    outline-offset: var(--svadmin-focus-offset);
-  }
-
-  .svadmin-color-picker:disabled {
-    cursor: not-allowed;
-    opacity: 1;
-    border-color: transparent;
-    background: var(--svadmin-fill-2, var(--muted));
-    color: var(--svadmin-text-4);
-  }
+  .svadmin-color-picker[data-size='mini'] { inline-size: 28px; block-size: var(--svadmin-control-h-mini, 24px); }
+  .svadmin-color-picker[data-size='small'] { inline-size: 32px; block-size: var(--svadmin-control-h-sm, 28px); }
+  .svadmin-color-picker[data-size='large'] { inline-size: 48px; block-size: var(--svadmin-control-h-lg, 36px); }
+  .svadmin-color-picker[data-variant='filled'] { background: var(--svadmin-fill-2, var(--muted)); border-color: transparent; }
+  .svadmin-color-picker[data-variant='borderless'] { background: transparent; border-color: transparent; }
+  .svadmin-color-picker[data-variant='underlined'] { border-radius: 0; border-inline: none; border-top: none; }
+  .svadmin-color-picker[data-invalid='true'] { border-color: var(--destructive); }
+  .svadmin-color-picker:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
+  .svadmin-color-picker:disabled { cursor: not-allowed; opacity: 1; border-color: transparent; background: var(--svadmin-fill-2, var(--muted)); color: var(--svadmin-text-4); }
+  :global([dir='rtl']) .svadmin-color-panel__sv-white { background: linear-gradient(to left, var(--color-white, white), transparent); }
 </style>

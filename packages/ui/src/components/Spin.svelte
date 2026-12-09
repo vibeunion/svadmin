@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import PopupPortal from "./ui/popup-portal.svelte";
+  import { resolveSizeToken, useComponentConfig } from "./component-config.js";
   import { cn } from "../utils.js";
 
   type SpinSize = "mini" | "small" | "default" | "large" | number;
@@ -26,7 +27,7 @@
     fullscreen = false,
     percent,
     tip = "",
-    size = "default",
+    size: sizeProp,
     dot = false,
     icon,
     element,
@@ -35,6 +36,8 @@
     children,
   }: Props = $props();
 
+  const config = useComponentConfig();
+  const size = $derived<SpinSize>(sizeProp ?? resolveSizeToken(undefined, config));
   const resolvedIcon = $derived(element ?? icon);
 
   const isSpinning = $derived(spinning !== undefined ? spinning : loading);
@@ -174,8 +177,8 @@
 {#if fullscreen && visibleLoading}
   <PopupPortal>
     <div
-      class={cn("svadmin-spin svadmin-spin--fullscreen fixed inset-0 z-50 flex flex-col items-center justify-center gap-2 backdrop-blur-[1px]", className)}
-      style="background-color: var(--color-spin-layer-bg, var(--background));"
+      class={cn("svadmin-spin svadmin-spin--fullscreen fixed inset-0 flex flex-col items-center justify-center gap-2 backdrop-blur-[1px]", className)}
+      style="background-color: var(--color-spin-layer-bg, var(--background)); z-index: calc(var(--svadmin-z-index-popup, 1050) + 50);"
       data-fullscreen="true"
       data-percent={percent}
       role="status"
@@ -274,5 +277,16 @@
   @keyframes svadmin-spin-dot-pulse {
     0% { opacity: 0.3; transform: scale(0.75); }
     100% { opacity: 1; transform: scale(1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .svadmin-spin__icon,
+    .svadmin-spin__dots,
+    .svadmin-spin__dot-item {
+      animation: none;
+    }
+    .svadmin-spin__ring-indicator,
+    .svadmin-spin-children {
+      transition: none;
+    }
   }
 </style>

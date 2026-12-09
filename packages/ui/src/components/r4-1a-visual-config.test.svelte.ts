@@ -11,12 +11,24 @@ import ConfigProvider, {
   type ResolvedComponentConfig,
 } from './ConfigProvider.svelte';
 import Form from './Form.svelte';
+import LayoutSider from './LayoutSider.svelte';
+import Result from './Result.svelte';
+import Rate from './Rate.svelte';
 import Steps from './Steps.svelte';
+import Tour from './Tour.svelte';
+import FloatButton from './FloatButton.svelte';
+import FloatButtonGroup from './FloatButtonGroup.svelte';
+import TypographyText from './TypographyText.svelte';
 import Countdown from './Countdown.svelte';
 import Statistic from './Statistic.svelte';
 import Tag from './Tag.svelte';
+import { Alert } from './ui/alert/index.js';
 import { Badge } from './ui/badge/index.js';
+import { Button } from './ui/button/index.js';
+import { Card } from './ui/card/index.js';
 import * as Dialog from './ui/dialog/index.js';
+import { Input } from './ui/input/index.js';
+import { Progress } from './ui/progress/index.js';
 import Sheet from './ui/sheet/sheet.svelte';
 import * as Tabs from './ui/tabs/index.js';
 import * as Tooltip from './ui/tooltip/index.js';
@@ -288,5 +300,162 @@ describe('R4-1A P0 component visual fixes & ConfigProvider wiring', () => {
     expect(dialogContentSource).toContain("modalDefaults['destroyOnClose']");
     expect(dialogContentSource).toContain("modalDefaults['unmountOnExit']");
     expect(vi.fn()).toBeTypeOf('function');
+  });
+});
+
+describe('R5-2A design-token alignment & base component refinements', () => {
+  it('aligns dark neutral border scale, warning foreground, light bg-3, dark menu tokens, and clean-flat overrides', () => {
+    const baseCss = readStyle('base.css');
+    const legacyCss = readStyle('legacy-components.css');
+
+    expect(baseCss).toContain('--warning-foreground: #FFFFFF;');
+    expect(baseCss).toContain('--warning-subtle: var(--color-orange-1);');
+    expect(baseCss).toContain('--color-bg-3: #FFFFFF;');
+    expect(baseCss).toContain('--color-menu-dark-bg: #232324;');
+    expect(baseCss).toContain('--svadmin-menu-dark-bg: var(--color-menu-dark-bg);');
+    expect(baseCss).toContain('--border: #333335;');
+    expect(baseCss).toContain('--color-border-1: #2E2E30;');
+    expect(baseCss).toContain('--color-border-2: #333335;');
+    expect(baseCss).toContain('--color-border-3: #484849;');
+    expect(baseCss).toContain('--color-border-4: #5F5F60;');
+
+    const darkSiderStart = legacyCss.indexOf('[data-svadmin-navigation-theme="dark-sider"]');
+    expect(darkSiderStart).toBeGreaterThan(-1);
+    const darkSiderSlice = legacyCss.slice(darkSiderStart, legacyCss.indexOf('/* Live font-size', darkSiderStart));
+    expect(darkSiderSlice).toContain('var(--svadmin-menu-dark-bg)');
+    expect(darkSiderSlice).toContain('var(--color-bg-white)');
+    expect(darkSiderSlice).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+
+    expect(legacyCss).toContain('.layout-clean-flat [data-slot="card"] {\n  min-width: 0;\n  border-color: var(--svadmin-border);\n  border-radius: var(--radius-md);');
+    expect(legacyCss).toContain('.layout-clean-flat [data-svadmin-table-toolbar] [data-slot="input"] {\n  height: var(--svadmin-control-h);');
+  });
+
+  it('fixes LayoutSider data-sider-theme, Button submit type with emphasis, and Input addon wrapper classes', () => {
+    const sider = render(LayoutSider, { props: { theme: 'dark', children: textSnippet('Nav') } });
+    const aside = sider.container.querySelector('aside') as HTMLElement;
+    expect(aside.getAttribute('data-sider-theme')).toBe('dark');
+    expect(aside.getAttribute('data-theme')).toBeNull();
+    expect(aside.classList.contains('svadmin-layout-sider--dark')).toBe(true);
+    sider.unmount();
+
+    const btnView = render(Button, {
+      props: { type: 'submit', emphasis: 'primary', children: textSnippet('Save') },
+    });
+    const btn = btnView.container.querySelector('button') as HTMLButtonElement;
+    expect(btn.getAttribute('type')).toBe('submit');
+    expect(btn.getAttribute('data-variant')).toBe('default');
+    btnView.unmount();
+
+    const inputView = render(Input, {
+      props: { addonBefore: 'https://', addonAfter: '.com', class: 'custom-field-wrap' },
+    });
+    const wrapper = inputView.container.querySelector('[data-slot="input-wrapper"]') as HTMLElement;
+    const inner = inputView.container.querySelector('input') as HTMLInputElement;
+    expect(wrapper.getAttribute('data-has-addon-before')).toBe('true');
+    expect(wrapper.getAttribute('data-has-addon-after')).toBe('true');
+    expect(wrapper.classList.contains('custom-field-wrap')).toBe(true);
+    expect(inner.classList.contains('custom-field-wrap')).toBe(false);
+    inputView.unmount();
+
+    const tooltipSource = readComponent('ui/tooltip/tooltip-content.svelte');
+    expect(tooltipSource).toContain('yellow: "var(--color-yellow-6)"');
+    expect(tooltipSource).not.toContain('dark:bg-card');
+  });
+
+  it('fixes Card cover/actions, Result, Steps, Alert, Progress, Rate, Tour, TypographyText & FloatButton', async () => {
+    const cardView = render(Card, {
+      props: {
+        cover: textSnippet('Cover'),
+        actions: textSnippet('Actions'),
+        children: textSnippet('Body'),
+      },
+    });
+    const cardEl = cardView.container.querySelector('[data-slot="card"]') as HTMLElement;
+    expect(cardEl.classList.contains('svadmin-card--has-cover')).toBe(true);
+    expect(cardEl.classList.contains('svadmin-card--has-actions')).toBe(true);
+    cardView.unmount();
+
+    const resultView = render(Result, { props: { status: 'success', title: 'Done', class: 'custom-res' } });
+    expect(resultView.container.querySelector('.svadmin-result__status')).toBeNull();
+    expect(resultView.container.querySelector('.svadmin-result')?.classList.contains('custom-res')).toBe(true);
+    resultView.unmount();
+
+    const stepsView = render(Steps, {
+      props: {
+        current: 1,
+        status: 'wait',
+        items: [{ title: 'One' }, { title: 'Two' }],
+      },
+    });
+    const stepItems = stepsView.container.querySelectorAll('.svadmin-steps__item');
+    expect(stepItems[1]?.getAttribute('data-status')).toBe('wait');
+    expect(stepsView.container.querySelector('button.svadmin-steps__action')).toBeNull();
+    expect(stepsView.container.querySelector('div.svadmin-steps__action')).not.toBeNull();
+    stepsView.unmount();
+
+    const alertView = render(Alert, {
+      props: { message: 'Notice', description: 'Details', center: true },
+    });
+    const alertEl = alertView.container.querySelector('[data-slot="alert"]') as HTMLElement;
+    expect(alertEl.getAttribute('data-center')).toBe('true');
+    expect(alertEl.textContent).toContain('Notice');
+    expect(alertEl.textContent).toContain('Details');
+    expect(alertEl.querySelector('.svadmin-alert__icon')).not.toBeNull();
+    alertView.unmount();
+
+    const errProgress = render(Progress, { props: { value: 40, status: 'error', type: 'circle', size: 'mini' } });
+    const progEl = errProgress.container.querySelector('[role="progressbar"]') as HTMLElement;
+    expect(progEl.getAttribute('data-status')).toBe('danger');
+    expect(progEl.getAttribute('style')).toContain('--svadmin-progress-size: 16px');
+    errProgress.unmount();
+
+    const rateView = render(Rate, { props: { value: 3 } });
+    const checkedRadios = rateView.container.querySelectorAll('[role="radio"][aria-checked="true"]');
+    expect(checkedRadios).toHaveLength(1);
+    expect(rateView.container.querySelectorAll('[role="radio"]')[2]?.getAttribute('aria-checked')).toBe('true');
+    rateView.unmount();
+
+    const onEditChange = vi.fn();
+    const typoView = render(TypographyText, {
+      props: {
+        text: 'Initial',
+        editable: true,
+        copyable: { tooltips: ['Copy now', 'Copied!'], icon: textSnippet('CP') },
+        onchange: onEditChange,
+      },
+    });
+    expect(typoView.container.textContent).toContain('CP');
+    await fireEvent.click(typoView.getByRole('button', { name: 'Edit text' }));
+    const editInput = typoView.container.querySelector('input') as HTMLInputElement;
+    await fireEvent.input(editInput, { target: { value: 'Blurred' } });
+    await fireEvent.blur(editInput);
+    expect(onEditChange).toHaveBeenCalledWith('Blurred');
+    typoView.unmount();
+
+    const tourView = render(Tour, {
+      props: {
+        open: true,
+        closable: true,
+        maskClosable: false,
+        steps: [{ title: 'Step A' }, { title: 'Step B' }],
+      },
+    });
+    const tourEl = document.body.querySelector('[data-svadmin-component="TourGuide"]') as HTMLElement;
+    expect(tourEl.querySelector('.svadmin-tour__eyebrow')?.textContent).not.toContain('1/2');
+    expect(tourEl.querySelector('.svadmin-tour__close')).not.toBeNull();
+    await fireEvent.click(tourEl.querySelector('.svadmin-tour__dismiss') as HTMLElement);
+    expect(document.body.querySelector('[data-svadmin-component="TourGuide"]')).not.toBeNull();
+    tourView.unmount();
+
+    const fbView = render(FloatButton, { props: { tooltip: 'Help' } });
+    const fbBtn = fbView.container.querySelector('button') as HTMLButtonElement;
+    expect(fbBtn.getAttribute('title')).toBeNull();
+    fbView.unmount();
+
+    const groupView = render(FloatButtonGroup, { props: { open: true } });
+    expect(groupView.container.querySelector('[data-svadmin-component="FloatButtonGroup"]')?.getAttribute('data-open')).toBe('true');
+    await fireEvent.keyDown(document, { key: 'Escape' });
+    expect(groupView.container.querySelector('[data-svadmin-component="FloatButtonGroup"]')?.getAttribute('data-open')).toBe('false');
+    groupView.unmount();
   });
 });

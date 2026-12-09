@@ -1,10 +1,13 @@
 <script lang="ts">
-  import ChartTooltip from './ChartTooltip.svelte';
+  import ChartTooltipContent from './ChartTooltipContent.svelte';
+  import ChartLegendContent from './ChartLegendContent.svelte';
   import ChartStatusState from './ChartStatusState.svelte';
   import ChartExportToolbar from './ChartExportToolbar.svelte';
   import ChartDataTable from './ChartDataTable.svelte';
-  import { CHART_PALETTE, observeChartWidth } from './chart-utils.js';
+  import { observeChartWidth } from './chart-utils.js';
   import { chartMessages, formatChartNumberLocale } from './chart-i18n.js';
+  import { getChartConfigResolver, type ChartConfig } from './chart-config.js';
+  import { resolveSeriesMeta, type ChartDir } from './chart-core-helpers.js';
 
   interface Indicator {
     name: string;
@@ -20,6 +23,7 @@
   interface Props {
     indicators: Indicator[];
     series: Series[];
+    config?: ChartConfig | undefined;
     size?: number;
     levels?: number;
     max?: number;
@@ -30,7 +34,9 @@
     loading?: boolean;
     error?: string | boolean | Error | null;
     emptyText?: string;
+    onretry?: (() => void) | undefined;
     locale?: string;
+    dir?: ChartDir;
     onSelect?: (payload: { series: string; indicator: string; value: number; index: number }) => void;
     class?: string;
   }
@@ -38,6 +44,7 @@
   let {
     indicators,
     series,
+    config: configProp,
     size = 260,
     levels = 4,
     max: maxProp,
@@ -48,16 +55,20 @@
     loading = false,
     error = null,
     emptyText,
+    onretry,
     locale,
+    dir,
     onSelect,
     class: className = '',
   }: Props = $props();
 
+  const readContextConfig = getChartConfigResolver();
+  const config = $derived(configProp ?? readContextConfig());
   const msg = $derived(chartMessages(locale));
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(0);
   let hiddenSeries = $state<Set<string>>(new Set());
-  let hoveredPoint = $state<{ series: string; indicator: string; value: number; color: string } | null>(null);
+  let hoveredPoint = $state<{ seriesKey: string; series: string; indicator: string; value: number; color: string } | null>(null);
 
   $effect(() => {
     if (!containerEl) return;
@@ -69,11 +80,15 @@
   const visibleSeries = $derived(series.filter((item) => !hiddenSeries.has(item.name)));
   const renderSize = $derived(measuredWidth > 0 ? Math.max(180, Math.min(measuredWidth, size)) : size);
   const center = $derived(renderSize / 2);
-  const radius = $derived(renderSize / 2 - 34);
+  const radius = $derived(Math.max(24, renderSize / 2 - 34));
   const count = $derived(indicators.length);
   const globalMax = $derived(
     Math.max(1, ...series.flatMap((s) => s.values.filter(Number.isFinite))),
   );
+
+  function seriesMeta(item: Series, index: number): { color: string; label: string } {
+    return resolveSeriesMeta(config, item.name, index, item.color);
+  }
 
   function indicatorMax(index: number): number {
     const ind = indicators[index];
@@ -98,7 +113,9 @@
   function seriesPolygon(values: number[]) {
     return indicators.map((_, i) => {
       const maxVal = indicatorMax(i);
-      const ratio = Math.max(0, Math.min(1, (values[i] ?? 0) / (maxVal || 1)));
+      const raw = values[i] ?? 0;
+      const safe = Number.isFinite(raw) ? raw : 0;
+      const ratio = Math.max(0, Math.min(1, safe / (maxVal || 1)));
       const p = point(i, ratio);
       return `${p.x},${p.y}`;
     }).join(' ');
@@ -110,18 +127,29 @@
     hiddenSeries = next;
   }
 
+  const legendItems = $derived(
+    series.map((item, idx) => {
+      const meta = seriesMeta(item, idx);
+      return {
+        dataKey: item.name,
+        value: meta.label,
+        color: meta.color,
+      };
+    }),
+  );
+
   const description = $derived(
-    series.map((item) => `${item.name}: ${item.values.join(', ')}`).join('; '),
+    series.map((item) => `${seriesMeta(item, 0).label}: ${item.values.join(', ')}`).join('; '),
   );
   const exportColumns = $derived([msg.series, ...indicators.map((ind) => ind.name)]);
   const exportRows = $derived(
-    visibleSeries.map((item) => [item.name, ...indicators.map((_, idx) => item.values[idx] ?? 0)]),
+    visibleSeries.map((item, idx) => [seriesMeta(item, idx).label, ...indicators.map((_, i) => item.values[i] ?? 0)]),
   );
 </script>
 
-<div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-center gap-3 {className}" data-svadmin-component="RadarChart">
+<div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-center gap-3 {className}" data-svadmin-component="RadarChart" {dir}>
   {#if loading || error || count === 0 || series.length === 0}
-    <ChartStatusState {loading} {error} empty={count === 0 || series.length === 0} {emptyText} {locale} height={size} />
+    <ChartStatusState {loading} {error} empty={count === 0 || series.length === 0} {emptyText} {onretry} {locale} height={size} />
   {:else}
     {#if showExport}
       <div class="flex w-full justify-end">
@@ -138,7 +166,7 @@
         />
       {/each}
 
-      {#each indicators as indicator, i (indicator.name)}
+      {#each indicators as indicator, i (indicator.name + '-' + i)}
         {@const end = point(i, 1)}
         <line x1={center} y1={center} x2={end.x} y2={end.y} stroke="var(--border)" stroke-width="1" />
         {@const label = point(i, 1.16)}
@@ -154,31 +182,40 @@
         </text>
       {/each}
 
-      {#each visibleSeries as item, index (item.name)}
-        {@const color = item.color ?? CHART_PALETTE[index % CHART_PALETTE.length] ?? 'var(--chart-1)'}
+      {#each visibleSeries as item, index (item.name + '-' + index)}
+        {@const meta = seriesMeta(item, index)}
         <polygon
           points={seriesPolygon(item.values)}
-          fill={color}
+          fill={meta.color}
           fill-opacity="0.16"
-          stroke={color}
+          stroke={meta.color}
           stroke-width="2"
           stroke-linejoin="round"
         />
-        {#each item.values as value, i (i)}
+        {#each item.values as rawVal, i (i)}
           {@const indicator = indicators[i]}
           {#if indicator}
+            {@const value = Number.isFinite(rawVal) ? rawVal : 0}
             {@const maxVal = indicatorMax(i)}
             {@const p = point(i, Math.max(0, Math.min(1, value / (maxVal || 1))))}
-            <!-- svelte-ignore a11y_no_static_element_interactions -->
             <circle
               cx={p.x}
               cy={p.y}
-              r={hoveredPoint?.series === item.name && hoveredPoint?.indicator === indicator.name ? '4' : '2.5'}
-              fill={color}
+              r={hoveredPoint?.seriesKey === item.name && hoveredPoint?.indicator === indicator.name ? '4' : '2.5'}
+              fill={meta.color}
+              role="button"
+              tabindex="0"
+              aria-label={`${meta.label} · ${indicator.name}: ${value}`}
               class="cursor-pointer"
-              onmouseenter={() => (hoveredPoint = { series: item.name, indicator: indicator.name, value, color })}
+              onmouseenter={() => (hoveredPoint = { seriesKey: item.name, series: meta.label, indicator: indicator.name, value, color: meta.color })}
               onmouseleave={() => (hoveredPoint = null)}
               onclick={() => onSelect?.({ series: item.name, indicator: indicator.name, value, index: i })}
+              onkeydown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSelect?.({ series: item.name, indicator: indicator.name, value, index: i });
+                }
+              }}
             >
               <title>{indicator.name}: {value}</title>
             </circle>
@@ -187,34 +224,32 @@
       {/each}
     </svg>
     {#if showTooltip && hoveredPoint}
-      <div class="pointer-events-none absolute top-1 right-1 z-10">
-        <ChartTooltip
-          title={hoveredPoint.indicator}
-          seriesName={hoveredPoint.series}
-          value={formatChartNumberLocale(hoveredPoint.value, locale)}
-          color={hoveredPoint.color}
+      <div class="pointer-events-none absolute top-1 end-1 z-10">
+        <ChartTooltipContent
+          active={true}
+          {config}
+          label={hoveredPoint.indicator}
+          payload={[{
+            dataKey: hoveredPoint.seriesKey,
+            name: hoveredPoint.series,
+            value: formatChartNumberLocale(hoveredPoint.value, locale),
+            color: hoveredPoint.color,
+          }]}
+          {locale}
+          {dir}
         />
       </div>
     {/if}
 
     {#if showLegend}
-      <div class="flex flex-wrap justify-center gap-x-3 gap-y-1" data-chart-legend>
-        {#each series as item, index (item.name)}
-          {@const hidden = hiddenSeries.has(item.name)}
-          <button
-            type="button"
-            aria-pressed={!hidden}
-            class="inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-opacity {hidden ? 'opacity-40 line-through' : 'hover:bg-muted'}"
-            onclick={() => toggleSeries(item.name)}
-          >
-            <span
-              class="h-2.5 w-2.5 rounded-full"
-              style="background-color: {item.color ?? CHART_PALETTE[index % CHART_PALETTE.length]};"
-            ></span>
-            {item.name}
-          </button>
-        {/each}
-      </div>
+      <ChartLegendContent
+        payload={legendItems}
+        {config}
+        hiddenKeys={hiddenSeries}
+        onToggle={toggleSeries}
+        {locale}
+        {dir}
+      />
     {/if}
     <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
   {/if}

@@ -1,15 +1,16 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import type { ValueEnumMap } from '@svadmin/core';
   import CheckboxGroup, { type CheckboxGroupOption } from '../CheckboxGroup.svelte';
   import type { FormRule } from '../form-context.svelte.js';
   import type { ProFormColProps } from '../auto-form-pro-utils.js';
   import ProFormFieldShell, { type FieldOption } from './ProFormFieldShell.svelte';
-  import { useOptionalProFormContext, type ProFormFieldWidth } from './pro-form-context.svelte.js';
+  import { allocateFieldSetSlotName, normalizeProFormFieldName, readProFormValue, writeProFormValue, useOptionalProFormContext, type ProFormFieldName, type ProFormFieldWidth } from './pro-form-context.svelte.js';
 
   type CheckboxValue = (string | number)[];
 
   interface Props {
-    name?: string | undefined;
+    name?: ProFormFieldName | undefined;
     label?: string | undefined;
     tooltip?: string | undefined;
     value?: CheckboxValue | undefined;
@@ -51,22 +52,25 @@
   }: Props = $props();
 
   const ctx = useOptionalProFormContext();
+  const allocatedSlot = untrack(() => (name === undefined ? allocateFieldSetSlotName(undefined) : undefined));
+  const activeName = $derived(name ?? allocatedSlot);
+  const htmlName = $derived(normalizeProFormFieldName(activeName));
   const currentValue = $derived<CheckboxValue>(
     (() => {
-      const raw = name && ctx ? ctx.getValue(name) : value;
+      const raw = activeName && ctx ? readProFormValue(ctx, activeName) : value;
       return Array.isArray(raw) ? (raw as CheckboxValue) : [];
     })(),
   );
 
   function updateValue(next: CheckboxValue): void {
     value = next;
-    if (name && ctx) ctx.setValue(name, next);
+    if (activeName && ctx) writeProFormValue(ctx, activeName, next);
     onchange?.(next);
   }
 </script>
 
 <ProFormFieldShell
-  {name}
+  name={activeName}
   {label}
   {tooltip}
   {required}
@@ -84,13 +88,15 @@
 >
   {#snippet children({ disabled: fieldDisabled, invalid, resolvedOptions })}
     <CheckboxGroup
-      {name}
-      ariaLabel={label ?? name ?? 'Checkbox'}
-      options={(options && options.length > 0 ? options : resolvedOptions).map((option) => ({
-        label: option.label,
-        value: option.value,
-        ...(option.disabled === undefined ? {} : { disabled: option.disabled }),
-      }))}
+      name={htmlName}
+      ariaLabel={label ?? htmlName ?? 'Checkbox'}
+      options={options && options.length > 0
+        ? options
+        : resolvedOptions.map((opt) => ({
+            label: opt.label,
+            value: opt.value,
+            ...(opt.disabled === undefined ? {} : { disabled: opt.disabled }),
+          }))}
       {direction}
       {showSelectAll}
       disabled={fieldDisabled}

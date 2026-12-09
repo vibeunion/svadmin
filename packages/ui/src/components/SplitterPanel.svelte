@@ -1,60 +1,84 @@
 <script lang="ts">
   import { onDestroy, untrack, type Snippet } from 'svelte';
   import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from '@lucide/svelte';
+  import { isRtlDirection, useComponentConfig } from './component-config.js';
   import { useSplitterContext } from './splitter-context.js';
   import { cn } from '../utils.js';
 
   interface Props {
+    size?: number | undefined;
     defaultSize?: number;
     min?: number;
     max?: number;
     collapsible?: boolean;
+    resizable?: boolean;
     children?: Snippet;
     class?: string;
   }
 
   let {
+    size = $bindable(),
     defaultSize,
     min = 10,
     max = 90,
     collapsible = false,
+    resizable = true,
     children,
     class: className = '',
   }: Props = $props();
 
+  const config = useComponentConfig();
   const panelId = $props.id();
   const ctx = useSplitterContext();
-  const panelIndex = ctx
-    ? untrack(() =>
-        ctx.registerPanel({
-          id: panelId,
-          min,
-          max,
-          collapsible,
-          ...(defaultSize !== undefined ? { defaultSize } : {}),
-        }),
-      )
-    : 0;
+  if (ctx) {
+    untrack(() =>
+      ctx.registerPanel({
+        id: panelId,
+        min,
+        max,
+        collapsible,
+        resizable,
+        ...(size !== undefined ? { size } : {}),
+        ...(defaultSize !== undefined ? { defaultSize } : {}),
+      }),
+    );
+  }
 
   onDestroy(() => {
     ctx?.unregisterPanel(panelId);
   });
 
-  const percent = $derived(ctx ? ctx.getPanelSizePercent(panelIndex) : (defaultSize ?? 50));
+  const panelIndex = $derived(ctx ? Math.max(0, ctx.getPanelIndex(panelId)) : 0);
+  const percent = $derived(ctx ? ctx.getPanelSizePercent(panelIndex) : (size ?? defaultSize ?? 50));
   const hasNext = $derived(ctx ? panelIndex < ctx.panelCount() - 1 : false);
+  const gutterResizable = $derived(ctx && hasNext ? ctx.isGutterResizable(panelIndex) : false);
   const isHorizontal = $derived(!ctx || ctx.layout === 'horizontal');
   const collapsed = $derived(ctx ? ctx.isPanelCollapsed(panelIndex) : false);
   const nextCollapsible = $derived(ctx && hasNext ? ctx.isPanelCollapsible(panelIndex + 1) : false);
   const nextCollapsed = $derived(ctx && hasNext ? ctx.isPanelCollapsed(panelIndex + 1) : false);
 
+  $effect(() => {
+    if (!ctx || size === undefined) return;
+    if (Math.abs(percent - size) > 0.2) {
+      ctx.setPanelSize(panelId, size);
+    }
+  });
+
+  $effect(() => {
+    if (size !== undefined && Math.abs(size - percent) > 0.2) {
+      size = percent;
+    }
+  });
+
   function handleGutterKey(e: KeyboardEvent): void {
-    if (!ctx) return;
+    if (!ctx || !gutterResizable) return;
+    const rtl = isRtlDirection(e.currentTarget as Element, config.direction);
     if ((isHorizontal && e.key === 'ArrowLeft') || (!isHorizontal && e.key === 'ArrowUp')) {
       e.preventDefault();
-      ctx.stepResize(panelIndex, -5);
+      ctx.stepResize(panelIndex, isHorizontal && rtl ? 5 : -5);
     } else if ((isHorizontal && e.key === 'ArrowRight') || (!isHorizontal && e.key === 'ArrowDown')) {
       e.preventDefault();
-      ctx.stepResize(panelIndex, 5);
+      ctx.stepResize(panelIndex, isHorizontal && rtl ? -5 : 5);
     }
   }
 </script>
@@ -75,17 +99,21 @@
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <div
     role="separator"
-    tabindex="0"
+    tabindex={gutterResizable ? 0 : -1}
     aria-orientation={isHorizontal ? 'vertical' : 'horizontal'}
+    aria-disabled={!gutterResizable ? 'true' : undefined}
     aria-valuemin={min}
     aria-valuemax={max}
     aria-valuenow={Math.round(percent)}
     class={cn(
-      'svadmin-splitter-bar relative flex shrink-0 items-center justify-center bg-border/70 hover:bg-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
-      isHorizontal ? 'w-1.5 cursor-col-resize' : 'h-1.5 cursor-row-resize',
+      'svadmin-splitter-bar relative flex shrink-0 items-center justify-center bg-border/70 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+      gutterResizable
+        ? cn('hover:bg-primary/40', isHorizontal ? 'w-1.5 cursor-col-resize' : 'h-1.5 cursor-row-resize')
+        : cn('opacity-70', isHorizontal ? 'w-1 cursor-default' : 'h-1 cursor-default'),
     )}
     data-svadmin-splitter-bar={panelIndex}
-    onpointerdown={(e) => ctx.startDrag(panelIndex, e)}
+    data-resizable={gutterResizable ? 'true' : 'false'}
+    onpointerdown={(e) => { if (gutterResizable) ctx.startDrag(panelIndex, e); }}
     onkeydown={handleGutterKey}
   >
     {#if collapsible}
@@ -98,7 +126,7 @@
         onclick={() => ctx.toggleCollapse(panelIndex, panelIndex + 1)}
       >
         {#if isHorizontal}
-          {#if collapsed}<ChevronRight class="h-3 w-3" />{:else}<ChevronLeft class="h-3 w-3" />{/if}
+          {#if collapsed}<ChevronRight class="h-3 w-3 rtl:rotate-180" />{:else}<ChevronLeft class="h-3 w-3 rtl:rotate-180" />{/if}
         {:else}
           {#if collapsed}<ChevronDown class="h-3 w-3" />{:else}<ChevronUp class="h-3 w-3" />{/if}
         {/if}
@@ -114,7 +142,7 @@
         onclick={() => ctx.toggleCollapse(panelIndex + 1, panelIndex)}
       >
         {#if isHorizontal}
-          {#if nextCollapsed}<ChevronLeft class="h-3 w-3" />{:else}<ChevronRight class="h-3 w-3" />{/if}
+          {#if nextCollapsed}<ChevronLeft class="h-3 w-3 rtl:rotate-180" />{:else}<ChevronRight class="h-3 w-3 rtl:rotate-180" />{/if}
         {:else}
           {#if nextCollapsed}<ChevronUp class="h-3 w-3" />{:else}<ChevronDown class="h-3 w-3" />{/if}
         {/if}

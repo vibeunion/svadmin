@@ -1,5 +1,8 @@
 <script lang="ts">
   import { getContext, type Snippet } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, useComponentConfig } from './component-config.js';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
   import { cn } from '../utils.js';
   import * as Tooltip from './ui/tooltip/index.js';
 
@@ -41,6 +44,18 @@
     onclick,
   }: Props = $props();
 
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const configProvided = hasComponentConfig();
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: configProvided ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  const defaultActionLabel = $derived(componentText(i18n, activeLocale, 'floatButton.action', config.localeMessages));
+  const isRtl = $derived(config.direction === 'rtl');
+  const tooltipSide = $derived<'left' | 'right'>(
+    position.endsWith('left') ? (isRtl ? 'left' : 'right') : (isRtl ? 'right' : 'left'),
+  );
   const groupCtx = getContext<FloatButtonGroupCtx | undefined>('svadmin-float-button-group');
   const inGroup = Boolean(groupCtx);
   const shape = $derived(shapeProp ?? groupCtx?.shape ?? 'circle');
@@ -60,8 +75,7 @@
     {...(extraProps ?? {})}
     class={classes}
     data-type={type}
-    title={tooltip}
-    aria-label={ariaLabel ?? tooltip ?? label ?? description ?? 'Float button'}
+    aria-label={ariaLabel ?? tooltip ?? label ?? description ?? defaultActionLabel}
     aria-disabled={disabled || undefined}
     disabled={!href && disabled ? true : undefined}
     onclick={(event: MouseEvent) => { if (disabled) { event.preventDefault(); return; } onclick?.(event); }}
@@ -87,7 +101,7 @@
           {@render buttonEl(props as Record<string, unknown>)}
         {/snippet}
       </Tooltip.Trigger>
-      <Tooltip.Content side={position.endsWith('left') ? 'right' : 'left'}>{tooltip}</Tooltip.Content>
+      <Tooltip.Content side={tooltipSide}>{tooltip}</Tooltip.Content>
     </Tooltip.Root>
   {:else}
     {@render buttonEl()}

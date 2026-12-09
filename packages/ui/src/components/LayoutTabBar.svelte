@@ -1,31 +1,51 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { captureAdminContext, createRouteTabs, type MenuItem } from '@svadmin/core';
+  import { matchRoute } from '@svadmin/core/router';
   import { useTranslation } from '@svadmin/core/i18n';
   import { ChevronLeft, ChevronRight, EllipsisVertical, Pin, RotateCw, X, Maximize2, Minimize2 } from '@lucide/svelte';
+  import { resolveIcon } from '../icons.js';
   import { componentText } from './component-messages.js';
+  import {
+    createWorkspaceTabStateAdapter,
+    provideWorkspaceTabStateAdapter,
+    type WorkspaceTabStateStorage,
+  } from './workspace-tab-state.js';
+
+  interface TabRouteDescriptor {
+    readonly path: string;
+    readonly title?: string;
+  }
 
   interface Props {
     currentPath: string;
     menu?: MenuItem[];
+    pageRoutes?: readonly TabRouteDescriptor[] | undefined;
     maxTabs?: number;
     maximized?: boolean;
     tabStorageKey?: string | undefined;
     tabStorage?: 'session' | 'local' | undefined;
+    persistTabs?: boolean | undefined;
+    tabStateStorage?: WorkspaceTabStateStorage | null | undefined;
+    canOpenTab?: ((path: string) => boolean) | undefined;
     beforeClose?: ((paths: string[]) => boolean | Promise<boolean>) | undefined;
     onrefresh?: ((path: string) => void) | undefined;
     onclose?: ((closedPaths: string[]) => void) | undefined;
-    onTabsChange?: ((paths: string[]) => void) | undefined;
+    onTabsChange?: ((paths: string[], keepAlivePaths?: string[]) => void) | undefined;
     onToggleMaximize?: (() => void) | undefined;
   }
 
   let {
     currentPath,
     menu = [],
+    pageRoutes = [],
     maxTabs = 12,
     maximized = false,
     tabStorageKey,
     tabStorage = 'session',
+    persistTabs = false,
+    tabStateStorage,
+    canOpenTab,
     beforeClose,
     onrefresh,
     onclose,
@@ -36,20 +56,48 @@
   const adminContext = captureAdminContext();
   const i18n = useTranslation();
 
+  const initialStorageKey = untrack(() => (
+    tabStorageKey ?? (persistTabs ? `svadmin:tabs:${String(adminContext.tenant?.tenantId ?? 'default')}` : undefined)
+  ));
+  const resolvedStateStorage = untrack((): WorkspaceTabStateStorage | null => {
+    if (tabStateStorage !== undefined) return tabStateStorage;
+    if (!initialStorageKey && !persistTabs) return null;
+    if (typeof window === 'undefined') return null;
+    try {
+      return tabStorage === 'local' ? window.localStorage : window.sessionStorage;
+    } catch {
+      return null;
+    }
+  });
+  const enableTabStateAdapter = untrack(() => Boolean(initialStorageKey || persistTabs || tabStateStorage !== undefined));
+  const workspaceTabAdapter = enableTabStateAdapter
+    ? provideWorkspaceTabStateAdapter(
+        createWorkspaceTabStateAdapter({
+          tenantId: untrack(() => String(adminContext.tenant?.tenantId ?? 'default')),
+          storage: resolvedStateStorage,
+          ...(initialStorageKey ? { keyPrefix: `${initialStorageKey}:state` } : {}),
+        }),
+      )
+    : undefined;
   const routeTabs = createRouteTabs({
     homePath: '/',
     homeTitle: untrack(() => i18n.t('common.home')),
     maxTabs: untrack(() => maxTabs),
-    ...(untrack(() => tabStorageKey) ? { storageKey: untrack(() => tabStorageKey) } : {}),
+    ...(initialStorageKey ? { storageKey: initialStorageKey } : {}),
     storage: untrack(() => tabStorage),
+  });
+  onDestroy(() => {
+    workspaceTabAdapter?.dispose();
   });
   const tabs = $derived(
     routeTabs.tabs.map((tab) => ({
       path: tab.path,
       label: tab.title,
+      icon: tab.icon,
       closable: tab.closable !== false,
       pinned: Boolean(tab.pinned),
       lastAccessed: tab.lastAccessed,
+      revision: tab.revision ?? 0,
     })),
   );
   let contextMenu = $state<{ path: string; x: number; y: number } | null>(null);
@@ -60,40 +108,103 @@
     routeTabs.reorder(sourcePath, targetPath);
   }
 
-  function findLabel(targetPath: string, items: MenuItem[]): string | undefined {
+  function findMenuMeta(targetPath: string, items: MenuItem[]): { label?: string; icon?: string } | undefined {
     for (const item of items) {
-      if (item.href === targetPath) return item.label ?? i18n.t(`menu.${item.name}`);
+      if (item.href === targetPath) {
+        return {
+          label: item.label ?? i18n.t(`menu.${item.name}`),
+          ...(typeof item.icon === 'string' ? { icon: item.icon } : {}),
+        };
+      }
       if (item.children) {
-        const nested = findLabel(targetPath, item.children);
+        const nested = findMenuMeta(targetPath, item.children);
         if (nested) return nested;
       }
     }
     return undefined;
   }
 
-  function resolveTabLabel(targetPath: string): string {
-    if (targetPath === '/' || !targetPath) return i18n.t('common.home');
-    const menuLabel = findLabel(targetPath, menu);
-    if (menuLabel) return menuLabel;
+  function resolvePageRouteTitle(targetPath: string): string | undefined {
+    const exact = pageRoutes.find((route) => route.path === targetPath);
+    if (exact?.title) return exact.title;
+    for (const route of pageRoutes) {
+      if (route.title && matchRoute(targetPath, [route.path])) {
+        return route.title;
+      }
+    }
+    return undefined;
+  }
+
+  function resolveTabDescriptor(targetPath: string): { label: string; icon?: string } {
+    if (targetPath === '/' || !targetPath) {
+      return { label: i18n.t('common.home'), icon: 'dashboard' };
+    }
+    const menuMeta = findMenuMeta(targetPath, menu);
+    if (menuMeta?.label) {
+      return {
+        label: menuMeta.label,
+        ...(menuMeta.icon ? { icon: menuMeta.icon } : {}),
+      };
+    }
+    const pageTitle = resolvePageRouteTitle(targetPath);
+    if (pageTitle) return { label: pageTitle };
     const segment = targetPath.replace(/^#/, '').split('/').filter(Boolean)[0];
     if (segment) {
       const resource = adminContext.resources.find((r) => r.name === segment);
-      if (resource) return resource.label;
+      if (resource) {
+        return {
+          label: resource.label,
+          ...(typeof resource.icon === 'string' ? { icon: resource.icon } : { icon: resource.name }),
+        };
+      }
     }
-    return segment ?? targetPath;
+    return { label: segment ?? targetPath };
   }
 
+  let lastCapturedTabPath = untrack(() => currentPath || '/');
   $effect(() => {
     const normalized = currentPath || '/';
-    const label = resolveTabLabel(normalized);
+    if (canOpenTab && !canOpenTab(normalized)) return;
+    const descriptor = resolveTabDescriptor(normalized);
     untrack(() => {
-      routeTabs.open({ path: normalized, title: label, closable: normalized !== '/' });
+      if (workspaceTabAdapter && lastCapturedTabPath !== normalized) {
+        const mainEl = typeof document !== 'undefined' ? document.querySelector<HTMLElement>('[data-svadmin-main]') : null;
+        workspaceTabAdapter.capture(
+          { id: lastCapturedTabPath, path: lastCapturedTabPath },
+          {
+            query: typeof window !== 'undefined' ? window.location.search.replace(/^\?/, '') : '',
+            scrollTop: mainEl?.scrollTop ?? 0,
+            scrollLeft: mainEl?.scrollLeft ?? 0,
+          },
+        );
+        workspaceTabAdapter.restore({ id: normalized, path: normalized });
+      }
+      lastCapturedTabPath = normalized;
+      routeTabs.open({
+        path: normalized,
+        title: descriptor.label,
+        ...(descriptor.icon ? { icon: descriptor.icon } : {}),
+        closable: normalized !== '/',
+      });
+    });
+  });
+
+  $effect(() => {
+    if (!canOpenTab) return;
+    const disallowed = routeTabs.tabs.filter((t) => t.path !== '/' && !canOpenTab(t.path));
+    if (disallowed.length === 0) return;
+    untrack(() => {
+      for (const tab of disallowed) {
+        routeTabs.close(tab.path);
+        workspaceTabAdapter?.clear({ id: tab.path });
+      }
     });
   });
 
   $effect(() => {
     const paths = tabs.map((t) => t.path);
-    onTabsChange?.(paths);
+    const keepAlivePaths = routeTabs.keepAliveKeys;
+    onTabsChange?.(paths, keepAlivePaths);
   });
 
   async function runGuardedClose(
@@ -113,6 +224,9 @@
       }
     }
     apply();
+    for (const closedPath of closedPaths) {
+      workspaceTabAdapter?.clear({ id: closedPath });
+    }
     contextMenu = null;
     onclose?.(closedPaths);
     const normalizedCurrent = currentPath || '/';
@@ -162,7 +276,20 @@
   }
 
   function openMenuAt(path: string, x: number, y: number): void {
-    contextMenu = { path, x, y };
+    const menuWidth = 176;
+    const menuHeight = 240;
+    const maxX = typeof window !== 'undefined' ? Math.max(8, window.innerWidth - menuWidth - 8) : x;
+    const maxY = typeof window !== 'undefined' ? Math.max(8, window.innerHeight - menuHeight - 8) : y;
+    contextMenu = {
+      path,
+      x: Math.max(8, Math.min(x, maxX)),
+      y: Math.max(8, Math.min(y, maxY)),
+    };
+  }
+
+  function triggerTabRefresh(targetPath: string): void {
+    routeTabs.refresh(targetPath);
+    onrefresh?.(targetPath);
   }
 
   function handleWindowClick(): void {
@@ -194,6 +321,31 @@
     void tabs.length;
     syncScrollButtons();
   });
+
+  $effect(() => {
+    const active = currentPath || '/';
+    void tabs.length;
+    const el = scrollEl;
+    if (!el) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      const activeTabEl = Array.from(el.querySelectorAll<HTMLElement>('[data-tab-path]'))
+        .find((node) => node.getAttribute('data-tab-path') === active);
+      activeTabEl?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+    });
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  $effect(() => {
+    const el = scrollEl;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => syncScrollButtons());
+    observer.observe(el);
+    return () => observer.disconnect();
+  });
 </script>
 
 <svelte:window onclick={handleWindowClick} onresize={syncScrollButtons} />
@@ -202,7 +354,7 @@
   data-svadmin-layout-tabs
   role="tablist"
   aria-label={i18n.t('common.menu')}
-  class="relative flex items-center gap-1 border-b border-border/60 bg-background px-2 py-1.5"
+  class="relative flex items-center gap-1 border-b border-border/60 bg-card/80 px-2 py-1.5"
 >
   {#if canScrollLeft}
     <button
@@ -222,12 +374,14 @@
   >
   {#each tabs as tab (tab.path)}
     {@const active = (currentPath || '/') === tab.path}
+    {@const TabIcon = tab.icon ? resolveIcon(tab.icon) : undefined}
     <div
       role="tab"
       aria-selected={active}
       tabindex={active ? 0 : -1}
       data-tab-path={tab.path}
       data-tab-pinned={tab.pinned ? 'true' : undefined}
+      data-tab-revision={tab.revision}
       data-tab-drag-over={dragOverTabPath === tab.path ? 'true' : undefined}
       draggable="true"
       ondragstart={(e) => {
@@ -252,8 +406,15 @@
         draggedTabPath = null;
         dragOverTabPath = null;
       }}
-      class="group inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs transition-colors cursor-pointer {dragOverTabPath === tab.path ? 'ring-1 ring-primary ' : ''}{active ? 'border-primary/40 bg-accent text-accent-foreground font-medium' : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground'}"
+      class="group inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs transition-colors cursor-pointer {dragOverTabPath === tab.path ? 'ring-1 ring-primary ' : ''}{active ? 'border-primary/30 bg-primary/10 text-primary font-medium' : 'border-transparent bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground'}"
+      onmousedown={(e) => { if (e.button === 1) e.preventDefault(); }}
       onclick={() => adminContext.navigate(tab.path)}
+      onauxclick={(e) => {
+        if (e.button === 1 && tab.closable && !tab.pinned) {
+          e.preventDefault();
+          closeTab(tab.path, e);
+        }
+      }}
       oncontextmenu={(e) => {
         e.preventDefault();
         openMenuAt(tab.path, e.clientX, e.clientY);
@@ -262,12 +423,14 @@
     >
       {#if tab.pinned}
         <Pin class="h-3 w-3 text-primary" aria-hidden="true" />
+      {:else if TabIcon}
+        <TabIcon class="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
       {/if}
       <span class="truncate max-w-36">{tab.label}</span>
       {#if tab.closable && !tab.pinned}
         <button
           type="button"
-          class="inline-flex h-4 w-4 items-center justify-center rounded-sm text-muted-foreground hover:bg-background/80 hover:text-foreground"
+          class="inline-flex h-4 w-4 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
           aria-label="{i18n.t('common.close')}: {tab.label}"
           onclick={(e) => closeTab(tab.path, e)}
         >
@@ -312,7 +475,7 @@
         data-svadmin-tab-refresh
         class="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
         aria-label={componentText(i18n, i18n.locale, 'tabs.refresh')}
-        onclick={() => onrefresh?.(currentPath || '/')}
+        onclick={() => triggerTabRefresh(currentPath || '/')}
       >
         <RotateCw class="h-3.5 w-3.5" />
       </button>
@@ -347,7 +510,7 @@
           type="button"
           role="menuitem"
           class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-start hover:bg-accent"
-          onclick={() => { const p = contextTab.path; contextMenu = null; onrefresh?.(p); }}
+          onclick={() => { const p = contextTab.path; contextMenu = null; triggerTabRefresh(p); }}
         >
           {componentText(i18n, i18n.locale, 'tabs.refresh')}
         </button>

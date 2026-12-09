@@ -1,13 +1,14 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import DateRangePicker from '../DateRangePicker.svelte';
   import type { DateRangeInputValue } from '../DateRangeInput.svelte';
   import type { FormRule } from '../form-context.svelte.js';
   import type { ProFormColProps } from '../auto-form-pro-utils.js';
   import ProFormFieldShell from './ProFormFieldShell.svelte';
-  import { useOptionalProFormContext, type ProFormFieldWidth, type ProFormValueHook } from './pro-form-context.svelte.js';
+  import { allocateFieldSetSlotName, normalizeProFormFieldName, readProFormValue, writeProFormValue, useOptionalProFormContext, type ProFormFieldName, type ProFormFieldWidth, type ProFormValueHook } from './pro-form-context.svelte.js';
 
   interface Props {
-    name?: string | undefined;
+    name?: ProFormFieldName | undefined;
     label?: string | undefined;
     tooltip?: string | undefined;
     value?: DateRangeInputValue | undefined;
@@ -18,6 +19,7 @@
     hidden?: boolean | undefined;
     width?: ProFormFieldWidth | undefined;
     colProps?: ProFormColProps | undefined;
+    colSize?: number | undefined;
     convertValue?: ProFormValueHook | undefined;
     transform?: ProFormValueHook | undefined;
     onchange?: ((value: DateRangeInputValue) => void) | undefined;
@@ -35,31 +37,35 @@
     hidden,
     width,
     colProps,
+    colSize,
     convertValue,
     transform,
     onchange,
   }: Props = $props();
 
   const ctx = useOptionalProFormContext();
+  const allocatedSlot = untrack(() => (name === undefined ? allocateFieldSetSlotName(undefined) : undefined));
+  const activeName = $derived(name ?? allocatedSlot);
+  const htmlName = $derived(normalizeProFormFieldName(activeName));
   const currentValue = $derived<DateRangeInputValue>(
     (() => {
-      const raw = name && ctx ? ctx.getValue(name) : value;
+      const raw = activeName && ctx ? readProFormValue(ctx, activeName) : value;
       return raw && typeof raw === 'object' ? (raw as DateRangeInputValue) : { start: null, end: null };
     })(),
   );
 
   function updateValue(next: DateRangeInputValue): void {
     value = next;
-    if (name && ctx) ctx.setValue(name, next);
+    if (activeName && ctx) writeProFormValue(ctx, activeName, next);
     onchange?.(next);
   }
 </script>
 
-<ProFormFieldShell {name} {label} {tooltip} {required} {rules} {readonly} {disabled} {hidden} {width} {colProps} {convertValue} {transform} value={currentValue} valueType="daterange">
+<ProFormFieldShell name={activeName} {label} {tooltip} {required} {rules} {readonly} {disabled} {hidden} {width} {colProps} {colSize} {convertValue} {transform} value={currentValue} valueType="daterange">
   {#snippet children({ controlId, disabled: fieldDisabled, invalid })}
     <DateRangePicker
       startId={controlId}
-      startName={name}
+      startName={htmlName}
       disabled={fieldDisabled}
       {invalid}
       value={currentValue}

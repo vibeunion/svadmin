@@ -1,7 +1,10 @@
 <script lang="ts">
   import { CHART_PALETTE, observeChartWidth, smoothLinePath } from './chart-utils.js';
   import { chartMessages, formatChartNumberLocale } from './chart-i18n.js';
+  import { getChartConfigResolver, resolveChartSeriesColor, resolveChartSeriesLabel, type ChartConfig } from './chart-config.js';
+  import { mapCartesianX, observeChartRtl, type ChartDir } from './chart-core-helpers.js';
   import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
+  import ChartLegendContent from './ChartLegendContent.svelte';
   import ChartStatusState from './ChartStatusState.svelte';
   import ChartExportToolbar from './ChartExportToolbar.svelte';
   import ChartDataTable from './ChartDataTable.svelte';
@@ -24,6 +27,7 @@
   interface Props {
     data?: ParallelDatum[];
     dimensions?: ParallelDimension[];
+    config?: ChartConfig;
     height?: number;
     smooth?: boolean;
     showLegend?: boolean;
@@ -33,7 +37,9 @@
     loading?: boolean;
     error?: string | boolean | Error | null;
     emptyText?: string;
+    onretry?: () => void;
     locale?: string;
+    dir?: ChartDir;
     onSelect?: (datum: ParallelDatum, index: number) => void;
     class?: string;
   }
@@ -41,6 +47,7 @@
   let {
     data = [],
     dimensions,
+    config: configProp,
     height = 260,
     smooth = false,
     showLegend = true,
@@ -50,22 +57,35 @@
     loading = false,
     error = null,
     emptyText,
+    onretry,
     locale,
+    dir,
     onSelect,
     class: className = '',
   }: Props = $props();
 
+  const readContextConfig = getChartConfigResolver();
+  const config = $derived(configProp ?? readContextConfig());
   const msg = $derived(chartMessages(locale));
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(480);
+  let isRtl = $state(false);
   let hiddenSeries = $state<Set<string>>(new Set());
   let hoveredIndex = $state<number | null>(null);
+  let pointerPos = $state<{ x: number; y: number }>({ x: 240, y: 16 });
 
   $effect(() => {
     if (!containerEl) return;
-    return observeChartWidth(containerEl, (w) => {
+    const stopWidth = observeChartWidth(containerEl, (w) => {
       measuredWidth = Math.max(280, w);
     });
+    const stopRtl = observeChartRtl(containerEl, () => dir, (nextRtl) => {
+      isRtl = nextRtl;
+    });
+    return () => {
+      stopWidth();
+      stopRtl();
+    };
   });
 
   const resolvedDimensions = $derived.by<ParallelDimension[]>(() => {
@@ -101,7 +121,7 @@
 
   function axisX(idx: number): number {
     if (dimScales.length <= 1) return pad.left + iw / 2;
-    return pad.left + (idx / (dimScales.length - 1)) * iw;
+    return mapCartesianX(idx / (dimScales.length - 1), pad.left, iw, isRtl);
   }
 
   function axisY(dimIdx: number, val: number): number {
@@ -115,10 +135,18 @@
     if (d.color) return d.color;
     if (d.series) {
       const sIdx = seriesNames.indexOf(d.series);
-      return CHART_PALETTE[Math.max(0, sIdx) % CHART_PALETTE.length] ?? 'var(--chart-1)';
+      return resolveChartSeriesColor(config, d.series, Math.max(0, sIdx));
     }
     return CHART_PALETTE[idx % CHART_PALETTE.length] ?? 'var(--chart-1)';
   }
+
+  const legendItems = $derived(
+    seriesNames.map((sName, idx) => ({
+      dataKey: sName,
+      value: resolveChartSeriesLabel(config, sName, sName),
+      color: resolveChartSeriesColor(config, sName, idx),
+    })),
+  );
 
   function toggleSeries(name: string): void {
     const next = new Set(hiddenSeries);
@@ -136,13 +164,14 @@
   );
 </script>
 
-<div bind:this={containerEl} class="relative w-full space-y-2 {className}" data-svadmin-component="ParallelChart">
+<div bind:this={containerEl} class="relative w-full space-y-2 {className}" data-svadmin-component="ParallelChart" data-rtl={isRtl ? 'true' : undefined} {dir}>
   {#if loading || error || data.length === 0 || dimScales.length === 0}
     <ChartStatusState
       {loading}
       {error}
       empty={data.length === 0 || dimScales.length === 0}
       {emptyText}
+      {onretry}
       {locale}
       {height}
     />
@@ -150,20 +179,14 @@
     {#if (showLegend && seriesNames.length > 1) || showExport}
       <div class="flex flex-wrap items-center justify-between gap-2">
         {#if showLegend && seriesNames.length > 1}
-          <div class="flex flex-wrap items-center gap-3 text-xs" data-chart-legend>
-            {#each seriesNames as sName, idx (sName)}
-              {@const hidden = hiddenSeries.has(sName)}
-              <button
-                type="button"
-                aria-pressed={!hidden}
-                class="inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 transition-opacity {hidden ? 'opacity-40 line-through' : 'hover:bg-muted'}"
-                onclick={() => toggleSeries(sName)}
-              >
-                <span class="h-2.5 w-2.5 rounded-full" style:background-color={CHART_PALETTE[idx % CHART_PALETTE.length]}></span>
-                <span>{sName}</span>
-              </button>
-            {/each}
-          </div>
+          <ChartLegendContent
+            payload={legendItems}
+            {config}
+            hiddenKeys={hiddenSeries}
+            onToggle={toggleSeries}
+            {locale}
+            {dir}
+          />
         {:else}
           <span></span>
         {/if}
@@ -173,7 +196,17 @@
       </div>
     {/if}
 
-    <svg viewBox={`0 0 ${measuredWidth} ${height}`} class="h-auto w-full" role="img" aria-label="Parallel coordinates chart">
+    <svg
+      viewBox={`0 0 ${measuredWidth} ${height}`}
+      class="h-auto w-full"
+      role="img"
+      aria-label="Parallel coordinates chart"
+      onpointermove={(e) => {
+        if (!containerEl) return;
+        const rect = containerEl.getBoundingClientRect();
+        pointerPos = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }}
+    >
       {#each visibleData as datum, dIdx (datum.id ?? datum.label ?? dIdx)}
         {@const color = datumColor(datum, dIdx)}
         {@const pts = dimScales.map((dim, dimIdx) => ({
@@ -182,17 +215,25 @@
         }))}
         {@const dPath = smooth ? smoothLinePath(pts) : pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')}
         {@const isActive = hoveredIndex === dIdx}
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
         <path
           d={dPath}
           fill="none"
           stroke={color}
           stroke-width={isActive ? 2.6 : 1.5}
           stroke-opacity={hoveredIndex === null ? 0.72 : isActive ? 1 : 0.18}
+          role="button"
+          tabindex="0"
+          aria-label={String(datum.label ?? datum.series ?? dIdx + 1)}
           class="cursor-pointer transition-opacity"
           onmouseenter={() => (hoveredIndex = dIdx)}
           onmouseleave={() => (hoveredIndex = null)}
           onclick={() => onSelect?.(datum, dIdx)}
+          onkeydown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onSelect?.(datum, dIdx);
+            }
+          }}
         >
           <title>{String(datum.label ?? datum.series ?? dIdx + 1)}</title>
         </path>
@@ -216,9 +257,12 @@
     {#if hoveredDatum && hoveredIndex !== null}
       <ChartInteractiveOverlay
         visible
-        x={measuredWidth / 2}
-        y={16}
+        x={pointerPos.x}
+        y={pointerPos.y}
         containerWidth={measuredWidth}
+        containerHeight={height}
+        rtl={isRtl}
+        {config}
         title={String(hoveredDatum.label ?? hoveredDatum.series ?? `#${hoveredIndex + 1}`)}
         items={dimScales.map((dim) => {
           const val = Number(hoveredDatum[dim.key] ?? 0);

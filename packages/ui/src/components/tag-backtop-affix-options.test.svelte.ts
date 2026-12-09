@@ -121,10 +121,10 @@ describe('BackTop and Affix design system options', () => {
       },
     });
 
-    const buttons = container.querySelectorAll('.svadmin-anchor button');
-    expect(buttons.length).toBe(2);
-    // click button when element doesn't exist in DOM won't crash
-    const firstAction = buttons[0];
+    const links = container.querySelectorAll('.svadmin-anchor a');
+    expect(links.length).toBe(2);
+    // click anchor link when element doesn't exist in DOM won't crash
+    const firstAction = links[0];
     if (!(firstAction instanceof HTMLElement)) throw new Error('expected a back top action');
     await fireEvent.click(firstAction);
   });

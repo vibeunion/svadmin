@@ -1,6 +1,7 @@
 <script lang="ts">
   import { observeChartWidth } from './chart-utils.js';
   import { chartMessages, formatChartPercentLocale } from './chart-i18n.js';
+  import ChartStatusState from './ChartStatusState.svelte';
 
   interface Props {
     percent?: number;
@@ -12,6 +13,10 @@
     label?: string;
     locale?: string;
     loading?: boolean;
+    error?: string | boolean | Error | null;
+    empty?: boolean;
+    emptyText?: string;
+    onretry?: (() => void) | undefined;
     class?: string;
   }
 
@@ -25,6 +30,10 @@
     label,
     locale,
     loading = false,
+    error = null,
+    empty = false,
+    emptyText,
+    onretry,
     class: className = '',
   }: Props = $props();
 
@@ -46,32 +55,43 @@
   const fillW = $derived(Math.max(clipped > 0 ? barH : 0, (renderWidth - 2) * clipped));
 </script>
 
-<div
-  bind:this={host}
-  class="inline-flex max-w-full items-center gap-2 {className}"
-  data-svadmin-component="TinyProgress"
-  role="progressbar"
-  aria-valuenow={Math.round(clipped * 100)}
-  aria-valuemin={0}
-  aria-valuemax={100}
-  aria-busy={loading || undefined}
-  aria-label={label ?? formatChartPercentLocale(clipped, locale)}
->
-  <svg
-    width={renderWidth}
-    {height}
-    viewBox={`0 0 ${renderWidth} ${height}`}
-    class="max-w-full shrink-0"
-    aria-hidden="true"
+{#if error || empty}
+  <div
+    bind:this={host}
+    class="inline-flex max-w-full items-center {className}"
+    style:width={`${width}px`}
+    data-svadmin-component="TinyProgress"
   >
-    <rect x="1" y="2" width={Math.max(2, renderWidth - 2)} height={barH} rx={radius} fill={trackColor} />
-    {#if !loading}
-      <rect x="1" y="2" width={fillW} height={barH} rx={radius} fill={color} />
+    <ChartStatusState {error} {empty} {emptyText} {onretry} {locale} height={Math.max(24, height)} />
+  </div>
+{:else}
+  <div
+    bind:this={host}
+    class="inline-flex max-w-full items-center gap-2 {className}"
+    data-svadmin-component="TinyProgress"
+    role="progressbar"
+    aria-valuenow={Math.round(clipped * 100)}
+    aria-valuemin={0}
+    aria-valuemax={100}
+    aria-busy={loading || undefined}
+    aria-label={label ?? formatChartPercentLocale(clipped, locale)}
+  >
+    <svg
+      width={renderWidth}
+      {height}
+      viewBox={`0 0 ${renderWidth} ${height}`}
+      class="max-w-full shrink-0"
+      aria-hidden="true"
+    >
+      <rect x="1" y="2" width={Math.max(2, renderWidth - 2)} height={barH} rx={radius} fill={trackColor} />
+      {#if !loading}
+        <rect x="1" y="2" width={fillW} height={barH} rx={radius} fill={color} />
+      {/if}
+    </svg>
+    {#if showLabel}
+      <span class="text-xs font-medium tabular-nums text-foreground">
+        {loading ? msg.loading : (label ?? formatChartPercentLocale(clipped, locale))}
+      </span>
     {/if}
-  </svg>
-  {#if showLabel}
-    <span class="text-xs font-medium tabular-nums text-foreground">
-      {loading ? msg.loading : (label ?? formatChartPercentLocale(clipped, locale))}
-    </span>
-  {/if}
-</div>
+  </div>
+{/if}

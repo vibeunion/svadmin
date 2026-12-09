@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import DatePicker from './DatePicker.svelte';
 import DateRangePicker from './DateRangePicker.svelte';
+import DateTimePicker from './DateTimePicker.svelte';
+import { buildCalendarDays, weekdayLabelsFromStart } from './date-picker-utils.js';
 
 afterEach(() => {
   cleanup();
@@ -119,5 +121,61 @@ describe('date picker entry points', () => {
     expect(inputs.map(input => input.value)).toEqual(['2026-09-01', '2026-09-20']);
     expect(inputs[0]?.max).toBe('2026-09-20');
     expect(inputs[1]?.min).toBe('2026-09-01');
+  });
+
+  it('supports Saturday week start (dayStartOfWeek=6) and ar-EG default in DatePicker and DateTimePicker', async () => {
+    expect(weekdayLabelsFromStart('en-US', 6)).toEqual(['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri']);
+    const days = buildCalendarDays(2026, 8, { weekStartsOn: 6 });
+    expect(days[0]?.iso).toBe('2026-08-29');
+    expect(days[3]?.iso).toBe('2026-09-01');
+
+    const dp = render(DatePicker, {
+      panel: true,
+      locale: 'en-US',
+      dayStartOfWeek: 6,
+      value: '2026-09-20',
+    });
+    await fireEvent.click(dp.getByRole('button'));
+    const dpHeaders = await waitFor(() => {
+      const spans = [...document.querySelectorAll('.svadmin-date-picker__weekdays span')];
+      expect(spans).toHaveLength(7);
+      return spans.map((el) => el.textContent?.trim());
+    });
+    expect(dpHeaders).toEqual(['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri']);
+    const dpFirstCell = document.querySelector<HTMLButtonElement>('.svadmin-date-picker__days button');
+    expect(dpFirstCell?.getAttribute('data-iso')).toBe('2026-08-29');
+    cleanup();
+
+    const arDp = render(DatePicker, {
+      panel: true,
+      locale: 'ar-EG',
+      value: '2026-09-20',
+    });
+    await fireEvent.click(arDp.getByRole('button'));
+    const arHeaders = await waitFor(() => {
+      const spans = [...document.querySelectorAll('.svadmin-date-picker__weekdays span')];
+      expect(spans).toHaveLength(7);
+      return spans.map((el) => el.textContent?.trim());
+    });
+    expect(arHeaders[0]).toBe(weekdayLabelsFromStart('ar-EG', 6)[0]);
+    const arFirstCell = document.querySelector<HTMLButtonElement>('.svadmin-date-picker__days button');
+    expect(arFirstCell?.getAttribute('data-iso')).toBe('2026-08-29');
+    cleanup();
+
+    const dtp = render(DateTimePicker, {
+      panel: true,
+      locale: 'en-US',
+      dayStartOfWeek: 6,
+      value: '2026-09-20T10:30',
+    });
+    const dtpInput = dtp.container.querySelector('input');
+    if (!dtpInput) throw new Error('Expected DateTimePicker input');
+    await fireEvent.focus(dtpInput);
+    const dtpHeaders = await waitFor(() => {
+      const spans = [...document.querySelectorAll('.svadmin-date-picker__weekdays span')];
+      expect(spans).toHaveLength(7);
+      return spans.map((el) => el.textContent?.trim());
+    });
+    expect(dtpHeaders).toEqual(['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri']);
   });
 });

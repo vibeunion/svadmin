@@ -1,7 +1,11 @@
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte';
   import { Maximize2, Minimize2, Monitor } from '@lucide/svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../utils.js';
+
+  const i18n = useTranslation();
+  const isZh = $derived(i18n.locale?.startsWith('zh') ?? false);
 
   export interface DataScreenContainerProps {
     width?: number | undefined;
@@ -108,7 +112,7 @@
           </div>
           <div>
             <h1 class="text-lg font-bold tracking-tight text-foreground">
-              {title ?? '指挥中心与数据可视化大屏'}
+              {title ?? (isZh ? '指挥中心与数据可视化大屏' : 'Command Center & Data Screen')}
             </h1>
             {#if subtitle}
               <p class="text-[11px] text-muted-foreground">{subtitle}</p>
@@ -127,7 +131,7 @@
               type="button"
               onclick={toggleFullscreen}
               class="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-              aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+              aria-label={isFullscreen ? (isZh ? '退出全屏' : 'Exit fullscreen') : (isZh ? '进入全屏' : 'Enter fullscreen')}
             >
               {#if isFullscreen}
                 <Minimize2 class="h-4 w-4" />

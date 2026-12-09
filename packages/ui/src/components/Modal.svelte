@@ -5,7 +5,7 @@
   import { Loader2 } from '@lucide/svelte';
   import { cn } from '../utils.js';
   import { useTranslation } from '@svadmin/core/i18n';
-  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
+  import { hasComponentConfig, useComponentConfig } from './component-config.js';
   import { componentText } from './component-messages.js';
 
   interface Props {
@@ -33,6 +33,7 @@
     unmountOnExit?: boolean;
     centered?: boolean;
     top?: number | string;
+    zIndex?: number;
     class?: string;
     children?: Snippet;
     onOk?:
@@ -68,14 +69,15 @@
     draggable = false,
     fullscreen = $bindable(false),
     fullscreenable = false,
-    maskClosable = true,
-    mask = true,
-    escToClose = true,
-    closable = true,
+    maskClosable,
+    mask,
+    escToClose,
+    closable,
     destroyOnClose,
     unmountOnExit,
     centered = true,
     top,
+    zIndex,
     class: className = '',
     children,
     onOk,
@@ -164,6 +166,7 @@
     destroyOnClose={effectiveDestroyOnClose}
     alignCenter={centered}
     {top}
+    {zIndex}
     {afterOpen}
     {afterClose}
     class={cn('svadmin-modal', className)}
@@ -191,8 +194,8 @@
         {:else}
           <Button
             type="button"
-            variant="outline"
-            size="sm"
+            variant="secondary"
+            size="default"
             disabled={isOkLoading}
             onclick={handleCancel}
             {...cancelButtonProps}
@@ -202,7 +205,7 @@
           <Button
             type="button"
             variant={okType === 'danger' ? 'destructive' : 'default'}
-            size="sm"
+            size="default"
             disabled={isOkLoading}
             onclick={handleOk}
             {...okButtonProps}

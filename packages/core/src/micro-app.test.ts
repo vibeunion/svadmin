@@ -1,10 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  createSandboxWindow,
   getMicroApps,
+  loadRemoteEntry,
   matchMicroApp,
   mountMicroApp,
+  mountRemoteMicroApp,
   registerMicroApp,
   resetMicroApps,
+  scopeCss,
   syncMicroAppRoute,
   unmountMicroApp,
   updateMicroAppProps,
@@ -55,5 +59,269 @@ describe('@svadmin/core micro-app runtime', () => {
     const failed = await mountMicroApp('broken-app', null);
     expect(failed.status).toBe('error');
     expect(failed.lastError?.message).toBe('ChunkLoadError');
+  });
+
+  test('loadRemoteEntry parses HTML & ESM entries, scopes CSS, and respects AbortSignal & timeoutMs', async () => {
+    const html = `
+      <!doctype html>
+      <html>
+        <head>
+          <link rel="stylesheet" href="./styles/app.css" />
+          <link rel="modulepreload" href="/vendor/chunk.js" />
+          <style>
+            :root { --accent: #2563eb; }
+            .card, body.theme-dark .btn { color: var(--accent); }
+            @media (min-width: 768px) { .card { padding: 12px; } }
+            @keyframes pulse { from { opacity: 0.5; } to { opacity: 1; } }
+          </style>
+        </head>
+        <body>
+          <div id="subapp-root">Hello</div>
+          <script type="module" src="./entry.js" entry></script>
+          <script src="javascript:alert(1)"></script>
+          <script>window.__INIT__ = true;</script>
+        </body>
+      </html>
+    `;
+
+    const htmlAssets = await loadRemoteEntry('https://sub.example.test/portal/index.html', {
+      scopeSelector: '[data-micro-app="portal"]',
+      fetchImpl: (async () => new Response(html, {
+        status: 200,
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+      })) as unknown as typeof fetch,
+    });
+
+    expect(htmlAssets.kind).toBe('html');
+    expect(htmlAssets.template).toContain('<div id="subapp-root">Hello</div>');
+    expect(htmlAssets.template).not.toContain('<script');
+    expect(htmlAssets.template).not.toContain('<style');
+    expect(htmlAssets.links).toEqual([
+      { rel: 'stylesheet', href: 'https://sub.example.test/portal/styles/app.css' },
+      { rel: 'modulepreload', href: 'https://sub.example.test/vendor/chunk.js' },
+    ]);
+    expect(htmlAssets.styles).toHaveLength(2);
+    expect(htmlAssets.styles[0]?.scopedCode).toContain('[data-micro-app="portal"] { --accent: #2563eb; }');
+    expect(htmlAssets.styles[0]?.scopedCode).toContain('[data-micro-app="portal"] .card, [data-micro-app="portal"].theme-dark .btn');
+    expect(htmlAssets.styles[0]?.scopedCode).toContain('@media (min-width: 768px) { [data-micro-app="portal"] .card { padding: 12px; } }');
+    expect(htmlAssets.styles[0]?.scopedCode).toContain('@keyframes pulse { from { opacity: 0.5; } to { opacity: 1; } }');
+    expect(htmlAssets.scripts).toEqual([
+      {
+        src: 'https://sub.example.test/portal/entry.js',
+        type: 'module',
+        isModule: true,
+        entry: true,
+      },
+      {
+        code: 'window.__INIT__ = true;',
+        isModule: false,
+      },
+    ]);
+
+    // ESM entry
+    const esmAssets = await loadRemoteEntry('https://sub.example.test/entry.mjs', {
+      fetchImpl: (async () => new Response('export const mount = () => {};', {
+        status: 200,
+        headers: { 'content-type': 'application/javascript' },
+      })) as unknown as typeof fetch,
+    });
+    expect(esmAssets.kind).toBe('esm');
+    expect(esmAssets.scripts[0]).toMatchObject({
+      src: 'https://sub.example.test/entry.mjs',
+      isModule: true,
+      entry: true,
+    });
+
+    // AbortSignal
+    const controller = new AbortController();
+    controller.abort(new DOMException('Cancelled', 'AbortError'));
+    await expect(
+      loadRemoteEntry('https://sub.example.test/abort.html', {
+        signal: controller.signal,
+        fetchImpl: (async () => new Response('ok')) as unknown as typeof fetch,
+      }),
+    ).rejects.toThrow();
+
+    // Timeout
+    await expect(
+      loadRemoteEntry('https://sub.example.test/slow.html', {
+        timeoutMs: 15,
+        fetchImpl: ((_url: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_res, rej) => {
+          init?.signal?.addEventListener('abort', () => rej(init.signal?.reason ?? new Error('Aborted')));
+        })) as unknown as typeof fetch,
+      }),
+    ).rejects.toThrow('Remote entry timeout');
+
+    expect(scopeCss('.box { color: red; }', '#host')).toBe('#host .box { color: red; }');
+  });
+
+  test('createSandboxWindow isolates globals and cleans up registered event listeners on dispose', () => {
+    const listeners = new Map<string, Set<EventListenerOrEventListenerObject>>();
+    const baseWindow = {
+      existingGlobal: 'host-value',
+      addEventListener(type: string, listener: EventListenerOrEventListenerObject) {
+        const set = listeners.get(type) ?? new Set();
+        set.add(listener);
+        listeners.set(type, set);
+      },
+      removeEventListener(type: string, listener: EventListenerOrEventListenerObject) {
+        listeners.get(type)?.delete(listener);
+      },
+    } as unknown as Window & typeof globalThis;
+
+    const sandboxA = createSandboxWindow({ baseWindow, initialProps: { appName: 'A' } });
+    const sandboxB = createSandboxWindow({ baseWindow, initialProps: { appName: 'B' } });
+
+    expect(sandboxA.proxy).toBe(sandboxA);
+    expect(sandboxA.window).toBe(sandboxA);
+    expect(sandboxA['existingGlobal']).toBe('host-value');
+    expect(sandboxA['appName']).toBe('A');
+    expect(sandboxB['appName']).toBe('B');
+
+    sandboxA['sharedKey'] = 'from-A';
+    expect(sandboxA['sharedKey']).toBe('from-A');
+    expect(sandboxB['sharedKey']).toBeUndefined();
+    expect((baseWindow as unknown as Record<string, unknown>)['sharedKey']).toBeUndefined();
+
+    const handler = () => {};
+    sandboxA.addEventListener('resize', handler);
+    expect(listeners.get('resize')?.size).toBe(1);
+
+    sandboxA.deactivate();
+    expect(sandboxA['appName']).toBeUndefined();
+    sandboxA.activate();
+    expect(sandboxA['appName']).toBe('A');
+
+    sandboxA.dispose();
+    expect(listeners.get('resize')?.size).toBe(0);
+    expect(sandboxA.getModifiedKeys()).toEqual([]);
+  });
+
+  test('mountRemoteMicroApp executes HTML/ESM entries inside createSandboxWindow, invokes lifecycles, and cleans scoped styles on unmount', async () => {
+    const mountedNodes: Array<{ tag: string; attrs: Record<string, string>; text: string; inner: string; removed: boolean }> = [];
+    const containerAttrs: Record<string, string> = {};
+    const containerChildren: unknown[] = [];
+
+    const makeMockElement = (tagName: string) => {
+      const node = {
+        tag: tagName,
+        attrs: {} as Record<string, string>,
+        text: '',
+        inner: '',
+        rel: '',
+        href: '',
+        removed: false,
+        setAttribute(k: string, v: string) { this.attrs[k] = v; },
+        getAttribute(k: string) { return this.attrs[k] ?? null; },
+        set textContent(v: string) { this.text = v; },
+        get textContent() { return this.text; },
+        set innerHTML(v: string) { this.inner = v; },
+        get innerHTML() { return this.inner; },
+        remove() {
+          this.removed = true;
+          const idx = containerChildren.indexOf(this);
+          if (idx !== -1) containerChildren.splice(idx, 1);
+        },
+      };
+      mountedNodes.push(node);
+      return node;
+    };
+
+    const origDocument = globalThis.document;
+    const mockDocument = {
+      createElement: (tag: string) => makeMockElement(tag),
+    } as unknown as Document;
+    Object.defineProperty(globalThis, 'document', { configurable: true, value: mockDocument });
+
+    const mockContainer = {
+      setAttribute(k: string, v: string) { containerAttrs[k] = v; },
+      removeAttribute(k: string) { Reflect.deleteProperty(containerAttrs, k); },
+      appendChild(child: unknown) { containerChildren.push(child); return child; },
+    } as unknown as HTMLElement;
+
+    try {
+      const html = `
+        <style>.panel { color: red; }</style>
+        <div class="panel">Remote Widget</div>
+        <script>
+          window.__REMOTE_ONLY__ = 'isolated-html';
+          window.__LIFECYCLE_TRACE__ = [];
+        </script>
+        <script type="module">
+          export async function bootstrap(ctx) {
+            window.__LIFECYCLE_TRACE__.push('bootstrap:' + ctx.name + ':' + String(ctx.props.mode));
+          }
+          export async function mount(ctx) {
+            window.__LIFECYCLE_TRACE__.push('mount:' + ctx.route);
+          }
+          export async function update(ctx) {
+            window.__LIFECYCLE_TRACE__.push('update:' + String(ctx.props.mode));
+          }
+          export async function unmount(ctx) {
+            window.__LIFECYCLE_TRACE__.push('unmount:' + ctx.name);
+          }
+        </script>
+      `;
+
+      const handle = await mountRemoteMicroApp('https://remote.example.test/widget/index.html', {
+        name: 'billing-widget',
+        container: mockContainer,
+        props: { mode: 'compact' },
+        route: '/billing/invoices',
+        fetchImpl: (async () => new Response(html, {
+          status: 200,
+          headers: { 'content-type': 'text/html' },
+        })) as unknown as typeof fetch,
+      });
+
+      expect(containerAttrs['data-svadmin-micro-app-host']).toBe('billing-widget');
+      expect((globalThis as Record<string, unknown>)['__REMOTE_ONLY__']).toBeUndefined();
+      expect(handle.sandbox?.['__REMOTE_ONLY__']).toBe('isolated-html');
+
+      const styleNode = mountedNodes.find((n) => n.tag === 'style');
+      expect(styleNode?.attrs['data-svadmin-micro-app']).toBe('style');
+      expect(styleNode?.text).toContain('[data-svadmin-micro-app-host="billing-widget"] .panel { color: red; }');
+      expect(styleNode?.removed).toBe(false);
+
+      const contentNode = mountedNodes.find((n) => n.tag === 'div');
+      expect(contentNode?.inner).toContain('<div class="panel">Remote Widget</div>');
+
+      await handle.update({ mode: 'expanded' });
+      const traceBeforeUnmount = [...(handle.sandbox?.['__LIFECYCLE_TRACE__'] as string[])];
+      expect(traceBeforeUnmount).toEqual([
+        'bootstrap:billing-widget:compact',
+        'mount:/billing/invoices',
+        'update:expanded',
+      ]);
+
+      await handle.unmount();
+      expect(styleNode?.removed).toBe(true);
+      expect(contentNode?.removed).toBe(true);
+      expect(containerAttrs['data-svadmin-micro-app-host']).toBeUndefined();
+      expect(handle.sandbox?.getModifiedKeys()).toEqual([]);
+
+      // Also verify standalone ESM entry mounting
+      const esmHandle = await mountRemoteMicroApp('https://remote.example.test/entry.mjs', {
+        name: 'esm-widget',
+        fetchImpl: (async () => new Response(`
+          export function bootstrap(ctx) { window.__ESM_BOOT__ = ctx.name; }
+          export function mount() { window.__ESM_MOUNTED__ = true; }
+          export function unmount() { window.__ESM_UNMOUNTED__ = true; }
+        `, {
+          status: 200,
+          headers: { 'content-type': 'application/javascript' },
+        })) as unknown as typeof fetch,
+      });
+      expect(esmHandle.sandbox?.['__ESM_BOOT__']).toBe('esm-widget');
+      expect(esmHandle.sandbox?.['__ESM_MOUNTED__']).toBe(true);
+      expect((globalThis as Record<string, unknown>)['__ESM_MOUNTED__']).toBeUndefined();
+      await esmHandle.unmount();
+    } finally {
+      if (origDocument !== undefined) {
+        Object.defineProperty(globalThis, 'document', { configurable: true, value: origDocument });
+      } else {
+        Reflect.deleteProperty(globalThis, 'document');
+      }
+    }
   });
 });

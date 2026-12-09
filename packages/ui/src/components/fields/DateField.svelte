@@ -3,12 +3,13 @@
 </script>
 
 <script lang="ts">
+  import { useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../../utils.js';
   import { parseDisplayDate } from './date-display';
 
   interface Props {
     value: string | number | Date | null | undefined;
-    locale?: string;
+    locale?: string | undefined;
     format?: DateFieldFormat;
     options?: Intl.DateTimeFormatOptions;
     nullLabel?: string;
@@ -17,12 +18,15 @@
 
   let {
     value,
-    locale = 'en-US',
+    locale,
     format = 'date',
     options,
     nullLabel = '—',
     class: className = '',
   }: Props = $props();
+
+  const i18n = useTranslation();
+  const effectiveLocale = $derived(locale ?? i18n.locale ?? 'en');
 
   function formatIsoWeek(d: Date, civil: boolean): string {
     const dt = new Date(Date.UTC(
@@ -70,8 +74,8 @@
         const d = new Date(Date.UTC(y, m - 1, 1));
         try {
           const text = format === 'month' || !options
-            ? new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', timeZone: 'UTC' }).format(d)
-            : new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(d);
+            ? new Intl.DateTimeFormat(effectiveLocale, { year: 'numeric', month: 'short', timeZone: 'UTC' }).format(d)
+            : new Intl.DateTimeFormat(effectiveLocale, { ...options, timeZone: 'UTC' }).format(d);
           return { text, title: trimmed };
         } catch {
           return { text: trimmed, title: trimmed };
@@ -99,7 +103,7 @@
     if (format === 'year') {
       return String(parsed.civil ? d.getUTCFullYear() : d.getFullYear());
     }
-    if (format === 'relative' && !parsed.civil) return formatRelative(d, locale);
+    if (format === 'relative' && !parsed.civil) return formatRelative(d, effectiveLocale);
 
     const defaultOptions: Intl.DateTimeFormatOptions =
       options ??
@@ -112,7 +116,7 @@
             : { dateStyle: 'medium' });
 
     try {
-      return new Intl.DateTimeFormat(locale, {
+      return new Intl.DateTimeFormat(effectiveLocale, {
         ...defaultOptions,
         ...(parsed.civil ? { timeZone: 'UTC' } : {}),
       }).format(d);

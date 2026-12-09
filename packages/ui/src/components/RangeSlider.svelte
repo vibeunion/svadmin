@@ -1,5 +1,9 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
+  import { isRtlDirection, resolveSizeToken, useComponentConfig } from './component-config.js';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
+  import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { cn } from '../utils.js';
 
   export interface RangeSliderValue {
@@ -31,6 +35,7 @@
     class?: string | undefined;
     onChange?: ((value: RangeSliderValue) => void) | undefined;
     onchange?: ((value: RangeSliderValue) => void) | undefined;
+    onChangeComplete?: ((value: RangeSliderValue) => void) | undefined;
   }
 
   let {
@@ -41,7 +46,7 @@
     step = 1,
     minName,
     maxName,
-    disabled = false,
+    disabled: disabledProp,
     invalid = false,
     describedby,
     ariaLabel,
@@ -57,8 +62,13 @@
     class: className = '',
     onChange,
     onchange,
+    onChangeComplete,
   }: Props = $props();
 
+  const config = useComponentConfig();
+  const formCtx = useOptionalDeclarativeFormContext();
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
+  const resolvedSize = $derived(resolveSizeToken(undefined, config, formCtx?.size()));
   const emitChange = (result: RangeSliderValue): void => {
     onchange?.(result);
     onChange?.(result);
@@ -153,6 +163,22 @@
     tooltipVisible === true || (tooltipVisible === undefined && (hoveredThumb === 'max' || draggingThumb === 'max' || draggingSegment)),
   );
 
+  function isRtlTrack(): boolean {
+    return isRtlDirection(tracksEl, config.direction);
+  }
+  const isRtl = $derived(config.direction === 'rtl' || isRtlDirection(tracksEl, config.direction));
+  const startProp = $derived(isRtl ? 'inset-inline-start' : 'left');
+
+  const i18n = useTranslation();
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: config.locale,
+    i18nLocale: i18n.locale,
+  }));
+  const minLabelText = $derived(componentText(i18n, activeLocale, 'rangeSlider.minLabel', config.localeMessages));
+  const maxLabelText = $derived(componentText(i18n, activeLocale, 'rangeSlider.maxLabel', config.localeMessages));
+  const minInputText = $derived(componentText(i18n, activeLocale, 'rangeSlider.minInput', config.localeMessages));
+  const maxInputText = $derived(componentText(i18n, activeLocale, 'rangeSlider.maxInput', config.localeMessages));
+
   function valueFromPointer(clientX: number, clientY: number): number {
     if (!tracksEl || !boundsValid) return min;
     const rect = tracksEl.getBoundingClientRect();
@@ -162,7 +188,7 @@
       ratio = 1 - (clientY - rect.top) / height;
     } else {
       const width = rect.width > 0 ? rect.width : 100;
-      ratio = (clientX - rect.left) / width;
+      ratio = isRtlTrack() ? (rect.right - clientX) / width : (clientX - rect.left) / width;
     }
     ratio = Math.min(1, Math.max(0, ratio));
     if (reverse) ratio = 1 - ratio;
@@ -186,11 +212,16 @@
   let activeSegmentCleanup: (() => void) | null = null;
 
   function stopThumbDrag(): void {
+    const wasDragging = draggingThumb !== null;
     draggingThumb = null;
-    if (typeof window === 'undefined') return;
-    window.removeEventListener('pointermove', handleThumbPointerMove);
-    window.removeEventListener('pointerup', stopThumbDrag);
-    window.removeEventListener('pointercancel', stopThumbDrag);
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('pointermove', handleThumbPointerMove);
+      window.removeEventListener('pointerup', stopThumbDrag);
+      window.removeEventListener('pointercancel', stopThumbDrag);
+    }
+    if (wasDragging) {
+      onChangeComplete?.({ min: lower, max: upper });
+    }
   }
 
   function startThumbDrag(part: 'min' | 'max', event: PointerEvent): void {
@@ -226,7 +257,7 @@
     const boundMax = part === 'min' ? upper : max;
     const stepUnit = typeof step === 'number' && step > 0 ? step : 1;
     const bigStep = Math.max(stepUnit, (max - min) / 10);
-    const leftInc = reverse && !vertical;
+    const leftInc = !vertical && (isRtlTrack() ? !reverse : reverse);
     const downInc = reverse && vertical;
 
     if (event.key === 'Home') {
@@ -277,7 +308,7 @@
     const initHi = upper;
     const widthUnits = initHi - initLo;
     const stepUnit = typeof step === 'number' && step > 0 ? step : 1;
-    const dirSign = reverse ? -1 : 1;
+    const dirSign = (vertical ? 1 : (isRtlTrack() ? -1 : 1)) * (reverse ? -1 : 1);
     draggingSegment = true;
     const onMove = (ev: PointerEvent) => {
       const curPos = vertical ? ev.clientY : ev.clientX;
@@ -289,11 +320,15 @@
       commitRange({ min: nextLo, max: nextHi });
     };
     const cleanup = () => {
+      const wasDragging = draggingSegment;
       draggingSegment = false;
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', cleanup);
       window.removeEventListener('pointercancel', cleanup);
       activeSegmentCleanup = null;
+      if (wasDragging) {
+        onChangeComplete?.({ min: lower, max: upper });
+      }
     };
     activeSegmentCleanup = cleanup;
     window.addEventListener('pointermove', onMove);
@@ -311,6 +346,7 @@
   class={cn('svadmin-range-slider', vertical && 'svadmin-range-slider--vertical', className)}
   data-invalid={invalid ? 'true' : undefined}
   data-disabled={disabled ? 'true' : undefined}
+  data-size={resolvedSize}
   data-reverse={reverse ? 'true' : undefined}
   data-vertical={vertical ? 'true' : undefined}
   data-draggable-track={draggableTrack ? 'true' : undefined}
@@ -336,7 +372,7 @@
           data-range-draggable-segment={draggableTrack ? 'true' : undefined}
           style={vertical
             ? `bottom:${Math.min(lowerDisplayPct, upperDisplayPct)}%;height:${Math.max(0, upperPct - lowerPct)}%;`
-            : `left:${Math.min(lowerDisplayPct, upperDisplayPct)}%;width:${Math.max(0, upperPct - lowerPct)}%;`}
+            : `${startProp}:${Math.min(lowerDisplayPct, upperDisplayPct)}%;width:${Math.max(0, upperPct - lowerPct)}%;`}
           onpointerdown={draggableTrack ? startDragSegment : undefined}
         ></div>
       </div>
@@ -344,21 +380,21 @@
       {#if showMinTooltip}
         <span
           class={cn(
-            'pointer-events-none absolute z-10 rounded border border-border bg-popover px-1.5 py-0.5 text-xs text-popover-foreground shadow',
-            vertical ? 'left-full ml-2 translate-y-1/2' : '-top-7 -translate-x-1/2',
+            'svadmin-range-slider__tooltip pointer-events-none absolute z-10 rounded px-2 py-0.5 text-xs shadow-md',
+            vertical ? 'start-full ms-2 translate-y-1/2' : '-top-8 -translate-x-1/2 rtl:translate-x-1/2',
           )}
           data-slot="slider-tooltip"
-          style={vertical ? `bottom:${lowerDisplayPct}%;` : `left:${lowerDisplayPct}%;`}
+          style={vertical ? `bottom:${lowerDisplayPct}%;` : `${startProp}:${lowerDisplayPct}%;`}
         >{formatTooltip ? formatTooltip(lower) : lower}</span>
       {/if}
       {#if showMaxTooltip}
         <span
           class={cn(
-            'pointer-events-none absolute z-10 rounded border border-border bg-popover px-1.5 py-0.5 text-xs text-popover-foreground shadow',
-            vertical ? 'left-full ml-2 translate-y-1/2' : '-top-7 -translate-x-1/2',
+            'svadmin-range-slider__tooltip pointer-events-none absolute z-10 rounded px-2 py-0.5 text-xs shadow-md',
+            vertical ? 'start-full ms-2 translate-y-1/2' : '-top-8 -translate-x-1/2 rtl:translate-x-1/2',
           )}
           data-slot="slider-tooltip"
-          style={vertical ? `bottom:${upperDisplayPct}%;` : `left:${upperDisplayPct}%;`}
+          style={vertical ? `bottom:${upperDisplayPct}%;` : `${startProp}:${upperDisplayPct}%;`}
         >{formatTooltip ? formatTooltip(upper) : upper}</span>
       {/if}
 
@@ -368,7 +404,7 @@
         class="svadmin-range-slider__thumb"
         data-thumb="min"
         data-value={lower}
-        aria-label={ariaLabel ? `${ariaLabel} minimum` : 'Minimum'}
+        aria-label={ariaLabel ? `${ariaLabel} ${minLabelText}` : minLabelText}
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={lower}
@@ -377,7 +413,7 @@
         aria-disabled={disabled ? 'true' : undefined}
         aria-invalid={invalid ? 'true' : undefined}
         aria-describedby={describedby}
-        style={vertical ? `bottom:${lowerDisplayPct}%;` : `left:${lowerDisplayPct}%;`}
+        style={vertical ? `bottom:${lowerDisplayPct}%;` : `${startProp}:${lowerDisplayPct}%;`}
         onpointerenter={() => { hoveredThumb = 'min'; }}
         onpointerleave={() => { if (hoveredThumb === 'min') hoveredThumb = null; }}
         onpointerdown={(event) => {
@@ -393,7 +429,7 @@
         class="svadmin-range-slider__thumb"
         data-thumb="max"
         data-value={upper}
-        aria-label={ariaLabel ? `${ariaLabel} maximum` : 'Maximum'}
+        aria-label={ariaLabel ? `${ariaLabel} ${maxLabelText}` : maxLabelText}
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={upper}
@@ -402,7 +438,7 @@
         aria-disabled={disabled ? 'true' : undefined}
         aria-invalid={invalid ? 'true' : undefined}
         aria-describedby={describedby}
-        style={vertical ? `bottom:${upperDisplayPct}%;` : `left:${upperDisplayPct}%;`}
+        style={vertical ? `bottom:${upperDisplayPct}%;` : `${startProp}:${upperDisplayPct}%;`}
         onpointerenter={() => { hoveredThumb = 'max'; }}
         onpointerleave={() => { if (hoveredThumb === 'max') hoveredThumb = null; }}
         onpointerdown={(event) => {
@@ -415,9 +451,9 @@
     </div>
     {#if showInput}
       <div class="flex items-center gap-1">
-        <input type="number" {min} max={upper} step={isMarksOnly ? 'any' : step} {disabled} value={lower} aria-label="Minimum number" class="svadmin-input h-7 w-14 text-xs" onchange={(e) => update('min', (e.currentTarget as HTMLInputElement).value)} />
+        <input type="number" {min} max={upper} step={isMarksOnly ? 'any' : step} {disabled} value={lower} aria-label={minInputText} class="svadmin-input h-7 w-14 text-xs" onchange={(e) => update('min', (e.currentTarget as HTMLInputElement).value)} />
         <span class="text-xs text-muted-foreground">-</span>
-        <input type="number" min={lower} {max} step={isMarksOnly ? 'any' : step} {disabled} value={upper} aria-label="Maximum number" class="svadmin-input h-7 w-14 text-xs" onchange={(e) => update('max', (e.currentTarget as HTMLInputElement).value)} />
+        <input type="number" min={lower} {max} step={isMarksOnly ? 'any' : step} {disabled} value={upper} aria-label={maxInputText} class="svadmin-input h-7 w-14 text-xs" onchange={(e) => update('max', (e.currentTarget as HTMLInputElement).value)} />
       </div>
     {/if}
     {#if showValue}<output>{lower} - {upper}</output>{/if}
@@ -428,8 +464,8 @@
         {@const tPct = ((t - min) / (max - min)) * 100}
         {@const posPct = reverse ? 100 - tPct : tPct}
         <span
-          class={cn('absolute bg-border', vertical ? 'left-0 h-px w-1.5' : 'top-0 h-1.5 w-px')}
-          style={vertical ? `bottom:${posPct}%;` : `left:${posPct}%;`}
+          class={cn('absolute bg-border', vertical ? 'start-0 h-px w-1.5' : 'top-0 h-1.5 w-px')}
+          style={vertical ? `bottom:${posPct}%;` : `${startProp}:${posPct}%;`}
         ></span>
       {/each}
     </div>
@@ -443,7 +479,7 @@
         <button
           type="button"
           class="svadmin-slider__mark"
-          style={vertical ? `bottom: ${posPct}%;` : `left: ${posPct}%;`}
+          style={vertical ? `bottom: ${posPct}%;` : `${startProp}: ${posPct}%;`}
           disabled={disabled}
           onclick={() => handleMarkClick(valNum)}
         >
@@ -509,11 +545,17 @@
     block-size: 14px;
     border: 2px solid var(--primary);
     border-radius: 9999px;
-    background: var(--background);
+    background: var(--color-bg-2, var(--background));
     box-shadow: var(--svadmin-shadow-control, 0 1px 2px rgb(0 0 0 / 0.1));
     transform: translate(-50%, -50%);
     transition: transform var(--svadmin-duration-1, 0.1s) ease-out;
     cursor: grab;
+  }
+
+  .svadmin-range-slider__tooltip {
+    background: var(--color-tooltip-bg, var(--popover));
+    color: var(--color-white, var(--popover-foreground));
+    white-space: nowrap;
   }
 
   .svadmin-range-slider__thumb:hover:not([aria-disabled='true']) {
@@ -591,6 +633,22 @@
   }
 
   .svadmin-range-slider__tracks--vertical .svadmin-range-slider__thumb:hover:not([aria-disabled='true']) {
+    transform: translate(-50%, 50%) scale(1.15);
+  }
+
+  :global([dir='rtl']) .svadmin-range-slider__thumb {
+    transform: translate(50%, -50%);
+  }
+
+  :global([dir='rtl']) .svadmin-range-slider__thumb:hover:not([aria-disabled='true']) {
+    transform: translate(50%, -50%) scale(1.15);
+  }
+
+  :global([dir='rtl']) .svadmin-range-slider__tracks--vertical .svadmin-range-slider__thumb {
+    transform: translate(-50%, 50%);
+  }
+
+  :global([dir='rtl']) .svadmin-range-slider__tracks--vertical .svadmin-range-slider__thumb:hover:not([aria-disabled='true']) {
     transform: translate(-50%, 50%) scale(1.15);
   }
 </style>

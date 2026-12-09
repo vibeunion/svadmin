@@ -17,6 +17,7 @@ export type { OvertimeResult,OvertimeOptions,NotificationConfig } from './hook-u
 
 // ─── Additional core hooks ─────────────────────────────────────────
 
+import { createContext } from 'svelte';
 import { registerContextResetter } from './context-reset';
 import { captureAdminContext } from './context.svelte';
 import { createOvertimeTracker } from './hook-utils.svelte';
@@ -88,13 +89,57 @@ export function useDataProvider(): (dataProviderName?: string) => DataProvider {
 
 // ─── useThemedLayoutContext ─────────────────────────────────────────
 
+export interface ThemedLayoutContext {
+  readonly sidebarCollapsed: boolean;
+  setSidebarCollapsed: (v: boolean) => void;
+  toggleSidebar: () => void;
+}
+
+export interface ThemedLayoutContextOptions {
+  initialCollapsed?: boolean;
+}
+
 let _sidebarCollapsed=$state(false);
+const [readThemedLayoutContext,writeThemedLayoutContext]=createContext<ThemedLayoutContext>();
 
 export function resetSidebarCollapsed() { _sidebarCollapsed=false; }
 
 registerContextResetter(resetSidebarCollapsed);
 
-export function useThemedLayoutContext() {
+function readCurrentThemedLayoutContext(): ThemedLayoutContext | undefined {
+  try {
+    return readThemedLayoutContext();
+  } catch {
+    // Event handlers / async callbacks / non-component scopes safely fall back to the singleton.
+    return undefined;
+  }
+}
+
+/** Create a standalone reactive themed layout context instance. */
+export function createThemedLayoutContext(options: ThemedLayoutContextOptions = {}): ThemedLayoutContext {
+  let collapsed=$state(Boolean(options.initialCollapsed));
+  return {
+    get sidebarCollapsed() { return collapsed; },
+    setSidebarCollapsed(v: boolean) { collapsed=v; },
+    toggleSidebar() { collapsed=!collapsed; },
+  };
+}
+
+/** Provide a tree-scoped themed layout context for all descendant components. */
+export function provideThemedLayoutContext(
+  optionsOrContext: ThemedLayoutContextOptions | ThemedLayoutContext = {},
+): ThemedLayoutContext {
+  const ctx='sidebarCollapsed' in optionsOrContext && 'toggleSidebar' in optionsOrContext
+    ? optionsOrContext
+    : createThemedLayoutContext(optionsOrContext);
+  writeThemedLayoutContext(ctx);
+  return ctx;
+}
+
+export function useThemedLayoutContext(): ThemedLayoutContext {
+  // Capture ancestor context during component initialization so later event handlers never re-enter getContext.
+  const scoped=readCurrentThemedLayoutContext();
+  if(scoped) return scoped;
   return {
     get sidebarCollapsed() { return _sidebarCollapsed; },
     setSidebarCollapsed(v: boolean) { _sidebarCollapsed=v; },

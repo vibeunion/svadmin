@@ -73,6 +73,25 @@ export function applyConvertValues(
   return formConvert ? formConvert(next) : next;
 }
 
+export function isPlainTransformRecord(val: unknown): val is Record<string, unknown> {
+  if (val === null || typeof val !== 'object' || Array.isArray(val)) return false;
+  const proto = Object.getPrototypeOf(val);
+  return proto === Object.prototype || proto === null;
+}
+
+export function applyFieldTransformResult(
+  target: Record<string, unknown>,
+  key: string,
+  transformed: unknown,
+): void {
+  if (isPlainTransformRecord(transformed)) {
+    Reflect.deleteProperty(target, key);
+    Object.assign(target, transformed);
+  } else {
+    target[key] = transformed;
+  }
+}
+
 /** 提交阶段先按字段级 `transform` 处理，再执行表单级 `transformValues`。 */
 export function applyTransformValues(
   fields: readonly FieldDefinition[],
@@ -82,7 +101,7 @@ export function applyTransformValues(
   const next: Record<string, unknown> = { ...values };
   for (const field of fields) {
     if (field.transform && Object.prototype.hasOwnProperty.call(next, field.key)) {
-      next[field.key] = field.transform(next[field.key], next);
+      applyFieldTransformResult(next, field.key, field.transform(next[field.key], next));
     }
   }
   return formTransform ? formTransform(next) : next;

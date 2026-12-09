@@ -8,6 +8,7 @@
   import {
     DEFAULT_CUSTOM_BRAND_COLOR,
     exportUiPreferencesSnapshot,
+    getUiPreferencesScope,
     importUiPreferencesSnapshot,
     resetUiPreferences,
     uiPreferences,
@@ -20,8 +21,13 @@
     type ThemeTokenExportFormat,
   } from '../theme-token-export.js';
   import { componentText } from './component-messages.js';
+  import {
+    resolveLocalizedText,
+    useOptionalShellVisibility,
+  } from './layout-nav-helpers.svelte.js';
 
   const i18n = useTranslation();
+  const prefs = getUiPreferencesScope() ?? uiPreferences;
 
   const defaultColorLabels: Record<string, string> = {
     default: 'Default',
@@ -42,9 +48,18 @@
     return translated === key ? label : translated;
   }
 
+  function tText(key: string, en: string, zh: string): string {
+    return resolveLocalizedText(i18n, key, en, zh);
+  }
+
   interface Props {
     open?: boolean;
     showTrigger?: boolean;
+    showSettingsTrigger?: boolean;
+    showHeader?: boolean;
+    showMenu?: boolean;
+    onShowHeaderChange?: (value: boolean) => void;
+    onShowMenuChange?: (value: boolean) => void;
     title?: string;
     description?: string;
     triggerLabel?: string;
@@ -53,10 +68,54 @@
   let {
     open = $bindable(false),
     showTrigger = true,
+    showSettingsTrigger = false,
+    showHeader = $bindable(true),
+    showMenu = $bindable(true),
+    onShowHeaderChange,
+    onShowMenuChange,
     title,
     description,
     triggerLabel,
   }: Props = $props();
+
+  const shellVisibility = useOptionalShellVisibility();
+  const effectiveShowHeader = $derived(shellVisibility ? shellVisibility.showHeader : showHeader);
+  const effectiveShowMenu = $derived(shellVisibility ? shellVisibility.showMenu : showMenu);
+
+  function toggleHeaderVisibility(checked: boolean): void {
+    showHeader = checked;
+    shellVisibility?.setShowHeader(checked);
+    onShowHeaderChange?.(checked);
+  }
+
+  function toggleMenuVisibility(checked: boolean): void {
+    showMenu = checked;
+    shellVisibility?.setShowMenu(checked);
+    onShowMenuChange?.(checked);
+  }
+
+  function handleResetAll(): void {
+    resetUiPreferences();
+    showHeader = true;
+    showMenu = true;
+    shellVisibility?.reset();
+    onShowHeaderChange?.(true);
+    onShowMenuChange?.(true);
+  }
+
+  const navModeOptions = $derived([
+    { value: 'side' as const, label: i18n.t('settings.navSide') },
+    { value: 'top' as const, label: i18n.t('settings.navTop') },
+    { value: 'mix' as const, label: i18n.t('settings.navMix') },
+    { value: 'split' as const, label: i18n.t('themeSettings.navSplit') },
+  ]);
+
+  const navThemeOptions = $derived([
+    { value: 'light' as const, label: i18n.t('settings.light') },
+    { value: 'dark-sider' as const, label: tText('themeSettings.darkSider', 'Dark Sider', '暗色侧栏') },
+    { value: 'dark' as const, label: i18n.t('settings.dark') },
+    { value: 'system' as const, label: i18n.t('themeSettings.followTheme') },
+  ]);
 
   const resolvedTitle = $derived(title ?? i18n.t('settings.appearance'));
   const resolvedDescription = $derived(description ?? i18n.t('themeSettings.description'));
@@ -70,7 +129,7 @@
   const presets = $derived(getColorPresets());
   const currentMode = $derived(getTheme());
   const currentColor = $derived(getColorTheme());
-  const brandColorValue = $derived(uiPreferences.customBrandColor || DEFAULT_CUSTOM_BRAND_COLOR);
+  const brandColorValue = $derived(prefs.customBrandColor || DEFAULT_CUSTOM_BRAND_COLOR);
   let copiedConfig = $state(false);
   let exportFormat = $state<ThemeTokenExportFormat>('json');
   let importDraft = $state('');
@@ -111,6 +170,18 @@
     <Settings2 size={16} aria-hidden="true" />
   </Button>
 {/if}
+{#if showSettingsTrigger}
+  <button
+    type="button"
+    data-svadmin-theme-floating-trigger
+    class="svadmin-theme-settings__floating-handle"
+    aria-label={resolvedTriggerLabel}
+    title={resolvedTriggerLabel}
+    onclick={() => (open = !open)}
+  >
+    <Settings2 size={18} aria-hidden="true" />
+  </button>
+{/if}
 
 <Sheet.Root bind:open side="right" aria-label={resolvedTitle}>
   <header class="svadmin-theme-settings__header">
@@ -118,7 +189,7 @@
       <h2>{resolvedTitle}</h2>
       <p>{resolvedDescription}</p>
     </div>
-    <Button variant="outline" size="sm" onclick={resetUiPreferences}>
+    <Button variant="outline" size="sm" onclick={handleResetAll}>
       <RotateCcw size={14} aria-hidden="true" />
       {i18n.t('common.reset')}
     </Button>
@@ -183,39 +254,101 @@
 
     <section class="svadmin-theme-settings__section">
       <h3>{i18n.t('themeSettings.navigation')}</h3>
-      <label class="svadmin-theme-settings__field">
+      <div class="svadmin-theme-settings__field">
         <span>{i18n.t('themeSettings.navigationMode')}</span>
-        <select class="svadmin-select" value={uiPreferences.navigation} onchange={(event) => chooseNavigation((event.currentTarget as HTMLSelectElement).value as 'side' | 'top' | 'mix' | 'split')}>
-          <option value="side">{i18n.t('settings.navSide')}</option>
-          <option value="top">{i18n.t('settings.navTop')}</option>
-          <option value="mix">{i18n.t('settings.navMix')}</option>
-          <option value="split">{i18n.t('themeSettings.navSplit')}</option>
-        </select>
-      </label>
-      <label class="svadmin-theme-settings__field">
+        <div class="svadmin-theme-settings__thumb-grid" role="group" aria-label={i18n.t('themeSettings.navigationMode')}>
+          {#each navModeOptions as option (option.value)}
+            {@const active = prefs.navigation === option.value}
+            <button
+              type="button"
+              class="svadmin-theme-settings__thumb-card"
+              data-theme-nav-card={option.value}
+              aria-pressed={active}
+              aria-label={option.label}
+              title={option.label}
+              onclick={() => chooseNavigation(option.value)}
+            >
+              <svg viewBox="0 0 64 44" class="svadmin-theme-settings__thumb-svg" aria-hidden="true">
+                <rect x="1" y="1" width="62" height="42" rx="4" fill="var(--muted)" stroke="var(--border)" />
+                {#if option.value === 'side'}
+                  <rect x="2" y="2" width="16" height="40" rx="2" fill="var(--foreground)" opacity="0.85" />
+                  <rect x="4" y="5" width="12" height="4" rx="1" fill="var(--primary)" />
+                  <rect x="20" y="2" width="42" height="9" rx="1" fill="var(--card)" />
+                  <rect x="22" y="14" width="38" height="25" rx="2" fill="var(--card)" stroke="var(--border)" stroke-width="0.5" />
+                {:else if option.value === 'top'}
+                  <rect x="2" y="2" width="60" height="10" rx="2" fill="var(--foreground)" opacity="0.85" />
+                  <rect x="5" y="5" width="12" height="4" rx="1" fill="var(--primary)" />
+                  <rect x="4" y="15" width="56" height="25" rx="2" fill="var(--card)" stroke="var(--border)" stroke-width="0.5" />
+                {:else if option.value === 'mix'}
+                  <rect x="2" y="2" width="60" height="9" rx="2" fill="var(--foreground)" opacity="0.85" />
+                  <rect x="5" y="4.5" width="10" height="4" rx="1" fill="var(--primary)" />
+                  <rect x="2" y="13" width="15" height="29" rx="1" fill="var(--card)" />
+                  <rect x="19" y="13" width="43" height="29" rx="2" fill="var(--card)" stroke="var(--border)" stroke-width="0.5" />
+                {:else}
+                  <rect x="2" y="2" width="7" height="40" rx="2" fill="var(--foreground)" opacity="0.85" />
+                  <circle cx="5.5" cy="7" r="2" fill="var(--primary)" />
+                  <rect x="11" y="2" width="13" height="40" rx="1" fill="var(--card)" />
+                  <rect x="26" y="2" width="36" height="9" rx="1" fill="var(--card)" />
+                  <rect x="26" y="13" width="36" height="29" rx="2" fill="var(--card)" stroke="var(--border)" stroke-width="0.5" />
+                {/if}
+              </svg>
+              <span class="svadmin-theme-settings__thumb-label">{option.label}</span>
+            </button>
+          {/each}
+        </div>
+      </div>
+      <div class="svadmin-theme-settings__field">
         <span>{i18n.t('themeSettings.navigationTheme')}</span>
-        <select class="svadmin-select" value={uiPreferences.navigationTheme} onchange={(event) => updateUiPreferences({ navigationTheme: (event.currentTarget as HTMLSelectElement).value as 'light' | 'dark' | 'dark-sider' | 'system' })}>
-          <option value="light">{i18n.t('settings.light')}</option>
-          <option value="dark">{i18n.t('settings.dark')}</option>
-          <option value="dark-sider">{i18n.locale.startsWith('zh') ? '暗色侧栏' : 'Dark Sider'}</option>
-          <option value="system">{i18n.t('themeSettings.followTheme')}</option>
-        </select>
-      </label>
+        <div class="svadmin-theme-settings__thumb-grid" role="group" aria-label={i18n.t('themeSettings.navigationTheme')}>
+          {#each navThemeOptions as option (option.value)}
+            {@const active = prefs.navigationTheme === option.value}
+            <button
+              type="button"
+              class="svadmin-theme-settings__thumb-card"
+              data-theme-nav-theme-card={option.value}
+              aria-pressed={active}
+              aria-label={option.label}
+              title={option.label}
+              onclick={() => updateUiPreferences({ navigationTheme: option.value })}
+            >
+              <svg viewBox="0 0 64 44" class="svadmin-theme-settings__thumb-svg" aria-hidden="true">
+                {#if option.value === 'light'}
+                  <rect x="1" y="1" width="62" height="42" rx="4" fill="var(--background)" stroke="var(--border)" />
+                  <rect x="2" y="2" width="16" height="40" rx="2" fill="var(--card)" stroke="var(--border)" />
+                  <rect x="20" y="2" width="42" height="9" rx="1" fill="var(--card)" />
+                {:else if option.value === 'dark-sider'}
+                  <rect x="1" y="1" width="62" height="42" rx="4" fill="var(--background)" stroke="var(--border)" />
+                  <rect x="2" y="2" width="16" height="40" rx="2" fill="var(--foreground)" opacity="0.9" />
+                  <rect x="20" y="2" width="42" height="9" rx="1" fill="var(--card)" />
+                {:else if option.value === 'dark'}
+                  <rect x="1" y="1" width="62" height="42" rx="4" fill="var(--foreground)" opacity="0.88" stroke="var(--border)" />
+                  <rect x="2" y="2" width="16" height="40" rx="2" fill="var(--foreground)" />
+                  <rect x="20" y="2" width="42" height="9" rx="1" fill="var(--foreground)" />
+                {:else}
+                  <rect x="1" y="1" width="31" height="42" rx="3" fill="var(--background)" stroke="var(--border)" />
+                  <rect x="32" y="1" width="31" height="42" rx="3" fill="var(--foreground)" opacity="0.85" />
+                {/if}
+              </svg>
+              <span class="svadmin-theme-settings__thumb-label">{option.label}</span>
+            </button>
+          {/each}
+        </div>
+      </div>
       <label class="svadmin-theme-settings__field">
-        <span>{i18n.locale.startsWith('zh') ? `侧栏宽度 (${uiPreferences.menuWidth}px)` : `Sidebar Width (${uiPreferences.menuWidth}px)`}</span>
+        <span>{tText('themeSettings.sidebarWidth', `Sidebar Width (${prefs.menuWidth}px)`, `侧栏宽度 (${prefs.menuWidth}px)`).replace('{width}', String(prefs.menuWidth))}</span>
         <input
           type="range"
           min="180"
           max="320"
           step="4"
           data-theme-menu-width
-          value={uiPreferences.menuWidth}
+          value={prefs.menuWidth}
           oninput={(event) => updateUiPreferences({ menuWidth: Number((event.currentTarget as HTMLInputElement).value) })}
         />
       </label>
       <label class="svadmin-theme-settings__field">
         <span>{i18n.t('settings.contentWidth')}</span>
-        <select class="svadmin-select" value={uiPreferences.contentWidth} onchange={(event) => updateUiPreferences({ contentWidth: (event.currentTarget as HTMLSelectElement).value as 'fluid' | 'fixed' | 'wide' })}>
+        <select class="svadmin-select" value={prefs.contentWidth} onchange={(event) => updateUiPreferences({ contentWidth: (event.currentTarget as HTMLSelectElement).value as 'fluid' | 'fixed' | 'wide' })}>
           <option value="fixed">{i18n.t('settings.widthFixed')}</option>
           <option value="fluid">{i18n.t('settings.widthFluid')}</option>
           <option value="wide">{i18n.t('themeSettings.widthWide')}</option>
@@ -230,7 +363,7 @@
         <select
           class="svadmin-select"
           data-theme-density-preset
-          value={uiPreferences.densityPreset}
+          value={prefs.densityPreset}
           onchange={(event: Event) => updateUiPreferences({ densityPreset: (event.currentTarget as HTMLSelectElement).value as DensityPreset })}
         >
           <option value="compact">{componentText(i18n, i18n.locale, 'themeSettings.densityCompact')}</option>
@@ -240,22 +373,22 @@
       </label>
       <label class="svadmin-theme-settings__toggle">
         <span><strong>{i18n.t('themeSettings.colorSafe')}</strong><small>{i18n.t('themeSettings.colorSafeDesc')}</small></span>
-        <Switch checked={uiPreferences.colorWeak} onCheckedChange={(checked) => updateUiPreferences({ colorWeak: checked })} />
+        <Switch checked={prefs.colorWeak} onCheckedChange={(checked) => updateUiPreferences({ colorWeak: checked })} />
       </label>
       <label class="svadmin-theme-settings__toggle">
         <span><strong>{componentText(i18n, i18n.locale, 'themeSettings.grayMode')}</strong><small>{componentText(i18n, i18n.locale, 'themeSettings.grayModeDesc')}</small></span>
-        <Switch checked={uiPreferences.grayMode} onCheckedChange={(checked) => updateUiPreferences({ grayMode: checked })} />
+        <Switch checked={prefs.grayMode} onCheckedChange={(checked) => updateUiPreferences({ grayMode: checked })} />
       </label>
       <label class="svadmin-theme-settings__toggle">
         <span><strong>{componentText(i18n, i18n.locale, 'themeSettings.highContrast')}</strong><small>{componentText(i18n, i18n.locale, 'themeSettings.highContrastDesc')}</small></span>
-        <Switch checked={uiPreferences.highContrast} onCheckedChange={(checked) => updateUiPreferences({ highContrast: checked })} />
+        <Switch checked={prefs.highContrast} onCheckedChange={(checked) => updateUiPreferences({ highContrast: checked })} />
       </label>
       <label class="svadmin-theme-settings__field">
         <span>{componentText(i18n, i18n.locale, 'themeSettings.borderRadius')}</span>
         <select
           class="svadmin-select"
           data-theme-border-radius
-          value={String(uiPreferences.borderRadiusPx)}
+          value={String(prefs.borderRadiusPx)}
           onchange={(event) => updateUiPreferences({ borderRadiusPx: Number((event.currentTarget as HTMLSelectElement).value) as 0 | 2 | 4 | 6 | 8 })}
         >
           {#each [0, 2, 4, 6, 8] as px (px)}
@@ -268,7 +401,7 @@
         <select
           class="svadmin-select"
           data-theme-font-size
-          value={String(uiPreferences.fontSizePx)}
+          value={String(prefs.fontSizePx)}
           onchange={(event) => updateUiPreferences({ fontSizePx: Number((event.currentTarget as HTMLSelectElement).value) as 13 | 14 | 15 | 16 })}
         >
           {#each [13, 14, 15, 16] as px (px)}
@@ -281,51 +414,51 @@
         <select
           class="svadmin-select"
           data-theme-font-family
-          value={uiPreferences.fontFamilyPreset}
+          value={prefs.fontFamilyPreset}
           onchange={(event) => updateUiPreferences({ fontFamilyPreset: (event.currentTarget as HTMLSelectElement).value as FontFamilyPreset })}
         >
-          <option value="system">{i18n.locale.startsWith('zh') ? '系统默认' : 'System UI'}</option>
-          <option value="sans">{i18n.locale.startsWith('zh') ? '无衬线体' : 'Sans-serif'}</option>
-          <option value="serif">{i18n.locale.startsWith('zh') ? '衬线体' : 'Serif'}</option>
-          <option value="mono">{i18n.locale.startsWith('zh') ? '等宽字体' : 'Monospace'}</option>
+          <option value="system">{tText('themeSettings.fontSystem', 'System UI', '系统默认')}</option>
+          <option value="sans">{tText('themeSettings.fontSans', 'Sans-serif', '无衬线体')}</option>
+          <option value="serif">{tText('themeSettings.fontSerif', 'Serif', '衬线体')}</option>
+          <option value="mono">{tText('themeSettings.fontMono', 'Monospace', '等宽字体')}</option>
         </select>
       </label>
       <div class="svadmin-theme-settings__brand-row">
         <span class="svadmin-theme-settings__brand-label">{componentText(i18n, i18n.locale, 'themeSettings.semanticColors')}</span>
         <div class="svadmin-theme-settings__semantic-grid">
           <label class="svadmin-theme-settings__semantic-item">
-            <span>{i18n.locale.startsWith('zh') ? '成功' : 'Success'}</span>
+            <span>{tText('modal.success', 'Success', '成功')}</span>
             <input
               type="color"
               data-theme-semantic="success"
-              value={uiPreferences.semanticSuccessColor || DEFAULT_SEMANTIC_COLORS.success}
+              value={prefs.semanticSuccessColor || DEFAULT_SEMANTIC_COLORS.success}
               oninput={(event) => updateUiPreferences({ semanticSuccessColor: (event.currentTarget as HTMLInputElement).value })}
             />
           </label>
           <label class="svadmin-theme-settings__semantic-item">
-            <span>{i18n.locale.startsWith('zh') ? '警告' : 'Warning'}</span>
+            <span>{tText('modal.warning', 'Warning', '警告')}</span>
             <input
               type="color"
               data-theme-semantic="warning"
-              value={uiPreferences.semanticWarningColor || DEFAULT_SEMANTIC_COLORS.warning}
+              value={prefs.semanticWarningColor || DEFAULT_SEMANTIC_COLORS.warning}
               oninput={(event) => updateUiPreferences({ semanticWarningColor: (event.currentTarget as HTMLInputElement).value })}
             />
           </label>
           <label class="svadmin-theme-settings__semantic-item">
-            <span>{i18n.locale.startsWith('zh') ? '危险' : 'Danger'}</span>
+            <span>{tText('themeSettings.semanticDanger', 'Danger', '危险')}</span>
             <input
               type="color"
               data-theme-semantic="destructive"
-              value={uiPreferences.semanticDestructiveColor || DEFAULT_SEMANTIC_COLORS.destructive}
+              value={prefs.semanticDestructiveColor || DEFAULT_SEMANTIC_COLORS.destructive}
               oninput={(event) => updateUiPreferences({ semanticDestructiveColor: (event.currentTarget as HTMLInputElement).value })}
             />
           </label>
           <label class="svadmin-theme-settings__semantic-item">
-            <span>{i18n.locale.startsWith('zh') ? '信息' : 'Info'}</span>
+            <span>{tText('themeSettings.semanticInfo', 'Info', '信息')}</span>
             <input
               type="color"
               data-theme-semantic="info"
-              value={uiPreferences.semanticInfoColor || DEFAULT_SEMANTIC_COLORS.info}
+              value={prefs.semanticInfoColor || DEFAULT_SEMANTIC_COLORS.info}
               oninput={(event) => updateUiPreferences({ semanticInfoColor: (event.currentTarget as HTMLInputElement).value })}
             />
           </label>
@@ -333,60 +466,68 @@
       </div>
       <label class="svadmin-theme-settings__toggle">
         <span><strong>{i18n.t('themeSettings.pageTransitions')}</strong><small>{i18n.t('themeSettings.pageTransitionsDesc')}</small></span>
-        <Switch checked={uiPreferences.pageTransition} onCheckedChange={(checked) => updateUiPreferences({ pageTransition: checked })} />
+        <Switch checked={prefs.pageTransition} onCheckedChange={(checked) => updateUiPreferences({ pageTransition: checked })} />
       </label>
       <label class="svadmin-theme-settings__field">
         <span>{componentText(i18n, i18n.locale, 'themeSettings.pageTransitionPreset')}</span>
         <select
           class="svadmin-select"
           data-theme-page-transition-preset
-          value={uiPreferences.pageTransitionPreset}
+          value={prefs.pageTransitionPreset}
           onchange={(event) => updateUiPreferences({ pageTransitionPreset: (event.currentTarget as HTMLSelectElement).value as 'fade' | 'slide' | 'scale' | 'none' })}
         >
-          <option value="slide">Slide</option>
-          <option value="fade">Fade</option>
-          <option value="scale">Scale</option>
-          <option value="none">None</option>
+          <option value="slide">{tText('themeSettings.transitionSlide', 'Slide', '滑动')}</option>
+          <option value="fade">{tText('themeSettings.transitionFade', 'Fade', '淡入淡出')}</option>
+          <option value="scale">{tText('themeSettings.transitionScale', 'Scale', '缩放')}</option>
+          <option value="none">{tText('themeSettings.transitionNone', 'None', '无动效')}</option>
         </select>
       </label>
       <label class="svadmin-theme-settings__toggle">
         <span><strong>{componentText(i18n, i18n.locale, 'themeSettings.searchableSidebar')}</strong><small>{componentText(i18n, i18n.locale, 'themeSettings.searchableSidebarDesc')}</small></span>
-        <Switch checked={uiPreferences.searchableSidebar} onCheckedChange={(checked) => updateUiPreferences({ searchableSidebar: checked })} />
+        <Switch checked={prefs.searchableSidebar} onCheckedChange={(checked) => updateUiPreferences({ searchableSidebar: checked })} />
       </label>
       <label class="svadmin-theme-settings__field">
         <span>{i18n.t('themeSettings.motion')}</span>
-        <select class="svadmin-select" value={uiPreferences.motion} onchange={(event) => updateUiPreferences({ motion: (event.currentTarget as HTMLSelectElement).value as 'system' | 'reduced' })}>
+        <select class="svadmin-select" value={prefs.motion} onchange={(event) => updateUiPreferences({ motion: (event.currentTarget as HTMLSelectElement).value as 'system' | 'reduced' })}>
           <option value="system">{i18n.t('settings.systemTheme')}</option>
           <option value="reduced">{i18n.t('themeSettings.motionReduced')}</option>
         </select>
       </label>
       <label class="svadmin-theme-settings__toggle">
         <span><strong>{componentText(i18n, i18n.locale, 'themeSettings.fixedHeader')}</strong><small>{componentText(i18n, i18n.locale, 'themeSettings.fixedHeaderDesc')}</small></span>
-        <Switch checked={uiPreferences.fixedHeader} onCheckedChange={(checked) => updateUiPreferences({ fixedHeader: checked })} />
+        <Switch checked={prefs.fixedHeader} onCheckedChange={(checked) => updateUiPreferences({ fixedHeader: checked })} />
       </label>
       <label class="svadmin-theme-settings__toggle">
         <span><strong>{componentText(i18n, i18n.locale, 'themeSettings.fixSiderbar')}</strong><small>{componentText(i18n, i18n.locale, 'themeSettings.fixSiderbarDesc')}</small></span>
-        <Switch checked={uiPreferences.fixSiderbar} onCheckedChange={(checked) => updateUiPreferences({ fixSiderbar: checked })} />
+        <Switch checked={prefs.fixSiderbar} onCheckedChange={(checked) => updateUiPreferences({ fixSiderbar: checked })} />
+      </label>
+      <label class="svadmin-theme-settings__toggle">
+        <span><strong>{tText('themeSettings.showHeader', 'Show Header', '显示顶栏')}</strong><small>{tText('themeSettings.showHeaderDesc', 'Toggle top header bar visibility', '控制顶部导航栏是否显示')}</small></span>
+        <Switch checked={effectiveShowHeader} data-theme-toggle-header onCheckedChange={toggleHeaderVisibility} />
+      </label>
+      <label class="svadmin-theme-settings__toggle">
+        <span><strong>{tText('themeSettings.showMenu', 'Show Menu', '显示菜单栏')}</strong><small>{tText('themeSettings.showMenuDesc', 'Toggle navigation sidebar or top menu visibility', '控制侧边或顶部菜单导航是否显示')}</small></span>
+        <Switch checked={effectiveShowMenu} data-theme-toggle-menu onCheckedChange={toggleMenuVisibility} />
       </label>
       <label class="svadmin-theme-settings__toggle">
         <span><strong>{componentText(i18n, i18n.locale, 'themeSettings.showBreadcrumbs')}</strong><small>{componentText(i18n, i18n.locale, 'themeSettings.showBreadcrumbsDesc')}</small></span>
-        <Switch checked={uiPreferences.showBreadcrumbs} onCheckedChange={(checked) => updateUiPreferences({ showBreadcrumbs: checked })} />
+        <Switch checked={prefs.showBreadcrumbs} onCheckedChange={(checked) => updateUiPreferences({ showBreadcrumbs: checked })} />
       </label>
       <label class="svadmin-theme-settings__toggle">
         <span><strong>{componentText(i18n, i18n.locale, 'themeSettings.showFooter')}</strong><small>{componentText(i18n, i18n.locale, 'themeSettings.showFooterDesc')}</small></span>
-        <Switch checked={uiPreferences.showFooter} onCheckedChange={(checked) => updateUiPreferences({ showFooter: checked })} />
+        <Switch checked={prefs.showFooter} onCheckedChange={(checked) => updateUiPreferences({ showFooter: checked })} />
       </label>
       <label class="svadmin-theme-settings__toggle">
         <span><strong>{componentText(i18n, i18n.locale, 'themeSettings.showTabs')}</strong><small>{componentText(i18n, i18n.locale, 'themeSettings.showTabsDesc')}</small></span>
-        <Switch checked={uiPreferences.showTabs} onCheckedChange={(checked) => updateUiPreferences({ showTabs: checked })} />
+        <Switch checked={prefs.showTabs} onCheckedChange={(checked) => updateUiPreferences({ showTabs: checked })} />
       </label>
       <label class="svadmin-theme-settings__toggle">
         <span><strong>{componentText(i18n, i18n.locale, 'themeSettings.showWatermark')}</strong><small>{componentText(i18n, i18n.locale, 'themeSettings.showWatermarkDesc')}</small></span>
-        <Switch checked={uiPreferences.showWatermark} onCheckedChange={(checked) => updateUiPreferences({ showWatermark: checked })} />
+        <Switch checked={prefs.showWatermark} onCheckedChange={(checked) => updateUiPreferences({ showWatermark: checked })} />
       </label>
       <label class="svadmin-theme-settings__toggle">
         <span><strong>{componentText(i18n, i18n.locale, 'themeSettings.sidebarAccordion')}</strong><small>{componentText(i18n, i18n.locale, 'themeSettings.sidebarAccordionDesc')}</small></span>
-        <Switch checked={uiPreferences.sidebarAccordion} onCheckedChange={(checked) => updateUiPreferences({ sidebarAccordion: checked })} />
+        <Switch checked={prefs.sidebarAccordion} data-theme-sidebar-accordion onCheckedChange={(checked) => updateUiPreferences({ sidebarAccordion: checked })} />
       </label>
     </section>
 
@@ -402,12 +543,12 @@
             copiedConfig = false;
           }}
         >
-          <option value="json">Preferences JSON</option>
-          <option value="css">CSS Variables (:root)</option>
-          <option value="tailwind">Tailwind v4 (@theme)</option>
-          <option value="dtcg">W3C DTCG JSON</option>
-          <option value="figma">Figma Variables JSON</option>
-          <option value="style-dictionary">Style Dictionary JSON</option>
+          <option value="json">{tText('themeSettings.exportJson', 'Preferences JSON', '偏好配置 JSON')}</option>
+          <option value="css">{tText('themeSettings.exportCss', 'CSS Variables (:root)', 'CSS 变量 (:root)')}</option>
+          <option value="tailwind">{tText('themeSettings.exportTailwind', 'Tailwind v4 (@theme)', 'Tailwind v4 (@theme)')}</option>
+          <option value="dtcg">{tText('themeSettings.exportDtcg', 'W3C DTCG JSON', 'W3C DTCG JSON')}</option>
+          <option value="figma">{tText('themeSettings.exportFigma', 'Design Variables JSON', '设计变量 JSON')}</option>
+          <option value="style-dictionary">{tText('themeSettings.exportStyleDict', 'Style Dictionary JSON', 'Style Dictionary JSON')}</option>
         </select>
       </label>
       <Button variant="outline" size="sm" class="w-full" data-copied={copiedConfig ? 'true' : undefined} onclick={copyPreferencesJson}>
@@ -505,4 +646,20 @@
   .svadmin-theme-settings__import-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--svadmin-space-2); }
   .svadmin-theme-settings__import-status { font-size: var(--svadmin-text-caption); color: var(--success, var(--primary)); }
   .svadmin-theme-settings__import-status.is-invalid { color: var(--destructive); }
+  .svadmin-theme-settings__thumb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--svadmin-space-2); }
+  .svadmin-theme-settings__thumb-card {
+    display: grid; gap: 0.35rem; justify-items: center; padding: 0.5rem;
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--background); color: var(--foreground); cursor: pointer; transition: border-color 0.15s, background-color 0.15s;
+  }
+  .svadmin-theme-settings__thumb-card:hover { background: var(--accent); }
+  .svadmin-theme-settings__thumb-card[aria-pressed='true'] { border-color: var(--primary); background: var(--accent); color: var(--primary); }
+  .svadmin-theme-settings__thumb-svg { width: 100%; max-width: 4.5rem; height: auto; display: block; }
+  .svadmin-theme-settings__thumb-label { font-size: var(--svadmin-text-caption); font-weight: 500; text-align: center; }
+  .svadmin-theme-settings__floating-handle {
+    position: fixed; inset-inline-end: 0; top: 50%; transform: translateY(-50%); z-index: 40;
+    display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem;
+    border: 1px solid var(--border); border-inline-end: 0; border-start-start-radius: var(--radius-md); border-end-start-radius: var(--radius-md);
+    background: var(--primary); color: var(--primary-foreground); box-shadow: 0 4px 12px rgb(0 0 0 / 0.15); cursor: pointer;
+  }
 </style>

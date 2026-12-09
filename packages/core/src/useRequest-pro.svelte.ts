@@ -1,4 +1,5 @@
 import { onDestroy } from 'svelte';
+import { resolveRequestCacheStore } from './useRequest-cache';
 import {
   bindRequestSignal,
   useRequest,
@@ -66,6 +67,18 @@ export interface UseLoadMoreOptions<TData extends LoadMoreData<unknown>> {
   refreshDepsAction?: () => void;
   retryCount?: number;
   retryInterval?: number;
+  /** 缓存键：挂载时复用缓存并同步增量结果。 */
+  cacheKey?: string;
+  /** 缓存新鲜时长（ms）。 */
+  staleTime?: number;
+  /** 缓存回收时长（ms），默认 300000。 */
+  cacheTime?: number;
+  /** 周期轮询首页刷新间隔（ms）。 */
+  pollingInterval?: number;
+  /** 页面隐藏时是否继续轮询，默认 true。 */
+  pollingWhenHidden?: boolean;
+  /** 底部哨兵元素（或 getter），可见时自动触发 `loadMore()`。 */
+  target?: HTMLElement | null | (() => HTMLElement | null | undefined);
   onBefore?: (params: LoadMoreServiceParams<TData>) => void;
   onSuccess?: (data: TData, params: LoadMoreServiceParams<TData>) => void;
   onError?: (error: Error, params: LoadMoreServiceParams<TData>) => void;
@@ -87,6 +100,7 @@ export interface UseLoadMoreResult<TData extends LoadMoreData<unknown>> {
   reload: () => void;
   reloadAsync: () => Promise<TData>;
   mutate: (next: TData | ((prev: TData | undefined) => TData)) => void;
+  observeSentinel: (element: HTMLElement | null | undefined) => () => void;
   cancel: () => void;
 }
 
@@ -261,6 +275,7 @@ export function usePagination<
     runAsync,
     refresh: req.refresh,
     mutate: req.mutate,
+    rollback: req.rollback,
     cancel: req.cancel,
     pagination,
   };
@@ -273,17 +288,22 @@ export function useLoadMore<TData extends LoadMoreData<unknown>>(
   service: (params: LoadMoreServiceParams<TData>) => Promise<TData>,
   options: UseLoadMoreOptions<TData> = {},
 ): UseLoadMoreResult<TData> {
+  const cacheStore = resolveRequestCacheStore();
+  const cachedInit = options.cacheKey ? cacheStore.getCache<TData>(options.cacheKey) : undefined;
   const pageSize = Math.max(1, Math.trunc(options.pageSize ?? 10));
-  let data = $state<TData | undefined>(options.initialData);
+  let data = $state<TData | undefined>(cachedInit ? cachedInit.data : options.initialData);
   let loading = $state(false);
   let loadingMore = $state(false);
   let error = $state<Error | undefined>(undefined);
   let lastBatchCount = $state<number | null>(null);
 
-  let currentPage = 1;
-  let currentCursor: string | number | undefined = options.initialCursor;
+  let currentPage = cachedInit?.params?.[0] && typeof cachedInit.params[0] === 'number'
+    ? Math.max(1, cachedInit.params[0])
+    : 1;
+  let currentCursor: string | number | undefined = cachedInit?.data?.nextCursor ?? options.initialCursor;
   let latestSeq = 0;
   let activeController: AbortController | null = null;
+  let pollingTimer: ReturnType<typeof setTimeout> | null = null;
   let unmounted = false;
 
   const noMore = $derived.by(() => {
@@ -305,6 +325,32 @@ export function useLoadMore<TData extends LoadMoreData<unknown>>(
   function isReady(): boolean {
     if (typeof options.ready === 'function') return Boolean(options.ready());
     return options.ready !== false;
+  }
+
+  function clearPolling(): void {
+    if (pollingTimer !== null) {
+      clearTimeout(pollingTimer);
+      pollingTimer = null;
+    }
+  }
+
+  function schedulePolling(): void {
+    clearPolling();
+    const interval = options.pollingInterval ?? 0;
+    if (interval <= 0 || unmounted) return;
+    if (
+      options.pollingWhenHidden === false
+      && typeof document !== 'undefined'
+      && document.visibilityState === 'hidden'
+    ) {
+      return;
+    }
+    pollingTimer = setTimeout(() => {
+      pollingTimer = null;
+      if (!unmounted && isReady()) {
+        reload();
+      }
+    }, interval);
   }
 
   function abortActive(): void {
@@ -361,6 +407,19 @@ export function useLoadMore<TData extends LoadMoreData<unknown>>(
     let resolvedData: TData | undefined;
     let resolvedError: Error | undefined;
     try {
+      if (!isMore && options.cacheKey) {
+        const cached = cacheStore.getCache<TData>(options.cacheKey);
+        const staleTime = options.staleTime ?? 0;
+        if (cached && (staleTime < 0 || (staleTime > 0 && Date.now() - cached.timestamp < staleTime))) {
+          data = cached.data;
+          loading = false;
+          loadingMore = false;
+          error = undefined;
+          options.onSuccess?.(cached.data, callParams);
+          schedulePolling();
+          return cached.data;
+        }
+      }
       const res = await invokeWithRetry(callParams, controller);
       if (seq !== latestSeq || unmounted || controller.signal.aborted) {
         return res;
@@ -375,7 +434,14 @@ export function useLoadMore<TData extends LoadMoreData<unknown>>(
       lastBatchCount = res.list.length;
       loading = false;
       loadingMore = false;
+      if (options.cacheKey) {
+        cacheStore.setCache(options.cacheKey, nextData, {
+          params: [currentPage],
+          cacheTime: options.cacheTime ?? 300_000,
+        });
+      }
       options.onSuccess?.(nextData, callParams);
+      schedulePolling();
       return nextData;
     } catch (err) {
       const normalized = err instanceof Error ? err : new Error(String(err));
@@ -415,16 +481,54 @@ export function useLoadMore<TData extends LoadMoreData<unknown>>(
   }
 
   function mutate(next: TData | ((prev: TData | undefined) => TData)): void {
-    data = typeof next === 'function'
+    const nextValue = typeof next === 'function'
       ? (next as (prev: TData | undefined) => TData)(data)
       : next;
+    data = nextValue;
+    if (options.cacheKey) {
+      cacheStore.setCache(options.cacheKey, nextValue, {
+        params: [currentPage],
+        cacheTime: options.cacheTime ?? 300_000,
+      });
+    }
+  }
+
+  function observeSentinel(element: HTMLElement | null | undefined): () => void {
+    if (!element || typeof IntersectionObserver === 'undefined') {
+      return () => {};
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (unmounted) return;
+      for (const entry of entries) {
+        if (entry.isIntersecting && !loading && !loadingMore && !noMore && isReady()) {
+          loadMore();
+          break;
+        }
+      }
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
   }
 
   function cancel(): void {
     latestSeq += 1;
+    clearPolling();
     abortActive();
     loading = false;
     loadingMore = false;
+  }
+
+  if (options.target) {
+    try {
+      $effect(() => {
+        const el = typeof options.target === 'function' ? options.target() : options.target;
+        return observeSentinel(el);
+      });
+    } catch {
+      const el = typeof options.target === 'function' ? options.target() : options.target;
+      const stop = observeSentinel(el);
+      tryOnDestroy(stop);
+    }
   }
 
   const depTracker = options.reloadDeps ?? options.refreshDeps;
@@ -477,6 +581,7 @@ export function useLoadMore<TData extends LoadMoreData<unknown>>(
     reload,
     reloadAsync,
     mutate,
+    observeSentinel,
     cancel,
   };
 }

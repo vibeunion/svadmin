@@ -43,7 +43,7 @@ export {
 } from '../ui-preferences.svelte.js';
 
 // Pro Table & List workflow
-export { default as AutoTable } from '../components/AutoTable.svelte';
+export { default as AutoTable, default as ProTable } from '../components/AutoTable.svelte';
 export type { AutoTableProps } from '../components/auto-table-types.js';
 export type {
   AutoTableColumnGroup,
@@ -70,6 +70,7 @@ export { default as ProFormCaptcha } from '../components/ProFormCaptcha.svelte';
 export { type ProFormColProps, type ProFormRowProps } from '../components/auto-form-pro-utils.js';
 export { default as SliderCaptcha, type SliderCaptchaProps } from '../components/SliderCaptcha.svelte';
 export { default as DataTableShell } from '../components/DataTableShell.svelte';
+export { default as DataTable, type DataTableColumn, type DataTableSummaryColumn } from '../components/DataTable.svelte';
 export { default as ScrollableTable } from '../components/ScrollableTable.svelte';
 export { default as TableToolbar, default as SearchTableToolbar, type TableToolbarProps } from '../components/TableToolbar.svelte';
 export { default as ColumnSettings, type ColumnItem, type ColumnPreset } from '../components/ColumnSettings.svelte';
@@ -86,8 +87,8 @@ export { default as GroupedTable } from '../components/GroupedTable.svelte';
 export type { TableColumn } from '../components/grouped-table.js';
 export { default as TreeTable, type TreeTableColumn } from '../components/TreeTable.svelte';
 export { default as VirtualTable, type VirtualTableColumn } from '../components/VirtualTable.svelte';
-export { default as EditableTable, type EditableTableColumn, type EditableTableEditor, type EditableRecordCreatorProps } from '../components/EditableTable.svelte';
-export { default as DraggableRowTable, type DraggableTableColumn } from '../components/DraggableRowTable.svelte';
+export { default as EditableTable, default as EditableProTable, type EditableTableColumn, type EditableTableEditor, type EditableRecordCreatorProps, type EditableActionRenderContext, type EditableRowForm, type EditableDynamicPropContext } from '../components/EditableTable.svelte';
+export { default as DraggableRowTable, default as DragSortTable, type DraggableTableColumn } from '../components/DraggableRowTable.svelte';
 export { default as TableSummary, type TableSummaryColumn, type AggregationType } from '../components/TableSummary.svelte';
 export { default as RowActions, type RowActionItem } from '../components/RowActions.svelte';
 export { default as InlineEdit } from '../components/InlineEdit.svelte';
@@ -96,6 +97,7 @@ export { default as InfiniteList } from '../components/InfiniteList.svelte';
 export { default as VirtualList, type VirtualListProps } from '../components/VirtualList.svelte';
 
 // Pro Form & Query filter workflow
+export * from '../components/pro-form/index.js';
 export { default as AutoForm, type AutoFormProps } from '../components/AutoForm.svelte';
 export { default as JsonSchemaForm } from '../components/JsonSchemaForm.svelte';
 export { default as BetaSchemaForm, type BetaSchemaFormProps } from '../components/BetaSchemaForm.svelte';
@@ -137,7 +139,7 @@ export { default as MetricGrid, default as DashboardMetricGrid, type MetricGridP
 export { default as MetricStrip, type MetricStripItem, type MetricTone } from '../components/MetricStrip.svelte';
 export { default as TrendIndicator, default as Trend, type TrendIndicatorProps } from '../components/TrendIndicator.svelte';
 export { default as CheckCard, type CheckCardProps } from '../components/CheckCard.svelte';
-export { default as CheckCardGroup, type CheckCardGroupProps, type CheckCardOption } from '../components/CheckCardGroup.svelte';
+export { default as CheckCardGroup, type CheckCardGroupProps, type CheckCardOption, type CheckCardGroupBreakpoints } from '../components/CheckCardGroup.svelte';
 export { default as StatisticCardGroup, type StatisticCardGroupProps } from '../components/StatisticCardGroup.svelte';
 export { default as JsonViewer, type JsonViewerProps } from '../components/JsonViewer.svelte';
 export { default as TextDiffViewer, default as DiffViewer, type TextDiffViewerProps, type DiffViewMode } from '../components/TextDiffViewer.svelte';
@@ -267,6 +269,7 @@ export { default as Form } from '../components/Form.svelte';
 export { default as FormItem } from '../components/FormItem.svelte';
 export { default as Access, type AccessProps } from '../components/Access.svelte';
 export { default as StatisticCard, type StatisticCardProps, type StatisticTrendItem } from '../components/StatisticCard.svelte';
+export { Progress } from '../components/ui/progress/index.js';
 export * from '../components/pro-form/index.js';
 export { type FormColSpec, type FormLayout, type FormRequiredSymbol, type FormRule } from '../components/form-context.svelte.js';
 export { default as TagSelect, type TagSelectOption } from '../components/TagSelect.svelte';

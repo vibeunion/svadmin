@@ -1,4 +1,5 @@
 import type { Snippet } from 'svelte';
+import { isRtlDirection } from './component-config.js';
 
 export type DataTableAlign = 'left' | 'center' | 'right';
 export type DataTableSortOrder = 'ascend' | 'descend';
@@ -123,6 +124,25 @@ export interface HeaderCellMeta<T extends DataTableColumnLike> {
   rowSpan: number;
   isLeaf: boolean;
   leafIndex?: number;
+  leafStartIndex: number;
+  leafEndIndex: number;
+}
+
+export interface DataTableSummaryColumn<T extends Record<string, unknown> = Record<string, unknown>> {
+  key: string;
+  render?: ((rows: T[]) => string | number) | undefined;
+  align?: DataTableAlign | undefined;
+  colSpan?: number | undefined;
+}
+
+export interface DataTableSummaryCell {
+  key: string;
+  text: string | number;
+  align?: DataTableAlign | undefined;
+  colSpan?: number | undefined;
+  sticky: 'left' | 'right' | false;
+  edge?: 'left' | 'right' | undefined;
+  style?: string | undefined;
 }
 
 export interface TreeFlatRow<T extends Record<string, unknown>> {
@@ -238,12 +258,15 @@ export function buildHeaderRows<T extends DataTableColumnLike>(columns: readonly
       const hasChildren = Boolean(col.children && col.children.length > 0);
       const colSpan = countLeaves(col);
       const rowSpan = hasChildren ? 1 : maxDepth - depth;
+      const leafStartIndex = leafCounter;
       const cell: HeaderCellMeta<T> = {
         column: col,
         key,
         colSpan,
         rowSpan,
         isLeaf: !hasChildren,
+        leafStartIndex,
+        leafEndIndex: hasChildren ? leafStartIndex + colSpan - 1 : leafStartIndex,
         ...(hasChildren ? {} : { leafIndex: leafCounter++ }),
       };
       rows[depth]?.push(cell);
@@ -411,6 +434,116 @@ export function computeLeafStickyMeta<T extends DataTableColumnLike>(
   return { expandStyle, selectionStyle, selectionEdge, columnMeta };
 }
 
+export interface GroupStickyMetaResult {
+  sticky: 'left' | 'right' | false;
+  edge?: 'left' | 'right' | undefined;
+  style?: string | undefined;
+}
+
+export function computeGroupStickyMeta<T extends DataTableColumnLike>(
+  cell: HeaderCellMeta<T>,
+  leafColumns: readonly T[],
+  stickyMeta: { columnMeta: StickyColMeta[] },
+): GroupStickyMetaResult {
+  if (cell.isLeaf) {
+    const leafMeta = cell.leafIndex !== undefined ? stickyMeta.columnMeta[cell.leafIndex] : undefined;
+    return {
+      sticky: cell.column.fixed ?? false,
+      edge: leafMeta?.edge,
+      style: leafMeta?.style ?? formatWidthStyle(cell.column.width),
+    };
+  }
+  const groupLeaves = leafColumns.slice(cell.leafStartIndex, cell.leafEndIndex + 1);
+  if (groupLeaves.length > 0 && groupLeaves.every((c) => c.fixed === 'left')) {
+    const firstMeta = stickyMeta.columnMeta[cell.leafStartIndex];
+    const lastMeta = stickyMeta.columnMeta[cell.leafEndIndex];
+    const offsetStyle = firstMeta?.style?.match(/(?:--svadmin-sticky-offset|inset-inline-start):[^;]+;/g)?.join('');
+    return { sticky: 'left', edge: lastMeta?.edge, style: offsetStyle };
+  }
+  if (groupLeaves.length > 0 && groupLeaves.every((c) => c.fixed === 'right')) {
+    const firstMeta = stickyMeta.columnMeta[cell.leafStartIndex];
+    const lastMeta = stickyMeta.columnMeta[cell.leafEndIndex];
+    const offsetStyle = lastMeta?.style?.match(/(?:--svadmin-sticky-offset|inset-inline-end):[^;]+;/g)?.join('');
+    return { sticky: 'right', edge: firstMeta?.edge, style: offsetStyle };
+  }
+  return { sticky: false, edge: undefined, style: formatWidthStyle(cell.column.width) };
+}
+
+export function getSummaryStickyProps<T extends DataTableColumnLike>(
+  leafColumns: readonly T[],
+  stickyMeta: { columnMeta: StickyColMeta[] },
+  leafIndex: number,
+  colSpan = 1,
+): GroupStickyMetaResult {
+  const spanCount = Math.max(1, colSpan);
+  const spanned = leafColumns.slice(leafIndex, leafIndex + spanCount);
+  if (spanned.length > 0 && spanned.every((c) => c.fixed === 'left')) {
+    const firstMeta = stickyMeta.columnMeta[leafIndex];
+    const lastMeta = stickyMeta.columnMeta[leafIndex + spanCount - 1];
+    const offsetStyle = firstMeta?.style?.match(/(?:--svadmin-sticky-offset|inset-inline-start):[^;]+;/g)?.join('');
+    return { sticky: 'left', edge: lastMeta?.edge, style: offsetStyle };
+  }
+  if (spanned.length > 0 && spanned.every((c) => c.fixed === 'right')) {
+    const firstMeta = stickyMeta.columnMeta[leafIndex];
+    const lastMeta = stickyMeta.columnMeta[leafIndex + spanCount - 1];
+    const offsetStyle = lastMeta?.style?.match(/(?:--svadmin-sticky-offset|inset-inline-end):[^;]+;/g)?.join('');
+    return { sticky: 'right', edge: firstMeta?.edge, style: offsetStyle };
+  }
+  return { sticky: false };
+}
+
+export function resolveDataTableSummaryCells<T extends Record<string, unknown>>(
+  summaryColumns: readonly DataTableSummaryColumn<T>[],
+  leafColumns: readonly DataTableColumn<T>[],
+  stickyMeta: {
+    expandStyle?: string | undefined;
+    selectionStyle?: string | undefined;
+    selectionEdge?: 'left' | undefined;
+    columnMeta: StickyColMeta[];
+  },
+  rows: T[],
+  opts: { hasDetailExpandCol: boolean; hasSelectionCol: boolean; selectionFixed?: boolean | undefined },
+): DataTableSummaryCell[] {
+  const cells: DataTableSummaryCell[] = [];
+  if (opts.hasDetailExpandCol) {
+    cells.push({ key: '_expand', text: '', sticky: false, style: stickyMeta.expandStyle });
+  }
+  if (opts.hasSelectionCol) {
+    cells.push({
+      key: '_select',
+      text: '',
+      sticky: opts.selectionFixed ? 'left' : false,
+      edge: stickyMeta.selectionEdge,
+      style: stickyMeta.selectionStyle,
+    });
+  }
+  const summaryMap = new Map(summaryColumns.map((sc) => [sc.key, sc]));
+  let skipCount = 0;
+  for (let i = 0; i < leafColumns.length; i += 1) {
+    if (skipCount > 0) {
+      skipCount -= 1;
+      continue;
+    }
+    const col = leafColumns[i];
+    if (!col) continue;
+    const colKey = getDataTableColumnKey(col, i);
+    const sc = summaryMap.get(colKey) ?? (col.dataIndex ? summaryMap.get(col.dataIndex) : undefined);
+    const colSpan = Math.max(1, sc?.colSpan ?? 1);
+    if (colSpan > 1) skipCount = colSpan - 1;
+    const stickyProps = getSummaryStickyProps(leafColumns, stickyMeta, i, colSpan);
+    cells.push({
+      key: colKey,
+      text: sc?.render ? sc.render(rows) : '',
+      align: sc?.align ?? col.align,
+      ...(colSpan > 1 ? { colSpan } : {}),
+      sticky: stickyProps.sticky,
+      edge: stickyProps.edge,
+      style: stickyProps.style,
+    });
+  }
+  return cells;
+}
+
 export function collectExpandableRowKeys<T extends Record<string, unknown>>(
   rows: readonly T[],
   childrenColumnName: string,
@@ -482,8 +615,9 @@ export function beginColumnResize(
   const startX = event.clientX;
   const minW = opts.minWidth ?? 60;
   const maxW = opts.maxWidth ?? 1200;
+  const rtlSign = isRtlDirection(handle) ? -1 : 1;
   const onMove = (moveEvent: PointerEvent) => {
-    opts.onResize(Math.max(minW, Math.min(maxW, Math.round(initialW + (moveEvent.clientX - startX)))));
+    opts.onResize(Math.max(minW, Math.min(maxW, Math.round(initialW + (moveEvent.clientX - startX) * rtlSign))));
   };
   const onUp = () => {
     window.removeEventListener('pointermove', onMove);
@@ -494,3 +628,128 @@ export function beginColumnResize(
   window.addEventListener('pointerup', onUp);
   window.addEventListener('pointercancel', onUp);
 }
+
+export function computeKeyboardResizeWidth(
+  event: KeyboardEvent,
+  opts: { currentWidth?: number; colWidth?: number | string; minWidth?: number; maxWidth?: number },
+): number | null {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return null;
+  event.preventDefault();
+  const handle = event.currentTarget as HTMLElement;
+  const isRtl = isRtlDirection(handle);
+  const th = handle.closest('th');
+  const parsedWidth = typeof opts.colWidth === 'number'
+    ? opts.colWidth
+    : (typeof opts.colWidth === 'string' ? parseFloat(opts.colWidth) : NaN);
+  const rectW = th?.getBoundingClientRect().width;
+  const measuredW = rectW && rectW > 0 ? rectW : undefined;
+  const currentW = opts.currentWidth ?? measuredW ?? (Number.isFinite(parsedWidth) ? parsedWidth : 120);
+  const step = (event.shiftKey ? 24 : 8) * (event.key === 'ArrowRight' ? 1 : -1) * (isRtl ? -1 : 1);
+  const minW = opts.minWidth ?? 60;
+  const maxW = opts.maxWidth ?? 1200;
+  return Math.max(minW, Math.min(maxW, Math.round(currentW + step)));
+}
+
+export function computeVirtualWindow<T>(
+  rows: T[],
+  virtual: boolean,
+  scrollTop: number,
+  viewportHeight: number,
+  rowHeight: number,
+  getRowHeight?: ((row: T, index: number) => number) | undefined,
+): { start: number; end: number; topPad: number; bottomPad: number; rows: T[] } {
+  if (!virtual) return { start: 0, end: rows.length, topPad: 0, bottomPad: 0, rows };
+  if (rows.length === 0) return { start: 0, end: 0, topPad: 0, bottomPad: 0, rows };
+  if (!getRowHeight) {
+    const start = Math.max(0, Math.floor(scrollTop / rowHeight) - 5);
+    const end = Math.min(rows.length, Math.ceil((scrollTop + viewportHeight) / rowHeight) + 5);
+    return { start, end, topPad: start * rowHeight, bottomPad: Math.max(0, (rows.length - end) * rowHeight), rows: rows.slice(start, end) };
+  }
+  const safeHeight = Math.max(24, rowHeight);
+  const offsets = new Array<number>(rows.length + 1);
+  offsets[0] = 0;
+  for (let i = 0; i < rows.length; i += 1) {
+    const item = rows[i];
+    const h = item !== undefined ? Math.max(24, getRowHeight(item, i)) : safeHeight;
+    offsets[i + 1] = (offsets[i] ?? 0) + h;
+  }
+  const totalHeight = offsets[rows.length] ?? 0;
+  let visibleStart = 0;
+  while (visibleStart < rows.length - 1 && (offsets[visibleStart + 1] ?? 0) <= scrollTop) {
+    visibleStart += 1;
+  }
+  const start = Math.max(0, visibleStart - 5);
+  const viewBottom = scrollTop + Math.max(100, viewportHeight);
+  let visibleEnd = visibleStart;
+  while (visibleEnd < rows.length && (offsets[visibleEnd] ?? 0) < viewBottom) {
+    visibleEnd += 1;
+  }
+  const end = Math.min(rows.length, visibleEnd + 5);
+  return {
+    start,
+    end,
+    topPad: offsets[start] ?? 0,
+    bottomPad: Math.max(0, totalHeight - (offsets[end] ?? totalHeight)),
+    rows: rows.slice(start, end),
+  };
+}
+
+export function flattenAllTreeRecords<T extends Record<string, unknown>>(
+  rows: T[],
+  hasTreeData: boolean,
+  childrenColumnName: string,
+): T[] {
+  if (!hasTreeData) return rows;
+  const out: T[] = [];
+  const visit = (items: T[]) => {
+    for (const item of items) {
+      out.push(item);
+      const children = item[childrenColumnName];
+      if (Array.isArray(children)) visit(children as T[]);
+    }
+  };
+  visit(rows);
+  return out;
+}
+
+export interface DataTableProps<T extends Record<string, unknown> = Record<string, unknown>> {
+  columns: DataTableColumn<T>[];
+  data?: T[] | undefined;
+  dataSource?: T[] | undefined;
+  rowKey?: string | ((record: T) => string | number) | undefined;
+  loading?: boolean | undefined;
+  bordered?: boolean | DataTableBorderedConfig | undefined;
+  stripe?: boolean | undefined;
+  hover?: boolean | undefined;
+  size?: DataTableSize | undefined;
+  pagination?: false | DataTablePaginationConfig | undefined;
+  rowSelection?: DataTableRowSelection<T> | undefined;
+  expandable?: DataTableExpandable<T> | undefined;
+  childrenColumnName?: string | undefined;
+  indentSize?: number | undefined;
+  resizable?: boolean | undefined;
+  virtual?: boolean | undefined;
+  virtualHeight?: number | undefined;
+  rowHeight?: number | undefined;
+  spanMethod?: ((info: { record: T; column: DataTableColumn<T>; rowIndex: number; colIndex: number }) => DataTableCellAttributes | [number, number] | undefined) | undefined;
+  scroll?: DataTableScrollConfig | undefined;
+  showHeader?: boolean | undefined;
+  locale?: DataTableLocale | undefined;
+  empty?: string | import('svelte').Snippet | undefined;
+  summary?: import('svelte').Snippet<[{ data: T[] }]> | undefined;
+  summaryColumns?: readonly DataTableSummaryColumn<T>[] | undefined;
+  rowClass?: ((record: T, index: number) => string) | undefined;
+  onRow?: ((record: T, index: number) => { onclick?: (event: MouseEvent) => void; ondblclick?: (event: MouseEvent) => void }) | undefined;
+  onChange?: ((
+    pagination: { current: number; pageSize: number },
+    filters: Record<string, (string | number | boolean)[]>,
+    sorter: DataTableSorterState,
+  ) => void) | undefined;
+  onchange?: ((
+    pagination: { current: number; pageSize: number },
+    filters: Record<string, (string | number | boolean)[]>,
+    sorter: DataTableSorterState,
+  ) => void) | undefined;
+  class?: string | undefined;
+}
+

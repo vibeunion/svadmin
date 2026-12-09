@@ -1,9 +1,6 @@
 <script lang="ts">
   import { bindResourceRendering, type ResourceRendering } from '../rendering/index.js';
-  import { definedReactiveOptions } from '@svadmin/core/options';
-
-  import { definedOptions } from '@svadmin/core/options';
-
+  import { definedReactiveOptions, definedOptions } from '@svadmin/core/options';
   import { captureAdminContext, captureAuthSession, useResourceContract, getContractFormFields, deriveValidator, useNavigation, useCan, useForm, parseQueryKey } from '@svadmin/core';
   import { resolveDeclaredFieldLayout } from '@svadmin/core/schema-form';
   import { useQueryClient } from '@tanstack/svelte-query';
@@ -440,17 +437,23 @@
       uploadStates = { ...uploadStates, [fieldKey]: state };
     };
   });
-  let proHydrated = false;
+  let hydratedScopeKey = '';
+  let lastProRequest: (() => Promise<Record<string, unknown>>) | undefined = undefined;
   $effect(() => {
-    if (proHydrated || !form.ready || !allowed || isReadonly) return;
-    proHydrated = true;
+    if (!form.ready || !allowed || isReadonly) return;
+    const nextScopeKey = `${resourceName}::${String(id ?? '')}::${mode}`;
+    if (hydratedScopeKey === nextScopeKey && lastProRequest === proRequest) return;
+    hydratedScopeKey = nextScopeKey;
+    lastProRequest = proRequest;
     if (syncToUrl) {
       const fromUrl = readUrlFormValues(formFields);
       if (Object.keys(fromUrl).length > 0) form.setValues(fromUrl, { taint: false });
     }
     if (proRequest) {
       void Promise.resolve(proRequest()).then((loaded) => {
-        if (mounted && loaded && typeof loaded === 'object') form.setValues(loaded, { taint: false });
+        if (mounted && hydratedScopeKey === nextScopeKey && loaded && typeof loaded === 'object') {
+          form.setValues(loaded, { taint: false });
+        }
       }).catch(() => {});
     }
   });
@@ -763,22 +766,16 @@
         {:else if formActions && !isReadonly}
           {@render formActions({ isLoading: form.submitting || uploadPending, isDisabled: form.submitting || uploadBlocked, onSubmit: handleSubmit })}
         {:else if !isReadonly}
-          <Button type="submit" size="default" disabled={form.submitting || uploadBlocked}>
-            {#if form.submitting}
-              <Loader2 class="h-4 w-4 animate-spin" data-icon="inline-start" aria-hidden="true" />
-            {:else}
-              <Save class="h-4 w-4" data-icon="inline-start" aria-hidden="true" />
-            {/if}
-            {(typeof submitter === 'object' ? submitter.searchConfig?.submitText : undefined) ?? i18n.t('common.save')}
+          {@const submitCfg = typeof submitter === 'object' ? submitter : undefined}
+          <Button type="submit" size="default" disabled={form.submitting || uploadBlocked || Boolean(submitCfg?.submitButtonProps?.disabled)}>
+            {#if form.submitting || submitCfg?.submitButtonProps?.loading}<Loader2 class="h-4 w-4 animate-spin" data-icon="inline-start" aria-hidden="true" />{:else}<Save class="h-4 w-4" data-icon="inline-start" aria-hidden="true" />{/if}
+            {submitCfg?.searchConfig?.submitText ?? i18n.t('common.save')}
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="default"
-            onclick={back}
-          >
-            {(typeof submitter === 'object' ? submitter.searchConfig?.resetText : undefined) ?? i18n.t('common.cancel')}
-          </Button>
+          {#if !submitCfg?.resetButtonProps?.hidden}
+            <Button type="button" variant="outline" size="default" disabled={Boolean(submitCfg?.resetButtonProps?.disabled)} onclick={submitCfg?.searchConfig?.resetText ? () => { form.reset(); } : back}>
+              {submitCfg?.searchConfig?.resetText ?? i18n.t('common.cancel')}
+            </Button>
+          {/if}
         {/if}
       </div>
     </form>

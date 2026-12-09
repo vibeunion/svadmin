@@ -72,8 +72,8 @@ export function provideInitialState<T = Record<string, unknown>>(
   };
 
   setContext(INITIAL_STATE_KEY, controller);
-  // 已提供同步 initialValue 时不强制发起异步加载导致 loading=true
-  if (initialValue === undefined) {
+  // 已提供同步 initialValue 时不强制发起异步加载导致 loading=true；SSR 阶段不主动触发客户端异步拉取
+  if (initialValue === undefined && typeof window !== 'undefined') {
     void refresh();
   }
   return controller;

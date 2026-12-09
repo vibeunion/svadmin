@@ -1,5 +1,8 @@
 import type { AutoTableEditableConfig } from './auto-table-enhancements.js';
-import { copyTableRecord } from './table-contract.js';
+import type { AutoTableColumnField, AutoTableEditableRowForm } from './auto-table-types.js';
+import type { FormRule } from './form-context.svelte.js';
+import { runFieldValidationRules } from './pro-form/pro-form-context.svelte.js';
+import { copyTableRecordForKey, resolveRowId } from './auto-table-helpers.js';
 
 export interface AutoTableEditableController {
   getDraftRows: () => Record<string, unknown>[];
@@ -13,6 +16,7 @@ export interface AutoTableEditableController {
   getAlertMessage: () => string | null;
   clearAlertMessage: () => void;
   getDraftRow: (key: string | number, fallback: Record<string, unknown>) => Record<string, unknown>;
+  getRowForm: (key: string | number, fallback: Record<string, unknown>) => AutoTableEditableRowForm;
   startEdit: (key: string | number, record: Record<string, unknown>, isNew?: boolean) => boolean;
   updateDraft: (key: string | number, fieldKey: string, val: unknown, dataSource?: readonly Record<string, unknown>[]) => void;
   getDraftValue: (key: string | number, fieldKey: string, fallback: unknown) => unknown;
@@ -21,10 +25,87 @@ export interface AutoTableEditableController {
   cancelRow: (key: string | number, origin: Record<string, unknown>) => void;
 }
 
+const NUMERIC_TYPES = new Set(['number', 'currency', 'money', 'percent', 'rate', 'rating', 'slider']);
+
+function isFieldEditableForRow(field: AutoTableColumnField, draft: Record<string, unknown>, rowIndex: number): boolean {
+  if (field.editable === undefined) return true;
+  if (typeof field.editable === 'function') return field.editable(draft[field.key], draft, rowIndex);
+  return field.editable !== false;
+}
+
+async function validateFieldRulesForRow(
+  field: AutoTableColumnField,
+  val: unknown,
+  draft: Record<string, unknown>,
+  form: AutoTableEditableRowForm,
+  rowKey: string | number,
+  rowIndex: number,
+): Promise<string | undefined> {
+  const fipRaw = field.formItemProps;
+  const fip = typeof fipRaw === 'function' ? fipRaw(form, { rowKey, rowIndex, entity: draft }) : fipRaw;
+  const rules: FormRule[] = [];
+  if (field.required || fip?.['required']) rules.push({ required: true, message: `${field.label} is required` });
+  if (field.min !== undefined) rules.push({ min: field.min, ...(NUMERIC_TYPES.has(field.valueType ?? field.type) ? { type: 'number' as const } : {}) });
+  if (field.max !== undefined) rules.push({ max: field.max, ...(NUMERIC_TYPES.has(field.valueType ?? field.type) ? { type: 'number' as const } : {}) });
+  if (field.pattern !== undefined) {
+    const regex = field.pattern instanceof RegExp ? field.pattern : new RegExp(field.pattern);
+    rules.push({ pattern: regex });
+  }
+  if (Array.isArray(field.rules)) rules.push(...field.rules);
+  const rawFipRules = fip?.['rules'];
+  const fipRules = typeof rawFipRules === 'function' ? rawFipRules(form, { rowKey, rowIndex, entity: draft }) : rawFipRules;
+  if (Array.isArray(fipRules)) {
+    for (const r of fipRules) {
+      if (r && typeof r === 'object') rules.push(r as FormRule);
+    }
+  }
+  if (rules.length > 0) {
+    const isNumericField = NUMERIC_TYPES.has(field.valueType ?? field.type);
+    for (const r of rules) {
+      const ruleIsNum = isNumericField || r.type === 'number' || typeof val === 'number';
+      if (r.required) {
+        const empty = val === undefined || val === null || val === ''
+          || (typeof val === 'string' && r.whitespace && val.trim() === '')
+          || (Array.isArray(val) && val.length === 0);
+        if (empty) return r.message ?? `${field.label} is required`;
+      }
+      if (val !== undefined && val !== null && val !== '') {
+        if (ruleIsNum) {
+          const num = Number(val);
+          if (Number.isFinite(num)) {
+            if (r.min !== undefined && num < r.min) return r.message ?? `Minimum value is ${r.min}`;
+            if (r.max !== undefined && num > r.max) return r.message ?? `Maximum value is ${r.max}`;
+          }
+        }
+        if (r.minLength !== undefined && String(val).length < r.minLength) {
+          return r.message ?? `Minimum length is ${r.minLength}`;
+        }
+        if (r.maxLength !== undefined && String(val).length > r.maxLength) {
+          return r.message ?? `Maximum length is ${r.maxLength}`;
+        }
+        if (r.pattern) {
+          const safeRe = new RegExp(r.pattern.source, r.pattern.flags.replace('g', ''));
+          if (!safeRe.test(String(val))) return r.message ?? 'Invalid format';
+        }
+      }
+    }
+    const msg = await runFieldValidationRules(field.key, val, rules, draft, `${field.label} is required`);
+    if (msg) return msg;
+  }
+  if (field.validate) {
+    const customMsg = field.validate(val, draft);
+    if (customMsg) return customMsg;
+  }
+  return undefined;
+}
+
 export function createAutoTableEditableController(
   getConfig: () => AutoTableEditableConfig | undefined,
   getPrimaryKey: () => string = () => 'id',
   getDataSource?: () => readonly Record<string, unknown>[],
+  getFields?: () => readonly AutoTableColumnField[],
+  onRowPersisted?: (row: Record<string, unknown>, isNew: boolean, position: 'top' | 'bottom') => void,
+  onRowDeleted?: (key: string | number) => void,
 ): AutoTableEditableController {
   let internalKeys = $state<Array<string | number>>([]);
   let drafts = $state<Record<string, Record<string, unknown>>>({});
@@ -37,11 +118,11 @@ export function createAutoTableEditableController(
 
   const isDraftKey = (k: string | number): boolean => {
     const pk = getPrimaryKey();
-    return draftRows.some((r) => String(r[pk] ?? r['id']) === String(k));
+    return draftRows.some((r) => String(resolveRowId(r, pk)) === String(k));
   };
   const dropDraftRow = (k: string | number): void => {
     const pk = getPrimaryKey();
-    draftRows = draftRows.filter((r) => String(r[pk] ?? r['id']) !== String(k));
+    draftRows = draftRows.filter((r) => String(resolveRowId(r, pk)) !== String(k));
   };
 
   function activeKeys(): Array<string | number> {
@@ -101,10 +182,53 @@ export function createAutoTableEditableController(
       alertMessage = null;
     },
     getDraftRow(key, fallback) {
-      return drafts[String(key)] ?? copyTableRecord(fallback);
+      const pk = getPrimaryKey();
+      return drafts[String(key)] ?? copyTableRecordForKey(fallback, pk);
+    },
+    getRowForm(key, fallback) {
+      const sKey = String(key);
+      const pk = getPrimaryKey();
+      const applyValues = (patch: Record<string, unknown>) => {
+        const cfg = getConfig();
+        const current = drafts[sKey] ?? copyTableRecordForKey(fallback, pk);
+        const updated = { ...current, ...patch };
+        drafts = { ...drafts, [sKey]: updated };
+        if (rowErrors[sKey]) {
+          const { [sKey]: _drop, ...restErr } = rowErrors;
+          rowErrors = restErr;
+        }
+        const existingCells = cellErrors[sKey];
+        if (existingCells) {
+          const nextCells = { ...existingCells };
+          for (const fKey of Object.keys(patch)) Reflect.deleteProperty(nextCells, fKey);
+          cellErrors = Object.keys(nextCells).length > 0
+            ? { ...cellErrors, [sKey]: nextCells }
+            : (() => {
+                const { [sKey]: _dropRow, ...restAll } = cellErrors;
+                return restAll;
+              })();
+        }
+        if (cfg?.onValuesChange) {
+          const source = getDataSource?.() ?? [];
+          const nextList = source.map((row) =>
+            String(resolveRowId(row, pk)) === sKey ? updated : copyTableRecordForKey(row, pk),
+          );
+          cfg.onValuesChange(updated, nextList);
+        }
+      };
+      return {
+        getFieldValue: (fieldKey) => {
+          const draft = drafts[sKey];
+          return draft && fieldKey in draft ? draft[fieldKey] : fallback[fieldKey];
+        },
+        setFieldValue: (fieldKey, val) => applyValues({ [fieldKey]: val }),
+        setFieldsValue: (values) => applyValues(values),
+        getFieldsValue: () => ({ ...(drafts[sKey] ?? copyTableRecordForKey(fallback, pk)) }),
+      };
     },
     startEdit(key, record, isNew = false) {
       const cfg = getConfig();
+      const pk = getPrimaryKey();
       const sKey = String(key);
       const current = activeKeys();
       if (cfg?.type === 'single') {
@@ -117,7 +241,7 @@ export function createAutoTableEditableController(
         }
       }
       alertMessage = null;
-      drafts = { ...drafts, [sKey]: copyTableRecord(record) };
+      drafts = { ...drafts, [sKey]: copyTableRecordForKey(record, pk) };
       clearErrorsForRow(sKey);
       if (cfg?.type === 'single') {
         setKeys([key]);
@@ -150,7 +274,7 @@ export function createAutoTableEditableController(
         const pk = getPrimaryKey();
         const source = dataSource ?? getDataSource?.() ?? [];
         const nextList = source.map((row) =>
-          String(row[pk] ?? row['id']) === sKey ? updated : copyTableRecord(row),
+          String(resolveRowId(row, pk)) === sKey ? updated : copyTableRecordForKey(row, pk),
         );
         cfg.onValuesChange(updated, nextList);
       }
@@ -161,30 +285,61 @@ export function createAutoTableEditableController(
     },
     async saveRow(key, origin) {
       const sKey = String(key);
+      const pk = getPrimaryKey();
       const cfg = getConfig();
-      const draft = drafts[sKey] ?? copyTableRecord(origin);
+      const draft = drafts[sKey] ?? copyTableRecordForKey(origin, pk);
+      const wasNew = isDraftKey(key);
+      const creatorPos = cfg?.recordCreatorProps && typeof cfg.recordCreatorProps === 'object'
+        ? (cfg.recordCreatorProps.position ?? 'bottom')
+        : 'bottom';
       savingKeys = { ...savingKeys, [sKey]: true };
       try {
+        const scopedErrors: Record<string, string> = {};
+        const fields = getFields?.() ?? [];
+        if (fields.length > 0) {
+          const source = getDataSource?.() ?? [];
+          const rowIndex = Math.max(0, source.findIndex((r) => String(resolveRowId(r, pk)) === sKey));
+          const form = this.getRowForm(key, origin);
+          for (const field of fields) {
+            if (field.key === pk || field.key === 'id') continue;
+            if (!isFieldEditableForRow(field, draft, rowIndex)) continue;
+            const errMsg = await validateFieldRulesForRow(field, draft[field.key], draft, form, key, rowIndex);
+            if (errMsg) scopedErrors[field.key] = errMsg;
+          }
+        }
         if (cfg?.validateRow) {
           const verdict = await cfg.validateRow(key, draft);
           if (typeof verdict === 'string' && verdict) {
             rowErrors = { ...rowErrors, [sKey]: verdict };
+            if (Object.keys(scopedErrors).length > 0) {
+              cellErrors = { ...cellErrors, [sKey]: scopedErrors };
+            }
             return;
           }
           if (verdict && typeof verdict === 'object') {
-            const scoped: Record<string, string> = {};
             for (const [fieldKey, msg] of Object.entries(verdict)) {
-              if (msg) scoped[fieldKey] = msg;
-            }
-            if (Object.keys(scoped).length > 0) {
-              cellErrors = { ...cellErrors, [sKey]: scoped };
-              return;
+              if (msg) scopedErrors[fieldKey] = msg;
             }
           }
         }
-        await cfg?.onSave?.(key, draft, copyTableRecord(origin));
-        if (isDraftKey(key) && cfg?.recordCreatorProps && cfg.recordCreatorProps.newRecordType === 'dataSource') {
-          persistedDraftRows = [...persistedDraftRows, copyTableRecord(draft)];
+        if (Object.keys(scopedErrors).length > 0) {
+          cellErrors = { ...cellErrors, [sKey]: scopedErrors };
+          return;
+        }
+        const savedRes = await cfg?.onSave?.(key, draft, copyTableRecordForKey(origin, pk));
+        const finalRow = savedRes && typeof savedRes === 'object' && !Array.isArray(savedRes)
+          ? copyTableRecordForKey({ ...draft, ...(savedRes as Record<string, unknown>) }, pk)
+          : copyTableRecordForKey(draft, pk);
+        onRowPersisted?.(finalRow, wasNew, creatorPos);
+        const existingPersistedIdx = persistedDraftRows.findIndex((r) => String(resolveRowId(r, pk)) === sKey);
+        if (existingPersistedIdx >= 0) {
+          const nextPersisted = [...persistedDraftRows];
+          nextPersisted[existingPersistedIdx] = finalRow;
+          persistedDraftRows = nextPersisted;
+        } else if (wasNew) {
+          persistedDraftRows = creatorPos === 'top'
+            ? [finalRow, ...persistedDraftRows]
+            : [...persistedDraftRows, finalRow];
         }
         dropDraftRow(key);
         const { [sKey]: _removed, ...rest } = drafts;
@@ -204,13 +359,16 @@ export function createAutoTableEditableController(
     },
     async deleteRow(key, origin) {
       const sKey = String(key);
+      const pk = getPrimaryKey();
       const cfg = getConfig();
       savingKeys = { ...savingKeys, [sKey]: true };
       try {
-        if (!isDraftKey(key)) await cfg?.onDelete?.(key, copyTableRecord(origin));
+        if (!isDraftKey(key)) {
+          await cfg?.onDelete?.(key, copyTableRecordForKey(origin, pk));
+          onRowDeleted?.(key);
+        }
         dropDraftRow(key);
-        const pk = getPrimaryKey();
-        persistedDraftRows = persistedDraftRows.filter((r) => String(r[pk] ?? r['id']) !== sKey);
+        persistedDraftRows = persistedDraftRows.filter((r) => String(resolveRowId(r, pk)) !== sKey);
         const { [sKey]: _removed, ...rest } = drafts;
         drafts = rest;
         clearErrorsForRow(sKey);
@@ -228,7 +386,8 @@ export function createAutoTableEditableController(
     },
     cancelRow(key, origin) {
       const sKey = String(key);
-      getConfig()?.onCancel?.(key, copyTableRecord(origin));
+      const pk = getPrimaryKey();
+      getConfig()?.onCancel?.(key, copyTableRecordForKey(origin, pk));
       dropDraftRow(key);
       const { [sKey]: _removed, ...rest } = drafts;
       drafts = rest;

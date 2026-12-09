@@ -1,13 +1,16 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
   import TemplatePageShell from './TemplatePageShell.svelte';
-  import DescriptionList, { type DescriptionItem } from '../content/DescriptionList.svelte';
+  import ProDescriptions from '../ProDescriptions.svelte';
+  import type { DescriptionItem } from '../content/DescriptionList.svelte';
   import AuditTimeline, { type TimelineItem } from '../content/AuditTimeline.svelte';
+  import { toProDescriptionItems } from './template-form-helpers.js';
 
   export interface DetailSection {
     title?: string;
     items: DescriptionItem[];
-    columns?: number;
+    columns?: 1 | 2 | 3 | 4;
   }
 
   interface Props {
@@ -48,12 +51,14 @@
     width = 'default',
   }: Props = $props();
 
+  const i18n = useTranslation();
+  const isZh = $derived(i18n.locale.toLowerCase().startsWith('zh'));
   const hasSummary = $derived(Boolean(summary || summaryItems?.length));
 </script>
 
 {#snippet dataSummary()}
   {#if summaryItems?.length}
-    <DescriptionList items={summaryItems} columns={1} />
+    <ProDescriptions items={toProDescriptionItems(summaryItems)} columns={1} bordered />
   {/if}
 {/snippet}
 
@@ -62,14 +67,14 @@
     {@render details()}
   {:else}
     {#if fields?.length}
-      <DescriptionList items={fields} columns={2} bordered />
+      <ProDescriptions items={toProDescriptionItems(fields)} columns={2} bordered />
     {/if}
     {#if sections?.length}
       <div class="space-y-4">
         {#each sections as section, idx (section.title ?? idx)}
-          <DescriptionList
+          <ProDescriptions
             {...(section.title ? { title: section.title } : {})}
-            items={section.items}
+            items={toProDescriptionItems(section.items)}
             columns={section.columns ?? 2}
             bordered
           />
@@ -78,16 +83,16 @@
     {/if}
   {/if}
   {#if comparison}
-    <section class="svadmin-basic-detail-template__history" aria-label="Parameter comparison">
+    <section class="svadmin-basic-detail-template__history" aria-label={isZh ? '参数对比' : 'Parameter comparison'}>
       {@render comparison()}
     </section>
   {/if}
   {#if history}
-    <section class="svadmin-basic-detail-template__history" aria-label="Adjustment history">
+    <section class="svadmin-basic-detail-template__history" aria-label={isZh ? '变更历史' : 'Adjustment history'}>
       {@render history()}
     </section>
   {:else if historyItems?.length}
-    <section class="svadmin-basic-detail-template__history" aria-label="Adjustment history">
+    <section class="svadmin-basic-detail-template__history" aria-label={isZh ? '变更历史' : 'Adjustment history'}>
       <AuditTimeline items={historyItems} />
     </section>
   {/if}
@@ -104,8 +109,8 @@
   {...(footer ? { footer } : {})}
   {pageId}
   {width}
-  primaryLabel="Record details"
-  secondaryLabel="Summary"
+  primaryLabel={isZh ? '记录详情' : 'Record details'}
+  secondaryLabel={isZh ? '摘要' : 'Summary'}
 />
 
 <style>

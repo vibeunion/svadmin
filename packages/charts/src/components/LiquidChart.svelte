@@ -1,6 +1,9 @@
 <script lang="ts">
-  import ChartTooltip from './ChartTooltip.svelte';
+  import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
   import ChartStatusState from './ChartStatusState.svelte';
+  import ChartExportToolbar from './ChartExportToolbar.svelte';
+  import ChartDataTable from './ChartDataTable.svelte';
+  import { getChartConfigResolver, resolveChartSeriesColor, type ChartConfig } from './chart-config.js';
   import { observeChartWidth } from './chart-utils.js';
   import { chartMessages, formatChartPercentLocale } from './chart-i18n.js';
 
@@ -8,28 +11,40 @@
     percent = 0.5,
     size = 160,
     label,
+    config: configProp,
     locale,
     animate = true,
     showTooltip = true,
+    showExport = false,
+    exportFilename = 'liquid-chart',
     loading = false,
     error = null,
+    onretry,
     class: className = '',
   }: {
     percent?: number;
     size?: number;
     label?: string;
+    config?: ChartConfig;
     locale?: string;
     animate?: boolean;
     showTooltip?: boolean;
+    showExport?: boolean;
+    exportFilename?: string;
     loading?: boolean;
     error?: string | boolean | Error | null;
+    onretry?: () => void;
     class?: string;
   } = $props();
 
+  const readContextConfig = getChartConfigResolver();
+  const config = $derived(configProp ?? readContextConfig());
   const msg = $derived(chartMessages(locale));
+  const fillColor = $derived(resolveChartSeriesColor(config, 'ratio', 0));
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(0);
   let hovered = $state(false);
+  let pointerPos = $state<{ x: number; y: number }>({ x: 80, y: 20 });
 
   $effect(() => {
     if (!containerEl) return;
@@ -53,12 +68,19 @@
     const amp = Math.max(3, r * 0.08);
     return `M ${startX} ${fillY} Q ${startX + step * 0.5} ${fillY - amp}, ${startX + step} ${fillY} T ${startX + step * 2} ${fillY} T ${startX + step * 3} ${fillY} T ${startX + step * 4} ${fillY} V ${cy + r + 8} H ${startX} Z`;
   });
+  const exportColumns = $derived([msg.category, msg.ratio]);
+  const exportRows = $derived([[label ?? msg.fill, formatChartPercentLocale(clipped, locale)]]);
 </script>
 
-<div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-center {className}" data-svadmin-component="LiquidChart" data-animated={animate ? 'true' : 'false'}>
+<div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-center gap-1 {className}" data-svadmin-component="LiquidChart" data-animated={animate ? 'true' : 'false'}>
   {#if loading || error}
-    <ChartStatusState {loading} {error} {locale} height={renderSize} />
+    <ChartStatusState {loading} {error} {onretry} {locale} height={renderSize} />
   {:else}
+    {#if showExport}
+      <div class="flex w-full justify-end">
+        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+      </div>
+    {/if}
     <svg
       width={renderSize}
       height={renderSize}
@@ -66,6 +88,11 @@
       class="h-auto max-w-full"
       role="img"
       aria-label={label ?? displayPercent}
+      onpointermove={(e) => {
+        if (!containerEl) return;
+        const rect = containerEl.getBoundingClientRect();
+        pointerPos = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }}
       onmouseenter={() => (hovered = true)}
       onmouseleave={() => (hovered = false)}
     >
@@ -74,10 +101,10 @@
           <circle {cx} {cy} {r} />
         </clipPath>
       </defs>
-      <circle {cx} {cy} {r} fill="var(--muted)" stroke="var(--primary)" stroke-width="3" />
+      <circle {cx} {cy} {r} fill="var(--muted)" stroke={fillColor} stroke-width="3" />
       <g clip-path={`url(#liquid-clip-${uid})`}>
-        <path d={wavePath} fill="var(--primary)" fill-opacity="0.4" class={animate ? 'svadmin-liquid-wave-back' : ''} />
-        <path d={wavePath} fill="var(--primary)" fill-opacity="0.78" class={animate ? 'svadmin-liquid-wave-front' : ''} />
+        <path d={wavePath} fill={fillColor} fill-opacity="0.4" class={animate ? 'svadmin-liquid-wave-back' : ''} />
+        <path d={wavePath} fill={fillColor} fill-opacity="0.78" class={animate ? 'svadmin-liquid-wave-front' : ''} />
       </g>
       <rect
         x={cx - Math.min(r * 0.9, 46)}
@@ -93,15 +120,19 @@
       </text>
     </svg>
     {#if showTooltip && hovered}
-      <div class="pointer-events-none absolute top-1 right-1 z-10">
-        <ChartTooltip
-          title={label ?? msg.fill}
-          seriesName={msg.ratio}
-          value={formatChartPercentLocale(clipped, locale)}
-          color="var(--primary)"
-        />
-      </div>
+      <ChartInteractiveOverlay
+        visible
+        x={pointerPos.x}
+        y={pointerPos.y}
+        containerWidth={renderSize}
+        containerHeight={renderSize}
+        {config}
+        title={label ?? msg.fill}
+        items={[{ name: msg.ratio, dataKey: 'ratio', value: formatChartPercentLocale(clipped, locale), color: fillColor }]}
+        {locale}
+      />
     {/if}
+    <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
   {/if}
 </div>
 

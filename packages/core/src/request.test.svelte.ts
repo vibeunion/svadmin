@@ -1,15 +1,21 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BizError,
   cancelAll,
   createRequestClient,
   ErrorShowType,
 } from './request.js';
+import { HttpError } from './types.js';
 import { getToastQueue, resetToast } from './toast.svelte.js';
 
 describe('@svadmin/core createRequestClient', () => {
   beforeEach(() => {
     resetToast();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('applies request/response interceptors, query params, and JSON decoding', async () => {
@@ -213,7 +219,7 @@ describe('@svadmin/core createRequestClient', () => {
           status: 200,
           headers: { 'content-type': 'application/json' },
         });
-      }) as typeof fetch,
+      }) as unknown as typeof fetch,
     });
 
     const ok429 = await client429.get<{ ok: boolean; attempts: number }>('/rate-limit');
@@ -232,7 +238,7 @@ describe('@svadmin/core createRequestClient', () => {
           status: 200,
           headers: { 'content-type': 'application/json' },
         });
-      }) as typeof fetch,
+      }) as unknown as typeof fetch,
     });
 
     const okNet = await clientNet.get<{ recovered: boolean }>('/flaky');
@@ -250,7 +256,7 @@ describe('@svadmin/core createRequestClient', () => {
         abortedAttempts += 1;
         controller.abort(new DOMException('Stopped by caller', 'AbortError'));
         throw new TypeError('network down');
-      }) as typeof fetch,
+      }) as unknown as typeof fetch,
     });
     await expect(clientAbort.get('/abort-retry', { signal: controller.signal })).rejects.toThrow();
     expect(abortedAttempts).toBe(1);
@@ -293,5 +299,309 @@ describe('@svadmin/core createRequestClient', () => {
     cancelAll('global-stop');
     await expect(reqB).rejects.toBe('global-stop');
     expect(signals[1]?.aborted).toBe(true);
+  });
+
+  it('supports built-in bizEnvelope / responseConfig and fallback error body message extraction', async () => {
+    const client = createRequestClient({
+      bizEnvelope: true,
+      fetchImpl: (async (url: RequestInfo | URL) => {
+        const target = String(url);
+        if (target.endsWith('/ok-raw')) {
+          return new Response(JSON.stringify({ success: true, data: { id: 42 }, total: 1 }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+        if (target.endsWith('/biz-fail')) {
+          return new Response(JSON.stringify({
+            success: false,
+            errorCode: 'E_PLAN',
+            errorMessage: 'Upgrade required',
+            showType: ErrorShowType.WARN_MESSAGE,
+          }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+        if (target.endsWith('/err-detail')) {
+          return new Response(JSON.stringify({
+            errorCode: 'E_DETAIL',
+            detail: 'Validation failed on field email',
+          }), {
+            status: 422,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+        return new Response(JSON.stringify({ error_description: 'Token expired' }), {
+          status: 400,
+          headers: { 'content-type': 'application/json' },
+        });
+      }) as typeof fetch,
+    });
+
+    const raw = await client.get<{ success: boolean; data: { id: number }; total: number }>('/ok-raw');
+    expect(raw.data.id).toBe(42);
+
+    const unwrapped = await client.get<{ id: number }>('/ok-raw', {
+      responseConfig: { unwrapData: true },
+    });
+    expect(unwrapped).toEqual({ id: 42 });
+
+    await expect(client.get('/biz-fail')).rejects.toBeInstanceOf(BizError);
+    expect(getToastQueue().some((item) => item.type === 'warning' && item.message === 'Upgrade required')).toBe(true);
+
+    let caughtDetail: unknown;
+    try {
+      await client.get('/err-detail', { skipErrorHandler: true });
+    } catch (err) {
+      caughtDetail = err;
+    }
+    expect(caughtDetail).toBeInstanceOf(HttpError);
+    expect((caughtDetail as HttpError).message).toBe('Validation failed on field email');
+    expect((caughtDetail as HttpError).code).toBe('E_DETAIL');
+
+    await expect(client.get('/oauth-err', { skipErrorHandler: true })).rejects.toMatchObject({
+      message: 'Token expired',
+      statusCode: 400,
+    });
+  });
+
+  it('uses XMLHttpRequest upload progress in browser when enabled and falls back to fetch when mocked or in SSR', async () => {
+    class MockXmlHttpRequest {
+      upload: { onprogress?: ((ev: ProgressEvent) => void) | null } = {};
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      onabort: (() => void) | null = null;
+      responseType = '';
+      withCredentials = false;
+      status = 200;
+      statusText = 'OK';
+      response: ArrayBuffer = new TextEncoder().encode(JSON.stringify({ ok: true, via: 'xhr' })).buffer;
+      headers: Record<string, string> = {};
+      open = vi.fn();
+      setRequestHeader = vi.fn((k: string, v: string) => {
+        this.headers[k] = v;
+      });
+      getAllResponseHeaders = () => 'content-type: application/json\r\n';
+      abort = vi.fn(() => {
+        this.onabort?.();
+      });
+      send = vi.fn(() => {
+        this.upload.onprogress?.({ loaded: 5, total: 10, lengthComputable: true } as ProgressEvent);
+        this.upload.onprogress?.({ loaded: 10, total: 10, lengthComputable: true } as ProgressEvent);
+        this.onload?.();
+      });
+    }
+
+    vi.stubGlobal('XMLHttpRequest', MockXmlHttpRequest);
+    const xhrEvents: Array<number | undefined> = [];
+    const xhrClient = createRequestClient({ useXhrForUploadProgress: true });
+    const xhrRes = await xhrClient.post<{ ok: boolean; via: string }>('/upload-xhr', '0123456789', {
+      onUploadProgress: (ev) => xhrEvents.push(ev.percent),
+    });
+    expect(xhrRes).toEqual({ ok: true, via: 'xhr' });
+    expect(xhrEvents).toEqual([50, 100]);
+
+    // Falls back to fetch when fetchImpl is explicitly mocked
+    const fetchEvents: Array<number | undefined> = [];
+    const mockedClient = createRequestClient({
+      useXhrForUploadProgress: true,
+      fetchImpl: (async () => new Response(JSON.stringify({ via: 'fetch' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })) as unknown as typeof fetch,
+    });
+    const fetchRes = await mockedClient.post<{ via: string }>('/upload-fetch', 'abcd', {
+      onUploadProgress: (ev) => fetchEvents.push(ev.percent),
+    });
+    expect(fetchRes).toEqual({ via: 'fetch' });
+    expect(fetchEvents).toEqual([0, 100]);
+
+    // Falls back to fetch in SSR when window is undefined
+    const ssrFetch = vi.fn(async () => new Response(JSON.stringify({ via: 'ssr-fetch' }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    }));
+    vi.stubGlobal('window', undefined);
+    vi.stubGlobal('fetch', ssrFetch);
+    const ssrEvents: Array<number | undefined> = [];
+    const ssrClient = createRequestClient({ useXhrForUploadProgress: true });
+    await expect(ssrClient.post<{ via: string }>('https://api.test/upload-ssr', 'abcd', {
+      onUploadProgress: (ev) => ssrEvents.push(ev.percent),
+    })).resolves.toEqual({ via: 'ssr-fetch' });
+    expect(ssrFetch).toHaveBeenCalledTimes(1);
+    expect(ssrEvents).toEqual([0, 100]);
+  });
+
+  it('calls onUnauthorized once per unrecovered 401 and reuses refreshed token across overlapping generations', async () => {
+    const onUnauthorized = vi.fn();
+    let refreshCount = 0;
+    const refreshToken = vi.fn(async () => {
+      refreshCount += 1;
+      await Promise.resolve();
+      if (refreshCount === 1) return 'fresh-gen-1';
+      return false;
+    });
+
+    const seenAuthHeaders: Array<string | null> = [];
+    const fetchFailRefresh = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const auth = new Headers(init?.headers).get('Authorization');
+      seenAuthHeaders.push(auth);
+      if (auth === 'Bearer fresh-gen-1') {
+        return new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify({ message: 'Expired token' }), {
+        status: 401,
+        headers: { 'content-type': 'application/json' },
+      });
+    });
+
+    const client = createRequestClient({
+      fetchImpl: fetchFailRefresh as unknown as typeof fetch,
+      refreshToken,
+      onUnauthorized,
+      errorConfig: { errorHandler: () => {} },
+      requestInterceptors: [
+        (url, options) => ({
+          url,
+          options: {
+            ...options,
+            headers: {
+              ...(options.headers instanceof Headers
+                ? Object.fromEntries(options.headers.entries())
+                : (options.headers as Record<string, string> | undefined) ?? {}),
+              // Simulate a naive request interceptor that injects a stale token from external storage.
+              Authorization: 'Bearer stale-token',
+            },
+          },
+        }),
+      ],
+    });
+
+    // Request A gets 401 and refreshes to fresh-gen-1; retry must keep fresh-gen-1 after requestInterceptor.
+    await expect(client.get('/protected-a')).resolves.toEqual({ ok: true });
+    expect(refreshToken).toHaveBeenCalledTimes(1);
+    expect(seenAuthHeaders).toEqual(['Bearer stale-token', 'Bearer fresh-gen-1']);
+    expect(onUnauthorized).not.toHaveBeenCalled();
+
+    // Overlapping request that started in generation 0 and received 401 after refresh already finished
+    // reuses fresh-gen-1 without calling refreshToken() again; simulate via concurrent delayed 401.
+    let releaseSecond!: () => void;
+    const secondGate = new Promise<void>((res) => { releaseSecond = res; });
+    let gen2RefreshCalls = 0;
+    let callIdx = 0;
+    const overlappingClient = createRequestClient({
+      refreshToken: async () => {
+        gen2RefreshCalls += 1;
+        return `rot-token-${gen2RefreshCalls}`;
+      },
+      onUnauthorized,
+      errorConfig: { errorHandler: () => {} },
+      fetchImpl: (async (url: RequestInfo | URL, init?: RequestInit) => {
+        const auth = new Headers(init?.headers).get('Authorization');
+        if (auth === 'Bearer rot-token-1') {
+          return new Response(JSON.stringify({ ok: String(url) }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+        callIdx += 1;
+        if (callIdx === 2) {
+          await secondGate;
+        }
+        return new Response(JSON.stringify({ message: 'Unauthorized' }), {
+          status: 401,
+          headers: { 'content-type': 'application/json' },
+        });
+      }) as unknown as typeof fetch,
+    });
+
+    const p1 = overlappingClient.get('/first', { headers: { Authorization: 'Bearer old-0' } });
+    const p2 = overlappingClient.get('/second', { headers: { Authorization: 'Bearer old-0' } });
+    await expect(p1).resolves.toEqual({ ok: '/first' });
+    releaseSecond();
+    await expect(p2).resolves.toEqual({ ok: '/second' });
+    expect(gen2RefreshCalls).toBe(1);
+
+    // Failed second refresh invokes onUnauthorized exactly once (not twice!).
+    const failingClient = createRequestClient({
+      fetchImpl: (async () => new Response(JSON.stringify({ message: 'Revoked' }), {
+        status: 401,
+        headers: { 'content-type': 'application/json' },
+      })) as unknown as typeof fetch,
+      refreshToken: async () => false,
+      onUnauthorized,
+      errorConfig: { errorHandler: () => {} },
+    });
+    await expect(failingClient.get('/revoked')).rejects.toBeInstanceOf(HttpError);
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips retrying non-idempotent POST/PATCH by default, honors retryMethods/shouldRetry, and caps backoff at maxRetryDelay', async () => {
+    let postCalls = 0;
+    let patchCalls = 0;
+    let customPostCalls = 0;
+    let getCalls = 0;
+    const timeoutDelays: number[] = [];
+    const origSetTimeout = globalThis.setTimeout;
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((cb: (...args: unknown[]) => void, ms?: number) => {
+      if (typeof ms === 'number') timeoutDelays.push(ms);
+      return origSetTimeout(cb, 0);
+    }) as typeof setTimeout);
+
+    const client = createRequestClient({
+      retry: 3,
+      retryDelay: 500,
+      maxRetryDelay: 700,
+      errorConfig: { errorHandler: () => {} },
+      fetchImpl: (async (url: RequestInfo | URL) => {
+        const target = String(url);
+        if (target.endsWith('/post-503')) {
+          postCalls += 1;
+          return new Response('unavailable', { status: 503 });
+        }
+        if (target.endsWith('/patch-429')) {
+          patchCalls += 1;
+          return new Response('rate limited', { status: 429, headers: { 'Retry-After': '0' } });
+        }
+        if (target.endsWith('/post-idempotent')) {
+          customPostCalls += 1;
+          if (customPostCalls < 2) return new Response('retry me', { status: 503 });
+          return new Response(JSON.stringify({ retried: true }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+        getCalls += 1;
+        if (getCalls < 4) return new Response('err', { status: 502 });
+        return new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }) as unknown as typeof fetch,
+    });
+
+    await expect(client.post('/post-503', { name: 'a' })).rejects.toBeInstanceOf(HttpError);
+    expect(postCalls).toBe(1);
+
+    await expect(client.patch('/patch-429', { name: 'b' })).rejects.toBeInstanceOf(HttpError);
+    expect(patchCalls).toBe(1);
+
+    await expect(client.post('/post-idempotent', { name: 'c' }, {
+      shouldRetry: (res) => res?.status === 503,
+    })).resolves.toEqual({ retried: true });
+    expect(customPostCalls).toBe(2);
+
+    timeoutDelays.length = 0;
+    await expect(client.get('/get-502')).resolves.toEqual({ ok: true });
+    expect(getCalls).toBe(4);
+    expect(timeoutDelays.length).toBe(3);
+    for (const delay of timeoutDelays) {
+      expect(delay).toBeLessThanOrEqual(700);
+      expect(delay).toBeGreaterThanOrEqual(0);
+    }
   });
 });

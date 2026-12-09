@@ -1,6 +1,10 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
   import RangeSlider, { type RangeSliderValue } from './RangeSlider.svelte';
+  import { isRtlDirection, resolveSizeToken, useComponentConfig } from './component-config.js';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
+  import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { cn } from '../utils.js';
 
   interface Props {
@@ -27,8 +31,10 @@
     reverse?: boolean | undefined;
     marks?: Record<number, string> | undefined;
     class?: string | undefined;
-    onChange?: ((value: number) => void) | undefined;
-    onchange?: ((value: number) => void) | undefined;
+    onChange?(value: number | [number, number]): void;
+    onchange?(value: number | [number, number]): void;
+    onChangeComplete?(value: number | [number, number]): void;
+    onAfterChange?(value: number | [number, number]): void;
     onRangeChange?: ((value: RangeSliderValue) => void) | undefined;
   }
 
@@ -46,7 +52,7 @@
     step = 1,
     id,
     name,
-    disabled = false,
+    disabled: disabledProp,
     required = false,
     invalid = false,
     describedby,
@@ -58,20 +64,32 @@
     class: className = '',
     onChange,
     onchange,
+    onChangeComplete,
+    onAfterChange,
     onRangeChange,
   }: Props = $props();
 
-  const isRangeMode = $derived(range || Array.isArray(value) || (typeof value === 'object' && value !== null));
+  const config = useComponentConfig();
+  const formCtx = useOptionalDeclarativeFormContext();
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
+  const resolvedSize = $derived(resolveSizeToken(undefined, config, formCtx?.size()));
+  const isRangeMode = $derived(range || Array.isArray(value) || (typeof value === 'object' && value !== null) || Array.isArray(defaultValue) || (typeof defaultValue === 'object' && defaultValue !== null));
   const initialRangeVal = $derived.by((): RangeSliderValue => {
     const src = value ?? defaultValue;
     if (Array.isArray(src)) return { min: Number(src[0] ?? min), max: Number(src[1] ?? max) };
     if (typeof src === 'object' && src !== null) return src;
     return { min, max };
   });
+  let internalRangeTuple = $state<[number, number] | undefined>(undefined);
 
   const emitChange = (next: number): void => {
-    onchange?.(next);
-    onChange?.(next);
+    (onchange as ((v: number) => void) | undefined)?.(next);
+    (onChange as ((v: number) => void) | undefined)?.(next);
+  };
+
+  const emitComplete = (next: number | [number, number]): void => {
+    (onChangeComplete as ((v: number | [number, number]) => void) | undefined)?.(next);
+    (onAfterChange as ((v: number | [number, number]) => void) | undefined)?.(next);
   };
 
   let internalValue = $state(untrack(() => (typeof defaultValue === 'number' ? defaultValue : min)));
@@ -151,6 +169,19 @@
     emitChange(clamped);
   }
 
+  function isRtlTrack(): boolean {
+    return isRtlDirection(trackEl, config.direction);
+  }
+  const isRtl = $derived(config.direction === 'rtl' || isRtlDirection(trackEl, config.direction));
+  const startProp = $derived(isRtl ? 'inset-inline-start' : 'left');
+
+  const i18n = useTranslation();
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: config.locale,
+    i18nLocale: i18n.locale,
+  }));
+  const sliderInputLabel = $derived(componentText(i18n, activeLocale, 'slider.input', config.localeMessages));
+
   function valueFromPointer(clientX: number, clientY: number): number {
     if (!trackEl || !boundsValid) return min;
     const rect = trackEl.getBoundingClientRect();
@@ -160,7 +191,7 @@
       ratio = 1 - (clientY - rect.top) / height;
     } else {
       const width = rect.width > 0 ? rect.width : 100;
-      ratio = (clientX - rect.left) / width;
+      ratio = isRtlTrack() ? (rect.right - clientX) / width : (clientX - rect.left) / width;
     }
     ratio = Math.min(1, Math.max(0, ratio));
     if (reverse) ratio = 1 - ratio;
@@ -172,11 +203,16 @@
   }
 
   function stopDrag(): void {
+    const wasDragging = dragging;
     dragging = false;
-    if (typeof window === 'undefined') return;
-    window.removeEventListener('pointermove', handlePointerMove);
-    window.removeEventListener('pointerup', stopDrag);
-    window.removeEventListener('pointercancel', stopDrag);
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', stopDrag);
+      window.removeEventListener('pointercancel', stopDrag);
+    }
+    if (wasDragging) {
+      emitComplete(normalizedValue);
+    }
   }
 
   function startDrag(event: PointerEvent): void {
@@ -208,7 +244,7 @@
     if (disabled || !boundsValid) return;
     const stepUnit = typeof step === 'number' && step > 0 ? step : 1;
     const bigStep = Math.max(stepUnit, (max - min) / 10);
-    const leftInc = reverse && !vertical;
+    const leftInc = !vertical && (isRtlTrack() ? !reverse : reverse);
     const downInc = reverse && vertical;
 
     if (event.key === 'Home') {
@@ -252,7 +288,13 @@
 
 {#if isRangeMode}
   <RangeSlider
-    value={initialRangeVal}
+    value={Array.isArray(value)
+      ? { min: Number(value[0] ?? min), max: Number(value[1] ?? max) }
+      : typeof value === 'object' && value !== null
+        ? value
+        : internalRangeTuple
+          ? { min: internalRangeTuple[0], max: internalRangeTuple[1] }
+          : initialRangeVal}
     {min}
     {max}
     {step}
@@ -271,9 +313,23 @@
     {marks}
     class={className}
     onChange={(next) => {
-      if (Array.isArray(value)) value = [next.min, next.max];
-      else if (typeof value === 'object' && value !== null) value = next;
+      const tuple: [number, number] = [next.min, next.max];
+      if (Array.isArray(value)) {
+        value = tuple;
+      } else if (typeof value === 'object' && value !== null) {
+        value = next;
+      } else {
+        internalRangeTuple = tuple;
+        if (range && value === undefined) value = tuple;
+      }
+      if (Array.isArray(value) || range) {
+        (onchange as ((v: [number, number]) => void) | undefined)?.(tuple);
+        (onChange as ((v: [number, number]) => void) | undefined)?.(tuple);
+      }
       onRangeChange?.(next);
+    }}
+    onChangeComplete={(next) => {
+      emitComplete([next.min, next.max]);
     }}
   />
 {:else}
@@ -282,6 +338,7 @@
   data-invalid={invalid ? 'true' : undefined}
   data-disabled={disabled ? 'true' : undefined}
   data-required={required ? 'true' : undefined}
+  data-size={resolvedSize}
   data-reverse={reverse ? 'true' : undefined}
   data-vertical={vertical ? 'true' : undefined}
 >
@@ -304,17 +361,17 @@
           data-slot="slider-range"
           style={vertical
             ? `bottom:${reverse ? 100 - pct : 0}%;height:${pct}%;`
-            : `left:${reverse ? 100 - pct : 0}%;width:${pct}%;`}
+            : `${startProp}:${reverse ? 100 - pct : 0}%;width:${pct}%;`}
         ></div>
       </div>
       {#if showTooltip}
         <span
           class={cn(
-            'pointer-events-none absolute z-10 rounded border border-border bg-popover px-1.5 py-0.5 text-xs text-popover-foreground shadow',
-            vertical ? 'left-full ml-2 translate-y-1/2' : '-top-7 -translate-x-1/2',
+            'svadmin-slider__tooltip pointer-events-none absolute z-10 rounded px-2 py-0.5 text-xs shadow-md',
+            vertical ? 'start-full ms-2 translate-y-1/2' : '-top-8 -translate-x-1/2 rtl:translate-x-1/2',
           )}
           data-slot="slider-tooltip"
-          style={vertical ? `bottom:${displayPct}%;` : `left:${displayPct}%;`}
+          style={vertical ? `bottom:${displayPct}%;` : `${startProp}:${displayPct}%;`}
         >
           {formatTooltip ? formatTooltip(normalizedValue) : normalizedValue}
         </span>
@@ -334,7 +391,7 @@
         aria-invalid={invalid ? 'true' : undefined}
         aria-describedby={describedby}
         data-value={normalizedValue}
-        style={vertical ? `bottom:${displayPct}%;` : `left:${displayPct}%;`}
+        style={vertical ? `bottom:${displayPct}%;` : `${startProp}:${displayPct}%;`}
         onpointerdown={handleThumbPointerDown}
         onkeydown={handleThumbKeyDown}
       ></div>
@@ -347,7 +404,7 @@
         step={isMarksOnly ? 'any' : step}
         {disabled}
         value={normalizedValue}
-        aria-label={ariaLabel ? `${ariaLabel} input` : 'Slider input'}
+        aria-label={ariaLabel ? `${ariaLabel} ${sliderInputLabel}` : sliderInputLabel}
         class="svadmin-input h-7 w-16 text-xs"
         onchange={(e) => commitNumber(Number((e.currentTarget as HTMLInputElement).value))}
       />
@@ -360,8 +417,8 @@
         {@const tPct = ((t - min) / (max - min)) * 100}
         {@const posPct = reverse ? 100 - tPct : tPct}
         <span
-          class={cn('absolute bg-border', vertical ? 'left-0 h-px w-1.5' : 'top-0 h-1.5 w-px')}
-          style={vertical ? `bottom:${posPct}%;` : `left:${posPct}%;`}
+          class={cn('absolute bg-border', vertical ? 'start-0 h-px w-1.5' : 'top-0 h-1.5 w-px')}
+          style={vertical ? `bottom:${posPct}%;` : `${startProp}:${posPct}%;`}
         ></span>
       {/each}
     </div>
@@ -375,7 +432,7 @@
         <button
           type="button"
           class="svadmin-slider__mark"
-          style={vertical ? `bottom: ${pctMark}%;` : `left: ${pctMark}%;`}
+          style={vertical ? `bottom: ${pctMark}%;` : `${startProp}: ${pctMark}%;`}
           disabled={disabled}
           onclick={() => commitNumber(valNum)}
         >
@@ -438,11 +495,17 @@
     block-size: 14px;
     border: 2px solid var(--primary);
     border-radius: 9999px;
-    background: var(--background);
+    background: var(--color-bg-2, var(--background));
     box-shadow: var(--svadmin-shadow-control, 0 1px 2px rgb(0 0 0 / 0.1));
     transform: translate(-50%, -50%);
     transition: transform var(--svadmin-duration-1, 0.1s) ease-out;
     cursor: grab;
+  }
+
+  .svadmin-slider__tooltip {
+    background: var(--color-tooltip-bg, var(--popover));
+    color: var(--color-white, var(--popover-foreground));
+    white-space: nowrap;
   }
 
   .svadmin-slider__thumb:hover:not([aria-disabled='true']) {
@@ -519,6 +582,22 @@
   }
 
   .svadmin-slider__track--vertical .svadmin-slider__thumb:hover:not([aria-disabled='true']) {
+    transform: translate(-50%, 50%) scale(1.15);
+  }
+
+  :global([dir='rtl']) .svadmin-slider__thumb {
+    transform: translate(50%, -50%);
+  }
+
+  :global([dir='rtl']) .svadmin-slider__thumb:hover:not([aria-disabled='true']) {
+    transform: translate(50%, -50%) scale(1.15);
+  }
+
+  :global([dir='rtl']) .svadmin-slider__track--vertical .svadmin-slider__thumb {
+    transform: translate(-50%, 50%);
+  }
+
+  :global([dir='rtl']) .svadmin-slider__track--vertical .svadmin-slider__thumb:hover:not([aria-disabled='true']) {
     transform: translate(-50%, 50%) scale(1.15);
   }
 </style>

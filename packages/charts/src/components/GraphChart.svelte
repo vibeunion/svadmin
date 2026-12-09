@@ -9,15 +9,17 @@
     type SimulationLinkDatum,
     type SimulationNodeDatum,
   } from 'd3-force';
-  import ChartTooltip from './ChartTooltip.svelte';
+  import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
   import ChartStatusState from './ChartStatusState.svelte';
   import ChartExportToolbar from './ChartExportToolbar.svelte';
   import ChartDataTable from './ChartDataTable.svelte';
+  import { getChartConfigResolver, resolveChartSeriesColor, type ChartConfig } from './chart-config.js';
   import { chartMessages, formatChartNumberLocale } from './chart-i18n.js';
   import type { GraphData, GraphLink, GraphNode } from './graph.js';
 
   interface Props {
     data: GraphData;
+    config?: ChartConfig;
     height?: number;
     width?: number;
     linkDistance?: number;
@@ -30,6 +32,7 @@
     loading?: boolean;
     error?: string | boolean | Error | null;
     emptyText?: string;
+    onretry?: () => void;
     locale?: string;
     format?: (value: number) => string;
     class?: string;
@@ -50,6 +53,7 @@
 
   let {
     data,
+    config: configProp,
     height = 300,
     width: initialWidth = 520,
     linkDistance = 90,
@@ -62,6 +66,7 @@
     loading = false,
     error = null,
     emptyText,
+    onretry,
     locale,
     format,
     class: className = '',
@@ -69,6 +74,8 @@
     onSelect,
   }: Props = $props();
 
+  const readContextConfig = getChartConfigResolver();
+  const config = $derived(configProp ?? readContextConfig());
   const msg = $derived(chartMessages(locale));
   const fmt = $derived(format ?? ((value: number) => formatChartNumberLocale(value, locale)));
   const uid = $props.id();
@@ -77,13 +84,12 @@
   let svgEl = $state<SVGSVGElement | null>(null);
   let width = $state(untrack(() => initialWidth));
   let hoveredNode = $state<{ node: LayoutNode; color: string } | null>(null);
+  let pointerPos = $state<{ x: number; y: number }>({ x: 160, y: 32 });
   let zoom = $state(1);
   let pan = $state({ x: 0, y: 0 });
   let nodeOverrides = $state<Record<string, { x: number; y: number }>>({});
   let draggingNodeId = $state<string | null>(null);
   let panDrag = $state<{ clientX: number; clientY: number; panX: number; panY: number } | null>(null);
-
-  const palette = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)'] as const;
 
   const layout = $derived.by(() => {
     const nodes: LayoutNode[] = data.nodes.map((node, index) => ({
@@ -121,9 +127,9 @@
 
   function groupColor(node: GraphNode, index: number): string {
     if (node.color) return node.color;
-    if (!node.group) return palette[index % palette.length] ?? palette[0];
+    if (!node.group) return resolveChartSeriesColor(config, node.id, index);
     const groups = [...new Set(data.nodes.map((item) => item.group).filter(Boolean))];
-    return palette[groups.indexOf(node.group) % palette.length] ?? palette[0];
+    return resolveChartSeriesColor(config, node.group, Math.max(0, groups.indexOf(node.group)));
   }
 
   function clientToWorld(clientX: number, clientY: number): { x: number; y: number } {
@@ -145,6 +151,10 @@
   }
 
   function handleSvgPointerMove(event: PointerEvent): void {
+    if (host) {
+      const rect = host.getBoundingClientRect();
+      pointerPos = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    }
     if (draggingNodeId) {
       const pt = clientToWorld(event.clientX, event.clientY);
       nodeOverrides = { ...nodeOverrides, [draggingNodeId]: pt };
@@ -194,7 +204,7 @@
 
 <div bind:this={host} class="relative {className}" style={`width:100%;min-height:${height}px`} data-svadmin-component="GraphChart">
   {#if loading || error || layout.nodes.length === 0}
-    <ChartStatusState {loading} {error} empty={layout.nodes.length === 0} {emptyText} {locale} {height} />
+    <ChartStatusState {loading} {error} empty={layout.nodes.length === 0} {emptyText} {onretry} {locale} {height} />
   {:else}
     <div class="mb-1 flex flex-wrap items-center justify-end gap-1.5 text-[11px]">
       {#if showExport}
@@ -304,14 +314,25 @@
       </g>
     </svg>
     {#if showTooltip && hoveredNode}
-      <div class="pointer-events-none absolute top-8 right-2 z-10">
-        <ChartTooltip
-          title={hoveredNode.node.label ?? hoveredNode.node.id}
-          seriesName={hoveredNode.node.group}
-          value={hoveredNode.node.value !== undefined ? fmt(hoveredNode.node.value) : hoveredNode.node.id}
-          color={hoveredNode.color}
-        />
-      </div>
+      <ChartInteractiveOverlay
+        visible
+        x={pointerPos.x}
+        y={pointerPos.y}
+        containerWidth={width}
+        containerHeight={height}
+        {config}
+        title={hoveredNode.node.label ?? hoveredNode.node.id}
+        items={[
+          ...(hoveredNode.node.group ? [{ name: msg.series, dataKey: hoveredNode.node.group, value: hoveredNode.node.group, color: hoveredNode.color }] : []),
+          {
+            name: msg.value,
+            dataKey: hoveredNode.node.id,
+            value: hoveredNode.node.value !== undefined ? fmt(hoveredNode.node.value) : hoveredNode.node.id,
+            color: hoveredNode.color,
+          },
+        ]}
+        {locale}
+      />
     {/if}
     <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
   {/if}

@@ -1,13 +1,13 @@
 <script lang="ts">
   import { tick, untrack, type ComponentProps, type Snippet } from 'svelte';
-  import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, X } from '@lucide/svelte';
+  import { CalendarDays, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, X } from '@lucide/svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import DateTimeInput from './DateTimeInput.svelte';
   import TimePickerPanel from './TimePickerPanel.svelte';
   import { Button } from './ui/button/index.js';
   import * as Popover from './ui/popover/index.js';
   import { cn } from '../utils.js';
-  import { hasComponentConfig, useComponentConfig, type ControlVariant } from './ConfigProvider.svelte';
+  import { hasComponentConfig, useComponentConfig, type ControlVariant } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { componentText, monthLabel, resolveComponentLocale } from './component-messages.js';
   import {
@@ -17,7 +17,9 @@
     buildPickerQuarters,
     buildPickerYears,
     formatDisplayDate,
+    getDefaultWeekStartsOn,
     initialPickerViewDate,
+    isIsoDateDisabled,
     parseFormattedDate,
     resolveDisabledTimeForDate,
     resolveNextDayGridDate,
@@ -47,7 +49,7 @@
     format?: string | undefined;
     inputReadOnly?: boolean | undefined;
     showNowBtn?: boolean | undefined;
-    dayStartOfWeek?: 0 | 1 | undefined;
+    dayStartOfWeek?: 0 | 1 | 6 | undefined;
     extra?: Snippet | undefined;
     /** 未传入时跟随已解析 locale，英文为 Select date，中文为选择日期。 */
     placeholder?: string | undefined;
@@ -118,10 +120,10 @@
 
   const config = useComponentConfig();
   const formCtx = useOptionalDeclarativeFormContext();
-  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? false);
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
   const datePickerDefaults = $derived(config.componentDefaults['DatePicker'] ?? {});
   const allowClear = $derived(allowClearProp ?? datePickerDefaults.allowClear ?? true);
-  const showInlineClear = $derived(allowClearProp === true || !inputReadOnly || format !== undefined);
+  const showInlineClear = $derived(allowClear && (allowClearProp === true || !inputReadOnly));
   const size = $derived.by(() => {
     const explicit = sizeProp ?? formCtx?.size() ?? datePickerDefaults.size;
     if (explicit) return explicit;
@@ -149,7 +151,7 @@
     week: componentText(i18n, activeLocale, 'datePicker.week'),
   });
   const resolvedPlaceholder = $derived(placeholder ?? copy.selectDate);
-  const resolvedDayStart = $derived<0 | 1>(dayStartOfWeek ?? 1);
+  const resolvedDayStart = $derived<0 | 1 | 6>(dayStartOfWeek ?? getDefaultWeekStartsOn(activeLocale));
   const effectiveShortcuts = $derived(shortcuts ?? presets);
   const showTimeConfig = $derived(resolveShowTimeConfig(showTime));
   const useRichPanel = $derived(
@@ -211,7 +213,7 @@
       return;
     }
     const parsed = parseFormattedDate(editableInputText, format);
-    if (parsed) {
+    if (parsed && !isIsoDateDisabled(parsed.slice(0, 10), { min: nativeProps.min, max: nativeProps.max, disabledDate: nativeProps.disabledDate })) {
       value = parsed;
       emitChange(parsed);
       syncView();
@@ -456,6 +458,7 @@
             data-variant={variant}
             data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
             data-invalid={nativeProps.invalid ? 'true' : undefined}
+            data-disabled={disabled ? 'true' : undefined}
           >
             <input
               id={nativeProps.id}
@@ -488,7 +491,7 @@
               ><X size={12} /></button>
             {/if}
             <button type="button" {...props} {disabled} aria-label={copy.selectDate} class="inline-flex items-center text-muted-foreground">
-              <ChevronRight class="h-4 w-4 rotate-90 opacity-50" />
+              <CalendarDays class="h-4 w-4 opacity-50" aria-hidden="true" />
             </button>
           </div>
         {:else if multiple}
@@ -505,6 +508,7 @@
             data-variant={variant}
             data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
             data-invalid={nativeProps.invalid ? 'true' : undefined}
+            data-disabled={disabled ? 'true' : undefined}
             onkeydown={(e) => {
               if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
                 e.preventDefault();
@@ -521,7 +525,7 @@
                       <button
                         type="button"
                         data-date-chip-remove={item}
-                        aria-label={`Remove ${item}`}
+                        aria-label={`${componentText(i18n, activeLocale, 'common.delete', config.localeMessages)} ${item}`}
                         class="inline-flex size-3.5 items-center justify-center rounded-full text-muted-foreground hover:text-foreground cursor-pointer"
                         onpointerdown={(e) => { e.preventDefault(); e.stopPropagation(); }}
                         onmousedown={(e) => { e.preventDefault(); e.stopPropagation(); }}
@@ -534,7 +538,7 @@
                 {resolvedPlaceholder}
               {/if}
             </span>
-            <ChevronRight class="h-4 w-4 rotate-90 opacity-50" />
+            <CalendarDays class="h-4 w-4 opacity-50" aria-hidden="true" />
           </div>
         {:else}
           <button
@@ -553,7 +557,7 @@
             <span class={value ? 'text-foreground' : 'text-muted-foreground'}>
               {formatValue(value) || resolvedPlaceholder}
             </span>
-            <ChevronRight class="h-4 w-4 rotate-90 opacity-50" />
+            <CalendarDays class="h-4 w-4 opacity-50" aria-hidden="true" />
           </button>
         {/if}
       {/snippet}
@@ -561,7 +565,7 @@
     <Popover.Content class="svadmin-date-picker-panel w-auto p-0" align="start">
       <div class="flex" class:flex-row-reverse={shortcutsPosition === 'right'} lang={activeLocale}>
         {#if effectiveShortcuts.length > 0 && (shortcutsPosition === 'left' || shortcutsPosition === 'right')}
-          <aside class="flex flex-col gap-1 border-e border-border p-2 min-w-28" data-shortcuts-position={shortcutsPosition}>
+          <aside class={cn('flex flex-col gap-1 border-border p-2 min-w-28', shortcutsPosition === 'right' ? 'border-s' : 'border-e')} data-shortcuts-position={shortcutsPosition}>
             {#each effectiveShortcuts as preset (preset.value)}
               <Button type="button" variant="ghost" size="sm" class="justify-start text-xs" onclick={() => { value = preset.value; emitChange(preset.value); setOpen(false); }}>{preset.label}</Button>
             {/each}
@@ -570,13 +574,13 @@
         <div class="w-64 p-2">
           <div class="mb-2 flex items-center justify-between gap-0.5">
             <div class="flex items-center">
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={copy.previousYear} onclick={() => moveYear(-1)}><ChevronsLeft size={14} /></Button>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={copy.previous} onclick={() => move(-1)}><ChevronLeft size={16} /></Button>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={copy.previousYear} onclick={() => moveYear(-1)}><ChevronsLeft size={14} class="rtl:rotate-180" /></Button>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={copy.previous} onclick={() => move(-1)}><ChevronLeft size={16} class="rtl:rotate-180" /></Button>
             </div>
             <button type="button" class="rounded px-2 py-1 text-sm font-medium hover:bg-muted" onclick={toggleTitle}>{title}</button>
             <div class="flex items-center">
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={copy.next} onclick={() => move(1)}><ChevronRight size={16} /></Button>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={copy.nextYear} onclick={() => moveYear(1)}><ChevronsRight size={14} /></Button>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={copy.next} onclick={() => move(1)}><ChevronRight size={16} class="rtl:rotate-180" /></Button>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={copy.nextYear} onclick={() => moveYear(1)}><ChevronsRight size={14} class="rtl:rotate-180" /></Button>
             </div>
           </div>
 
@@ -746,7 +750,8 @@
     line-height: 1.5715; text-align: start; cursor: pointer;
   }
   .svadmin-date-picker__trigger:focus-visible { border-color: var(--ring); outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
-  .svadmin-date-picker__trigger:disabled { cursor: not-allowed; opacity: 1; border-color: transparent; background: var(--svadmin-fill-2, var(--muted)); color: var(--svadmin-text-4); }
+  .svadmin-date-picker__trigger:disabled,
+  .svadmin-date-picker__trigger[data-disabled='true'] { cursor: not-allowed; opacity: 1; border-color: transparent; background: var(--svadmin-fill-2, var(--muted)); color: var(--svadmin-text-4); }
   .svadmin-date-picker__weekdays, .svadmin-date-picker__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .svadmin-date-picker__weekdays--week, .svadmin-date-picker__week-row { display: grid; grid-template-columns: 2rem repeat(7, minmax(0, 1fr)); border-radius: var(--border-radius-small, 2px); }
   .svadmin-date-picker__week-row:hover { background: var(--svadmin-fill-2, var(--muted)); }

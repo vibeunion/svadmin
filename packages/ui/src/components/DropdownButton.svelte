@@ -1,9 +1,12 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { ChevronDown, ChevronRight, MoreHorizontal } from '@lucide/svelte';
+  import { ChevronDown, MoreHorizontal } from '@lucide/svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../utils.js';
   import { Button, type ButtonSize, type ButtonVariant } from './ui/button/index.js';
   import * as DropdownMenu from './ui/dropdown-menu/index.js';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
+  import { hasComponentConfig, useComponentConfig } from './component-config.js';
 
   export interface DropdownButtonItem {
     key: string;
@@ -40,6 +43,15 @@
     onclick?: (event: MouseEvent) => void;
     onselect?: ((key: string) => void) | undefined;
   } = $props();
+
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const hasConfig = hasComponentConfig();
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: hasConfig ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  const moreActionsLabel = $derived(componentText(i18n, activeLocale, 'common.moreActions', config.localeMessages));
 </script>
 
 <div class={cn('svadmin-dropdown-button inline-flex items-stretch', className)} data-svadmin-component="DropdownButton">
@@ -49,7 +61,7 @@
   <DropdownMenu.Root {trigger}>
     <DropdownMenu.Trigger>
       {#snippet child({ props })}
-        <Button {variant} {size} {disabled} class="rounded-s-none px-2" aria-label="More actions" {...props}>
+        <Button {variant} {size} {disabled} class="rounded-s-none px-2" aria-label={moreActionsLabel} {...props}>
           {#if icon}
             {@render icon()}
           {:else if children}
@@ -66,29 +78,24 @@
       {:else}
         {#each items as item (item.key)}
           {#if item.children?.length}
-            <div class="group/sub relative" data-dropdown-submenu={item.key}>
-              <DropdownMenu.Item
-                disabled={item.disabled ?? false}
-                destructive={item.destructive ?? false}
-                onclick={() => { onselect?.(item.key); }}
-              >
-                <span class="flex w-full items-center justify-between gap-2">
-                  <span>{item.label}</span>
-                  <ChevronRight class="h-3 w-3 opacity-60" aria-hidden="true" />
-                </span>
-              </DropdownMenu.Item>
-              <div class="hidden group-hover/sub:block ps-3 border-s border-border/60 ms-2" role="menu">
-                {#each item.children as subItem (subItem.key)}
-                  <DropdownMenu.Item
-                    disabled={subItem.disabled ?? false}
-                    destructive={subItem.destructive ?? false}
-                    onclick={() => { onselect?.(subItem.key); }}
-                  >
-                    {subItem.label}
-                  </DropdownMenu.Item>
-                {/each}
+            <DropdownMenu.Sub>
+              <div data-dropdown-submenu={item.key}>
+                <DropdownMenu.SubTrigger disabled={item.disabled ?? false}>
+                  {item.label}
+                </DropdownMenu.SubTrigger>
+                <DropdownMenu.SubContent>
+                  {#each item.children as subItem (subItem.key)}
+                    <DropdownMenu.Item
+                      disabled={subItem.disabled ?? false}
+                      destructive={subItem.destructive ?? false}
+                      onclick={() => { onselect?.(subItem.key); }}
+                    >
+                      {subItem.label}
+                    </DropdownMenu.Item>
+                  {/each}
+                </DropdownMenu.SubContent>
               </div>
-            </div>
+            </DropdownMenu.Sub>
           {:else}
             <DropdownMenu.Item
               disabled={item.disabled ?? false}

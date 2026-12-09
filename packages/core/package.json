@@ -107,6 +107,82 @@
       "types": "./src/locales/ko-KR.ts",
       "default": "./src/locales/ko-KR.ts"
     },
+    "./locales/ar-EG": {
+      "types": "./src/locales/ar-EG.ts",
+      "default": "./src/locales/ar-EG.ts"
+    },
+    "./locales/de-DE": {
+      "types": "./src/locales/de-DE.ts",
+      "default": "./src/locales/de-DE.ts"
+    },
+    "./locales/fr-FR": {
+      "types": "./src/locales/fr-FR.ts",
+      "default": "./src/locales/fr-FR.ts"
+    },
+    "./locales/es-ES": {
+      "types": "./src/locales/es-ES.ts",
+      "default": "./src/locales/es-ES.ts"
+    },
+    "./locales/pt-BR": {
+      "types": "./src/locales/pt-BR.ts",
+      "default": "./src/locales/pt-BR.ts"
+    },
+    "./locales/ru-RU": {
+      "types": "./src/locales/ru-RU.ts",
+      "default": "./src/locales/ru-RU.ts"
+    },
+    "./locales/it-IT": {
+      "types": "./src/locales/it-IT.ts",
+      "default": "./src/locales/it-IT.ts"
+    },
+    "./locales/nl-NL": {
+      "types": "./src/locales/nl-NL.ts",
+      "default": "./src/locales/nl-NL.ts"
+    },
+    "./locales/vi-VN": {
+      "types": "./src/locales/vi-VN.ts",
+      "default": "./src/locales/vi-VN.ts"
+    },
+    "./locales/th-TH": {
+      "types": "./src/locales/th-TH.ts",
+      "default": "./src/locales/th-TH.ts"
+    },
+    "./locales/id-ID": {
+      "types": "./src/locales/id-ID.ts",
+      "default": "./src/locales/id-ID.ts"
+    },
+    "./locales/he-IL": {
+      "types": "./src/locales/he-IL.ts",
+      "default": "./src/locales/he-IL.ts"
+    },
+    "./request": {
+      "types": "./src/request.ts",
+      "default": "./src/request.ts"
+    },
+    "./useRequest": {
+      "types": "./src/useRequest.svelte.ts",
+      "default": "./src/useRequest.svelte.ts"
+    },
+    "./model": {
+      "types": "./src/model.svelte.ts",
+      "default": "./src/model.svelte.ts"
+    },
+    "./access": {
+      "types": "./src/access.svelte.ts",
+      "default": "./src/access.svelte.ts"
+    },
+    "./route-tabs": {
+      "types": "./src/route-tabs.svelte.ts",
+      "default": "./src/route-tabs.svelte.ts"
+    },
+    "./micro-app": {
+      "types": "./src/micro-app.ts",
+      "default": "./src/micro-app.ts"
+    },
+    "./admin-config": {
+      "types": "./src/admin-config.ts",
+      "default": "./src/admin-config.ts"
+    },
     "./permissions": {
       "types": "./src/permissions.svelte.ts",
       "default": "./src/permissions.svelte.ts"

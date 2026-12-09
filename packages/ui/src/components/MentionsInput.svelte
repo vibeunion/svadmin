@@ -1,11 +1,13 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { autoUpdate, computePosition, flip, offset, shift, type VirtualElement } from '@floating-ui/dom';
-  import { useTranslation } from '@svadmin/core/i18n';
+  import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../utils.js';
   import { Badge } from './ui/badge/index.js';
+  import PopupPortal from './ui/popup-portal.svelte';
   import { User, Hash } from '@lucide/svelte';
-  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
+  import { hasComponentConfig, isRtlDirection, resolveSizeToken, useComponentConfig, useRenderEmpty, type ControlVariant } from './component-config.js';
+  import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { componentText } from './component-messages.js';
 
   export interface MentionOption {
@@ -30,6 +32,11 @@
     rows?: number;
     autoSize?: boolean | { minRows?: number; maxRows?: number };
     disabled?: boolean;
+    size?: 'mini' | 'small' | 'default' | 'large' | 'sm' | 'md' | 'lg';
+    variant?: ControlVariant;
+    status?: 'normal' | 'error' | 'warning' | 'success';
+    invalid?: boolean;
+    'aria-invalid'?: boolean | 'true' | 'false';
     loading?: boolean;
     notFoundContent?: string;
     debounceMs?: number;
@@ -56,7 +63,12 @@
     split = ' ',
     rows = 3,
     autoSize = false,
-    disabled = false,
+    disabled: disabledProp,
+    size: sizeProp,
+    variant: variantProp,
+    status = 'normal',
+    invalid = false,
+    'aria-invalid': ariaInvalid,
     loading: loadingProp = false,
     notFoundContent,
     debounceMs = 200,
@@ -68,15 +80,26 @@
 
   const i18n = useTranslation();
   const config = useComponentConfig();
+  const renderEmpty = useRenderEmpty();
+  const formCtx = useOptionalDeclarativeFormContext();
   const configActive = hasComponentConfig();
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
+  const resolvedSize = $derived(resolveSizeToken(sizeProp, config, formCtx?.size()));
+  const resolvedVariant = $derived(variantProp ?? config.componentDefaults['Input']?.variant ?? config.variant ?? 'outlined');
+  const resolvedStatus = $derived<'normal' | 'error' | 'warning' | 'success'>(
+    status !== 'normal' ? status : (invalid || ariaInvalid === true || ariaInvalid === 'true') ? 'error' : 'normal',
+  );
   const activeLocale = $derived(configActive ? config.locale : i18n.locale);
   const effectiveZIndex = $derived(config.zIndex ?? 1050);
   function resolveMentionLocaleText(key: string, en: string, zh: string): string {
     const override = config.localeMessages?.[key];
     if (override !== undefined) return override;
-    const translated = i18n.t(key);
+    const normalizedTarget = activeLocale.trim().toLowerCase();
+    const normalizedCurrent = i18n.locale?.trim().toLowerCase();
+    const useDirect = !normalizedTarget || !normalizedCurrent || normalizedTarget === normalizedCurrent;
+    const translated = useDirect ? i18n.t(key) : translateForLocale(activeLocale, key);
     if (translated && translated !== key) return translated;
-    return activeLocale.trim().toLowerCase().startsWith('zh') ? zh : en;
+    return normalizedTarget.startsWith('zh') ? zh : en;
   }
   const resolvedPlaceholder = $derived(
     placeholder ?? resolveMentionLocaleText('mentions.placeholder', 'Type @ to mention team members, or # to link tags…', '输入 @ 提及成员，或输入 # 关联标签…'),
@@ -152,6 +175,12 @@
     mirror.style.lineHeight = style.lineHeight;
     mirror.style.padding = style.padding;
     mirror.style.border = style.border;
+    const computedDir = style.direction?.trim().toLowerCase();
+    const resolvedDir = isRtlDirection(ta, config.direction)
+      ? 'rtl'
+      : (computedDir === 'rtl' || computedDir === 'ltr' ? computedDir : 'ltr');
+    mirror.style.direction = resolvedDir;
+    mirror.dir = resolvedDir;
     mirror.textContent = ta.value.slice(0, cursorIndex);
     const marker = document.createElement('span');
     marker.textContent = '|';
@@ -227,7 +256,7 @@
     };
     const update = async () => {
       const res = await computePosition(virtualAnchor, floating, {
-        placement: 'bottom-start',
+        placement: isRtlDirection(ta, config.direction) ? 'bottom-end' : 'bottom-start',
         strategy: 'fixed',
         middleware: [offset(4), flip({ padding: 8 }), shift({ padding: 8 })],
       });
@@ -380,8 +409,17 @@
 
 <div
   bind:this={rootEl}
+  role="combobox"
+  aria-expanded={showDropdown}
+  aria-haspopup="listbox"
+  aria-controls={showDropdown ? listboxId : undefined}
+  aria-label={suggestionsAriaLabel}
   class={cn('relative w-full text-xs', className)}
   data-svadmin-component="MentionsInput"
+  data-size={resolvedSize}
+  data-variant={resolvedVariant}
+  data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
+  data-disabled={disabled ? 'true' : undefined}
   onfocusout={handleFocusOut}
 >
   <textarea
@@ -390,12 +428,33 @@
     placeholder={resolvedPlaceholder}
     rows={computedRows}
     {disabled}
-    role="combobox"
     aria-autocomplete="list"
-    aria-expanded={showDropdown}
     aria-controls={showDropdown ? listboxId : undefined}
     aria-activedescendant={showDropdown && activeOptions[selectedIndex] ? optionId(selectedIndex) : undefined}
-    class="w-full rounded-md border border-input bg-background p-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y"
+    aria-invalid={resolvedStatus === 'error' ? 'true' : undefined}
+    data-size={resolvedSize}
+    data-variant={resolvedVariant}
+    data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
+    class={cn(
+      'w-full rounded-sm border text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-y transition-colors disabled:cursor-not-allowed disabled:opacity-100 disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)] disabled:border-border',
+      resolvedSize === 'mini'
+        ? 'px-2 py-1 text-xs'
+        : resolvedSize === 'small'
+          ? 'px-2.5 py-1.5 text-xs'
+          : resolvedSize === 'large'
+            ? 'px-3.5 py-2.5 text-sm'
+            : 'p-2.5 text-xs',
+      resolvedVariant === 'filled'
+        ? 'border-transparent bg-[var(--svadmin-fill-2)] focus-visible:bg-card'
+        : resolvedVariant === 'borderless'
+          ? 'border-transparent bg-transparent'
+          : resolvedVariant === 'underlined'
+            ? 'rounded-none border-0 border-b border-input bg-transparent px-0'
+            : 'border-input bg-card',
+      resolvedStatus === 'error' && 'border-destructive focus-visible:ring-destructive',
+      resolvedStatus === 'warning' && 'border-warning focus-visible:ring-warning',
+      resolvedStatus === 'success' && 'border-success focus-visible:ring-success',
+    )}
     oninput={handleInput}
     onkeydown={handleKeyDown}
     onblur={() => {
@@ -412,62 +471,69 @@
   ></textarea>
 
   {#if showDropdown && (activeOptions.length > 0 || isLoading || resolvedNotFound)}
-    <div
-      bind:this={dropdownEl}
-      id={listboxId}
-      role="listbox"
-      aria-label={suggestionsAriaLabel}
-      data-svadmin-mentions-dropdown
-      style={popupCoords
-        ? `position:fixed;left:${popupCoords.left}px;top:${popupCoords.top}px;z-index:${effectiveZIndex};`
-        : caretOffset
-          ? `left:${caretOffset.left}px;top:${caretOffset.top}px;z-index:${effectiveZIndex};`
-          : `z-index:${effectiveZIndex};`}
-      class={cn(
-        'fixed z-50 min-w-48 max-h-56 overflow-y-auto rounded-lg border border-border bg-popover text-popover-foreground shadow-md p-1 animate-in fade-in-0 zoom-in-95',
-        !popupCoords && !caretOffset && 'absolute start-0 top-full mt-1',
-      )}
-    >
-      <div class="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-        {activeTrigger === '#' ? selectTagText : mentionMemberText}
-      </div>
-      {#if isLoading}
-        <div class="px-2 py-2 text-xs text-muted-foreground" data-svadmin-mentions-loading role="status">
-          {loadingText}
+    <PopupPortal kind="popover" anchor={rootEl} {...(!configActive && rootEl ? { to: rootEl } : {})}>
+      <div
+        bind:this={dropdownEl}
+        id={listboxId}
+        role="listbox"
+        dir={isRtlDirection(rootEl, config.direction) ? 'rtl' : undefined}
+        aria-label={suggestionsAriaLabel}
+        data-svadmin-mentions-dropdown
+        style={popupCoords
+          ? `position:fixed;left:${popupCoords.left}px;top:${popupCoords.top}px;z-index:${effectiveZIndex};`
+          : caretOffset
+            ? `left:${caretOffset.left}px;top:${caretOffset.top}px;z-index:${effectiveZIndex};`
+            : `z-index:${effectiveZIndex};`}
+        class={cn(
+          'fixed z-50 min-w-48 max-h-56 overflow-y-auto rounded-sm border border-border bg-popover text-popover-foreground shadow-md p-1 animate-in fade-in-0 zoom-in-95',
+          !popupCoords && !caretOffset && 'absolute start-0 top-full mt-1',
+        )}
+      >
+        <div class="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+          {activeTrigger === '#' ? selectTagText : mentionMemberText}
         </div>
-      {:else if activeOptions.length === 0}
-        <div class="px-2 py-2 text-xs text-muted-foreground" data-svadmin-mentions-empty>
-          {resolvedNotFound}
-        </div>
-      {:else}
-        {#each activeOptions as opt, idx (opt.id)}
-          <button
-            type="button"
-            id={optionId(idx)}
-            role="option"
-            aria-selected={idx === selectedIndex}
-            class={cn(
-              'w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md text-start text-xs transition-colors cursor-pointer border-0',
-              idx === selectedIndex ? 'bg-accent text-accent-foreground font-medium' : 'bg-transparent text-foreground hover:bg-muted/60'
-            )}
-            onmousedown={(event) => event.preventDefault()}
-            onclick={() => insertMention(opt)}
-          >
-            <div class="flex items-center gap-2 truncate">
-              {#if activeTrigger === '#'}
-                <Hash class="h-3.5 w-3.5 text-primary shrink-0" />
-              {:else}
-                <User class="h-3.5 w-3.5 text-primary shrink-0" />
-              {/if}
-              <span class="truncate">{opt.label}</span>
+        {#if isLoading}
+          <div class="px-2 py-2 text-xs text-muted-foreground" data-svadmin-mentions-loading role="status">
+            {loadingText}
+          </div>
+        {:else if activeOptions.length === 0}
+          {#if renderEmpty && notFoundContent === undefined}
+            <div class="px-2 py-2 text-xs text-muted-foreground" data-svadmin-mentions-empty>{@render renderEmpty()}</div>
+          {:else}
+            <div class="px-2 py-2 text-xs text-muted-foreground" data-svadmin-mentions-empty>
+              {resolvedNotFound}
             </div>
+          {/if}
+        {:else}
+          {#each activeOptions as opt, idx (opt.id)}
+            <button
+              type="button"
+              id={optionId(idx)}
+              role="option"
+              aria-selected={idx === selectedIndex}
+              class={cn(
+                'w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-sm text-start text-xs transition-colors cursor-pointer border-0',
+                idx === selectedIndex ? 'bg-accent text-accent-foreground font-medium' : 'bg-transparent text-foreground hover:bg-muted/60'
+              )}
+              onmousedown={(event) => event.preventDefault()}
+              onclick={() => insertMention(opt)}
+            >
+              <div class="flex items-center gap-2 truncate">
+                {#if activeTrigger === '#'}
+                  <Hash class="h-3.5 w-3.5 text-primary shrink-0" />
+                {:else}
+                  <User class="h-3.5 w-3.5 text-primary shrink-0" />
+                {/if}
+                <span class="truncate">{opt.label}</span>
+              </div>
 
-            {#if opt.subtitle}
-              <Badge variant="secondary" class="text-xs px-1 py-0">{opt.subtitle}</Badge>
-            {/if}
-          </button>
-        {/each}
-      {/if}
-    </div>
+              {#if opt.subtitle}
+                <Badge variant="secondary" class="text-xs px-1 py-0">{opt.subtitle}</Badge>
+              {/if}
+            </button>
+          {/each}
+        {/if}
+      </div>
+    </PopupPortal>
   {/if}
 </div>

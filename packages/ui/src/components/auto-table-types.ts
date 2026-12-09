@@ -7,6 +7,7 @@ import type {
 } from '@svadmin/core';
 import type { ExportFormat } from '@svadmin/core';
 import type { ResourceRendering } from '../rendering/index.js';
+import type { FormRule } from './form-context.svelte.js';
 import type { AutoTableGridState } from './auto-table-grid.js';
 import type { ListStateSnapshot } from './list-state.svelte.js';
 import type { BatchSelection } from './table-contract.js';
@@ -28,15 +29,25 @@ import type {
   AutoTableToolbarTab,
 } from './auto-table-enhancements.js';
 
+export interface AutoTableEditableRowForm {
+  getFieldValue: (field: string) => unknown;
+  setFieldValue: (field: string, value: unknown) => void;
+  setFieldsValue: (values: Record<string, unknown>) => void;
+  getFieldsValue: () => Record<string, unknown>;
+}
+
 export interface AutoTableColumnField extends FieldDefinition {
   valueType?: FieldDefinition['type'] | undefined;
   editable?: boolean | ((text: unknown, record: Record<string, unknown>, index: number) => boolean) | undefined;
-  fieldProps?: Record<string, unknown> | ((form: unknown, config: { rowKey?: string | number | undefined; rowIndex?: number | undefined; entity?: Record<string, unknown> | undefined }) => Record<string, unknown>) | undefined;
-  formItemProps?: Record<string, unknown> | ((form: unknown, config: { rowKey?: string | number | undefined; rowIndex?: number | undefined; entity?: Record<string, unknown> | undefined }) => Record<string, unknown>) | undefined;
+  fieldProps?: Record<string, unknown> | ((form: AutoTableEditableRowForm | undefined, config: { rowKey?: string | number | undefined; rowIndex?: number | undefined; entity?: Record<string, unknown> | undefined }) => Record<string, unknown>) | undefined;
+  formItemProps?: Record<string, unknown> | ((form: AutoTableEditableRowForm | undefined, config: { rowKey?: string | number | undefined; rowIndex?: number | undefined; entity?: Record<string, unknown> | undefined }) => Record<string, unknown>) | undefined;
   renderFormItem?: Snippet<[{ field: AutoTableColumnField; record: Record<string, unknown>; value: unknown; onchange: (next: unknown) => void }]> | undefined;
   order?: number | undefined;
   hideInDescriptions?: boolean | undefined;
   initialValue?: unknown | undefined;
+  pattern?: RegExp | string | undefined;
+  rules?: FormRule[] | undefined;
+  disable?: boolean | { checkbox?: boolean; icon?: boolean } | undefined;
 }
 
 export interface AutoTableFormRef {
@@ -58,12 +69,34 @@ export interface AutoTableSearchConfig {
   beforeSearchSubmit?: ((params: Record<string, unknown>) => Record<string, unknown>) | undefined;
   optionRender?: false | Snippet | undefined;
   collapseRender?: Snippet<[{ collapsed: boolean; toggle: () => void }]> | undefined;
+  live?: boolean | undefined;
 }
 
 export interface AutoTableColumnStateValue {
   show?: boolean | undefined;
   fixed?: 'left' | 'right' | undefined;
   order?: number | undefined;
+  width?: number | undefined;
+  disable?: boolean | { checkbox?: boolean; icon?: boolean } | undefined;
+}
+
+export interface AutoTablePaginationConfig {
+  current?: number | undefined;
+  pageSize?: number | undefined;
+  defaultCurrent?: number | undefined;
+  defaultPageSize?: number | undefined;
+  pageSizeOptions?: Array<number | string> | undefined;
+  showSizeChanger?: boolean | undefined;
+  showQuickJumper?: boolean | undefined;
+  simple?: boolean | undefined;
+  hideOnSinglePage?: boolean | undefined;
+  showTotal?: ((total: number, range: [number, number]) => string) | false | undefined;
+  position?:
+    | Array<'topLeft' | 'topCenter' | 'topRight' | 'bottomLeft' | 'bottomCenter' | 'bottomRight'>
+    | 'top'
+    | 'bottom'
+    | 'both'
+    | undefined;
 }
 
 export interface AutoTableColumnsStateConfig {
@@ -98,10 +131,22 @@ export interface AutoTableToolbarConfig {
 
 export interface AutoTableProps {
   resourceName?: string;
+  /** 动态主键字段名，默认读取 resource.primaryKey ?? 'id'。 */
+  primaryKey?: string | undefined;
+  /** Ant ProTable 兼容别名：动态主键字段名。 */
+  rowKey?: string | undefined;
   /** 独立传入列定义与数据源时使用，不依赖资源注册。 */
   fieldDefs?: AutoTableColumnField[] | undefined;
+  /** 独立本地静态数据源（未传 request 时生效）。 */
+  dataSource?: Record<string, unknown>[] | undefined;
   /** 独立异步请求回调，优先级高于内置 DataProvider `useList`。 */
   request?: AutoTableRequestFn | undefined;
+  /** request 加载完成回调。 */
+  onLoad?: ((dataSource: Record<string, unknown>[]) => void) | undefined;
+  /** request 失败或 success === false 时回调。 */
+  onRequestError?: ((error: Error) => void) | undefined;
+  /** 对 request / dataSource 获取的数据数组做后处理转换。 */
+  postData?: ((data: Record<string, unknown>[]) => Record<string, unknown>[]) | undefined;
   /** 嵌入仪表盘的多个表格应关闭 URL 同步，避免互相覆盖筛选与分页。 */
   syncWithLocation?: boolean;
   rendering?: ResourceRendering | undefined;
@@ -138,8 +183,8 @@ export interface AutoTableProps {
   defaultExpandedRowKeys?: (string | number)[];
   /** 展开状态变化回调，参数为记录 ID。 */
   onExpandedRowsChange?: (keys: (string | number)[]) => void;
-  /** Externally controlled pagination */
-  pagination?: { current: number; pageSize: number };
+  /** Externally controlled pagination or pagination config */
+  pagination?: false | AutoTablePaginationConfig | undefined;
   /** Externally controlled sorters */
   sorters?: Sort[];
   /** 初次挂载时恢复的查询快照；优先级低于受控分页/排序和已启用的 URL 状态。 */
@@ -205,6 +250,8 @@ export interface AutoTableProps {
   draggableRows?: boolean | undefined;
   /** 指定渲染拖拽排序手柄的列 key。 */
   dragSortKey?: string | undefined;
+  /** 自定义拖拽手柄渲染器。 */
+  dragSortHandlerRender?: Snippet<[{ rowData: Record<string, unknown>; index: number; id: string | number }]> | undefined;
   onRowReorder?: ((fromIndex: number, toIndex: number, rows: Record<string, unknown>[]) => void | Promise<void>) | undefined;
   /** 命令式引用回调：暴露 reload / reset / clearSelection / getSelectedIds 等动作。 */
   actionRef?: ((actions: AutoTableActionRef) => void) | undefined;
@@ -216,6 +263,10 @@ export interface AutoTableProps {
   tableExtraRender?: Snippet<[{ data: Record<string, unknown>[]; total: number; selectedIds: Array<string | number> }]> | undefined;
   /** 幽灵模式（去除外层卡片边框与背景）。 */
   ghost?: boolean | undefined;
+  /** 控制搜索栏或表格卡片边框。 */
+  cardBordered?: boolean | { search?: boolean; table?: boolean } | undefined;
+  /** 翻页时是否保留已选行键（默认保留）。 */
+  preserveSelectedRowKeys?: boolean | undefined;
   /** 查询提交前的数据转换钩子。 */
   beforeSearchSubmit?: ((params: Record<string, unknown>) => Record<string, unknown>) | undefined;
   /** 视图模式：表格（默认）或卡片网格。 */
@@ -249,7 +300,7 @@ export interface AutoTableProps {
   params?: Record<string, unknown> | undefined;
   manualRequest?: boolean | undefined;
   debounceTime?: number | undefined;
-  tableAlertRender?: Snippet<[{ selectedRowKeys: Array<string | number>; selectedRows: Record<string, unknown>[]; onCleanSelected: () => void }]> | undefined;
+  tableAlertRender?: false | Snippet<[{ selectedRowKeys: Array<string | number>; selectedRows: Record<string, unknown>[]; onCleanSelected: () => void }]> | undefined;
   tableAlertOptionRender?: Snippet<[{ selectedRowKeys: Array<string | number>; onCleanSelected: () => void }]> | undefined;
   search?: AutoTableSearchConfig | false | undefined;
   columnsState?: AutoTableColumnsStateConfig | undefined;

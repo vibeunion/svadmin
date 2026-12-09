@@ -2,14 +2,18 @@
 <script lang="ts">
   import { demoRenderers } from '../../resource-rendering';
   import { demoContracts } from '../../resource-contracts';
-  import type { DemoRow } from '../../resource-schemas';
-
-  type Movement = DemoRow<'stock_movements'>;
+  import {
+    buildMovementTrendPoints,
+    movementTone,
+    signedQuantity,
+    translateDashboardKey,
+    translateDashboardSlug,
+  } from './dashboard-view-helpers';
 
   import { captureAdminContext, createEnterpriseRequestContext, useList, type DashboardProvider } from '@svadmin/core';
   import { addTranslations, useTranslation } from '@svadmin/core/i18n';
-  import { BarChart } from '@svadmin/charts';
-  import { AuditSection, ChartContainer, DashboardPage, DataState, MetricBlock, Progress, StatusPill, type AuditDataState } from '@svadmin/ui';
+  import { AreaChart, BarChart, DonutChart, LineChart } from '@svadmin/charts';
+  import { AuditSection, Badge, Button, ChartContainer, DashboardPage, DataState, MetricBlock, Progress, SegmentedControl, StatusPill, type AuditDataState } from '@svadmin/ui';
   import {
     Bell,
     Bot,
@@ -78,7 +82,7 @@
   });
 
   const locale = $derived(i18n.locale);
-  const isZh = $derived(locale === 'zh-CN');
+  const isZh = $derived(locale.toLowerCase().startsWith('zh'));
 
   const products = $derived(demoRenderers.products.records(productsQuery.data?.data ?? []));
   const movements = $derived(demoRenderers.stock_movements.records(movementsQuery.data?.data ?? []));
@@ -161,7 +165,7 @@
   const activeCycleCounts = $derived(cycleCounts.filter((count) => !['reconciled', 'cancelled'].includes(count.status)).length);
   const pendingAdjustments = $derived(adjustments.filter((adjustment) => adjustment.status === 'pending_approval').length);
   const reviewReorderRules = $derived(reorderRules.filter((rule) => rule.status === 'review').length);
-  const bestSellers = $derived(products.slice().sort((a, b) => b.stock - a.stock).slice(0, 3));
+  const bestSellers = $derived(products.slice().sort((a, b) => b.stock - a.stock).slice(0, 6));
   const bestSellersChartData = $derived(
     bestSellers.map((product) => ({
       name: product.name,
@@ -169,6 +173,42 @@
       stock: product.stock,
       share: totalStock ? Math.round((product.stock / totalStock) * 100) : 0,
     })),
+  );
+  const orderStatusSlices = $derived([
+    { label: i18n.t('dashboard.section.pending'), value: salesOrders.filter((order) => order.status === 'pending').length, color: 'var(--chart-4)' },
+    { label: i18n.t('dashboard.section.processing'), value: salesOrders.filter((order) => order.status === 'processing').length, color: 'var(--chart-1)' },
+    { label: i18n.t('dashboard.section.shipped'), value: salesOrders.filter((order) => order.status === 'shipped').length, color: 'var(--chart-3)' },
+    { label: orderStatusLabel('delivered'), value: salesOrders.filter((order) => order.status === 'delivered').length, color: 'var(--chart-6)' },
+    { label: orderStatusLabel('cancelled'), value: salesOrders.filter((order) => order.status === 'cancelled').length, color: 'var(--chart-5)' },
+  ].filter((slice) => slice.value > 0));
+  const orderStatusTableData = $derived(
+    orderStatusSlices.map((s) => ({ status: s.label, count: s.value })),
+  );
+
+  let analyticsPreviewState = $state<'live' | 'empty' | 'error'>('live');
+  let trendComparePrior = $state(true);
+
+  const movementTrendPoints = $derived(buildMovementTrendPoints(movements));
+  const totalInboundUnits = $derived(movementTrendPoints.reduce((sum, p) => sum + p.inbound, 0));
+  const totalPriorInboundUnits = $derived(movementTrendPoints.reduce((sum, p) => sum + p.priorInbound, 0));
+  const inboundPeriodDelta = $derived(
+    totalPriorInboundUnits > 0
+      ? Math.round(((totalInboundUnits - totalPriorInboundUnits) / totalPriorInboundUnits) * 1000) / 10
+      : 0,
+  );
+  const analyticsState = $derived<AuditDataState>(
+    analyticsPreviewState === 'empty'
+      ? 'empty'
+      : analyticsPreviewState === 'error'
+        ? 'error'
+        : sectionState(productsQuery, bestSellers.length),
+  );
+  const movementTrendState = $derived<AuditDataState>(
+    analyticsPreviewState === 'empty'
+      ? 'empty'
+      : analyticsPreviewState === 'error'
+        ? 'error'
+        : sectionState(movementsQuery, movementTrendPoints.length),
   );
   const teamMembers = $derived(users.slice(0, 4));
 
@@ -226,68 +266,14 @@
     },
   ]);
 
-  function movementTone(type: string): string {
-    if (type === 'in') return 'text-success bg-success/10';
-    if (type === 'out') return 'text-destructive bg-destructive/10';
-    return 'text-warning bg-warning/10';
-  }
-
-  function signedQuantity(movement: Movement): string {
-    if (movement.type === 'in') return `+${movement.quantity}`;
-    return String(movement.quantity);
-  }
-
-  function eventTypeLabel(type: string): string {
-    const key = `dashboard.eventType.${type}`;
-    const translation = i18n.t(key);
-    return translation !== key ? translation : type;
-  }
-
-  function eventTitle(title: string): string {
-    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '_');
-    const key = `dashboard.eventTitle.${slug}`;
-    const translation = i18n.t(key);
-    return translation !== key ? translation : title;
-  }
-
-  function conversationTitle(title: string): string {
-    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '_');
-    const key = `dashboard.conversationTitle.${slug}`;
-    const translation = i18n.t(key);
-    return translation !== key ? translation : title;
-  }
-
-  function notificationTitle(title: string): string {
-    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '_');
-    const key = `dashboard.notificationTitle.${slug}`;
-    const translation = i18n.t(key);
-    return translation !== key ? translation : title;
-  }
-
-  function movementNote(note: string): string {
-    const slug = note.toLowerCase().replace(/[^a-z0-9]+/g, '_');
-    const key = `dashboard.movementNote.${slug}`;
-    const translation = i18n.t(key);
-    return translation !== key ? translation : note;
-  }
-
-  function conversationStatusLabel(status: string): string {
-    const key = `dashboard.conversationStatus.${status}`;
-    const translation = i18n.t(key);
-    return translation !== key ? translation : status;
-  }
-
-  function severityLabel(severity: string): string {
-    const key = `dashboard.severity.${severity}`;
-    const translation = i18n.t(key);
-    return translation !== key ? translation : severity;
-  }
-
-  function orderStatusLabel(status: string): string {
-    const key = `dashboard.orderStatus.${status}`;
-    const translation = i18n.t(key);
-    return translation !== key ? translation : status;
-  }
+  function eventTypeLabel(type: string): string { return translateDashboardKey(i18n.t, 'dashboard.eventType', type); }
+  function eventTitle(title: string): string { return translateDashboardSlug(i18n.t, 'dashboard.eventTitle', title); }
+  function conversationTitle(title: string): string { return translateDashboardSlug(i18n.t, 'dashboard.conversationTitle', title); }
+  function notificationTitle(title: string): string { return translateDashboardSlug(i18n.t, 'dashboard.notificationTitle', title); }
+  function movementNote(note: string): string { return translateDashboardSlug(i18n.t, 'dashboard.movementNote', note); }
+  function conversationStatusLabel(status: string): string { return translateDashboardKey(i18n.t, 'dashboard.conversationStatus', status); }
+  function severityLabel(severity: string): string { return translateDashboardKey(i18n.t, 'dashboard.severity', severity); }
+  function orderStatusLabel(status: string): string { return translateDashboardKey(i18n.t, 'dashboard.orderStatus', status); }
 </script>
 
 <div class="operations-dashboard-view" data-svadmin-component="OperationsDashboard" data-svadmin-resource="dashboard">
@@ -391,6 +377,172 @@
     </AuditSection>
   </div>
 
+  <!-- Above-the-fold Primary Analytics Charts -->
+  <section class="space-y-3" data-svadmin-component="DashboardAnalyticsSection">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-sm font-semibold text-foreground">
+          {isZh ? '运营趋势与多维分布' : 'Operations Trends & Distribution'}
+        </span>
+        <Badge variant="secondary" class="tabular-nums">
+          {isZh ? `入库环比 ${inboundPeriodDelta >= 0 ? '+' : ''}${inboundPeriodDelta}%` : `Inbound PoP ${inboundPeriodDelta >= 0 ? '+' : ''}${inboundPeriodDelta}%`}
+        </Badge>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          variant={trendComparePrior ? 'secondary' : 'outline'}
+          size="sm"
+          class="h-7 px-2.5 text-xs"
+          onclick={() => { trendComparePrior = !trendComparePrior; }}
+        >
+          {isZh ? '同比上期' : 'Prior period'}
+        </Button>
+        <SegmentedControl
+          ariaLabel={isZh ? '图表状态预览' : 'Chart state preview'}
+          value={analyticsPreviewState}
+          options={[
+            { value: 'live', label: isZh ? '实时数据' : 'Live' },
+            { value: 'empty', label: isZh ? '空态预览' : 'Empty' },
+            { value: 'error', label: isZh ? '异常预览' : 'Error' },
+          ]}
+          onchange={(next) => { analyticsPreviewState = next as 'live' | 'empty' | 'error'; }}
+        />
+      </div>
+    </div>
+
+    <ChartContainer
+      title={isZh ? '仓储出入库多序列时序趋势' : 'Multi-Series Inventory Movement Trend'}
+      description={isZh ? '入库、出库与上期基线周期对比' : 'Inbound vs outbound flow with period-over-period comparison'}
+      state={movementTrendState}
+      retry={() => { analyticsPreviewState = 'live'; void movementsQuery.refetch(); }}
+      data={analyticsPreviewState === 'live' ? movementTrendPoints : []}
+      columns={[
+        { key: 'label', label: isZh ? '日期' : 'Date' },
+        { key: 'inbound', label: isZh ? '入库量' : 'Inbound' },
+        { key: 'outbound', label: isZh ? '出库量' : 'Outbound' },
+        ...(trendComparePrior ? [{ key: 'priorInbound', label: isZh ? '上期入库' : 'Prior Inbound' }] : []),
+      ]}
+      exportFilename="inventory-movement-trend"
+      showBrush={false}
+    >
+      {#snippet actions()}
+        <a class="text-sm font-medium text-primary hover:underline" href="#/stock_movements">{i18n.t('dashboard.section.viewAll')}</a>
+      {/snippet}
+      <div class="px-4 py-3">
+        {#if trendComparePrior}
+          <AreaChart
+            categories={movementTrendPoints.map((p) => p.label)}
+            series={[
+              { name: isZh ? '本期入库' : 'Inbound', data: movementTrendPoints.map((p) => p.inbound), color: 'var(--chart-1)' },
+              { name: isZh ? '本期出库' : 'Outbound', data: movementTrendPoints.map((p) => p.outbound), color: 'var(--chart-2)' },
+              { name: isZh ? '上期入库' : 'Prior Inbound', data: movementTrendPoints.map((p) => p.priorInbound), color: 'var(--chart-6)' },
+            ]}
+            height={210}
+            smooth
+            {locale}
+            showLegend
+            showTooltip
+          />
+        {:else}
+          <LineChart
+            categories={movementTrendPoints.map((p) => p.label)}
+            series={[
+              { name: isZh ? '本期入库' : 'Inbound', data: movementTrendPoints.map((p) => p.inbound), color: 'var(--chart-1)' },
+              { name: isZh ? '本期出库' : 'Outbound', data: movementTrendPoints.map((p) => p.outbound), color: 'var(--chart-2)' },
+            ]}
+            height={210}
+            smooth
+            {locale}
+            showLegend
+            showTooltip
+          />
+        {/if}
+      </div>
+    </ChartContainer>
+
+  <div class="dashboard-primary-grid" data-svadmin-component="DashboardAnalyticsGrid" data-testid="dashboard-analytics-grid">
+    <ChartContainer
+      title={i18n.t('dashboard.section.bestSellers')}
+      state={analyticsState}
+      retry={() => { analyticsPreviewState = 'live'; void productsQuery.refetch(); }}
+      data={analyticsPreviewState === 'live' ? bestSellersChartData : []}
+      columns={[
+        { key: 'name', label: i18n.t('dashboard.section.products') },
+        { key: 'sku', label: 'SKU' },
+        { key: 'stock', label: i18n.t('dashboard.stat.stockUnits') },
+        { key: 'share', label: '%' },
+      ]}
+      exportFilename="best-sellers-stock"
+      showBrush={false}
+    >
+      {#snippet actions()}
+        <a class="text-sm font-medium text-primary hover:underline" href="#/products">{i18n.t('dashboard.section.products')}</a>
+      {/snippet}
+      <div class="space-y-2">
+        <div class="px-4 pt-3">
+          <BarChart
+            categories={bestSellers.map((product) => product.sku)}
+            series={[
+              { name: i18n.t('dashboard.stat.stockUnits'), data: bestSellers.map((product) => product.stock), color: 'var(--chart-1)' },
+              { name: isZh ? '安全库存线' : 'Min Stock', data: bestSellers.map((product) => product.minStock), color: 'var(--chart-4)' },
+            ]}
+            height={180}
+            {locale}
+            showLegend
+            showTooltip
+            onSelect={() => { window.location.hash = '#/products'; }}
+          />
+        </div>
+        <div class="divide-y" data-svadmin-component="BestSellersList" data-svadmin-resource="products">
+          {#each bestSellers.slice(0, 3) as product (product.id)}
+            <div class="grid gap-3 px-6 py-3 sm:grid-cols-[1fr_auto] sm:items-center">
+              <div class="min-w-0">
+                <a href={recordLink('products', product.id, adminContext.currentPath())} class="block truncate text-sm font-medium text-foreground hover:text-primary hover:underline">{product.name}</a>
+                <p class="text-xs text-muted-foreground">{product.sku}</p>
+              </div>
+              <div class="min-w-40">
+                <div class="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>{i18n.t('dashboard.section.fastMoving')}</span>
+                  <span>{product.stock}</span>
+                </div>
+                <Progress class="mt-2" percent={totalStock ? Math.round(product.stock / totalStock * 100) : 0} />
+              </div>
+            </div>
+          {/each}
+        </div>
+      </div>
+    </ChartContainer>
+
+    <ChartContainer
+      title={i18n.t('dashboard.section.salesActivity')}
+      state={analyticsPreviewState === 'empty' ? 'empty' : analyticsPreviewState === 'error' ? 'error' : sectionState(salesOrdersQuery, orderStatusSlices.length)}
+      retry={() => { analyticsPreviewState = 'live'; void salesOrdersQuery.refetch(); }}
+      data={analyticsPreviewState === 'live' ? orderStatusTableData : []}
+      columns={[
+        { key: 'status', label: isZh ? '订单状态' : 'Status' },
+        { key: 'count', label: isZh ? '数量' : 'Orders' },
+      ]}
+      exportFilename="sales-order-status-mix"
+      showBrush={false}
+    >
+      {#snippet actions()}
+        <a class="text-sm font-medium text-primary hover:underline" href="#/sales_orders">{i18n.t('dashboard.order.salesOrders')}</a>
+      {/snippet}
+      <div class="flex flex-col items-center justify-center py-3">
+        <DonutChart
+          data={orderStatusSlices}
+          size={195}
+          {locale}
+          showLegend
+          showTooltip
+          onSelect={() => { window.location.hash = '#/sales_orders'; }}
+        />
+      </div>
+    </ChartContainer>
+  </div>
+  </section>
+
   <details class="svadmin-collapsible dashboard-secondary" data-dashboard-summary>
     <summary>{i18n.t('dashboard.stat.settings')}</summary>
     <section class="grid grid-cols-2 gap-x-6 gap-y-3 pb-4 xl:grid-cols-3" data-svadmin-component="DashboardStatsGrid">
@@ -490,54 +642,7 @@
       </AuditSection>
     </div>
 
-    <div class="dashboard-primary-grid mt-4">
-      <ChartContainer
-        title={i18n.t('dashboard.section.bestSellers')}
-        state={sectionState(productsQuery, bestSellers.length)}
-        retry={() => void productsQuery.refetch()}
-        data={bestSellersChartData}
-        columns={[
-          { key: 'name', label: i18n.t('dashboard.section.products') },
-          { key: 'sku', label: 'SKU' },
-          { key: 'stock', label: i18n.t('dashboard.stat.stockUnits') },
-          { key: 'share', label: '%' },
-        ]}
-        exportFilename="best-sellers-stock"
-        showBrush={false}
-      >
-        {#snippet actions()}
-          <a class="text-sm font-medium text-primary hover:underline" href="#/products">{i18n.t('dashboard.section.products')}</a>
-        {/snippet}
-        <div class="space-y-2">
-          <div class="px-4 pt-3">
-            <BarChart
-              categories={bestSellers.map((product) => product.sku)}
-              series={[{ name: i18n.t('dashboard.stat.stockUnits'), data: bestSellers.map((product) => product.stock) }]}
-              height={150}
-              showLegend={false}
-              showTooltip
-            />
-          </div>
-          <div class="divide-y" data-svadmin-component="BestSellersList" data-svadmin-resource="products">
-            {#each bestSellers as product (product.id)}
-              <div class="grid gap-3 px-6 py-4 sm:grid-cols-[1fr_auto] sm:items-center">
-                <div class="min-w-0">
-                  <p class="truncate text-sm font-medium text-foreground">{product.name}</p>
-                  <p class="text-xs text-muted-foreground">{product.sku}</p>
-                </div>
-                <div class="min-w-40">
-                  <div class="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>{i18n.t('dashboard.section.fastMoving')}</span>
-                    <span>{product.stock}</span>
-                  </div>
-                  <Progress class="mt-2" percent={totalStock ? Math.round(product.stock / totalStock * 100) : 0} />
-                </div>
-              </div>
-            {/each}
-          </div>
-        </div>
-      </ChartContainer>
-
+    <div class="mt-4">
       <AuditSection title={i18n.t('dashboard.section.teamMembers')} accent="neutral"
         state={sectionState(usersQuery, teamMembers.length)} retry={() => void usersQuery.refetch()}>
         {#snippet actions()}

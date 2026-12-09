@@ -18,10 +18,23 @@ async function resolveMockPlugin(command: 'serve' | 'build'): Promise<PluginOpti
   }
 }
 
+async function resolveDevtoolsPlugin(command: 'serve' | 'build'): Promise<PluginOption[]> {
+  if (command !== 'serve' || process.env['SVADMIN_DEVTOOLS'] === 'false') {
+    return [];
+  }
+  try {
+    const { svadminDevtoolsVitePlugin } = await import('@svadmin/devtools/vite');
+    return [svadminDevtoolsVitePlugin() as PluginOption];
+  } catch {
+    return [];
+  }
+}
+
 export default defineConfig(async ({ command }) => ({
   plugins: [
     svelte(),
     ...(await resolveMockPlugin(command)),
+    ...(await resolveDevtoolsPlugin(command)),
   ],
   server: {
     port: 5174,

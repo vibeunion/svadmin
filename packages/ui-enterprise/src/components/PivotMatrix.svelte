@@ -1,5 +1,9 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
+
+  const i18n = useTranslation();
+  const isZh = $derived(i18n.locale?.startsWith('zh') ?? false);
 
   export interface PivotDimension {
     id: string;
@@ -30,33 +34,47 @@
 
   const {
     data = [],
-    rowDimensions = [
-      { id: 'region', label: '区域', field: 'region' },
-      { id: 'dept', label: '部门', field: 'dept' }
-    ],
-    colDimensions = [
-      { id: 'quarter', label: '季度', field: 'quarter' }
-    ],
-    measures = [
-      { id: 'revenue', label: '销售额', field: 'revenue', aggregation: 'sum' }
-    ],
+    rowDimensions: rowDimensionsProp,
+    colDimensions: colDimensionsProp,
+    measures: measuresProp,
     showRowTotals = true,
     showColTotals = true,
     heatmap = true,
-    title = '多维交叉透视分析矩阵',
+    title: titleProp,
     class: className = '',
     onCellClick = undefined
   }: PivotMatrixProps = $props();
 
-  let activeMeasureId = $state(untrack(() => measures[0]?.id ?? ''));
+  const rowDimensions = $derived<PivotDimension[]>(
+    rowDimensionsProp ??
+      (isZh
+        ? [
+            { id: 'region', label: '区域', field: 'region' },
+            { id: 'dept', label: '部门', field: 'dept' },
+          ]
+        : [
+            { id: 'region', label: 'Region', field: 'region' },
+            { id: 'dept', label: 'Department', field: 'dept' },
+          ]),
+  );
+  const colDimensions = $derived<PivotDimension[]>(
+    colDimensionsProp ?? [{ id: 'quarter', label: isZh ? '季度' : 'Quarter', field: 'quarter' }],
+  );
+  const measures = $derived<PivotMeasure[]>(
+    measuresProp ?? [{ id: 'revenue', label: isZh ? '销售额' : 'Revenue', field: 'revenue', aggregation: 'sum' }],
+  );
+  const title = $derived(titleProp ?? (isZh ? '多维交叉透视分析矩阵' : 'Multi-Dimensional Pivot Matrix'));
+
+  let activeMeasureId = $state(untrack(() => measuresProp?.[0]?.id ?? 'revenue'));
 
   const currentMeasure = $derived(
-    measures.find(m => m.id === activeMeasureId) ?? measures[0] ?? {
-      id: 'default',
-      label: '数值',
-      field: 'value',
-      aggregation: 'sum' as const
-    }
+    measures.find((m) => m.id === activeMeasureId) ??
+      measures[0] ?? {
+        id: 'default',
+        label: isZh ? '数值' : 'Value',
+        field: 'value',
+        aggregation: 'sum' as const,
+      },
   );
 
   const matrixComputation = $derived.by(() => {
@@ -148,7 +166,7 @@
     if (currentMeasure.format) {
       return currentMeasure.format(num);
     }
-    return num.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
+    return num.toLocaleString(i18n.locale, { maximumFractionDigits: 2 });
   }
 
   function getHeatmapClass(val: number): string {
@@ -177,13 +195,13 @@
       <div>
         <h3 class="text-sm font-medium text-foreground">{title}</h3>
         <p class="text-xs text-muted-foreground">
-          行: {rowDimensions.map(d => d.label).join(' / ')} ✕ 列: {colDimensions.map(d => d.label).join(' / ')}
+          {isZh ? '行' : 'Rows'}: {rowDimensions.map(d => d.label).join(' / ')} ✕ {isZh ? '列' : 'Cols'}: {colDimensions.map(d => d.label).join(' / ')}
         </p>
       </div>
     </div>
 
     <div class="flex items-center gap-1.5 rounded-lg border border-border bg-muted/30 p-1">
-      <span class="px-2 text-xs text-muted-foreground">度量:</span>
+      <span class="px-2 text-xs text-muted-foreground">{isZh ? '度量:' : 'Measure:'}</span>
       {#each measures as m (m.id)}
         <button
           type="button"
@@ -210,7 +228,7 @@
           {/each}
           {#if showRowTotals}
             <th class="p-2.5 text-end font-semibold text-foreground bg-muted/80 min-w-[90px]">
-              行汇总
+              {isZh ? '行汇总' : 'Row Total'}
             </th>
           {/if}
         </tr>
@@ -222,7 +240,7 @@
               colspan={matrixComputation.cols.length + (showRowTotals ? 2 : 1)}
               class="p-6 text-center text-muted-foreground"
             >
-              暂无透视数据
+              {isZh ? '暂无透视数据' : 'No pivot data'}
             </td>
           </tr>
         {:else}
@@ -252,7 +270,7 @@
       {#if showColTotals && matrixComputation.rows.length > 0}
         <tfoot>
           <tr class="border-t-2 border-border bg-muted/60 font-semibold text-foreground">
-            <td class="p-2.5 border-e border-border">列汇总</td>
+            <td class="p-2.5 border-e border-border">{isZh ? '列汇总' : 'Col Total'}</td>
             {#each matrixComputation.cols as colKey (colKey)}
               <td class="p-2.5 text-end border-e border-border">
                 {formatValue(matrixComputation.colTotals[colKey] ?? 0)}

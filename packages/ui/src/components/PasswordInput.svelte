@@ -1,13 +1,18 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { getContext, untrack } from 'svelte';
   import { Input } from './ui/input/index.js';
   import TooltipButton from './TooltipButton.svelte';
   import { Label } from './ui/label/index.js';
   import { Lock, Eye, EyeOff } from '@lucide/svelte';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { useComponentConfig, resolveControlSize, type ControlVariant } from './component-config.js';
+  import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import type { FullAutoFill } from 'svelte/elements';
 
   const i18n = useTranslation();
+  const config = useComponentConfig();
+  const formCtx = useOptionalDeclarativeFormContext();
+  const inFormItem = Boolean(getContext<boolean | undefined>(Symbol.for('svadmin-in-form-item')));
 
   interface Props {
     id: string;
@@ -18,12 +23,13 @@
     placeholder?: string | undefined;
     autocomplete?: FullAutoFill;
     showStrength?: boolean;
-    disabled?: boolean;
-    showLabel?: boolean;
+    disabled?: boolean | undefined;
+    showLabel?: boolean | undefined;
     visibilityToggle?: boolean;
     visibility?: boolean;
     defaultVisibility?: boolean;
-    size?: 'mini' | 'small' | 'default' | 'large';
+    size?: 'mini' | 'small' | 'default' | 'large' | undefined;
+    variant?: ControlVariant | undefined;
     status?: 'error' | 'warning' | 'normal';
     class?: string;
     ariaInvalid?: 'true' | 'false' | undefined;
@@ -41,12 +47,13 @@
     placeholder = '••••••••',
     autocomplete = 'current-password',
     showStrength = false,
-    disabled = false,
-    showLabel = true,
+    disabled: disabledProp,
+    showLabel: showLabelProp,
     visibilityToggle = true,
     visibility = $bindable(),
     defaultVisibility = false,
-    size = 'default',
+    size: sizeProp,
+    variant: variantProp,
     status = 'normal',
     class: className = '',
     ariaInvalid,
@@ -54,6 +61,13 @@
     onvisibilitychange,
     onchange,
   }: Props = $props();
+
+  const resolvedShowLabel = $derived(showLabelProp ?? !inFormItem);
+  const disabled = $derived(Boolean(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false));
+  const variant = $derived(variantProp ?? config.componentDefaults['Input']?.variant ?? config.variant ?? 'outlined');
+  const resolvedSize = $derived(
+    resolveControlSize(sizeProp ?? formCtx?.size(), config.componentDefaults['Input']?.size, config.componentSize, config.density),
+  );
 
   let internalVisibility = $state(untrack(() => defaultVisibility));
   const isVisible = $derived(visibility !== undefined ? visibility : internalVisibility);
@@ -100,9 +114,9 @@
   data-svadmin-login-password
   data-password-visible={isVisible ? 'true' : 'false'}
   data-status={status !== 'normal' ? status : undefined}
-  data-size={size !== 'default' ? size : undefined}
+  data-size={resolvedSize !== 'default' ? resolvedSize : undefined}
 >
-  {#if showLabel}
+  {#if resolvedShowLabel}
     <Label for={id} class="svadmin-password-input__label" data-svadmin-password-label>{label}</Label>
   {/if}
   <div class="svadmin-password-input__field" data-svadmin-password-field>
@@ -116,7 +130,8 @@
       oninput={(e) => onchange?.((e.target as HTMLInputElement).value)}
       class="svadmin-password-input__control"
       data-svadmin-password-control
-      {size}
+      size={resolvedSize}
+      {variant}
       {status}
       {autocomplete}
       {disabled}

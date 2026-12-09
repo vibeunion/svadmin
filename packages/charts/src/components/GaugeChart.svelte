@@ -2,8 +2,10 @@
   import { cn, observeChartWidth } from './chart-utils.js';
   import { chartMessages } from './chart-i18n.js';
   import type { Snippet } from 'svelte';
-  import ChartTooltip from './ChartTooltip.svelte';
+  import ChartTooltipContent from './ChartTooltipContent.svelte';
   import ChartStatusState from './ChartStatusState.svelte';
+  import ChartExportToolbar from './ChartExportToolbar.svelte';
+  import ChartDataTable from './ChartDataTable.svelte';
 
   export type GaugeTone = 'primary' | 'success' | 'warning' | 'destructive' | 'info' | 'muted';
   export type GaugeType = 'half' | 'arc' | 'circle';
@@ -37,7 +39,7 @@
     type?: GaugeType | undefined;
     /** Display mode: 'progress' (filled progress arc), 'needle' (classic indicator needle), 'both' */
     mode?: GaugeMode | undefined;
-    /** Custom threshold intervals. Defaults to [0..60 success, 60..85 warning, 85..100 destructive] */
+    /** Custom threshold intervals. Defaults to 60%/85%/100% of [min, max] */
     thresholds?: GaugeThreshold[] | undefined;
     /** Benchmark target line value (e.g. SLA target 80) */
     target?: number | undefined;
@@ -67,11 +69,15 @@
     bordered?: boolean | undefined;
     /** Whether to show interactive tooltip on hover (default: true) */
     showTooltip?: boolean | undefined;
+    showExport?: boolean | undefined;
+    showDataTable?: boolean | undefined;
+    exportFilename?: string | undefined;
     /** Additional CSS classes for the outer container */
     class?: string | undefined;
     locale?: string | undefined;
     loading?: boolean | undefined;
     error?: string | boolean | Error | null | undefined;
+    onretry?: (() => void) | undefined;
     /** Optional bottom actions or extra details slot */
     footer?: Snippet | undefined;
   }
@@ -100,19 +106,27 @@
     showBadge = true,
     bordered = true,
     showTooltip = true,
+    showExport = false,
+    showDataTable = false,
+    exportFilename = 'gauge-chart',
     class: className = '',
     locale,
     loading = false,
     error = null,
+    onretry,
     footer,
   }: GaugeChartProps = $props();
 
   const msg = $derived(chartMessages(locale));
+  const safeMin = $derived(Number.isFinite(min) ? min : 0);
+  const safeMax = $derived(Number.isFinite(max) && max > safeMin ? max : safeMin + 100);
+  const range = $derived(safeMax > safeMin ? safeMax - safeMin : 1);
+
   const resolvedThresholds = $derived<GaugeThreshold[]>(
     thresholds ?? [
-      { value: 60, tone: 'success', label: msg.normal },
-      { value: 85, tone: 'warning', label: msg.warning },
-      { value: 100, tone: 'destructive', label: msg.critical },
+      { value: safeMin + range * 0.6, tone: 'success', label: msg.normal },
+      { value: safeMin + range * 0.85, tone: 'warning', label: msg.warning },
+      { value: safeMax, tone: 'destructive', label: msg.critical },
     ],
   );
   const resolvedTargetLabel = $derived(targetLabel ?? msg.target);
@@ -191,7 +205,7 @@
   );
 
   const cx = $derived(widthPx / 2);
-  const radius = $derived(widthPx / 2 - effectiveThickness / 2 - 8);
+  const radius = $derived(Math.max(24, widthPx / 2 - effectiveThickness / 2 - 8));
 
   const geometry = $derived.by(() => {
     switch (type) {
@@ -223,10 +237,10 @@
     }
   });
 
-  const range = $derived(max > min ? max - min : 1);
-  const clampedValue = $derived(Math.min(max, Math.max(min, value)));
-  const ratio = $derived((clampedValue - min) / range);
-  const percent100 = $derived(Math.round(ratio * 100));
+  const safeValue = $derived(Number.isFinite(value) ? value : safeMin);
+  const clampedValue = $derived(Math.min(safeMax, Math.max(safeMin, safeValue)));
+  const ratio = $derived((clampedValue - safeMin) / range);
+  const percentDash = $derived(Number((ratio * 100).toFixed(2)));
   const currentAngle = $derived(geometry.startAngle + ratio * geometry.spanAngle);
 
   // Active tone determined by threshold matching
@@ -237,7 +251,7 @@
         return t;
       }
     }
-    return sorted[sorted.length - 1] ?? { value: max, tone: 'primary' as GaugeTone };
+    return sorted[sorted.length - 1] ?? { value: safeMax, tone: 'primary' as GaugeTone };
   });
 
   const activeTone = $derived<GaugeTone>(activeThreshold.tone ?? 'primary');
@@ -285,7 +299,7 @@
     if (!showTicks) return [];
     if (Array.isArray(ticks)) {
       return ticks.map((val) => {
-        const valRatio = (Math.max(min, Math.min(max, val)) - min) / range;
+        const valRatio = (Math.max(safeMin, Math.min(safeMax, val)) - safeMin) / range;
         const deg = geometry.startAngle + valRatio * geometry.spanAngle;
         const p1 = polarToCartesian(cx, geometry.cy, radius - effectiveThickness / 2 - 2, deg);
         const p2 = polarToCartesian(cx, geometry.cy, radius - effectiveThickness / 2 - 6, deg);
@@ -303,7 +317,7 @@
     for (let i = 0; i <= count; i++) {
       const valRatio = i / count;
       const deg = geometry.startAngle + valRatio * geometry.spanAngle;
-      const val = Math.round(min + valRatio * range);
+      const val = Math.round(safeMin + valRatio * range);
       const isMajor = i === 0 || i === count || i === Math.floor(count / 2);
       const tickLen = isMajor ? 7 : 4;
       const p1 = polarToCartesian(cx, geometry.cy, radius - effectiveThickness / 2 - 2, deg);
@@ -315,8 +329,8 @@
 
   // Target benchmark line
   const targetMark = $derived.by(() => {
-    if (target === undefined || target < min || target > max) return null;
-    const targetRatio = (target - min) / range;
+    if (target === undefined || !Number.isFinite(target) || target < safeMin || target > safeMax) return null;
+    const targetRatio = (target - safeMin) / range;
     const deg = geometry.startAngle + targetRatio * geometry.spanAngle;
     const p1 = polarToCartesian(cx, geometry.cy, radius - effectiveThickness / 2 - 3, deg);
     const p2 = polarToCartesian(cx, geometry.cy, radius + effectiveThickness / 2 + 3, deg);
@@ -324,50 +338,58 @@
   });
 
   // Min / Max point coordinates for labels
-  const minPos = $derived(polarToCartesian(cx, geometry.cy, radius - 16, geometry.startAngle + 8));
-  const maxPos = $derived(polarToCartesian(cx, geometry.cy, radius - 16, geometry.endAngle - 8));
+  const minPos = $derived(polarToCartesian(cx, geometry.cy, Math.max(8, radius - 16), geometry.startAngle + 8));
+  const maxPos = $derived(polarToCartesian(cx, geometry.cy, Math.max(8, radius - 16), geometry.endAngle - 8));
+
+  const exportColumns = $derived([msg.category, msg.value]);
+  const exportRows = $derived([[label ?? msg.value, `${displayFormatter(clampedValue)}${unit}`]]);
 </script>
 
 <div
   bind:this={containerEl}
   role="meter"
-  aria-valuenow={value}
-  aria-valuemin={min}
-  aria-valuemax={max}
-  aria-label={label ?? `${displayFormatter(value)}${unit}`}
+  aria-valuenow={safeValue}
+  aria-valuemin={safeMin}
+  aria-valuemax={safeMax}
+  aria-label={label ?? `${displayFormatter(safeValue)}${unit}`}
   data-svadmin-component="GaugeChart"
   data-tone={activeTone}
   data-gauge-type={type}
   data-bordered={bordered}
   class={cn(
-    'relative flex flex-col items-center justify-between transition-all',
+    'relative flex max-w-full flex-col items-center justify-between transition-all',
     bordered && 'rounded-md border border-border bg-card p-4 text-card-foreground shadow-sm',
     className,
   )}
-  style="width: {widthPx}px;"
+  style="width: {baseWidthPx}px; max-width: 100%;"
 >
-  {#if label || target !== undefined}
-    <div class="mb-2 w-full flex items-center justify-between px-1">
-      <span class="text-sm font-semibold tracking-tight text-foreground truncate">
+  {#if label || target !== undefined || showExport}
+    <div class="mb-2 flex w-full items-center justify-between gap-2 px-1">
+      <span class="truncate text-sm font-semibold tracking-tight text-foreground">
         {label ?? ''}
       </span>
-      {#if target !== undefined}
-        <span class="text-[11px] font-medium text-muted-foreground font-mono">
-          {resolvedTargetLabel}: {target}{unit}
-        </span>
-      {/if}
+      <div class="flex items-center gap-2">
+        {#if target !== undefined}
+          <span class="font-mono text-[11px] font-medium text-muted-foreground">
+            {resolvedTargetLabel}: {target}{unit}
+          </span>
+        {/if}
+        {#if showExport && !loading && !error}
+          <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+        {/if}
+      </div>
     </div>
   {/if}
 
   {#if loading || error}
-    <ChartStatusState {loading} {error} {locale} height={140} />
+    <ChartStatusState {loading} {error} {onretry} {locale} height={140} />
   {:else}
   <div class="relative flex w-full items-center justify-center overflow-hidden">
     <svg
       role="img"
-      aria-label={label ?? `${displayFormatter(value)}`}
+      aria-label={label ?? `${displayFormatter(safeValue)}`}
       viewBox={geometry.viewBox}
-      class="w-full h-auto max-w-full select-none"
+      class="h-auto w-full max-w-full select-none"
       onmouseenter={() => (hovered = true)}
       onmouseleave={() => (hovered = false)}
     >
@@ -388,8 +410,9 @@
         stroke={activeColor}
         stroke-width={effectiveThickness}
         stroke-linecap="round"
+        stroke-opacity={ratio <= 0 ? '0' : undefined}
         pathLength="100"
-        stroke-dasharray="{percent100} 100"
+        stroke-dasharray="{percentDash} 100"
         class="transition-all duration-500"
       />
 
@@ -449,17 +472,17 @@
           x={minPos.x}
           y={minPos.y}
           text-anchor="middle"
-          class="fill-muted-foreground text-[10px] font-mono select-none"
+          class="fill-muted-foreground select-none font-mono text-[10px]"
         >
-          {min}
+          {safeMin}
         </text>
         <text
           x={maxPos.x}
           y={maxPos.y}
           text-anchor="middle"
-          class="fill-muted-foreground text-[10px] font-mono select-none"
+          class="fill-muted-foreground select-none font-mono text-[10px]"
         >
-          {max}
+          {safeMax}
         </text>
       {/if}
     </svg>
@@ -494,15 +517,23 @@
       {/if}
     </div>
     {#if showTooltip && hovered}
-      <div class="pointer-events-none absolute top-1 right-1 z-10">
-        <ChartTooltip
-          title={label ?? activeThreshold.label ?? msg.value}
-          value="{displayFormatter(clampedValue)}{unit}"
-          color={activeColor}
+      <div class="pointer-events-none absolute top-1 end-1 z-10">
+        <ChartTooltipContent
+          active={true}
+          hideLabel={true}
+          payload={[{
+            name: label ?? activeThreshold.label ?? msg.value,
+            value: `${displayFormatter(clampedValue)}${unit}`,
+            color: activeColor,
+          }]}
+          {locale}
         />
       </div>
     {/if}
   </div>
+  {#if showDataTable || showExport}
+    <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
+  {/if}
   {/if}
 
   {#if subtext}

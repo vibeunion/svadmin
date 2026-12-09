@@ -76,7 +76,8 @@
 	const offsetStyle = $derived.by(() => {
 		if (!offset) return '';
 		const [x, y] = offset;
-		return `transform: translate(calc(50% + ${x}px), calc(-50% + ${y}px));`;
+		const sign = config.direction === 'rtl' ? -1 : 1;
+		return `transform: translate(calc(${sign * 50}% + ${sign * x}px), calc(-50% + ${y}px));`;
 	});
 
 	const PRESET_BADGE_COLORS: Record<string, string> = {
@@ -98,6 +99,11 @@
 
 	const isPresetColor = $derived(Boolean(color && color in PRESET_BADGE_COLORS));
 	const resolvedColor = $derived(color ? (PRESET_BADGE_COLORS[color] ?? color) : undefined);
+	const resolvedCountTextColor = $derived(
+		color === 'yellow' || color === 'gold' || color === 'lime'
+			? 'var(--svadmin-ink)'
+			: undefined,
+	);
 
 	const statusColorClass = $derived.by(() => {
 		if (resolvedColor) return '';
@@ -134,11 +140,11 @@
 		class={cn('inline-flex items-center gap-2 text-sm text-foreground', className)}
 		{...restProps}
 	>
-		<span class={cn("relative flex", isSmall ? "h-1.5 w-1.5" : "h-2 w-2")}>
+		<span class="relative flex h-1.5 w-1.5">
 			{#if status === 'processing'}
 				<span class={cn('absolute inline-flex h-full w-full animate-ping rounded-full opacity-75', statusColorClass)} style={resolvedColor ? `background-color: ${resolvedColor}` : undefined}></span>
 			{/if}
-			<span class={cn('relative inline-flex rounded-full', isSmall ? 'h-1.5 w-1.5' : 'h-2 w-2', statusColorClass)} style={resolvedColor ? `background-color: ${resolvedColor}` : undefined}></span>
+			<span class={cn('relative inline-flex h-1.5 w-1.5 rounded-full', statusColorClass)} style={resolvedColor ? `background-color: ${resolvedColor}` : undefined}></span>
 		</span>
 		{#if text}
 			<span class="svadmin-badge-status-text select-none text-xs">{text}</span>
@@ -164,8 +170,7 @@
 					data-slot="badge-dot"
 					data-color={color}
 					class={cn(
-						'absolute top-0 end-0 z-10 rounded-full ring-2 ring-background transform translate-x-1/2 rtl:-translate-x-1/2 -translate-y-1/2',
-						isSmall ? 'h-1.5 w-1.5' : 'h-2 w-2',
+						'svadmin-badge-ring absolute top-0 end-0 z-10 h-1.5 w-1.5 rounded-full transform translate-x-1/2 rtl:-translate-x-1/2 -translate-y-1/2',
 						status ? statusColorClass : 'bg-destructive',
 					)}
 					style={`${offsetStyle}${resolvedColor ? ` background-color: ${resolvedColor};` : ''}${dotStyle ? ` ${dotStyle};` : ''}`}
@@ -175,11 +180,11 @@
 					data-slot="badge-count"
 					data-color={color}
 					class={cn(
-						'absolute top-0 end-0 z-10 flex items-center justify-center rounded-full leading-none shadow-xs ring-2 ring-background transform translate-x-1/2 rtl:-translate-x-1/2 -translate-y-1/2 whitespace-nowrap',
-						isSmall ? 'min-w-3.5 h-3.5 px-1 text-[9px] font-medium' : 'min-w-4.5 h-4.5 px-1.5 text-[11px] font-semibold',
+						'svadmin-badge-ring svadmin-badge-count absolute top-0 end-0 z-10 flex items-center justify-center rounded-full leading-none shadow-xs transform translate-x-1/2 rtl:-translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-medium',
+						isSmall ? 'min-w-3.5 h-3.5 px-1' : 'min-w-5 h-5 px-1.5',
 						status ? cn(statusColorClass, 'text-primary-foreground') : 'bg-destructive text-destructive-foreground',
 					)}
-					style={`${offsetStyle}${resolvedColor ? ` background-color: ${resolvedColor};` : ''}${countStyle ? ` ${countStyle};` : ''}`}
+					style={`${offsetStyle}${resolvedColor ? ` background-color: ${resolvedColor};` : ''}${resolvedCountTextColor ? ` color: ${resolvedCountTextColor};` : ''}${countStyle ? ` ${countStyle};` : ''}`}
 				>
 					{displayCount}
 				</span>
@@ -201,17 +206,17 @@
 	>
 		{#if dot}
 			<span
-				class={cn('rounded-full', isSmall ? 'h-1.5 w-1.5' : 'h-2 w-2', status ? statusColorClass : 'bg-destructive')}
+				class={cn('h-1.5 w-1.5 rounded-full', status ? statusColorClass : 'bg-destructive')}
 				style={[resolvedColor ? `background-color: ${resolvedColor}` : undefined, dotStyle].filter(Boolean).join('; ') || undefined}
 			></span>
 		{:else if displayCount !== null}
 			<span
 				class={cn(
-					'flex items-center justify-center rounded-full leading-none shadow-xs whitespace-nowrap',
-					isSmall ? 'min-w-3.5 h-3.5 px-1 text-[9px] font-medium' : 'min-w-4.5 h-4.5 px-1.5 text-[11px] font-semibold',
+					'svadmin-badge-count flex items-center justify-center rounded-full leading-none shadow-xs whitespace-nowrap font-medium',
+					isSmall ? 'min-w-3.5 h-3.5 px-1' : 'min-w-5 h-5 px-1.5',
 					status ? cn(statusColorClass, 'text-primary-foreground') : 'bg-destructive text-destructive-foreground',
 				)}
-				style={[resolvedColor ? `background-color: ${resolvedColor}` : undefined, countStyle].filter(Boolean).join('; ') || undefined}
+				style={[resolvedColor ? `background-color: ${resolvedColor}` : undefined, resolvedCountTextColor ? `color: ${resolvedCountTextColor}` : undefined, countStyle].filter(Boolean).join('; ') || undefined}
 			>
 				{displayCount}
 			</span>
@@ -235,3 +240,13 @@
 		{@render children?.()}
 	</svelte:element>
 {/if}
+
+<style>
+	.svadmin-badge-ring {
+		box-shadow: 0 0 0 1px var(--color-bg-2, var(--popover));
+	}
+	.svadmin-badge-count {
+		font-size: var(--svadmin-text-caption);
+		font-variant-numeric: tabular-nums;
+	}
+</style>

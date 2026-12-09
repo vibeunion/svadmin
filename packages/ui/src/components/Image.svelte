@@ -1,8 +1,11 @@
 <script lang="ts">
   import { onDestroy, untrack, type Snippet } from 'svelte';
   import { ImageOff, ZoomIn } from '@lucide/svelte';
+  import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
   import ImagePreview from './ImagePreview.svelte';
   import { useImagePreviewGroup } from './image-preview-context.js';
+  import { hasComponentConfig, useComponentConfig } from './component-config.js';
+  import { resolveComponentLocale } from './component-messages.js';
   import { cn } from '../utils.js';
 
   interface Props {
@@ -41,13 +44,51 @@
     previewSrc,
     footerPosition = 'outer',
     actions,
-    fallback = 'Image unavailable',
+    fallback,
     placeholder,
     error,
     class: className = '',
     children,
     onclick,
   }: Props = $props();
+
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const provided = hasComponentConfig();
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: provided ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  function imageText(key: string, en: string, zh: string, params?: Record<string, string | number>): string {
+    const overridden = config.localeMessages?.[key];
+    let text = overridden;
+    if (text === undefined) {
+      const target = activeLocale.trim().toLowerCase();
+      const current = i18n.locale?.trim().toLowerCase();
+      const direct = !target || !current || target === current;
+      const translated = direct ? i18n.t(key, params) : translateForLocale(activeLocale, key, params);
+      if (translated && translated !== key) {
+        text = translated;
+      } else {
+        text = target.startsWith('zh') ? zh : en;
+      }
+    }
+    if (params) {
+      for (const [k, v] of Object.entries(params)) {
+        text = text.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
+      }
+    }
+    return text;
+  }
+  const resolvedFallback = $derived(
+    fallback ?? imageText('image.unavailable', 'Image unavailable', '图片不可用'),
+  );
+  const loadingText = $derived(imageText('image.loading', 'Loading...', '加载中…'));
+  const previewButtonLabel = $derived(
+    alt
+      ? imageText('image.previewWithAlt', 'Preview {alt}', '预览 {alt}', { alt })
+      : imageText('image.preview', 'Preview image', '预览图片'),
+  );
 
   let failed = $state(false);
   let loaded = $state(false);
@@ -112,7 +153,7 @@
         {:else if placeholder}
           {@render placeholder()}
         {:else}
-          Loading...
+          {loadingText}
         {/if}
       </span>
     {/if}
@@ -135,9 +176,9 @@
     {#if error}
       {@render error()}
     {:else}
-      <span class="svadmin-image__fallback" role="img" aria-label={fallback}>
+      <span class="svadmin-image__fallback" role="img" aria-label={resolvedFallback || alt || previewButtonLabel}>
         <ImageOff size={20} aria-hidden="true" />
-        {#if fallback}<span>{fallback}</span>{/if}
+        {#if resolvedFallback}<span>{resolvedFallback}</span>{/if}
       </span>
     {/if}
   {/if}
@@ -149,7 +190,7 @@
       <button
         type="button"
         class="svadmin-image__button"
-        aria-label={alt ? `Preview ${alt}` : 'Preview image'}
+        aria-label={previewButtonLabel}
         onclick={handleTriggerClick}
       >
         {@render mediaFrame()}

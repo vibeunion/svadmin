@@ -9,6 +9,7 @@
   import ProFormPassword from './pro-form/ProFormPassword.svelte';
   import ProFormCaptcha from './ProFormCaptcha.svelte';
   import QRCode, { type QRCodeStatus } from './QRCode.svelte';
+  import { componentText } from './component-messages.js';
   import type { ProFormInstance, ProFormSubmitterConfig } from './pro-form/pro-form-context.svelte.js';
   import { cn } from '../utils.js';
 
@@ -90,9 +91,9 @@
   const i18n = useTranslation();
 
   const defaultTabs = $derived<LoginFormTab[]>([
-    { key: 'account', label: i18n.t('auth.login') || 'Account' },
-    { key: 'phone', label: i18n.t('auth.phone') || 'Phone' },
-    { key: 'qr', label: 'QR' },
+    { key: 'account', label: componentText(i18n, i18n.locale, 'login.accountTab') },
+    { key: 'phone', label: componentText(i18n, i18n.locale, 'login.phoneTab') },
+    { key: 'qr', label: componentText(i18n, i18n.locale, 'login.qrTab') },
   ]);
 
   const resolvedTabs = $derived<LoginFormTab[]>(
@@ -217,6 +218,9 @@
       {:else if resolvedTabs.length > 0 && currentTab === 'qr'}
         <div class="flex flex-col items-center justify-center gap-3 py-4" data-login-qr-panel>
           <QRCode value={qrCodeValue} status={qrCodeStatus} {...definedOptions({ onRefresh: onRefreshQrCode })} size={160} />
+          <p class="text-center text-xs text-muted-foreground">
+            {componentText(i18n, i18n.locale, 'login.qrHint')}
+          </p>
         </div>
       {:else}
         <ProFormText

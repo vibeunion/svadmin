@@ -6,6 +6,7 @@
   import { Badge } from '../ui/badge/index.js';
   import { Input } from '../ui/input/index.js';
   import { ScrollArea } from '../ui/scroll-area/index.js';
+  import { getDevtoolsMessages } from './devtools-i18n.js';
 
   interface AccessHistoryItem {
     readonly id: number;
@@ -24,7 +25,7 @@
   let { resources = [] }: Props = $props();
   const adminContext = captureAdminContext();
   const i18n = useTranslation();
-  const isZh = $derived(i18n.locale.toLowerCase().startsWith('zh'));
+  const msg = $derived(getDevtoolsMessages(i18n.locale));
 
   const QUICK_ACTIONS = ['list', 'show', 'create', 'edit', 'delete'] as const;
 
@@ -77,9 +78,7 @@
       if (!provider) {
         lastResult = {
           can: true,
-          reason: isZh
-            ? '未配置 AccessControlProvider（默认放行）。'
-            : 'No AccessControlProvider configured (default allow).',
+          reason: 'No AccessControlProvider configured (default allow).',
         };
       } else {
         const res = await provider.can({
@@ -122,7 +121,7 @@
   <div class="p-3 space-y-3" data-testid="devtools-access-panel">
     <div class="flex items-center justify-between gap-2">
       <h4 class="text-[0.6875rem] font-bold uppercase tracking-widest text-muted-foreground">
-        {isZh ? 'RBAC / 权限诊断' : 'RBAC / Access Tester'}
+        {msg.accessTitle}
       </h4>
       <Button
         type="button"
@@ -134,16 +133,16 @@
       >
         {#if copiedId === 'snippet'}
           <Check class="me-1 h-3 w-3 text-success" />
-          <span>{isZh ? '已复制' : 'Copied'}</span>
+          <span>{msg.copied}</span>
         {:else}
           <Copy class="me-1 h-3 w-3" />
-          <span>{isZh ? '复制调用' : 'Copy Call'}</span>
+          <span>{msg.copyCall}</span>
         {/if}
       </Button>
     </div>
 
     {#if resources.length > 0}
-      <div class="flex flex-wrap gap-1" role="group" aria-label={isZh ? '快捷资源' : 'Quick resources'}>
+      <div class="flex flex-wrap gap-1" role="group" aria-label={msg.resources}>
         {#each resources.slice(0, 8) as item (item.name)}
           <button
             type="button"
@@ -157,12 +156,12 @@
     {/if}
 
     <div class="grid gap-2 sm:grid-cols-3">
-      <Input bind:value={resource} placeholder={selectedResource} class="h-8 text-xs" aria-label={isZh ? '资源名称' : 'Resource'} />
-      <Input bind:value={action} placeholder="list | create | edit | delete" class="h-8 text-xs" aria-label={isZh ? '操作类型' : 'Action'} />
-      <Input bind:value={recordId} placeholder={isZh ? '记录 ID（可选）' : 'Record ID (optional)'} class="h-8 text-xs" aria-label={isZh ? '记录 ID' : 'Record ID'} />
+      <Input bind:value={resource} placeholder={selectedResource} class="h-8 text-xs" aria-label="Resource" />
+      <Input bind:value={action} placeholder="list | create | edit | delete" class="h-8 text-xs" aria-label="Action" />
+      <Input bind:value={recordId} placeholder="Record ID (optional)" class="h-8 text-xs" aria-label="Record ID" />
     </div>
 
-    <div class="flex flex-wrap items-center gap-1" role="group" aria-label={isZh ? '常用操作' : 'Preset actions'}>
+    <div class="flex flex-wrap items-center gap-1" role="group" aria-label={msg.accessTitle}>
       {#each QUICK_ACTIONS as preset (preset)}
         <button
           type="button"
@@ -183,9 +182,7 @@
         data-testid="devtools-access-run"
         onclick={runAccessCheck}
       >
-        {checking
-          ? (isZh ? '检查中…' : 'Checking…')
-          : (isZh ? '执行 accessControlProvider.can()' : 'Evaluate accessControlProvider.can()')}
+        {checking ? msg.checking : msg.evaluateCan}
       </Button>
       {#if lastResult}
         <Badge variant={lastResult.can ? 'secondary' : 'destructive'} data-testid="devtools-access-result">
@@ -194,7 +191,7 @@
           {:else}
             <ShieldAlert class="me-1 h-3 w-3" />
           {/if}
-          {lastResult.can ? 'ALLOWED' : 'DENIED'}
+          {lastResult.can ? msg.allowed : msg.denied}
         </Badge>
       {/if}
     </div>
@@ -212,9 +209,9 @@
             <Search class="pointer-events-none absolute start-2 top-2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               bind:value={historyFilter}
-              placeholder={isZh ? '筛选检查记录…' : 'Filter check history…'}
+              placeholder={msg.filterHistory}
               class="h-7 ps-7 text-[0.6875rem]"
-              aria-label={isZh ? '筛选权限检查记录' : 'Filter access check history'}
+              aria-label={msg.filterHistory}
               data-testid="devtools-access-filter"
             />
           </div>
@@ -223,7 +220,7 @@
             size="sm"
             variant="ghost"
             class="h-7 px-2 text-[0.6875rem]"
-            aria-label={isZh ? '清空历史' : 'Clear history'}
+            aria-label={msg.clearHistory}
             onclick={() => { history = []; historyFilter = ''; }}
           >
             <Trash2 class="h-3 w-3" />
@@ -249,7 +246,7 @@
     {/if}
 
     <span class="sr-only" aria-live="polite">
-      {copiedId ? (isZh ? '已复制到剪贴板' : 'Copied to clipboard') : ''}
+      {copiedId ? msg.copied : ''}
     </span>
   </div>
 </ScrollArea>

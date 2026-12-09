@@ -1,6 +1,10 @@
 <script lang="ts" generics="T extends string | number = string">
   import { setContext } from 'svelte';
+  import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
   import { Checkbox } from './ui/checkbox/index.js';
+  import { hasComponentConfig, resolveSizeToken, useComponentConfig } from './component-config.js';
+  import { resolveComponentLocale } from './component-messages.js';
+  import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { cn } from '../utils.js';
   import {
     CHECKBOX_GROUP_CONTEXT_KEY,
@@ -25,6 +29,7 @@
     card?: boolean;
     showSelectAll?: boolean;
     selectAllLabel?: string;
+    size?: 'mini' | 'small' | 'default' | 'large';
     disabled?: boolean;
     required?: boolean;
     invalid?: boolean;
@@ -45,8 +50,9 @@
     variant = 'default',
     card = false,
     showSelectAll = false,
-    selectAllLabel = 'Select all',
-    disabled = false,
+    selectAllLabel,
+    size: sizeProp,
+    disabled: disabledProp,
     required = false,
     invalid = false,
     describedby,
@@ -56,7 +62,28 @@
     onChange,
   }: Props<T> = $props();
 
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const provided = hasComponentConfig();
+  const formCtx = useOptionalDeclarativeFormContext();
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
+  const resolvedSize = $derived(resolveSizeToken(sizeProp, config, formCtx?.size()));
   const isCardMode = $derived(card || variant === 'card');
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: provided ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  const resolvedSelectAllLabel = $derived.by(() => {
+    if (selectAllLabel !== undefined) return selectAllLabel;
+    const overridden = config.localeMessages?.['common.selectAll'];
+    if (overridden !== undefined) return overridden;
+    const target = activeLocale.trim().toLowerCase();
+    const current = i18n.locale?.trim().toLowerCase();
+    const direct = !target || !current || target === current;
+    const translated = direct ? i18n.t('common.selectAll') : translateForLocale(activeLocale, 'common.selectAll');
+    if (translated && translated !== 'common.selectAll') return translated;
+    return target.startsWith('zh') ? '全选' : 'Select all';
+  });
 
   const groupId = $props.id();
   const enabledOptions = $derived(options.filter((opt) => !opt.disabled));
@@ -110,6 +137,7 @@
 <fieldset
   data-svadmin-component="CheckboxGroup"
   data-direction={direction}
+  data-size={resolvedSize}
   data-invalid={invalid ? 'true' : undefined}
   aria-label={legend ? undefined : ariaLabel}
   aria-describedby={describedby}
@@ -127,11 +155,11 @@
         checked={allSelected}
         indeterminate={isIndeterminate}
         {disabled}
-        aria-label={selectAllLabel}
+        aria-label={resolvedSelectAllLabel}
         data-checkbox-select-all="true"
         onCheckedChange={(next: boolean | 'indeterminate') => toggleAll(next === true)}
       />
-      <span>{selectAllLabel}</span>
+      <span>{resolvedSelectAllLabel}</span>
     </label>
   {/if}
 
@@ -155,7 +183,7 @@
             'svadmin-checkbox-group__item inline-flex items-start gap-2 text-xs text-foreground',
             isCardMode && 'rounded-md border border-border px-3 py-2 transition-colors hover:border-primary/60',
             isCardMode && checked && 'border-primary bg-primary/5',
-            optDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer',
+            optDisabled ? 'text-[var(--svadmin-text-4)] cursor-not-allowed' : 'cursor-pointer',
           )}
           data-checkbox-value={String(option.value)}
           data-checked={checked ? 'true' : undefined}
@@ -169,7 +197,7 @@
           <span class="grid gap-0.5 leading-snug">
             <span>{option.label}</span>
             {#if option.description}
-              <span class="text-[11px] text-muted-foreground">{option.description}</span>
+              <span class={cn('text-[11px]', optDisabled ? 'text-[var(--svadmin-text-4)]' : 'text-muted-foreground')}>{option.description}</span>
             {/if}
           </span>
         </label>

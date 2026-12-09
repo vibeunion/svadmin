@@ -2,7 +2,12 @@
   import { chord, ribbon, type Chord, type ChordGroup, type ChordSubgroup } from 'd3-chord';
   import { arc } from 'd3-shape';
   import ChartTooltip from './ChartTooltip.svelte';
+  import ChartStatusState from './ChartStatusState.svelte';
+  import ChartExportToolbar from './ChartExportToolbar.svelte';
+  import ChartDataTable from './ChartDataTable.svelte';
   import { CHART_PALETTE, observeChartWidth } from './chart-utils.js';
+  import { chartMessages } from './chart-i18n.js';
+  import { observeChartRtl, type ChartDir } from './chart-core-helpers.js';
 
   export interface ChordLink {
     source: string;
@@ -16,6 +21,14 @@
     size = 240,
     showTooltip = true,
     showLegend = true,
+    showExport = false,
+    exportFilename = 'chord-chart',
+    loading = false,
+    error = null,
+    emptyText,
+    onretry,
+    locale,
+    dir,
     class: className = '',
   }: {
     nodes?: string[];
@@ -23,18 +36,35 @@
     size?: number;
     showTooltip?: boolean;
     showLegend?: boolean;
+    showExport?: boolean;
+    exportFilename?: string;
+    loading?: boolean;
+    error?: string | boolean | Error | null;
+    emptyText?: string;
+    onretry?: () => void;
+    locale?: string;
+    dir?: ChartDir;
     class?: string;
   } = $props();
+  const msg = $derived(chartMessages(locale));
 
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(0);
+  let isRtl = $state(false);
   let hoveredLink = $state<{ source: string; target: string; value: number; color: string } | null>(null);
 
   $effect(() => {
     if (!containerEl) return;
-    return observeChartWidth(containerEl, (nextWidth) => {
+    const stopWidth = observeChartWidth(containerEl, (nextWidth) => {
       measuredWidth = nextWidth;
     });
+    const stopRtl = observeChartRtl(containerEl, () => dir, (nextRtl) => {
+      isRtl = nextRtl;
+    });
+    return () => {
+      stopWidth();
+      stopRtl();
+    };
   });
 
   const renderSize = $derived(measuredWidth > 0 ? Math.max(180, Math.min(measuredWidth, size)) : size);
@@ -105,39 +135,55 @@
 
     return { groups, ribbons };
   });
+
+  const exportColumns = $derived([msg.category, msg.series, msg.value]);
+  const exportRows = $derived(links.map((l) => [l.source, l.target, l.value]));
 </script>
 
-<div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-center gap-2 {className}" data-svadmin-component="ChordChart">
+<div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-center gap-2 {className}" data-svadmin-component="ChordChart" data-rtl={isRtl ? 'true' : undefined} {dir}>
+  {#if loading || error || nodeList.length === 0}
+    <ChartStatusState {loading} {error} empty={nodeList.length === 0} {emptyText} {onretry} {locale} height={size} />
+  {:else}
+    {#if showExport}
+      <div class="flex w-full justify-end">
+        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+      </div>
+    {/if}
   <svg width={renderSize} height={renderSize} viewBox={`0 0 ${renderSize} ${renderSize}`} class="h-auto max-w-full" role="img" aria-label="Chord chart">
     <g transform={`translate(${cx}, ${cy})`}>
-      {#each chordModel.ribbons as item (item.key)}
-        {#if item.path}
-          <!-- svelte-ignore a11y_no_static_element_interactions -->
-          <path
-            data-chord-ribbon
-            d={item.path}
-            fill={item.color}
-            fill-opacity={hoveredLink?.source === item.source && hoveredLink?.target === item.target ? '0.85' : '0.42'}
-            stroke={item.color}
-            stroke-width="0.75"
-            stroke-opacity="0.7"
-            onmouseenter={() => (hoveredLink = { source: item.source, target: item.target, value: item.value, color: item.color })}
-            onmouseleave={() => (hoveredLink = null)}
-          >
-            <title>{item.source} → {item.target}: {item.value}</title>
-          </path>
-        {/if}
-      {/each}
+      <g transform={isRtl ? 'scale(-1, 1)' : undefined}>
+        {#each chordModel.ribbons as item (item.key)}
+          {#if item.path}
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
+            <path
+              data-chord-ribbon
+              d={item.path}
+              fill={item.color}
+              fill-opacity={hoveredLink?.source === item.source && hoveredLink?.target === item.target ? '0.85' : '0.42'}
+              stroke={item.color}
+              stroke-width="0.75"
+              stroke-opacity="0.7"
+              onmouseenter={() => (hoveredLink = { source: item.source, target: item.target, value: item.value, color: item.color })}
+              onmouseleave={() => (hoveredLink = null)}
+            >
+              <title>{item.source} → {item.target}: {item.value}</title>
+            </path>
+          {/if}
+        {/each}
+        {#each chordModel.groups as grp (grp.id)}
+          {#if grp.path}
+            <path data-chord-arc={grp.id} d={grp.path} fill={grp.color} stroke="var(--background)" stroke-width="1">
+              <title>{grp.id}: {grp.value}</title>
+            </path>
+          {/if}
+        {/each}
+      </g>
       {#each chordModel.groups as grp (grp.id)}
-        {#if grp.path}
-          <path data-chord-arc={grp.id} d={grp.path} fill={grp.color} stroke="var(--background)" stroke-width="1">
-            <title>{grp.id}: {grp.value}</title>
-          </path>
-        {/if}
+        {@const lx = isRtl ? -grp.labelX : grp.labelX}
         <text
-          x={grp.labelX}
+          x={lx}
           y={grp.labelY}
-          text-anchor={grp.labelX < -4 ? 'end' : grp.labelX > 4 ? 'start' : 'middle'}
+          text-anchor={lx < -4 ? 'end' : lx > 4 ? 'start' : 'middle'}
           dominant-baseline="middle"
           fill="var(--foreground)"
           font-size="10"
@@ -148,7 +194,7 @@
     </g>
   </svg>
   {#if showTooltip && hoveredLink}
-    <div class="pointer-events-none absolute top-1 right-1 z-10">
+    <div class="pointer-events-none absolute top-1 end-1 z-10">
       <ChartTooltip
         title={`${hoveredLink.source} → ${hoveredLink.target}`}
         value={hoveredLink.value}
@@ -165,5 +211,7 @@
         </span>
       {/each}
     </div>
+  {/if}
+  <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
   {/if}
 </div>

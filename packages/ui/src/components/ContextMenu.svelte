@@ -1,5 +1,9 @@
 <script lang="ts">
   import { onMount, onDestroy, tick, type Snippet } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
+  import PopupPortal from './ui/popup-portal.svelte';
+  import { hasComponentConfig, isRtlDirection, useComponentConfig } from './component-config.js';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
   import { cn } from '../utils.js';
 
   export interface ContextMenuItem {
@@ -27,7 +31,7 @@
 
   let {
     items = [],
-    disabled = false,
+    disabled: disabledProp,
     portal = true,
     openDelay = 80,
     closeDelay = 120,
@@ -35,6 +39,20 @@
     onselect,
     children,
   }: ContextMenuProps = $props();
+
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const configActive = hasComponentConfig();
+  const effectiveDisabled = $derived(disabledProp ?? config.componentDisabled);
+  const effectiveLocale = $derived(
+    resolveComponentLocale({
+      configLocale: configActive ? config.locale : undefined,
+      i18nLocale: i18n.locale,
+    }),
+  );
+  const containerAriaLabel = $derived(
+    componentText(i18n, effectiveLocale, 'contextMenu.containerAria', config.localeMessages),
+  );
 
   let isOpen = $state(false);
   let menuX = $state(0);
@@ -91,7 +109,7 @@
   }
 
   function handleContextMenu(e: MouseEvent) {
-    if (disabled || items.length === 0) return;
+    if (effectiveDisabled || items.length === 0) return;
     e.preventDefault();
     e.stopPropagation();
 
@@ -150,6 +168,9 @@
     const buttons = getDirectMenuButtons(currentMenu);
     const active = document.activeElement as HTMLButtonElement | null;
     const idx = active ? buttons.indexOf(active) : -1;
+    const rtl = isRtlDirection(currentMenu, config.direction);
+    const openSubKey = rtl ? 'ArrowLeft' : 'ArrowRight';
+    const closeSubKey = rtl ? 'ArrowRight' : 'ArrowLeft';
 
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -167,7 +188,7 @@
       e.preventDefault();
       e.stopPropagation();
       buttons[buttons.length - 1]?.focus();
-    } else if (e.key === 'ArrowRight' && active?.dataset['contextMenuHasChildren'] === 'true') {
+    } else if (e.key === openSubKey && active?.dataset['contextMenuHasChildren'] === 'true') {
       e.preventDefault();
       e.stopPropagation();
       const key = active.dataset['contextMenuKey'];
@@ -178,7 +199,7 @@
           getDirectMenuButtons(subMenu ?? null)[0]?.focus();
         });
       }
-    } else if (e.key === 'ArrowLeft' && depth > 0) {
+    } else if (e.key === closeSubKey && depth > 0) {
       e.preventDefault();
       e.stopPropagation();
       setSubmenuAtDepth(depth - 1, null);
@@ -189,16 +210,6 @@
       e.stopPropagation();
       closeMenu();
     }
-  }
-
-  function portalMenu(node: HTMLElement) {
-    if (!portal || typeof document === 'undefined') return;
-    document.body.appendChild(node);
-    return {
-      destroy() {
-        node.remove();
-      },
-    };
   }
 
   function handleGlobalClick(e: MouseEvent) {
@@ -268,7 +279,7 @@
           class={cn(
             'flex w-full cursor-default select-none items-center rounded-sm px-2.5 py-1.5 text-sm outline-none transition-colors text-start',
             item.disabled
-              ? 'pointer-events-none opacity-50'
+              ? 'svadmin-context-menu-item--disabled pointer-events-none'
               : item.danger
                 ? 'text-destructive hover:bg-destructive/10 focus:bg-destructive/10'
                 : 'hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground'
@@ -295,7 +306,7 @@
 
           {#if hasChildren}
             <svg
-              class="ms-auto h-3.5 w-3.5 shrink-0 text-muted-foreground"
+              class="ms-auto h-3.5 w-3.5 shrink-0 text-muted-foreground rtl:rotate-180"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -330,17 +341,18 @@
   class={cn('contents', className)}
   data-svadmin-component="ContextMenu"
   role="region"
-  aria-label="Context Menu Container"
+  aria-label={containerAriaLabel}
 >
   {@render children?.()}
 </div>
 
-{#if isOpen}
+{#snippet contextMenuPopup()}
   <div
     bind:this={menuEl}
-    use:portalMenu
     class="fixed z-50 min-w-[180px] rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none animate-in fade-in-80 zoom-in-95"
-    style="left: {menuX}px; top: {menuY}px;"
+    style:left="{menuX}px"
+    style:top="{menuY}px"
+    style:z-index={configActive ? (Number.isFinite(config.zIndex) ? config.zIndex + 50 : 1050) : 'var(--svadmin-z-index-popup, 1050)'}
     data-svadmin-context-menu-popup="true"
     role="menu"
     tabindex="-1"
@@ -348,4 +360,14 @@
   >
     {@render renderMenuItems(items, 0)}
   </div>
+{/snippet}
+
+{#if isOpen}
+  {#if portal}
+    <PopupPortal anchor={containerEl}>
+      {@render contextMenuPopup()}
+    </PopupPortal>
+  {:else}
+    {@render contextMenuPopup()}
+  {/if}
 {/if}

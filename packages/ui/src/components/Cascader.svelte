@@ -10,8 +10,10 @@
   import { Button } from './ui/button/index.js';
   import * as Popover from './ui/popover/index.js';
   import CascaderPanel from './CascaderPanel.svelte';
-  import { useTranslation } from '@svadmin/core/i18n';
-  import { useComponentConfig, type ControlVariant } from './ConfigProvider.svelte';
+  import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, resolveSizeToken, useComponentConfig, type ControlVariant } from './component-config.js';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
+  import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import {
     filterCascaderCheckedPaths,
     normalizeCascaderNodes,
@@ -85,7 +87,7 @@
     placeholder,
     changeOnSelect = false,
     expandTrigger = 'click',
-    disabled = false,
+    disabled: disabledProp,
     size: sizeProp,
     variant: variantProp,
     fieldNames,
@@ -116,13 +118,20 @@
   });
 
   const config = useComponentConfig();
+  const provided = hasComponentConfig();
+  const formCtx = useOptionalDeclarativeFormContext();
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
   const variant = $derived(variantProp ?? config.variant ?? 'outlined');
-  const size = $derived.by(() => {
-    if (sizeProp) return sizeProp;
-    if (config.componentSize === 'mini') return 'mini';
-    if (config.density === 'compact' || config.componentSize === 'sm') return 'small';
-    if (config.componentSize === 'lg') return 'large';
-    return 'default';
+  const size = $derived(resolveSizeToken(sizeProp, config, formCtx?.size()));
+  const activeLocale = $derived(resolveComponentLocale({ configLocale: provided ? config.locale : undefined, i18nLocale: i18n.locale }));
+  const selectPlaceholderText = $derived.by(() => {
+    if (placeholder !== undefined) return placeholder;
+    const normalizedTarget = activeLocale.trim().toLowerCase();
+    const normalizedCurrent = i18n.locale?.trim().toLowerCase();
+    const useDirect = !normalizedTarget || !normalizedCurrent || normalizedTarget === normalizedCurrent;
+    const translated = useDirect ? i18n.t('field.selectPlaceholder') : translateForLocale(activeLocale, 'field.selectPlaceholder');
+    if (translated && translated !== 'field.selectPlaceholder') return translated;
+    return normalizedTarget.startsWith('zh') ? '请选择…' : 'Select…';
   });
 
   const instanceId = $props.id();
@@ -274,7 +283,22 @@
 {:else}
 <div class={cn('relative w-full', className)} data-size={size} data-mode="default" data-testid="cascader">
   <Popover.Root bind:open>
-    <div class="cascader-control">
+    <div
+      class={cn(
+        'cascader-control svadmin-cascader-trigger relative flex min-h-9 w-full items-center justify-between rounded-[2px] border border-input bg-card px-3 py-1.5 text-xs ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 text-start',
+        variant === 'filled' && 'border-transparent bg-[var(--svadmin-fill-2)]',
+        variant === 'borderless' && 'border-transparent bg-transparent',
+        variant === 'underlined' && 'rounded-none border-0 border-b border-input bg-transparent px-0',
+        size === 'mini' && 'min-h-6 h-6 px-2 text-xs',
+        size === 'small' && 'min-h-7 h-7 px-2.5 text-xs',
+        size === 'large' && 'min-h-10 h-10 px-3.5 text-sm',
+        disabled && 'cursor-not-allowed opacity-100 bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] border-border',
+        open && 'ring-2 ring-ring ring-offset-2',
+      )}
+      data-invalid={invalid || undefined}
+      data-variant={variant}
+      data-disabled={disabled || undefined}
+    >
       <Popover.Trigger id={triggerId} {disabled} class="w-full">
         {#snippet child({ props })}
           <button
@@ -287,55 +311,50 @@
             data-variant={variant}
             bind:this={triggerElement}
             {disabled}
-            class={cn(
-              'svadmin-cascader-trigger',
-              'flex min-h-9 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-1.5 text-xs ring-offset-background placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 text-start',
-              size === 'mini' && 'min-h-6 h-6 px-2 text-xs',
-              size === 'small' && 'min-h-7 h-7 px-2.5 text-xs',
-              size === 'large' && 'min-h-10 h-10 px-3.5 text-sm',
-              open && 'ring-2 ring-ring ring-offset-2',
-            )}
+            class="cascader-trigger-btn"
           >
-            <span class={cn('flex min-w-0 flex-1 items-center gap-1 overflow-hidden', displayLabel ? 'text-foreground' : 'text-muted-foreground')}>
-              {#if multi && selectedMultiOptions.length > 0}
-                {#each selectedMultiOptions.slice(0, maxTagCount) as tagOptions, tagIndex (tagIndex)}
-                  {@const tagPath = tagOptions.map((o) => nodeValue(o))}
-                  <span class="svadmin-cascader-tag inline-flex items-center gap-1" data-cascader-tag>
-                    <span>{tagOptions.at(-1)?.label ?? ''}</span>
-                    {#if !disabled}
-                      <span
-                        role="button"
-                        tabindex={0}
-                        aria-label={`Remove ${tagOptions.at(-1)?.label ?? 'tag'}`}
-                        data-cascader-tag-remove
-                        class="inline-flex size-3.5 items-center justify-center rounded-full text-muted-foreground hover:text-foreground cursor-pointer"
-                        onclick={(e) => { e.stopPropagation(); removeMultiPath(tagPath); }}
-                        onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); removeMultiPath(tagPath); } }}
-                      >
-                        <X class="size-2.5" />
-                      </span>
-                    {/if}
-                  </span>
-                {/each}
-                {#if selectedMultiOptions.length > maxTagCount}
-                  <span class="svadmin-cascader-tag">+{selectedMultiOptions.length - maxTagCount}</span>
-                {/if}
-              {:else}
-                <span class="truncate">{displayLabel || (placeholder ?? (i18n.t('field.selectPlaceholder', undefined) ?? '请选择…'))}</span>
-              {/if}
+            <span class="sr-only">
+              {displayLabel || selectPlaceholderText}
             </span>
-
-            <div class="flex items-center gap-1 shrink-0 ms-1 text-muted-foreground">
-              <ChevronsUpDown class="h-3.5 w-3.5 opacity-50" />
-            </div>
           </button>
         {/snippet}
       </Popover.Trigger>
+      <div class={cn('cascader-display flex min-w-0 flex-1 items-center gap-1 overflow-hidden', disabled ? 'text-[var(--svadmin-text-4)]' : (displayLabel ? 'text-foreground' : 'text-muted-foreground'))}>
+        {#if multi && selectedMultiOptions.length > 0}
+          {#each selectedMultiOptions.slice(0, maxTagCount) as tagOptions, tagIndex (tagIndex)}
+            {@const tagPath = tagOptions.map((o) => nodeValue(o))}
+            <span class="svadmin-cascader-tag inline-flex items-center gap-1" data-cascader-tag>
+              <span>{tagOptions.at(-1)?.label ?? ''}</span>
+              {#if !disabled}
+                <button
+                  type="button"
+                  aria-label={`${componentText(i18n, activeLocale, 'common.delete', config.localeMessages)} ${tagOptions.at(-1)?.label ?? ''}`.trim()}
+                  data-cascader-tag-remove
+                  class="cascader-action inline-flex size-3.5 items-center justify-center rounded-full text-muted-foreground hover:text-foreground cursor-pointer"
+                  onclick={(e) => { e.stopPropagation(); removeMultiPath(tagPath); }}
+                >
+                  <X class="size-2.5" />
+                </button>
+              {/if}
+            </span>
+          {/each}
+          {#if selectedMultiOptions.length > maxTagCount}
+            <span class="svadmin-cascader-tag">+{selectedMultiOptions.length - maxTagCount}</span>
+          {/if}
+        {:else}
+          <span class="truncate">{displayLabel || selectPlaceholderText}</span>
+        {/if}
+      </div>
+
+      <div class="cascader-display flex items-center gap-1 shrink-0 ms-1 text-muted-foreground">
+        <ChevronsUpDown class="h-3.5 w-3.5 opacity-50" />
+      </div>
       {#if allowClear && displayLabel && !disabled}
         <Button
           type="button"
           variant="ghost"
           size="icon-sm"
+          class="cascader-action"
           aria-label={i18n.t('common.clearSelection')}
           title={i18n.t('common.clearSelection')}
           onclick={clearAll}
@@ -393,14 +412,39 @@
 
 <style>
   .cascader-control {
-    display: flex;
-    align-items: center;
-    gap: 4px;
+    position: relative;
+    isolation: isolate;
     min-inline-size: 0;
   }
-  .cascader-control > :global(button[data-popover-trigger]) {
-    flex: 1;
+  .cascader-trigger-btn {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    cursor: pointer;
+  }
+  .cascader-trigger-btn:disabled {
+    cursor: not-allowed;
+  }
+  .cascader-trigger-btn:focus-visible,
+  .cascader-action:focus-visible {
+    outline: var(--svadmin-focus-width, 2px) solid var(--ring);
+    outline-offset: var(--svadmin-focus-offset, 2px);
+  }
+  .cascader-display {
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
     min-inline-size: 0;
+  }
+  :global(.cascader-action) {
+    position: relative;
+    z-index: 2;
+    pointer-events: auto;
   }
   :global(.svadmin-cascader-panel) {
     max-inline-size: calc(100vw - 32px);

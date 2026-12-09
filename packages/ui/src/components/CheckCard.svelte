@@ -3,6 +3,7 @@
   import { Loader2 } from '@lucide/svelte';
   import { cn } from '../utils.js';
   import Image from './Image.svelte';
+  import { Avatar } from './ui/avatar/index.js';
   import { useCheckCardGroup } from './check-card-context.js';
 
   export interface CheckCardProps {
@@ -21,13 +22,13 @@
     /** Loading state */
     loading?: boolean;
     /** Card size */
-    size?: 'default' | 'small';
+    size?: 'default' | 'small' | 'large';
     /** Whether to render outer card border */
     bordered?: boolean;
     /** Optional cover image URL or custom snippet */
     cover?: string | Snippet;
-    /** Custom icon or avatar snippet */
-    avatar?: Snippet;
+    /** Custom icon, avatar URL, or avatar snippet */
+    avatar?: string | Snippet;
     /** Extra content in the header */
     extra?: Snippet;
     /** Card body content */
@@ -110,7 +111,11 @@
   class={cn(
     'svadmin-check-card relative flex flex-col justify-between transition-all select-none cursor-pointer rounded-[4px] bg-card text-card-foreground',
     bordered ? 'border' : 'border border-transparent',
-    effectiveSize === 'small' ? 'p-3 text-xs min-w-[140px]' : 'p-4 text-sm min-w-[180px]',
+    effectiveSize === 'small'
+      ? 'p-3 text-xs min-w-[140px]'
+      : effectiveSize === 'large'
+        ? 'p-5 text-base min-w-[240px]'
+        : 'p-4 text-sm min-w-[180px]',
     isChecked
       ? 'border-primary bg-primary/5 shadow-sm'
       : bordered
@@ -126,7 +131,7 @@
     <div
       class={cn(
         'svadmin-check-card__cover overflow-hidden rounded-t-[3px] bg-muted',
-        effectiveSize === 'small' ? '-mx-3 -mt-3 mb-2' : '-mx-4 -mt-4 mb-3',
+        effectiveSize === 'small' ? '-mx-3 -mt-3 mb-2' : effectiveSize === 'large' ? '-mx-5 -mt-5 mb-4' : '-mx-4 -mt-4 mb-3',
       )}
       data-check-card-cover
     >
@@ -163,8 +168,17 @@
     <div class="flex items-start justify-between gap-2.5 mb-1.5">
       <div class="flex items-center gap-2.5 min-w-0">
         {#if avatar}
-          <div class="shrink-0 flex items-center justify-center">
-            {@render avatar()}
+          <div class="shrink-0 flex items-center justify-center" data-check-card-avatar>
+            {#if typeof avatar === 'string'}
+              <Avatar
+                src={avatar}
+                alt={typeof title === 'string' ? title : ''}
+                fallback={typeof title === 'string' ? title.charAt(0).toUpperCase() : '?'}
+                size={effectiveSize === 'large' ? 'default' : 'sm'}
+              />
+            {:else}
+              {@render avatar()}
+            {/if}
           </div>
         {/if}
         {#if typeof title === 'function'}

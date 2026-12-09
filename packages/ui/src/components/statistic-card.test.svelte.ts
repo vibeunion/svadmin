@@ -21,7 +21,7 @@ describe('StatisticCard Component', () => {
     const root = container.querySelector('[data-svadmin-component="StatisticCard"]');
     expect(root).toBeTruthy();
     expect(container.textContent).toContain('总销售额');
-    expect(container.textContent).toContain('126560.00');
+    expect(container.textContent).toContain('126,560.00');
     expect(container.textContent).toContain('¥');
     expect(container.textContent).toContain('元');
     expect(container.textContent).toContain('周同比');

@@ -75,15 +75,42 @@ export function setChartConfigContext(config: ChartConfig | (() => ChartConfig))
 
 /** 从组件树上下文安全读取图表系列配置。 */
 export function getChartConfigContext(): ChartConfig | undefined {
-  const raw = getContext<ChartConfig | ChartConfigContextBox | undefined>(CHART_CONFIG_CONTEXT_KEY);
-  if (!raw) return undefined;
-  return isContextBox(raw) ? raw.current : raw;
+  try {
+    const raw = getContext<ChartConfig | ChartConfigContextBox | undefined>(CHART_CONFIG_CONTEXT_KEY);
+    if (!raw) return undefined;
+    return isContextBox(raw) ? raw.current : raw;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * 在组件初始化阶段捕获上下文盒子并返回惰性读取器，避免在 `$derived` 中直接调用 `getContext()`。
+ */
+export function getChartConfigResolver(): () => ChartConfig | undefined {
+  try {
+    const raw = getContext<ChartConfig | ChartConfigContextBox | undefined>(CHART_CONFIG_CONTEXT_KEY);
+    if (!raw) return () => undefined;
+    return isContextBox(raw) ? () => raw.current : () => raw;
+  } catch {
+    return () => undefined;
+  }
+}
+
+/** 根据 ChartConfig 解析系列展示标签，无配置时回退原名称。 */
+export function resolveChartSeriesLabel(
+  config: ChartConfig | undefined,
+  key: string,
+  fallback?: string,
+): string {
+  return config?.[key]?.label ?? fallback ?? key;
 }
 
 export interface ChartBrushContextValue {
   readonly range?: [number, number] | null | undefined;
   readonly visibleData?: readonly unknown[] | undefined;
   onBrushChange?: ((range: [number, number] | null) => void) | undefined;
+  registerInnerSlider?: (() => () => void) | undefined;
 }
 
 export const CHART_BRUSH_CONTEXT_KEY = 'svadmin-chart-brush';

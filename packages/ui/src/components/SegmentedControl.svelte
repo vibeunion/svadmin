@@ -1,5 +1,7 @@
 <script lang="ts" generics="T extends string">
   import { untrack, type Component, type Snippet } from 'svelte';
+  import { resolveSizeToken, useComponentConfig } from './component-config.js';
+  import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { cn } from '../utils.js';
 
   export interface SegmentedControlOption<T extends string = string> {
@@ -16,10 +18,11 @@
     value?: T | undefined;
     defaultValue?: T | undefined;
     size?: 'mini' | 'small' | 'default' | 'large';
+    shape?: 'square' | 'round';
     disabled?: boolean;
     block?: boolean;
     vertical?: boolean;
-    ariaLabel: string;
+    ariaLabel?: string;
     dir?: 'ltr' | 'rtl';
     class?: string;
     onChange?: (value: T) => void;
@@ -30,8 +33,9 @@
     options,
     value = $bindable(),
     defaultValue,
-    size = 'default',
-    disabled = false,
+    size: sizeProp,
+    shape = 'square',
+    disabled: disabledProp,
     block = false,
     vertical = false,
     ariaLabel,
@@ -41,6 +45,10 @@
     onchange,
   }: Props<T> = $props();
 
+  const config = useComponentConfig();
+  const formCtx = useOptionalDeclarativeFormContext();
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
+  const size = $derived(resolveSizeToken(sizeProp, config, formCtx?.size()));
   const normalizedOptions = $derived<readonly SegmentedControlOption<T>[]>(
     options.map((opt) => (typeof opt === 'string' ? { value: opt, label: opt } : opt))
   );
@@ -116,6 +124,7 @@
   aria-label={ariaLabel}
   aria-disabled={disabled ? 'true' : undefined}
   data-size={size}
+  data-shape={shape}
   data-block={block ? 'true' : undefined}
   data-vertical={vertical ? 'true' : undefined}
   class={cn('svadmin-segmented-control', vertical && 'svadmin-segmented-control--vertical', block && 'w-full flex', className)}
@@ -139,8 +148,12 @@
         {@const IconOrSnippet = option.icon}
         <span class="svadmin-segmented-control__icon inline-flex shrink-0 items-center" aria-hidden="true">
           {#if typeof IconOrSnippet === 'function'}
-            {@const Comp = IconOrSnippet as Component<{ class?: string }>}
-            <Comp class="size-3.5" />
+            {#if IconOrSnippet.length >= 2}
+              {@const Comp = IconOrSnippet as Component<{ class?: string }>}
+              <Comp class="size-3.5" />
+            {:else}
+              {@render (IconOrSnippet as Snippet)()}
+            {/if}
           {:else}
             {@render (IconOrSnippet as Snippet)()}
           {/if}
@@ -155,12 +168,22 @@
   .svadmin-segmented-control {
     display: inline-flex;
     flex-wrap: wrap;
-    gap: 4px;
-    padding: 4px;
+    gap: 2px;
+    padding: 3px;
+    min-height: 32px;
     max-width: 100%;
     border: 1px solid var(--border);
     border-radius: 6px;
-    background: var(--muted);
+    background: var(--svadmin-fill-2, var(--muted));
+    box-sizing: border-box;
+  }
+
+  .svadmin-segmented-control[data-shape='round'] {
+    border-radius: 9999px;
+  }
+
+  .svadmin-segmented-control[data-shape='round'] .svadmin-segmented-control__item {
+    border-radius: 9999px;
   }
 
   .svadmin-segmented-control--vertical {
@@ -169,9 +192,9 @@
   }
 
   .svadmin-segmented-control__item {
-    min-height: 32px;
+    min-height: 24px;
     min-width: 0;
-    padding: 4px 12px;
+    padding: 3px 12px;
     border: 1px solid transparent;
     border-radius: 4px;
     background: transparent;
@@ -180,12 +203,15 @@
     letter-spacing: 0;
     overflow-wrap: anywhere;
     cursor: pointer;
+    transition: background-color var(--svadmin-motion-fast) var(--svadmin-motion-easing), color var(--svadmin-motion-fast) var(--svadmin-motion-easing), box-shadow var(--svadmin-motion-fast) var(--svadmin-motion-easing);
   }
 
   .svadmin-segmented-control__item--selected {
-    background: var(--background);
+    background: var(--card, var(--background));
     color: var(--foreground);
     border-color: var(--border);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
   }
 
   .svadmin-segmented-control__item:focus-visible {
@@ -200,30 +226,33 @@
 
   /* Size variations */
   .svadmin-segmented-control[data-size='mini'] {
+    min-height: 24px;
     padding: 2px;
     gap: 2px;
   }
   .svadmin-segmented-control[data-size='mini'] .svadmin-segmented-control__item {
-    min-height: 22px;
-    padding: 2px 8px;
+    min-height: 18px;
+    padding: 1px 8px;
     font-size: var(--svadmin-text-caption, 0.75rem);
   }
   .svadmin-segmented-control[data-size='small'] {
+    min-height: 28px;
     padding: 2px;
     gap: 2px;
   }
   .svadmin-segmented-control[data-size='small'] .svadmin-segmented-control__item {
-    min-height: 26px;
-    padding: 3px 10px;
+    min-height: 22px;
+    padding: 2px 10px;
     font-size: var(--svadmin-text-caption, 0.75rem);
   }
   .svadmin-segmented-control[data-size='large'] {
-    padding: 4px;
-    gap: 4px;
+    min-height: 36px;
+    padding: 3px;
+    gap: 3px;
   }
   .svadmin-segmented-control[data-size='large'] .svadmin-segmented-control__item {
-    min-height: 38px;
-    padding: 6px 16px;
+    min-height: 28px;
+    padding: 4px 16px;
     font-size: var(--svadmin-text-section, 1rem);
   }
 </style>

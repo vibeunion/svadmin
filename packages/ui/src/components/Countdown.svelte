@@ -1,6 +1,9 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../utils.js';
+  import { hasComponentConfig, useComponentConfig } from './component-config.js';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
 
   interface Props {
     target?: Date | string | number;
@@ -26,6 +29,18 @@
     class: className = '',
   }: Props = $props();
 
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const configActive = hasComponentConfig();
+  const effectiveLocale = $derived(
+    resolveComponentLocale({
+      configLocale: configActive ? config.locale : undefined,
+      i18nLocale: i18n.locale,
+    }),
+  );
+  const finishedLabel = $derived(
+    componentText(i18n, effectiveLocale, 'countdown.finished', config.localeMessages),
+  );
   const effectiveTarget = $derived(value ?? target);
   let remaining = $state(0);
   let finished = $state(false);
@@ -87,13 +102,13 @@
     </div>
   {/if}
   <time class="svadmin-countdown__value" aria-live="off">{formatTime(remaining)}</time>
-  <span class="svadmin-countdown__sr" aria-live="polite">{finished ? 'Countdown finished' : formatTime(remaining)}</span>
+  <span class="svadmin-countdown__sr" aria-live="polite">{finished ? finishedLabel : ''}</span>
 </div>
 
 <style>
-  .svadmin-countdown { display: grid; gap: var(--svadmin-space-1); }
-  .svadmin-countdown__title { margin: 0; color: var(--muted-foreground); font-size: var(--svadmin-text-label); }
-  .svadmin-countdown__value { color: var(--foreground); font-size: var(--svadmin-text-title); font-weight: 650; font-variant-numeric: tabular-nums; line-height: var(--svadmin-leading-tight); }
+  .svadmin-countdown { display: grid; gap: var(--svadmin-space-2); }
+  .svadmin-countdown__title { margin: 0; color: var(--muted-foreground); font-size: var(--svadmin-text-body); }
+  .svadmin-countdown__value { color: var(--foreground); font-size: var(--svadmin-text-statistic, var(--svadmin-text-title)); font-weight: 500; font-variant-numeric: tabular-nums; line-height: var(--svadmin-leading-body); }
   .svadmin-countdown[data-finished='true'] .svadmin-countdown__value { color: var(--muted-foreground); }
   .svadmin-countdown__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>

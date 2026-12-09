@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { Info } from '@lucide/svelte';
   import type { CrudOperator, FieldDefinition } from '@svadmin/core';
   import { Button } from './ui/button/index.js';
+  import * as Tooltip from './ui/tooltip/index.js';
   import ColumnHeaderFilter from './ColumnHeaderFilter.svelte';
   import { cn } from '../utils.js';
 
@@ -72,12 +74,22 @@
   {/if}
 
   {#if field?.tooltip}
-    <span
-      class="inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-border text-[10px] font-medium text-muted-foreground"
-      title={field.tooltip}
-      aria-label={field.tooltip}
-      data-column-tooltip={field.key}
-    >?</span>
+    <Tooltip.Root>
+      <Tooltip.Trigger>
+        {#snippet child({ props })}
+          <button
+            {...props}
+            type="button"
+            class="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            aria-label={field.tooltip}
+            data-column-tooltip={field.key}
+          >
+            <Info class="size-3.5" aria-hidden="true" />
+          </button>
+        {/snippet}
+      </Tooltip.Trigger>
+      <Tooltip.Content>{field.tooltip}</Tooltip.Content>
+    </Tooltip.Root>
   {/if}
 
   {#if headerFilter && field && field.filterable !== false}

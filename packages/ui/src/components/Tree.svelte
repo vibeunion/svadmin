@@ -2,6 +2,10 @@
   import { tick, untrack, type Snippet } from 'svelte';
   import { ChevronRight, Loader2 } from '@lucide/svelte';
   import { Checkbox } from './ui/checkbox/index.js';
+  import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
+  import { hasComponentConfig, isRtlDirection, resolveSizeToken, useComponentConfig, useRenderEmpty } from './component-config.js';
+  import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { cn } from '../utils.js';
   import { splitHighlightSegments } from './text-highlight.js';
   import { filterTreeNodes, isDescendantKey, remapTreeFieldNames, type TreeFieldNames } from './tree-utils.js';
@@ -107,7 +111,7 @@
     nodes = $bindable([]),
     data,
     treeData,
-    size = 'default',
+    size: sizeProp,
     blockNode = false,
     expandedKeys = $bindable(undefined),
     defaultExpandedKeys,
@@ -126,7 +130,7 @@
     showLine = false,
     draggable = false,
     allowDrop,
-    disabled = false,
+    disabled: disabledProp,
     searchValue = '',
     filterTreeNode,
     highlightSearch = true,
@@ -140,7 +144,7 @@
     icon: nodeIcon,
     titleRender,
     extra: extraRender,
-    emptyText = 'No data',
+    emptyText: emptyTextProp,
     class: className = '',
     onexpand,
     onExpand,
@@ -154,6 +158,37 @@
     ondrop,
     ondoubleclick,
   }: Props = $props();
+
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const hasConfig = hasComponentConfig();
+  const renderEmpty = useRenderEmpty();
+  const formCtx = useOptionalDeclarativeFormContext();
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: hasConfig ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  const size = $derived(resolveSizeToken(sizeProp, config, formCtx?.size()));
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
+  const emptyText = $derived(emptyTextProp ?? componentText(i18n, activeLocale, 'common.noData', config.localeMessages));
+  const loadFailedText = $derived.by(() => {
+    const override = config.localeMessages?.['tree.loadFailed'];
+    if (override !== undefined) return override;
+    const normalizedTarget = activeLocale.trim().toLowerCase();
+    const normalizedCurrent = i18n.locale?.trim().toLowerCase();
+    const useDirect = !normalizedTarget || !normalizedCurrent || normalizedTarget === normalizedCurrent;
+    const translated = useDirect ? i18n.t('tree.loadFailed') : translateForLocale(activeLocale, 'tree.loadFailed');
+    if (translated && translated !== 'tree.loadFailed') return translated;
+    return normalizedTarget.startsWith('zh') ? '加载失败' : 'Load failed';
+  });
+  const selectLabelPrefix = $derived.by(() => {
+    const normalizedTarget = activeLocale.trim().toLowerCase();
+    const normalizedCurrent = i18n.locale?.trim().toLowerCase();
+    const useDirect = !normalizedTarget || !normalizedCurrent || normalizedTarget === normalizedCurrent;
+    const translated = useDirect ? i18n.t('common.select') : translateForLocale(activeLocale, 'common.select');
+    if (translated && translated !== 'common.select') return translated;
+    return normalizedTarget.startsWith('zh') ? '选择' : 'Select';
+  });
 
   const uid = $props.id();
   const nodeDomId = (id: string) => `svadmin-tree-${uid}-node-${id}`;
@@ -259,7 +294,20 @@
   const renderedVisible = $derived(shouldVirtualize ? visible.slice(virtualStart, virtualEnd) : visible);
 
   const selected = $derived(new Set(selectedKeys));
-  const checked = $derived(new Set(checkedKeys));
+  const checked = $derived.by(() => {
+    const set = new Set(checkedKeys);
+    if (checkStrictly) return set;
+    for (const id of checkedKeys) {
+      const entry = index.get(id);
+      if (entry) {
+        for (const subId of subtreeIds(entry.node)) {
+          const target = index.get(subId)?.node;
+          if (target && !target.disabled) set.add(subId);
+        }
+      }
+    }
+    return set;
+  });
 
   function setExpanded(next: string[]): void {
     if (expandedKeys === undefined) internalExpanded = next;
@@ -282,7 +330,7 @@
       onload?.(node.id, children);
       onLoad?.(node.id, children);
     } catch {
-      loadErrors = { ...loadErrors, [node.id]: 'Load failed' };
+      loadErrors = { ...loadErrors, [node.id]: loadFailedText };
     } finally {
       loading = { ...loading, [node.id]: false };
     }
@@ -366,7 +414,7 @@
   function toggleCheck(node: NormalizedTreeNode): void {
     if (disabled || node.disabled) return;
     if (checkStrictly) {
-      const next = new Set(checkedKeys);
+      const next = new Set(checked);
       if (next.has(node.id)) next.delete(node.id);
       else next.add(node.id);
       checkedKeys = [...next];
@@ -379,7 +427,7 @@
       const target = index.get(id)?.node;
       return target !== undefined && !target.disabled;
     });
-    const next = new Set(checkedKeys);
+    const next = new Set(checked);
     const allChecked = ids.every((id) => next.has(id));
     for (const id of ids) {
       if (allChecked) next.delete(id);
@@ -395,11 +443,10 @@
       else next.delete(parent.id);
       parentId = index.get(parentId)?.parentId;
     }
-    checkedKeys = [...next];
-    const emittedKeys = applyCheckedStrategy(checkedKeys);
-    const info = { checkedKeys: emittedKeys, halfCheckedKeys: halfCheckedKeys() };
-    oncheck?.(emittedKeys, info);
-    onCheck?.(emittedKeys, info);
+    checkedKeys = applyCheckedStrategy([...next]);
+    const info = { checkedKeys: [...checkedKeys], halfCheckedKeys: halfCheckedKeys() };
+    oncheck?.(info.checkedKeys, info);
+    onCheck?.(info.checkedKeys, info);
   }
 
   function focusTreeNodeById(id: string | undefined): void {
@@ -433,17 +480,20 @@
   function handleKeydown(event: KeyboardEvent, item: { node: NormalizedTreeNode; parentId?: string }): void {
     if (disabled) return;
     const node = item.node;
+    const isRtl = isRtlDirection(event.currentTarget as Element, config.direction);
+    const openKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+    const closeKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
     switch (event.key) {
       case 'ArrowDown': event.preventDefault(); moveFocus(1); break;
       case 'ArrowUp': event.preventDefault(); moveFocus(-1); break;
       case 'Home': event.preventDefault(); focusTreeNodeById(visible[0]?.node.id); break;
       case 'End': event.preventDefault(); focusTreeNodeById(visible[visible.length - 1]?.node.id); break;
-      case 'ArrowRight':
+      case openKey:
         event.preventDefault();
         if (!node.disabled && toggleable(node) && !expanded.has(node.id)) void toggleExpand(node);
         else if (expanded.has(node.id) && childrenOf(node)?.[0]) moveFocus(1);
         break;
-      case 'ArrowLeft':
+      case closeKey:
         event.preventDefault();
         if (!node.disabled && expanded.has(node.id)) setExpanded([...expanded].filter((id) => id !== node.id));
         else if (item.parentId) focusTreeNodeById(item.parentId);
@@ -500,15 +550,7 @@
   {@const node = item.node}
   {@const state = checkable ? checkState(node) : 'none'}
   <div
-    id={nodeDomId(node.id)}
-    data-node-id={node.id}
-    role="treeitem"
-    aria-level={item.depth + 1}
-    aria-selected={selected.has(node.id)}
-    aria-expanded={toggleable(node) ? expanded.has(node.id) : undefined}
-    aria-checked={checkable ? (state === 'half' ? 'mixed' : state === 'checked') : undefined}
-    aria-disabled={node.disabled || disabled || undefined}
-    tabindex={focusedId === node.id || (focusedId === undefined && position === 0) ? 0 : -1}
+    role="none"
     class="svadmin-tree__row"
     class:is-selected={selected.has(node.id)}
     class:is-disabled={disabled || node.disabled}
@@ -517,14 +559,11 @@
     draggable={draggable && !disabled && !node.disabled ? 'true' : undefined}
     style={`${rowHeight !== undefined ? `height:${rowHeight}px;` : ''}--svadmin-tree-line-offset:${item.depth * 1.25}rem;`}
     data-has-depth={item.depth > 0 ? 'true' : undefined}
-    onclick={() => handleRowClick(node)}
-    ondblclick={() => handleRowDblClick(node)}
-    onfocusin={() => { focusedId = node.id; }}
-    onkeydown={(event) => handleKeydown(event, item)}
     ondragstart={(event) => handleDragStart(event, node)}
     ondragover={(event) => handleDragOver(event, node)}
     ondragleave={() => { if (dropTarget?.id === node.id) dropTarget = undefined; }}
     ondrop={(event) => handleDrop(event, node)}
+    ondragend={() => { dragId = undefined; dropTarget = undefined; }}
   >
     {#if showLine && item.depth > 0}
       {#each item.ancestorLines.slice(0, item.depth - 1) as hasContinuation, lvl (lvl)}
@@ -560,30 +599,48 @@
       {/if}
       {#if checkable}
         <Checkbox
+          tabindex={-1}
           checked={state === 'checked'}
           indeterminate={state === 'half'}
           disabled={disabled || node.disabled}
           onclick={(event: MouseEvent) => event.stopPropagation()}
           onCheckedChange={() => toggleCheck(node)}
-          aria-label={`Select ${node.label}`}
+          aria-label={`${selectLabelPrefix} ${node.label}`}
         />
       {/if}
-      {#if nodeIcon}
-        <span class="svadmin-tree__icon inline-flex shrink-0 items-center">{@render nodeIcon({ node, expanded: expanded.has(node.id) })}</span>
-      {/if}
-      <span class="svadmin-tree__label">
-        {#if titleRender}
-          {@render titleRender(node)}
-        {:else if highlightSearch && searchValue.trim()}
-          {#each splitHighlightSegments(node.label, searchValue) as seg, sIdx (sIdx)}
-            {#if seg.match}<mark class="svadmin-highlight-mark bg-primary/15 text-primary rounded-xs">{seg.text}</mark>{:else}{seg.text}{/if}
-          {/each}
-        {:else}
-          {node.label}
+      <div
+        id={nodeDomId(node.id)}
+        data-node-id={node.id}
+        role="treeitem"
+        aria-level={item.depth + 1}
+        aria-selected={selected.has(node.id)}
+        aria-expanded={toggleable(node) ? expanded.has(node.id) : undefined}
+        aria-checked={checkable ? (state === 'half' ? 'mixed' : state === 'checked') : undefined}
+        aria-disabled={node.disabled || disabled || undefined}
+        tabindex={focusedId === node.id || (focusedId === undefined && position === 0) ? 0 : -1}
+        class="svadmin-tree__item"
+        onclick={() => handleRowClick(node)}
+        ondblclick={() => handleRowDblClick(node)}
+        onfocusin={() => { focusedId = node.id; }}
+        onkeydown={(event) => handleKeydown(event, item)}
+      >
+        {#if nodeIcon}
+          <span class="svadmin-tree__icon inline-flex shrink-0 items-center">{@render nodeIcon({ node, expanded: expanded.has(node.id) })}</span>
         {/if}
-      </span>
+        <span class="svadmin-tree__label">
+          {#if titleRender}
+            {@render titleRender(node)}
+          {:else if highlightSearch && searchValue.trim()}
+            {#each splitHighlightSegments(node.label, searchValue) as seg, sIdx (sIdx)}
+              {#if seg.match}<mark class="svadmin-highlight-mark bg-primary/15 text-primary rounded-xs">{seg.text}</mark>{:else}{seg.text}{/if}
+            {/each}
+          {:else}
+            {node.label}
+          {/if}
+        </span>
+      </div>
       {#if extraRender}<span class="svadmin-tree__extra ms-auto inline-flex items-center">{@render extraRender(node)}</span>{/if}
-      {#if loadErrors[node.id]}<span class="svadmin-tree__error" role="alert">Load failed</span>{/if}
+      {#if loadErrors[node.id]}<span class="svadmin-tree__error" role="alert">{loadErrors[node.id]}</span>{/if}
     </span>
   </div>
 {/snippet}
@@ -614,7 +671,11 @@
     {#each renderedVisible as item, position (item.node.id)}
       {@render treeRow(item, position)}
     {:else}
-      <p class="svadmin-tree__empty">{emptyText}</p>
+      {#if renderEmpty && emptyTextProp === undefined}
+        <div class="svadmin-tree__empty">{@render renderEmpty()}</div>
+      {:else}
+        <p class="svadmin-tree__empty">{emptyText}</p>
+      {/if}
     {/each}
   {/if}
 </div>
@@ -644,7 +705,16 @@
   }
   .svadmin-tree__row:hover { background: var(--svadmin-fill-2, var(--muted)); }
   .svadmin-tree__row.is-selected { background: var(--svadmin-fill-2, var(--muted)); color: var(--primary); }
-  .svadmin-tree__row:focus-visible { box-shadow: inset 0 0 0 var(--svadmin-focus-width) var(--ring); }
+  .svadmin-tree__item {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: var(--svadmin-space-1);
+    border-radius: 2px;
+    outline: none;
+  }
+  .svadmin-tree__item:focus-visible { box-shadow: inset 0 0 0 var(--svadmin-focus-width) var(--ring); }
   .svadmin-tree__row.is-disabled { cursor: not-allowed; opacity: 1; color: var(--svadmin-text-4); }
   .svadmin-tree__row.is-dragging { opacity: 0.45; }
   .svadmin-tree__row[data-drop-position='inside'] { background: color-mix(in srgb, var(--primary) 14%, transparent); }
@@ -685,6 +755,7 @@
   .svadmin-tree__switcher--leaf { pointer-events: none; }
   .svadmin-tree__chevron-wrap { display: inline-flex; transition: transform var(--svadmin-motion-fast) var(--svadmin-motion-easing); }
   .svadmin-tree__chevron-wrap.is-open { transform: rotate(90deg); }
+  :global([dir='rtl']) .svadmin-tree__chevron-wrap:not(.is-open) { transform: rotate(180deg); }
   .svadmin-tree__spinner { animation: svadmin-tree-spin 0.8s linear infinite; }
   .svadmin-tree__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .svadmin-tree__error { color: var(--destructive); font-size: var(--svadmin-text-caption); }

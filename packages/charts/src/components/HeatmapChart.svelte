@@ -1,8 +1,10 @@
 <script lang="ts">
-  import ChartTooltip from './ChartTooltip.svelte';
+  import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
   import ChartStatusState from './ChartStatusState.svelte';
   import ChartExportToolbar from './ChartExportToolbar.svelte';
   import ChartDataTable from './ChartDataTable.svelte';
+  import { getChartConfigResolver, resolveChartSeriesColor, type ChartConfig } from './chart-config.js';
+  import { observeChartRtl, type ChartDir } from './chart-core-helpers.js';
   import { observeChartWidth } from './chart-utils.js';
   import { chartMessages, formatChartNumberLocale } from './chart-i18n.js';
 
@@ -14,6 +16,7 @@
 
   interface Props {
     data: Cell[];
+    config?: ChartConfig;
     xLabels?: string[];
     yLabels?: string[];
     cellSize?: number;
@@ -26,13 +29,16 @@
     loading?: boolean;
     error?: string | boolean | Error | null;
     emptyText?: string;
+    onretry?: () => void;
     locale?: string;
+    dir?: ChartDir;
     onSelect?: (cell: Cell) => void;
     class?: string;
   }
 
   let {
     data = [],
+    config: configProp,
     xLabels,
     yLabels,
     cellSize = 36,
@@ -45,22 +51,36 @@
     loading = false,
     error = null,
     emptyText,
+    onretry,
     locale,
+    dir,
     onSelect,
     class: className = '',
   }: Props = $props();
 
+  const readContextConfig = getChartConfigResolver();
+  const config = $derived(configProp ?? readContextConfig());
   const msg = $derived(chartMessages(locale));
   const fmt = $derived(format ?? ((value: number) => formatChartNumberLocale(value, locale)));
+  const primaryColor = $derived(resolveChartSeriesColor(config, 'value', 0));
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(0);
+  let isRtl = $state(false);
   let hoveredCell = $state<{ x: string; y: string; value: number | undefined } | null>(null);
+  let pointerPos = $state<{ x: number; y: number }>({ x: 100, y: 20 });
 
   $effect(() => {
     if (!containerEl) return;
-    return observeChartWidth(containerEl, (nextWidth) => {
+    const stopWidth = observeChartWidth(containerEl, (nextWidth) => {
       measuredWidth = nextWidth;
     });
+    const stopRtl = observeChartRtl(containerEl, () => dir, (nextRtl) => {
+      isRtl = nextRtl;
+    });
+    return () => {
+      stopWidth();
+      stopRtl();
+    };
   });
 
   const xs = $derived(xLabels ?? [...new Set(data.map((cell) => cell.x))]);
@@ -85,44 +105,74 @@
   );
 </script>
 
-<div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-start gap-2 {className}" data-svadmin-component="HeatmapChart">
+<div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-start gap-2 {className}" data-svadmin-component="HeatmapChart" data-rtl={isRtl ? 'true' : undefined} {dir}>
   {#if loading || error || xs.length === 0 || ys.length === 0}
-    <ChartStatusState {loading} {error} empty={xs.length === 0 || ys.length === 0} {emptyText} {locale} height={180} />
+    <ChartStatusState {loading} {error} empty={xs.length === 0 || ys.length === 0} {emptyText} {onretry} {locale} height={180} />
   {:else}
     {#if showExport}
       <div class="flex w-full justify-end">
         <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
       </div>
     {/if}
-    <svg viewBox="0 0 {width} {height}" width={width} height={height} class="h-auto max-w-full" role="img" aria-label="Heatmap">
+    <svg
+      viewBox="0 0 {width} {height}"
+      {width}
+      {height}
+      class="h-auto max-w-full"
+      role="img"
+      aria-label="Heatmap"
+      onpointermove={(e) => {
+        if (!containerEl) return;
+        const rect = containerEl.getBoundingClientRect();
+        pointerPos = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }}
+    >
       {#each xs as x, xi (x)}
-        <text x={labelSpace + xi * (effectiveCellSize + gap) + effectiveCellSize / 2} y={12} text-anchor="middle" fill="var(--muted-foreground)" font-size="10">
+        {@const colIdx = isRtl ? xs.length - 1 - xi : xi}
+        {@const cellX = (isRtl ? 0 : labelSpace) + colIdx * (effectiveCellSize + gap)}
+        <text x={cellX + effectiveCellSize / 2} y={12} text-anchor="middle" fill="var(--muted-foreground)" font-size="10">
           {x}
         </text>
       {/each}
       {#each ys as y, yi (y)}
-        <text x={labelSpace - 8} y={20 + yi * (effectiveCellSize + gap) + effectiveCellSize / 2} text-anchor="end" dominant-baseline="middle" fill="var(--muted-foreground)" font-size="10">
+        <text
+          x={isRtl ? width - labelSpace + 8 : labelSpace - 8}
+          y={20 + yi * (effectiveCellSize + gap) + effectiveCellSize / 2}
+          text-anchor={isRtl ? 'start' : 'end'}
+          dominant-baseline="middle"
+          fill="var(--muted-foreground)"
+          font-size="10"
+        >
           {y}
         </text>
         {#each xs as x, xi (x)}
           {@const value = cellValue(x, y)}
           {@const isHovered = hoveredCell?.x === x && hoveredCell?.y === y}
+          {@const colIdx = isRtl ? xs.length - 1 - xi : xi}
+          {@const cellX = (isRtl ? 0 : labelSpace) + colIdx * (effectiveCellSize + gap)}
           <rect
-            x={labelSpace + xi * (effectiveCellSize + gap)}
+            x={cellX}
             y={20 + yi * (effectiveCellSize + gap)}
             width={effectiveCellSize}
             height={effectiveCellSize}
             rx="4"
-            fill="var(--primary)"
+            fill={primaryColor}
             fill-opacity={value === undefined ? 0.04 : 0.12 + 0.88 * Math.max(0, Math.min(1, value / (ceiling || 1)))}
             stroke={isHovered ? 'var(--foreground)' : 'var(--border)'}
             stroke-width={isHovered ? '1.5' : '0.5'}
-            role="img"
+            role="button"
+            tabindex="0"
             aria-label="{y} / {x}: {value === undefined ? '—' : fmt(value)}"
             class="cursor-pointer"
             onmouseenter={() => (hoveredCell = { x, y, value })}
             onmouseleave={() => (hoveredCell = null)}
             onclick={() => { if (value !== undefined) onSelect?.({ x, y, value }); }}
+            onkeydown={(e) => {
+              if ((e.key === 'Enter' || e.key === ' ') && value !== undefined) {
+                e.preventDefault();
+                onSelect?.({ x, y, value });
+              }
+            }}
           >
             <title>{y} / {x}: {value === undefined ? '—' : fmt(value)}</title>
           </rect>
@@ -130,19 +180,26 @@
       {/each}
     </svg>
     {#if showTooltip && hoveredCell}
-      <div class="pointer-events-none absolute top-1 right-1 z-10">
-        <ChartTooltip
-          title="{hoveredCell.y} / {hoveredCell.x}"
-          value={hoveredCell.value === undefined ? '—' : fmt(hoveredCell.value)}
-          color="var(--primary)"
-        />
-      </div>
+      <ChartInteractiveOverlay
+        visible
+        x={pointerPos.x}
+        y={pointerPos.y}
+        containerWidth={width}
+        containerHeight={height}
+        rtl={isRtl}
+        {config}
+        title="{hoveredCell.y} / {hoveredCell.x}"
+        items={[
+          { name: msg.value, dataKey: 'value', value: hoveredCell.value === undefined ? '—' : fmt(hoveredCell.value), color: primaryColor },
+        ]}
+        {locale}
+      />
     {/if}
     <div class="flex items-center gap-2 text-[10px] text-muted-foreground">
       <span>{msg.low}</span>
       <span class="flex overflow-hidden rounded-sm">
         {#each [0.15, 0.35, 0.55, 0.75, 1] as opacity (opacity)}
-          <span class="h-2.5 w-5 bg-primary" style="opacity: {opacity};"></span>
+          <span class="h-2.5 w-5" style:background-color={primaryColor} style="opacity: {opacity};"></span>
         {/each}
       </span>
       <span>{msg.high}</span>

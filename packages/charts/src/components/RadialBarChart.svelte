@@ -1,7 +1,12 @@
 <script lang="ts">
-  import ChartTooltip from './ChartTooltip.svelte';
-  import { CHART_PALETTE, observeChartWidth } from './chart-utils.js';
-  import { chartMessages } from './chart-i18n.js';
+  import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
+  import ChartLegendContent from './ChartLegendContent.svelte';
+  import ChartStatusState from './ChartStatusState.svelte';
+  import ChartExportToolbar from './ChartExportToolbar.svelte';
+  import ChartDataTable from './ChartDataTable.svelte';
+  import { getChartConfigResolver, resolveChartSeriesColor, resolveChartSeriesLabel, type ChartConfig } from './chart-config.js';
+  import { observeChartWidth } from './chart-utils.js';
+  import { chartMessages, formatChartNumberLocale } from './chart-i18n.js';
 
   export interface RadialBarDatum {
     label: string;
@@ -12,25 +17,45 @@
 
   let {
     data = [],
+    config: configProp,
     size = 220,
     locale,
     showTooltip = true,
     showLegend = true,
+    showExport = false,
+    exportFilename = 'radial-bar-chart',
+    loading = false,
+    error = null,
+    empty = false,
+    emptyText,
+    onretry,
     class: className = '',
   }: {
     data?: RadialBarDatum[];
+    config?: ChartConfig;
     size?: number;
     locale?: string;
     showTooltip?: boolean;
     showLegend?: boolean;
+    showExport?: boolean;
+    exportFilename?: string;
+    loading?: boolean;
+    error?: string | boolean | Error | null;
+    empty?: boolean;
+    emptyText?: string;
+    onretry?: () => void;
     class?: string;
   } = $props();
 
+  const readContextConfig = getChartConfigResolver();
+  const config = $derived(configProp ?? readContextConfig());
   const msg = $derived(chartMessages(locale));
 
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(0);
   let hoveredIndex = $state<number | null>(null);
+  let pointerPos = $state<{ x: number; y: number }>({ x: 110, y: 20 });
+  let hiddenLabels = $state<Set<string>>(new Set());
 
   $effect(() => {
     if (!containerEl) return;
@@ -43,20 +68,61 @@
   const cx = $derived(renderSize / 2);
   const cy = $derived(renderSize / 2);
   const ringGap = 14;
-  const hoveredBar = $derived(showTooltip && hoveredIndex !== null ? (data[hoveredIndex] ?? null) : null);
-  const hoveredColor = $derived(hoveredBar?.color ?? (hoveredIndex !== null ? CHART_PALETTE[hoveredIndex % CHART_PALETTE.length] : undefined));
+  const visibleData = $derived(data.filter((d) => !hiddenLabels.has(d.label)));
+  const hoveredBar = $derived(showTooltip && hoveredIndex !== null ? (visibleData[hoveredIndex] ?? null) : null);
+  const hoveredColor = $derived(
+    hoveredBar?.color ?? (hoveredIndex !== null && hoveredBar ? resolveChartSeriesColor(config, hoveredBar.label, hoveredIndex) : undefined),
+  );
+
+  const legendItems = $derived(
+    data.map((d, i) => ({
+      dataKey: d.label,
+      value: resolveChartSeriesLabel(config, d.label, d.label),
+      color: d.color ?? resolveChartSeriesColor(config, d.label, i),
+    })),
+  );
+
+  function toggleLabel(key: string): void {
+    const next = new Set(hiddenLabels);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    hiddenLabels = next;
+  }
+
+  function updatePointer(event: PointerEvent): void {
+    if (!containerEl) return;
+    const rect = containerEl.getBoundingClientRect();
+    pointerPos = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  }
+
+  const exportColumns = $derived([msg.category, msg.value, msg.target]);
+  const exportRows = $derived(visibleData.map((d) => [d.label, d.value, d.max ?? 100]));
 </script>
 
 <div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-center gap-2 {className}" data-svadmin-component="RadialBarChart">
-  {#if data.length === 0}
-    <p class="py-8 text-sm text-muted-foreground">{msg.empty}</p>
+  {#if loading || error || empty || data.length === 0}
+    <ChartStatusState {loading} {error} empty={empty || data.length === 0} {emptyText} {onretry} {locale} height={renderSize} />
   {:else}
-    <svg width={renderSize} height={renderSize} viewBox={`0 0 ${renderSize} ${renderSize}`} class="h-auto max-w-full" role="img" aria-label="Radial bar chart">
-      {#each data as d, i (d.label)}
+    {#if showExport}
+      <div class="flex w-full justify-end">
+        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+      </div>
+    {/if}
+    <svg
+      width={renderSize}
+      height={renderSize}
+      viewBox={`0 0 ${renderSize} ${renderSize}`}
+      class="h-auto max-w-full"
+      role="img"
+      aria-label="Radial bar chart"
+      onpointermove={updatePointer}
+    >
+      {#each visibleData as d, i (d.label)}
+        {@const origIdx = data.findIndex((item) => item.label === d.label)}
         {@const r = Math.max(16, cx - 16 - i * ringGap)}
         {@const c = 2 * Math.PI * r}
         {@const pct = Math.max(0, Math.min(1, d.value / Math.max(1, d.max ?? 100)))}
-        {@const color = d.color ?? CHART_PALETTE[i % CHART_PALETTE.length]}
+        {@const color = d.color ?? resolveChartSeriesColor(config, d.label, Math.max(0, origIdx))}
         <circle {cx} {cy} {r} fill="none" stroke="var(--muted)" stroke-width="8" />
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <circle
@@ -77,23 +143,34 @@
       {/each}
     </svg>
     {#if hoveredBar}
-      <div class="pointer-events-none absolute top-1 right-1 z-10">
-        <ChartTooltip
-          title={hoveredBar.label}
-          value={`${hoveredBar.value}${hoveredBar.max ? ` / ${hoveredBar.max}` : ''}`}
-          color={hoveredColor}
-        />
-      </div>
+      <ChartInteractiveOverlay
+        visible
+        x={pointerPos.x}
+        y={pointerPos.y}
+        containerWidth={renderSize}
+        containerHeight={renderSize}
+        {config}
+        title={resolveChartSeriesLabel(config, hoveredBar.label, hoveredBar.label)}
+        items={[
+          {
+            name: resolveChartSeriesLabel(config, hoveredBar.label, hoveredBar.label),
+            dataKey: hoveredBar.label,
+            value: `${formatChartNumberLocale(hoveredBar.value, locale)}${hoveredBar.max ? ` / ${formatChartNumberLocale(hoveredBar.max, locale)}` : ''}`,
+            color: hoveredColor,
+          },
+        ]}
+        {locale}
+      />
     {/if}
     {#if showLegend}
-      <div class="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-        {#each data as d, i (d.label)}
-          <span class="inline-flex items-center gap-1.5">
-            <span class="h-2.5 w-2.5 rounded-full" style:background-color={d.color ?? CHART_PALETTE[i % CHART_PALETTE.length]}></span>
-            {d.label}
-          </span>
-        {/each}
-      </div>
+      <ChartLegendContent
+        payload={legendItems}
+        {config}
+        hiddenKeys={hiddenLabels}
+        onToggle={toggleLabel}
+        {locale}
+      />
     {/if}
+    <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
   {/if}
 </div>

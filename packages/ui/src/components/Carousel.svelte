@@ -100,8 +100,9 @@
 
   function handleKeydown(event: KeyboardEvent): void {
     if (count <= 1) return;
-    const prevKey = direction === "vertical" ? "ArrowUp" : "ArrowLeft";
-    const nextKey = direction === "vertical" ? "ArrowDown" : "ArrowRight";
+    const isRtl = direction !== "vertical" && typeof getComputedStyle === "function" && getComputedStyle(event.currentTarget as HTMLElement).direction === "rtl";
+    const prevKey = direction === "vertical" ? "ArrowUp" : (isRtl ? "ArrowRight" : "ArrowLeft");
+    const nextKey = direction === "vertical" ? "ArrowDown" : (isRtl ? "ArrowLeft" : "ArrowRight");
     if (event.key === prevKey) {
       event.preventDefault();
       go(index - 1);
@@ -181,9 +182,7 @@
         effectiveEffect === "card" && "svadmin-carousel__track--card",
         direction === "vertical" && effectiveEffect === "slide" && "svadmin-carousel__track--vertical",
       )}
-      style:transform={effectiveEffect === "slide"
-        ? (direction === "vertical" ? `translateY(-${index * 100}%)` : `translateX(-${index * 100}%)`)
-        : undefined}
+      style:--svadmin-carousel-index={effectiveEffect === "slide" ? index : undefined}
     >
       {#each Array.from({ length: count }, (_, item) => item) as item (item)}
         {@const active = item === index}
@@ -215,7 +214,7 @@
         aria-label="Previous slide"
         onclick={() => go(index - 1)}
       >
-        <ChevronLeft size={16} />
+        <ChevronLeft size={16} class="rtl:rotate-180" />
       </Button>
       <Button
         variant="secondary"
@@ -227,7 +226,7 @@
         aria-label="Next slide"
         onclick={() => go(index + 1)}
       >
-        <ChevronRight size={16} />
+        <ChevronRight size={16} class="rtl:rotate-180" />
       </Button>
     {/if}
   </div>
@@ -262,8 +261,12 @@
   .svadmin-carousel--dots-left { flex-direction: row-reverse; align-items: center; }
   .svadmin-carousel--dots-right { flex-direction: row; align-items: center; }
   .svadmin-carousel__viewport { position: relative; flex: 1 1 auto; min-width: 0; overflow: hidden; border-radius: var(--border-radius-medium, 4px); }
-  .svadmin-carousel__track { display: flex; transition: transform var(--svadmin-carousel-speed, var(--svadmin-motion-standard)) var(--svadmin-carousel-easing, var(--svadmin-motion-easing)); }
-  .svadmin-carousel__track--vertical { flex-direction: column; height: 100%; }
+  .svadmin-carousel__track { --svadmin-carousel-dir: -1; display: flex; transition: transform var(--svadmin-carousel-speed, var(--svadmin-motion-standard)) var(--svadmin-carousel-easing, var(--svadmin-motion-easing)); }
+  :global([dir='rtl']) .svadmin-carousel__track { --svadmin-carousel-dir: 1; }
+  .svadmin-carousel__track:not(.svadmin-carousel__track--vertical):not(.svadmin-carousel__track--fade):not(.svadmin-carousel__track--card) {
+    transform: translateX(calc(var(--svadmin-carousel-index, 0) * var(--svadmin-carousel-dir, -1) * 100%));
+  }
+  .svadmin-carousel__track--vertical { flex-direction: column; height: 100%; transform: translateY(calc(var(--svadmin-carousel-index, 0) * -100%)); }
   .svadmin-carousel__track--fade { position: relative; display: grid; }
   .svadmin-carousel__track--fade .svadmin-carousel__slide { grid-area: 1 / 1; opacity: 0; pointer-events: none; transition: opacity var(--svadmin-carousel-speed, var(--svadmin-motion-standard)) var(--svadmin-carousel-easing, var(--svadmin-motion-easing)); }
   .svadmin-carousel__track--fade .svadmin-carousel__slide.is-active { opacity: 1; pointer-events: auto; z-index: 1; }
@@ -271,12 +274,40 @@
   .svadmin-carousel__track--card .svadmin-carousel__slide { grid-area: 1 / 1; opacity: 0.45; transform: scale(0.86); transition: transform var(--svadmin-carousel-speed, var(--svadmin-motion-standard)) var(--svadmin-carousel-easing, var(--svadmin-motion-easing)), opacity var(--svadmin-carousel-speed, var(--svadmin-motion-standard)) var(--svadmin-carousel-easing, var(--svadmin-motion-easing)); pointer-events: none; }
   .svadmin-carousel__track--card .svadmin-carousel__slide.is-prev { opacity: 0.72; transform: translateX(-16%) scale(0.9); z-index: 1; }
   .svadmin-carousel__track--card .svadmin-carousel__slide.is-next { opacity: 0.72; transform: translateX(16%) scale(0.9); z-index: 1; }
+  :global([dir='rtl']) .svadmin-carousel__track--card .svadmin-carousel__slide.is-prev { transform: translateX(16%) scale(0.9); }
+  :global([dir='rtl']) .svadmin-carousel__track--card .svadmin-carousel__slide.is-next { transform: translateX(-16%) scale(0.9); }
   .svadmin-carousel__track--card .svadmin-carousel__slide.is-active { opacity: 1; transform: translateX(0) scale(1); z-index: 2; pointer-events: auto; }
   .svadmin-carousel__slide { flex: 0 0 100%; min-width: 0; }
   .svadmin-carousel__prev, .svadmin-carousel__next { position: absolute; inset-block-start: 50%; transform: translateY(-50%); z-index: 10; }
   .svadmin-carousel__prev { inset-inline-start: var(--svadmin-space-2); }
   .svadmin-carousel__next { inset-inline-end: var(--svadmin-space-2); }
   .svadmin-carousel__dots { display: flex; justify-content: center; align-items: center; gap: var(--svadmin-space-1); }
+  .svadmin-carousel[data-indicator-position='inner'] .svadmin-carousel__dots {
+    position: absolute;
+    inset-block-end: 0.75rem;
+    inset-inline: 0;
+    z-index: 10;
+  }
+  .svadmin-carousel[data-indicator-position='inner'][data-dot-position='top'] .svadmin-carousel__dots {
+    inset-block-start: 0.75rem;
+    inset-block-end: auto;
+  }
+  .svadmin-carousel[data-indicator-position='inner'][data-dot-position='left'] .svadmin-carousel__dots {
+    inset-block: 0;
+    inset-inline-start: 0.75rem;
+    inset-inline-end: auto;
+  }
+  .svadmin-carousel[data-indicator-position='inner'][data-dot-position='right'] .svadmin-carousel__dots {
+    inset-block: 0;
+    inset-inline-start: auto;
+    inset-inline-end: 0.75rem;
+  }
+  .svadmin-carousel[data-indicator-position='inner'] .svadmin-carousel__dots button {
+    background: color-mix(in srgb, var(--color-white, white) 50%, transparent);
+  }
+  .svadmin-carousel[data-indicator-position='inner'] .svadmin-carousel__dots button[aria-selected="true"] {
+    background: var(--color-white, white);
+  }
   .svadmin-carousel__dots--vertical { flex-direction: column; }
   .svadmin-carousel__dots button { width: 0.5rem; height: 0.5rem; padding: 0; border: 0; border-radius: 999px; background: var(--border); transition: all var(--svadmin-motion-fast) var(--svadmin-motion-easing); cursor: pointer; }
   .svadmin-carousel__dots button[aria-selected="true"] { width: 1.25rem; background: var(--primary); }

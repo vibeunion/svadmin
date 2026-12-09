@@ -107,10 +107,43 @@ describe('@svadmin/core 17-locale catalog sync', () => {
       const extra = Object.keys(dict).filter((key) => !canonicalKeys.has(key));
       expect(extra, `${locale} extra keys`).toEqual([]);
 
+      const extractPlaceholders = (msg: string): string[] => {
+        const names = new Set<string>();
+        let depth = 0;
+        let current = '';
+        let capturingName = false;
+        for (let i = 0; i < msg.length; i += 1) {
+          const ch = msg[i] ?? '';
+          if (ch === '{') {
+            depth += 1;
+            if (depth === 1) {
+              capturingName = true;
+              current = '';
+            } else {
+              capturingName = false;
+            }
+          } else if (ch === '}') {
+            if (depth === 1 && capturingName && /^[a-zA-Z0-9_]+$/.test(current.trim())) {
+              names.add(current.trim());
+            }
+            capturingName = false;
+            depth = Math.max(0, depth - 1);
+          } else if (capturingName && ch === ',') {
+            if (/^[a-zA-Z0-9_]+$/.test(current.trim())) {
+              names.add(current.trim());
+            }
+            capturingName = false;
+          } else if (capturingName) {
+            current += ch;
+          }
+        }
+        return [...names].sort();
+      };
+
       for (const key of canonicalKeys) {
-        const enPlaceholders = [...(en[key] ?? '').matchAll(/\{[a-zA-Z0-9_]+\}/g)].map((m) => m[0]).sort();
+        const enPlaceholders = extractPlaceholders(en[key] ?? '');
         if (enPlaceholders.length === 0) continue;
-        const locPlaceholders = [...(dict[key] ?? '').matchAll(/\{[a-zA-Z0-9_]+\}/g)].map((m) => m[0]).sort();
+        const locPlaceholders = extractPlaceholders(dict[key] ?? '');
         expect(locPlaceholders, `${locale}.${key} placeholders`).toEqual(enPlaceholders);
       }
     }

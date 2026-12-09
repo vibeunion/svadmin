@@ -2,6 +2,7 @@
   import { hierarchy, tree } from 'd3-hierarchy';
   import { CHART_PALETTE, observeChartWidth } from './chart-utils.js';
   import { chartMessages } from './chart-i18n.js';
+  import { observeChartRtl, type ChartDir } from './chart-core-helpers.js';
   import ChartTooltip from './ChartTooltip.svelte';
   import ChartStatusState from './ChartStatusState.svelte';
   import ChartExportToolbar from './ChartExportToolbar.svelte';
@@ -27,7 +28,9 @@
     loading?: boolean;
     error?: string | boolean | Error | null;
     emptyText?: string;
+    onretry?: (() => void) | undefined;
     locale?: string;
+    dir?: ChartDir;
     onSelect?: (node: OrgNode) => void;
     class?: string;
   }
@@ -43,7 +46,9 @@
     loading = false,
     error = null,
     emptyText,
+    onretry,
     locale,
+    dir,
     onSelect,
     class: className = '',
   }: Props = $props();
@@ -51,14 +56,22 @@
   const msg = $derived(chartMessages(locale));
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(560);
+  let isRtl = $state(false);
   let collapsedIds = $state<Set<string>>(new Set());
   let hoveredNode = $state<{ node: OrgNode; color: string } | null>(null);
 
   $effect(() => {
     if (!containerEl) return;
-    return observeChartWidth(containerEl, (w) => {
+    const stopWidth = observeChartWidth(containerEl, (w) => {
       measuredWidth = Math.max(320, w);
     });
+    const stopRtl = observeChartRtl(containerEl, () => dir, (nextRtl) => {
+      isRtl = nextRtl;
+    });
+    return () => {
+      stopWidth();
+      stopRtl();
+    };
   });
 
   function pruneCollapsed(node: OrgNode): OrgNode {
@@ -86,7 +99,8 @@
 
     const laid = tree<OrgNode>().size([sizeA, sizeB])(rootH);
     const nodes = laid.descendants().map((d, idx) => {
-      const px = direction === 'vertical' ? padX + d.x : padX + d.y;
+      const rawPx = direction === 'vertical' ? padX + d.x : padX + d.y;
+      const px = isRtl ? svgW - rawPx : rawPx;
       const py = direction === 'vertical' ? padY + d.y : padY + d.x;
       const origChildren = findOrigChildrenCount(data, d.data.id);
       return {
@@ -108,7 +122,9 @@
       if (!s || !t) return [];
       const path = direction === 'vertical'
         ? `M ${s.x} ${s.y + cardH / 2} C ${s.x} ${(s.y + t.y) / 2}, ${t.x} ${(s.y + t.y) / 2}, ${t.x} ${t.y - cardH / 2}`
-        : `M ${s.x + cardW / 2} ${s.y} C ${(s.x + t.x) / 2} ${s.y}, ${(s.x + t.x) / 2} ${t.y}, ${t.x - cardW / 2} ${t.y}`;
+        : isRtl
+          ? `M ${s.x - cardW / 2} ${s.y} C ${(s.x + t.x) / 2} ${s.y}, ${(s.x + t.x) / 2} ${t.y}, ${t.x + cardW / 2} ${t.y}`
+          : `M ${s.x + cardW / 2} ${s.y} C ${(s.x + t.x) / 2} ${s.y}, ${(s.x + t.x) / 2} ${t.y}, ${t.x - cardW / 2} ${t.y}`;
       return [{ id: `${s.data.id}->${t.data.id}`, path }];
     });
 
@@ -141,9 +157,9 @@
   );
 </script>
 
-<div bind:this={containerEl} class="relative w-full space-y-2 {className}" data-svadmin-component="OrganizationGraph" data-direction={direction}>
+<div bind:this={containerEl} class="relative w-full space-y-2 {className}" data-svadmin-component="OrganizationGraph" data-direction={direction} data-rtl={isRtl ? 'true' : undefined} {dir}>
   {#if loading || error || !data}
-    <ChartStatusState {loading} {error} empty={!data} {emptyText} {locale} {height} />
+    <ChartStatusState {loading} {error} empty={!data} {emptyText} {onretry} {locale} {height} />
   {:else}
     {#if showExport}
       <div class="flex justify-end">
@@ -245,7 +261,7 @@
     </div>
 
     {#if showTooltip && hoveredNode}
-      <div class="pointer-events-none absolute top-2 right-2 z-10">
+      <div class="pointer-events-none absolute top-2 end-2 z-10">
         <ChartTooltip
           title={hoveredNode.node.name}
           seriesName={hoveredNode.node.department}

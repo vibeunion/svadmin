@@ -51,8 +51,8 @@ export type ComponentPropDefaults = Readonly<{
   readonly Card?: Readonly<{ bordered?: boolean; hoverable?: boolean; size?: 'default' | 'sm' | 'small' | 'mini' }>;
   readonly Badge?: Readonly<{ size?: 'default' | 'compact' | 'small' | 'mini' | 'large'; overflowCount?: number }>;
   readonly Alert?: Readonly<{ showIcon?: boolean; closable?: boolean }>;
-  readonly Modal?: Readonly<{ maskClosable?: boolean; closeOnOverlayClick?: boolean; destroyOnClose?: boolean; unmountOnExit?: boolean; size?: 'sm' | 'md' | 'lg' }>;
-  readonly Drawer?: Readonly<{ maskClosable?: boolean; closeOnOverlayClick?: boolean; destroyOnClose?: boolean; unmountOnExit?: boolean; side?: 'left' | 'right' }>;
+  readonly Modal?: Readonly<{ maskClosable?: boolean; closeOnOverlayClick?: boolean; destroyOnClose?: boolean; unmountOnExit?: boolean; size?: 'sm' | 'md' | 'lg'; mask?: boolean; closable?: boolean; showCloseButton?: boolean; escToClose?: boolean; draggable?: boolean; fullscreenable?: boolean; alignCenter?: boolean; top?: number | string; simple?: boolean; width?: number | string }>;
+  readonly Drawer?: Readonly<{ maskClosable?: boolean; closeOnOverlayClick?: boolean; destroyOnClose?: boolean; unmountOnExit?: boolean; side?: 'left' | 'right' | 'top' | 'bottom'; mask?: boolean; closable?: boolean; escToClose?: boolean; resizable?: boolean; push?: boolean | { distance?: number }; width?: number | string; height?: number | string }>;
   readonly Table?: Readonly<{ density?: 'compact' | 'default' | 'comfortable'; resizableColumns?: boolean; filterMode?: 'popover' | 'bar' | 'light' }>;
   readonly Form?: Readonly<{ layout?: 'vertical' | 'horizontal' | 'inline'; labelAlign?: 'left' | 'right'; scrollToFirstError?: boolean; variant?: ControlVariant }>;
   readonly Empty?: Readonly<Pick<EmptyStateDefaults, 'title' | 'description' | 'image' | 'imageAlt'>>;
@@ -101,6 +101,8 @@ export interface ComponentConfig {
   locale?: string;
   componentSize?: 'mini' | 'sm' | 'md' | 'lg';
   size?: ConfigProviderSize;
+  componentDisabled?: boolean;
+  disabled?: boolean;
   zIndex?: number;
   variant?: ControlVariant;
   componentDefaults?: ComponentPropDefaults;
@@ -135,6 +137,24 @@ export function resolveControlSize(
   if (configSize === 'mini') return 'mini';
   if (configSize === 'sm') return 'compact';
   if (configSize === 'lg') return 'lg';
+  return 'default';
+}
+
+export function resolveSizeToken(
+  explicitSize: string | undefined,
+  config: ResolvedComponentConfig,
+  formSize?: string | undefined,
+): 'mini' | 'small' | 'default' | 'large' {
+  const raw = explicitSize ?? formSize;
+  if (raw) {
+    if (raw === 'mini') return 'mini';
+    if (raw === 'sm' || raw === 'small' || raw === 'compact') return 'small';
+    if (raw === 'lg' || raw === 'large') return 'large';
+    return 'default';
+  }
+  if (config.componentSize === 'mini') return 'mini';
+  if (config.density === 'compact' || config.componentSize === 'sm') return 'small';
+  if (config.componentSize === 'lg') return 'large';
   return 'default';
 }
 
@@ -173,10 +193,31 @@ export function resolvePopupContainer(
   return fallback;
 }
 
+export function isRtlDirection(
+  element?: Element | null,
+  configDirection?: 'ltr' | 'rtl',
+): boolean {
+  const closestDir = element?.closest?.('[dir]')?.getAttribute('dir')?.toLowerCase();
+  if (closestDir === 'rtl') return true;
+  if (closestDir === 'ltr') return false;
+  if (typeof window !== 'undefined' && element) {
+    const computed = window.getComputedStyle?.(element)?.direction;
+    if (computed === 'rtl') return true;
+  }
+  if (configDirection === 'rtl') return true;
+  if (typeof document !== 'undefined') {
+    const docDir = document.documentElement?.getAttribute('dir')?.toLowerCase();
+    if (docDir === 'rtl') return true;
+  }
+  return false;
+}
+
 export const DEFAULT_THEME_CONFIG: ThemeConfigOverride = Object.freeze({});
 
-export type ResolvedComponentConfig = Required<Omit<ComponentConfig, 'renderEmpty'>> & {
+export type ResolvedComponentConfig = Required<Omit<ComponentConfig, 'renderEmpty' | 'disabled'>> & {
   renderEmpty: Snippet | undefined;
+  resolvedScheme?: 'light' | 'dark' | undefined;
+  inlineCssOverrides?: string | undefined;
 };
 
 export const DEFAULT_COMPONENT_CONFIG: ResolvedComponentConfig = {
@@ -188,6 +229,7 @@ export const DEFAULT_COMPONENT_CONFIG: ResolvedComponentConfig = {
   locale: 'en',
   componentSize: 'md',
   size: 'default',
+  componentDisabled: false,
   zIndex: 1000,
   variant: 'outlined',
   componentDefaults: DEFAULT_COMPONENT_DEFAULTS,
@@ -203,6 +245,8 @@ export const DEFAULT_COMPONENT_CONFIG: ResolvedComponentConfig = {
   autoInsertSpaceInButton: false,
   localeMessages: DEFAULT_LOCALE_MESSAGES,
   valueTypeMap: DEFAULT_VALUE_TYPE_MAP,
+  resolvedScheme: undefined,
+  inlineCssOverrides: undefined,
 };
 
 /** 当前组件是否位于 ConfigProvider 内。只能在组件初始化时调用。 */
@@ -212,4 +256,12 @@ export function hasComponentConfig(): boolean {
 
 export function useComponentConfig(): ResolvedComponentConfig {
   return getContext<ResolvedComponentConfig>(CONFIG_CONTEXT_KEY) ?? DEFAULT_COMPONENT_CONFIG;
+}
+
+export function useRenderEmpty(): Snippet | undefined {
+  return useComponentConfig().renderEmpty;
+}
+
+export function useEffectGlobalNotice(): boolean {
+  return useComponentConfig().effectGlobalNotice;
 }

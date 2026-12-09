@@ -275,7 +275,7 @@ describe('R4-2B P2 Cleanups & New Wrapper Aliases', () => {
     expect(onSearch).toHaveBeenCalledWith('left', 'Al');
     await fireEvent.input(searchInput, { target: { value: '' } });
 
-    const secondItem = view.container.querySelectorAll('[role="button"]')[1] as HTMLElement;
+    const secondItem = view.container.querySelectorAll('[data-transfer-row] button')[1] as HTMLElement;
     await fireEvent.click(secondItem);
     expect(onSelectChange).toHaveBeenCalled();
 

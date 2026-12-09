@@ -4,7 +4,7 @@
   import Loader2 from "@lucide/svelte/icons/loader-2";
   import { cn } from "../utils.js";
   import { badgeVariants, type BadgeVariant } from "./ui/badge/index.js";
-  import { useComponentConfig } from "./ConfigProvider.svelte";
+  import { useComponentConfig } from "./component-config.js";
 
   export type TagColor =
     | "red"

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import type { ValueEnumMap } from '@svadmin/core';
   import RichSelect, { type RichSelectValue } from '../RichSelect.svelte';
   import type { RichSelectMode, SelectOptionInput } from '../select-utils.js';
@@ -6,10 +7,10 @@
   import type { ProFormColProps } from '../auto-form-pro-utils.js';
   import type { RemoteOptionsRequest } from '../fieldComponentMap.js';
   import ProFormFieldShell, { type FieldOption } from './ProFormFieldShell.svelte';
-  import { useOptionalProFormContext, type ProFormFieldWidth, type ProFormValueHook } from './pro-form-context.svelte.js';
+  import { allocateFieldSetSlotName, readProFormValue, writeProFormValue, useOptionalProFormContext, type ProFormFieldName, type ProFormFieldWidth, type ProFormValueHook } from './pro-form-context.svelte.js';
 
   interface Props {
-    name?: string | undefined;
+    name?: ProFormFieldName | undefined;
     label?: string | undefined;
     tooltip?: string | undefined;
     placeholder?: string | undefined;
@@ -19,7 +20,7 @@
     dict?: string | undefined;
     request?: RemoteOptionsRequest | undefined;
     params?: Record<string, unknown> | undefined;
-    dependencies?: readonly string[] | undefined;
+    dependencies?: readonly ProFormFieldName[] | undefined;
     debounceTime?: number | undefined;
     clearOnDependencyChange?: boolean | undefined;
     fieldProps?: Record<string, unknown> | undefined;
@@ -34,6 +35,7 @@
     hidden?: boolean | undefined;
     width?: ProFormFieldWidth | undefined;
     colProps?: ProFormColProps | undefined;
+    colSize?: number | undefined;
     convertValue?: ProFormValueHook | undefined;
     transform?: ProFormValueHook | undefined;
     onchange?: ((value: RichSelectValue) => void) | undefined;
@@ -65,25 +67,28 @@
     hidden,
     width,
     colProps,
+    colSize,
     convertValue,
     transform,
     onchange,
   }: Props = $props();
 
   const ctx = useOptionalProFormContext();
+  const allocatedSlot = untrack(() => (name === undefined ? allocateFieldSetSlotName(undefined) : undefined));
+  const activeName = $derived(name ?? allocatedSlot);
   const currentValue = $derived<RichSelectValue>(
-    (name && ctx ? ctx.getValue(name) : value) as RichSelectValue,
+    (activeName && ctx ? readProFormValue(ctx, activeName) : value) as RichSelectValue,
   );
 
   function updateValue(next: RichSelectValue): void {
     value = next;
-    if (name && ctx) ctx.setValue(name, next);
+    if (activeName && ctx) writeProFormValue(ctx, activeName, next);
     onchange?.(next);
   }
 </script>
 
 <ProFormFieldShell
-  {name}
+  name={activeName}
   {label}
   {tooltip}
   {required}
@@ -93,6 +98,7 @@
   {hidden}
   {width}
   {colProps}
+  {colSize}
   {convertValue}
   {transform}
   options={options as readonly FieldOption[] | undefined}

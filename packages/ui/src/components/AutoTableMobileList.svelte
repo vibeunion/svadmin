@@ -30,6 +30,7 @@
     selectionMode,
     hasBatchSelectionHandler,
     resourceName,
+    primaryKey = 'id',
     onToggleSelect,
     clonePlainValue,
   }: {
@@ -46,6 +47,7 @@
     selectionMode: 'checkbox' | 'radio';
     hasBatchSelectionHandler: boolean;
     resourceName: string;
+    primaryKey?: string | undefined;
     onToggleSelect: (rowKeyId: string) => void;
     clonePlainValue: (value: unknown) => unknown;
   } = $props();
@@ -115,7 +117,7 @@
                 {@render customColumn({ value: clonePlainValue(value), record: entry.record })}
               {:else if defaultCellRenderer && field}
                 {@render defaultCellRenderer({ field, value: clonePlainValue(value), record: entry.record })}
-              {:else if field.key === 'id'}
+              {:else if field.key === primaryKey || field.key === 'id'}
                 {entry.id}
               {:else}
                 <FieldDisplay type={field.type} {value} options={field.options} resourceName={field.resource} />

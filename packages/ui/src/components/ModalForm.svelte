@@ -5,13 +5,27 @@
   import { Loader2 } from '@lucide/svelte';
   import { cn } from '../utils.js';
   import { useTranslation } from '@svadmin/core/i18n';
-  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
+  import { hasComponentConfig, useComponentConfig } from './component-config.js';
   import { componentText } from './component-messages.js';
   import FeedbackNotice from './content/FeedbackNotice.svelte';
   import SchemaDialogFormBody from './SchemaDialogFormBody.svelte';
   import { provideFormValuesContext } from './form-values-context.js';
   import { gridRowStyle, omitNilValues, type ProFormColProps, type ProFormRowProps } from './auto-form-pro-utils.js';
-  import { provideProFormContext, runFieldValidationRules, type ProFormSubmitterConfig } from './pro-form/pro-form-context.svelte.js';
+  import { formLayoutStyle } from './auto-form-values.js';
+  import {
+    applyProFormTransforms,
+    getProFormPathValue,
+    hasProFormPathValue,
+    normalizeProFormFieldName,
+    provideProFormContext,
+    runFieldValidationRules,
+    setProFormPathValue,
+    type ProFormFieldName,
+    type ProFormFinishFailedInfo,
+    type ProFormInstance,
+    type ProFormSubmitterConfig,
+    type ProFormValueHook,
+  } from './pro-form/pro-form-context.svelte.js';
   import type { FormRule } from './form-context.svelte.js';
 
   interface Props {
@@ -30,6 +44,7 @@
     showSaveAndContinue?: boolean;
     saveAndContinueText?: string;
     resetOnOpen?: boolean;
+    syncToInitialValues?: boolean;
     autoFocusFirst?: boolean;
     resourceName?: string;
     action?: 'create' | 'edit';
@@ -46,6 +61,13 @@
     isSubmitting?: boolean;
     confirmLoading?: boolean;
     disabled?: boolean;
+    readonly?: boolean;
+    layout?: 'vertical' | 'horizontal' | 'inline';
+    labelWidth?: number | string | undefined;
+    labelAlign?: 'left' | 'right' | undefined;
+    labelCol?: ProFormColProps | undefined;
+    wrapperCol?: ProFormColProps | undefined;
+    formSize?: 'mini' | 'small' | 'default' | 'large' | undefined;
     destroyOnClose?: boolean;
     footer?: Snippet | false;
     submitter?: ProFormSubmitterConfig | false;
@@ -55,6 +77,10 @@
     grid?: boolean;
     rowProps?: ProFormRowProps;
     colProps?: ProFormColProps;
+    validateTrigger?: 'change' | 'blur' | 'submit' | ReadonlyArray<'change' | 'blur' | 'submit'> | undefined;
+    formRef?: ((form: ProFormInstance) => void) | undefined;
+    onValuesChange?: ((changed: Record<string, unknown>, allValues: Record<string, unknown>) => void) | undefined;
+    onFinishFailed?: ((errorInfo: ProFormFinishFailedInfo) => void) | undefined;
     onFinish?:
       | ((values: Record<string, unknown>) => boolean | undefined | Promise<boolean | undefined>)
       | ((values: Record<string, unknown>) => void)
@@ -97,6 +123,7 @@
     showSaveAndContinue = false,
     saveAndContinueText,
     resetOnOpen = false,
+    syncToInitialValues = false,
     autoFocusFirst = false,
     resourceName,
     action = 'create',
@@ -113,6 +140,13 @@
     isSubmitting = false,
     confirmLoading = false,
     disabled = false,
+    readonly = false,
+    layout = 'vertical',
+    labelWidth,
+    labelAlign = 'left',
+    labelCol,
+    wrapperCol,
+    formSize,
     destroyOnClose: destroyOnCloseProp,
     footer,
     submitter,
@@ -122,6 +156,10 @@
     grid = false,
     rowProps,
     colProps,
+    validateTrigger = ['change', 'blur', 'submit'],
+    formRef,
+    onValuesChange,
+    onFinishFailed,
     onFinish,
     onsubmit,
     onOk,
@@ -166,55 +204,163 @@
 
   let modalValues = $state<Record<string, unknown>>(untrack(() => ({ ...initialValues })));
   let modalErrors = $state<Record<string, string | undefined>>({});
-  const modalRules = new Map<string, () => readonly FormRule[]>();
-  function setModalFieldValue(key: string, val: unknown): void {
-    modalValues = { ...modalValues, [key]: val };
-    if (modalErrors[key]) {
+  const modalRules = new Map<string, { path: ProFormFieldName; getRules: () => readonly FormRule[] }>();
+  const modalTransforms = new Map<string, { path: ProFormFieldName; fn: ProFormValueHook }>();
+  const modalConverts = new Map<string, { path: ProFormFieldName; fn: ProFormValueHook }>();
+  const modalConvertedKeys = new Set<string>();
+  const triggerList = $derived(Array.isArray(validateTrigger) ? validateTrigger : [validateTrigger]);
+
+  function applyModalConverts(raw: Record<string, unknown>): Record<string, unknown> {
+    let next = { ...raw };
+    for (const [k, entry] of modalConverts.entries()) {
+      if (hasProFormPathValue(next, entry.path)) {
+        const cur = getProFormPathValue(next, entry.path);
+        const converted = entry.fn(cur, next);
+        next = Array.isArray(entry.path) && entry.path.length > 1
+          ? setProFormPathValue(next, entry.path, converted)
+          : { ...next, [k]: converted };
+        modalConvertedKeys.add(k);
+      }
+    }
+    return next;
+  }
+
+  async function validateModalField(name: ProFormFieldName): Promise<boolean> {
+    const key = normalizeProFormFieldName(name) ?? '';
+    const entry = modalRules.get(key);
+    if (!entry) return true;
+    const msg = await runFieldValidationRules(key, getProFormPathValue(modalValues, entry.path), entry.getRules(), modalValues);
+    if (msg) { modalErrors = { ...modalErrors, [key]: msg }; return false; }
+    if (modalErrors[key]) { const { [key]: _drop, ...rest } = modalErrors; modalErrors = rest; }
+    return true;
+  }
+
+  async function validateModalAll(): Promise<boolean> {
+    const next: Record<string, string | undefined> = {};
+    let ok = true;
+    for (const [k, entry] of modalRules.entries()) {
+      const msg = await runFieldValidationRules(k, getProFormPathValue(modalValues, entry.path), entry.getRules(), modalValues);
+      if (msg) { next[k] = msg; ok = false; }
+    }
+    modalErrors = next;
+    return ok;
+  }
+
+  function setModalFieldValue(name: ProFormFieldName, val: unknown): void {
+    const key = normalizeProFormFieldName(name) ?? '';
+    if (!key) return;
+    modalValues = setProFormPathValue(modalValues, name, val);
+    if (triggerList.includes('change')) void validateModalField(name);
+    else if (modalErrors[key]) {
       const { [key]: _drop, ...rest } = modalErrors;
       modalErrors = rest;
     }
+    onValuesChange?.({ [key]: val }, modalValues);
   }
+
+  const modalFormInstance: ProFormInstance = {
+    getFieldValue: (n) => getProFormPathValue(modalValues, n),
+    getFieldsValue: () => ({ ...modalValues }),
+    setFieldValue: setModalFieldValue,
+    setFieldsValue: (patch) => { for (const [k, v] of Object.entries(patch)) setModalFieldValue(k, v); },
+    resetFields: (names) => {
+      if (!names || names.length === 0) { modalValues = applyModalConverts({ ...initialValues }); modalErrors = {}; onReset?.(); return; }
+      let next = { ...modalValues };
+      const nextErr = { ...modalErrors };
+      for (const n of names) {
+        const k = normalizeProFormFieldName(n) ?? '';
+        if (hasProFormPathValue(initialValues, n)) {
+          const entry = modalConverts.get(k);
+          const initVal = getProFormPathValue(initialValues, n);
+          next = setProFormPathValue(next, n, entry ? entry.fn(initVal, next) : initVal);
+        } else if (!Array.isArray(n)) Reflect.deleteProperty(next, k);
+        Reflect.deleteProperty(nextErr, k);
+      }
+      modalValues = next;
+      modalErrors = nextErr;
+    },
+    validateFields: async (names) => {
+      const targets: ProFormFieldName[] = names && names.length > 0 ? names : Array.from(modalRules.values()).map((e) => e.path);
+      const errorFields: Array<{ name: string; errors: string[] }> = [];
+      for (const n of targets) {
+        const k = normalizeProFormFieldName(n) ?? '';
+        const ok = await validateModalField(n);
+        const msg = modalErrors[k];
+        if (!ok && msg) errorFields.push({ name: k, errors: [msg] });
+      }
+      if (errorFields.length > 0) throw { values: { ...modalValues }, errorFields } satisfies ProFormFinishFailedInfo;
+      return { ...modalValues };
+    },
+    validateAll: validateModalAll,
+    submit: async () => { await runSubmit(effectiveSubmit, false); },
+    reset: () => { modalConvertedKeys.clear(); modalValues = applyModalConverts({ ...initialValues }); modalErrors = {}; onReset?.(); },
+  };
+  $effect(() => { formRef?.(modalFormInstance); });
+
+  const effectiveProFormSize = $derived<'mini' | 'small' | 'default' | 'large'>(
+    formSize ?? (size === 'sm' ? 'small' : size === 'lg' ? 'large' : 'default'),
+  );
   provideFormValuesContext({ get values() { return modalValues; }, setFieldValue: setModalFieldValue });
   provideProFormContext({
     get values() { return modalValues; },
     get errors() { return modalErrors; },
-    get readonly() { return false; },
+    get readonly() { return readonly; },
     get disabled() { return disabled; },
-    get layout() { return 'vertical' as const; },
+    get size() { return effectiveProFormSize; },
+    get layout() { return layout; },
+    get labelWidth() { return labelWidth; },
+    get labelAlign() { return labelAlign; },
+    get labelCol() { return labelCol; },
+    get wrapperCol() { return wrapperCol; },
     get grid() { return grid; },
     get colProps() { return colProps; },
     get submitting() { return busy; },
-    getValue(name) { return modalValues[name]; },
+    get validateTrigger() { return validateTrigger; },
+    get formRef() { return modalFormInstance; },
+    getValue(name) { return getProFormPathValue(modalValues, name); },
     setValue: setModalFieldValue,
+    getPathValue(name) { return getProFormPathValue(modalValues, name); },
+    setPathValue: setModalFieldValue,
     registerField(name, getRules) {
-      modalRules.set(name, getRules);
-      return () => modalRules.delete(name);
+      const key = normalizeProFormFieldName(name) ?? '';
+      if (!key) return () => {};
+      modalRules.set(key, { path: name, getRules });
+      return () => modalRules.delete(key);
     },
-    async validateField(name) {
-      const getter = modalRules.get(name);
-      if (!getter) return true;
-      const msg = await runFieldValidationRules(name, modalValues[name], getter(), modalValues);
-      if (msg) { modalErrors = { ...modalErrors, [name]: msg }; return false; }
-      return true;
+    registerTransform(name, fn) {
+      const key = normalizeProFormFieldName(name) ?? '';
+      if (!key) return () => {};
+      modalTransforms.set(key, { path: name, fn });
+      return () => modalTransforms.delete(key);
     },
-    async validateAll() {
-      const next: Record<string, string | undefined> = {};
-      let ok = true;
-      for (const [k, getter] of modalRules.entries()) {
-        const msg = await runFieldValidationRules(k, modalValues[k], getter(), modalValues);
-        if (msg) { next[k] = msg; ok = false; }
-      }
-      modalErrors = next;
-      return ok;
+    registerConvertValue(name, fn) {
+      const key = normalizeProFormFieldName(name) ?? '';
+      if (!key) return () => {};
+      modalConverts.set(key, { path: name, fn });
+      untrack(() => {
+        if (!modalConvertedKeys.has(key) && hasProFormPathValue(modalValues, name)) {
+          modalConvertedKeys.add(key);
+          const cur = getProFormPathValue(modalValues, name);
+          const converted = fn(cur, modalValues);
+          if (converted !== cur) modalValues = setProFormPathValue(modalValues, name, converted);
+        }
+      });
+      return () => modalConverts.delete(key);
     },
-    reset() { modalValues = { ...initialValues }; modalErrors = {}; onReset?.(); },
-    async submit() { await runSubmit(effectiveSubmit, false); },
+    notifyFieldBlur(name) { if (triggerList.includes('blur')) void validateModalField(name); },
+    validateField: validateModalField,
+    validateAll: validateModalAll,
+    reset: modalFormInstance.reset,
+    submit: modalFormInstance.submit,
   });
   $effect(() => {
     if (!open || !proRequest) return;
     let cancelled = false;
     void proRequest().then((res) => {
-      if (!cancelled && res && typeof res === 'object') modalValues = { ...initialValues, ...res };
+      if (!cancelled && res && typeof res === 'object') {
+        modalConvertedKeys.clear();
+        modalValues = applyModalConverts({ ...initialValues, ...res });
+      }
     }).catch(() => {});
     return () => { cancelled = true; };
   });
@@ -258,6 +404,17 @@
     });
   }
 
+  let lastInitialSignature = untrack(() => JSON.stringify(initialValues));
+  $effect(() => {
+    if (!syncToInitialValues) return;
+    const sig = JSON.stringify(initialValues);
+    if (sig === lastInitialSignature) return;
+    lastInitialSignature = sig;
+    modalConvertedKeys.clear();
+    modalValues = applyModalConverts({ ...initialValues });
+    modalErrors = {};
+  });
+
   $effect(() => {
     if (open === lastOpen) return;
     const opening = open && lastOpen === false;
@@ -265,8 +422,20 @@
     resetRequestState();
     if (opening || open) {
       if (resetOnOpen) {
+        untrack(() => {
+          modalConvertedKeys.clear();
+          modalValues = applyModalConverts({ ...initialValues });
+          modalErrors = {};
+        });
         onReset?.();
         formElement?.reset();
+      } else if (opening && syncToInitialValues) {
+        untrack(() => {
+          lastInitialSignature = JSON.stringify(initialValues);
+          modalConvertedKeys.clear();
+          modalValues = applyModalConverts({ ...initialValues });
+          modalErrors = {};
+        });
       }
       focusFirstField();
     }
@@ -325,29 +494,28 @@
   }
 
   async function runSubmit(handler: Props['onFinish'], keepOpen: boolean) {
-    if (!open || destroyed || disabled || busy) return;
+    if (!open || destroyed || disabled || readonly || busy) return;
     const token = { id: ++nextRequestId, round, onsubmit: handler, keepOpen };
     activeRequest = token;
     loading = true;
     submitError = '';
     try {
-      const valid = await (async () => {
-        const next: Record<string, string | undefined> = {};
-        let ok = true;
-        for (const [k, getter] of modalRules.entries()) {
-          const msg = await runFieldValidationRules(k, modalValues[k], getter(), modalValues);
-          if (msg) { next[k] = msg; ok = false; }
-        }
-        modalErrors = next;
-        return ok;
-      })();
-      if (!valid) return;
-      const payload = omitNil ? omitNilValues(modalValues) : { ...modalValues };
+      const valid = await validateModalAll();
+      if (!valid) {
+        const errorFields = Object.entries(modalErrors)
+          .filter((entry): entry is [string, string] => Boolean(entry[1]))
+          .map(([name, msg]) => ({ name, errors: [msg] }));
+        onFinishFailed?.({ values: { ...modalValues }, errorFields });
+        return;
+      }
+      const transformed = applyProFormTransforms(modalValues, modalTransforms);
+      const payload = omitNil ? omitNilValues(transformed) : transformed;
       const result = await handler?.(payload);
       if (!isCurrentRequest(token)) return;
       if (result === false) return;
       if (keepOpen) {
-        modalValues = { ...initialValues };
+        modalConvertedKeys.clear();
+        modalValues = applyModalConverts({ ...initialValues });
         modalErrors = {};
         onReset?.();
         formElement?.reset();
@@ -432,7 +600,15 @@
         </div>
       </div>
     {:else}
-      <form bind:this={formElement} onsubmit={handleSubmit} aria-busy={busy} class="svadmin-dialog-form__body">
+      <form
+        bind:this={formElement}
+        onsubmit={handleSubmit}
+        aria-busy={busy}
+        data-layout={layout}
+        data-label-align={labelAlign}
+        style={formLayoutStyle(labelWidth, labelCol?.span)}
+        class="svadmin-dialog-form__body"
+      >
         <Dialog.Header>
           <Dialog.Title>{title}</Dialog.Title>
           {#if description}

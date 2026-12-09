@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render } from '@testing-library/svelte';
+import { fireEvent } from '@testing-library/svelte';
+import { renderWithI18n } from '../../../ui/test/fixtures/render-with-i18n';
 import ConversionFunnel, { type FunnelStageItem } from './ConversionFunnel.svelte';
 import SankeyChart, { type SankeyNode, type SankeyLink } from './SankeyChart.svelte';
 
@@ -12,11 +13,11 @@ describe('FunnelChart and SankeyChart suite', () => {
     ];
 
     const onSelect = vi.fn();
-    const view = render(ConversionFunnel, {
+    const view = renderWithI18n(ConversionFunnel, {
       stages,
       title: '销售漏斗',
       onSelectStage: onSelect,
-    });
+    }, 'zh-CN');
 
     expect(view.container.textContent).toContain('销售漏斗');
     expect(view.container.textContent).toContain('线索访问');
@@ -34,10 +35,10 @@ describe('FunnelChart and SankeyChart suite', () => {
       { id: '2', label: '首板涨停池', value: 25 },
     ];
 
-    const view = render(ConversionFunnel, {
+    const view = renderWithI18n(ConversionFunnel, {
       stages,
       bordered: false,
-    });
+    }, 'zh-CN');
 
     const root = view.container.querySelector('[data-svadmin-component="ConversionFunnel"]');
     expect(root?.getAttribute('data-bordered')).toBe('false');
@@ -46,7 +47,7 @@ describe('FunnelChart and SankeyChart suite', () => {
     expect(view.container.textContent).toContain('增长');
   });
 
-  it('renders SankeyChart with flow nodes and links', () => {
+  it('renders real SVG SankeyChart with Bezier ribbons, hover tooltips, node click, and empty state', async () => {
     const nodes: SankeyNode[] = [
       { id: 'organic', label: '自然搜索', value: 500 },
       { id: 'paid', label: '广告推广', value: 300 },
@@ -57,15 +58,34 @@ describe('FunnelChart and SankeyChart suite', () => {
       { source: '自然搜索', target: '首页落地', value: 350 },
       { source: '广告推广', target: '定价页', value: 200 },
     ];
+    const onSelectNode = vi.fn();
 
-    const view = render(SankeyChart, {
+    const view = renderWithI18n(SankeyChart, {
       nodes,
       links,
       title: '用户来源流向',
-    });
+      onSelectNode,
+    }, 'zh-CN');
 
     expect(view.container.textContent).toContain('用户来源流向');
     expect(view.container.textContent).toContain('自然搜索');
     expect(view.container.textContent).toContain('广告推广');
+    expect(view.container.querySelector('[data-sankey-svg]')).toBeTruthy();
+
+    const ribbonPaths = view.container.querySelectorAll('[data-sankey-link]');
+    expect(ribbonPaths.length).toBe(2);
+    const firstRibbon = ribbonPaths[0];
+    if (firstRibbon) await fireEvent.mouseEnter(firstRibbon);
+    const tip = view.container.querySelector('[data-sankey-tooltip]');
+    expect(tip?.textContent).toContain('自然搜索');
+    expect(tip?.textContent).toContain('350');
+
+    const organicNode = view.container.querySelector('[data-sankey-node="organic"]');
+    expect(organicNode).toBeTruthy();
+    if (organicNode) await fireEvent.click(organicNode);
+    expect(onSelectNode).toHaveBeenCalledWith(expect.objectContaining({ id: 'organic' }));
+
+    const emptyView = renderWithI18n(SankeyChart, { nodes: [], links: [] }, 'en');
+    expect(emptyView.container.querySelector('[data-sankey-empty]')).toBeTruthy();
   });
 });

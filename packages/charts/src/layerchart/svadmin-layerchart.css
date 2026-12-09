@@ -17,6 +17,11 @@
   --color-chart-3: var(--chart-3, #00B42A);
   --color-chart-4: var(--chart-4, #FF7D00);
   --color-chart-5: var(--chart-5, #722ED1);
+  --color-chart-6: var(--chart-6, #3491FA);
+  --color-chart-7: var(--chart-7, #F53F3F);
+  --color-chart-8: var(--chart-8, #F7BA1E);
+  --color-chart-9: var(--chart-9, #9FDB1D);
+  --color-chart-10: var(--chart-10, #D91AD9);
 
   --lc-grid-stroke: var(--color-border-2, var(--border, #E5E6EB));
   --lc-axis-stroke: var(--color-border-3, var(--border, #C9CDD4));
@@ -27,9 +32,10 @@
   --lc-tooltip-shadow: var(--svadmin-shadow-popup, 0 4px 10px rgb(0 0 0 / 0.1));
 }
 
-:is(.dark, [data-color-scheme="dark"]) .lc-root-container,
-:is(.dark, [data-color-scheme="dark"]) .lc-tooltip-root,
-:is(.dark, [data-color-scheme="dark"]) .svadmin-layerchart-container {
+:is(.dark, [data-color-scheme="dark"], [data-theme="dark"]) .lc-root-container,
+:is(.dark, [data-color-scheme="dark"], [data-theme="dark"]) .lc-tooltip-root,
+:is(.dark, [data-color-scheme="dark"], [data-theme="dark"]) .svadmin-layerchart-container,
+.svadmin-layerchart-container[data-theme="dark"] {
   --color-primary: var(--primary, #3C7EFF);
   --color-surface-100: var(--card, #232324);
   --color-surface-200: var(--muted, #2A2A2B);
@@ -40,6 +46,11 @@
   --color-chart-3: var(--chart-3, #27C346);
   --color-chart-4: var(--chart-4, #FF9A2E);
   --color-chart-5: var(--chart-5, #A871E3);
+  --color-chart-6: var(--chart-6, #57A9FB);
+  --color-chart-7: var(--chart-7, #F76965);
+  --color-chart-8: var(--chart-8, #F9CC45);
+  --color-chart-9: var(--chart-9, #B5E24D);
+  --color-chart-10: var(--chart-10, #E13EDB);
 
   --lc-grid-stroke: var(--color-border-2, var(--border, #484849));
   --lc-axis-stroke: var(--color-border-3, var(--border, #5F5F60));

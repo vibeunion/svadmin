@@ -27,7 +27,8 @@ export { default as Tag } from '../components/Tag.svelte';
 export { Separator } from '../components/ui/separator/index.js';
 export { default as Divider, type DividerProps } from '../components/Divider.svelte';
 export { default as Link } from '../components/Link.svelte';
-export { default as Title, default as Typography, type TitleLevel } from '../components/Typography.svelte';
+export { default as Title, type TitleLevel } from '../components/Typography.svelte';
+export { Typography } from '../components/typography-compound.js';
 export { default as Text } from '../components/Text.svelte';
 export { default as TypographyEllipsis } from '../components/TypographyEllipsis.svelte';
 export { default as TypographyText, default as Paragraph, type TypographyType, type TypographyCopyableConfig, type TypographyEditableConfig } from '../components/TypographyText.svelte';
@@ -39,8 +40,8 @@ export { default as Spin } from '../components/Spin.svelte';
 export { default as EmptyState, default as Empty } from '../components/EmptyState.svelte';
 export { default as Result } from '../components/Result.svelte';
 export { Avatar, type AvatarShape } from '../components/ui/avatar/index.js';
+export { Skeleton } from '../components/skeleton-compound.js';
 export {
-  Skeleton,
   Avatar as SkeletonAvatarPart,
   Button as SkeletonButtonPart,
   Input as SkeletonInputPart,
@@ -66,11 +67,10 @@ export { Command } from '../components/ui/command/index.js';
 
 // Overlays & feedback
 export * as Sheet from '../components/ui/sheet/index.js';
-export * as Drawer from '../components/ui/sheet/index.js';
+export { Drawer } from '../components/drawer-compound.js';
 export * as Alert from '../components/ui/alert/index.js';
 export * as Card from '../components/ui/card/index.js';
 export * as Dialog from '../components/ui/dialog/index.js';
-export * as Modal from '../components/ui/dialog/index.js';
 export * as AlertDialog from '../components/ui/alert-dialog/index.js';
 export * as Table from '../components/ui/table/index.js';
 export * as Tabs from '../components/ui/tabs/index.js';
@@ -116,6 +116,10 @@ export {
   type NotificationController,
 } from '../notifications.svelte.js';
 export { toast, toast as message, toast as Message } from '@svadmin/core';
+import { toast as _svadminToast } from '@svadmin/core';
+export function useMessage() {
+  return _svadminToast;
+}
 
 // Layout & navigation primitives
 export { default as Space } from '../components/Space.svelte';
@@ -128,14 +132,15 @@ export { default as Col } from '../components/Col.svelte';
 export { default as Affix } from '../components/Affix.svelte';
 export { default as Anchor, type AnchorItem } from '../components/Anchor.svelte';
 export { default as BackTop } from '../components/BackTop.svelte';
-export { default as FloatButton } from '../components/FloatButton.svelte';
+export { FloatButton } from '../components/float-button-compound.js';
 export { default as FloatButtonGroup, type FloatButtonGroupProps, type FloatButtonPosition, type FloatButtonShape } from '../components/FloatButtonGroup.svelte';
 export { default as Breadcrumbs, type BreadcrumbItem } from '../components/Breadcrumbs.svelte';
 export { default as Menu, type MenuEntry } from '../components/Menu.svelte';
 export { default as Collapse, type CollapseItem } from '../components/Collapse.svelte';
 export { default as Carousel } from '../components/Carousel.svelte';
 export { default as Timeline, type TimelineEntry } from '../components/Timeline.svelte';
-export { default as Steps, type StepItem } from '../components/Steps.svelte';
+export { Steps } from '../components/steps-compound.js';
+export type { StepItem } from '../components/Steps.svelte';
 export { default as Statistic } from '../components/Statistic.svelte';
 export { default as Countdown } from '../components/Countdown.svelte';
 export { default as ResizeBox } from '../components/ResizeBox.svelte';
@@ -195,22 +200,25 @@ export { default as Cascader, type CascaderOption, type CascaderPath } from '../
 export type { CheckedStrategy } from '../components/tree-utils.js';
 export { default as Transfer, type TransferItem, type TransferBodyContext } from '../components/Transfer.svelte';
 export { default as TableTransfer } from '../components/TableTransfer.svelte';
-export { default as FileUpload, default as Upload, type UploadItem, type UploadItemStatus, type UploadSession } from '../components/FileUpload.svelte';
+export { FileUpload, Upload } from '../components/FileUpload.js';
+export type { UploadItem, UploadItemStatus, UploadSession } from '../components/FileUpload.svelte';
 export { default as CommentThread, default as Comment, type CommentItem } from '../components/CommentThread.svelte';
 
 // Global config provider & actions
+export { default as ConfigProvider } from '../components/ConfigProvider.svelte';
 export {
-  default as ConfigProvider,
   useComponentConfig,
   hasComponentConfig,
   resolvePopupContainer,
+  useRenderEmpty,
+  useEffectGlobalNotice,
   type ComponentConfig,
   type ComponentPropDefaults,
   type ControlVariant,
   type EmptyStateDefaults,
   type PaginationDefaults,
   type GetPopupContainer,
-} from '../components/ConfigProvider.svelte';
+} from '../components/component-config.js';
 export { clickOutside, shortcut, intersect, copyOnClick } from '../actions.js';
 export { intentPreload, preloadModule, resetIntentPreloads, INTENT_PRELOAD_BUDGET, type IntentPreloadParams } from '../intent-preload.js';
 export { useAdminFeedback, useAppFeedback, type AdminFeedback } from '../admin-feedback.svelte.js';
@@ -229,6 +237,7 @@ export { useApp, provideAppContext, type AppContextValue } from '../components/a
 export { modalConfirm, useModal, createModalController, provideModalController, type ModalConfirmOptions, type ModalConfirmKind } from '../components/modal-confirm.svelte.js';
 export { default as Trigger } from '../components/Trigger.svelte';
 export { useBreakpoint, type BreakpointKey, type BreakpointMap } from '../breakpoint.svelte.js';
+export { LayoutPrimitive, LayoutPrimitive as AppLayout } from '../components/LayoutPrimitive.js';
 export { default as LayoutHeader } from '../components/LayoutHeader.svelte';
 export { default as LayoutSider } from '../components/LayoutSider.svelte';
 export { default as LayoutContent } from '../components/LayoutContent.svelte';

@@ -1,5 +1,5 @@
 import type { Component } from 'svelte';
-import type { FieldDefinition } from '@svadmin/core';
+import { valueEnumToOptions, type FieldDefinition, type ValueEnumMap } from '@svadmin/core';
 import { Type, type Static, type TObject, type TSchema } from 'typebox';
 import { closeContractSchema, createExactSchemaValidator, type SafeSchema } from '@svadmin/core/schema';
 import { definedOptions } from '@svadmin/core/options';
@@ -8,7 +8,9 @@ import ValidatedField from './ValidatedField.svelte';
 export interface FieldDisplayProps {
   value: unknown;
   options?: { label: string; value: string | number }[] | undefined;
+  valueEnum?: ValueEnumMap | undefined;
   resourceName?: string | undefined;
+  fieldProps?: Record<string, unknown> | undefined;
 }
 
 export type FieldComponentMap = Readonly<Record<string, Component<FieldDisplayProps>>>;
@@ -76,10 +78,17 @@ const choices = Type.Optional(Type.Array(Type.Object({
   label: Type.String(), value: Type.Union([Type.String(), Type.Number()]),
 }, { additionalProperties: false })));
 const props = <S extends TSchema>(value: S) => Type.Object({ value }, { additionalProperties: false });
-const choiceProps = (input: FieldDisplayProps) => definedOptions({
-  value: input.value,
-  options: input.options?.map(({ label, value }) => ({ label, value })),
-});
+const choiceProps = (input: FieldDisplayProps) => {
+  const resolvedOptions = input.options && input.options.length > 0
+    ? input.options
+    : input.valueEnum
+      ? valueEnumToOptions(input.valueEnum)
+      : undefined;
+  return definedOptions({
+    value: input.value,
+    options: resolvedOptions?.map(({ label, value }) => ({ label, value })),
+  });
+};
 const textDisplay = validatedDisplay(props(text), TextField);
 const multiChoiceDisplay = validatedDisplay(Type.Object({
   value: nullable(Type.Array(Type.Union([Type.String(), Type.Number()]))), options: choices,
@@ -137,6 +146,16 @@ const ratingDisplay = validatedDisplay(props(numeric), RatingField);
     }, { additionalProperties: false }),
     DateRangeField, input => ({ value: input.value, format: 'time' }),
   );
+  const granularRangeDisplay = (format: 'week' | 'month' | 'quarter' | 'year') => validatedDisplay(
+    Type.Object({
+      value: nullable(Type.Union([
+        Type.Tuple([date, date]),
+        Type.Object({ start: dateProperty, end: dateProperty, from: dateProperty, to: dateProperty }, { additionalProperties: false }),
+      ])),
+      format: Type.Literal(format),
+    }, { additionalProperties: false }),
+    DateRangeField, input => ({ value: input.value, format }),
+  );
   const selectDisplay = validatedDisplay(Type.Object({ value: scalar, options: choices }), SelectField, choiceProps);
   const checkboxDisplay = validatedDisplay(Type.Object({
     value: nullable(Type.Union([Type.Boolean(), Type.Array(Type.Union([Type.String(), Type.Number()]))])),
@@ -145,13 +164,24 @@ const ratingDisplay = validatedDisplay(props(numeric), RatingField);
     Array.isArray(input.value)
       ? MultiSelectField(internals, { value: input.value, ...(input.options ? { options: input.options } : {}) })
       : BooleanField(internals, { value: typeof input.value === 'boolean' ? input.value : undefined })
-  ), input => definedOptions({
-    value: input.value,
-    options: input.options?.map(({ label, value }) => ({ label, value })),
-  }));
-  const optionDisplay = validatedDisplay(props(nullable(Type.Any())), TextField, (input) => ({
-    value: input.value == null || typeof input.value === 'object' ? '' : String(input.value),
-  }));
+  ), choiceProps);
+  const optionDisplay = validatedDisplay(props(nullable(Type.String())), TextField, (input) => {
+    if (Array.isArray(input.value)) {
+      const labels = input.value.map((entry) => (
+        entry !== null && typeof entry === 'object' && 'label' in entry
+          ? String((entry as { label?: unknown }).label ?? '')
+          : String(entry ?? '')
+      )).filter(Boolean);
+      return { value: labels.join(' ') || null };
+    }
+    if (input.value !== null && typeof input.value === 'object' && 'label' in input.value) {
+      return { value: String((input.value as { label?: unknown }).label ?? '') || null };
+    }
+    if (input.options && input.options.length > 0 && (input.value == null || input.value === '')) {
+      return { value: input.options.map((opt) => opt.label).join(' ') };
+    }
+    return { value: input.value == null || typeof input.value === 'object' ? null : String(input.value) };
+  });
 
 /** Every dynamic renderer validates its complete projected props before mounting. */
 export const builtinDisplayComponents: FieldComponentMap
@@ -180,6 +210,10 @@ export const builtinDisplayComponents: FieldComponentMap
   dateRange: dateRangeDisplay,
   dateTimeRange: dateTimeRangeDisplay,
   timeRange: timeRangeDisplay,
+  dateWeekRange: granularRangeDisplay('week'),
+  dateMonthRange: granularRangeDisplay('month'),
+  dateQuarterRange: granularRangeDisplay('quarter'),
+  dateYearRange: granularRangeDisplay('year'),
   email: validatedDisplay(props(text), EmailField),
   url: validatedDisplay(props(text), UrlField),
   select: selectDisplay,
@@ -200,7 +234,7 @@ export const builtinDisplayComponents: FieldComponentMap
   color: validatedDisplay(props(text), ColorField),
   password: validatedDisplay(props(text), PasswordField),
   richtext: validatedDisplay(props(text), RichTextField),
-  textarea: validatedDisplay(props(text), RichTextField),
+  textarea: textDisplay,
   number: validatedDisplay(props(numeric), NumberField),
   currency: currencyDisplay,
   money: currencyDisplay,

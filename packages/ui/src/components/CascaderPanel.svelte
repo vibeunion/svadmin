@@ -10,7 +10,9 @@
   import { Button } from './ui/button/index.js';
   import { Checkbox } from './ui/checkbox/index.js';
   import Tree, { type TreeNode as UiTreeNode } from './Tree.svelte';
-  import { useTranslation } from '@svadmin/core/i18n';
+  import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, isRtlDirection, useComponentConfig, useRenderEmpty } from './component-config.js';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
   import { splitHighlightSegments } from './text-highlight.js';
   import {
     expandCascaderCheckedPaths,
@@ -106,6 +108,22 @@
   }: Props = $props();
 
   const i18n = useTranslation();
+  const config = useComponentConfig();
+  const provided = hasComponentConfig();
+  const renderEmpty = useRenderEmpty();
+  const activeLocale = $derived(resolveComponentLocale({ configLocale: provided ? config.locale : undefined, i18nLocale: i18n.locale }));
+  function panelText(key: string, en: string, zh: string): string {
+    const override = config.localeMessages?.[key];
+    if (override !== undefined) return override;
+    const normalizedTarget = activeLocale.trim().toLowerCase();
+    const normalizedCurrent = i18n.locale?.trim().toLowerCase();
+    const useDirect = !normalizedTarget || !normalizedCurrent || normalizedTarget === normalizedCurrent;
+    const translated = useDirect ? i18n.t(key) : translateForLocale(activeLocale, key);
+    if (translated && translated !== key) {
+      return normalizedTarget.startsWith('zh') && translated === en ? zh : translated;
+    }
+    return normalizedTarget.startsWith('zh') ? zh : en;
+  }
 
   let initialSync = false;
   $effect.pre(() => {
@@ -551,7 +569,9 @@
       return;
     }
 
-    if (event.key === 'ArrowRight') {
+    const openKey = isRtlDirection(panelRef, config.direction) ? 'ArrowLeft' : 'ArrowRight';
+    const closeKey = isRtlDirection(panelRef, config.direction) ? 'ArrowRight' : 'ArrowLeft';
+    if (event.key === openKey) {
       if (!hasChildren(option)) return;
       event.preventDefault();
       const result = await activateOption(colIndex, option, false);
@@ -562,7 +582,7 @@
       return;
     }
 
-    if (event.key === 'ArrowLeft') {
+    if (event.key === closeKey) {
       event.preventDefault();
       if (colIndex === 0) {
         onEscapeClose?.();
@@ -591,9 +611,9 @@
       <input
         type="search"
         class="h-7 w-full min-w-0 border-0 bg-transparent text-xs outline-none placeholder:text-muted-foreground"
-        placeholder={searchPlaceholder ?? (i18n.t('common.search', undefined) ?? 'Search…')}
+        placeholder={searchPlaceholder ?? panelText('common.search', 'Search…', '搜索…')}
         bind:value={searchTerm}
-        aria-label={searchPlaceholder ?? 'Search options'}
+        aria-label={searchPlaceholder ?? panelText('common.search', 'Search…', '搜索…')}
       />
     </div>
   {/if}
@@ -623,7 +643,7 @@
             <Checkbox
               {checked}
               disabled={disabled || leaf.disabled}
-              aria-label={`Select ${leaf.labels.join(separator)}`}
+              aria-label={`${panelText('common.select', 'Select', '选择')} ${leaf.labels.join(separator)}`}
               onCheckedChange={() => {
                 const targetOption = getOptionsForPath(leaf.path).at(-1);
                 if (!targetOption) return;
@@ -655,7 +675,11 @@
           </button>
         {/if}
       {:else}
-        <p class="px-2 py-4 text-center text-xs text-muted-foreground">{i18n.t('common.noData', undefined) ?? 'No data'}</p>
+        {#if renderEmpty}
+          <div class="px-2 py-4 text-center text-xs text-muted-foreground">{@render renderEmpty()}</div>
+        {:else}
+          <p class="px-2 py-4 text-center text-xs text-muted-foreground">{componentText(i18n, activeLocale, 'common.noData', config.localeMessages)}</p>
+        {/if}
       {/each}
     </div>
   {:else}
@@ -675,7 +699,7 @@
                     checked={checkState === 'checked'}
                     indeterminate={checkState === 'half'}
                     disabled={unavailable}
-                    aria-label={`Select ${option.label ?? String(nodeValue(option))}`}
+                    aria-label={`${panelText('common.select', 'Select', '选择')} ${option.label ?? String(nodeValue(option))}`}
                     onCheckedChange={() => toggleMultiCheckbox(colIndex, option)}
                   />
                 </div>
@@ -689,7 +713,7 @@
                   isSelectedInPath
                     ? 'bg-primary/10 text-primary font-medium'
                     : 'hover:bg-muted/60 text-foreground',
-                  unavailable && 'opacity-50 cursor-not-allowed pointer-events-none',
+                  unavailable && 'cursor-not-allowed pointer-events-none text-[var(--svadmin-text-4)]',
                 )}
                 onclick={() => handleSelectOption(colIndex, option)}
                 onmouseenter={() => {
@@ -701,7 +725,7 @@
               >
                 <span class="truncate flex-1">{option.label}</span>
                 {#if optionHasChildren}
-                  <ChevronRight class="h-3.5 w-3.5 shrink-0 opacity-60 ms-1" />
+                  <ChevronRight class="h-3.5 w-3.5 shrink-0 opacity-60 ms-1 rtl:rotate-180" />
                 {:else if !useMultiColumnCheckboxes && isSelectedInPath && value && value[colIndex] === option.value}
                   <Check class="h-3.5 w-3.5 shrink-0 text-primary ms-1" />
                 {/if}
@@ -712,11 +736,11 @@
             {@const parentKey = pathId(activePath.slice(0, colIndex))}
             {#if parent && loadingValues.has(parentKey)}
               <div role="status" class="py-4 text-center text-xs text-muted-foreground">
-                {i18n.t('common.loading', undefined) ?? '加载中…'}
+                {componentText(i18n, activeLocale, 'common.loading', config.localeMessages)}
               </div>
             {:else if parent && loadErrors.has(parentKey)}
               <div role="alert" class="py-4 text-center text-xs text-muted-foreground">
-                <span>{i18n.t('tree.loadFailed', undefined) ?? '子节点加载失败'}</span>
+                <span>{panelText('tree.loadFailed', 'Failed to load child nodes', '子节点加载失败')}</span>
                 {#if loadChildren}
                   <Button
                     type="button"
@@ -724,14 +748,18 @@
                     size="sm"
                     onclick={(event) => retryColumn(colIndex, event)}
                   >
-                    {i18n.t('common.retry', undefined) ?? '重试'}
+                    {panelText('common.retry', 'Retry', '重试')}
                   </Button>
                 {/if}
               </div>
             {:else}
-              <div class="py-4 text-center text-xs text-muted-foreground">
-                {i18n.t('common.noData', undefined) ?? '无数据'}
-              </div>
+              {#if renderEmpty}
+                <div class="py-4 text-center text-xs text-muted-foreground">{@render renderEmpty()}</div>
+              {:else}
+                <div class="py-4 text-center text-xs text-muted-foreground">
+                  {componentText(i18n, activeLocale, 'common.noData', config.localeMessages)}
+                </div>
+              {/if}
             {/if}
           {/each}
         </div>

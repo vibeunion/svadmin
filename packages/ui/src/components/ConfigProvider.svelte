@@ -11,12 +11,16 @@
     DEFAULT_THEME_CONFIG as _DEFAULT_THEME_CONFIG,
     DEFAULT_COMPONENT_CONFIG as _DEFAULT_COMPONENT_CONFIG,
     resolveControlSize as _resolveControlSize,
+    resolveSizeToken as _resolveSizeToken,
     mapConfigSizeToComponentSize as _mapConfigSizeToComponentSize,
     mapComponentSizeToConfigSize as _mapComponentSizeToConfigSize,
     defaultGetPopupContainer as _defaultGetPopupContainer,
     resolvePopupContainer as _resolvePopupContainer,
+    isRtlDirection as _isRtlDirection,
     hasComponentConfig as _hasComponentConfig,
     useComponentConfig as _useComponentConfig,
+    useRenderEmpty as _useRenderEmpty,
+    useEffectGlobalNotice as _useEffectGlobalNotice,
     type EmptyStateDefaults as _EmptyStateDefaults,
     type PaginationDefaults as _PaginationDefaults,
     type ComponentPropDefaults as _ComponentPropDefaults,
@@ -53,6 +57,8 @@
   export const DEFAULT_THEME_CONFIG = _DEFAULT_THEME_CONFIG;
   export const DEFAULT_COMPONENT_CONFIG = _DEFAULT_COMPONENT_CONFIG;
   export const resolveControlSize = _resolveControlSize;
+  export const resolveSizeToken = _resolveSizeToken;
+  export const isRtlDirection = _isRtlDirection;
 
   export function defaultGetPopupContainer(node?: HTMLElement): HTMLElement | undefined {
     return _defaultGetPopupContainer(node);
@@ -73,11 +79,20 @@
   export function useComponentConfig(): ResolvedComponentConfig {
     return _useComponentConfig();
   }
+
+  export function useRenderEmpty(): Snippet | undefined {
+    return _useRenderEmpty();
+  }
+
+  export function useEffectGlobalNotice(): boolean {
+    return _useEffectGlobalNotice();
+  }
 </script>
 
 <script lang="ts">
   import { setContext, untrack, type Snippet } from 'svelte';
-  import { createI18nScope, getI18nScope, provideI18nScope } from '@svadmin/core/i18n';
+  import { deriveColorPreset } from '@svadmin/core';
+  import { createI18nScope, getI18nScope, provideI18nScope, useTranslation } from '@svadmin/core/i18n';
   import { isRtlLocale, loadLocalePack } from '@svadmin/core/locales/loader';
   import { cn } from '../utils.js';
 
@@ -87,39 +102,72 @@
   }
 
   let {
-    theme = 'system',
-    colorPreset = '',
-    themeConfig = DEFAULT_THEME_CONFIG,
-    density: densityProp = 'default',
+    theme: themeProp = undefined,
+    colorPreset: colorPresetProp = undefined,
+    themeConfig: themeConfigProp = undefined,
+    density: densityProp = undefined,
     direction: directionProp = undefined,
     locale: localeProp = undefined,
     componentSize: componentSizeProp = undefined,
     size: sizeProp = undefined,
-    zIndex = 1000,
-    variant = 'outlined',
+    componentDisabled: componentDisabledProp = undefined,
+    disabled: disabledProp = undefined,
+    zIndex: zIndexProp = undefined,
+    variant: variantProp = undefined,
     componentDefaults: componentDefaultsProp = undefined,
     componentConfig: componentConfigProp = undefined,
-    empty = DEFAULT_EMPTY_STATE,
-    renderEmpty = undefined,
-    pagination: paginationProp = DEFAULT_PAGINATION,
+    empty: emptyProp = undefined,
+    renderEmpty: renderEmptyProp = undefined,
+    pagination: paginationProp = undefined,
     tablePagination: tablePaginationProp = undefined,
-    effectGlobalNotice = true,
-    focusLock = true,
-    getPopupContainer = defaultGetPopupContainer,
-    cssOverrides = DEFAULT_CSS_OVERRIDES,
-    autoInsertSpaceInButton = false,
-    localeMessages = DEFAULT_LOCALE_MESSAGES,
-    valueTypeMap = DEFAULT_VALUE_TYPE_MAP,
+    effectGlobalNotice: effectGlobalNoticeProp = undefined,
+    focusLock: focusLockProp = undefined,
+    getPopupContainer: getPopupContainerProp = undefined,
+    cssOverrides: cssOverridesProp = undefined,
+    autoInsertSpaceInButton: autoInsertSpaceInButtonProp = undefined,
+    localeMessages: localeMessagesProp = undefined,
+    valueTypeMap: valueTypeMapProp = undefined,
     class: className = '',
     children,
   }: Props = $props();
 
+  const hasParentConfig = hasComponentConfig();
+  const parentConfig = useComponentConfig();
   const parentI18nScope = getI18nScope();
-  const locale = $derived(localeProp ?? parentI18nScope?.locale ?? 'en');
+  const fallbackI18n = !parentI18nScope ? useTranslation() : undefined;
+
+  const theme = $derived(themeProp ?? (hasParentConfig ? parentConfig.theme : 'system'));
+  const colorPreset = $derived(colorPresetProp ?? (hasParentConfig ? parentConfig.colorPreset : ''));
+  const themeConfig = $derived.by<ThemeConfigOverride>(() => {
+    if (!hasParentConfig) return themeConfigProp ?? DEFAULT_THEME_CONFIG;
+    if (!themeConfigProp) return parentConfig.themeConfig;
+    return {
+      ...parentConfig.themeConfig,
+      ...themeConfigProp,
+      ...(parentConfig.themeConfig.token || themeConfigProp.token
+        ? { token: { ...(parentConfig.themeConfig.token ?? {}), ...(themeConfigProp.token ?? {}) } }
+        : {}),
+      ...(parentConfig.themeConfig.components || themeConfigProp.components
+        ? { components: { ...(parentConfig.themeConfig.components ?? {}), ...(themeConfigProp.components ?? {}) } }
+        : {}),
+    };
+  });
+  const locale = $derived(localeProp ?? (hasParentConfig ? parentConfig.locale : (parentI18nScope?.locale ?? fallbackI18n?.locale ?? 'en')));
   const initialLocaleProp = untrack(() => localeProp);
-  const scopedI18n = initialLocaleProp !== undefined
-    ? provideI18nScope(createI18nScope({ locale: initialLocaleProp }))
-    : undefined;
+  const initialParentLocale = untrack(() => parentConfig.locale);
+  const initialResolvedLocale = initialLocaleProp ?? (hasParentConfig ? initialParentLocale : (parentI18nScope?.locale ?? fallbackI18n?.locale));
+  const scopedI18n = provideI18nScope(
+    createI18nScope({
+      ...(initialResolvedLocale !== undefined ? { locale: initialResolvedLocale } : {}),
+      ...(parentI18nScope?.provider !== undefined ? { provider: parentI18nScope.provider } : {}),
+      onLocaleChange: (nextLocale) => {
+        if (localeProp === undefined) {
+          if (parentI18nScope) void parentI18nScope.setLocale(nextLocale);
+          else void fallbackI18n?.setLocale(nextLocale);
+        }
+      },
+    }),
+  );
 
   const algorithms = $derived(
     Array.isArray(themeConfig.algorithm)
@@ -138,46 +186,122 @@
   );
 
   const density = $derived(
-    densityProp !== 'default'
+    densityProp !== undefined
       ? densityProp
       : algorithms.includes('compact')
         ? 'compact'
-        : 'default',
+        : (hasParentConfig ? parentConfig.density : 'default'),
   );
 
   const direction = $derived<'ltr' | 'rtl'>(
-    directionProp ?? (isRtlLocale(locale) ? 'rtl' : 'ltr'),
+    directionProp ?? (localeProp !== undefined ? (isRtlLocale(locale) ? 'rtl' : 'ltr') : (hasParentConfig ? parentConfig.direction : (isRtlLocale(locale) ? 'rtl' : 'ltr'))),
   );
 
   const effectiveComponentSize = $derived<NonNullable<ComponentConfig['componentSize']>>(
-    componentSizeProp ?? (sizeProp ? _mapConfigSizeToComponentSize(sizeProp) : 'md'),
+    componentSizeProp
+      ?? (sizeProp ? _mapConfigSizeToComponentSize(sizeProp) : (hasParentConfig ? parentConfig.componentSize : 'md')),
   );
 
   const effectiveSize = $derived<ConfigProviderSize>(
-    sizeProp ?? _mapComponentSizeToConfigSize(effectiveComponentSize),
+    sizeProp
+      ?? (componentSizeProp ? _mapComponentSizeToConfigSize(componentSizeProp) : (hasParentConfig ? parentConfig.size : _mapComponentSizeToConfigSize(effectiveComponentSize))),
+  );
+  const effectiveDisabled = $derived(
+    componentDisabledProp ?? disabledProp ?? (hasParentConfig ? parentConfig.componentDisabled : false),
+  );
+
+  const zIndex = $derived(zIndexProp ?? (hasParentConfig ? parentConfig.zIndex : 1000));
+  const variant = $derived(variantProp ?? (hasParentConfig ? parentConfig.variant : 'outlined'));
+  const empty = $derived(emptyProp ?? (hasParentConfig ? parentConfig.empty : DEFAULT_EMPTY_STATE));
+  const renderEmpty = $derived(renderEmptyProp ?? (hasParentConfig ? parentConfig.renderEmpty : undefined));
+  const effectGlobalNotice = $derived(effectGlobalNoticeProp ?? (hasParentConfig ? parentConfig.effectGlobalNotice : true));
+  const focusLock = $derived(focusLockProp ?? (hasParentConfig ? parentConfig.focusLock : true));
+  const getPopupContainer = $derived(getPopupContainerProp ?? (hasParentConfig ? parentConfig.getPopupContainer : defaultGetPopupContainer));
+  const cssOverrides = $derived(
+    cssOverridesProp
+      ? (hasParentConfig ? { ...parentConfig.cssOverrides, ...cssOverridesProp } : cssOverridesProp)
+      : (hasParentConfig ? parentConfig.cssOverrides : DEFAULT_CSS_OVERRIDES),
+  );
+  const autoInsertSpaceInButton = $derived(autoInsertSpaceInButtonProp ?? (hasParentConfig ? parentConfig.autoInsertSpaceInButton : false));
+  const localeMessages = $derived(
+    localeMessagesProp
+      ? (hasParentConfig ? { ...parentConfig.localeMessages, ...localeMessagesProp } : localeMessagesProp)
+      : (hasParentConfig ? parentConfig.localeMessages : DEFAULT_LOCALE_MESSAGES),
+  );
+  const valueTypeMap = $derived(
+    valueTypeMapProp
+      ? (hasParentConfig ? { ...parentConfig.valueTypeMap, ...valueTypeMapProp } : valueTypeMapProp)
+      : (hasParentConfig ? parentConfig.valueTypeMap : DEFAULT_VALUE_TYPE_MAP),
   );
 
   const effectiveComponentDefaults = $derived(
-    componentDefaultsProp ?? componentConfigProp ?? DEFAULT_COMPONENT_DEFAULTS,
+    componentDefaultsProp ?? componentConfigProp ?? (hasParentConfig ? parentConfig.componentDefaults : DEFAULT_COMPONENT_DEFAULTS),
   );
 
   const effectiveTablePagination = $derived<PaginationDefaults | false>(
-    tablePaginationProp !== undefined ? tablePaginationProp : paginationProp,
+    tablePaginationProp !== undefined
+      ? tablePaginationProp
+      : paginationProp !== undefined
+        ? paginationProp
+        : (hasParentConfig ? parentConfig.tablePagination : DEFAULT_PAGINATION),
   );
 
   const effectivePagination = $derived<PaginationDefaults>(
-    typeof tablePaginationProp === 'object' && tablePaginationProp !== null ? tablePaginationProp : paginationProp,
+    typeof tablePaginationProp === 'object' && tablePaginationProp !== null
+      ? tablePaginationProp
+      : paginationProp !== undefined
+        ? paginationProp
+        : (hasParentConfig ? parentConfig.pagination : DEFAULT_PAGINATION),
   );
+
+  const TOKEN_VAR_ALIASES: Record<string, string[]> = {
+    colorPrimary: ['--primary', '--svadmin-color-primary'],
+    colorSuccess: ['--success'],
+    colorWarning: ['--warning'],
+    colorError: ['--destructive'],
+    colorInfo: ['--info'],
+    colorBorder: ['--border'],
+    colorBgContainer: ['--card'],
+    colorBgElevated: ['--popover'],
+    colorText: ['--foreground'],
+    borderRadius: ['--radius'],
+    borderRadiusSM: ['--radius-sm'],
+    borderRadiusLG: ['--radius-lg'],
+  };
 
   const inlineCssOverrides = $derived.by(() => {
     const vars: Record<string, string> = {};
-    if (zIndex !== 1000 && Number.isFinite(zIndex)) {
+    if (Number.isFinite(zIndex) && (zIndex !== 1000 || zIndexProp !== undefined)) {
       vars['--svadmin-z-index-base'] = String(zIndex);
+      vars['--svadmin-z-index-popup'] = String(zIndex + 50);
+    }
+    const primaryToken = themeConfig.token?.['colorPrimary']?.trim();
+    if (primaryToken && !colorPreset && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(primaryToken)) {
+      const derived = deriveColorPreset({ name: 'custom', color: primaryToken });
+      const scaleBundle = resolvedScheme === 'dark' ? derived.dark : derived.light;
+      for (let step = 1; step <= 10; step += 1) {
+        const key = `--primary-${step}`;
+        const val = scaleBundle[key];
+        if (val) vars[key] = val;
+      }
+      for (let step = 1; step <= 4; step += 1) {
+        const key = `--primary-light-${step}`;
+        const val = scaleBundle[key];
+        if (val) vars[key] = val;
+      }
+      if (scaleBundle['--accent']) vars['--accent'] = scaleBundle['--accent'];
+      if (scaleBundle['--accent-foreground']) vars['--accent-foreground'] = scaleBundle['--accent-foreground'];
     }
     if (themeConfig.token) {
       for (const [key, val] of Object.entries(themeConfig.token)) {
+        if (!val) continue;
         const cssKey = key.startsWith('--') ? key : `--${key}`;
-        if (val) vars[cssKey] = val;
+        vars[cssKey] = val;
+        const aliases = TOKEN_VAR_ALIASES[key];
+        if (aliases) {
+          const normalizedVal = key.startsWith('borderRadius') && /^\d+(?:\.\d+)?$/.test(String(val)) ? `${val}px` : val;
+          for (const alias of aliases) vars[alias] = normalizedVal;
+        }
       }
     }
     if (themeConfig.components) {
@@ -197,8 +321,15 @@
   });
 
   $effect(() => {
-    scopedI18n?.updateOwner({ locale });
-    void loadLocalePack(locale).catch(() => undefined);
+    const currentLocale = locale;
+    const currentProvider = parentI18nScope?.provider;
+    untrack(() => {
+      scopedI18n.updateOwner({
+        locale: currentLocale,
+        ...(currentProvider !== undefined ? { provider: currentProvider } : {}),
+      });
+      void loadLocalePack(currentLocale, { scope: scopedI18n }).catch(() => undefined);
+    });
   });
 
   // 保存读取器而不是初始化快照。子组件在渲染或 $derived 中读取字段时，会跟踪对应 prop。
@@ -211,6 +342,7 @@
     get locale() { return locale; },
     get componentSize() { return effectiveComponentSize; },
     get size() { return effectiveSize; },
+    get componentDisabled() { return effectiveDisabled; },
     get zIndex() { return zIndex; },
     get variant() { return variant; },
     get componentDefaults() { return effectiveComponentDefaults; },
@@ -226,6 +358,8 @@
     get autoInsertSpaceInButton() { return autoInsertSpaceInButton; },
     get localeMessages() { return localeMessages; },
     get valueTypeMap() { return valueTypeMap; },
+    get resolvedScheme() { return resolvedScheme; },
+    get inlineCssOverrides() { return inlineCssOverrides; },
   } satisfies ResolvedComponentConfig);
 </script>
 

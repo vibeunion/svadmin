@@ -8,31 +8,39 @@
     SegmentedControl,
     toast,
   } from '@svadmin/ui';
+  import { useTemplateI18n } from './template-i18n';
 
   let { onNavigate }: { onNavigate?: (routeId: string) => void } = $props();
 
+  const ti = useTemplateI18n();
   let layout = $state<'split' | 'centered'>('split');
   let enableCaptcha = $state(false);
   let lastAttempt = $state('');
 
-  const layoutOptions = [
-    { value: 'split' as const, label: 'Split' },
-    { value: 'centered' as const, label: 'Centered' },
-  ];
+  const layoutOptions = $derived([
+    { value: 'split' as const, label: ti.text('Split', '分栏布局') },
+    { value: 'centered' as const, label: ti.text('Centered', '居中布局') },
+  ]);
 </script>
 
 <div class="space-y-4">
-  <ProCard title="Login Template Controls" subTitle="Switch layout mode and security verification options" headerBordered>
+  <ProCard
+    title={ti.text('Login Template Controls', '登录页模板控制器')}
+    subTitle={ti.text('Switch layout mode, QR code / phone OTP tabs, and security verification options', '切换分栏/居中布局、扫码/验证码登录页签与滑块验证码开关')}
+    headerBordered
+  >
     {#snippet extra()}
-      <Button variant="outline" size="sm" onclick={() => onNavigate?.('workplace')}>Back to workplace</Button>
+      <Button variant="outline" size="sm" onclick={() => onNavigate?.('workplace')}>
+        {ti.text('Back to workplace', '返回工作台')}
+      </Button>
     {/snippet}
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <span class="text-xs text-muted-foreground">Layout</span>
-        <SegmentedControl options={layoutOptions} bind:value={layout} ariaLabel="Login template layout" />
+        <span class="text-xs text-muted-foreground">{ti.text('Layout', '布局模式')}</span>
+        <SegmentedControl options={layoutOptions} bind:value={layout} ariaLabel={ti.text('Login template layout', '登录页布局')} />
       </div>
       <div class="flex items-center gap-4">
-        <Checkbox bind:checked={enableCaptcha}>Enable slider captcha</Checkbox>
+        <Checkbox bind:checked={enableCaptcha}>{ti.text('Enable slider captcha', '开启滑块安全验证')}</Checkbox>
         {#if lastAttempt}
           <Badge variant="secondary">{lastAttempt}</Badge>
         {/if}
@@ -44,27 +52,36 @@
     <LoginTemplate
       {layout}
       brandTitle="SVAdmin Cloud"
-      brandDescription="Unified operations console for multi-tenant governance, analytics, and audit compliance."
+      brandDescription={ti.text(
+        'Unified operations console for multi-tenant governance, analytics, and audit compliance.',
+        '面向多租户治理、实时观测与合规审计的企业级统一控制台。',
+      )}
+      modes={['account', 'phone', 'qr']}
       enableSliderCaptcha={enableCaptcha}
       demoCredentials={{
         identifier: 'demo@example.com',
         password: 'demo',
-        hint: 'Demo operator credentials preconfigured for sandbox preview.',
+        hint: ti.text('Demo operator credentials preconfigured for sandbox preview.', '沙箱演示账号已预设，支持一键填充快速体验。'),
       }}
       onSendCode={(phone) => {
-        toast.info(`Sent 6-digit verification code to ${phone}`);
+        toast.info(ti.text(`Sent 6-digit verification code to ${phone}`, `已向 ${phone} 发送 6 位验证码`));
+      }}
+      onRefreshQrCode={() => {
+        toast.info(ti.text('Login QR code refreshed', '登录二维码已刷新'));
       }}
       onsubmit={(payload) => {
         lastAttempt = payload.mode === 'phone'
-          ? `Phone OTP: ${payload.phone}`
-          : `Account: ${payload.identifier}`;
-        toast.success(`Authenticated (${lastAttempt})`);
+          ? `${ti.text('Phone OTP', '手机验证码')}: ${payload.phone}`
+          : payload.mode === 'qr'
+            ? ti.text('QR Code Scan', '扫码登录')
+            : `${ti.text('Account', '账号')}: ${payload.identifier}`;
+        toast.success(ti.text(`Authenticated (${lastAttempt})`, `验证成功（${lastAttempt}）`));
       }}
-      onForgotPassword={() => { toast.info('Password reset link requested'); }}
-      onRegister={() => onNavigate?.('user-settings')}
+      onForgotPassword={() => { toast.info(ti.text('Password reset link requested', '重置密码链接已发送')); }}
+      onRegister={() => onNavigate?.('register')}
       socialProviders={[
-        { name: 'SSO / OIDC', onClick: () => { toast.info('Redirecting to corporate OIDC provider'); } },
-        { name: 'Passkey', onClick: () => { toast.info('WebAuthn passkey prompt opened'); } },
+        { name: 'SSO / OIDC', onClick: () => { toast.info(ti.text('Redirecting to corporate OIDC provider', '正在跳转企业 OIDC 单点登录')); } },
+        { name: 'Passkey', onClick: () => { toast.info(ti.text('WebAuthn passkey prompt opened', '已拉起 WebAuthn 通行密钥验证')); } },
       ]}
     />
   </div>

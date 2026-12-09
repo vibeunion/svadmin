@@ -132,7 +132,7 @@ describe('NotificationDrawer Component', () => {
   });
   it('adds unread filtering and reacts when parent data changes', async () => {
     const view = render(NotificationDrawer, { open: true, items: drawerItems });
-    await fireEvent.click(screen.getByRole('button', { name: /^Unread/ }));
+    await fireEvent.click(screen.getByRole('button', { name: /^Unread(?:\s+\d+\+?)?$/ }));
     expect(screen.queryByText('Brute-force attack blocked')).toBeNull();
     await view.rerender({ items: [...drawerItems, { id: 'd4', title: 'New Task', category: 'TASKS', read: false, createdAt: 'now' }] });
     expect(screen.getByText('New Task')).toBeDefined();
@@ -208,7 +208,7 @@ describe('NotificationDrawer Component', () => {
     await view.rerender({ items: [...drawerItems, { id: 'new', title: 'New arrival', category: 'TASKS', read: false, createdAt: 'now' }] });
     finish();
     await waitFor(() => expect(screen.getByText('1 unread notification')).toBeDefined());
-    await fireEvent.click(screen.getByRole('button', { name: /^Unread/ }));
+    await fireEvent.click(screen.getByRole('button', { name: /^Unread(?:\s+\d+\+?)?$/ }));
     expect(screen.getByText('New arrival')).toBeDefined();
     expect(screen.queryByText('Quarterly Audit Review')).toBeNull();
   });

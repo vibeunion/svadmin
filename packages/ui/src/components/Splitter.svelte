@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from '@lucide/svelte';
+  import { isRtlDirection, useComponentConfig } from './component-config.js';
   import { provideSplitterContext, type SplitterPanelRegistration } from './splitter-context.js';
   import { cn } from '../utils.js';
 
@@ -8,6 +9,7 @@
     layout?: 'horizontal' | 'vertical';
     lazy?: boolean;
     onResize?: ((sizes: number[]) => void) | undefined;
+    onResizeEnd?: ((sizes: number[]) => void) | undefined;
     children?: Snippet;
     class?: string;
   }
@@ -16,10 +18,12 @@
     layout = 'horizontal',
     lazy = false,
     onResize,
+    onResizeEnd,
     children,
     class: className = '',
   }: Props = $props();
 
+  const config = useComponentConfig();
   let containerEl = $state<HTMLDivElement | undefined>();
   let registrations = $state<SplitterPanelRegistration[]>([]);
   let sizes = $state<number[]>([]);
@@ -28,13 +32,34 @@
 
   function rebalance(nextRegs: SplitterPanelRegistration[]): number[] {
     if (nextRegs.length === 0) return [];
-    const specified = nextRegs.map((p) => p.defaultSize);
+    const specified = nextRegs.map((p) => p.size ?? p.defaultSize);
     const fixedSum = specified.reduce<number>((sum, s) => sum + (typeof s === 'number' ? s : 0), 0);
     const unspecifiedCount = specified.filter((s) => typeof s !== 'number').length;
     const share = unspecifiedCount > 0 ? Math.max(5, (100 - fixedSum) / unspecifiedCount) : 0;
     const raw = specified.map((s) => (typeof s === 'number' ? s : share));
     const total = raw.reduce((a, b) => a + b, 0) || 100;
     return raw.map((v) => Number(((v / total) * 100).toFixed(2)));
+  }
+
+  function getPanelIndex(id: string): number {
+    return registrations.findIndex((p) => p.id === id);
+  }
+
+  function isGutterResizable(gutterIndex: number): boolean {
+    const left = registrations[gutterIndex];
+    const right = registrations[gutterIndex + 1];
+    return Boolean(left?.resizable !== false && right?.resizable !== false);
+  }
+
+  function setPanelSize(id: string, nextSize: number): void {
+    const idx = getPanelIndex(id);
+    if (idx === -1 || !Number.isFinite(nextSize)) return;
+    if (idx + 1 < registrations.length) {
+      clampPair(idx, nextSize);
+    } else if (idx > 0) {
+      const pairTotal = (sizes[idx - 1] ?? 50) + (sizes[idx] ?? 50);
+      clampPair(idx - 1, Math.max(0, pairTotal - nextSize));
+    }
   }
 
   function registerPanel(panel: SplitterPanelRegistration): number {
@@ -78,8 +103,10 @@
   }
 
   function stepResize(gutterIndex: number, deltaPercent: number): void {
+    if (!isGutterResizable(gutterIndex)) return;
     const curLeft = sizes[gutterIndex] ?? 50;
     clampPair(gutterIndex, curLeft + deltaPercent);
+    onResizeEnd?.(sizes);
   }
 
   function toggleCollapse(panelIndex: number, neighborIndex?: number): void {
@@ -113,15 +140,16 @@
   }
 
   function startDrag(gutterIndex: number, event: PointerEvent): void {
-    if (!containerEl) return;
+    if (!containerEl || !isGutterResizable(gutterIndex)) return;
     const startPos = layout === 'horizontal' ? event.clientX : event.clientY;
     const totalSize = layout === 'horizontal' ? containerEl.clientWidth : containerEl.clientHeight;
     if (!totalSize) return;
     const startLeft = sizes[gutterIndex] ?? 50;
+    const rtlSign = layout === 'horizontal' && isRtlDirection(containerEl, config.direction) ? -1 : 1;
 
     function onMove(moveEvent: PointerEvent): void {
       const pos = layout === 'horizontal' ? moveEvent.clientX : moveEvent.clientY;
-      const deltaPercent = ((pos - startPos) / totalSize) * 100;
+      const deltaPercent = (((pos - startPos) * rtlSign) / totalSize) * 100;
       const nextLeft = startLeft + deltaPercent;
       if (lazy) {
         const pair = computeClampedPair(gutterIndex, nextLeft);
@@ -143,6 +171,7 @@
       } else {
         lazyPreview = null;
       }
+      onResizeEnd?.(sizes);
     }
 
     window.addEventListener('pointermove', onMove);
@@ -160,9 +189,12 @@
     get lazy() { return lazy; },
     registerPanel,
     unregisterPanel,
+    getPanelIndex,
     getPanelSizePercent: (idx: number) => sizes[idx] ?? 50,
+    setPanelSize,
     isPanelCollapsed: (idx: number) => (sizes[idx] ?? 50) <= 0.1,
     isPanelCollapsible: (idx: number) => Boolean(registrations[idx]?.collapsible),
+    isGutterResizable,
     panelCount: () => registrations.length,
     startDrag,
     stepResize,
@@ -200,9 +232,9 @@
       aria-hidden="true"
       class={cn(
         'pointer-events-none absolute z-20 bg-primary/70',
-        layout === 'horizontal' ? 'inset-y-0 w-1 -translate-x-1/2' : 'inset-x-0 h-1 -translate-y-1/2',
+        layout === 'horizontal' ? 'inset-y-0 w-1 -translate-x-1/2 rtl:translate-x-1/2' : 'inset-x-0 h-1 -translate-y-1/2',
       )}
-      style={layout === 'horizontal' ? `left: ${previewOffsetPercent}%;` : `top: ${previewOffsetPercent}%;`}
+      style={layout === 'horizontal' ? `inset-inline-start: ${previewOffsetPercent}%;` : `top: ${previewOffsetPercent}%;`}
     ></div>
   {/if}
 </div>

@@ -2,15 +2,23 @@
  * `svadmin swizzle` — eject official UI components into user space for deep customization.
  *
  * Implements the Vibe Coding 4-Tier Escape Hatch Ladder (Level 4: source customization).
- * Supports single-file wrapper swizzling, multi-file `--eject` (copying component `.svelte`
- * plus co-located `.ts` helper/type modules), Pro components, and standard page templates.
- * Dry-run by default, applies with `--write`.
+ * Supports single-file wrapper swizzling with Svelte 5 `bind:` prop forwarding,
+ * multi-file `--eject` (copying component `.svelte` plus co-located `.ts` helper/type modules),
+ * Pro components, and standard page templates. Dry-run by default, applies with `--write`.
  */
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pc from 'picocolors';
+import {
+  extractBindablePropsFromSource,
+  SWIZZLE_CATALOG,
+  type SwizzleCatalogEntry,
+  type SwizzleCategory,
+} from './swizzle-catalog';
+
+export { SWIZZLE_CATALOG, type SwizzleCatalogEntry, type SwizzleCategory };
 
 export interface SwizzleCommandOptions {
   component?: string;
@@ -20,249 +28,6 @@ export interface SwizzleCommandOptions {
   targetDir?: string;
   write?: boolean;
 }
-
-export type SwizzleCategory = 'core' | 'pro' | 'template';
-
-export interface SwizzleCatalogEntry {
-  name: string;
-  category: SwizzleCategory;
-  description: string;
-  sourceFile: string;
-  importPackage?: '@svadmin/ui' | '@svadmin/ui/pro';
-}
-
-export const SWIZZLE_CATALOG: SwizzleCatalogEntry[] = [
-  // Core CRUD & shell components
-  {
-    name: 'AutoTable',
-    category: 'core',
-    description: 'Declarative data table with sorting, filtering, selection, and pagination',
-    sourceFile: 'AutoTable.svelte',
-  },
-  {
-    name: 'AutoForm',
-    category: 'core',
-    description: 'Schema-driven form with validation, dirty tracking, and responsive layout',
-    sourceFile: 'AutoForm.svelte',
-  },
-  {
-    name: 'ModalForm',
-    category: 'core',
-    description: 'Dialog-based modal form with submit and cancel lifecycle',
-    sourceFile: 'ModalForm.svelte',
-  },
-  {
-    name: 'DrawerForm',
-    category: 'core',
-    description: 'Slide-over drawer form for detail editing without page leaves',
-    sourceFile: 'DrawerForm.svelte',
-  },
-  {
-    name: 'Sidebar',
-    category: 'core',
-    description: 'Application navigation sidebar with collapsible menu tree and badge indicators',
-    sourceFile: 'Sidebar.svelte',
-  },
-  {
-    name: 'RecordDetailDrawer',
-    category: 'core',
-    description: 'High-density record preview and detail drawer',
-    sourceFile: 'RecordDetailDrawer.svelte',
-  },
-
-  // Pro components
-  {
-    name: 'BetaSchemaForm',
-    category: 'pro',
-    description: 'JSON-driven Pro schema form supporting step, query, modal, and drawer layouts',
-    sourceFile: 'BetaSchemaForm.svelte',
-    importPackage: '@svadmin/ui/pro',
-  },
-  {
-    name: 'QueryFilter',
-    category: 'pro',
-    description: 'Collapsible multi-column table filter bar with reset and expand controls',
-    sourceFile: 'QueryFilter.svelte',
-  },
-  {
-    name: 'LightFilter',
-    category: 'pro',
-    description: 'Compact inline popover filter bar for high-density toolbars',
-    sourceFile: 'LightFilter.svelte',
-  },
-  {
-    name: 'ProDescriptions',
-    category: 'pro',
-    description: 'Structured key-value detail grid with valueType formatting and copy actions',
-    sourceFile: 'ProDescriptions.svelte',
-  },
-  {
-    name: 'ProCard',
-    category: 'pro',
-    description: 'Composable dashboard card with tabs, split panes, and collapsible header',
-    sourceFile: 'ProCard.svelte',
-  },
-  {
-    name: 'ProField',
-    category: 'pro',
-    description: 'Unified read/edit field primitive driven by valueType',
-    sourceFile: 'ProField.svelte',
-    importPackage: '@svadmin/ui/pro',
-  },
-  {
-    name: 'LoginFormPage',
-    category: 'pro',
-    description: 'Split-screen Pro login page with activity showcase and brand chrome',
-    sourceFile: 'LoginFormPage.svelte',
-    importPackage: '@svadmin/ui/pro',
-  },
-  {
-    name: 'ThemeSettingsDrawer',
-    category: 'pro',
-    description: 'Interactive layout, density, preset, and color-scheme settings drawer',
-    sourceFile: 'ThemeSettingsDrawer.svelte',
-  },
-
-  // Standard page templates
-  {
-    name: 'WorkplaceTemplate',
-    category: 'template',
-    description: 'Executive workplace dashboard page template with metrics and activity slots',
-    sourceFile: 'templates/WorkplaceTemplate.svelte',
-  },
-  {
-    name: 'MonitorTemplate',
-    category: 'template',
-    description: 'Real-time operations monitor page template for telemetry gauges and charts',
-    sourceFile: 'templates/MonitorTemplate.svelte',
-  },
-  {
-    name: 'AnalysisTemplate',
-    category: 'template',
-    description: 'KPI strip and analytical charts page template',
-    sourceFile: 'templates/AnalysisTemplate.svelte',
-  },
-  {
-    name: 'MultiDimensionAnalysisTemplate',
-    category: 'template',
-    description: 'Multi-dimensional analytical breakdown page template',
-    sourceFile: 'templates/MultiDimensionAnalysisTemplate.svelte',
-  },
-  {
-    name: 'SearchTableTemplate',
-    category: 'template',
-    description: 'Standard search-filter + data-table operational page template',
-    sourceFile: 'templates/SearchTableTemplate.svelte',
-  },
-  {
-    name: 'SearchListTemplate',
-    category: 'template',
-    description: 'Searchable list and catalog page template',
-    sourceFile: 'templates/SearchListTemplate.svelte',
-  },
-  {
-    name: 'BasicFormTemplate',
-    category: 'template',
-    description: 'Single-column focused form page template',
-    sourceFile: 'templates/BasicFormTemplate.svelte',
-  },
-  {
-    name: 'GroupFormTemplate',
-    category: 'template',
-    description: 'Grouped multi-section form page template with contextual summary',
-    sourceFile: 'templates/GroupFormTemplate.svelte',
-  },
-  {
-    name: 'AdvancedFormTemplate',
-    category: 'template',
-    description: 'Wide enterprise form template with sticky FooterToolbar',
-    sourceFile: 'templates/AdvancedFormTemplate.svelte',
-  },
-  {
-    name: 'StepFormTemplate',
-    category: 'template',
-    description: 'Multi-step wizard form page template',
-    sourceFile: 'templates/StepFormTemplate.svelte',
-  },
-  {
-    name: 'BasicDetailTemplate',
-    category: 'template',
-    description: 'Structured read-only detail page template',
-    sourceFile: 'templates/BasicDetailTemplate.svelte',
-  },
-  {
-    name: 'AdvancedDetailTemplate',
-    category: 'template',
-    description: 'Multi-panel enterprise detail page template',
-    sourceFile: 'templates/AdvancedDetailTemplate.svelte',
-  },
-  {
-    name: 'BasicListTemplate',
-    category: 'template',
-    description: 'Clean administrative list page template',
-    sourceFile: 'templates/BasicListTemplate.svelte',
-  },
-  {
-    name: 'CardListTemplate',
-    category: 'template',
-    description: 'Multi-column card catalog page template',
-    sourceFile: 'templates/CardListTemplate.svelte',
-  },
-  {
-    name: 'AccountCenterTemplate',
-    category: 'template',
-    description: 'Account center overview page template with profile and tabs',
-    sourceFile: 'templates/AccountCenterTemplate.svelte',
-  },
-  {
-    name: 'UserInfoTemplate',
-    category: 'template',
-    description: 'User profile overview page template',
-    sourceFile: 'templates/UserInfoTemplate.svelte',
-  },
-  {
-    name: 'UserSettingsTemplate',
-    category: 'template',
-    description: 'Tabbed personal account and security settings page template',
-    sourceFile: 'templates/UserSettingsTemplate.svelte',
-  },
-  {
-    name: 'ProfileTemplate',
-    category: 'template',
-    description: 'Standard profile page template',
-    sourceFile: 'templates/ProfileTemplate.svelte',
-  },
-  {
-    name: 'BasicProfileTemplate',
-    category: 'template',
-    description: 'Basic profile page template',
-    sourceFile: 'templates/BasicProfileTemplate.svelte',
-  },
-  {
-    name: 'AdvancedProfileTemplate',
-    category: 'template',
-    description: 'Advanced profile page template with timeline and tabs',
-    sourceFile: 'templates/AdvancedProfileTemplate.svelte',
-  },
-  {
-    name: 'LoginTemplate',
-    category: 'template',
-    description: 'Standard login page template',
-    sourceFile: 'templates/LoginTemplate.svelte',
-  },
-  {
-    name: 'ResultTemplate',
-    category: 'template',
-    description: 'Success / info / warning outcome page template',
-    sourceFile: 'templates/ResultTemplate.svelte',
-  },
-  {
-    name: 'ExceptionTemplate',
-    category: 'template',
-    description: 'Standard 403 / 404 / 500 exception page template',
-    sourceFile: 'templates/ExceptionTemplate.svelte',
-  },
-];
 
 export interface SwizzleFilePlan {
   targetFilePath: string;
@@ -282,6 +47,41 @@ export interface SwizzlePlan {
   sourceFilePath?: string;
   files: SwizzleFilePlan[];
 }
+
+/** Map internal `packages/ui/src/*` module keys (outside `components/`) to valid public `@svadmin/ui` exports. */
+const PUBLIC_UI_MODULE_EXPORTS: Readonly<Record<string, string>> = {
+  index: '@svadmin/ui',
+  'pro/index': '@svadmin/ui/pro',
+  pro: '@svadmin/ui/pro',
+  'primitives/index': '@svadmin/ui/primitives',
+  primitives: '@svadmin/ui/primitives',
+  'rendering/index': '@svadmin/ui/rendering',
+  rendering: '@svadmin/ui/rendering',
+  'media/index': '@svadmin/ui/media',
+  media: '@svadmin/ui/media',
+  'rich-content/index': '@svadmin/ui/rich-content',
+  'rich-content': '@svadmin/ui/rich-content',
+  'design-contract': '@svadmin/ui/design-contract',
+  recipes: '@svadmin/ui/recipes',
+  'component-registry.svelte': '@svadmin/ui/component-registry',
+  'component-registry': '@svadmin/ui/component-registry',
+  'editor-config.svelte': '@svadmin/ui/editor-config',
+  'editor-config': '@svadmin/ui/editor-config',
+  utils: '@svadmin/ui/primitives',
+  icons: '@svadmin/ui',
+  'notifications.svelte': '@svadmin/ui',
+  'confirm-dialog.svelte': '@svadmin/ui',
+  'ui-preferences.svelte': '@svadmin/ui',
+  'admin-feedback.svelte': '@svadmin/ui',
+  'devtools-bridge': '@svadmin/ui',
+  'breakpoint.svelte': '@svadmin/ui',
+  'theme-token-export': '@svadmin/ui',
+  'reference-data': '@svadmin/ui',
+  'r3-exports': '@svadmin/ui',
+  'r4-exports': '@svadmin/ui',
+  'wave29-exports': '@svadmin/ui',
+  'core-governance': '@svadmin/ui',
+};
 
 function collectUiRootDirs(projectDir?: string): Array<{ kind: 'dist' | 'src'; dir: string }> {
   const roots: Array<{ kind: 'dist' | 'src'; dir: string }> = [];
@@ -337,7 +137,7 @@ export function resolveUiComponentsDirs(projectDir?: string): string[] {
 /** 按文件名在 `@svadmin/ui/dist/components/` 及子目录中定位组件源文件。 */
 export function resolveUiComponentSource(sourceFile: string, projectDir?: string): string | null {
   const dirs = resolveUiComponentsDirs(projectDir);
-  const subDirs = ['', 'fields', 'content', 'pro', 'templates'];
+  const subDirs = ['', 'fields', 'content', 'pro', 'pro-form', 'templates'];
   for (const dir of dirs) {
     if (sourceFile.includes('/')) {
       const direct = path.join(dir, sourceFile);
@@ -353,75 +153,134 @@ export function resolveUiComponentSource(sourceFile: string, projectDir?: string
   return null;
 }
 
-function findRootForFile(filePath: string, roots: Array<{ kind: 'dist' | 'src'; dir: string }>): { kind: 'dist' | 'src'; dir: string } | undefined {
+function findRootForFile(
+  filePath: string,
+  roots: Array<{ kind: 'dist' | 'src'; dir: string }>,
+): { kind: 'dist' | 'src'; dir: string } | undefined {
   const resolved = path.resolve(filePath);
   return roots.find((r) => resolved.startsWith(r.dir + path.sep) || resolved === r.dir);
+}
+
+function findParentRootForFile(
+  filePath: string,
+  roots: Array<{ kind: 'dist' | 'src'; dir: string }>,
+): { kind: 'dist' | 'src'; dir: string } | undefined {
+  const resolved = path.resolve(filePath);
+  return roots.find((r) => {
+    const pkgRoot = path.dirname(r.dir);
+    return resolved.startsWith(pkgRoot + path.sep) || resolved === pkgRoot;
+  });
 }
 
 function resolveCompanionSource(
   specifier: string,
   fromSourceFile: string,
   roots: Array<{ kind: 'dist' | 'src'; dir: string }>,
+  isEntryFile: boolean,
 ): { sourceFilePath: string; targetRelPath: string; kind: 'component' | 'helper' } | null {
-  if (!specifier.startsWith('./') || specifier.startsWith('./ui/')) return null;
-
-  const fromRoot = findRootForFile(fromSourceFile, roots);
+  const fromRoot = findRootForFile(fromSourceFile, roots) ?? findParentRootForFile(fromSourceFile, roots);
   const fromDir = path.dirname(fromSourceFile);
-  const baseTargetDir = fromRoot ? path.relative(fromRoot.dir, fromDir) : '';
 
-  const isSvelte = specifier.endsWith('.svelte');
-  if (isSvelte) {
-    // Only co-locate template shell dependency for templates; other sibling Svelte components stay on @svadmin/ui.
-    if (path.basename(specifier) !== 'TemplatePageShell.svelte') return null;
-    const candidate = path.resolve(fromDir, specifier);
-    if (!fs.existsSync(candidate)) return null;
-    return {
-      sourceFilePath: candidate,
-      targetRelPath: path.basename(candidate),
-      kind: 'component',
-    };
+  if (specifier.startsWith('./') && !specifier.startsWith('./ui/')) {
+    const isSvelte = specifier.endsWith('.svelte');
+    if (isSvelte) {
+      if (path.basename(specifier) !== 'TemplatePageShell.svelte') return null;
+      const candidate = path.resolve(fromDir, specifier);
+      if (!fs.existsSync(candidate)) return null;
+      return {
+        sourceFilePath: candidate,
+        targetRelPath: path.basename(candidate),
+        kind: 'component',
+      };
+    }
+
+    const stripped = specifier.replace(/^\.\//, '').replace(/\.(?:js|ts|mts)$/, '');
+    if (!stripped || stripped.endsWith('.test') || stripped.endsWith('.test.svelte')) return null;
+
+    const baseTargetDir = fromRoot ? path.relative(fromRoot.dir, fromDir) : '';
+    const candidateSubPaths = [`${stripped}.ts`, `${stripped}.svelte.ts`, `${stripped}.js`];
+    const orderedRoots = [
+      ...roots.filter((r) => r.kind === 'src'),
+      ...roots.filter((r) => r.kind === 'dist'),
+    ];
+
+    for (const root of orderedRoots) {
+      const dirInRoot = baseTargetDir && !baseTargetDir.startsWith('..')
+        ? path.join(root.dir, baseTargetDir)
+        : root.dir;
+      for (const sub of candidateSubPaths) {
+        const candidate = path.resolve(dirInRoot, sub);
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+          return {
+            sourceFilePath: candidate,
+            targetRelPath: sub.replace(/\\/g, '/'),
+            kind: 'helper',
+          };
+        }
+      }
+    }
+    return null;
   }
 
-  // Co-located .ts / .svelte.ts helper/types modules (often imported with .js extension in ESM).
-  const stripped = specifier.replace(/^\.\//, '').replace(/\.(?:js|ts|mts)$/, '');
-  if (!stripped || stripped.endsWith('.test') || stripped.endsWith('.test.svelte')) return null;
+  // Co-locate unexported internal helpers referenced via `../<helper>` above `components/`
+  // (e.g. `../router-state.svelte.js`, `../overflow-tooltip.js`, `../default-theme.js`).
+  if (specifier.startsWith('../') && fromRoot) {
+    const fromRelDir = path.posix.normalize(
+      path.relative(fromRoot.dir, fromDir).replace(/\\/g, '/'),
+    );
+    const basePosix = fromRelDir === '.' ? '' : fromRelDir;
+    const joined = path.posix.normalize(basePosix ? `${basePosix}/${specifier}` : specifier);
+    if (!joined.startsWith('../')) return null;
 
-  const candidateSubPaths = [
-    `${stripped}.ts`,
-    `${stripped}.svelte.ts`,
-    `${stripped}.js`,
-  ];
+    const pkgRel = joined.replace(/^\.\.\//, '').replace(/\.(?:js|ts|mts)$/, '');
+    if (pkgRel in PUBLIC_UI_MODULE_EXPORTS) return null;
 
-  // Prefer src/components for clean TypeScript helpers, then fall back to dist/components.
-  const orderedRoots = [
-    ...roots.filter((r) => r.kind === 'src'),
-    ...roots.filter((r) => r.kind === 'dist'),
-  ];
-
-  for (const root of orderedRoots) {
-    const dirInRoot = baseTargetDir ? path.join(root.dir, baseTargetDir) : root.dir;
-    for (const sub of candidateSubPaths) {
-      const candidate = path.resolve(dirInRoot, sub);
-      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
-        const cleanSub = sub.replace(/\\/g, '/');
-        return {
-          sourceFilePath: candidate,
-          targetRelPath: cleanSub,
-          kind: 'helper',
-        };
+    const orderedRoots = [
+      ...roots.filter((r) => r.kind === 'src'),
+      ...roots.filter((r) => r.kind === 'dist'),
+    ];
+    for (const root of orderedRoots) {
+      const uiRoot = path.dirname(root.dir);
+      for (const ext of ['.ts', '.svelte.ts', '.js']) {
+        const candidate = path.resolve(uiRoot, `${pkgRel}${ext}`);
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+          const prefix = isEntryFile ? '_helpers/' : '';
+          return {
+            sourceFilePath: candidate,
+            targetRelPath: `${prefix}${pkgRel}${ext}`,
+            kind: 'helper',
+          };
+        }
       }
     }
   }
+
   return null;
 }
 
 const RELATIVE_IMPORT_RE = /(from\s+|import\s*\(\s*)(['"])(\.[^'"]+)\2/g;
 
-function rewriteEjectedImports(
+function normalizeSubpathForPackage(joined: string, componentsRootDir: string): string {
+  if (joined.startsWith('ui/') && !/\.[a-z0-9]+$/i.test(joined)) {
+    const indexJs = path.join(componentsRootDir, joined, 'index.js');
+    const indexTs = path.join(componentsRootDir, joined, 'index.ts');
+    if (fs.existsSync(indexJs) || fs.existsSync(indexTs)) {
+      return `${joined}/index.js`;
+    }
+  }
+  return joined;
+}
+
+/**
+ * Rewrite relative imports inside an ejected `@svadmin/ui` component or helper so they
+ * point to valid `@svadmin/ui` package exports (`@svadmin/ui`, `@svadmin/ui/primitives`,
+ * `@svadmin/ui/components/...`) or co-located local paths rather than nonexistent subpaths.
+ */
+export function rewriteEjectedImports(
   rawSource: string,
   fromSourceFile: string,
   componentsRootDir: string,
-  copiedSpecifiers: ReadonlySet<string>,
+  copiedSpecifiers: ReadonlyMap<string, string> | ReadonlySet<string>,
 ): string {
   const fromRelDir = path.posix.normalize(
     path.relative(componentsRootDir, path.dirname(fromSourceFile)).replace(/\\/g, '/'),
@@ -429,25 +288,52 @@ function rewriteEjectedImports(
   const baseComponentsPosix = fromRelDir === '.' ? '' : fromRelDir;
 
   return rawSource.replace(RELATIVE_IMPORT_RE, (full, prefix: string, quoteChar: string, spec: string) => {
-    if (spec.startsWith('./ui/')) {
-      const sub = baseComponentsPosix ? `${baseComponentsPosix}/${spec.slice(2)}` : spec.slice(2);
-      return `${prefix}${quoteChar}@svadmin/ui/components/${sub}${quoteChar}`;
-    }
-    if (copiedSpecifiers.has(spec)) {
+    if (copiedSpecifiers instanceof Map) {
+      const localRel = copiedSpecifiers.get(spec);
+      if (localRel) {
+        return `${prefix}${quoteChar}${localRel}${quoteChar}`;
+      }
+    } else if (copiedSpecifiers.has(spec)) {
       return full;
     }
+
+    if (spec.startsWith('./ui/')) {
+      const sub = normalizeSubpathForPackage(
+        baseComponentsPosix ? `${baseComponentsPosix}/${spec.slice(2)}` : spec.slice(2),
+        componentsRootDir,
+      );
+      return `${prefix}${quoteChar}@svadmin/ui/components/${sub}${quoteChar}`;
+    }
+
     if (spec.startsWith('./') || spec.startsWith('../')) {
       const joined = path.posix.normalize(
         baseComponentsPosix ? `${baseComponentsPosix}/${spec}` : spec,
       );
       if (joined.startsWith('../')) {
-        const pkgSub = joined.replace(/^\.\.\//, '').replace(/\.js$/, '');
-        return `${prefix}${quoteChar}@svadmin/ui/${pkgSub}${quoteChar}`;
+        const pkgRel = joined.replace(/^\.\.\//, '');
+        const pkgKey = pkgRel.replace(/\.(?:js|ts|mts)$/, '');
+        const mappedExport = PUBLIC_UI_MODULE_EXPORTS[pkgKey];
+        if (mappedExport) {
+          return `${prefix}${quoteChar}${mappedExport}${quoteChar}`;
+        }
+        // Fallback: if another `../` prefix climbed out of nested components, strip extra `../` safely.
+        const cleanSub = pkgKey.replace(/^\.\.\//, '');
+        return `${prefix}${quoteChar}${PUBLIC_UI_MODULE_EXPORTS[cleanSub] ?? '@svadmin/ui'}${quoteChar}`;
       }
-      return `${prefix}${quoteChar}@svadmin/ui/components/${joined}${quoteChar}`;
+      const normalizedSub = normalizeSubpathForPackage(joined, componentsRootDir);
+      return `${prefix}${quoteChar}@svadmin/ui/components/${normalizedSub}${quoteChar}`;
     }
+
     return full;
   });
+}
+
+function toPosixRelativeImport(fromFile: string, toFile: string): string {
+  let rel = path.relative(path.dirname(fromFile), toFile).replace(/\\/g, '/');
+  if (!rel.startsWith('.')) {
+    rel = `./${rel}`;
+  }
+  return rel.replace(/\.ts$/, '');
 }
 
 function collectEjectedFiles(
@@ -464,10 +350,11 @@ function collectEjectedFiles(
     sourceFilePath: string;
     targetFilePath: string;
     kind: 'component' | 'helper';
+    isEntry: boolean;
   }
 
   const queue: QueueItem[] = [
-    { sourceFilePath: entrySourceFile, targetFilePath: entryTargetFilePath, kind: 'component' },
+    { sourceFilePath: entrySourceFile, targetFilePath: entryTargetFilePath, kind: 'component', isEntry: true },
   ];
 
   while (queue.length > 0) {
@@ -478,27 +365,32 @@ function collectEjectedFiles(
     visitedSources.add(resolvedSrc);
 
     const raw = fs.readFileSync(resolvedSrc, 'utf8');
-    const copiedSpecifiers = new Set<string>();
+    const copiedSpecifiers = new Map<string, string>();
+    const helpersRootDir = path.join(targetBaseDir, '_helpers');
 
-    // Discover relative ./ helper/template dependencies for this file.
     const matches = raw.matchAll(RELATIVE_IMPORT_RE);
     for (const match of matches) {
       const spec = match[3];
       if (!spec) continue;
-      const companion = resolveCompanionSource(spec, resolvedSrc, roots);
+      const companion = resolveCompanionSource(spec, resolvedSrc, roots, current.isEntry);
       if (!companion) continue;
-      copiedSpecifiers.add(spec);
-      const companionTarget = path.join(path.dirname(current.targetFilePath), companion.targetRelPath);
+      const companionTarget = companion.targetRelPath.startsWith('_helpers/')
+        ? path.join(targetBaseDir, companion.targetRelPath)
+        : current.isEntry
+          ? path.join(path.dirname(current.targetFilePath), companion.targetRelPath)
+          : path.join(helpersRootDir, path.basename(companion.targetRelPath));
+      copiedSpecifiers.set(spec, toPosixRelativeImport(current.targetFilePath, companionTarget));
       if (!visitedSources.has(path.resolve(companion.sourceFilePath))) {
         queue.push({
           sourceFilePath: companion.sourceFilePath,
           targetFilePath: companionTarget,
           kind: companion.kind,
+          isEntry: false,
         });
       }
     }
 
-    const root = findRootForFile(resolvedSrc, roots);
+    const root = findRootForFile(resolvedSrc, roots) ?? findParentRootForFile(resolvedSrc, roots);
     const rootDir = root?.dir ?? path.dirname(resolvedSrc);
     const rewritten = rewriteEjectedImports(raw, resolvedSrc, rootDir, copiedSpecifiers);
 
@@ -512,8 +404,84 @@ function collectEjectedFiles(
     });
   }
 
-  // Ensure helper subpaths never escape targetBaseDir
   return plans.filter((p) => path.resolve(p.targetFilePath).startsWith(path.resolve(targetBaseDir)));
+}
+
+function resolveWrapperBindableProps(
+  entry: SwizzleCatalogEntry,
+  projectDir: string,
+): string[] {
+  const fromCatalog = entry.bindableProps ?? [];
+  const sourcePath = resolveUiComponentSource(entry.sourceFile, projectDir);
+  if (!sourcePath) return [...fromCatalog];
+  try {
+    const raw = fs.readFileSync(sourcePath, 'utf8');
+    const detected = extractBindablePropsFromSource(raw);
+    const merged = new Set([...fromCatalog, ...detected]);
+    return [...merged];
+  } catch {
+    return [...fromCatalog];
+  }
+}
+
+function buildSwizzleWrapperContent(
+  entry: SwizzleCatalogEntry,
+  importPkg: '@svadmin/ui' | '@svadmin/ui/pro',
+  bindableProps: readonly string[],
+): string {
+  const baseName = `Base${entry.name}`;
+  const slug = entry.name.toLowerCase();
+
+  if (bindableProps.length === 0) {
+    return `<script lang="ts">
+  // Swizzled from ${importPkg}: ${entry.name}
+  // Customize slots, classes, or wrapper state to match your design tokens.
+  import type { ComponentProps } from 'svelte';
+  import { ${entry.name} as ${baseName} } from '${importPkg}';
+
+  type Props = ComponentProps<typeof ${baseName}>;
+  let props: Props = $props();
+</script>
+
+<div class="svadmin-swizzled svadmin-swizzled--${slug}" data-swizzled-component="${entry.name}">
+  <${baseName} {...props} />
+</div>
+`;
+  }
+
+  const destructuredBindings = bindableProps.map((prop) => `    ${prop} = $bindable(),`).join('\n');
+  const forwardedBindings = bindableProps.map((prop) => `bind:${prop}`).join(' ');
+
+  return `<script lang="ts">
+  // Swizzled from ${importPkg}: ${entry.name}
+  // Customize slots, classes, or wrapper state to match your design tokens.
+  import type { ComponentProps } from 'svelte';
+  import { ${entry.name} as ${baseName} } from '${importPkg}';
+
+  type Props = ComponentProps<typeof ${baseName}>;
+  let {
+${destructuredBindings}
+    ...restProps
+  }: Props = $props();
+</script>
+
+<div class="svadmin-swizzled svadmin-swizzled--${slug}" data-swizzled-component="${entry.name}">
+  <${baseName} ${forwardedBindings} {...restProps} />
+</div>
+`;
+}
+
+/** Eject a raw `@svadmin/ui` component file by name (used by legacy `svadmin eject` command). */
+export function ejectUiComponentFiles(
+  componentFileName: string,
+  projectDir: string,
+  targetDir = 'src/components/svadmin',
+): SwizzleFilePlan[] {
+  const candidateSource = resolveUiComponentSource(componentFileName, projectDir);
+  if (!candidateSource) return [];
+  const roots = collectUiRootDirs(projectDir);
+  const targetFilePath = path.join(projectDir, targetDir, path.basename(componentFileName));
+  return collectEjectedFiles(candidateSource, targetFilePath, projectDir, roots);
 }
 
 export function planSwizzle(options: SwizzleCommandOptions): SwizzlePlan {
@@ -537,18 +505,8 @@ export function planSwizzle(options: SwizzleCommandOptions): SwizzlePlan {
   const targetFilePath = path.join(projectDir, targetSubDir, targetFileName);
   const relativePath = path.relative(projectDir, targetFilePath);
   const importPkg = catalogEntry.importPackage ?? '@svadmin/ui';
-
-  const wrapperContent = `<script lang="ts">
-  // Swizzled from ${importPkg}: ${catalogEntry.name}
-  // Customize slots, classes, or wrapper state to match your design tokens.
-  import { ${catalogEntry.name} as Base${catalogEntry.name} } from '${importPkg}';
-  let props = $props();
-</script>
-
-<div class="svadmin-swizzled svadmin-swizzled--${catalogEntry.name.toLowerCase()}" data-swizzled-component="${catalogEntry.name}">
-  <Base${catalogEntry.name} {...props} />
-</div>
-`;
+  const bindableProps = resolveWrapperBindableProps(catalogEntry, projectDir);
+  const wrapperContent = buildSwizzleWrapperContent(catalogEntry, importPkg, bindableProps);
 
   if (options.eject) {
     const candidateSource = resolveUiComponentSource(catalogEntry.sourceFile, projectDir);

@@ -8,12 +8,12 @@
     type SchemaFormLayoutGroup,
     type SchemaFormSchema,
   } from '@svadmin/core/schema-form';
+  import SchemaFormLayoutShell from './SchemaFormLayoutShell.svelte';
   import { tick, onDestroy, untrack, type Snippet } from 'svelte';
   import { definedOptions } from '@svadmin/core/options';
   import { useTranslation } from '@svadmin/core/i18n';
   import { componentText } from './component-messages.js';
   import { Button } from './ui/button/index.js';
-  import { Loader2, Plus, Trash2 } from '@lucide/svelte';
   import { cn } from '../utils.js';
   import {
     initializeSchemaForm, schemaFormArrayItem,
@@ -21,93 +21,57 @@
   } from './json-schema-form-state.js';
   import {
     readRecursiveSchemaForm, schemaFormPointer,
-    selectRecursiveOneOfBranch, switchRecursiveOneOfBranch,
     type RecursiveSchemaFormNode,
   } from './enterprise/recursive-schema-form.js';
-  import { resolveSchemaFormReferences, type SchemaFormReferenceDocuments } from './enterprise/schema-form-references.js';
+  import { resolveSchemaFormReferences } from './enterprise/schema-form-references.js';
   import { parseSchemaNumber, type SchemaFormIssue } from './enterprise/json-schema-form.js';
-  import SchemaFormLayoutShell from './SchemaFormLayoutShell.svelte';
-  import JsonSchemaValueTypeField from './JsonSchemaValueTypeField.svelte';
+  import { buildFreshSchemaValues, choices, collectStepFieldKeys, discriminatorLocked, getSchemaLayoutGroups, mapSchemaRuleErrors, mergeDefaults, mergeLightFilterPatch, nodeType, normalizeFieldValueForSchema, normalizeSchemaPathSegments, pathReadonly, readSchemaPath, RICH_BETA_VALUE_TYPES, shiftArrayIssues, validateSchemaSubmission, type JsonSchema } from './json-schema-form-helpers.js';
+  import { buildBetaFieldDefinition, collectBetaDependencyFilter, columnsToJsonSchema, getBetaSchemaMeta, hasDependencyValuesChanged, pickDependencyValues, resolveBetaFieldMeta, schemaPropertiesToLightFilterItems, seedBetaColumnDefaults } from './beta-schema-columns.js';
+  import FieldRenderer from './FieldRenderer.svelte';
+  import SchemaFormListBlock from './pro-form/SchemaFormListBlock.svelte';
+  import SchemaFormSetBlock from './pro-form/SchemaFormSetBlock.svelte';
+  import SchemaFormOneOfBlock from './pro-form/SchemaFormOneOfBlock.svelte';
+  import SchemaFormPrimitiveField from './pro-form/SchemaFormPrimitiveField.svelte';
+  import SchemaFormArrayBlock from './pro-form/SchemaFormArrayBlock.svelte';
+  import SchemaFormFooter from './pro-form/SchemaFormFooter.svelte';
+  import SchemaFormGroupSection from './pro-form/SchemaFormGroupSection.svelte';
+  import SchemaFormQueryItems from './pro-form/SchemaFormQueryItems.svelte';
+  import SchemaStepsBar from './pro-form/SchemaStepsBar.svelte';
   import {
-    columnsToJsonSchema,
-    getBetaSchemaMeta,
-    schemaColumnsClass as columnsClass,
-    schemaEnumIndex as enumIndex,
-    schemaEnumValue as enumValue,
-    schemaPropertiesToLightFilterItems,
-    schemaSpanClass as spanClass,
-    schemaEnumToken,
-    type BetaSchemaColumn,
-    type BetaSchemaStepConfig,
-  } from './beta-schema-columns.js';
+    provideProFormContext,
+    type ProFormInstance,
+  } from './pro-form/pro-form-context.svelte.js';
   import {
-    buildFreshSchemaValues,
-    choices,
-    discriminatorLocked,
-    getSchemaLayoutGroups,
-    mergeDefaults,
-    mergeLightFilterPatch,
-    nodeType,
-    oneOfOptionIndex,
-    pathReadonly,
-    recordValue,
-    shiftArrayIssues,
-    validateSchemaSubmission,
-    type JsonSchema,
-  } from './json-schema-form-helpers.js';
-  import { gridColStyle, gridRowStyle, type ProFormColProps, type ProFormRowProps } from './auto-form-pro-utils.js';
-  import { formLayoutStyle, scrollFieldIntoView, type SchemaFormLayoutType } from './auto-form-values.js';
-
-  interface Props {
-    schema?: JsonSchema | undefined;
-    columns?: readonly BetaSchemaColumn[] | readonly (readonly BetaSchemaColumn[])[] | undefined;
-    steps?: readonly BetaSchemaStepConfig[] | undefined;
-    value?: Record<string, unknown>;
-    onsubmit?: ((data: Record<string, unknown>) => void | Promise<void>) | undefined;
-    onValuesChange?: ((changed: Record<string, unknown>, allValues: Record<string, unknown>) => void) | undefined;
-    submitText?: string;
-    disabled?: boolean;
-    readonly?: boolean;
-    /** 只决定此实例文案；不修改全局语言。 */
-    locale?: string;
-    onerror?: (error: unknown) => void;
-    onvalidationerror?: (issues: SchemaFormIssue[]) => void;
-    /** Schema 配置本身不可用时调用；与值校验 onvalidationerror 分离。 */
-    onschemaerror?: (issues: SchemaFormIssue[]) => void;
-    /** 宿主已取得的普通 Schema 文档；键必须与 `$ref` 的 URI 精确匹配。 */
-    referenceDocuments?: SchemaFormReferenceDocuments;
-    /** Use a unique stable prefix when several schema forms share a page. */
-    idPrefix?: string;
-    layout?: 'vertical' | 'horizontal' | 'inline';
-    layoutType?: SchemaFormLayoutType;
-    open?: boolean;
-    title?: string;
-    triggerText?: string;
-    trigger?: Snippet<[{ open: () => void }]>;
-    onopenchange?: (open: boolean) => void;
-    labelWidth?: number | string;
-    labelAlign?: 'left' | 'right';
-    scrollToFirstError?: boolean;
-    grid?: boolean;
-    rowProps?: ProFormRowProps | undefined;
-    colProps?: ProFormColProps | undefined;
-    cols?: 1 | 2 | 3 | 4;
-    defaultCollapsed?: boolean;
-    collapsed?: boolean | undefined;
-    defaultColsNumber?: number | undefined;
-    optionRender?: false | Snippet | undefined;
-    shouldUpdate?: boolean | ((newValues: Record<string, unknown>, oldValues: Record<string, unknown>) => boolean);
-    class?: string;
-  }
+    clearSchemaUrlParams,
+    createSchemaFormInstance,
+    readSchemaUrlOverrides,
+    resolveSchemaDependencyNodeNames,
+    writeSchemaUrlParam,
+    type JsonSchemaFormProps,
+  } from './pro-form/schema-form-runtime-helpers.js';
+  import { omitNilValues } from './auto-form-pro-utils.js';
+  import { formLayoutStyle, scrollFieldIntoView } from './auto-form-values.js';
 
   let {
     schema: schemaProp,
     columns,
     steps,
+    current = $bindable<number | undefined>(undefined),
+    onStepChange,
+    stepsRender,
     value = $bindable({}),
     onsubmit,
+    params: formParams,
+    request: formRequest,
+    onRequestError,
+    formRef,
+    omitNil = false,
+    syncToUrl = false,
+    syncToUrlAsImportant = false,
     onValuesChange,
+    onReset,
     submitText = 'Submit Form',
+    submitter,
     disabled = false,
     readonly = false,
     locale,
@@ -136,14 +100,15 @@
     optionRender,
     shouldUpdate = true,
     class: className = '',
-  }: Props = $props();
+  }: JsonSchemaFormProps = $props();
 
   const i18n = useTranslation();
   const instanceId = $props.id();
   const prefix = $derived(idPrefix ?? `json-form-${instanceId}`);
   const formId = $derived(`${prefix}-form`);
 
-  let dependencySnapshot = $state<Record<string, unknown>>(untrack(() => ({ ...value })));
+  let dependencySnapshot = $state<Record<string, unknown>>(untrack(() => seedBetaColumnDefaults(columns, value)));
+  const dependencyFilter = $derived(collectBetaDependencyFilter(columns, dependencySnapshot));
   let lastObservedSig = untrack(() => JSON.stringify(value));
   $effect.pre(() => {
     const sig = JSON.stringify(value);
@@ -152,6 +117,15 @@
     lastObservedSig = sig;
     if (shouldUpdate === false) return;
     if (typeof shouldUpdate === 'function' && !shouldUpdate({ ...value }, prev)) return;
+    if (
+      columns
+      && columns.length > 0
+      && !dependencyFilter.watchAll
+      && dependencyFilter.names.length > 0
+      && !hasDependencyValuesChanged(value, prev, dependencyFilter.names)
+    ) {
+      return;
+    }
     dependencySnapshot = { ...value };
   });
 
@@ -170,7 +144,29 @@
     invalid: componentText(i18n, activeLocale, 'schemaForm.invalidInput'),
   });
   let isSubmitting = $state(false);
-  let activeStepIndex = $state(0);
+  let requestLoading = $state(false);
+  let activeStepIndex = $state(untrack(() => current ?? 0));
+  $effect(() => {
+    if (current !== undefined && current !== activeStepIndex) activeStepIndex = current;
+  });
+  function setStepIndex(next: number): void {
+    if (next === activeStepIndex) return;
+    activeStepIndex = next;
+    if (current !== undefined) current = next;
+    onStepChange?.(next);
+  }
+  const urlSyncedKeys = new Set<string>();
+
+  let urlSeeded = false;
+  $effect.pre(() => {
+    if (!urlSeeded) {
+      urlSeeded = true;
+      const patch = readSchemaUrlOverrides(syncToUrl, syncToUrlAsImportant, value, urlSyncedKeys);
+      if (Object.keys(patch).length > 0) {
+        value = syncToUrlAsImportant ? { ...value, ...patch } : { ...patch, ...value };
+      }
+    }
+  });
   const resolution = $derived(resolveSchemaFormReferences(schema, referenceDocuments));
   const resolvedSchema = $derived(resolution.schema);
   const model = $derived(readRecursiveSchemaForm(resolvedSchema));
@@ -293,11 +289,17 @@
       invalid(parseIssues);
     }
   }
-  function readPath(path: string[]): unknown {
-    return path.reduce<unknown>((current, key) => (
-      current && typeof current === 'object' && Object.hasOwn(current, key) ? (current as Record<string, unknown>)[key] : undefined
-    ), computedValue ?? (prepared.ok ? prepared.value : {}));
-  }
+  const resolvedOptionRender = $derived(submitter === false ? false : optionRender);
+  const shellBaseOpts = $derived(definedOptions({
+    title, triggerText, trigger, onopenchange, defaultColsNumber, labelWidth,
+    searchText: typeof submitter === 'object' ? submitter.searchConfig?.submitText : undefined,
+    resetText: typeof submitter === 'object' ? submitter.searchConfig?.resetText : undefined,
+    showResetButton: typeof submitter === 'object' ? !submitter.resetButtonProps?.hidden : undefined,
+    optionRender: resolvedOptionRender,
+  }));
+  const isOverlayLayout = $derived(layoutType === 'ModalForm' || layoutType === 'DrawerForm');
+  const isEmbedLayout = $derived(layoutType === 'Embed' || layoutType === 'QueryFilter' || layoutType === 'LightFilter');
+  const readPath = (path: string[]): unknown => readSchemaPath(computedValue ?? (prepared.ok ? prepared.value : {}), path);
   function writePath(path: string[], nextValue: unknown): boolean {
     if (!editable() || !prepared.ok || isReadonlyPath(path)) return false;
     try {
@@ -310,19 +312,76 @@
         const { [ptr]: _drop, ...rest } = ruleErrorMessages;
         ruleErrorMessages = rest;
       }
-      if (path.length > 0) onValuesChange?.({ [path.join('.')]: nextValue }, value);
+      if (path.length > 0) {
+        const k = path.join('.');
+        onValuesChange?.({ [k]: nextValue }, value);
+        writeSchemaUrlParam(syncToUrl, syncToUrlAsImportant, k, nextValue, urlSyncedKeys);
+      }
       return true;
     } catch { failure = 'invalid'; return false; }
   }
-  function enumToken(index: number): string {
-    return schemaEnumToken(index, Boolean(coreSchema && model.issues.length));
+  const schemaFormApi: ProFormInstance = createSchemaFormInstance({
+    readPath,
+    writePath,
+    normalizeSegments: normalizeSchemaPathSegments,
+    getValuesSnapshot: () => ({ ...(prepared.ok ? prepared.value : value) }),
+    runValidation: () => runValidation(),
+    reset: handleQueryReset,
+    submit: executeSubmit,
+  });
+  $effect(() => {
+    formRef?.(schemaFormApi);
+  });
+
+  const formParamsSig = $derived(formParams ? JSON.stringify(formParams) : '');
+  $effect(() => {
+    void formParamsSig;
+    const loader = formRequest;
+    if (!loader) return;
+    let cancelled = false;
+    requestLoading = true;
+    void loader(formParams)
+      .then((res) => {
+        if (!cancelled && res && typeof res === 'object') {
+          const merged = Object.fromEntries(
+            Object.entries({ ...value, ...res }).filter(([, v]) => v !== undefined),
+          );
+          value = syncToUrlAsImportant ? { ...merged, ...readSchemaUrlOverrides(syncToUrl, syncToUrlAsImportant, merged, urlSyncedKeys) } : merged;
+          internalValue = value;
+        }
+      })
+      .catch((err) => { if (!cancelled) onRequestError?.(err); })
+      .finally(() => { if (!cancelled) requestLoading = false; });
+    return () => { cancelled = true; };
+  });
+  provideProFormContext({
+    get values() { return prepared.ok ? prepared.value : value; },
+    get errors() { return mapSchemaRuleErrors(ruleErrorMessages); },
+    get readonly() { return readonly; },
+    get disabled() { return disabled; },
+    get layout() { return layout; },
+    get grid() { return grid; },
+    get colProps() { return colProps; },
+    get submitting() { return isSubmitting; },
+    get formRef() { return schemaFormApi; },
+    getValue: (n) => schemaFormApi.getFieldValue(n),
+    setValue: (n, v) => schemaFormApi.setFieldValue(n, v),
+    getPathValue: (n) => schemaFormApi.getFieldValue(n),
+    setPathValue: (n, v) => schemaFormApi.setFieldValue(n, v),
+    registerField: () => () => {},
+    validateField: async () => true,
+    validateAll: schemaFormApi.validateAll,
+    reset: handleQueryReset,
+    submit: executeSubmit,
+  });
+  function editArrayField(path: string[], itemSchema: JsonSchema): void {
+    addArrayItem(path, itemSchema);
   }
   function addArrayItem(path: string[], itemSchema: JsonSchema): void {
     if (!editable()) return;
     const current = readPath(path);
     const items = Array.isArray(current) ? current : [];
-    try { writePath(path, [...items, schemaFormArrayItem(itemSchema)]); }
-    catch { failure = 'invalid'; }
+    try { writePath(path, [...items, schemaFormArrayItem(itemSchema)]); } catch { failure = 'invalid'; }
   }
   function removeArrayItem(path: string[], index: number): void {
     if (!editable()) return;
@@ -331,98 +390,75 @@
     const nextIssues = shiftArrayIssues(parseIssues, path, index);
     if (writePath(path, current.filter((_, itemIndex) => itemIndex !== index))) parseIssues = nextIssues;
   }
-
-  function runValidation(targetKeys?: ReadonlySet<string>): ReturnType<typeof validateSchemaSubmission> {
-    return validateSchemaSubmission({
-      model,
-      preparedValue: prepared.ok ? prepared.value : {},
-      coreSchema,
-      resolvedSchema,
-      schemaMeta,
-      parseIssues,
-      targetKeys,
-    });
-  }
-
+  const runValidation = (targetKeys?: ReadonlySet<string>) => validateSchemaSubmission({
+    model, preparedValue: prepared.ok ? prepared.value : {}, coreSchema, resolvedSchema, schemaMeta, parseIssues, targetKeys,
+  });
   async function reportInvalidVerdict(problems: SchemaFormIssue[], messages: Record<string, string>): Promise<void> {
     invalid(problems, messages);
     await tick();
-    const firstInvalid = getRootEl()?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    const firstInvalid = getRootEl()?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid="true"]');
     if (firstInvalid) {
       if (scrollToFirstError) scrollFieldIntoView(firstInvalid);
       firstInvalid.focus();
     }
   }
-
   async function executeSubmit(): Promise<void> {
     if (!editable() || !prepared.ok || !onsubmit) return;
     let payload: Record<string, unknown>;
     try {
       const maybeVerdict = runValidation();
       const verdict = maybeVerdict instanceof Promise ? await maybeVerdict : maybeVerdict;
-      if (!verdict.ok) {
-        await reportInvalidVerdict(verdict.problems, verdict.messages);
-        return;
-      }
-      payload = verdict.payload;
+      if (!verdict.ok) { await reportInvalidVerdict(verdict.problems, verdict.messages); return; }
+      payload = omitNil ? omitNilValues(verdict.payload) : verdict.payload;
     } catch { invalid([{ path: '', code: 'invalid-value' }]); return; }
     const currentValue = value, currentSchema = schema, handler = onsubmit, revision = authorityRevision;
     const fingerprint = JSON.stringify(schemaFormSnapshot(prepared.value));
     failure = null;
     isSubmitting = true;
     try {
-      await handler(payload);
+      const result = await handler(payload);
+      if (!destroyed && (layoutType === 'ModalForm' || layoutType === 'DrawerForm') && result !== false) {
+        open = false; onopenchange?.(false);
+      }
     } catch (error) {
       if (!destroyed && revision === authorityRevision && !disabled && !readonly && currentValue === value && currentSchema === schema && handler === onsubmit) {
         try {
           if (JSON.stringify(schemaFormSnapshot(prepared.ok ? prepared.value : value)) === fingerprint) {
             failure = 'failed';
-            try { onerror?.(error); } catch { /* 错误观察者不改变提交状态。 */ }
+            try { onerror?.(error); } catch { /* ignore */ }
           }
-        } catch { /* 新草稿不接收旧请求的错误。 */ }
+        } catch { /* ignore */ }
       }
     } finally {
       if (!destroyed) isSubmitting = false;
     }
   }
-
-  async function handleSubmit(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    await executeSubmit();
-  }
-
-  async function advanceStep(groups: readonly SchemaFormLayoutGroup[]): Promise<void> {
+  const handleSubmit = async (event: SubmitEvent): Promise<void> => { event.preventDefault(); await executeSubmit(); };
+  async function advanceStep(groups: readonly SchemaFormLayoutGroup[], targetIndex?: number): Promise<void> {
     if (!prepared.ok) return;
-    const activeGroup = groups[activeStepIndex];
-    const stepKeys = new Set((activeGroup?.fields ?? []).map((f) => f.key));
-    const maybeVerdict = runValidation(stepKeys);
+    const endStep = targetIndex !== undefined ? Math.max(0, targetIndex - 1) : activeStepIndex;
+    const maybeVerdict = runValidation(collectStepFieldKeys(groups, endStep));
     const verdict = maybeVerdict instanceof Promise ? await maybeVerdict : maybeVerdict;
-    if (!verdict.ok) {
-      await reportInvalidVerdict(verdict.problems, verdict.messages);
-      return;
-    }
-    activeStepIndex = Math.min(groups.length - 1, activeStepIndex + 1);
+    if (!verdict.ok) { await reportInvalidVerdict(verdict.problems, verdict.messages); return; }
+    const nextStep = targetIndex !== undefined
+      ? Math.max(0, Math.min(groups.length - 1, targetIndex))
+      : Math.min(groups.length - 1, activeStepIndex + 1);
+    setStepIndex(nextStep);
   }
-
   function handleQueryReset(): void {
     if (!resolvedSchema) return;
     const fresh = buildFreshSchemaValues(resolvedSchema);
     value = fresh; internalValue = fresh; failure = null;
     validationIssues = []; ruleErrorMessages = {}; parseIssues = [];
+    clearSchemaUrlParams(syncToUrl, syncToUrlAsImportant, urlSyncedKeys, Object.keys(resolvedSchema.properties ?? {}));
+    onReset?.();
   }
+  const rootGroups = $derived(prepared.ok && resolvedSchema ? layoutGroups(resolvedSchema) : []);
+  const isStepsFinal = $derived(layoutType !== 'StepsForm' || rootGroups.length <= 1 || activeStepIndex >= rootGroups.length - 1);
+  const resolvedSubmitLabel = $derived((typeof submitter === 'object' ? submitter.searchConfig?.submitText : undefined) ?? submitText);
+  const resolvedResetLabel = $derived((typeof submitter === 'object' ? submitter.searchConfig?.resetText : undefined) ?? componentText(i18n, activeLocale, 'queryFilter.reset'));
+  const showFormResetBtn = $derived(typeof submitter === 'object' && !submitter.resetButtonProps?.hidden && (submitter.searchConfig?.resetText !== undefined || submitter.resetButtonProps !== undefined));
 </script>
-
-{#snippet formBodyContent()}
-  {#if resolvedSchema?.title && layoutType !== 'QueryFilter' && layoutType !== 'LightFilter'}
-    <div class="pb-2 border-b border-border/60">
-      <h3 class="text-sm font-semibold text-foreground">{resolvedSchema.title}</h3>
-      {#if resolvedSchema.description}<p class="text-xs text-muted-foreground mt-0.5">{resolvedSchema.description}</p>{/if}
-    </div>
-  {/if}
-
-  {#if !prepared.ok || failure}
-    <p role="alert" data-testid="schema-form-errors">{labels[!prepared.ok ? 'invalid' : failure ?? 'invalid']}</p>
-  {/if}
 
   {#snippet renderField(node: JsonSchema, compiled: RecursiveSchemaFormNode | undefined, path: string[], title: string, required = false)}
     {@const fieldKey = path.join('.')}
@@ -439,110 +475,59 @@
     {@const descriptionId = node.description ? `${id}:description` : undefined}
     {@const errorId = error ? `${id}:error` : undefined}
     {@const oneOf = compiled?.kind === 'oneOf' ? compiled : undefined}
-    {@const oneOfSelection = oneOf ? selectRecursiveOneOfBranch(oneOf, current) : 'oneOf-unselected'}
-    {@const branchIndex = typeof oneOfSelection === 'number' ? oneOfSelection : -1}
-    {@const branchSchema = oneOf && branchIndex >= 0 ? node.oneOf?.[branchIndex] : undefined}
-    {@const branchCompiled = oneOf && branchIndex >= 0 ? oneOf.branches[branchIndex] : undefined}
-    {@const oneOfValue = oneOf ? recordValue(current, oneOf.propertyName) : undefined}
-    {@const selectorId = `${id}:branch`}
     {@const selectorLocked = fieldLocked || isDiscriminatorLocked(path)}
     {@const selectionError = oneOf ? validationIssues.some(issue => issue.path === schemaFormPointer([...path, oneOf.propertyName]) || issue.path === schemaFormPointer([...path, 'oneOf'])) : false}
     {@const formSetMeta = schemaMeta?.formSets[fieldKey]}
+    {@const fieldMeta = resolveBetaFieldMeta(schemaMeta, path)}
+    {@const resolvedFp = typeof fieldMeta.fieldProps === 'function' ? fieldMeta.fieldProps(schemaFormApi, { entity: currentRoot, rowKey: fieldKey }) : (fieldMeta.fieldProps ?? {})}
     {#if coreSchema && !isSchemaFormNodeVisible(node as SchemaFormSchema, prepared.ok ? prepared.value : {})}
-      <!-- 隐藏字段保留草稿，但不进入提交数据。 -->
+      <!-- hidden field -->
     {:else if node.valueType === 'divider' || schemaMeta?.dividerKeys.has(fieldKey)}
       <div class="col-span-full py-1" data-svadmin-schema-divider={fieldKey}>
         {#if node.title}
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-medium text-muted-foreground">{node.title}</span>
-            <hr class="flex-1 border-border/60" />
-          </div>
+          <div class="flex items-center gap-2"><span class="text-xs font-medium text-muted-foreground">{node.title}</span><hr class="flex-1 border-border/60" /></div>
         {:else}
           <hr class="border-border/60" />
         {/if}
       </div>
     {:else if formSetMeta}
-      {@const tupleVal = Array.isArray(current) ? current : []}
-      <fieldset disabled={fieldLocked} data-svadmin-schema-formset={fieldKey} class="space-y-1.5 rounded-md border border-border/60 p-3">
-        <legend class="px-1 text-xs font-medium text-foreground">{title}</legend>
-        <div class="flex flex-wrap items-start gap-2">
-          {#each formSetMeta.columns as setCol, setIdx (setIdx)}
-            {@const setColType = setCol.valueType ?? 'text'}
-            {@const itemVal = tupleVal[setIdx]}
-            <div class="min-w-28 flex-1 space-y-1">
-              {#if setCol.title ?? setCol.label}
-                <label class="block text-[11px] text-muted-foreground" for={`${id}-set-${setIdx}`}>{setCol.title ?? setCol.label}</label>
-              {/if}
-              <input
-                id={`${id}-set-${setIdx}`}
-                type={setColType === 'digit' || setColType === 'number' ? 'number' : 'text'}
-                disabled={fieldLocked}
-                value={itemVal == null ? '' : String(itemVal)}
-                oninput={(e) => {
-                  const raw = e.currentTarget.value;
-                  const nextTuple = [...tupleVal];
-                  nextTuple[setIdx] = setColType === 'digit' || setColType === 'number' ? (raw === '' ? undefined : Number(raw)) : raw;
-                  writePath(path, nextTuple);
-                }}
-                class="svadmin-select w-full"
-                data-size="compact"
-              />
-            </div>
-          {/each}
-        </div>
-      </fieldset>
+      <SchemaFormSetBlock
+        {id}
+        {path}
+        {fieldKey}
+        {title}
+        {current}
+        {currentRoot}
+        {fieldLocked}
+        {formSetMeta}
+        {schemaFormApi}
+        onWritePath={writePath}
+      />
     {:else if oneOf}
-      <fieldset disabled={fieldLocked} aria-describedby={[descriptionId, selectionError ? `${selectorId}:error` : undefined].filter(Boolean).join(' ') || undefined} class="space-y-1 rounded-md">
-        <legend class="block font-medium">{title}</legend>
-        {#if node.description}<p id={descriptionId} class="text-[11px] text-muted-foreground">{node.description}</p>{/if}
-        <div class="space-y-1">
-          <label for={selectorId} class="block font-medium text-foreground">
-            {oneOf.propertyName}{#if fieldRequired}<span class="text-destructive">*</span>{/if}
-          </label>
-          <select id={selectorId} disabled={selectorLocked} aria-invalid={selectionError ? 'true' : undefined} aria-describedby={selectionError ? `${selectorId}:error` : undefined} value={oneOfOptionIndex(oneOf.values, oneOfValue)} onchange={(event) => {
-            if (selectorLocked || !editable()) return;
-            const token = event.currentTarget.value;
-            if (!/^(0|[1-9]\d*):(0|[1-9]\d*)$/u.test(token)) return;
-            const [branchToken, valueToken] = token.split(':');
-            const branch = Number(branchToken), valueIndex = Number(valueToken);
-            const selected = oneOf.values[branch]?.[valueIndex];
-            const next = switchRecursiveOneOfBranch(oneOf, current ?? {}, branch, selected);
-            const targetBranch = next ? node.oneOf?.[branch] : undefined;
-            const seeded = targetBranch
-              ? mergeDefaults(targetBranch as JsonSchema, next, true) as Record<string, unknown>
-              : next;
-            if (next) writePath(path, seeded as Record<string, unknown>);
-          }} class="svadmin-select" data-size="compact">
-            <option value="">{i18n.t('common.selectOption')}</option>
-            {#each oneOf.values as branchValues, branch (branch)}
-              {#each branchValues as v, valueIndex (valueIndex)}
-                <option value={`${branch}:${valueIndex}`}>{String(v)}</option>
-              {/each}
-            {/each}
-          </select>
-          {#if selectionError}<p id={`${selectorId}:error`} class="text-destructive text-[11px]">{i18n.t('validation.invalidFormat')}</p>{/if}
-        </div>
-        {#if branchSchema && branchCompiled}
-          {#if branchCompiled.kind === 'object'}
-            <fieldset disabled={fieldLocked} class="space-y-1 rounded-md">
-              <legend class="block font-medium">{branchSchema.title ?? title}</legend>
-              {#if branchSchema.description}<p class="text-[11px] text-muted-foreground">{branchSchema.description}</p>{/if}
-              <div class="space-y-3.5">
-                {#each Object.entries(branchSchema.properties ?? {}) as [key, child] (key)}
-                  {#if key !== oneOf.propertyName}
-                    {@render renderField(child, branchCompiled.properties[key], [...path, key], child.title ?? key, branchSchema.required?.includes(key) ?? false)}
-                  {/if}
-                {/each}
-              </div>
-            </fieldset>
-          {:else}
-            {@render renderField(branchSchema, branchCompiled, path, title, required)}
-          {/if}
-        {/if}
-      </fieldset>
+      <SchemaFormOneOfBlock
+        {id}
+        {path}
+        {title}
+        {node}
+        {oneOf}
+        {current}
+        {required}
+        {fieldLocked}
+        {fieldRequired}
+        {selectorLocked}
+        {selectionError}
+        {descriptionId}
+        canEdit={editable()}
+        onWritePath={writePath}
+      >
+        {#snippet renderChildField(childNode, childCompiled, childPath, childTitle, childReq)}
+          {@render renderField(childNode, childCompiled, childPath, childTitle, childReq)}
+        {/snippet}
+      </SchemaFormOneOfBlock>
     {:else if node.valueType === 'dependency' && typeof node.columns === 'function'}
       {@const currentVals = (prepared.ok ? prepared.value : value) as Record<string, unknown>}
-      {@const dynamicCols = node.columns(currentVals)}
+      {@const nodeDepNames = resolveSchemaDependencyNodeNames(node)}
+      {@const dynamicCols = node.columns(nodeDepNames ? pickDependencyValues(currentVals, nodeDepNames) : currentVals)}
       <div class="space-y-3" data-schema-dependency={path.join('.')}>
         {#each dynamicCols as depField, depIdx (depIdx)}
           {@const typedDep = depField as JsonSchema}
@@ -550,28 +535,10 @@
           {@render renderField(typedDep, undefined, [...path.slice(0, -1), depKey], typedDep.title ?? depKey, Boolean(Reflect.get(depField, 'required')))}
         {/each}
       </div>
-    {:else if node.valueType && ['date', 'datetime', 'dateTime', 'daterange', 'dateRange', 'money', 'currency', 'digitRange', 'select', 'cascader', 'treeSelect', 'tree-select', 'upload', 'rate', 'rating', 'slider', 'color', 'switch', 'segmented'].includes(node.valueType)}
+    {:else if node.valueType && (RICH_BETA_VALUE_TYPES.has(node.valueType) || fieldMeta.request || fieldMeta.params || fieldMeta.dependencies)}
+      {@const fieldDef = buildBetaFieldDefinition({ fieldKey, title, valueType: node.valueType, required: fieldRequired, description: node.description, placeholder: node.placeholder, valueEnum: node.valueEnum, enumOptions: options ?? node.enum, treeOptions: node.treeOptions as unknown[] | undefined, cascaderOptions: node.cascaderOptions as unknown[] | undefined, column: fieldMeta.column, resolvedFieldProps: resolvedFp })}
       <div class="space-y-1" data-svadmin-field data-svadmin-field-key={fieldKey}>
-        <label for={id} class="block font-medium text-foreground">
-          {title}{#if fieldRequired}<span class="text-destructive">*</span>{/if}
-        </label>
-        {#if node.description}<p id={descriptionId} class="text-[11px] text-muted-foreground">{node.description}</p>{/if}
-        <JsonSchemaValueTypeField
-          {id}
-          name={fieldKey}
-          valueType={node.valueType}
-          {title}
-          value={current}
-          disabled={fieldLocked}
-          invalid={Boolean(error)}
-          describedBy={[descriptionId, errorId].filter(Boolean).join(' ') || undefined}
-          options={options ?? node.enum}
-          valueEnum={node.valueEnum}
-          treeOptions={node.treeOptions as never}
-          cascaderOptions={node.cascaderOptions as never}
-          placeholder={node.placeholder}
-          onValueChange={(next: unknown) => writePath(path, next)}
-        />
+        <FieldRenderer {id} field={fieldDef} value={current} disabled={fieldLocked} invalid={Boolean(error)} {...definedOptions({ errorId, fieldProps: resolvedFp, request: fieldMeta.request, params: (formParams || fieldMeta.params) ? { ...(formParams ?? {}), ...(fieldMeta.params ?? {}) } : undefined, dependencies: fieldMeta.dependencies, debounceTime: fieldMeta.column?.debounceTime })} onchange={(next: unknown) => writePath(path, normalizeFieldValueForSchema(node, next))} />
         {#if error}<p id={errorId} class="text-destructive text-[11px]">{errorText}</p>{/if}
       </div>
     {:else if type === 'object' || node.properties}
@@ -581,209 +548,201 @@
         {#if node.description}<p id={descriptionId} class="text-[11px] text-muted-foreground">{node.description}</p>{/if}
         {@render renderObjectGroups(node, compiled, path)}
       </fieldset>
+    {:else if node.valueType === 'formList'}
+      <SchemaFormListBlock
+        {path}
+        {fieldKey}
+        {title}
+        {node}
+        {current}
+        {fieldLocked}
+        {fieldRequired}
+        column={fieldMeta.column}
+        {resolvedFp}
+        {error}
+        {errorId}
+        {errorText}
+        onWritePath={writePath}
+      >
+        {#snippet renderItem(index)}
+          {#if node.items?.properties}
+            {@render renderObjectGroups(node.items, compiled?.kind === 'array' && compiled.item?.kind === 'object' ? compiled.item : undefined, [...path, String(index)])}
+          {:else}
+            {@render renderField(node.items ?? { type: 'string' }, compiled?.kind === 'array' ? compiled.item : undefined, [...path, String(index)], `${title} ${index + 1}`)}
+          {/if}
+        {/snippet}
+      </SchemaFormListBlock>
     {:else if type === 'array'}
-      {@const items = Array.isArray(current) ? current : []}
-      <fieldset disabled={fieldLocked} aria-describedby={[descriptionId, errorId].filter(Boolean).join(' ') || undefined} class="space-y-1 rounded-md">
-        <legend class="block font-medium">{title}</legend>
-        {#if error}<p id={errorId} class="text-destructive text-[11px]">{errorText}</p>{/if}
-        {#if node.description}<p id={descriptionId} class="text-[11px] text-muted-foreground">{node.description}</p>{/if}
-        {#each items as _, index (index)}
+      <SchemaFormArrayBlock
+        {path}
+        {title}
+        {node}
+        items={Array.isArray(current) ? current : []}
+        {fieldLocked}
+        {error}
+        {errorId}
+        {descriptionId}
+        {errorText}
+        {labels}
+        onAdd={editArrayField}
+        onRemove={removeArrayItem}
+      >
+        {#snippet renderItem(index)}
           {@render renderField(node.items ?? { type: 'string' }, compiled?.kind === 'array' ? compiled.item : undefined, [...path, String(index)], `${title} ${index + 1}`)}
-          <Button type="button" variant="ghost" size="sm" disabled={fieldLocked || (node.minItems !== undefined && items.length <= node.minItems)} onclick={() => removeArrayItem(path, index)}>
-            <Trash2 class="h-3.5 w-3.5" /> {labels.remove}
-          </Button>
-        {:else}
-          <span class="text-muted-foreground">{labels.empty}</span>
-        {/each}
-        <Button type="button" variant="outline" size="sm" disabled={fieldLocked || (node.maxItems !== undefined && items.length >= node.maxItems)} onclick={() => addArrayItem(path, node.items ?? { type: 'string' })}>
-          <Plus class="h-3.5 w-3.5" /> {labels.add}
-        </Button>
-      </fieldset>
+        {/snippet}
+      </SchemaFormArrayBlock>
     {:else}
-      <div class="space-y-1" data-svadmin-field data-svadmin-field-key={fieldKey}>
-        <label for={id} class="block font-medium text-foreground">
-          {title}{#if fieldRequired}<span class="text-destructive">*</span>{/if}
-        </label>
-        {#if node.description}<p id={descriptionId} class="text-[11px] text-muted-foreground">{node.description}</p>{/if}
-        {#if options}
-          <select id={id} name={fieldKey} disabled={fieldLocked} aria-invalid={error ? 'true' : undefined} aria-describedby={[descriptionId, errorId].filter(Boolean).join(' ') || undefined} required={fieldRequired} value={enumIndex(current, options) < 0 ? '' : enumToken(enumIndex(current, options))} onchange={(event) => writePath(path, enumValue(event.currentTarget.value, options))} class="svadmin-select" data-size="compact">
-            <option value="">{i18n.t('common.selectOption')}</option>
-            {#each options as option, index (index)}<option value={enumToken(index)}>{String(option)}</option>{/each}
-          </select>
-        {:else if node.type === 'null'}
-          <input id={id} disabled={fieldLocked} aria-invalid={error ? 'true' : undefined} aria-describedby={[descriptionId, errorId].filter(Boolean).join(' ') || undefined} type="text" value="null" readonly />
-        {:else if type === 'boolean'}
-          <input id={id} name={fieldKey} disabled={fieldLocked} aria-invalid={error ? 'true' : undefined} aria-describedby={[descriptionId, errorId].filter(Boolean).join(' ') || undefined} type="checkbox" checked={Boolean(current)} onchange={(event) => writePath(path, event.currentTarget.checked)} />
-        {:else if type === 'number' || type === 'integer'}
-          <input id={id} name={fieldKey} disabled={fieldLocked} aria-invalid={error ? 'true' : undefined} aria-describedby={[descriptionId, errorId].filter(Boolean).join(' ') || undefined} type="number" step={type === 'integer' ? 1 : 'any'} min={node.minimum} max={node.maximum} required={fieldRequired} value={current == null ? '' : String(current)} oninput={(event) => writeNumber(path, event.currentTarget)} class="svadmin-select" data-size="compact" />
-        {:else}
-          <input id={id} name={fieldKey} disabled={fieldLocked} aria-invalid={error ? 'true' : undefined} aria-describedby={[descriptionId, errorId].filter(Boolean).join(' ') || undefined} type="text" minlength={node.minLength} maxlength={node.maxLength} required={fieldRequired} value={String(current ?? '')} oninput={(event) => writePath(path, event.currentTarget.value)} class="svadmin-select" data-size="compact" />
-        {/if}
-        {#if error}<p id={errorId} class="text-destructive text-[11px]">{errorText}</p>{/if}
-      </div>
+      <SchemaFormPrimitiveField
+        {id}
+        {path}
+        {fieldKey}
+        {title}
+        {node}
+        {type}
+        {current}
+        {options}
+        {fieldLocked}
+        {fieldRequired}
+        {error}
+        {errorId}
+        {descriptionId}
+        {errorText}
+        useEnumPrefix={Boolean(coreSchema && model.issues.length)}
+        onWritePath={writePath}
+        onWriteNumber={writeNumber}
+      />
     {/if}
   {/snippet}
 
   {#snippet renderObjectGroups(node: JsonSchema, compiled: RecursiveSchemaFormNode | undefined, path: string[])}
     {@const groups = layoutGroups(node)}
     {#if layoutType === 'StepsForm' && path.length === 0 && groups.length > 0}
-      <div class="flex flex-wrap items-center gap-2 border-b border-border/60 pb-3" data-svadmin-steps-bar role="tablist">
-        {#each groups as stepGroup, sIdx (stepGroup.key || sIdx)}
-          {@const stepMeta = schemaMeta?.steps[sIdx]}
-          {@const stepTitle = stepMeta?.title ?? stepGroup.title ?? `${i18n.t('common.step') || 'Step'} ${sIdx + 1}`}
-          {@const isActive = sIdx === activeStepIndex}
-          {@const isDone = sIdx < activeStepIndex}
-          <button
-            type="button"
-            role="tab"
-            aria-selected={isActive}
-            data-step-index={sIdx}
-            data-step-active={isActive ? 'true' : undefined}
-            data-step-completed={isDone ? 'true' : undefined}
-            class={cn(
-              'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
-              isActive ? 'bg-primary text-primary-foreground' : isDone ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground',
-            )}
-            onclick={() => { if (sIdx < activeStepIndex) activeStepIndex = sIdx; }}
-          >
-            <span class="inline-flex h-4 w-4 items-center justify-center rounded-full border border-current text-[10px]">{sIdx + 1}</span>
-            <span>{stepTitle}</span>
-          </button>
-        {/each}
-      </div>
+      <SchemaStepsBar
+        {groups}
+        stepMetas={schemaMeta?.steps}
+        {activeStepIndex}
+        defaultStepPrefix={i18n.t('common.step') || 'Step'}
+        {stepsRender}
+        onSelectStep={(sIdx) => { if (sIdx < activeStepIndex) setStepIndex(sIdx); else if (sIdx > activeStepIndex) void advanceStep(groups, sIdx); }}
+      />
     {/if}
     {#if layoutType === 'QueryFilter' && path.length === 0}
-      <div class="contents" data-svadmin-query-fields>
-        {#each groups as group (group.key)}
-          {#each group.fields as field (field.key)}
-            {@const child = node.properties?.[field.key]}
-            {#if child}
-              {@render renderField(child, compiled?.kind === 'object' ? compiled.properties[field.key] : undefined, [...path, field.key], child.title ?? field.key, node.required?.includes(field.key) ?? false)}
-            {/if}
-          {/each}
-        {/each}
-      </div>
+      <SchemaFormQueryItems
+        {groups}
+        {node}
+        compiled={compiled?.kind === 'object' ? compiled : undefined}
+        {path}
+        {schemaMeta}
+        {coreSchema}
+        currentRoot={prepared.ok ? prepared.value : {}}
+        {colProps}
+        {cols}
+      >
+        {#snippet renderChildField(childNode, childCompiled, childPath, childTitle, childReq)}
+          {@render renderField(childNode, childCompiled, childPath, childTitle, childReq)}
+        {/snippet}
+      </SchemaFormQueryItems>
     {:else}
-      {#each (layoutType === 'StepsForm' && path.length === 0 ? groups.slice(activeStepIndex, activeStepIndex + 1) : groups) as group (group.key)}
-        {@const groupMeta = schemaMeta?.groups.find((g) => g.title === group.title || g.fieldKeys.some((fk) => group.fields.some((f) => f.key === fk)))}
-        {@const useGrid24 = Boolean(grid || groupMeta?.grid || group.fields.some((f) => schemaMeta?.colPropsMap[f.key]))}
-        <div class="space-y-2">
-          {#if group.title}
-            <h3 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{group.title}</h3>
-            {#if group.description}<p class="text-[11px] text-muted-foreground">{group.description}</p>{/if}
-          {/if}
-          <div
-            class={useGrid24 ? 'grid grid-cols-24 gap-3.5' : columnsClass(group.columns)}
-            style={useGrid24 ? gridRowStyle(groupMeta?.rowProps ?? rowProps) : undefined}
-            data-svadmin-form-group={group.key}
-          >
-            {#each group.fields as field (field.key)}
-              {@const child = node.properties?.[field.key]}
-              {@const fieldCol = schemaMeta?.colPropsMap[field.key] ?? groupMeta?.colProps ?? colProps}
-              {#if child}
-                <div
-                  class={useGrid24 ? undefined : spanClass(field.span)}
-                  style={useGrid24 ? (gridColStyle(fieldCol) ?? 'grid-column: span 24 / span 24;') : undefined}
-                >
-                  {@render renderField(child, compiled?.kind === 'object' ? compiled.properties[field.key] : undefined, [...path, field.key], child.title ?? field.key, node.required?.includes(field.key) ?? false)}
-                </div>
-              {/if}
-            {/each}
-          </div>
-        </div>
-      {/each}
+      <SchemaFormGroupSection
+        {groups}
+        {node}
+        compiled={compiled?.kind === 'object' ? compiled : undefined}
+        {path}
+        {schemaMeta}
+        {grid}
+        {rowProps}
+        {colProps}
+        isStepsRoot={layoutType === 'StepsForm' && path.length === 0}
+        {activeStepIndex}
+      >
+        {#snippet renderChildField(childNode, childCompiled, childPath, childTitle, childReq)}
+          {@render renderField(childNode, childCompiled, childPath, childTitle, childReq)}
+        {/snippet}
+      </SchemaFormGroupSection>
     {/if}
     {#if layoutType === 'StepsForm' && path.length === 0 && groups.length > 1}
       <div class="flex items-center justify-between pt-2">
-        <Button type="button" variant="outline" size="sm" disabled={activeStepIndex === 0} onclick={() => { activeStepIndex = Math.max(0, activeStepIndex - 1); }}>
-          {componentText(i18n, activeLocale, 'common.previous')}
-        </Button>
+        <Button type="button" variant="outline" size="sm" disabled={activeStepIndex === 0} onclick={() => { setStepIndex(Math.max(0, activeStepIndex - 1)); }}>{componentText(i18n, activeLocale, 'common.previous')}</Button>
         <span class="text-xs text-muted-foreground">{activeStepIndex + 1} / {groups.length}</span>
-        <Button type="button" variant="outline" size="sm" disabled={activeStepIndex >= groups.length - 1} onclick={() => void advanceStep(groups)}>
-          {componentText(i18n, activeLocale, 'common.next')}
-        </Button>
+        {#if activeStepIndex < groups.length - 1}
+          <Button type="button" variant="outline" size="sm" onclick={() => void advanceStep(groups)}>{componentText(i18n, activeLocale, 'common.next')}</Button>
+        {:else}<span></span>{/if}
       </div>
     {/if}
   {/snippet}
 
-  <SchemaFormLayoutShell
-    {layoutType}
-    bind:open
-    {cols}
-    {defaultCollapsed}
-    bind:collapsed
-    loading={isSubmitting}
-    onQuerySubmit={() => void executeSubmit()}
-    onQueryReset={handleQueryReset}
-    {lightFilterItems}
-    lightFilterValues={prepared.ok ? prepared.value : value}
-    onLightFilterChange={(nextVals: Record<string, unknown>) => {
-      if (prepared.ok) writePath([], mergeLightFilterPatch(prepared.value, lightFilterItems, nextVals));
-    }}
-    onLightFilterReset={handleQueryReset}
-    {...definedOptions({ title, triggerText, trigger, onopenchange, defaultColsNumber, labelWidth, optionRender })}
-  >
-    <fieldset form={layoutType === 'Embed' || layoutType === 'QueryFilter' || layoutType === 'LightFilter' ? undefined : formId} class="schema-form-fields space-y-4" disabled={locked}>
-    {#if prepared.ok}
-      {#if model.node?.kind === 'oneOf'}
-        {@render renderField(resolvedSchema as JsonSchema, model.node, [], resolvedSchema?.title ?? '', false)}
-      {:else}
-        {@render renderObjectGroups(resolvedSchema as JsonSchema, model.node?.kind === 'object' ? model.node : undefined, [])}
-      {/if}
-    {/if}
-    {#if layoutType !== 'Embed' && layoutType !== 'QueryFilter' && layoutType !== 'LightFilter'}
-      <div class="pt-4 border-t border-border/60 flex justify-end">
-        <Button
-          type="submit"
-          form={formId}
-          size="sm"
-          disabled={locked}
-          class="gap-1 min-w-24"
-          onclick={(e: MouseEvent) => {
-            if (layoutType === 'ModalForm' || layoutType === 'DrawerForm') {
-              e.preventDefault();
-              formElement?.requestSubmit();
-            }
-          }}
-        >
-          {#if isSubmitting}<Loader2 class="h-3.5 w-3.5 animate-spin" />{/if}
-          {submitText}
-        </Button>
-      </div>
-    {/if}
-    </fieldset>
-  </SchemaFormLayoutShell>
+{#snippet footerButtonsBlock()}
+  <SchemaFormFooter
+    {formId}
+    {submitter}
+    showResetBtn={showFormResetBtn}
+    {locked}
+    {isSubmitting}
+    {isOverlayLayout}
+    resetLabel={resolvedResetLabel}
+    submitLabel={resolvedSubmitLabel}
+    values={prepared.ok ? prepared.value : value}
+    onSubmit={() => void executeSubmit()}
+    onReset={handleQueryReset}
+  />
 {/snippet}
 
-{#if layoutType === 'Embed' || layoutType === 'QueryFilter' || layoutType === 'LightFilter'}
-  <div
-    bind:this={embedElement}
-    data-testid="json-schema-form"
-    data-form-layout={layout}
-    data-layout-type={layoutType}
-    data-label-align={labelAlign}
-    style={formLayoutStyle(labelWidth)}
-    aria-busy={isSubmitting}
-    class={cn('space-y-4 text-xs', className)}
-  >
-    {@render formBodyContent()}
+{#snippet formInnerContent()}
+  {#if resolvedSchema?.title && layoutType !== 'QueryFilter' && layoutType !== 'LightFilter'}
+    <div class="pb-2 border-b border-border/60">
+      <h3 class="text-sm font-semibold text-foreground">{resolvedSchema.title}</h3>
+      {#if resolvedSchema.description}<p class="text-xs text-muted-foreground mt-0.5">{resolvedSchema.description}</p>{/if}
+    </div>
+  {/if}
+
+  {#if !prepared.ok || failure}
+    <p role="alert" data-testid="schema-form-errors">{labels[!prepared.ok ? 'invalid' : failure ?? 'invalid']}</p>
+  {/if}
+
+  <fieldset form={layoutType === 'Embed' || layoutType === 'QueryFilter' || layoutType === 'LightFilter' ? undefined : formId} class="schema-form-fields space-y-4" disabled={locked}>
+  {#if prepared.ok}
+    {#if model.node?.kind === 'oneOf'}
+      {@render renderField(resolvedSchema as JsonSchema, model.node, [], resolvedSchema?.title ?? '', false)}
+    {:else}
+      {@render renderObjectGroups(resolvedSchema as JsonSchema, model.node?.kind === 'object' ? model.node : undefined, [])}
+    {/if}
+  {/if}
+  {#if !isEmbedLayout && !isOverlayLayout && submitter !== false && isStepsFinal}
+    <div class="pt-4 border-t border-border/60 flex justify-end gap-2">
+      {@render footerButtonsBlock()}
+    </div>
+  {/if}
+  </fieldset>
+{/snippet}
+
+{#snippet layoutShellBlock(inner: Snippet)}
+  <SchemaFormLayoutShell
+    {layoutType} bind:open {cols} {defaultCollapsed} bind:collapsed loading={isSubmitting || requestLoading}
+    onQuerySubmit={() => void executeSubmit()} onQueryReset={handleQueryReset}
+    {lightFilterItems} lightFilterValues={prepared.ok ? prepared.value : value}
+    onLightFilterChange={(nextVals: Record<string, unknown>) => { if (prepared.ok && writePath([], mergeLightFilterPatch(prepared.value, lightFilterItems, nextVals))) void executeSubmit(); }}
+    onLightFilterReset={() => { handleQueryReset(); void executeSubmit(); }}
+    overlayFooter={isOverlayLayout && submitter !== false && isStepsFinal ? footerButtonsBlock : undefined}
+    {...shellBaseOpts}
+  >{@render inner()}</SchemaFormLayoutShell>
+{/snippet}
+
+{#snippet formElementBlock(boxed: boolean)}
+  <form id={formId} novalidate data-testid="json-schema-form" data-form-layout={layout} data-layout-type={layoutType} data-label-align={labelAlign} style={formLayoutStyle(labelWidth)} bind:this={formElement} aria-busy={isSubmitting} onsubmit={handleSubmit} class={cn('space-y-4 text-xs', boxed && 'rounded-md border border-border bg-card p-6 shadow-xs', className)}>
+    {@render formInnerContent()}
+  </form>
+{/snippet}
+
+{#snippet modalInnerForm()}{@render formElementBlock(false)}{/snippet}
+
+{#if isOverlayLayout}
+  {@render layoutShellBlock(modalInnerForm)}
+{:else if isEmbedLayout}
+  <div bind:this={embedElement} data-testid="json-schema-form" data-form-layout={layout} data-layout-type={layoutType} data-label-align={labelAlign} style={formLayoutStyle(labelWidth)} aria-busy={isSubmitting} class={cn('space-y-4 text-xs', className)}>
+    {@render layoutShellBlock(formInnerContent)}
   </div>
 {:else}
-  <form
-    id={formId}
-    novalidate
-    data-testid="json-schema-form"
-    data-form-layout={layout}
-    data-layout-type={layoutType}
-    data-label-align={labelAlign}
-    style={formLayoutStyle(labelWidth)}
-    bind:this={formElement}
-    aria-busy={isSubmitting}
-    onsubmit={handleSubmit}
-    class={cn('space-y-4 rounded-md border border-border bg-card p-6 shadow-xs text-xs', className)}
-  >
-    {@render formBodyContent()}
-  </form>
+  {@render formElementBlock(true)}
 {/if}
 
 <style>

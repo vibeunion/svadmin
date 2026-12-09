@@ -1,16 +1,20 @@
-import { addTranslations } from '../i18n.svelte.js';
+import type { I18nScope } from '../i18n-types.js';
 import {
   getLocaleDirection,
   getLocaleDisplayName,
+  getLocaleMeta,
   getLocaleMetadata,
   isRtlLocale,
   LOCALE_DISPLAY_NAMES,
+  LOCALE_META,
   LOCALE_METADATA,
   RTL_LOCALES,
   type ExtraLocaleCode,
   type LocaleCode,
   type LocaleDirection,
   type LocaleMetadata,
+  type LocaleNumberFormatMeta,
+  type WeekStartDay,
 } from './meta.js';
 
 const LOCALE_LOADERS: Record<ExtraLocaleCode, () => Promise<Record<string, string>>> = {
@@ -66,45 +70,200 @@ const LOCALE_ALIASES: Record<string, ExtraLocaleCode> = {
   'id-id': 'id-ID',
   he: 'he-IL',
   'he-il': 'he-IL',
+  iw: 'he-IL',
 };
 
 const dictionaryCache = new Map<ExtraLocaleCode, Promise<Record<string, string>>>();
+const pendingScopedPackLoads = new WeakMap<I18nScope, Map<string, Promise<PackLoadOutcome>>>();
+const pendingGlobalPackLoads = new Map<string, Promise<PackLoadOutcome>>();
+
+interface PackLoadOutcome {
+  ok: boolean;
+  error?: unknown;
+}
+
+export interface LoadLocalePackOptions {
+  /** Target I18nScope for request-isolated SSR preloading without mutating global `locales`. */
+  scope?: I18nScope;
+  /** Explicitly register into the shared global catalog (defaults to `true` when `scope` is omitted). */
+  global?: boolean;
+  /** Optional error callback invoked if loading or registering the locale pack fails. */
+  onLoadError?: (error: unknown, locale: string) => void;
+}
+
+export type PreloadLocalePacksTarget = I18nScope | LoadLocalePackOptions;
+
+function isI18nScope(value: unknown): value is I18nScope {
+  return (
+    typeof value === 'object'
+    && value !== null
+    && 'translate' in value
+    && 'setLocale' in value
+    && typeof (value as I18nScope).translate === 'function'
+  );
+}
+
+function normalizeLoadOptions(target?: PreloadLocalePacksTarget): LoadLocalePackOptions {
+  if (!target) return {};
+  return isI18nScope(target) ? { scope: target } : target;
+}
+
+async function fetchCachedDictionary(canonical: ExtraLocaleCode): Promise<Record<string, string>> {
+  let pending = dictionaryCache.get(canonical);
+  if (!pending) {
+    pending = LOCALE_LOADERS[canonical]().catch((err: unknown) => {
+      dictionaryCache.delete(canonical);
+      throw err;
+    });
+    dictionaryCache.set(canonical, pending);
+  }
+  return pending;
+}
+
+function getPackLoadBucket(scope: I18nScope | undefined): Map<string, Promise<PackLoadOutcome>> {
+  if (!scope) return pendingGlobalPackLoads;
+  let bucket = pendingScopedPackLoads.get(scope);
+  if (!bucket) {
+    bucket = new Map();
+    pendingScopedPackLoads.set(scope, bucket);
+  }
+  return bucket;
+}
+
+async function applyLoadedDictionary(
+  locale: string,
+  canonical: ExtraLocaleCode,
+  dict: Record<string, string>,
+  options: LoadLocalePackOptions,
+): Promise<void> {
+  if (options.scope) {
+    options.scope.addTranslations?.(canonical, dict);
+    if (canonical !== locale) {
+      options.scope.addTranslations?.(locale, dict);
+    }
+    if (options.global === true) {
+      const { addTranslations } = await import('../i18n.svelte.js');
+      addTranslations(canonical, dict, { global: true });
+      if (canonical !== locale) {
+        addTranslations(locale, dict, { global: true });
+      }
+    }
+    return;
+  }
+
+  if (options.global === false) {
+    return;
+  }
+
+  const { addTranslations } = await import('../i18n.svelte.js');
+  addTranslations(canonical, dict, { global: true });
+  if (canonical !== locale) {
+    addTranslations(locale, dict, { global: true });
+  }
+}
 
 /** Resolve any short or regional language tag to a built-in extra locale pack code. */
 export function resolveExtraLocaleCode(locale: string): ExtraLocaleCode | undefined {
-  return LOCALE_ALIASES[locale.trim().toLowerCase()];
+  const normalized = locale.trim().toLowerCase().replaceAll('_', '-');
+  if (!normalized) return undefined;
+  const direct = LOCALE_ALIASES[normalized];
+  if (direct) return direct;
+  if (normalized.startsWith('zh-hant')) return 'zh-TW';
+  if (normalized === 'zh' || normalized.startsWith('zh-hans') || normalized === 'zh-cn' || normalized === 'zh-sg') {
+    return undefined;
+  }
+  const [prefix] = normalized.split('-');
+  return prefix ? LOCALE_ALIASES[prefix] : undefined;
 }
 
 /**
  * Dynamically import and register a built-in extra locale pack on demand.
- * Safe to invoke repeatedly and keeps extra dictionaries out of initial startup bundles.
+ * Concurrent calls for the same `(scope, locale)` are deduplicated.
+ * When `options.scope` is provided, translations are registered only into that scope
+ * without mutating the shared global catalog (safe for concurrent SSR requests).
  */
-export async function loadLocalePack(locale: string): Promise<boolean> {
+export async function loadLocalePack(
+  locale: string,
+  options: LoadLocalePackOptions = {},
+): Promise<boolean> {
   const canonical = resolveExtraLocaleCode(locale);
   if (!canonical) return false;
-  let pending = dictionaryCache.get(canonical);
+
+  const bucket = getPackLoadBucket(options.scope);
+  const key = `${canonical}::${locale}::${options.global === undefined ? 'auto' : String(options.global)}`;
+  let pending = bucket.get(key);
   if (!pending) {
-    pending = LOCALE_LOADERS[canonical]();
-    dictionaryCache.set(canonical, pending);
+    pending = (async (): Promise<PackLoadOutcome> => {
+      try {
+        const dict = await fetchCachedDictionary(canonical);
+        await applyLoadedDictionary(locale, canonical, dict, options);
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, error };
+      } finally {
+        bucket.delete(key);
+      }
+    })();
+    bucket.set(key, pending);
   }
-  const dict = await pending;
-  addTranslations(canonical, dict);
-  if (canonical !== locale) {
-    addTranslations(locale, dict);
+
+  const outcome = await pending;
+  if (!outcome.ok && outcome.error !== undefined) {
+    options.onLoadError?.(outcome.error, locale);
   }
-  return true;
+  return outcome.ok;
+}
+
+/**
+ * Preload one or more extended locale packs before synchronous SSR rendering.
+ * Returns a `{ [locale]: dict }` map that can also be passed as `I18nScopeOptions.translations`.
+ */
+export async function preloadLocalePacks(
+  locales: string | readonly string[],
+  scopeOrOptions?: PreloadLocalePacksTarget,
+): Promise<Record<string, Record<string, string>>> {
+  const list = typeof locales === 'string' ? [locales] : locales;
+  const options = normalizeLoadOptions(scopeOrOptions);
+  const loaded: Record<string, Record<string, string>> = {};
+
+  await Promise.all(
+    list.map(async (locale) => {
+      const canonical = resolveExtraLocaleCode(locale);
+      if (!canonical) return;
+      try {
+        const dict = await fetchCachedDictionary(canonical);
+        await applyLoadedDictionary(locale, canonical, dict, options);
+        loaded[canonical] = dict;
+        if (canonical !== locale) {
+          loaded[locale] = dict;
+        }
+      } catch (error) {
+        if (options.onLoadError) {
+          options.onLoadError(error, locale);
+        } else {
+          throw error;
+        }
+      }
+    }),
+  );
+
+  return loaded;
 }
 
 export {
   getLocaleDirection,
   getLocaleDisplayName,
+  getLocaleMeta,
   getLocaleMetadata,
   isRtlLocale,
   LOCALE_DISPLAY_NAMES,
+  LOCALE_META,
   LOCALE_METADATA,
   RTL_LOCALES,
   type ExtraLocaleCode,
   type LocaleCode,
   type LocaleDirection,
   type LocaleMetadata,
+  type LocaleNumberFormatMeta,
+  type WeekStartDay,
 };

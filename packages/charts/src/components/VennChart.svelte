@@ -1,7 +1,9 @@
 <script lang="ts">
   import { CHART_PALETTE, observeChartWidth } from './chart-utils.js';
   import { chartMessages, formatChartNumberLocale } from './chart-i18n.js';
+  import { observeChartRtl, type ChartDir } from './chart-core-helpers.js';
   import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
+  import ChartLegendContent from './ChartLegendContent.svelte';
   import ChartStatusState from './ChartStatusState.svelte';
   import ChartExportToolbar from './ChartExportToolbar.svelte';
   import ChartDataTable from './ChartDataTable.svelte';
@@ -24,7 +26,9 @@
     loading?: boolean;
     error?: string | boolean | Error | null;
     emptyText?: string;
+    onretry?: (() => void) | undefined;
     locale?: string;
+    dir?: ChartDir;
     onSelect?: (item: VennSetDatum) => void;
     class?: string;
   }
@@ -40,7 +44,9 @@
     loading = false,
     error = null,
     emptyText,
+    onretry,
     locale,
+    dir,
     onSelect,
     class: className = '',
   }: Props = $props();
@@ -48,15 +54,27 @@
   const msg = $derived(chartMessages(locale));
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(420);
+  let isRtl = $state(false);
   let hiddenKeys = $state<Set<string>>(new Set());
-  let hovered = $state<{ label: string; size: number; color: string; x: number; y: number } | null>(null);
+  let hovered = $state<{ id?: string; label: string; size: number; color: string; x: number; y: number } | null>(null);
 
   $effect(() => {
     if (!containerEl) return;
-    return observeChartWidth(containerEl, (w) => {
+    const stopWidth = observeChartWidth(containerEl, (w) => {
       measuredWidth = Math.max(260, w);
     });
+    const stopRtl = observeChartRtl(containerEl, () => dir, (nextRtl) => {
+      isRtl = nextRtl;
+    });
+    return () => {
+      stopWidth();
+      stopRtl();
+    };
   });
+
+  function safeSize(size: number): number {
+    return Number.isFinite(size) ? Math.max(0, size) : 0;
+  }
 
   const primarySets = $derived(sets.filter((s) => s.sets.length === 1 && !hiddenKeys.has(s.sets[0] ?? '')));
   const allSingleSets = $derived(sets.filter((s) => s.sets.length === 1));
@@ -67,7 +85,7 @@
   const width = $derived(measuredWidth);
   const cx = $derived(width / 2);
   const cy = $derived(height / 2);
-  const maxSetSize = $derived(Math.max(1, ...primarySets.map((s) => s.size)));
+  const maxSetSize = $derived(Math.max(1, ...primarySets.map((s) => safeSize(s.size))));
   const maxR = $derived(Math.max(36, Math.min(width * 0.25, height * 0.38)));
 
   const positionedCircles = $derived.by(() => {
@@ -75,8 +93,11 @@
     if (count === 0) return [];
     const spread = maxR * (count === 2 ? 0.65 : 0.62);
     return primarySets.map((s, idx) => {
-      const r = maxR * (0.55 + 0.45 * Math.sqrt(Math.max(0, s.size) / maxSetSize));
-      const angle = count === 1 ? 0 : count === 2 ? idx * Math.PI : -Math.PI / 2 + (idx * Math.PI * 2) / count;
+      const val = safeSize(s.size);
+      const r = maxR * (0.55 + 0.45 * Math.sqrt(val / maxSetSize));
+      // 2 个集合时默认从左到右排列（RTL 下镜像），3+ 个集合按极角均匀分布
+      const twoSetAngle = isRtl ? (idx === 0 ? 0 : Math.PI) : (idx === 0 ? Math.PI : 0);
+      const angle = count === 1 ? 0 : count === 2 ? twoSetAngle : -Math.PI / 2 + (idx * Math.PI * 2) / count;
       const x = count === 1 ? cx : cx + Math.cos(angle) * spread;
       const y = count === 1 ? cy : cy + Math.sin(angle) * spread * (count === 2 ? 0 : 0.85);
       const color = s.color ?? CHART_PALETTE[idx % CHART_PALETTE.length] ?? 'var(--chart-1)';
@@ -84,7 +105,7 @@
         datum: s,
         id: s.sets[0] ?? `S${idx}`,
         label: s.label ?? s.sets[0] ?? '',
-        size: s.size,
+        size: val,
         x,
         y,
         r,
@@ -104,7 +125,7 @@
         return {
           datum: item,
           label: item.label ?? item.sets.join(' ∩ '),
-          size: item.size,
+          size: safeSize(item.size),
           x: avgX,
           y: avgY,
           color: item.color ?? 'var(--foreground)',
@@ -120,36 +141,36 @@
     hiddenKeys = next;
   }
 
+  const legendItems = $derived(
+    allSingleSets.map((item, idx) => ({
+      dataKey: item.sets[0] ?? `S${idx}`,
+      value: item.label ?? item.sets[0] ?? `S${idx}`,
+      color: item.color ?? CHART_PALETTE[idx % CHART_PALETTE.length],
+    })),
+  );
+
   const exportColumns = $derived([msg.series, msg.value]);
   const exportRows = $derived(
     sets
       .filter((s) => s.sets.every((id) => !hiddenKeys.has(id)))
-      .map((s) => [s.label ?? s.sets.join(' ∩ '), s.size]),
+      .map((s) => [s.label ?? s.sets.join(' ∩ '), safeSize(s.size)]),
   );
 </script>
 
-<div bind:this={containerEl} class="relative w-full space-y-2 {className}" data-svadmin-component="VennChart">
+<div bind:this={containerEl} class="relative w-full space-y-2 {className}" data-svadmin-component="VennChart" {dir}>
   {#if loading || error || sets.length === 0}
-    <ChartStatusState {loading} {error} empty={sets.length === 0} {emptyText} {locale} {height} />
+    <ChartStatusState {loading} {error} empty={sets.length === 0} {emptyText} {onretry} {locale} {height} />
   {:else}
     {#if (showLegend && allSingleSets.length > 1) || showExport}
       <div class="flex flex-wrap items-center justify-between gap-2">
         {#if showLegend && allSingleSets.length > 1}
-          <div class="flex flex-wrap items-center gap-3 text-xs" data-chart-legend>
-            {#each allSingleSets as item, idx (item.sets[0] ?? idx)}
-              {@const id = item.sets[0] ?? ''}
-              {@const hidden = hiddenKeys.has(id)}
-              <button
-                type="button"
-                aria-pressed={!hidden}
-                class="inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 transition-opacity {hidden ? 'opacity-40 line-through' : 'hover:bg-muted'}"
-                onclick={() => toggleSet(id)}
-              >
-                <span class="h-2.5 w-2.5 rounded-full" style:background-color={item.color ?? CHART_PALETTE[idx % CHART_PALETTE.length]}></span>
-                <span>{item.label ?? id}</span>
-              </button>
-            {/each}
-          </div>
+          <ChartLegendContent
+            payload={legendItems}
+            hiddenKeys={hiddenKeys}
+            onToggle={toggleSet}
+            {locale}
+            {dir}
+          />
         {:else}
           <span></span>
         {/if}
@@ -160,20 +181,20 @@
     {/if}
 
     <svg viewBox={`0 0 ${width} ${height}`} class="h-auto w-full" role="img" aria-label="Venn diagram">
-      {#each positionedCircles as circle (circle.id)}
+      {#each positionedCircles as circle, idx (circle.id + '-' + idx)}
         <circle
           cx={circle.x}
           cy={circle.y}
           r={circle.r}
           fill={circle.color}
-          fill-opacity="0.32"
+          fill-opacity={hovered?.id === circle.id ? '0.46' : '0.32'}
           stroke={circle.color}
           stroke-width="2"
           role="button"
           tabindex="0"
           aria-label={`${circle.label}: ${formatChartNumberLocale(circle.size, locale)}`}
-          class="cursor-pointer transition-opacity hover:fill-opacity-45"
-          onmouseenter={() => { hovered = { label: circle.label, size: circle.size, color: circle.color, x: circle.x, y: circle.y }; }}
+          class="cursor-pointer transition-opacity"
+          onmouseenter={() => { hovered = { id: circle.id, label: circle.label, size: circle.size, color: circle.color, x: circle.x, y: circle.y }; }}
           onmouseleave={() => { hovered = null; }}
           onclick={() => onSelect?.(circle.datum)}
           onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect?.(circle.datum); } }}
@@ -205,13 +226,21 @@
         {/if}
       {/each}
 
-      {#each positionedOverlaps as overlap (overlap.label)}
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
+      {#each positionedOverlaps as overlap, idx (overlap.label + '-' + idx)}
         <g
+          role="button"
+          tabindex="0"
+          aria-label={`${overlap.label}: ${formatChartNumberLocale(overlap.size, locale)}`}
           class="cursor-pointer"
           onmouseenter={() => { hovered = { label: overlap.label, size: overlap.size, color: overlap.color, x: overlap.x, y: overlap.y }; }}
           onmouseleave={() => { hovered = null; }}
           onclick={() => onSelect?.(overlap.datum)}
+          onkeydown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onSelect?.(overlap.datum);
+            }
+          }}
         >
           <circle cx={overlap.x} cy={overlap.y} r="14" fill="var(--card)" fill-opacity="0.85" stroke="var(--border)" />
           <text x={overlap.x} y={overlap.y + 3} text-anchor="middle" fill="var(--foreground)" font-size="10" font-weight="600">
@@ -228,6 +257,7 @@
         x={hovered.x}
         y={hovered.y}
         containerWidth={width}
+        rtl={isRtl}
         title={hovered.label}
         items={[{ name: msg.count, value: hovered.size, color: hovered.color }]}
         {locale}

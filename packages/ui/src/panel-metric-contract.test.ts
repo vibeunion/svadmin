@@ -34,7 +34,7 @@ describe('Official panel metrics for calendar, date, image, and QR status', () =
     expect(source).not.toContain('opacity: 0.55');
     expect(block(source, '.svadmin-date-picker__trigger {')).toContain('min-height: var(--svadmin-control-h)');
     expect(block(source, '.svadmin-date-picker__trigger {')).toContain('--border-radius-small');
-    expect(block(source, '.svadmin-date-picker__trigger:disabled {')).toContain('opacity: 1');
+    expect(block(source, ".svadmin-date-picker__trigger[data-disabled='true'] {")).toContain('opacity: 1');
     expect(block(source, '.svadmin-date-picker__day > span {')).toContain('height: 24px');
     expect(block(source, '.svadmin-date-picker__weekdays span {')).toContain('--svadmin-text-body');
     expect(block(source, '.svadmin-date-picker__day:disabled > span {')).toContain('--svadmin-text-4');

@@ -1,13 +1,14 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import FileUpload from '../FileUpload.svelte';
   import type { UploadHandler, UploadItem } from '../file-upload-types.js';
   import type { FormRule } from '../form-context.svelte.js';
   import type { ProFormColProps } from '../auto-form-pro-utils.js';
   import ProFormFieldShell from './ProFormFieldShell.svelte';
-  import { useOptionalProFormContext, type ProFormFieldWidth } from './pro-form-context.svelte.js';
+  import { allocateFieldSetSlotName, normalizeProFormFieldName, readProFormValue, writeProFormValue, useOptionalProFormContext, type ProFormFieldName, type ProFormFieldWidth } from './pro-form-context.svelte.js';
 
   interface Props {
-    name?: string | undefined;
+    name?: ProFormFieldName | undefined;
     label?: string | undefined;
     tooltip?: string | undefined;
     fileList?: UploadItem[] | undefined;
@@ -47,25 +48,28 @@
   }: Props = $props();
 
   const ctx = useOptionalProFormContext();
+  const allocatedSlot = untrack(() => (name === undefined ? allocateFieldSetSlotName(undefined) : undefined));
+  const activeName = $derived(name ?? allocatedSlot);
+  const htmlName = $derived(normalizeProFormFieldName(activeName));
   const currentList = $derived<UploadItem[]>(
     (() => {
-      const raw = name && ctx ? ctx.getValue(name) : fileList;
+      const raw = activeName && ctx ? readProFormValue(ctx, activeName) : fileList;
       return Array.isArray(raw) ? (raw as UploadItem[]) : [];
     })(),
   );
 
   function updateValue(next: UploadItem[]): void {
     fileList = next;
-    if (name && ctx) ctx.setValue(name, next);
+    if (activeName && ctx) writeProFormValue(ctx, activeName, next);
     onchange?.(next);
   }
 </script>
 
-<ProFormFieldShell {name} {label} {tooltip} {required} {rules} {readonly} {disabled} {hidden} {width} {colProps} value={currentList}>
+<ProFormFieldShell name={activeName} {label} {tooltip} {required} {rules} {readonly} {disabled} {hidden} {width} {colProps} value={currentList}>
   {#snippet children({ controlId, disabled: fieldDisabled, invalid })}
     <FileUpload
       id={controlId}
-      {name}
+      name={htmlName}
       {accept}
       {multiple}
       {maxFiles}

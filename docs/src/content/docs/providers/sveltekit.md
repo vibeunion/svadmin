@@ -1,9 +1,13 @@
 ---
 title: SvelteKit Integration
-description: SvelteKit RouterProvider for svadmin — file-based routing with goto and page stores
+description: SvelteKit 3 RouterProvider, SSR dehydration/hydration, and server loaders/actions via @svadmin/sveltekit
 ---
 
-The `@svadmin/sveltekit` package provides a RouterProvider that integrates with SvelteKit's native routing system.
+`@svadmin/sveltekit` integrates svadmin with SvelteKit 3 (`@sveltejs/kit ^3.0.0`) across three subpath entrypoints:
+
+- `@svadmin/sveltekit` — `createSvelteKitRouterProvider()` (plus SSR & server re-exports)
+- `@svadmin/sveltekit/ssr` — `createSvelteKitHandle()`, `extractSvelteKitRequestContext()`, `dehydrateAdminState()`, `hydrateAdminState()`
+- `@svadmin/sveltekit/server` — `createResourceListLoader()`, `createResourceDetailLoader()`, `createResourceFormActions()`
 
 ## Installation
 
@@ -11,60 +15,176 @@ The `@svadmin/sveltekit` package provides a RouterProvider that integrates with 
 bun add @svadmin/sveltekit
 ```
 
-## Usage
+Or scaffold a complete SvelteKit 3 project directly:
+
+```bash
+bunx @svadmin/create init my-admin --framework sveltekit --ssr
+```
+
+## Entrypoints & Capabilities
+
+### 1. Request Context (`hooks.server.ts`)
+
+Use `extractSvelteKitRequestContext(event)` from `@svadmin/sveltekit/ssr` to extract session cookies/Bearer tokens, `locale`, `theme`, and `colorScheme` per request without module-level singletons:
 
 ```typescript
-import { createSvelteKitRouterProvider } from '@svadmin/sveltekit';
-import { setRouterProvider } from '@svadmin/core';
+// src/hooks.server.ts
+import type { Handle } from '@sveltejs/kit';
+import { extractSvelteKitRequestContext } from '@svadmin/sveltekit/ssr';
 
-const routerProvider = createSvelteKitRouterProvider();
-setRouterProvider(routerProvider);
+export const handle: Handle = async ({ event, resolve }) => {
+  const ctx = extractSvelteKitRequestContext(event);
+  event.locals.hasSession = ctx.hasSession;
+  event.locals.session = ctx.session;
+  event.locals.locale = ctx.locale;
+  event.locals.theme = ctx.theme;
+  event.locals.colorScheme = ctx.colorScheme;
+  if (ctx.token) {
+    event.locals.token = ctx.token;
+  }
+
+  return resolve(event, {
+    transformPageChunk: ({ html }) => html.replace('<html lang="en">', `<html lang="${ctx.locale}">`),
+  });
+};
 ```
 
-## How It Works
+### 2. SSR State Dehydration (`+layout.server.ts`)
 
-| RouterProvider Method | SvelteKit Implementation |
-|----------------------|-------------------------|
-| `go({ to, type })` | `goto(url)` / `goto(url, { replace: true })` |
-| `back()` | `history.back()` |
-| `parse()` | Reads from `$app/state` `page` state |
+Serialize sanitized session, locale, theme, color scheme, initial state, and optional TanStack Query cache entries in `+layout.server.ts`:
 
-### Navigation
+```typescript
+// src/routes/+layout.server.ts
+import type { LayoutServerLoad } from './$types';
+import { dehydrateAdminState } from '@svadmin/sveltekit/ssr';
 
-The provider uses SvelteKit's `goto()` for navigation with full support for:
-- **Push navigation** — default behavior
-- **Replace navigation** — `type: 'replace'`
-- **Query parameters** — automatically appended to URL
+export const load: LayoutServerLoad = async ({ locals, cookies }) => {
+  const hasSessionCookie = locals.hasSession || Boolean(cookies.get('svadmin_session'));
+  const adminState = dehydrateAdminState({
+    locale: locals.locale ?? 'en',
+    theme: locals.theme ?? 'default',
+    colorScheme: locals.colorScheme ?? 'system',
+    session: locals.session ?? { authenticated: hasSessionCookie },
+    initialState: { hasSession: hasSessionCookie },
+  });
 
-### Route Parsing
+  return { adminState };
+};
+```
 
-The `parse()` method reads the current route from SvelteKit's `page` store:
-- `pathname` from `$page.url.pathname`
-- `params` from `$page.params` + URL search params
-- Falls back to `window.location` in SSR or non-SvelteKit contexts
+### 3. Root Layout Hydration with Svelte 5 Runes (`+layout.svelte`)
 
-## Full Setup Example
+Hydrate `adminState` in `+layout.svelte`, scope i18n and theme per request tree, apply `setLocale` / `setTheme` / `setColorTheme`, and render children with `{@render children?.()}`:
 
 ```svelte
-<!-- +layout.svelte -->
-<script>
-  import { setDataProvider, setAuthProvider, setRouterProvider } from '@svadmin/core';
+<!-- src/routes/+layout.svelte -->
+<script lang="ts">
+  import '../app.css';
+  import type { Snippet } from 'svelte';
+  import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
+  import { resolveAdminConfig } from '@svadmin/app';
+  import {
+    createI18nScope,
+    provideAdminContext,
+    provideI18nScope,
+    provideInitialState,
+    provideThemeScope,
+    setColorTheme,
+    setLocale,
+    setTheme,
+  } from '@svadmin/core';
   import { createSvelteKitRouterProvider } from '@svadmin/sveltekit';
-  import { createSimpleRestProvider } from '@svadmin/simple-rest';
+  import { hydrateAdminState } from '@svadmin/sveltekit/ssr';
+  import config from '../svadmin.config';
+  import type { LayoutData } from './$types';
 
-  setRouterProvider(createSvelteKitRouterProvider());
-  setDataProvider(createSimpleRestProvider('https://api.example.com'));
+  let { data, children }: { data: LayoutData; children?: Snippet } = $props();
+
+  const queryClient = new QueryClient();
+  const hydrated = hydrateAdminState(data?.adminState, { queryClient });
+  const resolved = resolveAdminConfig(config);
+  const routerProvider = createSvelteKitRouterProvider();
+
+  provideI18nScope(createI18nScope({ locale: hydrated.locale }));
+  provideThemeScope({
+    defaultTheme: hydrated.colorScheme,
+    themeConfig: { colorPreset: hydrated.theme },
+  });
+  void setLocale(hydrated.locale);
+  setTheme(hydrated.colorScheme);
+  setColorTheme(hydrated.theme);
+
+  $effect(() => {
+    const next = hydrateAdminState(data?.adminState);
+    void setLocale(next.locale);
+    setTheme(next.colorScheme);
+    setColorTheme(next.theme);
+  });
+
+  provideInitialState(() => hydrated.initialState, hydrated.initialState);
+  provideAdminContext({
+    ...resolved.providers,
+    resources: [...resolved.resources],
+    routerProvider,
+  });
 </script>
 
-<slot />
+<QueryClientProvider client={queryClient}>
+  {@render children?.()}
+</QueryClientProvider>
 ```
+
+### 4. Server Loaders & Form Actions (`@svadmin/sveltekit/server`)
+
+Map URL query params (`page`, `pageSize`, `sort`, `order`, `q`, field filters) and `FormData` CRUD actions directly to any `@svadmin/core` `DataProvider`:
+
+```typescript
+// src/routes/resources/[resource]/+page.server.ts
+import { error } from '@sveltejs/kit';
+import { resolveAdminConfig } from '@svadmin/app';
+import { createResourceFormActions, createResourceListLoader } from '@svadmin/sveltekit/server';
+import { resources } from '../../../resources';
+import config from '../../../svadmin.config';
+import type { Actions, PageServerLoad } from './$types';
+
+const resolved = resolveAdminConfig(config);
+const dataProvider = typeof resolved.providers.dataProvider === 'object' && !('getList' in resolved.providers.dataProvider)
+  ? resolved.providers.dataProvider['default']
+  : resolved.providers.dataProvider;
+
+export const load: PageServerLoad = async (event) => {
+  const resource = resources.find((r) => r.name === event.params.resource);
+  if (!resource || !dataProvider) {
+    return { resourceName: event.params.resource, records: [], total: 0 };
+  }
+  return createResourceListLoader(dataProvider, resource)(event);
+};
+
+export const actions: Actions = {
+  delete: async (event) => {
+    const resource = resources.find((r) => r.name === event.params.resource);
+    if (!resource || !dataProvider) throw error(404, 'Resource not found');
+    return createResourceFormActions(dataProvider, resource).delete(event);
+  },
+};
+```
+
+For detail and edit routes, pair `createResourceDetailLoader(dataProvider, resource)` with `createResourceFormActions(dataProvider, resource).create` / `.update` / `.delete`.
+
+## Router Provider Behavior
+
+| RouterProvider Method | SvelteKit 3 Implementation |
+|----------------------|----------------------------|
+| `go({ to, query, hash, type })` | `resolve()` + `goto(url)` / `goto(url, { replace: true })` |
+| `back()` | `history.back()` |
+| `formatLink(path)` | `resolve()` from `$app/paths` |
+| `parse()` | Reads `page.url` and `page.params` from `$app/state` (falls back to `window.location`) |
 
 ## Comparison with Built-in Router Providers
 
 | Feature | `@svadmin/sveltekit` | `createHashRouterProvider` | `createHistoryRouterProvider` |
 |---------|---------------------|---------------------------|-------------------------------|
 | Routing | SvelteKit file-based | Hash-based (`#/path`) | History API |
-| SSR | ✅ | ❌ | ❌ |
-| SEO | ✅ | ❌ | ✅ |
-| SvelteKit features | ✅ Full (layouts, load, etc.) | ❌ | ❌ |
-| Dependencies | `$app/navigation` | None | None |
+| SSR & Hydration | ✅ `@svadmin/sveltekit/ssr` | ❌ | ❌ |
+| Server Loaders & Form Actions | ✅ `@svadmin/sveltekit/server` | ❌ | ❌ |
+| Dependencies | `@sveltejs/kit ^3.0.0` | None | None |

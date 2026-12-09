@@ -17,8 +17,8 @@
   import type { AutoTableEditableController } from './auto-table-editable.svelte.js';
   import type { AutoTableEditableConfig } from './auto-table-enhancements.js';
   import type { AutoTableColumnField } from './auto-table-types.js';
-  import { clonePlainValue } from './auto-table-helpers.js';
-  import { copyTableRecord, type TableRecord } from './table-contract.js';
+  import { clonePlainValue, copyTableRecordForKey } from './auto-table-helpers.js';
+  import type { TableRecord } from './table-contract.js';
 
   interface Props {
     cell: Cell<TableFeatures, TableRecord, unknown>;
@@ -205,7 +205,9 @@
     {@const effectiveCellError = cellError ?? editableCtrl.getRowError(id)}
     <AutoTableEditableCell
       {field}
-      {record}
+      {primaryKey}
+      record={editableCtrl.getDraftRow(id, record)}
+      form={editableCtrl.getRowForm(id, record)}
       rowIndex={rowNumber ? rowNumber - 1 : 0}
       error={effectiveCellError}
       value={editableCtrl.getDraftValue(id, field.key, cell_getValue(cell) ?? field.initialValue)}
@@ -215,9 +217,9 @@
       <span class="block text-[11px] text-destructive mt-0.5" role="alert" data-editable-cell-error={field.key}>{cellError}</span>
     {/if}
   {:else if customColumn}
-    {@render customColumn({ value: clonePlainValue(cell_getValue(cell)), record: copyTableRecord(record) })}
+    {@render customColumn({ value: clonePlainValue(cell_getValue(cell)), record: copyTableRecordForKey(record, primaryKey) })}
   {:else if defaultCellRenderer && field}
-    {@render defaultCellRenderer({ field, value: clonePlainValue(cell_getValue(cell)), record: copyTableRecord(record) })}
+    {@render defaultCellRenderer({ field, value: clonePlainValue(cell_getValue(cell)), record: copyTableRecordForKey(record, primaryKey) })}
   {:else if canEdit && field && field.showInEdit !== false && writableFields.has(field.key) && field.key !== primaryKey && field.key !== 'id' && ['text', 'number', 'email', 'url'].includes(field.type)}
     <CanAccess resource={resourceName} action="edit" params={{ id }}>
       <InlineEdit
@@ -231,7 +233,7 @@
         <FieldDisplay type={field.type} value={cell_getValue(cell)} options={field.options} />
       {/snippet}
     </CanAccess>
-  {:else if field?.key === 'id'}
+  {:else if field?.key === primaryKey || field?.key === 'id'}
     <span class="block truncate font-mono text-xs" title={String(cell_getValue(cell) ?? '—')}>{cell_getValue(cell) ?? '—'}</span>
   {:else if field}
     {@const cellVal = (field.type === 'index' || field.type === 'indexBorder') && (cell_getValue(cell) === undefined || cell_getValue(cell) === null) && rowNumber !== undefined ? rowNumber : cell_getValue(cell)}

@@ -5,8 +5,11 @@ import { lucideDirectImports } from '../../scripts/vitest-lucide-plugin.ts';
 
 export default defineConfig({
   plugins: [svelte(), svelteTesting(), lucideDirectImports()],
+  resolve: {
+    conditions: ['browser'],
+  },
   ssr: {
-    noExternal: ['@tanstack/svelte-query'],
+    noExternal: ['@tanstack/svelte-query', 'layerchart'],
   },
   test: {
     environment: 'happy-dom',

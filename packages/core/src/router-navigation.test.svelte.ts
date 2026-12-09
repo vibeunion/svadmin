@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RouterProvider } from './router-provider';
 import {
   afterEach as registerAfterEach,
+  attachRouterGuards,
   beforeEach as registerBeforeEach,
+  createScopedRouterGuards,
   currentPathWithProvider,
   formatLinkWithProvider,
   navigateWithProvider,
@@ -117,5 +119,49 @@ describe('scoped router navigation', () => {
 
     expect(currentPathWithProvider(router)).toBe('/posts?page=2');
     expect(formatLinkWithProvider(router, '/posts')).toBe('/admin/posts');
+  });
+
+  it('isolates scoped router guards per RouterProvider and aborts afterEach on rejection or throw', async () => {
+    const routerA = createRouter();
+    const routerB = createRouter();
+    const logA: string[] = [];
+    const logB: string[] = [];
+
+    const scopeA = createScopedRouterGuards(routerA);
+    scopeA.beforeEach((to) => {
+      logA.push(`before:${to}`);
+      return to !== '/forbidden';
+    });
+    scopeA.afterEach((to) => {
+      logA.push(`after:${to}`);
+    });
+
+    const detachB = attachRouterGuards(routerB, {
+      afterEach: (to: string) => logB.push(`afterB:${to}`),
+    });
+
+    expect(await navigateWithProvider(routerA, '/allowed')).toBe(true);
+    expect(logA).toEqual(['before:/allowed', 'after:/allowed']);
+    expect(logB).toEqual([]);
+
+    expect(await navigateWithProvider(routerA, '/forbidden')).toBe(false);
+    expect(logA).toEqual(['before:/allowed', 'after:/allowed', 'before:/forbidden']);
+
+    expect(await navigateWithProvider(routerB, '/page-b')).toBe(true);
+    expect(logB).toEqual(['afterB:/page-b']);
+    expect(logA).toEqual(['before:/allowed', 'after:/allowed', 'before:/forbidden']);
+
+    // Throwing provider.go aborts afterEach
+    const brokenRouter = createRouter();
+    brokenRouter.go = vi.fn(async () => {
+      throw new Error('navigation crash');
+    });
+    const scopedAfterBroken = vi.fn();
+    attachRouterGuards(brokenRouter, { afterEach: scopedAfterBroken });
+    await expect(navigateWithProvider(brokenRouter, '/crash')).rejects.toThrow('navigation crash');
+    expect(scopedAfterBroken).not.toHaveBeenCalled();
+
+    detachB();
+    scopeA.clear();
   });
 });

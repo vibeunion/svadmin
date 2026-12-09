@@ -22,13 +22,14 @@
   } from '@svadmin/ui';
   import { demoRendering } from '../../../resource-rendering';
   import {
-    GROUPED_LEDGER_COLUMNS,
     INITIAL_LEDGER_RECORDS,
-    LEDGER_STATUS_ENUM,
-    TREE_LEDGER_COLUMNS,
-    VIRTUAL_LEDGER_COLUMNS,
+    getGroupedLedgerColumns,
+    getLedgerStatusEnum,
+    getTreeLedgerColumns,
+    getVirtualLedgerColumns,
     type TemplateLedgerRecord,
   } from './demo-data';
+  import { useTemplateI18n } from './template-i18n';
 
   let {
     onNavigate,
@@ -42,6 +43,7 @@
     onStartCreate?: (name: string) => void;
   } = $props();
 
+  const ti = useTemplateI18n();
   let localRecords = $state<TemplateLedgerRecord[]>(INITIAL_LEDGER_RECORDS.map((r) => ({ ...r })));
   const records = $derived(externalRecords ?? localRecords);
 
@@ -57,43 +59,62 @@
   let ownerQuery = $state('');
   let regionFilter = $state<'all' | 'us-east' | 'eu-west' | 'ap-south'>('all');
   let statusFilter = $state<'all' | TemplateLedgerRecord['status']>('all');
-  let tableMode = $state<'flat' | 'grouped' | 'tree' | 'virtual' | 'auto'>('flat');
+  let tableMode = $state<'auto' | 'flat' | 'grouped' | 'tree' | 'virtual'>('auto');
   let page = $state(1);
   const pageSize = 3;
 
   let selectedIds = $state<string[]>([]);
   let inspectedRecord = $state<TemplateLedgerRecord | null>(null);
 
-  let tableColumns = $state<ColumnItem[]>([
-    { key: 'name', label: 'Record', visible: true, required: true },
-    { key: 'owner', label: 'Owner', visible: true },
-    { key: 'region', label: 'Region', visible: true },
-    { key: 'amount', label: 'Amount', visible: true },
-    { key: 'status', label: 'Status', visible: true },
-    { key: 'updatedAt', label: 'Updated', visible: false },
+  let columnVisibility = $state<Record<string, boolean>>({
+    name: true,
+    owner: true,
+    region: true,
+    amount: true,
+    status: true,
+    updatedAt: false,
+  });
+
+  let tableColumns = $derived<ColumnItem[]>([
+    { key: 'name', label: ti.text('Record', '记录名称'), visible: columnVisibility['name'] ?? true, required: true },
+    { key: 'owner', label: ti.text('Owner', '负责人'), visible: columnVisibility['owner'] ?? true },
+    { key: 'region', label: ti.text('Region', '区域'), visible: columnVisibility['region'] ?? true },
+    { key: 'amount', label: ti.text('Amount', '金额'), visible: columnVisibility['amount'] ?? true },
+    { key: 'status', label: ti.text('Status', '状态'), visible: columnVisibility['status'] ?? true },
+    { key: 'updatedAt', label: ti.text('Updated', '更新时间'), visible: columnVisibility['updatedAt'] ?? false },
   ]);
 
+  function handleColumnsChange(next: ColumnItem[]): void {
+    const map: Record<string, boolean> = {};
+    for (const col of next) map[col.key] = col.visible;
+    columnVisibility = map;
+  }
+
   const visibleColumns = $derived(tableColumns.filter((c) => c.visible));
+  const statusEnum = $derived(getLedgerStatusEnum(ti.isZh));
+  const groupedColumns = $derived(getGroupedLedgerColumns(ti.isZh));
+  const treeColumns = $derived(getTreeLedgerColumns(ti.isZh));
+  const virtualColumns = $derived(getVirtualLedgerColumns(ti.isZh));
 
-  const columnPresets = [
-    { id: 'compact', label: 'Compact', visibleKeys: ['name', 'amount', 'status'] },
-    { id: 'full', label: 'All Columns', visibleKeys: ['name', 'owner', 'region', 'amount', 'status', 'updatedAt'] },
-  ];
+  const columnPresets = $derived([
+    { id: 'compact', label: ti.text('Compact', '精简列'), visibleKeys: ['name', 'amount', 'status'] },
+    { id: 'full', label: ti.text('All Columns', '全部列'), visibleKeys: ['name', 'owner', 'region', 'amount', 'status', 'updatedAt'] },
+  ]);
 
-  const modeOptions = [
-    { value: 'flat' as const, label: 'Flat' },
-    { value: 'grouped' as const, label: 'Grouped' },
-    { value: 'tree' as const, label: 'Tree' },
-    { value: 'virtual' as const, label: 'Virtual' },
-    { value: 'auto' as const, label: 'Pro AutoTable' },
-  ];
+  const modeOptions = $derived([
+    { value: 'auto' as const, label: ti.text('Pro AutoTable', 'Pro 智能表格') },
+    { value: 'flat' as const, label: ti.text('Flat', '标准表格') },
+    { value: 'grouped' as const, label: ti.text('Grouped', '分组表头') },
+    { value: 'tree' as const, label: ti.text('Tree', '树形结构') },
+    { value: 'virtual' as const, label: ti.text('Virtual', '虚拟滚动') },
+  ]);
 
-  const statusOptions = [
-    { value: 'all' as const, label: 'All' },
-    { value: 'approved' as const, label: 'Approved' },
-    { value: 'review' as const, label: 'Review' },
-    { value: 'draft' as const, label: 'Draft' },
-  ];
+  const statusOptions = $derived([
+    { value: 'all' as const, label: ti.text('All', '全部') },
+    { value: 'approved' as const, label: ti.text('Approved', '已批准') },
+    { value: 'review' as const, label: ti.text('Review', '审核中') },
+    { value: 'draft' as const, label: ti.text('Draft', '草稿') },
+  ]);
 
   function applyQueryFilters(): void {
     searchQuery = draftSearchQuery;
@@ -114,11 +135,10 @@
   }
 
   const filtered = $derived(records.filter((r) => {
-    const q = (draftSearchQuery || searchQuery).trim().toLowerCase();
-    const o = (draftOwnerQuery || ownerQuery).trim().toLowerCase();
-    const reg = draftRegionFilter !== 'all' ? draftRegionFilter : regionFilter;
+    const q = searchQuery.trim().toLowerCase();
+    const o = ownerQuery.trim().toLowerCase();
     if (statusFilter !== 'all' && r.status !== statusFilter) return false;
-    if (reg !== 'all' && r.region !== reg) return false;
+    if (regionFilter !== 'all' && r.region !== regionFilter) return false;
     if (q && !`${r.name} ${r.owner} ${r.amount} ${r.status}`.toLowerCase().includes(q)) return false;
     if (o && !r.owner.toLowerCase().includes(o)) return false;
     return true;
@@ -134,16 +154,16 @@
       : [
           {
             id: 'group-east',
-            name: 'Operations & Cloud',
-            owner: 'Team Pool',
-            status: 'Group',
+            name: ti.text('Operations & Cloud', '云服务与运营'),
+            owner: ti.text('Team Pool', '公共池'),
+            status: ti.text('Group', '分组'),
             children: filtered.filter((_, idx) => idx % 2 === 0),
           },
           {
             id: 'group-west',
-            name: 'Compliance & Security',
-            owner: 'Team Pool',
-            status: 'Group',
+            name: ti.text('Compliance & Security', '安全与合规'),
+            owner: ti.text('Team Pool', '公共池'),
+            status: ti.text('Group', '分组'),
             children: filtered.filter((_, idx) => idx % 2 === 1),
           },
         ].filter((g) => Array.isArray(g.children) && g.children.length > 0),
@@ -180,7 +200,7 @@
       },
       ...records,
     ]);
-    toast.success(`Added Enterprise Workspace #${idx}`);
+    toast.success(ti.text(`Added Enterprise Workspace #${idx}`, `已新增 Enterprise Workspace #${idx}`));
   }
 
   function approveSelectedOrPending(): void {
@@ -193,46 +213,70 @@
         return r;
       }),
     );
-    toast.success(targetIds ? `Approved ${targetIds.size} selected record(s)` : 'Approved all records currently in review');
+    toast.success(
+      targetIds
+        ? ti.text(`Approved ${targetIds.size} selected record(s)`, `已批量批准 ${targetIds.size} 条记录`)
+        : ti.text('Approved all records currently in review', '已批准全部审核中记录'),
+    );
     selectedIds = [];
+  }
+
+  function statusLabelText(status: TemplateLedgerRecord['status']): string {
+    const entry = statusEnum[status];
+    return (typeof entry === 'string' ? entry : entry?.text) ?? status;
   }
 </script>
 
 <SearchTableTemplate
-  title="Search & Operational Ledger"
-  description="Interactive QueryFilter, ColumnSettings visibility/order sync, grouped headers, tree & virtual table views."
+  title={ti.text('Search & Operational Ledger', '查询表格与运营台账')}
+  description={ti.text(
+    'Pro AutoTable default view, submit-driven QueryFilter, ColumnSettings visibility sync, grouped headers, tree & virtual tables.',
+    '默认展示基于契约的 Pro AutoTable，支持点击查询过滤、列设置同步、分组表头、树形与虚拟表格切换。',
+  )}
 >
   {#snippet actions()}
-    <Button variant="outline" size="sm" onclick={() => onStartCreate?.((draftSearchQuery || searchQuery).trim())}>Create</Button>
-    <Button variant="outline" size="sm" onclick={() => onNavigate?.('group-form')}>Full form</Button>
-    <Button size="sm" onclick={addSampleRecord}>+ Quick add</Button>
+    <Button variant="outline" size="sm" onclick={() => onStartCreate?.((draftSearchQuery || searchQuery).trim())}>
+      {ti.text('Create', '新建')}
+    </Button>
+    <Button variant="outline" size="sm" onclick={() => onNavigate?.('group-form')}>
+      {ti.text('Full form', '完整表单')}
+    </Button>
+    <Button size="sm" onclick={addSampleRecord}>{ti.text('+ Quick add', '+ 快速新增')}</Button>
   {/snippet}
 
   {#snippet filters()}
-    <div class="space-y-3">
+    <div class="space-y-3 w-full">
       <QueryFilter
         cols={3}
         defaultCollapsed={false}
         onsubmit={applyQueryFilters}
         onreset={resetQueryFilters}
       >
-        <Input placeholder="Search records..." aria-label="Search records" bind:value={draftSearchQuery} />
-        <Input placeholder="Filter owner..." aria-label="Filter owner" bind:value={draftOwnerQuery} />
+        <Input
+          placeholder={ti.text('Search records...', '搜索记录名称或关键词…')}
+          aria-label={ti.text('Search records', '搜索记录')}
+          bind:value={draftSearchQuery}
+        />
+        <Input
+          placeholder={ti.text('Filter owner...', '按负责人筛选…')}
+          aria-label={ti.text('Filter owner', '筛选负责人')}
+          bind:value={draftOwnerQuery}
+        />
         <select
-          aria-label="Filter region"
+          aria-label={ti.text('Filter region', '筛选区域')}
           bind:value={draftRegionFilter}
           class="h-9 rounded-md border border-input bg-background px-2.5 text-xs text-foreground"
         >
-          <option value="all">All regions</option>
+          <option value="all">{ti.text('All regions', '全部区域')}</option>
           <option value="us-east">us-east</option>
           <option value="eu-west">eu-west</option>
           <option value="ap-south">ap-south</option>
         </select>
       </QueryFilter>
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <SegmentedControl options={statusOptions} bind:value={statusFilter} ariaLabel="Status filter" />
+        <SegmentedControl options={statusOptions} bind:value={statusFilter} ariaLabel={ti.text('Status filter', '状态筛选')} />
         <span class="text-xs text-muted-foreground">
-          {visibleColumns.length}/{tableColumns.length} columns visible
+          {ti.text(`${visibleColumns.length}/${tableColumns.length} columns visible`, `已展示 ${visibleColumns.length}/${tableColumns.length} 列`)}
         </span>
       </div>
     </div>
@@ -240,16 +284,20 @@
 
   {#snippet bulkActions()}
     <Button variant="outline" size="sm" onclick={approveSelectedOrPending}>
-      {selectedIds.length > 0 ? `Approve selected (${selectedIds.length})` : 'Approve pending'}
+      {selectedIds.length > 0
+        ? ti.text(`Approve selected (${selectedIds.length})`, `批准选中 (${selectedIds.length})`)
+        : ti.text('Approve pending', '一键批准待审')}
     </Button>
-    <Button variant="outline" size="sm" onclick={resetQueryFilters}>Reset</Button>
+    <Button variant="outline" size="sm" onclick={resetQueryFilters}>
+      {ti.text('Reset', '重置')}
+    </Button>
   {/snippet}
 
   {#snippet metrics()}
     <Grid columns={3} gap="sm">
-      <Statistic title="Matching Records" value={filtered.length} />
-      <Statistic title="Approved" value={filtered.filter((r) => r.status === 'approved').length} />
-      <Statistic title="Pending Review" value={filtered.filter((r) => r.status === 'review').length} />
+      <Statistic title={ti.text('Matching Records', '匹配记录数')} value={filtered.length} />
+      <Statistic title={ti.text('Approved', '已批准')} value={filtered.filter((r) => r.status === 'approved').length} />
+      <Statistic title={ti.text('Pending Review', '待审核')} value={filtered.filter((r) => r.status === 'review').length} />
     </Grid>
   {/snippet}
 
@@ -257,21 +305,26 @@
     <div class="space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span class="text-xs text-muted-foreground" role="status">
-          {filtered.length === 0 ? 'No matching records' : `${filtered.length} matching records`}
+          {filtered.length === 0
+            ? ti.text('No matching records', '暂无匹配记录')
+            : ti.text(`${filtered.length} matching records`, `共 ${filtered.length} 条匹配记录`)}
         </span>
         <div class="flex flex-wrap items-center gap-2">
-          <SegmentedControl options={modeOptions} bind:value={tableMode} ariaLabel="Table view mode" />
+          <SegmentedControl options={modeOptions} bind:value={tableMode} ariaLabel={ti.text('Table view mode', '表格视图模式')} />
           <ColumnSettings
-            bind:columns={tableColumns}
+            columns={tableColumns}
+            onchange={handleColumnsChange}
             presets={columnPresets}
-            title="Columns"
+            title={ti.text('Columns', '列设置')}
           />
         </div>
       </div>
 
-      {#if tableMode === 'flat'}
+      {#if tableMode === 'auto'}
+        <AutoTable resourceName="sales_orders" rendering={demoRendering('sales_orders')} />
+      {:else if tableMode === 'flat'}
         <div class="overflow-x-auto rounded-md border border-border bg-card">
-          <table class="w-full text-left text-xs" aria-label="Records">
+          <table class="w-full text-start text-xs" aria-label={ti.text('Records', '台账记录')}>
             <thead class="bg-muted/50 text-muted-foreground">
               <tr>
                 <th class="w-9 px-3 py-2.5">
@@ -280,24 +333,23 @@
                     onCheckedChange={(checked) => {
                       selectedIds = checked ? paged.map((row) => row.id) : [];
                     }}
-                    aria-label="Select visible rows"
+                    aria-label={ti.text('Select visible rows', '全选当前页')}
                   />
                 </th>
                 {#each visibleColumns as col (col.key)}
-                  <th class="px-3 py-2.5 font-medium">{col.label}</th>
+                  <th class="px-3 py-2.5 font-medium text-start">{col.label}</th>
                 {/each}
-                <th class="px-3 py-2.5 font-medium text-right">Actions</th>
+                <th class="px-3 py-2.5 font-medium text-end">{ti.text('Actions', '操作')}</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-border/60">
               {#each paged as row (row.id)}
-                {@const enumEntry = LEDGER_STATUS_ENUM[row.status]}
                 <tr>
                   <td class="px-3 py-2.5">
                     <Checkbox
                       checked={selectedIds.includes(row.id)}
                       onCheckedChange={() => toggleRowSelection(row.id)}
-                      aria-label={`Select ${row.name}`}
+                      aria-label={ti.text(`Select ${row.name}`, `选择 ${row.name}`)}
                     />
                   </td>
                   {#each visibleColumns as col (col.key)}
@@ -312,53 +364,59 @@
                     {:else if col.key === 'status'}
                       <td class="px-3 py-2.5">
                         <Badge variant={row.status === 'approved' ? 'default' : row.status === 'rejected' ? 'destructive' : 'secondary'}>
-                          {(typeof enumEntry === 'string' ? enumEntry : enumEntry?.text) ?? row.status}
+                          {statusLabelText(row.status)}
                         </Badge>
                       </td>
                     {:else if col.key === 'updatedAt'}
                       <td class="px-3 py-2.5 text-muted-foreground tabular-nums">{row.updatedAt}</td>
                     {/if}
                   {/each}
-                  <td class="px-3 py-2.5 text-right">
-                    <Button variant="ghost" size="sm" onclick={() => { inspectedRecord = row; }}>Detail</Button>
+                  <td class="px-3 py-2.5 text-end">
+                    <Button variant="ghost" size="sm" onclick={() => { inspectedRecord = row; }}>
+                      {ti.text('Detail', '详情')}
+                    </Button>
                   </td>
                 </tr>
               {:else}
-                <tr><td colspan={visibleColumns.length + 2} class="px-3 py-8 text-center text-muted-foreground">No matching records.</td></tr>
+                <tr>
+                  <td colspan={visibleColumns.length + 2} class="px-3 py-8 text-center text-muted-foreground">
+                    {ti.text('No matching records.', '暂无匹配记录。')}
+                  </td>
+                </tr>
               {/each}
             </tbody>
           </table>
         </div>
       {:else if tableMode === 'grouped'}
-        <GroupedTable columns={GROUPED_LEDGER_COLUMNS} rows={paged} rowKey={(r) => r.id} caption="Operational ledger" />
+        <GroupedTable columns={groupedColumns} rows={paged} rowKey={(r) => r.id} caption={ti.text('Operational ledger', '运营台账')} />
       {:else if tableMode === 'tree'}
-        <TreeTable data={treeRows} columns={TREE_LEDGER_COLUMNS} primaryKey="id" childrenKey="children" ariaLabel="Record tree" />
-      {:else if tableMode === 'auto'}
-        <AutoTable resourceName="sales_orders" rendering={demoRendering('sales_orders')} />
+        <TreeTable data={treeRows} columns={treeColumns} primaryKey="id" childrenKey="children" ariaLabel={ti.text('Record tree', '树形记录')} />
       {:else}
-        <VirtualTable items={virtualRows} columns={VIRTUAL_LEDGER_COLUMNS} rowKey="id" scopeKey={tableMode} ariaLabel="Virtual ledger" height={240} />
+        <VirtualTable items={virtualRows} columns={virtualColumns} rowKey="id" scopeKey={tableMode} ariaLabel={ti.text('Virtual ledger', '虚拟台账')} height={240} />
       {/if}
     </div>
   {/snippet}
 
   {#snippet pagination()}
-    <ListPagination
-      page={safePage}
-      {totalPages}
-      total={filtered.length}
-      rangeStart={filtered.length === 0 ? 0 : (safePage - 1) * pageSize + 1}
-      rangeEnd={Math.min(safePage * pageSize, filtered.length)}
-      label="Records"
-      onPageChange={(next) => { page = next; }}
-    />
+    {#if tableMode !== 'auto'}
+      <ListPagination
+        page={safePage}
+        {totalPages}
+        total={filtered.length}
+        rangeStart={filtered.length === 0 ? 0 : (safePage - 1) * pageSize + 1}
+        rangeEnd={Math.min(safePage * pageSize, filtered.length)}
+        label={ti.text('Records', '台账记录')}
+        onPageChange={(next) => { page = next; }}
+      />
+    {/if}
   {/snippet}
 </SearchTableTemplate>
 
 <DetailDrawer
   open={inspectedRecord !== null}
-  title={inspectedRecord?.name ?? 'Record detail'}
+  title={inspectedRecord?.name ?? ti.text('Record detail', '记录详情')}
   description={inspectedRecord ? `${inspectedRecord.owner} · ${inspectedRecord.region}` : ''}
-  statusLabel={inspectedRecord?.status ?? ''}
+  statusLabel={inspectedRecord ? statusLabelText(inspectedRecord.status) : ''}
   statusTone={inspectedRecord?.status === 'approved' ? 'success' : inspectedRecord?.status === 'rejected' ? 'danger' : 'warning'}
   onClose={() => { inspectedRecord = null; }}
 >
@@ -368,18 +426,22 @@
       bordered
       layout="horizontal"
       items={[
-        { label: 'Record ID', value: inspectedRecord.id },
-        { label: 'Owner', value: inspectedRecord.owner },
-        { label: 'Region', value: inspectedRecord.region },
-        { label: 'Amount', value: inspectedRecord.amount },
-        { label: 'Updated', value: inspectedRecord.updatedAt },
+        { label: ti.text('Record ID', '记录编号'), value: inspectedRecord.id },
+        { label: ti.text('Owner', '负责人'), value: inspectedRecord.owner },
+        { label: ti.text('Region', '所属区域'), value: inspectedRecord.region },
+        { label: ti.text('Amount', '金额'), value: inspectedRecord.amount },
+        { label: ti.text('Updated', '更新时间'), value: inspectedRecord.updatedAt },
       ]}
     />
   {/if}
   {#snippet footer()}
     <div class="flex justify-end gap-2">
-      <Button variant="outline" size="sm" onclick={() => { inspectedRecord = null; onNavigate?.('basic-detail'); }}>Full detail page</Button>
-      <Button size="sm" onclick={() => { inspectedRecord = null; }}>Close</Button>
+      <Button variant="outline" size="sm" onclick={() => { inspectedRecord = null; onNavigate?.('basic-detail'); }}>
+        {ti.text('Full detail page', '查看完整详情页')}
+      </Button>
+      <Button size="sm" onclick={() => { inspectedRecord = null; }}>
+        {ti.text('Close', '关闭')}
+      </Button>
     </div>
   {/snippet}
 </DetailDrawer>

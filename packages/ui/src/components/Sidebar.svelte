@@ -4,7 +4,7 @@
 
   import { captureAdminContext, useAccess } from '@svadmin/core';
   import { getLocaleDisplayName, isRtlLocale } from '@svadmin/core/locales/loader';
-  import type { AccessControlProvider, AccessMap, Action, Identity, MenuItem } from '@svadmin/core';
+  import type { AccessMap, Identity, MenuItem } from '@svadmin/core';
   import { getPath } from '../router-state.svelte.js';
   import {
     hasActiveMenuDescendant,
@@ -12,7 +12,7 @@
     resolveSidebarItemPath,
     transformSidebarMenuItems,
   } from './admin-route-helpers.js';
-  import { evaluateSyncAccess, extractMenuSyncAccess, type SyncAccessRequirement } from './custom-route-access.js';
+  import { evaluateSyncAccess, type SyncAccessRequirement } from './custom-route-access.js';
   import { useTranslation } from '@svadmin/core/i18n';
 
   import { toggleTheme, getResolvedTheme, getColorThemes, getColorTheme, setColorTheme } from '@svadmin/core';
@@ -29,11 +29,27 @@
     LayoutDashboard, Settings,
     ChevronLeft, ChevronRight, ChevronDown, LogOut, Sun, Moon, Palette, Search,
   } from '@lucide/svelte';
-  import { resolveIcon, type IconComponent } from '../icons.js';
-  import { uiPreferences, updateUiPreferences } from '../ui-preferences.svelte.js';
+  import { resolveIcon } from '../icons.js';
+  import { getUiPreferencesScope, uiPreferences, updateUiPreferences } from '../ui-preferences.svelte.js';
   import { componentText } from './component-messages.js';
+  import {
+    filterSyncAccessibleMenuTree,
+    type MenuItemRenderSnippet,
+    type SubMenuItemRenderSnippet,
+  } from './admin-app-helpers.js';
+  import {
+    checkSidebarAccess,
+    filterCustomMenuByQuery,
+    groupSidebarNavItems,
+    matchesSearchText,
+    resolveVisibleSidebarMenuItems,
+    snapshotCustomMenuItems,
+    type SidebarNavGroup,
+    type SidebarNavItem,
+  } from './layout-nav-helpers.svelte.js';
 
   const i18n = useTranslation();
+  const prefs = getUiPreferencesScope() ?? uiPreferences;
 
   let {
     collapsed,
@@ -53,6 +69,11 @@
     menuFooter,
     menuExtraRender,
     collapsedButtonRender,
+    menuItemRender,
+    subMenuItemRender,
+    showSidebarFooterControls = true,
+    menuWidth,
+    onUserClick,
   }: {
     collapsed: boolean;
     identity: Identity | null;
@@ -71,6 +92,11 @@
     menuFooter?: Snippet<[{ collapsed: boolean }]>;
     menuExtraRender?: Snippet<[{ collapsed: boolean }]>;
     collapsedButtonRender?: Snippet<[{ collapsed: boolean; toggle: () => void }]> | false;
+    menuItemRender?: MenuItemRenderSnippet | undefined;
+    subMenuItemRender?: SubMenuItemRenderSnippet | undefined;
+    showSidebarFooterControls?: boolean;
+    menuWidth?: number | undefined;
+    onUserClick?: (() => void) | undefined;
   } = $props();
   const adminContext = captureAdminContext();
   const syncAccess = useAccess();
@@ -87,103 +113,38 @@
     return effectiveRouteMode === 'hash' ? `#${path}` : path;
   }
 
-  interface NavItem {
-    path: string;
-    label: string;
-    Icon: IconComponent;
-    group?: string;
-  }
-
-  interface NavGroup {
-    name: string | null;
-    items: NavItem[];
-  }
-
-  async function checkAccess(provider: AccessControlProvider | null, resource: string, action: Action): Promise<boolean> {
-    if (!provider) return true;
-
-    const result = await provider.can(definedOptions({
-      resource,
-      action,
-      meta: adminContext.getProviderMeta(resource),
-    }));
-    return Array.isArray(result) ? (result[0]?.can ?? false) : result.can;
-  }
-
-  async function hasCustomMenuAccess(
-    menuItem: MenuItem,
-    provider: AccessControlProvider | null,
-    accessMap: AccessMap,
-  ): Promise<boolean> {
-    const syncRequirement = extractMenuSyncAccess(menuItem);
-    if (syncRequirement && !evaluateSyncAccess(accessMap, syncRequirement)) {
-      return false;
-    }
-    const resource = menuItem.meta?.resource;
-    if (!resource) return true;
-
-    try {
-      return await checkAccess(provider, resource, menuItem.meta?.action ?? 'list');
-    } catch {
-      // Permission-provider failures must not expose protected navigation.
-      return false;
-    }
-  }
-
-  function isVisibleCustomMenuItem(candidate: MenuItem | null): candidate is MenuItem {
-    return candidate !== null;
-  }
-
-  function snapshotCustomMenuItems(menuItems: MenuItem[]): MenuItem[] {
-    return menuItems.map((menuItem) => (definedOptions({
-      ...menuItem,
-      meta: menuItem.meta ? { ...menuItem.meta } : undefined,
-      children: menuItem.children ? snapshotCustomMenuItems(menuItem.children) : undefined,
-    })));
-  }
-
-  async function visibleCustomMenuItem(
-    menuItem: MenuItem,
-    provider: AccessControlProvider | null,
-    accessMap: AccessMap,
-  ): Promise<MenuItem | null> {
-    if (menuItem.meta?.hidden || !await hasCustomMenuAccess(menuItem, provider, accessMap)) return null;
-    if (!menuItem.children) return menuItem;
-
-    const children = await visibleCustomMenuItems(menuItem.children, provider, accessMap);
-    if (children.length === 0 && !menuItem.href) return null;
-    return { ...menuItem, children };
-  }
-
-  async function visibleCustomMenuItems(
-    menuItems: MenuItem[],
-    provider: AccessControlProvider | null,
-    accessMap: AccessMap,
-  ): Promise<MenuItem[]> {
-    const filteredItems = await Promise.all(
-      menuItems.map((menuItem) => visibleCustomMenuItem(menuItem, provider, accessMap)),
-    );
-    return filteredItems.filter(isVisibleCustomMenuItem);
-  }
-
   let customMenuItems = $state.raw<MenuItem[]>([]);
 
   $effect(() => {
     const configuredMenu = menu?.length ? snapshotCustomMenuItems(menu) : [];
     const provider = accessControlProvider;
     const accessSnapshot: AccessMap = { ...syncAccess };
-    customMenuItems = [];
-    if (configuredMenu.length === 0) return;
+    if (configuredMenu.length === 0) {
+      customMenuItems = [];
+      return;
+    }
+    // 无异步权限提供者时直接同步过滤，避免切换或重渲染期间菜单清空闪烁。
+    if (!provider) {
+      customMenuItems = transformSidebarMenuItems(
+        filterSyncAccessibleMenuTree(configuredMenu, accessSnapshot, true),
+      );
+      return;
+    }
 
     let cancelled = false;
-    void visibleCustomMenuItems(configuredMenu, provider, accessSnapshot).then((visibleItems) => {
+    void resolveVisibleSidebarMenuItems(
+      configuredMenu,
+      provider,
+      accessSnapshot,
+      (res) => adminContext.getProviderMeta(res),
+    ).then((visibleItems) => {
       if (!cancelled) customMenuItems = transformSidebarMenuItems(visibleItems);
     });
 
     return () => { cancelled = true; };
   });
 
-  let navItems = $state.raw<NavItem[]>([]);
+  let navItems = $state.raw<SidebarNavItem[]>([]);
 
   $effect(() => {
     const homeLabel = i18n.t('common.home');
@@ -202,13 +163,16 @@
         }))) {
           return { r, can: false };
         }
-        return { r, can: await checkAccess(provider, r.name, 'list') };
+        return {
+          r,
+          can: await checkSidebarAccess(provider, r.name, 'list', adminContext.getProviderMeta(r.name)),
+        };
       } catch {
         return { r, can: false };
       }
     })).then(results => {
       if (cancelled) return;
-      const items: NavItem[] = [{ path: '/', label: homeLabel, Icon: LayoutDashboard }];
+      const items: SidebarNavItem[] = [{ path: '/', label: homeLabel, Icon: LayoutDashboard }];
       for (const { r, can } of results) {
         if (can) {
           items.push(definedOptions({
@@ -265,21 +229,7 @@
     return path === itemPath || path.startsWith(itemPath + "/");
   }
 
-  const navGroups = $derived.by((): NavGroup[] => {
-    const groups: NavGroup[] = [];
-    const groupMap = new Map<string | null, NavItem[]>();
-
-    for (const item of navItems) {
-      const key = item.group ?? null;
-      if (!groupMap.has(key)) {
-        groupMap.set(key, []);
-        groups.push({ name: key, items: groupMap.get(key) ?? [] });
-      }
-      (groupMap.get(key) ?? []).push(item);
-    }
-
-    return groups;
-  });
+  const navGroups = $derived<SidebarNavGroup[]>(groupSidebarNavItems(navItems));
 
   let menuSearch = $state('');
   let accordionMenuName = $state<string | null>(null);
@@ -288,32 +238,11 @@
   let colorPickerRef = $state<HTMLDivElement | null>(null);
   let colorPickerOpenedAt = 0;
 
-  function matchesSearchText(candidate: string | undefined, query: string): boolean {
-    return typeof candidate === 'string' && candidate.toLowerCase().includes(query);
-  }
+  const displayedCustomMenuItems = $derived(
+    filterCustomMenuByQuery(customMenuItems, menuSearch, (key) => i18n.t(key)),
+  );
 
-  function filterCustomMenuTree(items: MenuItem[], rawQuery: string): MenuItem[] {
-    const query = rawQuery.trim().toLowerCase();
-    if (!query) return items;
-    const filtered: MenuItem[] = [];
-    for (const item of items) {
-      const label = item.label ?? i18n.t(`menu.${item.name}`);
-      const selfMatches = matchesSearchText(label, query) || matchesSearchText(item.name, query) || matchesSearchText(item.href, query);
-      if (item.children?.length) {
-        const matchedChildren = filterCustomMenuTree(item.children, rawQuery);
-        if (matchedChildren.length > 0 || selfMatches) {
-          filtered.push({ ...item, children: selfMatches ? item.children : matchedChildren });
-        }
-      } else if (selfMatches) {
-        filtered.push(item);
-      }
-    }
-    return filtered;
-  }
-
-  const displayedCustomMenuItems = $derived(filterCustomMenuTree(customMenuItems, menuSearch));
-
-  const displayedNavGroups = $derived.by((): NavGroup[] => {
+  const displayedNavGroups = $derived.by((): SidebarNavGroup[] => {
     const query = menuSearch.trim().toLowerCase();
     if (!query) return navGroups;
     return navGroups
@@ -343,7 +272,7 @@
   });
 
   let storedDensity = $state<'compact' | 'standard'>('standard');
-  const density = $derived<'compact' | 'standard'>(uiPreferences.compactDensity ? 'compact' : storedDensity);
+  const density = $derived<'compact' | 'standard'>(prefs.compactDensity ? 'compact' : storedDensity);
 
   $effect(() => {
     if (typeof window !== 'undefined') {
@@ -380,7 +309,7 @@
     if (collapsed || !resizable || typeof window === 'undefined') return;
     event.preventDefault();
     const startX = event.clientX;
-    const startWidth = uiPreferences.menuWidth;
+    const startWidth = menuWidth ?? prefs.menuWidth;
     const rtl = isRtlLocale(i18n.locale);
     const onMove = (moveEvent: PointerEvent) => {
       const rawDelta = moveEvent.clientX - startX;
@@ -418,6 +347,7 @@
 
 <aside
   data-svadmin-sidebar
+  data-sidebar-expanded={!collapsed ? 'true' : undefined}
   aria-label={i18n.t('common.mainNavigation')}
   class="fixed inset-y-0 start-0 z-30 flex flex-col border-e border-border/40 transition-all duration-300"
   style="background-color: var(--sidebar);"
@@ -486,7 +416,7 @@
               </div>
               <div class="space-y-[2px]">
                 {#each item.children as child (child.name)}
-                  <SidebarItem item={child} currentPath={resolveSidebarItemPath(child, path, fullMenuSource)} {collapsed} depth={0} />
+                  <SidebarItem item={child} currentPath={resolveSidebarItemPath(child, path, fullMenuSource)} {collapsed} depth={0} {menuItemRender} {subMenuItemRender} />
                 {/each}
               </div>
             </div>
@@ -496,6 +426,8 @@
               currentPath={resolveSidebarItemPath(item, path, fullMenuSource)}
               {collapsed}
               depth={0}
+              {menuItemRender}
+              {subMenuItemRender}
               accordionOpen={accordion ? accordionMenuName === item.name : undefined}
               onAccordionToggle={accordion ? (name, nextOpen) => {
                 accordionMenuName = nextOpen ? name : (accordionMenuName === name ? null : accordionMenuName);
@@ -594,7 +526,7 @@
   </ScrollArea>
 
   <div class="shrink-0 border-t border-border/40">
-    {#if !collapsed}
+    {#if showSidebarFooterControls && !collapsed}
       <div class="px-3 pt-3 pb-1">
         <div class="relative" bind:this={colorPickerRef}>
           <button
@@ -632,18 +564,33 @@
 
     {#if !collapsed && identity}
       {@const identityRole = String(((identity as Record<string, unknown>)['role'] || (identity as Record<string, unknown>)['roleName']) ?? i18n.t('common.user'))}
-      <div class="px-3 pb-3 pt-1">
-        <div class="flex items-center gap-2.5 rounded-lg p-2 transition-colors hover:bg-sidebar-accent/40 cursor-pointer">
-          <Avatar
-            src={(identity as Record<string, unknown>)['avatar'] as string | undefined}
-            alt={identity.name ?? 'User'}
-            fallback={identity.name?.charAt(0).toUpperCase() ?? 'U'}
-            size="sm"
-          />
-          <div class="flex-1 min-w-0">
-            <p class="truncate text-[13px] font-medium text-sidebar-foreground" title={identity.name}>{identity.name}</p>
-            <p class="truncate text-[11px] text-sidebar-foreground/45" title={identityRole}>{identityRole}</p>
-          </div>
+      <div class="px-3 pb-3 pt-1" data-svadmin-sidebar-user-card>
+        <div class="flex items-center gap-2.5 rounded-lg p-2">
+          {#if onUserClick}
+            <button type="button" class="flex flex-1 min-w-0 items-center gap-2.5 text-start cursor-pointer hover:opacity-85" onclick={onUserClick}>
+              <Avatar
+                src={(identity as Record<string, unknown>)['avatar'] as string | undefined}
+                alt={identity.name ?? 'User'}
+                fallback={identity.name?.charAt(0).toUpperCase() ?? 'U'}
+                size="sm"
+              />
+              <div class="flex-1 min-w-0">
+                <p class="truncate text-[13px] font-medium text-sidebar-foreground" title={identity.name}>{identity.name}</p>
+                <p class="truncate text-[11px] text-sidebar-foreground/45" title={identityRole}>{identityRole}</p>
+              </div>
+            </button>
+          {:else}
+            <Avatar
+              src={(identity as Record<string, unknown>)['avatar'] as string | undefined}
+              alt={identity.name ?? 'User'}
+              fallback={identity.name?.charAt(0).toUpperCase() ?? 'U'}
+              size="sm"
+            />
+            <div class="flex-1 min-w-0">
+              <p class="truncate text-[13px] font-medium text-sidebar-foreground" title={identity.name}>{identity.name}</p>
+              <p class="truncate text-[11px] text-sidebar-foreground/45" title={identityRole}>{identityRole}</p>
+            </div>
+          {/if}
           <button
             class="h-7 w-7 flex items-center justify-center rounded-md text-sidebar-foreground/40 hover:text-sidebar-foreground hover:bg-sidebar-accent/60 transition-colors"
             aria-label={i18n.t('common.logout')}
@@ -653,48 +600,56 @@
             <LogOut class="h-3.5 w-3.5" />
           </button>
         </div>
-        <div class="mt-1 flex items-center justify-between px-1">
-          <div class="flex items-center gap-0.5">
-            {@render languageMenu(false)}
-            <TooltipButton tooltip={i18n.t('common.toggleTheme')} variant="ghost" size="icon-sm" onclick={toggleTheme} class="h-8 w-8 rounded-md text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground">
-              {#if getResolvedTheme() === 'dark'}
-                <Sun class="h-3.5 w-3.5" />
-              {:else}
-                <Moon class="h-3.5 w-3.5" />
-              {/if}
-            </TooltipButton>
-            <TooltipButton tooltip={i18n.t('settings.title')} variant="ghost" size="icon-sm" onclick={() => adminContext.navigate('/settings')} class="h-8 w-8 rounded-md text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground">
-              <Settings class="h-3.5 w-3.5" />
-            </TooltipButton>
-          </div>
-          {#if collapsedButtonRender !== false}
-            {#if collapsedButtonRender}
-              {@render collapsedButtonRender({ collapsed, toggle: onToggle })}
+        {#if showSidebarFooterControls || collapsedButtonRender !== false}
+          <div class="mt-1 flex items-center justify-between px-1">
+            {#if showSidebarFooterControls}
+              <div class="flex items-center gap-0.5">
+                {@render languageMenu(false)}
+                <TooltipButton tooltip={i18n.t('common.toggleTheme')} variant="ghost" size="icon-sm" onclick={toggleTheme} class="h-8 w-8 rounded-md text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground">
+                  {#if getResolvedTheme() === 'dark'}
+                    <Sun class="h-3.5 w-3.5" />
+                  {:else}
+                    <Moon class="h-3.5 w-3.5" />
+                  {/if}
+                </TooltipButton>
+                <TooltipButton tooltip={i18n.t('settings.title')} variant="ghost" size="icon-sm" onclick={() => adminContext.navigate('/settings')} class="h-8 w-8 rounded-md text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground">
+                  <Settings class="h-3.5 w-3.5" />
+                </TooltipButton>
+              </div>
             {:else}
-              <TooltipButton tooltip={i18n.t('common.toggleSidebar')} aria-label={i18n.t('common.toggleSidebar')} variant="ghost" size="icon-sm" onclick={onToggle} class="h-8 w-8 rounded-md text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground">
-                <ChevronLeft class="h-3.5 w-3.5" />
-              </TooltipButton>
+              <span></span>
             {/if}
-          {/if}
-        </div>
+            {#if collapsedButtonRender !== false}
+              {#if collapsedButtonRender}
+                {@render collapsedButtonRender({ collapsed, toggle: onToggle })}
+              {:else}
+                <TooltipButton tooltip={i18n.t('common.toggleSidebar')} aria-label={i18n.t('common.toggleSidebar')} variant="ghost" size="icon-sm" onclick={onToggle} class="h-8 w-8 rounded-md text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground">
+                  <ChevronLeft class="h-3.5 w-3.5" />
+                </TooltipButton>
+              {/if}
+            {/if}
+          </div>
+        {/if}
       </div>
     {:else if collapsed}
       <div class="flex flex-col items-center gap-0.5 px-1 py-3">
-        {@render languageMenu(true)}
-        <Tooltip.Root>
-          <Tooltip.Trigger>
-            {#snippet child({ props }: { props: Record<string, unknown> })}
-              <Button {...props} variant="ghost" size="icon" onclick={toggleTheme} class="h-8 w-8 rounded-md text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground">
-                {#if getResolvedTheme() === 'dark'}
-                  <Sun class="h-3.5 w-3.5" />
-                {:else}
-                  <Moon class="h-3.5 w-3.5" />
-                {/if}
-              </Button>
-            {/snippet}
-          </Tooltip.Trigger>
-          <Tooltip.Content side="right">{i18n.t('common.toggleTheme')}</Tooltip.Content>
-        </Tooltip.Root>
+        {#if showSidebarFooterControls}
+          {@render languageMenu(true)}
+          <Tooltip.Root>
+            <Tooltip.Trigger>
+              {#snippet child({ props }: { props: Record<string, unknown> })}
+                <Button {...props} variant="ghost" size="icon" onclick={toggleTheme} class="h-8 w-8 rounded-md text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground">
+                  {#if getResolvedTheme() === 'dark'}
+                    <Sun class="h-3.5 w-3.5" />
+                  {:else}
+                    <Moon class="h-3.5 w-3.5" />
+                  {/if}
+                </Button>
+              {/snippet}
+            </Tooltip.Trigger>
+            <Tooltip.Content side="right">{i18n.t('common.toggleTheme')}</Tooltip.Content>
+          </Tooltip.Root>
+        {/if}
         {#if collapsedButtonRender !== false}
           {#if collapsedButtonRender}
             {@render collapsedButtonRender({ collapsed, toggle: onToggle })}
@@ -724,18 +679,22 @@
           </Tooltip.Root>
         {/if}
       </div>
-    {:else}
+    {:else if showSidebarFooterControls || collapsedButtonRender !== false}
       <div class="flex items-center justify-between gap-1 p-3">
-        <div class="flex items-center gap-1">
-          {@render languageMenu(false)}
-          <TooltipButton tooltip={i18n.t('common.toggleTheme')} aria-label={i18n.t('common.toggleTheme')} variant="ghost" size="icon" onclick={toggleTheme} class="h-8 w-8 rounded-md text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground">
-            {#if getResolvedTheme() === 'dark'}
-              <Sun class="h-3.5 w-3.5" />
-            {:else}
-              <Moon class="h-3.5 w-3.5" />
-            {/if}
-          </TooltipButton>
-        </div>
+        {#if showSidebarFooterControls}
+          <div class="flex items-center gap-1">
+            {@render languageMenu(false)}
+            <TooltipButton tooltip={i18n.t('common.toggleTheme')} aria-label={i18n.t('common.toggleTheme')} variant="ghost" size="icon" onclick={toggleTheme} class="h-8 w-8 rounded-md text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground">
+              {#if getResolvedTheme() === 'dark'}
+                <Sun class="h-3.5 w-3.5" />
+              {:else}
+                <Moon class="h-3.5 w-3.5" />
+              {/if}
+            </TooltipButton>
+          </div>
+        {:else}
+          <span></span>
+        {/if}
         {#if collapsedButtonRender !== false}
           {#if collapsedButtonRender}
             {@render collapsedButtonRender({ collapsed, toggle: onToggle })}
@@ -749,6 +708,9 @@
     {/if}
   </div>
   {#if resizable && !collapsed}
+    <!-- WAI-ARIA 1.2 focusable window splitter pattern uses role="separator" with tabindex and aria-valuenow -->
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <div
       data-svadmin-sidebar-resize
       role="separator"
@@ -757,12 +719,18 @@
       aria-label="Resize sidebar"
       aria-valuemin={180}
       aria-valuemax={320}
-      aria-valuenow={uiPreferences.menuWidth}
+      aria-valuenow={menuWidth ?? prefs.menuWidth}
       class="absolute inset-y-0 end-0 z-10 w-1.5 cursor-col-resize bg-transparent hover:bg-primary/30 transition-colors focus-visible:bg-primary/40 outline-none"
       onpointerdown={startSidebarResize}
       onkeydown={(e) => {
-        if (e.key === 'ArrowRight') updateUiPreferences({ menuWidth: Math.min(320, uiPreferences.menuWidth + 8) });
-        else if (e.key === 'ArrowLeft') updateUiPreferences({ menuWidth: Math.max(180, uiPreferences.menuWidth - 8) });
+        const currentWidth = menuWidth ?? prefs.menuWidth;
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          updateUiPreferences({ menuWidth: Math.min(320, currentWidth + 8) });
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          updateUiPreferences({ menuWidth: Math.max(180, currentWidth - 8) });
+        }
       }}
     ></div>
   {/if}

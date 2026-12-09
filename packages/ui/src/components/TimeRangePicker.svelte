@@ -5,7 +5,8 @@
   import { Button } from './ui/button/index.js';
   import TimePickerPanel from './TimePickerPanel.svelte';
   import { componentText, resolveComponentLocale } from './component-messages.js';
-  import { useComponentConfig } from './component-config.js';
+  import { hasComponentConfig, resolveSizeToken, useComponentConfig, type ControlVariant } from './component-config.js';
+  import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { normalizeTimeRange } from './time-picker-utils.js';
   import { cn } from '../utils.js';
 
@@ -25,6 +26,10 @@
     use12Hours?: boolean;
     allowClear?: boolean;
     disabled?: boolean;
+    size?: 'mini' | 'small' | 'default' | 'large' | undefined;
+    variant?: ControlVariant | undefined;
+    status?: 'error' | 'warning' | 'normal' | undefined;
+    invalid?: boolean | undefined;
     disabledHours?: () => number[];
     disabledMinutes?: (selectedHour: number) => number[];
     disabledSeconds?: (selectedHour: number, selectedMinute: number) => number[];
@@ -44,7 +49,11 @@
     secondStep = 1,
     use12Hours = false,
     allowClear = true,
-    disabled = false,
+    disabled: disabledProp,
+    size: sizeProp,
+    variant: variantProp,
+    status = 'normal',
+    invalid = false,
     disabledHours,
     disabledMinutes,
     disabledSeconds,
@@ -56,9 +65,16 @@
 
   const i18n = useTranslation();
   const config = useComponentConfig();
+  const provided = hasComponentConfig();
+  const formCtx = useOptionalDeclarativeFormContext();
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
+  const resolvedSize = $derived(resolveSizeToken(sizeProp, config, formCtx?.size()));
+  const resolvedVariant = $derived<ControlVariant>(variantProp ?? config.variant ?? 'outlined');
+  const resolvedStatus = $derived(status !== 'normal' ? status : invalid ? 'error' : 'normal');
+  const isInvalid = $derived(invalid || resolvedStatus === 'error');
   const activeLocale = $derived(resolveComponentLocale({
     explicit: localeProp,
-    configLocale: config.locale,
+    configLocale: provided ? config.locale : undefined,
     i18nLocale: i18n.locale,
   }));
 
@@ -110,12 +126,23 @@
 </script>
 
 {#if !panel}
-  <div class={cn('svadmin-time-range inline-flex items-center gap-2', className)} data-svadmin-component="TimeRangePicker">
+  <div
+    class={cn('svadmin-time-range inline-flex items-center gap-2', className)}
+    data-svadmin-component="TimeRangePicker"
+    data-size={resolvedSize !== 'default' ? resolvedSize : undefined}
+    data-variant={resolvedVariant}
+    data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
+    data-invalid={isInvalid ? 'true' : undefined}
+  >
     <input
       type="time"
       step={showSecond ? 1 : 60}
       value={value?.start ?? ''}
       {disabled}
+      data-size={resolvedSize !== 'default' ? resolvedSize : undefined}
+      data-variant={resolvedVariant}
+      data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
+      aria-invalid={isInvalid || undefined}
       aria-label={componentText(i18n, activeLocale, 'timePicker.startPlaceholder', config.localeMessages)}
       class="svadmin-input"
       oninput={(e) => handleNativeInput('start', e)}
@@ -126,6 +153,10 @@
       step={showSecond ? 1 : 60}
       value={value?.end ?? ''}
       {disabled}
+      data-size={resolvedSize !== 'default' ? resolvedSize : undefined}
+      data-variant={resolvedVariant}
+      data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
+      aria-invalid={isInvalid || undefined}
       aria-label={componentText(i18n, activeLocale, 'timePicker.endPlaceholder', config.localeMessages)}
       class="svadmin-input"
       oninput={(e) => handleNativeInput('end', e)}
@@ -133,36 +164,47 @@
   </div>
 {:else}
   <Popover.Root bind:open>
-    <Popover.Trigger {disabled} class={cn('w-full', className)}>
-      {#snippet child({ props })}
+    <div class={cn('svadmin-time-range-wrap relative inline-flex w-full items-center', className)}>
+      <Popover.Trigger {disabled} class="w-full">
+        {#snippet child({ props })}
+          <button
+            type="button"
+            {...props}
+            {disabled}
+            data-size={resolvedSize !== 'default' ? resolvedSize : undefined}
+            data-variant={resolvedVariant}
+            data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
+            data-invalid={isInvalid ? 'true' : undefined}
+            data-disabled={disabled ? 'true' : undefined}
+            data-svadmin-component="TimeRangePicker"
+            class={cn('svadmin-date-picker__trigger', hasValue && allowClear && !disabled && 'pe-12')}
+          >
+            <span class={hasValue ? 'text-foreground font-mono text-xs' : 'text-muted-foreground text-xs'}>
+              {summaryText}
+            </span>
+            <span class="inline-flex items-center gap-1">
+              <Clock class="h-3.5 w-3.5 opacity-60" />
+            </span>
+          </button>
+        {/snippet}
+      </Popover.Trigger>
+      {#if hasValue && allowClear && !disabled}
         <button
           type="button"
-          {...props}
-          {disabled}
-          data-svadmin-component="TimeRangePicker"
-          class="svadmin-date-picker__trigger"
+          aria-label={componentText(i18n, activeLocale, 'colorPicker.clear', config.localeMessages)}
+          onclick={handleClear}
+          onkeydown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleClear(e as unknown as MouseEvent);
+            }
+          }}
+          class="absolute inset-e-7 z-10 inline-flex items-center justify-center rounded p-0.5 hover:bg-muted"
         >
-          <span class={hasValue ? 'text-foreground font-mono text-xs' : 'text-muted-foreground text-xs'}>
-            {summaryText}
-          </span>
-          <span class="inline-flex items-center gap-1">
-            {#if hasValue && allowClear && !disabled}
-              <span
-                role="button"
-                tabindex="0"
-                aria-label={componentText(i18n, activeLocale, 'colorPicker.clear', config.localeMessages)}
-                onclick={handleClear}
-                onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleClear(e as unknown as MouseEvent); }}
-                class="rounded p-0.5 hover:bg-muted"
-              >
-                <X class="h-3.5 w-3.5 opacity-60" />
-              </span>
-            {/if}
-            <Clock class="h-3.5 w-3.5 opacity-60" />
-          </span>
+          <X class="h-3.5 w-3.5 opacity-60" />
         </button>
-      {/snippet}
-    </Popover.Trigger>
+      {/if}
+    </div>
     <Popover.Content class="w-auto p-3" align="start">
       <div class="grid gap-3 sm:grid-cols-2" lang={activeLocale}>
         <div data-time-range-side="start">

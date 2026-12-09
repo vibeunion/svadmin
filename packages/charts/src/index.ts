@@ -34,8 +34,10 @@ export {
   CHART_BRUSH_CONTEXT_KEY,
   createSvadminChartConfig,
   resolveChartSeriesColor,
+  resolveChartSeriesLabel,
   setChartConfigContext,
   getChartConfigContext,
+  getChartConfigResolver,
   getChartBrushContext,
   sanitizeChartCssKey,
   buildChartThemeCss,
@@ -45,6 +47,16 @@ export {
   type ChartThemeColors,
   type ChartBrushContextValue,
 } from './components/chart-config.js';
+export {
+  resolveChartRtl,
+  observeChartRtl,
+  clampBrushRange,
+  formatBrushRangeKey,
+  resolveSeriesMeta,
+  mapCartesianX,
+  sanitizeFiniteSeries,
+  type ChartDir,
+} from './components/chart-core-helpers.js';
 export {
   computeLinearDomain,
   createLinearAxisScale,
@@ -66,6 +78,7 @@ export {
   exportChartAsCSV,
   exportChartAsSVG,
   exportChartAsPNG,
+  findChartSvg,
   resolveSvgCssVariables,
 } from './components/chart-export.js';
 export {
@@ -108,9 +121,54 @@ export { default as VennChart, type VennSetDatum } from './components/VennChart.
 export { default as ParallelChart, type ParallelDimension, type ParallelDatum } from './components/ParallelChart.svelte';
 export { default as OrganizationGraph, type OrgNode } from './components/OrganizationGraph.svelte';
 export { default as ComboChart, type ComboSeriesItem } from './components/ComboChart.svelte';
+export {
+  default as PictorialBarChart,
+  type PictorialSymbol,
+  type PictorialBarDatum,
+  type PictorialBarSeriesItem,
+  type PictorialBarSelectPayload,
+} from './components/PictorialBarChart.svelte';
+export {
+  LayerScatterChart,
+  LayerRadarChart,
+  LayerDualAxesChart,
+  type LayerScatterDatum,
+} from './layerchart/index.js';
+export {
+  createCandlestickOption,
+  createBoxplotOption,
+  createSankeyOption,
+  createTreemapOption,
+  createSunburstOption,
+  createGraphOption,
+  createParallelOption,
+  createMapOption,
+  createCalendarOption,
+  createPictorialBarOption,
+  type EChartsCandlestickPresetInput,
+  type EChartsBoxplotSeriesInput,
+  type EChartsBoxplotPresetInput,
+  type EChartsSankeyNodeInput,
+  type EChartsSankeyLinkInput,
+  type EChartsSankeyPresetInput,
+  type EChartsHierarchyDatum,
+  type EChartsTreemapPresetInput,
+  type EChartsSunburstPresetInput,
+  type EChartsGraphNodeInput,
+  type EChartsGraphLinkInput,
+  type EChartsGraphCategoryInput,
+  type EChartsGraphPresetInput,
+  type EChartsParallelAxisInput,
+  type EChartsParallelPresetInput,
+  type EChartsMapDatum,
+  type EChartsMapPresetInput,
+  type EChartsCalendarPresetInput,
+  type EChartsPictorialBarSeriesInput,
+  type EChartsPictorialBarPresetInput,
+} from './echarts/echarts-presets.js';
 export type { TreemapNode } from './components/treemap.js';
-export type { SankeyData, SankeyLink, SankeyNode } from './components/sankey.js';
-export type { BoxPlotGroup, BoxPlotStats } from './components/boxplot.js';
+export type { SankeyData, SankeyLink, SankeyNode, SankeyNodeAlign } from './components/sankey.js';
+export type { BoxPlotGroup, BoxPlotSeriesInput, BoxPlotStats } from './components/boxplot.js';
 export type { SunburstNode } from './components/sunburst.js';
 export type { GraphData, GraphLink, GraphNode } from './components/graph.js';
 export {

@@ -8,6 +8,7 @@
 		CHECKBOX_GROUP_CONTEXT_KEY,
 		type CheckboxGroupContextValue,
 	} from "../../checkbox-group-context.js";
+	import { useComponentConfig } from "../../component-config.js";
 	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
 
 	export type CheckboxSize = "default" | "compact" | "small" | "mini" | "large";
@@ -39,10 +40,19 @@
 		onChange?: (checked: boolean) => void;
 	} = $props();
 
+	const config = useComponentConfig();
 	const groupContext = getContext<CheckboxGroupContextValue | undefined>(CHECKBOX_GROUP_CONTEXT_KEY);
 	const formCtx = useOptionalDeclarativeFormContext();
-	const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? false);
-	const size = $derived(sizeProp ?? formCtx?.size() ?? "default");
+	const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled);
+	const size = $derived(
+		sizeProp
+			?? formCtx?.size()
+			?? (config.density === "compact" || config.componentSize === "sm" || config.componentSize === "mini"
+				? "compact"
+				: config.componentSize === "lg"
+					? "large"
+					: "default"),
+	);
 
 	let initialized = false;
 	$effect(() => {
@@ -105,7 +115,10 @@
 {/snippet}
 
 {#if childrenProp}
-	<label class={cn("svadmin-checkbox-wrapper inline-flex items-center gap-2 cursor-pointer select-none text-sm text-foreground", effectiveDisabled && "opacity-50 cursor-not-allowed", className)}>
+	<label
+		data-disabled={effectiveDisabled ? "true" : undefined}
+		class={cn("svadmin-checkbox-wrapper inline-flex items-center gap-2 cursor-pointer select-none text-sm text-foreground", effectiveDisabled && "cursor-not-allowed", className)}
+	>
 		{@render checkboxControl()}
 		<span id={labelId} class="svadmin-checkbox-label">{@render childrenProp()}</span>
 	</label>

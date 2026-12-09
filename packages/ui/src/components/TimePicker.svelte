@@ -69,7 +69,7 @@
   const config = useComponentConfig();
   const provided = hasComponentConfig();
   const formCtx = useOptionalDeclarativeFormContext();
-  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? false);
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
   const activeLocale = $derived(resolveComponentLocale({
     explicit: localeProp,
     configLocale: provided ? config.locale : undefined,
@@ -202,7 +202,7 @@
 </script>
 
 {#if !usePanelMode}
-  <DateTimeInput {...restProps} bind:value {defaultValue} mode="time" {disabled} class={className} onchange={emitChange} />
+  <DateTimeInput {...restProps} bind:value {defaultValue} mode="time" {disabled} size={resolvedSize} variant={resolvedVariant} status={resolvedStatus} class={className} onchange={emitChange} />
 {:else}
   {#if restProps.name}
     <input type="hidden" name={restProps.name} value={value ?? ''} {disabled} />
@@ -215,7 +215,8 @@
           data-size={resolvedSize !== 'default' ? resolvedSize : undefined}
           data-variant={resolvedVariant}
           data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
-          data-invalid={restProps.invalid ? 'true' : undefined}
+          data-invalid={restProps.invalid || resolvedStatus === 'error' ? 'true' : undefined}
+          data-disabled={disabled ? 'true' : undefined}
           class="svadmin-date-picker__trigger"
         >
           <input

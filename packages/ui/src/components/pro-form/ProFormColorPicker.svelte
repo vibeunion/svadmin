@@ -1,13 +1,14 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { DEFAULT_CUSTOM_BRAND_COLOR } from '../../ui-preferences.svelte.js';
   import ColorPicker from '../ColorPicker.svelte';
   import type { FormRule } from '../form-context.svelte.js';
   import type { ProFormColProps } from '../auto-form-pro-utils.js';
   import ProFormFieldShell from './ProFormFieldShell.svelte';
-  import { useOptionalProFormContext, type ProFormFieldWidth } from './pro-form-context.svelte.js';
+  import { allocateFieldSetSlotName, normalizeProFormFieldName, readProFormValue, writeProFormValue, useOptionalProFormContext, type ProFormFieldName, type ProFormFieldWidth } from './pro-form-context.svelte.js';
 
   interface Props {
-    name?: string | undefined;
+    name?: ProFormFieldName | undefined;
     label?: string | undefined;
     tooltip?: string | undefined;
     value?: string | undefined;
@@ -41,20 +42,23 @@
   }: Props = $props();
 
   const ctx = useOptionalProFormContext();
-  const currentValue = $derived(String((name && ctx ? ctx.getValue(name) : value) ?? DEFAULT_CUSTOM_BRAND_COLOR));
+  const allocatedSlot = untrack(() => (name === undefined ? allocateFieldSetSlotName(undefined) : undefined));
+  const activeName = $derived(name ?? allocatedSlot);
+  const htmlName = $derived(normalizeProFormFieldName(activeName));
+  const currentValue = $derived(String((activeName && ctx ? readProFormValue(ctx, activeName) : value) ?? DEFAULT_CUSTOM_BRAND_COLOR));
 
   function updateValue(next: string): void {
     value = next;
-    if (name && ctx) ctx.setValue(name, next);
+    if (activeName && ctx) writeProFormValue(ctx, activeName, next);
     onchange?.(next);
   }
 </script>
 
-<ProFormFieldShell {name} {label} {tooltip} {required} {rules} {readonly} {disabled} {hidden} {width} {colProps} value={currentValue}>
+<ProFormFieldShell name={activeName} {label} {tooltip} {required} {rules} {readonly} {disabled} {hidden} {width} {colProps} value={currentValue}>
   {#snippet children({ controlId, disabled: fieldDisabled })}
     <ColorPicker
       id={controlId}
-      {name}
+      name={htmlName}
       {showText}
       {showAlpha}
       disabled={fieldDisabled}

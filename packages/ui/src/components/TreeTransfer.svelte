@@ -49,7 +49,10 @@
   import { Checkbox } from './ui/checkbox/index.js';
   import { Button } from './ui/button/index.js';
   import { Input } from './ui/input/index.js';
-  import { useTranslation } from '@svadmin/core/i18n';
+  import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, useComponentConfig } from './component-config.js';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
+  import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
 
   let {
     dataSource = [],
@@ -57,10 +60,10 @@
     treeData,
     targetKeys = $bindable<(string | number)[]>([]),
     defaultTargetKeys,
-    titles = ['源列表', '目标列表'],
+    titles,
     showSearch = false,
     searchPlaceholder,
-    disabled = false,
+    disabled: disabledProp,
     oneWay = false,
     checkStrictly = false,
     targetMode = 'list',
@@ -72,6 +75,32 @@
   }: TreeTransferProps = $props();
 
   const i18n = useTranslation();
+  const config = useComponentConfig();
+  const provided = hasComponentConfig();
+  const formCtx = useOptionalDeclarativeFormContext();
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: provided ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  function transferText(key: string, en: string, zh: string): string {
+    const override = config.localeMessages?.[key];
+    if (override !== undefined) return override;
+    const normalizedTarget = activeLocale.trim().toLowerCase();
+    const normalizedCurrent = i18n.locale?.trim().toLowerCase();
+    const useDirect = !normalizedTarget || !normalizedCurrent || normalizedTarget === normalizedCurrent;
+    const translated = useDirect ? i18n.t(key) : translateForLocale(activeLocale, key);
+    if (translated && translated !== key) {
+      return normalizedTarget.startsWith('zh') && translated === en ? zh : translated;
+    }
+    return normalizedTarget.startsWith('zh') ? zh : en;
+  }
+  const resolvedTitles = $derived<[string, string]>(
+    titles ?? [
+      transferText('common.sourceList', 'Source', '源列表'),
+      transferText('common.targetList', 'Target', '目标列表'),
+    ],
+  );
 
   let initialized = false;
   $effect.pre(() => {
@@ -328,33 +357,43 @@
   const leftSearchPlaceholder = $derived(
     Array.isArray(searchPlaceholder)
       ? searchPlaceholder[0]
-      : (searchPlaceholder ?? (i18n.t('common.search', undefined) ?? 'Search…')),
+      : (searchPlaceholder ?? transferText('common.search', 'Search…', '搜索…')),
   );
   const rightSearchPlaceholder = $derived(
     Array.isArray(searchPlaceholder)
       ? searchPlaceholder[1]
-      : (searchPlaceholder ?? (i18n.t('common.search', undefined) ?? 'Search…')),
+      : (searchPlaceholder ?? transferText('common.search', 'Search…', '搜索…')),
   );
-  const resolvedEmptyText = $derived(emptyText ?? (i18n.t('common.noData', undefined) ?? 'No data'));
+  const resolvedEmptyText = $derived(emptyText ?? componentText(i18n, activeLocale, 'common.noData', config.localeMessages));
   const rightCheckedCount = $derived(rightSelectedIds.size);
-  const unusedInitial = untrack(() => titles);
-  void unusedInitial;
+  const deletePrefix = $derived(componentText(i18n, activeLocale, 'common.delete', config.localeMessages));
+  const searchPrefix = $derived(
+    transferText('common.search', 'Search', '搜索')
+      .replace(/[.…]+$/, '')
+      .trim(),
+  );
+  const selectPrefix = $derived(transferText('common.select', 'Select', '选择'));
+  const selectAllPrefix = $derived(transferText('common.selectAll', 'Select all', '全选'));
+  const moveRightLabel = $derived(transferText('treeTransfer.moveRight', 'Move selected to target', '移至目标列表'));
+  const moveLeftLabel = $derived(transferText('treeTransfer.moveLeft', 'Move selected to source', '移回源列表'));
 </script>
 
 <div
-  class={cn('svadmin-tree-transfer flex items-stretch gap-3', disabled && 'opacity-60', className)}
+  class={cn('svadmin-tree-transfer flex items-stretch gap-3', disabled && 'text-[var(--svadmin-text-4)]', className)}
   data-slot="tree-transfer"
   data-svadmin-component="TreeTransfer"
   data-disabled={disabled ? 'true' : undefined}
   role="group"
-  aria-label={`${titles[0]} / ${titles[1]}`}
+  aria-label={`${resolvedTitles[0]} / ${resolvedTitles[1]}`}
 >
   <!-- Left Tree Pane -->
-  <div class="svadmin-tree-transfer__panel flex min-w-0 flex-1 flex-col rounded-md border border-border bg-card">
+  <div class="svadmin-tree-transfer__panel flex min-w-0 flex-1 flex-col rounded-[2px] border border-border bg-card">
     <div class="flex items-center justify-between border-b border-border bg-muted/30 px-3 py-2 text-xs font-medium text-foreground">
-      <span>{titles[0]}</span>
+      <span>{resolvedTitles[0]}</span>
       <span class="text-muted-foreground tabular-nums">
-        {effectiveLeftPendingIds.length > 0 ? `${effectiveLeftPendingIds.length} selected` : ''}
+        {effectiveLeftPendingIds.length > 0
+          ? (activeLocale.trim().toLowerCase().startsWith('zh') ? `已选 ${effectiveLeftPendingIds.length} 项` : `${effectiveLeftPendingIds.length} selected`)
+          : ''}
       </span>
     </div>
     {#if showSearch}
@@ -365,7 +404,7 @@
           {disabled}
           bind:value={leftSearch}
           placeholder={leftSearchPlaceholder}
-          aria-label={`Search ${titles[0]}`}
+          aria-label={`${searchPrefix} ${resolvedTitles[0]}`}
         >
           {#snippet prefix()}
             <Search class="size-3.5 text-muted-foreground" aria-hidden="true" />
@@ -397,11 +436,11 @@
       variant="outline"
       size="icon-sm"
       disabled={disabled || effectiveLeftPendingIds.length === 0}
-      aria-label="Move selected to target"
+      aria-label={moveRightLabel}
       data-transfer-move="right"
       onclick={moveToRight}
     >
-      <ChevronRight class="size-4" aria-hidden="true" />
+      <ChevronRight class="size-4 rtl:rotate-180" aria-hidden="true" />
     </Button>
     {#if !oneWay}
       <Button
@@ -409,29 +448,29 @@
         variant="outline"
         size="icon-sm"
         disabled={disabled || rightCheckedCount === 0}
-        aria-label="Move selected to source"
+        aria-label={moveLeftLabel}
         data-transfer-move="left"
         onclick={moveToLeft}
       >
-        <ChevronLeft class="size-4" aria-hidden="true" />
+        <ChevronLeft class="size-4 rtl:rotate-180" aria-hidden="true" />
       </Button>
     {/if}
   </div>
 
   <!-- Right Target Pane -->
-  <div class="svadmin-tree-transfer__panel flex min-w-0 flex-1 flex-col rounded-md border border-border bg-card">
+  <div class="svadmin-tree-transfer__panel flex min-w-0 flex-1 flex-col rounded-[2px] border border-border bg-card">
     <div class="flex items-center justify-between gap-2 border-b border-border bg-muted/30 px-3 py-2 text-xs font-medium text-foreground">
       <div class="flex items-center gap-2">
         {#if !oneWay && targetMode === 'list'}
           <Checkbox
-            aria-label={`Select all ${titles[1]}`}
+            aria-label={`${selectAllPrefix} ${resolvedTitles[1]}`}
             checked={allRightSelected}
             indeterminate={someRightSelected}
             disabled={disabled || selectableRightList.length === 0}
             onCheckedChange={toggleAllRightList}
           />
         {/if}
-        <span>{titles[1]}</span>
+        <span>{resolvedTitles[1]}</span>
       </div>
       <span class="text-muted-foreground tabular-nums">
         {rightCheckedCount > 0 ? `${rightCheckedCount}/${rightListItems.length}` : `${rightListItems.length}`}
@@ -445,7 +484,7 @@
           {disabled}
           bind:value={rightSearch}
           placeholder={rightSearchPlaceholder}
-          aria-label={`Search ${titles[1]}`}
+          aria-label={`${searchPrefix} ${resolvedTitles[1]}`}
         >
           {#snippet prefix()}
             <Search class="size-3.5 text-muted-foreground" aria-hidden="true" />
@@ -471,7 +510,7 @@
       {:else if filteredRightListItems.length === 0}
         <p class="py-8 text-center text-xs text-muted-foreground">{resolvedEmptyText}</p>
       {:else}
-        <ul class="space-y-0.5" role="listbox" aria-label={titles[1]}>
+        <ul class="space-y-0.5" role="listbox" aria-label={resolvedTitles[1]}>
           {#each filteredRightListItems as item (item.id)}
             {@const checked = rightSelectedIds.has(item.id)}
             {@const itemDisabled = disabled || item.disabled}
@@ -479,7 +518,7 @@
               class={cn(
                 'flex items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-xs transition-colors',
                 !itemDisabled && 'hover:bg-muted/60 cursor-pointer',
-                itemDisabled && 'opacity-50 cursor-not-allowed',
+                itemDisabled && 'text-[var(--svadmin-text-4)] cursor-not-allowed',
               )}
               data-transfer-target-item={item.id}
             >
@@ -488,7 +527,7 @@
                 <button
                   type="button"
                   class="inline-flex size-5 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-destructive cursor-pointer"
-                  aria-label={`Remove ${item.label}`}
+                  aria-label={`${deletePrefix} ${item.label}`}
                   disabled={itemDisabled}
                   onclick={() => removeOneWayItem(item)}
                 >
@@ -499,7 +538,7 @@
                   <Checkbox
                     {checked}
                     disabled={itemDisabled}
-                    aria-label={`Select ${item.label}`}
+                    aria-label={`${selectPrefix} ${item.label}`}
                     onCheckedChange={() => toggleRightItem(item)}
                   />
                   <span class="min-w-0 flex-1 truncate text-foreground">{item.label}</span>

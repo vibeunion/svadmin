@@ -7,9 +7,15 @@
       "reason": "ambiguous (2 files share the basename)"
     }
   ],
-  "referenceHookCount": 207,
+  "referenceHookCount": 208,
   "preservedCount": 207,
-  "coveragePercentage": 100,
-  "missing": [],
-  "timestamp": "2026-12-08T23:32:40.016Z"
+  "coveragePercentage": 99.5,
+  "missing": [
+    {
+      "name": "Result",
+      "category": "advanced",
+      "liteComponent": "LiteResult.svelte"
+    }
+  ],
+  "timestamp": "2026-12-09T06:41:17.930Z"
 }

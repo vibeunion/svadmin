@@ -17,14 +17,19 @@ import GroupFormTemplate from './GroupFormTemplate.svelte';
 import MonitorTemplate from './MonitorTemplate.svelte';
 import MultiDimensionAnalysisTemplate from './MultiDimensionAnalysisTemplate.svelte';
 import ProfileTemplate from './ProfileTemplate.svelte';
+import BasicProfileTemplate from './BasicProfileTemplate.svelte';
+import AdvancedProfileTemplate from './AdvancedProfileTemplate.svelte';
 import ResultTemplate from './ResultTemplate.svelte';
 import SearchTableTemplate from './SearchTableTemplate.svelte';
 import StepFormTemplate from './StepFormTemplate.svelte';
 import UserInfoTemplate from './UserInfoTemplate.svelte';
 import UserSettingsTemplate from './UserSettingsTemplate.svelte';
+import AccountCenterTemplate from './AccountCenterTemplate.svelte';
 import LoginTemplate from './LoginTemplate.svelte';
 import TemplatePageShell from './TemplatePageShell.svelte';
 import WorkplaceTemplate from './WorkplaceTemplate.svelte';
+import RegisterPage from '../RegisterPage.svelte';
+import RegisterResultPage from '../RegisterResultPage.svelte';
 
 afterEach(() => cleanup());
 
@@ -183,5 +188,204 @@ describe('page templates', () => {
     const s500 = renderWithI18n(ExceptionTemplate, { props: { status: 500 } }, 'zh-CN');
     expect(screen.getByRole('heading', { name: '服务暂不可用' })).toBeTruthy();
     s500.unmount();
+  });
+
+  it('supports Wave R5-4B upgrades: QR login, RegisterPage controls, template validation, turnkey profiles, and ZH i18n', async () => {
+    // LoginTemplate QR tab + non-repeated split banner + ZH i18n
+    const loginZh = renderWithI18n(LoginTemplate, {
+      props: {
+        layout: 'split',
+        brandTitle: 'SVAdmin Cloud',
+        modes: ['account', 'phone', 'qr'],
+      },
+    }, 'zh-CN');
+    expect(screen.getByRole('tab', { name: '扫码登录' })).toBeTruthy();
+    await fireEvent.click(screen.getByRole('tab', { name: '扫码登录' }));
+    expect(loginZh.container.querySelector('[data-svadmin-login-qr]')).toBeTruthy();
+    loginZh.unmount();
+
+    // RegisterPage phone + verification code + required privacy agreement
+    const onSendCode = vi.fn();
+    const regView = render(RegisterPage, {
+      props: {
+        showPhone: true,
+        showVerificationCode: true,
+        showAgreement: true,
+        requireAgreement: true,
+        onSendCode,
+      },
+    });
+    expect(regView.container.querySelector('[data-svadmin-register-agreement]')).toBeTruthy();
+    await fireEvent.input(regView.container.querySelector('#register-identifier') as HTMLInputElement, {
+      target: { value: 'alice@example.com' },
+    });
+    await fireEvent.input(regView.container.querySelector('#register-password') as HTMLInputElement, {
+      target: { value: 'StrongPass123' },
+    });
+    await fireEvent.input(regView.container.querySelector('#register-confirm') as HTMLInputElement, {
+      target: { value: 'StrongPass123' },
+    });
+    await fireEvent.click(regView.container.querySelector('[data-svadmin-register-send-code]') as HTMLButtonElement);
+    expect(onSendCode).toHaveBeenCalledWith('alice@example.com');
+    await fireEvent.submit(regView.container.querySelector('form') as HTMLFormElement);
+    expect(screen.getByRole('alert').textContent).toContain('Privacy Policy');
+    regView.unmount();
+
+    // RegisterResultPage reactive hash updates
+    window.location.hash = '#/register-result?email=first%40example.com';
+    const resView = render(RegisterResultPage, { props: { title: 'Cloud' } });
+    expect(resView.container.textContent).toContain('first@example.com');
+    window.location.hash = '#/register-result?email=second%40example.com';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    await vi.waitFor(() => {
+      expect(resView.container.textContent).toContain('second@example.com');
+    });
+    resView.unmount();
+
+    // SearchTableTemplate align, sort, select, pagination
+    const stView = render(SearchTableTemplate, {
+      props: {
+        title: 'Sortable Ledger',
+        selectable: true,
+        pageSize: 2,
+        columns: [
+          { key: 'name', label: 'Name', sortable: true },
+          { key: 'score', label: 'Score', align: 'right', sortable: true },
+        ],
+        rows: [
+          { id: '1', name: 'Beta', score: 20 },
+          { id: '2', name: 'Alpha', score: 30 },
+          { id: '3', name: 'Gamma', score: 10 },
+        ],
+      },
+    });
+    await fireEvent.click(screen.getByRole('button', { name: 'Name' }));
+    expect(screen.getByText('Alpha')).toBeTruthy();
+    stView.unmount();
+
+    // BasicFormTemplate field-level validation error & ZH i18n
+    const bfView = renderWithI18n(BasicFormTemplate, {
+      props: {
+        title: '基础表单',
+        fields: [{ key: 'title', label: '任务名称', type: 'text', required: true }],
+      },
+    }, 'zh-CN');
+    await fireEvent.click(screen.getByRole('button', { name: '提交' }));
+    expect(screen.getAllByRole('alert').length).toBeGreaterThan(0);
+    bfView.unmount();
+
+    // StepFormTemplate enforces required stepFields before advancing
+    const sfView = render(StepFormTemplate, {
+      props: {
+        title: 'Wizard',
+        steps: [{ title: 'Step 1' }, { title: 'Step 2' }],
+        stepFields: [
+          [{ key: 'org', label: 'Organization', required: true }],
+          [{ key: 'note', label: 'Notes' }],
+        ],
+      },
+    });
+    await fireEvent.click(screen.getByRole('button', { name: /next step/i }));
+    expect(screen.getByLabelText(/Organization/)).toBeTruthy();
+    expect(screen.getAllByRole('alert').length).toBeGreaterThan(0);
+    sfView.unmount();
+
+    // CardListTemplate wires item.onClick & UserInfoTemplate renders email + location
+    const onCardClick = vi.fn();
+    const clView = render(CardListTemplate, {
+      props: {
+        title: 'Cards',
+        cards: [{ id: 'c1', title: 'Clickable Card', onClick: onCardClick }],
+      },
+    });
+    await fireEvent.click(screen.getByRole('button', { name: /Clickable Card/ }));
+    expect(onCardClick).toHaveBeenCalledTimes(1);
+    clView.unmount();
+
+    const uiView = render(UserInfoTemplate, {
+      props: {
+        title: 'Info',
+        profile: { name: 'Ada', email: 'ada@example.com', location: 'London' },
+      },
+    });
+    expect(screen.getByText('ada@example.com')).toBeTruthy();
+    expect(screen.getByText('London')).toBeTruthy();
+    uiView.unmount();
+
+    // AccountCenterTemplate renders article link, interactive counters, and ZH '运行中' badge
+    const acView = renderWithI18n(AccountCenterTemplate, {
+      props: {
+        profile: { name: 'Jordan' },
+        articles: [{ id: 'a1', title: 'Linked Article', href: '#/docs', likes: 10, comments: 2 }],
+        applications: [{ id: 'app1', name: 'App One' }],
+      },
+    }, 'zh-CN');
+    expect(screen.getByRole('link', { name: 'Linked Article' }).getAttribute('href')).toBe('#/docs');
+    await fireEvent.click(screen.getByRole('tab', { name: /应用/ }));
+    expect(screen.getByText('运行中')).toBeTruthy();
+    acView.unmount();
+
+    // UserSettingsTemplate UserPanel + field-level certification errors
+    const usView = render(UserSettingsTemplate, {
+      props: {
+        title: 'Settings',
+        active: 'verification',
+        profile: { name: 'Jordan Lee', email: 'jordan@example.com', verified: true },
+        basic: body,
+        security: body,
+      },
+    });
+    expect(usView.container.querySelector('[data-svadmin-component="UserSettingsPanel"]')).toBeTruthy();
+    await fireEvent.click(screen.getByRole('button', { name: 'Submit Certification' }));
+    expect(screen.getAllByRole('alert').length).toBeGreaterThan(0);
+    usView.unmount();
+
+    // Upgraded turnkey data templates (GroupForm, AdvancedForm, Profile, BasicProfile, AdvancedProfile, MultiDimensionAnalysis)
+    render(GroupFormTemplate, {
+      props: {
+        title: 'Data Group Form',
+        groups: [{ title: 'Core', fields: [{ key: 'name', label: 'Name', type: 'text' }] }],
+        summaryItems: [{ label: 'Hint', value: 'Ready' }],
+      },
+    });
+    expect(screen.getByLabelText('Name')).toBeTruthy();
+    cleanup();
+
+    render(AdvancedFormTemplate, {
+      props: {
+        title: 'Data Adv Form',
+        groups: [{ title: 'Pipeline', fields: [{ key: 'pipe', label: 'Pipe', type: 'text' }] }],
+      },
+    });
+    expect(screen.getByLabelText('Pipe')).toBeTruthy();
+    cleanup();
+
+    render(ProfileTemplate, {
+      props: { title: 'Data Profile', profileData: { name: 'Mina Park', title: 'SRE' } },
+    });
+    expect(screen.getByText('Mina Park')).toBeTruthy();
+    cleanup();
+
+    render(BasicProfileTemplate, {
+      props: { title: 'Data Basic Profile', profileData: { name: 'Noah Silva' }, fields: [{ label: 'Team', value: 'Core' }] },
+    });
+    expect(screen.getByText('Noah Silva')).toBeTruthy();
+    cleanup();
+
+    render(AdvancedProfileTemplate, {
+      props: { title: 'Data Adv Profile', kpis: [{ label: 'KPI', value: 99 }], profileData: { name: 'Elena' } },
+    });
+    expect(screen.getByText('Elena')).toBeTruthy();
+    cleanup();
+
+    render(MultiDimensionAnalysisTemplate, {
+      props: {
+        title: 'Data MultiDim',
+        kpis: [{ label: 'Score', value: 88 }],
+        dimensionItems: [{ label: 'NA', value: '84%', percent: 84 }],
+        insightItems: [{ title: 'Top segment', badge: 'Signal' }],
+      },
+    });
+    expect(screen.getByText('Top segment')).toBeTruthy();
   });
 });

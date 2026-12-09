@@ -8,25 +8,28 @@
   import FieldRenderer from './FieldRenderer.svelte';
   import { DEFAULT_CUSTOM_BRAND_COLOR } from '../ui-preferences.svelte.js';
   import ColorPicker from './ColorPicker.svelte';
-  import type { AutoTableColumnField } from './auto-table-types.js';
+  import type { AutoTableColumnField, AutoTableEditableRowForm } from './auto-table-types.js';
+  import { resolveRowId } from './auto-table-helpers.js';
 
   interface Props {
     field: AutoTableColumnField;
     value: unknown;
     record?: Record<string, unknown> | undefined;
+    primaryKey?: string | undefined;
+    form?: AutoTableEditableRowForm | undefined;
     rowIndex?: number | undefined;
     error?: string | undefined;
     onchange: (next: unknown) => void;
   }
 
-  let { field, value, record, rowIndex, error, onchange }: Props = $props();
+  let { field, value, record, primaryKey = 'id', form, rowIndex, error, onchange }: Props = $props();
 
   const resolvedFieldProps = $derived.by(() => {
     const raw = field.fieldProps;
     if (!raw) return {} as Record<string, unknown>;
     return typeof raw === 'function'
-      ? raw(undefined, {
-          rowKey: (record?.['id'] as string | number | undefined),
+      ? raw(form, {
+          rowKey: resolveRowId(record, primaryKey),
           rowIndex,
           entity: record,
         })
@@ -37,8 +40,8 @@
     const raw = field.formItemProps;
     if (!raw) return {} as Record<string, unknown>;
     return typeof raw === 'function'
-      ? raw(undefined, {
-          rowKey: (record?.['id'] as string | number | undefined),
+      ? raw(form, {
+          rowKey: resolveRowId(record, primaryKey),
           rowIndex,
           entity: record,
         })
@@ -73,7 +76,7 @@
 <div
   class={formItemClass}
   data-svadmin-editable-cell={field.key}
-  data-form-item-required={resolvedFormItemProps['required'] ? 'true' : undefined}
+  data-form-item-required={resolvedFormItemProps['required'] || field.required ? 'true' : undefined}
 >
   {#if field.renderFormItem}
     {@render field.renderFormItem({ field, record: record ?? {}, value, onchange })}

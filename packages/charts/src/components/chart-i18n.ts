@@ -1,3 +1,5 @@
+import { EXTENDED_CHART_LOCALES, type ExtendedChartLocaleCode } from './chart-i18n-locales.js';
+
 export type ChartLocaleMessages = {
   empty: string;
   loading: string;
@@ -45,9 +47,23 @@ export type ChartLocaleMessages = {
   dataTable: string;
   count: string;
   overlap: string;
+  retry: string;
+  bullish: string;
+  bearish: string;
 };
 
-const CATALOG: Record<'en' | 'zh' | 'ja' | 'ko' | 'fr' | 'de' | 'es' | 'ar', ChartLocaleMessages> = {
+export type CoreChartLocaleCode =
+  | 'zh-CN'
+  | 'en'
+  | 'ja-JP'
+  | 'ko-KR'
+  | 'fr-FR'
+  | 'de-DE'
+  | 'es-ES'
+  | 'ar-EG'
+  | ExtendedChartLocaleCode;
+
+const BASE_CATALOG: Record<'en' | 'zh-CN' | 'ja-JP' | 'ko-KR' | 'fr-FR' | 'de-DE' | 'es-ES' | 'ar-EG', ChartLocaleMessages> = {
   en: {
     empty: 'No chart data',
     loading: 'Loading chart…',
@@ -95,8 +111,11 @@ const CATALOG: Record<'en' | 'zh' | 'ja' | 'ko' | 'fr' | 'de' | 'es' | 'ar', Cha
     dataTable: 'Chart data',
     count: 'Count',
     overlap: 'Overlap',
+    retry: 'Retry',
+    bullish: 'Bullish',
+    bearish: 'Bearish',
   },
-  zh: {
+  'zh-CN': {
     empty: '暂无图表数据',
     loading: '图表加载中…',
     error: '图表加载失败',
@@ -143,8 +162,11 @@ const CATALOG: Record<'en' | 'zh' | 'ja' | 'ko' | 'fr' | 'de' | 'es' | 'ar', Cha
     dataTable: '图表数据',
     count: '数量',
     overlap: '交集',
+    retry: '重试',
+    bullish: '看涨',
+    bearish: '看跌',
   },
-  ja: {
+  'ja-JP': {
     empty: 'データなし',
     loading: '読み込み中…',
     error: '読み込みエラー',
@@ -191,8 +213,11 @@ const CATALOG: Record<'en' | 'zh' | 'ja' | 'ko' | 'fr' | 'de' | 'es' | 'ar', Cha
     dataTable: 'チャートデータ',
     count: '件数',
     overlap: '重複',
+    retry: '再試行',
+    bullish: '陽線',
+    bearish: '陰線',
   },
-  ko: {
+  'ko-KR': {
     empty: '데이터 없음',
     loading: '불러오는 중…',
     error: '로드 실패',
@@ -239,8 +264,11 @@ const CATALOG: Record<'en' | 'zh' | 'ja' | 'ko' | 'fr' | 'de' | 'es' | 'ar', Cha
     dataTable: '차트 데이터',
     count: '수량',
     overlap: '교집합',
+    retry: '다시 시도',
+    bullish: '상승',
+    bearish: '하락',
   },
-  fr: {
+  'fr-FR': {
     empty: 'Aucune donnée',
     loading: 'Chargement…',
     error: 'Erreur de chargement',
@@ -287,8 +315,11 @@ const CATALOG: Record<'en' | 'zh' | 'ja' | 'ko' | 'fr' | 'de' | 'es' | 'ar', Cha
     dataTable: 'Données du graphique',
     count: 'Nombre',
     overlap: 'Intersection',
+    retry: 'Réessayer',
+    bullish: 'Haussier',
+    bearish: 'Baissier',
   },
-  de: {
+  'de-DE': {
     empty: 'Keine Daten',
     loading: 'Wird geladen…',
     error: 'Fehler beim Laden',
@@ -335,8 +366,11 @@ const CATALOG: Record<'en' | 'zh' | 'ja' | 'ko' | 'fr' | 'de' | 'es' | 'ar', Cha
     dataTable: 'Diagrammdaten',
     count: 'Anzahl',
     overlap: 'Überschneidung',
+    retry: 'Wiederholen',
+    bullish: 'Steigend',
+    bearish: 'Fallend',
   },
-  es: {
+  'es-ES': {
     empty: 'Sin datos',
     loading: 'Cargando…',
     error: 'Error al cargar',
@@ -383,8 +417,11 @@ const CATALOG: Record<'en' | 'zh' | 'ja' | 'ko' | 'fr' | 'de' | 'es' | 'ar', Cha
     dataTable: 'Datos del gráfico',
     count: 'Cantidad',
     overlap: 'Intersección',
+    retry: 'Reintentar',
+    bullish: 'Alcista',
+    bearish: 'Bajista',
   },
-  ar: {
+  'ar-EG': {
     empty: 'لا توجد بيانات',
     loading: 'جارٍ التحميل…',
     error: 'فشل التحميل',
@@ -431,7 +468,56 @@ const CATALOG: Record<'en' | 'zh' | 'ja' | 'ko' | 'fr' | 'de' | 'es' | 'ar', Cha
     dataTable: 'بيانات المخطط',
     count: 'العدد',
     overlap: 'تداخل',
+    retry: 'إعادة المحاولة',
+    bullish: 'صعود',
+    bearish: 'هبوط',
   },
+};
+
+export const CHART_LOCALE_CATALOG: Record<CoreChartLocaleCode, ChartLocaleMessages> = {
+  ...BASE_CATALOG,
+  ...EXTENDED_CHART_LOCALES,
+};
+
+const LOCALE_ALIASES: Record<string, CoreChartLocaleCode> = {
+  en: 'en',
+  zh: 'zh-CN',
+  'zh-cn': 'zh-CN',
+  'zh-sg': 'zh-CN',
+  'zh-hans': 'zh-CN',
+  'zh-tw': 'zh-TW',
+  'zh-hk': 'zh-TW',
+  'zh-mo': 'zh-TW',
+  'zh-hant': 'zh-TW',
+  ja: 'ja-JP',
+  'ja-jp': 'ja-JP',
+  ko: 'ko-KR',
+  'ko-kr': 'ko-KR',
+  ar: 'ar-EG',
+  'ar-eg': 'ar-EG',
+  de: 'de-DE',
+  'de-de': 'de-DE',
+  fr: 'fr-FR',
+  'fr-fr': 'fr-FR',
+  es: 'es-ES',
+  'es-es': 'es-ES',
+  pt: 'pt-BR',
+  'pt-br': 'pt-BR',
+  ru: 'ru-RU',
+  'ru-ru': 'ru-RU',
+  it: 'it-IT',
+  'it-it': 'it-IT',
+  nl: 'nl-NL',
+  'nl-nl': 'nl-NL',
+  vi: 'vi-VN',
+  'vi-vn': 'vi-VN',
+  th: 'th-TH',
+  'th-th': 'th-TH',
+  id: 'id-ID',
+  'id-id': 'id-ID',
+  he: 'he-IL',
+  iw: 'he-IL',
+  'he-il': 'he-IL',
 };
 
 export function resolveChartLocale(): string {
@@ -445,11 +531,17 @@ export function resolveChartLocale(): string {
 }
 
 export function chartMessages(locale?: string): ChartLocaleMessages {
-  const code = (locale ?? resolveChartLocale()).toLowerCase().split('-')[0] ?? 'en';
-  if (code in CATALOG) {
-    return CATALOG[code as keyof typeof CATALOG];
+  const raw = (locale ?? resolveChartLocale()).trim().toLowerCase();
+  const exact = LOCALE_ALIASES[raw];
+  if (exact) {
+    return CHART_LOCALE_CATALOG[exact];
   }
-  return CATALOG.en;
+  const base = raw.split('-')[0] ?? 'en';
+  const baseMatch = LOCALE_ALIASES[base];
+  if (baseMatch) {
+    return CHART_LOCALE_CATALOG[baseMatch];
+  }
+  return CHART_LOCALE_CATALOG.en;
 }
 
 export function formatChartNumberLocale(value: number, locale?: string, notation: 'standard' | 'compact' = 'standard'): string {

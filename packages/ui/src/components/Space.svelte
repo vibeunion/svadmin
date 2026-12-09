@@ -41,17 +41,41 @@
     const host = root;
     const source = split ? splitSource : null;
     if (!host) return;
-    for (const node of [...host.querySelectorAll(':scope > .svadmin-space__split')]) node.remove();
-    if (!source) return;
-    const items = [...host.children].filter((child) => !child.classList.contains('svadmin-space__split'));
-    for (let index = items.length - 1; index > 0; index -= 1) {
-      const clone = source.cloneNode(true);
-      if (!(clone instanceof HTMLElement)) continue;
-      clone.hidden = false;
-      clone.classList.remove('svadmin-space__split-source');
-      clone.classList.add('svadmin-space__split');
-      items[index]?.before(clone);
-    }
+    let syncing = false;
+    const syncSplits = () => {
+      if (syncing) return;
+      syncing = true;
+      try {
+        for (const node of [...host.querySelectorAll(':scope > .svadmin-space__split')]) node.remove();
+        if (!source) return;
+        const items = [...host.children].filter(
+          (child) => !child.classList.contains('svadmin-space__split') && !child.classList.contains('svadmin-space__split-source'),
+        );
+        for (let index = items.length - 1; index > 0; index -= 1) {
+          const clone = source.cloneNode(true);
+          if (!(clone instanceof HTMLElement)) continue;
+          clone.hidden = false;
+          clone.classList.remove('svadmin-space__split-source');
+          clone.classList.add('svadmin-space__split');
+          items[index]?.before(clone);
+        }
+      } finally {
+        syncing = false;
+      }
+    };
+    syncSplits();
+    if (typeof MutationObserver === 'undefined') return;
+    const observer = new MutationObserver((records) => {
+      if (syncing) return;
+      const relevant = records.some((record) =>
+        [...record.addedNodes, ...record.removedNodes].some(
+          (node) => !(node instanceof HTMLElement && node.classList.contains('svadmin-space__split')),
+        ),
+      );
+      if (relevant) syncSplits();
+    });
+    observer.observe(host, { childList: true });
+    return () => observer.disconnect();
   });
 
   const spaceStep: Record<Exclude<SpaceSize, number>, string> = {

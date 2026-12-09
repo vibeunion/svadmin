@@ -4,7 +4,8 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { parseInitArguments } from './init-arguments';
-import { buildInitWizardQuestions } from './init-wizard';
+import { buildInitWizardQuestions, INIT_LOCALE_CHOICES } from './init-wizard';
+import { LOCALE_METADATA } from '../../core/src/locales/meta';
 import { parseAddArguments } from './add-command';
 import { parseYamlLite } from './yaml-lite';
 import { synthesizeFieldValue } from './mock-faker';
@@ -33,6 +34,17 @@ describe('Batch 7 CLI, YAML, OpenAPI DTO/Hooks, Mock, Eject & Migrate', () => {
     expect(names).toContain('preset');
     expect(names).toContain('locale');
     expect(names).toContain('installDeps');
+
+    // Verify all 17 @svadmin/core locales are exposed in init-wizard
+    const allCoreLocales = Object.keys(LOCALE_METADATA);
+    expect(allCoreLocales).toHaveLength(17);
+    expect(INIT_LOCALE_CHOICES).toHaveLength(17);
+    const wizardLocaleCodes = INIT_LOCALE_CHOICES.map((c) => c.value);
+    for (const code of allCoreLocales) {
+      expect(wizardLocaleCodes).toContain(code);
+    }
+    const localeQuestion = questions.find((q) => q['name'] === 'locale') as { choices?: Array<{ value: string }> } | undefined;
+    expect(localeQuestion?.choices).toHaveLength(17);
 
     const addArgs = parseAddArguments(['block', 'analytics', '--registry=https://custom.registry.test']);
     expect(addArgs.registry).toBe('https://custom.registry.test');

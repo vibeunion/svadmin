@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { tick, type Snippet } from 'svelte';
+  import { onDestroy, tick, type Snippet } from 'svelte';
   import { Check, Pencil, X } from '@lucide/svelte';
   import CopyButton from './CopyButton.svelte';
   import TypographyEllipsis from './TypographyEllipsis.svelte';
   import * as Tooltip from './ui/tooltip/index.js';
   import { cn } from '../utils.js';
   import { useTranslation } from '@svadmin/core/i18n';
-  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
+  import { hasComponentConfig, useComponentConfig } from './component-config.js';
   import { componentText } from './component-messages.js';
 
   export type TypographyType = 'default' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger';
@@ -133,6 +133,7 @@
   const isEditing = $derived(editConfig?.editing ?? editing);
   const copyTextValue = $derived(copyConfig?.text ?? text);
   const resolvedCopyLabel = $derived(copyConfig?.tooltips?.[0] ?? copyLabel);
+  const resolvedCopiedLabel = $derived(copyConfig?.tooltips?.[1]);
   const resolvedEditTooltip = $derived(editConfig?.tooltip ?? resolvedEditLabel);
   const editableTriggerType = $derived(editConfig?.triggerType ?? 'icon');
   const autoSizeObj = $derived(typeof editConfig?.autoSize === 'object' ? editConfig.autoSize : null);
@@ -151,7 +152,36 @@
 
   let draft = $state(text);
   let input = $state<HTMLInputElement | HTMLTextAreaElement | null>(null);
+  let editorEl = $state<HTMLSpanElement | null>(null);
   let previous = '';
+  let customCopied = $state(false);
+  let copyTimer: ReturnType<typeof setTimeout> | undefined;
+
+  onDestroy(() => {
+    if (copyTimer) clearTimeout(copyTimer);
+  });
+
+  async function triggerCustomCopy() {
+    if (disabled || !copyTextValue) return;
+    try {
+      const writeText = globalThis.navigator?.clipboard?.writeText;
+      if (!writeText) return;
+      await writeText.call(globalThis.navigator.clipboard, copyTextValue);
+      customCopied = true;
+      if (copyTimer) clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => { customCopied = false; }, 1500);
+      oncopied?.(copyTextValue);
+      copyConfig?.onCopy?.(copyTextValue);
+    } catch {
+      /* 剪贴板不可用时静默忽略 */
+    }
+  }
+
+  function handleEditorBlur(event: FocusEvent) {
+    const nextFocus = event.relatedTarget as Node | null;
+    if (nextFocus && editorEl?.contains(nextFocus)) return;
+    save();
+  }
 
   async function startEditing() {
     if (disabled) return;
@@ -209,7 +239,7 @@
   class:is-blockquote={blockquote}
 >
   {#if isEditing}
-    <span class="svadmin-typography-text__editor">
+    <span class="svadmin-typography-text__editor" bind:this={editorEl}>
       {#if multiline || editConfig?.autoSize}
         <textarea
           bind:this={input}
@@ -217,6 +247,7 @@
           rows={autoSizeRows}
           maxlength={editConfig?.maxLength}
           oninput={() => editConfig?.onChange?.(draft)}
+          onblur={handleEditorBlur}
           onkeydown={keydown}
         ></textarea>
       {:else}
@@ -225,13 +256,14 @@
           bind:value={draft}
           maxlength={editConfig?.maxLength}
           oninput={() => editConfig?.onChange?.(draft)}
+          onblur={handleEditorBlur}
           onkeydown={keydown}
         />
       {/if}
-      <button type="button" class="svadmin-typography-text__action" aria-label={resolvedSaveLabel} onclick={save}>
+      <button type="button" class="svadmin-typography-text__action" aria-label={resolvedSaveLabel} onmousedown={(e) => e.preventDefault()} onclick={save}>
         <Check size={13} />
       </button>
-      <button type="button" class="svadmin-typography-text__action" aria-label={resolvedCancelLabel} onclick={cancel}>
+      <button type="button" class="svadmin-typography-text__action" aria-label={resolvedCancelLabel} onmousedown={(e) => e.preventDefault()} onclick={cancel}>
         <X size={13} />
       </button>
     </span>
@@ -283,16 +315,38 @@
       {@render renderedBody()}
     {/if}
     {#if isCopyable}
-      <CopyButton
-        value={copyTextValue}
-        description={copyDescription}
-        label={resolvedCopyLabel}
-        oncopy={(copied) => {
-          oncopied?.(copied);
-          copyConfig?.onCopy?.(copied);
-        }}
-        class="svadmin-typography-text__action"
-      />
+      {#if copyConfig?.icon}
+        <button
+          type="button"
+          class="svadmin-typography-text__action"
+          data-svadmin-copy-button
+          data-state={customCopied ? 'copied' : 'idle'}
+          aria-label={customCopied ? (resolvedCopiedLabel ?? resolvedCopyLabel ?? 'Copied') : (resolvedCopyLabel ?? 'Copy')}
+          title={customCopied ? (resolvedCopiedLabel ?? resolvedCopyLabel) : resolvedCopyLabel}
+          disabled={disabled || !copyTextValue}
+          onclick={() => void triggerCustomCopy()}
+        >
+          {#if customCopied}
+            <Check size={13} aria-hidden="true" />
+          {:else}
+            {@render copyConfig.icon()}
+          {/if}
+        </button>
+      {:else}
+        <CopyButton
+          value={copyTextValue}
+          description={copyDescription}
+          label={resolvedCopyLabel}
+          title={resolvedCopyLabel}
+          copiedLabel={resolvedCopiedLabel}
+          copiedTitle={resolvedCopiedLabel}
+          oncopy={(copied) => {
+            oncopied?.(copied);
+            copyConfig?.onCopy?.(copied);
+          }}
+          class="svadmin-typography-text__action"
+        />
+      {/if}
     {/if}
     {#if isEditable && editableTriggerType !== 'text'}
       <button

@@ -1,10 +1,14 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../utils.js';
   import IconMonitor from './icons/IconMonitor.svelte';
   import IconCluster from './icons/IconCluster.svelte';
   import IconAudit from './icons/IconAudit.svelte';
   import IconSecurity from './icons/IconSecurity.svelte';
+
+  const i18n = useTranslation();
+  const isZh = $derived(i18n.locale?.startsWith('zh') ?? false);
 
   export interface MetricCardItem {
     label: string;
@@ -40,39 +44,87 @@
   }
 
   let {
-    title = '实时运维监控看板',
-    description = '实时监控集群健康、流媒体推流质量与高频网关流量指标。',
+    title: titleProp,
+    description: descriptionProp,
     liveStatus = 'live',
-    metrics = [
-      { label: 'CPU 使用率', value: '38.4%', subtext: '8 核心正常', status: 'normal' },
-      { label: '内存占用率', value: '62.1%', subtext: '已用 19.8 / 32 GB', status: 'normal' },
-      { label: '网络吞吐 (In/Out)', value: '1.24 GB/s', subtext: '高峰负载平稳', status: 'normal' },
-      { label: '实时 QPS', value: '18,420', subtext: '同比 +12.3%', trend: 'up', status: 'normal' },
-    ],
+    metrics: metricsProp,
     streamResolution = '1080P @ 60 FPS',
     bitrate = '6.8 Mbps',
     viewersCount = 12480,
-    logs = [
-      { id: '1', time: '05:40:12', level: 'info', message: '网关集群负载均衡健康检查完成 (所有节点在线)' },
-      { id: '2', time: '05:41:03', level: 'info', message: '推流边缘节点 edge-sh-02 建立推流连接' },
-      { id: '3', time: '05:42:25', level: 'warn', message: '节点 node-ap-04 出现短暂网络抖动 (已自动重连)' },
-    ],
+    logs: logsProp,
     onswitchtoggle,
     extra,
     class: className = '',
   }: RealtimeMonitorViewProps = $props();
 
-  let emergencySwitches = $state([
-    { key: 'throttle', label: '网关高频限流保护', enabled: false },
-    { key: 'circuit_breaker', label: '下游微服务自动熔断', enabled: true },
-    { key: 'debug_dump', label: '全链路采样日志捕获', enabled: false },
+  const title = $derived(
+    titleProp ?? (isZh ? '实时运维监控看板' : 'Real-Time Operations Monitor'),
+  );
+  const description = $derived(
+    descriptionProp ??
+      (isZh
+        ? '实时监控集群健康、流媒体推流质量与高频网关流量指标。'
+        : 'Real-time cluster health, stream quality, and high-frequency gateway traffic metrics.'),
+  );
+  const metrics = $derived<MetricCardItem[]>(
+    metricsProp ??
+      (isZh
+        ? [
+            { label: 'CPU 使用率', value: '38.4%', subtext: '8 核心正常', status: 'normal' },
+            { label: '内存占用率', value: '62.1%', subtext: '已用 19.8 / 32 GB', status: 'normal' },
+            { label: '网络吞吐 (In/Out)', value: '1.24 GB/s', subtext: '高峰负载平稳', status: 'normal' },
+            { label: '实时 QPS', value: '18,420', subtext: '同比 +12.3%', trend: 'up', status: 'normal' },
+          ]
+        : [
+            { label: 'CPU Usage', value: '38.4%', subtext: '8 cores healthy', status: 'normal' },
+            { label: 'Memory Usage', value: '62.1%', subtext: '19.8 / 32 GB used', status: 'normal' },
+            { label: 'Network I/O', value: '1.24 GB/s', subtext: 'Peak load stable', status: 'normal' },
+            { label: 'Live QPS', value: '18,420', subtext: '+12.3% YoY', trend: 'up', status: 'normal' },
+          ]),
+  );
+  const logs = $derived(
+    logsProp ??
+      (isZh
+        ? [
+            { id: '1', time: '05:40:12', level: 'info' as const, message: '网关集群负载均衡健康检查完成 (所有节点在线)' },
+            { id: '2', time: '05:41:03', level: 'info' as const, message: '推流边缘节点 edge-sh-02 建立推流连接' },
+            { id: '3', time: '05:42:25', level: 'warn' as const, message: '节点 node-ap-04 出现短暂网络抖动 (已自动重连)' },
+          ]
+        : [
+            { id: '1', time: '05:40:12', level: 'info' as const, message: 'Gateway load balancer health check passed (all nodes online)' },
+            { id: '2', time: '05:41:03', level: 'info' as const, message: 'Edge streaming node edge-sh-02 connected' },
+            { id: '3', time: '05:42:25', level: 'warn' as const, message: 'Node node-ap-04 experienced brief network jitter (auto-reconnected)' },
+          ]),
+  );
+
+  let switchStates = $state<Record<string, boolean>>({
+    throttle: false,
+    circuit_breaker: true,
+    debug_dump: false,
+  });
+
+  const emergencySwitches = $derived([
+    {
+      key: 'throttle',
+      label: isZh ? '网关高频限流保护' : 'Gateway Rate Limiter',
+      enabled: switchStates.throttle ?? false,
+    },
+    {
+      key: 'circuit_breaker',
+      label: isZh ? '下游微服务自动熔断' : 'Auto Circuit Breaker',
+      enabled: switchStates.circuit_breaker ?? false,
+    },
+    {
+      key: 'debug_dump',
+      label: isZh ? '全链路采样日志捕获' : 'Trace Log Sampling',
+      enabled: switchStates.debug_dump ?? false,
+    },
   ]);
 
   function toggleSwitch(key: string) {
-    const item = emergencySwitches.find((s) => s.key === key);
-    if (!item) return;
-    item.enabled = !item.enabled;
-    onswitchtoggle?.(key, item.enabled);
+    const next = !(switchStates[key] ?? false);
+    switchStates = { ...switchStates, [key]: next };
+    onswitchtoggle?.(key, next);
   }
 </script>
 
@@ -135,9 +187,9 @@
         <div class="flex items-center justify-between text-xs text-muted-foreground mb-1">
           <span>{metric.label}</span>
           {#if metric.trend === 'up'}
-            <span class="text-xs text-success font-medium flex items-center">↑ 升高</span>
+            <span class="text-xs text-success font-medium flex items-center">{isZh ? '↑ 升高' : '↑ Up'}</span>
           {:else if metric.trend === 'down'}
-            <span class="text-xs text-destructive font-medium flex items-center">↓ 降低</span>
+            <span class="text-xs text-destructive font-medium flex items-center">{isZh ? '↓ 降低' : '↓ Down'}</span>
           {/if}
         </div>
         <div class="text-xl sm:text-2xl font-bold tracking-tight text-foreground my-1 font-mono">
@@ -159,26 +211,32 @@
       <div class="flex items-center justify-between pb-2 border-b border-border">
         <div class="flex items-center gap-2 text-sm font-semibold">
           <IconCluster size={16} class="text-primary" />
-          <span>边缘节点推流与链路遥测</span>
+          <span>{isZh ? '边缘节点推流与链路遥测' : 'Edge Streaming & Link Telemetry'}</span>
         </div>
         <span class="text-xs px-2 py-0.5 rounded-[4px] bg-primary/10 text-primary font-mono">
-          {liveStatus === 'live' ? '推流正常传输中' : '等待推流输入'}
+          {liveStatus === 'live'
+            ? isZh
+              ? '推流正常传输中'
+              : 'Streaming Normally'
+            : isZh
+              ? '等待推流输入'
+              : 'Awaiting Stream'}
         </span>
       </div>
 
       <!-- Telemetry Spec Grid -->
       <div class="grid grid-cols-3 gap-3 p-3 bg-muted/40 rounded-[4px] border border-border/50 text-center text-xs">
         <div>
-          <div class="text-muted-foreground text-[11px]">当前画质编码</div>
+          <div class="text-muted-foreground text-[11px]">{isZh ? '当前画质编码' : 'Video Profile'}</div>
           <div class="font-semibold mt-1 font-mono text-sm">{streamResolution}</div>
         </div>
         <div>
-          <div class="text-muted-foreground text-[11px]">实时编码码率</div>
+          <div class="text-muted-foreground text-[11px]">{isZh ? '实时编码码率' : 'Live Bitrate'}</div>
           <div class="font-semibold mt-1 font-mono text-sm">{bitrate}</div>
         </div>
         <div>
-          <div class="text-muted-foreground text-[11px]">在线连接客户端</div>
-          <div class="font-semibold mt-1 font-mono text-sm text-primary">{viewersCount.toLocaleString()}</div>
+          <div class="text-muted-foreground text-[11px]">{isZh ? '在线连接客户端' : 'Active Clients'}</div>
+          <div class="font-semibold mt-1 font-mono text-sm text-primary">{viewersCount.toLocaleString(i18n.locale)}</div>
         </div>
       </div>
 
@@ -186,7 +244,7 @@
       <div class="mt-2">
         <div class="flex items-center gap-1.5 text-xs font-medium text-foreground mb-2.5">
           <IconSecurity size={14} class="text-primary" />
-          <span>应急熔断与主动限流控制</span>
+          <span>{isZh ? '应急熔断与主动限流控制' : 'Emergency Circuit Breaker & Throttling'}</span>
         </div>
         <div class="flex flex-col sm:flex-row gap-3">
           {#each emergencySwitches as sw (sw.key)}
@@ -213,9 +271,11 @@
       <div class="flex items-center justify-between pb-2 border-b border-border">
         <div class="flex items-center gap-2 text-sm font-semibold">
           <IconAudit size={16} class="text-primary" />
-          <span>实时日志与审计事件</span>
+          <span>{isZh ? '实时日志与审计事件' : 'Live Logs & Audit Events'}</span>
         </div>
-        <span class="text-[10px] text-muted-foreground font-mono">最新 3 条</span>
+        <span class="text-[10px] text-muted-foreground font-mono">
+          {isZh ? `最新 ${logs.length} 条` : `Latest ${logs.length}`}
+        </span>
       </div>
 
       <div class="flex flex-col gap-2.5 text-xs overflow-y-auto max-h-64">

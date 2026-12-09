@@ -65,6 +65,7 @@
   let base64Url = $state<string>('');
   let observer: MutationObserver | null = null;
   let isCleaningUp = false;
+  let renderToken = 0;
 
   const EXPECTED_OVERLAY_CLASS = 'pointer-events-none absolute inset-0 select-none';
 
@@ -154,10 +155,12 @@
       ];
 
       if (image) {
+        const currentToken = ++renderToken;
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.referrerPolicy = 'no-referrer';
         img.onload = () => {
+          if (isCleaningUp || currentToken !== renderToken) return;
           ctx.globalAlpha = opacity;
           for (const [cx, cy] of stampPositions) {
             ctx.save();
@@ -171,6 +174,7 @@
         };
         img.src = image;
       } else {
+        renderToken += 1;
         const {
           fontSize = 14,
           fontFamily = 'sans-serif',

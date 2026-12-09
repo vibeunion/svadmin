@@ -100,12 +100,15 @@ function createReactiveModelSelector<TModel, TResult>(
         const member = Reflect.get(current as object, prop, current);
         return typeof member === 'function' ? member.bind(current) : member;
       }
-      if (prop === 'current') {
+      if (prop === 'current' || prop === 'value') {
         return current;
       }
       return undefined;
     },
     has(_target, prop) {
+      if (prop === 'valueOf' || prop === 'toString' || prop === 'toJSON' || prop === 'current' || prop === 'value' || prop === Symbol.toPrimitive) {
+        return true;
+      }
       const current = selected;
       return current !== null && typeof current === 'object' ? prop in (current as object) : false;
     },
@@ -168,10 +171,43 @@ export function useModel<TModel = Record<string, unknown>, TResult = TModel>(
     if (!factory) {
       throw new Error(`SVAdmin model "${namespace}" is not registered.`);
     }
-    fallbackInstances.set(namespace, factory());
+    const created = factory();
+    if (typeof window === 'undefined') {
+      // Never cache singleton fallback instances across concurrent SSR requests.
+      const resolveEphemeral = () => created as TModel;
+      return selector
+        ? createReactiveModelSelector(resolveEphemeral, selector)
+        : (created as unknown as TResult);
+    }
+    fallbackInstances.set(namespace, created);
   }
   const resolveFallback = () => fallbackInstances.get(namespace) as TModel;
   return selector
     ? createReactiveModelSelector(resolveFallback, selector)
     : (resolveFallback() as unknown as TResult);
+}
+
+/** 精确值盒：用于订阅基础类型 (`0` / `false` / `''` / `null`) 并避免 JS Proxy 始终为真 (`Boolean(proxy) === true`) 的陷阱。 */
+export function useModelValue<TModel = Record<string, unknown>, TResult = TModel>(
+  namespace: string,
+  selector?: (model: TModel) => TResult,
+): { readonly current: TResult; readonly value: TResult } {
+  const selectedOrModel = selector
+    ? useModel<TModel, TResult>(namespace, selector)
+    : (useModel<TModel, TModel>(namespace) as unknown as TResult);
+  const currentValue = $derived.by(() => {
+    if (
+      selectedOrModel !== null
+      && selectedOrModel !== undefined
+      && typeof selectedOrModel === 'object'
+      && typeof (selectedOrModel as { valueOf?: unknown }).valueOf === 'function'
+    ) {
+      return (selectedOrModel as { valueOf: () => TResult }).valueOf();
+    }
+    return selectedOrModel;
+  });
+  return {
+    get current() { return currentValue; },
+    get value() { return currentValue; },
+  };
 }

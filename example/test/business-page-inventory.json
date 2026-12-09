@@ -156,6 +156,10 @@
     "mode": "query-rendering"
   },
   {
+    "file": "features/templates/demos/RegisterDemo.svelte",
+    "mode": "local-state"
+  },
+  {
     "file": "features/templates/demos/RegisterResultDemo.svelte",
     "mode": "local-state"
   },

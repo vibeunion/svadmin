@@ -15,6 +15,42 @@ export function parseRetryAfterMs(headerValue: string | null): number | undefine
   return undefined;
 }
 
+export const DEFAULT_RETRY_METHODS: readonly string[] = ['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'];
+export const DEFAULT_MAX_RETRY_DELAY_MS = 10_000;
+
+export function extractBearerToken(headers: HeadersInit | undefined): string | undefined {
+  if (!headers) return undefined;
+  const resolved = headers instanceof Headers ? headers : new Headers(headers);
+  const auth = resolved.get('Authorization');
+  if (!auth) return undefined;
+  const match = /^Bearer\s+(.+)$/i.exec(auth.trim());
+  return match?.[1]?.trim() || undefined;
+}
+
+export function setAuthorizationHeader(headers: HeadersInit | undefined, token: string): Headers {
+  const next = headers instanceof Headers ? new Headers(headers) : new Headers(headers);
+  next.set('Authorization', `Bearer ${token}`);
+  return next;
+}
+
+export function computeBoundedRetryDelay(
+  baseDelay: number,
+  attempt: number,
+  maxRetryDelay: number,
+  retryAfterMs?: number,
+): number {
+  const cap = Number.isFinite(maxRetryDelay) && maxRetryDelay >= 0
+    ? maxRetryDelay
+    : DEFAULT_MAX_RETRY_DELAY_MS;
+  if (retryAfterMs !== undefined) {
+    return Math.min(cap, Math.max(0, retryAfterMs));
+  }
+  const safeBase = Number.isFinite(baseDelay) && baseDelay >= 0 ? baseDelay : 300;
+  const expDelay = Math.min(cap, safeBase * (2 ** attempt));
+  // 等区间抖动 [0.5 * expDelay, expDelay]，避免惊群并严格受 maxRetryDelay 上限约束。
+  return Math.round(expDelay * (0.5 + Math.random() * 0.5));
+}
+
 export function createAbortError(reason?: unknown): Error {
   if (reason instanceof Error) return reason;
   if (typeof DOMException !== 'undefined') {
@@ -210,4 +246,303 @@ export function performLoginRedirect(loginPath: string | undefined, onRedirect?:
   } else {
     window.location.assign(normalizedPath);
   }
+}
+
+export interface RequestProgressEvent {
+  loaded: number;
+  total: number | undefined;
+  percent: number | undefined;
+  lengthComputable: boolean;
+}
+
+export interface InterceptorManager<TFn> {
+  use: (fn: TFn) => number;
+  eject: (id: number) => void;
+  list: () => readonly TFn[];
+}
+
+export function createInterceptorManager<TFn>(initial: readonly TFn[] = []): InterceptorManager<TFn> {
+  let nextId = 1;
+  const entries: Array<{ id: number; fn: TFn }> = initial.map((fn) => ({ id: nextId++, fn }));
+  return {
+    use(fn: TFn): number {
+      const id = nextId++;
+      entries.push({ id, fn });
+      return id;
+    },
+    eject(id: number): void {
+      const idx = entries.findIndex((item) => item.id === id);
+      if (idx !== -1) entries.splice(idx, 1);
+    },
+    list(): readonly TFn[] {
+      return entries.map((item) => item.fn);
+    },
+  };
+}
+
+export function estimateBodyBytes(body: unknown): number | undefined {
+  if (typeof body === 'string') {
+    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(body).byteLength;
+    return body.length;
+  }
+  if (typeof Blob !== 'undefined' && body instanceof Blob) return body.size;
+  if (body instanceof ArrayBuffer) return body.byteLength;
+  if (ArrayBuffer.isView(body)) return body.byteLength;
+  if (typeof FormData !== 'undefined' && body instanceof FormData) {
+    let total = 0;
+    let hasUnknown = false;
+    body.forEach((value) => {
+      if (typeof value === 'string') {
+        total += typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(value).byteLength : value.length;
+      } else if (typeof Blob !== 'undefined' && value instanceof Blob) {
+        total += value.size;
+      } else {
+        hasUnknown = true;
+      }
+    });
+    return hasUnknown && total === 0 ? undefined : total;
+  }
+  return undefined;
+}
+
+export function toProgressEvent(loaded: number, total: number | undefined): RequestProgressEvent {
+  const validTotal = typeof total === 'number' && Number.isFinite(total) && total > 0 ? total : undefined;
+  return {
+    loaded,
+    total: validTotal,
+    percent: validTotal !== undefined ? Math.min(100, Math.round((loaded / validTotal) * 100)) : undefined,
+    lengthComputable: validTotal !== undefined,
+  };
+}
+
+export function wrapResponseWithDownloadProgress(
+  response: Response,
+  onDownloadProgress: ((event: RequestProgressEvent) => void) | undefined,
+): Response {
+  if (!onDownloadProgress || !response.body || typeof response.body.getReader !== 'function') {
+    return response;
+  }
+  const rawLength = Number(response.headers.get('content-length'));
+  const total = Number.isFinite(rawLength) && rawLength > 0 ? rawLength : undefined;
+  const reader = response.body.getReader();
+  let loaded = 0;
+
+  const stream = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const { done, value } = await reader.read();
+      if (done) {
+        onDownloadProgress(toProgressEvent(loaded, total ?? (loaded > 0 ? loaded : undefined)));
+        controller.close();
+        return;
+      }
+      if (value) {
+        loaded += value.byteLength;
+        onDownloadProgress(toProgressEvent(loaded, total));
+        controller.enqueue(value);
+      }
+    },
+    cancel(reason) {
+      return reader.cancel(reason);
+    },
+  });
+
+  return new Response(stream, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+}
+
+export function extractErrorBodyMessage(
+  body: Record<string, unknown> | undefined,
+  fallback: string,
+  preferredField?: string,
+): string {
+  if (!body) return fallback;
+  const candidates = preferredField
+    ? [preferredField, 'message', 'errorMessage', 'detail', 'error_description']
+    : ['message', 'errorMessage', 'detail', 'error_description'];
+  for (const key of candidates) {
+    const val = body[key];
+    if (typeof val === 'string' && val.trim().length > 0) {
+      return val;
+    }
+  }
+  return fallback;
+}
+
+export function extractErrorBodyCode(body: Record<string, unknown> | undefined): string | undefined {
+  if (!body) return undefined;
+  const raw = body['code'] ?? body['errorCode'];
+  if (typeof raw === 'string' && raw.trim().length > 0) return raw;
+  if (typeof raw === 'number' && Number.isFinite(raw)) return String(raw);
+  return undefined;
+}
+
+export function buildRequestBodyAndHeaders(
+  initialBody: BodyInit | null | undefined,
+  data: unknown,
+  mergedHeaders: Headers,
+): BodyInit | null | undefined {
+  if (initialBody !== undefined || data === undefined) return initialBody;
+  if (typeof FormData !== 'undefined' && data instanceof FormData) {
+    mergedHeaders.delete('Content-Type');
+    return data;
+  }
+  if (typeof Blob !== 'undefined' && data instanceof Blob) return data;
+  if (typeof URLSearchParams !== 'undefined' && data instanceof URLSearchParams) return data;
+  if (typeof data === 'string') return data;
+  if (!mergedHeaders.has('Content-Type')) {
+    mergedHeaders.set('Content-Type', 'application/json');
+  }
+  return JSON.stringify(data);
+}
+
+export function runRequestInterceptors<TConfig>(
+  list: ReadonlyArray<(url: string, config: TConfig) => { url: string; options: TConfig } | Promise<{ url: string; options: TConfig }>>,
+  initialUrl: string,
+  initialOptions: TConfig,
+): { url: string; options: TConfig } | Promise<{ url: string; options: TConfig }> {
+  let nextUrl = initialUrl;
+  let nextOptions = initialOptions;
+  for (let i = 0; i < list.length; i += 1) {
+    const interceptor = list[i];
+    if (!interceptor) continue;
+    const result = interceptor(nextUrl, nextOptions);
+    if (result instanceof Promise) {
+      return (async () => {
+        const awaited = await result;
+        let urlAfter = awaited.url;
+        let optsAfter = awaited.options;
+        for (let j = i + 1; j < list.length; j += 1) {
+          const restFn = list[j];
+          if (!restFn) continue;
+          const nextRes = restFn(urlAfter, optsAfter);
+          const resolved = nextRes instanceof Promise ? await nextRes : nextRes;
+          urlAfter = resolved.url;
+          optsAfter = resolved.options;
+        }
+        return { url: urlAfter, options: optsAfter };
+      })();
+    }
+    nextUrl = result.url;
+    nextOptions = result.options;
+  }
+  return { url: nextUrl, options: nextOptions };
+}
+
+export async function parseErrorResponseDetails(response: Response): Promise<{
+  message: string;
+  code: string | undefined;
+  body: Record<string, unknown> | string;
+}> {
+  const text = await response.text().catch(() => '');
+  let parsedBody: Record<string, unknown> | undefined;
+  try {
+    const json = text ? (JSON.parse(text) as unknown) : undefined;
+    if (json && typeof json === 'object' && !Array.isArray(json)) {
+      parsedBody = json as Record<string, unknown>;
+    }
+  } catch {
+    // non-JSON response body
+  }
+  return {
+    message: extractErrorBodyMessage(parsedBody, response.statusText || `HTTP ${response.status}`),
+    code: extractErrorBodyCode(parsedBody),
+    body: parsedBody ?? text,
+  };
+}
+
+function parseXhrResponseHeaders(rawHeaders: string): Headers {
+  const headers = new Headers();
+  for (const line of rawHeaders.split(/\r?\n/)) {
+    const colonIdx = line.indexOf(':');
+    if (colonIdx <= 0) continue;
+    const key = line.slice(0, colonIdx).trim();
+    const val = line.slice(colonIdx + 1).trim();
+    if (key) headers.append(key, val);
+  }
+  return headers;
+}
+
+export function sendWithXhr(
+  url: string,
+  options: RequestInit & { onUploadProgress?: (event: RequestProgressEvent) => void },
+  signal?: AbortSignal,
+): Promise<Response> {
+  if (signal?.aborted) {
+    return Promise.reject(createAbortError(signal.reason));
+  }
+  return new Promise<Response>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    let settled = false;
+    const cleanup = () => {
+      signal?.removeEventListener('abort', onAbort);
+    };
+    const onAbort = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      try {
+        xhr.abort();
+      } catch {
+        // ignore abort errors during teardown
+      }
+      reject(createAbortError(signal?.reason));
+    };
+
+    xhr.open((options.method ?? 'POST').toUpperCase(), url, true);
+    xhr.responseType = 'arraybuffer';
+    if (options.credentials === 'include') {
+      xhr.withCredentials = true;
+    }
+    const headers = options.headers instanceof Headers
+      ? options.headers
+      : new Headers(options.headers);
+    headers.forEach((value, key) => {
+      xhr.setRequestHeader(key, value);
+    });
+
+    if (options.onUploadProgress && xhr.upload) {
+      xhr.upload.onprogress = (ev: ProgressEvent) => {
+        options.onUploadProgress?.(toProgressEvent(ev.loaded, ev.lengthComputable ? ev.total : undefined));
+      };
+    }
+
+    xhr.onload = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      const status = xhr.status || 200;
+      const responseHeaders = parseXhrResponseHeaders(xhr.getAllResponseHeaders?.() ?? '');
+      const nullBody = status === 204 || status === 205 || status === 304;
+      const bodyPayload = nullBody
+        ? null
+        : (xhr.response instanceof ArrayBuffer || typeof xhr.response === 'string'
+          ? xhr.response
+          : (xhr.responseText ?? ''));
+      resolve(new Response(bodyPayload, {
+        status,
+        statusText: xhr.statusText || '',
+        headers: responseHeaders,
+      }));
+    };
+
+    xhr.onerror = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new TypeError('Network request failed'));
+    };
+
+    xhr.onabort = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(createAbortError(signal?.reason));
+    };
+
+    signal?.addEventListener('abort', onAbort, { once: true });
+    xhr.send((options.body ?? null) as XMLHttpRequestBodyInit | null);
+  });
 }

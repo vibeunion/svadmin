@@ -5,13 +5,27 @@
   import { Loader2 } from '@lucide/svelte';
   import { cn } from '../utils.js';
   import { useTranslation } from '@svadmin/core/i18n';
-  import { useComponentConfig } from './component-config.js';
+  import { hasComponentConfig, useComponentConfig } from './component-config.js';
   import { componentText } from './component-messages.js';
   import FeedbackNotice from './content/FeedbackNotice.svelte';
   import SchemaDialogFormBody from './SchemaDialogFormBody.svelte';
   import { provideFormValuesContext } from './form-values-context.js';
   import { gridRowStyle, omitNilValues, type ProFormColProps, type ProFormRowProps } from './auto-form-pro-utils.js';
-  import { provideProFormContext, runFieldValidationRules, type ProFormSubmitterConfig } from './pro-form/pro-form-context.svelte.js';
+  import { formLayoutStyle } from './auto-form-values.js';
+  import {
+    applyProFormTransforms,
+    getProFormPathValue,
+    hasProFormPathValue,
+    normalizeProFormFieldName,
+    provideProFormContext,
+    runFieldValidationRules,
+    setProFormPathValue,
+    type ProFormFieldName,
+    type ProFormFinishFailedInfo,
+    type ProFormInstance,
+    type ProFormSubmitterConfig,
+    type ProFormValueHook,
+  } from './pro-form/pro-form-context.svelte.js';
   import type { FormRule } from './form-context.svelte.js';
 
   interface Props {
@@ -30,6 +44,7 @@
     showSaveAndContinue?: boolean;
     saveAndContinueText?: string;
     resetOnOpen?: boolean;
+    syncToInitialValues?: boolean;
     autoFocusFirst?: boolean;
     resourceName?: string;
     action?: 'create' | 'edit';
@@ -44,6 +59,13 @@
     isSubmitting?: boolean;
     confirmLoading?: boolean;
     disabled?: boolean;
+    readonly?: boolean;
+    layout?: 'vertical' | 'horizontal' | 'inline';
+    labelWidth?: number | string | undefined;
+    labelAlign?: 'left' | 'right' | undefined;
+    labelCol?: ProFormColProps | undefined;
+    wrapperCol?: ProFormColProps | undefined;
+    size?: 'mini' | 'small' | 'default' | 'large' | undefined;
     destroyOnClose?: boolean;
     footer?: Snippet | false;
     submitter?: ProFormSubmitterConfig | false;
@@ -53,6 +75,10 @@
     grid?: boolean;
     rowProps?: ProFormRowProps;
     colProps?: ProFormColProps;
+    validateTrigger?: 'change' | 'blur' | 'submit' | ReadonlyArray<'change' | 'blur' | 'submit'> | undefined;
+    formRef?: ((form: ProFormInstance) => void) | undefined;
+    onValuesChange?: ((changed: Record<string, unknown>, allValues: Record<string, unknown>) => void) | undefined;
+    onFinishFailed?: ((errorInfo: ProFormFinishFailedInfo) => void) | undefined;
     onFinish?:
       | ((values: Record<string, unknown>) => boolean | undefined | Promise<boolean | undefined>)
       | ((values: Record<string, unknown>) => void)
@@ -89,12 +115,13 @@
     triggerText = 'Open Drawer',
     triggerVariant = 'default',
     triggerSize = 'sm',
-    submitText = 'Save',
+    submitText,
     okText,
-    cancelText = 'Cancel',
+    cancelText,
     showSaveAndContinue = false,
     saveAndContinueText,
     resetOnOpen = false,
+    syncToInitialValues = false,
     autoFocusFirst = false,
     resourceName,
     action = 'create',
@@ -109,6 +136,13 @@
     isSubmitting = false,
     confirmLoading = false,
     disabled = false,
+    readonly = false,
+    layout = 'vertical',
+    labelWidth,
+    labelAlign = 'left',
+    labelCol,
+    wrapperCol,
+    size = 'default',
     destroyOnClose: destroyOnCloseProp,
     footer,
     submitter,
@@ -118,6 +152,10 @@
     grid = false,
     rowProps,
     colProps,
+    validateTrigger = ['change', 'blur', 'submit'],
+    formRef,
+    onValuesChange,
+    onFinishFailed,
     onFinish,
     onsubmit,
     onOk,
@@ -138,7 +176,10 @@
     }
   });
 
+  const i18n = useTranslation();
   const componentConfig = useComponentConfig();
+  const configActive = hasComponentConfig();
+  const effectiveLocale = $derived(configActive ? componentConfig.locale : i18n.locale);
   const drawerDefaults = $derived(componentConfig.componentDefaults['Drawer'] ?? {});
   const side = $derived(sideProp ?? drawerDefaults.side ?? 'right');
   const maskClosable = $derived(maskClosableProp ?? drawerDefaults.maskClosable ?? true);
@@ -147,63 +188,173 @@
   const effectiveSubmit = $derived(onFinish ?? onOk ?? onsubmit);
   const effectiveCancel = $derived(onCancel ?? oncancel);
   const effectiveSubmitText = $derived(
-    (typeof submitter === 'object' ? submitter.searchConfig?.submitText : undefined) ?? okText ?? submitText,
+    (typeof submitter === 'object' ? submitter.searchConfig?.submitText : undefined)
+      ?? okText
+      ?? submitText
+      ?? componentText(i18n, effectiveLocale, 'common.save', componentConfig.localeMessages),
   );
   const effectiveCancelText = $derived(
-    (typeof submitter === 'object' ? submitter.searchConfig?.resetText : undefined) ?? cancelText,
+    (typeof submitter === 'object' ? submitter.searchConfig?.resetText : undefined)
+      ?? cancelText
+      ?? componentText(i18n, effectiveLocale, 'common.cancel', componentConfig.localeMessages),
   );
 
   let drawerValues = $state<Record<string, unknown>>(untrack(() => ({ ...initialValues })));
   let drawerErrors = $state<Record<string, string | undefined>>({});
-  const drawerRules = new Map<string, () => readonly FormRule[]>();
-  function setDrawerFieldValue(key: string, val: unknown): void {
-    drawerValues = { ...drawerValues, [key]: val };
-    if (drawerErrors[key]) {
+  const drawerRules = new Map<string, { path: ProFormFieldName; getRules: () => readonly FormRule[] }>();
+  const drawerTransforms = new Map<string, { path: ProFormFieldName; fn: ProFormValueHook }>();
+  const drawerConverts = new Map<string, { path: ProFormFieldName; fn: ProFormValueHook }>();
+  const drawerConvertedKeys = new Set<string>();
+  const triggerList = $derived(Array.isArray(validateTrigger) ? validateTrigger : [validateTrigger]);
+
+  function applyDrawerConverts(raw: Record<string, unknown>): Record<string, unknown> {
+    let next = { ...raw };
+    for (const [k, entry] of drawerConverts.entries()) {
+      if (hasProFormPathValue(next, entry.path)) {
+        const cur = getProFormPathValue(next, entry.path);
+        const converted = entry.fn(cur, next);
+        next = Array.isArray(entry.path) && entry.path.length > 1
+          ? setProFormPathValue(next, entry.path, converted)
+          : { ...next, [k]: converted };
+        drawerConvertedKeys.add(k);
+      }
+    }
+    return next;
+  }
+
+  async function validateDrawerField(name: ProFormFieldName): Promise<boolean> {
+    const key = normalizeProFormFieldName(name) ?? '';
+    const entry = drawerRules.get(key);
+    if (!entry) return true;
+    const msg = await runFieldValidationRules(key, getProFormPathValue(drawerValues, entry.path), entry.getRules(), drawerValues);
+    if (msg) { drawerErrors = { ...drawerErrors, [key]: msg }; return false; }
+    if (drawerErrors[key]) { const { [key]: _drop, ...rest } = drawerErrors; drawerErrors = rest; }
+    return true;
+  }
+
+  async function validateDrawerAll(): Promise<boolean> {
+    const next: Record<string, string | undefined> = {};
+    let ok = true;
+    for (const [k, entry] of drawerRules.entries()) {
+      const msg = await runFieldValidationRules(k, getProFormPathValue(drawerValues, entry.path), entry.getRules(), drawerValues);
+      if (msg) { next[k] = msg; ok = false; }
+    }
+    drawerErrors = next;
+    return ok;
+  }
+
+  function setDrawerFieldValue(name: ProFormFieldName, val: unknown): void {
+    const key = normalizeProFormFieldName(name) ?? '';
+    if (!key) return;
+    drawerValues = setProFormPathValue(drawerValues, name, val);
+    if (triggerList.includes('change')) void validateDrawerField(name);
+    else if (drawerErrors[key]) {
       const { [key]: _drop, ...rest } = drawerErrors;
       drawerErrors = rest;
     }
+    onValuesChange?.({ [key]: val }, drawerValues);
   }
+
+  const drawerFormInstance: ProFormInstance = {
+    getFieldValue: (n) => getProFormPathValue(drawerValues, n),
+    getFieldsValue: () => ({ ...drawerValues }),
+    setFieldValue: setDrawerFieldValue,
+    setFieldsValue: (patch) => { for (const [k, v] of Object.entries(patch)) setDrawerFieldValue(k, v); },
+    resetFields: (names) => {
+      if (!names || names.length === 0) { drawerValues = applyDrawerConverts({ ...initialValues }); drawerErrors = {}; onReset?.(); return; }
+      let next = { ...drawerValues };
+      const nextErr = { ...drawerErrors };
+      for (const n of names) {
+        const k = normalizeProFormFieldName(n) ?? '';
+        if (hasProFormPathValue(initialValues, n)) {
+          const entry = drawerConverts.get(k);
+          const initVal = getProFormPathValue(initialValues, n);
+          next = setProFormPathValue(next, n, entry ? entry.fn(initVal, next) : initVal);
+        } else if (!Array.isArray(n)) Reflect.deleteProperty(next, k);
+        Reflect.deleteProperty(nextErr, k);
+      }
+      drawerValues = next;
+      drawerErrors = nextErr;
+    },
+    validateFields: async (names) => {
+      const targets: ProFormFieldName[] = names && names.length > 0 ? names : Array.from(drawerRules.values()).map((e) => e.path);
+      const errorFields: Array<{ name: string; errors: string[] }> = [];
+      for (const n of targets) {
+        const k = normalizeProFormFieldName(n) ?? '';
+        const ok = await validateDrawerField(n);
+        const msg = drawerErrors[k];
+        if (!ok && msg) errorFields.push({ name: k, errors: [msg] });
+      }
+      if (errorFields.length > 0) throw { values: { ...drawerValues }, errorFields } satisfies ProFormFinishFailedInfo;
+      return { ...drawerValues };
+    },
+    validateAll: validateDrawerAll,
+    submit: async () => { await runSubmit(effectiveSubmit, false); },
+    reset: () => { drawerConvertedKeys.clear(); drawerValues = applyDrawerConverts({ ...initialValues }); drawerErrors = {}; onReset?.(); },
+  };
+  $effect(() => { formRef?.(drawerFormInstance); });
+
   provideFormValuesContext({ get values() { return drawerValues; }, setFieldValue: setDrawerFieldValue });
   provideProFormContext({
     get values() { return drawerValues; },
     get errors() { return drawerErrors; },
-    get readonly() { return false; },
+    get readonly() { return readonly; },
     get disabled() { return disabled; },
-    get layout() { return 'vertical' as const; },
+    get size() { return size; },
+    get layout() { return layout; },
+    get labelWidth() { return labelWidth; },
+    get labelAlign() { return labelAlign; },
+    get labelCol() { return labelCol; },
+    get wrapperCol() { return wrapperCol; },
     get grid() { return grid; },
     get colProps() { return colProps; },
     get submitting() { return busy; },
-    getValue(name) { return drawerValues[name]; },
+    get validateTrigger() { return validateTrigger; },
+    get formRef() { return drawerFormInstance; },
+    getValue(name) { return getProFormPathValue(drawerValues, name); },
     setValue: setDrawerFieldValue,
+    getPathValue(name) { return getProFormPathValue(drawerValues, name); },
+    setPathValue: setDrawerFieldValue,
     registerField(name, getRules) {
-      drawerRules.set(name, getRules);
-      return () => drawerRules.delete(name);
+      const key = normalizeProFormFieldName(name) ?? '';
+      if (!key) return () => {};
+      drawerRules.set(key, { path: name, getRules });
+      return () => drawerRules.delete(key);
     },
-    async validateField(name) {
-      const getter = drawerRules.get(name);
-      if (!getter) return true;
-      const msg = await runFieldValidationRules(name, drawerValues[name], getter(), drawerValues);
-      if (msg) { drawerErrors = { ...drawerErrors, [name]: msg }; return false; }
-      return true;
+    registerTransform(name, fn) {
+      const key = normalizeProFormFieldName(name) ?? '';
+      if (!key) return () => {};
+      drawerTransforms.set(key, { path: name, fn });
+      return () => drawerTransforms.delete(key);
     },
-    async validateAll() {
-      const next: Record<string, string | undefined> = {};
-      let ok = true;
-      for (const [k, getter] of drawerRules.entries()) {
-        const msg = await runFieldValidationRules(k, drawerValues[k], getter(), drawerValues);
-        if (msg) { next[k] = msg; ok = false; }
-      }
-      drawerErrors = next;
-      return ok;
+    registerConvertValue(name, fn) {
+      const key = normalizeProFormFieldName(name) ?? '';
+      if (!key) return () => {};
+      drawerConverts.set(key, { path: name, fn });
+      untrack(() => {
+        if (!drawerConvertedKeys.has(key) && hasProFormPathValue(drawerValues, name)) {
+          drawerConvertedKeys.add(key);
+          const cur = getProFormPathValue(drawerValues, name);
+          const converted = fn(cur, drawerValues);
+          if (converted !== cur) drawerValues = setProFormPathValue(drawerValues, name, converted);
+        }
+      });
+      return () => drawerConverts.delete(key);
     },
-    reset() { drawerValues = { ...initialValues }; drawerErrors = {}; onReset?.(); },
-    async submit() { await runSubmit(effectiveSubmit, false); },
+    notifyFieldBlur(name) { if (triggerList.includes('blur')) void validateDrawerField(name); },
+    validateField: validateDrawerField,
+    validateAll: validateDrawerAll,
+    reset: drawerFormInstance.reset,
+    submit: drawerFormInstance.submit,
   });
   $effect(() => {
     if (!open || !proRequest) return;
     let cancelled = false;
     void proRequest().then((res) => {
-      if (!cancelled && res && typeof res === 'object') drawerValues = { ...initialValues, ...res };
+      if (!cancelled && res && typeof res === 'object') {
+        drawerConvertedKeys.clear();
+        drawerValues = applyDrawerConverts({ ...initialValues, ...res });
+      }
     }).catch(() => {});
     return () => { cancelled = true; };
   });
@@ -217,8 +368,9 @@
         ? `width: ${width}; max-width: 100vw;`
         : undefined
   );
-  const i18n = useTranslation();
-  const effectiveSaveAndContinueText = $derived(saveAndContinueText ?? componentText(i18n, i18n.locale, 'form.saveAndContinue'));
+  const effectiveSaveAndContinueText = $derived(
+    saveAndContinueText ?? componentText(i18n, effectiveLocale, 'form.saveAndContinue', componentConfig.localeMessages),
+  );
   const hasSaveAndContinue = $derived(showSaveAndContinue || onSaveAndContinue !== undefined);
   let submitError = $state('');
   let round = 0;
@@ -248,6 +400,17 @@
     });
   }
 
+  let lastInitialSignature = untrack(() => JSON.stringify(initialValues));
+  $effect(() => {
+    if (!syncToInitialValues) return;
+    const sig = JSON.stringify(initialValues);
+    if (sig === lastInitialSignature) return;
+    lastInitialSignature = sig;
+    drawerConvertedKeys.clear();
+    drawerValues = applyDrawerConverts({ ...initialValues });
+    drawerErrors = {};
+  });
+
   $effect(() => {
     if (open === lastOpen) return;
     const opening = open && lastOpen === false;
@@ -255,8 +418,20 @@
     resetRequestState();
     if (opening || open) {
       if (resetOnOpen) {
+        untrack(() => {
+          drawerConvertedKeys.clear();
+          drawerValues = applyDrawerConverts({ ...initialValues });
+          drawerErrors = {};
+        });
         onReset?.();
         formElement?.reset();
+      } else if (opening && syncToInitialValues) {
+        untrack(() => {
+          lastInitialSignature = JSON.stringify(initialValues);
+          drawerConvertedKeys.clear();
+          drawerValues = applyDrawerConverts({ ...initialValues });
+          drawerErrors = {};
+        });
       }
       focusFirstField();
     }
@@ -315,26 +490,28 @@
   }
 
   async function runSubmit(handler: Props['onFinish'], keepOpen: boolean) {
-    if (!open || destroyed || disabled || busy) return;
+    if (!open || destroyed || disabled || readonly || busy) return;
     const token = { id: ++nextRequestId, round, onsubmit: handler, keepOpen };
     activeRequest = token;
     loading = true;
     submitError = '';
     try {
-      const nextErr: Record<string, string | undefined> = {};
-      let ok = true;
-      for (const [k, getter] of drawerRules.entries()) {
-        const msg = await runFieldValidationRules(k, drawerValues[k], getter(), drawerValues);
-        if (msg) { nextErr[k] = msg; ok = false; }
+      const ok = await validateDrawerAll();
+      if (!ok) {
+        const errorFields = Object.entries(drawerErrors)
+          .filter((entry): entry is [string, string] => Boolean(entry[1]))
+          .map(([name, msg]) => ({ name, errors: [msg] }));
+        onFinishFailed?.({ values: { ...drawerValues }, errorFields });
+        return;
       }
-      drawerErrors = nextErr;
-      if (!ok) return;
-      const payload = omitNil ? omitNilValues(drawerValues) : { ...drawerValues };
+      const transformed = applyProFormTransforms(drawerValues, drawerTransforms);
+      const payload = omitNil ? omitNilValues(transformed) : transformed;
       const result = await handler?.(payload);
       if (!isCurrentRequest(token)) return;
       if (result === false) return;
       if (keepOpen) {
-        drawerValues = { ...initialValues };
+        drawerConvertedKeys.clear();
+        drawerValues = applyDrawerConverts({ ...initialValues });
         drawerErrors = {};
         onReset?.();
         formElement?.reset();
@@ -417,7 +594,7 @@
               {schemaColumns}
               showSaveAndContinue={hasSaveAndContinue}
               saveAndContinueText={effectiveSaveAndContinueText}
-              {cancelText}
+              cancelText={effectiveCancelText}
               submitText={effectiveSubmitText}
               {disabled}
               onCancel={handleCancel}
@@ -429,7 +606,15 @@
         </div>
       </div>
     {:else}
-      <form bind:this={formElement} onsubmit={handleSubmit} aria-busy={busy} class="flex flex-col h-full">
+      <form
+        bind:this={formElement}
+        onsubmit={handleSubmit}
+        aria-busy={busy}
+        data-layout={layout}
+        data-label-align={labelAlign}
+        style={formLayoutStyle(labelWidth, labelCol?.span)}
+        class="flex flex-col h-full"
+      >
         <Sheet.Header class="px-6 py-4 border-b border-border/60">
           <Sheet.Title>{title}</Sheet.Title>
           {#if description}

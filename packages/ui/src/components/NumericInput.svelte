@@ -59,7 +59,7 @@
     max,
     step,
     precision,
-    controls = false,
+    controls = true,
     controlsMode = 'embed',
     formatter,
     parser,
@@ -91,9 +91,27 @@
   const i18n = useTranslation();
   const config = useComponentConfig();
   const formCtx = useOptionalDeclarativeFormContext();
-  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? false);
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
   const resolvedSize = $derived(
     resolveControlSize(sizeProp ?? formCtx?.size(), undefined, config.componentSize, config.density),
+  );
+  const stepperHeightClass = $derived(
+    resolvedSize === 'mini'
+      ? 'h-6 w-6'
+      : resolvedSize === 'compact'
+        ? 'h-7 w-7'
+        : resolvedSize === 'lg'
+          ? 'h-9 w-9'
+          : 'h-8 w-8',
+  );
+  const embedStepperHalfHeightClass = $derived(
+    resolvedSize === 'mini'
+      ? 'h-3 w-5'
+      : resolvedSize === 'compact'
+        ? 'h-3.5 w-5'
+        : resolvedSize === 'lg'
+          ? 'h-[18px] w-6'
+          : 'h-4 w-6',
   );
   const localeValue = $derived(isNumericInputLocale(locale) ? locale : undefined);
   const localeRequested = $derived(locale !== undefined);
@@ -425,7 +443,10 @@
   {#if controls && controlsMode === 'button'}
     <button
       type="button"
-      class="svadmin-button h-8 w-8 shrink-0 border border-border bg-background text-foreground rounded-sm inline-flex items-center justify-center disabled:opacity-50"
+      class={cn(
+        'svadmin-button shrink-0 border border-border bg-card text-foreground rounded-[2px] inline-flex items-center justify-center hover:bg-muted disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)]',
+        stepperHeightClass,
+      )}
       data-numeric-step="down"
       aria-label="Decrease"
       {disabled}
@@ -541,17 +562,23 @@
   {#if controls && controlsMode === 'button'}
     <button
       type="button"
-      class="svadmin-button h-8 w-8 shrink-0 border border-border bg-background text-foreground rounded-sm inline-flex items-center justify-center disabled:opacity-50"
+      class={cn(
+        'svadmin-button shrink-0 border border-border bg-card text-foreground rounded-[2px] inline-flex items-center justify-center hover:bg-muted disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)]',
+        stepperHeightClass,
+      )}
       data-numeric-step="up"
       aria-label="Increase"
       {disabled}
       onclick={() => stepBy(1)}
     >+</button>
   {:else if controls && controlsMode === 'embed'}
-    <div class="svadmin-numeric-steppers flex flex-col shrink-0 border border-border rounded-sm overflow-hidden">
+    <div class="svadmin-numeric-steppers flex flex-col shrink-0 border border-border rounded-[2px] overflow-hidden bg-card">
       <button
         type="button"
-        class="h-4 w-6 bg-background text-foreground hover:bg-muted text-[10px] leading-none inline-flex items-center justify-center border-b border-border disabled:opacity-50"
+        class={cn(
+          'bg-card text-foreground hover:bg-muted text-[10px] leading-none inline-flex items-center justify-center border-b border-border disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)]',
+          embedStepperHalfHeightClass,
+        )}
         data-numeric-step="up"
         aria-label="Increase"
         {disabled}
@@ -559,7 +586,10 @@
       >+</button>
       <button
         type="button"
-        class="h-4 w-6 bg-background text-foreground hover:bg-muted text-[10px] leading-none inline-flex items-center justify-center disabled:opacity-50"
+        class={cn(
+          'bg-card text-foreground hover:bg-muted text-[10px] leading-none inline-flex items-center justify-center disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)]',
+          embedStepperHalfHeightClass,
+        )}
         data-numeric-step="down"
         aria-label="Decrease"
         {disabled}

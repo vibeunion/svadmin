@@ -58,6 +58,8 @@
 	class={cn(
 		"svadmin-card",
 		hoverable && "svadmin-card--hoverable",
+		cover && "svadmin-card--has-cover",
+		actions && "svadmin-card--has-actions",
 		!bordered && "border-0 shadow-none",
 		normalizedSize === "sm" && "svadmin-card--small",
 		className
@@ -73,7 +75,7 @@
 		</div>
 	{:else}
 		{#if cover}
-			<div class="svadmin-card__cover overflow-hidden rounded-t-[calc(var(--radius)-1px)]" data-slot="card-cover">
+			<div class="svadmin-card__cover overflow-hidden" data-slot="card-cover">
 				{@render cover()}
 			</div>
 		{/if}

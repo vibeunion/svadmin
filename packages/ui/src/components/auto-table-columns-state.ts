@@ -29,17 +29,26 @@ export function persistColumnsState(
   visibility: Readonly<Record<string, boolean>>,
   order: readonly string[],
   pinning: SavedListViewColumnPinning,
+  sizing?: Readonly<Record<string, number>>,
 ): void {
   if (!config) return;
   const map: Record<string, AutoTableColumnStateValue> = {};
-  const keys = new Set([...Object.keys(visibility), ...order, ...pinning.left, ...pinning.right]);
+  const keys = new Set([
+    ...Object.keys(visibility),
+    ...order,
+    ...pinning.left,
+    ...pinning.right,
+    ...(sizing ? Object.keys(sizing) : []),
+  ]);
   for (const key of keys) {
     const orderIdx = order.indexOf(key);
     const fixed = pinning.left.includes(key) ? 'left' : pinning.right.includes(key) ? 'right' : undefined;
+    const width = sizing?.[key];
     map[key] = {
       ...(key in visibility ? { show: visibility[key] } : {}),
       ...(orderIdx >= 0 ? { order: orderIdx } : {}),
       ...(fixed ? { fixed } : {}),
+      ...(typeof width === 'number' && Number.isFinite(width) ? { width } : {}),
     };
   }
   config.onChange?.(map);
@@ -76,17 +85,25 @@ export function resolveColumnsStateRestore(
   visibility: Record<string, boolean>;
   order: string[] | undefined;
   pinning: SavedListViewColumnPinning | undefined;
+  hasPinning: boolean;
+  sizing: Record<string, number> | undefined;
 } | undefined {
   if (!restored) return undefined;
   const visibility: Record<string, boolean> = {};
+  const sizing: Record<string, number> = {};
   let hasOrder = false;
   let hasPinning = false;
+  let hasSizing = false;
   const entries = Object.entries(restored);
   for (const [key, cfg] of entries) {
     if (!cfg || typeof cfg !== 'object') continue;
     if (cfg.show !== undefined) visibility[key] = cfg.show;
     if (typeof cfg.order === 'number') hasOrder = true;
     if (cfg.fixed === 'left' || cfg.fixed === 'right') hasPinning = true;
+    if (typeof cfg.width === 'number' && Number.isFinite(cfg.width) && cfg.width >= 40) {
+      sizing[key] = cfg.width;
+      hasSizing = true;
+    }
   }
   let order: string[] | undefined;
   if (hasOrder) {
@@ -116,7 +133,7 @@ export function resolveColumnsStateRestore(
     }
     pinning = { left, right };
   }
-  return { visibility, order, pinning };
+  return { visibility, order, pinning, hasPinning, sizing: hasSizing ? sizing : undefined };
 }
 
 export function buildCreatorDraftRow(
@@ -127,7 +144,10 @@ export function buildCreatorDraftRow(
   const base = cfg?.record ? cfg.record() : {};
   const existing = base[primaryKey] ?? base['id'];
   const id = (typeof existing === 'string' || typeof existing === 'number') ? existing : `new-${Date.now()}`;
-  return { id, row: { ...base, [primaryKey]: id, id } };
+  const row = primaryKey === 'id'
+    ? { ...base, id }
+    : { ...base, [primaryKey]: id };
+  return { id, row: row as TableRecord };
 }
 
 export function mergeDraftRecords(
@@ -140,3 +160,39 @@ export function mergeDraftRecords(
     ? [...drafts, ...records]
     : [...records, ...drafts];
 }
+
+export type PersistedTableDensity = 'compact' | 'default' | 'comfortable';
+
+export function normalizeTableDensityValue(raw: unknown): PersistedTableDensity | undefined {
+  if (raw === 'compact' || raw === 'default' || raw === 'comfortable') return raw;
+  if (raw === 'small' || raw === 'mini') return 'compact';
+  if (raw === 'middle') return 'default';
+  if (raw === 'large') return 'comfortable';
+  return undefined;
+}
+
+export function readTableDensityFromStorage(
+  config: AutoTableColumnsStateConfig | undefined,
+): PersistedTableDensity | undefined {
+  if (!config?.persistenceKey || typeof window === 'undefined') return undefined;
+  try {
+    const store = config.persistenceType === 'sessionStorage' ? window.sessionStorage : window.localStorage;
+    return normalizeTableDensityValue(store.getItem(`${config.persistenceKey}:density`));
+  } catch {
+    return undefined;
+  }
+}
+
+export function persistTableDensity(
+  config: AutoTableColumnsStateConfig | undefined,
+  density: PersistedTableDensity,
+): void {
+  if (!config?.persistenceKey || typeof window === 'undefined') return;
+  try {
+    const store = config.persistenceType === 'sessionStorage' ? window.sessionStorage : window.localStorage;
+    store.setItem(`${config.persistenceKey}:density`, density);
+  } catch {
+    // Ignore storage failures
+  }
+}
+

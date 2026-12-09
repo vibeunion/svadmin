@@ -1,10 +1,18 @@
 <script lang="ts">
   import { setContext, untrack, type Snippet } from 'svelte';
   import { useOptionalFormValuesContext } from './form-values-context.js';
+  import type { ProFormColProps } from './auto-form-pro-utils.js';
   import {
+    getProFormPathValue,
+    normalizeProFormFieldName,
+    PRO_FORM_FIELDSET_CTX_KEY,
+    proFormPathSegments,
     provideProFormContext,
+    readProFormValue,
     useOptionalProFormContext,
+    writeProFormValue,
     type ProFormContextValue,
+    type ProFormFieldName,
   } from './pro-form/pro-form-context.svelte.js';
   import { cn } from '../utils.js';
 
@@ -16,8 +24,12 @@
     disabled?: boolean;
     readonly?: boolean;
     wrap?: boolean;
-    name?: string;
+    name?: ProFormFieldName;
     value?: unknown;
+    labelWidth?: number | string | undefined;
+    labelAlign?: 'left' | 'right' | undefined;
+    labelCol?: ProFormColProps | undefined;
+    wrapperCol?: ProFormColProps | undefined;
     transform?: (value: unknown) => unknown;
     onchange?: (value: unknown) => void;
     class?: string;
@@ -34,6 +46,10 @@
     wrap = true,
     name,
     value = $bindable(),
+    labelWidth: labelWidthProp,
+    labelAlign: labelAlignProp,
+    labelCol: labelColProp,
+    wrapperCol: wrapperColProp,
     transform,
     onchange,
     class: className = '',
@@ -43,6 +59,7 @@
   const formContext = useOptionalFormValuesContext();
   const proFormCtx = useOptionalProFormContext();
 
+  const resolvedPrefix = $derived(normalizeProFormFieldName(name));
   const effectiveDisabled = $derived(disabled ?? Boolean(proFormCtx?.disabled || proFormCtx?.readonly));
   const effectiveSize = $derived(
     size ?? (proFormCtx?.size === 'mini' || proFormCtx?.size === 'small' ? 'small' : proFormCtx?.size === 'large' ? 'large' : 'middle'),
@@ -51,10 +68,10 @@
   const resolvedValue = $derived(
     value !== undefined
       ? value
-      : name && proFormCtx
-        ? proFormCtx.getValue(name)
-        : name && formContext
-          ? formContext.values[name]
+      : name !== undefined && proFormCtx
+        ? readProFormValue(proFormCtx, name)
+        : name !== undefined && formContext
+          ? getProFormPathValue(formContext.values, name)
           : undefined,
   );
 
@@ -67,14 +84,22 @@
     const nextTuple = getTupleArray();
     nextTuple[idx] = nextVal;
     value = nextTuple;
-    if (name && proFormCtx) proFormCtx.setValue(name, nextTuple);
-    else if (name && formContext) formContext.setFieldValue?.(name, nextTuple);
+    if (name !== undefined && proFormCtx) writeProFormValue(proFormCtx, name, nextTuple);
+    else if (resolvedPrefix && formContext) formContext.setFieldValue?.(resolvedPrefix, nextTuple);
     onchange?.(nextTuple);
   }
 
-  const initialSetName = untrack(() => name);
+  function resolveScopedChildName(childName: ProFormFieldName): ProFormFieldName {
+    const childKey = normalizeProFormFieldName(childName) ?? '';
+    if (name !== undefined && /^(0|[1-9]\d*)$/.test(childKey)) {
+      return [...proFormPathSegments(name), childKey];
+    }
+    return childName;
+  }
+
+  const initialSetName = untrack(() => resolvedPrefix);
   let nextTupleIndex = 0;
-  setContext(Symbol.for('svadmin-pro-form-fieldset'), {
+  setContext(PRO_FORM_FIELDSET_CTX_KEY, {
     allocateIndex: () => nextTupleIndex++,
     getTupleName: () => initialSetName,
   });
@@ -82,40 +107,76 @@
   if (proFormCtx || initialSetName) {
     const scopedCtx: ProFormContextValue = {
       get values() { return proFormCtx ? proFormCtx.values : {}; },
-      get errors() { return proFormCtx ? proFormCtx.errors : {}; },
+      get errors() {
+        if (!proFormCtx) return {};
+        if (!resolvedPrefix) return proFormCtx.errors;
+        const prefix = `${resolvedPrefix}.`;
+        const mapped: Record<string, string | undefined> = { ...proFormCtx.errors };
+        for (const [k, msg] of Object.entries(proFormCtx.errors)) {
+          if (k.startsWith(prefix)) mapped[k.slice(prefix.length)] = msg;
+        }
+        return mapped;
+      },
       get readonly() { return readonly ?? proFormCtx?.readonly ?? false; },
       get disabled() { return effectiveDisabled; },
       get size() { return proFormCtx?.size ?? 'default'; },
       get layout() { return proFormCtx?.layout ?? 'vertical'; },
+      get labelWidth() { return labelWidthProp ?? proFormCtx?.labelWidth; },
+      get labelAlign() { return labelAlignProp ?? proFormCtx?.labelAlign; },
+      get labelCol() { return labelColProp ?? proFormCtx?.labelCol; },
+      get wrapperCol() { return wrapperColProp ?? proFormCtx?.wrapperCol; },
       get grid() { return proFormCtx?.grid ?? false; },
       get colProps() { return proFormCtx?.colProps; },
       get submitting() { return proFormCtx?.submitting ?? false; },
       ...(proFormCtx?.validateTrigger !== undefined ? { get validateTrigger() { return proFormCtx.validateTrigger; } } : {}),
+      get scrollToFirstError() { return proFormCtx?.scrollToFirstError; },
+      get autoFocusFirstInput() { return proFormCtx?.autoFocusFirstInput; },
       get formRef() { return proFormCtx?.formRef; },
       getValue(childName) {
-        if (/^(0|[1-9]\d*)$/.test(childName)) return getTupleArray()[Number(childName)];
-        return proFormCtx ? proFormCtx.getValue(childName) : undefined;
+        const key = normalizeProFormFieldName(childName) ?? '';
+        if (/^(0|[1-9]\d*)$/.test(key)) return getTupleArray()[Number(key)];
+        return proFormCtx ? readProFormValue(proFormCtx, childName) : undefined;
       },
       setValue(childName, nextVal) {
-        if (/^(0|[1-9]\d*)$/.test(childName)) {
-          writeTupleSlot(Number(childName), nextVal);
+        const key = normalizeProFormFieldName(childName) ?? '';
+        if (/^(0|[1-9]\d*)$/.test(key)) {
+          writeTupleSlot(Number(key), nextVal);
           return;
         }
-        proFormCtx?.setValue(childName, nextVal);
+        if (proFormCtx) writeProFormValue(proFormCtx, childName, nextVal);
+      },
+      getPathValue(childName) {
+        const key = normalizeProFormFieldName(childName) ?? '';
+        if (/^(0|[1-9]\d*)$/.test(key)) return getTupleArray()[Number(key)];
+        return proFormCtx ? readProFormValue(proFormCtx, childName) : undefined;
+      },
+      setPathValue(childName, nextVal) {
+        const key = normalizeProFormFieldName(childName) ?? '';
+        if (/^(0|[1-9]\d*)$/.test(key)) {
+          writeTupleSlot(Number(key), nextVal);
+          return;
+        }
+        if (proFormCtx) writeProFormValue(proFormCtx, childName, nextVal);
       },
       registerField(childName, getRules) {
         if (!proFormCtx) return () => {};
-        const key = name && /^(0|[1-9]\d*)$/.test(childName) ? `${name}.${childName}` : childName;
-        return proFormCtx.registerField(key, getRules);
+        return proFormCtx.registerField(resolveScopedChildName(childName), getRules);
       },
       registerTransform(childName, fn) {
-        return proFormCtx?.registerTransform ? proFormCtx.registerTransform(childName, fn) : () => {};
+        if (!proFormCtx?.registerTransform) return () => {};
+        return proFormCtx.registerTransform(resolveScopedChildName(childName), fn);
       },
       registerConvertValue(childName, fn) {
-        return proFormCtx?.registerConvertValue ? proFormCtx.registerConvertValue(childName, fn) : () => {};
+        if (!proFormCtx?.registerConvertValue) return () => {};
+        return proFormCtx.registerConvertValue(resolveScopedChildName(childName), fn);
       },
-      notifyFieldBlur(childName) { proFormCtx?.notifyFieldBlur?.(childName); },
-      validateField(childName) { return proFormCtx ? proFormCtx.validateField(childName) : Promise.resolve(true); },
+      notifyFieldBlur(childName) {
+        proFormCtx?.notifyFieldBlur?.(resolveScopedChildName(childName));
+      },
+      validateField(childName) {
+        if (!proFormCtx) return Promise.resolve(true);
+        return proFormCtx.validateField(resolveScopedChildName(childName));
+      },
       validateAll() { return proFormCtx ? proFormCtx.validateAll() : Promise.resolve(true); },
       reset() { proFormCtx?.reset(); },
       submit() { return proFormCtx ? proFormCtx.submit() : Promise.resolve(); },
@@ -126,7 +187,7 @@
   $effect(() => {
     const targetName = untrack(() => name);
     const fn = transform;
-    if (!targetName || !fn || !proFormCtx?.registerTransform) return;
+    if (targetName === undefined || !fn || !proFormCtx?.registerTransform) return;
     return proFormCtx.registerTransform(targetName, (val) => fn(val));
   });
 
@@ -139,7 +200,7 @@
   disabled={effectiveDisabled}
   data-svadmin-component="ProFormFieldSet"
   data-fieldset-type={type}
-  data-name={name}
+  data-name={resolvedPrefix}
   data-readonly={readonly ?? proFormCtx?.readonly ? 'true' : undefined}
   data-has-transform={transform ? 'true' : undefined}
   class={cn(

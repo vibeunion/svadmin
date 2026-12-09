@@ -1,6 +1,7 @@
 <script lang="ts">
   import { observeChartWidth } from './chart-utils.js';
   import { chartMessages, formatChartNumberLocale } from './chart-i18n.js';
+  import { observeChartRtl, type ChartDir } from './chart-core-helpers.js';
   import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
   import ChartStatusState from './ChartStatusState.svelte';
   import ChartExportToolbar from './ChartExportToolbar.svelte';
@@ -47,12 +48,14 @@
     viewBox?: string;
     height?: number;
     locale?: string;
+    dir?: ChartDir;
     showTooltip?: boolean;
     showExport?: boolean;
     exportFilename?: string;
     loading?: boolean;
     error?: string | boolean | Error | null;
     emptyText?: string;
+    onretry?: (() => void) | undefined;
     onRegionClick?: (region: GeoRegionDatum) => void;
     onSelect?: (region: GeoRegionDatum) => void;
     class?: string;
@@ -68,12 +71,14 @@
     viewBox = '0 0 400 240',
     height = 260,
     locale,
+    dir,
     showTooltip = true,
     showExport = false,
     exportFilename = 'geo-map',
     loading = false,
     error = null,
     emptyText,
+    onretry,
     onRegionClick,
     onSelect,
     class: className = '',
@@ -83,16 +88,25 @@
   let containerEl = $state<HTMLElement | null>(null);
   let svgEl = $state<SVGSVGElement | null>(null);
   let measuredWidth = $state(480);
+  let isRtl = $state(false);
   let zoom = $state(1);
   let pan = $state({ x: 0, y: 0 });
   let dragStart = $state<{ clientX: number; clientY: number; panX: number; panY: number } | null>(null);
-  let hovered = $state<{ label: string; value: number; screenX: number; screenY: number } | null>(null);
+  let didDrag = $state(false);
+  let hovered = $state<{ id?: string; label: string; value: number; screenX: number; screenY: number } | null>(null);
 
   $effect(() => {
     if (!containerEl) return;
-    return observeChartWidth(containerEl, (w) => {
+    const stopWidth = observeChartWidth(containerEl, (w) => {
       measuredWidth = Math.max(260, w);
     });
+    const stopRtl = observeChartRtl(containerEl, () => dir, (nextRtl) => {
+      isRtl = nextRtl;
+    });
+    return () => {
+      stopWidth();
+      stopRtl();
+    };
   });
 
   const vbParts = $derived.by(() => {
@@ -163,13 +177,13 @@
   );
 
   const maxVal = $derived(
-    Math.max(1, ...resolvedRegions.map((r) => r.value), ...resolvedPoints.map((p) => p.value)),
+    Math.max(1, ...resolvedRegions.map((r) => Math.max(0, Number.isFinite(r.value) ? r.value : 0)), ...resolvedPoints.map((p) => Math.max(0, Number.isFinite(p.value) ? p.value : 0))),
   );
   const isEmpty = $derived(resolvedRegions.length === 0 && resolvedPoints.length === 0);
 
   function regionOpacity(value: number): number {
-    if (value <= 0) return 0.14;
-    return 0.24 + (value / maxVal) * 0.72;
+    if (!Number.isFinite(value) || value <= 0) return 0.14;
+    return Math.min(0.96, 0.24 + (value / maxVal) * 0.72);
   }
 
   function svgPointToContainer(svgX: number, svgY: number, event?: MouseEvent): { x: number; y: number } {
@@ -200,18 +214,23 @@
   }
 
   function handlePointerDown(event: PointerEvent): void {
-    if ((event.target as Element)?.closest('[role="button"]')) return;
+    didDrag = false;
     dragStart = { clientX: event.clientX, clientY: event.clientY, panX: pan.x, panY: pan.y };
   }
 
   function handlePointerMove(event: PointerEvent): void {
     if (dragStart && svgEl) {
+      const dx = event.clientX - dragStart.clientX;
+      const dy = event.clientY - dragStart.clientY;
+      if (Math.hypot(dx, dy) > 4) {
+        didDrag = true;
+      }
       const rect = svgEl.getBoundingClientRect();
       const scaleX = rect.width > 0 ? vbParts.w / rect.width : 1;
       const scaleY = rect.height > 0 ? vbParts.h / rect.height : 1;
       pan = {
-        x: dragStart.panX + (event.clientX - dragStart.clientX) * scaleX,
-        y: dragStart.panY + (event.clientY - dragStart.clientY) * scaleY,
+        x: dragStart.panX + dx * scaleX,
+        y: dragStart.panY + dy * scaleY,
       };
       return;
     }
@@ -233,6 +252,10 @@
   }
 
   function handleRegionActivate(region: GeoRegionDatum): void {
+    if (didDrag) {
+      didDrag = false;
+      return;
+    }
     onRegionClick?.(region);
     onSelect?.(region);
   }
@@ -244,9 +267,9 @@
   ]);
 </script>
 
-<div bind:this={containerEl} class="relative w-full space-y-2 {className}" data-svadmin-component="GeoMapChart" data-map={map} data-projection={projection}>
+<div bind:this={containerEl} class="relative w-full space-y-2 {className}" data-svadmin-component="GeoMapChart" data-map={map} data-projection={projection} {dir}>
   {#if loading || error || isEmpty}
-    <ChartStatusState {loading} {error} empty={isEmpty} {emptyText} {locale} {height} />
+    <ChartStatusState {loading} {error} empty={isEmpty} {emptyText} {onretry} {locale} {height} />
   {:else}
     <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
       <div class="flex items-center gap-2 text-muted-foreground">
@@ -281,20 +304,20 @@
         onpointerleave={() => { dragStart = null; hovered = null; }}
       >
         <g transform={`translate(${pan.x} ${pan.y}) translate(${vbParts.w / 2} ${vbParts.h / 2}) scale(${zoom}) translate(${-vbParts.w / 2} ${-vbParts.h / 2})`}>
-          {#each resolvedRegions as region (region.id)}
+          {#each resolvedRegions as region, idx (region.id + '-' + idx)}
             <path
               d={region.path}
               role="button"
               tabindex="0"
               fill="var(--primary)"
-              fill-opacity={regionOpacity(region.value)}
+              fill-opacity={hovered?.id === region.id ? 0.96 : regionOpacity(region.value)}
               stroke="var(--card)"
               stroke-width={1.2 / zoom}
-              class="cursor-pointer transition-opacity hover:fill-opacity-100"
+              class="cursor-pointer transition-opacity"
               aria-label={`${region.name}: ${formatChartNumberLocale(region.value, locale)}`}
               onmouseenter={(e) => {
                 const pos = svgPointToContainer(region.cx, region.cy, e);
-                hovered = { label: region.name, value: region.value, screenX: pos.x, screenY: pos.y };
+                hovered = { id: region.id, label: region.name, value: region.value, screenX: pos.x, screenY: pos.y };
               }}
               onmouseleave={() => { hovered = null; }}
               onclick={() => handleRegionActivate(region)}
@@ -303,8 +326,8 @@
               <title>{region.name}: {formatChartNumberLocale(region.value, locale)}</title>
             </path>
           {/each}
-          {#each resolvedPoints as pt (pt.label)}
-            {@const radius = (4 + (Math.max(0, pt.value) / maxVal) * 9) / Math.sqrt(zoom)}
+          {#each resolvedPoints as pt, idx (pt.label + '-' + idx)}
+            {@const radius = (4 + (Math.max(0, Number.isFinite(pt.value) ? pt.value : 0) / maxVal) * 9) / Math.sqrt(zoom)}
             <!-- svelte-ignore a11y_no_static_element_interactions -->
             <circle
               cx={pt.px}
@@ -332,6 +355,7 @@
         x={hovered.screenX}
         y={hovered.screenY}
         containerWidth={measuredWidth}
+        rtl={isRtl}
         title={hovered.label}
         items={[{ name: msg.actual, value: hovered.value, color: 'var(--primary)' }]}
         {locale}

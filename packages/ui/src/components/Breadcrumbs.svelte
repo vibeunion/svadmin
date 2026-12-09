@@ -1,9 +1,12 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { definedOptions } from '@svadmin/core/options';
 
   import { captureAdminContext, getResources, type MenuItem } from '@svadmin/core';
   import { getPath } from '../router-state.svelte.js';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, resolveSizeToken, useComponentConfig } from './component-config.js';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
   import { cn } from '../utils.js';
 
   import { ChevronDown } from '@lucide/svelte';
@@ -28,6 +31,13 @@
   }
 
   const i18n = useTranslation();
+  const config = useComponentConfig();
+  const hasConfig = hasComponentConfig();
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: hasConfig ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  const resolvedSize = $derived(resolveSizeToken(undefined, config));
 
   const adminContext = captureAdminContext();
   const resources = $derived((() => { try { return getResources(); } catch { return []; } })());
@@ -39,14 +49,16 @@
     separator = 'slash',
     maxItems = 0,
     maxCount,
+    itemRender,
     class: className = 'svadmin-breadcrumbs--spaced',
   }: {
     items?: BreadcrumbItem[] | undefined;
     routes?: BreadcrumbItem[] | undefined;
     menu?: MenuItem[] | undefined;
-    separator?: 'slash' | 'arrow' | string;
+    separator?: 'slash' | 'arrow' | string | Snippet;
     maxItems?: number;
     maxCount?: number;
+    itemRender?: Snippet<[{ item: Crumb; index: number; isLast: boolean }]>;
     class?: string;
   } = $props();
 
@@ -154,22 +166,27 @@
   const displayCrumbs = $derived.by<Crumb[]>(() => {
     if (resolvedMaxItems < 3 || crumbs.length <= resolvedMaxItems) return crumbs;
     const first = crumbs[0];
-    const last = crumbs[crumbs.length - 1];
-    if (!first || !last) return crumbs;
+    if (!first) return crumbs;
+    const tailCount = Math.max(1, resolvedMaxItems - 2);
+    const tailStart = crumbs.length - tailCount;
     return [
       first,
-      { label: '…', hidden: true, children: crumbs.slice(1, -1) },
-      last,
+      { label: '…', hidden: true, children: crumbs.slice(1, tailStart) },
+      ...crumbs.slice(tailStart),
     ];
   });
 </script>
 
 {#if effectiveItems ? crumbs.length > 0 : crumbs.length > 1}
-  <Breadcrumb.Root class={cn('svadmin-breadcrumbs', className)}>
+  <Breadcrumb.Root class={cn('svadmin-breadcrumbs', className)} data-size={resolvedSize}>
     <Breadcrumb.List>
       {#each displayCrumbs as crumb, i (`${crumb.label}-${i}`)}
         {#if i > 0}
-          <Breadcrumb.Separator {separator} />
+          {#if typeof separator === 'function'}
+            <Breadcrumb.Separator>{@render separator()}</Breadcrumb.Separator>
+          {:else}
+            <Breadcrumb.Separator {separator} />
+          {/if}
         {/if}
         <Breadcrumb.Item>
           <span class="svadmin-breadcrumbs__item svadmin-page-enter" style="animation-duration: 0.2s;">
@@ -177,46 +194,55 @@
             <DropdownMenu.Root>
               <DropdownMenu.Trigger
                 class="svadmin-breadcrumbs__ellipsis"
-                aria-label="Show hidden breadcrumbs"
+                aria-label={componentText(i18n, activeLocale, 'breadcrumbs.showHidden', config.localeMessages)}
               >
                 <Breadcrumb.Ellipsis />
               </DropdownMenu.Trigger>
               <DropdownMenu.Content align="start" class="min-w-40">
-                {#each crumb.children ?? [] as child (child.label)}
-                  <DropdownMenu.Item class="p-0">
-                    {#if child.href}
-                      <a class="block w-full px-2 py-1.5 text-sm" href={child.href}>{child.label}</a>
-                    {:else}
-                      <span class="block px-2 py-1.5 text-sm text-muted-foreground">{child.label}</span>
-                    {/if}
+                {#each crumb.children ?? [] as child, cIdx (`${child.label}-${cIdx}`)}
+                  <DropdownMenu.Item
+                    disabled={!child.href}
+                    onclick={() => {
+                      if (child.href) void adminContext.navigate(child.href);
+                    }}
+                  >
+                    {child.label}
                   </DropdownMenu.Item>
                 {/each}
               </DropdownMenu.Content>
             </DropdownMenu.Root>
+          {:else if itemRender}
+            {@render itemRender({ item: crumb, index: i, isLast: i === displayCrumbs.length - 1 })}
           {:else if crumb.droplist && crumb.droplist.length > 0}
-            <DropdownMenu.Root>
-              <DropdownMenu.Trigger class="svadmin-breadcrumbs__dropdown inline-flex items-center gap-1 hover:text-foreground" data-breadcrumb-droplist={crumb.label}>
-                {#if i === displayCrumbs.length - 1}
-                  <Breadcrumb.Page>{crumb.label}</Breadcrumb.Page>
-                {:else if crumb.href}
-                  <Breadcrumb.Link href={crumb.href}>{crumb.label}</Breadcrumb.Link>
-                {:else}
-                  <span class="svadmin-breadcrumbs__label">{crumb.label}</span>
-                {/if}
-                <ChevronDown class="size-3 opacity-60" aria-hidden="true" />
-              </DropdownMenu.Trigger>
-              <DropdownMenu.Content align="start" class="min-w-40">
-                {#each crumb.droplist as entry (entry.label)}
-                  <DropdownMenu.Item disabled={entry.disabled ?? false} class="p-0">
-                    {#if entry.href}
-                      <a class="block w-full px-2 py-1.5 text-sm" href={entry.href}>{entry.label}</a>
-                    {:else}
-                      <span class="block px-2 py-1.5 text-sm">{entry.label}</span>
-                    {/if}
-                  </DropdownMenu.Item>
-                {/each}
-              </DropdownMenu.Content>
-            </DropdownMenu.Root>
+            <span class="svadmin-breadcrumbs__dropdown inline-flex items-center gap-1" data-breadcrumb-droplist={crumb.label}>
+              {#if i === displayCrumbs.length - 1}
+                <Breadcrumb.Page>{crumb.label}</Breadcrumb.Page>
+              {:else if crumb.href}
+                <Breadcrumb.Link href={crumb.href}>{crumb.label}</Breadcrumb.Link>
+              {:else}
+                <span class="svadmin-breadcrumbs__label">{crumb.label}</span>
+              {/if}
+              <DropdownMenu.Root>
+                <DropdownMenu.Trigger
+                  class="inline-flex items-center justify-center rounded p-0.5 text-muted-foreground hover:text-foreground"
+                  aria-label={`${crumb.label}: ${componentText(i18n, activeLocale, 'common.moreActions', config.localeMessages)}`}
+                >
+                  <ChevronDown class="size-3 opacity-60" aria-hidden="true" />
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Content align="start" class="min-w-40">
+                  {#each crumb.droplist as entry, eIdx (`${entry.label}-${eIdx}`)}
+                    <DropdownMenu.Item
+                      disabled={entry.disabled ?? false}
+                      onclick={() => {
+                        if (!entry.disabled && entry.href) void adminContext.navigate(entry.href);
+                      }}
+                    >
+                      {entry.label}
+                    </DropdownMenu.Item>
+                  {/each}
+                </DropdownMenu.Content>
+              </DropdownMenu.Root>
+            </span>
           {:else if i === displayCrumbs.length - 1}
             <Breadcrumb.Page>{crumb.label}</Breadcrumb.Page>
           {:else if crumb.href}

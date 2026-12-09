@@ -1,5 +1,6 @@
-import type { ControlVariant } from './ConfigProvider.svelte';
-import { resolveTreeCheckedValue, type CheckedStrategy, type TreeFieldNames } from './tree-utils.js';
+import type { ControlVariant } from './component-config.js';
+import { isRtlDirection } from './component-config.js';
+import { remapTreeFieldNames, resolveTreeCheckedValue, type CheckedStrategy, type TreeFieldNames } from './tree-utils.js';
 
 export interface TreeSelectOption {
   value?: string | number;
@@ -290,7 +291,11 @@ export function routeTreeSelectKeydown(ctx: TreeKeydownContext): void {
     return;
   }
 
-  if (event.key === 'ArrowRight' && nodeHasChildren) {
+  const isRtl = isRtlDirection(event.currentTarget as Element | null);
+  const openKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+  const closeKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+
+  if (event.key === openKey && nodeHasChildren) {
     event.preventDefault();
     const sourceKey = optionKey(sourceNode);
     if (ctx.disabled || ctx.disabledValues.has(sourceKey)) return;
@@ -308,7 +313,7 @@ export function routeTreeSelectKeydown(ctx: TreeKeydownContext): void {
     return;
   }
 
-  if (event.key === 'ArrowLeft') {
+  if (event.key === closeKey) {
     event.preventDefault();
     if (nodeHasChildren && expanded) ctx.onToggleExpand(key);
     else {
@@ -453,9 +458,10 @@ export async function runTreeSubtreeSelectionLoad<TAttempt>(options: {
 }
 
 export function ownerTreeItemElement(event: Event): HTMLElement | null {
-  return event.currentTarget instanceof HTMLElement
-    ? event.currentTarget.closest<HTMLElement>('[role="treeitem"]')
-    : null;
+  if (!(event.currentTarget instanceof HTMLElement)) return null;
+  return event.currentTarget.closest<HTMLElement>('[role="treeitem"]')
+    ?? event.currentTarget.closest<HTMLElement>('[data-tree-row]')?.querySelector<HTMLElement>('[role="treeitem"]')
+    ?? null;
 }
 
 export function computeTreeMultipleSelectionNext(options: {
@@ -618,4 +624,76 @@ export async function runEnsureTreeChildren(options: {
     }
   })();
   return request.promise;
+}
+
+export interface TreeSelectLabeledValue {
+  value: string | number;
+  label?: string;
+}
+
+export type TreeSelectEmitValue =
+  | string
+  | number
+  | TreeSelectLabeledValue
+  | (string | number | TreeSelectLabeledValue)[]
+  | undefined;
+
+export function unwrapTreeSelectValue(item: string | number | TreeSelectLabeledValue): string | number {
+  return typeof item === 'object' && item !== null ? item.value : item;
+}
+
+export function buildTreeLabeledCache(value: TreeSelectEmitValue): Map<string | number, string> {
+  const map = new Map<string | number, string>();
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      if (typeof item === 'object' && item !== null && item.label !== undefined) {
+        map.set(item.value, item.label);
+      }
+    }
+  } else if (typeof value === 'object' && value !== null && value.label !== undefined) {
+    map.set(value.value, value.label);
+  }
+  return map;
+}
+
+export function resolveTreeSelectedValues(value: TreeSelectEmitValue): (string | number)[] {
+  if (value === undefined || value === null || value === '') return [];
+  if (Array.isArray(value)) return value.map(unwrapTreeSelectValue);
+  return [unwrapTreeSelectValue(value)];
+}
+
+export function applyLoadedTreeOverrides(
+  nodes: NormalizedTreeSelectOption[],
+  loadedChildrenOverrides: Record<string, TreeSelectOption[]>,
+  fieldNames?: TreeFieldNames,
+): NormalizedTreeSelectOption[] {
+  if (Object.keys(loadedChildrenOverrides).length === 0) return nodes;
+  return nodes.map((node) => {
+    const k = treeSelectKey(node.value);
+    const override = loadedChildrenOverrides[k];
+    const baseChildren = override
+      ? normalizeTreeNodes(remapTreeFieldNames(override as Record<string, unknown>[], fieldNames) as TreeSelectOption[])
+      : node.children;
+    const mergedChildren = baseChildren
+      ? applyLoadedTreeOverrides(baseChildren, loadedChildrenOverrides, fieldNames)
+      : undefined;
+    if (mergedChildren !== node.children) {
+      return {
+        ...node,
+        ...(mergedChildren !== undefined ? { children: mergedChildren } : {}),
+        hasChildren: (mergedChildren?.length ?? 0) > 0,
+      };
+    }
+    return node;
+  });
+}
+
+export function formatTreeSelectEmitItem(
+  val: string | number,
+  labelInValue: boolean,
+  optionMap: ReadonlyMap<string | number, TreeSelectOption>,
+  labeledCache: ReadonlyMap<string | number, string>,
+): string | number | TreeSelectLabeledValue {
+  if (!labelInValue) return val;
+  return { value: val, label: optionMap.get(val)?.label ?? labeledCache.get(val) ?? String(val) };
 }

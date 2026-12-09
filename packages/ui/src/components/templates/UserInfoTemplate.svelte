@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { Mail, MapPin } from '@lucide/svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
   import TemplatePageShell from './TemplatePageShell.svelte';
   import ProjectCard, { type ProjectSummary } from '../content/ProjectCard.svelte';
   import AuditTimeline, { type TimelineItem } from '../content/AuditTimeline.svelte';
@@ -52,6 +54,8 @@
     width = 'wide',
   }: Props = $props();
 
+  const i18n = useTranslation();
+  const isZh = $derived(i18n.locale.toLowerCase().startsWith('zh'));
   const hasHeader = $derived(Boolean(header || profile));
   const hasProjects = $derived(Boolean(projects || projectItems?.length));
   const hasNews = $derived(Boolean(news || newsItems?.length));
@@ -62,7 +66,7 @@
 {#snippet content()}
   <div class="svadmin-user-info-template">
     {#if hasHeader}
-      <section class="svadmin-user-info-template__header" aria-label="Profile header">
+      <section class="svadmin-user-info-template__header" aria-label={isZh ? '个人资料头部' : 'Profile header'}>
         {#if header}
           {@render header()}
         {:else if profile}
@@ -75,6 +79,16 @@
                   {#if profile.title}<Badge variant="secondary">{profile.title}</Badge>{/if}
                 </div>
                 {#if profile.bio}<p class="text-sm text-muted-foreground">{profile.bio}</p>{/if}
+                {#if profile.email || profile.location}
+                  <div class="flex flex-wrap items-center gap-4 pt-0.5 text-xs text-muted-foreground">
+                    {#if profile.email}
+                      <span class="inline-flex items-center gap-1"><Mail class="h-3.5 w-3.5" aria-hidden="true" />{profile.email}</span>
+                    {/if}
+                    {#if profile.location}
+                      <span class="inline-flex items-center gap-1"><MapPin class="h-3.5 w-3.5" aria-hidden="true" />{profile.location}</span>
+                    {/if}
+                  </div>
+                {/if}
                 {#if profile.tags?.length}
                   <div class="flex flex-wrap gap-1.5 pt-1">
                     {#each profile.tags as tag (tag)}
@@ -90,7 +104,7 @@
     {/if}
     <div class="svadmin-user-info-template__body" class:has-aside={hasAside}>
       {#if hasProjects}
-        <section class="svadmin-user-info-template__projects" aria-label="Projects">
+        <section class="svadmin-user-info-template__projects" aria-label={isZh ? '参与项目' : 'Projects'}>
           {#if projects}
             {@render projects()}
           {:else if projectItems?.length}
@@ -128,7 +142,7 @@
   {...(footer ? { footer } : {})}
   {pageId}
   {width}
-  primaryLabel="User information"
+  primaryLabel={isZh ? '用户信息' : 'User information'}
 />
 
 <style>

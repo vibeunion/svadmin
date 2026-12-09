@@ -70,7 +70,7 @@
 
 	const config = useComponentConfig();
 	const formCtx = useOptionalDeclarativeFormContext();
-	const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? false);
+	const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled);
 	const size = $derived.by(() => {
 		const target = sizeProp ?? formCtx?.size() ?? (config.componentSize === "mini" ? "mini" : (config.density === "compact" || config.componentSize === "sm" ? "small" : "default"));
 		if (target === "small" || target === "mini") return "small";

@@ -1,7 +1,9 @@
 import { getContext, hasContext, setContext } from 'svelte';
 import { useInitialState } from './initial-state.svelte.js';
 
-export type AccessMap = Record<string, boolean>;
+export type AccessPredicate = (params?: Record<string, unknown>) => boolean;
+export type AccessRuleValue = boolean | AccessPredicate;
+export type AccessMap = Record<string, AccessRuleValue>;
 export type AccessFactory<T extends AccessMap = AccessMap, TInitial = unknown> =
   | T
   | ((initialState: TInitial | undefined) => T);
@@ -10,6 +12,21 @@ const ACCESS_CONTEXT_KEY = Symbol('svadmin-sync-access');
 
 interface AccessHolder<T extends AccessMap = AccessMap> {
   readonly current: T;
+}
+
+/**
+ * 判断同步权限映射中的布尔或谓词规则是否通过。
+ */
+export function canAccess(
+  access: AccessMap,
+  key: string,
+  params?: Record<string, unknown>,
+): boolean {
+  const rule = access[key];
+  if (typeof rule === 'function') {
+    return Boolean(rule(params));
+  }
+  return Boolean(rule);
 }
 
 /**

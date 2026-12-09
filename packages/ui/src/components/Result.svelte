@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { resolveSizeToken, useComponentConfig } from "./component-config.js";
+  import { cn } from "../utils.js";
   import {
     CheckCircle2,
     XCircle,
@@ -19,6 +21,7 @@
     subTitle,
     icon,
     extra,
+    class: className = "",
     children,
   }: {
     status?: ResultStatus;
@@ -27,6 +30,7 @@
     subTitle?: string | Snippet;
     icon?: Snippet;
     extra?: Snippet;
+    class?: string;
     children?: Snippet;
   } = $props();
 
@@ -50,12 +54,14 @@
     "500": "text-destructive",
   };
 
+  const config = useComponentConfig();
+  const resolvedSize = $derived(resolveSizeToken(undefined, config));
   const IconComp = $derived(statusIcons[status] ?? Info);
   const iconToneClass = $derived(statusToneClasses[status] ?? "text-primary");
   const resolvedSubtitle = $derived(subTitle ?? subtitle);
 </script>
 
-<section class="svadmin-result" data-status={status}>
+<section class={cn("svadmin-result", className)} data-status={status} data-size={resolvedSize}>
   <div class={`svadmin-result__icon ${iconToneClass}`} aria-hidden="true">
     {#if icon}
       {@render icon()}
@@ -63,7 +69,6 @@
       <IconComp class="size-12" />
     {/if}
   </div>
-  <p class="svadmin-result__status">{status}</p>
   {#if title}
     <h2 class="svadmin-result__title">
       {#if typeof title === "string"}

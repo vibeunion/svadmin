@@ -5,7 +5,12 @@ import QueryFilter from './QueryFilter.svelte';
 
 describe('QueryFilter', () => {
   it('renders search and reset buttons with the default text', () => {
-    render(QueryFilter);
+    render(QueryFilter, {
+      locale: 'zh-CN',
+      children: createRawSnippet(() => ({
+        render: () => '<div><input /><input /><input /></div>',
+      })),
+    });
 
     expect(screen.getByRole('search')).toBeTruthy();
     expect(screen.getByRole('button', { name: '查询' })).toBeTruthy();
@@ -15,7 +20,7 @@ describe('QueryFilter', () => {
 
   it('triggers onsubmit when form is submitted', async () => {
     const onsubmit = vi.fn();
-    render(QueryFilter, { onsubmit });
+    render(QueryFilter, { locale: 'zh-CN', onsubmit });
 
     const searchBtn = screen.getByRole('button', { name: '查询' });
     await fireEvent.click(searchBtn);
@@ -25,7 +30,7 @@ describe('QueryFilter', () => {
 
   it('triggers onreset when reset button is clicked', async () => {
     const onreset = vi.fn();
-    render(QueryFilter, { onreset });
+    render(QueryFilter, { locale: 'zh-CN', onreset });
 
     const resetBtn = screen.getByRole('button', { name: '重置' });
     await fireEvent.click(resetBtn);
@@ -35,7 +40,14 @@ describe('QueryFilter', () => {
 
   it('toggles collapse state and invokes oncollapse callback', async () => {
     const oncollapse = vi.fn();
-    render(QueryFilter, { defaultCollapsed: true, oncollapse });
+    render(QueryFilter, {
+      locale: 'zh-CN',
+      defaultCollapsed: true,
+      oncollapse,
+      children: createRawSnippet(() => ({
+        render: () => '<div><input /><input /><input /></div>',
+      })),
+    });
 
     const toggleBtn = screen.getByRole('button', { name: '展开筛选' });
     expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
@@ -48,6 +60,7 @@ describe('QueryFilter', () => {
 
   it('preserves first-row filter content while collapsing overflow items via CSS and reveals all when expanded', async () => {
     const { container } = render(QueryFilter, {
+      locale: 'zh-CN',
       cols: 3,
       defaultCollapsed: true,
       children: createRawSnippet(() => ({

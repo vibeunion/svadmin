@@ -60,9 +60,11 @@ export {
   useOvertime, useLoadingOvertime,
   useTitle,
   useNotification,
-  useMenu, useBreadcrumb, useThemedLayoutContext,
+  useMenu, useBreadcrumb,
+  createThemedLayoutContext, provideThemedLayoutContext, useThemedLayoutContext,
   resetSidebarCollapsed,
 } from './hooks.svelte';
+export type { ThemedLayoutContext, ThemedLayoutContextOptions } from './hooks.svelte';
 export {
   useList, useSimpleList, useOne, useShow, useMany, useInfiniteList, useSelect, useTable,
   useCreate, useUpdate, useDelete, useCreateMany, useUpdateMany, useDeleteMany, useForm,
@@ -122,8 +124,27 @@ export { defineCommand } from './command-contract';
 export type { CommandContract, CommandInput, CommandOutput, CommandErrorDiagnostic, CommandErrorDiagnostics,
   CommandDiagnostics } from './command-contract';
 export { useCustom, useCustomMutation } from './strict-command-hooks.svelte';
-export { matchRoute, navigate, currentPath, setActiveRouterProvider, beforeEach, afterEach, resetRouter } from './router';
-export type { RouteGuard } from './router';
+export {
+  matchRoute,
+  navigate,
+  navigateWithProvider,
+  currentPath,
+  currentPathWithProvider,
+  formatLink,
+  formatLinkWithProvider,
+  setActiveRouterProvider,
+  beforeEach,
+  afterEach,
+  createScopedRouterGuards,
+  attachRouterGuards,
+  resetRouter,
+} from './router';
+export type {
+  AfterRouteGuard,
+  AttachRouterGuardsOptions,
+  RouteGuard,
+  RouterGuardsScope,
+} from './router';
 export {
   appendListQuery,
   appendListQueryFromPath,
@@ -172,8 +193,8 @@ export {
   getNotificationProvider,
 } from './notification.svelte';
 export type { NotificationParams } from './notification.svelte';
-export { t, translateForLocale, setLocale, getLocale, getAvailableLocales, addTranslations, useTranslation, setI18nProvider, getI18nProvider, createI18nScope, provideI18nScope, getI18nScope, resetI18n } from './i18n.svelte';
-export type { I18nParams, I18nParamValue, I18nProvider, I18nScope, I18nScopeOptions } from './i18n.svelte';
+export { t, translateForLocale, setLocale, switchLocaleAsync, getLocale, getAvailableLocales, addTranslations, useTranslation, setI18nProvider, getI18nProvider, createI18nScope, provideI18nScope, getI18nScope, resetI18n } from './i18n.svelte';
+export type { I18nParams, I18nParamValue, I18nProvider, I18nScope, I18nScopeOptions, SwitchLocaleOptions } from './i18n.svelte';
 export { buildPivot, buildPivotCacheKey, buildPivotDrilldown, buildPivotExportRequest, decodePivotResult, snapshotPivotQuery, snapshotPivotExportTaskResult, formatPivotValue, PIVOT_LIMITS } from './pivot';
 export type { PivotAggregation, PivotCache, PivotDimension, PivotDimensionValue, PivotOptions, PivotPayload, PivotProvider, PivotQuery, PivotResult, PivotDrilldown, PivotExportRequest, PivotExportTaskResult } from './pivot';
 export { civilDateTimeToInstant, parseDateTimeInstant, formatCivilDateTime } from './date-time';
@@ -249,10 +270,10 @@ export type {
   MessageStatus, ToolState, AgentProvider, AgentEvent, AgentOptions, ApprovalResponseOptions,
   AdminTool, ToolResult,
 } from './chatProvider.svelte';
-export { getTheme, setTheme, toggleTheme, getResolvedTheme, getColorTheme, setColorTheme, getColorThemes, configureTheme, getThemeConfig, clearCssOverrides, builtinPresets, registerColorPreset, getColorPresets, registerColorTheme, exportColorThemes, importColorThemes, registerThemeOwner, updateThemeOwner, unregisterThemeOwner, resetTheme } from './theme.svelte';
+export { provideThemeScope, getTheme, setTheme, toggleTheme, getResolvedTheme, getColorTheme, setColorTheme, getColorThemes, configureTheme, getThemeConfig, clearCssOverrides, builtinPresets, registerColorPreset, getColorPresets, registerColorTheme, exportColorThemes, importColorThemes, registerThemeOwner, updateThemeOwner, unregisterThemeOwner, resetTheme } from './theme.svelte';
 export { deriveColorPreset, exportThemeTokens, generateColorScale, hexContrastRatio, hexLuminance, hexToOklch, interactionRamps, oklchToHex, parseThemeTokens, pickReadableForeground, withPrimaryInteractionRamps } from './color-scale';
 export type { ColorScaleStep, DerivedColorPreset, InteractionRamps, ThemeTokenDocument } from './color-scale';
-export type { ThemeMode, ColorTheme, BuiltinColorTheme, ThemeStrategy, ThemeConfig, ColorPreset, ThemeOwnerOptions, ThemeOwnerToken } from './theme.svelte';
+export type { ThemeMode, ColorTheme, BuiltinColorTheme, ThemeStrategy, ThemeConfig, ColorPreset, ThemeOwnerOptions, ThemeOwnerToken, ThemeScope } from './theme.svelte';
 export { setUnsavedChanges, getUnsavedChanges, initUnsavedChangesNotifier, resetUnsavedChanges } from './unsaved-changes.svelte';
 export { setAdminOptions, getAdminOptions, getTextTransformers } from './options.svelte';
 export type { AdminOptions, TextTransformers, OvertimeConfig } from './options.svelte';
@@ -547,8 +568,13 @@ export {
 export type {
   ErrorShowTypeValue,
   RequestConfig,
+  ResolvedRequestConfig,
+  ShouldRetryPredicate,
   RequestResponseType,
+  ResponseEnvelopeConfig,
   ParamsSerializer,
+  RequestProgressEvent,
+  InterceptorManager,
   RequestBizErrorInfo,
   RequestInterceptor,
   ResponseInterceptor,
@@ -584,6 +610,7 @@ export type {
 
 export {
   useRequest,
+  provideRequestCache,
   getCurrentRequestSignal,
   getCache,
   setCache,
@@ -595,6 +622,7 @@ export type {
   UseRequestResult,
   RequestCacheEntryView,
   SetRequestCacheOptions,
+  RequestCacheStore,
 } from './useRequest.svelte';
 export {
   usePagination,
@@ -614,7 +642,7 @@ export type {
 export { createRouteTabs } from './route-tabs.svelte';
 export type { RouteTabEntry, RouteTabOpenInput, CreateRouteTabsOptions } from './route-tabs.svelte';
 
-export { registerModel, provideModels, useModel, clearRegisteredModels } from './model.svelte';
+export { registerModel, provideModels, useModel, useModelValue, clearRegisteredModels } from './model.svelte';
 export type { ModelFactory, ModelRegistry } from './model.svelte';
 
 export {
@@ -635,8 +663,8 @@ export type {
   UseDictsResult,
 } from './dict.svelte';
 
-export { provideAccess, useAccess } from './access.svelte';
-export type { AccessMap, AccessFactory } from './access.svelte';
+export { provideAccess, useAccess, canAccess } from './access.svelte';
+export type { AccessMap, AccessFactory, AccessPredicate, AccessRuleValue } from './access.svelte';
 
 export {
   getLocaleDirection,
@@ -644,29 +672,50 @@ export {
   getLocaleMetadata,
   isRtlLocale,
   loadLocalePack,
+  preloadLocalePacks,
   LOCALE_DISPLAY_NAMES,
   LOCALE_METADATA,
   resolveExtraLocaleCode,
   RTL_LOCALES,
 } from './locales/loader';
+export type { LoadLocalePackOptions, PreloadLocalePacksTarget } from './locales/loader';
 export type { ExtraLocaleCode, LocaleCode, LocaleDirection, LocaleMetadata } from './locales/meta';
 
 export {
+  createMicroAppBridge,
   createMicroAppRuntime,
+  createSandboxWindow,
   getMicroApps,
+  loadRemoteEntry,
   matchMicroApp,
   mountMicroApp,
+  mountRemoteMicroApp,
   registerMicroApp,
   resetMicroApps,
+  scopeCss,
   syncMicroAppRoute,
   unmountMicroApp,
   unregisterMicroApp,
   updateMicroAppProps,
 } from './micro-app';
 export type {
+  LoadRemoteEntryOptions,
+  MicroAppBridge,
+  MicroAppBridgeMessage,
+  MicroAppBridgeOptions,
   MicroAppDefinition,
   MicroAppInstance,
   MicroAppLifecycleContext,
   MicroAppLifecycleStatus,
   MicroAppRuntime,
+  MountedRemoteMicroApp,
+  MountRemoteMicroAppOptions,
+  RemoteEntryAssets,
+  RemoteEntryLink,
+  RemoteEntryScript,
+  RemoteEntryStyle,
+  RemoteMicroAppLifecycleContext,
+  RemoteMicroAppLifecycles,
+  SandboxWindow,
+  SandboxWindowOptions,
 } from './micro-app';

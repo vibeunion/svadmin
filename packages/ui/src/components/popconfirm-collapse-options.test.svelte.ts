@@ -69,7 +69,7 @@ describe('Popconfirm and Collapse option parity', () => {
 
     expect(view.container.textContent).toContain('第一面板');
     expect(view.container.textContent).toContain('第二面板');
-    const trigger1 = view.container.querySelector('button[aria-controls="svadmin-collapse-panel-1"]');
+    const trigger1 = view.container.querySelector('button[aria-controls$="-panel-1"]');
     expect(trigger1?.getAttribute('aria-expanded')).toBe('true');
   });
 });

@@ -5,6 +5,7 @@ import type { TreeSelectOption } from './TreeSelect.svelte';
 export interface LightFilterOption {
   label: string;
   value: string | number;
+  disabled?: boolean | undefined;
 }
 
 export interface LightFilterItem {

@@ -1,8 +1,9 @@
 <script lang="ts">
   import { Check, X } from "@lucide/svelte";
+  import { resolveSizeToken, useComponentConfig } from "../../component-config.js";
   import { cn } from "../../../utils.js";
 
-  type ProgressStatus = 'normal' | 'success' | 'warning' | 'danger';
+  type ProgressStatus = 'normal' | 'success' | 'warning' | 'danger' | 'error' | 'exception';
   type ProgressSize = 'mini' | 'small' | 'default' | 'large' | number;
   type StrokeColor = string | { from: string; to: string; direction?: string };
 
@@ -15,7 +16,7 @@
     indeterminate = false,
     active = false,
     status = 'normal',
-    size = 'default',
+    size: sizeProp,
     strokeWidth,
     strokeLinecap = 'round',
     showInfo = false,
@@ -59,11 +60,34 @@
     class?: string;
   } & Record<string, unknown> = $props();
 
+  const config = useComponentConfig();
+  const size = $derived<ProgressSize>(sizeProp ?? resolveSizeToken(undefined, config));
   const resolvedValue = $derived(percent !== undefined ? percent : value);
   const resolvedVariant = $derived(typeProp ?? variant);
   const resolvedShowInfo = $derived(showText ?? showInfo);
+  const normalizedStatus = $derived(status === 'error' || status === 'exception' ? 'danger' : status);
   const rawColor = $derived(strokeColor ?? color);
   const gradientId = $props.id();
+
+  const gradientCoords = $derived.by(() => {
+    const dir = typeof rawColor === 'object' && rawColor ? (rawColor.direction ?? '90deg').trim().toLowerCase() : '90deg';
+    if (dir === 'to right' || dir === '90deg') return { x1: '0%', y1: '0%', x2: '100%', y2: '0%' };
+    if (dir === 'to left' || dir === '270deg') return { x1: '100%', y1: '0%', x2: '0%', y2: '0%' };
+    if (dir === 'to bottom' || dir === '180deg') return { x1: '0%', y1: '0%', x2: '0%', y2: '100%' };
+    if (dir === 'to top' || dir === '0deg' || dir === '360deg') return { x1: '0%', y1: '100%', x2: '0%', y2: '0%' };
+    const degMatch = /^(-?\d+(?:\.\d+)?)deg$/.exec(dir);
+    if (degMatch) {
+      const rad = (Number(degMatch[1]) * Math.PI) / 180;
+      const dx = Math.sin(rad);
+      const dy = -Math.cos(rad);
+      const x1 = `${Math.round((0.5 - dx / 2) * 100)}%`;
+      const y1 = `${Math.round((0.5 - dy / 2) * 100)}%`;
+      const x2 = `${Math.round((0.5 + dx / 2) * 100)}%`;
+      const y2 = `${Math.round((0.5 + dy / 2) * 100)}%`;
+      return { x1, y1, x2, y2 };
+    }
+    return { x1: '0%', y1: '0%', x2: '100%', y2: '0%' };
+  });
 
   const solidOrGradientBg = $derived.by(() => {
     if (!rawColor) return undefined;
@@ -81,16 +105,16 @@
   const numericCircleSize = $derived.by(() => {
     if (typeof width === 'number') return width;
     if (typeof size === 'number') return size;
-    if (size === 'mini') return 48;
-    if (size === 'small') return 64;
-    if (size === 'large') return 128;
-    return 96;
+    if (size === 'mini') return 16;
+    if (size === 'small') return 48;
+    if (size === 'large') return 80;
+    return 64;
   });
 
   const resolvedStrokeWidth = $derived.by(() => {
     if (strokeWidth !== undefined) return strokeWidth;
     if (resolvedVariant === 'circle' || resolvedVariant === 'dashboard') {
-      if (size === 'mini') return 3;
+      if (size === 'mini' || numericCircleSize <= 24) return 2;
       if (size === 'small') return 4;
       if (size === 'large') return 6;
       return 4;
@@ -130,7 +154,7 @@
 {#if totalSteps > 0 && resolvedVariant === 'line'}
   <div
     class={cn('svadmin-progress-steps-wrapper', resolvedShowInfo && 'svadmin-progress--with-info', className)}
-    data-status={status}
+    data-status={normalizedStatus}
     data-size={typeof size === 'string' ? size : undefined}
     role="progressbar"
     aria-valuenow={resolvedValue}
@@ -153,14 +177,14 @@
     </div>
     {#if resolvedShowInfo}
       <span class="svadmin-progress__info flex items-center justify-end">
-        {#if status === "success"}<Check class="size-3.5 text-success" aria-hidden="true" />{:else if status === "danger"}<X class="size-3.5 text-destructive" aria-hidden="true" />{:else}{info}{/if}
+        {#if normalizedStatus === "success"}<Check class="size-3.5 text-success" aria-hidden="true" />{:else if normalizedStatus === "danger"}<X class="size-3.5 text-destructive" aria-hidden="true" />{:else}{info}{/if}
       </span>
     {/if}
   </div>
 {:else if resolvedVariant === 'circle' || resolvedVariant === 'dashboard'}
   <div
-    class={cn('svadmin-progress svadmin-progress--circle', isDashboard && 'svadmin-progress--dashboard', className)}
-    data-status={status}
+    class={cn('svadmin-progress svadmin-progress--circle', isDashboard && 'svadmin-progress--dashboard', resolvedShowInfo && numericCircleSize <= 24 && 'svadmin-progress--mini-with-info', className)}
+    data-status={normalizedStatus}
     data-size={typeof size === 'string' ? size : undefined}
     data-indeterminate={indeterminate ? 'true' : undefined}
     data-active={active ? 'true' : undefined}
@@ -181,7 +205,7 @@
     >
       {#if rawColor && typeof rawColor === 'object'}
         <defs>
-          <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="0%">
+          <linearGradient id={gradientId} x1={gradientCoords.x1} y1={gradientCoords.y1} x2={gradientCoords.x2} y2={gradientCoords.y2}>
             <stop offset="0%" stop-color={rawColor.from} />
             <stop offset="100%" stop-color={rawColor.to} />
           </linearGradient>
@@ -218,12 +242,12 @@
         style:stroke={strokeColorCss}
       />
     </svg>
-    {#if resolvedShowInfo}<span class="svadmin-progress__info flex items-center justify-center">{#if indeterminate}…{:else if status === "success"}<Check class="size-4 text-success" aria-hidden="true" />{:else if status === "danger"}<X class="size-4 text-destructive" aria-hidden="true" />{:else}{info}{/if}</span>{/if}
+    {#if resolvedShowInfo && numericCircleSize > 24}<span class="svadmin-progress__info flex items-center justify-center">{#if indeterminate}…{:else if normalizedStatus === "success"}<Check class="size-4 text-success" aria-hidden="true" />{:else if normalizedStatus === "danger"}<X class="size-4 text-destructive" aria-hidden="true" />{:else}{info}{/if}</span>{/if}
   </div>
 {:else}
   <div
     class={cn('svadmin-progress', resolvedShowInfo && 'svadmin-progress--with-info', className)}
-    data-status={status}
+    data-status={normalizedStatus}
     data-size={typeof size === 'string' ? size : undefined}
     data-indeterminate={indeterminate ? 'true' : undefined}
     data-active={active ? 'true' : undefined}
@@ -245,29 +269,29 @@
         {#if resolvedBuffer !== undefined}
           <div
             class="svadmin-progress-buffer"
-            style:transform={`translateX(-${100 - resolvedBuffer}%)`}
+            style:--svadmin-progress-buffer-pct={resolvedBuffer}
           ></div>
         {/if}
         <div
           class="svadmin-progress-value"
           style:background={solidOrGradientBg}
           style:border-radius={strokeLinecap === 'butt' || strokeLinecap === 'square' ? '0px' : undefined}
-          style:transform={indeterminate ? undefined : `translateX(-${100 - percentage}%)`}
+          style:--svadmin-progress-pct={indeterminate ? undefined : percentage}
         ></div>
       </div>
-      <span class="svadmin-progress__info flex items-center justify-end">{#if indeterminate}…{:else if status === "success"}<Check class="size-3.5 text-success" aria-hidden="true" />{:else if status === "danger"}<X class="size-3.5 text-destructive" aria-hidden="true" />{:else}{info}{/if}</span>
+      <span class="svadmin-progress__info flex items-center justify-end">{#if indeterminate}…{:else if normalizedStatus === "success"}<Check class="size-3.5 text-success" aria-hidden="true" />{:else if normalizedStatus === "danger"}<X class="size-3.5 text-destructive" aria-hidden="true" />{:else}{info}{/if}</span>
     {:else}
       {#if resolvedBuffer !== undefined}
         <div
           class="svadmin-progress-buffer"
-          style:transform={`translateX(-${100 - resolvedBuffer}%)`}
+          style:--svadmin-progress-buffer-pct={resolvedBuffer}
         ></div>
       {/if}
       <div
         class="svadmin-progress-value"
         style:background={solidOrGradientBg}
         style:border-radius={strokeLinecap === 'butt' || strokeLinecap === 'square' ? '0px' : undefined}
-        style:transform={indeterminate ? undefined : `translateX(-${100 - percentage}%)`}
+        style:--svadmin-progress-pct={indeterminate ? undefined : percentage}
       ></div>
     {/if}
   </div>
@@ -275,6 +299,7 @@
 
 <style>
   .svadmin-progress {
+    --svadmin-progress-dir: -1;
     position: relative;
     width: 100%;
     height: var(--svadmin-progress-height, 4px);
@@ -282,8 +307,15 @@
     border-radius: 999px;
     background: var(--svadmin-fill-3, var(--border));
   }
+  :global([dir='rtl']) .svadmin-progress {
+    --svadmin-progress-dir: 1;
+  }
   .svadmin-progress-steps-wrapper {
     width: 100%;
+  }
+  .svadmin-progress--with-info .svadmin-progress-steps {
+    flex: 1;
+    min-width: 0;
   }
   .svadmin-progress-steps {
     display: flex;
@@ -312,6 +344,7 @@
     height: 100%;
     border-radius: inherit;
     background: color-mix(in oklab, var(--success) 38%, transparent);
+    transform: translateX(calc(var(--svadmin-progress-dir, -1) * (100% - var(--svadmin-progress-buffer-pct, 0) * 1%)));
     transition: transform 0.4s var(--svadmin-easing-standard, cubic-bezier(0.34, 0.69, 0.1, 1));
   }
   .svadmin-progress-value {
@@ -320,6 +353,7 @@
     height: 100%;
     border-radius: inherit;
     background: var(--primary);
+    transform: translateX(calc(var(--svadmin-progress-dir, -1) * (100% - var(--svadmin-progress-pct, 0) * 1%)));
     transition: transform 0.6s var(--svadmin-easing-standard, cubic-bezier(0.34, 0.69, 0.1, 1));
   }
   .svadmin-progress[data-active='true'] .svadmin-progress-value::after {

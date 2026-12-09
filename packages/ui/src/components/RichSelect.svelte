@@ -1,9 +1,9 @@
 <script lang="ts">
   import { untrack, type Snippet } from 'svelte';
-  import { Check, ChevronDown, Loader2, Plus, Search, X } from '@lucide/svelte';
+  import { Check, ChevronDown, Loader2, Plus, X } from '@lucide/svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import * as Popover from './ui/popover/index.js';
-  import { useComponentConfig, type ControlVariant } from './component-config.js';
+  import { useComponentConfig, useRenderEmpty, type ControlVariant } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { cn } from '../utils.js';
   import {
@@ -59,6 +59,7 @@
     status?: RichSelectStatus | undefined;
     placeholder?: string | undefined;
     emptyText?: string | undefined;
+    notFoundContent?: string | undefined;
     ariaLabel?: string | undefined;
     open?: boolean | undefined;
     defaultOpen?: boolean | undefined;
@@ -107,6 +108,7 @@
     status = 'normal',
     placeholder,
     emptyText,
+    notFoundContent,
     ariaLabel,
     open: openProp = $bindable<boolean | undefined>(undefined),
     defaultOpen = false,
@@ -129,8 +131,9 @@
 
   const i18n = useTranslation();
   const config = useComponentConfig();
+  const renderEmpty = useRenderEmpty();
   const formCtx = useOptionalDeclarativeFormContext();
-  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? false);
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
   const selectDefaults = $derived(config.componentDefaults['Select'] ?? {});
   const resolvedSize = $derived.by((): RichSelectSize => {
     const raw = sizeProp ?? formCtx?.size() ?? selectDefaults.size;
@@ -144,6 +147,7 @@
     variantProp ?? (selectDefaults.variant as ControlVariant | undefined) ?? config.variant ?? 'outlined',
   );
   const isMultiple = $derived(multiple || mode === 'multiple' || mode === 'tags');
+  const resolvedEmptyText = $derived(notFoundContent ?? emptyText);
   const effectiveAllowCreate = $derived(allowCreate || mode === 'tags');
   const effectiveShowSearch = $derived(showSearch || mode === 'tags' || effectiveAllowCreate);
 
@@ -466,21 +470,6 @@
   {#if header}
     <div class="border-b border-border px-2 py-1.5 mb-1" data-select-header>{@render header()}</div>
   {/if}
-  {#if effectiveShowSearch}
-    <div class="flex items-center gap-1.5 border-b border-border px-2 pb-1.5 pt-1 mb-1">
-      <Search class="size-3.5 shrink-0 text-muted-foreground" />
-      <input
-        type="search"
-        class="w-full bg-transparent text-xs outline-none placeholder:text-muted-foreground"
-        placeholder={i18n.t('common.search')}
-        aria-controls={listboxId}
-        aria-activedescendant={activeDescendantId}
-        value={query}
-        oninput={(e) => handleTokenQueryInput((e.currentTarget as HTMLInputElement).value)}
-        onkeydown={handleTriggerKeydown}
-      />
-    </div>
-  {/if}
   <div
     bind:this={listboxEl}
     id={listboxId}
@@ -514,7 +503,11 @@
     {#if loading && filteredOptions.length === 0}
       <div class="py-4 text-center text-xs text-muted-foreground">{i18n.t('common.loading')}</div>
     {:else if filteredOptions.length === 0 && !canCreateQuery}
-      <div class="py-4 text-center text-xs text-muted-foreground">{emptyText ?? i18n.t('common.noData')}</div>
+      {#if renderEmpty && emptyText === undefined && notFoundContent === undefined}
+        <div class="py-4 text-center text-xs text-muted-foreground">{@render renderEmpty()}</div>
+      {:else}
+        <div class="py-4 text-center text-xs text-muted-foreground">{resolvedEmptyText ?? i18n.t('common.noData')}</div>
+      {/if}
     {:else if useVirtual}
       <div style={`padding-top:${virtualWindow.topPad}px;padding-bottom:${virtualWindow.bottomPad}px;`}>
         {#each virtualWindow.rows as row, rIdx (row.kind === 'group' ? `grp:${row.label}:${virtualWindow.start + rIdx}` : `${typeof row.opt.value}:${row.opt.value}`)}
@@ -535,7 +528,7 @@
                 'flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-start text-xs transition-colors cursor-pointer',
                 isSelected ? 'bg-accent text-accent-foreground font-medium' : isActive ? 'bg-muted text-foreground' : 'text-foreground hover:bg-muted/60',
                 isActive && 'ring-1 ring-ring/40',
-                opt.disabled && 'cursor-not-allowed opacity-50',
+                opt.disabled && 'cursor-not-allowed text-[var(--svadmin-text-4)]',
               )}
               onmouseenter={() => { activeIndex = row.optionIndex; }}
               onclick={() => selectOption(opt)}
@@ -573,7 +566,7 @@
               'flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-start text-xs transition-colors cursor-pointer',
               isSelected ? 'bg-accent text-accent-foreground font-medium' : isActive ? 'bg-muted text-foreground' : 'text-foreground hover:bg-muted/60',
               isActive && 'ring-1 ring-ring/40',
-              entry.opt.disabled && 'cursor-not-allowed opacity-50',
+              entry.opt.disabled && 'cursor-not-allowed text-[var(--svadmin-text-4)]',
             )}
             onmouseenter={() => { activeIndex = entry.index; }}
             onclick={() => selectOption(entry.opt)}
@@ -624,8 +617,11 @@
           data-variant={resolvedVariant}
           data-status={status}
           class={cn(
-            'svadmin-rich-select__trigger flex min-h-8 w-full items-center justify-between gap-1.5 rounded-sm border border-input bg-background px-2.5 py-1 text-sm text-foreground transition-colors cursor-pointer',
-            disabled && 'cursor-not-allowed opacity-60',
+            'svadmin-rich-select__trigger flex min-h-8 w-full items-center justify-between gap-1.5 rounded-[2px] border border-input bg-card px-2.5 py-1 text-sm text-foreground transition-colors cursor-pointer',
+            resolvedVariant === 'filled' && 'border-transparent bg-[var(--svadmin-fill-2)]',
+            resolvedVariant === 'borderless' && 'border-transparent bg-transparent',
+            resolvedVariant === 'underlined' && 'rounded-none border-0 border-b border-input bg-transparent px-0',
+            disabled && 'cursor-not-allowed opacity-100 bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] border-border',
             status === 'error' && 'border-destructive',
             status === 'warning' && 'border-warning',
           )}
@@ -658,16 +654,16 @@
               {/each}
               {#if effectiveMaxTagCount !== undefined && selectedArray.length > effectiveMaxTagCount}
                 {@const omitted = selectedArray.slice(effectiveMaxTagCount).map((v) => ({ value: v, label: optionLabelMap.get(v) ?? String(v) }))}
-                <span class="inline-flex items-center rounded-xs border border-border bg-background px-1.5 py-0.5 text-xs text-muted-foreground" data-select-omitted-tag>
+                <span class="inline-flex items-center rounded-xs border border-border bg-card px-1.5 py-0.5 text-xs text-muted-foreground" data-select-omitted-tag>
                   {maxTagPlaceholder ? maxTagPlaceholder(omitted) : `+${omitted.length}`}
                 </span>
               {/if}
               {#if effectiveShowSearch}
                 <input
                   bind:this={inlineSearchEl}
-                  type="text"
+                  type="search"
                   data-select-inline-search
-                  class="min-w-12 flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground"
+                  class="min-w-12 flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
                   aria-label={i18n.t('common.search')}
                   value={query}
                   {disabled}
@@ -686,10 +682,10 @@
               {/if}
               <input
                 bind:this={inlineSearchEl}
-                type="text"
+                type="search"
                 data-select-inline-search
                 class={cn(
-                  'bg-transparent text-sm outline-none placeholder:text-muted-foreground',
+                  'bg-transparent text-sm outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden',
                   singleSelectedLabel && !open && !query ? 'w-1 min-w-1 shrink' : 'w-full min-w-0 flex-1',
                 )}
                 aria-label={i18n.t('common.search')}
@@ -705,7 +701,7 @@
               />
             {:else if !isMultiple && selectedArray[0] !== undefined}
               {@const firstVal = selectedArray[0]}
-              <span class="truncate text-foreground">{optionLabelMap.get(firstVal) ?? String(firstVal)}</span>
+              <span class={cn('truncate', disabled ? 'text-[var(--svadmin-text-4)]' : 'text-foreground')}>{optionLabelMap.get(firstVal) ?? String(firstVal)}</span>
             {:else}
               <span class="truncate text-muted-foreground">{placeholder ?? i18n.t('field.selectPlaceholder')}</span>
             {/if}

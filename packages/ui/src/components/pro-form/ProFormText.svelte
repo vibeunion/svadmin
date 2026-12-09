@@ -1,13 +1,15 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { Input } from '../ui/input/index.js';
   import type { FormRule } from '../form-context.svelte.js';
   import type { ProFormColProps } from '../auto-form-pro-utils.js';
   import ProFormFieldShell from './ProFormFieldShell.svelte';
-  import { useOptionalProFormContext, type ProFormFieldWidth, type ProFormValueHook } from './pro-form-context.svelte.js';
+  import { allocateFieldSetSlotName, normalizeProFormFieldName, readProFormValue, writeProFormValue, useOptionalProFormContext, type ProFormFieldName, type ProFormFieldWidth, type ProFormValueHook } from './pro-form-context.svelte.js';
 
   interface Props {
-    name?: string | undefined;
+    name?: ProFormFieldName | undefined;
     label?: string | undefined;
+    ariaLabel?: string | undefined;
     tooltip?: string | undefined;
     placeholder?: string | undefined;
     value?: string | undefined;
@@ -18,6 +20,7 @@
     hidden?: boolean | undefined;
     width?: ProFormFieldWidth | undefined;
     colProps?: ProFormColProps | undefined;
+    colSize?: number | undefined;
     allowClear?: boolean | undefined;
     maxLength?: number | undefined;
     showWordLimit?: boolean | undefined;
@@ -29,6 +32,7 @@
   let {
     name,
     label,
+    ariaLabel,
     tooltip,
     placeholder = '',
     value = $bindable(''),
@@ -39,6 +43,7 @@
     hidden,
     width,
     colProps,
+    colSize,
     allowClear = false,
     maxLength,
     showWordLimit = false,
@@ -48,22 +53,26 @@
   }: Props = $props();
 
   const ctx = useOptionalProFormContext();
-  const currentValue = $derived(String((name && ctx ? ctx.getValue(name) : value) ?? ''));
+  const allocatedSlot = untrack(() => (name === undefined ? allocateFieldSetSlotName(undefined) : undefined));
+  const activeName = $derived(name ?? allocatedSlot);
+  const htmlName = $derived(normalizeProFormFieldName(activeName));
+  const currentValue = $derived(String((activeName && ctx ? readProFormValue(ctx, activeName) : value) ?? ''));
 
   function updateValue(next: string): void {
     value = next;
-    if (name && ctx) ctx.setValue(name, next);
+    if (activeName && ctx) writeProFormValue(ctx, activeName, next);
     onchange?.(next);
   }
 </script>
 
-<ProFormFieldShell {name} {label} {tooltip} {required} {rules} {readonly} {disabled} {hidden} {width} {colProps} {convertValue} {transform} value={currentValue}>
+<ProFormFieldShell name={activeName} {label} {tooltip} {required} {rules} {readonly} {disabled} {hidden} {width} {colProps} {colSize} {convertValue} {transform} value={currentValue}>
   {#snippet children({ controlId, disabled: fieldDisabled, invalid })}
     <Input
       id={controlId}
-      {name}
+      name={htmlName}
       value={currentValue}
       {placeholder}
+      aria-label={ariaLabel}
       disabled={fieldDisabled}
       {allowClear}
       {maxLength}

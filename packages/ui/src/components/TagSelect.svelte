@@ -48,6 +48,28 @@
   const resolvedCollapseText = $derived(collapseText ?? (isZh ? '收起' : 'Collapse'));
 
   let expanded = $state(untrack(() => defaultExpanded));
+  let listEl = $state<HTMLDivElement | null>(null);
+  let hasOverflow = $state(false);
+
+  function measureOverflow(): void {
+    if (!listEl || expanded) return;
+    hasOverflow = listEl.scrollHeight > listEl.clientHeight + 2;
+  }
+
+  $effect(() => {
+    void options.length;
+    void expandable;
+    const el = listEl;
+    if (!el || !expandable) {
+      hasOverflow = false;
+      return;
+    }
+    measureOverflow();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => measureOverflow());
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
 
   const enabledValues = $derived(options.filter((opt) => !opt.disabled).map((opt) => opt.value));
   const allSelected = $derived(
@@ -86,9 +108,10 @@
     <span class="shrink-0 py-1 text-xs font-medium text-muted-foreground">{label}:</span>
   {/if}
   <div
+    bind:this={listEl}
     class={cn(
-      'flex flex-1 flex-wrap items-center gap-1.5 min-w-0',
-      expandable && !expanded && 'max-h-8 overflow-hidden',
+      'flex flex-1 flex-wrap items-center gap-1.5 min-w-0 leading-[1.75rem]',
+      expandable && !expanded && 'max-h-[2rem] overflow-hidden',
     )}
     data-svadmin-tag-select-list
   >
@@ -132,7 +155,7 @@
       </button>
     {/each}
   </div>
-  {#if expandable}
+  {#if expandable && (hasOverflow || expanded)}
     <button
       type="button"
       data-svadmin-tag-select-toggle

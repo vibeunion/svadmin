@@ -187,7 +187,7 @@ describe('R4-2A Depth: Floating UI, DataTable, RichSelect, Tree, Form, Modal/She
       },
     });
     const nav = view.container.querySelector('nav') as HTMLElement;
-    expect(nav.getAttribute('data-theme')).toBe('dark');
+    expect(nav.getAttribute('data-menu-theme')).toBe('dark');
     expect(readComp('Menu.svelte')).toContain('--svadmin-menu-dark-bg');
     // autoOpenSelected opens parent group
     expect(view.getByText('Child 1')).toBeTruthy();

@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../utils.js';
 
   export interface StatisticTrendItem {
@@ -9,6 +10,20 @@
     value: string | number;
     /** Trend direction */
     direction: 'up' | 'down';
+  }
+
+  export type StatisticStatus = 'success' | 'processing' | 'default' | 'error' | 'warning';
+
+  export interface StatisticConfig {
+    title?: string | Snippet | undefined;
+    value?: string | number | undefined;
+    prefix?: string | undefined;
+    suffix?: string | undefined;
+    precision?: number | undefined;
+    tip?: string | undefined;
+    tooltip?: string | undefined;
+    status?: StatisticStatus | undefined;
+    icon?: Snippet | undefined;
   }
 
   export interface StatisticCardProps {
@@ -26,6 +41,14 @@
     suffix?: string;
     /** Decimal precision */
     precision?: number;
+    /** Status indicator dot */
+    status?: StatisticStatus;
+    /** Optional decorative icon slot */
+    icon?: Snippet;
+    /** Optional nested statistic config object (Ant Pro compat) */
+    statistic?: StatisticConfig;
+    /** Optional inline operation slot or text */
+    operation?: Snippet | string;
     /** Loading state */
     loading?: boolean;
     /** Array of trend comparisons (e.g. YoY / MoM) */
@@ -53,10 +76,14 @@
     title,
     tip,
     tooltip,
-    value = 0,
+    value,
     prefix,
     suffix,
     precision,
+    status,
+    icon,
+    statistic,
+    operation,
     loading = false,
     trends = [],
     extra,
@@ -70,12 +97,25 @@
     ...restProps
   }: StatisticCardProps = $props();
 
-  const resolvedTip = $derived(tooltip ?? tip);
+  const i18n = useTranslation();
+  const resolvedTitle = $derived(title ?? statistic?.title);
+  const resolvedTip = $derived(tooltip ?? tip ?? statistic?.tooltip ?? statistic?.tip);
+  const resolvedStatus = $derived(status ?? statistic?.status);
+  const resolvedIcon = $derived(icon ?? statistic?.icon);
+  const resolvedPrefix = $derived(prefix ?? statistic?.prefix);
+  const resolvedSuffix = $derived(suffix ?? statistic?.suffix);
+  const resolvedPrecision = $derived(precision ?? statistic?.precision);
+  const resolvedRawValue = $derived(value !== undefined ? value : (statistic?.value ?? 0));
   const formattedValue = $derived.by(() => {
-    if (typeof value === 'number' && precision !== undefined) {
-      return value.toFixed(precision);
+    if (typeof resolvedRawValue === 'number' && Number.isFinite(resolvedRawValue)) {
+      return new Intl.NumberFormat(
+        i18n.locale || 'en',
+        resolvedPrecision !== undefined
+          ? { minimumFractionDigits: resolvedPrecision, maximumFractionDigits: resolvedPrecision }
+          : undefined,
+      ).format(resolvedRawValue);
     }
-    return String(value);
+    return String(resolvedRawValue);
   });
   const colSpanStyle = $derived(
     typeof colSpan === 'number'
@@ -98,13 +138,26 @@
   {...restProps}
 >
   <!-- Card Header -->
-  {#if title || extra}
+  {#if resolvedTitle || resolvedStatus || extra}
     <div class="flex items-center justify-between pb-2 border-b border-border/60">
       <div class="flex items-center gap-1.5 min-w-0">
-        {#if typeof title === 'function'}
-          {@render title()}
-        {:else if title}
-          <span class="font-medium text-xs text-muted-foreground truncate">{title}</span>
+        {#if resolvedStatus}
+          <span
+            data-statistic-status={resolvedStatus}
+            class={cn(
+              'h-2 w-2 shrink-0 rounded-full',
+              resolvedStatus === 'success' && 'bg-success',
+              resolvedStatus === 'processing' && 'bg-primary animate-pulse',
+              resolvedStatus === 'warning' && 'bg-warning',
+              resolvedStatus === 'error' && 'bg-destructive',
+              resolvedStatus === 'default' && 'bg-muted-foreground',
+            )}
+          ></span>
+        {/if}
+        {#if typeof resolvedTitle === 'function'}
+          {@render resolvedTitle()}
+        {:else if resolvedTitle}
+          <span class="font-medium text-xs text-muted-foreground truncate">{resolvedTitle}</span>
         {/if}
         {#if resolvedTip}
           <span
@@ -130,18 +183,24 @@
     </div>
   {:else}
   <div class={cn('my-2.5 flex gap-3', chartPlacement === 'left' ? 'flex-row-reverse items-center justify-between' : chartPlacement === 'right' ? 'flex-row items-center justify-between' : 'flex-col')}>
-    <div class="min-w-0 flex-1">
-      <div class="flex items-baseline gap-1">
-        {#if prefix}
-          <span class="text-sm font-medium text-muted-foreground">{prefix}</span>
-        {/if}
-        <span class={cn('font-bold tracking-tight text-foreground font-mono leading-none', size === 'small' ? 'text-xl' : 'text-2xl sm:text-3xl')}>
-          {formattedValue}
-        </span>
-        {#if suffix}
-          <span class="text-xs text-muted-foreground font-normal ms-0.5">{suffix}</span>
-        {/if}
-      </div>
+    <div class="flex items-center gap-3 min-w-0 flex-1">
+      {#if resolvedIcon}
+        <div class="shrink-0 flex items-center justify-center text-muted-foreground" data-statistic-icon>
+          {@render resolvedIcon()}
+        </div>
+      {/if}
+      <div class="min-w-0 flex-1">
+        <div class="flex items-baseline gap-1">
+          {#if resolvedPrefix}
+            <span class="text-sm font-medium text-muted-foreground">{resolvedPrefix}</span>
+          {/if}
+          <span class={cn('font-bold tracking-tight text-foreground font-mono leading-none', size === 'small' ? 'text-xl' : 'text-2xl sm:text-3xl')}>
+            {formattedValue}
+          </span>
+          {#if resolvedSuffix}
+            <span class="text-xs text-muted-foreground font-normal ms-0.5">{resolvedSuffix}</span>
+          {/if}
+        </div>
 
       <!-- Trend Indicators (YoY / MoM) -->
       {#if trends.length > 0}
@@ -172,6 +231,7 @@
           {/each}
         </div>
       {/if}
+      </div>
     </div>
     {#if chart}
       <div class={cn(chartPlacement === 'bottom' ? 'w-full' : 'shrink-0')}>
@@ -179,6 +239,16 @@
       </div>
     {/if}
   </div>
+  {/if}
+
+  {#if operation}
+    <div class="mt-2 flex items-center text-xs text-muted-foreground" data-statistic-operation>
+      {#if typeof operation === 'function'}
+        {@render operation()}
+      {:else}
+        <span>{operation}</span>
+      {/if}
+    </div>
   {/if}
 
   <!-- Body Content -->

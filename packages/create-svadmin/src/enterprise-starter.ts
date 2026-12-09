@@ -5,15 +5,148 @@ export interface EnterpriseStarterFile {
 
 /**
  * Generates a runnable multi-page enterprise starter module (`EnterpriseStarterPage.svelte`,
+ * `src/lib/enterprise-fixtures.ts` with deterministic mock `DataProvider` fixtures + `defineCommand`,
  * dedicated route wrappers under `src/pages/enterprise/`, and `src/lib/enterprise-routes.ts`)
- * wired with `@svadmin/ui/pro` templates, `@svadmin/charts` array datasets, and interactive routes.
+ * wired with `@svadmin/core` `DataProvider` hooks (`useList` / `useCustom`), `@svadmin/ui/pro`,
+ * and `@svadmin/charts` array datasets.
  */
 export function buildEnterpriseStarterFiles(projectName: string): EnterpriseStarterFile[] {
   const safeJsName = projectName.replace(/'/g, "\\'");
   const safeAttrName = projectName.replace(/"/g, '\\"');
 
+  const fixturesModule = `import { Type } from 'typebox';
+import { defineCommand, type DataProvider } from '@svadmin/core';
+
+export interface TelemetryPoint {
+  label: string;
+  value: number;
+}
+
+export interface InitiativeRecord {
+  id: string;
+  name: string;
+  owner: string;
+  status: 'Active' | 'Review';
+}
+
+export interface EnterpriseTelemetryPayload {
+  series: TelemetryPoint[];
+  regions: TelemetryPoint[];
+}
+
+export const enterpriseTelemetryCommand = defineCommand('enterprise.telemetry', {
+  url: '/starter/telemetry',
+  method: 'get',
+  input: Type.Object({
+    timeframe: Type.Union([Type.Literal('24h'), Type.Literal('7d')]),
+  }),
+  output: Type.Object({
+    series: Type.Array(Type.Object({ label: Type.String(), value: Type.Number() })),
+    regions: Type.Array(Type.Object({ label: Type.String(), value: Type.Number() })),
+  }),
+});
+
+const TELEMETRY_BY_TIMEFRAME: Record<'24h' | '7d', TelemetryPoint[]> = {
+  '24h': [
+    { label: '09:00', value: 1180 },
+    { label: '10:00', value: 1340 },
+    { label: '11:00', value: 1420 },
+    { label: '12:00', value: 1390 },
+  ],
+  '7d': [
+    { label: 'Mon', value: 980 },
+    { label: 'Wed', value: 1290 },
+    { label: 'Fri', value: 1510 },
+    { label: 'Sun', value: 1440 },
+  ],
+};
+
+const REGION_THROUGHPUT_FIXTURE: TelemetryPoint[] = [
+  { label: 'US-East', value: 480 },
+  { label: 'EU-West', value: 360 },
+  { label: 'AP-SG', value: 290 },
+  { label: 'CN-East', value: 410 },
+];
+
+const INITIATIVE_FIXTURES: InitiativeRecord[] = [
+  { id: '1', name: 'Zero-Trust SSO Migration', owner: 'Platform', status: 'Active' },
+  { id: '2', name: 'Quota Billing Sync', owner: 'FinOps', status: 'Review' },
+  { id: '3', name: 'Audit Log Retention Policy', owner: 'Security', status: 'Active' },
+];
+
+export function resolveEnterpriseTelemetryFixture(
+  timeframe: '24h' | '7d',
+): EnterpriseTelemetryPayload {
+  return {
+    series: TELEMETRY_BY_TIMEFRAME[timeframe].map((point) => ({ ...point })),
+    regions: REGION_THROUGHPUT_FIXTURE.map((point) => ({ ...point })),
+  };
+}
+
+export function resolveEnterpriseInitiativeFixtures(): InitiativeRecord[] {
+  return INITIATIVE_FIXTURES.map((row) => ({ ...row }));
+}
+
+export function createEnterpriseMockDataProvider(): DataProvider {
+  const store: Array<Record<string, unknown>> = INITIATIVE_FIXTURES.map((item, index) => ({
+    id: index + 1,
+    userId: index + 1,
+    title: item.name,
+    body: \`\${item.owner} · \${item.status}\`,
+    owner: item.owner,
+    status: item.status,
+  }));
+
+  return {
+    getApiUrl: () => '/api',
+    async getList({ pagination }) {
+      const current = pagination?.current ?? 1;
+      const pageSize = pagination?.pageSize ?? 20;
+      const start = (current - 1) * pageSize;
+      return {
+        data: store.slice(start, start + pageSize),
+        total: store.length,
+      };
+    },
+    async getOne({ id }) {
+      const found = store.find((entry) => String(entry['id']) === String(id));
+      return { data: found ?? store[0] ?? {} };
+    },
+    async create({ variables }) {
+      const created = { id: store.length + 1, ...variables };
+      store.push(created);
+      return { data: created };
+    },
+    async update({ id, variables }) {
+      const idx = store.findIndex((entry) => String(entry['id']) === String(id));
+      if (idx >= 0) {
+        store[idx] = { ...store[idx], ...variables };
+        return { data: store[idx] as Record<string, unknown> };
+      }
+      return { data: { id, ...variables } };
+    },
+    async deleteOne({ id }) {
+      const idx = store.findIndex((entry) => String(entry['id']) === String(id));
+      if (idx >= 0) {
+        const [removed] = store.splice(idx, 1);
+        return { data: removed as Record<string, unknown> };
+      }
+      return { data: { id } };
+    },
+    async custom({ url, query }) {
+      if (url === '/starter/telemetry') {
+        const tf = query?.['timeframe'] === '7d' ? '7d' : '24h';
+        return { data: resolveEnterpriseTelemetryFixture(tf) };
+      }
+      return { data: {} };
+    },
+  };
+}
+`;
+
   const starterPage = `<script lang="ts">
   import { AreaChart, BarChart, GaugeChart } from '@svadmin/charts';
+  import { useCustom, useList } from '@svadmin/core';
   import {
     BasicDetailTemplate,
     ChartContainer,
@@ -21,14 +154,20 @@ export function buildEnterpriseStarterFiles(projectName: string): EnterpriseStar
     MonitorTemplate,
     ProCard,
     ProDescriptions,
-    Progress,
     ResultTemplate,
     SearchTableTemplate,
     StepFormTemplate,
     UserSettingsTemplate,
     WorkplaceTemplate,
   } from '@svadmin/ui/pro';
-  import { Button, Input } from '@svadmin/ui/primitives';
+  import { Button, Input, Progress } from '@svadmin/ui/primitives';
+  import { posts } from '../resource-contracts';
+  import {
+    enterpriseTelemetryCommand,
+    resolveEnterpriseInitiativeFixtures,
+    resolveEnterpriseTelemetryFixture,
+    type InitiativeRecord,
+  } from '../lib/enterprise-fixtures';
 
   interface Props {
     route: string;
@@ -46,36 +185,48 @@ export function buildEnterpriseStarterFiles(projectName: string): EnterpriseStar
   let timeframe = $state<'24h' | '7d'>('24h');
   let selectedRecordId = $state<string | null>(null);
 
-  const telemetry24h = [
-    { label: '09:00', value: 1180 },
-    { label: '10:00', value: 1340 },
-    { label: '11:00', value: 1420 },
-    { label: '12:00', value: 1390 },
-  ];
-  const telemetry7d = [
-    { label: 'Mon', value: 980 },
-    { label: 'Wed', value: 1290 },
-    { label: 'Fri', value: 1510 },
-    { label: 'Sun', value: 1440 },
-  ];
-  const regionThroughput = [
-    { label: 'US-East', value: 480 },
-    { label: 'EU-West', value: 360 },
-    { label: 'AP-SG', value: 290 },
-    { label: 'CN-East', value: 410 },
-  ];
+  // Query live resource records and telemetry via @svadmin/core DataProvider hooks.
+  const initiativesQuery = useList({
+    resource: posts,
+    pagination: { current: 1, pageSize: 6 },
+    queryOptions: { retry: false },
+  });
 
-  const telemetrySeries = $derived(timeframe === '24h' ? telemetry24h : telemetry7d);
+  const telemetryQuery = useCustom({
+    command: enterpriseTelemetryCommand,
+    get input() {
+      return { timeframe };
+    },
+    queryOptions: { staleTime: 30_000 },
+  });
 
-  const ledgerRows = [
-    { id: '1', name: 'Zero-Trust SSO Migration', owner: 'Platform', status: 'Active' },
-    { id: '2', name: 'Quota Billing Sync', owner: 'FinOps', status: 'Review' },
-    { id: '3', name: 'Audit Log Retention Policy', owner: 'Security', status: 'Active' },
-  ];
+  const fallbackTelemetry = $derived(resolveEnterpriseTelemetryFixture(timeframe));
+  const telemetrySeries = $derived(
+    telemetryQuery.query.data?.data.series ?? fallbackTelemetry.series,
+  );
+  const regionThroughput = $derived(
+    telemetryQuery.query.data?.data.regions ?? fallbackTelemetry.regions,
+  );
+
+  const ledgerRows = $derived.by<InitiativeRecord[]>(() => {
+    const providerRows = initiativesQuery.data?.data ?? [];
+    if (providerRows.length === 0) {
+      return resolveEnterpriseInitiativeFixtures();
+    }
+    return providerRows.map((row, idx) => ({
+      id: String(row.id ?? idx + 1),
+      name: String(row.title ?? \`Initiative #\${idx + 1}\`),
+      owner: \`Team #\${String(row.userId ?? 1)}\`,
+      status: Number(row.id ?? idx + 1) % 2 === 0 ? 'Review' : 'Active',
+    }));
+  });
 
   const filteredRows = $derived(
     ledgerRows.filter((r) => {
-      const matchesQuery = !searchFilter || r.name.toLowerCase().includes(searchFilter.toLowerCase()) || r.owner.toLowerCase().includes(searchFilter.toLowerCase());
+      const matchesQuery =
+        !searchFilter ||
+        r.name.toLowerCase().includes(searchFilter.toLowerCase()) ||
+        r.owner.toLowerCase().includes(searchFilter.toLowerCase());
       const matchesStatus = statusFilter === 'all' || r.status === statusFilter;
       return matchesQuery && matchesStatus;
     }),
@@ -324,6 +475,7 @@ export const enterpriseCustomRoutes: AdminPageRoute[] = [
 `;
 
   return [
+    { path: 'src/lib/enterprise-fixtures.ts', content: fixturesModule },
     { path: 'src/pages/EnterpriseStarterPage.svelte', content: starterPage },
     { path: 'src/pages/enterprise/WorkplacePage.svelte', content: makeRoutePageWrapper('/starter/workplace') },
     { path: 'src/pages/enterprise/MonitorPage.svelte', content: makeRoutePageWrapper('/starter/monitor') },

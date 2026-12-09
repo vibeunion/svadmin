@@ -46,7 +46,8 @@
 	import { getContext } from "svelte";
 	import * as Tooltip from "../tooltip/index.js";
 	import { Loader2 } from "@lucide/svelte";
-	import { useComponentConfig } from "../../ConfigProvider.svelte";
+	import { useComponentConfig } from "../../component-config.js";
+	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
 
 	interface ButtonGroupContext {
 		readonly size?: ButtonSizeValue | "mini" | "small" | "large";
@@ -116,16 +117,17 @@
 	}: ButtonProps = $props();
 
 	const emphasisVariant = $derived(emphasis ? EMPHASIS_TYPE_MAP[emphasis] : undefined);
-	const htmlType = $derived(emphasis ? "button" : (typeProp as "button" | "submit" | "reset"));
+	const htmlType = $derived((typeProp ?? "button") as "button" | "submit" | "reset");
 
 	const config = useComponentConfig();
+	const formCtx = useOptionalDeclarativeFormContext();
 	const groupContext = getContext<ButtonGroupContext | undefined>("svadmin-button-group");
 	const buttonDefaults = $derived(config.componentDefaults['Button'] ?? {});
 	const groupVariant = $derived(readButtonVariant(groupContext?.variant));
 	const baseVariant = $derived(variantProp ?? emphasisVariant ?? groupVariant ?? readButtonVariant(buttonDefaults['variant']) ?? "default");
 	const status = $derived<ButtonStatus>(statusProp ?? groupContext?.status ?? "normal");
 	const shape = $derived<ButtonShape | undefined>(shapeProp ?? groupContext?.shape);
-	const disabled = $derived(disabledProp ?? groupContext?.disabled);
+	const disabled = $derived(disabledProp ?? groupContext?.disabled ?? formCtx?.disabled() ?? config.componentDisabled);
 	const variant = $derived(status === "danger" && baseVariant === "default" ? "destructive" : baseVariant);
 	const size = $derived(
 		readButtonSize(sizeProp)

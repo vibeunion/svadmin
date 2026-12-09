@@ -1,12 +1,13 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { Switch } from '../ui/switch/index.js';
   import type { FormRule } from '../form-context.svelte.js';
   import type { ProFormColProps } from '../auto-form-pro-utils.js';
   import ProFormFieldShell from './ProFormFieldShell.svelte';
-  import { useOptionalProFormContext, type ProFormFieldWidth } from './pro-form-context.svelte.js';
+  import { allocateFieldSetSlotName, readProFormValue, writeProFormValue, useOptionalProFormContext, type ProFormFieldName, type ProFormFieldWidth } from './pro-form-context.svelte.js';
 
   interface Props {
-    name?: string | undefined;
+    name?: ProFormFieldName | undefined;
     label?: string | undefined;
     tooltip?: string | undefined;
     checked?: boolean | undefined;
@@ -40,16 +41,18 @@
   }: Props = $props();
 
   const ctx = useOptionalProFormContext();
-  const currentChecked = $derived(Boolean(name && ctx ? ctx.getValue(name) : checked));
+  const allocatedSlot = untrack(() => (name === undefined ? allocateFieldSetSlotName(undefined) : undefined));
+  const activeName = $derived(name ?? allocatedSlot);
+  const currentChecked = $derived(Boolean(activeName && ctx ? readProFormValue(ctx, activeName) : checked));
 
   function updateValue(next: boolean): void {
     checked = next;
-    if (name && ctx) ctx.setValue(name, next);
+    if (activeName && ctx) writeProFormValue(ctx, activeName, next);
     onchange?.(next);
   }
 </script>
 
-<ProFormFieldShell {name} {label} {tooltip} {required} {rules} {readonly} {disabled} {hidden} {width} {colProps} value={currentChecked}>
+<ProFormFieldShell name={activeName} {label} {tooltip} {required} {rules} {readonly} {disabled} {hidden} {width} {colProps} value={currentChecked}>
   {#snippet children({ controlId, disabled: fieldDisabled })}
     <Switch
       id={controlId}

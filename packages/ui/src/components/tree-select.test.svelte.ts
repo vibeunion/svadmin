@@ -937,7 +937,7 @@ describe('TreeSelect component', () => {
     const trigger = view.container.querySelector('button');
     if (trigger) await fireEvent.click(trigger);
 
-    const expand = document.querySelector<HTMLButtonElement>('[data-tree-value="lazy"] button');
+    const expand = document.querySelector<HTMLButtonElement>('[data-tree-row-value="lazy"] button');
     expect(expand).not.toBeNull();
     if (expand) await fireEvent.click(expand);
 
@@ -1787,7 +1787,7 @@ describe('TreeSelect component', () => {
       loadChildren,
     });
     await fireEvent.click(requireValue(view.container.querySelector('button')));
-    const expand = document.querySelector<HTMLButtonElement>('[data-tree-value="lazy-error"] button');
+    const expand = document.querySelector<HTMLButtonElement>('[data-tree-row-value="lazy-error"] button');
     if (!expand) throw new Error('Expected expand control');
     await fireEvent.click(expand);
     await act(async () => {

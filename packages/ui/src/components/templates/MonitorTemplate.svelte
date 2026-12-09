@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
   import TemplatePageShell from './TemplatePageShell.svelte';
   import MetricBlock, { type MetricTrendTone } from '../content/MetricBlock.svelte';
   import AuditTimeline, { type TimelineItem } from '../content/AuditTimeline.svelte';
@@ -46,6 +47,8 @@
     width = 'wide',
   }: Props = $props();
 
+  const i18n = useTranslation();
+  const isZh = $derived(i18n.locale.toLowerCase().startsWith('zh'));
   const hasMetrics = $derived(Boolean(metrics || kpis?.length));
   const hasAlerts = $derived(Boolean(alerts || alertItems?.length));
   const hasActivity = $derived(Boolean(activity || activityItems?.length));
@@ -123,12 +126,12 @@
   {...(hasContext ? { secondary: context } : {})}
   {pageId}
   {width}
-  primaryLabel="Live monitor"
-  secondaryLabel="Recent activity"
+  primaryLabel={isZh ? '实时监控' : 'Live monitor'}
+  secondaryLabel={isZh ? '近期动态' : 'Recent activity'}
 />
 
 {#snippet fallback()}
-  <p class="svadmin-monitor-template__empty">No live monitor content.</p>
+  <p class="svadmin-monitor-template__empty">{isZh ? '暂无实时监控内容。' : 'No live monitor content.'}</p>
 {/snippet}
 
 <style>

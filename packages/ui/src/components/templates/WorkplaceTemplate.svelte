@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
   import TemplatePageShell from './TemplatePageShell.svelte';
   import MetricBlock, { type MetricTrendTone } from '../content/MetricBlock.svelte';
   import ProjectCard, { type ProjectSummary } from '../content/ProjectCard.svelte';
@@ -61,6 +62,8 @@
     width = 'default',
   }: Props = $props();
 
+  const i18n = useTranslation();
+  const isZh = $derived(i18n.locale.toLowerCase().startsWith('zh'));
   const hasMetrics = $derived(Boolean(metrics || kpis?.length));
   const hasShortcuts = $derived(Boolean(shortcuts || shortcutItems?.length));
   const hasAnnouncements = $derived(Boolean(announcements || announcementItems?.length));
@@ -107,7 +110,7 @@
       {@render shortcuts()}
     {:else if shortcutItems?.length}
       <div class="space-y-2">
-        <h3 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Shortcuts</h3>
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{isZh ? '快捷入口' : 'Shortcuts'}</h3>
         <div class="flex flex-wrap gap-2">
           {#each shortcutItems as shortcut (shortcut.label)}
             {#if shortcut.href}
@@ -123,7 +126,7 @@
       {@render announcements()}
     {:else if announcementItems?.length}
       <div class="space-y-2">
-        <h3 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Announcements</h3>
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{isZh ? '公告通知' : 'Announcements'}</h3>
         <ul class="space-y-2">
           {#each announcementItems as notice, idx (notice.id ?? `${notice.title}-${idx}`)}
             <li class="flex items-center justify-between gap-2 text-sm">
@@ -149,8 +152,8 @@
   {...(footer ? { footer } : {})}
   {pageId}
   {width}
-  primaryLabel="Work area"
-  secondaryLabel="Context"
+  primaryLabel={isZh ? '工作区' : 'Work area'}
+  secondaryLabel={isZh ? '上下文' : 'Context'}
 />
 
 <style>

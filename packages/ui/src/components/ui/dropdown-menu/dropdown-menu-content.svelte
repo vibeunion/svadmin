@@ -2,7 +2,8 @@
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import type { HTMLAttributes } from "svelte/elements";
 	import { getContext } from "svelte";
-	import { resolvePopupContainer, useComponentConfig } from "../../ConfigProvider.svelte";
+	import PopupPortal from "../popup-portal.svelte";
+	import { hasComponentConfig, isRtlDirection, useComponentConfig } from "../../component-config.js";
 
 	type Props = WithElementRef<HTMLAttributes<HTMLDivElement>> & {
 		align?: "start" | "center" | "end";
@@ -26,6 +27,7 @@
 	);
 
 	const config = useComponentConfig();
+	const configProvided = hasComponentConfig();
 	const getOpen = getContext<() => boolean>("svadmin-dropdown-open");
 	const setOpen = getContext<((next: boolean) => void) | undefined>("svadmin-dropdown-set-open");
 	const getRoot = getContext<(() => HTMLElement | null) | undefined>("svadmin-dropdown-root");
@@ -61,7 +63,10 @@
 		} else if (e.key === "End") {
 			e.preventDefault();
 			items[items.length - 1]?.focus();
-		} else if (e.key === "ArrowRight" && active?.dataset["slot"] === "dropdown-menu-sub-trigger") {
+		} else if (
+			e.key === (isRtlDirection(container, config.direction) ? "ArrowLeft" : "ArrowRight") &&
+			active?.dataset["slot"] === "dropdown-menu-sub-trigger"
+		) {
 			e.preventDefault();
 			active.click();
 			const subWrap = active.closest('[data-slot="dropdown-menu-sub"]');
@@ -99,10 +104,11 @@
 		const width = node.offsetWidth;
 		const height = node.offsetHeight;
 		const maxLeft = Math.max(gutter, window.innerWidth - width - gutter);
-		let left = align === "end"
-			? rect.right - width
-			: align === "center"
-				? rect.left + (rect.width - width) / 2
+		const rtl = isRtlDirection(trigger, config.direction);
+		let left = align === "center"
+			? rect.left + (rect.width - width) / 2
+			: (align === "end") !== rtl
+				? rect.right - width
 				: rect.left;
 		left = Math.min(Math.max(left, gutter), maxLeft);
 		const spaceBelow = window.innerHeight - rect.bottom;
@@ -117,7 +123,9 @@
 		node.style.bottom = "auto";
 		node.style.transform = "none";
 		node.style.margin = "0";
-		node.style.zIndex = "50";
+		node.style.zIndex = configProvided
+			? String((Number.isFinite(config.zIndex) ? config.zIndex : 1000) + 50)
+			: "var(--svadmin-z-index-popup, 1050)";
 		if (resolvedMaxHeight) {
 			node.style.maxHeight = resolvedMaxHeight;
 			node.style.overflowY = "auto";
@@ -135,8 +143,6 @@
 				},
 			};
 		}
-		const target = resolvePopupContainer(config.getPopupContainer, node) ?? document.body;
-		target.appendChild(node);
 		const update = () => place(node);
 		update();
 		const frame = requestAnimationFrame(update);
@@ -149,27 +155,40 @@
 				window.removeEventListener("scroll", onMove, true);
 				window.removeEventListener("resize", onMove);
 				if (contentBridge?.node === node) contentBridge.node = null;
-				node.remove();
 			},
 		};
 	}
+
+	const triggerNode = $derived(
+		getRoot?.()?.querySelector<HTMLElement>('[data-slot="dropdown-menu-trigger"]') ?? getRoot?.() ?? null,
+	);
 </script>
 
+{#snippet menuContent()}
+	<div
+		bind:this={ref}
+		use:positionLayer={portal}
+		role="menu"
+		tabindex="-1"
+		data-slot="dropdown-menu-content"
+		class={cn("svadmin-dropdown-content", `svadmin-dropdown-align-${align}`, className)}
+		style:max-height={resolvedMaxHeight}
+		style:overflow-y={resolvedMaxHeight ? "auto" : undefined}
+		{...restProps}
+		onkeydown={handleMenuKeydown}
+		onmouseenter={handleMouseEnter}
+		onmouseleave={handleMouseLeave}
+	>
+		{@render children?.()}
+	</div>
+{/snippet}
+
 {#if isOpen}
-<div
-	bind:this={ref}
-	use:positionLayer={portal}
-	role="menu"
-	tabindex="-1"
-	data-slot="dropdown-menu-content"
-	class={cn("svadmin-dropdown-content", `svadmin-dropdown-align-${align}`, className)}
-	style:max-height={resolvedMaxHeight}
-	style:overflow-y={resolvedMaxHeight ? "auto" : undefined}
-	{...restProps}
-	onkeydown={handleMenuKeydown}
-	onmouseenter={handleMouseEnter}
-	onmouseleave={handleMouseLeave}
->
-	{@render children?.()}
-</div>
+	{#if portal}
+		<PopupPortal anchor={triggerNode}>
+			{@render menuContent()}
+		</PopupPortal>
+	{:else}
+		{@render menuContent()}
+	{/if}
 {/if}

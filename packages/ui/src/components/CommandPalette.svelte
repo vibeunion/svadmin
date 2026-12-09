@@ -1,10 +1,17 @@
 <script lang="ts">
-  import { captureAdminContext, getResources, toggleTheme, useNavigation, type MenuItem } from '@svadmin/core';
+  import { captureAdminContext, getResources, toggleTheme, useAccess, useNavigation, type Action, type MenuItem } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
   import { Command } from './ui/command/index.js';
   import * as Dialog from './ui/dialog/index.js';
   import { Search, LayoutDashboard, Plus, Sun, FileText, Sparkles, Clock, Trash2, Compass } from '@lucide/svelte';
   import CanAccess from './CanAccess.svelte';
+  import {
+    evaluateSyncAccess,
+    extractMenuSyncAccess,
+    resolveCustomRouteAccess,
+    type CustomRouteAccessConfig,
+    type SyncAccessRequirement,
+  } from './custom-route-access.js';
 
   const i18n = useTranslation();
 
@@ -21,6 +28,7 @@
   export interface CommandPaletteRouteItem {
     path: string;
     title?: string;
+    access?: CustomRouteAccessConfig | string | readonly string[] | false;
   }
 
   interface RecentSearchEntry {
@@ -46,6 +54,7 @@
 
   let { open = $bindable(false), onAskAI, items = [], onSelectItem, menu = [], pageRoutes = [] }: Props = $props();
   const adminContext = captureAdminContext();
+  const syncAccess = useAccess();
   const navigation = useNavigation();
   let searchValue = $state('');
 
@@ -82,11 +91,13 @@
     }
   }
 
-  interface FlatMenuNavEntry {
+  interface FlatMenuNavEntry extends SyncAccessRequirement {
     id: string;
     title: string;
     href: string;
     breadcrumb: string;
+    resource?: string;
+    action?: string;
   }
 
   const resources = $derived(getResources());
@@ -101,13 +112,22 @@
       for (const node of nodes) {
         if (node.meta?.hidden) continue;
         const label = node.label ?? translateOrFallback(`menu.${node.name}`, node.name);
-        if (node.href && !seen.has(node.href) && !gatedResourcePaths?.has(node.href)) {
+        const nodeSyncAccess = extractMenuSyncAccess(node);
+        const nodeResource = typeof node.meta?.resource === 'string' && node.meta.resource.trim().length > 0
+          ? node.meta.resource
+          : undefined;
+        const nodeAction = node.meta?.action ?? 'list';
+        // 若菜单项显式声明了 meta.access / meta.resource，即使路径不等于 /<resource>，也必须保留权限元信息用于受控渲染。
+        const skipDuplicateResource = gatedResourcePaths?.has(node.href ?? '') && !nodeSyncAccess && !nodeResource;
+        if (node.href && !seen.has(node.href) && !skipDuplicateResource) {
           seen.add(node.href);
           entries.push({
             id: `menu-${node.name}-${node.href}`,
             title: label,
             href: node.href,
             breadcrumb: parents.join(' / '),
+            ...(nodeResource ? { resource: nodeResource, action: nodeAction } : {}),
+            ...(nodeSyncAccess ?? {}),
           });
         }
         if (node.children?.length) {
@@ -119,11 +139,16 @@
     for (const route of pageRoutes) {
       if (!route.path || route.path.includes(':') || seen.has(route.path)) continue;
       seen.add(route.path);
+      const routeAccess = resolveCustomRouteAccess(route, route.path, menu);
       entries.push({
         id: `route-${route.path}`,
         title: route.title ?? route.path,
         href: route.path,
         breadcrumb: '',
+        ...(routeAccess?.resource ? { resource: routeAccess.resource, action: routeAccess.action ?? 'list' } : {}),
+        ...(routeAccess?.access !== undefined ? { access: routeAccess.access } : {}),
+        ...(routeAccess?.accessAll?.length ? { accessAll: routeAccess.accessAll } : {}),
+        ...(routeAccess?.accessAny?.length ? { accessAny: routeAccess.accessAny } : {}),
       });
     }
     return entries;
@@ -257,27 +282,50 @@
             {i18n.t('common.home')}
           </Command.Item>
           {#each flatMenuEntries as entry (entry.id)}
-            <Command.Item
-              value={`${entry.title} ${entry.href} ${entry.breadcrumb}`}
-              onSelect={() => act(() => {
-                if (/^https?:\/\//i.test(entry.href)) {
-                  if (typeof window !== 'undefined') window.open(entry.href, '_blank', 'noopener,noreferrer');
-                } else {
-                  void adminContext.navigate(entry.href);
-                }
-              }, { id: entry.id, title: entry.title, path: entry.href })}
-              class={itemClass}
-            >
-              <Compass class="h-4 w-4 text-muted-foreground" />
-              <span class="truncate">{entry.title}</span>
-              {#if entry.breadcrumb}
-                <span class="ms-auto truncate text-xs text-muted-foreground">{entry.breadcrumb}</span>
+            {#if evaluateSyncAccess(syncAccess, entry)}
+              {#snippet flatNavCommandItem()}
+                <Command.Item
+                  value={`${entry.title} ${entry.href} ${entry.breadcrumb}`}
+                  onSelect={() => act(() => {
+                    if (/^https?:\/\//i.test(entry.href)) {
+                      if (typeof window !== 'undefined') window.open(entry.href, '_blank', 'noopener,noreferrer');
+                    } else {
+                      void adminContext.navigate(entry.href);
+                    }
+                  }, { id: entry.id, title: entry.title, path: entry.href })}
+                  class={itemClass}
+                >
+                  <Compass class="h-4 w-4 text-muted-foreground" />
+                  <span class="truncate">{entry.title}</span>
+                  {#if entry.breadcrumb}
+                    <span class="ms-auto truncate text-xs text-muted-foreground">{entry.breadcrumb}</span>
+                  {/if}
+                </Command.Item>
+              {/snippet}
+              {#if adminContext.accessControlProvider && entry.resource}
+                <CanAccess resource={entry.resource} action={(entry.action ?? 'list') as Action}>
+                  {@render flatNavCommandItem()}
+                </CanAccess>
+              {:else}
+                {@render flatNavCommandItem()}
               {/if}
-            </Command.Item>
+            {/if}
           {/each}
           {#each resources as r, _i (_i)}
-            {#if adminContext.accessControlProvider}
-              <CanAccess resource={r.name} action="list">
+            {@const resSync = r as typeof r & SyncAccessRequirement}
+            {#if evaluateSyncAccess(syncAccess, resSync)}
+              {#if adminContext.accessControlProvider}
+                <CanAccess resource={r.name} action="list">
+                  <Command.Item
+                    value={`${r.name} ${r.label}`}
+                    onSelect={() => act(() => navigation.list(r.name), { id: `res-${r.name}`, title: r.label, path: `/${r.name}` })}
+                    class={itemClass}
+                  >
+                    <FileText class="h-4 w-4 text-muted-foreground" />
+                    {r.label}
+                  </Command.Item>
+                </CanAccess>
+              {:else}
                 <Command.Item
                   value={`${r.name} ${r.label}`}
                   onSelect={() => act(() => navigation.list(r.name), { id: `res-${r.name}`, title: r.label, path: `/${r.name}` })}
@@ -286,16 +334,7 @@
                   <FileText class="h-4 w-4 text-muted-foreground" />
                   {r.label}
                 </Command.Item>
-              </CanAccess>
-            {:else}
-              <Command.Item
-                value={`${r.name} ${r.label}`}
-                onSelect={() => act(() => navigation.list(r.name), { id: `res-${r.name}`, title: r.label, path: `/${r.name}` })}
-                class={itemClass}
-              >
-                <FileText class="h-4 w-4 text-muted-foreground" />
-                {r.label}
-              </Command.Item>
+              {/if}
             {/if}
           {/each}
         </Command.Group>

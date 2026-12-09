@@ -10,6 +10,15 @@ export interface ToastItem {
   closable?: boolean;
   onUndo?: () => void;
   onTimeout?: () => void;
+  onClose?: () => void;
+}
+
+export interface ToastCallOptions {
+  content: string;
+  key?: string | undefined;
+  duration?: number | undefined;
+  closable?: boolean | undefined;
+  onClose?: (() => void) | undefined;
 }
 
 export interface ToastGlobalConfig {
@@ -27,10 +36,45 @@ export function configureToast(config: ToastGlobalConfig): void {
 
 let nextId=0;
 const undoableTimers=new Map<number,ReturnType<typeof setTimeout>>();
+const closeTimers=new Map<number,ReturnType<typeof setTimeout>>();
+const activeToastsByKeyOrId=new Map<string|number,ToastItem>();
+
+function clearCloseTimer(id: number): void {
+  const timer=closeTimers.get(id);
+  if(timer) {
+    clearTimeout(timer);
+    closeTimers.delete(id);
+  }
+}
+
+function trackToast(item: ToastItem): void {
+  activeToastsByKeyOrId.set(item.id,item);
+  if(item.key!==undefined) activeToastsByKeyOrId.set(item.key,item);
+}
+
+function untrackToast(item: ToastItem): void {
+  activeToastsByKeyOrId.delete(item.id);
+  if(item.key!==undefined) activeToastsByKeyOrId.delete(item.key);
+}
+
+function scheduleOnClose(item: ToastItem): void {
+  clearCloseTimer(item.id);
+  if(item.onClose&&item.duration!==undefined&&item.duration>0) {
+    const timer=setTimeout(() => {
+      closeTimers.delete(item.id);
+      untrackToast(item);
+      item.onClose?.();
+    },item.duration);
+    closeTimers.set(item.id,timer);
+  }
+}
 
 let queue=$state<ToastItem[]>([]);
 export function getToastQueue() { return queue; }
-export function consumeToastQueue() { queue=[]; }
+export function consumeToastQueue() {
+  for(const item of queue) trackToast(item);
+  queue=[];
+}
 
 let dismissQueue=$state<Array<{ key: string|number|null }>>([]);
 export function getToastDismissQueue() { return dismissQueue; }
@@ -47,7 +91,7 @@ export function addToast(
   type: ToastType,
   message: string,
   duration=type==='loading'? 0:(toastGlobalConfig.duration ?? 3000),
-  options?: { key?: string,closable?: boolean,onUndo?: () => void,onTimeout?: () => void }
+  options?: { key?: string,closable?: boolean,onUndo?: () => void,onTimeout?: () => void,onClose?: () => void }
 ): string|number {
   if(options?.key) {
     const queuedIdx=queue.findIndex(q => q.key===options.key);
@@ -55,7 +99,10 @@ export function addToast(
       const existing=queue[queuedIdx];
       // 同队列中首个消息去重保留；仅当由 loading 状态升级为终态时原地替换。
       if(existing&&existing.type==='loading'&&type!=='loading') {
-        queue[queuedIdx]={ ...existing,type,message,duration };
+        const updated: ToastItem={ ...existing,type,message,duration,...definedOptions({ closable: options.closable, onClose: options.onClose }) };
+        queue[queuedIdx]=updated;
+        trackToast(updated);
+        scheduleOnClose(updated);
       }
       return options.key;
     }
@@ -67,11 +114,21 @@ export function addToast(
   }
   if(type!=='undoable') {
     const id=nextId++;
-    queue.push({ id,type,message,duration,...definedOptions({ key: options?.key, closable: options?.closable }) });
+    const item: ToastItem={
+      id,
+      type,
+      message,
+      duration,
+      ...definedOptions({ key: options?.key, closable: options?.closable, onClose: options?.onClose }),
+    };
+    queue.push(item);
+    trackToast(item);
+    scheduleOnClose(item);
     return options?.key??id;
   }
   const id=nextId++;
-  toasts=[...toasts,{ id,type,message,duration,...options }];
+  const undoItem: ToastItem={ id,type,message,duration,...options };
+  toasts=[...toasts,undoItem];
   const timer=setTimeout(() => {
     undoableTimers.delete(id);
     options?.onTimeout?.();
@@ -83,9 +140,24 @@ export function addToast(
 
 export function dismissToast(key?: string|number): void {
   if(key===undefined) {
+    const tracked=new Set(activeToastsByKeyOrId.values());
     resetToast();
+    for(const item of tracked) item.onClose?.();
     dismissQueue=[{ key: null }];
     return;
+  }
+  const activeMatch=activeToastsByKeyOrId.get(key);
+  const matched=[
+    ...queue.filter(q => q.key===key||q.id===key),
+    ...(activeMatch ? [activeMatch] : []),
+  ];
+  const seen=new Set<number>();
+  for(const item of matched) {
+    if(seen.has(item.id)) continue;
+    seen.add(item.id);
+    clearCloseTimer(item.id);
+    untrackToast(item);
+    item.onClose?.();
   }
   queue=queue.filter(q => q.key!==key&&q.id!==key);
   toasts=toasts.filter(t => t.key!==key&&t.id!==key);
@@ -98,33 +170,68 @@ export function removeToast(id: number): void {
     clearTimeout(timer);
     undoableTimers.delete(id);
   }
+  clearCloseTimer(id);
   toasts=toasts.filter(t => t.id!==id);
 }
 
 export function updateToast(
   keyOrId: string|number,
-  patch: Partial<{ type: ToastType; message: string; duration: number; closable: boolean }>,
+  patch: Partial<{ type: ToastType; message: string; content: string; duration: number; closable: boolean; onClose: () => void }>,
 ): void {
-  const nextType = patch.type ?? 'normal';
+  const resolvedMessage = patch.message ?? patch.content;
+  const normalizedPatch: Partial<ToastItem> = {
+    ...(patch.type !== undefined ? { type: patch.type } : {}),
+    ...(resolvedMessage !== undefined ? { message: resolvedMessage } : {}),
+    ...(patch.duration !== undefined ? { duration: patch.duration } : {}),
+    ...(patch.closable !== undefined ? { closable: patch.closable } : {}),
+    ...(patch.onClose !== undefined ? { onClose: patch.onClose } : {}),
+  };
   const target = queue.find(q => q.key === keyOrId || q.id === keyOrId);
   if (target) {
-    queue = queue.map(q => (q.key === keyOrId || q.id === keyOrId ? { ...q, ...patch } : q));
+    const updated: ToastItem = { ...target, ...normalizedPatch };
+    queue = queue.map(q => (q.key === keyOrId || q.id === keyOrId ? updated : q));
+    trackToast(updated);
+    scheduleOnClose(updated);
     return;
   }
-  const id = nextId++;
-  queue.push({
+  const active = activeToastsByKeyOrId.get(keyOrId);
+  if (active) {
+    const nextType = normalizedPatch.type ?? active.type;
+    const nextDuration = normalizedPatch.duration ?? (nextType === 'loading' ? 0 : (active.duration ?? toastGlobalConfig.duration ?? 3000));
+    const updated: ToastItem = {
+      ...active,
+      ...normalizedPatch,
+      id: active.id,
+      type: nextType,
+      duration: nextDuration,
+    };
+    queue.push(updated);
+    trackToast(updated);
+    scheduleOnClose(updated);
+    return;
+  }
+  const nextType = normalizedPatch.type ?? 'normal';
+  const id = typeof keyOrId === 'number' ? keyOrId : nextId++;
+  const created: ToastItem = {
     id,
     type: nextType,
-    message: patch.message ?? '',
-    duration: patch.duration ?? (nextType === 'loading' ? 0 : (toastGlobalConfig.duration ?? 3000)),
+    message: normalizedPatch.message ?? '',
+    duration: normalizedPatch.duration ?? (nextType === 'loading' ? 0 : (toastGlobalConfig.duration ?? 3000)),
     ...(typeof keyOrId === 'string' ? { key: keyOrId } : {}),
-    ...(patch.closable !== undefined ? { closable: patch.closable } : {}),
-  });
+    ...(normalizedPatch.closable !== undefined ? { closable: normalizedPatch.closable } : {}),
+    ...(normalizedPatch.onClose !== undefined ? { onClose: normalizedPatch.onClose } : {}),
+  };
+  queue.push(created);
+  trackToast(created);
+  scheduleOnClose(created);
 }
 
 export function resetToast(): void {
   for(const timer of undoableTimers.values()) clearTimeout(timer);
   undoableTimers.clear();
+  for(const timer of closeTimers.values()) clearTimeout(timer);
+  closeTimers.clear();
+  activeToastsByKeyOrId.clear();
   queue=[];
   dismissQueue=[];
   promiseQueue=[];
@@ -132,19 +239,49 @@ export function resetToast(): void {
   toastGlobalConfig={};
 }
 
+type ToastMethodInput = string | ToastCallOptions;
+type ToastMethodExtra = { key?: string; closable?: boolean; onClose?: () => void };
+
+function invokeTypedToast(
+  type: ToastType,
+  msgOrOpts: ToastMethodInput,
+  duration?: number,
+  opts?: ToastMethodExtra,
+  defaultDuration?: number,
+): string | number {
+  if (typeof msgOrOpts === 'object' && msgOrOpts !== null) {
+    return addToast(
+      type,
+      msgOrOpts.content,
+      msgOrOpts.duration ?? defaultDuration,
+      definedOptions({
+        key: msgOrOpts.key,
+        closable: msgOrOpts.closable,
+        onClose: msgOrOpts.onClose,
+      }),
+    );
+  }
+  return addToast(type, msgOrOpts, duration ?? defaultDuration, opts);
+}
+
+export function useMessage() {
+  return toast;
+}
+
 export const toast={
   config: configureToast,
-  success: (msg: string,duration?: number,opts?: { key?: string; closable?: boolean }) => addToast('success',msg,duration,opts),
-  error: (msg: string,duration?: number,opts?: { key?: string; closable?: boolean }) => addToast('error',msg,duration??5000,opts),
-  info: (msg: string,duration?: number,opts?: { key?: string; closable?: boolean }) => addToast('info',msg,duration,opts),
-  normal: (msg: string,duration?: number,opts?: { key?: string; closable?: boolean }) => addToast('normal',msg,duration,opts),
-  warning: (msg: string,duration?: number,opts?: { key?: string; closable?: boolean }) => addToast('warning',msg,duration??4000,opts),
-  loading: (msg: string,duration?: number,opts?: { key?: string; closable?: boolean }) => addToast('loading',msg,duration??0,opts),
-  open: (opts: { key?: string; type?: ToastType; message: string; duration?: number; closable?: boolean }) =>
-    addToast(opts.type??'normal',opts.message,opts.duration,definedOptions({ key: opts.key, closable: opts.closable })),
+  useMessage,
+  success: (msg: ToastMethodInput,duration?: number,opts?: ToastMethodExtra) => invokeTypedToast('success',msg,duration,opts),
+  error: (msg: ToastMethodInput,duration?: number,opts?: ToastMethodExtra) => invokeTypedToast('error',msg,duration,opts,5000),
+  info: (msg: ToastMethodInput,duration?: number,opts?: ToastMethodExtra) => invokeTypedToast('info',msg,duration,opts),
+  normal: (msg: ToastMethodInput,duration?: number,opts?: ToastMethodExtra) => invokeTypedToast('normal',msg,duration,opts),
+  warning: (msg: ToastMethodInput,duration?: number,opts?: ToastMethodExtra) => invokeTypedToast('warning',msg,duration,opts,4000),
+  loading: (msg: ToastMethodInput,duration?: number,opts?: ToastMethodExtra) => invokeTypedToast('loading',msg,duration,opts,0),
+  open: (opts: { key?: string; type?: ToastType; message?: string; content?: string; duration?: number; closable?: boolean; onClose?: () => void }) =>
+    addToast(opts.type??'normal',opts.message??opts.content??'',opts.duration,definedOptions({ key: opts.key, closable: opts.closable, onClose: opts.onClose })),
   update: updateToast,
   dismiss: (key?: string|number) => dismissToast(key),
-  destroy: () => dismissToast(),
+  destroy: (key?: string|number) => dismissToast(key),
   undoable: (msg: string,duration: number,onUndo: () => void,onTimeout: () => void) =>
     addToast('undoable',msg,duration,{ onUndo,onTimeout }),
   promise: <T>(promise: Promise<T>,opts: { loading: string; success: string; error: string }) => {

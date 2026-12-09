@@ -100,15 +100,19 @@ describe('ScrollArea', () => {
     Object.defineProperty(viewport, 'scrollHeight', { value: 500, configurable: true });
     Object.defineProperty(viewport, 'clientWidth', { value: 100, configurable: true });
     Object.defineProperty(viewport, 'scrollWidth', { value: 400, configurable: true });
-    viewport.scrollTo = vi.fn((opts: ScrollToOptions | number, y?: number) => {
-      if (typeof opts === 'number') {
-        viewport.scrollLeft = opts;
-        if (y !== undefined) viewport.scrollTop = y;
-      } else {
-        if (opts.left !== undefined) viewport.scrollLeft = opts.left;
-        if (opts.top !== undefined) viewport.scrollTop = opts.top;
-      }
-    }) as typeof viewport.scrollTo;
+    Object.defineProperty(viewport, 'scrollTo', {
+      configurable: true,
+      writable: true,
+      value: vi.fn((opts: ScrollToOptions | number, y?: number) => {
+        if (typeof opts === 'number') {
+          viewport.scrollLeft = opts;
+          if (y !== undefined) viewport.scrollTop = y;
+        } else {
+          if (opts.left !== undefined) viewport.scrollLeft = opts.left;
+          if (opts.top !== undefined) viewport.scrollTop = opts.top;
+        }
+      }),
+    });
 
     await fireEvent.scroll(viewport);
     expect(onscroll).toHaveBeenCalled();
@@ -415,10 +419,10 @@ describe('Declarative children & Skeleton primitives', () => {
     expect(container.querySelector('[data-testid="standalone-timeline-list"] .svadmin-timeline__item')).toBeTruthy();
 
     // Anchor declarative + nested children
-    const detailsBtn = getByRole('button', { name: 'Details' });
-    await fireEvent.click(detailsBtn);
+    const detailsLink = getByRole('link', { name: 'Details' });
+    await fireEvent.click(detailsLink);
     expect(onAnchorSelect).toHaveBeenCalledWith('details');
-    expect(detailsBtn.classList.contains('is-active')).toBe(true);
+    expect(detailsLink.classList.contains('is-active')).toBe(true);
   });
 
   it('renders SkeletonImage and SkeletonNode with matching animation attributes and data-slots', () => {

@@ -1,14 +1,17 @@
 <script lang="ts">
   import PieChart from './PieChart.svelte';
+  import type { ChartConfig } from './chart-config.js';
+  import type { ChartDir } from './chart-core-helpers.js';
 
   interface Slice {
     label: string;
     value: number;
-    color: string;
+    color?: string;
   }
 
   interface Props {
     data: Slice[];
+    config?: ChartConfig | undefined;
     size?: number;
     /** Hole ratio; 0 renders a full pie. */
     donut?: number;
@@ -19,13 +22,16 @@
     loading?: boolean;
     error?: string | boolean | Error | null;
     emptyText?: string;
+    onretry?: (() => void) | undefined;
     locale?: string;
+    dir?: ChartDir | undefined;
     onSelect?: (slice: Slice, index: number) => void;
     class?: string;
   }
 
   let {
     data,
+    config,
     size = 200,
     donut = 0.65,
     showTooltip = true,
@@ -35,7 +41,9 @@
     loading = false,
     error = null,
     emptyText,
+    onretry,
     locale,
+    dir,
     onSelect,
     class: className = '',
   }: Props = $props();
@@ -43,6 +51,7 @@
 
 <PieChart
   {data}
+  {config}
   {size}
   {donut}
   {showTooltip}
@@ -52,7 +61,9 @@
   {loading}
   {error}
   {emptyText}
+  {onretry}
   {locale}
+  {dir}
   {onSelect}
   componentName="DonutChart"
   class={className}

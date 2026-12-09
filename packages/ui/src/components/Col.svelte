@@ -63,6 +63,7 @@
   }: Props = $props();
 
   const safeSpan = (value: number): number => Math.max(0, Math.min(24, value));
+  const safeOffset = (value: number): number => Math.max(0, Math.min(24, value));
   const safeDisplay = (value: number): string => (safeSpan(value) === 0 ? 'none' : 'block');
   const safeStart = (value: number | undefined): string => value === undefined || value <= 0 ? 'auto' : `${Math.min(24, value + 1)}`;
   const extractSpan = (bp: ColBreakpointProp | undefined, fallback: number): number =>
@@ -124,21 +125,27 @@
     `--svadmin-col-span:${Math.max(1, safeSpan(xsVal))}`,
     `--svadmin-col-display:${safeDisplay(xsVal)}`,
     `--svadmin-col-start:${safeStart(xsOff)}`,
+    `--svadmin-col-offset:${safeOffset(xsOff)}`,
     `--svadmin-col-sm:${Math.max(1, safeSpan(smVal))}`,
     `--svadmin-col-sm-display:${safeDisplay(smVal)}`,
     `--svadmin-col-sm-start:${safeStart(smOff)}`,
+    `--svadmin-col-sm-offset:${safeOffset(smOff)}`,
     `--svadmin-col-md:${Math.max(1, safeSpan(mdVal))}`,
     `--svadmin-col-md-display:${safeDisplay(mdVal)}`,
     `--svadmin-col-md-start:${safeStart(mdOff)}`,
+    `--svadmin-col-md-offset:${safeOffset(mdOff)}`,
     `--svadmin-col-lg:${Math.max(1, safeSpan(lgVal))}`,
     `--svadmin-col-lg-display:${safeDisplay(lgVal)}`,
     `--svadmin-col-lg-start:${safeStart(lgOff)}`,
+    `--svadmin-col-lg-offset:${safeOffset(lgOff)}`,
     `--svadmin-col-xl:${Math.max(1, safeSpan(xlVal))}`,
     `--svadmin-col-xl-display:${safeDisplay(xlVal)}`,
     `--svadmin-col-xl-start:${safeStart(xlOff)}`,
+    `--svadmin-col-xl-offset:${safeOffset(xlOff)}`,
     `--svadmin-col-xxl:${Math.max(1, safeSpan(xxlVal))}`,
     `--svadmin-col-xxl-display:${safeDisplay(xxlVal)}`,
     `--svadmin-col-xxl-start:${safeStart(xxlOff)}`,
+    `--svadmin-col-xxl-offset:${safeOffset(xxlOff)}`,
   ].filter(Boolean).join(';'));
 </script>
 
@@ -147,6 +154,7 @@
   {style}
   style:order={hasExplicitOrder ? resolvedOrder : null}
   style:flex={flexStyle ?? null}
+  style:max-width={flexStyle ? 'none' : null}
   style:position={resolvedPush || resolvedPull ? 'relative' : null}
   style:inset-inline-start={resolvedPush || resolvedPull ? `${pushPullPct}%` : null}
 >
@@ -155,38 +163,52 @@
 
 <style>
   .svadmin-col {
+    box-sizing: border-box;
     min-width: 0;
     display: var(--svadmin-col-display, block);
-    grid-column: var(--svadmin-col-start, auto) / span var(--svadmin-col-span, 24);
+    flex: 0 0 calc(var(--svadmin-col-span, 24) / 24 * 100%);
+    max-width: calc(var(--svadmin-col-span, 24) / 24 * 100%);
+    margin-inline-start: calc(var(--svadmin-col-offset, 0) / 24 * 100%);
+    padding-inline: calc(var(--svadmin-row-col-gap, 0px) / 2);
   }
   @media (min-width: 40rem) {
     .svadmin-col {
       display: var(--svadmin-col-sm-display, var(--svadmin-col-display, block));
-      grid-column: var(--svadmin-col-sm-start, var(--svadmin-col-start, auto)) / span var(--svadmin-col-sm, var(--svadmin-col-span, 24));
+      flex: 0 0 calc(var(--svadmin-col-sm, var(--svadmin-col-span, 24)) / 24 * 100%);
+      max-width: calc(var(--svadmin-col-sm, var(--svadmin-col-span, 24)) / 24 * 100%);
+      margin-inline-start: calc(var(--svadmin-col-sm-offset, var(--svadmin-col-offset, 0)) / 24 * 100%);
     }
   }
   @media (min-width: 48rem) {
     .svadmin-col {
       display: var(--svadmin-col-md-display, var(--svadmin-col-sm-display, var(--svadmin-col-display, block)));
-      grid-column: var(--svadmin-col-md-start, var(--svadmin-col-sm-start, var(--svadmin-col-start, auto))) / span var(--svadmin-col-md, var(--svadmin-col-sm, var(--svadmin-col-span, 24)));
+      flex: 0 0 calc(var(--svadmin-col-md, var(--svadmin-col-sm, var(--svadmin-col-span, 24))) / 24 * 100%);
+      max-width: calc(var(--svadmin-col-md, var(--svadmin-col-sm, var(--svadmin-col-span, 24))) / 24 * 100%);
+      margin-inline-start: calc(var(--svadmin-col-md-offset, var(--svadmin-col-sm-offset, var(--svadmin-col-offset, 0))) / 24 * 100%);
     }
   }
   @media (min-width: 64rem) {
     .svadmin-col {
       display: var(--svadmin-col-lg-display, var(--svadmin-col-md-display, var(--svadmin-col-sm-display, var(--svadmin-col-display, block))));
-      grid-column: var(--svadmin-col-lg-start, var(--svadmin-col-md-start, var(--svadmin-col-sm-start, var(--svadmin-col-start, auto)))) / span var(--svadmin-col-lg, var(--svadmin-col-md, var(--svadmin-col-sm, var(--svadmin-col-span, 24))));
+      flex: 0 0 calc(var(--svadmin-col-lg, var(--svadmin-col-md, var(--svadmin-col-sm, var(--svadmin-col-span, 24)))) / 24 * 100%);
+      max-width: calc(var(--svadmin-col-lg, var(--svadmin-col-md, var(--svadmin-col-sm, var(--svadmin-col-span, 24)))) / 24 * 100%);
+      margin-inline-start: calc(var(--svadmin-col-lg-offset, var(--svadmin-col-md-offset, var(--svadmin-col-sm-offset, var(--svadmin-col-offset, 0)))) / 24 * 100%);
     }
   }
   @media (min-width: 80rem) {
     .svadmin-col {
       display: var(--svadmin-col-xl-display, var(--svadmin-col-lg-display, var(--svadmin-col-md-display, var(--svadmin-col-sm-display, var(--svadmin-col-display, block)))));
-      grid-column: var(--svadmin-col-xl-start, var(--svadmin-col-lg-start, var(--svadmin-col-md-start, var(--svadmin-col-sm-start, var(--svadmin-col-start, auto))))) / span var(--svadmin-col-xl, var(--svadmin-col-lg, var(--svadmin-col-md, var(--svadmin-col-sm, var(--svadmin-col-span, 24)))));
+      flex: 0 0 calc(var(--svadmin-col-xl, var(--svadmin-col-lg, var(--svadmin-col-md, var(--svadmin-col-sm, var(--svadmin-col-span, 24))))) / 24 * 100%);
+      max-width: calc(var(--svadmin-col-xl, var(--svadmin-col-lg, var(--svadmin-col-md, var(--svadmin-col-sm, var(--svadmin-col-span, 24))))) / 24 * 100%);
+      margin-inline-start: calc(var(--svadmin-col-xl-offset, var(--svadmin-col-lg-offset, var(--svadmin-col-md-offset, var(--svadmin-col-sm-offset, var(--svadmin-col-offset, 0))))) / 24 * 100%);
     }
   }
   @media (min-width: 96rem) {
     .svadmin-col {
       display: var(--svadmin-col-xxl-display, var(--svadmin-col-xl-display, block));
-      grid-column: var(--svadmin-col-xxl-start, var(--svadmin-col-xl-start, auto)) / span var(--svadmin-col-xxl, var(--svadmin-col-xl, 24));
+      flex: 0 0 calc(var(--svadmin-col-xxl, var(--svadmin-col-xl, 24)) / 24 * 100%);
+      max-width: calc(var(--svadmin-col-xxl, var(--svadmin-col-xl, 24)) / 24 * 100%);
+      margin-inline-start: calc(var(--svadmin-col-xxl-offset, var(--svadmin-col-xl-offset, 0)) / 24 * 100%);
     }
   }
 </style>

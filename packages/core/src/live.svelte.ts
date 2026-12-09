@@ -27,6 +27,12 @@ export interface LiveProviderReconnectOptions {
   enabled?: boolean;
   retryCount?: number;
   retryInterval?: number;
+  maxRetries?: number;
+  baseDelayMs?: number;
+  maxDelayMs?: number;
+  jitter?: boolean | number;
+  heartbeatIntervalMs?: number;
+  headers?: Record<string, string>;
 }
 
 // ─── useLive — auto-invalidate queries on real-time events ──────

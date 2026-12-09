@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
   import TemplatePageShell from './TemplatePageShell.svelte';
   import MetricBlock, { type MetricTrendTone } from '../content/MetricBlock.svelte';
   import DescriptionList, { type DescriptionItem } from '../content/DescriptionList.svelte';
@@ -37,6 +38,8 @@
     width = 'wide',
   }: Props = $props();
 
+  const i18n = useTranslation();
+  const isZh = $derived(i18n.locale.toLowerCase().startsWith('zh'));
   const hasMetrics = $derived(Boolean(metrics || kpis?.length));
   const hasRecords = $derived(Boolean(records || recordItems?.length));
 </script>
@@ -95,6 +98,6 @@
   {...(footer ? { footer } : {})}
   {pageId}
   {width}
-  primaryLabel="Analysis"
-  secondaryLabel="Supporting records"
+  primaryLabel={isZh ? '分析视图' : 'Analysis'}
+  secondaryLabel={isZh ? '关联记录' : 'Supporting records'}
 />

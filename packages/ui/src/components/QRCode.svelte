@@ -3,7 +3,7 @@
   import { Loader2, RefreshCw, CheckCircle2 } from '@lucide/svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../utils.js';
-  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
+  import { hasComponentConfig, useComponentConfig } from './component-config.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
 
   export type QRCodeStatus = 'normal' | 'active' | 'loading' | 'expired' | 'scanned';
@@ -31,9 +31,9 @@
     margin?: number;
     errorCorrectionLevel?: 'L' | 'M' | 'Q' | 'H';
     errorLevel?: 'L' | 'M' | 'Q' | 'H';
-    /** Module color; defaults to the semantic foreground token. */
+    /** Module color; defaults to the semantic dark ink token. */
     color?: string;
-    /** Background color; defaults to the semantic background token. */
+    /** Background color; defaults to the crisp light white token. */
     background?: string;
     /** Current status of the QR code */
     status?: QRCodeStatus;
@@ -60,8 +60,8 @@
     margin = 4,
     errorCorrectionLevel = 'M',
     errorLevel,
-    color = 'var(--foreground, black)',
-    background = 'var(--background, white)',
+    color = 'var(--svadmin-ink, black)',
+    background = 'var(--color-white, white)',
     status = 'normal',
     statusText,
     onRefresh,
@@ -134,13 +134,32 @@
     if (canvas.height !== scaledSize) canvas.height = scaledSize;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+    const resolveCanvasColor = (node: HTMLCanvasElement, value: string, fallback: string): string => {
+      let current = value.trim();
+      let styles: CSSStyleDeclaration | null = null;
+      for (let depth = 0; depth < 4; depth += 1) {
+        const match = /^var\(\s*(--[^,\s)]+)(?:\s*,\s*([^)]+))?\s*\)$/.exec(current);
+        if (!match) return current || fallback;
+        styles ??= getComputedStyle(node);
+        const tokenName = match[1] as string;
+        const resolved = styles.getPropertyValue(tokenName).trim();
+        if (resolved) {
+          current = resolved;
+          continue;
+        }
+        const defaultVal = match[2]?.trim();
+        if (defaultVal) {
+          current = defaultVal;
+          continue;
+        }
+        return fallback;
+      }
+      return current || fallback;
+    };
+
     const cell = size / matrix.total;
-    const resolvedBg = background.startsWith('var(')
-      ? getComputedStyle(canvas).getPropertyValue('--background').trim() || 'rgb(255, 255, 255)'
-      : background;
-    const resolvedFg = color.startsWith('var(')
-      ? getComputedStyle(canvas).getPropertyValue('--foreground').trim() || 'rgb(0, 0, 0)'
-      : color;
+    const resolvedBg = resolveCanvasColor(canvas, background, 'rgb(255, 255, 255)');
+    const resolvedFg = resolveCanvasColor(canvas, color, 'rgb(0, 0, 0)');
     ctx.fillStyle = resolvedBg;
     ctx.fillRect(0, 0, size, size);
     ctx.fillStyle = resolvedFg;
@@ -210,8 +229,8 @@
         <img
           src={centerIcon}
           alt=""
-          class="absolute rounded-xs bg-background p-0.5 shadow-xs object-contain pointer-events-none"
-          style={`width: ${effectiveIconSize}px; height: ${effectiveIconSize}px;`}
+          class="svadmin-qr-code__icon absolute rounded-xs p-0.5 shadow-xs object-contain pointer-events-none"
+          style={`width: ${effectiveIconSize}px; height: ${effectiveIconSize}px; background: ${background};`}
         />
       {/if}
     </div>

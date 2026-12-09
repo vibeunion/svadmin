@@ -4,6 +4,26 @@ import type {
   OpenApiPaginationEnvelope,
   OpenApiParameterInfo,
 } from '@svadmin/core/inferencer-openapi';
+import {
+  emitOpenApiSchemaType,
+  escapeSingleQuoted,
+  formatPropertyKey,
+  renderSecuritySchemesSection,
+  toPascalCase,
+  toSafeIdentifier,
+  type OpenApiValidatorKind,
+  type SchemaEmitContext,
+} from './openapi-codegen-emit';
+import {
+  extractSecuritySchemesFromSpec,
+  findOperationIoSchemas,
+  getSpecSchemasMap,
+  resolveOpenApiDocumentRefs,
+  type OpenApiJsonSchema,
+  type OpenApiSecuritySchemeConfig,
+} from './openapi-schema-resolver';
+
+export type { OpenApiValidatorKind };
 
 export interface MockSeedField {
   key: string;
@@ -15,11 +35,13 @@ export interface MockSeedResource {
   fields: MockSeedField[];
 }
 
-export type OpenApiValidatorKind = 'typebox' | 'zod';
-
 export interface OpenApiCodegenOptions {
   validator?: OpenApiValidatorKind;
   customOperations?: OpenApiOperationInfo[];
+  spec?: Record<string, unknown>;
+  specBaseDir?: string;
+  externalDocs?: Record<string, Record<string, unknown>>;
+  securitySchemes?: OpenApiSecuritySchemeConfig[];
 }
 
 interface ResourceOpenApiMeta {
@@ -49,6 +71,8 @@ interface CustomOperationEntry {
   methodName: string;
   interfaceName: string;
   operation: OpenApiOperationInfo;
+  requestTsType?: string;
+  responseTsType: string;
 }
 
 export const GENERATED_MARKER_START = '// @svadmin-generated:start';
@@ -56,33 +80,7 @@ export const GENERATED_MARKER_END = '// @svadmin-generated:end';
 
 const IDENTIFIER_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
-function escapeSingleQuoted(value: string): string {
-  return value.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-}
-
-/** Format an object/interface property key, quoting non-identifier OpenAPI field names safely. */
-export function formatPropertyKey(key: string): string {
-  return IDENTIFIER_RE.test(key) ? key : `'${escapeSingleQuoted(key)}'`;
-}
-
-function toSafeIdentifier(raw: string, fallback = 'item'): string {
-  const parts = raw
-    .split(/[^A-Za-z0-9_$]+/)
-    .filter(Boolean);
-  if (parts.length === 0) return fallback;
-  const first = parts[0] ?? fallback;
-  const camel = first.charAt(0).toLowerCase() + first.slice(1) + parts.slice(1).map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join('');
-  return /^[A-Za-z_$]/.test(camel) ? camel : `op${camel.charAt(0).toUpperCase()}${camel.slice(1)}`;
-}
-
-function toPascalCase(name: string): string {
-  const parts = name
-    .split(/[^A-Za-z0-9_$]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1));
-  const joined = parts.join('') || 'Resource';
-  return /^[A-Za-z_$]/.test(joined) ? joined : `Resource${joined}`;
-}
+export { formatPropertyKey };
 
 function fieldTsType(field: FieldDefinition): string {
   if (field.type === 'number' || field.type === 'currency' || field.type === 'percent') return 'number';
@@ -154,13 +152,59 @@ function readOpenApiMeta(res: ResourceDefinition): ResourceOpenApiMeta {
   return raw && typeof raw === 'object' ? (raw as ResourceOpenApiMeta) : {};
 }
 
-function renderDtoInterfaces(res: ResourceDefinition): string {
+function findMatchingSpecSchema(
+  res: ResourceDefinition,
+  specSchemas: Record<string, OpenApiJsonSchema>,
+): OpenApiJsonSchema | undefined {
+  const candidates = [
+    res.label,
+    res.name,
+    res.name.endsWith('s') ? res.name.slice(0, -1) : res.name,
+    toPascalCase(res.name),
+  ];
+  for (const name of candidates) {
+    if (name && specSchemas[name]) return specSchemas[name];
+  }
+  const lowerCandidates = new Set(candidates.map((c) => c.toLowerCase()));
+  for (const [key, val] of Object.entries(specSchemas)) {
+    if (lowerCandidates.has(key.toLowerCase())) return val;
+  }
+  return undefined;
+}
+
+function renderDtoInterfaces(
+  res: ResourceDefinition,
+  schemaCtx: SchemaEmitContext,
+): {
+  dtoBlock: string;
+  fieldExprs: Map<string, { tsType: string; typeboxExpr: string; zodExpr: string }>;
+} {
   const pascal = toPascalCase(res.name);
   const pk = res.primaryKey || 'id';
+  const rawSchema = findMatchingSpecSchema(res, schemaCtx.specSchemas);
+  const schemaProps = rawSchema?.properties ?? {};
+  const fieldExprs = new Map<string, { tsType: string; typeboxExpr: string; zodExpr: string }>();
+
   const lines = res.fields.map((field) => {
     const optional = field.required || field.key === pk ? '' : '?';
+    const propSchema = schemaProps[field.key];
+    if (propSchema) {
+      const emitted = emitOpenApiSchemaType(propSchema, `${pascal}${toPascalCase(field.key)}`, schemaCtx);
+      fieldExprs.set(field.key, emitted);
+      return `  ${formatPropertyKey(field.key)}${optional}: ${emitted.tsType};`;
+    }
     return `  ${formatPropertyKey(field.key)}${optional}: ${fieldTsType(field)};`;
   });
+
+  // Include extra nested/object properties declared in schema even if inferencer omitted them
+  for (const [propKey, propSchema] of Object.entries(schemaProps)) {
+    if (res.fields.some((f) => f.key === propKey)) continue;
+    const reqSet = new Set(rawSchema?.required ?? []);
+    const optional = reqSet.has(propKey) || propKey === pk ? '' : '?';
+    const emitted = emitOpenApiSchemaType(propSchema, `${pascal}${toPascalCase(propKey)}`, schemaCtx);
+    fieldExprs.set(propKey, emitted);
+    lines.push(`  ${formatPropertyKey(propKey)}${optional}: ${emitted.tsType};`);
+  }
 
   const meta = readOpenApiMeta(res);
   const queryParams = meta.parameters?.query ?? [];
@@ -178,42 +222,52 @@ function renderDtoInterfaces(res: ResourceDefinition): string {
     ? `\n\nexport interface ${pascal}ListResponse {\n  ${formatPropertyKey(meta.pagination.listKey)}: ${pascal}Dto[];\n  ${formatPropertyKey(meta.pagination.totalKey ?? 'total')}: number;\n}`
     : '';
 
-  return `export interface ${pascal}Dto {\n${lines.join('\n')}\n}\n\nexport type Create${pascal}Input = Omit<${pascal}Dto, '${escapeSingleQuoted(pk)}'>;\nexport type Update${pascal}Input = Partial<Create${pascal}Input>;${listParamsType}${envelopeType}`;
+  return {
+    dtoBlock: `export interface ${pascal}Dto {\n${lines.join('\n')}\n}\n\nexport type Create${pascal}Input = Omit<${pascal}Dto, '${escapeSingleQuoted(pk)}'>;\nexport type Update${pascal}Input = Partial<Create${pascal}Input>;${listParamsType}${envelopeType}`,
+    fieldExprs,
+  };
 }
 
-function renderValidatorSchemas(res: ResourceDefinition, validator: OpenApiValidatorKind): string {
+function renderValidatorSchemas(
+  res: ResourceDefinition,
+  validator: OpenApiValidatorKind,
+  fieldExprs: ReadonlyMap<string, { tsType: string; typeboxExpr: string; zodExpr: string }>,
+): string {
   const pascal = toPascalCase(res.name);
   const pk = res.primaryKey || 'id';
 
   if (validator === 'zod') {
     const recordProps = res.fields.map((field) => {
-      const expr = zodExprForField(field);
+      const expr = fieldExprs.get(field.key)?.zodExpr ?? zodExprForField(field);
       const isRequired = field.required || field.key === pk;
       return `  ${formatPropertyKey(field.key)}: ${isRequired ? expr : `${expr}.optional()`},`;
     });
     const createProps = res.fields
       .filter((field) => field.key !== pk)
       .map((field) => {
-        const expr = zodExprForField(field);
+        const expr = fieldExprs.get(field.key)?.zodExpr ?? zodExprForField(field);
         return `  ${formatPropertyKey(field.key)}: ${field.required ? expr : `${expr}.optional()`},`;
       });
     return `export const ${pascal}Schema = z.object({\n${recordProps.join('\n')}\n});\nexport const Create${pascal}Schema = z.object({\n${createProps.join('\n')}\n});\nexport const Update${pascal}Schema = Create${pascal}Schema.partial();\nexport type ${pascal}SchemaType = z.infer<typeof ${pascal}Schema>;`;
   }
 
   const recordProps = res.fields.map((field) => {
-    const expr = typeboxExprForField(field);
+    const expr = fieldExprs.get(field.key)?.typeboxExpr ?? typeboxExprForField(field);
     const isRequired = field.required || field.key === pk;
     return `  ${formatPropertyKey(field.key)}: ${isRequired ? expr : `Type.Optional(${expr})`},`;
   });
   const createProps = res.fields
     .filter((field) => field.key !== pk)
     .map((field) => {
-      const expr = typeboxExprForField(field);
+      const expr = fieldExprs.get(field.key)?.typeboxExpr ?? typeboxExprForField(field);
       return `  ${formatPropertyKey(field.key)}: ${field.required ? expr : `Type.Optional(${expr})`},`;
     });
   const updateProps = res.fields
     .filter((field) => field.key !== pk)
-    .map((field) => `  ${formatPropertyKey(field.key)}: Type.Optional(${typeboxExprForField(field)}),`);
+    .map((field) => {
+      const expr = fieldExprs.get(field.key)?.typeboxExpr ?? typeboxExprForField(field);
+      return `  ${formatPropertyKey(field.key)}: Type.Optional(${expr}),`;
+    });
 
   return `export const ${pascal}Schema = Type.Object({\n${recordProps.join('\n')}\n}, { additionalProperties: false });\nexport const Create${pascal}Schema = Type.Object({\n${createProps.join('\n')}\n}, { additionalProperties: false });\nexport const Update${pascal}Schema = Type.Object({\n${updateProps.join('\n')}\n}, { additionalProperties: false });\nexport type ${pascal}SchemaType = Static<typeof ${pascal}Schema>;`;
 }
@@ -312,6 +366,8 @@ function collectCustomOperations(
   resources: ResourceDefinition[],
   resolvedPaths: Map<string, ResolvedResourcePaths>,
   extraOperations: OpenApiOperationInfo[],
+  resolvedSpec: Record<string, unknown> | undefined,
+  schemaCtx: SchemaEmitContext,
 ): CustomOperationEntry[] {
   const crudSignatures = new Set<string>();
   for (const res of resources) {
@@ -353,8 +409,24 @@ function collectCustomOperations(
       suffix++;
     }
     usedNames.add(methodName);
-    const interfaceName = `${toPascalCase(methodName)}Params`;
-    entries.push({ methodName, interfaceName, operation: op });
+    const pascalOp = toPascalCase(methodName);
+    const interfaceName = `${pascalOp}Params`;
+
+    const io = findOperationIoSchemas(resolvedSpec, op.method, op.path);
+    const requestTsType = io.requestSchema
+      ? emitOpenApiSchemaType(io.requestSchema, `${pascalOp}Request`, schemaCtx).tsType
+      : undefined;
+    const responseTsType = io.responseSchema
+      ? emitOpenApiSchemaType(io.responseSchema, `${pascalOp}Response`, schemaCtx).tsType
+      : 'unknown';
+
+    entries.push({
+      methodName,
+      interfaceName,
+      operation: op,
+      ...(requestTsType ? { requestTsType } : {}),
+      responseTsType,
+    });
   }
   return entries;
 }
@@ -362,16 +434,19 @@ function collectCustomOperations(
 function renderCustomOperationInterfacesAndHelpers(entries: CustomOperationEntry[]): {
   interfaces: string;
   methods: string;
+  hooks: string;
 } {
   if (entries.length === 0) {
-    return { interfaces: '', methods: '' };
+    return { interfaces: '', methods: '', hooks: '' };
   }
 
   const interfaceBlocks: string[] = [];
   const methodBlocks: string[] = [];
+  const hookBlocks: string[] = [];
 
   for (const entry of entries) {
-    const { methodName, interfaceName, operation } = entry;
+    const { methodName, interfaceName, operation, requestTsType, responseTsType } = entry;
+    const pascalOp = toPascalCase(methodName);
     const pathParams = operation.parameters.filter((p) => p.in === 'path');
     const queryParams = operation.parameters.filter((p) => p.in === 'query');
     const headerParams = operation.parameters.filter((p) => p.in === 'header');
@@ -393,7 +468,7 @@ function renderCustomOperationInterfacesAndHelpers(entries: CustomOperationEntry
       fields.push(`  headers?: { ${props}; [key: string]: string | undefined };`);
     }
     if (hasBody) {
-      fields.push('  body?: Record<string, unknown> | FormData;');
+      fields.push(`  body?: ${requestTsType ?? 'Record<string, unknown>'} | FormData;`);
     }
 
     interfaceBlocks.push(`export interface ${interfaceName} {\n${fields.join('\n')}\n}`);
@@ -412,18 +487,37 @@ function renderCustomOperationInterfacesAndHelpers(entries: CustomOperationEntry
       ? `client.${lowerMethod === 'post' || lowerMethod === 'put' || lowerMethod === 'patch' ? lowerMethod : 'post'}<TResponse>(\`${urlTemplate}\`, params.body, { params: params.query${headerArg} })`
       : `client.${lowerMethod === 'delete' ? 'delete' : 'get'}<TResponse>(\`${urlTemplate}\`, { params: params.query${headerArg} })`;
 
-    methodBlocks.push(`    ${methodName}: <TResponse = unknown>(${paramSig}) =>\n      ${callExpr},`);
+    methodBlocks.push(`    ${methodName}: <TResponse = ${responseTsType}>(${paramSig}) =>\n      ${callExpr},`);
+
+    const commandMethod = lowerMethod === 'post' || lowerMethod === 'put' || lowerMethod === 'patch' || lowerMethod === 'delete'
+      ? lowerMethod
+      : 'get';
+    const commandName = `${methodName}Command`;
+    const commandHook = commandMethod === 'get'
+      ? `export function use${pascalOp}(params?: Record<string, unknown>) {\n  return useCustom({ command: ${commandName}, ...(params ? { input: params } : {}) });\n}`
+      : `export function use${pascalOp}() {\n  return useCustomMutation({ command: ${commandName} });\n}`;
+
+    hookBlocks.push(`export const ${commandName} = defineCommand('${escapeSingleQuoted(methodName)}', {
+  url: '${escapeSingleQuoted(operation.path)}',
+  method: '${commandMethod}',
+  input: Type.Object({}, { additionalProperties: false }),
+  output: Type.Unknown(),
+});
+
+${commandHook}`);
   }
 
   return {
     interfaces: `${interfaceBlocks.join('\n\n')}\n\n`,
     methods: `\n    operations: {\n${methodBlocks.join('\n')}\n    },`,
+    hooks: `\n\n${hookBlocks.join('\n\n')}`,
   };
 }
 
 function renderDataProviderMapper(
   resources: ResourceDefinition[],
   resolvedPaths: Map<string, ResolvedResourcePaths>,
+  hasSecuritySchemes: boolean,
 ): string {
   const cases = resources.map((res) => {
     const resolved = resolvedPaths.get(res.name);
@@ -454,10 +548,13 @@ function renderDataProviderMapper(
     return `  '${escapeSingleQuoted(res.name)}': { collection: '${escapeSingleQuoted(collectionPath)}', item: (id: string | number) => \`${itemTemplate}\`, updateMethod: '${updateMethod}' as const },`;
   }).join('\n');
 
+  const dpSig = hasSecuritySchemes
+    ? 'export function createOpenApiDataProvider(baseUrl = \'/api\', auth?: ApiClientAuthConfig): DataProvider {\n  const api = createApiClient(baseUrl, auth);'
+    : 'export function createOpenApiDataProvider(baseUrl = \'/api\'): DataProvider {\n  const api = createApiClient(baseUrl);';
+
   return `const RESOURCE_ROUTES = {\n${routeMap}\n} as const;
 
-export function createOpenApiDataProvider(baseUrl = '/api'): DataProvider {
-  const api = createApiClient(baseUrl);
+${dpSig}
   const resolveRoute = (resource: string) => {
     const found = RESOURCE_ROUTES[resource as keyof typeof RESOURCE_ROUTES];
     if (found) return found;
@@ -525,27 +622,67 @@ ${cases}
 }
 
 /**
- * Generate typed DTO interfaces, validation schemas (TypeBox or Zod),
- * `@svadmin/core` `defineResource` contracts and CRUD hooks, custom endpoint helpers,
- * and a `DataProvider` mapper from inferred OpenAPI resources.
+ * Generate typed DTO interfaces, named enums, discriminated unions, validation schemas (TypeBox or Zod),
+ * `@svadmin/core` `defineResource` contracts and CRUD hooks, security scheme client config,
+ * custom endpoint helpers/hooks, and a `DataProvider` mapper from inferred OpenAPI resources.
  */
 export function generateOpenApiClient(
   resources: ResourceDefinition[],
   options: OpenApiCodegenOptions = {},
 ): string {
   const validator: OpenApiValidatorKind = options.validator ?? 'typebox';
+  const resolvedSpec = options.spec
+    ? resolveOpenApiDocumentRefs(options.spec, {
+        ...(options.specBaseDir ? { baseDir: options.specBaseDir } : {}),
+        ...(options.externalDocs ? { externalDocs: options.externalDocs } : {}),
+      })
+    : undefined;
+
+  const specSchemas = getSpecSchemasMap(resolvedSpec);
+  const schemaCtx: SchemaEmitContext = {
+    validator,
+    specSchemas,
+    declarations: [],
+    schemaDeclarations: [],
+    emittedTypes: new Map<string, string>(),
+    activeNames: new Set<string>(),
+  };
+
+  // Pre-emit standalone component schemas (enums, discriminated unions, nested objects)
+  const resourceSchemaNames = new Set(resources.map((r) => toPascalCase(r.name)));
+  for (const [schemaName, schemaObj] of Object.entries(specSchemas)) {
+    const pascalName = toPascalCase(schemaName);
+    if (resourceSchemaNames.has(pascalName) || resourceSchemaNames.has(`${pascalName}s`)) continue;
+    const isEnumOrUnion = Boolean(schemaObj.enum || schemaObj.oneOf || schemaObj.anyOf);
+    if (isEnumOrUnion) {
+      emitOpenApiSchemaType(schemaObj, schemaName, schemaCtx, { emitNamedRoot: true });
+    }
+  }
+
   const resolvedPaths = new Map<string, ResolvedResourcePaths>();
   for (const res of resources) {
     resolvedPaths.set(res.name, resolveResourcePaths(res, readOpenApiMeta(res)));
   }
 
-  const dtos = resources.map(renderDtoInterfaces).join('\n\n');
-  const schemas = resources.map((res) => renderValidatorSchemas(res, validator)).join('\n\n');
+  const dtoResults = resources.map((res) => ({ res, ...renderDtoInterfaces(res, schemaCtx) }));
+  const dtos = dtoResults.map((d) => d.dtoBlock).join('\n\n');
+  const schemas = dtoResults
+    .map((d) => renderValidatorSchemas(d.res, validator, d.fieldExprs))
+    .join('\n\n');
   const contracts = resources.map(renderResourceContract).join('\n\n');
   const hooks = resources.map(renderResourceHooks).join('\n\n');
 
-  const customOps = collectCustomOperations(resources, resolvedPaths, options.customOperations ?? []);
+  const customOps = collectCustomOperations(
+    resources,
+    resolvedPaths,
+    options.customOperations ?? [],
+    resolvedSpec,
+    schemaCtx,
+  );
   const renderedCustom = renderCustomOperationInterfacesAndHelpers(customOps);
+
+  const securitySchemes = options.securitySchemes ?? extractSecuritySchemesFromSpec(resolvedSpec);
+  const securitySection = renderSecuritySchemesSection(securitySchemes);
 
   const methods = resources.map((res) => {
     const pascal = toPascalCase(res.name);
@@ -574,33 +711,53 @@ export function generateOpenApiClient(
     ? "import { z } from 'zod';\nimport { Type } from 'typebox';"
     : "import { Type, type Static } from 'typebox';";
 
-  const dataProviderBlock = renderDataProviderMapper(resources, resolvedPaths);
+  const hasCustomHooks = customOps.length > 0;
+  const coreImports = [
+    'createRequestClient',
+    ...(hasCustomHooks ? ['defineCommand'] : []),
+    'defineResource',
+    'useCreate',
+    ...(hasCustomHooks ? ['useCustom', 'useCustomMutation'] : []),
+    'useDelete',
+    'useList',
+    'useOne',
+    'useUpdate',
+    'type ContractFilter',
+    'type ContractSort',
+    'type DataProvider',
+    'type Pagination',
+  ].join(',\n  ');
+
+  const extraDeclarations = schemaCtx.declarations.length > 0
+    ? `${schemaCtx.declarations.join('\n\n')}\n\n`
+    : '';
+  const extraSchemaDeclarations = schemaCtx.schemaDeclarations.length > 0
+    ? `${schemaCtx.schemaDeclarations.join('\n\n')}\n\n`
+    : '';
+  const clientSig = securitySchemes.length > 0
+    ? 'export function createApiClient(baseUrl = \'/api\', auth?: ApiClientAuthConfig) {'
+    : 'export function createApiClient(baseUrl = \'/api\') {';
+  const clientInit = securitySchemes.length > 0
+    ? securitySection.interceptorSetup
+    : '  const client = createRequestClient({ baseURL: baseUrl });';
+
+  const dataProviderBlock = renderDataProviderMapper(resources, resolvedPaths, securitySchemes.length > 0);
 
   return `// Auto-generated by @svadmin/create OpenAPI codegen
 ${GENERATED_MARKER_START}
 ${validatorImports}
 import {
-  createRequestClient,
-  defineResource,
-  useCreate,
-  useDelete,
-  useList,
-  useOne,
-  useUpdate,
-  type ContractFilter,
-  type ContractSort,
-  type DataProvider,
-  type Pagination,
+  ${coreImports},
 } from '@svadmin/core';
 
-${dtos}
+${securitySection.declarations}${extraDeclarations}${dtos}
 
-${schemas}
+${extraSchemaDeclarations}${schemas}
 
 ${contracts}
 
-${renderedCustom.interfaces}export function createApiClient(baseUrl = '/api') {
-  const client = createRequestClient({ baseURL: baseUrl });
+${renderedCustom.interfaces}${clientSig}
+${clientInit}
   return {
     client,
 ${methods.join(',\n')}${renderedCustom.methods}
@@ -609,7 +766,7 @@ ${methods.join(',\n')}${renderedCustom.methods}
 
 ${dataProviderBlock}
 
-${hooks}
+${hooks}${renderedCustom.hooks}
 ${GENERATED_MARKER_END}
 `;
 }

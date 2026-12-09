@@ -1,9 +1,12 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
   import { Avatar } from './ui/avatar/index.js';
   import { Button } from './ui/button/index.js';
   import { Textarea } from './ui/textarea/index.js';
   import { formatAdminTime } from '@svadmin/core';
+  import { hasComponentConfig, useComponentConfig } from './component-config.js';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
   import { cn } from '../utils.js';
 
   export interface CommentItem {
@@ -28,13 +31,32 @@
 
   let {
     comments,
-    placeholder = 'Write a comment…',
-    submitText = 'Comment',
-    emptyText = 'No comments yet',
+    placeholder: placeholderProp,
+    submitText: submitTextProp,
+    emptyText: emptyTextProp,
     submitting = false,
     class: className = '',
     onsubmit,
   }: Props = $props();
+
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const configProvided = hasComponentConfig();
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: configProvided ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  const placeholder = $derived(
+    placeholderProp ?? componentText(i18n, activeLocale, 'comment.placeholder', config.localeMessages),
+  );
+  const submitText = $derived(
+    submitTextProp ?? componentText(i18n, activeLocale, 'comment.submit', config.localeMessages),
+  );
+  const emptyText = $derived(
+    emptyTextProp ?? componentText(i18n, activeLocale, 'comment.empty', config.localeMessages),
+  );
+  const sectionLabel = $derived(componentText(i18n, activeLocale, 'comment.title', config.localeMessages));
+  const sendingText = $derived(componentText(i18n, activeLocale, 'comment.sending', config.localeMessages));
 
   let draft = $state('');
 
@@ -73,7 +95,7 @@
   </li>
 {/snippet}
 
-<section class={cn('svadmin-comments', className)} aria-label="Comments">
+<section class={cn('svadmin-comments', className)} aria-label={sectionLabel}>
   {#if comments.length === 0}
     <p class="svadmin-comments__empty">{emptyText}</p>
   {:else}
@@ -87,7 +109,7 @@
     <form class="svadmin-comments__form" onsubmit={(event) => { event.preventDefault(); void submit(); }}>
       <Textarea bind:value={draft} {placeholder} rows={3} aria-label={placeholder} disabled={submitting}></Textarea>
       <div>
-        <Button type="submit" size="sm" disabled={submitting || !draft.trim()}>{submitting ? 'Sending…' : submitText}</Button>
+        <Button type="submit" size="sm" disabled={submitting || !draft.trim()}>{submitting ? sendingText : submitText}</Button>
       </div>
     </form>
   {/if}

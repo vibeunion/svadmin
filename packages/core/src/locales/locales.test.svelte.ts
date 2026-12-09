@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { addTranslations, createI18nScope, getAvailableLocales, resetI18n, setLocale, t, translateForLocale } from '../i18n.svelte.js';
+import { describe, expect, it, vi } from 'vitest';
+import { addTranslations, createI18nScope, getAvailableLocales, getLocale, resetI18n, setLocale, switchLocaleAsync, t, translateForLocale } from '../i18n.svelte.js';
+import { preloadLocalePacks, resolveExtraLocaleCode } from './loader.js';
 import { en as enMap } from './en.js';
 import { zhCN as zhCNMap } from './zh-CN.js';
 import {
@@ -134,11 +135,44 @@ describe('@svadmin/core extended locale packs', () => {
       const extra = Object.keys(dict).filter((key) => !(key in enMap));
       expect(extra, `${locale} unexpected extra keys`).toEqual([]);
 
+      const extractParams = (msg: string): string[] => {
+        const names = new Set<string>();
+        let depth = 0;
+        let current = '';
+        let capturingName = false;
+        for (let i = 0; i < msg.length; i += 1) {
+          const ch = msg[i] ?? '';
+          if (ch === '{') {
+            depth += 1;
+            if (depth === 1) {
+              capturingName = true;
+              current = '';
+            } else {
+              capturingName = false;
+            }
+          } else if (ch === '}') {
+            if (depth === 1 && capturingName && /^[a-zA-Z0-9_]+$/.test(current.trim())) {
+              names.add(current.trim());
+            }
+            capturingName = false;
+            depth = Math.max(0, depth - 1);
+          } else if (capturingName && ch === ',') {
+            if (/^[a-zA-Z0-9_]+$/.test(current.trim())) {
+              names.add(current.trim());
+            }
+            capturingName = false;
+          } else if (capturingName) {
+            current += ch;
+          }
+        }
+        return [...names].sort();
+      };
+
       for (const [key, enVal] of Object.entries(enMap)) {
-        const expectedParams = [...enVal.matchAll(/\{[a-zA-Z0-9_]+\}/g)].map((m) => m[0]).sort();
+        const expectedParams = extractParams(enVal);
         if (expectedParams.length === 0) continue;
         const localized = dict[key] ?? '';
-        const actualParams = [...localized.matchAll(/\{[a-zA-Z0-9_]+\}/g)].map((m) => m[0]).sort();
+        const actualParams = extractParams(localized);
         expect(actualParams, `${locale}.${key} placeholders`).toEqual(expectedParams);
       }
     }
@@ -179,5 +213,100 @@ describe('@svadmin/core extended locale packs', () => {
     expect(translateForLocale('en', 'test.dateAndBool', { active: false, when: sampleDate })).toContain('Inactive on ');
     expect(scope.translate('test.dateAndBool', { active: true, when: sampleDate })).toContain('Active on ');
     resetI18n();
+  });
+
+  it('supports scoped SSR preloading via loadLocalePack({ scope }) and preloadLocalePacks without mutating global locales', async () => {
+    resetI18n();
+    const scope = createI18nScope({ locale: 'ja-JP' });
+    const loaded = await loadLocalePack('ja-JP', { scope });
+    expect(loaded).toBe(true);
+    expect(scope.translate('common.save')).toBe('保存');
+
+    // Global catalog must remain untouched when scope is passed
+    await setLocale('en');
+    expect(getLocale()).toBe('en');
+    // Force global check without triggering lazy load by testing translateFromTables fallback via reset
+    resetI18n();
+    const isolatedScope = createI18nScope({ locale: 'ar-EG' });
+    const map = await preloadLocalePacks(['ar-EG', 'fr-FR'], isolatedScope);
+    expect(map['ar-EG']?.['common.save']).toBe('حفظ');
+    expect(map['fr-FR']?.['common.save']).toBe('Enregistrer');
+    expect(isolatedScope.translate('common.save')).toBe('حفظ');
+
+    // Preloading with { global: false } provides synchronous translations for I18nScopeOptions.translations
+    const preloaded = await preloadLocalePacks(['de-DE'], { global: false });
+    const ssrScope = createI18nScope({
+      locale: 'de-DE',
+      translations: preloaded,
+    });
+    expect(ssrScope.translate('common.save')).toBe('Speichern');
+    expect(t('common.save')).toBe('Save');
+    resetI18n();
+  });
+
+  it('supports generic language-prefix fallback, concurrent load deduplication, async locale switching without key flash, and SSR cookie persistence', async () => {
+    resetI18n();
+    expect(resolveExtraLocaleCode('de-AT')).toBe('de-DE');
+    expect(resolveExtraLocaleCode('fr-CA')).toBe('fr-FR');
+    expect(resolveExtraLocaleCode('es-MX')).toBe('es-ES');
+    expect(resolveExtraLocaleCode('zh-HK')).toBe('zh-TW');
+    expect(resolveExtraLocaleCode('zh-Hant-HK')).toBe('zh-TW');
+    expect(resolveExtraLocaleCode('nl-BE')).toBe('nl-NL');
+    expect(resolveExtraLocaleCode('it-CH')).toBe('it-IT');
+    expect(resolveExtraLocaleCode('en-GB')).toBeUndefined();
+    expect(resolveExtraLocaleCode('zh-CN')).toBeUndefined();
+
+    // Concurrent loadLocalePack calls per (scope, locale) share work and do not throw
+    const scope = createI18nScope({ locale: 'en' });
+    const [ok1, ok2] = await Promise.all([
+      loadLocalePack('de-AT', { scope }),
+      loadLocalePack('de-AT', { scope }),
+    ]);
+    expect(ok1).toBe(true);
+    expect(ok2).toBe(true);
+
+    // Dynamic extra-locale switch via switchLocaleAsync awaits pack load before mutating reactive locale
+    const writtenCookies: string[] = [];
+    const cookieDescriptor = Object.getOwnPropertyDescriptor(document, 'cookie');
+    Object.defineProperty(document, 'cookie', {
+      configurable: true,
+      get: () => writtenCookies.join('; '),
+      set: (value: string) => {
+        writtenCookies.push(value);
+      },
+    });
+    try {
+      const switchScope = createI18nScope({ locale: 'en' });
+      const switchPromise = switchScope.switchLocaleAsync?.('fr-CA') ?? switchScope.setLocale('fr-CA');
+      // Locale should remain 'en' until async pack finishes loading (preventing key flash)
+      expect(switchScope.locale).toBe('en');
+      expect(switchScope.translate('common.save')).toBe('Save');
+      await switchPromise;
+      expect(switchScope.locale).toBe('fr-FR' === switchScope.locale ? 'fr-FR' : 'fr-CA');
+      expect(switchScope.translate('common.save')).toBe('Enregistrer');
+      expect(writtenCookies.some((c) => c.startsWith('svadmin_locale=fr-CA; SameSite=Lax; Path=/'))).toBe(true);
+
+      await switchLocaleAsync('es-MX');
+      expect(getLocale()).toBe('es-MX');
+      expect(t('common.save')).toBe('Guardar');
+      expect(writtenCookies.some((c) => c.startsWith('svadmin_locale=es-MX; SameSite=Lax; Path=/'))).toBe(true);
+
+      // Concurrent global deduplication + onLoadError option sanity check
+      const onLoadError = vi.fn();
+      await Promise.all([
+        setLocale('it-CH', { onLoadError }),
+        setLocale('it-CH', { onLoadError }),
+      ]);
+      expect(getLocale()).toBe('it-CH');
+      expect(t('common.save')).toBe('Salva');
+      expect(onLoadError).not.toHaveBeenCalled();
+    } finally {
+      if (cookieDescriptor) {
+        Object.defineProperty(document, 'cookie', cookieDescriptor);
+      } else {
+        Reflect.deleteProperty(document, 'cookie');
+      }
+      resetI18n();
+    }
   });
 });

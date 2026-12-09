@@ -1,7 +1,11 @@
 <script lang="ts">
   import { Angry, Frown, Laugh, Meh, Smile, Star } from '@lucide/svelte';
   import type { Snippet } from 'svelte';
+  import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
   import * as Tooltip from './ui/tooltip/index.js';
+  import { hasComponentConfig, isRtlDirection, resolveSizeToken, useComponentConfig } from './component-config.js';
+  import { resolveComponentLocale } from './component-messages.js';
+  import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { cn } from '../utils.js';
 
   interface Props {
@@ -41,13 +45,13 @@
     allowHalf = false,
     readonly = false,
     readOnly,
-    size = 'default',
+    size: sizeProp,
     name,
-    disabled = false,
+    disabled: disabledProp,
     required = false,
     invalid = false,
     describedby,
-    ariaLabel = 'Rating',
+    ariaLabel,
     tooltips,
     grading = false,
     color,
@@ -57,6 +61,40 @@
     onHoverChange,
   }: Props = $props();
 
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const provided = hasComponentConfig();
+  const formCtx = useOptionalDeclarativeFormContext();
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: provided ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  function rateText(key: string, en: string, zh: string, params?: Record<string, string | number>): string {
+    const overridden = config.localeMessages?.[key];
+    let text = overridden;
+    if (text === undefined) {
+      const target = activeLocale.trim().toLowerCase();
+      const current = i18n.locale?.trim().toLowerCase();
+      const direct = !target || !current || target === current;
+      const translated = direct ? i18n.t(key, params) : translateForLocale(activeLocale, key, params);
+      if (translated && translated !== key) {
+        text = translated;
+      } else {
+        text = target.startsWith('zh') ? zh : en;
+      }
+    }
+    if (params) {
+      for (const [k, v] of Object.entries(params)) {
+        text = text.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
+      }
+    }
+    return text;
+  }
+  const resolvedAriaLabel = $derived(ariaLabel ?? rateText('rate.label', 'Rating', '评分'));
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
+  const size = $derived<NonNullable<Props['size']>>(
+    sizeProp ?? resolveSizeToken(undefined, config, formCtx?.size()),
+  );
   const resolvedReadonly = $derived(readOnly ?? readonly);
 
   let initialized = false;
@@ -110,7 +148,7 @@
   function resolveHalfFromPointer(event: MouseEvent): boolean {
     const target = event.currentTarget as HTMLElement;
     const rect = target.getBoundingClientRect();
-    const isRtl = typeof getComputedStyle === 'function' && getComputedStyle(target).direction === 'rtl';
+    const isRtl = isRtlDirection(target, config.direction);
     return isRtl
       ? (event.clientX - rect.left) > rect.width / 2
       : (event.clientX - rect.left) < rect.width / 2;
@@ -132,10 +170,13 @@
   function handleKeydown(event: KeyboardEvent, _index: number): void {
     if (disabled || resolvedReadonly) return;
     const delta = allowHalf ? 0.5 : 1;
-    if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
+    const isRtl = isRtlDirection(event.currentTarget as Element, config.direction);
+    const incKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+    const decKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+    if (event.key === incKey || event.key === 'ArrowUp') {
       event.preventDefault();
       choose(Math.min(normalizedCount, normalizedValue + delta));
-    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
+    } else if (event.key === decKey || event.key === 'ArrowDown') {
       event.preventDefault();
       choose(Math.max(0, normalizedValue - delta));
     } else if (event.key === 'Home') {
@@ -152,7 +193,7 @@
   class={cn('svadmin-rate', className)}
   role="radiogroup"
   tabindex={-1}
-  aria-label={ariaLabel}
+  aria-label={resolvedAriaLabel}
   aria-invalid={invalid || undefined}
   aria-describedby={describedby}
   data-invalid={invalid ? 'true' : undefined}
@@ -182,8 +223,8 @@
         {...triggerProps}
         type="button"
         role="radio"
-        aria-label={itemTooltip ?? `${rating} of ${normalizedCount}`}
-        aria-checked={isStoredHalf ? 'mixed' : normalizedValue >= rating}
+        aria-label={itemTooltip ?? rateText('rate.starLabel', '{rating} of {total}', '第 {rating} / {total} 颗星', { rating, total: normalizedCount })}
+        aria-checked={isStoredHalf ? 'mixed' : normalizedValue === rating ? 'true' : 'false'}
         aria-disabled={disabled || resolvedReadonly ? 'true' : undefined}
         tabindex={disabled || resolvedReadonly ? -1 : rating === focusRating ? 0 : -1}
         disabled={disabled}
@@ -344,7 +385,10 @@
   .svadmin-rate button:disabled {
     cursor: not-allowed;
     color: var(--svadmin-text-4);
-    background: var(--svadmin-fill-2, transparent);
+    background: transparent;
     opacity: 1;
+  }
+  .svadmin-rate button:disabled.svadmin-rate__button--filled {
+    color: var(--warning-3, var(--svadmin-text-4));
   }
 </style>

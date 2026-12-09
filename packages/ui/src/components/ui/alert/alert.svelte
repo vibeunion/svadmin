@@ -11,7 +11,9 @@
 	import X from "@lucide/svelte/icons/x";
 	import { CheckCircle2, CircleAlert, Info, TriangleAlert } from "@lucide/svelte";
 	import type { Snippet } from "svelte";
-	import { useComponentConfig } from "../../component-config.js";
+	import { useTranslation } from "@svadmin/core/i18n";
+	import { hasComponentConfig, useComponentConfig } from "../../component-config.js";
+	import { componentText, resolveComponentLocale } from "../../component-messages.js";
 
 	type Props = WithElementRef<HTMLAttributes<HTMLDivElement>> & {
 		variant?: AlertVariantValue;
@@ -23,8 +25,11 @@
 		closeText?: string | Snippet;
 		closeElement?: Snippet;
 		title?: string | Snippet;
+		message?: string | Snippet;
 		content?: string | Snippet;
+		description?: string | Snippet;
 		showIcon?: boolean;
+		center?: boolean;
 		banner?: boolean;
 		action?: Snippet;
 		icon?: Snippet;
@@ -40,12 +45,15 @@
 		visible,
 		defaultVisible = true,
 		closable: closableProp,
-		closeLabel = "Dismiss alert",
+		closeLabel,
 		closeText,
 		closeElement,
 		title,
+		message,
 		content,
+		description,
 		showIcon: showIconProp,
+		center = false,
 		banner = false,
 		action,
 		icon,
@@ -56,9 +64,22 @@
 		...restProps
 	}: Props = $props();
 
+	const i18n = useTranslation();
 	const componentConfig = useComponentConfig();
+	const configActive = hasComponentConfig();
+	const effectiveLocale = $derived(
+		resolveComponentLocale({
+			configLocale: configActive ? componentConfig.locale : undefined,
+			i18nLocale: i18n.locale,
+		}),
+	);
+	const resolvedCloseLabel = $derived(
+		closeLabel ?? componentText(i18n, effectiveLocale, "alert.dismiss", componentConfig.localeMessages),
+	);
 	const alertDefaults = $derived(componentConfig.componentDefaults['Alert'] ?? {});
-	const showIcon = $derived(showIconProp ?? alertDefaults.showIcon ?? false);
+	const showIcon = $derived(showIconProp ?? alertDefaults.showIcon ?? true);
+	const resolvedTitle = $derived(title ?? message);
+	const resolvedContent = $derived(content ?? description);
 	let innerDismissed = $state(false);
 	const effectiveVisible = $derived(visible !== undefined ? visible : (!innerDismissed && (defaultVisible ?? true)));
 	const closable = $derived(closableProp ?? alertDefaults.closable ?? Boolean(closeText || closeElement));
@@ -96,6 +117,7 @@
 	data-feedback="static"
 	data-variant={variant}
 	data-alert-type={isNormalType ? "normal" : variant}
+	data-center={center ? "true" : undefined}
 	data-closable={closable || undefined}
 	class={cn(
 		resolveAlertVariants({ variant }),
@@ -110,16 +132,16 @@
 		<IconComponent class="svadmin-alert__icon" aria-hidden="true" />
 	{/if}
 
-	{#if title}
+	{#if resolvedTitle}
 		<div data-slot="alert-title" class="svadmin-alert-title">
 			<!-- string | Snippet 的联合在模板里无法自动收窄，这里显式断言。 -->
-			{#if typeof title === "string"}{title}{:else}{@render (title as Snippet)()}{/if}
+			{#if typeof resolvedTitle === "string"}{resolvedTitle}{:else}{@render (resolvedTitle as Snippet)()}{/if}
 		</div>
 	{/if}
 
-	{#if content}
+	{#if resolvedContent}
 		<div data-slot="alert-description" class="svadmin-alert-description">
-			{#if typeof content === "string"}{content}{:else}{@render (content as Snippet)()}{/if}
+			{#if typeof resolvedContent === "string"}{resolvedContent}{:else}{@render (resolvedContent as Snippet)()}{/if}
 		</div>
 	{/if}
 
@@ -135,7 +157,7 @@
 		<button
 			type="button"
 			class={cn("svadmin-alert__close", (closeText || closeElement) && "svadmin-alert__close--text w-auto h-auto px-1.5 py-0.5 text-xs font-medium")}
-			aria-label={closeLabel}
+			aria-label={resolvedCloseLabel}
 			onclick={handleClose}
 		>
 			{#if closeElement}
@@ -151,6 +173,17 @@
 {/if}
 
 <style>
+	[data-slot="alert"][data-center="true"] {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		text-align: center;
+	}
+	[data-slot="alert"][data-center="true"] > .svadmin-alert-description {
+		flex-basis: 100%;
+	}
 	[data-closable] {
 		position: relative;
 		padding-inline-end: 2.5rem;

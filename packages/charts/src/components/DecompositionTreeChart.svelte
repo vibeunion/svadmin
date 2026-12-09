@@ -1,8 +1,10 @@
 <script lang="ts">
   import { observeChartWidth } from './chart-utils.js';
   import { chartMessages, formatChartNumberLocale, formatChartPercentLocale } from './chart-i18n.js';
+  import { observeChartRtl, type ChartDir } from './chart-core-helpers.js';
   import ChartStatusState from './ChartStatusState.svelte';
   import ChartExportToolbar from './ChartExportToolbar.svelte';
+  import ChartDataTable from './ChartDataTable.svelte';
 
   export interface DecompositionNode {
     id: string;
@@ -13,11 +15,15 @@
   }
 
   interface Props {
-    root: DecompositionNode;
+    root?: DecompositionNode | undefined;
     locale?: string | undefined;
+    dir?: ChartDir | undefined;
     loading?: boolean | undefined;
     error?: string | boolean | Error | null | undefined;
+    emptyText?: string | undefined;
+    onretry?: (() => void) | undefined;
     showExport?: boolean | undefined;
+    showDataTable?: boolean | undefined;
     exportFilename?: string | undefined;
     onSelectNode?: ((node: DecompositionNode) => void) | undefined;
     onSelect?: ((node: DecompositionNode) => void) | undefined;
@@ -27,9 +33,13 @@
   let {
     root,
     locale,
+    dir,
     loading = false,
     error = null,
+    emptyText,
+    onretry,
     showExport = false,
+    showDataTable = false,
     exportFilename = 'decomposition-tree',
     onSelectNode,
     onSelect,
@@ -39,17 +49,26 @@
   const msg = $derived(chartMessages(locale));
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(640);
+  let isRtl = $state(false);
   let collapsedIds = $state<Set<string>>(new Set());
 
   $effect(() => {
     if (!containerEl) return;
-    return observeChartWidth(containerEl, (w) => {
+    const stopWidth = observeChartWidth(containerEl, (w) => {
       measuredWidth = Math.max(360, w);
     });
+    const stopRtl = observeChartRtl(containerEl, () => dir, (nextRtl) => {
+      isRtl = nextRtl;
+    });
+    return () => {
+      stopWidth();
+      stopRtl();
+    };
   });
 
   interface PositionedTreeNode {
     node: DecompositionNode;
+    safeValue: number;
     ratio: number;
     depth: number;
     x: number;
@@ -68,7 +87,13 @@
   const cardH = 54;
   const gapY = 14;
 
+  const isEmpty = $derived(!root || !root.id);
+
   const treeLayout = $derived.by(() => {
+    if (!root || !root.id) {
+      return { placed: [] as PositionedTreeNode[], connectors: [] as TreeConnector[], canvasW: measuredWidth, canvasH: 120 };
+    }
+    const rootNode = root;
     const placed: PositionedTreeNode[] = [];
     const connectors: TreeConnector[] = [];
 
@@ -84,11 +109,12 @@
       return Math.max(...children.map((c) => maxVisibleDepth(c, d + 1)));
     }
 
-    const totalDepth = Math.max(0, maxVisibleDepth(root));
+    const totalDepth = Math.max(0, maxVisibleDepth(rootNode));
     const colGap = Math.max(
       40,
       totalDepth > 0 ? Math.min(84, (measuredWidth - 24 - (totalDepth + 1) * cardW) / totalDepth) : 48,
     );
+    const canvasW = Math.max(measuredWidth, 24 + (totalDepth + 1) * cardW + totalDepth * colGap);
 
     function layoutSubtree(
       n: DecompositionNode,
@@ -101,14 +127,19 @@
       const hasChildren = children.length > 0;
       const expanded = hasChildren && !collapsedIds.has(n.id);
       const slots = countLeafSlots(n);
-      const x = 12 + depth * (cardW + colGap);
+      const safeVal = Number.isFinite(n.value) ? n.value : 0;
+      const x = isRtl
+        ? canvasW - 12 - cardW - depth * (cardW + colGap)
+        : 12 + depth * (cardW + colGap);
       const centerSlot = topRow + (slots - 1) / 2;
       const y = 12 + centerSlot * (cardH + gapY);
-      const ratio = n.ratio ?? (depth === 0 ? 1 : parentValue > 0 ? n.value / parentValue : 0);
+      const rawRatio = n.ratio ?? (depth === 0 ? 1 : parentValue > 0 ? safeVal / parentValue : 0);
+      const ratio = Number.isFinite(rawRatio) ? Math.max(0, Math.min(1, rawRatio)) : 0;
 
       placed.push({
         node: n,
-        ratio: Math.max(0, Math.min(1, ratio)),
+        safeValue: safeVal,
+        ratio,
         depth,
         x,
         y,
@@ -118,9 +149,9 @@
       });
 
       if (parentPos) {
-        const x1 = parentPos.x + cardW;
+        const x1 = isRtl ? parentPos.x : parentPos.x + cardW;
         const y1 = parentPos.y + cardH / 2;
-        const x2 = x;
+        const x2 = isRtl ? x + cardW : x;
         const y2 = y + cardH / 2;
         const mx = (x1 + x2) / 2;
         connectors.push({
@@ -132,15 +163,15 @@
       if (expanded) {
         let cursor = topRow;
         for (const child of children) {
-          const used = layoutSubtree(child, depth + 1, cursor, n.value, { id: n.id, x, y });
+          const used = layoutSubtree(child, depth + 1, cursor, safeVal, { id: n.id, x, y });
           cursor += used;
         }
       }
       return slots;
     }
 
-    const totalSlots = layoutSubtree(root, 0, 0, root.value);
-    const canvasW = Math.max(measuredWidth, 24 + (totalDepth + 1) * cardW + totalDepth * colGap);
+    const rootSafe = Number.isFinite(rootNode.value) ? rootNode.value : 0;
+    const totalSlots = layoutSubtree(rootNode, 0, 0, rootSafe);
     const canvasH = Math.max(100, 24 + totalSlots * (cardH + gapY) - gapY);
 
     return { placed, connectors, canvasW, canvasH };
@@ -159,13 +190,13 @@
 
   const exportColumns = $derived([msg.category, msg.value, msg.share]);
   const exportRows = $derived(
-    treeLayout.placed.map((p) => [p.node.label, p.node.value, formatChartPercentLocale(p.ratio, locale)]),
+    treeLayout.placed.map((p) => [p.node.label, p.safeValue, formatChartPercentLocale(p.ratio, locale)]),
   );
 </script>
 
-<div bind:this={containerEl} class="relative w-full space-y-2 {className}" data-svadmin-component="DecompositionTreeChart">
-  {#if loading || error}
-    <ChartStatusState {loading} {error} {locale} height={160} />
+<div bind:this={containerEl} class="relative w-full space-y-2 {className}" data-svadmin-component="DecompositionTreeChart" data-rtl={isRtl ? 'true' : undefined} {dir}>
+  {#if loading || error || isEmpty}
+    <ChartStatusState {loading} {error} empty={isEmpty} {emptyText} {onretry} {locale} height={160} />
   {:else}
     {#if showExport}
       <div class="flex justify-end">
@@ -181,12 +212,12 @@
           class="pointer-events-none absolute inset-0"
           aria-hidden="true"
         >
-          {#each treeLayout.connectors as conn (conn.id)}
+          {#each treeLayout.connectors as conn, idx (conn.id + '-' + idx)}
             <path d={conn.path} fill="none" stroke="var(--border)" stroke-width="1.5" />
           {/each}
         </svg>
 
-        {#each treeLayout.placed as item (item.node.id)}
+        {#each treeLayout.placed as item, idx (item.node.id + '-' + idx)}
           <div
             class="absolute flex flex-col justify-between rounded-md border border-border bg-card px-2.5 py-1.5 text-xs shadow-2xs"
             style:left={`${item.x}px`}
@@ -197,7 +228,7 @@
             <div class="flex items-center justify-between gap-1.5">
               <button
                 type="button"
-                class="min-w-0 flex-1 truncate text-left font-medium text-foreground hover:text-primary"
+                class="min-w-0 flex-1 truncate text-start font-medium text-foreground hover:text-primary"
                 onclick={() => handleNodeSelect(item.node)}
               >
                 {item.node.label}
@@ -207,7 +238,7 @@
                   type="button"
                   aria-expanded={item.expanded}
                   aria-label={item.expanded ? msg.collapseNode : msg.expandNode}
-                  class="shrink-0 rounded border border-border px-1.5 py-0.2 text-[10px] text-muted-foreground hover:bg-muted"
+                  class="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-muted"
                   onclick={() => toggleExpand(item.node.id)}
                 >
                   {item.expanded ? '−' : '+'}
@@ -215,12 +246,13 @@
               {/if}
             </div>
             <div class="flex items-baseline justify-between gap-2 text-[11px]">
-              <span class="font-semibold tabular-nums text-primary">{formatChartNumberLocale(item.node.value, locale)}</span>
+              <span class="font-semibold tabular-nums text-primary">{formatChartNumberLocale(item.safeValue, locale)}</span>
               <span class="tabular-nums text-muted-foreground">{formatChartPercentLocale(item.ratio, locale)}</span>
             </div>
             <div
               class="h-1 w-full overflow-hidden rounded-full bg-muted"
               role="progressbar"
+              aria-label={item.node.label}
               aria-valuenow={Math.round(item.ratio * 100)}
               aria-valuemin={0}
               aria-valuemax={100}
@@ -231,5 +263,8 @@
         {/each}
       </div>
     </div>
+    {#if showDataTable || showExport}
+      <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
+    {/if}
   {/if}
 </div>

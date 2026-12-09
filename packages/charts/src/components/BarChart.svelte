@@ -1,10 +1,29 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { CHART_PALETTE, observeChartWidth, type MarkAreaSpec, type MarkLineSpec } from './chart-utils.js';
+  import { onMount, untrack } from 'svelte';
+  import { observeChartWidth, type MarkAreaSpec, type MarkLineSpec } from './chart-utils.js';
   import { chartMessages, formatChartNumberLocale, formatChartPercentLocale } from './chart-i18n.js';
-  import { getChartBrushContext } from './chart-config.js';
-  import { createLinearAxisScale } from './chart-scales.js';
+  import { getChartBrushContext, getChartConfigResolver, type ChartConfig } from './chart-config.js';
+  import { createValueAxisScale, type XAxisType, type YScaleType } from './chart-scales.js';
+  import {
+    clampBrushRange,
+    computeWheelZoomRange,
+    formatBrushRangeKey,
+    observeChartRtl,
+    resolveSeriesMeta,
+    sanitizeFiniteSeries,
+    type ChartDir,
+  } from './chart-core-helpers.js';
+  import {
+    buildZoomPreviewValues,
+    collectBarAxisValues,
+    computeStackedBarBounds,
+    pointerToBarCategoryIndex,
+    resolveChartKeyboardNav,
+    resolveLabelRotationAngle,
+    type LabelRotationOption,
+  } from './cartesian-chart-helpers.js';
   import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
+  import ChartLegendContent from './ChartLegendContent.svelte';
   import ChartStatusState from './ChartStatusState.svelte';
   import ChartExportToolbar from './ChartExportToolbar.svelte';
   import ChartDataZoomSlider from './ChartDataZoomSlider.svelte';
@@ -31,34 +50,16 @@
   }
 
   interface Props {
-    data?: DataPoint[] | undefined;
-    categories?: string[] | undefined;
-    series?: BarSeriesItem[] | undefined;
-    height?: number | undefined;
-    stacked?: boolean | undefined;
-    percent?: boolean | undefined;
-    orientation?: 'vertical' | 'horizontal' | undefined;
-    showBackground?: boolean | undefined;
-    markLine?: MarkLineSpec[] | undefined;
-    markArea?: MarkAreaSpec[] | undefined;
-    locale?: string | undefined;
-    /** Show value labels on bars */
-    showValues?: boolean | undefined;
-    showLabels?: boolean | undefined;
-    showLegend?: boolean | undefined;
-    showTooltip?: boolean | undefined;
-    showZoomControls?: boolean | undefined;
-    slider?: boolean | undefined;
-    brush?: boolean | undefined;
-    brushRange?: [number, number] | null | undefined;
-    onBrushChange?: ((range: [number, number] | null) => void) | undefined;
-    yDomain?: readonly [number, number] | undefined;
-    showExport?: boolean | undefined;
-    exportFilename?: string | undefined;
-    loading?: boolean | undefined;
-    error?: string | boolean | Error | null | undefined;
-    emptyText?: string | undefined;
-    onSelect?: ((payload: BarSelectPayload) => void) | undefined;
+    data?: DataPoint[] | undefined; categories?: string[] | undefined; series?: BarSeriesItem[] | undefined; config?: ChartConfig | undefined;
+    height?: number | undefined; stacked?: boolean | undefined; percent?: boolean | undefined; orientation?: 'vertical' | 'horizontal' | undefined;
+    showBackground?: boolean | undefined; markLine?: MarkLineSpec[] | undefined; markArea?: MarkAreaSpec[] | undefined; locale?: string | undefined;
+    dir?: ChartDir | undefined; showValues?: boolean | undefined; showLabels?: boolean | undefined; showLegend?: boolean | undefined;
+    showTooltip?: boolean | undefined; showZoomControls?: boolean | undefined; slider?: boolean | undefined; brush?: boolean | undefined;
+    brushRange?: [number, number] | null | undefined; onBrushChange?: ((range: [number, number] | null) => void) | undefined;
+    yDomain?: readonly [number, number] | undefined; xAxisType?: XAxisType | undefined; yScaleType?: YScaleType | undefined;
+    includeZero?: boolean | undefined; labelRotation?: LabelRotationOption | undefined; showExport?: boolean | undefined;
+    exportFilename?: string | undefined; loading?: boolean | undefined; error?: string | boolean | Error | null | undefined;
+    emptyText?: string | undefined; onretry?: (() => void) | undefined; onSelect?: ((payload: BarSelectPayload) => void) | undefined;
     class?: string | undefined;
   }
 
@@ -66,6 +67,7 @@
     data = [],
     categories = [],
     series,
+    config: configProp,
     height = 220,
     stacked = false,
     percent = false,
@@ -74,6 +76,7 @@
     markLine = [],
     markArea = [],
     locale,
+    dir,
     showValues = true,
     showLabels,
     showLegend = true,
@@ -84,80 +87,119 @@
     brushRange: brushRangeProp,
     onBrushChange,
     yDomain: yDomainProp,
+    xAxisType = 'category',
+    yScaleType = 'linear',
+    includeZero = true,
+    labelRotation,
     showExport = false,
     exportFilename = 'bar-chart',
     loading = false,
     error = null,
     emptyText,
+    onretry,
     onSelect,
     class: className = '',
   }: Props = $props();
 
+  const readContextConfig = getChartConfigResolver();
+  const config = $derived(configProp ?? readContextConfig());
   const msg = $derived(chartMessages(locale));
   const brushCtx = getChartBrushContext();
   let containerEl = $state<HTMLDivElement | null>(null);
   let svgEl = $state<SVGSVGElement | null>(null);
   let containerWidth = $state(480);
+  let isRtl = $state(false);
   let hiddenSeries = $state<Set<string>>(new Set());
   let hoveredIndex = $state<number | null>(null);
+  let pointerY = $state(16);
   let brushStartIdx = $state<number | null>(null);
   let brushEndIdx = $state<number | null>(null);
+  let didBrush = $state(false);
 
   const isStacked = $derived(stacked || percent);
   const displayLabels = $derived(showLabels ?? showValues);
   const rawCategories = $derived(categories.length > 0 ? categories : data.map((d) => d.label));
   const rawSeries = $derived<BarSeriesItem[]>(
     series && series.length > 0
-      ? series
-      : [{ name: msg.value, data: data.map((d) => d.value), color: 'var(--primary)' }],
+      ? series.map((s) => ({ ...s, data: sanitizeFiniteSeries(s.data) }))
+      : [{ name: msg.value, data: sanitizeFiniteSeries(data.map((d) => d.value)), color: 'var(--primary)' }],
   );
   const showSlider = $derived(slider ?? rawCategories.length > 10);
-  const ctxBrushRange = $derived(brushCtx?.range ?? null);
-  let userZoomRange = $state<[number, number] | null>(null);
-  let syncedCtxKey = $state<string | null>(null);
 
   $effect(() => {
-    const key = ctxBrushRange ? `${ctxBrushRange[0]}:${ctxBrushRange[1]}` : 'null';
-    if (key !== syncedCtxKey) {
-      syncedCtxKey = key;
-      userZoomRange = ctxBrushRange ? [ctxBrushRange[0], ctxBrushRange[1]] : null;
-    }
+    const register = brushCtx?.registerInnerSlider;
+    if (!showSlider || rawCategories.length <= 2 || !register) return;
+    return untrack(() => register());
+  });
+  const ctxBrushRange = $derived(brushCtx?.range ?? null);
+  let userZoomRange = $state<[number, number] | null>(null);
+  let syncedPropKey = $state<string>('undef');
+  let syncedCtxKey = $state<string>('null');
+
+  $effect(() => {
+    const key = formatBrushRangeKey(brushRangeProp);
+    if (key === syncedPropKey) return;
+    syncedPropKey = key;
+    userZoomRange = brushRangeProp === null
+      ? null
+      : brushRangeProp !== undefined
+        ? (rawCategories.length > 0 ? clampBrushRange(brushRangeProp, rawCategories.length) : [brushRangeProp[0], brushRangeProp[1]])
+        : userZoomRange;
+  });
+
+  $effect(() => {
+    const key = formatBrushRangeKey(ctxBrushRange);
+    if (key === syncedCtxKey) return;
+    syncedCtxKey = key;
+    userZoomRange = ctxBrushRange
+      ? (rawCategories.length > 0 ? clampBrushRange(ctxBrushRange, rawCategories.length) : [ctxBrushRange[0], ctxBrushRange[1]])
+      : null;
   });
 
   const zoomRange = $derived<[number, number]>(
     brushRangeProp ?? userZoomRange ?? ctxBrushRange ?? [0, Math.max(0, rawCategories.length - 1)],
   );
 
-  function setZoomRange(next: [number, number]): void {
-    userZoomRange = next;
-    onBrushChange?.(next);
-    brushCtx?.onBrushChange?.(next);
+  function setZoomRange(next: [number, number] | null): void {
+    const normalized = next && rawCategories.length > 0 ? clampBrushRange(next, rawCategories.length) : next;
+    userZoomRange = normalized;
+    onBrushChange?.(normalized);
+    brushCtx?.onBrushChange?.(normalized);
   }
 
   onMount(() => {
     if (!containerEl) return;
-    return observeChartWidth(containerEl, (w) => {
+    const stopWidth = observeChartWidth(containerEl, (w) => {
       containerWidth = Math.max(260, w);
     });
+    const stopRtl = observeChartRtl(containerEl, () => dir, (nextRtl) => {
+      isRtl = nextRtl;
+    });
+    return () => {
+      stopWidth();
+      stopRtl();
+    };
   });
 
   const slicedRange = $derived.by(() => {
     if (rawCategories.length === 0) return { lo: 0, hi: -1 };
-    const [s, e] = zoomRange;
-    return {
-      lo: Math.max(0, Math.min(s, e)),
-      hi: Math.min(rawCategories.length - 1, Math.max(s, e)),
-    };
+    const [lo, hi] = clampBrushRange(zoomRange, rawCategories.length);
+    return { lo, hi };
   });
 
   const normalizedCategories = $derived(
     slicedRange.hi >= slicedRange.lo ? rawCategories.slice(slicedRange.lo, slicedRange.hi + 1) : [],
   );
-  const resolvedSeries = $derived<BarSeriesItem[]>(
-    rawSeries.map((s) => ({
-      ...s,
-      data: slicedRange.hi >= slicedRange.lo ? s.data.slice(slicedRange.lo, slicedRange.hi + 1) : [],
-    })),
+  const resolvedSeries = $derived(
+    rawSeries.map((s, idx) => {
+      const meta = resolveSeriesMeta(config, s.name, idx, s.color);
+      return {
+        ...s,
+        displayLabel: meta.label,
+        resolvedColor: meta.color,
+        data: slicedRange.hi >= slicedRange.lo ? s.data.slice(slicedRange.lo, slicedRange.hi + 1) : [],
+      };
+    }),
   );
   const visibleSeries = $derived(resolvedSeries.filter((s) => !hiddenSeries.has(s.name)));
 
@@ -167,52 +209,46 @@
     ),
   );
 
-  const axisNumericValues = $derived.by(() => {
-    if (percent) return [0, 100];
-    const lineNums = markLine.filter((m) => m.axis !== 'x').map((m) => Number(m.value)).filter(Number.isFinite);
-    const areaNums = markArea.filter((m) => m.axis !== 'x').flatMap((m) => [Number(m.start), Number(m.end)]).filter(Number.isFinite);
-    if (isStacked && normalizedCategories.length > 0) {
-      const posTotals = normalizedCategories.map((_, i) =>
-        visibleSeries.reduce((sum, s) => sum + Math.max(0, s.data[i] ?? 0), 0),
-      );
-      const negTotals = normalizedCategories.map((_, i) =>
-        visibleSeries.reduce((sum, s) => sum + Math.min(0, s.data[i] ?? 0), 0),
-      );
-      return [...posTotals, ...negTotals, ...lineNums, ...areaNums];
-    }
-    return [
-      ...visibleSeries.flatMap((s) => s.data),
-      ...(!series ? data.slice(slicedRange.lo, slicedRange.hi + 1).map((d) => d.value) : []),
-      ...lineNums,
-      ...areaNums,
-    ];
-  });
+  const axisNumericValues = $derived(
+    collectBarAxisValues({
+      percent,
+      isStacked,
+      categoryCount: normalizedCategories.length,
+      visibleSeries,
+      fallbackDataValues: !series ? sanitizeFiniteSeries(data.slice(slicedRange.lo, slicedRange.hi + 1).map((d) => d.value)) : [],
+      markLine,
+      markArea,
+    }),
+  );
 
-  const pad = { top: 20, right: 20, bottom: 28, left: 48 };
-  const hPlotLeft = 88;
-  const hPlotRight = 32;
+  const padTop = 20;
+  const totalWidth = $derived(Math.max(300, containerWidth));
+  const padLeft = $derived(isRtl ? 20 : 48);
+  const padRight = $derived(isRtl ? 48 : 20);
+  const plotW = $derived(Math.max(60, totalWidth - padLeft - padRight));
+  const rotationDeg = $derived(orientation === 'vertical' ? resolveLabelRotationAngle(labelRotation, normalizedCategories.length, plotW) : 0);
+  const padBottom = $derived(rotationDeg !== 0 ? 44 : 28);
+  const hCatPad = 88;
+  const hValPad = $derived(displayLabels ? 44 : 32);
+  const hPlotLeft = $derived(isRtl ? hValPad : hCatPad);
+  const hPlotRight = $derived(isRtl ? hCatPad : hValPad);
   const hRowHeight = 28;
   const seriesCount = $derived(isStacked ? 1 : Math.max(1, visibleSeries.length));
-  const totalWidth = $derived(Math.max(300, containerWidth));
   const totalSvgHeight = $derived(
     orientation === 'horizontal'
       ? Math.max(height, normalizedCategories.length * (hRowHeight * seriesCount + 12) + 32)
       : height,
   );
-  const plotW = $derived(Math.max(60, totalWidth - pad.left - pad.right));
-  const plotH = $derived(Math.max(60, totalSvgHeight - pad.top - pad.bottom));
+  const plotH = $derived(Math.max(60, totalSvgHeight - padTop - padBottom));
   const hPlotW = $derived(Math.max(60, totalWidth - hPlotLeft - hPlotRight));
 
   const yScaleInfo = $derived.by(() => {
     if (percent) {
-      return createLinearAxisScale([0, 100], [pad.top + plotH, pad.top], {
-        min: 0,
-        max: 100,
-        tickCount: 5,
-      });
+      return createValueAxisScale([0, 100], [padTop + plotH, padTop], { scaleType: 'linear', min: 0, max: 100, tickCount: 5 });
     }
-    return createLinearAxisScale(axisNumericValues, [pad.top + plotH, pad.top], {
-      includeZero: true,
+    return createValueAxisScale(axisNumericValues, [padTop + plotH, padTop], {
+      scaleType: yScaleType,
+      includeZero,
       min: yDomainProp?.[0],
       max: yDomainProp?.[1],
       tickCount: 5,
@@ -220,15 +256,13 @@
   });
 
   const xHorizScaleInfo = $derived.by(() => {
+    const hRange: [number, number] = isRtl ? [hPlotLeft + hPlotW, hPlotLeft] : [hPlotLeft, hPlotLeft + hPlotW];
     if (percent) {
-      return createLinearAxisScale([0, 100], [hPlotLeft, hPlotLeft + hPlotW], {
-        min: 0,
-        max: 100,
-        tickCount: 4,
-      });
+      return createValueAxisScale([0, 100], hRange, { scaleType: 'linear', min: 0, max: 100, tickCount: 4 });
     }
-    return createLinearAxisScale(axisNumericValues, [hPlotLeft, hPlotLeft + hPlotW], {
-      includeZero: true,
+    return createValueAxisScale(axisNumericValues, hRange, {
+      scaleType: yScaleType,
+      includeZero,
       min: yDomainProp?.[0],
       max: yDomainProp?.[1],
       tickCount: 4,
@@ -254,32 +288,22 @@
   );
   const groupWidth = $derived(singleBarW * seriesCount + Math.max(0, seriesCount - 1) * 3);
 
+  function slotStartX(i: number): number {
+    return isRtl ? totalWidth - padRight - (i + 1) * slotW : padLeft + i * slotW;
+  }
+
   function categoryCenterX(i: number): number {
-    return pad.left + i * slotW + slotW / 2;
+    return slotStartX(i) + slotW / 2;
   }
 
-  function scaledValue(raw: number, catIdx: number): number {
-    if (!percent) return raw;
-    const tot = categoryTotals[catIdx] ?? 1;
-    return (Math.max(0, raw) / tot) * 100;
+  function stackedBounds(catIdx: number, sIdx: number) {
+    return computeStackedBarBounds(visibleSeries, catIdx, sIdx, percent, categoryTotals);
   }
 
-  function stackedBounds(catIdx: number, sIdx: number): { start: number; end: number; raw: number; scaled: number } {
-    const raw = visibleSeries[sIdx]?.data[catIdx] ?? 0;
-    const val = scaledValue(raw, catIdx);
-    let offset = 0;
-    for (let k = 0; k < sIdx; k += 1) {
-      const prev = scaledValue(visibleSeries[k]?.data[catIdx] ?? 0, catIdx);
-      if (val >= 0 && prev >= 0) offset += prev;
-      else if (val < 0 && prev < 0) offset += prev;
-    }
-    return { start: offset, end: offset + val, raw, scaled: val };
-  }
-
-  function barColor(s: BarSeriesItem, sIdx: number, catIdx: number): string {
+  function barColor(s: typeof resolvedSeries[number], catIdx: number): string {
     const origIdx = slicedRange.lo + catIdx;
-    if (!series && data[origIdx]?.color) return data[origIdx]?.color ?? (s.color ?? CHART_PALETTE[sIdx % CHART_PALETTE.length] ?? 'var(--primary)');
-    return s.color ?? CHART_PALETTE[sIdx % CHART_PALETTE.length] ?? 'var(--primary)';
+    if (!series && data[origIdx]?.color) return data[origIdx]?.color ?? s.resolvedColor;
+    return s.resolvedColor;
   }
 
   function toggleSeries(name: string): void {
@@ -289,18 +313,23 @@
   }
 
   function pointerToCatIndex(clientX: number, clientY: number): number | null {
-    if (!svgEl || normalizedCategories.length === 0) return null;
-    const rect = svgEl.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return null;
-    if (orientation === 'horizontal') {
-      const svgY = ((clientY - rect.top) / rect.height) * totalSvgHeight;
-      const slotH = seriesCount * hRowHeight + 12;
-      const idx = Math.floor((svgY - 12) / slotH);
-      return Math.max(0, Math.min(normalizedCategories.length - 1, idx));
-    }
-    const svgX = ((clientX - rect.left) / rect.width) * totalWidth;
-    const idx = Math.floor((svgX - pad.left) / Math.max(1, slotW));
-    return Math.max(0, Math.min(normalizedCategories.length - 1, idx));
+    const hit = pointerToBarCategoryIndex({
+      svgEl,
+      clientX,
+      clientY,
+      count: normalizedCategories.length,
+      orientation,
+      totalWidth,
+      totalSvgHeight,
+      padLeft,
+      slotW,
+      seriesCount,
+      hRowHeight,
+      isRtl,
+    });
+    if (!hit) return null;
+    pointerY = hit.pointerY;
+    return hit.idx;
   }
 
   function handlePointerMove(event: PointerEvent): void {
@@ -310,8 +339,23 @@
     if (brush && brushStartIdx !== null) brushEndIdx = idx;
   }
 
+  function handleWheel(event: WheelEvent): void {
+    if (!(showSlider || showZoomControls || brush) || rawCategories.length <= 2) return;
+    const next = computeWheelZoomRange(zoomRange, rawCategories.length, event.deltaY);
+    if (next) { event.preventDefault(); setZoomRange(next); }
+  }
+
+  function handleKeydown(event: KeyboardEvent): void {
+    const nav = resolveChartKeyboardNav(event.key, hoveredIndex, normalizedCategories.length, isRtl, orientation);
+    if (!nav) return;
+    event.preventDefault();
+    if (nav.nextIdx !== undefined) hoveredIndex = nav.nextIdx;
+    if (nav.activate) emitSelect(hoveredIndex ?? 0);
+  }
+
   function handlePointerDown(event: PointerEvent): void {
     if (!brush) return;
+    didBrush = false;
     const idx = pointerToCatIndex(event.clientX, event.clientY);
     if (idx !== null) {
       brushStartIdx = idx;
@@ -324,6 +368,7 @@
       const lo = Math.min(brushStartIdx, brushEndIdx);
       const hi = Math.max(brushStartIdx, brushEndIdx);
       if (hi - lo >= 1) {
+        didBrush = true;
         setZoomRange([slicedRange.lo + lo, slicedRange.lo + hi]);
       }
     }
@@ -332,6 +377,10 @@
   }
 
   function emitSelect(catIdx: number, sIdx = 0): void {
+    if (didBrush) {
+      didBrush = false;
+      return;
+    }
     if (!onSelect) return;
     const s = visibleSeries[sIdx] ?? visibleSeries[0];
     if (!s) return;
@@ -348,22 +397,44 @@
     if (!showTooltip || hoveredIndex === null) return [];
     const idx = hoveredIndex;
     const tot = categoryTotals[idx] ?? 1;
-    return visibleSeries.map((s, sIdx) => {
+    return visibleSeries.map((s) => {
       const val = s.data[idx] ?? 0;
       const formatted = percent
         ? `${formatChartNumberLocale(val, locale)} (${formatChartPercentLocale(val / tot, locale)})`
         : val;
       return {
-        name: s.name,
+        name: s.displayLabel,
+        dataKey: s.name,
         value: formatted,
-        color: barColor(s, sIdx, idx),
+        color: barColor(s, idx),
       };
     });
   });
 
-  const exportColumns = $derived([msg.category, ...visibleSeries.map((s) => s.name)]);
+  const legendItems = $derived(
+    resolvedSeries.map((s) => ({
+      dataKey: s.name,
+      value: s.displayLabel,
+      color: s.resolvedColor,
+    })),
+  );
+
+  const exportColumns = $derived([msg.category, ...visibleSeries.map((s) => s.displayLabel)]);
   const exportRows = $derived(
     normalizedCategories.map((lbl, idx) => [lbl, ...visibleSeries.map((s) => s.data[idx] ?? 0)]),
+  );
+
+  const overlayX = $derived.by(() => {
+    if (hoveredIndex === null) return totalWidth / 2;
+    if (orientation === 'horizontal') {
+      return isRtl ? hPlotLeft + hPlotW * 0.42 : hPlotLeft + hPlotW * 0.58;
+    }
+    return categoryCenterX(hoveredIndex);
+  });
+  const overlayY = $derived(
+    orientation === 'horizontal' && hoveredIndex !== null
+      ? Math.max(12, Math.min(totalSvgHeight - 60, 12 + hoveredIndex * (seriesCount * hRowHeight + 12)))
+      : 16,
   );
 </script>
 
@@ -374,26 +445,23 @@
   data-orientation={orientation}
   data-stacked={isStacked ? 'true' : undefined}
   data-percent={percent ? 'true' : undefined}
+  data-rtl={isRtl ? 'true' : undefined}
+  {dir}
 >
   {#if loading || error || rawCategories.length === 0}
-    <ChartStatusState {loading} {error} empty={rawCategories.length === 0} {emptyText} {locale} {height} />
+    <ChartStatusState {loading} {error} empty={rawCategories.length === 0} {emptyText} {onretry} {locale} {height} />
   {:else}
     {#if (showLegend && resolvedSeries.length > 1) || showExport}
       <div class="flex flex-wrap items-center justify-between gap-2">
         {#if showLegend && resolvedSeries.length > 1}
-          <div class="flex flex-wrap items-center gap-3 text-xs" data-chart-legend>
-            {#each resolvedSeries as s, idx (s.name)}
-              <button
-                type="button"
-                aria-pressed={!hiddenSeries.has(s.name)}
-                class="inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 transition-opacity {hiddenSeries.has(s.name) ? 'opacity-40 line-through' : 'hover:bg-muted'}"
-                onclick={() => toggleSeries(s.name)}
-              >
-                <span class="h-2.5 w-2.5 rounded-xs" style:background-color={s.color ?? CHART_PALETTE[idx % CHART_PALETTE.length]}></span>
-                <span>{s.name}</span>
-              </button>
-            {/each}
-          </div>
+          <ChartLegendContent
+            payload={legendItems}
+            {config}
+            hiddenKeys={hiddenSeries}
+            onToggle={toggleSeries}
+            {locale}
+            {dir}
+          />
         {:else}
           <span></span>
         {/if}
@@ -409,11 +477,15 @@
         viewBox="0 0 {totalWidth} {totalSvgHeight}"
         class="w-full touch-pan-y"
         style="min-width: {Math.min(totalWidth, 280)}px;"
-        role="img"
+        role="button"
+        tabindex="0"
         aria-label={rawSeries.map((s) => s.name).join(', ') || 'Bar chart'}
+        data-x-axis-type={xAxisType}
         onpointermove={handlePointerMove}
         onpointerdown={handlePointerDown}
         onpointerup={handlePointerUp}
+        onwheel={handleWheel}
+        onkeydown={handleKeydown}
         onpointerleave={() => { hoveredIndex = null; brushStartIdx = null; brushEndIdx = null; }}
       >
         {#if orientation === 'horizontal'}
@@ -424,24 +496,51 @@
               {percent ? `${Math.round(tickVal)}%` : formatChartNumberLocale(tickVal, locale)}
             </text>
           {/each}
+          {#if brush && brushStartIdx !== null && brushEndIdx !== null}
+            {@const slotH = seriesCount * hRowHeight + 12}
+            {@const by1 = 12 + Math.min(brushStartIdx, brushEndIdx) * slotH}
+            {@const by2 = 12 + (Math.max(brushStartIdx, brushEndIdx) + 1) * slotH}
+            <rect x={hPlotLeft} y={by1} width={hPlotW} height={Math.max(4, by2 - by1)} fill="var(--primary)" opacity="0.14" stroke="var(--primary)" stroke-width="1" />
+          {/if}
+          {#each markArea as area (String(area.start) + String(area.end))}
+            {@const x1 = valueToHorizX(Number(area.start))}
+            {@const x2 = valueToHorizX(Number(area.end))}
+            <rect x={Math.min(x1, x2)} y={10} width={Math.max(2, Math.abs(x2 - x1))} height={Math.max(20, totalSvgHeight - 26)} fill={area.color ?? 'var(--warning)'} opacity="0.1" />
+          {/each}
+          {#each markLine as line (String(line.value) + (line.label ?? ''))}
+            {@const lx = valueToHorizX(Number(line.value))}
+            <line x1={lx} y1={10} x2={lx} y2={totalSvgHeight - 16} stroke={line.color ?? 'var(--warning)'} stroke-dasharray="4 4" stroke-width="1.5" />
+            {#if line.label}
+              <text x={lx + 4} y={18} fill={line.color ?? 'var(--warning)'} font-size="10">{line.label}</text>
+            {/if}
+          {/each}
           {#each normalizedCategories as catLabel, i (i)}
             {@const slotH = seriesCount * hRowHeight + 12}
             {@const rowY = 12 + i * slotH}
             {#if hoveredIndex === i}
               <rect x={hPlotLeft} y={rowY} width={hPlotW} height={slotH - 8} fill="var(--muted)" opacity="0.28" rx="3" />
             {/if}
-            <text x={hPlotLeft - 8} y={rowY + (seriesCount * hRowHeight) / 2} text-anchor="end" dominant-baseline="middle" fill="var(--muted-foreground)" font-size="10">{catLabel}</text>
+            <text
+              x={isRtl ? totalWidth - hCatPad + 8 : hCatPad - 8}
+              y={rowY + (seriesCount * hRowHeight) / 2}
+              text-anchor={isRtl ? 'start' : 'end'}
+              dominant-baseline="middle"
+              fill="var(--muted-foreground)"
+              font-size="10"
+            >
+              {catLabel}
+            </text>
             {#if isStacked}
               {#if showBackground}
                 <rect x={hPlotLeft} y={rowY + 4} width={hPlotW} height={hRowHeight - 8} rx="3" fill="var(--muted)" opacity="0.35" />
               {/if}
-              {#each visibleSeries as s, sIdx (s.name)}
+              {#each visibleSeries as s, sIdx (s.name + '-' + sIdx)}
                 {@const bounds = stackedBounds(i, sIdx)}
                 {@const xStart = valueToHorizX(bounds.start)}
                 {@const xEnd = valueToHorizX(bounds.end)}
                 {@const bx = Math.min(xStart, xEnd)}
                 {@const bw = Math.abs(xEnd - xStart)}
-                {@const fill = barColor(s, sIdx, i)}
+                {@const fill = barColor(s, i)}
                 <rect
                   role="presentation"
                   x={bx}
@@ -454,16 +553,33 @@
                   class="cursor-pointer"
                   onmouseenter={() => { hoveredIndex = i; }}
                   onclick={() => emitSelect(i, sIdx)}
-                ><title>{catLabel} · {s.name}: {percent ? `${bounds.scaled.toFixed(1)}%` : bounds.raw}</title></rect>
+                ><title>{catLabel} · {s.displayLabel}: {percent ? `${bounds.scaled.toFixed(1)}%` : bounds.raw}</title></rect>
               {/each}
+              {#if displayLabels && !percent}
+                {@const posTotal = visibleSeries.reduce((acc, s) => acc + Math.max(0, s.data[i] ?? 0), 0)}
+                {@const negTotal = visibleSeries.reduce((acc, s) => acc + Math.min(0, s.data[i] ?? 0), 0)}
+                {@const labelVal = posTotal > 0 ? posTotal : negTotal}
+                {@const edgeX = valueToHorizX(labelVal)}
+                {@const placeRight = isRtl ? labelVal < 0 : labelVal >= 0}
+                <text
+                  x={placeRight ? Math.min(totalWidth - 6, edgeX + 4) : Math.max(6, edgeX - 4)}
+                  y={rowY + (hRowHeight - 8) / 2 + 4}
+                  text-anchor={placeRight ? (edgeX + 4 > totalWidth - 28 ? 'end' : 'start') : (edgeX - 4 < 28 ? 'start' : 'end')}
+                  dominant-baseline="middle"
+                  fill="var(--muted-foreground)"
+                  font-size="10"
+                >
+                  {formatChartNumberLocale(labelVal, locale)}
+                </text>
+              {/if}
             {:else}
-              {#each visibleSeries as s, sIdx (s.name)}
+              {#each visibleSeries as s, sIdx (s.name + '-' + sIdx)}
                 {@const val = s.data[i] ?? 0}
                 {@const xEnd = valueToHorizX(val)}
                 {@const bx = Math.min(xZero, xEnd)}
                 {@const bw = Math.abs(xEnd - xZero)}
                 {@const by = rowY + sIdx * hRowHeight + 4}
-                {@const fill = barColor(s, sIdx, i)}
+                {@const fill = barColor(s, i)}
                 {#if showBackground}
                   <rect x={hPlotLeft} y={by} width={hPlotW} height={hRowHeight - 8} rx="3" fill="var(--muted)" opacity="0.35" />
                 {/if}
@@ -475,16 +591,18 @@
                   height={hRowHeight - 8}
                   rx="3"
                   {fill}
+                  data-negative={val < 0 ? 'true' : undefined}
                   opacity={hoveredIndex === i ? '1' : '0.88'}
                   class="cursor-pointer"
                   onmouseenter={() => { hoveredIndex = i; }}
                   onclick={() => emitSelect(i, sIdx)}
-                ><title>{catLabel} · {s.name}: {val}</title></rect>
+                ><title>{catLabel} · {s.displayLabel}: {val}</title></rect>
                 {#if displayLabels && visibleSeries.length <= 2}
+                  {@const placeRight = isRtl ? val < 0 : val >= 0}
                   <text
-                    x={val >= 0 ? Math.min(totalWidth - 4, bx + bw + 4) : Math.max(hPlotLeft + 4, bx - 4)}
+                    x={placeRight ? Math.min(totalWidth - 6, bx + bw + 4) : Math.max(6, bx - 4)}
                     y={by + (hRowHeight - 8) / 2}
-                    text-anchor={val >= 0 ? 'start' : 'end'}
+                    text-anchor={placeRight ? (bx + bw + 4 > totalWidth - 28 ? 'end' : 'start') : (bx - 4 < 28 ? 'start' : 'end')}
                     dominant-baseline="middle"
                     fill="var(--muted-foreground)"
                     font-size="10"
@@ -498,44 +616,61 @@
         {:else}
           {#each yTicks as tickVal (tickVal)}
             {@const gy = valueToY(tickVal)}
-            <line x1={pad.left} y1={gy} x2={totalWidth - pad.right} y2={gy} stroke="var(--border)" stroke-width={tickVal === 0 ? '1.25' : '1'} stroke-dasharray={tickVal === 0 ? 'none' : '4 4'} opacity={tickVal === 0 ? '0.85' : '0.5'} />
-            <text x={pad.left - 6} y={gy + 3} text-anchor="end" fill="var(--muted-foreground)" font-size="10">
+            <line x1={padLeft} y1={gy} x2={totalWidth - padRight} y2={gy} stroke="var(--border)" stroke-width={tickVal === 0 ? '1.25' : '1'} stroke-dasharray={tickVal === 0 ? 'none' : '4 4'} opacity={tickVal === 0 ? '0.85' : '0.5'} />
+            <text
+              x={isRtl ? totalWidth - padRight + 6 : padLeft - 6}
+              y={gy + 3}
+              text-anchor={isRtl ? 'start' : 'end'}
+              fill="var(--muted-foreground)"
+              font-size="10"
+            >
               {percent ? `${Math.round(tickVal)}%` : formatChartNumberLocale(tickVal, locale)}
             </text>
           {/each}
           {#if brush && brushStartIdx !== null && brushEndIdx !== null}
-            {@const bx1 = pad.left + Math.min(brushStartIdx, brushEndIdx) * slotW}
-            {@const bx2 = pad.left + (Math.max(brushStartIdx, brushEndIdx) + 1) * slotW}
-            <rect x={bx1} y={pad.top} width={Math.max(4, bx2 - bx1)} height={plotH} fill="var(--primary)" opacity="0.14" stroke="var(--primary)" stroke-width="1" />
+            {@const bx1 = slotStartX(Math.min(brushStartIdx, brushEndIdx))}
+            {@const bx2 = slotStartX(Math.max(brushStartIdx, brushEndIdx))}
+            {@const bLeft = Math.min(bx1, bx2)}
+            {@const bRight = Math.max(bx1, bx2) + slotW}
+            <rect x={bLeft} y={padTop} width={Math.max(4, bRight - bLeft)} height={plotH} fill="var(--primary)" opacity="0.14" stroke="var(--primary)" stroke-width="1" />
           {/if}
           {#each markArea as area (String(area.start) + String(area.end))}
             {@const y1 = valueToY(Number(area.start))}
             {@const y2 = valueToY(Number(area.end))}
-            <rect x={pad.left} y={Math.min(y1, y2)} width={plotW} height={Math.max(2, Math.abs(y2 - y1))} fill={area.color ?? 'var(--warning)'} opacity="0.1" />
+            <rect x={padLeft} y={Math.min(y1, y2)} width={plotW} height={Math.max(2, Math.abs(y2 - y1))} fill={area.color ?? 'var(--warning)'} opacity="0.1" />
           {/each}
           {#each markLine as line (String(line.value) + (line.label ?? ''))}
             {@const ly = valueToY(Number(line.value))}
-            <line x1={pad.left} y1={ly} x2={totalWidth - pad.right} y2={ly} stroke={line.color ?? 'var(--warning)'} stroke-dasharray="4 4" stroke-width="1.5" />
+            <line x1={padLeft} y1={ly} x2={totalWidth - padRight} y2={ly} stroke={line.color ?? 'var(--warning)'} stroke-dasharray="4 4" stroke-width="1.5" />
             {#if line.label}
-              <text x={totalWidth - pad.right - 4} y={ly - 4} text-anchor="end" fill={line.color ?? 'var(--warning)'} font-size="10">{line.label}</text>
+              <text
+                x={isRtl ? padLeft + 4 : totalWidth - padRight - 4}
+                y={ly - 4}
+                text-anchor={isRtl ? 'start' : 'end'}
+                fill={line.color ?? 'var(--warning)'}
+                font-size="10"
+              >
+                {line.label}
+              </text>
             {/if}
           {/each}
           {#each normalizedCategories as catLabel, i (i)}
-            {@const groupX = pad.left + i * slotW + (slotW - groupWidth) / 2}
+            {@const sLeft = slotStartX(i)}
+            {@const groupX = sLeft + (slotW - groupWidth) / 2}
             {#if hoveredIndex === i}
-              <rect x={pad.left + i * slotW + 2} y={pad.top} width={Math.max(4, slotW - 4)} height={plotH} fill="var(--muted)" opacity="0.28" rx="3" />
+              <rect x={sLeft + 2} y={padTop} width={Math.max(4, slotW - 4)} height={plotH} fill="var(--muted)" opacity="0.28" rx="3" />
             {/if}
             {#if isStacked}
               {#if showBackground}
-                <rect x={groupX} y={pad.top} width={singleBarW} height={plotH} rx="3" fill="var(--muted)" opacity="0.35" />
+                <rect x={groupX} y={padTop} width={singleBarW} height={plotH} rx="3" fill="var(--muted)" opacity="0.35" />
               {/if}
-              {#each visibleSeries as s, sIdx (s.name)}
+              {#each visibleSeries as s, sIdx (s.name + '-' + sIdx)}
                 {@const bounds = stackedBounds(i, sIdx)}
                 {@const yStart = valueToY(bounds.start)}
                 {@const yEnd = valueToY(bounds.end)}
                 {@const y = Math.min(yStart, yEnd)}
                 {@const barHeight = Math.abs(yEnd - yStart)}
-                {@const fill = barColor(s, sIdx, i)}
+                {@const fill = barColor(s, i)}
                 <rect
                   role="presentation"
                   x={groupX}
@@ -548,7 +683,7 @@
                   class="cursor-pointer transition-opacity"
                   onmouseenter={() => { hoveredIndex = i; }}
                   onclick={() => emitSelect(i, sIdx)}
-                ><title>{catLabel} · {s.name}: {percent ? `${bounds.scaled.toFixed(1)}%` : bounds.raw}</title></rect>
+                ><title>{catLabel} · {s.displayLabel}: {percent ? `${bounds.scaled.toFixed(1)}%` : bounds.raw}</title></rect>
               {/each}
               {#if displayLabels && !percent}
                 {@const posTotal = visibleSeries.reduce((acc, s) => acc + Math.max(0, s.data[i] ?? 0), 0)}
@@ -560,15 +695,15 @@
                 </text>
               {/if}
             {:else}
-              {#each visibleSeries as s, sIdx (s.name)}
+              {#each visibleSeries as s, sIdx (s.name + '-' + sIdx)}
                 {@const val = s.data[i] ?? 0}
                 {@const yVal = valueToY(val)}
                 {@const y = Math.min(yZero, yVal)}
                 {@const barHeight = Math.abs(yVal - yZero)}
                 {@const x = groupX + sIdx * (singleBarW + 3)}
-                {@const fill = barColor(s, sIdx, i)}
+                {@const fill = barColor(s, i)}
                 {#if showBackground}
-                  <rect x={x} y={pad.top} width={singleBarW} height={plotH} rx="3" fill="var(--muted)" opacity="0.35" />
+                  <rect x={x} y={padTop} width={singleBarW} height={plotH} rx="3" fill="var(--muted)" opacity="0.35" />
                 {/if}
                 <rect
                   role="presentation"
@@ -583,7 +718,7 @@
                   class="cursor-pointer transition-opacity"
                   onmouseenter={() => { hoveredIndex = i; }}
                   onclick={() => emitSelect(i, sIdx)}
-                ><title>{catLabel} · {s.name}: {val}</title></rect>
+                ><title>{catLabel} · {s.displayLabel}: {val}</title></rect>
                 {#if displayLabels && visibleSeries.length <= 2}
                   <text
                     x={x + singleBarW / 2}
@@ -593,13 +728,22 @@
                     font-size="10"
                     font-weight="500"
                   >
-                    {val}
+                    {formatChartNumberLocale(val, locale)}
                   </text>
                 {/if}
               {/each}
             {/if}
             {#if normalizedCategories.length <= 16 || i % Math.ceil(normalizedCategories.length / 8) === 0}
-              <text x={categoryCenterX(i)} y={totalSvgHeight - 8} text-anchor="middle" fill="var(--muted-foreground)" font-size="10">{catLabel}</text>
+              <text
+                x={categoryCenterX(i)}
+                y={rotationDeg !== 0 ? totalSvgHeight - 16 : totalSvgHeight - 8}
+                text-anchor={rotationDeg < 0 ? 'end' : rotationDeg > 0 ? 'start' : 'middle'}
+                transform={rotationDeg !== 0 ? `rotate(${rotationDeg} ${categoryCenterX(i)} ${totalSvgHeight - 16})` : undefined}
+                fill="var(--muted-foreground)"
+                font-size="10"
+              >
+                {catLabel}
+              </text>
             {/if}
           {/each}
         {/if}
@@ -608,19 +752,30 @@
 
     <ChartInteractiveOverlay
       visible={Boolean(showTooltip && hoveredIndex !== null && hoveredItems.length > 0)}
-      x={hoveredIndex !== null ? categoryCenterX(hoveredIndex) : totalWidth / 2}
-      y={16}
+      x={overlayX}
+      y={orientation === 'horizontal' ? overlayY : pointerY}
       containerWidth={totalWidth}
+      containerHeight={totalSvgHeight}
+      rtl={isRtl}
+      {config}
       title={hoveredIndex !== null ? (normalizedCategories[hoveredIndex] ?? '') : ''}
       items={hoveredItems}
       {locale}
+      {dir}
       {showZoomControls}
       totalCount={rawCategories.length}
       {zoomRange}
       onZoomChange={(next) => { setZoomRange(next); }}
     />
     {#if showSlider && rawCategories.length > 2}
-      <ChartDataZoomSlider totalCount={rawCategories.length} range={zoomRange} labels={rawCategories} {locale} onChange={(next) => { setZoomRange(next); }} />
+      <ChartDataZoomSlider
+        totalCount={rawCategories.length}
+        range={zoomRange}
+        labels={rawCategories}
+        previewValues={buildZoomPreviewValues(rawSeries)}
+        {locale}
+        onChange={(next) => { setZoomRange(next); }}
+      />
     {/if}
     <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
   {/if}

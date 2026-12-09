@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getContext, type Snippet } from 'svelte';
+  import { hasComponentConfig, isRtlDirection, resolvePopupContainer, useComponentConfig } from '../../component-config.js';
   import { cn } from '../../../utils.js';
 
   let {
@@ -14,6 +15,8 @@
 
   const sub = getContext<{ open: boolean; setOpen: (next: boolean) => void; getSubElement?: () => HTMLElement | null } | undefined>('svadmin-dropdown-sub');
   const setRootOpen = getContext<((next: boolean) => void) | undefined>('svadmin-dropdown-set-open');
+  const config = useComponentConfig();
+  const configProvided = hasComponentConfig();
   let subMenuEl = $state<HTMLDivElement | null>(null);
   let flipLeft = $state(false);
 
@@ -46,25 +49,30 @@
       e.preventDefault();
       e.stopPropagation();
       items[items.length - 1]?.focus();
-    } else if (e.key === 'ArrowRight' && active?.dataset['slot'] === 'dropdown-menu-sub-trigger') {
-      e.preventDefault();
-      e.stopPropagation();
-      active.click();
-      const nestedWrap = active.closest('[data-slot="dropdown-menu-sub"]');
-      queueMicrotask(() => {
-        const nested = nestedWrap?.querySelector<HTMLElement>('[data-slot="dropdown-menu-sub-content"]');
-        if (nested) getDirectItems(nested)[0]?.focus();
-      });
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      e.stopPropagation();
-      sub?.setOpen(false);
-      sub?.getSubElement?.()?.querySelector<HTMLElement>(':scope > [data-slot="dropdown-menu-sub-trigger"]')?.focus();
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      sub?.setOpen(false);
-      setRootOpen?.(false);
+    } else {
+      const rtl = isRtlDirection(subMenuEl, config.direction);
+      const openKey = rtl ? 'ArrowLeft' : 'ArrowRight';
+      const closeKey = rtl ? 'ArrowRight' : 'ArrowLeft';
+      if (e.key === openKey && active?.dataset['slot'] === 'dropdown-menu-sub-trigger') {
+        e.preventDefault();
+        e.stopPropagation();
+        active.click();
+        const nestedWrap = active.closest('[data-slot="dropdown-menu-sub"]');
+        queueMicrotask(() => {
+          const nested = nestedWrap?.querySelector<HTMLElement>('[data-slot="dropdown-menu-sub-content"]');
+          if (nested) getDirectItems(nested)[0]?.focus();
+        });
+      } else if (e.key === closeKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        sub?.setOpen(false);
+        sub?.getSubElement?.()?.querySelector<HTMLElement>(':scope > [data-slot="dropdown-menu-sub-trigger"]')?.focus();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        sub?.setOpen(false);
+        setRootOpen?.(false);
+      }
     }
   }
 
@@ -72,18 +80,54 @@
     if (typeof window === 'undefined') return;
     const parentSub = sub?.getSubElement?.();
     if (portal && typeof document !== 'undefined' && parentSub) {
-      document.body.appendChild(node);
+      const rtl = isRtlDirection(parentSub, config.direction);
+      const target = resolvePopupContainer(config.getPopupContainer, node) ?? document.body;
+      if (configProvided) {
+        node.classList.add('svadmin-theme');
+        node.setAttribute('dir', config.direction);
+        node.setAttribute('lang', config.locale);
+        if (config.resolvedScheme) {
+          node.setAttribute('data-color-scheme', config.resolvedScheme);
+          node.setAttribute('data-theme-mode', config.resolvedScheme);
+        }
+        if (config.colorPreset) node.setAttribute('data-theme', config.colorPreset);
+        node.setAttribute('data-svadmin-density', config.density);
+        node.setAttribute('data-component-size', config.componentSize);
+        node.setAttribute('data-size', config.size);
+        node.setAttribute('data-control-variant', config.variant);
+        if (config.inlineCssOverrides) {
+          for (const decl of config.inlineCssOverrides.split(';')) {
+            const colonIdx = decl.indexOf(':');
+            if (colonIdx <= 0) continue;
+            const prop = decl.slice(0, colonIdx).trim();
+            const val = decl.slice(colonIdx + 1).trim();
+            if (prop.startsWith('--') && val) node.style.setProperty(prop, val);
+          }
+        }
+      } else {
+        node.setAttribute('dir', rtl ? 'rtl' : 'ltr');
+      }
+      target.appendChild(node);
       const rect = parentSub.getBoundingClientRect();
       const width = node.offsetWidth || 160;
       const height = node.offsetHeight || 120;
-      const left = rect.right + 4 + width > window.innerWidth - 8
-        ? Math.max(8, rect.left - width - 4)
-        : rect.right + 4;
+      const rightCandidate = rect.right + 4;
+      const leftCandidate = rect.left - width - 4;
+      const fitsRight = rightCandidate + width <= window.innerWidth - 8;
+      const fitsLeft = leftCandidate >= 8;
+      const openLeft = rtl
+        ? (fitsLeft || (!fitsRight && rect.left >= window.innerWidth - rect.right))
+        : (!fitsRight && (fitsLeft || rect.left > window.innerWidth - rect.right));
+      const rawLeft = openLeft ? leftCandidate : rightCandidate;
+      const left = Math.max(8, Math.min(rawLeft, Math.max(8, window.innerWidth - width - 8)));
       const top = Math.min(rect.top, Math.max(8, window.innerHeight - height - 8));
       node.style.position = 'fixed';
       node.style.left = `${Math.round(left)}px`;
       node.style.top = `${Math.round(top)}px`;
       node.style.margin = '0';
+      if (configProvided) {
+        node.style.zIndex = String((Number.isFinite(config.zIndex) ? config.zIndex : 1000) + 51);
+      }
       return {
         destroy() {
           node.remove();
@@ -91,7 +135,19 @@
       };
     }
     const rect = node.getBoundingClientRect();
-    flipLeft = rect.right > window.innerWidth - 8;
+    const rtl = isRtlDirection(parentSub ?? node, config.direction);
+    const parentRect = parentSub?.getBoundingClientRect();
+    if (rtl) {
+      const overflowsLeft = rect.left < 8;
+      const roomRight = parentRect ? window.innerWidth - parentRect.right - 8 : 0;
+      const roomLeft = parentRect ? parentRect.left - 8 : 0;
+      flipLeft = overflowsLeft && (!parentRect || roomRight >= roomLeft);
+    } else {
+      const overflowsRight = rect.right > window.innerWidth - 8;
+      const roomLeft = parentRect ? parentRect.left - 8 : 0;
+      const roomRight = parentRect ? window.innerWidth - parentRect.right - 8 : 0;
+      flipLeft = overflowsRight && (!parentRect || roomLeft >= roomRight);
+    }
   }
 </script>
 

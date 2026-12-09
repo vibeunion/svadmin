@@ -1,9 +1,10 @@
 <script lang="ts">
   import { getContext, hasContext, setContext, untrack, type Snippet } from 'svelte';
-  import { ChevronRight, HelpCircle, Loader2 } from '@lucide/svelte';
+  import { ChevronRight, HelpCircle, Loader2, X } from '@lucide/svelte';
   import { cn } from '../utils.js';
+  import { resolveIcon } from '../icons.js';
   import { useTranslation } from '@svadmin/core/i18n';
-  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
+  import { hasComponentConfig, useComponentConfig } from './component-config.js';
   import { componentText } from './component-messages.js';
 
   export interface ProCardColSpanBreakpoints {
@@ -19,6 +20,9 @@
     key: string;
     label: string;
     disabled?: boolean;
+    icon?: string | Snippet | undefined;
+    closable?: boolean | undefined;
+    onClose?: ((key: string) => void) | undefined;
   }
 
   export interface ProCardTabsConfig {
@@ -26,7 +30,9 @@
     activeKey?: string | undefined;
     defaultActiveKey?: string | undefined;
     onChange?: ((key: string) => void) | undefined;
+    onEdit?: ((targetKey: string, action: 'add' | 'remove') => void) | undefined;
     type?: 'line' | 'card' | undefined;
+    destroyInactiveTabPane?: boolean | undefined;
   }
 
   export interface ProCardProps {
@@ -69,7 +75,7 @@
     /** Tab strip visual style */
     tabsType?: 'line' | 'card';
     /** Tab strip placement */
-    tabPosition?: 'top' | 'bottom';
+    tabPosition?: 'top' | 'bottom' | 'left' | 'right';
     /** Controlled active tab key */
     activeTabKey?: string;
     /** Callback when active tab changes */
@@ -160,14 +166,55 @@
   let internalCollapsed = $state(untrack(() => defaultCollapsed));
   const isCollapsed = $derived(collapsed !== undefined ? collapsed : internalCollapsed);
 
-  const tabItems = $derived<ProCardTab[]>(Array.isArray(tabs) ? tabs : (tabs?.items ?? []));
+  let registeredTabs = $state<ProCardTab[]>([]);
+  let probeComplete = $state(
+    untrack(() => !defaultCollapsed || Boolean(Array.isArray(tabs) ? tabs.length : tabs?.items?.length) || !children),
+  );
+  let probeUnmounting = false;
+
+  setContext('svadmin-procard-tabs-registry', {
+    register(pane: ProCardTab) {
+      untrack(() => {
+        registeredTabs = [...registeredTabs.filter((t) => t.key !== pane.key), pane];
+      });
+      return () => {
+        if (probeUnmounting || isCollapsed) return;
+        untrack(() => {
+          registeredTabs = registeredTabs.filter((t) => t.key !== pane.key);
+        });
+      };
+    },
+  });
+
+  $effect(() => {
+    if (probeComplete) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      probeUnmounting = true;
+      probeComplete = true;
+      queueMicrotask(() => {
+        probeUnmounting = false;
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  const explicitTabItems = $derived<ProCardTab[]>(Array.isArray(tabs) ? tabs : (tabs?.items ?? []));
+  const tabItems = $derived<ProCardTab[]>(explicitTabItems.length > 0 ? explicitTabItems : registeredTabs);
   const resolvedTabsType = $derived<'line' | 'card'>((!Array.isArray(tabs) && tabs?.type) ? tabs.type : tabsType);
   const controlledTabKey = $derived(activeTabKey !== undefined ? activeTabKey : (!Array.isArray(tabs) ? tabs?.activeKey : undefined));
 
   let internalActiveTab = $state(untrack(() => activeTabKey ?? (!Array.isArray(tabs) ? (tabs?.activeKey ?? tabs?.defaultActiveKey ?? tabs?.items?.[0]?.key) : tabs?.[0]?.key)));
-  const currentTab = $derived(controlledTabKey !== undefined ? controlledTabKey : internalActiveTab);
+  const currentTab = $derived(controlledTabKey ?? internalActiveTab ?? tabItems[0]?.key);
 
   setContext('svadmin-procard-tabs', () => currentTab);
+  setContext('svadmin-procard-destroy-inactive', () => (!Array.isArray(tabs) ? tabs?.destroyInactiveTabPane : undefined));
+
+  const isCheckable = $derived(checked !== undefined && Boolean(oncheckedchange));
+  const isClickable = $derived(isCheckable || typeof restProps['onclick'] === 'function');
 
   function toggleCollapse() {
     if (!collapsible) return;
@@ -189,7 +236,7 @@
   }
 
   const hasHeader = $derived(
-    Boolean(title || subTitle || tooltip || extra || collapsible || tabItems.length > 0)
+    Boolean(title || subTitle || tooltip || extra || collapsible || (tabItems.length > 0 && tabPosition === 'top'))
   );
 
   const isScalarColSpan = $derived(typeof colSpan === 'number' || typeof colSpan === 'string');
@@ -252,6 +299,75 @@
   });
 </script>
 
+{#snippet proCardTabStrip()}
+  {@const isVerticalTabs = tabPosition === 'left' || tabPosition === 'right'}
+  <div
+    role="tablist"
+    aria-orientation={isVerticalTabs ? 'vertical' : 'horizontal'}
+    data-tab-position={tabPosition}
+    class={cn(
+      'flex gap-1 max-w-full',
+      isVerticalTabs ? 'flex-col items-stretch p-2 shrink-0' : 'items-center flex-wrap',
+      resolvedTabsType === 'card'
+        ? 'bg-muted/60 p-0.5 rounded-[4px] border border-border/40'
+        : isVerticalTabs
+          ? (tabPosition === 'left' ? 'border-e border-border/60' : 'border-s border-border/60')
+          : tabPosition === 'bottom'
+            ? 'border-t border-border/60 px-4 py-2'
+            : 'border-b border-border/60',
+    )}
+  >
+    {#each tabItems as tab (tab.key)}
+      {@const active = currentTab === tab.key}
+      {@const TabIcon = typeof tab.icon === 'string' ? resolveIcon(tab.icon) : undefined}
+      <span class="inline-flex items-center">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={active}
+          disabled={tab.disabled}
+          class={cn(
+            'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium transition-colors text-start',
+            resolvedTabsType === 'card'
+              ? cn('rounded-[2px]', active ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground')
+              : isVerticalTabs
+                ? cn(tabPosition === 'left' ? 'border-e-2 -me-px' : 'border-s-2 -ms-px', active ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground')
+                : cn('border-b-2 -mb-px', active ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'),
+            tab.disabled && 'opacity-50 cursor-not-allowed'
+          )}
+          onclick={(e) => {
+            e.stopPropagation();
+            handleTabSelect(tab.key, tab.disabled);
+          }}
+        >
+          {#if typeof tab.icon === 'function'}
+            {@render tab.icon()}
+          {:else if TabIcon}
+            <TabIcon class="size-3.5 shrink-0" aria-hidden="true" />
+          {/if}
+          <span>{tab.label}</span>
+        </button>
+        {#if tab.closable && !tab.disabled}
+          <button
+            type="button"
+            data-procard-tab-close={tab.key}
+            aria-label={`${i18n.t('common.close')} ${tab.label}`}
+            class="ms-0.5 inline-flex size-4 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            onclick={(e) => {
+              e.stopPropagation();
+              tab.onClose?.(tab.key);
+              if (!Array.isArray(tabs)) tabs?.onEdit?.(tab.key, 'remove');
+            }}
+          >
+            <X class="size-3" aria-hidden="true" />
+          </button>
+        {/if}
+      </span>
+    {/each}
+  </div>
+{/snippet}
+
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
   data-svadmin-component="ProCard"
   data-card-type={type}
@@ -264,7 +380,28 @@
   data-col-span={resolvedColSpan === undefined ? undefined : String(resolvedColSpan)}
   data-responsive-span={!isScalarColSpan && colSpan !== undefined ? 'true' : undefined}
   data-direction={direction}
-  onclick={checked !== undefined && oncheckedchange ? () => oncheckedchange(!checked) : undefined}
+  {...restProps}
+  role={(restProps['role'] as string | undefined) ?? (isClickable ? 'button' : undefined)}
+  tabindex={(restProps['tabindex'] as number | undefined) ?? (isClickable ? 0 : undefined)}
+  aria-pressed={checked !== undefined ? checked : undefined}
+  onclick={(e: MouseEvent) => {
+    if (isCheckable) oncheckedchange?.(!checked);
+    const ext = restProps['onclick'];
+    if (typeof ext === 'function') (ext as (ev: MouseEvent) => void)(e);
+  }}
+  onkeydown={(e: KeyboardEvent) => {
+    if (isClickable && (e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) {
+      e.preventDefault();
+      if (isCheckable) {
+        oncheckedchange?.(!checked);
+      } else {
+        const extClick = restProps['onclick'];
+        if (typeof extClick === 'function') (extClick as (ev: Event) => void)(e);
+      }
+    }
+    const extKeydown = restProps['onkeydown'];
+    if (typeof extKeydown === 'function') (extKeydown as (ev: KeyboardEvent) => void)(e);
+  }}
   class={cn(
     'relative flex flex-col transition-all duration-200',
     !isScalarColSpan && colSpan !== undefined && 'svadmin-procard-responsive-span',
@@ -273,12 +410,11 @@
       : cn(
           type === 'inner' ? 'bg-muted/20 text-card-foreground rounded-[4px]' : 'bg-card text-card-foreground rounded-[4px]',
           bordered && 'border border-border',
-          hoverable && 'hover:shadow-md hover:border-primary/40 cursor-pointer',
+          (hoverable || isClickable) && 'hover:shadow-md hover:border-primary/40 cursor-pointer',
           checked && 'border-primary ring-2 ring-primary/20 bg-primary/5',
         ),
     className
   )}
-  {...restProps}
   style={mergedRootStyle}
 >
   {#if loading}
@@ -368,35 +504,8 @@
 
       <!-- Tabs or Extra Section -->
       <div class="flex items-center flex-wrap gap-2 max-w-full min-w-0">
-        {#if tabItems.length > 0}
-          <div class={cn(
-            'flex items-center flex-wrap gap-1 max-w-full',
-            resolvedTabsType === 'card'
-              ? 'bg-muted/60 p-0.5 rounded-[4px] border border-border/40'
-              : 'border-b border-border/60',
-            tabPosition === 'bottom' && 'order-last w-full pt-1',
-          )}>
-            {#each tabItems as tab (tab.key)}
-              {@const active = currentTab === tab.key}
-              <button
-                type="button"
-                disabled={tab.disabled}
-                class={cn(
-                  'px-2.5 py-1 text-xs font-medium transition-colors',
-                  resolvedTabsType === 'card'
-                    ? cn('rounded-[2px]', active ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground')
-                    : cn('border-b-2 -mb-px', active ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'),
-                  tab.disabled && 'opacity-50 cursor-not-allowed'
-                )}
-                onclick={(e) => {
-                  e.stopPropagation();
-                  handleTabSelect(tab.key, tab.disabled);
-                }}
-              >
-                {tab.label}
-              </button>
-            {/each}
-          </div>
+        {#if tabItems.length > 0 && tabPosition === 'top'}
+          {@render proCardTabStrip()}
         {/if}
 
         {#if extra}
@@ -409,23 +518,39 @@
   {/if}
 
   <!-- Body Content -->
-  {#if !isCollapsed}
-    <div
-      class={cn(
-        'flex-1',
-        ghost ? '' : (size === 'small' ? 'p-3' : 'p-4'),
-        split === 'vertical' && 'flex flex-row divide-x divide-border',
-        split === 'horizontal' && 'flex flex-col divide-y divide-border',
-        layout === 'center' && 'flex flex-col items-center justify-center text-center',
-        direction === 'row' && !split && layout !== 'center' && (wrap ? 'flex flex-wrap' : 'grid grid-cols-24'),
-        bodyClass
-      )}
-      style={`${resolvedGutterStyle}${bodyStyle ?? ''}`}
-    >
-      {#if children}
-        {@render children()}
-      {/if}
+  {#if isCollapsed && !probeComplete && explicitTabItems.length === 0 && children}
+    <div class="hidden" hidden aria-hidden="true" data-procard-tab-probe>
+      {@render children()}
     </div>
+  {/if}
+  {#if !isCollapsed}
+    {@const isSideTabs = tabItems.length > 0 && (tabPosition === 'left' || tabPosition === 'right')}
+    <div class={cn('flex-1 flex flex-col', isSideTabs && (tabPosition === 'right' ? 'flex-row-reverse' : 'flex-row'))}>
+      {#if isSideTabs}
+        {@render proCardTabStrip()}
+      {/if}
+      <div
+        class={cn(
+          'flex-1 min-w-0',
+          ghost ? '' : (size === 'small' ? 'p-3' : 'p-4'),
+          split === 'vertical' && 'flex flex-row divide-x divide-border',
+          split === 'horizontal' && 'flex flex-col divide-y divide-border',
+          layout === 'center' && 'flex flex-col items-center justify-center text-center',
+          direction === 'row' && !split && layout !== 'center' && 'grid grid-cols-24',
+          bodyClass
+        )}
+        data-wrap={wrap ? 'true' : undefined}
+        style={`${resolvedGutterStyle}${bodyStyle ?? ''}`}
+      >
+        {#if children}
+          {@render children()}
+        {/if}
+      </div>
+    </div>
+
+    {#if tabItems.length > 0 && tabPosition === 'bottom'}
+      {@render proCardTabStrip()}
+    {/if}
 
     {#if actions}
       <div

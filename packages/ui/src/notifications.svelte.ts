@@ -1,27 +1,27 @@
 import { getContext, onDestroy, setContext, type Snippet } from 'svelte';
 
 export type NotificationTone = 'info' | 'success' | 'warning' | 'danger';
-export type NotificationPlacement = 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';
+export type NotificationPlacement = 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left' | 'top' | 'bottom';
 export type NotificationPosition = NotificationPlacement | 'topRight' | 'topLeft' | 'bottomRight' | 'bottomLeft';
 
 export interface NotificationOptions {
-  key?: string;
-  id?: string;
+  key?: string | undefined;
+  id?: string | undefined;
   title: string | Snippet;
-  description?: string | Snippet;
-  content?: string | Snippet;
-  icon?: Snippet;
-  btn?: Snippet<[() => void]>;
-  tone?: NotificationTone;
-  type?: NotificationTone;
-  placement?: NotificationPlacement;
-  position?: NotificationPosition;
-  duration?: number;
-  pauseOnHover?: boolean;
-  actionLabel?: string;
-  onAction?: () => void;
-  onClose?: () => void;
-  onClick?: () => void;
+  description?: string | Snippet | undefined;
+  content?: string | Snippet | undefined;
+  icon?: Snippet | undefined;
+  btn?: Snippet<[() => void]> | undefined;
+  tone?: NotificationTone | undefined;
+  type?: NotificationTone | undefined;
+  placement?: NotificationPlacement | undefined;
+  position?: NotificationPosition | undefined;
+  duration?: number | undefined;
+  pauseOnHover?: boolean | undefined;
+  actionLabel?: string | undefined;
+  onAction?: (() => void) | undefined;
+  onClose?: (() => void) | undefined;
+  onClick?: (() => void) | undefined;
   closable?: boolean | undefined;
 }
 
@@ -140,13 +140,19 @@ export function createNotificationController(): NotificationController {
       'top-left': 'top-left',
       'bottom-right': 'bottom-right',
       'bottom-left': 'bottom-left',
+      top: 'top',
+      bottom: 'bottom',
     };
     return placementMap[options.placement ?? options.position ?? 'top-right'] ?? 'top-right';
   }
 
   function open(options: NotificationOptions): number {
     const key = options.key ?? options.id;
-    if (key) closeByKey(key);
+    const existing = key ? items.find((entry) => entry.key === key) : undefined;
+    if (existing) {
+      update(existing.id, { ...options, key });
+      return existing.id;
+    }
     if (globalConfig.maxCount !== undefined && globalConfig.maxCount > 0) {
       while (items.length >= globalConfig.maxCount) {
         const oldest = items[0];

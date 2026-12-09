@@ -43,22 +43,24 @@
   const columnGap = $derived(gapValue(resolveGutterInput(Array.isArray(gutter) ? gutter[0] : gutter)));
   const rowGap = $derived(gapValue(resolveGutterInput(Array.isArray(gutter) ? gutter[1] : gutter)));
   const alignMap = {
-    start: 'start',
-    top: 'start',
+    start: 'flex-start',
+    top: 'flex-start',
     center: 'center',
     middle: 'center',
-    end: 'end',
-    bottom: 'end',
+    end: 'flex-end',
+    bottom: 'flex-end',
     stretch: 'stretch',
   } as const;
   const justifyMap = {
-    start: 'start',
+    start: 'flex-start',
     center: 'center',
-    end: 'end',
+    end: 'flex-end',
     between: 'space-between',
     'space-between': 'space-between',
     around: 'space-around',
     'space-around': 'space-around',
+    evenly: 'space-evenly',
+    'space-evenly': 'space-evenly',
   } as const;
 </script>
 
@@ -66,7 +68,7 @@
   class={cn('svadmin-row', className)}
   data-wrap={wrap ? 'true' : 'false'}
   data-breakpoint={breakpoint}
-  style:column-gap={columnGap}
+  style:--svadmin-row-col-gap={columnGap}
   style:row-gap={rowGap}
   style:align-items={alignMap[align]}
   style:justify-content={justifyMap[justify]}
@@ -76,13 +78,15 @@
 
 <style>
   .svadmin-row {
-    display: grid;
-    grid-template-columns: repeat(24, minmax(0, 1fr));
-    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    width: calc(100% + var(--svadmin-row-col-gap, 0px));
+    margin-inline: calc(var(--svadmin-row-col-gap, 0px) / -2);
     min-width: 0;
+    box-sizing: border-box;
   }
   .svadmin-row[data-wrap='false'] {
-    grid-auto-flow: column;
+    flex-wrap: nowrap;
     overflow-x: auto;
   }
 </style>

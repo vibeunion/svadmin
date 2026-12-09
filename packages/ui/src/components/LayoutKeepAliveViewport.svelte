@@ -1,12 +1,15 @@
 <script lang="ts">
-  import { untrack, type Snippet } from 'svelte';
+  import { setContext, untrack, type Snippet } from 'svelte';
   import { fade, fly, scale } from 'svelte/transition';
+  import { cn } from '../utils.js';
 
   export type PageTransitionPreset = 'fade' | 'slide' | 'scale' | 'none';
 
   interface Props {
     id?: string;
     keepAlive?: boolean;
+    unfixedLayout?: boolean;
+    flushHeader?: boolean;
     activePath: string;
     activePaths?: readonly string[];
     refreshEpochs?: Readonly<Record<string, number>>;
@@ -20,6 +23,8 @@
   let {
     id = 'svadmin-main-content',
     keepAlive = false,
+    unfixedLayout = false,
+    flushHeader = false,
     activePath,
     activePaths,
     refreshEpochs = {},
@@ -92,23 +97,75 @@
     });
   });
 
-  // 滚动位置随路径切换保持与恢复
+  let previousActivePath = untrack(() => activePath || '/');
+  let previousUnfixed = untrack(() => unfixedLayout);
+  let suppressScrollCapture = false;
+
+  function readActiveScrollOffset(useWindow: boolean): number {
+    if (useWindow && typeof window !== 'undefined') {
+      return window.scrollY || document.documentElement?.scrollTop || 0;
+    }
+    return mainEl?.scrollTop ?? 0;
+  }
+
+  function handleContainerScroll(): void {
+    if (!keepAlive || unfixedLayout || suppressScrollCapture || !mainEl) return;
+    writeScrollCache(normalizedActive, mainEl.scrollTop);
+  }
+
+  function handleWindowScroll(): void {
+    if (!keepAlive || !unfixedLayout || suppressScrollCapture || typeof window === 'undefined') return;
+    writeScrollCache(normalizedActive, readActiveScrollOffset(true));
+  }
+
+  // 在 DOM 变更（hidden 折叠高度）之前捕获即将切出页签的滚动位置。
+  $effect.pre(() => {
+    const next = normalizedActive;
+    const nextUnfixed = unfixedLayout;
+    if (!keepAlive) {
+      previousActivePath = next;
+      previousUnfixed = nextUnfixed;
+      suppressScrollCapture = false;
+      return;
+    }
+    if (next !== previousActivePath) {
+      suppressScrollCapture = true;
+      writeScrollCache(previousActivePath, readActiveScrollOffset(previousUnfixed));
+      previousActivePath = next;
+      previousUnfixed = nextUnfixed;
+    }
+  });
+
+  // 滚动位置随路径切换恢复，同时支持内部 <main> 滚动与 unfixed 整页 window 滚动。
   $effect(() => {
     const current = normalizedActive;
+    const useWindow = unfixedLayout;
     const el = mainEl;
-    if (!keepAlive || !el) return;
+    if (!keepAlive || (!useWindow && !el)) {
+      suppressScrollCapture = false;
+      return;
+    }
+    const targetTop = readScrollCache(current);
+    let cancelled = false;
     queueMicrotask(() => {
-      if (mainEl === el) {
-        el.scrollTop = readScrollCache(current);
+      if (cancelled) return;
+      if (useWindow && typeof window !== 'undefined') {
+        window.scrollTo?.(0, targetTop);
+      } else if (el && mainEl === el) {
+        el.scrollTop = targetTop;
       }
+      suppressScrollCapture = false;
     });
     return () => {
-      if (el) writeScrollCache(current, el.scrollTop);
+      cancelled = true;
     };
   });
 
   const activeKey = $derived(`${normalizedActive}:${refreshEpochs[normalizedActive] ?? 0}`);
+  setContext('svadmin-viewport-flush', () => flushHeader);
 </script>
+
+<svelte:window onscroll={handleWindowScroll} />
 
 <main
   bind:this={mainEl}
@@ -117,9 +174,11 @@
   data-svadmin-main
   data-svadmin-layout-content
   data-svadmin-keep-alive={keepAlive ? 'true' : undefined}
-  class="flex-1 overflow-y-auto bg-muted/30 px-4 py-5 sm:px-5 md:px-7.5 md:py-7"
+  data-svadmin-flush-header={flushHeader ? 'true' : undefined}
+  onscroll={handleContainerScroll}
+  class={cn('flex-1 overflow-y-auto bg-muted/30', flushHeader ? 'p-0' : 'px-4 py-5 sm:px-5 md:px-7.5 md:py-7')}
 >
-  <div class="mx-auto w-full max-w-[1600px]">
+  <div class={cn('mx-auto w-full', !flushHeader && 'max-w-[1600px]')}>
     {#if keepAlive && renderRoute}
       {#each cachedPaths as cachedPath (cachedPath)}
         {@const epoch = refreshEpochs[cachedPath] ?? 0}

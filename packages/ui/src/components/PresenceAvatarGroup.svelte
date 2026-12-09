@@ -1,7 +1,10 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { Users } from '@lucide/svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../utils.js';
+  import { hasComponentConfig, useComponentConfig } from './component-config.js';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
 
   export interface PresenceUser {
     id: string;
@@ -20,6 +23,7 @@
     shape?: 'circle' | 'square' | undefined;
     label?: string | undefined;
     size?: 'sm' | 'md' | 'lg' | 'mini' | 'small' | 'default' | 'large' | undefined;
+    zIndexAscend?: boolean | undefined;
     showStatusDot?: boolean | undefined;
     class?: string | undefined;
     onuserclick?: ((user: PresenceUser) => void) | undefined;
@@ -34,11 +38,36 @@
     shape = 'circle',
     label,
     size = 'md',
+    zIndexAscend = false,
     showStatusDot = true,
     class: className = '',
     onuserclick,
     children,
   }: PresenceAvatarGroupProps = $props();
+
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const configActive = hasComponentConfig();
+  const effectiveLocale = $derived(
+    resolveComponentLocale({
+      configLocale: configActive ? config.locale : undefined,
+      i18nLocale: i18n.locale,
+    }),
+  );
+
+  function statusLabel(status?: unknown): string {
+    switch (status) {
+      case 'editing':
+        return componentText(i18n, effectiveLocale, 'presence.statusEditing', config.localeMessages);
+      case 'viewing':
+        return componentText(i18n, effectiveLocale, 'presence.statusViewing', config.localeMessages);
+      case 'idle':
+        return componentText(i18n, effectiveLocale, 'presence.statusIdle', config.localeMessages);
+      case 'online':
+      default:
+        return componentText(i18n, effectiveLocale, 'presence.statusOnline', config.localeMessages);
+    }
+  }
 
   let popoverOpen = $state(false);
   let composableEl = $state<HTMLDivElement | null>(null);
@@ -69,15 +98,19 @@
           el instanceof HTMLElement && !el.hasAttribute('data-svadmin-avatar-overflow-wrapper'),
       );
       const overflowNames: string[] = [];
+      const visibleCount = Math.min(childrenNodes.length, effectiveMax);
       childrenNodes.forEach((node, idx) => {
         if (idx >= effectiveMax) {
           node.style.display = 'none';
+          node.style.zIndex = '';
           node.setAttribute('data-avatar-truncated', 'true');
           const imgAlt = node.querySelector('img')?.getAttribute('alt');
-          const label = node.getAttribute('aria-label') || imgAlt || node.textContent?.trim() || `User ${idx + 1}`;
+          const userFallback = componentText(i18n, effectiveLocale, 'presence.userFallback', config.localeMessages).replaceAll('{index}', String(idx + 1));
+          const label = node.getAttribute('aria-label') || imgAlt || node.textContent?.trim() || userFallback;
           overflowNames.push(label);
         } else {
           node.style.display = '';
+          node.style.zIndex = zIndexAscend ? String(idx + 1) : String(visibleCount - idx);
           node.removeAttribute('data-avatar-truncated');
         }
       });
@@ -168,12 +201,15 @@
     bind:this={composableEl}
     class="flex items-center -space-x-2 overflow-visible py-1"
     data-svadmin-avatar-group-composable={isComposableMode ? 'true' : undefined}
+    data-group-size={normalizedSize}
+    data-z-index-ascend={zIndexAscend ? 'true' : undefined}
   >
     {#if isComposableMode}
       {@render children?.()}
     {:else}
-    {#each visibleUsers as user (user.id)}
-      {@const tooltip = `${user.name}${user.role ? ` (${user.role})` : ''} · ${user.status ?? 'online'}`}
+    {#each visibleUsers as user, idx (user.id)}
+      {@const tooltip = `${user.name}${user.role ? ` (${user.role})` : ''} · ${statusLabel(user.status)}`}
+      {@const itemZ = zIndexAscend ? idx + 1 : visibleUsers.length - idx}
       <button
         type="button"
         class={cn(
@@ -181,6 +217,7 @@
           shapeClass,
           sizeMap[normalizedSize]
         )}
+        style={`z-index: ${itemZ};`}
         title={tooltip}
         aria-label={tooltip}
         onclick={() => onuserclick?.(user)}
@@ -227,7 +264,7 @@
             sizeMap[normalizedSize]
           )}
           title={hiddenUsers.map((u) => u.name).join(', ')}
-          aria-label={`+${hiddenCount} more users`}
+          aria-label={componentText(i18n, effectiveLocale, 'presence.moreUsers', config.localeMessages).replaceAll('{count}', String(hiddenCount))}
           aria-expanded={popoverOpen}
           data-svadmin-presence-overflow={hiddenCount}
           onclick={() => { if (maxPopoverTrigger === 'click') popoverOpen = !popoverOpen; }}
@@ -239,8 +276,8 @@
             {#each hiddenUsers as extraUser (extraUser.id)}
               <div class="flex items-center justify-between gap-2 py-1">
                 <span class="truncate font-medium">{extraUser.name}</span>
-                {#if 'status' in extraUser && extraUser.status}
-                  <span class="text-[11px] text-muted-foreground">{extraUser.status}</span>
+                {#if 'status' in extraUser && typeof extraUser.status === 'string'}
+                  <span class="text-[11px] text-muted-foreground">{statusLabel(extraUser.status)}</span>
                 {/if}
               </div>
             {/each}

@@ -1,12 +1,13 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import TimeRangePicker, { type TimeRangeValue } from '../TimeRangePicker.svelte';
   import type { FormRule } from '../form-context.svelte.js';
   import type { ProFormColProps } from '../auto-form-pro-utils.js';
   import ProFormFieldShell from './ProFormFieldShell.svelte';
-  import { useOptionalProFormContext, type ProFormFieldWidth, type ProFormValueHook } from './pro-form-context.svelte.js';
+  import { allocateFieldSetSlotName, readProFormValue, writeProFormValue, useOptionalProFormContext, type ProFormFieldName, type ProFormFieldWidth, type ProFormValueHook } from './pro-form-context.svelte.js';
 
   interface Props {
-    name?: string | undefined;
+    name?: ProFormFieldName | undefined;
     label?: string | undefined;
     tooltip?: string | undefined;
     value?: TimeRangeValue | null | undefined;
@@ -44,22 +45,24 @@
   }: Props = $props();
 
   const ctx = useOptionalProFormContext();
+  const allocatedSlot = untrack(() => (name === undefined ? allocateFieldSetSlotName(undefined) : undefined));
+  const activeName = $derived(name ?? allocatedSlot);
   const currentValue = $derived<TimeRangeValue | null>(
     (() => {
-      const raw = name && ctx ? ctx.getValue(name) : value;
+      const raw = activeName && ctx ? readProFormValue(ctx, activeName) : value;
       return raw && typeof raw === 'object' ? (raw as TimeRangeValue) : null;
     })(),
   );
 
   function updateValue(next: TimeRangeValue): void {
     value = next;
-    if (name && ctx) ctx.setValue(name, next);
+    if (activeName && ctx) writeProFormValue(ctx, activeName, next);
     onchange?.(next);
   }
 </script>
 
 <ProFormFieldShell
-  {name}
+  name={activeName}
   {label}
   {tooltip}
   {required}

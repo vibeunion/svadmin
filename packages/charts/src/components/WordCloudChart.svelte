@@ -2,6 +2,9 @@
   import { observeChartWidth, CHART_PALETTE } from './chart-utils.js';
   import { chartMessages, formatChartNumberLocale } from './chart-i18n.js';
   import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
+  import ChartStatusState from './ChartStatusState.svelte';
+  import ChartExportToolbar from './ChartExportToolbar.svelte';
+  import ChartDataTable from './ChartDataTable.svelte';
 
   export interface WordCloudDatum {
     text: string;
@@ -12,14 +15,32 @@
   let {
     words = [],
     height = 240,
+    rotations = [0],
     locale,
     showTooltip = true,
+    showExport = false,
+    showDataTable = false,
+    exportFilename = 'word-cloud-chart',
+    loading = false,
+    error = null,
+    emptyText,
+    onretry,
+    onSelect,
     class: className = '',
   }: {
     words?: WordCloudDatum[];
     height?: number;
+    rotations?: readonly number[];
     locale?: string;
     showTooltip?: boolean;
+    showExport?: boolean;
+    showDataTable?: boolean;
+    exportFilename?: string;
+    loading?: boolean;
+    error?: string | boolean | Error | null;
+    emptyText?: string;
+    onretry?: () => void;
+    onSelect?: (word: WordCloudDatum) => void;
     class?: string;
   } = $props();
 
@@ -42,6 +63,7 @@
     x: number;
     y: number;
     fontSize: number;
+    angle: number;
     color: string;
     width: number;
     height: number;
@@ -101,12 +123,18 @@
       if (!w) continue;
       const baseFontSize = Math.round(12 + (w.weight / maxWeight) * 20);
       const color = w.color ?? CHART_PALETTE[i % CHART_PALETTE.length] ?? 'var(--primary)';
+      const wordAngle = rotations.length > 0 ? (rotations[i % rotations.length] ?? 0) : 0;
+      const rad = (wordAngle * Math.PI) / 180;
+      const cosA = Math.abs(Math.cos(rad));
+      const sinA = Math.abs(Math.sin(rad));
 
       let chosen: { x: number; y: number; fontSize: number; boxW: number; boxH: number; rect: { x1: number; y1: number; x2: number; y2: number } } | null = null;
       for (let scaleFactor = 1; scaleFactor >= 0.55 && !chosen; scaleFactor -= 0.15) {
         const fontSize = Math.max(10, Math.round(baseFontSize * scaleFactor));
-        const boxW = Math.max(20, estimateWordWidth(w.text, fontSize) + 8);
-        const boxH = fontSize * 1.15 + 4;
+        const rawW = Math.max(20, estimateWordWidth(w.text, fontSize) + 8);
+        const rawH = fontSize * 1.15 + 4;
+        const boxW = rawW * cosA + rawH * sinA;
+        const boxH = rawW * sinA + rawH * cosA;
         for (let step = 0; step < 900; step += 1) {
           const angle = step * 0.22;
           const radius = 2.4 * angle;
@@ -133,6 +161,7 @@
           x: chosen.x,
           y: chosen.y,
           fontSize: chosen.fontSize,
+          angle: wordAngle,
           color,
           width: chosen.boxW,
           height: chosen.boxH,
@@ -141,27 +170,46 @@
     }
     return results;
   });
+
+  const exportColumns = $derived([msg.category, msg.value]);
+  const exportRows = $derived(words.map((w) => [w.text, w.weight]));
 </script>
 
 <div bind:this={containerEl} class="relative w-full {className}" data-svadmin-component="WordCloudChart" role="img" aria-label="Word cloud chart">
-  {#if words.length === 0}
-    <p class="py-8 text-center text-sm text-muted-foreground">{msg.empty}</p>
+  {#if loading || error || words.length === 0}
+    <ChartStatusState {loading} {error} empty={words.length === 0} {emptyText} {onretry} {locale} {height} />
   {:else}
+    {#if showExport}
+      <div class="mb-1 flex w-full justify-end">
+        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+      </div>
+    {/if}
     <svg viewBox={`0 0 ${measuredWidth} ${height}`} class="h-auto w-full">
       {#each placed as item (item.word.text + item.fontSize)}
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <text
           x={item.x}
           y={item.y}
+          transform={item.angle !== 0 ? `rotate(${item.angle} ${item.x} ${item.y})` : undefined}
           text-anchor="middle"
           dominant-baseline="middle"
           fill={item.color}
           font-size={item.fontSize}
           font-weight={item.fontSize >= 22 ? 700 : 500}
           data-word-box={`${Math.round(item.width)}x${Math.round(item.height)}`}
-          class="cursor-default transition-opacity hover:opacity-80"
+          data-word-angle={item.angle}
+          role={onSelect ? 'button' : undefined}
+          tabindex={onSelect ? 0 : undefined}
+          class="{onSelect ? 'cursor-pointer' : 'cursor-default'} transition-opacity hover:opacity-80"
           onmouseenter={() => { hoveredWord = { word: item.word, x: item.x, y: item.y, color: item.color }; }}
           onmouseleave={() => { hoveredWord = null; }}
+          onclick={() => onSelect?.(item.word)}
+          onkeydown={(e) => {
+            if (onSelect && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault();
+              onSelect(item.word);
+            }
+          }}
         >
           {item.word.text}
           <title>{item.word.text}: {formatChartNumberLocale(item.word.weight, locale)}</title>
@@ -178,6 +226,9 @@
         items={[{ name: msg.actual, value: formatChartNumberLocale(hoveredWord.word.weight, locale), color: hoveredWord.color }]}
         {locale}
       />
+    {/if}
+    {#if showDataTable || showExport}
+      <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
     {/if}
   {/if}
 </div>

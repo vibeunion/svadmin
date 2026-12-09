@@ -14,6 +14,7 @@ const PRO_BLOCK_DEFS: Array<{
   title: string;
   description: string;
   componentName: string;
+  requires?: readonly string[];
   buildFile: () => string;
 }> = [
   {
@@ -22,6 +23,7 @@ const PRO_BLOCK_DEFS: Array<{
     title: 'Analysis Dashboard',
     description: 'KPI metrics strip paired with analytical charts and record summary.',
     componentName: 'Analysis',
+    requires: ['@svadmin/ui', '@svadmin/charts'],
     buildFile: () => blockPage(
       `<AnalysisTemplate title="Operations Analysis" description="Review revenue velocity, funnel conversion, and channel metrics.">
   {#snippet metrics()}
@@ -350,7 +352,7 @@ export function createProBlocks(peerRange: string): BlockMaterial[] {
       name: def.name,
       version: '1.0.0',
       peerRange,
-      requires: ['@svadmin/ui'],
+      requires: def.requires ?? ['@svadmin/ui'],
       title: def.title,
       description: def.description,
       registrationHint:

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onDestroy, untrack, type Snippet } from 'svelte';
+  import { definedOptions } from '@svadmin/core/options';
   import { useTranslation } from '@svadmin/core/i18n';
-  import { AlertCircle, Loader2, ShieldCheck, Smartphone, User } from '@lucide/svelte';
+  import { AlertCircle, CheckCircle2, Loader2, ShieldCheck, Smartphone, User } from '@lucide/svelte';
   import { Button } from '../ui/button/index.js';
   import { Checkbox } from '../ui/checkbox/index.js';
   import { Input } from '../ui/input/index.js';
@@ -9,12 +10,13 @@
   import { Separator } from '../ui/separator/index.js';
   import * as Alert from '../ui/alert/index.js';
   import PasswordInput from '../PasswordInput.svelte';
+  import QRCode, { type QRCodeStatus } from '../QRCode.svelte';
   import SliderCaptcha from '../SliderCaptcha.svelte';
   import SvadminLogo from '../SvadminLogo.svelte';
   import { componentText } from '../component-messages.js';
   import { cn } from '../../utils.js';
 
-  export type LoginTemplateMode = 'account' | 'phone';
+  export type LoginTemplateMode = 'account' | 'phone' | 'qr';
 
   export interface LoginTemplateSocialProvider {
     name: string;
@@ -35,6 +37,8 @@
     layout?: 'split' | 'centered';
     brandTitle?: string;
     brandDescription?: string;
+    brandTagline?: string;
+    highlights?: readonly string[];
     title?: string;
     subtitle?: string;
     modes?: readonly LoginTemplateMode[];
@@ -57,6 +61,9 @@
     captcha?: Snippet;
     codeCooldownSeconds?: number;
     onSendCode?: (phone: string) => void | Promise<void>;
+    qrCodeValue?: string;
+    qrCodeStatus?: QRCodeStatus;
+    onRefreshQrCode?: () => void;
     onsubmit?: (payload: LoginTemplateSubmitPayload) => void | Promise<void>;
     socialProviders?: readonly LoginTemplateSocialProvider[];
     submitting?: boolean;
@@ -71,9 +78,11 @@
     layout = 'split',
     brandTitle = 'SVAdmin',
     brandDescription,
+    brandTagline,
+    highlights,
     title,
     subtitle,
-    modes = ['account', 'phone'],
+    modes = ['account', 'phone', 'qr'],
     activeMode = $bindable<LoginTemplateMode>('account'),
     defaultIdentifier = '',
     defaultPassword = '',
@@ -89,6 +98,9 @@
     captcha,
     codeCooldownSeconds = 60,
     onSendCode,
+    qrCodeValue = 'svadmin://login-session',
+    qrCodeStatus = 'active',
+    onRefreshQrCode,
     onsubmit,
     socialProviders = [],
     submitting = false,
@@ -100,6 +112,7 @@
   }: LoginTemplateProps = $props();
 
   const i18n = useTranslation();
+  const isZh = $derived(i18n.locale.toLowerCase().startsWith('zh'));
 
   let identifier = $state(untrack(() => demoCredentials?.identifier ?? defaultIdentifier));
   let password = $state(untrack(() => demoCredentials?.password ?? defaultPassword));
@@ -126,6 +139,14 @@
 
   const headingText = $derived(title ?? componentText(i18n, i18n.locale, 'login.title'));
   const subtitleText = $derived(subtitle ?? componentText(i18n, i18n.locale, 'login.subtitle'));
+  const resolvedHighlights = $derived(
+    highlights ?? (isZh
+      ? ['Schema 驱动页面模板与开箱即用工作流', '多租户权限隔离、审计流与多语种支持', '零配置响应式主题与可访问性保障']
+      : ['Schema-first enterprise templates & guided workflows', 'Multi-tenant RBAC, audit trails & full i18n', 'Token-governed light/dark themes & accessibility']),
+  );
+  const resolvedTagline = $derived(
+    brandTagline ?? (isZh ? '安全可观测的企业级管理工作台 · SLA 99.95%' : 'Observable Enterprise Control Plane · SLA 99.95%'),
+  );
 
   function fillDemoCredentials(): void {
     activeMode = 'account';
@@ -166,6 +187,18 @@
 
     if (enableSliderCaptcha && !captchaVerified) {
       internalError = componentText(i18n, i18n.locale, 'login.captchaRequired');
+      return;
+    }
+
+    if (resolvedMode === 'qr') {
+      internalSubmitting = true;
+      try {
+        await onsubmit?.({ mode: 'qr', rememberMe });
+      } catch (err) {
+        internalError = err instanceof Error ? err.message : componentText(i18n, i18n.locale, 'common.error');
+      } finally {
+        internalSubmitting = false;
+      }
       return;
     }
 
@@ -237,13 +270,27 @@
           {/if}
           <span class="text-lg font-semibold text-foreground">{brandTitle}</span>
         </div>
-        <div class="max-w-sm space-y-3">
-          <h2 class="text-2xl font-semibold tracking-tight text-foreground">{brandTitle}</h2>
+        <div class="max-w-sm space-y-4">
+          <div class="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-3 py-1 text-xs font-medium text-primary">
+            <ShieldCheck class="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{isZh ? '企业控制台' : 'Enterprise Workspace'}</span>
+          </div>
+          <h2 class="text-2xl font-semibold tracking-tight text-foreground">
+            {isZh ? '一体化智能管理平台' : 'Unified Operations Control Plane'}
+          </h2>
           {#if brandDescription}
             <p class="text-sm leading-6 text-muted-foreground">{brandDescription}</p>
           {/if}
+          <ul class="space-y-2 pt-1 text-xs text-muted-foreground">
+            {#each resolvedHighlights as item (item)}
+              <li class="flex items-center gap-2">
+                <CheckCircle2 class="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                <span>{item}</span>
+              </li>
+            {/each}
+          </ul>
         </div>
-        <p class="text-xs text-muted-foreground">{brandTitle}</p>
+        <p class="text-xs text-muted-foreground">{resolvedTagline}</p>
       {/if}
     </aside>
   {/if}
@@ -293,7 +340,9 @@
               >
                 {mode === 'phone'
                   ? componentText(i18n, i18n.locale, 'login.phoneTab')
-                  : componentText(i18n, i18n.locale, 'login.accountTab')}
+                  : mode === 'qr'
+                    ? componentText(i18n, i18n.locale, 'login.qrTab')
+                    : componentText(i18n, i18n.locale, 'login.accountTab')}
               </button>
             {/each}
           </div>
@@ -342,7 +391,12 @@
             </Alert.Root>
           {/if}
 
-          {#if resolvedMode === 'phone'}
+          {#if resolvedMode === 'qr'}
+            <div class="flex flex-col items-center justify-center gap-3 rounded-lg border border-border/70 bg-muted/20 py-6" data-svadmin-login-qr>
+              <QRCode value={qrCodeValue} status={qrCodeStatus} {...definedOptions({ onRefresh: onRefreshQrCode })} size={160} />
+              <p class="text-center text-xs text-muted-foreground">{componentText(i18n, i18n.locale, 'login.qrHint')}</p>
+            </div>
+          {:else if resolvedMode === 'phone'}
             <div class="space-y-1.5">
               <Label for="tpl-login-phone">{componentText(i18n, i18n.locale, 'login.phoneLabel')}</Label>
               <div class="relative flex items-center">
@@ -418,29 +472,31 @@
             </div>
           {/if}
 
-          {#if captcha}
-            <div data-svadmin-login-captcha>{@render captcha()}</div>
-          {:else if enableSliderCaptcha}
-            <div data-svadmin-login-captcha>
-              <SliderCaptcha bind:verified={captchaVerified} />
-            </div>
-          {/if}
-
-          {#if showRememberMe}
-            <label class="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-              <Checkbox bind:checked={rememberMe} aria-label={componentText(i18n, i18n.locale, 'login.rememberMe')} />
-              <span>{componentText(i18n, i18n.locale, 'login.rememberMe')}</span>
-            </label>
-          {/if}
-
-          <Button type="submit" class="h-10 w-full" disabled={isBusy} aria-busy={isBusy}>
-            {#if isBusy}
-              <Loader2 class="me-2 h-4 w-4 animate-spin" aria-hidden="true" />
-              {componentText(i18n, i18n.locale, 'login.submitting')}
-            {:else}
-              {componentText(i18n, i18n.locale, 'login.submit')}
+          {#if resolvedMode !== 'qr'}
+            {#if captcha}
+              <div data-svadmin-login-captcha>{@render captcha()}</div>
+            {:else if enableSliderCaptcha}
+              <div data-svadmin-login-captcha>
+                <SliderCaptcha bind:verified={captchaVerified} />
+              </div>
             {/if}
-          </Button>
+
+            {#if showRememberMe}
+              <label class="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                <Checkbox bind:checked={rememberMe} aria-label={componentText(i18n, i18n.locale, 'login.rememberMe')} />
+                <span>{componentText(i18n, i18n.locale, 'login.rememberMe')}</span>
+              </label>
+            {/if}
+
+            <Button type="submit" class="h-10 w-full" disabled={isBusy} aria-busy={isBusy}>
+              {#if isBusy}
+                <Loader2 class="me-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                {componentText(i18n, i18n.locale, 'login.submitting')}
+              {:else}
+                {componentText(i18n, i18n.locale, 'login.submit')}
+              {/if}
+            </Button>
+          {/if}
         </form>
 
         {#if socialProviders.length > 0}

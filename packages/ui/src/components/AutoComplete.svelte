@@ -19,7 +19,8 @@
   import type { BaseRecord, Filter } from '@svadmin/core';
   import { RotateCw, X } from '@lucide/svelte';
   import PopupPortal from './ui/popup-portal.svelte';
-  import { useComponentConfig, type ControlVariant } from './component-config.js';
+  import { useComponentConfig, useRenderEmpty, type ControlVariant } from './component-config.js';
+  import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
 
   type AutoCompleteSize = 'mini' | 'small' | 'compact' | 'default' | 'large';
   type AutoCompleteStatus = 'normal' | 'error' | 'warning' | 'success';
@@ -92,7 +93,7 @@
     virtualized = true,
     itemHeight = 36,
     viewportHeight = 280,
-    disabled = false,
+    disabled: disabledProp,
     id,
     class: className,
     'aria-label': ariaLabel,
@@ -102,8 +103,12 @@
 
   const i18n = useTranslation();
   const config = useComponentConfig();
+  const renderEmpty = useRenderEmpty();
+  const formCtx = useOptionalDeclarativeFormContext();
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
   const resolvedSize = $derived.by((): AutoCompleteSize => {
-    if (sizeProp) return sizeProp;
+    const raw = sizeProp ?? formCtx?.size();
+    if (raw) return raw as AutoCompleteSize;
     if (config.componentSize === 'mini') return 'mini';
     if (config.density === 'compact' || config.componentSize === 'sm') return 'compact';
     if (config.componentSize === 'lg') return 'large';
@@ -620,6 +625,7 @@
   data-size={resolvedSize}
   data-variant={resolvedVariant}
   data-status={status}
+  data-disabled={disabled ? 'true' : undefined}
   bind:this={rootElement}
   use:outsideInteractions
   onfocusout={handleFocusOut}
@@ -697,7 +703,11 @@
               </button>
             </div>
           {:else if !availableOptions.length}
-            <div class="autocomplete-state">{i18n.t('select.noResults')}</div>
+            {#if renderEmpty}
+              <div class="autocomplete-state">{@render renderEmpty()}</div>
+            {:else}
+              <div class="autocomplete-state">{i18n.t('select.noResults')}</div>
+            {/if}
           {:else if shouldVirtualize}
             <div style={`height:${virtualTotalHeight}px;position:relative;`}>
               <div style={`position:absolute;top:${virtualStart * normalizedItemHeight}px;left:0;right:0;`}>
@@ -732,20 +742,21 @@
 
 <style>
   .autocomplete { position: relative; display: flex; flex-direction: column; min-inline-size: 0; }
-  .autocomplete > input { width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: var(--radius-md, 0.375rem); background: var(--background); color: var(--foreground); padding: 0.5rem 2rem 0.5rem 0.75rem; font-size: 0.875rem; outline: none; }
+  .autocomplete > input { width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: var(--border-radius-small, 2px); background: var(--card); color: var(--foreground); padding-block: 0.5rem; padding-inline: 0.75rem 2rem; font-size: 0.875rem; outline: none; }
   .autocomplete-clear { position: absolute; inset-block-start: 50%; inset-inline-end: 0.5rem; display: inline-flex; transform: translateY(-50%); border: 0; background: transparent; color: var(--muted-foreground); cursor: pointer; }
   .autocomplete-clear :global(svg), .autocomplete-error :global(svg) { width: 1rem; height: 1rem; }
   .autocomplete > input:focus-visible { border-color: var(--ring); box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 35%, transparent); }
-  .autocomplete > input:disabled { cursor: not-allowed; opacity: 0.5; }
-  .autocomplete[data-size='mini'] > input { padding: 0.2rem 1.75rem 0.2rem 0.5rem; font-size: 0.75rem; }
-  .autocomplete:is([data-size='small'], [data-size='compact']) > input { padding: 0.3rem 1.85rem 0.3rem 0.625rem; font-size: 0.8125rem; }
-  .autocomplete[data-size='large'] > input { padding: 0.625rem 2.25rem 0.625rem 0.875rem; font-size: 0.9375rem; }
-  .autocomplete[data-variant='filled'] > input { background: var(--muted); border-color: transparent; }
+  .autocomplete > input:disabled { cursor: not-allowed; opacity: 1; background: var(--svadmin-fill-2, var(--muted)); color: var(--svadmin-text-4); border-color: var(--border); }
+  .autocomplete[data-size='mini'] > input { padding-block: 0.2rem; padding-inline: 0.5rem 1.75rem; font-size: 0.75rem; }
+  .autocomplete:is([data-size='small'], [data-size='compact']) > input { padding-block: 0.3rem; padding-inline: 0.625rem 1.85rem; font-size: 0.8125rem; }
+  .autocomplete[data-size='large'] > input { padding-block: 0.625rem; padding-inline: 0.875rem 2.25rem; font-size: 0.9375rem; }
+  .autocomplete[data-variant='filled'] > input { background: var(--svadmin-fill-2, var(--muted)); border-color: transparent; }
   .autocomplete[data-variant='borderless'] > input { background: transparent; border-color: transparent; }
+  .autocomplete[data-variant='underlined'] > input { background: transparent; border-width: 0 0 1px 0; border-radius: 0; padding-inline: 0; }
   .autocomplete[data-status='error'] > input { border-color: var(--destructive); }
   .autocomplete[data-status='warning'] > input { border-color: var(--warning); }
   .autocomplete[data-status='success'] > input { border-color: var(--success); }
-  .autocomplete-popup { overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-md, 0.375rem); background: var(--popover); color: var(--popover-foreground); box-shadow: 0 8px 24px color-mix(in oklab, var(--foreground) 12%, transparent); }
+  .autocomplete-popup { overflow: hidden; border: 1px solid var(--border); border-radius: var(--border-radius-small, 2px); background: var(--popover); color: var(--popover-foreground); box-shadow: 0 8px 24px color-mix(in oklab, var(--foreground) 12%, transparent); }
   .autocomplete-popup [role='listbox'] { max-height: 18rem; overflow-y: auto; padding: 4px; }
   .autocomplete-option { display: flex; width: 100%; border: 0; background: transparent; color: inherit; text-align: start; align-items: center; border-radius: 0.125rem; padding: 0.375rem 0.5rem; font-size: 0.875rem; cursor: default; user-select: none; }
   .autocomplete-option.active, .autocomplete-option[aria-selected='true'] { background: var(--accent); color: var(--accent-foreground); }
@@ -755,5 +766,5 @@
   .autocomplete-more { display: block; width: 100%; border-top: 1px solid var(--border); padding: 0.5rem; font-size: 0.875rem; }
   .autocomplete-group { padding: 0.35rem 0.75rem 0.2rem; font-size: 0.7rem; font-weight: 600; color: var(--muted-foreground); }
   .autocomplete-desc { margin-inline-start: auto; font-size: 0.75rem; color: var(--muted-foreground); }
-  .autocomplete-option[disabled] { opacity: 0.5; cursor: not-allowed; }
+  .autocomplete-option[disabled] { opacity: 1; color: var(--svadmin-text-4); cursor: not-allowed; }
 </style>

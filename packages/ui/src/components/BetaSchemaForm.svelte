@@ -3,15 +3,19 @@
   import { definedOptions } from '@svadmin/core/options';
   import JsonSchemaForm from './JsonSchemaForm.svelte';
   import type { BetaSchemaColumn, BetaSchemaStepConfig } from './beta-schema-columns.js';
+  import type { SchemaStepRenderItem } from './pro-form/SchemaStepsBar.svelte';
   import type { ProFormColProps, ProFormRowProps } from './auto-form-pro-utils.js';
   import type { SchemaFormLayoutType } from './auto-form-values.js';
   import type { SchemaFormIssue } from './enterprise/json-schema-form.js';
-  import type { ProFormSubmitterConfig } from './pro-form/pro-form-context.svelte.js';
+  import type { ProFormInstance, ProFormSubmitterConfig } from './pro-form/pro-form-context.svelte.js';
 
   export interface BetaSchemaFormProps {
     columns: readonly BetaSchemaColumn[] | readonly (readonly BetaSchemaColumn[])[];
     layoutType?: SchemaFormLayoutType | undefined;
     steps?: readonly BetaSchemaStepConfig[] | undefined;
+    current?: number | undefined;
+    onStepChange?: ((step: number) => void) | undefined;
+    stepsRender?: Snippet<[{ steps: SchemaStepRenderItem[]; current: number; goto: (index: number) => void }]> | undefined;
     shouldUpdate?: boolean | ((newValues: Record<string, unknown>, oldValues: Record<string, unknown>) => boolean) | undefined;
     rowProps?: ProFormRowProps | undefined;
     colProps?: ProFormColProps | undefined;
@@ -19,9 +23,17 @@
     initialValues?: Record<string, unknown> | undefined;
     value?: Record<string, unknown> | undefined;
     values?: Record<string, unknown> | undefined;
-    onFinish?: ((data: Record<string, unknown>) => void | Promise<void>) | undefined;
-    onsubmit?: ((data: Record<string, unknown>) => void | Promise<void>) | undefined;
+    onFinish?: ((data: Record<string, unknown>) => unknown) | undefined;
+    onsubmit?: ((data: Record<string, unknown>) => unknown) | undefined;
+    params?: Record<string, unknown> | undefined;
+    request?: ((params?: Record<string, unknown>) => Promise<Record<string, unknown>>) | undefined;
+    onRequestError?: ((error: unknown) => void) | undefined;
+    formRef?: ((form: ProFormInstance) => void) | undefined;
+    omitNil?: boolean | undefined;
+    syncToUrl?: boolean | undefined;
+    syncToUrlAsImportant?: boolean | undefined;
     onValuesChange?: ((changed: Record<string, unknown>, allValues: Record<string, unknown>) => void) | undefined;
+    onReset?: (() => void) | undefined;
     onvalidationerror?: ((issues: SchemaFormIssue[]) => void) | undefined;
     submitText?: string | undefined;
     submitter?: ProFormSubmitterConfig | false | undefined;
@@ -50,6 +62,9 @@
     columns,
     layoutType = 'Form',
     steps,
+    current = $bindable<number | undefined>(undefined),
+    onStepChange,
+    stepsRender,
     shouldUpdate = true,
     rowProps,
     colProps,
@@ -59,7 +74,15 @@
     values = $bindable<Record<string, unknown> | undefined>(undefined),
     onFinish,
     onsubmit,
+    params,
+    request,
+    onRequestError,
+    formRef,
+    omitNil = false,
+    syncToUrl = false,
+    syncToUrlAsImportant = false,
     onValuesChange,
+    onReset,
     onvalidationerror,
     submitText,
     submitter,
@@ -114,7 +137,8 @@
   <JsonSchemaForm
     {columns}
     bind:value
-    {layoutType}
+    layoutType={layoutType}
+    bind:current
     {shouldUpdate}
     {grid}
     onsubmit={resolvedSubmitHandler}
@@ -127,12 +151,23 @@
     {defaultCollapsed}
     bind:collapsed
     {scrollToFirstError}
+    {omitNil}
+    {syncToUrl}
+    {syncToUrlAsImportant}
     {...definedOptions({
       steps,
+      onStepChange,
+      stepsRender,
       rowProps,
       colProps,
       onValuesChange,
+      onReset,
       onvalidationerror,
+      params,
+      request,
+      onRequestError,
+      formRef,
+      submitter,
       title,
       triggerText,
       trigger,

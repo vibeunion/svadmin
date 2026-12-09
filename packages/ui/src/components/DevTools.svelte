@@ -9,6 +9,8 @@
     getColorTheme,
     getTheme,
     parseQueryKey,
+    useAccess,
+    useModel,
   } from '@svadmin/core';
   import {
     buildAdminDiagnostics,
@@ -45,8 +47,11 @@
   import DevToolsTokenPanel from './devtools/DevToolsTokenPanel.svelte';
   import DevToolsNetworkPanel from './devtools/DevToolsNetworkPanel.svelte';
   import DevToolsRoutePanel from './devtools/DevToolsRoutePanel.svelte';
+  import DevToolsStatePanel from './devtools/DevToolsStatePanel.svelte';
   import DevToolsDiagnosticsPanel from './devtools/DevToolsDiagnosticsPanel.svelte';
   import { createDevtoolsDiagnosticsController } from './devtools/devtools-diagnostics.svelte.js';
+  import { attachFetchInterceptor, type DevtoolsHttpRequestEntry } from './devtools/devtools-fetch-interceptor.js';
+  import { getDevtoolsMessages, isDevtoolsRtl } from './devtools/devtools-i18n.js';
 
   import type {
     DevtoolsCacheDiagnostics,
@@ -62,6 +67,15 @@
   const i18n = useTranslation();
   const queryClient = useQueryClient();
   const adminContext = captureAdminContext();
+  const accessMap = useAccess();
+  const initialStateCtrl = useModel<{
+    initialState?: unknown;
+    loading?: boolean;
+    error?: unknown;
+    refresh?: () => Promise<unknown>;
+  }>('@@initialState');
+  const msg = $derived(getDevtoolsMessages(i18n.locale));
+  const isRtl = $derived(isDevtoolsRtl(i18n.locale));
 
   let { docked = false }: { docked?: boolean } = $props();
   let visible = $state(false);
@@ -71,6 +85,7 @@
   let invalidations = $state.raw<Array<{ at: number; provider: string; resource: string; operation: string }>>([]);
   let inspectorRows = $state.raw<DevtoolsInspectorRow[]>([]);
   let timeline = $state.raw<DevtoolsTimelineEntry[]>([]);
+  let httpRequests = $state.raw<DevtoolsHttpRequestEntry[]>([]);
   let filterText = $state('');
   let filterKind = $state<'all' | 'query' | 'mutation'>('all');
   let filterResource = $state('all');
@@ -174,7 +189,7 @@
       );
     }
 
-    showToast('已复制 AI Prompt 与 Writeback Patch！可在对话框中直接粘贴');
+    showToast(msg.inspectCopied);
     inspecting = false;
     hoveredBox = null;
   }
@@ -221,6 +236,11 @@
     installSvadminDevtoolsBridge();
     refreshCacheDiagnostics();
     const detachDiagnostics = diagnosticsController.attach({ queryClient });
+    const detachFetch = attachFetchInterceptor({
+      onRecord: (entry) => {
+        httpRequests = [entry, ...httpRequests].slice(0, 50);
+      },
+    });
     const unsubscribeQueries = queryClient.getQueryCache().subscribe((event) => {
       // Observer events arrive in pairs during component rerenders. Refreshing diagnostics triggers another render,
       // so respond only to events that actually change cached content or request state.
@@ -266,6 +286,7 @@
     const unsubscribeMutations = queryClient.getMutationCache().subscribe(refreshCacheDiagnostics);
     return () => {
       detachDiagnostics();
+      detachFetch();
       unsubscribeQueries();
       unsubscribeMutations();
     };
@@ -331,7 +352,7 @@
         {#if hoveredBox.field}
           <span class="opacity-80">field: {hoveredBox.field}</span>
         {/if}
-        <span class="ms-1 text-[10px] opacity-75">(点击复制 AI Prompt)</span>
+        <span class="ms-1 text-[10px] opacity-75">{msg.inspectHint}</span>
       </div>
     </div>
   {/if}
@@ -349,6 +370,7 @@
 
   {#if visible}
     <div
+      dir={isRtl ? 'rtl' : 'ltr'}
       class="fixed bottom-0 end-4 z-[9999] w-[560px] max-w-[95vw] rounded-t-md border border-b-0 bg-card shadow-[var(--shadow-overlay)] text-[0.8125rem] overflow-hidden"
       class:svadmin-devtools--collapsed-width={collapsed}
       class:svadmin-devtools--collapsed-min-width={collapsed}
@@ -357,14 +379,14 @@
       <div class="flex items-center justify-between px-3 py-2 bg-muted border-b">
         <div class="flex items-center gap-1.5 font-semibold text-xs uppercase tracking-wider text-foreground">
           <Bug class="h-4 w-4" />
-          <span>svadmin DevTools</span>
+          <span>{msg.title}</span>
           <Badge variant={overallHealthStatus === 'error' ? 'destructive' : overallHealthStatus === 'warning' ? 'outline' : 'secondary'}>
             {overallHealthStatus}
           </Badge>
         </div>
         <div class="flex gap-1">
           <TooltipButton
-            tooltip={inspecting ? '退出点选检查 (Exit Inspect)' : '🎯 点选检查 / Vibe Inspect (Ctrl+Shift+X)'}
+            tooltip={inspecting ? msg.inspectStop : msg.inspectStart}
             variant={inspecting ? 'default' : 'ghost'}
             size="icon"
             class="h-6 w-6 {inspecting ? 'bg-primary text-primary-foreground' : ''}"
@@ -388,18 +410,18 @@
       {#if !collapsed}
         <Tabs.Root value="state" class="w-full">
           <Tabs.List class="flex w-full overflow-x-auto h-8 rounded-none border-b">
-            <Tabs.Trigger value="state" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">State</Tabs.Trigger>
-            <Tabs.Trigger value="providers" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">Providers</Tabs.Trigger>
-            <Tabs.Trigger value="cache" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">Cache</Tabs.Trigger>
-            <Tabs.Trigger value="access" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">Access</Tabs.Trigger>
-            <Tabs.Trigger value="tokens" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">Tokens</Tabs.Trigger>
-            <Tabs.Trigger value="network" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">Network</Tabs.Trigger>
-            <Tabs.Trigger value="route" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">Route</Tabs.Trigger>
+            <Tabs.Trigger value="state" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">{msg.tabState}</Tabs.Trigger>
+            <Tabs.Trigger value="providers" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">{msg.tabProviders}</Tabs.Trigger>
+            <Tabs.Trigger value="cache" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">{msg.tabCache}</Tabs.Trigger>
+            <Tabs.Trigger value="access" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">{msg.tabAccess}</Tabs.Trigger>
+            <Tabs.Trigger value="tokens" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">{msg.tabTokens}</Tabs.Trigger>
+            <Tabs.Trigger value="network" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">{msg.tabNetwork}</Tabs.Trigger>
+            <Tabs.Trigger value="route" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">{msg.tabRoute}</Tabs.Trigger>
             <Tabs.Trigger value="inferencer" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">
-              <Wand2 class="h-3 w-3 me-1" /> Inferencer
+              <Wand2 class="h-3 w-3 me-1" /> {msg.tabInferencer}
             </Tabs.Trigger>
             <Tabs.Trigger value="selfhealing" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">
-              <span>Self-Healing</span>
+              <span>{msg.tabSelfHealing}</span>
               {#if selfHealingErrorCount > 0}
                 <Badge variant="destructive" class="ms-1 h-4 px-1 text-[0.625rem]" data-testid="devtools-selfhealing-badge">
                   {selfHealingErrorCount}
@@ -409,73 +431,46 @@
           </Tabs.List>
 
           <Tabs.Content value="state" class="p-0">
-            <ScrollArea class="max-h-[420px]">
-              <div class="p-2 space-y-1">
-                <div class="py-1">
-                  <h4 class="text-[0.6875rem] font-bold uppercase tracking-widest text-muted-foreground mb-1 px-1">Router</h4>
-                  <div class="flex items-center justify-between px-1 py-0.5 rounded hover:bg-muted/50">
-                    <span class="text-xs text-foreground">Path</span>
-                    <Badge variant="secondary" class="font-mono text-[0.6875rem]">{path}</Badge>
-                  </div>
-                </div>
-
-                <Separator />
-
-                <div class="py-1">
-                  <h4 class="text-[0.6875rem] font-bold uppercase tracking-widest text-muted-foreground mb-1 px-1">Theme</h4>
-                  <div class="flex items-center justify-between px-1 py-0.5 rounded hover:bg-muted/50">
-                    <span class="text-xs text-foreground">Mode</span>
-                    <Badge variant="secondary" class="font-mono text-[0.6875rem]">{theme}</Badge>
-                  </div>
-                  <div class="flex items-center justify-between px-1 py-0.5 rounded hover:bg-muted/50">
-                    <span class="text-xs text-foreground">Color</span>
-                    <Badge variant="secondary" class="font-mono text-[0.6875rem]">{colorTheme}</Badge>
-                  </div>
-                </div>
-
-                <Separator />
-
-                <div class="py-1">
-                  <h4 class="text-[0.6875rem] font-bold uppercase tracking-widest text-muted-foreground mb-1 px-1">i18n</h4>
-                  <div class="flex items-center justify-between px-1 py-0.5 rounded hover:bg-muted/50">
-                    <span class="text-xs text-foreground">Locale</span>
-                    <Badge variant="secondary" class="font-mono text-[0.6875rem]">{locale}</Badge>
-                  </div>
-                </div>
-
-                <Separator />
-
-                <div class="py-1">
-                  <h4 class="text-[0.6875rem] font-bold uppercase tracking-widest text-muted-foreground mb-1 px-1">Resources ({resources.length})</h4>
-                  {#each resources as resource (resource.identifier ?? resource.name)}
-                    <div class="flex items-center justify-between px-1 py-0.5 rounded hover:bg-muted/50">
-                      <span class="text-xs text-foreground">{resource.name}</span>
-                      <Badge variant="outline" class="font-mono text-[0.6875rem]">{resource.fields.length} fields</Badge>
-                    </div>
-                  {/each}
-                </div>
-              </div>
-            </ScrollArea>
+            <DevToolsStatePanel
+              {path}
+              {theme}
+              {colorTheme}
+              {locale}
+              {resources}
+              {accessMap}
+              {initialStateCtrl}
+              onSseEvent={(evt) => {
+                pushTimeline({
+                  at: Date.now(),
+                  kind: 'query',
+                  resource: 'resource' in evt ? String(evt.resource ?? 'sse') : 'sse',
+                  operation: String(evt.type ?? 'event'),
+                  status: 'success',
+                  trigger: 'sse-stream',
+                  source: 'server',
+                });
+              }}
+            />
           </Tabs.Content>
 
           <Tabs.Content value="providers" class="p-0">
             <ScrollArea class="max-h-[420px]">
               <div class="p-3 space-y-3">
                 <div class="rounded-md border bg-muted/20 p-2 text-[0.6875rem] text-muted-foreground">
-                  Sensitive values are hidden: endpoints, credentials, record data, messages, and live/audit payloads.
+                  {msg.sensitiveHidden}
                 </div>
 
                 <section class="space-y-1.5">
-                  <h4 class="text-[0.6875rem] font-bold uppercase tracking-widest text-muted-foreground">Data providers ({dataProviders.length})</h4>
+                  <h4 class="text-[0.6875rem] font-bold uppercase tracking-widest text-muted-foreground">{msg.dataProviders} ({dataProviders.length})</h4>
                   {#each dataProviders as provider (provider.name)}
                     <div class="rounded-md border px-2.5 py-2">
                       <div class="flex items-center justify-between gap-2">
                         <span class="font-medium text-foreground">{provider.name}</span>
-                        <Badge variant="outline">{provider.resourceCount} resources</Badge>
+                        <Badge variant="outline">{provider.resourceCount} {msg.resources}</Badge>
                       </div>
                       <div class="mt-1 flex items-center justify-between gap-2 text-[0.6875rem] text-muted-foreground">
                         <span>{provider.capabilities}</span>
-                        <span>Endpoint hidden</span>
+                        <span>{msg.endpointHidden}</span>
                       </div>
                     </div>
                   {/each}
@@ -484,14 +479,14 @@
                 <Separator />
 
                 <section class="space-y-1">
-                  <h4 class="text-[0.6875rem] font-bold uppercase tracking-widest text-muted-foreground">Framework providers</h4>
+                  <h4 class="text-[0.6875rem] font-bold uppercase tracking-widest text-muted-foreground">{msg.frameworkProviders}</h4>
                   {#each frameworkProviders as provider (provider.name)}
                     <div class="flex items-center justify-between gap-3 rounded px-1 py-1 hover:bg-muted/50">
                       <div class="min-w-0">
                         <div class="text-xs text-foreground">{provider.name}</div>
                         <div class="truncate text-[0.6875rem] text-muted-foreground">{provider.capabilities}</div>
                       </div>
-                      <Badge variant={provider.configured ? 'secondary' : 'outline'}>{provider.configured ? 'configured' : 'fallback'}</Badge>
+                      <Badge variant={provider.configured ? 'secondary' : 'outline'}>{provider.configured ? msg.configured : msg.fallback}</Badge>
                     </div>
                   {/each}
                 </section>
@@ -664,6 +659,8 @@
           <Tabs.Content value="network" class="p-0">
             <DevToolsNetworkPanel
               queries={safeQueryDiagnostics}
+              {httpRequests}
+              onClearHttp={() => { httpRequests = []; }}
               onRefetch={(query) => {
                 void runSvadminDevtoolsCacheAction({
                   action: 'refetch',

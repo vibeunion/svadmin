@@ -5,6 +5,8 @@
   import { Button } from './ui/button/index.js';
   import { cn } from '../utils.js';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, resolveSizeToken, useComponentConfig } from './component-config.js';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
 
   interface Props {
     title: string | Snippet;
@@ -43,11 +45,18 @@
   }: Props = $props();
 
   const i18n = useTranslation();
+  const config = useComponentConfig();
+  const hasConfig = hasComponentConfig();
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: hasConfig ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  const resolvedSize = $derived(resolveSizeToken(undefined, config));
   const effectiveDescription = $derived(subTitle ?? description);
-  const resolvedBackLabel = $derived(backLabel ?? i18n.t('common.back'));
+  const resolvedBackLabel = $derived(backLabel ?? componentText(i18n, activeLocale, 'common.back', config.localeMessages));
 </script>
 
-<div class={cn('svadmin-page-header', className)} style={headerStyle}>
+<div class={cn('svadmin-page-header', className)} data-size={resolvedSize} style={headerStyle}>
   {#if breadcrumb}
     <div class="svadmin-page-header__breadcrumbs">
       {@render breadcrumb()}
@@ -79,7 +88,7 @@
           aria-label={resolvedBackLabel}
           title={resolvedBackLabel}
         >
-          <ArrowLeft class="svadmin-page-header__back-icon" />
+          <ArrowLeft class="svadmin-page-header__back-icon rtl:rotate-180" />
         </Button>
       {/if}
       <div class="svadmin-page-header__text">

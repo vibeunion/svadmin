@@ -42,7 +42,7 @@ function stripConfiguredBase(pathname: string): string {
 
 export function createSvelteKitRouterProvider(): RouterProvider {
   return {
-    go({ to, query, hash, type = 'push' }) {
+    async go({ to, query, hash, type = 'push' }): Promise<boolean> {
       let path = normalizeInternalPath(to);
       if (query) {
         const params = new URLSearchParams(query).toString();
@@ -53,21 +53,26 @@ export function createSvelteKitRouterProvider(): RouterProvider {
       }
       const url = resolve(...runtimeResolveArgs(path));
 
-      const gotoPromise = type === 'replace'
-        ? goto(url, {
-          replace: true,
-          reset: false,
-          refreshAll: false,
-        })
-        : goto(url);
+      try {
+        const result: unknown = type === 'replace'
+          ? await goto(url, {
+            replace: true,
+            reset: false,
+            refreshAll: false,
+          })
+          : await goto(url);
 
-      gotoPromise.then(() => {
+        if (result === false) {
+          return false;
+        }
         if (typeof window !== 'undefined' && typeof PopStateEvent !== 'undefined') {
           window.dispatchEvent(new PopStateEvent('popstate'));
         }
-      }).catch((e) => {
+        return true;
+      } catch (e) {
         console.error('[svadmin] SvelteKit navigation failed:', e);
-      });
+        return false;
+      }
     },
     back() {
       if (typeof window !== 'undefined') {

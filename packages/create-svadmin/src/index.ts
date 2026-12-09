@@ -16,13 +16,18 @@ import {
 import { inferCommand, executeInfer } from "./infer-command";
 import { generateCommand } from './generate-command';
 import { mockCommand } from './mock-command';
-import { resolveUiComponentSource, swizzleCommand } from './swizzle-command';
+import { ejectUiComponentFiles, swizzleCommand } from './swizzle-command';
 import { liteInitCommand } from './lite-init';
 import { parseInitArguments, resolvePresetSelections, INIT_PRESETS } from './init-arguments';
 import { buildInitWizardQuestions, type InitWizardAnswers } from './init-wizard';
 import { migrateCommand } from './migrate-command';
-import { applySvelteKitPackageJson, buildSvelteKitScaffoldFiles } from './sveltekit-scaffold';
+import {
+  applySvelteKitPackageJson,
+  buildSvelteKitScaffoldFiles,
+  resolveSvadminPackageRange,
+} from './sveltekit-scaffold';
 import { buildEnterpriseStarterFiles } from './enterprise-starter';
+import { buildProStarterFiles } from './pro-starter';
 import { addCommand, buildRegistryInstallInvocation, writeRegistryNpmrc } from './add-command';
 import { vibeCommand } from './vibe-command';
 import {
@@ -52,7 +57,11 @@ export {
   svadminMockVitePlugin,
   viteMockPlugin,
   type CustomMockHandler,
+  type CustomMockRouteInput,
   type LoadedCustomMockRoute,
+  type MockEnvelopeConfig,
+  type MockEnvelopeOptions,
+  type MockIncomingMessage,
   type ViteMockAuthOptions,
   type ViteMockDevServerLike,
   type ViteMockPluginOptions,
@@ -398,7 +407,9 @@ async function init(args: string[]): Promise<void> {
       ...packageJson,
       dependencies: {
         ...packageJson.dependencies,
-        ...(resolvedPreset === 'enterprise' ? { '@svadmin/charts': '^0.3.0' } : {}),
+        ...(resolvedPreset === 'enterprise'
+          ? { '@svadmin/charts': resolveSvadminPackageRange('@svadmin/charts') }
+          : {}),
       },
       scripts: {
         ...packageJson.scripts,
@@ -443,27 +454,28 @@ async function init(args: string[]): Promise<void> {
     const routerImport = isSvelteKit ? "\n  import { createAppRouter } from './lib/router';" : '';
     const routerSetup = isSvelteKit ? '\n  const routerProvider = createAppRouter();' : '';
     const routerProp = isSvelteKit ? '\n  {routerProvider}' : '';
-    const enterpriseImports = isEnterprise
+    const starterImports = isEnterprise
       ? "\n  import { enterpriseCustomRoutes, enterpriseMenu } from './lib/enterprise-routes';"
-      : '';
-    const menuLoaderBlock = isEnterprise
-      ? `\n  const menuLoader = async () => [
-    ...enterpriseMenu,
+      : "\n  import { proCustomRoutes, proMenu } from './lib/pro-routes';";
+    const menuItemsExpr = isEnterprise ? '...enterpriseMenu' : '...proMenu';
+    const routesPropExpr = isEnterprise ? 'enterpriseCustomRoutes' : 'proCustomRoutes';
+    const menuLoaderBlock = `\n  const menuLoader = async () => [
+    ${menuItemsExpr},
     ...resolved.resources.map((res) => ({
       name: res.name,
       label: res.label,
       href: \`/\${res.name}\`,
       meta: { resource: res.name, action: 'list' },
     })),
-  ];\n`
-      : '';
-    const menuLoaderProp = isEnterprise ? '\n  pageRoutes={enterpriseCustomRoutes}\n  {menuLoader}' : '';
-    if (isEnterprise) {
-      for (const file of buildEnterpriseStarterFiles(response.projectName.trim())) {
-        const target = path.join(projectDir, file.path);
-        fs.mkdirSync(path.dirname(target), { recursive: true });
-        fs.writeFileSync(target, file.content);
-      }
+  ];\n`;
+    const menuLoaderProp = `\n  pageRoutes={${routesPropExpr}}\n  {menuLoader}`;
+    const starterFiles = isEnterprise
+      ? buildEnterpriseStarterFiles(response.projectName.trim())
+      : buildProStarterFiles(response.projectName.trim());
+    for (const file of starterFiles) {
+      const target = path.join(projectDir, file.path);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, file.content);
     }
     fs.writeFileSync(
       path.join(projectDir, 'src', 'App.svelte'),
@@ -473,7 +485,7 @@ async function init(args: string[]): Promise<void> {
   import config from './svadmin.config';
   import initialPreferences from './svadmin.preferences.json';
   import Dashboard from './pages/Dashboard.svelte';
-  import Login from './pages/Login.svelte';${routerImport}${enterpriseImports}
+  import Login from './pages/Login.svelte';${routerImport}${starterImports}
 
   const resolved = resolveAdminConfig(config);${routerSetup}${menuLoaderBlock}
 </script>
@@ -677,32 +689,16 @@ async function eject(args: string[]): Promise<void> {
 
   let copied = 0;
   for (const name of toEject) {
-    const src = resolveUiComponentSource(`${name}.svelte`, process.cwd());
-
-    if (!src) {
+    const files = ejectUiComponentFiles(`${name}.svelte`, process.cwd(), 'src/components/svadmin');
+    if (files.length === 0) {
       console.log(pc.yellow(`  ⚠ ${name}.svelte not found in @svadmin/ui (skipped)`));
       continue;
     }
 
-    let content = fs.readFileSync(src, 'utf-8');
-    // Rewrite relative ./ui/ imports to use @svadmin/ui path (shadcn primitives stay in node_modules)
-    content = content.replace(
-      /from\s+['"]\.\/ui\//g,
-      "from '@svadmin/ui/components/ui/"
-    );
-    // Rewrite relative ../ imports to package subpath
-    content = content.replace(
-      /from\s+['"]\.\.\/([^'"]+)['"]/g,
-      "from '@svadmin/ui/$1'"
-    );
-    // Rewrite relative ./ sibling imports to local directory
-    content = content.replace(
-      /from\s+['"]\.\/((?!ui\/)[^'"]+)['"]/g,
-      "from './$1'"
-    );
-
-    const destFile = path.join(destDir, `${name}.svelte`);
-    fs.writeFileSync(destFile, content);
+    for (const file of files) {
+      fs.mkdirSync(path.dirname(file.targetFilePath), { recursive: true });
+      fs.writeFileSync(file.targetFilePath, file.content, 'utf8');
+    }
     console.log(pc.green('  ✔') + ` ${name}.svelte → src/components/svadmin/`);
     copied++;
   }

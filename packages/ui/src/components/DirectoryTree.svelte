@@ -1,6 +1,9 @@
 <script lang="ts">
   import { FileText, Folder, FolderOpen } from '@lucide/svelte';
+  import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../utils.js';
+  import { hasComponentConfig, useComponentConfig } from './component-config.js';
+  import { resolveComponentLocale } from './component-messages.js';
   import { Input } from './ui/input/index.js';
   import Tree, { type TreeNode } from './Tree.svelte';
   import type { TreeFieldNames } from './tree-utils.js';
@@ -46,11 +49,29 @@
     onexpand?: (keys: string[]) => void;
     ondoubleclick?: (node: TreeNode) => void;
   } = $props();
+
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const provided = hasComponentConfig();
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: provided ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  const filterPlaceholder = $derived.by(() => {
+    const override = config.localeMessages?.['directoryTree.filterPlaceholder'];
+    if (override !== undefined) return override;
+    const normalizedTarget = activeLocale.trim().toLowerCase();
+    const normalizedCurrent = i18n.locale?.trim().toLowerCase();
+    const useDirect = !normalizedTarget || !normalizedCurrent || normalizedTarget === normalizedCurrent;
+    const translated = useDirect ? i18n.t('directoryTree.filterPlaceholder') : translateForLocale(activeLocale, 'directoryTree.filterPlaceholder');
+    if (translated && translated !== 'directoryTree.filterPlaceholder') return translated;
+    return normalizedTarget.startsWith('zh') ? '筛选文件…' : 'Filter files...';
+  });
 </script>
 
 <div class={cn('svadmin-directory-tree space-y-2 rounded-md border border-border/60 bg-card p-2', className)} data-svadmin-component="DirectoryTree">
   {#if searchable}
-    <Input bind:value={searchValue} size="sm" placeholder="Filter files..." />
+    <Input bind:value={searchValue} size="sm" placeholder={filterPlaceholder} />
   {/if}
   <Tree
     {nodes}

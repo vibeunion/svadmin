@@ -17,7 +17,7 @@ const ROUTES: readonly VisualRoute[] = [
   {
     name: 'dashboard',
     hashPath: '/#/',
-    readySelector: 'main',
+    readySelector: 'h1, h2',
     requiresAuth: true,
   },
   {
@@ -41,7 +41,7 @@ const ROUTES: readonly VisualRoute[] = [
   {
     name: 'search-table',
     hashPath: '/#/templates/search-table',
-    readySelector: 'table',
+    readySelector: 'table, [data-svadmin-component="AutoTable"]',
     requiresAuth: true,
   },
   {
@@ -57,6 +57,56 @@ const ROUTES: readonly VisualRoute[] = [
     requiresAuth: true,
   },
 ];
+
+const EXTENDED_PRO_ROUTES: readonly VisualRoute[] = [
+  {
+    name: 'advanced-detail',
+    hashPath: '/#/templates/advanced-detail',
+    readySelector: 'h1, h2',
+    requiresAuth: true,
+  },
+  {
+    name: 'monitor',
+    hashPath: '/#/templates/monitor',
+    readySelector: 'h1, h2, svg',
+    requiresAuth: true,
+  },
+  {
+    name: 'advanced-form',
+    hashPath: '/#/templates/advanced-form',
+    readySelector: 'form',
+    requiresAuth: true,
+  },
+  {
+    name: 'card-list',
+    hashPath: '/#/templates/card-list',
+    readySelector: 'h1, h2',
+    requiresAuth: true,
+  },
+];
+
+const ALL_ROUTES: readonly VisualRoute[] = [...ROUTES, ...EXTENDED_PRO_ROUTES];
+
+function pickRoutes(names: readonly string[]): readonly VisualRoute[] {
+  return ALL_ROUTES.filter((route) => names.includes(route.name));
+}
+
+const MOBILE_ROUTES: readonly VisualRoute[] = pickRoutes([
+  'login',
+  'dashboard',
+  'workplace',
+  'search-table',
+  'basic-form',
+  'advanced-detail',
+]);
+
+const RTL_ROUTES: readonly VisualRoute[] = pickRoutes([
+  'dashboard',
+  'workplace',
+  'search-table',
+  'basic-form',
+  'advanced-detail',
+]);
 
 const COLOR_SCHEMES = ['light', 'dark'] as const;
 
@@ -78,7 +128,29 @@ async function applyColorScheme(page: Page, scheme: 'light' | 'dark'): Promise<v
   }, scheme);
 }
 
+async function applyDocumentScheme(page: Page, scheme: 'light' | 'dark'): Promise<void> {
+  await page.evaluate((mode) => {
+    window.localStorage.setItem('svadmin-theme', mode);
+    document.documentElement.dataset['colorScheme'] = mode;
+    document.documentElement.classList.toggle('dark', mode === 'dark');
+    document.documentElement.classList.toggle('light', mode === 'light');
+    document.documentElement.classList.toggle('svadmin-theme-dark', mode === 'dark');
+    document.documentElement.classList.toggle('svadmin-theme-light', mode === 'light');
+    document.documentElement.style.colorScheme = mode;
+  }, scheme);
+}
+
 async function stabilizePage(page: Page): Promise<Locator[]> {
+  await page.waitForFunction(
+    () => {
+      const loadingBusy = document.querySelectorAll('[aria-busy="true"]').length;
+      if (loadingBusy > 0) return false;
+      const bodyText = document.body?.innerText ?? '';
+      return !/\bLoading(?:\.\.\.|…)|Loading assistant/i.test(bodyText);
+    },
+    undefined,
+    { timeout: 10_000 },
+  ).catch(() => undefined);
   await page.addStyleTag({
     content: `
       *, *::before, *::after {
@@ -116,15 +188,7 @@ test.describe('Visual regression snapshots', () => {
           }
 
           await page.goto(route.hashPath);
-          await page.evaluate((mode) => {
-            window.localStorage.setItem('svadmin-theme', mode);
-            document.documentElement.dataset['colorScheme'] = mode;
-            document.documentElement.classList.toggle('dark', mode === 'dark');
-            document.documentElement.classList.toggle('light', mode === 'light');
-            document.documentElement.classList.toggle('svadmin-theme-dark', mode === 'dark');
-            document.documentElement.classList.toggle('svadmin-theme-light', mode === 'light');
-            document.documentElement.style.colorScheme = mode;
-          }, scheme);
+          await applyDocumentScheme(page, scheme);
 
           await page.locator(route.readySelector).filter({ visible: true }).first().waitFor({ state: 'visible', timeout: 25_000 });
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
@@ -137,6 +201,104 @@ test.describe('Visual regression snapshots', () => {
           });
         });
       }
+
+      for (const route of EXTENDED_PRO_ROUTES) {
+        test(`verifies ${scheme} Pro template visual integrity for ${route.name}`, async ({ page }) => {
+          await login(page);
+          await page.goto(route.hashPath);
+          await applyDocumentScheme(page, scheme);
+
+          await page.locator(route.readySelector).filter({ visible: true }).first().waitFor({ state: 'visible', timeout: 25_000 });
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
+          const mask = await stabilizePage(page);
+
+          const layoutBox = await page.locator('main').first().boundingBox();
+          expect(layoutBox && layoutBox.width > 0 && layoutBox.height > 0).toBe(true);
+          await expect(page).toHaveScreenshot(`${route.name}-${scheme}.png`, {
+            animations: 'disabled',
+            fullPage: false,
+            mask,
+          });
+        });
+      }
     });
   }
+
+  test.describe('mobile viewport (390x844)', () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test.beforeEach(async ({ page }) => {
+      await applyColorScheme(page, 'light');
+    });
+
+    for (const route of MOBILE_ROUTES) {
+      test(`renders ${route.name} cleanly at 390x844 without horizontal overflow`, async ({ page }) => {
+        if (route.requiresAuth) {
+          await login(page);
+        }
+
+        await page.goto(route.hashPath);
+        await applyDocumentScheme(page, 'light');
+
+        await page.locator(route.readySelector).filter({ visible: true }).first().waitFor({ state: 'visible', timeout: 25_000 });
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
+        const mask = await stabilizePage(page);
+
+        const overflow = await page.evaluate(() => ({
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+        }));
+        expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.innerWidth + 2);
+
+        await expect(page).toHaveScreenshot(`${route.name}-mobile-390x844.png`, {
+          animations: 'disabled',
+          fullPage: false,
+          mask,
+        });
+      });
+    }
+  });
+
+  test.describe('RTL (ar-EG) layout', () => {
+    test.beforeEach(async ({ page }) => {
+      await applyColorScheme(page, 'light');
+      await page.addInitScript(() => {
+        window.localStorage.setItem('svadmin-locale', 'ar-EG');
+        document.documentElement.lang = 'ar-EG';
+        document.documentElement.dir = 'rtl';
+      });
+    });
+
+    for (const route of RTL_ROUTES) {
+      test(`renders ${route.name} in RTL ar-EG layout`, async ({ page }) => {
+        await login(page);
+        await page.goto(route.hashPath);
+        await applyDocumentScheme(page, 'light');
+        await page.evaluate(() => {
+          window.localStorage.setItem('svadmin-locale', 'ar-EG');
+          document.documentElement.lang = 'ar-EG';
+          document.documentElement.dir = 'rtl';
+        });
+
+        await page.locator(route.readySelector).filter({ visible: true }).first().waitFor({ state: 'visible', timeout: 25_000 });
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
+        const mask = await stabilizePage(page);
+
+        const rtlState = await page.evaluate(() => ({
+          dir: document.documentElement.dir,
+          lang: document.documentElement.lang,
+          computedDirection: getComputedStyle(document.documentElement).direction,
+        }));
+        expect(rtlState.dir).toBe('rtl');
+        expect(rtlState.lang).toBe('ar-EG');
+        expect(rtlState.computedDirection).toBe('rtl');
+
+        await expect(page).toHaveScreenshot(`${route.name}-rtl-ar-EG.png`, {
+          animations: 'disabled',
+          fullPage: false,
+          mask,
+        });
+      });
+    }
+  });
 });

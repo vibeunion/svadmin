@@ -1,11 +1,12 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import FormDependency, { type FormDependencyAsyncState } from '../FormDependency.svelte';
+  import type { ProFormFieldName } from './pro-form-context.svelte.js';
 
   interface Props {
-    name: string | string[];
+    name: ProFormFieldName | readonly ProFormFieldName[];
     values?: Record<string, unknown> | undefined;
-    clearOnChange?: string[] | undefined;
+    clearOnChange?: readonly ProFormFieldName[] | undefined;
     onClearFields?: ((keys: string[]) => void) | undefined;
     loadOptions?: ((watched: Record<string, unknown>, signal: AbortSignal) => Promise<unknown[]>) | undefined;
     debounce?: number | undefined;

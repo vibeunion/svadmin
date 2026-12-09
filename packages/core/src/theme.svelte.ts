@@ -1,4 +1,6 @@
+import { getContext, hasContext, setContext } from 'svelte';
 import { definedOptions } from './defined-options';
+import { writeSsrCookie } from './ssr-cookies';
 import {
   deriveColorPreset,
   exportThemeTokens,
@@ -292,6 +294,84 @@ export type ThemeOwnerToken=symbol;
 
 const STORAGE_KEY='svadmin-theme';
 const COLOR_STORAGE_KEY='svadmin-color-theme';
+const THEME_SCOPE_KEY=Symbol('svadmin-theme-scope');
+
+export interface ThemeScope {
+  readonly mode: ThemeMode;
+  readonly resolvedMode: 'light'|'dark';
+  readonly colorTheme: ColorTheme;
+  readonly themeConfig: ThemeConfig;
+  setTheme: (nextMode: ThemeMode) => void;
+  setColorTheme: (nextColorTheme: ColorTheme) => void;
+  toggleTheme: () => void;
+}
+
+function getOptionalThemeScope(): ThemeScope|undefined {
+  try {
+    if(hasContext(THEME_SCOPE_KEY)) return getContext<ThemeScope>(THEME_SCOPE_KEY);
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
+/**
+ * 为组件树提供请求级隔离的主题作用域（防止并发 SSR 请求互相污染模块级主题单例）。
+ */
+export function provideThemeScope(options: ThemeOwnerOptions={}): ThemeScope {
+  let scopedMode=$state<ThemeMode>(options.defaultTheme??'system');
+  const initialConfig=cloneThemeConfig(options.themeConfig??options.fallbackThemeConfig);
+  const initialPreset=initialConfig.colorPreset;
+  const resolvedInitialPreset=typeof initialPreset==='string'
+    ? initialPreset
+    : initialPreset?.name??'default';
+  let scopedColorTheme=$state<ColorTheme>(resolvedInitialPreset);
+  let scopedConfig=$state<ThemeConfig>(initialConfig);
+
+  function resolveScopedMode(): 'light'|'dark' {
+    return scopedMode==='system'? getSystemPreference():scopedMode;
+  }
+
+  function applyIfBrowser(nextMode: ThemeMode,nextColor: ColorTheme): void {
+    if(typeof window==='undefined'||typeof document==='undefined') return;
+    selectedMode=nextMode;
+    selectedColorTheme=nextColor;
+    applyEffectiveTheme();
+  }
+
+  function syncThemeCookies(nextMode: ThemeMode,nextColor?: ColorTheme): void {
+    writeSsrCookie('svadmin_color_scheme',nextMode);
+    writeSsrCookie('svadmin_theme_mode',nextMode==='system'? getSystemPreference():nextMode);
+    if(nextColor!==undefined) writeSsrCookie('svadmin_theme',nextColor);
+  }
+
+  const scope: ThemeScope={
+    get mode() { return scopedMode; },
+    get resolvedMode() { return resolveScopedMode(); },
+    get colorTheme() { return scopedColorTheme; },
+    get themeConfig() { return cloneThemeConfig(scopedConfig); },
+    setTheme(nextMode: ThemeMode) {
+      scopedMode=nextMode;
+      applyIfBrowser(scopedMode,scopedColorTheme);
+      syncThemeCookies(scopedMode);
+    },
+    setColorTheme(nextColorTheme: ColorTheme) {
+      scopedColorTheme=nextColorTheme;
+      scopedConfig={ ...scopedConfig,colorPreset: nextColorTheme };
+      applyIfBrowser(scopedMode,scopedColorTheme);
+      writeSsrCookie('svadmin_theme',nextColorTheme);
+    },
+    toggleTheme() {
+      const next: ThemeMode=resolveScopedMode()==='dark'? 'light':'dark';
+      scopedMode=next;
+      applyIfBrowser(scopedMode,scopedColorTheme);
+      syncThemeCookies(scopedMode);
+    },
+  };
+
+  setContext(THEME_SCOPE_KEY,scope);
+  return scope;
+}
 
 interface ThemeOwnerEntry {
   token: ThemeOwnerToken;
@@ -518,6 +598,8 @@ export function configureTheme(config: ThemeConfig): void {
 
 /** Get current effective theme configuration. */
 export function getThemeConfig(): ThemeConfig {
+  const scope=getOptionalThemeScope();
+  if(scope) return scope.themeConfig;
   return cloneThemeConfig(themeConfig);
 }
 
@@ -547,34 +629,58 @@ export function getColorThemes() {
 }
 
 export function getTheme(): ThemeMode {
+  const scope=getOptionalThemeScope();
+  if(scope) return scope.mode;
   return mode;
 }
 
 export function setTheme(newMode: ThemeMode): void {
+  const scope=getOptionalThemeScope();
+  if(scope) {
+    scope.setTheme(newMode);
+    return;
+  }
   selectedMode=newMode;
   persistSelection(STORAGE_KEY,newMode);
   applyEffectiveTheme();
+  writeSsrCookie('svadmin_color_scheme',newMode);
+  writeSsrCookie('svadmin_theme_mode',getResolvedTheme());
 }
 
 export function toggleTheme(): void {
+  const scope=getOptionalThemeScope();
+  if(scope) {
+    scope.toggleTheme();
+    return;
+  }
   const resolved=mode==='system'? getSystemPreference():mode;
   setTheme(resolved==='dark'? 'light':'dark');
 }
 
 /** Resolved theme (always 'light' or 'dark', never 'system'). */
 export function getResolvedTheme(): 'light'|'dark' {
+  const scope=getOptionalThemeScope();
+  if(scope) return scope.resolvedMode;
   return mode==='system'? getSystemPreference():mode;
 }
 
 export function getColorTheme(): ColorTheme {
+  const scope=getOptionalThemeScope();
+  if(scope) return scope.colorTheme;
   return colorTheme;
 }
 
 export function setColorTheme(nextColorTheme: ColorTheme): void {
+  const scope=getOptionalThemeScope();
+  if(scope) {
+    scope.setColorTheme(nextColorTheme);
+    return;
+  }
   selectedColorTheme=nextColorTheme;
   colorSelectionOverridesConfig=true;
   persistSelection(COLOR_STORAGE_KEY,nextColorTheme);
   applyEffectiveTheme();
+  writeSsrCookie('svadmin_theme',nextColorTheme);
 }
 
 /**
@@ -682,7 +788,10 @@ if(typeof window!=='undefined'&&typeof document!=='undefined') {
 
   if(typeof window.matchMedia==='function') {
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',() => {
-      if(mode==='system') applyEffectiveTheme();
+      if(mode==='system') {
+        applyEffectiveTheme();
+        writeSsrCookie('svadmin_theme_mode',getResolvedTheme());
+      }
     });
   }
 }

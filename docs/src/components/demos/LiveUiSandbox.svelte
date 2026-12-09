@@ -20,6 +20,7 @@
     type ControlVariant,
   } from '@svadmin/ui/primitives';
   import { ProDescriptions, type ProDescriptionItem } from '@svadmin/ui/pro';
+  import LiveUiSandboxExtended from './LiveUiSandboxExtended.svelte';
   import {
     ALERT_TYPE_OPTIONS,
     BADGE_STATUS_OPTIONS,
@@ -33,9 +34,11 @@
     SAMPLE_TABLE_ROWS,
     SWITCH_TYPE_OPTIONS,
     TAG_COLOR_OPTIONS,
+    WORKBENCH_CATEGORIES,
     WORKBENCH_COMPONENTS,
     WORKBENCH_DIR_OPTIONS,
     WORKBENCH_VARIANT_OPTIONS,
+    type WorkbenchCategoryId,
     type WorkbenchComponentId,
   } from './live-sandbox-presets';
 
@@ -46,6 +49,7 @@
   let { locale = 'en' }: Props = $props();
   const isZh = $derived(locale === 'zh-CN');
 
+  let activeCategory = $state<WorkbenchCategoryId>('all');
   let activeComponent = $state<WorkbenchComponentId>('button');
   let previewTheme = $state<'light' | 'dark'>('light');
   let componentSize = $state<'sm' | 'md' | 'lg'>('md');
@@ -99,6 +103,12 @@
   let showCode = $state(true);
   let copiedCode = $state(false);
 
+  const visibleComponents = $derived(
+    activeCategory === 'all'
+      ? WORKBENCH_COMPONENTS
+      : WORKBENCH_COMPONENTS.filter((item) => item.category === activeCategory),
+  );
+
   const sizeOptions = $derived([
     { label: isZh ? '小 sm' : 'sm', value: 'sm' as const },
     { label: isZh ? '中 md' : 'md', value: 'md' as const },
@@ -124,6 +134,10 @@
     WORKBENCH_COMPONENTS.find((item) => item.id === activeComponent) ?? WORKBENCH_COMPONENTS[0],
   );
 
+  const CORE_IDS = new Set<WorkbenchComponentId>([
+    'button', 'tag', 'alert', 'switch', 'input', 'badge', 'table', 'form', 'card', 'result', 'config',
+  ]);
+
   const codeSnippet = $derived(
     buildWorkbenchSnippet({
       activeComponent, componentSize, density, variant, direction,
@@ -135,7 +149,18 @@
     }),
   );
 
+  function selectCategory(category: WorkbenchCategoryId): void {
+    activeCategory = category;
+    const list = category === 'all'
+      ? WORKBENCH_COMPONENTS
+      : WORKBENCH_COMPONENTS.filter((item) => item.category === category);
+    if (list.length > 0 && !list.some((item) => item.id === activeComponent)) {
+      activeComponent = list[0].id;
+    }
+  }
+
   function resetSandbox(): void {
+    activeCategory = 'all';
     previewTheme = 'light'; componentSize = 'md'; density = 'default';
     variant = 'outlined'; direction = 'ltr'; controlsDisabled = false;
     loading = false; bordered = true; buttonVariant = 'default';
@@ -170,8 +195,8 @@
       <h4>{isZh ? '@svadmin/ui 实时组件工作台' : '@svadmin/ui Live Component Workbench'}</h4>
       <p>
         {isZh
-          ? '切换任意核心组件并实时调节变体、尺寸、状态与主题，同步生成可复制的 Svelte 5 代码。'
-          : 'Switch across @svadmin/ui components, tune variant, size, state, and theme, and copy synchronized Svelte 5 code.'}
+          ? `覆盖 ${WORKBENCH_COMPONENTS.length} 个核心与 Pro 组件：按分类切换并实时调节变体、尺寸、方向与主题，同步生成 Svelte 5 代码。`
+          : `Explore ${WORKBENCH_COMPONENTS.length} interactive primitives and ProComponents across 6 categories with synchronized Svelte 5 code.`}
       </p>
     </div>
     <div class="sv-live-actions">
@@ -186,8 +211,16 @@
     </div>
   </div>
 
+  <div class="sv-live-categories" role="tablist" aria-label={isZh ? '组件分类' : 'Component categories'}>
+    {#each WORKBENCH_CATEGORIES as cat (cat.id)}
+      <button type="button" role="tab" aria-selected={activeCategory === cat.id} class="sv-live-cat" class:sv-live-cat-active={activeCategory === cat.id} onclick={() => selectCategory(cat.id)}>
+        {isZh ? cat.zhLabel : cat.label}
+      </button>
+    {/each}
+  </div>
+
   <div class="sv-live-selector" role="tablist" aria-label={isZh ? '组件选择器' : 'Component selector'}>
-    {#each WORKBENCH_COMPONENTS as item (item.id)}
+    {#each visibleComponents as item (item.id)}
       <button type="button" role="tab" aria-selected={activeComponent === item.id} class="sv-live-tab" class:sv-live-tab-active={activeComponent === item.id} onclick={() => { activeComponent = item.id; }}>
         {isZh ? item.zhLabel : item.label}
       </button>
@@ -209,82 +242,43 @@
     </div>
 
     {#if activeComponent === 'button'}
-      <div class="sv-live-control-item">
-        <span>variant</span>
-        <SegmentedControl options={BUTTON_VARIANT_OPTIONS} bind:value={buttonVariant} ariaLabel="Button variant" size="small" />
-      </div>
-      <div class="sv-live-control-item">
-        <span>shape</span>
-        <SegmentedControl options={BUTTON_SHAPE_OPTIONS} bind:value={buttonShape} ariaLabel="Button shape" size="small" />
-      </div>
+      <div class="sv-live-control-item"><span>variant</span><SegmentedControl options={BUTTON_VARIANT_OPTIONS} bind:value={buttonVariant} ariaLabel="Button variant" size="small" /></div>
+      <div class="sv-live-control-item"><span>shape</span><SegmentedControl options={BUTTON_SHAPE_OPTIONS} bind:value={buttonShape} ariaLabel="Button shape" size="small" /></div>
     {:else if activeComponent === 'tag'}
-      <div class="sv-live-control-item">
-        <span>color</span>
-        <SegmentedControl options={TAG_COLOR_OPTIONS} bind:value={tagColor} ariaLabel="Tag color" size="small" />
-      </div>
+      <div class="sv-live-control-item"><span>color</span><SegmentedControl options={TAG_COLOR_OPTIONS} bind:value={tagColor} ariaLabel="Tag color" size="small" /></div>
       <label class="sv-live-control-toggle"><span>closable</span><Switch bind:checked={tagClosable} aria-label="Tag closable" /></label>
       <label class="sv-live-control-toggle"><span>checkable</span><Switch bind:checked={tagCheckable} aria-label="Tag checkable" /></label>
     {:else if activeComponent === 'alert'}
-      <div class="sv-live-control-item">
-        <span>type</span>
-        <SegmentedControl options={ALERT_TYPE_OPTIONS} bind:value={alertType} ariaLabel="Alert type" size="small" />
-      </div>
+      <div class="sv-live-control-item"><span>type</span><SegmentedControl options={ALERT_TYPE_OPTIONS} bind:value={alertType} ariaLabel="Alert type" size="small" /></div>
       <label class="sv-live-control-toggle"><span>closable</span><Switch bind:checked={alertClosable} aria-label="Alert closable" /></label>
     {:else if activeComponent === 'switch'}
-      <div class="sv-live-control-item">
-        <span>type</span>
-        <SegmentedControl options={SWITCH_TYPE_OPTIONS} bind:value={switchType} ariaLabel="Switch type" size="small" />
-      </div>
+      <div class="sv-live-control-item"><span>type</span><SegmentedControl options={SWITCH_TYPE_OPTIONS} bind:value={switchType} ariaLabel="Switch type" size="small" /></div>
     {:else if activeComponent === 'input' || activeComponent === 'form' || activeComponent === 'config'}
-      <div class="sv-live-control-item">
-        <span>variant</span>
-        <SegmentedControl options={WORKBENCH_VARIANT_OPTIONS} bind:value={variant} ariaLabel="Control variant" size="small" />
-      </div>
+      <div class="sv-live-control-item"><span>variant</span><SegmentedControl options={WORKBENCH_VARIANT_OPTIONS} bind:value={variant} ariaLabel="Control variant" size="small" /></div>
       {#if activeComponent === 'input'}
-        <div class="sv-live-control-item">
-          <span>status</span>
-          <SegmentedControl options={INPUT_STATUS_OPTIONS} bind:value={inputStatus} ariaLabel="Input status" size="small" />
-        </div>
+        <div class="sv-live-control-item"><span>status</span><SegmentedControl options={INPUT_STATUS_OPTIONS} bind:value={inputStatus} ariaLabel="Input status" size="small" /></div>
       {:else if activeComponent === 'form'}
-        <div class="sv-live-control-item">
-          <span>layout</span>
-          <SegmentedControl options={FORM_LAYOUT_OPTIONS} bind:value={formLayout} ariaLabel="Form layout" size="small" />
-        </div>
+        <div class="sv-live-control-item"><span>layout</span><SegmentedControl options={FORM_LAYOUT_OPTIONS} bind:value={formLayout} ariaLabel="Form layout" size="small" /></div>
       {:else}
-        <div class="sv-live-control-item">
-          <span>density</span>
-          <SegmentedControl options={densityOptions} bind:value={density} ariaLabel="Density" size="small" />
-        </div>
-        <div class="sv-live-control-item">
-          <span>controlsMode</span>
-          <SegmentedControl options={[{ label: 'embed', value: 'embed' }, { label: 'button', value: 'button' }]} bind:value={controlsMode} ariaLabel="Stepper mode" size="small" />
-        </div>
+        <div class="sv-live-control-item"><span>density</span><SegmentedControl options={densityOptions} bind:value={density} ariaLabel="Density" size="small" /></div>
+        <div class="sv-live-control-item"><span>controlsMode</span><SegmentedControl options={[{ label: 'embed', value: 'embed' }, { label: 'button', value: 'button' }]} bind:value={controlsMode} ariaLabel="Stepper mode" size="small" /></div>
       {/if}
     {:else if activeComponent === 'badge'}
-      <div class="sv-live-control-item">
-        <span>status</span>
-        <SegmentedControl options={BADGE_STATUS_OPTIONS} bind:value={badgeStatus} ariaLabel="Badge status" size="small" />
-      </div>
+      <div class="sv-live-control-item"><span>status</span><SegmentedControl options={BADGE_STATUS_OPTIONS} bind:value={badgeStatus} ariaLabel="Badge status" size="small" /></div>
       <label class="sv-live-control-toggle"><span>dot</span><Switch bind:checked={badgeDot} aria-label="Badge dot" /></label>
     {:else if activeComponent === 'table'}
-      <div class="sv-live-control-item">
-        <span>density</span>
-        <SegmentedControl options={densityOptions} bind:value={density} ariaLabel="Table density" size="small" />
-      </div>
+      <div class="sv-live-control-item"><span>density</span><SegmentedControl options={densityOptions} bind:value={density} ariaLabel="Table density" size="small" /></div>
     {:else if activeComponent === 'result'}
-      <div class="sv-live-control-item">
-        <span>status</span>
-        <SegmentedControl options={RESULT_STATUS_OPTIONS} bind:value={resultStatus} ariaLabel="Result status" size="small" />
-      </div>
+      <div class="sv-live-control-item"><span>status</span><SegmentedControl options={RESULT_STATUS_OPTIONS} bind:value={resultStatus} ariaLabel="Result status" size="small" /></div>
     {/if}
 
-    {#if activeComponent === 'tag' || activeComponent === 'table' || activeComponent === 'card'}
+    {#if ['tag', 'table', 'card', 'proCard'].includes(activeComponent)}
       <label class="sv-live-control-toggle"><span>bordered</span><Switch bind:checked={bordered} aria-label="Bordered" /></label>
     {/if}
     {#if activeComponent === 'card'}
       <label class="sv-live-control-toggle"><span>hoverable</span><Switch bind:checked={cardHoverable} aria-label="Hoverable" /></label>
     {/if}
-    {#if ['button', 'tag', 'switch', 'table', 'card'].includes(activeComponent)}
+    {#if ['button', 'tag', 'switch', 'table', 'card', 'proCard', 'kpiCard', 'statistic', 'checkCardGroup'].includes(activeComponent)}
       <label class="sv-live-control-toggle"><span>loading</span><Switch bind:checked={loading} aria-label="Loading state" /></label>
     {/if}
     <label class="sv-live-control-toggle"><span>{isZh ? '禁用态' : 'disabled'}</span><Switch bind:checked={controlsDisabled} aria-label="Disabled state" /></label>
@@ -293,7 +287,7 @@
   <ConfigProvider {componentSize} {density} {variant} {direction}>
     <div class="sv-live-surface" class:dark={previewTheme === 'dark'} data-theme="indigo" data-design-theme={previewTheme} dir={direction}>
       <div class="sv-live-surface-meta">
-        <span>{activeMeta.pkg}</span>
+        <span>{activeMeta.pkg} · {activeMeta.category}</span>
         <span>theme={previewTheme} · size={componentSize} · dir={direction}</span>
       </div>
 
@@ -358,9 +352,7 @@
             </FormItem>
             <Button type="submit" size="sm" disabled={controlsDisabled}>{isZh ? '提交校验' : 'Validate & Submit'}</Button>
           </Form>
-          {#if formSubmitted}
-            <span class="sv-live-hint">onFinish: {formSubmitted}</span>
-          {/if}
+          {#if formSubmitted}<span class="sv-live-hint">onFinish: {formSubmitted}</span>{/if}
         </div>
       {:else if activeComponent === 'card'}
         <div class="sv-live-stage sv-live-stage-block">
@@ -376,7 +368,7 @@
             {/snippet}
           </Result>
         </div>
-      {:else}
+      {:else if activeComponent === 'config'}
         <div class="sv-live-row">
           <div class="sv-live-field">
             <span class="sv-live-label">{isZh ? 'SpaceCompact 组合栏' : 'SpaceCompact Toolbar'}</span>
@@ -384,9 +376,7 @@
               <Input bind:value={endpointHost} disabled={controlsDisabled} aria-label="API host" />
               <Button type="button" disabled={controlsDisabled} onclick={() => { pingCount += 1; lastPingedHost = endpointHost.trim() || 'localhost'; }}>{isZh ? '探测' : 'Ping'}</Button>
             </SpaceCompact>
-            {#if pingCount > 0}
-              <Badge status="success" text={isZh ? `已探测 ${lastPingedHost}（第 ${pingCount} 次）` : `Pinged ${lastPingedHost} (#${pingCount})`} />
-            {/if}
+            {#if pingCount > 0}<Badge status="success" text={isZh ? `已探测 ${lastPingedHost}（第 ${pingCount} 次）` : `Pinged ${lastPingedHost} (#${pingCount})`} />{/if}
           </div>
           <div class="sv-live-field">
             <span class="sv-live-label">{isZh ? 'NumberInput 步进 + 格式化' : 'NumberInput Controls + Formatter'}</span>
@@ -401,6 +391,8 @@
           </div>
         </div>
         <ProDescriptions title={isZh ? '实时状态快照（ProDescriptions）' : 'Live State Snapshot (ProDescriptions)'} items={summaryItems} columns={2} bordered />
+      {:else if !CORE_IDS.has(activeComponent)}
+        <LiveUiSandboxExtended {activeComponent} {isZh} disabled={controlsDisabled} {loading} {bordered} {controlsMode} />
       {/if}
     </div>
   </ConfigProvider>
@@ -425,7 +417,9 @@
   .sv-live-header p { margin: 0.25rem 0 0; font-size: 0.85rem; color: var(--sl-color-gray-3); }
   .sv-live-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
   .sv-live-stackblitz { display: inline-flex; align-items: center; padding: 0.35rem 0.65rem; border-radius: 6px; border: 1px solid var(--sl-color-hairline); font-size: 0.78rem; font-weight: 500; text-decoration: none; color: inherit; }
-  .sv-live-selector { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .sv-live-categories, .sv-live-selector { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .sv-live-cat { padding: 0.25rem 0.65rem; border-radius: 999px; border: 1px solid var(--sl-color-hairline); background: transparent; color: var(--sl-color-gray-2); font-size: 0.74rem; font-weight: 600; cursor: pointer; }
+  .sv-live-cat-active { border-color: var(--sl-color-accent, var(--primary)); background: var(--sl-color-accent-low, transparent); color: var(--sl-color-text-accent, var(--primary)); }
   .sv-live-tab { padding: 0.35rem 0.7rem; border-radius: 6px; border: 1px solid var(--sl-color-hairline); background: var(--sl-color-bg); color: var(--sl-color-gray-2); font-size: 0.78rem; font-weight: 500; cursor: pointer; }
   .sv-live-tab-active { border-color: var(--sl-color-accent, var(--primary)); color: var(--sl-color-text-accent, var(--primary)); font-weight: 600; }
   .sv-live-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.875rem 1rem; padding: 0.75rem; border-radius: 8px; border: 1px solid var(--sl-color-hairline); background: var(--sl-color-bg); }
@@ -433,12 +427,12 @@
   .sv-live-control-toggle { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; font-weight: 600; color: var(--sl-color-gray-2); padding-bottom: 0.25rem; }
   .sv-live-surface { display: grid; gap: 1rem; padding: 1rem; border-radius: 8px; border: 1px solid var(--border, var(--sl-color-hairline)); background: var(--background, var(--sl-color-bg)); color: var(--foreground, inherit); }
   .sv-live-surface-meta { display: flex; flex-wrap: wrap; justify-content: space-between; font-size: 0.72rem; font-family: ui-monospace, monospace; color: var(--muted-foreground, var(--sl-color-gray-3)); }
-  .sv-live-stage { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; min-height: 3.5rem; }
-  .sv-live-stage-block { display: grid; gap: 0.75rem; }
-  .sv-live-hint { font-size: 0.75rem; font-family: ui-monospace, monospace; color: var(--muted-foreground, var(--sl-color-gray-3)); }
-  .sv-live-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+  :global(.sv-live-stage) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; min-height: 3.5rem; }
+  :global(.sv-live-stage-block) { display: grid; gap: 0.75rem; }
+  :global(.sv-live-hint) { font-size: 0.75rem; font-family: ui-monospace, monospace; color: var(--muted-foreground, var(--sl-color-gray-3)); }
+  :global(.sv-live-row) { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
   .sv-live-field { display: grid; gap: 0.4rem; align-content: start; }
-  .sv-live-color-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  :global(.sv-live-color-row) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
   .sv-live-label { font-size: 0.75rem; font-weight: 600; color: var(--muted-foreground, var(--sl-color-gray-3)); }
   .sv-live-code-editor { display: grid; gap: 0.5rem; }
   .sv-live-code-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: 0.78rem; }

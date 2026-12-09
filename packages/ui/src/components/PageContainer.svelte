@@ -1,14 +1,18 @@
 <script lang="ts">
-  import { getContext, untrack, type Snippet } from 'svelte';
+  import { getContext, hasContext, untrack, type Snippet } from 'svelte';
   import { useBreadcrumb, useMenu } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
   import FooterToolbar from './FooterToolbar.svelte';
   import ProSkeleton from './ProSkeleton.svelte';
   import Watermark from './Watermark.svelte';
+  import { Avatar } from './ui/avatar/index.js';
   import { cn } from '../utils.js';
 
   const i18n = useTranslation();
   const insideLayout = getContext<boolean | undefined>('svadmin-layout-main') === true;
+  const getViewportFlush = hasContext('svadmin-viewport-flush')
+    ? getContext<() => boolean>('svadmin-viewport-flush')
+    : undefined;
   let routeMenu: ReturnType<typeof useMenu> | undefined;
   let routeBreadcrumb: ReturnType<typeof useBreadcrumb> | undefined;
   try {
@@ -35,6 +39,16 @@
     href?: string;
   }
 
+  export interface PageContainerHeaderConfig {
+    title?: string | Snippet | undefined;
+    subTitle?: string | Snippet | undefined;
+    breadcrumb?: PageContainerBreadcrumb[] | false | undefined;
+    backIcon?: boolean | undefined;
+    avatar?: string | { src?: string; alt?: string; fallback?: string } | Snippet | undefined;
+    extra?: Snippet | undefined;
+    extraContent?: Snippet | string | undefined;
+  }
+
   export interface PageContainerProps {
     /** Main page title text */
     title?: string | Snippet;
@@ -42,14 +56,18 @@
     subTitle?: string | Snippet;
     /** Breadcrumb trail items */
     breadcrumbs?: PageContainerBreadcrumb[];
-    /** Alias for breadcrumbs */
-    breadcrumb?: PageContainerBreadcrumb[];
+    /** Alias for breadcrumbs (pass false to hide auto-breadcrumbs) */
+    breadcrumb?: PageContainerBreadcrumb[] | false;
+    /** Custom breadcrumb renderer */
+    breadcrumbRender?: Snippet<[{ items: PageContainerBreadcrumb[] }]>;
     /** Whether to show back navigation button */
     backIcon?: boolean;
     /** Callback when back button is clicked */
     onback?: () => void;
     /** Alias for onback */
     onBack?: () => void;
+    /** Avatar next to page title */
+    avatar?: string | { src?: string; alt?: string; fallback?: string } | Snippet;
     /** Status tags or badges displayed next to the title */
     tags?: PageContainerTag[];
     /** Header tabs navigation items */
@@ -68,22 +86,26 @@
     ontabchange?: (key: string) => void;
     /** Alias for ontabchange */
     onTabChange?: (key: string) => void;
-    /** If true, content has no card wrapper background (transparent) */
-    ghost?: boolean;
+    /** If true, content has no card wrapper background (transparent). 'auto' (default when omitted) drops outer border when composing modular cards/tables. */
+    ghost?: boolean | 'auto';
     /** Content container width layout ('fluid' or 'fixed') */
     contentWidth?: 'fluid' | 'fixed';
     /** Whether header is fixed/sticky at top */
     fixedHeader?: boolean;
     stickyHeader?: boolean;
+    /** Flush header edge-to-edge against Layout viewport padding */
+    flushHeader?: boolean;
     /** Content area below title in header */
     content?: string | Snippet;
+    /** Secondary content area on the right side of header content */
+    extraContent?: string | Snippet;
     /** Main content body */
     children?: Snippet;
-    /** Custom complete header slot */
-    header?: Snippet;
+    /** Custom complete header slot or header config object */
+    header?: Snippet | PageContainerHeaderConfig;
     /** Extra actions slot placed on top right */
     extra?: Snippet;
-    /** Footer slot for header or sticky FooterToolbar when stickyFooter=true */
+    /** Footer slot below page body or sticky FooterToolbar when stickyFooter=true */
     footer?: Snippet;
     /** Render footer inside sticky FooterToolbar at the bottom of the page */
     stickyFooter?: boolean;
@@ -100,7 +122,7 @@
     /** Optional watermark props object alias (Pro PageContainer compat) */
     waterMarkProps?: { content?: string | string[]; opacity?: number; gap?: [number, number] } | undefined;
     /** Optional header tab strip styling configuration */
-    tabProps?: { size?: 'sm' | 'md' } | undefined;
+    tabProps?: { size?: 'sm' | 'md'; type?: 'line' | 'card' } | undefined;
     /** Additional classes */
     class?: string;
   }
@@ -110,9 +132,11 @@
     subTitle,
     breadcrumbs: breadcrumbsProp,
     breadcrumb: breadcrumbProp,
+    breadcrumbRender,
     backIcon = false,
     onback,
     onBack,
+    avatar,
     tags,
     tabs: tabsProp,
     tabList,
@@ -122,11 +146,13 @@
     defaultTabActiveKey,
     ontabchange,
     onTabChange,
-    ghost = false,
+    ghost,
     contentWidth = 'fluid',
     fixedHeader = false,
     stickyHeader = false,
+    flushHeader = false,
     content,
+    extraContent,
     children,
     header,
     extra,
@@ -142,7 +168,12 @@
     class: className = '',
   }: PageContainerProps = $props();
 
+  const headerCfg = $derived(header && typeof header === 'object' ? header : undefined);
+  const resolvedGhost = $derived(ghost === true ? 'true' : ghost === false ? 'false' : 'auto');
+  const effectiveGhost = $derived(ghost === true);
+  const headerSnippet = $derived(typeof header === 'function' ? header : undefined);
   const isStickyHeader = $derived(stickyHeader || fixedHeader);
+  const needsHeaderBleed = $derived(flushHeader && insideLayout && !getViewportFlush?.());
   const autoDerivedBreadcrumbs = $derived.by((): PageContainerBreadcrumb[] | undefined => {
     const items = routeBreadcrumb?.items;
     if (!items || items.length === 0) return undefined;
@@ -151,12 +182,22 @@
       ...(item.link ? { href: item.link } : {}),
     }));
   });
-  const resolvedBreadcrumbs = $derived(breadcrumbProp ?? breadcrumbsProp ?? autoDerivedBreadcrumbs);
+  const effectiveBreadcrumbProp = $derived(headerCfg?.breadcrumb !== undefined ? headerCfg.breadcrumb : breadcrumbProp);
+  const resolvedBreadcrumbs = $derived(
+    effectiveBreadcrumbProp === false
+      ? undefined
+      : (effectiveBreadcrumbProp ?? breadcrumbsProp ?? autoDerivedBreadcrumbs),
+  );
   const autoDerivedTitle = $derived.by(() => {
     const matched = routeMenu?.menuItems.find((m) => m.name === routeMenu.selectedKey);
     return matched?.label ?? routeBreadcrumb?.items?.[routeBreadcrumb.items.length - 1]?.label;
   });
-  const resolvedTitle = $derived(title ?? autoDerivedTitle);
+  const resolvedTitle = $derived(headerCfg?.title ?? title ?? autoDerivedTitle);
+  const resolvedSubTitle = $derived(headerCfg?.subTitle ?? subTitle);
+  const resolvedExtra = $derived(headerCfg?.extra ?? extra);
+  const resolvedExtraContent = $derived(headerCfg?.extraContent ?? extraContent);
+  const resolvedAvatar = $derived(headerCfg?.avatar ?? avatar);
+  const resolvedBackIcon = $derived(headerCfg?.backIcon ?? backIcon);
   const resolvedTabs = $derived(tabList ?? tabsProp);
   const resolvedSkeletonType = $derived(loadingType === 'cards' ? 'list' : loadingType);
   const watermarkConfig = $derived(
@@ -208,21 +249,17 @@
   }
 </script>
 
-<div
-  data-svadmin-component="PageContainer"
-  class={cn(
-    'svadmin-page-container min-h-full w-full bg-background',
-    className
-  )}
->
+{#snippet pageContainerCore()}
   <!-- Page Header Container -->
-  {#if header}
-    {@render header()}
-  {:else if resolvedTitle || resolvedBreadcrumbs || extra || resolvedTabs || content}
+  {#if headerSnippet}
+    {@render headerSnippet()}
+  {:else if resolvedTitle || resolvedSubTitle || resolvedBreadcrumbs || resolvedExtra || resolvedTabs || content || resolvedExtraContent || resolvedAvatar}
     <header
+      data-flush-header={flushHeader ? 'true' : undefined}
       style:top={isStickyHeader && affixProps?.offsetTop !== undefined ? `${affixProps.offsetTop}px` : undefined}
       class={cn(
         'svadmin-page-header border-b border-border bg-card px-3.5 pt-3 pb-0 sm:px-6 sm:pt-4 transition-all',
+        needsHeaderBleed && '-mx-4 -mt-5 sm:-mx-5 md:-mx-7.5 md:-mt-7 px-4 sm:px-5 md:px-7.5',
         isStickyHeader && 'sticky top-0 z-20 shadow-xs'
       )}
     >
@@ -234,29 +271,33 @@
       >
         <!-- Breadcrumb row -->
         {#if resolvedBreadcrumbs && resolvedBreadcrumbs.length > 0}
-          <nav aria-label="Breadcrumb" class="mb-2 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-            {#each resolvedBreadcrumbs as item, index (item.href ?? `${item.label}-${index}`)}
-              {#if index > 0}
-                <span class="text-muted select-none">/</span>
-              {/if}
-              {#if item.href}
-                <a
-                  href={item.href}
-                  class="transition-colors hover:text-primary focus-visible:outline-none"
-                >
-                  {item.label}
-                </a>
-              {:else}
-                <span class="text-foreground font-normal">{item.label}</span>
-              {/if}
-            {/each}
-          </nav>
+          {#if breadcrumbRender}
+            <div class="mb-2">{@render breadcrumbRender({ items: resolvedBreadcrumbs })}</div>
+          {:else}
+            <nav aria-label="Breadcrumb" class="mb-2 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+              {#each resolvedBreadcrumbs as item, index (item.href ?? `${item.label}-${index}`)}
+                {#if index > 0}
+                  <span class="text-muted select-none">/</span>
+                {/if}
+                {#if item.href}
+                  <a
+                    href={item.href}
+                    class="transition-colors hover:text-primary focus-visible:outline-none"
+                  >
+                    {item.label}
+                  </a>
+                {:else}
+                  <span class="text-foreground font-normal">{item.label}</span>
+                {/if}
+              {/each}
+            </nav>
+          {/if}
         {/if}
 
         <!-- Title & Extra row -->
         <div class="flex flex-wrap items-center justify-between gap-3 pb-3 sm:pb-4">
           <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 min-w-0">
-            {#if backIcon || onBack || onback}
+            {#if resolvedBackIcon || onBack || onback}
               <button
                 type="button"
                 aria-label={i18n.t('common.back')}
@@ -277,6 +318,16 @@
               </button>
             {/if}
 
+            {#if resolvedAvatar}
+              {#if typeof resolvedAvatar === 'function'}
+                {@render resolvedAvatar()}
+              {:else if typeof resolvedAvatar === 'string'}
+                <Avatar src={resolvedAvatar} alt={typeof resolvedTitle === 'string' ? resolvedTitle : ''} fallback={typeof resolvedTitle === 'string' ? resolvedTitle.charAt(0).toUpperCase() : '?'} size="sm" />
+              {:else}
+                <Avatar src={resolvedAvatar.src ?? ''} alt={resolvedAvatar.alt ?? (typeof resolvedTitle === 'string' ? resolvedTitle : '')} fallback={resolvedAvatar.fallback ?? '?'} size="sm" />
+              {/if}
+            {/if}
+
             {#if typeof resolvedTitle === 'function'}
               {@render resolvedTitle()}
             {:else if resolvedTitle}
@@ -285,13 +336,13 @@
               </h1>
             {/if}
 
-            {#if typeof subTitle === 'function'}
+            {#if typeof resolvedSubTitle === 'function'}
               <div class="hidden sm:inline-block border-s border-border ps-2.5 text-xs text-muted-foreground">
-                {@render subTitle()}
+                {@render resolvedSubTitle()}
               </div>
-            {:else if subTitle}
+            {:else if resolvedSubTitle}
               <span class="hidden sm:inline-block border-s border-border ps-2.5 text-xs text-muted-foreground">
-                {subTitle}
+                {resolvedSubTitle}
               </span>
             {/if}
 
@@ -311,27 +362,41 @@
             {/if}
           </div>
 
-          {#if extra}
+          {#if resolvedExtra}
             <div class="flex max-w-full min-w-0 flex-wrap items-center gap-2">
-              {@render extra()}
+              {@render resolvedExtra()}
             </div>
           {/if}
         </div>
 
-        {#if content}
-          <div class="pb-3 text-xs text-muted-foreground">
-            {#if typeof content === 'function'}
-              {@render content()}
-            {:else}
-              {content}
+        {#if content || resolvedExtraContent}
+          <div class="flex flex-wrap items-start justify-between gap-4 pb-3 text-xs text-muted-foreground">
+            {#if content}
+              <div class="min-w-0 flex-1">
+                {#if typeof content === 'function'}
+                  {@render content()}
+                {:else}
+                  {content}
+                {/if}
+              </div>
+            {/if}
+            {#if resolvedExtraContent}
+              <div class="shrink-0" data-slot="page-extra-content">
+                {#if typeof resolvedExtraContent === 'function'}
+                  {@render resolvedExtraContent()}
+                {:else}
+                  {resolvedExtraContent}
+                {/if}
+              </div>
             {/if}
           </div>
         {/if}
 
         <!-- Header Tabs -->
         {#if resolvedTabs && resolvedTabs.length > 0}
-          <div class="svadmin-page-container__tabs-row flex items-center justify-between gap-3 border-t border-border/60 -mb-[1px]">
-            <div role="tablist" class="svadmin-page-container__tablist flex max-w-full flex-1 items-center gap-4 sm:gap-6 overflow-x-auto">
+          {@const isCardTabs = tabProps?.type === 'card'}
+          <div class={cn('svadmin-page-container__tabs-row flex items-center justify-between gap-3 border-t border-border/60 -mb-[1px]', isCardTabs && 'pt-2')}>
+            <div role="tablist" class={cn('svadmin-page-container__tablist flex max-w-full flex-1 items-center overflow-x-auto', isCardTabs ? 'gap-1' : 'gap-4 sm:gap-6')}>
               {#each resolvedTabs as tab (tab.key)}
                 <button
                   type="button"
@@ -340,10 +405,18 @@
                   disabled={tab.disabled}
                   class={cn(
                     'relative inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap font-medium transition-colors focus-visible:outline-none',
-                    tabProps?.size === 'sm' ? 'py-1.5 text-[11px]' : 'py-2.5 text-xs',
-                    effectiveActiveTab === tab.key
-                      ? 'text-primary font-semibold'
-                      : 'text-muted-foreground hover:text-primary',
+                    isCardTabs
+                      ? cn(
+                          'rounded-t-[4px] border border-b-0 px-3',
+                          tabProps?.size === 'sm' ? 'py-1 text-[11px]' : 'py-2 text-xs',
+                          effectiveActiveTab === tab.key
+                            ? 'border-border bg-background text-primary font-semibold'
+                            : 'border-transparent bg-muted/40 text-muted-foreground hover:text-foreground',
+                        )
+                      : cn(
+                          tabProps?.size === 'sm' ? 'py-1.5 text-[11px]' : 'py-2.5 text-xs',
+                          effectiveActiveTab === tab.key ? 'text-primary font-semibold' : 'text-muted-foreground hover:text-primary',
+                        ),
                     tab.disabled && 'cursor-not-allowed opacity-40 hover:text-inherit'
                   )}
                   onclick={() => handleTabClick(tab)}
@@ -354,7 +427,7 @@
                       {tab.badge}
                     </span>
                   {/if}
-                  {#if effectiveActiveTab === tab.key}
+                  {#if !isCardTabs && effectiveActiveTab === tab.key}
                     <span
                       class="absolute bottom-0 start-0 end-0 h-[2px] rounded-full bg-primary"
                     ></span>
@@ -369,12 +442,6 @@
             {/if}
           </div>
         {/if}
-
-        {#if footer && !stickyFooter}
-          <div class="pt-2 pb-3">
-            {@render footer()}
-          </div>
-        {/if}
       </div>
     </header>
   {/if}
@@ -385,32 +452,53 @@
     role={insideLayout ? 'region' : undefined}
     aria-label={typeof resolvedTitle === 'string' ? resolvedTitle : undefined}
     data-svadmin-page-content
-    class="w-full p-3 sm:p-6"
+    class="page-body w-full p-3 sm:p-6"
   >
     <div
+      data-svadmin-page-canvas
+      data-ghost={resolvedGhost}
       class={cn(
-        'mx-auto w-full transition-all',
+        'svadmin-page-container__canvas mx-auto w-full transition-all',
         contentWidth === 'fixed' && 'max-w-7xl',
-        !ghost && 'rounded-[4px] border border-border bg-card p-3.5 sm:p-5 shadow-xs'
+        !effectiveGhost && 'rounded-[4px] border border-border bg-card p-3.5 sm:p-5 shadow-xs'
       )}
     >
       {#if loading}
         <ProSkeleton type={resolvedSkeletonType} />
-      {:else if watermarkConfig}
-        <Watermark
-          content={watermarkConfig.content ?? 'CONFIDENTIAL'}
-          opacity={watermarkConfig.opacity ?? 0.12}
-          gap={watermarkConfig.gap ?? [100, 100]}
-        >
-          {#if children}
-            {@render children()}
-          {/if}
-        </Watermark>
       {:else if children}
         {@render children()}
       {/if}
     </div>
   </svelte:element>
+
+  {#if footer && !stickyFooter}
+    <footer class="svadmin-page-footer w-full border-t border-border bg-card px-3.5 py-3 sm:px-6" data-slot="page-footer">
+      <div class={cn('mx-auto w-full', contentWidth === 'fixed' && 'max-w-7xl')}>
+        {@render footer()}
+      </div>
+    </footer>
+  {/if}
+{/snippet}
+
+<div
+  data-svadmin-component="PageContainer"
+  data-flush-header={flushHeader ? 'true' : undefined}
+  class={cn(
+    'svadmin-page-container min-h-full w-full bg-background',
+    className
+  )}
+>
+  {#if watermarkConfig}
+    <Watermark
+      content={watermarkConfig.content ?? 'CONFIDENTIAL'}
+      opacity={watermarkConfig.opacity ?? 0.12}
+      gap={watermarkConfig.gap ?? [100, 100]}
+    >
+      {@render pageContainerCore()}
+    </Watermark>
+  {:else}
+    {@render pageContainerCore()}
+  {/if}
 
   {#if footer && stickyFooter}
     <FooterToolbar>
@@ -418,3 +506,22 @@
     </FooterToolbar>
   {/if}
 </div>
+
+<style>
+  .svadmin-page-container__canvas[data-ghost='true'],
+  .svadmin-page-container__canvas[data-ghost='auto']:global(:has(
+    > [data-svadmin-component='ProCard'],
+    > [data-svadmin-component='ProCardGroup'],
+    > [data-svadmin-component='AutoTable'],
+    > [data-svadmin-component='EditableTable'],
+    > [data-svadmin-component='DraggableRowTable'],
+    > [data-svadmin-component='ProDescriptions'],
+    > [data-svadmin-component='ProList'],
+    > [data-slot='card']
+  )) {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    box-shadow: none;
+  }
+</style>

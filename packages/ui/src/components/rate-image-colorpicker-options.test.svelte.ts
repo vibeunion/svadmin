@@ -19,7 +19,8 @@ describe('Rate, Image, and ColorPicker option parity', () => {
     const hearts = view.container.querySelectorAll('.custom-heart');
     expect(hearts.length).toBe(5);
     const checkedRadios = view.container.querySelectorAll('button[aria-checked="true"]');
-    expect(checkedRadios.length).toBe(3);
+    expect(checkedRadios.length).toBe(1);
+    expect(checkedRadios[0]?.getAttribute('aria-label')).toBe('3 of 5');
   });
 
   it('renders Rate with tooltips and grading mode', () => {

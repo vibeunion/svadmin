@@ -1,6 +1,9 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { Check, X } from '@lucide/svelte';
+  import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, resolveSizeToken, useComponentConfig } from './component-config.js';
+  import { resolveComponentLocale } from './component-messages.js';
   import { cn } from '../utils.js';
 
   export interface StepItem {
@@ -27,6 +30,7 @@
     lineless?: boolean;
     clickable?: boolean;
     changeable?: boolean;
+    ariaLabel?: string | undefined;
     class?: string;
     onchange?: (index: number) => void;
     /** `onchange` 的别名，便于宿主沿用 camelCase。 */
@@ -39,17 +43,37 @@
     direction = 'horizontal',
     labelPlacement = 'horizontal',
     type = 'default',
-    size = 'default',
+    size: sizeProp,
     status = 'process',
     percent,
     lineless = false,
     clickable = false,
     changeable = false,
+    ariaLabel,
     class: className = '',
     onchange,
     onChange,
   }: Props = $props();
 
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const provided = hasComponentConfig();
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: provided ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  const stepsLabel = $derived.by(() => {
+    if (ariaLabel !== undefined) return ariaLabel;
+    const overridden = config.localeMessages?.['steps.label'];
+    if (overridden !== undefined) return overridden;
+    const target = activeLocale.trim().toLowerCase();
+    const current = i18n.locale?.trim().toLowerCase();
+    const direct = !target || !current || target === current;
+    const translated = direct ? i18n.t('steps.label') : translateForLocale(activeLocale, 'steps.label');
+    if (translated && translated !== 'steps.label') return translated;
+    return target.startsWith('zh') ? '步骤条' : 'Steps';
+  });
+  const size = $derived(resolveSizeToken(sizeProp, config));
   const effectiveType = $derived(type === 'line' ? 'default' : type);
   const isClickable = $derived(clickable || changeable);
 
@@ -57,7 +81,7 @@
     const override = items[index]?.status;
     if (override) return override;
     if (index < current) return 'finish';
-    if (index === current) return status === 'error' ? 'error' : status === 'finish' ? 'finish' : 'process';
+    if (index === current) return status;
     return 'wait';
   }
 
@@ -79,18 +103,12 @@
   data-type={effectiveType}
   data-lineless={lineless ? 'true' : undefined}
   data-size={size}
-  aria-label="Steps"
+  aria-label={stepsLabel}
 >
   {#each items as item, index (item.id ?? `${item.title}-${index}`)}
     {@const stateValue = state(index)}
     <li class="svadmin-steps__item" data-status={stateValue} data-disabled={item.disabled || undefined}>
-      <button
-        type="button"
-        class="svadmin-steps__action"
-        disabled={!isClickable || item.disabled}
-        onclick={() => choose(index)}
-        aria-current={index === current ? 'step' : undefined}
-      >
+      {#snippet stepContent()}
         <span
           class="svadmin-steps__indicator"
           aria-hidden="true"
@@ -130,7 +148,26 @@
           </span>
           {#if item.description}<span class="svadmin-steps__description">{item.description}</span>{/if}
         </span>
-      </button>
+      {/snippet}
+      {#if isClickable}
+        <button
+          type="button"
+          class="svadmin-steps__action"
+          disabled={Boolean(item.disabled)}
+          onclick={() => choose(index)}
+          aria-current={index === current ? 'step' : undefined}
+        >
+          {@render stepContent()}
+        </button>
+      {:else}
+        <div
+          class="svadmin-steps__action"
+          aria-current={index === current ? 'step' : undefined}
+          aria-disabled={item.disabled ? 'true' : undefined}
+        >
+          {@render stepContent()}
+        </div>
+      {/if}
       {#if index < items.length - 1}
         <span class="svadmin-steps__connector" aria-hidden="true" data-filled={stateValue === 'finish' ? 'true' : 'false'}>
           <span class="svadmin-steps__connector-fill"></span>
@@ -159,7 +196,7 @@
     text-align: start;
     cursor: default;
   }
-  .svadmin-steps__action:not(:disabled) { cursor: pointer; }
+  button.svadmin-steps__action:not(:disabled) { cursor: pointer; }
   .svadmin-steps__action:focus-visible {
     outline: var(--svadmin-focus-width) solid color-mix(in oklch, var(--ring) 48%, transparent);
     outline-offset: var(--svadmin-focus-offset);
@@ -214,7 +251,7 @@
     transition: width 240ms var(--svadmin-motion-easing, cubic-bezier(0.4, 0, 0.2, 1));
   }
   .svadmin-steps__connector[data-filled='true'] .svadmin-steps__connector-fill { width: 100%; }
-  .svadmin-steps[data-direction='vertical'] .svadmin-steps__connector { width: 1px; height: 1.5rem; margin: 0 0 0 0.875rem; }
+  .svadmin-steps[data-direction='vertical'] .svadmin-steps__connector { width: 1px; height: 1.5rem; margin-block: 0; margin-inline-start: 0.875rem; margin-inline-end: 0; }
   .svadmin-steps--lineless .svadmin-steps__connector,
   .svadmin-steps[data-lineless='true'] .svadmin-steps__connector { display: none; }
   .svadmin-steps[data-direction='vertical'] .svadmin-steps__connector-fill {
@@ -228,7 +265,32 @@
   @media (prefers-reduced-motion: reduce) {
     .svadmin-steps__connector-fill { transition: none; }
   }
-  .svadmin-steps[data-label-placement='vertical'] .svadmin-steps__action { flex-direction: column; }
+  .svadmin-steps[data-label-placement='vertical'] .svadmin-steps__action { flex-direction: column; align-items: center; text-align: center; }
+  .svadmin-steps[data-direction='horizontal'][data-label-placement='vertical'] .svadmin-steps__item {
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .svadmin-steps[data-direction='horizontal'][data-label-placement='vertical'] .svadmin-steps__item:last-child {
+    flex: 1 1 0;
+  }
+  .svadmin-steps[data-direction='horizontal'][data-label-placement='vertical'] .svadmin-steps__text {
+    justify-items: center;
+  }
+  .svadmin-steps[data-direction='horizontal'][data-label-placement='vertical'] .svadmin-steps__connector {
+    position: absolute;
+    inset-block-start: 0.875rem;
+    inset-inline-start: calc(50% + 1.25rem);
+    inset-inline-end: calc(-50% + 1.25rem);
+    margin-block-start: 0;
+  }
+  .svadmin-steps:is([data-size='small'], [data-size='mini'])[data-direction='horizontal'][data-label-placement='vertical'] .svadmin-steps__connector {
+    inset-block-start: 0.75rem;
+  }
+  .svadmin-steps[data-type='dot'][data-direction='horizontal'][data-label-placement='vertical'] .svadmin-steps__connector {
+    inset-block-start: 0.75rem;
+  }
   .svadmin-steps__item[data-disabled='true'] { opacity: 1; color: var(--svadmin-text-4); }
 
   /* Small size adjustments */
@@ -245,7 +307,9 @@
     margin-block-start: 0.75rem;
   }
   .svadmin-steps:is([data-size='small'], [data-size='mini'])[data-direction='vertical'] .svadmin-steps__connector {
-    margin: 0 0 0 0.75rem;
+    margin-block: 0;
+    margin-inline-start: 0.75rem;
+    margin-inline-end: 0;
   }
 
   /* Dot type adjustments */
@@ -279,7 +343,9 @@
     margin-block-start: 0.75rem;
   }
   .svadmin-steps[data-type='dot'][data-direction='vertical'] .svadmin-steps__connector {
-    margin: 0 0 0 0.375rem;
+    margin-block: 0;
+    margin-inline-start: 0.375rem;
+    margin-inline-end: 0;
   }
 
   .svadmin-steps__ring {
@@ -341,6 +407,12 @@
   .svadmin-steps[data-type='arrow'] .svadmin-steps__item:first-child {
     clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
   }
+  :global([dir='rtl']) .svadmin-steps[data-type='arrow'] .svadmin-steps__item {
+    clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 10px 100%, 0 50%);
+  }
+  :global([dir='rtl']) .svadmin-steps[data-type='arrow'] .svadmin-steps__item:first-child {
+    clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
+  }
   .svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='process'] {
     background: var(--primary);
     color: var(--primary-foreground);
@@ -387,6 +459,9 @@
     color: var(--muted-foreground);
     font-size: 1rem;
     line-height: 1.75rem;
+  }
+  :global([dir='rtl']) .svadmin-steps[data-type='navigation'] .svadmin-steps__connector::before {
+    content: '‹';
   }
   .svadmin-steps[data-type='navigation'] .svadmin-steps__connector-fill {
     display: none;

@@ -54,6 +54,107 @@ export function readLiveOptions(value: unknown, allowed: readonly string[]): Rec
   } catch { throw new TypeError('Invalid live options'); }
 }
 
+export interface ResolvedLiveReconnectConfig {
+  enabled: boolean;
+  maxRetries: number;
+  baseDelayMs: number;
+  maxDelayMs: number;
+  jitter: boolean | number;
+  heartbeatIntervalMs: number | undefined;
+  headers: Record<string, string> | undefined;
+}
+
+export function validateHeadersRecord(value: unknown, errorMessage: string): Record<string, string> | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'object' || value === null || Array.isArray(value) || Object.getOwnPropertySymbols(value).length) {
+    throw new TypeError(errorMessage);
+  }
+  const proto: unknown = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) {
+    throw new TypeError(errorMessage);
+  }
+  const headers: Record<string, string> = {};
+  for (const [key, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(value))) {
+    if (!descriptor.enumerable || !('value' in descriptor) || typeof descriptor.value !== 'string') {
+      throw new TypeError(errorMessage);
+    }
+    headers[key] = descriptor.value;
+  }
+  return headers;
+}
+
+function isValidDelayInt(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= 2_147_483_647;
+}
+
+function isValidRetryCount(value: unknown): value is number {
+  return typeof value === 'number' && (value === Infinity || (Number.isSafeInteger(value) && value >= 0));
+}
+
+export function parseLiveReconnectOptions(
+  value: unknown,
+  defaults: { maxRetries: number; baseDelayMs: number; maxDelayMs: number; jitter: boolean | number },
+  errorMessage: string,
+): ResolvedLiveReconnectConfig {
+  if (value === undefined) {
+    return {
+      enabled: defaults.maxRetries > 0,
+      maxRetries: defaults.maxRetries,
+      baseDelayMs: defaults.baseDelayMs,
+      maxDelayMs: defaults.maxDelayMs,
+      jitter: defaults.jitter,
+      heartbeatIntervalMs: undefined,
+      headers: undefined,
+    };
+  }
+  const input = readLiveOptions(value, [
+    'enabled', 'retryCount', 'retryInterval', 'maxRetries',
+    'baseDelayMs', 'maxDelayMs', 'jitter', 'heartbeatIntervalMs', 'headers',
+  ]);
+  const enabled = input['enabled'] === undefined ? true : input['enabled'];
+  if (typeof enabled !== 'boolean') throw new TypeError(errorMessage);
+  const rawMaxRetries = input['maxRetries'] ?? input['retryCount'] ?? defaults.maxRetries;
+  const rawBaseDelay = input['baseDelayMs'] ?? input['retryInterval'] ?? defaults.baseDelayMs;
+  const rawMaxDelay = input['maxDelayMs'] ?? defaults.maxDelayMs;
+  const rawJitter = input['jitter'] ?? defaults.jitter;
+  const rawHeartbeat = input['heartbeatIntervalMs'];
+  const validJitter = typeof rawJitter === 'boolean'
+    || (typeof rawJitter === 'number' && Number.isFinite(rawJitter) && rawJitter >= 0 && rawJitter <= 1);
+  if (
+    !isValidRetryCount(rawMaxRetries)
+    || !isValidDelayInt(rawBaseDelay)
+    || !isValidDelayInt(rawMaxDelay)
+    || !validJitter
+    || (rawHeartbeat !== undefined && !isValidDelayInt(rawHeartbeat))
+  ) {
+    throw new TypeError(errorMessage);
+  }
+  const headers = validateHeadersRecord(input['headers'], errorMessage);
+  return {
+    enabled,
+    maxRetries: enabled ? rawMaxRetries : 0,
+    baseDelayMs: rawBaseDelay,
+    maxDelayMs: rawMaxDelay,
+    jitter: rawJitter,
+    heartbeatIntervalMs: rawHeartbeat,
+    headers,
+  };
+}
+
+export function computeLiveReconnectDelay(
+  attempt: number,
+  baseDelayMs: number,
+  maxDelayMs: number,
+  jitter: boolean | number,
+): number {
+  const safeAttempt = Math.min(Math.max(0, attempt), 30);
+  const expDelay = Math.min(maxDelayMs, baseDelayMs * (2 ** safeAttempt));
+  if (jitter === false || jitter === 0) return expDelay;
+  const factor = jitter === true ? 0.5 : jitter;
+  const minRatio = Math.max(0, 1 - factor);
+  return Math.min(maxDelayMs, Math.round(expDelay * (minRatio + Math.random() * factor)));
+}
+
 export function captureLiveObserver(value: unknown): ((event: unknown) => unknown) | undefined {
   if (value === undefined) return undefined;
   if (typeof value !== 'function') throw new TypeError('Invalid live observer');

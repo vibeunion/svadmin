@@ -2,27 +2,31 @@
   import { untrack, type Snippet } from 'svelte';
   import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from '@lucide/svelte';
   import { useTranslation } from '@svadmin/core/i18n';
-  import TimePickerPanel from './TimePickerPanel.svelte';
-  import {
-    civilDateTimeToInstant,
-    formatCivilDateTime,
-    parseDateTimeInstant,
-    type DateTimeDisambiguation,
-    type DateTimeValueMode,
-  } from '@svadmin/core/date-time';
+  import type { DateTimeDisambiguation, DateTimeValueMode } from '@svadmin/core/date-time';
+  import DateRangePanelFooter from './DateRangePanelFooter.svelte';
   import type { DateTimeInputMode } from './DateTimeInput.svelte';
   import type { DateRangeInputValue, DateRangePreset } from './DateRangeInput.svelte';
   import { Button } from './ui/button/index.js';
   import { componentText, monthLabel } from './component-messages.js';
   import {
     addMonths,
-    buildCalendarDays,
     buildCalendarWeeks,
     isDateInRange,
     normalizeDateRange,
-    pad2,
     weekdayLabelsFromStart,
   } from './date-picker-utils.js';
+  import {
+    buildRangeUnitsForPane,
+    composeRangePickerValue,
+    extractRangeCivilParts,
+    formatRangePaneHeading,
+    moveRangeGridDayFocus,
+    resolveInitialLeftMonth,
+    resolveRangeDayKeyDelta,
+    shiftRangeCalendarMonth,
+    type RangePanelUnit,
+    type RangePanelViewMode,
+  } from './date-range-panel-helpers.js';
   import { isTimeStringDisabled, type DisabledTimeConfig } from './time-picker-utils.js';
 
   interface Props {
@@ -47,7 +51,7 @@
     allowClear?: boolean | undefined;
     disabled?: boolean | undefined;
     shortcutsPosition?: 'left' | 'right' | 'bottom' | undefined;
-    dayStartOfWeek?: 0 | 1 | undefined;
+    dayStartOfWeek?: number | undefined;
     extra?: Snippet | undefined;
     onapply: (next: DateRangeInputValue) => void;
     onclear: () => void;
@@ -81,16 +85,20 @@
     onclear,
   }: Props = $props();
 
+  const normalizedWeekStart = $derived(
+    ((Math.trunc(Number.isFinite(dayStartOfWeek) ? dayStartOfWeek : 1) % 7) + 7) % 7 as 0 | 1 | 2 | 3 | 4 | 5 | 6,
+  );
   const i18n = useTranslation();
   const withTime = $derived(showTime || mode === 'datetime');
   const requiresConfirm = $derived(withTime || needConfirm);
   const allowEmptyStart = $derived(Array.isArray(allowEmpty) ? allowEmpty[0] : allowEmpty);
   const allowEmptyEnd = $derived(Array.isArray(allowEmpty) ? allowEmpty[1] : allowEmpty);
   const instantMode = $derived(valueMode === 'instant');
-  const weekdays = $derived(weekdayLabelsFromStart(locale, dayStartOfWeek));
+  const weekdays = $derived.by(() => {
+    const base = weekdayLabelsFromStart(locale, 0);
+    return [...base.slice(normalizedWeekStart), ...base.slice(0, normalizedWeekStart)];
+  });
   const isZhLocale = $derived(locale.trim().toLowerCase().startsWith('zh'));
-  const allHoursDisabled = () => Array.from({ length: 24 }, (_, i) => i);
-  const allSixtyDisabled = () => Array.from({ length: 60 }, (_, i) => i);
 
   const copy = $derived({
     previous: componentText(i18n, locale, 'datePicker.previous'),
@@ -103,58 +111,13 @@
     week: componentText(i18n, locale, 'datePicker.week'),
   });
 
-  function defaultTimeString(): string {
-    return showSecond ? '00:00:00' : '00:00';
-  }
+  const civilOptions = $derived({ instantMode, timeZone, showSecond });
 
-  function extractCivilParts(raw: string | null | undefined): { date: string | null; time: string } {
-    if (!raw) return { date: null, time: defaultTimeString() };
-    let civil = raw;
-    if (instantMode && timeZone) {
-      const instant = parseDateTimeInstant(raw);
-      civil = instant ? (formatCivilDateTime(instant, timeZone) ?? raw) : raw;
-    }
-    const [datePart, timePart] = civil.split('T');
-    const validUnit = datePart && (
-      /^\d{4}-\d{2}-\d{2}$/.test(datePart) ||
-      /^\d{4}-\d{2}$/.test(datePart) ||
-      /^\d{4}-Q[1-4]$/.test(datePart) ||
-      /^\d{4}-W\d{2}$/.test(datePart) ||
-      /^\d{4}$/.test(datePart)
-    );
-    let resolvedTime = defaultTimeString();
-    if (timePart) {
-      const clean = timePart.trim();
-      if (showSecond) {
-        resolvedTime = clean.length >= 8 ? clean.slice(0, 8) : clean.length === 5 ? `${clean}:00` : defaultTimeString();
-      } else {
-        resolvedTime = clean.slice(0, 5);
-      }
-    }
-    return {
-      date: validUnit ? datePart : null,
-      time: resolvedTime,
-    };
-  }
-
-  function initialLeftMonth(): Date {
-    const startDate = extractCivilParts(value?.start).date;
-    if (startDate) {
-      const normalized = /^\d{4}$/.test(startDate) ? `${startDate}-01-01` : /^\d{4}-\d{2}$/.test(startDate) ? `${startDate}-01` : startDate;
-      const parsed = new Date(`${normalized}T12:00:00`);
-      if (!Number.isNaN(parsed.getTime())) {
-        return new Date(parsed.getFullYear(), parsed.getMonth(), 1);
-      }
-    }
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), 1);
-  }
-
-  let viewMode = $derived<'day' | 'month' | 'quarter' | 'year'>(
+  let viewMode = $derived<RangePanelViewMode>(
     picker === 'month' || picker === 'quarter' || picker === 'year' ? picker : 'day',
   );
 
-  let leftMonth = $state(untrack(() => initialLeftMonth()));
+  let leftMonth = $state(untrack(() => resolveInitialLeftMonth(value?.start, { instantMode, timeZone, showSecond })));
   const rightMonth = $derived.by(() => {
     if (viewMode === 'month' || viewMode === 'quarter') {
       return new Date(leftMonth.getFullYear() + 1, 0, 1);
@@ -167,14 +130,14 @@
 
   let pendingStart = $state<string | null>(null);
   let hoverIso = $state<string | null>(null);
-  let draftStartDate = $state<string | null>(untrack(() => extractCivilParts(value?.start).date));
-  let draftEndDate = $state<string | null>(untrack(() => extractCivilParts(value?.end).date));
-  let draftStartTime = $state(untrack(() => extractCivilParts(value?.start).time));
-  let draftEndTime = $state(untrack(() => extractCivilParts(value?.end).time));
+  let draftStartDate = $state<string | null>(untrack(() => extractRangeCivilParts(value?.start, { instantMode, timeZone, showSecond }).date));
+  let draftEndDate = $state<string | null>(untrack(() => extractRangeCivilParts(value?.end, { instantMode, timeZone, showSecond }).date));
+  let draftStartTime = $state(untrack(() => extractRangeCivilParts(value?.start, { instantMode, timeZone, showSecond }).time));
+  let draftEndTime = $state(untrack(() => extractRangeCivilParts(value?.end, { instantMode, timeZone, showSecond }).time));
 
   $effect(() => {
-    const startParts = extractCivilParts(value?.start);
-    const endParts = extractCivilParts(value?.end);
+    const startParts = extractRangeCivilParts(value?.start, civilOptions);
+    const endParts = extractRangeCivilParts(value?.end, civilOptions);
     draftStartDate = startParts.date;
     draftEndDate = endParts.date;
     draftStartTime = startParts.time;
@@ -183,31 +146,34 @@
     hoverIso = null;
   });
 
+  const optionalDateOptions = $derived({
+    ...(min !== undefined ? { min } : {}),
+    ...(max !== undefined ? { max } : {}),
+    ...(disabledDate !== undefined ? { disabledDate } : {}),
+  });
+
   const leftDays = $derived(
-    buildCalendarDays(leftMonth.getFullYear(), leftMonth.getMonth(), { min, max, disabledDate, weekStartsOn: dayStartOfWeek }),
+    shiftRangeCalendarMonth(leftMonth.getFullYear(), leftMonth.getMonth(), normalizedWeekStart, optionalDateOptions),
   );
   const rightDays = $derived(
-    buildCalendarDays(rightMonth.getFullYear(), rightMonth.getMonth(), { min, max, disabledDate, weekStartsOn: dayStartOfWeek }),
+    shiftRangeCalendarMonth(rightMonth.getFullYear(), rightMonth.getMonth(), normalizedWeekStart, optionalDateOptions),
   );
   const leftWeeks = $derived(
-    buildCalendarWeeks(leftMonth.getFullYear(), leftMonth.getMonth(), { min, max, disabledDate, weekStartsOn: dayStartOfWeek }),
+    buildCalendarWeeks(leftMonth.getFullYear(), leftMonth.getMonth(), {
+      min,
+      max,
+      disabledDate,
+      weekStartsOn: normalizedWeekStart === 0 ? 0 : 1,
+    }),
   );
   const rightWeeks = $derived(
-    buildCalendarWeeks(rightMonth.getFullYear(), rightMonth.getMonth(), { min, max, disabledDate, weekStartsOn: dayStartOfWeek }),
+    buildCalendarWeeks(rightMonth.getFullYear(), rightMonth.getMonth(), {
+      min,
+      max,
+      disabledDate,
+      weekStartsOn: normalizedWeekStart === 0 ? 0 : 1,
+    }),
   );
-
-  function paneHeading(date: Date): string {
-    if (viewMode === 'month' || viewMode === 'quarter') {
-      return isZhLocale ? `${date.getFullYear()}年` : String(date.getFullYear());
-    }
-    if (viewMode === 'year') {
-      const start = Math.floor(date.getFullYear() / 12) * 12;
-      return `${start} – ${start + 11}`;
-    }
-    return isZhLocale
-      ? `${date.getFullYear()}年${pad2(date.getMonth() + 1)}月`
-      : `${date.getFullYear()}-${pad2(date.getMonth() + 1)}`;
-  }
 
   function moveMonths(delta: number): void {
     if (viewMode === 'month' || viewMode === 'quarter') {
@@ -241,46 +207,18 @@
     }
   }
 
-  function buildUnitsForPane(baseYear: number): Array<{ key: string; label: string; year: number; month: number; disabled: boolean }> {
-    if (viewMode === 'year') {
-      const startYear = Math.floor(baseYear / 12) * 12;
-      return Array.from({ length: 12 }, (_, idx) => {
-        const year = startYear + idx;
-        const key = String(year);
-        return {
-          key,
-          label: isZhLocale ? `${year}年` : key,
-          year,
-          month: 0,
-          disabled: isUnitDisabled(key),
-        };
-      });
-    }
-    if (viewMode === 'quarter') {
-      return Array.from({ length: 4 }, (_, idx) => {
-        const key = `${baseYear}-Q${idx + 1}`;
-        return {
-          key,
-          label: isZhLocale ? `第${idx + 1}季度` : `Q${idx + 1}`,
-          year: baseYear,
-          month: idx * 3,
-          disabled: isUnitDisabled(key),
-        };
-      });
-    }
-    return Array.from({ length: 12 }, (_, idx) => {
-      const key = `${baseYear}-${pad2(idx + 1)}`;
-      return {
-        key,
-        label: monthLabel(locale, baseYear, idx),
-        year: baseYear,
-        month: idx,
-        disabled: isUnitDisabled(key),
-      };
+  function buildUnitsForPane(baseYear: number): RangePanelUnit[] {
+    return buildRangeUnitsForPane(baseYear, viewMode, {
+      locale,
+      isZhLocale,
+      disabled,
+      min,
+      max,
+      disabledDate,
     });
   }
 
-  function handleUnitClick(unit: { key: string; year: number; month: number; disabled: boolean }): void {
+  function handleUnitClick(unit: RangePanelUnit): void {
     if (disabled || unit.disabled) return;
     if (viewMode === picker) {
       handleDayClick(unit.key, unit.disabled);
@@ -297,26 +235,6 @@
     }
   }
 
-  function isUnitDisabled(unitKey: string): boolean {
-    if (disabled) return true;
-    const minPrefix = min ? min.slice(0, unitKey.length) : undefined;
-    const maxPrefix = max ? max.slice(0, unitKey.length) : undefined;
-    if (minPrefix && unitKey < minPrefix) return true;
-    if (maxPrefix && unitKey > maxPrefix) return true;
-    return Boolean(disabledDate?.(unitKey));
-  }
-
-  function composeValue(dateIso: string, timeText: string): string | null {
-    if (!withTime) return dateIso;
-    const civil = `${dateIso}T${timeText || defaultTimeString()}`;
-    if (instantMode) {
-      if (!timeZone) return null;
-      const instant = civilDateTimeToInstant(civil, timeZone, disambiguation);
-      return instant === undefined ? null : new Date(instant).toISOString();
-    }
-    return civil;
-  }
-
   const startDisabledTime = $derived(disabledTime?.('start'));
   const endDisabledTime = $derived(disabledTime?.('end'));
   const startTimeDisabled = $derived(
@@ -330,8 +248,9 @@
     if (startTimeDisabled || endTimeDisabled) return;
     if (!startIso && !allowEmptyStart) return;
     if (!endIso && !allowEmptyEnd) return;
-    const startVal = startIso ? composeValue(startIso, draftStartTime) : null;
-    const endVal = endIso ? composeValue(endIso, draftEndTime) : null;
+    const composeOpts = { withTime, showSecond, instantMode, timeZone, disambiguation };
+    const startVal = startIso ? composeRangePickerValue(startIso, draftStartTime, composeOpts) : null;
+    const endVal = endIso ? composeRangePickerValue(endIso, draftEndTime, composeOpts) : null;
     if ((startIso && startVal === null) || (endIso && endVal === null)) return;
     onapply({ start: startVal, end: endVal });
   }
@@ -368,6 +287,26 @@
 
   const previewStart = $derived(pendingStart ?? draftStartDate);
   const previewEnd = $derived(pendingStart ? (hoverIso ?? pendingStart) : draftEndDate);
+  const canConfirm = $derived(
+    !disabled &&
+    (Boolean(draftStartDate) || allowEmptyStart) &&
+    (Boolean(draftEndDate) || allowEmptyEnd) &&
+    !startTimeDisabled &&
+    !endTimeDisabled,
+  );
+
+  function handleDayKeyDown(event: KeyboardEvent, iso: string, disabledDay: boolean): void {
+    const delta = resolveRangeDayKeyDelta(event.key);
+    if (delta !== null) {
+      event.preventDefault();
+      moveRangeGridDayFocus(event.currentTarget as HTMLElement, iso, delta);
+      return;
+    }
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      handleDayClick(iso, disabledDay);
+    }
+  }
 </script>
 
 <div class="svadmin-date-range-panel" class:flex-row-reverse={shortcutsPosition === 'right'} lang={locale}>
@@ -392,18 +331,18 @@
   <div class="svadmin-date-range-panel__main">
     <div class="svadmin-date-range-panel__calendars">
       {#each [
-        { key: 'left', heading: paneHeading(leftMonth), days: leftDays, weeks: leftWeeks, nav: -1 },
-        { key: 'right', heading: paneHeading(rightMonth), days: rightDays, weeks: rightWeeks, nav: 1 },
+        { key: 'left', heading: formatRangePaneHeading(leftMonth, viewMode, isZhLocale), days: leftDays, weeks: leftWeeks, nav: -1 },
+        { key: 'right', heading: formatRangePaneHeading(rightMonth, viewMode, isZhLocale), days: rightDays, weeks: rightWeeks, nav: 1 },
       ] as pane (pane.key)}
         <div class="svadmin-date-range-panel__pane" data-pane={pane.key}>
           <div class="svadmin-date-range-panel__header">
             {#if pane.key === 'left'}
               <div class="flex items-center">
                 <Button type="button" variant="ghost" size="icon-sm" aria-label={componentText(i18n, locale, 'datePicker.previousYear')} onclick={() => moveYears(-1)}>
-                  <ChevronsLeft size={14} />
+                  <ChevronsLeft size={14} class="rtl:rotate-180" />
                 </Button>
                 <Button type="button" variant="ghost" size="icon-sm" aria-label={copy.previous} onclick={() => moveMonths(-1)}>
-                  <ChevronLeft size={16} />
+                  <ChevronLeft size={16} class="rtl:rotate-180" />
                 </Button>
               </div>
             {:else}
@@ -420,10 +359,10 @@
             {#if pane.key === 'right'}
               <div class="flex items-center">
                 <Button type="button" variant="ghost" size="icon-sm" aria-label={copy.next} onclick={() => moveMonths(1)}>
-                  <ChevronRight size={16} />
+                  <ChevronRight size={16} class="rtl:rotate-180" />
                 </Button>
                 <Button type="button" variant="ghost" size="icon-sm" aria-label={componentText(i18n, locale, 'datePicker.nextYear')} onclick={() => moveYears(1)}>
-                  <ChevronsRight size={14} />
+                  <ChevronsRight size={14} class="rtl:rotate-180" />
                 </Button>
               </div>
             {:else}
@@ -517,12 +456,15 @@
                   class:is-in-range={rangeState.inRange}
                   class:is-in-hover-range={Boolean(pendingStart && rangeState.inRange)}
                   class:is-selected={rangeState.isStart || rangeState.isEnd}
+                  data-day-iso={day.iso}
+                  data-outside={day.outside ? 'true' : undefined}
                   onmouseenter={() => {
                     if (pendingStart && !day.outside) hoverIso = day.iso;
                   }}
                   onfocus={() => {
                     if (pendingStart && !day.outside) hoverIso = day.iso;
                   }}
+                  onkeydown={(event) => handleDayKeyDown(event, day.iso, day.disabled)}
                   onclick={() => handleDayClick(day.iso, day.disabled)}
                 >
                   {#if cellRender}
@@ -555,71 +497,27 @@
       </div>
     {/if}
 
-    {#if requiresConfirm || (allowClear && (value?.start || value?.end) && !disabled)}
-      <div class="svadmin-date-range-panel__footer">
-        {#if withTime}
-          <div class="svadmin-date-range-panel__times grid grid-cols-2 gap-3 pt-1" data-range-time-panels>
-            <div
-              class="svadmin-date-range-panel__time-col"
-              data-range-time="start"
-              data-time-disabled={startTimeDisabled ? 'true' : undefined}
-              aria-invalid={startTimeDisabled || undefined}
-            >
-              <div class="svadmin-date-range-panel__time-label">
-                <span>{copy.startTime}</span>
-                <span class="font-mono text-foreground">{draftStartTime}</span>
-              </div>
-              <TimePickerPanel
-                hideFooter
-                {showSecond}
-                {locale}
-                value={draftStartTime}
-                disabledHours={disabled ? allHoursDisabled : startDisabledTime?.disabledHours}
-                disabledMinutes={disabled ? allSixtyDisabled : startDisabledTime?.disabledMinutes}
-                disabledSeconds={disabled ? allSixtyDisabled : startDisabledTime?.disabledSeconds}
-                onchange={(t) => { draftStartTime = t; }}
-              />
-            </div>
-            <div
-              class="svadmin-date-range-panel__time-col"
-              data-range-time="end"
-              data-time-disabled={endTimeDisabled ? 'true' : undefined}
-              aria-invalid={endTimeDisabled || undefined}
-            >
-              <div class="svadmin-date-range-panel__time-label">
-                <span>{copy.endTime}</span>
-                <span class="font-mono text-foreground">{draftEndTime}</span>
-              </div>
-              <TimePickerPanel
-                hideFooter
-                {showSecond}
-                {locale}
-                value={draftEndTime}
-                disabledHours={disabled ? allHoursDisabled : endDisabledTime?.disabledHours}
-                disabledMinutes={disabled ? allSixtyDisabled : endDisabledTime?.disabledMinutes}
-                disabledSeconds={disabled ? allSixtyDisabled : endDisabledTime?.disabledSeconds}
-                onchange={(t) => { draftEndTime = t; }}
-              />
-            </div>
-          </div>
-        {/if}
-        <div class="svadmin-date-range-panel__actions">
-          {#if allowClear && (value?.start || value?.end) && !disabled}
-            <Button type="button" variant="ghost" size="sm" onclick={onclear}>{copy.clear}</Button>
-          {/if}
-          {#if requiresConfirm}
-            <Button
-              type="button"
-              size="sm"
-              disabled={disabled || (!draftStartDate && !allowEmptyStart) || (!draftEndDate && !allowEmptyEnd) || startTimeDisabled || endTimeDisabled}
-              onclick={handleConfirm}
-            >
-              {copy.confirm}
-            </Button>
-          {/if}
-        </div>
-      </div>
-    {/if}
+    <DateRangePanelFooter
+      {withTime}
+      {showSecond}
+      {locale}
+      {disabled}
+      {requiresConfirm}
+      {allowClear}
+      hasValue={Boolean(value?.start || value?.end)}
+      {canConfirm}
+      {draftStartTime}
+      {draftEndTime}
+      {startDisabledTime}
+      {endDisabledTime}
+      {startTimeDisabled}
+      {endTimeDisabled}
+      {copy}
+      onStartTimeChange={(t) => { draftStartTime = t; }}
+      onEndTimeChange={(t) => { draftEndTime = t; }}
+      {onclear}
+      onconfirm={handleConfirm}
+    />
   </div>
 </div>
 
@@ -716,14 +614,6 @@
     background: color-mix(in oklch, var(--primary) 14%, transparent);
     border-radius: 0;
   }
-  .svadmin-date-range-panel__time-col[aria-invalid='true'] {
-    outline: 1px solid var(--destructive);
-    border-radius: var(--border-radius-small, 2px);
-    padding: 0.25rem;
-  }
-  .svadmin-date-range-panel__time-col[aria-invalid='true'] .svadmin-date-range-panel__time-label {
-    color: var(--destructive);
-  }
   .svadmin-date-range-panel__day.is-selected > span {
     background: var(--primary);
     color: var(--primary-foreground);
@@ -737,31 +627,5 @@
   .svadmin-date-range-panel__day:disabled {
     color: var(--svadmin-text-4, var(--muted-foreground));
     cursor: not-allowed;
-  }
-  .svadmin-date-range-panel__footer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--svadmin-space-2, 0.5rem);
-    padding: var(--svadmin-space-2, 0.5rem) var(--svadmin-space-3, 0.75rem);
-    border-top: 1px solid var(--border);
-  }
-  .svadmin-date-range-panel__times {
-    width: 100%;
-  }
-  .svadmin-date-range-panel__time-label {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 0.25rem;
-    font-size: var(--svadmin-text-caption, 0.75rem);
-    color: var(--muted-foreground);
-  }
-  .svadmin-date-range-panel__actions {
-    display: flex;
-    align-items: center;
-    gap: var(--svadmin-space-1, 0.25rem);
-    margin-inline-start: auto;
   }
 </style>

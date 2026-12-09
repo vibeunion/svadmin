@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Portal, type PortalProps } from 'bits-ui';
-  import { resolvePopupContainer, useComponentConfig } from '../ConfigProvider.svelte';
+  import { hasComponentConfig, resolvePopupContainer, useComponentConfig } from '../component-config.js';
   import { resolvePopupAnchor, type PopupAnchorKind } from './popup-anchor.js';
   import {
     buildWatermarkInheritCssVars,
@@ -21,6 +21,7 @@
     kind?: PopupAnchorKind;
   } = $props();
 
+  const hasConfig = hasComponentConfig();
   const config = useComponentConfig();
   const watermarkGetter = getWatermarkContext();
   if (watermarkGetter) {
@@ -28,6 +29,12 @@
   }
   const watermarkStyle = $derived(buildWatermarkInheritCssVars(watermarkGetter?.()));
   const watermarkInherit = $derived(Boolean(watermarkGetter?.()?.inherit));
+  const shouldWrapScope = $derived(hasConfig || watermarkInherit);
+  const scopeStyle = $derived(
+    [hasConfig ? config.inlineCssOverrides : undefined, watermarkInherit ? watermarkStyle : undefined]
+      .filter((part): part is string => Boolean(part && part.trim()))
+      .join('; ') || undefined,
+  );
   // 留在源码树中的标记。触发器尚未绑定时，用它做 closest() 的回退节点。
   let marker = $state<HTMLElement | null>(null);
   const popupNode = $derived(resolvePopupAnchor(anchor, marker, kind));
@@ -39,23 +46,38 @@
   });
 </script>
 
+{#snippet portalContent()}
+  {#if shouldWrapScope}
+    <div
+      class="svadmin-popup-scope svadmin-theme contents"
+      data-watermark-inherit={watermarkInherit ? 'true' : undefined}
+      dir={hasConfig ? config.direction : undefined}
+      lang={hasConfig ? config.locale : undefined}
+      data-color-scheme={hasConfig ? config.resolvedScheme : undefined}
+      data-theme={hasConfig ? (config.colorPreset || undefined) : undefined}
+      data-theme-mode={hasConfig ? config.resolvedScheme : undefined}
+      data-svadmin-density={hasConfig ? config.density : undefined}
+      data-component-size={hasConfig ? config.componentSize : undefined}
+      data-size={hasConfig ? config.size : undefined}
+      data-control-variant={hasConfig ? config.variant : undefined}
+      style={scopeStyle}
+    >
+      {@render children?.()}
+    </div>
+  {:else}
+    {@render children?.()}
+  {/if}
+{/snippet}
+
 <span bind:this={marker} class="svadmin-popup-anchor" data-svadmin-popup-anchor={kind ?? ''} aria-hidden="true"></span>
 {#if portalReady}
   {#if target}
     <Portal to={target} {...restProps}>
-      {#if watermarkInherit}
-        <div class="contents" data-watermark-inherit="true" style={watermarkStyle}>{@render children?.()}</div>
-      {:else}
-        {@render children?.()}
-      {/if}
+      {@render portalContent()}
     </Portal>
   {:else}
     <Portal {...restProps}>
-      {#if watermarkInherit}
-        <div class="contents" data-watermark-inherit="true" style={watermarkStyle}>{@render children?.()}</div>
-      {:else}
-        {@render children?.()}
-      {/if}
+      {@render portalContent()}
     </Portal>
   {/if}
 {/if}

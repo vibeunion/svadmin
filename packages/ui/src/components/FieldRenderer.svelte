@@ -125,7 +125,7 @@
     mode: readonly ? 'read' : 'edit',
     field,
     onchange,
-    disabled,
+    disabled: effectiveDisabled,
     invalid,
     id: controlId,
   });
@@ -142,7 +142,7 @@
   });
 
   function changeSelect(event: Event) {
-    if (disabled || !(event.currentTarget instanceof HTMLSelectElement)) return;
+    if (effectiveDisabled || !(event.currentTarget instanceof HTMLSelectElement)) return;
     const token = event.currentTarget.value;
     if (token === '') {
       onchange(null);
@@ -154,7 +154,7 @@
 
   // 禁用值保留回显，但不能从复选框或标签删除入口修改。
   function toggleMulti(optValue: string | number) {
-    if (disabled || field.options?.find((option: FieldOption) => option.value === optValue)?.disabled) return;
+    if (effectiveDisabled || selectOptions?.find((option: FieldOption) => option.value === optValue)?.disabled) return;
     if (multiVal.includes(optValue)) {
       onchange(multiVal.filter((v: string | number) => v !== optValue));
     } else {
@@ -193,7 +193,7 @@
         </div>
       {:else}
         <div data-svadmin-field-readonly class="min-h-8 flex items-center text-sm text-foreground">
-          <FieldDisplay type={field.type} {value} options={selectOptions} resourceName={field.resource} />
+          <FieldDisplay type={field.type} {value} options={selectOptions} valueEnum={effectiveValueEnum} {fieldProps} resourceName={field.resource} />
         </div>
       {/if}
     {:else if typeof customValueType.renderFormItem === 'function'}
@@ -206,18 +206,18 @@
 
   {:else if readonly}
     <div data-svadmin-field-readonly class="min-h-8 flex items-center text-sm text-foreground">
-      <FieldDisplay type={field.type} {value} options={selectOptions} resourceName={field.resource} />
+      <FieldDisplay type={field.type} {value} options={selectOptions} valueEnum={effectiveValueEnum} {fieldProps} resourceName={field.resource} />
     </div>
 
   {:else if normalizedType === 'array'}
     {#if nativeSubmit}
-      <input type="hidden" name={field.key} value={JSON.stringify(Array.isArray(value) ? value : [])} {disabled} />
+      <input type="hidden" name={field.key} value={JSON.stringify(Array.isArray(value) ? value : [])} disabled={effectiveDisabled} />
     {/if}
     <ArrayField
       {field}
       {value}
       {onchange}
-      {...definedOptions({ disabled })}
+      {...definedOptions({ disabled: effectiveDisabled })}
       labelledby={labelId}
       {...definedOptions({ describedby: describedBy })}
       invalid={invalid}
@@ -227,60 +227,13 @@
     />
 
   {:else if normalizedType === 'text' || String(normalizedType) === 'string'}
-    <Input
-      id={controlId}
-      name={nativeFieldName}
-      type="text"
-      value={strVal}
-      oninput={(e) => onchange((e.target as HTMLInputElement).value)}
-      required={field.required}
-      aria-invalid={invalid || undefined}
-      aria-describedby={describedBy}
-      disabled={effectiveDisabled}
-      placeholder={customPlaceholder ?? i18n.t('field.enterValue', { label: field.label })}
-    />
-
+    <Input id={controlId} name={nativeFieldName} type="text" value={strVal} oninput={(e) => onchange((e.target as HTMLInputElement).value)} required={field.required} aria-invalid={invalid || undefined} aria-describedby={describedBy} disabled={effectiveDisabled} placeholder={customPlaceholder ?? i18n.t('field.enterValue', { label: field.label })} />
   {:else if field.type === 'email'}
-    <Input
-      id={controlId}
-      name={nativeFieldName}
-      type="email"
-      value={strVal}
-      oninput={(e) => onchange((e.target as HTMLInputElement).value)}
-      required={field.required}
-      aria-invalid={invalid || undefined}
-      aria-describedby={describedBy}
-      {disabled}
-      placeholder="name@example.com"
-    />
-
+    <Input id={controlId} name={nativeFieldName} type="email" value={strVal} oninput={(e) => onchange((e.target as HTMLInputElement).value)} required={field.required} aria-invalid={invalid || undefined} aria-describedby={describedBy} disabled={effectiveDisabled} placeholder={customPlaceholder ?? 'name@example.com'} />
   {:else if field.type === 'url'}
-    <Input
-      id={controlId}
-      name={nativeFieldName}
-      type="url"
-      value={strVal}
-      oninput={(e) => onchange((e.target as HTMLInputElement).value)}
-      required={field.required}
-      aria-invalid={invalid || undefined}
-      aria-describedby={describedBy}
-      {disabled}
-      placeholder="https://"
-    />
-
+    <Input id={controlId} name={nativeFieldName} type="url" value={strVal} oninput={(e) => onchange((e.target as HTMLInputElement).value)} required={field.required} aria-invalid={invalid || undefined} aria-describedby={describedBy} disabled={effectiveDisabled} placeholder={customPlaceholder ?? 'https://'} />
   {:else if field.type === 'phone'}
-    <Input
-      id={controlId}
-      name={nativeFieldName}
-      type="tel"
-      value={strVal}
-      oninput={(e) => onchange((e.target as HTMLInputElement).value)}
-      required={field.required}
-      aria-invalid={invalid || undefined}
-      aria-describedby={describedBy}
-      {disabled}
-      placeholder="+1 (555) 000-0000"
-    />
+    <Input id={controlId} name={nativeFieldName} type="tel" value={strVal} oninput={(e) => onchange((e.target as HTMLInputElement).value)} required={field.required} aria-invalid={invalid || undefined} aria-describedby={describedBy} disabled={effectiveDisabled} placeholder={customPlaceholder ?? '+1 (555) 000-0000'} />
 
   {:else if field.type === 'color'}
     <ColorPicker
@@ -290,7 +243,7 @@
       required={field.required}
       invalid={invalid}
       ariaLabel={field.label}
-      {disabled}
+      disabled={effectiveDisabled}
       {...definedOptions({ name: nativeFieldName, describedby: describedBy })}
     />
 
@@ -308,7 +261,7 @@
       required={field.required}
       invalid={invalid}
       describedby={describedBy}
-      {disabled}
+      disabled={effectiveDisabled}
     />
 
   {:else if field.type === 'currency' || field.type === 'money'}
@@ -326,7 +279,7 @@
       required={field.required}
       invalid={invalid}
       describedby={describedBy}
-      {disabled}
+      disabled={effectiveDisabled}
     />
 
   {:else if field.type === 'percent'}
@@ -344,24 +297,24 @@
       required={field.required}
       invalid={invalid}
       describedby={describedBy}
-      {disabled}
+      disabled={effectiveDisabled}
     />
 
   {:else if field.type === 'richtext'}
     {@const EditorComp = getRichTextEditor()}
     {#if EditorComp}
-      <input type="hidden" name={nativeFieldName} value={strVal} {disabled} />
+      <input type="hidden" name={nativeFieldName} value={strVal} disabled={effectiveDisabled} />
       <EditorComp
         id={controlId}
         value={strVal}
-        placeholder={i18n.t('field.enterValue', { label: field.label })}
+        placeholder={customPlaceholder ?? i18n.t('field.enterValue', { label: field.label })}
         preset="full"
-        onchange={(html: string) => { if (!disabled) onchange(html); }}
+        onchange={(html: string) => { if (!effectiveDisabled) onchange(html); }}
         aria-labelledby={labelId}
         aria-required={field.required || undefined}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
-        {disabled}
+        disabled={effectiveDisabled}
       />
     {:else}
       <Textarea
@@ -372,9 +325,9 @@
         required={field.required}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
-        {disabled}
+        disabled={effectiveDisabled}
         rows={10}
-        placeholder={i18n.t('field.enterValue', { label: field.label })}
+        placeholder={customPlaceholder ?? i18n.t('field.enterValue', { label: field.label })}
         class="resize-y"
       />
     {/if}
@@ -388,19 +341,19 @@
       required={field.required}
       aria-invalid={invalid || undefined}
       aria-describedby={describedBy}
-      {disabled}
+      disabled={effectiveDisabled}
       rows={4}
-      placeholder={(field as { placeholder?: string }).placeholder ?? i18n.t('field.enterValue', { label: field.label })}
+      placeholder={customPlaceholder ?? i18n.t('field.enterValue', { label: field.label })}
       class="resize-y"
     />
 
   {:else if normalizedType === 'tree-select' || normalizedType === 'treeselect'}
     {#if field.multiple}
       {#each multiVal as selectedValue, _i (selectedValue)}
-        <input type="hidden" name={nativeArrayName} value={String(selectedValue)} {disabled} />
+        <input type="hidden" name={nativeArrayName} value={String(selectedValue)} disabled={effectiveDisabled} />
       {/each}
     {:else}
-      <input type="hidden" name={nativeFieldName} value={value == null ? '' : String(value)} {disabled} />
+      <input type="hidden" name={nativeFieldName} value={value == null ? '' : String(value)} disabled={effectiveDisabled} />
     {/if}
     <TreeSelect
       id={controlId}
@@ -410,13 +363,13 @@
       options={(field.treeOptions ?? field.options ?? []) as TreeSelectOption[]}
       {...definedOptions({ "value": value as string | number | (string | number)[] | undefined })}
       multiple={field.multiple}
-      disabled={disabled}
-      placeholder={i18n.t('field.selectPlaceholder')}
+      disabled={effectiveDisabled}
+      placeholder={customPlaceholder ?? i18n.t('field.selectPlaceholder')}
       onchange={(v) => onchange(v)}
     />
 
   {:else if field.type === 'cascader'}
-    <input type="hidden" name={nativeFieldName} value={JSON.stringify(Array.isArray(value) ? value : [])} {disabled} />
+    <input type="hidden" name={nativeFieldName} value={JSON.stringify(Array.isArray(value) ? value : [])} disabled={effectiveDisabled} />
     <Cascader
       id={controlId}
       ariaLabel={field.label}
@@ -426,14 +379,14 @@
       value={value as (string | number)[]}
       separator={field.separator}
       changeOnSelect={field.changeOnSelect}
-      disabled={disabled}
-      placeholder={i18n.t('field.selectPlaceholder')}
+      disabled={effectiveDisabled}
+      placeholder={customPlaceholder ?? i18n.t('field.selectPlaceholder')}
       onchange={(v) => onchange(v)}
     />
 
   {:else if field.type === 'transfer'}
     {#each multiVal as selectedValue, _i (selectedValue)}
-      <input type="hidden" name={nativeArrayName} value={String(selectedValue)} {disabled} />
+      <input type="hidden" name={nativeArrayName} value={String(selectedValue)} disabled={effectiveDisabled} />
     {/each}
     <Transfer
       id={controlId}
@@ -442,17 +395,17 @@
       invalid={invalid}
       dataSource={(field.transferData ?? field.options?.map((o: { label: string; value: string | number }) => ({ key: o.value, title: o.label })) ?? []) as TransferItem[]}
       targetKeys={(value as (string | number)[]) ?? []}
-      disabled={disabled}
+      disabled={effectiveDisabled}
       onchange={(next) => onchange(next)}
     />
 
   {:else if field.type === 'relation' && field.resource}
     {#if field.multiple}
       {#each multiVal as selectedValue, _i (selectedValue)}
-        <input type="hidden" name={nativeFieldName} value={String(selectedValue)} {disabled} />
+        <input type="hidden" name={nativeFieldName} value={String(selectedValue)} disabled={effectiveDisabled} />
       {/each}
     {:else}
-      <input type="hidden" name={nativeFieldName} value={value == null ? '' : String(value)} {disabled} />
+      <input type="hidden" name={nativeFieldName} value={value == null ? '' : String(value)} disabled={effectiveDisabled} />
     {/if}
     <ComboboxField
       id={controlId}
@@ -462,14 +415,14 @@
       optionLabel={field.optionLabel ?? 'title'}
       optionValue={field.optionValue ?? 'id'}
       multiple={field.multiple}
-      placeholder={i18n.t('field.selectPlaceholder')}
+      placeholder={customPlaceholder ?? i18n.t('field.selectPlaceholder')}
       aria-invalid={invalid || undefined}
       aria-describedby={describedBy}
-      {disabled}
+      disabled={effectiveDisabled}
     />
 
   {:else if field.type === 'radio' || field.type === 'radioButton'}
-    <input type="hidden" name={nativeFieldName} value={value == null ? '' : String(value)} {disabled} />
+    <input type="hidden" name={nativeFieldName} value={value == null ? '' : String(value)} disabled={effectiveDisabled} />
     <RadioGroup
       ariaLabel={field.label}
       options={(selectOptions ?? []).map((opt) => ({
@@ -479,14 +432,14 @@
       }))}
       optionType={field.type === 'radioButton' ? 'button' : 'default'}
       value={value == null ? null : String(value)}
-      disabled={disabled}
+      disabled={effectiveDisabled}
       invalid={invalid}
       {...definedOptions({ describedby: describedBy })}
       onchange={(v) => onchange(v)}
     />
 
   {:else if field.type === 'select'}
-    <input type="hidden" name={nativeFieldName} value={value == null ? '' : String(value)} {disabled} />
+    <input type="hidden" name={nativeFieldName} value={value == null ? '' : String(value)} disabled={effectiveDisabled} />
     {#if (selectOptions?.length ?? 0) > 8}
       <select
         id={controlId}
@@ -497,9 +450,9 @@
         required={field.required}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
-        disabled={disabled}
+        disabled={effectiveDisabled}
       >
-        <option value="">{i18n.t('field.selectPlaceholder')}</option>
+        <option value="">{customPlaceholder ?? i18n.t('field.selectPlaceholder')}</option>
         {#each selectOptions ?? [] as opt, _i (_i)}
           <option value={`option:${_i}`} disabled={opt.disabled}>{opt.label}</option>
         {/each}
@@ -512,9 +465,9 @@
         required={field.required}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
-        {disabled}
+        disabled={effectiveDisabled}
       >
-        <option value="">{i18n.t('field.selectPlaceholder')}</option>
+        <option value="">{customPlaceholder ?? i18n.t('field.selectPlaceholder')}</option>
         {#each selectOptions ?? [] as opt, _i (_i)}
           <option value={`option:${_i}`} disabled={opt.disabled}>{opt.label}</option>
         {/each}
@@ -523,7 +476,7 @@
 
   {:else if field.type === 'multiselect'}
     {#each multiVal as selectedValue, selectedIndex (`${selectedValue}-${selectedIndex}`)}
-      <input type="hidden" name={nativeArrayName} value={String(selectedValue)} {disabled} />
+      <input type="hidden" name={nativeArrayName} value={String(selectedValue)} disabled={effectiveDisabled} />
     {/each}
     <div 
       class="space-y-2 rounded-lg border border-input p-3 max-h-48 overflow-y-auto"
@@ -532,7 +485,7 @@
       aria-describedby={describedBy}
       data-invalid={invalid || undefined}
     >
-      {#each field.options ?? [] as opt, _i (_i)}
+      {#each selectOptions ?? [] as opt, _i (_i)}
         <label class="flex items-center gap-2 text-sm cursor-pointer hover:bg-muted/50 rounded px-1 py-0.5 transition-colors">
           <Checkbox
             id={`${controlId}-option-${_i}`}
@@ -540,29 +493,29 @@
             onCheckedChange={() => toggleMulti(opt.value)}
             aria-invalid={invalid || undefined}
             aria-describedby={describedBy}
-            disabled={disabled || opt.disabled}
+            disabled={effectiveDisabled || opt.disabled}
           />
           {opt.label}
         </label>
       {/each}
-      {#if !(field.options?.length)}
+      {#if !(selectOptions?.length)}
         <p class="text-xs text-muted-foreground">{i18n.t('field.noOptions')}</p>
       {/if}
     </div>
     {#if multiVal.length > 0}
       <div class="flex flex-wrap gap-1 mt-1">
         {#each multiVal as v, _i (_i)}
-          {@const label = field.options?.find((o: { label: string; value: string | number }) => o.value === v)?.label ?? String(v)}
+          {@const label = selectOptions?.find((o: { label: string; value: string | number }) => o.value === v)?.label ?? String(v)}
           <Badge variant="secondary" class="gap-1">
             {label}
-            <button type="button" disabled={disabled || field.options?.find((option: FieldOption) => option.value === v)?.disabled} onclick={() => toggleMulti(v)} class="ms-0.5 rounded-sm hover:text-destructive hover:bg-destructive/10 transition-colors" aria-label={i18n.t('common.clear')}>×</button>
+            <button type="button" disabled={effectiveDisabled || selectOptions?.find((option: FieldOption) => option.value === v)?.disabled} onclick={() => toggleMulti(v)} class="ms-0.5 rounded-sm hover:text-destructive hover:bg-destructive/10 transition-colors" aria-label={i18n.t('common.clear')}>×</button>
           </Badge>
         {/each}
       </div>
     {/if}
 
   {:else if normalizedType === 'boolean'}
-    <input type="hidden" name={nativeFieldName} value={String(boolVal)} {disabled} />
+    <input type="hidden" name={nativeFieldName} value={String(boolVal)} disabled={effectiveDisabled} />
     <div class="flex items-center gap-2 pt-1">
       <Switch
         id={controlId}
@@ -570,7 +523,7 @@
         onCheckedChange={(v) => onchange(v)}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
-        disabled={disabled}
+        disabled={effectiveDisabled}
       />
       <span class="text-sm text-muted-foreground">{boolVal ? i18n.t('common.yes') : i18n.t('common.no')}</span>
     </div>
@@ -579,11 +532,11 @@
     <TagsInput
       value={tagsVal}
       onchange={onchange}
-      placeholder={i18n.t('field.tagsPlaceholder')}
+      placeholder={customPlaceholder ?? i18n.t('field.tagsPlaceholder')}
       required={field.required}
       invalid={invalid}
       ariaLabel={field.label}
-      {disabled}
+      disabled={effectiveDisabled}
       {...definedOptions({ name: nativeArrayName, describedby: describedBy })}
     />
 
@@ -604,7 +557,7 @@
       required={field.required}
       invalid={invalid}
       describedby={describedBy}
-      {disabled}
+      disabled={effectiveDisabled}
     />
 
   {:else if field.type === 'dateWeek' || field.type === 'dateMonth' || field.type === 'dateQuarter' || field.type === 'dateYear'}
@@ -617,7 +570,22 @@
       required={field.required}
       invalid={invalid}
       describedby={describedBy}
-      {disabled}
+      disabled={effectiveDisabled}
+    />
+
+  {:else if ['dateWeekRange', 'dateMonthRange', 'dateQuarterRange', 'dateYearRange'].includes(String(field.type))}
+    {@const rangeType = String(field.type)}
+    <DateRangeInput
+      panel={false}
+      picker={rangeType === 'dateWeekRange' ? 'week' : rangeType === 'dateMonthRange' ? 'month' : rangeType === 'dateQuarterRange' ? 'quarter' : 'year'}
+      startId={`${controlId}-start`}
+      endId={`${controlId}-end`}
+      value={value as DateRangeInputValue | null}
+      onchange={(next) => onchange(next)}
+      required={field.required}
+      invalid={invalid}
+      disabled={effectiveDisabled}
+      {...definedOptions({ startName: nativeSubmit ? `${field.key}.start` : undefined, endName: nativeSubmit ? `${field.key}.end` : undefined, describedby: describedBy })}
     />
 
   {:else if field.type === 'dateTimeRange'}
@@ -628,14 +596,14 @@
       onchange={(next) => onchange(next)}
       required={field.required}
       invalid={invalid}
-      {disabled}
+      disabled={effectiveDisabled}
     />
 
   {:else if field.type === 'timeRange'}
     <TimeRangePicker
       value={(value as TimeRangeValue | null) ?? { start: null, end: null }}
       onchange={(next) => onchange(next)}
-      disabled={disabled}
+      disabled={effectiveDisabled}
     />
 
   {:else if normalizedType === 'daterange'}
@@ -658,7 +626,7 @@
       onchange={(next) => onchange(next)}
       required={field.required}
       invalid={invalid}
-      {disabled}
+      disabled={effectiveDisabled}
       {...definedOptions({
         startName: nativeSubmit ? `${field.key}.start` : undefined,
         endName: nativeSubmit ? `${field.key}.end` : undefined,
@@ -674,7 +642,7 @@
       required={field.required}
       invalid={invalid}
       ariaLabel={field.label}
-      {disabled}
+      disabled={effectiveDisabled}
       {...definedOptions({ describedby: describedBy })}
     />
 
@@ -689,7 +657,7 @@
           {onchange}
           {invalid}
           {...definedOptions({ describedby: describedBy })}
-          {...definedOptions({ disabled, upload, cancelUpload, onUploadStateChange })}
+          {...definedOptions({ disabled: effectiveDisabled, upload, cancelUpload, onUploadStateChange })}
         />
       {/key}
     {:else}
@@ -699,7 +667,7 @@
         name={field.key}
         multiple={field.multiple}
         required={field.required && !value}
-        disabled={disabled}
+        disabled={effectiveDisabled}
         ariaLabel={field.label}
         invalid={invalid}
         {...definedOptions({ describedby: describedBy })}
@@ -714,7 +682,8 @@
       {field}
       {value}
       {onchange}
-      {disabled}
+      disabled={effectiveDisabled}
+      placeholder={customPlaceholder}
       {invalid}
       {controlId}
       {describedBy}
@@ -743,10 +712,11 @@
           // keep raw text until valid JSON
         }
       }}
-      {disabled}
+      disabled={effectiveDisabled}
       aria-invalid={invalid || undefined}
       aria-describedby={describedBy}
       rows={6}
+      placeholder={customPlaceholder}
       class="resize-y font-mono text-xs"
     />
 
@@ -765,7 +735,16 @@
       <span class="text-sm text-muted-foreground">{boolVal ? i18n.t('common.yes') : i18n.t('common.no')}</span>
     </div>
   {:else if normalizedType === 'option'}
-    <div data-svadmin-field-option={field.key} class="flex items-center gap-2"></div>
+    {@const optionActions = Array.isArray(fieldProps?.['actions']) ? fieldProps['actions'] as Array<{ label?: string; href?: string; onClick?: () => void; onclick?: () => void }> : undefined}
+    <div data-svadmin-field-option={field.key} class="flex items-center gap-2">
+      {#if optionActions && optionActions.length > 0}
+        {#each optionActions as act, idx (idx)}
+          {#if act?.href}<a href={act.href} class="text-sm text-primary hover:underline">{act.label ?? act.href}</a>{:else if act}<button type="button" disabled={effectiveDisabled} class="text-sm text-primary hover:underline" onclick={() => { act.onClick?.(); act.onclick?.(); }}>{act.label ?? ''}</button>{/if}
+        {/each}
+      {:else if selectOptions && selectOptions.length > 0}
+        {#each selectOptions as opt (opt.value)}<span class="text-sm text-primary">{opt.label}</span>{/each}
+      {/if}
+    </div>
   {:else}
     <Input id={controlId} name={nativeFieldName} type="text" value={strVal}
       oninput={(e) => onchange((e.target as HTMLInputElement).value)}

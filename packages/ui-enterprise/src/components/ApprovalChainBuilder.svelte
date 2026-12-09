@@ -114,48 +114,52 @@
         {@const isSelected = selectedNodeId === node.id}
         <!-- Node Card -->
         <div
-          role="button"
-          tabindex="0"
-          onclick={() => (selectedNodeId = node.id)}
-          onkeydown={(e) => e.key === 'Enter' && (selectedNodeId = node.id)}
           class={cn(
-            'group relative flex flex-col w-72 rounded-md border p-3.5 transition-all cursor-pointer bg-card shadow-2xs',
+            'group relative flex flex-col w-72 rounded-md border transition-all bg-card shadow-2xs',
             isSelected ? 'border-primary ring-2 ring-primary/20 scale-[1.02]' : 'border-border/80 hover:border-primary/50',
           )}
         >
-          <div class="flex items-center justify-between mb-1">
-            <span
-              class={cn(
-                'text-xs font-bold uppercase px-2 py-0.5 rounded-full',
-                node.type === 'start' ? 'bg-muted text-muted-foreground' : node.type === 'approver' ? 'bg-primary/10 text-primary' : 'bg-info/10 text-info',
-              )}
+          {#if node.type !== 'start'}
+            <button
+              type="button"
+              onclick={(e) => { e.stopPropagation(); removeNode(node.id); }}
+              class="absolute end-2.5 top-2.5 z-10 rounded p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+              aria-label="Remove approval node"
             >
-              {node.type === 'start' ? (chinese ? '发起' : 'Start') : node.type === 'approver' ? (chinese ? '审批人' : 'Approver') : (chinese ? '抄送' : 'CC')}
-            </span>
+              <Trash2 class="h-3 w-3" />
+            </button>
+          {/if}
 
-            {#if node.type !== 'start'}
-              <button
-                type="button"
-                onclick={(e) => { e.stopPropagation(); removeNode(node.id); }}
-                class="rounded p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                aria-label="Remove approval node"
+          <div
+            role="button"
+            tabindex="0"
+            onclick={() => (selectedNodeId = node.id)}
+            onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (selectedNodeId = node.id)}
+            class="flex flex-col p-3.5 cursor-pointer"
+          >
+            <div class="flex items-center justify-between mb-1 pe-6">
+              <span
+                class={cn(
+                  'text-xs font-bold uppercase px-2 py-0.5 rounded-full',
+                  node.type === 'start' ? 'bg-muted text-muted-foreground' : node.type === 'approver' ? 'bg-primary/10 text-primary' : 'bg-info/10 text-info',
+                )}
               >
-                <Trash2 class="h-3 w-3" />
-              </button>
+                {node.type === 'start' ? (chinese ? '发起' : 'Start') : node.type === 'approver' ? (chinese ? '审批人' : 'Approver') : (chinese ? '抄送' : 'CC')}
+              </span>
+            </div>
+
+            <div class="font-bold text-xs text-foreground truncate mt-0.5">{node.title}</div>
+            <div class="text-[11px] text-muted-foreground mt-1 flex items-center gap-1.5">
+              <UserCheck class="h-3 w-3 text-primary" />
+              <span class="truncate">{node.roleName}</span>
+            </div>
+
+            {#if node.mode}
+              <div class="text-xs text-muted-foreground/75 font-mono mt-1">
+                {modeLabels[node.mode]}
+              </div>
             {/if}
           </div>
-
-          <div class="font-bold text-xs text-foreground truncate mt-0.5">{node.title}</div>
-          <div class="text-[11px] text-muted-foreground mt-1 flex items-center gap-1.5">
-            <UserCheck class="h-3 w-3 text-primary" />
-            <span class="truncate">{node.roleName}</span>
-          </div>
-
-          {#if node.mode}
-            <div class="text-xs text-muted-foreground/75 font-mono mt-1">
-              {modeLabels[node.mode]}
-            </div>
-          {/if}
         </div>
 
         <!-- Node Connector + Insert Button -->

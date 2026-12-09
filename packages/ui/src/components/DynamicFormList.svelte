@@ -9,22 +9,24 @@
     type FormRule,
   } from './form-context.svelte.js';
   import { useOptionalProFormContext } from './pro-form/pro-form-context.svelte.js';
+  import ProFormListRowProvider from './pro-form/ProFormListRowProvider.svelte';
 
   const i18n = useTranslation();
 
   interface Props {
     name?: string | undefined;
-    items?: T[];
+    items?: T[] | undefined;
     label?: string | undefined;
     description?: string | undefined;
     rules?: FormRule[] | undefined;
     required?: boolean | undefined;
-    addButtonLabel?: string;
-    minItems?: number;
-    maxItems?: number;
+    addButtonLabel?: string | undefined;
+    minItems?: number | undefined;
+    maxItems?: number | undefined;
     defaultItem?: T | undefined;
+    creatorRecord?: T | (() => T) | undefined;
     createItem?: (() => T) | undefined;
-    disabled?: boolean;
+    disabled?: boolean | undefined;
     draggable?: boolean | undefined;
     variant?: 'card' | 'inline' | undefined;
     emptyText?: string | undefined;
@@ -38,7 +40,7 @@
     copyIconProps?: { tooltipText?: string; disabled?: boolean } | false | undefined;
     deleteIconProps?: { tooltipText?: string; disabled?: boolean } | false | undefined;
     actionRef?: ((actions: { add: (item?: T) => void; remove: (index: number) => void; move: (from: number, to: number) => void; duplicate: (index: number) => void }) => void) | undefined;
-    onchange?: (items: T[]) => void;
+    onchange?: ((items: T[]) => void) | undefined;
     children?: Snippet<[{
       item: T;
       index: number;
@@ -49,7 +51,7 @@
       isFirst: boolean;
       isLast: boolean;
     }]> | undefined;
-    headerExtra?: Snippet<[{ count: number; add: (item?: T) => void }]>;
+    headerExtra?: Snippet<[{ count: number; add: (item?: T) => void }]> | undefined;
   }
 
   let {
@@ -63,6 +65,7 @@
     minItems = 0,
     maxItems = Infinity,
     defaultItem,
+    creatorRecord,
     createItem,
     disabled = false,
     draggable = false,
@@ -117,6 +120,10 @@
     if (createItem) {
       return cloneListItem(createItem());
     }
+    if (creatorRecord !== undefined) {
+      const created = typeof creatorRecord === 'function' ? (creatorRecord as () => T)() : creatorRecord;
+      return cloneListItem(created);
+    }
     if (defaultItem !== undefined) {
       return cloneListItem(defaultItem);
     }
@@ -148,7 +155,7 @@
 
   export function move(fromIndex: number, toIndex: number): void {
     if (
-      disabled ||
+      effectiveDisabled ||
       !Number.isInteger(fromIndex) ||
       !Number.isInteger(toIndex) ||
       fromIndex < 0 ||
@@ -171,7 +178,7 @@
   let dragOverIndex = $state<number | null>(null);
 
   export function moveUp(index: number): void {
-    if (disabled || !Number.isInteger(index) || index <= 0 || index >= items.length) return;
+    if (effectiveDisabled || !Number.isInteger(index) || index <= 0 || index >= items.length) return;
     const next = [...items];
     const moved = next.splice(index, 1);
     next.splice(index - 1, 0, ...moved);
@@ -180,7 +187,7 @@
   }
 
   export function moveDown(index: number): void {
-    if (disabled || !Number.isInteger(index) || index < 0 || index >= items.length - 1) return;
+    if (effectiveDisabled || !Number.isInteger(index) || index < 0 || index >= items.length - 1) return;
     const next = [...items];
     const moved = next.splice(index, 1);
     next.splice(index + 1, 0, ...moved);
@@ -189,11 +196,17 @@
   }
 
   export function duplicate(index: number): void {
-    if (disabled || items.length >= maxItems || !Number.isInteger(index) || index < 0 || index >= items.length) return;
+    if (effectiveDisabled || items.length >= maxItems || !Number.isInteger(index) || index < 0 || index >= items.length) return;
     const next = [...items];
     next.splice(index + 1, 0, cloneListItem(items[index] as T));
     items = next;
     onchange?.(items);
+  }
+
+  function updateRowItem(rowIndex: number, nextRow: unknown): void {
+    const next = items.map((entry, idx) => (idx === rowIndex ? (nextRow as T) : entry));
+    items = next;
+    onchange?.(next);
   }
 
   const formCtx = useOptionalDeclarativeFormContext();
@@ -223,6 +236,15 @@
           validator: (val) => {
             const arr = Array.isArray(val) ? val : items;
             if (arr.length < minItems) return `At least ${minItems} item(s) required`;
+            return undefined;
+          },
+        });
+      }
+      if (Number.isFinite(maxItems)) {
+        listRules.push({
+          validator: (val) => {
+            const arr = Array.isArray(val) ? val : items;
+            if (arr.length > maxItems) return `At most ${maxItems} item(s) allowed`;
             return undefined;
           },
         });
@@ -272,7 +294,7 @@
       variant="outline"
       size="sm"
       class="w-full gap-1.5 border-dashed"
-      disabled={effectiveDisabled || creatorButtonProps?.disabled || (defaultItem === undefined && createItem === undefined)}
+      disabled={effectiveDisabled || creatorButtonProps?.disabled}
       onclick={() => add()}
     >
       <Plus class="h-4 w-4" />
@@ -305,9 +327,9 @@
         data-variant={variant}
         data-draggable={draggable ? 'true' : undefined}
         data-drag-over={dragOverIndex === index ? 'true' : undefined}
-        draggable={draggable && !disabled}
+        draggable={draggable && !effectiveDisabled}
         ondragstart={(e) => {
-          if (!draggable || disabled) return;
+          if (!draggable || effectiveDisabled) return;
           const targetEl = e.target instanceof HTMLElement ? e.target : null;
           if (targetEl?.closest('input, textarea, select, button, [contenteditable]')) {
             e.preventDefault();
@@ -318,7 +340,7 @@
           e.dataTransfer?.setData('text/plain', String(index));
         }}
         ondragover={(e) => {
-          if (!draggable || disabled || draggedIndex === null) return;
+          if (!draggable || effectiveDisabled || draggedIndex === null) return;
           e.preventDefault();
           e.stopPropagation();
           dragOverIndex = index;
@@ -327,7 +349,7 @@
           if (dragOverIndex === index) dragOverIndex = null;
         }}
         ondrop={(e) => {
-          if (!draggable || disabled) return;
+          if (!draggable || effectiveDisabled) return;
           e.preventDefault();
           e.stopPropagation();
           const source = draggedIndex;
@@ -366,7 +388,7 @@
                 tooltip={i18n.t('common.moveUp', undefined) ?? '上移'}
                 variant="ghost"
                 size="icon-sm"
-                disabled={disabled || isFirst}
+                disabled={effectiveDisabled || isFirst}
                 onclick={(e) => { e.stopPropagation(); moveUp(index); }}
               >
                 <ArrowUp class="h-3.5 w-3.5" />
@@ -375,7 +397,7 @@
                 tooltip={i18n.t('common.moveDown', undefined) ?? '下移'}
                 variant="ghost"
                 size="icon-sm"
-                disabled={disabled || isLast}
+                disabled={effectiveDisabled || isLast}
                 onclick={(e) => { e.stopPropagation(); moveDown(index); }}
               >
                 <ArrowDown class="h-3.5 w-3.5" />
@@ -385,7 +407,7 @@
                   tooltip={(typeof copyIconProps === 'object' ? copyIconProps.tooltipText : undefined) ?? i18n.t('common.clone', undefined) ?? '复制'}
                   variant="ghost"
                   size="icon-sm"
-                  disabled={disabled || (typeof copyIconProps === 'object' && copyIconProps.disabled) || items.length >= maxItems}
+                  disabled={effectiveDisabled || (typeof copyIconProps === 'object' && copyIconProps.disabled) || items.length >= maxItems}
                   onclick={(e) => { e.stopPropagation(); duplicate(index); }}
                 >
                   <Copy class="h-3.5 w-3.5" />
@@ -397,7 +419,7 @@
                   variant="ghost"
                   size="icon-sm"
                   class="text-muted-foreground hover:text-destructive"
-                  disabled={disabled || (typeof deleteIconProps === 'object' && deleteIconProps.disabled) || items.length <= minItems}
+                  disabled={effectiveDisabled || (typeof deleteIconProps === 'object' && deleteIconProps.disabled) || items.length <= minItems}
                   onclick={() => void remove(index)}
                 >
                   <Trash2 class="h-3.5 w-3.5" />
@@ -412,16 +434,25 @@
                 <div class="mb-1 text-xs font-medium text-muted-foreground" data-always-show-label-text="true">{label} #{index + 1}</div>
               {/if}
               {#if children}
-                {@render children({
-                  item,
-                  index,
-                  remove: () => void remove(index),
-                  moveUp: () => moveUp(index),
-                  moveDown: () => moveDown(index),
-                  duplicate: () => duplicate(index),
-                  isFirst,
-                  isLast,
-                })}
+                <ProFormListRowProvider
+                  listName={name}
+                  {index}
+                  {item}
+                  getItem={(idx) => items[idx]}
+                  disabled={effectiveDisabled}
+                  onRowChange={updateRowItem}
+                >
+                  {@render children({
+                    item,
+                    index,
+                    remove: () => void remove(index),
+                    moveUp: () => moveUp(index),
+                    moveDown: () => moveDown(index),
+                    duplicate: () => duplicate(index),
+                    isFirst,
+                    isLast,
+                  })}
+                </ProFormListRowProvider>
               {:else}
                 <div class="text-sm text-foreground/80">
                   {JSON.stringify(item)}
@@ -455,7 +486,7 @@
       variant="outline"
       size="sm"
       class="w-full gap-1.5 border-dashed"
-      disabled={effectiveDisabled || (typeof creatorButtonProps === 'object' && creatorButtonProps.disabled) || (defaultItem === undefined && createItem === undefined)}
+      disabled={effectiveDisabled || (typeof creatorButtonProps === 'object' && creatorButtonProps.disabled)}
       onclick={() => add()}
     >
       <Plus class="h-4 w-4" />

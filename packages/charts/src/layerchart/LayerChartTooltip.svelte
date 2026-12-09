@@ -2,9 +2,13 @@
   import { getContext, type ComponentProps, type Snippet } from 'svelte';
   import { Tooltip } from 'layerchart';
   import { cn } from '../components/chart-utils.js';
+  import { getChartConfigResolver, type ChartConfig } from '../components/chart-config.js';
+  import { formatChartNumberLocale, resolveChartLocale } from '../components/chart-i18n.js';
+  import ChartTooltipContent, { type ChartTooltipPayloadItem } from '../components/ChartTooltipContent.svelte';
   import {
     LAYERCHART_CONTEXT_KEY,
     resolveLayerChartColor,
+    toLayerChartConfig,
     type LayerChartConfig,
     type LayerChartContextValue,
   } from './config.js';
@@ -12,22 +16,16 @@
   type RootTooltipProps = ComponentProps<typeof Tooltip.Root>;
   type DatumRecord = Record<string, unknown>;
 
-  interface TooltipItemRow {
-    key: string;
-    label: string;
-    value: string;
-    color: string;
-  }
-
   interface Props {
     data?: DatumRecord | null | undefined;
-    config?: LayerChartConfig | undefined;
+    config?: LayerChartConfig | ChartConfig | undefined;
     label?: string | undefined;
     labelKey?: string | undefined;
     keys?: string[] | undefined;
     hideLabel?: boolean | undefined;
     hideIndicator?: boolean | undefined;
     indicator?: 'dot' | 'line' | 'dashed' | undefined;
+    locale?: string | undefined;
     valueFormatter?: ((value: unknown, key: string, datum: DatumRecord) => string) | undefined;
     x?: RootTooltipProps['x'] | undefined;
     y?: RootTooltipProps['y'] | undefined;
@@ -47,6 +45,7 @@
     hideLabel = false,
     hideIndicator = false,
     indicator = 'dot',
+    locale,
     valueFormatter,
     x = 'pointer',
     y = 'pointer',
@@ -58,14 +57,15 @@
   }: Props = $props();
 
   const ctx = getContext<LayerChartContextValue | undefined>(LAYERCHART_CONTEXT_KEY);
-  const resolvedConfig = $derived(configProp ?? ctx?.config ?? {});
+  const readChartConfig = getChartConfigResolver();
+  const chartConfigCtx = $derived(readChartConfig());
+  const resolvedConfig = $derived<LayerChartConfig>(
+    configProp
+      ? toLayerChartConfig(configProp as ChartConfig)
+      : ctx?.config ?? toLayerChartConfig(chartConfigCtx),
+  );
   const isDark = $derived(ctx?.isDark ?? false);
-
-  function formatDefaultValue(value: unknown): string {
-    if (typeof value === 'number') return Number.isFinite(value) ? value.toLocaleString() : '—';
-    if (value == null) return '—';
-    return String(value);
-  }
+  const resolvedLocale = $derived(locale ?? ctx?.locale ?? resolveChartLocale());
 
   function resolveHeader(datum: DatumRecord | null | undefined): string {
     if (label) return label;
@@ -77,7 +77,7 @@
     return '';
   }
 
-  function resolveRows(datum: DatumRecord | null | undefined): TooltipItemRow[] {
+  function buildPayload(datum: DatumRecord | null | undefined): ChartTooltipPayloadItem[] {
     if (!datum) return [];
     const configKeys = Object.keys(resolvedConfig);
     const candidateKeys = keys && keys.length > 0
@@ -89,11 +89,19 @@
     return candidateKeys.map((key, index) => {
       const cfg = resolvedConfig[key];
       const rawValue = datum[key];
+      const formatted = valueFormatter
+        ? valueFormatter(rawValue, key, datum)
+        : typeof rawValue === 'number'
+          ? formatChartNumberLocale(rawValue, resolvedLocale)
+          : rawValue == null
+            ? '—'
+            : String(rawValue);
       return {
-        key,
-        label: cfg?.label ?? key,
-        value: valueFormatter ? valueFormatter(rawValue, key, datum) : formatDefaultValue(rawValue),
+        dataKey: key,
+        name: cfg?.label ?? key,
+        value: valueFormatter ? formatted : (typeof rawValue === 'number' || typeof rawValue === 'string' ? rawValue : formatted),
         color: resolveLayerChartColor(resolvedConfig, key, index, isDark),
+        payload: datum,
       };
     });
   }
@@ -102,34 +110,21 @@
 {#snippet cardContent(datum: DatumRecord | null | undefined)}
   {#if datum}
     {@const headerText = resolveHeader(datum)}
-    {@const rows = resolveRows(datum)}
-    <div class={cn('svadmin-layerchart-tooltip', className)} data-svadmin-component="LayerChartTooltip">
+    {@const payloadItems = buildPayload(datum)}
+    <div class={cn('svadmin-layerchart-tooltip-host', className)} data-svadmin-component="LayerChartTooltip">
       {#if children}
         {@render children({ data: datum })}
       {:else}
-        {#if !hideLabel && headerText}
-          <div class="svadmin-layerchart-tooltip__header">{headerText}</div>
-        {/if}
-        <div class="svadmin-layerchart-tooltip__list">
-          {#each rows as row (row.key)}
-            <div class="svadmin-layerchart-tooltip__row">
-              <span class="svadmin-layerchart-tooltip__label-group">
-                {#if !hideIndicator}
-                  <span
-                    class={cn(
-                      'svadmin-layerchart-tooltip__indicator',
-                      `svadmin-layerchart-tooltip__indicator--${indicator}`,
-                    )}
-                    style={indicator === 'dashed' ? `color:${row.color}` : `background-color:${row.color}`}
-                    aria-hidden="true"
-                  ></span>
-                {/if}
-                <span>{row.label}</span>
-              </span>
-              <span class="svadmin-layerchart-tooltip__value">{row.value}</span>
-            </div>
-          {/each}
-        </div>
+        <ChartTooltipContent
+          active={true}
+          payload={payloadItems}
+          label={headerText}
+          {indicator}
+          {hideLabel}
+          {hideIndicator}
+          locale={resolvedLocale}
+          class="svadmin-layerchart-tooltip"
+        />
       {/if}
     </div>
   {/if}

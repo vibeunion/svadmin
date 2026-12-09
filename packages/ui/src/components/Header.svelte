@@ -16,20 +16,21 @@
 
 <script lang="ts">
   import { definedOptions } from '@svadmin/core/options';
-  import { Moon, Sun, Search, MonitorUp, Lock, Globe, User, Settings, Settings2, LogOut } from '@lucide/svelte';
+  import { Moon, Sun, Search, MonitorUp, Lock, Globe, User, Settings, Settings2, LogOut, Bell, LayoutGrid } from '@lucide/svelte';
   import { Button } from './ui/button';
   import TooltipButton from './TooltipButton.svelte';
   import { getResolvedTheme, toggleTheme, type AppListItem, type MenuItem } from '@svadmin/core';
   import { getLocaleDisplayName, isRtlLocale } from '@svadmin/core/locales/loader';
   import * as DropdownMenu from './ui/dropdown-menu/index.js';
   import { Avatar } from './ui/avatar/index.js';
-  import AppListSwitcher from './AppListSwitcher.svelte';
   import Breadcrumbs from './Breadcrumbs.svelte';
-  import NotificationCenter, { type NotificationItem } from './NotificationCenter.svelte';
+  import type { NotificationItem } from './NotificationCenter.svelte';
   import FullscreenButton from './FullscreenButton.svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import { useOptionalNotificationInbox } from './notification-inbox.svelte.js';
   import { getPath } from '../router-state.svelte.js';
+  import SvadminLogo from './SvadminLogo.svelte';
+  import { resolveLocalizedText } from './layout-nav-helpers.svelte.js';
 
   import { getComponentRegistry } from '../component-registry.svelte.js';
 
@@ -54,6 +55,10 @@
     breadcrumbRender,
     headerTitleRender,
     headerContentRender,
+    showBrand = false,
+    brandHref = '#/',
+    fixedHeader = true,
+    topNavigation,
     avatarProps,
     appList,
     appListTitle,
@@ -90,6 +95,10 @@
     breadcrumbRender?: Snippet<[{ path: string }]> | false;
     headerTitleRender?: Snippet<[{ title: string }]> | string;
     headerContentRender?: Snippet;
+    showBrand?: boolean;
+    brandHref?: string;
+    fixedHeader?: boolean;
+    topNavigation?: Snippet;
     avatarProps?: LayoutAvatarProps;
     appList?: readonly AppListItem[];
     appListTitle?: string;
@@ -130,6 +139,81 @@
   const CustomNotificationPanel = registry?.NotificationPanel;
 
   const effectiveRightActions = $derived(rightActions ?? actionsRender ?? rightContentRender);
+  function onceLoader<T>(load: () => Promise<T>): () => Promise<T> {
+    let cached: Promise<T> | null = null;
+    return () => (cached ??= load());
+  }
+
+  // 应用切换器与通知中心依赖 Popover/scroll-lock，首次交互时再按需分包加载。
+  type AppListSwitcherComponent = typeof import('./AppListSwitcher.svelte').default;
+  let AppListSwitcherComp = $state.raw<AppListSwitcherComponent | null>(null);
+  let appListPendingOpen = $state(false);
+  let appListHostEl = $state<HTMLSpanElement | null>(null);
+  const loadAppListSwitcher = onceLoader(() =>
+    import('./AppListSwitcher.svelte').then((module) => {
+      AppListSwitcherComp = module.default;
+      return module.default;
+    }),
+  );
+  const resolvedAppListTitle = $derived(
+    appListTitle ?? resolveLocalizedText(i18n, 'common.applications', 'Applications', '应用切换'),
+  );
+
+  function preloadAppListSwitcher(): void {
+    void loadAppListSwitcher();
+  }
+
+  function openAppListSwitcher(): void {
+    appListPendingOpen = true;
+    void loadAppListSwitcher();
+  }
+
+  $effect(() => {
+    if (!AppListSwitcherComp || !appListPendingOpen || !appListHostEl) return;
+    appListPendingOpen = false;
+    appListHostEl.querySelector<HTMLButtonElement>('[data-svadmin-app-list-trigger]')?.click();
+  });
+
+  type NotificationCenterComponent = typeof import('./NotificationCenter.svelte').default;
+  let NotificationCenterComp = $state.raw<NotificationCenterComponent | null>(null);
+  let notificationCenterOpen = $state(false);
+  const loadNotificationCenter = onceLoader(() =>
+    import('./NotificationCenter.svelte').then((module) => {
+      NotificationCenterComp = module.default;
+      return module.default;
+    }),
+  );
+  const fallbackNotificationItems = $derived(notificationItems ?? sharedInbox?.items ?? []);
+  const fallbackNotificationTitle = $derived(i18n.t('notificationCenter.title'));
+  const fallbackNotificationUnread = $derived(
+    notificationUnreadCount ?? fallbackNotificationItems.filter((item) => !item.read).length,
+  );
+  const fallbackNotificationAria = $derived(
+    fallbackNotificationUnread
+      ? i18n.t('notificationCenter.unreadAria', {
+          title: fallbackNotificationTitle,
+          count: fallbackNotificationUnread,
+        })
+      : fallbackNotificationTitle,
+  );
+
+  function preloadNotificationCenter(): void {
+    void loadNotificationCenter();
+  }
+
+  function openNotificationCenter(): void {
+    notificationCenterOpen = true;
+    sharedInbox?.setCenterOpen(true);
+    void loadNotificationCenter();
+  }
+
+  $effect(() => {
+    if (sharedInbox?.centerOpen && !NotificationCenterComp) {
+      notificationCenterOpen = true;
+      void loadNotificationCenter();
+    }
+  });
+
   // 主题设置抽屉仅在用户首次点击触发按钮时按需加载，避免首屏携带整套主题导出与滑块/抽屉依赖。
   let themeSettingsOpen = $state(false);
   let themeSettingsModule = $state.raw<Promise<typeof import('./ThemeSettingsDrawer.svelte')> | null>(null);
@@ -141,10 +225,29 @@
   }
 </script>
 
-<header data-svadmin-topbar class="sticky top-0 z-30 flex w-full shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-4 md:px-6">
+<header data-svadmin-topbar class="{fixedHeader ? 'sticky top-0' : 'static'} z-30 flex w-full shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-4 md:px-6">
   <div class="flex items-center gap-2 sm:gap-4 min-w-0">
     {#if appList && appList.length > 0}
-      <AppListSwitcher {appList} title={appListTitle} {onNavigate} />
+      <span bind:this={appListHostEl} class="inline-flex">
+        {#if AppListSwitcherComp}
+          <AppListSwitcherComp {appList} title={appListTitle} {onNavigate} />
+        {:else}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            class="svadmin-topbar-icon-btn"
+            data-svadmin-app-list-trigger
+            aria-label={resolvedAppListTitle}
+            title={resolvedAppListTitle}
+            onmouseenter={preloadAppListSwitcher}
+            onfocus={preloadAppListSwitcher}
+            onclick={openAppListSwitcher}
+          >
+            <LayoutGrid class="h-4 w-4" aria-hidden="true" />
+          </Button>
+        {/if}
+      </span>
     {/if}
     {#if children}
       {@render children()}
@@ -157,6 +260,23 @@
           {headerTitleRender}
         {/if}
       </div>
+    {:else if showBrand}
+      <a
+        href={brandHref}
+        data-svadmin-header-brand
+        class="flex shrink-0 items-center gap-2 text-sm font-semibold text-foreground no-underline hover:opacity-90"
+        title={title}
+        onclick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+          if (onNavigate) {
+            e.preventDefault();
+            onNavigate('/');
+          }
+        }}
+      >
+        <SvadminLogo />
+        <span class="truncate max-w-40">{title}</span>
+      </a>
     {/if}
     {#if showBreadcrumbs && breadcrumbRender !== false}
       {#if typeof breadcrumbRender === 'function'}
@@ -168,7 +288,11 @@
       {/if}
     {/if}
   </div>
-  {#if headerContentRender}
+  {#if topNavigation}
+    <div class="flex flex-1 items-center min-w-0 px-2" data-svadmin-header-top-nav>
+      {@render topNavigation()}
+    </div>
+  {:else if headerContentRender}
     <div class="flex flex-1 items-center min-w-0 px-2" data-svadmin-header-content>
       {@render headerContentRender()}
     </div>
@@ -184,25 +308,14 @@
       </TooltipButton>
     {/if}
 
-    {#if CustomNotificationPanel}
-      <CustomNotificationPanel />
-    {:else if showNotifications}
-      <NotificationCenter
-        {...definedOptions({
-          items: notificationItems,
-          unreadCount: notificationUnreadCount,
-          hasMore: notificationHasMore,
-          loadingMore: notificationLoadingMore,
-          loadMore: onnotificationloadmore,
-          onread: onnotificationread,
-          onreadall: onnotificationreadall,
-          onopen: onnotificationopen,
-        })}
-        showFilters={true}
-        showTabBadges={true}
-        showDrawerButton={true}
-        onopendrawer={() => sharedInbox?.setDrawerOpen(true)}
-      />
+    {#if showSearch && onSearchClick}
+      <Button variant="outline" size="sm" onclick={onSearchClick} aria-label={i18n.t('common.search')} class="svadmin-header-search gap-2 text-muted-foreground px-3">
+        <Search class="h-3.5 w-3.5" />
+        <span class="hidden sm:inline text-xs">{i18n.t('common.search')}</span>
+        <kbd style="flex-shrink: 0; white-space: nowrap" class="whitespace-nowrap hidden sm:inline-flex items-center gap-0.5 rounded border bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium font-mono text-muted-foreground">
+          <span class="text-xs">⌘</span>K
+        </kbd>
+      </Button>
     {/if}
 
     {#if showLocaleSwitcher && availableLocales.length > 1}
@@ -224,20 +337,47 @@
       </DropdownMenu.Root>
     {/if}
 
-    {#if showThemeSettings}
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label={themeSettingsTriggerLabel}
-        title={themeSettingsTriggerLabel}
-        onclick={openThemeSettings}
-      >
-        <Settings2 size={16} aria-hidden="true" />
-      </Button>
-      {#if themeSettingsModule}
-        {#await themeSettingsModule then themeSettingsDrawerModule}
-          <themeSettingsDrawerModule.default bind:open={themeSettingsOpen} showTrigger={false} />
-        {/await}
+    {#if CustomNotificationPanel}
+      <CustomNotificationPanel />
+    {:else if showNotifications}
+      {#if NotificationCenterComp}
+        <NotificationCenterComp
+          bind:open={notificationCenterOpen}
+          class="svadmin-topbar-icon-btn"
+          {...definedOptions({
+            items: notificationItems,
+            unreadCount: notificationUnreadCount,
+            hasMore: notificationHasMore,
+            loadingMore: notificationLoadingMore,
+            loadMore: onnotificationloadmore,
+            onread: onnotificationread,
+            onreadall: onnotificationreadall,
+            onopen: onnotificationopen,
+          })}
+          showFilters={true}
+          showTabBadges={true}
+          showDrawerButton={true}
+          onopendrawer={() => sharedInbox?.setDrawerOpen(true)}
+        />
+      {:else}
+        <span class="svadmin-notification-center__trigger-wrap" data-svadmin-component="NotificationCenter">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            class="svadmin-topbar-icon-btn"
+            aria-label={fallbackNotificationAria}
+            onmouseenter={preloadNotificationCenter}
+            onfocus={preloadNotificationCenter}
+            onclick={openNotificationCenter}
+          >
+            <Bell size={16} aria-hidden="true" />
+            {#if fallbackNotificationUnread > 0}
+              <span class="svadmin-notification-center__count" aria-hidden="true">
+                {fallbackNotificationUnread > 99 ? '99+' : fallbackNotificationUnread}
+              </span>
+            {/if}
+          </Button>
+        </span>
       {/if}
     {/if}
 
@@ -250,16 +390,6 @@
       </TooltipButton>
     {/if}
 
-    {#if showSearch && onSearchClick}
-      <Button variant="outline" size="sm" onclick={onSearchClick} aria-label={i18n.t('common.search')} class="svadmin-header-search gap-2 text-muted-foreground px-3">
-        <Search class="h-3.5 w-3.5" />
-        <span class="hidden sm:inline text-xs">{i18n.t('common.search')}</span>
-        <kbd style="flex-shrink: 0; white-space: nowrap" class="whitespace-nowrap hidden sm:inline-flex items-center gap-0.5 rounded border bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium font-mono text-muted-foreground">
-          <span class="text-xs">⌘</span>K
-        </kbd>
-      </Button>
-    {/if}
-    
     {#if showThemeToggle}
       {#if CustomThemeToggle}
         <CustomThemeToggle />
@@ -271,6 +401,24 @@
             <Sun class="h-4 w-4 transition-all" />
           {/if}
         </TooltipButton>
+      {/if}
+    {/if}
+
+    {#if showThemeSettings}
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        class="svadmin-topbar-icon-btn"
+        aria-label={themeSettingsTriggerLabel}
+        title={themeSettingsTriggerLabel}
+        onclick={openThemeSettings}
+      >
+        <Settings2 size={16} aria-hidden="true" />
+      </Button>
+      {#if themeSettingsModule}
+        {#await themeSettingsModule then themeSettingsDrawerModule}
+          <themeSettingsDrawerModule.default bind:open={themeSettingsOpen} showTrigger={false} />
+        {/await}
       {/if}
     {/if}
 
@@ -345,5 +493,26 @@
 
   header[data-svadmin-topbar] :global(.svadmin-breadcrumbs--spaced) {
     margin-bottom: 0;
+  }
+
+  .svadmin-notification-center__trigger-wrap {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .svadmin-notification-center__count {
+    position: absolute;
+    inset-block-start: -0.25rem;
+    inset-inline-end: -0.25rem;
+    min-width: 1rem;
+    height: 1rem;
+    padding-inline: 0.2rem;
+    border-radius: 999px;
+    background: var(--destructive);
+    color: var(--destructive-foreground);
+    font-size: 0.625rem;
+    font-weight: 700;
+    line-height: 1rem;
+    text-align: center;
   }
 </style>

@@ -1,8 +1,11 @@
 <script lang="ts">
   import { onMount, onDestroy, type Snippet } from 'svelte';
-  import { Maximize2, Minimize2, RotateCw, AlertCircle, RefreshCw } from '@lucide/svelte';
+  import { Maximize2, Minimize2, RotateCw, AlertCircle, RefreshCw, Inbox } from '@lucide/svelte';
   import { formatAdminTime } from '@svadmin/core';
+  import { useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../utils.js';
+
+  const i18n = useTranslation();
 
   export interface WidgetContainerProps {
     /** 小部件卡片主标题 */
@@ -13,6 +16,10 @@
     lastUpdated?: Date | string | number | undefined;
     /** 是否处于加载骨架屏态 */
     loading?: boolean | undefined;
+    /** 是否为空状态 */
+    empty?: boolean | undefined;
+    /** 空状态自定义文案 */
+    emptyText?: string | undefined;
     /** 查询异常错误信息或错误对象 */
     error?: string | Error | null | undefined;
     /** 刷新按钮是否处于正在加载动画态 */
@@ -37,6 +44,8 @@
     description,
     lastUpdated,
     loading = false,
+    empty = false,
+    emptyText,
     error,
     refreshing = false,
     allowFullscreen = true,
@@ -51,8 +60,14 @@
   let isFullscreen = $state(false);
   let localRefreshing = $state(false);
 
+  const isZh = $derived(i18n.locale?.startsWith('zh') ?? false);
+
   const errorMessage = $derived(
     error instanceof Error ? error.message : typeof error === 'string' ? error : ''
+  );
+
+  const resolvedEmptyText = $derived(
+    emptyText ?? (isZh ? '暂无数据' : 'No data available')
   );
 
   const formattedTime = $derived.by(() => {
@@ -143,8 +158,8 @@
           class="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
           onclick={handleRefreshClick}
           disabled={localRefreshing || refreshing}
-          title="刷新数据"
-          aria-label="Refresh widget"
+          title={isZh ? '刷新数据' : 'Refresh data'}
+          aria-label={isZh ? '刷新小部件' : 'Refresh widget'}
         >
           <RotateCw class={cn('h-3.5 w-3.5', (localRefreshing || refreshing) && 'animate-spin text-primary')} />
         </button>
@@ -155,8 +170,8 @@
           type="button"
           class="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
           onclick={toggleFullscreen}
-          title={isFullscreen ? '退出全屏 (ESC)' : '全屏放大'}
-          aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+          title={isFullscreen ? (isZh ? '退出全屏 (ESC)' : 'Exit fullscreen (ESC)') : (isZh ? '全屏放大' : 'Enter fullscreen')}
+          aria-label={isFullscreen ? (isZh ? '退出全屏' : 'Exit fullscreen') : (isZh ? '进入全屏' : 'Enter fullscreen')}
         >
           {#if isFullscreen}
             <Minimize2 class="h-3.5 w-3.5" />
@@ -172,19 +187,21 @@
   <div class="flex-1 min-h-0 flex flex-col justify-center">
     {#if loading}
       <!-- Loading Skeleton Layout -->
-      <div class="space-y-3 py-4 animate-pulse">
+      <div class="space-y-3 py-4 animate-pulse" data-widget-loading>
         <div class="h-4 bg-muted rounded w-2/5"></div>
         <div class="h-28 bg-muted/60 rounded w-full"></div>
         <div class="h-3 bg-muted rounded w-3/4"></div>
       </div>
     {:else if errorMessage}
       <!-- Error & Retry State -->
-      <div class="py-8 flex flex-col items-center justify-center text-center space-y-2.5">
+      <div class="py-8 flex flex-col items-center justify-center text-center space-y-2.5" data-widget-error>
         <div class="h-9 w-9 rounded-full bg-destructive/10 text-destructive flex items-center justify-center ring-4 ring-destructive/20">
           <AlertCircle class="h-5 w-5" />
         </div>
         <div>
-          <h4 class="font-semibold text-xs text-foreground">小部件数据拉取失败</h4>
+          <h4 class="font-semibold text-xs text-foreground">
+            {isZh ? '小部件数据拉取失败' : 'Failed to load widget data'}
+          </h4>
           <p class="text-xs text-destructive max-w-xs mt-0.5">{errorMessage}</p>
         </div>
         {#if onretry || onrefresh}
@@ -194,9 +211,16 @@
             onclick={() => (onretry ? onretry() : onrefresh?.())}
           >
             <RefreshCw class="h-3 w-3" />
-            <span>重新加载</span>
+            <span>{isZh ? '重新加载' : 'Retry'}</span>
           </button>
         {/if}
+      </div>
+    {:else if empty}
+      <div class="py-8 flex flex-col items-center justify-center text-center space-y-2 text-muted-foreground" data-widget-empty>
+        <div class="h-9 w-9 rounded-full bg-muted/60 flex items-center justify-center">
+          <Inbox class="h-4 w-4 opacity-70" />
+        </div>
+        <p class="text-xs">{resolvedEmptyText}</p>
       </div>
     {:else if children}
       {@render children()}

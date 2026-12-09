@@ -150,6 +150,14 @@ test('init supports --preset simple, --preset pro, and --from-openapi code gener
     expect(proApp).toContain('initialPreferences');
     expect(proApp).toContain('keepAliveTabs');
     expect(proApp).toContain('enableLockScreen');
+    expect(proApp).toContain('pageRoutes={proCustomRoutes}');
+    expect(existsSync(join(proDir, 'src/pages/ProCrudWorkspace.svelte'))).toBe(true);
+    expect(existsSync(join(proDir, 'src/lib/pro-routes.ts'))).toBe(true);
+    const proWorkspace = readFileSync(join(proDir, 'src/pages/ProCrudWorkspace.svelte'), 'utf8');
+    expect(proWorkspace).toContain('<AutoTable');
+    expect(proWorkspace).toContain('<ProForm');
+    expect(proWorkspace).toContain('<PageContainer');
+    expect(proWorkspace).not.toContain('fetch(');
     const proPkg = JSON.parse(readFileSync(join(proDir, 'package.json'), 'utf8')) as { scripts?: Record<string, string> };
     expect(proPkg.scripts?.['mock']).toBeTruthy();
 
@@ -169,6 +177,13 @@ test('init supports --preset simple, --preset pro, and --from-openapi code gener
     expect(existsSync(join(entDir, 'src/routes/[...path]/+page.svelte'))).toBe(true);
     const entVite = readFileSync(join(entDir, 'vite.config.ts'), 'utf8');
     expect(entVite).toContain('sveltekit()');
+    expect(entVite).toContain('@tailwindcss/vite');
+    expect(entVite).toContain('@svadmin/create/vite-mock-plugin');
+    expect(existsSync(join(entDir, 'src/app.d.ts'))).toBe(true);
+    expect(existsSync(join(entDir, 'src/hooks.server.ts'))).toBe(true);
+    expect(existsSync(join(entDir, 'src/routes/resources/[resource]/+page.server.ts'))).toBe(true);
+    expect(existsSync(join(entDir, 'src/routes/resources/[resource]/create/+page.server.ts'))).toBe(true);
+    expect(existsSync(join(entDir, 'src/routes/resources/[resource]/[id]/edit/+page.server.ts'))).toBe(true);
     expect(existsSync(join(entDir, 'src/pages/EnterpriseStarterPage.svelte'))).toBe(true);
     expect(existsSync(join(entDir, 'src/lib/enterprise-routes.ts'))).toBe(true);
     const entApp = readFileSync(join(entDir, 'src/App.svelte'), 'utf8');
@@ -225,7 +240,9 @@ test('init supports --preset simple, --preset pro, and --from-openapi code gener
     });
     const kitPkg = applySvelteKitPackageJson(basePkg);
     const sveltekitPkgJson = JSON.parse(readFileSync(resolve(import.meta.dir, '../../sveltekit/package.json'), 'utf8')) as { version: string };
-    expect(kitPkg.devDependencies['@sveltejs/kit']).toBe('^2.20.0');
+    expect(kitPkg.devDependencies['@sveltejs/kit']).toBe('^3.0.0');
+    expect(kitPkg.devDependencies['@tailwindcss/vite']).toBeTruthy();
+    expect(kitPkg.devDependencies['tailwindcss']).toBeTruthy();
     expect(kitPkg.dependencies['@svadmin/sveltekit']).toBe(`^${sveltekitPkgJson.version}`);
 
     // --registry wiring persists .npmrc

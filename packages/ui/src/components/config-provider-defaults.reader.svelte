@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { useComponentConfig } from './ConfigProvider.svelte';
+  import { useComponentConfig } from './component-config.js';
 
   const config = useComponentConfig();
   const pageSize = $derived(config.pagination.pageSize);
