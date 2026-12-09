@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/devtools",
-  "version": "0.6.24",
+  "version": "0.7.0",
   "type": "module",
   "description": "Headless diagnostics core for svadmin — query traces, provider diagnostics, permission/resource/route inspection",
   "license": "MIT",
@@ -51,7 +51,7 @@
     "@svadmin/devtools-contract": "workspace:*"
   },
   "peerDependencies": {
-    "@svadmin/core": ">=0.86.0 <0.87.0"
+    "@svadmin/core": ">=0.87.0"
   },
   "peerDependenciesMeta": {
     "@svadmin/core": {

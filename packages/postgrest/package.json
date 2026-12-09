@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/postgrest",
-  "version": "0.2.16",
+  "version": "0.2.17",
   "description": "Native PostgREST DataProvider adapter for svadmin",
   "type": "module",
   "sideEffects": false,

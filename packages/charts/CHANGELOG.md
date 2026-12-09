@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/vibeunion/svadmin/compare/charts-v0.4.0...charts-v0.5.0) (2026-12-09)
+
+
+### 🚀 Features
+
+* **monorepo:** close SSR, charts, CLI, and devtools parity waves ([ce36c38](https://github.com/vibeunion/svadmin/commit/ce36c38cfc44c6a5f01247212b9898046a68622a))
+* **monorepo:** complete wave R8 overlay, layout, export and devtools parity ([fe8c7e7](https://github.com/vibeunion/svadmin/commit/fe8c7e78585dd1edda4816f0bc8415e8c65d0b06))
+
 ## [0.4.0](https://github.com/vibeunion/svadmin/compare/charts-v0.3.1...charts-v0.4.0) (2026-12-09)
 
 

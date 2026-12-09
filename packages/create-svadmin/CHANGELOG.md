@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.66.0](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.65.0...create-svadmin-v0.66.0) (2026-12-09)
+
+
+### 🚀 Features
+
+* **monorepo:** close SSR, charts, CLI, and devtools parity waves ([ce36c38](https://github.com/vibeunion/svadmin/commit/ce36c38cfc44c6a5f01247212b9898046a68622a))
+* **monorepo:** complete wave R8 overlay, layout, export and devtools parity ([fe8c7e7](https://github.com/vibeunion/svadmin/commit/fe8c7e78585dd1edda4816f0bc8415e8c65d0b06))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/core bumped to 0.87.0
+
 ## [0.65.0](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.64.1...create-svadmin-v0.65.0) (2026-12-09)
 
 

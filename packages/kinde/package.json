@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/kinde",
-  "version": "0.2.17",
+  "version": "0.2.18",
   "description": "Kinde AuthProvider adapter for svadmin",
   "type": "module",
   "sideEffects": false,

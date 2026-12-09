@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.21](https://github.com/vibeunion/svadmin/compare/elasticsearch-v0.2.20...elasticsearch-v0.2.21) (2026-12-09)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.87.0
+
 ## [0.2.20](https://github.com/vibeunion/svadmin/compare/elasticsearch-v0.2.19...elasticsearch-v0.2.20) (2026-12-09)
 
 

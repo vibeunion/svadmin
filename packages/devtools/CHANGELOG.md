@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.7.0](https://github.com/vibeunion/svadmin/compare/devtools-v0.6.24...devtools-v0.7.0) (2026-12-09)
+
+
+### 🚀 Features
+
+* **monorepo:** close SSR, charts, CLI, and devtools parity waves ([ce36c38](https://github.com/vibeunion/svadmin/commit/ce36c38cfc44c6a5f01247212b9898046a68622a))
+* **monorepo:** complete wave R8 overlay, layout, export and devtools parity ([fe8c7e7](https://github.com/vibeunion/svadmin/commit/fe8c7e78585dd1edda4816f0bc8415e8c65d0b06))
+
+
+### 🐛 Bug Fixes
+
+* **monorepo:** restore brand and release peer contracts ([7a376b5](https://github.com/vibeunion/svadmin/commit/7a376b51b384502e53a80c892f01655ab4bd7c0d))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped from >=0.86.0 <0.87.0 to >=0.87.0
+
 ## [0.6.24](https://github.com/vibeunion/svadmin/compare/devtools-v0.6.23...devtools-v0.6.24) (2026-12-09)
 
 

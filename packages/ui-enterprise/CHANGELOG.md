@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.3.0](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.2.0...ui-enterprise-v0.3.0) (2026-12-09)
+
+
+### 🚀 Features
+
+* **monorepo:** close SSR, charts, CLI, and devtools parity waves ([ce36c38](https://github.com/vibeunion/svadmin/commit/ce36c38cfc44c6a5f01247212b9898046a68622a))
+* **monorepo:** complete wave R8 overlay, layout, export and devtools parity ([fe8c7e7](https://github.com/vibeunion/svadmin/commit/fe8c7e78585dd1edda4816f0bc8415e8c65d0b06))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/charts bumped to 0.5.0
+    * @svadmin/core bumped to 0.87.0
+    * @svadmin/ui bumped to 0.144.0
+  * peerDependencies
+    * @svadmin/charts bumped from >=0.3.0 <0.4.0 to >=0.5.0
+    * @svadmin/core bumped from >=0.84.0 <0.87.0 to >=0.87.0
+    * @svadmin/ui bumped from >=0.140.0 <0.144.0 to >=0.144.0
+
 ## [0.2.0](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.1.2...ui-enterprise-v0.2.0) (2026-12-09)
 
 

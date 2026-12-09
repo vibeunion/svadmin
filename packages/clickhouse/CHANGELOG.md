@@ -1,5 +1,14 @@
 # @svadmin/clickhouse
 
+## [0.2.18](https://github.com/vibeunion/svadmin/compare/clickhouse-v0.2.17...clickhouse-v0.2.18) (2026-12-09)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.87.0
+
 ## [0.2.17](https://github.com/vibeunion/svadmin/compare/clickhouse-v0.2.16...clickhouse-v0.2.17) (2026-12-09)
 
 
