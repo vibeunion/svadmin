@@ -12,9 +12,9 @@
     headerSnippet,
   }: {
     tenants: Tenant[];
-    currentTenantId?: string;
+    currentTenantId?: string | undefined;
     collapsed?: boolean;
-    onSwitch?: (tenantId: string) => void;
+    onSwitch?: ((tenantId: string) => void) | undefined;
     headerSnippet?: Snippet;
   } = $props();
 

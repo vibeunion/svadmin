@@ -230,7 +230,7 @@ describe('Transfer field feedback', () => {
     });
     // 新版全选复选框统一命名为本地化 "Select all"，用面板顺序区分左右
     const checkboxes = view.getAllByRole('checkbox', { name: 'Select all' });
-    const checkbox = direction === 'left' ? checkboxes[0] : checkboxes[checkboxes.length - 1];
+    const checkbox = (direction === 'left' ? checkboxes[0] : checkboxes[checkboxes.length - 1])!;
     expect(checkbox.getAttribute('aria-checked')).toBe('false');
     expect(checkbox.hasAttribute('disabled')).toBe(true);
   });

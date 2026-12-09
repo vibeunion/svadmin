@@ -198,7 +198,7 @@ describe('Wave R8-4A: ProLayout mix mode, KeepAlive, ProTable, VirtualTable, Pro
       {
         name: 'dash',
         label: 'Dashboards',
-        meta: { group: 'Analytics' } as MenuItem['meta'],
+        meta: { group: 'Analytics' } as NonNullable<MenuItem['meta']>,
         children: [
           { name: 'realtime', label: 'Realtime', href: '/dash/realtime' },
         ],
@@ -206,7 +206,7 @@ describe('Wave R8-4A: ProLayout mix mode, KeepAlive, ProTable, VirtualTable, Pro
       {
         name: 'ops',
         label: 'Operations',
-        meta: { group: 'Platform' } as MenuItem['meta'],
+        meta: { group: 'Platform' } as NonNullable<MenuItem['meta']>,
         children: [
           { name: 'jobs', label: 'Jobs', href: '/ops/jobs' },
         ],
