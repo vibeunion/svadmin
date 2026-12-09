@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.16.1](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.16.0...ai-elements-v0.16.1) (2026-12-09)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.87.0
+
 ## [0.16.0](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.15.11...ai-elements-v0.16.0) (2026-12-09)
 
 

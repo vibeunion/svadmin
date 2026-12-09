@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.6.25](https://github.com/vibeunion/svadmin/compare/mcp-v0.6.24...mcp-v0.6.25) (2026-12-09)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.87.0
+    * @svadmin/devtools bumped to 0.7.0
+
 ## [0.6.24](https://github.com/vibeunion/svadmin/compare/mcp-v0.6.23...mcp-v0.6.24) (2026-12-09)
 
 

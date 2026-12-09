@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.14.0](https://github.com/vibeunion/svadmin/compare/sveltekit-v0.13.44...sveltekit-v0.14.0) (2026-12-09)
+
+
+### 🚀 Features
+
+* **monorepo:** close SSR, charts, CLI, and devtools parity waves ([ce36c38](https://github.com/vibeunion/svadmin/commit/ce36c38cfc44c6a5f01247212b9898046a68622a))
+* **monorepo:** complete wave R8 overlay, layout, export and devtools parity ([fe8c7e7](https://github.com/vibeunion/svadmin/commit/fe8c7e78585dd1edda4816f0bc8415e8c65d0b06))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped from >=0.32.2 <0.87.0 to >=0.32.2 <0.88.0
+
 ## [0.13.44](https://github.com/vibeunion/svadmin/compare/sveltekit-v0.13.43...sveltekit-v0.13.44) (2026-12-09)
 
 

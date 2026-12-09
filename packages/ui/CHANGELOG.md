@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.144.0](https://github.com/vibeunion/svadmin/compare/ui-v0.143.0...ui-v0.144.0) (2026-12-09)
+
+
+### 🚀 Features
+
+* **monorepo:** close SSR, charts, CLI, and devtools parity waves ([ce36c38](https://github.com/vibeunion/svadmin/commit/ce36c38cfc44c6a5f01247212b9898046a68622a))
+* **monorepo:** complete wave R8 overlay, layout, export and devtools parity ([fe8c7e7](https://github.com/vibeunion/svadmin/commit/fe8c7e78585dd1edda4816f0bc8415e8c65d0b06))
+
+
+### 🐛 Bug Fixes
+
+* **design:** align radius aliases with reference contract ([f0aee82](https://github.com/vibeunion/svadmin/commit/f0aee82b375c780d4ba5c901222a47f3be2afd2d))
+* **monorepo:** restore brand and release peer contracts ([7a376b5](https://github.com/vibeunion/svadmin/commit/7a376b51b384502e53a80c892f01655ab4bd7c0d))
+* **ui:** keep tenant switcher callback optional without doc drift ([f89e6ad](https://github.com/vibeunion/svadmin/commit/f89e6adb5a5ea6de12e8557653511b4d24d55b19))
+* **ui:** reconcile browser and content migration contracts ([e4835c9](https://github.com/vibeunion/svadmin/commit/e4835c9351d5a5a5b7c0010f5b85ab6c6aa22e16))
+* **ui:** restore SSR portal and layout evidence contracts ([1f5b226](https://github.com/vibeunion/svadmin/commit/1f5b226648b082f6cca19824cba90a7d8a2924c2))
+* **ui:** satisfy strict optional property contracts ([e80f4a8](https://github.com/vibeunion/svadmin/commit/e80f4a8e1abfd7b41e5f012ad5b6f4e65ee6d8d4))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/devtools bumped to 0.7.0
+  * devDependencies
+    * @svadmin/ai-elements bumped to 0.16.1
+    * @svadmin/charts bumped to 0.5.0
+  * peerDependencies
+    * @svadmin/core bumped to 0.87.0
+
 ## [0.143.0](https://github.com/vibeunion/svadmin/compare/ui-v0.142.1...ui-v0.143.0) (2026-12-09)
 
 
