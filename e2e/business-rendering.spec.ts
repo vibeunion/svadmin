@@ -15,7 +15,7 @@ async function login(page: Page) {
 }
 
 async function openRecords(page: Page) {
-  const toggle = page.locator('[data-domain-record-toggle], [data-operations-record-toggle], [data-user-record-toggle]').first();
+  const toggle = page.locator('[data-domain-record-toggle]:visible, [data-operations-record-toggle]:visible, [data-user-record-toggle]:visible').first();
   await expect(toggle).toBeVisible();
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');

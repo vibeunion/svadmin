@@ -238,9 +238,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     ] as const) {
       await page.goto(`/#${route}`);
       await expect(main.getByRole('heading', { level: 1 })).toHaveCount(1);
-      const labels = main.locator('label[for]');
+      const labels = main.locator('label[for]:visible');
       await expect(labels).toHaveCount(expectedLabels);
-      const warning = main.locator('[data-svadmin-feedback-notice][data-tone="warning"]').first();
+      const warning = main.locator('[data-svadmin-feedback-notice][data-tone="warning"]:visible').first();
       await expect(warning).toBeVisible();
       expect(await warning.evaluate((element) => {
         const probe = document.createElement('span');
@@ -284,7 +284,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
             && document.querySelectorAll(`[id="${CSS.escape(element.htmlFor)}"]`).length === 1;
         })).toBe(true);
       }
-      const controls = main.locator('input:not([type="hidden"]), select, button[role="switch"], button[role="checkbox"]');
+      const controls = main.locator('input:not([type="hidden"]):visible, select:visible, button[role="switch"]:visible, button[role="checkbox"]:visible');
       for (const control of await controls.all()) {
         await expect(control).toHaveAccessibleName(/\S/);
         await expect(control).toBeDisabled();

@@ -15,7 +15,7 @@ test.describe('Issue regression coverage', () => {
 
   test('create form exposes named controls and focuses the first validation error', async ({ page }) => {
     await page.goto('/#/products/create');
-    const form = page.locator('main form');
+    const form = page.locator('main form:visible');
     const nameInput = form.locator('[name="name"]');
 
     await expect(nameInput).toBeVisible({ timeout: 10000 });
@@ -100,7 +100,7 @@ test.describe('Issue regression coverage', () => {
     await expect(page.getByRole('heading', { name: /Products.*Detail|商品.*详情/i })).toBeVisible();
 
     await page.goto('/#/products/1/edit');
-    await expect(page.locator('main form')).toBeVisible();
+    await expect(page.locator('main form:visible')).toBeVisible();
   });
 
   test('marks the current session and revokes another session', async ({ page }) => {

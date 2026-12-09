@@ -9,7 +9,7 @@ async function login(page: import('@playwright/test').Page) {
 }
 
 async function openRecords(page: import('@playwright/test').Page) {
-  const toggle = page.locator('[data-domain-record-toggle], [data-operations-record-toggle], [data-user-record-toggle]').first();
+  const toggle = page.locator('[data-domain-record-toggle]:visible, [data-operations-record-toggle]:visible, [data-user-record-toggle]:visible').first();
   await toggle.waitFor({ state: 'visible', timeout: 15000 });
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') {
     await toggle.click();
@@ -25,9 +25,9 @@ test.describe('Edit form persistence', () => {
   test('persists the latest value after rapid edits', async ({ page }) => {
     await page.goto('/#/products');
     await openRecords(page);
-    await expect(page.locator('table tbody tr').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('table:visible tbody tr:visible').first()).toBeVisible({ timeout: 10000 });
 
-    const editButton = page.locator('table tbody tr').first().locator('[data-slot="row-actions"]').getByRole('button', { name: /^(edit|编辑)$/i });
+    const editButton = page.locator('table:visible tbody tr:visible').first().locator('[data-slot="row-actions"]').getByRole('button', { name: /^(edit|编辑)$/i });
     await expect(editButton).toBeVisible({ timeout: 5000 });
     await editButton.click();
     await expect(page).toHaveURL(/#\/products\/edit\//, { timeout: 5000 });
@@ -40,6 +40,6 @@ test.describe('Edit form persistence', () => {
     await page.getByRole('button', { name: /save/i }).click();
     await expect(page).toHaveURL(/#\/products(?:\?|$)/, { timeout: 10000 });
     await openRecords(page);
-    await expect(page.locator('table').getByText('Race Condition Payload 2', { exact: true })).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('table:visible').getByText('Race Condition Payload 2', { exact: true })).toBeVisible({ timeout: 10000 });
   });
 });

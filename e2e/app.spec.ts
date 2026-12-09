@@ -15,7 +15,7 @@ async function login(page: import('@playwright/test').Page) {
 }
 
 async function openRecords(page: import('@playwright/test').Page) {
-  const toggle = page.locator('[data-domain-record-toggle], [data-operations-record-toggle], [data-user-record-toggle]').first();
+  const toggle = page.locator('[data-domain-record-toggle]:visible, [data-operations-record-toggle]:visible, [data-user-record-toggle]:visible').first();
   await toggle.waitFor({ state: 'visible', timeout: 15000 });
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') {
     await toggle.click();
@@ -60,7 +60,7 @@ test.describe('CRUD Operations', () => {
 
     await page.goto('/#/products');
     await openRecords(page);
-    const table = page.locator('table').first();
+    const table = page.locator('table:visible').first();
     await expect(table).toBeVisible({ timeout: 10000 });
 
     const firstRow = table.locator('tbody tr').first();
@@ -99,8 +99,8 @@ test.describe('CRUD Operations', () => {
   test('navigate to edit page', async ({ page }) => {
     await page.goto('/#/products');
     await openRecords(page);
-    await expect(page.locator('table tbody tr').first()).toBeVisible({ timeout: 10000 });
-    const editBtn = page.locator('table tbody tr').first().locator('[data-slot="row-actions"]').getByRole('button', { name: /^(edit|编辑)$/i });
+    await expect(page.locator('table:visible tbody tr:visible').first()).toBeVisible({ timeout: 10000 });
+    const editBtn = page.locator('table:visible tbody tr:visible').first().locator('[data-slot="row-actions"]').getByRole('button', { name: /^(edit|编辑)$/i });
     await expect(editBtn).toBeVisible({ timeout: 5000 });
     await editBtn.click();
     await expect(page).toHaveURL(/edit/, { timeout: 5000 });
@@ -110,9 +110,9 @@ test.describe('CRUD Operations', () => {
     for (let iteration = 0; iteration < 5; iteration += 1) {
       await page.goto('/#/products');
       await openRecords(page);
-      await expect(page.locator('table tbody tr').first()).toBeVisible({ timeout: 10000 });
+      await expect(page.locator('table:visible tbody tr:visible').first()).toBeVisible({ timeout: 10000 });
 
-      const editBtn = page.locator('table tbody tr').first().locator('[data-slot="row-actions"]').getByRole('button', { name: /^(edit|编辑)$/i });
+      const editBtn = page.locator('table:visible tbody tr:visible').first().locator('[data-slot="row-actions"]').getByRole('button', { name: /^(edit|编辑)$/i });
       await editBtn.scrollIntoViewIfNeeded();
       await editBtn.hover();
       await expect(page.getByRole('tooltip')).toBeVisible();

@@ -53,7 +53,7 @@ test('page template gallery renders every composition at desktop and mobile widt
     await expect(page).toHaveURL(new RegExp(`#/templates/${path}`));
     await expect(page.getByRole('heading', { name: template.heading, exact: true }).first()).toBeVisible();
     const depthText = pageDepthChecks[template.nav];
-    if (depthText) await expect(page.getByText(depthText, { exact: true }).first()).toBeVisible();
+    if (depthText) await expect(page.getByText(depthText, { exact: true }).filter({ visible: true }).first()).toBeVisible();
   }
 
   for (const template of templates) {
@@ -80,12 +80,12 @@ test('standalone template routes expose real business content', async ({ page })
 
   await page.goto('/#/templates/search-table');
   await expect(page.getByRole('heading', { name: 'Search & Operational Ledger', exact: true })).toBeVisible({ timeout: LAZY_ROUTE_TIMEOUT });
-  await expect(page.getByText('Northwind Q4 Cloud Renewal')).toBeVisible();
+  await expect(page.getByText('Northwind Q4 Cloud Renewal').filter({ visible: true })).toBeVisible();
   await expect(page.getByRole('table', { name: 'Records' })).toBeVisible();
 
   await page.goto('/#/templates/profile');
   await expect(page.getByRole('heading', { name: 'Public Operator Profile', exact: true })).toBeVisible({ timeout: LAZY_ROUTE_TIMEOUT });
-  await expect(page.getByText('Avery Chen').first()).toBeVisible();
+  await expect(page.getByText('Identity Federation v3').filter({ visible: true })).toBeVisible();
   await expect(page.getByRole('link', { name: /All page templates/ })).toBeVisible();
 });
 
@@ -98,13 +98,13 @@ test('dock workspace renders panels and restores a saved layout', async ({ page 
 
   await page.goto('/#/workspace/dock');
   await expect(page.getByRole('heading', { name: 'Operations workspace', exact: true })).toBeVisible({ timeout: LAZY_ROUTE_TIMEOUT });
-  await expect(page.getByText('Availability')).toBeVisible();
+  await expect(page.getByText('Availability').filter({ visible: true })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Resources' })).toBeVisible();
   await page.getByRole('tab', { name: 'Resources' }).click();
-  await expect(page.getByText('Platform')).toBeVisible();
+  await expect(page.getByText('Platform').filter({ visible: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Operations workspace', exact: true })).toBeVisible({ timeout: LAZY_ROUTE_TIMEOUT });
-  await expect(page.getByText('Availability')).toBeVisible();
+  await expect(page.getByText('Availability').filter({ visible: true })).toBeVisible();
 });
 
 test('user settings tabs expose security and verification sections', async ({ page }) => {
@@ -116,9 +116,10 @@ test('user settings tabs expose security and verification sections', async ({ pa
 
   await page.goto('/#/templates/user-settings');
   await expect(page.getByRole('heading', { name: 'Account & Security Settings', exact: true })).toBeVisible({ timeout: LAZY_ROUTE_TIMEOUT });
-  await expect(page.getByRole('radio', { name: 'Basic info' })).toHaveAttribute('aria-checked', 'true');
-  await page.getByRole('radio', { name: 'Security' }).click();
+  await expect(page.getByRole('tab', { name: 'Basic info' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Security' }).click();
   await expect(page.getByRole('heading', { name: 'Two-Factor Authentication (2FA)' })).toBeVisible();
-  await page.getByRole('radio', { name: 'Verification' }).click();
-  await expect(page.getByText('Two-Factor Enrollment', { exact: true })).toBeVisible();
+  await expect(page.getByText('Two-Factor Enrollment', { exact: true }).filter({ visible: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Verification' }).click();
+  await expect(page.getByRole('heading', { name: 'Enterprise & Real-Name Certification' })).toBeVisible();
 });
