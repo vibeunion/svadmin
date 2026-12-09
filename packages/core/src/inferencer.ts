@@ -729,8 +729,13 @@ export function generateResourceBundle(resource: ResourceDefinition): InferResul
   };
 }
 
-export { inferFromOpenAPI } from './inferencer-openapi';
-export type { InferFromOpenAPIOptions } from './inferencer-openapi';
+export { inferFromOpenAPI, extractOpenApiOperations, extractOpenApiSecuritySchemes } from './inferencer-openapi';
+export type {
+  InferFromOpenAPIOptions,
+  OpenApiOperationInfo,
+  OpenApiPaginationEnvelope,
+  OpenApiParameterInfo,
+} from './inferencer-openapi';
 export { inferFromGraphQL, GRAPHQL_INTROSPECTION_QUERY } from './inferencer-graphql';
 export type { InferFromGraphQLOptions, GraphQLIntrospectionSchema, GraphQLTypeDescriptor } from './inferencer-graphql';
 

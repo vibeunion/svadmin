@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { useList } from '@svadmin/core';
   import { BarChart, DualAxesChart, RadarChart } from '@svadmin/charts';
   import {
     Badge,
     Button,
     ChartContainer,
+    Checkbox,
+    DetailDrawer,
     Grid,
     MultiDimensionAnalysisTemplate,
     ProCard,
@@ -11,10 +14,20 @@
     SegmentedControl,
     Statistic,
   } from '@svadmin/ui';
+  import { demoContracts } from '../../../resource-contracts';
+  import { demoRenderers } from '../../../resource-rendering';
 
   let { onNavigate }: { onNavigate?: (routeId: string) => void } = $props();
 
+  const dealsQuery = useList({ resource: demoContracts.crm_deals, pagination: { mode: 'off' } });
+  const deals = $derived(demoRenderers.crm_deals.records(dealsQuery.data?.data ?? []));
+
   let dimension = $state<'region' | 'product' | 'channel'>('region');
+  let stackedBars = $state(true);
+  let comparePreviousQuarter = $state(true);
+  let inspectedSegment = $state<{ label: string; score: number } | null>(null);
+  let brushRange = $state<[number, number] | null>(null);
+
   const dimensionOptions = [
     { value: 'region' as const, label: 'Region' },
     { value: 'product' as const, label: 'Product' },
@@ -73,6 +86,37 @@
   } as const;
 
   const activeData = $derived(dimensionDataset[dimension]);
+  const barCategories = $derived(activeData.bars[0].data.map((d) => d.label));
+  const barTableData = $derived(
+    barCategories.map((label, idx) => {
+      const row: Record<string, unknown> = { category: label };
+      for (const s of activeData.bars) {
+        row[s.name] = s.data[idx]?.value ?? 0;
+      }
+      return row;
+    }),
+  );
+  const barTableColumns = $derived([
+    { key: 'category', label: 'Segment' },
+    ...activeData.bars.map((s) => ({ key: s.name, label: s.name })),
+  ]);
+  const barSliceBounds = $derived.by(() => {
+    const len = barCategories.length;
+    if (!brushRange || len === 0) return { lo: 0, hi: Math.max(0, len - 1) };
+    const lo = Math.max(0, Math.min(brushRange[0], brushRange[1]));
+    const hi = Math.min(len - 1, Math.max(brushRange[0], brushRange[1]));
+    return { lo, hi };
+  });
+  const visibleBarCategories = $derived(
+    barCategories.slice(barSliceBounds.lo, barSliceBounds.hi + 1),
+  );
+  const visibleBarSeries = $derived(
+    activeData.bars.map((s) => ({
+      name: s.name,
+      data: s.data.slice(barSliceBounds.lo, barSliceBounds.hi + 1).map((d) => d.value),
+    })),
+  );
+
   const radarIndicators = [
     { name: 'Growth', max: 100 },
     { name: 'Retention', max: 100 },
@@ -80,15 +124,20 @@
     { name: 'Speed', max: 100 },
     { name: 'Adoption', max: 100 },
   ];
-  const radarSeries = [
-    { name: 'Current Quarter', values: [86, 91, 84, 78, 88] },
-    { name: 'Previous Quarter', values: [74, 82, 76, 71, 79] },
-  ];
+  const radarProfiles: Record<'region' | 'product' | 'channel', { current: number[]; prior: number[] }> = {
+    region: { current: [86, 91, 84, 78, 88], prior: [74, 82, 76, 71, 79] },
+    product: { current: [92, 87, 89, 85, 90], prior: [79, 80, 77, 74, 81] },
+    channel: { current: [81, 89, 85, 88, 84], prior: [71, 78, 75, 76, 73] },
+  };
+  const radarSeries = $derived([
+    { name: 'Current Quarter', values: radarProfiles[dimension].current },
+    ...(comparePreviousQuarter ? [{ name: 'Previous Quarter', values: radarProfiles[dimension].prior }] : []),
+  ]);
 </script>
 
 <MultiDimensionAnalysisTemplate
   title="Multi-Dimension Analysis"
-  description="Slice stacked volume, dual-axis conversion, and capability radar across dimensions."
+  description="Slice stacked/grouped composition, dual-axis satisfaction, and drill-down CRM deal segments."
 >
   {#snippet actions()}
     <Button variant="outline" size="sm" onclick={() => onNavigate?.('analysis')}>Standard analysis</Button>
@@ -96,34 +145,55 @@
   {/snippet}
 
   {#snippet dimensions()}
-    <div class="flex flex-wrap items-center gap-3">
-      <span class="text-xs font-medium text-muted-foreground">Active Dimension</span>
-      <SegmentedControl options={dimensionOptions} bind:value={dimension} ariaLabel="Analysis dimension" />
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="text-xs font-medium text-muted-foreground">Active Dimension</span>
+        <SegmentedControl options={dimensionOptions} bind:value={dimension} ariaLabel="Analysis dimension" />
+      </div>
+      <div class="flex flex-wrap items-center gap-4 text-xs">
+        <Checkbox bind:checked={stackedBars}>Stacked bars</Checkbox>
+        <Checkbox bind:checked={comparePreviousQuarter}>Compare prior quarter</Checkbox>
+      </div>
     </div>
   {/snippet}
 
   {#snippet metrics()}
     <Grid columns={3} gap="sm">
       <Statistic title="Dimension Segments" value={activeData.breakdown.length} />
+      <Statistic title="CRM Deals Tracked" value={deals.length} trend="up" trendLabel="Live pipeline" />
       <Statistic title="Composite Score" value={88} suffix="/ 100" trend="up" trendLabel="+6 pts" />
-      <Statistic title="Anomaly Flags" value={0} />
     </Grid>
   {/snippet}
 
   {#snippet chart()}
     <div class="grid gap-4 lg:grid-cols-2">
-      <ChartContainer title="Stacked Composition ({dimension})" data={[...activeData.dual]} showExportPng>
+      <ChartContainer
+        title="{stackedBars ? 'Stacked' : 'Grouped'} Composition ({dimension})"
+        data={barTableData}
+        columns={barTableColumns}
+        exportFilename={`composition-${dimension}`}
+        bind:brushRange
+        showExportPng
+      >
         <BarChart
-          categories={activeData.bars[0].data.map((d) => d.label)}
-          series={activeData.bars.map((s) => ({ name: s.name, data: s.data.map((d) => d.value) }))}
+          categories={visibleBarCategories}
+          series={visibleBarSeries}
           height={220}
-          stacked
+          stacked={stackedBars}
           showLegend
           showTooltip
         />
       </ChartContainer>
       <ProCard title="Volume vs Satisfaction" headerBordered>
-        <DualAxesChart data={[...activeData.dual]} barLabel="Accounts" lineLabel="CSAT" height={220} />
+        <DualAxesChart
+          data={[...activeData.dual]}
+          barLabel="Accounts"
+          lineLabel="CSAT"
+          leftAxisTitle="Accounts"
+          rightAxisTitle="CSAT"
+          rightFormat={(v) => v.toFixed(1)}
+          height={220}
+        />
       </ProCard>
     </div>
   {/snippet}
@@ -137,9 +207,12 @@
         <div class="space-y-3">
           {#each activeData.breakdown as item (item.label)}
             <div class="space-y-1">
-              <div class="flex justify-between text-xs">
+              <div class="flex items-center justify-between text-xs">
                 <span class="font-medium text-foreground">{item.label}</span>
-                <span class="tabular-nums text-muted-foreground">{item.score}%</span>
+                <div class="flex items-center gap-2">
+                  <span class="tabular-nums text-muted-foreground">{item.score}%</span>
+                  <Button variant="ghost" size="sm" class="h-5 px-1.5 text-xs" onclick={() => { inspectedSegment = item; }}>Drill down</Button>
+                </div>
               </div>
               <Progress value={item.score} max={100} />
             </div>
@@ -164,3 +237,26 @@
     </ProCard>
   {/snippet}
 </MultiDimensionAnalysisTemplate>
+
+<DetailDrawer
+  open={inspectedSegment !== null}
+  title={inspectedSegment ? `${inspectedSegment.label} Drill-down` : 'Segment Drill-down'}
+  description={`Dimension: ${dimension}`}
+  statusLabel={inspectedSegment ? `${inspectedSegment.score}%` : ''}
+  statusTone="success"
+  onClose={() => { inspectedSegment = null; }}
+>
+  <ProCard title="Active CRM Deals" headerBordered>
+    <div class="divide-y divide-border/60 text-xs">
+      {#each deals.slice(0, 5) as deal (deal.id)}
+        <div class="flex items-center justify-between py-2">
+          <div>
+            <p class="font-medium text-foreground">{deal.dealName}</p>
+            <p class="text-muted-foreground">{deal.stage}</p>
+          </div>
+          <Badge variant="outline">${deal.amount.toLocaleString()}</Badge>
+        </div>
+      {/each}
+    </div>
+  </ProCard>
+</DetailDrawer>

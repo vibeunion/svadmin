@@ -70,7 +70,7 @@
       data-placement={resolvedPlacement}
       class={cn(
         'absolute top-2 z-10 flex h-[22px] items-center px-2 text-[11px] font-semibold tracking-wide shadow-xs select-none',
-        resolvedPlacement === 'end' ? '-right-2 rounded-l-[3px]' : '-left-2 rounded-r-[3px]',
+        resolvedPlacement === 'end' ? '-end-2 rounded-s-[3px]' : '-start-2 rounded-e-[3px]',
         isPresetColor ? presetBgClasses[color] : 'text-primary-foreground',
         ribbonClass,
       )}
@@ -88,8 +88,8 @@
         class={cn(
           'absolute top-full border-[4px] border-transparent',
           resolvedPlacement === 'end'
-            ? 'right-0 border-t-[4px] border-l-[4px] border-l-transparent'
-            : 'left-0 border-t-[4px] border-r-[4px] border-r-transparent',
+            ? 'end-0 border-t-[4px] border-s-[4px] border-s-transparent'
+            : 'start-0 border-t-[4px] border-e-[4px] border-e-transparent',
           isPresetColor ? presetCornerClasses[color] : '',
         )}
         style={!isPresetColor

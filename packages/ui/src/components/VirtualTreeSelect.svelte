@@ -286,10 +286,10 @@
     class={cn(
       'flex min-h-9 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-1.5 text-xs shadow-xs transition-colors',
       'focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring',
-      'hover:border-accent disabled:cursor-not-allowed disabled:opacity-50 text-left'
+      'hover:border-accent disabled:cursor-not-allowed disabled:opacity-50 text-start'
     )}
   >
-    <div class="flex flex-wrap items-center gap-1 overflow-hidden pr-2 flex-1">
+    <div class="flex flex-wrap items-center gap-1 overflow-hidden pe-2 flex-1">
       {#if displayLabels.length === 0}
         <span class="text-muted-foreground select-none">{placeholder}</span>
       {:else if !multiple}
@@ -335,17 +335,17 @@
   <!-- Dropdown popover with virtual list -->
   {#if isOpen}
     <div
-      class="absolute left-0 top-full z-50 mt-1 w-full rounded-md border border-border bg-popover text-popover-foreground shadow-lg overflow-hidden animate-in fade-in-0 zoom-in-95"
+      class="absolute start-0 top-full z-50 mt-1 w-full rounded-md border border-border bg-popover text-popover-foreground shadow-lg overflow-hidden animate-in fade-in-0 zoom-in-95"
     >
       {#if searchable}
         <div class="p-2 border-b border-border/60 bg-muted/20">
           <div class="relative flex items-center">
-            <Search class="absolute left-2.5 h-3.5 w-3.5 text-muted-foreground" />
+            <Search class="absolute start-2.5 h-3.5 w-3.5 text-muted-foreground" />
             <input
               type="text"
               bind:value={searchQuery}
               placeholder="Search nodes…"
-              class="w-full rounded-sm border border-input bg-background pl-8 pr-2.5 py-1 text-xs focus:outline-hidden focus:ring-1 focus:ring-ring"
+              class="w-full rounded-sm border border-input bg-background ps-8 pe-2.5 py-1 text-xs focus:outline-hidden focus:ring-1 focus:ring-ring"
             />
           </div>
         </div>
@@ -364,7 +364,7 @@
         {:else}
           <div class="relative w-full" style="height: {totalHeight}px;">
             <div
-              class="absolute left-0 top-0 w-full"
+              class="absolute start-0 top-0 w-full"
               style="transform: translateY({offsetY}px);"
             >
               {#each visibleRows as row (row.node.value)}
@@ -418,7 +418,7 @@
                   <span class="truncate flex-1">{row.node.label}</span>
 
                   {#if !multiple && isSelected}
-                    <Check class="h-3.5 w-3.5 text-primary shrink-0 mr-1" />
+                    <Check class="h-3.5 w-3.5 text-primary shrink-0 me-1" />
                   {/if}
                 </div>
               {/each}

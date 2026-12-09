@@ -123,7 +123,7 @@
     size
       ?? paginationDefaults.size
       ?? stringSize(paginationComponentDefaults['size'])
-      ?? 'default',
+      ?? (config.componentSize === 'mini' ? 'mini' : (config.density === 'compact' || config.componentSize === 'sm' ? 'small' : config.componentSize === 'lg' ? 'large' : 'default')),
   );
 
   const totalPages = $derived(
@@ -134,14 +134,14 @@
   // 条数选择独立于页码和汇总文字，扩大每页条数后仍能切回原来的值。
   const showPageSizeControl = $derived(Boolean((sizeCanChange || onPageSizeChange || onChange) && (resolvedPageSize !== undefined || sizeCanChange)));
   const resolvedPageSizeValue = $derived(resolvedPageSize ?? resolvedPageSizeOptions[0] ?? 10);
-  const effectiveRangeStart = $derived(rangeStart || ((resolvedPage - 1) * resolvedPageSizeValue + (total > 0 ? 1 : 0)));
+  const effectiveRangeStart = $derived(rangeStart || (total > 0 ? (resolvedPage - 1) * resolvedPageSizeValue + 1 : 0));
   const effectiveRangeEnd = $derived(rangeEnd || Math.min(total, resolvedPage * resolvedPageSizeValue));
   const summaryText = $derived.by(() => {
     if (typeof showTotal === 'function') {
       return showTotal(total, [effectiveRangeStart, effectiveRangeEnd]);
     }
     return paginated
-      ? listText(i18n, 'listPagination.range', { start: rangeStart, end: rangeEnd, total })
+      ? listText(i18n, 'listPagination.range', { start: effectiveRangeStart, end: effectiveRangeEnd, total })
       : listText(i18n, 'common.total', { total });
   });
 
@@ -213,7 +213,7 @@
                 type="button"
                 class="svadmin-list-pagination__ellipsis hover:text-primary cursor-pointer"
                 disabled={resolvedDisabled}
-                aria-label={item === 'prev-jump' ? '-5 pages' : '+5 pages'}
+                aria-label={listText(i18n, item === 'prev-jump' ? 'listPagination.jumpPrev5' : 'listPagination.jumpNext5')}
                 onclick={() => { if (!resolvedDisabled) emitPageChange(jumpTarget); }}
               >{item === 'prev-jump' ? '«' : '»'}</button>
             {:else}

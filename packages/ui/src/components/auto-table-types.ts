@@ -28,10 +28,78 @@ import type {
   AutoTableToolbarTab,
 } from './auto-table-enhancements.js';
 
+export interface AutoTableColumnField extends FieldDefinition {
+  valueType?: FieldDefinition['type'] | undefined;
+  editable?: boolean | ((text: unknown, record: Record<string, unknown>, index: number) => boolean) | undefined;
+  fieldProps?: Record<string, unknown> | ((form: unknown, config: { rowKey?: string | number | undefined; rowIndex?: number | undefined; entity?: Record<string, unknown> | undefined }) => Record<string, unknown>) | undefined;
+  formItemProps?: Record<string, unknown> | ((form: unknown, config: { rowKey?: string | number | undefined; rowIndex?: number | undefined; entity?: Record<string, unknown> | undefined }) => Record<string, unknown>) | undefined;
+  renderFormItem?: Snippet<[{ field: AutoTableColumnField; record: Record<string, unknown>; value: unknown; onchange: (next: unknown) => void }]> | undefined;
+  order?: number | undefined;
+  hideInDescriptions?: boolean | undefined;
+  initialValue?: unknown | undefined;
+}
+
+export interface AutoTableFormRef {
+  submit: () => void;
+  reset: () => void;
+  getFieldsValue: () => Record<string, string>;
+  setFieldsValue: (values: Record<string, string>) => void;
+  setFieldValue: (field: string, value: string) => void;
+}
+
+export interface AutoTableSearchConfig {
+  span?: number | undefined;
+  defaultCollapsed?: boolean | undefined;
+  defaultColsNumber?: number | undefined;
+  labelWidth?: number | string | undefined;
+  layout?: 'vertical' | 'horizontal' | undefined;
+  filterType?: 'query' | 'light' | undefined;
+  transform?: ((values: Record<string, unknown>) => Record<string, unknown>) | undefined;
+  beforeSearchSubmit?: ((params: Record<string, unknown>) => Record<string, unknown>) | undefined;
+  optionRender?: false | Snippet | undefined;
+  collapseRender?: Snippet<[{ collapsed: boolean; toggle: () => void }]> | undefined;
+}
+
+export interface AutoTableColumnStateValue {
+  show?: boolean | undefined;
+  fixed?: 'left' | 'right' | undefined;
+  order?: number | undefined;
+}
+
+export interface AutoTableColumnsStateConfig {
+  value?: Record<string, AutoTableColumnStateValue> | undefined;
+  defaultValue?: Record<string, AutoTableColumnStateValue> | undefined;
+  onChange?: ((map: Record<string, AutoTableColumnStateValue>) => void) | undefined;
+  persistenceKey?: string | undefined;
+  persistenceType?: 'localStorage' | 'sessionStorage' | undefined;
+}
+
+export interface AutoTableToolbarConfig {
+  title?: string | Snippet | undefined;
+  subTitle?: string | Snippet | undefined;
+  tooltip?: string | undefined;
+  search?: boolean | { placeholder?: string | undefined; onSearch?: ((value: string) => void) | undefined } | undefined;
+  filter?: Snippet | undefined;
+  tabs?: {
+    activeKey?: string | undefined;
+    items?: readonly AutoTableToolbarTab[] | undefined;
+    onChange?: ((key: string) => void) | undefined;
+  } | undefined;
+  actions?: Snippet | readonly Snippet[] | undefined;
+  menu?: {
+    type?: 'dropdown' | 'tab' | 'inline' | undefined;
+    activeKey?: string | undefined;
+    items?: Array<{ key: string; label: string }> | undefined;
+    onChange?: ((key: string) => void) | undefined;
+  } | undefined;
+  multipleLine?: boolean | undefined;
+  settings?: Array<'refresh' | 'density' | 'columnSetting' | 'fullscreen'> | undefined;
+}
+
 export interface AutoTableProps {
   resourceName?: string;
   /** 独立传入列定义与数据源时使用，不依赖资源注册。 */
-  fieldDefs?: FieldDefinition[] | undefined;
+  fieldDefs?: AutoTableColumnField[] | undefined;
   /** 独立异步请求回调，优先级高于内置 DataProvider `useList`。 */
   request?: AutoTableRequestFn | undefined;
   /** 嵌入仪表盘的多个表格应关闭 URL 同步，避免互相覆盖筛选与分页。 */
@@ -129,13 +197,27 @@ export interface AutoTableProps {
   filterMode?: 'popover' | 'bar' | 'light' | undefined;
   /** 自动轮询间隔（毫秒）。 */
   pollingInterval?: number | undefined;
+  /** 动态或静态轮询间隔（毫秒或按当前数据计算）。 */
+  polling?: number | ((dataSource: readonly Record<string, unknown>[]) => number) | undefined;
   /** 后台标签页是否继续轮询。 */
   pollingInBackground?: boolean | undefined;
   /** 开启表格行拖拽/键盘排序手柄。 */
   draggableRows?: boolean | undefined;
+  /** 指定渲染拖拽排序手柄的列 key。 */
+  dragSortKey?: string | undefined;
   onRowReorder?: ((fromIndex: number, toIndex: number, rows: Record<string, unknown>[]) => void | Promise<void>) | undefined;
   /** 命令式引用回调：暴露 reload / reset / clearSelection / getSelectedIds 等动作。 */
   actionRef?: ((actions: AutoTableActionRef) => void) | undefined;
+  /** 查询表单命令式引用回调。 */
+  formRef?: ((form: AutoTableFormRef) => void) | undefined;
+  /** 窗口获得焦点或标签页恢复可见时自动刷新列表。 */
+  revalidateOnFocus?: boolean | undefined;
+  /** 表格与工具栏之间的额外渲染区域。 */
+  tableExtraRender?: Snippet<[{ data: Record<string, unknown>[]; total: number; selectedIds: Array<string | number> }]> | undefined;
+  /** 幽灵模式（去除外层卡片边框与背景）。 */
+  ghost?: boolean | undefined;
+  /** 查询提交前的数据转换钩子。 */
+  beforeSearchSubmit?: ((params: Record<string, unknown>) => Record<string, unknown>) | undefined;
   /** 视图模式：表格（默认）或卡片网格。 */
   viewMode?: 'table' | 'card' | undefined;
   /** 是否显示表格/卡片视图切换按钮。 */
@@ -160,9 +242,17 @@ export interface AutoTableProps {
   /** 行双击事件（自动忽略内部按钮/输入控件点击）。 */
   onRowDoubleClick?: ((record: Record<string, unknown>, index: number, event: MouseEvent) => void) | undefined;
   bordered?: boolean | undefined;
+  /** Table size preset across compact/default/large row tiers. */
+  size?: 'mini' | 'small' | 'default' | 'large' | 'middle' | undefined;
+  /** Enable alternating striped row surfaces. */
+  stripe?: boolean | undefined;
   params?: Record<string, unknown> | undefined;
   manualRequest?: boolean | undefined;
   debounceTime?: number | undefined;
   tableAlertRender?: Snippet<[{ selectedRowKeys: Array<string | number>; selectedRows: Record<string, unknown>[]; onCleanSelected: () => void }]> | undefined;
+  tableAlertOptionRender?: Snippet<[{ selectedRowKeys: Array<string | number>; onCleanSelected: () => void }]> | undefined;
+  search?: AutoTableSearchConfig | false | undefined;
+  columnsState?: AutoTableColumnsStateConfig | undefined;
+  toolbar?: AutoTableToolbarConfig | undefined;
   editable?: AutoTableEditableConfig | undefined;
 }

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, type Snippet } from 'svelte';
+  import { onDestroy, untrack, type Snippet } from 'svelte';
   import { ImageOff, ZoomIn } from '@lucide/svelte';
   import ImagePreview from './ImagePreview.svelte';
   import { useImagePreviewGroup } from './image-preview-context.js';
@@ -15,6 +15,10 @@
     fit?: 'cover' | 'contain' | 'fill' | 'none';
     rounded?: boolean;
     preview?: boolean;
+    loader?: boolean | Snippet;
+    previewSrc?: string;
+    footerPosition?: 'inner' | 'outer';
+    actions?: Snippet;
     fallback?: string;
     placeholder?: string | Snippet;
     error?: Snippet | undefined;
@@ -33,6 +37,10 @@
     fit = 'cover',
     rounded = false,
     preview = false,
+    loader = false,
+    previewSrc,
+    footerPosition = 'outer',
+    actions,
     fallback = 'Image unavailable',
     placeholder,
     error,
@@ -46,6 +54,15 @@
   let previewOpen = $state(false);
   const previewId = $props.id();
   const groupCtx = useImagePreviewGroup();
+
+  let prevSrc = untrack(() => src);
+  $effect(() => {
+    if (src !== prevSrc) {
+      prevSrc = src;
+      failed = false;
+      loaded = false;
+    }
+  });
 
   $effect(() => {
     if (!preview || !src || failed || !groupCtx) {
@@ -75,41 +92,85 @@
   ].filter(Boolean).join(';'));
 </script>
 
+{#snippet mediaFrame()}
+  {#if src && !failed}
+    {#if !loaded && previewSrc}
+      <img
+        class="svadmin-image__img svadmin-image__preview-placeholder absolute inset-0 blur-xs opacity-80"
+        src={previewSrc}
+        {alt}
+        style={`object-fit:${fit}`}
+        aria-hidden="true"
+      />
+    {/if}
+    {#if !loaded && (placeholder || loader)}
+      <span class="svadmin-image__placeholder absolute inset-0 grid place-items-center bg-muted/60 text-xs text-muted-foreground" data-svadmin-image-placeholder>
+        {#if typeof loader === 'function'}
+          {@render loader()}
+        {:else if typeof placeholder === 'string'}
+          {placeholder}
+        {:else if placeholder}
+          {@render placeholder()}
+        {:else}
+          Loading...
+        {/if}
+      </span>
+    {/if}
+    <img
+      class="svadmin-image__img"
+      {src}
+      {alt}
+      loading="lazy"
+      decoding="async"
+      style={`object-fit:${fit}`}
+      onload={() => { loaded = true; }}
+      onerror={() => { failed = true; }}
+    />
+    {#if preview}
+      <span class="svadmin-image__overlay" aria-hidden="true" data-slot="image-overlay">
+        <ZoomIn size={16} />
+      </span>
+    {/if}
+  {:else}
+    {#if error}
+      {@render error()}
+    {:else}
+      <span class="svadmin-image__fallback" role="img" aria-label={fallback}>
+        <ImageOff size={20} aria-hidden="true" />
+        {#if fallback}<span>{fallback}</span>{/if}
+      </span>
+    {/if}
+  {/if}
+{/snippet}
+
 {#snippet content()}
   <span class="svadmin-image__frame">
-    {#if src && !failed}
-      {#if !loaded && placeholder}
-        <span class="svadmin-image__placeholder absolute inset-0 grid place-items-center bg-muted/60 text-xs text-muted-foreground" data-svadmin-image-placeholder>
-          {#if typeof placeholder === 'string'}{placeholder}{:else}{@render placeholder()}{/if}
-        </span>
-      {/if}
-      <img
-        class="svadmin-image__img"
-        {src}
-        {alt}
-        loading="lazy"
-        decoding="async"
-        style={`object-fit:${fit}`}
-        onload={() => { loaded = true; }}
-        onerror={() => { failed = true; }}
-      />
-      {#if preview}
-        <span class="svadmin-image__overlay" aria-hidden="true" data-slot="image-overlay">
-          <ZoomIn size={16} />
-        </span>
-      {/if}
+    {#if preview || onclick}
+      <button
+        type="button"
+        class="svadmin-image__button"
+        aria-label={alt ? `Preview ${alt}` : 'Preview image'}
+        onclick={handleTriggerClick}
+      >
+        {@render mediaFrame()}
+      </button>
     {:else}
-      {#if error}
-        {@render error()}
-      {:else}
-        <span class="svadmin-image__fallback" role="img" aria-label={fallback}>
-          <ImageOff size={20} aria-hidden="true" />
-          {#if fallback}<span>{fallback}</span>{/if}
-        </span>
-      {/if}
+      {@render mediaFrame()}
+    {/if}
+    {#if src && !failed && actions}
+      <div class="svadmin-image__actions absolute end-2 top-2 z-10 flex items-center gap-1 rounded bg-background/85 px-1.5 py-1 text-xs shadow-xs" data-slot="image-actions">
+        {@render actions()}
+      </div>
+    {/if}
+    {#if src && !failed && footerPosition === 'inner' && (title || description || children)}
+      <div class="svadmin-image__caption svadmin-image__caption--inner absolute inset-x-0 bottom-0 bg-background/80 px-2.5 py-1.5 backdrop-blur-xs">
+        {#if title}<strong class="svadmin-image__title">{title}</strong>{/if}
+        {#if description}<p class="svadmin-image__description">{description}</p>{/if}
+        {#if children}{@render children()}{/if}
+      </div>
     {/if}
   </span>
-  {#if title || description || children}
+  {#if footerPosition !== 'inner' && (title || description || children)}
     <div class="svadmin-image__caption">
       {#if title}<strong class="svadmin-image__title">{title}</strong>{/if}
       {#if description}<p class="svadmin-image__description">{description}</p>{/if}
@@ -118,24 +179,11 @@
   {/if}
 {/snippet}
 
-{#if preview || onclick}
-  <button
-    type="button"
-    class="svadmin-image__button"
-    aria-label={alt ? `Preview ${alt}` : 'Preview image'}
-    onclick={handleTriggerClick}
-  >
-    <figure class={cn('svadmin-image', className)} class:is-rounded={rounded} class:is-preview={preview} style={sizeStyle || undefined}>
-      {@render content()}
-    </figure>
-  </button>
-  {#if preview && previewOpen && !groupCtx && src && !failed}
-    <ImagePreview hideTrigger bind:open={previewOpen} {src} {alt} />
-  {/if}
-{:else}
-  <figure class={cn('svadmin-image', className)} class:is-rounded={rounded} style={sizeStyle || undefined}>
-    {@render content()}
-  </figure>
+<figure class={cn('svadmin-image', className)} class:is-rounded={rounded} class:is-preview={preview} style={sizeStyle || undefined}>
+  {@render content()}
+</figure>
+{#if (preview || onclick) && preview && previewOpen && !groupCtx && src && !failed}
+  <ImagePreview hideTrigger bind:open={previewOpen} {src} {alt} />
 {/if}
 
 <style>
@@ -146,7 +194,7 @@
     margin: 0;
     color: var(--foreground);
   }
-  .svadmin-image__button { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; text-align: inherit; }
+  .svadmin-image__button { position: relative; display: block; width: 100%; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; text-align: inherit; }
   .svadmin-image__button:focus-visible {
     outline: var(--svadmin-focus-width) solid var(--ring);
     outline-offset: var(--svadmin-focus-offset);

@@ -68,7 +68,7 @@
   <!-- Left: Title / Description / Actions slot -->
   <div class="flex flex-wrap items-center gap-2.5 min-w-0">
     {#if title || description}
-      <div class="min-w-0 pr-2">
+      <div class="min-w-0 pe-2">
         {#if title}<h3 class="text-sm font-semibold text-foreground truncate leading-tight" title={title}>{title}</h3>{/if}
         {#if description}<p class="text-xs text-muted-foreground truncate mt-0.5" title={description}>{description}</p>{/if}
       </div>

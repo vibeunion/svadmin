@@ -112,8 +112,15 @@ describe('template gallery interactions', () => {
     await openTemplate('Card list');
     expect(screen.queryByText('Playbook Module #5')).toBeNull();
     await fireEvent.click(screen.getByRole('button', { name: '+ Add card' }));
-    expect(screen.getByText('Playbook Module #5')).toBeTruthy();
-    expect(screen.getByText('Added interactively from the card list template toolbar.')).toBeTruthy();
+    await fireEvent.input(await screen.findByRole('textbox', { name: 'Card title' }), {
+      target: { value: 'Playbook Module #5' },
+    });
+    await fireEvent.input(screen.getByRole('textbox', { name: 'Card description' }), {
+      target: { value: 'Added interactively from the card list template modal.' },
+    });
+    await fireEvent.click(screen.getByRole('button', { name: 'Create card' }));
+    expect(await screen.findByText('Playbook Module #5')).toBeTruthy();
+    expect(screen.getByText('Added interactively from the card list template modal.')).toBeTruthy();
   });
 
   it('publishes step-form fields and keeps them when the name is missing', async () => {
@@ -130,7 +137,7 @@ describe('template gallery interactions', () => {
     await fireEvent.input(screen.getByRole('textbox', { name: 'Step workspace owner' }), { target: { value: 'Mina Park' } });
     await fireEvent.click(screen.getByRole('button', { name: /next step/i }));
     await fireEvent.input(screen.getByRole('textbox', { name: 'Step team' }), { target: { value: 'Operations' } });
-    await fireEvent.input(screen.getByRole('textbox', { name: 'Step visibility' }), { target: { value: 'Private' } });
+    await fireEvent.click(screen.getByRole('radio', { name: 'Private' }));
     await fireEvent.click(screen.getByRole('button', { name: /next step/i }));
     expect(screen.getByText('Atlas lab')).toBeTruthy();
     expect(screen.getByText('Private')).toBeTruthy();
@@ -143,5 +150,23 @@ describe('template gallery interactions', () => {
     await fireEvent.input(screen.getByRole('textbox', { name: 'Search records' }), { target: { value: 'Atlas lab' } });
     expect(screen.getByRole('cell', { name: 'Atlas lab' })).toBeTruthy();
     expect(screen.getByRole('cell', { name: 'Mina Park' })).toBeTruthy();
+  });
+
+  it('switches SearchList modes and filters with TagSelect, plus AccountCenter and RegisterResult demos', async () => {
+    render(TemplateGalleryPage);
+    await openTemplate('Search list');
+    expect(screen.getByRole('tab', { name: 'Articles' })).toBeTruthy();
+    await fireEvent.click(screen.getByRole('tab', { name: 'Projects' }));
+    expect(screen.getByRole('tab', { name: 'Projects' }).getAttribute('aria-selected')).toBe('true');
+    await fireEvent.click(screen.getByRole('tab', { name: 'Applications' }));
+    expect(screen.getByRole('tab', { name: 'Applications' }).getAttribute('aria-selected')).toBe('true');
+
+    await openTemplate('Account center');
+    expect(await screen.findByRole('heading', { name: 'Account Center' })).toBeTruthy();
+    await fireEvent.click(screen.getByRole('tab', { name: /Projects/i }));
+    expect(screen.getByText('Multi-Region KeepAlive Shell')).toBeTruthy();
+
+    await openTemplate('Register result');
+    expect(await screen.findByText('jordan.lee@example.com')).toBeTruthy();
   });
 });

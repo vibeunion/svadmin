@@ -282,7 +282,7 @@
 >
   <ListTodo class="h-4 w-4" />
   {#if runningCount > 0}
-    <span class="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
+    <span class="absolute -top-0.5 -end-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
       {runningCount}
     </span>
   {/if}
@@ -291,7 +291,7 @@
 <Sheet.Root
   bind:open
   side="right"
-  class="w-full max-w-6xl border-l border-border bg-card p-0"
+  class="w-full max-w-6xl border-s border-border bg-card p-0"
   role="dialog"
   aria-modal="true"
   aria-labelledby="svadmin-task-queue-title"
@@ -319,7 +319,7 @@
         </div>
       {:else}
         <div class="grid min-h-0 flex-1 gap-0 lg:grid-cols-[minmax(0,1.2fr)_minmax(340px,0.8fr)]">
-          <div class="min-h-0 overflow-auto border-b border-border lg:border-b-0 lg:border-r">
+          <div class="min-h-0 overflow-auto border-b border-border lg:border-b-0 lg:border-e">
             <div class="space-y-4 p-4">
               <div class="flex flex-col gap-3">
                 <div class="flex flex-wrap items-center gap-2">
@@ -328,24 +328,24 @@
                       <Tabs.Trigger value="tasks" active={activeTab === 'tasks'} onclick={() => activeTab = 'tasks'}>
                         {i18n.t('task.tabTasks')}
                         {#if canListTasks}
-                          <Badge variant="outline" class="ml-1 text-[10px]">{taskQuery.data?.total ?? allTasks.length}</Badge>
+                          <Badge variant="outline" class="ms-1 text-[10px]">{taskQuery.data?.total ?? allTasks.length}</Badge>
                         {/if}
                       </Tabs.Trigger>
                       <Tabs.Trigger value="dlq" active={activeTab === 'dlq'} onclick={() => activeTab = 'dlq'}>
                         {i18n.t('task.tabDlq')}
                         {#if canListDlq}
-                          <Badge variant="outline" class="ml-1 text-[10px]">{dlqQuery.data?.total ?? dlqTasks.length}</Badge>
+                          <Badge variant="outline" class="ms-1 text-[10px]">{dlqQuery.data?.total ?? dlqTasks.length}</Badge>
                         {/if}
                       </Tabs.Trigger>
                     </Tabs.List>
                   </Tabs.Root>
-                  <div class="ml-auto flex items-center gap-2">
+                  <div class="ms-auto flex items-center gap-2">
                     <Button variant="outline" size="sm" disabled={!canListCurrentTab || currentQuery.isFetching} onclick={() => void refreshCurrentTab()}>
-                      <RefreshCw class="mr-1.5 h-3.5 w-3.5" />
+                      <RefreshCw class="me-1.5 h-3.5 w-3.5" />
                       {i18n.t('common.refresh')}
                     </Button>
                     <Button size="sm" disabled={!taskScope.session.available} onclick={toggleSubmitForm}>
-                      <Plus class="mr-1.5 h-3.5 w-3.5" />
+                      <Plus class="me-1.5 h-3.5 w-3.5" />
                       {i18n.t('task.submitAction')}
                     </Button>
                   </div>
@@ -353,9 +353,9 @@
 
                 <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_180px_160px]">
                   <div class="relative">
-                    <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Search class="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
-                      class="pl-9"
+                      class="ps-9"
                       placeholder={i18n.t('task.searchPlaceholder')}
                       disabled={!canListCurrentTab}
                       bind:value={searchQuery}
@@ -404,7 +404,7 @@
                       </Button>
                       <Button onclick={() => void handleSubmitTask()} disabled={submitAttempt !== null || !taskScope.session.available}>
                         {#if submitAttempt !== null}
-                          <Loader2 class="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                          <Loader2 class="me-1.5 h-3.5 w-3.5 animate-spin" />
                         {/if}
                         {i18n.t('task.submitAction')}
                       </Button>

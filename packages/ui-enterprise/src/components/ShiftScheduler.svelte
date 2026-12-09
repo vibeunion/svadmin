@@ -378,7 +378,7 @@
 
   <!-- 主排班网格 -->
   <div class="overflow-x-auto">
-    <table class="w-full min-w-[800px] border-collapse text-left text-xs">
+    <table class="w-full min-w-[800px] border-collapse text-start text-xs">
       <thead>
         <tr class="border-b border-border/60 bg-muted/40 font-medium text-muted-foreground">
           <th class="w-48 px-4 py-2.5">员工与部门</th>

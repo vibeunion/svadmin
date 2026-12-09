@@ -20,3 +20,5 @@ export { default as BasicProfileTemplate } from './BasicProfileTemplate.svelte';
 export { default as AdvancedProfileTemplate } from './AdvancedProfileTemplate.svelte';
 export { default as UserInfoTemplate } from './UserInfoTemplate.svelte';
 export { default as UserSettingsTemplate } from './UserSettingsTemplate.svelte';
+export { default as AccountCenterTemplate } from './AccountCenterTemplate.svelte';
+export { default as LoginTemplate } from './LoginTemplate.svelte';

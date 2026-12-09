@@ -1,12 +1,12 @@
 import { getContext, setContext } from 'svelte';
 import { toast } from '@svadmin/core';
-import { notification } from '../notifications.svelte.js';
-import { modalConfirm } from './modal-confirm.svelte.js';
+import { notification, type NotificationController } from '../notifications.svelte.js';
+import { modalConfirm, type ModalConfirmFacade } from './modal-confirm.svelte.js';
 
 export interface AppContextValue {
   message: typeof toast;
-  notification: typeof notification;
-  modal: typeof modalConfirm;
+  notification: NotificationController;
+  modal: ModalConfirmFacade;
 }
 
 const APP_CONTEXT_KEY = Symbol('svadmin-app-context');

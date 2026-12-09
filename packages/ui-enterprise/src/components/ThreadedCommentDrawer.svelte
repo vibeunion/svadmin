@@ -152,12 +152,12 @@
           </div>
 
           <!-- Comment Content Body -->
-          <p class="text-foreground leading-relaxed pl-8">
+          <p class="text-foreground leading-relaxed ps-8">
             {comment.content}
           </p>
 
           <!-- Reactions & Reply Footer -->
-          <div class="flex items-center justify-between pl-8 pt-1 text-[11px]">
+          <div class="flex items-center justify-between ps-8 pt-1 text-[11px]">
             <div class="flex items-center gap-1.5">
               {#if comment.reactions}
                 {#each Object.entries(comment.reactions) as [emoji, count] (emoji)}
@@ -195,7 +195,7 @@
 
           <!-- Nested Replies Block -->
           {#if comment.replies && comment.replies.length > 0}
-            <div class="mt-2.5 ml-6 pl-3 border-l-2 border-primary/30 space-y-2">
+            <div class="mt-2.5 ms-6 ps-3 border-s-2 border-primary/30 space-y-2">
               {#each comment.replies as reply (reply.id)}
                 <div class="rounded-lg bg-muted/30 p-2 text-xs space-y-1">
                   <div class="flex items-center justify-between">

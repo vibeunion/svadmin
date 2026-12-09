@@ -1,7 +1,9 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import ChartTooltip from './ChartTooltip.svelte';
   import type { BoxPlotGroup, BoxPlotStats } from './boxplot.js';
+  import { chartMessages, formatChartNumberLocale } from './chart-i18n.js';
+  import { createLinearAxisScale } from './chart-scales.js';
+  import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
 
   interface Props {
     data: BoxPlotGroup[];
@@ -9,6 +11,7 @@
     width?: number;
     showOutliers?: boolean;
     showTooltip?: boolean;
+    locale?: string;
     format?: (value: number) => string;
     class?: string;
   }
@@ -19,9 +22,13 @@
     width: initialWidth = 480,
     showOutliers = true,
     showTooltip = true,
-    format = (value: number) => value.toLocaleString(),
+    locale,
+    format,
     class: className = '',
   }: Props = $props();
+
+  const msg = $derived(chartMessages(locale));
+  const fmt = $derived(format ?? ((value: number) => formatChartNumberLocale(value, locale)));
 
   let host = $state<HTMLDivElement | null>(null);
   let width = $state(untrack(() => initialWidth));
@@ -60,19 +67,20 @@
     };
   }));
 
-  const domain = $derived.by(() => {
+  const yScaleInfo = $derived.by(() => {
     const values = stats.flatMap((item) => [item.min, item.max, ...(showOutliers ? item.outliers : [])]);
-    const min = Math.min(...values, 0);
-    const max = Math.max(...values, 1);
-    const padding = (max - min) * 0.08 || 1;
-    return { min: min - padding, max: max + padding };
+    return createLinearAxisScale(values, [margins.top + plotHeight, margins.top], {
+      includeZero: false,
+      paddingRatio: 0.08,
+      tickCount: 5,
+    });
   });
 
   const band = $derived(plotWidth / Math.max(stats.length, 1));
   const boxWidth = $derived(Math.min(48, band * 0.55));
 
   function y(value: number): number {
-    return margins.top + plotHeight - ((value - domain.min) / (domain.max - domain.min || 1)) * plotHeight;
+    return yScaleInfo.scale(value);
   }
 
   function x(index: number): number {
@@ -91,14 +99,13 @@
 
 <div bind:this={host} class="relative {className}" style={`width:100%;height:${height}px`} data-svadmin-component="BoxPlotChart">
   {#if stats.length === 0}
-    <p class="svadmin-chart-empty">No data</p>
+    <p class="svadmin-chart-empty">{msg.empty}</p>
   {:else}
     <svg viewBox={`0 0 ${width} ${height}`} width="100%" height={height} role="img" aria-label="Box plot">
-      {#each [0, 1, 2, 3, 4] as step (step)}
-        {@const value = domain.min + (domain.max - domain.min) * (step / 4)}
+      {#each yScaleInfo.ticks as value (value)}
         <line x1={margins.left} y1={y(value)} x2={width - margins.right} y2={y(value)} stroke="var(--border)" stroke-width="1" />
         <text x={margins.left - 6} y={y(value)} text-anchor="end" dominant-baseline="middle" fill="var(--muted-foreground)" font-size="9">
-          {format(value)}
+          {fmt(value)}
         </text>
       {/each}
       {#each stats as item, index (item.label)}
@@ -110,7 +117,7 @@
           onmouseenter={() => (hoveredStat = item)}
           onmouseleave={() => (hoveredStat = null)}
         >
-          <title>{item.label}: min {format(item.min)}, Q1 {format(item.q1)}, median {format(item.median)}, Q3 {format(item.q3)}, max {format(item.max)}</title>
+          <title>{item.label}: min {fmt(item.min)}, Q1 {fmt(item.q1)}, median {fmt(item.median)}, Q3 {fmt(item.q3)}, max {fmt(item.max)}</title>
           <line x1={center} y1={y(item.min)} x2={center} y2={y(item.q1)} stroke={color} stroke-width="1.5" />
           <line x1={center} y1={y(item.q3)} x2={center} y2={y(item.max)} stroke={color} stroke-width="1.5" />
           <line x1={center - boxWidth * 0.25} y1={y(item.min)} x2={center + boxWidth * 0.25} y2={y(item.min)} stroke={color} stroke-width="1.5" />
@@ -128,8 +135,8 @@
           />
           <line x1={center - boxWidth / 2} y1={y(item.median)} x2={center + boxWidth / 2} y2={y(item.median)} stroke={color} stroke-width="2.5" />
           {#if showOutliers}
-            {#each item.outliers as outlier (outlier)}
-              <circle cx={center + (outlier % 3 - 1) * 4} cy={y(outlier)} r="2.5" fill={color} fill-opacity="0.7" />
+            {#each item.outliers as outlier, outlierIdx (`${index}-${outlierIdx}-${outlier}`)}
+              <circle cx={center + (outlierIdx % 3 - 1) * 4} cy={y(outlier)} r="2.5" fill={color} fill-opacity="0.7" />
             {/each}
           {/if}
           <text x={center} y={height - 10} text-anchor="middle" fill="var(--muted-foreground)" font-size="10">{item.label}</text>
@@ -137,14 +144,18 @@
       {/each}
     </svg>
     {#if showTooltip && hoveredStat}
-      <div class="pointer-events-none absolute top-2 right-2 z-10">
-        <ChartTooltip
-          title={hoveredStat.label}
-          seriesName={`Q1 ${format(hoveredStat.q1)} · Q3 ${format(hoveredStat.q3)}`}
-          value={`Med ${format(hoveredStat.median)}`}
-          color={hoveredStat.color ?? colors[0]}
-        />
-      </div>
+      <ChartInteractiveOverlay
+        visible
+        x={width / 2}
+        y={16}
+        containerWidth={width}
+        title={hoveredStat.label}
+        items={[
+          { name: 'Q1 / Q3', value: `${fmt(hoveredStat.q1)} / ${fmt(hoveredStat.q3)}`, color: hoveredStat.color ?? colors[0] },
+          { name: msg.median, value: fmt(hoveredStat.median), color: hoveredStat.color ?? colors[0] },
+        ]}
+        {locale}
+      />
     {/if}
   {/if}
 </div>

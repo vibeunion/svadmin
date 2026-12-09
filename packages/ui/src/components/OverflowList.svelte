@@ -1,5 +1,5 @@
 <script lang="ts" generics="T">
-  import { onDestroy, onMount, type Snippet } from 'svelte';
+  import { onDestroy, onMount, tick, type Snippet } from 'svelte';
   import * as Popover from './ui/popover/index.js';
   import { cn } from '../utils.js';
 
@@ -27,31 +27,94 @@
   let measuredCount = $state<number | null>(null);
   let open = $state(false);
   let observer: ResizeObserver | undefined;
+  let cachedWidths: number[] = [];
+  let lastItemsRef: readonly T[] | undefined;
 
-  function recomputeVisible() {
+  function measureElementWidth(el: HTMLElement): number {
+    const rectWidth = typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect().width : 0;
+    return Math.max(el.offsetWidth, el.scrollWidth, Math.ceil(rectWidth)) || 80;
+  }
+
+  function recomputeVisible(observedWidth?: number) {
     if (maxVisible !== undefined || !containerEl) {
       measuredCount = null;
       return;
     }
-    const available = containerEl.clientWidth;
+    const available = containerEl.clientWidth > 0 ? containerEl.clientWidth : (observedWidth ?? 0);
     if (!available || available <= 0) return;
+
     const itemEls = Array.from(containerEl.querySelectorAll<HTMLElement>('[data-svadmin-overflow-item]'));
-    if (itemEls.length === 0) return;
-    const reservedOverflowWidth = 64;
+    // 更新当前已挂载项的真实未截断宽度缓存
+    for (let i = 0; i < itemEls.length; i += 1) {
+      const el = itemEls[i];
+      if (!el) continue;
+      const itemIndex = split.offset + i;
+      if (itemIndex >= 0 && itemIndex < items.length) {
+        cachedWidths[itemIndex] = measureElementWidth(el);
+      }
+    }
+
+    // 若尚有未测量项（例如 items 变更时），先临时全部展开以获取完整宽度
+    if (items.length > 0 && cachedWidths.filter((w) => typeof w === 'number' && w > 0).length < items.length) {
+      if (measuredCount !== null) {
+        measuredCount = null;
+        void tick().then(() => recomputeVisible(observedWidth));
+        return;
+      }
+    }
+
+    if (items.length === 0) {
+      measuredCount = null;
+      return;
+    }
+
+    const widths = items.map((_, idx) => cachedWidths[idx] ?? 80);
+    const totalAllWidth = widths.reduce((sum, w) => sum + w, 0) + Math.max(0, widths.length - 1) * 4;
+    if (totalAllWidth <= available) {
+      measuredCount = null;
+      return;
+    }
+
+    const triggerEl = containerEl.querySelector<HTMLElement>('[data-svadmin-overflow-trigger]');
+    const reservedOverflowWidth = (triggerEl && triggerEl.offsetWidth > 0 ? triggerEl.offsetWidth : 64) + 4;
+    const budget = Math.max(0, available - reservedOverflowWidth);
     let used = 0;
     let fit = 0;
-    for (const el of itemEls) {
-      const w = el.offsetWidth || 80;
-      if (used + w > available - reservedOverflowWidth && fit > 0) break;
-      used += w + 4;
-      fit += 1;
+    if (collapseFrom === 'start') {
+      for (let idx = widths.length - 1; idx >= 0; idx -= 1) {
+        const w = widths[idx] ?? 80;
+        if (used + w > budget && fit > 0) break;
+        used += w + 4;
+        fit += 1;
+      }
+    } else {
+      for (let idx = 0; idx < widths.length; idx += 1) {
+        const w = widths[idx] ?? 80;
+        if (used + w > budget && fit > 0) break;
+        used += w + 4;
+        fit += 1;
+      }
     }
     measuredCount = fit >= items.length ? null : Math.max(1, fit);
   }
 
+  $effect(() => {
+    if (items !== lastItemsRef) {
+      lastItemsRef = items;
+      cachedWidths = [];
+      if (maxVisible === undefined) {
+        measuredCount = null;
+        void tick().then(() => recomputeVisible());
+      }
+    }
+  });
+
   onMount(() => {
     if (typeof ResizeObserver === 'undefined' || !containerEl) return;
-    observer = new ResizeObserver(() => recomputeVisible());
+    observer = new ResizeObserver((entries) => {
+      const entryWidth = entries[0]?.contentRect?.width;
+      recomputeVisible(entryWidth);
+    });
     observer.observe(containerEl);
     recomputeVisible();
   });

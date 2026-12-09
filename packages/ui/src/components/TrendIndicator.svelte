@@ -164,7 +164,7 @@
   )}
 >
   {#if prefix && variant !== 'icon'}
-    <span class="font-sans text-[11px] font-normal text-muted-foreground mr-0.5">
+    <span class="font-sans text-[11px] font-normal text-muted-foreground me-0.5">
       {prefix}
     </span>
   {/if}

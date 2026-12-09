@@ -108,8 +108,8 @@
           "pair": "primary hover text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#82ACFF",
-          "ratio": 8.36,
+          "background": "#3E7BFF",
+          "ratio": 4.93,
           "aa": true,
           "aaa": true
         },
@@ -117,10 +117,10 @@
           "pair": "primary pressed text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#2F70FF",
-          "ratio": 4.39,
+          "background": "#7EAAFF",
+          "ratio": 8.17,
           "aa": true,
-          "aaa": false
+          "aaa": true
         },
         {
           "pair": "primary on surface",
@@ -294,8 +294,8 @@
           "pair": "primary hover text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#B1E0FF",
-          "ratio": 13.47,
+          "background": "#3CBBFF",
+          "ratio": 8.76,
           "aa": true,
           "aaa": true
         },
@@ -303,8 +303,8 @@
           "pair": "primary pressed text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#2BB2F7",
-          "ratio": 7.93,
+          "background": "#ACDEFF",
+          "ratio": 13.17,
           "aa": true,
           "aaa": true
         },
@@ -480,8 +480,8 @@
           "pair": "primary hover text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#76FF99",
-          "ratio": 14.87,
+          "background": "#3BD46C",
+          "ratio": 9.73,
           "aa": true,
           "aaa": true
         },
@@ -489,8 +489,8 @@
           "pair": "primary pressed text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#2DCB64",
-          "ratio": 8.85,
+          "background": "#6DFE93",
+          "ratio": 14.61,
           "aa": true,
           "aaa": true
         },
@@ -666,8 +666,8 @@
           "pair": "primary hover text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#FFD3BD",
-          "ratio": 13.76,
+          "background": "#FF935A",
+          "ratio": 8.61,
           "aa": true,
           "aaa": true
         },
@@ -675,8 +675,8 @@
           "pair": "primary pressed text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#FF843E",
-          "ratio": 7.75,
+          "background": "#FFD0B9",
+          "ratio": 13.47,
           "aa": true,
           "aaa": true
         },
@@ -852,8 +852,8 @@
           "pair": "primary hover text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#FFB5B8",
-          "ratio": 11.29,
+          "background": "#FF6A7A",
+          "ratio": 6.83,
           "aa": true,
           "aaa": true
         },
@@ -861,8 +861,8 @@
           "pair": "primary pressed text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#FF556C",
-          "ratio": 6.09,
+          "background": "#FFB2B5",
+          "ratio": 11.05,
           "aa": true,
           "aaa": true
         },
@@ -1038,8 +1038,8 @@
           "pair": "primary hover text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#C1B2FF",
-          "ratio": 9.96,
+          "background": "#9D7AFF",
+          "ratio": 5.99,
           "aa": true,
           "aaa": true
         },
@@ -1047,8 +1047,8 @@
           "pair": "primary pressed text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#966DFF",
-          "ratio": 5.33,
+          "background": "#BFB0FF",
+          "ratio": 9.77,
           "aa": true,
           "aaa": true
         },
@@ -1224,19 +1224,19 @@
           "pair": "primary hover text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#8C96AB",
-          "ratio": 6.35,
+          "background": "#666F82",
+          "ratio": 3.74,
           "aa": true,
-          "aaa": true
+          "aaa": false
         },
         {
           "pair": "primary pressed text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#5E687A",
-          "ratio": 3.36,
+          "background": "#8A94A8",
+          "ratio": 6.19,
           "aa": true,
-          "aaa": false
+          "aaa": true
         },
         {
           "pair": "primary on surface",

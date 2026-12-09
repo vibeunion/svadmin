@@ -13,6 +13,8 @@ export interface TabsContextValue {
 	readonly size?: TabsSize | undefined;
 	readonly destroyOnHide?: boolean | undefined;
 	readonly lazyload?: boolean | undefined;
+	triggerId: (value: string) => string;
+	contentId: (value: string) => string;
 	select: (value: string) => void;
 }
 

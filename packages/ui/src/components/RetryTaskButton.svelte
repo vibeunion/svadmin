@@ -43,9 +43,9 @@
 <Button {variant} {size} onclick={action.run} disabled={!action.available || action.pending}
   aria-describedby={action.failed && !onError ? errorId : undefined}>
   {#if action.pending}
-    <Loader2 class="mr-1.5 h-3.5 w-3.5 animate-spin" />
+    <Loader2 class="me-1.5 h-3.5 w-3.5 animate-spin" />
   {:else}
-    <RotateCcw class="mr-1.5 h-3.5 w-3.5" />
+    <RotateCcw class="me-1.5 h-3.5 w-3.5" />
   {/if}
   {#if children}
     {@render children()}

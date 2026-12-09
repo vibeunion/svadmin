@@ -44,6 +44,8 @@
   const hasNext = $derived(ctx ? panelIndex < ctx.panelCount() - 1 : false);
   const isHorizontal = $derived(!ctx || ctx.layout === 'horizontal');
   const collapsed = $derived(ctx ? ctx.isPanelCollapsed(panelIndex) : false);
+  const nextCollapsible = $derived(ctx && hasNext ? ctx.isPanelCollapsible(panelIndex + 1) : false);
+  const nextCollapsed = $derived(ctx && hasNext ? ctx.isPanelCollapsed(panelIndex + 1) : false);
 
   function handleGutterKey(e: KeyboardEvent): void {
     if (!ctx) return;
@@ -93,12 +95,28 @@
         data-svadmin-splitter-collapse={panelIndex}
         aria-label={collapsed ? 'Expand panel' : 'Collapse panel'}
         onpointerdown={(e) => e.stopPropagation()}
-        onclick={() => ctx.toggleCollapse(panelIndex)}
+        onclick={() => ctx.toggleCollapse(panelIndex, panelIndex + 1)}
       >
         {#if isHorizontal}
           {#if collapsed}<ChevronRight class="h-3 w-3" />{:else}<ChevronLeft class="h-3 w-3" />{/if}
         {:else}
           {#if collapsed}<ChevronDown class="h-3 w-3" />{:else}<ChevronUp class="h-3 w-3" />{/if}
+        {/if}
+      </button>
+    {/if}
+    {#if nextCollapsible}
+      <button
+        type="button"
+        class="z-10 flex h-5 w-4 items-center justify-center rounded-sm border border-border bg-card text-muted-foreground hover:text-foreground shadow-xs"
+        data-svadmin-splitter-collapse={panelIndex + 1}
+        aria-label={nextCollapsed ? 'Expand panel' : 'Collapse panel'}
+        onpointerdown={(e) => e.stopPropagation()}
+        onclick={() => ctx.toggleCollapse(panelIndex + 1, panelIndex)}
+      >
+        {#if isHorizontal}
+          {#if nextCollapsed}<ChevronLeft class="h-3 w-3" />{:else}<ChevronRight class="h-3 w-3" />{/if}
+        {:else}
+          {#if nextCollapsed}<ChevronUp class="h-3 w-3" />{:else}<ChevronDown class="h-3 w-3" />{/if}
         {/if}
       </button>
     {/if}

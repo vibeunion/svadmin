@@ -4,7 +4,8 @@
 	import type { HTMLSelectAttributes } from "svelte/elements";
 	import RichSelect from "../../RichSelect.svelte";
 	import type { RichSelectMode, RichSelectStatus, SelectFieldNames, SelectOptionInput, SelectOptionItem } from "../../select-utils.js";
-	import { useComponentConfig, type ControlVariant } from "../../component-config.js";
+	import { useComponentConfig, resolveControlSize, type ControlVariant } from "../../component-config.js";
+	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
 
 	// Use HTMLElement instead of HTMLSelectElement to avoid TS error:
 	// HTMLSelectElement.remove() returns void, incompatible with HTMLElement's Element return
@@ -67,8 +68,15 @@
 	}: Props = $props();
 
 	const config = useComponentConfig();
+	const formCtx = useOptionalDeclarativeFormContext();
+	const effectiveDisabled = $derived(restProps.disabled ?? formCtx?.disabled() ?? false);
 	const selectDefaults = $derived(config.componentDefaults['Select'] ?? {});
-	const size = $derived(sizeProp ?? selectDefaults.size ?? (config.density === "compact" || config.componentSize === "sm" ? "compact" : "default"));
+	const size = $derived.by(() => {
+		const explicit = sizeProp ?? formCtx?.size() ?? selectDefaults.size;
+		if (explicit) return explicit;
+		const resolved = resolveControlSize(undefined, undefined, config.componentSize, config.density);
+		return resolved === "lg" ? "large" : resolved;
+	});
 	const borderless = $derived(borderlessProp ?? selectDefaults.borderless ?? false);
 	const variant = $derived<ControlVariant>(variantProp ?? (borderless ? 'borderless' : selectDefaults.variant ?? config.variant ?? 'outlined'));
 	const useRichMode = $derived(
@@ -99,11 +107,17 @@
 		{renderTag}
 		{onsearch}
 		{onclear}
-		disabled={Boolean(restProps.disabled)}
+		disabled={Boolean(effectiveDisabled)}
 		ariaLabel={restProps['aria-label'] ?? undefined}
 		class={typeof className === 'string' ? className : cn(className)}
 		onchange={(next) => {
-			onChange?.(next);
+			if (!onChange) return;
+			const unwrap = (v: unknown) =>
+				typeof v === 'object' && v !== null && 'value' in v ? (v as { value: string | number }).value : v;
+			const normalized = Array.isArray(next)
+				? (next.map(unwrap) as (string | number)[])
+				: (unwrap(next) as string | number | null);
+			onChange(normalized);
 		}}
 	/>
 {:else}
@@ -117,6 +131,7 @@
 			"svadmin-select",
 			className
 		)}
+		disabled={Boolean(effectiveDisabled)}
 		bind:value
 		{...restProps}
 	>

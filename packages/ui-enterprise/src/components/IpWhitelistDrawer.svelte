@@ -83,11 +83,11 @@
 
 <style>
   :global(.svadmin-ip-drawer.svadmin-sheet-panel) { display: flex; flex-direction: column; width: min(1040px, 100vw); max-width: 100vw; padding: 0; }
-  header { padding: 20px 48px 20px 24px; border-bottom: 1px solid var(--border); }
+  header { padding-block: 20px; padding-inline: 24px 48px; border-bottom: 1px solid var(--border); }
   h2 { margin: 0; color: var(--foreground); font-size: var(--svadmin-text-section); font-weight: 500; }
   .ip-mode-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 16px 24px; border-bottom: 1px solid var(--border); font-size: var(--svadmin-text-label); }
   .ip-mode-bar select { width: auto; max-width: 100%; }
-  .ip-mode-bar span { margin-left: auto; color: var(--muted-foreground); }
+  .ip-mode-bar span { margin-inline-start: auto; color: var(--muted-foreground); }
   .ip-drawer-body { min-height: 0; overflow-y: auto; padding: 24px; }
   .ip-mode-error { margin: 0; padding: 16px 24px; color: var(--destructive); font-size: var(--svadmin-text-label); }
   @media (max-width: 600px) { .ip-drawer-body { padding: 16px; } .ip-mode-bar { padding: 16px; } }

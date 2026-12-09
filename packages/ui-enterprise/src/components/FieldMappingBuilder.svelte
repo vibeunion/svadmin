@@ -367,7 +367,7 @@
         <span class="text-[11px] text-muted-foreground">根据当前映射及清洗规则实时计算</span>
       </div>
       <div class="overflow-x-auto rounded-lg border border-border/60 bg-background">
-        <table class="w-full text-left text-xs">
+        <table class="w-full text-start text-xs">
           <thead class="border-b border-border/60 bg-muted/40 font-medium text-muted-foreground">
             <tr>
               {#each targetFields as target (target.name)}

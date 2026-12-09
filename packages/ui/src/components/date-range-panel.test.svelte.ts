@@ -82,28 +82,70 @@ describe('DatePicker week mode and DateRangePicker dual-month panel', () => {
     expect(onchange).toHaveBeenLastCalledWith({ start: '2026-09-10', end: '2026-09-20' });
   });
 
-  it('supports DateTimeRangePicker with time inputs and confirm button', async () => {
+  it('supports DateTimeRangePicker with TimePickerPanel wheels, showSecond, and confirm button', async () => {
     const onchange = vi.fn();
     const view = render(DateTimeRangePicker, {
       panel: true,
-      value: { start: '2026-09-01T08:00', end: '2026-09-02T18:00' },
+      showSecond: true,
+      value: { start: '2026-09-01T08:00:00', end: '2026-09-02T18:00:00' },
       onchange,
     });
 
     const trigger = view.container.querySelector('.svadmin-date-range-trigger') as HTMLButtonElement;
     await fireEvent.click(trigger);
 
-    const timeInputs = await waitFor(() => {
-      const inputs = [...document.querySelectorAll<HTMLInputElement>('.svadmin-date-range-panel__time-input')];
-      expect(inputs).toHaveLength(2);
-      return inputs;
+    const timePanels = await waitFor(() => {
+      const cols = [...document.querySelectorAll<HTMLElement>('[data-range-time]')];
+      expect(cols).toHaveLength(2);
+      return cols;
     });
 
-    if (!timeInputs[0] || !timeInputs[1]) throw new Error('Expected two time inputs');
-    await fireEvent.input(timeInputs[0], { target: { value: '09:30' } });
-    await fireEvent.input(timeInputs[1], { target: { value: '17:45' } });
+    expect(document.querySelectorAll('input[type="time"]')).toHaveLength(0);
+    // showSecond=true forwards second column to both TimePickerPanels
+    expect(timePanels[0]?.querySelector('[data-time-col="second"]')).toBeTruthy();
+    expect(timePanels[1]?.querySelector('[data-time-col="second"]')).toBeTruthy();
+
+    const startHour09 = Array.from(timePanels[0]?.querySelectorAll<HTMLButtonElement>('[data-time-col="hour"] button') ?? [])
+      .find((b) => b.textContent?.trim() === '09');
+    const startMin30 = Array.from(timePanels[0]?.querySelectorAll<HTMLButtonElement>('[data-time-col="minute"] button') ?? [])
+      .find((b) => b.textContent?.trim() === '30');
+    const endHour17 = Array.from(timePanels[1]?.querySelectorAll<HTMLButtonElement>('[data-time-col="hour"] button') ?? [])
+      .find((b) => b.textContent?.trim() === '17');
+    const endMin45 = Array.from(timePanels[1]?.querySelectorAll<HTMLButtonElement>('[data-time-col="minute"] button') ?? [])
+      .find((b) => b.textContent?.trim() === '45');
+
+    if (!startHour09 || !startMin30 || !endHour17 || !endMin45) throw new Error('Expected time wheel options');
+    await fireEvent.click(startHour09);
+    await fireEvent.click(startMin30);
+    await fireEvent.click(endHour17);
+    await fireEvent.click(endMin45);
+
     const confirmBtn = document.querySelector('.svadmin-date-range-panel__actions button:last-child') as HTMLButtonElement;
     await fireEvent.click(confirmBtn);
-    expect(onchange).toHaveBeenCalledWith({ start: '2026-09-01T09:30', end: '2026-09-02T17:45' });
+    expect(onchange).toHaveBeenCalledWith({ start: '2026-09-01T09:30:00', end: '2026-09-02T17:45:00' });
+  });
+
+  it('switches header title to month/year views and localizes month/quarter/year labels in DateRangePicker', async () => {
+    const view = render(DateRangePicker, {
+      locale: 'zh-CN',
+      value: { start: '2026-05-01', end: '2026-05-10' },
+    });
+    await fireEvent.click(view.container.querySelector('.svadmin-date-range-trigger') as HTMLButtonElement);
+    const leftTitle = await waitFor(() => {
+      const btn = document.querySelector<HTMLButtonElement>('[data-range-header-title="left"]');
+      if (!btn) throw new Error('Expected left header title button');
+      return btn;
+    });
+    expect(leftTitle.textContent).toContain('2026年05月');
+    await fireEvent.click(leftTitle);
+    await waitFor(() => {
+      expect(document.querySelector('[data-range-picker-mode="month"]')).toBeTruthy();
+      expect(document.querySelector('[data-unit-key="2026-01"]')?.textContent?.trim()).toBe('1月');
+    });
+    await fireEvent.click(document.querySelector('[data-range-header-title="left"]') as HTMLButtonElement);
+    await waitFor(() => {
+      expect(document.querySelector('[data-range-picker-mode="year"]')).toBeTruthy();
+      expect(document.querySelector('[data-unit-key="2026"]')?.textContent?.trim()).toBe('2026年');
+    });
   });
 });

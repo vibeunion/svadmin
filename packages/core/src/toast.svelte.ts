@@ -7,6 +7,7 @@ export interface ToastItem {
   type: ToastType;
   message: string;
   duration?: number;
+  closable?: boolean;
   onUndo?: () => void;
   onTimeout?: () => void;
 }
@@ -46,7 +47,7 @@ export function addToast(
   type: ToastType,
   message: string,
   duration=type==='loading'? 0:(toastGlobalConfig.duration ?? 3000),
-  options?: { key?: string,onUndo?: () => void,onTimeout?: () => void }
+  options?: { key?: string,closable?: boolean,onUndo?: () => void,onTimeout?: () => void }
 ): string|number {
   if(options?.key) {
     const queuedIdx=queue.findIndex(q => q.key===options.key);
@@ -66,7 +67,7 @@ export function addToast(
   }
   if(type!=='undoable') {
     const id=nextId++;
-    queue.push({ id,type,message,duration,...definedOptions({ key: options?.key }) });
+    queue.push({ id,type,message,duration,...definedOptions({ key: options?.key, closable: options?.closable }) });
     return options?.key??id;
   }
   const id=nextId++;
@@ -100,6 +101,27 @@ export function removeToast(id: number): void {
   toasts=toasts.filter(t => t.id!==id);
 }
 
+export function updateToast(
+  keyOrId: string|number,
+  patch: Partial<{ type: ToastType; message: string; duration: number; closable: boolean }>,
+): void {
+  const nextType = patch.type ?? 'normal';
+  const target = queue.find(q => q.key === keyOrId || q.id === keyOrId);
+  if (target) {
+    queue = queue.map(q => (q.key === keyOrId || q.id === keyOrId ? { ...q, ...patch } : q));
+    return;
+  }
+  const id = nextId++;
+  queue.push({
+    id,
+    type: nextType,
+    message: patch.message ?? '',
+    duration: patch.duration ?? (nextType === 'loading' ? 0 : (toastGlobalConfig.duration ?? 3000)),
+    ...(typeof keyOrId === 'string' ? { key: keyOrId } : {}),
+    ...(patch.closable !== undefined ? { closable: patch.closable } : {}),
+  });
+}
+
 export function resetToast(): void {
   for(const timer of undoableTimers.values()) clearTimeout(timer);
   undoableTimers.clear();
@@ -112,14 +134,15 @@ export function resetToast(): void {
 
 export const toast={
   config: configureToast,
-  success: (msg: string,duration?: number,opts?: { key?: string }) => addToast('success',msg,duration,opts),
-  error: (msg: string,duration?: number,opts?: { key?: string }) => addToast('error',msg,duration??5000,opts),
-  info: (msg: string,duration?: number,opts?: { key?: string }) => addToast('info',msg,duration,opts),
-  normal: (msg: string,duration?: number,opts?: { key?: string }) => addToast('normal',msg,duration,opts),
-  warning: (msg: string,duration?: number,opts?: { key?: string }) => addToast('warning',msg,duration??4000,opts),
-  loading: (msg: string,duration?: number,opts?: { key?: string }) => addToast('loading',msg,duration??0,opts),
-  open: (opts: { key?: string; type?: ToastType; message: string; duration?: number }) =>
-    addToast(opts.type??'normal',opts.message,opts.duration,opts.key? { key: opts.key }:undefined),
+  success: (msg: string,duration?: number,opts?: { key?: string; closable?: boolean }) => addToast('success',msg,duration,opts),
+  error: (msg: string,duration?: number,opts?: { key?: string; closable?: boolean }) => addToast('error',msg,duration??5000,opts),
+  info: (msg: string,duration?: number,opts?: { key?: string; closable?: boolean }) => addToast('info',msg,duration,opts),
+  normal: (msg: string,duration?: number,opts?: { key?: string; closable?: boolean }) => addToast('normal',msg,duration,opts),
+  warning: (msg: string,duration?: number,opts?: { key?: string; closable?: boolean }) => addToast('warning',msg,duration??4000,opts),
+  loading: (msg: string,duration?: number,opts?: { key?: string; closable?: boolean }) => addToast('loading',msg,duration??0,opts),
+  open: (opts: { key?: string; type?: ToastType; message: string; duration?: number; closable?: boolean }) =>
+    addToast(opts.type??'normal',opts.message,opts.duration,definedOptions({ key: opts.key, closable: opts.closable })),
+  update: updateToast,
   dismiss: (key?: string|number) => dismissToast(key),
   destroy: () => dismissToast(),
   undoable: (msg: string,duration: number,onUndo: () => void,onTimeout: () => void) =>

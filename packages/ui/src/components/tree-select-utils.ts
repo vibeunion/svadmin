@@ -23,8 +23,10 @@ export interface TreeSelectProps {
   data?: TreeSelectOption[] | undefined;
   value?: string | number | (string | number)[] | undefined;
   multiple?: boolean | undefined;
+  treeCheckable?: boolean | undefined;
   maxTagCount?: number | undefined;
   checkStrictly?: boolean | undefined;
+  treeCheckStrictly?: boolean | undefined;
   onSearch?: ((query: string) => void) | undefined;
   placeholder?: string | undefined;
   searchable?: boolean | undefined;
@@ -34,6 +36,7 @@ export interface TreeSelectProps {
   showCheckedStrategy?: CheckedStrategy | undefined;
   allowClear?: boolean | undefined;
   loadChildren?: ((node: TreeSelectOption) => Promise<TreeSelectOption[]>) | undefined;
+  loadMore?: ((node: TreeSelectOption) => Promise<TreeSelectOption[]>) | undefined;
   virtualized?: boolean | undefined;
   itemHeight?: number | undefined;
   viewportHeight?: number | undefined;

@@ -78,7 +78,7 @@
   >
     <div
       class={cn(
-        'w-full max-w-lg h-full bg-card border-l border-border text-card-foreground shadow-[var(--shadow-overlay)] flex flex-col',
+        'w-full max-w-lg h-full bg-card border-s border-border text-card-foreground shadow-[var(--shadow-overlay)] flex flex-col',
         className
       )}
     >
@@ -137,9 +137,9 @@
             <table class="w-full border-collapse font-mono text-xs">
               <thead class="bg-muted/40 border-b border-border text-muted-foreground">
                 <tr>
-                  <th class="p-2.5 text-left font-medium">项目描述</th>
+                  <th class="p-2.5 text-start font-medium">项目描述</th>
                   <th class="p-2.5 text-center font-medium">类别</th>
-                  <th class="p-2.5 text-right font-medium">金额</th>
+                  <th class="p-2.5 text-end font-medium">金额</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-border/60">
@@ -152,7 +152,7 @@
                       {/if}
                     </td>
                     <td class="p-2.5 text-center text-muted-foreground">{item.category}</td>
-                    <td class="p-2.5 text-right font-bold text-foreground">{formatAdminCurrency(item.amount, { locale: 'zh-CN', currency: 'CNY' })}</td>
+                    <td class="p-2.5 text-end font-bold text-foreground">{formatAdminCurrency(item.amount, { locale: 'zh-CN', currency: 'CNY' })}</td>
                   </tr>
                 {/each}
               </tbody>

@@ -19,7 +19,8 @@ describe('AreaChart', () => {
     const polyline = view.container.querySelector('polyline');
     expect(polyline?.getAttribute('points')?.split(' ')).toHaveLength(3);
     expect(view.container.querySelector('path')).not.toBeNull();
-    expect(view.getByText('Mar')).not.toBeNull();
+    expect(view.getAllByText('Mar').length).toBeGreaterThan(0);
+    expect(view.container.querySelector('table.sr-only')).not.toBeNull();
   });
 
   it('omits the filled area when disabled', () => {

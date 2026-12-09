@@ -6,8 +6,20 @@ import DateTimePicker from './DateTimePicker.svelte';
 afterEach(() => cleanup());
 
 describe('time and datetime picker entry points', () => {
-  it('pins the input mode to time', () => {
-    const view = render(TimePicker, { value: '09:30' });
+  it('renders rich editable trigger by default (supporting format & showSecond={false}) and native input when panel={false}', async () => {
+    const onchange = vi.fn();
+    const rich = render(TimePicker, { value: '09:30:45', format: 'HH:mm', showSecond: false, name: 'alarm', onchange });
+    const textInput = rich.container.querySelector<HTMLInputElement>('input[type="text"]');
+    expect(textInput?.value).toBe('09:30');
+    expect(rich.container.querySelector<HTMLInputElement>('input[type="hidden"][name="alarm"]')?.value).toBe('09:30:45');
+    if (textInput) {
+      await fireEvent.input(textInput, { target: { value: '14:45' } });
+      await fireEvent.keyDown(textInput, { key: 'Enter' });
+      expect(onchange).toHaveBeenCalledWith('14:45');
+    }
+    cleanup();
+
+    const view = render(TimePicker, { panel: false, value: '09:30' });
     expect(view.container.querySelector('input')?.type).toBe('time');
   });
 

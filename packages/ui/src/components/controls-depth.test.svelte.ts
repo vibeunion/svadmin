@@ -224,9 +224,9 @@ describe('Select, Tree, TreeSelect, and Cascader depth enhancements', () => {
       },
     });
 
-    const rootRow = view.container.querySelector('#svadmin-tree-node-root') as HTMLElement;
-    const childRow = view.container.querySelector('#svadmin-tree-node-child') as HTMLElement;
-    const otherRow = view.container.querySelector('#svadmin-tree-node-other') as HTMLElement;
+    const rootRow = view.container.querySelector('[data-node-id="root"]') as HTMLElement;
+    const childRow = view.container.querySelector('[data-node-id="child"]') as HTMLElement;
+    const otherRow = view.container.querySelector('[data-node-id="other"]') as HTMLElement;
 
     await fireEvent.dragStart(rootRow);
     await fireEvent.dragOver(childRow);

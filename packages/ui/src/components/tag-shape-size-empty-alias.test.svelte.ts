@@ -18,8 +18,9 @@ describe("Tag shape and size aliases", () => {
     expect(tag).not.toBeNull();
     expect(tag?.getAttribute("data-shape")).toBe("round");
     expect(tag?.getAttribute("data-size")).toBe("large");
+    expect(tag?.getAttribute("data-color")).toBe("blue");
     expect(tag?.className).toContain("rounded-full");
-    expect(tag?.className).toContain("bg-primary/10");
+    expect(tag?.className).toContain("text-primary");
   });
 
   it("supports imgSrc alias in EmptyState and verifies Empty export", () => {

@@ -133,12 +133,12 @@
 
         <div class="flex items-center gap-2">
           <div class="relative flex items-center">
-            <Search class="absolute left-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+            <Search class="absolute start-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
             <input
               type="text"
               bind:value={searchQuery}
               placeholder={chinese ? '筛选明细…' : 'Search items…'}
-              class="h-7 w-40 rounded border border-input bg-background pl-7.5 pr-2 text-xs focus-visible:outline-none"
+              class="h-7 w-40 rounded border border-input bg-background ps-7.5 pe-2 text-xs focus-visible:outline-none"
             />
           </div>
 
@@ -153,7 +153,7 @@
 
       <!-- Sub-items Table -->
       <div class="rounded-md border border-border overflow-hidden">
-        <table class="w-full text-left text-xs border-collapse">
+        <table class="w-full text-start text-xs border-collapse">
           <thead class="bg-muted/40 border-b border-border text-muted-foreground font-semibold">
             <tr>
               <th class="p-2.5 w-8 font-mono text-[11px]">#</th>
@@ -161,7 +161,7 @@
                 <th
                   class={cn(
                     'p-2.5 whitespace-nowrap',
-                    col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left',
+                    col.align === 'right' ? 'text-end' : col.align === 'center' ? 'text-center' : 'text-start',
                   )}
                 >
                   {col.label}
@@ -178,7 +178,7 @@
                   <td
                     class={cn(
                       'p-2.5 font-mono text-foreground',
-                      col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left',
+                      col.align === 'right' ? 'text-end' : col.align === 'center' ? 'text-center' : 'text-start',
                     )}
                   >
                     {String(item[col.key] ?? '')}

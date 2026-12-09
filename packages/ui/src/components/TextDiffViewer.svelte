@@ -415,7 +415,7 @@
 
   {#if currentMode === 'split'}
     <div class="grid grid-cols-2 border-b border-border bg-muted/20 text-xs font-medium text-muted-foreground">
-      <div class="flex items-center justify-between border-r border-border px-3 py-1.5">
+      <div class="flex items-center justify-between border-e border-border px-3 py-1.5">
         <span class="truncate">{oldTitle}</span>
         <button
           type="button"
@@ -477,7 +477,7 @@
                 <!-- Left Column (Old) -->
                 <td
                   class={cn(
-                    'w-10 select-none text-right px-2 py-0.5 border-r border-border/50 align-top',
+                    'w-10 select-none text-end px-2 py-0.5 border-e border-border/50 align-top',
                     row.left?.type === 'deleted'
                       ? 'bg-destructive/15 text-destructive font-semibold'
                       : row.left
@@ -489,7 +489,7 @@
                 </td>
                 <td
                   class={cn(
-                    'w-[calc(50%-2.5rem)] px-2.5 py-0.5 border-r border-border whitespace-pre-wrap break-all align-top',
+                    'w-[calc(50%-2.5rem)] px-2.5 py-0.5 border-e border-border whitespace-pre-wrap break-all align-top',
                     row.left?.type === 'deleted'
                       ? 'bg-destructive/10 text-destructive'
                       : row.left
@@ -498,9 +498,9 @@
                   )}
                 >
                   {#if row.left?.type === 'deleted'}
-                    <span class="select-none mr-1.5 opacity-70">-</span>
+                    <span class="select-none me-1.5 opacity-70">-</span>
                   {:else if row.left}
-                    <span class="select-none mr-1.5 opacity-0"> </span>
+                    <span class="select-none me-1.5 opacity-0"> </span>
                   {/if}
                   {row.left?.text ?? ''}
                 </td>
@@ -508,7 +508,7 @@
                 <!-- Right Column (New) -->
                 <td
                   class={cn(
-                    'w-10 select-none text-right px-2 py-0.5 border-r border-border/50 align-top',
+                    'w-10 select-none text-end px-2 py-0.5 border-e border-border/50 align-top',
                     row.right?.type === 'added'
                       ? 'bg-success/15 text-success font-semibold'
                       : row.right
@@ -529,9 +529,9 @@
                   )}
                 >
                   {#if row.right?.type === 'added'}
-                    <span class="select-none mr-1.5 opacity-70">+</span>
+                    <span class="select-none me-1.5 opacity-70">+</span>
                   {:else if row.right}
-                    <span class="select-none mr-1.5 opacity-0"> </span>
+                    <span class="select-none me-1.5 opacity-0"> </span>
                   {/if}
                   {row.right?.text ?? ''}
                 </td>
@@ -562,7 +562,7 @@
               <tr class="border-b border-border/40 last:border-b-0">
                 <td
                   class={cn(
-                    'w-10 select-none text-right px-2 py-0.5 border-r border-border/50 align-top',
+                    'w-10 select-none text-end px-2 py-0.5 border-e border-border/50 align-top',
                     line.type === 'deleted'
                       ? 'bg-destructive/15 text-destructive'
                       : line.type === 'added'
@@ -574,7 +574,7 @@
                 </td>
                 <td
                   class={cn(
-                    'w-10 select-none text-right px-2 py-0.5 border-r border-border/50 align-top',
+                    'w-10 select-none text-end px-2 py-0.5 border-e border-border/50 align-top',
                     line.type === 'deleted'
                       ? 'bg-destructive/15 text-destructive'
                       : line.type === 'added'
@@ -595,11 +595,11 @@
                   )}
                 >
                   {#if line.type === 'added'}
-                    <span class="select-none mr-1.5 font-semibold">+</span>
+                    <span class="select-none me-1.5 font-semibold">+</span>
                   {:else if line.type === 'deleted'}
-                    <span class="select-none mr-1.5 font-semibold">-</span>
+                    <span class="select-none me-1.5 font-semibold">-</span>
                   {:else}
-                    <span class="select-none mr-1.5 opacity-0"> </span>
+                    <span class="select-none me-1.5 opacity-0"> </span>
                   {/if}
                   {line.text}
                 </td>

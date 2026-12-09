@@ -116,7 +116,7 @@
               <span>提交人: <strong class="text-foreground">{ticket.author}</strong></span>
               <span>提交时间: {ticket.submittedAt}</span>
               {#if ticket.matches.length > 0}
-                <div class="flex items-center gap-1.5 ml-2">
+                <div class="flex items-center gap-1.5 ms-2">
                   <span class="text-destructive font-medium">命中敏感词:</span>
                   {#each ticket.matches as m, i (i)}
                     <span class="px-1.5 py-0.5 rounded bg-destructive/10 text-destructive border border-destructive/20 font-semibold font-mono">

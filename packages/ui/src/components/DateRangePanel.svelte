@@ -37,6 +37,7 @@
     presets?: DateRangePreset[] | undefined;
     presetAllowed: (preset: DateRangePreset) => boolean;
     showTime?: boolean | undefined;
+    showSecond?: boolean | undefined;
     picker?: 'date' | 'week' | 'month' | 'quarter' | 'year' | undefined;
     allowEmpty?: boolean | [boolean, boolean] | undefined;
     needConfirm?: boolean | undefined;
@@ -64,6 +65,7 @@
     presets = [],
     presetAllowed,
     showTime = false,
+    showSecond = false,
     picker = 'date',
     allowEmpty = false,
     needConfirm = false,
@@ -86,6 +88,9 @@
   const allowEmptyEnd = $derived(Array.isArray(allowEmpty) ? allowEmpty[1] : allowEmpty);
   const instantMode = $derived(valueMode === 'instant');
   const weekdays = $derived(weekdayLabelsFromStart(locale, dayStartOfWeek));
+  const isZhLocale = $derived(locale.trim().toLowerCase().startsWith('zh'));
+  const allHoursDisabled = () => Array.from({ length: 24 }, (_, i) => i);
+  const allSixtyDisabled = () => Array.from({ length: 60 }, (_, i) => i);
 
   const copy = $derived({
     previous: componentText(i18n, locale, 'datePicker.previous'),
@@ -98,8 +103,12 @@
     week: componentText(i18n, locale, 'datePicker.week'),
   });
 
+  function defaultTimeString(): string {
+    return showSecond ? '00:00:00' : '00:00';
+  }
+
   function extractCivilParts(raw: string | null | undefined): { date: string | null; time: string } {
-    if (!raw) return { date: null, time: '00:00' };
+    if (!raw) return { date: null, time: defaultTimeString() };
     let civil = raw;
     if (instantMode && timeZone) {
       const instant = parseDateTimeInstant(raw);
@@ -113,9 +122,18 @@
       /^\d{4}-W\d{2}$/.test(datePart) ||
       /^\d{4}$/.test(datePart)
     );
+    let resolvedTime = defaultTimeString();
+    if (timePart) {
+      const clean = timePart.trim();
+      if (showSecond) {
+        resolvedTime = clean.length >= 8 ? clean.slice(0, 8) : clean.length === 5 ? `${clean}:00` : defaultTimeString();
+      } else {
+        resolvedTime = clean.slice(0, 5);
+      }
+    }
     return {
       date: validUnit ? datePart : null,
-      time: timePart ? timePart.slice(0, 5) : '00:00',
+      time: resolvedTime,
     };
   }
 
@@ -132,12 +150,16 @@
     return new Date(now.getFullYear(), now.getMonth(), 1);
   }
 
+  let viewMode = $derived<'day' | 'month' | 'quarter' | 'year'>(
+    picker === 'month' || picker === 'quarter' || picker === 'year' ? picker : 'day',
+  );
+
   let leftMonth = $state(untrack(() => initialLeftMonth()));
   const rightMonth = $derived.by(() => {
-    if (picker === 'month' || picker === 'quarter') {
+    if (viewMode === 'month' || viewMode === 'quarter') {
       return new Date(leftMonth.getFullYear() + 1, 0, 1);
     }
-    if (picker === 'year') {
+    if (viewMode === 'year') {
       return new Date(leftMonth.getFullYear() + 12, 0, 1);
     }
     return addMonths(leftMonth, 1);
@@ -175,20 +197,24 @@
   );
 
   function paneHeading(date: Date): string {
-    if (picker === 'month' || picker === 'quarter') return String(date.getFullYear());
-    if (picker === 'year') {
+    if (viewMode === 'month' || viewMode === 'quarter') {
+      return isZhLocale ? `${date.getFullYear()}年` : String(date.getFullYear());
+    }
+    if (viewMode === 'year') {
       const start = Math.floor(date.getFullYear() / 12) * 12;
       return `${start} – ${start + 11}`;
     }
-    return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}`;
+    return isZhLocale
+      ? `${date.getFullYear()}年${pad2(date.getMonth() + 1)}月`
+      : `${date.getFullYear()}-${pad2(date.getMonth() + 1)}`;
   }
 
   function moveMonths(delta: number): void {
-    if (picker === 'month' || picker === 'quarter') {
+    if (viewMode === 'month' || viewMode === 'quarter') {
       leftMonth = new Date(leftMonth.getFullYear() + delta, leftMonth.getMonth(), 1);
       return;
     }
-    if (picker === 'year') {
+    if (viewMode === 'year') {
       leftMonth = new Date(leftMonth.getFullYear() + delta * 12, leftMonth.getMonth(), 1);
       return;
     }
@@ -196,8 +222,79 @@
   }
 
   function moveYears(delta: number): void {
-    const step = picker === 'year' ? delta * 12 : delta;
+    const step = viewMode === 'year' ? delta * 12 : delta;
     leftMonth = new Date(leftMonth.getFullYear() + step, leftMonth.getMonth(), 1);
+  }
+
+  function toggleHeaderView(paneKey: 'left' | 'right'): void {
+    if (disabled) return;
+    if (viewMode === 'day') {
+      if (paneKey === 'right') {
+        leftMonth = new Date(rightMonth.getFullYear(), leftMonth.getMonth(), 1);
+      }
+      viewMode = 'month';
+    } else if (viewMode === 'month' || viewMode === 'quarter') {
+      if (paneKey === 'right') {
+        leftMonth = new Date(rightMonth.getFullYear(), leftMonth.getMonth(), 1);
+      }
+      viewMode = 'year';
+    }
+  }
+
+  function buildUnitsForPane(baseYear: number): Array<{ key: string; label: string; year: number; month: number; disabled: boolean }> {
+    if (viewMode === 'year') {
+      const startYear = Math.floor(baseYear / 12) * 12;
+      return Array.from({ length: 12 }, (_, idx) => {
+        const year = startYear + idx;
+        const key = String(year);
+        return {
+          key,
+          label: isZhLocale ? `${year}年` : key,
+          year,
+          month: 0,
+          disabled: isUnitDisabled(key),
+        };
+      });
+    }
+    if (viewMode === 'quarter') {
+      return Array.from({ length: 4 }, (_, idx) => {
+        const key = `${baseYear}-Q${idx + 1}`;
+        return {
+          key,
+          label: isZhLocale ? `第${idx + 1}季度` : `Q${idx + 1}`,
+          year: baseYear,
+          month: idx * 3,
+          disabled: isUnitDisabled(key),
+        };
+      });
+    }
+    return Array.from({ length: 12 }, (_, idx) => {
+      const key = `${baseYear}-${pad2(idx + 1)}`;
+      return {
+        key,
+        label: monthLabel(locale, baseYear, idx),
+        year: baseYear,
+        month: idx,
+        disabled: isUnitDisabled(key),
+      };
+    });
+  }
+
+  function handleUnitClick(unit: { key: string; year: number; month: number; disabled: boolean }): void {
+    if (disabled || unit.disabled) return;
+    if (viewMode === picker) {
+      handleDayClick(unit.key, unit.disabled);
+      return;
+    }
+    if (viewMode === 'year') {
+      leftMonth = new Date(unit.year, leftMonth.getMonth(), 1);
+      viewMode = picker === 'quarter' ? 'quarter' : 'month';
+      return;
+    }
+    if (viewMode === 'month') {
+      leftMonth = new Date(unit.year, unit.month, 1);
+      viewMode = 'day';
+    }
   }
 
   function isUnitDisabled(unitKey: string): boolean {
@@ -211,7 +308,7 @@
 
   function composeValue(dateIso: string, timeText: string): string | null {
     if (!withTime) return dateIso;
-    const civil = `${dateIso}T${timeText || '00:00'}`;
+    const civil = `${dateIso}T${timeText || defaultTimeString()}`;
     if (instantMode) {
       if (!timeZone) return null;
       const instant = civilDateTimeToInstant(civil, timeZone, disambiguation);
@@ -220,11 +317,13 @@
     return civil;
   }
 
+  const startDisabledTime = $derived(disabledTime?.('start'));
+  const endDisabledTime = $derived(disabledTime?.('end'));
   const startTimeDisabled = $derived(
-    withTime && isTimeStringDisabled(draftStartTime, disabledTime?.('start')),
+    withTime && isTimeStringDisabled(draftStartTime, startDisabledTime),
   );
   const endTimeDisabled = $derived(
-    withTime && isTimeStringDisabled(draftEndTime, disabledTime?.('end')),
+    withTime && isTimeStringDisabled(draftEndTime, endDisabledTime),
   );
 
   function commitDates(startIso: string | null, endIso: string | null): void {
@@ -310,7 +409,14 @@
             {:else}
               <span class="w-7"></span>
             {/if}
-            <span class="text-sm font-medium" title={monthLabel(locale, pane.key === 'left' ? leftMonth.getFullYear() : rightMonth.getFullYear(), (pane.key === 'left' ? leftMonth : rightMonth).getMonth())}>{pane.heading}</span>
+            <button
+              type="button"
+              class="rounded px-2 py-1 text-sm font-medium hover:bg-muted cursor-pointer disabled:cursor-not-allowed"
+              {disabled}
+              data-range-header-title={pane.key}
+              title={monthLabel(locale, pane.key === 'left' ? leftMonth.getFullYear() : rightMonth.getFullYear(), (pane.key === 'left' ? leftMonth : rightMonth).getMonth())}
+              onclick={() => toggleHeaderView(pane.key as 'left' | 'right')}
+            >{pane.heading}</button>
             {#if pane.key === 'right'}
               <div class="flex items-center">
                 <Button type="button" variant="ghost" size="icon-sm" aria-label={copy.next} onclick={() => moveMonths(1)}>
@@ -325,31 +431,27 @@
             {/if}
           </div>
 
-          {#if picker === 'month' || picker === 'quarter' || picker === 'year'}
+          {#if viewMode === 'month' || viewMode === 'quarter' || viewMode === 'year'}
             {@const baseYear = pane.key === 'left' ? leftMonth.getFullYear() : rightMonth.getFullYear()}
-            {@const unitKeys = picker === 'year'
-              ? Array.from({ length: 12 }, (_, idx) => String(Math.floor(baseYear / 12) * 12 + idx))
-              : picker === 'quarter'
-                ? Array.from({ length: 4 }, (_, idx) => `${baseYear}-Q${idx + 1}`)
-                : Array.from({ length: 12 }, (_, idx) => `${baseYear}-${pad2(idx + 1)}`)}
-            <div class="grid grid-cols-3 gap-1 py-1" data-range-picker-mode={picker}>
-              {#each unitKeys as unitKey (unitKey)}
-                {@const unitDisabled = isUnitDisabled(unitKey)}
-                {@const rangeState = isDateInRange(unitKey, previewStart, previewEnd)}
+            {@const units = buildUnitsForPane(baseYear)}
+            <div class="grid grid-cols-3 gap-1 py-1" data-range-picker-mode={viewMode}>
+              {#each units as unit (unit.key)}
+                {@const rangeState = viewMode === picker ? isDateInRange(unit.key, previewStart, previewEnd) : { inRange: false, isStart: false, isEnd: false }}
                 <button
                   type="button"
-                  disabled={unitDisabled}
+                  disabled={unit.disabled}
+                  data-unit-key={unit.key}
                   data-in-range={rangeState.inRange ? 'true' : undefined}
                   data-range-edge={rangeState.isStart ? 'start' : rangeState.isEnd ? 'end' : undefined}
                   class="svadmin-date-range-panel__day rounded px-1 py-2 text-xs"
                   class:is-in-range={rangeState.inRange}
                   class:is-in-hover-range={Boolean(pendingStart && rangeState.inRange)}
                   class:is-selected={rangeState.isStart || rangeState.isEnd}
-                  onmouseenter={() => { if (pendingStart && !unitDisabled) hoverIso = unitKey; }}
-                  onfocus={() => { if (pendingStart && !unitDisabled) hoverIso = unitKey; }}
-                  onclick={() => handleDayClick(unitKey, unitDisabled)}
+                  onmouseenter={() => { if (viewMode === picker && pendingStart && !unit.disabled) hoverIso = unit.key; }}
+                  onfocus={() => { if (viewMode === picker && pendingStart && !unit.disabled) hoverIso = unit.key; }}
+                  onclick={() => handleUnitClick(unit)}
                 >
-                  {unitKey}
+                  {unit.label}
                 </button>
               {/each}
             </div>
@@ -456,34 +558,48 @@
     {#if requiresConfirm || (allowClear && (value?.start || value?.end) && !disabled)}
       <div class="svadmin-date-range-panel__footer">
         {#if withTime}
-          <div class="svadmin-date-range-panel__times flex flex-wrap gap-3">
-            <label class="svadmin-date-range-panel__time-field">
-              <span>{copy.startTime}</span>
-              <input
-                type="time"
-                bind:value={draftStartTime}
-                {disabled}
-                aria-invalid={startTimeDisabled || undefined}
-                data-time-disabled={startTimeDisabled ? 'true' : undefined}
-                data-range-time="start"
-                class="svadmin-date-range-panel__time-input"
+          <div class="svadmin-date-range-panel__times grid grid-cols-2 gap-3 pt-1" data-range-time-panels>
+            <div
+              class="svadmin-date-range-panel__time-col"
+              data-range-time="start"
+              data-time-disabled={startTimeDisabled ? 'true' : undefined}
+              aria-invalid={startTimeDisabled || undefined}
+            >
+              <div class="svadmin-date-range-panel__time-label">
+                <span>{copy.startTime}</span>
+                <span class="font-mono text-foreground">{draftStartTime}</span>
+              </div>
+              <TimePickerPanel
+                hideFooter
+                {showSecond}
+                {locale}
+                value={draftStartTime}
+                disabledHours={disabled ? allHoursDisabled : startDisabledTime?.disabledHours}
+                disabledMinutes={disabled ? allSixtyDisabled : startDisabledTime?.disabledMinutes}
+                disabledSeconds={disabled ? allSixtyDisabled : startDisabledTime?.disabledSeconds}
+                onchange={(t) => { draftStartTime = t; }}
               />
-            </label>
-            <label class="svadmin-date-range-panel__time-field">
-              <span>{copy.endTime}</span>
-              <input
-                type="time"
-                bind:value={draftEndTime}
-                {disabled}
-                aria-invalid={endTimeDisabled || undefined}
-                data-time-disabled={endTimeDisabled ? 'true' : undefined}
-                data-range-time="end"
-                class="svadmin-date-range-panel__time-input"
+            </div>
+            <div
+              class="svadmin-date-range-panel__time-col"
+              data-range-time="end"
+              data-time-disabled={endTimeDisabled ? 'true' : undefined}
+              aria-invalid={endTimeDisabled || undefined}
+            >
+              <div class="svadmin-date-range-panel__time-label">
+                <span>{copy.endTime}</span>
+                <span class="font-mono text-foreground">{draftEndTime}</span>
+              </div>
+              <TimePickerPanel
+                hideFooter
+                {showSecond}
+                {locale}
+                value={draftEndTime}
+                disabledHours={disabled ? allHoursDisabled : endDisabledTime?.disabledHours}
+                disabledMinutes={disabled ? allSixtyDisabled : endDisabledTime?.disabledMinutes}
+                disabledSeconds={disabled ? allSixtyDisabled : endDisabledTime?.disabledSeconds}
+                onchange={(t) => { draftEndTime = t; }}
               />
-            </label>
-            <div class="grid grid-cols-2 gap-2 pt-1" data-range-time-panels>
-              <TimePickerPanel hideFooter showSecond={false} {locale} value={draftStartTime} onchange={(t) => { draftStartTime = t; }} />
-              <TimePickerPanel hideFooter showSecond={false} {locale} value={draftEndTime} onchange={(t) => { draftEndTime = t; }} />
             </div>
           </div>
         {/if}
@@ -535,9 +651,8 @@
     background: var(--muted);
   }
   .svadmin-date-range-panel__preset:disabled {
-    color: var(--muted-foreground);
+    color: var(--svadmin-text-4, var(--muted-foreground));
     cursor: not-allowed;
-    opacity: 0.6;
   }
   .svadmin-date-range-panel__main {
     display: flex;
@@ -592,8 +707,7 @@
     border-radius: 999px;
   }
   .svadmin-date-range-panel__day.is-outside {
-    color: var(--muted-foreground);
-    opacity: 0.45;
+    color: var(--svadmin-text-4, var(--muted-foreground));
   }
   .svadmin-date-range-panel__day.is-in-range {
     background: var(--accent);
@@ -602,8 +716,12 @@
     background: color-mix(in oklch, var(--primary) 14%, transparent);
     border-radius: 0;
   }
-  .svadmin-date-range-panel__time-input[aria-invalid='true'] {
-    border-color: var(--destructive);
+  .svadmin-date-range-panel__time-col[aria-invalid='true'] {
+    outline: 1px solid var(--destructive);
+    border-radius: var(--border-radius-small, 2px);
+    padding: 0.25rem;
+  }
+  .svadmin-date-range-panel__time-col[aria-invalid='true'] .svadmin-date-range-panel__time-label {
     color: var(--destructive);
   }
   .svadmin-date-range-panel__day.is-selected > span {
@@ -617,8 +735,7 @@
     background: var(--muted);
   }
   .svadmin-date-range-panel__day:disabled {
-    color: var(--muted-foreground);
-    opacity: 0.45;
+    color: var(--svadmin-text-4, var(--muted-foreground));
     cursor: not-allowed;
   }
   .svadmin-date-range-panel__footer {
@@ -631,25 +748,15 @@
     border-top: 1px solid var(--border);
   }
   .svadmin-date-range-panel__times {
+    width: 100%;
+  }
+  .svadmin-date-range-panel__time-label {
     display: flex;
     align-items: center;
-    gap: var(--svadmin-space-3, 0.75rem);
-  }
-  .svadmin-date-range-panel__time-field {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
+    justify-content: space-between;
+    margin-bottom: 0.25rem;
     font-size: var(--svadmin-text-caption, 0.75rem);
     color: var(--muted-foreground);
-  }
-  .svadmin-date-range-panel__time-input {
-    height: var(--svadmin-control-h-sm, 1.75rem);
-    padding: 0 0.375rem;
-    border: 1px solid var(--border);
-    border-radius: var(--border-radius-small, 2px);
-    background: var(--card);
-    color: var(--foreground);
-    font-size: var(--svadmin-text-caption, 0.75rem);
   }
   .svadmin-date-range-panel__actions {
     display: flex;

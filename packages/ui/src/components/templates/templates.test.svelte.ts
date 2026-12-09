@@ -1,7 +1,9 @@
-import { cleanup, render, screen } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import type { Snippet } from 'svelte';
 import { createRawSnippet } from 'svelte';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { requireValue } from '../../../../../scripts/test-assertions';
+import { renderWithI18n } from '../../../test/fixtures/render-with-i18n';
 import AdvancedDetailTemplate from './AdvancedDetailTemplate.svelte';
 import AdvancedFormTemplate from './AdvancedFormTemplate.svelte';
 import AnalysisTemplate from './AnalysisTemplate.svelte';
@@ -20,6 +22,7 @@ import SearchTableTemplate from './SearchTableTemplate.svelte';
 import StepFormTemplate from './StepFormTemplate.svelte';
 import UserInfoTemplate from './UserInfoTemplate.svelte';
 import UserSettingsTemplate from './UserSettingsTemplate.svelte';
+import LoginTemplate from './LoginTemplate.svelte';
 import TemplatePageShell from './TemplatePageShell.svelte';
 import WorkplaceTemplate from './WorkplaceTemplate.svelte';
 
@@ -134,5 +137,51 @@ describe('page templates', () => {
 
     render(UserSettingsTemplate, { props: { title: 'User settings', basic: body, security: body, verification: body } });
     heading('User settings');
+  });
+
+  it('renders LoginTemplate with split/centered layouts, account/phone OTP tabs, demo fill, and captcha', async () => {
+    const onsubmit = vi.fn();
+    const { container } = render(LoginTemplate, {
+      props: {
+        layout: 'split',
+        brandTitle: 'SVAdmin Pro',
+        brandDescription: 'Enterprise workspace control plane',
+        demoCredentials: { identifier: 'demo@example.com', password: 'demo', hint: 'Try demo credentials' },
+        onsubmit,
+      },
+    });
+    expect(container.querySelector('[data-svadmin-component="LoginTemplate"]')?.getAttribute('data-login-layout')).toBe('split');
+    expect(screen.getByText('Try demo credentials')).toBeTruthy();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Fill demo' }));
+    await fireEvent.submit(requireValue(container.querySelector('[data-svadmin-login-form]')));
+    expect(onsubmit).toHaveBeenCalledWith(expect.objectContaining({
+      mode: 'account',
+      identifier: 'demo@example.com',
+      password: 'demo',
+    }));
+
+    await fireEvent.click(screen.getByRole('tab', { name: 'Phone OTP' }));
+    expect(screen.getByPlaceholderText('Enter phone number')).toBeTruthy();
+    cleanup();
+
+    const centered = render(LoginTemplate, {
+      props: {
+        layout: 'centered',
+        enableSliderCaptcha: true,
+      },
+    });
+    expect(centered.container.querySelector('[data-svadmin-component="LoginTemplate"]')?.getAttribute('data-login-layout')).toBe('centered');
+    expect(centered.container.querySelector('[data-svadmin-login-captcha]')).toBeTruthy();
+  });
+
+  it('localizes ExceptionTemplate when Chinese locale is active', () => {
+    const view = renderWithI18n(ExceptionTemplate, { props: { status: 403 } }, 'zh-CN');
+    expect(screen.getByRole('heading', { name: '暂无访问权限' })).toBeTruthy();
+    view.unmount();
+
+    const s500 = renderWithI18n(ExceptionTemplate, { props: { status: 500 } }, 'zh-CN');
+    expect(screen.getByRole('heading', { name: '服务暂不可用' })).toBeTruthy();
+    s500.unmount();
   });
 });

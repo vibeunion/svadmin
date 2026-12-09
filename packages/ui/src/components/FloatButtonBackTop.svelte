@@ -1,13 +1,19 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { getContext, type Snippet } from 'svelte';
   import { ArrowUp } from '@lucide/svelte';
   import { cn } from '../utils.js';
+
+  interface FloatButtonGroupCtx {
+    readonly shape?: 'circle' | 'square';
+  }
 
   let {
     visibilityHeight = 200,
     target,
     tooltip = 'Back to top',
     duration = 300,
+    position = 'bottom-right',
+    shape: shapeProp,
     class: className = '',
     icon,
     onclick,
@@ -16,10 +22,23 @@
     target?: string | HTMLElement | Window | undefined;
     tooltip?: string;
     duration?: number;
+    position?: 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
+    shape?: 'circle' | 'square';
     class?: string;
     icon?: Snippet;
     onclick?: () => void;
   } = $props();
+
+  const groupCtx = getContext<FloatButtonGroupCtx | undefined>('svadmin-float-button-group');
+  const inGroup = Boolean(groupCtx);
+  const shape = $derived(shapeProp ?? groupCtx?.shape ?? 'circle');
+
+  const positionClasses: Record<'bottom-right' | 'bottom-left' | 'top-right' | 'top-left', string> = {
+    'bottom-right': 'bottom-6 right-6',
+    'bottom-left': 'bottom-6 left-6',
+    'top-right': 'top-6 right-6',
+    'top-left': 'top-6 left-6',
+  };
 
   let visible = $state(false);
 
@@ -51,8 +70,13 @@
     title={tooltip}
     aria-label={tooltip}
     data-svadmin-component="FloatButtonBackTop"
+    data-standalone={inGroup ? undefined : 'true'}
+    data-position={inGroup ? undefined : position}
     class={cn(
-      'svadmin-float-button-back-top inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-md transition-all hover:bg-accent hover:text-accent-foreground',
+      'svadmin-float-button-back-top inline-flex h-10 w-10 items-center justify-center border border-border bg-card text-foreground shadow-md transition-all hover:bg-accent hover:text-accent-foreground',
+      shape === 'square' ? 'rounded' : 'rounded-full',
+      !inGroup && 'fixed z-60',
+      !inGroup && positionClasses[position],
       className,
     )}
     onclick={scrollToTop}

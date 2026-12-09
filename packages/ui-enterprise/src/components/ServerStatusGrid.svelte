@@ -114,7 +114,7 @@
       {@const tone = getStatusTone(node.status)}
       <button
         type="button"
-        class="rounded-lg border border-border bg-background/50 hover:bg-muted/30 p-3.5 text-left transition-all cursor-pointer flex flex-col justify-between space-y-3 group hover:border-primary/40 shadow-2xs"
+        class="rounded-lg border border-border bg-background/50 hover:bg-muted/30 p-3.5 text-start transition-all cursor-pointer flex flex-col justify-between space-y-3 group hover:border-primary/40 shadow-2xs"
         onclick={() => onselectnode?.(node)}
       >
         <!-- Card Top Line -->

@@ -36,7 +36,7 @@ export const CheckboxGroupAndAutoComplete = {
     expect(selectAll.getAttribute('aria-checked')).toBe('true');
     const combo = canvas.getByRole('combobox', { name: 'Service lookup' });
     await userEvent.click(combo);
-    const auditOption = await canvas.findByRole('option', { name: /Audit Stream/i });
+    const auditOption = await within(canvasElement.ownerDocument.body).findByRole('option', { name: /Audit Stream/i });
     await userEvent.click(auditOption);
     expect((combo as HTMLInputElement).value).toContain('Audit Stream');
   },

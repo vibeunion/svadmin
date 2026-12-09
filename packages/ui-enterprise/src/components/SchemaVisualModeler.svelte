@@ -205,7 +205,7 @@
 
         <!-- Field Rows Table -->
         <div class="rounded-md border border-border overflow-hidden">
-          <table class="w-full text-left text-xs border-collapse">
+          <table class="w-full text-start text-xs border-collapse">
             <thead class="bg-muted/40 border-b border-border text-muted-foreground font-semibold">
               <tr>
                 <th class="p-3 w-40">{chinese ? '字段标识 (Key)' : 'Field Key'}</th>

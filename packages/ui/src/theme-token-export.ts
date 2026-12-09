@@ -1,6 +1,12 @@
 export type FontFamilyPreset = 'system' | 'sans' | 'serif' | 'mono';
 export type DensityPreset = 'compact' | 'default' | 'comfortable';
-export type ThemeTokenExportFormat = 'css' | 'tailwind' | 'dtcg' | 'json';
+export type ThemeTokenExportFormat = 'css' | 'tailwind' | 'dtcg' | 'figma' | 'style-dictionary' | 'json';
+
+export interface ComponentTokenOverrides {
+  buttonRadius?: string;
+  cardPadding?: string;
+  tableRowHeight?: string;
+}
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
@@ -12,8 +18,8 @@ export const DEFAULT_SEMANTIC_COLORS = Object.freeze({
 });
 
 export const FONT_FAMILY_MAP: Readonly<Record<FontFamilyPreset, string>> = Object.freeze({
-  system: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-  sans: '"Inter", "PingFang SC", "Microsoft YaHei", sans-serif',
+  system: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif',
+  sans: '"PingFang SC", "Microsoft YaHei", "Inter", system-ui, sans-serif',
   serif: '"Georgia", "Noto Serif SC", serif',
   mono: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
 });
@@ -39,6 +45,7 @@ export interface ThemeTokenExportInput {
   navigationTheme?: 'light' | 'dark' | 'dark-sider' | 'system';
   contentWidth?: 'fixed' | 'fluid' | 'wide';
   radius?: 'compact' | 'default' | 'rounded';
+  componentTokens?: ComponentTokenOverrides;
 }
 
 function collectCssVariables(input: ThemeTokenExportInput): Record<string, string> {
@@ -57,10 +64,19 @@ function collectCssVariables(input: ThemeTokenExportInput): Record<string, strin
   if (input.densityPreset && input.densityPreset !== 'default') {
     vars['--svadmin-density'] = input.densityPreset;
   }
+  if (input.componentTokens?.buttonRadius) {
+    vars['--svadmin-button-radius'] = input.componentTokens.buttonRadius;
+  }
+  if (input.componentTokens?.cardPadding) {
+    vars['--svadmin-card-padding'] = input.componentTokens.cardPadding;
+  }
+  if (input.componentTokens?.tableRowHeight) {
+    vars['--svadmin-table-row-height'] = input.componentTokens.tableRowHeight;
+  }
   return vars;
 }
 
-/** 导出 CSS Variables / Tailwind v4 @theme / W3C DTCG JSON / 偏好 JSON。 */
+/** 导出 CSS Variables / Tailwind v4 @theme / W3C DTCG JSON / Figma Variables / Style Dictionary / 偏好 JSON。 */
 export function exportThemeTokens(
   input: ThemeTokenExportInput,
   format: ThemeTokenExportFormat = 'css',
@@ -76,6 +92,46 @@ export function exportThemeTokens(
   if (format === 'tailwind') {
     const lines = Object.entries(vars).map(([k, v]) => `  ${k}: ${v};`);
     return `@theme {\n${lines.join('\n')}\n}`;
+  }
+  if (format === 'figma') {
+    const figmaVariables = {
+      schema: 'figma.variables/v1',
+      collections: [
+        {
+          name: 'SVAdmin Theme',
+          modes: ['light', 'dark'],
+          variables: Object.entries(vars).map(([cssVar, val]) => ({
+            name: cssVar.replace(/^--(?:svadmin-)?/, '').replace(/-/g, '/'),
+            resolvedType: val.startsWith('#') || val.startsWith('oklch') ? 'COLOR' : 'STRING',
+            valuesByMode: { light: val, dark: val },
+          })),
+        },
+      ],
+    };
+    return JSON.stringify(figmaVariables, null, 2);
+  }
+  if (format === 'style-dictionary') {
+    const styleDict = {
+      color: {
+        brand: { primary: { value: input.customBrandColor || '#165DFF' } },
+        semantic: {
+          success: { value: input.semanticSuccessColor || DEFAULT_SEMANTIC_COLORS.success },
+          warning: { value: input.semanticWarningColor || DEFAULT_SEMANTIC_COLORS.warning },
+          destructive: { value: input.semanticDestructiveColor || DEFAULT_SEMANTIC_COLORS.destructive },
+          info: { value: input.semanticInfoColor || DEFAULT_SEMANTIC_COLORS.info },
+        },
+      },
+      size: {
+        radius: { base: { value: `${input.borderRadiusPx}px` } },
+        font: { base: { value: `${input.fontSizePx}px` } },
+      },
+      component: {
+        ...(input.componentTokens?.buttonRadius ? { button: { radius: { value: input.componentTokens.buttonRadius } } } : {}),
+        ...(input.componentTokens?.cardPadding ? { card: { padding: { value: input.componentTokens.cardPadding } } } : {}),
+        ...(input.componentTokens?.tableRowHeight ? { table: { rowHeight: { value: input.componentTokens.tableRowHeight } } } : {}),
+      },
+    };
+    return JSON.stringify(styleDict, null, 2);
   }
   const dtcg = {
     $schema: 'https://tr.designtokens.org/format/',
@@ -94,6 +150,15 @@ export function exportThemeTokens(
       ...(input.semanticDestructiveColor ? { destructive: { $type: 'color', $value: input.semanticDestructiveColor } } : {}),
       ...(input.semanticInfoColor ? { info: { $type: 'color', $value: input.semanticInfoColor } } : {}),
     },
+    ...(input.componentTokens && Object.values(input.componentTokens).some(Boolean)
+      ? {
+          components: {
+            ...(input.componentTokens.buttonRadius ? { buttonRadius: { $type: 'dimension', $value: input.componentTokens.buttonRadius } } : {}),
+            ...(input.componentTokens.cardPadding ? { cardPadding: { $type: 'dimension', $value: input.componentTokens.cardPadding } } : {}),
+            ...(input.componentTokens.tableRowHeight ? { tableRowHeight: { $type: 'dimension', $value: input.componentTokens.tableRowHeight } } : {}),
+          },
+        }
+      : {}),
   };
   return JSON.stringify(dtcg, null, 2);
 }
@@ -196,22 +261,35 @@ export function parseImportedThemeTokens(
   const dtcgTypography = asRecord(obj['typography']);
   const dtcgSpacing = asRecord(obj['spacing']);
 
-  const primaryHex = readDtcgValue(dtcgColor, 'primary');
+  const primaryHex = readDtcgValue(dtcgColor, 'primary')
+    ?? readDtcgValue(asRecord(dtcgColor?.['light']), 'primary')
+    ?? readDtcgValue(asRecord(obj['light']), 'primary');
   if (typeof primaryHex === 'string' && HEX_COLOR_RE.test(primaryHex.trim())) {
     patch.customBrandColor = primaryHex.trim();
     patch.colorTheme = 'custom';
   }
+  const lightColorGroup = asRecord(dtcgColor?.['light']);
   for (const [tokenKey, fieldKey] of [
     ['success', 'semanticSuccessColor'],
     ['warning', 'semanticWarningColor'],
     ['destructive', 'semanticDestructiveColor'],
     ['info', 'semanticInfoColor'],
   ] as const) {
-    const val = readDtcgValue(dtcgColor, tokenKey);
+    const val = readDtcgValue(dtcgColor, tokenKey) ?? readDtcgValue(lightColorGroup, tokenKey);
     if (typeof val === 'string' && HEX_COLOR_RE.test(val.trim())) {
       patch[fieldKey] = val.trim();
     }
   }
+  const dtcgComponents = asRecord(obj['components']);
+  const rawCompTokens = asRecord(obj['componentTokens']);
+  const componentTokens: ComponentTokenOverrides = {};
+  const buttonRadius = rawCompTokens?.['buttonRadius'] ?? readDtcgValue(dtcgComponents, 'buttonRadius');
+  const cardPadding = rawCompTokens?.['cardPadding'] ?? readDtcgValue(dtcgComponents, 'cardPadding');
+  const tableRowHeight = rawCompTokens?.['tableRowHeight'] ?? readDtcgValue(dtcgComponents, 'tableRowHeight');
+  if (typeof buttonRadius === 'string' && buttonRadius.trim()) componentTokens.buttonRadius = buttonRadius.trim();
+  if (typeof cardPadding === 'string' && cardPadding.trim()) componentTokens.cardPadding = cardPadding.trim();
+  if (typeof tableRowHeight === 'string' && tableRowHeight.trim()) componentTokens.tableRowHeight = tableRowHeight.trim();
+  if (Object.keys(componentTokens).length > 0) patch.componentTokens = componentTokens;
   const dtcgRadiusVal = parsePxOption(readDtcgValue(dtcgRadius, 'base'), [0, 2, 4, 6, 8]);
   if (dtcgRadiusVal !== undefined) patch.borderRadiusPx = dtcgRadiusVal;
 

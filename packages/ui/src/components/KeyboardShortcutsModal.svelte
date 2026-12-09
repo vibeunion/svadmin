@@ -275,19 +275,19 @@
       <!-- Search Filter Bar -->
       <div class="px-6 py-3 border-b border-border/60 bg-muted/30">
         <div class="relative flex items-center">
-          <Search class="absolute left-3 h-4 w-4 text-muted-foreground pointer-events-none" />
+          <Search class="absolute start-3 h-4 w-4 text-muted-foreground pointer-events-none" />
           <input
             bind:this={searchInputRef}
             type="text"
             bind:value={query}
             placeholder={chinese ? '搜索快捷键名称、描述或按键 (如 Mod+S, J/K)…' : 'Search shortcuts by action, category, or key…'}
-            class="flex h-9 w-full rounded-lg border border-input bg-background pl-9 pr-3 py-1 text-sm shadow-2xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            class="flex h-9 w-full rounded-lg border border-input bg-background ps-9 pe-3 py-1 text-sm shadow-2xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           />
           {#if query}
             <button
               type="button"
               onclick={() => (query = '')}
-              class="absolute right-2.5 text-muted-foreground hover:text-foreground"
+              class="absolute end-2.5 text-muted-foreground hover:text-foreground"
               aria-label="Clear search"
             >
               <X class="h-3.5 w-3.5" />

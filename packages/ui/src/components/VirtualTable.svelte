@@ -132,7 +132,7 @@
       <div
         role="columnheader"
         style={col.width ? `width: ${col.width}; flex-shrink: 0;` : 'flex: 1; min-width: 0;'}
-        class={cn('truncate px-2', col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left')}
+        class={cn('truncate px-2', col.align === 'right' ? 'text-right' : col.align === 'left' ? 'text-left' : col.align === 'center' ? 'text-center' : 'text-start')}
       >
         {col.label}
       </div>
@@ -160,7 +160,7 @@
         <div
           role="row"
           aria-rowindex={index + 2}
-          class="absolute left-0 right-0 flex items-center px-4 border-b border-border/40 hover:bg-muted/30 transition-colors"
+          class="absolute start-0 end-0 flex items-center px-4 border-b border-border/40 hover:bg-muted/30 transition-colors"
           style="top: {top}px; height: {normalizedItemHeight}px; overflow: hidden;"
         >
           {#if rowSnippet}
@@ -170,7 +170,7 @@
               <div
                 role="cell"
                 style={col.width ? `width: ${col.width}; flex-shrink: 0;` : 'flex: 1; min-width: 0;'}
-                class={cn('truncate px-2 font-medium text-foreground', col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left')}
+                class={cn('truncate px-2 font-medium text-foreground', col.align === 'right' ? 'text-right' : col.align === 'left' ? 'text-left' : col.align === 'center' ? 'text-center' : 'text-start')}
               >
                 {item[col.key] ?? '—'}
               </div>

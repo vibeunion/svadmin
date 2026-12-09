@@ -53,7 +53,7 @@ describe('Transfer field feedback', () => {
       expect(group.getAttribute('aria-describedby')).toBe(`${description.id} roles-error-${index}`);
       expect(group.getAttribute('data-invalid')).toBe('true');
       ids.push(group.id);
-      expect(within(group).getByRole('checkbox', { name: '源列表' })).toBeTruthy();
+      expect(within(group).getByRole('checkbox', { name: 'Source' })).toBeTruthy();
     }
     expect(new Set(ids).size).toBe(2);
   });
@@ -147,7 +147,7 @@ describe('Transfer field feedback', () => {
     expect(within(group).getByText('Administrator')).toBeTruthy();
     expect(within(group).queryByText('Viewer')).toBeNull();
     await fireEvent.click(within(group).getByRole('checkbox', { name: 'Administrator' }));
-    await fireEvent.click(within(group).getByRole('button', { name: '转移所选项' }));
+    await fireEvent.click(within(group).getByRole('button', { name: 'Move selected to target' }));
     expect(onchange).toHaveBeenCalledExactlyOnceWith(['admin']);
     await view.rerender({ field: { ...field, description: '' }, invalid: false, errorId: '' });
     expect(group.hasAttribute('aria-describedby')).toBe(false);
@@ -181,7 +181,7 @@ describe('Transfer field feedback', () => {
     const checkbox = view.getByRole('checkbox', { name: 'Administrator' });
     await fireEvent.click(checkbox);
     expect(checkbox.getAttribute('aria-checked')).toBe('true');
-    await fireEvent.click(view.getByRole('button', { name: direction === 'left' ? '转移所选项' : '移除所选项' }));
+    await fireEvent.click(view.getByRole('button', { name: direction === 'left' ? 'Move selected to target' : 'Move selected to source' }));
     expect(onchange).toHaveBeenCalledExactlyOnceWith(
       direction === 'left' ? ['admin'] : [], direction === 'left' ? 'right' : 'left', ['admin'],
     );
@@ -200,7 +200,7 @@ describe('Transfer field feedback', () => {
     await fireEvent.keyDown(row, { key: ' ' });
     expect(checkbox.getAttribute('aria-checked')).toBe('false');
     await view.rerender({ disabled: false });
-    const move = view.getByRole('button', { name: direction === 'left' ? '转移所选项' : '移除所选项' });
+    const move = view.getByRole('button', { name: direction === 'left' ? 'Move selected to target' : 'Move selected to source' });
     expect(move.hasAttribute('disabled')).toBe(true);
     expect(onchange).not.toHaveBeenCalled();
   });
@@ -228,7 +228,7 @@ describe('Transfer field feedback', () => {
       dataSource: [{ key: 'blocked', title: 'Blocked', disabled: true }],
       targetKeys: direction === 'right' ? ['blocked'] : [],
     });
-    const checkbox = view.getByRole('checkbox', { name: direction === 'left' ? '源列表' : '目标列表' });
+    const checkbox = view.getByRole('checkbox', { name: direction === 'left' ? 'Source' : 'Target' });
     expect(checkbox.getAttribute('aria-checked')).toBe('false');
     expect(checkbox.hasAttribute('disabled')).toBe(true);
   });
@@ -245,7 +245,7 @@ describe('Transfer field feedback', () => {
 
   describe.each(['left', 'right'] as const)('%s selection reconciliation', direction => {
     const targetKeys = direction === 'right' ? ['admin', 'viewer'] : [];
-    const moveName = direction === 'left' ? '转移所选项' : '移除所选项';
+    const moveName = direction === 'left' ? 'Move selected to target' : 'Move selected to source';
 
     it.each(['removed', 'disabled', 'moved'] as const)('retires %s selections without reviving them on restoration', async change => {
       const onchange = vi.fn();

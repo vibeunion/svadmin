@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
   addCommand,
+  buildRegistryInstallInvocation,
   parseAddArguments,
   planAddProvider,
   planAddResource,
@@ -146,6 +147,14 @@ test('addCommand --write updates package.json and manifest', async () => {
     const example = await readFile(join(projectDirectory, 'src', 'examples', 'graphql-smoke.ts'), 'utf8');
     expect(example).toContain('getList');
     expect(example).toContain('countries');
+
+    // --registry wiring in addCommand writes .npmrc and builds forwarded install args
+    addCommand(['auth', 'jwt', '--project-dir', projectDirectory, '--registry', 'https://mirror.example.test', '--write'], scaffold);
+    const npmrc = await readFile(join(projectDirectory, '.npmrc'), 'utf8');
+    expect(npmrc).toContain('registry=https://mirror.example.test');
+    const inv = buildRegistryInstallInvocation('bun', 'https://mirror.example.test');
+    expect(inv.args).toEqual(['install', '--registry', 'https://mirror.example.test']);
+    expect(inv.env['npm_config_registry']).toBe('https://mirror.example.test');
   } finally {
     await rm(projectDirectory, { recursive: true, force: true });
   }

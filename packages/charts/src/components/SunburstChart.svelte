@@ -2,6 +2,7 @@
   import { onMount, untrack } from 'svelte';
   import { hierarchy, partition, type HierarchyRectangularNode } from 'd3-hierarchy';
   import ChartTooltip from './ChartTooltip.svelte';
+  import { chartMessages } from './chart-i18n.js';
   import type { SunburstNode } from './sunburst.js';
 
   interface Props {
@@ -10,6 +11,7 @@
     width?: number;
     maxDepth?: number;
     showTooltip?: boolean;
+    locale?: string;
     format?: (value: number) => string;
     class?: string;
     onselect?: (node: SunburstNode) => void;
@@ -21,11 +23,13 @@
     width: initialWidth = 480,
     maxDepth = 3,
     showTooltip = true,
+    locale,
     format = (value: number) => value.toLocaleString(),
     class: className = '',
     onselect,
   }: Props = $props();
 
+  const msg = $derived(chartMessages(locale));
   let host = $state<HTMLDivElement | null>(null);
   let width = $state(untrack(() => initialWidth));
   let hoveredNode = $state<{ name: string; value: number; color: string } | null>(null);
@@ -92,7 +96,7 @@
 
 <div bind:this={host} class="relative {className}" style={`width:100%;height:${height}px`} data-svadmin-component="SunburstChart">
   {#if root.value === 0}
-    <p class="svadmin-chart-empty">No data</p>
+    <p class="svadmin-chart-empty">{msg.empty}</p>
   {:else}
     <svg viewBox={`0 0 ${size} ${size}`} width="100%" height={height} role="img" aria-label="Sunburst chart">
       {#each nodes as node (node.data.name + node.depth)}

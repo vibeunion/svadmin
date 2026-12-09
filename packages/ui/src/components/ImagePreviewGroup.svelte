@@ -7,6 +7,11 @@
   interface Props {
     images?: PreviewImage[];
     open?: boolean;
+    scales?: number[] | undefined;
+    maskClosable?: boolean | undefined;
+    closable?: boolean | undefined;
+    actions?: Snippet | undefined;
+    actionsLayout?: string[] | undefined;
     children?: Snippet;
     class?: string;
   }
@@ -14,6 +19,11 @@
   let {
     images: explicitImages = [],
     open = $bindable(false),
+    scales,
+    maskClosable,
+    closable,
+    actions,
+    actionsLayout,
     children,
     class: className = '',
   }: Props = $props();
@@ -68,5 +78,10 @@
     src={firstSrc}
     images={resolvedImages}
     initialIndex={activeIndex}
+    {scales}
+    {maskClosable}
+    {closable}
+    {actions}
+    {actionsLayout}
   />
 {/if}

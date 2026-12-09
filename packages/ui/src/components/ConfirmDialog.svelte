@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
   import * as AlertDialog from './ui/alert-dialog/index.js';
   import { Button } from './ui/button/index.js';
-  import { Loader2 } from '@lucide/svelte';
+  import { Loader2, X } from '@lucide/svelte';
   import { useTranslation } from '@svadmin/core/i18n';
 
   const i18n = useTranslation();
@@ -21,6 +21,14 @@
     loading?: boolean;
     confirmLoading?: boolean;
     confirmDisabled?: boolean;
+    closable?: boolean | undefined;
+    maskClosable?: boolean | undefined;
+    width?: number | string | undefined;
+    icon?: Snippet | undefined;
+    okButtonProps?: Record<string, unknown> | undefined;
+    cancelButtonProps?: Record<string, unknown> | undefined;
+    footer?: Snippet | null | undefined;
+    centered?: boolean | undefined;
     error?: string;
     children?: Snippet;
     onconfirm: () => void;
@@ -41,6 +49,14 @@
     loading,
     confirmLoading,
     confirmDisabled = false,
+    closable = false,
+    maskClosable = false,
+    width,
+    icon,
+    okButtonProps,
+    cancelButtonProps,
+    footer,
+    centered = true,
     error = '',
     children,
     onconfirm,
@@ -60,6 +76,16 @@
   const resolvedCancelText = $derived(cancelText ?? i18n.t('common.cancel'));
   const resolvedContent = $derived(content ?? message);
   const resolvedLoading = $derived(loading ?? confirmLoading ?? confirming);
+  const contentInlineStyle = $derived.by(() => {
+    const parts: string[] = [];
+    if (width !== undefined) {
+      parts.push(`width: ${typeof width === 'number' ? `${width}px` : width}; max-width: calc(100vw - 2rem);`);
+    }
+    if (!centered) {
+      parts.push('top: 64px; transform: translate(-50%, 0);');
+    }
+    return parts.join(' ') || undefined;
+  });
 
   let closingFromConfirm = $state(false);
 
@@ -84,17 +110,42 @@
   }
 </script>
 
-<AlertDialog.Root bind:open onOpenChange={handleOpenChange}>
-  <AlertDialog.Content escapeKeydownBehavior={resolvedLoading ? 'ignore' : 'close'}>
+<AlertDialog.Root bind:open={() => open, (v) => handleOpenChange(v)}>
+  <AlertDialog.Content
+    escapeKeydownBehavior={resolvedLoading ? 'ignore' : 'close'}
+    interactOutsideBehavior={maskClosable && !resolvedLoading ? 'close' : 'ignore'}
+    data-centered={centered ? 'true' : 'false'}
+    style={contentInlineStyle}
+  >
+    {#if closable}
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        class="svadmin-confirm-dialog__close absolute top-2 end-2"
+        aria-label={i18n.t('common.close')}
+        disabled={resolvedLoading}
+        onclick={() => { if (!resolvedLoading) oncancel(); }}
+      >
+        <X class="size-4" aria-hidden="true" />
+      </Button>
+    {/if}
     <AlertDialog.Header>
-      <AlertDialog.Title>{resolvedTitle}</AlertDialog.Title>
-      <AlertDialog.Description>
-        {#if typeof resolvedContent === 'string'}
-          {resolvedContent}
-        {:else if resolvedContent}
-          {@render resolvedContent()}
+      <div class="flex items-start gap-2">
+        {#if icon}
+          <span class="mt-0.5 shrink-0" data-confirm-icon>{@render icon()}</span>
         {/if}
-      </AlertDialog.Description>
+        <div class="min-w-0 flex-1">
+          <AlertDialog.Title>{resolvedTitle}</AlertDialog.Title>
+          <AlertDialog.Description>
+            {#if typeof resolvedContent === 'string'}
+              {resolvedContent}
+            {:else if resolvedContent}
+              {@render resolvedContent()}
+            {/if}
+          </AlertDialog.Description>
+        </div>
+      </div>
     </AlertDialog.Header>
     {#if children}
       <div class="svadmin-confirm-dialog__body">{@render children()}</div>
@@ -102,33 +153,45 @@
     {#if error}
       <p class="svadmin-confirm-dialog__error" role="alert">{error}</p>
     {/if}
-    <AlertDialog.Footer>
-      {#if showCancel}
-        <AlertDialog.Cancel>
-          {#snippet child({ props })}
-            <Button variant="outline" {...props} disabled={resolvedLoading}>
-              {resolvedCancelText}
-            </Button>
-          {/snippet}
-        </AlertDialog.Cancel>
-      {/if}
-      <AlertDialog.Action>
-        {#snippet child({ props })}
-          <Button
-            {...props}
-            variant={variantMap[variant as keyof typeof variantMap]}
-            status={variant === 'warning' ? 'warning' : variant === 'success' ? 'success' : variant === 'danger' ? 'danger' : 'normal'}
-            disabled={resolvedLoading || confirmDisabled}
-            onclick={handleConfirm}
-          >
-            {#if resolvedLoading}
-              <Loader2 class="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-            {/if}
-            {resolvedConfirmText}
-          </Button>
-        {/snippet}
-      </AlertDialog.Action>
-    </AlertDialog.Footer>
+    {#if footer !== null}
+      <AlertDialog.Footer>
+        {#if footer}
+          {@render footer()}
+        {:else}
+          {#if showCancel}
+            <AlertDialog.Cancel>
+              {#snippet child({ props })}
+                <Button
+                  variant="outline"
+                  {...props}
+                  {...(cancelButtonProps ?? {})}
+                  disabled={resolvedLoading || Boolean(cancelButtonProps?.['disabled'])}
+                >
+                  {resolvedCancelText}
+                </Button>
+              {/snippet}
+            </AlertDialog.Cancel>
+          {/if}
+          <AlertDialog.Action>
+            {#snippet child({ props })}
+              <Button
+                {...props}
+                variant={variantMap[variant as keyof typeof variantMap]}
+                status={variant === 'warning' ? 'warning' : variant === 'success' ? 'success' : variant === 'danger' ? 'danger' : 'normal'}
+                {...(okButtonProps ?? {})}
+                disabled={resolvedLoading || confirmDisabled || Boolean(okButtonProps?.['disabled'])}
+                onclick={handleConfirm}
+              >
+                {#if resolvedLoading}
+                  <Loader2 class="me-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                {/if}
+                {resolvedConfirmText}
+              </Button>
+            {/snippet}
+          </AlertDialog.Action>
+        {/if}
+      </AlertDialog.Footer>
+    {/if}
   </AlertDialog.Content>
 </AlertDialog.Root>
 

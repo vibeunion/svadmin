@@ -9,7 +9,7 @@
 <script lang="ts">
 	import type { HTMLAnchorAttributes } from "svelte/elements";
 	import { cn, type WithElementRef } from "../../../utils.js";
-	import { useComponentConfig } from "../../component-config.js";
+	import { useComponentConfig, resolveControlSize } from "../../component-config.js";
 
 	let {
 		ref = $bindable(null),
@@ -48,7 +48,12 @@
 
 	const config = useComponentConfig();
 	const badgeDefaults = $derived(config.componentDefaults['Badge'] ?? {});
-	const size = $derived(sizeProp ?? badgeDefaults.size ?? (config.density === "compact" || config.componentSize === "sm" ? "compact" : "default"));
+	const size = $derived.by(() => {
+		const explicit = sizeProp ?? badgeDefaults.size;
+		if (explicit) return explicit;
+		const resolved = resolveControlSize(undefined, undefined, config.componentSize, config.density);
+		return resolved === "lg" ? "large" : resolved;
+	});
 	const overflowCount = $derived(overflowCountProp ?? badgeDefaults.overflowCount ?? 99);
 	const isSmall = $derived(size === 'small' || size === 'compact' || size === 'mini');
 
@@ -74,8 +79,28 @@
 		return `transform: translate(calc(50% + ${x}px), calc(-50% + ${y}px));`;
 	});
 
+	const PRESET_BADGE_COLORS: Record<string, string> = {
+		red: 'var(--color-red-6)',
+		orangered: 'var(--color-orangered-6)',
+		orange: 'var(--color-orange-6)',
+		gold: 'var(--color-gold-6)',
+		yellow: 'var(--color-yellow-6)',
+		lime: 'var(--color-lime-6)',
+		green: 'var(--color-green-6)',
+		cyan: 'var(--color-cyan-6)',
+		blue: 'var(--color-blue-6)',
+		brandblue: 'var(--color-brandblue-6)',
+		purple: 'var(--color-purple-6)',
+		pinkpurple: 'var(--color-pinkpurple-6)',
+		magenta: 'var(--color-magenta-6)',
+		gray: 'var(--color-gray-6)',
+	};
+
+	const isPresetColor = $derived(Boolean(color && color in PRESET_BADGE_COLORS));
+	const resolvedColor = $derived(color ? (PRESET_BADGE_COLORS[color] ?? color) : undefined);
+
 	const statusColorClass = $derived.by(() => {
-		if (color) return '';
+		if (resolvedColor) return '';
 		switch (status) {
 			case 'success':
 				return 'bg-success';
@@ -103,6 +128,7 @@
 		data-svadmin-component="badge"
 		data-slot="badge-status"
 		data-status={status}
+		data-color={color}
 		data-size={size}
 		{href}
 		class={cn('inline-flex items-center gap-2 text-sm text-foreground', className)}
@@ -110,9 +136,9 @@
 	>
 		<span class={cn("relative flex", isSmall ? "h-1.5 w-1.5" : "h-2 w-2")}>
 			{#if status === 'processing'}
-				<span class={cn('absolute inline-flex h-full w-full animate-ping rounded-full opacity-75', statusColorClass)} style={color ? `background-color: ${color}` : undefined}></span>
+				<span class={cn('absolute inline-flex h-full w-full animate-ping rounded-full opacity-75', statusColorClass)} style={resolvedColor ? `background-color: ${resolvedColor}` : undefined}></span>
 			{/if}
-			<span class={cn('relative inline-flex rounded-full', isSmall ? 'h-1.5 w-1.5' : 'h-2 w-2', statusColorClass)} style={color ? `background-color: ${color}` : undefined}></span>
+			<span class={cn('relative inline-flex rounded-full', isSmall ? 'h-1.5 w-1.5' : 'h-2 w-2', statusColorClass)} style={resolvedColor ? `background-color: ${resolvedColor}` : undefined}></span>
 		</span>
 		{#if text}
 			<span class="svadmin-badge-status-text select-none text-xs">{text}</span>
@@ -125,6 +151,7 @@
 		bind:this={ref}
 		data-svadmin-component="badge"
 		data-slot="badge-wrapper"
+		data-color={color}
 		data-size={size}
 		{href}
 		class={cn('relative inline-flex shrink-0 align-middle', className)}
@@ -135,22 +162,24 @@
 			{#if dot}
 				<span
 					data-slot="badge-dot"
+					data-color={color}
 					class={cn(
-						'absolute top-0 right-0 z-10 rounded-full ring-2 ring-background transform translate-x-1/2 -translate-y-1/2',
+						'absolute top-0 end-0 z-10 rounded-full ring-2 ring-background transform translate-x-1/2 rtl:-translate-x-1/2 -translate-y-1/2',
 						isSmall ? 'h-1.5 w-1.5' : 'h-2 w-2',
 						status ? statusColorClass : 'bg-destructive',
 					)}
-					style={`${offsetStyle}${color ? ` background-color: ${color};` : ''}${dotStyle ? ` ${dotStyle};` : ''}`}
+					style={`${offsetStyle}${resolvedColor ? ` background-color: ${resolvedColor};` : ''}${dotStyle ? ` ${dotStyle};` : ''}`}
 				></span>
 			{:else if displayCount !== null}
 				<span
 					data-slot="badge-count"
+					data-color={color}
 					class={cn(
-						'absolute top-0 right-0 z-10 flex items-center justify-center rounded-full leading-none shadow-xs ring-2 ring-background transform translate-x-1/2 -translate-y-1/2 whitespace-nowrap',
+						'absolute top-0 end-0 z-10 flex items-center justify-center rounded-full leading-none shadow-xs ring-2 ring-background transform translate-x-1/2 rtl:-translate-x-1/2 -translate-y-1/2 whitespace-nowrap',
 						isSmall ? 'min-w-3.5 h-3.5 px-1 text-[9px] font-medium' : 'min-w-4.5 h-4.5 px-1.5 text-[11px] font-semibold',
 						status ? cn(statusColorClass, 'text-primary-foreground') : 'bg-destructive text-destructive-foreground',
 					)}
-					style={`${offsetStyle}${color ? ` background-color: ${color};` : ''}${countStyle ? ` ${countStyle};` : ''}`}
+					style={`${offsetStyle}${resolvedColor ? ` background-color: ${resolvedColor};` : ''}${countStyle ? ` ${countStyle};` : ''}`}
 				>
 					{displayCount}
 				</span>
@@ -164,6 +193,7 @@
 		bind:this={ref}
 		data-svadmin-component="badge"
 		data-slot="badge-standalone"
+		data-color={color}
 		data-size={size}
 		{href}
 		class={cn('inline-flex items-center align-middle', className)}
@@ -172,7 +202,7 @@
 		{#if dot}
 			<span
 				class={cn('rounded-full', isSmall ? 'h-1.5 w-1.5' : 'h-2 w-2', status ? statusColorClass : 'bg-destructive')}
-				style={[color ? `background-color: ${color}` : undefined, dotStyle].filter(Boolean).join('; ') || undefined}
+				style={[resolvedColor ? `background-color: ${resolvedColor}` : undefined, dotStyle].filter(Boolean).join('; ') || undefined}
 			></span>
 		{:else if displayCount !== null}
 			<span
@@ -181,7 +211,7 @@
 					isSmall ? 'min-w-3.5 h-3.5 px-1 text-[9px] font-medium' : 'min-w-4.5 h-4.5 px-1.5 text-[11px] font-semibold',
 					status ? cn(statusColorClass, 'text-primary-foreground') : 'bg-destructive text-destructive-foreground',
 				)}
-				style={[color ? `background-color: ${color}` : undefined, countStyle].filter(Boolean).join('; ') || undefined}
+				style={[resolvedColor ? `background-color: ${resolvedColor}` : undefined, countStyle].filter(Boolean).join('; ') || undefined}
 			>
 				{displayCount}
 			</span>
@@ -195,8 +225,10 @@
 		data-svadmin-component="badge"
 		data-slot="badge"
 		data-variant={variant}
+		data-color={color}
 		data-size={size}
 		{href}
+		style={color && !isPresetColor ? `background-color: color-mix(in srgb, ${color} 12%, transparent); color: ${color}; border-color: color-mix(in srgb, ${color} 25%, transparent);` : undefined}
 		class={cn(resolveBadgeVariants({ variant }), className)}
 		{...restProps}
 	>

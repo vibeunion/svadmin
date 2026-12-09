@@ -135,7 +135,7 @@
       })}
     />
   {:else}
-    <div class="relative pl-6 space-y-6 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-border" data-svadmin-audit-events>
+    <div class="relative ps-6 space-y-6 before:absolute before:start-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-border" data-svadmin-audit-events>
       {#each items as item (item.id)}
         {@const statusTone = item.status ?? (item.action ? (actionToneMap[item.action.toLowerCase()] ?? 'info') : 'info')}
         {@const actorName = getActorName(item.actor)}
@@ -143,7 +143,7 @@
         <div class="relative flex flex-col gap-1 text-sm group" data-svadmin-audit-event={item.id}>
           <span
             class={cn(
-              'absolute -left-6 top-1 flex h-4 w-4 items-center justify-center rounded-full border-2 bg-background transition-transform group-hover:scale-110',
+              'absolute -start-6 top-1 flex h-4 w-4 items-center justify-center rounded-full border-2 bg-background transition-transform group-hover:scale-110',
               item.status || item.action ? dotClass[statusTone] : 'border-border bg-muted'
             )}
             aria-hidden="true"

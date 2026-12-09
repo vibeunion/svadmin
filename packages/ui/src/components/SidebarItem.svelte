@@ -6,7 +6,7 @@
   import SidebarItem from './SidebarItem.svelte';
   import {
     LayoutDashboard, FileText, Users, Settings, Home,
-    ChevronDown, Folder, ExternalLink, Repeat, ClipboardCheck, SlidersHorizontal, AlertTriangle,
+    ChevronDown, ChevronRight, Folder, ExternalLink, Repeat, ClipboardCheck, SlidersHorizontal, AlertTriangle,
     Mail, Map as MapIcon, MessageSquare, Send, ShoppingBag, Star, Briefcase, Building2, Calendar, Bell, Clock, Tag, Trash2, Palette, Layout,
     Download, ListTodo, TrendingUp, Sparkles, Images, Bot, Key, KeyRound, CreditCard, BookOpen, Wrench, Shield,
     Circle,
@@ -94,20 +94,48 @@
     return menuItem.children?.some((c: MenuItem) => hasActiveChild(c)) ?? false;
   }
 
+  function isExternalItem(menuItem: MenuItem): boolean {
+    return menuItem.target === '_blank' || Boolean(menuItem.href?.startsWith('http'));
+  }
+
+  function formatMenuItemHref(menuItem: MenuItem): string | undefined {
+    if (!menuItem.href) return undefined;
+    return isExternalItem(menuItem) ? menuItem.href : adminContext.formatLink(menuItem.href);
+  }
+
   const hasChildren = $derived(item.children && item.children.length > 0);
   const active = $derived(isActive(item.href));
   const childActive = $derived(hasActiveChild(item));
-  const isExternal = $derived(item.target === '_blank' || item.href?.startsWith('http'));
+  const isExternal = $derived(isExternalItem(item));
 
-  const finalHref = $derived(isExternal ? item.href : (item.href ? adminContext.formatLink(item.href) : undefined));
+  const finalHref = $derived(formatMenuItemHref(item));
 
   let isOpen = $state(false);
   let flyoutOpen = $state(false);
+  let openSubFlyouts = $state<Record<number, string | null>>({});
   $effect(() => { if (childActive) isOpen = true; });
   const effectiveOpen = $derived(accordionOpen !== undefined ? accordionOpen : isOpen);
   function handleCollapsibleOpenChange(next: boolean): void {
     isOpen = next;
     onAccordionToggle?.(item.name, next);
+  }
+
+  function closeAllFlyouts(): void {
+    flyoutOpen = false;
+    openSubFlyouts = {};
+  }
+
+  function handleNavigationClick(
+    event: MouseEvent,
+    targetHref: string | undefined,
+    external = false,
+    closeFlyout = false,
+  ): void {
+    if (closeFlyout) closeAllFlyouts();
+    if (external || !targetHref) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    void adminContext.navigate(targetHref);
   }
 
   const Icon = $derived(getIcon(item.icon));
@@ -117,6 +145,74 @@
   const isTopLevel = $derived(depth === 0);
   const indentPx = $derived(isTopLevel ? 10 : 10 + depth * 16);
 </script>
+
+{#snippet flyoutMenuList(nodes: readonly MenuItem[], flyoutDepth: number)}
+  {#each nodes as child (child.name)}
+    {#if !child.meta?.hidden}
+      {@const childChildren = (child.children ?? []).filter((c) => !c.meta?.hidden)}
+      {@const childHasChildren = childChildren.length > 0}
+      {@const childExternal = isExternalItem(child)}
+      {@const childHref = formatMenuItemHref(child)}
+      {@const childIsActive = isActive(child.href) || hasActiveChild(child)}
+      {#if childHasChildren}
+        {@const subOpen = openSubFlyouts[flyoutDepth] === child.name}
+        <div
+          class="relative"
+          role="none"
+          onmouseenter={() => { openSubFlyouts = { ...openSubFlyouts, [flyoutDepth]: child.name }; }}
+          onmouseleave={() => {
+            if (openSubFlyouts[flyoutDepth] === child.name) {
+              openSubFlyouts = { ...openSubFlyouts, [flyoutDepth]: null };
+            }
+          }}
+          onfocusin={() => { openSubFlyouts = { ...openSubFlyouts, [flyoutDepth]: child.name }; }}
+        >
+          <button
+            type="button"
+            role="menuitem"
+            aria-haspopup="menu"
+            aria-expanded={subOpen}
+            class="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs transition-colors {childIsActive ? 'bg-accent text-accent-foreground font-medium' : 'text-popover-foreground hover:bg-accent/60'}"
+            onclick={(e) => {
+              if (child.href) {
+                handleNavigationClick(e, child.href, childExternal, true);
+              } else {
+                openSubFlyouts = { ...openSubFlyouts, [flyoutDepth]: subOpen ? null : child.name };
+              }
+            }}
+          >
+            <span class="truncate">{getLabel(child)}</span>
+            <ChevronRight class="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />
+          </button>
+          {#if subOpen}
+            <div
+              role="menu"
+              aria-label={getLabel(child)}
+              data-svadmin-sidebar-flyout-sub={flyoutDepth + 1}
+              class="absolute start-full top-0 z-50 ms-1.5 min-w-44 rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
+            >
+              {@render flyoutMenuList(childChildren, flyoutDepth + 1)}
+            </div>
+          {/if}
+        </div>
+      {:else}
+        <a
+          role="menuitem"
+          href={childHref}
+          target={childExternal ? '_blank' : undefined}
+          rel={childExternal ? 'noopener noreferrer' : undefined}
+          onclick={(e) => handleNavigationClick(e, child.href, childExternal, true)}
+          class="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs transition-colors {childIsActive ? 'bg-accent text-accent-foreground font-medium' : 'text-popover-foreground hover:bg-accent/60'}"
+        >
+          <span class="truncate">{getLabel(child)}</span>
+          {#if child.badge !== undefined}
+            <Badge variant={child.badgeVariant ?? 'secondary'} class="h-4 px-1 text-[10px]">{child.badge}</Badge>
+          {/if}
+        </a>
+      {/if}
+    {/if}
+  {/each}
+{/snippet}
 
 {#if item.meta?.hidden}
   <!-- hidden -->
@@ -145,7 +241,7 @@
         </Collapsible.Trigger>
         <Collapsible.Content>
           <div class="relative mt-[2px]">
-            <div class="absolute left-[19px] top-0 bottom-0 w-px bg-border/60"></div>
+            <div class="absolute start-[19px] top-0 bottom-0 w-px bg-border/60"></div>
             <div class="space-y-[1px]">
               {#each item.children as child, _i (_i)}
                 <SidebarItem item={child} {currentPath} {collapsed} depth={depth + 1} />
@@ -185,12 +281,12 @@
     class="relative svadmin-sidebar-flyout-host"
     role="none"
     onmouseenter={() => { flyoutOpen = true; }}
-    onmouseleave={() => { flyoutOpen = false; }}
+    onmouseleave={() => { closeAllFlyouts(); }}
     onfocusin={() => { flyoutOpen = true; }}
     onfocusout={(e) => {
-      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) flyoutOpen = false;
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) closeAllFlyouts();
     }}
-    onkeydown={(e) => { if (e.key === 'Escape') flyoutOpen = false; }}
+    onkeydown={(e) => { if (e.key === 'Escape') closeAllFlyouts(); }}
   >
     <button
       type="button"
@@ -202,9 +298,9 @@
         ? 'sidebar-menu-item-active bg-sidebar-accent text-primary'
         : 'text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground'}"
       onclick={() => {
-        if (finalHref) {
-          adminContext.navigate(finalHref);
-          flyoutOpen = false;
+        if (item.href && !isExternal) {
+          void adminContext.navigate(item.href);
+          closeAllFlyouts();
         } else {
           flyoutOpen = !flyoutOpen;
         }
@@ -217,26 +313,12 @@
         role="menu"
         aria-label={label}
         data-svadmin-sidebar-flyout
-        class="absolute left-full top-0 z-50 ml-1.5 min-w-44 rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
+        class="absolute start-full top-0 z-50 ms-1.5 min-w-44 rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
       >
         <div class="px-2 py-1 text-xs font-semibold text-foreground border-b border-border/50 mb-1">
           {label}
         </div>
-        {#each item.children as child (child.name)}
-          {@const childHref = child.href ? adminContext.formatLink(child.href) : undefined}
-          {@const childIsActive = isActive(child.href)}
-          <a
-            role="menuitem"
-            href={childHref}
-            onclick={() => { flyoutOpen = false; }}
-            class="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs transition-colors {childIsActive ? 'bg-accent text-accent-foreground font-medium' : 'text-popover-foreground hover:bg-accent/60'}"
-          >
-            <span class="truncate">{getLabel(child)}</span>
-            {#if child.badge !== undefined}
-              <Badge variant={child.badgeVariant ?? 'secondary'} class="h-4 px-1 text-[10px]">{child.badge}</Badge>
-            {/if}
-          </a>
-        {/each}
+        {@render flyoutMenuList(item.children ?? [], 0)}
       </div>
     {/if}
   </div>
@@ -249,6 +331,7 @@
           href={finalHref}
           target={isExternal ? '_blank' : undefined}
           rel={isExternal ? 'noopener noreferrer' : undefined}
+          onclick={(e) => handleNavigationClick(e, item.href, isExternal)}
           class="sidebar-menu-item flex items-center justify-center rounded-md px-2 py-[7px] transition-colors duration-150
           {active
             ? 'sidebar-menu-item-active bg-sidebar-accent text-primary'
@@ -269,6 +352,7 @@
       target={isExternal ? '_blank' : undefined}
       rel={isExternal ? 'noopener noreferrer' : undefined}
       title={label}
+      onclick={(e) => handleNavigationClick(e, item.href, isExternal)}
       class="sidebar-menu-item flex items-center gap-2.5 rounded-md py-[7px] text-[13px] font-medium transition-colors duration-150
       {active
         ? 'sidebar-menu-item-active text-primary bg-sidebar-accent'
@@ -292,6 +376,7 @@
       target={isExternal ? '_blank' : undefined}
       rel={isExternal ? 'noopener noreferrer' : undefined}
       title={label}
+      onclick={(e) => handleNavigationClick(e, item.href, isExternal)}
       class="sidebar-menu-item flex items-center gap-2.5 rounded-md py-[6px] text-[13px] font-normal transition-colors duration-150
       {active
         ? 'sidebar-menu-item-active text-primary font-medium'

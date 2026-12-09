@@ -62,6 +62,7 @@
         const options = definedOptions({
           duration: t.duration === 0 ? Number.POSITIVE_INFINITY : t.duration,
           id: t.key ?? t.id,
+          closeButton: t.closable,
         });
         switch (t.type) {
           case 'success': sonner.success(t.message, options); break;

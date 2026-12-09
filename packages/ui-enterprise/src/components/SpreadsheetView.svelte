@@ -659,12 +659,12 @@
     <p role="status">{i18n.t('spreadsheet.empty')}</p>
   {:else}
     <div class="overflow-auto max-h-[500px] border border-border/60 rounded-lg">
-      <table class="w-full border-collapse text-left font-mono">
+      <table class="w-full border-collapse text-start font-mono">
         <thead class="bg-muted/60 sticky top-0 z-10 text-muted-foreground">
           <tr>
-            <th class="w-10 p-1.5 text-center border-r border-b border-border/60 bg-muted/80 text-[10px]">#</th>
+            <th class="w-10 p-1.5 text-center border-e border-b border-border/60 bg-muted/80 text-[10px]">#</th>
             {#each Array.from({ length: gridCols }) as _, c (c)}
-              <th class="min-w-24 p-1.5 text-center border-r border-b border-border/60 font-semibold text-foreground text-xs">
+              <th class="min-w-24 p-1.5 text-center border-e border-b border-border/60 font-semibold text-foreground text-xs">
                 {getColName(c)}
               </th>
             {/each}
@@ -674,7 +674,7 @@
           {#each Array.from({ length: gridRows }) as _, r (r)}
             {@const rowNum = r + 1}
             <tr class="hover:bg-muted/10">
-              <td class="w-10 p-1 text-center border-r border-border/60 bg-muted/30 text-[10px] font-semibold text-muted-foreground select-none">
+              <td class="w-10 p-1 text-center border-e border-border/60 bg-muted/30 text-[10px] font-semibold text-muted-foreground select-none">
                 {rowNum}
               </td>
               {#each Array.from({ length: gridCols }) as _, c (c)}
@@ -685,7 +685,7 @@
                 <td
                   data-selected={isSelected || undefined}
                   class={cn(
-                    'p-0 border-r border-border/40 relative cursor-pointer',
+                    'p-0 border-e border-border/40 relative cursor-pointer',
                     isSelected ? 'ring-2 ring-primary z-10 bg-primary/5' : ''
                   )}
                   onmousedown={(event) => {
@@ -704,7 +704,7 @@
                       : getRenderedValue(cellKey)}
                     class={cn(
                       'w-full h-7 px-2 bg-transparent border-0 text-xs font-mono focus-visible:outline-none',
-                      typeof computedCell === 'number' ? 'text-right' : 'text-left'
+                      typeof computedCell === 'number' ? 'text-end' : 'text-start'
                     )}
                     style:font-weight={cellFormat(cellKey).bold === true ? '700' : '400'}
                     style:font-style={cellFormat(cellKey).italic === true ? 'italic' : 'normal'}

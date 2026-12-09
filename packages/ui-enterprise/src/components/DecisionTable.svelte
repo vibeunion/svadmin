@@ -138,15 +138,15 @@
 
   <!-- Decision Matrix Table -->
   <div class="overflow-x-auto rounded-lg border border-border/60">
-    <table class="w-full border-collapse text-left">
+    <table class="w-full border-collapse text-start">
       <thead>
         <!-- Top Category Header -->
         <tr class="text-[11px] font-semibold">
-          <th rowspan="2" class="w-12 p-2 text-center border-r border-b border-border/60 bg-muted/80 text-muted-foreground">#</th>
-          <th colspan={conditionCols.length} class="p-2 border-r border-b border-border/60 bg-primary/10 text-primary text-center font-bold">
+          <th rowspan="2" class="w-12 p-2 text-center border-e border-b border-border/60 bg-muted/80 text-muted-foreground">#</th>
+          <th colspan={conditionCols.length} class="p-2 border-e border-b border-border/60 bg-primary/10 text-primary text-center font-bold">
             IF (Conditions)
           </th>
-          <th colspan={actionCols.length} class="p-2 border-r border-b border-border/60 bg-success/10 text-success text-center font-bold">
+          <th colspan={actionCols.length} class="p-2 border-e border-b border-border/60 bg-success/10 text-success text-center font-bold">
             THEN (Actions)
           </th>
           <th rowspan="2" class="w-10 p-2 text-center border-b border-border/60 bg-muted/80 text-muted-foreground">Del</th>
@@ -154,10 +154,10 @@
         <!-- Column Names Header -->
         <tr class="bg-muted/40 text-muted-foreground border-b border-border/60 font-medium">
           {#each conditionCols as col (col.key)}
-            <th class="p-2 border-r border-border/40 text-foreground">{col.label}</th>
+            <th class="p-2 border-e border-border/40 text-foreground">{col.label}</th>
           {/each}
           {#each actionCols as col (col.key)}
-            <th class="p-2 border-r border-border/40 text-foreground">{col.label}</th>
+            <th class="p-2 border-e border-border/40 text-foreground">{col.label}</th>
           {/each}
         </tr>
       </thead>
@@ -165,7 +165,7 @@
         {#each rules as rule, idx (rule.id)}
           {@const isMatched = matchedRuleId === rule.id}
           <tr class={cn('hover:bg-muted/20 transition-colors', isMatched ? 'bg-success/15 font-semibold' : '')}>
-            <td class="p-2 text-center border-r border-border/40 text-muted-foreground font-sans">
+            <td class="p-2 text-center border-e border-border/40 text-muted-foreground font-sans">
               {#if isMatched}
                 <span class="inline-flex text-success"><CheckCircle2 class="h-3.5 w-3.5" /></span>
               {:else}
@@ -173,7 +173,7 @@
               {/if}
             </td>
             {#each conditionCols as col (col.key)}
-              <td class="p-1.5 border-r border-border/40">
+              <td class="p-1.5 border-e border-border/40">
                 <input
                   type="text"
                   value={rule.values[col.key] ?? ''}
@@ -183,7 +183,7 @@
               </td>
             {/each}
             {#each actionCols as col (col.key)}
-              <td class="p-1.5 border-r border-border/40">
+              <td class="p-1.5 border-e border-border/40">
                 <input
                   type="text"
                   value={rule.values[col.key] ?? ''}

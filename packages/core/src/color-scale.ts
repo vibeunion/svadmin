@@ -276,12 +276,19 @@ export function srgbThemeColor(value: string): string {
  * Known reference bases return the pinned hex. Every other color shifts lightness
  * by the existing OKLCH scale step so imported themes stay on the same ramp.
  */
-export function interactionRamps(color: string): InteractionRamps {
+export function interactionRamps(color: string, mode: 'light' | 'dark' = 'light'): InteractionRamps {
   const official = normalizeHexColor(color);
   if (official && OFFICIAL_INTERACTION_RAMPS[official]) return OFFICIAL_INTERACTION_RAMPS[official];
   const parsed = official ? hexToOklch(official) : parseOklchColor(color);
   if (!parsed) throw new TypeError(`Cannot derive interaction ramps from: ${String(color)}`);
   const { l, c, h } = parsed;
+  if (mode === 'dark') {
+    return {
+      hover: formatOklch(clamp01(l - SCALE_LIGHTNESS_STEP * 0.65), c, h),
+      pressed: formatOklch(clamp01(l + SCALE_LIGHTNESS_STEP * 0.9), c, h),
+      disabled: formatOklch(clamp01(l - SCALE_LIGHTNESS_STEP * 2.2), c * 0.85, h),
+    };
+  }
   return {
     hover: formatOklch(clamp01(l + SCALE_LIGHTNESS_STEP), c, h),
     pressed: formatOklch(clamp01(l - SCALE_LIGHTNESS_STEP), c, h),
@@ -290,13 +297,16 @@ export function interactionRamps(color: string): InteractionRamps {
 }
 
 /** Add primary 3/5/7 when a preset did not already declare them. */
-export function withPrimaryInteractionRamps(variables: Record<string, string>): Record<string, string> {
+export function withPrimaryInteractionRamps(
+  variables: Record<string, string>,
+  mode: 'light' | 'dark' = 'light',
+): Record<string, string> {
   const primary = variables['--primary'];
   if (!primary || variables['--primary-5'] || variables['--primary-7'] || variables['--primary-3']) {
     return variables;
   }
   try {
-    const ramps = interactionRamps(primary);
+    const ramps = interactionRamps(primary, mode);
     return {
       ...variables,
       '--primary-5': ramps.hover,
@@ -322,6 +332,20 @@ function chartPalette(
   }));
 }
 
+function blendHexOver(fgHex: string, bgHex: string, alpha: number): string {
+  const fg = parseHex(fgHex);
+  const bg = parseHex(bgHex);
+  const r = Math.round((fg.r * alpha + bg.r * (1 - alpha)) * 255);
+  const g = Math.round((fg.g * alpha + bg.g * (1 - alpha)) * 255);
+  const b = Math.round((fg.b * alpha + bg.b * (1 - alpha)) * 255);
+  return `#${[r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+}
+
+function rgbAlpha(hex: string, pct: number): string {
+  const { r, g, b } = parseHex(hex);
+  return `rgb(${Math.round(r * 255)} ${Math.round(g * 255)} ${Math.round(b * 255)} / ${pct}%)`;
+}
+
 /**
  * Build light/dark CSS variable bundles for one brand color.
  * Keys mirror the built-in presets so `registerColorPreset` can consume it.
@@ -338,34 +362,59 @@ export function deriveColorPreset(input: { name: string; label?: string; color: 
   const darkForeground = '#111111';
   const lightPrimary = contrastAdjusted(source.l, source.c, source.h, '#FFFFFF', 4.5);
   const darkPrimary = contrastAdjusted(Math.min(0.82, source.l + 0.12), source.c, source.h, '#111111', 4.5);
-  const lightRamps = interactionRamps(lightPrimary.value);
-  const darkRamps = interactionRamps(darkPrimary.value);
+  const lightRamps = interactionRamps(lightPrimary.value, 'light');
+  const darkRamps = interactionRamps(darkPrimary.value, 'dark');
+  const scaleVars = Object.fromEntries(scale.map((step) => [`--primary-${step.step}`, step.value]));
+  const darkReversedScaleVars = Object.fromEntries(
+    scale.map((step, index) => [`--primary-${10 - index}`, step.value]),
+  );
+  const darkAccent = blendHexOver(darkPrimary.hex, '#17171A', 0.22);
 
   return {
     name,
     label: input.label?.trim() || name,
     color: color.toUpperCase(),
     light: {
+      ...scaleVars,
       '--primary': lightPrimary.value,
       '--primary-foreground': lightForeground,
       '--primary-5': lightRamps.hover,
+      '--primary-6': lightPrimary.value,
       '--primary-7': lightRamps.pressed,
       '--primary-3': lightRamps.disabled,
+      '--primary-light-1': scale[0]?.value ?? lightPrimary.value,
+      '--primary-light-2': scale[1]?.value ?? lightPrimary.value,
+      '--primary-light-3': lightRamps.disabled,
+      '--primary-light-4': scale[3]?.value ?? lightRamps.hover,
+      '--accent': scale[0]?.value ?? lightPrimary.value,
+      '--accent-foreground': lightRamps.pressed,
       '--ring': lightPrimary.value,
       '--sidebar-primary': lightPrimary.value,
       '--sidebar-primary-foreground': lightForeground,
+      '--sidebar-accent': scale[0]?.value ?? lightPrimary.value,
+      '--sidebar-accent-foreground': lightRamps.pressed,
       '--sidebar-ring': lightPrimary.value,
       ...chartPalette(scale, source.h, source.c, source.l, '#FFFFFF'),
     },
     dark: {
+      ...darkReversedScaleVars,
       '--primary': darkPrimary.value,
       '--primary-foreground': darkForeground,
       '--primary-5': darkRamps.hover,
+      '--primary-6': darkPrimary.value,
       '--primary-7': darkRamps.pressed,
       '--primary-3': darkRamps.disabled,
+      '--primary-light-1': rgbAlpha(darkPrimary.hex, 20),
+      '--primary-light-2': rgbAlpha(darkPrimary.hex, 35),
+      '--primary-light-3': rgbAlpha(darkPrimary.hex, 50),
+      '--primary-light-4': rgbAlpha(darkPrimary.hex, 65),
+      '--accent': darkAccent,
+      '--accent-foreground': darkRamps.pressed,
       '--ring': scale[4]?.value as string,
       '--sidebar-primary': darkPrimary.value,
       '--sidebar-primary-foreground': darkForeground,
+      '--sidebar-accent': darkAccent,
+      '--sidebar-accent-foreground': darkRamps.pressed,
       '--sidebar-ring': scale[4]?.value as string,
       ...chartPalette(scale, source.h, source.c * 1.05, Math.min(0.82, source.l + 0.12), '#111111'),
     },

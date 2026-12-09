@@ -339,7 +339,7 @@
       class={cn(
         'bg-muted/10 p-6',
         direction === 'vertical'
-          ? 'border-b md:border-b-0 md:border-r border-border/60'
+          ? 'border-b md:border-b-0 md:border-e border-border/60'
           : 'border-b border-border/60',
       )}
     >
@@ -367,7 +367,7 @@
               onclick={() => goToStep(index)}
               aria-current={index === currentStep ? 'step' : undefined}
               class={cn(
-                'flex items-start gap-3 text-left rounded-lg p-1.5 -m-1.5 transition-colors bg-transparent border-0',
+                'flex items-start gap-3 text-start rounded-lg p-1.5 -m-1.5 transition-colors bg-transparent border-0',
                 canClick ? 'cursor-pointer hover:bg-accent/50' : 'cursor-default',
                 direction === 'vertical' && 'w-full',
               )}
@@ -423,7 +423,7 @@
               {:else}
                 <div
                   class={cn(
-                    'ml-4 my-1 w-0.5 h-5 rounded-full transition-colors',
+                    'ms-4 my-1 w-0.5 h-5 rounded-full transition-colors',
                     stepState === 'finish' ? 'bg-success' : 'bg-border',
                   )}
                   aria-hidden="true"

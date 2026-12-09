@@ -1,7 +1,8 @@
 /**
  * Lightweight zero-dependency YAML subset parser tailored for OpenAPI 3.x / Swagger specs.
  * Supports nested block mappings, block sequences (`- item`), inline objects/arrays, scalars,
- * quoted strings, numbers, booleans, null, and comments.
+ * quoted strings, numbers, booleans, null, comments, anchors (`&id`), aliases (`*id`),
+ * merge keys (`<<: *base` / `<<: [*a, *b]`), and block scalars (`|`, `|-`, `|+`, `>`, `>-`, `>+`).
  */
 
 interface TokenLine {
@@ -67,6 +68,26 @@ function splitInlineTopLevel(input: string): string[] {
   return parts;
 }
 
+function extractLeadingAnchor(raw: string): { anchor?: string; value: string } {
+  const match = /^&([A-Za-z0-9_-]+)(?:\s+(.*))?$/.exec(raw.trim());
+  if (!match) return { value: raw };
+  return { anchor: match[1] ?? '', value: (match[2] ?? '').trim() };
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function cloneValue<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(cloneValue) as T;
+  if (isPlainObject(value)) {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) out[k] = cloneValue(v);
+    return out as T;
+  }
+  return value;
+}
+
 function splitKeyValue(text: string): { key: string; rest: string } | null {
   let quote: '"' | "'" | null = null;
   let depth = 0;
@@ -84,7 +105,7 @@ function splitKeyValue(text: string): { key: string; rest: string } | null {
       const next = text[i + 1];
       if (next === undefined || /\s/.test(next)) {
         const rawKey = text.slice(0, i).trim();
-        const key = String(parseScalar(rawKey));
+        const key = String(parseScalar(rawKey, new Map()));
         return { key, rest: text.slice(i + 1).trim() };
       }
     }
@@ -92,33 +113,71 @@ function splitKeyValue(text: string): { key: string; rest: string } | null {
   return null;
 }
 
-function parseScalar(raw: string): unknown {
-  const s = raw.trim();
-  if (!s || s === 'null' || s === '~') return null;
-  if (s === 'true') return true;
-  if (s === 'false') return false;
+function parseScalar(raw: string, anchors: Map<string, unknown>): unknown {
+  const { anchor, value } = extractLeadingAnchor(raw);
+  const s = value.trim();
+
+  const finish = (resolved: unknown): unknown => {
+    if (anchor) anchors.set(anchor, resolved);
+    return resolved;
+  };
+
+  if (s.startsWith('*') && s.length > 1) {
+    const aliasName = s.slice(1).trim();
+    const target = anchors.get(aliasName);
+    return finish(target !== undefined ? cloneValue(target) : null);
+  }
+  if (!s || s === 'null' || s === '~') return finish(null);
+  if (s === 'true') return finish(true);
+  if (s === 'false') return finish(false);
   if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
     const inner = s.slice(1, -1);
-    return s.startsWith('"') ? inner.replace(/\\"/g, '"').replace(/\\\\/g, '\\') : inner.replace(/''/g, "'");
+    return finish(s.startsWith('"') ? inner.replace(/\\"/g, '"').replace(/\\\\/g, '\\') : inner.replace(/''/g, "'"));
   }
   if (s.startsWith('[') && s.endsWith(']')) {
     const body = s.slice(1, -1).trim();
-    return body ? splitInlineTopLevel(body).map(parseScalar) : [];
+    return finish(body ? splitInlineTopLevel(body).map((part) => parseScalar(part, anchors)) : []);
   }
   if (s.startsWith('{') && s.endsWith('}')) {
     const body = s.slice(1, -1).trim();
     const obj: Record<string, unknown> = {};
-    if (!body) return obj;
+    if (!body) return finish(obj);
     for (const pair of splitInlineTopLevel(body)) {
       const kv = splitKeyValue(pair);
-      if (kv) obj[kv.key] = parseScalar(kv.rest);
+      if (kv) {
+        const val = parseScalar(kv.rest, anchors);
+        if (kv.key === '<<') applyMerge(obj, val);
+        else obj[kv.key] = val;
+      }
     }
-    return obj;
+    return finish(obj);
   }
   if (/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(s)) {
-    return Number(s);
+    return finish(Number(s));
   }
-  return s;
+  return finish(s);
+}
+
+function applyMerge(target: Record<string, unknown>, source: unknown): void {
+  const candidates = Array.isArray(source) ? source : [source];
+  for (const item of candidates) {
+    if (!isPlainObject(item)) continue;
+    for (const [k, v] of Object.entries(item)) {
+      if (!(k in target)) {
+        target[k] = cloneValue(v);
+      }
+    }
+  }
+}
+
+function isBlockScalarHeader(rest: string): { folded: boolean; chomp: 'clip' | 'strip' | 'keep' } | null {
+  const match = /^([|>])([+-]?)$/.exec(rest.trim());
+  if (!match) return null;
+  const chompChar = match[2];
+  return {
+    folded: match[1] === '>',
+    chomp: chompChar === '-' ? 'strip' : chompChar === '+' ? 'keep' : 'clip',
+  };
 }
 
 export function parseYamlLite(source: string): unknown {
@@ -133,6 +192,7 @@ export function parseYamlLite(source: string): unknown {
   if (lines.length === 0) return {};
 
   let cursor = 0;
+  const anchors = new Map<string, unknown>();
 
   function parseBlock(minIndent: number): unknown {
     const first = lines[cursor];
@@ -141,6 +201,42 @@ export function parseYamlLite(source: string): unknown {
       return parseSequence(first.indent);
     }
     return parseMapping(first.indent);
+  }
+
+  function readBlockScalar(baseMinIndent: number, spec: { folded: boolean; chomp: 'clip' | 'strip' | 'keep' }): string {
+    const blockLines: string[] = [];
+    const base = lines[cursor]?.indent ?? baseMinIndent;
+    while (cursor < lines.length) {
+      const nextLine = lines[cursor];
+      if (!nextLine || nextLine.indent < base) break;
+      blockLines.push(nextLine.text);
+      cursor += 1;
+    }
+    const joined = blockLines.join(spec.folded ? ' ' : '\n');
+    if (spec.chomp === 'strip') return joined;
+    if (spec.chomp === 'keep') return `${joined}\n`;
+    return joined;
+  }
+
+  function parseRhsValue(rest: string, currentIndent: number): unknown {
+    const { anchor, value } = extractLeadingAnchor(rest);
+    const blockSpec = isBlockScalarHeader(value);
+    if (blockSpec) {
+      const text = readBlockScalar(currentIndent + 2, blockSpec);
+      if (anchor) anchors.set(anchor, text);
+      return text;
+    }
+    if (value) {
+      const parsed = parseScalar(rest, anchors);
+      return parsed;
+    }
+    const next = lines[cursor];
+    let resolved: unknown = {};
+    if (next && (next.indent > currentIndent || (next.indent === currentIndent && (next.text === '-' || next.text.startsWith('- '))))) {
+      resolved = parseBlock(next.indent);
+    }
+    if (anchor) anchors.set(anchor, resolved);
+    return resolved;
   }
 
   function parseSequence(seqIndent: number): unknown[] {
@@ -154,23 +250,17 @@ export function parseYamlLite(source: string): unknown {
 
       if (!afterDash) {
         const next = lines[cursor];
-        if (next && next.indent > seqIndent) {
-          result.push(parseBlock(next.indent));
-        } else {
-          result.push(null);
-        }
+        result.push(next && next.indent > seqIndent ? parseBlock(next.indent) : null);
         continue;
       }
 
       const inlineKv = splitKeyValue(afterDash);
       if (inlineKv) {
         const obj: Record<string, unknown> = {};
-        if (inlineKv.rest) {
-          obj[inlineKv.key] = parseScalar(inlineKv.rest);
-        } else {
-          const next = lines[cursor];
-          obj[inlineKv.key] = next && next.indent > seqIndent + 1 ? parseBlock(next.indent) : null;
-        }
+        const firstVal = parseRhsValue(inlineKv.rest, seqIndent + 1);
+        if (inlineKv.key === '<<') applyMerge(obj, firstVal);
+        else obj[inlineKv.key] = firstVal;
+
         const siblingIndent = seqIndent + 2;
         while (cursor < lines.length) {
           const subLine = lines[cursor];
@@ -178,16 +268,13 @@ export function parseYamlLite(source: string): unknown {
           const kv = splitKeyValue(subLine.text);
           if (!kv) break;
           cursor += 1;
-          if (kv.rest) {
-            obj[kv.key] = parseScalar(kv.rest);
-          } else {
-            const next = lines[cursor];
-            obj[kv.key] = next && next.indent > siblingIndent ? parseBlock(next.indent) : null;
-          }
+          const val = parseRhsValue(kv.rest, siblingIndent);
+          if (kv.key === '<<') applyMerge(obj, val);
+          else obj[kv.key] = val;
         }
         result.push(obj);
       } else {
-        result.push(parseScalar(afterDash));
+        result.push(parseScalar(afterDash, anchors));
       }
     }
     return result;
@@ -205,26 +292,9 @@ export function parseYamlLite(source: string): unknown {
         continue;
       }
       cursor += 1;
-      if (kv.rest && kv.rest !== '|' && kv.rest !== '>') {
-        obj[kv.key] = parseScalar(kv.rest);
-      } else if (kv.rest === '|' || kv.rest === '>') {
-        const blockLines: string[] = [];
-        const base = lines[cursor]?.indent ?? mapIndent + 2;
-        while (cursor < lines.length) {
-          const nextLine = lines[cursor];
-          if (!nextLine || nextLine.indent < base) break;
-          blockLines.push(nextLine.text);
-          cursor += 1;
-        }
-        obj[kv.key] = blockLines.join(kv.rest === '|' ? '\n' : ' ');
-      } else {
-        const next = lines[cursor];
-        if (next && (next.indent > mapIndent || (next.indent === mapIndent && (next.text === '-' || next.text.startsWith('- '))))) {
-          obj[kv.key] = parseBlock(next.indent);
-        } else {
-          obj[kv.key] = {};
-        }
-      }
+      const val = parseRhsValue(kv.rest, mapIndent);
+      if (kv.key === '<<') applyMerge(obj, val);
+      else obj[kv.key] = val;
     }
     return obj;
   }

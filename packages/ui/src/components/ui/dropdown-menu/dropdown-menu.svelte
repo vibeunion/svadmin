@@ -64,10 +64,23 @@
 		setOpen(!open);
 	});
 
+	function handleDocumentKeydown(e: KeyboardEvent) {
+		if (e.key === "Escape") {
+			e.preventDefault();
+			setOpen(false);
+			const triggerEl = ref?.querySelector<HTMLElement>('[data-slot="dropdown-menu-trigger"]');
+			triggerEl?.focus();
+		}
+	}
+
 	$effect(() => {
 		if (open) {
 			document.addEventListener('click', handleClickOutside, true);
-			return () => document.removeEventListener('click', handleClickOutside, true);
+			document.addEventListener('keydown', handleDocumentKeydown, true);
+			return () => {
+				document.removeEventListener('click', handleClickOutside, true);
+				document.removeEventListener('keydown', handleDocumentKeydown, true);
+			};
 		}
 	});
 

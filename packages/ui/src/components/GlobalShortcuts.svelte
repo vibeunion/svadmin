@@ -169,12 +169,12 @@
       <!-- 搜索过滤栏 -->
       <div class="px-6 py-3 border-b border-border/50 bg-muted/30">
         <div class="relative flex items-center">
-          <Search size={16} class="absolute left-3 text-muted-foreground pointer-events-none" />
+          <Search size={16} class="absolute start-3 text-muted-foreground pointer-events-none" />
           <input
             type="text"
             bind:value={query}
             placeholder="搜索快捷键…"
-            class="flex h-9 w-full rounded-md border border-input bg-background pl-9 pr-3 py-1 text-sm shadow-2xs placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+            class="flex h-9 w-full rounded-md border border-input bg-background ps-9 pe-3 py-1 text-sm shadow-2xs placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
           />
         </div>
       </div>

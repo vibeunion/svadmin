@@ -426,7 +426,8 @@ function applyThemeClasses(themeMode: ThemeMode,config: ThemeConfig): void {
 function applyColorPreset(preset: ColorPreset,themeMode: ThemeMode,themeValue: (value: string) => string): void {
   if(typeof document==='undefined') return;
   const resolved=themeMode==='system'? getSystemPreference():themeMode;
-  const variables=withPrimaryInteractionRamps(resolved==='dark'? preset.dark:preset.light);
+  const resolvedMode=resolved==='dark'? 'dark':'light';
+  const variables=withPrimaryInteractionRamps(resolvedMode==='dark'? preset.dark:preset.light,resolvedMode);
   const root=document.documentElement;
 
   for(const [key,value] of Object.entries(variables)) {
@@ -446,12 +447,13 @@ const SEMANTIC_RAMP_BASES = [
 
 function applyOverrideRamps(overrides: Record<string, string>, root: HTMLElement, themeValue: (value: string) => string): void {
   const explicit = new Set(Object.keys(overrides).map((key) => key.startsWith('--') ? key : `--${key}`));
+  const mode = root.classList.contains('dark') || root.dataset['colorScheme'] === 'dark' ? 'dark' : 'light';
   for (const [base, hover, pressed, disabled] of SEMANTIC_RAMP_BASES) {
     const value = overrides[base] ?? overrides[base.slice(2)];
     if (!value || explicit.has(hover) || explicit.has(pressed) || explicit.has(disabled)) continue;
     let ramps;
     try {
-      ramps = interactionRamps(value);
+      ramps = interactionRamps(value, mode);
     } catch {
       continue;
     }

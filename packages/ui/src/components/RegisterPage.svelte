@@ -11,9 +11,10 @@
 
   const i18n = useTranslation();
 
-  let { title = 'Admin', onSuccess }: {
+  let { title = 'Admin', onSuccess, resultPath = '/register-result' }: {
     title?: string;
-    onSuccess?: () => void;
+    onSuccess?: (identifier?: string) => void;
+    resultPath?: string;
   } = $props();
 
   const adminContext = captureAdminContext();
@@ -34,7 +35,11 @@
 
     const result = await register.mutate({ email: identifier, username: identifier, password });
     if (result.success) {
-      onSuccess?.();
+      if (onSuccess) {
+        onSuccess(identifier);
+      } else {
+        void adminContext.navigate(`${resultPath}?email=${encodeURIComponent(identifier)}`);
+      }
     } else {
       error = i18n.t('common.operationFailed');
     }
@@ -57,13 +62,13 @@
         <div class="space-y-2">
           <Label for="register-identifier">{i18n.t('auth.usernameOrEmail')}</Label>
           <div class="relative">
-            <User class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none z-[1]" />
+            <User class="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none z-[1]" />
             <Input
               id="register-identifier"
               type="text"
               placeholder={i18n.t('auth.identifierPlaceholder')}
               bind:value={identifier}
-              class="pl-9"
+              class="ps-9"
               autocomplete="username"
             />
           </div>
@@ -86,7 +91,7 @@
 
         <Button type="submit" class="h-10 w-full" disabled={register.isLoading}>
           {#if register.isLoading}
-            <Loader2 class="h-4 w-4 animate-spin mr-2" />
+            <Loader2 class="h-4 w-4 animate-spin me-2" />
           {/if}
           {i18n.t('auth.registerButton')}
         </Button>

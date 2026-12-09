@@ -1,4 +1,144 @@
-import type { ChunkUploadHandler, UploadSession } from './file-upload-types.js';
+import type { ChunkUploadHandler, UploadHandler, UploadItem, UploadSession } from './file-upload-types.js';
+
+export interface CustomRequestOptions {
+  file: File;
+  filename?: string | undefined;
+  headers?: Record<string, string> | undefined;
+  withCredentials?: boolean | undefined;
+  data?: Record<string, string | Blob> | undefined;
+  signal: AbortSignal;
+  onProgress: (event: { percent: number }) => void;
+  onSuccess: (response?: unknown, file?: File) => void;
+  onError: (error: unknown) => void;
+}
+
+export type CustomRequestHandler =
+  | ((options: CustomRequestOptions) => void)
+  | ((options: CustomRequestOptions) => { abort?: () => void } | Promise<unknown> | undefined);
+
+export interface FileSystemEntryLike {
+  isFile?: boolean;
+  isDirectory?: boolean;
+  file?: (
+    onSuccess: (file: File) => void,
+    onError?: (error: unknown) => void,
+  ) => void;
+  createReader?: () => {
+    readEntries: (
+      onSuccess: (entries: FileSystemEntryLike[]) => void,
+      onError?: (error: unknown) => void,
+    ) => void;
+  };
+}
+
+interface DataTransferItemWithEntry {
+  kind: string;
+  webkitGetAsEntry?: () => FileSystemEntryLike | null;
+  getAsFile?: () => File | null;
+}
+
+async function readEntryFiles(entry: FileSystemEntryLike): Promise<File[]> {
+  if (entry.isFile && typeof entry.file === 'function') {
+    return new Promise((resolve) => {
+      entry.file?.(
+        (file) => resolve([file]),
+        () => resolve([]),
+      );
+    });
+  }
+  if (entry.isDirectory && typeof entry.createReader === 'function') {
+    const reader = entry.createReader();
+    const collected: File[] = [];
+    const readBatch = (): Promise<FileSystemEntryLike[]> =>
+      new Promise((resolve) => {
+        reader.readEntries(
+          (entries) => resolve(entries),
+          () => resolve([]),
+        );
+      });
+    while (true) {
+      const batch = await readBatch();
+      if (batch.length === 0) break;
+      for (const child of batch) {
+        collected.push(...(await readEntryFiles(child)));
+      }
+    }
+    return collected;
+  }
+  return [];
+}
+
+export async function extractDropFiles(
+  dataTransfer: DataTransfer | null | undefined,
+  directory: boolean,
+): Promise<File[]> {
+  if (!dataTransfer) return [];
+  if (directory && dataTransfer.items && dataTransfer.items.length > 0) {
+    const items = Array.from(dataTransfer.items) as unknown as DataTransferItemWithEntry[];
+    const entries = items
+      .map((item) => item.webkitGetAsEntry?.() ?? null)
+      .filter((entry): entry is FileSystemEntryLike => entry !== null);
+    if (entries.length > 0) {
+      const files: File[] = [];
+      for (const entry of entries) {
+        files.push(...(await readEntryFiles(entry)));
+      }
+      if (files.length > 0) return files;
+    }
+  }
+  return Array.from(dataTransfer.files ?? []);
+}
+
+export function createCustomRequestUploadHandler(
+  customRequest: CustomRequestHandler,
+  config: {
+    name?: string | undefined;
+    headers?: Record<string, string> | undefined;
+    data?: Record<string, string | Blob> | ((file: File) => Record<string, string | Blob>) | undefined;
+    withCredentials?: boolean | undefined;
+  },
+): UploadHandler {
+  return (file, session) =>
+    new Promise<{ url?: string; uploadId?: string }>((resolve, reject) => {
+      let settled = false;
+      const resolvedData = typeof config.data === 'function' ? config.data(file) : config.data;
+      const result = customRequest({
+        file,
+        filename: config.name,
+        headers: config.headers,
+        withCredentials: config.withCredentials,
+        data: resolvedData,
+        signal: session.signal,
+        onProgress: ({ percent }) => {
+          session.onProgress(percent);
+        },
+        onSuccess: (response) => {
+          if (settled) return;
+          settled = true;
+          const rec = response && typeof response === 'object' ? (response as Record<string, unknown>) : undefined;
+          resolve({
+            ...(typeof rec?.['url'] === 'string' ? { url: rec['url'] } : {}),
+            ...(typeof rec?.['uploadId'] === 'string' ? { uploadId: rec['uploadId'] } : {}),
+          });
+        },
+        onError: (err) => {
+          if (settled) return;
+          settled = true;
+          reject(err instanceof Error ? err : new Error(String(err || 'Upload failed.')));
+        },
+      });
+      const abortHandle = result && typeof result === 'object' && 'abort' in result
+        ? (result as { abort?: () => void })
+        : undefined;
+      session.signal.addEventListener('abort', () => {
+        abortHandle?.abort?.();
+        if (!settled) {
+          settled = true;
+          reject(new DOMException('Upload aborted', 'AbortError'));
+        }
+      }, { once: true });
+    });
+}
 
 export function reorderList<T>(items: readonly T[], fromIndex: number, toIndex: number): T[] {
   if (
@@ -116,6 +256,29 @@ export function validateUploadFile(file: File, accept: string, maxSize?: number)
     return 'File is too large.';
   }
   return undefined;
+}
+
+export type UploadItemUpdate = Partial<Omit<UploadItem, 'error' | 'url' | 'uploadId' | 'cleanupStatus'>> & {
+  [K in 'error' | 'url' | 'uploadId' | 'cleanupStatus']?: UploadItem[K] | undefined;
+};
+
+/** 遵循 exactOptionalPropertyTypes 安全合并上传条目字段，显式传 undefined 时删除对应键。 */
+export function applyUploadItemUpdate(item: UploadItem, update: UploadItemUpdate): UploadItem {
+  const next: UploadItem = {
+    id: update.id ?? item.id,
+    file: update.file ?? item.file,
+    status: update.status ?? item.status,
+    progress: update.progress ?? item.progress,
+  };
+  const nextError = 'error' in update ? update.error : item.error;
+  const nextUrl = 'url' in update ? update.url : item.url;
+  const nextUploadId = 'uploadId' in update ? update.uploadId : item.uploadId;
+  const nextCleanupStatus = 'cleanupStatus' in update ? update.cleanupStatus : item.cleanupStatus;
+  if (nextError !== undefined) next.error = nextError;
+  if (nextUrl !== undefined) next.url = nextUrl;
+  if (nextUploadId !== undefined) next.uploadId = nextUploadId;
+  if (nextCleanupStatus !== undefined) next.cleanupStatus = nextCleanupStatus;
+  return next;
 }
 
 export function mapUploadRejectionKey(reason: string): string {

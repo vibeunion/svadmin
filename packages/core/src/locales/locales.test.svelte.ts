@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { resetI18n, setLocale, t } from '../i18n.svelte.js';
+import { addTranslations, createI18nScope, getAvailableLocales, resetI18n, setLocale, t, translateForLocale } from '../i18n.svelte.js';
 import { en as enMap } from './en.js';
+import { zhCN as zhCNMap } from './zh-CN.js';
 import {
   arEG,
   BUILTIN_EXTRA_LOCALES,
@@ -53,6 +54,14 @@ describe('@svadmin/core extended locale packs', () => {
       'themeSettings.borderRadius',
       'themeSettings.grayMode',
       'form.saveAndContinue',
+      'login.title',
+      'exception.403.title',
+      'notificationDrawer.title',
+      'editableTable.title',
+      'listPagination.navigation',
+      'filterBuilder.filters',
+      'commandPalette.askAI',
+      'common.default',
     ];
 
     for (const [locale, dict] of Object.entries(BUILTIN_EXTRA_LOCALES)) {
@@ -110,13 +119,20 @@ describe('@svadmin/core extended locale packs', () => {
     resetI18n();
   });
 
-  it('maintains 100% English base key and placeholder parity across all 15 packs and supports lazy loadLocalePack()', async () => {
+  it('maintains 100% English base key and placeholder parity across all 17 locales and supports lazy loadLocalePack()', async () => {
     const baseKeys = Object.keys(enMap);
-    expect(baseKeys.length).toBeGreaterThanOrEqual(1070);
+    expect(baseKeys.length).toBeGreaterThanOrEqual(1390);
 
-    for (const [locale, dict] of Object.entries(BUILTIN_EXTRA_LOCALES)) {
+    const allLocales: Record<string, Record<string, string>> = {
+      'zh-CN': zhCNMap,
+      ...BUILTIN_EXTRA_LOCALES,
+    };
+
+    for (const [locale, dict] of Object.entries(allLocales)) {
       const missing = baseKeys.filter((key) => typeof dict[key] !== 'string' || dict[key].trim().length === 0);
       expect(missing, `${locale} missing base keys`).toEqual([]);
+      const extra = Object.keys(dict).filter((key) => !(key in enMap));
+      expect(extra, `${locale} unexpected extra keys`).toEqual([]);
 
       for (const [key, enVal] of Object.entries(enMap)) {
         const expectedParams = [...enVal.matchAll(/\{[a-zA-Z0-9_]+\}/g)].map((m) => m[0]).sort();
@@ -135,6 +151,33 @@ describe('@svadmin/core extended locale packs', () => {
     setLocale('ar-EG');
     expect(t('common.save')).toBe('حفظ');
     expect(await loadLocalePack('xx-XX')).toBe(false);
+    resetI18n();
+  });
+
+  it('exposes all 17 locales via getAvailableLocales() and supports Date/boolean ICU params', async () => {
+    resetI18n();
+    const available = getAvailableLocales();
+    expect(available).toHaveLength(17);
+    for (const code of [
+      'en', 'zh-CN', 'zh-TW', 'ja-JP', 'ko-KR',
+      'de-DE', 'fr-FR', 'es-ES', 'pt-BR', 'it-IT',
+      'ru-RU', 'nl-NL', 'ar-EG', 'he-IL', 'id-ID', 'th-TH', 'vi-VN',
+    ]) {
+      expect(available).toContain(code);
+    }
+
+    const scope = createI18nScope({ locale: 'en' });
+    expect(scope.getAvailableLocales()).toHaveLength(17);
+
+    addTranslations('en', {
+      'test.dateAndBool': '{active, select, true {Active} other {Inactive}} on {when, date, short}',
+    });
+    const sampleDate = new Date('2026-06-01T12:00:00Z');
+    const formatted = t('test.dateAndBool', { active: true, when: sampleDate });
+    expect(formatted).toContain('Active on ');
+    expect(formatted).not.toContain('{when');
+    expect(translateForLocale('en', 'test.dateAndBool', { active: false, when: sampleDate })).toContain('Inactive on ');
+    expect(scope.translate('test.dateAndBool', { active: true, when: sampleDate })).toContain('Active on ');
     resetI18n();
   });
 });

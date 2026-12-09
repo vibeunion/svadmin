@@ -260,14 +260,14 @@
   .ip-header, .ip-client, .ip-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .ip-header { padding-bottom: 16px; border-bottom: 1px solid var(--border); }
   h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--svadmin-text-section); font-weight: 500; }
-  .ip-mode { margin-right: auto; color: var(--muted-foreground); font-size: var(--svadmin-text-caption); }
+  .ip-mode { margin-inline-end: auto; color: var(--muted-foreground); font-size: var(--svadmin-text-caption); }
   .ip-client { padding: 16px 0; }
-  .ip-client > span { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-right: auto; min-width: 0; }
+  .ip-client > span { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-inline-end: auto; min-width: 0; }
   strong { font-weight: 500; overflow-wrap: anywhere; }
   .ip-filters { display: grid; grid-template-columns: minmax(160px, 1fr) repeat(2, minmax(120px, 160px)); gap: 12px; margin-bottom: 16px; }
   .ip-table-scroll { max-width: 100%; overflow-x: auto; }
   .ip-table-scroll:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
-  table { width: 100%; border-collapse: collapse; text-align: left; font-size: var(--svadmin-text-label); }
+  table { width: 100%; border-collapse: collapse; text-align: start; font-size: var(--svadmin-text-label); }
   th { font-weight: 500; background: var(--muted); white-space: nowrap; }
   th, td { padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
   tr:hover td { background: var(--accent); }

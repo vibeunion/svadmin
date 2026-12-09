@@ -198,7 +198,7 @@
       <div class="space-y-3 border-b border-border/60 bg-muted/20 p-4">
         <!-- Search Input -->
         <div class="relative">
-          <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <svg class="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
           <input
@@ -207,7 +207,7 @@
             type="search"
             bind:value={searchQuery}
             placeholder="搜索快捷键或功能名称..."
-            class="h-9 w-full rounded-lg border border-input bg-background pl-9 pr-4 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-ring"
+            class="h-9 w-full rounded-lg border border-input bg-background ps-9 pe-4 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-ring"
           />
         </div>
 

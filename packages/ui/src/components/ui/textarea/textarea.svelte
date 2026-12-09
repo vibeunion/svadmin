@@ -4,7 +4,8 @@
 	import { CircleX } from "@lucide/svelte";
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import { textareaRecipe as uiTextarea } from "../../../recipes.js";
-	import { useComponentConfig, type ControlVariant } from "../../ConfigProvider.svelte";
+	import { useComponentConfig, resolveControlSize, type ControlVariant } from "../../ConfigProvider.svelte";
+	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
 	import { listText } from "../../list-i18n.js";
 
 	type TextareaStatus = "success" | "error" | "loading" | "warning" | "normal";
@@ -49,16 +50,15 @@
 	}: Props = $props();
 
 	const i18n = useTranslation();
+	const formCtx = useOptionalDeclarativeFormContext();
+	const effectiveDisabled = $derived(disabled ?? formCtx?.disabled() ?? false);
 	const resolvedMaxLength = $derived(maxLength ?? (typeof htmlMaxLength === "number" ? htmlMaxLength : undefined));
 	const resolvedClearLabel = $derived(clearLabel ?? listText(i18n, "textarea.clear"));
 	const config = useComponentConfig();
 	const variant = $derived(variantProp ?? config.componentDefaults['Input']?.variant ?? config.variant ?? 'outlined');
-	const size = $derived.by(() => {
-		const requested = sizeProp ?? (config.density === "compact" || config.componentSize === "sm" ? "compact" : "default");
-		if (requested === "sm" || requested === "small") return "compact";
-		if (requested === "large") return "lg";
-		return requested;
-	});
+	const size = $derived(
+		resolveControlSize(sizeProp ?? formCtx?.size(), config.componentDefaults['Input']?.size, config.componentSize, config.density),
+	);
 
 	let focused = $state(false);
 	let textSelected = $state(false);
@@ -74,7 +74,7 @@
 	const charCount = $derived(stringValue.length);
 
 	const inputState = $derived.by((): TextareaState => {
-		if (disabled) return "disabled";
+		if (effectiveDisabled) return "disabled";
 		if (status === "loading") return "loading";
 		if (status === "error" || ariaInvalid === true || ariaInvalid === "true") return "error";
 		if (status === "warning") return "warning";
@@ -103,7 +103,7 @@
 	}
 
 	function clearTextarea() {
-		if (disabled) return;
+		if (effectiveDisabled) return;
 		value = "";
 		onclear?.();
 	}
@@ -148,7 +148,7 @@
 		aria-invalid={ariaInvalid}
 		aria-busy={inputState === "loading" ? "true" : undefined}
 		class={cn(uiTextarea().root, hasWrapper && "w-full border-0 shadow-none bg-transparent resize-y", className)}
-		{disabled}
+		disabled={effectiveDisabled}
 		maxlength={resolvedMaxLength}
 		bind:value
 		{...restProps}
@@ -167,7 +167,7 @@
 		data-input-state={inputState}
 	>
 		{@render textareaElement()}
-		{#if allowClear && filled && !disabled}
+		{#if allowClear && filled && !effectiveDisabled}
 			<button
 				type="button"
 				class="svadmin-textarea-clear"

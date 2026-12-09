@@ -24,6 +24,8 @@ interface DataControllerOptions {
   request: () => AutoTableRequestFn | undefined;
   manualRequest: boolean;
   extraParams: () => Record<string, unknown> | undefined;
+  searchTransform?: () => ((values: Record<string, unknown>) => Record<string, unknown>) | undefined;
+  beforeSearchSubmit?: () => ((params: Record<string, unknown>) => Record<string, unknown>) | undefined;
   resourceName: () => string;
   primaryKey: () => string;
   childrenColumnName: () => string | undefined;
@@ -69,7 +71,7 @@ export function createAutoTableDataController(options: DataControllerOptions) {
       const intervalProp = options.pollingInterval();
       const interval = intervalProp !== undefined && intervalProp > 0 ? intervalProp : undefined;
       return definedOptions({
-        enabled: !options.request() && options.canRead() && options.queryScopeReady(),
+        enabled: !options.request() && options.canRead() && options.queryScopeReady() && manualTriggered,
         refetchInterval: interval,
         refetchIntervalInBackground: interval !== undefined ? options.pollingInBackground() : undefined,
       });
@@ -99,14 +101,32 @@ export function createAutoTableDataController(options: DataControllerOptions) {
     void extraParamsSignature;
     const pagination = options.queryPagination();
     const extra = options.extraParams();
+    let filtersPayload: Record<string, unknown> = { ...options.filterValues() };
+    const transformFn = options.searchTransform?.();
+    if (transformFn) filtersPayload = transformFn(filtersPayload);
+    const beforeSubmit = options.beforeSearchSubmit?.();
+    if (beforeSubmit) filtersPayload = beforeSubmit(filtersPayload);
     return executeAutoTableRequest(fn, {
       current: pagination?.current ?? 1,
       pageSize: pagination?.pageSize ?? 10,
-      filters: { ...options.filterValues() },
+      filters: filtersPayload,
       sorters: options.querySorters().map((s) => ({ field: s.field, order: s.order })),
       search: options.appliedSearchText(),
       ...(extra ? { params: extra } : {}),
     }, untrack(() => requestState), (next) => { requestState = next as AutoTableRequestState<TableRecord>; });
+  });
+
+  $effect(() => {
+    const fn = options.request();
+    const interval = options.pollingInterval();
+    if (!fn || !manualTriggered || !options.canRead() || interval === undefined || interval <= 0) return;
+    const timer = setInterval(() => {
+      if (!options.pollingInBackground() && typeof document !== 'undefined' && document.hidden) return;
+      if (!untrack(() => requestState.isFetching)) {
+        requestNonce += 1;
+      }
+    }, interval);
+    return () => clearInterval(timer);
   });
 
   const query = $derived(options.request() ? {

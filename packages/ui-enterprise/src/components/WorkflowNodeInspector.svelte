@@ -76,7 +76,7 @@
   <!-- 侧边滑出抽屉面板 -->
   <div
     class={cn(
-      'fixed right-0 top-0 bottom-0 z-50 w-full max-w-md bg-card border-l border-border text-foreground shadow-2xl flex flex-col animate-in slide-in-from-right duration-200',
+      'fixed end-0 top-0 bottom-0 z-50 w-full max-w-md bg-card border-s border-border text-foreground shadow-2xl flex flex-col animate-in slide-in-from-right duration-200',
       className
     )}
     role="dialog"
@@ -130,7 +130,7 @@
               <button
                 type="button"
                 class={cn(
-                  'p-2 rounded-lg border text-left transition-colors text-xs font-medium',
+                  'p-2 rounded-lg border text-start transition-colors text-xs font-medium',
                   editedNode.approverType === appType.id
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-border bg-card hover:bg-muted text-muted-foreground'

@@ -4,6 +4,8 @@ import {
   auditThemeContrast,
   dtcgPathToCssVar,
   exportDtcgTheme,
+  exportFigmaVariables,
+  exportStyleDictionaryTheme,
   failingContrastChecks,
   formatContrastReport,
   parseDtcgTheme,
@@ -112,5 +114,16 @@ describe('contrast audit', () => {
     const report = formatContrastReport('brand', checks);
     expect(report).toContain('| Mode | Pair | Colors | Ratio | AA |');
     expect(report).toContain('| light | primary text |');
+  });
+
+  it('exports Figma Variables and Style Dictionary formats', () => {
+    const preset = deriveColorPreset({ name: 'brand', color: '#165DFF' });
+    const figma = exportFigmaVariables({ light: preset.light, dark: preset.dark });
+    expect(figma.schema).toBe('figma.variables/v1');
+    expect(figma.variables.some((v) => v.name === 'primary')).toBe(true);
+
+    const sd = exportStyleDictionaryTheme({ light: preset.light, dark: preset.dark });
+    expect(sd.color.light['primary']?.value).toBeTruthy();
+    expect(sd.color.dark['primary']?.value).toBeTruthy();
   });
 });

@@ -12,7 +12,6 @@
   } from '@svadmin/core';
   import {
     buildAdminDiagnostics,
-    buildSelfHealingReport,
   } from '@svadmin/devtools';
   import { useTranslation } from '@svadmin/core/i18n';
   import {
@@ -38,11 +37,16 @@
   import TooltipButton from './TooltipButton.svelte';
   import * as Tabs from './ui/tabs/index.js';
   import { Badge } from './ui/badge/index.js';
-  import { Button } from './ui/button/index.js';
   import { ScrollArea } from './ui/scroll-area/index.js';
   import { Separator } from './ui/separator/index.js';
-  import { X, Bug, ChevronDown, ChevronUp, Wand2, Crosshair, Check, AlertCircle, Copy } from '@lucide/svelte';
+  import { X, Bug, ChevronDown, ChevronUp, Wand2, Crosshair, Check } from '@lucide/svelte';
   import InferencerPanel from './InferencerPanel.svelte';
+  import DevToolsAccessPanel from './devtools/DevToolsAccessPanel.svelte';
+  import DevToolsTokenPanel from './devtools/DevToolsTokenPanel.svelte';
+  import DevToolsNetworkPanel from './devtools/DevToolsNetworkPanel.svelte';
+  import DevToolsRoutePanel from './devtools/DevToolsRoutePanel.svelte';
+  import DevToolsDiagnosticsPanel from './devtools/DevToolsDiagnosticsPanel.svelte';
+  import { createDevtoolsDiagnosticsController } from './devtools/devtools-diagnostics.svelte.js';
 
   import type {
     DevtoolsCacheDiagnostics,
@@ -74,6 +78,7 @@
   let filterComponent = $state('');
   const queryTimings = new SvelteMap<string, { startedAt?: number; duration?: number }>();
   const triggers = new Map<string, string>();
+  const diagnosticsController = createDevtoolsDiagnosticsController();
 
   function pushTimeline(entry: DevtoolsTimelineEntry) {
     timeline = [entry, ...timeline].slice(0, 24);
@@ -215,6 +220,7 @@
     attachSvadminDevtoolsQueryClient(queryClient);
     installSvadminDevtoolsBridge();
     refreshCacheDiagnostics();
+    const detachDiagnostics = diagnosticsController.attach({ queryClient });
     const unsubscribeQueries = queryClient.getQueryCache().subscribe((event) => {
       // Observer events arrive in pairs during component rerenders. Refreshing diagnostics triggers another render,
       // so respond only to events that actually change cached content or request state.
@@ -259,6 +265,7 @@
     });
     const unsubscribeMutations = queryClient.getMutationCache().subscribe(refreshCacheDiagnostics);
     return () => {
+      detachDiagnostics();
       unsubscribeQueries();
       unsubscribeMutations();
     };
@@ -274,6 +281,13 @@
     resources,
     basePath: path,
   }));
+  const selfHealingErrorCount = $derived(
+    diagnosticsController.errorCount +
+      appDiagnostics.snapshot.diagnostics.filter((item) => item.severity === 'error').length,
+  );
+  const overallHealthStatus = $derived(
+    selfHealingErrorCount > 0 ? 'error' : appDiagnostics.health.status,
+  );
 
   const dataProviders = $derived(buildDataProviderSummaries(adminContext));
 
@@ -317,7 +331,7 @@
         {#if hoveredBox.field}
           <span class="opacity-80">field: {hoveredBox.field}</span>
         {/if}
-        <span class="ml-1 text-[10px] opacity-75">(点击复制 AI Prompt)</span>
+        <span class="ms-1 text-[10px] opacity-75">(点击复制 AI Prompt)</span>
       </div>
     </div>
   {/if}
@@ -326,7 +340,7 @@
     <div
       in:fly={{ y: 20, duration: 150 }}
       out:fade={{ duration: 150 }}
-      class="fixed bottom-16 right-6 z-[999999] flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-lg"
+      class="fixed bottom-16 end-6 z-[999999] flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-lg"
     >
       <Check class="h-4 w-4" />
       <span>{toastMessage}</span>
@@ -335,7 +349,7 @@
 
   {#if visible}
     <div
-      class="fixed bottom-0 right-4 z-[9999] w-[560px] max-w-[95vw] rounded-t-md border border-b-0 bg-card shadow-[var(--shadow-overlay)] text-[0.8125rem] overflow-hidden"
+      class="fixed bottom-0 end-4 z-[9999] w-[560px] max-w-[95vw] rounded-t-md border border-b-0 bg-card shadow-[var(--shadow-overlay)] text-[0.8125rem] overflow-hidden"
       class:svadmin-devtools--collapsed-width={collapsed}
       class:svadmin-devtools--collapsed-min-width={collapsed}
       transition:fly={{ y: 400, duration: 300 }}
@@ -344,8 +358,8 @@
         <div class="flex items-center gap-1.5 font-semibold text-xs uppercase tracking-wider text-foreground">
           <Bug class="h-4 w-4" />
           <span>svadmin DevTools</span>
-          <Badge variant={appDiagnostics.health.status === 'error' ? 'destructive' : appDiagnostics.health.status === 'warning' ? 'outline' : 'secondary'}>
-            {appDiagnostics.health.status}
+          <Badge variant={overallHealthStatus === 'error' ? 'destructive' : overallHealthStatus === 'warning' ? 'outline' : 'secondary'}>
+            {overallHealthStatus}
           </Badge>
         </div>
         <div class="flex gap-1">
@@ -373,15 +387,24 @@
 
       {#if !collapsed}
         <Tabs.Root value="state" class="w-full">
-          <Tabs.List class="grid w-full grid-cols-5 h-8 rounded-none border-b">
-            <Tabs.Trigger value="state" class="text-xs data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">State</Tabs.Trigger>
-            <Tabs.Trigger value="providers" class="text-xs data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">Providers</Tabs.Trigger>
-            <Tabs.Trigger value="cache" class="text-xs data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">Cache</Tabs.Trigger>
-            <Tabs.Trigger value="inferencer" class="text-xs data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">
-              <Wand2 class="h-3 w-3 mr-1" /> Inferencer
+          <Tabs.List class="flex w-full overflow-x-auto h-8 rounded-none border-b">
+            <Tabs.Trigger value="state" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">State</Tabs.Trigger>
+            <Tabs.Trigger value="providers" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">Providers</Tabs.Trigger>
+            <Tabs.Trigger value="cache" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">Cache</Tabs.Trigger>
+            <Tabs.Trigger value="access" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">Access</Tabs.Trigger>
+            <Tabs.Trigger value="tokens" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">Tokens</Tabs.Trigger>
+            <Tabs.Trigger value="network" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">Network</Tabs.Trigger>
+            <Tabs.Trigger value="route" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">Route</Tabs.Trigger>
+            <Tabs.Trigger value="inferencer" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">
+              <Wand2 class="h-3 w-3 me-1" /> Inferencer
             </Tabs.Trigger>
-            <Tabs.Trigger value="selfhealing" class="text-xs data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">
-              Self-Healing
+            <Tabs.Trigger value="selfhealing" class="text-xs shrink-0 px-2.5 data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary">
+              <span>Self-Healing</span>
+              {#if selfHealingErrorCount > 0}
+                <Badge variant="destructive" class="ms-1 h-4 px-1 text-[0.625rem]" data-testid="devtools-selfhealing-badge">
+                  {selfHealingErrorCount}
+                </Badge>
+              {/if}
             </Tabs.Trigger>
           </Tabs.List>
 
@@ -630,61 +653,46 @@
             </ScrollArea>
           </Tabs.Content>
 
+          <Tabs.Content value="access" class="p-0">
+            <DevToolsAccessPanel {resources} />
+          </Tabs.Content>
+
+          <Tabs.Content value="tokens" class="p-0">
+            <DevToolsTokenPanel {theme} {colorTheme} />
+          </Tabs.Content>
+
+          <Tabs.Content value="network" class="p-0">
+            <DevToolsNetworkPanel
+              queries={safeQueryDiagnostics}
+              onRefetch={(query) => {
+                void runSvadminDevtoolsCacheAction({
+                  action: 'refetch',
+                  selector: {
+                    provider: query.provider,
+                    ...(query.resource === '—' || query.resource === '[custom]' || query.resource === '[mutation]'
+                      ? {}
+                      : { resource: query.resource }),
+                    operation: query.operation,
+                  },
+                });
+              }}
+            />
+          </Tabs.Content>
+
+          <Tabs.Content value="route" class="p-0">
+            <DevToolsRoutePanel {path} {locale} {resources} resourcesCount={resources.length} timelineCount={timeline.length} />
+          </Tabs.Content>
+
           <Tabs.Content value="inferencer" class="p-0">
             <InferencerPanel />
           </Tabs.Content>
 
           <Tabs.Content value="selfhealing" class="p-0">
-            <ScrollArea class="max-h-[420px]">
-              <div class="p-3 space-y-3">
-                <div class="flex items-center justify-between">
-                  <div>
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Runtime Self-Healing</h4>
-                    <p class="text-xs text-muted-foreground">AI 自动排障诊断报告与一键自愈</p>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    class="h-7 text-xs flex items-center gap-1.5"
-                    onclick={() => {
-                      const report = buildSelfHealingReport(appDiagnostics.snapshot.diagnostics);
-                      if (navigator?.clipboard?.writeText) {
-                        void navigator.clipboard.writeText(report.agentPrompt);
-                        showToast('已复制 AI 自愈 Prompt！');
-                      }
-                    }}
-                  >
-                    <Copy class="h-3.5 w-3.5" />
-                    <span>复制自愈 Prompt</span>
-                  </Button>
-                </div>
-
-                <Separator />
-
-                {#if appDiagnostics.snapshot.diagnostics.filter(d => d.severity === 'error').length === 0}
-                  <div class="flex flex-col items-center justify-center py-6 text-center text-muted-foreground space-y-1">
-                    <Check class="h-8 w-8 text-success mb-1" />
-                    <p class="text-xs font-medium text-foreground">当前应用状态健康，无未解决异常</p>
-                    <p class="text-[0.6875rem]">Provider 与资源契约已正确绑定</p>
-                  </div>
-                {:else}
-                  <div class="space-y-2">
-                    {#each appDiagnostics.snapshot.diagnostics.filter(d => d.severity === 'error') as diag, index (`${diag.code}:${diag.message}:${index}`)}
-                      <div class="p-2.5 rounded-lg border bg-muted/30 space-y-1">
-                        <div class="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                          <AlertCircle class="h-3.5 w-3.5 text-destructive shrink-0" />
-                          <span>[{diag.fix?.kind ?? 'ERROR'}] {diag.code}</span>
-                        </div>
-                        <p class="text-[0.6875rem] font-mono text-muted-foreground break-all">{diag.message}</p>
-                        {#if diag.fix?.input?.['suggestedAction']}
-                          <p class="text-xs text-foreground font-medium">💡 建议修复：{diag.fix.input['suggestedAction']}</p>
-                        {/if}
-                      </div>
-                    {/each}
-                  </div>
-                {/if}
-              </div>
-            </ScrollArea>
+            <DevToolsDiagnosticsPanel
+              controller={diagnosticsController}
+              {appDiagnostics}
+              onToast={showToast}
+            />
           </Tabs.Content>
         </Tabs.Root>
       {/if}
@@ -694,7 +702,7 @@
       tooltip={i18n.t('devtools.title')}
       variant="default"
       size="icon"
-      class="{docked ? 'relative rounded-md shadow-sm' : 'fixed bottom-5 right-[4.75rem] rounded-full shadow-lg sm:bottom-7 sm:right-[5.5rem]'} z-[9999] h-9 w-9 opacity-60 hover:opacity-100 hover:scale-110 transition-all"
+      class="{docked ? 'relative rounded-md shadow-sm' : 'fixed bottom-5 end-[4.75rem] rounded-full shadow-lg sm:bottom-7 sm:end-[5.5rem]'} z-[9999] h-9 w-9 opacity-60 hover:opacity-100 hover:scale-110 transition-all"
       onclick={toggle}
     >
       <Bug class="h-4 w-4" />

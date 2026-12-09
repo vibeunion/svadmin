@@ -2,6 +2,7 @@
   import { untrack, type Snippet } from 'svelte';
   import { Loader2 } from '@lucide/svelte';
   import { cn } from '../utils.js';
+  import Image from './Image.svelte';
   import { useCheckCardGroup } from './check-card-context.js';
 
   export interface CheckCardProps {
@@ -21,6 +22,10 @@
     loading?: boolean;
     /** Card size */
     size?: 'default' | 'small';
+    /** Whether to render outer card border */
+    bordered?: boolean;
+    /** Optional cover image URL or custom snippet */
+    cover?: string | Snippet;
     /** Custom icon or avatar snippet */
     avatar?: Snippet;
     /** Extra content in the header */
@@ -43,6 +48,8 @@
     disabled = false,
     loading = false,
     size = 'default',
+    bordered = true,
+    cover,
     avatar,
     extra,
     children,
@@ -99,29 +106,48 @@
   data-svadmin-component="CheckCard"
   data-value={value !== undefined ? String(value) : undefined}
   data-size={effectiveSize}
+  data-bordered={bordered ? 'true' : 'false'}
   class={cn(
-    'svadmin-check-card relative flex flex-col justify-between border transition-all select-none cursor-pointer rounded-[4px] bg-card text-card-foreground',
+    'svadmin-check-card relative flex flex-col justify-between transition-all select-none cursor-pointer rounded-[4px] bg-card text-card-foreground',
+    bordered ? 'border' : 'border border-transparent',
     effectiveSize === 'small' ? 'p-3 text-xs min-w-[140px]' : 'p-4 text-sm min-w-[180px]',
     isChecked
       ? 'border-primary bg-primary/5 shadow-sm'
-      : 'border-border hover:border-primary/50 hover:bg-muted/30',
-    (effectiveDisabled || effectiveLoading) && 'opacity-50 cursor-not-allowed hover:border-border hover:bg-card',
+      : bordered
+        ? 'border-border hover:border-primary/50 hover:bg-muted/30'
+        : 'hover:bg-muted/30',
+    effectiveDisabled && !effectiveLoading && 'bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] border-border cursor-not-allowed hover:border-border hover:bg-[var(--svadmin-fill-2)]',
     effectiveLoading && 'cursor-wait',
     className
   )}
   {...restProps}
 >
+  {#if cover}
+    <div
+      class={cn(
+        'svadmin-check-card__cover overflow-hidden rounded-t-[3px] bg-muted',
+        effectiveSize === 'small' ? '-mx-3 -mt-3 mb-2' : '-mx-4 -mt-4 mb-3',
+      )}
+      data-check-card-cover
+    >
+      {#if typeof cover === 'string'}
+        <Image src={cover} alt={typeof title === 'string' ? title : ''} height={144} fit="cover" class="block w-full" />
+      {:else}
+        {@render cover()}
+      {/if}
+    </div>
+  {/if}
   {#if effectiveLoading}
-    <Loader2 class="absolute right-3 top-3 h-4 w-4 animate-spin text-muted-foreground" aria-hidden="true" />
+    <Loader2 class="absolute end-3 top-3 h-4 w-4 animate-spin text-muted-foreground" aria-hidden="true" />
   {/if}
   <!-- Active checkmark ribbon in the top-right corner -->
   {#if isChecked}
     <div
-      class="absolute top-0 right-0 w-0 h-0 border-t-[22px] border-l-[22px] border-t-primary border-l-transparent rounded-tr-[3px]"
+      class="absolute top-0 end-0 w-0 h-0 border-t-[22px] border-s-[22px] border-t-primary border-s-transparent rounded-se-[3px]"
       aria-hidden="true"
     >
       <svg
-        class="absolute -top-[21px] -left-[11px] w-2.5 h-2.5 text-primary-foreground"
+        class="absolute -top-[21px] -start-[11px] w-2.5 h-2.5 text-primary-foreground"
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"

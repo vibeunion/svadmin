@@ -1,6 +1,10 @@
 <script lang="ts">
-  import ChartTooltip from './ChartTooltip.svelte';
   import { observeChartWidth } from './chart-utils.js';
+  import { chartMessages, formatChartNumberLocale } from './chart-i18n.js';
+  import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
+  import ChartStatusState from './ChartStatusState.svelte';
+  import ChartExportToolbar from './ChartExportToolbar.svelte';
+  import ChartDataTable from './ChartDataTable.svelte';
 
   interface Item {
     label: string;
@@ -8,24 +12,37 @@
     type?: 'increase' | 'decrease' | 'total';
   }
 
-  interface Props {
+  let {
+    data = [],
+    width = 360,
+    height = 220,
+    locale,
+    showLegend = true,
+    showTooltip = true,
+    showExport = false,
+    exportFilename = 'waterfall-chart',
+    loading = false,
+    error = null,
+    emptyText,
+    onSelect,
+    class: className = '',
+  }: {
     data: Item[];
     width?: number;
     height?: number;
+    locale?: string;
     showLegend?: boolean;
     showTooltip?: boolean;
+    showExport?: boolean;
+    exportFilename?: string;
+    loading?: boolean;
+    error?: string | boolean | Error | null;
+    emptyText?: string;
+    onSelect?: (item: Item, index: number) => void;
     class?: string;
-  }
+  } = $props();
 
-  let {
-    data,
-    width = 360,
-    height = 220,
-    showLegend = true,
-    showTooltip = true,
-    class: className = '',
-  }: Props = $props();
-
+  const msg = $derived(chartMessages(locale));
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(0);
   let hoveredIndex = $state<number | null>(null);
@@ -75,19 +92,33 @@
     if (type === 'total') return 'var(--muted-foreground)';
     return 'var(--primary)';
   }
+
+  const exportColumns = $derived([msg.category, msg.value, msg.series]);
+  const exportRows = $derived(
+    steps.map((step) => [
+      step.label,
+      step.value,
+      step.type === 'total' ? msg.total : step.type === 'decrease' ? msg.decrease : msg.increase,
+    ]),
+  );
 </script>
 
-<div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-center gap-2 {className}">
-  {#if data.length === 0}
-    <p class="py-8 text-sm text-muted-foreground">No data</p>
+<div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-center gap-2 {className}" data-svadmin-component="WaterfallChart">
+  {#if loading || error || data.length === 0}
+    <ChartStatusState {loading} {error} empty={data.length === 0} {emptyText} {locale} {height} />
   {:else}
+    {#if showExport}
+      <div class="flex w-full justify-end">
+        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+      </div>
+    {/if}
     <svg viewBox="0 0 {renderWidth} {height}" width={renderWidth} height={height} class="h-auto max-w-full" role="img" aria-label="Waterfall chart">
       <line x1={padding.left} y1={y(0)} x2={renderWidth - padding.right} y2={y(0)} stroke="var(--border)" />
       <text x={padding.left - 6} y={y(bounds.max) + 4} text-anchor="end" fill="var(--muted-foreground)" font-size="9">
-        {bounds.max.toLocaleString()}
+        {formatChartNumberLocale(bounds.max, locale)}
       </text>
       <text x={padding.left - 6} y={y(bounds.min)} text-anchor="end" fill="var(--muted-foreground)" font-size="9">
-        {bounds.min.toLocaleString()}
+        {formatChartNumberLocale(bounds.min, locale)}
       </text>
       {#each steps as step, index (step.label)}
         {@const left = padding.left + (plotWidth / Math.max(steps.length, 1)) * index + (plotWidth / Math.max(steps.length, 1) - barWidth) / 2}
@@ -103,8 +134,10 @@
           fill-opacity={hoveredIndex === index ? 1 : step.type === 'total' ? 0.7 : 0.9}
           role="img"
           aria-label="{step.label}: {step.value}"
+          class="cursor-pointer"
           onmouseenter={() => (hoveredIndex = index)}
           onmouseleave={() => (hoveredIndex = null)}
+          onclick={() => onSelect?.(step, index)}
         >
           <title>{step.label}: {step.value}</title>
         </rect>
@@ -126,21 +159,27 @@
     </svg>
     {@const hoveredStep = showTooltip && hoveredIndex !== null ? steps[hoveredIndex] : undefined}
     {#if hoveredStep}
-      <div class="pointer-events-none absolute top-1 right-1 z-10">
-        <ChartTooltip
-          title={hoveredStep.label}
-          seriesName={hoveredStep.type === 'total' ? 'Total' : hoveredStep.type === 'decrease' ? 'Decrease' : 'Increase'}
-          value={hoveredStep.value.toLocaleString()}
-          color={fill(hoveredStep.type)}
-        />
-      </div>
+      <ChartInteractiveOverlay
+        visible
+        x={renderWidth / 2}
+        y={16}
+        containerWidth={renderWidth}
+        title={hoveredStep.label}
+        items={[{
+          name: hoveredStep.type === 'total' ? msg.total : hoveredStep.type === 'decrease' ? msg.decrease : msg.increase,
+          value: formatChartNumberLocale(hoveredStep.value, locale),
+          color: fill(hoveredStep.type),
+        }]}
+        {locale}
+      />
     {/if}
     {#if showLegend}
-      <div class="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-primary"></span>Increase</span>
-        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-destructive"></span>Decrease</span>
-        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-muted-foreground"></span>Total</span>
+      <div class="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground" data-chart-legend>
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-primary"></span>{msg.increase}</span>
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-destructive"></span>{msg.decrease}</span>
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-muted-foreground"></span>{msg.total}</span>
       </div>
     {/if}
+    <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
   {/if}
 </div>

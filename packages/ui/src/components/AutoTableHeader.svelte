@@ -33,6 +33,7 @@
     deleteBatchPending: boolean;
     deleteBatchActive: boolean;
     tableAlertRender?: Snippet<[{ selectedRowKeys: Array<string | number>; selectedRows: Record<string, unknown>[]; onCleanSelected: () => void }]>;
+    tableAlertOptionRender?: Snippet<[{ selectedRowKeys: Array<string | number>; onCleanSelected: () => void }]>;
     pageRecordsData: readonly TableRecord[];
     selectedIds: readonly (string | number)[];
     selectionLabel: string;
@@ -76,6 +77,7 @@
     deleteBatchPending,
     deleteBatchActive,
     tableAlertRender,
+    tableAlertOptionRender,
     pageRecordsData,
     selectedIds,
     selectionLabel,
@@ -150,6 +152,9 @@
       >
         {#if batchActions && selectionReady && selectedCount > 0}
           {@render batchActions({ selectedIds: [...selectedIds], selection: batchSelectionSnapshot() })}
+        {/if}
+        {#if tableAlertOptionRender && selectedCount > 0}
+          {@render tableAlertOptionRender({ selectedRowKeys: [...selectedIds], onCleanSelected: onClearSelection })}
         {/if}
         {#if !allMatchingSelected && canSelectAllMatching && selectedCount < matchingTotal}
           <Button variant="outline" size="sm" disabled={confirmPending || confirmOpen} onclick={onSelectAllMatching}>

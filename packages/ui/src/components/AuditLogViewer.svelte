@@ -124,11 +124,11 @@
   {:else}
     <!-- Search Bar -->
     <div class="mb-4 relative">
-      <Search class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      <Search class="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
       <Input
         bind:value={searchQuery}
         placeholder={i18n.t('settings.searchLogs') ?? 'Search by user, action, or resource…'}
-        class="pl-9"
+        class="ps-9"
       />
     </div>
 
@@ -136,7 +136,7 @@
     <div class="flex-1 shadow-sm ring-1 ring-border/10 rounded-lg bg-card overflow-hidden">
       {#if loading}
         <div class="flex items-center justify-center h-48 text-muted-foreground">
-          <Loader2 class="h-5 w-5 animate-spin mr-2" />
+          <Loader2 class="h-5 w-5 animate-spin me-2" />
           {i18n.t('common.loading')}
         </div>
       {:else}
@@ -248,7 +248,7 @@
       </div>
 
       <!-- Footer -->
-      <div class="p-4 shadow-[0_-1px_0_rgba(0,0,0,0.05)] dark:shadow-[0_-1px_0_rgba(255,255,255,0.05)] bg-muted/20 text-right text-[11px] text-muted-foreground font-medium">
+      <div class="p-4 shadow-[0_-1px_0_rgba(0,0,0,0.05)] dark:shadow-[0_-1px_0_rgba(255,255,255,0.05)] bg-muted/20 text-end text-[11px] text-muted-foreground font-medium">
         System audit snapshot · Read-only
       </div>
     </div>

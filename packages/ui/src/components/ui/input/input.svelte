@@ -8,7 +8,8 @@
 	import { useTranslation } from "@svadmin/core/i18n";
 	import { definedOptions } from "@svadmin/core/options";
 	import { cn, type WithElementRef } from "../../../utils.js";
-	import { useComponentConfig, type ControlVariant } from "../../ConfigProvider.svelte";
+	import { useComponentConfig, resolveControlSize, type ControlVariant } from "../../ConfigProvider.svelte";
+	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
 
 	type InputValue = Type extends "number" | "range"
 		? number | null | undefined
@@ -32,11 +33,15 @@
 				status?: InputStatus | undefined;
 				allowClear?: boolean;
 				showCount?: boolean;
+				showWordLimit?: boolean;
 				maxLength?: number;
 				addonBefore?: string | Snippet;
 				addonAfter?: string | Snippet;
+				prepend?: string | Snippet;
+				append?: string | Snippet;
 				prefix?: Snippet;
 				suffix?: Snippet;
+				onclear?: () => void;
 			} &
 			InputHandlers &
 			(Type extends "file"
@@ -55,11 +60,15 @@
 		status,
 		allowClear: allowClearProp,
 		showCount = false,
+		showWordLimit = false,
 		maxLength,
 		addonBefore,
 		addonAfter,
+		prepend,
+		append,
 		prefix,
 		suffix,
+		onclear,
 		class: className,
 		"data-slot": dataSlot = "input",
 		"aria-invalid": ariaInvalid,
@@ -70,20 +79,19 @@
 	}: Props = $props();
 
 	const config = useComponentConfig();
+	const formCtx = useOptionalDeclarativeFormContext();
+	const effectiveDisabled = $derived(disabled ?? formCtx?.disabled() ?? false);
 	const inputDefaults = $derived(config.componentDefaults['Input'] ?? {});
 	const allowClear = $derived(allowClearProp ?? inputDefaults.allowClear ?? false);
 	const variant = $derived(variantProp ?? inputDefaults.variant ?? config.variant ?? 'outlined');
-	const size = $derived.by(() => {
-		const requested = sizeProp ?? inputDefaults.size ?? (config.density === "compact" || config.componentSize === "sm" ? "compact" : "default");
-		if (requested === "sm" || requested === "small") return "compact";
-		if (requested === "large") return "lg";
-		return requested;
-	});
+	const size = $derived(
+		resolveControlSize(sizeProp ?? formCtx?.size(), inputDefaults.size, config.componentSize, config.density),
+	);
 
 	const i18n = useTranslation();
 	const isFileInput = $derived(type?.toLowerCase() === "file");
 	const isDateInput = $derived(["date", "datetime-local", "month", "week", "time"].includes(type?.toLowerCase() ?? ""));
-	const attributes = $derived(definedOptions({ ...restProps, disabled, size: nativeSize }));
+	const attributes = $derived(definedOptions({ ...restProps, disabled: effectiveDisabled, size: nativeSize, maxlength: maxLength ?? restProps.maxlength }));
 	const selectedFiles = $derived(files ? Array.from(files) : []);
 	const selectedFileLabel = $derived.by(() => {
 		const firstFile = selectedFiles[0];
@@ -108,7 +116,7 @@
 	});
 
 	const inputState = $derived.by((): InputState => {
-		if (disabled) return "disabled";
+		if (effectiveDisabled) return "disabled";
 		if (status === "loading") return "loading";
 		if (status === "error" || ariaInvalid === true || ariaInvalid === "true") return "error";
 		if (status === "warning") return "warning";
@@ -137,11 +145,15 @@
 	}
 
 	function clearInput() {
-		if (disabled) return;
+		if (effectiveDisabled) return;
 		value = "" as InputValue;
+		onclear?.();
 	}
 
-	const hasWrapper = $derived(!isFileInput && Boolean(allowClear || showCount || prefix || suffix || addonBefore || addonAfter));
+	const effectiveShowCount = $derived(Boolean(showCount || showWordLimit));
+	const effectiveAddonBefore = $derived(addonBefore ?? prepend);
+	const effectiveAddonAfter = $derived(addonAfter ?? append);
+	const hasWrapper = $derived(!isFileInput && Boolean(allowClear || effectiveShowCount || prefix || suffix || effectiveAddonBefore || effectiveAddonAfter));
 	const resolvedMaxLength = $derived(maxLength ?? (typeof restProps.maxlength === 'number' ? restProps.maxlength : undefined));
 	const currentCharCount = $derived(typeof value === 'string' || typeof value === 'number' ? String(value).length : 0);
 </script>
@@ -201,9 +213,9 @@
 		data-variant={variant}
 		data-input-state={inputState}
 	>
-		{#if addonBefore}
+		{#if effectiveAddonBefore}
 			<span class="svadmin-input-addon-before shrink-0 border-e border-border bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground" data-slot="input-addon-before">
-				{#if typeof addonBefore === 'string'}{addonBefore}{:else}{@render addonBefore()}{/if}
+				{#if typeof effectiveAddonBefore === 'string'}{effectiveAddonBefore}{:else}{@render effectiveAddonBefore()}{/if}
 			</span>
 		{/if}
 		{#if prefix}
@@ -212,7 +224,7 @@
 			</span>
 		{/if}
 		{@render inputElement()}
-		{#if allowClear && filled && !disabled}
+		{#if allowClear && filled && !effectiveDisabled}
 			<button
 				type="button"
 				class="svadmin-input-clear"
@@ -222,7 +234,7 @@
 				<CircleX size={12} aria-hidden="true" />
 			</button>
 		{/if}
-		{#if showCount}
+		{#if effectiveShowCount}
 			<span class="svadmin-input-count px-2 text-[11px] tabular-nums text-muted-foreground" data-svadmin-input-count>
 				{resolvedMaxLength !== undefined ? `${currentCharCount}/${resolvedMaxLength}` : currentCharCount}
 			</span>
@@ -232,9 +244,9 @@
 				{@render suffix()}
 			</span>
 		{/if}
-		{#if addonAfter}
+		{#if effectiveAddonAfter}
 			<span class="svadmin-input-addon-after shrink-0 border-s border-border bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground" data-slot="input-addon-after">
-				{#if typeof addonAfter === 'string'}{addonAfter}{:else}{@render addonAfter()}{/if}
+				{#if typeof effectiveAddonAfter === 'string'}{effectiveAddonAfter}{:else}{@render effectiveAddonAfter()}{/if}
 			</span>
 		{/if}
 	</div>

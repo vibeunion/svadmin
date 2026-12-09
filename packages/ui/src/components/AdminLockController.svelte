@@ -59,7 +59,7 @@
     data-svadmin-lock-warning="true"
     role="status"
     aria-live="polite"
-    class="fixed bottom-4 right-4 z-50 flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-2.5 text-sm text-foreground shadow-lg"
+    class="fixed bottom-4 end-4 z-50 flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-2.5 text-sm text-foreground shadow-lg"
   >
     <span>{componentText(i18n, i18n.locale, 'lock.warningNotice')}</span>
     <Button variant="outline" size="sm" onclick={handleExtend}>

@@ -207,7 +207,7 @@
       {#if onverifyHash}
         <button
           type="button"
-          class="text-xs text-primary hover:underline font-medium ml-1"
+          class="text-xs text-primary hover:underline font-medium ms-1"
           onclick={onverifyHash}
         >
           重新验签
@@ -287,7 +287,7 @@
 
     {#if activeTab === 'diff'}
       <div class="overflow-x-auto rounded-lg border border-border">
-        <table class="w-full text-left text-xs border-collapse">
+        <table class="w-full text-start text-xs border-collapse">
           <thead>
             <tr class="bg-muted/50 border-b border-border text-muted-foreground font-semibold">
               <th class="py-2.5 px-4 w-1/4">字段属性</th>

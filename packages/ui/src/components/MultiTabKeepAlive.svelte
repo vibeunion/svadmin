@@ -574,7 +574,7 @@
   </div>
 
   <!-- Actions (Close All / Refresh) -->
-  <div class="flex items-center gap-1 pl-2 shrink-0">
+  <div class="flex items-center gap-1 ps-2 shrink-0">
     {#if onrefresh}
       {@const curTab = tabs.find((t) => t.id === activeTabId)}
       {#if curTab}

@@ -131,6 +131,22 @@ export function headerColumnStyle(
   return columnStickyStyle(header.column, explicitWidth);
 }
 
+export function observeHorizontalScrollEdges(
+  container: HTMLElement | null | undefined,
+  onChange: (start: boolean, end: boolean) => void,
+): () => void {
+  if (!container) { onChange(false, false); return () => {}; }
+  const sync = () => {
+    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+    onChange(container.scrollLeft > 1, maxScroll > 1 && container.scrollLeft < maxScroll - 1);
+  };
+  sync();
+  container.addEventListener('scroll', sync, { passive: true });
+  const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(sync) : null;
+  observer?.observe(container);
+  return () => { container.removeEventListener('scroll', sync); observer?.disconnect(); };
+}
+
 export function tableScopesEqual(left: AutoTableScopeSnapshot, right: AutoTableScopeSnapshot): boolean {
   return left.contract === right.contract
     && left.resourceName === right.resourceName

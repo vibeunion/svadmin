@@ -114,7 +114,7 @@
           {#if !isLast}
             <div
               class={cn(
-                'w-0.5 flex-1 min-h-[44px] my-1 border-l-2 transition-colors',
+                'w-0.5 flex-1 min-h-[44px] my-1 border-s-2 transition-colors',
                 colors.line,
               )}
             ></div>

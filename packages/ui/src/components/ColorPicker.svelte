@@ -4,7 +4,9 @@
   import { useTranslation } from '@svadmin/core/i18n';
   import * as Popover from './ui/popover/index.js';
   import { Button } from './ui/button/index.js';
-  import { componentText } from './component-messages.js';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
+  import { hasComponentConfig, useComponentConfig, type ControlVariant } from './ConfigProvider.svelte';
+  import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { cn } from '../utils.js';
   import {
     DEFAULT_COLOR_PICKER_PRESETS,
@@ -32,6 +34,7 @@
     name?: string | undefined;
     id?: string | undefined;
     size?: ColorPickerSize | undefined;
+    variant?: ControlVariant | undefined;
     showText?: boolean | undefined;
     panel?: boolean | undefined;
     showAlpha?: boolean | undefined;
@@ -43,6 +46,7 @@
     presetColors?: string[] | undefined;
     presets?: readonly ColorPickerPresetGroup[] | undefined;
     historyColors?: string[] | undefined;
+    locale?: string | undefined;
     disabled?: boolean | undefined;
     required?: boolean | undefined;
     invalid?: boolean | undefined;
@@ -53,6 +57,9 @@
     ariaLabel?: string | undefined;
     class?: string | undefined;
     onchange?: ((value: string) => void) | undefined;
+    onChange?: ((value: string) => void) | undefined;
+    onChangeComplete?: ((value: string) => void) | undefined;
+    onchangecomplete?: ((value: string) => void) | undefined;
   }
 
   let {
@@ -60,9 +67,10 @@
     defaultValue,
     name,
     id,
-    size = 'default',
+    size: sizeProp,
+    variant: variantProp,
     showText = false,
-    panel = false,
+    panel = true,
     showAlpha = false,
     disabledAlpha = false,
     format = $bindable<ColorFormat>('hex'),
@@ -72,7 +80,8 @@
     presetColors,
     presets,
     historyColors,
-    disabled = false,
+    locale: localeProp,
+    disabled: disabledProp,
     required = false,
     invalid = false,
     describedby,
@@ -82,9 +91,30 @@
     ariaLabel,
     class: className = '',
     onchange,
+    onChange,
+    onChangeComplete,
+    onchangecomplete,
   }: Props = $props();
 
   const i18n = useTranslation();
+  const config = useComponentConfig();
+  const provided = hasComponentConfig();
+  const formCtx = useOptionalDeclarativeFormContext();
+  const activeLocale = $derived(resolveComponentLocale({
+    explicit: localeProp,
+    configLocale: provided ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? false);
+  const size = $derived.by<ColorPickerSize>(() => {
+    const explicit = sizeProp ?? formCtx?.size();
+    if (explicit) return explicit;
+    if (config.componentSize === 'mini') return 'mini';
+    if (config.density === 'compact' || config.componentSize === 'sm') return 'small';
+    if (config.componentSize === 'lg') return 'large';
+    return 'default';
+  });
+  const variant = $derived(variantProp ?? config.variant ?? 'outlined');
 
   let initialized = false;
   $effect.pre(() => {
@@ -148,14 +178,24 @@
   const presetGroups = $derived.by(() => {
     if (presets !== undefined) return presets;
     if (presetColors && presetColors.length > 0) {
-      return [{ label: componentText(i18n, i18n.locale, 'colorPicker.presets'), colors: presetColors }];
+      return [{ label: componentText(i18n, activeLocale, 'colorPicker.presets', config.localeMessages), colors: presetColors }];
     }
     return DEFAULT_COLOR_PICKER_PRESETS;
   });
   const useRichPanel = $derived(
-    panel || effectiveShowAlpha || allowClear || presets !== undefined || mode === 'gradient' || allowModeSwitch,
+    panel || effectiveShowAlpha || allowClear || presets !== undefined || mode === 'gradient' || allowModeSwitch || format !== 'hex',
   );
   const activeHueStyle = $derived(`hsl(${Math.round(hsva.h)}, 100%, 50%)`);
+
+  function emitChange(next: string): void {
+    onchange?.(next);
+    onChange?.(next);
+  }
+
+  function emitChangeComplete(next: string): void {
+    onChangeComplete?.(next);
+    onchangecomplete?.(next);
+  }
 
   function recordRecentColor(c: string): void {
     const trimmed = c.trim();
@@ -167,14 +207,24 @@
     const input = event.currentTarget;
     if (!(input instanceof HTMLInputElement) || disabled) return;
     value = input.value;
-    onchange?.(input.value);
+    emitChange(input.value);
   }
 
-  function commitGradient(next: LinearGradientValue): void {
+  function handleNativeChange(event: Event): void {
+    const input = event.currentTarget;
+    if (!(input instanceof HTMLInputElement) || disabled) return;
+    recordRecentColor(input.value);
+    emitChangeComplete(input.value);
+  }
+
+  function commitGradient(next: LinearGradientValue, options?: { complete?: boolean }): void {
     gradient = next;
     const css = formatLinearGradient(next);
     value = css;
-    onchange?.(css);
+    emitChange(css);
+    if (options?.complete !== false) {
+      emitChangeComplete(css);
+    }
   }
 
   function selectGradientStop(index: number): void {
@@ -201,18 +251,23 @@
       const stopColor = parsed.stops[0]?.color ?? '';
       hsva = parseColorToHsva(stopColor);
       textDraft = stopColor;
-      commitGradient(parsed);
+      commitGradient(parsed, { complete: true });
     } else {
       const solid = gradient.stops[activeStopIndex]?.color || formatColorFromHsva(hsva, format, effectiveShowAlpha);
       hsva = parseColorToHsva(solid);
       textDraft = solid;
       value = solid;
       recordRecentColor(solid);
-      onchange?.(solid);
+      emitChange(solid);
+      emitChangeComplete(solid);
     }
   }
 
-  function commitHsva(next: HsvaColor, nextFormat: ColorFormat = format): void {
+  function commitHsva(
+    next: HsvaColor,
+    nextFormat: ColorFormat = format,
+    options?: { recordRecent?: boolean; complete?: boolean },
+  ): void {
     hsva = next;
     const formatted = formatColorFromHsva(next, nextFormat, effectiveShowAlpha);
     textDraft = formatted;
@@ -220,13 +275,20 @@
       const nextStops = gradient.stops.map((stop: GradientStop, index: number) =>
         index === activeStopIndex ? { ...stop, color: formatted } : stop,
       );
-      commitGradient({ ...gradient, stops: nextStops });
+      commitGradient({ ...gradient, stops: nextStops }, { complete: options?.complete ?? true });
       return;
     }
     value = formatted;
-    recordRecentColor(formatted);
-    onchange?.(formatted);
+    if (options?.recordRecent !== false) {
+      recordRecentColor(formatted);
+    }
+    emitChange(formatted);
+    if (options?.complete !== false) {
+      emitChangeComplete(formatted);
+    }
   }
+
+  let activeDragKind: 'pointer' | 'mouse' | null = null;
 
   function updateSvFromPointer(clientX: number, clientY: number): void {
     if (!svSurface || disabled) return;
@@ -235,29 +297,56 @@
     const height = rect.height > 0 ? rect.height : 100;
     const s = Math.max(0, Math.min(100, Math.round(((clientX - rect.left) / width) * 100)));
     const v = Math.max(0, Math.min(100, Math.round((1 - (clientY - rect.top) / height) * 100)));
-    commitHsva({ ...hsva, s, v });
+    commitHsva({ ...hsva, s, v }, format, { recordRecent: false, complete: false });
   }
 
-  function handleSvMouseMove(e: MouseEvent): void {
+  function handleSvPointerMove(e: PointerEvent | MouseEvent): void {
     updateSvFromPointer(e.clientX, e.clientY);
   }
 
-  function stopSvDrag(): void {
+  function cleanupSvListeners(): void {
     if (typeof window === 'undefined') return;
-    window.removeEventListener('mousemove', handleSvMouseMove);
+    window.removeEventListener('pointermove', handleSvPointerMove);
+    window.removeEventListener('pointerup', stopSvDrag);
+    window.removeEventListener('pointercancel', stopSvDrag);
+    window.removeEventListener('mousemove', handleSvPointerMove);
     window.removeEventListener('mouseup', stopSvDrag);
   }
 
-  function startSvDrag(e: MouseEvent): void {
+  function stopSvDrag(): void {
+    const wasDragging = activeDragKind !== null;
+    activeDragKind = null;
+    cleanupSvListeners();
+    if (wasDragging && value) {
+      if (mode !== 'gradient') recordRecentColor(value);
+      emitChangeComplete(value);
+    }
+  }
+
+  function startSvPointerDrag(e: PointerEvent): void {
     if (disabled) return;
+    cleanupSvListeners();
+    activeDragKind = 'pointer';
     updateSvFromPointer(e.clientX, e.clientY);
     if (typeof window !== 'undefined') {
-      window.addEventListener('mousemove', handleSvMouseMove);
+      window.addEventListener('pointermove', handleSvPointerMove);
+      window.addEventListener('pointerup', stopSvDrag);
+      window.addEventListener('pointercancel', stopSvDrag);
+    }
+  }
+
+  function startSvMouseDrag(e: MouseEvent): void {
+    if (disabled || activeDragKind === 'pointer') return;
+    cleanupSvListeners();
+    activeDragKind = 'mouse';
+    updateSvFromPointer(e.clientX, e.clientY);
+    if (typeof window !== 'undefined') {
+      window.addEventListener('mousemove', handleSvPointerMove);
       window.addEventListener('mouseup', stopSvDrag);
     }
   }
 
-  onDestroy(stopSvDrag);
+  onDestroy(cleanupSvListeners);
 
   function addGradientStop(): void {
     const lastColor = gradient.stops.at(-1)?.color ?? DEFAULT_GRADIENT_SECONDARY_HEX;
@@ -290,7 +379,8 @@
     if (disabled) return;
     value = '';
     textDraft = '';
-    onchange?.('');
+    emitChange('');
+    emitChangeComplete('');
   }
 </script>
 
@@ -300,6 +390,7 @@
       <input
         class="svadmin-color-picker"
         data-size={size}
+        data-variant={variant}
         {id}
         {name}
         type="color"
@@ -310,6 +401,7 @@
         aria-invalid={invalid || undefined}
         aria-describedby={describedby}
         oninput={handleInput}
+        onchange={handleNativeChange}
       />
       {#if showText}
         <span class="svadmin-color-picker__text font-mono text-xs text-foreground uppercase">{value || '—'}</span>
@@ -325,7 +417,14 @@
             disabled={disabled}
             title={swatchColor}
             aria-label={swatchColor}
-            onclick={() => { if (!disabled) { value = swatchColor; onchange?.(swatchColor); } }}
+            onclick={() => {
+              if (!disabled) {
+                value = swatchColor;
+                recordRecentColor(swatchColor);
+                emitChange(swatchColor);
+                emitChangeComplete(swatchColor);
+              }
+            }}
           ></button>
         {/each}
       </div>
@@ -333,7 +432,19 @@
   </div>
 {:else}
   <div class={cn('svadmin-color-picker-root inline-flex items-center gap-2', className)} data-svadmin-component="ColorPicker">
-    <Popover.Root bind:open onOpenChange={(nextOpen) => { onopenchange?.(nextOpen); onOpenChange?.(nextOpen); }}>
+    {#if name}
+      <input type="hidden" {name} {value} {disabled} />
+    {/if}
+    <Popover.Root
+      bind:open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && value && mode !== 'gradient') {
+          recordRecentColor(value);
+        }
+        onopenchange?.(nextOpen);
+        onOpenChange?.(nextOpen);
+      }}
+    >
       <Popover.Trigger {disabled}>
         {#snippet child({ props })}
           <button
@@ -342,8 +453,9 @@
             {id}
             {disabled}
             data-size={size}
+            data-variant={variant}
             data-invalid={invalid || undefined}
-            aria-label={ariaLabel ?? componentText(i18n, i18n.locale, 'colorPicker.placeholder')}
+            aria-label={ariaLabel ?? componentText(i18n, activeLocale, 'colorPicker.placeholder', config.localeMessages)}
             aria-describedby={describedby}
             class="svadmin-color-picker svadmin-color-picker__trigger inline-flex items-center justify-center"
           >
@@ -365,7 +477,9 @@
                 data-color-mode={m}
                 onclick={() => switchMode(m)}
               >
-                {m === 'single' ? componentText(i18n, i18n.locale, 'colorPicker.solid') : componentText(i18n, i18n.locale, 'colorPicker.gradient')}
+                {m === 'single'
+                  ? componentText(i18n, activeLocale, 'colorPicker.solid', config.localeMessages)
+                  : componentText(i18n, activeLocale, 'colorPicker.gradient', config.localeMessages)}
               </Button>
             {/each}
           </div>
@@ -388,7 +502,8 @@
                 data-svadmin-gradient-angle
                 aria-label="Gradient angle"
                 class="flex-1"
-                oninput={(e: Event) => commitGradient({ ...gradient, angle: Number((e.currentTarget as HTMLInputElement).value) })}
+                oninput={(e: Event) => commitGradient({ ...gradient, angle: Number((e.currentTarget as HTMLInputElement).value) }, { complete: false })}
+                onchange={(e: Event) => commitGradient({ ...gradient, angle: Number((e.currentTarget as HTMLInputElement).value) }, { complete: true })}
               />
             </label>
             <div class="flex flex-wrap items-center gap-1">
@@ -396,7 +511,7 @@
                 <button
                   type="button"
                   class={cn(
-                    'inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px]',
+                    'inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs',
                     activeStopIndex === idx ? 'border-primary bg-accent text-accent-foreground' : 'border-border bg-background text-foreground',
                   )}
                   data-svadmin-gradient-stop={idx}
@@ -463,12 +578,24 @@
             aria-valuetext={`${Math.round(hsva.s)}% ${Math.round(hsva.v)}%`}
           class="svadmin-color-panel__sv relative h-32 w-full cursor-crosshair rounded border border-border overflow-hidden"
           style={`background-color: ${activeHueStyle};`}
-          onmousedown={startSvDrag}
+          onpointerdown={startSvPointerDrag}
+          onmousedown={startSvMouseDrag}
           onkeydown={(e) => {
-            if (e.key === 'ArrowRight') commitHsva({ ...hsva, s: Math.min(100, hsva.s + 5) });
-            if (e.key === 'ArrowLeft') commitHsva({ ...hsva, s: Math.max(0, hsva.s - 5) });
-            if (e.key === 'ArrowUp') commitHsva({ ...hsva, v: Math.min(100, hsva.v + 5) });
-            if (e.key === 'ArrowDown') commitHsva({ ...hsva, v: Math.max(0, hsva.v - 5) });
+            if (disabled) return;
+            const delta = e.shiftKey ? 1 : 5;
+            if (e.key === 'ArrowRight') {
+              e.preventDefault();
+              commitHsva({ ...hsva, s: Math.min(100, hsva.s + delta) });
+            } else if (e.key === 'ArrowLeft') {
+              e.preventDefault();
+              commitHsva({ ...hsva, s: Math.max(0, hsva.s - delta) });
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              commitHsva({ ...hsva, v: Math.min(100, hsva.v + delta) });
+            } else if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              commitHsva({ ...hsva, v: Math.max(0, hsva.v - delta) });
+            }
           }}
         >
           <div class="svadmin-color-panel__sv-white absolute inset-0"></div>
@@ -489,7 +616,8 @@
               value={hsva.h}
               data-svadmin-color-hue
               class="svadmin-color-panel__hue w-full"
-              oninput={(e) => commitHsva({ ...hsva, h: Number((e.currentTarget as HTMLInputElement).value) })}
+              oninput={(e) => commitHsva({ ...hsva, h: Number((e.currentTarget as HTMLInputElement).value) }, format, { recordRecent: false, complete: false })}
+              onchange={(e) => commitHsva({ ...hsva, h: Number((e.currentTarget as HTMLInputElement).value) }, format, { recordRecent: true, complete: true })}
             />
           </label>
           {#if effectiveShowAlpha}
@@ -503,13 +631,14 @@
                 value={hsva.a}
                 data-svadmin-color-alpha
                 class="svadmin-color-panel__alpha w-full"
-                oninput={(e) => commitHsva({ ...hsva, a: Number((e.currentTarget as HTMLInputElement).value) })}
+                oninput={(e) => commitHsva({ ...hsva, a: Number((e.currentTarget as HTMLInputElement).value) }, format, { recordRecent: false, complete: false })}
+                onchange={(e) => commitHsva({ ...hsva, a: Number((e.currentTarget as HTMLInputElement).value) }, format, { recordRecent: true, complete: true })}
               />
             </label>
           {/if}
 
-          <div class="flex items-center gap-1" role="group" aria-label="Color format">
-            {#each ['hex', 'rgb', 'hsb'] as const as fmt (fmt)}
+          <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Color format">
+            {#each ['hex', 'rgb', 'hsb', 'hsl', 'hsv'] as const as fmt (fmt)}
               <Button
                 type="button"
                 variant={format === fmt ? 'default' : 'outline'}
@@ -551,7 +680,7 @@
             />
             {#if allowClear}
               <Button type="button" variant="ghost" size="sm" onclick={handleClear}>
-                {componentText(i18n, i18n.locale, 'colorPicker.clear')}
+                {componentText(i18n, activeLocale, 'colorPicker.clear', config.localeMessages)}
               </Button>
             {/if}
           </div>
@@ -576,7 +705,7 @@
               {/each}
               {#if mergedHistory.length > 0}
                 <div data-svadmin-color-history>
-                  <div class="mb-1 text-xs text-muted-foreground">{componentText(i18n, i18n.locale, 'colorPicker.history')}</div>
+                  <div class="mb-1 text-xs text-muted-foreground">{componentText(i18n, activeLocale, 'colorPicker.history', config.localeMessages)}</div>
                   <div class="flex flex-wrap gap-1">
                     {#each mergedHistory as histHex (histHex)}
                       <button
@@ -629,6 +758,26 @@
     block-size: 38px;
   }
 
+  .svadmin-color-picker[data-variant='filled'] {
+    background: var(--svadmin-fill-2, var(--muted));
+    border-color: transparent;
+  }
+
+  .svadmin-color-picker[data-variant='borderless'] {
+    background: transparent;
+    border-color: transparent;
+  }
+
+  .svadmin-color-picker[data-variant='underlined'] {
+    border-radius: 0;
+    border-inline: none;
+    border-top: none;
+  }
+
+  .svadmin-color-picker[data-invalid='true'] {
+    border-color: var(--destructive);
+  }
+
   .svadmin-color-picker:focus-visible {
     outline: var(--svadmin-focus-width) solid var(--ring);
     outline-offset: var(--svadmin-focus-offset);
@@ -636,6 +785,9 @@
 
   .svadmin-color-picker:disabled {
     cursor: not-allowed;
-    opacity: 0.5;
+    opacity: 1;
+    border-color: transparent;
+    background: var(--svadmin-fill-2, var(--muted));
+    color: var(--svadmin-text-4);
   }
 </style>

@@ -3,11 +3,13 @@
   import type { DockviewApi, SerializedDockview } from 'dockview';
   import DockLayout from './DockLayout.svelte';
   import type { DockPanel } from './dock-layout.js';
+  import { resolveDockLabels } from '../dock-i18n.js';
   import { cn } from '../utils.js';
 
   interface Props {
     panels: DockPanel[];
-    title?: string;
+    locale?: string | undefined;
+    title?: string | undefined;
     description?: string;
     storageKey?: string;
     layout?: SerializedDockview;
@@ -19,8 +21,9 @@
 
   let {
     panels,
-    title = 'Workspace',
-    description = 'Panels are restored automatically on your next visit.',
+    locale,
+    title,
+    description,
     storageKey = 'svadmin:workspace-dock',
     layout,
     class: className,
@@ -28,24 +31,29 @@
     onlayout,
     onready,
   }: Props = $props();
+
+  const defaultLabels = $derived(resolveDockLabels(locale));
+  const resolvedTitle = $derived(title ?? defaultLabels.workspaceTitle);
+  const resolvedDescription = $derived(description ?? defaultLabels.workspaceDescription);
 </script>
 
-<section class={cn('svadmin-dock-workspace', className)} aria-label={title}>
+<section class={cn('svadmin-dock-workspace', className)} aria-label={resolvedTitle}>
   <header class="svadmin-dock-workspace__header">
     <div class="svadmin-dock-workspace__heading">
-      <h2>{title}</h2>
-      {#if description}<p>{description}</p>{/if}
+      <h2>{resolvedTitle}</h2>
+      {#if resolvedDescription}<p>{resolvedDescription}</p>{/if}
     </div>
     {#if actions}<div class="svadmin-dock-workspace__actions">{@render actions()}</div>{/if}
   </header>
   <div class="svadmin-dock-workspace__body">
     <DockLayout
       {panels}
+      {locale}
       {storageKey}
       {...(layout === undefined ? {} : { layout })}
       {...(onlayout === undefined ? {} : { onlayout })}
       {...(onready === undefined ? {} : { onready })}
-      ariaLabel={title}
+      ariaLabel={resolvedTitle}
     />
   </div>
 </section>

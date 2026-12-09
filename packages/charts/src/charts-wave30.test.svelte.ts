@@ -71,7 +71,8 @@ describe('@svadmin/charts wave 30 new charts and Sankey bounds', () => {
       nodes: ['Auth', 'Orders', 'Billing'],
       links: [{ source: 'Auth', target: 'Orders', value: 30 }],
     });
-    expect(chord.container.querySelectorAll('path')).toHaveLength(1);
+    expect(chord.container.querySelectorAll('path[data-chord-ribbon]')).toHaveLength(1);
+    expect(chord.container.querySelectorAll('path[data-chord-arc]').length).toBeGreaterThanOrEqual(2);
     expect(chord.container.textContent).toContain('Billing');
   });
 

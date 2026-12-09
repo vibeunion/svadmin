@@ -48,16 +48,16 @@
 
 <div class={cn('flex h-full min-h-[420px] rounded-md border border-border bg-card shadow-xs overflow-hidden text-xs', className)}>
   <!-- Master List Panel -->
-  <div class={cn('flex flex-col border-r border-border/60 bg-muted/15 shrink-0', listWidth)}>
+  <div class={cn('flex flex-col border-e border-border/60 bg-muted/15 shrink-0', listWidth)}>
     <!-- Search Bar -->
     <div class="p-3 border-b border-border/60">
       <div class="relative">
-        <Search class="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+        <Search class="absolute start-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
         <input
           type="text"
           bind:value={searchQuery}
           placeholder="Search items…"
-          class="h-8 w-full rounded-md border border-input bg-background pl-8 pr-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          class="h-8 w-full rounded-md border border-input bg-background ps-8 pe-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         />
       </div>
     </div>
@@ -69,9 +69,9 @@
         <button
           type="button"
           class={cn(
-            'w-full text-left p-3 transition-colors cursor-pointer border-0 bg-transparent',
+            'w-full text-start p-3 transition-colors cursor-pointer border-0 bg-transparent',
             isSelected
-              ? 'bg-primary/10 border-l-3 border-primary text-foreground font-medium'
+              ? 'bg-primary/10 border-s-3 border-primary text-foreground font-medium'
               : 'hover:bg-muted/40 text-muted-foreground'
           )}
           onclick={() => { selectedId = item[idKey] as (string | number); }}

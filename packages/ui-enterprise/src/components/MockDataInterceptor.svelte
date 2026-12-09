@@ -183,7 +183,7 @@
 
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
     <div class="lg:col-span-2 overflow-x-auto rounded-md border border-border">
-      <table class="w-full border-collapse text-left text-xs">
+      <table class="w-full border-collapse text-start text-xs">
         <thead>
           <tr class="border-b border-border bg-muted/50 font-medium text-muted-foreground">
             <th class="p-2.5">方法</th>
@@ -191,7 +191,7 @@
             <th class="p-2.5">状态码</th>
             <th class="p-2.5">延时</th>
             <th class="p-2.5 text-center">启用</th>
-            <th class="p-2.5 text-right">操作</th>
+            <th class="p-2.5 text-end">操作</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-border">
@@ -224,7 +224,7 @@
                   class="h-4 w-4 rounded border-border text-primary focus:ring-ring cursor-pointer"
                 />
               </td>
-              <td class="p-2.5 text-right" onclick={(e) => e.stopPropagation()}>
+              <td class="p-2.5 text-end" onclick={(e) => e.stopPropagation()}>
                 <button
                   type="button"
                   class="rounded bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary hover:bg-primary/20 transition-colors"

@@ -1,11 +1,17 @@
 import { addTranslations } from '../i18n.svelte.js';
 import { loadLocalePack, resolveExtraLocaleCode } from './loader.js';
 import {
+  getLocaleDirection,
   getLocaleDisplayName,
+  getLocaleMetadata,
   isRtlLocale,
   LOCALE_DISPLAY_NAMES,
+  LOCALE_METADATA,
   RTL_LOCALES,
   type ExtraLocaleCode,
+  type LocaleCode,
+  type LocaleDirection,
+  type LocaleMetadata,
 } from './meta.js';
 import { zhTW } from './zh-TW.js';
 import { jaJP } from './ja-JP.js';
@@ -25,8 +31,16 @@ import { heIL } from './he-IL.js';
 
 export { zhTW, jaJP, koKR, arEG, deDE, frFR, esES, ptBR, ruRU, itIT, nlNL, viVN, thTH, idID, heIL };
 
-export type { ExtraLocaleCode };
-export { getLocaleDisplayName, isRtlLocale, LOCALE_DISPLAY_NAMES, RTL_LOCALES };
+export type { ExtraLocaleCode, LocaleCode, LocaleDirection, LocaleMetadata };
+export {
+  getLocaleDirection,
+  getLocaleDisplayName,
+  getLocaleMetadata,
+  isRtlLocale,
+  LOCALE_DISPLAY_NAMES,
+  LOCALE_METADATA,
+  RTL_LOCALES,
+};
 
 export const BUILTIN_EXTRA_LOCALES: Record<ExtraLocaleCode, Record<string, string>> = {
   'zh-TW': zhTW,

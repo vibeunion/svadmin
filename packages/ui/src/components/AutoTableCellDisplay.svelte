@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { resolveValueEnumEntry, valueEnumToOptions, type FieldDefinition } from '@svadmin/core';
+  import { untrack } from 'svelte';
+  import { resolveValueEnumEntry, useDict, valueEnumToOptions, type FieldDefinition } from '@svadmin/core';
   import FieldDisplay from './FieldDisplay.svelte';
   import CopyButton from './CopyButton.svelte';
   import { cn } from '../utils.js';
@@ -11,10 +12,12 @@
 
   let { field, value }: Props = $props();
 
+  const dictHandle = untrack(() => field.dict) ? useDict(untrack(() => field.dict as string)) : undefined;
+  const effectiveValueEnum = $derived(field.valueEnum ?? dictHandle?.valueEnum);
   const textValue = $derived(value === null || value === undefined ? '' : String(value));
-  const valueEnumEntry = $derived(resolveValueEnumEntry(field.valueEnum, value));
+  const valueEnumEntry = $derived(resolveValueEnumEntry(effectiveValueEnum, value));
   const resolvedOptions = $derived(
-    field.options ?? (field.valueEnum ? valueEnumToOptions(field.valueEnum) : undefined),
+    field.options ?? (effectiveValueEnum ? valueEnumToOptions(effectiveValueEnum) : undefined),
   );
 
   function statusDotClass(status: string): string {

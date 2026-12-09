@@ -34,11 +34,33 @@
   let cachedPaths = $state<string[]>(untrack(() => [activePath || '/']));
   const scrollCache = new Map<string, number>();
   let mainEl = $state<HTMLElement | undefined>();
+  const maxScrollEntries = $derived(Math.max(1, maxCached));
 
-  // 同步当前活跃标签集合：保留仍打开的路由实例并按 LRU 上限淘汰最久未访问实例。
+  function writeScrollCache(pathKey: string, top: number): void {
+    if (scrollCache.has(pathKey)) {
+      scrollCache.delete(pathKey);
+    }
+    scrollCache.set(pathKey, top);
+    while (scrollCache.size > maxScrollEntries) {
+      const oldest = scrollCache.keys().next().value;
+      if (oldest === undefined) break;
+      scrollCache.delete(oldest);
+    }
+  }
+
+  function readScrollCache(pathKey: string): number {
+    const existing = scrollCache.get(pathKey);
+    if (existing === undefined) return 0;
+    scrollCache.delete(pathKey);
+    scrollCache.set(pathKey, existing);
+    return existing;
+  }
+
+  // 同步当前活跃标签集合：保留仍打开的路由实例并按 LRU 上限淘汰最久未访问实例（同步清理 scrollCache）。
   $effect(() => {
     const current = normalizedActive;
     const openSet = activePaths ? new Set(activePaths) : null;
+    const limit = maxScrollEntries;
     untrack(() => {
       let next = openSet ? cachedPaths.filter((p) => openSet.has(p) || p === current) : [...cachedPaths];
       if (!next.includes(current)) {
@@ -47,8 +69,14 @@
         // 移至末尾代表最近访问
         next = [...next.filter((p) => p !== current), current];
       }
-      if (next.length > maxCached) {
-        next = next.slice(-maxCached);
+      if (next.length > limit) {
+        next = next.slice(-limit);
+      }
+      const nextSet = new Set(next);
+      for (const cachedKey of Array.from(scrollCache.keys())) {
+        if (!nextSet.has(cachedKey)) {
+          scrollCache.delete(cachedKey);
+        }
       }
       cachedPaths = next;
     });
@@ -61,11 +89,11 @@
     if (!keepAlive || !el) return;
     queueMicrotask(() => {
       if (mainEl === el) {
-        el.scrollTop = scrollCache.get(current) ?? 0;
+        el.scrollTop = readScrollCache(current);
       }
     });
     return () => {
-      if (el) scrollCache.set(current, el.scrollTop);
+      if (el) writeScrollCache(current, el.scrollTop);
     };
   });
 
@@ -87,6 +115,8 @@
         {@const epoch = refreshEpochs[cachedPath] ?? 0}
         <div
           data-svadmin-keep-alive-pane={cachedPath}
+          data-active={cachedPath === normalizedActive ? 'true' : undefined}
+          data-transition-preset={pageTransition ? pageTransitionPreset : 'none'}
           hidden={cachedPath !== normalizedActive}
         >
           {#key `${cachedPath}:${epoch}`}
@@ -94,6 +124,17 @@
           {/key}
         </div>
       {/each}
+    {:else if keepAlive}
+      {@const epoch = refreshEpochs[normalizedActive] ?? 0}
+      <div
+        data-svadmin-keep-alive-pane={normalizedActive}
+        data-active="true"
+        data-transition-preset={pageTransition ? pageTransitionPreset : 'none'}
+      >
+        {#key epoch}
+          {@render children()}
+        {/key}
+      </div>
     {:else}
       {#key activeKey}
         {#if pageTransition && pageTransitionPreset !== 'none'}
@@ -113,3 +154,27 @@
     {/if}
   </div>
 </main>
+
+<style>
+  @keyframes svadmin-pane-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes svadmin-pane-slide {
+    from { opacity: 0; transform: translateX(12px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes svadmin-pane-scale {
+    from { opacity: 0; transform: scale(0.985); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  [data-svadmin-keep-alive-pane][data-active='true'][data-transition-preset='fade'] {
+    animation: svadmin-pane-fade var(--svadmin-motion-fast, 150ms) var(--svadmin-motion-easing, ease-out);
+  }
+  [data-svadmin-keep-alive-pane][data-active='true'][data-transition-preset='slide'] {
+    animation: svadmin-pane-slide var(--svadmin-motion-fast, 150ms) var(--svadmin-motion-easing, ease-out);
+  }
+  [data-svadmin-keep-alive-pane][data-active='true'][data-transition-preset='scale'] {
+    animation: svadmin-pane-scale var(--svadmin-motion-fast, 150ms) var(--svadmin-motion-easing, ease-out);
+  }
+</style>

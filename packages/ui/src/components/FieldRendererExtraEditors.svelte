@@ -200,7 +200,7 @@
       {disabled}
       onclick={addImage}
     >
-      <Plus class="h-3.5 w-3.5 mr-1" /> {i18n.t('field.addImage')}
+      <Plus class="h-3.5 w-3.5 me-1" /> {i18n.t('field.addImage')}
     </Button>
   </div>
 
@@ -227,10 +227,10 @@
   <div class="space-y-2 rounded-md border border-input bg-background p-2">
     <div class="flex items-center justify-end gap-1 border-b border-border/60 pb-1.5">
       <Button type="button" size="sm" variant={!markdownPreview ? 'secondary' : 'ghost'} class="h-7 px-2 text-xs" onclick={() => { markdownPreview = false; }}>
-        <Pencil class="mr-1 h-3 w-3" /> {i18n.t('common.edit')}
+        <Pencil class="me-1 h-3 w-3" /> {i18n.t('common.edit')}
       </Button>
       <Button type="button" size="sm" variant={markdownPreview ? 'secondary' : 'ghost'} class="h-7 px-2 text-xs" onclick={() => { markdownPreview = true; }}>
-        <Eye class="mr-1 h-3 w-3" /> {i18n.t('common.preview') ?? 'Preview'}
+        <Eye class="me-1 h-3 w-3" /> {i18n.t('common.preview') ?? 'Preview'}
       </Button>
     </div>
     {#if markdownPreview}

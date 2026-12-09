@@ -266,7 +266,7 @@
         {#if activeItem.actionHref}
           <a
             href={activeItem.actionHref}
-            class={cn('shrink-0 underline font-semibold transition-opacity hover:opacity-80 ml-2', size === 'sm' ? 'text-xs' : 'text-sm')}
+            class={cn('shrink-0 underline font-semibold transition-opacity hover:opacity-80 ms-2', size === 'sm' ? 'text-xs' : 'text-sm')}
             target="_blank"
             rel="noreferrer"
           >
@@ -275,7 +275,7 @@
         {:else}
           <button
             type="button"
-            class={cn('shrink-0 underline font-semibold transition-opacity hover:opacity-80 ml-2 cursor-pointer', size === 'sm' ? 'text-xs' : 'text-sm')}
+            class={cn('shrink-0 underline font-semibold transition-opacity hover:opacity-80 ms-2 cursor-pointer', size === 'sm' ? 'text-xs' : 'text-sm')}
             onclick={() => (activeItem?.onaction ? activeItem.onaction() : onaction?.())}
           >
             {activeItem.actionText}
@@ -284,7 +284,7 @@
       {/if}
     </div>
 
-    <div class="flex items-center gap-1 shrink-0 ml-3">
+    <div class="flex items-center gap-1 shrink-0 ms-3">
       {#if actions}
         {@render actions()}
       {/if}
@@ -313,7 +313,7 @@
       {#if closable}
         <button
           type="button"
-          class={cn('p-1 rounded transition-colors cursor-pointer ml-1', toneStyle.btn)}
+          class={cn('p-1 rounded transition-colors cursor-pointer ms-1', toneStyle.btn)}
           onclick={handleClose}
           aria-label="Close announcement"
         >

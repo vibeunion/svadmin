@@ -545,13 +545,13 @@
 
   <!-- Dictionary List / Grid -->
   <div class="overflow-x-auto rounded-lg border border-border">
-    <table class="w-full text-left text-xs text-foreground">
+    <table class="w-full text-start text-xs text-foreground">
       <thead class="border-b border-border bg-muted/50 text-[11px] font-medium uppercase text-muted-foreground">
         <tr>
-          <th scope="col" class="py-2.5 pl-4 pr-3 w-1/4">Key & Namespace</th>
+          <th scope="col" class="py-2.5 ps-4 pe-3 w-1/4">Key & Namespace</th>
           <th scope="col" class="px-3 py-2.5 w-1/3">Source: {activeSource}</th>
           <th scope="col" class="px-3 py-2.5 w-1/3">Target: {activeTarget}</th>
-          <th scope="col" class="py-2.5 pl-3 pr-4 text-right">Actions</th>
+          <th scope="col" class="py-2.5 ps-3 pe-4 text-end">Actions</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-border bg-background">
@@ -569,7 +569,7 @@
             {@const isModified = translation(initialTargetSnapshot, key) !== targetVal}
             <tr class="hover:bg-muted/30 transition">
               <!-- Key -->
-              <td class="py-3 pl-4 pr-3 align-top font-mono text-[11px]">
+              <td class="py-3 ps-4 pe-3 align-top font-mono text-[11px]">
                 <div class="flex flex-col gap-1">
                   <span class="font-semibold text-foreground break-all">{key}</span>
                   <div class="flex items-center gap-1.5">
@@ -614,7 +614,7 @@
               </td>
 
               <!-- Action Controls -->
-              <td class="py-3 pl-3 pr-4 text-right align-top">
+              <td class="py-3 ps-3 pe-4 text-end align-top">
                 <button
                   type="button"
                   class="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"

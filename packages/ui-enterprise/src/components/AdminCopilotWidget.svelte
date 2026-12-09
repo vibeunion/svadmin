@@ -156,7 +156,7 @@
 </script>
 
 <div
-  class={cn('fixed bottom-6 right-6 z-50 font-sans select-none', className)}
+  class={cn('fixed bottom-6 end-6 z-50 font-sans select-none', className)}
   data-svadmin-component="AdminCopilotWidget"
   data-open={isOpen ? 'true' : 'false'}
 >

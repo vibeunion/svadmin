@@ -40,7 +40,7 @@
   aria-live={isBlocking ? 'assertive' : 'polite'}
   class={cn(
     'flex w-full flex-col gap-3 rounded-md border px-3 py-2.5 text-sm sm:flex-row sm:items-center',
-    isBlocking && 'border-l-2',
+    isBlocking && 'border-s-2',
     toneClass,
     className,
   )}

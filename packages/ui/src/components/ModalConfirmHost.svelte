@@ -1,9 +1,12 @@
 <script lang="ts">
   import ConfirmDialog from './ConfirmDialog.svelte';
-  import { getModalConfirmQueue, resolveTopModalConfirm } from './modal-confirm.svelte.js';
+  import { useModalController, type ModalConfirmController } from './modal-confirm.svelte.js';
 
-  const queue = $derived(getModalConfirmQueue());
-  const current = $derived(queue[0]);
+  let { controller }: { controller?: ModalConfirmController } = $props();
+
+  const fallbackController = useModalController();
+  const activeController = $derived(controller ?? fallbackController);
+  const current = $derived(activeController.queue[0]);
 
   function mapVariant(kind: string): 'primary' | 'danger' | 'warning' | 'info' | 'success' {
     if (kind === 'error') return 'danger';
@@ -24,8 +27,16 @@
     {...(current.error !== undefined ? { error: current.error } : {})}
     {...(current.okText !== undefined ? { okText: current.okText } : {})}
     {...(current.cancelText !== undefined ? { cancelText: current.cancelText } : {})}
+    {...(current.closable !== undefined ? { closable: current.closable } : {})}
+    {...(current.maskClosable !== undefined ? { maskClosable: current.maskClosable } : {})}
+    {...(current.width !== undefined ? { width: current.width } : {})}
+    {...(current.icon !== undefined ? { icon: current.icon } : {})}
+    {...(current.okButtonProps !== undefined ? { okButtonProps: current.okButtonProps } : {})}
+    {...(current.cancelButtonProps !== undefined ? { cancelButtonProps: current.cancelButtonProps } : {})}
+    {...(current.footer !== undefined ? { footer: current.footer } : {})}
+    {...(current.centered !== undefined ? { centered: current.centered } : {})}
     confirming={current.confirming}
-    onconfirm={() => { void resolveTopModalConfirm(current.id, true); }}
-    oncancel={() => { void resolveTopModalConfirm(current.id, false); }}
+    onconfirm={() => { void activeController.resolve(current.id, true); }}
+    oncancel={() => { void activeController.resolve(current.id, false); }}
   />
 {/if}

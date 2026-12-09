@@ -4,8 +4,10 @@
   import { useTranslation } from '@svadmin/core/i18n';
   import * as Popover from './ui/popover/index.js';
   import { useComponentConfig, type ControlVariant } from './component-config.js';
+  import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { cn } from '../utils.js';
   import {
+    buildComboboxVirtualRows,
     defaultFilterSelectOption,
     groupSelectOptions,
     normalizeSelectOptions,
@@ -17,17 +19,37 @@
     type SelectOptionItem,
   } from './select-utils.js';
 
+  export interface SelectLabeledValue {
+    value: string | number;
+    label: string;
+  }
+
+  export type RichSelectValue =
+    | string
+    | number
+    | SelectLabeledValue
+    | null
+    | (string | number | SelectLabeledValue)[];
+
   interface Props {
     id?: string | undefined;
-    value?: string | number | null | (string | number)[] | undefined;
-    defaultValue?: string | number | null | (string | number)[] | undefined;
+    value?: string | number | SelectLabeledValue | null | (string | number | SelectLabeledValue)[] | undefined;
+    defaultValue?: string | number | SelectLabeledValue | null | (string | number | SelectLabeledValue)[] | undefined;
     options?: readonly SelectOptionInput[] | undefined;
     fieldNames?: SelectFieldNames | undefined;
     mode?: RichSelectMode | undefined;
     multiple?: boolean | undefined;
-    maxTagCount?: number | undefined;
+    maxTagCount?: number | 'responsive' | undefined;
+    maxTagPlaceholder?: ((omittedValues: SelectOptionItem[]) => string) | undefined;
+    tokenSeparators?: string[] | undefined;
+    labelInValue?: boolean | undefined;
+    virtual?: boolean | undefined;
+    virtualList?: boolean | undefined;
+    virtualItemHeight?: number | undefined;
+    itemHeight?: number | undefined;
     allowCreate?: boolean | undefined;
     showSearch?: boolean | undefined;
+    optionFilterProp?: string | undefined;
     filterOption?: boolean | ((query: string, option: SelectOptionItem) => boolean) | undefined;
     allowClear?: boolean | undefined;
     loading?: boolean | undefined;
@@ -38,15 +60,23 @@
     placeholder?: string | undefined;
     emptyText?: string | undefined;
     ariaLabel?: string | undefined;
+    open?: boolean | undefined;
+    defaultOpen?: boolean | undefined;
     class?: string | undefined;
+    header?: Snippet | undefined;
+    footer?: Snippet | undefined;
+    dropdownRender?: Snippet<[Snippet]> | undefined;
     renderOption?: Snippet<[SelectOptionItem, boolean]> | undefined;
     renderTag?: Snippet<[{ value: string | number; label: string; closable: boolean; onClose: () => void }]> | undefined;
-    onchange?: ((value: string | number | null | (string | number)[]) => void) | undefined;
-    onChange?: ((value: string | number | null | (string | number)[]) => void) | undefined;
+    onchange?: ((value: RichSelectValue) => void) | undefined;
+    onChange?: ((value: RichSelectValue) => void) | undefined;
     onsearch?: ((query: string) => void) | undefined;
     onSearch?: ((query: string) => void) | undefined;
     onclear?: (() => void) | undefined;
     onCreate?: ((value: string) => void) | undefined;
+    onDropdownVisibleChange?: ((open: boolean) => void) | undefined;
+    onOpenChange?: ((open: boolean) => void) | undefined;
+    onPopupScroll?: ((event: Event) => void) | undefined;
   }
 
   let {
@@ -58,19 +88,32 @@
     mode,
     multiple = false,
     maxTagCount,
+    maxTagPlaceholder,
+    tokenSeparators,
+    labelInValue = false,
+    virtual,
+    virtualList = false,
+    virtualItemHeight,
+    itemHeight,
     allowCreate = false,
     showSearch = false,
+    optionFilterProp,
     filterOption = true,
     allowClear = false,
     loading = false,
-    disabled = false,
+    disabled: disabledProp,
     size: sizeProp,
     variant: variantProp,
     status = 'normal',
     placeholder,
     emptyText,
     ariaLabel,
+    open: openProp = $bindable<boolean | undefined>(undefined),
+    defaultOpen = false,
     class: className = '',
+    header,
+    footer,
+    dropdownRender,
     renderOption,
     renderTag,
     onchange,
@@ -79,14 +122,24 @@
     onSearch,
     onclear,
     onCreate,
+    onDropdownVisibleChange,
+    onOpenChange,
+    onPopupScroll,
   }: Props = $props();
 
   const i18n = useTranslation();
   const config = useComponentConfig();
+  const formCtx = useOptionalDeclarativeFormContext();
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? false);
   const selectDefaults = $derived(config.componentDefaults['Select'] ?? {});
-  const resolvedSize = $derived(
-    sizeProp ?? (selectDefaults.size as RichSelectSize | undefined) ?? (config.density === 'compact' || config.componentSize === 'sm' ? 'compact' : 'default'),
-  );
+  const resolvedSize = $derived.by((): RichSelectSize => {
+    const raw = sizeProp ?? formCtx?.size() ?? selectDefaults.size;
+    if (raw) return raw as RichSelectSize;
+    if (config.componentSize === 'mini') return 'mini';
+    if (config.density === 'compact' || config.componentSize === 'sm') return 'compact';
+    if (config.componentSize === 'lg') return 'large';
+    return 'default';
+  });
   const resolvedVariant = $derived<ControlVariant>(
     variantProp ?? (selectDefaults.variant as ControlVariant | undefined) ?? config.variant ?? 'outlined',
   );
@@ -94,21 +147,43 @@
   const effectiveAllowCreate = $derived(allowCreate || mode === 'tags');
   const effectiveShowSearch = $derived(showSearch || mode === 'tags' || effectiveAllowCreate);
 
-  let internalValue = $state<string | number | null | (string | number)[]>(
+  let internalValue = $state<string | number | SelectLabeledValue | null | (string | number | SelectLabeledValue)[]>(
     untrack(() => defaultValue ?? (multiple || mode === 'multiple' || mode === 'tags' ? [] : null)),
   );
-  let open = $state(false);
+  let internalOpen = $state(untrack(() => defaultOpen));
+  const isControlledOpen = $derived(openProp !== undefined);
+  const open = $derived(openProp !== undefined ? openProp : internalOpen);
   let query = $state('');
   let activeIndex = $state(0);
   let createdItems = $state<SelectOptionItem[]>([]);
+  let listScrollTop = $state(0);
+  let listboxEl = $state<HTMLDivElement | null>(null);
+  let tagContainerEl = $state<HTMLDivElement | null>(null);
+  let inlineSearchEl = $state<HTMLInputElement | null>(null);
+  let responsiveTagCount = $state<number | undefined>(undefined);
+  const tagWidthCache = new Map<string | number, number>();
   const uid = $props.id();
   const listboxId = `svadmin-rich-select-list-${uid}`;
+  const createOptionId = `${uid}-create-option`;
+  const optionId = (index: number) => `${uid}-option-${index}`;
+
+  function setOpen(next: boolean): void {
+    if (!isControlledOpen) {
+      internalOpen = next;
+    }
+    if (!next) query = '';
+    onOpenChange?.(next);
+    onDropdownVisibleChange?.(next);
+  }
+
+  const unwrapScalar = (item: string | number | SelectLabeledValue): string | number =>
+    typeof item === 'object' && item !== null ? item.value : item;
 
   const currentValue = $derived(value !== undefined ? value : internalValue);
   const selectedArray = $derived.by((): (string | number)[] => {
-    if (Array.isArray(currentValue)) return currentValue;
+    if (Array.isArray(currentValue)) return currentValue.map(unwrapScalar);
     if (currentValue === null || currentValue === undefined || currentValue === '') return [];
-    return [currentValue];
+    return [unwrapScalar(currentValue)];
   });
 
   const normalizedOptions = $derived([
@@ -118,8 +193,89 @@
 
   const filteredOptions = $derived.by(() => {
     if (!effectiveShowSearch || filterOption === false || !query.trim()) return normalizedOptions;
-    const matcher = typeof filterOption === 'function' ? filterOption : defaultFilterSelectOption;
-    return normalizedOptions.filter((opt) => matcher(query, opt));
+    if (typeof filterOption === 'function') {
+      return normalizedOptions.filter((opt) => filterOption(query, opt));
+    }
+    if (optionFilterProp) {
+      const q = query.trim().toLowerCase();
+      return normalizedOptions.filter((opt) => {
+        const raw = optionFilterProp === 'label'
+          ? opt.label
+          : optionFilterProp === 'value'
+            ? opt.value
+            : (opt.extra?.[optionFilterProp] ?? opt.label);
+        return String(raw ?? '').toLowerCase().includes(q);
+      });
+    }
+    return normalizedOptions.filter((opt) => defaultFilterSelectOption(query, opt));
+  });
+
+  const useVirtual = $derived(
+    virtual !== false && (Boolean(virtual || virtualList) || normalizedOptions.length > 200),
+  );
+  const VIRTUAL_ITEM_H = $derived(Math.max(20, virtualItemHeight ?? itemHeight ?? 30));
+  const VIRTUAL_VISIBLE = 12;
+  const virtualRows = $derived(buildComboboxVirtualRows(filteredOptions));
+  const virtualWindow = $derived.by(() => {
+    const start = Math.max(0, Math.floor(listScrollTop / VIRTUAL_ITEM_H) - 2);
+    const end = Math.min(virtualRows.length, start + VIRTUAL_VISIBLE + 4);
+    return {
+      start,
+      end,
+      topPad: start * VIRTUAL_ITEM_H,
+      bottomPad: Math.max(0, (virtualRows.length - end) * VIRTUAL_ITEM_H),
+      rows: virtualRows.slice(start, end),
+    };
+  });
+
+  const effectiveMaxTagCount = $derived<number | undefined>(
+    maxTagCount === 'responsive' ? responsiveTagCount : maxTagCount,
+  );
+
+  function measureResponsiveTags(): void {
+    if (maxTagCount !== 'responsive' || !isMultiple || !tagContainerEl || selectedArray.length === 0) {
+      responsiveTagCount = undefined;
+      return;
+    }
+    const containerW = tagContainerEl.clientWidth;
+    if (containerW <= 0) {
+      responsiveTagCount = undefined;
+      return;
+    }
+    const tagEls = Array.from(tagContainerEl.querySelectorAll<HTMLElement>('[data-select-tag-value]'));
+    for (const el of tagEls) {
+      const rawKey = el.getAttribute('data-select-tag-value');
+      if (rawKey !== null) {
+        const w = el.getBoundingClientRect().width || el.offsetWidth;
+        if (w > 0) tagWidthCache.set(rawKey, w);
+      }
+    }
+    const avail = Math.max(40, containerW - (effectiveShowSearch ? 72 : 44));
+    let used = 0;
+    let fit = 0;
+    for (const val of selectedArray) {
+      const w = tagWidthCache.get(String(val)) ?? 72;
+      if (used + w + 4 <= avail || fit === 0) {
+        used += w + 4;
+        fit += 1;
+      } else {
+        break;
+      }
+    }
+    responsiveTagCount = fit < selectedArray.length ? fit : undefined;
+  }
+
+  $effect(() => {
+    void [maxTagCount, isMultiple, selectedArray.length, tagContainerEl];
+    if (maxTagCount !== 'responsive') {
+      responsiveTagCount = undefined;
+      return;
+    }
+    measureResponsiveTags();
+    if (!tagContainerEl || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => measureResponsiveTags());
+    ro.observe(tagContainerEl);
+    return () => ro.disconnect();
   });
 
   const grouped = $derived(groupSelectOptions(filteredOptions));
@@ -140,11 +296,79 @@
     );
   });
 
+  const activeDescendantId = $derived.by(() => {
+    if (!open) return undefined;
+    if (canCreateQuery && (activeIndex === -1 || filteredOptions.length === 0)) {
+      return createOptionId;
+    }
+    if (activeIndex >= 0 && activeIndex < filteredOptions.length) {
+      return optionId(activeIndex);
+    }
+    return undefined;
+  });
+
+  function scrollActiveIntoView(): void {
+    if (!useVirtual || activeIndex < 0) return;
+    const rowIdx = virtualRows.findIndex((row) => row.kind === 'option' && row.optionIndex === activeIndex);
+    if (rowIdx < 0) return;
+    const top = rowIdx * VIRTUAL_ITEM_H;
+    const bottom = top + VIRTUAL_ITEM_H;
+    const viewport = VIRTUAL_VISIBLE * VIRTUAL_ITEM_H;
+    if (top < listScrollTop) listScrollTop = top;
+    else if (bottom > listScrollTop + viewport) listScrollTop = bottom - viewport;
+    if (listboxEl) listboxEl.scrollTop = listScrollTop;
+  }
+
+  function formatEmitValue(next: string | number | null | (string | number)[]): unknown {
+    if (!labelInValue) return next;
+    if (next === null) return null;
+    if (Array.isArray(next)) {
+      return next.map((v) => ({ value: v, label: optionLabelMap.get(v) ?? String(v) }));
+    }
+    return { value: next, label: optionLabelMap.get(next) ?? String(next) };
+  }
+
   function commitValue(next: string | number | null | (string | number)[]): void {
-    if (value !== undefined) value = next;
-    else internalValue = next;
-    onchange?.(next);
-    onChange?.(next);
+    const formatted = formatEmitValue(next) as typeof internalValue;
+    if (value !== undefined) value = formatted;
+    else internalValue = formatted;
+    onchange?.(formatted);
+    onChange?.(formatted);
+  }
+
+  function handleTokenQueryInput(rawVal: string): void {
+    query = rawVal;
+    if (effectiveAllowCreate && tokenSeparators && tokenSeparators.length > 0 && rawVal) {
+      const hasSep = tokenSeparators.some((sep) => rawVal.includes(sep));
+      if (hasSep) {
+        const escaped = tokenSeparators.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+        const parts = rawVal.split(new RegExp(escaped)).map((s) => s.trim()).filter(Boolean);
+        if (parts.length > 0) {
+          const added: SelectOptionItem[] = [];
+          const nextSelected = [...selectedArray];
+          for (const part of parts) {
+            if (!normalizedOptions.some((o) => o.value === part || o.label === part)) {
+              added.push({ value: part, label: part });
+              onCreate?.(part);
+            }
+            if (isMultiple && !nextSelected.includes(part)) nextSelected.push(part);
+          }
+          if (added.length > 0) createdItems = [...createdItems, ...added];
+          if (isMultiple) commitValue(nextSelected);
+          else if (parts[0]) commitValue(parts[0]);
+          query = '';
+          return;
+        }
+      }
+    }
+    onsearch?.(rawVal);
+    onSearch?.(rawVal);
+    const trimmed = rawVal.trim().toLowerCase();
+    const willCreate = effectiveAllowCreate && Boolean(trimmed) && !normalizedOptions.some(
+      (opt) => opt.label.toLowerCase() === trimmed || String(opt.value).toLowerCase() === trimmed,
+    );
+    activeIndex = willCreate ? -1 : 0;
+    listScrollTop = 0;
   }
 
   function selectOption(opt: SelectOptionItem): void {
@@ -156,8 +380,7 @@
       return;
     }
     commitValue(opt.value);
-    open = false;
-    query = '';
+    setOpen(false);
   }
 
   function removeTag(target: string | number): void {
@@ -187,29 +410,43 @@
     if (isMultiple) {
       commitValue([...selectedArray, trimmed]);
       query = '';
+      activeIndex = 0;
     } else {
       commitValue(trimmed);
-      open = false;
-      query = '';
+      setOpen(false);
     }
   }
 
   function handleTriggerKeydown(event: KeyboardEvent): void {
     if (disabled) return;
+    const minIndex = canCreateQuery ? -1 : 0;
+    const maxIndex = filteredOptions.length - 1;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       if (!open) {
-        open = true;
-        activeIndex = 0;
+        setOpen(true);
+        activeIndex = minIndex;
         return;
       }
-      if (filteredOptions.length > 0) {
-        const delta = event.key === 'ArrowDown' ? 1 : -1;
-        activeIndex = (activeIndex + delta + filteredOptions.length) % filteredOptions.length;
+      if (maxIndex >= minIndex) {
+        if (event.key === 'ArrowDown') {
+          activeIndex = activeIndex >= maxIndex ? minIndex : activeIndex + 1;
+        } else {
+          activeIndex = activeIndex <= minIndex ? maxIndex : activeIndex - 1;
+        }
+        scrollActiveIntoView();
       }
+    } else if (event.key === 'Home' && open && maxIndex >= minIndex) {
+      event.preventDefault();
+      activeIndex = minIndex;
+      scrollActiveIntoView();
+    } else if (event.key === 'End' && open && maxIndex >= minIndex) {
+      event.preventDefault();
+      activeIndex = maxIndex;
+      scrollActiveIntoView();
     } else if (event.key === 'Enter' && open) {
       event.preventDefault();
-      if (canCreateQuery && activeIndex === -1) {
+      if (canCreateQuery && (activeIndex === -1 || filteredOptions.length === 0)) {
         createCurrent();
       } else {
         const activeOption = filteredOptions[activeIndex];
@@ -217,13 +454,149 @@
       }
     } else if (event.key === 'Escape' && open) {
       event.preventDefault();
-      open = false;
+      setOpen(false);
     } else if (event.key === 'Backspace' && isMultiple && !query && selectedArray.length > 0) {
       const last = selectedArray.at(-1);
       if (last !== undefined) removeTag(last);
     }
   }
 </script>
+
+{#snippet listboxContent()}
+  {#if header}
+    <div class="border-b border-border px-2 py-1.5 mb-1" data-select-header>{@render header()}</div>
+  {/if}
+  {#if effectiveShowSearch}
+    <div class="flex items-center gap-1.5 border-b border-border px-2 pb-1.5 pt-1 mb-1">
+      <Search class="size-3.5 shrink-0 text-muted-foreground" />
+      <input
+        type="search"
+        class="w-full bg-transparent text-xs outline-none placeholder:text-muted-foreground"
+        placeholder={i18n.t('common.search')}
+        aria-controls={listboxId}
+        aria-activedescendant={activeDescendantId}
+        value={query}
+        oninput={(e) => handleTokenQueryInput((e.currentTarget as HTMLInputElement).value)}
+        onkeydown={handleTriggerKeydown}
+      />
+    </div>
+  {/if}
+  <div
+    bind:this={listboxEl}
+    id={listboxId}
+    role="listbox"
+    aria-multiselectable={isMultiple || undefined}
+    data-virtual={useVirtual ? 'true' : undefined}
+    class="max-h-64 overflow-y-auto"
+    onscroll={(e) => {
+      if (useVirtual) listScrollTop = (e.currentTarget as HTMLElement).scrollTop;
+      onPopupScroll?.(e);
+    }}
+  >
+    {#if canCreateQuery}
+      {@const isCreateActive = activeIndex === -1 || filteredOptions.length === 0}
+      <button
+        id={createOptionId}
+        type="button"
+        role="option"
+        aria-selected={false}
+        data-active={isCreateActive ? 'true' : undefined}
+        class={cn(
+          'flex w-full items-center gap-1.5 rounded-sm px-2 py-1.5 text-start text-xs text-primary hover:bg-accent cursor-pointer',
+          isCreateActive && 'bg-accent text-accent-foreground',
+        )}
+        onclick={createCurrent}
+      >
+        <Plus class="size-3.5" />
+        <span>{i18n.t('common.create')} "{query.trim()}"</span>
+      </button>
+    {/if}
+    {#if loading && filteredOptions.length === 0}
+      <div class="py-4 text-center text-xs text-muted-foreground">{i18n.t('common.loading')}</div>
+    {:else if filteredOptions.length === 0 && !canCreateQuery}
+      <div class="py-4 text-center text-xs text-muted-foreground">{emptyText ?? i18n.t('common.noData')}</div>
+    {:else if useVirtual}
+      <div style={`padding-top:${virtualWindow.topPad}px;padding-bottom:${virtualWindow.bottomPad}px;`}>
+        {#each virtualWindow.rows as row, rIdx (row.kind === 'group' ? `grp:${row.label}:${virtualWindow.start + rIdx}` : `${typeof row.opt.value}:${row.opt.value}`)}
+          {#if row.kind === 'group'}
+            <div class="px-2 py-1 text-xs font-medium text-muted-foreground" role="presentation">{row.label}</div>
+          {:else}
+            {@const opt = row.opt}
+            {@const isSelected = selectedArray.includes(opt.value)}
+            {@const isActive = activeIndex === row.optionIndex}
+            <button
+              id={optionId(row.optionIndex)}
+              type="button"
+              role="option"
+              aria-selected={isSelected}
+              data-active={isActive ? 'true' : undefined}
+              disabled={opt.disabled}
+              class={cn(
+                'flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-start text-xs transition-colors cursor-pointer',
+                isSelected ? 'bg-accent text-accent-foreground font-medium' : isActive ? 'bg-muted text-foreground' : 'text-foreground hover:bg-muted/60',
+                isActive && 'ring-1 ring-ring/40',
+                opt.disabled && 'cursor-not-allowed opacity-50',
+              )}
+              onmouseenter={() => { activeIndex = row.optionIndex; }}
+              onclick={() => selectOption(opt)}
+            >
+              <span class="min-w-0 flex-1 truncate">
+                {#if renderOption}
+                  {@render renderOption(opt, isSelected)}
+                {:else}
+                  {opt.label}
+                {/if}
+              </span>
+              {#if isSelected}
+                <Check class="size-3.5 shrink-0 text-primary" />
+              {/if}
+            </button>
+          {/if}
+        {/each}
+      </div>
+    {:else}
+      {#each grouped as grp, gIdx (grp.group ?? gIdx)}
+        {#if grp.group}
+          <div class="px-2 py-1 text-xs font-medium text-muted-foreground" role="presentation">{grp.group}</div>
+        {/if}
+        {#each grp.items as entry (`${typeof entry.opt.value}:${entry.opt.value}`)}
+          {@const isSelected = selectedArray.includes(entry.opt.value)}
+          {@const isActive = activeIndex === entry.index}
+          <button
+            id={optionId(entry.index)}
+            type="button"
+            role="option"
+            aria-selected={isSelected}
+            data-active={isActive ? 'true' : undefined}
+            disabled={entry.opt.disabled}
+            class={cn(
+              'flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-start text-xs transition-colors cursor-pointer',
+              isSelected ? 'bg-accent text-accent-foreground font-medium' : isActive ? 'bg-muted text-foreground' : 'text-foreground hover:bg-muted/60',
+              isActive && 'ring-1 ring-ring/40',
+              entry.opt.disabled && 'cursor-not-allowed opacity-50',
+            )}
+            onmouseenter={() => { activeIndex = entry.index; }}
+            onclick={() => selectOption(entry.opt)}
+          >
+            <span class="min-w-0 flex-1 truncate">
+              {#if renderOption}
+                {@render renderOption(entry.opt, isSelected)}
+              {:else}
+                {entry.opt.label}
+              {/if}
+            </span>
+            {#if isSelected}
+              <Check class="size-3.5 shrink-0 text-primary" />
+            {/if}
+          </button>
+        {/each}
+      {/each}
+    {/if}
+  </div>
+  {#if footer}
+    <div class="border-t border-border px-2 py-1.5 mt-1" data-select-footer>{@render footer()}</div>
+  {/if}
+{/snippet}
 
 <div
   class={cn('svadmin-rich-select relative inline-flex w-full', className)}
@@ -232,7 +605,7 @@
   data-variant={resolvedVariant}
   data-status={status}
 >
-  <Popover.Root bind:open onOpenChange={(nextOpen) => { if (!nextOpen) query = ''; }}>
+  <Popover.Root bind:open={() => open, (next) => { if (next !== open) setOpen(next); }}>
     <Popover.Trigger {disabled}>
       {#snippet child({ props })}
         <div
@@ -242,6 +615,7 @@
           tabindex={disabled ? -1 : 0}
           aria-expanded={open}
           aria-controls={open ? listboxId : undefined}
+          aria-activedescendant={activeDescendantId}
           aria-haspopup="listbox"
           aria-label={ariaLabel ?? placeholder ?? i18n.t('field.selectPlaceholder')}
           aria-disabled={disabled || undefined}
@@ -250,18 +624,19 @@
           data-variant={resolvedVariant}
           data-status={status}
           class={cn(
-            'svadmin-select svadmin-rich-select__trigger flex min-h-8 w-full items-center justify-between gap-1.5 rounded-sm border border-input bg-background px-2.5 py-1 text-sm text-foreground transition-colors cursor-pointer',
+            'svadmin-rich-select__trigger flex min-h-8 w-full items-center justify-between gap-1.5 rounded-sm border border-input bg-background px-2.5 py-1 text-sm text-foreground transition-colors cursor-pointer',
             disabled && 'cursor-not-allowed opacity-60',
             status === 'error' && 'border-destructive',
             status === 'warning' && 'border-warning',
           )}
           onkeydown={handleTriggerKeydown}
         >
-          <div class="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+          <div bind:this={tagContainerEl} class="flex min-w-0 flex-1 flex-wrap items-center gap-1">
             {#if isMultiple && selectedArray.length > 0}
-              {@const visible = maxTagCount !== undefined ? selectedArray.slice(0, maxTagCount) : selectedArray}
+              {@const visible = effectiveMaxTagCount !== undefined ? selectedArray.slice(0, effectiveMaxTagCount) : selectedArray}
               {#each visible as val (val)}
                 {@const lbl = optionLabelMap.get(val) ?? String(val)}
+                <span data-select-tag-value={String(val)} class="inline-flex">
                 {#if renderTag}
                   {@render renderTag({ value: val, label: lbl, closable: !disabled, onClose: () => removeTag(val) })}
                 {:else}
@@ -279,12 +654,55 @@
                     {/if}
                   </span>
                 {/if}
+                </span>
               {/each}
-              {#if maxTagCount !== undefined && selectedArray.length > maxTagCount}
-                <span class="inline-flex items-center rounded-xs border border-border bg-background px-1.5 py-0.5 text-xs text-muted-foreground">
-                  +{selectedArray.length - maxTagCount}
+              {#if effectiveMaxTagCount !== undefined && selectedArray.length > effectiveMaxTagCount}
+                {@const omitted = selectedArray.slice(effectiveMaxTagCount).map((v) => ({ value: v, label: optionLabelMap.get(v) ?? String(v) }))}
+                <span class="inline-flex items-center rounded-xs border border-border bg-background px-1.5 py-0.5 text-xs text-muted-foreground" data-select-omitted-tag>
+                  {maxTagPlaceholder ? maxTagPlaceholder(omitted) : `+${omitted.length}`}
                 </span>
               {/if}
+              {#if effectiveShowSearch}
+                <input
+                  bind:this={inlineSearchEl}
+                  type="text"
+                  data-select-inline-search
+                  class="min-w-12 flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground"
+                  aria-label={i18n.t('common.search')}
+                  value={query}
+                  {disabled}
+                  onclick={(e) => { if (open) e.stopPropagation(); }}
+                  oninput={(e) => {
+                    if (!open) setOpen(true);
+                    handleTokenQueryInput((e.currentTarget as HTMLInputElement).value);
+                  }}
+                  onkeydown={handleTriggerKeydown}
+                />
+              {/if}
+            {:else if effectiveShowSearch}
+              {@const singleSelectedLabel = !isMultiple && selectedArray[0] !== undefined ? (optionLabelMap.get(selectedArray[0]) ?? String(selectedArray[0])) : ''}
+              {#if singleSelectedLabel && !open && !query}
+                <span class="truncate text-foreground">{singleSelectedLabel}</span>
+              {/if}
+              <input
+                bind:this={inlineSearchEl}
+                type="text"
+                data-select-inline-search
+                class={cn(
+                  'bg-transparent text-sm outline-none placeholder:text-muted-foreground',
+                  singleSelectedLabel && !open && !query ? 'w-1 min-w-1 shrink' : 'w-full min-w-0 flex-1',
+                )}
+                aria-label={i18n.t('common.search')}
+                placeholder={singleSelectedLabel && !open && !query ? '' : (singleSelectedLabel || placeholder || i18n.t('field.selectPlaceholder'))}
+                value={query}
+                {disabled}
+                onclick={(e) => { if (open) e.stopPropagation(); }}
+                oninput={(e) => {
+                  if (!open) setOpen(true);
+                  handleTokenQueryInput((e.currentTarget as HTMLInputElement).value);
+                }}
+                onkeydown={handleTriggerKeydown}
+              />
             {:else if !isMultiple && selectedArray[0] !== undefined}
               {@const firstVal = selectedArray[0]}
               <span class="truncate text-foreground">{optionLabelMap.get(firstVal) ?? String(firstVal)}</span>
@@ -313,73 +731,11 @@
     </Popover.Trigger>
 
     <Popover.Content align="start" class="svadmin-rich-select__dropdown w-(--bits-popover-anchor-width,16rem) p-1">
-      {#if effectiveShowSearch}
-        <div class="flex items-center gap-1.5 border-b border-border px-2 pb-1.5 pt-1 mb-1">
-          <Search class="size-3.5 shrink-0 text-muted-foreground" />
-          <input
-            type="search"
-            class="w-full bg-transparent text-xs outline-none placeholder:text-muted-foreground"
-            placeholder={i18n.t('common.search')}
-            bind:value={query}
-            oninput={(e) => {
-              const v = (e.currentTarget as HTMLInputElement).value;
-              onsearch?.(v);
-              onSearch?.(v);
-              activeIndex = 0;
-            }}
-            onkeydown={handleTriggerKeydown}
-          />
-        </div>
+      {#if dropdownRender}
+        {@render dropdownRender(listboxContent)}
+      {:else}
+        {@render listboxContent()}
       {/if}
-      <div id={listboxId} role="listbox" aria-multiselectable={isMultiple || undefined} class="max-h-64 overflow-y-auto">
-        {#if canCreateQuery}
-          <button
-            type="button"
-            class="flex w-full items-center gap-1.5 rounded-sm px-2 py-1.5 text-left text-xs text-primary hover:bg-accent cursor-pointer"
-            onclick={createCurrent}
-          >
-            <Plus class="size-3.5" />
-            <span>{i18n.t('common.create')} "{query.trim()}"</span>
-          </button>
-        {/if}
-        {#if loading && filteredOptions.length === 0}
-          <div class="py-4 text-center text-xs text-muted-foreground">{i18n.t('common.loading')}</div>
-        {:else if filteredOptions.length === 0 && !canCreateQuery}
-          <div class="py-4 text-center text-xs text-muted-foreground">{emptyText ?? i18n.t('common.noData')}</div>
-        {:else}
-          {#each grouped as grp, gIdx (grp.group ?? gIdx)}
-            {#if grp.group}
-              <div class="px-2 py-1 text-[11px] font-medium text-muted-foreground">{grp.group}</div>
-            {/if}
-            {#each grp.items as entry (`${typeof entry.opt.value}:${entry.opt.value}`)}
-              {@const isSelected = selectedArray.includes(entry.opt.value)}
-              <button
-                type="button"
-                role="option"
-                aria-selected={isSelected}
-                disabled={entry.opt.disabled}
-                class={cn(
-                  'flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-xs transition-colors cursor-pointer',
-                  isSelected ? 'bg-accent text-accent-foreground font-medium' : 'text-foreground hover:bg-muted/60',
-                  entry.opt.disabled && 'cursor-not-allowed opacity-50',
-                )}
-                onclick={() => selectOption(entry.opt)}
-              >
-                <span class="min-w-0 flex-1 truncate">
-                  {#if renderOption}
-                    {@render renderOption(entry.opt, isSelected)}
-                  {:else}
-                    {entry.opt.label}
-                  {/if}
-                </span>
-                {#if isSelected}
-                  <Check class="size-3.5 shrink-0 text-primary" />
-                {/if}
-              </button>
-            {/each}
-          {/each}
-        {/if}
-      </div>
     </Popover.Content>
   </Popover.Root>
 </div>

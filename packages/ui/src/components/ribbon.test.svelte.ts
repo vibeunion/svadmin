@@ -16,7 +16,7 @@ describe('Ribbon', () => {
 
     const ribbonEl = container.querySelector('[data-placement="end"]');
     expect(ribbonEl).toBeTruthy();
-    expect(ribbonEl?.className).toContain('-right-2');
+    expect(ribbonEl?.className).toContain('-end-2');
   });
 
   it('renders start placement and custom color', () => {
@@ -28,7 +28,7 @@ describe('Ribbon', () => {
 
     const ribbonEl = container.querySelector('[data-placement="start"]');
     expect(ribbonEl).toBeTruthy();
-    expect(ribbonEl?.className).toContain('-left-2');
+    expect(ribbonEl?.className).toContain('-start-2');
     expect(ribbonEl?.getAttribute('style')).toContain('#ff4d4f');
   });
 });

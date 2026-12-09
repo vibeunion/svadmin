@@ -83,28 +83,36 @@
   const visible = $derived(visibleProp !== undefined ? visibleProp : innerVisible);
 
   const config = useComponentConfig();
-  const size = $derived(sizeProp ?? (config.density === "compact" || config.componentSize === "sm" ? "compact" : "default"));
+  const size = $derived(
+    sizeProp
+      ?? (config.density === "compact" || config.componentSize === "sm"
+        ? "compact"
+        : config.componentSize === "mini"
+          ? "mini"
+          : config.componentSize === "lg"
+            ? "large"
+            : "default"),
+  );
   const resolvedVariant = $derived(checkable && checked && variant === "secondary" ? "default" : variant);
 
-  const presetColorClasses: Record<string, string> = {
-    blue: "bg-primary/10 text-primary border-primary/20",
-    brandblue: "bg-primary/10 text-primary border-primary/20",
-    arcoblue: "bg-primary/10 text-primary border-primary/20",
-    green: "bg-success/10 text-success border-success/20",
-    lime: "bg-success/10 text-success border-success/20",
-    orange: "bg-warning/10 text-warning border-warning/20",
-    orangered: "bg-warning/10 text-warning border-warning/20",
-    gold: "bg-warning/10 text-warning border-warning/20",
-    yellow: "bg-warning/10 text-warning border-warning/20",
-    red: "bg-destructive/10 text-destructive border-destructive/20",
-    magenta: "bg-destructive/10 text-destructive border-destructive/20",
-    purple: "bg-accent text-accent-foreground border-border",
-    pinkpurple: "bg-accent text-accent-foreground border-border",
-    cyan: "bg-info/10 text-info border-info/20",
-    gray: "bg-muted text-muted-foreground border-border",
-  };
+  const PRESET_TAG_COLORS = new Set([
+    "red",
+    "orangered",
+    "orange",
+    "gold",
+    "yellow",
+    "lime",
+    "green",
+    "cyan",
+    "blue",
+    "brandblue",
+    "purple",
+    "pinkpurple",
+    "magenta",
+    "gray",
+  ]);
 
-  const isPresetColor = $derived(Boolean(color && presetColorClasses[color]));
+  const isPresetColor = $derived(Boolean(color && PRESET_TAG_COLORS.has(color)));
   const customColorStyle = $derived.by(() => {
     if (!color || isPresetColor) return undefined;
     return `background-color: color-mix(in srgb, ${color} 10%, transparent); color: ${color}; border-color: color-mix(in srgb, ${color} 25%, transparent);`;
@@ -135,8 +143,8 @@
 <span
   class={cn(
     !color && badgeVariants({ variant: resolvedVariant }),
-    color && isPresetColor && presetColorClasses[color],
-    color && !isPresetColor && "border",
+    color === "blue" && "text-primary",
+    color && bordered && "border",
     !bordered && "border-transparent",
     shape === "round" && "rounded-full px-2.5",
     "svadmin-tag inline-flex items-center",
@@ -147,14 +155,15 @@
   data-slot="tag"
   data-size={size}
   data-shape={shape !== "square" ? shape : undefined}
+  data-bordered={bordered ? undefined : "false"}
   data-color={color}
   data-loading={loading ? "true" : undefined}
   data-checked={checkable ? String(checked) : undefined}
 >
   {#if loading}
-    <Loader2 size={12} class="svadmin-tag__icon shrink-0 mr-1 animate-spin" aria-hidden="true" />
+    <Loader2 size={12} class="svadmin-tag__icon shrink-0 me-1 animate-spin" aria-hidden="true" />
   {:else if icon}
-    <span class="svadmin-tag__icon shrink-0 mr-1 flex items-center" aria-hidden="true">
+    <span class="svadmin-tag__icon shrink-0 me-1 flex items-center" aria-hidden="true">
       {@render icon()}
     </span>
   {/if}
@@ -192,6 +201,21 @@
   .svadmin-tag[data-size="small"] { min-height: 24px; font-size: 0.75rem; padding-inline: 8px; }
   .svadmin-tag[data-size="default"] { min-height: 28px; font-size: 0.8125rem; padding-inline: 8px; }
   .svadmin-tag[data-size="large"] { min-height: 32px; font-size: 0.875rem; padding-inline: 10px; }
+  .svadmin-tag[data-color="red"] { background: var(--color-red-1); color: var(--color-red-6); border-color: var(--color-red-3); }
+  .svadmin-tag[data-color="orangered"] { background: var(--color-orangered-1); color: var(--color-orangered-6); border-color: var(--color-orangered-3); }
+  .svadmin-tag[data-color="orange"] { background: var(--color-orange-1); color: var(--color-orange-6); border-color: var(--color-orange-3); }
+  .svadmin-tag[data-color="gold"] { background: var(--color-gold-1); color: var(--color-gold-7); border-color: var(--color-gold-3); }
+  .svadmin-tag[data-color="yellow"] { background: var(--color-yellow-1); color: var(--color-yellow-7); border-color: var(--color-yellow-3); }
+  .svadmin-tag[data-color="lime"] { background: var(--color-lime-1); color: var(--color-lime-7); border-color: var(--color-lime-3); }
+  .svadmin-tag[data-color="green"] { background: var(--color-green-1); color: var(--color-green-6); border-color: var(--color-green-3); }
+  .svadmin-tag[data-color="cyan"] { background: var(--color-cyan-1); color: var(--color-cyan-7); border-color: var(--color-cyan-3); }
+  .svadmin-tag[data-color="blue"] { background: var(--color-blue-1); color: var(--color-blue-6); border-color: var(--color-blue-3); }
+  .svadmin-tag[data-color="brandblue"] { background: var(--color-brandblue-1); color: var(--color-brandblue-6); border-color: var(--color-brandblue-3); }
+  .svadmin-tag[data-color="purple"] { background: var(--color-purple-1); color: var(--color-purple-6); border-color: var(--color-purple-3); }
+  .svadmin-tag[data-color="pinkpurple"] { background: var(--color-pinkpurple-1); color: var(--color-pinkpurple-6); border-color: var(--color-pinkpurple-3); }
+  .svadmin-tag[data-color="magenta"] { background: var(--color-magenta-1); color: var(--color-magenta-6); border-color: var(--color-magenta-3); }
+  .svadmin-tag[data-color="gray"] { background: var(--svadmin-fill-2, var(--muted)); color: var(--foreground); border-color: var(--border); }
+  .svadmin-tag[data-bordered="false"] { border-color: transparent; }
   .svadmin-tag.is-disabled { opacity: 1; color: var(--svadmin-text-4); }
   .svadmin-tag__label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .svadmin-tag__control,

@@ -1,4 +1,4 @@
-import type { Snippet } from 'svelte';
+import { getContext, onDestroy, setContext, type Snippet } from 'svelte';
 
 export type ModalConfirmKind = 'confirm' | 'info' | 'success' | 'warning' | 'error';
 
@@ -9,6 +9,14 @@ export interface ModalConfirmOptions {
   cancelText?: string;
   kind?: ModalConfirmKind;
   showCancel?: boolean;
+  closable?: boolean | undefined;
+  maskClosable?: boolean | undefined;
+  width?: number | string | undefined;
+  icon?: Snippet | undefined;
+  okButtonProps?: Record<string, unknown> | undefined;
+  cancelButtonProps?: Record<string, unknown> | undefined;
+  footer?: Snippet | null | undefined;
+  centered?: boolean | undefined;
   onOk?: () => void | Promise<void>;
   onCancel?: () => void;
 }
@@ -27,6 +35,14 @@ export interface ModalConfirmInstance {
   okText?: string;
   cancelText?: string;
   showCancel: boolean;
+  closable?: boolean | undefined;
+  maskClosable?: boolean | undefined;
+  width?: number | string | undefined;
+  icon?: Snippet | undefined;
+  okButtonProps?: Record<string, unknown> | undefined;
+  cancelButtonProps?: Record<string, unknown> | undefined;
+  footer?: Snippet | null | undefined;
+  centered?: boolean | undefined;
   confirming: boolean;
   error?: string | undefined;
   onOk?: () => void | Promise<void>;
@@ -34,17 +50,19 @@ export interface ModalConfirmInstance {
   resolve: (confirmed: boolean) => void;
 }
 
-let nextModalId = 1;
-let queue = $state<ModalConfirmInstance[]>([]);
-
-export function getModalConfirmQueue(): ModalConfirmInstance[] {
-  return queue;
+export interface ModalConfirmFacade {
+  confirm: (options: ModalConfirmOptions) => ModalConfirmHandle;
+  info: (options: ModalConfirmOptions) => ModalConfirmHandle;
+  success: (options: ModalConfirmOptions) => ModalConfirmHandle;
+  warning: (options: ModalConfirmOptions) => ModalConfirmHandle;
+  error: (options: ModalConfirmOptions) => ModalConfirmHandle;
+  destroyAll: () => void;
 }
 
-export function clearModalConfirmQueue(): void {
-  const pending = queue;
-  queue = [];
-  for (const item of pending) item.resolve(false);
+export interface ModalConfirmController extends ModalConfirmFacade {
+  readonly queue: ModalConfirmInstance[];
+  resolve: (id: number, confirmed: boolean) => Promise<void>;
+  clear: () => void;
 }
 
 function defaultTitleForKind(kind: ModalConfirmKind): string {
@@ -55,85 +73,198 @@ function defaultTitleForKind(kind: ModalConfirmKind): string {
   return 'Confirm';
 }
 
-function enqueueModalConfirm(kind: ModalConfirmKind, options: ModalConfirmOptions): ModalConfirmHandle {
-  const id = nextModalId++;
-  let settled = false;
-  let resolveFn: (confirmed: boolean) => void = () => {};
+/** 创建隔离队列的命令式 Modal 控制器，供多实例 `<App>` / `Modal.useModal()` 复用。 */
+export function createModalController(): ModalConfirmController {
+  let nextModalId = 1;
+  let queue = $state<ModalConfirmInstance[]>([]);
 
-  const promise = new Promise<boolean>((resolve) => {
-    resolveFn = (confirmed: boolean) => {
-      if (settled) return;
-      settled = true;
-      resolve(confirmed);
+  function clear(): void {
+    const pending = queue;
+    queue = [];
+    for (const item of pending) item.resolve(false);
+  }
+
+  function enqueue(kind: ModalConfirmKind, options: ModalConfirmOptions): ModalConfirmHandle {
+    const id = nextModalId++;
+    let settled = false;
+    let resolveFn: (confirmed: boolean) => void = () => {};
+
+    const promise = new Promise<boolean>((resolve) => {
+      resolveFn = (confirmed: boolean) => {
+        if (settled) return;
+        settled = true;
+        resolve(confirmed);
+      };
+      const item: ModalConfirmInstance = {
+        id,
+        kind,
+        title: options.title ?? defaultTitleForKind(kind),
+        content: options.content ?? '',
+        ...(options.okText !== undefined ? { okText: options.okText } : {}),
+        ...(options.cancelText !== undefined ? { cancelText: options.cancelText } : {}),
+        showCancel: options.showCancel ?? kind === 'confirm',
+        ...(options.closable !== undefined ? { closable: options.closable } : {}),
+        ...(options.maskClosable !== undefined ? { maskClosable: options.maskClosable } : {}),
+        ...(options.width !== undefined ? { width: options.width } : {}),
+        ...(options.icon !== undefined ? { icon: options.icon } : {}),
+        ...(options.okButtonProps !== undefined ? { okButtonProps: options.okButtonProps } : {}),
+        ...(options.cancelButtonProps !== undefined ? { cancelButtonProps: options.cancelButtonProps } : {}),
+        ...(options.footer !== undefined ? { footer: options.footer } : {}),
+        ...(options.centered !== undefined ? { centered: options.centered } : {}),
+        confirming: false,
+        ...(options.onOk ? { onOk: options.onOk } : {}),
+        ...(options.onCancel ? { onCancel: options.onCancel } : {}),
+        resolve: resolveFn,
+      };
+      queue = [...queue, item];
+    });
+
+    const handle: ModalConfirmHandle = {
+      promise,
+      then: promise.then.bind(promise),
+      update(patch: Partial<ModalConfirmOptions>) {
+        queue = queue.map((item) => {
+          if (item.id !== id) return item;
+          return {
+            ...item,
+            ...(patch.kind !== undefined ? { kind: patch.kind } : {}),
+            ...(patch.title !== undefined ? { title: patch.title } : {}),
+            ...(patch.content !== undefined ? { content: patch.content } : {}),
+            ...(patch.okText !== undefined ? { okText: patch.okText } : {}),
+            ...(patch.cancelText !== undefined ? { cancelText: patch.cancelText } : {}),
+            ...(patch.showCancel !== undefined ? { showCancel: patch.showCancel } : {}),
+            ...(patch.closable !== undefined ? { closable: patch.closable } : {}),
+            ...(patch.maskClosable !== undefined ? { maskClosable: patch.maskClosable } : {}),
+            ...(patch.width !== undefined ? { width: patch.width } : {}),
+            ...(patch.icon !== undefined ? { icon: patch.icon } : {}),
+            ...(patch.okButtonProps !== undefined ? { okButtonProps: patch.okButtonProps } : {}),
+            ...(patch.cancelButtonProps !== undefined ? { cancelButtonProps: patch.cancelButtonProps } : {}),
+            ...(patch.footer !== undefined ? { footer: patch.footer } : {}),
+            ...(patch.centered !== undefined ? { centered: patch.centered } : {}),
+            ...(patch.onOk !== undefined ? { onOk: patch.onOk } : {}),
+            ...(patch.onCancel !== undefined ? { onCancel: patch.onCancel } : {}),
+          };
+        });
+      },
+      close() {
+        queue = queue.filter((item) => item.id !== id);
+        resolveFn(false);
+      },
     };
-    const item: ModalConfirmInstance = {
-      id,
-      kind,
-      title: options.title ?? defaultTitleForKind(kind),
-      content: options.content ?? '',
-      ...(options.okText !== undefined ? { okText: options.okText } : {}),
-      ...(options.cancelText !== undefined ? { cancelText: options.cancelText } : {}),
-      showCancel: options.showCancel ?? kind === 'confirm',
-      confirming: false,
-      ...(options.onOk ? { onOk: options.onOk } : {}),
-      ...(options.onCancel ? { onCancel: options.onCancel } : {}),
-      resolve: resolveFn,
-    };
-    queue = [...queue, item];
+    return handle;
+  }
+
+  async function resolve(id: number, confirmed: boolean): Promise<void> {
+    const target = queue.find((item) => item.id === id);
+    if (!target) return;
+    if (confirmed && target.onOk) {
+      queue = queue.map((item) => (item.id === id ? { ...item, confirming: true, error: undefined } : item));
+      try {
+        await target.onOk();
+        queue = queue.filter((item) => item.id !== id);
+        target.resolve(true);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        queue = queue.map((item) => (item.id === id ? { ...item, confirming: false, error: msg || 'Operation failed' } : item));
+      }
+      return;
+    }
+    if (!confirmed) target.onCancel?.();
+    queue = queue.filter((item) => item.id !== id);
+    target.resolve(confirmed);
+  }
+
+  return {
+    get queue() { return queue; },
+    confirm: (options) => enqueue(options.kind ?? 'confirm', options),
+    info: (options) => enqueue('info', { showCancel: false, ...options }),
+    success: (options) => enqueue('success', { showCancel: false, ...options }),
+    warning: (options) => enqueue('warning', { showCancel: false, ...options }),
+    error: (options) => enqueue('error', { showCancel: false, ...options }),
+    destroyAll: clear,
+    clear,
+    resolve,
+  };
+}
+
+const sharedModalController = createModalController();
+const mountedModalControllers = new Set<ModalConfirmController>();
+const modalRoots = new WeakMap<Node, ModalConfirmController>();
+const MODAL_CONTROLLER_CONTEXT = Symbol('svadmin-modal-controller');
+
+function onlyMountedModalController(): ModalConfirmController | undefined {
+  if (mountedModalControllers.size !== 1) return undefined;
+  for (const controller of mountedModalControllers) return controller;
+  return undefined;
+}
+
+function modalControllerFromFocus(): ModalConfirmController | undefined {
+  if (typeof document === 'undefined') return undefined;
+  let current: Node | null = document.activeElement;
+  while (current) {
+    const found = modalRoots.get(current);
+    if (found) return found;
+    current = current.parentNode;
+  }
+  return undefined;
+}
+
+function activeModalController(): ModalConfirmController {
+  return modalControllerFromFocus() ?? onlyMountedModalController() ?? sharedModalController;
+}
+
+/** 在 `<App>` 或自定义宿主组件中绑定树作用域 Modal 控制器。 */
+export function provideModalController(controller: ModalConfirmController = createModalController()): ModalConfirmController {
+  setContext(MODAL_CONTROLLER_CONTEXT, controller);
+  mountedModalControllers.add(controller);
+  onDestroy(() => {
+    mountedModalControllers.delete(controller);
+    controller.clear();
   });
+  return controller;
+}
 
-  const handle: ModalConfirmHandle = {
-    promise,
-    then: promise.then.bind(promise),
-    update(patch: Partial<ModalConfirmOptions>) {
-      queue = queue.map((item) => {
-        if (item.id !== id) return item;
-        return {
-          ...item,
-          ...(patch.kind !== undefined ? { kind: patch.kind } : {}),
-          ...(patch.title !== undefined ? { title: patch.title } : {}),
-          ...(patch.content !== undefined ? { content: patch.content } : {}),
-          ...(patch.okText !== undefined ? { okText: patch.okText } : {}),
-          ...(patch.cancelText !== undefined ? { cancelText: patch.cancelText } : {}),
-          ...(patch.showCancel !== undefined ? { showCancel: patch.showCancel } : {}),
-          ...(patch.onOk !== undefined ? { onOk: patch.onOk } : {}),
-          ...(patch.onCancel !== undefined ? { onCancel: patch.onCancel } : {}),
-        };
-      });
-    },
-    close() {
-      queue = queue.filter((item) => item.id !== id);
-      resolveFn(false);
+/** 关联 DOM 根元素与 Modal 控制器，支持焦点触发路由。 */
+export function bindModalRoot(node: HTMLElement, controller: ModalConfirmController) {
+  modalRoots.set(node, controller);
+  return {
+    destroy() {
+      modalRoots.delete(node);
     },
   };
-  return handle;
+}
+
+/** 获取当前组件树关联的 Modal 控制器。 */
+export function useModalController(): ModalConfirmController {
+  try {
+    return getContext<ModalConfirmController | undefined>(MODAL_CONTROLLER_CONTEXT) ?? activeModalController();
+  } catch {
+    return activeModalController();
+  }
+}
+
+/** 绑定到当前 `<App>` / 上下文的 `Modal.useModal()` 钩子，避免多实例队列串扰。 */
+export function useModal(): ModalConfirmFacade {
+  return useModalController();
+}
+
+export function getModalConfirmQueue(): ModalConfirmInstance[] {
+  return activeModalController().queue;
+}
+
+export function clearModalConfirmQueue(): void {
+  activeModalController().clear();
 }
 
 export async function resolveTopModalConfirm(id: number, confirmed: boolean): Promise<void> {
-  const target = queue.find((item) => item.id === id);
-  if (!target) return;
-  if (confirmed && target.onOk) {
-    queue = queue.map((item) => (item.id === id ? { ...item, confirming: true, error: undefined } : item));
-    try {
-      await target.onOk();
-      queue = queue.filter((item) => item.id !== id);
-      target.resolve(true);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      queue = queue.map((item) => (item.id === id ? { ...item, confirming: false, error: msg || 'Operation failed' } : item));
-    }
-    return;
-  }
-  if (!confirmed) target.onCancel?.();
-  queue = queue.filter((item) => item.id !== id);
-  target.resolve(confirmed);
+  return activeModalController().resolve(id, confirmed);
 }
 
-export const modalConfirm = {
-  confirm: (options: ModalConfirmOptions) => enqueueModalConfirm(options.kind ?? 'confirm', options),
-  info: (options: ModalConfirmOptions) => enqueueModalConfirm('info', { showCancel: false, ...options }),
-  success: (options: ModalConfirmOptions) => enqueueModalConfirm('success', { showCancel: false, ...options }),
-  warning: (options: ModalConfirmOptions) => enqueueModalConfirm('warning', { showCancel: false, ...options }),
-  error: (options: ModalConfirmOptions) => enqueueModalConfirm('error', { showCancel: false, ...options }),
-  destroyAll: clearModalConfirmQueue,
+export const modalConfirm: ModalConfirmFacade = {
+  confirm: (options) => activeModalController().confirm(options),
+  info: (options) => activeModalController().info(options),
+  success: (options) => activeModalController().success(options),
+  warning: (options) => activeModalController().warning(options),
+  error: (options) => activeModalController().error(options),
+  destroyAll: () => activeModalController().destroyAll(),
 };

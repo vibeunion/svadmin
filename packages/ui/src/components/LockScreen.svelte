@@ -230,7 +230,7 @@
           {:else}
             <div class="text-2xl font-semibold text-primary">{initial}</div>
           {/if}
-          <div class="absolute bottom-0 right-0 rounded-full bg-primary p-1 text-primary-foreground shadow-xs">
+          <div class="absolute bottom-0 end-0 rounded-full bg-primary p-1 text-primary-foreground shadow-xs">
             <Lock size={12} />
           </div>
         </div>
@@ -249,12 +249,12 @@
             type={showPassword ? 'text' : 'password'}
             bind:value={password}
             placeholder={i18n.t('common.enterPassword')}
-            class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 pr-10 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 pe-10 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             disabled={verifying}
           />
           <button
             type="button"
-            class="absolute right-2.5 text-muted-foreground hover:text-foreground"
+            class="absolute end-2.5 text-muted-foreground hover:text-foreground"
             onclick={() => (showPassword = !showPassword)}
             tabindex="-1"
             aria-label={showPassword ? 'Hide password' : 'Show password'}

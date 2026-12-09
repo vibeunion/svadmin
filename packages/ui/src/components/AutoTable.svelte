@@ -6,32 +6,15 @@
   import { QueryClient, setQueryClientContext, useQueryClient } from '@tanstack/svelte-query';
   import { Type } from 'typebox';
   import {
-    captureAdminContext,
-    captureAuthSession,
-    defineResource,
-    downloadData,
-    getContractFormFields,
-    readURLState,
-    useCan,
-    useDeleteMany,
-    useGetIdentity,
-    useNavigation,
-    useParsed,
-    useResourceContract,
-    writeURLState,
-    type CrudOperator,
-    type ResourceDefinition,
-    type Sort,
+    captureAdminContext, captureAuthSession, defineResource, downloadData, getContractFormFields, readURLState,
+    useCan, useDeleteMany, useGetIdentity, useNavigation, useParsed, useResourceContract, writeURLState,
+    type CrudOperator, type ResourceDefinition, type Sort,
   } from '@svadmin/core';
   import { definedOptions } from '@svadmin/core/options';
   import { useTranslation } from '@svadmin/core/i18n';
   import {
-    row_toggleSelected,
-    table_getAllLeafColumns,
-    table_getIsAllRowsSelected,
-    table_getIsSomeColumnsPinned,
-    table_resetRowSelection,
-    table_toggleAllRowsSelected,
+    row_toggleSelected, table_getAllLeafColumns, table_getIsAllRowsSelected,
+    table_getIsSomeColumnsPinned, table_resetRowSelection, table_toggleAllRowsSelected,
   } from '@tanstack/table-core/static-functions';
   import { bindResourceRendering } from '../rendering/index.js';
   import { useComponentConfig } from './component-config.js';
@@ -53,41 +36,20 @@
   import { createListSelection } from './list-selection.svelte.js';
   import { createListColumnPreferences } from './list-column-preferences.svelte.js';
   import { createListDeletion } from './list-deletion.svelte.js';
-  import {
-    listPreferenceScopeId,
-    type ListPreferenceScope,
-    type SavedListViewColumnPinning,
-    type SavedListViewState,
-  } from './saved-list-views.js';
-  import {
-    computeCellSpanMatrix,
-    toTanStackPinning,
-    withHeaderFilter,
-    withoutHeaderFilter,
-    type AutoTableToolbarTab,
-  } from './auto-table-enhancements.js';
+  import { listPreferenceScopeId, type ListPreferenceScope, type SavedListViewColumnPinning, type SavedListViewState } from './saved-list-views.js';
+  import { computeCellSpanMatrix, computeReorderedRows, computeResetColumnsState, computeTabFilters, toTanStackPinning, withHeaderFilter, withoutHeaderFilter, type AutoTableToolbarTab } from './auto-table-enhancements.js';
   import { createAutoTableEditableController } from './auto-table-editable.svelte.js';
   import { createAutoTableDetailController } from './auto-table-detail.svelte.js';
   import { createAutoTableDataController } from './auto-table-data.svelte.js';
   import { createAutoTableModel } from './auto-table-tanstack.svelte.js';
   import { computeVirtualWindow } from './auto-table-request.js';
+  import { buildCreatorDraftRow, mergeDraftRecords, persistColumnsState, readColumnsStateFromStorage, reorderColumnIdsList, resolveColumnsStateRestore } from './auto-table-columns-state.js';
   import {
-    buildLightFilterItems,
-    clonePlainValue,
-    computePaginationPages,
-    readLocalPreference,
-    readScopedPreference,
-    sameScopeExceptIdentity,
-    tableScopesEqual,
-    type AutoTableScopeSnapshot,
+    buildLightFilterItems, clonePlainValue, computePaginationPages, observeHorizontalScrollEdges,
+    readLocalPreference, readScopedPreference, sameScopeExceptIdentity, tableScopesEqual, type AutoTableScopeSnapshot,
   } from './auto-table-helpers.js';
   import type { AutoTableProps } from './auto-table-types.js';
-  import {
-    copyTableRecord,
-    tableExportRows,
-    type BatchSelection,
-    type TableRecord,
-  } from './table-contract';
+  import { copyTableRecord, tableExportRows, type BatchSelection, type TableRecord } from './table-contract';
 
   const i18n = useTranslation();
 
@@ -117,46 +79,38 @@
     detailWorkspace, columnPinning, defaultColumnPinning, onColumnPinningChange,
     resizableColumns: resizableColumnsProp, columnGroups, cellSpan, selectionMode = 'checkbox',
     getRowSelectable, rowDisabledReason, onSelectionChange, filterMode: filterModeProp,
-    pollingInterval, pollingInBackground = false, draggableRows = false, onRowReorder, actionRef,
+    pollingInterval, polling, pollingInBackground = false, draggableRows = false, dragSortKey, onRowReorder, actionRef, formRef,
     viewMode = $bindable<'table' | 'card'>('table'), allowViewSwitch = false, cardRender,
     stickyHeader = false, toolbarTabs, activeToolbarTab = $bindable(undefined), onToolbarTabChange,
     headerFilter = false, multiSort = false, rowClassName, onRowClick, onRowDoubleClick,
-    bordered = false, params: extraParams, manualRequest = false, debounceTime, tableAlertRender,
-    editable: editableConfig,
+    bordered = false, size: tableSizeProp, stripe = false, params: extraParams, manualRequest = false, debounceTime, tableAlertRender,
+    tableAlertOptionRender, search: searchConfig, columnsState, toolbar: toolbarConfig,
+    editable: editableConfig, revalidateOnFocus = false, tableExtraRender, ghost = false, beforeSearchSubmit,
   }: AutoTableProps = $props();
 
-  const editableCtrl = createAutoTableEditableController(() => editableConfig);
+  const editableCtrl = createAutoTableEditableController(() => editableConfig, () => primaryKey, () => combinedRecordsData);
   const resolvedActiveToolbarTab = $derived(activeToolbarTab ?? toolbarTabs?.[0]?.key);
+  const effectiveDraggableRows = $derived(draggableRows || Boolean(dragSortKey));
 
   function applyToolbarTab(tab: AutoTableToolbarTab): void {
     activeToolbarTab = tab.key;
     const snapshot = listState.captureState();
-    const managedFields = new Set(
-      (toolbarTabs ?? []).map((item) => item.filter?.field).filter((name): name is string => Boolean(name)),
-    );
-    const remaining = snapshot.filters.filter((filter) => !('field' in filter && managedFields.has(filter.field)));
-    const nextFilters = tab.filter
-      ? [...remaining, { field: tab.filter.field, operator: tab.filter.operator ?? ('eq' as const), value: tab.filter.value }]
-      : remaining;
-    listState.applyState({ ...snapshot, filters: nextFilters, pagination: { ...snapshot.pagination, current: 1 } });
+    dataController.triggerManual();
+    listState.applyState({ ...snapshot, filters: computeTabFilters(snapshot.filters, toolbarTabs, tab), pagination: { ...snapshot.pagination, current: 1 } });
     onToolbarTabChange?.(tab.key);
   }
 
   let customRowOrder = $state<string[] | null>(null);
   async function reorderVisibleRow(fromIndex: number, toIndex: number): Promise<void> {
-    const currentRows = tableModel.tableView.rows.map((r) => copyTableRecord(r.original));
-    if (fromIndex < 0 || toIndex < 0 || fromIndex >= currentRows.length || toIndex >= currentRows.length || fromIndex === toIndex) return;
-    const next = [...currentRows];
-    const [moved] = next.splice(fromIndex, 1);
-    if (!moved) return;
-    next.splice(toIndex, 0, moved);
-    customRowOrder = next.map((r) => String(r['id'] ?? ''));
-    await onRowReorder?.(fromIndex, toIndex, next);
+    const res = computeReorderedRows(tableModel.tableView.rows.map((r) => copyTableRecord(r.original)), fromIndex, toIndex);
+    if (!res) return;
+    customRowOrder = res.order;
+    await onRowReorder?.(fromIndex, toIndex, res.next);
   }
-  $effect(() => { void tableModel.tableView.rows; if (!draggableRows) customRowOrder = null; });
+  $effect(() => { void tableModel.tableView.rows; if (!effectiveDraggableRows) customRowOrder = null; });
   const displayTableRows = $derived.by(() => {
     const base = tableModel.tableView.rows;
-    if (!draggableRows || !customRowOrder || customRowOrder.length !== base.length) return base;
+    if (!effectiveDraggableRows || !customRowOrder || customRowOrder.length !== base.length) return base;
     const byId = new Map(base.map((row) => [row.id, row]));
     const ordered = customRowOrder.map((id) => byId.get(id)).filter((r): r is NonNullable<typeof r> => r !== undefined);
     return ordered.length === base.length ? ordered : base;
@@ -165,7 +119,11 @@
   const componentConfig = useComponentConfig();
   const baseDensity = $derived(densityProp ?? componentConfig.componentDefaults.Table?.density ?? 'comfortable');
   const resizableColumns = $derived(resizableColumnsProp ?? componentConfig.componentDefaults.Table?.resizableColumns ?? false);
-  const filterMode = $derived(filterModeProp ?? componentConfig.componentDefaults.Table?.filterMode ?? 'popover');
+  const filterMode = $derived(
+    filterModeProp
+    ?? (typeof searchConfig === 'object' && searchConfig.filterType ? (searchConfig.filterType === 'light' ? 'light' : 'bar') : undefined)
+    ?? componentConfig.componentDefaults.Table?.filterMode ?? 'popover'
+  );
 
   let densityOverride = $state<'compact' | 'default' | 'comfortable' | undefined>(undefined);
   let tableRegion = $state<HTMLElement | undefined>(undefined);
@@ -254,18 +212,12 @@
     syncWithLocation: () => syncWithLocation, writeURLState: (state) => writeURLState(state, adminContext),
     onDirty: markSavedViewDirty, onStateChange: (state) => onListStateChange?.(state), searchDebounceMs: () => debounceTime,
   });
-  const pagination = $derived(listState.pagination);
-  const sorters = $derived(listState.sorters);
-  const searchText = $derived(listState.searchText);
-  const appliedSearchText = $derived(listState.appliedSearchText);
-  const searchableFields = $derived(listState.searchableFields);
-  const filterableFields = $derived(listState.filterableFields);
-  const filterValues = $derived(listState.filterValues);
-  const activeFilterCount = $derived(listState.activeFilterCount);
-  const activeFilterItems = $derived(listState.activeFilterItems);
-  const activeFilters = $derived(listState.activeFilters);
-  const queryPagination = $derived(listState.queryPagination);
-  const querySorters = $derived(listState.querySorters);
+  const pagination = $derived(listState.pagination); const sorters = $derived(listState.sorters);
+  const searchText = $derived(listState.searchText); const appliedSearchText = $derived(listState.appliedSearchText);
+  const searchableFields = $derived(listState.searchableFields); const filterableFields = $derived(listState.filterableFields);
+  const filterValues = $derived(listState.filterValues); const activeFilterCount = $derived(listState.activeFilterCount);
+  const activeFilterItems = $derived(listState.activeFilterItems); const activeFilters = $derived(listState.activeFilters);
+  const queryPagination = $derived(listState.queryPagination); const querySorters = $derived(listState.querySorters);
   const queryFilters = $derived(listState.queryFilters);
   const { clearFilters, setFilterValue, removeActiveFilter } = listState;
   const lightFilterItems = $derived.by(() => buildLightFilterItems(filterableFields));
@@ -281,9 +233,11 @@
 
   const dataController = createAutoTableDataController({
     request: () => request, manualRequest: untrack(() => manualRequest), extraParams: () => extraParams,
+    searchTransform: () => (typeof searchConfig === 'object' ? searchConfig.transform : undefined),
+    beforeSearchSubmit: () => beforeSearchSubmit ?? (typeof searchConfig === 'object' ? searchConfig.beforeSearchSubmit : undefined),
     resourceName: () => resourceName, primaryKey: () => primaryKey,
     childrenColumnName: () => childrenColumnName, defaultExpandAllRows: () => defaultExpandAllRows,
-    pollingInterval: () => pollingInterval, pollingInBackground: () => pollingInBackground,
+    pollingInterval: () => (typeof polling === 'function' ? polling(combinedRecordsData) : (polling ?? pollingInterval)), pollingInBackground: () => pollingInBackground,
     canRead: () => canRead, queryScopeReady: () => queryScopeReady, activeRendering: () => activeRendering,
     binding: () => binding, queryPagination: () => queryPagination, querySorters: () => querySorters,
     queryFilters: () => queryFilters, filterValues: () => filterValues, appliedSearchText: () => appliedSearchText,
@@ -362,6 +316,15 @@
   function updateColumnPinning(next: SavedListViewColumnPinning): void {
     if (columnPinning === undefined) setColumnPinning(next);
     onColumnPinningChange?.(next);
+    persistColumnsState(columnsState, tableColumnVisibility.current, tableColumnOrder.current, next);
+  }
+  function handleSetVisibility(id: string, visible: boolean): void {
+    setColumnVisibility(id, visible);
+    persistColumnsState(columnsState, { ...tableColumnVisibility.current, [id]: visible }, tableColumnOrder.current, effectiveColumnPinning);
+  }
+  function handleSetColumnOrder(next: Array<{ id: string }>): void {
+    setColumnOrder(next);
+    persistColumnsState(columnsState, tableColumnVisibility.current, next.map((c) => c.id), effectiveColumnPinning);
   }
   const selectionModel = createListSelection({
     filters: () => queryFilters, sorters: () => querySorters, total: () => query.data?.total ?? 0,
@@ -378,11 +341,50 @@
     return preferenceIdentityReady && loadedPreferenceScopeId === listPreferenceScopeId(listPreferenceScope);
   }
   const visibleFields = $derived(resource.fields.filter((f) => f.showInList !== false));
+  const combinedRecordsData = $derived.by(() => {
+    const baseIds = new Set(pageRecords.data.map((r) => String(r[primaryKey] ?? r.id)));
+    const extra = (editableCtrl.getPersistedDraftRows() as TableRecord[]).filter((r) => !baseIds.has(String(r[primaryKey] ?? r.id)));
+    return mergeDraftRecords([...pageRecords.data, ...extra], editableCtrl.getDraftRows() as TableRecord[], editableConfig?.recordCreatorProps);
+  });
+  function handleReorderColumns(fromId: string, toId: string): void {
+    const nextOrder = reorderColumnIdsList(tableColumnOrder.current, visibleFields, fromId, toId);
+    if (nextOrder) handleSetColumnOrder(nextOrder);
+  }
+  function handleUnpinColumn(column: { id: string }): void {
+    updateColumnPinning({
+      left: effectiveColumnPinning.left.filter((id) => id !== column.id),
+      right: effectiveColumnPinning.right.filter((id) => id !== column.id),
+    });
+  }
+  function handleResetColumns(): void {
+    const next = computeResetColumnsState(columnsState, visibleFields.map((f) => f.key));
+    for (const [k, v] of Object.entries(next.visibility)) setColumnVisibility(k, v);
+    setColumnOrder(next.order.map((id) => ({ id })));
+    if (columnPinning === undefined) setColumnPinning(next.pinning);
+    onColumnPinningChange?.(next.pinning);
+    persistColumnsState(columnsState, next.visibility, next.order, next.pinning);
+  }
+  function handleAddCreatorRow(): void {
+    editableCtrl.addCreatorDraft(editableConfig?.recordCreatorProps, primaryKey, buildCreatorDraftRow);
+  }
+  let columnsStateRestoredOnce = false;
+  $effect(() => {
+    const controlled = columnsState?.value;
+    if (columnsStateRestoredOnce && !controlled) return;
+    const resolved = resolveColumnsStateRestore(readColumnsStateFromStorage(columnsState), visibleFields.map((f) => f.key));
+    if (!resolved) return;
+    columnsStateRestoredOnce = true;
+    untrack(() => {
+      for (const [k, show] of Object.entries(resolved.visibility)) setColumnVisibility(k, show);
+      if (resolved.order) setColumnOrder(resolved.order.map((id) => ({ id })));
+      if (resolved.pinning && columnPinning === undefined) setColumnPinning(resolved.pinning);
+    });
+  });
 
   const tableModel = createAutoTableModel({
     initialSorters: () => sorters, defaultExpandedRowKeys: () => defaultExpandedRowKeys,
     expandedRowKeys: () => expandedRowKeys, onExpandedRowsChange: () => onExpandedRowsChange,
-    pageRecordsData: () => pageRecords.data, visibleFields: () => visibleFields,
+    pageRecordsData: () => combinedRecordsData, visibleFields: () => visibleFields,
     selectionColumnVisible: () => selectionColumnVisible, expandedRowRender: () => expandedRowRender,
     resizableColumns: () => resizableColumns, actionsLabel: () => i18n.t('common.actions'),
     columnGroups: () => columnGroups, multiSort: () => multiSort,
@@ -390,7 +392,7 @@
     tanStackPinning: () => tanStackPinning, columnSizing: () => tableColumnSizing.current,
     rowSelection: () => rowSelection, getRowSelectable: () => getRowSelectable,
     externalSorters: () => externalSorters, listSorters: () => sorters,
-    setListSorters: (next) => { listState.sorters = next; }, setColumnOrder, setColumnSizing, updateColumnPinning,
+    setListSorters: (next) => { listState.sorters = next; }, setColumnOrder: handleSetColumnOrder, setColumnSizing, updateColumnPinning,
     setRowSelection: (next) => { selectionModel.rowSelection = next; }, markSavedViewDirty,
   });
   const {
@@ -431,6 +433,7 @@
     return captureSavedListViewState(listState.captureState(), columnPreferences.captureState(), initPageSize, densityOverride, effectiveColumnPinning);
   }
   function applySavedViewState(state: SavedListViewState): void {
+    dataController.triggerManual();
     listState.applyState(state);
     sortingAtom.set(listState.sorters.map((sorter) => ({ id: sorter.field, desc: sorter.order === 'desc' })));
     columnPreferences.applyState(state);
@@ -509,19 +512,10 @@
   const cellSpanMatrix = $derived(computeCellSpanMatrix(pageRecords.data, tableModel.visibleLeafColumnIds, fieldsByKey, cellSpan));
 
   $effect(() => {
-    const container = desktopTableEl?.querySelector<HTMLElement>('.svadmin-table-container');
-    if (!container) { scrollStartEdge = false; scrollEndEdge = false; return; }
     void table_getIsSomeColumnsPinned(tbl); void tableModel.tableView.headerGroups.length;
-    const syncScrollEdges = () => {
-      const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
-      scrollStartEdge = container.scrollLeft > 1;
-      scrollEndEdge = maxScroll > 1 && container.scrollLeft < maxScroll - 1;
-    };
-    syncScrollEdges();
-    container.addEventListener('scroll', syncScrollEdges, { passive: true });
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncScrollEdges) : null;
-    observer?.observe(container);
-    return () => { container.removeEventListener('scroll', syncScrollEdges); observer?.disconnect(); };
+    return observeHorizontalScrollEdges(desktopTableEl?.querySelector<HTMLElement>('.svadmin-table-container'), (start, end) => {
+      scrollStartEdge = start; scrollEndEdge = end;
+    });
   });
 
   const totalPages = $derived(canRead && pageRecords.ok && !query.isError ? Math.ceil((query.data?.total ?? 0) / (pagination.pageSize ?? 10)) : 0);
@@ -577,7 +571,7 @@
   }
   function goToPage(page: number) {
     if (!Number.isSafeInteger(page) || page < 1 || page > Math.max(1, totalPages)) return;
-    markSavedViewDirty(); listState.pagination = { ...pagination, current: page };
+    markSavedViewDirty(); dataController.triggerManual(); listState.pagination = { ...pagination, current: page };
   }
   export async function reload(): Promise<void> { dataController.triggerManual(); await refreshList(); }
   export async function reloadAndRest(): Promise<void> {
@@ -585,8 +579,34 @@
   }
   export function reset(): void { clearFilters(); listState.clearSearch(); clearSelection(); }
   export function getSelectedIds(): Array<string | number> { return [...selectedIds]; }
+  function setPageInfo(info: Partial<{ current: number; pageSize: number }>): void {
+    markSavedViewDirty(); dataController.triggerManual(); listState.pagination = { ...pagination, ...info };
+  }
+  const findRowByKey = (key: string | number) => combinedRecordsData.find((r) => String(r[primaryKey] ?? r.id) === String(key)) ?? { [primaryKey]: key, id: key };
   $effect(() => {
-    actionRef?.({ reload, reloadAndRest, reset, clearSelection, getSelectedIds, setColumnPinning: updateColumnPinning, resetColumnSizing });
+    actionRef?.({
+      reload, reloadAndRest, reset, clearSelection, clearSelected: clearSelection, getSelectedIds, setPageInfo,
+      startEditable: (k, rec) => editableCtrl.startEdit(k, rec ?? findRowByKey(k)),
+      cancelEditable: (k) => editableCtrl.cancelRow(k, findRowByKey(k)),
+      saveEditable: async (k) => { await editableCtrl.saveRow(k, findRowByKey(k)); },
+      setColumnPinning: updateColumnPinning, resetColumnSizing,
+    });
+  });
+  $effect(() => {
+    formRef?.({
+      submit: () => { dataController.triggerManual(); listState.commitSearch(); listState.pagination = { ...pagination, current: 1 }; },
+      reset, getFieldsValue: () => ({ ...filterValues }),
+      setFieldsValue: (vals) => { for (const [k, v] of Object.entries(vals)) setFilterValue(k, v); },
+      setFieldValue: (f, v) => setFilterValue(f, v),
+    });
+  });
+  $effect(() => {
+    if (!revalidateOnFocus || typeof window === 'undefined') return;
+    const onFocus = () => { if (canRead && !query.isFetching) void refreshList(); };
+    const onVisibility = () => { if (typeof document !== 'undefined' && !document.hidden) onFocus(); };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => { window.removeEventListener('focus', onFocus); document.removeEventListener('visibilitychange', onVisibility); };
   });
   function changeGridSort(next: readonly Sort[], sortableKeys: ReadonlySet<string>): void {
     if (!canRead || query.isFetching || deleteManyMutation.isPending) return;
@@ -619,12 +639,12 @@
 {/snippet}
 
 <div bind:this={fullscreenRoot} class="space-y-3" data-svadmin-component="AutoTable" data-svadmin-resource={resourceName}
-  data-svadmin-rendering-resource={activeRendering?.resource.name} data-svadmin-rendering-kind={activeRendering ? 'table' : undefined}>
+  data-ghost={ghost ? 'true' : undefined} data-svadmin-rendering-resource={activeRendering?.resource.name} data-svadmin-rendering-kind={activeRendering ? 'table' : undefined}>
   {#if operationError}<p role="alert">{operationError}</p>{/if}
   {#if detailState.invalid}<p role="alert">{i18n.t('common.operationFailed')}</p>{/if}
 
   <AutoTableHeader {showHeader} {title} resourceLabel={resource.label} {resourceName} {primaryKey} {canExport} {canCreate} {acEnabled}
-    {...definedOptions({ exportTaskName, exportTaskProvider, exportTaskIdempotencyKey, exportMaxItemCount, headerActions, tableAlertRender, batchActions, toolbarTabs, resolvedActiveToolbarTab })}
+    {...definedOptions({ exportTaskName, exportTaskProvider, exportTaskIdempotencyKey, exportMaxItemCount, headerActions, tableAlertRender, tableAlertOptionRender, batchActions, toolbarTabs, resolvedActiveToolbarTab })}
     {exportFormat} {activeFilters} {sorters} {selectedCount} {allMatchingSelected}
     deleteBatchPending={deleteManyMutation.isPending} deleteBatchActive={Boolean(deleteRequest?.batch)}
     pageRecordsData={pageRecords.data} {selectedIds} {selectionLabel} {selectionReady} {canSelectAllMatching}
@@ -634,22 +654,28 @@
 
   <AutoTableToolbar {showHeader} {showFilterTags} {showDensitySwitcher} {showRefresh} {showFullscreen} {allowViewSwitch}
     {viewMode} {currentDensity} {filterMode} {resourceName} {canExport} {canCreate} {acEnabled}
-    {...definedOptions({ exportTaskName, exportTaskProvider, exportTaskIdempotencyKey, exportMaxItemCount })}
+    {...definedOptions({ exportTaskName, exportTaskProvider, exportTaskIdempotencyKey, exportMaxItemCount, searchConfig, toolbarConfig })}
+    onReorderColumns={handleReorderColumns} onResetColumns={handleResetColumns}
     {exportFormat} {activeFilters} {sorters} {searchableFields} {filterableFields} {searchText} {appliedSearchText}
     {filterValues} {activeFilterCount} {activeFilterItems} {lightFilterItems} isFetching={query.isFetching}
     dataLeafColumns={table_getAllLeafColumns(tbl).filter((column) => !column.id.startsWith('_'))}
     {visibleFields} columnVisibility={tableColumnVisibility.current} {resizableColumns}
     hasColumnSizing={Object.keys(tableColumnSizing.current).length > 0} savedViews={savedViewModel}
     {preferenceIdentityReady} fullscreenTarget={fullscreenRoot ?? tableRegion}
-    onScheduleSearch={scheduleSearch} onSetFilterFromEvent={setFilterFromEvent} onSetFilterValue={setFilterValue}
-    onApplyFirstPage={() => { listState.pagination = { ...pagination, current: 1 }; }}
+    onScheduleSearch={scheduleSearch} onCommitSearch={(val?: string) => { dataController.triggerManual(); listState.commitSearch(val); }}
+    onSetFilterFromEvent={setFilterFromEvent} onSetFilterValue={setFilterValue}
+    onApplyFirstPage={() => { dataController.triggerManual(); listState.pagination = { ...pagination, current: 1 }; }}
     onClearFilters={clearFilters} onClearSearch={listState.clearSearch} onRemoveActiveFilter={removeActiveFilter}
     onExportCSV={exportCSV} onToggleViewMode={() => { viewMode = viewMode === 'card' ? 'table' : 'card'; }}
-    onSelectDensity={(d: 'compact' | 'default' | 'comfortable') => { densityOverride = d; }} onSetVisibility={setColumnVisibility}
-    onMoveOrder={moveColumnOrder} onTogglePin={togglePinColumn} onResetSizing={resetColumnSizing}
+    onSelectDensity={(d: 'compact' | 'default' | 'comfortable') => { densityOverride = d; }} onSetVisibility={handleSetVisibility}
+    onMoveOrder={moveColumnOrder} onTogglePin={togglePinColumn} onUnpin={handleUnpinColumn} onResetSizing={resetColumnSizing}
     onRefresh={refreshList} onCreate={() => navigation.create(resourceName)} />
 
-  <div bind:this={tableRegion} class="svadmin-auto-table__region overflow-hidden rounded-lg border border-border bg-card shadow-sm"
+  {#if tableExtraRender}
+    <div data-svadmin-table-extra>{@render tableExtraRender({ data: combinedRecordsData.map(copyTableRecord), total: query.data?.total ?? 0, selectedIds: [...selectedIds] })}</div>
+  {/if}
+
+  <div bind:this={tableRegion} class={ghost ? 'svadmin-auto-table__region overflow-hidden bg-transparent' : 'svadmin-auto-table__region overflow-hidden rounded-lg border border-border bg-card shadow-sm'}
     role="region" aria-label="{resource.label} {i18n.t('common.list')}" data-table-density={currentDensity}>
     {#if listPermission.isLoading || (canRead && query.isLoading && !query.isError)}
       <AutoTableLoadingView {currentDensity} headerGroups={tableModel.tableView.headerGroups} {visibleFields}
@@ -686,17 +712,36 @@
         selectRowLabel={(id: string | number) => i18n.t('common.selectRow', { id })}
         {rowIsSelected} {isRowSelectableRecord} {rowDisabledTooltip} {toggleRowSelection} {clonePlainValue} />
     {:else}
+      {@const creatorAlert = editableCtrl.getAlertMessage()}
+      {@const showCreatorBtn = Boolean(editableConfig && editableConfig.recordCreatorProps !== false && editableConfig.recordCreatorProps)}
       <div in:fade={{ duration: 150 }}>
+        {#if creatorAlert}
+          <div role="alert" data-editable-alert class="flex items-center justify-between gap-2 bg-warning/10 text-warning border-b border-warning/30 px-3 py-1.5 text-xs">
+            <span>{creatorAlert}</span>
+            <button type="button" class="hover:opacity-75" aria-label={i18n.t('common.close')} onclick={() => editableCtrl.clearAlertMessage()}>
+              <X class="h-3.5 w-3.5" />
+            </button>
+          </div>
+        {/if}
+        {#if showCreatorBtn && editableConfig?.recordCreatorProps && editableConfig.recordCreatorProps.position === 'top'}
+          <div class="p-2 border-b border-border/40">
+            <Button variant="outline" size="sm" class="w-full border-dashed" data-editable-creator data-creator-position="top" onclick={handleAddCreatorRow}>
+              <Plus class="h-3.5 w-3.5" aria-hidden="true" />
+              {editableConfig.recordCreatorProps.creatorButtonText ?? i18n.t('common.create')}
+            </Button>
+          </div>
+        {/if}
         <AutoTableDesktopView bind:desktopTableEl {tbl} headerGroups={tableModel.tableView.headerGroups} columns={tableModel.columns}
-          {displayTableRows} pageRecordsData={pageRecords.data} total={query.data?.total ?? 0} {visibleFields}
+          {displayTableRows} pageRecordsData={combinedRecordsData} total={query.data?.total ?? 0} {visibleFields}
+          {currentPage} pageSize={pagination.pageSize ?? 10}
           visibleLeafColumnIds={tableModel.visibleLeafColumnIds} firstDataColumnId={tableModel.firstDataColumnId}
-          {writableFields} {stickyHeader} {bordered} {scrollStartEdge} {scrollEndEdge} {virtual} {virtualViewportHeight}
+          {writableFields} {stickyHeader} {bordered} tableSize={tableSizeProp === 'middle' ? 'default' : tableSizeProp} {stripe} {scrollStartEdge} {scrollEndEdge} {virtual} {virtualViewportHeight}
           {virtualWindow} {currentDensity} {resizableColumns} stickyEdgeIds={tableModel.stickyEdgeIds} {selectionMode}
           hasBatchSelectionHandler={Boolean(batchActions || onSelectionChange)} {allMatchingSelected}
           {acEnabled} {canEdit} {canShow} {canDelete}
           deleteResourceLoading={deleteResourcePermission.isLoading} deleteResourceAllowed={deleteResourcePermission.allowed}
           {primaryKey} {resourceName} {multiSort} {headerFilter} tableSorting={tableModel.tableSorting.current}
-          {activeFilters} {draggableRows} {cellSpanMatrix} {treeMetaMap} {expandedTreeKeys}
+          {activeFilters} draggableRows={effectiveDraggableRows} {dragSortKey} {cellSpanMatrix} {treeMetaMap} {expandedTreeKeys}
           {editableConfig} {editableCtrl}
           {...definedOptions({ columnGroups, customColumns, defaultCellRenderer, rowActions, emptyState, expandedRowRender, summary, summaryColumns, rowClassName, onRowClick, onRowDoubleClick })}
           {defaultRowActions} {defaultEmptyState} {isColumnVisible} {rowIsSelected} {rowIsExpanded}
@@ -714,13 +759,21 @@
           {emptyState} {defaultEmptyState} {selectionColumnVisible} {selectionMode}
           hasBatchSelectionHandler={Boolean(batchActions || onSelectionChange)} {resourceName} {clonePlainValue}
           onToggleSelect={(rowKeyId: string) => { const target = tableModel.tableView.rows.find((candidate) => candidate.id === rowKeyId); if (target) toggleRowSelection(target); }} />
+        {#if showCreatorBtn && editableConfig?.recordCreatorProps && editableConfig.recordCreatorProps.position !== 'top'}
+          <div class="p-2 border-t border-border/40">
+            <Button variant="outline" size="sm" class="w-full border-dashed" data-editable-creator data-creator-position="bottom" onclick={handleAddCreatorRow}>
+              <Plus class="h-3.5 w-3.5" aria-hidden="true" />
+              {editableConfig.recordCreatorProps.creatorButtonText ?? i18n.t('common.create')}
+            </Button>
+          </div>
+        {/if}
       </div>
     {/if}
   </div>
 
   <AutoTablePagination total={query.data?.total ?? 0} pageSize={pagination.pageSize ?? 10}
     {currentPage} {totalPages} {pages}
-    onPageSizeChange={(size: number) => { markSavedViewDirty(); listState.pagination = { ...pagination, pageSize: size, current: 1 }; }}
+    onPageSizeChange={(size: number) => { markSavedViewDirty(); dataController.triggerManual(); listState.pagination = { ...pagination, pageSize: size, current: 1 }; }}
     onGoToPage={goToPage} />
 </div>
 

@@ -11,6 +11,15 @@ import {
   assertStringRecord,
   type ScaffoldManifest,
 } from './project-manifest';
+import {
+  checkCssEntryConfiguration,
+  doctorProjectEnvironment,
+  validateSchemaJsonFile,
+  type DoctorDiagnosticCategory,
+  type EnvironmentDoctorIssue,
+} from './doctor-diagnostics';
+
+export type { DoctorDiagnosticCategory, EnvironmentDoctorIssue };
 
 export type DependencySection = 'dependencies' | 'devDependencies';
 export type DoctorIssueKind = 'missing' | 'drift' | 'incompatible' | 'section';
@@ -317,16 +326,42 @@ export function doctorProjectFiles(projectDir: string): string[] {
   if (!hasConfig) {
     warnings.push('Missing svadmin.config.ts or src/svadmin.config.ts.');
   }
+  if (existsSyncOrNull(projectDir, 'svelte.config.js')) {
+    if (!existsSyncOrNull(projectDir, 'src/routes/+layout.svelte')) {
+      warnings.push('SvelteKit project is missing src/routes/+layout.svelte.');
+    }
+    if (!existsSyncOrNull(projectDir, 'src/routes/+page.svelte')) {
+      warnings.push('SvelteKit project is missing src/routes/+page.svelte.');
+    }
+  } else if (existsSyncOrNull(projectDir, 'vite.config.ts') && !existsSyncOrNull(projectDir, 'index.html')) {
+    warnings.push('Vite SPA project is missing index.html.');
+  }
+  for (const issue of validateSchemaJsonFile(projectDir)) {
+    warnings.push(issue.message);
+  }
+  for (const issue of checkCssEntryConfiguration(projectDir)) {
+    warnings.push(issue.message);
+  }
   return warnings;
 }
 
-function existsSyncOrNull(dir: string, rel: string): boolean {
+export function runDoctorDiagnostics(
+  projectDir: string,
+  project: MaintainedPackageJson,
+): EnvironmentDoctorIssue[] {
+  return doctorProjectEnvironment(projectDir, project, rangesClearlyIncompatible);
+}
+
+function readTextOrNull(dir: string, rel: string): string | null {
   try {
-    readFileSync(`${dir}/${rel}`, 'utf8');
-    return true;
+    return readFileSync(`${dir}/${rel}`, 'utf8');
   } catch {
-    return false;
+    return null;
   }
+}
+
+function existsSyncOrNull(dir: string, rel: string): boolean {
+  return readTextOrNull(dir, rel) !== null;
 }
 
 export function doctorProjectPackageJson(

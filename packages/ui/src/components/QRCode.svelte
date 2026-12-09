@@ -15,6 +15,8 @@
   interface Props {
     /** Content to encode. Empty content renders a neutral placeholder. */
     value: string;
+    /** Rendered type: svg or canvas */
+    type?: 'svg' | 'canvas';
     /** Rendered size in pixels. */
     size?: number;
     /** Whether to show border and background. */
@@ -49,6 +51,7 @@
 
   let {
     value,
+    type = 'svg',
     size = 160,
     bordered = true,
     icon,
@@ -91,6 +94,7 @@
   const centerIcon = $derived(image ?? icon);
   const effectiveIconSize = $derived(iconSize ?? Math.round(size / 4.5));
 
+    let canvasEl = $state<HTMLCanvasElement | null>(null);
     const effectiveStatus = $derived(status === 'active' ? 'normal' : status);
     const resolvedErrorLevel = $derived(errorLevel ?? errorCorrectionLevel);
     const matrix = $derived.by(() => {
@@ -106,9 +110,66 @@
           if (data[y * moduleCount + x]) path += `M${x + margin} ${y + margin}h1v1h-1z`;
         }
       }
-      return { total, path };
+      return { total, path, moduleCount, data };
     } catch {
       return null;
+    }
+  });
+
+  $effect(() => {
+    if (type !== 'canvas' || !canvasEl || !matrix || typeof window === 'undefined') return;
+    const canvas = canvasEl;
+    let ctx: CanvasRenderingContext2D | null;
+    try {
+      ctx = canvas.getContext('2d');
+    } catch {
+      ctx = null;
+    }
+    if (!ctx) return;
+
+    // 应用 devicePixelRatio 高清缩放，同时保持逻辑 CSS 尺寸不变
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    const scaledSize = Math.round(size * dpr);
+    if (canvas.width !== scaledSize) canvas.width = scaledSize;
+    if (canvas.height !== scaledSize) canvas.height = scaledSize;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const cell = size / matrix.total;
+    const resolvedBg = background.startsWith('var(')
+      ? getComputedStyle(canvas).getPropertyValue('--background').trim() || 'rgb(255, 255, 255)'
+      : background;
+    const resolvedFg = color.startsWith('var(')
+      ? getComputedStyle(canvas).getPropertyValue('--foreground').trim() || 'rgb(0, 0, 0)'
+      : color;
+    ctx.fillStyle = resolvedBg;
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = resolvedFg;
+    for (let y = 0; y < matrix.moduleCount; y += 1) {
+      for (let x = 0; x < matrix.moduleCount; x += 1) {
+        if (matrix.data[y * matrix.moduleCount + x]) {
+          ctx.fillRect((x + margin) * cell, (y + margin) * cell, Math.ceil(cell), Math.ceil(cell));
+        }
+      }
+    }
+
+    if (centerIcon && effectiveStatus === 'normal') {
+      let cancelled = false;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        if (cancelled || !ctx) return;
+        const pad = 4;
+        const boxSize = effectiveIconSize + pad * 2;
+        const boxPos = (size - boxSize) / 2;
+        const iconPos = (size - effectiveIconSize) / 2;
+        ctx.fillStyle = resolvedBg;
+        ctx.fillRect(boxPos, boxPos, boxSize, boxSize);
+        ctx.drawImage(img, iconPos, iconPos, effectiveIconSize, effectiveIconSize);
+      };
+      img.src = centerIcon;
+      return () => {
+        cancelled = true;
+      };
     }
   });
 </script>
@@ -116,24 +177,36 @@
 <figure
   class={cn('svadmin-qr-code relative', !bordered && 'border-0 p-0 bg-transparent', className)}
   data-slot="qr-code"
+  data-render-type={type}
   data-status={effectiveStatus}
   data-bordered={bordered}
 >
   {#if matrix}
     <div class="relative inline-flex items-center justify-center">
-      <svg
-        class="svadmin-qr-code__svg"
-        width={size}
-        height={size}
-        viewBox={`0 0 ${matrix.total} ${matrix.total}`}
-        role="img"
-        aria-label={ariaLabel}
-        shape-rendering="crispEdges"
-      >
-        <rect width={matrix.total} height={matrix.total} fill={background} />
-        <path d={matrix.path} fill={color} />
-      </svg>
-      {#if centerIcon && effectiveStatus === 'normal'}
+      {#if type === 'canvas'}
+        <canvas
+          bind:this={canvasEl}
+          class="svadmin-qr-code__canvas svadmin-qr-code__svg"
+          width={size}
+          height={size}
+          style={`width: ${size}px; height: ${size}px;`}
+          aria-label={ariaLabel}
+        ></canvas>
+      {:else}
+        <svg
+          class="svadmin-qr-code__svg"
+          width={size}
+          height={size}
+          viewBox={`0 0 ${matrix.total} ${matrix.total}`}
+          role="img"
+          aria-label={ariaLabel}
+          shape-rendering="crispEdges"
+        >
+          <rect width={matrix.total} height={matrix.total} fill={background} />
+          <path d={matrix.path} fill={color} />
+        </svg>
+      {/if}
+      {#if centerIcon && effectiveStatus === 'normal' && type !== 'canvas'}
         <img
           src={centerIcon}
           alt=""

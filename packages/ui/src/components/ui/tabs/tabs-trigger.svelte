@@ -27,6 +27,8 @@
 	const tabs = getTabsContext();
 	const isActive = $derived(active ?? tabs.value === value);
 	const size = $derived(sizeProp ?? tabs.size ?? "default");
+	const resolvedId = $derived(typeof restProps.id === "string" && restProps.id ? restProps.id : tabs.triggerId(value));
+	const controlsId = $derived(tabs.contentId(value));
 	type ButtonMouseEvent = MouseEvent & { currentTarget: EventTarget & HTMLButtonElement };
 	type ButtonKeyboardEvent = KeyboardEvent & { currentTarget: EventTarget & HTMLButtonElement };
 
@@ -70,6 +72,8 @@
 	bind:this={ref}
 	type="button"
 	role="tab"
+	id={resolvedId}
+	aria-controls={controlsId}
 	data-slot="tabs-trigger"
 	data-state={isActive ? "active" : "inactive"}
 	data-size={size}

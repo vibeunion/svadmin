@@ -451,7 +451,7 @@
 
       <!-- 行内纠错可编辑表格 -->
       <div class="max-h-96 overflow-auto rounded-lg border border-border/80 bg-background">
-        <table class="w-full text-left text-xs">
+        <table class="w-full text-start text-xs">
           <thead class="sticky top-0 z-10 border-b border-border/60 bg-muted/80 font-medium text-muted-foreground backdrop-blur">
             <tr>
               <th class="px-3 py-2 text-center w-12">#</th>

@@ -40,6 +40,16 @@
       "svelte": "./dist/rendering/index.js",
       "default": "./dist/rendering/index.js"
     },
+    "./media": {
+      "types": "./dist/media/index.d.ts",
+      "svelte": "./dist/media/index.js",
+      "default": "./dist/media/index.js"
+    },
+    "./rich-content": {
+      "types": "./dist/rich-content/index.d.ts",
+      "svelte": "./dist/rich-content/index.js",
+      "default": "./dist/rich-content/index.js"
+    },
     "./app.css": {
       "svelte": "./dist/app.css",
       "import": "./dist/app.css",
@@ -51,6 +61,54 @@
       "import": "./dist/app.theme.css",
       "style": "./dist/app.theme.css",
       "default": "./dist/app.theme.css"
+    },
+    "./app-shell.css": {
+      "svelte": "./dist/app-shell.css",
+      "import": "./dist/app-shell.css",
+      "style": "./dist/app-shell.css",
+      "default": "./dist/app-shell.css"
+    },
+    "./page-chrome.css": {
+      "svelte": "./dist/page-chrome.css",
+      "import": "./dist/page-chrome.css",
+      "style": "./dist/page-chrome.css",
+      "default": "./dist/page-chrome.css"
+    },
+    "./data-panel.css": {
+      "svelte": "./dist/data-panel.css",
+      "import": "./dist/data-panel.css",
+      "style": "./dist/data-panel.css",
+      "default": "./dist/data-panel.css"
+    },
+    "./styles/tokens.css": {
+      "svelte": "./dist/styles/tokens.css",
+      "import": "./dist/styles/tokens.css",
+      "style": "./dist/styles/tokens.css",
+      "default": "./dist/styles/tokens.css"
+    },
+    "./styles/aliases.css": {
+      "svelte": "./dist/styles/aliases.css",
+      "import": "./dist/styles/aliases.css",
+      "style": "./dist/styles/aliases.css",
+      "default": "./dist/styles/aliases.css"
+    },
+    "./styles/base.css": {
+      "svelte": "./dist/styles/base.css",
+      "import": "./dist/styles/base.css",
+      "style": "./dist/styles/base.css",
+      "default": "./dist/styles/base.css"
+    },
+    "./styles/primitives.css": {
+      "svelte": "./dist/styles/primitives.css",
+      "import": "./dist/styles/primitives.css",
+      "style": "./dist/styles/primitives.css",
+      "default": "./dist/styles/primitives.css"
+    },
+    "./styles/legacy-components.css": {
+      "svelte": "./dist/styles/legacy-components.css",
+      "import": "./dist/styles/legacy-components.css",
+      "style": "./dist/styles/legacy-components.css",
+      "default": "./dist/styles/legacy-components.css"
     },
     "./editor-config": {
       "types": "./dist/editor-config.svelte.d.ts",

@@ -110,7 +110,7 @@ import DataState from './content/DataState.svelte';
         {#each showFields.slice(0, 6) as _, i (i)}
           <div class="flex flex-col sm:flex-row px-4 sm:px-6 py-3 sm:py-4 {i % 2 === 1 ? 'bg-muted/20' : ''}">
             <Skeleton class="h-4 w-1/2 sm:w-1/4" />
-            <Skeleton class="h-4 w-3/4 sm:w-2/5 mt-1 sm:mt-0 sm:ml-auto" />
+            <Skeleton class="h-4 w-3/4 sm:w-2/5 mt-1 sm:mt-0 sm:ms-auto" />
           </div>
         {/each}
       </Card.Content>
@@ -129,7 +129,7 @@ import DataState from './content/DataState.svelte';
           <dl class="grid divide-y divide-border/20 sm:divide-y-0 {gridColumnClass}">
             {#each showFields as field, i (i)}
               {@const value = record[field.key]}
-              <div class="flex flex-col {bordered ? 'border-b border-r border-border/30 last:border-b-0 p-3 sm:p-4' : 'p-3 sm:p-4 border-b border-border/10'}">
+              <div class="flex flex-col {bordered ? 'border-b border-e border-border/30 last:border-b-0 p-3 sm:p-4' : 'p-3 sm:p-4 border-b border-border/10'}">
                 <dt class="text-xs font-medium text-muted-foreground mb-1">{field.label}</dt>
                 <dd class="text-xs sm:text-sm text-foreground font-medium break-words">
                   <FieldDisplay

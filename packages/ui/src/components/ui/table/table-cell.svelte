@@ -23,7 +23,7 @@
 	bind:this={ref}
 	data-slot="table-cell"
 	data-sticky={sticky ? (typeof sticky === "string" ? sticky : "right") : undefined}
-	data-density={getDensity?.() === "compact" ? "compact" : "default"}
+	data-density={getDensity?.() === "compact" ? "compact" : getDensity?.() === "comfortable" ? "comfortable" : "default"}
 	class={cn("svadmin-table-cell", className)}
 	{...restProps}
 >

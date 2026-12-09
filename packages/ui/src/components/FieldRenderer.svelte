@@ -6,7 +6,8 @@
 <script lang="ts">
   import { definedOptions } from '@svadmin/core/options';
 
-  import { valueEnumToOptions, type FieldDefinition } from '@svadmin/core';
+  import { useDict, valueEnumToOptions, type FieldDefinition } from '@svadmin/core';
+  import { untrack, type Snippet } from 'svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import { Input } from './ui/input/index.js';
   import { Textarea } from './ui/textarea/index.js';
@@ -16,12 +17,16 @@
   import { Select } from './ui/select/index.js';
   import { Checkbox } from './ui/checkbox/index.js';
   import CheckboxGroup, { type CheckboxGroupOption } from './CheckboxGroup.svelte';
+  import RadioGroup from './RadioGroup.svelte';
   import ComboboxField from './ComboboxField.svelte';
   import NumberInput from './NumberInput.svelte';
   import MoneyInput from './MoneyInput.svelte';
   import PercentInput from './PercentInput.svelte';
   import DateTimeInput from './DateTimeInput.svelte';
+  import DatePicker from './DatePicker.svelte';
   import DateRangeInput, { type DateRangeInputValue } from './DateRangeInput.svelte';
+  import DateTimeRangePicker from './DateTimeRangePicker.svelte';
+  import TimeRangePicker, { type TimeRangeValue } from './TimeRangePicker.svelte';
   import FileUpload from './FileUpload.svelte';
   import type { UploadCancelHandler, UploadHandler } from './file-upload-types.js';
   import FileUploadField from './FileUploadField.svelte';
@@ -33,37 +38,56 @@
   import Transfer, { type TransferItem } from './Transfer.svelte';
   import ArrayField from './fields/ArrayField.svelte';
   import FieldRendererExtraEditors from './FieldRendererExtraEditors.svelte';
-  import type { Snippet } from 'svelte';
+  import FieldDisplay from './FieldDisplay.svelte';
+  import { normalizeValueType, scheduleRemoteOptionsLoad, type RemoteOptionsRequest } from './fieldComponentMap.js';
+  import { useOptionalProFormContext } from './pro-form/pro-form-context.svelte.js';
+  import { useComponentConfig, type CustomValueTypeRenderContext } from './component-config.js';
   import { getRichTextEditor } from '../editor-config.svelte.js';
   import { numericInputValue } from '../numeric-input.js';
   import type { NumericInputLocale } from './numeric-format.js';
 
   type FieldOption = NonNullable<FieldDefinition['options']>[number];
   const i18n = useTranslation();
+  const componentConfig = useComponentConfig();
 
   let {
-    field, value, onchange, disabled = false, invalid = false, errorId, id, children, nativeSubmit = true,
+    field, value, onchange, disabled = false, readonly = false, invalid = false, errorId, id, children, nativeSubmit = true,
     upload, cancelUpload, onUploadStateChange, fileReferenceMode = false, fileScopeKey,
+    fieldProps, request, params, dependencies, debounceTime = 0,
   }: {
     field: FieldDefinition;
     value: unknown;
     onchange: (val: unknown) => void;
-    disabled?: boolean;
-    invalid?: boolean;
-    errorId?: string | undefined;
-    id?: string;
-    children?: Snippet;
-    /** 嵌套数组的可序列化值由外层 JSON 提交；原始文件保留原生通道。 */
-    nativeSubmit?: boolean;
-    /** 开启异步上传后，字段值只保存可序列化引用，不再接收 File。 */
-    upload?: UploadHandler;
-    cancelUpload?: UploadCancelHandler;
+    disabled?: boolean; readonly?: boolean; invalid?: boolean; errorId?: string | undefined; id?: string;
+    children?: Snippet; nativeSubmit?: boolean;
+    upload?: UploadHandler; cancelUpload?: UploadCancelHandler;
     onUploadStateChange?: (state: { busy: boolean; unresolved: boolean }) => void;
-    /** AutoForm 的 JSON 文件模式；独立 FieldRenderer 默认保留原生 multipart。 */
-    fileReferenceMode?: boolean;
-    /** 记录/上传作用域或 reset 变化时只重挂载文件字段。 */
-    fileScopeKey?: string | number | object;
+    fileReferenceMode?: boolean; fileScopeKey?: string | number | object;
+    fieldProps?: Record<string, unknown> | undefined;
+    request?: RemoteOptionsRequest | undefined;
+    params?: Record<string, unknown> | undefined;
+    dependencies?: readonly string[] | undefined;
+    debounceTime?: number | undefined;
   } = $props();
+
+  const proFormCtx = useOptionalProFormContext();
+  const normalizedType = $derived(normalizeValueType(field.type));
+  const effectiveDisabled = $derived(disabled || Boolean(fieldProps?.['disabled']));
+  const customPlaceholder = $derived(typeof fieldProps?.['placeholder'] === 'string' ? fieldProps['placeholder'] : (field as { placeholder?: string }).placeholder);
+
+  let requestOptions = $state<FieldOption[]>([]);
+  const depValuesSig = $derived(JSON.stringify({
+    params: params ?? null,
+    deps: dependencies?.map((d) => [d, proFormCtx?.getValue(d)]) ?? [],
+  }));
+  $effect(() => {
+    void depValuesSig;
+    return scheduleRemoteOptionsLoad(
+      request, params, dependencies, (d) => proFormCtx?.getValue(d), debounceTime,
+      (res) => { requestOptions = [...res] as FieldOption[]; },
+      () => { requestOptions = []; },
+    );
+  });
 
   const instanceId = $props.id();
   const controlId = $derived(id ?? (children ? field.key : `${instanceId}-control`));
@@ -84,12 +108,26 @@
   const boolVal = $derived((value as boolean) ?? false);
   const tagsVal = $derived((value as string[]) ?? []);
   const multiVal = $derived((value as (string | number)[]) ?? []);
+  const dictHandle = untrack(() => field.dict) ? useDict(untrack(() => field.dict as string)) : undefined;
+  const effectiveValueEnum = $derived(field.valueEnum ?? dictHandle?.valueEnum);
   const selectOptions = $derived(
-    field.options ?? (field.valueEnum ? valueEnumToOptions(field.valueEnum) : undefined),
+    (Array.isArray(fieldProps?.['options']) ? (fieldProps['options'] as FieldOption[]) : undefined)
+    ?? field.options
+    ?? (effectiveValueEnum ? valueEnumToOptions(effectiveValueEnum) : requestOptions.length > 0 ? requestOptions : undefined),
   );
   const selectToken = $derived.by(() => {
     const index = selectOptions?.findIndex((option: FieldOption) => option.value === value) ?? -1;
     return index < 0 ? '' : `option:${index}`;
+  });
+  const customValueType = $derived(componentConfig.valueTypeMap?.[field.type]);
+  const customValueContext = $derived<CustomValueTypeRenderContext>({
+    value,
+    mode: readonly ? 'read' : 'edit',
+    field,
+    onchange,
+    disabled,
+    invalid,
+    id: controlId,
   });
   const EXTRA_EDITOR_TYPES = new Set([
     'password', 'image', 'images', 'code', 'jsonCode', 'markdown', 'avatar', 'copy',
@@ -140,7 +178,38 @@
   {#if children}
     {@render children()}
 
-  {:else if field.type === 'array'}
+  {:else if customValueType}
+    {#if typeof customValueType === 'function'}
+      {@render customValueType(customValueContext)}
+    {:else if readonly}
+      {#if customValueType.format}
+        <div data-svadmin-field-readonly class="min-h-8 flex items-center text-sm text-foreground">
+          {customValueType.format(value, customValueContext)}
+        </div>
+      {:else if typeof customValueType.render === 'function'}
+        {@const renderFn = customValueType.render}
+        <div data-svadmin-field-readonly class="min-h-8 flex items-center text-sm text-foreground">
+          {@render (renderFn as Snippet<[CustomValueTypeRenderContext]>)(customValueContext)}
+        </div>
+      {:else}
+        <div data-svadmin-field-readonly class="min-h-8 flex items-center text-sm text-foreground">
+          <FieldDisplay type={field.type} {value} options={selectOptions} resourceName={field.resource} />
+        </div>
+      {/if}
+    {:else if typeof customValueType.renderFormItem === 'function'}
+      {@const editorFn = customValueType.renderFormItem}
+      {@render (editorFn as Snippet<[CustomValueTypeRenderContext]>)(customValueContext)}
+    {:else if typeof customValueType.render === 'function'}
+      {@const renderFn = customValueType.render}
+      {@render (renderFn as Snippet<[CustomValueTypeRenderContext]>)(customValueContext)}
+    {/if}
+
+  {:else if readonly}
+    <div data-svadmin-field-readonly class="min-h-8 flex items-center text-sm text-foreground">
+      <FieldDisplay type={field.type} {value} options={selectOptions} resourceName={field.resource} />
+    </div>
+
+  {:else if normalizedType === 'array'}
     {#if nativeSubmit}
       <input type="hidden" name={field.key} value={JSON.stringify(Array.isArray(value) ? value : [])} {disabled} />
     {/if}
@@ -157,7 +226,7 @@
       {...definedOptions({ upload, cancelUpload, onUploadStateChange, fileScopeKey })}
     />
 
-  {:else if field.type === 'text' || String(field.type) === 'string'}
+  {:else if normalizedType === 'text' || String(normalizedType) === 'string'}
     <Input
       id={controlId}
       name={nativeFieldName}
@@ -167,8 +236,8 @@
       required={field.required}
       aria-invalid={invalid || undefined}
       aria-describedby={describedBy}
-      {disabled}
-      placeholder={i18n.t('field.enterValue', { label: field.label })}
+      disabled={effectiveDisabled}
+      placeholder={customPlaceholder ?? i18n.t('field.enterValue', { label: field.label })}
     />
 
   {:else if field.type === 'email'}
@@ -225,7 +294,7 @@
       {...definedOptions({ name: nativeFieldName, describedby: describedBy })}
     />
 
-  {:else if field.type === 'number'}
+  {:else if normalizedType === 'number'}
     <NumberInput
       id={controlId}
       name={nativeFieldName}
@@ -242,7 +311,7 @@
       {disabled}
     />
 
-  {:else if field.type === 'currency'}
+  {:else if field.type === 'currency' || field.type === 'money'}
     <MoneyInput
       id={controlId}
       name={nativeFieldName}
@@ -321,11 +390,11 @@
       aria-describedby={describedBy}
       {disabled}
       rows={4}
-      placeholder={i18n.t('field.enterValue', { label: field.label })}
+      placeholder={(field as { placeholder?: string }).placeholder ?? i18n.t('field.enterValue', { label: field.label })}
       class="resize-y"
     />
 
-  {:else if field.type === 'tree-select' || field.type === 'treeselect'}
+  {:else if normalizedType === 'tree-select' || normalizedType === 'treeselect'}
     {#if field.multiple}
       {#each multiVal as selectedValue, _i (selectedValue)}
         <input type="hidden" name={nativeArrayName} value={String(selectedValue)} {disabled} />
@@ -399,6 +468,23 @@
       {disabled}
     />
 
+  {:else if field.type === 'radio' || field.type === 'radioButton'}
+    <input type="hidden" name={nativeFieldName} value={value == null ? '' : String(value)} {disabled} />
+    <RadioGroup
+      ariaLabel={field.label}
+      options={(selectOptions ?? []).map((opt) => ({
+        label: opt.label,
+        value: String(opt.value),
+        ...(opt.disabled !== undefined ? { disabled: opt.disabled } : {}),
+      }))}
+      optionType={field.type === 'radioButton' ? 'button' : 'default'}
+      value={value == null ? null : String(value)}
+      disabled={disabled}
+      invalid={invalid}
+      {...definedOptions({ describedby: describedBy })}
+      onchange={(v) => onchange(v)}
+    />
+
   {:else if field.type === 'select'}
     <input type="hidden" name={nativeFieldName} value={value == null ? '' : String(value)} {disabled} />
     {#if (selectOptions?.length ?? 0) > 8}
@@ -469,13 +555,13 @@
           {@const label = field.options?.find((o: { label: string; value: string | number }) => o.value === v)?.label ?? String(v)}
           <Badge variant="secondary" class="gap-1">
             {label}
-            <button type="button" disabled={disabled || field.options?.find((option: FieldOption) => option.value === v)?.disabled} onclick={() => toggleMulti(v)} class="ml-0.5 rounded-sm hover:text-destructive hover:bg-destructive/10 transition-colors" aria-label={i18n.t('common.clear')}>×</button>
+            <button type="button" disabled={disabled || field.options?.find((option: FieldOption) => option.value === v)?.disabled} onclick={() => toggleMulti(v)} class="ms-0.5 rounded-sm hover:text-destructive hover:bg-destructive/10 transition-colors" aria-label={i18n.t('common.clear')}>×</button>
           </Badge>
         {/each}
       </div>
     {/if}
 
-  {:else if field.type === 'boolean'}
+  {:else if normalizedType === 'boolean'}
     <input type="hidden" name={nativeFieldName} value={String(boolVal)} {disabled} />
     <div class="flex items-center gap-2 pt-1">
       <Switch
@@ -501,11 +587,11 @@
       {...definedOptions({ name: nativeArrayName, describedby: describedBy })}
     />
 
-  {:else if field.type === 'date' || field.type === 'time' || field.type === 'datetime'}
+  {:else if normalizedType === 'date' || normalizedType === 'time' || normalizedType === 'datetime'}
     <DateTimeInput
       id={controlId}
       name={nativeFieldName}
-      mode={field.type}
+      mode={normalizedType}
       min={field.dateInput?.min}
       max={field.dateInput?.max}
       step={field.dateInput?.step}
@@ -521,8 +607,40 @@
       {disabled}
     />
 
-  {:else if field.type === 'daterange'}
+  {:else if field.type === 'dateWeek' || field.type === 'dateMonth' || field.type === 'dateQuarter' || field.type === 'dateYear'}
+    <DatePicker
+      id={controlId}
+      name={nativeFieldName}
+      picker={field.type === 'dateWeek' ? 'week' : field.type === 'dateMonth' ? 'month' : field.type === 'dateQuarter' ? 'quarter' : 'year'}
+      value={strVal || null}
+      onchange={(next) => onchange(next)}
+      required={field.required}
+      invalid={invalid}
+      describedby={describedBy}
+      {disabled}
+    />
+
+  {:else if field.type === 'dateTimeRange'}
+    <DateTimeRangePicker
+      startId={`${controlId}-start`}
+      endId={`${controlId}-end`}
+      value={(value as DateRangeInputValue | null) ?? { start: null, end: null }}
+      onchange={(next) => onchange(next)}
+      required={field.required}
+      invalid={invalid}
+      {disabled}
+    />
+
+  {:else if field.type === 'timeRange'}
+    <TimeRangePicker
+      value={(value as TimeRangeValue | null) ?? { start: null, end: null }}
+      onchange={(next) => onchange(next)}
+      disabled={disabled}
+    />
+
+  {:else if normalizedType === 'daterange'}
     <DateRangeInput
+      panel={false}
       startId={`${controlId}-start`}
       mode={field.dateInput?.rangeMode ?? 'date'}
       valueMode={field.dateInput?.valueMode}
@@ -632,33 +750,26 @@
       class="resize-y font-mono text-xs"
     />
 
-  {:else if field.type === 'checkbox-group'}
+  {:else if normalizedType === 'checkbox-group' || (normalizedType === 'checkbox' && (selectOptions?.length ?? 0) > 0)}
     <CheckboxGroup
-      options={(field.options ?? []).map((opt): CheckboxGroupOption<string | number> => ({
-        value: opt.value,
-        label: opt.label,
-        ...(opt.disabled === undefined ? {} : { disabled: opt.disabled }),
+      options={(selectOptions ?? []).map((opt): CheckboxGroupOption<string | number> => ({
+        value: opt.value, label: opt.label, ...(opt.disabled === undefined ? {} : { disabled: opt.disabled }),
       }))}
-      value={multiVal}
-      ariaLabel={field.label}
-      {...definedOptions({ name: nativeArrayName, describedby: describedBy })}
-      {disabled}
-      required={Boolean(field.required)}
-      {invalid}
-      onchange={(next: Array<string | number>) => onchange(next)}
+      value={multiVal} ariaLabel={field.label} {...definedOptions({ name: nativeArrayName, describedby: describedBy })}
+      disabled={effectiveDisabled} required={Boolean(field.required)} {invalid} onchange={(next: Array<string | number>) => onchange(next)}
     />
-
+  {:else if normalizedType === 'checkbox'}
+    <div class="flex items-center gap-2 pt-1">
+      <Checkbox id={controlId} checked={boolVal} onCheckedChange={(v) => onchange(Boolean(v))}
+        aria-invalid={invalid || undefined} aria-describedby={describedBy} disabled={effectiveDisabled} />
+      <span class="text-sm text-muted-foreground">{boolVal ? i18n.t('common.yes') : i18n.t('common.no')}</span>
+    </div>
+  {:else if normalizedType === 'option'}
+    <div data-svadmin-field-option={field.key} class="flex items-center gap-2"></div>
   {:else}
-    <Input
-      id={controlId}
-      name={nativeFieldName}
-      type="text"
-      value={strVal}
+    <Input id={controlId} name={nativeFieldName} type="text" value={strVal}
       oninput={(e) => onchange((e.target as HTMLInputElement).value)}
-      aria-invalid={invalid || undefined}
-      aria-describedby={describedBy}
-      {disabled}
-    />
+      aria-invalid={invalid || undefined} aria-describedby={describedBy} disabled={effectiveDisabled} placeholder={customPlaceholder} />
   {/if}
   {#if field.description}
     <p id={descriptionId} data-svadmin-field-description class="svadmin-field-help text-xs text-muted-foreground">{field.description}</p>

@@ -121,7 +121,7 @@
   <!-- Formatted Display Input -->
   <div class="relative flex items-center">
     {#if prefix}
-      <span class="absolute left-2.5 font-mono text-muted-foreground select-none">
+      <span class="absolute start-2.5 font-mono text-muted-foreground select-none">
         {prefix}
       </span>
     {/if}
@@ -135,13 +135,13 @@
       class={cn(
         'h-8.5 w-full rounded-md border font-mono text-xs shadow-2xs transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
         isManualMode ? 'bg-background border-warning text-foreground' : 'bg-muted/40 border-input text-foreground font-semibold cursor-default',
-        prefix ? 'pl-7' : 'pl-3',
-        suffix ? 'pr-7' : 'pr-3',
+        prefix ? 'ps-7' : 'ps-3',
+        suffix ? 'pe-7' : 'pe-3',
       )}
     />
 
     {#if suffix}
-      <span class="absolute right-2.5 font-mono text-muted-foreground select-none">
+      <span class="absolute end-2.5 font-mono text-muted-foreground select-none">
         {suffix}
       </span>
     {/if}

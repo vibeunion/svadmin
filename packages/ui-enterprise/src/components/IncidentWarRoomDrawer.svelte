@@ -162,9 +162,9 @@
         <span>{chinese ? '应急响应处置时间轴' : 'Incident Response Timeline'}</span>
       </div>
 
-      <div class="space-y-2 pl-3 border-l-2 border-primary/30 ml-2">
+      <div class="space-y-2 ps-3 border-s-2 border-primary/30 ms-2">
         {#each timeline as item (item.id)}
-          <div class="relative pl-3 space-y-1 bg-card border border-border/70 p-2.5 rounded-lg shadow-2xs">
+          <div class="relative ps-3 space-y-1 bg-card border border-border/70 p-2.5 rounded-lg shadow-2xs">
             <div class="flex items-center justify-between text-[11px]">
               <span class="font-bold text-foreground">{item.author}</span>
               <span class="font-mono text-muted-foreground">{item.timestamp}</span>

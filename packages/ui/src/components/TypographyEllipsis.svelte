@@ -73,13 +73,16 @@
   data-overflowing={overflowing}
   style:--svadmin-ellipsis-rows={rows}
 >
-  <div
-    bind:this={contentEl}
-    class="svadmin-typography-ellipsis__content"
-    class:is-clamped={!expanded}
-    title={tooltip}
-  >
-    {@render children()}{#if suffix && !expanded}<span class="svadmin-typography-ellipsis__suffix text-muted-foreground">{suffix}</span>{/if}
+  <div class="svadmin-typography-ellipsis__row">
+    <div
+      bind:this={contentEl}
+      class="svadmin-typography-ellipsis__content"
+      class:is-clamped={!expanded}
+      title={tooltip}
+    >
+      {@render children()}
+    </div>
+    {#if suffix && !expanded}<span class="svadmin-typography-ellipsis__suffix text-muted-foreground">{suffix}</span>{/if}
   </div>
   {#if expandable && (overflowing || expanded)}
     <button
@@ -98,7 +101,9 @@
 
 <style>
   .svadmin-typography-ellipsis { color: var(--foreground); font-size: var(--svadmin-text-body); line-height: 1.5715; }
-  .svadmin-typography-ellipsis__content { overflow-wrap: anywhere; }
+  .svadmin-typography-ellipsis__row { display: flex; align-items: baseline; gap: var(--svadmin-space-1); min-width: 0; }
+  .svadmin-typography-ellipsis__content { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .svadmin-typography-ellipsis__suffix { flex: 0 0 auto; white-space: nowrap; }
   .svadmin-typography-ellipsis__content.is-clamped {
     display: -webkit-box;
     -webkit-box-orient: vertical;

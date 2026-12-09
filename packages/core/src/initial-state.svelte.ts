@@ -10,6 +10,14 @@ export interface InitialStateController<T = Record<string, unknown>> {
 
 const INITIAL_STATE_KEY = Symbol('svadmin-initial-state');
 
+function isPromiseLike<T>(val: Promise<T> | T): val is Promise<T> {
+  return (
+    val !== null
+    && (typeof val === 'object' || typeof val === 'function')
+    && typeof (val as PromiseLike<T>).then === 'function'
+  );
+}
+
 /**
  * 在应用根组件初始化并注入全局 initialState（对齐 getInitialState + useModel('@@initialState') 能力）。
  */
@@ -24,15 +32,24 @@ export function provideInitialState<T = Record<string, unknown>>(
 
   async function refresh(): Promise<T | undefined> {
     const epoch = ++requestEpoch;
-    loading = true;
     error = null;
     try {
-      const resolved = await fetcher();
+      const maybePromise = fetcher();
+      if (isPromiseLike(maybePromise)) {
+        loading = true;
+        const resolved = await maybePromise;
+        if (epoch === requestEpoch) {
+          state = resolved;
+          loading = false;
+        }
+        return resolved;
+      }
+
       if (epoch === requestEpoch) {
-        state = resolved;
+        state = maybePromise;
         loading = false;
       }
-      return resolved;
+      return maybePromise;
     } catch (err) {
       if (epoch === requestEpoch) {
         error = err;
@@ -55,7 +72,10 @@ export function provideInitialState<T = Record<string, unknown>>(
   };
 
   setContext(INITIAL_STATE_KEY, controller);
-  void refresh();
+  // 已提供同步 initialValue 时不强制发起异步加载导致 loading=true
+  if (initialValue === undefined) {
+    void refresh();
+  }
   return controller;
 }
 

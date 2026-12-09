@@ -10,6 +10,10 @@
     type SimulationNodeDatum,
   } from 'd3-force';
   import ChartTooltip from './ChartTooltip.svelte';
+  import ChartStatusState from './ChartStatusState.svelte';
+  import ChartExportToolbar from './ChartExportToolbar.svelte';
+  import ChartDataTable from './ChartDataTable.svelte';
+  import { chartMessages, formatChartNumberLocale } from './chart-i18n.js';
   import type { GraphData, GraphLink, GraphNode } from './graph.js';
 
   interface Props {
@@ -18,10 +22,19 @@
     width?: number;
     linkDistance?: number;
     charge?: number;
+    directed?: boolean;
+    showEdgeLabels?: boolean;
     showTooltip?: boolean;
+    showExport?: boolean;
+    exportFilename?: string;
+    loading?: boolean;
+    error?: string | boolean | Error | null;
+    emptyText?: string;
+    locale?: string;
     format?: (value: number) => string;
     class?: string;
     onselect?: (node: GraphNode) => void;
+    onSelect?: (node: GraphNode) => void;
   }
 
   interface LayoutNode extends GraphNode, SimulationNodeDatum {
@@ -32,6 +45,7 @@
     source: LayoutNode | string | number;
     target: LayoutNode | string | number;
     value?: number;
+    label?: string;
   }
 
   let {
@@ -40,15 +54,35 @@
     width: initialWidth = 520,
     linkDistance = 90,
     charge = -220,
+    directed = true,
+    showEdgeLabels = false,
     showTooltip = true,
-    format = (value: number) => value.toLocaleString(),
+    showExport = false,
+    exportFilename = 'graph-chart',
+    loading = false,
+    error = null,
+    emptyText,
+    locale,
+    format,
     class: className = '',
     onselect,
+    onSelect,
   }: Props = $props();
 
+  const msg = $derived(chartMessages(locale));
+  const fmt = $derived(format ?? ((value: number) => formatChartNumberLocale(value, locale)));
+  const uid = $props.id();
+
   let host = $state<HTMLDivElement | null>(null);
+  let svgEl = $state<SVGSVGElement | null>(null);
   let width = $state(untrack(() => initialWidth));
   let hoveredNode = $state<{ node: LayoutNode; color: string } | null>(null);
+  let zoom = $state(1);
+  let pan = $state({ x: 0, y: 0 });
+  let nodeOverrides = $state<Record<string, { x: number; y: number }>>({});
+  let draggingNodeId = $state<string | null>(null);
+  let panDrag = $state<{ clientX: number; clientY: number; panX: number; panY: number } | null>(null);
+
   const palette = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)'] as const;
 
   const layout = $derived.by(() => {
@@ -79,11 +113,68 @@
     return { nodes, links };
   });
 
+  function nodePos(node: LayoutNode): { x: number; y: number } {
+    const override = nodeOverrides[node.id];
+    if (override) return override;
+    return { x: node.x ?? width / 2, y: node.y ?? height / 2 };
+  }
+
   function groupColor(node: GraphNode, index: number): string {
     if (node.color) return node.color;
     if (!node.group) return palette[index % palette.length] ?? palette[0];
     const groups = [...new Set(data.nodes.map((item) => item.group).filter(Boolean))];
     return palette[groups.indexOf(node.group) % palette.length] ?? palette[0];
+  }
+
+  function clientToWorld(clientX: number, clientY: number): { x: number; y: number } {
+    if (!svgEl) return { x: width / 2, y: height / 2 };
+    const rect = svgEl.getBoundingClientRect();
+    const svgX = rect.width > 0 ? ((clientX - rect.left) / rect.width) * width : width / 2;
+    const svgY = rect.height > 0 ? ((clientY - rect.top) / rect.height) * height : height / 2;
+    const cx = width / 2;
+    const cy = height / 2;
+    return {
+      x: (svgX - pan.x - cx) / zoom + cx,
+      y: (svgY - pan.y - cy) / zoom + cy,
+    };
+  }
+
+  function handleSvgPointerDown(event: PointerEvent): void {
+    if (draggingNodeId) return;
+    panDrag = { clientX: event.clientX, clientY: event.clientY, panX: pan.x, panY: pan.y };
+  }
+
+  function handleSvgPointerMove(event: PointerEvent): void {
+    if (draggingNodeId) {
+      const pt = clientToWorld(event.clientX, event.clientY);
+      nodeOverrides = { ...nodeOverrides, [draggingNodeId]: pt };
+      return;
+    }
+    if (panDrag && svgEl) {
+      const rect = svgEl.getBoundingClientRect();
+      const sx = rect.width > 0 ? width / rect.width : 1;
+      const sy = rect.height > 0 ? height / rect.height : 1;
+      pan = {
+        x: panDrag.panX + (event.clientX - panDrag.clientX) * sx,
+        y: panDrag.panY + (event.clientY - panDrag.clientY) * sy,
+      };
+    }
+  }
+
+  function handleSvgPointerUp(): void {
+    draggingNodeId = null;
+    panDrag = null;
+  }
+
+  function resetViewport(): void {
+    zoom = 1;
+    pan = { x: 0, y: 0 };
+    nodeOverrides = {};
+  }
+
+  function activateNode(node: GraphNode): void {
+    onselect?.(node);
+    onSelect?.(node);
   }
 
   onMount(() => {
@@ -94,76 +185,134 @@
     observer.observe(host);
     return () => observer.disconnect();
   });
+
+  const exportColumns = $derived([msg.category, msg.series, msg.value]);
+  const exportRows = $derived(
+    layout.nodes.map((n) => [n.label ?? n.id, n.group ?? '', n.value ?? 0]),
+  );
 </script>
 
-<div bind:this={host} class="relative {className}" style={`width:100%;height:${height}px`} data-svadmin-component="GraphChart">
-  {#if layout.nodes.length === 0}
-    <p class="svadmin-chart-empty">No data</p>
+<div bind:this={host} class="relative {className}" style={`width:100%;min-height:${height}px`} data-svadmin-component="GraphChart">
+  {#if loading || error || layout.nodes.length === 0}
+    <ChartStatusState {loading} {error} empty={layout.nodes.length === 0} {emptyText} {locale} {height} />
   {:else}
-    <svg viewBox={`0 0 ${width} ${height}`} width="100%" height={height} role="img" aria-label="Network graph">
-      {#each layout.links as link, index (index)}
-        {@const source = typeof link.source === 'object' ? link.source : null}
-        {@const target = typeof link.target === 'object' ? link.target : null}
-        {#if source && target}
-          <line
-            x1={source.x ?? 0}
-            y1={source.y ?? 0}
-            x2={target.x ?? 0}
-            y2={target.y ?? 0}
-            stroke="var(--border)"
-            stroke-width={link.value ? Math.min(4, 1 + link.value / 20) : 1.25}
-            stroke-opacity="0.75"
+    <div class="mb-1 flex flex-wrap items-center justify-end gap-1.5 text-[11px]">
+      {#if showExport}
+        <ChartExportToolbar container={host} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+      {/if}
+      <button type="button" class="rounded border border-border px-1.5 py-0.5 text-muted-foreground hover:bg-muted" onclick={() => { zoom = Math.min(3, Number((zoom + 0.25).toFixed(2))); }}>{msg.zoomIn}</button>
+      <button type="button" class="rounded border border-border px-1.5 py-0.5 text-muted-foreground hover:bg-muted" onclick={() => { zoom = Math.max(0.5, Number((zoom - 0.25).toFixed(2))); }}>{msg.zoomOut}</button>
+      <button type="button" class="rounded border border-border px-1.5 py-0.5 text-muted-foreground hover:bg-muted" onclick={resetViewport}>{msg.resetZoom}</button>
+    </div>
+
+    <svg
+      bind:this={svgEl}
+      viewBox={`0 0 ${width} ${height}`}
+      width="100%"
+      {height}
+      class="cursor-grab active:cursor-grabbing"
+      role="img"
+      aria-label="Network graph"
+      onpointerdown={handleSvgPointerDown}
+      onpointermove={handleSvgPointerMove}
+      onpointerup={handleSvgPointerUp}
+      onpointerleave={handleSvgPointerUp}
+    >
+      <defs>
+        <marker id={`graph-arrow-${uid}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--muted-foreground)" />
+        </marker>
+      </defs>
+      <g transform={`translate(${pan.x} ${pan.y}) translate(${width / 2} ${height / 2}) scale(${zoom}) translate(${-width / 2} ${-height / 2})`}>
+        {#each layout.links as link, index (index)}
+          {@const source = typeof link.source === 'object' ? link.source : null}
+          {@const target = typeof link.target === 'object' ? link.target : null}
+          {#if source && target}
+            {@const sp = nodePos(source)}
+            {@const tp = nodePos(target)}
+            {@const dx = tp.x - sp.x}
+            {@const dy = tp.y - sp.y}
+            {@const dist = Math.hypot(dx, dy) || 1}
+            {@const x1 = sp.x + (dx / dist) * source.radius}
+            {@const y1 = sp.y + (dy / dist) * source.radius}
+            {@const x2 = tp.x - (dx / dist) * (target.radius + (directed ? 4 : 0))}
+            {@const y2 = tp.y - (dy / dist) * (target.radius + (directed ? 4 : 0))}
+            {@const edgeText = link.label ?? (showEdgeLabels && link.value !== undefined ? fmt(link.value) : '')}
+            <line
+              {x1}
+              {y1}
+              {x2}
+              {y2}
+              stroke="var(--border)"
+              stroke-width={link.value ? Math.min(4, 1 + link.value / 20) : 1.25}
+              stroke-opacity="0.78"
+              marker-end={directed ? `url(#graph-arrow-${uid})` : undefined}
+            >
+              <title>{source.label ?? source.id} → {target.label ?? target.id}{link.value ? `: ${fmt(link.value)}` : ''}</title>
+            </line>
+            {#if edgeText}
+              <text
+                x={(x1 + x2) / 2}
+                y={(y1 + y2) / 2 - 4}
+                text-anchor="middle"
+                fill="var(--muted-foreground)"
+                font-size="9"
+                pointer-events="none"
+              >
+                {edgeText}
+              </text>
+            {/if}
+          {/if}
+        {/each}
+        {#each layout.nodes as node, index (node.id)}
+          {@const color = groupColor(node, index)}
+          {@const pos = nodePos(node)}
+          <g
+            role="button"
+            tabindex="0"
+            aria-label={`${node.label ?? node.id}${node.value ? `: ${fmt(node.value)}` : ''}`}
+            style="cursor:grab"
+            onpointerdown={(event) => {
+              event.stopPropagation();
+              draggingNodeId = node.id;
+            }}
+            onmouseenter={() => (hoveredNode = { node, color })}
+            onmouseleave={() => (hoveredNode = null)}
+            onclick={() => activateNode(node)}
+            onkeydown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                activateNode(node);
+              }
+            }}
           >
-            <title>{source.label ?? source.id} → {target.label ?? target.id}{link.value ? `: ${format(link.value)}` : ''}</title>
-          </line>
-        {/if}
-      {/each}
-      {#each layout.nodes as node, index (node.id)}
-        {@const color = groupColor(node, index)}
-        <g
-          role="button"
-          tabindex="0"
-          aria-label={`${node.label ?? node.id}${node.value ? `: ${format(node.value)}` : ''}`}
-          style="cursor:pointer"
-          onmouseenter={() => (hoveredNode = { node, color })}
-          onmouseleave={() => (hoveredNode = null)}
-          onclick={() => onselect?.(node)}
-          onkeydown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault();
-              onselect?.(node);
-            }
-          }}
-        >
-          <circle cx={node.x ?? 0} cy={node.y ?? 0} r={node.radius} fill={color} fill-opacity="0.85" stroke="var(--background)" stroke-width="2">
-            <title>{node.label ?? node.id}{node.value ? `: ${format(node.value)}` : ''}</title>
-          </circle>
-          <text
-            x={node.x ?? 0}
-            y={(node.y ?? 0) + node.radius + 12}
-            text-anchor="middle"
-            fill="var(--foreground)"
-            font-size="10"
-            pointer-events="none"
-          >
-            {node.label ?? node.id}
-          </text>
-        </g>
-      {/each}
+            <circle cx={pos.x} cy={pos.y} r={node.radius} fill={color} fill-opacity="0.88" stroke="var(--background)" stroke-width="2">
+              <title>{node.label ?? node.id}{node.value ? `: ${fmt(node.value)}` : ''}</title>
+            </circle>
+            <text
+              x={pos.x}
+              y={pos.y + node.radius + 12}
+              text-anchor="middle"
+              fill="var(--foreground)"
+              font-size="10"
+              pointer-events="none"
+            >
+              {node.label ?? node.id}
+            </text>
+          </g>
+        {/each}
+      </g>
     </svg>
     {#if showTooltip && hoveredNode}
-      <div class="pointer-events-none absolute top-2 right-2 z-10">
+      <div class="pointer-events-none absolute top-8 right-2 z-10">
         <ChartTooltip
           title={hoveredNode.node.label ?? hoveredNode.node.id}
           seriesName={hoveredNode.node.group}
-          value={hoveredNode.node.value !== undefined ? format(hoveredNode.node.value) : hoveredNode.node.id}
+          value={hoveredNode.node.value !== undefined ? fmt(hoveredNode.node.value) : hoveredNode.node.id}
           color={hoveredNode.color}
         />
       </div>
     {/if}
+    <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
   {/if}
 </div>
-
-<style>
-  .svadmin-chart-empty { margin: 0; padding: 3rem 1rem; color: var(--muted-foreground); font-size: 0.875rem; text-align: center; }
-</style>

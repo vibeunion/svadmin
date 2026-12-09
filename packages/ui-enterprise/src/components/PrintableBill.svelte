@@ -74,7 +74,7 @@
         <h2 class="text-xl font-bold text-foreground tracking-tight">{title}</h2>
         <p class="text-muted-foreground font-mono mt-0.5">No: {billNumber}</p>
       </div>
-      <div class="text-right space-y-0.5">
+      <div class="text-end space-y-0.5">
         <h3 class="font-semibold text-foreground">{companyName}</h3>
         {#if companyAddress}
           <p class="text-muted-foreground text-[11px]">{companyAddress}</p>
@@ -93,37 +93,37 @@
     </div>
 
     <!-- Items Table -->
-    <table class="w-full text-left border-collapse border border-border/60">
+    <table class="w-full text-start border-collapse border border-border/60">
       <thead class="bg-muted/40 font-semibold text-foreground border-b border-border/60">
         <tr>
-          <th class="p-2 border-r border-border/40 w-12 text-center">#</th>
-          <th class="p-2 border-r border-border/40">Item Description</th>
-          <th class="p-2 border-r border-border/40 text-center w-20">Qty</th>
-          <th class="p-2 border-r border-border/40 text-right w-24">Unit Price</th>
-          <th class="p-2 text-right w-28">Amount</th>
+          <th class="p-2 border-e border-border/40 w-12 text-center">#</th>
+          <th class="p-2 border-e border-border/40">Item Description</th>
+          <th class="p-2 border-e border-border/40 text-center w-20">Qty</th>
+          <th class="p-2 border-e border-border/40 text-end w-24">Unit Price</th>
+          <th class="p-2 text-end w-28">Amount</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-border/40">
         {#each items as item, index (index)}
           {@const rowTotal = item.total ?? item.quantity * item.unitPrice}
           <tr>
-            <td class="p-2 border-r border-border/40 text-center text-muted-foreground">{index + 1}</td>
-            <td class="p-2 border-r border-border/40 font-medium text-foreground">
+            <td class="p-2 border-e border-border/40 text-center text-muted-foreground">{index + 1}</td>
+            <td class="p-2 border-e border-border/40 font-medium text-foreground">
               {item.name}
               {#if item.spec}
                 <span class="block text-[11px] text-muted-foreground">{item.spec}</span>
               {/if}
             </td>
-            <td class="p-2 border-r border-border/40 text-center tabular-nums">{item.quantity}</td>
-            <td class="p-2 border-r border-border/40 text-right tabular-nums">¥{item.unitPrice.toFixed(2)}</td>
-            <td class="p-2 text-right tabular-nums font-semibold text-foreground">¥{rowTotal.toFixed(2)}</td>
+            <td class="p-2 border-e border-border/40 text-center tabular-nums">{item.quantity}</td>
+            <td class="p-2 border-e border-border/40 text-end tabular-nums">¥{item.unitPrice.toFixed(2)}</td>
+            <td class="p-2 text-end tabular-nums font-semibold text-foreground">¥{rowTotal.toFixed(2)}</td>
           </tr>
         {/each}
       </tbody>
       <tfoot class="border-t-2 border-border font-semibold text-foreground bg-muted/20">
         <tr>
-          <td colspan="4" class="p-2.5 text-right border-r border-border/40">Total Summary:</td>
-          <td class="p-2.5 text-right text-sm tabular-nums text-primary font-bold">¥{subtotal.toFixed(2)}</td>
+          <td colspan="4" class="p-2.5 text-end border-e border-border/40">Total Summary:</td>
+          <td class="p-2.5 text-end text-sm tabular-nums text-primary font-bold">¥{subtotal.toFixed(2)}</td>
         </tr>
       </tfoot>
     </table>
@@ -137,7 +137,7 @@
         {/if}
       </div>
 
-      <div class="text-right space-y-4">
+      <div class="text-end space-y-4">
         {#if issuer}
           <p class="text-muted-foreground">Issued By: <strong class="text-foreground">{issuer}</strong></p>
         {/if}

@@ -2,24 +2,38 @@
   import { untrack, type Snippet } from 'svelte';
   import { captureAdminContext, formatAdminCurrency, formatAdminDate, formatAdminPercent, resolveValueEnumEntry, useOne, useUpdate, valueEnumToOptions, type FieldDefinition, type ValueEnumMap } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { HelpCircle } from '@lucide/svelte';
   import CopyButton from './CopyButton.svelte';
   import FieldDisplay from './FieldDisplay.svelte';
   import FieldRenderer from './FieldRenderer.svelte';
+  import { normalizeValueType } from './fieldComponentMap.js';
+  import ProDescriptionDictValue from './ProDescriptionDictValue.svelte';
+  import ProSkeleton from './ProSkeleton.svelte';
+  import { componentText } from './component-messages.js';
+  import { useComponentConfig, type CustomValueTypeRenderContext } from './component-config.js';
   import { cn } from '../utils';
+
+  export type ProDescriptionFieldType = NonNullable<FieldDefinition['type']> | 'tag' | 'badge' | 'avatar' | 'image' | 'progress' | 'fromNow' | 'password' | 'rate' | 'color' | 'daterange' | 'dateRange' | 'dateTime' | 'treeSelect' | 'digitRange' | 'jsonCode' | 'second' | 'switch' | 'checkbox';
 
   export interface ProDescriptionItem {
     key: string;
     label: string;
+    dataIndex?: string | string[] | undefined;
     value?: unknown;
     span?: number;
     editable?: boolean;
     copyable?: boolean;
     ellipsis?: boolean;
+    tooltip?: string | undefined;
     currency?: string;
+    dict?: string | undefined;
     valueEnum?: ValueEnumMap;
     options?: Array<{ label: string; value: string | number; disabled?: boolean }>;
-    type?: 'text' | 'number' | 'tag' | 'badge' | 'date' | 'datetime' | 'currency' | 'percent' | 'boolean' | 'url' | 'email' | 'code' | 'json';
+    type?: ProDescriptionFieldType;
+    valueType?: ProDescriptionFieldType;
     tone?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
+    render?: Snippet<[{ value: unknown; item: ProDescriptionItem; record: Record<string, unknown> }]> | undefined;
+    renderText?: ((value: unknown, item: ProDescriptionItem, record: Record<string, unknown>) => string) | undefined;
   }
 
   export interface ProDescriptionsBreakpoints {
@@ -37,15 +51,17 @@
     resource?: string;
     id?: string | number;
     /** Optional standalone request loader */
-    request?: () => Promise<{ data?: Record<string, unknown>; items?: ProDescriptionItem[] } | Record<string, unknown> | ProDescriptionItem[]>;
+    request?: (params?: Record<string, unknown>) => Promise<{ data?: Record<string, unknown>; items?: ProDescriptionItem[] } | Record<string, unknown> | ProDescriptionItem[]>;
+    /** Reactive parameters forwarded to request */
+    params?: Record<string, unknown> | undefined;
     /** Imperative action handle callback */
     actionRef?: (actions: { reload: () => Promise<void> }) => void;
     /** Empty placeholder label when no items */
     emptyText?: string;
     /** Whether to display a border around the container and between cells (default: true) */
     bordered?: boolean;
-    /** Number of columns in a row (1, 2, 3, or 4, or responsive breakpoint object, default: 3) */
-    columns?: 1 | 2 | 3 | 4 | ProDescriptionsBreakpoints;
+    /** Number of columns in a row (1..4 / breakpoints) OR items array (ProDescriptions columns prop) */
+    columns?: 1 | 2 | 3 | 4 | ProDescriptionsBreakpoints | ProDescriptionItem[];
     column?: 1 | 2 | 3 | 4 | ProDescriptionsBreakpoints;
     /** Density / size of the cells: 'mini' | 'small' | 'default' | 'large' (default: 'default') */
     size?: 'mini' | 'small' | 'default' | 'large';
@@ -54,10 +70,15 @@
     /** List of description items to render */
     items?: ProDescriptionItem[];
     data?: ProDescriptionItem[];
+    /** Optional record object for dataIndex lookup */
+    record?: Record<string, unknown> | undefined;
+    dataSource?: Record<string, unknown> | undefined;
     /** Whether to show a colon after the label in horizontal layout */
     colon?: boolean;
     /** Whether inline editing is enabled globally */
     editable?: boolean;
+    /** Optional validator before saving inline edit */
+    validateEdit?: ((key: string, value: unknown) => string | undefined | Promise<string | undefined>) | undefined;
     /** Callback triggered when a field value is saved */
     onedit?: (key: string, value: unknown) => void | Promise<void>;
     /** Extra actions slot on the top right */
@@ -73,6 +94,7 @@
     resource,
     id,
     request,
+    params,
     actionRef,
     emptyText,
     bordered = true,
@@ -82,8 +104,11 @@
     layout = 'horizontal',
     items = $bindable(),
     data,
+    record: recordProp,
+    dataSource,
     colon = false,
     editable = false,
+    validateEdit,
     onedit,
     extra,
     children,
@@ -91,6 +116,8 @@
   }: ProDescriptionsProps = $props();
 
   const i18n = useTranslation();
+  const componentConfig = useComponentConfig();
+  const emptyValueText = $derived(componentText(i18n, i18n.locale, 'descriptions.empty'));
   const hasResourceBinding = untrack(() => Boolean(resource && id !== undefined));
   const adminContext = hasResourceBinding ? captureAdminContext() : undefined;
   const resourceDef = $derived(
@@ -135,7 +162,7 @@
     requestLoading = true;
     requestError = null;
     try {
-      const res = await request();
+      const res = await request(params);
       if (Array.isArray(res)) {
         requestItems = res;
       } else if (res && typeof res === 'object') {
@@ -155,12 +182,15 @@
     if (actionRef) actionRef({ reload: runRequestReload });
   });
 
+  const paramsSignature = $derived(params ? JSON.stringify(params) : '');
   $effect(() => {
     void reloadTick;
+    void paramsSignature;
     if (request) void runRequestReload();
   });
 
-  const rawColumnSpec = $derived(column ?? columns);
+  const columnsAsItems = $derived(Array.isArray(columns) ? columns : undefined);
+  const rawColumnSpec = $derived(column ?? (Array.isArray(columns) ? undefined : columns));
   const responsiveColumns = $derived<ProDescriptionsBreakpoints | undefined>(
     typeof rawColumnSpec === 'object' && rawColumnSpec !== null
       ? rawColumnSpec
@@ -197,36 +227,90 @@
       `--svadmin-desc-cols-xl: ${xl}`,
     ].join('; ');
   });
-  const effectiveItems = $derived.by((): ProDescriptionItem[] => {
-    if (requestItems && requestItems.length > 0) return requestItems;
-    const provided = data ?? items;
-    if (provided && provided.length > 0 && !hasResourceBinding && !requestRecord) return provided;
-    const oneResult = oneQuery?.data as { data?: Record<string, unknown> } | undefined;
-    const record = requestRecord ?? oneResult?.data ?? {};
-    if (provided && provided.length > 0) {
-      return provided.map((item) => ({
-        ...item,
-        value: item.value !== undefined ? item.value : record[item.key],
-      }));
+  function resolveNestedDataIndex(source: Record<string, unknown> | undefined, key: string, dataIndex?: string | string[]): unknown {
+    if (!source) return undefined;
+    if (Array.isArray(dataIndex)) {
+      let cur: unknown = source;
+      for (const seg of dataIndex) {
+        if (cur === null || typeof cur !== 'object') return undefined;
+        cur = (cur as Record<string, unknown>)[seg];
+      }
+      return cur;
     }
+    const pathKey = dataIndex ?? key;
+    if (Object.prototype.hasOwnProperty.call(source, pathKey)) return source[pathKey];
+    if (pathKey.includes('.')) {
+      let cur: unknown = source;
+      for (const seg of pathKey.split('.')) {
+        if (cur === null || typeof cur !== 'object') return undefined;
+        cur = (cur as Record<string, unknown>)[seg];
+      }
+      return cur;
+    }
+    return undefined;
+  }
+
+  const activeRecord = $derived.by((): Record<string, unknown> => {
+    const oneResult = oneQuery?.data as { data?: Record<string, unknown> } | undefined;
+    return requestRecord ?? recordProp ?? dataSource ?? oneResult?.data ?? {};
+  });
+
+  function resolveItemType(item: ProDescriptionItem): string | undefined {
+    const raw = item.valueType ?? item.type;
+    if (!raw) return undefined;
+    if (raw === 'rating') return 'rate';
+    return normalizeValueType(raw);
+  }
+
+  const RESOURCE_DIRECT_TYPES = new Set([
+    'currency', 'money', 'percent', 'boolean', 'date', 'datetime', 'dateTime',
+    'daterange', 'dateRange', 'dateTimeRange', 'time', 'timeRange',
+    'dateWeek', 'dateMonth', 'dateQuarter', 'dateYear',
+    'url', 'email', 'code', 'json', 'jsonCode', 'number', 'digit',
+    'avatar', 'image', 'progress', 'rate', 'rating', 'color', 'fromNow',
+    'tags', 'select', 'radio', 'radioButton', 'digitRange', 'second', 'password', 'switch', 'checkbox',
+  ]);
+
+  const effectiveItems = $derived.by((): ProDescriptionItem[] => {
+    const normalizeList = (list: ProDescriptionItem[]) =>
+      list.map((item) => {
+        const resolvedType = resolveItemType(item) as ProDescriptionFieldType | undefined;
+        return {
+          ...item,
+          ...(resolvedType ? { type: resolvedType } : {}),
+          value: item.value !== undefined ? item.value : resolveNestedDataIndex(activeRecord, item.key, item.dataIndex),
+        };
+      });
+    if (requestItems && requestItems.length > 0) return normalizeList(requestItems);
+    const provided = data ?? items ?? columnsAsItems;
+    if (provided && provided.length > 0) return normalizeList(provided);
     if (resourceDef) {
       return resourceDef.fields
-        .filter((f) => f.showInShow !== false)
-        .map((f) => ({
-          key: f.key,
-          label: f.label,
-          value: record[f.key],
-          type: f.type === 'currency' || f.type === 'percent' || f.type === 'boolean' || f.type === 'date' || f.type === 'datetime' || f.type === 'url' || f.type === 'email' || f.type === 'code' || f.type === 'json' || f.type === 'number'
-            ? f.type
-            : 'text',
-        }));
+        .filter((f) => f.showInShow !== false && (f as { hideInDescriptions?: boolean }).hideInDescriptions !== true)
+        .map((f) => {
+          const mappedType = f.type === 'rating' ? 'rate' : normalizeValueType(f.type);
+          return {
+            key: f.key,
+            label: f.label,
+            value: resolveNestedDataIndex(activeRecord, f.key),
+            ...(f.tooltip ? { tooltip: f.tooltip } : {}),
+            ...(f.dict ? { dict: f.dict } : {}),
+            ...(f.valueEnum ? { valueEnum: f.valueEnum } : {}),
+            ...(f.options ? { options: f.options } : {}),
+            ...(f.currency ? { currency: f.currency } : {}),
+            type: (RESOURCE_DIRECT_TYPES.has(f.type) || RESOURCE_DIRECT_TYPES.has(mappedType) ? mappedType : 'text') as ProDescriptionFieldType,
+          };
+        });
     }
     return [];
   });
 
   function formatItemValue(item: ProDescriptionItem): string {
+    if (item.renderText) {
+      return item.renderText(item.value, item, activeRecord);
+    }
     const val = item.value;
-    if (val === undefined || val === null || val === '') return '-';
+    if (val === undefined || val === null || val === '') return emptyValueText;
     const enumEntry = resolveValueEnumEntry(item.valueEnum, val);
     if (enumEntry) return enumEntry.text;
     const matchedOpt = item.options?.find((o) => String(o.value) === String(val));
@@ -239,8 +323,11 @@
         ...(item.type === 'datetime' ? { timeStyle: 'short' } : {}),
       }) || String(val);
     }
-    if (item.type === 'currency' && typeof val === 'number') {
-      return formatAdminCurrency(val, { locale: i18n.locale, currency: item.currency ?? 'USD' });
+    if (item.type === 'currency' || item.type === 'money') {
+      const numeric = typeof val === 'number' ? val : (typeof val === 'string' && val.trim() !== '' ? Number(val) : NaN);
+      if (Number.isFinite(numeric)) {
+        return formatAdminCurrency(numeric, { locale: i18n.locale, currency: item.currency ?? 'USD' });
+      }
     }
     if (item.type === 'percent' && typeof val === 'number') {
       return formatAdminPercent(val, { locale: i18n.locale, scale: 'ratio' });
@@ -256,28 +343,44 @@
 
   let editingKey = $state<string | null>(null);
   let editValue = $state<unknown>('');
+  let editError = $state<string | null>(null);
   let isSaving = $state(false);
 
   function startEdit(item: ProDescriptionItem) {
     editingKey = item.key;
     editValue = item.value ?? '';
+    editError = null;
   }
 
   function cancelEdit() {
     editingKey = null;
     editValue = '';
+    editError = null;
   }
 
   async function saveEdit(key: string) {
     isSaving = true;
+    editError = null;
     try {
+      if (validateEdit) {
+        const msg = await validateEdit(key, editValue);
+        if (msg) {
+          editError = msg;
+          return;
+        }
+      }
       if (hasResourceBinding && updateMutation) {
         await updateMutation.mutation.mutateAsync({ variables: { [key]: editValue } as never });
       }
       if (onedit) {
         await onedit(key, editValue);
       }
+      if (requestRecord) {
+        requestRecord = { ...requestRecord, [key]: editValue };
+      }
       editingKey = null;
+    } catch (err) {
+      editError = err instanceof Error && err.message ? err.message : i18n.t('common.operationFailed');
     } finally {
       isSaving = false;
     }
@@ -357,7 +460,9 @@
   {#if requestError}
     <p role="alert" class="mb-2 text-xs text-destructive">{requestError}</p>
   {/if}
-  {#if effectiveItems && effectiveItems.length > 0}
+  {#if requestLoading || oneQuery?.isLoading}
+    <ProSkeleton type="descriptions" />
+  {:else if effectiveItems && effectiveItems.length > 0}
     <div
       data-responsive-columns={responsiveColumns ? 'true' : undefined}
       style={responsiveGridStyle}
@@ -373,7 +478,7 @@
         <div
           class={cn(
             'flex flex-col border-border',
-            bordered && 'border-b border-r last:border-b-0',
+            bordered && 'border-b border-e last:border-b-0',
             span === 2 && 'sm:col-span-2',
             span === 3 && 'sm:col-span-2 md:col-span-3',
             span === 4 && 'sm:col-span-2 md:col-span-4',
@@ -383,15 +488,25 @@
           <!-- Label -->
           <div
             class={cn(
-              'font-medium text-muted-foreground select-none',
+              'font-medium text-muted-foreground select-none inline-flex items-center gap-1',
               getPaddingClass(size),
               bordered
                 ? 'bg-muted/40 border-border'
                 : 'bg-transparent text-muted-foreground',
-              layout === 'horizontal' ? 'sm:w-36 shrink-0 sm:border-r' : 'border-b'
+              layout === 'horizontal' ? 'sm:w-36 shrink-0 sm:border-e' : 'border-b'
             )}
           >
-          {item.label}{colon && layout === 'horizontal' ? ' :' : ''}
+            <span>{item.label}{colon && layout === 'horizontal' ? ' :' : ''}</span>
+            {#if item.tooltip}
+              <span
+                title={item.tooltip}
+                aria-label={item.tooltip}
+                data-descriptions-tooltip={item.key}
+                class="inline-flex text-muted-foreground cursor-help"
+              >
+                <HelpCircle class="size-3.5" aria-hidden="true" />
+              </span>
+            {/if}
           </div>
 
           <!-- Value -->
@@ -432,6 +547,7 @@
                 {:else}
                   <input
                     type={item.type === 'email' ? 'email' : item.type === 'url' ? 'url' : 'text'}
+                    aria-label={item.label}
                     bind:value={editValue}
                     class="h-7 w-full rounded-[2px] border border-primary bg-background px-2 text-xs focus:outline-none"
                     disabled={isSaving}
@@ -443,7 +559,7 @@
                 {/if}
                 <button
                   type="button"
-                  aria-label="保存"
+                  aria-label={i18n.t('common.save')}
                   class="inline-flex h-6 w-6 items-center justify-center rounded-[2px] bg-primary text-primary-foreground hover:bg-primary/90"
                   onclick={() => saveEdit(item.key)}
                 >
@@ -453,7 +569,7 @@
                 </button>
                 <button
                   type="button"
-                  aria-label="取消"
+                  aria-label={i18n.t('common.cancel')}
                   class="inline-flex h-6 w-6 items-center justify-center rounded-[2px] border border-border text-muted-foreground hover:bg-muted"
                   onclick={cancelEdit}
                 >
@@ -463,10 +579,34 @@
                   </svg>
                 </button>
               </div>
+              {#if editError}
+                <p class="mt-1 text-[11px] text-destructive" role="alert">{editError}</p>
+              {/if}
             {:else}
+              {@const customValueType = item.type ? componentConfig.valueTypeMap?.[item.type] : undefined}
+              {@const customCtx: CustomValueTypeRenderContext = { value: item.value, mode: 'read' }}
               <!-- Display mode -->
               <div class="flex min-w-0 items-center gap-2">
-                {#if item.type === 'tag'}
+                {#if item.render}
+                  {@render item.render({ value: item.value, item, record: activeRecord })}
+                {:else if customValueType}
+                  {#if typeof customValueType === 'function'}
+                    {@render customValueType(customCtx)}
+                  {:else if customValueType.format}
+                    <span>{customValueType.format(item.value, customCtx)}</span>
+                  {:else if typeof customValueType.render === 'function'}
+                    {@const renderFn = customValueType.render}
+                    {@render (renderFn as Snippet<[CustomValueTypeRenderContext]>)(customCtx)}
+                  {/if}
+                {:else if item.dict}
+                  <ProDescriptionDictValue
+                    dict={item.dict}
+                    value={item.value}
+                    displayMode={item.type === 'badge' ? 'badge' : 'tag'}
+                    fallback={emptyValueText}
+                    ellipsis={item.ellipsis}
+                  />
+                {:else if item.type === 'tag'}
                   <span
                     class={cn(
                       'inline-flex items-center rounded-[2px] border px-2 py-0.5 text-[11px] font-medium leading-none',
@@ -498,8 +638,8 @@
                   </a>
                 {:else if item.type === 'code' || item.type === 'json'}
                   <code class="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px]">{formatItemValue(item)}</code>
-                {:else if item.type === 'boolean'}
-                  <FieldDisplay type="boolean" value={item.value} />
+                {:else if item.type && ['boolean', 'switch', 'avatar', 'image', 'progress', 'fromNow', 'password', 'rate', 'color', 'daterange', 'dateTimeRange', 'time', 'timeRange', 'dateWeek', 'dateMonth', 'dateQuarter', 'dateYear', 'digitRange', 'jsonCode', 'second', 'tags', 'select', 'radio', 'radioButton'].includes(item.type)}
+                  <FieldDisplay type={item.type} value={item.value} options={item.options ?? (item.valueEnum ? valueEnumToOptions(item.valueEnum) : undefined)} />
                 {:else if item.valueEnum}
                   {@const entry = resolveValueEnumEntry(item.valueEnum, item.value)}
                   {#if entry}
@@ -524,14 +664,14 @@
                   <span class={cn(item.ellipsis && 'truncate max-w-full')}>{formatItemValue(item)}</span>
                 {/if}
                 {#if item.copyable && item.value !== undefined && item.value !== null && item.value !== ''}
-                  <CopyButton value={String(item.value)} />
+                  <CopyButton value={String(item.value)} description={item.label} />
                 {/if}
               </div>
 
               {#if isItemEditable}
                 <button
                   type="button"
-                  aria-label={`编辑 ${item.label}`}
+                  aria-label={`${i18n.t('common.edit')} ${item.label}`}
                   class="opacity-0 transition-opacity group-hover/cell:opacity-100 p-1 text-muted-foreground hover:text-primary"
                   onclick={() => startEdit(item)}
                 >

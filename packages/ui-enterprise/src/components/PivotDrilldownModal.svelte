@@ -134,7 +134,7 @@
       <!-- 切片过滤条件胶囊栏 -->
       {#if filters.length > 0}
         <div class="px-5 py-2.5 border-b border-border/60 bg-muted/10 flex items-center gap-2 flex-wrap">
-          <div class="flex items-center gap-1 text-xs text-muted-foreground font-medium mr-1">
+          <div class="flex items-center gap-1 text-xs text-muted-foreground font-medium me-1">
             <Filter size={13} />
             <span>{i18n.t('pivot.filterCriteria')}:</span>
           </div>
@@ -150,12 +150,12 @@
       <!-- 工具栏：关键词检索与导出 -->
       <div class="px-5 py-3 border-b border-border/50 flex items-center justify-between gap-3">
         <div class="relative flex-1 max-w-sm">
-          <Search size={14} class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Search size={14} class="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
             bind:value={searchQuery}
             placeholder="搜索明细内容…"
-            class="h-8 w-full rounded-md border border-input bg-background pl-8 pr-3 text-xs placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+            class="h-8 w-full rounded-md border border-input bg-background ps-8 pe-3 text-xs placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
           />
         </div>
 
@@ -177,7 +177,7 @@
       <!-- 明细表格主体 -->
       <div class="flex-1 overflow-auto p-4">
         <div class="rounded-md border border-border overflow-hidden">
-          <table class="w-full text-xs text-left whitespace-nowrap">
+          <table class="w-full text-xs text-start whitespace-nowrap">
             <thead class="bg-muted/40 border-b border-border text-muted-foreground font-semibold sticky top-0">
               <tr>
                 <th class="p-2.5 w-12 text-center">#</th>

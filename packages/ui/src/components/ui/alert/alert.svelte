@@ -63,6 +63,7 @@
 	const effectiveVisible = $derived(visible !== undefined ? visible : (!innerDismissed && (defaultVisible ?? true)));
 	const closable = $derived(closableProp ?? alertDefaults.closable ?? Boolean(closeText || closeElement));
 
+	const isNormalType = $derived(typeProp === "normal");
 	const variant = $derived.by<AlertVariantValue>(() => {
 		if (variantProp) return variantProp;
 		if (typeProp === "error") return "destructive";
@@ -94,6 +95,7 @@
 	role="alert"
 	data-feedback="static"
 	data-variant={variant}
+	data-alert-type={isNormalType ? "normal" : variant}
 	data-closable={closable || undefined}
 	class={cn(
 		resolveAlertVariants({ variant }),
@@ -109,7 +111,7 @@
 	{/if}
 
 	{#if title}
-		<div data-slot="alert-title" class="svadmin-alert-title font-semibold">
+		<div data-slot="alert-title" class="svadmin-alert-title">
 			<!-- string | Snippet 的联合在模板里无法自动收窄，这里显式断言。 -->
 			{#if typeof title === "string"}{title}{:else}{@render (title as Snippet)()}{/if}
 		</div>

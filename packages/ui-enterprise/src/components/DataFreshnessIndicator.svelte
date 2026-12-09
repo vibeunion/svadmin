@@ -135,7 +135,7 @@
   </button>
 
   <!-- Auto-poll interval selector -->
-  <div class="flex items-center gap-1 border-l border-current/20 pl-2">
+  <div class="flex items-center gap-1 border-s border-current/20 ps-2">
     <select
       class="bg-transparent text-[11px] font-mono outline-none text-foreground cursor-pointer"
       value={currentPollInterval}

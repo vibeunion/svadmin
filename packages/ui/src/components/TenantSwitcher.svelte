@@ -33,7 +33,7 @@
         <button
           type="button"
           {...props}
-          class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-sidebar-accent/50
+          class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start transition-colors hover:bg-sidebar-accent/50
             {collapsed ? 'justify-center' : ''}"
         >
           <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary text-sm font-bold">

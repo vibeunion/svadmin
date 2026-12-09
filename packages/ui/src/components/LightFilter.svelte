@@ -3,8 +3,13 @@
   import { valueEnumToOptions } from '@svadmin/core';
   import { Filter, X, RotateCcw, ChevronDown, Check } from '@lucide/svelte';
   import * as Popover from './ui/popover/index.js';
+  import Cascader, { type CascaderPath } from './Cascader.svelte';
+  import TreeSelect from './TreeSelect.svelte';
+  import DigitRangeInput, { type DigitRangeValue } from './DigitRangeInput.svelte';
+  import { Switch } from './ui/switch/index.js';
   import { cn } from '../utils.js';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { useOptionalProFormContext } from './pro-form/pro-form-context.svelte.js';
   import type { LightFilterItem } from './light-filter-types.js';
 
   export interface LightFilterProps {
@@ -25,7 +30,8 @@
     /** Whether the filter bar has an outer border */
     bordered?: boolean;
     /** Size tier */
-    size?: 'small' | 'default';
+    size?: 'small' | 'default' | undefined;
+    disabled?: boolean | undefined;
     /** Maximum visible items before collapsing into 'More' */
     maxDisplayCount?: number;
     /** Collapse all filter items into a single filter button trigger. */
@@ -50,7 +56,8 @@
     onchange,
     onreset,
     bordered = false,
-    size = 'default',
+    size: sizeProp,
+    disabled: disabledProp,
     maxDisplayCount = 5,
     collapse = false,
     collapseLabel,
@@ -61,10 +68,13 @@
   }: LightFilterProps = $props();
 
   const i18n = useTranslation();
+  const proFormCtx = useOptionalProFormContext();
+  const size = $derived(sizeProp ?? (proFormCtx?.size === 'mini' || proFormCtx?.size === 'small' ? 'small' : 'default'));
+  const effectiveDisabled = $derived(disabledProp ?? proFormCtx?.disabled ?? false);
 
   const effectiveItems = $derived(data ?? items);
   let internalValues = $state(untrack(() => value ?? values ?? defaultValue));
-  const effectiveValues = $derived(value ?? values ?? internalValues);
+  const effectiveValues = $derived(value ?? values ?? (proFormCtx ? proFormCtx.values : internalValues));
 
   const primaryItems = $derived(collapse ? [] : effectiveItems.slice(0, maxDisplayCount));
   const overflowItems = $derived(collapse ? effectiveItems : effectiveItems.slice(maxDisplayCount));
@@ -74,6 +84,7 @@
   );
 
   function setFieldValue(key: string, val: unknown) {
+    if (effectiveDisabled) return;
     const current = effectiveValues;
     const next: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(current)) {
@@ -87,6 +98,7 @@
     if (values !== undefined) values = next;
     if (value !== undefined) value = next;
     if (values === undefined && value === undefined) internalValues = next;
+    if (proFormCtx) proFormCtx.setValue(key, val);
     onchange?.(next);
   }
 
@@ -96,10 +108,14 @@
   }
 
   function handleResetAll() {
+    if (effectiveDisabled) return;
     const next = {};
     if (values !== undefined) values = next;
     if (value !== undefined) value = next;
     if (values === undefined && value === undefined) internalValues = next;
+    if (proFormCtx) {
+      for (const item of effectiveItems) proFormCtx.setValue(item.key, undefined);
+    }
     onreset?.();
     onchange?.({});
   }
@@ -114,13 +130,175 @@
       return item.label;
     }
     const opts = resolveItemOptions(item);
+    if (Array.isArray(currentVal)) {
+      const text = currentVal.map((v) => opts.find((o) => String(o.value) === String(v))?.label ?? String(v)).join(', ');
+      return `${item.label}: ${text}`;
+    }
     if (opts.length > 0) {
       const match = opts.find((o) => String(o.value) === String(currentVal));
       if (match) return `${item.label}: ${match.label}`;
     }
+    if (typeof currentVal === 'object') {
+      const rec = currentVal as { start?: unknown; end?: unknown };
+      if ('start' in rec || 'end' in rec) {
+        return `${item.label}: ${String(rec.start ?? '')} ~ ${String(rec.end ?? '')}`;
+      }
+      return `${item.label}: ${JSON.stringify(currentVal)}`;
+    }
     return `${item.label}: ${String(currentVal)}`;
   }
 </script>
+
+{#snippet renderFilterControl(item: LightFilterItem)}
+  {#if item.type === 'input'}
+    <div class="space-y-2">
+      <div class="text-xs font-medium text-foreground">{item.label}</div>
+      <input
+        type="text"
+        value={String(effectiveValues[item.key] ?? '')}
+        placeholder={item.placeholder ?? item.label}
+        oninput={(e) => setFieldValue(item.key, (e.target as HTMLInputElement).value)}
+        class="w-full h-8 px-2.5 text-xs rounded-[4px] border border-input bg-background focus:outline-none focus:ring-1 focus:ring-primary"
+      />
+    </div>
+  {:else if item.type === 'date'}
+    <div class="space-y-2">
+      <div class="text-xs font-medium text-foreground">{item.label}</div>
+      <input
+        type="date"
+        value={String(effectiveValues[item.key] ?? '')}
+        onchange={(e) => setFieldValue(item.key, (e.target as HTMLInputElement).value)}
+        class="w-full h-8 px-2.5 text-xs rounded-[4px] border border-input bg-background focus:outline-none focus:ring-1 focus:ring-primary"
+      />
+    </div>
+  {:else if item.type === 'daterange'}
+    {@const drVal = (effectiveValues[item.key] && typeof effectiveValues[item.key] === 'object' ? effectiveValues[item.key] : { start: '', end: '' }) as { start?: string; end?: string }}
+    <div class="space-y-2">
+      <div class="text-xs font-medium text-foreground">{item.label}</div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <input
+          type="date"
+          aria-label="{item.label} start"
+          value={drVal.start ?? ''}
+          onchange={(e) => setFieldValue(item.key, { ...drVal, start: (e.target as HTMLInputElement).value })}
+          class="h-8 px-2 text-xs rounded-[4px] border border-input bg-background"
+        />
+        <input
+          type="date"
+          aria-label="{item.label} end"
+          value={drVal.end ?? ''}
+          onchange={(e) => setFieldValue(item.key, { ...drVal, end: (e.target as HTMLInputElement).value })}
+          class="h-8 px-2 text-xs rounded-[4px] border border-input bg-background"
+        />
+      </div>
+    </div>
+  {:else if item.type === 'number'}
+    <div class="space-y-2">
+      <div class="text-xs font-medium text-foreground">{item.label}</div>
+      <input
+        type="number"
+        value={effectiveValues[item.key] == null ? '' : String(effectiveValues[item.key])}
+        placeholder={item.placeholder ?? item.label}
+        onchange={(e) => {
+          const raw = (e.target as HTMLInputElement).value;
+          setFieldValue(item.key, raw === '' ? undefined : Number(raw));
+        }}
+        class="w-full h-8 px-2.5 text-xs rounded-[4px] border border-input bg-background"
+      />
+    </div>
+  {:else if item.type === 'digitRange'}
+    <div class="space-y-2">
+      <div class="text-xs font-medium text-foreground">{item.label}</div>
+      <DigitRangeInput
+        value={Array.isArray(effectiveValues[item.key]) ? (effectiveValues[item.key] as DigitRangeValue) : null}
+        onchange={(next) => setFieldValue(item.key, next[0] === null && next[1] === null ? undefined : next)}
+      />
+    </div>
+  {:else if item.type === 'switch'}
+    <div class="flex items-center justify-between gap-2 py-1">
+      <span class="text-xs font-medium text-foreground">{item.label}</span>
+      <Switch
+        checked={Boolean(effectiveValues[item.key])}
+        onCheckedChange={(checked) => setFieldValue(item.key, checked)}
+      />
+    </div>
+  {:else if item.type === 'cascader'}
+    <div class="space-y-2">
+      <div class="text-xs font-medium text-foreground">{item.label}</div>
+      <Cascader
+        options={item.cascaderOptions ?? []}
+        value={effectiveValues[item.key] as CascaderPath | undefined}
+        onchange={(next) => setFieldValue(item.key, next)}
+      />
+    </div>
+  {:else if item.type === 'treeSelect'}
+    <div class="space-y-2">
+      <div class="text-xs font-medium text-foreground">{item.label}</div>
+      <TreeSelect
+        options={item.treeOptions ?? []}
+        value={effectiveValues[item.key] as string | number | undefined}
+        onchange={(next) => setFieldValue(item.key, next)}
+      />
+    </div>
+  {:else if item.type === 'multiselect' || item.type === 'checkbox'}
+    {@const selectedArr = Array.isArray(effectiveValues[item.key]) ? (effectiveValues[item.key] as Array<string | number>) : []}
+    <div class="space-y-1">
+      <div class="px-2 py-1 text-xs font-semibold text-muted-foreground">{item.label}</div>
+      {#each resolveItemOptions(item) as opt (opt.value)}
+        {@const checked = selectedArr.some((v) => String(v) === String(opt.value))}
+        <button
+          type="button"
+          class={cn(
+            'w-full flex items-center justify-between px-2 py-1.5 text-xs rounded-[2px] text-start transition-colors',
+            checked ? 'bg-accent text-accent-foreground font-medium' : 'hover:bg-muted text-foreground'
+          )}
+          onclick={() => {
+            const next = checked
+              ? selectedArr.filter((v) => String(v) !== String(opt.value))
+              : [...selectedArr, opt.value];
+            setFieldValue(item.key, next.length > 0 ? next : undefined);
+          }}
+        >
+          <span>{opt.label}</span>
+          {#if checked}<Check class="h-3.5 w-3.5 text-primary" />{/if}
+        </button>
+      {/each}
+    </div>
+  {:else}
+    <div class="space-y-1">
+      <div class="px-2 py-1 text-xs font-semibold text-muted-foreground">{item.label}</div>
+      <button
+        type="button"
+        class={cn(
+          'w-full flex items-center justify-between px-2 py-1.5 text-xs rounded-[2px] text-start transition-colors',
+          !effectiveValues[item.key] ? 'bg-accent text-accent-foreground font-medium' : 'hover:bg-muted text-foreground'
+        )}
+        onclick={() => setFieldValue(item.key, undefined)}
+      >
+        <span>{i18n.t('common.all') || 'All'}</span>
+        {#if !effectiveValues[item.key]}
+          <Check class="h-3.5 w-3.5 text-primary" />
+        {/if}
+      </button>
+      {#each resolveItemOptions(item) as opt (opt.value)}
+        {@const selected = String(effectiveValues[item.key]) === String(opt.value)}
+        <button
+          type="button"
+          class={cn(
+            'w-full flex items-center justify-between px-2 py-1.5 text-xs rounded-[2px] text-start transition-colors',
+            selected ? 'bg-accent text-accent-foreground font-medium' : 'hover:bg-muted text-foreground'
+          )}
+          onclick={() => setFieldValue(item.key, opt.value)}
+        >
+          <span>{opt.label}</span>
+          {#if selected}
+            <Check class="h-3.5 w-3.5 text-primary" />
+          {/if}
+        </button>
+      {/each}
+    </div>
+  {/if}
+{/snippet}
 
 <div
   data-svadmin-component="LightFilter"
@@ -172,61 +350,11 @@
           </button>
         {/snippet}
       </Popover.Trigger>
-      <Popover.Content align="start" class="w-56 p-2 rounded-[4px] shadow-md border border-border">
-        {#if item.type === 'input'}
-          <div class="space-y-2">
-            <div class="text-xs font-medium text-foreground">{item.label}</div>
-            <input
-              type="text"
-              value={String(effectiveValues[item.key] ?? '')}
-              placeholder={item.placeholder ?? item.label}
-              oninput={(e) => setFieldValue(item.key, (e.target as HTMLInputElement).value)}
-              class="w-full h-8 px-2.5 text-xs rounded-[4px] border border-input bg-background focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-          </div>
-        {:else if item.type === 'date'}
-          <div class="space-y-2">
-            <div class="text-xs font-medium text-foreground">{item.label}</div>
-            <input
-              type="date"
-              value={String(effectiveValues[item.key] ?? '')}
-              onchange={(e) => setFieldValue(item.key, (e.target as HTMLInputElement).value)}
-              class="w-full h-8 px-2.5 text-xs rounded-[4px] border border-input bg-background focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-          </div>
-        {:else}
-          <!-- Default: select options -->
-          <div class="space-y-1">
-            <div class="px-2 py-1 text-xs font-semibold text-muted-foreground">{item.label}</div>
-            <button
-              type="button"
-              class={cn(
-                'w-full flex items-center justify-between px-2 py-1.5 text-xs rounded-[2px] text-left transition-colors',
-                !effectiveValues[item.key] ? 'bg-accent text-accent-foreground font-medium' : 'hover:bg-muted text-foreground'
-              )}
-              onclick={() => setFieldValue(item.key, undefined)}
-            >
-              <span>{i18n.t('common.all') || 'All'}</span>
-              {#if !effectiveValues[item.key]}
-                <Check class="h-3.5 w-3.5 text-primary" />
-              {/if}
-            </button>
-            {#each resolveItemOptions(item) as opt (opt.value)}
-              {@const selected = String(effectiveValues[item.key]) === String(opt.value)}
-              <button
-                type="button"
-                class={cn(
-                  'w-full flex items-center justify-between px-2 py-1.5 text-xs rounded-[2px] text-left transition-colors',
-                  selected ? 'bg-accent text-accent-foreground font-medium' : 'hover:bg-muted text-foreground'
-                )}
-                onclick={() => setFieldValue(item.key, opt.value)}
-              >
-                <span>{opt.label}</span>
-                {#if selected}
-                  <Check class="h-3.5 w-3.5 text-primary" />
-                {/if}
-              </button>
-            {/each}
+      <Popover.Content align="start" class="w-56 p-2 rounded-[4px] shadow-md border border-border space-y-2">
+        {@render renderFilterControl(item)}
+        {#if footerRender}
+          <div class="border-t border-border pt-2" data-light-filter-footer>
+            {@render footerRender({ reset: () => setFieldValue(item.key, undefined) })}
           </div>
         {/if}
       </Popover.Content>
@@ -256,38 +384,26 @@
       <Popover.Content align="start" class="w-64 p-3 rounded-[4px] shadow-md border border-border space-y-3">
         {#each overflowItems as item (item.key)}
           <div class="space-y-1">
-            <div class="text-xs font-medium text-foreground">{item.label}</div>
-            {#if item.type === 'date'}
-              <input
-                type="date"
-                value={String(effectiveValues[item.key] ?? '')}
-                onchange={(e) => setFieldValue(item.key, (e.target as HTMLInputElement).value)}
-                class="w-full h-8 px-2 text-xs rounded-[4px] border border-input bg-background"
-              />
-            {:else if item.options}
-              <select data-size="compact"
+            {#if (!item.type || item.type === 'select') && resolveItemOptions(item).length > 0}
+              <div class="text-xs font-medium text-foreground">{item.label}</div>
+              <select
+                data-size="compact"
                 class="svadmin-select w-full h-8"
                 value={String(effectiveValues[item.key] ?? '')}
                 onchange={(e) => setFieldValue(item.key, (e.target as HTMLSelectElement).value)}
               >
                 <option value="">{i18n.t('common.all') || 'All'}</option>
-                {#each item.options as opt (opt.value)}
+                {#each resolveItemOptions(item) as opt (opt.value)}
                   <option value={opt.value}>{opt.label}</option>
                 {/each}
               </select>
             {:else}
-              <input
-                type="text"
-                value={String(effectiveValues[item.key] ?? '')}
-                placeholder={item.placeholder ?? item.label}
-                oninput={(e) => setFieldValue(item.key, (e.target as HTMLInputElement).value)}
-                class="w-full h-8 px-2.5 text-xs rounded-[4px] border border-input bg-background"
-              />
+              {@render renderFilterControl(item)}
             {/if}
           </div>
         {/each}
         {#if footerRender}
-          <div class="border-t border-border pt-2">
+          <div class="border-t border-border pt-2" data-light-filter-footer>
             {@render footerRender({ reset: handleResetAll })}
           </div>
         {/if}
@@ -311,7 +427,7 @@
   {/if}
 
   {#if extra}
-    <div class="ml-auto flex items-center gap-2">
+    <div class="ms-auto flex items-center gap-2">
       {@render extra()}
     </div>
   {/if}

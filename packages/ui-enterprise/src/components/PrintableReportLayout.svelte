@@ -146,7 +146,7 @@
           </div>
 
           {#if reportNo}
-            <div class="text-right">
+            <div class="text-end">
               <span class="block text-xs font-medium text-muted-foreground uppercase">
                 {chinese ? '单据编号' : 'Document No.'}
               </span>

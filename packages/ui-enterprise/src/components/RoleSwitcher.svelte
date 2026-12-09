@@ -141,7 +141,7 @@
       <IconSecurity size={13} />
     </div>
     {#if !compact}
-      <div class="flex flex-col text-left">
+      <div class="flex flex-col text-start">
         <span class="text-[10px] text-muted-foreground leading-tight">模拟角色</span>
         <span class="font-semibold text-xs leading-none">{triggerText || currentRole.label}</span>
       </div>
@@ -173,7 +173,7 @@
     <div
       role="dialog"
       aria-label={title}
-      class="absolute right-0 top-full mt-1.5 z-50 w-80 sm:w-96 rounded-[4px] border border-border bg-card p-3.5 shadow-xl text-xs flex flex-col gap-3 animate-in fade-in zoom-in-95 duration-100"
+      class="absolute end-0 top-full mt-1.5 z-50 w-80 sm:w-96 rounded-[4px] border border-border bg-card p-3.5 shadow-xl text-xs flex flex-col gap-3 animate-in fade-in zoom-in-95 duration-100"
     >
       <!-- Header -->
       <div class="flex items-center justify-between pb-2 border-b border-border">
@@ -191,7 +191,7 @@
       </div>
 
       <!-- Role Items List -->
-      <div class="flex flex-col gap-2 max-h-72 overflow-y-auto pr-1">
+      <div class="flex flex-col gap-2 max-h-72 overflow-y-auto pe-1">
         {#each roles as role (role.key)}
           {@const isSelected = role.key === selectedRoleKey}
           <button
@@ -199,7 +199,7 @@
             disabled={role.disabled}
             onclick={() => handleSelect(role)}
             class={cn(
-              'group w-full flex flex-col items-start gap-1 p-2.5 rounded-[4px] border transition-all text-left cursor-pointer',
+              'group w-full flex flex-col items-start gap-1 p-2.5 rounded-[4px] border transition-all text-start cursor-pointer',
               isSelected
                 ? 'border-primary bg-primary/5 text-foreground shadow-sm'
                 : 'border-border/60 hover:border-border hover:bg-muted/40',

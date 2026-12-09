@@ -22,7 +22,7 @@
     children,
   }: {
     title?: string;
-    description?: string | Snippet;
+    description?: string | boolean | Snippet;
     /** Optional illustration URL. Mirrors the reference `image` prop. */
     image?: string;
     /** Alias for `image` matching the `imgSrc` convention. */
@@ -45,7 +45,11 @@
   const emptyDefaults = $derived(config.empty);
   const componentEmpty = $derived(config.componentDefaults["Empty"] ?? {});
   const resolvedTitle = $derived(title ?? emptyDefaults.title ?? textDefault(componentEmpty["title"]) ?? i18n.t("empty.title"));
-  const resolvedDescription = $derived(description ?? emptyDefaults.description ?? textDefault(componentEmpty["description"]) ?? i18n.t("empty.description"));
+  const resolvedDescription = $derived(
+    description === false
+      ? ""
+      : (description === true ? undefined : description) ?? emptyDefaults.description ?? textDefault(componentEmpty["description"]) ?? i18n.t("empty.description"),
+  );
   const resolvedImage = $derived(imgSrc ?? image ?? emptyDefaults.image ?? textDefault(componentEmpty["image"]));
   const resolvedImageAlt = $derived(imageAlt ?? emptyDefaults.imageAlt ?? textDefault(componentEmpty["imageAlt"]) ?? "");
 </script>

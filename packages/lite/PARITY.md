@@ -1,9 +1,9 @@
 # @svadmin/ui ↔ @svadmin/lite 组件对齐矩阵
 
-> 自动生成时间：`2026-12-07T22:06:24.615Z`
-> 清单映射覆盖率：**100%**（554/554 组件）
-> 1:1 对齐率 (Exact)：**44.4%**（246）· 语义降级率 (Fallback)：**48.2%**（267）
-> 行为验证覆盖：**86.3%**（478/554 映射组件具备断言预算）· 仅被引用：0
+> 自动生成时间：`2026-12-08T23:32:39.998Z`
+> 清单映射覆盖率：**100%**（640/640 组件）
+> 1:1 对齐率 (Exact)：**41.3%**（264）· 语义降级率 (Fallback)：**50.8%**（325）
+> 行为验证覆盖：**85.5%**（547/640 映射组件具备断言预算）· 仅被引用：0
 >
 > 映射覆盖率包含语义降级与免适配，不能单独作为发布口径。推进目标看后两项：1:1 对齐率与行为断言覆盖。
 > 行为断言覆盖按"测试文件断言数 ÷ 该文件引入的 Lite 组件数 ≥ 2"估算，是文件级预算，不等价于逐组件深度验收。
@@ -12,11 +12,11 @@
 
 | 模块分类 | 组件总数 | 1:1 对齐 (Exact) | 语义降级 (Fallback) | 免适配 (SPA Only) | 待补齐 (Missing) | 1:1 对齐率 | 行为断言 | 仅引用 |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **pages** | 57 | 18 | 39 | 0 | 0 | **31.6%** | 53/57 | 0 |
-| **advanced** | 205 | 45 | 125 | 35 | 0 | **22%** | 165/205 | 0 |
-| **widgets** | 92 | 37 | 54 | 1 | 0 | **40.2%** | 87/92 | 0 |
-| **fields** | 80 | 65 | 14 | 1 | 0 | **81.3%** | 71/80 | 0 |
-| **layout** | 105 | 69 | 32 | 4 | 0 | **65.7%** | 93/105 | 0 |
+| **pages** | 64 | 18 | 46 | 0 | 0 | **28.1%** | 60/64 | 0 |
+| **advanced** | 207 | 45 | 126 | 36 | 0 | **21.7%** | 166/207 | 0 |
+| **widgets** | 120 | 39 | 74 | 7 | 0 | **32.5%** | 102/120 | 0 |
+| **fields** | 121 | 81 | 38 | 2 | 0 | **66.9%** | 111/121 | 0 |
+| **layout** | 113 | 69 | 38 | 6 | 0 | **61.1%** | 99/113 | 0 |
 | **buttons** | 15 | 12 | 3 | 0 | 0 | **80%** | 9/15 | 0 |
 
 > 样式钩子（`class`）覆盖是独立指标，见 [CLASS-HOOKS.md](./CLASS-HOOKS.md)，不影响本表状态。
@@ -95,6 +95,13 @@
 | `TeamsShowcase` | `LiteResultPage.svelte` | ⚡ 语义降级 | 服务端团队展示页与说明 |
 | `UserCardsNFTPage` | `LiteResultPage.svelte` | ⚡ 语义降级 | 服务端用户卡展示页与操作入口 |
 | `ResourceOverview` | `LiteResultPage.svelte` | ⚡ 语义降级 | 服务端资源概览与统计入口 |
+| `DataTable` | `LiteTable.svelte` | ⚡ 语义降级 | SSR 使用原生分页表格；客户端排序/筛选与展开行由 SPA 承接 |
+| `LoginForm` | `LiteLogin.svelte` | ⚡ 语义降级 | SSR 使用原生 POST 登录表单；验证码倒计时与多标签切换由 SPA 承接 |
+| `LoginFormPage` | `LiteLogin.svelte` | ⚡ 语义降级 | SSR 使用居中认证页表单；分栏活动展示卡由 SPA 承接 |
+| `LoginTemplate` | `LiteLogin.svelte` | ⚡ 语义降级 | SSR 使用原生认证模板页；客户端动态验证码与偏好联动由 SPA 承接 |
+| `BetaSchemaForm` | `LiteJsonSchemaForm.svelte` | ⚡ 语义降级 | SSR 使用声明式 JSON Schema 表单；多布局模式与动态列依赖由 SPA 承接 |
+| `RegisterResultPage` | `LiteResultPage.svelte` | ⚡ 语义降级 | SSR 使用服务端结果页容器；邮箱引导跳转与倒计时由 SPA 承接 |
+| `AccountCenterTemplate` | `pages/LiteShowPage.svelte` | ⚡ 语义降级 | SSR 使用服务端个人详情页；标签增删与多标签页切换由 SPA 承接 |
 
 ### ADVANCED
 
@@ -274,6 +281,7 @@
 | `CursorListFooter` | `LiteCursorListFooter.svelte` | ✅ 1:1 对齐 | 服务端游标分页页码、已加载数量与上一页/下一页链接 |
 | `DataState` | `LiteDataState.svelte` | ✅ 1:1 对齐 | 服务端 loading/empty/error/ready 四态与 role=status 语义 |
 | `DataTableShell` | `LiteDataTableShell.svelte` | ✅ 1:1 对齐 | 服务端表格外壳、标题、计数、正文与页脚插槽 |
+| `ProFormDependency` | — | 🚫 免适配 | 免适配 (ProForm 字段联动容器) |
 | `SecurityEventTable` | `LiteSecurityEventTable.svelte` | ✅ 1:1 对齐 | 服务端安全事件时间、级别、操作者、动作与结果表格 |
 | `QueryBuilder` | `LiteFilterBuilder.svelte` | ⚡ 语义降级 | 服务端多条件筛选表单；嵌套分组编辑与运算符联动由 SPA 承接 |
 | `DraggableHeader` | — | 🚫 免适配 | 免适配 (表头拖拽排序与列宽调整) |
@@ -305,6 +313,7 @@
 | `AdminLockController` | — | 🚫 免适配 | 免适配 (客户端空闲锁定与倒计时控制器) |
 | `InfiniteList` | — | 🚫 免适配 | 免适配 (无限滚动列表) |
 | `DevTools` | — | 🚫 免适配 | 免适配 (SPA 调试器) |
+| `Modal` | `LiteModalForm.svelte` | ⚡ 语义降级 | SSR 使用服务端模态表单容器；客户端拖拽、关闭销毁与动画由 SPA 承接 |
 
 ### WIDGETS
 
@@ -379,6 +388,19 @@
 | `SunburstChart` | `widgets/LiteSunburstChart.svelte` | ⚡ 语义降级 | 服务端层级占比缩进列表与可访问数据表；环形下钻与悬停高亮由 SPA 承接 |
 | `TreemapChart` | `widgets/LiteTreemapChart.svelte` | ⚡ 语义降级 | 服务端比例矩形与可访问数据表；矩形下钻、缩放与 tooltip 由 SPA 承接 |
 | `WordCloudChart` | `widgets/LiteWordCloudChart.svelte` | ⚡ 语义降级 | 服务端词频字号排布与可访问数据表；碰撞布局动画与 tooltip 由 SPA 承接 |
+| `ChartInteractiveOverlay` | — | 🚫 免适配 | 免适配 (客户端悬停十字准星与平移缩放控制器) |
+| `GeoMapChart` | `widgets/LiteChartTable.svelte` | ⚡ 语义降级 | 服务端地区指标数据表降级；矢量地图缩放与区域高亮由 SPA 承接 |
+| `StockChart` | `widgets/LiteCandlestickChart.svelte` | ⚡ 语义降级 | 服务端 K 线与成交量表格快照；交互式缩放与 MA 指标线由 SPA 承接 |
+| `TinySparkline` | `widgets/LiteLineChart.svelte` | ⚡ 语义降级 | 服务端内联迷你趋势图与摘要数值 |
+| `TinyLine` | `widgets/LiteLineChart.svelte` | ⚡ 语义降级 | 服务端内联迷你折线图与摘要数值 |
+| `TinyArea` | `widgets/LiteAreaChart.svelte` | ⚡ 语义降级 | 服务端内联迷你面积图与摘要数值 |
+| `TinyColumn` | `widgets/LiteBarChart.svelte` | ⚡ 语义降级 | 服务端内联迷你柱状图与摘要数值 |
+| `RingProgress` | `widgets/LiteRadialBarChart.svelte` | ⚡ 语义降级 | SSR 内联 SVG 环形进度条 |
+| `BidirectionalBarChart` | `widgets/LiteBarChart.svelte` | ⚡ 语义降级 | 服务端正负对比柱状数据表与对称条形降级 |
+| `ViolinChart` | `widgets/LiteBoxPlotChart.svelte` | ⚡ 语义降级 | 服务端分位数摘要箱线表格降级；核密度轮廓曲线由 SPA 承接 |
+| `MarimekkoChart` | `widgets/LiteBarChart.svelte` | ⚡ 语义降级 | 服务端二维占比汇总表格降级；等面积嵌块由 SPA 承接 |
+| `DecompositionTreeChart` | `widgets/LiteGraphChart.svelte` | ⚡ 语义降级 | 服务端层级拆解节点表格降级；路径展开交互由 SPA 承接 |
+| `FacetChart` | `widgets/LiteChartTable.svelte` | ⚡ 语义降级 | 服务端分组分面明细数据表降级；多视图联动画布由 SPA 承接 |
 | `NumberRoll` | `LiteNumberRoll.svelte` | ✅ 1:1 对齐 | 服务端数字千分位、小数位与前后缀静态格式化；滚动动画由 SPA 承接 |
 | `QuotaProgressBar` | `LiteQuotaProgressBar.svelte` | ✅ 1:1 对齐 | 服务端用量、总量、百分比与阈值状态进度条，保留原生 progressbar 语义 |
 | `UsageCard` | `LiteUsageCard.svelte` | ✅ 1:1 对齐 | 服务端套餐、续费日期与各项用量百分比表格 |
@@ -402,6 +424,21 @@
 | `MediaPlayer` | `LiteVideoPlayer.svelte` | ⚡ 语义降级 | 服务端原生 video/audio controls 与字幕轨；播放器功能由浏览器承接 |
 | `AnimatedCounter` | `LiteStatistic.svelte` | ✅ 1:1 对齐 | 服务端静态统计值；数字滚动动画由 SPA 承接 |
 | `ChartTooltip` | — | 🚫 免适配 | 免适配 (鼠标悬浮提示属客户端交互) |
+| `ListItem` | `LiteItemList.svelte` | ✅ 1:1 对齐 | 组合式列表项，共享 LiteItemList 语义列表行结构 |
+| `ListItemMeta` | `LiteItemList.svelte` | ✅ 1:1 对齐 | 列表项标题、头像与描述元信息区 |
+| `VennChart` | `widgets/LitePieChart.svelte` | ⚡ 语义降级 | SSR 使用数据摘要与无 JS 数据表；集合交叠 SVG 视图与交互由 SPA 承接 |
+| `TinyProgress` | `LiteProgress.svelte` | ⚡ 语义降级 | SSR 降级为原生 <progress> 迷你进度条；动态主题颜色与 Tooltip 由 SPA 承接 |
+| `ParallelChart` | `LiteTable.svelte` | ⚡ 语义降级 | SSR 降级为多维指标表格；平行坐标多轴刷选交互由 SPA 承接 |
+| `OrganizationGraph` | `LiteTable.svelte` | ⚡ 语义降级 | SSR 降级为组织层级列表；交互式缩放折叠组织图由 SPA 承接 |
+| `ComboChart` | `widgets/LiteBarChart.svelte` | ⚡ 语义降级 | SSR 使用柱线摘要表；双轴柱线组合视图与缩放刷选由 SPA 承接 |
+| `TimelineItem` | `LiteAuditLog.svelte` | ⚡ 语义降级 | SSR 使用语义有序时间线列表；声明式节点上下文由 SPA 承接 |
+| `SkeletonImage` | `LiteMediaThumbnail.svelte` | ⚡ 语义降级 | SSR 直接渲染服务端占位容器；脉冲骨架由 SPA 承接 |
+| `SkeletonNode` | `LiteDataState.svelte` | ⚡ 语义降级 | SSR 直接渲染服务端占位容器；脉冲节点由 SPA 承接 |
+| `ChartTooltipContent` | — | 🚫 免适配 | 免适配 (鼠标悬浮图表提示内容插槽属客户端交互) |
+| `ChartLegendContent` | — | 🚫 免适配 | 免适配 (图表图例交互切换插槽属客户端增强) |
+| `LayerChartContainer` | — | 🚫 免适配 | 免适配 (可选 LayerChart v2 生态图表容器适配层) |
+| `LayerChartTooltip` | — | 🚫 免适配 | 免适配 (可选 LayerChart v2 悬浮提示适配层) |
+| `EChart` | — | 🚫 免适配 | 免适配 (可选 ECharts 客户端渲染引擎适配组件) |
 
 ### FIELDS
 
@@ -484,9 +521,50 @@
 | `DateTimeRangePicker` | `LiteDateTimeRangePicker.svelte` | ✅ 1:1 对齐 | 服务端双 datetime-local input 区间与各自 name 提交 |
 | `FormItem` | `LiteFormItem.svelte` | ✅ 1:1 对齐 | 服务端标签、必填标记、帮助文本与错误回显容器 |
 | `ProFormFieldSet` | `LiteProFormFieldSet.svelte` | ✅ 1:1 对齐 | 服务端 fieldset/legend 字段分组与水平/垂直排列 |
+| `ProForm` | `LiteForm.svelte` | ⚡ 语义降级 | 服务端原生 POST 表单容器；响应式栅格、syncToUrl 与只读描述视图由 SPA 承接 |
+| `ProFormFieldShell` | `LiteFormItem.svelte` | ✅ 1:1 对齐 | 服务端表单字段标签、校验错误回显与宽度容器 |
+| `ProFormText` | `fields/LiteTextField.svelte` | ✅ 1:1 对齐 | 服务端文本输入框 |
+| `ProFormPassword` | `LitePasswordInput.svelte` | ✅ 1:1 对齐 | 服务端密码输入框 |
+| `ProFormTextArea` | `fields/LiteTextField.svelte` | ⚡ 语义降级 | 服务端文本域与多行文本回退 |
+| `ProFormDigit` | `fields/LiteNumberField.svelte` | ✅ 1:1 对齐 | 服务端数字输入框 |
+| `ProFormDigitRange` | `LiteDigitRangeInput.svelte` | ✅ 1:1 对齐 | 服务端数字区间双输入框 |
+| `ProFormMoney` | `fields/LiteCurrencyField.svelte` | ✅ 1:1 对齐 | 服务端金额输入与币种显示 |
+| `ProFormSelect` | `fields/LiteSelectField.svelte` | ⚡ 语义降级 | 服务端下拉选择器；远程字典检索与标签多选由 SPA 承接 |
+| `ProFormTreeSelect` | `fields/LiteTreeSelect.svelte` | ⚡ 语义降级 | 服务端扁平/层级缩进树选择；异步树展开由 SPA 承接 |
+| `ProFormCascader` | `fields/LiteCascader.svelte` | ⚡ 语义降级 | 服务端路径分隔级联下拉；多栏联级面板由 SPA 承接 |
+| `ProFormRadio` | `fields/LiteSelectField.svelte` | ✅ 1:1 对齐 | 服务端原生互斥选择器（兼容 Radio 枚举值域） |
+| `ProFormCheckbox` | `LiteCheckboxGroup.svelte` | ✅ 1:1 对齐 | 服务端原生复选框组 |
+| `ProFormSwitch` | `fields/LiteBooleanField.svelte` | ✅ 1:1 对齐 | 服务端布尔开关控件 |
+| `ProFormDatePicker` | `fields/LiteDateField.svelte` | ⚡ 语义降级 | 服务端原生日期输入框；周/季/年面板由 SPA 承接 |
+| `ProFormDateTimePicker` | `LiteDateTimeInput.svelte` | ✅ 1:1 对齐 | 服务端日期时间输入 |
+| `ProFormDateRangePicker` | `fields/LiteDateRangeField.svelte` | ✅ 1:1 对齐 | 服务端起止日期范围输入 |
+| `ProFormTimePicker` | `LiteTimeInput.svelte` | ✅ 1:1 对齐 | 服务端时间输入 |
+| `ProFormUploadButton` | `LiteFileUpload.svelte` | ⚡ 语义降级 | 服务端原生文件上传 input；分片进度与预览列表由 SPA 承接 |
+| `ProFormUploadDragger` | `LiteFileUpload.svelte` | ⚡ 语义降级 | 服务端原生文件上传；拖拽区与异步队列由 SPA 承接 |
+| `ProFormSlider` | `fields/LiteNumberField.svelte` | ✅ 1:1 对齐 | 服务端原生 min/max/step 数值输入 |
+| `ProFormRate` | `fields/LiteRatingField.svelte` | ✅ 1:1 对齐 | 服务端评分控件 |
+| `ProFormColorPicker` | `fields/LiteTextField.svelte` | ✅ 1:1 对齐 | 服务端原生颜色选择器 |
+| `ProFormSegmented` | `LiteTabs.svelte` | ✅ 1:1 对齐 | 服务端分段控制器 |
 | `FieldRenderer` | `LiteShowField.svelte` | ⚡ 语义降级 | 服务端只读字段值渲染；行内编辑与动态控件切换由 SPA 承接 |
 | `Form` | `LiteForm.svelte` | ✅ 1:1 对齐 | 复用服务端原生 POST 表单、字段契约与服务端错误回显 |
 | `SettingsFieldRow` | `LiteFormItem.svelte` | ✅ 1:1 对齐 | 服务端设置字段行、标签与帮助文本 |
+| `TableTransfer` | `LiteTransfer.svelte` | ⚡ 语义降级 | 表格穿梭框复用双列转移表单，表格过滤与排序由客户端承接 |
+| `FileUploadCropDialog` | `LiteImageCropper.svelte` | 🚫 免适配 | 免适配 (Upload 内置图片裁剪弹窗属客户端增强) |
+| `InputPair` | `LiteDigitRangeInput.svelte` | ⚡ 语义降级 | SSR 使用成对文本/数字输入框；一体包裹态由 SPA 承接 |
+| `CascaderPanel` | `fields/LiteCascader.svelte` | ⚡ 语义降级 | SSR 使用原生级联 <select>；多栏联级勾选面板由 SPA 承接 |
+| `ProFormList` | `LiteDynamicFormList.svelte` | ⚡ 语义降级 | SSR 使用动态条目表单行；客户端拷贝与规则联动由 SPA 承接 |
+| `ProFormDateTimeRangePicker` | `LiteDateTimeRangePicker.svelte` | ⚡ 语义降级 | SSR 使用起止日期时间输入；双面板联选由 SPA 承接 |
+| `ProFormTimeRangePicker` | `LiteTimeRangePicker.svelte` | ⚡ 语义降级 | SSR 使用起止时间输入；时间滚轮范围联选由 SPA 承接 |
+| `WeekPicker` | `fields/LiteDateField.svelte` | ⚡ 语义降级 | SSR 使用原生日期字段；周选择弹层面板由 SPA 承接 |
+| `MonthPicker` | `fields/LiteDateField.svelte` | ⚡ 语义降级 | SSR 使用原生日期字段；月选择弹层面板由 SPA 承接 |
+| `QuarterPicker` | `fields/LiteDateField.svelte` | ⚡ 语义降级 | SSR 使用原生日期字段；季度选择弹层面板由 SPA 承接 |
+| `YearPicker` | `fields/LiteDateField.svelte` | ⚡ 语义降级 | SSR 使用原生日期字段；年份选择弹层面板由 SPA 承接 |
+| `RangePicker` | `fields/LiteDateRangeField.svelte` | ⚡ 语义降级 | SSR 使用起止日期范围字段；双面板联选与快捷预设由 SPA 承接 |
+| `FormList` | `LiteDynamicFormList.svelte` | ⚡ 语义降级 | SSR 使用动态子表单行；客户端动态增删与校验联动由 SPA 承接 |
+| `InputPassword` | `LitePasswordInput.svelte` | ⚡ 语义降级 | SSR 使用原生密码输入框；明暗文切换与强度提示由 SPA 承接 |
+| `InputTextArea` | `LiteFormItem.svelte` | ⚡ 语义降级 | SSR 使用原生多行文本表单项；自适应高度与字数统计由 SPA 承接 |
+| `ProField` | `LiteShowField.svelte` | ⚡ 语义降级 | SSR 使用只读字段展示器；读写态切换与远程选项加载由 SPA 承接 |
+| `TagSelect` | `LiteFilterTagBar.svelte` | ⚡ 语义降级 | SSR 使用静态筛选标签栏；全选折叠展开与交互多选由 SPA 承接 |
 
 ### LAYOUT
 
@@ -567,6 +645,7 @@
 | `PagePattern` | `LitePageSection.svelte` | ⚡ 语义降级 | 服务端页面区块外壳、标题与说明；指标/次级区插槽与密度切换由宿主承接 |
 | `Splitter` | `LiteSplitPaneLayout.svelte` | ⚡ 语义降级 | 服务端双栏弹性分屏；拖拽尺寸与持久化由 SPA 承接 |
 | `SplitterPanel` | `LiteSplitPaneLayout.svelte` | ⚡ 语义降级 | 复用服务端双栏分屏布局 |
+| `Access` | — | 🚫 免适配 | 免适配 (前端条件权限渲染容器；真实鉴权必须在服务端路由与接口层强制校验) |
 | `ResizableSplitter` | `LiteSplitPaneLayout.svelte` | ⚡ 语义降级 | 服务端双栏弹性分屏；拖拽尺寸、折叠与持久化由 SPA 承接 |
 | `App` | `LiteLayout.svelte` | ⚡ 语义降级 | 服务端应用外壳与导航布局；路由切换与客户端运行时由宿主承接 |
 | `AdminApp` | `LiteLayout.svelte` | ⚡ 语义降级 | 服务端管理后台外壳；路由表、懒加载与客户端 Provider 由宿主承接 |
@@ -597,6 +676,13 @@
 | `Masonry` | — | 🚫 免适配 | 免适配 (瀑布流测量与重排) |
 | `ResizableGrid` | — | 🚫 免适配 | 免适配 (可拖拽缩放网格) |
 | `DraggableGrid` | — | 🚫 免适配 | 免适配 (可拖拽重排网格) |
+| `Trigger` | — | 🚫 免适配 | 免适配 (客户端浮动弹层触发器原语) |
+| `MenuItem` | `LiteMenu.svelte` | ⚡ 语义降级 | SSR 使用原生菜单链接列表；声明式上下文菜单项由 SPA 承接 |
+| `SubMenu` | `LiteMenu.svelte` | ⚡ 语义降级 | SSR 使用原生嵌套菜单列表；声明式折叠子菜单由 SPA 承接 |
+| `MenuItemGroup` | `LiteMenu.svelte` | ⚡ 语义降级 | SSR 使用语义分组列表；声明式菜单分组由 SPA 承接 |
+| `CollapseItem` | `LiteCollapse.svelte` | ⚡ 语义降级 | SSR 复用锚点展开的分组面板项；声明式手风琴上下文项由 SPA 承接 |
+| `AnchorLink` | `LiteAnchor.svelte` | ⚡ 语义降级 | SSR 使用原生页内锚点链接；滚动高亮由 SPA 承接 |
+| `AppListSwitcher` | `LiteMenu.svelte` | ⚡ 语义降级 | SSR 使用静态跨应用导航链接；浮层应用面板由 SPA 承接 |
 
 ### BUTTONS
 

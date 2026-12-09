@@ -30,7 +30,7 @@ export { default as Link } from '../components/Link.svelte';
 export { default as Title, default as Typography, type TitleLevel } from '../components/Typography.svelte';
 export { default as Text } from '../components/Text.svelte';
 export { default as TypographyEllipsis } from '../components/TypographyEllipsis.svelte';
-export { default as TypographyText, default as Paragraph, type TypographyType } from '../components/TypographyText.svelte';
+export { default as TypographyText, default as Paragraph, type TypographyType, type TypographyCopyableConfig, type TypographyEditableConfig } from '../components/TypographyText.svelte';
 export { default as EllipsisText, type EllipsisTextProps } from '../components/EllipsisText.svelte';
 export { default as CopyableText, type CopyableTextProps } from '../components/CopyableText.svelte';
 export { default as CopyButton } from '../components/CopyButton.svelte';
@@ -122,7 +122,7 @@ export { default as Space } from '../components/Space.svelte';
 export { default as SpaceCompact, type SpaceCompactProps } from '../components/SpaceCompact.svelte';
 export { default as Flex, type FlexProps, type FlexGap } from '../components/Flex.svelte';
 export { default as Grid } from '../components/Grid.svelte';
-export { default as GridCell } from '../components/GridCell.svelte';
+export { default as GridCell, default as GridItem } from '../components/GridCell.svelte';
 export { default as Row } from '../components/Row.svelte';
 export { default as Col } from '../components/Col.svelte';
 export { default as Affix } from '../components/Affix.svelte';
@@ -142,7 +142,9 @@ export { default as ResizeBox } from '../components/ResizeBox.svelte';
 export { default as Overflow } from '../components/Overflow.svelte';
 export { default as EditableTabs, type EditableTabItem } from '../components/EditableTabs.svelte';
 export { default as SplitPaneLayout, default as Split } from '../components/SplitPaneLayout.svelte';
-export { default as ItemList, default as List, type ListItem } from '../components/ItemList.svelte';
+export { default as ItemList, default as List } from '../components/ItemList.svelte';
+export { ListItem, type ListItem as ListItemType, type ListItemData } from '../components/list-item-exports.js';
+export { default as ListItemMeta } from '../components/ListItemMeta.svelte';
 export { default as Image } from '../components/Image.svelte';
 export { default as ImagePreview, type PreviewImage } from '../components/ImagePreview.svelte';
 export { default as ImagePreviewGroup } from '../components/ImagePreviewGroup.svelte';
@@ -191,7 +193,8 @@ export { default as Tree, type TreeNode, type TreeCheckInfo, type TreeDragInfo }
 export { default as TreeSelect, type TreeSelectOption } from '../components/TreeSelect.svelte';
 export { default as Cascader, type CascaderOption, type CascaderPath } from '../components/Cascader.svelte';
 export type { CheckedStrategy } from '../components/tree-utils.js';
-export { default as Transfer, type TransferItem } from '../components/Transfer.svelte';
+export { default as Transfer, type TransferItem, type TransferBodyContext } from '../components/Transfer.svelte';
+export { default as TableTransfer } from '../components/TableTransfer.svelte';
 export { default as FileUpload, default as Upload, type UploadItem, type UploadItemStatus, type UploadSession } from '../components/FileUpload.svelte';
 export { default as CommentThread, default as Comment, type CommentItem } from '../components/CommentThread.svelte';
 
@@ -223,14 +226,54 @@ export { default as RadioItem } from '../components/RadioItem.svelte';
 export { default as TypographyParagraph } from '../components/TypographyParagraph.svelte';
 export { default as App } from '../components/App.svelte';
 export { useApp, provideAppContext, type AppContextValue } from '../components/app-context.svelte.js';
-export { modalConfirm, type ModalConfirmOptions, type ModalConfirmKind } from '../components/modal-confirm.svelte.js';
+export { modalConfirm, useModal, createModalController, provideModalController, type ModalConfirmOptions, type ModalConfirmKind } from '../components/modal-confirm.svelte.js';
+export { default as Trigger } from '../components/Trigger.svelte';
 export { useBreakpoint, type BreakpointKey, type BreakpointMap } from '../breakpoint.svelte.js';
 export { default as LayoutHeader } from '../components/LayoutHeader.svelte';
 export { default as LayoutSider } from '../components/LayoutSider.svelte';
 export { default as LayoutContent } from '../components/LayoutContent.svelte';
 export { default as LayoutFooter } from '../components/LayoutFooter.svelte';
-export { default as RichSelect } from '../components/RichSelect.svelte';
+export { default as RichSelect, type SelectLabeledValue, type RichSelectValue } from '../components/RichSelect.svelte';
 export { type RichSelectMode, type RichSelectSize, type RichSelectStatus, type SelectFieldNames, type SelectOptionInput, type SelectOptionItem } from '../components/select-utils.js';
 export { default as Form } from '../components/Form.svelte';
 export { default as FormItem } from '../components/FormItem.svelte';
 export { type FormColSpec, type FormLayout, type FormRequiredSymbol, type FormRule } from '../components/form-context.svelte.js';
+export {
+  default as InputPair,
+  type InputPairValue,
+  type InputPairSize,
+  type InputPairStatus,
+  type InputPairProps,
+} from '../components/InputPair.svelte';
+export {
+  default as DataTable,
+  type DataTableAlign,
+  type DataTableSortOrder,
+  type DataTableSize,
+  type DataTableFilterOption,
+  type DataTableColumn,
+  type DataTableRowSelection,
+  type DataTableExpandable,
+  type DataTablePaginationConfig,
+  type DataTableScrollConfig,
+  type DataTableLocale,
+  type DataTableSorterState,
+  type DataTableBorderedConfig,
+} from '../components/DataTable.svelte';
+export { default as CascaderPanel } from '../components/CascaderPanel.svelte';
+export { default as TreeTransfer, type TreeTransferItem, type TreeTransferProps } from '../components/TreeTransfer.svelte';
+export { default as MenuItem } from '../components/MenuItem.svelte';
+export { default as SubMenu } from '../components/SubMenu.svelte';
+export { default as MenuItemGroup } from '../components/MenuItemGroup.svelte';
+export { default as CollapseItemPanel } from '../components/CollapseItem.svelte';
+export { default as TimelineItem } from '../components/TimelineItem.svelte';
+export { default as AnchorLink } from '../components/AnchorLink.svelte';
+export { default as SkeletonImage } from '../components/SkeletonImage.svelte';
+export { default as SkeletonNode, type SkeletonNodeProps } from '../components/SkeletonNode.svelte';
+export { ScrollArea, ScrollArea as Scrollbar } from '../components/ui/scroll-area/index.js';
+export type {
+  ScrollAreaType,
+  ScrollAreaOrientation,
+  ScrollSize,
+} from '../components/ui/scroll-area/scroll-area.svelte';
+export * from '../r4-exports.js';

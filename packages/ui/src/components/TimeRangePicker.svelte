@@ -17,6 +17,7 @@
   interface Props {
     value?: TimeRangeValue | null | undefined;
     panel?: boolean;
+    disableConfirm?: boolean;
     showSecond?: boolean;
     hourStep?: number;
     minuteStep?: number;
@@ -24,6 +25,9 @@
     use12Hours?: boolean;
     allowClear?: boolean;
     disabled?: boolean;
+    disabledHours?: () => number[];
+    disabledMinutes?: (selectedHour: number) => number[];
+    disabledSeconds?: (selectedHour: number, selectedMinute: number) => number[];
     locale?: string | undefined;
     class?: string | undefined;
     onchange?: ((value: TimeRangeValue) => void) | undefined;
@@ -33,6 +37,7 @@
   let {
     value = $bindable(null),
     panel = true,
+    disableConfirm = false,
     showSecond = true,
     hourStep = 1,
     minuteStep = 1,
@@ -40,6 +45,9 @@
     use12Hours = false,
     allowClear = true,
     disabled = false,
+    disabledHours,
+    disabledMinutes,
+    disabledSeconds,
     locale: localeProp,
     class: className = '',
     onchange,
@@ -169,8 +177,17 @@
             {secondStep}
             {use12Hours}
             locale={activeLocale}
+            {disabledHours}
+            {disabledMinutes}
+            {disabledSeconds}
             hideFooter
-            onchange={(v) => { draftStart = v; }}
+            onchange={(v) => {
+              draftStart = v;
+              if (disableConfirm) {
+                const [start, end] = normalizeTimeRange(draftStart, draftEnd);
+                emit({ start, end });
+              }
+            }}
           />
         </div>
         <div data-time-range-side="end">
@@ -185,16 +202,27 @@
             {secondStep}
             {use12Hours}
             locale={activeLocale}
+            {disabledHours}
+            {disabledMinutes}
+            {disabledSeconds}
             hideFooter
-            onchange={(v) => { draftEnd = v; }}
+            onchange={(v) => {
+              draftEnd = v;
+              if (disableConfirm) {
+                const [start, end] = normalizeTimeRange(draftStart, draftEnd);
+                emit({ start, end });
+              }
+            }}
           />
         </div>
       </div>
-      <div class="mt-2 flex justify-end gap-2 border-t border-border pt-2">
-        <Button type="button" size="sm" onclick={applyRange}>
-          {componentText(i18n, activeLocale, 'common.confirm', config.localeMessages)}
-        </Button>
-      </div>
+      {#if !disableConfirm}
+        <div class="mt-2 flex justify-end gap-2 border-t border-border pt-2">
+          <Button type="button" size="sm" onclick={applyRange}>
+            {componentText(i18n, activeLocale, 'common.confirm', config.localeMessages)}
+          </Button>
+        </div>
+      {/if}
     </Popover.Content>
   </Popover.Root>
 {/if}

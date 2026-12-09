@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import {
     ChevronLeft,
     ChevronRight,
@@ -30,6 +31,14 @@
     initialIndex?: number;
     hideTrigger?: boolean;
     open?: boolean;
+    actions?: Snippet | undefined;
+    actionsLayout?: string[] | undefined;
+    scales?: number[] | undefined;
+    scaleStep?: number;
+    minScale?: number;
+    maxScale?: number;
+    maskClosable?: boolean | undefined;
+    closable?: boolean | undefined;
     class?: string;
   }
 
@@ -40,9 +49,22 @@
     initialIndex = 0,
     hideTrigger = false,
     open = $bindable(false),
+    actions,
+    actionsLayout,
+    scales,
+    scaleStep = 0.25,
+    minScale = 0.5,
+    maxScale = 3,
+    maskClosable = true,
+    closable = true,
     class: className = '',
   }: Props = $props();
   const i18n = useTranslation();
+
+  function hasAction(key: string): boolean {
+    if (!actionsLayout || actionsLayout.length === 0) return true;
+    return actionsLayout.includes(key);
+  }
 
   const gallery = $derived(images.length > 0 ? images : [{ src, alt }]);
   let index = $state(0);
@@ -56,9 +78,16 @@
   let dragStart = { x: 0, y: 0, panX: 0, panY: 0 };
   const current = $derived(gallery[Math.max(0, Math.min(index, gallery.length - 1))] ?? { src, alt });
 
+  const sortedScales = $derived(
+    scales && scales.length > 0 ? [...scales].filter((n) => Number.isFinite(n) && n > 0).sort((a, b) => a - b) : null,
+  );
+  const effectiveMinScale = $derived(sortedScales ? (sortedScales[0] ?? minScale) : minScale);
+  const effectiveMaxScale = $derived(sortedScales ? (sortedScales.at(-1) ?? maxScale) : maxScale);
+
   $effect(() => {
     if (open) {
       index = Math.max(0, Math.min(initialIndex, Math.max(0, gallery.length - 1)));
+      resetView();
     }
   });
 
@@ -72,7 +101,16 @@
     dragging = false;
   }
   function zoom(delta: number): void {
-    const next = Math.min(3, Math.max(0.5, Number((scale + delta).toFixed(2))));
+    let next: number;
+    if (sortedScales && sortedScales.length > 0) {
+      if (delta > 0) {
+        next = sortedScales.find((s) => s > scale + 1e-6) ?? effectiveMaxScale;
+      } else {
+        next = [...sortedScales].reverse().find((s) => s < scale - 1e-6) ?? effectiveMinScale;
+      }
+    } else {
+      next = Math.min(effectiveMaxScale, Math.max(effectiveMinScale, Number((scale + delta).toFixed(2))));
+    }
     scale = next;
     if (next <= 1) {
       panX = 0;
@@ -96,9 +134,7 @@
 
   function move(delta: number): void {
     index = (index + delta + gallery.length) % gallery.length;
-    panX = 0;
-    panY = 0;
-    dragging = false;
+    resetView();
   }
 
   function handlePointerDown(event: PointerEvent): void {
@@ -127,15 +163,15 @@
 
   function handleWheel(event: WheelEvent): void {
     event.preventDefault();
-    zoom(event.deltaY < 0 ? 0.25 : -0.25);
+    zoom(event.deltaY < 0 ? scaleStep : -scaleStep);
   }
 
   function handleKeydown(event: KeyboardEvent): void {
     if (!open) return;
     if (event.key === 'ArrowLeft' && gallery.length > 1) move(-1);
     else if (event.key === 'ArrowRight' && gallery.length > 1) move(1);
-    else if (event.key === '+' || event.key === '=') zoom(0.25);
-    else if (event.key === '-') zoom(-0.25);
+    else if (event.key === '+' || event.key === '=') zoom(scaleStep);
+    else if (event.key === '-') zoom(-scaleStep);
     else if (event.key === '0') resetView();
   }
 </script>
@@ -150,9 +186,18 @@
 {/if}
 
 <Dialog.Root bind:open>
-  <Dialog.Content class="svadmin-image-preview">
+  <Dialog.Content class="svadmin-image-preview" showCloseButton={false} mask={false} closeOnOverlayClick={maskClosable}>
     <Dialog.Title class="svadmin-image-preview__title">{current.alt || alt || 'Image preview'}</Dialog.Title>
-    <div class="svadmin-image-preview__stage" onwheel={handleWheel}>
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <div
+      class="svadmin-image-preview__stage"
+      onwheel={handleWheel}
+      onclick={(event) => {
+        if (maskClosable && event.target === event.currentTarget) {
+          open = false;
+        }
+      }}
+    >
       <img
         src={current.src}
         alt={current.alt || alt}
@@ -166,16 +211,37 @@
         onpointercancel={handlePointerUp}
       />
       <div class="svadmin-image-preview__toolbar" role="toolbar" aria-label="Image controls">
-        <Button variant="secondary" size="icon-sm" aria-label="Zoom out" disabled={scale <= 0.5} onclick={() => zoom(-0.25)}><ZoomOut size={16} /></Button>
+        {#if hasAction('zoomOut')}
+          <Button variant="secondary" size="icon-sm" aria-label="Zoom out" disabled={scale <= effectiveMinScale} onclick={() => zoom(-scaleStep)}><ZoomOut size={16} /></Button>
+        {/if}
         <span class="svadmin-image-preview__zoom" aria-live="polite">{Math.round(scale * 100)}%</span>
-        <Button variant="secondary" size="icon-sm" aria-label="Zoom in" disabled={scale >= 3} onclick={() => zoom(0.25)}><ZoomIn size={16} /></Button>
-        <Button variant="secondary" size="sm" class="h-7 px-2 text-xs font-mono" aria-label="Actual size" onclick={setOriginalScale}>1:1</Button>
-        <Button variant="secondary" size="icon-sm" aria-label={componentText(i18n, i18n.locale, 'imagePreview.rotateLeft')} onclick={() => rotate(-90)}><RotateCcw size={16} /></Button>
-        <Button variant="secondary" size="icon-sm" aria-label="Rotate" onclick={() => rotate(90)}><RotateCw size={16} /></Button>
-        <Button variant="secondary" size="icon-sm" aria-label={componentText(i18n, i18n.locale, 'imagePreview.flipX')} aria-pressed={flipX} onclick={() => (flipX = !flipX)}><FlipHorizontal size={16} /></Button>
-        <Button variant="secondary" size="icon-sm" aria-label={componentText(i18n, i18n.locale, 'imagePreview.flipY')} aria-pressed={flipY} onclick={() => (flipY = !flipY)}><FlipVertical size={16} /></Button>
-        <Button variant="secondary" size="icon-sm" aria-label={componentText(i18n, i18n.locale, 'imagePreview.reset')} onclick={resetView}><RefreshCw size={16} /></Button>
-        <a class="svadmin-image-preview__download" href={current.src} download={current.alt || alt || 'image'} aria-label="Download image"><Download size={16} /></a>
+        {#if hasAction('zoomIn')}
+          <Button variant="secondary" size="icon-sm" aria-label="Zoom in" disabled={scale >= effectiveMaxScale} onclick={() => zoom(scaleStep)}><ZoomIn size={16} /></Button>
+        {/if}
+        {#if hasAction('originalSize')}
+          <Button variant="secondary" size="sm" class="h-7 px-2 text-xs font-mono" aria-label="Actual size" onclick={setOriginalScale}>1:1</Button>
+        {/if}
+        {#if hasAction('rotateLeft')}
+          <Button variant="secondary" size="icon-sm" aria-label={componentText(i18n, i18n.locale, 'imagePreview.rotateLeft')} onclick={() => rotate(-90)}><RotateCcw size={16} /></Button>
+        {/if}
+        {#if hasAction('rotateRight')}
+          <Button variant="secondary" size="icon-sm" aria-label="Rotate" onclick={() => rotate(90)}><RotateCw size={16} /></Button>
+        {/if}
+        {#if hasAction('flipX')}
+          <Button variant="secondary" size="icon-sm" aria-label={componentText(i18n, i18n.locale, 'imagePreview.flipX')} aria-pressed={flipX} onclick={() => (flipX = !flipX)}><FlipHorizontal size={16} /></Button>
+        {/if}
+        {#if hasAction('flipY')}
+          <Button variant="secondary" size="icon-sm" aria-label={componentText(i18n, i18n.locale, 'imagePreview.flipY')} aria-pressed={flipY} onclick={() => (flipY = !flipY)}><FlipVertical size={16} /></Button>
+        {/if}
+        {#if hasAction('reset')}
+          <Button variant="secondary" size="icon-sm" aria-label={componentText(i18n, i18n.locale, 'imagePreview.reset')} onclick={resetView}><RefreshCw size={16} /></Button>
+        {/if}
+        {#if hasAction('download')}
+          <a class="svadmin-image-preview__download" href={current.src} download={current.alt || alt || 'image'} aria-label="Download image"><Download size={16} /></a>
+        {/if}
+        {#if actions}
+          {@render actions()}
+        {/if}
       </div>
       {#if gallery.length > 1}
         <Button variant="secondary" size="icon-sm" class="svadmin-image-preview__prev" aria-label="Previous image" onclick={() => move(-1)}><ChevronLeft size={18} /></Button>
@@ -184,39 +250,125 @@
     </div>
     {#if gallery.length > 1}
       <div class="svadmin-image-preview__thumbs">
-        {#each gallery as image, item (image.src)}
-          <button type="button" aria-label={image.alt} aria-pressed={item === index} onclick={() => (index = item)}>
+        {#each gallery as image, item (`${item}-${image.src}`)}
+          <button type="button" aria-label={image.alt} aria-pressed={item === index} onclick={() => { index = item; resetView(); }}>
             <img src={image.src} alt="" />
           </button>
         {/each}
       </div>
     {/if}
-    <Dialog.Close>
-      {#snippet child({ props })}
-        <Button {...props} variant="ghost" size="icon-sm" class="svadmin-image-preview__close" aria-label="Close preview"><X size={18} /></Button>
-      {/snippet}
-    </Dialog.Close>
+    {#if closable}
+      <Dialog.Close>
+        {#snippet child({ props })}
+          <Button {...props} variant="ghost" size="icon-sm" class="svadmin-image-preview__close" aria-label="Close preview"><X size={18} /></Button>
+        {/snippet}
+      </Dialog.Close>
+    {/if}
   </Dialog.Content>
 </Dialog.Root>
 
 <style>
   .svadmin-image-preview__trigger { position: relative; display: block; overflow: hidden; width: 100%; max-width: 100%; padding: 0; border: 0; border-radius: var(--radius-md); background: var(--muted); cursor: zoom-in; }
   .svadmin-image-preview__trigger img { display: block; width: 100%; height: auto; }
-  .svadmin-image-preview__overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / 0.25); color: var(--primary-foreground); opacity: 0; transition: opacity var(--svadmin-motion-duration-fast) var(--svadmin-motion-easing); }
+  .svadmin-image-preview__overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / 0.25); color: var(--primary-foreground); opacity: 0; transition: opacity var(--svadmin-motion-fast) var(--svadmin-motion-easing); }
   .svadmin-image-preview__trigger:hover .svadmin-image-preview__overlay, .svadmin-image-preview__trigger:focus-visible .svadmin-image-preview__overlay { opacity: 1; }
-  .svadmin-image-preview { width: min(64rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: auto; }
-  .svadmin-image-preview__title { padding-inline-end: var(--svadmin-space-6); font-size: var(--svadmin-text-body); }
-  .svadmin-image-preview__stage { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; max-height: 70vh; background: var(--muted); border-radius: var(--radius-md); }
-  .svadmin-image-preview__stage img { max-width: 100%; max-height: 70vh; object-fit: contain; transition: transform var(--svadmin-motion-standard) var(--svadmin-motion-easing); }
-  .svadmin-image-preview__toolbar { position: absolute; inset-block-end: var(--svadmin-space-2); display: flex; flex-wrap: wrap; align-items: center; gap: var(--svadmin-space-1); padding: var(--svadmin-space-1); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); box-shadow: var(--svadmin-shadow-surface); }
-  .svadmin-image-preview__zoom { min-width: 3rem; color: var(--muted-foreground); font-size: var(--svadmin-text-caption); text-align: center; }
+  :global(.svadmin-dialog-content.svadmin-image-preview) {
+    position: fixed;
+    inset: 0;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    max-width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    transform: none;
+    border: 0;
+    border-radius: 0;
+    background: var(--svadmin-mask);
+    box-shadow: none;
+    overflow: hidden;
+  }
+  :global(.svadmin-dialog-content.svadmin-image-preview > .svadmin-image-preview__title) {
+    position: absolute;
+    inset-block-start: var(--svadmin-space-4);
+    inset-inline-start: var(--svadmin-space-5);
+    inset-inline-end: var(--svadmin-space-12, 3rem);
+    z-index: 2;
+    padding: 0;
+    margin: 0;
+    color: var(--color-white);
+    font-size: var(--svadmin-text-body);
+    font-weight: 500;
+    pointer-events: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :global(.svadmin-dialog-content.svadmin-image-preview > .svadmin-image-preview__stage) {
+    position: relative;
+    flex: 1 1 auto;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    padding: var(--svadmin-space-6);
+    background: transparent;
+    overflow: hidden;
+  }
+  .svadmin-image-preview__stage img {
+    max-width: calc(100vw - 6rem);
+    max-height: calc(100dvh - 10rem);
+    object-fit: contain;
+    user-select: none;
+    transition: transform var(--svadmin-motion-standard) var(--svadmin-motion-easing);
+  }
+  .svadmin-image-preview__stage img[data-dragging='true'] { transition: none; }
+  .svadmin-image-preview__toolbar {
+    position: fixed;
+    inset-block-end: var(--svadmin-space-5);
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--svadmin-space-1);
+    padding: var(--svadmin-space-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--card) 92%, transparent);
+    box-shadow: var(--svadmin-shadow-overlay);
+    backdrop-filter: blur(8px);
+  }
+  .svadmin-image-preview__zoom { min-width: 3rem; color: var(--muted-foreground); font-size: var(--svadmin-text-caption); text-align: center; font-variant-numeric: tabular-nums; }
   .svadmin-image-preview__download { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: var(--radius-sm); color: var(--foreground); }
   .svadmin-image-preview__download:hover { background: var(--accent); }
-  .svadmin-image-preview__prev { position: absolute; inset-inline-start: var(--svadmin-space-2); }
-  .svadmin-image-preview__next { position: absolute; inset-inline-end: var(--svadmin-space-2); }
-  .svadmin-image-preview__thumbs { display: flex; gap: var(--svadmin-space-2); padding-block-start: var(--svadmin-space-2); overflow-x: auto; }
-  .svadmin-image-preview__thumbs button { flex: 0 0 auto; width: 3.5rem; height: 3.5rem; padding: 0; border: 2px solid transparent; border-radius: var(--radius-sm); background: var(--muted); overflow: hidden; }
+  :global(.svadmin-image-preview__prev) { position: fixed; inset-inline-start: var(--svadmin-space-4); inset-block-start: 50%; transform: translateY(-50%); z-index: 3; }
+  :global(.svadmin-image-preview__next) { position: fixed; inset-inline-end: var(--svadmin-space-4); inset-block-start: 50%; transform: translateY(-50%); z-index: 3; }
+  :global(.svadmin-dialog-content.svadmin-image-preview > .svadmin-image-preview__thumbs) {
+    position: fixed;
+    inset-block-end: calc(var(--svadmin-space-5) + 3.25rem);
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    display: flex;
+    gap: var(--svadmin-space-2);
+    max-width: calc(100vw - 4rem);
+    padding: var(--svadmin-space-1) var(--svadmin-space-2);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--card) 85%, transparent);
+    overflow-x: auto;
+    flex: 0 0 auto;
+  }
+  .svadmin-image-preview__thumbs button { flex: 0 0 auto; width: 3.5rem; height: 3.5rem; padding: 0; border: 2px solid transparent; border-radius: var(--radius-sm); background: var(--muted); overflow: hidden; cursor: pointer; }
   .svadmin-image-preview__thumbs button[aria-pressed='true'] { border-color: var(--primary); }
   .svadmin-image-preview__thumbs img { width: 100%; height: 100%; object-fit: cover; }
-  .svadmin-image-preview__close { position: absolute; inset-block-start: var(--svadmin-space-2); inset-inline-end: var(--svadmin-space-2); }
+  :global(.svadmin-image-preview__close) {
+    position: fixed;
+    inset-block-start: var(--svadmin-space-4);
+    inset-inline-end: var(--svadmin-space-4);
+    z-index: 3;
+    color: var(--color-white);
+  }
 </style>

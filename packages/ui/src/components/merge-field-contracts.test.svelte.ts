@@ -9,7 +9,7 @@ afterEach(cleanup);
 describe('nullable field boundary regressions', () => {
   it('fills the other endpoint with null when starting from a null range', async () => {
     const onchange = vi.fn();
-    const view = render(DateRangeInput, { value: null, onchange });
+    const view = render(DateRangeInput, { panel: false, value: null, onchange });
     const inputs = view.container.querySelectorAll('input');
     const start = inputs[0];
     const end = inputs[1];
@@ -25,6 +25,7 @@ describe('nullable field boundary regressions', () => {
   it('initializes a null range from its end and preserves input constraints', async () => {
     const onchange = vi.fn();
     const view = render(DateRangeInput, {
+      panel: false,
       value: null, mode: 'time', min: '09:00', max: '18:00', step: 60,
       startId: 'range-start', endId: 'range-end', startName: 'from', endName: 'to',
       describedby: 'range-help', required: true, onchange,

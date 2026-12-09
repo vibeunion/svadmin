@@ -1,10 +1,11 @@
 <script lang="ts" generics="T extends string">
-  import { untrack } from 'svelte';
+  import { untrack, type Component, type Snippet } from 'svelte';
   import { cn } from '../utils.js';
 
   export interface SegmentedControlOption<T extends string = string> {
     value: T;
     label: string;
+    icon?: Component | Snippet | undefined;
     disabled?: boolean;
   }
 
@@ -17,6 +18,7 @@
     size?: 'mini' | 'small' | 'default' | 'large';
     disabled?: boolean;
     block?: boolean;
+    vertical?: boolean;
     ariaLabel: string;
     dir?: 'ltr' | 'rtl';
     class?: string;
@@ -31,6 +33,7 @@
     size = 'default',
     disabled = false,
     block = false,
+    vertical = false,
     ariaLabel,
     dir,
     class: className = '',
@@ -114,7 +117,8 @@
   aria-disabled={disabled ? 'true' : undefined}
   data-size={size}
   data-block={block ? 'true' : undefined}
-  class={cn('svadmin-segmented-control', block && 'w-full flex', className)}
+  data-vertical={vertical ? 'true' : undefined}
+  class={cn('svadmin-segmented-control', vertical && 'svadmin-segmented-control--vertical', block && 'w-full flex', className)}
 >
   {#each normalizedOptions as option (option.value)}
     {@const selected = effectiveValue === option.value}
@@ -127,11 +131,22 @@
       tabindex={!disabled && !option.disabled && option.value === tabValue ? 0 : -1}
       disabled={disabled || option.disabled}
       data-svadmin-segment-value={option.value}
-      class={cn('svadmin-segmented-control__item', block && 'flex-1 text-center', selected && 'svadmin-segmented-control__item--selected')}
+      class={cn('svadmin-segmented-control__item inline-flex items-center justify-center gap-1.5', block && 'flex-1 text-center', selected && 'svadmin-segmented-control__item--selected')}
       onclick={() => select(option)}
       onkeydown={(event) => handleKeydown(event, option, enabledIndex)}
     >
-      {option.label}
+      {#if option.icon}
+        {@const IconOrSnippet = option.icon}
+        <span class="svadmin-segmented-control__icon inline-flex shrink-0 items-center" aria-hidden="true">
+          {#if typeof IconOrSnippet === 'function'}
+            {@const Comp = IconOrSnippet as Component<{ class?: string }>}
+            <Comp class="size-3.5" />
+          {:else}
+            {@render (IconOrSnippet as Snippet)()}
+          {/if}
+        </span>
+      {/if}
+      <span>{option.label}</span>
     </button>
   {/each}
 </div>
@@ -146,6 +161,11 @@
     border: 1px solid var(--border);
     border-radius: 6px;
     background: var(--muted);
+  }
+
+  .svadmin-segmented-control--vertical {
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .svadmin-segmented-control__item {

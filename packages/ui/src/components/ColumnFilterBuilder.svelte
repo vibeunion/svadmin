@@ -97,7 +97,7 @@
     <FilterIcon class="h-3.5 w-3.5" />
     <span>{resolvedTitle}</span>
     {#if activeFilterCount > 0}
-      <span class="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+      <span class="ms-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
         {activeFilterCount}
       </span>
     {/if}

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, type Snippet } from 'svelte';
+  import { onDestroy, untrack, type Snippet } from 'svelte';
   import * as Dialog from './ui/dialog/index.js';
   import { Button } from './ui/button/index.js';
   import { Loader2 } from '@lucide/svelte';
@@ -9,6 +9,10 @@
   import { componentText } from './component-messages.js';
   import FeedbackNotice from './content/FeedbackNotice.svelte';
   import SchemaDialogFormBody from './SchemaDialogFormBody.svelte';
+  import { provideFormValuesContext } from './form-values-context.js';
+  import { gridRowStyle, omitNilValues, type ProFormColProps, type ProFormRowProps } from './auto-form-pro-utils.js';
+  import { provideProFormContext, runFieldValidationRules, type ProFormSubmitterConfig } from './pro-form/pro-form-context.svelte.js';
+  import type { FormRule } from './form-context.svelte.js';
 
   interface Props {
     open?: boolean;
@@ -44,8 +48,28 @@
     disabled?: boolean;
     destroyOnClose?: boolean;
     footer?: Snippet | false;
-    onsubmit?: (() => void | Promise<void>) | undefined;
-    onOk?: (() => void | Promise<void>) | undefined;
+    submitter?: ProFormSubmitterConfig | false;
+    initialValues?: Record<string, unknown>;
+    request?: () => Promise<Record<string, unknown>>;
+    omitNil?: boolean;
+    grid?: boolean;
+    rowProps?: ProFormRowProps;
+    colProps?: ProFormColProps;
+    onFinish?:
+      | ((values: Record<string, unknown>) => boolean | undefined | Promise<boolean | undefined>)
+      | ((values: Record<string, unknown>) => void)
+      | ((values: Record<string, unknown>) => Promise<void>)
+      | undefined;
+    onsubmit?:
+      | ((values?: Record<string, unknown>) => boolean | undefined | Promise<boolean | undefined>)
+      | ((values?: Record<string, unknown>) => void)
+      | ((values?: Record<string, unknown>) => Promise<void>)
+      | undefined;
+    onOk?:
+      | ((values?: Record<string, unknown>) => boolean | undefined | Promise<boolean | undefined>)
+      | ((values?: Record<string, unknown>) => void)
+      | ((values?: Record<string, unknown>) => Promise<void>)
+      | undefined;
     onSaveAndContinue?: (() => void | Promise<void>) | undefined;
     onReset?: (() => void) | undefined;
     oncancel?: (() => void) | undefined;
@@ -91,6 +115,14 @@
     disabled = false,
     destroyOnClose: destroyOnCloseProp,
     footer,
+    submitter,
+    initialValues = {},
+    request: proRequest,
+    omitNil = false,
+    grid = false,
+    rowProps,
+    colProps,
+    onFinish,
     onsubmit,
     onOk,
     onSaveAndContinue,
@@ -118,10 +150,74 @@
   const configActive = hasComponentConfig();
   const i18n = useTranslation();
   const effectiveLocale = $derived(configActive ? config.locale : i18n.locale);
-  const effectiveSubmit = $derived(onOk ?? onsubmit);
+  const effectiveSubmit = $derived(onFinish ?? onOk ?? onsubmit);
   const effectiveCancel = $derived(onCancel ?? oncancel);
-  const effectiveSubmitText = $derived(okText ?? submitText ?? componentText(i18n, effectiveLocale, 'common.confirm', config.localeMessages));
-  const effectiveCancelText = $derived(cancelText ?? componentText(i18n, effectiveLocale, 'common.cancel', config.localeMessages));
+  const effectiveSubmitText = $derived(
+    (typeof submitter === 'object' ? submitter.searchConfig?.submitText : undefined)
+      ?? okText
+      ?? submitText
+      ?? componentText(i18n, effectiveLocale, 'common.confirm', config.localeMessages),
+  );
+  const effectiveCancelText = $derived(
+    (typeof submitter === 'object' ? submitter.searchConfig?.resetText : undefined)
+      ?? cancelText
+      ?? componentText(i18n, effectiveLocale, 'common.cancel', config.localeMessages),
+  );
+
+  let modalValues = $state<Record<string, unknown>>(untrack(() => ({ ...initialValues })));
+  let modalErrors = $state<Record<string, string | undefined>>({});
+  const modalRules = new Map<string, () => readonly FormRule[]>();
+  function setModalFieldValue(key: string, val: unknown): void {
+    modalValues = { ...modalValues, [key]: val };
+    if (modalErrors[key]) {
+      const { [key]: _drop, ...rest } = modalErrors;
+      modalErrors = rest;
+    }
+  }
+  provideFormValuesContext({ get values() { return modalValues; }, setFieldValue: setModalFieldValue });
+  provideProFormContext({
+    get values() { return modalValues; },
+    get errors() { return modalErrors; },
+    get readonly() { return false; },
+    get disabled() { return disabled; },
+    get layout() { return 'vertical' as const; },
+    get grid() { return grid; },
+    get colProps() { return colProps; },
+    get submitting() { return busy; },
+    getValue(name) { return modalValues[name]; },
+    setValue: setModalFieldValue,
+    registerField(name, getRules) {
+      modalRules.set(name, getRules);
+      return () => modalRules.delete(name);
+    },
+    async validateField(name) {
+      const getter = modalRules.get(name);
+      if (!getter) return true;
+      const msg = await runFieldValidationRules(name, modalValues[name], getter(), modalValues);
+      if (msg) { modalErrors = { ...modalErrors, [name]: msg }; return false; }
+      return true;
+    },
+    async validateAll() {
+      const next: Record<string, string | undefined> = {};
+      let ok = true;
+      for (const [k, getter] of modalRules.entries()) {
+        const msg = await runFieldValidationRules(k, modalValues[k], getter(), modalValues);
+        if (msg) { next[k] = msg; ok = false; }
+      }
+      modalErrors = next;
+      return ok;
+    },
+    reset() { modalValues = { ...initialValues }; modalErrors = {}; onReset?.(); },
+    async submit() { await runSubmit(effectiveSubmit, false); },
+  });
+  $effect(() => {
+    if (!open || !proRequest) return;
+    let cancelled = false;
+    void proRequest().then((res) => {
+      if (!cancelled && res && typeof res === 'object') modalValues = { ...initialValues, ...res };
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  });
   const effectiveSaveAndContinueText = $derived(saveAndContinueText ?? componentText(i18n, effectiveLocale, 'form.saveAndContinue', config.localeMessages));
   const hasSaveAndContinue = $derived(showSaveAndContinue || onSaveAndContinue !== undefined);
   let loading = $state(false);
@@ -137,12 +233,12 @@
   let submitError = $state('');
   let round = 0;
   let nextRequestId = 0;
-  let activeRequest: { id: number; round: number; onsubmit?: Props['onsubmit']; keepOpen?: boolean } | undefined;
+  let activeRequest: { id: number; round: number; onsubmit?: Props['onFinish']; keepOpen?: boolean } | undefined;
   let formElement = $state<HTMLFormElement | undefined>(undefined);
   let destroyed = false;
 
   let lastOpen: boolean | undefined = undefined;
-  let lastOnsubmit: Props['onsubmit'];
+  let lastOnsubmit: Props['onFinish'];
   let hasLastOnsubmit = false;
   function resetRequestState() {
     round += 1;
@@ -194,7 +290,7 @@
     resetRequestState();
   });
 
-  function isCurrentRequest(token: { id: number; round: number; onsubmit?: Props['onsubmit']; keepOpen?: boolean }) {
+  function isCurrentRequest(token: { id: number; round: number; onsubmit?: Props['onFinish']; keepOpen?: boolean }) {
     const expected = token.keepOpen ? (onSaveAndContinue ?? effectiveSubmit) : effectiveSubmit;
     return !destroyed && activeRequest === token && token.round === round && token.onsubmit === expected;
   }
@@ -228,16 +324,31 @@
     onVisibleChange?.(false);
   }
 
-  async function runSubmit(handler: Props['onsubmit'], keepOpen: boolean) {
+  async function runSubmit(handler: Props['onFinish'], keepOpen: boolean) {
     if (!open || destroyed || disabled || busy) return;
     const token = { id: ++nextRequestId, round, onsubmit: handler, keepOpen };
     activeRequest = token;
     loading = true;
     submitError = '';
     try {
-      await handler?.();
+      const valid = await (async () => {
+        const next: Record<string, string | undefined> = {};
+        let ok = true;
+        for (const [k, getter] of modalRules.entries()) {
+          const msg = await runFieldValidationRules(k, modalValues[k], getter(), modalValues);
+          if (msg) { next[k] = msg; ok = false; }
+        }
+        modalErrors = next;
+        return ok;
+      })();
+      if (!valid) return;
+      const payload = omitNil ? omitNilValues(modalValues) : { ...modalValues };
+      const result = await handler?.(payload);
       if (!isCurrentRequest(token)) return;
+      if (result === false) return;
       if (keepOpen) {
+        modalValues = { ...initialValues };
+        modalErrors = {};
         onReset?.();
         formElement?.reset();
         focusFirstField();
@@ -246,7 +357,6 @@
       }
     } catch {
       if (!isCurrentRequest(token)) return;
-      // 失败原因用固定文案，不把异常原文写进界面。
       submitError = i18n.t('common.submitRejected');
     } finally {
       if (activeRequest === token) {
@@ -336,25 +446,36 @@
           {/if}
           {#if !destroyOnClose || open}
             {#if children}
-              {@render children()}
+              <div class={grid ? 'grid grid-cols-24 gap-4' : 'space-y-4'} style={grid ? gridRowStyle(rowProps) : undefined}>
+                {@render children()}
+              </div>
             {/if}
           {/if}
         </div>
 
-        {#if footer !== false}
+        {#if footer !== false && submitter !== false}
           <Dialog.Footer class="gap-2 pt-2 border-t border-border/50">
             {#if footer}
               {@render footer()}
+            {:else if typeof submitter === 'object' && submitter.render}
+              {@render submitter.render({
+                submit: () => void runSubmit(effectiveSubmit, false),
+                reset: handleCancel,
+                submitting: busy,
+                values: modalValues,
+              })}
             {:else}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={busy}
-                onclick={handleCancel}
-              >
-                {effectiveCancelText}
-              </Button>
+              {#if !(typeof submitter === 'object' && submitter.resetButtonProps?.hidden)}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={busy || (typeof submitter === 'object' && submitter.resetButtonProps?.disabled)}
+                  onclick={handleCancel}
+                >
+                  {effectiveCancelText}
+                </Button>
+              {/if}
               {#if hasSaveAndContinue}
                 <Button
                   type="button"
@@ -370,10 +491,10 @@
               <Button
                 type="submit"
                 size="sm"
-                disabled={busy || disabled}
+                disabled={busy || disabled || (typeof submitter === 'object' && submitter.submitButtonProps?.disabled)}
                 class="gap-1.5 min-w-20"
               >
-                {#if busy}
+                {#if busy || (typeof submitter === 'object' && submitter.submitButtonProps?.loading)}
                   <Loader2 class="h-4 w-4 animate-spin" />
                 {/if}
                 {effectiveSubmitText}

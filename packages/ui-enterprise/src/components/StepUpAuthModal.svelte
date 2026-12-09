@@ -232,7 +232,7 @@
       {#if !isLocked}
         <button
           type="button"
-          class="absolute right-4 top-4 rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+          class="absolute end-4 top-4 rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
           onclick={handleClose}
           aria-label="关闭"
         >

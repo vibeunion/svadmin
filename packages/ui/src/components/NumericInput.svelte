@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Input } from './ui/input/index.js';
-  import type { ControlVariant } from './component-config.js';
+  import { useComponentConfig, resolveControlSize, type ControlVariant } from './component-config.js';
+  import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { cn } from '../utils.js';
   import { useTranslation } from '@svadmin/core/i18n';
   import {
@@ -37,6 +38,8 @@
     id?: string | undefined;
     name?: string | undefined;
     placeholder?: string | undefined;
+    size?: 'mini' | 'small' | 'default' | 'large' | undefined;
+    readonly?: boolean | undefined;
     variant?: ControlVariant | undefined;
     disabled?: boolean | undefined;
     required?: boolean | undefined;
@@ -68,8 +71,10 @@
     id,
     name,
     placeholder,
+    size: sizeProp,
+    readonly = false,
     variant,
-    disabled = false,
+    disabled: disabledProp,
     required = false,
     invalid = false,
     describedby,
@@ -84,6 +89,12 @@
   );
 
   const i18n = useTranslation();
+  const config = useComponentConfig();
+  const formCtx = useOptionalDeclarativeFormContext();
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? false);
+  const resolvedSize = $derived(
+    resolveControlSize(sizeProp ?? formCtx?.size(), undefined, config.componentSize, config.density),
+  );
   const localeValue = $derived(isNumericInputLocale(locale) ? locale : undefined);
   const localeRequested = $derived(locale !== undefined);
   const localeUnsupported = $derived(localeRequested && localeValue === undefined);
@@ -452,8 +463,10 @@
       aria-valuemax={displayMax}
       aria-valuenow={displayNumber ?? undefined}
       {placeholder}
+      size={resolvedSize}
       {variant}
       {disabled}
+      {readonly}
       {required}
       aria-invalid={invalid || localeInvalid || localeBoundaryInvalid || localeUnsupported || undefined}
       aria-describedby={describedby}
@@ -487,8 +500,10 @@
       aria-valuemax={displayMax}
       aria-valuenow={displayNumber ?? undefined}
       {placeholder}
+      size={resolvedSize}
       {variant}
       {disabled}
+      {readonly}
       {required}
       aria-invalid={invalid || undefined}
       aria-describedby={describedby}
@@ -507,8 +522,10 @@
       max={displayMax}
       step={resolvedStep}
       {placeholder}
+      size={resolvedSize}
       {variant}
       {disabled}
+      {readonly}
       {required}
       aria-invalid={invalid || undefined}
       aria-describedby={describedby}

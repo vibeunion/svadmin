@@ -127,10 +127,10 @@
         <p class="text-sm text-muted-foreground">Compare features across all subscription plans</p>
       </div>
 
-      <table class="w-full text-left text-sm">
+      <table class="w-full text-start text-sm">
         <thead>
           <tr class="border-b border-border text-muted-foreground">
-            <th class="py-3 pr-4 font-medium">Features</th>
+            <th class="py-3 pe-4 font-medium">Features</th>
             {#each plans as plan (plan.key)}
               <th class="px-4 py-3 text-center font-medium">
                 <span class={plan.highlighted ? 'font-bold text-primary' : 'text-foreground'}>
@@ -143,13 +143,13 @@
         <tbody class="divide-y divide-border/60">
           {#each comparisonGroups as group, gIdx (group.category || gIdx)}
             <tr class="bg-muted/40 font-semibold text-foreground">
-              <td colspan={plans.length + 1} class="py-2.5 pl-2 text-xs tracking-wide uppercase">
+              <td colspan={plans.length + 1} class="py-2.5 ps-2 text-xs tracking-wide uppercase">
                 {group.category}
               </td>
             </tr>
             {#each group.rows as row (row.name)}
               <tr class="hover:bg-muted/20">
-                <td class="py-3 pr-4">
+                <td class="py-3 pe-4">
                   <div class="font-medium text-foreground">{row.name}</div>
                   {#if row.hint}
                     <div class="text-xs text-muted-foreground">{row.hint}</div>

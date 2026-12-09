@@ -403,18 +403,18 @@
 
     <div class="px-6 py-2.5 border-b border-border/50 bg-background">
       <div class="relative flex items-center">
-        <Search class="absolute left-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+        <Search class="absolute start-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
         <input
           type="text"
           bind:value={filterQuery}
           placeholder={chinese ? '快速检索列名或字段 Key…' : 'Search column name or key…'}
-          class="h-8 w-full rounded-md border border-input bg-muted/30 pl-8 pr-2.5 text-xs placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          class="h-8 w-full rounded-md border border-input bg-muted/30 ps-8 pe-2.5 text-xs placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         />
         {#if filterQuery}
           <button
             type="button"
             onclick={() => (filterQuery = '')}
-            class="absolute right-2 text-muted-foreground hover:text-foreground"
+            class="absolute end-2 text-muted-foreground hover:text-foreground"
             aria-label="Clear filter"
           >
             <X class="h-3 w-3" />
@@ -446,7 +446,7 @@
           data-column-visible={col.visible ? 'true' : 'false'}
           data-column-fixed={col.fixed ?? 'none'}
         >
-          <div class="flex items-center gap-2 min-w-0 flex-1 pr-2">
+          <div class="flex items-center gap-2 min-w-0 flex-1 pe-2">
             <span
               class={cn(
                 'text-muted-foreground/50 transition-colors',

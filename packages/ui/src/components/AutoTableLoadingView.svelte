@@ -40,7 +40,7 @@
               <Button
                 variant="ghost"
                 size="sm"
-                class="flex items-center gap-1 hover:text-foreground -ml-2 h-auto py-1 px-2 uppercase tracking-wide text-[0.7rem] font-semibold"
+                class="flex items-center gap-1 hover:text-foreground -ms-2 h-auto py-1 px-2 uppercase tracking-wide text-[0.7rem] font-semibold"
                 onclick={() => onToggleColumnSort(header.column)}
               >
                 {visibleFields.find((field) => field.key === header.id)?.label ?? header.id}

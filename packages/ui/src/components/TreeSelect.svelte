@@ -10,6 +10,7 @@
   import * as Popover from './ui/popover/index.js';
   import { Input } from './ui/input/index.js';
   import { Badge } from './ui/badge/index.js';
+  import { Checkbox } from './ui/checkbox/index.js';
   import { useTranslation } from '@svadmin/core/i18n';
   import { useComponentConfig } from './ConfigProvider.svelte';
   import { splitHighlightSegments } from './text-highlight.js';
@@ -47,37 +48,18 @@
   const i18n = useTranslation();
 
   let {
-    id,
-    ariaLabel,
-    describedby,
-    invalid = false,
-    options = $bindable([]),
-    treeData,
-    data,
-    value = $bindable(undefined),
-    defaultValue,
-    multiple = false,
-    maxTagCount,
-    checkStrictly = false,
-    showCheckedStrategy = 'child',
-    onSearch,
-    placeholder,
-    searchable = true,
-    showSearch,
-    onlyLeafSelectable = false,
-    disabled = false,
-    size = 'default',
-    variant: variantProp,
-    fieldNames,
-    allowClear = true,
-    loadChildren,
-    virtualized = true,
-    itemHeight = 36,
-    viewportHeight = 280,
-    class: className,
-    onchange,
-    onChange,
+    id, ariaLabel, describedby, invalid = false, options = $bindable([]), treeData, data,
+    value = $bindable(undefined), defaultValue, multiple = false, treeCheckable = false,
+    maxTagCount, checkStrictly = false, treeCheckStrictly, onSearch, placeholder,
+    showCheckedStrategy = 'child', searchable = true, showSearch, onlyLeafSelectable = false,
+    disabled = false, size: sizeProp, variant: variantProp, fieldNames, allowClear = true,
+    loadChildren, loadMore, virtualized = true, itemHeight = 36, viewportHeight = 280,
+    class: className, onchange, onChange,
   }: Props = $props();
+
+  const effectiveMultiple = $derived(multiple || treeCheckable);
+  const effectiveCheckStrictly = $derived(treeCheckStrictly ?? checkStrictly);
+  const effectiveLoadChildren = $derived(loadMore ?? loadChildren);
 
   let initialTreeSelectSync = false;
   $effect.pre(() => {
@@ -92,6 +74,13 @@
   const config = useComponentConfig();
   const variant = $derived(variantProp ?? config.variant ?? 'outlined');
   const effectiveSearchable = $derived(showSearch ?? searchable);
+  const resolvedControlSize = $derived.by(() => {
+    if (sizeProp) return sizeProp;
+    if (config.componentSize === 'mini') return 'mini';
+    if (config.density === 'compact' || config.componentSize === 'sm') return 'small';
+    if (config.componentSize === 'lg') return 'large';
+    return 'default';
+  });
 
   const rawInputOptions = $derived(remapTreeFieldNames((treeData ?? data ?? options) as Record<string, unknown>[], fieldNames) as SelectOption[]);
   const effectiveOptions = $derived(normalizeTreeNodes(rawInputOptions));
@@ -118,7 +107,7 @@
   let treeRevision = $state(0);
   const loads = new Map<string | number, ChildLoad>();
   let observedOptions = untrack(() => effectiveOptions);
-  let observedLoader = untrack(() => loadChildren);
+  let observedLoader = untrack(() => effectiveLoadChildren);
   let selectionAttempt = $state.raw<SelectionAttempt>();
   const selectionErrors = new SvelteSet<string | number>();
   const capabilityErrors = new SvelteSet<string | number>();
@@ -153,7 +142,7 @@
       selectionErrors.clear();
       capabilityErrors.clear();
     }
-    const loader = loadChildren;
+    const loader = effectiveLoadChildren;
     const unavailable = disabled;
     if (loader !== observedLoader || unavailable) {
       observedLoader = loader;
@@ -161,7 +150,7 @@
       selectionErrors.clear();
       capabilityErrors.clear();
     }
-    if (!multiple || onlyLeafSelectable || selectionAttempt?.value !== value
+    if (!effectiveMultiple || onlyLeafSelectable || selectionAttempt?.value !== value
       || selectionAttempt && disabledValues.has(selectionAttempt.key)) selectionAttempt = undefined;
     pruneStaleTreeLoads({
       unavailable,
@@ -181,12 +170,12 @@
 
   function lacksLoadCapability(node: SelectOption): boolean {
     const current = optionMap.get(optionKey(node)) ?? node;
-    return hasChildren(current) && !current.children && !loadChildren;
+    return hasChildren(current) && !current.children && !effectiveLoadChildren;
   }
 
   // 祖先反馈只有在整个可交互子树仍存在缺失加载能力的分支时保留。
   function subtreeLacksLoadCapability(node: SelectOption, depth = 0): boolean {
-    return subtreeLacksTreeLoadCapability(node, optionMap, Boolean(loadChildren), depth);
+    return subtreeLacksTreeLoadCapability(node, optionMap, Boolean(effectiveLoadChildren), depth);
   }
 
   function toggleExpand(nodeValue: string | number, event?: MouseEvent) {
@@ -204,37 +193,30 @@
   }
 
   const selectedLeafSet = $derived(
-    !multiple || checkStrictly
+    !effectiveMultiple || effectiveCheckStrictly
       ? new Set<string | number>(selectedValues)
       : expandSelectedTreeLeaves(selectedValues, optionMap, hasChildren, selectableLeaves, optionKey),
   );
 
   function isSelected(val: string | number): boolean {
-    return multiple && !checkStrictly ? selectedLeafSet.has(val) : selectedValues.includes(val);
+    return effectiveMultiple && !effectiveCheckStrictly ? selectedLeafSet.has(val) : selectedValues.includes(val);
   }
 
   function isNodeSelected(node: SelectOption): boolean {
-    return isTreeNodeSelectedHelper({ node, optionMap, checkStrictly, multiple, isSelected });
+    return isTreeNodeSelectedHelper({ node, optionMap, checkStrictly: effectiveCheckStrictly, multiple: effectiveMultiple, isSelected });
   }
 
   function isPartiallySelected(node: SelectOption): boolean {
-    return isTreeNodePartiallySelectedHelper({ node, optionMap, checkStrictly, multiple, isSelected });
+    return isTreeNodePartiallySelectedHelper({ node, optionMap, checkStrictly: effectiveCheckStrictly, multiple: effectiveMultiple, isSelected });
   }
 
   async function ensureChildren(node: SelectOption, selection?: SelectionAttempt): Promise<boolean> {
     return runEnsureTreeChildren({
-      node,
-      selection,
-      isMounted: () => mounted,
-      isDisabled: () => disabled,
-      getDisabledValues: () => disabledValues,
-      getOptionMap: () => optionMap,
-      getTreeEpoch: () => treeEpoch,
-      getLoader: () => loadChildren,
+      node, selection,
+      isMounted: () => mounted, isDisabled: () => disabled, getDisabledValues: () => disabledValues,
+      getOptionMap: () => optionMap, getTreeEpoch: () => treeEpoch, getLoader: () => effectiveLoadChildren,
       isSameOptionsReference: () => options === observedOptions,
-      loads,
-      loadingValues,
-      loadErrors,
+      loads, loadingValues, loadErrors,
       onApplyChildren: (key, children) => {
         options = updateOptionsChildren(options, key, children);
         observedOptions = options as NormalizedTreeSelectOption[];
@@ -274,16 +256,8 @@
 
   function toggleMultipleKeys(keys: (string | number)[], forceRemove?: boolean): void {
     emitMultipleNext(computeTreeMultipleSelectionNext({
-      keys,
-      forceRemove,
-      checkStrictly,
-      selectedValues,
-      selectedLeafSet,
-      isSelected,
-      effectiveOptions,
-      optionMap,
-      disabledValues,
-      showCheckedStrategy,
+      keys, forceRemove, checkStrictly: effectiveCheckStrictly, selectedValues, selectedLeafSet,
+      isSelected, effectiveOptions, optionMap, disabledValues, showCheckedStrategy,
     }));
   }
 
@@ -293,28 +267,23 @@
   }
 
   function isCurrentSelection(attempt: SelectionAttempt): boolean {
-    return mounted && !disabled && multiple && !onlyLeafSelectable
+    return mounted && !disabled && effectiveMultiple && !onlyLeafSelectable
       && selectionAttempt === attempt && attempt.epoch === treeEpoch
       && !disabledValues.has(attempt.key)
-      && options === observedOptions && attempt.loader === loadChildren && attempt.value === value;
+      && options === observedOptions && attempt.loader === effectiveLoadChildren && attempt.value === value;
   }
 
   async function selectSubtree(node: SelectOption): Promise<void> {
     const rootKey = optionKey(node);
     if (selectionAttempt?.key === rootKey && isCurrentSelection(selectionAttempt)) return;
-    const attempt: SelectionAttempt = { key: rootKey, epoch: treeEpoch, loader: loadChildren, value };
+    const attempt: SelectionAttempt = { key: rootKey, epoch: treeEpoch, loader: effectiveLoadChildren, value };
     selectionAttempt = attempt;
     selectionErrors.delete(rootKey);
     capabilityErrors.delete(rootKey);
     await runTreeSubtreeSelectionLoad({
-      rootKey,
-      attempt,
-      getOptionMap: () => optionMap,
-      isCurrent: isCurrentSelection,
-      lacksCapability: lacksLoadCapability,
-      ensureChildren,
-      onMissingCapability: (key) => capabilityErrors.add(key),
-      onSelectionError: (key) => selectionErrors.add(key),
+      rootKey, attempt,
+      getOptionMap: () => optionMap, isCurrent: isCurrentSelection, lacksCapability: lacksLoadCapability, ensureChildren,
+      onMissingCapability: (key) => capabilityErrors.add(key), onSelectionError: (key) => selectionErrors.add(key),
       onCommitLoaded: setMultipleSelection,
       onFinally: () => { if (selectionAttempt === attempt) selectionAttempt = undefined; },
     });
@@ -330,8 +299,8 @@
       return;
     }
 
-    if (multiple) {
-      if (nodeHasChildren && !checkStrictly) {
+    if (effectiveMultiple) {
+      if (nodeHasChildren && !effectiveCheckStrictly) {
         if (hasUnloadedDescendants(node)) await selectSubtree(node);
         else {
           selectionAttempt = undefined;
@@ -459,7 +428,7 @@
     if (disabled) return;
     selectionAttempt = undefined;
     open = false;
-    const next = multiple ? [] : undefined;
+    const next = effectiveMultiple ? [] : undefined;
     value = next;
     onchange?.(next);
     onChange?.(next);
@@ -471,9 +440,9 @@
     if (disabled) return;
     selectionAttempt = undefined;
     open = false;
-    if (multiple) {
+    if (effectiveMultiple) {
       const target = optionMap.get(val);
-      const keys = !checkStrictly && target && hasChildren(target) ? selectableLeaves(target).map(optionKey) : [val];
+      const keys = !effectiveCheckStrictly && target && hasChildren(target) ? selectableLeaves(target).map(optionKey) : [val];
       toggleMultipleKeys(keys, true);
     }
     triggerElement?.focus();
@@ -537,7 +506,7 @@
       aria-owns={hasRenderedGroup ? `${currentNodeId}-group` : undefined}
       aria-describedby={loadErrors.has(node.value) || selectionErrors.has(node.value) || capabilityErrors.has(node.value) ? `${currentNodeId}-error` : undefined}
       aria-selected={selected}
-      aria-checked={multiple ? (partial ? 'mixed' : selected) : undefined}
+      aria-checked={effectiveMultiple ? (partial ? 'mixed' : selected) : undefined}
       aria-disabled={unavailable ? 'true' : undefined}
       aria-busy={busy}
       aria-level={level + 1}
@@ -580,6 +549,9 @@
           </button>
         {:else}
           <span class="inline-block h-4 w-4 shrink-0"></span>
+        {/if}
+        {#if treeCheckable}
+          <Checkbox checked={selected} indeterminate={partial} disabled={unavailable} onclick={(e: MouseEvent) => e.stopPropagation()} onCheckedChange={() => void handleSelect(node)} aria-label={node.label} />
         {/if}
 
         <span class="truncate">
@@ -624,7 +596,7 @@
 
 <svelte:window onfocusin={handleWindowFocusIn} />
 
-<div class={cn('relative w-full', className)} data-size={size} data-testid="tree-select">
+<div class={cn('relative w-full', className)} data-size={resolvedControlSize} data-testid="tree-select">
   <Popover.Root bind:open>
     <Popover.Trigger id={triggerId} {disabled} class="w-full">
       {#snippet child({ props })}
@@ -635,10 +607,10 @@
           class={cn(
             'tree-select-control',
             'svadmin-tree-select-trigger',
-            'flex min-h-9 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-1.5 text-xs ring-offset-background placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 text-left',
-            size === 'mini' && 'min-h-6 h-6 px-2 text-[11px]',
-            size === 'small' && 'min-h-7 h-7 px-2.5 text-xs',
-            size === 'large' && 'min-h-10 h-10 px-3.5 text-sm',
+            'flex min-h-9 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-1.5 text-xs ring-offset-background placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 text-start',
+            resolvedControlSize === 'mini' && 'min-h-6 h-6 px-2 text-[11px]',
+            resolvedControlSize === 'small' && 'min-h-7 h-7 px-2.5 text-xs',
+            resolvedControlSize === 'large' && 'min-h-10 h-10 px-3.5 text-sm',
             open && 'ring-2 ring-ring ring-offset-2'
           )}
         >
@@ -694,7 +666,7 @@
           </div>
 
           <div
-            class="tree-select-display flex items-center gap-1 shrink-0 ml-1 text-muted-foreground"
+            class="tree-select-display flex items-center gap-1 shrink-0 ms-1 text-muted-foreground"
           >
             {#if allowClear && selectedValues.length > 0 && !disabled}
               <button type="button" tabindex="0"
@@ -721,7 +693,7 @@
       <div {...props} id={panelId} bind:this={panelElement}>
       {#if effectiveSearchable}
         <div class="relative mb-2">
-          <Search class="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+          <Search class="absolute start-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             type="text"
             bind:ref={searchElement}
@@ -731,7 +703,7 @@
             oninput={(e) => onSearch?.((e.currentTarget as HTMLInputElement).value)}
             onkeydown={handleSearchKeydown}
             placeholder={i18n.t('common.search', undefined) ?? '搜索…'}
-            class="h-8 pl-8 pr-2 text-xs"
+            class="h-8 ps-8 pe-2 text-xs"
           />
         </div>
       {/if}
@@ -742,8 +714,8 @@
         role="tree"
         tabindex="-1"
         aria-label={ariaLabel ?? placeholder ?? i18n.t('field.selectPlaceholder')}
-        aria-multiselectable={multiple ? 'true' : undefined}
-        class="max-h-60 overflow-y-auto space-y-0.5 pr-1"
+        aria-multiselectable={effectiveMultiple ? 'true' : undefined}
+        class="max-h-60 overflow-y-auto space-y-0.5 pe-1"
         style={shouldVirtualize ? `height:${windowHeight}px;max-height:${windowHeight}px;overflow-y:auto;padding:0;` : undefined}
         onscroll={(event) => { treeScrollTop = event.currentTarget.scrollTop; }}
       >

@@ -262,7 +262,7 @@
           {chinese ? '前 5 行数据预览' : 'First 5 Rows Preview'}
         </div>
         <div class="rounded-lg border border-border overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
+          <table class="w-full text-start text-xs border-collapse">
             <thead class="bg-muted/40 border-b border-border">
               <tr>
                 <th class="p-2 font-mono text-[11px] text-muted-foreground w-10">#</th>

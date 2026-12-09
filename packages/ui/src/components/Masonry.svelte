@@ -15,7 +15,8 @@
   interface Props {
     items: readonly T[];
     columns?: number | MasonryBreakpoints;
-    gutter?: number;
+    gutter?: number | [number, number];
+    itemKey?: (item: T, index: number) => string | number;
     estimateHeight?: (item: T, index: number) => number;
     item: Snippet<[T, number]>;
     class?: string;
@@ -25,13 +26,30 @@
     items,
     columns = { xs: 1, sm: 2, md: 3, lg: 4 },
     gutter = 16,
+    itemKey,
     estimateHeight,
     item: itemSnippet,
     class: className = '',
   }: Props = $props();
 
+  let containerEl = $state<HTMLDivElement | null>(null);
+  let containerWidth = $state(0);
   let windowWidth = $state(typeof window !== 'undefined' ? window.innerWidth : 1024);
-  let measuredHeights = $state<Record<number, number>>({});
+  let measuredHeights = $state<Record<string, number>>({});
+  let containerObserver: ResizeObserver | null = null;
+
+  const gutterX = $derived(Array.isArray(gutter) ? gutter[0] : gutter);
+  const gutterY = $derived(Array.isArray(gutter) ? gutter[1] : gutter);
+
+  function resolveItemKey(entry: T, index: number): string {
+    if (itemKey) return String(itemKey(entry, index));
+    if (entry && typeof entry === 'object') {
+      const rec = entry as Record<string, unknown>;
+      if (typeof rec['id'] === 'string' || typeof rec['id'] === 'number') return String(rec['id']);
+      if (typeof rec['key'] === 'string' || typeof rec['key'] === 'number') return String(rec['key']);
+    }
+    return String(index);
+  }
 
   function resolveColumns(width: number, spec: number | MasonryBreakpoints): number {
     if (typeof spec === 'number') return Math.max(1, spec);
@@ -44,24 +62,35 @@
 
   function handleResize(): void {
     if (typeof window !== 'undefined') windowWidth = window.innerWidth;
+    if (containerEl && containerEl.clientWidth > 0) {
+      containerWidth = containerEl.clientWidth;
+    }
   }
 
   onMount(() => {
     if (typeof window === 'undefined') return;
     window.addEventListener('resize', handleResize);
+    if (containerEl && typeof ResizeObserver !== 'undefined') {
+      containerObserver = new ResizeObserver((entries) => {
+        const w = entries[0]?.contentRect.width ?? containerEl?.clientWidth ?? 0;
+        if (w > 0) containerWidth = w;
+      });
+      containerObserver.observe(containerEl);
+    }
   });
 
   onDestroy(() => {
+    containerObserver?.disconnect();
     if (typeof window === 'undefined') return;
     window.removeEventListener('resize', handleResize);
   });
 
-  function measureItem(node: HTMLElement, index: number) {
-    let currentIndex = index;
+  function measureItem(node: HTMLElement, key: string) {
+    let currentKey = key;
     const record = () => {
       const next = Math.round(node.getBoundingClientRect().height || node.offsetHeight);
-      if (next > 0 && Math.abs((measuredHeights[currentIndex] ?? 0) - next) >= 1) {
-        measuredHeights = { ...measuredHeights, [currentIndex]: next };
+      if (next > 0 && Math.abs((measuredHeights[currentKey] ?? 0) - next) >= 1) {
+        measuredHeights = { ...measuredHeights, [currentKey]: next };
       }
     };
     record();
@@ -71,8 +100,8 @@
       observer.observe(node);
     }
     return {
-      update(nextIndex: number) {
-        currentIndex = nextIndex;
+      update(nextKey: string) {
+        currentKey = nextKey;
         record();
       },
       destroy() {
@@ -81,36 +110,44 @@
     };
   }
 
-  const colCount = $derived(resolveColumns(windowWidth, columns));
+  const effectiveWidth = $derived(containerWidth > 0 ? containerWidth : windowWidth);
+  const colCount = $derived(resolveColumns(effectiveWidth, columns));
 
   const distributedColumns = $derived.by(() => {
-    const buckets: Array<Array<{ entry: T; index: number }>> = Array.from({ length: colCount }, () => []);
+    const buckets: Array<Array<{ entry: T; index: number; key: string }>> = Array.from({ length: colCount }, () => []);
     const heights = Array.from({ length: colCount }, () => 0);
     items.forEach((entry, index) => {
+      const key = resolveItemKey(entry, index);
       let targetCol = 0;
       for (let col = 1; col < colCount; col++) {
         if ((heights[col] ?? 0) < (heights[targetCol] ?? 0)) {
           targetCol = col;
         }
       }
-      const itemHeight = measuredHeights[index] ?? estimateHeight?.(entry, index) ?? 1;
-      buckets[targetCol]?.push({ entry, index });
-      heights[targetCol] = (heights[targetCol] ?? 0) + itemHeight + gutter;
+      const itemHeight = measuredHeights[key] ?? estimateHeight?.(entry, index) ?? 1;
+      buckets[targetCol]?.push({ entry, index, key });
+      heights[targetCol] = (heights[targetCol] ?? 0) + itemHeight + gutterY;
     });
     return buckets;
   });
 </script>
 
 <div
+  bind:this={containerEl}
   class={cn('svadmin-masonry grid items-start', className)}
   data-svadmin-component="Masonry"
   data-columns={colCount}
-  style={`grid-template-columns: repeat(${colCount}, minmax(0, 1fr)); gap: ${gutter}px;`}
+  style={`grid-template-columns: repeat(${colCount}, minmax(0, 1fr)); column-gap: ${gutterX}px; row-gap: ${gutterY}px;`}
 >
   {#each distributedColumns as bucket, colIndex (colIndex)}
-    <div class="svadmin-masonry__column flex flex-col min-w-0" style={`gap: ${gutter}px;`}>
-      {#each bucket as entry (entry.index)}
-        <div class="svadmin-masonry__item" data-masonry-index={entry.index} use:measureItem={entry.index}>
+    <div class="svadmin-masonry__column flex flex-col min-w-0" style={`gap: ${gutterY}px;`}>
+      {#each bucket as entry (entry.key)}
+        <div
+          class="svadmin-masonry__item"
+          data-masonry-index={entry.index}
+          data-masonry-key={entry.key}
+          use:measureItem={entry.key}
+        >
           {@render itemSnippet(entry.entry, entry.index)}
         </div>
       {/each}

@@ -1,12 +1,15 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { ChevronUp } from "@lucide/svelte";
+  import { useTranslation } from "@svadmin/core/i18n";
+  import { hasComponentConfig, useComponentConfig } from "./ConfigProvider.svelte";
+  import { resolveComponentLocale } from "./component-messages.js";
   import { cn } from "../utils.js";
 
   interface Props {
     threshold?: number;
     visibleHeight?: number;
-    target?: string | HTMLElement | Window | undefined;
+    target?: string | HTMLElement | Window | (() => HTMLElement | Window | null | undefined) | undefined;
     label?: string;
     class?: string;
     style?: string;
@@ -20,14 +23,30 @@
     threshold = 200,
     visibleHeight,
     target,
-    label = "回到顶部",
+    label,
     class: className = "",
     style,
-    duration,
+    duration = 450,
     children,
     onclick,
     onClick,
   }: Props = $props();
+
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const configActive = hasComponentConfig();
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: configActive ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+  const resolvedLabel = $derived.by(() => {
+    if (label !== undefined) return label;
+    const overridden = config.localeMessages?.['common.backTop'];
+    if (overridden !== undefined) return overridden;
+    const translated = i18n.t('common.backTop');
+    if (translated !== 'common.backTop') return translated;
+    return activeLocale.toLowerCase().startsWith('zh') ? '回到顶部' : 'Back to top';
+  });
 
   let visible = $state(false);
   const effectiveThreshold = $derived(visibleHeight ?? threshold);
@@ -35,6 +54,7 @@
   function resolveTarget(): HTMLElement | Window | null {
     if (typeof window === "undefined") return null;
     if (!target) return window;
+    if (typeof target === "function") return target() ?? null;
     if (typeof target === "string") return document.querySelector(target);
     return target;
   }
@@ -59,7 +79,7 @@
     const reduceMotion = typeof window !== "undefined"
       && typeof window.matchMedia === "function"
       && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const behavior = duration === 0 || reduceMotion ? "auto" : "smooth";
+    const behavior = duration <= 0 || reduceMotion ? "auto" : "smooth";
     el.scrollTo({ top: 0, behavior });
     onclick?.();
     onClick?.();
@@ -72,8 +92,9 @@
     class={cn("svadmin-back-top", className)}
     {style}
     onclick={scrollTop}
-    aria-label={label}
-    title={label}
+    aria-label={resolvedLabel}
+    title={resolvedLabel}
+    data-duration={duration}
     data-svadmin-component="BackTop"
   >
     {#if children}

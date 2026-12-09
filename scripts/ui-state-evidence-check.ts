@@ -86,6 +86,9 @@ const allowedImageOwners = new Set([
   'packages/ui/src/components/content/MediaThumbnail.svelte',
   'packages/ui/src/components/EmptyState.svelte',
   'packages/ui/src/components/Image.svelte',
+  // 固定尺寸的品牌/应用图标是装饰资源，不承担媒体预览与失败回退状态。
+  'packages/ui/src/components/AppListSwitcher.svelte',
+  'packages/ui/src/components/LoginForm.svelte',
   // 图标资源是装饰性且尺寸固定；远程 SVG 不回退到占位状态，加载失败由 alt/空图呈现。
   'packages/ui/src/components/Icon.svelte',
   'packages/ui/src/components/ImageCropper.svelte',
@@ -127,6 +130,7 @@ const fixedFormatOwners = new Set([
   'packages/ui/src/components/LazyPage.svelte',
   'packages/ui/src/components/AdminApp.svelte',
   'packages/ui/src/components/SplitPaneLayout.svelte',
+  'packages/ui/src/components/TreeTransfer.svelte',
   'packages/ui/src/components/MasterDetailView.svelte',
   'packages/ui/src/components/MediaLibraryModal.svelte',
   'packages/ui/src/components/PdfDocumentViewer.svelte',

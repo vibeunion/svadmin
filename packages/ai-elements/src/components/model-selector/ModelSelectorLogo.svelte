@@ -44,5 +44,6 @@
 
 <style>
   .svadmin-ai-model-selector-logo { width: .75rem; height: .75rem; flex: none; object-fit: contain; }
-  :global(.dark) .svadmin-ai-model-selector-logo { filter: invert(1); }
+  :global(.dark) .svadmin-ai-model-selector-logo,
+  :global([data-color-scheme="dark"]) .svadmin-ai-model-selector-logo { filter: invert(1); }
 </style>

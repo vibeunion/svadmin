@@ -6,6 +6,7 @@
 
   interface Props {
     layout?: 'horizontal' | 'vertical';
+    lazy?: boolean;
     onResize?: ((sizes: number[]) => void) | undefined;
     children?: Snippet;
     class?: string;
@@ -13,6 +14,7 @@
 
   let {
     layout = 'horizontal',
+    lazy = false,
     onResize,
     children,
     class: className = '',
@@ -22,6 +24,7 @@
   let registrations = $state<SplitterPanelRegistration[]>([]);
   let sizes = $state<number[]>([]);
   let collapsedBefore = $state<Record<number, number>>({});
+  let lazyPreview = $state<{ gutterIndex: number; targetLeftPercent: number } | null>(null);
 
   function rebalance(nextRegs: SplitterPanelRegistration[]): number[] {
     if (nextRegs.length === 0) return [];
@@ -50,20 +53,26 @@
     sizes = rebalance(next);
   }
 
-  function clampPair(idx: number, nextLeft: number): void {
+  function computeClampedPair(idx: number, nextLeft: number): { clampedLeft: number; clampedRight: number } | null {
     const leftReg = registrations[idx];
     const rightReg = registrations[idx + 1];
     const curLeft = sizes[idx] ?? 50;
     const curRight = sizes[idx + 1] ?? 50;
     const pairTotal = curLeft + curRight;
-    if (!leftReg || !rightReg || pairTotal <= 0) return;
+    if (!leftReg || !rightReg || pairTotal <= 0) return null;
     const minL = Math.max(0, leftReg.min);
     const maxL = Math.min(pairTotal - Math.max(0, rightReg.min), leftReg.max);
     const clampedLeft = Math.max(minL, Math.min(maxL, nextLeft));
     const clampedRight = Math.max(0, pairTotal - clampedLeft);
+    return { clampedLeft, clampedRight };
+  }
+
+  function clampPair(idx: number, nextLeft: number): void {
+    const pair = computeClampedPair(idx, nextLeft);
+    if (!pair) return;
     const updated = [...sizes];
-    updated[idx] = Number(clampedLeft.toFixed(2));
-    updated[idx + 1] = Number(clampedRight.toFixed(2));
+    updated[idx] = Number(pair.clampedLeft.toFixed(2));
+    updated[idx + 1] = Number(pair.clampedRight.toFixed(2));
     sizes = updated;
     onResize?.(updated);
   }
@@ -73,22 +82,32 @@
     clampPair(gutterIndex, curLeft + deltaPercent);
   }
 
-  function toggleCollapse(gutterIndex: number): void {
-    const saved = collapsedBefore[gutterIndex];
+  function toggleCollapse(panelIndex: number, neighborIndex?: number): void {
+    const fallbackNeighbor = panelIndex + 1 < registrations.length ? panelIndex + 1 : panelIndex - 1;
+    const neighbor = neighborIndex !== undefined && registrations[neighborIndex] ? neighborIndex : fallbackNeighbor;
+    if (neighbor < 0 || neighbor >= registrations.length) return;
+
+    const saved = collapsedBefore[panelIndex];
     if (saved !== undefined) {
       const nextCollapsed = Object.fromEntries(
-        Object.entries(collapsedBefore).filter(([k]) => Number(k) !== gutterIndex),
+        Object.entries(collapsedBefore).filter(([k]) => Number(k) !== panelIndex),
       );
       collapsedBefore = nextCollapsed;
-      clampPair(gutterIndex, saved);
+      if (neighbor === panelIndex + 1) {
+        clampPair(panelIndex, saved);
+      } else {
+        const pairTotal = (sizes[neighbor] ?? 0) + (sizes[panelIndex] ?? 0);
+        clampPair(neighbor, Math.max(0, pairTotal - saved));
+      }
       return;
     }
-    const curLeft = sizes[gutterIndex] ?? 50;
-    collapsedBefore = { ...collapsedBefore, [gutterIndex]: curLeft };
+
+    const curSize = sizes[panelIndex] ?? 50;
+    const neighborSize = sizes[neighbor] ?? 50;
+    collapsedBefore = { ...collapsedBefore, [panelIndex]: curSize };
     const updated = [...sizes];
-    const curRight = updated[gutterIndex + 1] ?? 50;
-    updated[gutterIndex] = 0;
-    updated[gutterIndex + 1] = Number((curLeft + curRight).toFixed(2));
+    updated[panelIndex] = 0;
+    updated[neighbor] = Number((curSize + neighborSize).toFixed(2));
     sizes = updated;
     onResize?.(updated);
   }
@@ -103,24 +122,47 @@
     function onMove(moveEvent: PointerEvent): void {
       const pos = layout === 'horizontal' ? moveEvent.clientX : moveEvent.clientY;
       const deltaPercent = ((pos - startPos) / totalSize) * 100;
-      clampPair(gutterIndex, startLeft + deltaPercent);
+      const nextLeft = startLeft + deltaPercent;
+      if (lazy) {
+        const pair = computeClampedPair(gutterIndex, nextLeft);
+        if (pair) {
+          lazyPreview = { gutterIndex, targetLeftPercent: Number(pair.clampedLeft.toFixed(2)) };
+        }
+      } else {
+        clampPair(gutterIndex, nextLeft);
+      }
     }
 
     function onUp(): void {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      if (lazy && lazyPreview && lazyPreview.gutterIndex === gutterIndex) {
+        const targetLeft = lazyPreview.targetLeftPercent;
+        lazyPreview = null;
+        clampPair(gutterIndex, targetLeft);
+      } else {
+        lazyPreview = null;
+      }
     }
 
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
   }
 
+  const previewOffsetPercent = $derived.by(() => {
+    if (!lazyPreview) return null;
+    const before = sizes.slice(0, lazyPreview.gutterIndex).reduce((sum, val) => sum + val, 0);
+    return Math.max(0, Math.min(100, before + lazyPreview.targetLeftPercent));
+  });
+
   provideSplitterContext({
     get layout() { return layout; },
+    get lazy() { return lazy; },
     registerPanel,
     unregisterPanel,
     getPanelSizePercent: (idx: number) => sizes[idx] ?? 50,
     isPanelCollapsed: (idx: number) => (sizes[idx] ?? 50) <= 0.1,
+    isPanelCollapsible: (idx: number) => Boolean(registrations[idx]?.collapsible),
     panelCount: () => registrations.length,
     startDrag,
     stepResize,
@@ -141,14 +183,26 @@
 <div
   bind:this={containerEl}
   class={cn(
-    'svadmin-splitter flex h-full w-full min-h-32 overflow-hidden rounded-md border border-border bg-card',
+    'svadmin-splitter relative flex h-full w-full min-h-32 overflow-hidden rounded-md border border-border bg-card',
     layout === 'vertical' ? 'flex-col' : 'flex-row',
     className,
   )}
   data-svadmin-component="Splitter"
   data-layout={layout}
+  data-lazy={lazy ? 'true' : undefined}
 >
   {#if children}
     {@render children()}
+  {/if}
+  {#if previewOffsetPercent !== null}
+    <div
+      data-svadmin-splitter-preview="true"
+      aria-hidden="true"
+      class={cn(
+        'pointer-events-none absolute z-20 bg-primary/70',
+        layout === 'horizontal' ? 'inset-y-0 w-1 -translate-x-1/2' : 'inset-x-0 h-1 -translate-y-1/2',
+      )}
+      style={layout === 'horizontal' ? `left: ${previewOffsetPercent}%;` : `top: ${previewOffsetPercent}%;`}
+    ></div>
   {/if}
 </div>

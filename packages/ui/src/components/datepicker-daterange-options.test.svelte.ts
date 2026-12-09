@@ -29,8 +29,17 @@ describe('DatePicker and DateRangePicker option parity', () => {
         defaultValue: '14:30',
       },
     });
-    const timeInput = timeContainer.querySelector('input') as HTMLInputElement;
-    expect(timeInput.value).toBe('14:30');
+    const timeInput = timeContainer.querySelector('input[type="text"]') as HTMLInputElement;
+    expect(timeInput.value).toBe('14:30:00');
+
+    const { container: nativeTimeContainer } = render(TimePicker, {
+      props: {
+        panel: false,
+        defaultValue: '14:30',
+      },
+    });
+    const nativeTimeInput = nativeTimeContainer.querySelector('input') as HTMLInputElement;
+    expect(nativeTimeInput.value).toBe('14:30');
 
     const { container: dtContainer } = render(DateTimePicker, {
       props: {
@@ -94,9 +103,8 @@ describe('DatePicker and DateRangePicker option parity', () => {
       },
     });
 
-    const inputs = container.querySelectorAll('input');
-    expect(inputs[0]?.value).toBe('2026-11-01');
-    expect(inputs[1]?.value).toBe('2026-11-20');
+    expect(container.textContent).toContain('2026-11-01');
+    expect(container.textContent).toContain('2026-11-20');
 
     const clearBtn = container.querySelector('button[aria-label="Clear date range"]');
     if (clearBtn) {

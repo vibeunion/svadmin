@@ -132,7 +132,7 @@
         onclick={() => (isAddOpen = true)}
         class="inline-flex items-center justify-center text-xs font-semibold px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
       >
-        <svg class="w-3.5 h-3.5 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg class="w-3.5 h-3.5 me-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
         添加敏感词
@@ -201,9 +201,9 @@
         type="text"
         bind:value={searchQuery}
         placeholder="搜索敏感词..."
-        class="w-full px-3 py-2 pl-8 rounded-lg border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+        class="w-full px-3 py-2 ps-8 rounded-lg border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
       />
-      <svg class="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <svg class="w-3.5 h-3.5 absolute start-2.5 top-2.5 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
       </svg>
     </div>
@@ -238,13 +238,13 @@
     <table class="w-full border-collapse">
       <thead>
         <tr class="bg-muted/40 border-b border-border text-muted-foreground font-semibold">
-          <th class="p-3 text-left">词条内容</th>
-          <th class="p-3 text-left">违规分类</th>
-          <th class="p-3 text-left">风险严重度</th>
-          <th class="p-3 text-left">处置动作</th>
-          <th class="p-3 text-left">替换值</th>
+          <th class="p-3 text-start">词条内容</th>
+          <th class="p-3 text-start">违规分类</th>
+          <th class="p-3 text-start">风险严重度</th>
+          <th class="p-3 text-start">处置动作</th>
+          <th class="p-3 text-start">替换值</th>
           <th class="p-3 text-center">状态</th>
-          <th class="p-3 text-right">操作</th>
+          <th class="p-3 text-end">操作</th>
         </tr>
       </thead>
       <tbody>
@@ -277,7 +277,7 @@
                   {item.enabled ? '启用中' : '已停用'}
                 </button>
               </td>
-              <td class="p-3 text-right">
+              <td class="p-3 text-end">
                 <button
                   type="button"
                   onclick={() => deleteWord(item.id)}

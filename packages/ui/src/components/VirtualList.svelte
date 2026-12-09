@@ -133,7 +133,7 @@
     >
       <!-- 视口当前切片内容，使用 transform 移动到对应偏移 -->
       <div
-        class="absolute left-0 top-0 w-full"
+        class="absolute start-0 top-0 w-full"
         style="transform: translateY({offsetY}px);"
       >
         {#each visibleItems as { item, index } (getItemKey(item, index))}

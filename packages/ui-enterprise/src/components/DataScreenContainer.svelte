@@ -150,10 +150,10 @@
     <!-- Optional Tech Luminous Accents -->
     {#if showTechBorders}
       <div class="pointer-events-none absolute inset-0 border border-primary/20 rounded-lg" aria-hidden="true">
-        <div class="absolute -top-1 -left-1 h-3 w-3 border-t-2 border-l-2 border-primary"></div>
-        <div class="absolute -top-1 -right-1 h-3 w-3 border-t-2 border-r-2 border-primary"></div>
-        <div class="absolute -bottom-1 -left-1 h-3 w-3 border-b-2 border-l-2 border-primary"></div>
-        <div class="absolute -bottom-1 -right-1 h-3 w-3 border-b-2 border-r-2 border-primary"></div>
+        <div class="absolute -top-1 -start-1 h-3 w-3 border-t-2 border-s-2 border-primary"></div>
+        <div class="absolute -top-1 -end-1 h-3 w-3 border-t-2 border-e-2 border-primary"></div>
+        <div class="absolute -bottom-1 -start-1 h-3 w-3 border-b-2 border-s-2 border-primary"></div>
+        <div class="absolute -bottom-1 -end-1 h-3 w-3 border-b-2 border-e-2 border-primary"></div>
       </div>
     {/if}
   </div>

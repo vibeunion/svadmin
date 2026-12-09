@@ -99,9 +99,14 @@
         )}
         {#if routeAccess}
           <RouteAccessGuard
-            resource={routeAccess.resource}
-            action={routeAccess.action}
-            {...routeAccess.id === undefined ? {} : { id: routeAccess.id }}
+            {...definedOptions({
+              resource: routeAccess.resource,
+              action: routeAccess.action,
+              id: routeAccess.id,
+              access: routeAccess.access,
+              accessAll: routeAccess.accessAll,
+              accessAny: routeAccess.accessAny,
+            })}
           >
             <CustomPage route={resolved.customRouteMatch.candidate.path} params={resolved.customRouteMatch.params} />
           </RouteAccessGuard>

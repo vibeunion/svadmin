@@ -53,6 +53,7 @@
     type ProFormColProps,
     type ProFormRowProps,
   } from './auto-form-pro-utils.js';
+  import type { ProFormSubmitterConfig } from './pro-form/pro-form-context.svelte.js';
   import { withoutArrayFieldMetadata } from './fields/array-field-metadata.js';
   import { schemaFormSnapshot } from './json-schema-form-state.js';
   import { cn } from '../utils.js';
@@ -118,6 +119,7 @@
     request?: () => Promise<Record<string, unknown>>;
     omitNil?: boolean;
     syncToUrl?: boolean;
+    submitter?: ProFormSubmitterConfig | false;
   }
 
   let {
@@ -160,6 +162,7 @@
     request: proRequest,
     omitNil = false,
     syncToUrl = false,
+    submitter,
   }: AutoFormProps = $props();
   const componentConfig = useComponentConfig();
   const navigation = useNavigation();
@@ -687,6 +690,9 @@
             {cancelUpload}
             collapsible={collapsibleGroups}
             defaultCollapsed={defaultCollapsedGroups.includes(group.name)}
+            {grid}
+            {rowProps}
+            {colProps}
             {fields}
             {fieldRenderer}
             {groupExtra}
@@ -706,7 +712,7 @@
                   data-svadmin-field-key={field.key}
                   data-svadmin-field={field.key}
                   data-svadmin-field-type={field.type}
-                  style={grid ? (gridColStyle(colProps) ?? 'grid-column: span 24 / span 24;') : undefined}
+                  style={grid ? (gridColStyle(field.colProps ?? colProps) ?? 'grid-column: span 24 / span 24;') : undefined}
                   class={cn(!grid && effectiveColumns > 1 && isFullWidthField(field) && 'col-span-full', !grid && spanClass(spanByKey.get(field.key)), !!form.errors[field.key] && 'border-destructive')}
                 >
                   {#if customField}
@@ -750,7 +756,11 @@
             error={form.autoSave.error?.message ?? ''}
           />
         {/if}
-        {#if formActions && !isReadonly}
+        {#if submitter === false}
+          <!-- submitter suppressed -->
+        {:else if typeof submitter === 'object' && submitter.render}
+          {@render submitter.render({ submit: () => void handleSubmit(), reset: () => form.reset(), submitting: form.submitting, values: renderedDraft.values })}
+        {:else if formActions && !isReadonly}
           {@render formActions({ isLoading: form.submitting || uploadPending, isDisabled: form.submitting || uploadBlocked, onSubmit: handleSubmit })}
         {:else if !isReadonly}
           <Button type="submit" size="default" disabled={form.submitting || uploadBlocked}>
@@ -759,7 +769,7 @@
             {:else}
               <Save class="h-4 w-4" data-icon="inline-start" aria-hidden="true" />
             {/if}
-            {i18n.t('common.save')}
+            {(typeof submitter === 'object' ? submitter.searchConfig?.submitText : undefined) ?? i18n.t('common.save')}
           </Button>
           <Button
             type="button"
@@ -767,7 +777,7 @@
             size="default"
             onclick={back}
           >
-            {i18n.t('common.cancel')}
+            {(typeof submitter === 'object' ? submitter.searchConfig?.resetText : undefined) ?? i18n.t('common.cancel')}
           </Button>
         {/if}
       </div>

@@ -58,7 +58,7 @@
   >
     <Copy class="h-4 w-4" />
     {#if !hideText}
-      <span class="ml-1">
+      <span class="ms-1">
         {#if children}
           {@render children()}
         {:else}

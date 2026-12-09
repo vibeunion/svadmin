@@ -3,7 +3,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
 import prompts from 'prompts';
 import pc from 'picocolors';
@@ -17,27 +16,47 @@ import {
 import { inferCommand, executeInfer } from "./infer-command";
 import { generateCommand } from './generate-command';
 import { mockCommand } from './mock-command';
-import { swizzleCommand } from './swizzle-command';
+import { resolveUiComponentSource, swizzleCommand } from './swizzle-command';
 import { liteInitCommand } from './lite-init';
-import { parseInitArguments, resolvePresetSelections } from './init-arguments';
+import { parseInitArguments, resolvePresetSelections, INIT_PRESETS } from './init-arguments';
+import { buildInitWizardQuestions, type InitWizardAnswers } from './init-wizard';
+import { migrateCommand } from './migrate-command';
 import { applySvelteKitPackageJson, buildSvelteKitScaffoldFiles } from './sveltekit-scaffold';
 import { buildEnterpriseStarterFiles } from './enterprise-starter';
-import { addCommand } from './add-command';
+import { addCommand, buildRegistryInstallInvocation, writeRegistryNpmrc } from './add-command';
 import { vibeCommand } from './vibe-command';
 import {
   buildScaffoldPlatformFiles,
   checkAdminManifest,
 } from './scaffold-platform';
 import {
+  doctorProjectFiles,
   doctorProjectPackageJson,
   planProjectPackageFileUpgrade,
   readMaintainedPackageJson,
+  runDoctorDiagnostics,
   writeProjectPackageJsonUpgrade,
   type DoctorIssue,
   type DoctorReport,
   type UpgradeChange,
   type UpgradeResult,
 } from './project-maintenance';
+
+export {
+  buildSchemaMockStore,
+  createMockMiddleware,
+  createMockPlugin,
+  executeMockGraphql,
+  invalidateMockCache,
+  loadCustomMockRoutes,
+  svadminMockVitePlugin,
+  viteMockPlugin,
+  type CustomMockHandler,
+  type LoadedCustomMockRoute,
+  type ViteMockAuthOptions,
+  type ViteMockDevServerLike,
+  type ViteMockPluginOptions,
+} from './vite-mock-plugin';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -142,6 +161,14 @@ function doctor(args: string[]): void {
   const project = readMaintainedPackageJson(path.join(projectDirectory, 'package.json'));
   const report = doctorProjectPackageJson(project, loadShippedScaffoldManifest());
   printDoctorReport(report, projectDirectory);
+  const fileWarnings = doctorProjectFiles(projectDirectory);
+  if (fileWarnings.length > 0) {
+    console.log(pc.bold('  Project files:'));
+    for (const warning of fileWarnings) {
+      console.log(pc.yellow(`  ⚠ ${warning}`));
+    }
+    console.log();
+  }
   const manifestIssues = checkAdminManifest(projectDirectory, project);
   if (manifestIssues.length > 0) {
     console.log(pc.bold('  Platform entrypoints:'));
@@ -151,7 +178,19 @@ function doctor(args: string[]): void {
     }
     console.log();
   }
-  process.exitCode = report.exitCode === 0 && manifestIssues.length === 0 ? 0 : 1;
+  const envIssues = runDoctorDiagnostics(projectDirectory, project);
+  if (envIssues.length > 0) {
+    console.log(pc.bold('  Environment & project health:'));
+    for (const issue of envIssues) {
+      const marker = issue.severity === 'error' ? pc.red('  ✗') : pc.yellow('  ⚠');
+      console.log(`${marker} [${issue.category}] ${issue.message}`);
+      console.log(pc.dim(`    → ${issue.action}`));
+    }
+    console.log();
+  }
+  const hasCorruptJson = fileWarnings.some((w) => w.startsWith('Malformed JSON'));
+  const hasEnvErrors = envIssues.some((issue) => issue.severity === 'error');
+  process.exitCode = report.exitCode === 0 && manifestIssues.length === 0 && !hasCorruptJson && !hasEnvErrors ? 0 : 1;
 }
 
 function printUpgradeChanges(upgradeExecution: UpgradeResult): void {
@@ -262,68 +301,19 @@ async function init(args: string[]): Promise<void> {
 
   const parsed = parseInitArguments(args);
   const presetSelections = resolvePresetSelections(parsed);
-  const questions: Array<Record<string, unknown>> = [];
-
-  if (parsed.projectName === undefined) {
-    questions.push({
-      type: 'text',
-      name: 'projectName',
-      message: 'Project name:',
-      initial: 'svadmin-app',
-      validate: (value: string) => {
-        if (!value.trim()) return 'Project name is required';
-        if (fs.existsSync(value.trim()) && fs.readdirSync(value.trim()).length > 0) {
-          return 'Directory already exists and is not empty';
-        }
-        return true;
-      },
-    });
-  }
-  if (presetSelections === undefined) {
-    if (parsed.dataProvider === undefined) {
-      questions.push({
-        type: 'select',
-        name: 'dataProvider',
-        message: 'Data Provider:',
-        choices: [
-          { title: 'Simple REST', value: 'simple-rest', description: 'Standard JSON APIs / JSON Server' },
-          { title: 'Supabase', value: 'supabase', description: 'PostgreSQL Backend-as-a-Service' },
-          { title: 'GraphQL', value: 'graphql', description: 'Generic GraphQL endpoints' },
-          { title: 'Custom', value: 'none', description: 'Implement your own DataProvider' },
-        ],
-        initial: 0,
-      });
-    }
-    if (parsed.authProvider === undefined) {
-      questions.push({
-        type: 'select',
-        name: 'authProvider',
-        message: 'Auth Provider:',
-        choices: [
-          { title: 'Mock (Demo)', value: 'mock', description: 'Built-in mock for development' },
-          { title: 'Simple REST JWT', value: 'jwt', description: 'JWT-based auth via REST API' },
-          { title: 'Supabase Auth', value: 'supabase', description: 'Supabase authentication' },
-          { title: 'None', value: 'none', description: 'No authentication' },
-        ],
-        initial: 0,
-      });
-    }
-  }
-  if (parsed.installDependencies === undefined) {
-    questions.push({
-      type: 'confirm',
-      name: 'installDeps',
-      message: 'Install dependencies now?',
-      initial: true,
-    });
-  }
+  const questions = buildInitWizardQuestions(parsed, presetSelections);
 
   const answers = questions.length > 0
-    ? await prompts(questions as unknown as Parameters<typeof prompts>[0]) as Partial<InitResponse>
+    ? await prompts(questions as unknown as Parameters<typeof prompts>[0]) as InitWizardAnswers
     : {};
 
-  const resolvedDataProvider = parsed.dataProvider ?? presetSelections?.dataProvider ?? answers.dataProvider;
-  const resolvedAuthProvider = parsed.authProvider ?? presetSelections?.authProvider ?? answers.authProvider;
+  const resolvedPreset = parsed.preset ?? answers.preset;
+  const effectiveSelections = presetSelections
+    ?? (resolvedPreset ? INIT_PRESETS[resolvedPreset] : undefined);
+  const resolvedFramework = parsed.framework ?? answers.framework ?? 'vite';
+  const resolvedLocale = parsed.locale ?? answers.locale ?? 'en';
+  const resolvedDataProvider = parsed.dataProvider ?? effectiveSelections?.dataProvider;
+  const resolvedAuthProvider = parsed.authProvider ?? effectiveSelections?.authProvider;
   const projectName = parsed.projectName ?? answers.projectName;
 
   if (!projectName || resolvedDataProvider === undefined || resolvedAuthProvider === undefined) {
@@ -400,12 +390,16 @@ async function init(args: string[]): Promise<void> {
     dataProvider: response.dataProvider,
     authProvider: response.authProvider,
   });
-  let packageJson = parsed.framework === 'sveltekit'
+  let packageJson = resolvedFramework === 'sveltekit'
     ? applySvelteKitPackageJson(basePackageJson)
     : basePackageJson;
-  if (parsed.preset === 'pro' || parsed.preset === 'enterprise') {
+  if (resolvedPreset === 'pro' || resolvedPreset === 'enterprise') {
     packageJson = {
       ...packageJson,
+      dependencies: {
+        ...packageJson.dependencies,
+        ...(resolvedPreset === 'enterprise' ? { '@svadmin/charts': '^0.3.0' } : {}),
+      },
       scripts: {
         ...packageJson.scripts,
         mock: 'npx @svadmin/create mock',
@@ -416,8 +410,8 @@ async function init(args: string[]): Promise<void> {
   fs.writeFileSync(path.join(projectDir, 'package.json'), `${JSON.stringify(packageJson, null, 2)}\n`);
   console.log(pc.green('  ✔') + ' package.json generated');
 
-  if (parsed.preset === 'pro' || parsed.preset === 'enterprise') {
-    const isEnterprise = parsed.preset === 'enterprise';
+  if (resolvedPreset === 'pro' || resolvedPreset === 'enterprise') {
+    const isEnterprise = resolvedPreset === 'enterprise';
     const proPreferences = isEnterprise
       ? {
           navigation: 'mix',
@@ -445,7 +439,7 @@ async function init(args: string[]): Promise<void> {
     fs.writeFileSync(path.join(projectDir, 'svadmin.preferences.json'), proPreferencesContent);
     fs.mkdirSync(path.join(projectDir, 'src'), { recursive: true });
     fs.writeFileSync(path.join(projectDir, 'src', 'svadmin.preferences.json'), proPreferencesContent);
-    const isSvelteKit = parsed.framework === 'sveltekit';
+    const isSvelteKit = resolvedFramework === 'sveltekit';
     const routerImport = isSvelteKit ? "\n  import { createAppRouter } from './lib/router';" : '';
     const routerSetup = isSvelteKit ? '\n  const routerProvider = createAppRouter();' : '';
     const routerProp = isSvelteKit ? '\n  {routerProvider}' : '';
@@ -488,7 +482,7 @@ async function init(args: string[]): Promise<void> {
   providerBundle={resolved.providers}
   resources={[...resolved.resources]}
   title="${response.projectName.trim()}"
-  locale="en"
+  locale="${resolvedLocale}"
   {initialPreferences}${routerProp}
   keepAliveTabs
   enableLockScreen${menuLoaderProp}
@@ -499,7 +493,7 @@ async function init(args: string[]): Promise<void> {
 `,
     );
     console.log(pc.green('  ✔') + ` svadmin.preferences.json & ${isEnterprise ? 'Enterprise' : 'Pro'} App.svelte wiring generated`);
-  } else if (parsed.framework === 'sveltekit') {
+  } else if (resolvedFramework === 'sveltekit') {
     const defaultAppPath = path.join(projectDir, 'src', 'App.svelte');
     if (fs.existsSync(defaultAppPath)) {
       const existingApp = fs.readFileSync(defaultAppPath, 'utf8')
@@ -507,14 +501,22 @@ async function init(args: string[]): Promise<void> {
           "import Login from './pages/Login.svelte';",
           "import Login from './pages/Login.svelte';\n  import { createAppRouter } from './lib/router';\n  const routerProvider = createAppRouter();",
         )
-        .replace('locale="en"', 'locale="en"\n  {routerProvider}');
+        .replace('locale="en"', `locale="${resolvedLocale}"\n  {routerProvider}`);
       fs.writeFileSync(defaultAppPath, existingApp);
+    }
+  } else if (resolvedLocale !== 'en') {
+    const defaultAppPath = path.join(projectDir, 'src', 'App.svelte');
+    if (fs.existsSync(defaultAppPath)) {
+      fs.writeFileSync(
+        defaultAppPath,
+        fs.readFileSync(defaultAppPath, 'utf8').replace('locale="en"', `locale="${resolvedLocale}"`),
+      );
     }
   }
 
-  if (parsed.framework === 'sveltekit') {
+  if (resolvedFramework === 'sveltekit') {
     const kitFiles = buildSvelteKitScaffoldFiles(response.projectName.trim(), {
-      enterprise: parsed.preset === 'enterprise',
+      enterprise: resolvedPreset === 'enterprise',
       ssr: parsed.ssr === true,
     });
     for (const file of kitFiles) {
@@ -600,10 +602,20 @@ bun run dev
   console.log(pc.green('  ✔') + ' README.md generated');
 
   // 5. Install dependencies
+  const effectiveRegistry = parsed.registry ?? process.env['SVADMIN_REGISTRY'];
+  if (effectiveRegistry) {
+    writeRegistryNpmrc(projectDir, effectiveRegistry);
+    console.log(pc.green('  ✔') + ` .npmrc configured for registry ${effectiveRegistry}`);
+  }
   let dependenciesInstalled = false;
   if (response.installDeps) {
     console.log(`\n${pc.bold('Installing dependencies...')}\n`);
-    const bunInstall = spawnSync('bun', ['install'], { cwd: projectDir, stdio: 'inherit' });
+    const invocation = buildRegistryInstallInvocation('bun', effectiveRegistry);
+    const bunInstall = spawnSync(invocation.command, invocation.args, {
+      cwd: projectDir,
+      env: invocation.env,
+      stdio: 'inherit',
+    });
     dependenciesInstalled = bunInstall.status === 0;
     if (!dependenciesInstalled) {
       console.log(pc.yellow('\n  ⚠ Auto-install failed. Run `bun install` manually; this template requires Bun to apply dependency patches.'));
@@ -660,32 +672,12 @@ async function eject(args: string[]): Promise<void> {
     return;
   }
 
-  // Find @svadmin/ui source
-  let uiSrcDir: string | undefined;
-  try {
-    const require = createRequire(import.meta.url);
-    const uiPkg = path.dirname(require.resolve('@svadmin/ui/package.json'));
-    uiSrcDir = path.join(uiPkg, 'src', 'components');
-  } catch {
-    // Fallback: look in node_modules
-    const nm = path.join(process.cwd(), 'node_modules', '@svadmin', 'ui', 'src', 'components');
-    if (fs.existsSync(nm)) {
-      uiSrcDir = nm;
-    } else {
-      console.log(pc.red('  ✗ Cannot find @svadmin/ui. Run `bun install` first.'));
-      return;
-    }
-  }
-
   const destDir = path.join(process.cwd(), 'src', 'components', 'svadmin');
   fs.mkdirSync(destDir, { recursive: true });
 
   let copied = 0;
   for (const name of toEject) {
-    const srcFile = path.join(uiSrcDir, `${name}.svelte`);
-    // Also try fields/ subdirectory
-    const srcFileAlt = path.join(uiSrcDir, 'fields', `${name}.svelte`);
-    const src = fs.existsSync(srcFile) ? srcFile : fs.existsSync(srcFileAlt) ? srcFileAlt : null;
+    const src = resolveUiComponentSource(`${name}.svelte`, process.cwd());
 
     if (!src) {
       console.log(pc.yellow(`  ⚠ ${name}.svelte not found in @svadmin/ui (skipped)`));
@@ -697,6 +689,11 @@ async function eject(args: string[]): Promise<void> {
     content = content.replace(
       /from\s+['"]\.\/ui\//g,
       "from '@svadmin/ui/components/ui/"
+    );
+    // Rewrite relative ../ imports to package subpath
+    content = content.replace(
+      /from\s+['"]\.\.\/([^'"]+)['"]/g,
+      "from '@svadmin/ui/$1'"
     );
     // Rewrite relative ./ sibling imports to local directory
     content = content.replace(
@@ -725,51 +722,65 @@ async function eject(args: string[]): Promise<void> {
 }
 
 // ─── CLI dispatch ──────────────────────────────────────────────
-const [,, subcommand, ...rest] = process.argv;
-const runCommand = (command: () => void | Promise<void>): void => {
-  Promise.resolve()
-    .then(command)
-    .catch((error: unknown) => {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error(pc.red(`\n  ✗ ${message}\n`));
-      process.exitCode = 2;
-    });
-};
-
-if (subcommand === 'eject') {
-  runCommand(() => eject(rest));
-} else if (subcommand === 'doctor') {
-  runCommand(() => doctor(rest));
-} else if (subcommand === 'upgrade') {
-  runCommand(() => upgrade(rest));
-} else if (subcommand === 'migrate') {
-  runCommand(() => upgrade(rest));
-} else if (subcommand === 'guidance') {
-  runCommand(() => guidance(rest));
-} else if (subcommand === 'vibe') {
-  runCommand(() => vibeCommand(rest, path.join(__dirname, '..'), loadShippedScaffoldManifest()));
-} else if (subcommand === 'infer') {
-  runCommand(() => inferCommand(rest));
-} else if (subcommand === 'swizzle') {
-  runCommand(() => swizzleCommand(rest));
-} else if (subcommand === 'add') {
-  runCommand(() => addCommand(rest, loadShippedScaffoldManifest()));
-} else if (subcommand === 'generate' || subcommand === 'gen') {
-  runCommand(() => generateCommand(rest));
-} else if (subcommand === 'mock') {
-  runCommand(async () => {
-    await mockCommand(rest);
-  });
-} else if (subcommand === 'lite') {
-  if (rest[0] !== 'init') {
-    runCommand(() => {
-      throw new Error('Usage: create-svadmin lite init [project-directory] [--write]');
-    });
-  } else {
-    runCommand(() => liteInitCommand(rest.slice(1)));
+function isCliEntrypoint(): boolean {
+  const invoked = process.argv[1];
+  if (!invoked) return false;
+  const base = path.basename(invoked);
+  if (base === 'create-svadmin' || base === 'create-svadmin.cmd') return true;
+  try {
+    return fs.realpathSync(invoked) === fs.realpathSync(__filename);
+  } catch {
+    return path.resolve(invoked) === path.resolve(__filename);
   }
-} else if (subcommand === 'init') {
-  runCommand(() => init(rest));
-} else {
-  runCommand(() => init(subcommand === undefined ? rest : [subcommand, ...rest]));
+}
+
+if (isCliEntrypoint()) {
+  const [,, subcommand, ...rest] = process.argv;
+  const runCommand = (command: () => void | Promise<void>): void => {
+    Promise.resolve()
+      .then(command)
+      .catch((error: unknown) => {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error(pc.red(`\n  ✗ ${message}\n`));
+        process.exitCode = 2;
+      });
+  };
+
+  if (subcommand === 'eject') {
+    runCommand(() => eject(rest));
+  } else if (subcommand === 'doctor') {
+    runCommand(() => doctor(rest));
+  } else if (subcommand === 'upgrade') {
+    runCommand(() => upgrade(rest));
+  } else if (subcommand === 'migrate') {
+    runCommand(() => migrateCommand(rest));
+  } else if (subcommand === 'guidance') {
+    runCommand(() => guidance(rest));
+  } else if (subcommand === 'vibe') {
+    runCommand(() => vibeCommand(rest, path.join(__dirname, '..'), loadShippedScaffoldManifest()));
+  } else if (subcommand === 'infer') {
+    runCommand(() => inferCommand(rest));
+  } else if (subcommand === 'swizzle') {
+    runCommand(() => swizzleCommand(rest));
+  } else if (subcommand === 'add') {
+    runCommand(() => addCommand(rest, loadShippedScaffoldManifest()));
+  } else if (subcommand === 'generate' || subcommand === 'gen') {
+    runCommand(() => generateCommand(rest));
+  } else if (subcommand === 'mock') {
+    runCommand(async () => {
+      await mockCommand(rest);
+    });
+  } else if (subcommand === 'lite') {
+    if (rest[0] !== 'init') {
+      runCommand(() => {
+        throw new Error('Usage: create-svadmin lite init [project-directory] [--write]');
+      });
+    } else {
+      runCommand(() => liteInitCommand(rest.slice(1)));
+    }
+  } else if (subcommand === 'init') {
+    runCommand(() => init(rest));
+  } else {
+    runCommand(() => init(subcommand === undefined ? rest : [subcommand, ...rest]));
+  }
 }

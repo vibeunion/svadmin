@@ -1,25 +1,31 @@
+<script lang="ts" module>
+/* eslint-disable no-import-assign */
+  import type {
+    NotificationAction,
+    NotificationCategory,
+    NotificationTone,
+    UnifiedNotificationItem,
+  } from './notification-inbox.svelte.js';
+
+  export type NotificationItem = UnifiedNotificationItem;
+  export type { NotificationAction, NotificationCategory, NotificationTone };
+</script>
+
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { Bell, CheckCheck } from '@lucide/svelte';
   import { Button } from './ui/button/index.js';
   import * as Popover from './ui/popover/index.js';
-  import { formatAdminTime } from '@svadmin/core';
+  import { captureAdminContext, formatAdminTime } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
   import { useOptionalNotificationInbox } from './notification-inbox.svelte.js';
+  import { componentText } from './component-messages.js';
   import { cn } from '../utils.js';
 
   const i18n = useTranslation();
-
-  export interface NotificationItem {
-    id: string;
-    title: string;
-    description?: string;
-    time?: string | Date;
-    read?: boolean;
-    href?: string;
-    category?: string;
-    tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
-  }
+  const adminContext = (() => {
+    try { return captureAdminContext(); } catch { return undefined; }
+  })();
 
   interface Props {
     items?: NotificationItem[] | undefined;
@@ -28,16 +34,23 @@
     markAllText?: string | undefined;
     unreadCount?: number | undefined;
     showFilters?: boolean | undefined;
+    showTabBadges?: boolean | undefined;
     categories?: string[] | undefined;
     category?: string | undefined;
     allLabel?: string | undefined;
     loading?: boolean | undefined;
+    hasMore?: boolean | undefined;
+    loadingMore?: boolean | undefined;
+    loadMore?: (() => void | Promise<void>) | undefined;
+    loadMoreText?: string | undefined;
     open?: boolean | undefined;
     showDrawerButton?: boolean | undefined;
     onopendrawer?: (() => void) | undefined;
     children?: Snippet | undefined;
     onread?: ((item: NotificationItem) => void | Promise<void>) | undefined;
     onreadall?: (() => void | Promise<void>) | undefined;
+    onclear?: (() => void | Promise<void>) | undefined;
+    clearText?: string | undefined;
     onopen?: ((item: NotificationItem) => void | Promise<void>) | undefined;
     class?: string | undefined;
   }
@@ -49,16 +62,23 @@
     markAllText,
     unreadCount,
     showFilters = false,
+    showTabBadges = false,
     categories,
     category = $bindable('all'),
     allLabel,
     loading = false,
+    hasMore = false,
+    loadingMore = false,
+    loadMore,
+    loadMoreText,
     open = $bindable(false),
     showDrawerButton = false,
     onopendrawer,
     children,
     onread,
     onreadall,
+    onclear,
+    clearText,
     onopen,
     class: className = '',
   }: Props = $props();
@@ -70,18 +90,46 @@
   const resolvedTitle = $derived(title ?? i18n.t('notificationCenter.title'));
   const resolvedEmptyText = $derived(emptyText ?? i18n.t('notificationCenter.empty'));
   const resolvedMarkAllText = $derived(markAllText ?? i18n.t('notificationCenter.markAllRead'));
+  const resolvedClearText = $derived(clearText ?? componentText(i18n, i18n.locale, 'notificationCenter.clear'));
+  const resolvedLoadMoreText = $derived(
+    loadMoreText ?? (i18n.locale.toLowerCase().startsWith('zh') ? '加载更多' : 'Load more'),
+  );
   const resolvedAllLabel = $derived(allLabel ?? i18n.t('common.all'));
 
   const resolvedUnread = $derived(unreadCount ?? items.filter((item) => !item.read).length);
   const resolvedCategories = $derived(
     categories ?? [...new Set(items.map((item) => item.category).filter((value): value is string => Boolean(value)))],
   );
+  const categoryUnreadCounts = $derived.by(() => {
+    const map: Record<string, number> = {};
+    for (const item of items) {
+      if (!item.read && item.category) {
+        map[item.category] = (map[item.category] ?? 0) + 1;
+      }
+    }
+    return map;
+  });
   const activeCategory = $derived(
     category === 'all' || resolvedCategories.includes(category) ? category : 'all',
   );
   const visibleItems = $derived(
     activeCategory === 'all' ? items : items.filter((item) => item.category === activeCategory),
   );
+
+  function itemTone(item: NotificationItem): NotificationTone {
+    return item.tone ?? item.type ?? 'neutral';
+  }
+
+  function itemTimestamp(item: NotificationItem): string | Date | undefined {
+    return item.createdAt ?? item.time;
+  }
+
+  function categoryDisplayLabel(value: string): string {
+    if (value === 'TASKS') return componentText(i18n, i18n.locale, 'notificationDrawer.tabTasks');
+    if (value === 'ANNOUNCEMENTS') return componentText(i18n, i18n.locale, 'notificationDrawer.tabAnnouncements');
+    if (value === 'SECURITY_ALERTS') return componentText(i18n, i18n.locale, 'notificationDrawer.tabSecurity');
+    return value;
+  }
 
   function formatTime(value: string | Date | undefined): string {
     if (!value) return '';
@@ -101,10 +149,18 @@
     await read(item);
     await onopen?.(item);
     open = false;
+    sharedInbox?.setCenterOpen(false);
+    if (item.href && !onopen) {
+      if (item.href.startsWith('http://') || item.href.startsWith('https://')) {
+        if (typeof window !== 'undefined') window.open(item.href, '_blank', 'noopener,noreferrer');
+      } else if (adminContext) {
+        await adminContext.navigate(item.href);
+      }
+    }
   }
 </script>
 
-<Popover.Root bind:open>
+<Popover.Root bind:open onOpenChange={(nextOpen) => sharedInbox?.setCenterOpen(nextOpen)}>
   <Popover.Trigger>
     {#snippet child({ props })}
       <span class="svadmin-notification-center__trigger-wrap" data-svadmin-component="NotificationCenter">
@@ -120,12 +176,19 @@
   <Popover.Content align="end" sideOffset={8} class="svadmin-notification-center">
     <header class="svadmin-notification-center__header">
       <h2>{resolvedTitle}</h2>
-      {#if resolvedUnread > 0 && onreadall}
-        <Button variant="ghost" size="sm" onclick={() => onreadall()}>
-          <CheckCheck size={14} aria-hidden="true" />
-          {resolvedMarkAllText}
-        </Button>
-      {/if}
+      <div class="flex items-center gap-1">
+        {#if resolvedUnread > 0 && (onreadall || sharedInbox)}
+          <Button variant="ghost" size="sm" onclick={() => { sharedInbox?.markAllRead(); return onreadall?.(); }}>
+            <CheckCheck size={14} aria-hidden="true" />
+            {resolvedMarkAllText}
+          </Button>
+        {/if}
+        {#if items.some((i) => i.read) && (onclear || sharedInbox)}
+          <Button variant="ghost" size="sm" data-notification-clear onclick={() => { sharedInbox?.clearRead(); return onclear?.(); }}>
+            {resolvedClearText}
+          </Button>
+        {/if}
+      </div>
     </header>
     {#if showFilters && resolvedCategories.length > 0}
       <div class="svadmin-notification-center__filters" role="tablist" aria-label={i18n.t('notificationCenter.categoriesAria')}>
@@ -134,19 +197,26 @@
           role="tab"
           class="svadmin-notification-center__filter"
           aria-selected={activeCategory === 'all'}
-          onclick={() => (category = 'all')}
+          onclick={() => {
+            category = 'all';
+            sharedInbox?.setActiveCategory('all');
+          }}
         >
-          {resolvedAllLabel}
+          {resolvedAllLabel}{#if showTabBadges && resolvedUnread > 0}&nbsp;<span class="svadmin-notification-center__tab-badge">{resolvedUnread}</span>{/if}
         </button>
         {#each resolvedCategories as value (value)}
+          {@const catUnread = categoryUnreadCounts[value] ?? 0}
           <button
             type="button"
             role="tab"
             class="svadmin-notification-center__filter"
             aria-selected={activeCategory === value}
-            onclick={() => (category = value)}
+            onclick={() => {
+              category = value;
+              sharedInbox?.setActiveCategory(value);
+            }}
           >
-            {value}
+            {categoryDisplayLabel(value)}{#if showTabBadges && catUnread > 0}&nbsp;<span class="svadmin-notification-center__tab-badge">{catUnread}</span>{/if}
           </button>
         {/each}
       </div>
@@ -159,11 +229,12 @@
       {:else}
         <ul class="svadmin-notification-center__list">
           {#each visibleItems as item (item.id)}
+            {@const timestamp = itemTimestamp(item)}
             <li>
               <button
                 type="button"
                 class={cn('svadmin-notification-center__item', !item.read && 'is-unread')}
-                data-tone={item.tone ?? 'neutral'}
+                data-tone={itemTone(item)}
                 title={item.description ? `${item.title}\n${item.description}` : item.title}
                 onclick={() => activate(item)}
               >
@@ -172,14 +243,29 @@
                   <span class="svadmin-notification-center__item-title">{item.title}</span>
                   {#if item.description}<span class="svadmin-notification-center__description">{item.description}</span>{/if}
                   <span class="svadmin-notification-center__meta">
-                    {#if item.category}<span>{item.category}</span>{/if}
-                    {#if item.time}<time datetime={item.time instanceof Date ? item.time.toISOString() : item.time}>{formatTime(item.time)}</time>{/if}
+                    {#if item.category}<span>{categoryDisplayLabel(item.category)}</span>{/if}
+                    {#if timestamp}<time datetime={timestamp instanceof Date ? timestamp.toISOString() : timestamp}>{formatTime(timestamp)}</time>{/if}
+                    {#if item.actionLabel}<span class="svadmin-notification-center__action-label">{item.actionLabel}</span>{/if}
                   </span>
                 </span>
               </button>
             </li>
           {/each}
         </ul>
+      {/if}
+      {#if hasMore && loadMore}
+        <div class="svadmin-notification-center__footer">
+          <Button
+            variant="ghost"
+            size="sm"
+            class="w-full text-xs"
+            data-notification-load-more
+            disabled={loadingMore}
+            onclick={() => void loadMore()}
+          >
+            {loadingMore ? i18n.t('common.loading') : resolvedLoadMoreText}
+          </Button>
+        </div>
       {/if}
       {#if showDrawerButton}
         <div class="svadmin-notification-center__footer">
@@ -261,6 +347,18 @@
     color: var(--foreground);
     font-weight: 600;
   }
+  .svadmin-notification-center__tab-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1rem;
+    padding-inline: 0.25rem;
+    border-radius: 999px;
+    background: var(--muted);
+    color: var(--foreground);
+    font-size: 0.65rem;
+    font-weight: 600;
+  }
   .svadmin-notification-center__body { max-height: min(28rem, 70vh); overflow: auto; }
   .svadmin-notification-center__state {
     margin: 0;
@@ -314,4 +412,5 @@
     font-size: var(--svadmin-text-caption);
   }
   .svadmin-notification-center__footer { padding: var(--svadmin-space-3); border-block-start: 1px solid var(--border); }
+  .svadmin-notification-center__action-label { color: var(--primary); font-weight: 500; }
 </style>

@@ -205,7 +205,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {#each impactList as item (item.label)}
                 <div class="flex items-center justify-between rounded-md bg-background px-3 py-2 text-xs border border-border/60">
-                  <div class="truncate mr-2">
+                  <div class="truncate me-2">
                     <span class="font-medium text-foreground">{item.label}</span>
                     {#if item.description}
                       <p class="text-xs text-muted-foreground truncate">{item.description}</p>

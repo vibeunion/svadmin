@@ -1,6 +1,11 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { onMount, type Snippet } from 'svelte';
   import { cn } from '../utils.js';
+  import {
+    pickResponsiveBreakpointValue,
+    resolveGridBreakpoint,
+    type GridBreakpoint,
+  } from './grid-context.js';
 
   type ColBreakpointObj = {
     span?: number | undefined;
@@ -79,8 +84,40 @@
   const xlOff = $derived(extractOffset(xl, xlOffset, lgOff));
   const xxlOff = $derived(extractOffset(xxl, xxlOffset, xlOff));
 
-  const resolvedOrder = $derived(order ?? (typeof xs === 'object' ? xs.order : undefined));
-  const pushPullPct = $derived(((push - pull) / 24) * 100);
+  let breakpoint = $state<GridBreakpoint>(
+    typeof window !== 'undefined' ? resolveGridBreakpoint(window.innerWidth) : 'lg',
+  );
+
+  onMount(() => {
+    const sync = () => {
+      breakpoint = resolveGridBreakpoint(window.innerWidth);
+    };
+    sync();
+    window.addEventListener('resize', sync);
+    return () => window.removeEventListener('resize', sync);
+  });
+
+  const bpObj = (bp: ColBreakpointProp | undefined): ColBreakpointObj | undefined =>
+    typeof bp === 'object' && bp !== null ? bp : undefined;
+  const extractPropAtBp = (key: 'order' | 'push' | 'pull', fallback: number): number =>
+    pickResponsiveBreakpointValue<number>(
+      {
+        xs: bpObj(xs)?.[key],
+        sm: bpObj(sm)?.[key],
+        md: bpObj(md)?.[key],
+        lg: bpObj(lg)?.[key],
+        xl: bpObj(xl)?.[key],
+        xxl: bpObj(xxl)?.[key],
+      },
+      breakpoint,
+      fallback,
+    );
+
+  const resolvedOrder = $derived(order ?? extractPropAtBp('order', 0));
+  const hasExplicitOrder = $derived(order !== undefined || [xs, sm, md, lg, xl, xxl].some((b) => bpObj(b)?.order !== undefined));
+  const resolvedPush = $derived(push || extractPropAtBp('push', 0));
+  const resolvedPull = $derived(pull || extractPropAtBp('pull', 0));
+  const pushPullPct = $derived(((resolvedPush - resolvedPull) / 24) * 100);
   const flexStyle = $derived(flex !== undefined ? (typeof flex === 'number' ? `${flex} ${flex} auto` : flex) : undefined);
 
   const style = $derived([
@@ -108,10 +145,10 @@
 <div
   class={cn('svadmin-col', className)}
   {style}
-  style:order={resolvedOrder ?? null}
+  style:order={hasExplicitOrder ? resolvedOrder : null}
   style:flex={flexStyle ?? null}
-  style:position={push || pull ? 'relative' : null}
-  style:inset-inline-start={push || pull ? `${pushPullPct}%` : null}
+  style:position={resolvedPush || resolvedPull ? 'relative' : null}
+  style:inset-inline-start={resolvedPush || resolvedPull ? `${pushPullPct}%` : null}
 >
   {@render children?.()}
 </div>

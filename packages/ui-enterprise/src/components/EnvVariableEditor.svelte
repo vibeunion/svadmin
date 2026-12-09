@@ -191,7 +191,7 @@
 
   <!-- Variables List Table -->
   <div class="rounded-md border border-border overflow-hidden">
-    <table class="w-full text-left text-xs border-collapse">
+    <table class="w-full text-start text-xs border-collapse">
       <thead class="bg-muted/40 border-b border-border text-muted-foreground font-semibold">
         <tr>
           <th class="p-3 w-64">{chinese ? '配置键名 (Key)' : 'Key'}</th>
@@ -216,13 +216,13 @@
                 <input
                   type={isMasked ? 'password' : 'text'}
                   bind:value={v.value}
-                  class="h-7.5 w-full rounded border border-input bg-background px-2.5 font-mono text-xs text-foreground pr-8"
+                  class="h-7.5 w-full rounded border border-input bg-background px-2.5 font-mono text-xs text-foreground pe-8"
                 />
                 {#if v.isSecret}
                   <button
                     type="button"
                     onclick={() => toggleReveal(v.key)}
-                    class="absolute right-2 text-muted-foreground hover:text-foreground"
+                    class="absolute end-2 text-muted-foreground hover:text-foreground"
                     aria-label={isMasked ? 'Reveal secret' : 'Hide secret'}
                   >
                     {#if isMasked}

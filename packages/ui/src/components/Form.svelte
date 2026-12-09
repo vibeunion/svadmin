@@ -1,33 +1,108 @@
-<script lang="ts">
+<script lang="ts" module>
+/* eslint-disable no-import-assign */
   import type { Snippet } from 'svelte';
-  import { untrack } from 'svelte';
+  import type { FormColSpec, FormNamePath } from './form-context.svelte.js';
+  export { useForm, createFormController, type FormInstance, type FormNamePath, type FormRule, type FormValidateTrigger } from './form-context.svelte.js';
+
+  export type FormColValue = number | FormColSpec;
+  export interface ResponsiveFormColSpec extends FormColSpec {
+    xs?: FormColValue | undefined;
+    sm?: FormColValue | undefined;
+    md?: FormColValue | undefined;
+    lg?: FormColValue | undefined;
+    xl?: FormColValue | undefined;
+  }
+
+  export interface FormValidateMessages {
+    required?: string | undefined;
+    whitespace?: string | undefined;
+    enum?: string | undefined;
+    types?: Partial<Record<'string' | 'number' | 'email' | 'url' | 'array' | 'boolean', string>> | undefined;
+    string?: { min?: string | undefined; max?: string | undefined } | undefined;
+    number?: { min?: string | undefined; max?: string | undefined } | undefined;
+    pattern?: { mismatch?: string | undefined } | undefined;
+    [key: string]: unknown;
+  }
+
+  export interface FormFieldData {
+    name: FormNamePath;
+    value: unknown;
+    errors: string[];
+    validating: boolean;
+    touched: boolean;
+  }
+
+  export type FormFeedbackStatus = 'success' | 'warning' | 'error' | 'validating';
+  export type FormFeedbackIcons =
+    | ((info: { status: FormFeedbackStatus; errors: string[] }) => Snippet | string | undefined)
+    | Partial<Record<FormFeedbackStatus, Snippet>>;
+
+  export interface FormExtrasContextValue {
+    preserve: () => boolean;
+    feedbackIcons: () => FormFeedbackIcons | undefined;
+    labelCol: () => ResponsiveFormColSpec | undefined;
+    wrapperCol: () => ResponsiveFormColSpec | undefined;
+    unregisterFieldOnUnmount: (fieldKey: string, itemPreserve?: boolean) => void;
+  }
+
+  export const FORM_EXTRAS_CONTEXT_KEY = Symbol('svadmin-form-extras');
+</script>
+
+<script lang="ts">
+  import { onDestroy, onMount, setContext, untrack } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
+  import { componentMessageCatalog, componentText } from './component-messages.js';
+  import {
+    CONFIG_CONTEXT_KEY,
+    hasComponentConfig,
+    useComponentConfig,
+    type ControlVariant,
+    type ResolvedComponentConfig,
+  } from './component-config.js';
   import { provideFormValuesContext } from './form-values-context.js';
   import {
+    deleteByNamePath,
+    getByNamePath,
+    namePathToKey,
     provideDeclarativeFormContext,
     runFieldValidation,
-    type FormColSpec,
+    setByNamePath,
+    type FormInstance,
     type FormLayout,
     type FormRequiredSymbol,
     type FormRule,
+    type FormValidateTrigger,
     type RegisteredFormField,
   } from './form-context.svelte.js';
   import { cn } from '../utils.js';
 
   interface Props {
+    form?: FormInstance | undefined;
     model?: Record<string, unknown>;
     initialValues?: Record<string, unknown>;
     rules?: Record<string, FormRule[]>;
     layout?: FormLayout;
-    labelCol?: FormColSpec;
-    wrapperCol?: FormColSpec;
+    labelCol?: ResponsiveFormColSpec;
+    wrapperCol?: ResponsiveFormColSpec;
     labelAlign?: 'left' | 'right';
     requiredSymbol?: FormRequiredSymbol;
     requiredMark?: FormRequiredSymbol;
+    colon?: boolean;
+    feedback?: boolean;
+    hasFeedback?: boolean;
+    feedbackIcons?: FormFeedbackIcons | undefined;
+    validateMessages?: FormValidateMessages | undefined;
+    preserve?: boolean | undefined;
+    validateTrigger?: FormValidateTrigger | FormValidateTrigger[];
+    scrollToFirstError?: Parameters<HTMLElement['scrollIntoView']>[0];
+    variant?: ControlVariant | undefined;
     size?: 'mini' | 'small' | 'default' | 'large';
     disabled?: boolean;
     autoLabelWidth?: boolean;
     class?: string;
     children?: Snippet;
+    onValuesChange?: (changedValues: Record<string, unknown>, allValues: Record<string, unknown>) => void;
+    onFieldsChange?: (changedFields: FormFieldData[], allFields: FormFieldData[]) => void;
     onsubmit?: (values: Record<string, unknown>) => void | Promise<void>;
     onFinish?: (values: Record<string, unknown>) => void | Promise<void>;
     onsubmitFailed?: (errors: Record<string, string>) => void;
@@ -35,73 +110,267 @@
   }
 
   let {
+    form,
     model = $bindable<Record<string, unknown>>({}),
     initialValues,
     rules = {},
-    layout = 'horizontal',
+    layout: layoutProp,
     labelCol,
     wrapperCol,
-    labelAlign = 'left',
+    labelAlign: labelAlignProp,
     requiredSymbol,
     requiredMark,
+    colon = true,
+    feedback = false,
+    hasFeedback,
+    feedbackIcons,
+    validateMessages,
+    preserve = true,
+    validateTrigger = 'submit',
+    scrollToFirstError: scrollToFirstErrorProp,
+    variant: variantProp,
     size = 'default',
     disabled = false,
     autoLabelWidth = false,
     class: className = '',
     children,
+    onValuesChange,
+    onFieldsChange,
     onsubmit,
     onFinish,
     onsubmitFailed,
     onFinishFailed,
   }: Props = $props();
 
+  const componentConfig = useComponentConfig();
+  const hasParentConfig = hasComponentConfig();
+  const formDefaults = $derived(componentConfig.componentDefaults?.Form ?? {});
+  const layout = $derived<FormLayout>(layoutProp ?? formDefaults.layout ?? 'horizontal');
+  const labelAlign = $derived<'left' | 'right'>(labelAlignProp ?? formDefaults.labelAlign ?? 'left');
+  const scrollToFirstError = $derived<Parameters<HTMLElement['scrollIntoView']>[0]>(
+    scrollToFirstErrorProp ?? formDefaults.scrollToFirstError ?? false,
+  );
+  const variant = $derived<ControlVariant>(variantProp ?? formDefaults.variant ?? componentConfig.variant ?? 'outlined');
+
+  if (hasParentConfig || untrack(() => variantProp) !== undefined) {
+    setContext(CONFIG_CONTEXT_KEY, {
+      get theme() { return componentConfig.theme; },
+      get colorPreset() { return componentConfig.colorPreset; },
+      get themeConfig() { return componentConfig.themeConfig; },
+      get density() { return componentConfig.density; },
+      get direction() { return componentConfig.direction; },
+      get locale() { return componentConfig.locale; },
+      get componentSize() { return componentConfig.componentSize; },
+      get size() { return componentConfig.size; },
+      get zIndex() { return componentConfig.zIndex; },
+      get variant() { return variant; },
+      get componentDefaults() { return componentConfig.componentDefaults; },
+      get componentConfig() { return componentConfig.componentConfig; },
+      get empty() { return componentConfig.empty; },
+      get renderEmpty() { return componentConfig.renderEmpty; },
+      get pagination() { return componentConfig.pagination; },
+      get tablePagination() { return componentConfig.tablePagination; },
+      get effectGlobalNotice() { return componentConfig.effectGlobalNotice; },
+      get focusLock() { return componentConfig.focusLock; },
+      get getPopupContainer() { return componentConfig.getPopupContainer; },
+      get cssOverrides() { return componentConfig.cssOverrides; },
+      get autoInsertSpaceInButton() { return componentConfig.autoInsertSpaceInButton; },
+      get localeMessages() { return componentConfig.localeMessages; },
+      get valueTypeMap() { return componentConfig.valueTypeMap; },
+    } satisfies ResolvedComponentConfig);
+  }
+
+  const i18n = useTranslation();
+  function resolveValidateMessageOverride(key: string): string | undefined {
+    if (!validateMessages) return undefined;
+    switch (key) {
+      case 'validation.required': return validateMessages.required;
+      case 'validation.invalidEmail': return validateMessages.types?.email;
+      case 'validation.invalidUrl': return validateMessages.types?.url;
+      case 'validation.invalidNumber': return validateMessages.types?.number;
+      case 'validation.minLength': return validateMessages.string?.min;
+      case 'validation.maxLength': return validateMessages.string?.max;
+      case 'form.minValue': return validateMessages.number?.min;
+      case 'form.maxValue': return validateMessages.number?.max;
+      case 'validation.invalidFormat': return validateMessages.pattern?.mismatch;
+      default: {
+        const direct = validateMessages[key];
+        return typeof direct === 'string' ? direct : undefined;
+      }
+    }
+  }
+  const translateRuleMessage = (key: string, params?: Record<string, string | number>): string => {
+    const customTemplate = resolveValidateMessageOverride(key);
+    if (customTemplate !== undefined) {
+      let msg = customTemplate;
+      if (params) {
+        for (const [k, v] of Object.entries(params)) {
+          msg = msg.replaceAll(`\${${k}}`, String(v)).replaceAll(`{${k}}`, String(v));
+        }
+      }
+      return msg;
+    }
+    if (key in componentMessageCatalog) {
+      let msg = componentText(i18n, i18n.locale, key as keyof typeof componentMessageCatalog);
+      if (params) {
+        for (const [k, v] of Object.entries(params)) {
+          msg = msg.replaceAll(`{${k}}`, String(v));
+        }
+      }
+      return msg;
+    }
+    return i18n.t(key, params);
+  };
+
   let snapshotInitial = untrack(() => ({ ...(initialValues ?? {}), ...model }));
   $effect.pre(() => {
     if (initialValues) {
       for (const [key, val] of Object.entries(initialValues)) {
-        if (model[key] === undefined) model[key] = val;
+        if (getByNamePath(model, key) === undefined) {
+          model = setByNamePath(model, key, val);
+        }
       }
     }
   });
 
+  let formEl = $state<HTMLFormElement | null>(null);
+  let measuredLabelWidthPx = $state(0);
   let errors = $state<Record<string, string>>({});
+  let validatingFields = $state<Record<string, boolean>>({});
+  let touchedFields = $state<Record<string, boolean>>({});
+  let formDestroyed = false;
   const fieldRegistry = new Map<string, RegisteredFormField>();
+  const dependencyMap = new Map<string, Map<string, () => void>>();
+  const validateSeqMap = new Map<string, number>();
 
   const resolvedRequiredSymbol = $derived<FormRequiredSymbol>(requiredSymbol ?? requiredMark ?? true);
+  const resolvedFeedback = $derived(hasFeedback ?? feedback);
+  const triggerList = $derived<FormValidateTrigger[]>(
+    Array.isArray(validateTrigger) ? validateTrigger : [validateTrigger],
+  );
 
-  function setFieldValue(name: string, nextValue: unknown): void {
-    model = { ...model, [name]: nextValue };
+  function buildFieldData(key: string): FormFieldData {
+    return {
+      name: key,
+      value: getByNamePath(model, key),
+      errors: errors[key] ? [errors[key]] : [],
+      validating: Boolean(validatingFields[key]),
+      touched: Boolean(touchedFields[key]),
+    };
   }
 
-  function getRules(name: string): FormRule[] {
-    const formLevel = rules[name] ?? [];
-    const fieldLevel = fieldRegistry.get(name)?.getRules() ?? [];
+  function emitFieldsChange(changedKeys: string[]): void {
+    if (!onFieldsChange || changedKeys.length === 0) return;
+    const allKeys = Array.from(new Set([...fieldRegistry.keys(), ...Object.keys(model), ...changedKeys]));
+    onFieldsChange(changedKeys.map(buildFieldData), allKeys.map(buildFieldData));
+  }
+
+  function getFieldValue(name: FormNamePath): unknown {
+    return getByNamePath(model, name);
+  }
+
+  function setFieldValue(name: FormNamePath, nextValue: unknown): void {
+    model = setByNamePath(model, name, nextValue);
+    const key = namePathToKey(name);
+    touchedFields = { ...touchedFields, [key]: true };
+    onValuesChange?.(setByNamePath({}, name, nextValue), model);
+    emitFieldsChange([key]);
+    notifyFieldChange(name);
+  }
+
+  function setFieldsValue(values: Record<string, unknown>): void {
+    let nextModel = { ...model };
+    const changedKeys: string[] = [];
+    for (const [key, val] of Object.entries(values)) {
+      nextModel = setByNamePath(nextModel, key, val);
+      changedKeys.push(namePathToKey(key));
+    }
+    model = nextModel;
+    onValuesChange?.({ ...values }, model);
+    emitFieldsChange(changedKeys);
+    for (const key of Object.keys(values)) {
+      notifyFieldChange(key);
+    }
+  }
+
+  function getRules(name: FormNamePath): FormRule[] {
+    const key = namePathToKey(name);
+    const rawStr = typeof name === 'string' ? name : key;
+    const formLevel = rules[key] ?? (rawStr !== key ? rules[rawStr] : undefined) ?? [];
+    const fieldLevel = fieldRegistry.get(key)?.getRules() ?? [];
     return [...formLevel, ...fieldLevel];
   }
 
-  export async function validateField(name: string): Promise<string | undefined> {
-    const entry = fieldRegistry.get(name);
-    const fieldRules = getRules(name);
-    const reqFlag = entry?.getRequired() ?? false;
-    const message = await runFieldValidation(model[name], model, fieldRules, reqFlag, name);
-    if (message) {
-      errors = { ...errors, [name]: message };
-      entry?.setError(message);
-    } else if (name in errors) {
-      const nextErrors = { ...errors };
-      Reflect.deleteProperty(nextErrors, name);
-      errors = nextErrors;
-      entry?.setError(undefined);
-    } else {
-      entry?.setError(undefined);
+  function notifyFieldChange(name: FormNamePath): void {
+    const key = namePathToKey(name);
+    if (triggerList.includes('change')) {
+      void validateField(key);
     }
-    return message;
+    const deps = dependencyMap.get(key);
+    if (deps) {
+      for (const cb of deps.values()) {
+        cb();
+      }
+    }
   }
 
-  export async function validateFields(names?: string[]): Promise<{ valid: boolean; values: Record<string, unknown>; errors: Record<string, string> }> {
+  function notifyFieldBlur(name: FormNamePath): void {
+    const key = namePathToKey(name);
+    touchedFields = { ...touchedFields, [key]: true };
+    emitFieldsChange([key]);
+    if (triggerList.includes('blur')) {
+      void validateField(key);
+    }
+  }
+
+  export async function validateField(name: FormNamePath): Promise<string | undefined> {
+    const key = namePathToKey(name);
+    const entry = fieldRegistry.get(key);
+    const fieldRules = getRules(key);
+    const reqFlag = entry?.getRequired() ?? false;
+    const labelText = entry?.getLabel?.() ?? key;
+    const seq = (validateSeqMap.get(key) ?? 0) + 1;
+    validateSeqMap.set(key, seq);
+    validatingFields = { ...validatingFields, [key]: true };
+    entry?.setValidating?.(true);
+
+    try {
+      const message = await runFieldValidation(
+        getByNamePath(model, key),
+        model,
+        fieldRules,
+        reqFlag,
+        labelText,
+        (msgKey, msgParams) => translateRuleMessage(msgKey, { label: labelText, name: key, ...msgParams }),
+      );
+      if (validateSeqMap.get(key) !== seq) return message;
+      if (message) {
+        errors = { ...errors, [key]: message };
+        entry?.setError(message);
+      } else if (key in errors) {
+        const nextErrors = { ...errors };
+        Reflect.deleteProperty(nextErrors, key);
+        errors = nextErrors;
+        entry?.setError(undefined);
+      } else {
+        entry?.setError(undefined);
+      }
+      emitFieldsChange([key]);
+      return message;
+    } finally {
+      if (validateSeqMap.get(key) === seq) {
+        const nextValidating = { ...validatingFields };
+        Reflect.deleteProperty(nextValidating, key);
+        validatingFields = nextValidating;
+        entry?.setValidating?.(false);
+      }
+    }
+  }
+
+  export async function validateFields(names?: FormNamePath[]): Promise<{ valid: boolean; values: Record<string, unknown>; errors: Record<string, string> }> {
     const targets = names && names.length > 0
-      ? names
-      : Array.from(new Set([...Object.keys(rules), ...fieldRegistry.keys()]));
+      ? names.map(namePathToKey)
+      : Array.from(new Set([...Object.keys(rules).map(namePathToKey), ...fieldRegistry.keys()]));
     const collectedErrors: Record<string, string> = {};
     for (const fieldName of targets) {
       const err = await validateField(fieldName);
@@ -118,32 +387,147 @@
     return validateFields();
   }
 
-  export function clearValidate(names?: string[]): void {
+  export function clearValidate(names?: FormNamePath[]): void {
     if (!names || names.length === 0) {
       errors = {};
-      for (const entry of fieldRegistry.values()) entry.setError(undefined);
+      validatingFields = {};
+      for (const entry of fieldRegistry.values()) {
+        entry.setError(undefined);
+        entry.setValidating?.(false);
+      }
       return;
     }
     const next = { ...errors };
-    for (const name of names) {
-      Reflect.deleteProperty(next, name);
-      fieldRegistry.get(name)?.setError(undefined);
+    const nextVal = { ...validatingFields };
+    for (const rawName of names) {
+      const key = namePathToKey(rawName);
+      Reflect.deleteProperty(next, key);
+      Reflect.deleteProperty(nextVal, key);
+      const entry = fieldRegistry.get(key);
+      entry?.setError(undefined);
+      entry?.setValidating?.(false);
     }
     errors = next;
+    validatingFields = nextVal;
   }
 
-  export function resetFields(names?: string[]): void {
-    const targets = names && names.length > 0 ? names : Object.keys({ ...snapshotInitial, ...model });
-    const nextModel = { ...model };
-    for (const name of targets) {
-      const entry = fieldRegistry.get(name);
-      const fallback = snapshotInitial[name] ?? entry?.getInitialValue();
-      if (fallback === undefined) Reflect.deleteProperty(nextModel, name);
-      else nextModel[name] = fallback;
+  export function resetFields(names?: FormNamePath[]): void {
+    if (!names || names.length === 0) {
+      let nextModel: Record<string, unknown> = structuredCloneSafe(snapshotInitial);
+      for (const [key, entry] of fieldRegistry.entries()) {
+        const initVal = entry.getInitialValue();
+        if (getByNamePath(nextModel, key) === undefined && initVal !== undefined) {
+          nextModel = setByNamePath(nextModel, key, initVal);
+        }
+      }
+      model = nextModel;
+      clearValidate();
+      return;
+    }
+    let nextModel = { ...model };
+    for (const rawName of names) {
+      const key = namePathToKey(rawName);
+      const entry = fieldRegistry.get(key);
+      const snapVal = getByNamePath(snapshotInitial, key);
+      const fallback = snapVal !== undefined ? snapVal : entry?.getInitialValue();
+      if (fallback === undefined) nextModel = deleteByNamePath(nextModel, key);
+      else nextModel = setByNamePath(nextModel, key, fallback);
     }
     model = nextModel;
     clearValidate(names);
   }
+
+  function structuredCloneSafe(obj: Record<string, unknown>): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(obj)) {
+      if (Array.isArray(v)) out[k] = v.map((item) => (item && typeof item === 'object' ? { ...(item as Record<string, unknown>) } : item));
+      else if (v && typeof v === 'object') out[k] = { ...(v as Record<string, unknown>) };
+      else out[k] = v;
+    }
+    return out;
+  }
+
+  export function scrollToField(
+    name: FormNamePath,
+    options?: Exclude<Parameters<HTMLElement['scrollIntoView']>[0], boolean | undefined>,
+  ): void {
+    if (!formEl) return;
+    const key = namePathToKey(name);
+    const escaped = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(key) : key;
+    const target = formEl.querySelector<HTMLElement>(`[data-field="${escaped}"]`);
+    target?.scrollIntoView?.(options ?? { behavior: 'smooth', block: 'center' });
+  }
+
+  function syncAutoLabelWidth(): void {
+    if (!autoLabelWidth || layout !== 'horizontal' || !formEl) {
+      measuredLabelWidthPx = 0;
+      return;
+    }
+    const labels = Array.from(formEl.querySelectorAll<HTMLElement>('.svadmin-form-item__label'));
+    let maxW = 0;
+    for (const lbl of labels) {
+      const prevWidth = lbl.style.width;
+      lbl.style.width = 'auto';
+      const w = Math.max(lbl.scrollWidth, lbl.getBoundingClientRect().width);
+      lbl.style.width = prevWidth;
+      if (w > maxW) maxW = w;
+    }
+    if (maxW > 0) measuredLabelWidthPx = Math.ceil(maxW);
+  }
+
+  onMount(() => {
+    syncAutoLabelWidth();
+    if (!formEl || typeof MutationObserver === 'undefined') return;
+    const mo = new MutationObserver(() => syncAutoLabelWidth());
+    mo.observe(formEl, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  });
+
+  $effect(() => {
+    void [autoLabelWidth, layout];
+    syncAutoLabelWidth();
+  });
+
+  $effect(() => {
+    if (!form) return;
+    form._bindFormHost({
+      getFieldsValue: () => ({ ...model }),
+      getFieldValue,
+      setFieldValue,
+      setFieldsValue,
+      resetFields,
+      validate,
+      validateFields,
+      clearValidate,
+      scrollToField,
+    });
+  });
+
+  onDestroy(() => {
+    formDestroyed = true;
+    form?._bindFormHost(null);
+  });
+
+  setContext<FormExtrasContextValue>(FORM_EXTRAS_CONTEXT_KEY, {
+    preserve: () => preserve,
+    feedbackIcons: () => feedbackIcons,
+    labelCol: () => labelCol,
+    wrapperCol: () => wrapperCol,
+    unregisterFieldOnUnmount: (fieldKey, itemPreserve) => {
+      if (formDestroyed) return;
+      if (itemPreserve ?? preserve) return;
+      if (getByNamePath(model, fieldKey) !== undefined) {
+        model = deleteByNamePath(model, fieldKey);
+        onValuesChange?.({ [fieldKey]: undefined }, model);
+      }
+      if (fieldKey in errors) {
+        const nextErrors = { ...errors };
+        Reflect.deleteProperty(nextErrors, fieldKey);
+        errors = nextErrors;
+      }
+      emitFieldsChange([fieldKey]);
+    },
+  });
 
   provideFormValuesContext({
     get values() {
@@ -158,30 +542,71 @@
     wrapperCol: () => wrapperCol,
     labelAlign: () => labelAlign,
     requiredSymbol: () => resolvedRequiredSymbol,
+    colon: () => colon,
+    feedback: () => resolvedFeedback,
+    validateTrigger: () => triggerList,
     size: () => size,
     disabled: () => disabled,
     getModel: () => model,
+    getFieldValue,
     getRules,
-    getError: (name) => errors[name],
+    getError: (name) => errors[namePathToKey(name)],
+    isValidating: (name) => Boolean(validatingFields[namePathToKey(name)]),
     setFieldValue,
     registerField: (entry) => {
-      fieldRegistry.set(entry.name, entry);
-      if (!(entry.name in snapshotInitial) && model[entry.name] !== undefined) {
-        snapshotInitial = { ...snapshotInitial, [entry.name]: model[entry.name] };
-      }
+      const key = namePathToKey(entry.name);
+      fieldRegistry.set(key, entry);
+      untrack(() => {
+        const existingVal = getByNamePath(model, key);
+        const itemInit = entry.getInitialValue();
+        if (existingVal === undefined && itemInit !== undefined) {
+          model = setByNamePath(model, key, itemInit);
+          if (getByNamePath(snapshotInitial, key) === undefined) {
+            snapshotInitial = setByNamePath(snapshotInitial, key, itemInit);
+          }
+        } else if (getByNamePath(snapshotInitial, key) === undefined && existingVal !== undefined) {
+          snapshotInitial = setByNamePath(snapshotInitial, key, existingVal);
+        }
+      });
       return () => {
-        if (fieldRegistry.get(entry.name) === entry) {
-          fieldRegistry.delete(entry.name);
+        if (fieldRegistry.get(key) === entry) {
+          fieldRegistry.delete(key);
         }
       };
     },
     validateField,
+    notifyFieldChange,
+    notifyFieldBlur,
+    subscribeDependencies: (fieldName, deps, callback) => {
+      const targetKey = namePathToKey(fieldName);
+      const depKeys = deps.map(namePathToKey);
+      for (const dep of depKeys) {
+        let listeners = dependencyMap.get(dep);
+        if (!listeners) {
+          listeners = new Map();
+          dependencyMap.set(dep, listeners);
+        }
+        listeners.set(targetKey, callback);
+      }
+      return () => {
+        for (const dep of depKeys) {
+          dependencyMap.get(dep)?.delete(targetKey);
+        }
+      };
+    },
   });
 
   async function handleSubmit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     const res = await validate();
     if (!res.valid) {
+      const firstErrorField = Object.keys(res.errors)[0];
+      if (scrollToFirstError && firstErrorField) {
+        scrollToField(
+          firstErrorField,
+          typeof scrollToFirstError === 'object' ? scrollToFirstError : { behavior: 'smooth', block: 'center' },
+        );
+      }
       onsubmitFailed?.(res.errors);
       onFinishFailed?.(res.errors);
       return;
@@ -192,10 +617,15 @@
 </script>
 
 <form
+  bind:this={formEl}
   data-svadmin-component="Form"
   data-layout={layout}
+  data-label-align={labelAlign}
+  data-control-variant={variant}
   data-size={size}
+  data-disabled={disabled ? 'true' : undefined}
   data-auto-label-width={autoLabelWidth ? 'true' : undefined}
+  style={autoLabelWidth && measuredLabelWidthPx > 0 ? `--svadmin-form-auto-label-width:${measuredLabelWidthPx}px;` : undefined}
   class={cn(
     'svadmin-declarative-form w-full',
     layout === 'inline' ? 'flex flex-wrap items-start gap-x-4 gap-y-3' : 'space-y-4',
@@ -204,5 +634,15 @@
   onsubmit={handleSubmit}
   novalidate
 >
-  {@render children?.()}
+  <fieldset disabled={disabled || undefined} class="contents">
+    {@render children?.()}
+  </fieldset>
 </form>
+
+<style>
+  .svadmin-declarative-form[data-auto-label-width="true"] :global(.svadmin-form-item__label) {
+    width: var(--svadmin-form-auto-label-width, auto);
+    min-width: var(--svadmin-form-auto-label-width, auto);
+    flex: 0 0 auto;
+  }
+</style>

@@ -1,12 +1,14 @@
 <script lang="ts">
-  import ChartTooltip from './ChartTooltip.svelte';
   import { observeChartWidth } from './chart-utils.js';
+  import { chartMessages, formatChartNumberLocale } from './chart-i18n.js';
+  import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
 
   let {
     values = [],
     bins = 6,
     width = 480,
     height = 220,
+    locale,
     showTooltip = true,
     class: className = '',
   }: {
@@ -14,9 +16,12 @@
     bins?: number;
     width?: number;
     height?: number;
+    locale?: string;
     showTooltip?: boolean;
     class?: string;
   } = $props();
+
+  const msg = $derived(chartMessages(locale));
 
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(0);
@@ -57,7 +62,7 @@
 
 <div bind:this={containerEl} class="relative w-full {className}" data-svadmin-component="HistogramChart">
   {#if histogram.length === 0}
-    <p class="py-8 text-center text-sm text-muted-foreground">No data</p>
+    <p class="py-8 text-center text-sm text-muted-foreground">{msg.empty}</p>
   {:else}
     <svg viewBox={`0 0 ${renderWidth} ${height}`} class="h-auto w-full" role="img" aria-label="Histogram chart">
       {#each histogram as b, i (i)}
@@ -81,9 +86,15 @@
       {/each}
     </svg>
     {#if hoveredBin}
-      <div class="pointer-events-none absolute top-2 right-2 z-10">
-        <ChartTooltip title={`Bin ${hoveredBin.label}+`} seriesName="Count" value={hoveredBin.count} color="var(--chart-3)" />
-      </div>
+      <ChartInteractiveOverlay
+        visible
+        x={hoveredIndex !== null ? pad.left + hoveredIndex * binW + binW / 2 : renderWidth / 2}
+        y={16}
+        containerWidth={renderWidth}
+        title={`Bin ${hoveredBin.label}+`}
+        items={[{ name: 'Count', value: formatChartNumberLocale(hoveredBin.count, locale), color: 'var(--chart-3)' }]}
+        {locale}
+      />
     {/if}
   {/if}
 </div>

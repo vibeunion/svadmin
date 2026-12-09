@@ -133,21 +133,26 @@ describe('Wave 13 P2 refinements', () => {
 
     await fireEvent.click(day14);
 
-    const startTimeInput = container.querySelector<HTMLInputElement>('input[data-range-time="start"]');
-    if (!startTimeInput) throw new Error('Expected start time input');
+    // Duplicate native <input type="time"> is removed; wheels enforce disabledTime
+    expect(container.querySelectorAll('input[type="time"]')).toHaveLength(0);
+    const startTimePanel = container.querySelector<HTMLElement>('[data-range-time="start"]');
+    if (!startTimePanel) throw new Error('Expected start time panel');
 
-    await fireEvent.input(startTimeInput, { target: { value: '08:15' } });
-    expect(startTimeInput.getAttribute('data-time-disabled')).toBe('true');
-    expect(startTimeInput.getAttribute('aria-invalid')).toBe('true');
+    const startHour08 = Array.from(startTimePanel.querySelectorAll<HTMLButtonElement>('[data-time-col="hour"] button'))
+      .find((b) => b.textContent?.trim() === '08');
+    expect(startHour08?.disabled).toBe(true);
+
+    // Clicking disabled hour 08 keeps start time at 10:00; selecting 10:15 via wheels confirms cleanly
+    if (startHour08) await fireEvent.click(startHour08);
+    expect(startTimePanel.getAttribute('data-time-disabled')).toBeNull();
+    const startMin15 = Array.from(startTimePanel.querySelectorAll<HTMLButtonElement>('[data-time-col="minute"] button'))
+      .find((b) => b.textContent?.trim() === '15');
+    if (startMin15) await fireEvent.click(startMin15);
 
     const confirmBtn = Array.from(container.querySelectorAll('button')).find((b) =>
       b.textContent?.trim().toLowerCase() === 'ok' || b.textContent?.trim().toLowerCase() === 'confirm',
     );
-    expect(confirmBtn?.disabled).toBe(true);
-
-    // Restoring allowed time unlocks confirm and emits value
-    await fireEvent.input(startTimeInput, { target: { value: '10:15' } });
-    expect(startTimeInput.getAttribute('data-time-disabled')).toBeNull();
+    expect(confirmBtn?.disabled).toBe(false);
     if (confirmBtn) {
       await fireEvent.click(confirmBtn);
       expect(onapply).toHaveBeenCalledTimes(1);
@@ -169,8 +174,12 @@ describe('Wave 13 P2 refinements', () => {
     await fireEvent.click(trigger);
 
     await waitFor(() => {
-      const startInput = document.querySelector<HTMLInputElement>('input[data-range-time="start"]');
-      expect(startInput?.getAttribute('data-time-disabled')).toBe('true');
+      const startPanel = document.querySelector<HTMLElement>('[data-range-time="start"]');
+      expect(startPanel?.getAttribute('data-time-disabled')).toBe('true');
+      expect(startPanel?.getAttribute('aria-invalid')).toBe('true');
+      const hour08 = Array.from(startPanel?.querySelectorAll<HTMLButtonElement>('[data-time-col="hour"] button') ?? [])
+        .find((b) => b.textContent?.trim() === '08');
+      expect(hour08?.disabled).toBe(true);
     });
   });
 });

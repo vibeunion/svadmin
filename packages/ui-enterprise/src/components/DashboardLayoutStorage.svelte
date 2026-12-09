@@ -212,7 +212,7 @@
       {@const isActive = preset.id === currentPresetId}
       <div
         class={cn(
-          'p-3 rounded-md border text-left transition-all duration-150 flex flex-col justify-between gap-2 relative',
+          'p-3 rounded-md border text-start transition-all duration-150 flex flex-col justify-between gap-2 relative',
           isActive
             ? 'border-primary/50 bg-primary/5 shadow-xs'
             : 'border-border bg-card hover:border-border/80 hover:bg-muted/30'
@@ -265,7 +265,7 @@
             onclick={() => handleSelect(preset)}
           >
             {#if isActive}
-              <Check class="w-3 h-3 mr-1" />
+              <Check class="w-3 h-3 me-1" />
               <span>当前使用中</span>
             {:else}
               <span>应用此布局</span>

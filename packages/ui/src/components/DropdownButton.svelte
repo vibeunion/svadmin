@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { ChevronDown, MoreHorizontal } from '@lucide/svelte';
+  import { ChevronDown, ChevronRight, MoreHorizontal } from '@lucide/svelte';
   import { cn } from '../utils.js';
   import { Button, type ButtonSize, type ButtonVariant } from './ui/button/index.js';
   import * as DropdownMenu from './ui/dropdown-menu/index.js';
@@ -10,12 +10,15 @@
     label: string;
     disabled?: boolean;
     destructive?: boolean;
+    children?: DropdownButtonItem[];
   }
 
   let {
     items = [],
     variant = 'outline',
     size = 'default',
+    trigger = 'click',
+    popupMaxHeight,
     disabled = false,
     icon,
     class: className = '',
@@ -27,6 +30,8 @@
     items?: DropdownButtonItem[];
     variant?: ButtonVariant;
     size?: ButtonSize;
+    trigger?: 'click' | 'hover';
+    popupMaxHeight?: number | string;
     disabled?: boolean;
     icon?: Snippet;
     class?: string;
@@ -41,7 +46,7 @@
   <Button {variant} {size} {disabled} class="rounded-e-none border-e-0" {onclick}>
     {@render children?.()}
   </Button>
-  <DropdownMenu.Root>
+  <DropdownMenu.Root {trigger}>
     <DropdownMenu.Trigger>
       {#snippet child({ props })}
         <Button {variant} {size} {disabled} class="rounded-s-none px-2" aria-label="More actions" {...props}>
@@ -55,18 +60,44 @@
         </Button>
       {/snippet}
     </DropdownMenu.Trigger>
-    <DropdownMenu.Content align="end">
+    <DropdownMenu.Content align="end" {popupMaxHeight}>
       {#if overlay}
         {@render overlay()}
       {:else}
         {#each items as item (item.key)}
-          <DropdownMenu.Item
-            disabled={item.disabled ?? false}
-            destructive={item.destructive ?? false}
-            onclick={() => { onselect?.(item.key); }}
-          >
-            {item.label}
-          </DropdownMenu.Item>
+          {#if item.children?.length}
+            <div class="group/sub relative" data-dropdown-submenu={item.key}>
+              <DropdownMenu.Item
+                disabled={item.disabled ?? false}
+                destructive={item.destructive ?? false}
+                onclick={() => { onselect?.(item.key); }}
+              >
+                <span class="flex w-full items-center justify-between gap-2">
+                  <span>{item.label}</span>
+                  <ChevronRight class="h-3 w-3 opacity-60" aria-hidden="true" />
+                </span>
+              </DropdownMenu.Item>
+              <div class="hidden group-hover/sub:block ps-3 border-s border-border/60 ms-2" role="menu">
+                {#each item.children as subItem (subItem.key)}
+                  <DropdownMenu.Item
+                    disabled={subItem.disabled ?? false}
+                    destructive={subItem.destructive ?? false}
+                    onclick={() => { onselect?.(subItem.key); }}
+                  >
+                    {subItem.label}
+                  </DropdownMenu.Item>
+                {/each}
+              </div>
+            </div>
+          {:else}
+            <DropdownMenu.Item
+              disabled={item.disabled ?? false}
+              destructive={item.destructive ?? false}
+              onclick={() => { onselect?.(item.key); }}
+            >
+              {item.label}
+            </DropdownMenu.Item>
+          {/if}
         {/each}
       {/if}
     </DropdownMenu.Content>

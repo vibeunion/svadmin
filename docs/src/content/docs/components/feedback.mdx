@@ -1,6 +1,6 @@
 ---
 title: Feedback and Notices
-description: Toast, FeedbackNotice, Alert, and feedback ownership
+description: Toast, FeedbackNotice, Alert, Modal/Confirm, and feedback ownership
 ---
 
 import FeedbackOverlayDemo from '../../../components/demos/FeedbackOverlayDemo.svelte';
@@ -8,6 +8,17 @@ import FeedbackOverlayDemo from '../../../components/demos/FeedbackOverlayDemo.s
 Use one primary feedback surface for one event.
 
 <FeedbackOverlayDemo client:only="svelte" />
+
+## Choosing the Right Feedback Surface
+
+| Event Type | Recommended Surface | Behavior & Budget |
+| --- | --- | --- |
+| Background save / copy / export completed | `Toast` (`useNotification()`) | Ephemeral, collapsed host (max 3), keyed by event ID |
+| Unresolved page validation / required action | `FeedbackNotice` | Inline banner (`info`, `warning`, `danger`), optional action slot |
+| Blocking workflow failure | `FeedbackNotice` (`priority="blocking"`) | Assertive `role="alert"` region stopping primary flow |
+| Bounded inline field or card warning | `Alert` | Low-level inline primitive; avoid for page-level success banners |
+| Destructive or irreversible action | `AlertDialog` / `Popconfirm` | Explicit user confirmation before firing mutation |
+| Route-level completion or error page | `ResultTemplate` / `DataState` | Full-surface status with retry or back navigation |
 
 ## Toast
 
@@ -46,11 +57,14 @@ tone.
 Use `priority="blocking"` for failures that stop the primary workflow. The
 component then exposes assertive alert semantics.
 
-## Alert
+## Alert & Popconfirm
 
 `Alert` is a low-level compatibility primitive. Use it for bounded inline error
 or warning content. Do not use its success variant as a persistent page-level
 mutation confirmation.
+
+For inline row deletion or state transitions, prefer `Popconfirm` or `AlertDialog`
+so focus returns cleanly to the trigger when cancelled.
 
 See [Interface Generation Standard](/guides/interface-generation/) for the full
 decision table and information budget.

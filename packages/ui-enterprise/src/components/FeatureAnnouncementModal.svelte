@@ -109,7 +109,7 @@
         <button
           type="button"
           onclick={handleDismiss}
-          class="absolute top-4 right-4 rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+          class="absolute top-4 end-4 rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
           aria-label="Close"
         >
           <X class="h-4 w-4" />

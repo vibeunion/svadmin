@@ -186,7 +186,7 @@
       >
         {#if action.icon}
           {@const Icon = action.icon}
-          <Icon class="mr-1 size-3.5" />
+          <Icon class="me-1 size-3.5" />
         {/if}
         {action.label}
       </Button>
@@ -202,7 +202,7 @@
       >
         {#if action.icon}
           {@const Icon = action.icon}
-          <Icon class="mr-1 size-3.5" />
+          <Icon class="me-1 size-3.5" />
         {/if}
         {action.label}
       </Button>

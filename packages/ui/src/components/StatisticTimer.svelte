@@ -12,6 +12,7 @@
     class: className = '',
     onfinish,
     onchange,
+    onChange,
   }: {
     type?: 'countdown' | 'countup';
     value?: number | Date;
@@ -22,6 +23,7 @@
     class?: string;
     onfinish?: () => void;
     onchange?: (remainingMs: number) => void;
+    onChange?: (remainingMs: number) => void;
   } = $props();
 
   function resolveTargetMs(): number {
@@ -29,7 +31,7 @@
   }
 
   let now = $state(Date.now());
-  let finished = $state(false);
+  let finished = false;
   const startMs = untrack(() => Date.now());
 
   const diffMs = $derived.by(() => {
@@ -41,16 +43,27 @@
   });
 
   $effect(() => {
+    const target = resolveTargetMs();
+    const timerType = type;
+    const tickMs = format.includes('SSS') ? 50 : 1000;
+    const currentNow = Date.now();
+    finished = false;
+    now = currentNow;
+    if (timerType === 'countdown' && target > 0 && target <= currentNow) {
+      finished = true;
+      untrack(() => onfinish?.());
+    }
     const id = setInterval(() => {
-      now = Date.now();
-      const target = resolveTargetMs();
-      const remaining = type === 'countdown' ? Math.max(0, target - now) : Math.max(0, now - (target > 0 ? target : startMs));
+      const tickNow = Date.now();
+      now = tickNow;
+      const remaining = timerType === 'countdown' ? Math.max(0, target - tickNow) : Math.max(0, tickNow - (target > 0 ? target : startMs));
       onchange?.(remaining);
-      if (type === 'countdown' && remaining <= 0 && !finished) {
+      onChange?.(remaining);
+      if (timerType === 'countdown' && remaining <= 0 && !finished) {
         finished = true;
         onfinish?.();
       }
-    }, 1000);
+    }, tickMs);
     return () => clearInterval(id);
   });
 
@@ -60,12 +73,14 @@
     const hours = Math.floor((totalSec % 86400) / 3600);
     const minutes = Math.floor((totalSec % 3600) / 60);
     const seconds = totalSec % 60;
-    const pad = (n: number) => String(n).padStart(2, '0');
+    const millis = Math.floor(ms % 1000);
+    const pad = (n: number, len = 2) => String(n).padStart(len, '0');
     return format
       .replace('DD', String(days))
       .replace('HH', pad(type === 'countdown' && !format.includes('DD') ? days * 24 + hours : hours))
       .replace('mm', pad(minutes))
-      .replace('ss', pad(seconds));
+      .replace('ss', pad(seconds))
+      .replace('SSS', pad(millis, 3));
   }
 </script>
 

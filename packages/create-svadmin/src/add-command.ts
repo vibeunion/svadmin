@@ -6,6 +6,7 @@
  * Every plan is dry-run by default and preserves existing files; `--write`
  * applies only the missing pieces.
  */
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import pc from 'picocolors';
@@ -39,10 +40,47 @@ export interface AddCommandArguments {
   target: string;
   projectDirectory: string;
   write: boolean;
+  install?: boolean;
   /** `block` lifecycle flags. */
   json: boolean;
   upgrade: boolean;
   remove: boolean;
+  registry?: string;
+}
+
+export interface RegistryInstallInvocation {
+  command: 'bun' | 'npm';
+  args: string[];
+  env: Record<string, string | undefined>;
+}
+
+/** 构造携带 `--registry` 与 `npm_config_registry` 的包管理器安装命令，兼容 bun 与 npm。 */
+export function buildRegistryInstallInvocation(
+  packageManager: 'bun' | 'npm',
+  registry?: string,
+  packages: readonly string[] = [],
+): RegistryInstallInvocation {
+  const args = ['install', ...packages];
+  if (registry) {
+    args.push('--registry', registry);
+  }
+  return {
+    command: packageManager,
+    args,
+    env: {
+      ...process.env,
+      ...(registry ? { npm_config_registry: registry, NPM_CONFIG_REGISTRY: registry } : {}),
+    },
+  };
+}
+
+/** 将 `--registry` 持久化到项目 `.npmrc`，确保后续 npm/bun 安装沿用同一源。 */
+export function writeRegistryNpmrc(projectDirectory: string, registry: string): void {
+  const npmrcPath = path.join(projectDirectory, '.npmrc');
+  const existing = fs.existsSync(npmrcPath) ? fs.readFileSync(npmrcPath, 'utf8') : '';
+  const lines = existing.split(/\r?\n/).filter((line) => line.length > 0 && !/^\s*registry\s*=/.test(line));
+  lines.push(`registry=${registry}`);
+  fs.writeFileSync(npmrcPath, `${lines.join('\n')}\n`, 'utf8');
 }
 
 export interface AddPlanEntry {
@@ -96,10 +134,12 @@ export function parseAddArguments(args: string[]): AddCommandArguments {
   }
   let projectDirectory = process.cwd();
   let write = false;
+  let install = false;
   let json = false;
   let upgrade = false;
   let remove = false;
   let explicitDryRun = false;
+  let registry: string | undefined;
   const positional: string[] = [];
   for (let index = 0; index < rest.length; index++) {
     const argument = rest[index];
@@ -107,12 +147,23 @@ export function parseAddArguments(args: string[]): AddCommandArguments {
       explicitDryRun = true;
     } else if (argument === '--write') {
       write = true;
+    } else if (argument === '--install') {
+      install = true;
     } else if (argument === '--json') {
       json = true;
     } else if (argument === '--upgrade') {
       upgrade = true;
     } else if (argument === '--remove') {
       remove = true;
+    } else if (argument === '--registry') {
+      const value = rest[index + 1];
+      if (value === undefined) throw new Error('--registry requires a value');
+      registry = value;
+      index++;
+    } else if (argument?.startsWith('--registry=')) {
+      const value = argument.slice(11);
+      if (!value) throw new Error('--registry requires a value');
+      registry = value;
     } else if (argument === '--project-dir') {
       const value = rest[index + 1];
       if (value === undefined) throw new Error('--project-dir requires a value');
@@ -132,7 +183,18 @@ export function parseAddArguments(args: string[]): AddCommandArguments {
   if (explicitDryRun && write) throw new Error('--dry-run and --write are mutually exclusive');
   if (upgrade && remove) throw new Error('--upgrade and --remove are mutually exclusive');
   if ((upgrade || remove) && kind !== 'block') throw new Error('--upgrade/--remove only apply to `add block`');
-  return { kind, target: positional[0] as string, projectDirectory, write, json, upgrade, remove };
+  const resolvedRegistry = registry ?? process.env['SVADMIN_REGISTRY'];
+  return {
+    kind,
+    target: positional[0] as string,
+    projectDirectory,
+    write,
+    ...(install ? { install: true } : {}),
+    json,
+    upgrade,
+    remove,
+    ...(resolvedRegistry !== undefined ? { registry: resolvedRegistry } : {}),
+  };
 }
 
 function humanize(name: string): string {
@@ -453,12 +515,34 @@ export function addCommand(args: string[], scaffold: ScaffoldManifest): void {
   }
   console.log(`  wire ${SCAFFOLD_CONFIG_PATH}`);
   console.log(`  write .env.example and ${plan.exampleRelativePath}`);
-  const hint = `Run \`bun ${plan.exampleRelativePath}\` to exercise the wired provider.`;
+  const hint = options.registry
+    ? `Run \`bun ${plan.exampleRelativePath}\` or \`bun install --registry ${options.registry}\` to install and exercise the wired provider.`
+    : `Run \`bun ${plan.exampleRelativePath}\` to exercise the wired provider.`;
   if (!options.write) {
     console.log('\nDry run only; re-run with --write to update package.json, the AI manifest, and provider wiring.');
     console.log(pc.dim(`  ${hint}`));
     console.log();
     return;
   }
-  printAddResult(true, writeAddProvider(plan), hint);
+  const writeResult = writeAddProvider(plan);
+  if (options.registry) {
+    writeRegistryNpmrc(options.projectDirectory, options.registry);
+  }
+  if (options.install && plan.addedDependencies.length > 0) {
+    const invocation = buildRegistryInstallInvocation('bun', options.registry);
+    const installRes = spawnSync(invocation.command, invocation.args, {
+      cwd: options.projectDirectory,
+      env: invocation.env,
+      stdio: 'inherit',
+    });
+    if (installRes.status !== 0 && options.registry) {
+      const npmInvocation = buildRegistryInstallInvocation('npm', options.registry);
+      spawnSync(npmInvocation.command, npmInvocation.args, {
+        cwd: options.projectDirectory,
+        env: npmInvocation.env,
+        stdio: 'inherit',
+      });
+    }
+  }
+  printAddResult(true, writeResult, hint);
 }

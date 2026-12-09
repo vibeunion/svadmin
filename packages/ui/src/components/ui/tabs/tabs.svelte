@@ -21,6 +21,7 @@
 		tabPosition?: TabsPosition;
 		position?: TabsPosition;
 		size?: TabsSize;
+		editable?: boolean;
 		destroyOnHide?: boolean;
 		lazyload?: boolean;
 		onValueChange?: (value: string) => void;
@@ -41,6 +42,7 @@
 		tabPosition: tabPositionProp,
 		position: positionProp,
 		size = "default",
+		editable = false,
 		destroyOnHide = true,
 		lazyload = false,
 		onValueChange,
@@ -67,6 +69,8 @@
 		direction ?? orientation ?? (resolvedPosition === "left" || resolvedPosition === "right" ? "vertical" : "horizontal"),
 	);
 	const resolvedVariant = $derived(type ?? variantProp ?? "default");
+	const uid = $props.id();
+	const sanitizeTabKey = (key: string) => encodeURIComponent(key).replace(/%/g, "_");
 
 	setTabsContext({
 		get value() {
@@ -90,6 +94,12 @@
 		get lazyload() {
 			return lazyload;
 		},
+		triggerId(tabKey) {
+			return `svadmin-tab-${uid}-trigger-${sanitizeTabKey(tabKey)}`;
+		},
+		contentId(tabKey) {
+			return `svadmin-tab-${uid}-panel-${sanitizeTabKey(tabKey)}`;
+		},
 		select(nextValue) {
 			if (nextValue === innerValue) return;
 			innerValue = nextValue;
@@ -109,6 +119,7 @@
 	data-orientation={resolvedOrientation}
 	data-tab-position={resolvedPosition}
 	data-size={size}
+	data-editable={editable ? "true" : undefined}
 	class={cn(
 		"svadmin-tabs flex",
 		resolvedPosition === "bottom"

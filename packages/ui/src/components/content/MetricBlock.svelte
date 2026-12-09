@@ -35,7 +35,7 @@
   const isInteractive = $derived(Boolean(href || onclick));
   const styles = $derived(metricBlock({ trendTone }));
   const interactiveRootClasses =
-    'block w-full cursor-pointer text-left no-underline transition-colors hover:border-primary/40 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+    'block w-full cursor-pointer text-start no-underline transition-colors hover:border-primary/40 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
   const rootClasses = $derived(
     [styles.root, isInteractive ? interactiveRootClasses : '', className].filter(Boolean).join(' '),
   );

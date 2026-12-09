@@ -1,8 +1,10 @@
 <script lang="ts">
   import type { ComponentProps } from 'svelte';
   import { captureAdminContext, captureAuthSession } from '@svadmin/core';
+  import { useTranslation } from '@svadmin/core/i18n';
   import AutoTable from './AutoTable.svelte';
   import SvarDataGrid from './SvarDataGrid.svelte';
+  import { componentText } from './component-messages.js';
   export type SvarAutoTableProps = Omit<ComponentProps<typeof AutoTable>, 'gridBody' | 'resourceName'> & {
     resourceName: string;
     Grid: ComponentProps<typeof SvarDataGrid>['Grid'];
@@ -12,6 +14,7 @@
     freezeRight?: number;
   };
   let { Grid, Theme, height = 420, freezeLeft = 0, freezeRight = 0, ...props }: SvarAutoTableProps = $props();
+  const i18n = useTranslation();
   const context = captureAdminContext();
   const owner = $derived.by(() => {
     const auth = captureAuthSession(context.authProvider);
@@ -25,7 +28,7 @@
   {#if owner.available}
     <AutoTable {...props}>
       {#snippet gridBody(state)}
-        <details><summary>{state.locale.startsWith('zh') ? '表格选择与列顺序' : 'Selection and column order'}</summary>{@render state.controls()}</details>
+        <details><summary>{componentText(i18n, state.locale, 'table.selectionAndOrder')}</summary>{@render state.controls()}</details>
         <SvarDataGrid {Grid} {Theme} items={state.records} columns={state.columns} primaryKey={state.primaryKey}
           density={state.density === 'compact' ? 'compact' : 'comfortable'}
           {height} freezeLeft={Math.min(freezeLeft, state.columns.length - Math.min(freezeRight, state.columns.length - 1))}

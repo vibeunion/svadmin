@@ -110,12 +110,12 @@
 
       <div class="flex items-center gap-2">
         <div class="relative w-48">
-          <Search class="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
+          <Search class="absolute start-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
           <input
             type="text"
             bind:value={searchQuery}
             placeholder={i18n.t('common.search')}
-            class="h-7.5 w-full rounded-md border border-input bg-background pl-7.5 pr-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            class="h-7.5 w-full rounded-md border border-input bg-background ps-7.5 pe-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           />
         </div>
 
@@ -137,7 +137,7 @@
           <button
             type="button"
             class={cn(
-              'group relative flex flex-col rounded-lg border text-left overflow-hidden transition-all cursor-pointer p-0 bg-card',
+              'group relative flex flex-col rounded-lg border text-start overflow-hidden transition-all cursor-pointer p-0 bg-card',
               isChosen
                 ? 'border-primary ring-2 ring-primary/30 shadow-xs'
                 : 'border-border/60 hover:border-border hover:shadow-xs'
@@ -154,7 +154,7 @@
 
               <!-- Select Checkmark Badge -->
               {#if isChosen}
-                <div class="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xs">
+                <div class="absolute top-1.5 end-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xs">
                   <Check class="h-3 w-3" />
                 </div>
               {/if}

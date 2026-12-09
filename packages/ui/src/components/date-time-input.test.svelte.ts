@@ -36,6 +36,7 @@ describe('enterprise date and time inputs', () => {
   it('compares fold endpoints as instants even when local clocks appear reversed', async () => {
     const onchange = vi.fn();
     const view = render(DateRangeInput, {
+      panel: false,
       mode: 'datetime', valueMode: 'instant', timeZone: 'America/Los_Angeles',
       value: { start: '2026-11-01T01:45:00-07:00', end: '2026-11-01T01:15:00-08:00' }, onchange,
     });
@@ -60,6 +61,7 @@ describe('enterprise date and time inputs', () => {
       { label: 'Civil', value: { start: '2026-11-01T01:00', end: '2026-11-01T02:00' } },
     ];
     const view = render(DateRangeInput, {
+      panel: false,
       mode: 'datetime', valueMode: 'instant', timeZone: 'America/Los_Angeles', presets, onchange,
     });
     await fireEvent.change(view.getByRole('combobox'), { target: { value: '1' } });
@@ -75,6 +77,7 @@ describe('enterprise date and time inputs', () => {
   it('rejects gaps and supports clearing an instant range endpoint', async () => {
     const onchange = vi.fn();
     const view = render(DateRangeInput, {
+      panel: false,
       mode: 'datetime', valueMode: 'instant', timeZone: 'America/Los_Angeles', onchange,
       value: { start: '2026-03-08T09:00:00Z', end: null },
     });
@@ -213,6 +216,7 @@ describe('enterprise date and time inputs', () => {
   it('applies a complete preset atomically and rejects blocked or reversed ranges', async () => {
     const onchange = vi.fn();
     const view = render(DateRangeInput, {
+      panel: false,
       min: '2026-09-01', max: '2026-09-30', onchange,
       disabledDate: date => date === '2026-09-19',
       presets: [
@@ -286,6 +290,7 @@ describe('enterprise date and time inputs', () => {
   it('updates only the changed side of a date range', async () => {
     const onchange = vi.fn();
     const view = render(DateRangeInput, {
+      panel: false,
       value: { start: '2026-09-01', end: null },
       onchange,
     });
@@ -326,7 +331,7 @@ describe('enterprise date and time inputs', () => {
 
   it.each(['start', 'end'] as const)('preserves both nullable keys when editing an empty range: %s', async part => {
     const onchange = vi.fn();
-    const view = render(DateRangeInput, { value: null, onchange });
+    const view = render(DateRangeInput, { panel: false, value: null, onchange });
     const input = view.getByLabelText(part === 'start' ? 'Start date' : 'End date');
     await fireEvent.input(input, { target: { value: '2026-09-20' } });
     expect(onchange).toHaveBeenLastCalledWith({
@@ -339,6 +344,7 @@ describe('enterprise date and time inputs', () => {
 
   it('never relaxes external bounds and restores them after clearing either side', async () => {
     const view = render(DateRangeInput, {
+      panel: false,
       min: '2026-09-10', max: '2026-09-25',
       value: { start: '2026-09-01', end: '2026-09-30' },
     });
@@ -358,7 +364,7 @@ describe('enterprise date and time inputs', () => {
 
   it('emits a complete nullable range when editing an initially null value', async () => {
     const onchange = vi.fn();
-    const view = render(DateRangeInput, { value: null, startId: 'range-start', startName: 'start', onchange });
+    const view = render(DateRangeInput, { panel: false, value: null, startId: 'range-start', startName: 'start', onchange });
     const start = view.container.querySelector('input');
     if (!(start instanceof HTMLInputElement)) throw new Error('Expected range input');
     expect(start.id).toBe('range-start');

@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { onMount, onDestroy, setContext, type Snippet } from 'svelte';
+  import { onMount, onDestroy, type Snippet } from 'svelte';
   import { cn } from '../utils.js';
+  import { setWatermarkContext } from './watermark-context.js';
 
   interface WatermarkFont {
     color?: string;
@@ -65,38 +66,48 @@
   let observer: MutationObserver | null = null;
   let isCleaningUp = false;
 
+  const EXPECTED_OVERLAY_CLASS = 'pointer-events-none absolute inset-0 select-none';
+
+  const tileWidth = $derived(gap[0] + width);
+  const tileHeight = $derived((gap[1] + height) * 2);
+
   const inheritStyleVars = $derived(
     inherit && base64Url
-      ? `--svadmin-watermark-image: url('${base64Url}'); --svadmin-watermark-size: ${gap[0] + width}px ${gap[1] + height}px; --svadmin-watermark-position: ${offset[0]}px ${offset[1]}px;`
+      ? `--svadmin-watermark-image: url('${base64Url}'); --svadmin-watermark-size: ${tileWidth}px ${tileHeight}px; --svadmin-watermark-position: ${offset[0]}px ${offset[1]}px;`
       : ''
   );
   const mergedWrapperStyle = $derived(
     [style, inheritStyleVars].filter(Boolean).join('; ') || undefined
   );
 
-  setContext('svadmin-watermark', () => ({
+  setWatermarkContext(() => ({
     inherit,
     image: base64Url,
-    size: `${gap[0] + width}px ${gap[1] + height}px`,
+    size: `${tileWidth}px ${tileHeight}px`,
     position: `${offset[0]}px ${offset[1]}px`,
     zIndex,
+    content,
   }));
 
   function applyOverlayStyle() {
     if (!overlayEl) return;
     overlayEl.hidden = false;
+    if (overlayEl.className !== EXPECTED_OVERLAY_CLASS) {
+      overlayEl.className = EXPECTED_OVERLAY_CLASS;
+    }
     overlayEl.style.position = 'absolute';
     overlayEl.style.inset = '0';
     overlayEl.style.pointerEvents = 'none';
     overlayEl.style.display = 'block';
     overlayEl.style.visibility = 'visible';
     overlayEl.style.opacity = '1';
+    overlayEl.style.transform = 'none';
     overlayEl.style.zIndex = String(zIndex);
     overlayEl.style.backgroundRepeat = 'repeat';
     overlayEl.style.backgroundPosition = `${offset[0]}px ${offset[1]}px`;
     if (base64Url) {
       overlayEl.style.backgroundImage = `url('${base64Url}')`;
-      overlayEl.style.backgroundSize = `${gap[0] + width}px ${gap[1] + height}px`;
+      overlayEl.style.backgroundSize = `${tileWidth}px ${tileHeight}px`;
     } else {
       overlayEl.style.backgroundImage = '';
     }
@@ -121,17 +132,26 @@
 
       const ratio = window.devicePixelRatio || 1;
       const [gapX, gapY] = gap;
-      const canvasWidth = (gapX + width) * ratio;
-      const canvasHeight = (gapY + height) * ratio;
+      const cellW = gapX + width;
+      const cellH = gapY + height;
+      const patternW = cellW;
+      const patternH = cellH * 2;
+      const canvasWidth = patternW * ratio;
+      const canvasHeight = patternH * ratio;
 
       canvas.width = canvasWidth;
       canvas.height = canvasHeight;
-      canvas.style.width = `${gapX + width}px`;
-      canvas.style.height = `${gapY + height}px`;
+      canvas.style.width = `${patternW}px`;
+      canvas.style.height = `${patternH}px`;
 
       ctx.scale(ratio, ratio);
-      ctx.translate(offset[0], offset[1]);
-      ctx.rotate((rotate * Math.PI) / 180);
+
+      // 使用两行错位砖块平铺并围绕单元格中心旋转，避免默认偏移下旋转文字被裁切
+      const stampPositions: Array<[number, number]> = [
+        [cellW / 2, cellH / 2],
+        [0, cellH * 1.5],
+        [cellW, cellH * 1.5],
+      ];
 
       if (image) {
         const img = new Image();
@@ -139,7 +159,13 @@
         img.referrerPolicy = 'no-referrer';
         img.onload = () => {
           ctx.globalAlpha = opacity;
-          ctx.drawImage(img, -width / 2, -height / 2, width, height);
+          for (const [cx, cy] of stampPositions) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate((rotate * Math.PI) / 180);
+            ctx.drawImage(img, -width / 2, -height / 2, width, height);
+            ctx.restore();
+          }
           base64Url = typeof canvas.toDataURL === 'function' ? canvas.toDataURL() : '';
           applyOverlayStyle();
         };
@@ -164,9 +190,15 @@
         const totalHeight = contents.length * lineHeight;
         const startY = -(totalHeight / 2) + lineHeight / 2;
 
-        contents.forEach((text, i) => {
-          ctx.fillText(text, 0, startY + i * lineHeight);
-        });
+        for (const [cx, cy] of stampPositions) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate((rotate * Math.PI) / 180);
+          contents.forEach((text, i) => {
+            ctx.fillText(text, 0, startY + i * lineHeight);
+          });
+          ctx.restore();
+        }
 
         base64Url = typeof canvas.toDataURL === 'function' ? canvas.toDataURL() : '';
       }
@@ -195,13 +227,22 @@
             break;
           }
           if (mutation.type === 'attributes' && mutation.target === overlayEl) {
-            const inlineStyle = overlayEl.getAttribute('style') ?? '';
+            const s = overlayEl.style;
+            const bgTampered = base64Url
+              ? !s.backgroundImage.includes(base64Url)
+              : s.backgroundImage !== '';
+            const transformTampered = s.transform !== '' && s.transform !== 'none';
             if (
               overlayEl.hidden ||
-              inlineStyle.includes('display: none') ||
-              inlineStyle.includes('visibility: hidden') ||
-              inlineStyle.includes('opacity: 0') ||
-              !inlineStyle.includes('pointer-events: none')
+              overlayEl.className !== EXPECTED_OVERLAY_CLASS ||
+              s.position !== 'absolute' ||
+              s.display !== 'block' ||
+              s.visibility !== 'visible' ||
+              s.pointerEvents !== 'none' ||
+              s.opacity !== '1' ||
+              s.zIndex !== String(zIndex) ||
+              transformTampered ||
+              bgTampered
             ) {
               needRestore = true;
               break;

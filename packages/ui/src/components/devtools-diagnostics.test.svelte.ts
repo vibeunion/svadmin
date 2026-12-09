@@ -1,6 +1,6 @@
 import { fireEvent, render, waitFor } from '@testing-library/svelte';
 import { QueryClient } from '@tanstack/svelte-query';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DataProvider, ResourceDefinition, RouterProvider } from '@svadmin/core';
 import { keys, resetContext } from '@svadmin/core';
 import ContextHost from './admin-app.context.test-host.svelte';
@@ -166,5 +166,75 @@ describe('DevTools diagnostics', () => {
 
     await waitFor(() => expect(view.getByText('Resources (2)')).not.toBeNull());
     expect(view.getByText('second-resource')).not.toBeNull();
+  });
+
+  it('supports filtering, inspection actions, and clipboard copy across Access, Tokens, Network, and Route panels', async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(
+      keys({ provider: 'default' }).data.list('diagnostics-resource', {}),
+      { data: [] },
+    );
+
+    const view = render(ContextHost, {
+      instance: 'panel-actions',
+      dataProvider: { default: createDataProvider('panel-actions') },
+      routerProvider: createRouterProvider(),
+      resources: [
+        ...resources,
+        { name: 'orders', label: 'Orders', fields: [] },
+      ],
+      queryClient,
+    });
+
+    await fireEvent.click(await view.findByRole('button', { name: /DevTools|开发者工具/ }));
+
+    // Access panel
+    await fireEvent.click(view.getByRole('tab', { name: 'Access' }));
+    await fireEvent.click(view.getByTestId('devtools-access-run'));
+    await waitFor(() => expect(view.getByTestId('devtools-access-result').textContent).toContain('ALLOWED'));
+    expect(view.getAllByTestId('devtools-access-history-row').length).toBeGreaterThan(0);
+    await fireEvent.input(view.getByTestId('devtools-access-filter'), { target: { value: 'missing-res' } });
+    await waitFor(() => expect(view.queryAllByTestId('devtools-access-history-row')).toHaveLength(0));
+    await fireEvent.click(view.getByTestId('devtools-access-copy'));
+    expect(writeText).toHaveBeenCalled();
+
+    // Tokens panel
+    await fireEvent.click(view.getByRole('tab', { name: 'Tokens' }));
+    await fireEvent.input(view.getByTestId('devtools-token-search'), { target: { value: '--primary' } });
+    await waitFor(() => {
+      const rows = view.getAllByTestId('devtools-token-row');
+      expect(rows.length).toBeGreaterThan(0);
+      expect(rows.every((r) => r.textContent?.includes('--primary'))).toBe(true);
+    });
+    await fireEvent.click(view.getByTestId('devtools-token-copy-all'));
+    expect(writeText).toHaveBeenCalled();
+
+    // Network panel
+    await fireEvent.click(view.getByRole('tab', { name: 'Network' }));
+    await waitFor(() => expect(view.getAllByTestId('devtools-network-row').length).toBeGreaterThan(0));
+    await fireEvent.input(view.getByTestId('devtools-network-search'), { target: { value: 'no-match' } });
+    await waitFor(() => expect(view.queryAllByTestId('devtools-network-row')).toHaveLength(0));
+    await fireEvent.input(view.getByTestId('devtools-network-search'), { target: { value: 'diagnostics-resource' } });
+    await waitFor(() => expect(view.getAllByTestId('devtools-network-row')).toHaveLength(1));
+    await fireEvent.click(view.getByTestId('devtools-network-copy-summary'));
+    expect(writeText).toHaveBeenCalled();
+
+    // Route panel
+    await fireEvent.click(view.getByRole('tab', { name: 'Route' }));
+    await fireEvent.input(view.getByTestId('devtools-route-resource-search'), { target: { value: 'orders' } });
+    await waitFor(() => {
+      const rows = view.getAllByTestId('devtools-route-resource-row');
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.textContent).toContain('orders');
+    });
+    await fireEvent.click(view.getByTestId('devtools-route-copy-path'));
+    await fireEvent.click(view.getByTestId('devtools-route-copy-snapshot'));
+    expect(writeText).toHaveBeenCalled();
   });
 });

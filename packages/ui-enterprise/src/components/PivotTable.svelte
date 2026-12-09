@@ -246,10 +246,10 @@
   {@const context = drillContext}
   {#if drillError === context}<p role="alert">{i18n.t('pivot.drilldownFailed')}</p>{/if}
   <div class="overflow-x-auto rounded-lg border border-border/60" style="overflow-x: auto;">
-    <table aria-label={ariaLabel ?? `${i18n.t('pivot.title')}: ${rowLabel} / ${columnLabel} / ${valueLabel}`} class="w-full text-right border-collapse">
+    <table aria-label={ariaLabel ?? `${i18n.t('pivot.title')}: ${rowLabel} / ${columnLabel} / ${valueLabel}`} class="w-full text-end border-collapse">
       <thead class="bg-muted/40 font-semibold text-muted-foreground border-b border-border/60">
         <tr>
-          <th scope="col" class="px-3 py-2.5 text-left bg-muted/60">{rowLabel} \ {columnLabel}</th>
+          <th scope="col" class="px-3 py-2.5 text-start bg-muted/60">{rowLabel} \ {columnLabel}</th>
           {#each pivot.columns as col (col.key)}
             <th scope="col" class="px-3 py-2.5 font-semibold text-foreground">{col.label}</th>
           {/each}
@@ -259,7 +259,7 @@
       <tbody class="divide-y divide-border/40 font-mono">
         {#each pivot.rows as row (row.key)}
           <tr class="hover:bg-muted/20 transition-colors">
-            <th scope="row" class="px-3 py-2 text-left font-medium text-foreground bg-muted/20 font-sans">{row.label}</th>
+            <th scope="row" class="px-3 py-2 text-start font-medium text-foreground bg-muted/20 font-sans">{row.label}</th>
             {#each pivot.columns as col (col.key)}
               {@const val = pivot.cells.get(row.key)?.get(col.key)}
               <td class={cn('px-3 py-2', val === 0 ? 'text-muted-foreground/40' : 'text-foreground')}>
@@ -282,7 +282,7 @@
       </tbody>
       <tfoot class="bg-muted/60 font-semibold font-mono border-t-2 border-border text-foreground">
         <tr>
-          <th scope="row" class="px-3 py-2.5 text-left font-sans">{i18n.t('pivot.grandTotal')}</th>
+          <th scope="row" class="px-3 py-2.5 text-start font-sans">{i18n.t('pivot.grandTotal')}</th>
           {#each pivot.columns as col (col.key)}
             <td class="px-3 py-2.5">{display(pivot.columnTotals.get(col.key))}</td>
           {/each}

@@ -14,15 +14,22 @@
   import {
     captureAdminContext, captureAuthSession, useResourceContract, useSelect,
   } from '@svadmin/core';
-  import { onDestroy, untrack } from 'svelte';
+  import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
+  import { onDestroy, untrack, type Snippet } from 'svelte';
   import type { BaseRecord, Filter } from '@svadmin/core';
   import { RotateCw, X } from '@lucide/svelte';
+  import PopupPortal from './ui/popup-portal.svelte';
+  import { useComponentConfig, type ControlVariant } from './component-config.js';
+
+  type AutoCompleteSize = 'mini' | 'small' | 'compact' | 'default' | 'large';
+  type AutoCompleteStatus = 'normal' | 'error' | 'warning' | 'success';
 
   interface Props {
     resource?: string | undefined;
     options?: readonly (string | AutoCompleteOption)[] | undefined;
     allowClear?: boolean | undefined;
     freeSolo?: boolean | undefined;
+    strict?: boolean | undefined;
     filterOption?: ((query: string, option: AutoCompleteOption) => boolean) | undefined;
     value?: string | number | null;
     defaultValue?: string | number | null;
@@ -32,7 +39,18 @@
     optionLabel?: string;
     optionValue?: string;
     placeholder?: string;
-    onSearch?: (value: string) => Filter[];
+    loading?: boolean | undefined;
+    size?: AutoCompleteSize | undefined;
+    variant?: ControlVariant | undefined;
+    status?: AutoCompleteStatus | undefined;
+    renderOption?: Snippet<[AutoCompleteOption, boolean]> | undefined;
+    onSearch?:
+      | ((value: string) => Filter[])
+      | ((value: string) => readonly (string | AutoCompleteOption)[])
+      | ((value: string) => Promise<readonly (string | AutoCompleteOption)[]>)
+      | ((value: string) => Promise<void>)
+      | ((value: string) => void)
+      | undefined;
     fetchSize?: number;
     requestTimeout?: number;
     debounce?: number;
@@ -52,6 +70,7 @@
     options: localOptionsProp,
     allowClear = true,
     freeSolo,
+    strict = false,
     filterOption,
     value = $bindable(null),
     defaultValue,
@@ -61,6 +80,11 @@
     optionLabel = 'title',
     optionValue = 'id',
     placeholder,
+    loading: loadingProp = false,
+    size: sizeProp,
+    variant: variantProp,
+    status = 'normal',
+    renderOption,
     onSearch,
     fetchSize = 50,
     requestTimeout,
@@ -77,6 +101,16 @@
   }: Props = $props();
 
   const i18n = useTranslation();
+  const config = useComponentConfig();
+  const resolvedSize = $derived.by((): AutoCompleteSize => {
+    if (sizeProp) return sizeProp;
+    if (config.componentSize === 'mini') return 'mini';
+    if (config.density === 'compact' || config.componentSize === 'sm') return 'compact';
+    if (config.componentSize === 'lg') return 'large';
+    return 'default';
+  });
+  const resolvedVariant = $derived<ControlVariant>(variantProp ?? config.variant ?? 'outlined');
+  const effectiveZIndex = $derived(config.zIndex ?? 1050);
   const instanceId = $props.id();
   const inputId = $derived(id ?? `${instanceId}-input`);
   const listboxId = $derived(`${instanceId}-listbox`);
@@ -109,6 +143,11 @@
   let inputElement = $state<HTMLInputElement | null>(null);
   let listElement = $state<HTMLElement | null>(null);
   let rootElement = $state<HTMLElement | null>(null);
+  let popupElement = $state<HTMLElement | null>(null);
+  let popupCoords = $state<{ top: number; left: number; width: number }>({ top: 0, left: 0, width: 0 });
+  let localAsyncLoading = $state(false);
+  let localAsyncOptions = $state<Option[] | null>(null);
+  let localSearchSeq = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   onDestroy(() => clearTimeout(timer));
 
@@ -129,7 +168,7 @@
   const hasResource = untrack(() => resource !== undefined);
   const initialResource = untrack(() => resource ?? '');
   const isRemoteMode = $derived(hasResource && resource !== undefined);
-  const allowFreeSolo = $derived(freeSolo ?? !isRemoteMode);
+  const allowFreeSolo = $derived(strict ? false : (freeSolo ?? !isRemoteMode));
   const binding = hasResource ? useResourceContract(() => resource ?? initialResource) : undefined;
   const context = binding ? captureAdminContext() : undefined;
   const sourceScope = $derived({
@@ -152,10 +191,11 @@
   });
   const searchFilters = $derived.by(() => {
     try {
-      return {
-        filters: appliedSearch ? (onSearch ?? defaultSearch)(appliedSearch) : [],
-        invalid: false,
-      };
+      const result = appliedSearch && isRemoteMode && onSearch ? onSearch(appliedSearch) : undefined;
+      const filters = Array.isArray(result) && result.every((item) => item && typeof item === 'object' && 'operator' in item)
+        ? (result as Filter[])
+        : (appliedSearch ? defaultSearch(appliedSearch) : []);
+      return { filters, invalid: false };
     } catch {
       return { filters: [], invalid: true };
     }
@@ -216,8 +256,8 @@
     loaded = { scope, search, options: [...options.values()] };
   });
 
-  const normalizedLocalOptions = $derived.by<Option[]>(() =>
-    (localOptionsProp ?? []).map((item) =>
+  function normalizeLocalList(items: readonly (string | AutoCompleteOption)[]): Option[] {
+    return items.map((item) =>
       typeof item === 'string'
         ? { value: item, label: item }
         : {
@@ -227,13 +267,22 @@
             ...(item.disabled === undefined ? {} : { disabled: item.disabled }),
             ...(item.description === undefined ? {} : { description: item.description }),
           },
-    ),
+    );
+  }
+
+  $effect.pre(() => {
+    void localOptionsProp;
+    localAsyncOptions = null;
+  });
+
+  const normalizedLocalOptions = $derived<Option[]>(
+    localAsyncOptions ?? normalizeLocalList(localOptionsProp ?? []),
   );
 
   const availableOptions = $derived.by(() => {
     if (!isRemoteMode) {
       const q = (searchDraft ?? '').trim();
-      if (!q) return normalizedLocalOptions;
+      if (!q || (onSearch && localAsyncOptions !== null)) return normalizedLocalOptions;
       const qLower = q.toLowerCase();
       return normalizedLocalOptions.filter((option) =>
         filterOption
@@ -249,6 +298,8 @@
     for (const option of select?.options ?? []) options.set(option.value, option);
     return [...options.values()];
   });
+  const isLoadingState = $derived(Boolean(loadingProp || localAsyncLoading || select?.isLoading));
+  const isFetchingState = $derived(Boolean(loadingProp || localAsyncLoading || select?.isFetching));
   const selectionOptions = $derived.by(() => {
     if (!isRemoteMode) {
       return new Map<string | number, Option>(normalizedLocalOptions.map(option => [option.value, option]));
@@ -347,7 +398,9 @@
 
   function outsideInteractions(node: HTMLElement) {
     const handler = (event: MouseEvent) => {
-      if (event.target instanceof Node && !node.contains(event.target) && open) closeMenu(true);
+      if (!(event.target instanceof Node) || !open) return;
+      if (node.contains(event.target) || popupElement?.contains(event.target)) return;
+      closeMenu(true);
     };
     document.addEventListener('click', handler, true);
     return { destroy() { document.removeEventListener('click', handler, true); } };
@@ -356,8 +409,30 @@
   function handleFocusOut(event: FocusEvent): void {
     const next = event.relatedTarget;
     if (next instanceof Node && event.currentTarget instanceof HTMLElement
-      && !event.currentTarget.contains(next)) closeMenu(true);
+      && !event.currentTarget.contains(next) && !popupElement?.contains(next)) closeMenu(true);
   }
+
+  $effect(() => {
+    const anchor = rootElement;
+    const floating = popupElement;
+    if (!open || disabled || !anchor || !floating) return;
+    let active = true;
+    const update = async () => {
+      const res = await computePosition(anchor, floating, {
+        placement: 'bottom-start',
+        strategy: 'fixed',
+        middleware: [offset(4), flip({ padding: 8 }), shift({ padding: 8 })],
+      });
+      if (!active || !open) return;
+      popupCoords = {
+        top: res.y,
+        left: res.x,
+        width: anchor.getBoundingClientRect().width,
+      };
+    };
+    const stop = autoUpdate(anchor, floating, () => { void update(); });
+    return () => { active = false; stop(); };
+  });
 
   function resetSearch(): void {
     appliedSearch = '';
@@ -401,6 +476,32 @@
         observedValue = nextVal;
         value = nextVal;
         emitChange(nextVal);
+      }
+      if (onSearch) {
+        clearTimeout(timer);
+        const runLocalSearch = async () => {
+          const seq = ++localSearchSeq;
+          try {
+            const res = onSearch(next);
+            if (res && typeof (res as PromiseLike<unknown>).then === 'function') {
+              localAsyncLoading = true;
+              const awaited = await res;
+              if (
+                seq === localSearchSeq &&
+                Array.isArray(awaited) &&
+                awaited.every((it) => typeof it === 'string' || (it && typeof it === 'object' && 'value' in it))
+              ) {
+                localAsyncOptions = normalizeLocalList(awaited as readonly (string | AutoCompleteOption)[]);
+              }
+            } else if (Array.isArray(res) && res.every((it) => typeof it === 'string' || (it && typeof it === 'object' && 'value' in it))) {
+              localAsyncOptions = normalizeLocalList(res as readonly (string | AutoCompleteOption)[]);
+            }
+          } finally {
+            if (seq === localSearchSeq) localAsyncLoading = false;
+          }
+        };
+        if (!next || normalizedDebounce === 0) void runLocalSearch();
+        else timer = setTimeout(() => { void runLocalSearch(); }, normalizedDebounce);
       }
       return;
     }
@@ -488,7 +589,41 @@
   }
 </script>
 
-<div class="autocomplete {className ?? ''}" bind:this={rootElement} use:outsideInteractions onfocusout={handleFocusOut}>
+{#snippet optionBtn(option: Option, index: number, rowStyle?: string)}
+  <button
+    type="button"
+    tabindex={-1}
+    id={optionId(index)}
+    role="option"
+    disabled={option.disabled}
+    aria-selected={option.value === value}
+    aria-posinset={index + 1}
+    aria-setsize={availableOptions.length}
+    class="autocomplete-option"
+    class:active={index === activeIndex}
+    style={rowStyle}
+    onmousedown={(event: MouseEvent) => event.preventDefault()}
+    onclick={() => pick(option)}
+  >
+    {#if renderOption}
+      {@render renderOption(option, option.value === value)}
+    {:else}
+      <span>{option.label}</span>
+      {#if option.description}<span class="autocomplete-desc">{option.description}</span>{/if}
+    {/if}
+  </button>
+{/snippet}
+
+<div
+  class="autocomplete {className ?? ''}"
+  data-svadmin-component="AutoComplete"
+  data-size={resolvedSize}
+  data-variant={resolvedVariant}
+  data-status={status}
+  bind:this={rootElement}
+  use:outsideInteractions
+  onfocusout={handleFocusOut}
+>
   <input
     bind:this={inputElement}
     id={inputId}
@@ -502,8 +637,8 @@
     aria-activedescendant={activeOptionId}
     aria-label={ariaLabel}
     aria-describedby={ariaDescribedby}
-    aria-invalid={invalidOptions || ariaInvalid || undefined}
-    aria-busy={select?.isFetching ?? false}
+    aria-invalid={invalidOptions || status === 'error' || ariaInvalid || undefined}
+    aria-busy={isFetchingState}
     placeholder={placeholder ?? i18n.t('field.selectPlaceholder')}
     value={inputValue}
     {disabled}
@@ -530,216 +665,95 @@
     </button>
   {/if}
   {#if open && !disabled}
-    <div class="autocomplete-popup">
+    <PopupPortal kind="popover" anchor={rootElement}>
       <div
-        bind:this={listElement}
-        id={listboxId}
-        role="listbox"
-        tabindex={-1}
-        style={shouldVirtualize
-          ? `height:${normalizedViewportHeight}px;max-height:${normalizedViewportHeight}px;overflow-y:auto;` : undefined}
-        onscroll={(event: Event) => {
-          if (event.currentTarget instanceof HTMLElement) listScrollTop = event.currentTarget.scrollTop;
-        }}
+        bind:this={popupElement}
+        class="autocomplete-popup"
+        style:position="fixed"
+        style:top={`${popupCoords.top}px`}
+        style:left={`${popupCoords.left}px`}
+        style:width={popupCoords.width > 0 ? `${popupCoords.width}px` : undefined}
+        style:z-index={effectiveZIndex}
       >
-        {#if select?.isLoading}
-          <div role="status" class="autocomplete-state">{i18n.t('common.loading')}</div>
-        {:else if invalidOptions}
-          <div role="alert" class="autocomplete-error">
-            <span>{i18n.t('select.loadFailed')}</span>
-            <button type="button" disabled={select?.isFetching ?? false}
-              title={i18n.t('common.retry')} aria-label={i18n.t('common.retry')} onclick={() => void select?.refetch()}>
-              <RotateCw aria-hidden="true" />
-            </button>
-          </div>
-        {:else if !availableOptions.length}
-          <div class="autocomplete-state">{i18n.t('select.noResults')}</div>
-        {:else if shouldVirtualize}
-          <div style={`height:${virtualTotalHeight}px;position:relative;`}>
-            <div style={`position:absolute;top:${virtualStart * normalizedItemHeight}px;left:0;right:0;`}>
-              {#each renderedVirtualRows as row, offset (row.kind === 'group' ? `grp:${virtualStart + offset}:${row.label}` : `${typeof row.opt.value}:${row.opt.value}`)}
-                {#if row.kind === 'group'}
-                  <div class="autocomplete-group" role="presentation" style={`height:${normalizedItemHeight}px;`}>{row.label}</div>
-                {:else}
-                  {@const option = row.opt}
-                  {@const index = row.optionIndex}
-                  <button
-                    type="button"
-                    tabindex={-1}
-                    id={optionId(index)}
-                    role="option"
-                    disabled={option.disabled}
-                    aria-selected={option.value === value}
-                    aria-posinset={index + 1}
-                    aria-setsize={availableOptions.length}
-                    class="autocomplete-option"
-                    class:active={index === activeIndex}
-                    style={`height:${normalizedItemHeight}px;`}
-                    onmousedown={(event: MouseEvent) => event.preventDefault()}
-                    onclick={() => pick(option)}
-                  >{option.label}</button>
-                {/if}
-              {/each}
+        <div
+          bind:this={listElement}
+          id={listboxId}
+          role="listbox"
+          tabindex={-1}
+          style={shouldVirtualize
+            ? `height:${normalizedViewportHeight}px;max-height:${normalizedViewportHeight}px;overflow-y:auto;` : undefined}
+          onscroll={(event: Event) => {
+            if (event.currentTarget instanceof HTMLElement) listScrollTop = event.currentTarget.scrollTop;
+          }}
+        >
+          {#if isLoadingState}
+            <div role="status" class="autocomplete-state">{i18n.t('common.loading')}</div>
+          {:else if invalidOptions}
+            <div role="alert" class="autocomplete-error">
+              <span>{i18n.t('select.loadFailed')}</span>
+              <button type="button" disabled={select?.isFetching ?? false}
+                title={i18n.t('common.retry')} aria-label={i18n.t('common.retry')} onclick={() => void select?.refetch()}>
+                <RotateCw aria-hidden="true" />
+              </button>
             </div>
-          </div>
-        {:else}
-          {#each availableOptions as option, index (`${typeof option.value}:${option.value}`)}
-            {#if option.group && (index === 0 || availableOptions[index - 1]?.group !== option.group)}
-              <div class="autocomplete-group" role="presentation">{option.group}</div>
-            {/if}
-            <button
-              type="button"
-              tabindex={-1}
-              id={optionId(index)}
-              role="option"
-              disabled={option.disabled}
-              aria-selected={option.value === value}
-              aria-posinset={index + 1}
-              aria-setsize={availableOptions.length}
-              class="autocomplete-option"
-              class:active={index === activeIndex}
-              onmousedown={(event: MouseEvent) => event.preventDefault()}
-              onclick={() => pick(option)}
-            >
-              <span>{option.label}</span>
-              {#if option.description}
-                <span class="autocomplete-desc">{option.description}</span>
+          {:else if !availableOptions.length}
+            <div class="autocomplete-state">{i18n.t('select.noResults')}</div>
+          {:else if shouldVirtualize}
+            <div style={`height:${virtualTotalHeight}px;position:relative;`}>
+              <div style={`position:absolute;top:${virtualStart * normalizedItemHeight}px;left:0;right:0;`}>
+                {#each renderedVirtualRows as row, offset (row.kind === 'group' ? `grp:${virtualStart + offset}:${row.label}` : `${typeof row.opt.value}:${row.opt.value}`)}
+                  {#if row.kind === 'group'}
+                    <div class="autocomplete-group" role="presentation" style={`height:${normalizedItemHeight}px;`}>{row.label}</div>
+                  {:else}
+                    {@render optionBtn(row.opt, row.optionIndex, `height:${normalizedItemHeight}px;`)}
+                  {/if}
+                {/each}
+              </div>
+            </div>
+          {:else}
+            {#each availableOptions as option, index (`${typeof option.value}:${option.value}`)}
+              {#if option.group && (index === 0 || availableOptions[index - 1]?.group !== option.group)}
+                <div class="autocomplete-group" role="presentation">{option.group}</div>
               {/if}
-            </button>
-          {/each}
+              {@render optionBtn(option, index)}
+            {/each}
+          {/if}
+        </div>
+        {#if hasMore}
+          <button type="button" class="autocomplete-more" aria-disabled={select?.isFetching ?? false}
+            aria-busy={select?.isFetching ?? false} onclick={loadMore}>
+            {i18n.t('select.loadMore')}
+          </button>
         {/if}
       </div>
-      {#if hasMore}
-        <button type="button" class="autocomplete-more" aria-disabled={select?.isFetching ?? false}
-          aria-busy={select?.isFetching ?? false} onclick={loadMore}>
-          {i18n.t('select.loadMore')}
-        </button>
-      {/if}
-    </div>
+    </PopupPortal>
   {/if}
 </div>
 
 <style>
-  .autocomplete {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    min-inline-size: 0;
-  }
-  .autocomplete > input {
-    width: 100%;
-    box-sizing: border-box;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md, 0.375rem);
-    background: var(--background);
-    color: var(--foreground);
-    padding: 0.5rem 2rem 0.5rem 0.75rem;
-    font-size: 0.875rem;
-    outline: none;
-  }
-  .autocomplete-clear {
-    position: absolute;
-    inset-block-start: 50%;
-    inset-inline-end: 0.5rem;
-    display: inline-flex;
-    transform: translateY(-50%);
-    border: 0;
-    background: transparent;
-    color: var(--muted-foreground);
-    cursor: pointer;
-  }
-  .autocomplete-clear :global(svg) {
-    width: 1rem;
-    height: 1rem;
-  }
-  .autocomplete > input:focus-visible {
-    border-color: var(--ring);
-    box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 35%, transparent);
-  }
-  .autocomplete > input:disabled {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
-  .autocomplete-popup {
-    position: absolute;
-    inset-inline: 0;
-    top: calc(100% + 4px);
-    z-index: 50;
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md, 0.375rem);
-    background: var(--popover);
-    color: var(--popover-foreground);
-    box-shadow: 0 8px 24px color-mix(in oklab, var(--foreground) 12%, transparent);
-  }
-  .autocomplete [role='listbox'] {
-    max-height: 18rem;
-    overflow-y: auto;
-    padding: 4px;
-  }
-  .autocomplete-option {
-    display: flex;
-    width: 100%;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    text-align: start;
-    align-items: center;
-    border-radius: 0.125rem;
-    padding: 0.375rem 0.5rem;
-    font-size: 0.875rem;
-    cursor: default;
-    user-select: none;
-  }
-  .autocomplete-option.active,
-  .autocomplete-option[aria-selected='true'] {
-    background: var(--accent);
-    color: var(--accent-foreground);
-  }
-  .autocomplete-state {
-    padding: 0.75rem;
-    color: var(--muted-foreground);
-    font-size: 0.875rem;
-  }
-  .autocomplete-error {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 0.75rem;
-    color: var(--destructive);
-    font-size: 0.875rem;
-  }
-  .autocomplete-error button,
-  .autocomplete-more {
-    border: 0;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-  }
-  .autocomplete-error :global(svg) {
-    width: 1rem;
-    height: 1rem;
-  }
-  .autocomplete-more {
-    display: block;
-    width: 100%;
-    border-top: 1px solid var(--border);
-    padding: 0.5rem;
-    font-size: 0.875rem;
-  }
-  .autocomplete-group {
-    padding: 0.35rem 0.75rem 0.2rem;
-    font-size: 0.7rem;
-    font-weight: 600;
-    color: var(--muted-foreground);
-  }
-  .autocomplete-desc {
-    margin-inline-start: auto;
-    font-size: 0.75rem;
-    color: var(--muted-foreground);
-  }
-  .autocomplete-option[disabled] {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
+  .autocomplete { position: relative; display: flex; flex-direction: column; min-inline-size: 0; }
+  .autocomplete > input { width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: var(--radius-md, 0.375rem); background: var(--background); color: var(--foreground); padding: 0.5rem 2rem 0.5rem 0.75rem; font-size: 0.875rem; outline: none; }
+  .autocomplete-clear { position: absolute; inset-block-start: 50%; inset-inline-end: 0.5rem; display: inline-flex; transform: translateY(-50%); border: 0; background: transparent; color: var(--muted-foreground); cursor: pointer; }
+  .autocomplete-clear :global(svg), .autocomplete-error :global(svg) { width: 1rem; height: 1rem; }
+  .autocomplete > input:focus-visible { border-color: var(--ring); box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 35%, transparent); }
+  .autocomplete > input:disabled { cursor: not-allowed; opacity: 0.5; }
+  .autocomplete[data-size='mini'] > input { padding: 0.2rem 1.75rem 0.2rem 0.5rem; font-size: 0.75rem; }
+  .autocomplete:is([data-size='small'], [data-size='compact']) > input { padding: 0.3rem 1.85rem 0.3rem 0.625rem; font-size: 0.8125rem; }
+  .autocomplete[data-size='large'] > input { padding: 0.625rem 2.25rem 0.625rem 0.875rem; font-size: 0.9375rem; }
+  .autocomplete[data-variant='filled'] > input { background: var(--muted); border-color: transparent; }
+  .autocomplete[data-variant='borderless'] > input { background: transparent; border-color: transparent; }
+  .autocomplete[data-status='error'] > input { border-color: var(--destructive); }
+  .autocomplete[data-status='warning'] > input { border-color: var(--warning); }
+  .autocomplete[data-status='success'] > input { border-color: var(--success); }
+  .autocomplete-popup { overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-md, 0.375rem); background: var(--popover); color: var(--popover-foreground); box-shadow: 0 8px 24px color-mix(in oklab, var(--foreground) 12%, transparent); }
+  .autocomplete-popup [role='listbox'] { max-height: 18rem; overflow-y: auto; padding: 4px; }
+  .autocomplete-option { display: flex; width: 100%; border: 0; background: transparent; color: inherit; text-align: start; align-items: center; border-radius: 0.125rem; padding: 0.375rem 0.5rem; font-size: 0.875rem; cursor: default; user-select: none; }
+  .autocomplete-option.active, .autocomplete-option[aria-selected='true'] { background: var(--accent); color: var(--accent-foreground); }
+  .autocomplete-state { padding: 0.75rem; color: var(--muted-foreground); font-size: 0.875rem; }
+  .autocomplete-error { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; color: var(--destructive); font-size: 0.875rem; }
+  .autocomplete-error button, .autocomplete-more { border: 0; background: transparent; color: inherit; cursor: pointer; }
+  .autocomplete-more { display: block; width: 100%; border-top: 1px solid var(--border); padding: 0.5rem; font-size: 0.875rem; }
+  .autocomplete-group { padding: 0.35rem 0.75rem 0.2rem; font-size: 0.7rem; font-weight: 600; color: var(--muted-foreground); }
+  .autocomplete-desc { margin-inline-start: auto; font-size: 0.75rem; color: var(--muted-foreground); }
+  .autocomplete-option[disabled] { opacity: 0.5; cursor: not-allowed; }
 </style>

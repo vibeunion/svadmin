@@ -3,9 +3,11 @@
   import { column_getCanPin, column_getIsPinned, column_pin } from '@tanstack/table-core/static-functions';
   import type { FieldDefinition } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
-  import { SlidersHorizontal, ArrowUp, ArrowDown, ArrowLeftToLine, ArrowRightToLine, PinOff } from '@lucide/svelte';
+  import { SlidersHorizontal, ArrowUp, ArrowDown, ArrowLeftToLine, ArrowRightToLine, PinOff, GripVertical } from '@lucide/svelte';
   import * as DropdownMenu from './ui/dropdown-menu/index.js';
   import TooltipButton from './TooltipButton.svelte';
+  import { Checkbox } from './ui/checkbox/index.js';
+  import { Input } from './ui/input/index.js';
   import { componentText } from './component-messages.js';
   import type { TableRecord } from './table-contract';
 
@@ -15,7 +17,10 @@
     columnVisibility,
     onSetVisibility,
     onMoveOrder,
+    onReorderColumns,
+    onResetColumns,
     onTogglePin,
+    onUnpin,
     resizableColumns,
     hasColumnSizing,
     onResetSizing,
@@ -25,13 +30,35 @@
     columnVisibility: Record<string, boolean>;
     onSetVisibility: (columnId: string, visible: boolean) => void;
     onMoveOrder: (columnId: string, delta: -1 | 1) => void;
+    onReorderColumns?: ((fromId: string, toId: string) => void) | undefined;
+    onResetColumns?: (() => void) | undefined;
     onTogglePin: (column: Column<TableFeatures, TableRecord, unknown>, targetSide: 'start' | 'end') => void;
+    onUnpin?: ((column: Column<TableFeatures, TableRecord, unknown>) => void) | undefined;
     resizableColumns: boolean;
     hasColumnSizing: boolean;
     onResetSizing: () => void;
   } = $props();
 
   const i18n = useTranslation();
+  let filterText = $state('');
+  let draggedId = $state<string | null>(null);
+
+  const filteredColumns = $derived(
+    filterText.trim()
+      ? dataLeafColumns.filter((col) => {
+          const q = filterText.trim().toLowerCase();
+          const label = visibleFields.find((f) => f.key === col.id)?.label ?? col.id;
+          return label.toLowerCase().includes(q) || col.id.toLowerCase().includes(q);
+        })
+      : dataLeafColumns,
+  );
+  const allVisible = $derived(dataLeafColumns.every((col) => columnVisibility[col.id] ?? true));
+
+  function toggleAllVisibility(next: boolean): void {
+    dataLeafColumns.forEach((col, idx) => {
+      onSetVisibility(col.id, next ? true : idx === 0);
+    });
+  }
 </script>
 
 <DropdownMenu.Root>
@@ -42,10 +69,57 @@
       </TooltipButton>
     {/snippet}
   </DropdownMenu.Trigger>
-  <DropdownMenu.Content align="end" class="w-72">
-    {#each dataLeafColumns as column, colIdx (column.id)}
+  <DropdownMenu.Content align="end" class="w-76 p-2">
+    <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-border/60">
+      <label class="flex items-center gap-1.5 text-xs font-medium cursor-pointer">
+        <Checkbox checked={allVisible} onCheckedChange={(v) => toggleAllVisibility(Boolean(v))} />
+        <span>{i18n.t('common.columns')}</span>
+      </label>
+      <button
+        type="button"
+        class="text-xs text-primary hover:underline"
+        data-column-menu-reset
+        onclick={() => {
+          if (onResetColumns) onResetColumns();
+          else toggleAllVisibility(true);
+        }}
+      >
+        {i18n.t('common.reset')}
+      </button>
+    </div>
+    <div class="py-1.5">
+      <Input
+        type="search"
+        value={filterText}
+        placeholder={i18n.t('common.search')}
+        class="h-7 text-xs"
+        data-column-menu-search
+        oninput={(e) => { filterText = (e.currentTarget as HTMLInputElement).value; }}
+      />
+    </div>
+    {#each filteredColumns as column, colIdx (column.id)}
       {@const pinnedSide = column_getIsPinned(column)}
-      <div class="flex items-center gap-0.5 pr-1">
+      <div
+        role="listitem"
+        class="flex items-center gap-0.5 pe-1 rounded hover:bg-muted/40"
+        draggable="true"
+        ondragstart={(e) => {
+          draggedId = column.id;
+          e.dataTransfer?.setData('text/plain', column.id);
+        }}
+        ondragover={(e) => {
+          if (draggedId && draggedId !== column.id) e.preventDefault();
+        }}
+        ondrop={(e) => {
+          e.preventDefault();
+          if (draggedId && draggedId !== column.id) {
+            onReorderColumns?.(draggedId, column.id);
+          }
+          draggedId = null;
+        }}
+        ondragend={() => { draggedId = null; }}
+      >
+        <GripVertical class="h-3.5 w-3.5 shrink-0 text-muted-foreground/60 cursor-grab ms-1" aria-hidden="true" />
         <DropdownMenu.CheckboxItem
           class="flex-1"
           checked={columnVisibility[column.id] ?? true}
@@ -68,7 +142,7 @@
         <button
           type="button"
           class="inline-flex h-6 w-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
-          disabled={colIdx >= dataLeafColumns.length - 1}
+          disabled={colIdx >= filteredColumns.length - 1}
           data-column-move="down"
           data-column-id={column.id}
           title={componentText(i18n, i18n.locale, 'table.moveColumnDown')}
@@ -102,7 +176,10 @@
               class="inline-flex h-6 w-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground"
               title={componentText(i18n, i18n.locale, 'table.unpin')}
               aria-label={componentText(i18n, i18n.locale, 'table.unpin')}
-              onclick={() => column_pin(column, false)}
+              onclick={() => {
+                if (onUnpin) onUnpin(column);
+                else column_pin(column, false);
+              }}
             >
               <PinOff class="h-3.5 w-3.5" />
             </button>

@@ -1,21 +1,37 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { definedOptions } from '@svadmin/core/options';
   import * as Dialog from './ui/dialog/index.js';
   import * as Sheet from './ui/sheet/index.js';
   import * as Popover from './ui/popover/index.js';
   import { Button } from './ui/button/index.js';
   import { SlidersHorizontal } from '@lucide/svelte';
-  import { useTranslation } from '@svadmin/core/i18n';
-  import { componentText } from './component-messages.js';
+  import QueryFilter from './QueryFilter.svelte';
+  import LightFilter from './LightFilter.svelte';
+  import type { LightFilterItem } from './light-filter-types.js';
   import type { SchemaFormLayoutType } from './auto-form-values.js';
 
   interface Props {
-    layoutType?: SchemaFormLayoutType;
-    open?: boolean;
-    title?: string;
-    triggerText?: string;
-    trigger?: Snippet<[{ open: () => void }]>;
-    onopenchange?: (open: boolean) => void;
+    layoutType?: SchemaFormLayoutType | undefined;
+    open?: boolean | undefined;
+    title?: string | undefined;
+    triggerText?: string | undefined;
+    trigger?: Snippet<[{ open: () => void }]> | undefined;
+    onopenchange?: ((open: boolean) => void) | undefined;
+    cols?: 1 | 2 | 3 | 4 | undefined;
+    defaultCollapsed?: boolean | undefined;
+    collapsed?: boolean | undefined;
+    defaultColsNumber?: number | undefined;
+    labelWidth?: number | string | undefined;
+    loading?: boolean | undefined;
+    optionRender?: false | Snippet | undefined;
+    onQuerySubmit?: (() => void) | undefined;
+    onQueryReset?: (() => void) | undefined;
+    lightFilterItems?: LightFilterItem[] | undefined;
+    lightFilterValues?: Record<string, unknown> | undefined;
+    onLightFilterChange?: ((next: Record<string, unknown>) => void) | undefined;
+    onLightFilterReset?: (() => void) | undefined;
+    extra?: Snippet | undefined;
     children: Snippet;
   }
 
@@ -26,11 +42,22 @@
     triggerText = 'Open Form',
     trigger,
     onopenchange,
+    cols = 3,
+    defaultCollapsed = true,
+    collapsed = $bindable(),
+    defaultColsNumber,
+    labelWidth,
+    loading = false,
+    optionRender,
+    onQuerySubmit,
+    onQueryReset,
+    lightFilterItems,
+    lightFilterValues,
+    onLightFilterChange,
+    onLightFilterReset,
+    extra,
     children,
   }: Props = $props();
-
-  const i18n = useTranslation();
-  let filterExpanded = $state(false);
 
   function setOpen(next: boolean): void {
     open = next;
@@ -69,46 +96,48 @@
     </div>
   </Sheet.Root>
 {:else if layoutType === 'QueryFilter'}
-  <div
-    data-svadmin-schema-layout="QueryFilter"
-    data-expanded={filterExpanded ? 'true' : 'false'}
-    class="svadmin-query-filter rounded-md border border-border bg-card p-3 space-y-3"
-  >
-    <div class="flex items-center justify-between gap-2">
-      {#if title}
-        <span class="text-xs font-medium text-muted-foreground">{title}</span>
-      {/if}
-      <button
-        type="button"
-        class="ml-auto inline-flex items-center gap-1 text-xs text-primary hover:underline cursor-pointer"
-        onclick={() => { filterExpanded = !filterExpanded; }}
-      >
-        {filterExpanded ? componentText(i18n, i18n.locale, 'queryFilter.collapse') : componentText(i18n, i18n.locale, 'queryFilter.expand')}
-      </button>
-    </div>
-    <div class="svadmin-schema-query-filter-body">
+  <div data-svadmin-schema-layout="QueryFilter">
+    <QueryFilter
+      {cols}
+      {defaultCollapsed}
+      bind:collapsed
+      {...definedOptions({ defaultColsNumber, labelWidth, optionRender, extra })}
+      {loading}
+      onsubmit={() => onQuerySubmit?.()}
+      onreset={() => onQueryReset?.()}
+    >
       {@render children()}
-    </div>
+    </QueryFilter>
   </div>
 {:else if layoutType === 'LightFilter'}
-  <div data-svadmin-schema-layout="LightFilter" class="inline-flex items-center gap-2">
-    <Popover.Root bind:open onOpenChange={setOpen}>
-      <Popover.Trigger>
-        {#snippet child({ props })}
-          {#if trigger}
-            {@render trigger({ open: () => setOpen(true) })}
-          {:else}
-            <Button {...props} type="button" variant="outline" size="sm" class="rounded-full gap-1.5" data-svadmin-schema-form-trigger>
-              <SlidersHorizontal class="size-3.5" />
-              <span>{triggerText === 'Open Form' ? title : triggerText}</span>
-            </Button>
-          {/if}
-        {/snippet}
-      </Popover.Trigger>
-      <Popover.Content align="start" class="w-80 p-3">
-        {@render children()}
-      </Popover.Content>
-    </Popover.Root>
+  <div data-svadmin-schema-layout="LightFilter" class="flex flex-wrap items-center gap-2">
+    {#if lightFilterItems && lightFilterItems.length > 0}
+      <LightFilter
+        items={lightFilterItems}
+        values={lightFilterValues ?? {}}
+        onchange={(next) => onLightFilterChange?.(next)}
+        onreset={() => onLightFilterReset?.()}
+        {...definedOptions({ extra })}
+      />
+    {:else}
+      <Popover.Root bind:open onOpenChange={setOpen}>
+        <Popover.Trigger>
+          {#snippet child({ props })}
+            {#if trigger}
+              {@render trigger({ open: () => setOpen(true) })}
+            {:else}
+              <Button {...props} type="button" variant="outline" size="sm" class="rounded-full gap-1.5" data-svadmin-schema-form-trigger>
+                <SlidersHorizontal class="size-3.5" />
+                <span>{triggerText === 'Open Form' ? title : triggerText}</span>
+              </Button>
+            {/if}
+          {/snippet}
+        </Popover.Trigger>
+        <Popover.Content align="start" class="w-80 p-3">
+          {@render children()}
+        </Popover.Content>
+      </Popover.Root>
+    {/if}
   </div>
 {:else}
   <div data-svadmin-schema-layout={layoutType} class="contents">

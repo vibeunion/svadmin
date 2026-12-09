@@ -1,6 +1,10 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { onDestroy, type Snippet } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
+  import { componentText } from './component-messages.js';
   import { cn } from '../utils.js';
+
+  const i18n = useTranslation();
 
   type SiderBreakpoint = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl';
   const BREAKPOINT_MAX_WIDTH: Record<SiderBreakpoint, number> = {
@@ -14,32 +18,44 @@
 
   let {
     collapsed = $bindable(false),
-    width = 220,
+    width = $bindable(220),
     collapsedWidth = 64,
+    minWidth = 140,
+    maxWidth = 480,
     collapsible = false,
     breakpoint,
     theme = 'light',
+    resizeDirections,
+    reverseArrow = false,
+    trigger,
     class: className = '',
     children,
     onCollapse,
     onBreakpoint,
+    onWidthChange,
   }: {
     collapsed?: boolean;
     width?: number | string;
     collapsedWidth?: number | string;
+    minWidth?: number;
+    maxWidth?: number;
     collapsible?: boolean;
     breakpoint?: SiderBreakpoint;
     theme?: 'light' | 'dark';
+    resizeDirections?: ('left' | 'right')[];
+    reverseArrow?: boolean;
+    trigger?: Snippet<[{ collapsed: boolean }]>;
     class?: string;
     children?: Snippet;
     onCollapse?: (collapsed: boolean) => void;
     onBreakpoint?: (broken: boolean) => void;
+    onWidthChange?: (nextWidth: number) => void;
   } = $props();
 
   $effect(() => {
     if (!breakpoint || typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const maxWidth = BREAKPOINT_MAX_WIDTH[breakpoint];
-    const mq = window.matchMedia(`(max-width: ${maxWidth}px)`);
+    const maxW = BREAKPOINT_MAX_WIDTH[breakpoint];
+    const mq = window.matchMedia(`(max-width: ${maxW}px)`);
     const sync = (matches: boolean) => {
       collapsed = matches;
       onBreakpoint?.(matches);
@@ -55,11 +71,40 @@
     return () => mq.removeListener?.(handler);
   });
 
+  let dragStart: { x: number; width: number; dir: 'left' | 'right' } | null = null;
+
+  function onDragMove(event: PointerEvent): void {
+    if (!dragStart) return;
+    const delta = dragStart.dir === 'right' ? (event.clientX - dragStart.x) : (dragStart.x - event.clientX);
+    const next = Math.min(maxWidth, Math.max(minWidth, dragStart.width + delta));
+    width = next;
+    onWidthChange?.(next);
+  }
+
+  function stopDrag(): void {
+    dragStart = null;
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('pointermove', onDragMove);
+      window.removeEventListener('pointerup', stopDrag);
+    }
+  }
+
+  function startDrag(event: PointerEvent, dir: 'left' | 'right'): void {
+    if (collapsed) return;
+    const numericWidth = typeof width === 'number' ? width : parseInt(String(width), 10) || 220;
+    dragStart = { x: event.clientX, width: numericWidth, dir };
+    window.addEventListener('pointermove', onDragMove);
+    window.addEventListener('pointerup', stopDrag);
+  }
+
+  onDestroy(() => stopDrag());
+
   const resolvedWidth = $derived(
     collapsed
       ? typeof collapsedWidth === 'number' ? `${collapsedWidth}px` : collapsedWidth
       : typeof width === 'number' ? `${width}px` : width,
   );
+  const collapseSymbol = $derived(reverseArrow ? (collapsed ? '«' : '»') : (collapsed ? '»' : '«'));
 </script>
 
 <aside
@@ -69,7 +114,7 @@
   data-breakpoint={breakpoint}
   style={`width:${resolvedWidth};min-width:${resolvedWidth};`}
   class={cn(
-    'flex shrink-0 flex-col border-e border-border transition-all',
+    'relative flex shrink-0 flex-col border-e border-border transition-all',
     theme === 'dark' ? 'bg-foreground text-background' : 'bg-sidebar text-sidebar-foreground',
     className
   )}
@@ -78,13 +123,39 @@
   {#if collapsible}
     <button
       type="button"
+      aria-label={i18n.t('common.toggleSidebar')}
+      aria-expanded={!collapsed}
       class="flex h-9 w-full items-center justify-center border-t border-border text-xs text-muted-foreground hover:bg-accent"
       onclick={() => {
         collapsed = !collapsed;
         onCollapse?.(collapsed);
       }}
     >
-      {collapsed ? '»' : '«'}
+      {#if trigger}
+        {@render trigger({ collapsed })}
+      {:else}
+        {collapseSymbol}
+      {/if}
     </button>
+  {/if}
+  {#if resizeDirections?.includes('left') && !collapsed}
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={componentText(i18n, i18n.locale, 'sider.resizeLeft')}
+      data-resize-direction="left"
+      class="absolute inset-y-0 start-0 w-1 cursor-ew-resize hover:bg-primary/40"
+      onpointerdown={(event) => startDrag(event, 'left')}
+    ></div>
+  {/if}
+  {#if resizeDirections?.includes('right') && !collapsed}
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={componentText(i18n, i18n.locale, 'sider.resizeRight')}
+      data-resize-direction="right"
+      class="absolute inset-y-0 end-0 w-1 cursor-ew-resize hover:bg-primary/40"
+      onpointerdown={(event) => startDrag(event, 'right')}
+    ></div>
   {/if}
 </aside>

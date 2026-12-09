@@ -22,7 +22,7 @@
   <div class="grid gap-6 lg:grid-cols-[12rem_minmax(0,1fr)]">
     <nav class="flex gap-1 overflow-x-auto lg:flex-col" aria-label={i18n.t('account.settingsSidebar')}>
       {#each sections as section (section.id)}
-        <button type="button" class={'whitespace-nowrap rounded-md px-3 py-2 text-left text-sm ' + (active === section.id ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground')} aria-current={active === section.id ? 'page' : undefined} onclick={() => active = section.id}>{section.title}</button>
+        <button type="button" class={'whitespace-nowrap rounded-md px-3 py-2 text-start text-sm ' + (active === section.id ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground')} aria-current={active === section.id ? 'page' : undefined} onclick={() => active = section.id}>{section.title}</button>
       {/each}
     </nav>
     <div class="min-w-0">

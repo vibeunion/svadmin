@@ -140,7 +140,7 @@
   }
 </script>
 
-<div class={cn('relative inline-block text-left', className)} use:clickOutside={handleClickOutside}>
+<div class={cn('relative inline-block text-start', className)} use:clickOutside={handleClickOutside}>
   {#if trigger}
     {@render trigger()}
   {:else}
@@ -159,7 +159,7 @@
     >
       <Filter class="h-3.5 w-3.5" />
       {#if isFilterActive}
-        <span class="absolute -top-0.5 -right-0.5 flex h-2 w-2">
+        <span class="absolute -top-0.5 -end-0.5 flex h-2 w-2">
           <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
           <span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
         </span>
@@ -194,15 +194,15 @@
         {:else if options && options.length > 0}
           {#if options.length > 5}
             <div class="relative mb-2">
-              <Search class="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+              <Search class="absolute start-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
                 bind:value={optionSearch}
                 placeholder="Search options…"
-                class="h-7 pl-7 text-xs"
+                class="h-7 ps-7 text-xs"
               />
             </div>
           {/if}
-          <div class="max-h-44 overflow-y-auto space-y-1.5 pr-1">
+          <div class="max-h-44 overflow-y-auto space-y-1.5 pe-1">
             {#each filteredOptions as opt (opt.value)}
               <label class="flex items-center gap-2 rounded px-1.5 py-1 text-xs hover:bg-accent cursor-pointer">
                 <input

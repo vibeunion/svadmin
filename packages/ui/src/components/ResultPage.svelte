@@ -159,7 +159,7 @@
 
   <!-- Related Business Information Slot -->
   {#if children}
-    <div class="mt-8 w-full max-w-xl text-left rounded-md border border-border/80 bg-muted/20 p-5 text-sm">
+    <div class="mt-8 w-full max-w-xl text-start rounded-md border border-border/80 bg-muted/20 p-5 text-sm">
       {@render children()}
     </div>
   {/if}

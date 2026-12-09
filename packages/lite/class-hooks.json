@@ -1,9 +1,15 @@
 {
-  "reviewedCount": 246,
-  "unresolved": [],
-  "referenceHookCount": 204,
-  "preservedCount": 204,
+  "reviewedCount": 263,
+  "unresolved": [
+    {
+      "name": "ChartContainer",
+      "liteComponent": "LiteWidgetContainer.svelte",
+      "reason": "ambiguous (2 files share the basename)"
+    }
+  ],
+  "referenceHookCount": 207,
+  "preservedCount": 207,
   "coveragePercentage": 100,
   "missing": [],
-  "timestamp": "2026-12-07T22:06:24.628Z"
+  "timestamp": "2026-12-08T23:32:40.016Z"
 }

@@ -55,7 +55,7 @@ describe('PageContainer', () => {
       onback,
     });
 
-    const backBtn = screen.getByRole('button', { name: '返回上一页' });
+    const backBtn = screen.getByRole('button', { name: /^(Back|返回上一页|返回)$/ });
     await fireEvent.click(backBtn);
 
     expect(onback).toHaveBeenCalledTimes(1);

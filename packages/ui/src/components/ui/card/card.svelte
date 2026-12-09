@@ -53,6 +53,7 @@
 	bind:this={ref}
 	data-slot="card"
 	data-size={normalizedSize}
+	data-bordered={bordered ? "true" : "false"}
 	data-hoverable={hoverable ? "true" : undefined}
 	class={cn(
 		"svadmin-card",

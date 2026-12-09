@@ -357,15 +357,13 @@ cards are not nested for visual effect.
 svadmin components ship one comfortable baseline rhythm so pages scan
 consistently and generated output matches hand-built pages:
 
-- **Components**: 4px/8px/16px rhythm with 40px–44px control heights and
-  40px–44px table row heights, used across `AutoTable`, `FilterToolbar`,
+- **Components**: 4px/8px/16px rhythm with 32px default control heights (mini 24px / small 28px / large 36px) and
+  40px table row heights, used across `AutoTable`, `FilterToolbar`,
   `RecordDetailDrawer`, forms, and operations work areas.
 - **Spacious onboarding or marketing surfaces** may widen vertical padding with
   page-local layout choices, but must not fork component recipes.
 
-Density is not a component or page-pattern option; there is no compact or
-comfortable modifier to coordinate across `AutoTable`, `ContentPageShell`, or
-Surface widgets.
+Density is a coordinated surface/shell option (`compact`, `default`, `comfortable`) applied via shared tokens and `[data-svadmin-density]` across `AutoTable`, controls, `ContentPageShell`, and Layout widgets without duplicating recipes.
 
 ## Elevation & Depth
 
@@ -381,7 +379,7 @@ layers. Dark mode keeps the same hierarchy with low-chroma surfaces.
 
 ## Shapes
 
-Controls use 8px radii and bounded surfaces use 8px radii. Pills are limited to
+Controls use 2px–4px radii (configurable 0px–8px via design tokens) and bounded surfaces use 4px radii. Pills are limited to
 status badges, avatar groups, and controls whose geometry carries meaning.
 
 ## Components

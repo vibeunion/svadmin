@@ -2,25 +2,44 @@
 <script lang="ts">
   import type { Component } from 'svelte';
   import { untrack } from 'svelte';
+  import { QueryClient, setQueryClientContext, useQueryClient } from '@tanstack/svelte-query';
+  import { getDataProvider, setDataProvider, setResources } from '@svadmin/core';
   import { Menu, Skeleton } from '@svadmin/ui';
   import { templateRoutes } from './template-routes';
   import { INITIAL_LEDGER_RECORDS, type TemplateLedgerRecord } from './demos/demo-data';
+  import { inMemoryDataProvider } from '../../providers/inMemoryDb';
+  import { createResources } from '../../resources';
+
+  try {
+    getDataProvider();
+  } catch {
+    setDataProvider(inMemoryDataProvider);
+    setResources(createResources('en'));
+  }
+  try {
+    useQueryClient();
+  } catch {
+    setQueryClientContext(new QueryClient());
+  }
 
   const navItems = templateRoutes.map(({ id, label }) => ({ id, label }));
   let { route = '/templates', standalone = false }: { route?: string; standalone?: boolean } = $props();
 
-  const routeTemplate = untrack(
-    () =>
-      route.split('/').filter(Boolean).pop() ??
-      (typeof window === 'undefined'
-        ? ''
-        : window.location.hash.split('?')[0]?.split('/').filter(Boolean).pop()) ??
-      '',
-  );
+  const routeTemplate = $derived.by(() => {
+    const fromRoute = route.split('/').filter(Boolean).pop() ?? '';
+    if (navItems.some((item) => item.id === fromRoute)) return fromRoute;
+    const fromHash = typeof window === 'undefined'
+      ? ''
+      : (window.location.hash.split('?')[0]?.split('/').filter(Boolean).pop() ?? '');
+    return navItems.some((item) => item.id === fromHash) ? fromHash : 'workplace';
+  });
 
-  let active = $state<string>(
-    untrack(() => (navItems.some((item) => item.id === routeTemplate) ? routeTemplate : 'workplace')),
-  );
+  let active = $state<string>(untrack(() => routeTemplate));
+  $effect(() => {
+    if (route && navItems.some((item) => item.id === route.split('/').filter(Boolean).pop())) {
+      active = routeTemplate;
+    }
+  });
   let publishedSubtitle = $state(
     'Workspace configuration has been published and distributed across edge regions.',
   );
@@ -42,20 +61,28 @@
     'analysis-multi': () => import('./demos/MultiDimensionAnalysisDemo.svelte'),
     'search-table': () => import('./demos/SearchTableDemo.svelte'),
     'card-list': () => import('./demos/CardListDemo.svelte'),
+    'basic-list': () => import('./demos/BasicListDemo.svelte'),
+    'search-list': () => import('./demos/SearchListDemo.svelte'),
+    'basic-form': () => import('./demos/BasicFormDemo.svelte'),
     'group-form': () => import('./demos/GroupFormDemo.svelte'),
     'step-form': () => import('./demos/StepFormDemo.svelte'),
     'advanced-form': () => import('./demos/AdvancedFormDemo.svelte'),
     'schema-form': () => import('./demos/SchemaFormDemo.svelte'),
     'basic-detail': () => import('./demos/DetailDemo.svelte'),
     'advanced-detail': () => import('./demos/DetailDemo.svelte'),
+    'basic-profile': () => import('./demos/BasicProfileDemo.svelte'),
+    'advanced-profile': () => import('./demos/AdvancedProfileDemo.svelte'),
     profile: () => import('./demos/UserWorkspaceDemo.svelte'),
+    'account-center': () => import('./demos/AccountCenterDemo.svelte'),
     'user-info': () => import('./demos/UserWorkspaceDemo.svelte'),
     'user-settings': () => import('./demos/UserWorkspaceDemo.svelte'),
     result: () => import('./demos/FeedbackDemo.svelte'),
     'result-error': () => import('./demos/FeedbackDemo.svelte'),
+    'register-result': () => import('./demos/RegisterResultDemo.svelte'),
     exception: () => import('./demos/FeedbackDemo.svelte'),
     'exception-404': () => import('./demos/FeedbackDemo.svelte'),
     'exception-500': () => import('./demos/FeedbackDemo.svelte'),
+    login: () => import('./demos/LoginDemo.svelte'),
   };
 
   const activeLoader = $derived(DEMO_LOADERS[active] ?? WORKPLACE_LOADER);
@@ -118,7 +145,7 @@
     </aside>
   {/if}
 
-  <main class="svadmin-template-gallery__main">
+  <div role="region" aria-label="Template preview" class="svadmin-template-gallery__main">
     {#if standalone}
       <div class="svadmin-template-gallery__standalone-nav" role="navigation" aria-label="Template switcher">
         <a class="svadmin-template-gallery__back" href="#/templates">← All page templates</a>
@@ -146,7 +173,7 @@
       {@const ActiveDemo = mod.default}
       <ActiveDemo {...demoProps} />
     {/await}
-  </main>
+  </div>
 </div>
 
 <style>

@@ -131,10 +131,11 @@
 		readButtonSize(sizeProp)
 		?? readButtonSize(groupContext?.size)
 		?? readButtonSize(buttonDefaults['size'])
-		?? (config.density === "compact" || config.componentSize === "sm" ? "sm" : config.componentSize === "lg" ? "lg" : "default")
+		?? (config.componentSize === "mini" ? "xs" : (config.density === "compact" || config.componentSize === "sm" ? "sm" : config.componentSize === "lg" ? "lg" : "default"))
 	);
 
 	let autoSpaceTwoCjk = $state(false);
+	let idleWidthPx = $state(0);
 	$effect(() => {
 		if (!config.autoInsertSpaceInButton || !ref) {
 			autoSpaceTwoCjk = false;
@@ -142,6 +143,11 @@
 		}
 		const text = (ref.textContent ?? "").trim();
 		autoSpaceTwoCjk = /^[\u4e00-\u9fa5]{2}$/.test(text);
+	});
+	$effect(() => {
+		if (!loadingFixedWidth || !ref || loading) return;
+		const measured = ref.getBoundingClientRect().width || ref.offsetWidth;
+		if (measured > 0) idleWidthPx = measured;
 	});
 
 	const restriction = $derived((disabledReason ?? "").trim());
@@ -180,7 +186,9 @@
 			data-shape={shape || undefined}
 			data-status={status !== "normal" ? status : undefined}
 			data-loading={loading ? "true" : undefined}
+			data-loading-fixed-width={loadingFixedWidth ? "true" : undefined}
 			data-auto-space={autoSpaceTwoCjk ? "true" : undefined}
+			style:width={loading && loadingFixedWidth && idleWidthPx > 0 ? `${idleWidthPx}px` : undefined}
 			class={cn(
 				resolveButtonVariants({ variant, size }),
 				isFullWidth && "w-full",
@@ -208,7 +216,7 @@
 			{:else if icon && iconPosition === "start"}
 				<span class="svadmin-button__icon inline-flex shrink-0 items-center" aria-hidden="true">{@render icon()}</span>
 			{/if}
-			{#if !(loading && loadingFixedWidth && !children)}
+			{#if !(loading && loadingFixedWidth && idleWidthPx === 0 && !children)}
 				{@render children?.()}
 			{/if}
 			{#if loading && iconPosition === "end"}
@@ -226,7 +234,9 @@
 			data-shape={shape || undefined}
 			data-status={status !== "normal" ? status : undefined}
 			data-loading={loading ? "true" : undefined}
+			data-loading-fixed-width={loadingFixedWidth ? "true" : undefined}
 			data-auto-space={autoSpaceTwoCjk ? "true" : undefined}
+			style:width={loading && loadingFixedWidth && idleWidthPx > 0 ? `${idleWidthPx}px` : undefined}
 			class={cn(
 				resolveButtonVariants({ variant, size }),
 				isFullWidth && "w-full",

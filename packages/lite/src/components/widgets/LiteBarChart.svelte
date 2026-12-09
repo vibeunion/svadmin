@@ -30,16 +30,16 @@
     {#each data as point, _i (_i)}
       <div>
         <div class="lite-kv-row" style="margin-bottom: 4px; padding: 0;">
-          <span style="color: #334155;">{point.label}</span>
-          <span style="color: #425466; font-weight: 500;">{point.value}</span>
+          <span class="lite-chart-label" style="color: #1D2129;">{point.label}</span>
+          <span class="lite-chart-value" style="color: #4E5969; font-weight: 500;">{point.value}</span>
         </div>
-        <div style="height: 20px; background: #f1f4f8; border-radius: 4px; overflow: hidden;">
-          <div style="height: 100%; width: {(point.value / maxValue) * 100}%; background: {point.color ?? '#635bff'}; border-radius: 4px; transition: width 0.3s;"></div>
+        <div class="lite-chart-track" style="height: 20px; background: #F2F3F5; border-radius: 4px; overflow: hidden;">
+          <div style="height: 100%; width: {(point.value / maxValue) * 100}%; background: {point.color ?? '#165DFF'}; border-radius: 4px; transition: width 0.3s;"></div>
         </div>
       </div>
     {/each}
     {#if data.length === 0}
-      <p style="color: #94a3b8; font-style: italic; text-align: center; margin: 0;">No data</p>
+      <p class="lite-chart-empty" style="color: #86909C; font-style: italic; text-align: center; margin: 0;">No data</p>
     {/if}
   </div>
 </div>

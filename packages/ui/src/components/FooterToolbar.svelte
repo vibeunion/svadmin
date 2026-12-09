@@ -13,6 +13,7 @@
   export interface FooterToolbarProps {
     extra?: Snippet;
     children?: Snippet;
+    renderContent?: Snippet<[{ left: Snippet | undefined; right: Snippet | undefined; errors: FooterToolbarErrorItem[] }]>;
     fixed?: boolean;
     errors?: FooterToolbarErrorItem[] | undefined;
     onErrorClick?: ((field: string) => void) | undefined;
@@ -22,6 +23,7 @@
   let {
     extra,
     children,
+    renderContent,
     fixed = true,
     errors = [],
     onErrorClick,
@@ -52,6 +54,9 @@
   data-fixed={fixed ? 'true' : undefined}
   class={cn('svadmin-footer-toolbar', fixed && 'svadmin-footer-toolbar--fixed', className)}
 >
+  {#if renderContent}
+    {@render renderContent({ left: extra, right: children, errors: errors ?? [] })}
+  {:else}
   <div class="svadmin-footer-toolbar__left flex items-center gap-3">
     {@render extra?.()}
     {#if errors && errors.length > 0}
@@ -75,7 +80,7 @@
               <li>
                 <button
                   type="button"
-                  class="flex w-full items-start gap-2 px-2 py-1.5 text-left hover:bg-muted rounded-sm"
+                  class="flex w-full items-start gap-2 px-2 py-1.5 text-start hover:bg-muted rounded-sm"
                   onclick={() => focusField(err.field)}
                 >
                   <AlertCircle class="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" aria-hidden="true" />
@@ -94,4 +99,5 @@
   <div class="svadmin-footer-toolbar__right">
     {@render children?.()}
   </div>
+  {/if}
 </div>

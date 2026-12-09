@@ -21,6 +21,24 @@
     showTooltip?: boolean | string | { content?: string };
   }
 
+  export interface TypographyCopyableConfig {
+    text?: string | undefined;
+    tooltips?: [string, string] | undefined;
+    icon?: Snippet | undefined;
+    onCopy?: ((text: string) => void) | undefined;
+  }
+
+  export interface TypographyEditableConfig {
+    editing?: boolean | undefined;
+    tooltip?: string | undefined;
+    maxLength?: number | undefined;
+    triggerType?: 'icon' | 'text' | 'both' | undefined;
+    autoSize?: boolean | { minRows?: number; maxRows?: number } | undefined;
+    onStart?: (() => void) | undefined;
+    onChange?: ((value: string) => void) | undefined;
+    onEnd?: (() => void) | undefined;
+  }
+
   export interface TypographyTextProps {
     text?: string;
     type?: TypographyType;
@@ -32,13 +50,14 @@
     delete?: boolean;
     mark?: boolean;
     code?: boolean;
+    keyboard?: boolean;
     blockquote?: boolean;
     spacing?: 'default' | 'close';
-    copyable?: boolean;
+    copyable?: boolean | TypographyCopyableConfig;
     copyLabel?: string;
     copyDescription?: string;
     ellipsis?: boolean | TypographyEllipsisConfig;
-    editable?: boolean;
+    editable?: boolean | TypographyEditableConfig;
     editing?: boolean;
     multiline?: boolean;
     editLabel?: string;
@@ -61,6 +80,7 @@
     delete: strikethrough = false,
     mark = false,
     code = false,
+    keyboard = false,
     blockquote = false,
     spacing = 'default',
     copyable = false,
@@ -106,31 +126,59 @@
     return text || undefined;
   });
 
+  const copyConfig = $derived(typeof copyable === 'object' ? copyable : null);
+  const editConfig = $derived(typeof editable === 'object' ? editable : null);
+  const isCopyable = $derived(Boolean(copyable));
+  const isEditable = $derived(Boolean(editable));
+  const isEditing = $derived(editConfig?.editing ?? editing);
+  const copyTextValue = $derived(copyConfig?.text ?? text);
+  const resolvedCopyLabel = $derived(copyConfig?.tooltips?.[0] ?? copyLabel);
+  const resolvedEditTooltip = $derived(editConfig?.tooltip ?? resolvedEditLabel);
+  const editableTriggerType = $derived(editConfig?.triggerType ?? 'icon');
+  const autoSizeObj = $derived(typeof editConfig?.autoSize === 'object' ? editConfig.autoSize : null);
+  const autoSizeRows = $derived.by(() => {
+    const minRows = autoSizeObj?.minRows ?? 2;
+    const maxRows = autoSizeObj?.maxRows;
+    // 同时按换行符与折行长度估算行数，并遵守 maxRows 上限
+    const approxCols = 32;
+    const wrappedLines = draft
+      .split('\n')
+      .reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / approxCols)), 0);
+    if (!autoSizeObj && !editConfig?.autoSize) return 3;
+    const targetRows = Math.max(minRows, wrappedLines);
+    return maxRows !== undefined ? Math.min(maxRows, targetRows) : targetRows;
+  });
+
   let draft = $state(text);
   let input = $state<HTMLInputElement | HTMLTextAreaElement | null>(null);
   let previous = '';
 
   async function startEditing() {
+    if (disabled) return;
     previous = text;
     draft = text;
     editing = true;
+    editConfig?.onStart?.();
     await tick();
     input?.focus();
     input?.select();
   }
 
   function save() {
-    if (!editing) return;
+    if (!isEditing) return;
     editing = false;
     if (draft !== previous) {
       text = draft;
       onchange?.(draft);
+      editConfig?.onChange?.(draft);
     }
+    editConfig?.onEnd?.();
   }
 
   function cancel() {
     draft = previous;
     editing = false;
+    editConfig?.onEnd?.();
   }
 
   function keydown(event: KeyboardEvent) {
@@ -145,9 +193,10 @@
 </script>
 
 <span
-  class={cn('svadmin-typography-text', disabled && 'opacity-50 cursor-not-allowed select-none', className)}
+  class={cn('svadmin-typography-text', disabled && 'is-disabled cursor-not-allowed select-none', className)}
   data-type={type}
   data-disabled={disabled || undefined}
+  data-keyboard={keyboard ? 'true' : undefined}
   data-blockquote={blockquote ? 'true' : undefined}
   data-spacing={spacing}
   class:is-strong={isStrong}
@@ -156,14 +205,28 @@
   class:is-delete={strikethrough}
   class:is-mark={mark}
   class:is-code={code}
+  class:is-keyboard={keyboard}
   class:is-blockquote={blockquote}
 >
-  {#if editing}
+  {#if isEditing}
     <span class="svadmin-typography-text__editor">
-      {#if multiline}
-        <textarea bind:this={input} bind:value={draft} rows="3" onkeydown={keydown}></textarea>
+      {#if multiline || editConfig?.autoSize}
+        <textarea
+          bind:this={input}
+          bind:value={draft}
+          rows={autoSizeRows}
+          maxlength={editConfig?.maxLength}
+          oninput={() => editConfig?.onChange?.(draft)}
+          onkeydown={keydown}
+        ></textarea>
       {:else}
-        <input bind:this={input} bind:value={draft} onkeydown={keydown} />
+        <input
+          bind:this={input}
+          bind:value={draft}
+          maxlength={editConfig?.maxLength}
+          oninput={() => editConfig?.onChange?.(draft)}
+          onkeydown={keydown}
+        />
       {/if}
       <button type="button" class="svadmin-typography-text__action" aria-label={resolvedSaveLabel} onclick={save}>
         <Check size={13} />
@@ -186,11 +249,23 @@
           {#if children}{@render children()}{:else}{text}{/if}
         </TypographyEllipsis>
       {:else}
-        <span
-          class="svadmin-typography-text__content"
-          class:truncate={isSingleEllipsis}
-          title={ellipsisTooltip}
-        >{#if children}{@render children()}{:else}{text}{/if}</span>
+        {#if keyboard}
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+          <kbd
+            class="svadmin-typography-text__content svadmin-typography-text__kbd"
+            class:truncate={isSingleEllipsis}
+            title={ellipsisTooltip}
+            onclick={() => { if (isEditable && (editableTriggerType === 'text' || editableTriggerType === 'both')) void startEditing(); }}
+          >{#if children}{@render children()}{:else}{text}{/if}</kbd>
+        {:else}
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+          <span
+            class="svadmin-typography-text__content"
+            class:truncate={isSingleEllipsis}
+            title={ellipsisTooltip}
+            onclick={() => { if (isEditable && (editableTriggerType === 'text' || editableTriggerType === 'both')) void startEditing(); }}
+          >{#if children}{@render children()}{:else}{text}{/if}</span>
+        {/if}
       {/if}
     {/snippet}
     {#if ellipsisTooltip}
@@ -207,14 +282,24 @@
     {:else}
       {@render renderedBody()}
     {/if}
-    {#if copyable}
-      <CopyButton value={text} description={copyDescription} label={copyLabel} oncopy={oncopied} class="svadmin-typography-text__action" />
+    {#if isCopyable}
+      <CopyButton
+        value={copyTextValue}
+        description={copyDescription}
+        label={resolvedCopyLabel}
+        oncopy={(copied) => {
+          oncopied?.(copied);
+          copyConfig?.onCopy?.(copied);
+        }}
+        class="svadmin-typography-text__action"
+      />
     {/if}
-    {#if editable}
+    {#if isEditable && editableTriggerType !== 'text'}
       <button
         type="button"
         class="svadmin-typography-text__action"
-        aria-label={resolvedEditLabel}
+        aria-label={resolvedEditTooltip}
+        title={resolvedEditTooltip}
         onclick={startEditing}
       >
         <Pencil size={13} />
@@ -230,9 +315,10 @@
     gap: var(--svadmin-space-1);
     max-width: 100%;
     color: var(--foreground);
-    font-size: var(--svadmin-text-label);
+    font-size: var(--svadmin-text-body);
     line-height: var(--svadmin-leading-body);
   }
+  .svadmin-typography-text.is-disabled { color: var(--svadmin-text-4); opacity: 1; }
   .svadmin-typography-text[data-type='primary'] { color: var(--primary); }
   .svadmin-typography-text[data-type='secondary'] { color: var(--muted-foreground); }
   .svadmin-typography-text[data-type='success'] { color: var(--success); }
@@ -253,6 +339,18 @@
     background: var(--muted);
     font-family: var(--svadmin-font-mono, ui-monospace, monospace);
     font-size: 0.9em;
+  }
+  .svadmin-typography-text.is-keyboard .svadmin-typography-text__kbd,
+  .svadmin-typography-text__kbd {
+    padding: 0.08em 0.35em;
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    border-radius: var(--radius-sm);
+    background: var(--svadmin-fill-1, var(--muted));
+    color: var(--foreground);
+    font-family: var(--svadmin-font-mono, ui-monospace, monospace);
+    font-size: 0.85em;
+    line-height: 1.4;
   }
   .svadmin-typography-text[data-spacing='close'] {
     line-height: 1.35;

@@ -1,5 +1,25 @@
 import { getContext } from 'svelte';
+import type { Snippet } from 'svelte';
+import type { FieldDefinition } from '@svadmin/core';
 import type { ButtonProps } from './ui/button/index.js';
+
+export interface CustomValueTypeRenderContext {
+  value: unknown;
+  mode: 'read' | 'edit';
+  field?: FieldDefinition | undefined;
+  onchange?: ((next: unknown) => void) | undefined;
+  disabled?: boolean | undefined;
+  invalid?: boolean | undefined;
+  id?: string | undefined;
+}
+
+export type CustomValueTypeRenderer =
+  | Snippet<[CustomValueTypeRenderContext]>
+  | {
+      render?: Snippet<[CustomValueTypeRenderContext]> | ((value: unknown, ctx: CustomValueTypeRenderContext) => string) | undefined;
+      renderFormItem?: Snippet<[CustomValueTypeRenderContext]> | ((value: unknown, ctx: CustomValueTypeRenderContext) => string) | undefined;
+      format?: ((value: unknown, ctx: CustomValueTypeRenderContext) => string) | undefined;
+    };
 
 export type ControlVariant = 'outlined' | 'filled' | 'borderless' | 'underlined';
 
@@ -31,8 +51,8 @@ export type ComponentPropDefaults = Readonly<{
   readonly Card?: Readonly<{ bordered?: boolean; hoverable?: boolean; size?: 'default' | 'sm' | 'small' | 'mini' }>;
   readonly Badge?: Readonly<{ size?: 'default' | 'compact' | 'small' | 'mini' | 'large'; overflowCount?: number }>;
   readonly Alert?: Readonly<{ showIcon?: boolean; closable?: boolean }>;
-  readonly Modal?: Readonly<{ maskClosable?: boolean; destroyOnClose?: boolean; size?: 'sm' | 'md' | 'lg' }>;
-  readonly Drawer?: Readonly<{ maskClosable?: boolean; destroyOnClose?: boolean; side?: 'left' | 'right' }>;
+  readonly Modal?: Readonly<{ maskClosable?: boolean; closeOnOverlayClick?: boolean; destroyOnClose?: boolean; unmountOnExit?: boolean; size?: 'sm' | 'md' | 'lg' }>;
+  readonly Drawer?: Readonly<{ maskClosable?: boolean; closeOnOverlayClick?: boolean; destroyOnClose?: boolean; unmountOnExit?: boolean; side?: 'left' | 'right' }>;
   readonly Table?: Readonly<{ density?: 'compact' | 'default' | 'comfortable'; resizableColumns?: boolean; filterMode?: 'popover' | 'bar' | 'light' }>;
   readonly Form?: Readonly<{ layout?: 'vertical' | 'horizontal' | 'inline'; labelAlign?: 'left' | 'right'; scrollToFirstError?: boolean; variant?: ControlVariant }>;
   readonly Empty?: Readonly<Pick<EmptyStateDefaults, 'title' | 'description' | 'image' | 'imageAlt'>>;
@@ -50,20 +70,72 @@ function isHtmlElement(value: unknown): value is HTMLElement {
   return typeof HTMLElement !== 'undefined' && value instanceof HTMLElement;
 }
 
+export interface ThemeConfigOverride {
+  readonly token?: Readonly<Record<string, string>>;
+  readonly components?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  readonly algorithm?: 'default' | 'dark' | 'compact' | readonly ('default' | 'dark' | 'compact')[];
+}
+
+export type ConfigProviderSize = 'mini' | 'small' | 'default' | 'large';
+
+export function mapConfigSizeToComponentSize(size: ConfigProviderSize): NonNullable<ComponentConfig['componentSize']> {
+  if (size === 'mini') return 'mini';
+  if (size === 'small') return 'sm';
+  if (size === 'large') return 'lg';
+  return 'md';
+}
+
+export function mapComponentSizeToConfigSize(componentSize: NonNullable<ComponentConfig['componentSize']>): ConfigProviderSize {
+  if (componentSize === 'mini') return 'mini';
+  if (componentSize === 'sm') return 'small';
+  if (componentSize === 'lg') return 'large';
+  return 'default';
+}
+
 export interface ComponentConfig {
   theme?: 'light' | 'dark' | 'system';
-  density?: 'default' | 'compact';
+  colorPreset?: string;
+  themeConfig?: ThemeConfigOverride;
+  density?: 'default' | 'compact' | 'comfortable';
   direction?: 'ltr' | 'rtl';
   locale?: string;
-  componentSize?: 'sm' | 'md' | 'lg';
+  componentSize?: 'mini' | 'sm' | 'md' | 'lg';
+  size?: ConfigProviderSize;
+  zIndex?: number;
   variant?: ControlVariant;
   componentDefaults?: ComponentPropDefaults;
+  componentConfig?: ComponentPropDefaults;
   empty?: EmptyStateDefaults;
+  renderEmpty?: Snippet | undefined;
   pagination?: PaginationDefaults;
+  tablePagination?: PaginationDefaults | false;
+  effectGlobalNotice?: boolean;
+  focusLock?: boolean;
   getPopupContainer?: GetPopupContainer;
   cssOverrides?: Readonly<Record<string, string>>;
   autoInsertSpaceInButton?: boolean;
   localeMessages?: Readonly<Record<string, string>>;
+  valueTypeMap?: Readonly<Record<string, CustomValueTypeRenderer>>;
+}
+
+export function resolveControlSize(
+  explicitSize: string | undefined,
+  defaultSize: string | undefined,
+  configSize: ComponentConfig['componentSize'],
+  density: ComponentConfig['density'],
+): 'mini' | 'compact' | 'default' | 'lg' {
+  const raw = explicitSize ?? defaultSize;
+  if (raw) {
+    if (raw === 'mini') return 'mini';
+    if (raw === 'sm' || raw === 'small' || raw === 'compact') return 'compact';
+    if (raw === 'lg' || raw === 'large') return 'lg';
+    return 'default';
+  }
+  if (density === 'compact') return 'compact';
+  if (configSize === 'mini') return 'mini';
+  if (configSize === 'sm') return 'compact';
+  if (configSize === 'lg') return 'lg';
+  return 'default';
 }
 
 export const CONFIG_CONTEXT_KEY = Symbol('svadmin-component-config');
@@ -78,6 +150,7 @@ export const DEFAULT_PAGINATION: PaginationDefaults = Object.freeze({});
 
 export const DEFAULT_CSS_OVERRIDES: Readonly<Record<string, string>> = Object.freeze({});
 export const DEFAULT_LOCALE_MESSAGES: Readonly<Record<string, string>> = Object.freeze({});
+export const DEFAULT_VALUE_TYPE_MAP: Readonly<Record<string, CustomValueTypeRenderer>> = Object.freeze({});
 
 export function defaultGetPopupContainer(node?: HTMLElement): HTMLElement | undefined {
   const doc = node?.ownerDocument ?? (typeof document === 'undefined' ? undefined : document);
@@ -100,27 +173,43 @@ export function resolvePopupContainer(
   return fallback;
 }
 
-export const DEFAULT_COMPONENT_CONFIG: Required<ComponentConfig> = {
+export const DEFAULT_THEME_CONFIG: ThemeConfigOverride = Object.freeze({});
+
+export type ResolvedComponentConfig = Required<Omit<ComponentConfig, 'renderEmpty'>> & {
+  renderEmpty: Snippet | undefined;
+};
+
+export const DEFAULT_COMPONENT_CONFIG: ResolvedComponentConfig = {
   theme: 'system',
+  colorPreset: '',
+  themeConfig: DEFAULT_THEME_CONFIG,
   density: 'default',
   direction: 'ltr',
   locale: 'en',
   componentSize: 'md',
+  size: 'default',
+  zIndex: 1000,
   variant: 'outlined',
   componentDefaults: DEFAULT_COMPONENT_DEFAULTS,
+  componentConfig: DEFAULT_COMPONENT_DEFAULTS,
   empty: DEFAULT_EMPTY_STATE,
+  renderEmpty: undefined,
   pagination: DEFAULT_PAGINATION,
+  tablePagination: DEFAULT_PAGINATION,
+  effectGlobalNotice: true,
+  focusLock: true,
   getPopupContainer: defaultGetPopupContainer,
   cssOverrides: DEFAULT_CSS_OVERRIDES,
   autoInsertSpaceInButton: false,
   localeMessages: DEFAULT_LOCALE_MESSAGES,
+  valueTypeMap: DEFAULT_VALUE_TYPE_MAP,
 };
 
 /** 当前组件是否位于 ConfigProvider 内。只能在组件初始化时调用。 */
 export function hasComponentConfig(): boolean {
-  return getContext<Required<ComponentConfig> | undefined>(CONFIG_CONTEXT_KEY) !== undefined;
+  return getContext<ResolvedComponentConfig | undefined>(CONFIG_CONTEXT_KEY) !== undefined;
 }
 
-export function useComponentConfig(): Required<ComponentConfig> {
-  return getContext<Required<ComponentConfig>>(CONFIG_CONTEXT_KEY) ?? DEFAULT_COMPONENT_CONFIG;
+export function useComponentConfig(): ResolvedComponentConfig {
+  return getContext<ResolvedComponentConfig>(CONFIG_CONTEXT_KEY) ?? DEFAULT_COMPONENT_CONFIG;
 }

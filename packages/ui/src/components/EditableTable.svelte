@@ -3,6 +3,7 @@
   import { Button } from './ui/button/index.js';
   import { Plus, Trash2, Save, Loader2, Pencil, Check, X, GripVertical } from '@lucide/svelte';
   import type { FieldDefinition } from '@svadmin/core';
+  import { componentText } from './component-messages.js';
   import FieldDisplay from './FieldDisplay.svelte';
   import FieldRenderer from './FieldRenderer.svelte';
   import { cn } from '../utils.js';
@@ -78,6 +79,7 @@
 
   let isSaving = $state(false);
   let rowSnapshots = $state<Record<string, Record<string, unknown>>>({});
+  let unsavedNewRowKeys = $state<Record<string, boolean>>({});
   let dragSourceIndex = $state<number | null>(null);
   let validationErrors = $state<Record<string, string>>({});
 
@@ -90,7 +92,7 @@
       const val = row[col.key];
       let msg: string | null = null;
       if (col.required && (val === undefined || val === null || val === '')) {
-        msg = `${col.label} is required`;
+        msg = componentText(i18n, i18n.locale, 'editableTable.required', { label: col.label });
       } else if (col.validate) {
         msg = col.validate(val, row);
       }
@@ -121,7 +123,11 @@
 
   const creatorEnabled = $derived(recordCreatorProps === false ? false : allowAdd);
   const creatorPosition = $derived(typeof recordCreatorProps === 'object' ? (recordCreatorProps.position ?? 'bottom') : 'bottom');
-  const creatorText = $derived(typeof recordCreatorProps === 'object' && recordCreatorProps.text ? recordCreatorProps.text : 'Add Row');
+  const creatorText = $derived(
+    typeof recordCreatorProps === 'object' && recordCreatorProps.text
+      ? recordCreatorProps.text
+      : componentText(i18n, i18n.locale, 'editableTable.addRow'),
+  );
 
   function getRowId(row: Record<string, unknown>, rowIndex: number): string | number {
     const candidate = row[rowKey];
@@ -148,17 +154,29 @@
     if (!validateRow(row, rowIndex)) return;
     const key = getRowId(row, rowIndex);
     await onRowSave?.(key, row, rowIndex);
+    if (unsavedNewRowKeys[String(key)]) {
+      const { [String(key)]: _drop, ...rest } = unsavedNewRowKeys;
+      unsavedNewRowKeys = rest;
+    }
     editableKeys = editableKeys.filter((k) => k !== key);
   }
 
   function cancelEditRow(row: Record<string, unknown>, rowIndex: number) {
     const key = getRowId(row, rowIndex);
-    const snapshot = rowSnapshots[String(key)];
-    if (snapshot) {
-      const next = [...data];
-      next[rowIndex] = snapshot;
-      data = next;
+    const sKey = String(key);
+    if (unsavedNewRowKeys[sKey]) {
+      const { [sKey]: _drop, ...rest } = unsavedNewRowKeys;
+      unsavedNewRowKeys = rest;
+      data = data.filter((_, idx) => idx !== rowIndex);
       onchange?.(data);
+    } else {
+      const snapshot = rowSnapshots[sKey];
+      if (snapshot) {
+        const next = [...data];
+        next[rowIndex] = snapshot;
+        data = next;
+        onchange?.(data);
+      }
     }
     editableKeys = editableKeys.filter((k) => k !== key);
     onRowCancel?.(key, row, rowIndex);
@@ -201,6 +219,7 @@
     onchange?.(data);
     if (editableMode !== 'always') {
       const key = getRowId(newRow, creatorPosition === 'top' ? 0 : data.length - 1);
+      unsavedNewRowKeys = { ...unsavedNewRowKeys, [String(key)]: true };
       editableKeys = editableMode === 'single' ? [key] : [...editableKeys, key];
     }
   }
@@ -251,7 +270,8 @@
 <div class={cn('space-y-3 rounded-md border border-border bg-card p-4 shadow-xs text-xs', className)} data-svadmin-component="EditableTable">
   <div class="flex items-center justify-between gap-2 pb-2 border-b border-border/60">
     <div class="font-semibold text-foreground">
-      Editable Grid <span class="text-muted-foreground font-normal">({rows.length} records)</span>
+      {componentText(i18n, i18n.locale, 'editableTable.title')}
+      <span class="text-muted-foreground font-normal">({componentText(i18n, i18n.locale, 'editableTable.records').replace('{count}', String(rows.length))})</span>
     </div>
 
     <div class="flex items-center gap-2">
@@ -268,12 +288,12 @@
           {:else}
             <Save class="h-3.5 w-3.5" />
           {/if}
-          Save All
+          {componentText(i18n, i18n.locale, 'editableTable.saveAll')}
         </Button>
       {/if}
       {#if editor?.failure && editor.onRetry}
         <Button variant="outline" size="sm" class="h-8 text-xs" onclick={handleRetry}>
-          Retry
+          {componentText(i18n, i18n.locale, 'editableTable.retry')}
         </Button>
       {/if}
     </div>
@@ -284,7 +304,7 @@
   {/if}
 
   <div class="overflow-x-auto rounded-lg border border-border/60">
-    <table class="w-full text-left border-collapse">
+    <table class="w-full text-start border-collapse">
       <thead class="bg-muted/40 font-semibold text-muted-foreground border-b border-border/60">
         <tr>
           {#if draggableRows}
@@ -297,7 +317,7 @@
             </th>
           {/each}
           {#if allowDelete || editableMode !== 'always'}
-            <th class="w-24 px-3 py-2.5 text-center">Action</th>
+            <th class="w-24 px-3 py-2.5 text-center">{componentText(i18n, i18n.locale, 'editableTable.action')}</th>
           {/if}
         </tr>
       </thead>
@@ -446,7 +466,7 @@
         {#if rows.length === 0}
           <tr>
             <td colspan={columns.length + (allowDelete || editableMode !== 'always' ? 1 : 0) + (draggableRows ? 1 : 0)} class="py-8 text-center text-muted-foreground">
-              No rows. Click "{creatorText}" to create the first record.
+              {componentText(i18n, i18n.locale, 'editableTable.emptyHint', { text: creatorText })}
             </td>
           </tr>
         {/if}

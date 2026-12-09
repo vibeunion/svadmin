@@ -13,7 +13,23 @@
 
   type StoryKind = 'auto-table' | 'light-filter' | 'modal-drawer' | 'descriptions';
 
-  let { kind, theme = 'light' }: { kind: StoryKind; theme?: 'light' | 'dark' } = $props();
+  export interface Props {
+    kind?: StoryKind;
+    theme?: 'light' | 'dark';
+    stickyHeader?: boolean;
+    activeToolbarTab?: 'all' | 'active' | 'pending';
+    density?: 'compact' | 'default' | 'comfortable';
+    bordered?: boolean;
+  }
+
+  let {
+    kind = 'auto-table',
+    theme = 'light',
+    stickyHeader = true,
+    activeToolbarTab = 'all',
+    density = 'default',
+    bordered = true,
+  }: Props = $props();
 
   const orderSchema = Type.Object({
     id: Type.String(),
@@ -93,11 +109,11 @@
 <div class="p-6 bg-background text-foreground space-y-4" class:dark={theme === 'dark'} data-theme="indigo" data-design-theme={theme}>
   {#if kind === 'auto-table'}
     {#snippet orderTable()}
-      <AutoTable resourceName="orders" stickyHeader={true} {toolbarTabs} activeToolbarTab="all" />
+      <AutoTable resourceName="orders" {stickyHeader} {toolbarTabs} {activeToolbarTab} {density} />
     {/snippet}
     <AdminApp {dataProvider} {resources} {routerProvider} dashboard={orderTable} />
   {:else if kind === 'light-filter'}
-    <LightFilter items={filterItems} bind:values={filterValues} bordered />
+    <LightFilter items={filterItems} bind:values={filterValues} {bordered} />
     <p class="text-xs text-muted-foreground">Active filters: {JSON.stringify(filterValues)}</p>
   {:else if kind === 'modal-drawer'}
     <div class="flex flex-wrap gap-3">
@@ -109,6 +125,6 @@
       </DrawerForm>
     </div>
   {:else}
-    <ProDescriptions title="Order Summary" bind:items={descriptionItems} bordered editable />
+    <ProDescriptions title="Order Summary" bind:items={descriptionItems} {bordered} editable />
   {/if}
 </div>

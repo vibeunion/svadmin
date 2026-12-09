@@ -20,6 +20,18 @@ export interface NotificationOptions {
   pauseOnHover?: boolean;
   actionLabel?: string;
   onAction?: () => void;
+  onClose?: () => void;
+  onClick?: () => void;
+  closable?: boolean | undefined;
+}
+
+export interface NotificationGlobalConfig {
+  maxCount?: number | undefined;
+  duration?: number | undefined;
+  placement?: NotificationPlacement | NotificationPosition | undefined;
+  top?: number | undefined;
+  bottom?: number | undefined;
+  pauseOnHover?: boolean | undefined;
 }
 
 export interface NotificationRecord extends Omit<NotificationOptions, 'id'> {
@@ -32,6 +44,8 @@ export interface NotificationRecord extends Omit<NotificationOptions, 'id'> {
 
 export interface NotificationController {
   readonly items: NotificationRecord[];
+  config(next: NotificationGlobalConfig): void;
+  getConfig(): NotificationGlobalConfig;
   open(options: NotificationOptions): number;
   update(idOrKey: number | string, patch: Partial<NotificationOptions>): void;
   pauseTimer(id: number): void;
@@ -51,13 +65,31 @@ type ToneOptions = Omit<NotificationOptions, 'title' | 'description' | 'tone'>;
 export function createNotificationController(): NotificationController {
   let nextId = 0;
   let items = $state<NotificationRecord[]>([]);
+  let globalConfig = $state<NotificationGlobalConfig>({});
   const timers = new Map<number, ReturnType<typeof setTimeout>>();
 
+  function config(next: NotificationGlobalConfig): void {
+    globalConfig = { ...globalConfig, ...next };
+    if (globalConfig.maxCount !== undefined && globalConfig.maxCount > 0) {
+      while (items.length > globalConfig.maxCount) {
+        const oldest = items[0];
+        if (!oldest) break;
+        close(oldest.id);
+      }
+    }
+  }
+
+  function getConfig(): NotificationGlobalConfig {
+    return globalConfig;
+  }
+
   function close(id: number): void {
+    const target = items.find((item) => item.id === id);
     const timer = timers.get(id);
     if (timer) clearTimeout(timer);
     timers.delete(id);
     items = items.filter((item) => item.id !== id);
+    target?.onClose?.();
   }
 
   function closeByKey(key: string): void {
@@ -67,7 +99,11 @@ export function createNotificationController(): NotificationController {
   function clear(): void {
     for (const timer of timers.values()) clearTimeout(timer);
     timers.clear();
+    const pending = items;
     items = [];
+    for (const item of pending) {
+      item.onClose?.();
+    }
   }
 
   function scheduleClose(id: number, duration: number): void {
@@ -111,7 +147,17 @@ export function createNotificationController(): NotificationController {
   function open(options: NotificationOptions): number {
     const key = options.key ?? options.id;
     if (key) closeByKey(key);
-    const resolvedPlacement = resolvePlacement(options);
+    if (globalConfig.maxCount !== undefined && globalConfig.maxCount > 0) {
+      while (items.length >= globalConfig.maxCount) {
+        const oldest = items[0];
+        if (!oldest) break;
+        close(oldest.id);
+      }
+    }
+    const resolvedPlacement = resolvePlacement({
+      placement: options.placement ?? (typeof globalConfig.placement === 'string' && globalConfig.placement.includes('-') ? globalConfig.placement as NotificationPlacement : undefined),
+      position: options.position ?? globalConfig.placement,
+    });
     const resolvedDescription = options.description ?? options.content;
     const resolvedTone = options.tone ?? options.type ?? 'info';
 
@@ -122,8 +168,8 @@ export function createNotificationController(): NotificationController {
       ...(resolvedDescription === undefined ? {} : { description: resolvedDescription }),
       tone: resolvedTone,
       placement: resolvedPlacement,
-      duration: options.duration ?? 3000,
-      pauseOnHover: options.pauseOnHover ?? true,
+      duration: options.duration ?? globalConfig.duration ?? 3000,
+      pauseOnHover: options.pauseOnHover ?? globalConfig.pauseOnHover ?? true,
     };
     items = [...items, item];
     scheduleClose(item.id, item.duration);
@@ -158,6 +204,8 @@ export function createNotificationController(): NotificationController {
 
   return {
     get items() { return items; },
+    config,
+    getConfig,
     open,
     update,
     pauseTimer,
@@ -247,6 +295,8 @@ export function clearNotifications(): void {
 
 export const notification: NotificationController = {
   get items() { return activeController().items; },
+  config: (next) => activeController().config(next),
+  getConfig: () => activeController().getConfig(),
   open: (options) => activeController().open(options),
   update: (idOrKey, patch) => activeController().update(idOrKey, patch),
   pauseTimer: (id) => activeController().pauseTimer(id),

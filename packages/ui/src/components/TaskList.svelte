@@ -142,7 +142,7 @@
       />
     {:else if useProviderData && taskProvider && query.isLoading}
       <div class="flex h-40 items-center justify-center text-muted-foreground">
-        <Loader2 class="mr-2 h-4 w-4 animate-spin" />
+        <Loader2 class="me-2 h-4 w-4 animate-spin" />
         {i18n.t('task.loadingList')}
       </div>
     {:else}
@@ -154,7 +154,7 @@
               <Table.Head>{i18n.t('task.statusColumn')}</Table.Head>
               <Table.Head>{i18n.t('task.updatedColumn')}</Table.Head>
               {#if showActions}
-                <Table.Head class="text-right">{i18n.t('task.actionsColumn')}</Table.Head>
+                <Table.Head class="text-end">{i18n.t('task.actionsColumn')}</Table.Head>
               {/if}
             </Table.Row>
           </Table.Header>
@@ -185,7 +185,7 @@
                   {formatTaskDate(resolveTaskUpdatedAt(task), i18n.locale)}
                 </Table.Cell>
                 {#if showActions}
-                  <Table.Cell class="text-right">
+                  <Table.Cell class="text-end">
                     <div class="flex justify-end gap-2">
                       {#if taskProvider?.retry && canRetryTask(task)}
                         <RetryTaskButton taskId={task.id} {taskProvider} />

@@ -174,12 +174,12 @@
     {#if searchable}
       <div class="p-2 border-b border-border/50 bg-muted/20">
         <div class="relative flex items-center">
-          <Search size={14} class="absolute left-2.5 text-muted-foreground pointer-events-none" />
+          <Search size={14} class="absolute start-2.5 text-muted-foreground pointer-events-none" />
           <input
             type="text"
             bind:value={leftSearch}
             placeholder={i18n.t('org.search')}
-            class="h-8 w-full rounded-md border border-input bg-background pl-8 pr-2.5 text-xs placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+            class="h-8 w-full rounded-md border border-input bg-background ps-8 pe-2.5 text-xs placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
           />
         </div>
       </div>
@@ -198,7 +198,7 @@
                 'flex items-center gap-1.5 rounded-md px-2 py-1 text-xs hover:bg-muted/60 cursor-pointer transition-colors',
                 selected && 'bg-primary/10 text-primary font-medium',
               )}
-              style={`padding-left: ${level * 16 + 8}px`}
+              style={`padding-inline-start: ${level * 16 + 8}px`}
               onclick={() => toggleSelect(node)}
               role="checkbox"
               aria-checked={indeterminate ? 'mixed' : selected}
@@ -280,12 +280,12 @@
     {#if searchable}
       <div class="p-2 border-b border-border/50 bg-muted/20">
         <div class="relative flex items-center">
-          <Search size={14} class="absolute left-2.5 text-muted-foreground pointer-events-none" />
+          <Search size={14} class="absolute start-2.5 text-muted-foreground pointer-events-none" />
           <input
             type="text"
             bind:value={rightSearch}
             placeholder={i18n.t('org.search')}
-            class="h-8 w-full rounded-md border border-input bg-background pl-8 pr-2.5 text-xs placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+            class="h-8 w-full rounded-md border border-input bg-background ps-8 pe-2.5 text-xs placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
           />
         </div>
       </div>

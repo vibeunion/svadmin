@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ComponentProps } from 'svelte';
-  import type { ChatProvider, DataProvider, MenuItem, ResourceDefinition } from '@svadmin/core';
+  import type { AppListItem, ChatProvider, DataProvider, MenuItem, ResourceDefinition } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
   import AdminApp from '@svadmin/ui/components/AdminApp.svelte';
   import { setRichTextEditor } from '@svadmin/ui/editor-config';
@@ -34,14 +34,171 @@
     ...baseResources,
     { name: 'health_office', label: officeLabel, icon: 'file', fields: [], showInMenu: false, canCreate: false, canEdit: false, canDelete: false, canShow: false },
   ]);
+  const groupedTemplateMenu = $derived.by<MenuItem>(() => ({
+    name: 'page_templates',
+    label: currentLocale === 'zh-CN' ? '页面模板' : 'Page Templates',
+    icon: 'layout',
+    href: '/templates',
+    children: [
+      {
+        name: 'templates_dashboard',
+        label: currentLocale === 'zh-CN' ? '数据驾驶舱' : 'Dashboards',
+        icon: 'layout',
+        children: [
+          { name: 'tpl_workplace', label: currentLocale === 'zh-CN' ? '工作台' : 'Workplace', href: '/templates/workplace' },
+          { name: 'tpl_monitor', label: currentLocale === 'zh-CN' ? '实时监控' : 'Monitor', href: '/templates/monitor' },
+          { name: 'tpl_analysis', label: currentLocale === 'zh-CN' ? '转化分析' : 'Analysis', href: '/templates/analysis' },
+          { name: 'tpl_analysis_multi', label: currentLocale === 'zh-CN' ? '多维分析' : 'Multi-dimension', href: '/templates/analysis-multi' },
+        ],
+      },
+      {
+        name: 'templates_list',
+        label: currentLocale === 'zh-CN' ? '列表页' : 'List Pages',
+        icon: 'list',
+        children: [
+          { name: 'tpl_search_table', label: currentLocale === 'zh-CN' ? '查询表格' : 'Search table', href: '/templates/search-table' },
+          { name: 'tpl_card_list', label: currentLocale === 'zh-CN' ? '卡片列表' : 'Card list', href: '/templates/card-list' },
+          { name: 'tpl_basic_list', label: currentLocale === 'zh-CN' ? '标准列表' : 'Basic list', href: '/templates/basic-list' },
+          { name: 'tpl_search_list', label: currentLocale === 'zh-CN' ? '搜索列表' : 'Search list', href: '/templates/search-list' },
+        ],
+      },
+      {
+        name: 'templates_form',
+        label: currentLocale === 'zh-CN' ? '表单页' : 'Form Pages',
+        icon: 'file',
+        children: [
+          { name: 'tpl_basic_form', label: currentLocale === 'zh-CN' ? '基础表单' : 'Basic form', href: '/templates/basic-form' },
+          { name: 'tpl_group_form', label: currentLocale === 'zh-CN' ? '分组表单' : 'Group form', href: '/templates/group-form' },
+          { name: 'tpl_step_form', label: currentLocale === 'zh-CN' ? '分步表单' : 'Step form', href: '/templates/step-form' },
+          { name: 'tpl_advanced_form', label: currentLocale === 'zh-CN' ? '高级表单' : 'Advanced form', href: '/templates/advanced-form' },
+          { name: 'tpl_schema_form', label: currentLocale === 'zh-CN' ? 'Schema 表单' : 'Schema form', href: '/templates/schema-form' },
+        ],
+      },
+      {
+        name: 'templates_profile',
+        label: currentLocale === 'zh-CN' ? '详情与资料页' : 'Profile & Detail',
+        icon: 'user',
+        children: [
+          { name: 'tpl_basic_detail', label: currentLocale === 'zh-CN' ? '基础详情' : 'Basic detail', href: '/templates/basic-detail' },
+          { name: 'tpl_advanced_detail', label: currentLocale === 'zh-CN' ? '高级详情' : 'Advanced detail', href: '/templates/advanced-detail' },
+          { name: 'tpl_basic_profile', label: currentLocale === 'zh-CN' ? '基础资料页' : 'Basic profile', href: '/templates/basic-profile' },
+          { name: 'tpl_advanced_profile', label: currentLocale === 'zh-CN' ? '高级资料页' : 'Advanced profile', href: '/templates/advanced-profile' },
+        ],
+      },
+      {
+        name: 'templates_result_exception',
+        label: currentLocale === 'zh-CN' ? '结果与异常页' : 'Result & Exception',
+        icon: 'alert-triangle',
+        children: [
+          { name: 'tpl_result', label: currentLocale === 'zh-CN' ? '成功页' : 'Result', href: '/templates/result' },
+          { name: 'tpl_result_error', label: currentLocale === 'zh-CN' ? '失败页' : 'Result error', href: '/templates/result-error' },
+          { name: 'tpl_register_result', label: currentLocale === 'zh-CN' ? '注册结果页' : 'Register result', href: '/templates/register-result' },
+          { name: 'tpl_exception_403', label: '403', href: '/templates/exception' },
+          { name: 'tpl_exception_404', label: '404', href: '/templates/exception-404' },
+          { name: 'tpl_exception_500', label: '500', href: '/templates/exception-500' },
+        ],
+      },
+      {
+        name: 'templates_user',
+        label: currentLocale === 'zh-CN' ? '个人中心' : 'User Center',
+        icon: 'settings',
+        children: [
+          { name: 'tpl_profile', label: currentLocale === 'zh-CN' ? '个人页' : 'Profile', href: '/templates/profile' },
+          { name: 'tpl_account_center', label: currentLocale === 'zh-CN' ? '个人中心' : 'Account center', href: '/templates/account-center' },
+          { name: 'tpl_user_info', label: currentLocale === 'zh-CN' ? '用户信息' : 'User info', href: '/templates/user-info' },
+          { name: 'tpl_user_settings', label: currentLocale === 'zh-CN' ? '账号设置' : 'User settings', href: '/templates/user-settings' },
+          { name: 'tpl_login', label: currentLocale === 'zh-CN' ? '登录页' : 'Login', href: '/templates/login' },
+        ],
+      },
+    ],
+  }));
+
+  const demoNotifications = $derived([
+    {
+      id: 'n1',
+      title: currentLocale === 'zh-CN' ? '月度安全巡检已完成' : 'Security posture check passed',
+      description: currentLocale === 'zh-CN' ? '14 个租户未发现高危告警。' : 'Zero critical findings across 14 tenants.',
+      time: '09:30',
+      read: false,
+      category: 'notice',
+      tone: 'success' as const,
+    },
+    {
+      id: 'n2',
+      title: currentLocale === 'zh-CN' ? '发票批次 402 待复核' : 'Invoice batch 402 awaiting review',
+      description: currentLocale === 'zh-CN' ? '请在今日 18:00 前完成双人复核。' : 'Dual sign-off required before 18:00 UTC.',
+      time: '10:15',
+      read: false,
+      category: 'todo',
+      tone: 'warning' as const,
+    },
+    {
+      id: 'n3',
+      title: currentLocale === 'zh-CN' ? 'Mina 在事件群聊提及了你' : 'Mina mentioned you in incident room',
+      description: currentLocale === 'zh-CN' ? '请确认亚太网关延迟基线已恢复。' : 'Confirm APAC gateway P95 baseline stabilized.',
+      time: '11:05',
+      read: true,
+      category: 'message',
+      tone: 'info' as const,
+    },
+  ]);
+
+  const dictCatalog: Record<string, Array<{ label: string; value: string; status?: 'success' | 'processing' | 'error' | 'default' }>> = {
+    order_status: [
+      { label: 'Shipped', value: 'shipped', status: 'success' },
+      { label: 'Processing', value: 'processing', status: 'processing' },
+      { label: 'Pending', value: 'pending', status: 'default' },
+      { label: 'Cancelled', value: 'cancelled', status: 'error' },
+    ],
+    priority: [
+      { label: 'High', value: 'high', status: 'error' },
+      { label: 'Medium', value: 'medium', status: 'processing' },
+      { label: 'Low', value: 'low', status: 'default' },
+    ],
+  };
+
+  async function resolveExampleDict(code: string) {
+    return dictCatalog[code] ?? [];
+  }
+
   const menu = $derived.by<MenuItem[]>(() => [
     { name: 'health_office', label: officeLabel, icon: 'file', href: '/health_office' },
     { name: 'workspace_tabs', label: currentLocale === 'zh-CN' ? '多标签工作台' : 'Multi-tab Workspace', icon: 'folder', href: '/workspace' },
     { name: 'workspace_dock', label: currentLocale === 'zh-CN' ? '停靠工作区' : 'Dock Workspace', icon: 'layout', href: '/workspace/dock' },
-    { name: 'page_templates', label: currentLocale === 'zh-CN' ? '页面模板' : 'Page Templates', icon: 'layout', href: '/templates' },
+    groupedTemplateMenu,
     ...createExampleMenu(currentLocale),
   ]);
   const appTitle = 'svadmin example';
+  const appList = $derived<AppListItem[]>([
+    {
+      title: currentLocale === 'zh-CN' ? '主控制台' : 'Operations Console',
+      desc: currentLocale === 'zh-CN' ? '核心业务资源与仪表盘' : 'Core resource CRUD and KPIs',
+      icon: 'dashboard',
+      href: '/',
+      group: currentLocale === 'zh-CN' ? '工作台' : 'Workspaces',
+    },
+    {
+      title: currentLocale === 'zh-CN' ? '页面模板库' : 'Page Templates',
+      desc: currentLocale === 'zh-CN' ? '标准中后台场景模板预览' : 'Standard enterprise page templates',
+      icon: 'layout',
+      href: '/templates',
+      group: currentLocale === 'zh-CN' ? '工作台' : 'Workspaces',
+    },
+    {
+      title: currentLocale === 'zh-CN' ? '个人中心' : 'Account Center',
+      desc: currentLocale === 'zh-CN' ? '个人资料、标签与项目动态' : 'Profile tags and activity feed',
+      icon: 'users',
+      href: '/templates/account-center',
+      group: currentLocale === 'zh-CN' ? '工具' : 'Tools',
+    },
+    {
+      title: currentLocale === 'zh-CN' ? '多标签工作台' : 'Multi-tab Workspace',
+      desc: currentLocale === 'zh-CN' ? '保活标签与跨视图切换' : 'Keep-alive tabbed navigation',
+      icon: 'folder',
+      href: '/workspace',
+      group: currentLocale === 'zh-CN' ? '工具' : 'Tools',
+    },
+  ]);
   const loginHint = $derived(currentLocale === 'zh-CN' ? '已预填演示账号，方便快速测试。' : 'Demo credentials are prefilled for quick testing.');
 
   // 登录页及首屏挂载不触发真实查询前，延迟加载本地示例库、账号演示模块与库存 AI。
@@ -187,8 +344,22 @@
   {resourcePages}
   {pageRoutes}
   {menu}
+  {appList}
   title={appTitle}
   bind:locale={currentLocale}
+  showTabs={true}
+  keepAliveTabs={true}
+  showFullscreen={true}
+  enableLockScreen={true}
+  notifications={demoNotifications}
+  getInitialState={() => ({ operator: 'Jordan Lee', region: 'us-east-1', plan: 'Enterprise' })}
+  access={(state) => ({
+    canApproveOrders: true,
+    canExportReports: true,
+    canManageUsers: state?.['plan'] === 'Enterprise',
+  })}
+  getDict={resolveExampleDict}
+  models={{ templateStats: { activeCount: templateRoutes.length } }}
   loginDefaults={{
     identifier: 'demo@example.com',
     password: 'demo',

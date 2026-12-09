@@ -103,10 +103,10 @@
     <table class="w-full border-collapse text-xs">
       <thead class="bg-muted/40 border-b border-border text-muted-foreground font-mono">
         <tr>
-          <th class="p-3 text-left font-medium w-2/5">系统目标字段 (Target Field)</th>
+          <th class="p-3 text-start font-medium w-2/5">系统目标字段 (Target Field)</th>
           <th class="p-3 text-center font-medium w-12"><ArrowRightLeft class="h-3.5 w-3.5 mx-auto" /></th>
-          <th class="p-3 text-left font-medium w-2/5">源文件表头列 (Source Header)</th>
-          <th class="p-3 text-left font-medium w-1/5">样例数据预览 (Sample)</th>
+          <th class="p-3 text-start font-medium w-2/5">源文件表头列 (Source Header)</th>
+          <th class="p-3 text-start font-medium w-1/5">样例数据预览 (Sample)</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-border/60">

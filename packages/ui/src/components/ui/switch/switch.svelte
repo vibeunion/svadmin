@@ -3,6 +3,8 @@
 	import type { HTMLButtonAttributes } from "svelte/elements";
 	import type { Snippet } from "svelte";
 	import { Loader2 } from "@lucide/svelte";
+	import { useComponentConfig } from "../../component-config.js";
+	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
 
 	type SwitchSize = "default" | "small" | "mini" | "medium" | "large";
 	type SwitchType = "circle" | "round" | "line";
@@ -36,9 +38,9 @@
 		uncheckedValue = false,
 		type: switchType = "circle",
 		beforeChange,
-		disabled = false,
+		disabled: disabledProp,
 		loading = false,
-		size: sizeProp = "default",
+		size: sizeProp,
 		checkedText,
 		uncheckedText,
 		checkedIcon,
@@ -66,8 +68,12 @@
 		}
 	});
 
+	const config = useComponentConfig();
+	const formCtx = useOptionalDeclarativeFormContext();
+	const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? false);
 	const size = $derived.by(() => {
-		if (sizeProp === "small" || sizeProp === "mini") return "small";
+		const target = sizeProp ?? formCtx?.size() ?? (config.componentSize === "mini" ? "mini" : (config.density === "compact" || config.componentSize === "sm" ? "small" : "default"));
+		if (target === "small" || target === "mini") return "small";
 		return "default";
 	});
 
@@ -121,7 +127,7 @@
 	{...restProps}
 >
 	{#if checkedText || uncheckedText}
-		<span class={cn("svadmin-switch-text text-xs font-medium select-none leading-none", checked ? "pl-2 pr-6 text-primary-foreground" : "pl-6 pr-2 text-muted-foreground")}>
+		<span class={cn("svadmin-switch-text text-xs font-medium select-none leading-none", checked ? "ps-2 pe-6 text-primary-foreground" : "ps-6 pe-2 text-muted-foreground")}>
 			{#if checked}
 				{#if typeof checkedText === "string"}{checkedText}{:else if checkedText}{@render checkedText()}{/if}
 			{:else}
@@ -132,7 +138,7 @@
 	<span
 		class="svadmin-switch-thumb flex items-center justify-center"
 	>
-		{#if loading}
+		{#if loading || pendingBeforeChange}
 			<Loader2 class="size-2.5 animate-spin text-muted-foreground" aria-hidden="true" />
 		{:else if checked && checkedIcon}
 			{@render checkedIcon()}

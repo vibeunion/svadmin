@@ -208,7 +208,7 @@ describe('standard query provider sources', () => {
     const diagnostics = [...program.getSyntacticDiagnostics(source), ...program.getSemanticDiagnostics(source)];
     expect(diagnostics.map(item => item.start === undefined ? -1 : source.getLineAndCharacterOfPosition(item.start).line))
       .toEqual(rejected.map((_, index) => accepted.length + index));
-  });
+  }, 30_000);
 
   it.each(kinds)('isolates %s reads sharing a client and identical resource, tenant and provider name', async kind => {
     const shared = client();

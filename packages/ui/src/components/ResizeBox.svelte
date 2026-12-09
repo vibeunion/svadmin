@@ -16,6 +16,11 @@
     directions?: Array<'left' | 'right' | 'top' | 'bottom'>;
     disabled?: boolean;
     label?: string;
+    onMovingStart?: () => void;
+    onMoving?: (size: { width: number; height: number }) => void;
+    onMovingEnd?: () => void;
+    resizeIcons?: Snippet<[{ direction: 'left' | 'right' | 'top' | 'bottom' | 'corner' }]>;
+    resizeTriggers?: Snippet<[{ direction: 'left' | 'right' | 'top' | 'bottom' | 'corner' }]>;
     class?: string;
     children?: Snippet;
   }
@@ -33,6 +38,11 @@
     directions,
     disabled = false,
     label = 'Resize panel',
+    onMovingStart,
+    onMoving,
+    onMovingEnd,
+    resizeIcons,
+    resizeTriggers,
     class: className = '',
     children,
   }: Props = $props();
@@ -61,6 +71,15 @@
     return direction;
   });
 
+  const activeEdges = $derived.by((): Array<'left' | 'right' | 'top' | 'bottom'> => {
+    if (directions && directions.length > 0) return directions;
+    if (direction === 'horizontal') return ['right'];
+    if (direction === 'vertical') return ['bottom'];
+    return [];
+  });
+
+  const showCornerHandle = $derived(resolvedDirection === 'both');
+
   let element = $state<HTMLDivElement | null>(null);
   const initialWidth = width;
   const initialHeight = height;
@@ -71,8 +90,11 @@
   const clamp = (value: number, min: number, max?: number): number => Math.min(max ?? value, Math.max(min, value));
 
   function resize(nextWidth: number, nextHeight: number): void {
-    if (resolvedDirection !== 'vertical') width = clamp(nextWidth, resolvedMinWidth, resolvedMaxWidth);
-    if (resolvedDirection !== 'horizontal') height = clamp(nextHeight, resolvedMinHeight, resolvedMaxHeight);
+    const clampedW = resolvedDirection !== 'vertical' ? clamp(nextWidth, resolvedMinWidth, resolvedMaxWidth) : (width ?? nextWidth);
+    const clampedH = resolvedDirection !== 'horizontal' ? clamp(nextHeight, resolvedMinHeight, resolvedMaxHeight) : (height ?? nextHeight);
+    if (resolvedDirection !== 'vertical') width = clampedW;
+    if (resolvedDirection !== 'horizontal') height = clampedH;
+    onMoving?.({ width: clampedW, height: clampedH });
   }
 
   function onPointerMove(event: PointerEvent): void {
@@ -93,8 +115,10 @@
   }
 
   function stop(): void {
+    const wasDragging = dragging;
     start = null;
     dragging = false;
+    if (wasDragging) onMovingEnd?.();
     window.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('pointerup', stop);
     window.removeEventListener('pointercancel', stop);
@@ -105,6 +129,7 @@
     event.preventDefault();
     start = { x: event.clientX, y: event.clientY, width: element.offsetWidth, height: element.offsetHeight, edge };
     dragging = true;
+    onMovingStart?.();
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', stop);
     window.addEventListener('pointercancel', stop);
@@ -142,7 +167,8 @@
 >
   <div class="svadmin-resize-box__content">{@render children?.()}</div>
   {#if !disabled}
-    {#each (directions ?? []) as edge (edge)}
+    {#each activeEdges as edge (edge)}
+      {@const isVerticalEdge = edge === 'top' || edge === 'bottom'}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
       <div
@@ -151,27 +177,44 @@
         role="separator"
         tabindex="0"
         aria-label={`${label} (${edge})`}
-        aria-orientation={edge === 'top' || edge === 'bottom' ? 'horizontal' : 'vertical'}
+        aria-orientation={isVerticalEdge ? 'horizontal' : 'vertical'}
+        aria-valuenow={isVerticalEdge ? (height ?? element?.offsetHeight ?? resolvedMinHeight) : (width ?? element?.offsetWidth ?? resolvedMinWidth)}
+        aria-valuemin={isVerticalEdge ? resolvedMinHeight : resolvedMinWidth}
+        aria-valuemax={isVerticalEdge ? (resolvedMaxHeight ?? undefined) : (resolvedMaxWidth ?? undefined)}
         onpointerdown={(e) => startResize(e, edge)}
         onkeydown={onKeydown}
         ondblclick={reset}
-      ></div>
+      >
+        {#if resizeTriggers}
+          {@render resizeTriggers({ direction: edge })}
+        {:else if resizeIcons}
+          {@render resizeIcons({ direction: edge })}
+        {/if}
+      </div>
     {/each}
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-    <div
-      class="svadmin-resize-box__handle"
-      role="separator"
-      tabindex="0"
-      aria-label={`${label}: use arrow keys to resize, double click to reset`}
-      aria-orientation={resolvedDirection === 'vertical' ? 'horizontal' : 'vertical'}
-      aria-valuenow={resolvedDirection === 'vertical' ? (height ?? element?.offsetHeight ?? resolvedMinHeight) : (width ?? element?.offsetWidth ?? resolvedMinWidth)}
-      aria-valuemin={resolvedDirection === 'vertical' ? resolvedMinHeight : resolvedMinWidth}
-      aria-valuemax={resolvedDirection === 'vertical' ? (resolvedMaxHeight ?? undefined) : (resolvedMaxWidth ?? undefined)}
-      onpointerdown={(e) => startResize(e, 'corner')}
-      onkeydown={onKeydown}
-      ondblclick={reset}
-    ></div>
+    {#if showCornerHandle}
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+      <div
+        class="svadmin-resize-box__handle"
+        role="separator"
+        tabindex="0"
+        aria-label={`${label}: use arrow keys to resize, double click to reset`}
+        aria-orientation={resolvedDirection === 'vertical' ? 'horizontal' : 'vertical'}
+        aria-valuenow={resolvedDirection === 'vertical' ? (height ?? element?.offsetHeight ?? resolvedMinHeight) : (width ?? element?.offsetWidth ?? resolvedMinWidth)}
+        aria-valuemin={resolvedDirection === 'vertical' ? resolvedMinHeight : resolvedMinWidth}
+        aria-valuemax={resolvedDirection === 'vertical' ? (resolvedMaxHeight ?? undefined) : (resolvedMaxWidth ?? undefined)}
+        onpointerdown={(e) => startResize(e, 'corner')}
+        onkeydown={onKeydown}
+        ondblclick={reset}
+      >
+        {#if resizeTriggers}
+          {@render resizeTriggers({ direction: 'corner' })}
+        {:else if resizeIcons}
+          {@render resizeIcons({ direction: 'corner' })}
+        {/if}
+      </div>
+    {/if}
   {/if}
 </div>
 

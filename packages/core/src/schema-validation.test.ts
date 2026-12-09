@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Type, type TSchema } from 'typebox';
 import { Settings } from 'typebox/system';
-import { createExactSchemaValidator } from './schema-validation';
+import { createExactSchemaValidator, schemaIssues } from './schema-validation';
 
 describe('exact optional schema validation', () => {
   test('distinguishes missing properties, explicit undefined, and explicitly allowed undefined', () => {
@@ -95,5 +95,31 @@ describe('exact optional schema validation', () => {
     (schema.properties.label as { minLength?: number }).minLength = 0;
     expect(validator.Check({ label: 'a' })).toBe(false);
     expect(validator.Check({ label: 'valid' })).toBe(true);
+  });
+
+  test('localizes validation messages by locale or custom translator', () => {
+    const schema = Type.Object({
+      title: Type.String({ minLength: 3 }),
+      email: Type.String({ format: 'email' }),
+    });
+    const validator = createExactSchemaValidator(schema);
+    const errors = [...validator.Errors({ title: 'a', email: 'bad' })];
+
+    const enIssues = schemaIssues(errors, { locale: 'en' });
+    expect(enIssues.some((i) => i.message === 'Minimum 3 characters')).toBe(true);
+    expect(enIssues.some((i) => i.message === 'Please enter a valid email address')).toBe(true);
+
+    const zhIssues = schemaIssues(errors, { locale: 'zh-CN' });
+    expect(zhIssues.some((i) => i.message === '最少 3 个字符')).toBe(true);
+    expect(zhIssues.some((i) => i.message === '请输入有效的邮箱地址')).toBe(true);
+
+    const missingErrors = [...validator.Errors({})];
+    const missingZh = schemaIssues(missingErrors, { locale: 'zh-CN' });
+    expect(missingZh.map((i) => i.message)).toContain('此字段为必填项');
+
+    const customIssues = schemaIssues(missingErrors, {
+      t: (key) => `i18n:${key}`,
+    });
+    expect(customIssues.map((i) => i.message)).toContain('i18n:validation.required');
   });
 });

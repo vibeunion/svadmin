@@ -2009,3 +2009,67 @@ kbd {
 .lite-radio-item input {
   margin-right: 6px;
 }
+
+/* Dark mode preset (IE11-safe flat selectors, no CSS vars, no :is()) */
+.dark body,
+[data-color-scheme="dark"] body {
+  background: #17171A;
+  color: #E6E6E6;
+}
+.dark .lite-sidebar,
+[data-color-scheme="dark"] .lite-sidebar {
+  background: #232324;
+  color: #E6E6E6;
+  border-right-color: #484849;
+}
+.dark .lite-card,
+[data-color-scheme="dark"] .lite-card,
+.dark .lite-mobile-nav,
+[data-color-scheme="dark"] .lite-mobile-nav {
+  background: #232324;
+  color: #E6E6E6;
+  border-color: #484849;
+}
+.dark .lite-card-header,
+[data-color-scheme="dark"] .lite-card-header {
+  border-bottom-color: #2E2E30;
+}
+.dark .lite-card-title,
+[data-color-scheme="dark"] .lite-card-title,
+.dark .lite-chart-label,
+[data-color-scheme="dark"] .lite-chart-label {
+  color: #E6E6E6;
+}
+.dark .lite-chart-value,
+[data-color-scheme="dark"] .lite-chart-value,
+.dark .lite-chart-pct,
+[data-color-scheme="dark"] .lite-chart-pct,
+.dark .lite-chart-empty,
+[data-color-scheme="dark"] .lite-chart-empty {
+  color: #B3B3B3;
+}
+.dark .lite-chart-track,
+[data-color-scheme="dark"] .lite-chart-track {
+  background: #2A2A2B;
+}
+.dark .lite-table th,
+[data-color-scheme="dark"] .lite-table th {
+  background: #2A2A2B;
+  color: #E6E6E6;
+  border-bottom-color: #484849;
+}
+.dark .lite-table td,
+[data-color-scheme="dark"] .lite-table td {
+  border-bottom-color: #2E2E30;
+  color: #E6E6E6;
+}
+.dark .lite-input,
+[data-color-scheme="dark"] .lite-input,
+.dark .lite-select,
+[data-color-scheme="dark"] .lite-select,
+.dark .lite-textarea,
+[data-color-scheme="dark"] .lite-textarea {
+  background: #2A2A2B;
+  color: #E6E6E6;
+  border-color: #484849;
+}

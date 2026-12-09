@@ -1,7 +1,5 @@
-<script lang="ts">
+<script module lang="ts">
   import type { Snippet } from 'svelte';
-  import { Loader2 } from '@lucide/svelte';
-  import { cn } from '../utils.js';
 
   export interface TimelineEntry {
     id: string;
@@ -20,8 +18,22 @@
     lineColor?: string;
   }
 
+  export interface TimelineContextValue {
+    readonly mode: 'vertical' | 'horizontal' | 'alternate' | 'right';
+    readonly labelPosition: 'same' | 'relative';
+    readonly lineType: 'solid' | 'dashed' | 'dotted';
+  }
+
+  export const TIMELINE_CONTEXT_KEY = Symbol('svadmin-timeline-context');
+</script>
+
+<script lang="ts">
+  import { setContext } from 'svelte';
+  import { Loader2 } from '@lucide/svelte';
+  import { cn } from '../utils.js';
+
   interface Props {
-    items: TimelineEntry[];
+    items?: TimelineEntry[];
     mode?: 'vertical' | 'horizontal' | 'alternate' | 'right';
     direction?: 'horizontal' | 'vertical';
     labelPosition?: 'same' | 'relative';
@@ -33,11 +45,11 @@
     lineType?: 'solid' | 'dashed' | 'dotted';
     class?: string;
     dot?: Snippet<[TimelineEntry]>;
-    children?: Snippet<[TimelineEntry]>;
+    children?: Snippet<[TimelineEntry]> | Snippet;
   }
 
   let {
-    items,
+    items = [],
     mode = 'vertical',
     direction,
     labelPosition = 'same',
@@ -52,7 +64,7 @@
   }: Props = $props();
 
   const effectiveMode = $derived(
-    direction === 'horizontal' ? 'horizontal' : mode
+    direction === 'horizontal' ? 'horizontal' : mode,
   );
   const displayItems = $derived(reverse ? [...items].reverse() : items);
   const LINE_STYLES = new Set(['solid', 'dashed', 'dotted']);
@@ -65,42 +77,15 @@
     if (item.lineColor) declarations.push(`--timeline-item-line-color: ${item.lineColor}`);
     return declarations.join('; ');
   }
+
+  setContext<TimelineContextValue>(TIMELINE_CONTEXT_KEY, {
+    get mode() { return effectiveMode; },
+    get labelPosition() { return labelPosition; },
+    get lineType() { return lineType; },
+  });
 </script>
 
-<ol class={cn('svadmin-timeline', className)} data-mode={effectiveMode} data-label-position={labelPosition} aria-label={label}>
-  {#each displayItems as item, index (item.id)}
-    {@const side = effectiveMode === 'alternate' ? (index % 2 === 0 ? 'left' : 'right') : undefined}
-    {@const isRelativeLabel = labelPosition === 'relative' && effectiveMode !== 'horizontal'}
-    <li
-      class="svadmin-timeline__item"
-      data-tone={item.tone ?? 'neutral'}
-      data-active={item.active ? 'true' : undefined}
-      data-side={side}
-      style={itemStyle(item)}
-    >
-      {#if isRelativeLabel && (item.time ?? item.label)}
-        <div class="svadmin-timeline__opposite">
-          <time class="svadmin-timeline__time is-relative">{item.time ?? item.label}</time>
-        </div>
-      {/if}
-      {#if item.dot}
-        <span class="svadmin-timeline__custom-dot" aria-hidden="true">{@render item.dot()}</span>
-      {:else if dot}
-        <span class="svadmin-timeline__custom-dot" aria-hidden="true">{@render dot(item)}</span>
-      {:else}
-        <span class="svadmin-timeline__marker" aria-hidden="true"></span>
-      {/if}
-      <div class="svadmin-timeline__content">
-        {#if children}
-          {@render children(item)}
-        {:else}
-          {#if !isRelativeLabel && (item.time ?? item.label)}<time class="svadmin-timeline__time">{item.time ?? item.label}</time>{/if}
-          <p class="svadmin-timeline__title">{item.title}</p>
-          {#if item.description}<p class="svadmin-timeline__description">{item.description}</p>{/if}
-        {/if}
-      </div>
-    </li>
-  {/each}
+{#snippet pendingItem()}
   {#if pending}
     <li class="svadmin-timeline__item" data-pending="true">
       <span class="svadmin-timeline__custom-dot" aria-hidden="true">
@@ -121,6 +106,54 @@
       </div>
     </li>
   {/if}
+{/snippet}
+
+<ol
+  class={cn('svadmin-timeline', className)}
+  data-mode={effectiveMode}
+  data-label-position={labelPosition}
+  data-reverse={reverse ? 'true' : undefined}
+  aria-label={label}
+>
+  {#if reverse}{@render pendingItem()}{/if}
+  {#if displayItems.length > 0}
+    {#each displayItems as item, index (item.id)}
+      {@const side = effectiveMode === 'alternate' ? (index % 2 === 0 ? 'left' : 'right') : undefined}
+      {@const isRelativeLabel = labelPosition === 'relative' && effectiveMode !== 'horizontal'}
+      <li
+        class="svadmin-timeline__item"
+        data-tone={item.tone ?? 'neutral'}
+        data-active={item.active ? 'true' : undefined}
+        data-side={side}
+        style={itemStyle(item)}
+      >
+        {#if isRelativeLabel && (item.time ?? item.label)}
+          <div class="svadmin-timeline__opposite">
+            <time class="svadmin-timeline__time is-relative">{item.time ?? item.label}</time>
+          </div>
+        {/if}
+        {#if item.dot}
+          <span class="svadmin-timeline__custom-dot" aria-hidden="true">{@render item.dot()}</span>
+        {:else if dot}
+          <span class="svadmin-timeline__custom-dot" aria-hidden="true">{@render dot(item)}</span>
+        {:else}
+          <span class="svadmin-timeline__marker" aria-hidden="true"></span>
+        {/if}
+        <div class="svadmin-timeline__content">
+          {#if children}
+            {@render (children as Snippet<[TimelineEntry]>)(item)}
+          {:else}
+            {#if !isRelativeLabel && (item.time ?? item.label)}<time class="svadmin-timeline__time">{item.time ?? item.label}</time>{/if}
+            <p class="svadmin-timeline__title">{item.title}</p>
+            {#if item.description}<p class="svadmin-timeline__description">{item.description}</p>{/if}
+          {/if}
+        </div>
+      </li>
+    {/each}
+  {:else if children}
+    {@render (children as Snippet)()}
+  {/if}
+  {#if !reverse}{@render pendingItem()}{/if}
 </ol>
 
 <style>
@@ -131,7 +164,7 @@
     padding: 0;
     list-style: none;
   }
-  .svadmin-timeline__item {
+  .svadmin-timeline :global(.svadmin-timeline__item) {
     position: relative;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -140,7 +173,7 @@
     color: var(--foreground);
     font-size: var(--svadmin-text-body);
   }
-  .svadmin-timeline:not([data-mode='alternate']) .svadmin-timeline__item:not(:last-child)::before {
+  .svadmin-timeline:not([data-mode='alternate']) :global(.svadmin-timeline__item:not(:last-child))::before {
     position: absolute;
     inset-block: 1rem calc(-1 * var(--svadmin-space-4));
     inset-inline-start: 0.3125rem;
@@ -148,22 +181,22 @@
     border-inline-start: 1px var(--timeline-item-line-style, solid) var(--timeline-item-line-color, var(--border));
     content: '';
   }
-  .svadmin-timeline[data-mode='right'] .svadmin-timeline__item {
+  .svadmin-timeline[data-mode='right'] :global(.svadmin-timeline__item) {
     grid-template-columns: minmax(0, 1fr) auto;
     text-align: end;
   }
-  .svadmin-timeline[data-mode='right'] .svadmin-timeline__marker,
-  .svadmin-timeline[data-mode='right'] .svadmin-timeline__custom-dot {
+  .svadmin-timeline[data-mode='right'] :global(.svadmin-timeline__marker),
+  .svadmin-timeline[data-mode='right'] :global(.svadmin-timeline__custom-dot) {
     order: 2;
   }
-  .svadmin-timeline[data-mode='right'] .svadmin-timeline__content {
+  .svadmin-timeline[data-mode='right'] :global(.svadmin-timeline__content) {
     order: 1;
   }
-  .svadmin-timeline[data-mode='right'] .svadmin-timeline__item:not(:last-child)::before {
+  .svadmin-timeline[data-mode='right'] :global(.svadmin-timeline__item:not(:last-child))::before {
     inset-inline-start: auto;
     inset-inline-end: 0.3125rem;
   }
-  .svadmin-timeline__marker {
+  .svadmin-timeline :global(.svadmin-timeline__marker) {
     width: 0.6875rem;
     height: 0.6875rem;
     margin-block-start: 0.3rem;
@@ -171,21 +204,21 @@
     border-radius: 999px;
     background: var(--card);
   }
-  .svadmin-timeline__item[data-tone='info'] .svadmin-timeline__marker { border-color: var(--timeline-dot-color, var(--info, var(--primary))); }
-  .svadmin-timeline__item[data-tone='success'] .svadmin-timeline__marker { border-color: var(--timeline-dot-color, var(--success, var(--primary))); }
-  .svadmin-timeline__item[data-tone='warning'] .svadmin-timeline__marker { border-color: var(--timeline-dot-color, var(--warning, var(--primary))); }
-  .svadmin-timeline__item[data-tone='danger'] .svadmin-timeline__marker { border-color: var(--timeline-dot-color, var(--destructive)); }
-  .svadmin-timeline__item[data-active='true'] .svadmin-timeline__marker { background: var(--timeline-dot-color, var(--primary)); border-color: var(--timeline-dot-color, var(--primary)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--timeline-dot-color, var(--primary)) 20%, transparent); }
-  .svadmin-timeline__custom-dot { display: inline-flex; align-items: center; justify-content: center; margin-block-start: 0.15rem; z-index: 1; color: var(--timeline-dot-color, var(--primary)); }
-  .svadmin-timeline__content { min-width: 0; }
-  .svadmin-timeline__time { color: var(--muted-foreground); font-size: var(--svadmin-text-caption); line-height: 1.667; }
-  .svadmin-timeline__title { margin: 0; color: var(--foreground); font-size: var(--svadmin-text-body); font-weight: 500; }
-  .svadmin-timeline__description { margin: var(--svadmin-space-1) 0 0; color: var(--muted-foreground); font-size: var(--svadmin-text-body); line-height: 1.5715; }
+  .svadmin-timeline :global(.svadmin-timeline__item[data-tone='info'] .svadmin-timeline__marker) { border-color: var(--timeline-dot-color, var(--info, var(--primary))); }
+  .svadmin-timeline :global(.svadmin-timeline__item[data-tone='success'] .svadmin-timeline__marker) { border-color: var(--timeline-dot-color, var(--success, var(--primary))); }
+  .svadmin-timeline :global(.svadmin-timeline__item[data-tone='warning'] .svadmin-timeline__marker) { border-color: var(--timeline-dot-color, var(--warning, var(--primary))); }
+  .svadmin-timeline :global(.svadmin-timeline__item[data-tone='danger'] .svadmin-timeline__marker) { border-color: var(--timeline-dot-color, var(--destructive)); }
+  .svadmin-timeline :global(.svadmin-timeline__item[data-active='true'] .svadmin-timeline__marker) { background: var(--timeline-dot-color, var(--primary)); border-color: var(--timeline-dot-color, var(--primary)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--timeline-dot-color, var(--primary)) 20%, transparent); }
+  .svadmin-timeline :global(.svadmin-timeline__custom-dot) { display: inline-flex; align-items: center; justify-content: center; margin-block-start: 0.15rem; z-index: 1; color: var(--timeline-dot-color, var(--primary)); }
+  .svadmin-timeline :global(.svadmin-timeline__content) { min-width: 0; }
+  .svadmin-timeline :global(.svadmin-timeline__time) { color: var(--muted-foreground); font-size: var(--svadmin-text-caption); line-height: 1.667; }
+  .svadmin-timeline :global(.svadmin-timeline__title) { margin: 0; color: var(--foreground); font-size: var(--svadmin-text-body); font-weight: 500; }
+  .svadmin-timeline :global(.svadmin-timeline__description) { margin: var(--svadmin-space-1) 0 0; color: var(--muted-foreground); font-size: var(--svadmin-text-body); line-height: 1.5715; }
   .svadmin-timeline[data-mode='horizontal'] {
     grid-auto-flow: column;
     grid-auto-columns: minmax(10rem, 1fr);
   }
-  .svadmin-timeline[data-mode='horizontal'] .svadmin-timeline__item:not(:last-child)::before {
+  .svadmin-timeline[data-mode='horizontal'] :global(.svadmin-timeline__item:not(:last-child))::before {
     inset: 0.3125rem calc(-1 * var(--svadmin-space-4)) auto auto;
     width: auto;
     height: 0;
@@ -208,51 +241,57 @@
     background: var(--border);
     content: '';
   }
-  .svadmin-timeline[data-mode='alternate'] .svadmin-timeline__item {
+  .svadmin-timeline[data-mode='alternate'] :global(.svadmin-timeline__item) {
     display: flex;
     box-sizing: border-box;
     width: 50%;
     min-height: 70px;
   }
-  .svadmin-timeline[data-mode='alternate'] .svadmin-timeline__item[data-side='left'] {
+  .svadmin-timeline[data-mode='alternate'] :global(.svadmin-timeline__item[data-side='left']),
+  .svadmin-timeline[data-mode='alternate'] :global(.svadmin-timeline__item:not([data-side]):nth-child(odd)) {
     margin-right: auto;
     flex-direction: row-reverse;
     text-align: right;
     padding-right: var(--svadmin-space-4);
   }
-  .svadmin-timeline[data-mode='alternate'] .svadmin-timeline__item[data-side='left'] .svadmin-timeline__marker,
-  .svadmin-timeline[data-mode='alternate'] .svadmin-timeline__item[data-side='left'] .svadmin-timeline__custom-dot {
+  .svadmin-timeline[data-mode='alternate'] :global(.svadmin-timeline__item[data-side='left'] .svadmin-timeline__marker),
+  .svadmin-timeline[data-mode='alternate'] :global(.svadmin-timeline__item[data-side='left'] .svadmin-timeline__custom-dot),
+  .svadmin-timeline[data-mode='alternate'] :global(.svadmin-timeline__item:not([data-side]):nth-child(odd) .svadmin-timeline__marker),
+  .svadmin-timeline[data-mode='alternate'] :global(.svadmin-timeline__item:not([data-side]):nth-child(odd) .svadmin-timeline__custom-dot) {
     transform: translateX(calc(var(--svadmin-space-4) + 0.34375rem));
   }
-  .svadmin-timeline[data-mode='alternate'] .svadmin-timeline__item[data-side='right'] {
+  .svadmin-timeline[data-mode='alternate'] :global(.svadmin-timeline__item[data-side='right']),
+  .svadmin-timeline[data-mode='alternate'] :global(.svadmin-timeline__item:not([data-side]):nth-child(even)) {
     margin-left: 50%;
     text-align: left;
     padding-left: var(--svadmin-space-4);
   }
-  .svadmin-timeline[data-mode='alternate'] .svadmin-timeline__item[data-side='right'] .svadmin-timeline__marker,
-  .svadmin-timeline[data-mode='alternate'] .svadmin-timeline__item[data-side='right'] .svadmin-timeline__custom-dot {
+  .svadmin-timeline[data-mode='alternate'] :global(.svadmin-timeline__item[data-side='right'] .svadmin-timeline__marker),
+  .svadmin-timeline[data-mode='alternate'] :global(.svadmin-timeline__item[data-side='right'] .svadmin-timeline__custom-dot),
+  .svadmin-timeline[data-mode='alternate'] :global(.svadmin-timeline__item:not([data-side]):nth-child(even) .svadmin-timeline__marker),
+  .svadmin-timeline[data-mode='alternate'] :global(.svadmin-timeline__item:not([data-side]):nth-child(even) .svadmin-timeline__custom-dot) {
     transform: translateX(calc(-1 * (var(--svadmin-space-4) + 0.34375rem)));
   }
 
   /* Relative label position */
-  .svadmin-timeline[data-label-position='relative']:not([data-mode='horizontal']):not([data-mode='alternate']) .svadmin-timeline__item {
+  .svadmin-timeline[data-label-position='relative']:not([data-mode='horizontal']):not([data-mode='alternate']) :global(.svadmin-timeline__item) {
     grid-template-columns: minmax(0, 7.5rem) auto minmax(0, 1fr);
   }
-  .svadmin-timeline[data-label-position='relative']:not([data-mode='horizontal']):not([data-mode='alternate']) .svadmin-timeline__opposite {
+  .svadmin-timeline[data-label-position='relative']:not([data-mode='horizontal']):not([data-mode='alternate']) :global(.svadmin-timeline__opposite) {
     text-align: end;
     padding-top: 0.1rem;
   }
-  .svadmin-timeline[data-label-position='relative']:not([data-mode='horizontal']):not([data-mode='alternate']) .svadmin-timeline__item:not(:last-child)::before {
+  .svadmin-timeline[data-label-position='relative']:not([data-mode='horizontal']):not([data-mode='alternate']) :global(.svadmin-timeline__item:not(:last-child))::before {
     inset-inline-start: calc(7.5rem + var(--svadmin-space-3) + 0.3125rem);
   }
-  .svadmin-timeline[data-label-position='relative'][data-mode='right'] .svadmin-timeline__item {
+  .svadmin-timeline[data-label-position='relative'][data-mode='right'] :global(.svadmin-timeline__item) {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 7.5rem);
   }
-  .svadmin-timeline[data-label-position='relative'][data-mode='right'] .svadmin-timeline__opposite {
+  .svadmin-timeline[data-label-position='relative'][data-mode='right'] :global(.svadmin-timeline__opposite) {
     order: 3;
     text-align: start;
   }
-  .svadmin-timeline[data-label-position='relative'][data-mode='right'] .svadmin-timeline__item:not(:last-child)::before {
+  .svadmin-timeline[data-label-position='relative'][data-mode='right'] :global(.svadmin-timeline__item:not(:last-child))::before {
     inset-inline-start: auto;
     inset-inline-end: calc(7.5rem + var(--svadmin-space-3) + 0.3125rem);
   }

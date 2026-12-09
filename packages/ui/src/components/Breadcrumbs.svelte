@@ -6,15 +6,25 @@
   import { useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../utils.js';
 
+  import { ChevronDown } from '@lucide/svelte';
   import * as Breadcrumb from './ui/breadcrumb/index.js';
   import * as DropdownMenu from './ui/dropdown-menu/index.js';
   import { findMenuTrailByPrefix, normalizePathnameOnly } from './admin-route-helpers.js';
+
+  export interface BreadcrumbMenuItem {
+    label: string;
+    href?: string;
+    disabled?: boolean;
+  }
 
   export interface BreadcrumbItem {
     label?: string;
     breadcrumbName?: string;
     href?: string;
     path?: string;
+    hideInBreadcrumb?: boolean;
+    droplist?: BreadcrumbMenuItem[];
+    menu?: BreadcrumbMenuItem[];
   }
 
   const i18n = useTranslation();
@@ -43,7 +53,7 @@
   const resolvedMaxItems = $derived(maxCount ?? maxItems);
   const effectiveItems = $derived(explicitItems ?? routes);
 
-  interface Crumb { label: string; href?: string; hidden?: boolean; children?: Crumb[]; }
+  interface Crumb { label: string; href?: string; hidden?: boolean; children?: Crumb[]; droplist?: BreadcrumbMenuItem[]; }
 
   // 仅复用 AdminApp 明确支持的成员页别名，宿主精确菜单项始终优先。
   const memberAliases: Readonly<Record<string, string>> = {
@@ -95,13 +105,18 @@
   const crumbs = $derived.by<Crumb[]>(() => {
     if (effectiveItems && effectiveItems.length > 0) {
       // exactOptionalPropertyTypes: 不把 undefined 塞进可选 href。
-      return effectiveItems.map((item) => {
-        const itemLabel = item.label ?? item.breadcrumbName ?? '';
-        const itemHref = item.href ?? item.path;
-        return itemHref === undefined
-          ? { label: itemLabel }
-          : { label: itemLabel, href: itemHref };
-      });
+      return effectiveItems
+        .filter((item) => !item.hideInBreadcrumb)
+        .map((item) => {
+          const itemLabel = item.label ?? item.breadcrumbName ?? '';
+          const itemHref = item.href ?? item.path;
+          const itemDroplist = item.droplist ?? item.menu;
+          return {
+            label: itemLabel,
+            ...(itemHref === undefined ? {} : { href: itemHref }),
+            ...(itemDroplist && itemDroplist.length > 0 ? { droplist: itemDroplist } : {}),
+          };
+        });
     }
 
     const result: Crumb[] = [{ label: i18n.t('common.home') ?? 'Home', href: adminContext.formatLink('/') }];
@@ -116,6 +131,7 @@
     const resourceNames = resources.map((r) => r.name);
     if (menuMatch) {
       for (const item of menuMatch.trail) {
+        if (item.hideInBreadcrumb) continue;
         result.push(definedOptions({
           label: item.label ?? item.name,
           href: item.href ? adminContext.formatLink(normalizePath(item.href)) : undefined,
@@ -172,6 +188,30 @@
                       <a class="block w-full px-2 py-1.5 text-sm" href={child.href}>{child.label}</a>
                     {:else}
                       <span class="block px-2 py-1.5 text-sm text-muted-foreground">{child.label}</span>
+                    {/if}
+                  </DropdownMenu.Item>
+                {/each}
+              </DropdownMenu.Content>
+            </DropdownMenu.Root>
+          {:else if crumb.droplist && crumb.droplist.length > 0}
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger class="svadmin-breadcrumbs__dropdown inline-flex items-center gap-1 hover:text-foreground" data-breadcrumb-droplist={crumb.label}>
+                {#if i === displayCrumbs.length - 1}
+                  <Breadcrumb.Page>{crumb.label}</Breadcrumb.Page>
+                {:else if crumb.href}
+                  <Breadcrumb.Link href={crumb.href}>{crumb.label}</Breadcrumb.Link>
+                {:else}
+                  <span class="svadmin-breadcrumbs__label">{crumb.label}</span>
+                {/if}
+                <ChevronDown class="size-3 opacity-60" aria-hidden="true" />
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Content align="start" class="min-w-40">
+                {#each crumb.droplist as entry (entry.label)}
+                  <DropdownMenu.Item disabled={entry.disabled ?? false} class="p-0">
+                    {#if entry.href}
+                      <a class="block w-full px-2 py-1.5 text-sm" href={entry.href}>{entry.label}</a>
+                    {:else}
+                      <span class="block px-2 py-1.5 text-sm">{entry.label}</span>
                     {/if}
                   </DropdownMenu.Item>
                 {/each}

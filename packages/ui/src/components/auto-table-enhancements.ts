@@ -1,8 +1,11 @@
+import type { Snippet } from 'svelte';
 import type { CrudOperator, FieldDefinition, Filter } from '@svadmin/core';
 import type { ColumnDef, ColumnPinningState, TableFeatures } from '@tanstack/svelte-table';
 import type { SavedListViewColumnPinning } from './saved-list-views.js';
 import type { TableRecord } from './table-contract.js';
 import type { ListStateSnapshot } from './list-state.svelte.js';
+import type { AutoTableColumnsStateConfig } from './auto-table-types.js';
+import { resolveColumnsStateRestore } from './auto-table-columns-state.js';
 
 export interface AutoTableToolbarTabFilter {
   field: string;
@@ -35,12 +38,42 @@ export type AutoTableCellSpanContext = {
   data: Record<string, unknown>[];
 };
 
+export interface AutoTableRecordCreatorProps {
+  creatorButtonText?: string | undefined;
+  position?: 'top' | 'bottom' | undefined;
+  newRecordType?: 'dataSource' | 'cache' | undefined;
+  record?: (() => Record<string, unknown>) | undefined;
+}
+
+export interface AutoTableEditableActionContext {
+  row: Record<string, unknown>;
+  record: Record<string, unknown>;
+  key: string | number;
+  isNew: boolean;
+  saving: boolean;
+  dom: {
+    save: Snippet;
+    cancel: Snippet;
+    delete?: Snippet | undefined;
+  };
+  save: () => Promise<void>;
+  cancel: () => void;
+  remove: () => Promise<void>;
+}
+
 export interface AutoTableEditableConfig {
   type?: 'single' | 'multiple' | undefined;
   editableKeys?: Array<string | number> | undefined;
   onSave?: ((key: string | number, row: Record<string, unknown>, originRow: Record<string, unknown>) => Promise<unknown> | unknown) | undefined;
+  onDelete?: ((key: string | number, row: Record<string, unknown>) => Promise<unknown> | unknown) | undefined;
   onCancel?: ((key: string | number, row: Record<string, unknown>) => void) | undefined;
   onChange?: ((editableKeys: Array<string | number>) => void) | undefined;
+  onValuesChange?: ((record: Record<string, unknown>, dataSource: Record<string, unknown>[]) => void) | undefined;
+  validateRow?: ((key: string | number, row: Record<string, unknown>) => Record<string, string> | string | undefined | Promise<Record<string, string> | string | undefined>) | undefined;
+  recordCreatorProps?: AutoTableRecordCreatorProps | false | undefined;
+  onlyAddOneLineAlertMessage?: string | undefined;
+  onlyOneLineEditorAlertMessage?: string | undefined;
+  actionRender?: Snippet<[AutoTableEditableActionContext]> | undefined;
 }
 
 export interface AutoTableActionRef {
@@ -48,7 +81,12 @@ export interface AutoTableActionRef {
   reloadAndRest: () => Promise<void>;
   reset: () => void;
   clearSelection: () => void;
+  clearSelected: () => void;
   getSelectedIds: () => Array<string | number>;
+  setPageInfo: (pageInfo: Partial<{ current: number; pageSize: number }>) => void;
+  startEditable: (key: string | number, record?: Record<string, unknown>) => void;
+  cancelEditable: (key: string | number) => void;
+  saveEditable: (key: string | number) => Promise<void>;
   setColumnPinning: (pinning: SavedListViewColumnPinning) => void;
   resetColumnSizing: () => void;
 }
@@ -231,4 +269,57 @@ export function computeCellSpanMatrix(
     }
   }
   return matrix;
+}
+
+export function computeResetColumnsState(
+  columnsState: AutoTableColumnsStateConfig | undefined,
+  visibleKeys: readonly string[],
+): {
+  visibility: Record<string, boolean>;
+  order: string[];
+  pinning: SavedListViewColumnPinning;
+} {
+  const defaultVis: Record<string, boolean> = Object.fromEntries(visibleKeys.map((k) => [k, true]));
+  if (columnsState?.defaultValue) {
+    const resolved = resolveColumnsStateRestore(columnsState.defaultValue, visibleKeys);
+    if (resolved) {
+      return {
+        visibility: { ...defaultVis, ...resolved.visibility },
+        order: resolved.order ?? [...visibleKeys],
+        pinning: resolved.pinning ?? { left: [], right: [] },
+      };
+    }
+  }
+  return {
+    visibility: defaultVis,
+    order: [...visibleKeys],
+    pinning: { left: [], right: [] },
+  };
+}
+
+export function computeTabFilters(
+  currentFilters: readonly Filter[],
+  toolbarTabs: readonly AutoTableToolbarTab[] | undefined,
+  tab: AutoTableToolbarTab,
+): Filter[] {
+  const managedFields = new Set(
+    (toolbarTabs ?? []).map((item) => item.filter?.field).filter((name): name is string => Boolean(name)),
+  );
+  const remaining = currentFilters.filter((filter) => !('field' in filter && managedFields.has(filter.field)));
+  return tab.filter
+    ? [...remaining, { field: tab.filter.field, operator: tab.filter.operator ?? ('eq' as const), value: tab.filter.value }]
+    : remaining;
+}
+
+export function computeReorderedRows(
+  rows: readonly Record<string, unknown>[],
+  fromIndex: number,
+  toIndex: number,
+): { order: string[]; next: Record<string, unknown>[] } | null {
+  if (fromIndex < 0 || toIndex < 0 || fromIndex >= rows.length || toIndex >= rows.length || fromIndex === toIndex) return null;
+  const next = [...rows];
+  const [moved] = next.splice(fromIndex, 1);
+  if (!moved) return null;
+  next.splice(toIndex, 0, moved);
+  return { order: next.map((r) => String(r['id'] ?? '')), next };
 }

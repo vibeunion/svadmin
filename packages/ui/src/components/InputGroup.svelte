@@ -7,7 +7,7 @@
     addBefore?: string | Snippet | undefined;
     /** Trailing addon rendered after the control (design-system `addAfter` slot). */
     addAfter?: string | Snippet | undefined;
-    size?: 'default' | 'compact' | undefined;
+    size?: 'mini' | 'small' | 'default' | 'large' | 'compact' | undefined;
     compact?: boolean | undefined;
     invalid?: boolean | undefined;
     disabled?: boolean | undefined;
@@ -28,7 +28,7 @@
     children,
   }: InputGroupProps = $props();
 
-  const size = $derived(compact ? 'compact' : sizeProp);
+  const size = $derived(compact && sizeProp === 'default' ? 'compact' : sizeProp);
   const hasBefore = $derived(addBefore !== undefined);
   const hasAfter = $derived(addAfter !== undefined);
 </script>
@@ -71,11 +71,40 @@
     display: flex;
     flex: 1 1 auto;
     min-width: 0;
-    align-items: center;
+    align-items: stretch;
   }
 
   .svadmin-input-group__control :global(.svadmin-input) {
     width: 100%;
+  }
+
+  /* Compact joined controls: strip inner radii and merge adjacent borders (-ms-px) */
+  .svadmin-input-group--compact .svadmin-input-group__control > :global(*:not(:first-child)) {
+    margin-inline-start: -1px;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+
+  .svadmin-input-group--compact .svadmin-input-group__control > :global(*:not(:last-child)) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .svadmin-input-group--compact .svadmin-input-group__control > :global(*:not(:first-child) :is(.svadmin-input, .svadmin-input-wrapper, .svadmin-select, .svadmin-button, button, input, select)) {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+
+  .svadmin-input-group--compact .svadmin-input-group__control > :global(*:not(:last-child) :is(.svadmin-input, .svadmin-input-wrapper, .svadmin-select, .svadmin-button, button, input, select)) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .svadmin-input-group--compact .svadmin-input-group__control > :global(*:hover),
+  .svadmin-input-group--compact .svadmin-input-group__control > :global(*:focus-within),
+  .svadmin-input-group--compact .svadmin-input-group__control > :global(*:focus) {
+    position: relative;
+    z-index: 2;
   }
 
   .svadmin-input-group__addon {
@@ -94,9 +123,20 @@
       var(--svadmin-motion-easing, cubic-bezier(0.4, 0, 0.2, 1));
   }
 
+  .svadmin-input-group[data-size='mini'] .svadmin-input-group__addon {
+    padding: 0 0.5rem;
+    font-size: var(--svadmin-text-caption, 0.75rem);
+  }
+
+  .svadmin-input-group[data-size='small'] .svadmin-input-group__addon,
   .svadmin-input-group[data-size='compact'] .svadmin-input-group__addon {
     padding: 0 0.5rem;
     font-size: var(--svadmin-text-caption, 0.75rem);
+  }
+
+  .svadmin-input-group[data-size='large'] .svadmin-input-group__addon {
+    padding: 0 1rem;
+    font-size: var(--svadmin-text-body, 0.875rem);
   }
 
   .svadmin-input-group__addon--before {
@@ -111,12 +151,14 @@
     border-end-end-radius: var(--radius-sm, 0.25rem);
   }
 
-  .svadmin-input-group[data-has-before='true'] .svadmin-input-group__control :global(.svadmin-input) {
+  .svadmin-input-group[data-has-before='true'] .svadmin-input-group__control :global(.svadmin-input),
+  .svadmin-input-group[data-has-before='true'] .svadmin-input-group__control > :global(*:first-child) {
     border-start-start-radius: 0;
     border-end-start-radius: 0;
   }
 
-  .svadmin-input-group[data-has-after='true'] .svadmin-input-group__control :global(.svadmin-input) {
+  .svadmin-input-group[data-has-after='true'] .svadmin-input-group__control :global(.svadmin-input),
+  .svadmin-input-group[data-has-after='true'] .svadmin-input-group__control > :global(*:last-child) {
     border-start-end-radius: 0;
     border-end-end-radius: 0;
   }

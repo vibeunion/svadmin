@@ -151,9 +151,9 @@
               <div
                 class={cn(
                   'absolute top-0 h-px bg-border/80',
-                  isFirst && 'left-1/2 right-0',
-                  isLast && 'left-0 right-1/2',
-                  !isFirst && !isLast && 'left-0 right-0'
+                  isFirst && 'start-1/2 end-0',
+                  isLast && 'start-0 end-1/2',
+                  !isFirst && !isLast && 'start-0 end-0'
                 )}
               ></div>
             {/if}

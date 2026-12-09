@@ -1,6 +1,7 @@
 <script lang="ts">
-  import ChartTooltip from './ChartTooltip.svelte';
   import { observeChartWidth } from './chart-utils.js';
+  import { chartMessages, formatChartNumberLocale } from './chart-i18n.js';
+  import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
 
   export interface CandlestickDatum {
     date: string;
@@ -14,6 +15,7 @@
     data = [],
     width = 480,
     height = 240,
+    locale,
     showTooltip = true,
     showLegend = true,
     class: className = '',
@@ -21,10 +23,13 @@
     data?: CandlestickDatum[];
     width?: number;
     height?: number;
+    locale?: string;
     showTooltip?: boolean;
     showLegend?: boolean;
     class?: string;
   } = $props();
+
+  const msg = $derived(chartMessages(locale));
 
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(0);
@@ -52,7 +57,7 @@
 
 <div bind:this={containerEl} class="relative w-full {className}" data-svadmin-component="CandlestickChart">
   {#if data.length === 0}
-    <p class="py-8 text-center text-sm text-muted-foreground">No data</p>
+    <p class="py-8 text-center text-sm text-muted-foreground">{msg.empty}</p>
   {:else}
     <svg viewBox={`0 0 ${renderWidth} ${height}`} class="h-auto w-full" role="img" aria-label="Candlestick chart">
       {#each data as d, i (d.date + i)}
@@ -80,14 +85,20 @@
       {/each}
     </svg>
     {#if hoveredCandle}
-      <div class="pointer-events-none absolute top-2 right-2 z-10">
-        <ChartTooltip
-          title={hoveredCandle.date}
-          seriesName={`O ${hoveredCandle.open} · H ${hoveredCandle.high} · L ${hoveredCandle.low}`}
-          value={`C ${hoveredCandle.close}`}
-          color={hoveredCandle.close >= hoveredCandle.open ? 'var(--success)' : 'var(--destructive)'}
-        />
-      </div>
+      <ChartInteractiveOverlay
+        visible
+        x={hoveredIndex !== null ? pad.left + hoveredIndex * stepX + stepX / 2 : renderWidth / 2}
+        y={16}
+        containerWidth={renderWidth}
+        title={hoveredCandle.date}
+        items={[
+          { name: msg.open, value: formatChartNumberLocale(hoveredCandle.open, locale), color: 'var(--chart-1)' },
+          { name: msg.high, value: formatChartNumberLocale(hoveredCandle.high, locale), color: 'var(--success)' },
+          { name: msg.low, value: formatChartNumberLocale(hoveredCandle.low, locale), color: 'var(--destructive)' },
+          { name: msg.close, value: formatChartNumberLocale(hoveredCandle.close, locale), color: 'var(--primary)' },
+        ]}
+        {locale}
+      />
     {/if}
     {#if showLegend}
       <div class="mt-2 flex flex-wrap justify-center gap-4 text-xs text-muted-foreground">

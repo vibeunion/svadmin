@@ -13,7 +13,7 @@ describe('TourGuide Component', () => {
       { title: 'Second Step', description: 'Here is how to configure settings' },
     ];
 
-    const { container } = render(Tour, {
+    render(Tour, {
       props: {
         steps,
         open: true,
@@ -21,11 +21,11 @@ describe('TourGuide Component', () => {
       },
     });
 
-    const el = container.querySelector('[data-svadmin-component="TourGuide"]');
+    const el = document.body.querySelector('[data-svadmin-component="TourGuide"]');
     expect(el).toBeTruthy();
     expect(screen.getByText('Welcome Step')).toBeTruthy();
     expect(screen.getByText('This is the first step of onboarding')).toBeTruthy();
-    expect(container.textContent).toContain('1 / 2');
+    expect(el?.textContent).toContain('1 / 2');
   });
 
   it('navigates through steps with next button', async () => {

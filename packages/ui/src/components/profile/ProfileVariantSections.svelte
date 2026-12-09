@@ -107,7 +107,7 @@
             <Table.Head>{i18n.t('profileSections.projectName')}</Table.Head>
             <Table.Head class="w-40">{i18n.t('profileSections.progress')}</Table.Head>
             <Table.Head>{i18n.t('profileSections.people')}</Table.Head>
-            <Table.Head class="text-right">{i18n.t('profileSections.dueDate')}</Table.Head>
+            <Table.Head class="text-end">{i18n.t('profileSections.dueDate')}</Table.Head>
           </Table.Row>
         </Table.Header>
         <Table.Body>
@@ -117,7 +117,7 @@
               <Table.Cell>
                 <div class="flex items-center gap-2">
                   <Progress value={row.progress} class="h-1.5 flex-1" />
-                  <span class="w-9 text-right text-xs text-muted-foreground">{row.progress}%</span>
+                  <span class="w-9 text-end text-xs text-muted-foreground">{row.progress}%</span>
                 </div>
               </Table.Cell>
               <Table.Cell>
@@ -127,7 +127,7 @@
                   {/each}
                 </div>
               </Table.Cell>
-              <Table.Cell class="text-right text-muted-foreground">{row.due}</Table.Cell>
+              <Table.Cell class="text-end text-muted-foreground">{row.due}</Table.Cell>
             </Table.Row>
           {/each}
         </Table.Body>
@@ -411,7 +411,7 @@
               <Table.Row>
                 <Table.Head>{i18n.t('profileSections.tournaments')}</Table.Head>
                 <Table.Head>{i18n.t('profileSections.progress')}</Table.Head>
-                <Table.Head class="text-right">{i18n.t('account.amount')}</Table.Head>
+                <Table.Head class="text-end">{i18n.t('account.amount')}</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -419,7 +419,7 @@
                 <Table.Row>
                   <Table.Cell class="font-medium">{t.name}</Table.Cell>
                   <Table.Cell><Badge variant="secondary" class="text-[10px]">{t.result}</Badge></Table.Cell>
-                  <Table.Cell class="text-right text-muted-foreground">{t.prize}</Table.Cell>
+                  <Table.Cell class="text-end text-muted-foreground">{t.prize}</Table.Cell>
                 </Table.Row>
               {/each}
             </Table.Body>

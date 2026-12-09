@@ -17,7 +17,29 @@ export interface CalendarDateBounds {
   min?: string | undefined;
   max?: string | undefined;
   disabledDate?: ((iso: string) => boolean) | undefined;
-  weekStartsOn?: 0 | 1 | undefined;
+  weekStartsOn?: 0 | 1 | 6 | undefined;
+}
+
+/** Resolve locale convention first day of week: 6 = Saturday (Arabic), 0 = Sunday (US/CA/JP/TW/HE), 1 = Monday (ISO/CN/EU). */
+export function getDefaultWeekStartsOn(locale: string): 0 | 1 | 6 {
+  const normalized = locale.trim().toLowerCase();
+  if (!normalized) return 0;
+  if (normalized === 'ar' || normalized.startsWith('ar-')) return 6;
+  if (
+    normalized === 'en'
+    || normalized === 'en-us'
+    || normalized === 'en-ca'
+    || normalized === 'ja'
+    || normalized.startsWith('ja-')
+    || normalized === 'zh-tw'
+    || normalized === 'zh-hk'
+    || normalized === 'zh-mo'
+    || normalized === 'he'
+    || normalized.startsWith('he-')
+  ) {
+    return 0;
+  }
+  return 1;
 }
 
 export function pad2(input: number): string {
@@ -172,4 +194,163 @@ export function weekdayLabelsFromStart(locale: string, dayStartOfWeek: 0 | 1 = 1
   // 2024-01-07 是星期日，2024-01-01 是星期一
   const baseDay = dayStartOfWeek === 0 ? 7 : 1;
   return Array.from({ length: 7 }, (_, i) => formatter.format(new Date(2024, 0, baseDay + i, 12)));
+}
+
+export interface DatePickerShowTimeConfig {
+  format?: string | undefined;
+  showSecond?: boolean | undefined;
+  use12Hours?: boolean | undefined;
+  defaultValue?: string | undefined;
+}
+
+export interface DatePickerDisabledTimeResult {
+  disabledHours?: (() => number[]) | undefined;
+  disabledMinutes?: ((selectedHour: number) => number[]) | undefined;
+  disabledSeconds?: ((selectedHour: number, selectedMinute: number) => number[]) | undefined;
+}
+
+export function resolveShowTimeConfig(
+  showTime: boolean | DatePickerShowTimeConfig | undefined,
+): { enabled: boolean; showSecond: boolean; use12Hours: boolean; defaultTime: string } {
+  if (!showTime) return { enabled: false, showSecond: false, use12Hours: false, defaultTime: '00:00' };
+  if (showTime === true) return { enabled: true, showSecond: false, use12Hours: false, defaultTime: '00:00' };
+  const showSec = showTime.showSecond ?? Boolean(showTime.format?.includes('s'));
+  return {
+    enabled: true,
+    showSecond: showSec,
+    use12Hours: showTime.use12Hours ?? false,
+    defaultTime: showTime.defaultValue ?? (showSec ? '00:00:00' : '00:00'),
+  };
+}
+
+export function resolveDisabledTimeForDate(
+  disabledTime: ((date: Date) => DatePickerDisabledTimeResult) | undefined,
+  draftDate: string | null,
+  viewDate: Date,
+): DatePickerDisabledTimeResult {
+  if (!disabledTime) return {};
+  const target = draftDate ? new Date(`${draftDate}T00:00:00`) : viewDate;
+  return disabledTime(Number.isNaN(target.getTime()) ? viewDate : target);
+}
+
+export function resolveNextDayGridDate(
+  currentIso: string,
+  viewDate: Date,
+  key: string,
+  shiftKey: boolean,
+): Date | null {
+  const parts = currentIso.split('-').map(Number);
+  const y = parts[0] ?? viewDate.getFullYear();
+  const m = (parts[1] ?? viewDate.getMonth() + 1) - 1;
+  const d = parts[2] ?? 1;
+  if (key === 'ArrowLeft') return new Date(y, m, d - 1, 12);
+  if (key === 'ArrowRight') return new Date(y, m, d + 1, 12);
+  if (key === 'ArrowUp') return new Date(y, m, d - 7, 12);
+  if (key === 'ArrowDown') return new Date(y, m, d + 7, 12);
+  if (key === 'PageUp') return shiftKey ? new Date(y - 1, m, d, 12) : new Date(y, m - 1, d, 12);
+  if (key === 'PageDown') return shiftKey ? new Date(y + 1, m, d, 12) : new Date(y, m + 1, d, 12);
+  if (key === 'Home') return new Date(viewDate.getFullYear(), viewDate.getMonth(), 1, 12);
+  if (key === 'End') return new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 0, 12);
+  return null;
+}
+
+export function resolveNextSubGridIndex(
+  currentIndex: number,
+  length: number,
+  cols: number,
+  key: string,
+): number | null {
+  if (currentIndex < 0 || length === 0) return null;
+  if (key === 'ArrowLeft') return Math.max(0, currentIndex - 1);
+  if (key === 'ArrowRight') return Math.min(length - 1, currentIndex + 1);
+  if (key === 'ArrowUp') return Math.max(0, currentIndex - cols);
+  if (key === 'ArrowDown') return Math.min(length - 1, currentIndex + cols);
+  if (key === 'Home') return 0;
+  if (key === 'End') return length - 1;
+  return null;
+}
+
+export function initialPickerViewDate(input: string | null | undefined): Date {
+  if (!input) return new Date();
+  const weekMonday = parseIsoWeek(input);
+  if (weekMonday) return weekMonday;
+  const qMatch = /^(\d{4})-Q([1-4])$/i.exec(input.trim());
+  if (qMatch) {
+    return new Date(Number(qMatch[1]), (Number(qMatch[2]) - 1) * 3, 1);
+  }
+  const parsed = new Date(input.length === 4 ? `${input}-01-01` : input.length === 7 ? `${input}-01` : input);
+  return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+}
+
+export function isRangeUnitDisabled(
+  startIso: string,
+  endIso: string,
+  unitKey: string,
+  bounds?: CalendarDateBounds,
+): boolean {
+  const minDay = bounds?.min ? bounds.min.slice(0, 10) : undefined;
+  const maxDay = bounds?.max ? bounds.max.slice(0, 10) : undefined;
+  if (minDay && endIso < minDay) return true;
+  if (maxDay && startIso > maxDay) return true;
+  if (bounds?.disabledDate) {
+    return Boolean(bounds.disabledDate(unitKey) || (bounds.disabledDate(startIso) && bounds.disabledDate(endIso)));
+  }
+  return false;
+}
+
+export function buildPickerMonths(
+  year: number,
+  activeValue: string | null | undefined,
+  formatMonthLabel: (year: number, monthIndex: number) => string,
+  bounds?: CalendarDateBounds,
+) {
+  return Array.from({ length: 12 }, (_, month) => {
+    const key = `${year}-${pad2(month + 1)}`;
+    const lastDay = new Date(year, month + 1, 0).getDate();
+    return {
+      month,
+      key,
+      label: formatMonthLabel(year, month),
+      selected: activeValue === key,
+      disabled: isRangeUnitDisabled(`${key}-01`, `${key}-${pad2(lastDay)}`, key, bounds),
+    };
+  });
+}
+
+export function buildPickerYears(
+  centerYear: number,
+  activeValue: string | null | undefined,
+  bounds?: CalendarDateBounds,
+) {
+  const start = Math.floor(centerYear / 12) * 12;
+  return Array.from({ length: 12 }, (_, index) => {
+    const year = start + index;
+    const key = String(year);
+    return {
+      year,
+      key,
+      selected: activeValue === key,
+      disabled: isRangeUnitDisabled(`${key}-01-01`, `${key}-12-31`, key, bounds),
+    };
+  });
+}
+
+export function buildPickerQuarters(
+  year: number,
+  activeValue: string | null | undefined,
+  bounds?: CalendarDateBounds,
+) {
+  return Array.from({ length: 4 }, (_, index) => {
+    const key = `${year}-Q${index + 1}`;
+    const startMonth = index * 3 + 1;
+    const endMonth = startMonth + 2;
+    const lastDay = new Date(year, endMonth, 0).getDate();
+    return {
+      index,
+      key,
+      label: `Q${index + 1}`,
+      selected: activeValue === key,
+      disabled: isRangeUnitDisabled(`${year}-${pad2(startMonth)}-01`, `${year}-${pad2(endMonth)}-${pad2(lastDay)}`, key, bounds),
+    };
+  });
 }

@@ -1,10 +1,12 @@
 <script lang="ts">
   import { encodeFlowPaletteItem, FLOW_PALETTE_MIME_TYPE } from '../flow-dnd.js';
+  import { resolveFlowLabels } from '../flow-i18n.js';
   import type { FlowPaletteItem } from '../types.js';
 
   type Props = {
     items: FlowPaletteItem[];
-    label?: string;
+    locale?: string | undefined;
+    label?: string | undefined;
     class?: string;
     onitemdragstart?: (detail: { template: FlowPaletteItem; event: DragEvent }) => void;
     onitemselect?: (template: FlowPaletteItem) => void;
@@ -12,11 +14,14 @@
 
   let {
     items,
-    label = 'Flow node palette',
+    locale,
+    label,
     class: className = '',
     onitemdragstart,
     onitemselect,
   }: Props = $props();
+
+  const resolvedLabel = $derived(label ?? resolveFlowLabels(locale).paletteAriaLabel);
 
   function startPaletteDrag(event: DragEvent, paletteTemplate: FlowPaletteItem) {
     if (!event.dataTransfer || paletteTemplate.disabled) return;
@@ -26,7 +31,7 @@
   }
 </script>
 
-<aside class={['svadmin-flow-palette', className]} aria-label={label}>
+<aside class={['svadmin-flow-palette', className]} aria-label={resolvedLabel}>
   {#each items as paletteTemplate (paletteTemplate.id)}
     <button
       type="button"

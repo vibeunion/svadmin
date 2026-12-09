@@ -3,6 +3,7 @@
   import {
     Download,
     Filter as FilterIcon,
+    HelpCircle,
     LayoutGrid,
     Plus,
     RefreshCw,
@@ -25,12 +26,14 @@
   import FullscreenButton from './FullscreenButton.svelte';
   import AutoTableColumnMenu from './AutoTableColumnMenu.svelte';
   import AutoTableFilterBar from './AutoTableFilterBar.svelte';
+  import AutoTableToolbarTabs from './AutoTableToolbarTabs.svelte';
   import LightFilter from './LightFilter.svelte';
   import SavedViewsMenu from './SavedViewsMenu.svelte';
   import { componentText } from './component-messages.js';
   import { listText } from './list-i18n.js';
   import type { LightFilterItem } from './light-filter-types.js';
   import type { createSavedListViews } from './saved-list-views.svelte.js';
+  import type { AutoTableSearchConfig, AutoTableToolbarConfig } from './auto-table-types.js';
   import type { TableRecord } from './table-contract.js';
 
   interface ActiveFilterItem {
@@ -48,6 +51,8 @@
     viewMode: 'table' | 'card';
     currentDensity: 'compact' | 'default' | 'comfortable';
     filterMode: 'popover' | 'bar' | 'light';
+    searchConfig?: AutoTableSearchConfig | false | undefined;
+    toolbarConfig?: AutoTableToolbarConfig | undefined;
     resourceName: string;
     canExport: boolean;
     canCreate: boolean;
@@ -77,6 +82,7 @@
     preferenceIdentityReady: boolean;
     fullscreenTarget: HTMLElement | undefined;
     onScheduleSearch: (event: Event) => void;
+    onCommitSearch?: (value?: string) => void;
     onSetFilterFromEvent: (field: string, event: Event) => void;
     onSetFilterValue: (field: string, value: string) => void;
     onApplyFirstPage: () => void;
@@ -88,7 +94,10 @@
     onSelectDensity: (density: 'compact' | 'default' | 'comfortable') => void;
     onSetVisibility: (id: string, visible: boolean) => void;
     onMoveOrder: (columnId: string, delta: -1 | 1) => void;
+    onReorderColumns?: ((fromId: string, toId: string) => void) | undefined;
+    onResetColumns?: (() => void) | undefined;
     onTogglePin: (column: Column<TableFeatures, TableRecord, unknown>, side: 'start' | 'end') => void;
+    onUnpin?: ((column: Column<TableFeatures, TableRecord, unknown>) => void) | undefined;
     onResetSizing: () => void;
     onRefresh: () => void;
     onCreate: () => void;
@@ -104,6 +113,8 @@
     viewMode,
     currentDensity,
     filterMode,
+    searchConfig,
+    toolbarConfig,
     resourceName,
     canExport,
     canCreate,
@@ -133,6 +144,7 @@
     preferenceIdentityReady,
     fullscreenTarget,
     onScheduleSearch,
+    onCommitSearch,
     onSetFilterFromEvent,
     onSetFilterValue,
     onApplyFirstPage,
@@ -144,29 +156,120 @@
     onSelectDensity,
     onSetVisibility,
     onMoveOrder,
+    onReorderColumns,
+    onResetColumns,
     onTogglePin,
+    onUnpin,
     onResetSizing,
     onRefresh,
     onCreate,
   }: Props = $props();
 
   const i18n = useTranslation();
+  const visibleSettings = $derived(new Set(toolbarConfig?.settings ?? ['refresh', 'density', 'columnSetting', 'fullscreen']));
+  const showToolbarSearch = $derived(
+    toolbarConfig?.search !== false && (searchableFields.length > 0 || Boolean(toolbarConfig?.search)),
+  );
+  const toolbarSearchPlaceholder = $derived(
+    (typeof toolbarConfig?.search === 'object' ? toolbarConfig.search.placeholder : undefined) ?? i18n.t('common.search'),
+  );
+  const parsedLightFilterValues = $derived.by(() => {
+    const out: Record<string, unknown> = {};
+    for (const [k, raw] of Object.entries(filterValues)) {
+      if (raw === '' || raw === undefined) continue;
+      if ((raw.startsWith('{') && raw.endsWith('}')) || (raw.startsWith('[') && raw.endsWith(']'))) {
+        try { out[k] = JSON.parse(raw); continue; } catch { /* keep string */ }
+      }
+      out[k] = raw;
+    }
+    return out;
+  });
 </script>
 
 <!-- Search, Filter & Table Utility Toolbar -->
-<div class="flex flex-wrap items-center justify-between gap-2">
-  <!-- Left: Search and Advanced Filters -->
-  <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
-    {#if searchableFields.length > 0}
+{#if toolbarConfig?.title || toolbarConfig?.subTitle}
+  <div class="flex flex-wrap items-center gap-2 pb-1" data-svadmin-toolbar-title>
+    {#if toolbarConfig.title}
+      <span class="text-sm font-semibold text-foreground">
+        {#if typeof toolbarConfig.title === 'string'}{toolbarConfig.title}{:else}{@render toolbarConfig.title()}{/if}
+      </span>
+    {/if}
+    {#if toolbarConfig.tooltip}
+      <span title={toolbarConfig.tooltip} aria-label={toolbarConfig.tooltip} class="inline-flex text-muted-foreground">
+        <HelpCircle class="size-3.5" aria-hidden="true" />
+      </span>
+    {/if}
+    {#if toolbarConfig.subTitle}
+      <span class="text-xs text-muted-foreground">
+        {#if typeof toolbarConfig.subTitle === 'string'}{toolbarConfig.subTitle}{:else}{@render toolbarConfig.subTitle()}{/if}
+      </span>
+    {/if}
+  </div>
+{/if}
+
+{#if toolbarConfig?.tabs?.items?.length}
+  <AutoTableToolbarTabs
+    tabs={toolbarConfig.tabs.items}
+    activeKey={toolbarConfig.tabs.activeKey ?? toolbarConfig.tabs.items[0]?.key}
+    onchange={(tab) => toolbarConfig.tabs?.onChange?.(tab.key)}
+  />
+{/if}
+
+<div class="flex flex-wrap items-center justify-between gap-2" data-multiple-line={toolbarConfig?.multipleLine ? 'true' : undefined}>
+  <!-- Left: Toolbar Menu + Search and Advanced Filters -->
+  <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[200px] {toolbarConfig?.multipleLine ? 'w-full' : ''}">
+    {#if toolbarConfig?.menu?.items?.length}
+      {@const menuCfg = toolbarConfig.menu}
+      {@const menuItems = menuCfg.items ?? []}
+      {#if menuCfg.type === 'dropdown'}
+        <select
+          class="svadmin-select h-9 text-sm"
+          data-toolbar-menu="dropdown"
+          value={menuCfg.activeKey ?? menuItems[0]?.key ?? ''}
+          onchange={(e) => menuCfg.onChange?.((e.currentTarget as HTMLSelectElement).value)}
+        >
+          {#each menuItems as opt (opt.key)}
+            <option value={opt.key}>{opt.label}</option>
+          {/each}
+        </select>
+      {:else}
+        <div class="flex items-center gap-1 rounded-md border border-border/60 bg-muted/40 p-0.5" data-toolbar-menu={menuCfg.type ?? 'tab'}>
+          {#each menuItems as opt (opt.key)}
+            {@const active = (menuCfg.activeKey ?? menuItems[0]?.key) === opt.key}
+            <button
+              type="button"
+              class="rounded px-2.5 py-1 text-xs font-medium {active ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'}"
+              onclick={() => menuCfg.onChange?.(opt.key)}
+            >
+              {opt.label}
+            </button>
+          {/each}
+        </div>
+      {/if}
+    {/if}
+    {#if showToolbarSearch}
       <div class="relative max-w-sm flex-1 sm:min-w-[220px]">
         <Search class="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <Input
           type="text"
           value={searchText}
           oninput={onScheduleSearch}
-          placeholder={i18n.t("common.search")}
+          onkeydown={(e: KeyboardEvent) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              const val = (e.currentTarget as HTMLInputElement).value;
+              if (typeof toolbarConfig?.search === 'object') toolbarConfig.search.onSearch?.(val);
+              onCommitSearch?.(val);
+            }
+          }}
+          placeholder={toolbarSearchPlaceholder}
           class="ps-9 h-9 text-sm"
         />
+      </div>
+    {/if}
+    {#if toolbarConfig?.filter}
+      <div class="flex items-center gap-1.5" data-svadmin-toolbar-filter>
+        {@render toolbarConfig.filter()}
       </div>
     {/if}
 
@@ -266,7 +369,7 @@
       </TooltipButton>
     {/if}
 
-    {#if showDensitySwitcher}
+    {#if showDensitySwitcher && visibleSettings.has('density')}
       <DropdownMenu.Root>
         <DropdownMenu.Trigger>
           {#snippet child({ props }: { props: Record<string, unknown> })}
@@ -289,21 +392,38 @@
       </DropdownMenu.Root>
     {/if}
 
-    <AutoTableColumnMenu
-      {dataLeafColumns}
-      visibleFields={[...visibleFields]}
-      {columnVisibility}
-      {onSetVisibility}
-      {onMoveOrder}
-      {onTogglePin}
-      {resizableColumns}
-      {hasColumnSizing}
-      {onResetSizing}
-    />
+    {#if toolbarConfig?.actions}
+      <div class="flex items-center gap-1.5" data-svadmin-toolbar-actions>
+        {#if Array.isArray(toolbarConfig.actions)}
+          {#each toolbarConfig.actions as actionSnippet, idx (idx)}
+            {@render actionSnippet()}
+          {/each}
+        {:else if typeof toolbarConfig.actions === 'function'}
+          {@render toolbarConfig.actions()}
+        {/if}
+      </div>
+    {/if}
+
+    {#if visibleSettings.has('columnSetting')}
+      <AutoTableColumnMenu
+        {dataLeafColumns}
+        visibleFields={[...visibleFields]}
+        {columnVisibility}
+        {onSetVisibility}
+        {onMoveOrder}
+        {onReorderColumns}
+        {onResetColumns}
+        {onTogglePin}
+        {onUnpin}
+        {resizableColumns}
+        {hasColumnSizing}
+        {onResetSizing}
+      />
+    {/if}
 
     <SavedViewsMenu {savedViews} disabled={!preferenceIdentityReady} />
 
-    {#if showRefresh}
+    {#if showRefresh && visibleSettings.has('refresh')}
       <TooltipButton
         tooltip={i18n.t("common.refresh")}
         variant="outline"
@@ -315,7 +435,7 @@
       </TooltipButton>
     {/if}
 
-    {#if showFullscreen}
+    {#if showFullscreen && visibleSettings.has('fullscreen')}
       <FullscreenButton
         target={fullscreenTarget}
         class="h-9 w-9 rounded-md border border-input bg-background"
@@ -330,23 +450,30 @@
   </div>
 </div>
 
-{#if filterableFields.length > 0 && filterMode === 'bar'}
+{#if searchConfig !== false && filterableFields.length > 0 && filterMode === 'bar'}
   <AutoTableFilterBar
     fields={[...filterableFields]}
     values={filterValues}
     loading={isFetching}
+    {searchConfig}
     onValueChange={onSetFilterValue}
     onSearch={onApplyFirstPage}
     onReset={onClearFilters}
   />
-{:else if filterableFields.length > 0 && filterMode === 'light'}
+{:else if searchConfig !== false && filterableFields.length > 0 && filterMode === 'light'}
   <LightFilter
     items={lightFilterItems}
-    values={filterValues}
+    values={parsedLightFilterValues}
     onchange={(nextVals: Record<string, unknown>) => {
       for (const field of filterableFields) {
         const val = nextVals[field.key];
-        onSetFilterValue(field.key, val === undefined || val === null ? '' : String(val));
+        const serialized =
+          val === undefined || val === null || val === ''
+            ? ''
+            : typeof val === 'object'
+              ? JSON.stringify(val)
+              : String(val);
+        onSetFilterValue(field.key, serialized);
       }
       onApplyFirstPage();
     }}
@@ -363,7 +490,7 @@
   >
     <span class="font-medium text-foreground">{i18n.t('common.filterTags')}:</span>
     {#if (appliedSearchText || searchText).trim()}
-      <Badge variant="secondary" class="gap-1 pr-1 font-normal text-xs">
+      <Badge variant="secondary" class="gap-1 pe-1 font-normal text-xs">
         <span>{i18n.t('common.search')}: "{(appliedSearchText || searchText).trim()}"</span>
         <button
           type="button"
@@ -377,7 +504,7 @@
       </Badge>
     {/if}
     {#each activeFilterItems as item (`${item.label}-${item.index}`)}
-      <Badge variant="outline" class="max-w-full gap-1 pr-1 font-normal">
+      <Badge variant="outline" class="max-w-full gap-1 pe-1 font-normal">
         <span class="truncate">{item.label}</span>
         <button
           type="button"

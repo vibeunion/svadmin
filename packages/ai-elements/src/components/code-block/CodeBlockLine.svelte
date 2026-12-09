@@ -28,7 +28,8 @@
     text-decoration: var(--shiki-light-text-decoration, none);
   }
 
-  :global(.dark) .svadmin-ai-code-token {
+  :global(.dark) .svadmin-ai-code-token,
+  :global([data-color-scheme="dark"]) .svadmin-ai-code-token {
     color: var(--shiki-dark, inherit);
     background-color: var(--shiki-dark-bg, transparent);
     font-style: var(--shiki-dark-font-style, normal);

@@ -8,6 +8,8 @@
   import { Button } from './ui/button/index.js';
   import { Input } from './ui/input/index.js';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
+  import { componentText, resolveComponentLocale } from './component-messages.js';
 
   export interface TransferItem {
     key?: string | number;
@@ -20,6 +22,30 @@
   }
 
   const i18n = useTranslation();
+  const config = useComponentConfig();
+  const configActive = hasComponentConfig();
+  const activeLocale = $derived(resolveComponentLocale({
+    configLocale: configActive ? config.locale : undefined,
+    i18nLocale: i18n.locale,
+  }));
+
+  function transferText(key: string, enFallback: string, zhFallback: string): string {
+    const overridden = config.localeMessages?.[key];
+    if (overridden !== undefined) return overridden;
+    const translated = i18n.t(key);
+    if (translated !== key) return translated;
+    return activeLocale.toLowerCase().startsWith('zh') ? zhFallback : enFallback;
+  }
+
+  export interface TransferBodyContext {
+    direction: 'left' | 'right';
+    filteredItems: TransferItem[];
+    pagedItems: TransferItem[];
+    selectedKeys: (string | number)[];
+    disabled: boolean;
+    onItemSelect: (key: string | number, selected: boolean) => void;
+    onItemSelectAll: (keys: (string | number)[], selected: boolean) => void;
+  }
 
   interface Props {
     id?: string | undefined;
@@ -30,26 +56,37 @@
     data?: TransferItem[] | undefined;
     targetKeys?: (string | number)[] | undefined;
     defaultTargetKeys?: (string | number)[] | undefined;
+    selectedKeys?: (string | number)[] | undefined;
     titles?: [string, string] | undefined;
     titleText?: [string, string] | undefined;
+    operations?: [string, string] | undefined;
+    showSelectAll?: boolean | undefined;
     searchable?: boolean | undefined;
     showSearch?: boolean | undefined;
     oneWay?: boolean | undefined;
+    simple?: boolean | undefined;
     disabled?: boolean | undefined;
     pagination?: boolean | { pageSize?: number } | undefined;
     filterOption?: ((query: string, item: TransferItem) => boolean) | undefined;
     class?: string | undefined;
     footer?: Snippet<[{ direction: 'left' | 'right' }]> | undefined;
-    onChange?: (
+    children?: Snippet<[TransferBodyContext]> | undefined;
+    listBody?: Snippet<[TransferBodyContext]> | undefined;
+    onSelectChange?: ((
+      sourceSelectedKeys: (string | number)[],
+      targetSelectedKeys: (string | number)[]
+    ) => void) | undefined;
+    onSearch?: ((direction: 'left' | 'right', value: string) => void) | undefined;
+    onChange?: ((
       nextTargetKeys: (string | number)[],
       direction: 'left' | 'right',
       moveKeys: (string | number)[]
-    ) => void;
-    onchange?: (
+    ) => void) | undefined;
+    onchange?: ((
       nextTargetKeys: (string | number)[],
       direction: 'left' | 'right',
       moveKeys: (string | number)[]
-    ) => void;
+    ) => void) | undefined;
     renderItem?: Snippet<[{ item: TransferItem; direction: 'left' | 'right' }]> | undefined;
   }
 
@@ -62,16 +99,24 @@
     data,
     targetKeys = $bindable([]),
     defaultTargetKeys,
-    titles = ['源列表', '目标列表'],
+    selectedKeys = $bindable(),
+    titles,
     titleText,
+    operations,
+    showSelectAll = true,
     searchable = true,
     showSearch,
     oneWay = false,
+    simple = false,
     disabled = false,
     pagination = false,
     filterOption,
     class: className,
     footer,
+    children,
+    listBody,
+    onSelectChange,
+    onSearch,
     onChange,
     onchange,
     renderItem,
@@ -96,7 +141,18 @@
     }
   });
 
-  const effectiveTitles = $derived<[string, string]>(titleText ?? titles);
+  const effectiveTitles = $derived<[string, string]>(
+    titleText ?? titles ?? [
+      transferText('transfer.source', 'Source', '源列表'),
+      transferText('transfer.target', 'Target', '目标列表'),
+    ]
+  );
+  const searchPlaceholder = $derived(transferText('common.search', 'Search…', '搜索…'));
+  const emptyLabel = $derived(componentText(i18n, activeLocale, 'common.noData', config.localeMessages));
+  const moveRightLabel = $derived(operations?.[0] ?? transferText('transfer.moveRight', 'Move selected to target', '转移所选项'));
+  const moveLeftLabel = $derived(operations?.[1] ?? transferText('transfer.moveLeft', 'Move selected to source', '移除所选项'));
+  const moveAllRightLabel = $derived(transferText('transfer.moveAllRight', 'Move all to target', '全部转移'));
+  const moveAllLeftLabel = $derived(transferText('transfer.moveAllLeft', 'Move all to source', '全部移除'));
   const effectiveSearchable = $derived(showSearch ?? searchable);
   const rawDataSource = $derived(data ?? dataSource);
   const normalizedDataSource = $derived(
@@ -129,6 +185,20 @@
   const rightDataSource = $derived(
     normalizedDataSource.filter((item) => targetKeySet.has(item.key))
   );
+
+  $effect.pre(() => {
+    if (selectedKeys !== undefined) {
+      const selectedSet = new Set(selectedKeys);
+      leftSelected.clear();
+      rightSelected.clear();
+      for (const item of leftDataSource) {
+        if (!item.disabled && selectedSet.has(item.key)) leftSelected.add(item.key);
+      }
+      for (const item of rightDataSource) {
+        if (!item.disabled && selectedSet.has(item.key)) rightSelected.add(item.key);
+      }
+    }
+  });
 
   $effect.pre(() => {
     const leftKeys = new Set(
@@ -177,16 +247,27 @@
   const pagedLeft = $derived(pagination ? filteredLeft.slice((leftPage - 1) * pageSize, leftPage * pageSize) : filteredLeft);
   const pagedRight = $derived(pagination ? filteredRight.slice((rightPage - 1) * pageSize, rightPage * pageSize) : filteredRight);
 
+  function notifySelectChange(): void {
+    const sourceKeys = Array.from(leftSelected);
+    const targetSelKeys = Array.from(rightSelected);
+    if (selectedKeys !== undefined) {
+      selectedKeys = [...sourceKeys, ...targetSelKeys];
+    }
+    onSelectChange?.(sourceKeys, targetSelKeys);
+  }
+
   function toggleLeftSelect(key: string | number) {
     if (disabled || !leftDataSource.some(item => item.key === key && !item.disabled)) return;
     if (leftSelected.has(key)) leftSelected.delete(key);
     else leftSelected.add(key);
+    notifySelectChange();
   }
 
   function toggleRightSelect(key: string | number) {
     if (disabled || !rightDataSource.some(item => item.key === key && !item.disabled)) return;
     if (rightSelected.has(key)) rightSelected.delete(key);
     else rightSelected.add(key);
+    notifySelectChange();
   }
 
   function toggleAllLeft() {
@@ -198,6 +279,7 @@
     } else {
       for (const item of selectable) leftSelected.add(item.key);
     }
+    notifySelectChange();
   }
 
   function toggleAllRight() {
@@ -209,6 +291,7 @@
     } else {
       for (const item of selectable) rightSelected.add(item.key);
     }
+    notifySelectChange();
   }
 
   export function moveToRight() {
@@ -259,6 +342,16 @@
     emitChange(next, 'left', moveKeys);
   }
 
+  function moveSingleToRight(key: string | number) {
+    if (disabled) return;
+    const item = leftDataSource.find((entry) => entry.key === key);
+    if (!item || item.disabled) return;
+    const next = [...targetKeys, key];
+    targetKeys = next;
+    leftSelected.delete(key);
+    emitChange(next, 'right', [key]);
+  }
+
   function removeSingleFromRight(key: string | number) {
     if (disabled) return;
     const item = rightDataSource.find((entry) => entry.key === key);
@@ -268,6 +361,36 @@
     rightSelected.delete(key);
     emitChange(next, 'left', [key]);
   }
+
+  function setItemSelected(direction: 'left' | 'right', key: string | number, selected: boolean) {
+    if (disabled) return;
+    const targetSet = direction === 'left' ? leftSelected : rightSelected;
+    if (selected) targetSet.add(key);
+    else targetSet.delete(key);
+    notifySelectChange();
+  }
+
+  function setItemsSelectedAll(direction: 'left' | 'right', keys: (string | number)[], selected: boolean) {
+    if (disabled) return;
+    const targetSet = direction === 'left' ? leftSelected : rightSelected;
+    for (const k of keys) {
+      if (selected) targetSet.add(k);
+      else targetSet.delete(k);
+    }
+    notifySelectChange();
+  }
+
+  const leftSelectableItems = $derived(filteredLeft.filter((i) => !i.disabled));
+  const leftCheckedCount = $derived(leftSelectableItems.filter((i) => leftSelected.has(i.key)).length);
+  const leftAllChecked = $derived(leftSelectableItems.length > 0 && leftCheckedCount === leftSelectableItems.length);
+  const leftIndeterminate = $derived(leftCheckedCount > 0 && leftCheckedCount < leftSelectableItems.length);
+
+  const rightSelectableItems = $derived(filteredRight.filter((i) => !i.disabled));
+  const rightCheckedCount = $derived(rightSelectableItems.filter((i) => rightSelected.has(i.key)).length);
+  const rightAllChecked = $derived(rightSelectableItems.length > 0 && rightCheckedCount === rightSelectableItems.length);
+  const rightIndeterminate = $derived(rightCheckedCount > 0 && rightCheckedCount < rightSelectableItems.length);
+
+  const effectiveBody = $derived(listBody ?? children);
 </script>
 
 <div
@@ -278,6 +401,7 @@
   aria-describedby={describedby}
   aria-disabled={disabled || undefined}
   data-invalid={invalid || undefined}
+  data-simple={simple ? 'true' : undefined}
   class={cn('flex flex-col sm:flex-row items-center gap-3 w-full', className)}
   data-testid="transfer"
 >
@@ -285,29 +409,33 @@
   <div class="flex-1 w-full rounded-lg border border-border bg-card shadow-xs flex flex-col h-72">
     <div class="flex items-center justify-between border-b border-border/80 px-3 py-2 bg-muted/30">
       <div class="flex items-center gap-2">
-        <Checkbox
-          aria-label={effectiveTitles[0]}
-          checked={filteredLeft.some((i) => !i.disabled) && filteredLeft.filter((i) => !i.disabled).every((i) => leftSelected.has(i.key))}
-          disabled={disabled || filteredLeft.filter((i) => !i.disabled).length === 0}
-          onCheckedChange={toggleAllLeft}
-        />
+        {#if showSelectAll && !simple && !effectiveBody}
+          <Checkbox
+            aria-label={effectiveTitles[0]}
+            checked={leftAllChecked}
+            indeterminate={leftIndeterminate}
+            disabled={disabled || leftSelectableItems.length === 0}
+            onCheckedChange={toggleAllLeft}
+          />
+        {/if}
         <span class="text-xs font-medium text-foreground">{effectiveTitles[0]}</span>
       </div>
       <span class="text-[11px] text-muted-foreground tabular-nums">
-        {leftSelected.size} / {leftDataSource.length}
+        {simple ? leftDataSource.length : `${leftSelected.size} / ${leftDataSource.length}`}
       </span>
     </div>
 
     {#if effectiveSearchable}
       <div class="p-2 border-b border-border/40">
         <div class="relative">
-          <Search class="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+          <Search class="absolute start-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             type="text"
             aria-label={effectiveTitles[0]}
             bind:value={leftSearch}
-            placeholder={i18n.t('common.search', undefined) ?? '搜索…'}
-            class="h-8 pl-8 pr-2 text-xs"
+            oninput={() => onSearch?.('left', leftSearch)}
+            placeholder={searchPlaceholder}
+            class="h-8 ps-8 pe-2 text-xs"
             {disabled}
           />
         </div>
@@ -315,57 +443,72 @@
     {/if}
 
     <div class="flex-1 overflow-y-auto p-1 space-y-0.5">
-      {#each pagedLeft as item (item.key)}
-        {@const selected = leftSelected.has(item.key)}
-        <div
-          role="button"
-          tabindex={disabled || item.disabled ? -1 : 0}
-          aria-disabled={disabled || item.disabled || undefined}
-          class={cn(
-            'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs transition-colors cursor-pointer select-none',
-            selected ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/50 text-foreground',
-            item.disabled && 'opacity-50 cursor-not-allowed pointer-events-none'
-          )}
-          onclick={() => toggleLeftSelect(item.key)}
-          onkeydown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              toggleLeftSelect(item.key);
-            }
-          }}
-        >
-          <Checkbox
-            aria-label={item.title}
-            checked={selected}
-            disabled={disabled || item.disabled}
-            onclick={(event) => event.stopPropagation()}
-            onkeydown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
-            }}
-            onCheckedChange={() => toggleLeftSelect(item.key)}
-          />
-          <div class="min-w-0 flex-1">
-            {#if renderItem}
-              {@render renderItem({ item, direction: 'left' })}
-            {:else}
-              <div class="truncate">{item.title}</div>
-              {#if item.description}
-                <div class="truncate text-[10px] text-muted-foreground">{item.description}</div>
-              {/if}
-            {/if}
-          </div>
-        </div>
+      {#if effectiveBody}
+        {@render effectiveBody({
+          direction: 'left',
+          filteredItems: filteredLeft,
+          pagedItems: pagedLeft,
+          selectedKeys: Array.from(leftSelected),
+          disabled,
+          onItemSelect: (k, sel) => setItemSelected('left', k, sel),
+          onItemSelectAll: (ks, sel) => setItemsSelectedAll('left', ks, sel),
+        })}
       {:else}
-        <div class="py-10 text-center text-xs text-muted-foreground">
-          {i18n.t('common.noData', undefined) ?? '无项目'}
-        </div>
-      {/each}
+        {#each pagedLeft as item (item.key)}
+          {@const selected = leftSelected.has(item.key)}
+          <div
+            role="button"
+            tabindex={disabled || item.disabled ? -1 : 0}
+            aria-disabled={disabled || item.disabled || undefined}
+            class={cn(
+              'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs transition-colors cursor-pointer select-none',
+              selected && !simple ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/50 text-foreground',
+              item.disabled && 'bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] cursor-not-allowed pointer-events-none'
+            )}
+            onclick={() => simple ? moveSingleToRight(item.key) : toggleLeftSelect(item.key)}
+            onkeydown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                if (simple) moveSingleToRight(item.key);
+                else toggleLeftSelect(item.key);
+              }
+            }}
+          >
+            {#if !simple}
+              <Checkbox
+                aria-label={item.title}
+                checked={selected}
+                disabled={disabled || item.disabled}
+                onclick={(event) => event.stopPropagation()}
+                onkeydown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
+                }}
+                onCheckedChange={() => toggleLeftSelect(item.key)}
+              />
+            {/if}
+            <div class="min-w-0 flex-1">
+              {#if renderItem}
+                {@render renderItem({ item, direction: 'left' })}
+              {:else}
+                <div class="truncate">{item.title}</div>
+                {#if item.description}
+                  <div class="truncate text-[10px] text-muted-foreground">{item.description}</div>
+                {/if}
+              {/if}
+            </div>
+          </div>
+        {:else}
+          <div class="py-10 text-center text-xs text-muted-foreground">
+            {emptyLabel}
+          </div>
+        {/each}
+      {/if}
     </div>
     {#if pagination && filteredLeft.length > pageSize}
       <div class="flex items-center justify-between border-t border-border/60 px-2.5 py-1.5 text-[11px] text-muted-foreground" data-transfer-pagination="left">
-        <button type="button" class="px-1.5 py-0.5 rounded hover:bg-muted disabled:opacity-40" disabled={leftPage <= 1} onclick={() => { leftPage = Math.max(1, leftPage - 1); }}>‹</button>
+        <button type="button" class="px-1.5 py-0.5 rounded hover:bg-muted disabled:text-[var(--svadmin-text-4)] disabled:cursor-not-allowed" disabled={leftPage <= 1} onclick={() => { leftPage = Math.max(1, leftPage - 1); }}>‹</button>
         <span class="tabular-nums">{leftPage} / {leftTotalPages}</span>
-        <button type="button" class="px-1.5 py-0.5 rounded hover:bg-muted disabled:opacity-40" disabled={leftPage >= leftTotalPages} onclick={() => { leftPage = Math.min(leftTotalPages, leftPage + 1); }}>›</button>
+        <button type="button" class="px-1.5 py-0.5 rounded hover:bg-muted disabled:text-[var(--svadmin-text-4)] disabled:cursor-not-allowed" disabled={leftPage >= leftTotalPages} onclick={() => { leftPage = Math.min(leftTotalPages, leftPage + 1); }}>›</button>
       </div>
     {/if}
     {#if footer}
@@ -374,15 +517,19 @@
   </div>
 
   <!-- Middle Action Buttons -->
+  {#if !simple}
   <div class="flex sm:flex-col gap-1.5 shrink-0 justify-center">
     <Button
       type="button"
       variant="outline"
-      size="icon-sm"
+      size={operations?.[0] ? 'sm' : 'icon-sm'}
+      data-transfer-action="move-right"
       disabled={disabled || leftSelected.size === 0}
       onclick={moveToRight}
-      title="转移所选项"
+      aria-label={moveRightLabel}
+      title={moveRightLabel}
     >
+      {#if operations?.[0]}<span>{operations[0]}</span>{/if}
       <ChevronRight class="h-4 w-4" />
     </Button>
 
@@ -390,12 +537,15 @@
     <Button
       type="button"
       variant="outline"
-      size="icon-sm"
+      size={operations?.[1] ? 'sm' : 'icon-sm'}
+      data-transfer-action="move-left"
       disabled={disabled || rightSelected.size === 0}
       onclick={moveToLeft}
-      title="移除所选项"
+      aria-label={moveLeftLabel}
+      title={moveLeftLabel}
     >
       <ChevronLeft class="h-4 w-4" />
+      {#if operations?.[1]}<span>{operations[1]}</span>{/if}
     </Button>
     {/if}
 
@@ -403,9 +553,11 @@
       type="button"
       variant="ghost"
       size="icon-sm"
+      data-transfer-action="move-all-right"
       disabled={disabled || leftDataSource.length === 0}
       onclick={moveAllToRight}
-      title="全部转移"
+      aria-label={moveAllRightLabel}
+      title={moveAllRightLabel}
     >
       <ChevronsRight class="h-4 w-4" />
     </Button>
@@ -415,44 +567,49 @@
       type="button"
       variant="ghost"
       size="icon-sm"
+      data-transfer-action="move-all-left"
       disabled={disabled || rightDataSource.length === 0}
       onclick={moveAllToLeft}
-      title="全部移除"
+      aria-label={moveAllLeftLabel}
+      title={moveAllLeftLabel}
     >
       <ChevronsLeft class="h-4 w-4" />
     </Button>
     {/if}
   </div>
+  {/if}
 
   <!-- Right Panel -->
   <div class="flex-1 w-full rounded-lg border border-border bg-card shadow-xs flex flex-col h-72">
     <div class="flex items-center justify-between border-b border-border/80 px-3 py-2 bg-muted/30">
       <div class="flex items-center gap-2">
-        {#if !oneWay}
+        {#if showSelectAll && !oneWay && !simple && !effectiveBody}
           <Checkbox
             aria-label={effectiveTitles[1]}
-            checked={filteredRight.some((i) => !i.disabled) && filteredRight.filter((i) => !i.disabled).every((i) => rightSelected.has(i.key))}
-            disabled={disabled || filteredRight.filter((i) => !i.disabled).length === 0}
+            checked={rightAllChecked}
+            indeterminate={rightIndeterminate}
+            disabled={disabled || rightSelectableItems.length === 0}
             onCheckedChange={toggleAllRight}
           />
         {/if}
         <span class="text-xs font-medium text-foreground">{effectiveTitles[1]}</span>
       </div>
       <span class="text-[11px] text-muted-foreground tabular-nums">
-        {rightSelected.size} / {rightDataSource.length}
+        {simple ? rightDataSource.length : `${rightSelected.size} / ${rightDataSource.length}`}
       </span>
     </div>
 
     {#if effectiveSearchable}
       <div class="p-2 border-b border-border/40">
         <div class="relative">
-          <Search class="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+          <Search class="absolute start-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             type="text"
             aria-label={effectiveTitles[1]}
             bind:value={rightSearch}
-            placeholder={i18n.t('common.search', undefined) ?? '搜索…'}
-            class="h-8 pl-8 pr-2 text-xs"
+            oninput={() => onSearch?.('right', rightSearch)}
+            placeholder={searchPlaceholder}
+            class="h-8 ps-8 pe-2 text-xs"
             {disabled}
           />
         </div>
@@ -460,73 +617,86 @@
     {/if}
 
     <div class="flex-1 overflow-y-auto p-1 space-y-0.5">
-      {#each pagedRight as item (item.key)}
-        {@const selected = rightSelected.has(item.key)}
-        <div
-          role="button"
-          tabindex={disabled || item.disabled ? -1 : 0}
-          aria-disabled={disabled || item.disabled || undefined}
-          class={cn(
-            'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs transition-colors cursor-pointer select-none',
-            selected ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/50 text-foreground',
-            item.disabled && 'opacity-50 cursor-not-allowed pointer-events-none'
-          )}
-          onclick={() => { if (!oneWay) toggleRightSelect(item.key); }}
-          onkeydown={(e) => {
-            if (!oneWay && (e.key === 'Enter' || e.key === ' ')) {
-              e.preventDefault();
-              toggleRightSelect(item.key);
-            }
-          }}
-        >
-          {#if !oneWay}
-            <Checkbox
-              aria-label={item.title}
-              checked={selected}
-              disabled={disabled || item.disabled}
-              onclick={(event) => event.stopPropagation()}
-              onkeydown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
-              }}
-              onCheckedChange={() => toggleRightSelect(item.key)}
-            />
-          {/if}
-          <div class="min-w-0 flex-1">
-            {#if renderItem}
-              {@render renderItem({ item, direction: 'right' })}
-            {:else}
-              <div class="truncate">{item.title}</div>
-              {#if item.description}
-                <div class="truncate text-[10px] text-muted-foreground">{item.description}</div>
+      {#if effectiveBody}
+        {@render effectiveBody({
+          direction: 'right',
+          filteredItems: filteredRight,
+          pagedItems: pagedRight,
+          selectedKeys: Array.from(rightSelected),
+          disabled,
+          onItemSelect: (k, sel) => setItemSelected('right', k, sel),
+          onItemSelectAll: (ks, sel) => setItemsSelectedAll('right', ks, sel),
+        })}
+      {:else}
+        {#each pagedRight as item (item.key)}
+          {@const selected = rightSelected.has(item.key)}
+          <div
+            role="button"
+            tabindex={disabled || item.disabled ? -1 : 0}
+            aria-disabled={disabled || item.disabled || undefined}
+            class={cn(
+              'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs transition-colors cursor-pointer select-none',
+              selected && !simple ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/50 text-foreground',
+              item.disabled && 'bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] cursor-not-allowed pointer-events-none'
+            )}
+            onclick={() => { if (!oneWay) { if (simple) removeSingleFromRight(item.key); else toggleRightSelect(item.key); } }}
+            onkeydown={(e) => {
+              if (!oneWay && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                if (simple) removeSingleFromRight(item.key);
+                else toggleRightSelect(item.key);
+              }
+            }}
+          >
+            {#if !oneWay && !simple}
+              <Checkbox
+                aria-label={item.title}
+                checked={selected}
+                disabled={disabled || item.disabled}
+                onclick={(event) => event.stopPropagation()}
+                onkeydown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
+                }}
+                onCheckedChange={() => toggleRightSelect(item.key)}
+              />
+            {/if}
+            <div class="min-w-0 flex-1">
+              {#if renderItem}
+                {@render renderItem({ item, direction: 'right' })}
+              {:else}
+                <div class="truncate">{item.title}</div>
+                {#if item.description}
+                  <div class="truncate text-[10px] text-muted-foreground">{item.description}</div>
+                {/if}
               {/if}
+            </div>
+            {#if oneWay && !disabled && !item.disabled}
+              <button
+                type="button"
+                data-transfer-oneway-remove={item.key}
+                aria-label={`${i18n.t('common.delete')} ${item.title}`}
+                class="ms-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                onclick={(event) => {
+                  event.stopPropagation();
+                  removeSingleFromRight(item.key);
+                }}
+              >
+                <Trash2 class="h-3.5 w-3.5" />
+              </button>
             {/if}
           </div>
-          {#if oneWay && !disabled && !item.disabled}
-            <button
-              type="button"
-              data-transfer-oneway-remove={item.key}
-              aria-label={`${i18n.t('common.delete')} ${item.title}`}
-              class="ml-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-              onclick={(event) => {
-                event.stopPropagation();
-                removeSingleFromRight(item.key);
-              }}
-            >
-              <Trash2 class="h-3.5 w-3.5" />
-            </button>
-          {/if}
-        </div>
-      {:else}
-        <div class="py-10 text-center text-xs text-muted-foreground">
-          {i18n.t('common.noData', undefined) ?? '无项目'}
-        </div>
-      {/each}
+        {:else}
+          <div class="py-10 text-center text-xs text-muted-foreground">
+            {emptyLabel}
+          </div>
+        {/each}
+      {/if}
     </div>
     {#if pagination && filteredRight.length > pageSize}
       <div class="flex items-center justify-between border-t border-border/60 px-2.5 py-1.5 text-[11px] text-muted-foreground" data-transfer-pagination="right">
-        <button type="button" class="px-1.5 py-0.5 rounded hover:bg-muted disabled:opacity-40" disabled={rightPage <= 1} onclick={() => { rightPage = Math.max(1, rightPage - 1); }}>‹</button>
+        <button type="button" class="px-1.5 py-0.5 rounded hover:bg-muted disabled:text-[var(--svadmin-text-4)] disabled:cursor-not-allowed" disabled={rightPage <= 1} onclick={() => { rightPage = Math.max(1, rightPage - 1); }}>‹</button>
         <span class="tabular-nums">{rightPage} / {rightTotalPages}</span>
-        <button type="button" class="px-1.5 py-0.5 rounded hover:bg-muted disabled:opacity-40" disabled={rightPage >= rightTotalPages} onclick={() => { rightPage = Math.min(rightTotalPages, rightPage + 1); }}>›</button>
+        <button type="button" class="px-1.5 py-0.5 rounded hover:bg-muted disabled:text-[var(--svadmin-text-4)] disabled:cursor-not-allowed" disabled={rightPage >= rightTotalPages} onclick={() => { rightPage = Math.min(rightTotalPages, rightPage + 1); }}>›</button>
       </div>
     {/if}
     {#if footer}

@@ -7,7 +7,7 @@
     value?: string | string[];
     defaultValue?: string | string[];
     type?: 'number' | 'text' | 'alphanumeric';
-    mask?: boolean;
+    mask?: boolean | string;
     disabled?: boolean;
     readonly?: boolean;
     error?: boolean;
@@ -21,6 +21,7 @@
     'aria-label'?: string;
     onchange?: (value: string) => void;
     oncomplete?: (value: string) => void;
+    onFinish?: (value: string) => void;
   }
 
   let {
@@ -42,10 +43,13 @@
     'aria-label': groupAriaLabel = 'OTP verification code input',
     onchange,
     oncomplete,
+    onFinish,
   }: OtpInputProps = $props();
 
   const isError = $derived(error || status === 'error');
   const isWarning = $derived(!isError && status === 'warning');
+  const customMaskChar = $derived(typeof mask === 'string' && mask.length > 0 ? mask : undefined);
+  const usePasswordMask = $derived(mask === true);
   const normalizedSize = $derived.by(() => {
     if (size === 'mini' || size === 'small' || size === 'sm') return 'sm';
     if (size === 'large' || size === 'lg') return 'lg';
@@ -89,7 +93,10 @@
   function syncFromValue() {
     const raw = getRawStringValue();
     const chars = raw.split('').slice(0, length);
-    const newDigits = Array.from({ length }, (_, i) => chars[i] || '');
+    const newDigits = Array.from({ length }, (_, i) => {
+      const ch = chars[i] || '';
+      return ch && formatter ? formatter(ch) : ch;
+    });
     digits = newDigits;
   }
 
@@ -111,13 +118,21 @@
     onchange?.(combined);
     if (combined.length === length && digits.every((d) => d !== '')) {
       oncomplete?.(combined);
+      onFinish?.(combined);
     }
   }
 
   function handleInput(e: Event, index: number) {
     if (disabled || readonly) return;
     const input = e.target as HTMLInputElement;
-    const rawVal = input.value;
+    let rawVal = input.value;
+    if (customMaskChar && digits[index] && rawVal.length > customMaskChar.length) {
+      if (rawVal.startsWith(customMaskChar)) {
+        rawVal = rawVal.slice(customMaskChar.length);
+      } else if (rawVal.endsWith(customMaskChar)) {
+        rawVal = rawVal.slice(0, rawVal.length - customMaskChar.length);
+      }
+    }
     const char = rawVal.slice(-1);
 
     if (char && isValidChar(char)) {
@@ -127,6 +142,10 @@
       }
     } else {
       digits[index] = '';
+    }
+
+    if (customMaskChar) {
+      input.value = digits[index] ? customMaskChar : '';
     }
 
     notifyChange();
@@ -177,7 +196,7 @@
     for (let i = 0; i < length; i++) {
       const char = validChars[i];
       if (char) {
-        newDigits[i] = char;
+        newDigits[i] = formatter ? formatter(char) : char;
       }
     }
     digits = newDigits;
@@ -218,14 +237,15 @@
     {@const sepText =
       typeof separator === 'function'
         ? (index < length - 1 ? separator(index) : '')
-        : (separator && index > 0 && index % 3 === 0 ? separator : '')}
+        : (separator && (index + 1) % 3 === 0 && index < length - 1 ? separator : '')}
     <input
       use:registerInput={index}
-      type={mask ? 'password' : 'text'}
+      type={usePasswordMask ? 'password' : 'text'}
       inputmode={type === 'number' ? 'numeric' : 'text'}
+      autocomplete="one-time-code"
       pattern={type === 'number' ? '[0-9]*' : undefined}
-      maxlength={1}
-      value={formatter && digit ? formatter(digit) : digit}
+      maxlength={customMaskChar ? Math.max(2, customMaskChar.length + 1) : 1}
+      value={digit ? (customMaskChar ?? (formatter ? formatter(digit) : digit)) : ''}
       {disabled}
       {readonly}
       aria-label={`Digit ${index + 1} of ${length}`}
@@ -247,7 +267,7 @@
                 : variant === 'underlined'
                   ? 'rounded-none border-0 border-b border-input bg-transparent text-foreground'
                   : 'border-input bg-background text-foreground',
-        disabled ? 'cursor-not-allowed bg-muted opacity-50' : 'cursor-text'
+        disabled ? 'cursor-not-allowed bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] border-border' : 'cursor-text'
       )}
       oninput={(e) => handleInput(e, index)}
       onkeydown={(e) => handleKeyDown(e, index)}

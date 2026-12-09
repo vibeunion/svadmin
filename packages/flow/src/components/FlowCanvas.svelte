@@ -5,6 +5,7 @@
   import type { Snippet } from 'svelte';
   import FlowCanvasBridge from '../internal/FlowCanvasBridge.svelte';
   import { FLOW_PALETTE_MIME_TYPE, readFlowPaletteItem } from '../flow-dnd.js';
+  import { resolveFlowLabels } from '../flow-i18n.js';
   import type { EdgeTypes, FlowCanvasApi, FlowItemDropDetail, NodeTypes, OnConnect } from '../types.js';
 
   type Props = {
@@ -19,8 +20,9 @@
     showBackground?: boolean;
     showControls?: boolean;
     showMiniMap?: boolean;
-    class?: string;
-    ariaLabel?: string;
+    class?: string | undefined;
+    locale?: string | undefined;
+    ariaLabel?: string | undefined;
     onconnect?: OnConnect;
     onnodeclick?: NodeEvents<NodeType>['onnodeclick'];
     onitemdrop?: (detail: FlowItemDropDetail) => void;
@@ -41,7 +43,8 @@
     showControls = true,
     showMiniMap = false,
     class: className = '',
-    ariaLabel = 'Flow canvas',
+    locale,
+    ariaLabel,
     onconnect,
     onnodeclick,
     onitemdrop,
@@ -50,6 +53,7 @@
   }: Props = $props();
 
   let canvasApi: FlowCanvasApi | undefined;
+  const resolvedAriaLabel = $derived(ariaLabel ?? resolveFlowLabels(locale).canvasAriaLabel);
 
   function receiveApi(nextApi: FlowCanvasApi) {
     canvasApi = nextApi;
@@ -87,7 +91,7 @@
   nodesConnectable={interactive}
   elementsSelectable={interactive}
   class={['svadmin-flow-canvas', className]}
-  aria-label={ariaLabel}
+  aria-label={resolvedAriaLabel}
   {...(onconnect === undefined ? {} : { onconnect })}
   {...(onnodeclick === undefined ? {} : { onnodeclick })}
   ondragover={allowPaletteDrop}

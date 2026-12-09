@@ -213,6 +213,45 @@ export function exportDtcgTheme(input: Pick<DtcgTheme, 'light' | 'dark'>): DtcgT
   };
 }
 
+/** Export CSS variables as Figma Variables API collection payload. */
+export function exportFigmaVariables(
+  input: Pick<DtcgTheme, 'light' | 'dark'>,
+  collectionName = 'SVAdmin Semantic Tokens',
+): { schema: string; collection: string; variables: Array<{ name: string; resolvedType: 'COLOR'; valuesByMode: { light: string; dark: string } }> } {
+  const keys = Array.from(new Set([...Object.keys(input.light), ...Object.keys(input.dark)]));
+  return {
+    schema: 'figma.variables/v1',
+    collection: collectionName,
+    variables: keys.map((key) => ({
+      name: cssVarToDtcgName(key),
+      resolvedType: 'COLOR',
+      valuesByMode: {
+        light: input.light[key] ?? input.dark[key] ?? '',
+        dark: input.dark[key] ?? input.light[key] ?? '',
+      },
+    })),
+  };
+}
+
+/** Export CSS variables as Style Dictionary token dictionary (`light` / `dark` groups). */
+export function exportStyleDictionaryTheme(
+  input: Pick<DtcgTheme, 'light' | 'dark'>,
+): { color: { light: Record<string, { value: string }>; dark: Record<string, { value: string }> } } {
+  const toDict = (tokens: Record<string, string>): Record<string, { value: string }> => {
+    const out: Record<string, { value: string }> = {};
+    for (const [key, val] of Object.entries(tokens)) {
+      out[cssVarToDtcgName(key)] = { value: val };
+    }
+    return out;
+  };
+  return {
+    color: {
+      light: toDict(input.light),
+      dark: toDict(input.dark),
+    },
+  };
+}
+
 /**
  * Build a complete preset from a DTCG document. Tokens present in the document
  * win; missing keys fall back to the generated palette for the same brand color.

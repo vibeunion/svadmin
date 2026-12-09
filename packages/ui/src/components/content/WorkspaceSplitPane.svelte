@@ -30,5 +30,5 @@
   data-reverse={reverse}
 >
   <section class={cn('min-w-0 p-4', reverse && 'lg:order-2')} data-svadmin-split-primary>{@render primary()}</section>
-  <section class={cn('min-w-0 border-t border-border bg-muted/15 p-4 lg:border-l lg:border-t-0', reverse && 'lg:order-1 lg:border-l-0 lg:border-r')} data-svadmin-split-secondary>{@render secondary()}</section>
+  <section class={cn('min-w-0 border-t border-border bg-muted/15 p-4 lg:border-s lg:border-t-0', reverse && 'lg:order-1 lg:border-s-0 lg:border-e')} data-svadmin-split-secondary>{@render secondary()}</section>
 </div>

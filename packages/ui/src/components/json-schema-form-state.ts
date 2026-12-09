@@ -1,4 +1,5 @@
 import type { SchemaFormComputed, SchemaFormCondition, SchemaFormLayout } from '@svadmin/core/schema-form';
+import type { ValueEnumMap } from '@svadmin/core';
 
 /** 嵌套表单的草稿与传输语义；不是替代服务端的 JSON Schema 校验器。 */
 export interface JsonSchemaFormSchema {
@@ -37,6 +38,13 @@ export interface JsonSchemaFormSchema {
   computed?: SchemaFormComputed;
   /** 呈现分组。不参与草稿、传输或校验。 */
   layout?: SchemaFormLayout;
+  valueType?: string;
+  valueEnum?: ValueEnumMap;
+  treeOptions?: Array<{ label: string; value: string | number; children?: unknown[] }>;
+  cascaderOptions?: Array<{ label: string; value: string | number; children?: unknown[] }>;
+  placeholder?: string;
+  dependencies?: string[];
+  columns?: ((values: Record<string, unknown>) => readonly Record<string, unknown>[]) | undefined;
 }
 
 export const SCHEMA_FORM_LIMITS = Object.freeze({ depth: 32, nodes: 10_000, characters: 1_048_576 });

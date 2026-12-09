@@ -393,7 +393,7 @@
 
         <Button type="submit" data-svadmin-login-submit class="h-10 w-full" disabled={login.isLoading || phoneSubmitting} aria-busy={login.isLoading || phoneSubmitting}>
           {#if login.isLoading || phoneSubmitting}
-            <Loader2 class="h-5 w-5 animate-spin mr-2" />
+            <Loader2 class="h-5 w-5 animate-spin me-2" />
           {/if}
           {loginButtonLabel ?? i18n.t('auth.loginButton')}
         </Button>
@@ -416,7 +416,7 @@
             onclick={provider.onClick}
           >
             {#if provider.icon}
-              <span class="mr-2 text-lg">{provider.icon}</span>
+              <span class="me-2 text-lg">{provider.icon}</span>
             {/if}
             {provider.name}
           </Button>
@@ -428,7 +428,7 @@
 
 <div data-svadmin-login-page data-login-layout={layout} class={layout === 'split' ? 'grid min-h-screen lg:grid-cols-2' : undefined}>
   {#if layout === 'split'}
-    <aside data-svadmin-login-brand class="hidden lg:flex flex-col justify-between bg-muted/50 border-r border-border p-10 text-foreground">
+    <aside data-svadmin-login-brand class="hidden lg:flex flex-col justify-between bg-muted/50 border-e border-border p-10 text-foreground">
       {#if hero}
         {@render hero()}
       {:else}

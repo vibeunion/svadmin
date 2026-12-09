@@ -146,7 +146,7 @@
         <tr>
           <th class="p-2.5 text-center w-12 font-medium">#</th>
           {#each columns as col (col.key)}
-            <th class="p-2.5 text-left font-medium">{col.label}</th>
+            <th class="p-2.5 text-start font-medium">{col.label}</th>
           {/each}
           <th class="p-2.5 text-center w-12 font-medium">操作</th>
         </tr>

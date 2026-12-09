@@ -1,3 +1,6 @@
+export type I18nParamValue = string | number | boolean | Date;
+export type I18nParams = Record<string, I18nParamValue>;
+
 /**
  * I18nProvider — pluggable translation boundary.
  * When set, all t/getLocale/getAvailableLocales delegates to it first,
@@ -5,7 +8,7 @@
  * existing i18n systems (svelte-i18n, paraglide, etc.) without rewriting callsites.
  */
 export interface I18nProvider {
-  translate: (key: string, params?: Record<string, string | number>) => string;
+  translate(key: string, params?: I18nParams): string;
   getLocale: () => string;
   setLocale: (locale: string) => void;
   getAvailableLocales?: () => string[];
@@ -25,7 +28,7 @@ export interface I18nScopeOptions {
 export interface I18nScope {
   readonly locale: string;
   readonly provider: I18nProvider | undefined;
-  translate: (key: string, params?: Record<string, string | number>) => string;
+  translate: (key: string, params?: I18nParams) => string;
   setLocale: (locale: string) => void;
   setProvider: (provider: I18nProvider | undefined) => void;
   getAvailableLocales: () => string[];

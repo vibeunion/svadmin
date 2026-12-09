@@ -165,12 +165,12 @@
     <!-- Search bar -->
     <div class="px-3 py-2 border-b border-border/50 bg-background">
       <div class="relative flex items-center">
-        <Search class="absolute left-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+        <Search class="absolute start-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
         <input
           type="text"
           bind:value={sourceSearch}
           placeholder={chinese ? '检索部门或节点…' : 'Search tree…'}
-          class="h-7 w-full rounded border border-input bg-muted/20 pl-7.5 pr-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          class="h-7 w-full rounded border border-input bg-muted/20 ps-7.5 pe-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         />
       </div>
     </div>
@@ -212,7 +212,7 @@
 
           <!-- Child branch -->
           {#if node.children && !isCollapsed}
-            <div class="pl-5 space-y-1 border-l border-border/50 ml-2">
+            <div class="ps-5 space-y-1 border-s border-border/50 ms-2">
               {#each node.children as child (child.id)}
                 {@const isChildChecked = isNodeChecked(child)}
                 {@const isChildIndet = isNodeIndeterminate(child)}
@@ -286,12 +286,12 @@
     <!-- Search Target -->
     <div class="px-3 py-2 border-b border-border/50 bg-background">
       <div class="relative flex items-center">
-        <Search class="absolute left-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+        <Search class="absolute start-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
         <input
           type="text"
           bind:value={targetSearch}
           placeholder={chinese ? '搜索已指派项…' : 'Filter assigned…'}
-          class="h-7 w-full rounded border border-input bg-muted/20 pl-7.5 pr-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          class="h-7 w-full rounded border border-input bg-muted/20 ps-7.5 pe-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         />
       </div>
     </div>
@@ -300,7 +300,7 @@
     <div class="flex-1 overflow-y-auto p-2 space-y-1">
       {#each targetNodes as item (item.id)}
         <div class="flex items-center justify-between rounded-lg border border-border/60 bg-card p-2 hover:bg-muted/30 transition-colors">
-          <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0 pr-2">
+          <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0 pe-2">
             <input
               type="checkbox"
               checked={selectedTargetKeys.has(item.id)}

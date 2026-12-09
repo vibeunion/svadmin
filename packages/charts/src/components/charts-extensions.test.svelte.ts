@@ -18,7 +18,8 @@ describe('extended charts', () => {
     });
     expect(view.getByRole('img').getAttribute('aria-label')).toContain('Model A');
     expect(view.container.querySelectorAll('polygon')).toHaveLength(6);
-    expect(view.getByText('Model A')).toBeTruthy();
+    expect(view.getAllByText('Model A').length).toBeGreaterThan(0);
+    expect(view.container.querySelector('[data-svadmin-component="RadarChart"]')).toBeTruthy();
     expect(view.container.querySelector('title')?.textContent).toBe('Speed: 80');
   });
 
@@ -37,7 +38,8 @@ describe('extended charts', () => {
       ],
     });
     expect(view.getByText('100')).toBeTruthy();
-    expect(view.getByText('Direct')).toBeTruthy();
+    expect(view.getAllByText('Direct').length).toBeGreaterThan(0);
+    expect(view.container.querySelector('[data-svadmin-component="DonutChart"]')).toBeTruthy();
     expect(view.container.querySelectorAll('path')).toHaveLength(2);
   });
 
@@ -54,8 +56,9 @@ describe('extended charts', () => {
     const view = render(HeatmapChart, {
       data: [{ x: 'Mon', y: 'AM', value: 2 }, { x: 'Tue', y: 'AM', value: 8 }],
     });
-    expect(view.getByText('Mon')).toBeTruthy();
-    expect(view.getByText('Tue')).toBeTruthy();
+    expect(view.getAllByText('Mon').length).toBeGreaterThan(0);
+    expect(view.getAllByText('Tue').length).toBeGreaterThan(0);
+    expect(view.container.querySelector('[data-svadmin-component="HeatmapChart"]')).toBeTruthy();
     expect(view.container.querySelectorAll('rect')).toHaveLength(2);
     expect(view.container.querySelector('title')?.textContent).toBe('AM / Mon: 2');
   });
@@ -71,7 +74,8 @@ describe('extended charts', () => {
     expect(view.container.querySelectorAll('rect')).toHaveLength(3);
     expect(view.container.querySelectorAll('title')[2]?.textContent).toBe('Profit: 80');
     expect(view.container.querySelectorAll('line[stroke-dasharray]')).toHaveLength(2);
-    expect(view.getByText('Profit')).toBeTruthy();
+    expect(view.getAllByText('Profit').length).toBeGreaterThan(0);
+    expect(view.container.querySelector('[data-svadmin-component="WaterfallChart"]')).toBeTruthy();
   });
 
   it('renders rose wedges with legend', () => {
@@ -80,7 +84,8 @@ describe('extended charts', () => {
     });
     expect(view.getByRole('img').getAttribute('aria-label')).toBe('Rose chart');
     expect(view.container.querySelectorAll('path')).toHaveLength(2);
-    expect(view.getByText('East')).toBeTruthy();
+    expect(view.getAllByText('East').length).toBeGreaterThan(0);
+    expect(view.container.querySelector('[data-svadmin-component="RoseChart"]')).toBeTruthy();
     expect(view.container.querySelectorAll('title')[1]?.textContent).toBe('West: 6');
   });
 });

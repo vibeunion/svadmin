@@ -10,10 +10,10 @@
   import { definedOptions } from '@svadmin/core/options';
 
 /* eslint-disable svelte/no-useless-children-snippet */
-  import type { Snippet } from 'svelte';
+  import { setContext, type Snippet } from 'svelte';
   import { fade } from 'svelte/transition';
   import Sidebar from './Sidebar.svelte';
-  import Header from './Header.svelte';
+  import Header, { type LayoutAvatarProps } from './Header.svelte';
   import LayoutKeepAliveViewport, { type PageTransitionPreset } from './LayoutKeepAliveViewport.svelte';
   import * as DropdownMenu from './ui/dropdown-menu/index.js';
   import OverflowList from './OverflowList.svelte';
@@ -21,8 +21,7 @@
   import { DEV } from 'esm-env';
   import { useTranslation } from '@svadmin/core/i18n';
 
-  import { captureAdminContext } from '@svadmin/core';
-  import type { Identity, MenuItem } from '@svadmin/core';
+  import { captureAdminContext, type AppListItem, type Identity, type MenuItem } from '@svadmin/core';
   import { getPath } from '../router-state.svelte.js';
   import { Skeleton } from './ui/skeleton/index.js';
   import { Menu } from '@lucide/svelte';
@@ -31,10 +30,20 @@
   import { cn } from '../utils.js';
   import { attachOverflowTooltips } from '../overflow-tooltip.js';
   import { uiPreferences } from '../ui-preferences.svelte.js';
-  import { hasActiveMenuDescendant } from './admin-route-helpers.js';
+  import AppFooter from './AppFooter.svelte';
+  import type { CommandPaletteCustomItem, CommandPaletteRouteItem } from './CommandPalette.svelte';
+  import {
+    deriveResourceMenuItems,
+    hasActiveMenuDescendant,
+    promoteFlatMenuItems,
+    resolveActiveParentKeys,
+    resolveFirstMenuHref,
+  } from './admin-route-helpers.js';
   import type { NotificationItem } from './NotificationCenter.svelte';
+  import { useOptionalNotificationInbox } from './notification-inbox.svelte.js';
 
   const i18n = useTranslation();
+  setContext('svadmin-layout-main', true);
 
   $effect(() => {
     if (typeof document === 'undefined') return;
@@ -47,48 +56,35 @@
   let mobileMenuOpen = $state(false);
 
   // 非首屏调试与弹层面板采用动态分包：生产构建下 DEV 为 false，可彻底移除 DevTools/devframe 代码。
-  let devToolsModulePromise: Promise<typeof import('./DevTools.svelte')> | null = null;
-  function getDevToolsModule(): Promise<typeof import('./DevTools.svelte')> | null {
-    if (!DEV) return null;
-    devToolsModulePromise ??= import('./DevTools.svelte');
-    return devToolsModulePromise;
+  function onceLoader<T>(load: () => Promise<T>): () => Promise<T> {
+    let cached: Promise<T> | null = null;
+    return () => (cached ??= load());
   }
-
-  let commandPaletteModulePromise: Promise<typeof import('./CommandPalette.svelte')> | null = null;
-  function getCommandPaletteModule(): Promise<typeof import('./CommandPalette.svelte')> {
-    commandPaletteModulePromise ??= import('./CommandPalette.svelte');
-    return commandPaletteModulePromise;
-  }
-
-  let keyboardShortcutsModulePromise: Promise<typeof import('./KeyboardShortcuts.svelte')> | null = null;
-  function getKeyboardShortcutsModule(): Promise<typeof import('./KeyboardShortcuts.svelte')> {
-    keyboardShortcutsModulePromise ??= import('./KeyboardShortcuts.svelte');
-    return keyboardShortcutsModulePromise;
-  }
-
-  let splitRailModulePromise: Promise<typeof import('./SplitNavigationRail.svelte')> | null = null;
-  function getSplitRailModule(): Promise<typeof import('./SplitNavigationRail.svelte')> {
-    splitRailModulePromise ??= import('./SplitNavigationRail.svelte');
-    return splitRailModulePromise;
-  }
-
-  let layoutTabBarModulePromise: Promise<typeof import('./LayoutTabBar.svelte')> | null = null;
-  function getLayoutTabBarModule(): Promise<typeof import('./LayoutTabBar.svelte')> {
-    layoutTabBarModulePromise ??= import('./LayoutTabBar.svelte');
-    return layoutTabBarModulePromise;
-  }
-
+  const loadDevTools = onceLoader(() => import('./DevTools.svelte'));
+  const getDevToolsModule = () => (DEV ? loadDevTools() : null);
+  const getCommandPaletteModule = onceLoader(() => import('./CommandPalette.svelte'));
+  const getKeyboardShortcutsModule = onceLoader(() => import('./KeyboardShortcuts.svelte'));
+  let notificationDrawerLoaded = $state(false);
+  const getNotificationDrawerModule = onceLoader(() => import('./NotificationDrawer.svelte'));
+  const getSplitRailModule = onceLoader(() => import('./SplitNavigationRail.svelte'));
+  const getLayoutTabBarModule = onceLoader(() => import('./LayoutTabBar.svelte'));
+  const getSheetModule = onceLoader(() => import('./ui/sheet/index.js'));
   let mobileDrawerLoaded = $state(false);
-  let sheetModulePromise: Promise<typeof import('./ui/sheet/index.js')> | null = null;
-  function getSheetModule(): Promise<typeof import('./ui/sheet/index.js')> {
-    sheetModulePromise ??= import('./ui/sheet/index.js');
-    return sheetModulePromise;
-  }
   $effect(() => {
     if (mobileMenuOpen && !mobileDrawerLoaded) {
       mobileDrawerLoaded = true;
     }
   });
+
+  export interface LayoutWaterMarkProps {
+    content?: string | string[] | undefined;
+    opacity?: number | undefined;
+    gap?: [number, number] | undefined;
+    rotate?: number | undefined;
+    fontSize?: number | undefined;
+    fontColor?: string | undefined;
+    image?: string | undefined;
+  }
 
   export interface LayoutProps {
     children: Snippet;
@@ -99,9 +95,16 @@
     aiAssistant?: Snippet<[LayoutAIAssistantProps]>;
     notifications?: NotificationItem[];
     notificationUnreadCount?: number;
+    notificationHasMore?: boolean;
+    notificationLoadingMore?: boolean;
+    onnotificationloadmore?: () => void | Promise<void>;
     onnotificationread?: (item: NotificationItem) => void | Promise<void>;
     onnotificationreadall?: () => void | Promise<void>;
     onnotificationopen?: (item: NotificationItem) => void | Promise<void>;
+    appList?: readonly AppListItem[];
+    appListTitle?: string;
+    pageRoutes?: readonly CommandPaletteRouteItem[];
+    commandItems?: CommandPaletteCustomItem[];
     showFullscreen?: boolean;
     showBreadcrumbs?: boolean;
     showThemeSettings?: boolean;
@@ -115,15 +118,33 @@
     maximized?: boolean;
     pageTransitionPreset?: PageTransitionPreset;
     beforeTabClose?: (paths: string[]) => boolean | Promise<boolean>;
+    tabStorageKey?: string;
+    tabStorage?: 'session' | 'local';
     renderRoute?: Snippet<[string]>;
     menuLoading?: boolean;
     onTabRefresh?: (path: string) => void;
     footer?: Snippet | boolean;
     watermark?: string | boolean;
+    waterMarkProps?: LayoutWaterMarkProps;
     searchableSidebar?: boolean;
+    siderMenuType?: 'sub' | 'group';
+    flatMenu?: boolean;
+    layout?: boolean;
+    activePath?: string;
+    authRechecking?: boolean;
+    authRecheckingLabel?: string;
+    collapsedButtonRender?: Snippet<[{ collapsed: boolean; toggle: () => void }]> | false;
     menuHeader?: Snippet<[{ collapsed: boolean }]>;
     menuFooter?: Snippet<[{ collapsed: boolean }]>;
+    menuExtraRender?: Snippet<[{ collapsed: boolean }]>;
+    headerTitleRender?: Snippet<[{ title: string }]> | string;
+    headerContentRender?: Snippet;
+    avatarProps?: LayoutAvatarProps;
+    breadcrumbRender?: Snippet<[{ path: string }]> | false;
+    pageTitleRender?: Snippet<[{ title: string; path: string }]> | false;
     headerActions?: Snippet;
+    actionsRender?: Snippet;
+    rightContentRender?: Snippet;
     class?: string;
   }
 
@@ -134,35 +155,19 @@
     siteUrl,
     routeMode = 'auto',
     aiAssistant,
-    notifications,
-    notificationUnreadCount,
-    onnotificationread,
-    onnotificationreadall,
-    onnotificationopen,
-    showFullscreen = false,
-    showBreadcrumbs = true,
-    showThemeSettings = true,
-    showLock = false,
-    onlock,
-    showTabs,
-    keepAlive = false,
-    maxKeepAliveTabs = 12,
-    maxTopNavItems,
-    splitMenus = false,
-    maximized = $bindable(false),
-    pageTransitionPreset = 'slide',
-    beforeTabClose,
-    renderRoute,
-    menuLoading = false,
-    onTabRefresh,
-    footer,
-    watermark,
-    searchableSidebar,
-    menuHeader,
-    menuFooter,
-    headerActions,
-    class: className = '',
+    notifications, notificationUnreadCount, notificationHasMore = false, notificationLoadingMore = false,
+    onnotificationloadmore, onnotificationread, onnotificationreadall, onnotificationopen,
+    appList, appListTitle, pageRoutes = [], commandItems = [],
+    showFullscreen = false, showBreadcrumbs = true, showThemeSettings = true, showLock = false, onlock,
+    showTabs, keepAlive = false, maxKeepAliveTabs = 12, maxTopNavItems, splitMenus = false,
+    maximized = $bindable(false), pageTransitionPreset, beforeTabClose, tabStorageKey, tabStorage,
+    renderRoute, menuLoading = false, onTabRefresh, footer, watermark, waterMarkProps,
+    searchableSidebar, siderMenuType = 'sub', flatMenu = false, layout = true, activePath,
+    authRechecking = false, authRecheckingLabel, collapsedButtonRender, menuHeader, menuFooter,
+    menuExtraRender, headerTitleRender, headerContentRender, avatarProps, breadcrumbRender,
+    pageTitleRender, headerActions, actionsRender, rightContentRender, class: className = '',
   }: LayoutProps = $props();
+  const resolvedViewportPath = $derived(activePath ?? getPath());
   const effectiveSearchableSidebar = $derived(searchableSidebar ?? uiPreferences.searchableSidebar);
   const layoutId = $props.id();
   const layoutScope = `svadmin-layout-${layoutId}`;
@@ -176,33 +181,12 @@
   const showTopNavigation = $derived(!maximized && (navigation === 'top' || navigation === 'mix'));
 
   // 未提供自定义 menu 时，从已注册资源自动派生导航模型以支撑 top / mix / split 模式。
-  const derivedResourceMenu = $derived.by((): MenuItem[] => {
-    const items: MenuItem[] = [{ name: 'home', label: i18n.t('common.home'), icon: 'dashboard', href: '/' }];
-    const groupMap = new Map<string, MenuItem[]>();
-    for (const resource of adminContext.resources) {
-      const leaf: MenuItem = {
-        name: resource.name,
-        label: resource.label,
-        href: `/${resource.name}`,
-        ...(typeof resource.icon === 'string' || resource.icon ? { icon: resource.icon } : {}),
-        meta: { resource: resource.name, action: 'list' },
-      };
-      if (resource.group) {
-        const list = groupMap.get(resource.group) ?? [];
-        list.push(leaf);
-        groupMap.set(resource.group, list);
-      } else {
-        items.push(leaf);
-      }
-    }
-    for (const [groupName, children] of groupMap.entries()) {
-      items.push({ name: `group-${groupName}`, label: groupName, icon: 'folder', children });
-    }
-    return items;
-  });
-
-  const resolvedMenuSource = $derived(menu && menu.length > 0 ? menu : derivedResourceMenu);
+  const derivedResourceMenu = $derived(deriveResourceMenuItems(adminContext.resources, i18n.t('common.home')));
+  const rawResolvedMenuSource = $derived(menu && menu.length > 0 ? menu : derivedResourceMenu);
+  const resolvedMenuSource = $derived(flatMenu ? promoteFlatMenuItems(rawResolvedMenuSource) : rawResolvedMenuSource);
   const topLevelMenu = $derived(resolvedMenuSource.filter((item) => !item.meta?.hidden));
+  const activeParentKeys = $derived(resolveActiveParentKeys(rawResolvedMenuSource, resolvedViewportPath));
+  const effectiveHeaderActions = $derived(headerActions ?? actionsRender ?? rightContentRender);
 
   let selectedRootKey = $state<string | null>(null);
 
@@ -212,7 +196,7 @@
     const currentPath = getPath();
     // URL 是深链接、后退和外部导航的事实来源。
     for (const item of topLevelMenu) {
-      if (hasActiveMenuDescendant(item, currentPath)) {
+      if (hasActiveMenuDescendant(item, currentPath, activeParentKeys)) {
         return item;
       }
     }
@@ -231,7 +215,7 @@
       }
       return [activeMixRoot];
     }
-    return menu;
+    return menu ? (flatMenu ? promoteFlatMenuItems(menu) : menu) : undefined;
   });
 
   const auth = $derived(adminContext.authProvider);
@@ -244,15 +228,6 @@
   const footerEnabled = $derived(footer !== false && uiPreferences.showFooter);
   let tabRefreshEpoch = $state<Record<string, number>>({});
   let openTabPaths = $state<string[]>(['/']);
-  function resolveFirstMenuHref(item: MenuItem): string | undefined {
-    if (item.href) return item.href;
-    if (!item.children?.length) return undefined;
-    for (const child of item.children) {
-      const nested = resolveFirstMenuHref(child);
-      if (nested) return nested;
-    }
-    return undefined;
-  }
 
   function formatMenuHref(targetHref: string | undefined): string {
     if (!targetHref) return '#';
@@ -261,11 +236,16 @@
 
   const unfixedLayout = $derived(!uiPreferences.fixedHeader || !uiPreferences.fixSiderbar);
   const effectiveWatermarkText = $derived(
-    typeof watermark === 'string'
-      ? watermark
-      : (watermark ?? uiPreferences.showWatermark)
-        ? (identity?.name ?? title)
-        : '',
+    waterMarkProps?.content !== undefined
+      ? waterMarkProps.content
+      : typeof watermark === 'string'
+        ? watermark
+        : (watermark ?? uiPreferences.showWatermark)
+          ? (identity?.name ?? title)
+          : '',
+  );
+  const hasWatermark = $derived(
+    Boolean(waterMarkProps) || (Array.isArray(effectiveWatermarkText) ? effectiveWatermarkText.length > 0 : Boolean(effectiveWatermarkText)),
   );
 
   $effect(() => {
@@ -299,6 +279,18 @@
     }
   }
 
+  const sidebarProps = $derived({
+    identity,
+    title,
+    siderMenuType,
+    ...definedOptions({ menu: effectiveSidebarMenu, rawMenu: menu, menuHeader, menuFooter, menuExtraRender, collapsedButtonRender }),
+    routeMode,
+    searchable: effectiveSearchableSidebar,
+    accordion: uiPreferences.sidebarAccordion,
+    loading: menuLoading,
+    onLogout: handleLogout,
+  });
+
   function focusMainContent() {
     document.getElementById(mainContentId)?.focus();
   }
@@ -311,6 +303,16 @@
   }
 
   let collapsed = $state(false);
+  const sharedInbox = useOptionalNotificationInbox();
+  $effect(() => {
+    if (sharedInbox?.drawerOpen) notificationDrawerLoaded = true;
+  });
+  const effectivePageTransitionPreset = $derived<PageTransitionPreset>(
+    pageTransitionPreset ?? uiPreferences.pageTransitionPreset,
+  );
+  const layoutSidebarWidth = $derived(
+    !showSidebar ? '0px' : collapsed ? '70px' : uiPreferences.menuWidth !== 240 ? `${uiPreferences.menuWidth}px` : '252px',
+  );
 
   // Swipe gesture for mobile menu
   let touchStartX = $state(0);
@@ -380,6 +382,41 @@
   }
 </script>
 
+{#snippet viewportRegion()}
+  {#snippet mainViewport()}
+    <div class="relative flex-1 flex flex-col min-h-0 min-w-0" aria-busy={authRechecking}>
+      <LayoutKeepAliveViewport
+        id={mainContentId}
+        {keepAlive}
+        activePath={resolvedViewportPath}
+        {...(tabsEnabled ? { activePaths: openTabPaths } : {})}
+        refreshEpochs={tabRefreshEpoch}
+        maxCached={maxKeepAliveTabs}
+        pageTransition={uiPreferences.pageTransition && uiPreferences.motion !== 'reduced'}
+        pageTransitionPreset={effectivePageTransitionPreset}
+        {renderRoute}
+      >
+        {@render children()}
+      </LayoutKeepAliveViewport>
+      {#if authRechecking}
+        <div class="absolute inset-0 z-20 flex items-center justify-center bg-background/70 backdrop-blur-[1px]" data-svadmin-auth-rechecking role="status" aria-live="polite">
+          <div class="space-y-3 text-center">
+            <div class="mx-auto h-6 w-6 animate-spin rounded-full border-4 border-muted border-t-primary"></div>
+            <p class="text-sm text-muted-foreground">{authRecheckingLabel ?? i18n.t('common.loading')}</p>
+          </div>
+        </div>
+      {/if}
+    </div>
+  {/snippet}
+  {#if hasWatermark}
+    <Watermark {...definedOptions({ ...(waterMarkProps ?? {}), content: effectiveWatermarkText })} class="flex-1 flex flex-col min-h-0 min-w-0">
+      {@render mainViewport()}
+    </Watermark>
+  {:else}
+    {@render mainViewport()}
+  {/if}
+{/snippet}
+
 <svelte:window 
   onkeydown={handleGlobalKeydown}
   ontouchstart={handleTouchStart}
@@ -423,6 +460,17 @@
       {/await}
     </div>
   {/if}
+{:else if layout === false}
+  <div
+    data-svadmin-layout-scope={layoutScope}
+    data-svadmin-layout
+    data-svadmin-layout-mode="bare"
+    data-svadmin-layout-state="ready"
+    class={cn('relative flex min-h-screen flex-col bg-background', className)}
+    in:fade={{ duration: 150 }}
+  >
+    {@render viewportRegion()}
+  </div>
 {:else}
   <div
     data-svadmin-layout-scope={layoutScope}
@@ -433,6 +481,7 @@
     data-svadmin-fixed-header={uiPreferences.fixedHeader ? 'true' : 'false'}
     data-svadmin-fix-siderbar={uiPreferences.fixSiderbar ? 'true' : 'false'}
     data-svadmin-layout-maximized={maximized ? 'true' : undefined}
+    style:--svadmin-sidebar-width={layoutSidebarWidth}
     aria-busy="false"
     class={cn('flex bg-background', unfixedLayout ? 'min-h-screen' : 'h-screen', className)}
     in:fade={{ duration: 200, delay: 50 }}
@@ -440,14 +489,14 @@
     <button
       type="button"
       data-svadmin-skip-link={mainContentId}
-      class="absolute left-3 top-3 z-[100] -translate-y-16 rounded-md border border-border bg-background px-3 py-2 text-sm font-medium text-foreground shadow-sm transition-transform focus:translate-y-0 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+      class="absolute start-3 top-3 z-[100] -translate-y-16 rounded-md border border-border bg-background px-3 py-2 text-sm font-medium text-foreground shadow-sm transition-transform focus:translate-y-0 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
       onclick={focusMainContent}
     >
       {i18n.t('common.skipToMainContent')}
     </button>
 
     {#if isSplit}
-      <div class="svadmin-layout__split-rail hidden md:flex fixed inset-y-0 left-0 z-30">
+      <div class="svadmin-layout__split-rail hidden md:flex fixed inset-y-0 start-0 z-30">
         {#await getSplitRailModule() then splitRailModule}
           <splitRailModule.default
             items={topLevelMenu}
@@ -466,19 +515,7 @@
     <!-- Desktop sidebar -->
     {#if showSidebar}
       <div class="svadmin-layout__desktop-sidebar">
-        <Sidebar
-          {collapsed}
-          {identity}
-          {title}
-          {...definedOptions({ "menu": effectiveSidebarMenu })}
-          {routeMode}
-          searchable={effectiveSearchableSidebar}
-          accordion={uiPreferences.sidebarAccordion}
-          loading={menuLoading}
-          {...definedOptions({ menuHeader, menuFooter })}
-          onToggle={() => collapsed = !collapsed}
-          onLogout={handleLogout}
-        />
+        <Sidebar {collapsed} {...sidebarProps} onToggle={() => collapsed = !collapsed} />
       </div>
     {/if}
 
@@ -494,19 +531,7 @@
         >
           <Sheet.Title id={`${layoutScope}-mobile-navigation-title`} class="sr-only">{title}</Sheet.Title>
           <div class="md:hidden">
-            <Sidebar
-              collapsed={false}
-              {identity}
-              {title}
-              {...definedOptions({ "menu": effectiveSidebarMenu })}
-              {routeMode}
-              searchable={effectiveSearchableSidebar}
-              accordion={uiPreferences.sidebarAccordion}
-              loading={menuLoading}
-              {...definedOptions({ menuHeader, menuFooter })}
-              onToggle={() => { mobileMenuOpen = false; }}
-              onLogout={handleLogout}
-            />
+            <Sidebar collapsed={false} {...sidebarProps} onToggle={() => { mobileMenuOpen = false; }} />
           </div>
         </Sheet.Root>
       {/await}
@@ -526,23 +551,23 @@
       <!-- Header with mobile hamburger -->
       {#if !maximized}
       <Header
-        {...definedOptions({ "siteUrl": siteUrl })}
-        {...definedOptions({ "menu": menu })}
+        {title}
+        {...definedOptions({
+          siteUrl, menu, onlock, headerTitleRender, headerContentRender, avatarProps, breadcrumbRender,
+          appList, appListTitle,
+          notificationItems: notifications, notificationUnreadCount,
+          notificationHasMore, notificationLoadingMore, onnotificationloadmore,
+          onnotificationread, onnotificationreadall, onnotificationopen,
+        })}
         {showFullscreen}
         showBreadcrumbs={showBreadcrumbs && uiPreferences.showBreadcrumbs}
         {showThemeSettings}
         {showLock}
-        {...definedOptions({ "onlock": onlock })}
         showSearch={true}
         showThemeToggle={true}
         {identity}
         onLogout={handleLogout}
         onNavigate={(targetPath) => { void adminContext.navigate(targetPath); }}
-        notificationItems={notifications ?? []}
-        {...(notificationUnreadCount === undefined ? {} : { notificationUnreadCount })}
-        {...(onnotificationread ? { onnotificationread } : {})}
-        {...(onnotificationreadall ? { onnotificationreadall } : {})}
-        {...(onnotificationopen ? { onnotificationopen } : {})}
         onSearchClick={() => { commandOpen = true; }}
       >
         {#snippet children()}
@@ -560,8 +585,8 @@
           </Button>
         {/snippet}
         {#snippet rightActions()}
-          {#if headerActions}
-            {@render headerActions()}
+          {#if effectiveHeaderActions}
+            {@render effectiveHeaderActions()}
           {/if}
           {#if taskProvider}
             {#if TaskQueueComponent}
@@ -577,7 +602,7 @@
           <OverflowList items={topLevelMenu} {...(maxTopNavItems !== undefined ? { maxVisible: maxTopNavItems } : {})} overflowLabel="•••">
             {#snippet item(menuItem)}
               {@const isMixActive = navigation === 'mix' && activeMixRoot?.name === menuItem.name}
-              {@const isPathActive = hasActiveMenuDescendant(menuItem, getPath())}
+              {@const isPathActive = hasActiveMenuDescendant(menuItem, getPath(), activeParentKeys)}
               {@const active = navigation === 'mix' ? isMixActive : isPathActive}
               {@const targetHref = resolveFirstMenuHref(menuItem)}
               {#if navigation === 'top' && menuItem.children && menuItem.children.length > 0}
@@ -645,6 +670,7 @@
             menu={topLevelMenu}
             maxTabs={maxKeepAliveTabs}
             {maximized}
+            {...definedOptions({ tabStorageKey, tabStorage })}
             {...(beforeTabClose ? { beforeClose: beforeTabClose } : {})}
             onToggleMaximize={() => { maximized = !maximized; }}
             onTabsChange={(paths) => { openTabPaths = paths; }}
@@ -656,34 +682,20 @@
         {/await}
       {/if}
 
-      {#snippet mainViewport()}
-        <LayoutKeepAliveViewport
-          id={mainContentId}
-          {keepAlive}
-          activePath={getPath()}
-          activePaths={tabsEnabled ? openTabPaths : [getPath() || '/']}
-          refreshEpochs={tabRefreshEpoch}
-          maxCached={maxKeepAliveTabs}
-          pageTransition={uiPreferences.pageTransition && uiPreferences.motion !== 'reduced'}
-          {pageTransitionPreset}
-          {renderRoute}
-        >
-          {@render children()}
-        </LayoutKeepAliveViewport>
-      {/snippet}
-
-      {#if effectiveWatermarkText}
-        <Watermark content={effectiveWatermarkText} class="flex-1 flex flex-col min-h-0 min-w-0">
-          {@render mainViewport()}
-        </Watermark>
-      {:else}
-        {@render mainViewport()}
+      {#if typeof pageTitleRender === 'function'}
+        <div class="border-b border-border/60 bg-background px-4 py-3 md:px-7.5" data-svadmin-page-title>
+          {@render pageTitleRender({ title, path: getPath() })}
+        </div>
       {/if}
+
+      {@render viewportRegion()}
 
       {#if footerEnabled}
         <footer data-svadmin-layout-footer class="flex min-h-14 shrink-0 items-center justify-end gap-2 border-t border-border/60 bg-background px-4 empty:hidden">
           {#if typeof footer === 'function'}
             {@render footer()}
+          {:else if footer === true}
+            <AppFooter copyright={`© ${new Date().getFullYear()} ${title}`} class="flex-1 border-0 bg-transparent p-0" />
           {/if}
           {#if DEV}
             {#await getDevToolsModule() then devToolsModule}
@@ -700,6 +712,9 @@
   {#await getCommandPaletteModule() then commandPaletteModule}
     <commandPaletteModule.default
       bind:open={commandOpen}
+      menu={menu ?? []}
+      {pageRoutes}
+      items={commandItems}
       {...definedOptions({ "onAskAI": aiAssistant ? handleAskAI : undefined })}
     />
   {/await}
@@ -708,51 +723,40 @@
       <keyboardShortcutsModule.default bind:open={shortcutsOpen} />
     {/await}
   {/if}
+  {#if sharedInbox?.drawerOpen || notificationDrawerLoaded}
+    {#await getNotificationDrawerModule() then notificationDrawerModule}
+      <notificationDrawerModule.default
+        {...definedOptions({
+          hasMore: notificationHasMore,
+          loadingMore: notificationLoadingMore,
+          loadMore: onnotificationloadmore,
+          onItemClick: async (item: NotificationItem) => {
+            await onnotificationread?.(item);
+            await onnotificationopen?.(item);
+          },
+          onMarkAllRead: onnotificationreadall,
+        })}
+      />
+    {/await}
+  {/if}
 {/if}
 
 <style>
-  [data-svadmin-layout] {
-    height: 100vh;
-    height: 100dvh;
-  }
-  [data-svadmin-layout-footer] {
-    padding-block-end: env(safe-area-inset-bottom, 0px);
-  }
+  [data-svadmin-layout] { height: 100vh; height: 100dvh; }
+  [data-svadmin-layout-footer] { padding-block-end: env(safe-area-inset-bottom, 0px); }
   .svadmin-top-navigation {
-    display: flex;
-    align-items: center;
-    gap: var(--svadmin-space-1);
-    min-width: 0;
-    padding: var(--svadmin-space-2) var(--svadmin-space-5);
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior-x: contain;
-    border-block-end: 1px solid var(--border);
-    background: var(--background);
+    display: flex; align-items: center; gap: var(--svadmin-space-1); min-width: 0;
+    padding: var(--svadmin-space-2) var(--svadmin-space-5); overflow-x: auto;
+    -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+    border-block-end: 1px solid var(--border); background: var(--background);
   }
   .svadmin-top-navigation__item {
-    flex: 0 0 auto;
-    padding: var(--svadmin-space-2) var(--svadmin-space-3);
-    border-radius: var(--radius-sm);
-    color: var(--muted-foreground);
-    font-size: var(--svadmin-text-label);
-    font-weight: 500;
-    text-decoration: none;
-    white-space: nowrap;
+    flex: 0 0 auto; padding: var(--svadmin-space-2) var(--svadmin-space-3); border-radius: var(--radius-sm);
+    color: var(--muted-foreground); font-size: var(--svadmin-text-label); font-weight: 500;
+    text-decoration: none; white-space: nowrap;
   }
-  .svadmin-top-navigation__item:hover {
-    background: var(--accent);
-    color: var(--accent-foreground);
-  }
-  .svadmin-top-navigation__item.is-active {
-    background: var(--accent);
-    color: var(--accent-foreground);
-    font-weight: 600;
-  }
-  :global([data-svadmin-layout][data-svadmin-content-width='fluid']) :global([data-svadmin-main] > div) {
-    max-width: none;
-  }
-  :global([data-svadmin-layout][data-svadmin-content-width='wide']) :global([data-svadmin-main] > div) {
-    max-width: 92rem;
-  }
+  .svadmin-top-navigation__item:hover { background: var(--accent); color: var(--accent-foreground); }
+  .svadmin-top-navigation__item.is-active { background: var(--accent); color: var(--accent-foreground); font-weight: 600; }
+  :global([data-svadmin-layout][data-svadmin-content-width='fluid']) :global([data-svadmin-main] > div) { max-width: none; }
+  :global([data-svadmin-layout][data-svadmin-content-width='wide']) :global([data-svadmin-main] > div) { max-width: 92rem; }
 </style>

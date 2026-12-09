@@ -238,7 +238,7 @@
           <option value="and">{chinese ? '全部条件 (AND)' : 'ALL conditions (AND)'}</option>
           <option value="or">{chinese ? '任一条件 (OR)' : 'ANY condition (OR)'}</option>
         </select>
-        <label class="inline-flex items-center gap-1 cursor-pointer select-none ml-2">
+        <label class="inline-flex items-center gap-1 cursor-pointer select-none ms-2">
           <input type="checkbox" bind:checked={root.not} onchange={notify} />
           <span class="text-muted-foreground">{chinese ? '取反 (NOT)' : 'Invert (NOT)'}</span>
         </label>
@@ -257,7 +257,7 @@
     </div>
 
     <!-- Children Nodes -->
-    <div class="space-y-2 pt-1 pl-3 border-l-2 border-primary/40">
+    <div class="space-y-2 pt-1 ps-3 border-s-2 border-primary/40">
       {#each root.children as child (child.id)}
         {#if child.type === 'leaf'}
           <div class="flex items-center gap-2 rounded-lg border border-border bg-card p-2 text-xs shadow-2xs">
@@ -339,7 +339,7 @@
               </div>
             </div>
 
-            <div class="space-y-1.5 pl-2 border-l border-warning/40">
+            <div class="space-y-1.5 ps-2 border-s border-warning/40">
               {#each child.children as subChild (subChild.id)}
                 {#if subChild.type === 'leaf'}
                   <div class="flex items-center gap-2 rounded border border-border bg-card p-1.5 text-xs">

@@ -177,8 +177,9 @@ export type { TreeSelectOption } from './components/TreeSelect.svelte';
 export { default as Cascader } from './components/Cascader.svelte';
 export type { CascaderOption, CascaderPath } from './components/Cascader.svelte';
 export type { CheckedStrategy } from './components/tree-utils.js';
-export { default as Transfer } from './components/Transfer.svelte';
+export { default as Transfer, type TransferBodyContext } from './components/Transfer.svelte';
 export type { TransferItem } from './components/Transfer.svelte';
+export { default as TableTransfer, type TableTransferColumn, type TableTransferProps } from './components/TableTransfer.svelte';
 export { default as FilterBuilder } from './components/FilterBuilder.svelte';
 export type { FilterRuleItem } from './components/FilterBuilder.svelte';
 export { default as Watermark } from './components/Watermark.svelte';
@@ -360,13 +361,15 @@ export type { TitleLevel } from './components/Typography.svelte';
 export { default as Text } from './components/Text.svelte';
 export { default as TypographyEllipsis } from './components/TypographyEllipsis.svelte';
 export { default as TypographyText, default as Paragraph } from './components/TypographyText.svelte';
-export type { TypographyType } from './components/TypographyText.svelte';
+export type { TypographyType, TypographyEllipsisConfig, TypographyCopyableConfig, TypographyEditableConfig } from './components/TypographyText.svelte';
 export { default as Spin } from './components/Spin.svelte';
 export { default as Result } from './components/Result.svelte';
 export { default as Popconfirm } from './components/Popconfirm.svelte';
 export { default as BackTop } from './components/BackTop.svelte';
 export { default as ItemList, default as ProList, default as List } from './components/ItemList.svelte';
-export type { ListItem, ProListProps } from './components/ItemList.svelte';
+export { ListItem, type ListItemData } from './components/list-item-exports.js';
+export { default as ListItemMeta, type ListItemMetaProps } from './components/ListItemMeta.svelte';
+export type { ListItem as ListItemRecord, ProListProps } from './components/ItemList.svelte';
 export { default as Tree } from './components/Tree.svelte';
 export type { TreeNode, TreeCheckInfo, TreeDragInfo } from './components/Tree.svelte';
 export { Avatar, type AvatarShape } from './components/ui/avatar/index.js';
@@ -420,7 +423,7 @@ export { default as Space } from './components/Space.svelte';
 export { default as SpaceCompact, type SpaceCompactProps } from './components/SpaceCompact.svelte';
 export { default as Flex, type FlexProps, type FlexGap } from './components/Flex.svelte';
 export { default as Grid } from './components/Grid.svelte';
-export { default as GridCell } from './components/GridCell.svelte';
+export { default as GridCell, default as GridItem } from './components/GridCell.svelte';
 export { default as Row } from './components/Row.svelte';
 export { default as Col } from './components/Col.svelte';
 export { default as Timeline } from './components/Timeline.svelte';
@@ -623,7 +626,7 @@ export { useSwipe } from './components/browser.svelte.js';
 export { default as AppFooter } from './components/AppFooter.svelte';
 export type { FooterLink, FooterColumn } from './components/AppFooter.svelte';
 export { default as ResizableGrid } from './components/ResizableGrid.svelte';
-export type { GridItem } from './components/ResizableGrid.svelte';
+export type { GridItem as ResizableGridItem } from './components/ResizableGrid.svelte';
 
 // Shell preferences, navigation utilities and page templates
 export {
@@ -762,35 +765,9 @@ export {
 } from './theme-token-export.js';
 export { useAdminFeedback, useAppFeedback, type AdminFeedback } from './admin-feedback.svelte.js';
 
-// Wave 29 additive primitives & layout/app helpers
-export { default as InputSearch } from './components/InputSearch.svelte';
-export { default as ButtonGroup } from './components/ButtonGroup.svelte';
-export { CardMeta, CardGrid } from './components/ui/card/index.js';
-export { default as DropdownButton, type DropdownButtonItem } from './components/DropdownButton.svelte';
-export { default as CheckableTag } from './components/CheckableTag.svelte';
-export { default as DirectoryTree } from './components/DirectoryTree.svelte';
-export { default as StatisticTimer } from './components/StatisticTimer.svelte';
-export { default as FloatButtonBackTop } from './components/FloatButtonBackTop.svelte';
-export { default as RadioItem } from './components/RadioItem.svelte';
-export { default as TypographyParagraph } from './components/TypographyParagraph.svelte';
-export { default as App } from './components/App.svelte';
-export { useApp, provideAppContext, type AppContextValue } from './components/app-context.svelte.js';
-export { modalConfirm, type ModalConfirmOptions, type ModalConfirmKind } from './components/modal-confirm.svelte.js';
-export { useBreakpoint, type BreakpointKey, type BreakpointMap } from './breakpoint.svelte.js';
-export { default as LayoutHeader } from './components/LayoutHeader.svelte';
-export { default as LayoutSider } from './components/LayoutSider.svelte';
-export { default as LayoutContent } from './components/LayoutContent.svelte';
-export { default as LayoutFooter } from './components/LayoutFooter.svelte';
-export { default as AdminLockController } from './components/AdminLockController.svelte';
-export { default as RichSelect } from './components/RichSelect.svelte';
-export { type RichSelectMode, type RichSelectSize, type RichSelectStatus, type SelectFieldNames, type SelectOptionInput, type SelectOptionItem } from './components/select-utils.js';
-export { default as Form } from './components/Form.svelte';
-export { default as FormItem } from './components/FormItem.svelte';
-export { type FormColSpec, type FormLayout, type FormRequiredSymbol, type FormRule } from './components/form-context.svelte.js';
-export { default as LayoutKeepAliveViewport, type PageTransitionPreset } from './components/LayoutKeepAliveViewport.svelte';
-export { default as ProFormGroup } from './components/ProFormGroup.svelte';
-export { default as ProFormCaptcha } from './components/ProFormCaptcha.svelte';
-export { type ProFormColProps, type ProFormRowProps } from './components/auto-form-pro-utils.js';
+export * from './wave29-exports.js';
 
 // Core workspace governance, audit, RBAC, print & task controls
 export * from './core-governance.js';
+export * from './r3-exports.js';
+export * from './r4-exports.js';

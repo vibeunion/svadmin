@@ -193,7 +193,7 @@
 <Sheet.Root bind:open>
   <Sheet.Content class="w-full sm:max-w-lg overflow-y-auto" data-svadmin-component="AuditLogDrawer">
     <Sheet.Header>
-      <div class="flex items-center justify-between pr-6">
+      <div class="flex items-center justify-between pe-6">
         <Sheet.Title class="flex items-center gap-2 text-base font-semibold">
           <History class="h-5 w-5 text-primary" />
           <span>{resolvedTitle}</span>
@@ -217,11 +217,11 @@
     <!-- Filter & Search Toolbar -->
     <div class="mt-4 flex items-center gap-2 border-b pb-3">
       <div class="relative flex-1">
-        <Search class="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+        <Search class="absolute start-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
         <input
           type="text"
           placeholder="Filter by user or action…"
-          class="w-full rounded-md border border-input bg-background pl-8 pr-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+          class="w-full rounded-md border border-input bg-background ps-8 pe-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
           bind:value={searchQuery}
           oninput={(e) => { searchQuery = e.currentTarget.value; }}
           data-svadmin-field="audit-search"

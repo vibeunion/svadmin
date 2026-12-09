@@ -45,8 +45,10 @@ test('base locale dictionaries contain unique keys and retain processing labels'
 
   readDictionarySource('./locales/zh-CN-core.ts', 'zhCNCore', zhKeys, 'zh-CN', processing);
   readDictionarySource('./locales/zh-CN-widgets.ts', 'zhCNWidgets', zhKeys, 'zh-CN', processing);
+  readDictionarySource('./locales/zh-CN-widgets-pro.ts', 'zhCNWidgetsPro', zhKeys, 'zh-CN', processing);
   readDictionarySource('./locales/en-core.ts', 'enCore', enKeys, 'en', processing);
   readDictionarySource('./locales/en-widgets.ts', 'enWidgets', enKeys, 'en', processing);
+  readDictionarySource('./locales/en-widgets-pro.ts', 'enWidgetsPro', enKeys, 'en', processing);
 
   expect(processing.get('zh-CN')).toBe('处理中…');
   expect(processing.get('en')).toBe('Processing…');

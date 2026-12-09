@@ -24,10 +24,12 @@
   export type DateRangePickerMode = 'date' | 'week' | 'month' | 'quarter' | 'year';
 
   interface Props {
-    /** 开启双月弹出范围选择面板；默认 false 保留原生输入契约。 */
+    /** 开启双月弹出范围选择面板；默认 true，传 panel={false} 可回退原生输入。 */
     panel?: boolean | undefined;
     /** 在双月范围面板底部展示起止时间选择。 */
     showTime?: boolean | undefined;
+    /** 时间选择是否展示秒列；默认 false。 */
+    showSecond?: boolean | undefined;
     picker?: DateRangePickerMode | undefined;
     allowEmpty?: boolean | [boolean, boolean] | undefined;
     needConfirm?: boolean | undefined;
@@ -71,8 +73,9 @@
   let {
     value = $bindable({ start: null, end: null }),
     defaultValue,
-    panel = false,
+    panel = true,
     showTime = false,
+    showSecond = false,
     picker = 'date',
     allowEmpty = false,
     needConfirm = false,
@@ -206,10 +209,10 @@
     data-status={status !== 'normal' ? status : undefined}
   >
     {#if startName}
-      <input type="hidden" name={startName} value={value?.start ?? ''} />
+      <input type="hidden" name={startName} value={value?.start ?? ''} {disabled} />
     {/if}
     {#if endName}
-      <input type="hidden" name={endName} value={value?.end ?? ''} />
+      <input type="hidden" name={endName} value={value?.end ?? ''} {disabled} />
     {/if}
     <Popover.Root bind:open={panelOpen}>
       <Popover.Trigger {disabled} class="w-full">
@@ -217,6 +220,7 @@
           <button
             type="button"
             {...props}
+            id={startId}
             {disabled}
             aria-label={startAriaLabel ?? componentText(i18n, activeLocale, 'datePicker.selectDateRange')}
             aria-describedby={describedby}
@@ -232,7 +236,7 @@
             <span class={value?.end ? 'text-foreground' : 'text-muted-foreground'}>
               {value?.end || endPlaceholder || componentText(i18n, activeLocale, 'datePicker.endDate')}
             </span>
-            <CalendarDays class="ml-auto h-4 w-4 opacity-50" aria-hidden="true" />
+            <CalendarDays class="ms-auto h-4 w-4 opacity-50" aria-hidden="true" />
           </button>
         {/snippet}
       </Popover.Trigger>
@@ -249,6 +253,7 @@
           {presets}
           {presetAllowed}
           {showTime}
+          {showSecond}
           {picker}
           {allowEmpty}
           {needConfirm}
@@ -276,7 +281,7 @@
       <button
         type="button"
         aria-label="Clear date range"
-        class="ml-1 text-muted-foreground hover:text-foreground text-xs p-1 rounded transition-colors"
+        class="ms-1 text-muted-foreground hover:text-foreground text-xs p-1 rounded transition-colors"
         onclick={clearRange}
       >
         ✕
@@ -344,7 +349,7 @@
     <button
       type="button"
       aria-label="Clear date range"
-      class="ml-1 text-muted-foreground hover:text-foreground text-xs p-1 rounded transition-colors"
+      class="ms-1 text-muted-foreground hover:text-foreground text-xs p-1 rounded transition-colors"
       onclick={clearRange}
     >
       ✕

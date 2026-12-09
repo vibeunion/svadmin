@@ -200,15 +200,15 @@
       <div class="flex items-center gap-6 text-xs font-mono">
         <div>
           <span class="text-muted-foreground">当前 QPS:</span>
-          <strong class="text-foreground ml-1">{policy.qps} / s</strong>
+          <strong class="text-foreground ms-1">{policy.qps} / s</strong>
         </div>
         <div>
           <span class="text-muted-foreground">突发缓冲池:</span>
-          <strong class="text-primary ml-1">{policy.burst} req</strong>
+          <strong class="text-primary ms-1">{policy.burst} req</strong>
         </div>
         <div>
           <span class="text-muted-foreground">熔断阈值:</span>
-          <strong class="text-destructive ml-1">{policy.failureRateThreshold}%</strong>
+          <strong class="text-destructive ms-1">{policy.failureRateThreshold}%</strong>
         </div>
       </div>
     </div>

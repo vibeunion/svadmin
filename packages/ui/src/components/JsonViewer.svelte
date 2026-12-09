@@ -126,12 +126,12 @@
     <div class="flex items-center gap-2 flex-1 max-w-sm">
       {#if searchable}
         <div class="relative w-full flex items-center">
-          <Search class="absolute left-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+          <Search class="absolute start-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
           <input
             type="text"
             bind:value={searchQuery}
             placeholder="搜索 Key 或 Value…"
-            class="w-full pl-8 pr-2.5 py-1 text-xs rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-2 focus:outline-primary"
+            class="w-full ps-8 pe-2.5 py-1 text-xs rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-2 focus:outline-primary"
           />
         </div>
       {/if}
@@ -167,12 +167,12 @@
       <!-- Array Root -->
       <div class="space-y-0.5">
         <span class="text-muted-foreground">[</span>
-        <div class="pl-4 border-l border-border/40 space-y-1 my-0.5">
+        <div class="ps-4 border-s border-border/40 space-y-1 my-0.5">
           {#each parsedData as item, idx (idx)}
             {@const itemPath = `[${idx}]`}
             {#if matchesSearch(String(idx), item)}
               <div class="flex items-start gap-1 group py-0.5">
-                <span class="text-muted-foreground/60 select-none text-xs w-5 text-right">{idx}:</span>
+                <span class="text-muted-foreground/60 select-none text-xs w-5 text-end">{idx}:</span>
                 {#if isObject(item) || isArray(item)}
                   {@const collapsed = isPathCollapsed(itemPath, 1)}
                   <button
@@ -190,7 +190,7 @@
                   {#if collapsed}
                     <button
                       type="button"
-                      class="text-muted-foreground text-xs cursor-pointer hover:underline bg-transparent border-0 p-0 text-left font-mono"
+                      class="text-muted-foreground text-xs cursor-pointer hover:underline bg-transparent border-0 p-0 text-start font-mono"
                       onclick={() => handleToggle(itemPath, 1)}
                     >
                       {isArray(item) ? `Array(${item.length})` : `{...}`}
@@ -198,7 +198,7 @@
                   {:else}
                     <div class="flex-1">
                       <div class="text-muted-foreground text-xs">{isArray(item) ? '[' : '{'}</div>
-                      <div class="pl-4 border-l border-border/30 my-0.5 space-y-1">
+                      <div class="ps-4 border-s border-border/30 my-0.5 space-y-1">
                         {#each Object.entries(item) as [subKey, subVal] (subKey)}
                           <div class="flex items-baseline gap-1 py-0.5">
                             <span class="text-foreground font-semibold">"{subKey}":</span>
@@ -236,7 +236,7 @@
       <!-- Object Root -->
       <div class="space-y-0.5">
         <span class="text-muted-foreground">&#123;</span>
-        <div class="pl-4 border-l border-border/40 space-y-1 my-0.5">
+        <div class="ps-4 border-s border-border/40 space-y-1 my-0.5">
           {#each Object.entries(parsedData) as [key, val] (key)}
             {@const nodePath = key}
             {#if matchesSearch(key, val)}
@@ -259,7 +259,7 @@
                   {#if collapsed}
                     <button
                       type="button"
-                      class="text-muted-foreground text-xs cursor-pointer hover:underline bg-transparent border-0 p-0 text-left font-mono"
+                      class="text-muted-foreground text-xs cursor-pointer hover:underline bg-transparent border-0 p-0 text-start font-mono"
                       onclick={() => handleToggle(nodePath, 1)}
                     >
                       {isArray(val) ? `Array(${val.length})` : `{...}`}
@@ -267,7 +267,7 @@
                   {:else}
                     <div class="flex-1">
                       <span class="text-muted-foreground text-xs">{isArray(val) ? '[' : '{'}</span>
-                      <div class="pl-4 border-l border-border/30 my-0.5 space-y-1">
+                      <div class="ps-4 border-s border-border/30 my-0.5 space-y-1">
                         {#each Object.entries(val) as [subK, subV] (subK)}
                           <div class="flex items-baseline gap-1 py-0.5">
                             <span class="text-foreground/90 font-medium">"{subK}":</span>

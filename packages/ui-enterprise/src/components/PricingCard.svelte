@@ -78,7 +78,7 @@
   data-highlighted={highlighted ? 'true' : 'false'}
 >
   {#if badge}
-    <div class="absolute -top-3 right-6">
+    <div class="absolute -top-3 end-6">
       <span
         class="inline-flex items-center rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground shadow-sm"
       >

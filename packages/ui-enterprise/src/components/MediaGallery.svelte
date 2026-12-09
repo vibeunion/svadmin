@@ -493,7 +493,7 @@
 
         <!-- Right Metadata Drawer -->
         {#if showDrawer}
-          <aside class="relative z-20 flex w-72 sm:w-80 flex-col border-l border-border bg-card/95 p-4 backdrop-blur-sm transition-all duration-200">
+          <aside class="relative z-20 flex w-72 sm:w-80 flex-col border-s border-border bg-card/95 p-4 backdrop-blur-sm transition-all duration-200">
             <div class="mb-4 flex items-center justify-between border-b border-border/60 pb-3">
               <h3 class="text-sm font-semibold text-foreground">资源元数据</h3>
               <button

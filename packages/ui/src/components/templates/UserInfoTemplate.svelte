@@ -1,6 +1,22 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import TemplatePageShell from './TemplatePageShell.svelte';
+  import ProjectCard, { type ProjectSummary } from '../content/ProjectCard.svelte';
+  import AuditTimeline, { type TimelineItem } from '../content/AuditTimeline.svelte';
+  import MemberList, { type MemberSummary } from '../content/MemberList.svelte';
+  import { Avatar } from '../ui/avatar/index.js';
+  import { Badge } from '../ui/badge/index.js';
+  import * as Card from '../ui/card/index.js';
+
+  export interface UserInfoProfileData {
+    name: string;
+    title?: string;
+    avatar?: string;
+    bio?: string;
+    email?: string;
+    location?: string;
+    tags?: string[];
+  }
 
   interface Props {
     title: string;
@@ -11,31 +27,93 @@
     news?: Snippet;
     team?: Snippet;
     footer?: Snippet;
+    profile?: UserInfoProfileData;
+    projectItems?: ProjectSummary[];
+    newsItems?: TimelineItem[];
+    teamMembers?: MemberSummary[];
     pageId?: string;
     width?: 'narrow' | 'default' | 'wide';
   }
 
-  let { title, description, actions, header, projects, news, team, footer, pageId = 'user-info', width = 'wide' }: Props = $props();
-  const hasAside = $derived(Boolean(news || team));
+  let {
+    title,
+    description,
+    actions,
+    header,
+    projects,
+    news,
+    team,
+    footer,
+    profile,
+    projectItems,
+    newsItems,
+    teamMembers,
+    pageId = 'user-info',
+    width = 'wide',
+  }: Props = $props();
+
+  const hasHeader = $derived(Boolean(header || profile));
+  const hasProjects = $derived(Boolean(projects || projectItems?.length));
+  const hasNews = $derived(Boolean(news || newsItems?.length));
+  const hasTeam = $derived(Boolean(team || teamMembers?.length));
+  const hasAside = $derived(Boolean(hasNews || hasTeam));
 </script>
 
 {#snippet content()}
   <div class="svadmin-user-info-template">
-    {#if header}
+    {#if hasHeader}
       <section class="svadmin-user-info-template__header" aria-label="Profile header">
-        {@render header()}
+        {#if header}
+          {@render header()}
+        {:else if profile}
+          <Card.Card>
+            <Card.CardContent class="flex flex-wrap items-center gap-4 p-5">
+              <Avatar src={profile.avatar} alt={profile.name} fallback={profile.name.slice(0, 2).toUpperCase()} size="lg" />
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 class="text-base font-semibold text-foreground">{profile.name}</h2>
+                  {#if profile.title}<Badge variant="secondary">{profile.title}</Badge>{/if}
+                </div>
+                {#if profile.bio}<p class="text-sm text-muted-foreground">{profile.bio}</p>{/if}
+                {#if profile.tags?.length}
+                  <div class="flex flex-wrap gap-1.5 pt-1">
+                    {#each profile.tags as tag (tag)}
+                      <Badge variant="outline">{tag}</Badge>
+                    {/each}
+                  </div>
+                {/if}
+              </div>
+            </Card.CardContent>
+          </Card.Card>
+        {/if}
       </section>
     {/if}
     <div class="svadmin-user-info-template__body" class:has-aside={hasAside}>
-      {#if projects}
+      {#if hasProjects}
         <section class="svadmin-user-info-template__projects" aria-label="Projects">
-          {@render projects()}
+          {#if projects}
+            {@render projects()}
+          {:else if projectItems?.length}
+            <div class="grid gap-4 sm:grid-cols-2">
+              {#each projectItems as project (project.id)}
+                <ProjectCard {project} />
+              {/each}
+            </div>
+          {/if}
         </section>
       {/if}
       {#if hasAside}
         <aside class="svadmin-user-info-template__aside">
-          {#if news}{@render news()}{/if}
-          {#if team}{@render team()}{/if}
+          {#if news}
+            {@render news()}
+          {:else if newsItems?.length}
+            <AuditTimeline items={newsItems} />
+          {/if}
+          {#if team}
+            {@render team()}
+          {:else if teamMembers?.length}
+            <MemberList members={teamMembers} />
+          {/if}
         </aside>
       {/if}
     </div>

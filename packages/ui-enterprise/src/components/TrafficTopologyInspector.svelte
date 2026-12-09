@@ -158,7 +158,7 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-3 text-xs">
-      <div class="flex items-center gap-2 border-r border-border pr-3">
+      <div class="flex items-center gap-2 border-e border-border pe-3">
         <span class="text-muted-foreground">全集群总 QPS：</span>
         <strong class="font-mono text-sm text-foreground">{clusterMetrics.totalQps.toLocaleString()}</strong>
       </div>
@@ -166,9 +166,9 @@
       <div class="flex items-center gap-1.5">
         <span class="flex h-2 w-2 rounded-full bg-success"></span>
         <span>正常 {clusterMetrics.healthyCount}</span>
-        <span class="flex h-2 w-2 rounded-full bg-warning ml-1"></span>
+        <span class="flex h-2 w-2 rounded-full bg-warning ms-1"></span>
         <span>预警 {clusterMetrics.warningCount}</span>
-        <span class="flex h-2 w-2 rounded-full bg-destructive ml-1"></span>
+        <span class="flex h-2 w-2 rounded-full bg-destructive ms-1"></span>
         <span>故障 {clusterMetrics.criticalCount}</span>
       </div>
 

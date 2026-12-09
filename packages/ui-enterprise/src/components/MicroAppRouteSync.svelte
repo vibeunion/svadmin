@@ -7,12 +7,14 @@
     Copy,
   } from '@lucide/svelte';
   import { cn } from '../utils.js';
+  import { syncMicroAppRoute } from '@svadmin/core';
   import { Button } from '@svadmin/ui/components/ui/button/index.js';
 
   export interface MicroAppRouteSyncProps {
     hostBaseUrl?: string | undefined;
     queryKey?: string | undefined;
     initialRoute?: string | undefined;
+    appName?: string | undefined;
     title?: string | undefined;
     description?: string | undefined;
     class?: string | undefined;
@@ -23,6 +25,7 @@
     hostBaseUrl = 'https://admin.example.com/portal/bi-workspace',
     queryKey = 'subAppRoute',
     initialRoute = '/reports/quarterly-gmv/details',
+    appName,
     title = '微前端父子应用路由双向无感同步器 (Route Sync)',
     description = '实时协调宿主浏览器 URL 与子应用内部单页路由，消除页面刷新 404 与前进后退断裂',
     class: className = '',
@@ -46,6 +49,7 @@
     if (!routeHistory.includes(targetRoute)) {
       routeHistory = [...routeHistory, targetRoute];
     }
+    if (appName) void syncMicroAppRoute(appName, currentSubRoute);
     onRouteChange?.(currentSubRoute, syncedHostUrl);
   }
 
@@ -55,6 +59,7 @@
       const prev = routeHistory[idx - 1];
       if (prev) {
         currentSubRoute = prev;
+        if (appName) void syncMicroAppRoute(appName, currentSubRoute);
         onRouteChange?.(currentSubRoute, syncedHostUrl);
       }
     }

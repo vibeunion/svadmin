@@ -131,7 +131,7 @@
                 {@const customColumn = customColumns?.[field.key]}
                 <div class="flex items-start justify-between gap-3">
                   <span class="shrink-0 text-xs font-medium text-muted-foreground">{field.label}</span>
-                  <span class="max-w-[65%] truncate text-right text-sm">
+                  <span class="max-w-[65%] truncate text-end text-sm">
                     {#if customColumn}
                       {@render customColumn({ value: clonePlainValue(value), record: entry.record })}
                     {:else if defaultCellRenderer}

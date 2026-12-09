@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack, type Snippet } from 'svelte';
   import { X, CircleX } from '@lucide/svelte';
+  import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { cn } from '../utils.js';
 
   interface Props {
@@ -27,6 +28,8 @@
     status?: 'error' | 'warning' | 'normal' | undefined;
     required?: boolean | undefined;
     invalid?: boolean | undefined;
+    ariaInvalid?: boolean | 'true' | 'false' | undefined;
+    'aria-invalid'?: boolean | 'true' | 'false' | undefined;
     describedby?: string | undefined;
     ariaLabel?: string | undefined;
     class?: string | undefined;
@@ -51,18 +54,23 @@
     maxItems,
     maxTagCount,
     allowClear = false,
-    disabled = false,
+    disabled: disabledProp,
     readonly = false,
-    size = 'default',
+    size: sizeProp,
     status = 'normal',
     required = false,
     invalid = false,
+    ariaInvalid,
+    'aria-invalid': ariaInvalidAttr,
     describedby,
     ariaLabel,
     class: className = '',
     onchange,
   }: Props = $props();
 
+  const formCtx = useOptionalDeclarativeFormContext();
+  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? false);
+  const size = $derived(sizeProp ?? formCtx?.size() ?? 'default');
   let internalValue = $state(untrack(() => defaultValue));
   const effectiveValue = $derived(value !== undefined ? value : internalValue);
   const isInteractiveDisabled = $derived(disabled || readonly);
@@ -73,6 +81,15 @@
   let dragFromIndex = $state<number | null>(null);
   const displayedTags = $derived(maxTagCount !== undefined && maxTagCount >= 0 ? effectiveValue.slice(0, maxTagCount) : effectiveValue);
   const overflowCount = $derived(maxTagCount !== undefined && maxTagCount >= 0 ? Math.max(0, effectiveValue.length - maxTagCount) : 0);
+  const isErrorState = $derived(
+    invalid ||
+      status === 'error' ||
+      ariaInvalid === true ||
+      ariaInvalid === 'true' ||
+      ariaInvalidAttr === true ||
+      ariaInvalidAttr === 'true' ||
+      Boolean(validationError),
+  );
 
   function normalized(values: readonly string[]): string[] {
     return [...new Set(values.map(item => item.trim()).filter(Boolean))];
@@ -147,6 +164,17 @@
     update(effectiveValue.filter((_, itemIndex) => itemIndex !== index));
   }
 
+  function handlePaste(event: ClipboardEvent): void {
+    if (isInteractiveDisabled) return;
+    const pasted = event.clipboardData?.getData('text') ?? '';
+    if (!pasted) return;
+    const activeSeps = tokenSeparators && tokenSeparators.length > 0 ? tokenSeparators : [separator];
+    if (activeSeps.some((sep) => Boolean(sep) && pasted.includes(sep))) {
+      event.preventDefault();
+      add(draft ? `${draft}${pasted}` : pasted);
+    }
+  }
+
   function handleKeydown(event: KeyboardEvent): void {
     if (isInteractiveDisabled || composing) return;
     const activeSeps = tokenSeparators && tokenSeparators.length > 0 ? tokenSeparators : [separator];
@@ -167,9 +195,13 @@
   </span>
 {/if}
 <div
-  class={cn('svadmin-tags-input flex-1')}
-  data-invalid={invalid || status === 'error' || validationError ? 'true' : undefined}
-  data-status={status !== 'normal' ? status : undefined}
+  class={cn(
+    'svadmin-tags-input flex-1',
+    isErrorState && 'border-destructive ring-1 ring-destructive/20',
+    status === 'warning' && !isErrorState && 'border-warning',
+  )}
+  data-invalid={isErrorState ? 'true' : undefined}
+  data-status={status !== 'normal' ? status : isErrorState ? 'error' : undefined}
   data-size={size !== 'default' ? size : undefined}
   data-disabled={disabled ? 'true' : undefined}
   data-readonly={readonly ? 'true' : undefined}
@@ -220,9 +252,10 @@
     readonly={readonly}
     required={required && effectiveValue.length === 0}
     aria-label={ariaLabel}
-    aria-invalid={invalid || status === 'error' || Boolean(validationError) || undefined}
+    aria-invalid={isErrorState || undefined}
     aria-describedby={describedby}
     oninput={(event) => { draft = (event.currentTarget as HTMLInputElement).value; validationError = null; }}
+    onpaste={handlePaste}
     onblur={() => { if (saveOnBlur && draft.trim()) add(draft); }}
     onkeydown={handleKeydown}
     oncompositionstart={() => { composing = true; }}
@@ -274,6 +307,10 @@
 
   .svadmin-tags-input[data-invalid='true'] {
     border-color: var(--destructive);
+  }
+
+  .svadmin-tags-input[data-invalid='true']:focus-within {
+    outline-color: var(--destructive);
   }
 
   .svadmin-tags-input__tag {

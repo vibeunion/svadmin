@@ -47,7 +47,7 @@
     <!-- Header: Tiers -->
     <thead>
       <tr class="border-b border-border">
-        <th class="p-3 text-left w-1/4 font-semibold text-foreground text-sm align-bottom">
+        <th class="p-3 text-start w-1/4 font-semibold text-foreground text-sm align-bottom">
           套餐权益全景对比
         </th>
         {#each tiers as tier (tier.key)}
@@ -107,7 +107,7 @@
         <!-- Feature Rows -->
         {#each group.features as feat (feat.name)}
           <tr class="border-b border-border/60 hover:bg-muted/20 transition-colors">
-            <td class="p-3 text-left">
+            <td class="p-3 text-start">
               <span class="font-medium text-foreground block">{feat.name}</span>
               {#if feat.description}
                 <span class="text-[11px] text-muted-foreground block mt-0.5">{feat.description}</span>

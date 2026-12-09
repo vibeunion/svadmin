@@ -95,9 +95,9 @@
         <div class="flex items-center gap-2">
           <h3 class="text-lg font-semibold text-foreground truncate">{name}</h3>
           {#if variant === 'company'}
-            <Badge variant="secondary" class="shrink-0"><Building2 class="h-3 w-3 mr-1" />{i18n.t('profile.company')}</Badge>
+            <Badge variant="secondary" class="shrink-0"><Building2 class="h-3 w-3 me-1" />{i18n.t('profile.company')}</Badge>
           {:else if variant === 'gamer'}
-            <Badge variant="secondary" class="shrink-0"><Gamepad2 class="h-3 w-3 mr-1" />{i18n.t('profile.gamer')}</Badge>
+            <Badge variant="secondary" class="shrink-0"><Gamepad2 class="h-3 w-3 me-1" />{i18n.t('profile.gamer')}</Badge>
           {/if}
         </div>
         {#if tagline}

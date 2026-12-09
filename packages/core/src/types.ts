@@ -407,7 +407,18 @@ export interface ResourceDefinition {
   meta?: Record<string, unknown> & { dataProviderName?: string; parent?: string };
 }
 
-// ─── MenuItem (Multi-Level Menu) ──────────────────────────────
+// ─── MenuItem & AppListItem (Multi-Level Menu & App Switcher) ─
+
+export interface AppListItem {
+  title: string;
+  desc?: string;
+  icon?: string | Component;
+  url?: string;
+  href?: string;
+  target?: string;
+  group?: string;
+  onClick?: () => void;
+}
 
 export interface MenuItem {
   /** Unique identifier, also used as i18n fallback key: t(`menu.${name}`) */
@@ -424,6 +435,14 @@ export interface MenuItem {
   badge?: string | number;
   /** Visual variant for the menu badge */
   badgeVariant?: 'default' | 'secondary' | 'destructive' | 'outline';
+  /** Render parent link without child submenu in sidebar */
+  hideChildrenInMenu?: boolean;
+  /** Exclude this route node from automatic breadcrumb trail */
+  hideInBreadcrumb?: boolean;
+  /** Parent menu item names to highlight when this route is active */
+  parentKeys?: string[];
+  /** Promote child menu items up to the parent's menu level */
+  flatMenu?: boolean;
   /** Permission check metadata */
   meta?: {
     resource?: string;
@@ -457,15 +476,17 @@ export interface FieldDefinition {
   description?: string;
   type: 'text' | 'number' | 'boolean' | 'date' | 'time' | 'datetime' | 'daterange' | 'select' | 'multiselect' | 'tags'
     | 'textarea' | 'richtext' | 'image' | 'images' | 'json' | 'relation' | 'color'
-    | 'url' | 'email' | 'phone' | 'currency' | 'percent' | 'file' | 'markdown' | 'password' | 'array'
+    | 'url' | 'email' | 'phone' | 'currency' | 'money' | 'percent' | 'file' | 'markdown' | 'password' | 'array'
     | 'tree-select' | 'treeselect' | 'cascader' | 'transfer' | 'rate' | 'rating' | 'avatar' | 'copy' | 'code'
-    | 'digitRange' | 'segmented' | 'slider' | 'otp' | 'checkbox-group'
+    | 'digitRange' | 'segmented' | 'slider' | 'otp' | 'checkbox-group' | 'radio' | 'radioButton'
+    | 'dateWeek' | 'dateMonth' | 'dateQuarter' | 'dateYear' | 'dateTimeRange' | 'timeRange'
     | 'fromNow' | 'index' | 'indexBorder' | 'progress' | 'second' | 'jsonCode';
   required?: boolean;
   searchable?: boolean;
   sortable?: boolean;
   filterable?: boolean;
   width?: string;
+  colProps?: { span?: number; xs?: number; sm?: number; md?: number; lg?: number; xl?: number };
   ellipsis?: boolean;
   copyable?: boolean;
   tooltip?: string;
@@ -477,6 +498,8 @@ export interface FieldDefinition {
   showInShow?: boolean;
   options?: { label: string; value: string | number; children?: unknown[]; disabled?: boolean }[];
   valueEnum?: import('./value-enum').ValueEnumMap;
+  /** 远程字典编码，结合 `provideDictProvider` / `useDict` 自动解析枚举选项。 */
+  dict?: string;
   treeOptions?: { label: string; value: string | number; children?: unknown[]; disabled?: boolean }[];
   cascaderOptions?: { label: string; value: string | number; children?: unknown[]; disabled?: boolean }[];
   transferData?: { key: string | number; title: string; description?: string; disabled?: boolean }[];

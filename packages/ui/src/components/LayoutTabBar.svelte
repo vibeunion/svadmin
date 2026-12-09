@@ -1,23 +1,17 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { captureAdminContext, type MenuItem } from '@svadmin/core';
+  import { captureAdminContext, createRouteTabs, type MenuItem } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
   import { ChevronLeft, ChevronRight, EllipsisVertical, Pin, RotateCw, X, Maximize2, Minimize2 } from '@lucide/svelte';
   import { componentText } from './component-messages.js';
-
-  interface TabEntry {
-    path: string;
-    label: string;
-    closable: boolean;
-    pinned: boolean;
-    lastAccessed: number;
-  }
 
   interface Props {
     currentPath: string;
     menu?: MenuItem[];
     maxTabs?: number;
     maximized?: boolean;
+    tabStorageKey?: string | undefined;
+    tabStorage?: 'session' | 'local' | undefined;
     beforeClose?: ((paths: string[]) => boolean | Promise<boolean>) | undefined;
     onrefresh?: ((path: string) => void) | undefined;
     onclose?: ((closedPaths: string[]) => void) | undefined;
@@ -30,6 +24,8 @@
     menu = [],
     maxTabs = 12,
     maximized = false,
+    tabStorageKey,
+    tabStorage = 'session',
     beforeClose,
     onrefresh,
     onclose,
@@ -40,24 +36,28 @@
   const adminContext = captureAdminContext();
   const i18n = useTranslation();
 
-  let accessTick = 0;
-  let tabs = $state<TabEntry[]>([
-    { path: '/', label: i18n.t('common.home'), closable: false, pinned: true, lastAccessed: 1 },
-  ]);
+  const routeTabs = createRouteTabs({
+    homePath: '/',
+    homeTitle: untrack(() => i18n.t('common.home')),
+    maxTabs: untrack(() => maxTabs),
+    ...(untrack(() => tabStorageKey) ? { storageKey: untrack(() => tabStorageKey) } : {}),
+    storage: untrack(() => tabStorage),
+  });
+  const tabs = $derived(
+    routeTabs.tabs.map((tab) => ({
+      path: tab.path,
+      label: tab.title,
+      closable: tab.closable !== false,
+      pinned: Boolean(tab.pinned),
+      lastAccessed: tab.lastAccessed,
+    })),
+  );
   let contextMenu = $state<{ path: string; x: number; y: number } | null>(null);
   let draggedTabPath = $state<string | null>(null);
   let dragOverTabPath = $state<string | null>(null);
 
   function reorderTabs(sourcePath: string, targetPath: string): void {
-    if (sourcePath === targetPath) return;
-    const fromIdx = tabs.findIndex((t) => t.path === sourcePath);
-    const toIdx = tabs.findIndex((t) => t.path === targetPath);
-    if (fromIdx === -1 || toIdx === -1) return;
-    const next = [...tabs];
-    const [moved] = next.splice(fromIdx, 1);
-    if (!moved) return;
-    next.splice(toIdx, 0, moved);
-    tabs = next;
+    routeTabs.reorder(sourcePath, targetPath);
   }
 
   function findLabel(targetPath: string, items: MenuItem[]): string | undefined {
@@ -83,39 +83,11 @@
     return segment ?? targetPath;
   }
 
-  function enforceMaxTabs(entries: TabEntry[], activePath: string): TabEntry[] {
-    if (entries.length <= maxTabs) return entries;
-    const pinnedEntries = entries.filter((t) => t.pinned || !t.closable || t.path === activePath);
-    const evictable = entries
-      .filter((t) => !t.pinned && t.closable && t.path !== activePath)
-      .sort((a, b) => a.lastAccessed - b.lastAccessed);
-    const remainingBudget = Math.max(0, maxTabs - pinnedEntries.length);
-    const keepSet = new Set([
-      ...pinnedEntries.map((t) => t.path),
-      ...evictable.slice(-remainingBudget).map((t) => t.path),
-    ]);
-    return entries.filter((t) => keepSet.has(t.path));
-  }
-
   $effect(() => {
     const normalized = currentPath || '/';
     const label = resolveTabLabel(normalized);
     untrack(() => {
-      accessTick += 1;
-      const exists = tabs.find((tab) => tab.path === normalized);
-      if (exists) {
-        tabs = tabs.map((tab) =>
-          tab.path === normalized
-            ? { ...tab, ...(tab.label !== label ? { label } : {}), lastAccessed: accessTick }
-            : tab,
-        );
-        return;
-      }
-      const next = enforceMaxTabs(
-        [...tabs, { path: normalized, label, closable: normalized !== '/', pinned: false, lastAccessed: accessTick }],
-        normalized,
-      );
-      tabs = next;
+      routeTabs.open({ path: normalized, title: label, closable: normalized !== '/' });
     });
   });
 
@@ -124,9 +96,15 @@
     onTabsChange?.(paths);
   });
 
-  async function applyCloseFilter(keepPredicate: (tab: TabEntry, index: number) => boolean): Promise<void> {
-    const closedPaths = tabs.filter((t, i) => !keepPredicate(t, i)).map((t) => t.path);
-    if (closedPaths.length === 0) return;
+  async function runGuardedClose(
+    candidatePredicate: (tab: (typeof tabs)[number], index: number) => boolean,
+    apply: () => void,
+  ): Promise<void> {
+    const closedPaths = tabs.filter((t, i) => candidatePredicate(t, i)).map((t) => t.path);
+    if (closedPaths.length === 0) {
+      contextMenu = null;
+      return;
+    }
     if (beforeClose) {
       const allowed = await beforeClose(closedPaths);
       if (!allowed) {
@@ -134,42 +112,53 @@
         return;
       }
     }
-    const next = tabs.filter((t, i) => keepPredicate(t, i));
-    tabs = next;
+    apply();
     contextMenu = null;
     onclose?.(closedPaths);
     const normalizedCurrent = currentPath || '/';
-    if (!next.some((t) => t.path === normalizedCurrent)) {
-      const fallback = next[next.length - 1]?.path ?? '/';
+    if (!routeTabs.tabs.some((t) => t.path === normalizedCurrent)) {
+      const fallback = routeTabs.activeKey || '/';
       void adminContext.navigate(fallback);
     }
   }
 
   function closeTab(targetPath: string, event?: MouseEvent): void {
     event?.stopPropagation();
-    void applyCloseFilter((tab) => tab.path !== targetPath || !tab.closable || tab.pinned);
+    void runGuardedClose(
+      (tab) => tab.path === targetPath && tab.closable && !tab.pinned,
+      () => routeTabs.close(targetPath),
+    );
   }
 
   function togglePin(targetPath: string): void {
-    tabs = tabs.map((tab) => (tab.path === targetPath ? { ...tab, pinned: !tab.pinned } : tab));
+    routeTabs.togglePin(targetPath);
     contextMenu = null;
   }
 
   function closeOthers(targetPath: string): void {
-    void applyCloseFilter((tab) => tab.path === targetPath || tab.pinned || !tab.closable);
+    void runGuardedClose(
+      (tab) => tab.path !== targetPath && tab.closable && !tab.pinned,
+      () => routeTabs.closeOthers(targetPath),
+    );
   }
 
   function closeSide(targetPath: string, side: 'left' | 'right'): void {
     const idx = tabs.findIndex((t) => t.path === targetPath);
     if (idx === -1) return;
-    void applyCloseFilter((tab, index) => {
-      if (tab.pinned || !tab.closable || index === idx) return true;
-      return side === 'left' ? index > idx : index < idx;
-    });
+    void runGuardedClose(
+      (tab, index) => tab.closable && !tab.pinned && (side === 'left' ? index < idx : index > idx),
+      () => {
+        if (side === 'left') routeTabs.closeLeft(targetPath);
+        else routeTabs.closeRight(targetPath);
+      },
+    );
   }
 
   function closeAll(): void {
-    void applyCloseFilter((tab) => tab.pinned || !tab.closable);
+    void runGuardedClose(
+      (tab) => tab.closable && !tab.pinned,
+      () => routeTabs.closeAll(),
+    );
   }
 
   function openMenuAt(path: string, x: number, y: number): void {
@@ -219,7 +208,7 @@
     <button
       type="button"
       data-tabbar-scroll="left"
-      aria-label="Scroll tabs left"
+      aria-label={componentText(i18n, i18n.locale, 'tabs.scrollLeft')}
       class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
       onclick={() => scrollTabsBy(-160)}
     >
@@ -292,7 +281,7 @@
     <button
       type="button"
       data-tabbar-scroll="right"
-      aria-label="Scroll tabs right"
+      aria-label={componentText(i18n, i18n.locale, 'tabs.scrollRight')}
       class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
       onclick={() => scrollTabsBy(160)}
     >
@@ -307,7 +296,7 @@
         data-svadmin-tab-maximize
         data-maximized={maximized ? 'true' : 'false'}
         class="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
-        aria-label={maximized ? 'Restore layout' : 'Maximize content'}
+        aria-label={componentText(i18n, i18n.locale, maximized ? 'tabs.restore' : 'tabs.maximize')}
         onclick={onToggleMaximize}
       >
         {#if maximized}

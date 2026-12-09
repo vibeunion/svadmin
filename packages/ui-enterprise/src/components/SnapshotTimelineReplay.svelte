@@ -125,7 +125,7 @@
           type="button"
           onclick={() => (activeIndex = idx)}
           class={cn(
-            'flex flex-col text-left px-3 py-1.5 rounded-lg border text-xs transition-all shrink-0',
+            'flex flex-col text-start px-3 py-1.5 rounded-lg border text-xs transition-all shrink-0',
             idx === activeIndex
               ? 'border-primary bg-primary/10 text-primary font-bold shadow-2xs'
               : 'border-border/80 bg-background text-muted-foreground hover:bg-muted/40',
@@ -178,7 +178,7 @@
     </div>
 
     <div class="rounded-md border border-border overflow-hidden">
-      <table class="w-full text-left text-xs border-collapse">
+      <table class="w-full text-start text-xs border-collapse">
         <thead class="bg-muted/40 border-b border-border text-muted-foreground font-semibold">
           <tr>
             <th class="p-3 w-48">{chinese ? '属性字段' : 'Property'}</th>

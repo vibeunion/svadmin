@@ -394,7 +394,7 @@
         </div>
 
         <div class="rounded-lg border border-border overflow-hidden">
-          <table class="w-full text-xs text-left">
+          <table class="w-full text-xs text-start">
             <thead class="bg-muted/40 border-b border-border text-muted-foreground font-semibold">
               <tr>
                 <th class="p-3 w-1/3">{i18n.t('excel.targetField')}</th>
@@ -463,7 +463,7 @@
 
         <!-- 预览表格 -->
         <div class="rounded-lg border border-border overflow-x-auto max-h-[300px]">
-          <table class="w-full text-xs text-left whitespace-nowrap">
+          <table class="w-full text-xs text-start whitespace-nowrap">
             <thead class="bg-muted/40 border-b border-border text-muted-foreground font-semibold sticky top-0">
               <tr>
                 <th class="p-2.5 w-12 text-center">#</th>

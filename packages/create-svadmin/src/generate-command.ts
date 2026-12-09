@@ -24,11 +24,13 @@ const fieldTypes = {
   text: true, number: true, boolean: true, date: true, daterange: true, datetime: true, time: true,
   percent: true, select: true, multiselect: true,
   tags: true, textarea: true, richtext: true, image: true, images: true, json: true,
-  relation: true, color: true, url: true, email: true, phone: true, currency: true,
+  relation: true, color: true, url: true, email: true, phone: true, currency: true, money: true,
   file: true, markdown: true, password: true, array: true, 'tree-select': true,
   treeselect: true, cascader: true, transfer: true, rate: true, rating: true,
   avatar: true, copy: true, code: true,
   digitRange: true, segmented: true, slider: true, otp: true, 'checkbox-group': true,
+  radio: true, radioButton: true,
+  dateWeek: true, dateMonth: true, dateQuarter: true, dateYear: true, dateTimeRange: true, timeRange: true,
   fromNow: true, index: true, indexBorder: true, progress: true, second: true, jsonCode: true,
 } satisfies Record<FieldDefinition['type'], true>;
 

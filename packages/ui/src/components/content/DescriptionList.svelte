@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import { onMount, type Snippet } from "svelte";
   import { cn } from "../../utils.js";
 
   export interface DescriptionItem {
@@ -10,17 +10,23 @@
     span?: number;
   }
 
+  type BreakpointKey = "xs" | "sm" | "md" | "lg" | "xl" | "xxl";
+  type ResponsiveColumn = number | Partial<Record<BreakpointKey, number>>;
+
   interface Props {
     title?: string;
     extra?: Snippet;
     items?: DescriptionItem[];
     data?: DescriptionItem[];
-    columns?: 1 | 2 | 3 | 4;
-    column?: 1 | 2 | 3 | 4;
+    columns?: ResponsiveColumn;
+    column?: ResponsiveColumn;
     layout?: "vertical" | "horizontal" | "inline-horizontal" | "inline-vertical";
     size?: "small" | "default" | "large";
     bordered?: boolean;
     colon?: boolean;
+    labelStyle?: string;
+    valueStyle?: string;
+    contentStyle?: string;
     class?: string;
   }
 
@@ -35,33 +41,59 @@
     size = "default",
     bordered = false,
     colon = false,
+    labelStyle,
+    valueStyle,
+    contentStyle,
     class: className = "",
   }: Props = $props();
 
   const resolvedItems = $derived(data ?? items ?? []);
-  const resolvedColumns = $derived(column ?? columns);
+  const rawColumns = $derived(column ?? columns);
+  const resolvedValueStyle = $derived(contentStyle ?? valueStyle);
   const isHorizontal = $derived(layout === "horizontal" || layout === "inline-horizontal");
   const isInline = $derived(layout === "inline-horizontal" || layout === "inline-vertical");
 
+  let bp = $state<BreakpointKey>("lg");
+  onMount(() => {
+    const sync = () => {
+      const w = window.innerWidth;
+      bp = w >= 1536 ? "xxl" : w >= 1280 ? "xl" : w >= 1024 ? "lg" : w >= 768 ? "md" : w >= 640 ? "sm" : "xs";
+    };
+    sync();
+    window.addEventListener("resize", sync);
+    return () => window.removeEventListener("resize", sync);
+  });
+
+  const resolvedColumns = $derived.by(() => {
+    if (typeof rawColumns === "number") return Math.max(1, rawColumns);
+    const order: BreakpointKey[] = ["xs", "sm", "md", "lg", "xl", "xxl"];
+    const idx = order.indexOf(bp);
+    for (let i = idx; i >= 0; i -= 1) {
+      const key = order[i];
+      if (key && rawColumns[key] !== undefined) return Math.max(1, rawColumns[key] as number);
+    }
+    return Math.max(1, rawColumns.xs ?? 1);
+  });
+
+  const spanClasses: Record<number, string> = {
+    2: "sm:col-span-2",
+    3: "sm:col-span-3",
+    4: "sm:col-span-4",
+    5: "sm:col-span-5",
+    6: "sm:col-span-6",
+  };
+
   function spanClass(span: number | undefined): string {
     if (!span || span <= 1) return "";
-    if (span >= 4) return "sm:col-span-4";
-    if (span === 3) return "sm:col-span-3";
-    return "sm:col-span-2";
+    const clamped = Math.min(span, resolvedColumns);
+    return spanClasses[clamped] ?? "";
   }
 
-  const columnClass = $derived.by(() => {
-    switch (resolvedColumns) {
-      case 4:
-        return "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4";
-      case 3:
-        return "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3";
-      case 2:
-        return "grid-cols-1 sm:grid-cols-2";
-      default:
-        return "grid-cols-1";
-    }
-  });
+  function spanStyle(span: number | undefined): string | undefined {
+    if (!span || span <= 1) return undefined;
+    const clamped = Math.min(span, resolvedColumns);
+    return clamped > 1 ? `grid-column: span ${clamped} / span ${clamped};` : undefined;
+  }
 
   const sizePadding = $derived.by(() => {
     switch (size) {
@@ -76,7 +108,7 @@
   });
 </script>
 
-<div class={cn("svadmin-description-list-wrapper w-full", className)} data-layout={layout}>
+<div class={cn("svadmin-description-list-wrapper w-full", className)} data-layout={layout} data-columns={resolvedColumns}>
   {#if title || extra}
     <div class="flex items-center justify-between pb-2 mb-2" data-slot="description-list-header">
       {#if title}<h3 class="text-sm font-semibold text-foreground m-0">{title}</h3>{/if}
@@ -85,25 +117,30 @@
   {/if}
   {#if bordered}
     <div class="overflow-hidden rounded-lg border border-border bg-card text-foreground">
-      <dl class={cn("grid divide-y divide-border/60 sm:divide-y-0", columnClass)}>
+      <dl
+        class="grid divide-y divide-border/60 sm:divide-y-0"
+        style={`grid-template-columns: repeat(${resolvedColumns}, minmax(0, 1fr));`}
+      >
         {#each resolvedItems as item, idx (item.label ? `${item.label}-${idx}` : idx)}
           <div
             class={cn(
-              "flex flex-col border-b border-r border-border/40 last:border-b-0",
+              "flex flex-col border-b border-e border-border/40 last:border-b-0",
               isHorizontal ? "sm:flex-row" : "",
-              spanClass(Math.min(item.span ?? 1, resolvedColumns)),
+              spanClass(item.span),
             )}
+            style={spanStyle(item.span)}
           >
             <dt
               class={cn(
-                "svadmin-description-list__label shrink-0 border-b sm:border-b-0 sm:border-r border-border/30 bg-muted/30",
+                "svadmin-description-list__label shrink-0 border-b sm:border-b-0 sm:border-e border-border/30 bg-muted/30",
                 sizePadding,
                 isHorizontal ? "sm:w-1/3" : "",
               )}
+              style={labelStyle}
             >
               {item.label}{#if colon}<span class="svadmin-description-list__colon">:</span>{/if}
             </dt>
-            <dd class={cn("svadmin-description-list__value bg-card", sizePadding)}>
+            <dd class={cn("svadmin-description-list__value bg-card", sizePadding)} style={resolvedValueStyle}>
               {#if typeof item.value === "function"}
                 {@render (item.value as Snippet)()}
               {:else if item.href}
@@ -123,22 +160,23 @@
     <dl
       class={cn(
         isInline ? "flex flex-wrap items-start" : "grid",
-        !isInline ? columnClass : "",
         size === "small" ? "gap-x-4 gap-y-3" : size === "large" ? "gap-x-8 gap-y-6" : "gap-x-6 gap-y-5",
       )}
+      style={!isInline ? `grid-template-columns: repeat(${resolvedColumns}, minmax(0, 1fr));` : undefined}
     >
       {#each resolvedItems as item, idx (item.label ? `${item.label}-${idx}` : idx)}
         <div
           class={cn(
             "min-w-0",
             isHorizontal ? "flex items-baseline gap-2" : isInline ? "inline-flex flex-col" : "",
-            !isInline ? spanClass(Math.min(item.span ?? 1, resolvedColumns)) : "",
+            !isInline ? spanClass(item.span) : "",
           )}
+          style={!isInline ? spanStyle(item.span) : undefined}
         >
-          <dt class="svadmin-description-list__label">
+          <dt class="svadmin-description-list__label" style={labelStyle}>
             {item.label}{#if colon}<span class="svadmin-description-list__colon">:</span>{/if}
           </dt>
-          <dd class="svadmin-description-list__value">
+          <dd class="svadmin-description-list__value" style={resolvedValueStyle}>
             {#if typeof item.value === "function"}
               {@render (item.value as Snippet)()}
             {:else if item.href}

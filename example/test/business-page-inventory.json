@@ -100,12 +100,32 @@
     "mode": "local-state"
   },
   {
+    "file": "features/templates/demos/AccountCenterDemo.svelte",
+    "mode": "local-state"
+  },
+  {
     "file": "features/templates/demos/AdvancedFormDemo.svelte",
     "mode": "local-state"
   },
   {
+    "file": "features/templates/demos/AdvancedProfileDemo.svelte",
+    "mode": "query-rendering"
+  },
+  {
     "file": "features/templates/demos/AnalysisDemo.svelte",
-    "mode": "local-state"
+    "mode": "query-rendering"
+  },
+  {
+    "file": "features/templates/demos/BasicFormDemo.svelte",
+    "mode": "query-rendering"
+  },
+  {
+    "file": "features/templates/demos/BasicListDemo.svelte",
+    "mode": "query-rendering"
+  },
+  {
+    "file": "features/templates/demos/BasicProfileDemo.svelte",
+    "mode": "query-rendering"
   },
   {
     "file": "features/templates/demos/CardListDemo.svelte",
@@ -113,7 +133,7 @@
   },
   {
     "file": "features/templates/demos/DetailDemo.svelte",
-    "mode": "local-state"
+    "mode": "query-rendering"
   },
   {
     "file": "features/templates/demos/FeedbackDemo.svelte",
@@ -124,11 +144,19 @@
     "mode": "local-state"
   },
   {
-    "file": "features/templates/demos/MonitorDemo.svelte",
+    "file": "features/templates/demos/LoginDemo.svelte",
     "mode": "local-state"
   },
   {
+    "file": "features/templates/demos/MonitorDemo.svelte",
+    "mode": "query-rendering"
+  },
+  {
     "file": "features/templates/demos/MultiDimensionAnalysisDemo.svelte",
+    "mode": "query-rendering"
+  },
+  {
+    "file": "features/templates/demos/RegisterResultDemo.svelte",
     "mode": "local-state"
   },
   {
@@ -136,8 +164,12 @@
     "mode": "local-state"
   },
   {
+    "file": "features/templates/demos/SearchListDemo.svelte",
+    "mode": "query-rendering"
+  },
+  {
     "file": "features/templates/demos/SearchTableDemo.svelte",
-    "mode": "local-state"
+    "mode": "delegated-rendering"
   },
   {
     "file": "features/templates/demos/StepFormDemo.svelte",
@@ -145,11 +177,11 @@
   },
   {
     "file": "features/templates/demos/UserWorkspaceDemo.svelte",
-    "mode": "local-state"
+    "mode": "query-rendering"
   },
   {
     "file": "features/templates/demos/WorkplaceDemo.svelte",
-    "mode": "local-state"
+    "mode": "query-rendering"
   },
   {
     "file": "features/workspace/WorkspaceResourceEditor.svelte",

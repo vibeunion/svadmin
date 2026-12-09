@@ -31,16 +31,16 @@ describe('Transfer and FileUpload option parity', () => {
       dataSource: [{ key: '1', title: 'Item 1' }],
       oneWay: false,
     });
-    expect(viewStandard.container.querySelector('button[title="移除所选项"]')).not.toBeNull();
-    expect(viewStandard.container.querySelector('button[title="全部移除"]')).not.toBeNull();
+    expect(viewStandard.container.querySelector('button[data-transfer-action="move-left"]')).not.toBeNull();
+    expect(viewStandard.container.querySelector('button[data-transfer-action="move-all-left"]')).not.toBeNull();
 
     const viewOneWay = render(Transfer, {
       dataSource: [{ key: '1', title: 'Item 1' }],
       oneWay: true,
     });
-    expect(viewOneWay.container.querySelector('button[title="移除所选项"]')).toBeNull();
-    expect(viewOneWay.container.querySelector('button[title="全部移除"]')).toBeNull();
-    expect(viewOneWay.container.querySelector('button[title="转移所选项"]')).not.toBeNull();
+    expect(viewOneWay.container.querySelector('button[data-transfer-action="move-left"]')).toBeNull();
+    expect(viewOneWay.container.querySelector('button[data-transfer-action="move-all-left"]')).toBeNull();
+    expect(viewOneWay.container.querySelector('button[data-transfer-action="move-right"]')).not.toBeNull();
   });
 
   it('respects showSearch={false} in Transfer', () => {

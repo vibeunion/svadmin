@@ -20,6 +20,7 @@
 <button
 	bind:this={ref}
 	type="button"
+	role="menuitem"
 	data-slot="dropdown-menu-item"
 	data-variant={destructive ? "destructive" : "default"}
 	data-inset={inset ? "true" : undefined}

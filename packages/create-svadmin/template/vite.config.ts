@@ -1,9 +1,27 @@
-import { defineConfig } from 'vite';
+import { existsSync } from 'node:fs';
+import { defineConfig, type PluginOption } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 
-export default defineConfig({
+async function resolveMockPlugin(command: 'serve' | 'build'): Promise<PluginOption[]> {
+  if (command !== 'serve' || process.env['SVADMIN_MOCK'] === 'false') {
+    return [];
+  }
+  const hasMockArtifacts = existsSync('mock') || existsSync('svadmin.schema.json');
+  if (process.env['SVADMIN_MOCK'] !== 'true' && !hasMockArtifacts) {
+    return [];
+  }
+  try {
+    const { svadminMockVitePlugin } = await import('@svadmin/create/vite-mock-plugin');
+    return [svadminMockVitePlugin() as PluginOption];
+  } catch {
+    return [];
+  }
+}
+
+export default defineConfig(async ({ command }) => ({
   plugins: [
     svelte(),
+    ...(await resolveMockPlugin(command)),
   ],
   server: {
     port: 5174,
@@ -18,4 +36,4 @@ export default defineConfig({
     cssMinify: 'esbuild',
     chunkSizeWarningLimit: 1500,
   },
-});
+}));

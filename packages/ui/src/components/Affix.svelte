@@ -1,23 +1,22 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { onMount } from 'svelte';
   import { cn } from '../utils.js';
 
   interface Props {
-    top?: number;
-    offsetTop?: number;
-    bottom?: number;
-    offsetBottom?: number;
-    target?: string;
+    top?: number | undefined;
+    offsetTop?: number | undefined;
+    bottom?: number | undefined;
+    offsetBottom?: number | undefined;
+    target?: string | (() => HTMLElement | Window | null | undefined) | undefined;
     children: Snippet;
-    class?: string;
-    style?: string;
-    onchange?: (stuck: boolean) => void;
-    onChange?: (stuck: boolean) => void;
+    class?: string | undefined;
+    style?: string | undefined;
+    onchange?: ((stuck: boolean) => void) | undefined;
+    onChange?: ((stuck: boolean) => void) | undefined;
   }
 
   let {
-    top = 16,
+    top,
     offsetTop,
     bottom,
     offsetBottom,
@@ -28,39 +27,143 @@
     onchange,
     onChange,
   }: Props = $props();
-  const effectiveTop = $derived(offsetTop ?? top);
   const effectiveBottom = $derived(offsetBottom ?? bottom);
+  const effectiveTop = $derived(offsetTop ?? top ?? (effectiveBottom === undefined ? 16 : undefined));
   let stuck = $state(false);
-  let sentinel: HTMLDivElement | undefined;
-  let observer: IntersectionObserver | undefined;
+  let useFixedFallback = $state(false);
+  let fixedLeft = $state(0);
+  let fixedWidth = $state(0);
+  let placeholderHeight = $state(0);
+  let affixEl: HTMLDivElement | undefined;
+  let topSentinel: HTMLDivElement | undefined;
+  let bottomSentinel: HTMLDivElement | undefined;
 
-  onMount(() => {
-    if (!sentinel) return;
-    observer = new IntersectionObserver(([entry]) => {
-      if (entry) {
-        const nextStuck = !entry.isIntersecting;
-        if (stuck !== nextStuck) {
-          stuck = nextStuck;
-          onchange?.(nextStuck);
-          onChange?.(nextStuck);
-        }
+  function resolveTargetElement(): HTMLElement | null {
+    if (typeof document === 'undefined') return null;
+    if (typeof target === 'function') {
+      const resolved = target();
+      if (!resolved || (typeof Window !== 'undefined' && resolved instanceof Window)) return null;
+      return resolved instanceof HTMLElement ? resolved : null;
+    }
+    if (!target || target === 'window') return null;
+    return document.querySelector<HTMLElement>(target);
+  }
+
+  function hasStickyBlockingAncestor(el: HTMLElement | undefined, rootEl: HTMLElement | null): boolean {
+    if (!el || typeof window === 'undefined' || typeof getComputedStyle !== 'function') return false;
+    let parent = el.parentElement;
+    while (parent && parent !== rootEl && parent !== document.body && parent !== document.documentElement) {
+      const cs = getComputedStyle(parent);
+      const overflows = [cs.overflow, cs.overflowX, cs.overflowY];
+      if (overflows.some((val) => val === 'hidden' || val === 'auto' || val === 'scroll' || val === 'clip')) {
+        return true;
       }
-    }, { root: target === 'window' ? null : document.querySelector(target), rootMargin: `-${effectiveTop}px 0px 0px 0px`, threshold: [0] });
-    observer.observe(sentinel);
-    return () => observer?.disconnect();
+      parent = parent.parentElement;
+    }
+    return false;
+  }
+
+  function setStuck(nextStuck: boolean) {
+    if (stuck !== nextStuck) {
+      stuck = nextStuck;
+      if (nextStuck && affixEl) {
+        const rect = affixEl.getBoundingClientRect();
+        fixedLeft = rect.left;
+        fixedWidth = rect.width;
+        placeholderHeight = rect.height;
+      }
+      onchange?.(nextStuck);
+      onChange?.(nextStuck);
+    }
+  }
+
+  function updateStickyFromRects(rootEl: HTMLElement | null) {
+    if (typeof window === 'undefined') return;
+    useFixedFallback = hasStickyBlockingAncestor(affixEl, rootEl);
+    if (stuck && useFixedFallback && affixEl) {
+      const rect = topSentinel?.getBoundingClientRect() ?? affixEl.getBoundingClientRect();
+      fixedLeft = rect.left;
+      if (rect.width > 0) fixedWidth = rect.width;
+    }
+    const rootRect = rootEl ? rootEl.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+    if (effectiveBottom !== undefined && effectiveTop === undefined) {
+      if (!bottomSentinel) return;
+      const sentinelRect = bottomSentinel.getBoundingClientRect();
+      setStuck(sentinelRect.bottom > rootRect.bottom - effectiveBottom);
+      return;
+    }
+    if (!topSentinel || effectiveTop === undefined) return;
+    const sentinelRect = topSentinel.getBoundingClientRect();
+    setStuck(sentinelRect.top < rootRect.top + effectiveTop);
+  }
+
+  $effect(() => {
+    const modeBottom = effectiveBottom !== undefined && effectiveTop === undefined;
+    const sentinel = modeBottom ? bottomSentinel : topSentinel;
+    if (!sentinel) return;
+    const rootEl = resolveTargetElement();
+    const scrollHost: HTMLElement | Window = rootEl ?? window;
+    useFixedFallback = hasStickyBlockingAncestor(affixEl, rootEl);
+
+    let observer: IntersectionObserver | undefined;
+    if (typeof IntersectionObserver !== 'undefined') {
+      const rootMargin = modeBottom
+        ? `0px 0px -${effectiveBottom}px 0px`
+        : `-${effectiveTop ?? 16}px 0px 0px 0px`;
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry) return;
+          useFixedFallback = hasStickyBlockingAncestor(affixEl, rootEl);
+          if (modeBottom) {
+            const rootBottom = entry.rootBounds?.bottom ?? (rootEl ? rootEl.getBoundingClientRect().bottom : window.innerHeight);
+            setStuck(!entry.isIntersecting && entry.boundingClientRect.bottom >= rootBottom - (effectiveBottom ?? 0));
+          } else {
+            const rootTop = entry.rootBounds?.top ?? (rootEl ? rootEl.getBoundingClientRect().top : 0);
+            setStuck(!entry.isIntersecting && entry.boundingClientRect.top <= rootTop + (effectiveTop ?? 16));
+          }
+        },
+        { root: rootEl, rootMargin, threshold: [0] },
+      );
+      observer.observe(sentinel);
+    }
+
+    const onScroll = () => updateStickyFromRects(rootEl);
+    scrollHost.addEventListener('scroll', onScroll, { passive: true });
+    if (!rootEl) {
+      window.addEventListener('resize', onScroll, { passive: true });
+    }
+
+    return () => {
+      observer?.disconnect();
+      scrollHost.removeEventListener('scroll', onScroll);
+      if (!rootEl) {
+        window.removeEventListener('resize', onScroll);
+      }
+    };
   });
+
+  const isFixedActive = $derived(stuck && useFixedFallback);
 </script>
 
-<div bind:this={sentinel} aria-hidden="true" class="svadmin-affix__sentinel"></div>
+<div bind:this={topSentinel} aria-hidden="true" class="svadmin-affix__sentinel"></div>
+{#if isFixedActive && placeholderHeight > 0}
+  <div aria-hidden="true" class="svadmin-affix__placeholder" style:height={`${placeholderHeight}px`}></div>
+{/if}
 <div
+  bind:this={affixEl}
   class={cn('svadmin-affix', className)}
   class:is-stuck={stuck}
-  style:top={`${effectiveTop}px`}
+  data-affix-mode={isFixedActive ? 'fixed' : 'sticky'}
+  style:position={isFixedActive ? 'fixed' : undefined}
+  style:left={isFixedActive ? `${fixedLeft}px` : undefined}
+  style:width={isFixedActive && fixedWidth > 0 ? `${fixedWidth}px` : undefined}
+  style:top={effectiveTop === undefined ? undefined : `${effectiveTop}px`}
   style:bottom={effectiveBottom === undefined ? undefined : `${effectiveBottom}px`}
   {style}
 >
   {@render children()}
 </div>
+<div bind:this={bottomSentinel} aria-hidden="true" class="svadmin-affix__sentinel"></div>
 
 <style>
   .svadmin-affix__sentinel { height: 1px; }

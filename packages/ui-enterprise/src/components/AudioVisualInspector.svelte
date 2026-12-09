@@ -366,7 +366,7 @@
           <button
             type="button"
             class={cn(
-              'flex w-full items-center justify-between rounded-lg border p-2.5 text-left transition-colors cursor-pointer',
+              'flex w-full items-center justify-between rounded-lg border p-2.5 text-start transition-colors cursor-pointer',
               selectedMarkerId === v.id
                 ? 'border-primary bg-primary/5'
                 : 'border-border bg-card hover:bg-muted/40'

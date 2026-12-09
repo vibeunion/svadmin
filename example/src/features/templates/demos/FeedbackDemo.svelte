@@ -16,6 +16,12 @@
     onNavigate?: (routeId: string) => void;
   } = $props();
 
+  const successDetails = [
+    { label: 'Deployment ID', value: 'dep_2026_edge_8841' },
+    { label: 'Edge Regions', value: 'us-east-1, eu-west-1, ap-southeast-1' },
+    { label: 'Health Status', value: 'Healthy & Active' },
+  ];
+
   const errorDetails = [
     { label: 'Trace ID', value: 'trc_2026_ops_9412' },
     { label: 'Rule Check', value: 'Quota policy validation' },
@@ -34,7 +40,7 @@
       <Button variant="outline" size="sm" onclick={() => onNavigate?.('basic-detail')}>Inspect record</Button>
     {/snippet}
     {#snippet details()}
-      <DescriptionList items={errorDetails} columns={1} layout="horizontal" />
+      <DescriptionList items={successDetails} columns={1} layout="horizontal" />
     {/snippet}
   </ResultTemplate>
 {:else if mode === 'result-error'}

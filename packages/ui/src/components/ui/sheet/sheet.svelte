@@ -60,6 +60,11 @@
 		}
 		return count;
 	}
+
+	function sheetDepthAt(panel: HTMLElement): number {
+		const idx = openSheets.findIndex((entry) => entry.panel === panel);
+		return idx < 0 ? 0 : idx;
+	}
 </script>
 
 <script lang="ts">
@@ -72,9 +77,12 @@
 	import { componentText } from "../../component-messages.js";
 	import { provideSheetContext } from "./sheet-context.js";
 	import type { HTMLAttributes } from "svelte/elements";
+	import { buildWatermarkOverlayStyle, getWatermarkContext } from "../../watermark-context.js";
 
 	const i18n = useTranslation();
 	const config = useComponentConfig();
+	const watermarkGetter = getWatermarkContext();
+	const watermarkOverlayStyle = $derived(buildWatermarkOverlayStyle(watermarkGetter?.()));
 	const drawerDefaults = $derived((config.componentDefaults?.Drawer ?? {}) as Record<string, unknown>);
 
 	const focusableSelector = [
@@ -97,13 +105,17 @@
 		height?: number | string;
 		mask?: boolean;
 		closable?: boolean;
+		escToClose?: boolean;
 		unmountOnExit?: boolean;
+		destroyOnClose?: boolean;
 		loading?: boolean;
-		push?: boolean;
+		push?: boolean | { distance?: number };
+		focusLock?: boolean;
 		onClose?: () => void;
 		onCloseRequest?: (close: () => void) => void;
 		closeLabel?: string;
 		closeOnOverlayClick?: boolean;
+		maskClosable?: boolean;
 	};
 
 	let {
@@ -117,13 +129,17 @@
 		height,
 		mask,
 		closable,
+		escToClose = true,
 		unmountOnExit,
+		destroyOnClose,
 		loading = false,
 		push,
+		focusLock,
 		onClose,
 		onCloseRequest,
 		closeLabel = i18n.t("common.close"),
 		closeOnOverlayClick,
+		maskClosable,
 		class: className,
 		style: styleProp,
 		tabindex = -1,
@@ -147,9 +163,15 @@
 	const effectiveResizable = $derived(
 		resizable ?? (typeof drawerDefaults["resizable"] === "boolean" ? drawerDefaults["resizable"] : false),
 	);
-	const effectivePush = $derived(
-		push ?? (typeof drawerDefaults["push"] === "boolean" ? drawerDefaults["push"] : true),
-	);
+	const effectivePush = $derived.by<boolean | { distance?: number }>(() => {
+		if (push !== undefined) return push;
+		const def = drawerDefaults["push"];
+		if (typeof def === "boolean" || (def && typeof def === "object")) {
+			return def as boolean | { distance?: number };
+		}
+		return true;
+	});
+	const effectiveFocusLock = $derived(focusLock ?? config.focusLock ?? true);
 	const effectiveMask = $derived(
 		mask ?? (typeof drawerDefaults["mask"] === "boolean" ? drawerDefaults["mask"] : true),
 	);
@@ -157,7 +179,13 @@
 		closable ?? (typeof drawerDefaults["closable"] === "boolean" ? drawerDefaults["closable"] : true),
 	);
 	const effectiveUnmountOnExit = $derived(
-		unmountOnExit ?? (typeof drawerDefaults["unmountOnExit"] === "boolean" ? drawerDefaults["unmountOnExit"] : true),
+		destroyOnClose ??
+			unmountOnExit ??
+			(typeof drawerDefaults["destroyOnClose"] === "boolean"
+				? drawerDefaults["destroyOnClose"]
+				: typeof drawerDefaults["unmountOnExit"] === "boolean"
+					? drawerDefaults["unmountOnExit"]
+					: true),
 	);
 	const effectiveWidth = $derived(
 		width ?? (typeof drawerDefaults["width"] === "number" || typeof drawerDefaults["width"] === "string" ? drawerDefaults["width"] : undefined),
@@ -167,8 +195,13 @@
 	);
 	const effectiveCloseOnOverlayClick = $derived(
 		contentMaskClosable ??
+			maskClosable ??
 			closeOnOverlayClick ??
-			(typeof drawerDefaults["closeOnOverlayClick"] === "boolean" ? drawerDefaults["closeOnOverlayClick"] : true),
+			(typeof drawerDefaults["maskClosable"] === "boolean"
+				? drawerDefaults["maskClosable"]
+				: typeof drawerDefaults["closeOnOverlayClick"] === "boolean"
+					? drawerDefaults["closeOnOverlayClick"]
+					: true),
 	);
 
 	let hasOpened = $state(false);
@@ -185,10 +218,17 @@
 		if (!effectivePush || !open || !ref) return 0;
 		return countSameSideAbove(ref, effectiveSide);
 	});
+	const sheetDepth = $derived.by(() => {
+		void stackTick;
+		if (!open || !ref) return 0;
+		return sheetDepthAt(ref);
+	});
+	const stackZIndex = $derived(1000 + sheetDepth * 2);
 
 	const sizeInlineStyle = $derived.by(() => {
 		const parts: string[] = [];
 		if (typeof styleProp === "string" && styleProp.trim()) parts.push(styleProp.trim());
+		parts.push(`z-index: ${stackZIndex + 1};`);
 		if (customSizePx !== null) {
 			if (effectiveSide === "left" || effectiveSide === "right") {
 				parts.push(`width: ${customSizePx}px; max-width: min(100vw, ${maxSize}px);`);
@@ -205,16 +245,33 @@
 				parts.push(`height: ${h}; max-height: min(100vh, ${h});`);
 			}
 		}
+		if (pushDepth > 0 && effectivePush) {
+			const dist = typeof effectivePush === "object" ? (effectivePush.distance ?? 180) : 180;
+			const offsetPx = pushDepth * dist;
+			if (effectiveSide === "right") parts.push(`transform: translateX(-${offsetPx}px);`);
+			else if (effectiveSide === "left") parts.push(`transform: translateX(${offsetPx}px);`);
+			else if (effectiveSide === "top") parts.push(`transform: translateY(${offsetPx}px);`);
+			else parts.push(`transform: translateY(-${offsetPx}px);`);
+		}
 		return parts.join(" ") || undefined;
 	});
+
+	function getCurrentSizePx(): number {
+		if (customSizePx !== null) return customSizePx;
+		if (ref) {
+			const rect = ref.getBoundingClientRect();
+			const measured = effectiveSide === "left" || effectiveSide === "right" ? rect.width : rect.height;
+			if (measured > 0) return measured;
+		}
+		return effectiveSide === "left" || effectiveSide === "right" ? 384 : 320;
+	}
 
 	function startEdgeResize(event: PointerEvent) {
 		if (!effectiveResizable || !ref) return;
 		event.preventDefault();
-		const rect = ref.getBoundingClientRect();
 		const startX = event.clientX;
 		const startY = event.clientY;
-		const initialSize = effectiveSide === "left" || effectiveSide === "right" ? (rect.width || 384) : (rect.height || 320);
+		const initialSize = getCurrentSizePx();
 
 		function onMove(moveEvent: PointerEvent) {
 			const delta =
@@ -231,10 +288,34 @@
 		function onUp() {
 			window.removeEventListener("pointermove", onMove);
 			window.removeEventListener("pointerup", onUp);
+			window.removeEventListener("pointercancel", onUp);
 		}
 
 		window.addEventListener("pointermove", onMove);
 		window.addEventListener("pointerup", onUp);
+		window.addEventListener("pointercancel", onUp);
+	}
+
+	function handleResizeKeydown(event: KeyboardEvent) {
+		if (!effectiveResizable) return;
+		const step = event.shiftKey ? 32 : 16;
+		let delta = 0;
+		if (effectiveSide === "right") {
+			if (event.key === "ArrowLeft") delta = step;
+			else if (event.key === "ArrowRight") delta = -step;
+		} else if (effectiveSide === "left") {
+			if (event.key === "ArrowRight") delta = step;
+			else if (event.key === "ArrowLeft") delta = -step;
+		} else if (effectiveSide === "bottom") {
+			if (event.key === "ArrowUp") delta = step;
+			else if (event.key === "ArrowDown") delta = -step;
+		} else if (effectiveSide === "top") {
+			if (event.key === "ArrowDown") delta = step;
+			else if (event.key === "ArrowUp") delta = -step;
+		}
+		if (delta === 0) return;
+		event.preventDefault();
+		customSizePx = Math.max(minSize, Math.min(maxSize, Math.round(getCurrentSizePx() + delta)));
 	}
 
 	function close() {
@@ -276,11 +357,12 @@
 	function handleKeydown(event: KeyboardEvent) {
 		if (event.defaultPrevented || !open || !ref || !isTopmostSheet(ref)) return;
 		if (event.key === "Escape") {
+			if (!escToClose) return;
 			event.preventDefault();
 			close();
 			return;
 		}
-		if (event.key !== "Tab") return;
+		if (event.key !== "Tab" || !effectiveFocusLock) return;
 
 		const tabbable = tabbableElements();
 		if (tabbable.length === 0) {
@@ -340,6 +422,8 @@
 		<div
 			role="presentation"
 			hidden={!open || undefined}
+			data-state={open ? "open" : "closed"}
+			style:z-index={stackZIndex}
 			class="svadmin-sheet-overlay"
 			onclick={() => { if (effectiveCloseOnOverlayClick) close(); }}
 		></div>
@@ -349,26 +433,38 @@
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div
 		bind:this={ref}
+		role="dialog"
+		aria-modal="true"
 		data-slot="sheet"
 		{tabindex}
 		data-side={effectiveSide}
+		data-state={open ? "open" : "closed"}
+		data-sheet-depth={sheetDepth}
+		data-focus-lock={effectiveFocusLock ? "true" : "false"}
 		data-loading={loading ? "true" : undefined}
 		data-push-depth={pushDepth > 0 ? pushDepth : undefined}
+		data-watermark-inherit={watermarkOverlayStyle ? "true" : undefined}
 		hidden={!open || undefined}
+		inert={!open || undefined}
 		aria-busy={loading ? "true" : undefined}
 		class={cn("svadmin-sheet-panel", className)}
 		style={sizeInlineStyle}
 		{...restProps}
 	>
 		{#if effectiveResizable}
-			<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+			<!-- svelte-ignore a11y_no_noninteractive_element_interactions a11y_no_noninteractive_tabindex -->
 			<div
 				role="separator"
+				tabindex={0}
 				aria-label={componentText(i18n, i18n.locale, "sheet.resizeDrawer", config.localeMessages)}
 				aria-orientation={effectiveSide === "left" || effectiveSide === "right" ? "vertical" : "horizontal"}
+				aria-valuemin={minSize}
+				aria-valuemax={maxSize}
+				aria-valuenow={customSizePx ?? (effectiveSide === "left" || effectiveSide === "right" ? 384 : 320)}
 				data-sheet-resize-handle={effectiveSide}
 				class="svadmin-sheet-resize-handle"
 				onpointerdown={startEdgeResize}
+				onkeydown={handleResizeKeydown}
 			></div>
 		{/if}
 		{#if loading}
@@ -377,6 +473,15 @@
 			</div>
 		{/if}
 		{@render children?.()}
+		{#if watermarkOverlayStyle}
+			<div
+				data-svadmin-watermark
+				data-svadmin-watermark-overlay="true"
+				aria-hidden="true"
+				class="pointer-events-none absolute inset-0 select-none"
+				style={watermarkOverlayStyle}
+			></div>
+		{/if}
 
 		<!-- Close button -->
 		{#if effectiveClosable}
@@ -394,3 +499,23 @@
 	</div>
 	</PopupPortal>
 {/if}
+
+<style>
+	.svadmin-sheet-panel {
+		transition:
+			transform var(--svadmin-motion-normal, 220ms) var(--svadmin-motion-easing, cubic-bezier(0.16, 1, 0.3, 1)),
+			opacity var(--svadmin-motion-fast, 150ms) ease;
+	}
+	.svadmin-sheet-panel[data-state="open"][data-side="right"] { animation: svadmin-sheet-enter-right 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+	.svadmin-sheet-panel[data-state="open"][data-side="left"] { animation: svadmin-sheet-enter-left 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+	.svadmin-sheet-panel[data-state="open"][data-side="top"] { animation: svadmin-sheet-enter-top 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+	.svadmin-sheet-panel[data-state="open"][data-side="bottom"] { animation: svadmin-sheet-enter-bottom 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+	.svadmin-sheet-panel[data-state="closed"] { opacity: 0; pointer-events: none; }
+	@keyframes svadmin-sheet-enter-right { from { transform: translateX(100%); opacity: 0.6; } to { transform: translateX(0); opacity: 1; } }
+	@keyframes svadmin-sheet-enter-left { from { transform: translateX(-100%); opacity: 0.6; } to { transform: translateX(0); opacity: 1; } }
+	@keyframes svadmin-sheet-enter-top { from { transform: translateY(-100%); opacity: 0.6; } to { transform: translateY(0); opacity: 1; } }
+	@keyframes svadmin-sheet-enter-bottom { from { transform: translateY(100%); opacity: 0.6; } to { transform: translateY(0); opacity: 1; } }
+	@media (prefers-reduced-motion: reduce) {
+		.svadmin-sheet-panel { transition: none; animation: none !important; }
+	}
+</style>

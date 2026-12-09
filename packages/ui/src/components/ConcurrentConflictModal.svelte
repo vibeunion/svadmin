@@ -180,13 +180,13 @@
         {/if}
 
         <div class="rounded-md border border-border overflow-hidden">
-          <table class="w-full text-xs text-left">
+          <table class="w-full text-xs text-start">
             <thead class="bg-muted text-muted-foreground font-medium border-b border-border">
               <tr>
                 <th class="py-2.5 px-3">冲突字段</th>
                 <th class="py-2.5 px-3">我的未保存修改 (Mine)</th>
                 <th class="py-2.5 px-3">服务器最新数据 (Theirs)</th>
-                <th class="py-2.5 px-3 text-right">采纳策略</th>
+                <th class="py-2.5 px-3 text-end">采纳策略</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-border/60">
@@ -212,7 +212,7 @@
                       {formatVal(f.remoteValue)}
                     </span>
                   </td>
-                  <td class="py-2.5 px-3 text-right">
+                  <td class="py-2.5 px-3 text-end">
                     <div class="inline-flex rounded-md border border-border p-0.5 bg-muted/50 gap-0.5">
                       <button
                         type="button"

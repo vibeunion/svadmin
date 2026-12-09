@@ -141,7 +141,7 @@
       <BookOpen class="h-4 w-4" />
       <span>业务通俗口径解释：</span>
     </div>
-    <div class="text-foreground leading-relaxed whitespace-pre-wrap pl-1 font-sans">
+    <div class="text-foreground leading-relaxed whitespace-pre-wrap ps-1 font-sans">
       {activeExplanation}
     </div>
   </div>

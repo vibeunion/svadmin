@@ -1,7 +1,9 @@
 <script lang="ts">
   import { onMount, onDestroy, untrack, setContext, type Component, type Snippet } from 'svelte';
   import { SvelteMap } from 'svelte/reactivity';
+  import { useTranslation } from '@svadmin/core/i18n';
   import SvarGridCell from './SvarGridCell.svelte';
+  import { componentText } from './component-messages.js';
   import { SVAR_CELL_CONTEXT, type SvarCellContext, type SvarCellContent } from './svar-grid-cells.js';
   import { projectSvarRows, svarColumnId, svarSortMarks, svarFilterValues, type SvarSort, type SvarTextFilter } from './svar-grid-contract.js';
   import { checkedSvarInteractiveColumns, buildSvarInteractiveColumns, installSvarInteractions, type SvarInteractiveColumn, type SvarCellEdit } from './svar-grid-interactions.js';
@@ -61,12 +63,12 @@
     loading = false, error, disabled = false, locale = 'en-US', label, emptyLabel, loadingLabel,
     disabledLabel, fallbackLabel,
   }: SvarDataGridProps = $props();
-  const isZh = $derived(locale.startsWith('zh'));
-  const resolvedLabel = $derived(label ?? (isZh ? '数据表格' : 'Data grid'));
-  const resolvedEmptyLabel = $derived(emptyLabel ?? (isZh ? '暂无记录' : 'No records'));
-  const resolvedLoadingLabel = $derived(loadingLabel ?? (isZh ? '加载中…' : 'Loading'));
-  const resolvedDisabledLabel = $derived(disabledLabel ?? (isZh ? '表格已禁用' : 'Grid is disabled'));
-  const resolvedFallbackLabel = $derived(fallbackLabel ?? (isZh ? '静态预览（最多 20 行）' : 'Static preview (up to 20 rows)'));
+  const i18n = useTranslation();
+  const resolvedLabel = $derived(label ?? componentText(i18n, locale, 'svarGrid.label'));
+  const resolvedEmptyLabel = $derived(emptyLabel ?? componentText(i18n, locale, 'svarGrid.empty'));
+  const resolvedLoadingLabel = $derived(loadingLabel ?? componentText(i18n, locale, 'svarGrid.loading'));
+  const resolvedDisabledLabel = $derived(disabledLabel ?? componentText(i18n, locale, 'svarGrid.disabled'));
+  const resolvedFallbackLabel = $derived(fallbackLabel ?? componentText(i18n, locale, 'svarGrid.fallback'));
   const treeKey = $derived(loadChildren ? childrenKey ?? 'children' : childrenKey);
   const rowHeight = $derived(rowHeightProp ?? (density === 'compact' ? 32 : 44));
   const headerHeight = $derived(headerHeightProp ?? (density === 'compact' ? 32 : 36));
@@ -126,7 +128,7 @@
     } catch {
       return {
         ok: false as const,
-        message: locale.startsWith('zh') ? '表格配置无效，请检查后重试' : 'The grid configuration is invalid; check it and retry',
+        message: componentText(i18n, locale, 'svarGrid.invalidConfig'),
       };
     }
   });
@@ -140,7 +142,7 @@
     } catch {
       return {
         ok: false as const,
-        message: locale.startsWith('zh') ? '表格数据无效，请刷新后重试' : 'The grid data is invalid; refresh and retry',
+        message: componentText(i18n, locale, 'svarGrid.invalidData'),
       };
     }
   });
@@ -185,7 +187,7 @@
     if (!source || !current(owner)) return;
     let range: SvarRange;
     try { range = checkedSvarRange(event, windowTotal ?? source.total); }
-    catch { windowError = isZh ? '表格窗口无效' : 'Invalid grid window'; return; }
+    catch { windowError = componentText(i18n, locale, 'svarGrid.invalidWindow'); return; }
     // 布局测量也会发出新窗口，不能因此自动重试失败或移除用户的重试按钮。
     if (windowError && !force) { lastRange = range; return; }
     const key = `${range.start}:${range.end}`;
@@ -202,7 +204,7 @@
       if (!alive || dataOwner !== owner || desiredWindow !== key || failure instanceof SvarLoadCancelled) return;
       windowRows = []; windowLoading = false;
       if (!current(owner)) { desiredWindow = ''; return; }
-      windowError = isZh ? '窗口加载失败，请重试' : 'Window load failed; retry';
+      windowError = componentText(i18n, locale, 'svarGrid.windowLoadFailed');
     });
   }
   $effect(() => {
@@ -235,7 +237,7 @@
       if (!alive || dataOwner !== owner) return;
       branchPending.delete(key);
       if (!current(owner) || failure instanceof SvarLoadCancelled) return;
-      branchErrors.set(key, { id, message: locale.startsWith('zh') ? '子节点加载失败' : 'Child loading failed' });
+      branchErrors.set(key, { id, message: componentText(i18n, locale, 'svarGrid.childLoadFailed') });
     });
     return false;
   }
@@ -246,7 +248,7 @@
     void Promise.resolve().then(() => {
       if (!current(owner) || controller.signal.aborted) throw new SvarLoadCancelled(); return load({ signal: controller.signal });
     }).catch((failure: unknown) => {
-      if (current(owner) && !(failure instanceof SvarLoadCancelled)) moreError = locale.startsWith('zh') ? '追加加载失败，请重试' : 'Loading more rows failed; retry';
+      if (current(owner) && !(failure instanceof SvarLoadCancelled)) moreError = componentText(i18n, locale, 'svarGrid.loadMoreFailed');
     }).finally(() => { if (alive && moreController === controller) { morePending = false; moreController = undefined; } });
   }
   function init(api: SvarManagedApi, side: 0 | 1): void {
@@ -261,7 +263,7 @@
       sort: next => onSortChange?.(next), filter: next => onFilterChange?.(next),
       editable: () => onCellEdit !== undefined && !pending, selectable: () => selectable && !pending,
       selection: next => onSelectionChange?.(next), error: () => {
-        if (active()) editFailure = locale.startsWith('zh') ? '保存失败，请刷新确认后重试' : 'Save failed; refresh before retrying';
+        if (active()) editFailure = componentText(i18n, locale, 'svarGrid.saveFailed');
       },
       edit(edit) {
         const write = onCellEdit;
@@ -269,7 +271,7 @@
         pending = true; editFailure = '';
         void Promise.resolve().then(() => { if (!active()) throw new Error('Scope changed'); return write(edit); }).then(() => {
           if (active() && windowSource && lastRange) requestWindow({ row: lastRange }, true);
-        }).catch(() => { if (current(owner)) editFailure = locale.startsWith('zh') ? '保存失败，请刷新确认后重试' : 'Save failed; refresh before retrying';
+        }).catch(() => { if (current(owner)) editFailure = componentText(i18n, locale, 'svarGrid.saveFailed');
         }).finally(() => { if (alive && dataOwner === owner) pending = false; });
       },
     });
@@ -317,19 +319,19 @@
       {:else if isLoading}<p role="status">{resolvedLoadingLabel}</p>
       {:else if disabled}<p role="status">{resolvedDisabledLabel}</p>
       {:else if records.rows.length === 0 && (!windowSource || (windowTotal ?? windowSource.total) === 0)}<p role="status">{resolvedEmptyLabel}</p>{/if}
-      {#if windowError}<button type="button" disabled={disabled} onclick={retryWindow}>{locale.startsWith('zh') ? '重试窗口' : 'Retry window'}</button>{/if}
+      {#if windowError}<button type="button" disabled={disabled} onclick={retryWindow}>{componentText(i18n, locale, 'svarGrid.retryWindow')}</button>{/if}
       {#if editFailure}<p role="alert">{editFailure}</p>{/if}
-      {#if pending}<p role="status">{locale.startsWith('zh') ? '正在保存' : 'Saving'}</p>{/if}
-      {#if branchPending.size}<p role="status">{locale.startsWith('zh') ? '正在加载子节点' : 'Loading children'}</p>{/if}
-      {#each [...branchErrors] as [key, failure] (key)}<p role="alert">{failure.message}: {failure.id} <button type="button" disabled={disabled} onclick={() => openBranch(key, true)}>{locale.startsWith('zh') ? '重试' : 'Retry children'}</button></p>{/each}
+      {#if pending}<p role="status">{componentText(i18n, locale, 'svarGrid.saving')}</p>{/if}
+      {#if branchPending.size}<p role="status">{componentText(i18n, locale, 'svarGrid.loadingChildren')}</p>{/if}
+      {#each [...branchErrors] as [key, failure] (key)}<p role="alert">{failure.message}: {failure.id} <button type="button" disabled={disabled} onclick={() => openBranch(key, true)}>{componentText(i18n, locale, 'svarGrid.retryChildren')}</button></p>{/each}
       {#if mounted}
         {#key dataOwner}<div class="grid-panes" inert={disabled}>
-          <div class="grid-viewport center-pane" data-svar-pane="center" style:height="{height}px" role="region" aria-label={isZh ? '可滚动列' : 'Scrollable columns'} onkeydowncapture={event => navigatePane(event, 0)}>
+          <div class="grid-viewport center-pane" data-svar-pane="center" style:height="{height}px" role="region" aria-label={componentText(i18n, locale, 'svarGrid.scrollableColumns')} onkeydowncapture={event => navigatePane(event, 0)}>
             <Grid columns={model.center} data={activeError || isLoading ? [] : records.rows} tree={treeKey !== undefined}
               split={{ left: freezeLeft }} sizes={{ rowHeight, headerHeight, columnWidth: 160 }} select={selectable} multiselect={selectable} {selectedRows}
               reorder={false} draggableRows={false} undo={false} {...queryProps} {...dynamicProps} init={api => init(api, 0)} />
           </div>
-          {#if freezeRight > 0}<div class="grid-viewport right-pane" data-svar-pane="right" style:height="{height}px" style:width="{model.rightWidth}px" role="region" aria-label={isZh ? '右侧冻结列' : 'Frozen right columns'} onkeydowncapture={event => navigatePane(event, 1)}>
+          {#if freezeRight > 0}<div class="grid-viewport right-pane" data-svar-pane="right" style:height="{height}px" style:width="{model.rightWidth}px" role="region" aria-label={componentText(i18n, locale, 'svarGrid.frozenRightColumns')} onkeydowncapture={event => navigatePane(event, 1)}>
             <Grid columns={model.right} data={activeError || isLoading ? [] : rightRows} tree={treeKey !== undefined}
               split={{ left: 0 }} sizes={{ rowHeight, headerHeight, columnWidth: 160 }} select={selectable} multiselect={selectable} {selectedRows}
               reorder={false} draggableRows={false} undo={false} {...queryProps} {...dynamicProps} init={api => init(api, 1)} />
@@ -342,7 +344,7 @@
         </table></div>
       {/if}
       {#if moreError}<p role="alert">{moreError}</p>{/if}
-      {#if onLoadMore && hasMore}<button type="button" disabled={disabled || isLoading || morePending} onclick={loadMore}>{morePending ? (locale.startsWith('zh') ? '正在加载' : 'Loading more') : (locale.startsWith('zh') ? '加载更多' : 'Load more')}</button>{/if}
+      {#if onLoadMore && hasMore}<button type="button" disabled={disabled || isLoading || morePending} onclick={loadMore}>{morePending ? componentText(i18n, locale, 'svarGrid.loadingMore') : componentText(i18n, locale, 'svarGrid.loadMore')}</button>{/if}
     {/if}
   </div>
 </Theme>

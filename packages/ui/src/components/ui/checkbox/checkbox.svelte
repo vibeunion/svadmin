@@ -1,9 +1,14 @@
 <script lang="ts">
 	import { Checkbox as CheckboxPrimitive } from "bits-ui";
+	import { getContext, type Snippet } from "svelte";
 	import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import MinusIcon from '@lucide/svelte/icons/minus';
-	import type { Snippet } from "svelte";
+	import {
+		CHECKBOX_GROUP_CONTEXT_KEY,
+		type CheckboxGroupContextValue,
+	} from "../../checkbox-group-context.js";
+	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
 
 	export type CheckboxSize = "default" | "compact" | "small" | "mini" | "large";
 
@@ -16,13 +21,16 @@
 		defaultChecked,
 		indeterminate = $bindable(false),
 		defaultIndeterminate,
-		size = "default",
+		value,
+		size: sizeProp,
+		disabled: disabledProp,
 		class: className,
 		children: childrenProp,
 		onchange,
 		onChange,
 		...restProps
-	}: Omit<WithoutChildrenOrChild<CheckboxPrimitive.RootProps>, "size"> & {
+	}: Omit<WithoutChildrenOrChild<CheckboxPrimitive.RootProps>, "size" | "value"> & {
+		value?: string | number;
 		size?: CheckboxSize;
 		defaultChecked?: boolean;
 		defaultIndeterminate?: boolean;
@@ -30,6 +38,11 @@
 		onchange?: (checked: boolean) => void;
 		onChange?: (checked: boolean) => void;
 	} = $props();
+
+	const groupContext = getContext<CheckboxGroupContextValue | undefined>(CHECKBOX_GROUP_CONTEXT_KEY);
+	const formCtx = useOptionalDeclarativeFormContext();
+	const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? false);
+	const size = $derived(sizeProp ?? formCtx?.size() ?? "default");
 
 	let initialized = false;
 	$effect(() => {
@@ -44,9 +57,19 @@
 		size === "small" || size === "mini" ? "compact" : size === "large" ? "default" : size
 	);
 
+	const effectiveChecked = $derived(
+		groupContext && value !== undefined ? groupContext.isSelected(value) : checked
+	);
+	const effectiveDisabled = $derived(Boolean(disabled || groupContext?.disabled));
+
 	function handleCheckedChange(val: boolean | "indeterminate") {
 		const isChecked = val === true;
-		restProps.onCheckedChange?.(val === true);
+		if (groupContext && value !== undefined) {
+			groupContext.toggle(value, isChecked);
+		} else {
+			checked = isChecked;
+		}
+		restProps.onCheckedChange?.(isChecked);
 		onChange?.(isChecked);
 		onchange?.(isChecked);
 	}
@@ -58,9 +81,11 @@
 		data-slot="checkbox"
 		data-size={normalizedSize}
 		class={cn("svadmin-checkbox", !childrenProp && className)}
-		bind:checked
+		checked={effectiveChecked}
 		bind:indeterminate
-		aria-labelledby={childrenProp && !restProps["aria-label"] ? labelId : undefined}
+		disabled={effectiveDisabled}
+		{...(value !== undefined ? { value: String(value) } : {})}
+		{...(childrenProp && !restProps["aria-label"] ? { "aria-labelledby": labelId } : {})}
 		{...restProps}
 		onCheckedChange={handleCheckedChange}
 	>
@@ -70,9 +95,9 @@
 				class="svadmin-checkbox-indicator"
 			>
 				{#if checked}
-					<CheckIcon  />
+					<CheckIcon />
 				{:else if indeterminate}
-					<MinusIcon  />
+					<MinusIcon />
 				{/if}
 			</div>
 		{/snippet}
@@ -80,7 +105,7 @@
 {/snippet}
 
 {#if childrenProp}
-	<label class={cn("svadmin-checkbox-wrapper inline-flex items-center gap-2 cursor-pointer select-none text-sm text-foreground", className)}>
+	<label class={cn("svadmin-checkbox-wrapper inline-flex items-center gap-2 cursor-pointer select-none text-sm text-foreground", effectiveDisabled && "opacity-50 cursor-not-allowed", className)}>
 		{@render checkboxControl()}
 		<span id={labelId} class="svadmin-checkbox-label">{@render childrenProp()}</span>
 	</label>

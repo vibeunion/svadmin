@@ -243,7 +243,7 @@
                 {/if}
                 <div class="flex gap-2">
                   <Button size="sm" onclick={saveProfile} disabled={profileSaving}>
-                    {#if profileSaving}<Loader2 class="h-3 w-3 animate-spin mr-1" />{/if}
+                    {#if profileSaving}<Loader2 class="h-3 w-3 animate-spin me-1" />{/if}
                     {i18n.t('common.save')}
                   </Button>
                   <Button size="sm" variant="outline" onclick={() => { editingProfile = false; }}>
@@ -329,7 +329,7 @@
 
         <Button type="submit" disabled={updatePw.isLoading}>
           {#if updatePw.isLoading}
-            <Loader2 class="h-4 w-4 animate-spin mr-2" />
+            <Loader2 class="h-4 w-4 animate-spin me-2" />
           {/if}
           {i18n.t('profile.updatePassword')}
         </Button>

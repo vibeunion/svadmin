@@ -291,7 +291,7 @@
 
   <!-- 特权系统矩阵列表表格 -->
   <div class="overflow-x-auto rounded-lg border border-border/60 bg-background">
-    <table class="w-full text-left text-xs">
+    <table class="w-full text-start text-xs">
       <thead class="border-b border-border/60 bg-muted/40 text-muted-foreground">
         <tr>
           <th class="w-10 px-4 py-3 text-center">选择</th>
@@ -300,7 +300,7 @@
           <th class="px-4 py-3">特权等级</th>
           <th class="px-4 py-3">当前状态</th>
           <th class="px-4 py-3">最近访问 / 回收时间</th>
-          <th class="px-4 py-3 text-right">安全操作</th>
+          <th class="px-4 py-3 text-end">安全操作</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-border/40">
@@ -356,7 +356,7 @@
                   <span>-</span>
                 {/if}
               </td>
-              <td class="px-4 py-3 text-right">
+              <td class="px-4 py-3 text-end">
                 {#if system.status === 'failed'}
                   <button
                     type="button"

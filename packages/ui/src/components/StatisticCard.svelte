@@ -34,6 +34,10 @@
     extra?: Snippet;
     /** Embedded chart or sparkline slot */
     chart?: Snippet;
+    /** Placement of chart relative to main metric */
+    chartPlacement?: 'left' | 'right' | 'bottom' | undefined;
+    /** 24-grid span when nested inside ProCard row */
+    colSpan?: number | string | undefined;
     /** Bottom footer summary slot */
     footer?: Snippet;
     /** Card content slot */
@@ -57,6 +61,8 @@
     trends = [],
     extra,
     chart,
+    chartPlacement = 'bottom',
+    colSpan,
     footer,
     children,
     size = 'default',
@@ -71,10 +77,19 @@
     }
     return String(value);
   });
+  const colSpanStyle = $derived(
+    typeof colSpan === 'number'
+      ? `grid-column: span ${Math.max(1, Math.min(24, colSpan))} / span ${Math.max(1, Math.min(24, colSpan))};`
+      : typeof colSpan === 'string' && colSpan
+        ? `width: ${colSpan};`
+        : undefined,
+  );
 </script>
 
 <div
   data-svadmin-component="StatisticCard"
+  data-chart-placement={chartPlacement}
+  style={colSpanStyle}
   class={cn(
     'svadmin-statistic-card flex flex-col justify-between rounded-[4px] border border-border bg-card text-card-foreground shadow-sm hover:border-primary/40 transition-colors',
     size === 'small' ? 'p-3 text-xs' : 'p-4 text-sm',
@@ -114,57 +129,56 @@
       <div class="h-4 bg-muted rounded w-1/3"></div>
     </div>
   {:else}
-  <!-- Main Metric Number -->
-  <div class="my-2.5">
-    <div class="flex items-baseline gap-1">
-      {#if prefix}
-        <span class="text-sm font-medium text-muted-foreground">{prefix}</span>
-      {/if}
-      <span class={cn('font-bold tracking-tight text-foreground font-mono leading-none', size === 'small' ? 'text-xl' : 'text-2xl sm:text-3xl')}>
-        {formattedValue}
-      </span>
-      {#if suffix}
-        <span class="text-xs text-muted-foreground font-normal ml-0.5">{suffix}</span>
+  <div class={cn('my-2.5 flex gap-3', chartPlacement === 'left' ? 'flex-row-reverse items-center justify-between' : chartPlacement === 'right' ? 'flex-row items-center justify-between' : 'flex-col')}>
+    <div class="min-w-0 flex-1">
+      <div class="flex items-baseline gap-1">
+        {#if prefix}
+          <span class="text-sm font-medium text-muted-foreground">{prefix}</span>
+        {/if}
+        <span class={cn('font-bold tracking-tight text-foreground font-mono leading-none', size === 'small' ? 'text-xl' : 'text-2xl sm:text-3xl')}>
+          {formattedValue}
+        </span>
+        {#if suffix}
+          <span class="text-xs text-muted-foreground font-normal ms-0.5">{suffix}</span>
+        {/if}
+      </div>
+
+      <!-- Trend Indicators (YoY / MoM) -->
+      {#if trends.length > 0}
+        <div class="flex flex-wrap items-center gap-3 mt-2 text-xs">
+          {#each trends as trend, idx (trend.label ? trend.label + idx : idx)}
+            <div class="flex items-center gap-1">
+              {#if trend.label}
+                <span class="text-muted-foreground text-[11px]">{trend.label}</span>
+              {/if}
+              <span
+                class={cn(
+                  'inline-flex items-center text-xs font-medium font-mono',
+                  trend.direction === 'up' ? 'text-success' : 'text-destructive'
+                )}
+              >
+                {#if trend.direction === 'up'}
+                  <svg class="w-3 h-3 shrink-0 me-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                  </svg>
+                {:else}
+                  <svg class="w-3 h-3 shrink-0 me-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                  </svg>
+                {/if}
+                {trend.value}
+              </span>
+            </div>
+          {/each}
+        </div>
       {/if}
     </div>
-
-    <!-- Trend Indicators (YoY / MoM) -->
-    {#if trends.length > 0}
-      <div class="flex flex-wrap items-center gap-3 mt-2 text-xs">
-        {#each trends as trend, idx (trend.label ? trend.label + idx : idx)}
-          <div class="flex items-center gap-1">
-            {#if trend.label}
-              <span class="text-muted-foreground text-[11px]">{trend.label}</span>
-            {/if}
-            <span
-              class={cn(
-                'inline-flex items-center text-xs font-medium font-mono',
-                trend.direction === 'up' ? 'text-success' : 'text-destructive'
-              )}
-            >
-              {#if trend.direction === 'up'}
-                <svg class="w-3 h-3 shrink-0 mr-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 10l7-7m0 0l7 7m-7-7v18" />
-                </svg>
-              {:else}
-                <svg class="w-3 h-3 shrink-0 mr-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-                </svg>
-              {/if}
-              {trend.value}
-            </span>
-          </div>
-        {/each}
+    {#if chart}
+      <div class={cn(chartPlacement === 'bottom' ? 'w-full' : 'shrink-0')}>
+        {@render chart()}
       </div>
     {/if}
   </div>
-  {/if}
-
-  <!-- Chart / Sparkline Slot -->
-  {#if chart}
-    <div class="my-1.5 w-full">
-      {@render chart()}
-    </div>
   {/if}
 
   <!-- Body Content -->

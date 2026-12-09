@@ -101,7 +101,7 @@
         <ZoomIn class="h-3 w-3" />
       </Button>
 
-      <Button variant="outline" size="sm" class="h-7 text-xs gap-1 ml-2" onclick={handleRotate}>
+      <Button variant="outline" size="sm" class="h-7 text-xs gap-1 ms-2" onclick={handleRotate}>
         <RotateCw class="h-3 w-3" />
         Rotate
       </Button>

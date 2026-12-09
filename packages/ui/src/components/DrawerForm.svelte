@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, type Snippet } from 'svelte';
+  import { onDestroy, untrack, type Snippet } from 'svelte';
   import * as Sheet from './ui/sheet/index.js';
   import { Button } from './ui/button/index.js';
   import { Loader2 } from '@lucide/svelte';
@@ -9,6 +9,10 @@
   import { componentText } from './component-messages.js';
   import FeedbackNotice from './content/FeedbackNotice.svelte';
   import SchemaDialogFormBody from './SchemaDialogFormBody.svelte';
+  import { provideFormValuesContext } from './form-values-context.js';
+  import { gridRowStyle, omitNilValues, type ProFormColProps, type ProFormRowProps } from './auto-form-pro-utils.js';
+  import { provideProFormContext, runFieldValidationRules, type ProFormSubmitterConfig } from './pro-form/pro-form-context.svelte.js';
+  import type { FormRule } from './form-context.svelte.js';
 
   interface Props {
     open?: boolean;
@@ -42,8 +46,28 @@
     disabled?: boolean;
     destroyOnClose?: boolean;
     footer?: Snippet | false;
-    onsubmit?: (() => void | Promise<void>) | undefined;
-    onOk?: (() => void | Promise<void>) | undefined;
+    submitter?: ProFormSubmitterConfig | false;
+    initialValues?: Record<string, unknown>;
+    request?: () => Promise<Record<string, unknown>>;
+    omitNil?: boolean;
+    grid?: boolean;
+    rowProps?: ProFormRowProps;
+    colProps?: ProFormColProps;
+    onFinish?:
+      | ((values: Record<string, unknown>) => boolean | undefined | Promise<boolean | undefined>)
+      | ((values: Record<string, unknown>) => void)
+      | ((values: Record<string, unknown>) => Promise<void>)
+      | undefined;
+    onsubmit?:
+      | ((values?: Record<string, unknown>) => boolean | undefined | Promise<boolean | undefined>)
+      | ((values?: Record<string, unknown>) => void)
+      | ((values?: Record<string, unknown>) => Promise<void>)
+      | undefined;
+    onOk?:
+      | ((values?: Record<string, unknown>) => boolean | undefined | Promise<boolean | undefined>)
+      | ((values?: Record<string, unknown>) => void)
+      | ((values?: Record<string, unknown>) => Promise<void>)
+      | undefined;
     onSaveAndContinue?: (() => void | Promise<void>) | undefined;
     onReset?: (() => void) | undefined;
     oncancel?: (() => void) | undefined;
@@ -87,6 +111,14 @@
     disabled = false,
     destroyOnClose: destroyOnCloseProp,
     footer,
+    submitter,
+    initialValues = {},
+    request: proRequest,
+    omitNil = false,
+    grid = false,
+    rowProps,
+    colProps,
+    onFinish,
     onsubmit,
     onOk,
     onSaveAndContinue,
@@ -112,9 +144,69 @@
   const maskClosable = $derived(maskClosableProp ?? drawerDefaults.maskClosable ?? true);
   const destroyOnClose = $derived(destroyOnCloseProp ?? drawerDefaults.destroyOnClose ?? false);
   const resolvedSide = $derived(placement ?? side);
-  const effectiveSubmit = $derived(onOk ?? onsubmit);
+  const effectiveSubmit = $derived(onFinish ?? onOk ?? onsubmit);
   const effectiveCancel = $derived(onCancel ?? oncancel);
-  const effectiveSubmitText = $derived(okText ?? submitText);
+  const effectiveSubmitText = $derived(
+    (typeof submitter === 'object' ? submitter.searchConfig?.submitText : undefined) ?? okText ?? submitText,
+  );
+  const effectiveCancelText = $derived(
+    (typeof submitter === 'object' ? submitter.searchConfig?.resetText : undefined) ?? cancelText,
+  );
+
+  let drawerValues = $state<Record<string, unknown>>(untrack(() => ({ ...initialValues })));
+  let drawerErrors = $state<Record<string, string | undefined>>({});
+  const drawerRules = new Map<string, () => readonly FormRule[]>();
+  function setDrawerFieldValue(key: string, val: unknown): void {
+    drawerValues = { ...drawerValues, [key]: val };
+    if (drawerErrors[key]) {
+      const { [key]: _drop, ...rest } = drawerErrors;
+      drawerErrors = rest;
+    }
+  }
+  provideFormValuesContext({ get values() { return drawerValues; }, setFieldValue: setDrawerFieldValue });
+  provideProFormContext({
+    get values() { return drawerValues; },
+    get errors() { return drawerErrors; },
+    get readonly() { return false; },
+    get disabled() { return disabled; },
+    get layout() { return 'vertical' as const; },
+    get grid() { return grid; },
+    get colProps() { return colProps; },
+    get submitting() { return busy; },
+    getValue(name) { return drawerValues[name]; },
+    setValue: setDrawerFieldValue,
+    registerField(name, getRules) {
+      drawerRules.set(name, getRules);
+      return () => drawerRules.delete(name);
+    },
+    async validateField(name) {
+      const getter = drawerRules.get(name);
+      if (!getter) return true;
+      const msg = await runFieldValidationRules(name, drawerValues[name], getter(), drawerValues);
+      if (msg) { drawerErrors = { ...drawerErrors, [name]: msg }; return false; }
+      return true;
+    },
+    async validateAll() {
+      const next: Record<string, string | undefined> = {};
+      let ok = true;
+      for (const [k, getter] of drawerRules.entries()) {
+        const msg = await runFieldValidationRules(k, drawerValues[k], getter(), drawerValues);
+        if (msg) { next[k] = msg; ok = false; }
+      }
+      drawerErrors = next;
+      return ok;
+    },
+    reset() { drawerValues = { ...initialValues }; drawerErrors = {}; onReset?.(); },
+    async submit() { await runSubmit(effectiveSubmit, false); },
+  });
+  $effect(() => {
+    if (!open || !proRequest) return;
+    let cancelled = false;
+    void proRequest().then((res) => {
+      if (!cancelled && res && typeof res === 'object') drawerValues = { ...initialValues, ...res };
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  });
   let loading = $state(false);
   const busy = $derived(loading || isSubmitting || confirmLoading);
 
@@ -131,12 +223,12 @@
   let submitError = $state('');
   let round = 0;
   let nextRequestId = 0;
-  let activeRequest: { id: number; round: number; onsubmit?: Props['onsubmit']; keepOpen?: boolean } | undefined;
+  let activeRequest: { id: number; round: number; onsubmit?: Props['onFinish']; keepOpen?: boolean } | undefined;
   let formElement = $state<HTMLFormElement | undefined>(undefined);
   let destroyed = false;
 
   let lastOpen: boolean | undefined = undefined;
-  let lastOnsubmit: Props['onsubmit'];
+  let lastOnsubmit: Props['onFinish'];
   let hasLastOnsubmit = false;
   function resetRequestState() {
     round += 1;
@@ -188,7 +280,7 @@
     resetRequestState();
   });
 
-  function isCurrentRequest(token: { id: number; round: number; onsubmit?: Props['onsubmit']; keepOpen?: boolean }) {
+  function isCurrentRequest(token: { id: number; round: number; onsubmit?: Props['onFinish']; keepOpen?: boolean }) {
     const expected = token.keepOpen ? (onSaveAndContinue ?? effectiveSubmit) : effectiveSubmit;
     return !destroyed && activeRequest === token && token.round === round && token.onsubmit === expected;
   }
@@ -222,16 +314,28 @@
     onVisibleChange?.(false);
   }
 
-  async function runSubmit(handler: Props['onsubmit'], keepOpen: boolean) {
+  async function runSubmit(handler: Props['onFinish'], keepOpen: boolean) {
     if (!open || destroyed || disabled || busy) return;
     const token = { id: ++nextRequestId, round, onsubmit: handler, keepOpen };
     activeRequest = token;
     loading = true;
     submitError = '';
     try {
-      await handler?.();
+      const nextErr: Record<string, string | undefined> = {};
+      let ok = true;
+      for (const [k, getter] of drawerRules.entries()) {
+        const msg = await runFieldValidationRules(k, drawerValues[k], getter(), drawerValues);
+        if (msg) { nextErr[k] = msg; ok = false; }
+      }
+      drawerErrors = nextErr;
+      if (!ok) return;
+      const payload = omitNil ? omitNilValues(drawerValues) : { ...drawerValues };
+      const result = await handler?.(payload);
       if (!isCurrentRequest(token)) return;
+      if (result === false) return;
       if (keepOpen) {
+        drawerValues = { ...initialValues };
+        drawerErrors = {};
         onReset?.();
         formElement?.reset();
         focusFirstField();
@@ -274,7 +378,7 @@
 {#if triggerSnippet}
   <button
     type="button"
-    class="inline-flex cursor-pointer bg-transparent border-0 p-0 text-left"
+    class="inline-flex cursor-pointer bg-transparent border-0 p-0 text-start"
     onclick={() => { handleOpenChange(true); }}
     {disabled}
   >
@@ -339,25 +443,36 @@
           {/if}
           {#if !destroyOnClose || open}
             {#if children}
-              {@render children()}
+              <div class={grid ? 'grid grid-cols-24 gap-4' : 'space-y-4'} style={grid ? gridRowStyle(rowProps) : undefined}>
+                {@render children()}
+              </div>
             {/if}
           {/if}
         </div>
 
-        {#if footer !== false}
+        {#if footer !== false && submitter !== false}
           <Sheet.Footer class="px-6 py-3 border-t border-border/60 flex flex-row items-center justify-end gap-2 bg-muted/20">
             {#if footer}
               {@render footer()}
+            {:else if typeof submitter === 'object' && submitter.render}
+              {@render submitter.render({
+                submit: () => void runSubmit(effectiveSubmit, false),
+                reset: handleCancel,
+                submitting: busy,
+                values: drawerValues,
+              })}
             {:else}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={busy}
-                onclick={handleCancel}
-              >
-                {cancelText}
-              </Button>
+              {#if !(typeof submitter === 'object' && submitter.resetButtonProps?.hidden)}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={busy || (typeof submitter === 'object' && submitter.resetButtonProps?.disabled)}
+                  onclick={handleCancel}
+                >
+                  {effectiveCancelText}
+                </Button>
+              {/if}
               {#if hasSaveAndContinue}
                 <Button
                   type="button"
@@ -373,10 +488,10 @@
               <Button
                 type="submit"
                 size="sm"
-                disabled={busy || disabled}
+                disabled={busy || disabled || (typeof submitter === 'object' && submitter.submitButtonProps?.disabled)}
                 class="gap-1.5 min-w-20"
               >
-                {#if busy}
+                {#if busy || (typeof submitter === 'object' && submitter.submitButtonProps?.loading)}
                   <Loader2 class="h-4 w-4 animate-spin" />
                 {/if}
                 {effectiveSubmitText}

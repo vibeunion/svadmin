@@ -100,7 +100,8 @@
   function alignClass(column: TableColumn<T>): string {
     if (column.align === 'center') return 'text-center';
     if (column.align === 'right') return 'text-right';
-    return 'text-left';
+    if (column.align === 'left') return 'text-left';
+    return 'text-start';
   }
 </script>
 

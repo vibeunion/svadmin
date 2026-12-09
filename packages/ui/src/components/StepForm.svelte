@@ -95,7 +95,7 @@
       <button
         type="button"
         class={cn(
-          'flex items-center gap-3 transition-colors text-left group cursor-pointer bg-transparent border-0 p-0',
+          'flex items-center gap-3 transition-colors text-start group cursor-pointer bg-transparent border-0 p-0',
           index <= currentStep ? 'opacity-100' : 'opacity-50 hover:opacity-75'
         )}
         onclick={() => goToStep(index)}

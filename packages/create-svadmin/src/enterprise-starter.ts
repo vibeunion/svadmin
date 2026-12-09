@@ -4,12 +4,16 @@ export interface EnterpriseStarterFile {
 }
 
 /**
- * Generates a runnable multi-page enterprise starter module (`EnterpriseStarterPage.svelte` + `enterprise-routes.ts`)
- * wired with `@svadmin/ui/pro` templates and grouped sidebar navigation for `--preset enterprise`.
+ * Generates a runnable multi-page enterprise starter module (`EnterpriseStarterPage.svelte`,
+ * dedicated route wrappers under `src/pages/enterprise/`, and `src/lib/enterprise-routes.ts`)
+ * wired with `@svadmin/ui/pro` templates, `@svadmin/charts` array datasets, and interactive routes.
  */
 export function buildEnterpriseStarterFiles(projectName: string): EnterpriseStarterFile[] {
+  const safeJsName = projectName.replace(/'/g, "\\'");
+  const safeAttrName = projectName.replace(/"/g, '\\"');
+
   const starterPage = `<script lang="ts">
-  import { AreaChart, GaugeChart } from '@svadmin/charts';
+  import { AreaChart, BarChart, GaugeChart } from '@svadmin/charts';
   import {
     BasicDetailTemplate,
     ChartContainer,
@@ -33,19 +37,49 @@ export function buildEnterpriseStarterFiles(projectName: string): EnterpriseStar
 
   let { route }: Props = $props();
   let currentStep = $state(0);
-  let profileName = $state('${projectName.replace(/'/g, "\\'")} Operator');
+  let submittedWorkflow = $state(false);
+  let profileName = $state('${safeJsName} Operator');
+  let profileEmail = $state('operator@svadmin.local');
+  let profileSaved = $state(false);
   let searchFilter = $state('');
+  let statusFilter = $state<'all' | 'Active' | 'Review'>('all');
+  let timeframe = $state<'24h' | '7d'>('24h');
+  let selectedRecordId = $state<string | null>(null);
 
-  const telemetrySeries = [
+  const telemetry24h = [
     { label: '09:00', value: 1180 },
     { label: '10:00', value: 1340 },
     { label: '11:00', value: 1420 },
     { label: '12:00', value: 1390 },
   ];
+  const telemetry7d = [
+    { label: 'Mon', value: 980 },
+    { label: 'Wed', value: 1290 },
+    { label: 'Fri', value: 1510 },
+    { label: 'Sun', value: 1440 },
+  ];
+  const regionThroughput = [
+    { label: 'US-East', value: 480 },
+    { label: 'EU-West', value: 360 },
+    { label: 'AP-SG', value: 290 },
+    { label: 'CN-East', value: 410 },
+  ];
+
+  const telemetrySeries = $derived(timeframe === '24h' ? telemetry24h : telemetry7d);
+
   const ledgerRows = [
     { id: '1', name: 'Zero-Trust SSO Migration', owner: 'Platform', status: 'Active' },
     { id: '2', name: 'Quota Billing Sync', owner: 'FinOps', status: 'Review' },
+    { id: '3', name: 'Audit Log Retention Policy', owner: 'Security', status: 'Active' },
   ];
+
+  const filteredRows = $derived(
+    ledgerRows.filter((r) => {
+      const matchesQuery = !searchFilter || r.name.toLowerCase().includes(searchFilter.toLowerCase()) || r.owner.toLowerCase().includes(searchFilter.toLowerCase());
+      const matchesStatus = statusFilter === 'all' || r.status === statusFilter;
+      return matchesQuery && matchesStatus;
+    }),
+  );
 
   const steps = [
     { title: 'Scope', description: 'Select target resource and tenant policy' },
@@ -55,25 +89,30 @@ export function buildEnterpriseStarterFiles(projectName: string): EnterpriseStar
 </script>
 
 {#if route === '/starter/workplace'}
-  <WorkplaceTemplate title="Executive Workplace" description="Daily operational summary for ${projectName.replace(/"/g, '\\"')}">
+  <WorkplaceTemplate title="Executive Workplace" description="Daily operational summary for ${safeAttrName}">
     {#snippet metrics()}
       <div class="grid gap-3 md:grid-cols-3">
         <div class="rounded-md border border-border bg-card p-3"><strong>99.95%</strong><div class="text-xs text-muted-foreground">SLA Availability</div></div>
         <div class="rounded-md border border-border bg-card p-3"><strong>42 ms</strong><div class="text-xs text-muted-foreground">Median Latency</div></div>
-        <div class="rounded-md border border-border bg-card p-3"><strong>18</strong><div class="text-xs text-muted-foreground">Pending Approvals</div></div>
+        <div class="rounded-md border border-border bg-card p-3"><strong>{filteredRows.length}</strong><div class="text-xs text-muted-foreground">Tracked Initiatives</div></div>
       </div>
     {/snippet}
     {#snippet primary()}
-      <ProCard title="Active Delivery Tracks" headerBordered>
-        <div class="space-y-3">
-          {#each ledgerRows as item (item.id)}
-            <div class="space-y-1">
-              <div class="flex justify-between text-xs"><span class="font-medium">{item.name}</span><span class="text-muted-foreground">{item.status}</span></div>
-              <Progress value={item.status === 'Active' ? 82 : 55} max={100} />
-            </div>
-          {/each}
-        </div>
-      </ProCard>
+      <div class="grid gap-4 lg:grid-cols-2">
+        <ProCard title="Active Delivery Tracks" headerBordered>
+          <div class="space-y-3">
+            {#each ledgerRows as item (item.id)}
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs"><span class="font-medium">{item.name}</span><span class="text-muted-foreground">{item.status}</span></div>
+                <Progress value={item.status === 'Active' ? 82 : 55} max={100} />
+              </div>
+            {/each}
+          </div>
+        </ProCard>
+        <ChartContainer title="Regional Capacity" data={regionThroughput}>
+          <BarChart data={regionThroughput} height={200} showTooltip />
+        </ChartContainer>
+      </div>
     {/snippet}
   </WorkplaceTemplate>
 {:else if route === '/starter/monitor'}
@@ -86,34 +125,84 @@ export function buildEnterpriseStarterFiles(projectName: string): EnterpriseStar
       </div>
     {/snippet}
     {#snippet chart()}
-      <ChartContainer title="Cluster Throughput" data={telemetrySeries}>
-        <AreaChart series={[{ name: 'RPS', data: telemetrySeries }]} height={200} smooth showTooltip />
-      </ChartContainer>
+      <div class="space-y-3">
+        <div class="flex gap-2">
+          <Button type="button" size="sm" variant={timeframe === '24h' ? 'default' : 'outline'} onclick={() => { timeframe = '24h'; }}>Last 24h</Button>
+          <Button type="button" size="sm" variant={timeframe === '7d' ? 'default' : 'outline'} onclick={() => { timeframe = '7d'; }}>Last 7d</Button>
+        </div>
+        <ChartContainer title="Cluster Throughput" data={telemetrySeries}>
+          <AreaChart data={telemetrySeries} height={200} smooth showTooltip />
+        </ChartContainer>
+      </div>
     {/snippet}
   </MonitorTemplate>
 {:else if route === '/starter/search-table'}
   <SearchTableTemplate title="Directory & Ledger" description="Filterable operational records">
     {#snippet filters()}
-      <Input class="max-w-xs" placeholder="Filter records..." bind:value={searchFilter} />
+      <div class="flex flex-wrap items-center gap-2">
+        <Input class="max-w-xs" placeholder="Filter records..." bind:value={searchFilter} />
+        <select
+          aria-label="Filter status"
+          class="h-9 rounded-md border border-input bg-background px-3 text-xs"
+          bind:value={statusFilter}
+        >
+          <option value="all">All Statuses</option>
+          <option value="Active">Active</option>
+          <option value="Review">Review</option>
+        </select>
+        <Button type="button" size="sm" variant="outline" onclick={() => { searchFilter = ''; statusFilter = 'all'; selectedRecordId = null; }}>
+          Reset
+        </Button>
+      </div>
     {/snippet}
     {#snippet table()}
-      <div class="overflow-x-auto rounded-md border border-border bg-card">
-        <table class="w-full text-left text-xs">
-          <thead class="bg-muted/50 text-muted-foreground"><tr><th class="px-3 py-2">Record</th><th class="px-3 py-2">Owner</th><th class="px-3 py-2">Status</th></tr></thead>
-          <tbody class="divide-y divide-border/60">
-            {#each ledgerRows.filter((r) => !searchFilter || r.name.toLowerCase().includes(searchFilter.toLowerCase())) as row (row.id)}
-              <tr><td class="px-3 py-2 font-medium">{row.name}</td><td class="px-3 py-2 text-muted-foreground">{row.owner}</td><td class="px-3 py-2">{row.status}</td></tr>
-            {/each}
-          </tbody>
-        </table>
+      <div class="space-y-3">
+        <div class="overflow-x-auto rounded-md border border-border bg-card">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-muted/50 text-muted-foreground"><tr><th class="px-3 py-2">Record</th><th class="px-3 py-2">Owner</th><th class="px-3 py-2">Status</th><th class="px-3 py-2">Action</th></tr></thead>
+            <tbody class="divide-y divide-border/60">
+              {#each filteredRows as row (row.id)}
+                <tr class={selectedRecordId === row.id ? 'bg-muted/40' : ''}>
+                  <td class="px-3 py-2 font-medium">{row.name}</td>
+                  <td class="px-3 py-2 text-muted-foreground">{row.owner}</td>
+                  <td class="px-3 py-2">{row.status}</td>
+                  <td class="px-3 py-2">
+                    <Button type="button" size="sm" variant="ghost" onclick={() => { selectedRecordId = row.id; }}>Inspect</Button>
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+        {#if selectedRecordId}
+          {@const chosen = ledgerRows.find((r) => r.id === selectedRecordId)}
+          {#if chosen}
+            <div class="rounded-md border border-border bg-muted/20 p-3 text-xs">
+              Selected: <strong>{chosen.name}</strong> ({chosen.owner} · {chosen.status})
+            </div>
+          {/if}
+        {/if}
       </div>
     {/snippet}
   </SearchTableTemplate>
 {:else if route === '/starter/step-form'}
   <StepFormTemplate title="Provisioning Workflow" {steps} bind:currentStep>
     {#snippet stepContent(step: number)}
-      <div class="rounded-md border border-border bg-card p-4 text-sm">
-        Step {step + 1}: {steps[step]?.title} — {steps[step]?.description}
+      <div class="space-y-4 rounded-md border border-border bg-card p-4 text-sm">
+        <div>Step {step + 1}: {steps[step]?.title} — {steps[step]?.description}</div>
+        {#if submittedWorkflow}
+          <div class="rounded border border-border bg-muted/30 p-3 text-xs text-foreground">
+            Provisioning request submitted for ${safeAttrName}.
+          </div>
+        {/if}
+        <div class="flex gap-2">
+          <Button type="button" size="sm" variant="outline" disabled={currentStep <= 0} onclick={() => { currentStep = Math.max(0, currentStep - 1); }}>Previous</Button>
+          {#if currentStep < steps.length - 1}
+            <Button type="button" size="sm" onclick={() => { currentStep = Math.min(steps.length - 1, currentStep + 1); }}>Next</Button>
+          {:else}
+            <Button type="button" size="sm" onclick={() => { submittedWorkflow = true; }}>Submit Provisioning</Button>
+          {/if}
+        </div>
       </div>
     {/snippet}
   </StepFormTemplate>
@@ -123,7 +212,7 @@ export function buildEnterpriseStarterFiles(projectName: string): EnterpriseStar
       <ProDescriptions
         bordered
         items={[
-          { key: 'workspace', label: 'Workspace', value: '${projectName.replace(/'/g, "\\'")}', copyable: true },
+          { key: 'workspace', label: 'Workspace', value: '${safeJsName}', copyable: true },
           { key: 'tier', label: 'Tier', value: 'Enterprise' },
           { key: 'sla', label: 'SLA Target', value: 0.9995, type: 'percent' },
         ]}
@@ -136,9 +225,18 @@ export function buildEnterpriseStarterFiles(projectName: string): EnterpriseStar
       <div class="max-w-md space-y-3">
         <label class="grid gap-1 text-xs font-medium">
           <span>Display Name</span>
-          <Input bind:value={profileName} />
+          <Input bind:value={profileName} oninput={() => { profileSaved = false; }} />
         </label>
-        <Button type="button" size="sm">Save Profile</Button>
+        <label class="grid gap-1 text-xs font-medium">
+          <span>Notification Email</span>
+          <Input bind:value={profileEmail} oninput={() => { profileSaved = false; }} />
+        </label>
+        <div class="flex items-center gap-3">
+          <Button type="button" size="sm" onclick={() => { profileSaved = true; }}>Save Profile</Button>
+          {#if profileSaved}
+            <span class="text-xs text-muted-foreground">Saved for {profileName}</span>
+          {/if}
+        </div>
       </div>
     {/snippet}
     {#snippet security()}
@@ -155,9 +253,31 @@ export function buildEnterpriseStarterFiles(projectName: string): EnterpriseStar
 {/if}
 `;
 
+  function makeRoutePageWrapper(fixedRoute: string): string {
+    return `<script lang="ts">
+  import EnterpriseStarterPage from '../EnterpriseStarterPage.svelte';
+
+  interface Props {
+    params?: Record<string, string | undefined>;
+  }
+
+  let { params }: Props = $props();
+</script>
+
+<EnterpriseStarterPage route="${fixedRoute}" {params} />
+`;
+  }
+
   const routesModule = `import type { MenuItem } from '@svadmin/core';
 import type { AdminPageRoute } from '@svadmin/ui';
-import EnterpriseStarterPage from '../pages/EnterpriseStarterPage.svelte';
+import WorkplacePage from '../pages/enterprise/WorkplacePage.svelte';
+import MonitorPage from '../pages/enterprise/MonitorPage.svelte';
+import SearchTablePage from '../pages/enterprise/SearchTablePage.svelte';
+import StepFormPage from '../pages/enterprise/StepFormPage.svelte';
+import DetailPage from '../pages/enterprise/DetailPage.svelte';
+import SettingsPage from '../pages/enterprise/SettingsPage.svelte';
+import ResultPage from '../pages/enterprise/ResultPage.svelte';
+import ExceptionPage from '../pages/enterprise/ExceptionPage.svelte';
 
 export const enterpriseMenu: MenuItem[] = [
   {
@@ -192,19 +312,27 @@ export const enterpriseMenu: MenuItem[] = [
 ];
 
 export const enterpriseCustomRoutes: AdminPageRoute[] = [
-  { path: '/starter/workplace', title: 'Workplace', component: EnterpriseStarterPage },
-  { path: '/starter/monitor', title: 'Monitor', component: EnterpriseStarterPage },
-  { path: '/starter/search-table', title: 'Search Table', component: EnterpriseStarterPage },
-  { path: '/starter/step-form', title: 'Step Form', component: EnterpriseStarterPage },
-  { path: '/starter/detail', title: 'Basic Detail', component: EnterpriseStarterPage },
-  { path: '/starter/settings', title: 'User Settings', component: EnterpriseStarterPage },
-  { path: '/starter/result', title: 'Result', component: EnterpriseStarterPage },
-  { path: '/starter/exception', title: 'Exception', component: EnterpriseStarterPage },
+  { path: '/starter/workplace', title: 'Workplace', component: WorkplacePage },
+  { path: '/starter/monitor', title: 'Monitor', component: MonitorPage },
+  { path: '/starter/search-table', title: 'Search Table', component: SearchTablePage },
+  { path: '/starter/step-form', title: 'Step Form', component: StepFormPage },
+  { path: '/starter/detail', title: 'Basic Detail', component: DetailPage },
+  { path: '/starter/settings', title: 'User Settings', component: SettingsPage },
+  { path: '/starter/result', title: 'Result', component: ResultPage },
+  { path: '/starter/exception', title: 'Exception', component: ExceptionPage },
 ];
 `;
 
   return [
     { path: 'src/pages/EnterpriseStarterPage.svelte', content: starterPage },
+    { path: 'src/pages/enterprise/WorkplacePage.svelte', content: makeRoutePageWrapper('/starter/workplace') },
+    { path: 'src/pages/enterprise/MonitorPage.svelte', content: makeRoutePageWrapper('/starter/monitor') },
+    { path: 'src/pages/enterprise/SearchTablePage.svelte', content: makeRoutePageWrapper('/starter/search-table') },
+    { path: 'src/pages/enterprise/StepFormPage.svelte', content: makeRoutePageWrapper('/starter/step-form') },
+    { path: 'src/pages/enterprise/DetailPage.svelte', content: makeRoutePageWrapper('/starter/detail') },
+    { path: 'src/pages/enterprise/SettingsPage.svelte', content: makeRoutePageWrapper('/starter/settings') },
+    { path: 'src/pages/enterprise/ResultPage.svelte', content: makeRoutePageWrapper('/starter/result') },
+    { path: 'src/pages/enterprise/ExceptionPage.svelte', content: makeRoutePageWrapper('/starter/exception') },
     { path: 'src/lib/enterprise-routes.ts', content: routesModule },
   ];
 }

@@ -1,14 +1,18 @@
 <script lang="ts">
   import { definedOptions } from '@svadmin/core/options';
-  import { captureAdminContext, useCan, type Action } from '@svadmin/core';
+  import { captureAdminContext, useAccess, useCan, type Action } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
   import type { Snippet } from 'svelte';
   import DataState from './content/DataState.svelte';
+  import { evaluateSyncAccess } from './custom-route-access.js';
 
   interface Props {
-    resource: string;
-    action?: Action;
-    id?: string | number;
+    resource?: string | undefined;
+    action?: Action | undefined;
+    id?: string | number | undefined;
+    access?: string | readonly string[] | undefined;
+    accessAll?: readonly string[] | undefined;
+    accessAny?: readonly string[] | undefined;
     children: Snippet;
   }
 
@@ -16,24 +20,35 @@
     resource,
     action = 'list',
     id,
+    access,
+    accessAll,
+    accessAny,
     children,
   }: Props = $props();
 
   const adminContext = captureAdminContext();
+  const syncAccess = useAccess();
   const i18n = useTranslation();
-  const accessControlEnabled = $derived(Boolean(adminContext.accessControlProvider));
+  const syncAllowed = $derived(
+    evaluateSyncAccess(syncAccess, definedOptions({ access, accessAll, accessAny })),
+  );
+  const accessControlEnabled = $derived(
+    Boolean(adminContext.accessControlProvider) && Boolean(resource),
+  );
   const permission = useCan(() => (definedOptions({
-    resource,
+    resource: resource || '__svadmin_sync_only__',
     action,
     id,
-    queryOptions: { enabled: accessControlEnabled },
+    queryOptions: { enabled: accessControlEnabled && syncAllowed },
   })));
   const denialDescription = $derived(
     permission.isError ? i18n.t('common.permissionUnavailable') : i18n.t('common.permissionDenied'),
   );
 </script>
 
-{#if accessControlEnabled && permission.isLoading}
+{#if !syncAllowed}
+  <DataState state="forbidden" description={i18n.t('common.permissionDenied')} />
+{:else if accessControlEnabled && permission.isLoading}
   <DataState state="loading" />
 {:else if !accessControlEnabled || permission.allowed}
   {@render children()}

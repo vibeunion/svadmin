@@ -10,8 +10,11 @@
     index?: number;
     current?: number;
     defaultCurrent?: number;
-    autoPlay?: boolean;
+    initialSlide?: number;
+    autoPlay?: boolean | { interval?: number; hoverToPause?: boolean };
     interval?: number;
+    moveSpeed?: number;
+    timingFunc?: string;
     loop?: boolean;
     arrowType?: "always" | "hover" | "never";
     showArrow?: "always" | "hover" | "never";
@@ -25,6 +28,8 @@
     ariaLabel?: string;
     children?: Snippet<[number]>;
     class?: string;
+    beforeChange?: (current: number, next: number) => void;
+    afterChange?: (current: number) => void;
     onchange?: (index: number) => void;
     onChange?: (index: number) => void;
   }
@@ -34,8 +39,11 @@
     index = $bindable(0),
     current,
     defaultCurrent,
+    initialSlide,
     autoPlay = false,
     interval = 5000,
+    moveSpeed = 280,
+    timingFunc,
     loop = true,
     arrowType = "hover",
     showArrow,
@@ -49,6 +57,8 @@
     ariaLabel = "Carousel",
     children,
     class: className = "",
+    beforeChange,
+    afterChange,
     onchange,
     onChange,
   }: Props = $props();
@@ -61,8 +71,9 @@
   $effect.pre(() => {
     if (!initialCarouselSync) {
       initialCarouselSync = true;
-      if (defaultCurrent !== undefined && current === undefined) {
-        index = clamp(defaultCurrent);
+      const startIdx = defaultCurrent ?? initialSlide;
+      if (startIdx !== undefined && current === undefined) {
+        index = clamp(startIdx);
       }
     }
   });
@@ -80,9 +91,30 @@
   function go(next: number): void {
     const value = clamp(next);
     if (value === index) return;
+    beforeChange?.(index, value);
     index = value;
     onchange?.(value);
     onChange?.(value);
+    afterChange?.(value);
+  }
+
+  function handleKeydown(event: KeyboardEvent): void {
+    if (count <= 1) return;
+    const prevKey = direction === "vertical" ? "ArrowUp" : "ArrowLeft";
+    const nextKey = direction === "vertical" ? "ArrowDown" : "ArrowRight";
+    if (event.key === prevKey) {
+      event.preventDefault();
+      go(index - 1);
+    } else if (event.key === nextKey) {
+      event.preventDefault();
+      go(index + 1);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      go(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      go(count - 1);
+    }
   }
 
   $effect(() => {
@@ -91,11 +123,15 @@
     }
   });
 
+  const autoPlayEnabled = $derived(Boolean(autoPlay));
+  const autoPlayInterval = $derived(typeof autoPlay === 'object' ? (autoPlay.interval ?? interval) : interval);
+  const autoPlayHoverPause = $derived(typeof autoPlay === 'object' ? (autoPlay.hoverToPause ?? true) : true);
+
   $effect(() => {
     if (timer) clearInterval(timer);
     timer = undefined;
-    if (!autoPlay || paused || count <= 1 || typeof window === "undefined") return;
-    timer = setInterval(() => go(index + 1), interval);
+    if (!autoPlayEnabled || (paused && autoPlayHoverPause) || count <= 1 || typeof window === "undefined") return;
+    timer = setInterval(() => go(index + 1), autoPlayInterval);
     return () => {
       if (timer) clearInterval(timer);
       timer = undefined;
@@ -107,6 +143,8 @@
   });
 </script>
 
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section
   class={cn(
     "svadmin-carousel",
@@ -116,6 +154,10 @@
     indicatorPosition === "outer" && "svadmin-carousel--outer",
     className,
   )}
+  style={[
+    `--svadmin-carousel-speed:${moveSpeed}ms`,
+    timingFunc ? `--svadmin-carousel-easing:${timingFunc}` : undefined,
+  ].filter(Boolean).join(";")}
   data-arrow-type={effectiveArrowType}
   data-indicator-type={indicatorType}
   data-indicator-position={indicatorPosition}
@@ -124,6 +166,8 @@
   data-direction={direction}
   aria-label={ariaLabel}
   aria-roledescription="carousel"
+  tabindex="0"
+  onkeydown={handleKeydown}
   onmouseenter={() => (paused = true)}
   onmouseleave={() => (paused = false)}
   onfocusin={() => (paused = true)}
@@ -218,13 +262,13 @@
   .svadmin-carousel--dots-left { flex-direction: row-reverse; align-items: center; }
   .svadmin-carousel--dots-right { flex-direction: row; align-items: center; }
   .svadmin-carousel__viewport { position: relative; flex: 1 1 auto; min-width: 0; overflow: hidden; border-radius: var(--border-radius-medium, 4px); }
-  .svadmin-carousel__track { display: flex; transition: transform 240ms var(--svadmin-easing-standard, ease); }
+  .svadmin-carousel__track { display: flex; transition: transform var(--svadmin-carousel-speed, var(--svadmin-motion-standard)) var(--svadmin-carousel-easing, var(--svadmin-motion-easing)); }
   .svadmin-carousel__track--vertical { flex-direction: column; height: 100%; }
   .svadmin-carousel__track--fade { position: relative; display: grid; }
-  .svadmin-carousel__track--fade .svadmin-carousel__slide { grid-area: 1 / 1; opacity: 0; pointer-events: none; transition: opacity 280ms ease; }
+  .svadmin-carousel__track--fade .svadmin-carousel__slide { grid-area: 1 / 1; opacity: 0; pointer-events: none; transition: opacity var(--svadmin-carousel-speed, var(--svadmin-motion-standard)) var(--svadmin-carousel-easing, var(--svadmin-motion-easing)); }
   .svadmin-carousel__track--fade .svadmin-carousel__slide.is-active { opacity: 1; pointer-events: auto; z-index: 1; }
   .svadmin-carousel__track--card { position: relative; display: grid; padding-inline: 10%; }
-  .svadmin-carousel__track--card .svadmin-carousel__slide { grid-area: 1 / 1; opacity: 0.45; transform: scale(0.86); transition: transform 260ms ease, opacity 260ms ease; pointer-events: none; }
+  .svadmin-carousel__track--card .svadmin-carousel__slide { grid-area: 1 / 1; opacity: 0.45; transform: scale(0.86); transition: transform var(--svadmin-carousel-speed, var(--svadmin-motion-standard)) var(--svadmin-carousel-easing, var(--svadmin-motion-easing)), opacity var(--svadmin-carousel-speed, var(--svadmin-motion-standard)) var(--svadmin-carousel-easing, var(--svadmin-motion-easing)); pointer-events: none; }
   .svadmin-carousel__track--card .svadmin-carousel__slide.is-prev { opacity: 0.72; transform: translateX(-16%) scale(0.9); z-index: 1; }
   .svadmin-carousel__track--card .svadmin-carousel__slide.is-next { opacity: 0.72; transform: translateX(16%) scale(0.9); z-index: 1; }
   .svadmin-carousel__track--card .svadmin-carousel__slide.is-active { opacity: 1; transform: translateX(0) scale(1); z-index: 2; pointer-events: auto; }
@@ -234,7 +278,7 @@
   .svadmin-carousel__next { inset-inline-end: var(--svadmin-space-2); }
   .svadmin-carousel__dots { display: flex; justify-content: center; align-items: center; gap: var(--svadmin-space-1); }
   .svadmin-carousel__dots--vertical { flex-direction: column; }
-  .svadmin-carousel__dots button { width: 0.5rem; height: 0.5rem; padding: 0; border: 0; border-radius: 999px; background: var(--border); transition: all 200ms ease; cursor: pointer; }
+  .svadmin-carousel__dots button { width: 0.5rem; height: 0.5rem; padding: 0; border: 0; border-radius: 999px; background: var(--border); transition: all var(--svadmin-motion-fast) var(--svadmin-motion-easing); cursor: pointer; }
   .svadmin-carousel__dots button[aria-selected="true"] { width: 1.25rem; background: var(--primary); }
   .svadmin-carousel__dots--vertical button[aria-selected="true"] { width: 0.5rem; height: 1.25rem; }
   .svadmin-carousel__dots--line button { width: 1rem; height: 3px; border-radius: 1px; }

@@ -1,10 +1,16 @@
 import { addTranslations } from '../i18n.svelte.js';
 import {
+  getLocaleDirection,
   getLocaleDisplayName,
+  getLocaleMetadata,
   isRtlLocale,
   LOCALE_DISPLAY_NAMES,
+  LOCALE_METADATA,
   RTL_LOCALES,
   type ExtraLocaleCode,
+  type LocaleCode,
+  type LocaleDirection,
+  type LocaleMetadata,
 } from './meta.js';
 
 const LOCALE_LOADERS: Record<ExtraLocaleCode, () => Promise<Record<string, string>>> = {
@@ -90,9 +96,15 @@ export async function loadLocalePack(locale: string): Promise<boolean> {
 }
 
 export {
+  getLocaleDirection,
   getLocaleDisplayName,
+  getLocaleMetadata,
   isRtlLocale,
   LOCALE_DISPLAY_NAMES,
+  LOCALE_METADATA,
   RTL_LOCALES,
   type ExtraLocaleCode,
+  type LocaleCode,
+  type LocaleDirection,
+  type LocaleMetadata,
 };

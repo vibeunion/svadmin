@@ -61,7 +61,7 @@
 
         <Button type="submit" class="w-full h-10" disabled={updatePw.isLoading}>
           {#if updatePw.isLoading}
-            <Loader2 class="h-4 w-4 animate-spin mr-2" />
+            <Loader2 class="h-4 w-4 animate-spin me-2" />
           {/if}
           {i18n.t('auth.resetPassword')}
         </Button>

@@ -1,36 +1,69 @@
+<script module lang="ts">
+  import type { Snippet } from 'svelte';
+  import type { Identity } from '@svadmin/core';
+  import type { AvatarShape, AvatarSize } from './ui/avatar/avatar-variants.js';
+
+  export interface LayoutAvatarProps {
+    src?: string | undefined;
+    alt?: string | undefined;
+    fallback?: string | undefined;
+    size?: AvatarSize | undefined;
+    shape?: AvatarShape | undefined;
+    title?: string | undefined;
+    render?: Snippet<[{ identity: Identity | null }]> | undefined;
+  }
+</script>
+
 <script lang="ts">
+  import { definedOptions } from '@svadmin/core/options';
   import { Moon, Sun, Search, MonitorUp, Lock, Globe, User, Settings, Settings2, LogOut } from '@lucide/svelte';
   import { Button } from './ui/button';
   import TooltipButton from './TooltipButton.svelte';
-  import { getResolvedTheme, toggleTheme, type Identity, type MenuItem } from '@svadmin/core';
+  import { getResolvedTheme, toggleTheme, type AppListItem, type MenuItem } from '@svadmin/core';
   import { getLocaleDisplayName, isRtlLocale } from '@svadmin/core/locales/loader';
   import * as DropdownMenu from './ui/dropdown-menu/index.js';
   import { Avatar } from './ui/avatar/index.js';
+  import AppListSwitcher from './AppListSwitcher.svelte';
   import Breadcrumbs from './Breadcrumbs.svelte';
   import NotificationCenter, { type NotificationItem } from './NotificationCenter.svelte';
   import FullscreenButton from './FullscreenButton.svelte';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { useOptionalNotificationInbox } from './notification-inbox.svelte.js';
+  import { getPath } from '../router-state.svelte.js';
 
   import { getComponentRegistry } from '../component-registry.svelte.js';
 
   const i18n = useTranslation();
+  const sharedInbox = useOptionalNotificationInbox();
 
   let {
+    title = 'Admin',
     showThemeToggle = false,
     showThemeSettings = true,
     showFullscreen = false,
     showNotifications = true,
-    notificationItems = [],
+    notificationItems,
     notificationUnreadCount,
+    notificationHasMore = false,
+    notificationLoadingMore = false,
+    onnotificationloadmore,
     onnotificationread,
     onnotificationreadall,
     onnotificationopen,
     showBreadcrumbs = true,
+    breadcrumbRender,
+    headerTitleRender,
+    headerContentRender,
+    avatarProps,
+    appList,
+    appListTitle,
     showSearch = true,
     onSearchClick,
     children,
     /** Slot for additional actions on the right side of the header */
     rightActions,
+    actionsRender,
+    rightContentRender,
     siteUrl,
     menu,
     showLock = false,
@@ -40,20 +73,32 @@
     onLogout,
     onNavigate,
   }: {
+    title?: string;
     showThemeToggle?: boolean;
     showThemeSettings?: boolean;
     showFullscreen?: boolean;
     showNotifications?: boolean;
-    notificationItems?: NotificationItem[];
+    notificationItems?: NotificationItem[] | undefined;
     notificationUnreadCount?: number;
+    notificationHasMore?: boolean;
+    notificationLoadingMore?: boolean;
+    onnotificationloadmore?: () => void | Promise<void>;
     onnotificationread?: (item: NotificationItem) => void | Promise<void>;
     onnotificationreadall?: () => void | Promise<void>;
     onnotificationopen?: (item: NotificationItem) => void | Promise<void>;
     showBreadcrumbs?: boolean;
+    breadcrumbRender?: Snippet<[{ path: string }]> | false;
+    headerTitleRender?: Snippet<[{ title: string }]> | string;
+    headerContentRender?: Snippet;
+    avatarProps?: LayoutAvatarProps;
+    appList?: readonly AppListItem[];
+    appListTitle?: string;
     showSearch?: boolean;
     onSearchClick?: () => void;
-    children?: import('svelte').Snippet;
-    rightActions?: import('svelte').Snippet;
+    children?: Snippet;
+    rightActions?: Snippet;
+    actionsRender?: Snippet;
+    rightContentRender?: Snippet;
     siteUrl?: string;
     menu?: MenuItem[];
     showLock?: boolean;
@@ -84,6 +129,7 @@
   const CustomUserMenu = registry?.UserMenu;
   const CustomNotificationPanel = registry?.NotificationPanel;
 
+  const effectiveRightActions = $derived(rightActions ?? actionsRender ?? rightContentRender);
   // 主题设置抽屉仅在用户首次点击触发按钮时按需加载，避免首屏携带整套主题导出与滑块/抽屉依赖。
   let themeSettingsOpen = $state(false);
   let themeSettingsModule = $state.raw<Promise<typeof import('./ThemeSettingsDrawer.svelte')> | null>(null);
@@ -95,22 +141,41 @@
   }
 </script>
 
-<header data-svadmin-topbar class="sticky top-0 z-30 flex w-full shrink-0 items-center justify-between border-b border-border bg-card px-4 md:px-6">
+<header data-svadmin-topbar class="sticky top-0 z-30 flex w-full shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-4 md:px-6">
   <div class="flex items-center gap-2 sm:gap-4 min-w-0">
+    {#if appList && appList.length > 0}
+      <AppListSwitcher {appList} title={appListTitle} {onNavigate} />
+    {/if}
     {#if children}
       {@render children()}
     {/if}
-    {#if showBreadcrumbs}
-      {#if CustomBreadcrumbs}
+    {#if headerTitleRender}
+      <div class="shrink-0 truncate text-sm font-semibold text-foreground" data-svadmin-header-title>
+        {#if typeof headerTitleRender === 'function'}
+          {@render headerTitleRender({ title })}
+        {:else}
+          {headerTitleRender}
+        {/if}
+      </div>
+    {/if}
+    {#if showBreadcrumbs && breadcrumbRender !== false}
+      {#if typeof breadcrumbRender === 'function'}
+        <div data-svadmin-header-breadcrumbs>{@render breadcrumbRender({ path: getPath() })}</div>
+      {:else if CustomBreadcrumbs}
         <CustomBreadcrumbs />
       {:else}
         <Breadcrumbs {menu} />
       {/if}
     {/if}
   </div>
+  {#if headerContentRender}
+    <div class="flex flex-1 items-center min-w-0 px-2" data-svadmin-header-content>
+      {@render headerContentRender()}
+    </div>
+  {/if}
   <div class="ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-    {#if rightActions}
-      {@render rightActions()}
+    {#if effectiveRightActions}
+      {@render effectiveRightActions()}
     {/if}
 
     {#if siteUrl}
@@ -123,11 +188,20 @@
       <CustomNotificationPanel />
     {:else if showNotifications}
       <NotificationCenter
-        items={notificationItems}
-        unreadCount={notificationUnreadCount}
-        onread={onnotificationread}
-        onreadall={onnotificationreadall}
-        onopen={onnotificationopen}
+        {...definedOptions({
+          items: notificationItems,
+          unreadCount: notificationUnreadCount,
+          hasMore: notificationHasMore,
+          loadingMore: notificationLoadingMore,
+          loadMore: onnotificationloadmore,
+          onread: onnotificationread,
+          onreadall: onnotificationreadall,
+          onopen: onnotificationopen,
+        })}
+        showFilters={true}
+        showTabBadges={true}
+        showDrawerButton={true}
+        onopendrawer={() => sharedInbox?.setDrawerOpen(true)}
       />
     {/if}
 
@@ -202,22 +276,31 @@
 
     {#if CustomUserMenu}
       <CustomUserMenu />
-    {:else if identity}
+    {:else if avatarProps?.render}
+      <div data-svadmin-header-avatar>
+        {@render avatarProps.render({ identity })}
+      </div>
+    {:else if identity || avatarProps}
+      {@const displayName = avatarProps?.title ?? identity?.name ?? i18n.t('common.user')}
+      {@const avatarSrc = avatarProps?.src ?? ((identity as Record<string, unknown> | null)?.['avatar'] as string | undefined)}
+      {@const avatarAlt = avatarProps?.alt ?? identity?.name ?? 'User'}
+      {@const avatarFallback = avatarProps?.fallback ?? identity?.name?.charAt(0).toUpperCase() ?? 'U'}
       <DropdownMenu.Root>
         <DropdownMenu.Trigger>
           {#snippet child({ props })}
-            <Button variant="ghost" size="icon-sm" class="rounded-full p-0" aria-label={identity.name ?? i18n.t('common.user')} {...props}>
+            <Button variant="ghost" size="icon-sm" class="rounded-full p-0" aria-label={displayName} {...props}>
               <Avatar
-                src={(identity as Record<string, unknown>)['avatar'] as string | undefined}
-                alt={identity.name ?? 'User'}
-                fallback={identity.name?.charAt(0).toUpperCase() ?? 'U'}
-                size="small"
+                {...definedOptions({ src: avatarSrc })}
+                alt={avatarAlt}
+                fallback={avatarFallback}
+                size={avatarProps?.size ?? 'small'}
+                {...definedOptions({ shape: avatarProps?.shape })}
               />
             </Button>
           {/snippet}
         </DropdownMenu.Trigger>
         <DropdownMenu.Content align="end">
-          <div class="px-2 py-1.5 text-sm font-semibold text-foreground">{identity.name ?? i18n.t('common.user')}</div>
+          <div class="px-2 py-1.5 text-sm font-semibold text-foreground">{displayName}</div>
           <DropdownMenu.Separator />
           {#if onNavigate}
             <DropdownMenu.Item onclick={() => onNavigate('/profile')}>

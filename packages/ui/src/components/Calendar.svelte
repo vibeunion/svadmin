@@ -6,6 +6,7 @@
   import { cn } from '../utils.js';
   import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
   import { componentText, resolveComponentLocale } from './component-messages.js';
+  import { getDefaultWeekStartsOn } from './date-picker-utils.js';
 
   export interface CalendarEvent {
     id: string;
@@ -19,7 +20,7 @@
     defaultValue?: string;
     events?: CalendarEvent[];
     locale?: string;
-    weekStartsOn?: 0 | 1;
+    weekStartsOn?: 0 | 1 | 6;
     min?: string;
     max?: string;
     card?: boolean;
@@ -44,7 +45,7 @@
     defaultValue,
     events = [],
     locale,
-    weekStartsOn = 0,
+    weekStartsOn,
     min,
     max,
     card = false,
@@ -91,24 +92,40 @@
     configLocale: provided ? config.locale : undefined,
     i18nLocale: i18n.locale,
   }));
+  function calendarLocalizedText(key: string, enFallback: string, zhFallback: string): string {
+    const overridden = config.localeMessages?.[key];
+    if (overridden !== undefined) return overridden;
+    const normalizedTarget = activeLocale.trim().toLowerCase();
+    const normalizedCurrent = i18n.locale?.trim().toLowerCase();
+    const useDirect = !normalizedTarget || !normalizedCurrent || normalizedTarget === normalizedCurrent;
+    const translated = useDirect ? i18n.t(key) : key;
+    if (translated !== key) return translated;
+    return normalizedTarget.startsWith('zh') ? zhFallback : enFallback;
+  }
+
   const copy = $derived({
     previousMonth: componentText(i18n, activeLocale, 'datePicker.previousMonth'),
     nextMonth: componentText(i18n, activeLocale, 'datePicker.nextMonth'),
     previousYear: componentText(i18n, activeLocale, 'datePicker.previousYear'),
     nextYear: componentText(i18n, activeLocale, 'datePicker.nextYear'),
     calendarDates: componentText(i18n, activeLocale, 'datePicker.calendarDates'),
+    todayLabel: calendarLocalizedText('calendar.today', 'Today', '今天'),
+    monthModeLabel: calendarLocalizedText('calendar.month', 'Month', '月'),
+    yearModeLabel: calendarLocalizedText('calendar.year', 'Year', '年'),
   });
 
   const weekdays = $derived.by(() => {
+    const startDay = weekStartsOn ?? getDefaultWeekStartsOn(activeLocale);
     const format = new Intl.DateTimeFormat(activeLocale, { weekday: 'short' });
-    return Array.from({ length: 7 }, (_, index) => format.format(new Date(2024, 0, 7 + ((index + weekStartsOn) % 7), 12)));
+    return Array.from({ length: 7 }, (_, index) => format.format(new Date(2024, 0, 7 + ((index + startDay) % 7), 12)));
   });
 
   const title = $derived(new Intl.DateTimeFormat(activeLocale, { month: 'long', year: 'numeric' }).format(new Date(viewYear, viewMonth, 1, 12)));
 
   const days = $derived.by(() => {
+    const startDay = weekStartsOn ?? getDefaultWeekStartsOn(activeLocale);
     const first = new Date(viewYear, viewMonth, 1);
-    const offset = (first.getDay() - weekStartsOn + 7) % 7;
+    const offset = (first.getDay() - startDay + 7) % 7;
     return Array.from({ length: 42 }, (_, index) => {
       const date = new Date(viewYear, viewMonth, 1 - offset + index);
       const iso = toIso(date);
@@ -286,13 +303,13 @@
           data-calendar-today
           onclick={jumpToToday}
         >
-          {activeLocale.toLowerCase().startsWith('zh') ? '今天' : 'Today'}
+          {copy.todayLabel}
         </button>
       {/if}
       {#if showModeSwitch}
         <div class="svadmin-calendar__modes" role="group" aria-label={title}>
-          <button type="button" class="svadmin-calendar__mode" data-active={mode === 'month'} aria-pressed={mode === 'month'} onclick={() => setMode('month')}>M</button>
-          <button type="button" class="svadmin-calendar__mode" data-active={mode === 'year'} aria-pressed={mode === 'year'} onclick={() => setMode('year')}>Y</button>
+          <button type="button" class="svadmin-calendar__mode" data-calendar-mode="month" data-active={mode === 'month'} aria-pressed={mode === 'month'} onclick={() => setMode('month')}>{copy.monthModeLabel}</button>
+          <button type="button" class="svadmin-calendar__mode" data-calendar-mode="year" data-active={mode === 'year'} aria-pressed={mode === 'year'} onclick={() => setMode('year')}>{copy.yearModeLabel}</button>
         </div>
       {/if}
       <div class="svadmin-calendar__nav">
@@ -318,9 +335,23 @@
           {:else}
             <span>{item.label}</span>
             {#if item.events.length > 0}
-              <span class="svadmin-calendar__events" aria-hidden="true">
-                {#each item.events.slice(0, 3) as event (event.id)}<i data-tone={event.tone ?? 'neutral'}></i>{/each}
-              </span>
+              {#if !isCard}
+                <div class="svadmin-calendar__event-list">
+                  {#each item.events.slice(0, 3) as event (event.id)}
+                    <span class="svadmin-calendar__event-label" data-tone={event.tone ?? 'neutral'}>
+                      <i aria-hidden="true"></i>
+                      <span>{event.label}</span>
+                    </span>
+                  {/each}
+                  {#if item.events.length > 3}
+                    <span class="svadmin-calendar__event-more">+{item.events.length - 3}</span>
+                  {/if}
+                </div>
+              {:else}
+                <span class="svadmin-calendar__events" aria-hidden="true">
+                  {#each item.events.slice(0, 3) as event (event.id)}<i data-tone={event.tone ?? 'neutral'}></i>{/each}
+                </span>
+              {/if}
             {/if}
           {/if}
         </button>
@@ -348,9 +379,23 @@
         {#if dateCellRender}
           {@render dateCellRender({ date: day.date, iso: day.iso, events: day.events, selected: day.selected, today: day.today, outside: day.outside })}
         {:else if day.events.length > 0}
-          <span class="svadmin-calendar__events" aria-hidden="true">
-            {#each day.events.slice(0, 3) as event (event.id)}<i data-tone={event.tone ?? 'neutral'}></i>{/each}
-          </span>
+          {#if !isCard}
+            <div class="svadmin-calendar__event-list">
+              {#each day.events.slice(0, 3) as event (event.id)}
+                <span class="svadmin-calendar__event-label" data-tone={event.tone ?? 'neutral'}>
+                  <i aria-hidden="true"></i>
+                  <span>{event.label}</span>
+                </span>
+              {/each}
+              {#if day.events.length > 3}
+                <span class="svadmin-calendar__event-more">+{day.events.length - 3}</span>
+              {/if}
+            </div>
+          {:else}
+            <span class="svadmin-calendar__events" aria-hidden="true">
+              {#each day.events.slice(0, 3) as event (event.id)}<i data-tone={event.tone ?? 'neutral'}></i>{/each}
+            </span>
+          {/if}
         {/if}
       </button>
     {/each}
@@ -362,6 +407,12 @@
 <style>
   /* Card mode follows the official panel: 265px, 8/16 header, 14/16 body, 24px circles. */
   .svadmin-calendar { display: grid; min-width: 0; color: var(--foreground); }
+  .svadmin-calendar:not(.svadmin-calendar--card) {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+  }
   .svadmin-calendar--card {
     width: min(100%, 16.5625rem);
     border: 1px solid var(--border);
@@ -503,8 +554,89 @@
   }
   .svadmin-calendar__events { display: flex; gap: 2px; }
   .svadmin-calendar__events i { width: 4px; height: 4px; border-radius: 999px; background: var(--muted-foreground); }
-  .svadmin-calendar__events i[data-tone='info'] { background: var(--info); }
-  .svadmin-calendar__events i[data-tone='success'] { background: var(--success); }
-  .svadmin-calendar__events i[data-tone='warning'] { background: var(--warning); }
-  .svadmin-calendar__events i[data-tone='danger'] { background: var(--destructive); }
+  .svadmin-calendar__events i[data-tone='info'],
+  .svadmin-calendar__event-label[data-tone='info'] i { background: var(--info); }
+  .svadmin-calendar__events i[data-tone='success'],
+  .svadmin-calendar__event-label[data-tone='success'] i { background: var(--success); }
+  .svadmin-calendar__events i[data-tone='warning'],
+  .svadmin-calendar__event-label[data-tone='warning'] i { background: var(--warning); }
+  .svadmin-calendar__events i[data-tone='danger'],
+  .svadmin-calendar__event-label[data-tone='danger'] i { background: var(--destructive); }
+
+  /* Full-page calendar mode (card=false): tall bordered month/day cells with event labels */
+  .svadmin-calendar:not(.svadmin-calendar--card) .svadmin-calendar__header { border-bottom: 1px solid var(--border); }
+  .svadmin-calendar:not(.svadmin-calendar--card) .svadmin-calendar__grid {
+    border-top: 1px solid var(--border);
+    border-inline-start: 1px solid var(--border);
+  }
+  .svadmin-calendar:not(.svadmin-calendar--card) .svadmin-calendar__day {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: var(--svadmin-space-1);
+    min-height: 6rem;
+    padding: var(--svadmin-space-2);
+    border-inline-end: 1px solid var(--border);
+    border-block-end: 1px solid var(--border);
+    text-align: start;
+  }
+  .svadmin-calendar:not(.svadmin-calendar--card) .svadmin-calendar__day:hover:not(:disabled) {
+    background: var(--svadmin-fill-1, var(--muted));
+  }
+  .svadmin-calendar:not(.svadmin-calendar--card) .svadmin-calendar__day.is-today::after {
+    display: none;
+  }
+  .svadmin-calendar:not(.svadmin-calendar--card) .svadmin-calendar__day.is-today .svadmin-calendar__date {
+    border: 1px solid var(--primary);
+    color: var(--primary);
+  }
+  .svadmin-calendar:not(.svadmin-calendar--card) .svadmin-calendar__date {
+    align-self: flex-end;
+  }
+  .svadmin-calendar:not(.svadmin-calendar--card) .svadmin-calendar__month {
+    align-content: start;
+    justify-items: stretch;
+    min-height: 6rem;
+    padding: var(--svadmin-space-2);
+    border-color: var(--border);
+    text-align: start;
+  }
+  .svadmin-calendar__event-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    min-width: 0;
+  }
+  .svadmin-calendar__event-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--svadmin-space-1);
+    padding: 1px 4px;
+    border-radius: var(--radius-sm);
+    background: var(--svadmin-fill-2, var(--muted));
+    color: var(--foreground);
+    font-size: var(--svadmin-text-caption);
+    font-weight: 400;
+    line-height: 1.4;
+    overflow: hidden;
+  }
+  .svadmin-calendar__event-label i {
+    flex: 0 0 auto;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--muted-foreground);
+  }
+  .svadmin-calendar__event-label span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .svadmin-calendar__event-more {
+    color: var(--muted-foreground);
+    font-size: var(--svadmin-text-caption);
+    padding-inline: 4px;
+  }
 </style>

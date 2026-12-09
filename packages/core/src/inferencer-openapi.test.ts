@@ -4,7 +4,7 @@ import { requireValue } from '../test/assertions';
  */
 
 import { describe,test,expect } from 'bun:test';
-import { inferFromOpenAPI } from './inferencer-openapi';
+import { extractOpenApiOperations, extractOpenApiSecuritySchemes, inferFromOpenAPI } from './inferencer-openapi';
 
 const sampleOpenAPI={
   openapi: '3.0.0',
@@ -231,5 +231,156 @@ describe('inferFromOpenAPI',() => {
     expect(invoice.fields.find((f) => f.key === 'code')?.required).toBe(true);
     expect(invoice.fields.find((f) => f.key === 'channel')?.type).toBe('select');
     expect(invoice.fields.some((f) => f.key === 'parent')).toBe(true);
+  });
+
+  test('supports OpenAPI 3.1 type arrays, multipart binary files, and securitySchemes', () => {
+    const spec31 = {
+      openapi: '3.1.0',
+      components: {
+        securitySchemes: {
+          bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+          apiKey: { type: 'apiKey', in: 'header', name: 'X-API-Key' },
+        },
+        schemas: {
+          Document: {
+            type: 'object',
+            required: ['id', 'title'],
+            properties: {
+              id: { type: 'string' },
+              title: { type: ['string', 'null'] },
+              attachment: { type: 'string', format: 'binary', contentMediaType: 'application/pdf' },
+              coverImage: { type: 'string', format: 'binary' },
+            },
+          },
+        },
+      },
+    };
+
+    const resources = inferFromOpenAPI(spec31);
+    const doc = requireValue(resources.find((r) => r.name === 'documents'));
+    expect(doc.fields.find((f) => f.key === 'title')?.type).toBe('text');
+    expect(doc.fields.find((f) => f.key === 'attachment')?.type).toBe('file');
+    expect(doc.fields.find((f) => f.key === 'coverImage')?.type).toBe('image');
+
+    const schemes = extractOpenApiSecuritySchemes(spec31);
+    expect(schemes).toHaveLength(2);
+    expect(schemes[0]?.key).toBe('bearerAuth');
+    expect(schemes[1]?.in).toBe('header');
+  });
+
+  test('parses paths, query/path/header parameters, union branches, pagination envelopes, and multipart uploads', () => {
+    const richSpec = {
+      openapi: '3.0.3',
+      paths: {
+        '/api/v1/assets': {
+          parameters: [
+            { name: 'X-Tenant-Id', in: 'header', required: true, schema: { type: 'string' } },
+          ],
+          get: {
+            operationId: 'listAssets',
+            parameters: [
+              { name: 'status', in: 'query', schema: { type: 'string', enum: ['active', 'archived'] } },
+              { name: 'page', in: 'query', schema: { type: 'integer' } },
+            ],
+            responses: {
+              '200': {
+                content: {
+                  'application/json': {
+                    schema: { $ref: '#/components/schemas/AssetPage' },
+                  },
+                },
+              },
+            },
+          },
+          post: {
+            operationId: 'uploadAsset',
+            requestBody: {
+              content: {
+                'multipart/form-data': {
+                  schema: {
+                    type: 'object',
+                    required: ['title', 'file'],
+                    properties: {
+                      title: { type: 'string' },
+                      file: { type: 'string', format: 'binary' },
+                      galleryImages: { type: 'array', items: { type: 'string', format: 'binary' } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '/api/v1/assets/{assetId}': {
+          parameters: [{ name: 'assetId', in: 'path', required: true, schema: { type: 'string' } }],
+          get: { operationId: 'getAsset' },
+          patch: { operationId: 'patchAsset' },
+          delete: { operationId: 'deleteAsset' },
+        },
+      },
+      components: {
+        schemas: {
+          AssetPage: {
+            type: 'object',
+            properties: {
+              records: { type: 'array', items: { $ref: '#/components/schemas/Asset' } },
+              total: { type: 'integer' },
+            },
+          },
+          Asset: {
+            type: 'object',
+            required: ['id', 'title'],
+            properties: {
+              id: { type: 'string' },
+              title: { type: 'string' },
+              kind: {
+                oneOf: [
+                  { type: 'string', const: 'pdf' },
+                  { type: 'string', const: 'video' },
+                ],
+              },
+              payload: {
+                anyOf: [
+                  { type: 'object', required: ['url'], properties: { url: { type: 'string', format: 'uri' }, duration: { type: 'integer' } } },
+                  { type: 'object', required: ['url'], properties: { url: { type: 'string', format: 'uri' }, pages: { type: 'integer' } } },
+                ],
+              },
+            },
+          },
+        },
+      },
+    };
+
+    const ops = extractOpenApiOperations(richSpec);
+    const listOp = requireValue(ops.find((o) => o.operationId === 'listAssets'));
+    expect(listOp.method).toBe('GET');
+    expect(listOp.parameters.map((p) => `${p.in}:${p.name}`)).toEqual([
+      'header:X-Tenant-Id',
+      'query:status',
+      'query:page',
+    ]);
+    expect(listOp.pagination).toEqual({ listKey: 'records', totalKey: 'total', itemSchemaName: 'Asset' });
+
+    const uploadOp = requireValue(ops.find((o) => o.operationId === 'uploadAsset'));
+    expect(uploadOp.hasMultipartUpload).toBe(true);
+    expect(uploadOp.multipartFields).toEqual(['file', 'galleryImages']);
+
+    const getOneOp = requireValue(ops.find((o) => o.operationId === 'getAsset'));
+    expect(getOneOp.parameters.find((p) => p.in === 'path' && p.name === 'assetId')?.required).toBe(true);
+
+    // Pure pagination wrapper AssetPage should not emit a phantom resource
+    const resources = inferFromOpenAPI(richSpec);
+    expect(resources.map((r) => r.name)).toEqual(['assets']);
+    const asset = requireValue(resources[0]);
+    expect(asset.fields.find((f) => f.key === 'kind')?.type).toBe('select');
+    expect(asset.fields.find((f) => f.key === 'kind')?.options?.map((o) => o.value)).toEqual(['pdf', 'video']);
+    expect(asset.fields.find((f) => f.key === 'file')?.type).toBe('file');
+    expect(asset.fields.find((f) => f.key === 'galleryImages')?.type).toBe('images');
+    expect(asset.fields.find((f) => f.key === 'payload')?.type).toBe('json');
+    expect((asset.meta?.['openapi'] as { pagination?: { listKey: string; totalKey?: string; itemSchemaName?: string } })?.pagination).toEqual({
+      listKey: 'records',
+      totalKey: 'total',
+      itemSchemaName: 'Asset',
+    });
   });
 });

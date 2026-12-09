@@ -242,7 +242,7 @@
         </svg>
 
         <!-- 角标防伪状态徽标 -->
-        <div class="absolute -bottom-1 -right-1 rounded-full bg-background p-0.5 shadow-xs">
+        <div class="absolute -bottom-1 -end-1 rounded-full bg-background p-0.5 shadow-xs">
           {#if seal.status === 'valid' && seal.documentHashMatch && seal.timestamp.verified}
             <ShieldCheck class="h-5 w-5 text-success" />
           {:else}

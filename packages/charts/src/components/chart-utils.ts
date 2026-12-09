@@ -15,6 +15,22 @@ export interface ChartPointXY {
 }
 
 export interface MarkLineSpec {
+  value: number | string;
+  axis?: 'x' | 'y' | undefined;
+  label?: string | undefined;
+  color?: string | undefined;
+}
+
+export interface MarkAreaSpec {
+  start: number | string;
+  end: number | string;
+  axis?: 'x' | 'y' | undefined;
+  label?: string | undefined;
+  color?: string | undefined;
+}
+
+export interface MarkPointSpec {
+  index: number;
   value: number;
   label?: string | undefined;
   color?: string | undefined;
@@ -22,7 +38,7 @@ export interface MarkLineSpec {
 
 /** 根据容器宽度做防抖同步（在无 ResizeObserver 环境下回退 defaultWidth）。 */
 export function observeChartWidth(
-  node: HTMLElement,
+  node: Element,
   onResize: (width: number) => void,
 ): () => void {
   const measure = () => {

@@ -9,7 +9,7 @@ type Node =
 export type RecursiveSchemaFormNode = Node;
 export type OneOfSelection = number | 'oneOf-unselected' | 'oneOf-ambiguous';
 export interface RecursiveSchemaFormModel { node: Node | undefined; issues: SchemaFormIssue[] }
-const annotationKeys = ['$schema', '$id', '$comment', 'title', 'description', 'type', 'default', 'readOnly', 'writeOnly', 'deprecated', 'examples'];
+const annotationKeys = ['$schema', '$id', '$comment', 'title', 'description', 'type', 'default', 'readOnly', 'writeOnly', 'deprecated', 'examples', 'valueType', 'valueEnum', 'treeOptions', 'cascaderOptions', 'placeholder', 'columns'];
 const objectKeys = new Set([...annotationKeys, 'properties', 'required', 'additionalProperties']);
 const rootKeys = new Set([...objectKeys, '$defs']);
 const arrayKeys = new Set([...annotationKeys, 'items', 'minItems', 'maxItems']);

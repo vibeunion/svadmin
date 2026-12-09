@@ -108,7 +108,7 @@
         </span>
       {/if}
 
-      <div class="flex items-center gap-1 border-l border-border/60 pl-2">
+      <div class="flex items-center gap-1 border-s border-border/60 ps-2">
         <button
           type="button"
           class="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
@@ -163,7 +163,7 @@
         </div>
         <div class="flex items-center gap-2 mt-2">
           <Button variant="outline" size="sm" class="h-8 text-xs" onclick={handleReload}>
-            <RotateCcw class="w-3.5 h-3.5 mr-1" />
+            <RotateCcw class="w-3.5 h-3.5 me-1" />
             尝试自愈重启
           </Button>
         </div>

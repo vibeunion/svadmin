@@ -40,7 +40,7 @@
         <h3 class="text-sm font-semibold text-foreground">{title}</h3>
       {/if}
       {#if extra}
-        <div class="ml-auto flex items-center gap-2">{@render extra()}</div>
+        <div class="ms-auto flex items-center gap-2">{@render extra()}</div>
       {/if}
     </header>
   {/if}

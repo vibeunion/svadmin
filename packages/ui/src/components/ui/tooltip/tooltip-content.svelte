@@ -138,9 +138,34 @@
 			.filter(Boolean)
 			.join("; ")
 	);
+	const PRESET_TOOLTIP_COLORS: Record<string, string> = {
+		red: "var(--color-red-6)",
+		orangered: "var(--color-orangered-6)",
+		orange: "var(--color-orange-6)",
+		gold: "var(--color-gold-6)",
+		lime: "var(--color-lime-6)",
+		green: "var(--color-green-6)",
+		cyan: "var(--color-cyan-6)",
+		blue: "var(--color-blue-6)",
+		brandblue: "var(--color-brandblue-6)",
+		purple: "var(--color-purple-6)",
+		pinkpurple: "var(--color-pinkpurple-6)",
+		magenta: "var(--color-magenta-6)",
+		gray: "var(--color-gray-6)",
+	};
+
+	const resolvedColor = $derived(color ? (PRESET_TOOLTIP_COLORS[color] ?? color) : undefined);
+	const resolvedTextColor = $derived(
+		color === "gold" || color === "lime"
+			? "var(--warning-foreground)"
+			: color
+				? "var(--primary-foreground)"
+				: undefined
+	);
+
 	const contentClass = $derived(
 		cn(
-			"animate-in fade-in-0 zoom-in-95 inline-flex items-center gap-1.5 rounded-sm px-3 text-sm leading-[1.5715] has-data-[slot=kbd]:pr-1.5 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm bg-foreground text-background shadow-md dark:bg-card dark:text-foreground dark:border dark:border-border z-50 w-fit max-w-xs",
+			"animate-in fade-in-0 zoom-in-95 inline-flex items-center gap-1.5 rounded-sm px-3 text-sm leading-[1.5715] has-data-[slot=kbd]:pe-1.5 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm bg-foreground text-background shadow-md dark:bg-card dark:text-foreground dark:border dark:border-border z-50 w-fit max-w-xs",
 			size === "mini" ? "min-h-[30px] py-1" : "min-h-[38px] py-2",
 			className
 		)
@@ -161,7 +186,8 @@
 	const contentStyle = $derived(
 		[
 			serializeStyle(style),
-			color ? `background-color: ${color}` : undefined,
+			resolvedColor ? `background-color: ${resolvedColor}` : undefined,
+			resolvedTextColor ? `color: ${resolvedTextColor}` : undefined,
 			`position: ${strategy}`,
 			`left: ${x}px`,
 			`top: ${y}px`,
@@ -189,6 +215,7 @@
 				id: contentId,
 				role: "tooltip",
 				"data-slot": "tooltip-content",
+				"data-color": color,
 				"data-size": size,
 				"data-state": tooltip.open ? "instant-open" : "closed",
 				"data-starting-style": tooltip.presenceStatus === "starting" ? "" : undefined,
@@ -327,7 +354,7 @@
 					bind:this={arrowRef}
 					aria-hidden="true"
 					data-side={resolvedSide}
-					style={[arrowStyle, color ? `background-color: ${color}` : undefined].filter(Boolean).join('; ')}
+					style={[arrowStyle, resolvedColor ? `background-color: ${resolvedColor}` : undefined].filter(Boolean).join('; ')}
 					class={cn("svadmin-tooltip-arrow", arrowClasses)}
 				></div>
 			</div>

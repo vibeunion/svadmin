@@ -1,5 +1,7 @@
 <script lang="ts">
-  import ChartTooltip from './ChartTooltip.svelte';
+  import { observeChartWidth, CHART_PALETTE } from './chart-utils.js';
+  import { chartMessages, formatChartNumberLocale } from './chart-i18n.js';
+  import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
 
   export interface WordCloudDatum {
     text: string;
@@ -9,37 +11,173 @@
 
   let {
     words = [],
+    height = 240,
+    locale,
     showTooltip = true,
     class: className = '',
   }: {
     words?: WordCloudDatum[];
+    height?: number;
+    locale?: string;
     showTooltip?: boolean;
     class?: string;
   } = $props();
 
-  let hoveredWord = $state<WordCloudDatum | null>(null);
+  let containerEl = $state<HTMLElement | null>(null);
+  let measuredWidth = $state(480);
+  let hoveredWord = $state<{ word: WordCloudDatum; x: number; y: number; color: string } | null>(null);
+
+  $effect(() => {
+    if (!containerEl) return;
+    return observeChartWidth(containerEl, (w) => {
+      measuredWidth = Math.max(260, w);
+    });
+  });
+
+  const msg = $derived(chartMessages(locale));
   const maxWeight = $derived(Math.max(1, ...words.map((w) => w.weight)));
-  const TONES = ['text-primary', 'text-foreground', 'text-muted-foreground', 'text-info', 'text-success'];
+
+  interface PlacedWord {
+    word: WordCloudDatum;
+    x: number;
+    y: number;
+    fontSize: number;
+    color: string;
+    width: number;
+    height: number;
+  }
+
+  function isWideCjkCodePoint(cp: number): boolean {
+    return (
+      (cp >= 0x2e80 && cp <= 0x9fff)
+      || (cp >= 0xac00 && cp <= 0xd7af)
+      || (cp >= 0xf900 && cp <= 0xfaff)
+      || (cp >= 0xff00 && cp <= 0xffef)
+      || cp >= 0x20000
+    );
+  }
+
+  function estimateWordWidth(text: string, fontSize: number): number {
+    let heuristic = 0;
+    for (const ch of text) {
+      const cp = ch.codePointAt(0) ?? 0;
+      if (isWideCjkCodePoint(cp)) {
+        heuristic += fontSize * 1.04;
+      } else if ('WMQG@#%&'.includes(ch)) {
+        heuristic += fontSize * 0.82;
+      } else if ('ijl1I.,:;!\'"|` '.includes(ch)) {
+        heuristic += fontSize * 0.36;
+      } else if (ch >= 'A' && ch <= 'Z') {
+        heuristic += fontSize * 0.7;
+      } else {
+        heuristic += fontSize * 0.56;
+      }
+    }
+    if (typeof document !== 'undefined') {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext?.('2d');
+      if (ctx && typeof ctx.measureText === 'function') {
+        ctx.font = `${fontSize >= 22 ? 700 : 500} ${fontSize}px sans-serif`;
+        const measured = ctx.measureText(text).width;
+        if (Number.isFinite(measured) && measured > 0) {
+          return Math.max(heuristic, measured);
+        }
+      }
+    }
+    return heuristic;
+  }
+
+  // Deterministic Archimedean spiral packing with CJK+Latin bounding-box collision avoidance
+  const placed = $derived.by<PlacedWord[]>(() => {
+    const sorted = [...words].sort((a, b) => b.weight - a.weight);
+    const boxes: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+    const results: PlacedWord[] = [];
+    const cx = measuredWidth / 2;
+    const cy = height / 2;
+    const gap = 3;
+
+    for (let i = 0; i < sorted.length; i += 1) {
+      const w = sorted[i];
+      if (!w) continue;
+      const baseFontSize = Math.round(12 + (w.weight / maxWeight) * 20);
+      const color = w.color ?? CHART_PALETTE[i % CHART_PALETTE.length] ?? 'var(--primary)';
+
+      let chosen: { x: number; y: number; fontSize: number; boxW: number; boxH: number; rect: { x1: number; y1: number; x2: number; y2: number } } | null = null;
+      for (let scaleFactor = 1; scaleFactor >= 0.55 && !chosen; scaleFactor -= 0.15) {
+        const fontSize = Math.max(10, Math.round(baseFontSize * scaleFactor));
+        const boxW = Math.max(20, estimateWordWidth(w.text, fontSize) + 8);
+        const boxH = fontSize * 1.15 + 4;
+        for (let step = 0; step < 900; step += 1) {
+          const angle = step * 0.22;
+          const radius = 2.4 * angle;
+          const candX = cx + Math.cos(angle) * radius * (measuredWidth / Math.max(1, height)) * 0.72;
+          const candY = cy + Math.sin(angle) * radius * 0.65;
+          const rect = {
+            x1: candX - boxW / 2 - gap,
+            y1: candY - boxH / 2 - gap,
+            x2: candX + boxW / 2 + gap,
+            y2: candY + boxH / 2 + gap,
+          };
+          if (rect.x1 < 4 || rect.x2 > measuredWidth - 4 || rect.y1 < 4 || rect.y2 > height - 4) continue;
+          const overlaps = boxes.some((b) => !(rect.x2 <= b.x1 || rect.x1 >= b.x2 || rect.y2 <= b.y1 || rect.y1 >= b.y2));
+          if (!overlaps) {
+            chosen = { x: candX, y: candY, fontSize, boxW, boxH, rect };
+            break;
+          }
+        }
+      }
+      if (chosen) {
+        boxes.push(chosen.rect);
+        results.push({
+          word: w,
+          x: chosen.x,
+          y: chosen.y,
+          fontSize: chosen.fontSize,
+          color,
+          width: chosen.boxW,
+          height: chosen.boxH,
+        });
+      }
+    }
+    return results;
+  });
 </script>
 
-<div class="relative flex flex-wrap items-center justify-center gap-x-4 gap-y-2 p-4 {className}" data-svadmin-component="WordCloudChart" role="img" aria-label="Word cloud chart">
-  {#each words as word, idx (word.text + idx)}
-    {@const px = Math.round(12 + (word.weight / maxWeight) * 18)}
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <span
-      class="cursor-default transition-opacity hover:opacity-80 {TONES[idx % TONES.length]}"
-      style:font-size={`${px}px`}
-      style:color={word.color}
-      style:font-weight={px >= 20 ? 600 : 500}
-      onmouseenter={() => (hoveredWord = word)}
-      onmouseleave={() => (hoveredWord = null)}
-    >
-      {word.text}
-    </span>
-  {/each}
-  {#if showTooltip && hoveredWord}
-    <div class="pointer-events-none absolute top-1 right-1 z-10">
-      <ChartTooltip title={hoveredWord.text} seriesName="Weight" value={hoveredWord.weight} color={hoveredWord.color ?? 'var(--primary)'} />
-    </div>
+<div bind:this={containerEl} class="relative w-full {className}" data-svadmin-component="WordCloudChart" role="img" aria-label="Word cloud chart">
+  {#if words.length === 0}
+    <p class="py-8 text-center text-sm text-muted-foreground">{msg.empty}</p>
+  {:else}
+    <svg viewBox={`0 0 ${measuredWidth} ${height}`} class="h-auto w-full">
+      {#each placed as item (item.word.text + item.fontSize)}
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <text
+          x={item.x}
+          y={item.y}
+          text-anchor="middle"
+          dominant-baseline="middle"
+          fill={item.color}
+          font-size={item.fontSize}
+          font-weight={item.fontSize >= 22 ? 700 : 500}
+          data-word-box={`${Math.round(item.width)}x${Math.round(item.height)}`}
+          class="cursor-default transition-opacity hover:opacity-80"
+          onmouseenter={() => { hoveredWord = { word: item.word, x: item.x, y: item.y, color: item.color }; }}
+          onmouseleave={() => { hoveredWord = null; }}
+        >
+          {item.word.text}
+          <title>{item.word.text}: {formatChartNumberLocale(item.word.weight, locale)}</title>
+        </text>
+      {/each}
+    </svg>
+    {#if showTooltip && hoveredWord}
+      <ChartInteractiveOverlay
+        visible
+        x={hoveredWord.x}
+        y={hoveredWord.y}
+        containerWidth={measuredWidth}
+        title={hoveredWord.word.text}
+        items={[{ name: msg.actual, value: formatChartNumberLocale(hoveredWord.word.weight, locale), color: hoveredWord.color }]}
+        {locale}
+      />
+    {/if}
   {/if}
 </div>

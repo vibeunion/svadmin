@@ -214,7 +214,7 @@
         {#if sensitiveColumns.length > 0}
           <div class="text-[11px] text-muted-foreground">
             {chinese ? '检测到包含隐私/敏感字段:' : 'Contains sensitive fields:'}
-            <span class="text-destructive font-mono font-medium ml-1">
+            <span class="text-destructive font-mono font-medium ms-1">
               {sensitiveColumns.map((c) => c.label).join(', ')}
             </span>
           </div>

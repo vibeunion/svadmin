@@ -134,7 +134,9 @@
   .svadmin-ai-artifact__icon-button:focus-visible, .svadmin-ai-artifact__link:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
   .svadmin-ai-artifact__body { position: relative; display: grid; gap: .5rem; border-top: 1px solid var(--border, currentColor); padding: .9rem; }
   .svadmin-ai-artifact__content { max-height: 28rem; overflow: auto; margin: 0; padding: .75rem; border-radius: min(var(--radius, .5rem), .5rem); background: var(--muted, transparent); color: var(--foreground, currentColor); font-size: .8rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .svadmin-ai-artifact__content--code { background: color-mix(in oklch, var(--foreground, currentColor) 92%, var(--background, transparent)); color: var(--background, Canvas); white-space: pre; }
+  .svadmin-ai-artifact__content--code { background: var(--muted, #F2F3F5); color: var(--foreground, #1D2129); border: 1px solid var(--border, #E5E6EB); white-space: pre; }
+  :global(.dark) .svadmin-ai-artifact__content--code,
+  :global([data-color-scheme="dark"]) .svadmin-ai-artifact__content--code { background: #1E1E22; color: #E6E6E6; border-color: var(--border, #484849); }
   .svadmin-ai-artifact__content code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   .svadmin-ai-artifact__image { display: block; max-width: 100%; max-height: 32rem; margin: auto; object-fit: contain; border-radius: min(var(--radius, .5rem), .5rem); }
   .svadmin-ai-artifact__html { width: 100%; min-height: 16rem; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: var(--background, transparent); }

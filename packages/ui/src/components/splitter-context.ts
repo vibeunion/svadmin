@@ -10,14 +10,16 @@ export interface SplitterPanelRegistration {
 
 export interface SplitterContextValue {
   readonly layout: 'horizontal' | 'vertical';
+  readonly lazy: boolean;
   registerPanel: (panel: SplitterPanelRegistration) => number;
   unregisterPanel: (id: string) => void;
   getPanelSizePercent: (index: number) => number;
   isPanelCollapsed: (index: number) => boolean;
+  isPanelCollapsible: (index: number) => boolean;
   panelCount: () => number;
   startDrag: (gutterIndex: number, event: PointerEvent) => void;
   stepResize: (gutterIndex: number, deltaPercent: number) => void;
-  toggleCollapse: (gutterIndex: number) => void;
+  toggleCollapse: (panelIndex: number, neighborIndex?: number) => void;
 }
 
 export const SPLITTER_CONTEXT_KEY = Symbol('svadmin-splitter');

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useList, useOne } from '@svadmin/core';
   import {
     AppearanceSettings,
     Avatar,
@@ -16,6 +17,8 @@
     UserSettingsTemplate,
     toast,
   } from '@svadmin/ui';
+  import { demoContracts } from '../../../resource-contracts';
+  import { demoRenderers } from '../../../resource-rendering';
   import { WORKSPACE_ACTIVITIES } from './demo-data';
 
   let {
@@ -25,6 +28,14 @@
     mode?: 'profile' | 'user-info' | 'user-settings';
     onNavigate?: (routeId: string) => void;
   } = $props();
+
+  const userQuery = useOne({ resource: demoContracts.users, id: 1 });
+  const sessionsQuery = useList({ resource: demoContracts.security_sessions, pagination: { mode: 'off' } });
+  const activeUser = $derived.by(() => {
+    const raw = userQuery.data?.data;
+    return raw ? (demoRenderers.users.records([raw])[0] ?? null) : null;
+  });
+  const activeSessions = $derived(demoRenderers.security_sessions.records(sessionsQuery.data?.data ?? []));
 
   const projects = [
     { title: 'Identity Federation v3', desc: 'OIDC + SCIM lifecycle automation across 14 tenants.', badge: 'Lead' },
@@ -42,10 +53,10 @@
 {#snippet profileHeader()}
   <div class="flex flex-wrap items-center justify-between gap-4">
     <div class="flex items-center gap-3">
-      <Avatar fallback="AC" size="large" />
+      <Avatar fallback={activeUser?.name?.slice(0, 2).toUpperCase() ?? 'AC'} size="large" />
       <div>
-        <h3 class="text-base font-semibold text-foreground">Avery Chen</h3>
-        <p class="text-xs text-muted-foreground">Principal Operations Lead · Northwind Cloud</p>
+        <h3 class="text-base font-semibold text-foreground">{activeUser?.name ?? 'Avery Chen'}</h3>
+        <p class="text-xs text-muted-foreground">{activeUser?.department ?? 'Platform Operations'} · {activeSessions.length} active sessions</p>
       </div>
     </div>
     <div class="flex gap-2">
@@ -99,7 +110,7 @@
       <ProCard title="Internal Bulletins" headerBordered>
         <div class="space-y-2 text-xs">
           <div class="flex items-center justify-between rounded border border-border/60 p-2.5">
-            <div><strong>Dual-approver rollout</strong><p class="text-muted-foreground">All quota changes above \$10k require secondary sign-off.</p></div>
+            <div><strong>Dual-approver rollout</strong><p class="text-muted-foreground">All quota changes above $10k require secondary sign-off.</p></div>
             <Badge variant="secondary">Policy</Badge>
           </div>
           <div class="flex items-center justify-between rounded border border-border/60 p-2.5">
@@ -125,7 +136,10 @@
 {:else}
   <UserSettingsTemplate
     title="Account & Security Settings"
-    description="Configure profile preferences, notifications, visual density, and 2FA verification."
+    description="Configure profile preferences, notifications, visual density, and enterprise/real-name certification."
+    onCertificationSubmit={(payload) => {
+      toast.success(`Submitted ${payload.entityType} certification for "${payload.entityName}"`);
+    }}
   >
     {#snippet basic()}
       <div class="space-y-4">
@@ -135,13 +149,13 @@
       </div>
     {/snippet}
     {#snippet security()}
-      <SecuritySettings headingLevel="h2" />
-    {/snippet}
-    {#snippet verification()}
-      <ProCard title="Two-Factor Enrollment" headerBordered>
-        <p class="mb-3 text-xs text-muted-foreground">Complete step verification before issuing privileged cluster keys.</p>
-        <TwoFactorStepper current={1} steps={['Identity Check', 'Authenticator Sync', 'Recovery Codes']} />
-      </ProCard>
+      <div class="space-y-4">
+        <SecuritySettings headingLevel="h2" />
+        <ProCard title="Two-Factor Enrollment" headerBordered>
+          <p class="mb-3 text-xs text-muted-foreground">Complete step verification before issuing privileged cluster keys.</p>
+          <TwoFactorStepper current={1} steps={['Identity Check', 'Authenticator Sync', 'Recovery Codes']} />
+        </ProCard>
+      </div>
     {/snippet}
   </UserSettingsTemplate>
 {/if}

@@ -90,35 +90,106 @@ const treeChoiceDisplay = validatedDisplay(Type.Object({
 }), ChoiceField, choiceProps);
 const ratingDisplay = validatedDisplay(props(numeric), RatingField);
 
+  const currencyDisplay = validatedDisplay(props(numeric), CurrencyField);
+  const booleanDisplay = validatedDisplay(props(nullable(Type.Boolean())), BooleanField);
+  const dateDisplay = validatedDisplay(props(date), DateField);
+  const dateWeekDisplay = validatedDisplay(
+    Type.Object({ value: date, format: Type.Literal('week') }, { additionalProperties: false }),
+    DateField, input => ({ value: input.value, format: 'week' }),
+  );
+  const dateMonthDisplay = validatedDisplay(
+    Type.Object({ value: date, format: Type.Literal('month') }, { additionalProperties: false }),
+    DateField, input => ({ value: input.value, format: 'month' }),
+  );
+  const dateQuarterDisplay = validatedDisplay(
+    Type.Object({ value: date, format: Type.Literal('quarter') }, { additionalProperties: false }),
+    DateField, input => ({ value: input.value, format: 'quarter' }),
+  );
+  const dateYearDisplay = validatedDisplay(
+    Type.Object({ value: date, format: Type.Literal('year') }, { additionalProperties: false }),
+    DateField, input => ({ value: input.value, format: 'year' }),
+  );
+  const dateTimeDisplay = validatedDisplay(
+    Type.Object({ value: date, format: Type.Literal('datetime') }, { additionalProperties: false }),
+    DateField, input => ({ value: input.value, format: 'datetime' }),
+  );
+  const dateRangeDisplay = validatedDisplay(props(nullable(Type.Union([
+    Type.Tuple([date, date]),
+    Type.Object({ start: dateProperty, end: dateProperty, from: dateProperty, to: dateProperty }, { additionalProperties: false }),
+  ]))), DateRangeField);
+  const dateTimeRangeDisplay = validatedDisplay(
+    Type.Object({
+      value: nullable(Type.Union([
+        Type.Tuple([date, date]),
+        Type.Object({ start: dateProperty, end: dateProperty, from: dateProperty, to: dateProperty }, { additionalProperties: false }),
+      ])),
+      format: Type.Literal('datetime'),
+    }, { additionalProperties: false }),
+    DateRangeField, input => ({ value: input.value, format: 'datetime' }),
+  );
+  const timeRangeDisplay = validatedDisplay(
+    Type.Object({
+      value: nullable(Type.Union([
+        Type.Tuple([date, date]),
+        Type.Object({ start: dateProperty, end: dateProperty, from: dateProperty, to: dateProperty }, { additionalProperties: false }),
+      ])),
+      format: Type.Literal('time'),
+    }, { additionalProperties: false }),
+    DateRangeField, input => ({ value: input.value, format: 'time' }),
+  );
+  const selectDisplay = validatedDisplay(Type.Object({ value: scalar, options: choices }), SelectField, choiceProps);
+  const checkboxDisplay = validatedDisplay(Type.Object({
+    value: nullable(Type.Union([Type.Boolean(), Type.Array(Type.Union([Type.String(), Type.Number()]))])),
+    options: choices,
+  }, { additionalProperties: false }), (internals, input) => (
+    Array.isArray(input.value)
+      ? MultiSelectField(internals, { value: input.value, ...(input.options ? { options: input.options } : {}) })
+      : BooleanField(internals, { value: typeof input.value === 'boolean' ? input.value : undefined })
+  ), input => definedOptions({
+    value: input.value,
+    options: input.options?.map(({ label, value }) => ({ label, value })),
+  }));
+  const optionDisplay = validatedDisplay(props(nullable(Type.Any())), TextField, (input) => ({
+    value: input.value == null || typeof input.value === 'object' ? '' : String(input.value),
+  }));
+
 /** Every dynamic renderer validates its complete projected props before mounting. */
 export const builtinDisplayComponents: FieldComponentMap
   & Readonly<Record<FieldDefinition['type'], Component<FieldDisplayProps>>> = Object.freeze({
   text: textDisplay,
   string: textDisplay,
-  boolean: validatedDisplay(props(nullable(Type.Boolean())), BooleanField),
+  boolean: booleanDisplay,
+  switch: booleanDisplay,
+  checkbox: checkboxDisplay,
+  option: optionDisplay,
   image: validatedDisplay(props(text), ImageField),
   images: validatedDisplay(props(nullable(Type.Array(Type.String()))), ImagesField),
   tags: validatedDisplay(props(nullable(Type.Union([Type.String(), Type.Array(Type.String())]))), TagField),
-  date: validatedDisplay(props(date), DateField),
-  datetime: validatedDisplay(
-    Type.Object({ value: date, format: Type.Literal('datetime') }, { additionalProperties: false }),
-    DateField, input => ({ value: input.value, format: 'datetime' }),
-  ),
+  date: dateDisplay,
+  dateWeek: dateWeekDisplay,
+  dateMonth: dateMonthDisplay,
+  dateQuarter: dateQuarterDisplay,
+  dateYear: dateYearDisplay,
+  datetime: dateTimeDisplay,
+  dateTime: dateTimeDisplay,
   time: validatedDisplay(
     Type.Object({ value: date, format: Type.Literal('iso') }, { additionalProperties: false }),
     DateField, input => ({ value: input.value, format: 'iso' }),
   ),
-  daterange: validatedDisplay(props(nullable(Type.Union([
-    Type.Tuple([date, date]),
-    Type.Object({ start: dateProperty, end: dateProperty, from: dateProperty, to: dateProperty }, { additionalProperties: false }),
-  ]))), DateRangeField),
+  daterange: dateRangeDisplay,
+  dateRange: dateRangeDisplay,
+  dateTimeRange: dateTimeRangeDisplay,
+  timeRange: timeRangeDisplay,
   email: validatedDisplay(props(text), EmailField),
   url: validatedDisplay(props(text), UrlField),
-  select: validatedDisplay(Type.Object({ value: scalar, options: choices }), SelectField, choiceProps),
+  select: selectDisplay,
+  radio: selectDisplay,
+  radioButton: selectDisplay,
   multiselect: multiChoiceDisplay,
   'checkbox-group': multiChoiceDisplay,
   'tree-select': treeChoiceDisplay,
   treeselect: treeChoiceDisplay,
+  treeSelect: treeChoiceDisplay,
   cascader: multiChoiceDisplay,
   transfer: multiChoiceDisplay,
   relation: validatedDisplay(Type.Object({
@@ -131,7 +202,8 @@ export const builtinDisplayComponents: FieldComponentMap
   richtext: validatedDisplay(props(text), RichTextField),
   textarea: validatedDisplay(props(text), RichTextField),
   number: validatedDisplay(props(numeric), NumberField),
-  currency: validatedDisplay(props(numeric), CurrencyField),
+  currency: currencyDisplay,
+  money: currencyDisplay,
   phone: validatedDisplay(props(scalar), PhoneField),
   percent: validatedDisplay(props(numeric), PercentField),
   rating: ratingDisplay,
@@ -191,4 +263,50 @@ export function getDisplayComponent(fieldType: string): Component<FieldDisplayPr
  */
 export function hasDisplayComponent(fieldType: string): boolean {
   return getDisplayComponent(fieldType) !== undefined;
+}
+
+export type RemoteFieldOption = { label: string; value: string | number; disabled?: boolean | undefined };
+export type RemoteOptionsRequest = (params?: Record<string, unknown>) => Promise<readonly RemoteFieldOption[]>;
+
+export function scheduleRemoteOptionsLoad(
+  request: RemoteOptionsRequest | undefined,
+  params: Record<string, unknown> | undefined,
+  dependencies: readonly string[] | undefined,
+  getDepValue: ((dep: string) => unknown) | undefined,
+  debounceTime: number | undefined,
+  onLoaded: (options: readonly RemoteFieldOption[]) => void,
+  onClear?: () => void,
+): () => void {
+  if (!request) { onClear?.(); return () => {}; }
+  let cancelled = false;
+  const merged: Record<string, unknown> = { ...(params ?? {}) };
+  if (dependencies && getDepValue) {
+    for (const dep of dependencies) merged[dep] = getDepValue(dep);
+  }
+  const run = () => {
+    void request(merged).then((res) => {
+      if (!cancelled && Array.isArray(res)) onLoaded(res);
+    }).catch(() => {});
+  };
+  const delay = Math.max(0, debounceTime ?? 0);
+  if (delay === 0) { run(); return () => { cancelled = true; }; }
+  const timer = setTimeout(run, delay);
+  return () => { cancelled = true; clearTimeout(timer); };
+}
+
+export function normalizeValueType(valueType?: string): string {
+  switch (valueType) {
+    case 'treeSelect':
+      return 'tree-select';
+    case 'dateRange':
+      return 'daterange';
+    case 'dateTime':
+      return 'datetime';
+    case 'switch':
+      return 'boolean';
+    case 'digit':
+      return 'number';
+    default:
+      return valueType ?? 'text';
+  }
 }

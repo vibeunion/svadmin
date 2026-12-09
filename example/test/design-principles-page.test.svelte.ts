@@ -24,10 +24,10 @@ describe('DesignPrinciplesPage enterprise composition', () => {
 
     const inputs = view.container.querySelector('[data-enterprise-input-fixture]');
     if (!inputs) throw new Error('enterprise input fixture is missing');
-    expect(inputs.querySelector('input[type="range"]')).toBeTruthy();
-    expect(inputs.querySelector('input[type="color"]')).toBeTruthy();
-    expect(inputs.querySelector('input[type="date"]')).toBeTruthy();
-    expect(inputs.querySelector('input[type="time"]')).toBeTruthy();
+    expect(inputs.querySelectorAll('[role="slider"]').length).toBeGreaterThanOrEqual(3);
+    expect(inputs.querySelector('[aria-label="Accent color"]')).toBeTruthy();
+    expect(inputs.querySelector('[aria-label="Start date"]')).toBeTruthy();
+    expect(inputs.querySelector('[aria-label="Start time"]')).toBeTruthy();
     expect(inputs.querySelector('input[type="datetime-local"]')).toBeTruthy();
     expect(inputs.querySelector('[role="radiogroup"]')).toBeTruthy();
     expect(inputs.querySelectorAll('[role="radio"]').length).toBeGreaterThan(0);

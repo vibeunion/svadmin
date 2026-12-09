@@ -85,7 +85,7 @@
     className,
   )}
 >
-  <table class="w-full text-left border-collapse">
+  <table class="w-full text-start border-collapse">
     <tbody class="divide-y divide-border/40">
       <!-- Row 1: Selected Rows Dynamic Aggregation (only if user selected rows) -->
       {#if hasSelection}
@@ -96,7 +96,7 @@
             <td
               class={cn(
                 'px-4 py-1.5 whitespace-nowrap',
-                align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left',
+                align === 'right' ? 'text-end' : align === 'center' ? 'text-center' : 'text-start',
               )}
             >
               {#if isTitle}
@@ -125,7 +125,7 @@
           <td
             class={cn(
               'px-4 py-1.5 whitespace-nowrap',
-              align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left',
+              align === 'right' ? 'text-end' : align === 'center' ? 'text-center' : 'text-start',
             )}
           >
             {#if isTitle}
@@ -154,7 +154,7 @@
             <td
               class={cn(
                 'px-4 py-1.5 whitespace-nowrap',
-                align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left',
+                align === 'right' ? 'text-end' : align === 'center' ? 'text-center' : 'text-start',
               )}
             >
               {#if isTitle}

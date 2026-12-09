@@ -2,6 +2,7 @@
   import { Plus, X } from '@lucide/svelte';
   import type { Snippet } from 'svelte';
   import * as Tabs from './ui/tabs/index.js';
+  import type { TabsVariant } from './ui/tabs/tabs-context.svelte.js';
 
   export interface EditableTabItem {
     value: string;
@@ -13,18 +14,20 @@
   interface Props {
     items?: EditableTabItem[];
     value?: string;
-    variant?: 'default' | 'line' | 'card';
+    variant?: TabsVariant;
     orientation?: 'horizontal' | 'vertical';
     scrollable?: boolean;
     addable?: boolean;
     addLabel?: string;
     maxItems?: number;
+    draggable?: boolean;
     panel?: Snippet<[string]>;
     extra?: Snippet;
     class?: string;
     onadd?: () => EditableTabItem | undefined;
     onremove?: (value: string) => void;
     onitemschange?: (items: EditableTabItem[]) => void;
+    onReorder?: (items: EditableTabItem[]) => void;
   }
 
   let {
@@ -36,15 +39,18 @@
     addable = true,
     addLabel = 'Add tab',
     maxItems = 20,
+    draggable = false,
     panel,
     extra,
     class: className = '',
     onadd,
     onremove,
     onitemschange,
+    onReorder,
   }: Props = $props();
 
   let sequence = $state(0);
+  let draggedValue = $state<string | null>(null);
 
   function update(next: EditableTabItem[]) {
     items = next;
@@ -75,6 +81,20 @@
     if (value === item.value) value = next[Math.max(0, index - 1)]?.value ?? next[0]?.value ?? '';
     onremove?.(item.value);
   }
+
+  function reorderByDrop(targetValue: string): void {
+    if (!draggable || !draggedValue || draggedValue === targetValue) return;
+    const fromIndex = items.findIndex((entry) => entry.value === draggedValue);
+    const toIndex = items.findIndex((entry) => entry.value === targetValue);
+    if (fromIndex < 0 || toIndex < 0) return;
+    const next = [...items];
+    const [moved] = next.splice(fromIndex, 1);
+    if (!moved) return;
+    next.splice(toIndex, 0, moved);
+    update(next);
+    onReorder?.(next);
+    draggedValue = null;
+  }
 </script>
 
 <Tabs.Root bind:value class={className}>
@@ -85,9 +105,29 @@
       {scrollable}
       class={orientation === 'vertical' ? 'min-w-40' : ''}
     >
-      {#each items as item (item.value)}
-        <Tabs.Trigger value={item.value} disabled={item.disabled ?? false}>
-          <span>{item.label}</span>
+      {#each items as item, idx (item.value)}
+        <div
+          role="presentation"
+          class="svadmin-editable-tabs__item inline-flex items-center gap-0.5"
+          data-tab-item={item.value}
+          draggable={draggable && !item.disabled}
+          data-draggable={draggable ? 'true' : undefined}
+          ondragstart={() => { if (draggable && !item.disabled) draggedValue = item.value; }}
+          ondragover={(event) => { if (draggable && !item.disabled) event.preventDefault(); }}
+          ondrop={(event) => {
+            if (!draggable || item.disabled) return;
+            event.preventDefault();
+            reorderByDrop(item.value);
+          }}
+          ondragend={() => { draggedValue = null; }}
+        >
+          <Tabs.Trigger
+            value={item.value}
+            data-value={item.value}
+            disabled={item.disabled ?? false}
+          >
+            <span>{item.label}</span>
+          </Tabs.Trigger>
           {#if item.closable !== false && !item.disabled}
             <button
               type="button"
@@ -95,13 +135,13 @@
               aria-label={`Close ${item.label}`}
               onclick={(event) => {
                 event.stopPropagation();
-                remove(item, items.indexOf(item));
+                remove(item, idx);
               }}
             >
               <X class="h-3 w-3" />
             </button>
           {/if}
-        </Tabs.Trigger>
+        </div>
       {/each}
       {#if addable && items.length < maxItems}
         <button type="button" class="svadmin-editable-tabs__add" onclick={add}>

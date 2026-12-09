@@ -27,6 +27,7 @@
     "test": "bun scripts/run-tests.ts",
     "verify": "bun scripts/verify.ts",
     "test:e2e": "bun run playwright test",
+    "test:visual": "bun run playwright test --config=playwright.visual.config.ts",
     "audit": "bun scripts/audit-dependencies.ts",
     "theme:audit": "bun scripts/audit-theme-contrast.ts --check",
     "docs:components": "bun scripts/component-docs.ts --check",

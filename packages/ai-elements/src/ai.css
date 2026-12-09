@@ -124,8 +124,9 @@
 .svadmin-ai__markdown p { margin: 0.5rem 0; }
 .svadmin-ai__markdown p:first-child { margin-top: 0; }
 .svadmin-ai__markdown p:last-child { margin-bottom: 0; }
-.svadmin-ai__markdown [data-ai-code-block-wrapper] { overflow: hidden; margin: 0.75rem 0; border-radius: 0.375rem; background: var(--foreground, CanvasText); color: var(--background, Canvas); }
-.svadmin-ai__markdown [data-ai-code-block-header] { display: flex; min-height: 2rem; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.375rem 0.75rem; border-bottom: 1px solid color-mix(in oklch, var(--background, Canvas) 18%, transparent); font-size: 0.75rem; }
+.svadmin-ai__markdown [data-ai-code-block-wrapper] { overflow: hidden; margin: 0.75rem 0; border: 1px solid var(--border, #E5E6EB); border-radius: 0.375rem; background: var(--card, #17171A); color: var(--card-foreground, #1D2129); }
+:is(.dark, [data-color-scheme="dark"]) .svadmin-ai__markdown [data-ai-code-block-wrapper] { background: #1E1E22; color: #E6E6E6; border-color: var(--border, #484849); }
+.svadmin-ai__markdown [data-ai-code-block-header] { display: flex; min-height: 2rem; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.375rem 0.75rem; border-bottom: 1px solid var(--border, #E5E6EB); background: var(--muted, #F2F3F5); color: var(--muted-foreground, #4E5969); font-size: 0.75rem; }
 .svadmin-ai__markdown [data-ai-copy] { border: 0; padding: 0.25rem; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .svadmin-ai__markdown [data-ai-copy]:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .svadmin-ai__markdown pre { overflow-x: auto; margin: 0; padding: 0.75rem; }

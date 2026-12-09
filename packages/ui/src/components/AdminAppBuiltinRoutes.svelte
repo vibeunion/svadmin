@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+  import { definedOptions } from '@svadmin/core/options';
   import type { MenuItem } from '@svadmin/core';
   import LazyPage from './LazyPage.svelte';
   import SettingsPage from './LazySettingsPage.svelte';
@@ -92,7 +93,16 @@
 {/snippet}
 
 {#if builtinAccess}
-  <RouteAccessGuard resource={builtinAccess.resource} action={builtinAccess.action} {...builtinAccess.id === undefined ? {} : { id: builtinAccess.id }}>
+  <RouteAccessGuard
+    {...definedOptions({
+      resource: builtinAccess.resource,
+      action: builtinAccess.action,
+      id: builtinAccess.id,
+      access: builtinAccess.access,
+      accessAll: builtinAccess.accessAll,
+      accessAny: builtinAccess.accessAny,
+    })}
+  >
     {@render builtinContent()}
   </RouteAccessGuard>
 {:else}

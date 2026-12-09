@@ -440,7 +440,7 @@
     <table bind:this={tableRoot} role="treegrid" aria-label={ariaLabel ?? i18n.t('treeTable.label')}
       aria-rowcount={flattenedRows.length + 1} aria-colcount={cellCount}
       aria-multiselectable={selectable ? 'true' : undefined} aria-disabled={disabled}
-      class="w-full text-left text-xs border-collapse">
+      class="w-full text-start text-xs border-collapse">
       <thead class="bg-muted/50 border-b border-border/60 font-semibold text-muted-foreground">
         <tr>
           {#if selectable}
@@ -464,7 +464,7 @@
             </th>
           {/each}
           {#if rowActions}
-            <th class="w-20 px-3 py-2 text-right">{i18n.t('common.actions')}</th>
+            <th class="w-20 px-3 py-2 text-end">{i18n.t('common.actions')}</th>
           {/if}
         </tr>
       </thead>
@@ -559,7 +559,7 @@
             {/each}
 
             {#if rowActions}
-              <td class="w-20 px-3 py-2 text-right">
+              <td class="w-20 px-3 py-2 text-end">
                 <div class="tree-cell">
                 {@render rowActions({ record: row.record, id: row.id })}
                 </div>

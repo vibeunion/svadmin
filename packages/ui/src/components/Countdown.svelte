@@ -93,7 +93,7 @@
 <style>
   .svadmin-countdown { display: grid; gap: var(--svadmin-space-1); }
   .svadmin-countdown__title { margin: 0; color: var(--muted-foreground); font-size: var(--svadmin-text-label); }
-  .svadmin-countdown__value { color: var(--foreground); font-size: var(--svadmin-text-heading); font-weight: 650; font-variant-numeric: tabular-nums; line-height: var(--svadmin-leading-tight); }
+  .svadmin-countdown__value { color: var(--foreground); font-size: var(--svadmin-text-title); font-weight: 650; font-variant-numeric: tabular-nums; line-height: var(--svadmin-leading-tight); }
   .svadmin-countdown[data-finished='true'] .svadmin-countdown__value { color: var(--muted-foreground); }
   .svadmin-countdown__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>

@@ -127,7 +127,7 @@
           <div
             role="button"
             tabindex="0"
-            class="w-full text-left focus-visible:outline-none"
+            class="w-full text-start focus-visible:outline-none"
             aria-label={`编辑 ${node.title}`}
             onclick={() => onnodeclick?.(node)}
             onkeydown={(event) => {
@@ -144,7 +144,7 @@
             <button
               type="button"
               aria-label={`删除 ${node.title}`}
-              class="absolute right-2 top-2 p-0.5 text-muted-foreground transition-colors hover:text-destructive"
+              class="absolute end-2 top-2 p-0.5 text-muted-foreground transition-colors hover:text-destructive"
               onclick={(event) => {
                 event.stopPropagation();
                 ondeletenode?.(node.id);
@@ -195,7 +195,7 @@
           <!-- Node Body -->
           <button
             type="button"
-            class="flex w-full flex-col items-start p-3 text-left transition-colors hover:bg-muted/30 focus-visible:outline-none"
+            class="flex w-full flex-col items-start p-3 text-start transition-colors hover:bg-muted/30 focus-visible:outline-none"
             onclick={() => onnodeclick?.(node)}
           >
             <div class="text-xs text-foreground line-clamp-2">

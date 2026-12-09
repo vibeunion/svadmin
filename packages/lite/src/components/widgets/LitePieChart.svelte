@@ -34,13 +34,13 @@
       {@const pct = total > 0 ? ((point.value / total) * 100).toFixed(1) : '0.0'}
       <div class="lite-inline-lg" style="align-items: center; font-size: 13px;">
         <span style="width: 12px; height: 12px; border-radius: 50%; background: {point.color ?? defaultColors[i % defaultColors.length]}; flex-shrink: 0;"></span>
-        <span style="flex: 1; color: #334155;">{point.label}</span>
-        <span style="color: #425466; font-weight: 500;">{point.value}</span>
-        <span style="color: #94a3b8; font-size: 12px; min-width: 48px; text-align: right;">{pct}%</span>
+        <span class="lite-chart-label" style="flex: 1; color: #1D2129;">{point.label}</span>
+        <span class="lite-chart-value" style="color: #4E5969; font-weight: 500;">{point.value}</span>
+        <span class="lite-chart-pct" style="color: #86909C; font-size: 12px; min-width: 48px; text-align: right;">{pct}%</span>
       </div>
     {/each}
     {#if data.length === 0}
-      <p style="color: #94a3b8; font-style: italic; text-align: center; margin: 0;">No data</p>
+      <p class="lite-chart-empty" style="color: #86909C; font-style: italic; text-align: center; margin: 0;">No data</p>
     {/if}
   </div>
 </div>

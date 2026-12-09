@@ -124,7 +124,7 @@
 </script>
 
 <div
-  class={cn('relative inline-block text-left', className)}
+  class={cn('relative inline-block text-start', className)}
   data-svadmin-component="tenant-context-switcher"
 >
   <!-- 切换触发器按钮 -->
@@ -143,7 +143,7 @@
       {/if}
     </div>
 
-    <div class="flex flex-col text-left">
+    <div class="flex flex-col text-start">
       <div class="flex items-center gap-1.5">
         <span class="font-medium text-sm leading-tight tracking-tight text-foreground line-clamp-1 max-w-[160px]">
           {currentTenant?.name ?? placeholder}
@@ -160,7 +160,7 @@
       </span>
     </div>
 
-    <div class="ml-1 text-muted-foreground">
+    <div class="ms-1 text-muted-foreground">
       {#if isSwitching}
         <ArrowRightLeft class="w-3.5 h-3.5 animate-spin text-primary" />
       {:else}
@@ -178,18 +178,18 @@
     ></div>
 
     <div
-      class="absolute left-0 mt-1.5 w-80 rounded-md border border-border bg-card text-foreground shadow-xl z-50 overflow-hidden flex flex-col animate-in fade-in-0 zoom-in-95 duration-150"
+      class="absolute start-0 mt-1.5 w-80 rounded-md border border-border bg-card text-foreground shadow-xl z-50 overflow-hidden flex flex-col animate-in fade-in-0 zoom-in-95 duration-150"
       role="listbox"
     >
       <!-- 搜索栏 -->
       <div class="p-2.5 border-b border-border bg-muted/20">
         <div class="relative flex items-center">
-          <Search class="absolute left-2.5 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
+          <Search class="absolute start-2.5 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
           <input
             type="text"
             bind:value={searchQuery}
             placeholder={searchPlaceholder}
-            class="w-full pl-8 pr-3 py-1.5 text-xs rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+            class="w-full ps-8 pe-3 py-1.5 text-xs rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
       </div>
@@ -206,7 +206,7 @@
               <button
                 type="button"
                 class={cn(
-                  'text-xs px-2 py-1 rounded-md border text-left transition-colors flex items-center gap-1.5',
+                  'text-xs px-2 py-1 rounded-md border text-start transition-colors flex items-center gap-1.5',
                   recent.id === currentTenantId
                     ? 'border-primary/40 bg-primary/10 text-primary font-medium'
                     : 'border-border bg-muted/30 text-foreground hover:bg-muted'
@@ -237,7 +237,7 @@
             <button
               type="button"
               class={cn(
-                'w-full flex items-center justify-between p-2 rounded-lg text-left transition-colors',
+                'w-full flex items-center justify-between p-2 rounded-lg text-start transition-colors',
                 isSelected ? 'bg-primary/10 text-primary' : 'hover:bg-muted/60 text-foreground',
                 isSuspended && 'opacity-60 cursor-not-allowed'
               )}
@@ -275,7 +275,7 @@
               </div>
 
               {#if isSelected}
-                <Check class="w-4 h-4 text-primary shrink-0 ml-2" />
+                <Check class="w-4 h-4 text-primary shrink-0 ms-2" />
               {/if}
             </button>
           {/each}
@@ -300,7 +300,7 @@
 
         <button
           type="button"
-          class="flex items-center gap-1 px-2.5 py-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors ml-auto"
+          class="flex items-center gap-1 px-2.5 py-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors ms-auto"
           onclick={() => {
             isOpen = false;
             onManageWorkspaces?.();

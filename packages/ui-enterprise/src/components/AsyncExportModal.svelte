@@ -270,7 +270,7 @@
                 bind:value={fileName}
                 placeholder="请输入导出报表名称"
               />
-              <span class="text-muted-foreground font-mono shrink-0 ml-1">.{currentFormat}</span>
+              <span class="text-muted-foreground font-mono shrink-0 ms-1">.{currentFormat}</span>
             </div>
           </div>
 
@@ -398,7 +398,7 @@
                 <button
                   type="button"
                   class={cn(
-                    'flex items-center gap-2 p-1.5 rounded text-left transition-colors cursor-pointer',
+                    'flex items-center gap-2 p-1.5 rounded text-start transition-colors cursor-pointer',
                     selectedColumnKeys.includes(col.key)
                       ? 'bg-card text-foreground font-medium shadow-2xs'
                       : 'text-muted-foreground hover:bg-muted/40'
@@ -455,19 +455,19 @@
               {#if exportResult.rowCount !== undefined}
                 <div>
                   <span class="text-muted-foreground">数据行数:</span>
-                  <span class="font-semibold text-foreground ml-1">{exportResult.rowCount.toLocaleString()}</span>
+                  <span class="font-semibold text-foreground ms-1">{exportResult.rowCount.toLocaleString()}</span>
                 </div>
               {/if}
               {#if exportResult.fileSize}
                 <div>
                   <span class="text-muted-foreground">文件大小:</span>
-                  <span class="font-semibold text-foreground ml-1">{exportResult.fileSize}</span>
+                  <span class="font-semibold text-foreground ms-1">{exportResult.fileSize}</span>
                 </div>
               {/if}
               {#if exportResult.durationMs !== undefined}
                 <div>
                   <span class="text-muted-foreground">生成耗时:</span>
-                  <span class="font-semibold text-foreground ml-1">{exportResult.durationMs}ms</span>
+                  <span class="font-semibold text-foreground ms-1">{exportResult.durationMs}ms</span>
                 </div>
               {/if}
             </div>

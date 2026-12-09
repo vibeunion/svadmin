@@ -25,6 +25,8 @@
 	const isActive = $derived(active ?? tabs.value === value);
 	const shouldDestroy = $derived(destroyProp ?? tabs.destroyOnHide ?? true);
 	const isLazy = $derived(lazyProp ?? tabs.lazyload ?? false);
+	const resolvedId = $derived(typeof restProps.id === "string" && restProps.id ? restProps.id : tabs.contentId(value));
+	const labelledById = $derived(tabs.triggerId(value));
 	let hasActivated = $state(false);
 	$effect.pre(() => {
 		if (isActive) hasActivated = true;
@@ -35,6 +37,8 @@
 {#if shouldMount}
 	<div
 		bind:this={ref}
+		id={resolvedId}
+		aria-labelledby={labelledById}
 		data-slot="tabs-content"
 		role="tabpanel"
 		hidden={!isActive ? true : undefined}

@@ -99,6 +99,10 @@
   .svadmin-breadcrumbs__label {
     color: var(--muted-foreground);
   }
+  .svadmin-breadcrumbs__dropdown {
+    color: inherit;
+    background: transparent;
+  }
   .svadmin-filter-toolbar {
     --svadmin-filter-control-height: var(--svadmin-control-h);
     --svadmin-filter-control-font: var(--svadmin-text-body);

@@ -3,6 +3,7 @@
   import { definedOptions } from '@svadmin/core/options';
   import { captureAdminContext, formatAdminTime, notifyWithProvider, type ApiCredentialSummary, type WebhookSummary } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { componentText } from './component-messages.js';
   import { Check, Copy, Plus, ShieldCheck, Trash2 } from '@lucide/svelte';
   import { Button } from './ui/button/index.js';
   import { Checkbox } from './ui/checkbox/index.js';
@@ -19,7 +20,6 @@
   const controlId = $props.id();
   const adminContext = captureAdminContext();
   const credentialProvider = $derived(adminContext.credentialProvider);
-  const isZh = $derived(i18n.locale === 'zh-CN');
   function permissionLabel(permission: string): string {
     const key = `api.permission.${permission.toLowerCase()}`;
     const translated = i18n.t(key);
@@ -186,14 +186,14 @@
       if (currentRequest === requestId && generatedSecret === secret) copied = true;
     } catch {
       if (currentRequest === requestId && generatedSecret === secret) {
-        copyError = isZh ? '复制失败，请手动保存密钥。' : 'Copy failed. Save the secret manually.';
+        copyError = componentText(i18n, i18n.locale, 'api.copySecretFailed');
       }
     }
   }
 </script>
 
 <ContentPageShell pageId="api-settings" width="wide" title={i18n.t('settings.api')} description={i18n.t('settings.apiDescription')}>
-  {#if !credentialProvider}<FeedbackNotice tone="warning" message={isZh ? '未配置 CredentialProvider。页面不会在浏览器内生成假密钥或假 Webhook。' : 'CredentialProvider is not configured. This page does not generate simulated browser credentials or webhooks.'} />{/if}
+  {#if !credentialProvider}<FeedbackNotice tone="warning" message={componentText(i18n, i18n.locale, 'api.missingProviderWarning')} />{/if}
   <WorkspaceLayout secondaryWidth="21rem">
     {#snippet summary()}
       {#if generatedSecret}
@@ -221,7 +221,7 @@
                 permissions: key.permissions,
               }))}
               stateTitle={i18n.t('api.noKeys')}
-              stateDescription={credentialProvider ? i18n.t('api.generateDesc') : (isZh ? '配置 CredentialProvider 后可管理真实凭据。' : 'Configure CredentialProvider to manage real credentials.')}
+              stateDescription={credentialProvider ? i18n.t('api.generateDesc') : componentText(i18n, i18n.locale, 'api.configureProviderKeys')}
               {...definedOptions({ onrevoke: credentialProvider ? (key: { id: string }) => revokeKey(key.id) : undefined })}
             />
         </SettingsGroup>
@@ -249,7 +249,7 @@
             </div>
           </form>
           {#if webhooks.length === 0}
-            <DataState state="empty" title={i18n.t('api.noWebhooks')} description={credentialProvider ? i18n.t('api.webhooksDesc') : (isZh ? '配置 CredentialProvider 后可管理真实 Webhook。' : 'Configure CredentialProvider to manage real webhooks.')} />
+            <DataState state="empty" title={i18n.t('api.noWebhooks')} description={credentialProvider ? i18n.t('api.webhooksDesc') : componentText(i18n, i18n.locale, 'api.configureProviderWebhooks')} />
           {:else}
             <div class="divide-y divide-border border-t border-border">
               {#each webhooks as hook (hook.id)}
@@ -288,6 +288,6 @@
 </ContentPageShell>
 <ConfirmDialog open={pendingDanger !== null}
   title={pendingDanger?.label ?? ''}
-  message={isZh ? '撤销或删除后，使用此凭据或 Webhook 的服务将受影响。确认继续？' : 'Services using this credential or webhook will be affected. Continue?'}
+  message={componentText(i18n, i18n.locale, 'api.confirmDangerMessage')}
   oncancel={() => pendingDanger = null}
   onconfirm={() => { const action = pendingDanger; pendingDanger = null; void action?.run(); }} />

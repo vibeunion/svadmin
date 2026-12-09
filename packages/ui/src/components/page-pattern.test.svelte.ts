@@ -99,7 +99,7 @@ describe('PagePattern', () => {
 
     const trigger = rowView.getByRole('button', { name: '打开 华东检测中心 操作' });
     await fireEvent.click(trigger);
-    await fireEvent.click(rowView.getByRole('button', { name: '选择记录' }));
+    await fireEvent.click(rowView.getByRole('menuitem', { name: '选择记录' }));
     expect(rowView.getByRole('checkbox')).toHaveProperty('checked', true);
     expect(screen.getByRole('checkbox', {
       name: '选择记录 新能源汽车高压电气安全与环境可靠性联合实验室',
@@ -107,7 +107,7 @@ describe('PagePattern', () => {
     expect(screen.getByText('已选择 1 条记录')).toBeTruthy();
 
     await fireEvent.click(trigger);
-    expect(rowView.queryByRole('button', { name: '选择记录' })).toBeNull();
+    expect(rowView.queryByRole('menuitem', { name: '选择记录' })).toBeNull();
   });
 
   it('recovers from a failed query without exposing a premature success view', async () => {

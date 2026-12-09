@@ -1,6 +1,7 @@
 <script lang="ts">
   import ChartTooltip from './ChartTooltip.svelte';
   import { CHART_PALETTE, observeChartWidth } from './chart-utils.js';
+  import { chartMessages } from './chart-i18n.js';
 
   export interface RadialBarDatum {
     label: string;
@@ -12,16 +13,20 @@
   let {
     data = [],
     size = 220,
+    locale,
     showTooltip = true,
     showLegend = true,
     class: className = '',
   }: {
     data?: RadialBarDatum[];
     size?: number;
+    locale?: string;
     showTooltip?: boolean;
     showLegend?: boolean;
     class?: string;
   } = $props();
+
+  const msg = $derived(chartMessages(locale));
 
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(0);
@@ -44,7 +49,7 @@
 
 <div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-center gap-2 {className}" data-svadmin-component="RadialBarChart">
   {#if data.length === 0}
-    <p class="py-8 text-sm text-muted-foreground">No data</p>
+    <p class="py-8 text-sm text-muted-foreground">{msg.empty}</p>
   {:else}
     <svg width={renderSize} height={renderSize} viewBox={`0 0 ${renderSize} ${renderSize}`} class="h-auto max-w-full" role="img" aria-label="Radial bar chart">
       {#each data as d, i (d.label)}

@@ -11,8 +11,11 @@
 	import { componentText } from "../../component-messages.js";
 	import { Maximize2, Minimize2 } from '@lucide/svelte';
 	import XIcon from '@lucide/svelte/icons/x';
+	import { buildWatermarkOverlayStyle, getWatermarkContext } from "../../watermark-context.js";
 
 	const config = useComponentConfig();
+	const watermarkGetter = getWatermarkContext();
+	const watermarkOverlayStyle = $derived(buildWatermarkOverlayStyle(watermarkGetter?.()));
 	const modalDefaults = $derived((config.componentDefaults?.Modal ?? {}) as Record<string, unknown>);
 
 	let {
@@ -23,6 +26,9 @@
 		children,
 		showCloseButton = true,
 		closeOnOverlayClick,
+		maskClosable,
+		destroyOnClose,
+		unmountOnExit,
 		size,
 		width,
 		loading = false,
@@ -34,41 +40,109 @@
 		mask,
 		escToClose,
 		simple,
+		afterOpen,
+		afterClose,
 		...restProps
 	}: WithoutChildrenOrChild<DialogPrimitive.ContentProps> & {
-		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>>;
+		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>> | undefined;
 		children: Snippet;
-		showCloseButton?: boolean;
+		showCloseButton?: boolean | undefined;
 		/** 信息展示可点遮罩关闭。录入表单应传 false。 */
-		closeOnOverlayClick?: boolean;
+		closeOnOverlayClick?: boolean | undefined;
+		/** `closeOnOverlayClick` 的别名 */
+		maskClosable?: boolean | undefined;
+		/** 关闭时是否销毁弹窗内容（默认 true） */
+		destroyOnClose?: boolean | undefined;
+		/** `destroyOnClose` 的别名 */
+		unmountOnExit?: boolean | undefined;
 		/** 建议宽度：400 / 520 / 720。不传则保持现有默认宽度。 */
-		size?: 'sm' | 'md' | 'lg';
+		size?: 'sm' | 'md' | 'lg' | undefined;
 		/** 自定义宽度（支持 number px 或 CSS 长度字符串） */
-		width?: number | string;
+		width?: number | string | undefined;
 		/** 加载中时正文区保持最小高度，避免标题和按钮跳动。 */
-		loading?: boolean;
+		loading?: boolean | undefined;
 		/** 允许拖动标题栏移动弹窗位置 */
-		draggable?: boolean;
+		draggable?: boolean | undefined;
 		/** 显示全屏切换按钮 */
-		fullscreenable?: boolean;
+		fullscreenable?: boolean | undefined;
 		/** 受控/双向绑定的全屏状态 */
-		fullscreen?: boolean;
+		fullscreen?: boolean | undefined;
 		/** 是否垂直居中（默认 true） */
-		alignCenter?: boolean;
+		alignCenter?: boolean | undefined;
 		/** 非垂直居中时的顶部偏移（如 '100px' 或 80） */
-		top?: number | string;
+		top?: number | string | undefined;
 		/** 是否显示遮罩层（默认 true） */
-		mask?: boolean;
+		mask?: boolean | undefined;
 		/** 是否允许 ESC 键关闭（默认 true） */
-		escToClose?: boolean;
+		escToClose?: boolean | undefined;
 		/** 简洁弹窗模式 */
-		simple?: boolean;
+		simple?: boolean | undefined;
+		/** 打开后的回调 */
+		afterOpen?: (() => void) | undefined;
+		/** 关闭后的回调 */
+		afterClose?: (() => void) | undefined;
 	} = $props();
 
 	const i18n = useTranslation();
 	const effectiveCloseOnOverlay = $derived(
-		closeOnOverlayClick ?? (typeof modalDefaults['closeOnOverlayClick'] === 'boolean' ? modalDefaults['closeOnOverlayClick'] : true),
+		closeOnOverlayClick ??
+			maskClosable ??
+			(typeof modalDefaults['maskClosable'] === 'boolean'
+				? modalDefaults['maskClosable']
+				: typeof modalDefaults['closeOnOverlayClick'] === 'boolean'
+					? modalDefaults['closeOnOverlayClick']
+					: true),
 	);
+	const effectiveDestroyOnClose = $derived(
+		destroyOnClose ??
+			unmountOnExit ??
+			(typeof modalDefaults['destroyOnClose'] === 'boolean'
+				? modalDefaults['destroyOnClose']
+				: typeof modalDefaults['unmountOnExit'] === 'boolean'
+					? modalDefaults['unmountOnExit']
+					: true),
+	);
+	let hasOpened = $state(false);
+	let offsetX = $state(0);
+	let offsetY = $state(0);
+
+	function trackOpen(_node: HTMLElement, isOpen: boolean) {
+		let prevOpen = isOpen;
+		if (isOpen) {
+			if (!hasOpened) hasOpened = true;
+			queueMicrotask(() => {
+				if (prevOpen) afterOpen?.();
+			});
+		}
+		return {
+			update(nextOpen: boolean) {
+				if (nextOpen && !prevOpen) {
+					prevOpen = true;
+					if (!hasOpened) hasOpened = true;
+					queueMicrotask(() => {
+						afterOpen?.();
+					});
+				} else if (!nextOpen && prevOpen) {
+					prevOpen = false;
+					offsetX = 0;
+					offsetY = 0;
+					queueMicrotask(() => {
+						afterClose?.();
+					});
+				}
+			},
+			destroy() {
+				if (prevOpen) {
+					prevOpen = false;
+					offsetX = 0;
+					offsetY = 0;
+					queueMicrotask(() => {
+						afterClose?.();
+					});
+				}
+			},
+		};
+	}
 	const effectiveSize = $derived(
 		size ?? (modalDefaults['size'] === 'sm' || modalDefaults['size'] === 'md' || modalDefaults['size'] === 'lg' ? modalDefaults['size'] : undefined),
 	);
@@ -96,9 +170,6 @@
 	const effectiveWidth = $derived(
 		width ?? (typeof modalDefaults['width'] === 'number' || typeof modalDefaults['width'] === 'string' ? modalDefaults['width'] : undefined),
 	);
-
-	let offsetX = $state(0);
-	let offsetY = $state(0);
 
 	const mergedStyle = $derived.by(() => {
 		const parts: string[] = [];
@@ -131,19 +202,32 @@
 		const startY = event.clientY;
 		const originX = offsetX;
 		const originY = offsetY;
+		const startRect = ref?.getBoundingClientRect();
 
 		function onMove(moveEvent: PointerEvent) {
-			offsetX = originX + (moveEvent.clientX - startX);
-			offsetY = originY + (moveEvent.clientY - startY);
+			let dx = moveEvent.clientX - startX;
+			let dy = moveEvent.clientY - startY;
+			if (startRect && typeof window !== 'undefined' && (startRect.width > 0 || startRect.height > 0)) {
+				const minDx = -startRect.left;
+				const maxDx = Math.max(minDx, window.innerWidth - startRect.right);
+				const minDy = -startRect.top;
+				const maxDy = Math.max(minDy, window.innerHeight - startRect.bottom);
+				dx = Math.max(minDx, Math.min(maxDx, dx));
+				dy = Math.max(minDy, Math.min(maxDy, dy));
+			}
+			offsetX = originX + dx;
+			offsetY = originY + dy;
 		}
 
 		function onUp() {
 			window.removeEventListener('pointermove', onMove);
 			window.removeEventListener('pointerup', onUp);
+			window.removeEventListener('pointercancel', onUp);
 		}
 
 		window.addEventListener('pointermove', onMove);
 		window.addEventListener('pointerup', onUp);
+		window.addEventListener('pointercancel', onUp);
 	}
 </script>
 
@@ -156,13 +240,17 @@
 		data-slot="dialog-content"
 		data-dialog-size={effectiveSize}
 		data-close-on-overlay={effectiveCloseOnOverlay ? 'true' : 'false'}
+		data-destroy-on-close={effectiveDestroyOnClose ? 'true' : 'false'}
 		data-loading={loading ? 'true' : undefined}
 		data-draggable={effectiveDraggable ? 'true' : undefined}
 		data-fullscreen={fullscreen ? 'true' : undefined}
 		data-simple={effectiveSimple ? 'true' : undefined}
+		data-watermark-inherit={watermarkOverlayStyle ? 'true' : undefined}
 		aria-busy={loading ? 'true' : undefined}
 		interactOutsideBehavior={effectiveCloseOnOverlay ? 'close' : 'ignore'}
 		escapeKeydownBehavior={effectiveEscToClose ? 'close' : 'ignore'}
+		trapFocus={restProps.trapFocus ?? config.focusLock ?? true}
+		forceMount={restProps.forceMount ?? (!effectiveDestroyOnClose && hasOpened)}
 		style={mergedStyle}
 		onpointerdown={handlePointerDown}
 		class={cn(
@@ -171,36 +259,56 @@
 		)}
 		{...restProps}
 	>
-		{@render children?.()}
-		{#if effectiveFullscreenable}
-			<Button
-				type="button"
-				variant="ghost"
-				size="icon-sm"
-				class="svadmin-dialog-fullscreen"
-				data-dialog-fullscreen-toggle
-				aria-label={componentText(i18n, i18n.locale, fullscreen ? 'dialog.exitFullscreen' : 'dialog.fullscreen', config.localeMessages)}
-				aria-pressed={fullscreen}
-				onclick={() => {
-					fullscreen = !fullscreen;
-				}}
+		{#snippet child({ props, open: dialogOpen })}
+			<div
+				{...props}
+				use:trackOpen={dialogOpen}
+				hidden={!dialogOpen || undefined}
+				inert={!dialogOpen || undefined}
+				aria-hidden={!dialogOpen || undefined}
+				data-state={dialogOpen ? 'open' : 'closed'}
 			>
-				{#if fullscreen}
-					<Minimize2 class="size-4" />
-				{:else}
-					<Maximize2 class="size-4" />
+				{@render children?.()}
+				{#if watermarkOverlayStyle}
+					<div
+						data-svadmin-watermark
+						data-svadmin-watermark-overlay="true"
+						aria-hidden="true"
+						class="pointer-events-none absolute inset-0 select-none"
+						style={watermarkOverlayStyle}
+					></div>
 				{/if}
-			</Button>
-		{/if}
-		{#if showCloseButton}
-			<DialogPrimitive.Close data-slot="dialog-close">
-				{#snippet child({ props })}
-					<Button variant="ghost" class="svadmin-dialog-dismiss absolute top-2 end-2" size="icon-sm" {...props}>
-						<XIcon  />
-						<span class="svadmin-sr-only">{i18n.t('common.close')}</span>
+				{#if effectiveFullscreenable}
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon-sm"
+						class="svadmin-dialog-fullscreen"
+						data-dialog-fullscreen-toggle
+						aria-label={componentText(i18n, i18n.locale, fullscreen ? 'dialog.exitFullscreen' : 'dialog.fullscreen', config.localeMessages)}
+						aria-pressed={fullscreen}
+						onclick={() => {
+							fullscreen = !fullscreen;
+						}}
+					>
+						{#if fullscreen}
+							<Minimize2 class="size-4" />
+						{:else}
+							<Maximize2 class="size-4" />
+						{/if}
 					</Button>
-				{/snippet}
-			</DialogPrimitive.Close>
-		{/if}
+				{/if}
+				{#if showCloseButton}
+					<DialogPrimitive.Close data-slot="dialog-close">
+						{#snippet child({ props: closeProps })}
+							<Button variant="ghost" class="svadmin-dialog-dismiss absolute top-2 end-2" size="icon-sm" {...closeProps}>
+								<XIcon />
+								<span class="svadmin-sr-only">{i18n.t('common.close')}</span>
+							</Button>
+						{/snippet}
+					</DialogPrimitive.Close>
+				{/if}
+			</div>
+		{/snippet}
 	</DialogPrimitive.Content>
 </DialogPortal>

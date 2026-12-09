@@ -25,7 +25,7 @@ function pendingUpload() {
 describe('workflow prerequisite regressions', () => {
   it('initializes both sides from a null date range and forwards optional native constraints', async () => {
     const onchange = vi.fn();
-    const view = render(DateRangeInput, { value: null, min: '2026-01-01', startId: 'start', onchange });
+    const view = render(DateRangeInput, { panel: false, value: null, min: '2026-01-01', startId: 'start', onchange });
     const input = view.container.querySelector('input');
     if (!input) throw new Error('Missing date input');
     expect(input.min).toBe('2026-01-01');

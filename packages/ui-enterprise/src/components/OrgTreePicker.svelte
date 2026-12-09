@@ -139,7 +139,7 @@
   )}
 >
   <!-- 第 1 列：部门组织树 -->
-  <div class="w-full lg:w-64 border-b lg:border-b-0 lg:border-r border-border flex flex-col bg-muted/20">
+  <div class="w-full lg:w-64 border-b lg:border-b-0 lg:border-e border-border flex flex-col bg-muted/20">
     <div class="p-3 border-b border-border font-semibold text-xs text-muted-foreground flex items-center gap-1.5">
       <Building size={14} class="text-primary" />
       <span>{i18n.t('org.selectDepartment')}</span>
@@ -156,7 +156,7 @@
               'flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs cursor-pointer transition-colors hover:bg-accent/60',
               isActive && 'bg-primary/10 text-primary font-medium',
             )}
-            style={`padding-left: ${level * 16 + 8}px`}
+            style={`padding-inline-start: ${level * 16 + 8}px`}
             onclick={() => { activeDeptId = dept.id; searchQuery = ''; }}
             role="button"
             tabindex="0"
@@ -200,15 +200,15 @@
   </div>
 
   <!-- 第 2 列：成员勾选列表 -->
-  <div class="flex-1 flex flex-col border-b lg:border-b-0 lg:border-r border-border bg-background">
+  <div class="flex-1 flex flex-col border-b lg:border-b-0 lg:border-e border-border bg-background">
     <div class="p-3 border-b border-border flex items-center justify-between gap-3">
       <div class="relative flex-1">
-        <Search size={14} class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <Search size={14} class="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <input
           type="text"
           bind:value={searchQuery}
           placeholder={i18n.t('org.searchMember')}
-          class="h-8 w-full rounded-md border border-input bg-background pl-8 pr-3 text-xs placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+          class="h-8 w-full rounded-md border border-input bg-background ps-8 pe-3 text-xs placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
         />
       </div>
 

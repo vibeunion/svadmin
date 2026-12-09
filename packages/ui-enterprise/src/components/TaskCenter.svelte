@@ -156,7 +156,7 @@
       <span>{triggerTextValue}</span>
       {#if runningCount > 0}
         <span
-          class="ml-1 inline-flex items-center justify-center h-4 min-w-[1rem] px-1 text-xs font-semibold rounded-full bg-primary text-primary-foreground"
+          class="ms-1 inline-flex items-center justify-center h-4 min-w-[1rem] px-1 text-xs font-semibold rounded-full bg-primary text-primary-foreground"
           data-svadmin-counter="running-tasks"
         >
           {runningCount}
@@ -297,7 +297,7 @@
             onclick={() => onclearcompleted?.()}
             data-svadmin-action="clear-completed"
           >
-            <Trash2 class="h-3 w-3 mr-1" />
+            <Trash2 class="h-3 w-3 me-1" />
             {i18n.t('taskCenter.clear')}
           </Button>
         {/if}
@@ -418,7 +418,7 @@
                       onclick={() => handleDownload(task)}
                       data-svadmin-action="download-result"
                     >
-                      <Download class="h-3 w-3 mr-1" />
+                      <Download class="h-3 w-3 me-1" />
                       {i18n.t('taskCenter.download')}
                     </Button>
                   {/if}
@@ -431,7 +431,7 @@
                       onclick={() => onretry?.(task)}
                       data-svadmin-action="retry-task"
                     >
-                      <RotateCw class="h-3 w-3 mr-1" />
+                      <RotateCw class="h-3 w-3 me-1" />
                       {i18n.t('taskCenter.retry')}
                     </Button>
                   {/if}
@@ -444,7 +444,7 @@
                       onclick={() => oncancel?.(task)}
                       data-svadmin-action="cancel-task"
                     >
-                      <XCircle class="h-3 w-3 mr-1" />
+                      <XCircle class="h-3 w-3 me-1" />
                       {i18n.t('taskCenter.cancel')}
                     </Button>
                   {/if}

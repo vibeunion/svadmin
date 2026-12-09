@@ -64,7 +64,7 @@
       <p class="min-w-0 break-words text-sm text-foreground">{message}</p>
       <div class="flex items-center gap-1 flex-shrink-0">
         <Button variant="ghost" size="sm" onclick={handleUndo} class="font-semibold text-primary">
-          <Undo2 class="h-3.5 w-3.5 mr-1" />
+          <Undo2 class="h-3.5 w-3.5 me-1" />
           {i18n.t('common.undo')}
         </Button>
         <Button variant="ghost" size="icon" class="h-7 w-7" onclick={handleDismiss} aria-label={i18n.t('common.close')}>

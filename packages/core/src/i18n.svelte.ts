@@ -1,10 +1,14 @@
 // Minimal i18n — simple key-value translation
 
 import { createContext } from 'svelte';
-import type { I18nProvider, I18nScope, I18nScopeOptions } from './i18n-types';
+import type { I18nParams, I18nProvider, I18nScope, I18nScopeOptions } from './i18n-types';
 import { en } from './locales/en.js';
 import { zhCN } from './locales/zh-CN.js';
-export type { I18nProvider, I18nScope, I18nScopeOptions } from './i18n-types';
+import { LOCALE_DISPLAY_NAMES } from './locales/meta.js';
+import { formatIcuMessage } from './i18n-icu.js';
+import { setSchemaValidationTranslator } from './schema-validation.js';
+export type { I18nParams, I18nParamValue, I18nProvider, I18nScope, I18nScopeOptions } from './i18n-types';
+export { formatIcuMessage } from './i18n-icu.js';
 
 const baseLocales: Record<string, Record<string, string>> = {
   'zh-CN': zhCN,
@@ -30,21 +34,54 @@ function detectLocale(): string {
 let currentLocale = $state(detectLocale());
 const [readI18nScopeContext, writeI18nScopeContext] = createContext<I18nScope>();
 
+const BUILTIN_LOCALE_CODES = Object.keys(LOCALE_DISPLAY_NAMES);
+
+function listAvailableLocaleCodes(): string[] {
+  const registered = Object.keys(locales);
+  const seen = new Set(BUILTIN_LOCALE_CODES);
+  const merged = [...BUILTIN_LOCALE_CODES];
+  for (const code of registered) {
+    if (!seen.has(code)) {
+      seen.add(code);
+      merged.push(code);
+    }
+  }
+  return merged;
+}
+
 function translateFromTables(
   locale: string,
   key: string,
-  params?: Record<string, string | number>,
+  params?: I18nParams,
 ): string {
   const localeTable = locales[locale];
-  let text = localeTable?.[key] ?? locales['en']?.[key] ?? key;
-
-  if (params) {
-    for (const [param, value] of Object.entries(params)) {
-      text = text.replaceAll(`{${param}}`, String(value));
+  const exactMessage = localeTable?.[key];
+  if (exactMessage !== undefined) {
+    return formatIcuMessage(exactMessage, locale, params);
+  }
+  const [prefix] = locale.split('-');
+  if (prefix) {
+    const matchedKey = Object.keys(locales).find(
+      (candidate) => candidate === prefix || candidate.startsWith(`${prefix}-`),
+    );
+    const matchedTable = matchedKey ? locales[matchedKey] : undefined;
+    const matchedMessage = matchedTable?.[key];
+    if (matchedMessage !== undefined) {
+      return formatIcuMessage(matchedMessage, locale, params);
     }
   }
+  const text = locales['en']?.[key] ?? key;
+  return formatIcuMessage(text, locale, params);
+}
 
-  return text;
+/** 按指定 locale 同步翻译文案，不修改全局单例 currentLocale（供 ConfigProvider 局部覆盖使用）。 */
+export function translateForLocale(
+  locale: string,
+  key: string,
+  params?: I18nParams,
+): string {
+  maybeLazyLoadLocale(locale);
+  return translateFromTables(locale, key, params);
 }
 
 function readCurrentI18nScope(): I18nScope | undefined {
@@ -89,6 +126,7 @@ export function createI18nScope(options: I18nScopeOptions = {}): I18nScope {
       return scopeProvider?.translate(key, params) ?? translateFromTables(locale, key, params);
     },
     setLocale(locale) {
+      maybeLazyLoadLocale(locale);
       const providerLocale = scopeProvider?.getLocale();
       const changed = scopeLocale !== locale || (scopeProvider !== undefined && providerLocale !== locale);
 
@@ -103,7 +141,7 @@ export function createI18nScope(options: I18nScopeOptions = {}): I18nScope {
       scopeLocale = provider?.getLocale() || detectLocale();
     },
     getAvailableLocales() {
-      return scopeProvider?.getAvailableLocales?.() ?? Object.keys(locales);
+      return scopeProvider?.getAvailableLocales?.() ?? listAvailableLocaleCodes();
     },
     updateOwner(nextOptions) {
       const providerChanged = scopeProvider !== nextOptions.provider;
@@ -137,7 +175,15 @@ export function getI18nScope(): I18nScope | undefined {
 
 let i18nProvider: I18nProvider | undefined;
 
+function maybeLazyLoadLocale(locale: string): void {
+  if (locale === 'en' || locale === 'zh-CN' || locales[locale]) return;
+  void import('./locales/loader.js')
+    .then((mod) => mod.loadLocalePack(locale))
+    .catch(() => undefined);
+}
+
 function setLegacyLocale(locale: string): void {
+  maybeLazyLoadLocale(locale);
   i18nProvider?.setLocale(locale);
   currentLocale = locale;
 }
@@ -149,10 +195,10 @@ function getLegacyLocale(): string {
 }
 
 function getLegacyAvailableLocales(): string[] {
-  return i18nProvider?.getAvailableLocales?.() ?? Object.keys(locales);
+  return i18nProvider?.getAvailableLocales?.() ?? listAvailableLocaleCodes();
 }
 
-function translateLegacy(key: string, params?: Record<string, string | number>): string {
+function translateLegacy(key: string, params?: I18nParams): string {
   const locale = currentLocale;
   return i18nProvider?.translate(key, params) ?? translateFromTables(locale, key, params);
 }
@@ -172,6 +218,7 @@ export function getI18nProvider(): I18nProvider | undefined {
 }
 
 export function setLocale(locale: string): void {
+  maybeLazyLoadLocale(locale);
   const scope = readCurrentI18nScope();
   if (scope) {
     scope.setLocale(locale);
@@ -188,9 +235,11 @@ export function getAvailableLocales(): string[] {
   return readCurrentI18nScope()?.getAvailableLocales() ?? getLegacyAvailableLocales();
 }
 
-export function t(key: string, params?: Record<string, string | number>): string {
+export function t(key: string, params?: I18nParams): string {
   return readCurrentI18nScope()?.translate(key, params) ?? translateLegacy(key, params);
 }
+
+setSchemaValidationTranslator((key, params) => t(key, params));
 
 export function addTranslations(locale: string, translations: Record<string, string>): void {
   locales = { ...locales, [locale]: { ...locales[locale], ...translations } };
@@ -211,7 +260,7 @@ export function useTranslation() {
   // async continuations cannot safely call getContext later.
   const scope = readCurrentI18nScope();
   const translate = scope
-    ? (key: string, params?: Record<string, string | number>) => scope.translate(key, params)
+    ? (key: string, params?: I18nParams) => scope.translate(key, params)
     : translateLegacy;
   const changeLocale = scope
     ? (locale: string) => scope.setLocale(locale)

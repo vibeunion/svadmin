@@ -110,8 +110,16 @@
     to: `${appliedTo}T23:59:59Z`,
   });
 
+  function isDashboardHashActive(): boolean {
+    if (typeof window === 'undefined') return true;
+    const raw = window.location.hash.replace(/^#/, '');
+    const pathname = raw.split('?')[0] || '/';
+    return pathname === '' || pathname === '/';
+  }
+
   function syncHash(mode: 'push' | 'replace'): void {
     if (!syncUrl || typeof window === 'undefined') return;
+    if (!isDashboardHashActive()) return;
     const params = new URLSearchParams();
     params.set('region', appliedRegion);
     params.set('from', appliedFrom);
@@ -131,6 +139,7 @@
   }
 
   function restoreFromLocation(): void {
+    if (syncUrl && !isDashboardHashActive()) return;
     const state = readLocation();
     route = state.route;
     appliedRegion = state.region;

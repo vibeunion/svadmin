@@ -243,7 +243,7 @@
 
       <!-- 批量决策按钮 -->
       {#if !readonly}
-        <div class="flex items-center gap-1.5 border-l border-border pl-2">
+        <div class="flex items-center gap-1.5 border-s border-border ps-2">
           <button
             type="button"
             class="flex items-center gap-1 rounded-md border border-success/30 bg-success/10 px-2.5 py-1 text-xs font-medium text-success transition-colors hover:bg-success/20 "
@@ -333,7 +333,7 @@
           <button
             type="button"
             class={cn(
-              'flex flex-col gap-1 rounded-lg border p-2.5 text-left text-xs transition-colors',
+              'flex flex-col gap-1 rounded-lg border p-2.5 text-start text-xs transition-colors',
               activeId === clause.id
                 ? 'border-primary bg-primary/5 shadow-xs'
                 : 'border-border bg-card hover:bg-muted/40'

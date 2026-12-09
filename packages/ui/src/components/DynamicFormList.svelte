@@ -1,16 +1,24 @@
 <script lang="ts" generics="T = Record<string, unknown>">
-  import { untrack, type Snippet } from 'svelte';
+  import { onDestroy, untrack, type Snippet } from 'svelte';
   import { Plus, Trash2, ArrowUp, ArrowDown, Copy, GripVertical } from '@lucide/svelte';
   import { Button } from './ui/button/index.js';
   import { useTranslation } from '@svadmin/core/i18n';
   import TooltipButton from './TooltipButton.svelte';
+  import {
+    useOptionalDeclarativeFormContext,
+    type FormRule,
+  } from './form-context.svelte.js';
+  import { useOptionalProFormContext } from './pro-form/pro-form-context.svelte.js';
 
   const i18n = useTranslation();
 
   interface Props {
+    name?: string | undefined;
     items?: T[];
     label?: string;
     description?: string;
+    rules?: FormRule[] | undefined;
+    required?: boolean | undefined;
     addButtonLabel?: string;
     minItems?: number;
     maxItems?: number;
@@ -21,6 +29,11 @@
     variant?: 'card' | 'inline';
     emptyText?: string;
     alwaysShowItemLabel?: boolean;
+    onAfterAdd?: ((item: T, items: T[]) => void) | undefined;
+    onBeforeRemove?: ((index: number, item: T) => boolean | Promise<boolean>) | undefined;
+    guardRemove?: ((index: number, item: T) => boolean | Promise<boolean>) | undefined;
+    itemRender?: Snippet<[{ item: T; index: number; body: Snippet; action: Snippet }]>;
+    itemContainerRender?: Snippet<[{ item: T; index: number; content: Snippet }]>;
     creatorButtonProps?: { creatorButtonText?: string; position?: 'top' | 'bottom'; disabled?: boolean } | false;
     copyIconProps?: { tooltipText?: string; disabled?: boolean } | false;
     deleteIconProps?: { tooltipText?: string; disabled?: boolean } | false;
@@ -40,9 +53,12 @@
   }
 
   let {
+    name,
     items = $bindable([]),
     label,
     description,
+    rules = [],
+    required = false,
     addButtonLabel,
     minItems = 0,
     maxItems = Infinity,
@@ -53,6 +69,11 @@
     variant = 'card',
     emptyText,
     alwaysShowItemLabel = false,
+    onAfterAdd,
+    onBeforeRemove,
+    guardRemove,
+    itemRender,
+    itemContainerRender,
     creatorButtonProps,
     copyIconProps,
     deleteIconProps,
@@ -103,14 +124,22 @@
   }
 
   export function add(customItem?: T): void {
-    if (disabled || items.length >= maxItems) return;
+    if (effectiveDisabled || items.length >= maxItems) return;
     const itemToAdd = customItem !== undefined ? cloneListItem(customItem) : createNewItem();
-    items = [...items, itemToAdd];
+    const next = [...items, itemToAdd];
+    items = next;
     onchange?.(items);
+    onAfterAdd?.(itemToAdd, next);
   }
 
-  export function remove(index: number): void {
-    if (disabled || items.length <= minItems || !Number.isInteger(index) || index < 0 || index >= items.length) return;
+  export async function remove(index: number): Promise<void> {
+    if (effectiveDisabled || items.length <= minItems || !Number.isInteger(index) || index < 0 || index >= items.length) return;
+    const target = items[index] as T;
+    const guard = onBeforeRemove ?? guardRemove;
+    if (guard) {
+      const ok = await guard(index, target);
+      if (!ok) return;
+    }
     const next = [...items];
     next.splice(index, 1);
     items = next;
@@ -167,19 +196,83 @@
     onchange?.(items);
   }
 
+  const formCtx = useOptionalDeclarativeFormContext();
+  const proFormCtx = useOptionalProFormContext();
+  const effectiveDisabled = $derived(disabled || Boolean(proFormCtx?.disabled || proFormCtx?.readonly));
+
+  $effect(() => {
+    if (!name || !proFormCtx || formCtx) return;
+    const ctxVal = proFormCtx.getValue(name);
+    if (Array.isArray(ctxVal) && items.length === 0 && ctxVal.length > 0) {
+      items = [...(ctxVal as T[])];
+    }
+  });
+
+  let unregisterList: (() => void) | undefined;
+  $effect(() => {
+    unregisterList?.();
+    unregisterList = undefined;
+    if (!name || (!formCtx && !proFormCtx)) return;
+    const buildRules = () => {
+      const listRules: FormRule[] = [...rules];
+      if (required && !listRules.some((r) => r.required)) {
+        listRules.unshift({ required: true, message: `${label ?? name} is required` });
+      }
+      if (minItems > 0) {
+        listRules.push({
+          validator: (val) => {
+            const arr = Array.isArray(val) ? val : items;
+            if (arr.length < minItems) return `At least ${minItems} item(s) required`;
+            return undefined;
+          },
+        });
+      }
+      return listRules;
+    };
+    if (formCtx) {
+      unregisterList = formCtx.registerField({
+        name,
+        getRules: buildRules,
+        getRequired: () => required,
+        setError: () => {},
+        getInitialValue: () => [...items],
+      });
+    } else if (proFormCtx) {
+      unregisterList = proFormCtx.registerField(name, buildRules);
+    }
+  });
+
+  $effect(() => {
+    const snapshot = items;
+    if (name && formCtx) {
+      untrack(() => {
+        formCtx.setFieldValue(name, snapshot);
+      });
+    } else if (name && proFormCtx) {
+      untrack(() => {
+        const current = proFormCtx.getValue(name);
+        if (current !== snapshot && JSON.stringify(current) !== JSON.stringify(snapshot)) {
+          proFormCtx.setValue(name, snapshot);
+        }
+      });
+    }
+  });
+
+  onDestroy(() => unregisterList?.());
+
   $effect(() => {
     actionRef?.({ add, remove, move, duplicate });
   });
 </script>
 
-<div class="w-full space-y-3" data-testid="dynamic-form-list" data-always-show-label={alwaysShowItemLabel ? 'true' : undefined}>
+<div class="w-full space-y-3" data-testid="dynamic-form-list" data-field={name} data-always-show-label={alwaysShowItemLabel ? 'true' : undefined}>
   {#if creatorButtonProps !== false && creatorButtonProps?.position === 'top' && items.length < maxItems}
     <Button
       type="button"
       variant="outline"
       size="sm"
       class="w-full gap-1.5 border-dashed"
-      disabled={disabled || creatorButtonProps?.disabled || (defaultItem === undefined && createItem === undefined)}
+      disabled={effectiveDisabled || creatorButtonProps?.disabled || (defaultItem === undefined && createItem === undefined)}
       onclick={() => add()}
     >
       <Plus class="h-4 w-4" />
@@ -267,71 +360,86 @@
             {index + 1}
           </div>
 
+          {#snippet itemActionsBlock()}
+            <div class="flex shrink-0 items-center gap-0.5 opacity-80 group-hover:opacity-100">
+              <TooltipButton
+                tooltip={i18n.t('common.moveUp', undefined) ?? '上移'}
+                variant="ghost"
+                size="icon-sm"
+                disabled={disabled || isFirst}
+                onclick={(e) => { e.stopPropagation(); moveUp(index); }}
+              >
+                <ArrowUp class="h-3.5 w-3.5" />
+              </TooltipButton>
+              <TooltipButton
+                tooltip={i18n.t('common.moveDown', undefined) ?? '下移'}
+                variant="ghost"
+                size="icon-sm"
+                disabled={disabled || isLast}
+                onclick={(e) => { e.stopPropagation(); moveDown(index); }}
+              >
+                <ArrowDown class="h-3.5 w-3.5" />
+              </TooltipButton>
+              {#if copyIconProps !== false}
+                <TooltipButton
+                  tooltip={(typeof copyIconProps === 'object' ? copyIconProps.tooltipText : undefined) ?? i18n.t('common.clone', undefined) ?? '复制'}
+                  variant="ghost"
+                  size="icon-sm"
+                  disabled={disabled || (typeof copyIconProps === 'object' && copyIconProps.disabled) || items.length >= maxItems}
+                  onclick={(e) => { e.stopPropagation(); duplicate(index); }}
+                >
+                  <Copy class="h-3.5 w-3.5" />
+                </TooltipButton>
+              {/if}
+              {#if deleteIconProps !== false}
+                <TooltipButton
+                  tooltip={(typeof deleteIconProps === 'object' ? deleteIconProps.tooltipText : undefined) ?? i18n.t('common.delete', undefined) ?? '删除'}
+                  variant="ghost"
+                  size="icon-sm"
+                  class="text-muted-foreground hover:text-destructive"
+                  disabled={disabled || (typeof deleteIconProps === 'object' && deleteIconProps.disabled) || items.length <= minItems}
+                  onclick={() => void remove(index)}
+                >
+                  <Trash2 class="h-3.5 w-3.5" />
+                </TooltipButton>
+              {/if}
+            </div>
+          {/snippet}
+
           <div class="min-w-0 flex-1">
-            {#if children}
-              {@render children({
-                item,
-                index,
-                remove: () => remove(index),
-                moveUp: () => moveUp(index),
-                moveDown: () => moveDown(index),
-                duplicate: () => duplicate(index),
-                isFirst,
-                isLast,
-              })}
+            {#snippet itemBody()}
+              {#if alwaysShowItemLabel && label}
+                <div class="mb-1 text-xs font-medium text-muted-foreground" data-always-show-label-text="true">{label} #{index + 1}</div>
+              {/if}
+              {#if children}
+                {@render children({
+                  item,
+                  index,
+                  remove: () => void remove(index),
+                  moveUp: () => moveUp(index),
+                  moveDown: () => moveDown(index),
+                  duplicate: () => duplicate(index),
+                  isFirst,
+                  isLast,
+                })}
+              {:else}
+                <div class="text-sm text-foreground/80">
+                  {JSON.stringify(item)}
+                </div>
+              {/if}
+            {/snippet}
+            {#if itemRender}
+              {@render itemRender({ item, index, body: itemBody, action: itemActionsBlock })}
+            {:else if itemContainerRender}
+              {@render itemContainerRender({ item, index, content: itemBody })}
             {:else}
-              <div class="text-sm text-foreground/80">
-                {JSON.stringify(item)}
-              </div>
+              {@render itemBody()}
             {/if}
           </div>
 
-          <div class="flex shrink-0 items-center gap-0.5 opacity-80 group-hover:opacity-100">
-            <TooltipButton
-              tooltip={i18n.t('common.moveUp', undefined) ?? '上移'}
-              variant="ghost"
-              size="icon-sm"
-              disabled={disabled || isFirst}
-              onclick={(e) => { e.stopPropagation(); moveUp(index); }}
-            >
-              <ArrowUp class="h-3.5 w-3.5" />
-            </TooltipButton>
-
-            <TooltipButton
-              tooltip={i18n.t('common.moveDown', undefined) ?? '下移'}
-              variant="ghost"
-              size="icon-sm"
-              disabled={disabled || isLast}
-              onclick={(e) => { e.stopPropagation(); moveDown(index); }}
-            >
-              <ArrowDown class="h-3.5 w-3.5" />
-            </TooltipButton>
-
-            {#if copyIconProps !== false}
-              <TooltipButton
-                tooltip={(typeof copyIconProps === 'object' ? copyIconProps.tooltipText : undefined) ?? i18n.t('common.clone', undefined) ?? '复制'}
-                variant="ghost"
-                size="icon-sm"
-                disabled={disabled || (typeof copyIconProps === 'object' && copyIconProps.disabled) || items.length >= maxItems}
-                onclick={(e) => { e.stopPropagation(); duplicate(index); }}
-              >
-                <Copy class="h-3.5 w-3.5" />
-              </TooltipButton>
-            {/if}
-
-            {#if deleteIconProps !== false}
-              <TooltipButton
-                tooltip={(typeof deleteIconProps === 'object' ? deleteIconProps.tooltipText : undefined) ?? i18n.t('common.delete', undefined) ?? '删除'}
-                variant="ghost"
-                size="icon-sm"
-                class="text-muted-foreground hover:text-destructive"
-                disabled={disabled || (typeof deleteIconProps === 'object' && deleteIconProps.disabled) || items.length <= minItems}
-                onclick={() => remove(index)}
-              >
-                <Trash2 class="h-3.5 w-3.5" />
-              </TooltipButton>
-            {/if}
-          </div>
+          {#if !itemRender}
+            {@render itemActionsBlock()}
+          {/if}
         </div>
       </div>
     {:else}
@@ -347,7 +455,7 @@
       variant="outline"
       size="sm"
       class="w-full gap-1.5 border-dashed"
-      disabled={disabled || (typeof creatorButtonProps === 'object' && creatorButtonProps.disabled) || (defaultItem === undefined && createItem === undefined)}
+      disabled={effectiveDisabled || (typeof creatorButtonProps === 'object' && creatorButtonProps.disabled) || (defaultItem === undefined && createItem === undefined)}
       onclick={() => add()}
     >
       <Plus class="h-4 w-4" />

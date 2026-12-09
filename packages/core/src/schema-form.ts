@@ -1,5 +1,6 @@
 import { Type, type TSchema } from 'typebox';
 import { Value } from 'typebox/value';
+import type { ValueEnumMap } from './value-enum';
 
 export type SchemaFormScalar = string | number | boolean | null;
 
@@ -73,6 +74,12 @@ export interface SchemaFormSchema {
   requiredWhen?: SchemaFormCondition;
   computed?: SchemaFormComputed;
   layout?: SchemaFormLayout;
+  valueType?: string;
+  valueEnum?: ValueEnumMap;
+  treeOptions?: Array<{ label: string; value: string | number; children?: unknown[] }>;
+  cascaderOptions?: Array<{ label: string; value: string | number; children?: unknown[] }>;
+  placeholder?: string;
+  columns?: ((values: Record<string, unknown>) => readonly Record<string, unknown>[]) | undefined;
   minLength?: number;
   maxLength?: number;
   pattern?: string;
@@ -84,7 +91,8 @@ export interface SchemaFormSchema {
 
 const keys = new Set([
   'type', 'title', 'description', 'properties', 'items', 'enum', 'default', 'required',
-  'visibleWhen', 'disabledWhen', 'requiredWhen', 'computed', 'layout', 'minLength', 'maxLength', 'pattern', 'minimum', 'maximum', 'minItems', 'maxItems',
+  'visibleWhen', 'disabledWhen', 'requiredWhen', 'computed', 'layout', 'valueType', 'valueEnum', 'treeOptions', 'cascaderOptions', 'placeholder', 'columns',
+  'minLength', 'maxLength', 'pattern', 'minimum', 'maximum', 'minItems', 'maxItems',
 ]);
 const COMPUTED_OPS=new Set<SchemaFormComputedOp>(['sum','count','first','concat','diff','multiply','divide','min','max','avg']);
 const LAYOUT_TYPES=new Set<SchemaFormLayoutType>(['grid','section','steps']);

@@ -55,7 +55,7 @@
     data-svadmin-type="vertical"
     class={cn(
       'inline-block h-3.5 w-[1px] mx-2 align-middle bg-border',
-      dashed && 'border-l border-dashed border-border bg-transparent',
+      dashed && 'border-s border-dashed border-border bg-transparent',
       className
     )}
     {style}

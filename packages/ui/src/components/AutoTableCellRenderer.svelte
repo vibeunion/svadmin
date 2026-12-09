@@ -16,6 +16,7 @@
   import AutoTableEditableCell from './AutoTableEditableCell.svelte';
   import type { AutoTableEditableController } from './auto-table-editable.svelte.js';
   import type { AutoTableEditableConfig } from './auto-table-enhancements.js';
+  import type { AutoTableColumnField } from './auto-table-types.js';
   import { clonePlainValue } from './auto-table-helpers.js';
   import { copyTableRecord, type TableRecord } from './table-contract.js';
 
@@ -38,6 +39,7 @@
     rowExpanded: boolean;
     editableConfig: AutoTableEditableConfig | undefined;
     editableCtrl: AutoTableEditableController;
+    rowNumber?: number | undefined;
     customColumns?: Record<string, Snippet<[{ value: unknown; record: Record<string, unknown> }]>> | undefined;
     defaultCellRenderer?: Snippet<[{ field: FieldDefinition; value: unknown; record: Record<string, unknown> }]> | undefined;
     rowActions?: Snippet<[{ record: Record<string, unknown>; id: string | number }]> | undefined;
@@ -65,6 +67,7 @@
     rowExpanded,
     editableConfig,
     editableCtrl,
+    rowNumber,
     customColumns,
     defaultCellRenderer,
     rowActions,
@@ -135,20 +138,82 @@
     {/if}
   </TooltipButton>
 {:else if cell.column.id === '_actions'}
-  <div class="flex items-center justify-end gap-1">
-    {#if editableConfig && editableCtrl.isEditing(id)}
-      <Button size="xs" variant="default" data-editable-save={String(id)} onclick={() => void editableCtrl.saveRow(id, record)}>{i18n.t('common.save')}</Button>
-      <Button size="xs" variant="outline" data-editable-cancel={String(id)} onclick={() => editableCtrl.cancelRow(id, record)}>{i18n.t('common.cancel')}</Button>
-    {:else}
-      {#if editableConfig}<Button size="xs" variant="ghost" data-editable-start={String(id)} onclick={() => editableCtrl.startEdit(id, record)}>{i18n.t('common.edit')}</Button>{/if}
-      {#if rowActions}{@render rowActions({ record, id })}{:else}{@render defaultRowActions(id)}{/if}
+  {@const rowSaving = editableConfig ? editableCtrl.isSaving(id) : false}
+  {@const rowError = editableConfig ? editableCtrl.getRowError(id) : undefined}
+  {#snippet editableSaveDom()}
+    <Button size="xs" variant="default" disabled={rowSaving} data-editable-save={String(id)} onclick={() => void editableCtrl.saveRow(id, record)}>
+      {rowSaving ? '...' : i18n.t('common.save')}
+    </Button>
+  {/snippet}
+  {#snippet editableCancelDom()}
+    <Button size="xs" variant="outline" disabled={rowSaving} data-editable-cancel={String(id)} onclick={() => editableCtrl.cancelRow(id, record)}>
+      {i18n.t('common.cancel')}
+    </Button>
+  {/snippet}
+  {#snippet editableDeleteDom()}
+    {#if editableConfig?.onDelete}
+      <Button size="xs" variant="ghost" class="text-destructive" disabled={rowSaving} data-editable-delete={String(id)} onclick={() => void editableCtrl.deleteRow(id, record)}>
+        {i18n.t('common.delete')}
+      </Button>
+    {/if}
+  {/snippet}
+  <div class="flex flex-col items-end gap-0.5">
+    <div class="flex items-center justify-end gap-1">
+      {#if editableConfig && editableCtrl.isEditing(id)}
+        {#if editableConfig.actionRender}
+          {@render editableConfig.actionRender({
+            row: editableCtrl.getDraftRow(id, record),
+            record,
+            key: id,
+            isNew: editableCtrl.isNew(id),
+            saving: rowSaving,
+            dom: {
+              save: editableSaveDom,
+              cancel: editableCancelDom,
+              ...(editableConfig.onDelete ? { delete: editableDeleteDom } : {}),
+            },
+            save: () => editableCtrl.saveRow(id, record),
+            cancel: () => editableCtrl.cancelRow(id, record),
+            remove: () => editableCtrl.deleteRow(id, record),
+          })}
+        {:else}
+          {@render editableSaveDom()}
+          {@render editableCancelDom()}
+          {#if editableConfig.onDelete}
+            {@render editableDeleteDom()}
+          {/if}
+        {/if}
+      {:else}
+        {#if editableConfig}<Button size="xs" variant="ghost" data-editable-start={String(id)} onclick={() => editableCtrl.startEdit(id, record)}>{i18n.t('common.edit')}</Button>{/if}
+        {#if rowActions}{@render rowActions({ record, id })}{:else}{@render defaultRowActions(id)}{/if}
+      {/if}
+    </div>
+    {#if rowError}
+      <span class="text-[11px] text-destructive" role="alert" data-editable-error={String(id)}>{rowError}</span>
     {/if}
   </div>
 {:else}
-  {@const field = visibleFields.find((f) => f.key === cell.column.id)}
+  {@const field = visibleFields.find((f) => f.key === cell.column.id) as AutoTableColumnField | undefined}
   {@const customColumn = field ? customColumns?.[field.key] : undefined}
-  {#if editableConfig && editableCtrl.isEditing(id) && field && field.key !== primaryKey && field.key !== 'id'}
-    <AutoTableEditableCell {field} value={editableCtrl.getDraftValue(id, field.key, cell_getValue(cell))} onchange={(v: unknown) => editableCtrl.updateDraft(id, field.key, v)} />
+  {@const colEditable = field?.editable === undefined
+    ? true
+    : typeof field.editable === 'function'
+      ? field.editable(cell_getValue(cell), record, rowNumber ? rowNumber - 1 : 0)
+      : field.editable !== false}
+  {#if editableConfig && editableCtrl.isEditing(id) && field && field.key !== primaryKey && field.key !== 'id' && colEditable}
+    {@const cellError = editableCtrl.getCellError(id, field.key)}
+    {@const effectiveCellError = cellError ?? editableCtrl.getRowError(id)}
+    <AutoTableEditableCell
+      {field}
+      {record}
+      rowIndex={rowNumber ? rowNumber - 1 : 0}
+      error={effectiveCellError}
+      value={editableCtrl.getDraftValue(id, field.key, cell_getValue(cell) ?? field.initialValue)}
+      onchange={(v: unknown) => editableCtrl.updateDraft(id, field.key, v)}
+    />
+    {#if cellError}
+      <span class="block text-[11px] text-destructive mt-0.5" role="alert" data-editable-cell-error={field.key}>{cellError}</span>
+    {/if}
   {:else if customColumn}
     {@render customColumn({ value: clonePlainValue(cell_getValue(cell)), record: copyTableRecord(record) })}
   {:else if defaultCellRenderer && field}
@@ -169,6 +234,7 @@
   {:else if field?.key === 'id'}
     <span class="block truncate font-mono text-xs" title={String(cell_getValue(cell) ?? '—')}>{cell_getValue(cell) ?? '—'}</span>
   {:else if field}
-    <AutoTableCellDisplay {field} value={cell_getValue(cell)} />
+    {@const cellVal = (field.type === 'index' || field.type === 'indexBorder') && (cell_getValue(cell) === undefined || cell_getValue(cell) === null) && rowNumber !== undefined ? rowNumber : cell_getValue(cell)}
+    <AutoTableCellDisplay {field} value={cellVal} />
   {/if}
 {/if}

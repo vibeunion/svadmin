@@ -124,7 +124,7 @@
         {@const isSelected = selectedSet.has(item.id)}
         <div
           class="absolute p-2 box-border transition-transform"
-          style="top: {top}px; left: {leftPct}%; width: {widthPct}%; height: {cardHeight}px;"
+          style="top: {top}px; inset-inline-start: {leftPct}%; width: {widthPct}%; height: {cardHeight}px;"
         >
           {#if cardSnippet}
             {@render cardSnippet({ item, isSelected, toggle: () => toggleItem(item) })}
@@ -153,7 +153,7 @@
                 <!-- Checkbox badge -->
                 <div
                   class={cn(
-                    'absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-md border text-xs transition-all',
+                    'absolute top-2 end-2 flex h-5 w-5 items-center justify-center rounded-md border text-xs transition-all',
                     isSelected ? 'bg-primary border-primary text-primary-foreground' : 'border-border/80 bg-background/80 text-transparent group-hover:text-muted-foreground',
                   )}
                 >

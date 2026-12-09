@@ -303,7 +303,7 @@
             aria-busy={busy && movingCardId === card.id}
             draggable={canDragCard(card)}
             class={cn(
-              'svadmin-kanban__card group relative flex flex-col gap-2 border border-border/60 bg-card p-3 transition-all cursor-grab active:cursor-grabbing hover:border-border hover:shadow-sm text-left',
+              'svadmin-kanban__card group relative flex flex-col gap-2 border border-border/60 bg-card p-3 transition-all cursor-grab active:cursor-grabbing hover:border-border hover:shadow-sm text-start',
               draggedCardId === card.id ? 'opacity-40 ring-2 ring-primary/40' : ''
             )}
             ondragstart={(e) => handleDragStart(e, card.id)}

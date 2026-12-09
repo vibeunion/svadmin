@@ -1,12 +1,13 @@
 /**
  * Generate Props tables, state matrices, and copy-paste Svelte snippets from
- * the authoring registry and the surface design contract.
+ * the authoring registry, the surface design contract, and TypeScript `$props()`.
  *
- * `--write` refreshes docs/components/generated-registry.md. `--check` fails
- * when the committed document drifts.
+ * `--write` refreshes docs/components/generated-registry.md and both
+ * EN/ZH Starlight API catalogs. `--check` fails when committed docs drift.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
+import ts from 'typescript';
 import { surfaceDesignContract } from '../packages/ui/src/design-contract';
 import {
   componentRegistry,
@@ -16,9 +17,34 @@ import {
 
 export const COMPONENT_DOCS_START = '<!-- component-docs:start -->';
 export const COMPONENT_DOCS_END = '<!-- component-docs:end -->';
-const DOCUMENT_PATH = resolve(import.meta.dir, '..', 'docs/components/generated-registry.md');
-const EN_CATALOG_PATH = resolve(import.meta.dir, '..', 'docs/src/content/docs/components/api-catalog.md');
-const ZH_CATALOG_PATH = resolve(import.meta.dir, '..', 'docs/src/content/docs/zh-cn/components/api-catalog.md');
+const REPO_ROOT = resolve(import.meta.dir, '..');
+const DOCUMENT_PATH = resolve(REPO_ROOT, 'docs/components/generated-registry.md');
+const EN_CATALOG_PATH = resolve(REPO_ROOT, 'docs/src/content/docs/components/api-catalog.md');
+const ZH_CATALOG_PATH = resolve(REPO_ROOT, 'docs/src/content/docs/zh-cn/components/api-catalog.md');
+
+export interface ExtractedPropInfo {
+  readonly name: string;
+  readonly type: string;
+  readonly required: boolean;
+  readonly bindable: boolean;
+  readonly defaultValue: string;
+}
+
+export interface DocumentedComponentApi {
+  readonly name: string;
+  readonly packageName: string;
+  readonly sourcePath: string;
+  readonly props: readonly ExtractedPropInfo[];
+}
+
+interface TypeDeclarationIndex {
+  readonly interfaces: ReadonlyMap<string, ts.InterfaceDeclaration>;
+  readonly typeAliases: ReadonlyMap<string, ts.TypeAliasDeclaration>;
+  readonly imports: ReadonlyMap<string, string>;
+  readonly sourceFile: ts.SourceFile;
+}
+
+const parsedFileCache = new Map<string, TypeDeclarationIndex>();
 
 function componentName(entry: ComponentRegistryEntry): string {
   const file = entry.component.split('/').pop() ?? entry.component;
@@ -115,8 +141,344 @@ export function generateComponentDocs(
   ].join('\n');
 }
 
+function resolveImportTarget(fromFile: string, specifier: string): string | null {
+  if (!specifier.startsWith('.')) return null;
+  const baseDir = dirname(fromFile);
+  const raw = specifier.replace(/\.js$/, '.ts');
+  const candidates = [
+    resolve(baseDir, raw),
+    resolve(baseDir, specifier),
+    resolve(baseDir, `${raw}.ts`),
+    resolve(baseDir, raw.replace(/\.ts$/, '.svelte')),
+    resolve(baseDir, raw, 'index.ts'),
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) return candidate;
+  }
+  return null;
+}
+
+function extractScriptContent(fullPath: string): string {
+  const raw = readFileSync(fullPath, 'utf8');
+  if (!fullPath.endsWith('.svelte')) return raw;
+  const blocks: string[] = [];
+  for (const match of raw.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) {
+    if (match[1]) blocks.push(match[1]);
+  }
+  return blocks.join('\n');
+}
+
+function getTypeIndex(fullPath: string): TypeDeclarationIndex {
+  const cached = parsedFileCache.get(fullPath);
+  if (cached) return cached;
+
+  const content = existsSync(fullPath) ? extractScriptContent(fullPath) : '';
+  const sourceFile = ts.createSourceFile(fullPath, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const interfaces = new Map<string, ts.InterfaceDeclaration>();
+  const typeAliases = new Map<string, ts.TypeAliasDeclaration>();
+  const imports = new Map<string, string>();
+
+  for (const stmt of sourceFile.statements) {
+    if (ts.isInterfaceDeclaration(stmt)) {
+      interfaces.set(stmt.name.text, stmt);
+    } else if (ts.isTypeAliasDeclaration(stmt)) {
+      typeAliases.set(stmt.name.text, stmt);
+    } else if (ts.isImportDeclaration(stmt) && ts.isStringLiteral(stmt.moduleSpecifier)) {
+      const target = resolveImportTarget(fullPath, stmt.moduleSpecifier.text);
+      if (!target || !stmt.importClause) continue;
+      if (stmt.importClause.namedBindings && ts.isNamedImports(stmt.importClause.namedBindings)) {
+        for (const spec of stmt.importClause.namedBindings.elements) {
+          imports.set(spec.name.text, target);
+        }
+      }
+    }
+  }
+
+  const index: TypeDeclarationIndex = { interfaces, typeAliases, imports, sourceFile };
+  parsedFileCache.set(fullPath, index);
+  return index;
+}
+
+function escapeMarkdownCell(raw: string): string {
+  const normalized = raw.replace(/\s+/g, ' ').trim();
+  const clipped = normalized.length > 110 ? `${normalized.slice(0, 107)}...` : normalized;
+  return clipped.replace(/\|/g, '\\|').replace(/`/g, "'");
+}
+
+function cleanTypeText(typeNode: ts.TypeNode | undefined, sourceFile: ts.SourceFile): string {
+  if (!typeNode) return 'unknown';
+  const text = typeNode.getText(sourceFile).replace(/\s*\|\s*undefined\b/g, '').trim();
+  return escapeMarkdownCell(text || 'unknown');
+}
+
+function readBindableDefault(initializer: ts.Expression, sourceFile: ts.SourceFile): { bindable: boolean; defaultValue: string } {
+  if (
+    ts.isCallExpression(initializer) &&
+    ts.isIdentifier(initializer.expression) &&
+    initializer.expression.text === '$bindable'
+  ) {
+    const firstArg = initializer.arguments[0];
+    return {
+      bindable: true,
+      defaultValue: firstArg ? escapeMarkdownCell(firstArg.getText(sourceFile)) : '',
+    };
+  }
+  return {
+    bindable: false,
+    defaultValue: escapeMarkdownCell(initializer.getText(sourceFile)),
+  };
+}
+
+function collectMembersFromTypeNode(
+  typeNode: ts.TypeNode,
+  ownerFile: string,
+  index: TypeDeclarationIndex,
+  out: Map<string, { type: string; optional: boolean }>,
+  visited: Set<string>,
+): void {
+  if (ts.isTypeLiteralNode(typeNode)) {
+    for (const member of typeNode.members) {
+      if (ts.isPropertySignature(member) && member.name) {
+        const name = member.name.getText(index.sourceFile).replace(/^['"]|['"]$/g, '');
+        if (!name || name === 'children' || name === 'ref') continue;
+        out.set(name, {
+          type: cleanTypeText(member.type, index.sourceFile),
+          optional: Boolean(member.questionToken),
+        });
+      }
+    }
+    return;
+  }
+
+  if (ts.isIntersectionTypeNode(typeNode) || ts.isUnionTypeNode(typeNode)) {
+    for (const branch of typeNode.types) {
+      collectMembersFromTypeNode(branch, ownerFile, index, out, visited);
+    }
+    return;
+  }
+
+  if (ts.isParenthesizedTypeNode(typeNode)) {
+    collectMembersFromTypeNode(typeNode.type, ownerFile, index, out, visited);
+    return;
+  }
+
+  if (ts.isTypeReferenceNode(typeNode) && ts.isIdentifier(typeNode.typeName)) {
+    const typeName = typeNode.typeName.text;
+    if (typeName === 'WithElementRef' && typeNode.typeArguments?.[0]) {
+      collectMembersFromTypeNode(typeNode.typeArguments[0], ownerFile, index, out, visited);
+      return;
+    }
+    if (typeName.startsWith('HTML') || typeName === 'Omit' || typeName === 'Pick' || typeName === 'Partial') {
+      if (typeName === 'Omit' && typeNode.typeArguments?.[0]) {
+        collectMembersFromTypeNode(typeNode.typeArguments[0], ownerFile, index, out, visited);
+      }
+      return;
+    }
+
+    const visitKey = `${ownerFile}::${typeName}`;
+    if (visited.has(visitKey)) return;
+    visited.add(visitKey);
+
+    const localInterface = index.interfaces.get(typeName);
+    if (localInterface) {
+      if (localInterface.heritageClauses) {
+        for (const clause of localInterface.heritageClauses) {
+          for (const baseType of clause.types) {
+            if (ts.isIdentifier(baseType.expression)) {
+              const baseName = baseType.expression.text;
+              const importedFile = index.imports.get(baseName);
+              const targetFile = importedFile ?? ownerFile;
+              const targetIndex = getTypeIndex(targetFile);
+              const fakeRef = ts.factory.createTypeReferenceNode(baseName);
+              collectMembersFromTypeNode(fakeRef, targetFile, targetIndex, out, visited);
+            }
+          }
+        }
+      }
+      for (const member of localInterface.members) {
+        if (ts.isPropertySignature(member) && member.name) {
+          const name = member.name.getText(index.sourceFile).replace(/^['"]|['"]$/g, '');
+          if (!name) continue;
+          out.set(name, {
+            type: cleanTypeText(member.type, index.sourceFile),
+            optional: Boolean(member.questionToken),
+          });
+        }
+      }
+      return;
+    }
+
+    const localAlias = index.typeAliases.get(typeName);
+    if (localAlias) {
+      collectMembersFromTypeNode(localAlias.type, ownerFile, index, out, visited);
+      return;
+    }
+
+    const importedTarget = index.imports.get(typeName);
+    if (importedTarget) {
+      const targetIndex = getTypeIndex(importedTarget);
+      collectMembersFromTypeNode(typeNode, importedTarget, targetIndex, out, visited);
+    }
+  }
+}
+
+export function extractPropsFromSvelteFile(svelteAbsPath: string): ExtractedPropInfo[] {
+  if (!existsSync(svelteAbsPath)) return [];
+  const index = getTypeIndex(svelteAbsPath);
+  const defaults = new Map<string, { bindable: boolean; defaultValue: string }>();
+  const declaredTypes = new Map<string, { type: string; optional: boolean }>();
+
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      node.initializer &&
+      node.initializer.getText(index.sourceFile).includes('$props(')
+    ) {
+      if (ts.isObjectBindingPattern(node.name)) {
+        for (const elem of node.name.elements) {
+          if (elem.dotDotDotToken) continue;
+          const propName = elem.propertyName
+            ? elem.propertyName.getText(index.sourceFile)
+            : elem.name.getText(index.sourceFile);
+          if (!propName) continue;
+          if (elem.initializer) {
+            defaults.set(propName, readBindableDefault(elem.initializer, index.sourceFile));
+          } else {
+            defaults.set(propName, { bindable: false, defaultValue: '' });
+          }
+        }
+      }
+      if (node.type) {
+        collectMembersFromTypeNode(
+          node.type,
+          svelteAbsPath,
+          index,
+          declaredTypes,
+          new Set<string>(),
+        );
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+
+  visit(index.sourceFile);
+
+  const allNames = new Set<string>([...declaredTypes.keys(), ...defaults.keys()]);
+  const result: ExtractedPropInfo[] = [];
+  for (const name of allNames) {
+    const typeMeta = declaredTypes.get(name);
+    const defaultMeta = defaults.get(name);
+    const hasDefault = Boolean(defaultMeta && defaultMeta.defaultValue.length > 0);
+    const optional = typeMeta ? typeMeta.optional : true;
+    result.push({
+      name,
+      type: typeMeta?.type ?? 'unknown',
+      required: !optional && !hasDefault && !(defaultMeta?.bindable ?? false),
+      bindable: defaultMeta?.bindable ?? false,
+      defaultValue: defaultMeta?.defaultValue ?? '',
+    });
+  }
+  return result;
+}
+
+function collectSvelteComponentExports(
+  relativeEntryPath: string,
+  packageName: string,
+  out: Map<string, { packageName: string; absPath: string }>,
+  visited = new Set<string>(),
+): void {
+  const fullPath = resolve(REPO_ROOT, relativeEntryPath);
+  if (!existsSync(fullPath) || visited.has(fullPath)) return;
+  visited.add(fullPath);
+
+  const source = readFileSync(fullPath, 'utf8');
+  for (const m of source.matchAll(/export\s+\*\s+from\s+['"](\.[^'"]+)['"]/g)) {
+    const target = resolveImportTarget(fullPath, m[1]);
+    if (target) {
+      collectSvelteComponentExports(relative(REPO_ROOT, target), packageName, out, visited);
+    }
+  }
+
+  for (const m of source.matchAll(/export\s+\{([^}]+)\}\s+from\s+['"](\.[^'"]+)['"]/g)) {
+    if (m[0].includes('export type')) continue;
+    const target = resolveImportTarget(fullPath, m[2]);
+    if (!target || !target.endsWith('.svelte')) continue;
+    for (const part of m[1].split(',')) {
+      const clean = part.replace(/\btype\s+\S+/g, '').trim();
+      const defaultAlias = clean.match(/^default\s+as\s+([A-Z][A-Za-z0-9_]*)$/);
+      const namedMatch = clean.match(/^([A-Z][A-Za-z0-9_]*)$/);
+      const symbol = defaultAlias?.[1] ?? namedMatch?.[1];
+      if (symbol && !out.has(symbol)) {
+        out.set(symbol, { packageName, absPath: target });
+      }
+    }
+  }
+}
+
+export function collectDocumentedComponentApis(): DocumentedComponentApi[] {
+  const exportedMap = new Map<string, { packageName: string; absPath: string }>();
+  collectSvelteComponentExports('packages/ui/src/index.ts', '@svadmin/ui', exportedMap);
+  collectSvelteComponentExports('packages/ui/src/primitives/index.ts', '@svadmin/ui/primitives', exportedMap);
+  collectSvelteComponentExports('packages/ui/src/pro/index.ts', '@svadmin/ui/pro', exportedMap);
+  collectSvelteComponentExports('packages/charts/src/index.ts', '@svadmin/charts', exportedMap);
+
+  const apis: DocumentedComponentApi[] = [];
+  for (const [name, info] of [...exportedMap.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const props = extractPropsFromSvelteFile(info.absPath);
+    if (props.length === 0) continue;
+    apis.push({
+      name,
+      packageName: info.packageName,
+      sourcePath: relative(REPO_ROOT, info.absPath).replace(/\\/g, '/'),
+      props,
+    });
+  }
+  return apis;
+}
+
+function renderPropsApiSummarySection(locale: 'en' | 'zh-CN'): string[] {
+  const isZh = locale === 'zh-CN';
+  const apis = collectDocumentedComponentApis();
+  const lines: string[] = [
+    isZh
+      ? `## 组件 Props API 摘要（自动解析自 TypeScript \`$props()\`，共 ${apis.length} 个组件）`
+      : `## Props API Summary (Auto-Parsed from TypeScript \`$props()\`, ${apis.length} Components)`,
+    '',
+    isZh
+      ? '以下表格由 `scripts/component-docs.ts` 通过 TypeScript AST 自动解析各组件 `<script lang="ts">` 中的 `interface Props` / 导出 Props 类型与 `$props()` 默认值生成。'
+      : 'Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspection of `interface Props`, exported prop types, and `$props()` defaults.',
+    '',
+  ];
+
+  for (const api of apis) {
+    lines.push(`### ${api.name}`);
+    lines.push('');
+    lines.push(
+      isZh
+        ? `- 包入口：\`${api.packageName}\` · 源码：\`${api.sourcePath}\``
+        : `- Package: \`${api.packageName}\` · Source: \`${api.sourcePath}\``,
+    );
+    lines.push('');
+    lines.push(
+      isZh
+        ? '| 属性 | TypeScript 类型 | 必填 | 双向绑定 | 默认值 |'
+        : '| Prop | Type | Required | Bindable | Default |',
+    );
+    lines.push('| --- | --- | --- | --- | --- |');
+    for (const prop of api.props) {
+      const req = prop.required ? (isZh ? '是' : 'yes') : '';
+      const bind = prop.bindable ? '$bindable' : '';
+      const def = prop.defaultValue ? `\`${prop.defaultValue}\`` : '';
+      lines.push(`| \`${prop.name}\` | \`${prop.type}\` | ${req} | ${bind} | ${def} |`);
+    }
+    lines.push('');
+  }
+
+  return lines;
+}
+
 function readBarrelExports(relativeEntryPath: string, visited = new Set<string>()): string[] {
-  const fullPath = resolve(import.meta.dir, '..', relativeEntryPath);
+  const fullPath = resolve(REPO_ROOT, relativeEntryPath);
   if (!existsSync(fullPath) || visited.has(fullPath)) return [];
   visited.add(fullPath);
   const source = readFileSync(fullPath, 'utf8');
@@ -124,7 +486,7 @@ function readBarrelExports(relativeEntryPath: string, visited = new Set<string>(
   for (const m of source.matchAll(/export\s+\*\s+from\s+['"](\.[^'"]+)['"]/g)) {
     const relTarget = m[1].replace(/\.js$/, '.ts');
     const resolved = resolve(fullPath, '..', relTarget);
-    const nextRel = resolved.slice(resolve(import.meta.dir, '..').length + 1);
+    const nextRel = resolved.slice(REPO_ROOT.length + 1);
     for (const sym of readBarrelExports(nextRel, visited)) names.add(sym);
   }
   for (const m of source.matchAll(/export\s+\{\s*default\s+as\s+([A-Z][A-Za-z0-9_]*)/g)) {
@@ -148,8 +510,8 @@ export function generateStarlightCatalog(locale: 'en' | 'zh-CN'): string {
   const isZh = locale === 'zh-CN';
   const title = isZh ? '组件 API 全量索引' : 'Component API Catalog';
   const desc = isZh
-    ? '从 component-registry 与 design-contract 自动生成的标准组件 Props、状态矩阵与 Svelte 5 用法示例。'
-    : 'Auto-generated Props reference, state matrix, and Svelte 5 snippets from the component registry.';
+    ? '从 component-registry、design-contract 与 TypeScript $props() 自动生成的标准组件 Props、状态矩阵与 Svelte 5 用法示例。'
+    : 'Auto-generated Props reference, TypeScript $props() API tables, state matrix, and Svelte 5 snippets.';
   let body = generateComponentDocs()
     .replace(COMPONENT_DOCS_START, '')
     .replace(COMPONENT_DOCS_END, '')
@@ -182,6 +544,7 @@ export function generateStarlightCatalog(locale: 'en' | 'zh-CN'): string {
     ``,
     body,
     ``,
+    ...renderPropsApiSummarySection(locale),
     indexHeading,
     ``,
     uiSub,

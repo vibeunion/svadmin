@@ -9,7 +9,8 @@
   import { loadTodoWorkspacePage } from '../features/planning/index.js';
   import { loadDomainWorkspacePage } from '../features/domain/index.js';
   import { loadCaseWorkspacePage } from '../features/case/index.js';
-  import { loadExampleResourcePage } from '../features/resource/index.js';
+  const loadExampleResourcePage = () =>
+    import('../features/resource/index.js').then((module) => module.loadExampleResourcePage());
   import { loadDesignPrinciplesPage } from '../features/showcase/index.js';
   import type { DemoResource } from '../resource-schemas';
 

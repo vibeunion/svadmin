@@ -167,7 +167,7 @@
             type="button"
             onclick={() => selectStep(step)}
             aria-current={state === 'process' ? 'step' : undefined}
-            class="flex items-start gap-3 text-left flex-1 min-w-0 bg-transparent border-0 p-0 cursor-pointer"
+            class="flex items-start gap-3 text-start flex-1 min-w-0 bg-transparent border-0 p-0 cursor-pointer"
           >
             <span
               class={cn(
@@ -238,7 +238,7 @@
         {#if direction === 'vertical' && index < steps.length - 1}
           <div
             class={cn(
-              'ml-6 my-1 w-0.5 h-3 rounded-full',
+              'ms-6 my-1 w-0.5 h-3 rounded-full',
               state === 'finish' ? 'bg-success/60' : 'bg-border',
             )}
             aria-hidden="true"

@@ -336,6 +336,24 @@
         <Switch checked={uiPreferences.pageTransition} onCheckedChange={(checked) => updateUiPreferences({ pageTransition: checked })} />
       </label>
       <label class="svadmin-theme-settings__field">
+        <span>{componentText(i18n, i18n.locale, 'themeSettings.pageTransitionPreset')}</span>
+        <select
+          class="svadmin-select"
+          data-theme-page-transition-preset
+          value={uiPreferences.pageTransitionPreset}
+          onchange={(event) => updateUiPreferences({ pageTransitionPreset: (event.currentTarget as HTMLSelectElement).value as 'fade' | 'slide' | 'scale' | 'none' })}
+        >
+          <option value="slide">Slide</option>
+          <option value="fade">Fade</option>
+          <option value="scale">Scale</option>
+          <option value="none">None</option>
+        </select>
+      </label>
+      <label class="svadmin-theme-settings__toggle">
+        <span><strong>{componentText(i18n, i18n.locale, 'themeSettings.searchableSidebar')}</strong><small>{componentText(i18n, i18n.locale, 'themeSettings.searchableSidebarDesc')}</small></span>
+        <Switch checked={uiPreferences.searchableSidebar} onCheckedChange={(checked) => updateUiPreferences({ searchableSidebar: checked })} />
+      </label>
+      <label class="svadmin-theme-settings__field">
         <span>{i18n.t('themeSettings.motion')}</span>
         <select class="svadmin-select" value={uiPreferences.motion} onchange={(event) => updateUiPreferences({ motion: (event.currentTarget as HTMLSelectElement).value as 'system' | 'reduced' })}>
           <option value="system">{i18n.t('settings.systemTheme')}</option>
@@ -388,6 +406,8 @@
           <option value="css">CSS Variables (:root)</option>
           <option value="tailwind">Tailwind v4 (@theme)</option>
           <option value="dtcg">W3C DTCG JSON</option>
+          <option value="figma">Figma Variables JSON</option>
+          <option value="style-dictionary">Style Dictionary JSON</option>
         </select>
       </label>
       <Button variant="outline" size="sm" class="w-full" data-copied={copiedConfig ? 'true' : undefined} onclick={copyPreferencesJson}>

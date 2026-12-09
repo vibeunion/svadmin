@@ -116,9 +116,11 @@
       oninput={(e) => onchange?.((e.target as HTMLInputElement).value)}
       class="svadmin-password-input__control"
       data-svadmin-password-control
+      {size}
+      {status}
       {autocomplete}
       {disabled}
-      aria-invalid={ariaInvalid}
+      aria-invalid={ariaInvalid ?? (status === 'error' ? 'true' : undefined)}
       aria-describedby={ariaDescribedby}
     />
     {#if visibilityToggle}

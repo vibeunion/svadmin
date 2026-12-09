@@ -33,7 +33,7 @@
 </script>
 
 <div class="flex flex-col items-center justify-center px-8 py-10 text-center">
-  <Alert.Root variant="destructive" class="max-w-md text-left">
+  <Alert.Root variant="destructive" class="max-w-md text-start">
     <AlertTriangle class="h-5 w-5" />
     <Alert.Title>{resolvedTitle}</Alert.Title>
     <Alert.Description>

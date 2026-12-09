@@ -13,12 +13,14 @@
     children?: Snippet;
   } = $props();
 
-  const sub = getContext<{ open: boolean; setOpen: (next: boolean) => void } | undefined>('svadmin-dropdown-sub');
+  const sub = getContext<{ open: boolean; setOpen: (next: boolean) => void; getSubElement?: () => HTMLElement | null } | undefined>('svadmin-dropdown-sub');
 </script>
 
 <button
   type="button"
+  role="menuitem"
   {disabled}
+  aria-haspopup="menu"
   aria-expanded={sub?.open ?? false}
   data-slot="dropdown-menu-sub-trigger"
   class={cn('svadmin-dropdown-item flex w-full items-center justify-between gap-2', className)}

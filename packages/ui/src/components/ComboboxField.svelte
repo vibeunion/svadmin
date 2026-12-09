@@ -102,9 +102,14 @@
 
   const config = useComponentConfig();
   const selectDefaults = $derived(config.componentDefaults['Select'] ?? {});
-  const resolvedSize = $derived(
-    sizeProp ?? (selectDefaults.size as Props['size'] | undefined) ?? (config.density === 'compact' || config.componentSize === 'sm' ? 'compact' : 'default'),
-  );
+  const resolvedSize = $derived.by((): NonNullable<Props['size']> => {
+    const raw = sizeProp ?? selectDefaults.size;
+    if (raw) return raw as NonNullable<Props['size']>;
+    if (config.componentSize === 'mini') return 'mini';
+    if (config.density === 'compact' || config.componentSize === 'sm') return 'compact';
+    if (config.componentSize === 'lg') return 'large';
+    return 'default';
+  });
   const resolvedVariant = $derived<ControlVariant>(
     variantProp ?? (selectDefaults.variant as ControlVariant | undefined) ?? config.variant ?? 'outlined',
   );
@@ -563,7 +568,7 @@
     style={`height:${normalizedItemHeight}px;`}
     class="relative box-border flex cursor-default select-none items-center overflow-hidden rounded-sm px-2 text-sm outline-none data-[selected]:bg-accent data-[selected]:text-accent-foreground"
   >
-    <Check class="mr-2 h-3.5 w-3.5 {selectedValues.includes(opt.value) ? 'opacity-100' : 'opacity-0'}" />
+    <Check class="me-2 h-3.5 w-3.5 {selectedValues.includes(opt.value) ? 'opacity-100' : 'opacity-0'}" />
     {#if renderOption}
       {@render renderOption(opt, selectedValues.includes(opt.value))}
     {:else}
@@ -591,7 +596,7 @@
     <Command.Root bind:ref={commandRoot} shouldFilter={false} class="flex flex-col overflow-hidden rounded-md bg-popover text-popover-foreground">
       {#if searchable}
         <div class="flex items-center border-b px-2">
-          <Search class="mr-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
+          <Search class="me-1.5 h-3.5 w-3.5 shrink-0 opacity-50" />
           <Command.Input
             bind:ref={searchInput}
             bind:value={searchInputValue}
@@ -743,7 +748,7 @@
     {:else}
       <span class="text-muted-foreground">{placeholder ?? i18n.t('field.selectPlaceholder')}</span>
     {/if}
-    <ChevronsUpDown class="ml-auto h-4 w-4 shrink-0 opacity-50" />
+    <ChevronsUpDown class="ms-auto h-4 w-4 shrink-0 opacity-50" />
   </Button>
   {#if allowClear && selectedValues.length}
     <Button type="button" variant="ghost" size="icon-sm" {disabled}

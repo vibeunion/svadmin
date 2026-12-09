@@ -11,13 +11,31 @@ const config = {
   framework: {
     name: '@storybook/svelte-vite',
     options: {
-      docgen: false,
+      docgen: true,
     },
   },
-  async viteFinal(config) {
+  docs: {
+    autodocs: 'tag',
+  },
+  async viteFinal(viteConfig) {
+    const existing = viteConfig.plugins ?? [];
+    const docgenPlugins = [];
+    const otherPlugins = [];
+    for (const plugin of existing) {
+      if (
+        plugin &&
+        typeof plugin === 'object' &&
+        'name' in plugin &&
+        plugin.name === 'storybook:svelte-docgen-plugin'
+      ) {
+        docgenPlugins.push(plugin);
+      } else {
+        otherPlugins.push(plugin);
+      }
+    }
     return {
-      ...config,
-      plugins: [...(config.plugins ?? []), svelte()],
+      ...viteConfig,
+      plugins: [svelte(), ...otherPlugins, ...docgenPlugins],
     };
   },
 };

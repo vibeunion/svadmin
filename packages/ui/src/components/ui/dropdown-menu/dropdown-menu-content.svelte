@@ -8,24 +8,74 @@
 		align?: "start" | "center" | "end";
 		/** 挂到 getPopupContainer，默认 document.body，避免表格等 overflow 容器裁切菜单。 */
 		portal?: boolean;
+		popupMaxHeight?: number | string;
 	};
 
 	let {
 		ref = $bindable(null),
 		align = "end",
 		portal = false,
+		popupMaxHeight,
 		class: className,
 		children,
 		...restProps
 	}: Props = $props();
 
+	const resolvedMaxHeight = $derived(
+		typeof popupMaxHeight === "number" ? `${popupMaxHeight}px` : popupMaxHeight,
+	);
+
 	const config = useComponentConfig();
 	const getOpen = getContext<() => boolean>("svadmin-dropdown-open");
+	const setOpen = getContext<((next: boolean) => void) | undefined>("svadmin-dropdown-set-open");
 	const getRoot = getContext<(() => HTMLElement | null) | undefined>("svadmin-dropdown-root");
 	const contentBridge = getContext<{ node: HTMLElement | null } | undefined>("svadmin-dropdown-content");
 	const getTriggerMode = getContext<(() => "click" | "hover" | "contextMenu") | undefined>("svadmin-dropdown-trigger-mode");
 	const hoverCtrl = getContext<{ cancelClose: () => void; scheduleClose: () => void } | undefined>("svadmin-dropdown-hover");
 	let isOpen = $derived(getOpen?.() ?? true);
+
+	function getDirectMenuItems(container: HTMLElement): HTMLElement[] {
+		return Array.from(
+			container.querySelectorAll<HTMLElement>(
+				'[role="menuitem"]:not([disabled]):not([aria-disabled="true"]), [role="menuitemcheckbox"]:not([disabled]):not([aria-disabled="true"]), [data-slot="dropdown-menu-item"]:not([disabled]):not([aria-disabled="true"]), [data-slot="dropdown-menu-checkbox-item"]:not([disabled]):not([aria-disabled="true"]), [data-slot="dropdown-menu-sub-trigger"]:not([disabled]):not([aria-disabled="true"])',
+			),
+		).filter((el) => el.closest('[role="menu"]') === container);
+	}
+
+	function handleMenuKeydown(e: KeyboardEvent) {
+		if (e.defaultPrevented) return;
+		const container = ref;
+		if (!container) return;
+		const items = getDirectMenuItems(container);
+		const active = document.activeElement as HTMLElement | null;
+		const idx = active ? items.indexOf(active) : -1;
+		if (e.key === "ArrowDown") {
+			e.preventDefault();
+			if (items.length > 0) items[(idx + 1) % items.length]?.focus();
+		} else if (e.key === "ArrowUp") {
+			e.preventDefault();
+			if (items.length > 0) items[(idx - 1 + items.length) % items.length]?.focus();
+		} else if (e.key === "Home") {
+			e.preventDefault();
+			items[0]?.focus();
+		} else if (e.key === "End") {
+			e.preventDefault();
+			items[items.length - 1]?.focus();
+		} else if (e.key === "ArrowRight" && active?.dataset["slot"] === "dropdown-menu-sub-trigger") {
+			e.preventDefault();
+			active.click();
+			const subWrap = active.closest('[data-slot="dropdown-menu-sub"]');
+			queueMicrotask(() => {
+				const subMenu = subWrap?.querySelector<HTMLElement>('[data-slot="dropdown-menu-sub-content"]');
+				if (subMenu) getDirectMenuItems(subMenu)[0]?.focus();
+			});
+		} else if (e.key === "Escape") {
+			e.preventDefault();
+			setOpen?.(false);
+			getRoot?.()?.querySelector<HTMLElement>('[data-slot="dropdown-menu-trigger"]')?.focus();
+		}
+		restProps.onkeydown?.(e as Parameters<NonNullable<typeof restProps.onkeydown>>[0]);
+	}
 
 	function handleMouseEnter(e: MouseEvent) {
 		if ((getTriggerMode?.() ?? "click") === "hover") {
@@ -68,14 +118,25 @@
 		node.style.transform = "none";
 		node.style.margin = "0";
 		node.style.zIndex = "50";
-		node.style.overflow = "visible";
+		if (resolvedMaxHeight) {
+			node.style.maxHeight = resolvedMaxHeight;
+			node.style.overflowY = "auto";
+		} else {
+			node.style.overflow = "visible";
+		}
 	}
 
 	function positionLayer(node: HTMLElement, enabled: boolean) {
-		if (!enabled || typeof document === "undefined") return;
+		if (contentBridge) contentBridge.node = node;
+		if (!enabled || typeof document === "undefined") {
+			return {
+				destroy() {
+					if (contentBridge?.node === node) contentBridge.node = null;
+				},
+			};
+		}
 		const target = resolvePopupContainer(config.getPopupContainer, node) ?? document.body;
 		target.appendChild(node);
-		if (contentBridge) contentBridge.node = node;
 		const update = () => place(node);
 		update();
 		const frame = requestAnimationFrame(update);
@@ -98,9 +159,14 @@
 <div
 	bind:this={ref}
 	use:positionLayer={portal}
+	role="menu"
+	tabindex="-1"
 	data-slot="dropdown-menu-content"
 	class={cn("svadmin-dropdown-content", `svadmin-dropdown-align-${align}`, className)}
+	style:max-height={resolvedMaxHeight}
+	style:overflow-y={resolvedMaxHeight ? "auto" : undefined}
 	{...restProps}
+	onkeydown={handleMenuKeydown}
 	onmouseenter={handleMouseEnter}
 	onmouseleave={handleMouseLeave}
 >

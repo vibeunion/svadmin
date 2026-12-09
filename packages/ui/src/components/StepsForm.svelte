@@ -2,7 +2,7 @@
   import { definedOptions, definedReactiveOptions } from '@svadmin/core/options';
 
   import { fly } from 'svelte/transition';
-  import { tick, type Snippet } from 'svelte';
+  import { tick, untrack, type Snippet } from 'svelte';
   import { captureAdminContext, captureAuthSession, deriveValidator, useStepsForm, useResourceContract, getContractFormFields, useCan } from '@svadmin/core';
   import type { FieldDefinition } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
@@ -22,24 +22,63 @@
   const i18n = useTranslation();
 
   interface Props {
-    resourceName: string;
+    resourceName?: string | undefined;
     id?: string | number | undefined;
     mode?: 'create' | 'edit';
     steps: StepDef[];
+    current?: number | undefined;
+    initialValues?: Record<string, unknown> | undefined;
+    containerStyle?: string | undefined;
+    formMapRef?: ((ref: { getValues: () => Record<string, unknown>; setValues: (patch: Record<string, unknown>) => void; reset: () => void; gotoStep: (step: number) => void }) => void) | undefined;
+    stepsRender?: Snippet<[{ steps: StepDef[]; current: number; goto: (index: number) => void }]> | undefined;
+    stepFormRender?: Snippet<[{ step: StepDef; index: number; values: Record<string, unknown>; setValue: (key: string, val: unknown) => void; fields: FieldDefinition[] }]> | undefined;
+    onFinish?:
+      | ((values: Record<string, unknown>) => boolean | undefined | Promise<boolean | undefined>)
+      | ((values: Record<string, unknown>) => void)
+      | ((values: Record<string, unknown>) => Promise<void>)
+      | undefined;
     onSuccess?: (() => void) | undefined;
     onStepChange?: ((step: number) => void) | undefined;
     onStepFinish?: (stepIndex: number, values: Record<string, unknown>) => Promise<boolean | undefined> | boolean | undefined;
     submitter?: Snippet<[{ step: number; total: number; prev: () => void; next: () => void; submit: () => void; submitting: boolean }]> | false;
   }
 
-  let { resourceName, id, mode = 'create', steps, onSuccess, onStepChange, onStepFinish, submitter }: Props = $props();
-  const adminContext = captureAdminContext();
-  const binding = useResourceContract(() => resourceName);
+  let {
+    resourceName,
+    id,
+    mode = 'create',
+    steps,
+    current = $bindable<number | undefined>(undefined),
+    initialValues = {},
+    containerStyle,
+    formMapRef,
+    stepsRender,
+    stepFormRender,
+    onFinish,
+    onSuccess,
+    onStepChange,
+    onStepFinish,
+    submitter,
+  }: Props = $props();
+  const hasResource = untrack(() => Boolean(resourceName));
+  const resolvedResourceName = untrack(() => resourceName ?? '');
+  const adminContext = hasResource ? captureAdminContext() : undefined;
+  const binding = hasResource ? useResourceContract(() => resolvedResourceName) : undefined;
 
-  const resource = $derived(adminContext.getResource(resourceName));
+  const resource = $derived(
+    hasResource && adminContext && resolvedResourceName
+      ? adminContext.getResource(resolvedResourceName)
+      : { name: 'standalone', label: 'Steps', primaryKey: 'id', fields: steps.flatMap((s) => s.fieldDefinitions ?? []), canCreate: true, canEdit: true },
+  );
   const primaryKey = $derived(resource.primaryKey ?? 'id');
-  const writableFields = $derived(getContractFormFields(binding.resource, mode));
-  const permission = useCan(() => definedOptions({ resource: resourceName, action: mode, id }));
+  const writableFields = $derived(
+    hasResource && binding
+      ? getContractFormFields(binding.resource, mode)
+      : resource.fields.map((f) => f.key),
+  );
+  const permission = hasResource
+    ? useCan(() => definedOptions({ resource: resolvedResourceName, action: mode, id }))
+    : { allowed: true, isLoading: false, isError: false, error: null };
   const allowed = $derived(permission.allowed && (mode === 'create' ? resource.canCreate !== false : resource.canEdit !== false));
 
   const writableFieldSet = $derived(new Set(writableFields));
@@ -55,7 +94,11 @@
         && (mode === 'create' ? field.showInCreate !== false : field.showInEdit !== false))
       .map((field) => field.key),
   ));
-  const configurationValid = $derived(steps.every(step => step.fields.every(key => validStepFieldKeys.has(key))));
+  const configurationValid = $derived(
+    !hasResource
+      ? true
+      : steps.every(step => step.fields.every(key => validStepFieldKeys.has(key))),
+  );
 
   // Default values from field metadata
   function getDefaultForType(field: FieldDefinition): unknown {
@@ -71,32 +114,131 @@
   }
 
   const defaults = $derived((() => {
-    const d: Record<string, unknown> = {};
-    for (const f of flatStepsFields) d[f.key] = f.defaultValue ?? getDefaultForType(f);
+    const d: Record<string, unknown> = { ...initialValues };
+    for (const f of flatStepsFields) if (d[f.key] === undefined) d[f.key] = f.defaultValue ?? getDefaultForType(f);
     return d;
   })());
 
   const validator = $derived(deriveValidator(flatStepsFields, { translate: i18n.t }));
 
+  // Standalone local fallback controller when resourceName is omitted
+  let localStep = $state(untrack(() => current ?? 0));
+  let localValues = $state<Record<string, unknown>>(untrack(() => ({ ...initialValues })));
+  let localErrors = $state<Record<string, string | undefined>>({});
+  let localSubmitting = $state(false);
+
   // ─── useStepsForm: form state + step navigation ──────────────────
-  const form = useStepsForm(definedReactiveOptions({
-    get resource() { return binding.resource; },
-    get action() { return mode; },
-    get id() { return id; },
-    get defaultValues() { return defaults; },
-    get steps() { return steps.map(step => ({ fields: step.fields })); },
-    get enabled() { return allowed && configurationValid; },
-    get dataProviderName() { return binding.dataProviderName; },
-    redirect: 'list',
-    warnWhenUnsavedChanges: true,
-    // 失败已经显示在当前步骤内，不再额外弹一条相同的 toast。
-    errorNotification: false,
-    get validate() { return validator; },
-    get onMutationSuccess() {
-      const callback = onSuccess;
-      return callback ? () => callback() : undefined;
+  const contractForm = hasResource && binding
+    ? useStepsForm(definedReactiveOptions({
+        get resource() { return binding.resource; },
+        get action() { return mode; },
+        get id() { return id; },
+        get defaultValues() { return defaults; },
+        get steps() { return steps.map(step => ({ fields: step.fields })); },
+        get enabled() { return allowed && configurationValid; },
+        get dataProviderName() { return binding.dataProviderName; },
+        redirect: 'list',
+        warnWhenUnsavedChanges: true,
+        // 失败已经显示在当前步骤内，不再额外弹一条相同的 toast。
+        errorNotification: false,
+        get validate() { return validator; },
+        get onMutationSuccess() {
+          const callback = onSuccess;
+          return callback ? () => callback() : undefined;
+        },
+      }))
+    : undefined;
+
+  function validateStandaloneKeys(targetKeys: readonly string[]): boolean {
+    const result = validator(localValues) ?? {};
+    const nextErrors = { ...localErrors };
+    let valid = true;
+    for (const key of targetKeys) {
+      const err = result[key];
+      if (err) {
+        nextErrors[key] = err;
+        valid = false;
+      } else {
+        Reflect.deleteProperty(nextErrors, key);
+      }
+    }
+    localErrors = nextErrors;
+    return valid;
+  }
+
+  const form = contractForm ?? {
+    get ready() { return true; },
+    get loading() { return false; },
+    get error() { return null; },
+    get submitting() { return localSubmitting; },
+    get isDirty() { return Object.keys(localValues).length > 0; },
+    get values() { return localValues; },
+    get errors() { return localErrors; },
+    query: { isError: false, refetch: async () => undefined },
+    setFieldValue(k: string, v: unknown) {
+      localValues = { ...localValues, [k]: v };
+      if (localErrors[k]) {
+        const { [k]: _drop, ...rest } = localErrors;
+        localErrors = rest;
+      }
     },
-  }));
+    reset() { localValues = { ...initialValues }; localErrors = {}; localStep = 0; current = 0; },
+    async submit() {
+      const allKeys = steps.flatMap((s) => s.fields);
+      if (!validateStandaloneKeys(allKeys)) return;
+      localSubmitting = true;
+      try {
+        const ok = await onFinish?.({ ...localValues });
+        if (ok !== false) onSuccess?.();
+      } finally {
+        localSubmitting = false;
+      }
+    },
+    steps: {
+      get currentStep() { return current ?? localStep; },
+      get totalSteps() { return steps.length; },
+      gotoStep(s: number) {
+        const cur = current ?? localStep;
+        const clamped = Math.max(0, Math.min(steps.length - 1, s));
+        if (clamped > cur) {
+          for (let idx = cur; idx < clamped; idx += 1) {
+            if (!validateStandaloneKeys(steps[idx]?.fields ?? [])) {
+              localStep = idx;
+              if (current !== undefined) current = idx;
+              return false;
+            }
+          }
+        }
+        localStep = clamped;
+        if (current !== undefined) current = clamped;
+        return true;
+      },
+      nextStep() {
+        const cur = current ?? localStep;
+        if (!validateStandaloneKeys(steps[cur]?.fields ?? [])) return false;
+        const next = Math.min(steps.length - 1, cur + 1);
+        localStep = next;
+        if (current !== undefined) current = next;
+        return true;
+      },
+    },
+  };
+
+  $effect(() => {
+    if (current !== undefined && current !== form.steps.currentStep && hasResource) {
+      form.steps.gotoStep(current);
+    }
+  });
+  $effect(() => {
+    formMapRef?.({
+      getValues: () => ({ ...(form.values as Record<string, unknown>) }),
+      setValues: (patch) => {
+        for (const [k, v] of Object.entries(patch)) form.setFieldValue(k, v);
+      },
+      reset,
+      gotoStep: (s) => { form.steps.gotoStep(s); },
+    });
+  });
 
   const totalSteps = $derived(form.steps.totalSteps);
   const progressValue = $derived(totalSteps > 0 ? ((form.steps.currentStep + 1) / totalSteps) * 100 : 0);
@@ -114,11 +256,11 @@
   let submission = $state.raw<object>();
   const instanceId = $props.id();
   const scope = $derived({
-    contract: binding.resource, id, mode, allowed, configurationValid,
-    steps: JSON.stringify(steps), provider: adminContext.providers?.[binding.dataProviderName],
-    meta: binding.meta, tenant: adminContext.tenantCacheKey?.__svadminTenant,
-    auth: adminContext.authProvider, router: adminContext.routerProvider,
-    session: captureAuthSession(adminContext.authProvider),
+    contract: binding?.resource, id, mode, allowed, configurationValid,
+    steps: JSON.stringify(steps), provider: binding && adminContext ? adminContext.providers?.[binding.dataProviderName] : undefined,
+    meta: binding?.meta, tenant: adminContext?.tenantCacheKey?.__svadminTenant,
+    auth: adminContext?.authProvider, router: adminContext?.routerProvider,
+    session: adminContext ? captureAuthSession(adminContext.authProvider) : { isCurrent: (): boolean => true },
   });
   const rendered = $derived({ scope, step: form.steps.currentStep });
   const authoritativeDraft = $derived({ scope, values: form.values });
@@ -141,7 +283,7 @@
     confirmation = undefined;
   });
   $effect(() => () => { mounted = false; submission = undefined; confirmation = undefined; });
-  function errorId(field: string): string { return `${instanceId}-${resourceName}-step-${field}-error`; }
+  function errorId(field: string): string { return `${instanceId}-${resolvedResourceName || 'steps'}-step-${field}-error`; }
   const focusableFieldSelector = [
     'input:not([type="hidden"])', 'textarea', 'select', 'button', '[tabindex]',
   ].join(', ');
@@ -198,7 +340,8 @@
   function leave(origin: typeof rendered) {
     if (!currentRendered(origin)) return;
     confirmation = undefined;
-    void adminContext.navigate(`/${encodeURIComponent(resourceName)}`).catch(() => {
+    if (!adminContext || !resolvedResourceName) return;
+    void adminContext.navigate(`/${encodeURIComponent(resolvedResourceName)}`).catch(() => {
       if (currentRendered(origin) && element?.isConnected) submitError = i18n.t('common.operationFailed');
     });
   }
@@ -275,7 +418,7 @@
   });
 </script>
 
-<div class="space-y-6">
+<div class="space-y-6" style={containerStyle} data-svadmin-component="StepsForm">
   {#if permission.isLoading || form.loading}
     <Skeleton class="h-10 w-full" />
   {:else if !allowed || !configurationValid || (!form.ready && form.error)}
@@ -287,6 +430,9 @@
     {/if}
   {:else if form.ready}
   <!-- Step indicators -->
+  {#if stepsRender}
+    {@render stepsRender({ steps, current: form.steps.currentStep, goto: (idx) => { changeStep(idx)(); } })}
+  {:else}
   <div class="space-y-3">
     <div class="flex items-center justify-between text-sm">
       {#each steps as step, i (i)}
@@ -321,6 +467,7 @@
     </div>
     <Progress value={progressValue} class="h-1.5" />
   </div>
+  {/if}
 
   <!-- Step content -->
   <Card.Root>
@@ -339,6 +486,15 @@
         {#if submitError || form.error}
           <p role="alert">{submitError ?? i18n.t('common.operationFailed')}</p>
         {/if}
+        {#if stepFormRender && steps[form.steps.currentStep]}
+          {@render stepFormRender({
+            step: steps[form.steps.currentStep] as StepDef,
+            index: form.steps.currentStep,
+            values: renderedValues,
+            setValue: (k, v) => fieldChange(k)(v),
+            fields: currentFields,
+          })}
+        {:else}
         {#each currentFields as field (field.key)}
           <FieldRenderer
             {field}
@@ -351,6 +507,7 @@
             <p id={errorId(field.key)} role="alert" aria-live="polite" class="text-destructive text-[0.8125rem] mt-1">{form.errors[field.key]}</p>
           {/if}
         {/each}
+        {/if}
 
         {#if submitter === false}
           <!-- submitter suppressed by caller -->

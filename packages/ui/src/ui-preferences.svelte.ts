@@ -1,8 +1,10 @@
+import { createContext } from 'svelte';
 import { interactionRamps, registerColorTheme, setColorTheme, getColorTheme, getTheme, setTheme, resetTheme } from '@svadmin/core';
 import {
   exportThemeTokens,
   FONT_FAMILY_MAP,
   parseImportedThemeTokens,
+  type ComponentTokenOverrides,
   type DensityPreset,
   type FontFamilyPreset,
   type ThemeTokenExportFormat,
@@ -12,6 +14,7 @@ export type NavigationMode = 'side' | 'top' | 'mix' | 'split';
 export type NavigationTheme = 'light' | 'dark' | 'dark-sider' | 'system';
 export type ContentWidth = 'fluid' | 'fixed' | 'wide';
 export type MotionPreference = 'system' | 'reduced';
+export type PageTransitionPresetPreference = 'fade' | 'slide' | 'scale' | 'none';
 
 export const DEFAULT_CUSTOM_BRAND_COLOR = '#165DFF';
 
@@ -23,6 +26,7 @@ export interface UiPreferences {
   densityPreset: DensityPreset;
   colorWeak: boolean;
   pageTransition: boolean;
+  pageTransitionPreset: PageTransitionPresetPreference;
   motion: MotionPreference;
   radius: 'compact' | 'default' | 'rounded';
   fixedHeader: boolean;
@@ -44,6 +48,7 @@ export interface UiPreferences {
   semanticWarningColor: string;
   semanticDestructiveColor: string;
   semanticInfoColor: string;
+  componentTokens?: ComponentTokenOverrides;
 }
 
 const STORAGE_KEY = 'svadmin-ui-preferences';
@@ -56,6 +61,7 @@ const defaults: UiPreferences = Object.freeze({
   densityPreset: 'default',
   colorWeak: false,
   pageTransition: true,
+  pageTransitionPreset: 'slide',
   motion: 'system',
   radius: 'default',
   fixedHeader: true,
@@ -77,6 +83,7 @@ const defaults: UiPreferences = Object.freeze({
   semanticWarningColor: '',
   semanticDestructiveColor: '',
   semanticInfoColor: '',
+  componentTokens: Object.freeze({}),
 });
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
@@ -112,6 +119,9 @@ function readPreferences(): UiPreferences {
       densityPreset,
       colorWeak: value.colorWeak === true,
       pageTransition: value.pageTransition !== false,
+      pageTransitionPreset: value.pageTransitionPreset === 'fade' || value.pageTransitionPreset === 'scale' || value.pageTransitionPreset === 'none'
+        ? value.pageTransitionPreset
+        : defaults.pageTransitionPreset,
       motion: value.motion === 'reduced' ? 'reduced' : defaults.motion,
       radius: value.radius === 'compact' || value.radius === 'rounded' ? value.radius : defaults.radius,
       fixedHeader: value.fixedHeader !== false,
@@ -142,44 +152,96 @@ function readPreferences(): UiPreferences {
 }
 
 export const uiPreferences = $state<UiPreferences>(readPreferences());
+const [readUiPreferencesContext, writeUiPreferencesContext] = createContext<UiPreferences>();
 
-export function applyUiPreferences(target?: HTMLElement | null): void {
+/** Create an isolated reactive UiPreferences state object for a single request/component tree. */
+export function createUiPreferencesScope(initial?: Partial<UiPreferences> | null): UiPreferences {
+  const scoped = $state<UiPreferences>({
+    ...defaults,
+    ...(initial ?? {}),
+  });
+  if (typeof scoped.customBrandColor === 'string' && scoped.customBrandColor) {
+    syncCustomBrandColor(scoped.customBrandColor);
+  }
+  return scoped;
+}
+
+/** Attach an isolated UiPreferences scope to the current Svelte component tree (SSR safe). */
+export function provideUiPreferencesScope(scope?: UiPreferences): UiPreferences {
+  const resolved = scope ?? createUiPreferencesScope();
+  writeUiPreferencesContext(resolved);
+  return resolved;
+}
+
+/** Return the active component-tree UiPreferences scope when inside a Svelte render/effect. */
+export function getUiPreferencesScope(): UiPreferences | undefined {
+  try {
+    return readUiPreferencesContext();
+  } catch {
+    return undefined;
+  }
+}
+
+function activePreferences(): UiPreferences {
+  return getUiPreferencesScope() ?? uiPreferences;
+}
+
+export function applyUiPreferences(target?: HTMLElement | null, source?: UiPreferences): void {
   if (typeof document === 'undefined') return;
+  const prefs = source ?? activePreferences();
   const root = target ?? document.documentElement;
-  root.dataset['svadminNavigation'] = uiPreferences.navigation;
-  root.dataset['svadminNavigationTheme'] = uiPreferences.navigationTheme;
-  root.dataset['svadminContentWidth'] = uiPreferences.contentWidth;
-  root.dataset['svadminRadius'] = uiPreferences.radius;
-  root.dataset['svadminFixedHeader'] = uiPreferences.fixedHeader ? 'true' : 'false';
-  root.dataset['svadminFixSiderbar'] = uiPreferences.fixSiderbar ? 'true' : 'false';
-  root.dataset['svadminCompactDensity'] = uiPreferences.compactDensity ? 'true' : 'false';
-  root.dataset['svadminDensity'] = uiPreferences.densityPreset;
-  if (uiPreferences.highContrast) root.dataset['contrast'] = 'high';
+  root.dataset['svadminNavigation'] = prefs.navigation;
+  root.dataset['svadminNavigationTheme'] = prefs.navigationTheme;
+  root.dataset['svadminContentWidth'] = prefs.contentWidth;
+  root.dataset['svadminRadius'] = prefs.radius;
+  root.dataset['svadminFixedHeader'] = prefs.fixedHeader ? 'true' : 'false';
+  root.dataset['svadminFixSiderbar'] = prefs.fixSiderbar ? 'true' : 'false';
+  root.dataset['svadminCompactDensity'] = prefs.compactDensity ? 'true' : 'false';
+  root.dataset['svadminDensity'] = prefs.densityPreset;
+  root.dataset['svadminPageTransitionPreset'] = prefs.pageTransitionPreset;
+  if (prefs.highContrast) root.dataset['contrast'] = 'high';
   else delete root.dataset['contrast'];
-  if (uiPreferences.borderRadiusPx !== defaults.borderRadiusPx) {
-    root.style.setProperty('--radius', `${uiPreferences.borderRadiusPx}px`);
+  if (prefs.borderRadiusPx !== defaults.borderRadiusPx) {
+    const base = prefs.borderRadiusPx;
+    const small = Math.max(0, Math.round(base / 2));
+    const large = Math.max(base, base * 2);
+    root.style.setProperty('--radius', `${base}px`);
+    root.style.setProperty('--radius-sm', `${small}px`);
+    root.style.setProperty('--radius-md', `${base}px`);
+    root.style.setProperty('--radius-lg', `${base}px`);
+    root.style.setProperty('--radius-xl', `${base + 4}px`);
+    root.style.setProperty('--border-radius-small', `${small}px`);
+    root.style.setProperty('--border-radius-medium', `${base}px`);
+    root.style.setProperty('--border-radius-large', `${large}px`);
   } else {
     root.style.removeProperty('--radius');
+    root.style.removeProperty('--radius-sm');
+    root.style.removeProperty('--radius-md');
+    root.style.removeProperty('--radius-lg');
+    root.style.removeProperty('--radius-xl');
+    root.style.removeProperty('--border-radius-small');
+    root.style.removeProperty('--border-radius-medium');
+    root.style.removeProperty('--border-radius-large');
   }
-  if (uiPreferences.fontSizePx !== defaults.fontSizePx) {
+  if (prefs.fontSizePx !== defaults.fontSizePx) {
     root.dataset['svadminFontSize'] = 'custom';
-    root.style.setProperty('--svadmin-font-size-base', `${uiPreferences.fontSizePx}px`);
+    root.style.setProperty('--svadmin-font-size-base', `${prefs.fontSizePx}px`);
   } else {
     delete root.dataset['svadminFontSize'];
     root.style.removeProperty('--svadmin-font-size-base');
   }
-  if (uiPreferences.menuWidth !== defaults.menuWidth) {
+  if (prefs.menuWidth !== defaults.menuWidth) {
     root.dataset['svadminCustomMenuWidth'] = 'true';
-    root.style.setProperty('--svadmin-custom-menu-width', `${uiPreferences.menuWidth}px`);
+    root.style.setProperty('--svadmin-custom-menu-width', `${prefs.menuWidth}px`);
   } else {
     delete root.dataset['svadminCustomMenuWidth'];
     root.style.removeProperty('--svadmin-custom-menu-width');
   }
   const semanticGroups: Array<{ token: string; prefix: string; hex: string }> = [
-    { token: '--success', prefix: '--success', hex: uiPreferences.semanticSuccessColor },
-    { token: '--warning', prefix: '--warning', hex: uiPreferences.semanticWarningColor },
-    { token: '--destructive', prefix: '--danger', hex: uiPreferences.semanticDestructiveColor },
-    { token: '--info', prefix: '--info', hex: uiPreferences.semanticInfoColor },
+    { token: '--success', prefix: '--success', hex: prefs.semanticSuccessColor },
+    { token: '--warning', prefix: '--warning', hex: prefs.semanticWarningColor },
+    { token: '--destructive', prefix: '--danger', hex: prefs.semanticDestructiveColor },
+    { token: '--info', prefix: '--info', hex: prefs.semanticInfoColor },
   ];
   for (const { token, prefix, hex } of semanticGroups) {
     if (hex && HEX_COLOR_RE.test(hex)) {
@@ -205,69 +267,84 @@ export function applyUiPreferences(target?: HTMLElement | null): void {
       root.style.removeProperty(`${prefix}-light-4`);
     }
   }
-  if (uiPreferences.fontFamilyPreset !== 'system') {
-    const stack = FONT_FAMILY_MAP[uiPreferences.fontFamilyPreset];
+  if (prefs.fontFamilyPreset !== 'system') {
+    const stack = FONT_FAMILY_MAP[prefs.fontFamilyPreset];
     root.style.setProperty('--font-sans', stack);
     root.style.setProperty('--svadmin-user-font-family', stack);
   } else {
     root.style.removeProperty('--font-sans');
     root.style.removeProperty('--svadmin-user-font-family');
   }
-  root.classList.toggle('svadmin-compact-density', uiPreferences.compactDensity);
-  root.classList.toggle('svadmin-comfortable-density', uiPreferences.densityPreset === 'comfortable');
-  root.classList.toggle('svadmin-color-weak', uiPreferences.colorWeak);
-  root.classList.toggle('svadmin-gray-mode', uiPreferences.grayMode);
-  root.classList.toggle('svadmin-page-transition', uiPreferences.pageTransition);
-  root.classList.toggle('svadmin-reduced-motion', uiPreferences.motion === 'reduced');
+  root.classList.toggle('svadmin-compact-density', prefs.compactDensity);
+  root.classList.toggle('svadmin-comfortable-density', prefs.densityPreset === 'comfortable');
+  root.classList.toggle('svadmin-color-weak', prefs.colorWeak);
+  root.classList.toggle('svadmin-gray-mode', prefs.grayMode);
+  root.classList.toggle('svadmin-page-transition', prefs.pageTransition);
+  root.classList.toggle('svadmin-reduced-motion', prefs.motion === 'reduced');
+  const compTokens = prefs.componentTokens;
+  if (compTokens?.buttonRadius) root.style.setProperty('--svadmin-button-radius', compTokens.buttonRadius);
+  else root.style.removeProperty('--svadmin-button-radius');
+  if (compTokens?.cardPadding) root.style.setProperty('--svadmin-card-padding', compTokens.cardPadding);
+  else root.style.removeProperty('--svadmin-card-padding');
+  if (compTokens?.tableRowHeight) {
+    root.style.setProperty('--svadmin-table-row-height', compTokens.tableRowHeight);
+    root.style.setProperty('--svadmin-row-h', compTokens.tableRowHeight);
+  } else {
+    root.style.removeProperty('--svadmin-table-row-height');
+    root.style.removeProperty('--svadmin-row-h');
+  }
 }
 
-function persist(): void {
+function persist(source?: UiPreferences): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(uiPreferences));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(source ?? activePreferences()));
   } catch {
     // Preferences remain session-local when storage is unavailable.
   }
 }
 
 export function updateUiPreferences(patch: Partial<UiPreferences>): void {
+  const target = activePreferences();
   const normalizedPatch: Partial<UiPreferences> = { ...patch };
   if (normalizedPatch.densityPreset !== undefined) {
     normalizedPatch.compactDensity = normalizedPatch.densityPreset === 'compact';
   } else if (typeof normalizedPatch.compactDensity === 'boolean') {
     normalizedPatch.densityPreset = normalizedPatch.compactDensity
       ? 'compact'
-      : uiPreferences.densityPreset === 'compact'
+      : target.densityPreset === 'compact'
         ? 'default'
-        : uiPreferences.densityPreset;
+        : target.densityPreset;
   }
   if (typeof normalizedPatch.customBrandColor === 'string') {
     syncCustomBrandColor(normalizedPatch.customBrandColor);
   }
-  Object.assign(uiPreferences, normalizedPatch);
-  applyUiPreferences();
-  persist();
+  Object.assign(target, normalizedPatch);
+  applyUiPreferences(undefined, target);
+  persist(target);
 }
 
 export function resetUiPreferences(): void {
-  Object.assign(uiPreferences, defaults);
+  const target = activePreferences();
+  Object.assign(target, defaults);
   try {
     resetTheme();
     setColorTheme('default');
   } catch {
     // Theme reset is optional outside browser hosts.
   }
-  applyUiPreferences();
-  persist();
+  applyUiPreferences(undefined, target);
+  persist(target);
 }
 
 export function getUiPreferences(): UiPreferences {
-  return uiPreferences;
+  return activePreferences();
 }
 
 /** 从应用默认配置（如 svadmin.preferences.json）注入初始偏好；不覆盖用户已显式保存的项。 */
 export function applyInitialUiPreferences(initial?: Partial<UiPreferences> | null): void {
   if (!initial || typeof initial !== 'object') return;
+  const target = activePreferences();
   let storedKeys = new Set<string>();
   if (typeof window !== 'undefined') {
     try {
@@ -286,8 +363,8 @@ export function applyInitialUiPreferences(initial?: Partial<UiPreferences> | nul
   if (typeof patch.customBrandColor === 'string') {
     syncCustomBrandColor(patch.customBrandColor);
   }
-  Object.assign(uiPreferences, patch);
-  applyUiPreferences();
+  Object.assign(target, patch);
+  applyUiPreferences(undefined, target);
 }
 
 /** 导出当前主题与布局偏好 JSON / CSS / Tailwind / DTCG 快照。 */
@@ -296,7 +373,7 @@ export function exportUiPreferencesSnapshot(format: ThemeTokenExportFormat = 'js
     {
       theme: getTheme(),
       colorTheme: getColorTheme(),
-      ...uiPreferences,
+      ...activePreferences(),
     },
     format,
   );

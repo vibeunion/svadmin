@@ -20,7 +20,7 @@
 
 <div class={showAside ? 'grid min-h-screen bg-muted/20 lg:grid-cols-[minmax(18rem,0.72fr)_minmax(0,1.28fr)]' : 'min-h-screen bg-muted/20 flex flex-col justify-center'} data-svadmin-auth-page>
   {#if showAside}
-    <aside class="hidden border-r border-border bg-card p-10 lg:flex lg:flex-col lg:justify-between xl:p-12" data-svadmin-auth-aside>
+    <aside class="hidden border-e border-border bg-card p-10 lg:flex lg:flex-col lg:justify-between xl:p-12" data-svadmin-auth-aside>
       <div class="flex items-center gap-3" data-svadmin-auth-brand>
         {#if brandMark}{@render brandMark()}{:else}<span data-svadmin-auth-default-mark><SvadminLogo size={40} /></span>{/if}
         <span class="text-lg font-semibold text-foreground">{brand}</span>

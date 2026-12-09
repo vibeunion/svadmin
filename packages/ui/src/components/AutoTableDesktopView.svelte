@@ -57,6 +57,8 @@
     columnGroups?: AutoTableColumnGroup[];
     stickyHeader: boolean;
     bordered: boolean;
+    tableSize?: 'mini' | 'small' | 'default' | 'large' | undefined;
+    stripe?: boolean | undefined;
     scrollStartEdge: boolean;
     scrollEndEdge: boolean;
     virtual: boolean;
@@ -81,11 +83,14 @@
     tableSorting: SortingState;
     activeFilters: Filter[];
     draggableRows: boolean;
+    dragSortKey?: string | undefined;
     cellSpanMatrix: ReturnType<typeof computeCellSpanMatrix>;
     treeMetaMap: Map<string, { depth: number; hasChildren: boolean }> | null;
     expandedTreeKeys: Set<string>;
     editableConfig: AutoTableEditableConfig | undefined;
     editableCtrl: AutoTableEditableController;
+    currentPage?: number | undefined;
+    pageSize?: number | undefined;
     customColumns?: Record<string, Snippet<[{ value: unknown; record: Record<string, unknown> }]>>;
     defaultCellRenderer?: Snippet<[{ field: FieldDefinition; value: unknown; record: Record<string, unknown> }]>;
     rowActions?: Snippet<[{ record: Record<string, unknown>; id: string | number }]>;
@@ -133,6 +138,8 @@
     columnGroups,
     stickyHeader,
     bordered,
+    tableSize,
+    stripe = false,
     scrollStartEdge,
     scrollEndEdge,
     virtual,
@@ -157,11 +164,14 @@
     tableSorting,
     activeFilters,
     draggableRows,
+    dragSortKey,
     cellSpanMatrix,
     treeMetaMap,
     expandedTreeKeys,
     editableConfig,
     editableCtrl,
+    currentPage = 1,
+    pageSize = 10,
     customColumns,
     defaultCellRenderer,
     rowActions,
@@ -203,6 +213,8 @@
   bind:this={desktopTableEl}
   class="svadmin-auto-table__desktop"
   data-bordered={bordered ? 'true' : undefined}
+  data-stripe={stripe ? 'true' : undefined}
+  data-table-size={tableSize}
   data-scroll-start={scrollStartEdge ? 'true' : undefined}
   data-scroll-end={scrollEndEdge ? 'true' : undefined}
   data-svadmin-virtual={virtual ? 'true' : undefined}
@@ -211,7 +223,8 @@
 >
   <TableUI.Root density={currentDensity}>
     <TableUI.Header
-      class={stickyHeader ? 'sticky top-0 z-20 bg-card shadow-2xs' : undefined}
+      data-svadmin-table-head
+      class={stickyHeader ? 'sticky top-0 z-20 bg-muted shadow-2xs' : undefined}
       data-sticky-header={stickyHeader ? 'true' : undefined}
     >
       {#if headerGroups.length === 1 && !columnGroups?.length}
@@ -233,7 +246,7 @@
                 {sticky}
                 data-sticky-edge={stickyEdge}
                 class={cn(
-                  'border-b border-border bg-muted/25 font-medium tracking-normal text-muted-foreground hover:bg-muted/40',
+                  'border-b border-border bg-muted font-medium tracking-normal text-foreground hover:bg-muted',
                   headField?.align === 'center' && 'text-center',
                   headField?.align === 'right' && 'text-right',
                   !sticky && resizableColumns ? 'relative' : '',
@@ -242,17 +255,21 @@
                 style={headerColumnStyle(header, resizableColumns)}
               >
                 {#if header.id === '_select'}
+                  {@const allRowsChecked = allMatchingSelected || table_getIsAllRowsSelected(tbl)}
+                  {@const someRowsChecked = !allRowsChecked && displayTableRows.some((r) => rowIsSelected(r.id))}
                   {#if selectionMode !== 'radio'}
                     {#if hasBatchSelectionHandler}
                       <Checkbox
                         aria-label={i18n.t(allMatchingSelected ? 'common.clearSelection' : 'common.selectAllOnPage')}
-                        checked={allMatchingSelected || table_getIsAllRowsSelected(tbl)}
+                        checked={allRowsChecked}
+                        indeterminate={someRowsChecked}
                         onCheckedChange={onToggleAllRows}
                       />
                     {:else if !acEnabled || deleteResourceLoading || deleteResourceAllowed}
                       <Checkbox
                         aria-label={i18n.t(allMatchingSelected ? 'common.clearSelection' : 'common.selectAllOnPage')}
-                        checked={allMatchingSelected || table_getIsAllRowsSelected(tbl)}
+                        checked={allRowsChecked}
+                        indeterminate={someRowsChecked}
                         onCheckedChange={onToggleAllRows}
                       />
                     {/if}
@@ -260,7 +277,7 @@
                 {:else if header.id === '_expand'}
                   <!-- empty -->
                 {:else if header.id === '_actions'}
-                  <span class="text-right block">{i18n.t('common.actions')}</span>
+                  <span class="text-end block">{i18n.t('common.actions')}</span>
                 {:else}
                   {@const headerFilterState = headField ? getHeaderFilterMatch(activeFilters, headField.key) : undefined}
                   <AutoTableColumnHead
@@ -334,7 +351,7 @@
                   {:else if header.id === '_expand'}
                     <!-- empty -->
                   {:else if header.id === '_actions'}
-                    <span class="text-right block">{i18n.t('common.actions')}</span>
+                    <span class="text-end block">{i18n.t('common.actions')}</span>
                   {:else}
                     {@const groupHeadField = visibleFields.find((f) => f.key === header.id)}
                     {@const groupFilterState = groupHeadField ? getHeaderFilterMatch(activeFilters, groupHeadField.key) : undefined}
@@ -400,11 +417,13 @@
                   }
                 }}
                 class={cn(
-                  'transition-all duration-300 border-b border-border/10',
-                  rowIsSelected(row.id) ? 'bg-primary/5' : 'hover:bg-muted/20',
+                  'transition-colors border-b border-border',
+                  rowIsSelected(row.id) ? 'bg-primary/5' : 'hover:bg-muted/40',
                   onRowClick || onRowDoubleClick ? 'cursor-pointer' : '',
                   rowClassName?.(row.original, rowIndex),
                 )}
+                data-svadmin-table-row
+                data-state={rowIsSelected(row.id) ? 'selected' : undefined}
                 data-row-id={id}
                 onclick={(event: MouseEvent) => { if (onRowClick && !isInteractiveRowTarget(event.target)) onRowClick(row.original, rowIndex, event); }}
                 ondblclick={(event: MouseEvent) => { if (onRowDoubleClick && !isInteractiveRowTarget(event.target)) onRowDoubleClick(row.original, rowIndex, event); }}
@@ -433,6 +452,7 @@
                         rowExpanded={rowIsExpanded(row.id)}
                         {editableConfig}
                         {editableCtrl}
+                        rowNumber={(currentPage - 1) * pageSize + rowIndex + 1}
                         {customColumns}
                         {defaultCellRenderer}
                         {rowActions}
@@ -450,13 +470,15 @@
                       style={columnStickyStyle(cell.column, resizableColumns ? column_getSize(cell.column) : undefined)}
                     >
                       {@const treeMeta = cell.column.id === firstDataColumnId && treeMetaMap ? treeMetaMap.get(String(id)) : undefined}
-                      {#if (draggableRows && _i === 0) || treeMeta}
+                      {@const isDragHandleCol = draggableRows && (dragSortKey ? cell.column.id === dragSortKey : _i === 0)}
+                      {#if isDragHandleCol || treeMeta}
                         <div class="flex items-center gap-1.5" style={treeMeta ? `padding-inline-start:${treeMeta.depth * 18}px` : undefined}>
-                          {#if draggableRows && _i === 0}
+                          {#if isDragHandleCol}
                             <button
                               type="button"
                               class="inline-flex h-6 w-5 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground hover:text-foreground"
                               data-svadmin-row-drag-handle={String(id)}
+                              data-drag-sort-key={dragSortKey}
                               aria-label={`Reorder row ${String(id)}`}
                               onkeydown={(e) => {
                                 if (e.altKey && e.key === 'ArrowUp') { e.preventDefault(); void onReorderVisibleRow(rowIndex, rowIndex - 1); }

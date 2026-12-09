@@ -29,7 +29,7 @@
 <nav
   data-svadmin-split-rail
   aria-label={label}
-  class="svadmin-split-rail flex w-16 shrink-0 flex-col items-center gap-2 border-r border-border/50 bg-sidebar py-4 px-2"
+  class="svadmin-split-rail flex w-16 shrink-0 flex-col items-center gap-2 border-e border-border/50 bg-sidebar py-4 px-2"
 >
   {#each items as item (item.name)}
     {@const active = activeRootName === item.name}

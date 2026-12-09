@@ -100,7 +100,7 @@
 >
   <!-- Left: Filter Icon & Tags List -->
   <div class="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
-    <div class="flex items-center gap-1 text-muted-foreground mr-1 shrink-0 font-medium select-none">
+    <div class="flex items-center gap-1 text-muted-foreground me-1 shrink-0 font-medium select-none">
       <Filter class="h-3.5 w-3.5 text-primary" />
       <span>已生效筛选 ({filters.length})</span>
     </div>
@@ -131,7 +131,7 @@
 
       <button
         type="button"
-        class="text-muted-foreground hover:text-destructive underline transition-colors cursor-pointer ml-1 font-medium select-none"
+        class="text-muted-foreground hover:text-destructive underline transition-colors cursor-pointer ms-1 font-medium select-none"
         onclick={onclear}
       >
         清空全部

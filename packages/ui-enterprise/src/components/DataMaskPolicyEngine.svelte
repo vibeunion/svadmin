@@ -184,7 +184,7 @@
   </div>
 
   <div class="overflow-x-auto rounded-md border border-border">
-    <table class="w-full border-collapse text-left text-xs">
+    <table class="w-full border-collapse text-start text-xs">
       <thead>
         <tr class="border-b border-border bg-muted/50 font-medium text-muted-foreground">
           <th class="p-2.5">字段标识 (Field)</th>

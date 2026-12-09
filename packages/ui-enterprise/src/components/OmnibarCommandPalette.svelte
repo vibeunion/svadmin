@@ -175,7 +175,7 @@
   >
     <!-- 输入栏 -->
     <div class="relative flex items-center px-4 py-3 border-b border-border bg-muted/20">
-      <Search class="w-5 h-5 text-muted-foreground mr-3 shrink-0" />
+      <Search class="w-5 h-5 text-muted-foreground me-3 shrink-0" />
       <input
         bind:this={inputElement}
         type="text"
@@ -236,7 +236,7 @@
           <button
             type="button"
             class={cn(
-              'w-full flex items-center justify-between p-2.5 rounded-md text-left transition-colors',
+              'w-full flex items-center justify-between p-2.5 rounded-md text-start transition-colors',
               isSelected ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50 text-foreground'
             )}
             onmouseenter={() => (selectedIndex = idx)}
@@ -278,7 +278,7 @@
               </div>
             </div>
 
-            <div class="flex items-center gap-2 shrink-0 ml-3">
+            <div class="flex items-center gap-2 shrink-0 ms-3">
               {#if item.shortcut}
                 <kbd class="px-2 py-0.5 text-[11px] font-mono text-muted-foreground bg-muted border border-border rounded">
                   {item.shortcut}

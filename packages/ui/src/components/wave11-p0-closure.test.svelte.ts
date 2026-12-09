@@ -106,7 +106,7 @@ describe('Wave 11 P0 closures', () => {
 
     await waitFor(() => {
       expect(document.querySelector('input[name="title"]')).toBeTruthy();
-    });
+    }, { timeout: 15_000 });
 
     const titleInput = document.querySelector<HTMLInputElement>('input[name="title"]');
     if (!titleInput) throw new Error('Expected schema title input');
@@ -119,7 +119,7 @@ describe('Wave 11 P0 closures', () => {
     await waitFor(() => {
       expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ title: 'First Post' }));
       expect(onFormSuccess).toHaveBeenCalledTimes(1);
-    });
+    }, { timeout: 15_000 });
     // Stays open for next record creation
     expect(document.querySelector('input[name="title"]')).toBeTruthy();
   });

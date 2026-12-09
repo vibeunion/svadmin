@@ -1,14 +1,28 @@
 <script lang="ts">
-  import { untrack, type Snippet } from 'svelte';
+  import { getContext, untrack, type Snippet } from 'svelte';
+  import { useBreadcrumb, useMenu } from '@svadmin/core';
+  import { useTranslation } from '@svadmin/core/i18n';
   import FooterToolbar from './FooterToolbar.svelte';
   import ProSkeleton from './ProSkeleton.svelte';
   import Watermark from './Watermark.svelte';
   import { cn } from '../utils.js';
 
+  const i18n = useTranslation();
+  const insideLayout = getContext<boolean | undefined>('svadmin-layout-main') === true;
+  let routeMenu: ReturnType<typeof useMenu> | undefined;
+  let routeBreadcrumb: ReturnType<typeof useBreadcrumb> | undefined;
+  try {
+    routeMenu = useMenu();
+    routeBreadcrumb = useBreadcrumb();
+  } catch {
+    // Standalone PageContainer outside AdminApp
+  }
+
   export interface PageContainerTab {
     key: string;
     label: string;
     disabled?: boolean;
+    badge?: number | string;
   }
 
   export interface PageContainerTag {
@@ -58,8 +72,9 @@
     ghost?: boolean;
     /** Content container width layout ('fluid' or 'fixed') */
     contentWidth?: 'fluid' | 'fixed';
-    /** Whether header is fixed at top */
+    /** Whether header is fixed/sticky at top */
     fixedHeader?: boolean;
+    stickyHeader?: boolean;
     /** Content area below title in header */
     content?: string | Snippet;
     /** Main content body */
@@ -80,6 +95,12 @@
     tabBarExtraContent?: Snippet;
     /** Optional page watermark configuration */
     watermark?: boolean | { content?: string | string[]; opacity?: number; gap?: [number, number] };
+    /** Optional sticky header affix options (Pro PageContainer compat) */
+    affixProps?: { offsetTop?: number } | undefined;
+    /** Optional watermark props object alias (Pro PageContainer compat) */
+    waterMarkProps?: { content?: string | string[]; opacity?: number; gap?: [number, number] } | undefined;
+    /** Optional header tab strip styling configuration */
+    tabProps?: { size?: 'sm' | 'md' } | undefined;
     /** Additional classes */
     class?: string;
   }
@@ -104,6 +125,7 @@
     ghost = false,
     contentWidth = 'fluid',
     fixedHeader = false,
+    stickyHeader = false,
     content,
     children,
     header,
@@ -114,18 +136,37 @@
     loadingType = 'table',
     tabBarExtraContent,
     watermark = false,
+    affixProps,
+    waterMarkProps,
+    tabProps,
     class: className = '',
   }: PageContainerProps = $props();
 
-  const resolvedBreadcrumbs = $derived(breadcrumbProp ?? breadcrumbsProp);
+  const isStickyHeader = $derived(stickyHeader || fixedHeader);
+  const autoDerivedBreadcrumbs = $derived.by((): PageContainerBreadcrumb[] | undefined => {
+    const items = routeBreadcrumb?.items;
+    if (!items || items.length === 0) return undefined;
+    return items.map((item) => ({
+      label: item.label,
+      ...(item.link ? { href: item.link } : {}),
+    }));
+  });
+  const resolvedBreadcrumbs = $derived(breadcrumbProp ?? breadcrumbsProp ?? autoDerivedBreadcrumbs);
+  const autoDerivedTitle = $derived.by(() => {
+    const matched = routeMenu?.menuItems.find((m) => m.name === routeMenu.selectedKey);
+    return matched?.label ?? routeBreadcrumb?.items?.[routeBreadcrumb.items.length - 1]?.label;
+  });
+  const resolvedTitle = $derived(title ?? autoDerivedTitle);
   const resolvedTabs = $derived(tabList ?? tabsProp);
   const resolvedSkeletonType = $derived(loadingType === 'cards' ? 'list' : loadingType);
   const watermarkConfig = $derived(
-    watermark === true
-      ? {}
-      : watermark && typeof watermark === 'object'
-        ? watermark
-        : null
+    waterMarkProps
+      ? waterMarkProps
+      : watermark === true
+        ? {}
+        : watermark && typeof watermark === 'object'
+          ? watermark
+          : null
   );
   // callbacks resolved on demand
 
@@ -177,11 +218,12 @@
   <!-- Page Header Container -->
   {#if header}
     {@render header()}
-  {:else if title || resolvedBreadcrumbs || extra || resolvedTabs || content}
+  {:else if resolvedTitle || resolvedBreadcrumbs || extra || resolvedTabs || content}
     <header
+      style:top={isStickyHeader && affixProps?.offsetTop !== undefined ? `${affixProps.offsetTop}px` : undefined}
       class={cn(
         'svadmin-page-header border-b border-border bg-card px-3.5 pt-3 pb-0 sm:px-6 sm:pt-4 transition-all',
-        fixedHeader && 'sticky top-0 z-20 shadow-xs'
+        isStickyHeader && 'sticky top-0 z-20 shadow-xs'
       )}
     >
       <div
@@ -217,7 +259,7 @@
             {#if backIcon || onBack || onback}
               <button
                 type="button"
-                aria-label="返回上一页"
+                aria-label={i18n.t('common.back')}
                 class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-primary active:bg-accent"
                 onclick={handleBack}
               >
@@ -235,11 +277,11 @@
               </button>
             {/if}
 
-            {#if typeof title === 'function'}
-              {@render title()}
-            {:else if title}
+            {#if typeof resolvedTitle === 'function'}
+              {@render resolvedTitle()}
+            {:else if resolvedTitle}
               <h1 class="min-w-0 break-words text-base sm:text-lg font-semibold tracking-tight text-foreground">
-                {title}
+                {resolvedTitle}
               </h1>
             {/if}
 
@@ -297,7 +339,8 @@
                   aria-selected={effectiveActiveTab === tab.key}
                   disabled={tab.disabled}
                   class={cn(
-                    'relative shrink-0 whitespace-nowrap py-2.5 text-xs font-medium transition-colors focus-visible:outline-none',
+                    'relative inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap font-medium transition-colors focus-visible:outline-none',
+                    tabProps?.size === 'sm' ? 'py-1.5 text-[11px]' : 'py-2.5 text-xs',
                     effectiveActiveTab === tab.key
                       ? 'text-primary font-semibold'
                       : 'text-muted-foreground hover:text-primary',
@@ -306,9 +349,14 @@
                   onclick={() => handleTabClick(tab)}
                 >
                   {tab.label}
+                  {#if tab.badge !== undefined}
+                    <span class="rounded-full bg-muted px-1.5 py-0.5 text-[10px] leading-none text-muted-foreground">
+                      {tab.badge}
+                    </span>
+                  {/if}
                   {#if effectiveActiveTab === tab.key}
                     <span
-                      class="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-primary"
+                      class="absolute bottom-0 start-0 end-0 h-[2px] rounded-full bg-primary"
                     ></span>
                   {/if}
                 </button>
@@ -332,7 +380,13 @@
   {/if}
 
   <!-- Content Container -->
-  <main class="w-full p-3 sm:p-6">
+  <svelte:element
+    this={insideLayout ? 'div' : 'main'}
+    role={insideLayout ? 'region' : undefined}
+    aria-label={typeof resolvedTitle === 'string' ? resolvedTitle : undefined}
+    data-svadmin-page-content
+    class="w-full p-3 sm:p-6"
+  >
     <div
       class={cn(
         'mx-auto w-full transition-all',
@@ -356,7 +410,7 @@
         {@render children()}
       {/if}
     </div>
-  </main>
+  </svelte:element>
 
   {#if footer && stickyFooter}
     <FooterToolbar>

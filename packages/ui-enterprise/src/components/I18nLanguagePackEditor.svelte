@@ -161,19 +161,19 @@
 
     <!-- Search box -->
     <div class="relative flex items-center min-w-56">
-      <Search class="absolute left-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+      <Search class="absolute start-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
       <input
         type="text"
         bind:value={query}
         placeholder={chinese ? '检索词条 Key 或文本…' : 'Search keys or text…'}
-        class="h-7.5 w-full rounded-md border border-input bg-background pl-8 pr-2.5 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        class="h-7.5 w-full rounded-md border border-input bg-background ps-8 pe-2.5 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
       />
     </div>
   </div>
 
   <!-- Translation Table -->
   <div class="rounded-md border border-border overflow-hidden">
-    <table class="w-full text-left text-xs border-collapse">
+    <table class="w-full text-start text-xs border-collapse">
       <thead class="bg-muted/40 border-b border-border text-muted-foreground font-semibold">
         <tr>
           <th class="p-3 w-56">{chinese ? '词条标识 (Key)' : 'Key'}</th>

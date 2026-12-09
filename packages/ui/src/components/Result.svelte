@@ -40,12 +40,23 @@
     "500": ServerCrash,
   } as const;
 
+  const statusToneClasses: Record<ResultStatus, string> = {
+    success: "text-success",
+    error: "text-destructive",
+    info: "text-primary",
+    warning: "text-warning",
+    "403": "text-warning",
+    "404": "text-muted-foreground",
+    "500": "text-destructive",
+  };
+
   const IconComp = $derived(statusIcons[status] ?? Info);
+  const iconToneClass = $derived(statusToneClasses[status] ?? "text-primary");
   const resolvedSubtitle = $derived(subTitle ?? subtitle);
 </script>
 
 <section class="svadmin-result" data-status={status}>
-  <div class="svadmin-result__icon" aria-hidden="true">
+  <div class={`svadmin-result__icon ${iconToneClass}`} aria-hidden="true">
     {#if icon}
       {@render icon()}
     {:else}

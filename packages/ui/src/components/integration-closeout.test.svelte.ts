@@ -9,7 +9,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 describe('strict integration regressions', () => {
   it.each(['start', 'end'] as const)('keeps both range fields when editing %s from null', async (part) => {
     const onchange = vi.fn();
-    const view = render(DateRangeInput, { value: null, onchange });
+    const view = render(DateRangeInput, { panel: false, value: null, onchange });
     const inputs = view.container.querySelectorAll('input');
     const input = inputs[part === 'start' ? 0 : 1];
     if (!(input instanceof HTMLInputElement)) throw new Error('Expected date input');
@@ -19,7 +19,7 @@ describe('strict integration regressions', () => {
 
   it('preserves the other date and forwards explicitly provided native limits', async () => {
     const onchange = vi.fn();
-    const view = render(DateRangeInput, { value: { start: '2026-09-01', end: null }, min: '2026-01-01', startName: 'from', endName: 'to', onchange });
+    const view = render(DateRangeInput, { panel: false, value: { start: '2026-09-01', end: null }, min: '2026-01-01', startName: 'from', endName: 'to', onchange });
     const input = view.container.querySelector('input[name="to"]');
     if (!(input instanceof HTMLInputElement)) throw new Error('Expected named date input');
     expect(input.min).toBe('2026-09-01');

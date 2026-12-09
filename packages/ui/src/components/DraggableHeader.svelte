@@ -84,7 +84,7 @@
       ondragend: handleDragEnd,
       'data-dragging': dragIndex === index,
       'data-drop-target': dropIndex === index && dropIndex !== dragIndex,
-      class: `cursor-grab active:cursor-grabbing select-none transition-opacity ${dragIndex === index ? 'opacity-50' : ''} ${dropIndex === index && dropIndex !== dragIndex ? 'border-l-2 border-primary' : ''}`
+      class: `cursor-grab active:cursor-grabbing select-none transition-opacity ${dragIndex === index ? 'opacity-50' : ''} ${dropIndex === index && dropIndex !== dragIndex ? 'border-s-2 border-primary' : ''}`
     })}
   {/each}
 </tr>

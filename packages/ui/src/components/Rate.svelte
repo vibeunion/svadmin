@@ -1,13 +1,14 @@
 <script lang="ts">
-  import { Star } from '@lucide/svelte';
+  import { Angry, Frown, Laugh, Meh, Smile, Star } from '@lucide/svelte';
   import type { Snippet } from 'svelte';
+  import * as Tooltip from './ui/tooltip/index.js';
   import { cn } from '../utils.js';
 
   interface Props {
     value?: number | undefined;
     defaultValue?: number | undefined;
     count?: number | undefined;
-    character?: Snippet<[{ index: number; value: number }]> | Snippet | undefined;
+    character?: string | Snippet<[{ index: number; value: number }]> | Snippet | undefined;
     allowClear?: boolean | undefined;
     allowHalf?: boolean | undefined;
     readonly?: boolean | undefined;
@@ -23,6 +24,8 @@
     tooltips?: string[] | undefined;
     /** Dynamic color grading based on rating score */
     grading?: boolean | undefined;
+    /** Custom star color or per-index color map */
+    color?: string | Record<number, string> | undefined;
     class?: string | undefined;
     onchange?: ((value: number) => void) | undefined;
     onChange?: ((value: number) => void) | undefined;
@@ -47,6 +50,7 @@
     ariaLabel = 'Rating',
     tooltips,
     grading = false,
+    color,
     class: className = '',
     onchange,
     onChange,
@@ -94,28 +98,34 @@
     onChange?.(selected);
   }
 
+  const MOOD_ICONS = [Angry, Frown, Meh, Smile, Laugh] as const;
+
+  function resolveMoodIcon(index: number) {
+    const moodIndex = normalizedCount <= 1
+      ? 4
+      : Math.min(4, Math.floor((index / (normalizedCount - 1)) * 4));
+    return MOOD_ICONS[moodIndex] ?? Star;
+  }
+
+  function resolveHalfFromPointer(event: MouseEvent): boolean {
+    const target = event.currentTarget as HTMLElement;
+    const rect = target.getBoundingClientRect();
+    const isRtl = typeof getComputedStyle === 'function' && getComputedStyle(target).direction === 'rtl';
+    return isRtl
+      ? (event.clientX - rect.left) > rect.width / 2
+      : (event.clientX - rect.left) < rect.width / 2;
+  }
+
   function handlePointerMove(event: MouseEvent, rating: number): void {
     if (disabled || resolvedReadonly) return;
-    let nextHover = rating;
-    if (allowHalf) {
-      const target = event.currentTarget as HTMLElement;
-      const rect = target.getBoundingClientRect();
-      const isLeftHalf = (event.clientX - rect.left) < rect.width / 2;
-      nextHover = isLeftHalf ? rating - 0.5 : rating;
-    }
+    const nextHover = allowHalf && resolveHalfFromPointer(event) ? rating - 0.5 : rating;
     hoverValue = nextHover;
     onHoverChange?.(nextHover);
   }
 
   function handleClick(event: MouseEvent, rating: number): void {
     if (disabled || resolvedReadonly) return;
-    let next = rating;
-    if (allowHalf) {
-      const target = event.currentTarget as HTMLElement;
-      const rect = target.getBoundingClientRect();
-      const isLeftHalf = (event.clientX - rect.left) < rect.width / 2;
-      next = isLeftHalf ? rating - 0.5 : rating;
-    }
+    const next = allowHalf && resolveHalfFromPointer(event) ? rating - 0.5 : rating;
     choose(next);
   }
 
@@ -162,48 +172,76 @@
     {@const rating = index + 1}
     {@const isFilled = displayValue >= rating}
     {@const isHalf = allowHalf && displayValue === rating - 0.5}
+    {@const isStoredHalf = allowHalf && normalizedValue === rating - 0.5}
+    {@const focusRating = normalizedValue === 0 ? 1 : Math.ceil(normalizedValue)}
     {@const itemTooltip = tooltips?.[index]}
-    <button
-      type="button"
-      role="radio"
-      title={itemTooltip}
-      aria-label={itemTooltip ?? `${rating} of ${normalizedCount}`}
-      aria-checked={normalizedValue >= rating}
-      aria-disabled={disabled || resolvedReadonly ? 'true' : undefined}
-      tabindex={disabled || resolvedReadonly ? -1 : normalizedValue === rating || (normalizedValue === 0 && index === 0) ? 0 : -1}
-      disabled={disabled}
-      class:svadmin-rate__button--filled={isFilled || isHalf}
-      class:svadmin-rate__button--half={isHalf}
-      class:svadmin-rate__button--readonly={resolvedReadonly}
-      onmouseenter={(event) => handlePointerMove(event, rating)}
-      onmousemove={(event) => handlePointerMove(event, rating)}
-      onclick={(event) => handleClick(event, rating)}
-      onkeydown={(event) => handleKeydown(event, index)}
-    >
-      <span class="svadmin-rate__star-wrapper">
-        {#if character}
-          {#if isHalf}
-            <span class="svadmin-rate__half svadmin-rate__character text-warning" aria-hidden="true">
-              {@render character({ index, value: rating })}
+    {@const itemColor = typeof color === 'string' ? color : color?.[index]}
+    {@const MoodIcon = grading ? resolveMoodIcon(index) : Star}
+    {#snippet starButton(triggerProps: Record<string, unknown> = {})}
+      <button
+        {...triggerProps}
+        type="button"
+        role="radio"
+        aria-label={itemTooltip ?? `${rating} of ${normalizedCount}`}
+        aria-checked={isStoredHalf ? 'mixed' : normalizedValue >= rating}
+        aria-disabled={disabled || resolvedReadonly ? 'true' : undefined}
+        tabindex={disabled || resolvedReadonly ? -1 : rating === focusRating ? 0 : -1}
+        disabled={disabled}
+        data-rate-mood={grading ? rating : undefined}
+        class:svadmin-rate__button--filled={isFilled || isHalf}
+        class:svadmin-rate__button--half={isHalf}
+        class:svadmin-rate__button--readonly={resolvedReadonly}
+        style:color={(isFilled || isHalf) && itemColor ? itemColor : undefined}
+        onmouseenter={(event) => {
+          (triggerProps['onmouseenter'] as ((e: MouseEvent) => void) | undefined)?.(event);
+          handlePointerMove(event, rating);
+        }}
+        onmousemove={(event) => handlePointerMove(event, rating)}
+        onclick={(event) => {
+          (triggerProps['onclick'] as ((e: MouseEvent) => void) | undefined)?.(event);
+          handleClick(event, rating);
+        }}
+        onkeydown={(event) => handleKeydown(event, index)}
+      >
+        <span class="svadmin-rate__star-wrapper">
+          {#if character !== undefined}
+            {#if isHalf}
+              <span class="svadmin-rate__half svadmin-rate__character text-warning" aria-hidden="true">
+                {#if typeof character === 'string'}{character}{:else}{@render character({ index, value: rating })}{/if}
+              </span>
+              <span class="svadmin-rate__character text-muted-foreground">
+                {#if typeof character === 'string'}{character}{:else}{@render character({ index, value: rating })}{/if}
+              </span>
+            {:else}
+              <span class={cn('svadmin-rate__character', isFilled ? 'text-warning' : 'text-muted-foreground')}>
+                {#if typeof character === 'string'}{character}{:else}{@render character({ index, value: rating })}{/if}
+              </span>
+            {/if}
+          {:else if grading}
+            <MoodIcon size={starIconSize} aria-hidden="true" />
+          {:else if isHalf}
+            <span class="svadmin-rate__half" aria-hidden="true">
+              <Star fill="currentColor" size={starIconSize} />
             </span>
-            <span class="svadmin-rate__character text-muted-foreground">
-              {@render character({ index, value: rating })}
-            </span>
+            <Star fill="none" size={starIconSize} aria-hidden="true" />
           {:else}
-            <span class={cn('svadmin-rate__character', isFilled ? 'text-warning' : 'text-muted-foreground')}>
-              {@render character({ index, value: rating })}
-            </span>
+            <Star fill={isFilled ? 'currentColor' : 'none'} size={starIconSize} aria-hidden="true" />
           {/if}
-        {:else if isHalf}
-          <span class="svadmin-rate__half" aria-hidden="true">
-            <Star fill="currentColor" size={starIconSize} />
-          </span>
-          <Star fill="none" size={starIconSize} aria-hidden="true" />
-        {:else}
-          <Star fill={isFilled ? 'currentColor' : 'none'} size={starIconSize} aria-hidden="true" />
-        {/if}
-      </span>
-    </button>
+        </span>
+      </button>
+    {/snippet}
+    {#if itemTooltip}
+      <Tooltip.Root>
+        <Tooltip.Trigger>
+          {#snippet child({ props })}
+            {@render starButton(props)}
+          {/snippet}
+        </Tooltip.Trigger>
+        <Tooltip.Content>{itemTooltip}</Tooltip.Content>
+      </Tooltip.Root>
+    {:else}
+      {@render starButton()}
+    {/if}
   {/each}
 </div>
 
@@ -256,7 +294,7 @@
 
   .svadmin-rate button[aria-checked='true'],
   .svadmin-rate button.svadmin-rate__button--filled {
-    color: var(--warning);
+    color: var(--color-gold-6, var(--warning));
   }
 
   .svadmin-rate[data-grade='low'] button.svadmin-rate__button--filled,
@@ -286,7 +324,7 @@
     width: 50%;
     height: 100%;
     overflow: hidden;
-    color: var(--warning);
+    color: var(--color-gold-6, var(--warning));
     pointer-events: none;
   }
 
@@ -305,6 +343,8 @@
 
   .svadmin-rate button:disabled {
     cursor: not-allowed;
-    opacity: 0.5;
+    color: var(--svadmin-text-4);
+    background: var(--svadmin-fill-2, transparent);
+    opacity: 1;
   }
 </style>

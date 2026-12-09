@@ -1,45 +1,82 @@
 <script lang="ts">
-  import { onDestroy, type Snippet } from 'svelte';
+  import { getContext, onDestroy, onMount, type Snippet } from 'svelte';
+  import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
+  import { CheckCircle2, AlertTriangle, XCircle, Loader2, HelpCircle } from '@lucide/svelte';
+  import PopupPortal from './ui/popup-portal.svelte';
   import {
+    FORM_EXTRAS_CONTEXT_KEY,
+    type FormColValue,
+    type FormExtrasContextValue,
+    type FormFeedbackIcons,
+    type ResponsiveFormColSpec,
+  } from './Form.svelte';
+  import {
+    namePathToKey,
     useOptionalDeclarativeFormContext,
     type FormColSpec,
+    type FormNamePath,
     type FormRule,
+    type FormValidateTrigger,
   } from './form-context.svelte.js';
   import { cn } from '../utils.js';
 
   interface Props {
-    field?: string | undefined;
-    name?: string | undefined;
+    id?: string | undefined;
+    field?: FormNamePath | undefined;
+    name?: FormNamePath | undefined;
     label?: string | Snippet | undefined;
+    tooltip?: string | { title?: string } | Snippet | undefined;
+    initialValue?: unknown;
     rules?: FormRule[] | undefined;
     required?: boolean | undefined;
+    colon?: boolean | undefined;
+    dependencies?: FormNamePath[] | undefined;
+    validateTrigger?: FormValidateTrigger | FormValidateTrigger[] | undefined;
     help?: string | Snippet | undefined;
     extra?: string | Snippet | undefined;
     validateStatus?: 'success' | 'warning' | 'error' | 'validating' | undefined;
     feedback?: boolean | undefined;
-    labelCol?: FormColSpec | undefined;
-    wrapperCol?: FormColSpec | undefined;
+    hasFeedback?: boolean | undefined;
+    feedbackIcons?: FormFeedbackIcons | undefined;
+    preserve?: boolean | undefined;
+    disabled?: boolean | undefined;
+    labelCol?: ResponsiveFormColSpec | undefined;
+    wrapperCol?: ResponsiveFormColSpec | undefined;
     noStyle?: boolean | undefined;
     class?: string | undefined;
     children?: Snippet<[{
       value: unknown;
       error: string | undefined;
       invalid: boolean;
+      disabled: boolean;
+      size: 'mini' | 'small' | 'default' | 'large';
+      inputId: string;
+      describedBy: string | undefined;
       setValue: (next: unknown) => void;
       validate: () => Promise<string | undefined>;
     }]>;
   }
 
   let {
+    id: idProp,
     field,
     name,
     label,
+    tooltip,
+    initialValue,
     rules = [],
     required = false,
+    colon: colonProp,
+    dependencies = [],
+    validateTrigger: itemValidateTrigger,
     help,
     extra,
     validateStatus,
-    feedback = false,
+    feedback: feedbackProp,
+    hasFeedback: hasFeedbackProp,
+    feedbackIcons: feedbackIconsProp,
+    preserve: preserveProp,
+    disabled: disabledProp,
     labelCol: itemLabelCol,
     wrapperCol: itemWrapperCol,
     noStyle = false,
@@ -47,59 +84,218 @@
     children,
   }: Props = $props();
 
+  const uid = $props.id();
   const formCtx = useOptionalDeclarativeFormContext();
+  const formExtras = getContext<FormExtrasContextValue | undefined>(FORM_EXTRAS_CONTEXT_KEY);
   const resolvedField = $derived(field ?? name);
+  const resolvedFieldKey = $derived(resolvedField !== undefined ? namePathToKey(resolvedField) : undefined);
   const resolvedLayout = $derived(formCtx?.layout() ?? 'vertical');
   const resolvedLabelAlign = $derived(formCtx?.labelAlign() ?? 'left');
   const resolvedRequiredSymbol = $derived(formCtx?.requiredSymbol() ?? true);
-  const resolvedLabelCol = $derived(itemLabelCol ?? formCtx?.labelCol());
-  const resolvedWrapperCol = $derived(itemWrapperCol ?? formCtx?.wrapperCol());
+  const resolvedLabelCol = $derived<ResponsiveFormColSpec | undefined>(itemLabelCol ?? formExtras?.labelCol() ?? formCtx?.labelCol());
+  const resolvedWrapperCol = $derived<ResponsiveFormColSpec | undefined>(itemWrapperCol ?? formExtras?.wrapperCol() ?? formCtx?.wrapperCol());
+  const resolvedColon = $derived(colonProp ?? formCtx?.colon() ?? true);
+  const resolvedFeedback = $derived(hasFeedbackProp ?? feedbackProp ?? formCtx?.feedback() ?? false);
+  const resolvedFeedbackIcons = $derived(feedbackIconsProp ?? formExtras?.feedbackIcons());
+  const effectiveDisabled = $derived(Boolean(disabledProp ?? formCtx?.disabled() ?? false));
+  const resolvedSize = $derived(formCtx?.size() ?? 'default');
+  const resolvedTriggers = $derived<FormValidateTrigger[]>(
+    itemValidateTrigger !== undefined
+      ? (Array.isArray(itemValidateTrigger) ? itemValidateTrigger : [itemValidateTrigger])
+      : (formCtx?.validateTrigger() ?? ['submit']),
+  );
+
+  const inputId = $derived(
+    idProp ?? (resolvedFieldKey ? `svadmin-form-item-${uid}-${resolvedFieldKey.replace(/[^a-zA-Z0-9_-]/g, '_')}` : `svadmin-form-item-${uid}`),
+  );
+  const helpId = $derived(`${inputId}-help`);
+  let detectedControlId = $state<string | undefined>(undefined);
+  const labelForId = $derived(detectedControlId ?? inputId);
+  let tooltipOpen = $state(false);
+  let tooltipTriggerEl = $state<HTMLElement | null>(null);
+  let tooltipPopupEl = $state<HTMLElement | null>(null);
+  let tooltipCoords = $state<{ top: number; left: number }>({ top: 0, left: 0 });
+  let viewportWidth = $state(typeof window !== 'undefined' ? window.innerWidth : 1024);
+
+  onMount(() => {
+    if (typeof window === 'undefined') return;
+    const syncViewport = () => { viewportWidth = window.innerWidth; };
+    syncViewport();
+    window.addEventListener('resize', syncViewport);
+    return () => window.removeEventListener('resize', syncViewport);
+  });
+
+  $effect(() => {
+    const anchor = tooltipTriggerEl;
+    const floating = tooltipPopupEl;
+    if (!tooltipOpen || !anchor || !floating || typeof window === 'undefined') return;
+    let active = true;
+    const update = async () => {
+      const res = await computePosition(anchor, floating, {
+        placement: 'top',
+        strategy: 'fixed',
+        middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
+      });
+      if (!active || !tooltipOpen) return;
+      tooltipCoords = { top: res.y, left: res.x };
+    };
+    const stop = autoUpdate(anchor, floating, () => { void update(); });
+    return () => { active = false; stop(); };
+  });
 
   let registeredError = $state<string | undefined>(undefined);
+  let registeredValidating = $state(false);
   const effectiveError = $derived(
-    resolvedField ? (formCtx?.getError(resolvedField) ?? registeredError) : registeredError,
+    resolvedFieldKey ? (formCtx?.getError(resolvedFieldKey) ?? registeredError) : registeredError,
   );
-  const effectiveStatus = $derived(validateStatus ?? (effectiveError ? 'error' : undefined));
+  const isValidating = $derived(
+    registeredValidating || (resolvedFieldKey ? (formCtx?.isValidating(resolvedFieldKey) ?? false) : false),
+  );
+  const effectiveStatus = $derived(
+    validateStatus ?? (isValidating ? 'validating' : effectiveError ? 'error' : undefined),
+  );
+  const describedBy = $derived((effectiveError || help) ? helpId : undefined);
   const hasRequiredMark = $derived(
-    required || rules.some((r) => r.required) || (resolvedField ? (formCtx?.getRules(resolvedField).some((r) => r.required) ?? false) : false),
+    required || rules.some((r) => r.required) || (resolvedFieldKey ? (formCtx?.getRules(resolvedFieldKey).some((r) => r.required) ?? false) : false),
   );
-  const currentValue = $derived(resolvedField && formCtx ? formCtx.getModel()[resolvedField] : undefined);
+  const currentValue = $derived(resolvedFieldKey && formCtx ? formCtx.getFieldValue(resolvedFieldKey) : undefined);
 
   let unregister: (() => void) | undefined;
+  let unsubscribeDeps: (() => void) | undefined;
   $effect(() => {
     unregister?.();
     unregister = undefined;
-    if (!resolvedField || !formCtx) return;
+    unsubscribeDeps?.();
+    unsubscribeDeps = undefined;
+    if (!resolvedFieldKey || !formCtx) return;
+    const fieldName = resolvedFieldKey;
     unregister = formCtx.registerField({
-      name: resolvedField,
+      name: fieldName,
       getRules: () => rules,
       getRequired: () => required,
       setError: (err) => { registeredError = err; },
-      getInitialValue: () => undefined,
+      setValidating: (v) => { registeredValidating = v; },
+      getInitialValue: () => initialValue,
+      getLabel: () => (typeof label === 'string' ? label : fieldName),
     });
+    if (dependencies.length > 0) {
+      unsubscribeDeps = formCtx.subscribeDependencies(fieldName, dependencies, () => {
+        void formCtx.validateField(fieldName);
+      });
+    }
   });
-  onDestroy(() => unregister?.());
+  onDestroy(() => {
+    unregister?.();
+    unsubscribeDeps?.();
+    if (resolvedFieldKey) {
+      formExtras?.unregisterFieldOnUnmount(resolvedFieldKey, preserveProp);
+    }
+  });
 
   function setValue(next: unknown): void {
-    if (!resolvedField || !formCtx) return;
-    formCtx.setFieldValue(resolvedField, next);
+    if (!resolvedFieldKey || !formCtx) return;
+    formCtx.setFieldValue(resolvedFieldKey, next);
+    if (resolvedTriggers.includes('change')) {
+      void formCtx.validateField(resolvedFieldKey);
+    }
   }
 
   async function validate(): Promise<string | undefined> {
-    if (!resolvedField || !formCtx) return undefined;
-    return formCtx.validateField(resolvedField);
+    if (!resolvedFieldKey || !formCtx) return undefined;
+    return formCtx.validateField(resolvedFieldKey);
   }
 
-  const labelWidthStyle = $derived(
-    resolvedLayout === 'horizontal' && resolvedLabelCol?.span
-      ? `width:${Math.round((resolvedLabelCol.span / 24) * 100)}%;flex:0 0 auto;`
-      : undefined,
+  function handleControlInput(): void {
+    if (!resolvedFieldKey || !formCtx || !resolvedTriggers.includes('change')) return;
+    void formCtx.validateField(resolvedFieldKey);
+  }
+
+  function handleControlFocusOut(): void {
+    if (!resolvedFieldKey || !formCtx) return;
+    formCtx.notifyFieldBlur(resolvedFieldKey);
+    if (resolvedTriggers.includes('blur')) {
+      void formCtx.validateField(resolvedFieldKey);
+    }
+  }
+
+  const activeBreakpoint = $derived<'xs' | 'sm' | 'md' | 'lg' | 'xl'>(
+    viewportWidth >= 1200 ? 'xl' : viewportWidth >= 992 ? 'lg' : viewportWidth >= 768 ? 'md' : viewportWidth >= 576 ? 'sm' : 'xs',
   );
-  const wrapperWidthStyle = $derived(
-    resolvedLayout === 'horizontal' && resolvedWrapperCol?.span
-      ? `width:${Math.round((resolvedWrapperCol.span / 24) * 100)}%;flex:0 0 auto;`
-      : undefined,
-  );
+
+  function normalizeColVal(val: FormColValue | undefined): FormColSpec | undefined {
+    if (val === undefined) return undefined;
+    return typeof val === 'number' ? { span: val } : val;
+  }
+
+  function resolveResponsiveCol(col: ResponsiveFormColSpec | undefined, bp: 'xs' | 'sm' | 'md' | 'lg' | 'xl'): FormColSpec | undefined {
+    if (!col) return undefined;
+    const order: Array<'xs' | 'sm' | 'md' | 'lg' | 'xl'> = ['xs', 'sm', 'md', 'lg', 'xl'];
+    const idx = order.indexOf(bp);
+    for (let i = idx; i >= 0; i -= 1) {
+      const key = order[i];
+      if (!key) continue;
+      const candidate = normalizeColVal(col[key]);
+      if (candidate) return candidate;
+    }
+    return col;
+  }
+
+  function buildColStyle(col: ResponsiveFormColSpec | undefined): string | undefined {
+    if (resolvedLayout !== 'horizontal' || !col) return undefined;
+    const resolved = resolveResponsiveCol(col, activeBreakpoint);
+    if (!resolved) return undefined;
+    const parts: string[] = [];
+    if (resolved.span) parts.push(`width:${Math.round((resolved.span / 24) * 100)}%;flex:0 0 auto;`);
+    if (resolved.offset) parts.push(`margin-inline-start:${Math.round((resolved.offset / 24) * 100)}%;`);
+    return parts.length > 0 ? parts.join('') : undefined;
+  }
+
+  const labelWidthStyle = $derived(buildColStyle(resolvedLabelCol));
+  const wrapperWidthStyle = $derived(buildColStyle(resolvedWrapperCol));
+  const customFeedbackIcon = $derived.by(() => {
+    if (!resolvedFeedback || !effectiveStatus || !resolvedFeedbackIcons) return undefined;
+    if (typeof resolvedFeedbackIcons === 'function') {
+      return resolvedFeedbackIcons({ status: effectiveStatus, errors: effectiveError ? [effectiveError] : [] });
+    }
+    return resolvedFeedbackIcons[effectiveStatus];
+  });
+
+  function bindControlA11y(node: HTMLElement, params: { id: string; described: string | undefined; invalid: boolean }) {
+    let currentParams = params;
+    const sync = () => {
+      const target = node.querySelector<HTMLElement>(
+        'input:not([type="hidden"]), textarea, select, [role="combobox"], [role="switch"], [role="checkbox"], [role="slider"]',
+      );
+      if (!target) {
+        detectedControlId = undefined;
+        return;
+      }
+      if (!target.id || target.dataset['svadminAutoId'] === 'true') {
+        target.id = currentParams.id;
+        target.dataset['svadminAutoId'] = 'true';
+      }
+      detectedControlId = target.id;
+      const existing = (target.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+      const filtered = existing.filter((tok) => !tok.endsWith('-help'));
+      if (currentParams.described && !filtered.includes(currentParams.described)) {
+        filtered.push(currentParams.described);
+      }
+      if (filtered.length > 0) target.setAttribute('aria-describedby', filtered.join(' '));
+      else target.removeAttribute('aria-describedby');
+      if (currentParams.invalid) target.setAttribute('aria-invalid', 'true');
+      else if (target.getAttribute('aria-invalid') === 'true' && target.dataset['svadminAutoInvalid'] === 'true') {
+        target.removeAttribute('aria-invalid');
+      }
+      if (currentParams.invalid) target.dataset['svadminAutoInvalid'] = 'true';
+    };
+    sync();
+    return {
+      update(nextParams: { id: string; described: string | undefined; invalid: boolean }) {
+        currentParams = nextParams;
+        sync();
+      },
+    };
+  }
 </script>
 
 {#if noStyle}
@@ -107,15 +303,20 @@
     value: currentValue,
     error: effectiveError,
     invalid: Boolean(effectiveError) || effectiveStatus === 'error',
+    disabled: effectiveDisabled,
+    size: resolvedSize,
+    inputId,
+    describedBy,
     setValue,
     validate,
   })}
 {:else}
   <div
     data-svadmin-component="FormItem"
-    data-field={resolvedField}
+    data-field={resolvedFieldKey}
     data-validate-status={effectiveStatus}
-    data-feedback={feedback ? 'true' : undefined}
+    data-feedback={resolvedFeedback ? 'true' : undefined}
+    data-col-breakpoint={activeBreakpoint}
     class={cn(
       'svadmin-form-item',
       resolvedLayout === 'horizontal' ? 'flex items-start gap-4' : 'flex flex-col gap-1.5',
@@ -125,39 +326,112 @@
     {#if label}
       <div
         class={cn(
-          'svadmin-form-item__label flex min-h-8 items-center text-sm text-foreground',
+          'svadmin-form-item__label flex min-h-8 items-center gap-1 text-sm text-foreground',
           resolvedLabelAlign === 'right' && 'justify-end text-right',
         )}
         style={labelWidthStyle}
       >
-        {#if hasRequiredMark && resolvedRequiredSymbol !== false && (typeof resolvedRequiredSymbol !== 'object' || resolvedRequiredSymbol.position !== 'end')}
-          <span class="me-1 text-destructive" aria-hidden="true">*</span>
+        <label for={labelForId} class="inline-flex items-center">
+          {#if hasRequiredMark && resolvedRequiredSymbol !== false && (typeof resolvedRequiredSymbol !== 'object' || resolvedRequiredSymbol.position !== 'end')}
+            <span class="me-1 text-destructive" aria-hidden="true">*</span>
+          {/if}
+          {#if typeof label === 'string'}
+            <span>{label}</span>
+          {:else}
+            {@render label()}
+          {/if}
+          {#if hasRequiredMark && typeof resolvedRequiredSymbol === 'object' && resolvedRequiredSymbol.position === 'end'}
+            <span class="ms-1 text-destructive" aria-hidden="true">*</span>
+          {/if}
+        </label>
+        {#if tooltip}
+          {@const tooltipTitle = typeof tooltip === 'string' ? tooltip : (typeof tooltip === 'object' && tooltip !== null && 'title' in tooltip ? tooltip.title : undefined)}
+          <span class="relative inline-flex items-center">
+            <button
+              bind:this={tooltipTriggerEl}
+              type="button"
+              data-slot="form-item-tooltip-trigger"
+              class="inline-flex items-center text-muted-foreground hover:text-foreground"
+              aria-label={tooltipTitle ?? 'Help'}
+              title={tooltipTitle}
+              onmouseenter={() => { tooltipOpen = true; }}
+              onmouseleave={() => { tooltipOpen = false; }}
+              onfocus={() => { tooltipOpen = true; }}
+              onblur={() => { tooltipOpen = false; }}
+            >
+              <HelpCircle size={13} aria-hidden="true" />
+            </button>
+            {#if tooltipOpen}
+              <PopupPortal kind="tooltip" anchor={tooltipTriggerEl}>
+                <span
+                  bind:this={tooltipPopupEl}
+                  role="tooltip"
+                  data-slot="form-item-tooltip"
+                  style={`position:fixed;top:${tooltipCoords.top}px;left:${tooltipCoords.left}px;z-index:var(--svadmin-z-index-popup, 1050);`}
+                  class="whitespace-nowrap rounded border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-sm"
+                >
+                  {#if typeof tooltip === 'function'}
+                    {@render tooltip()}
+                  {:else}
+                    {tooltipTitle ?? ''}
+                  {/if}
+                </span>
+              </PopupPortal>
+            {/if}
+          </span>
         {/if}
-        {#if typeof label === 'string'}
-          <span>{label}</span>
-        {:else}
-          {@render label()}
-        {/if}
-        {#if hasRequiredMark && typeof resolvedRequiredSymbol === 'object' && resolvedRequiredSymbol.position === 'end'}
-          <span class="ms-1 text-destructive" aria-hidden="true">*</span>
+        {#if resolvedColon && resolvedLayout === 'horizontal'}
+          <span class="svadmin-form-item__colon text-muted-foreground" aria-hidden="true">:</span>
         {/if}
       </div>
     {/if}
 
     <div class="svadmin-form-item__control min-w-0 flex-1 space-y-1" style={wrapperWidthStyle}>
-      <div>
-        {@render children?.({
-          value: currentValue,
-          error: effectiveError,
-          invalid: Boolean(effectiveError) || effectiveStatus === 'error',
-          setValue,
-          validate,
-        })}
+      <div
+        class="svadmin-form-item__input-row flex items-center gap-2"
+        oninput={handleControlInput}
+        onfocusout={handleControlFocusOut}
+      >
+        <div
+          class="min-w-0 flex-1"
+          use:bindControlA11y={{ id: inputId, described: describedBy, invalid: Boolean(effectiveError) || effectiveStatus === 'error' }}
+        >
+          {@render children?.({
+            value: currentValue,
+            error: effectiveError,
+            invalid: Boolean(effectiveError) || effectiveStatus === 'error',
+            disabled: effectiveDisabled,
+            size: resolvedSize,
+            inputId,
+            describedBy,
+            setValue,
+            validate,
+          })}
+        </div>
+        {#if resolvedFeedback && effectiveStatus}
+          <span class="svadmin-form-item__feedback shrink-0 inline-flex items-center" data-status={effectiveStatus} aria-hidden="true">
+            {#if customFeedbackIcon !== undefined}
+              {#if typeof customFeedbackIcon === 'function'}
+                {@render customFeedbackIcon()}
+              {:else}
+                {customFeedbackIcon}
+              {/if}
+            {:else if effectiveStatus === 'success'}
+              <CheckCircle2 size={14} class="text-success" />
+            {:else if effectiveStatus === 'warning'}
+              <AlertTriangle size={14} class="text-warning" />
+            {:else if effectiveStatus === 'error'}
+              <XCircle size={14} class="text-destructive" />
+            {:else if effectiveStatus === 'validating'}
+              <Loader2 size={14} class="animate-spin text-primary" />
+            {/if}
+          </span>
+        {/if}
       </div>
       {#if effectiveError}
-        <p class="svadmin-form-item__error text-xs text-destructive" role="alert">{effectiveError}</p>
+        <p id={helpId} class="svadmin-form-item__error text-xs text-destructive" role="alert">{effectiveError}</p>
       {:else if help}
-        <p class="svadmin-form-item__help text-xs text-muted-foreground">
+        <p id={helpId} class="svadmin-form-item__help text-xs text-muted-foreground">
           {#if typeof help === 'string'}{help}{:else}{@render help()}{/if}
         </p>
       {/if}

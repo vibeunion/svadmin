@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import PopupPortal from "./ui/popup-portal.svelte";
   import { cn } from "../utils.js";
 
   type SpinSize = "mini" | "small" | "default" | "large" | number;
@@ -103,7 +104,7 @@
         return "size-6 border-2";
       case "default":
       default:
-        return "size-4 border-2";
+        return "size-5 border-2";
     }
   });
 
@@ -118,7 +119,7 @@
         return "size-6";
       case "default":
       default:
-        return "size-4";
+        return "size-5";
     }
   });
 </script>
@@ -171,34 +172,46 @@
 {/snippet}
 
 {#if fullscreen && visibleLoading}
-  <div
-    class={cn("svadmin-spin svadmin-spin--fullscreen fixed inset-0 z-50 flex flex-col items-center justify-center gap-2 bg-background/80 backdrop-blur-[1px]", className)}
-    data-fullscreen="true"
-    data-percent={percent}
-    role="status"
-    aria-live="polite"
-  >
-    {@render spinIndicator()}
-    {#if tip}
-      <span class="svadmin-spin__tip text-xs font-medium">
-        {#if typeof tip === "string"}
-          {tip}
-        {:else}
-          {@render tip()}
-        {/if}
-      </span>
-    {/if}
-  </div>
-{:else if children}
+  <PopupPortal>
+    <div
+      class={cn("svadmin-spin svadmin-spin--fullscreen fixed inset-0 z-50 flex flex-col items-center justify-center gap-2 backdrop-blur-[1px]", className)}
+      style="background-color: var(--color-spin-layer-bg, var(--background));"
+      data-fullscreen="true"
+      data-percent={percent}
+      role="status"
+      aria-live="polite"
+    >
+      {@render spinIndicator()}
+      {#if tip}
+        <span class="svadmin-spin__tip text-sm font-medium">
+          {#if typeof tip === "string"}
+            {tip}
+          {:else}
+            {@render tip()}
+          {/if}
+        </span>
+      {/if}
+    </div>
+  </PopupPortal>
+{/if}
+{#if children}
   <div class={cn("svadmin-spin-container relative", className)} data-percent={percent}>
-    <div class={cn("svadmin-spin-children transition-opacity duration-200", visibleLoading && "opacity-40 pointer-events-none select-none")}>
+    <div
+      class={cn("svadmin-spin-children transition-opacity duration-200", visibleLoading && "opacity-40 pointer-events-none select-none")}
+      inert={visibleLoading || undefined}
+    >
       {@render children()}
     </div>
-    {#if visibleLoading}
-      <div class="absolute inset-0 flex flex-col items-center justify-center gap-2 z-10" role="status" aria-live="polite">
+    {#if visibleLoading && !fullscreen}
+      <div
+        class="absolute inset-0 flex flex-col items-center justify-center gap-2 z-10"
+        style="background-color: var(--color-spin-layer-bg, transparent);"
+        role="status"
+        aria-live="polite"
+      >
         {@render spinIndicator()}
         {#if tip}
-          <span class="svadmin-spin__tip text-xs font-medium">
+          <span class="svadmin-spin__tip text-sm font-medium">
             {#if typeof tip === "string"}
               {tip}
             {:else}
@@ -209,11 +222,11 @@
       </div>
     {/if}
   </div>
-{:else if visibleLoading}
+{:else if !fullscreen && visibleLoading}
   <div class={cn("svadmin-spin inline-flex items-center gap-2", className)} data-percent={percent} role="status" aria-live="polite">
     {@render spinIndicator()}
     {#if tip}
-      <span class="svadmin-spin__tip text-xs">
+      <span class="svadmin-spin__tip text-sm">
         {#if typeof tip === "string"}
           {tip}
         {:else}

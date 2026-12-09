@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, onDestroy, type Snippet } from 'svelte';
+  import { onMount, onDestroy, tick, type Snippet } from 'svelte';
   import { cn } from '../utils.js';
 
   export interface ContextMenuItem {
@@ -17,6 +17,9 @@
   export interface ContextMenuProps {
     items: ContextMenuItem[];
     disabled?: boolean;
+    portal?: boolean;
+    openDelay?: number;
+    closeDelay?: number;
     class?: string;
     onselect?: (item: ContextMenuItem) => void;
     children?: Snippet;
@@ -25,6 +28,9 @@
   let {
     items = [],
     disabled = false,
+    portal = true,
+    openDelay = 80,
+    closeDelay = 120,
     class: className = '',
     onselect,
     children,
@@ -33,14 +39,55 @@
   let isOpen = $state(false);
   let menuX = $state(0);
   let menuY = $state(0);
-  let activeSubmenuKey = $state<string | null>(null);
+  let activeSubmenuPath = $state<string[]>([]);
+  let hoverOpenTimer: ReturnType<typeof setTimeout> | null = null;
+  let hoverCloseTimer: ReturnType<typeof setTimeout> | null = null;
 
   let containerEl = $state<HTMLDivElement | null>(null);
   let menuEl = $state<HTMLDivElement | null>(null);
 
+  function clearHoverTimers() {
+    if (hoverOpenTimer) { clearTimeout(hoverOpenTimer); hoverOpenTimer = null; }
+    if (hoverCloseTimer) { clearTimeout(hoverCloseTimer); hoverCloseTimer = null; }
+  }
+
   function closeMenu() {
+    clearHoverTimers();
     isOpen = false;
-    activeSubmenuKey = null;
+    activeSubmenuPath = [];
+  }
+
+  function setSubmenuAtDepth(depth: number, key: string | null) {
+    const next = activeSubmenuPath.slice(0, depth);
+    if (key) next[depth] = key;
+    activeSubmenuPath = next;
+  }
+
+  function scheduleSubmenuOpen(depth: number, key: string) {
+    if (hoverCloseTimer) { clearTimeout(hoverCloseTimer); hoverCloseTimer = null; }
+    if (hoverOpenTimer) { clearTimeout(hoverOpenTimer); hoverOpenTimer = null; }
+    if (activeSubmenuPath[depth] === key) return;
+    if (openDelay <= 0) {
+      setSubmenuAtDepth(depth, key);
+      return;
+    }
+    hoverOpenTimer = setTimeout(() => {
+      hoverOpenTimer = null;
+      setSubmenuAtDepth(depth, key);
+    }, openDelay);
+  }
+
+  function scheduleSubmenuClose(depth: number) {
+    if (hoverOpenTimer) { clearTimeout(hoverOpenTimer); hoverOpenTimer = null; }
+    if (hoverCloseTimer) { clearTimeout(hoverCloseTimer); hoverCloseTimer = null; }
+    if (closeDelay <= 0) {
+      setSubmenuAtDepth(depth, null);
+      return;
+    }
+    hoverCloseTimer = setTimeout(() => {
+      hoverCloseTimer = null;
+      setSubmenuAtDepth(depth, null);
+    }, closeDelay);
   }
 
   function handleContextMenu(e: MouseEvent) {
@@ -48,7 +95,8 @@
     e.preventDefault();
     e.stopPropagation();
 
-    activeSubmenuKey = null;
+    clearHoverTimers();
+    activeSubmenuPath = [];
     const clientX = e.clientX;
     const clientY = e.clientY;
 
@@ -70,13 +118,18 @@
     menuX = posX;
     menuY = posY;
     isOpen = true;
+    void tick().then(() => {
+      const first = menuEl?.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])');
+      first?.focus();
+    });
   }
 
-  function handleItemClick(item: ContextMenuItem, e: MouseEvent) {
+  function handleItemClick(item: ContextMenuItem, depth: number, e: MouseEvent) {
     if (item.disabled || item.divider) return;
     if (item.children && item.children.length > 0) {
-      // Toggle or keep submenu open
-      activeSubmenuKey = activeSubmenuKey === item.key ? null : item.key;
+      e.stopPropagation();
+      const isCurrentlyOpen = activeSubmenuPath[depth] === item.key;
+      setSubmenuAtDepth(depth, isCurrentlyOpen ? null : item.key);
       return;
     }
 
@@ -86,12 +139,66 @@
     closeMenu();
   }
 
-  function handleSubItemClick(subItem: ContextMenuItem, e: MouseEvent) {
-    if (subItem.disabled || subItem.divider) return;
-    e.stopPropagation();
-    subItem.onclick?.(subItem);
-    onselect?.(subItem);
-    closeMenu();
+  function getDirectMenuButtons(menuNode: HTMLElement | null): HTMLButtonElement[] {
+    if (!menuNode) return [];
+    return Array.from(menuNode.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not([disabled])'))
+      .filter((btn) => btn.closest('[role="menu"]') === menuNode);
+  }
+
+  function handleMenuKeydown(e: KeyboardEvent, depth: number, parentSubTrigger?: HTMLElement | null) {
+    const currentMenu = e.currentTarget as HTMLElement;
+    const buttons = getDirectMenuButtons(currentMenu);
+    const active = document.activeElement as HTMLButtonElement | null;
+    const idx = active ? buttons.indexOf(active) : -1;
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (buttons.length > 0) buttons[(idx + 1) % buttons.length]?.focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (buttons.length > 0) buttons[(idx - 1 + buttons.length) % buttons.length]?.focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      e.stopPropagation();
+      buttons[0]?.focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      e.stopPropagation();
+      buttons[buttons.length - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && active?.dataset['contextMenuHasChildren'] === 'true') {
+      e.preventDefault();
+      e.stopPropagation();
+      const key = active.dataset['contextMenuKey'];
+      if (key) {
+        setSubmenuAtDepth(depth, key);
+        void tick().then(() => {
+          const subMenu = active.closest('[role="none"]')?.querySelector<HTMLElement>(`:scope > [role="menu"]`);
+          getDirectMenuButtons(subMenu ?? null)[0]?.focus();
+        });
+      }
+    } else if (e.key === 'ArrowLeft' && depth > 0) {
+      e.preventDefault();
+      e.stopPropagation();
+      setSubmenuAtDepth(depth - 1, null);
+      const triggerEl = parentSubTrigger ?? currentMenu.parentElement?.querySelector<HTMLElement>(':scope > [role="menuitem"]');
+      triggerEl?.focus();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      closeMenu();
+    }
+  }
+
+  function portalMenu(node: HTMLElement) {
+    if (!portal || typeof document === 'undefined') return;
+    document.body.appendChild(node);
+    return {
+      destroy() {
+        node.remove();
+      },
+    };
   }
 
   function handleGlobalClick(e: MouseEvent) {
@@ -123,6 +230,7 @@
   });
 
   onDestroy(() => {
+    clearHoverTimers();
     if (typeof window !== 'undefined') {
       window.removeEventListener('click', handleGlobalClick);
       window.removeEventListener('keydown', handleGlobalKeyDown);
@@ -130,6 +238,90 @@
     }
   });
 </script>
+
+{#snippet renderMenuItems(list: ContextMenuItem[], depth: number)}
+  {#each list as item (item.key)}
+    {#if item.divider}
+      <div class="-mx-1 my-1 h-px bg-border" role="separator"></div>
+    {:else}
+      {@const hasChildren = Boolean(item.children && item.children.length > 0)}
+      <div
+        class="relative"
+        role="none"
+        onmouseenter={() => {
+          if (hasChildren) scheduleSubmenuOpen(depth, item.key);
+          else if (activeSubmenuPath[depth]) scheduleSubmenuClose(depth);
+        }}
+        onmouseleave={() => {
+          if (hasChildren && activeSubmenuPath[depth] === item.key) scheduleSubmenuClose(depth);
+        }}
+      >
+        <button
+          type="button"
+          role="menuitem"
+          data-context-menu-key={item.key}
+          data-context-menu-has-children={hasChildren ? 'true' : undefined}
+          disabled={item.disabled}
+          aria-disabled={item.disabled}
+          aria-haspopup={hasChildren ? 'menu' : undefined}
+          aria-expanded={hasChildren ? activeSubmenuPath[depth] === item.key : undefined}
+          class={cn(
+            'flex w-full cursor-default select-none items-center rounded-sm px-2.5 py-1.5 text-sm outline-none transition-colors text-start',
+            item.disabled
+              ? 'pointer-events-none opacity-50'
+              : item.danger
+                ? 'text-destructive hover:bg-destructive/10 focus:bg-destructive/10'
+                : 'hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground'
+          )}
+          onclick={(e) => handleItemClick(item, depth, e)}
+        >
+          {#if item.icon}
+            <span class="me-2 inline-flex h-4 w-4 shrink-0 items-center justify-center">
+              {#if typeof item.icon === 'string'}
+                <span class="text-xs">{item.icon}</span>
+              {:else}
+                {@render item.icon()}
+              {/if}
+            </span>
+          {/if}
+
+          <span class="flex-1 truncate">{item.label}</span>
+
+          {#if item.shortcut}
+            <span class="ms-auto ps-3 font-mono text-xs text-muted-foreground">
+              {item.shortcut}
+            </span>
+          {/if}
+
+          {#if hasChildren}
+            <svg
+              class="ms-auto h-3.5 w-3.5 shrink-0 text-muted-foreground"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          {/if}
+        </button>
+
+        {#if hasChildren && item.children && activeSubmenuPath[depth] === item.key}
+          <div
+            class="absolute start-full top-0 ms-1 min-w-[160px] rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none animate-in fade-in-80 zoom-in-95"
+            role="menu"
+            tabindex="-1"
+            onkeydown={(e) => handleMenuKeydown(e, depth + 1)}
+          >
+            {@render renderMenuItems(item.children, depth + 1)}
+          </div>
+        {/if}
+      </div>
+    {/if}
+  {/each}
+{/snippet}
 
 <!-- Outer wrapper capturing right-click context menu -->
 <div
@@ -146,123 +338,14 @@
 {#if isOpen}
   <div
     bind:this={menuEl}
+    use:portalMenu
     class="fixed z-50 min-w-[180px] rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none animate-in fade-in-80 zoom-in-95"
     style="left: {menuX}px; top: {menuY}px;"
     data-svadmin-context-menu-popup="true"
     role="menu"
     tabindex="-1"
+    onkeydown={(e) => handleMenuKeydown(e, 0)}
   >
-    {#each items as item (item.key)}
-      {#if item.divider}
-        <div class="-mx-1 my-1 h-px bg-border" role="separator"></div>
-      {:else}
-        <div
-          class="relative"
-          role="none"
-          onmouseenter={() => {
-            if (item.children && item.children.length > 0) {
-              activeSubmenuKey = item.key;
-            }
-          }}
-        >
-          <button
-            type="button"
-            role="menuitem"
-            disabled={item.disabled}
-            aria-disabled={item.disabled}
-            aria-haspopup={item.children && item.children.length > 0 ? 'true' : undefined}
-            aria-expanded={activeSubmenuKey === item.key}
-            class={cn(
-              'flex w-full cursor-default select-none items-center rounded-sm px-2.5 py-1.5 text-sm outline-none transition-colors text-left',
-              item.disabled
-                ? 'pointer-events-none opacity-50'
-                : item.danger
-                  ? 'text-destructive hover:bg-destructive/10 focus:bg-destructive/10'
-                  : 'hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground'
-            )}
-            onclick={(e) => handleItemClick(item, e)}
-          >
-            {#if item.icon}
-              <span class="mr-2 inline-flex h-4 w-4 shrink-0 items-center justify-center">
-                {#if typeof item.icon === 'string'}
-                  <span class="text-xs">{item.icon}</span>
-                {:else}
-                  {@render item.icon()}
-                {/if}
-              </span>
-            {/if}
-
-            <span class="flex-1 truncate">{item.label}</span>
-
-            {#if item.shortcut}
-              <span class="ml-auto pl-3 font-mono text-xs text-muted-foreground">
-                {item.shortcut}
-              </span>
-            {/if}
-
-            {#if item.children && item.children.length > 0}
-              <svg
-                class="ml-auto h-3.5 w-3.5 shrink-0 text-muted-foreground"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="m9 18 6-6-6-6" />
-              </svg>
-            {/if}
-          </button>
-
-          <!-- Nested Submenu -->
-          {#if item.children && item.children.length > 0 && activeSubmenuKey === item.key}
-            <div
-              class="absolute left-full top-0 ml-1 min-w-[160px] rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none animate-in fade-in-80 zoom-in-95"
-              role="menu"
-              tabindex="-1"
-            >
-              {#each item.children as subItem (subItem.key)}
-                {#if subItem.divider}
-                  <div class="-mx-1 my-1 h-px bg-border" role="separator"></div>
-                {:else}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={subItem.disabled}
-                    aria-disabled={subItem.disabled}
-                    class={cn(
-                      'flex w-full cursor-default select-none items-center rounded-sm px-2.5 py-1.5 text-sm outline-none transition-colors text-left',
-                      subItem.disabled
-                        ? 'pointer-events-none opacity-50'
-                        : subItem.danger
-                          ? 'text-destructive hover:bg-destructive/10 focus:bg-destructive/10'
-                          : 'hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground'
-                    )}
-                    onclick={(e) => handleSubItemClick(subItem, e)}
-                  >
-                    {#if subItem.icon}
-                      <span class="mr-2 inline-flex h-4 w-4 shrink-0 items-center justify-center">
-                        {#if typeof subItem.icon === 'string'}
-                          <span class="text-xs">{subItem.icon}</span>
-                        {:else}
-                          {@render subItem.icon()}
-                        {/if}
-                      </span>
-                    {/if}
-                    <span class="flex-1 truncate">{subItem.label}</span>
-                    {#if subItem.shortcut}
-                      <span class="ml-auto pl-3 font-mono text-xs text-muted-foreground">
-                        {subItem.shortcut}
-                      </span>
-                    {/if}
-                  </button>
-                {/if}
-              {/each}
-            </div>
-          {/if}
-        </div>
-      {/if}
-    {/each}
+    {@render renderMenuItems(items, 0)}
   </div>
 {/if}

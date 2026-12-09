@@ -25,6 +25,8 @@
     id?: string | undefined;
     name?: string | undefined;
     placeholder?: string | undefined;
+    size?: 'mini' | 'small' | 'default' | 'large' | undefined;
+    readonly?: boolean | undefined;
     variant?: ControlVariant | undefined;
     disabled?: boolean | undefined;
     required?: boolean | undefined;

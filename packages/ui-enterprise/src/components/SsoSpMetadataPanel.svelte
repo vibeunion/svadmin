@@ -21,7 +21,7 @@
         <button
           type="button"
           onclick={() => onCopy(spEntityId, 'SP Entity ID')}
-          class="ml-2 px-1.5 py-0.5 text-[10px] font-sans rounded bg-muted hover:bg-muted/80 text-muted-foreground"
+          class="ms-2 px-1.5 py-0.5 text-[10px] font-sans rounded bg-muted hover:bg-muted/80 text-muted-foreground"
         >
           复制
         </button>
@@ -34,7 +34,7 @@
         <button
           type="button"
           onclick={() => onCopy(spAcsUrl, 'ACS URL')}
-          class="ml-2 px-1.5 py-0.5 text-[10px] font-sans rounded bg-muted hover:bg-muted/80 text-muted-foreground"
+          class="ms-2 px-1.5 py-0.5 text-[10px] font-sans rounded bg-muted hover:bg-muted/80 text-muted-foreground"
         >
           复制
         </button>

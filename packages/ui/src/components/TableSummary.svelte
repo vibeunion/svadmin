@@ -78,17 +78,17 @@
 </script>
 
 <div class={cn('w-full overflow-x-auto border-t-2 border-border/80 bg-muted/30 font-medium text-xs text-foreground', className)}>
-  <table class="w-full text-left border-collapse">
+  <table class="w-full text-start border-collapse">
     <tbody>
       <tr class="h-10">
         {#each columns as col (col.key)}
           {@const isTitle = col.key === titleKey}
           {@const aggType = aggregations[col.key]}
-          {@const align = col.align || 'left'}
+          {@const align = col.align}
           <td
             class={cn(
               'px-4 py-2 tabular-nums',
-              align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left',
+              align === 'right' ? 'text-right' : align === 'left' ? 'text-left' : align === 'center' ? 'text-center' : 'text-start',
               isTitle ? 'font-semibold text-foreground' : 'text-muted-foreground'
             )}
           >

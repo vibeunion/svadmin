@@ -250,7 +250,7 @@
   </div>
 
   <div class="overflow-x-auto rounded-md border border-border">
-    <table class="w-full border-collapse text-left text-xs">
+    <table class="w-full border-collapse text-start text-xs">
       <thead>
         <tr class="border-b border-border bg-muted/50 font-medium text-muted-foreground">
           <th class="p-2.5">服务组件名称</th>
@@ -259,7 +259,7 @@
           <th class="p-2.5">网络往返延时</th>
           <th class="p-2.5">自检指标详情</th>
           <th class="p-2.5">上次检测</th>
-          <th class="p-2.5 text-right">诊断操作</th>
+          <th class="p-2.5 text-end">诊断操作</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-border">
@@ -289,7 +289,7 @@
             <td class="p-2.5 text-muted-foreground">
               {service.lastChecked}
             </td>
-            <td class="p-2.5 text-right">
+            <td class="p-2.5 text-end">
               <button
                 type="button"
                 class="rounded bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary hover:bg-primary/20 transition-colors"

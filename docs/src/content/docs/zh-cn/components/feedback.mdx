@@ -1,6 +1,6 @@
 ---
 title: 反馈与页面提示
-description: Toast、FeedbackNotice、Alert 与反馈归属
+description: Toast、FeedbackNotice、Alert、确认弹窗与反馈归属规范
 ---
 
 import FeedbackOverlayDemo from '../../../../components/demos/FeedbackOverlayDemo.svelte';
@@ -8,6 +8,17 @@ import FeedbackOverlayDemo from '../../../../components/demos/FeedbackOverlayDem
 一个事件只能有一个主反馈面。
 
 <FeedbackOverlayDemo locale="zh-CN" client:only="svelte" />
+
+## 反馈组件选型矩阵
+
+| 事件类型 | 推荐反馈面 | 行为与信息预算 |
+| --- | --- | --- |
+| 后台保存 / 复制 / 导出完成 | `Toast`（`useNotification()`） | 短时全局提示，默认折叠（最多 3 条），按事件 `key` 去重 |
+| 未解决的页面上下文或待补全字段 | `FeedbackNotice` | 内联提示条（`info` / `warning` / `danger`），支持操作插槽 |
+| 阻塞主工作流的严重错误 | `FeedbackNotice`（`priority="blocking"`） | 强提示 `role="alert"`，暂停后续提交流程 |
+| 局部卡片或表单区块的内联警告 | `Alert` | 底层兼容原语，禁止用作页面级成功确认横幅 |
+| 不可逆或高风险删除操作 | `AlertDialog` / `Popconfirm` | 变更前显式二次确认，取消时焦点回到触发器 |
+| 路由级结果或空/错误态 | `ResultTemplate` / `DataState` | 完整页面级结果视图，提供重试或返回入口 |
 
 ## Toast
 
@@ -45,9 +56,11 @@ key 必须标识一个事件。
 阻塞主工作流的失败使用 `priority="blocking"`，组件会提供 assertive alert
 语义。
 
-## Alert
+## Alert 与 Popconfirm
 
 `Alert` 是兼容性底层原语，用于边界明确的内联错误或警告。不要把 success
 变体作为页面级普通变更成功的持久确认。
+
+行内删除或危险状态切换优先使用 `Popconfirm` 或 `AlertDialog`，保证取消操作后键盘焦点准确返回原触发按钮。
 
 完整决策表和信息预算见[界面生成规范](/zh-cn/guides/interface-generation/)。

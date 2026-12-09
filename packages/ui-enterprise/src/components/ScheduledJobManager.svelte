@@ -118,14 +118,14 @@
 
   <!-- Jobs Table -->
   <div class="rounded-md border border-border overflow-hidden">
-    <table class="w-full text-left text-xs border-collapse">
+    <table class="w-full text-start text-xs border-collapse">
       <thead class="bg-muted/40 border-b border-border text-muted-foreground font-semibold">
         <tr>
           <th class="p-3">{chinese ? '任务名称 / 业务标识' : 'Job Name'}</th>
           <th class="p-3 w-36">{chinese ? 'Cron 表达式' : 'Cron Schedule'}</th>
           <th class="p-3 w-36">{chinese ? '下次触发' : 'Next Execution'}</th>
           <th class="p-3 w-28 text-center">{chinese ? '调度状态' : 'Status'}</th>
-          <th class="p-3 w-40 text-right">{chinese ? '操作' : 'Actions'}</th>
+          <th class="p-3 w-40 text-end">{chinese ? '操作' : 'Actions'}</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-border/60">
@@ -168,7 +168,7 @@
             </td>
 
             <!-- Actions -->
-            <td class="p-3 text-right">
+            <td class="p-3 text-end">
               <div class="inline-flex items-center gap-1.5 justify-end">
                 <Button
                   type="button"

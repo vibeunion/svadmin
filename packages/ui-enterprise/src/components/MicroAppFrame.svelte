@@ -270,7 +270,7 @@
           onclick={handleReload}
           data-svadmin-action="retry-frame"
         >
-          <RotateCw class="h-3.5 w-3.5 mr-1" />
+          <RotateCw class="h-3.5 w-3.5 me-1" />
           Retry Connection
         </Button>
       </div>

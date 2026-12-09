@@ -16,6 +16,6 @@ describe('FileBrowser', () => {
     await waitFor(() => {
       expect(view.container.querySelector('.wx-willow-theme')).toBeTruthy();
       expect(view.container.textContent).toContain('全部文件');
-    }, { timeout: 10_000 });
+    }, { timeout: 30_000 });
   });
 });

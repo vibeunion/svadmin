@@ -1,16 +1,19 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { onMount, setContext, type Snippet } from 'svelte';
   import { cn } from '../utils.js';
+  import {
+    GRID_CONTEXT_KEY,
+    computeGridLayout,
+    pickResponsiveGridNumber,
+    resolveGridBreakpoint,
+    type GridBreakpoint,
+    type GridCellConfig,
+    type GridContextValue,
+    type ResponsiveGridNumber,
+  } from './grid-context.js';
 
   type Gap = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | number;
-  type ResponsiveCols = {
-    xs?: number | undefined;
-    sm?: number | undefined;
-    md?: number | undefined;
-    lg?: number | undefined;
-    xl?: number | undefined;
-    xxl?: number | undefined;
-  };
+  type ResponsiveCols = Partial<Record<GridBreakpoint, number | undefined>>;
 
   interface Props {
     columns?: number | 'auto';
@@ -48,8 +51,12 @@
     children,
   }: Props = $props();
 
-  const gapValue = (g: Gap): string => typeof g === 'number' ? `${g}px` : `var(--svadmin-space-${g === 'xs' ? '1' : g === 'sm' ? '2' : g === 'md' ? '3' : g === 'lg' ? '4' : '5'})`;
-  const templateFor = (value: number | 'auto'): string => value === 'auto' ? `repeat(auto-fit, minmax(min(100%, ${minItemWidth}), 1fr))` : `repeat(${value}, minmax(0, 1fr))`;
+  const gapValue = (g: Gap): string =>
+    typeof g === 'number'
+      ? `${g}px`
+      : `var(--svadmin-space-${g === 'xs' ? '1' : g === 'sm' ? '2' : g === 'md' ? '3' : g === 'lg' ? '4' : '5'})`;
+  const templateFor = (value: number | 'auto'): string =>
+    value === 'auto' ? `repeat(auto-fit, minmax(min(100%, ${minItemWidth}), 1fr))` : `repeat(${value}, minmax(0, 1fr))`;
 
   const resolvedBaseCols = $derived(typeof cols === 'number' ? cols : (cols?.xs ?? columns));
   const resolvedSmCols = $derived(typeof cols === 'object' ? (cols.sm ?? smColumns ?? resolvedBaseCols) : (smColumns ?? resolvedBaseCols));
@@ -57,6 +64,71 @@
   const resolvedLgCols = $derived(typeof cols === 'object' ? (cols.lg ?? lgColumns ?? resolvedMdCols) : (lgColumns ?? resolvedMdCols));
   const resolvedXlCols = $derived(typeof cols === 'object' ? (cols.xl ?? xlColumns ?? resolvedLgCols) : (xlColumns ?? resolvedLgCols));
   const resolvedXxlCols = $derived(typeof cols === 'object' ? (cols.xxl ?? resolvedXlCols) : resolvedXlCols);
+
+  let breakpoint = $state<GridBreakpoint>(
+    typeof window !== 'undefined' ? resolveGridBreakpoint(window.innerWidth) : 'lg',
+  );
+
+  onMount(() => {
+    const sync = () => {
+      breakpoint = resolveGridBreakpoint(window.innerWidth);
+    };
+    sync();
+    window.addEventListener('resize', sync);
+    return () => window.removeEventListener('resize', sync);
+  });
+
+  const activeNumericCols = $derived.by(() => {
+    const map: Record<GridBreakpoint, number | 'auto'> = {
+      xs: resolvedBaseCols,
+      sm: resolvedSmCols,
+      md: resolvedMdCols,
+      lg: resolvedLgCols,
+      xl: resolvedXlCols,
+      xxl: resolvedXxlCols,
+    };
+    const picked = map[breakpoint];
+    if (typeof picked === 'number') return Math.max(1, picked);
+    return 3;
+  });
+
+  interface RegisteredCell {
+    id: string;
+    getConfig: () => GridCellConfig;
+  }
+
+  let registeredCells = $state<RegisteredCell[]>([]);
+
+  const layoutMap = $derived(
+    computeGridLayout(
+      registeredCells.map((entry) => ({ id: entry.id, config: entry.getConfig() })),
+      activeNumericCols,
+      collapsed,
+      collapsedRows,
+    ),
+  );
+
+  const gridContext: GridContextValue = {
+    registerCell(id, getConfig) {
+      const idx = registeredCells.findIndex((entry) => entry.id === id);
+      if (idx >= 0) {
+        registeredCells = registeredCells.map((entry) => (entry.id === id ? { id, getConfig } : entry));
+      } else {
+        registeredCells = [...registeredCells, { id, getConfig }];
+      }
+    },
+    unregisterCell(id) {
+      registeredCells = registeredCells.filter((entry) => entry.id !== id);
+    },
+    getLayout(id) {
+      return layoutMap.get(id);
+    },
+    resolveNumber(value: ResponsiveGridNumber | undefined, fallback: number) {
+      return pickResponsiveGridNumber(value, breakpoint, fallback);
+    },
+  };
+
+  setContext(GRID_CONTEXT_KEY, gridContext);
 
   const style = $derived([
     `--svadmin-grid-columns:${templateFor(resolvedBaseCols)}`,
@@ -66,14 +138,17 @@
     `--svadmin-grid-xl-columns:${templateFor(resolvedXlCols)}`,
     `--svadmin-grid-xxl-columns:${templateFor(resolvedXxlCols)}`,
     `--svadmin-grid-collapsed-rows:${Math.max(1, collapsedRows)}`,
+    `--svadmin-grid-active-cols:${activeNumericCols}`,
   ].filter(Boolean).join(';'));
   const alignMap = { start: 'start', center: 'center', end: 'end', stretch: 'stretch' } as const;
 </script>
 
 <div
   class={cn('svadmin-grid', collapsed && 'svadmin-grid--collapsed', className)}
+  data-svadmin-component="Grid"
   data-collapsed={collapsed ? 'true' : undefined}
   data-collapsed-rows={collapsed ? collapsedRows : undefined}
+  data-cols={activeNumericCols}
   {style}
   style:gap={rowGap === undefined && colGap === undefined ? gapValue(gap) : undefined}
   style:row-gap={rowGap !== undefined ? gapValue(rowGap) : undefined}
@@ -85,8 +160,8 @@
 
 <style>
   .svadmin-grid { display: grid; min-width: 0; grid-template-columns: var(--svadmin-grid-columns, repeat(auto-fit, minmax(min(100%, 12rem), 1fr))); }
-  .svadmin-grid--collapsed > :global(*:nth-child(n + 4):not([data-grid-suffix="true"])) { display: none; }
   .svadmin-grid > :global([data-grid-suffix="true"]) { grid-column-end: -1; justify-self: end; }
+  .svadmin-grid--collapsed > :global([data-grid-hidden="true"]) { display: none; }
   @media (min-width: 40rem) { .svadmin-grid { grid-template-columns: var(--svadmin-grid-sm-columns, var(--svadmin-grid-columns)); } }
   @media (min-width: 48rem) { .svadmin-grid { grid-template-columns: var(--svadmin-grid-md-columns, var(--svadmin-grid-sm-columns, var(--svadmin-grid-columns))); } }
   @media (min-width: 64rem) { .svadmin-grid { grid-template-columns: var(--svadmin-grid-lg-columns, var(--svadmin-grid-md-columns, var(--svadmin-grid-sm-columns, var(--svadmin-grid-columns)))); } }

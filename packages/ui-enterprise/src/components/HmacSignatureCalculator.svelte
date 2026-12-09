@@ -103,7 +103,7 @@
         签名密钥 (Signing Secret Key)
       </label>
       <div class="flex items-center rounded-md border border-input bg-background px-3 py-1.5 focus-within:ring-1 focus-within:ring-primary">
-        <Key class="h-3.5 w-3.5 text-muted-foreground mr-1.5 shrink-0" />
+        <Key class="h-3.5 w-3.5 text-muted-foreground me-1.5 shrink-0" />
         <input
           id="hmac-secret-key"
           type="text"

@@ -6,7 +6,8 @@ export type SchemaFormLayoutType =
   | 'DrawerForm'
   | 'QueryFilter'
   | 'LightFilter'
-  | 'StepsForm';
+  | 'StepsForm'
+  | 'Embed';
 
 const focusableFieldSelector = [
   'input:not([type="hidden"])',

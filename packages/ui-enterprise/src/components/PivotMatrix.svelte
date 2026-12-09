@@ -197,19 +197,19 @@
   </div>
 
   <div class="overflow-x-auto rounded-md border border-border">
-    <table class="w-full border-collapse text-left text-xs">
+    <table class="w-full border-collapse text-start text-xs">
       <thead>
         <tr class="border-b border-border bg-muted/50 font-medium text-muted-foreground">
-          <th class="p-2.5 border-r border-border">
+          <th class="p-2.5 border-e border-border">
             {rowDimensions.map(d => d.label).join(' / ')}
           </th>
           {#each matrixComputation.cols as colHeader (colHeader)}
-            <th class="p-2.5 text-right border-r border-border min-w-[90px]">
+            <th class="p-2.5 text-end border-e border-border min-w-[90px]">
               {colHeader}
             </th>
           {/each}
           {#if showRowTotals}
-            <th class="p-2.5 text-right font-semibold text-foreground bg-muted/80 min-w-[90px]">
+            <th class="p-2.5 text-end font-semibold text-foreground bg-muted/80 min-w-[90px]">
               行汇总
             </th>
           {/if}
@@ -228,20 +228,20 @@
         {:else}
           {#each matrixComputation.rows as rowKey (rowKey)}
             <tr class="hover:bg-muted/40 transition-colors">
-              <td class="p-2.5 font-medium text-foreground border-r border-border bg-muted/10">
+              <td class="p-2.5 font-medium text-foreground border-e border-border bg-muted/10">
                 {rowKey}
               </td>
               {#each matrixComputation.cols as colKey (colKey)}
                 {@const cellData = matrixComputation.grid[rowKey]?.[colKey] ?? { val: 0, records: [] }}
                 <td
-                  class="p-2.5 text-right border-r border-border transition-colors cursor-pointer {getHeatmapClass(cellData.val)}"
+                  class="p-2.5 text-end border-e border-border transition-colors cursor-pointer {getHeatmapClass(cellData.val)}"
                   onclick={() => onCellClick?.({ rowKey, colKey, value: cellData.val, records: cellData.records })}
                 >
                   {formatValue(cellData.val)}
                 </td>
               {/each}
               {#if showRowTotals}
-                <td class="p-2.5 text-right font-semibold text-foreground bg-muted/30">
+                <td class="p-2.5 text-end font-semibold text-foreground bg-muted/30">
                   {formatValue(matrixComputation.rowTotals[rowKey] ?? 0)}
                 </td>
               {/if}
@@ -252,14 +252,14 @@
       {#if showColTotals && matrixComputation.rows.length > 0}
         <tfoot>
           <tr class="border-t-2 border-border bg-muted/60 font-semibold text-foreground">
-            <td class="p-2.5 border-r border-border">列汇总</td>
+            <td class="p-2.5 border-e border-border">列汇总</td>
             {#each matrixComputation.cols as colKey (colKey)}
-              <td class="p-2.5 text-right border-r border-border">
+              <td class="p-2.5 text-end border-e border-border">
                 {formatValue(matrixComputation.colTotals[colKey] ?? 0)}
               </td>
             {/each}
             {#if showRowTotals}
-              <td class="p-2.5 text-right text-primary font-bold bg-primary/10">
+              <td class="p-2.5 text-end text-primary font-bold bg-primary/10">
                 {formatValue(matrixComputation.grandTotal)}
               </td>
             {/if}

@@ -31,13 +31,13 @@ describe('ProDescriptions', () => {
       onedit,
     });
 
-    const editBtn = screen.getByRole('button', { name: '编辑 个性签名' });
+    const editBtn = screen.getByRole('button', { name: 'Edit 个性签名' });
     await fireEvent.click(editBtn);
 
     const input = screen.getByDisplayValue('全栈架构师');
     await fireEvent.input(input, { target: { value: '前端专家' } });
 
-    const saveBtn = screen.getByRole('button', { name: '保存' });
+    const saveBtn = screen.getByRole('button', { name: 'Save' });
     await fireEvent.click(saveBtn);
 
     expect(onedit).toHaveBeenCalledWith('bio', '前端专家');

@@ -12,13 +12,33 @@
 	type Props = WithElementRef<HTMLImgAttributes, HTMLImageElement> & {
 		size?: AvatarSizeValue;
 		shape?: AvatarShapeValue;
+		color?: string;
 		fallback?: string;
 		style?: string;
 		autoFixFontSize?: boolean;
 		children?: Snippet;
 		triggerType?: "mask" | "button";
 		triggerIcon?: Snippet;
+		onTriggerClick?: (event: MouseEvent) => void;
 	};
+
+	const PRESET_AVATAR_COLORS = new Set([
+		"red",
+		"orangered",
+		"orange",
+		"gold",
+		"yellow",
+		"lime",
+		"green",
+		"cyan",
+		"blue",
+		"brandblue",
+		"arcoblue",
+		"purple",
+		"pinkpurple",
+		"magenta",
+		"gray",
+	]);
 
 	let {
 		ref = $bindable(null),
@@ -26,6 +46,7 @@
 		alt = "",
 		size = "default",
 		shape = "circle",
+		color,
 		fallback,
 		class: className,
 		style,
@@ -33,6 +54,7 @@
 		children,
 		triggerType = "mask",
 		triggerIcon,
+		onTriggerClick,
 		...restProps
 	}: Props = $props();
 
@@ -41,14 +63,27 @@
 	let textEl = $state<HTMLSpanElement | null>(null);
 	let textScale = $state(1);
 
+	$effect(() => {
+		void src;
+		imgError = false;
+	});
+
 	const isNumericSize = $derived(typeof size === "number");
 	const sizeStyle = $derived(
 		isNumericSize
 			? `width: ${size}px; height: ${size}px; font-size: ${Math.round((size as number) / 2)}px;`
 			: undefined
 	);
+	const customColorStyle = $derived(
+		color && !PRESET_AVATAR_COLORS.has(color)
+			? `background-color: ${color}; color: var(--color-white, white);`
+			: undefined
+	);
 	const mergedStyle = $derived(
 		[style, sizeStyle].filter(Boolean).join("; ") || undefined
+	);
+	const fallbackStyle = $derived(
+		[style, sizeStyle, customColorStyle].filter(Boolean).join("; ") || undefined
 	);
 
 	$effect(() => {
@@ -70,16 +105,33 @@
 
 {#snippet triggerOverlay()}
 	{#if triggerIcon}
-		<span
-			data-slot="avatar-trigger"
-			data-trigger-type={triggerType}
-			class={cn(
-				"svadmin-avatar-trigger absolute inset-0 flex items-center justify-center transition-opacity",
-				triggerType === "mask" ? "bg-black/40 text-white opacity-0 hover:opacity-100" : "bg-primary text-primary-foreground"
-			)}
-		>
-			{@render triggerIcon()}
-		</span>
+		{#if triggerType === "button"}
+			<button
+				type="button"
+				data-slot="avatar-trigger"
+				data-trigger-type="button"
+				aria-label={alt ? `${alt} action` : "Avatar action"}
+				class="svadmin-avatar-trigger absolute bottom-0 end-0 translate-x-1/4 translate-y-1/4 size-5 rounded-full border border-border bg-primary text-primary-foreground shadow-xs inline-flex items-center justify-center cursor-pointer"
+				onclick={(event) => {
+					event.stopPropagation();
+					onTriggerClick?.(event);
+				}}
+			>
+				{@render triggerIcon()}
+			</button>
+		{:else}
+			<button
+				type="button"
+				data-slot="avatar-trigger"
+				data-trigger-type="mask"
+				aria-label={alt ? `${alt} action` : "Avatar action"}
+				style="background: var(--svadmin-mask); color: var(--svadmin-text-white, var(--color-white));"
+				class="svadmin-avatar-trigger absolute inset-0 flex items-center justify-center rounded-[inherit] border-0 opacity-0 hover:opacity-100 focus-visible:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
+				onclick={(event) => onTriggerClick?.(event)}
+			>
+				{@render triggerIcon()}
+			</button>
+		{/if}
 	{/if}
 {/snippet}
 
@@ -87,7 +139,13 @@
 	<span
 		data-size={isNumericSize ? "custom" : size}
 		data-shape={shape}
-		class={cn("relative overflow-hidden inline-flex", resolveAvatarVariants({ size, shape }), className)}
+		data-color={color}
+		class={cn(
+			"relative inline-flex",
+			triggerIcon && triggerType === "button" ? "overflow-visible" : "overflow-hidden",
+			resolveAvatarVariants({ size, shape }),
+			className,
+		)}
 		style={mergedStyle}
 	>
 		<img
@@ -95,7 +153,7 @@
 			data-slot="avatar"
 			{src}
 			{alt}
-			class="svadmin-avatar-image"
+			class="svadmin-avatar-image rounded-[inherit]"
 			onerror={() => { imgError = true; }}
 			{...restProps}
 		/>
@@ -107,25 +165,32 @@
 		data-slot="avatar-fallback"
 		data-size={isNumericSize ? "custom" : size}
 		data-shape={shape}
+		data-color={color}
 		data-auto-fix-font-size={autoFixFontSize ? "true" : "false"}
 		class={cn(
-			"relative overflow-hidden inline-flex",
+			"relative inline-flex",
+			triggerIcon && triggerType === "button" ? "overflow-visible" : "overflow-hidden",
 			resolveAvatarVariants({ size, shape }),
 			"svadmin-avatar-fallback",
 			className
 		)}
-		style={mergedStyle}
+		style={fallbackStyle}
 	>
 		<span
-			bind:this={textEl}
-			class="svadmin-avatar-text inline-block whitespace-nowrap"
-			style={textScale < 1 ? `transform: scale(${textScale});` : undefined}
+			class="svadmin-avatar-fallback inline-flex size-full items-center justify-center rounded-[inherit]"
+			style={customColorStyle}
 		>
-			{#if children}
-				{@render children()}
-			{:else}
-				{fallback ?? alt?.charAt(0).toUpperCase() ?? "?"}
-			{/if}
+			<span
+				bind:this={textEl}
+				class="svadmin-avatar-text inline-block whitespace-nowrap"
+				style={textScale < 1 ? `transform: scale(${textScale});` : undefined}
+			>
+				{#if children}
+					{@render children()}
+				{:else}
+					{fallback ?? alt?.charAt(0).toUpperCase() ?? "?"}
+				{/if}
+			</span>
 		</span>
 		{@render triggerOverlay()}
 	</span>

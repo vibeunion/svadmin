@@ -17,8 +17,9 @@ describe('ScatterChart', () => {
 
     expect(view.container.querySelectorAll('circle')).toHaveLength(2);
     expect(view.container.querySelectorAll('title')).toHaveLength(2);
-    expect(view.getByText('Effort')).not.toBeNull();
-    expect(view.getByText('Impact')).not.toBeNull();
+    expect(view.getAllByText('Effort').length).toBeGreaterThan(0);
+    expect(view.getAllByText('Impact').length).toBeGreaterThan(0);
+    expect(view.container.querySelector('table.sr-only')).not.toBeNull();
     expect(view.getByRole('img').getAttribute('aria-label')).toBe('Impact by Effort');
   });
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { setContext, untrack, type Snippet } from 'svelte';
+  import { getContext, hasContext, setContext, untrack, type Snippet } from 'svelte';
   import { ChevronRight, HelpCircle, Loader2 } from '@lucide/svelte';
   import { cn } from '../utils.js';
   import { useTranslation } from '@svadmin/core/i18n';
@@ -19,6 +19,14 @@
     key: string;
     label: string;
     disabled?: boolean;
+  }
+
+  export interface ProCardTabsConfig {
+    items?: ProCardTab[] | undefined;
+    activeKey?: string | undefined;
+    defaultActiveKey?: string | undefined;
+    onChange?: ((key: string) => void) | undefined;
+    type?: 'line' | 'card' | undefined;
   }
 
   export interface ProCardProps {
@@ -56,14 +64,22 @@
     oncollapse?: (collapsed: boolean) => void;
     /** Split layout for child elements */
     split?: 'vertical' | 'horizontal';
-    /** Tab items displayed in the card header */
-    tabs?: ProCardTab[];
+    /** Tab items array or ProCard tabs config object */
+    tabs?: ProCardTab[] | ProCardTabsConfig;
+    /** Tab strip visual style */
+    tabsType?: 'line' | 'card';
+    /** Tab strip placement */
+    tabPosition?: 'top' | 'bottom';
     /** Controlled active tab key */
     activeTabKey?: string;
     /** Callback when active tab changes */
     ontabchange?: (key: string) => void;
+    /** Allow wrapping child cards in row direction */
+    wrap?: boolean;
     /** Size tier of the card */
     size?: 'default' | 'small';
+    /** Card surface variant */
+    type?: 'default' | 'inner';
     /** Loading indicator */
     loading?: boolean;
     /** 24-grid column span (number, fraction/px/percent string, or responsive breakpoints) */
@@ -84,6 +100,8 @@
     bodyClass?: string;
     /** Additional root class names */
     class?: string;
+    /** Inline style for root container */
+    style?: string | undefined;
     /** Body content slot */
     children?: Snippet;
     [key: string]: unknown;
@@ -108,9 +126,13 @@
     oncollapse,
     split,
     tabs,
+    tabsType = 'card',
+    tabPosition = 'top',
     activeTabKey = $bindable(),
     ontabchange,
+    wrap = false,
     size = 'default',
+    type = 'default',
     loading = false,
     colSpan,
     gutter,
@@ -121,6 +143,7 @@
     headerClass = '',
     bodyClass = '',
     class: className = '',
+    style: inlineStyle,
     children,
     ...restProps
   }: ProCardProps = $props();
@@ -128,12 +151,21 @@
   const i18n = useTranslation();
   const config = useComponentConfig();
   const loadingLabel = $derived(componentText(i18n, hasComponentConfig() ? config.locale : i18n.locale, 'common.loading', config.localeMessages));
+  const getParentSplit = hasContext('svadmin-procard-split')
+    ? getContext<() => 'vertical' | 'horizontal' | undefined>('svadmin-procard-split')
+    : undefined;
+  const parentSplit = $derived(getParentSplit?.());
+  setContext('svadmin-procard-split', () => split);
 
   let internalCollapsed = $state(untrack(() => defaultCollapsed));
   const isCollapsed = $derived(collapsed !== undefined ? collapsed : internalCollapsed);
 
-  let internalActiveTab = $state(untrack(() => activeTabKey ?? tabs?.[0]?.key));
-  const currentTab = $derived(activeTabKey !== undefined ? activeTabKey : internalActiveTab);
+  const tabItems = $derived<ProCardTab[]>(Array.isArray(tabs) ? tabs : (tabs?.items ?? []));
+  const resolvedTabsType = $derived<'line' | 'card'>((!Array.isArray(tabs) && tabs?.type) ? tabs.type : tabsType);
+  const controlledTabKey = $derived(activeTabKey !== undefined ? activeTabKey : (!Array.isArray(tabs) ? tabs?.activeKey : undefined));
+
+  let internalActiveTab = $state(untrack(() => activeTabKey ?? (!Array.isArray(tabs) ? (tabs?.activeKey ?? tabs?.defaultActiveKey ?? tabs?.items?.[0]?.key) : tabs?.[0]?.key)));
+  const currentTab = $derived(controlledTabKey !== undefined ? controlledTabKey : internalActiveTab);
 
   setContext('svadmin-procard-tabs', () => currentTab);
 
@@ -148,15 +180,16 @@
 
   function handleTabSelect(key: string, disabled?: boolean) {
     if (disabled) return;
-    if (activeTabKey === undefined) {
+    if (controlledTabKey === undefined) {
       internalActiveTab = key;
     }
-    activeTabKey = key;
+    if (activeTabKey !== undefined) activeTabKey = key;
     ontabchange?.(key);
+    if (!Array.isArray(tabs)) tabs?.onChange?.(key);
   }
 
   const hasHeader = $derived(
-    Boolean(title || subTitle || tooltip || extra || collapsible || (tabs && tabs.length > 0))
+    Boolean(title || subTitle || tooltip || extra || collapsible || tabItems.length > 0)
   );
 
   const isScalarColSpan = $derived(typeof colSpan === 'number' || typeof colSpan === 'string');
@@ -192,16 +225,25 @@
   });
 
   const colSpanStyle = $derived.by(() => {
-    if (colSpan === undefined) return '';
+    if (colSpan === undefined) {
+      return parentSplit === 'vertical' ? 'flex: 1 1 0%; min-width: 0;' : '';
+    }
     if (!isScalarColSpan) return responsiveColSpanCss ? `${responsiveColSpanCss};` : '';
     if (typeof resolvedColSpan === 'number') {
-      return `grid-column: span ${Math.max(1, Math.min(24, resolvedColSpan))} / span ${Math.max(1, Math.min(24, resolvedColSpan))};`;
+      const clamped = Math.max(1, Math.min(24, resolvedColSpan));
+      if (parentSplit === 'vertical') {
+        const pct = Math.round((clamped / 24) * 10000) / 100;
+        return `flex: 0 0 ${pct}%; max-width: ${pct}%;`;
+      }
+      return `grid-column: span ${clamped} / span ${clamped};`;
     }
     if (typeof resolvedColSpan === 'string' && resolvedColSpan.endsWith('%')) {
       return `flex: 0 0 ${resolvedColSpan}; max-width: ${resolvedColSpan};`;
     }
     return `width: ${resolvedColSpan}; flex-shrink: 0;`;
   });
+
+  const mergedRootStyle = $derived([colSpanStyle, inlineStyle].filter(Boolean).join(';') || undefined);
 
   const resolvedGutterStyle = $derived.by(() => {
     if (gutter === undefined) return '';
@@ -212,16 +254,16 @@
 
 <div
   data-svadmin-component="ProCard"
+  data-card-type={type}
   data-ghost={ghost}
   data-collapsed={isCollapsed}
-  data-header-bordered={headerBordered ? 'true' : undefined}
+  data-header-bordered={headerBordered || type === 'inner' ? 'true' : undefined}
   data-layout={layout}
   data-checked={checked ? 'true' : undefined}
   data-size={size}
   data-col-span={resolvedColSpan === undefined ? undefined : String(resolvedColSpan)}
   data-responsive-span={!isScalarColSpan && colSpan !== undefined ? 'true' : undefined}
   data-direction={direction}
-  style={`${colSpanStyle}${restProps['style'] ?? ''}`}
   onclick={checked !== undefined && oncheckedchange ? () => oncheckedchange(!checked) : undefined}
   class={cn(
     'relative flex flex-col transition-all duration-200',
@@ -229,7 +271,7 @@
     ghost
       ? 'bg-transparent border-0 shadow-none'
       : cn(
-          'bg-card text-card-foreground rounded-[4px]',
+          type === 'inner' ? 'bg-muted/20 text-card-foreground rounded-[4px]' : 'bg-card text-card-foreground rounded-[4px]',
           bordered && 'border border-border',
           hoverable && 'hover:shadow-md hover:border-primary/40 cursor-pointer',
           checked && 'border-primary ring-2 ring-primary/20 bg-primary/5',
@@ -237,6 +279,7 @@
     className
   )}
   {...restProps}
+  style={mergedRootStyle}
 >
   {#if loading}
     <div
@@ -258,10 +301,11 @@
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div
       class={cn(
-        'flex items-center justify-between flex-wrap gap-2.5 border-b border-border/60 transition-colors',
+        'flex items-center justify-between flex-wrap gap-2.5 transition-colors',
+        type === 'inner' && 'bg-muted/40 border-b border-border/60',
+        headerBordered && !isCollapsed && 'border-b border-border/60',
         size === 'small' ? 'px-3 py-2' : 'px-4 py-3',
         collapsible && 'cursor-pointer select-none hover:bg-muted/40',
-        isCollapsed && 'border-b-0',
         headerClass
       )}
       style={headerStyle}
@@ -324,18 +368,24 @@
 
       <!-- Tabs or Extra Section -->
       <div class="flex items-center flex-wrap gap-2 max-w-full min-w-0">
-        {#if tabs && tabs.length > 0}
-          <div class="flex items-center flex-wrap gap-1 max-w-full bg-muted/60 p-0.5 rounded-[4px] border border-border/40">
-            {#each tabs as tab (tab.key)}
+        {#if tabItems.length > 0}
+          <div class={cn(
+            'flex items-center flex-wrap gap-1 max-w-full',
+            resolvedTabsType === 'card'
+              ? 'bg-muted/60 p-0.5 rounded-[4px] border border-border/40'
+              : 'border-b border-border/60',
+            tabPosition === 'bottom' && 'order-last w-full pt-1',
+          )}>
+            {#each tabItems as tab (tab.key)}
               {@const active = currentTab === tab.key}
               <button
                 type="button"
                 disabled={tab.disabled}
                 class={cn(
-                  'px-2.5 py-1 text-xs font-medium rounded-[2px] transition-colors',
-                  active
-                    ? 'bg-background text-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground',
+                  'px-2.5 py-1 text-xs font-medium transition-colors',
+                  resolvedTabsType === 'card'
+                    ? cn('rounded-[2px]', active ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground')
+                    : cn('border-b-2 -mb-px', active ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'),
                   tab.disabled && 'opacity-50 cursor-not-allowed'
                 )}
                 onclick={(e) => {
@@ -367,7 +417,7 @@
         split === 'vertical' && 'flex flex-row divide-x divide-border',
         split === 'horizontal' && 'flex flex-col divide-y divide-border',
         layout === 'center' && 'flex flex-col items-center justify-center text-center',
-        direction === 'row' && !split && layout !== 'center' && 'grid grid-cols-1 md:grid-cols-24',
+        direction === 'row' && !split && layout !== 'center' && (wrap ? 'flex flex-wrap' : 'grid grid-cols-24'),
         bodyClass
       )}
       style={`${resolvedGutterStyle}${bodyStyle ?? ''}`}

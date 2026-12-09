@@ -20,11 +20,13 @@
     items: StepItem[];
     direction?: 'horizontal' | 'vertical';
     labelPlacement?: 'horizontal' | 'vertical';
-    type?: 'default' | 'dot' | 'arrow' | 'navigation' | 'inline';
+    type?: 'default' | 'line' | 'dot' | 'arrow' | 'navigation' | 'inline';
     size?: 'default' | 'small' | 'mini' | 'large';
     status?: 'wait' | 'process' | 'finish' | 'error';
     percent?: number;
+    lineless?: boolean;
     clickable?: boolean;
+    changeable?: boolean;
     class?: string;
     onchange?: (index: number) => void;
     /** `onchange` 的别名，便于宿主沿用 camelCase。 */
@@ -40,11 +42,16 @@
     size = 'default',
     status = 'process',
     percent,
+    lineless = false,
     clickable = false,
+    changeable = false,
     class: className = '',
     onchange,
     onChange,
   }: Props = $props();
+
+  const effectiveType = $derived(type === 'line' ? 'default' : type);
+  const isClickable = $derived(clickable || changeable);
 
   function state(index: number): 'finish' | 'process' | 'wait' | 'error' {
     const override = items[index]?.status;
@@ -56,7 +63,7 @@
 
   function choose(index: number): void {
     const item = items[index];
-    if (!clickable || !item || item.disabled || index === current) return;
+    if (!isClickable || !item || item.disabled || index === current) return;
     onchange?.(index);
     onChange?.(index);
   }
@@ -66,10 +73,11 @@
 </script>
 
 <ol
-  class={cn('svadmin-steps', className)}
+  class={cn('svadmin-steps', lineless && 'svadmin-steps--lineless', className)}
   data-direction={direction}
   data-label-placement={labelPlacement}
-  data-type={type}
+  data-type={effectiveType}
+  data-lineless={lineless ? 'true' : undefined}
   data-size={size}
   aria-label="Steps"
 >
@@ -79,7 +87,7 @@
       <button
         type="button"
         class="svadmin-steps__action"
-        disabled={!clickable || item.disabled}
+        disabled={!isClickable || item.disabled}
         onclick={() => choose(index)}
         aria-current={index === current ? 'step' : undefined}
       >
@@ -207,6 +215,8 @@
   }
   .svadmin-steps__connector[data-filled='true'] .svadmin-steps__connector-fill { width: 100%; }
   .svadmin-steps[data-direction='vertical'] .svadmin-steps__connector { width: 1px; height: 1.5rem; margin: 0 0 0 0.875rem; }
+  .svadmin-steps--lineless .svadmin-steps__connector,
+  .svadmin-steps[data-lineless='true'] .svadmin-steps__connector { display: none; }
   .svadmin-steps[data-direction='vertical'] .svadmin-steps__connector-fill {
     inset-inline: 0;
     inset-block-start: 0;
@@ -332,7 +342,17 @@
     clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
   }
   .svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='process'] {
-    background: color-mix(in srgb, var(--primary) 14%, var(--background));
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  .svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='process'] .svadmin-steps__title,
+  .svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='process'] .svadmin-steps__subtitle,
+  .svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='process'] .svadmin-steps__description {
+    color: var(--primary-foreground);
+  }
+  .svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='process'] .svadmin-steps__indicator {
+    background: color-mix(in srgb, var(--primary-foreground) 20%, transparent);
+    color: var(--primary-foreground);
   }
   .svadmin-steps[data-type='arrow'] .svadmin-steps__connector {
     display: none;

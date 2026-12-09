@@ -3,18 +3,33 @@
   "version": "0.64.1",
   "description": "Scaffolding tool for svadmin projects",
   "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/src/index.d.ts",
   "bin": {
     "create-svadmin": "./dist/index.js"
   },
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./vite-mock-plugin": {
+      "types": "./dist/src/vite-mock-plugin.d.ts",
+      "default": "./dist/vite-mock-plugin.js"
+    }
+  },
   "files": [
     "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.spec.*",
     "template",
     "guidance",
     "blueprints",
     "scaffold-manifest.json"
   ],
   "scripts": {
-    "build": "bun build src/index.ts --outdir dist --target node --format esm --external @modelcontextprotocol/sdk",
+    "build": "bun build src/index.ts src/vite-mock-plugin.ts --outdir dist --target node --format esm --external @modelcontextprotocol/sdk && node ../../node_modules/@typescript/native/bin/tsc -p tsconfig.build.json --emitDeclarationOnly",
     "test": "bun test src",
     "check:compat": "bun ../../scripts/check-create-svadmin-compat.ts",
     "sync-template": "bun src/sync-template.ts",

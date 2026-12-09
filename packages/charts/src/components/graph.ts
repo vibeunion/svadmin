@@ -10,6 +10,7 @@ export interface GraphLink {
   source: string;
   target: string;
   value?: number;
+  label?: string;
 }
 
 export interface GraphData {

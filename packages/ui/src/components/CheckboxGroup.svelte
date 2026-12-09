@@ -1,6 +1,11 @@
 <script lang="ts" generics="T extends string | number = string">
+  import { setContext } from 'svelte';
   import { Checkbox } from './ui/checkbox/index.js';
   import { cn } from '../utils.js';
+  import {
+    CHECKBOX_GROUP_CONTEXT_KEY,
+    type CheckboxGroupContextValue,
+  } from './checkbox-group-context.js';
 
   export interface CheckboxGroupOption<T extends string | number = string> {
     value: T;
@@ -68,14 +73,27 @@
     onChange?.(next);
   }
 
-  function toggleOption(option: CheckboxGroupOption<T>, checked: boolean): void {
-    if (disabled || option.disabled) return;
+  function toggleValue(val: T, checked: boolean): void {
+    if (disabled) return;
+    const matchedOpt = options.find((opt) => Object.is(opt.value, val));
+    if (matchedOpt?.disabled) return;
     const current = Array.isArray(value) ? value : [];
     const next = checked
-      ? (current.includes(option.value) ? current : [...current, option.value])
-      : current.filter((item) => !Object.is(item, option.value));
+      ? (current.includes(val) ? current : [...current, val])
+      : current.filter((item) => !Object.is(item, val));
     emit(next);
   }
+
+  function toggleOption(option: CheckboxGroupOption<T>, checked: boolean): void {
+    if (option.disabled) return;
+    toggleValue(option.value, checked);
+  }
+
+  setContext<CheckboxGroupContextValue<T>>(CHECKBOX_GROUP_CONTEXT_KEY, {
+    isSelected: (val: T) => selectedSet.has(val),
+    toggle: toggleValue,
+    get disabled() { return disabled; },
+  });
 
   function toggleAll(checked: boolean): void {
     if (disabled) return;

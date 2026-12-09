@@ -1,7 +1,8 @@
 import { untrack } from 'svelte';
-import type { FieldDefinition, Filter, Pagination, Sort, readURLState, writeURLState } from '@svadmin/core';
+import type { CrudOperator, FieldDefinition, Filter, Pagination, Sort, readURLState, writeURLState } from '@svadmin/core';
 import { definedOptions } from '@svadmin/core/options';
 import { snapshotPlainData } from '@svadmin/core/schema';
+import type { AutoTableColumnField } from './auto-table-types.js';
 import type { SavedListViewState } from './saved-list-views.js';
 
 type URLState = ReturnType<typeof readURLState>;
@@ -75,21 +76,182 @@ export function captureSavedListViewState(
   };
 }
 
+export function defaultFilterOperatorForField(field: FieldDefinition | undefined): CrudOperator {
+  if (!field) return 'contains';
+  if (
+    field.type === 'select'
+    || field.type === 'boolean'
+    || field.type === 'radio'
+    || field.type === 'radioButton'
+    || field.type === 'segmented'
+    || Boolean(field.valueEnum)
+    || Boolean(field.dict)
+  ) {
+    return 'eq';
+  }
+  if (field.type === 'multiselect' || field.type === 'tags' || field.type === 'checkbox-group') {
+    return 'in';
+  }
+  if (
+    field.type === 'daterange'
+    || field.type === 'dateTimeRange'
+    || field.type === 'timeRange'
+    || field.type === 'digitRange'
+  ) {
+    return 'between';
+  }
+  if (
+    field.type === 'number'
+    || field.type === 'currency'
+    || field.type === 'money'
+    || field.type === 'percent'
+    || field.type === 'rate'
+    || field.type === 'rating'
+    || field.type === 'slider'
+    || field.type === 'date'
+    || field.type === 'datetime'
+    || field.type === 'time'
+  ) {
+    return 'eq';
+  }
+  return 'contains';
+}
+
+function isRangeFieldType(type: FieldDefinition['type'] | undefined): boolean {
+  return type === 'daterange' || type === 'dateTimeRange' || type === 'timeRange' || type === 'digitRange';
+}
+
+function isNumericFieldType(type: FieldDefinition['type'] | undefined): boolean {
+  return type === 'number' || type === 'currency' || type === 'money' || type === 'percent' || type === 'rate' || type === 'rating' || type === 'slider';
+}
+
+function isEditableOperatorForField(field: FieldDefinition | undefined, operator: CrudOperator): boolean {
+  if (!field) return operator === 'contains';
+  const defaultOp = defaultFilterOperatorForField(field);
+  if (isRangeFieldType(field.type)) {
+    return operator === 'between' || operator === 'gte' || operator === 'lte';
+  }
+  return operator === defaultOp;
+}
+
+function serializeFilterValue(field: FieldDefinition | undefined, filter: Extract<Filter, { field: string }>): string | undefined {
+  if (isRangeFieldType(field?.type)) {
+    if (field?.type === 'digitRange') {
+      if (filter.operator === 'between' && Array.isArray(filter.value)) {
+        return JSON.stringify([filter.value[0] ?? null, filter.value[1] ?? null]);
+      }
+      if (filter.operator === 'gte') return JSON.stringify([filter.value ?? null, null]);
+      if (filter.operator === 'lte') return JSON.stringify([null, filter.value ?? null]);
+      return undefined;
+    }
+    if (filter.operator === 'between' && Array.isArray(filter.value)) {
+      return JSON.stringify({ start: String(filter.value[0] ?? ''), end: String(filter.value[1] ?? '') });
+    }
+    if (filter.operator === 'gte') return JSON.stringify({ start: String(filter.value ?? ''), end: '' });
+    if (filter.operator === 'lte') return JSON.stringify({ start: '', end: String(filter.value ?? '') });
+    return undefined;
+  }
+  if (filter.operator === 'in' && Array.isArray(filter.value)) {
+    return JSON.stringify(filter.value);
+  }
+  if (typeof filter.value === 'string' || typeof filter.value === 'number' || typeof filter.value === 'boolean') {
+    return String(filter.value);
+  }
+  return undefined;
+}
+
+function buildFilterFromInput(
+  field: FieldDefinition | undefined,
+  fieldKey: string,
+  rawValue: string,
+  explicitOperator?: CrudOperator,
+): Filter | null {
+  const trimmed = rawValue.trim();
+  if (!trimmed) return null;
+  const op = explicitOperator ?? defaultFilterOperatorForField(field);
+  if (isRangeFieldType(field?.type) && !explicitOperator) {
+    try {
+      const parsed: unknown = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        const start = parsed[0] ?? null;
+        const end = parsed[1] ?? null;
+        if (start !== null && start !== '' && end !== null && end !== '') {
+          return { field: fieldKey, operator: 'between', value: [start, end] };
+        }
+        if (start !== null && start !== '') return { field: fieldKey, operator: 'gte', value: start };
+        if (end !== null && end !== '') return { field: fieldKey, operator: 'lte', value: end };
+        return null;
+      }
+      if (parsed && typeof parsed === 'object') {
+        const rangeObj = parsed as { start?: string; end?: string };
+        const start = rangeObj.start?.trim() ?? '';
+        const end = rangeObj.end?.trim() ?? '';
+        if (start && end) return { field: fieldKey, operator: 'between', value: [start, end] };
+        if (start) return { field: fieldKey, operator: 'gte', value: start };
+        if (end) return { field: fieldKey, operator: 'lte', value: end };
+        return null;
+      }
+    } catch {
+      // Fallback to raw scalar comparison below
+    }
+  }
+  if (op === 'in') {
+    try {
+      const parsed: unknown = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        return parsed.length > 0 ? { field: fieldKey, operator: 'in', value: parsed } : null;
+      }
+    } catch {
+      const items = trimmed.split(',').map((s) => s.trim()).filter(Boolean);
+      return items.length > 0 ? { field: fieldKey, operator: 'in', value: items } : null;
+    }
+  }
+  if (field?.type === 'boolean') {
+    if (trimmed === 'true') return { field: fieldKey, operator: op, value: true };
+    if (trimmed === 'false') return { field: fieldKey, operator: op, value: false };
+  }
+  if (isNumericFieldType(field?.type)) {
+    const num = Number(trimmed);
+    if (Number.isFinite(num)) return { field: fieldKey, operator: op, value: num };
+  }
+  return { field: fieldKey, operator: op, value: trimmed };
+}
+
 function editableValues(filters: Filter[], fields: FieldDefinition[]): Record<string, string> {
-  const keys = new Set(fields.filter(field => field.filterable).map(field => field.key));
+  const fieldByKey = new Map(fields.filter(field => field.filterable).map(field => [field.key, field]));
   const counts = new Map<string, number>();
   const values: Record<string, string> = {};
   for (const filter of filters) {
-    if ('field' in filter && filter.operator === 'contains' && typeof filter.value === 'string' && keys.has(filter.field)) {
+    if (!('field' in filter) || !fieldByKey.has(filter.field)) continue;
+    const field = fieldByKey.get(filter.field);
+    if (!isEditableOperatorForField(field, filter.operator)) continue;
+    if (serializeFilterValue(field, filter) !== undefined) {
       counts.set(filter.field, (counts.get(filter.field) ?? 0) + 1);
     }
   }
   for (const filter of filters) {
-    if ('field' in filter && filter.operator === 'contains' && typeof filter.value === 'string' && counts.get(filter.field) === 1) {
-      values[filter.field] = filter.value;
+    if (!('field' in filter) || counts.get(filter.field) !== 1) continue;
+    const field = fieldByKey.get(filter.field);
+    if (!isEditableOperatorForField(field, filter.operator)) continue;
+    const serialized = serializeFilterValue(field, filter);
+    if (serialized !== undefined) {
+      values[filter.field] = serialized;
     }
   }
   return values;
+}
+
+function initialFiltersFromFields(fields: readonly FieldDefinition[]): Filter[] {
+  const result: Filter[] = [];
+  for (const field of fields) {
+    const initial = (field as AutoTableColumnField).initialValue;
+    if (field.filterable && initial !== undefined && initial !== null && initial !== '') {
+      const str = typeof initial === 'string' ? initial : JSON.stringify(initial);
+      const built = buildFilterFromInput(field, field.key, str);
+      if (built) result.push(built);
+    }
+  }
+  return result;
 }
 
 export function createListState(options: ListStateOptions) {
@@ -110,7 +272,8 @@ export function createListState(options: ListStateOptions) {
       ? [{ field: url.sortField, order: url.sortOrder ?? 'asc' }]
       : initialListState?.sorters ?? initialView?.sorters ?? (defaultSort ? [defaultSort] : []));
   }));
-  let filters = $state<Filter[]>(url.filters ?? initialListState?.filters ?? initialView?.filters ?? []);
+  const defaultInitialFilters = untrack(() => initialFiltersFromFields(options.fields()));
+  let filters = $state<Filter[]>(url.filters ?? initialListState?.filters ?? initialView?.filters ?? defaultInitialFilters);
   let filterValues = $state(untrack(() => editableValues(filters, options.fields())));
   let searchText = $state(url.search ?? initialListState?.search ?? initialView?.search ?? '');
   let appliedSearchText = $state(untrack(() => searchText));
@@ -203,6 +366,14 @@ export function createListState(options: ListStateOptions) {
     appliedSearchText = searchText;
   }
 
+  function commitSearch(value?: string): void {
+    cancelSearch();
+    if (value !== undefined) searchText = value;
+    appliedSearchText = searchText;
+    options.onDirty();
+    pagination = { ...pagination, current: 1 };
+  }
+
   function clearSearch(): void {
     searchText = '';
     appliedSearchText = '';
@@ -217,19 +388,24 @@ export function createListState(options: ListStateOptions) {
     filterValues = {};
   }
 
-  function setFilterValue(field: string, value: string): void {
+  function setFilterValue(fieldKey: string, value: string, operator?: CrudOperator): void {
     options.onDirty();
-    const trimmedValue = value.trim();
-    const nextFilter = { field, operator: 'contains' as const, value: trimmedValue };
+    const fieldDef = options.fields().find((candidate) => candidate.key === fieldKey);
+    const nextFilter = buildFilterFromInput(fieldDef, fieldKey, value, operator);
+    const matchTarget = (filter: Filter): boolean => {
+      if (!('field' in filter) || filter.field !== fieldKey) return false;
+      if (operator) return filter.operator === operator;
+      return isEditableOperatorForField(fieldDef, filter.operator);
+    };
     let replaced = false;
     filters = filters.flatMap(filter => {
-      if (!('field' in filter) || filter.field !== field || filter.operator !== 'contains') return [filter];
-      if (!trimmedValue || replaced) return [];
+      if (!matchTarget(filter)) return [filter];
+      if (!nextFilter || replaced) return [];
       replaced = true;
       return [nextFilter];
     });
-    if (trimmedValue && !replaced) filters = [...filters, nextFilter];
-    filterValues[field] = value;
+    if (nextFilter && !replaced) filters = [...filters, nextFilter];
+    filterValues[fieldKey] = value;
     pagination = { ...pagination, current: 1 };
   }
 
@@ -239,14 +415,19 @@ export function createListState(options: ListStateOptions) {
     if (!filter) return;
     const nextFilters = filters.filter((_, filterIndex) => filterIndex !== index);
     filters = nextFilters;
-    if ('field' in filter && filter.operator === 'contains') {
-      const remaining = nextFilters.filter(candidate => (
-        'field' in candidate && candidate.field === filter.field
-        && candidate.operator === 'contains' && typeof candidate.value === 'string'
-      ));
-      const first = remaining[0];
-      filterValues[filter.field] = remaining.length === 1 && first && 'field' in first
-        ? String(first.value) : '';
+    if ('field' in filter) {
+      const fieldDef = options.fields().find((candidate) => candidate.key === filter.field);
+      if (isEditableOperatorForField(fieldDef, filter.operator)) {
+        const remaining = nextFilters.filter((candidate): candidate is Extract<Filter, { field: string }> => (
+          'field' in candidate && candidate.field === filter.field
+          && isEditableOperatorForField(fieldDef, candidate.operator)
+          && serializeFilterValue(fieldDef, candidate) !== undefined
+        ));
+        const first = remaining[0];
+        filterValues[filter.field] = remaining.length === 1 && first
+          ? (serializeFilterValue(fieldDef, first) ?? '')
+          : '';
+      }
     }
     pagination = { ...pagination, current: 1 };
   }
@@ -306,7 +487,7 @@ export function createListState(options: ListStateOptions) {
     get queryPagination() { return queryPagination; },
     get querySorters() { return querySorters; },
     get queryFilters() { return queryFilters; },
-    scheduleSearch, flushSearch, cancelSearch, clearSearch, clearFilters, setFilterValue, removeActiveFilter,
+    scheduleSearch, flushSearch, commitSearch, cancelSearch, clearSearch, clearFilters, setFilterValue, removeActiveFilter,
     captureState, applyState, resetToDefaults,
   };
 }

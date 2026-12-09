@@ -19,6 +19,6 @@
 	const getDensity = getContext<() => TableDensity>("svadmin-table-density");
 </script>
 
-<th bind:this={ref} data-slot="table-head" data-sticky={sticky ? (typeof sticky === "string" ? sticky : "right") : undefined} data-density={getDensity?.() === "compact" ? "compact" : "default"} class={cn("svadmin-table-head", className)} {...restProps}>
+<th bind:this={ref} data-slot="table-head" data-sticky={sticky ? (typeof sticky === "string" ? sticky : "right") : undefined} data-density={getDensity?.() === "compact" ? "compact" : getDensity?.() === "comfortable" ? "comfortable" : "default"} class={cn("svadmin-table-head", className)} {...restProps}>
 	{@render children?.()}
 </th>

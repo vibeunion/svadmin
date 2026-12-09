@@ -109,12 +109,12 @@
     <div class="flex items-center gap-1.5 text-xs">
       <!-- Search Input -->
       <div class="relative flex items-center">
-        <Search class="h-3 w-3 absolute left-2 text-muted-foreground pointer-events-none" />
+        <Search class="h-3 w-3 absolute start-2 text-muted-foreground pointer-events-none" />
         <input
           type="text"
           placeholder="关键词匹配…"
           bind:value={searchQuery}
-          class="h-7 w-32 md:w-44 rounded-md border border-border bg-background pl-6 pr-2 text-xs text-foreground outline-none focus:border-primary"
+          class="h-7 w-32 md:w-44 rounded-md border border-border bg-background ps-6 pe-2 text-xs text-foreground outline-none focus:border-primary"
         />
       </div>
 

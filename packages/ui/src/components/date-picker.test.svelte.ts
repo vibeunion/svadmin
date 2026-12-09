@@ -8,11 +8,41 @@ afterEach(() => {
 });
 
 describe('date picker entry points', () => {
-  it('provides a date-only picker while reusing the date input contract', () => {
-    const view = render(DatePicker, { value: '2026-09-20' });
+  it('renders rich trigger by default and keeps native input contract when panel={false}', () => {
+    const rich = render(DatePicker, { value: '2026-09-20', name: 'dueDate' });
+    expect(rich.container.querySelector('.svadmin-date-picker__trigger')).toBeTruthy();
+    const hidden = rich.container.querySelector<HTMLInputElement>('input[type="hidden"][name="dueDate"]');
+    expect(hidden?.value).toBe('2026-09-20');
+    cleanup();
+
+    const view = render(DatePicker, { value: '2026-09-20', panel: false });
     const input = view.container.querySelector('input');
     expect(input?.type).toBe('date');
     expect(input?.value).toBe('2026-09-20');
+  });
+
+  it('resyncs draftDate and draftTime when external value changes with showTime={true}', async () => {
+    const onchange = vi.fn();
+    const view = render(DatePicker, {
+      value: '2026-09-20T08:15',
+      showTime: true,
+      onchange,
+    });
+    await view.rerender({
+      value: '2026-10-05T16:45',
+      showTime: true,
+      onchange,
+    });
+    await fireEvent.click(view.getByRole('button'));
+    const dayCell = await waitFor(() => {
+      const el = document.querySelector<HTMLButtonElement>('button[data-iso="2026-10-05"]');
+      if (!el) throw new Error('Expected 2026-10-05 day button');
+      return el;
+    });
+    expect(dayCell.classList.contains('is-selected')).toBe(true);
+    const confirmBtn = await view.findByRole('button', { name: 'Confirm' });
+    await fireEvent.click(confirmBtn);
+    expect(onchange).toHaveBeenLastCalledWith('2026-10-05T16:45');
   });
 
   it('renders a calendar panel and switches month/year views', async () => {
@@ -70,8 +100,19 @@ describe('date picker entry points', () => {
     expect(onchange).toHaveBeenLastCalledWith('2026-Q4');
   });
 
-  it('provides a date-only range picker with ordered endpoints', () => {
+  it('provides a date-only range picker with rich panel default and panel={false} native fallback', () => {
+    const rich = render(DateRangePicker, {
+      value: { start: '2026-09-01', end: '2026-09-20' },
+      startName: 'start_at',
+      endName: 'end_at',
+    });
+    expect(rich.container.querySelector('.svadmin-date-range-trigger')).toBeTruthy();
+    const hiddenInputs = [...rich.container.querySelectorAll<HTMLInputElement>('input[type="hidden"]')];
+    expect(hiddenInputs.map(i => i.value)).toEqual(['2026-09-01', '2026-09-20']);
+    cleanup();
+
     render(DateRangePicker, {
+      panel: false,
       value: { start: '2026-09-01', end: '2026-09-20' },
     });
     const inputs = [...document.querySelectorAll('input')];

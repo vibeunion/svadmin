@@ -65,7 +65,7 @@
       {#each themeOptions as option (option.value)}
         {@const active = currentTheme === option.value}
         <button class="relative flex min-w-0 flex-col items-center gap-2 rounded-lg border p-4 transition-colors {active ? 'border-primary bg-primary/5' : 'border-border hover:bg-accent/50'}" onclick={() => setTheme(option.value)} aria-pressed={active}>
-          {#if active}<Check class="absolute right-2 top-2 size-3.5 text-primary" />{/if}
+          {#if active}<Check class="absolute end-2 top-2 size-3.5 text-primary" />{/if}
           <span class="flex size-10 items-center justify-center rounded-md {active ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}"><option.icon class="size-5" /></span>
           <span class="truncate text-xs font-medium {active ? 'text-primary' : 'text-muted-foreground'}" title={i18n.t(option.label)}>{i18n.t(option.label)}</span>
         </button>

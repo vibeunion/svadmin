@@ -181,7 +181,7 @@
           <Camera class="h-8 w-8 text-muted-foreground/60" />
         {/if}
 
-        <div class="absolute bottom-1 right-1 rounded bg-black/70 px-1 py-0.2 text-[9px] font-mono text-white">
+        <div class="absolute bottom-1 end-1 rounded bg-black/70 px-1 py-0.2 text-[9px] font-mono text-white">
           {data.mimeType.split('/')[1]?.toUpperCase() || 'IMG'}
         </div>
       </div>

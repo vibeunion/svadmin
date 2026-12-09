@@ -1,10 +1,20 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { untrack } from 'svelte';
+  import {
+    arrow as floatingArrow,
+    autoUpdate,
+    computePosition,
+    flip,
+    offset,
+    shift,
+    type Placement,
+  } from '@floating-ui/dom';
   import { cn } from '../utils.js';
   import { useTranslation } from '@svadmin/core/i18n';
   import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
   import { componentText } from './component-messages.js';
+  import PopupPortal from './ui/popup-portal.svelte';
 
   export interface TourStep {
     target?: string | (() => HTMLElement | null);
@@ -36,6 +46,8 @@
     onChange?: (index: number) => void;
     onstepchange?: (index: number) => void;
     storageKey?: string;
+    portal?: boolean | HTMLElement | string | undefined;
+    arrow?: boolean | undefined;
     class?: string;
     children?: Snippet<[TourStep, number]>;
   }
@@ -55,6 +67,8 @@
     finishText,
     skipText,
     storageKey,
+    portal = true,
+    arrow = true,
     onFinish,
     onfinish,
     onClose,
@@ -110,8 +124,16 @@
 
   const uid = $props.id();
   let panel = $state<HTMLElement | null>(null);
+  let arrowEl = $state<HTMLElement | null>(null);
   let rect = $state<{ top: number; left: number; width: number; height: number } | null>(null);
+  let resolvedPlacement = $state<'top' | 'bottom' | 'left' | 'right' | null>(null);
+  let panelCoords = $state<{ top: number; left: number; width: number } | null>(null);
+  let arrowCoords = $state<{ x?: number | undefined; y?: number | undefined; side: 'top' | 'bottom' | 'left' | 'right' }>({
+    side: 'top',
+  });
+  let positionGen = 0;
   const maskId = `svadmin-tour-mask-${uid}`;
+  const titleId = `svadmin-tour-title-${uid}`;
 
   const step = $derived(steps[Math.max(0, Math.min(current, steps.length - 1))]);
   const last = $derived(current >= steps.length - 1);
@@ -124,50 +146,59 @@
     return el instanceof HTMLElement ? el : null;
   }
 
-  function measure(): void {
+  function measureRect(): HTMLElement | null {
     if (!open || !step?.target) {
       rect = null;
-      return;
+      resolvedPlacement = null;
+      panelCoords = null;
+      return null;
     }
     const target = resolveStepTarget(step.target);
     if (!target) {
       rect = null;
-      return;
+      resolvedPlacement = null;
+      panelCoords = null;
+      return null;
     }
     const box = target.getBoundingClientRect();
     rect = { top: box.top, left: box.left, width: box.width, height: box.height };
+    return target;
   }
+
+  const activePlacement = $derived.by((): 'top' | 'bottom' | 'left' | 'right' | null => {
+    if (!rect) return null;
+    if (resolvedPlacement) return resolvedPlacement;
+    const p = step?.placement;
+    return p && p !== 'auto' ? p : 'bottom';
+  });
+  const arrowSide = $derived(
+    activePlacement === 'top'
+      ? 'bottom'
+      : activePlacement === 'bottom'
+        ? 'top'
+        : activePlacement === 'left'
+          ? 'right'
+          : activePlacement === 'right'
+            ? 'left'
+            : null,
+  );
+  const arrowInlineStyle = $derived.by(() => {
+    const side = arrowCoords.side ?? arrowSide ?? 'top';
+    const parts = [`${side}: -6px`];
+    if (arrowCoords.x !== undefined) parts.push(`left: ${arrowCoords.x}px`);
+    else if (side === 'top' || side === 'bottom') parts.push('left: 24px');
+    if (arrowCoords.y !== undefined) parts.push(`top: ${arrowCoords.y}px`);
+    else if (side === 'left' || side === 'right') parts.push('top: 20px');
+    return parts.join('; ');
+  });
 
   function panelStyle(): string {
     if (!rect) return '';
-    const gap = 12;
-    const width = Math.min(320, window.innerWidth - 24);
-    const panelHeight = panel?.offsetHeight || 180;
-    let top = rect.top + rect.height + gap;
-    let left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
-    const placement = step?.placement ?? 'auto';
-
-    if (placement === 'top') {
-      top = rect.top - gap - panelHeight;
-    } else if (placement === 'left') {
-      left = Math.max(12, rect.left - width - gap);
-      top = rect.top;
-    } else if (placement === 'right') {
-      left = Math.min(window.innerWidth - width - 12, rect.left + rect.width + gap);
-      top = rect.top;
-    } else if (placement === 'bottom') {
-      top = rect.top + rect.height + gap;
-    } else {
-      const spaceBelow = window.innerHeight - (rect.top + rect.height + gap);
-      const spaceAbove = rect.top - gap;
-      if (spaceBelow < panelHeight && spaceAbove > spaceBelow) {
-        top = rect.top - gap - panelHeight;
-      }
+    if (panelCoords) {
+      return `top:${panelCoords.top}px;left:${panelCoords.left}px;width:${panelCoords.width}px`;
     }
-
-    const maxTop = Math.max(12, window.innerHeight - panelHeight - 12);
-    top = Math.max(12, Math.min(top, maxTop));
-    return `top:${top}px;left:${left}px;width:${width}px`;
+    const width = typeof window !== 'undefined' ? Math.min(320, window.innerWidth - 24) : 320;
+    return `top:${Math.max(12, rect.top + rect.height + 12)}px;left:${Math.max(12, rect.left)}px;width:${width}px`;
   }
 
   function close(): void {
@@ -239,38 +270,95 @@
   $effect(() => {
     if (!open) return;
     const activeTargetSpec = step?.target;
+    const stepPlacement = step?.placement;
     const _stepIdx = current;
+    const floatingPanel = panel;
+    const currentArrowEl = arrowEl;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+
+    let active = true;
+    let stopAutoUpdate: (() => void) | undefined;
+
+    const updateFloating = async (target: HTMLElement) => {
+      if (!active || !floatingPanel) return;
+      const gen = ++positionGen;
+      const box = target.getBoundingClientRect();
+      rect = { top: box.top, left: box.left, width: box.width, height: box.height };
+      const desired: Placement =
+        stepPlacement && stepPlacement !== 'auto' ? stepPlacement : 'bottom';
+      const res = await computePosition(target, floatingPanel, {
+        placement: desired,
+        strategy: 'fixed',
+        middleware: [
+          offset(12),
+          flip({ padding: 12 }),
+          shift({ padding: 12 }),
+          ...(arrow && currentArrowEl ? [floatingArrow({ element: currentArrowEl, padding: 12 })] : []),
+        ],
+      });
+      if (!active || gen !== positionGen || !open || panel !== floatingPanel) return;
+      const side = res.placement.split('-')[0] as 'top' | 'bottom' | 'left' | 'right';
+      const staticSide = ({ top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const)[side];
+      resolvedPlacement = side;
+      panelCoords = {
+        top: res.y,
+        left: res.x,
+        width: Math.min(320, window.innerWidth - 24),
+      };
+      arrowCoords = {
+        x: res.middlewareData.arrow?.x,
+        y: res.middlewareData.arrow?.y,
+        side: staticSide,
+      };
+    };
+
     untrack(() => {
       void _stepIdx;
       const target = resolveStepTarget(activeTargetSpec);
-      target?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
-      measure();
+      target?.scrollIntoView?.({ block: 'center', inline: 'center', behavior: 'smooth' });
+      const resolvedTarget = measureRect();
       panel?.focus();
+      if (resolvedTarget && floatingPanel) {
+        stopAutoUpdate = autoUpdate(resolvedTarget, floatingPanel, () => {
+          void updateFloating(resolvedTarget);
+        });
+      }
     });
-    window.addEventListener('resize', measure);
-    window.addEventListener('scroll', measure, true);
+
+    const handleSync = () => {
+      const resolvedTarget = measureRect();
+      if (resolvedTarget) void updateFloating(resolvedTarget);
+    };
+    const rafId = requestAnimationFrame(handleSync);
+    const timerA = setTimeout(handleSync, 120);
+    window.addEventListener('resize', handleSync);
+    window.addEventListener('scroll', handleSync, true);
     return () => {
+      active = false;
+      positionGen += 1;
+      stopAutoUpdate?.();
+      cancelAnimationFrame(rafId);
+      clearTimeout(timerA);
       document.body.style.overflow = overflow;
-      window.removeEventListener('resize', measure);
-      window.removeEventListener('scroll', measure, true);
+      window.removeEventListener('resize', handleSync);
+      window.removeEventListener('scroll', handleSync, true);
       previous?.focus();
     };
   });
 </script>
 
-{#if open}
+{#snippet tourMarkup()}
   <div data-svadmin-component="TourGuide" data-targeted={rect ? 'true' : 'false'} data-mask={mask} data-tour-type={effectiveType} class={cn('svadmin-tour', className)}>
     <!-- Background dismissal trigger to block click-through -->
     {#if mask}
-      <button type="button" tabindex="-1" class="svadmin-tour__dismiss" aria-label={skipText} onclick={close}></button>
+      <button type="button" tabindex="-1" class="svadmin-tour__dismiss" aria-label={resolvedSkipText} onclick={close}></button>
     {/if}
 
     <!-- Pure SVG Viewport Cutout Mask for Target Element Spotlight -->
     {#if mask && rect}
-      <svg class="svadmin-tour__svg-mask fixed inset-0 w-full h-full pointer-events-none z-[61]" aria-hidden="true">
+      <svg class="svadmin-tour__svg-mask fixed inset-0 w-full h-full pointer-events-none" aria-hidden="true">
         <defs>
           <mask id={maskId}>
             <rect x="0" y="0" width="100%" height="100%" fill="white" />
@@ -290,7 +378,7 @@
           y="0"
           width="100%"
           height="100%"
-          fill="color-mix(in srgb, var(--foreground) 45%, transparent)"
+          fill="var(--svadmin-mask, var(--color-mask-bg))"
           mask="url(#{maskId})"
         />
       </svg>
@@ -308,21 +396,31 @@
       bind:this={panel}
       class="svadmin-tour__panel"
       data-tour-type={effectiveType}
+      data-placement={activePlacement ?? undefined}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="svadmin-tour-title"
+      aria-labelledby={titleId}
       tabindex="-1"
       style={panelStyle()}
       onkeydown={onKeydown}
     >
+      {#if arrow && rect && arrowSide}
+        <span
+          bind:this={arrowEl}
+          class="svadmin-tour__arrow"
+          data-arrow-side={arrowCoords.side ?? arrowSide}
+          style={arrowInlineStyle}
+          aria-hidden="true"
+        ></span>
+      {/if}
       <header class="svadmin-tour__header">
         <div class="flex items-center justify-between gap-2">
           <p class="svadmin-tour__eyebrow">{title} · {current + 1}/{steps.length}</p>
-          <span class="text-[11px] font-mono px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
+          <span class="text-xs font-mono px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
             {current + 1} / {steps.length}
           </span>
         </div>
-        <h2 id="svadmin-tour-title">{step?.title}</h2>
+        <h2 id={titleId}>{step?.title}</h2>
         {#if step?.description}<p class="svadmin-tour__description">{step.description}</p>{/if}
       </header>
       {#if step?.cover}
@@ -340,14 +438,31 @@
       </footer>
     </div>
   </div>
+{/snippet}
+
+{#if open}
+  {#if portal}
+    {#if typeof portal === 'boolean'}
+      <PopupPortal kind="dialog">
+        {@render tourMarkup()}
+      </PopupPortal>
+    {:else}
+      <PopupPortal to={portal} kind="dialog">
+        {@render tourMarkup()}
+      </PopupPortal>
+    {/if}
+  {:else}
+    {@render tourMarkup()}
+  {/if}
 {/if}
 
 <style>
-  .svadmin-tour__dismiss { position: fixed; inset: 0; z-index: 60; border: 0; background: transparent; cursor: default; }
-  .svadmin-tour[data-targeted='false'] .svadmin-tour__dismiss { background: color-mix(in srgb, var(--foreground) 38%, transparent); }
+  .svadmin-tour__dismiss { position: fixed; inset: 0; z-index: calc(var(--svadmin-z-index-popup, 1001) + 7); border: 0; background: transparent; cursor: default; }
+  .svadmin-tour[data-targeted='false'] .svadmin-tour__dismiss { background: var(--svadmin-mask, var(--color-mask-bg)); }
+  .svadmin-tour__svg-mask { z-index: calc(var(--svadmin-z-index-popup, 1001) + 8); }
   .svadmin-tour__spotlight {
     position: fixed;
-    z-index: 62;
+    z-index: calc(var(--svadmin-z-index-popup, 1001) + 9);
     border-radius: var(--radius-md);
     box-shadow: 0 0 0 2px var(--primary), 0 0 16px color-mix(in srgb, var(--primary) 35%, transparent);
     pointer-events: none;
@@ -355,7 +470,7 @@
   }
   .svadmin-tour__panel {
     position: fixed;
-    z-index: 63;
+    z-index: calc(var(--svadmin-z-index-popup, 1001) + 10);
     display: grid;
     max-width: calc(100vw - 1.5rem);
     gap: var(--svadmin-space-4);
@@ -395,4 +510,18 @@
     color: var(--primary);
   }
   .svadmin-tour__button:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
+  .svadmin-tour__arrow {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    background: inherit;
+    border-inline-start: 1px solid var(--border);
+    border-top: 1px solid var(--border);
+    transform: rotate(45deg);
+    pointer-events: none;
+  }
+  .svadmin-tour__arrow[data-arrow-side='top'] { transform: rotate(45deg); }
+  .svadmin-tour__arrow[data-arrow-side='bottom'] { transform: rotate(225deg); }
+  .svadmin-tour__arrow[data-arrow-side='left'] { transform: rotate(-45deg); }
+  .svadmin-tour__arrow[data-arrow-side='right'] { transform: rotate(135deg); }
 </style>

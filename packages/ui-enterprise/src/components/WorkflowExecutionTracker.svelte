@@ -77,14 +77,14 @@
   </header>
 
   <!-- Execution Timeline Steps -->
-  <div class="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-border">
+  <div class="relative ps-6 space-y-6 before:absolute before:start-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-border">
     {#each steps as step (step.id)}
       {@const badge = getStatusBadge(step.status)}
       <div class="relative flex items-start gap-3 group text-xs font-mono" data-execution-step={step.id}>
         <!-- Status Dot Pin on Timeline -->
         <span
           class={cn(
-            'absolute -left-6 top-1 h-5 w-5 rounded-full flex items-center justify-center border bg-background shrink-0 z-10',
+            'absolute -start-6 top-1 h-5 w-5 rounded-full flex items-center justify-center border bg-background shrink-0 z-10',
             badge.color,
             step.status === 'current' && 'ring-4 ring-primary/20 animate-pulse'
           )}

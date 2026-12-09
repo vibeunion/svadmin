@@ -88,10 +88,10 @@ describe('Wave 10.2 schema advanced fields & ModalForm/DrawerForm quick flow', (
     const sliderView = render(FieldRenderer, {
       props: { field: sliderField, value: 40, onchange: onSlider },
     });
-    const rangeInput = sliderView.container.querySelector<HTMLInputElement>('input[type="range"]');
-    if (!rangeInput) throw new Error('Expected range input for slider field');
-    await fireEvent.input(rangeInput, { target: { value: '65' } });
-    expect(onSlider).toHaveBeenCalledWith(65);
+    const sliderThumb = sliderView.container.querySelector<HTMLElement>('[role="slider"]');
+    if (!sliderThumb) throw new Error('Expected role="slider" thumb for slider field');
+    await fireEvent.keyDown(sliderThumb, { key: 'ArrowRight' });
+    expect(onSlider).toHaveBeenCalledWith(45);
 
     const onOtp = vi.fn();
     const otpField: FieldDefinition = {

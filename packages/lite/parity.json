@@ -1,82 +1,82 @@
 {
-  "timestamp": "2026-12-07T22:06:24.615Z",
-  "totalComponents": 554,
-  "adaptedCount": 246,
-  "fallbackCount": 267,
-  "spaOnlyCount": 41,
+  "timestamp": "2026-12-08T23:32:39.998Z",
+  "totalComponents": 640,
+  "adaptedCount": 264,
+  "fallbackCount": 325,
+  "spaOnlyCount": 51,
   "missingCount": 0,
   "overallCoveragePercentage": 100,
-  "exactPercentage": 44.4,
-  "fallbackPercentage": 48.2,
-  "behaviorVerifiedCount": 478,
-  "behaviorVerifiedPercentage": 86.3,
-  "behaviorAssertedCount": 478,
-  "behaviorAssertedPercentage": 86.3,
+  "exactPercentage": 41.3,
+  "fallbackPercentage": 50.8,
+  "behaviorVerifiedCount": 547,
+  "behaviorVerifiedPercentage": 85.5,
+  "behaviorAssertedCount": 547,
+  "behaviorAssertedPercentage": 85.5,
   "categories": {
     "pages": {
       "category": "pages",
-      "total": 57,
+      "total": 64,
       "adapted": 18,
-      "fallback": 39,
+      "fallback": 46,
       "spaOnly": 0,
       "missing": 0,
       "percentage": 100,
-      "exactRate": 31.6,
-      "fallbackRate": 68.4,
-      "behaviorVerified": 53,
-      "behaviorAsserted": 53
+      "exactRate": 28.1,
+      "fallbackRate": 71.9,
+      "behaviorVerified": 60,
+      "behaviorAsserted": 60
     },
     "advanced": {
       "category": "advanced",
-      "total": 205,
+      "total": 207,
       "adapted": 45,
-      "fallback": 125,
-      "spaOnly": 35,
+      "fallback": 126,
+      "spaOnly": 36,
       "missing": 0,
       "percentage": 100,
-      "exactRate": 22,
-      "fallbackRate": 61,
-      "behaviorVerified": 165,
-      "behaviorAsserted": 165
+      "exactRate": 21.7,
+      "fallbackRate": 60.9,
+      "behaviorVerified": 166,
+      "behaviorAsserted": 166
     },
     "widgets": {
       "category": "widgets",
-      "total": 92,
-      "adapted": 37,
-      "fallback": 54,
-      "spaOnly": 1,
+      "total": 120,
+      "adapted": 39,
+      "fallback": 74,
+      "spaOnly": 7,
       "missing": 0,
       "percentage": 100,
-      "exactRate": 40.2,
-      "fallbackRate": 58.7,
-      "behaviorVerified": 87,
-      "behaviorAsserted": 87
+      "exactRate": 32.5,
+      "fallbackRate": 61.7,
+      "behaviorVerified": 102,
+      "behaviorAsserted": 102
     },
     "fields": {
       "category": "fields",
-      "total": 80,
-      "adapted": 65,
-      "fallback": 14,
-      "spaOnly": 1,
+      "total": 121,
+      "adapted": 81,
+      "fallback": 38,
+      "spaOnly": 2,
       "missing": 0,
       "percentage": 100,
-      "exactRate": 81.3,
-      "fallbackRate": 17.5,
-      "behaviorVerified": 71,
-      "behaviorAsserted": 71
+      "exactRate": 66.9,
+      "fallbackRate": 31.4,
+      "behaviorVerified": 111,
+      "behaviorAsserted": 111
     },
     "layout": {
       "category": "layout",
-      "total": 105,
+      "total": 113,
       "adapted": 69,
-      "fallback": 32,
-      "spaOnly": 4,
+      "fallback": 38,
+      "spaOnly": 6,
       "missing": 0,
       "percentage": 100,
-      "exactRate": 65.7,
-      "fallbackRate": 30.5,
-      "behaviorVerified": 93,
-      "behaviorAsserted": 93
+      "exactRate": 61.1,
+      "fallbackRate": 33.6,
+      "behaviorVerified": 99,
+      "behaviorAsserted": 99
     },
     "buttons": {
       "category": "buttons",
@@ -2552,6 +2552,110 @@
       "strategy": "服务端词频字号排布与可访问数据表；碰撞布局动画与 tooltip 由 SPA 承接"
     },
     {
+      "name": "ChartInteractiveOverlay",
+      "uiComponent": "ChartInteractiveOverlay.svelte",
+      "category": "widgets",
+      "status": "spa_only",
+      "strategy": "免适配 (客户端悬停十字准星与平移缩放控制器)",
+      "note": "Lite 通过 SSR 静态 SVG 与可访问数据表呈现图表数据"
+    },
+    {
+      "name": "GeoMapChart",
+      "uiComponent": "GeoMapChart.svelte",
+      "liteComponent": "widgets/LiteChartTable.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "服务端地区指标数据表降级；矢量地图缩放与区域高亮由 SPA 承接"
+    },
+    {
+      "name": "StockChart",
+      "uiComponent": "StockChart.svelte",
+      "liteComponent": "widgets/LiteCandlestickChart.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "服务端 K 线与成交量表格快照；交互式缩放与 MA 指标线由 SPA 承接"
+    },
+    {
+      "name": "TinySparkline",
+      "uiComponent": "TinySparkline.svelte",
+      "liteComponent": "widgets/LiteLineChart.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "服务端内联迷你趋势图与摘要数值"
+    },
+    {
+      "name": "TinyLine",
+      "uiComponent": "TinyLine.svelte",
+      "liteComponent": "widgets/LiteLineChart.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "服务端内联迷你折线图与摘要数值"
+    },
+    {
+      "name": "TinyArea",
+      "uiComponent": "TinyArea.svelte",
+      "liteComponent": "widgets/LiteAreaChart.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "服务端内联迷你面积图与摘要数值"
+    },
+    {
+      "name": "TinyColumn",
+      "uiComponent": "TinyColumn.svelte",
+      "liteComponent": "widgets/LiteBarChart.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "服务端内联迷你柱状图与摘要数值"
+    },
+    {
+      "name": "RingProgress",
+      "uiComponent": "RingProgress.svelte",
+      "liteComponent": "widgets/LiteRadialBarChart.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "SSR 内联 SVG 环形进度条"
+    },
+    {
+      "name": "BidirectionalBarChart",
+      "uiComponent": "BidirectionalBarChart.svelte",
+      "liteComponent": "widgets/LiteBarChart.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "服务端正负对比柱状数据表与对称条形降级"
+    },
+    {
+      "name": "ViolinChart",
+      "uiComponent": "ViolinChart.svelte",
+      "liteComponent": "widgets/LiteBoxPlotChart.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "服务端分位数摘要箱线表格降级；核密度轮廓曲线由 SPA 承接"
+    },
+    {
+      "name": "MarimekkoChart",
+      "uiComponent": "MarimekkoChart.svelte",
+      "liteComponent": "widgets/LiteBarChart.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "服务端二维占比汇总表格降级；等面积嵌块由 SPA 承接"
+    },
+    {
+      "name": "DecompositionTreeChart",
+      "uiComponent": "DecompositionTreeChart.svelte",
+      "liteComponent": "widgets/LiteGraphChart.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "服务端层级拆解节点表格降级；路径展开交互由 SPA 承接"
+    },
+    {
+      "name": "FacetChart",
+      "uiComponent": "FacetChart.svelte",
+      "liteComponent": "widgets/LiteChartTable.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "服务端分组分面明细数据表降级；多视图联动画布由 SPA 承接"
+    },
+    {
       "name": "AccessRevocationMatrix",
       "uiComponent": "AccessRevocationMatrix.svelte",
       "liteComponent": "LiteAccessRevocationMatrix.svelte",
@@ -3576,6 +3680,206 @@
       "strategy": "服务端 fieldset/legend 字段分组与水平/垂直排列"
     },
     {
+      "name": "ProForm",
+      "uiComponent": "pro-form/ProForm.svelte",
+      "liteComponent": "LiteForm.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "服务端原生 POST 表单容器；响应式栅格、syncToUrl 与只读描述视图由 SPA 承接"
+    },
+    {
+      "name": "ProFormFieldShell",
+      "uiComponent": "pro-form/ProFormFieldShell.svelte",
+      "liteComponent": "LiteFormItem.svelte",
+      "category": "fields",
+      "status": "exact",
+      "strategy": "服务端表单字段标签、校验错误回显与宽度容器"
+    },
+    {
+      "name": "ProFormText",
+      "uiComponent": "pro-form/ProFormText.svelte",
+      "liteComponent": "fields/LiteTextField.svelte",
+      "category": "fields",
+      "status": "exact",
+      "strategy": "服务端文本输入框"
+    },
+    {
+      "name": "ProFormPassword",
+      "uiComponent": "pro-form/ProFormPassword.svelte",
+      "liteComponent": "LitePasswordInput.svelte",
+      "category": "fields",
+      "status": "exact",
+      "strategy": "服务端密码输入框"
+    },
+    {
+      "name": "ProFormTextArea",
+      "uiComponent": "pro-form/ProFormTextArea.svelte",
+      "liteComponent": "fields/LiteTextField.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "服务端文本域与多行文本回退"
+    },
+    {
+      "name": "ProFormDigit",
+      "uiComponent": "pro-form/ProFormDigit.svelte",
+      "liteComponent": "fields/LiteNumberField.svelte",
+      "category": "fields",
+      "status": "exact",
+      "strategy": "服务端数字输入框"
+    },
+    {
+      "name": "ProFormDigitRange",
+      "uiComponent": "pro-form/ProFormDigitRange.svelte",
+      "liteComponent": "LiteDigitRangeInput.svelte",
+      "category": "fields",
+      "status": "exact",
+      "strategy": "服务端数字区间双输入框"
+    },
+    {
+      "name": "ProFormMoney",
+      "uiComponent": "pro-form/ProFormMoney.svelte",
+      "liteComponent": "fields/LiteCurrencyField.svelte",
+      "category": "fields",
+      "status": "exact",
+      "strategy": "服务端金额输入与币种显示"
+    },
+    {
+      "name": "ProFormSelect",
+      "uiComponent": "pro-form/ProFormSelect.svelte",
+      "liteComponent": "fields/LiteSelectField.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "服务端下拉选择器；远程字典检索与标签多选由 SPA 承接"
+    },
+    {
+      "name": "ProFormTreeSelect",
+      "uiComponent": "pro-form/ProFormTreeSelect.svelte",
+      "liteComponent": "fields/LiteTreeSelect.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "服务端扁平/层级缩进树选择；异步树展开由 SPA 承接"
+    },
+    {
+      "name": "ProFormCascader",
+      "uiComponent": "pro-form/ProFormCascader.svelte",
+      "liteComponent": "fields/LiteCascader.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "服务端路径分隔级联下拉；多栏联级面板由 SPA 承接"
+    },
+    {
+      "name": "ProFormRadio",
+      "uiComponent": "pro-form/ProFormRadio.svelte",
+      "liteComponent": "fields/LiteSelectField.svelte",
+      "category": "fields",
+      "status": "exact",
+      "strategy": "服务端原生互斥选择器（兼容 Radio 枚举值域）"
+    },
+    {
+      "name": "ProFormCheckbox",
+      "uiComponent": "pro-form/ProFormCheckbox.svelte",
+      "liteComponent": "LiteCheckboxGroup.svelte",
+      "category": "fields",
+      "status": "exact",
+      "strategy": "服务端原生复选框组"
+    },
+    {
+      "name": "ProFormSwitch",
+      "uiComponent": "pro-form/ProFormSwitch.svelte",
+      "liteComponent": "fields/LiteBooleanField.svelte",
+      "category": "fields",
+      "status": "exact",
+      "strategy": "服务端布尔开关控件"
+    },
+    {
+      "name": "ProFormDatePicker",
+      "uiComponent": "pro-form/ProFormDatePicker.svelte",
+      "liteComponent": "fields/LiteDateField.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "服务端原生日期输入框；周/季/年面板由 SPA 承接"
+    },
+    {
+      "name": "ProFormDateTimePicker",
+      "uiComponent": "pro-form/ProFormDateTimePicker.svelte",
+      "liteComponent": "LiteDateTimeInput.svelte",
+      "category": "fields",
+      "status": "exact",
+      "strategy": "服务端日期时间输入"
+    },
+    {
+      "name": "ProFormDateRangePicker",
+      "uiComponent": "pro-form/ProFormDateRangePicker.svelte",
+      "liteComponent": "fields/LiteDateRangeField.svelte",
+      "category": "fields",
+      "status": "exact",
+      "strategy": "服务端起止日期范围输入"
+    },
+    {
+      "name": "ProFormTimePicker",
+      "uiComponent": "pro-form/ProFormTimePicker.svelte",
+      "liteComponent": "LiteTimeInput.svelte",
+      "category": "fields",
+      "status": "exact",
+      "strategy": "服务端时间输入"
+    },
+    {
+      "name": "ProFormUploadButton",
+      "uiComponent": "pro-form/ProFormUploadButton.svelte",
+      "liteComponent": "LiteFileUpload.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "服务端原生文件上传 input；分片进度与预览列表由 SPA 承接"
+    },
+    {
+      "name": "ProFormUploadDragger",
+      "uiComponent": "pro-form/ProFormUploadDragger.svelte",
+      "liteComponent": "LiteFileUpload.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "服务端原生文件上传；拖拽区与异步队列由 SPA 承接"
+    },
+    {
+      "name": "ProFormSlider",
+      "uiComponent": "pro-form/ProFormSlider.svelte",
+      "liteComponent": "fields/LiteNumberField.svelte",
+      "category": "fields",
+      "status": "exact",
+      "strategy": "服务端原生 min/max/step 数值输入"
+    },
+    {
+      "name": "ProFormRate",
+      "uiComponent": "pro-form/ProFormRate.svelte",
+      "liteComponent": "fields/LiteRatingField.svelte",
+      "category": "fields",
+      "status": "exact",
+      "strategy": "服务端评分控件"
+    },
+    {
+      "name": "ProFormColorPicker",
+      "uiComponent": "pro-form/ProFormColorPicker.svelte",
+      "liteComponent": "fields/LiteTextField.svelte",
+      "category": "fields",
+      "status": "exact",
+      "strategy": "服务端原生颜色选择器"
+    },
+    {
+      "name": "ProFormSegmented",
+      "uiComponent": "pro-form/ProFormSegmented.svelte",
+      "liteComponent": "LiteTabs.svelte",
+      "category": "fields",
+      "status": "exact",
+      "strategy": "服务端分段控制器"
+    },
+    {
+      "name": "ProFormDependency",
+      "uiComponent": "pro-form/ProFormDependency.svelte",
+      "category": "advanced",
+      "status": "spa_only",
+      "strategy": "免适配 (ProForm 字段联动容器)",
+      "note": "SSR 不持有动态字段联动；服务端校验独立执行"
+    },
+    {
       "name": "SavedViewsMenu",
       "uiComponent": "SavedViewsMenu.svelte",
       "liteComponent": "LiteSavedViewsMenu.svelte",
@@ -3694,6 +3998,14 @@
       "status": "spa_only",
       "strategy": "免适配 (表单字段联动求值与条件显隐)",
       "note": "SSR 不持有字段依赖图；服务端校验必须独立执行"
+    },
+    {
+      "name": "Access",
+      "uiComponent": "Access.svelte",
+      "category": "layout",
+      "status": "spa_only",
+      "strategy": "免适配 (前端条件权限渲染容器；真实鉴权必须在服务端路由与接口层强制校验)",
+      "note": "SSR 请直接按服务端会话权限裁剪渲染子树"
     },
     {
       "name": "VirtualList",
@@ -4510,6 +4822,380 @@
       "status": "spa_only",
       "strategy": "免适配 (SPA 调试器)",
       "note": "受限环境不需要客户端 DevTools 悬浮球"
+    },
+    {
+      "name": "Trigger",
+      "uiComponent": "Trigger.svelte",
+      "category": "layout",
+      "status": "spa_only",
+      "strategy": "免适配 (客户端浮动弹层触发器原语)",
+      "note": "Lite 使用原生 <details> 与服务端表单提交"
+    },
+    {
+      "name": "ListItem",
+      "uiComponent": "ListItem.svelte",
+      "liteComponent": "LiteItemList.svelte",
+      "category": "widgets",
+      "status": "exact",
+      "strategy": "组合式列表项，共享 LiteItemList 语义列表行结构"
+    },
+    {
+      "name": "ListItemMeta",
+      "uiComponent": "ListItemMeta.svelte",
+      "liteComponent": "LiteItemList.svelte",
+      "category": "widgets",
+      "status": "exact",
+      "strategy": "列表项标题、头像与描述元信息区"
+    },
+    {
+      "name": "TableTransfer",
+      "uiComponent": "TableTransfer.svelte",
+      "liteComponent": "LiteTransfer.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "表格穿梭框复用双列转移表单，表格过滤与排序由客户端承接"
+    },
+    {
+      "name": "FileUploadCropDialog",
+      "uiComponent": "FileUploadCropDialog.svelte",
+      "liteComponent": "LiteImageCropper.svelte",
+      "category": "fields",
+      "status": "spa_only",
+      "strategy": "免适配 (Upload 内置图片裁剪弹窗属客户端增强)",
+      "note": "Lite 通过原生裁剪参数表单提交到服务端处理"
+    },
+    {
+      "name": "VennChart",
+      "uiComponent": "charts/VennChart.svelte",
+      "liteComponent": "widgets/LitePieChart.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "SSR 使用数据摘要与无 JS 数据表；集合交叠 SVG 视图与交互由 SPA 承接"
+    },
+    {
+      "name": "TinyProgress",
+      "uiComponent": "charts/TinyProgress.svelte",
+      "liteComponent": "LiteProgress.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "SSR 降级为原生 <progress> 迷你进度条；动态主题颜色与 Tooltip 由 SPA 承接"
+    },
+    {
+      "name": "ParallelChart",
+      "uiComponent": "charts/ParallelChart.svelte",
+      "liteComponent": "LiteTable.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "SSR 降级为多维指标表格；平行坐标多轴刷选交互由 SPA 承接"
+    },
+    {
+      "name": "OrganizationGraph",
+      "uiComponent": "charts/OrganizationGraph.svelte",
+      "liteComponent": "LiteTable.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "SSR 降级为组织层级列表；交互式缩放折叠组织图由 SPA 承接"
+    },
+    {
+      "name": "ComboChart",
+      "uiComponent": "charts/ComboChart.svelte",
+      "liteComponent": "widgets/LiteBarChart.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "SSR 使用柱线摘要表；双轴柱线组合视图与缩放刷选由 SPA 承接"
+    },
+    {
+      "name": "InputPair",
+      "uiComponent": "InputPair.svelte",
+      "liteComponent": "LiteDigitRangeInput.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "SSR 使用成对文本/数字输入框；一体包裹态由 SPA 承接"
+    },
+    {
+      "name": "DataTable",
+      "uiComponent": "DataTable.svelte",
+      "liteComponent": "LiteTable.svelte",
+      "category": "pages",
+      "status": "fallback",
+      "strategy": "SSR 使用原生分页表格；客户端排序/筛选与展开行由 SPA 承接"
+    },
+    {
+      "name": "CascaderPanel",
+      "uiComponent": "CascaderPanel.svelte",
+      "liteComponent": "fields/LiteCascader.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "SSR 使用原生级联 <select>；多栏联级勾选面板由 SPA 承接"
+    },
+    {
+      "name": "MenuItem",
+      "uiComponent": "MenuItem.svelte",
+      "liteComponent": "LiteMenu.svelte",
+      "category": "layout",
+      "status": "fallback",
+      "strategy": "SSR 使用原生菜单链接列表；声明式上下文菜单项由 SPA 承接"
+    },
+    {
+      "name": "SubMenu",
+      "uiComponent": "SubMenu.svelte",
+      "liteComponent": "LiteMenu.svelte",
+      "category": "layout",
+      "status": "fallback",
+      "strategy": "SSR 使用原生嵌套菜单列表；声明式折叠子菜单由 SPA 承接"
+    },
+    {
+      "name": "MenuItemGroup",
+      "uiComponent": "MenuItemGroup.svelte",
+      "liteComponent": "LiteMenu.svelte",
+      "category": "layout",
+      "status": "fallback",
+      "strategy": "SSR 使用语义分组列表；声明式菜单分组由 SPA 承接"
+    },
+    {
+      "name": "CollapseItem",
+      "uiComponent": "CollapseItem.svelte",
+      "liteComponent": "LiteCollapse.svelte",
+      "category": "layout",
+      "status": "fallback",
+      "strategy": "SSR 复用锚点展开的分组面板项；声明式手风琴上下文项由 SPA 承接"
+    },
+    {
+      "name": "TimelineItem",
+      "uiComponent": "TimelineItem.svelte",
+      "liteComponent": "LiteAuditLog.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "SSR 使用语义有序时间线列表；声明式节点上下文由 SPA 承接"
+    },
+    {
+      "name": "AnchorLink",
+      "uiComponent": "AnchorLink.svelte",
+      "liteComponent": "LiteAnchor.svelte",
+      "category": "layout",
+      "status": "fallback",
+      "strategy": "SSR 使用原生页内锚点链接；滚动高亮由 SPA 承接"
+    },
+    {
+      "name": "SkeletonImage",
+      "uiComponent": "SkeletonImage.svelte",
+      "liteComponent": "LiteMediaThumbnail.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "SSR 直接渲染服务端占位容器；脉冲骨架由 SPA 承接"
+    },
+    {
+      "name": "SkeletonNode",
+      "uiComponent": "SkeletonNode.svelte",
+      "liteComponent": "LiteDataState.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "SSR 直接渲染服务端占位容器；脉冲节点由 SPA 承接"
+    },
+    {
+      "name": "ProFormList",
+      "uiComponent": "pro-form/ProFormList.svelte",
+      "liteComponent": "LiteDynamicFormList.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "SSR 使用动态条目表单行；客户端拷贝与规则联动由 SPA 承接"
+    },
+    {
+      "name": "ProFormDateTimeRangePicker",
+      "uiComponent": "pro-form/ProFormDateTimeRangePicker.svelte",
+      "liteComponent": "LiteDateTimeRangePicker.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "SSR 使用起止日期时间输入；双面板联选由 SPA 承接"
+    },
+    {
+      "name": "ProFormTimeRangePicker",
+      "uiComponent": "pro-form/ProFormTimeRangePicker.svelte",
+      "liteComponent": "LiteTimeRangePicker.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "SSR 使用起止时间输入；时间滚轮范围联选由 SPA 承接"
+    },
+    {
+      "name": "LoginForm",
+      "uiComponent": "LoginForm.svelte",
+      "liteComponent": "LiteLogin.svelte",
+      "category": "pages",
+      "status": "fallback",
+      "strategy": "SSR 使用原生 POST 登录表单；验证码倒计时与多标签切换由 SPA 承接"
+    },
+    {
+      "name": "LoginFormPage",
+      "uiComponent": "LoginFormPage.svelte",
+      "liteComponent": "LiteLogin.svelte",
+      "category": "pages",
+      "status": "fallback",
+      "strategy": "SSR 使用居中认证页表单；分栏活动展示卡由 SPA 承接"
+    },
+    {
+      "name": "LoginTemplate",
+      "uiComponent": "templates/LoginTemplate.svelte",
+      "liteComponent": "LiteLogin.svelte",
+      "category": "pages",
+      "status": "fallback",
+      "strategy": "SSR 使用原生认证模板页；客户端动态验证码与偏好联动由 SPA 承接"
+    },
+    {
+      "name": "ChartTooltipContent",
+      "uiComponent": "charts/ChartTooltipContent.svelte",
+      "category": "widgets",
+      "status": "spa_only",
+      "strategy": "免适配 (鼠标悬浮图表提示内容插槽属客户端交互)",
+      "note": "Lite SSR 图表直接附带无 JS 可访问数据表"
+    },
+    {
+      "name": "ChartLegendContent",
+      "uiComponent": "charts/ChartLegendContent.svelte",
+      "category": "widgets",
+      "status": "spa_only",
+      "strategy": "免适配 (图表图例交互切换插槽属客户端增强)",
+      "note": "Lite SSR 图表直接附带静态图例与数据表"
+    },
+    {
+      "name": "LayerChartContainer",
+      "uiComponent": "charts/layerchart/LayerChartContainer.svelte",
+      "category": "widgets",
+      "status": "spa_only",
+      "strategy": "免适配 (可选 LayerChart v2 生态图表容器适配层)"
+    },
+    {
+      "name": "LayerChartTooltip",
+      "uiComponent": "charts/layerchart/LayerChartTooltip.svelte",
+      "category": "widgets",
+      "status": "spa_only",
+      "strategy": "免适配 (可选 LayerChart v2 悬浮提示适配层)"
+    },
+    {
+      "name": "EChart",
+      "uiComponent": "charts/echarts/EChart.svelte",
+      "category": "widgets",
+      "status": "spa_only",
+      "strategy": "免适配 (可选 ECharts 客户端渲染引擎适配组件)"
+    },
+    {
+      "name": "Modal",
+      "uiComponent": "Modal.svelte",
+      "liteComponent": "LiteModalForm.svelte",
+      "category": "advanced",
+      "status": "fallback",
+      "strategy": "SSR 使用服务端模态表单容器；客户端拖拽、关闭销毁与动画由 SPA 承接"
+    },
+    {
+      "name": "WeekPicker",
+      "uiComponent": "WeekPicker.svelte",
+      "liteComponent": "fields/LiteDateField.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "SSR 使用原生日期字段；周选择弹层面板由 SPA 承接"
+    },
+    {
+      "name": "MonthPicker",
+      "uiComponent": "MonthPicker.svelte",
+      "liteComponent": "fields/LiteDateField.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "SSR 使用原生日期字段；月选择弹层面板由 SPA 承接"
+    },
+    {
+      "name": "QuarterPicker",
+      "uiComponent": "QuarterPicker.svelte",
+      "liteComponent": "fields/LiteDateField.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "SSR 使用原生日期字段；季度选择弹层面板由 SPA 承接"
+    },
+    {
+      "name": "YearPicker",
+      "uiComponent": "YearPicker.svelte",
+      "liteComponent": "fields/LiteDateField.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "SSR 使用原生日期字段；年份选择弹层面板由 SPA 承接"
+    },
+    {
+      "name": "RangePicker",
+      "uiComponent": "RangePicker.svelte",
+      "liteComponent": "fields/LiteDateRangeField.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "SSR 使用起止日期范围字段；双面板联选与快捷预设由 SPA 承接"
+    },
+    {
+      "name": "FormList",
+      "uiComponent": "FormList.svelte",
+      "liteComponent": "LiteDynamicFormList.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "SSR 使用动态子表单行；客户端动态增删与校验联动由 SPA 承接"
+    },
+    {
+      "name": "InputPassword",
+      "uiComponent": "InputPassword.svelte",
+      "liteComponent": "LitePasswordInput.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "SSR 使用原生密码输入框；明暗文切换与强度提示由 SPA 承接"
+    },
+    {
+      "name": "InputTextArea",
+      "uiComponent": "InputTextArea.svelte",
+      "liteComponent": "LiteFormItem.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "SSR 使用原生多行文本表单项；自适应高度与字数统计由 SPA 承接"
+    },
+    {
+      "name": "BetaSchemaForm",
+      "uiComponent": "BetaSchemaForm.svelte",
+      "liteComponent": "LiteJsonSchemaForm.svelte",
+      "category": "pages",
+      "status": "fallback",
+      "strategy": "SSR 使用声明式 JSON Schema 表单；多布局模式与动态列依赖由 SPA 承接"
+    },
+    {
+      "name": "ProField",
+      "uiComponent": "ProField.svelte",
+      "liteComponent": "LiteShowField.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "SSR 使用只读字段展示器；读写态切换与远程选项加载由 SPA 承接"
+    },
+    {
+      "name": "RegisterResultPage",
+      "uiComponent": "RegisterResultPage.svelte",
+      "liteComponent": "LiteResultPage.svelte",
+      "category": "pages",
+      "status": "fallback",
+      "strategy": "SSR 使用服务端结果页容器；邮箱引导跳转与倒计时由 SPA 承接"
+    },
+    {
+      "name": "TagSelect",
+      "uiComponent": "TagSelect.svelte",
+      "liteComponent": "LiteFilterTagBar.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "SSR 使用静态筛选标签栏；全选折叠展开与交互多选由 SPA 承接"
+    },
+    {
+      "name": "AccountCenterTemplate",
+      "uiComponent": "templates/AccountCenterTemplate.svelte",
+      "liteComponent": "pages/LiteShowPage.svelte",
+      "category": "pages",
+      "status": "fallback",
+      "strategy": "SSR 使用服务端个人详情页；标签增删与多标签页切换由 SPA 承接"
+    },
+    {
+      "name": "AppListSwitcher",
+      "uiComponent": "AppListSwitcher.svelte",
+      "liteComponent": "LiteMenu.svelte",
+      "category": "layout",
+      "status": "fallback",
+      "strategy": "SSR 使用静态跨应用导航链接；浮层应用面板由 SPA 承接"
     }
   ]
 }

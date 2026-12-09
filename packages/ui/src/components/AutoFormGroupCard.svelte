@@ -6,6 +6,7 @@
   import * as Card from './ui/card/index.js';
   import FieldRenderer from './FieldRenderer.svelte';
   import { gridClassFor, isFullWidthField, spanClass, type FormLayoutGroup } from './auto-form-layout.js';
+  import { gridColStyle, gridRowStyle, type ProFormColProps, type ProFormRowProps } from './auto-form-pro-utils.js';
   import type { UploadCancelHandler, UploadHandler } from './file-upload-types.js';
   import { cn } from '../utils.js';
 
@@ -26,6 +27,9 @@
     cancelUpload?: UploadCancelHandler | undefined;
     collapsible?: boolean | undefined;
     defaultCollapsed?: boolean | undefined;
+    grid?: boolean | undefined;
+    rowProps?: ProFormRowProps | undefined;
+    colProps?: ProFormColProps | undefined;
     fields?: Record<
       string,
       Snippet<[{
@@ -55,6 +59,9 @@
     cancelUpload,
     collapsible = false,
     defaultCollapsed = false,
+    grid = false,
+    rowProps,
+    colProps,
     fields,
     fieldRenderer,
     groupExtra,
@@ -82,7 +89,7 @@
           {#if isCollapsible}
             <button
               type="button"
-              class="flex w-full items-center gap-2 text-left"
+              class="flex w-full items-center gap-2 text-start"
               aria-expanded={!collapsed}
               data-svadmin-group-toggle={group.name}
               onclick={() => { collapsed = !collapsed; }}
@@ -107,7 +114,13 @@
   {/if}
   {#if !isCollapsible || !collapsed}
     <Card.Content class="px-4 sm:px-6 pb-4 sm:pb-6 pt-0">
-      <div class={gridClassFor(group.columns)} data-svadmin-form-grid data-columns={group.columns}>
+      <div
+        class={grid ? 'grid grid-cols-24 gap-4' : gridClassFor(group.columns)}
+        style={grid ? gridRowStyle(rowProps) : undefined}
+        data-svadmin-form-grid
+        data-grid={grid ? 'true' : undefined}
+        data-columns={group.columns}
+      >
         {#each group.fields as field (field.key)}
           {@const customField = fields?.[field.key]}
           <div
@@ -115,7 +128,8 @@
             data-svadmin-field-key={field.key}
             data-svadmin-field={field.key}
             data-svadmin-field-type={field.type}
-            class={cn(group.columns > 1 && isFullWidthField(field) && 'col-span-full', spanClass(spanByKey.get(field.key)), !!errors[field.key] && 'border-destructive')}
+            style={grid ? (gridColStyle(field.colProps ?? colProps) ?? 'grid-column: span 24 / span 24;') : undefined}
+            class={cn(!grid && group.columns > 1 && isFullWidthField(field) && 'col-span-full', !grid && spanClass(spanByKey.get(field.key)), !!errors[field.key] && 'border-destructive')}
           >
             {#if customField}
               {@render customField({

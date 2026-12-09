@@ -10,7 +10,73 @@ export interface AdminPageRouteLike {
   readonly path: string;
   readonly component: PageComponent<{ route: string; params: Record<string, string | undefined> }>;
   readonly title?: string;
-  readonly access?: CustomRouteAccessConfig | false;
+  readonly access?: CustomRouteAccessConfig | string | readonly string[] | false;
+  readonly layout?: boolean;
+}
+
+export function deriveResourceMenuItems(
+  resources: readonly ResourceDefinition[],
+  homeLabel: string,
+): MenuItem[] {
+  const items: MenuItem[] = [{ name: 'home', label: homeLabel, icon: 'dashboard', href: '/' }];
+  const groupMap = new Map<string, MenuItem[]>();
+  for (const resource of resources) {
+    const leaf: MenuItem = {
+      name: resource.name,
+      label: resource.label,
+      href: `/${resource.name}`,
+      ...(typeof resource.icon === 'string' || resource.icon ? { icon: resource.icon } : {}),
+      meta: { resource: resource.name, action: 'list' },
+    };
+    if (resource.group) {
+      const list = groupMap.get(resource.group) ?? [];
+      list.push(leaf);
+      groupMap.set(resource.group, list);
+    } else {
+      items.push(leaf);
+    }
+  }
+  for (const [groupName, children] of groupMap.entries()) {
+    items.push({ name: `group-${groupName}`, label: groupName, icon: 'folder', children });
+  }
+  return items;
+}
+
+export function promoteFlatMenuItems(items: readonly MenuItem[]): MenuItem[] {
+  return items.flatMap((item) => (item.children?.length ? item.children : [item]));
+}
+
+/** 处理节点级 flatMenu（向上铺平子菜单）与 hideChildrenInMenu（隐藏子菜单仅保留父级入口）。 */
+export function transformSidebarMenuItems(items: readonly MenuItem[]): MenuItem[] {
+  const result: MenuItem[] = [];
+  for (const item of items) {
+    if (item.flatMenu && item.children?.length) {
+      result.push(...transformSidebarMenuItems(item.children));
+      continue;
+    }
+    if (item.hideChildrenInMenu) {
+      const nextItem: MenuItem = { ...item };
+      delete nextItem.children;
+      result.push(nextItem);
+      continue;
+    }
+    if (item.children?.length) {
+      result.push({ ...item, children: transformSidebarMenuItems(item.children) });
+      continue;
+    }
+    result.push(item);
+  }
+  return result;
+}
+
+export function resolveFirstMenuHref(item: MenuItem): string | undefined {
+  if (item.href) return item.href;
+  if (!item.children?.length) return undefined;
+  for (const child of item.children) {
+    const nested = resolveFirstMenuHref(child);
+    if (nested) return nested;
+  }
+  return undefined;
 }
 
 export interface ResolvedAdminRouteState {
@@ -48,13 +114,24 @@ export function isMenuPathActive(itemHref: string | undefined, currentPath: stri
   );
 }
 
-/** 递归判断菜单项或其任意层级子菜单是否命中当前路径。 */
+/** 递归判断菜单项或其任意层级子菜单是否命中当前路径或 parentKeys 激活集。 */
 export function hasActiveMenuDescendant(
   item: MenuItem,
   currentPath: string,
+  activeParentKeys?: ReadonlySet<string>,
 ): boolean {
+  if (activeParentKeys?.has(item.name)) return true;
   if (isMenuPathActive(item.href, currentPath)) return true;
-  return item.children?.some((child) => hasActiveMenuDescendant(child, currentPath)) ?? false;
+  return item.children?.some((child) => hasActiveMenuDescendant(child, currentPath, activeParentKeys)) ?? false;
+}
+
+function findMatchingDescendantHref(item: MenuItem, targetKeys: ReadonlySet<string>): string | undefined {
+  if (targetKeys.has(item.name) && item.href) return item.href;
+  for (const child of item.children ?? []) {
+    const found = findMatchingDescendantHref(child, targetKeys);
+    if (found) return found;
+  }
+  return undefined;
 }
 
 /** 精确优先、否则按段边界最长前缀匹配菜单路径链，用于详情/编辑等派生路由的面包屑。 */
@@ -89,6 +166,37 @@ export function findMenuTrailByPrefix(
   return best
     ? { trail: best.trail, matchedHref: best.matchedHref, exact: best.exact }
     : undefined;
+}
+
+export function resolveActiveParentKeys(
+  items: readonly MenuItem[] | undefined,
+  currentPath: string,
+): Set<string> {
+  if (!items?.length) return new Set();
+  const match = findMenuTrailByPrefix(items, currentPath);
+  const leaf = match?.trail[match.trail.length - 1];
+  return new Set(leaf?.parentKeys ?? []);
+}
+
+/** 为 hideChildrenInMenu 父节点及 parentKeys 关联节点计算供 SidebarItem 高亮的等效路径。 */
+export function resolveSidebarItemPath(
+  item: MenuItem,
+  currentPath: string,
+  fullMenu: readonly MenuItem[] | undefined,
+): string {
+  if (hasActiveMenuDescendant(item, currentPath)) return currentPath;
+  if (!fullMenu?.length) return currentPath;
+  const trailMatch = findMenuTrailByPrefix(fullMenu, currentPath);
+  if (!trailMatch) return currentPath;
+  if (item.href && trailMatch.trail.some((node) => node.name === item.name)) {
+    return item.href;
+  }
+  const leaf = trailMatch.trail[trailMatch.trail.length - 1];
+  if (leaf?.parentKeys?.length) {
+    const matchedHref = findMatchingDescendantHref(item, new Set(leaf.parentKeys));
+    if (matchedHref) return matchedHref;
+  }
+  return currentPath;
 }
 
 export function resolveRouteStateForPath(
@@ -210,4 +318,21 @@ export function resolveAdminDocumentTitle(options: {
   }
 
   return pageLabel && pageLabel !== title ? `${pageLabel} - ${title}` : title;
+}
+
+export function isRegisterResultPath(route: string, path: string, resourceParam?: string): boolean {
+  return path.split('?')[0] === '/register-result'
+    || (route === '/:resource' && resourceParam === 'register-result');
+}
+
+export function isPublicAuthOrSystemRoute(currentRoute: string, currentPath: string): boolean {
+  if (currentPath.split('?')[0] === '/register-result') return true;
+  return currentRoute === '/login'
+    || currentRoute === '/register'
+    || currentRoute === '/forgot-password'
+    || currentRoute === '/update-password'
+    || currentRoute === '/authentication/error-404'
+    || currentRoute === '/authentication/error-500'
+    || currentRoute === '/404'
+    || currentRoute === '/500';
 }

@@ -98,7 +98,7 @@
       {#if status}
         <span
           class={cn(
-            'absolute bottom-0 right-0 rounded-full ring-2 ring-background',
+            'absolute bottom-0 end-0 rounded-full ring-2 ring-background',
             statusColors[status],
             sizeClasses[size].dot
           )}
@@ -110,7 +110,7 @@
     </div>
 
     {#if showName && (name || subtitle)}
-      <div class="flex flex-col min-w-0 text-left">
+      <div class="flex flex-col min-w-0 text-start">
         {#if name}
           <span class="truncate text-xs font-medium text-foreground leading-tight">{name}</span>
         {/if}

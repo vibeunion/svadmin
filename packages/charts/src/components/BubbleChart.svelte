@@ -1,6 +1,8 @@
 <script lang="ts">
-  import ChartTooltip from './ChartTooltip.svelte';
   import { CHART_PALETTE, observeChartWidth } from './chart-utils.js';
+  import { chartMessages, formatChartNumberLocale } from './chart-i18n.js';
+  import { createLinearAxisScale, scaleSqrt } from './chart-scales.js';
+  import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
 
   export interface BubbleDatum {
     label: string;
@@ -14,6 +16,7 @@
     data = [],
     width = 480,
     height = 240,
+    locale,
     showLegend = true,
     showTooltip = true,
     class: className = '',
@@ -21,10 +24,13 @@
     data?: BubbleDatum[];
     width?: number;
     height?: number;
+    locale?: string;
     showLegend?: boolean;
     showTooltip?: boolean;
     class?: string;
   } = $props();
+
+  const msg = $derived(chartMessages(locale));
 
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(0);
@@ -38,27 +44,42 @@
   });
 
   const renderWidth = $derived(measuredWidth > 0 ? Math.max(240, measuredWidth) : width);
-  const pad = { top: 18, right: 24, bottom: 28, left: 36 };
+  const pad = { top: 18, right: 24, bottom: 28, left: 44 };
   const iw = $derived(Math.max(40, renderWidth - pad.left - pad.right));
   const ih = $derived(Math.max(40, height - pad.top - pad.bottom));
-  const maxX = $derived(Math.max(1, ...data.map((d) => d.x)));
-  const maxY = $derived(Math.max(1, ...data.map((d) => d.y)));
-  const maxS = $derived(Math.max(1, ...data.map((d) => d.size)));
+  const xScaleInfo = $derived(
+    createLinearAxisScale(data.map((d) => d.x), [pad.left, pad.left + iw], { includeZero: true, tickCount: 5 }),
+  );
+  const yScaleInfo = $derived(
+    createLinearAxisScale(data.map((d) => d.y), [pad.top + ih, pad.top], { includeZero: true, tickCount: 5 }),
+  );
+  const maxS = $derived(Math.max(1, ...data.map((d) => Math.max(0, d.size))));
+  const radiusScale = $derived(scaleSqrt().domain([0, maxS]).range([4, 22]));
   const hoveredBubble = $derived(showTooltip && hoveredIndex !== null ? (data[hoveredIndex] ?? null) : null);
   const hoveredColor = $derived(hoveredBubble?.color ?? (hoveredIndex !== null ? CHART_PALETTE[hoveredIndex % CHART_PALETTE.length] : undefined));
 </script>
 
 <div bind:this={containerEl} class="relative w-full {className}" data-svadmin-component="BubbleChart">
   {#if data.length === 0}
-    <p class="py-8 text-center text-sm text-muted-foreground">No data</p>
+    <p class="py-8 text-center text-sm text-muted-foreground">{msg.empty}</p>
   {:else}
     <svg viewBox={`0 0 ${renderWidth} ${height}`} class="h-auto w-full" role="img" aria-label="Bubble chart">
+      {#each yScaleInfo.ticks as tickVal (tickVal)}
+        {@const gy = yScaleInfo.scale(tickVal)}
+        <line x1={pad.left} y1={gy} x2={pad.left + iw} y2={gy} stroke="var(--border)" stroke-dasharray={tickVal === 0 ? 'none' : '3 3'} opacity={tickVal === 0 ? '0.8' : '0.45'} />
+        <text x={pad.left - 6} y={gy + 3} text-anchor="end" fill="var(--muted-foreground)" font-size="9">{formatChartNumberLocale(tickVal, locale)}</text>
+      {/each}
+      {#each xScaleInfo.ticks as tickVal (tickVal)}
+        {@const gx = xScaleInfo.scale(tickVal)}
+        <line x1={gx} y1={pad.top} x2={gx} y2={pad.top + ih} stroke="var(--border)" stroke-dasharray={tickVal === 0 ? 'none' : '3 3'} opacity={tickVal === 0 ? '0.8' : '0.45'} />
+        <text x={gx} y={height - 10} text-anchor="middle" fill="var(--muted-foreground)" font-size="9">{formatChartNumberLocale(tickVal, locale)}</text>
+      {/each}
       <line x1={pad.left} y1={pad.top + ih} x2={pad.left + iw} y2={pad.top + ih} stroke="var(--border)" />
       <line x1={pad.left} y1={pad.top} x2={pad.left} y2={pad.top + ih} stroke="var(--border)" />
       {#each data as d, i (d.label + i)}
-        {@const cx = pad.left + (d.x / maxX) * iw}
-        {@const cy = pad.top + ih - (d.y / maxY) * ih}
-        {@const r = 6 + (d.size / maxS) * 18}
+        {@const cx = xScaleInfo.scale(d.x)}
+        {@const cy = yScaleInfo.scale(d.y)}
+        {@const r = radiusScale(Math.max(0, d.size))}
         {@const color = d.color ?? CHART_PALETTE[i % CHART_PALETTE.length]}
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <circle
@@ -77,14 +98,18 @@
       {/each}
     </svg>
     {#if hoveredBubble}
-      <div class="pointer-events-none absolute top-2 right-2 z-10">
-        <ChartTooltip
-          title={hoveredBubble.label}
-          seriesName={`(${hoveredBubble.x}, ${hoveredBubble.y})`}
-          value={hoveredBubble.size}
-          color={hoveredColor}
-        />
-      </div>
+      <ChartInteractiveOverlay
+        visible
+        x={xScaleInfo.scale(hoveredBubble.x)}
+        y={yScaleInfo.scale(hoveredBubble.y)}
+        containerWidth={renderWidth}
+        title={hoveredBubble.label}
+        items={[
+          { name: 'X / Y', value: `${formatChartNumberLocale(hoveredBubble.x, locale)}, ${formatChartNumberLocale(hoveredBubble.y, locale)}`, color: hoveredColor },
+          { name: msg.actual, value: formatChartNumberLocale(hoveredBubble.size, locale), color: hoveredColor },
+        ]}
+        {locale}
+      />
     {/if}
     {#if showLegend}
       <div class="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">

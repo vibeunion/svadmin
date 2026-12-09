@@ -11,6 +11,7 @@
   import { Calendar } from '@lucide/svelte';
   import { formatAdminDate, formatAdminTime } from '@svadmin/core';
   import { cn } from '../../utils.js';
+  import { parseDisplayDate } from './date-display';
 
   interface Props {
     value?: DateRangeValue;
@@ -58,16 +59,45 @@
 
   function formatDate(val: string | number | Date | null | undefined): string | null {
     if (val == null || val === '') return null;
-    const d = val instanceof Date ? val : new Date(val);
-    if (isNaN(d.getTime())) return null;
-
-    if (format === 'iso') return d.toISOString();
-    if (options) {
-      try { return new Intl.DateTimeFormat(locale, options).format(d); }
-      catch { return formatAdminDate(d, { locale }); }
+    if (typeof val === 'string') {
+      const trimmed = val.trim();
+      if (/^\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?$/.test(trimmed)) {
+        return trimmed;
+      }
+      if (/^\d{4}-(?:W\d{2}|Q[1-4]|\d{2})$/.test(trimmed) || /^\d{4}$/.test(trimmed)) {
+        return trimmed;
+      }
     }
-    if (format === 'datetime') return formatAdminTime(d, { locale, dateStyle: 'medium', seconds: false });
-    if (format === 'time') return formatAdminTime(d, { locale });
+    const parsed = parseDisplayDate(val);
+    if (!parsed) return null;
+    const d = parsed.date;
+
+    if (format === 'iso') return parsed.title;
+    if (options) {
+      try {
+        return new Intl.DateTimeFormat(locale, {
+          ...options,
+          ...(parsed.civil ? { timeZone: 'UTC' } : {}),
+        }).format(d);
+      } catch {
+        return formatAdminDate(d, { locale });
+      }
+    }
+    if (format === 'datetime') {
+      if (parsed.civil) {
+        return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(d);
+      }
+      return formatAdminTime(d, { locale, dateStyle: 'medium', seconds: false });
+    }
+    if (format === 'time') {
+      if (parsed.civil) {
+        return new Intl.DateTimeFormat(locale, { timeStyle: 'medium', timeZone: 'UTC' }).format(d);
+      }
+      return formatAdminTime(d, { locale });
+    }
+    if (parsed.civil) {
+      return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(d);
+    }
     return formatAdminDate(d, { locale, dateStyle: 'medium' });
   }
 

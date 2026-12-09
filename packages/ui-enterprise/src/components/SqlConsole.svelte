@@ -223,7 +223,7 @@
 
       <!-- Results Data Grid -->
       <div class="rounded-md border border-border overflow-x-auto">
-        <table class="w-full text-left text-xs border-collapse">
+        <table class="w-full text-start text-xs border-collapse">
           <thead class="bg-muted/40 border-b border-border font-semibold text-muted-foreground">
             <tr>
               {#each queryResult.columns as col (col)}

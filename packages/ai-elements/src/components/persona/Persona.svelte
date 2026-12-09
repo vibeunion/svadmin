@@ -75,7 +75,8 @@
   let generation = 0;
 
   function currentTheme(): 'light' | 'dark' {
-    if (document.documentElement.classList.contains('dark')) return 'dark';
+    const root = document.documentElement;
+    if (root.classList.contains('dark') || root.getAttribute('data-color-scheme') === 'dark') return 'dark';
     return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
 

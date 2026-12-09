@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import type { FieldDefinition } from '@svadmin/core';
+  import { definedOptions } from '@svadmin/core/options';
   import * as Dialog from './ui/dialog/index.js';
   import { Button } from './ui/button/index.js';
   import StepsForm from './StepsForm.svelte';
@@ -13,14 +15,24 @@
     triggerText?: string;
     triggerVariant?: 'default' | 'outline' | 'secondary' | 'ghost' | 'destructive';
     triggerSize?: 'default' | 'sm' | 'lg' | 'icon';
-    resourceName: string;
+    resourceName?: string;
     id?: string | number | undefined;
     mode?: 'create' | 'edit';
     steps: StepDef[];
+    initialValues?: Record<string, unknown> | undefined;
     widthClass?: string;
     draggable?: boolean;
     fullscreenable?: boolean;
     fullscreen?: boolean;
+    submitter?: Snippet<[{ step: number; total: number; prev: () => void; next: () => void; submit: () => void; submitting: boolean }]> | false;
+    stepsRender?: Snippet<[{ steps: StepDef[]; current: number; goto: (index: number) => void }]> | undefined;
+    stepFormRender?: Snippet<[{ step: StepDef; index: number; values: Record<string, unknown>; setValue: (key: string, val: unknown) => void; fields: FieldDefinition[] }]> | undefined;
+    onFinish?:
+      | ((values: Record<string, unknown>) => boolean | undefined | Promise<boolean | undefined>)
+      | ((values: Record<string, unknown>) => void)
+      | ((values: Record<string, unknown>) => Promise<void>)
+      | undefined;
+    onStepFinish?: ((stepIndex: number, values: Record<string, unknown>) => Promise<boolean | undefined> | boolean | undefined) | undefined;
     onSuccess?: (() => void) | undefined;
     onStepChange?: ((step: number) => void) | undefined;
     onOpenChange?: ((open: boolean) => void) | undefined;
@@ -40,10 +52,16 @@
     id,
     mode = 'create',
     steps,
+    initialValues,
     widthClass = 'sm:max-w-2xl',
     draggable = false,
     fullscreenable = false,
     fullscreen = $bindable(false),
+    submitter,
+    stepsRender,
+    stepFormRender,
+    onFinish,
+    onStepFinish,
     onSuccess,
     onStepChange,
     onOpenChange,
@@ -88,12 +106,10 @@
     {#if open}
       <div class="py-2">
         <StepsForm
-          {resourceName}
-          {id}
+          {...definedOptions({ resourceName, id, initialValues, submitter, stepsRender, stepFormRender, onFinish, onStepFinish, onStepChange })}
           {mode}
           {steps}
           onSuccess={handleSuccess}
-          {onStepChange}
         />
       </div>
     {/if}

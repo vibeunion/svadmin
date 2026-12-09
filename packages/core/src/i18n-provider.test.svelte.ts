@@ -5,6 +5,8 @@ import {
   setI18nProvider,
   getI18nProvider,
   t,
+  translateForLocale,
+  setLocale,
   getLocale,
   getAvailableLocales,
   resetI18n,
@@ -65,6 +67,16 @@ describe('I18nProvider runtime delegation', () => {
   it('built-in translation works without provider', () => {
     resetI18n();
     expect(t('common.save')).not.toBe('[X]common.save');
+    resetI18n();
+  });
+
+  it('translateForLocale resolves target locale synchronously without mutating global singleton locale', () => {
+    resetI18n();
+    setLocale('en');
+    expect(getLocale()).toBe('en');
+    expect(translateForLocale('zh-CN', 'validation.required')).toBe('此字段为必填项');
+    expect(translateForLocale('zh-CN', 'validation.minLength', { min: 4 })).toBe('最少 4 个字符');
+    expect(getLocale()).toBe('en');
     resetI18n();
   });
 });

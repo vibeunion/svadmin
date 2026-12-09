@@ -39,20 +39,44 @@
   --color-warning-foreground: var(--warning-foreground);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
+  --radius-sm: max(2px, calc(var(--radius) - 2px));
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
   --radius-xl: calc(var(--radius) + 4px);
   --shadow-control: var(--svadmin-shadow-control);
   --shadow-surface: var(--svadmin-shadow-surface);
   --shadow-surface-hover: var(--svadmin-shadow-surface-hover);
   --shadow-overlay: var(--svadmin-shadow-overlay);
-  /* Official shadow names are aliases. The numbers stay the current clean-flat product shadows. */
-  --shadow-special: var(--svadmin-shadow-control);
+  /* Official shadow scale & directional shadows. */
+  --shadow-special: 0 0 1px rgba(0, 0, 0, 0.3);
   --shadow-1: var(--svadmin-shadow-surface);
-  --shadow1-center: var(--svadmin-shadow-surface);
+  --shadow1-up: 0 -2px 5px rgba(0, 0, 0, 0.1);
+  --shadow1-down: 0 2px 5px rgba(0, 0, 0, 0.1);
+  --shadow1-left: -2px 0 5px rgba(0, 0, 0, 0.1);
+  --shadow1-right: 2px 0 5px rgba(0, 0, 0, 0.1);
+  --shadow1-center: 0 0 5px rgba(0, 0, 0, 0.1);
   --shadow-2: var(--svadmin-shadow-surface-hover);
+  --shadow2-up: 0 -4px 10px rgba(0, 0, 0, 0.1);
+  --shadow2-down: 0 4px 10px rgba(0, 0, 0, 0.1);
+  --shadow2-left: -4px 0 10px rgba(0, 0, 0, 0.1);
+  --shadow2-right: 4px 0 10px rgba(0, 0, 0, 0.1);
+  --shadow2-center: 0 0 10px rgba(0, 0, 0, 0.1);
   --shadow-3: var(--svadmin-shadow-overlay);
+  --shadow3-up: 0 -8px 20px rgba(0, 0, 0, 0.1);
+  --shadow3-down: 0 8px 20px rgba(0, 0, 0, 0.1);
+  --shadow3-left: -8px 0 20px rgba(0, 0, 0, 0.1);
+  --shadow3-right: 8px 0 20px rgba(0, 0, 0, 0.1);
+  --shadow3-center: 0 0 20px rgba(0, 0, 0, 0.1);
+  /* Typography scale aliases. */
+  --font-size-body-1: var(--svadmin-text-caption);
+  --font-size-body-2: var(--svadmin-text-label);
+  --font-size-body-3: var(--svadmin-text-body);
+  --font-size-title-1: var(--svadmin-text-section);
+  --font-size-title-2: var(--svadmin-text-title);
+  --font-size-title-3: var(--svadmin-text-title-3);
+  --font-size-display-1: var(--svadmin-text-display-1);
+  --font-size-display-2: var(--svadmin-text-display-2);
+  --font-size-display-3: var(--svadmin-text-display-3);
   /* Shared design-system primitives consumed by examples and host layouts. */
   --svadmin-motion-fast: 150ms;
   --svadmin-motion-standard: 200ms;

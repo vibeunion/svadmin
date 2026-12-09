@@ -7,6 +7,7 @@
   import { componentText, resolveComponentLocale } from "./component-messages.js";
   import Button from "./ui/button/button.svelte";
   import * as Popover from "./ui/popover/index.js";
+  import PopoverContent from "./ui/popover/popover-content.svelte";
   import * as Dialog from "./ui/dialog/index.js";
 
   type PopconfirmPlacement =
@@ -209,13 +210,14 @@
         <span class="svadmin-popconfirm__trigger" {...props} aria-disabled={disabled || undefined}>{@render children()}</span>
       {/snippet}
     </Popover.Trigger>
-    <Popover.Content
+    <PopoverContent
       class="svadmin-popconfirm"
       data-confirm-weight="light"
       data-placement={placement}
       side={resolvedPlacement.side}
       align={resolvedPlacement.align}
       sideOffset={8}
+      showArrow={true}
     >
       <div class="flex items-start gap-2">
         {#if icon}
@@ -249,6 +251,6 @@
         <Button type="button" variant="outline" size="xs" disabled={isConfirmBusy} onclick={cancel} {...cancelButtonProps}>{cancelText}</Button>
         <Button type="button" variant={okType === "danger" ? "destructive" : "default"} size="xs" loading={isConfirmBusy} disabled={isConfirmBusy} onclick={confirm} {...okButtonProps}>{okText}</Button>
       </div>
-    </Popover.Content>
+    </PopoverContent>
   </Popover.Root>
 {/if}

@@ -176,7 +176,7 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     note: 'Generates zero-hallucination defineResource() modules and local REST mock fixtures without external server dependencies.',
     evidence: [
       { file: 'packages/create-svadmin/src/mock-command.ts', contains: 'export async function createMockServer' },
-      { file: 'packages/create-svadmin/src/init-arguments.ts', contains: "'simple', 'pro'" },
+      { file: 'packages/create-svadmin/src/init-arguments.ts', contains: "'pro'," },
     ],
   },
   {
@@ -281,7 +281,7 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
       { file: 'packages/ui/src/components/Sidebar.svelte', contains: "document.documentElement.dir = isRtlLocale(locale) ? 'rtl' : 'ltr';" },
       { file: 'packages/ui/src/components/Popconfirm.svelte', contains: 'let pendingConfirm = $state(false);' },
       { file: 'packages/ui/src/components/ui/sheet/sheet.svelte', contains: 'resizable?: boolean;' },
-      { file: 'packages/ui/src/components/ui/dialog/dialog-content.svelte', contains: 'fullscreenable?: boolean;' },
+      { file: 'packages/ui/src/components/ui/dialog/dialog-content.svelte', contains: 'fullscreenable?: boolean' },
     ],
   },
   {

@@ -141,7 +141,7 @@
     {:else}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex (横向滚动区域需支持键盘聚焦与滚动) -->
       <div class="member-directory-scroll w-full min-w-0 overflow-x-auto" role="region" aria-label={isZh ? '成员目录' : 'Member directory'} tabindex="0">
-        <table class="member-directory-table w-full border-collapse text-left text-sm" aria-label={isZh ? '成员列表' : 'Members'}>
+        <table class="member-directory-table w-full border-collapse text-start text-sm" aria-label={isZh ? '成员列表' : 'Members'}>
           <thead class="border-b border-border bg-muted text-muted-foreground">
             <tr>
               <th scope="col" class="px-4 py-3 font-medium">{isZh ? '姓名' : 'Name'}</th>

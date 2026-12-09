@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { captureAdminContext, getResources, toggleTheme, useNavigation } from '@svadmin/core';
+  import { captureAdminContext, getResources, toggleTheme, useNavigation, type MenuItem } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
   import { Command } from './ui/command/index.js';
   import * as Dialog from './ui/dialog/index.js';
-  import { Search, LayoutDashboard, Plus, Sun, FileText, Sparkles } from '@lucide/svelte';
+  import { Search, LayoutDashboard, Plus, Sun, FileText, Sparkles, Clock, Trash2, Compass } from '@lucide/svelte';
   import CanAccess from './CanAccess.svelte';
 
   const i18n = useTranslation();
@@ -18,6 +18,18 @@
     handler?: () => void | Promise<void>;
   }
 
+  export interface CommandPaletteRouteItem {
+    path: string;
+    title?: string;
+  }
+
+  interface RecentSearchEntry {
+    id: string;
+    title: string;
+    path?: string;
+    query?: string;
+  }
+
   interface Props {
     open?: boolean;
     /** Callback fired when user selects "Ask AI" with a query string */
@@ -26,14 +38,97 @@
     items?: CommandPaletteCustomItem[];
     /** 选中自定义命令项时回调 */
     onSelectItem?: (item: CommandPaletteCustomItem) => void;
+    /** 菜单树：自动展平纳入命令面板搜索 */
+    menu?: MenuItem[];
+    /** 显式注册页面路由：纳入命令面板搜索 */
+    pageRoutes?: readonly CommandPaletteRouteItem[];
   }
 
-  let { open = $bindable(false), onAskAI, items = [], onSelectItem }: Props = $props();
+  let { open = $bindable(false), onAskAI, items = [], onSelectItem, menu = [], pageRoutes = [] }: Props = $props();
   const adminContext = captureAdminContext();
   const navigation = useNavigation();
   let searchValue = $state('');
 
+  const RECENT_STORAGE_KEY = 'svadmin-command-recent';
+
+  function loadRecentSearches(): RecentSearchEntry[] {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = window.sessionStorage.getItem(RECENT_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed: unknown = JSON.parse(raw);
+      return Array.isArray(parsed)
+        ? parsed.filter((item): item is RecentSearchEntry => Boolean(item && typeof item === 'object' && typeof (item as RecentSearchEntry).title === 'string'))
+        : [];
+    } catch {
+      return [];
+    }
+  }
+
+  let recentSearches = $state<RecentSearchEntry[]>(loadRecentSearches());
+
+  function saveRecentSearch(entry: RecentSearchEntry): void {
+    const next = [entry, ...recentSearches.filter((item) => item.id !== entry.id)].slice(0, 5);
+    recentSearches = next;
+    if (typeof window !== 'undefined') {
+      try { window.sessionStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+    }
+  }
+
+  function clearRecentSearches(): void {
+    recentSearches = [];
+    if (typeof window !== 'undefined') {
+      try { window.sessionStorage.removeItem(RECENT_STORAGE_KEY); } catch { /* ignore */ }
+    }
+  }
+
+  interface FlatMenuNavEntry {
+    id: string;
+    title: string;
+    href: string;
+    breadcrumb: string;
+  }
+
   const resources = $derived(getResources());
+
+  const flatMenuEntries = $derived.by<FlatMenuNavEntry[]>(() => {
+    const entries: FlatMenuNavEntry[] = [];
+    const seen = new Set<string>(['/']);
+    const gatedResourcePaths = adminContext.accessControlProvider
+      ? new Set(resources.map((resource) => `/${resource.name}`))
+      : null;
+    function visit(nodes: readonly MenuItem[], parents: string[]) {
+      for (const node of nodes) {
+        if (node.meta?.hidden) continue;
+        const label = node.label ?? translateOrFallback(`menu.${node.name}`, node.name);
+        if (node.href && !seen.has(node.href) && !gatedResourcePaths?.has(node.href)) {
+          seen.add(node.href);
+          entries.push({
+            id: `menu-${node.name}-${node.href}`,
+            title: label,
+            href: node.href,
+            breadcrumb: parents.join(' / '),
+          });
+        }
+        if (node.children?.length) {
+          visit(node.children, [...parents, label]);
+        }
+      }
+    }
+    visit(menu, []);
+    for (const route of pageRoutes) {
+      if (!route.path || route.path.includes(':') || seen.has(route.path)) continue;
+      seen.add(route.path);
+      entries.push({
+        id: `route-${route.path}`,
+        title: route.title ?? route.path,
+        href: route.path,
+        breadcrumb: '',
+      });
+    }
+    return entries;
+  });
+
   const hasAI = $derived(
     !!(adminContext.agentProvider || adminContext.chatProvider) && typeof onAskAI === 'function',
   );
@@ -52,7 +147,12 @@
     return value && value !== key ? value : fallback;
   }
 
-  function act(fn: () => void) {
+  function act(fn: () => void, recent?: RecentSearchEntry) {
+    if (recent) saveRecentSearch(recent);
+    else if (searchValue.trim()) {
+      const q = searchValue.trim();
+      saveRecentSearch({ id: `q-${q}`, title: q, query: q });
+    }
     fn();
     close();
   }
@@ -60,6 +160,7 @@
   function askAI() {
     const query = searchValue.trim();
     if (onAskAI && query) {
+      saveRecentSearch({ id: `ai-${query}`, title: query, query });
       onAskAI(query);
     }
     close();
@@ -72,8 +173,8 @@
   <Dialog.DialogContent class="overflow-hidden p-0 sm:max-w-[560px]">
     <Dialog.DialogTitle class="sr-only">{i18n.t('common.search')}</Dialog.DialogTitle>
     <Command.Root class="flex h-full w-full flex-col overflow-hidden rounded-md bg-popover text-popover-foreground [&_[data-command-group-heading]]:text-muted-foreground [&_[data-command-group-heading]]:px-2 [&_[data-command-group-heading]]:py-1.5 [&_[data-command-group-heading]]:text-xs [&_[data-command-group-heading]]:font-semibold [&_[data-command-group-heading]]:uppercase [&_[data-command-group-heading]]:tracking-wider">
-      <div class="flex items-center border-b pl-3 pr-12" data-cmdk-input-wrapper="">
-        <Search class="mr-2 h-4 w-4 shrink-0 opacity-50" />
+      <div class="flex items-center border-b ps-3 pe-12" data-cmdk-input-wrapper="">
+        <Search class="me-2 h-4 w-4 shrink-0 opacity-50" />
         <Command.Input
           bind:value={searchValue}
           placeholder={hasAI
@@ -81,7 +182,7 @@
             : i18n.t('common.search')}
           class="flex h-11 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
         />
-        <kbd class="ml-2 shrink-0 text-[10px] font-mono font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border">ESC</kbd>
+        <kbd class="ms-2 shrink-0 text-[10px] font-mono font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border">ESC</kbd>
       </div>
       <Command.List class="max-h-[320px] overflow-y-auto overflow-x-hidden p-1">
         <Command.Empty class="py-6 text-center text-sm text-muted-foreground">
@@ -108,7 +209,38 @@
             >
               <Sparkles class="h-4 w-4 text-primary" />
               <span class="text-primary font-medium">{translateOrFallback('commandPalette.askAI', localizedFallback('询问 AI', 'Ask AI'))}</span>
-              <span class="text-muted-foreground truncate ml-1">"{searchValue.trim()}"</span>
+              <span class="text-muted-foreground truncate ms-1">"{searchValue.trim()}"</span>
+            </Command.Item>
+          </Command.Group>
+          <Command.Separator class="mx-1 my-1 h-px bg-border" />
+        {/if}
+
+        <!-- Recent Searches -->
+        {#if !searchValue.trim() && recentSearches.length > 0}
+          <Command.Group heading={localizedFallback('最近搜索', 'Recent')}>
+            {#each recentSearches as recent (recent.id)}
+              <Command.Item
+                value={`recent-${recent.id}-${recent.title}`}
+                onSelect={() => {
+                  const targetPath = recent.path;
+                  if (targetPath) {
+                    act(() => adminContext.navigate(targetPath), recent);
+                  } else if (recent.query) {
+                    searchValue = recent.query;
+                  }
+                }}
+                class={itemClass}
+              >
+                <Clock class="h-4 w-4 text-muted-foreground" />
+                <span class="truncate">{recent.title}</span>
+                {#if recent.path}
+                  <span class="ms-auto text-xs text-muted-foreground">{recent.path}</span>
+                {/if}
+              </Command.Item>
+            {/each}
+            <Command.Item value="clear-recent-searches" onSelect={clearRecentSearches} class={itemClass}>
+              <Trash2 class="h-4 w-4 text-muted-foreground" />
+              <span class="text-muted-foreground">{localizedFallback('清空最近记录', 'Clear recent')}</span>
             </Command.Item>
           </Command.Group>
           <Command.Separator class="mx-1 my-1 h-px bg-border" />
@@ -118,18 +250,37 @@
         <Command.Group heading={i18n.t('common.home')}>
           <Command.Item
             value="home"
-            onSelect={() => act(() => adminContext.navigate('/'))}
+            onSelect={() => act(() => adminContext.navigate('/'), { id: 'nav-home', title: i18n.t('common.home'), path: '/' })}
             class={itemClass}
           >
             <LayoutDashboard class="h-4 w-4 text-muted-foreground" />
             {i18n.t('common.home')}
           </Command.Item>
+          {#each flatMenuEntries as entry (entry.id)}
+            <Command.Item
+              value={`${entry.title} ${entry.href} ${entry.breadcrumb}`}
+              onSelect={() => act(() => {
+                if (/^https?:\/\//i.test(entry.href)) {
+                  if (typeof window !== 'undefined') window.open(entry.href, '_blank', 'noopener,noreferrer');
+                } else {
+                  void adminContext.navigate(entry.href);
+                }
+              }, { id: entry.id, title: entry.title, path: entry.href })}
+              class={itemClass}
+            >
+              <Compass class="h-4 w-4 text-muted-foreground" />
+              <span class="truncate">{entry.title}</span>
+              {#if entry.breadcrumb}
+                <span class="ms-auto truncate text-xs text-muted-foreground">{entry.breadcrumb}</span>
+              {/if}
+            </Command.Item>
+          {/each}
           {#each resources as r, _i (_i)}
             {#if adminContext.accessControlProvider}
               <CanAccess resource={r.name} action="list">
                 <Command.Item
                   value={`${r.name} ${r.label}`}
-                  onSelect={() => act(() => navigation.list(r.name))}
+                  onSelect={() => act(() => navigation.list(r.name), { id: `res-${r.name}`, title: r.label, path: `/${r.name}` })}
                   class={itemClass}
                 >
                   <FileText class="h-4 w-4 text-muted-foreground" />
@@ -139,7 +290,7 @@
             {:else}
               <Command.Item
                 value={`${r.name} ${r.label}`}
-                onSelect={() => act(() => navigation.list(r.name))}
+                onSelect={() => act(() => navigation.list(r.name), { id: `res-${r.name}`, title: r.label, path: `/${r.name}` })}
                 class={itemClass}
               >
                 <FileText class="h-4 w-4 text-muted-foreground" />
@@ -191,10 +342,10 @@
               <Search class="h-4 w-4 text-muted-foreground" />
               <span class="truncate">{item.title}</span>
               {#if item.description}
-                <span class="text-xs text-muted-foreground truncate ml-1">{item.description}</span>
+                <span class="text-xs text-muted-foreground truncate ms-1">{item.description}</span>
               {/if}
               {#if item.shortcut}
-                <kbd class="ml-auto shrink-0 text-[10px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border">{item.shortcut}</kbd>
+                <kbd class="ms-auto shrink-0 text-[10px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border">{item.shortcut}</kbd>
               {/if}
             </Command.Item>
           {/each}

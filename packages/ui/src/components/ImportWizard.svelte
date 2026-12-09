@@ -655,7 +655,7 @@
             <Badge variant="secondary" class="text-[11px] font-mono">{fileName}</Badge>
           </div>
 
-          <div class="max-h-72 overflow-y-auto space-y-2 pr-1 border border-border/40 rounded-lg p-2">
+          <div class="max-h-72 overflow-y-auto space-y-2 pe-1 border border-border/40 rounded-lg p-2">
             {#each rawHeaders as header (header)}
               <div class="flex items-center justify-between gap-3 p-2 rounded-md bg-card border border-border/40 text-xs">
                 <div class="flex-1 truncate">
@@ -690,24 +690,24 @@
 
           <div class="flex items-center justify-between pt-2">
             <Button variant="outline" size="sm" onclick={() => { currentStep = 1; }}>
-              <ArrowLeft class="h-3.5 w-3.5 mr-1" />
+              <ArrowLeft class="h-3.5 w-3.5 me-1" />
               {i18n.t('common.back', { defaultValue: 'Back' })}
             </Button>
             {#if dryRun}
               <Button size="sm" disabled={!allowed || isImporting} onclick={previewImport}>
                 {i18n.t('import.preview')}
-                <ArrowRight class="h-3.5 w-3.5 ml-1" />
+                <ArrowRight class="h-3.5 w-3.5 ms-1" />
               </Button>
             {:else if onPreview}
               <Button variant="outline" size="sm" disabled={!allowed || isImporting} onclick={previewImport}>
                 {i18n.t('common.preview')}
-                <ArrowRight class="h-3.5 w-3.5 ml-1" />
+                <ArrowRight class="h-3.5 w-3.5 ms-1" />
               </Button>
             {/if}
             {#if !dryRun}
               <Button size="sm" disabled={!allowed || isImporting} onclick={startImport}>
                 {i18n.t('common.startImport', { defaultValue: 'Start Import' })}
-                <ArrowRight class="h-3.5 w-3.5 ml-1" />
+                <ArrowRight class="h-3.5 w-3.5 ms-1" />
               </Button>
             {/if}
           </div>

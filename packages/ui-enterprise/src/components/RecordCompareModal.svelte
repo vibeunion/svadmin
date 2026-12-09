@@ -210,7 +210,7 @@
       class={cn(
         'relative z-50 flex flex-col border border-border bg-card text-card-foreground shadow-[var(--shadow-overlay)] transition-all',
         layout === 'drawer'
-          ? 'fixed right-0 top-0 h-full w-full max-w-4xl rounded-none border-l'
+          ? 'fixed end-0 top-0 h-full w-full max-w-4xl rounded-none border-s'
           : 'mx-4 my-6 h-[85vh] w-full max-w-5xl rounded-md',
         className,
       )}
@@ -243,12 +243,12 @@
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/30 px-6 py-2.5 text-xs">
         <div class="flex items-center gap-2">
           <div class="relative w-48 sm:w-64">
-            <Search class="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+            <Search class="absolute start-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
             <input
               type="text"
               bind:value={searchQuery}
               placeholder="Filter attributes…"
-              class="h-8 w-full rounded-sm border border-input bg-background pl-8 pr-3 text-xs placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+              class="h-8 w-full rounded-sm border border-input bg-background ps-8 pe-3 text-xs placeholder:text-muted-foreground focus:border-primary focus:outline-none"
             />
           </div>
 
@@ -299,7 +299,7 @@
           </div>
         {:else}
           <div class="overflow-x-auto rounded-md border border-border bg-card">
-            <table class="w-full text-left text-xs border-collapse">
+            <table class="w-full text-start text-xs border-collapse">
               <!-- Table Header: Record Columns -->
               <thead>
                 <tr class="h-10 border-b border-border bg-muted/60">
@@ -311,7 +311,7 @@
                   <!-- Record Headers -->
                   {#each records as record, idx (record[recordIdKey] ?? idx)}
                     {@const isBenchmark = idx === benchmarkIndex}
-                    <th class="min-w-[180px] p-3 text-xs font-semibold text-foreground border-l border-border">
+                    <th class="min-w-[180px] p-3 text-xs font-semibold text-foreground border-s border-border">
                       <div class="flex flex-col gap-1">
                         <div class="flex items-center justify-between gap-1.5">
                           <span class="truncate font-medium text-foreground">
@@ -374,7 +374,7 @@
 
                       <td
                         class={cn(
-                          'p-3 border-l border-border font-mono text-xs tabular-nums transition-colors relative',
+                          'p-3 border-s border-border font-mono text-xs tabular-nums transition-colors relative',
                           cellDiff && highlightDiff ? 'font-medium text-primary' : 'text-foreground',
                         )}
                       >

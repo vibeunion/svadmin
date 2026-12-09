@@ -3,14 +3,16 @@
   import type { DockviewApi, SerializedDockview } from 'dockview';
   import { cn } from '../utils.js';
   import type { DockPanel } from './dock-layout.js';
+  import { resolveDockLabels } from '../dock-i18n.js';
   import 'dockview/dist/styles/dockview.css';
 
   interface Props {
     panels: DockPanel[];
     layout?: SerializedDockview;
     /** Persist and restore the serialized layout under this localStorage key. */
-    storageKey?: string;
-    ariaLabel?: string;
+    storageKey?: string | undefined;
+    locale?: string | undefined;
+    ariaLabel?: string | undefined;
     class?: string;
     onlayout?: (layout: SerializedDockview) => void;
     onready?: (api: DockviewApi) => void;
@@ -20,20 +22,36 @@
     panels,
     layout,
     storageKey,
-    ariaLabel = 'Dock workspace',
+    locale,
+    ariaLabel,
     class: className,
     onlayout,
     onready,
   }: Props = $props();
 
   let host = $state<HTMLDivElement | null>(null);
+  const resolvedAriaLabel = $derived(ariaLabel ?? resolveDockLabels(locale).ariaLabel);
   let dock = $state<{ dispose: () => void } | null>(null);
+  let darkMode = $state(false);
   let error = $state('');
   const mounted = new Map<string, ReturnType<typeof mount>>();
 
   onMount(() => {
     let active = true;
     let disposeLayout: { dispose: () => void } | undefined;
+    const syncColorScheme = () => {
+      if (typeof document === 'undefined') return;
+      const root = document.documentElement;
+      darkMode =
+        root.classList.contains('dark')
+        || root.getAttribute('data-color-scheme') === 'dark'
+        || Boolean(host?.closest('.dark, [data-color-scheme="dark"]'));
+    };
+    syncColorScheme();
+    const observer = typeof MutationObserver !== 'undefined'
+      ? new MutationObserver(syncColorScheme)
+      : null;
+    observer?.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-color-scheme'] });
 
     void import('dockview').then(({ DockviewComponent }) => {
       if (!active || !host) return;
@@ -117,6 +135,7 @@
 
     return () => {
       active = false;
+      observer?.disconnect();
       disposeLayout?.dispose();
       for (const instance of mounted.values()) unmount(instance);
       mounted.clear();
@@ -132,7 +151,12 @@
 </script>
 
 <div class={cn('svadmin-dock', className)}>
-  <div bind:this={host} class="svadmin-dock__host dockview-theme-light" role="region" aria-label={ariaLabel}></div>
+  <div
+    bind:this={host}
+    class={cn('svadmin-dock__host', darkMode ? 'dockview-theme-dark' : 'dockview-theme-light')}
+    role="region"
+    aria-label={resolvedAriaLabel}
+  ></div>
   {#if error}
     <p class="svadmin-dock__error" role="alert">{error}</p>
   {/if}
@@ -167,6 +191,9 @@
     --dv-tab-divider-color: var(--border);
     --dv-paneview-header-border-color: var(--border);
     --dv-active-sash-color: var(--primary);
+    --dv-floating-box-shadow: var(--svadmin-shadow-overlay);
+    --dv-drag-over-background-color: var(--primary-light-1, rgb(60 126 255 / 16%));
+    --dv-icon-hover-background-color: var(--svadmin-fill-2, var(--muted));
   }
   .svadmin-dock :global(.svadmin-dock__panel) {
     width: 100%;

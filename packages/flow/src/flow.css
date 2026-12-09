@@ -5,6 +5,49 @@
   border: 1px solid var(--svadmin-flow-border, var(--border, #E5E6EB));
   border-radius: 0.5rem;
   background: var(--svadmin-flow-canvas-background, var(--background, #F7F8FA));
+  --xy-background-color-default: var(--svadmin-flow-canvas-background, var(--background, #F7F8FA));
+  --xy-node-background-color-default: var(--card, #FFFFFF);
+  --xy-node-color-default: var(--foreground, #1D2129);
+  --xy-node-border-default: 1px solid var(--border, #E5E6EB);
+  --xy-edge-stroke-default: var(--muted-foreground, #86909C);
+  --xy-minimap-background-color-default: var(--card, #FFFFFF);
+  --xy-minimap-mask-background-color-default: var(--svadmin-fill-2, rgb(242 243 245 / 70%));
+  --xy-controls-button-background-color-default: var(--card, #FFFFFF);
+  --xy-controls-button-color-default: var(--foreground, #1D2129);
+  --xy-controls-button-border-color-default: var(--border, #E5E6EB);
+}
+
+:is(.dark, [data-color-scheme="dark"]) .svadmin-flow-canvas {
+  --xy-background-color-default: var(--svadmin-flow-canvas-background, var(--background, #17171A));
+  --xy-node-background-color-default: var(--card, #232324);
+  --xy-node-color-default: var(--foreground, #E6E6E6);
+  --xy-node-border-default: 1px solid var(--border, #484849);
+  --xy-edge-stroke-default: var(--muted-foreground, #B3B3B3);
+  --xy-minimap-background-color-default: var(--card, #232324);
+  --xy-minimap-mask-background-color-default: rgb(23 23 26 / 75%);
+  --xy-controls-button-background-color-default: var(--card, #232324);
+  --xy-controls-button-color-default: var(--foreground, #E6E6E6);
+  --xy-controls-button-border-color-default: var(--border, #484849);
+}
+
+:is(.dark, [data-color-scheme="dark"]) .svadmin-flow-canvas .svelte-flow__node {
+  background: var(--card, #232324);
+  color: var(--foreground, #E6E6E6);
+  border-color: var(--border, #484849);
+}
+
+:is(.dark, [data-color-scheme="dark"]) .svadmin-flow-canvas .svelte-flow__minimap,
+:is(.dark, [data-color-scheme="dark"]) .svadmin-flow-canvas .svelte-flow__panel {
+  background: var(--card, #232324);
+  color: var(--foreground, #E6E6E6);
+}
+
+:is(.dark, [data-color-scheme="dark"]) .svadmin-flow-canvas .svelte-flow__edge-textbg {
+  fill: var(--card, #232324);
+}
+
+:is(.dark, [data-color-scheme="dark"]) .svadmin-flow-canvas .svelte-flow__edge-text {
+  fill: var(--foreground, #E6E6E6);
 }
 
 .svadmin-flow-canvas .svelte-flow__controls {

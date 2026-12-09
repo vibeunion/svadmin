@@ -41,12 +41,55 @@
   }: PresenceAvatarGroupProps = $props();
 
   let popoverOpen = $state(false);
+  let composableEl = $state<HTMLDivElement | null>(null);
+  let composableHiddenLabels = $state<string[]>([]);
   const shapeClass = $derived(shape === 'square' ? 'rounded-md' : 'rounded-full');
 
+  const isComposableMode = $derived(Boolean(children && users.length === 0));
   const effectiveMax = $derived(maxVisible ?? maxCount ?? 4);
   const visibleUsers = $derived(users.slice(0, effectiveMax));
-  const hiddenCount = $derived(Math.max(0, users.length - effectiveMax));
-  const hiddenUsers = $derived(users.slice(effectiveMax));
+  const hiddenCount = $derived(
+    isComposableMode ? composableHiddenLabels.length : Math.max(0, users.length - effectiveMax),
+  );
+  const hiddenUsers = $derived(
+    isComposableMode
+      ? composableHiddenLabels.map((name, idx) => ({ id: `overflow-${idx}`, name }))
+      : users.slice(effectiveMax),
+  );
+
+  $effect(() => {
+    if (!isComposableMode || !composableEl) {
+      composableHiddenLabels = [];
+      return;
+    }
+    const syncComposableOverflow = () => {
+      if (!composableEl) return;
+      const childrenNodes = Array.from(composableEl.children).filter(
+        (el): el is HTMLElement =>
+          el instanceof HTMLElement && !el.hasAttribute('data-svadmin-avatar-overflow-wrapper'),
+      );
+      const overflowNames: string[] = [];
+      childrenNodes.forEach((node, idx) => {
+        if (idx >= effectiveMax) {
+          node.style.display = 'none';
+          node.setAttribute('data-avatar-truncated', 'true');
+          const imgAlt = node.querySelector('img')?.getAttribute('alt');
+          const label = node.getAttribute('aria-label') || imgAlt || node.textContent?.trim() || `User ${idx + 1}`;
+          overflowNames.push(label);
+        } else {
+          node.style.display = '';
+          node.removeAttribute('data-avatar-truncated');
+        }
+      });
+      composableHiddenLabels = overflowNames;
+    };
+    syncComposableOverflow();
+    if (typeof MutationObserver !== 'undefined') {
+      const observer = new MutationObserver(() => syncComposableOverflow());
+      observer.observe(composableEl, { childList: true });
+      return () => observer.disconnect();
+    }
+  });
 
   const normalizedSize = $derived<'sm' | 'md' | 'lg'>(
     size === 'mini' || size === 'small' || size === 'sm'
@@ -55,6 +98,25 @@
         ? 'lg'
         : 'md'
   );
+
+  $effect(() => {
+    if (!popoverOpen || maxPopoverTrigger !== 'click' || typeof document === 'undefined') return;
+    const onDocPointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target?.closest('[data-svadmin-avatar-overflow-wrapper="true"]')) {
+        popoverOpen = false;
+      }
+    };
+    const onDocKeydown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') popoverOpen = false;
+    };
+    document.addEventListener('pointerdown', onDocPointerDown);
+    document.addEventListener('keydown', onDocKeydown);
+    return () => {
+      document.removeEventListener('pointerdown', onDocPointerDown);
+      document.removeEventListener('keydown', onDocKeydown);
+    };
+  });
 
   const sizeMap = {
     sm: 'h-6 w-6 text-[10px]',
@@ -103,11 +165,12 @@
   {/if}
 
   <div
+    bind:this={composableEl}
     class="flex items-center -space-x-2 overflow-visible py-1"
-    data-svadmin-avatar-group-composable={children && users.length === 0 ? 'true' : undefined}
+    data-svadmin-avatar-group-composable={isComposableMode ? 'true' : undefined}
   >
-    {#if children && users.length === 0}
-      {@render children()}
+    {#if isComposableMode}
+      {@render children?.()}
     {:else}
     {#each visibleUsers as user (user.id)}
       {@const tooltip = `${user.name}${user.role ? ` (${user.role})` : ''} · ${user.status ?? 'online'}`}
@@ -133,7 +196,7 @@
         {#if showStatusDot && user.status}
           <span
             class={cn(
-              'absolute bottom-0 right-0 rounded-full ring-2 ring-background',
+              'absolute bottom-0 end-0 rounded-full ring-2 ring-background',
               dotSizeMap[normalizedSize],
               getStatusIndicator(user.status)
             )}
@@ -146,10 +209,13 @@
       </button>
     {/each}
 
+    {/if}
+
     {#if hiddenCount > 0}
       <div
         role="group"
         class="relative inline-block"
+        data-svadmin-avatar-overflow-wrapper="true"
         onmouseenter={() => { if (maxPopoverTrigger === 'hover') popoverOpen = true; }}
         onmouseleave={() => { if (maxPopoverTrigger === 'hover') popoverOpen = false; }}
       >
@@ -173,7 +239,7 @@
             {#each hiddenUsers as extraUser (extraUser.id)}
               <div class="flex items-center justify-between gap-2 py-1">
                 <span class="truncate font-medium">{extraUser.name}</span>
-                {#if extraUser.status}
+                {#if 'status' in extraUser && extraUser.status}
                   <span class="text-[11px] text-muted-foreground">{extraUser.status}</span>
                 {/if}
               </div>
@@ -181,7 +247,6 @@
           </div>
         {/if}
       </div>
-    {/if}
     {/if}
   </div>
 </div>

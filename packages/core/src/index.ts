@@ -172,8 +172,8 @@ export {
   getNotificationProvider,
 } from './notification.svelte';
 export type { NotificationParams } from './notification.svelte';
-export { t, setLocale, getLocale, getAvailableLocales, addTranslations, useTranslation, setI18nProvider, getI18nProvider, createI18nScope, provideI18nScope, getI18nScope, resetI18n } from './i18n.svelte';
-export type { I18nProvider, I18nScope, I18nScopeOptions } from './i18n.svelte';
+export { t, translateForLocale, setLocale, getLocale, getAvailableLocales, addTranslations, useTranslation, setI18nProvider, getI18nProvider, createI18nScope, provideI18nScope, getI18nScope, resetI18n } from './i18n.svelte';
+export type { I18nParams, I18nParamValue, I18nProvider, I18nScope, I18nScopeOptions } from './i18n.svelte';
 export { buildPivot, buildPivotCacheKey, buildPivotDrilldown, buildPivotExportRequest, decodePivotResult, snapshotPivotQuery, snapshotPivotExportTaskResult, formatPivotValue, PIVOT_LIMITS } from './pivot';
 export type { PivotAggregation, PivotCache, PivotDimension, PivotDimensionValue, PivotOptions, PivotPayload, PivotProvider, PivotQuery, PivotResult, PivotDrilldown, PivotExportRequest, PivotExportTaskResult } from './pivot';
 export { civilDateTimeToInstant, parseDateTimeInstant, formatCivilDateTime } from './date-time';
@@ -288,7 +288,7 @@ export type {
   DeleteManyParams, DeleteManyResult,
   Pagination, Sort, Filter, Identity, CursorPageInfo,
   ResourceDefinition, ResourceProviderConfig, ResourceTransportConfig, ResourceAdapterConfig,
-  FieldDefinition, DateInputOptions, MenuItem,
+  FieldDefinition, DateInputOptions, MenuItem, AppListItem,
   AuthActionResult, CheckResult,
   ResourceTypeMap, ResourceInputMap, ResourceInputOperation, InferResourceInput, KnownResources, InferData,
   BaseRecord, Role, AuditLog
@@ -385,8 +385,17 @@ export { createWebSocketLiveProvider } from './live-websocket';
 export type { WebSocketFactory, WebSocketLike, WebSocketLiveProviderOptions } from './live-websocket';
 export { createSSELiveProvider } from './live-sse';
 export type { SSELiveProviderOptions } from './live-sse';
-export { inferFromOpenAPI } from './inferencer-openapi';
-export type { InferFromOpenAPIOptions } from './inferencer-openapi';
+export {
+  inferFromOpenAPI,
+  extractOpenApiOperations,
+  extractOpenApiSecuritySchemes,
+} from './inferencer-openapi';
+export type {
+  InferFromOpenAPIOptions,
+  OpenApiOperationInfo,
+  OpenApiPaginationEnvelope,
+  OpenApiParameterInfo,
+} from './inferencer-openapi';
 export { inferFromDatabaseColumns, inferFromJSONSchema } from './inferencer-schema';
 export type { DatabaseColumnMeta, InferFromDatabaseOptions, JSONSchemaInput, JSONSchemaProperty } from './inferencer-schema';
 export { inferFromGraphQL, GRAPHQL_INTROSPECTION_QUERY } from './inferencer-graphql';
@@ -533,10 +542,13 @@ export {
   ErrorShowType,
   BizError,
   createRequestClient,
+  cancelAll,
 } from './request';
 export type {
   ErrorShowTypeValue,
   RequestConfig,
+  RequestResponseType,
+  ParamsSerializer,
   RequestBizErrorInfo,
   RequestInterceptor,
   ResponseInterceptor,
@@ -570,18 +582,91 @@ export type {
   NormalizedValueEnumEntry,
 } from './value-enum';
 
-export { useRequest } from './useRequest.svelte';
-export type { UseRequestOptions, UseRequestResult } from './useRequest.svelte';
+export {
+  useRequest,
+  getCurrentRequestSignal,
+  getCache,
+  setCache,
+  clearCache,
+  clearRequestCache,
+} from './useRequest.svelte';
+export type {
+  UseRequestOptions,
+  UseRequestResult,
+  RequestCacheEntryView,
+  SetRequestCacheOptions,
+} from './useRequest.svelte';
+export {
+  usePagination,
+  useLoadMore,
+} from './useRequest-pro.svelte';
+export type {
+  PaginationServiceParams,
+  PaginationState,
+  UsePaginationOptions,
+  UsePaginationResult,
+  LoadMoreData,
+  LoadMoreServiceParams,
+  UseLoadMoreOptions,
+  UseLoadMoreResult,
+} from './useRequest-pro.svelte';
 
 export { createRouteTabs } from './route-tabs.svelte';
-export type { RouteTabEntry, CreateRouteTabsOptions } from './route-tabs.svelte';
+export type { RouteTabEntry, RouteTabOpenInput, CreateRouteTabsOptions } from './route-tabs.svelte';
+
+export { registerModel, provideModels, useModel, clearRegisteredModels } from './model.svelte';
+export type { ModelFactory, ModelRegistry } from './model.svelte';
 
 export {
+  provideDictProvider,
+  provideDictBatchProvider,
+  useDict,
+  useDicts,
+  dictItemsToValueEnum,
+  clearDictCache,
+} from './dict.svelte';
+export type {
+  DictItem,
+  DictProvider,
+  DictBatchProvider,
+  ProvideDictProviderOptions,
+  UseDictOptions,
+  UseDictResult,
+  UseDictsResult,
+} from './dict.svelte';
+
+export { provideAccess, useAccess } from './access.svelte';
+export type { AccessMap, AccessFactory } from './access.svelte';
+
+export {
+  getLocaleDirection,
   getLocaleDisplayName,
+  getLocaleMetadata,
   isRtlLocale,
   loadLocalePack,
   LOCALE_DISPLAY_NAMES,
+  LOCALE_METADATA,
   resolveExtraLocaleCode,
   RTL_LOCALES,
 } from './locales/loader';
-export type { ExtraLocaleCode } from './locales/meta';
+export type { ExtraLocaleCode, LocaleCode, LocaleDirection, LocaleMetadata } from './locales/meta';
+
+export {
+  createMicroAppRuntime,
+  getMicroApps,
+  matchMicroApp,
+  mountMicroApp,
+  registerMicroApp,
+  resetMicroApps,
+  syncMicroAppRoute,
+  unmountMicroApp,
+  unregisterMicroApp,
+  updateMicroAppProps,
+} from './micro-app';
+export type {
+  MicroAppDefinition,
+  MicroAppInstance,
+  MicroAppLifecycleContext,
+  MicroAppLifecycleStatus,
+  MicroAppRuntime,
+} from './micro-app';

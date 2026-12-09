@@ -138,7 +138,7 @@
             type="button"
             onclick={() => selectedRole = role.code}
             aria-pressed={selectedRole === role.code}
-            class="w-full text-left px-3 py-2.5 rounded-lg text-sm transition-all duration-200 {selectedRole === role.code ? 'bg-primary/10 text-primary font-medium shadow-sm ring-1 ring-primary/20' : 'text-foreground hover:bg-muted'}"
+            class="w-full text-start px-3 py-2.5 rounded-lg text-sm transition-all duration-200 {selectedRole === role.code ? 'bg-primary/10 text-primary font-medium shadow-sm ring-1 ring-primary/20' : 'text-foreground hover:bg-muted'}"
           >
             {role.name}
             <div class="mt-0.5 font-mono text-[10px] opacity-60">{role.code}</div>
@@ -190,7 +190,7 @@
         <table class="min-w-full rounded-lg overflow-hidden shadow-sm ring-1 ring-border/10">
           <thead class="bg-muted/50">
             <tr>
-              <th scope="col" class="py-3 pr-3 pl-4 text-left text-sm font-semibold text-foreground w-48">{i18n.t('permissions.resources') || 'Resources'}</th>
+              <th scope="col" class="py-3 pe-3 ps-4 text-start text-sm font-semibold text-foreground w-48">{i18n.t('permissions.resources') || 'Resources'}</th>
               {#each actions as action, _i (_i)}
                 <th scope="col" class="px-2 py-3 text-center text-sm font-semibold text-foreground">
                   <div class="flex flex-col items-center">
@@ -216,7 +216,7 @@
               {/if}
               
               <tr class="even:bg-muted/30 hover:bg-muted/50 transition-colors">
-                <td class="whitespace-nowrap py-3 pl-4 pr-3 text-sm">
+                <td class="whitespace-nowrap py-3 ps-4 pe-3 text-sm">
                   <div class="font-medium text-foreground">{resource.name}</div>
                   <div class="text-xs text-muted-foreground font-mono">{resource.code}</div>
                 </td>

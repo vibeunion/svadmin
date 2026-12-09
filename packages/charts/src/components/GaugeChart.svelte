@@ -1,7 +1,9 @@
 <script lang="ts">
-  import { cn } from './chart-utils.js';
+  import { cn, observeChartWidth } from './chart-utils.js';
+  import { chartMessages } from './chart-i18n.js';
   import type { Snippet } from 'svelte';
   import ChartTooltip from './ChartTooltip.svelte';
+  import ChartStatusState from './ChartStatusState.svelte';
 
   export type GaugeTone = 'primary' | 'success' | 'warning' | 'destructive' | 'info' | 'muted';
   export type GaugeType = 'half' | 'arc' | 'circle';
@@ -67,6 +69,9 @@
     showTooltip?: boolean | undefined;
     /** Additional CSS classes for the outer container */
     class?: string | undefined;
+    locale?: string | undefined;
+    loading?: boolean | undefined;
+    error?: string | boolean | Error | null | undefined;
     /** Optional bottom actions or extra details slot */
     footer?: Snippet | undefined;
   }
@@ -80,13 +85,9 @@
     subtext,
     type = 'half',
     mode = 'progress',
-    thresholds = [
-      { value: 60, tone: 'success', label: 'Normal' },
-      { value: 85, tone: 'warning', label: 'Warning' },
-      { value: 100, tone: 'destructive', label: 'Critical' },
-    ],
+    thresholds,
     target,
-    targetLabel = 'Target',
+    targetLabel,
     ticks = 5,
     showTicks = true,
     showTickLabels = true,
@@ -100,10 +101,32 @@
     bordered = true,
     showTooltip = true,
     class: className = '',
+    locale,
+    loading = false,
+    error = null,
     footer,
   }: GaugeChartProps = $props();
 
+  const msg = $derived(chartMessages(locale));
+  const resolvedThresholds = $derived<GaugeThreshold[]>(
+    thresholds ?? [
+      { value: 60, tone: 'success', label: msg.normal },
+      { value: 85, tone: 'warning', label: msg.warning },
+      { value: 100, tone: 'destructive', label: msg.critical },
+    ],
+  );
+  const resolvedTargetLabel = $derived(targetLabel ?? msg.target);
+
+  let containerEl = $state<HTMLElement | null>(null);
+  let measuredWidth = $state(0);
   let hovered = $state(false);
+
+  $effect(() => {
+    if (!containerEl) return;
+    return observeChartWidth(containerEl, (nextWidth) => {
+      measuredWidth = nextWidth;
+    });
+  });
 
   const effectiveThickness = $derived(strokeWidth ?? thickness ?? 14);
 
@@ -151,7 +174,7 @@
   };
 
   // Dimensions & geometry
-  const widthPx = $derived.by(() => {
+  const baseWidthPx = $derived.by(() => {
     if (typeof size === 'number') return size;
     switch (size) {
       case 'sm':
@@ -163,6 +186,9 @@
         return 220;
     }
   });
+  const widthPx = $derived(
+    measuredWidth > 0 ? Math.max(140, Math.min(measuredWidth, baseWidthPx)) : baseWidthPx,
+  );
 
   const cx = $derived(widthPx / 2);
   const radius = $derived(widthPx / 2 - effectiveThickness / 2 - 8);
@@ -205,7 +231,7 @@
 
   // Active tone determined by threshold matching
   const activeThreshold = $derived.by(() => {
-    const sorted = [...thresholds].sort((a, b) => a.value - b.value);
+    const sorted = [...resolvedThresholds].sort((a, b) => a.value - b.value);
     for (const t of sorted) {
       if (clampedValue <= t.value) {
         return t;
@@ -303,6 +329,7 @@
 </script>
 
 <div
+  bind:this={containerEl}
   role="meter"
   aria-valuenow={value}
   aria-valuemin={min}
@@ -326,12 +353,15 @@
       </span>
       {#if target !== undefined}
         <span class="text-[11px] font-medium text-muted-foreground font-mono">
-          {targetLabel}: {target}{unit}
+          {resolvedTargetLabel}: {target}{unit}
         </span>
       {/if}
     </div>
   {/if}
 
+  {#if loading || error}
+    <ChartStatusState {loading} {error} {locale} height={140} />
+  {:else}
   <div class="relative flex w-full items-center justify-center overflow-hidden">
     <svg
       role="img"
@@ -393,12 +423,9 @@
         />
       {/if}
 
-      <!-- Needle pointer indicator -->
+      <!-- Needle pointer indicator (pure SVG pivot transform for SSR & cross-engine parity) -->
       {#if mode === 'needle' || mode === 'both'}
-        <g
-          transform="rotate({currentAngle}, {cx}, {geometry.cy})"
-          class="transition-transform duration-500 ease-out origin-[{cx}px_{geometry.cy}px]"
-        >
+        <g transform="rotate({currentAngle} {cx} {geometry.cy})">
           <polygon
             points="{cx - 8},{geometry.cy - 3} {cx + radius - 12},{geometry.cy} {cx - 8},{geometry.cy + 3}"
             fill={activeColor}
@@ -469,13 +496,14 @@
     {#if showTooltip && hovered}
       <div class="pointer-events-none absolute top-1 right-1 z-10">
         <ChartTooltip
-          title={label ?? activeThreshold.label ?? 'Value'}
+          title={label ?? activeThreshold.label ?? msg.value}
           value="{displayFormatter(clampedValue)}{unit}"
           color={activeColor}
         />
       </div>
     {/if}
   </div>
+  {/if}
 
   {#if subtext}
     <p class="mt-2 text-center text-xs text-muted-foreground">

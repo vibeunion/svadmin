@@ -1,7 +1,12 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
+  import { autoUpdate, computePosition, flip, offset, shift, type VirtualElement } from '@floating-ui/dom';
+  import { useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../utils.js';
   import { Badge } from './ui/badge/index.js';
   import { User, Hash } from '@lucide/svelte';
+  import { hasComponentConfig, useComponentConfig } from './ConfigProvider.svelte';
+  import { componentText } from './component-messages.js';
 
   export interface MentionOption {
     id: string;
@@ -17,6 +22,7 @@
     placeholder?: string;
     triggers?: string[];
     prefix?: string | string[];
+    prefixOptions?: Record<string, MentionOption[]>;
     users?: MentionOption[];
     tags?: MentionOption[];
     options?: MentionOption[];
@@ -40,9 +46,10 @@
   let {
     value = $bindable(''),
     defaultValue,
-    placeholder = 'Type @ to mention team members, or # to link tags…',
+    placeholder,
     triggers = ['@', '#'],
     prefix,
+    prefixOptions,
     users = [],
     tags = [],
     options,
@@ -51,13 +58,36 @@
     autoSize = false,
     disabled = false,
     loading: loadingProp = false,
-    notFoundContent = 'No matching items',
+    notFoundContent,
     debounceMs = 200,
     onSearch,
     onchange,
     onChange,
     class: className = '',
   }: Props = $props();
+
+  const i18n = useTranslation();
+  const config = useComponentConfig();
+  const configActive = hasComponentConfig();
+  const activeLocale = $derived(configActive ? config.locale : i18n.locale);
+  const effectiveZIndex = $derived(config.zIndex ?? 1050);
+  function resolveMentionLocaleText(key: string, en: string, zh: string): string {
+    const override = config.localeMessages?.[key];
+    if (override !== undefined) return override;
+    const translated = i18n.t(key);
+    if (translated && translated !== key) return translated;
+    return activeLocale.trim().toLowerCase().startsWith('zh') ? zh : en;
+  }
+  const resolvedPlaceholder = $derived(
+    placeholder ?? resolveMentionLocaleText('mentions.placeholder', 'Type @ to mention team members, or # to link tags…', '输入 @ 提及成员，或输入 # 关联标签…'),
+  );
+  const resolvedNotFound = $derived(
+    notFoundContent ?? resolveMentionLocaleText('mentions.notFound', 'No matching items', '无匹配项'),
+  );
+  const loadingText = $derived(componentText(i18n, activeLocale, 'common.loading', config.localeMessages));
+  const selectTagText = $derived(resolveMentionLocaleText('mentions.selectTag', 'Select Tag', '选择标签'));
+  const mentionMemberText = $derived(resolveMentionLocaleText('mentions.mentionMember', 'Mention Member', '提及成员'));
+  const suggestionsAriaLabel = $derived(resolveMentionLocaleText('mentions.suggestions', 'Mention suggestions', '提及建议'));
 
   let initialMentionsSync = false;
   $effect.pre(() => {
@@ -77,7 +107,9 @@
   });
   const effectiveUsers = $derived(options ?? users);
 
+  let rootEl = $state<HTMLElement | null>(null);
   let textareaEl: HTMLTextAreaElement | undefined = $state();
+  let dropdownEl = $state<HTMLElement | null>(null);
   let showDropdown = $state(false);
   let activeTrigger = $state<string | null>(null);
   let searchQuery = $state('');
@@ -85,22 +117,153 @@
   let triggerIndex = $state(-1);
   let asyncLoading = $state(false);
   let remoteOptions = $state<MentionOption[] | null>(null);
+  let caretOffset = $state<{ top: number; left: number } | null>(null);
+  let popupCoords = $state<{ top: number; left: number } | null>(null);
+  let measuredAutoRows = $state<number | null>(null);
   let searchSeq = 0;
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
+  const uid = $props.id();
+  const listboxId = `svadmin-mentions-listbox-${uid}`;
+  const optionId = (idx: number) => `${uid}-mention-option-${idx}`;
+
+  onDestroy(() => {
+    if (searchTimer !== undefined) {
+      clearTimeout(searchTimer);
+      searchTimer = undefined;
+    }
+  });
+
+  function measureCaretOffset(ta: HTMLTextAreaElement, cursorIndex: number): { top: number; left: number } | null {
+    if (typeof document === 'undefined' || typeof getComputedStyle === 'undefined') return null;
+    const style = getComputedStyle(ta);
+    const lineH = Number.parseFloat(style.lineHeight) || (Number.parseFloat(style.fontSize) || 12) * 1.4;
+    const taWidth = ta.clientWidth || Number.parseFloat(style.width) || 0;
+    if (!taWidth) return null;
+    const mirror = document.createElement('div');
+    mirror.style.position = 'absolute';
+    mirror.style.visibility = 'hidden';
+    mirror.style.whiteSpace = 'pre-wrap';
+    mirror.style.wordWrap = 'break-word';
+    mirror.style.boxSizing = style.boxSizing;
+    mirror.style.width = `${taWidth}px`;
+    mirror.style.font = style.font;
+    mirror.style.fontSize = style.fontSize;
+    mirror.style.fontFamily = style.fontFamily;
+    mirror.style.lineHeight = style.lineHeight;
+    mirror.style.padding = style.padding;
+    mirror.style.border = style.border;
+    mirror.textContent = ta.value.slice(0, cursorIndex);
+    const marker = document.createElement('span');
+    marker.textContent = '|';
+    mirror.appendChild(marker);
+    document.body.appendChild(mirror);
+    const top = Math.max(lineH, marker.offsetTop + lineH - ta.scrollTop);
+    const left = Math.max(0, Math.min(taWidth - 40, marker.offsetLeft - ta.scrollLeft));
+    mirror.remove();
+    return { top, left };
+  }
 
   const isLoading = $derived(loadingProp || asyncLoading);
   const computedRows = $derived.by(() => {
     if (!autoSize) return rows;
     const minRows = typeof autoSize === 'object' && autoSize.minRows ? autoSize.minRows : 2;
     const maxRows = typeof autoSize === 'object' && autoSize.maxRows ? autoSize.maxRows : 8;
+    if (measuredAutoRows !== null) return Math.min(maxRows, Math.max(minRows, measuredAutoRows));
     const lines = Math.max(1, value.split('\n').length);
     return Math.min(maxRows, Math.max(minRows, lines));
   });
 
+  $effect(() => {
+    void value;
+    const ta = textareaEl;
+    if (!autoSize || !ta || typeof getComputedStyle === 'undefined') {
+      measuredAutoRows = null;
+      return;
+    }
+    const minRows = typeof autoSize === 'object' && autoSize.minRows ? autoSize.minRows : 2;
+    const maxRows = typeof autoSize === 'object' && autoSize.maxRows ? autoSize.maxRows : 8;
+    const style = getComputedStyle(ta);
+    const lineH = Number.parseFloat(style.lineHeight) || (Number.parseFloat(style.fontSize) || 12) * 1.4;
+    const padY = (Number.parseFloat(style.paddingTop) || 0) + (Number.parseFloat(style.paddingBottom) || 0);
+    const prevHeight = ta.style.height;
+    ta.style.height = 'auto';
+    const scrollH = ta.scrollHeight;
+    ta.style.height = prevHeight;
+    if (scrollH > 0) {
+      const wrappedLines = Math.max(1, Math.ceil(Math.max(0, scrollH - padY) / lineH));
+      measuredAutoRows = Math.min(maxRows, Math.max(minRows, wrappedLines));
+    } else {
+      measuredAutoRows = null;
+    }
+  });
+
+  $effect(() => {
+    const ta = textareaEl;
+    const floating = dropdownEl;
+    const off = caretOffset;
+    if (!showDropdown || !ta || !floating || typeof window === 'undefined') {
+      popupCoords = null;
+      return;
+    }
+    let active = true;
+    const virtualAnchor: VirtualElement = {
+      getBoundingClientRect: () => {
+        const taRect = ta.getBoundingClientRect();
+        const top = off ? taRect.top + off.top : taRect.bottom;
+        const left = off ? taRect.left + off.left : taRect.left;
+        return {
+          x: left,
+          y: top,
+          top,
+          bottom: top,
+          left,
+          right: left,
+          width: 0,
+          height: 0,
+          toJSON: () => ({}),
+        };
+      },
+      contextElement: ta,
+    };
+    const update = async () => {
+      const res = await computePosition(virtualAnchor, floating, {
+        placement: 'bottom-start',
+        strategy: 'fixed',
+        middleware: [offset(4), flip({ padding: 8 }), shift({ padding: 8 })],
+      });
+      if (!active || !showDropdown) return;
+      popupCoords = { top: res.y, left: res.x };
+    };
+    const stop = autoUpdate(virtualAnchor, floating, () => { void update(); });
+    return () => { active = false; stop(); };
+  });
+
+  $effect(() => {
+    if (!showDropdown || typeof document === 'undefined') return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (rootEl?.contains(target) || dropdownEl?.contains(target)) return;
+      showDropdown = false;
+      activeTrigger = null;
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => document.removeEventListener('pointerdown', onPointerDown, true);
+  });
+
+  function handleFocusOut(event: FocusEvent): void {
+    const next = event.relatedTarget as Node | null;
+    if (next && (rootEl?.contains(next) || dropdownEl?.contains(next))) return;
+    showDropdown = false;
+    activeTrigger = null;
+  }
+
   const activeOptions = $derived<MentionOption[]>(
     (() => {
       if (remoteOptions !== null) return remoteOptions;
-      const list = activeTrigger === '#' ? tags : effectiveUsers;
+      const list = (activeTrigger && prefixOptions?.[activeTrigger]
+        ? prefixOptions[activeTrigger]
+        : (activeTrigger === '#' ? tags : effectiveUsers)) ?? [];
       if (!searchQuery.trim()) return list;
       return list.filter((item) =>
         item.label.toLowerCase().includes(searchQuery.toLowerCase().trim())
@@ -146,7 +309,7 @@
     for (const trig of effectiveTriggers) {
       const idx = textBeforeCursor.lastIndexOf(trig);
       if (idx !== -1 && (idx === 0 || /\s/.test(textBeforeCursor.charAt(idx - 1)))) {
-        const query = textBeforeCursor.slice(idx + 1);
+        const query = textBeforeCursor.slice(idx + trig.length);
         if (!/\s/.test(query)) {
           matchTrigger = trig;
           matchIdx = idx;
@@ -163,11 +326,13 @@
       showDropdown = true;
       selectedIndex = 0;
       remoteOptions = null;
+      caretOffset = measureCaretOffset(target, cursorPos);
       triggerRemoteSearch(nextQuery, matchTrigger);
     } else {
       showDropdown = false;
       activeTrigger = null;
       remoteOptions = null;
+      caretOffset = null;
     }
   }
 
@@ -213,42 +378,79 @@
   }
 </script>
 
-<div class={cn('relative w-full text-xs', className)} data-svadmin-component="MentionsInput">
+<div
+  bind:this={rootEl}
+  class={cn('relative w-full text-xs', className)}
+  data-svadmin-component="MentionsInput"
+  onfocusout={handleFocusOut}
+>
   <textarea
     bind:this={textareaEl}
     {value}
-    {placeholder}
+    placeholder={resolvedPlaceholder}
     rows={computedRows}
     {disabled}
+    role="combobox"
+    aria-autocomplete="list"
+    aria-expanded={showDropdown}
+    aria-controls={showDropdown ? listboxId : undefined}
+    aria-activedescendant={showDropdown && activeOptions[selectedIndex] ? optionId(selectedIndex) : undefined}
     class="w-full rounded-md border border-input bg-background p-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y"
     oninput={handleInput}
     onkeydown={handleKeyDown}
+    onblur={() => {
+      if (!dropdownEl?.contains(document.activeElement)) {
+        // defer check in case option button received focus via mousedown/click
+        queueMicrotask(() => {
+          if (!rootEl?.contains(document.activeElement) && !dropdownEl?.contains(document.activeElement)) {
+            showDropdown = false;
+            activeTrigger = null;
+          }
+        });
+      }
+    }}
   ></textarea>
 
-  {#if showDropdown && (activeOptions.length > 0 || isLoading || notFoundContent)}
+  {#if showDropdown && (activeOptions.length > 0 || isLoading || resolvedNotFound)}
     <div
+      bind:this={dropdownEl}
+      id={listboxId}
+      role="listbox"
+      aria-label={suggestionsAriaLabel}
       data-svadmin-mentions-dropdown
-      class="absolute left-0 top-full mt-1 z-50 min-w-48 max-h-56 overflow-y-auto rounded-lg border border-border bg-popover text-popover-foreground shadow-md p-1 animate-in fade-in-0 zoom-in-95"
+      style={popupCoords
+        ? `position:fixed;left:${popupCoords.left}px;top:${popupCoords.top}px;z-index:${effectiveZIndex};`
+        : caretOffset
+          ? `left:${caretOffset.left}px;top:${caretOffset.top}px;z-index:${effectiveZIndex};`
+          : `z-index:${effectiveZIndex};`}
+      class={cn(
+        'fixed z-50 min-w-48 max-h-56 overflow-y-auto rounded-lg border border-border bg-popover text-popover-foreground shadow-md p-1 animate-in fade-in-0 zoom-in-95',
+        !popupCoords && !caretOffset && 'absolute start-0 top-full mt-1',
+      )}
     >
-      <div class="px-2 py-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-        {activeTrigger === '#' ? 'Select Tag' : 'Mention Member'}
+      <div class="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+        {activeTrigger === '#' ? selectTagText : mentionMemberText}
       </div>
       {#if isLoading}
         <div class="px-2 py-2 text-xs text-muted-foreground" data-svadmin-mentions-loading role="status">
-          Loading…
+          {loadingText}
         </div>
       {:else if activeOptions.length === 0}
         <div class="px-2 py-2 text-xs text-muted-foreground" data-svadmin-mentions-empty>
-          {notFoundContent}
+          {resolvedNotFound}
         </div>
       {:else}
         {#each activeOptions as opt, idx (opt.id)}
           <button
             type="button"
+            id={optionId(idx)}
+            role="option"
+            aria-selected={idx === selectedIndex}
             class={cn(
-              'w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md text-left text-xs transition-colors cursor-pointer border-0',
+              'w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md text-start text-xs transition-colors cursor-pointer border-0',
               idx === selectedIndex ? 'bg-accent text-accent-foreground font-medium' : 'bg-transparent text-foreground hover:bg-muted/60'
             )}
+            onmousedown={(event) => event.preventDefault()}
             onclick={() => insertMention(opt)}
           >
             <div class="flex items-center gap-2 truncate">
@@ -261,7 +463,7 @@
             </div>
 
             {#if opt.subtitle}
-              <Badge variant="secondary" class="text-[10px] px-1 py-0">{opt.subtitle}</Badge>
+              <Badge variant="secondary" class="text-xs px-1 py-0">{opt.subtitle}</Badge>
             {/if}
           </button>
         {/each}

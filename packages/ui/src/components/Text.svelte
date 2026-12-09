@@ -1,13 +1,28 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import type { ComponentProps } from 'svelte';
+  import TypographyText from './TypographyText.svelte';
+  import { cn } from '../utils.js';
+
+  type Props = Omit<ComponentProps<typeof TypographyText>, 'type'> & {
+    type?: 'default' | 'secondary' | 'success' | 'warning' | 'danger' | 'primary';
+  };
 
   let {
     type = 'default',
+    text = $bindable(''),
+    editing = $bindable(false),
+    class: className = '',
     children,
-  }: {
-    type?: 'default' | 'secondary' | 'success' | 'warning' | 'danger';
-    children?: Snippet;
-  } = $props();
+    ...restProps
+  }: Props = $props();
 </script>
 
-<span class="svadmin-text" data-type={type}>{@render children?.()}</span>
+<TypographyText
+  {...restProps}
+  {type}
+  bind:text
+  bind:editing
+  class={cn('svadmin-text', className)}
+>
+  {@render children?.()}
+</TypographyText>

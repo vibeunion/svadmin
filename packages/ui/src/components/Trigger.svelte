@@ -1,0 +1,466 @@
+<script lang="ts" module>
+  import type { Snippet } from 'svelte';
+  import type { GetPopupContainer } from './ConfigProvider.svelte';
+
+  export type TriggerAction = 'hover' | 'click' | 'focus' | 'contextMenu';
+  export type TriggerPosition =
+    | 'top'
+    | 'tl'
+    | 'tr'
+    | 'bottom'
+    | 'bl'
+    | 'br'
+    | 'left'
+    | 'lt'
+    | 'lb'
+    | 'right'
+    | 'rt'
+    | 'rb';
+
+  export interface TriggerPopupAlign {
+    top?: number | undefined;
+    bottom?: number | undefined;
+    left?: number | undefined;
+    right?: number | undefined;
+  }
+
+  export interface TriggerProps {
+    trigger?: TriggerAction | TriggerAction[] | undefined;
+    popupVisible?: boolean | undefined;
+    defaultPopupVisible?: boolean | undefined;
+    position?: TriggerPosition | undefined;
+    popupAlign?: TriggerPopupAlign | undefined;
+    mouseEnterDelay?: number | undefined;
+    mouseLeaveDelay?: number | undefined;
+    autoFitPopupWidth?: boolean | undefined;
+    autoFitPopupMinWidth?: boolean | undefined;
+    autoFitPosition?: boolean | undefined;
+    alignPoint?: boolean | undefined;
+    unmountOnExit?: boolean | undefined;
+    showArrow?: boolean | undefined;
+    disabled?: boolean | undefined;
+    clickOutsideToClose?: boolean | undefined;
+    escToClose?: boolean | undefined;
+    getPopupContainer?: GetPopupContainer | undefined;
+    zIndex?: number | undefined;
+    onVisibleChange?: ((visible: boolean) => void) | undefined;
+    popup?: Snippet | undefined;
+    children?: Snippet | undefined;
+    class?: string | undefined;
+    popupClass?: string | undefined;
+  }
+</script>
+
+<script lang="ts">
+  import { onDestroy, untrack } from 'svelte';
+  import { Portal } from 'bits-ui';
+  import {
+    arrow,
+    autoUpdate,
+    computePosition,
+    flip,
+    offset,
+    shift,
+    type Placement,
+    type VirtualElement,
+  } from '@floating-ui/dom';
+  import { cn } from '../utils.js';
+  import { resolvePopupContainer, useComponentConfig } from './ConfigProvider.svelte';
+
+  const POSITION_TO_PLACEMENT: Record<TriggerPosition, Placement> = {
+    top: 'top',
+    tl: 'top-start',
+    tr: 'top-end',
+    bottom: 'bottom',
+    bl: 'bottom-start',
+    br: 'bottom-end',
+    left: 'left',
+    lt: 'left-start',
+    lb: 'left-end',
+    right: 'right',
+    rt: 'right-start',
+    rb: 'right-end',
+  };
+
+  const PLACEMENT_TO_POSITION: Record<Placement, TriggerPosition> = {
+    top: 'top',
+    'top-start': 'tl',
+    'top-end': 'tr',
+    bottom: 'bottom',
+    'bottom-start': 'bl',
+    'bottom-end': 'br',
+    left: 'left',
+    'left-start': 'lt',
+    'left-end': 'lb',
+    right: 'right',
+    'right-start': 'rt',
+    'right-end': 'rb',
+  };
+
+  let {
+    trigger = 'hover',
+    popupVisible = $bindable<boolean | undefined>(undefined),
+    defaultPopupVisible = false,
+    position = 'bottom',
+    popupAlign,
+    mouseEnterDelay = 100,
+    mouseLeaveDelay = 100,
+    autoFitPopupWidth = false,
+    autoFitPopupMinWidth = false,
+    autoFitPosition = true,
+    alignPoint = false,
+    unmountOnExit = true,
+    showArrow = false,
+    disabled = false,
+    clickOutsideToClose = true,
+    escToClose = true,
+    getPopupContainer,
+    zIndex: zIndexProp,
+    onVisibleChange,
+    popup,
+    children,
+    class: className = '',
+    popupClass = '',
+  }: TriggerProps = $props();
+
+  const config = useComponentConfig();
+  const uid = $props.id();
+
+  let internalVisible = $state(false);
+  let initializedDefault = false;
+  $effect.pre(() => {
+    if (!initializedDefault) {
+      initializedDefault = true;
+      if (popupVisible === undefined) {
+        internalVisible = defaultPopupVisible;
+      }
+    }
+  });
+
+  const isOpen = $derived(!disabled && (popupVisible !== undefined ? popupVisible : internalVisible));
+  const triggers = $derived<TriggerAction[]>(Array.isArray(trigger) ? trigger : [trigger]);
+  const effectiveZIndex = $derived(zIndexProp ?? config.zIndex ?? 1050);
+
+  let triggerRef = $state<HTMLElement | null>(null);
+  let popupRef = $state<HTMLElement | null>(null);
+  let arrowRef = $state<HTMLElement | null>(null);
+  let pointAnchor = $state<{ x: number; y: number } | null>(null);
+  let resolvedPosition = $state<TriggerPosition>(untrack(() => position));
+  let arrowCoords = $state<{ x?: number | undefined; y?: number | undefined; side: 'top' | 'bottom' | 'left' | 'right' }>({
+    side: 'top',
+  });
+  let popupCoords = $state<{ top: number; left: number; width?: number | undefined; minWidth?: number | undefined }>({
+    top: 0,
+    left: 0,
+  });
+  let positionGen = 0;
+
+  let enterTimer: ReturnType<typeof setTimeout> | null = null;
+  let leaveTimer: ReturnType<typeof setTimeout> | null = null;
+
+  function clearTimers(): void {
+    if (enterTimer) {
+      clearTimeout(enterTimer);
+      enterTimer = null;
+    }
+    if (leaveTimer) {
+      clearTimeout(leaveTimer);
+      leaveTimer = null;
+    }
+  }
+
+  onDestroy(() => {
+    clearTimers();
+  });
+
+  function setOpen(next: boolean): void {
+    if (disabled && next) return;
+    if (popupVisible !== undefined) {
+      popupVisible = next;
+    } else {
+      internalVisible = next;
+    }
+    onVisibleChange?.(next);
+  }
+
+  function hasTrigger(kind: TriggerAction): boolean {
+    return triggers.includes(kind);
+  }
+
+  function getVirtualAnchor(pt: { x: number; y: number }, contextElement: HTMLElement): VirtualElement {
+    return {
+      getBoundingClientRect: () => ({
+        x: pt.x,
+        y: pt.y,
+        top: pt.y,
+        bottom: pt.y,
+        left: pt.x,
+        right: pt.x,
+        width: 0,
+        height: 0,
+        toJSON: () => ({}),
+      }),
+      contextElement,
+    };
+  }
+
+  $effect(() => {
+    const triggerEl = triggerRef;
+    const floatingEl = popupRef;
+    const currentArrowEl = arrowRef;
+    const currentPosition = position;
+    const currentPoint = pointAnchor;
+    if (!isOpen || typeof window === 'undefined' || !triggerEl || !floatingEl) return;
+
+    let active = true;
+    const anchor: HTMLElement | VirtualElement =
+      alignPoint && currentPoint ? getVirtualAnchor(currentPoint, triggerEl) : triggerEl;
+
+    const updatePosition = async () => {
+      const gen = ++positionGen;
+      const gap = showArrow ? 10 : 6;
+      const middleware = [
+        offset(gap),
+        ...(autoFitPosition ? [flip({ padding: 8 }), shift({ padding: 8 })] : []),
+        ...(showArrow && currentArrowEl ? [arrow({ element: currentArrowEl, padding: 6 })] : []),
+      ];
+      const result = await computePosition(anchor, floatingEl, {
+        placement: POSITION_TO_PLACEMENT[currentPosition],
+        strategy: 'fixed',
+        middleware,
+      });
+      if (!active || gen !== positionGen || !isOpen || popupRef !== floatingEl) return;
+
+      let top = result.y;
+      let left = result.x;
+      if (popupAlign) {
+        if (popupAlign.top !== undefined) top += popupAlign.top;
+        if (popupAlign.bottom !== undefined) top -= popupAlign.bottom;
+        if (popupAlign.left !== undefined) left += popupAlign.left;
+        if (popupAlign.right !== undefined) left -= popupAlign.right;
+      }
+
+      const rect = triggerEl.getBoundingClientRect();
+      resolvedPosition = PLACEMENT_TO_POSITION[result.placement] ?? currentPosition;
+      const side = result.placement.split('-')[0] as 'top' | 'bottom' | 'left' | 'right';
+      const staticSide = ({ top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const)[side];
+      arrowCoords = {
+        x: result.middlewareData.arrow?.x,
+        y: result.middlewareData.arrow?.y,
+        side: staticSide,
+      };
+      popupCoords = {
+        top,
+        left,
+        width: autoFitPopupWidth ? rect.width : undefined,
+        minWidth: !autoFitPopupWidth && autoFitPopupMinWidth ? rect.width : undefined,
+      };
+    };
+
+    const stopAutoUpdate = autoUpdate(anchor, floatingEl, () => {
+      void updatePosition();
+    });
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!clickOutsideToClose) return;
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (triggerRef?.contains(target) || popupRef?.contains(target)) return;
+      setOpen(false);
+    };
+    const handleKeydown = (event: KeyboardEvent) => {
+      if (escToClose && event.key === 'Escape') {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown, true);
+    document.addEventListener('keydown', handleKeydown, true);
+    return () => {
+      active = false;
+      positionGen += 1;
+      stopAutoUpdate();
+      document.removeEventListener('pointerdown', handlePointerDown, true);
+      document.removeEventListener('keydown', handleKeydown, true);
+    };
+  });
+
+  const portalTarget = $derived.by(() => {
+    if (typeof document === 'undefined') return undefined;
+    const containerResolver = getPopupContainer ?? config.getPopupContainer;
+    return resolvePopupContainer(containerResolver, triggerRef ?? undefined) ?? document.body;
+  });
+
+  const arrowSide = $derived(
+    resolvedPosition.startsWith('t')
+      ? 'bottom'
+      : resolvedPosition.startsWith('b')
+        ? 'top'
+        : resolvedPosition.startsWith('l')
+          ? 'right'
+          : 'left',
+  );
+  const arrowStyle = $derived.by(() => {
+    const side = arrowCoords.side ?? arrowSide;
+    const parts = [`${side}: -5px`];
+    if (arrowCoords.x !== undefined) parts.push(`left: ${arrowCoords.x}px`);
+    else if (side === 'top' || side === 'bottom') parts.push('left: calc(50% - 4px)');
+    if (arrowCoords.y !== undefined) parts.push(`top: ${arrowCoords.y}px`);
+    else if (side === 'left' || side === 'right') parts.push('top: calc(50% - 4px)');
+    return parts.join('; ');
+  });
+
+  function scheduleOpen(): void {
+    clearTimers();
+    if (mouseEnterDelay <= 0) {
+      setOpen(true);
+      return;
+    }
+    enterTimer = setTimeout(() => setOpen(true), mouseEnterDelay);
+  }
+
+  function scheduleClose(): void {
+    clearTimers();
+    if (mouseLeaveDelay <= 0) {
+      setOpen(false);
+      return;
+    }
+    leaveTimer = setTimeout(() => setOpen(false), mouseLeaveDelay);
+  }
+
+  function handleMouseEnter(event: MouseEvent): void {
+    if (!hasTrigger('hover')) return;
+    if (alignPoint) pointAnchor = { x: event.clientX, y: event.clientY };
+    scheduleOpen();
+  }
+
+  function handleMouseLeave(): void {
+    if (!hasTrigger('hover')) return;
+    scheduleClose();
+  }
+
+  function handleClick(event: MouseEvent): void {
+    if (!hasTrigger('click')) return;
+    if (alignPoint) pointAnchor = { x: event.clientX, y: event.clientY };
+    setOpen(!isOpen);
+  }
+
+  function handleContextMenu(event: MouseEvent): void {
+    if (!hasTrigger('contextMenu')) return;
+    event.preventDefault();
+    pointAnchor = { x: event.clientX, y: event.clientY };
+    setOpen(true);
+  }
+
+  function handleFocusIn(): void {
+    if (!hasTrigger('focus')) return;
+    clearTimers();
+    setOpen(true);
+  }
+
+  function handleFocusOut(event: FocusEvent): void {
+    if (!hasTrigger('focus')) return;
+    const next = event.relatedTarget as Node | null;
+    if (next && (triggerRef?.contains(next) || popupRef?.contains(next))) return;
+    setOpen(false);
+  }
+</script>
+
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<span
+  bind:this={triggerRef}
+  class={cn('svadmin-trigger-wrapper inline-flex', className)}
+  data-svadmin-component="Trigger"
+  data-state={isOpen ? 'open' : 'closed'}
+  aria-controls={isOpen ? `svadmin-trigger-popup-${uid}` : undefined}
+  onmouseenter={handleMouseEnter}
+  onmouseleave={handleMouseLeave}
+  onclick={handleClick}
+  onkeydown={(e) => { if (hasTrigger('click') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setOpen(!isOpen); } }}
+  oncontextmenu={handleContextMenu}
+  onfocusin={handleFocusIn}
+  onfocusout={handleFocusOut}
+>
+  {@render children?.()}
+</span>
+
+{#if popup && (isOpen || !unmountOnExit)}
+  <Portal to={portalTarget ?? 'body'}>
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div
+      bind:this={popupRef}
+      id={`svadmin-trigger-popup-${uid}`}
+      class={cn(
+        'svadmin-trigger-popup',
+        !isOpen && 'svadmin-trigger-popup--hidden',
+        popupClass,
+      )}
+      data-svadmin-popup="Trigger"
+      data-position={resolvedPosition}
+      data-state={isOpen ? 'open' : 'closed'}
+      style:position="fixed"
+      style:top={`${popupCoords.top}px`}
+      style:left={`${popupCoords.left}px`}
+      style:width={popupCoords.width !== undefined ? `${popupCoords.width}px` : undefined}
+      style:min-width={popupCoords.minWidth !== undefined ? `${popupCoords.minWidth}px` : undefined}
+      style:z-index={effectiveZIndex}
+      onmouseenter={() => { if (hasTrigger('hover')) clearTimers(); }}
+      onmouseleave={handleMouseLeave}
+    >
+      {#if showArrow}
+        <span
+          bind:this={arrowRef}
+          class="svadmin-trigger-arrow"
+          data-arrow-side={arrowCoords.side ?? arrowSide}
+          style={arrowStyle}
+          aria-hidden="true"
+        ></span>
+      {/if}
+      {@render popup()}
+    </div>
+  </Portal>
+{/if}
+
+<style>
+  .svadmin-trigger-popup {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: var(--svadmin-shadow-overlay);
+    padding: var(--svadmin-space-2);
+    transition:
+      opacity var(--svadmin-motion-fast) var(--svadmin-motion-easing),
+      transform var(--svadmin-motion-fast) var(--svadmin-motion-easing);
+  }
+
+  .svadmin-trigger-popup--hidden {
+    display: none;
+  }
+
+  .svadmin-trigger-arrow {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: var(--popover);
+    border-inline-start: 1px solid var(--border);
+    border-top: 1px solid var(--border);
+    transform: rotate(45deg);
+    pointer-events: none;
+  }
+
+  .svadmin-trigger-arrow[data-arrow-side='top'] {
+    transform: rotate(45deg);
+  }
+
+  .svadmin-trigger-arrow[data-arrow-side='bottom'] {
+    transform: rotate(225deg);
+  }
+
+  .svadmin-trigger-arrow[data-arrow-side='left'] {
+    transform: rotate(-45deg);
+  }
+
+  .svadmin-trigger-arrow[data-arrow-side='right'] {
+    transform: rotate(135deg);
+  }
+</style>

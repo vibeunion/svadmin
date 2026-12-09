@@ -6,6 +6,8 @@ import * as Wave29Stories from '../stories/wave29-primitives.stories.js';
 import * as DisplayExtrasStories from '../stories/display-navigation-extras.stories.js';
 import * as ProTableFormStories from '../stories/pro-table-form.stories.js';
 import * as ChartsShowcaseStories from '../stories/charts-showcase.stories.js';
+import * as BatchProStories from '../stories/batch2-6-pro-charts.stories.js';
+import * as DataPrimitivesStories from '../stories/data-primitives-showcase.stories.js';
 
 afterEach(() => cleanup());
 
@@ -20,6 +22,8 @@ const modules: Array<[string, Record<string, unknown>]> = [
   ['Display & Navigation Extras', DisplayExtrasStories],
   ['Pro Table & Form', ProTableFormStories],
   ['Charts Showcase', ChartsShowcaseStories],
+  ['Batch 2-6 Pro & Access', BatchProStories],
+  ['Data & Form Primitives', DataPrimitivesStories],
 ];
 
 describe('Storybook play() assertions CI runner', () => {

@@ -200,7 +200,7 @@
       <button
         type="button"
         class="svadmin-toolbar-btn"
-        style="width: 100%; font-size: 13px; height: 34px; background: hsl(var(--primary) / 0.1); color: var(--editor-primary); font-weight: 500;"
+        style="width: 100%; font-size: 13px; height: 34px; background: var(--primary-light-1, color-mix(in srgb, var(--editor-primary) 12%, transparent)); color: var(--editor-primary); font-weight: 500;"
         onclick={insertByUrl}
         disabled={!url.trim()}
       >
@@ -221,7 +221,7 @@
         text-align: center;
         cursor: pointer;
         transition: border-color 0.15s ease, background 0.15s ease;
-        background: {dragover ? 'hsl(var(--primary) / 0.05)' : 'transparent'};
+        background: {dragover ? 'var(--primary-light-1, color-mix(in srgb, var(--editor-primary) 8%, transparent))' : 'transparent'};
       "
       ondrop={handleDrop}
       ondragover={handleDragOver}

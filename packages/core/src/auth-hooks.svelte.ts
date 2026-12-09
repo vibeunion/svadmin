@@ -81,7 +81,11 @@ function beginLiveSessionChange(provider: AuthProvider, intent: number) {
 }
 
 /** Read-only capability snapshot; consumers cannot mutate the underlying auth session. */
-export function captureAuthLiveScope(provider: AuthProvider | null) {
+export function captureAuthLiveScope(provider: AuthProvider | null): {
+  readonly cacheKey: string;
+  readonly available: boolean;
+  readonly isCurrent: () => boolean;
+} {
   if(!provider) return Object.freeze({ cacheKey: 'anonymous', available: true, isCurrent: () => true });
   const session=authSession(provider);
   session.observe();
@@ -90,7 +94,7 @@ export function captureAuthLiveScope(provider: AuthProvider | null) {
   return Object.freeze({
     cacheKey: `auth:${session.cacheId}:${revision}`,
     available,
-    isCurrent: () => available && authSession(provider)===session && session.liveRevision===revision &&
+    isCurrent: (): boolean => available && authSession(provider)===session && session.liveRevision===revision &&
       session.liveState==='ready' && session.inFlight===0,
   });
 }

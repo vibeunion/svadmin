@@ -109,10 +109,10 @@
     <div class="min-w-[700px]">
       <!-- Timeline Header -->
       <div class="svadmin-gantt__head flex border-b border-border/60 bg-muted/40 font-semibold text-muted-foreground">
-        <div class="w-56 p-2.5 border-r border-border/60 text-left shrink-0">{i18n.t('gantt.task')}</div>
+        <div class="w-56 p-2.5 border-e border-border/60 text-start shrink-0">{i18n.t('gantt.task')}</div>
         <div class="flex-1 flex">
           {#each days as day (day)}
-            <div class="flex-1 p-2 text-center border-r border-border/40 text-[11px] font-mono last:border-r-0">
+            <div class="flex-1 p-2 text-center border-e border-border/40 text-[11px] font-mono last:border-e-0">
               {day}
             </div>
           {/each}
@@ -140,7 +140,7 @@
             }}
           >
             <!-- Task Info Column -->
-            <div class="w-56 p-2.5 border-r border-border/60 flex items-center justify-between gap-2 shrink-0">
+            <div class="w-56 p-2.5 border-e border-border/60 flex items-center justify-between gap-2 shrink-0">
               <div class="truncate font-medium text-foreground">{task.title}</div>
               {#if task.status}
                 <Badge variant="outline" class={cn('text-[9px] px-1 py-0', getStatusBadgeVariant(task.status))}>
@@ -154,7 +154,7 @@
               <!-- Grid vertical guideline background -->
               <div class="absolute inset-0 flex pointer-events-none">
                 {#each days as _, idx (idx)}
-                  <div class="flex-1 border-r border-border/20 last:border-r-0"></div>
+                  <div class="flex-1 border-e border-border/20 last:border-e-0"></div>
                 {/each}
               </div>
 

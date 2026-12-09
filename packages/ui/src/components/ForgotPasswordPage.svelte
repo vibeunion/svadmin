@@ -41,7 +41,7 @@
       {#if sent}
         <div class="space-y-4">
           <Button variant="outline" class="w-full" onclick={() => adminContext.navigate('/login')}>
-            <ArrowLeft class="h-4 w-4 mr-2" />
+            <ArrowLeft class="h-4 w-4 me-2" />
             {i18n.t('auth.backToLogin')}
           </Button>
         </div>
@@ -57,13 +57,13 @@
           <div class="space-y-2">
             <Label for="forgot-identifier">{i18n.t('auth.usernameOrEmail')}</Label>
             <div class="relative">
-              <User class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none z-[1]" />
+              <User class="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none z-[1]" />
               <Input
                 id="forgot-identifier"
                 type="text"
                 placeholder={i18n.t('auth.identifierPlaceholder')}
                 bind:value={identifier}
-                class="pl-9"
+                class="ps-9"
                 autocomplete="username"
               />
             </div>
@@ -71,7 +71,7 @@
 
           <Button type="submit" class="w-full h-10" disabled={forgot.isLoading}>
             {#if forgot.isLoading}
-              <Loader2 class="h-4 w-4 animate-spin mr-2" />
+              <Loader2 class="h-4 w-4 animate-spin me-2" />
             {/if}
             {i18n.t('auth.sendResetLink')}
           </Button>

@@ -191,7 +191,7 @@
           <span class="text-xs font-medium text-foreground">各区域综合负载排行</span>
           <span class="text-[10px] text-muted-foreground">TOP {sortedRegions.length}</span>
         </div>
-        <div class="flex flex-col gap-2 overflow-y-auto max-h-[220px] pr-1">
+        <div class="flex flex-col gap-2 overflow-y-auto max-h-[220px] pe-1">
           {#each sortedRegions as r, idx (r.id)}
             {@const percent = Math.round((r.value / maxValue) * 100)}
             <div

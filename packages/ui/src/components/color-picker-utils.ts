@@ -1,4 +1,4 @@
-export type ColorFormat = 'hex' | 'rgb' | 'hsb';
+export type ColorFormat = 'hex' | 'rgb' | 'hsb' | 'hsv' | 'hsl';
 export type ColorPickerMode = 'single' | 'gradient';
 
 export interface GradientStop {
@@ -86,8 +86,40 @@ export function rgbaToHsva(r: number, g: number, b: number, a = 1): HsvaColor {
   };
 }
 
+export function hslaToHsva(h: number, sPercent: number, lPercent: number, a = 1): HsvaColor {
+  const s = clamp(sPercent, 0, 100) / 100;
+  const l = clamp(lPercent, 0, 100) / 100;
+  const v = l + s * Math.min(l, 1 - l);
+  const sv = v === 0 ? 0 : 2 * (1 - l / v);
+  return {
+    h: clamp(h, 0, 360),
+    s: clamp(sv * 100, 0, 100),
+    v: clamp(v * 100, 0, 100),
+    a: clamp(a, 0, 1),
+  };
+}
+
+export function hsvaToHsla(hsva: HsvaColor): { h: number; s: number; l: number; a: number } {
+  const s = clamp(hsva.s, 0, 100) / 100;
+  const v = clamp(hsva.v, 0, 100) / 100;
+  const l = v * (1 - s / 2);
+  const sl = l === 0 || l === 1 ? 0 : (v - l) / Math.min(l, 1 - l);
+  return {
+    h: Math.round(((hsva.h % 360) + 360) % 360),
+    s: Math.round(sl * 100),
+    l: Math.round(l * 100),
+    a: clamp(Number(hsva.a.toFixed(2)), 0, 1),
+  };
+}
+
 export function parseColorToHsva(raw: string | undefined): HsvaColor {
   const input = (raw ?? '').trim();
+  if (/^#[0-9a-fA-F]{3}$/.test(input)) {
+    const r = parseInt((input[1] ?? '0') + (input[1] ?? '0'), 16);
+    const g = parseInt((input[2] ?? '0') + (input[2] ?? '0'), 16);
+    const b = parseInt((input[3] ?? '0') + (input[3] ?? '0'), 16);
+    return rgbaToHsva(r, g, b, 1);
+  }
   if (/^#[0-9a-fA-F]{6}$/.test(input)) {
     const r = parseInt(input.slice(1, 3), 16);
     const g = parseInt(input.slice(3, 5), 16);
@@ -114,7 +146,7 @@ export function parseColorToHsva(raw: string | undefined): HsvaColor {
       : 1;
     return rgbaToHsva(r, g, b, Number.isFinite(a) ? a : 1);
   }
-  const hsbMatch = input.match(/^hsba?\(\s*(\d{1,3})[\s,]+(\d{1,3})%?[\s,]+(\d{1,3})%?(?:[\s,/]+([\d.]+))?\s*\)$/i);
+  const hsbMatch = input.match(/^(?:hsb|hsv)a?\(\s*(\d{1,3})[\s,]+(\d{1,3})%?[\s,]+(\d{1,3})%?(?:[\s,/]+([\d.]+))?\s*\)$/i);
   if (hsbMatch) {
     return {
       h: clamp(Number(hsbMatch[1]), 0, 360),
@@ -122,6 +154,21 @@ export function parseColorToHsva(raw: string | undefined): HsvaColor {
       v: clamp(Number(hsbMatch[3]), 0, 100),
       a: hsbMatch[4] ? clamp(Number(hsbMatch[4]), 0, 1) : 1,
     };
+  }
+  const hslMatch = input.match(/^hsla?\(\s*(\d{1,3})[\s,]+(\d{1,3})%?[\s,]+(\d{1,3})%?(?:[\s,/]+([\d.]+%?))?\s*\)$/i);
+  if (hslMatch) {
+    const alphaRaw = hslMatch[4];
+    const a = alphaRaw
+      ? alphaRaw.endsWith('%')
+        ? parseFloat(alphaRaw) / 100
+        : parseFloat(alphaRaw)
+      : 1;
+    return hslaToHsva(
+      Number(hslMatch[1]),
+      Number(hslMatch[2]),
+      Number(hslMatch[3]),
+      Number.isFinite(a) ? a : 1,
+    );
   }
   return parseColorToHsva(DEFAULT_COLOR_PICKER_HEX);
 }
@@ -131,11 +178,18 @@ export function formatColorFromHsva(hsva: HsvaColor, format: ColorFormat, showAl
   if (format === 'rgb') {
     return showAlpha || a < 1 ? `rgba(${r}, ${g}, ${b}, ${a})` : `rgb(${r}, ${g}, ${b})`;
   }
-  if (format === 'hsb') {
+  if (format === 'hsb' || format === 'hsv') {
     const h = Math.round(hsva.h);
     const s = Math.round(hsva.s);
     const v = Math.round(hsva.v);
-    return showAlpha || a < 1 ? `hsba(${h}, ${s}%, ${v}%, ${a})` : `hsb(${h}, ${s}%, ${v}%)`;
+    const prefix = format === 'hsv' ? 'hsv' : 'hsb';
+    return showAlpha || a < 1 ? `${prefix}a(${h}, ${s}%, ${v}%, ${a})` : `${prefix}(${h}, ${s}%, ${v}%)`;
+  }
+  if (format === 'hsl') {
+    const hsl = hsvaToHsla(hsva);
+    return showAlpha || hsl.a < 1
+      ? `hsla(${hsl.h}, ${hsl.s}%, ${hsl.l}%, ${hsl.a})`
+      : `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`;
   }
   const hex = `#${[r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
   if (showAlpha && a < 1) {

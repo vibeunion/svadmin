@@ -267,7 +267,7 @@
     <div
       class={cn(
         'rounded-lg border p-3 space-y-3 transition-colors',
-        depth === 0 ? 'border-border bg-muted/20' : 'border-primary/20 bg-primary/5 ml-4'
+        depth === 0 ? 'border-border bg-muted/20' : 'border-primary/20 bg-primary/5 ms-4'
       )}
       data-query-group={group.id}
     >
@@ -350,7 +350,7 @@
       </div>
 
       <!-- Group Rules / Subgroups -->
-      <div class="space-y-2 pl-2 border-l-2 border-border/80">
+      <div class="space-y-2 ps-2 border-s-2 border-border/80">
         {#each group.rules as item (item.id)}
           {#if isGroup(item)}
             {@render renderGroup(item, depth + 1, group)}
@@ -438,7 +438,7 @@
               {#if !readOnly}
                 <button
                   type="button"
-                  class="rounded p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors ml-auto cursor-pointer"
+                  class="rounded p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors ms-auto cursor-pointer"
                   onclick={() => removeRule(group, item.id)}
                   aria-label="Delete rule"
                 >

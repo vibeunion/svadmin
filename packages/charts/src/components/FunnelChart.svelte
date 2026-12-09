@@ -1,7 +1,10 @@
 <script lang="ts">
-
   import ChartTooltip from './ChartTooltip.svelte';
-  import { CHART_PALETTE, formatChartNumber, formatChartPercent, observeChartWidth } from './chart-utils.js';
+  import ChartStatusState from './ChartStatusState.svelte';
+  import ChartExportToolbar from './ChartExportToolbar.svelte';
+  import ChartDataTable from './ChartDataTable.svelte';
+  import { CHART_PALETTE, observeChartWidth } from './chart-utils.js';
+  import { chartMessages, formatChartNumberLocale, formatChartPercentLocale } from './chart-i18n.js';
 
   interface Stage {
     label: string;
@@ -16,19 +19,34 @@
     gap?: number;
     showValue?: boolean;
     showTooltip?: boolean;
+    showExport?: boolean;
+    exportFilename?: string;
+    loading?: boolean;
+    error?: string | boolean | Error | null;
+    emptyText?: string;
+    locale?: string;
+    onSelect?: (stage: Stage, index: number) => void;
     class?: string;
   }
 
   let {
-    data,
+    data = [],
     width = 320,
     stageHeight = 52,
     gap = 6,
     showValue = true,
     showTooltip = true,
+    showExport = false,
+    exportFilename = 'funnel-chart',
+    loading = false,
+    error = null,
+    emptyText,
+    locale,
+    onSelect,
     class: className = '',
   }: Props = $props();
 
+  const msg = $derived(chartMessages(locale));
   let containerEl = $state<HTMLElement | null>(null);
   let measuredWidth = $state(0);
   let hoveredIndex = $state<number | null>(null);
@@ -48,12 +66,26 @@
   function halfWidth(value: number) {
     return Math.max(12, (value / max) * (renderWidth / 2 - 12));
   }
+
+  const exportColumns = $derived([msg.category, msg.value, msg.share]);
+  const exportRows = $derived(
+    data.map((stage) => [
+      stage.label,
+      stage.value,
+      formatChartPercentLocale(total > 0 ? stage.value / total : 0, locale),
+    ]),
+  );
 </script>
 
-<div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-center {className}">
-  {#if data.length === 0}
-    <p class="py-8 text-sm text-muted-foreground">No data</p>
+<div bind:this={containerEl} class="relative inline-flex max-w-full flex-col items-center {className}" data-svadmin-component="FunnelChart">
+  {#if loading || error || data.length === 0}
+    <ChartStatusState {loading} {error} empty={data.length === 0} {emptyText} {locale} height={stageHeight * 3} />
   {:else}
+    {#if showExport}
+      <div class="mb-2 flex w-full justify-end">
+        <ChartExportToolbar container={containerEl} columns={exportColumns} rows={exportRows} filename={exportFilename} {locale} />
+      </div>
+    {/if}
     <svg viewBox="0 0 {renderWidth} {height}" width={renderWidth} height={height} class="h-auto max-w-full" role="img" aria-label="Funnel chart">
       {#each data as stage, index (stage.label)}
         {@const top = index * (stageHeight + gap)}
@@ -70,8 +102,10 @@
           stroke-width={active ? '2' : '1.5'}
           role="img"
           aria-label="{stage.label}: {stage.value}"
+          class="cursor-pointer"
           onmouseenter={() => (hoveredIndex = index)}
           onmouseleave={() => (hoveredIndex = null)}
+          onclick={() => onSelect?.(stage, index)}
         >
           <title>{stage.label}: {stage.value}</title>
         </polygon>
@@ -80,7 +114,7 @@
         </text>
         {#if showValue}
           <text x={renderWidth / 2} y={top + 37} text-anchor="middle" fill="var(--muted-foreground)" font-size="11" pointer-events="none">
-            {formatChartNumber(stage.value)} · {formatChartPercent(total > 0 ? stage.value / total : 0)}
+            {formatChartNumberLocale(stage.value, locale)} · {formatChartPercentLocale(total > 0 ? stage.value / total : 0, locale)}
           </text>
         {/if}
       {/each}
@@ -90,10 +124,11 @@
       <div class="pointer-events-none absolute top-2 right-2 z-10">
         <ChartTooltip
           title={hoveredStage.label}
-          value="{formatChartNumber(hoveredStage.value)} ({formatChartPercent(total > 0 ? hoveredStage.value / total : 0)})"
+          value="{formatChartNumberLocale(hoveredStage.value, locale)} ({formatChartPercentLocale(total > 0 ? hoveredStage.value / total : 0, locale)})"
           color={hoveredStage.color ?? CHART_PALETTE[hoveredIndex % CHART_PALETTE.length]}
         />
       </div>
     {/if}
+    <ChartDataTable columns={exportColumns} rows={exportRows} {locale} />
   {/if}
 </div>

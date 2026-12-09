@@ -8,6 +8,7 @@
 
   import { captureAdminContext, createEnterpriseRequestContext, useList, type DashboardProvider } from '@svadmin/core';
   import { addTranslations, useTranslation } from '@svadmin/core/i18n';
+  import { BarChart } from '@svadmin/charts';
   import { AuditSection, ChartContainer, DashboardPage, DataState, MetricBlock, Progress, StatusPill, type AuditDataState } from '@svadmin/ui';
   import {
     Bell,
@@ -161,6 +162,14 @@
   const pendingAdjustments = $derived(adjustments.filter((adjustment) => adjustment.status === 'pending_approval').length);
   const reviewReorderRules = $derived(reorderRules.filter((rule) => rule.status === 'review').length);
   const bestSellers = $derived(products.slice().sort((a, b) => b.stock - a.stock).slice(0, 3));
+  const bestSellersChartData = $derived(
+    bestSellers.map((product) => ({
+      name: product.name,
+      sku: product.sku,
+      stock: product.stock,
+      share: totalStock ? Math.round((product.stock / totalStock) * 100) : 0,
+    })),
+  );
   const teamMembers = $derived(users.slice(0, 4));
 
   const stats = $derived([
@@ -482,27 +491,50 @@
     </div>
 
     <div class="dashboard-primary-grid mt-4">
-      <ChartContainer title={i18n.t('dashboard.section.bestSellers')}
-        state={sectionState(productsQuery, bestSellers.length)} retry={() => void productsQuery.refetch()}>
+      <ChartContainer
+        title={i18n.t('dashboard.section.bestSellers')}
+        state={sectionState(productsQuery, bestSellers.length)}
+        retry={() => void productsQuery.refetch()}
+        data={bestSellersChartData}
+        columns={[
+          { key: 'name', label: i18n.t('dashboard.section.products') },
+          { key: 'sku', label: 'SKU' },
+          { key: 'stock', label: i18n.t('dashboard.stat.stockUnits') },
+          { key: 'share', label: '%' },
+        ]}
+        exportFilename="best-sellers-stock"
+        showBrush={false}
+      >
         {#snippet actions()}
           <a class="text-sm font-medium text-primary hover:underline" href="#/products">{i18n.t('dashboard.section.products')}</a>
         {/snippet}
-        <div class="divide-y" data-svadmin-component="BestSellersList" data-svadmin-resource="products">
-          {#each bestSellers as product (product.id)}
-            <div class="grid gap-3 px-6 py-4 sm:grid-cols-[1fr_auto] sm:items-center">
-              <div class="min-w-0">
-                <p class="truncate text-sm font-medium text-foreground">{product.name}</p>
-                <p class="text-xs text-muted-foreground">{product.sku}</p>
-              </div>
-              <div class="min-w-40">
-                <div class="flex items-center justify-between text-xs text-muted-foreground">
-                  <span>{i18n.t('dashboard.section.fastMoving')}</span>
-                  <span>{product.stock}</span>
+        <div class="space-y-2">
+          <div class="px-4 pt-3">
+            <BarChart
+              categories={bestSellers.map((product) => product.sku)}
+              series={[{ name: i18n.t('dashboard.stat.stockUnits'), data: bestSellers.map((product) => product.stock) }]}
+              height={150}
+              showLegend={false}
+              showTooltip
+            />
+          </div>
+          <div class="divide-y" data-svadmin-component="BestSellersList" data-svadmin-resource="products">
+            {#each bestSellers as product (product.id)}
+              <div class="grid gap-3 px-6 py-4 sm:grid-cols-[1fr_auto] sm:items-center">
+                <div class="min-w-0">
+                  <p class="truncate text-sm font-medium text-foreground">{product.name}</p>
+                  <p class="text-xs text-muted-foreground">{product.sku}</p>
                 </div>
-                <Progress class="mt-2" percent={totalStock ? Math.round(product.stock / totalStock * 100) : 0} />
+                <div class="min-w-40">
+                  <div class="flex items-center justify-between text-xs text-muted-foreground">
+                    <span>{i18n.t('dashboard.section.fastMoving')}</span>
+                    <span>{product.stock}</span>
+                  </div>
+                  <Progress class="mt-2" percent={totalStock ? Math.round(product.stock / totalStock * 100) : 0} />
+                </div>
               </div>
-            </div>
-          {/each}
+            {/each}
+          </div>
         </div>
       </ChartContainer>
 

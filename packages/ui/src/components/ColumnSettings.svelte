@@ -5,6 +5,7 @@
   import * as Popover from './ui/popover/index.js';
   import { SlidersHorizontal, RotateCcw, ArrowUp, ArrowDown, Search, Lock, Pin, PinOff, GripVertical } from '@lucide/svelte';
   import { cn } from '../utils.js';
+  import { componentText } from './component-messages.js';
 
   export interface ColumnItem {
     key: string;
@@ -150,14 +151,14 @@
     onchange?.(columns);
   }
 
-  function toggleFixed(key: string) {
+  function toggleFixed(key: string, side: 'left' | 'right' = 'left') {
     columns = columns.map((column) => {
       if (column.key !== key) return column;
-      if (column.fixed) {
+      if (column.fixed === side || (side === 'left' && column.fixed !== undefined)) {
         const { fixed: _fixed, ...rest } = column;
         return rest;
       }
-      return { ...column, fixed: 'left' as const };
+      return { ...column, fixed: side };
     });
     savePreference(columns);
     onchange?.(columns);
@@ -245,12 +246,12 @@
     <!-- Filter input if many columns -->
     {#if columns.length > 6}
       <div class="relative mt-2 mb-1">
-        <Search class="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground" />
+        <Search class="absolute start-2 top-2 h-3.5 w-3.5 text-muted-foreground" />
         <input
           type="text"
           bind:value={filterText}
           placeholder={i18n.t('common.search', { defaultValue: 'Search columns…' })}
-          class="h-7.5 w-full rounded-md border border-input bg-muted/40 pl-7 pr-2 text-xs placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          class="h-7.5 w-full rounded-md border border-input bg-muted/40 ps-7 pe-2 text-xs placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         />
       </div>
     {/if}
@@ -270,7 +271,7 @@
     {/if}
 
     <!-- Column list with ordering -->
-    <div class="mt-2 max-h-60 overflow-y-auto space-y-1 pr-1">
+    <div class="mt-2 max-h-60 overflow-y-auto space-y-1 pe-1">
       {#each filteredColumns as col (col.key)}
         {@const realIdx = columns.findIndex((c) => c.key === col.key)}
         <div
@@ -305,10 +306,10 @@
             dragOverColKey === col.key && 'ring-1 ring-primary bg-primary/5',
           )}
         >
-          <span class="mr-1 inline-flex shrink-0 cursor-grab text-muted-foreground/60 hover:text-foreground" aria-hidden="true">
+          <span class="me-1 inline-flex shrink-0 cursor-grab text-muted-foreground/60 hover:text-foreground" aria-hidden="true">
             <GripVertical class="h-3.5 w-3.5" />
           </span>
-          <label class="flex items-center gap-2 cursor-pointer select-none truncate flex-1 pr-2" title={col.label}>
+          <label class="flex items-center gap-2 cursor-pointer select-none truncate flex-1 pe-2" title={col.label}>
             <Checkbox
               checked={col.visible}
               disabled={col.required}
@@ -333,10 +334,23 @@
               title={col.fixed ? i18n.t('columnSettings.unpin') : i18n.t('columnSettings.pinLeft')}
               aria-pressed={Boolean(col.fixed)}
               data-column-fixed={col.fixed ?? 'none'}
-              onclick={() => toggleFixed(col.key)}
+              onclick={() => toggleFixed(col.key, 'left')}
             >
               {#if col.fixed}<PinOff class="h-3 w-3" />{:else}<Pin class="h-3 w-3" />{/if}
             </Button>
+            {#if col.fixed !== 'right'}
+              {@const pinRightLabel = componentText(i18n, i18n.locale, 'table.pinRight')}
+              <Button
+                variant="ghost"
+                size="icon"
+                class="h-5 w-5 text-muted-foreground hover:text-foreground"
+                aria-label={pinRightLabel}
+                title={pinRightLabel}
+                onclick={() => toggleFixed(col.key, 'right')}
+              >
+                <Pin class="h-3 w-3 rotate-90" />
+              </Button>
+            {/if}
             <div class="flex items-center gap-0.5 opacity-70 group-hover:opacity-100 transition-opacity">
             <Button
               variant="ghost"

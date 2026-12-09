@@ -13,10 +13,25 @@
   import { X, Upload, RotateCw, Ban, Eye, Download, Plus } from '@lucide/svelte';
   import { Button } from './ui/button/index.js';
   import ImagePreview from './ImagePreview.svelte';
+  import FileUploadCropDialog from './FileUploadCropDialog.svelte';
   import MediaThumbnail from './content/MediaThumbnail.svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import { componentText } from './component-messages.js';
-  import { createPreviewUrl, extractClipboardFiles, isImageFile, mapUploadRejectionKey, reorderList, revokePreviewUrl, uploadFileInChunks, validateUploadFile } from './file-upload-helpers.js';
+  import {
+    applyUploadItemUpdate,
+    createCustomRequestUploadHandler,
+    createPreviewUrl,
+    extractClipboardFiles,
+    extractDropFiles,
+    isImageFile,
+    mapUploadRejectionKey,
+    reorderList,
+    revokePreviewUrl,
+    uploadFileInChunks,
+    validateUploadFile,
+    type CustomRequestHandler,
+    type UploadItemUpdate,
+  } from './file-upload-helpers.js';
   import { createXhrUploadHandler } from './file-upload-xhr.js';
   import type {
     BeforeUploadHandler, ChunkUploadHandler, UploadItem, UploadSession, UploadCancellation, UploadHandler, UploadCancelHandler,
@@ -50,6 +65,7 @@
     data?: Record<string, string | Blob> | ((file: File) => Record<string, string | Blob>) | undefined;
     withCredentials?: boolean | undefined;
     upload?: UploadHandler | undefined;
+    customRequest?: CustomRequestHandler | undefined;
     cancelUpload?: UploadCancelHandler | undefined;
     onchange?: ((items: UploadItem[]) => void) | undefined;
     onChange?: ((items: UploadItem[]) => void) | undefined;
@@ -57,15 +73,18 @@
     onDownload?: ((item: UploadItem) => void) | undefined;
     /** 返回 false 时不移除。异步检查完成前文件仍留在列表里。 */
     beforeRemove?: ((item: UploadItem) => boolean | Promise<boolean>) | undefined;
-    listType?: 'text' | 'picture' | 'picture-card' | undefined;
+    listType?: 'text' | 'picture' | 'picture-list' | 'picture-card' | undefined;
     allowPaste?: boolean | undefined;
     sortable?: boolean | undefined;
     onPreview?: ((item: UploadItem) => void) | undefined;
+    crop?: boolean | { aspectRatio?: number; shape?: 'rect' | 'round' } | undefined;
+    drag?: boolean | undefined;
     onCrop?: ((file: File) => Promise<File | null> | File | null) | undefined;
     beforeUpload?: BeforeUploadHandler | undefined;
     directory?: boolean | undefined;
     chunkSize?: number | undefined;
     uploadChunk?: ChunkUploadHandler | undefined;
+    tip?: Snippet | string | undefined;
     renderUploadItem?: Snippet<[{ item: UploadItem; actions: { preview: () => void; remove: () => void; download: () => void; retry: () => void; cancel: () => void } }]>;
     children?: Snippet;
     class?: string | undefined;
@@ -93,32 +112,23 @@
     data,
     withCredentials = false,
     upload,
+    customRequest,
     cancelUpload,
     onchange,
     onChange,
-    onReject,
-    onDownload,
-    beforeRemove,
-    listType = 'text',
-    allowPaste = false,
-    sortable = false,
-    onPreview,
-    onCrop,
-    beforeUpload,
-    directory = false,
-    chunkSize,
-    uploadChunk,
-    renderUploadItem,
-    children,
-    class: className = '',
+    onReject, onDownload, beforeRemove, listType = 'text', allowPaste = false, sortable = false,
+    onPreview, crop = false, drag = true, onCrop, beforeUpload, directory = false, chunkSize, uploadChunk, tip,
+    renderUploadItem, children, class: className = ''
   }: Props = $props();
 
   const i18n = useTranslation();
   const effectiveUpload = $derived<UploadHandler | undefined>(
     upload ??
-      (uploadChunk
-        ? ((file, session) => uploadFileInChunks(file, session, uploadChunk, chunkSize))
-        : (action ? createXhrUploadHandler({ action, headers, data, withCredentials, name }) : undefined)),
+      (customRequest
+        ? createCustomRequestUploadHandler(customRequest, { headers, data, withCredentials, name })
+        : uploadChunk
+          ? ((file, session) => uploadFileInChunks(file, session, uploadChunk, chunkSize))
+          : (action ? createXhrUploadHandler({ action, headers, data, withCredentials, name }) : undefined)),
   );
   let input: HTMLInputElement | undefined = $state();
   let items = $state<UploadItem[]>(untrack(() => (fileList ?? defaultFileList ?? []).map(entry => ({ ...entry }))));
@@ -130,6 +140,7 @@
   let previewUrls = $state<Record<string, string>>({});
   let previewModalItem = $state<UploadItem | null>(null);
   let previewOpen = $state(false);
+  let dragOver = $state(false);
   let dragSourceIndex = $state<number | null>(null);
   let rejected = $state<{ name: string; reason: string }[]>([]);
   let sequence = 0;
@@ -287,25 +298,8 @@
     return typeof candidate === 'number' && Number.isSafeInteger(candidate) && candidate > 0 ? candidate : 10;
   });
 
-  type UploadItemUpdate = Partial<Omit<UploadItem, 'error' | 'url' | 'uploadId' | 'cleanupStatus'>> & {
-    [K in 'error' | 'url' | 'uploadId' | 'cleanupStatus']?: UploadItem[K] | undefined;
-  };
-
   function updateItem(id: string, update: UploadItemUpdate): void {
-    items = items.map(item => {
-      if (item.id !== id) return item;
-      const { error, url, uploadId, cleanupStatus, ...required } = update;
-      const next: UploadItem = { ...item, ...required };
-      if ('error' in update && error === undefined) delete next.error;
-      if ('url' in update && url === undefined) delete next.url;
-      if ('uploadId' in update && uploadId === undefined) delete next.uploadId;
-      if ('cleanupStatus' in update && cleanupStatus === undefined) delete next.cleanupStatus;
-      if (error !== undefined) next.error = error;
-      if (url !== undefined) next.url = url;
-      if (uploadId !== undefined) next.uploadId = uploadId;
-      if (cleanupStatus !== undefined) next.cleanupStatus = cleanupStatus;
-      return next;
-    });
+    items = items.map(item => (item.id === id ? applyUploadItemUpdate(item, update) : item));
     emitChange();
   }
 
@@ -400,6 +394,10 @@
     }
   }
 
+  let pendingCrop = $state<{ file: File; resolve: (file: File | null) => void } | null>(null);
+  function openBuiltinCrop(file: File): Promise<File | null> {
+    return new Promise((resolve) => { pendingCrop = { file, resolve }; });
+  }
   async function enqueueProcessedFile(rawFile: File, state: { accepted: number }): Promise<void> {
     let currentFile: File = rawFile;
     if (beforeUpload) {
@@ -409,13 +407,14 @@
         onReject?.(rawFile, 'Upload cancelled.');
         return;
       }
-      if (decision instanceof File) {
-        currentFile = decision;
-      } else if (typeof Blob !== 'undefined' && decision instanceof Blob) {
+      if (decision instanceof File) currentFile = decision;
+      else if (typeof Blob !== 'undefined' && decision instanceof Blob) {
         currentFile = new File([decision], rawFile.name, { type: decision.type || rawFile.type });
       }
     }
-    const file = onCrop && isImageFile(currentFile) ? await onCrop(currentFile) : currentFile;
+    const file = isImageFile(currentFile)
+      ? (onCrop ? await onCrop(currentFile) : crop ? await openBuiltinCrop(currentFile) : currentFile)
+      : currentFile;
     if (!file || destroyed) return;
     const full = multiple ? items.length >= normalizedMaxFiles : state.accepted > 0;
     const reason = validate(file) ?? (full ? 'Maximum file count exceeded.' : undefined);
@@ -442,23 +441,18 @@
     emitChange();
     if (autoUpload) void process(item);
   }
-
   function addFiles(selected: File[]): void {
     flushNativeReset();
     if (destroyed || disabled) return;
     syncNativeInput();
     rejected = [];
     const state = { accepted: 0 };
-    if (!onCrop && !beforeUpload) {
+    if (!onCrop && !crop && !beforeUpload) {
       for (const file of selected) {
         if (destroyed) return;
         const full = multiple ? items.length >= normalizedMaxFiles : state.accepted > 0;
         const reason = validate(file) ?? (full ? 'Maximum file count exceeded.' : undefined);
-        if (reason) {
-          rejected = [...rejected, { name: file.name, reason }];
-          onReject?.(file, reason);
-          continue;
-        }
+        if (reason) { rejected = [...rejected, { name: file.name, reason }]; onReject?.(file, reason); continue; }
         state.accepted += 1;
         const id = nextId();
         const item: UploadItem = { id, file, status: 'queued', progress: 0 };
@@ -467,11 +461,7 @@
           if (url) previewUrls = { ...previewUrls, [id]: url };
         }
         if (!multiple) {
-          for (const previous of items) {
-            retire(previous.id, 'replace');
-            revokePreviewUrl(previewUrls[previous.id]);
-            latestAttempts.delete(previous.id);
-          }
+          for (const previous of items) { retire(previous.id, 'replace'); revokePreviewUrl(previewUrls[previous.id]); latestAttempts.delete(previous.id); }
         }
         items = multiple ? [...items, item] : [item];
         emitChange();
@@ -479,11 +469,7 @@
       }
       return;
     }
-    void (async () => {
-      for (const file of selected) {
-        await enqueueProcessedFile(file, state);
-      }
-    })();
+    void (async () => { for (const file of selected) await enqueueProcessedFile(file, state); })();
   }
 
   function handleInput(event: Event): void {
@@ -581,15 +567,39 @@
   }
 
   const listVisible = $derived(showUploadList !== false);
-  const showPreviewIcon = $derived(
-    typeof showUploadList === 'object' ? (showUploadList.showPreviewIcon ?? true) : true,
-  );
-  const showRemoveIcon = $derived(
-    typeof showUploadList === 'object' ? (showUploadList.showRemoveIcon ?? true) : true,
-  );
-  const showDownloadIcon = $derived(
-    typeof showUploadList === 'object' ? (showUploadList.showDownloadIcon ?? true) : true,
-  );
+  const showPreviewIcon = $derived(typeof showUploadList === 'object' ? (showUploadList.showPreviewIcon ?? true) : true);
+  const showRemoveIcon = $derived(typeof showUploadList === 'object' ? (showUploadList.showRemoveIcon ?? true) : true);
+  const showDownloadIcon = $derived(typeof showUploadList === 'object' ? (showUploadList.showDownloadIcon ?? true) : true);
+  const showPictureCardTile = $derived(listType === 'picture-card' && !children && items.length < normalizedMaxFiles);
+
+  function handleDragEnter(event: DragEvent): void {
+    event.preventDefault();
+    if (!disabled) dragOver = true;
+  }
+
+  function handleDragOver(event: DragEvent): void {
+    event.preventDefault();
+    if (!disabled) dragOver = true;
+  }
+
+  function handleDragLeave(event: DragEvent): void {
+    const target = event.currentTarget as HTMLElement | null;
+    const related = event.relatedTarget as Node | null;
+    if (!target || !related || !target.contains(related)) dragOver = false;
+  }
+
+  function handleDrop(event: DragEvent): void {
+    event.preventDefault();
+    dragOver = false;
+    if (disabled) return;
+    if (directory) {
+      void extractDropFiles(event.dataTransfer, true).then((files) => {
+        if (files.length > 0) addFiles(files);
+      });
+      return;
+    }
+    addFiles(Array.from(event.dataTransfer?.files ?? []));
+  }
 
   function handleKeydown(event: KeyboardEvent): void {
     if (disabled) return;
@@ -599,6 +609,15 @@
     }
   }
 </script>
+
+{#snippet pictureCardTile()}
+  <button type="button" class="svadmin-file-upload-picture-card-btn inline-flex h-24 w-24 flex-col items-center justify-center gap-1 rounded-sm border border-dashed border-border bg-muted/40 text-xs text-muted-foreground hover:border-primary hover:text-primary cursor-pointer"
+    data-svadmin-upload-picture-trigger data-drag-over={dragOver ? 'true' : undefined} aria-label={ariaLabel ?? i18n.t('upload.selectOrDrop')} aria-describedby={describedby} {disabled}
+    onclick={() => { if (!disabled) input?.click(); }} ondragenter={handleDragEnter} ondragover={handleDragOver} ondragleave={handleDragLeave} ondrop={handleDrop}>
+    <Plus class="size-5" aria-hidden="true" />
+    <span>{i18n.t('common.upload', undefined) || '+'}</span>
+  </button>
+{/snippet}
 
 <div class={`svadmin-file-upload ${className}`} data-list-type={listType} onpaste={handlePaste}>
   <input bind:this={input} type="file" {id} name={effectiveUpload ? undefined : name} {accept} {multiple}
@@ -618,24 +637,32 @@
       {@render children()}
     </div>
   {:else if listType === 'picture-card'}
-    <button type="button" class="svadmin-file-upload-picture-card-btn inline-flex h-24 w-24 flex-col items-center justify-center gap-1 rounded-sm border border-dashed border-border bg-muted/40 text-xs text-muted-foreground hover:border-primary hover:text-primary cursor-pointer"
-      data-svadmin-upload-picture-trigger aria-label={ariaLabel ?? i18n.t('upload.selectOrDrop')} aria-describedby={describedby} {disabled}
-      onclick={() => { if (!disabled) input?.click(); }} ondragover={(e) => e.preventDefault()}
-      ondrop={(e) => { e.preventDefault(); addFiles(Array.from(e.dataTransfer?.files ?? [])); }}>
-      <Plus class="size-5" aria-hidden="true" />
-      <span>{i18n.t('common.upload', undefined) || '+'}</span>
-    </button>
+    {#if !listVisible && showPictureCardTile}{@render pictureCardTile()}{/if}
+  {:else if !drag}
+    <Button type="button" variant="outline" size="sm" data-svadmin-upload-button-trigger {disabled} onclick={() => { if (!disabled) input?.click(); }}>
+      <Upload class="size-3.5 me-1" aria-hidden="true" />
+      <span>{i18n.t('common.upload', undefined) || 'Upload'}</span>
+    </Button>
   {:else}
     <div class="svadmin-file-upload-dropzone" role="button" tabindex={disabled ? -1 : 0} aria-disabled={disabled}
-      aria-label={ariaLabel} aria-describedby={describedby} data-invalid={invalid || undefined}
+      aria-label={ariaLabel} aria-describedby={describedby} data-invalid={invalid || undefined} data-drag-over={dragOver ? 'true' : undefined}
       onclick={() => { if (!disabled) input?.click(); }} onkeydown={handleKeydown}
-      ondragover={(e) => e.preventDefault()} ondrop={(e) => { e.preventDefault(); addFiles(Array.from(e.dataTransfer?.files ?? [])); }}>
+      ondragenter={handleDragEnter} ondragover={handleDragOver} ondragleave={handleDragLeave} ondrop={handleDrop}>
       <Upload aria-hidden="true" />
       <span>{i18n.t('upload.selectOrDrop')}</span>
     </div>
   {/if}
+  {#if pendingCrop}
+    <FileUploadCropDialog
+      file={pendingCrop.file}
+      aspectRatio={typeof crop === 'object' ? (crop.aspectRatio ?? 1) : 1}
+      shape={typeof crop === 'object' ? (crop.shape ?? 'rect') : 'rect'}
+      onConfirm={(cropped: File) => { const p = pendingCrop; pendingCrop = null; p?.resolve(cropped); }}
+      onCancel={() => { const p = pendingCrop; pendingCrop = null; p?.resolve(null); }}
+    />
+  {/if}
 
-  <div role="status" aria-live="polite">
+  <div role="status" aria-live="polite" class={listType === 'picture-card' ? 'sr-only' : undefined}>
     {i18n.t('upload.selectedCount', { count: String(items.length), max: String(normalizedMaxFiles) })}
   </div>
   {#if rejected.length}
@@ -646,9 +673,9 @@
     </ul>
   {/if}
 
-  {#if listVisible && items.length}
+  {#if listVisible && (items.length || listType === 'picture-card')}
     <ul
-      class={`svadmin-file-upload-list ${listType === 'picture-card' ? 'svadmin-upload--picture-card' : listType === 'picture' ? 'svadmin-upload--picture' : ''}`}
+      class={`svadmin-file-upload-list ${listType === 'picture-card' ? 'svadmin-upload--picture-card' : listType === 'picture' || listType === 'picture-list' ? 'svadmin-upload--picture svadmin-upload--picture-list' : ''}`}
       aria-label={i18n.t('upload.selectedFiles')}
     >
       {#each items as item, idx (item.id)}
@@ -673,15 +700,7 @@
             })}
           {:else}
             {#if listType !== 'text' && thumb}
-              <MediaThumbnail
-                src={thumb}
-                alt={item.file.name}
-                fileName={item.file.name}
-                size="full"
-                fit="cover"
-                showOverlay={false}
-                class="svadmin-file-upload-thumb"
-              />
+              <MediaThumbnail src={thumb} alt={item.file.name} fileName={item.file.name} size="full" fit="cover" showOverlay={false} class="svadmin-file-upload-thumb" />
             {/if}
             <div class="min-w-0 flex-1 space-y-1">
               <div class="flex items-center gap-2">
@@ -691,60 +710,30 @@
                 </span>
               </div>
               {#if item.status === 'uploading'}
-                <div
-                  class="svadmin-file-upload__progress h-1 w-full overflow-hidden rounded-full bg-muted"
-                  role="progressbar"
-                  aria-valuenow={item.progress}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                >
+                <div class="svadmin-file-upload__progress h-1 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={item.progress} aria-valuemin={0} aria-valuemax={100}>
                   <div class="h-full bg-primary transition-all" style={`width:${item.progress}%`}></div>
                 </div>
               {/if}
             </div>
             {#if showDownloadIcon && (thumb || onDownload)}
-              <a
-                href={thumb ?? '#'}
-                download={item.file.name}
-                data-upload-download={item.id}
-                aria-label={componentText(i18n, i18n.locale, 'common.download')}
-                title={componentText(i18n, i18n.locale, 'common.download')}
-                onclick={(event) => {
-                  if (onDownload) {
-                    event.preventDefault();
-                    onDownload(item);
-                  }
-                }}
-                class="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-              >
+              <a href={thumb ?? '#'} download={item.file.name} data-upload-download={item.id} aria-label={componentText(i18n, i18n.locale, 'common.download')} title={componentText(i18n, i18n.locale, 'common.download')}
+                onclick={(event) => { if (onDownload) { event.preventDefault(); onDownload(item); } }}
+                class="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground">
                 <Download aria-hidden="true" class="size-3.5" />
               </a>
             {/if}
             {#if showPreviewIcon && listType !== 'text' && (thumb || onPreview)}
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={componentText(i18n, i18n.locale, 'upload.preview')}
-                title={componentText(i18n, i18n.locale, 'upload.preview')}
-                onclick={() => openPreview(item)}
-              >
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={componentText(i18n, i18n.locale, 'upload.preview')} title={componentText(i18n, i18n.locale, 'upload.preview')} onclick={() => openPreview(item)}>
                 <Eye aria-hidden="true" />
               </Button>
             {/if}
             {#if item.status === 'uploading'}
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={i18n.t('upload.cancel')} title={i18n.t('upload.cancel')} aria-describedby={describedby} aria-invalid={invalid || undefined} onclick={() => cancel(item.id)}>
-                <Ban aria-hidden="true" />
-              </Button>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={i18n.t('upload.cancel')} title={i18n.t('upload.cancel')} aria-describedby={describedby} aria-invalid={invalid || undefined} onclick={() => cancel(item.id)}><Ban aria-hidden="true" /></Button>
             {:else if item.status === 'error' || item.status === 'cancelled'}
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={i18n.t('upload.retry')} title={i18n.t('upload.retry')} aria-describedby={describedby} aria-invalid={invalid || undefined} {disabled} onclick={() => retry(item)}>
-                <RotateCw aria-hidden="true" />
-              </Button>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={i18n.t('upload.retry')} title={i18n.t('upload.retry')} aria-describedby={describedby} aria-invalid={invalid || undefined} {disabled} onclick={() => retry(item)}><RotateCw aria-hidden="true" /></Button>
             {/if}
             {#if showRemoveIcon}
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={i18n.t('upload.remove')} title={i18n.t('upload.remove')} aria-describedby={describedby} aria-invalid={invalid || undefined} {disabled} onclick={() => remove(item.id)}>
-                <X aria-hidden="true" />
-              </Button>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={i18n.t('upload.remove')} title={i18n.t('upload.remove')} aria-describedby={describedby} aria-invalid={invalid || undefined} {disabled} onclick={() => remove(item.id)}><X aria-hidden="true" /></Button>
             {/if}
             {#if item.status === 'error' || item.status === 'cancelled'}<span role="alert">{i18n.t(item.status === 'cancelled' ? 'upload.cancelled' : 'upload.failed')}</span>{/if}
             {#if item.cleanupStatus === 'pending'}<span role="status">{i18n.t('upload.cleanupPending')}</span>{/if}
@@ -752,7 +741,13 @@
           {/if}
         </li>
       {/each}
+      {#if showPictureCardTile}{@render pictureCardTile()}{/if}
     </ul>
+  {/if}
+  {#if tip}
+    <div class="svadmin-file-upload-tip mt-1.5 text-xs text-muted-foreground" data-upload-tip>
+      {#if typeof tip === 'string'}{tip}{:else}{@render tip()}{/if}
+    </div>
   {/if}
 
   {#if previewModalItem}
@@ -776,6 +771,8 @@
   /* Official drag trigger: 2px radius, dashed neutral border, fill-1, 50px vertical padding. */
   .svadmin-file-upload-dropzone { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 50px 0; border: 1px dashed var(--border); border-radius: 2px; background: var(--svadmin-fill-1, var(--muted)); color: var(--foreground); cursor: pointer; }
   .svadmin-file-upload-dropzone:hover:not([aria-disabled="true"]) { border-color: var(--svadmin-text-3, var(--border)); background: var(--svadmin-fill-3, var(--muted)); }
+  .svadmin-file-upload-dropzone[data-drag-over="true"],
+  .svadmin-file-upload-picture-card-btn[data-drag-over="true"] { border-color: var(--primary); background: var(--primary-light-1, var(--accent)); color: var(--primary); }
   .svadmin-file-upload-dropzone[aria-disabled="true"] { cursor: not-allowed; opacity: 1; border-color: var(--svadmin-text-4); background: var(--svadmin-fill-1, var(--muted)); color: var(--svadmin-text-4); }
   .svadmin-file-upload-list { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
   .svadmin-file-upload-list li { display: flex; align-items: center; gap: 8px; min-width: 0; box-sizing: border-box; padding: 8px 10px 8px 12px; border-radius: 2px; background: var(--svadmin-fill-1, var(--muted)); font-size: var(--svadmin-text-body); }

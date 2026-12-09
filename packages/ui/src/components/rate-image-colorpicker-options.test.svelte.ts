@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createRawSnippet } from 'svelte';
-import { render, fireEvent } from '@testing-library/svelte';
+import { render, fireEvent, waitFor } from '@testing-library/svelte';
 import Rate from './Rate.svelte';
 import Image from './Image.svelte';
 import ColorPicker from './ColorPicker.svelte';
@@ -33,8 +33,9 @@ describe('Rate, Image, and ColorPicker option parity', () => {
     expect(root).not.toBeNull();
     expect(root?.getAttribute('data-grade')).toBe('low');
 
-    const firstStar = view.container.querySelector('button[title="差评"]');
+    const firstStar = view.container.querySelector('button[aria-label="差评"]');
     expect(firstStar).not.toBeNull();
+    expect(firstStar?.getAttribute('title')).toBeNull();
     expect(firstStar?.getAttribute('aria-label')).toBe('差评');
   });
 
@@ -53,7 +54,23 @@ describe('Rate, Image, and ColorPicker option parity', () => {
   });
 
   it('renders ColorPicker with defaultValue and presetColors swatches', async () => {
+    const rich = render(ColorPicker, {
+      defaultValue: '#165dff',
+      presetColors: ['#165dff', '#00b42a'],
+      showText: true,
+    });
+    expect(rich.container.textContent).toContain('#165dff');
+    const trigger = rich.container.querySelector<HTMLButtonElement>('.svadmin-color-picker__trigger');
+    if (!trigger) throw new Error('expected ColorPicker trigger');
+    await fireEvent.click(trigger);
+    await waitFor(() => {
+      expect(document.querySelector('button[aria-label="#00b42a"]')).toBeTruthy();
+    });
+    await fireEvent.click(document.querySelector('button[aria-label="#00b42a"]') as HTMLButtonElement);
+    expect(rich.container.textContent?.toLowerCase()).toContain('#00b42a');
+
     const view = render(ColorPicker, {
+      panel: false,
       defaultValue: '#165dff',
       presetColors: ['#165dff', '#00b42a'],
     });

@@ -324,7 +324,7 @@
         onclick={() => (showSpMetadata = !showSpMetadata)}
         class="inline-flex items-center justify-center text-xs font-medium px-3 py-2 rounded-lg border border-border bg-card text-card-foreground hover:bg-muted transition-colors"
       >
-        <svg class="w-3.5 h-3.5 mr-1.5 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg class="w-3.5 h-3.5 me-1.5 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
         {showSpMetadata ? '收起 SP 元数据' : '查看 SP 元数据'}
@@ -335,7 +335,7 @@
         onclick={openCreateDialog}
         class="inline-flex items-center justify-center text-xs font-semibold px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
       >
-        <svg class="w-3.5 h-3.5 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg class="w-3.5 h-3.5 me-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
         新建企业身份源
@@ -384,9 +384,9 @@
         type="text"
         bind:value={searchQuery}
         placeholder="搜索身份源名称、匹配域名..."
-        class="w-full text-xs px-3 py-2 pl-8 rounded-lg border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+        class="w-full text-xs px-3 py-2 ps-8 rounded-lg border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
       />
-      <svg class="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <svg class="w-3.5 h-3.5 absolute start-2.5 top-2.5 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
       </svg>
     </div>
@@ -442,7 +442,7 @@
                   默认身份源
                 </span>
               {/if}
-              <div class="flex items-center gap-1.5 ml-1">
+              <div class="flex items-center gap-1.5 ms-1">
                 <span
                   class="w-2 h-2 rounded-full {conn.status === 'active' ? 'bg-success' : 'bg-muted-foreground/50'}"
                 ></span>
@@ -468,14 +468,14 @@
             <div class="flex items-center gap-2 text-xs">
               {#if conn.testStatus === 'success'}
                 <span class="inline-flex items-center text-success dark:text-success text-[11px]">
-                  <svg class="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg class="w-3.5 h-3.5 me-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                   </svg>
                   {conn.testMessage || '握手验证成功'} ({conn.lastTestedAt})
                 </span>
               {:else if conn.testStatus === 'failed'}
                 <span class="inline-flex items-center text-destructive text-[11px]">
-                  <svg class="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg class="w-3.5 h-3.5 me-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                   </svg>
                   {conn.testMessage || '连通性测试异常'}
@@ -495,10 +495,10 @@
               class="text-xs px-2.5 py-1.5 rounded-lg border border-border bg-muted/30 hover:bg-muted text-foreground font-medium transition-colors inline-flex items-center"
             >
               {#if testingConnectionId === conn.id}
-                <span class="animate-spin mr-1">⌛</span>
+                <span class="animate-spin me-1">⌛</span>
                 测试中...
               {:else}
-                <svg class="w-3.5 h-3.5 mr-1 text-primary opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg class="w-3.5 h-3.5 me-1 text-primary opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
                 测试连通性

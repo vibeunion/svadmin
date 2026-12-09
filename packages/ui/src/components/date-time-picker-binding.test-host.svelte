@@ -17,8 +17,8 @@
   let rangeValue = $state<DateRangeInputValue | null>(null);
 </script>
 
-<DatePicker name="date" ariaLabel="Date" bind:value={dateValue} onchange={value => onchange?.('date', value)} />
-<TimePicker name="time" ariaLabel="Time" bind:value={timeValue} onchange={value => onchange?.('time', value)} />
+<DatePicker panel={false} name="date" ariaLabel="Date" bind:value={dateValue} onchange={value => onchange?.('date', value)} />
+<TimePicker panel={false} name="time" ariaLabel="Time" bind:value={timeValue} onchange={value => onchange?.('time', value)} />
 <DateTimePicker
   name="datetime"
   ariaLabel="Date and time"
@@ -28,6 +28,7 @@
   onchange={value => onchange?.('datetime', value)}
 />
 <DateRangePicker
+  panel={false}
   startName="period.start"
   endName="period.end"
   startAriaLabel="Range start"

@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { INIT_PRESETS, parseInitArguments, resolvePresetSelections } from './init-arguments';
-import { buildSvelteKitScaffoldFiles } from './sveltekit-scaffold';
+import { applySvelteKitPackageJson, buildSvelteKitScaffoldFiles } from './sveltekit-scaffold';
+import { createProjectPackageJson, loadScaffoldManifest } from './project-manifest';
 import { ADMIN_AI_MANIFEST_FILENAME, ADMIN_SCHEMA_FILENAME, SCAFFOLD_CONFIG_PATH } from './scaffold-platform';
 
 const cliEntry = resolve(import.meta.dir, 'index.ts');
@@ -27,6 +28,20 @@ test('parseInitArguments captures presets, providers, and install flags', () => 
   const eqKit = parseInitArguments(['--framework=vite']);
   expect(eqKit.framework).toBe('vite');
 
+  const eqMinimal = parseInitArguments(['--preset=minimal', '--data-provider=none', '--auth-provider=none']);
+  expect(eqMinimal.preset).toBe('minimal');
+  expect(eqMinimal.dataProvider).toBe('none');
+  expect(eqMinimal.authProvider).toBe('none');
+
+  const eqTemplate = parseInitArguments(['--template=enterprise', '--locale=zh-CN']);
+  expect(eqTemplate.preset).toBe('enterprise');
+  expect(eqTemplate.locale).toBe('zh-CN');
+
+  const litePreset = parseInitArguments(['lite-app', '--preset', 'lite']);
+  expect(litePreset.preset).toBe('lite');
+  expect(resolvePresetSelections(litePreset)).toEqual(INIT_PRESETS.lite);
+  expect(resolvePresetSelections({ preset: 'minimal' })).toEqual(INIT_PRESETS.minimal);
+
   const explicit = parseInitArguments(['--data-provider', 'graphql', '--auth-provider', 'none', '--install']);
   expect(explicit.dataProvider).toBe('graphql');
   expect(explicit.authProvider).toBe('none');
@@ -35,6 +50,8 @@ test('parseInitArguments captures presets, providers, and install flags', () => 
 
 test('parseInitArguments rejects unknown presets, providers, and extra positionals', () => {
   expect(() => parseInitArguments(['--preset', 'sveltekit'])).toThrow(/Unknown preset/);
+  expect(() => parseInitArguments(['--preset='])).toThrow(/requires a value/);
+  expect(() => parseInitArguments(['--template='])).toThrow(/requires a value/);
   expect(() => parseInitArguments(['--framework', 'next'])).toThrow(/Unknown framework/);
   expect(() => parseInitArguments(['--data-provider', 'mysql'])).toThrow(/Unknown data provider/);
   expect(() => parseInitArguments(['--auth-provider', 'oidc'])).toThrow(/Unknown auth provider/);
@@ -175,10 +192,51 @@ test('init supports --preset simple, --preset pro, and --from-openapi code gener
     expect(entPrefs.densityPreset).toBe('default');
     const entPkg = JSON.parse(readFileSync(join(entDir, 'package.json'), 'utf8')) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string>; scripts?: Record<string, string> };
     expect(entPkg.dependencies?.['@svadmin/sveltekit']).toBeTruthy();
+    expect(entPkg.dependencies?.['@svadmin/charts']).toBeTruthy();
     expect(entPkg.devDependencies?.['@sveltejs/kit']).toBeTruthy();
     expect(entPkg.scripts?.['dev']).toBe('vite dev');
 
-    expect(buildSvelteKitScaffoldFiles('demo', { enterprise: true }).map((f) => f.path)).toContain('vite.config.ts');
+    // Enterprise starter charts use array datasets (not invalid AreaPoint[] inside series)
+    const starterContent = readFileSync(join(entDir, 'src/pages/EnterpriseStarterPage.svelte'), 'utf8');
+    expect(starterContent).toContain('<AreaChart data={telemetrySeries}');
+    expect(starterContent).toContain('<BarChart data={regionThroughput}');
+    expect(starterContent).not.toContain('series={[{ name: \'RPS\', data: telemetrySeries }]}');
+    expect(existsSync(join(entDir, 'src/pages/enterprise/MonitorPage.svelte'))).toBe(true);
+    expect(existsSync(join(entDir, 'src/routes/api/health/+server.ts'))).toBe(true);
+    expect(existsSync(join(entDir, 'src/routes/starter/[slug]/+page.svelte'))).toBe(true);
+
+    const ssrKitFiles = buildSvelteKitScaffoldFiles('demo', { enterprise: true, ssr: true });
+    const ssrKitPaths = ssrKitFiles.map((f) => f.path);
+    expect(ssrKitPaths).toContain('vite.config.ts');
+    expect(ssrKitPaths).toContain('src/hooks.server.ts');
+    expect(ssrKitPaths).toContain('src/routes/starter/[slug]/+page.svelte');
+    expect(ssrKitPaths).toContain('src/routes/resources/+page.svelte');
+    expect(ssrKitPaths).toContain('src/routes/resources/[resource]/+page.ts');
+    expect(ssrKitPaths).toContain('src/routes/resources/[resource]/+page.svelte');
+    expect(ssrKitPaths).toContain('src/routes/resources/[resource]/create/+page.svelte');
+    expect(ssrKitPaths).toContain('src/routes/resources/[resource]/[id]/+page.svelte');
+    expect(ssrKitPaths).toContain('src/routes/resources/[resource]/[id]/edit/+page.svelte');
+
+    const scaffoldManifest = loadScaffoldManifest(resolve(import.meta.dir, '..', 'scaffold-manifest.json'));
+    const basePkg = createProjectPackageJson(scaffoldManifest, {
+      projectName: 'kit-demo',
+      dataProvider: 'simple-rest',
+      authProvider: 'jwt',
+    });
+    const kitPkg = applySvelteKitPackageJson(basePkg);
+    const sveltekitPkgJson = JSON.parse(readFileSync(resolve(import.meta.dir, '../../sveltekit/package.json'), 'utf8')) as { version: string };
+    expect(kitPkg.devDependencies['@sveltejs/kit']).toBe('^2.20.0');
+    expect(kitPkg.dependencies['@svadmin/sveltekit']).toBe(`^${sveltekitPkgJson.version}`);
+
+    // --registry wiring persists .npmrc
+    const regDir = join(parent, 'reg-app');
+    const regRun = spawnSync(
+      process.execPath,
+      [cliEntry, regDir, '--preset', 'rest', '--registry', 'https://npm.custom.test', '--no-install'],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    );
+    expect(regRun.status).toBe(0);
+    expect(readFileSync(join(regDir, '.npmrc'), 'utf8')).toContain('registry=https://npm.custom.test');
   } finally {
     await rm(parent, { recursive: true, force: true });
   }

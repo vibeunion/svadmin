@@ -14,6 +14,7 @@
 <script lang="ts">
   import { captureAdminContext, useNotification } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { componentText } from './component-messages.js';
   import { Button } from './ui/button/index.js';
   import { Switch } from './ui/switch/index.js';
   import SettingsGroup from './content/SettingsGroup.svelte';
@@ -84,7 +85,7 @@
     <p role="note">{preferencesProvider.description}</p>
   {/if}
   {#if !preferencesProvider}
-    <FeedbackNotice tone="warning" message={i18n.locale === 'zh-CN' ? '未配置通知偏好存储服务，设置不可保存。' : 'Notification preference storage is not configured. Settings cannot be saved.'} />
+    <FeedbackNotice tone="warning" message={componentText(i18n, i18n.locale, 'notifications.missingProvider')} />
   {/if}
   {#if loading}
     <DataState state="loading" />

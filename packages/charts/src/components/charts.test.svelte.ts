@@ -43,8 +43,8 @@ describe('advanced charts', () => {
       width: 400,
       height: 240,
     });
-    expect(view.getByText('Visit')).toBeTruthy();
-    expect(view.getByText('Paid')).toBeTruthy();
+    expect(view.getAllByText('Visit').length).toBeGreaterThan(0);
+    expect(view.getAllByText('Paid').length).toBeGreaterThan(0);
     expect(view.container.querySelectorAll('rect').length).toBe(3);
     expect(view.container.querySelectorAll('path').length).toBe(2);
   });

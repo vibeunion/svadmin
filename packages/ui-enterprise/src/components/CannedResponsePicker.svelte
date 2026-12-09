@@ -121,12 +121,12 @@
 
     <!-- 搜索输入框 -->
     <div class="relative">
-      <Search class="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+      <Search class="absolute start-3 top-2.5 h-4 w-4 text-muted-foreground" />
       <input
         type="text"
         bind:value={searchQuery}
         placeholder="搜索快捷模版标题、正文关键词或快捷指令 (如 /hello)..."
-        class="h-9 w-full rounded-md border border-input bg-background pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        class="h-9 w-full rounded-md border border-input bg-background ps-9 pe-3 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
       />
     </div>
 
@@ -162,7 +162,7 @@
           <button
             type="button"
             class={cn(
-              'flex w-full flex-col gap-1 rounded-lg p-2.5 text-left text-xs transition-colors',
+              'flex w-full flex-col gap-1 rounded-lg p-2.5 text-start text-xs transition-colors',
               currentTemplate?.id === t.id
                 ? 'bg-primary/10 text-primary'
                 : 'text-foreground hover:bg-muted/40'
