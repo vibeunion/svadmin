@@ -195,4 +195,3 @@ export function persistTableDensity(
     // Ignore storage failures
   }
 }
-

@@ -752,4 +752,3 @@ export interface DataTableProps<T extends Record<string, unknown> = Record<strin
   ) => void) | undefined;
   class?: string | undefined;
 }
-
