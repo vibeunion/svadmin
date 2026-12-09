@@ -5,6 +5,8 @@ import postcss from 'postcss';
 import {
   bodyStyleMigration,
   componentClassAdditions,
+  disabledButtonContracts,
+  radiusAliasOverrides,
   createMigrationReference,
   lightTokenMigration,
   hostNormalizationSelector,
@@ -33,7 +35,7 @@ test('reference changes only explicitly approved token, body, table and componen
   assert.equal(Object.keys(bodyStyleMigration).length, 2);
   assert.deepEqual(componentClassAdditions, {
     '.svadmin-skeleton.rounded-md': {
-      'border-radius': 'calc(var(--radius) - 2px)',
+      'border-radius': 'var(--radius-md)',
       background: 'var(--svadmin-fill-2, var(--muted))',
     },
     '[data-bordered="true"] .svadmin-table th, [data-bordered="true"] .svadmin-table td': {
@@ -41,6 +43,12 @@ test('reference changes only explicitly approved token, body, table and componen
     },
     '[data-bordered="true"] .svadmin-table th:last-child, [data-bordered="true"] .svadmin-table td:last-child': {
       'border-inline-end': '0',
+    },
+    '[data-slot="skeleton"], .svadmin-skeleton': {
+      background: 'var(--svadmin-fill-2, var(--muted))',
+    },
+    '.svadmin-skeleton[class~="rounded-[var(--radius-sm)]"]': {
+      'border-radius': 'var(--radius-sm)',
     },
   });
   assert.deepEqual(tableSizeMigration, {
@@ -69,6 +77,16 @@ test('reference changes only explicitly approved token, body, table and componen
   reference.walkRules(hostNormalizationSelector, (rule) => rule.remove());
   for (const selector of Object.keys(componentClassAdditions)) {
     reference.walkRules(selector, (rule) => rule.remove());
+  }
+  for (const [selector] of disabledButtonContracts) reference.walkRules(selector, (rule) => rule.remove());
+  for (const [property, value] of Object.entries(radiusAliasOverrides)) {
+    reference.walkDecls(property, (declaration) => {
+      if (declaration.parent?.selector === ':root, .svadmin-theme' && declaration.value === value) {
+        const rule = declaration.parent;
+        declaration.remove();
+        if (rule.nodes.length === 0) rule.remove();
+      }
+    });
   }
   assert.equal(visualContractAdditions.light['--primary-3'], '#94BFFF');
   assert.equal(visualContractAdditions.dark['--primary-3'], '#0E32A6');

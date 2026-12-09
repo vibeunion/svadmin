@@ -60,7 +60,7 @@ export const productDarkTokenMigration = Object.freeze({
   '--accent-foreground': ['oklch(0.84 0.09 278)', '#94BFFF'],
   '--destructive': ['oklch(0.68 0.19 24)', '#F76965'],
   '--destructive-foreground': ['oklch(0.98 0 0)', '#FFFFFF'],
-  '--border': ['oklch(0.3 0.012 264)', '#484849'],
+  '--border': ['oklch(0.3 0.012 264)', '#333335'],
   '--input': ['oklch(0.335 0.014 264)', '#5F5F60'],
   '--ring': ['oklch(0.72 0.19 293)', '#3C7EFF'],
   '--chart-1': ['oklch(0.72 0.19 293)', '#3C7EFF'],
@@ -80,7 +80,7 @@ export const productDarkTokenMigration = Object.freeze({
   '--sidebar-primary-foreground': ['oklch(0.16 0.02 270)', '#FFFFFF'],
   '--sidebar-accent': ['oklch(0.245 0.035 278)', '#1B2B4A'],
   '--sidebar-accent-foreground': ['oklch(0.84 0.09 278)', '#94BFFF'],
-  '--sidebar-border': ['oklch(0.3 0.012 264)', '#484849'],
+  '--sidebar-border': ['oklch(0.3 0.012 264)', '#333335'],
   '--sidebar-ring': ['oklch(0.72 0.19 293)', '#3C7EFF'],
 });
 for (const values of Object.values(productDarkTokenMigration)) Object.freeze(values);
@@ -96,6 +96,11 @@ export const productComponentSizeMigration = Object.freeze({
     'border-radius': Object.freeze(['var(--radius-md)', 'var(--border-radius-small, 2px)']),
     'font-weight': Object.freeze(['500', '400']),
     'line-height': Object.freeze(['1', '1.5715']),
+  }),
+  ':is([data-slot="button"], .svadmin-button):is([data-variant="outline"], .svadmin-button--outline), :is([data-svadmin-button], .svadmin-button):is([data-variant="outline"], .svadmin-button--outline)': Object.freeze({
+    'border-color': Object.freeze(['var(--color-border, var(--border))', 'var(--primary)']),
+    background: Object.freeze(['var(--background)', 'transparent']),
+    color: Object.freeze(['var(--foreground)', 'var(--primary)']),
   }),
   '.svadmin-file-input__visual': Object.freeze({
     'border-radius': Object.freeze(['0.5rem', 'var(--radius-sm)']),

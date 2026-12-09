@@ -72,8 +72,8 @@
   <div class={styles.row}>
     <div class={styles.heading}>
       {#if eyebrow}<p class="{styles.eyebrow} svadmin-page-header__eyebrow">{eyebrow}</p>{/if}
-      <div class="flex items-center gap-2">
-        {#if backIcon || onback || onBack}
+      {#if backIcon || onback || onBack}
+        <div class="flex items-center gap-2">
           <button
             type="button"
             aria-label={i18n.t('common.back')}
@@ -82,9 +82,11 @@
           >
             <ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
           </button>
-        {/if}
+          <svelte:element this={headingLevel} class={styles.title}>{title}</svelte:element>
+        </div>
+      {:else}
         <svelte:element this={headingLevel} class={styles.title}>{title}</svelte:element>
-      </div>
+      {/if}
       {#if description}<p class={styles.description}>{description}</p>{/if}
     </div>
     {#if actions}<div class={styles.actions}>{@render actions()}</div>{/if}

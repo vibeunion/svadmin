@@ -83,6 +83,7 @@ export const visualContractAdditions = Object.freeze({
     '--svadmin-fill-2': 'rgb(255 255 255 / 8%)',
     // 历史样式表没有 danger-light-1；暗色无效态填充需要在参考里显式补上。
     '--danger-light-1': 'rgb(247 105 101 / 20%)',
+    '--svadmin-primary-disabled-fg': 'color-mix(in srgb, var(--primary-foreground) 50%, transparent)',
   }),
   disabled: Object.freeze({
     'pointer-events': 'none',
@@ -116,8 +117,14 @@ export const tableSizeMigration = Object.freeze({
 // skeleton radius is 2px even though the historical component rule was 6px.
 export const componentClassAdditions = Object.freeze({
   '.svadmin-skeleton.rounded-md': Object.freeze({
-    'border-radius': 'calc(var(--radius) - 2px)',
+    'border-radius': 'var(--radius-md)',
     background: 'var(--svadmin-fill-2, var(--muted))',
+  }),
+  '[data-slot="skeleton"], .svadmin-skeleton': Object.freeze({
+    background: 'var(--svadmin-fill-2, var(--muted))',
+  }),
+  '.svadmin-skeleton[class~="rounded-[var(--radius-sm)]"]': Object.freeze({
+    'border-radius': 'var(--radius-sm)',
   }),
   // 现行表格在 data-bordered 时给单元格右侧 1px 分隔；历史样式表没有这条规则。
   '[data-bordered="true"] .svadmin-table th, [data-bordered="true"] .svadmin-table td': Object.freeze({
@@ -126,6 +133,29 @@ export const componentClassAdditions = Object.freeze({
   '[data-bordered="true"] .svadmin-table th:last-child, [data-bordered="true"] .svadmin-table td:last-child': Object.freeze({
     'border-inline-end': '0',
   }),
+});
+
+
+export const disabledButtonContracts = Object.freeze([
+  [':is([data-slot="button"], .svadmin-button):is(:disabled, [aria-disabled="true"], [data-disabled]), :is([data-svadmin-button], .svadmin-button):is(:disabled, [aria-disabled="true"], [data-disabled])', Object.freeze({
+    background: 'var(--svadmin-fill-2, var(--muted))',
+    color: 'var(--svadmin-text-4)',
+    'border-color': 'var(--border)',
+    opacity: '1',
+    'pointer-events': 'none',
+  })],
+  [':is([data-slot="button"], .svadmin-button):is([data-variant="default"], .svadmin-button--default):is(:disabled, [aria-disabled="true"], [data-disabled]), :is([data-svadmin-button], .svadmin-button):is([data-variant="default"], .svadmin-button--default):is(:disabled, [aria-disabled="true"], [data-disabled])', Object.freeze({
+    background: 'var(--primary-3, var(--svadmin-fill-2))',
+    color: 'var(--svadmin-primary-disabled-fg, var(--primary-foreground))',
+    'border-color': 'transparent',
+  })],
+]);
+
+export const radiusAliasOverrides = Object.freeze({
+  '--radius-sm': 'max(2px, calc(var(--radius) - 2px))',
+  '--radius-md': 'var(--radius)',
+  '--radius-lg': 'calc(var(--radius) + 2px)',
+  '--border-radius-small': '2px',
 });
 
 for (const migration of [stripeLightTokenMigration, stripeDarkTokenMigration, bodyStyleMigration]) {
@@ -194,6 +224,8 @@ export function createMigrationReference(baselineCss) {
   appendVisualContract(root);
   appendHostNormalization(root);
   appendComponentClassAdditions(root);
+  appendDisabledButtonContracts(root);
+  appendRadiusAliases(root);
   return root.toString();
 }
 
@@ -228,6 +260,22 @@ function appendComponentClassAdditions(root) {
     for (const [prop, value] of Object.entries(declarations)) rule.append({ prop, value });
     root.append(rule);
   }
+}
+
+
+
+function appendDisabledButtonContracts(root) {
+  for (const [selector, declarations] of disabledButtonContracts) {
+    const rule = postcss.rule({ selector });
+    for (const [prop, value] of Object.entries(declarations)) rule.append({ prop, value });
+    root.append(rule);
+  }
+}
+
+function appendRadiusAliases(root) {
+  const rule = postcss.rule({ selector: ':root, .svadmin-theme' });
+  for (const [prop, value] of Object.entries(radiusAliasOverrides)) rule.append({ prop, value });
+  root.append(rule);
 }
 
 function appendToken(root, selector, prop, value) {
