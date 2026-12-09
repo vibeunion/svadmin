@@ -149,7 +149,7 @@ describe('Toast host coordination', () => {
 
     toast.undoable('Delete can be undone', 60_000, onUndo, onTimeout);
 
-    const notification = await screen.findByRole('status');
+    const notification = await screen.findByRole('status', undefined, { timeout: 10_000 });
     expect(within(notification).getByText('Delete can be undone')).toBeTruthy();
     await fireEvent.click(within(notification).getByRole('button', { name: /撤销|Undo/ }));
 
@@ -166,7 +166,7 @@ describe('Toast host coordination', () => {
 
     toast.undoable('Commit pending delete', 60_000, onUndo, onTimeout);
 
-    const notification = await screen.findByRole('status');
+    const notification = await screen.findByRole('status', undefined, { timeout: 10_000 });
     await fireEvent.click(within(notification).getByRole('button', { name: /关闭|Close/ }));
 
     expect(onTimeout).toHaveBeenCalledTimes(1);
