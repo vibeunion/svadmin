@@ -91,6 +91,8 @@ const allowedImageOwners = new Set([
   'packages/ui/src/components/LoginForm.svelte',
   // 图标资源是装饰性且尺寸固定；远程 SVG 不回退到占位状态，加载失败由 alt/空图呈现。
   'packages/ui/src/components/Icon.svelte',
+  // 布局背景图是 aria-hidden 的固定装饰层，不承担媒体预览与失败回退。
+  'packages/ui/src/components/Layout.svelte',
   'packages/ui/src/components/ImageCropper.svelte',
   'packages/ui/src/components/ImagePreview.svelte',
   'packages/ui/src/components/MediaGallery.svelte',

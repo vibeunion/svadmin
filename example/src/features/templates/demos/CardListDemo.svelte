@@ -224,7 +224,7 @@
       <button
         type="button"
         onclick={openAddModal}
-        class="flex min-h-40 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-card/50 p-5 text-sm font-medium text-muted-foreground transition-colors hover:border-primary hover:text-primary cursor-pointer"
+        class="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-card/50 px-5 py-10 text-sm font-medium text-muted-foreground transition-colors hover:border-primary hover:text-primary cursor-pointer"
       >
         <Plus class="h-5 w-5" aria-hidden="true" />
         <span>{ti.text('+ Add card', '+ 新建卡片')}</span>

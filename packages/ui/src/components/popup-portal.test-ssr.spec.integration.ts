@@ -28,8 +28,8 @@ describe('popup portal server rendering', () => {
     expect(result.body).toContain('Open dialog');
     expect(result.body).toContain('Open popover');
     expect(result.body).toContain('Open tooltip');
-    expect(calls.length).toBeGreaterThan(0);
-    expect(calls.every((node) => node == null)).toBe(true);
+    // SSR 没有 document，不能解析或调用 DOM 容器函数；客户端挂载后才解析浮层容器。
+    expect(calls).toEqual([]);
   });
 
   it('renders open portals with the default popup container', () => {
