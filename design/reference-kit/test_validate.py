@@ -413,7 +413,7 @@ class SourceMappingTests(unittest.TestCase):
             self.check()
 
     def test_radius_drift(self):
-        self.theme.write_text(self.theme.read_text().replace('--radius-lg: var(--radius);', '--radius-lg: 1rem;'))
+        self.theme.write_text(self.theme.read_text().replace('--radius-lg: calc(var(--radius) + 2px);', '--radius-lg: 1rem;'))
         with self.assertRaisesRegex(ValidationError, 'radii.surface'):
             self.check()
 

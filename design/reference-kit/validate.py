@@ -332,7 +332,7 @@ def validate_sources(contract: dict, root: Path) -> None:
                     f'colors.{name}', '契约与源码 token 不一致')
         require(variable in light and variable in dark, f'colors.{name}', '明暗主题缺少实际变量声明')
     radius = mappings['radii']['surface']
-    require(radius == '--radius-lg' and aliases.get(radius) == theme.get(radius) == 'var(--radius)',
+    require(radius == '--radius-lg' and aliases.get(radius) == theme.get(radius) == 'calc(var(--radius) + 2px)',
             'radii.surface', '契约与源码 token 不一致')
     require('--radius' in light, 'radii.surface', '缺少基础圆角')
 
