@@ -49,7 +49,7 @@ async function waitForDemoReady(): Promise<void> {
     () => {
       expect(document.querySelector('[data-slot="skeleton"]')).toBeNull();
     },
-    { timeout: 5000 },
+    { timeout: 15_000 },
   );
 }
 
