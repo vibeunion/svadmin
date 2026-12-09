@@ -3,9 +3,9 @@
     id: string;
     label: string;
     type?: 'item' | 'group' | 'divider' | 'itemGroup';
-    href?: string;
+    href?: string | undefined;
     disabled?: boolean;
-    badge?: string | number;
+    badge?: string | number | undefined;
     children?: MenuEntry[];
   }
 

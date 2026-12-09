@@ -57,7 +57,7 @@
     blockNode?: boolean;
     /** Controlled expansion; omit for uncontrolled behavior. */
     expandedKeys?: string[] | undefined;
-    defaultExpandedKeys?: string[];
+    defaultExpandedKeys?: string[] | undefined;
     selectedKeys?: string[];
     defaultSelectedKeys?: string[];
     checkedKeys?: string[];
@@ -67,7 +67,7 @@
     checkStrictly?: boolean;
     checkedStrategy?: 'all' | 'parent' | 'child';
     selectable?: boolean;
-    actionOnClick?: 'expand' | 'check';
+    actionOnClick?: 'expand' | 'check' | undefined;
     expandOnDoubleClick?: boolean;
     multiple?: boolean;
     defaultExpandAll?: boolean;
@@ -100,7 +100,7 @@
     onLoad?: (id: string, children: TreeNode[]) => void;
     ondragend?: (info: TreeDragInfo) => void;
     ondrop?: (info: TreeDragInfo) => void;
-    ondoubleclick?: (node: TreeNode) => void;
+    ondoubleclick?: ((node: TreeNode) => void) | undefined;
   }
 
   let {

@@ -15,7 +15,7 @@
     label?: string;
     value?: string;
     defaultValue?: string;
-    placeholder?: string;
+    placeholder?: string | undefined;
     autocomplete?: FullAutoFill;
     showStrength?: boolean;
     disabled?: boolean;

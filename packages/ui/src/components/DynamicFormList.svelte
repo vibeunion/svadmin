@@ -15,29 +15,29 @@
   interface Props {
     name?: string | undefined;
     items?: T[];
-    label?: string;
-    description?: string;
+    label?: string | undefined;
+    description?: string | undefined;
     rules?: FormRule[] | undefined;
     required?: boolean | undefined;
     addButtonLabel?: string;
     minItems?: number;
     maxItems?: number;
-    defaultItem?: T;
-    createItem?: () => T;
+    defaultItem?: T | undefined;
+    createItem?: (() => T) | undefined;
     disabled?: boolean;
-    draggable?: boolean;
-    variant?: 'card' | 'inline';
-    emptyText?: string;
-    alwaysShowItemLabel?: boolean;
+    draggable?: boolean | undefined;
+    variant?: 'card' | 'inline' | undefined;
+    emptyText?: string | undefined;
+    alwaysShowItemLabel?: boolean | undefined;
     onAfterAdd?: ((item: T, items: T[]) => void) | undefined;
     onBeforeRemove?: ((index: number, item: T) => boolean | Promise<boolean>) | undefined;
     guardRemove?: ((index: number, item: T) => boolean | Promise<boolean>) | undefined;
-    itemRender?: Snippet<[{ item: T; index: number; body: Snippet; action: Snippet }]>;
-    itemContainerRender?: Snippet<[{ item: T; index: number; content: Snippet }]>;
-    creatorButtonProps?: { creatorButtonText?: string; position?: 'top' | 'bottom'; disabled?: boolean } | false;
-    copyIconProps?: { tooltipText?: string; disabled?: boolean } | false;
-    deleteIconProps?: { tooltipText?: string; disabled?: boolean } | false;
-    actionRef?: (actions: { add: (item?: T) => void; remove: (index: number) => void; move: (from: number, to: number) => void; duplicate: (index: number) => void }) => void;
+    itemRender?: Snippet<[{ item: T; index: number; body: Snippet; action: Snippet }]> | undefined;
+    itemContainerRender?: Snippet<[{ item: T; index: number; content: Snippet }]> | undefined;
+    creatorButtonProps?: { creatorButtonText?: string; position?: 'top' | 'bottom'; disabled?: boolean } | false | undefined;
+    copyIconProps?: { tooltipText?: string; disabled?: boolean } | false | undefined;
+    deleteIconProps?: { tooltipText?: string; disabled?: boolean } | false | undefined;
+    actionRef?: ((actions: { add: (item?: T) => void; remove: (index: number) => void; move: (from: number, to: number) => void; duplicate: (index: number) => void }) => void) | undefined;
     onchange?: (items: T[]) => void;
     children?: Snippet<[{
       item: T;
@@ -48,7 +48,7 @@
       duplicate: () => void;
       isFirst: boolean;
       isLast: boolean;
-    }]>;
+    }]> | undefined;
     headerExtra?: Snippet<[{ count: number; add: (item?: T) => void }]>;
   }
 

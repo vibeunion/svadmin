@@ -42,7 +42,7 @@
     waterMarkProps={{ content: 'SVADMIN-B3' }}
     tabProps={{ size: 'sm' }}
   >
-    <Access accessible={Boolean(acc.canExport)}>
+    <Access accessible={Boolean(acc['canExport'])}>
       {#snippet fallback()}
         <span data-testid="access-denied">Denied</span>
       {/snippet}
@@ -74,7 +74,7 @@
     return { canExport: true };
   }}
   initialStateLoadingFallback={loadingFallback}
-  access={(state) => ({ canExport: Boolean(state?.canExport) })}
+  access={(state) => ({ canExport: Boolean(state?.['canExport']) })}
   models={{ appConfig: { title: 'Studio' } }}
   getDict={async () => [{ label: 'Ready', value: 'ready' }]}
 />

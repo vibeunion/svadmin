@@ -154,9 +154,14 @@ export function createNotificationController(): NotificationController {
         close(oldest.id);
       }
     }
+    const explicitPlacement = options.placement
+      ?? (typeof globalConfig.placement === 'string' && globalConfig.placement.includes('-')
+        ? globalConfig.placement as NotificationPlacement
+        : undefined);
+    const explicitPosition = options.position ?? globalConfig.placement;
     const resolvedPlacement = resolvePlacement({
-      placement: options.placement ?? (typeof globalConfig.placement === 'string' && globalConfig.placement.includes('-') ? globalConfig.placement as NotificationPlacement : undefined),
-      position: options.position ?? globalConfig.placement,
+      ...(explicitPlacement === undefined ? {} : { placement: explicitPlacement }),
+      ...(explicitPosition === undefined ? {} : { position: explicitPosition }),
     });
     const resolvedDescription = options.description ?? options.content;
     const resolvedTone = options.tone ?? options.type ?? 'info';

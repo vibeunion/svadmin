@@ -280,6 +280,25 @@ class SourceTests(unittest.TestCase):
             with self.subTest(source=source), self.assertRaises(ValidationError):
                 css_rule(source, ':root')
 
+    def test_dark_selector_may_share_one_rule_with_a_nested_theme(self):
+        source = (
+            '@layer base { '
+            ':is(.dark, [data-color-scheme="dark"]) .svadmin-theme, '
+            ':is(.dark, [data-color-scheme="dark"]) { --card: #111; } '
+            ':is(.dark, [data-color-scheme="dark"])[data-theme="neutral"], '
+            ':is(.dark, [data-color-scheme="dark"]) [data-theme="neutral"] { --card: #222; } '
+            '}'
+        )
+        self.assertEqual(
+            css_rule(source, ':is(.dark, [data-color-scheme="dark"])', within=('@layer base',), member=True),
+            {'--card': '#111'},
+        )
+        with self.assertRaisesRegex(ValidationError, '唯一 CSS'):
+            css_rule(source, ':is(.dark, [data-color-scheme="dark"])', within=('@layer base',))
+        duplicated = source + ' @layer base { :is(.dark, [data-color-scheme="dark"]) { --card: #333; } }'
+        with self.assertRaisesRegex(ValidationError, '唯一 CSS'):
+            css_rule(duplicated, ':is(.dark, [data-color-scheme="dark"])', within=('@layer base',), member=True)
+
     def test_css_in_unrelated_conditional_scope_is_not_the_root_binding(self):
         with self.assertRaisesRegex(ValidationError, '唯一 CSS'):
             css_rule('@media (width: 0px) { :root { --card: white; } }', ':root')

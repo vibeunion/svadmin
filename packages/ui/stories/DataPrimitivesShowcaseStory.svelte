@@ -85,7 +85,8 @@
     login: async () => ({ success: true, redirectTo: '/' }),
     logout: async () => ({ success: true, redirectTo: '/login' }),
     check: async () => ({ authenticated: false }),
-    onError: async (error) => ({ error }),
+    getIdentity: async () => null,
+    onError: async () => ({}),
   };
 
   const mockRouterProvider: RouterProvider = {

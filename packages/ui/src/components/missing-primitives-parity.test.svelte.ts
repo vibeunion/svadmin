@@ -100,7 +100,7 @@ describe('ScrollArea', () => {
     Object.defineProperty(viewport, 'scrollHeight', { value: 500, configurable: true });
     Object.defineProperty(viewport, 'clientWidth', { value: 100, configurable: true });
     Object.defineProperty(viewport, 'scrollWidth', { value: 400, configurable: true });
-    viewport.scrollTo = vi.fn(((opts: ScrollToOptions | number, y?: number) => {
+    viewport.scrollTo = vi.fn((opts: ScrollToOptions | number, y?: number) => {
       if (typeof opts === 'number') {
         viewport.scrollLeft = opts;
         if (y !== undefined) viewport.scrollTop = y;
@@ -108,7 +108,7 @@ describe('ScrollArea', () => {
         if (opts.left !== undefined) viewport.scrollLeft = opts.left;
         if (opts.top !== undefined) viewport.scrollTop = opts.top;
       }
-    }) as typeof viewport.scrollTo);
+    }) as typeof viewport.scrollTo;
 
     await fireEvent.scroll(viewport);
     expect(onscroll).toHaveBeenCalled();
