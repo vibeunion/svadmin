@@ -7,7 +7,7 @@
 
 * The following workspace dependencies were updated
   * peerDependencies
-    * @svadmin/core bumped from >=0.32.2 <0.86.0 to >=0.86.0
+    * @svadmin/core bumped from >=0.32.2 <0.86.0 to >=0.32.2 <0.87.0
 
 ## [0.13.43](https://github.com/vibeunion/svadmin/compare/sveltekit-v0.13.42...sveltekit-v0.13.43) (2026-12-08)
 
