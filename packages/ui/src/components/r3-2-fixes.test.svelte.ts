@@ -140,7 +140,7 @@ describe('R3-2 base component fixes, keyboard a11y, and form system', () => {
 
   it('EditableTabs and Image avoid nested buttons, Image/Avatar reset error on src change, ImagePreview resets zoom on move', async () => {
     const tabsView = render(EditableTabs, {
-      props: { items: [{ id: 'a', label: 'Tab A', closable: true }], activeId: 'a' },
+      props: { items: [{ value: 'a', label: 'Tab A', closable: true }], value: 'a' },
     });
     expect(tabsView.container.querySelectorAll('button button').length).toBe(0);
 

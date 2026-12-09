@@ -99,6 +99,7 @@
   class="workspace-tabs"
   bind:this={root}
   data-app-page="workspace-tabs"
+  data-svadmin-keep-alive="release"
   data-workspace-active-tab={activeTabId}
   data-workspace-dirty-tabs={tabs.filter((tab) => tab.dirty === true).map((tab) => tab.id).join(',')}
 >

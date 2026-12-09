@@ -140,4 +140,3 @@ export function mergeDraftRecords(
     ? [...drafts, ...records]
     : [...records, ...drafts];
 }
-

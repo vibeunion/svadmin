@@ -86,7 +86,11 @@
     <CheckboxGroup
       {name}
       ariaLabel={label ?? name ?? 'Checkbox'}
-      options={options && options.length > 0 ? options : resolvedOptions}
+      options={(options && options.length > 0 ? options : resolvedOptions).map((option) => ({
+        label: option.label,
+        value: option.value,
+        ...(option.disabled === undefined ? {} : { disabled: option.disabled }),
+      }))}
       {direction}
       {showSelectAll}
       disabled={fieldDisabled}

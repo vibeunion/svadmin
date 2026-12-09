@@ -35,7 +35,7 @@ export interface CreateRouteTabsOptions {
   maxTabs?: number;
   initialTabs?: RouteTabOpenInput[];
   /** 持久化存储键名；传入后自动同步页签列表与激活态。 */
-  storageKey?: string;
+  storageKey?: string | undefined;
   /** 持久化存储介质，默认 sessionStorage。 */
   storage?: 'session' | 'local';
   /** 关闭页签前确认钩子（常用于 dirty 未保存拦截）；返回 false 阻止关闭。 */

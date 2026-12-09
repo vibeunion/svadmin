@@ -287,7 +287,7 @@ async function enterWorkspaceViaMenu(page: Page): Promise<void> {
 async function leaveWorkspaceViaMenu(page: Page): Promise<void> {
   await clickSidebarMenu(page, /Health Office|智能辅助办公/);
   await expect(page).toHaveURL(/#\/health_office/, { timeout: 20_000 });
-  await expect(workspaceRoot(page)).toHaveCount(0);
+  await expect(workspaceRoot(page).filter({ visible: true })).toHaveCount(0);
 }
 
 test('pending workspace restore resources are scoped and cleared by a real menu leave', async ({ page }) => {
@@ -464,7 +464,7 @@ test('real menu SPA round trip restores account query and scroll without reloadi
     const envelope = await readPersistedQuery(page, 'crm_accounts') as { snapshot?: { search?: string } } | null;
     return envelope?.snapshot?.search;
   }).toBe('e');
-  const scroller = page.locator('[data-workspace-scroll="crm_accounts"]');
+  const scroller = page.locator('[data-workspace-scroll="crm_accounts"]:visible');
   await scroller.hover();
   await page.mouse.wheel(0, 400);
   await expect.poll(() => scroller.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
@@ -479,7 +479,7 @@ test('real menu SPA round trip restores account query and scroll without reloadi
   const reentered = pane(page, 'crm_accounts');
   await expect(reentered.getByPlaceholder('Search…')).toHaveValue('e');
   await expect.poll(
-    () => page.locator('[data-workspace-scroll="crm_accounts"]').evaluate(element => element.scrollTop),
+    () => page.locator('[data-workspace-scroll="crm_accounts"]:visible').evaluate(element => element.scrollTop),
   ).toBe(captured);
 
   expect(errors).toEqual([]);
@@ -1001,14 +1001,14 @@ test('closing the last tab via X clears the URL and stays empty after reload', a
   await closeTab(page, /Revenue Opportunities|收入机会/);
   await closeTab(page, /Customer Accounts|客户账户/);
 
-  await expect(page.getByRole('tab')).toHaveCount(0);
-  await expect(page.locator('[data-workspace-empty="true"]')).toBeVisible();
+  await expect(workspaceRoot(page).getByRole('tab')).toHaveCount(0);
+  await expect(page.locator('[data-workspace-empty="true"]:visible')).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.location.hash)).not.toContain('tab=');
 
   await page.reload();
   await expect(page.getByRole('heading', { name: /Operations multi-tab workspace|运营多标签工作区/ })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole('tab')).toHaveCount(0);
-  await expect(page.locator('[data-workspace-empty="true"]')).toBeVisible();
+  await expect(workspaceRoot(page).getByRole('tab')).toHaveCount(0);
+  await expect(page.locator('[data-workspace-empty="true"]:visible')).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.location.hash)).not.toContain('tab=');
 
   await page.locator('[data-open-workspace-resource="crm_contacts"]').click();
@@ -1033,15 +1033,15 @@ test('browser back to a closed tab URL keeps the empty workspace and does not re
 
   await closeTab(page, /Revenue Opportunities|收入机会/);
   await closeTab(page, /Customer Accounts|客户账户/);
-  await expect(page.getByRole('tab')).toHaveCount(0);
-  await expect(page.locator('[data-workspace-empty="true"]')).toBeVisible();
+  await expect(workspaceRoot(page).getByRole('tab')).toHaveCount(0);
+  await expect(page.locator('[data-workspace-empty="true"]:visible')).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.location.hash)).not.toContain('tab=');
 
   // 浏览器后退带回旧 tab URL 时，空态工作区只能把 URL replace 回无 tab，不能复活标签。
   await page.goBack();
   await expect.poll(() => page.evaluate(() => window.location.hash)).not.toContain('tab=');
-  await expect(page.getByRole('tab')).toHaveCount(0);
-  await expect(page.locator('[data-workspace-empty="true"]')).toBeVisible();
+  await expect(workspaceRoot(page).getByRole('tab')).toHaveCount(0);
+  await expect(page.locator('[data-workspace-empty="true"]:visible')).toBeVisible();
   await expect(pane(page, 'crm_accounts')).toHaveCount(0);
 
   // 只有用户主动打开资源时才新建标签并 push 对应 URL。
@@ -1152,7 +1152,7 @@ test('narrow 390px viewport keeps heading, actions and tablist inside the viewpo
   }
 
   // tablist 允许内部水平滚动，但滚动前后容器本身都不能超出视口。
-  const tablist = page.locator('[role="tablist"]');
+  const tablist = workspaceRoot(page).locator('[role="tablist"]');
   await expect(tablist.getByRole('tab').first()).toBeVisible();
   if (await tablist.evaluate(el => el.scrollWidth > el.clientWidth)) {
     await tablist.evaluate(el => { el.scrollLeft = el.scrollWidth; });

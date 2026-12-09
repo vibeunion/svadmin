@@ -224,9 +224,14 @@ h6,
 
 :is([data-slot="button"], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive),
 :is([data-svadmin-button], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive) {
-  background: var(--destructive);
+  /* danger-6 配白字对比不足 4.5。浅色用更深的 danger-7，暗色在下方改成深色字。 */
+  background: var(--danger-7, var(--destructive));
   color: var(--destructive-foreground);
   border-color: transparent;
+}
+:is(.dark, [data-color-scheme="dark"]) :is([data-slot="button"], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive),
+:is(.dark, [data-color-scheme="dark"]) :is([data-svadmin-button], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive) {
+  color: #1D2129;
 }
 
 :is([data-slot="button"], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive):hover,
@@ -846,8 +851,8 @@ h6,
   background: transparent;
 }
 
-[data-slot="skeleton"][data-animation="true"] .svadmin-skeleton,
-.svadmin-skeleton[data-animation="true"] {
+/* data-animation 只表示动画开关。简单占位继续用脉冲；shimmer 只给段落骨架的内层条。 */
+[data-slot="skeleton"][data-animation="true"] .svadmin-skeleton {
   background: linear-gradient(90deg, var(--svadmin-fill-2, var(--muted)) 25%, var(--svadmin-fill-3, var(--border)) 37%, var(--svadmin-fill-2, var(--muted)) 63%);
   background-size: 400% 100%;
   animation: svadmin-skeleton-shimmer 1.5s cubic-bezier(0.34, 0.69, 0.1, 1) infinite;

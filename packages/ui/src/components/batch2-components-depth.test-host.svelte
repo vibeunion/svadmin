@@ -79,7 +79,7 @@
       label="Confirm Password"
       dependencies={['password']}
       rules={[{
-        validator: (val, model) => (val === model.password ? undefined : 'Passwords do not match'),
+        validator: (val, model) => (val === model['password'] ? undefined : 'Passwords do not match'),
       }]}
     >
       {#snippet children({ value, setValue })}

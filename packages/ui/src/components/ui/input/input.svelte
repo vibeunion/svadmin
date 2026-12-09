@@ -34,7 +34,7 @@
 				allowClear?: boolean;
 				showCount?: boolean;
 				showWordLimit?: boolean;
-				maxLength?: number;
+				maxLength?: number | undefined;
 				addonBefore?: string | Snippet;
 				addonAfter?: string | Snippet;
 				prepend?: string | Snippet;

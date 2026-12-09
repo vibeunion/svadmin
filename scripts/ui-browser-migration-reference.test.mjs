@@ -34,6 +34,13 @@ test('reference changes only explicitly approved token, body, table and componen
   assert.deepEqual(componentClassAdditions, {
     '.svadmin-skeleton.rounded-md': {
       'border-radius': 'calc(var(--radius) - 2px)',
+      background: 'var(--svadmin-fill-2, var(--muted))',
+    },
+    '[data-bordered="true"] .svadmin-table th, [data-bordered="true"] .svadmin-table td': {
+      'border-inline-end': '1px solid var(--border)',
+    },
+    '[data-bordered="true"] .svadmin-table th:last-child, [data-bordered="true"] .svadmin-table td:last-child': {
+      'border-inline-end': '0',
     },
   });
   assert.deepEqual(tableSizeMigration, {

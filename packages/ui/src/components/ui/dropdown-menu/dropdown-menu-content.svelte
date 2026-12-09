@@ -8,7 +8,7 @@
 		align?: "start" | "center" | "end";
 		/** 挂到 getPopupContainer，默认 document.body，避免表格等 overflow 容器裁切菜单。 */
 		portal?: boolean;
-		popupMaxHeight?: number | string;
+		popupMaxHeight?: number | string | undefined;
 	};
 
 	let {

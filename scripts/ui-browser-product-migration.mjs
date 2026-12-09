@@ -119,10 +119,15 @@ export const productComponentSizeMigration = Object.freeze({
   }),
   '.svadmin-card': Object.freeze({
     'border-radius': Object.freeze(['0.5rem', 'var(--radius)']),
+    // 现行卡片有 1px 边框；历史规则没有 border 声明。
+    border: Object.freeze([null, '1px solid var(--border)']),
   }),
   '.svadmin-card-header': Object.freeze({
     'align-items': Object.freeze(['start', 'center']),
     'min-height': Object.freeze([null, '46px']),
+    // 有内容区的卡片头使用底边；参考表把这条声明记在现有 header 规则上。
+    'border-bottom': Object.freeze([null, '1px solid var(--border)']),
+    'padding-bottom': Object.freeze([null, '1rem']),
   }),
   '.svadmin-card-title': Object.freeze({
     'font-size': Object.freeze(['inherit', '16px']),

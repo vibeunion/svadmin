@@ -214,7 +214,40 @@ CSS_LEX = re.compile(r'(?P<comment>/\*.*?\*/)|(?P<string>"(?:[^"\\]|\\.)*"|\'(?:
                      r'(?P<mark>[{};])|(?P<text>[^{};/"\']+)|(?P<other>.)', re.S)
 
 
-def css_rule(source: str, selector: str, *, within: tuple[str, ...] = ()) -> dict[str, str]:
+def selector_list(header: str) -> list[str]:
+    """按顶层逗号拆开选择器列表，保留 :is() / :where() 内部的逗号。"""
+    items: list[str] = []
+    buf: list[str] = []
+    depth = 0
+    quote = ''
+    for ch in header:
+        if quote:
+            buf.append(ch)
+            if ch == quote:
+                quote = ''
+            continue
+        if ch in '"\'':
+            quote = ch
+            buf.append(ch)
+            continue
+        if ch == '(':
+            depth += 1
+        elif ch == ')' and depth:
+            depth -= 1
+        elif ch == ',' and depth == 0:
+            item = ' '.join(''.join(buf).split())
+            if item:
+                items.append(item)
+            buf = []
+            continue
+        buf.append(ch)
+    item = ' '.join(''.join(buf).split())
+    if item:
+        items.append(item)
+    return items
+
+
+def css_rule(source: str, selector: str, *, within: tuple[str, ...] = (), member: bool = False) -> dict[str, str]:
     stack: list[tuple[str, list[str], bool]] = []
     matches = []
     buffer: list[str] = []
@@ -237,7 +270,8 @@ def css_rule(source: str, selector: str, *, within: tuple[str, ...] = ()) -> dic
             header, declarations, nested = stack.pop()
             if ''.join(buffer).strip():
                 declarations.append(''.join(buffer).strip())
-            if header == selector and tuple(item[0] for item in stack) == within:
+            matched = selector in selector_list(header) if member else header == selector
+            if matched and tuple(item[0] for item in stack) == within:
                 require(not nested, selector, '映射规则不能包含嵌套块')
                 matches.append(declarations)
             buffer = []
@@ -254,12 +288,12 @@ def css_rule(source: str, selector: str, *, within: tuple[str, ...] = ()) -> dic
     return result
 
 
-def css_rule_one_of(source: str, selectors: tuple[str, ...], *, within: tuple[str, ...] = ()) -> dict[str, str]:
+def css_rule_one_of(source: str, selectors: tuple[str, ...], *, within: tuple[str, ...] = (), member: bool = False) -> dict[str, str]:
     """读取兼容的单一规则选择器，保留旧主题和组合主题契约。"""
     errors: list[ValidationError] = []
     for selector in selectors:
         try:
-            return css_rule(source, selector, within=within)
+            return css_rule(source, selector, within=within, member=member)
         except ValidationError as exc:
             errors.append(exc)
     raise errors[0]
@@ -280,10 +314,13 @@ def validate_sources(contract: dict, root: Path) -> None:
     aliases = css_rule(css, ':root, .svadmin-theme')
     theme = css_rule(_source(root, source['themePath']), '@theme inline')
     light = css_rule(css, ':root', within=('@layer base',))
+    # 暗色 token 仍必须来自唯一规则。选择器可以和嵌套 .svadmin-theme 写在同一列表里，
+    # 但不能再出现第二条规则。
     dark = css_rule_one_of(
         css,
         (':is(.dark, [data-color-scheme="dark"])', '.dark'),
         within=('@layer base',),
+        member=True,
     )
     mappings = contract['tokens']
     for name, alias in {'surface': 'card', 'foreground': 'foreground', 'muted': 'muted-foreground',

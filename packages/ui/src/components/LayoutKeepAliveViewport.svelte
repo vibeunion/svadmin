@@ -63,6 +63,16 @@
     const limit = maxScrollEntries;
     untrack(() => {
       let next = openSet ? cachedPaths.filter((p) => openSet.has(p) || p === current) : [...cachedPaths];
+      // 声明 data-svadmin-keep-alive="release" 的页面在失活时卸载，避免观察者和
+      // window 监听在隐藏实例里继续活着；其余路由仍按标签缓存。
+      const host = mainEl;
+      if (host) {
+        next = next.filter((path) => {
+          if (path === current) return true;
+          const pane = host.querySelector(`[data-svadmin-keep-alive-pane="${CSS.escape(path)}"]`);
+          return pane?.querySelector('[data-svadmin-keep-alive="release"]') == null;
+        });
+      }
       if (!next.includes(current)) {
         next = [...next, current];
       } else {

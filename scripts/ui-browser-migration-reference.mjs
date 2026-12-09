@@ -60,7 +60,7 @@ export const stripeDarkTokenMigration = Object.freeze({
 export const bodyStyleMigration = Object.freeze({
   'font-family': [
     "'Inter', ui-sans-serif, system-ui, sans-serif",
-    'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif',
   ],
   // PR #828 的正文行高；独立写明目标，历史样式表没有这个变量。
   'line-height': ['1.5', '1.5715'],
@@ -117,6 +117,14 @@ export const tableSizeMigration = Object.freeze({
 export const componentClassAdditions = Object.freeze({
   '.svadmin-skeleton.rounded-md': Object.freeze({
     'border-radius': 'calc(var(--radius) - 2px)',
+    background: 'var(--svadmin-fill-2, var(--muted))',
+  }),
+  // 现行表格在 data-bordered 时给单元格右侧 1px 分隔；历史样式表没有这条规则。
+  '[data-bordered="true"] .svadmin-table th, [data-bordered="true"] .svadmin-table td': Object.freeze({
+    'border-inline-end': '1px solid var(--border)',
+  }),
+  '[data-bordered="true"] .svadmin-table th:last-child, [data-bordered="true"] .svadmin-table td:last-child': Object.freeze({
+    'border-inline-end': '0',
   }),
 });
 

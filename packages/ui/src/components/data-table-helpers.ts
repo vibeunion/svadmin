@@ -494,4 +494,3 @@ export function beginColumnResize(
   window.addEventListener('pointerup', onUp);
   window.addEventListener('pointercancel', onUp);
 }
-
