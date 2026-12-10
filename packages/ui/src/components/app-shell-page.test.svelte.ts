@@ -81,6 +81,14 @@ describe('AppShellPage', () => {
     expect(shell.getAttribute('data-collapsed')).toBeNull();
   });
 
+  it('exposes scrollOwner="window" by default and switches to main-pane scroll ownership', () => {
+    const { container, rerender } = renderShell();
+    const shell = container.querySelector('.svadmin-app-shell') as HTMLElement;
+    expect(shell.getAttribute('data-scroll-owner')).toBe('window');
+    rerender({ scrollOwner: 'main' });
+    expect(shell.getAttribute('data-scroll-owner')).toBe('main');
+  });
+
   it('renders topbar slots in leading, middle and trailing order', () => {
     const { container } = renderShell({
       topbarStart: snippet('<span>Brand</span>'),

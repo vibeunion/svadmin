@@ -25,6 +25,15 @@
   .svadmin-app-shell[data-width="full"] {
     --svadmin-shell-max: none;
   }
+  .svadmin-app-shell[data-scroll-owner="main"] {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .svadmin-app-shell[data-scroll-owner="main"] .svadmin-app-shell__main {
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
   .svadmin-app-shell[data-sidebar="true"] {
     grid-template-columns: var(--svadmin-shell-sidebar-w) minmax(0, 1fr);
     grid-template-areas:
