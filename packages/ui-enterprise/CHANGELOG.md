@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.5.1](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.5.0...ui-enterprise-v0.5.1) (2026-12-10)
+
+
+### 🐛 Bug Fixes
+
+* **ui,ui-enterprise:** keep modules under 800 lines and exclude test host from tarball ([39b9912](https://github.com/vibeunion/svadmin/commit/39b9912bcb13379a37245ef9d848baf4f8c216b2))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/ui bumped to 0.145.1
+  * peerDependencies
+    * @svadmin/ui remains compatible with >=0.140.0 <0.146.0
+
 ## [0.5.0](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.4.0...ui-enterprise-v0.5.0) (2026-12-10)
 
 

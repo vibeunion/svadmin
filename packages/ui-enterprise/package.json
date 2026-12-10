@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/ui-enterprise",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Vertical enterprise suites for @svadmin/ui — workflows, security governance, BI pivot/spreadsheet, ops topology, and collaboration widgets",
   "type": "module",
   "sideEffects": [
