@@ -1,4 +1,4 @@
-import { getContext, setContext } from 'svelte';
+import { getContext, setContext, untrack } from 'svelte';
 
 export interface FormRule {
   required?: boolean | undefined;
@@ -171,13 +171,16 @@ export interface FormInstance extends FormHostBinding {
 
 /** 创建命令式 Declarative Form 控制器（`useForm()`）。 */
 export function createFormController(initialValues: Record<string, unknown> = {}): FormInstance {
-  let host = $state.raw<FormHostBinding | null>(null);
+  // host 只是命令桥接，不应成为 effect 依赖；草稿值保持响应式供 useWatch 使用。
+  let host: FormHostBinding | null = null;
   let draftValues = $state<Record<string, unknown>>({ ...initialValues });
   return {
     _bindFormHost(nextHost: FormHostBinding | null) {
       host = nextHost;
-      if (host && Object.keys(draftValues).length > 0) {
-        host.setFieldsValue(draftValues);
+      // 绑定 effect 不应因为草稿更新而重跑，否则会把整份草稿再次写回表单。
+      const pending = untrack(() => draftValues);
+      if (host && Object.keys(pending).length > 0) {
+        host.setFieldsValue(pending);
       }
     },
     getFieldsValue() {
