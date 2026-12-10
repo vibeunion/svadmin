@@ -5,7 +5,7 @@
   import { cn } from '../utils.js';
 
   type Width = 'narrow' | 'default' | 'wide' | 'full';
-
+  type ScrollOwner = 'window' | 'main';
   interface Props {
     /** Page content; typically a `PagePattern` or `ContentPageShell`. */
     children: Snippet;
@@ -23,6 +23,8 @@
     aside?: Snippet;
     footer?: Snippet;
     width?: Width;
+    /** Scroll container ownership: 'window' (default document scroll) or 'main' (locked 100dvh viewport with internal main scroll). */
+    scrollOwner?: ScrollOwner;
     /** Collapses the navigation rail to icons. Host-controlled, presentation only. */
     collapsed?: boolean;
     /** Open state of the below-breakpoint navigation drawer. */
@@ -44,6 +46,7 @@
     aside,
     footer,
     width = 'default',
+    scrollOwner = 'window',
     collapsed = false,
     mobileOpen = $bindable(false),
     label,
@@ -89,6 +92,7 @@
   data-collapsed={collapsed ? 'true' : undefined}
   data-mobile-open={mobileOpen ? 'true' : undefined}
   data-width={width}
+  data-scroll-owner={scrollOwner}
 >
   <header class="svadmin-app-shell__topbar" data-slot="app-shell-topbar">
     {#if sidebar}
