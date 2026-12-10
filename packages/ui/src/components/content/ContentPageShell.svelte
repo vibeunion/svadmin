@@ -1,11 +1,12 @@
 <script lang="ts">
   import { definedOptions } from '@svadmin/core/options';
   import type { Snippet } from 'svelte';
+  import type { HTMLAttributes } from 'svelte/elements';
   import { contentPageRecipe as contentPage } from '../../recipes.js';
   import ContentPageHeader, { type ContentPageBreadcrumbItem, type ContentPageTabItem } from './ContentPageHeader.svelte';
   import Watermark from '../Watermark.svelte';
 
-  interface Props {
+  interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'class' | 'children'> {
     title?: string;
     eyebrow?: string;
     description?: string;
@@ -21,7 +22,7 @@
     toolbar?: Snippet;
     children: Snippet;
     pageId?: string;
-    width?: 'narrow' | 'default' | 'wide';
+    width?: 'narrow' | 'default' | 'wide' | 'full';
     /** @deprecated Accepted for compatibility; the product baseline is shared. */
     density?: 'compact' | 'comfortable';
     headingLevel?: 'h1' | 'h2';
@@ -48,10 +49,13 @@
     density = 'comfortable',
     headingLevel = 'h1',
     class: className = '',
+    ...restProps
   }: Props = $props();
 
-  // 保留旧组件对非窄屏/宽屏输入的默认宽度回退。
-  const resolvedWidth = $derived(width === 'narrow' || width === 'wide' ? width : 'default');
+  // 保留旧组件对非已知宽度输入的默认宽度回退。
+  const resolvedWidth = $derived(
+    width === 'narrow' || width === 'wide' || width === 'full' ? width : 'default',
+  );
   const styles = $derived(contentPage({
     width: resolvedWidth,
   }));
@@ -67,10 +71,11 @@
 {/snippet}
 
 <div
+  {...restProps}
   data-svadmin-content-page={pageId}
   data-svadmin-content-page-width={resolvedWidth}
   data-density={density}
-  class={styles.root + ' ' + className}
+  class={[styles.root, className].filter(Boolean).join(' ')}
 >
   {#if watermarkCfg}
     <Watermark
