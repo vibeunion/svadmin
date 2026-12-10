@@ -14,6 +14,7 @@ import { keys, type QueryKey } from './query-keys';
 import { invalidateOwnedQueries, readOwnedDataQuery, type RefreshScope } from './query-invalidation';
 import { defineResource } from './resource-contract';
 import { resetContext } from './context.svelte';
+import { HttpError } from './types';
 import type { DataProvider, GetListResult } from './types';
 import type { ReadState } from './query-source.test.types';
 import Host from './__fixtures__/query-source.test-host.svelte';
@@ -385,6 +386,24 @@ describe('owned cache boundaries after legacy retirement', () => {
     two.resolve({ data: [], total: 0 });
     await expect(pending).rejects.toMatchObject({
       code: retire ? 'REFRESH_SUPERSEDED' : 'REFRESH_FAILED', body: undefined, cause: undefined,
+    });
+  });
+
+  it('ignores a superseded query session while sibling refreshes succeed', async () => {
+    const queryClient = client();
+    const one = builder.data.list('posts', { ...owner, page: 1 });
+    const two = builder.data.list('posts', { ...owner, page: 2 });
+    seed(queryClient, [one, two]);
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+      .mockRejectedValueOnce(new HttpError('Query session superseded', 409, undefined, {
+        code: 'QUERY_SESSION_SUPERSEDED',
+      }))
+      .mockResolvedValueOnce(undefined);
+    await expect(invalidateOwnedQueries(request(queryClient))).resolves.toBeUndefined();
+    expect(invalidate).toHaveBeenCalledTimes(2);
+    invalidate.mockRejectedValueOnce(new Error('real refresh failure'));
+    await expect(invalidateOwnedQueries(request(queryClient))).rejects.toMatchObject({
+      code: 'REFRESH_FAILED', cause: undefined,
     });
   });
 
