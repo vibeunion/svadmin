@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.14.45](https://github.com/vibeunion/svadmin/compare/drizzle-v0.14.44...drizzle-v0.14.45) (2026-12-10)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/refine-adapter bumped to 0.15.27
+  * peerDependencies
+    * @svadmin/core bumped to 0.88.0
+
 ## [0.14.44](https://github.com/vibeunion/svadmin/compare/drizzle-v0.14.43...drizzle-v0.14.44) (2026-12-09)
 
 

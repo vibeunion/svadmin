@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.38.0](https://github.com/vibeunion/svadmin/compare/lite-v0.37.0...lite-v0.38.0) (2026-12-10)
+
+
+### 🚀 Features
+
+* **ui,docs,e2e:** deepen Pro surfaces, table/tree interactions, DTCG, and docs ([531067c](https://github.com/vibeunion/svadmin/commit/531067c6033db7af2e0f95d9a3803b92bca3c9a2))
+* **ui,docs,e2e:** deepen Pro surfaces, table/tree interactions, DTCG, and docs ([98ec158](https://github.com/vibeunion/svadmin/commit/98ec158b136336f8ce51124ac351eaa9f5d7e047))
+* **ui:** align filled inputs, component tokens, micro-interactions, and Form useWatch ([fc69b16](https://github.com/vibeunion/svadmin/commit/fc69b16f2f4b4298d58a027832961fc373bb7429))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped from >=0.34.2 <0.88.0 to >=0.34.2 <0.89.0
+
 ## [0.37.0](https://github.com/vibeunion/svadmin/compare/lite-v0.36.0...lite-v0.37.0) (2026-12-09)
 
 

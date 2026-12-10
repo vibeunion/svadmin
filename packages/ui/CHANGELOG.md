@@ -1,5 +1,45 @@
 # Changelog
 
+## [0.145.0](https://github.com/vibeunion/svadmin/compare/ui-v0.144.0...ui-v0.145.0) (2026-12-10)
+
+
+### 🚀 Features
+
+* **ui,docs,e2e:** deepen Pro surfaces, table/tree interactions, DTCG, and docs ([531067c](https://github.com/vibeunion/svadmin/commit/531067c6033db7af2e0f95d9a3803b92bca3c9a2))
+* **ui,docs,e2e:** deepen Pro surfaces, table/tree interactions, DTCG, and docs ([98ec158](https://github.com/vibeunion/svadmin/commit/98ec158b136336f8ce51124ac351eaa9f5d7e047))
+* **ui:** add scrollOwner prop to AppShellPage for fixed-viewport main scrolling ([5434b89](https://github.com/vibeunion/svadmin/commit/5434b89826bb2dce2e6261ccc548f5fa55701273))
+* **ui:** add scrollOwner prop to AppShellPage for main-pane viewport scroll ownership ([58be2d8](https://github.com/vibeunion/svadmin/commit/58be2d8c4d262a15e9a78d43f723191323d72238))
+* **ui:** align filled inputs, component tokens, micro-interactions, and Form useWatch ([fc69b16](https://github.com/vibeunion/svadmin/commit/fc69b16f2f4b4298d58a027832961fc373bb7429))
+* **ui:** localize RowActions default moreLabel and respect Escape defaultPrevented ([e087959](https://github.com/vibeunion/svadmin/commit/e087959093908235afa3dfac87a3fe27ce246667))
+* **ui:** localize RowActions default moreLabel via i18n and guard Escape defaultPrevented ([166c3fd](https://github.com/vibeunion/svadmin/commit/166c3fda527379164cf1285cd4788b9395da2aab))
+* **ui:** support width="full", min-w-0 containment, and HTML attribute forwarding on ContentPageShell ([4061a2a](https://github.com/vibeunion/svadmin/commit/4061a2a22cede2cd315d0f43ad750cf567b67ff6))
+* **ui:** support width="full", min-w-0 containment, and restProps on ContentPageShell ([4e8bb0c](https://github.com/vibeunion/svadmin/commit/4e8bb0c0aa3c2760ffbbbe9ce289f4e5c1c3b758))
+
+
+### 🐛 Bug Fixes
+
+* **ci,ui:** register new modular CSS files in contract tests and fix VirtualTable prop ([a94fa0a](https://github.com/vibeunion/svadmin/commit/a94fa0af28408bf96c74801c62347fad9abce238))
+* **test:** use tree-local i18n scopes in RowActions and PdfDocumentViewer tests ([e7060f7](https://github.com/vibeunion/svadmin/commit/e7060f786002786a00758f4667ee40876f4e408b))
+* **ui:** approve component-token surface migration and hover contrast ([eec41d9](https://github.com/vibeunion/svadmin/commit/eec41d99edeb514182dc6bbc4682cabb6aa00f2f))
+* **ui:** restore feedback config typing and generated docs ([02ae134](https://github.com/vibeunion/svadmin/commit/02ae134d94d9bf952b9db2b458e1252921028065))
+* **ui:** stabilize form binding and component token contracts ([af4121f](https://github.com/vibeunion/svadmin/commit/af4121f4175291b7b6cb02ebc8e8fbfdbff716d4))
+
+
+### 🔧 Miscellaneous Chores
+
+* **ui:** merge origin/main into feat/pro-surface-depth-and-docs ([bb19d48](https://github.com/vibeunion/svadmin/commit/bb19d4828384b7620a687a61b695c865ea54ab24))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/devtools bumped to 0.7.1
+  * devDependencies
+    * @svadmin/ai-elements bumped to 0.16.2
+  * peerDependencies
+    * @svadmin/core bumped to 0.88.0
+
 ## [0.144.0](https://github.com/vibeunion/svadmin/compare/ui-v0.143.0...ui-v0.144.0) (2026-12-09)
 
 
