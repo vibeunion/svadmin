@@ -1,7 +1,7 @@
 {
   "packages/core": "0.88.0",
   "packages/ai-elements": "0.16.2",
-  "packages/ui": "0.145.1",
+  "packages/ui": "0.146.0",
   "packages/editor": "0.8.2",
   "packages/flow": "0.8.0",
   "packages/sveltekit": "0.14.1",
@@ -12,7 +12,7 @@
   "packages/pocketbase": "0.14.17",
   "packages/supabase": "0.22.30",
   "packages/elysia": "0.14.48",
-  "packages/create-svadmin": "0.67.0",
+  "packages/create-svadmin": "0.67.1",
   "packages/appwrite": "0.11.48",
   "packages/auth-utils": "0.9.3",
   "packages/directus": "0.11.48",
@@ -20,7 +20,7 @@
   "packages/lite": "0.38.0",
   "packages/mcp": "0.6.26",
   "packages/devtools-contract": "0.3.4",
-  "packages/surface": "0.24.3",
+  "packages/surface": "0.24.4",
   "packages/app": "0.3.2",
   "packages/devtools": "0.7.1",
   "packages/rest": "0.3.4",
@@ -46,5 +46,5 @@
   "packages/postgrest": "0.2.18",
   "packages/sse": "0.3.13",
   "packages/qdrant": "0.2.12",
-  "packages/ui-enterprise": "0.5.1"
+  "packages/ui-enterprise": "0.5.2"
 }

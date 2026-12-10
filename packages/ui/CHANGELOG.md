@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.146.0](https://github.com/vibeunion/svadmin/compare/ui-v0.145.1...ui-v0.146.0) (2026-12-10)
+
+
+### 🚀 Features
+
+* **ui:** add slot classNames merging, core component recipes, and [@theme](https://github.com/theme) token utilities ([8e9d8ed](https://github.com/vibeunion/svadmin/commit/8e9d8ed85180907e2367815e932c2694e9179dae))
+
 ## [0.145.1](https://github.com/vibeunion/svadmin/compare/ui-v0.145.0...ui-v0.145.1) (2026-12-10)
 
 
