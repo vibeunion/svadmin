@@ -866,7 +866,7 @@
     },
     "packages/ui-enterprise": {
       "name": "@svadmin/ui-enterprise",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "@embedpdf/svelte-pdf-viewer": "2.15.1",
         "@lucide/svelte": "^1.71.0",

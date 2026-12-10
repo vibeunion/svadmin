@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.3.0...ui-enterprise-v0.4.0) (2026-12-09)
+
+
+### 🚀 Features
+
+* **ui-enterprise:** default PdfDocumentViewer to EmbedPDF ([ff8f115](https://github.com/vibeunion/svadmin/commit/ff8f1154d7218c45b99f9fdfa5c81401fc2c34b1))
+
 ## [0.3.0](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.2.0...ui-enterprise-v0.3.0) (2026-12-09)
 
 
