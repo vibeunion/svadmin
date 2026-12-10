@@ -372,8 +372,6 @@ jobs:
           git restore --source="$VERIFIER_SHA" --worktree -- scripts/check-package-packs.ts
 
       - name: Verify publish tarballs and consumer imports
-        env:
-          RELEASE_DIRS: ${{ steps.release_plan.outputs.paths }}
         run: bun run pack:check
 
       - name: Publish released packages

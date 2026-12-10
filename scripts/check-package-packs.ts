@@ -1675,13 +1675,6 @@ async function main(): Promise<void> {
     assert(uiPackage, '@svadmin/ui: workspace package was not discovered');
     assertUiDependencyContract(uiPackage.manifest);
 
-    const releaseDirFilter = (process.env['RELEASE_DIRS'] ?? '')
-      .split(/\r?\n/)
-      .map((entry) => entry.trim())
-      .filter(Boolean);
-    const releaseDirSet = releaseDirFilter.length > 0
-      ? new Set(releaseDirFilter.map((entry) => join(repositoryRoot, entry)))
-      : undefined;
     const packConcurrency = resolvePackConcurrency('SVADMIN_PACK_CONCURRENCY', 6);
     const packedEntries = await mapWithConcurrency(
       workspacePackages,
@@ -1702,12 +1695,10 @@ async function main(): Promise<void> {
           assert(filePaths.has(target), `${manifest.name}: manifest target is missing from tarball: ${target}`);
         }
 
-        if (!releaseDirSet || releaseDirSet.has(packageDirectory)) {
-          assert(
-            !result.files.some((file) => isUnexpectedPackedTestArtifact(manifest.name, file.path)),
-            `${manifest.name}: tarball unexpectedly publishes test or fixture files`,
-          );
-        }
+        assert(
+          !result.files.some((file) => isUnexpectedPackedTestArtifact(manifest.name, file.path)),
+          `${manifest.name}: tarball unexpectedly publishes test or fixture files`,
+        );
 
         if (expectation) {
           for (const requiredFile of expectation.requiredFiles) {
