@@ -162,7 +162,7 @@ describe('Round 5 (P1): Unified horizontal sticky scroll host across specialized
     const vView = render(VirtualTable, {
       props: {
         columns: [{ key: 'name', label: 'Name', fixed: 'left' }],
-        data: [{ id: '1', name: 'Row 1' }],
+        items: [{ id: '1', name: 'Row 1' }],
       },
     });
     expect(vView.container.querySelector('.svadmin-sticky-scroll-host')).not.toBeNull();
