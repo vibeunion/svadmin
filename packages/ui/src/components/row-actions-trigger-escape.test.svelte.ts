@@ -1,11 +1,8 @@
-import { setLocale } from '@svadmin/core/i18n';
 import { fireEvent, render, waitFor, within } from '@testing-library/svelte';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { renderWithI18n } from '../../test/fixtures/render-with-i18n.js';
 import RowActions from './RowActions.svelte';
 
-afterEach(() => {
-  setLocale('en');
-});
 describe('RowActions trigger Escape', () => {
   // A disabled-only menu keeps focus on its trigger, so Escape must be handled
   // by RowActions rather than relying on a menu item to receive the event.
@@ -46,18 +43,25 @@ describe('RowActions trigger Escape', () => {
   });
 
   it('localizes default moreLabel via i18n when omitted and honors explicit override', () => {
-    setLocale('zh-CN');
-    const zhView = render(RowActions, {
-      actions: [{ label: '审批' }],
-      maxVisible: 0,
-    });
+    const zhView = renderWithI18n(
+      RowActions,
+      {
+        actions: [{ label: '审批' }],
+        maxVisible: 0,
+      },
+      'zh-CN',
+    );
     expect(within(zhView.container).getByRole('button', { name: '更多操作' })).toBeTruthy();
 
-    const customView = render(RowActions, {
-      actions: [{ label: '审批' }],
-      maxVisible: 0,
-      moreLabel: '自定义更多',
-    });
+    const customView = renderWithI18n(
+      RowActions,
+      {
+        actions: [{ label: '审批' }],
+        maxVisible: 0,
+        moreLabel: '自定义更多',
+      },
+      'zh-CN',
+    );
     expect(within(customView.container).getByRole('button', { name: '自定义更多' })).toBeTruthy();
   });
 
