@@ -110,8 +110,8 @@ test.describe('UI state contracts', () => {
       // Let the lazy page chunk settle so the evidence screenshot is complete.
       await page.waitForTimeout(500);
 
-      const languageSelect = page.locator('[data-svadmin-sidebar] select').first();
-      await expect(languageSelect).toBeVisible();
+      const languageTrigger = page.getByRole('button', { name: /switch language|切换语言/i }).first();
+      await expect(languageTrigger).toBeVisible();
 
       const metrics = await page.evaluate((inputId) => {
         const measure = (text: string, style: CSSStyleDeclaration) => {
@@ -139,7 +139,6 @@ test.describe('UI state contracts', () => {
               available: select.clientWidth - parseFloat(selectStyle.paddingLeft) - parseFloat(selectStyle.paddingRight),
             }
           : null;
-
         const content = document.querySelector<HTMLElement>('[data-svadmin-content-page]');
         return {
           placeholder,
@@ -156,8 +155,7 @@ test.describe('UI state contracts', () => {
       if (metrics.placeholder) {
         expect(metrics.placeholder.text).toBeLessThanOrEqual(metrics.placeholder.available + 1);
       }
-      // Sidebar language select shows the full locale name (e.g. "English").
-      expect(metrics.locale).not.toBeNull();
+      // When a sidebar language select is shown, verify its selected locale label fits without clipping.
       if (metrics.locale) {
         expect(metrics.locale.text).toBeLessThanOrEqual(metrics.locale.available + 1);
       }

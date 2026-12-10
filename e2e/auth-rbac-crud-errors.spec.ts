@@ -56,7 +56,7 @@ test.describe('Auth 401 expiry/logout, RBAC denial & CRUD error retry', () => {
 
     // Interactive PermissionMatrix in /#/permissions and /#/menu_management
     await page.goto('/#/permissions');
-    const toggleBtn = page.getByRole('button', { name: /Toggle /i }).first();
+    const toggleBtn = page.locator('main').getByRole('button', { name: /Toggle /i }).first();
     await expect(toggleBtn).toBeVisible({ timeout: 15_000 });
     await toggleBtn.click();
     await expect(page.getByRole('status').filter({ hasText: /Granted|Revoked|已授予|已撤销/i })).toBeVisible({ timeout: 5_000 });
@@ -83,11 +83,21 @@ test.describe('Auth 401 expiry/logout, RBAC denial & CRUD error retry', () => {
     await nameInput.fill('E2E Retry Product');
     const skuInput = form.locator('[name="sku"]');
     if ((await skuInput.count()) > 0) await skuInput.fill('SKU-E2E-99');
+    for (const relationLabel of ['Category', 'Supplier']) {
+      const relationTrigger = form.getByRole('button', { name: relationLabel, exact: true });
+      if ((await relationTrigger.count()) > 0) {
+        await relationTrigger.click();
+        const firstOption = page.getByRole('option').first();
+        await expect(firstOption).toBeVisible({ timeout: 5_000 });
+        await firstOption.click();
+      }
+    }
     const priceInput = form.locator('[name="price"]');
     if ((await priceInput.count()) > 0) await priceInput.fill('199');
     const stockInput = form.locator('[name="stock"]');
     if ((await stockInput.count()) > 0) await stockInput.fill('15');
-
+    const minStockInput = form.locator('[name="minStock"]');
+    if ((await minStockInput.count()) > 0) await minStockInput.fill('10');
     await form.locator('button[type="submit"]').click();
     await expect(page).toHaveURL(/#\/products(?:\?|$)/, { timeout: 15_000 });
 

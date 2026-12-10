@@ -16,7 +16,7 @@ const templates: { nav: string; heading: string; path?: string }[] = [
   { nav: 'Group form', heading: 'Create Operations Workspace' },
   { nav: 'Step form', heading: 'Provisioning Wizard' },
   { nav: 'Advanced form', heading: 'Advanced Pipeline Request' },
-  { nav: 'Schema form', heading: 'JSON Schema Order Form' },
+  { nav: 'Schema form', heading: 'JSON Schema & BetaSchemaForm' },
   { nav: 'Basic detail', heading: 'Request Specification Detail' },
   { nav: 'Advanced detail', heading: 'Advanced Case Workbench' },
   { nav: 'Basic profile', heading: 'Basic Operator Profile' },

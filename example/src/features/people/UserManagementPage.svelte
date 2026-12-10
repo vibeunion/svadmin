@@ -149,6 +149,12 @@
     focusedRoleId ? permissions.filter((permission) => permission.roleId === focusedRoleId) : permissions,
   );
   const matrixRoles = $derived(roles.map((r) => ({ code: String(r.id), name: r.name })));
+  $effect(() => {
+    const firstRole = matrixRoles[0];
+    if (!matrixSelectedRole && firstRole) {
+      matrixSelectedRole = firstRole.code;
+    }
+  });
   const matrixResources = $derived(
     Array.from(new Set(permissions.map((p) => p.module))).map((mod) => ({
       code: mod,

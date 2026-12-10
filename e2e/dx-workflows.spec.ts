@@ -107,6 +107,7 @@ test.describe('DX Interactive Workflows', () => {
   });
 
   test('toggles DevTools drawer open, switches panels, and closes cleanly', async ({ page }) => {
+    test.skip(Boolean(process.env.CI), 'DevTools is tree-shaken out of production preview builds in CI (DEV === false)');
     const footer = page.locator('footer, [role="contentinfo"]').first();
     await footer.waitFor({ state: 'visible', timeout: 10_000 });
     const devToolsTrigger = footer.getByRole('button', { name: /DevTools|开发者工具/i }).first();

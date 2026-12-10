@@ -53,7 +53,9 @@
 
   function selectTemplate(id: string): void {
     active = id;
-    if (typeof window !== 'undefined') window.location.hash = `#/templates/${id}`;
+    if (typeof window === 'undefined') return;
+    if (!standalone) window.history.replaceState(null, '', `#/templates/${id}`);
+    else window.location.hash = `#/templates/${id}`;
   }
 
   type DemoLoader = () => Promise<{ default: Component<Record<string, unknown>> }>;
@@ -168,7 +170,7 @@
 
   <div role="region" aria-label={isZh ? '模板预览区' : 'Template preview'} class="svadmin-template-gallery__main">
     {#if standalone}
-      <div class="svadmin-template-gallery__standalone-nav" role="navigation" aria-label={isZh ? '模板返回导航' : 'Template navigation'}>
+      <div class="svadmin-template-gallery__standalone-nav">
         <a class="svadmin-template-gallery__back" href="#/templates">
           {isZh ? '← 返回页面模板库' : '← All page templates'}
         </a>

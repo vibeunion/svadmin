@@ -68,12 +68,14 @@ test.describe('Issue regression coverage', () => {
   });
 
   test('selects and persists the interface language', async ({ page }) => {
-    const language = page.getByRole('combobox', { name: /switch language|切换语言/i });
-    await language.selectOption('zh-CN');
-    await expect(language).toHaveValue('zh-CN');
+    const languageButton = page.getByRole('button', { name: /switch language|切换语言/i }).first();
+    await expect(languageButton).toBeVisible();
+    await languageButton.click();
+    await page.getByRole('menuitem', { name: '简体中文' }).click();
+    await expect(page.getByRole('button', { name: /切换语言/i }).first()).toBeVisible();
 
     await page.reload();
-    await expect(page.getByRole('combobox', { name: /切换语言/i })).toHaveValue('zh-CN');
+    await expect(page.getByRole('button', { name: /切换语言/i }).first()).toBeVisible();
   });
 
   test('renders role and audit settings on their reported routes', async ({ page }) => {

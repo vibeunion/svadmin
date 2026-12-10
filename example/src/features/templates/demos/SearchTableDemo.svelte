@@ -59,7 +59,7 @@
   let ownerQuery = $state('');
   let regionFilter = $state<'all' | 'us-east' | 'eu-west' | 'ap-south'>('all');
   let statusFilter = $state<'all' | TemplateLedgerRecord['status']>('all');
-  let tableMode = $state<'auto' | 'flat' | 'grouped' | 'tree' | 'virtual'>('auto');
+  let tableMode = $state<'auto' | 'flat' | 'grouped' | 'tree' | 'virtual'>('flat');
   let page = $state(1);
   const pageSize = 3;
 
