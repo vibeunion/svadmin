@@ -1,0 +1,23 @@
+---
+title: FileUpload
+description: Drag-and-drop uploader supporting text list, picture-card, and circular avatar picture-circle modes with preview and reorder.
+---
+
+import CoreComponentShowcase from '../../../../components/demos/CoreComponentShowcase.svelte';
+
+<CoreComponentShowcase kind="file-upload" locale="en" client:only="svelte" />
+
+## Usage
+
+```svelte
+<script lang="ts">
+  import { FileUpload } from '@svadmin/ui';
+</script>
+
+<FileUpload listType="picture-circle" multiple accept="image/*" />
+```
+
+## Key Capabilities
+
+- **Multiple List Modes**: `text`, `picture`, `picture-card`, and `picture-circle` circular avatar tiles.
+- **Rich Interactions**: Clipboard paste upload, drag-to-reorder, image preview lightbox, and accessible status announcements.

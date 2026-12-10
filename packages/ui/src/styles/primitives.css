@@ -2680,16 +2680,16 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
 
 .svadmin-select {
   width: 100%;
-  height: var(--svadmin-control-h);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  height: var(--svadmin-select-height, var(--svadmin-control-h));
+  border: 1px solid var(--svadmin-select-border-color, var(--svadmin-input-border-color, transparent));
+  border-radius: var(--svadmin-select-radius, var(--radius-sm));
   padding-block: 0.25rem;
   padding-inline-start: 0.75rem;
   padding-inline-end: 2rem;
-  background-color: var(--card);
+  background-color: var(--svadmin-select-bg, var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted))));
   color: var(--foreground);
   font: inherit;
-  font-size: 0.875rem;
+  font-size: var(--svadmin-text-body, 0.875rem);
   line-height: 1.25;
   outline: none;
   appearance: none;
@@ -2698,7 +2698,22 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
   background-repeat: no-repeat;
   background-position: right 0.625rem center;
   background-size: 1rem 1rem;
-  transition: border-color var(--svadmin-duration-1) var(--svadmin-easing-standard), box-shadow var(--svadmin-duration-1) var(--svadmin-easing-standard);
+  transition: border-color var(--svadmin-duration-1) var(--svadmin-easing-standard), background-color var(--svadmin-duration-1) var(--svadmin-easing-standard), box-shadow var(--svadmin-duration-1) var(--svadmin-easing-standard);
+}
+
+.svadmin-select:not(:disabled):hover {
+  background-color: var(--svadmin-input-hover-bg, var(--svadmin-fill-3, var(--border)));
+}
+
+.svadmin-select:focus,
+.svadmin-select:focus-visible {
+  background-color: var(--svadmin-input-active-bg, var(--card));
+  border-color: var(--svadmin-input-active-border-color, var(--ring));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 20%, transparent);
+}
+
+:is(.dark, .svadmin-theme-dark) .svadmin-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23C9CDD4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 [dir="rtl"] .svadmin-select {

@@ -1,0 +1,31 @@
+---
+title: AutoTable 与 EditableTable
+description: 绑定数据契约的高级表格，支持表头多选筛选、columnEmptyText、columnsState.width 双向持久化、键盘行导航与电子表格级单元格编辑。
+---
+
+import CoreComponentShowcase from '../../../../../components/demos/CoreComponentShowcase.svelte';
+
+<CoreComponentShowcase kind="auto-table" locale="zh-CN" client:only="svelte" />
+
+## 基础用法
+
+```svelte
+<script lang="ts">
+  import { AutoTable, type AutoTableActionRef } from '@svadmin/ui';
+
+  let tableRef = $state<AutoTableActionRef | undefined>(undefined);
+</script>
+
+<AutoTable
+  resourceName="orders"
+  headerFilter={true}
+  columnEmptyText="-"
+  actionRef={(ref) => { tableRef = ref; }}
+/>
+```
+
+## 核心能力
+
+- **表头高级筛选**：枚举列自动渲染多选 Checkbox（`in` 运算符），支持 `filterSearch` 关键词检索与自定义 `filterDropdown` 插槽。
+- **键盘交互流**：表格行支持 `ArrowUp` / `ArrowDown` 焦点移动、`Space` 勾选、`Enter` 激活行；`EditableTable`（`editableMode="cell"`）支持 `Tab` / `Shift+Tab` / `Enter` / `Escape` 电子表格键盘流。
+- **命令式与持久化**：支持 `actionRef.scrollTo({ key | index, align })` 与受控 `columnsState.width` 双向同步。

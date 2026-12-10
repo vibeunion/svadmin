@@ -1,3 +1,5 @@
+import { DEFAULT_ISO_DATE_ADAPTER, getDateAdapter } from './date-adapter.js';
+
 export interface CalendarDayCell {
   date: Date;
   iso: string;
@@ -22,9 +24,10 @@ export interface CalendarDateBounds {
 
 /** Resolve locale convention first day of week: 6 = Saturday (Arabic), 0 = Sunday (US/CA/JP/TW/HE), 1 = Monday (ISO/CN/EU). */
 export function getDefaultWeekStartsOn(locale: string): 0 | 1 | 6 {
+  const customStart = getDateAdapter().getWeekStartsOn?.(locale);
+  if (customStart === 0 || customStart === 1 || customStart === 6) return customStart;
   const normalized = locale.trim().toLowerCase();
   if (!normalized) return 0;
-  if (normalized === 'ar' || normalized.startsWith('ar-')) return 6;
   if (
     normalized === 'en'
     || normalized === 'en-us'
@@ -145,6 +148,10 @@ export function isDateInRange(
 
 export function formatDisplayDate(iso: string | null | undefined, format?: string): string {
   if (!iso) return '';
+  const adapter = getDateAdapter();
+  if (adapter !== DEFAULT_ISO_DATE_ADAPTER) {
+    return adapter.format(iso, format);
+  }
   if (!format) return iso;
   const [datePart = '', timePart = ''] = iso.split('T');
   const [yyyy = '', mm = '', dd = ''] = datePart.split('-');
@@ -162,6 +169,10 @@ export function formatDisplayDate(iso: string | null | undefined, format?: strin
 export function parseFormattedDate(input: string, format?: string): string | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
+  const adapter = getDateAdapter();
+  if (adapter !== DEFAULT_ISO_DATE_ADAPTER) {
+    return adapter.parse(trimmed, format);
+  }
   if (/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?)?$/.test(trimmed)) return trimmed;
   const slashMatch = /^(\d{4})[/.](\d{1,2})[/.](\d{1,2})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(trimmed);
   if (slashMatch) {

@@ -1,6 +1,6 @@
 # Lite styling hook coverage (`class`)
 
-> 自动生成时间: 2026-12-10T14:24:25.545Z
+> 自动生成时间: 2026-12-10T14:57:52.992Z
 > 重新生成: `bun scripts/check-parity.ts --write`
 
 ## 这是什么指标

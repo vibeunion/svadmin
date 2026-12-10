@@ -24,7 +24,7 @@
     </button>
     <Button variant="ghost" size="sm" onclick={() => adminContext.back()}>
       <ArrowLeft class="h-4 w-4" />
-      <span class="hidden sm:inline">{i18n.t('common.back')}</span>
+      <span class="svadmin-show-sm-inline">{i18n.t('common.back')}</span>
     </Button>
   </header>
 

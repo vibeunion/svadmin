@@ -67,6 +67,10 @@
     loadChildren?: ((node: OptionItem) => Promise<OptionItem[]>) | undefined;
     loadedChildren?: SvelteMap<string, LoadedChildren> | undefined;
     panelRef?: HTMLDivElement | null | undefined;
+    /** 大数据列开启虚拟滚动（默认单列达到 virtualThreshold 自动开启，传 false 可强制关闭） */
+    virtual?: boolean | undefined;
+    virtualThreshold?: number | undefined;
+    virtualItemHeight?: number | undefined;
     class?: string | undefined;
     onchange?: ((value: PathValue | PathValue[] | undefined, selectedOptions: OptionItem[] | OptionItem[][]) => void) | undefined;
     onChange?: ((value: PathValue | PathValue[] | undefined, selectedOptions: OptionItem[] | OptionItem[][]) => void) | undefined;
@@ -99,6 +103,9 @@
     loadChildren,
     loadedChildren: loadedChildrenProp,
     panelRef = $bindable<HTMLDivElement | null>(null),
+    virtual,
+    virtualThreshold = 80,
+    virtualItemHeight = 32,
     class: className = '',
     onchange,
     onChange,
@@ -112,6 +119,20 @@
   const provided = hasComponentConfig();
   const renderEmpty = useRenderEmpty();
   const activeLocale = $derived(resolveComponentLocale({ configLocale: provided ? config.locale : undefined, i18nLocale: i18n.locale }));
+  const CASCADER_VIEWPORT_HEIGHT = 256;
+  const CASCADER_OVERSCAN = 5;
+  let colScrollTops = $state<Record<number, number>>({});
+  function shouldVirtualizeColumn(length: number): boolean {
+    if (virtual === false) return false;
+    if (virtual === true) return length > 0;
+    return length >= virtualThreshold;
+  }
+  function computeColumnWindow(colIndex: number, total: number): { start: number; end: number } {
+    const scrollTop = colScrollTops[colIndex] ?? 0;
+    const start = Math.max(0, Math.floor(scrollTop / virtualItemHeight) - CASCADER_OVERSCAN);
+    const end = Math.min(total, Math.ceil((scrollTop + CASCADER_VIEWPORT_HEIGHT) / virtualItemHeight) + CASCADER_OVERSCAN);
+    return { start, end };
+  }
   function panelText(key: string, en: string, zh: string): string {
     const override = config.localeMessages?.[key];
     if (override !== undefined) return override;
@@ -685,7 +706,71 @@
   {:else}
     <div class="flex divide-x divide-border max-h-64 overflow-x-auto">
       {#each columns as columnOptions, colIndex (colIndex)}
-        <div data-cascader-column={colIndex} class="w-40 min-w-[140px] max-h-64 overflow-y-auto p-1 space-y-0.5">
+        {@const colVirtualized = shouldVirtualizeColumn(columnOptions.length)}
+        {@const colWindow = colVirtualized ? computeColumnWindow(colIndex, columnOptions.length) : { start: 0, end: columnOptions.length }}
+        {@const visibleColumnOptions = colVirtualized ? columnOptions.slice(colWindow.start, colWindow.end) : columnOptions}
+        <div
+          data-cascader-column={colIndex}
+          data-cascader-virtual={colVirtualized ? 'true' : undefined}
+          class="w-40 min-w-[140px] max-h-64 overflow-y-auto p-1 space-y-0.5"
+          onscroll={(event) => {
+            if (colVirtualized) {
+              colScrollTops = { ...colScrollTops, [colIndex]: event.currentTarget.scrollTop };
+            }
+          }}
+        >
+          {#if colVirtualized}
+            <div style={`height:${columnOptions.length * virtualItemHeight}px;position:relative;`} data-cascader-virtual-spacer={colIndex}>
+              <div style={`position:absolute;top:${colWindow.start * virtualItemHeight}px;left:0;right:0;`}>
+                {#each visibleColumnOptions as option (option.value)}
+                  {@const isSelectedInPath = activePath[colIndex] === option.value}
+                  {@const optionHasChildren = hasChildren(option)}
+                  {@const unavailable = isOptionDisabled(colIndex, option)}
+                  {@const optionPath = [...activePath.slice(0, colIndex), nodeValue(option)]}
+                  {@const checkState = useMultiColumnCheckboxes ? optionCheckState(option, optionPath) : 'none'}
+                  <div class="flex items-center gap-1" style={`height:${virtualItemHeight}px;`}>
+                    {#if useMultiColumnCheckboxes}
+                      <div class="ps-1.5 flex items-center">
+                        <Checkbox
+                          checked={checkState === 'checked'}
+                          indeterminate={checkState === 'half'}
+                          disabled={unavailable}
+                          aria-label={`${panelText('common.select', 'Select', '选择')} ${option.label ?? String(nodeValue(option))}`}
+                          onCheckedChange={() => toggleMultiCheckbox(colIndex, option)}
+                        />
+                      </div>
+                    {/if}
+                    <button
+                      type="button"
+                      data-cascader-option
+                      disabled={unavailable}
+                      class={cn(
+                        'flex flex-1 min-w-0 items-center justify-between rounded-md px-2 py-1.5 text-xs text-start transition-colors',
+                        isSelectedInPath
+                          ? 'bg-primary/10 text-primary font-medium'
+                          : 'hover:bg-muted/60 text-foreground',
+                        unavailable && 'cursor-not-allowed pointer-events-none text-[var(--svadmin-text-4)]',
+                      )}
+                      onclick={() => handleSelectOption(colIndex, option)}
+                      onmouseenter={() => {
+                        if (expandTrigger === 'hover' && hasChildren(option) && !unavailable) {
+                          void activateOption(colIndex, option, false);
+                        }
+                      }}
+                      onkeydown={(event) => handleOptionKeydown(event, colIndex, option)}
+                    >
+                      <span class="truncate flex-1">{option.label}</span>
+                      {#if optionHasChildren}
+                        <ChevronRight class="h-3.5 w-3.5 shrink-0 opacity-60 ms-1 rtl:rotate-180" />
+                      {:else if !useMultiColumnCheckboxes && isSelectedInPath && value && value[colIndex] === option.value}
+                        <Check class="h-3.5 w-3.5 shrink-0 text-primary ms-1" />
+                      {/if}
+                    </button>
+                  </div>
+                {/each}
+              </div>
+            </div>
+          {:else}
           {#each columnOptions as option (option.value)}
             {@const isSelectedInPath = activePath[colIndex] === option.value}
             {@const optionHasChildren = hasChildren(option)}
@@ -762,6 +847,7 @@
               {/if}
             {/if}
           {/each}
+          {/if}
         </div>
       {/each}
     </div>

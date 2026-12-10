@@ -1,0 +1,172 @@
+/* ─── Theme-agnostic structural parity & Component Token consumption ─── */
+
+/* 1. Non-default color themes share the same compact flat chrome, 40px menu rows,
+      36px dropdown rows, and neutral table surfaces as [data-theme="default"]. */
+.layout-clean-flat [data-svadmin-sidebar] {
+  border-inline-end: 1px solid var(--sidebar-border);
+  background: var(--svadmin-menu-bg, var(--sidebar));
+}
+.layout-clean-flat .sidebar-menu-item {
+  min-height: var(--svadmin-menu-item-height, 2.5rem);
+  margin-block: 2px;
+  padding-inline: 12px;
+  border-radius: var(--svadmin-menu-item-radius, var(--border-radius-small, 2px));
+  color: var(--svadmin-menu-item-color, var(--sidebar-foreground));
+  font-size: var(--svadmin-text-body);
+  font-weight: 400;
+}
+.layout-clean-flat .sidebar-menu-item:hover {
+  background: var(--svadmin-menu-item-hover-bg, var(--svadmin-fill-2, var(--muted)));
+  color: var(--svadmin-menu-item-color, var(--foreground));
+}
+.layout-clean-flat .sidebar-menu-item-active {
+  background: var(--svadmin-menu-item-active-bg, var(--svadmin-fill-2, var(--muted)));
+  color: var(--svadmin-menu-item-active-color, var(--primary));
+  font-weight: 500;
+}
+.layout-clean-flat .sidebar-menu-item-active svg {
+  color: var(--svadmin-menu-item-active-color, var(--primary));
+}
+.layout-clean-flat [data-svadmin-topbar] {
+  min-height: var(--svadmin-shell-topbar-h);
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklch, var(--card) 96%, transparent);
+  box-shadow: none;
+}
+.layout-clean-flat .svadmin-dropdown-item,
+.layout-clean-flat .svadmin-dropdown-checkbox-item {
+  min-height: var(--svadmin-select-option-height, 2.25rem);
+  border-radius: 0;
+  padding: 0 12px;
+  transition: background-color var(--svadmin-duration-1) var(--svadmin-easing-standard), color var(--svadmin-duration-1) var(--svadmin-easing-standard);
+}
+.layout-clean-flat .svadmin-dropdown-item:hover,
+.layout-clean-flat .svadmin-dropdown-item:focus,
+.layout-clean-flat .svadmin-dropdown-checkbox-item:hover,
+.layout-clean-flat .svadmin-dropdown-checkbox-item:focus {
+  background: var(--svadmin-select-option-hover-bg, var(--muted));
+  color: var(--foreground);
+}
+.layout-clean-flat .svadmin-rich-select__option[aria-selected="true"],
+.layout-clean-flat .svadmin-dropdown-item[data-selected="true"] {
+  background: var(--svadmin-select-option-selected-bg, var(--accent));
+}
+
+/* 2. Real Component Token consumption (ConfigProvider.themeConfig.components) */
+.layout-clean-flat :is([data-slot="button"], .svadmin-button):is([data-size="default"], .svadmin-button-size--default) {
+  min-height: var(--svadmin-button-height, var(--svadmin-control-h));
+  padding-inline: var(--svadmin-button-padding-inline, 15px);
+  font-weight: var(--svadmin-button-font-weight, 400);
+}
+.layout-clean-flat :is([data-slot="button"], .svadmin-button):is([data-variant="default"], .svadmin-button--default) {
+  background: var(--svadmin-button-primary-bg, var(--primary));
+}
+.layout-clean-flat :is([data-slot="button"], .svadmin-button):is([data-variant="default"], .svadmin-button--default):not(:disabled, [aria-disabled="true"], [data-disabled]):hover {
+  background: var(--svadmin-button-primary-hover-bg, var(--primary-5, var(--primary)));
+}
+.layout-clean-flat :is([data-slot="button"], .svadmin-button):is([data-variant="default"], .svadmin-button--default):not(:disabled, [aria-disabled="true"], [data-disabled]):active {
+  background: var(--svadmin-button-primary-active-bg, var(--primary-7, var(--primary)));
+}
+
+.layout-clean-flat :is([data-slot="input"], [data-slot="textarea"], [data-slot="input-wrapper"], [data-slot="textarea-wrapper"]):not([data-variant="outlined"], [data-variant="borderless"], [data-variant="underlined"], [aria-invalid="true"], [data-invalid="true"], [data-input-state="error"], [data-input-state="warning"], :has([aria-invalid="true"])) {
+  background-color: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)));
+  border-color: var(--svadmin-input-border-color, transparent);
+  border-radius: var(--svadmin-input-radius, var(--border-radius-small, 2px));
+}
+.layout-clean-flat :is([data-slot="input"], [data-slot="input-wrapper"]):not([data-size="mini"], [data-size="compact"], [data-size="sm"], [data-size="lg"]) {
+  height: var(--svadmin-input-height, var(--svadmin-control-h));
+}
+.layout-clean-flat :is([data-slot="input"], [data-slot="textarea"], [data-slot="input-wrapper"], [data-slot="textarea-wrapper"]):not([data-variant="outlined"], [data-variant="borderless"], [data-variant="underlined"], :disabled, [aria-disabled="true"], [data-disabled="true"], [aria-invalid="true"], [data-invalid="true"], [data-input-state="error"], [data-input-state="warning"], :has([aria-invalid="true"])):hover {
+  background-color: var(--svadmin-input-hover-bg, var(--svadmin-fill-3, var(--border)));
+}
+.layout-clean-flat :is([data-slot="input"]:focus-visible, [data-slot="textarea"]:focus-visible, [data-slot="input-wrapper"]:focus-within, [data-slot="textarea-wrapper"]:focus-within):not([data-variant="borderless"], [data-variant="underlined"], [aria-invalid="true"], [data-invalid="true"], [data-input-state="error"], [data-input-state="warning"], :has([aria-invalid="true"])) {
+  background-color: var(--svadmin-input-active-bg, var(--card));
+  border-color: var(--svadmin-input-active-border-color, var(--ring));
+}
+
+.layout-clean-flat :is([data-slot="select"], [data-slot="select-trigger"], .svadmin-rich-select__trigger):not([data-variant="outlined"], [data-variant="borderless"], [data-variant="underlined"], [aria-invalid="true"], [data-invalid="true"]) {
+  background-color: var(--svadmin-select-bg, var(--svadmin-fill-2, var(--muted)));
+  border-radius: var(--svadmin-select-radius, var(--border-radius-small, 2px));
+}
+.layout-clean-flat :is([data-slot="select"], [data-slot="select-trigger"], .svadmin-rich-select__trigger):not([data-variant="outlined"], [data-variant="borderless"], [data-variant="underlined"], :disabled, [aria-disabled="true"]):hover {
+  background-color: var(--svadmin-select-hover-bg, var(--svadmin-fill-3, var(--border)));
+}
+
+.layout-clean-flat [data-svadmin-table-head] [data-slot="table-head"],
+.svadmin-table-head {
+  height: var(--svadmin-table-header-height, var(--svadmin-table-head-h));
+  background: var(--svadmin-table-header-bg, var(--muted));
+  color: var(--svadmin-table-header-color, var(--foreground));
+  border-bottom-color: var(--svadmin-table-border-color, var(--border));
+}
+.layout-clean-flat [data-svadmin-table-row] [data-slot="table-cell"],
+.svadmin-table-cell {
+  height: var(--svadmin-table-row-height, var(--svadmin-row-h));
+  background: var(--svadmin-table-row-bg, var(--card));
+  border-bottom-color: var(--svadmin-table-border-color, var(--border));
+  font-size: var(--svadmin-table-cell-font-size, var(--svadmin-text-body));
+}
+.layout-clean-flat [data-svadmin-table-row]:hover [data-slot="table-cell"],
+.svadmin-table-row:hover .svadmin-table-cell {
+  background: var(--svadmin-table-row-hover-bg, var(--svadmin-fill-1, var(--background)));
+}
+.layout-clean-flat [data-svadmin-table-row][data-state="selected"] [data-slot="table-cell"],
+.svadmin-table-row[data-state="selected"] .svadmin-table-cell {
+  background: var(--svadmin-table-row-selected-bg, var(--accent));
+}
+
+.layout-clean-flat [data-slot="card"],
+.svadmin-card {
+  background: var(--svadmin-card-bg, var(--card));
+  border-color: var(--svadmin-card-border-color, var(--border));
+  border-radius: var(--svadmin-card-radius, var(--radius));
+  box-shadow: var(--svadmin-card-shadow, none);
+}
+.layout-clean-flat [data-slot="card"][data-interactive="true"]:hover,
+.svadmin-card--hoverable:hover {
+  box-shadow: var(--svadmin-surface-hover-shadow);
+}
+
+[data-slot="tabs-list"][data-variant="line"] {
+  position: relative;
+  height: var(--svadmin-tabs-item-height, var(--svadmin-control-h));
+  border-bottom-color: var(--svadmin-tabs-bar-border-color, var(--border));
+}
+[data-slot="tabs-list"][data-variant="line"] [data-slot="tabs-trigger"] {
+  color: var(--svadmin-tabs-item-color, var(--muted-foreground));
+}
+[data-slot="tabs-list"][data-variant="line"] [data-slot="tabs-trigger"][data-state="active"] {
+  color: var(--svadmin-tabs-item-active-color, var(--primary));
+}
+[data-slot="tabs-list"][data-variant="line"] [data-slot="tabs-trigger"]::after {
+  background: var(--svadmin-tabs-ink-bar-color, var(--primary));
+}
+
+[data-slot="dialog-content"],
+.svadmin-dialog-content {
+  background: var(--svadmin-modal-bg, var(--color-bg-modal, var(--card)));
+  border-radius: var(--svadmin-modal-radius, var(--radius-md));
+  box-shadow: var(--svadmin-modal-shadow, var(--shadow-overlay));
+}
+[data-slot="sheet-content"],
+.svadmin-sheet-panel {
+  background: var(--svadmin-drawer-bg, var(--card));
+  box-shadow: var(--svadmin-drawer-shadow, var(--shadow-overlay));
+}
+.svadmin-tag {
+  border-radius: var(--svadmin-tag-radius, var(--border-radius-small, 2px));
+  min-height: var(--svadmin-tag-height, 1.5rem);
+}
+[data-svadmin-pagination] [data-slot="pagination-link"] {
+  min-width: var(--svadmin-pagination-item-size, var(--svadmin-control-h));
+  height: var(--svadmin-pagination-item-size, var(--svadmin-control-h));
+  border-radius: var(--svadmin-pagination-item-radius, var(--border-radius-small, 2px));
+}
+[data-svadmin-pagination] [data-slot="pagination-link"][aria-current="page"] {
+  background: var(--svadmin-pagination-item-active-bg, var(--primary-light-1, var(--accent)));
+  color: var(--svadmin-pagination-item-active-color, var(--primary));
+}
+[data-svadmin-field-label] {
+  color: var(--svadmin-form-label-color, var(--foreground));
+  font-size: var(--svadmin-form-label-font-size, var(--svadmin-text-body));
+}

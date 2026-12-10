@@ -12,6 +12,7 @@
   import { Checkbox } from './ui/checkbox/index.js';
   import { Input } from './ui/input/index.js';
   import { cn } from '../utils.js';
+  import { observeHorizontalScrollEdges } from './auto-table-helpers.js';
 
   export interface TreeTableColumn {
     key: string;
@@ -387,6 +388,12 @@
     if (viewport && viewport.scrollTop !== top) viewport.scrollTop = top;
     if (virtualized && scrollTop !== top) scrollTop = top;
   });
+  let scrollStartEdge = $state(false);
+  let scrollEndEdge = $state(false);
+  $effect(() => observeHorizontalScrollEdges(viewport, (start, end) => {
+    scrollStartEdge = start;
+    scrollEndEdge = end;
+  }));
 </script>
 
 <div class={cn('w-full space-y-2', className)}>
@@ -432,9 +439,11 @@
     {/if}
   {:else}
   <div bind:this={viewport} data-testid="tree-table-viewport" class:tree-table-virtual={virtualized}
+    data-scroll-start-edge={scrollStartEdge ? 'true' : undefined}
+    data-scroll-end-edge={scrollEndEdge ? 'true' : undefined}
     onscroll={event => { scrollTop = event.currentTarget.scrollTop; }}
     style={virtualized ? `height: ${normalizedHeight}px; overflow: auto; --tree-row-height: ${normalizedRowHeight}px;` : 'overflow-x: auto;'}
-    class="rounded-lg border border-border/80 overflow-hidden bg-card">
+    class="svadmin-sticky-scroll-host rounded-lg border border-border/80 overflow-hidden bg-card">
     <!-- 原生表格保留列布局，treegrid 为可聚焦的层级行提供交互语义。 -->
     <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
     <table bind:this={tableRoot} role="treegrid" aria-label={ariaLabel ?? i18n.t('treeTable.label')}

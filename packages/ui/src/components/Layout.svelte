@@ -22,7 +22,7 @@
   import { DEV } from 'esm-env';
   import { useTranslation } from '@svadmin/core/i18n';
 
-  import { captureAdminContext, type Identity } from '@svadmin/core';
+  import { captureAdminContext, getUnsavedChanges, resetUnsavedChanges, type Identity } from '@svadmin/core';
   import { getPath } from '../router-state.svelte.js';
   import { Skeleton } from './ui/skeleton/index.js';
   import { Menu } from '@lucide/svelte';
@@ -204,6 +204,21 @@
   const footerEnabled = $derived(footer !== false && prefs.showFooter);
   let tabRefreshEpoch = $state<Record<string, number>>({});
   let openTabPaths = $state<string[]>(['/']);
+
+  function resolveTabBeforeClose(paths: string[]): boolean | Promise<boolean> {
+    if (beforeTabClose) return beforeTabClose(paths);
+    const currentTabPath = activeTabPath ?? resolvedViewportPath;
+    if (!getUnsavedChanges() || !paths.includes(currentTabPath)) return true;
+    if (typeof window === 'undefined' || typeof window.confirm !== 'function') return true;
+    const message = i18n.t('common.unsavedChangesPrompt', {
+      defaultValue: i18n.locale.toLowerCase().startsWith('zh')
+        ? '当前页面有未保存的更改，确定关闭标签页并丢弃草稿吗？'
+        : 'You have unsaved changes. Close this tab and discard your edits?',
+    });
+    const confirmed = window.confirm(message);
+    if (confirmed) resetUnsavedChanges();
+    return confirmed;
+  }
 
   function formatMenuHref(targetHref: string | undefined): string {
     if (!targetHref) return '#';
@@ -563,7 +578,7 @@
   {/snippet}
   {#snippet layoutBodyColumns()}
     {#if isSplit}
-      <div class="svadmin-layout__split-rail hidden md:flex fixed inset-y-0 start-0 z-30">
+      <div class="svadmin-layout__split-rail svadmin-show-md-flex fixed inset-y-0 start-0 z-30">
         {#await getSplitRailModule() then splitRailModule}
           <splitRailModule.default
             items={topLevelMenu}
@@ -633,7 +648,7 @@
             scrollManagedExternally={keepAlive}
             onAdapterReady={(adapter) => { activeTabStateAdapter = adapter; }}
             {...definedOptions({ tabStorageKey, tabStorage, persistTabs, canOpenTab })}
-            {...(beforeTabClose ? { beforeClose: beforeTabClose } : {})}
+            beforeClose={resolveTabBeforeClose}
             onToggleMaximize={() => { maximized = !maximized; }}
             onTabsChange={(paths, keepAlivePaths) => { openTabPaths = keepAlivePaths ?? paths; }}
             onrefresh={(tabPath) => {

@@ -73,6 +73,9 @@
     size?: 'mini' | 'small' | 'default' | 'large' | undefined;
     variant?: ControlVariant | undefined;
     fieldNames?: TreeFieldNames | undefined;
+    virtual?: boolean | undefined;
+    virtualThreshold?: number | undefined;
+    virtualItemHeight?: number | undefined;
     class?: string | undefined;
     defaultValue?: PathValue | PathValue[] | undefined;
     onchange?: (value: PathValue | PathValue[] | undefined, selectedOptions: OptionItem[] | OptionItem[][]) => void;
@@ -114,6 +117,9 @@
     tagRender,
     displayRender,
     loadChildren,
+    virtual,
+    virtualThreshold,
+    virtualItemHeight,
     class: className,
     onchange,
     onChange,
@@ -292,6 +298,9 @@
       {searchPlaceholder}
       {loadChildren}
       {loadedChildren}
+      {virtual}
+      {virtualThreshold}
+      {virtualItemHeight}
       {onchange}
       {onChange}
     />
@@ -426,6 +435,9 @@
               {searchPlaceholder}
               {loadChildren}
               {loadedChildren}
+              {virtual}
+              {virtualThreshold}
+              {virtualItemHeight}
               {onchange}
               {onChange}
               onclose={() => { open = false; }}

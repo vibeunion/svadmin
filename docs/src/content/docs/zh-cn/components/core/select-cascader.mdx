@@ -1,0 +1,24 @@
+---
+title: Select 与 Cascader 级联选择
+description: 支持搜索高亮的 RichSelect 与大数据列虚拟滚动的多级 Cascader 级联选择器。
+---
+
+import CoreComponentShowcase from '../../../../../components/demos/CoreComponentShowcase.svelte';
+
+<CoreComponentShowcase kind="select-cascader" locale="zh-CN" client:only="svelte" />
+
+## 基础用法
+
+```svelte
+<script lang="ts">
+  import { Cascader, RichSelect } from '@svadmin/ui';
+  let region = $state<(string | number)[] | undefined>(['cn', 'sh']);
+</script>
+
+<Cascader bind:value={region} options={options} showSearch virtual />
+```
+
+## 核心能力
+
+- **列级虚拟滚动**：`Cascader` 单列选项超过 `virtualThreshold`（默认 80）自动启用虚拟切片，千级类目保持恒定 DOM 节点数。
+- **多选与异步加载**：支持复选框级联、`checkStrictly`、异步 `loadChildren` 与标签折叠。

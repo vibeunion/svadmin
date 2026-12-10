@@ -1,0 +1,381 @@
+/* ─── Pro Surfaces, Micro-Interactions, Compact Toast, Dark Login Carousel & Circular Upload ─── */
+
+/* 1. Sliding Tabs ink-bar & Segmented thumb */
+[data-slot="tabs-list"][data-variant="line"][data-has-ink-bar="true"] [data-slot="tabs-trigger"]::after {
+  opacity: 0;
+  transform: scaleX(0);
+}
+.svadmin-tabs-ink-bar {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--svadmin-tabs-ink-bar-color, var(--primary));
+  border-radius: var(--border-radius-small, 2px);
+  transition:
+    transform var(--svadmin-duration-2) var(--svadmin-easing-standard),
+    width var(--svadmin-duration-2) var(--svadmin-easing-standard),
+    height var(--svadmin-duration-2) var(--svadmin-easing-standard),
+    opacity var(--svadmin-duration-1) var(--svadmin-easing-standard);
+}
+[data-slot="tabs-list"][data-orientation="horizontal"] .svadmin-tabs-ink-bar,
+[data-slot="tabs-list"]:not([data-orientation="vertical"]) .svadmin-tabs-ink-bar {
+  inset-block-end: -1px;
+  inset-inline-start: 0;
+  height: 2px;
+}
+[data-slot="tabs-list"][data-orientation="vertical"] .svadmin-tabs-ink-bar {
+  inset-block-start: 0;
+  inset-inline-end: -1px;
+  width: 2px;
+}
+
+.svadmin-segmented[data-has-thumb="true"] {
+  position: relative;
+}
+.svadmin-segmented__thumb {
+  position: absolute;
+  z-index: 0;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  pointer-events: none;
+  border-radius: var(--border-radius-small, 2px);
+  background: var(--card);
+  box-shadow: var(--svadmin-shadow-control);
+  transition:
+    transform var(--svadmin-duration-2) var(--svadmin-easing-standard),
+    width var(--svadmin-duration-2) var(--svadmin-easing-standard),
+    height var(--svadmin-duration-2) var(--svadmin-easing-standard);
+}
+.svadmin-segmented[data-shape="round"] .svadmin-segmented__thumb {
+  border-radius: 9999px;
+}
+.svadmin-segmented[data-has-thumb="true"] .svadmin-segmented__option {
+  position: relative;
+  z-index: 1;
+}
+.svadmin-segmented[data-has-thumb="true"] .svadmin-segmented__option[aria-checked="true"],
+.svadmin-segmented[data-has-thumb="true"] .svadmin-segmented__option[data-selected="true"] {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* 2. Overlay entrance animations & Sidebar submenu smooth reveal */
+[data-slot="dialog-content"],
+.svadmin-dialog-content {
+  animation: svadmin-dialog-zoom-in var(--svadmin-duration-2) var(--svadmin-easing-standard);
+}
+[data-slot="popover-content"],
+[data-slot="dropdown-menu-content"],
+.svadmin-dropdown-content,
+.svadmin-popover-content {
+  animation: svadmin-popup-fade-in var(--svadmin-duration-1) var(--svadmin-easing-standard);
+}
+.svadmin-sidebar-submenu-content {
+  overflow: hidden;
+}
+.svadmin-sidebar-submenu-content[data-state="open"] {
+  animation: svadmin-submenu-expand var(--svadmin-duration-2) var(--svadmin-easing-standard);
+}
+
+@keyframes svadmin-dialog-zoom-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@keyframes svadmin-popup-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes svadmin-submenu-expand {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 3. Compact centered message bar styling for svelte-sonner Toast */
+[data-sonner-toast].svadmin-toast-item,
+.svadmin-toast-item {
+  width: fit-content;
+  min-width: 10rem;
+  max-width: min(32rem, calc(100vw - 2rem));
+  min-height: 2.5rem;
+  margin-inline: auto;
+  padding: 9px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--popover);
+  color: var(--foreground);
+  font-size: var(--svadmin-text-body);
+  line-height: var(--svadmin-leading-body);
+  box-shadow: var(--svadmin-shadow-popup);
+}
+[data-sonner-toast].svadmin-toast-item [data-icon] {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+[data-sonner-toast].svadmin-toast-item[data-type="success"] [data-icon] { color: var(--success); }
+[data-sonner-toast].svadmin-toast-item[data-type="error"] [data-icon] { color: var(--destructive); }
+[data-sonner-toast].svadmin-toast-item[data-type="warning"] [data-icon] { color: var(--warning); }
+[data-sonner-toast].svadmin-toast-item[data-type="info"] [data-icon] { color: var(--primary); }
+
+/* 4. Split login shell & dark carousel hero for LoginTemplate / LoginPage */
+.svadmin-login-shell--split {
+  display: grid;
+  min-height: 100vh;
+}
+.svadmin-login-brand {
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2.5rem;
+  border-inline-end: 1px solid var(--border);
+}
+@media (min-width: 64rem) {
+  .svadmin-login-shell--split {
+    grid-template-columns: minmax(20rem, 0.88fr) minmax(0, 1.12fr);
+  }
+  .svadmin-login-brand {
+    display: flex;
+  }
+}
+
+/* 4b. Semantic responsive visibility & split auth shell (immune to host Tailwind @layer utilities .hidden collisions) */
+.svadmin-auth-shell--split {
+  display: grid;
+  min-height: 100vh;
+}
+.svadmin-auth-aside {
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2.5rem;
+  border-inline-end: 1px solid var(--border);
+}
+.svadmin-show-sm-inline,
+.svadmin-show-sm-inline-flex,
+.svadmin-show-sm-inline-block,
+.svadmin-show-sm-block,
+.svadmin-show-sm-flex,
+.svadmin-show-md-inline,
+.svadmin-show-md-flex,
+.svadmin-show-lg-flex {
+  display: none;
+}
+@media (min-width: 40rem) {
+  .svadmin-show-sm-inline { display: inline; }
+  .svadmin-show-sm-inline-flex { display: inline-flex; }
+  .svadmin-show-sm-inline-block { display: inline-block; }
+  .svadmin-show-sm-block { display: block; }
+  .svadmin-show-sm-flex { display: flex; }
+}
+@media (min-width: 48rem) {
+  .svadmin-show-md-inline { display: inline; }
+  .svadmin-show-md-flex { display: flex; }
+}
+@media (min-width: 64rem) {
+  .svadmin-auth-shell--split {
+    grid-template-columns: minmax(18rem, 0.72fr) minmax(0, 1.28fr);
+  }
+  .svadmin-auth-aside,
+  .svadmin-show-lg-flex {
+    display: flex;
+  }
+}
+
+/* 4c. Unified horizontal sticky-column scroll edge shadows (EditableTable / TreeTable / VirtualTable) */
+.svadmin-sticky-scroll-host[data-scroll-start-edge="true"] :is([data-fixed="left"], [data-sticky-edge="left"]) {
+  box-shadow: 6px 0 10px -6px color-mix(in srgb, var(--foreground) 14%, transparent);
+}
+.svadmin-sticky-scroll-host[data-scroll-end-edge="true"] :is([data-fixed="right"], [data-sticky-edge="right"]) {
+  box-shadow: -6px 0 10px -6px color-mix(in srgb, var(--foreground) 14%, transparent);
+}
+
+/* 4. Dark carousel hero for LoginTemplate */
+.svadmin-login-brand--dark {
+  background: linear-gradient(
+    160deg,
+    var(--svadmin-menu-dark-bg) 0%,
+    color-mix(in srgb, var(--primary) 26%, var(--svadmin-menu-dark-bg)) 100%
+  );
+  color: var(--color-bg-white);
+  border-inline-end-color: var(--svadmin-menu-dark-border);
+}
+.svadmin-login-brand__title {
+  color: var(--color-bg-white);
+}
+.svadmin-login-brand__muted {
+  color: var(--svadmin-menu-dark-muted);
+}
+.svadmin-login-carousel__visual {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--color-bg-white) 12%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--svadmin-menu-dark-surface) 78%, transparent);
+}
+.svadmin-login-carousel__bar {
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-bg-white) 24%, transparent);
+}
+.svadmin-login-carousel__bar--lg {
+  width: 72%;
+  background: var(--primary-5, var(--primary));
+}
+.svadmin-login-carousel__bar--md {
+  width: 48%;
+}
+.svadmin-login-carousel__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding-top: 0.25rem;
+}
+.svadmin-login-carousel__grid > span {
+  height: 2.75rem;
+  border-radius: var(--border-radius-small, 2px);
+  background: color-mix(in srgb, var(--color-bg-white) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-bg-white) 10%, transparent);
+}
+.svadmin-login-carousel__dot {
+  width: 0.5rem;
+  height: 0.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-bg-white) 30%, transparent);
+  cursor: pointer;
+  transition: width var(--svadmin-duration-2) var(--svadmin-easing-standard), background-color var(--svadmin-duration-2) var(--svadmin-easing-standard);
+}
+.svadmin-login-carousel__dot.is-active {
+  width: 1.5rem;
+  background: var(--primary-5, var(--primary));
+}
+
+/* 5. FileUpload circular avatar tile mode (listType="picture-circle") */
+.svadmin-upload--picture-circle li {
+  border-radius: 9999px;
+  overflow: hidden;
+}
+.svadmin-upload--picture-circle .svadmin-file-upload-thumb {
+  border-radius: 9999px;
+}
+
+/* 6. Pro Carded Workspace Surface Mode (60px topbar, bordered circular tools,
+      16px grid of clean pure-white 4px cards over subtle gray canvas) */
+[data-svadmin-surface-style="carded"] {
+  --svadmin-shell-topbar-h: 3.75rem;
+  --svadmin-shell-gutter: var(--svadmin-space-4);
+}
+[data-svadmin-surface-style="carded"] [data-svadmin-topbar] {
+  background: var(--card);
+  border-bottom-color: var(--border);
+}
+[data-svadmin-surface-style="carded"] .svadmin-topbar-icon-btn {
+  background: var(--card);
+  border-color: var(--border);
+  color: var(--foreground);
+}
+[data-svadmin-surface-style="carded"] .svadmin-topbar-icon-btn:hover {
+  background: var(--svadmin-fill-2, var(--muted));
+  border-color: var(--color-border-3, var(--border));
+}
+[data-svadmin-surface-style="carded"] .svadmin-template-page {
+  gap: var(--svadmin-space-4);
+}
+[data-svadmin-surface-style="carded"] .svadmin-template-page__primary > *,
+[data-svadmin-surface-style="carded"] .svadmin-template-page__secondary > *,
+[data-svadmin-surface-style="carded"] .svadmin-template-page__metrics > * {
+  background: var(--svadmin-card-bg, var(--card));
+  border: 1px solid var(--color-border-1, var(--border));
+  border-radius: var(--svadmin-card-radius, var(--radius));
+  padding: var(--svadmin-card-padding, var(--svadmin-space-4));
+}
+[data-svadmin-surface-style="carded"] [data-svadmin-table-card] {
+  background: var(--svadmin-card-bg, var(--card));
+  border: 1px solid var(--color-border-1, var(--border));
+  border-radius: var(--svadmin-card-radius, var(--radius));
+  padding: var(--svadmin-card-padding, var(--svadmin-space-4));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .svadmin-tabs-ink-bar,
+  .svadmin-segmented__thumb,
+  .svadmin-login-carousel__dot {
+    transition: none;
+  }
+  [data-slot="dialog-content"],
+  .svadmin-dialog-content,
+  [data-slot="popover-content"],
+  [data-slot="dropdown-menu-content"],
+  .svadmin-dropdown-content,
+  .svadmin-popover-content,
+  .svadmin-sidebar-submenu-content[data-state="open"] {
+    animation: none;
+  }
+}
+
+/* 7. Global browser print-friendly layout for admin tables, details, and forms */
+@media print {
+  [data-svadmin-sidebar],
+  [data-svadmin-topbar],
+  .svadmin-layout__split-rail,
+  [data-svadmin-tab-bar],
+  [data-svadmin-layout-footer],
+  [data-svadmin-component="FloatButton"],
+  [data-svadmin-component="FloatButtonGroup"],
+  [data-svadmin-component="FloatButtonBackTop"],
+  [data-svadmin-devtools],
+  [data-print-hide="true"] {
+    display: none;
+  }
+  [data-svadmin-main] {
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    background: var(--card);
+  }
+  .svadmin-table-container,
+  .svadmin-sticky-scroll-host,
+  .svadmin-virtual-table__viewport {
+    overflow: visible;
+    max-height: none;
+    height: auto;
+  }
+  .svadmin-table-container table,
+  .svadmin-sticky-scroll-host table {
+    page-break-inside: auto;
+  }
+  .svadmin-table-container thead,
+  .svadmin-sticky-scroll-host thead {
+    display: table-header-group;
+  }
+  .svadmin-table-container tr,
+  .svadmin-sticky-scroll-host tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  [data-slot="card"],
+  .svadmin-card {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+}

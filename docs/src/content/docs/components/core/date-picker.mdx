@@ -1,0 +1,24 @@
+---
+title: DatePicker & DateAdapter
+description: Zero-dependency ISO date/range/time pickers with optional pluggable DateAdapter for dayjs, lunar, or fiscal calendars.
+---
+
+import CoreComponentShowcase from '../../../../components/demos/CoreComponentShowcase.svelte';
+
+<CoreComponentShowcase kind="date-picker" locale="en" client:only="svelte" />
+
+## Usage
+
+```svelte
+<script lang="ts">
+  import { DatePicker, registerDateAdapter } from '@svadmin/ui';
+  let date = $state('2026-12-10');
+</script>
+
+<DatePicker bind:value={date} />
+```
+
+## Key Capabilities
+
+- **Zero-Dependency Default**: Native ISO-8601 parsing and locale-aware first-day-of-week calculation.
+- **Pluggable `DateAdapter`**: Call `registerDateAdapter({ parse, format, getWeekStartsOn })` once at startup to integrate custom calendar libraries.

@@ -11,8 +11,13 @@ import ConfigProvider from './ConfigProvider.svelte';
 import EmptyState from './EmptyState.svelte';
 import Result from './Result.svelte';
 import AutoTable from './AutoTable.svelte';
+import QueryFilter from './QueryFilter.svelte';
+import FileUpload from './FileUpload.svelte';
+import NotificationHost from './NotificationHost.svelte';
+import LoginTemplate from './templates/LoginTemplate.svelte';
 import { createFormController, useWatch } from './form-context.svelte.js';
 import { COMPONENT_TOKEN_REGISTRY, normalizeComponentTokenVar } from '../component-tokens.js';
+import { notification } from '../notifications.svelte.js';
 import {
   exportUiPreferencesSnapshot,
   importUiPreferencesSnapshot,
@@ -28,9 +33,10 @@ function readStylesBundle(): string {
   return [
     readFileSync(join(stylesDir, 'primitives.css'), 'utf8'),
     readFileSync(join(stylesDir, 'legacy-components.css'), 'utf8'),
+    readFileSync(join(stylesDir, 'component-tokens.css'), 'utf8'),
+    readFileSync(join(stylesDir, 'pro-surface.css'), 'utf8'),
   ].join('\n');
 }
-
 function textSnippet(text: string) {
   return createRawSnippet(() => ({
     render: () => `<span>${text}</span>`,
@@ -198,5 +204,49 @@ describe('visual parity, component tokens, illustrations, and Form useWatch', ()
     expect(res.ok).toBe(true);
     expect(uiPreferences.surfaceStyle).toBe('carded');
     expect(document.documentElement.dataset['svadminSurfaceStyle']).toBe('carded');
+  });
+
+  it('renders QueryFilter with Button primitives and vertical-split layout', () => {
+    const view = render(QueryFilter, {
+      props: { actionsLayout: 'vertical-split', cols: 3 },
+    });
+    const formEl = view.container.querySelector('[data-svadmin-component="QueryFilter"]');
+    expect(formEl?.getAttribute('data-actions-layout')).toBe('vertical-split');
+    expect(formEl?.querySelector('button.svadmin-btn-search[data-slot="button"]')).not.toBeNull();
+    expect(formEl?.querySelector('button.svadmin-btn-reset[data-slot="button"]')?.getAttribute('data-variant')).toBe('secondary');
+  });
+
+  it('renders LoginTemplate dark-carousel hero and FileUpload picture-circle tile', () => {
+    const loginView = render(LoginTemplate, {
+      props: { layout: 'split', heroTheme: 'dark-carousel' },
+    });
+    expect(loginView.container.querySelector('[data-svadmin-login-carousel]')).not.toBeNull();
+    expect(loginView.container.querySelector('[data-hero-theme="dark-carousel"]')).not.toBeNull();
+
+    const uploadView = render(FileUpload, {
+      props: { listType: 'picture-circle', maxFiles: 1 },
+    });
+    expect(uploadView.container.querySelector('.svadmin-upload--picture-circle')).not.toBeNull();
+    expect(uploadView.container.querySelector('[data-svadmin-upload-picture-trigger]')?.className).toContain('rounded-full');
+  });
+
+  it('supports Notification showProgress bar, stack threshold collapse, and ProForm-compatible useWatch', async () => {
+    notification.clear();
+    notification.config({ stack: { threshold: 2 }, showProgress: true });
+    const hostView = render(NotificationHost);
+    notification.info('First', 'Body 1', { duration: 4000 });
+    notification.success('Second', 'Body 2', { duration: 4000 });
+    notification.warning('Third', 'Body 3', { duration: 4000 });
+    await tick();
+
+    const host = hostView.container.querySelector('[data-placement="top-right"]');
+    expect(host?.getAttribute('data-stacked')).toBe('true');
+    expect(hostView.container.querySelectorAll('[data-svadmin-notification-progress]').length).toBe(3);
+    notification.clear();
+    notification.config({ stack: false, showProgress: false });
+
+    const proFormLike = { getFieldsValue: () => ({ filter: { status: 'active' } }) };
+    const watched = useWatch<string>(['filter', 'status'], proFormLike);
+    expect(watched.current).toBe('active');
   });
 });

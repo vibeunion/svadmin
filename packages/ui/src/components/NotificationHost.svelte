@@ -18,13 +18,19 @@
   const placements: NotificationPlacement[] = ['top-right', 'top-left', 'bottom-right', 'bottom-left', 'top', 'bottom'];
   const controller = useNotificationController();
   const hostConfig = $derived(controller.getConfig?.() ?? {});
+  const stackThreshold = $derived.by<number | null>(() => {
+    if (!hostConfig.stack) return null;
+    if (hostConfig.stack === true) return 3;
+    const t = hostConfig.stack.threshold;
+    return typeof t === 'number' && t > 0 ? t : 3;
+  });
+  let expandedPlacements = $state<Record<string, boolean>>({});
   const groups = $derived(placements
     .map((placement) => ({
       placement,
       items: controller.items.filter((item) => item.placement === placement),
     }))
     .filter((group) => group.items.length > 0));
-
   function hostOffsetStyle(placement: NotificationPlacement): string | undefined {
     if (placement.startsWith('top') && hostConfig.top !== undefined) {
       return `inset-block-start: ${hostConfig.top}px;`;
@@ -37,18 +43,25 @@
 </script>
 
 {#each groups as group (group.placement)}
+  {@const isStacked = stackThreshold !== null && group.items.length > stackThreshold && !expandedPlacements[group.placement]}
   <div
     class="svadmin-notification-host"
+    role="region"
     data-placement={group.placement}
+    data-stacked={isStacked ? 'true' : undefined}
     style={hostOffsetStyle(group.placement)}
     aria-label={group.placement === 'top-right' ? noticeRegionLabel : `${noticeRegionLabel} ${group.placement}`}
     aria-live="polite"
+    onmouseenter={() => { if (stackThreshold !== null) expandedPlacements = { ...expandedPlacements, [group.placement]: true }; }}
+    onmouseleave={() => { if (stackThreshold !== null) expandedPlacements = { ...expandedPlacements, [group.placement]: false }; }}
   >
-    {#each group.items as item (item.id)}
+    {#each group.items as item, itemIdx (item.id)}
       <section
         class="svadmin-notification-host__item"
         data-tone={item.tone}
         data-key={item.key}
+        data-stack-depth={isStacked ? Math.min(itemIdx, 3) : undefined}
+        data-show-progress={item.showProgress && item.duration > 0 ? 'true' : undefined}
         role="status"
         onmouseenter={() => { if (item.pauseOnHover) controller.pauseTimer(item.id); }}
         onmouseleave={() => { if (item.pauseOnHover) controller.resumeTimer(item.id); }}
@@ -103,6 +116,14 @@
             <X size={14} aria-hidden="true" />
           </button>
         {/if}
+        {#if item.showProgress && item.duration > 0}
+          <span
+            class="svadmin-notification-host__progress"
+            data-svadmin-notification-progress
+            aria-hidden="true"
+            style={`--svadmin-notice-duration: ${item.duration}ms;`}
+          ></span>
+        {/if}
       </section>
     {/each}
   </div>
@@ -115,9 +136,19 @@
   .svadmin-notification-host[data-placement='bottom-left'] { inset-block-start: auto; inset-block-end: 20px; inset-inline-start: 20px; inset-inline-end: auto; }
   .svadmin-notification-host[data-placement='top'] { left: 50%; right: auto; transform: translateX(-50%); }
   .svadmin-notification-host[data-placement='bottom'] { inset-block-start: auto; inset-block-end: 20px; left: 50%; right: auto; transform: translateX(-50%); }
-  .svadmin-notification-host__item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; width: 340px; max-width: 100%; padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: var(--foreground); box-shadow: var(--svadmin-shadow-notification, 0 4px 12px rgb(0 0 0 / 0.15)); pointer-events: auto; animation: svadmin-notification-enter 200ms var(--svadmin-motion-easing, cubic-bezier(0.16, 1, 0.3, 1)); }
+  .svadmin-notification-host__item { position: relative; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; width: 340px; max-width: 100%; padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: var(--foreground); box-shadow: var(--svadmin-shadow-notification, 0 4px 12px rgb(0 0 0 / 0.15)); pointer-events: auto; transition: transform var(--svadmin-duration-2, 200ms) var(--svadmin-easing-standard, ease-out), opacity var(--svadmin-duration-2, 200ms) var(--svadmin-easing-standard, ease-out); animation: svadmin-notification-enter 200ms var(--svadmin-motion-easing, cubic-bezier(0.16, 1, 0.3, 1)); }
+  .svadmin-notification-host[data-stacked='true'] { gap: 0; }
+  .svadmin-notification-host[data-stacked='true'] .svadmin-notification-host__item[data-stack-depth='1'] { margin-top: -4.25rem; transform: scale(0.96); opacity: 0.9; }
+  .svadmin-notification-host[data-stacked='true'] .svadmin-notification-host__item[data-stack-depth='2'] { margin-top: -4.25rem; transform: scale(0.92); opacity: 0.78; }
+  .svadmin-notification-host[data-stacked='true'] .svadmin-notification-host__item[data-stack-depth='3'] { margin-top: -4.25rem; transform: scale(0.88); opacity: 0; pointer-events: none; }
+  .svadmin-notification-host__progress { position: absolute; inset-block-end: 0; inset-inline-start: 0; width: 100%; height: 2px; background: var(--primary); transform-origin: left center; animation: svadmin-notification-progress var(--svadmin-notice-duration, 3000ms) linear forwards; }
+  .svadmin-notification-host__item[data-tone='success'] .svadmin-notification-host__progress { background: var(--success); }
+  .svadmin-notification-host__item[data-tone='warning'] .svadmin-notification-host__progress { background: var(--warning); }
+  .svadmin-notification-host__item[data-tone='danger'] .svadmin-notification-host__progress { background: var(--destructive); }
+  .svadmin-notification-host__item:hover .svadmin-notification-host__progress { animation-play-state: paused; }
+  @keyframes svadmin-notification-progress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
   @keyframes svadmin-notification-enter { from { opacity: 0; transform: translateY(-8px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
-  @media (prefers-reduced-motion: reduce) { .svadmin-notification-host__item { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .svadmin-notification-host__item, .svadmin-notification-host__progress { animation: none; } }
   .svadmin-notification-host__item[data-tone='info'] .svadmin-notification-host__icon { color: var(--info); }
   .svadmin-notification-host__item[data-tone='success'] .svadmin-notification-host__icon { color: var(--success); }
   .svadmin-notification-host__item[data-tone='warning'] .svadmin-notification-host__icon { color: var(--warning); }

@@ -1,0 +1,27 @@
+---
+title: Modal 弹窗与 Drawer 抽屉
+description: 支持标题栏拖拽、全屏切换、多层 ESC 栈管理以及 ModalForm / DrawerForm 表单联动的浮层体系。
+---
+
+import CoreComponentShowcase from '../../../../../components/demos/CoreComponentShowcase.svelte';
+
+<CoreComponentShowcase kind="modal-drawer" locale="zh-CN" client:only="svelte" />
+
+## 基础用法
+
+```svelte
+<script lang="ts">
+  import { Button, Modal } from '@svadmin/ui';
+  let open = $state(false);
+</script>
+
+<Button onclick={() => { open = true; }}>打开弹窗</Button>
+<Modal bind:open title="规则配置" draggable fullscreen>
+  <p>弹窗正文内容</p>
+</Modal>
+```
+
+## 核心能力
+
+- **拖拽与全屏**：内置标题栏拖拽位移、全屏切换及无障碍焦点锁定。
+- **表单浮层变体**：`ModalForm` 与 `DrawerForm` 支持保存并继续新增及未保存草稿保护。

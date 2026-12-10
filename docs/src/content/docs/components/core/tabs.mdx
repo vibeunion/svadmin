@@ -1,0 +1,31 @@
+---
+title: Tabs
+description: Line, card, and editable-card tabs with animated sliding indicator and keyboard arrow navigation.
+---
+
+import CoreComponentShowcase from '../../../../components/demos/CoreComponentShowcase.svelte';
+
+<CoreComponentShowcase kind="tabs" locale="en" client:only="svelte" />
+
+## Usage
+
+```svelte
+<script lang="ts">
+  import { Tabs } from '@svadmin/ui';
+  let value = $state('overview');
+</script>
+
+<Tabs.Root bind:value>
+  <Tabs.List>
+    <Tabs.Trigger value="overview">Overview</Tabs.Trigger>
+    <Tabs.Trigger value="audit">Audit Log</Tabs.Trigger>
+  </Tabs.List>
+  <Tabs.Content value="overview">Overview content</Tabs.Content>
+  <Tabs.Content value="audit">Audit records</Tabs.Content>
+</Tabs.Root>
+```
+
+## Key Capabilities
+
+- **Sliding Active Indicator**: Smooth CSS transition tracks active tab geometry automatically.
+- **Workspace Integration**: Pairs with `LayoutTabBar` keep-alive tabs and unsaved-changes close guard.
