@@ -119,7 +119,7 @@
         node.setAttribute('data-svadmin-density', config.density);
         node.setAttribute('data-component-size', config.componentSize);
         node.setAttribute('data-size', config.size);
-        node.setAttribute('data-control-variant', config.variant);
+        if (config.variant) node.setAttribute('data-control-variant', config.variant);
         if (config.inlineCssOverrides) {
           for (const decl of config.inlineCssOverrides.split(';')) {
             const colonIdx = decl.indexOf(':');

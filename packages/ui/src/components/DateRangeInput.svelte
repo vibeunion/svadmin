@@ -134,7 +134,7 @@
     if (config.componentSize === 'lg') return 'large';
     return 'default';
   });
-  const variant = $derived<ControlVariant>(variantProp ?? config.variant ?? 'outlined');
+  const variant = $derived<ControlVariant | undefined>(variantProp ?? config.variant);
   const resolvedStatus = $derived(status !== 'normal' ? status : invalid ? 'error' : 'normal');
   const provided = hasComponentConfig();
   const activeLocale = $derived(resolveComponentLocale({

@@ -96,7 +96,7 @@
 		return resolved === "lg" ? "large" : resolved;
 	});
 	const borderless = $derived(borderlessProp ?? selectDefaults.borderless ?? false);
-	const variant = $derived<ControlVariant>(variantProp ?? (borderless ? 'borderless' : selectDefaults.variant ?? config.variant ?? 'outlined'));
+	const variant = $derived<ControlVariant | undefined>(variantProp ?? (borderless ? 'borderless' : selectDefaults.variant ?? config.variant));
 	const useRichMode = $derived(
 		options !== undefined
 			|| multiple

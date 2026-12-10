@@ -75,7 +75,7 @@
   const formCtx = useOptionalDeclarativeFormContext();
   const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
   const resolvedSize = $derived(resolveSizeToken(sizeProp, config, formCtx?.size()));
-  const resolvedVariant = $derived<ControlVariant>(variantProp ?? config.variant ?? 'outlined');
+  const resolvedVariant = $derived<ControlVariant | undefined>(variantProp ?? config.variant);
   const resolvedStatus = $derived(status !== 'normal' ? status : invalid ? 'error' : 'normal');
   const isInvalid = $derived(invalid || resolvedStatus === 'error');
   const activeLocale = $derived(resolveComponentLocale({

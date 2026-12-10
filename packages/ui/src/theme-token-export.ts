@@ -44,6 +44,7 @@ export interface ThemeTokenExportInput {
   navigation?: 'side' | 'top' | 'mix' | 'split';
   navigationTheme?: 'light' | 'dark' | 'dark-sider' | 'system';
   contentWidth?: 'fixed' | 'fluid' | 'wide';
+  surfaceStyle?: 'flat' | 'carded';
   radius?: 'compact' | 'default' | 'rounded';
   componentTokens?: ComponentTokenOverrides;
 }
@@ -243,6 +244,9 @@ export function parseImportedThemeTokens(
   }
   if (obj['contentWidth'] === 'fixed' || obj['contentWidth'] === 'fluid' || obj['contentWidth'] === 'wide') {
     patch.contentWidth = obj['contentWidth'];
+  }
+  if (obj['surfaceStyle'] === 'flat' || obj['surfaceStyle'] === 'carded') {
+    patch.surfaceStyle = obj['surfaceStyle'];
   }
   if (obj['radius'] === 'compact' || obj['radius'] === 'default' || obj['radius'] === 'rounded') {
     patch.radius = obj['radius'];

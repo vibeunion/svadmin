@@ -101,7 +101,7 @@
     if (config.componentSize === 'lg') return 'large';
     return 'default';
   });
-  const resolvedVariant = $derived<ControlVariant>(variantProp ?? config.variant ?? 'outlined');
+  const resolvedVariant = $derived<ControlVariant | undefined>(variantProp ?? config.variant);
   const resolvedStatus = $derived(status !== 'normal' ? status : restProps.invalid ? 'error' : 'normal');
   const effectiveShortcuts = $derived(shortcuts ?? presets);
   const useRichPanel = $derived(panel && restProps.valueMode !== 'instant');

@@ -171,9 +171,8 @@ export interface FormInstance extends FormHostBinding {
 
 /** 创建命令式 Declarative Form 控制器（`useForm()`）。 */
 export function createFormController(initialValues: Record<string, unknown> = {}): FormInstance {
-  let host: FormHostBinding | null = null;
-  let draftValues: Record<string, unknown> = { ...initialValues };
-
+  let host = $state.raw<FormHostBinding | null>(null);
+  let draftValues = $state<Record<string, unknown>>({ ...initialValues });
   return {
     _bindFormHost(nextHost: FormHostBinding | null) {
       host = nextHost;
@@ -230,6 +229,37 @@ export function createFormController(initialValues: Record<string, unknown> = {}
 }
 
 export const useForm = createFormController;
+
+export interface FormWatchHandle<T = unknown> {
+  readonly current: T;
+}
+
+/**
+ * Fine-grained reactive field watcher for declarative `<Form>` (works inside
+ * `<Form>` via context or outside by passing a `useForm()` controller).
+ */
+export function useWatch<T = unknown>(
+  nameOrSelector: FormNamePath | ((values: Record<string, unknown>) => T),
+  form?: FormInstance,
+): FormWatchHandle<T> {
+  let ctx: DeclarativeFormContextValue | undefined;
+  if (!form) {
+    try {
+      ctx = useOptionalDeclarativeFormContext();
+    } catch {
+      ctx = undefined;
+    }
+  }
+  return {
+    get current(): T {
+      if (typeof nameOrSelector === 'function') {
+        const values = form ? form.getFieldsValue() : (ctx?.getModel() ?? {});
+        return nameOrSelector(values);
+      }
+      return (form ? form.getFieldValue(nameOrSelector) : ctx?.getFieldValue(nameOrSelector)) as T;
+    },
+  };
+}
 
 export interface DeclarativeFormContextValue {
   layout: () => FormLayout;

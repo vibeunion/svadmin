@@ -133,7 +133,7 @@
   const provided = hasComponentConfig();
   const formCtx = useOptionalDeclarativeFormContext();
   const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
-  const variant = $derived(variantProp ?? config.variant ?? 'outlined');
+  const variant = $derived(variantProp ?? config.variant);
   const size = $derived(resolveSizeToken(sizeProp, config, formCtx?.size()));
   const activeLocale = $derived(resolveComponentLocale({ configLocale: provided ? config.locale : undefined, i18nLocale: i18n.locale }));
   const selectPlaceholderText = $derived.by(() => {

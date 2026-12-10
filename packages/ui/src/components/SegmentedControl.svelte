@@ -1,5 +1,5 @@
 <script lang="ts" generics="T extends string">
-  import { untrack, type Component, type Snippet } from 'svelte';
+  import { onMount, tick, untrack, type Component, type Snippet } from 'svelte';
   import { resolveSizeToken, useComponentConfig } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { cn } from '../utils.js';
@@ -66,6 +66,47 @@
   });
 
   let root: HTMLDivElement;
+  let thumb = $state<{ x: number; y: number; width: number; height: number; visible: boolean }>({
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+    visible: false,
+  });
+
+  function syncThumb(): void {
+    if (!root || effectiveValue === undefined) {
+      thumb = { x: 0, y: 0, width: 0, height: 0, visible: false };
+      return;
+    }
+    const activeBtn = root.querySelector<HTMLButtonElement>(
+      `[data-svadmin-segment-value="${CSS.escape(String(effectiveValue))}"]`,
+    );
+    if (!activeBtn || activeBtn.offsetWidth <= 0 || activeBtn.offsetHeight <= 0) {
+      thumb = { x: 0, y: 0, width: 0, height: 0, visible: false };
+      return;
+    }
+    thumb = {
+      x: activeBtn.offsetLeft,
+      y: activeBtn.offsetTop,
+      width: activeBtn.offsetWidth,
+      height: activeBtn.offsetHeight,
+      visible: true,
+    };
+  }
+
+  $effect(() => {
+    void [effectiveValue, normalizedOptions.length, size, block, vertical, shape];
+    void tick().then(syncThumb);
+  });
+
+  onMount(() => {
+    syncThumb();
+    if (!root || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => syncThumb());
+    ro.observe(root);
+    return () => ro.disconnect();
+  });
   const enabledOptions = $derived(normalizedOptions.filter(option => !option.disabled));
   const tabValue = $derived(enabledOptions.find(option => option.value === effectiveValue)?.value ?? enabledOptions[0]?.value);
 
@@ -127,8 +168,17 @@
   data-shape={shape}
   data-block={block ? 'true' : undefined}
   data-vertical={vertical ? 'true' : undefined}
+  data-has-thumb={thumb.visible ? 'true' : undefined}
   class={cn('svadmin-segmented-control', vertical && 'svadmin-segmented-control--vertical', block && 'w-full flex', className)}
 >
+  {#if thumb.visible}
+    <span
+      class="svadmin-segmented-control__thumb"
+      data-svadmin-segmented-thumb
+      aria-hidden="true"
+      style={`transform: translate(${thumb.x}px, ${thumb.y}px); width: ${thumb.width}px; height: ${thumb.height}px;`}
+    ></span>
+  {/if}
   {#each normalizedOptions as option (option.value)}
     {@const selected = effectiveValue === option.value}
     {@const enabledIndex = enabledOptions.findIndex(candidate => candidate.value === option.value)}
@@ -166,6 +216,7 @@
 
 <style>
   .svadmin-segmented-control {
+    position: relative;
     display: inline-flex;
     flex-wrap: wrap;
     gap: 2px;
@@ -176,6 +227,26 @@
     border-radius: 6px;
     background: var(--svadmin-fill-2, var(--muted));
     box-sizing: border-box;
+  }
+
+  .svadmin-segmented-control__thumb {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    pointer-events: none;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--card, var(--background));
+    box-shadow: var(--svadmin-shadow-control);
+    transition:
+      transform var(--svadmin-duration-2, 200ms) var(--svadmin-easing-standard, ease-out),
+      width var(--svadmin-duration-2, 200ms) var(--svadmin-easing-standard, ease-out),
+      height var(--svadmin-duration-2, 200ms) var(--svadmin-easing-standard, ease-out);
+  }
+
+  .svadmin-segmented-control[data-shape='round'] .svadmin-segmented-control__thumb {
+    border-radius: 9999px;
   }
 
   .svadmin-segmented-control[data-shape='round'] {
@@ -192,6 +263,8 @@
   }
 
   .svadmin-segmented-control__item {
+    position: relative;
+    z-index: 1;
     min-height: 24px;
     min-width: 0;
     padding: 3px 12px;
@@ -211,7 +284,13 @@
     color: var(--foreground);
     border-color: var(--border);
     font-weight: 500;
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+    box-shadow: var(--svadmin-shadow-control);
+  }
+
+  .svadmin-segmented-control[data-has-thumb='true'] .svadmin-segmented-control__item--selected {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
   }
 
   .svadmin-segmented-control__item:focus-visible {

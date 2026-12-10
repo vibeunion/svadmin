@@ -130,7 +130,7 @@
     if (config.componentSize === 'lg') return 'large';
     return 'default';
   });
-  const variant = $derived(variantProp ?? config.variant ?? 'outlined');
+  const variant = $derived(variantProp ?? config.variant);
 
   let initialized = false;
   $effect.pre(() => {

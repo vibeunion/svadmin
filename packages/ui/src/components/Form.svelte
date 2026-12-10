@@ -2,7 +2,7 @@
 /* eslint-disable no-import-assign */
   import type { Snippet } from 'svelte';
   import type { FormColSpec, FormNamePath } from './form-context.svelte.js';
-  export { useForm, createFormController, type FormInstance, type FormNamePath, type FormRule, type FormValidateTrigger } from './form-context.svelte.js';
+  export { useForm, useWatch, createFormController, type FormInstance, type FormWatchHandle, type FormNamePath, type FormRule, type FormValidateTrigger } from './form-context.svelte.js';
 
   export type FormColValue = number | FormColSpec;
   export interface ResponsiveFormColSpec extends FormColSpec {
@@ -151,7 +151,7 @@
   const scrollToFirstError = $derived<Parameters<HTMLElement['scrollIntoView']>[0]>(
     scrollToFirstErrorProp ?? formDefaults.scrollToFirstError ?? false,
   );
-  const variant = $derived<ControlVariant>(variantProp ?? formDefaults.variant ?? componentConfig.variant ?? 'outlined');
+  const variant = $derived<ControlVariant | undefined>(variantProp ?? formDefaults.variant ?? componentConfig.variant);
 
   if (hasParentConfig || untrack(() => variantProp) !== undefined) {
     setContext(CONFIG_CONTEXT_KEY, {

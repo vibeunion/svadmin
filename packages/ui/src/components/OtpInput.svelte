@@ -83,7 +83,7 @@
     groupAriaLabel ?? otpText('otpInput.groupLabel', 'OTP verification code input', '验证码输入'),
   );
   const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
-  const variant = $derived(variantProp ?? config.componentDefaults['Input']?.variant ?? config.variant ?? 'outlined');
+  const variant = $derived(variantProp ?? config.componentDefaults['Input']?.variant ?? config.variant);
   const isError = $derived(error || status === 'error');
   const isWarning = $derived(!isError && status === 'warning');
   const customMaskChar = $derived(typeof mask === 'string' && mask.length > 0 ? mask : undefined);

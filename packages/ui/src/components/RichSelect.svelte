@@ -155,8 +155,8 @@
     if (config.componentSize === 'lg') return 'large';
     return 'default';
   });
-  const resolvedVariant = $derived<ControlVariant>(
-    variantProp ?? (selectDefaults.variant as ControlVariant | undefined) ?? config.variant ?? 'outlined',
+  const resolvedVariant = $derived<ControlVariant | undefined>(
+    variantProp ?? (selectDefaults.variant as ControlVariant | undefined) ?? config.variant,
   );
   const isMultiple = $derived(multiple || mode === 'multiple' || mode === 'tags');
   const resolvedEmptyText = $derived(notFoundContent ?? emptyText);

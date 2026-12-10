@@ -3,6 +3,7 @@
   import { PackageOpen } from "@lucide/svelte";
   import { useTranslation } from "@svadmin/core";
   import { useComponentConfig, useRenderEmpty } from "./component-config.js";
+  import StatusIllustration from "./illustrations/StatusIllustration.svelte";
   import { cn } from "../utils.js";
 
   const i18n = useTranslation();
@@ -19,6 +20,7 @@
     icon,
     extra,
     layout = "vertical",
+    illustration = "default",
     live = false,
     class: className = "",
     children,
@@ -36,6 +38,8 @@
     /** Extra actions slot. */
     extra?: Snippet;
     layout?: "vertical" | "horizontal";
+    /** Visual illustration style for vertical empty states: default vector card, search empty, or simple icon. */
+    illustration?: "default" | "search" | "simple";
     /** Enable aria-live status announcements when empty state represents an active search/filter result. */
     live?: boolean;
     class?: string;
@@ -86,6 +90,8 @@
         <img class="empty-state__image" src={resolvedImage} alt={resolvedImageAlt} style={imgStyle} loading="lazy" decoding="async" />
       {:else if icon}
         {@render icon()}
+      {:else if layout === "vertical" && illustration !== "simple"}
+        <StatusIllustration kind={illustration === "search" ? "search" : "empty"} size={88} />
       {:else}
         <PackageOpen size={layout === "vertical" ? 32 : 16} />
       {/if}

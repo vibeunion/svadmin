@@ -64,7 +64,7 @@
 
   const resolvedShowLabel = $derived(showLabelProp ?? !inFormItem);
   const disabled = $derived(Boolean(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false));
-  const variant = $derived(variantProp ?? config.componentDefaults['Input']?.variant ?? config.variant ?? 'outlined');
+  const variant = $derived(variantProp ?? config.componentDefaults['Input']?.variant ?? config.variant);
   const resolvedSize = $derived(
     resolveControlSize(sizeProp ?? formCtx?.size(), config.componentDefaults['Input']?.size, config.componentSize, config.density),
   );

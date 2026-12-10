@@ -94,7 +94,7 @@
   const configActive = hasComponentConfig();
   const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
   const resolvedSize = $derived(resolveSizeToken(sizeProp, config, formCtx?.size()));
-  const resolvedVariant = $derived(variantProp ?? config.componentDefaults['Input']?.variant ?? config.variant ?? 'outlined');
+  const resolvedVariant = $derived(variantProp ?? config.componentDefaults['Input']?.variant ?? config.variant);
   const resolvedStatus = $derived<'normal' | 'error' | 'warning' | 'success'>(
     status !== 'normal' ? status : (invalid || ariaInvalid === true || ariaInvalid === 'true') ? 'error' : 'normal',
   );

@@ -58,7 +58,7 @@
   const clearSearchLabel = $derived(searchText('common.clear', 'Clear', '清除'));
   const searchLabel = $derived(searchText('common.search', 'Search', '搜索'));
   const disabled = $derived(Boolean(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false));
-  const variant = $derived(variantProp ?? config.componentDefaults['Input']?.variant ?? config.variant ?? 'outlined');
+  const variant = $derived(variantProp ?? config.componentDefaults['Input']?.variant ?? config.variant);
   const resolvedSize = $derived(
     resolveControlSize(sizeProp === 'md' ? 'default' : sizeProp ?? formCtx?.size(), config.componentDefaults['Input']?.size, config.componentSize, config.density),
   );

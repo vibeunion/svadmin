@@ -2,6 +2,7 @@
   import type { Snippet } from "svelte";
   import { useTranslation } from "@svadmin/core/i18n";
   import { resolveSizeToken, useComponentConfig } from "./component-config.js";
+  import StatusIllustration from "./illustrations/StatusIllustration.svelte";
   import { cn } from "../utils.js";
   import {
     CheckCircle2,
@@ -82,6 +83,8 @@
   <div class={`svadmin-result__icon ${iconToneClass}`} aria-hidden="true">
     {#if icon}
       {@render icon()}
+    {:else if status === "403" || status === "404" || status === "500"}
+      <StatusIllustration kind={status} size={132} />
     {:else}
       <IconComp class="size-12" />
     {/if}

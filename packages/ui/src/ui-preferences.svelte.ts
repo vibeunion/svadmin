@@ -1,5 +1,5 @@
 import { createContext } from 'svelte';
-import { interactionRamps, registerColorTheme, setColorTheme, getColorTheme, getTheme, setTheme, resetTheme } from '@svadmin/core';
+import { deriveSemanticColorScale, getResolvedTheme, registerColorTheme, setColorTheme, getColorTheme, getTheme, setTheme, resetTheme } from '@svadmin/core';
 import {
   exportThemeTokens,
   FONT_FAMILY_MAP,
@@ -13,15 +13,16 @@ import {
 export type NavigationMode = 'side' | 'top' | 'mix' | 'split';
 export type NavigationTheme = 'light' | 'dark' | 'dark-sider' | 'system';
 export type ContentWidth = 'fluid' | 'fixed' | 'wide';
+export type SurfaceStyle = 'flat' | 'carded';
 export type MotionPreference = 'system' | 'reduced';
 export type PageTransitionPresetPreference = 'fade' | 'slide' | 'scale' | 'none';
-
 export const DEFAULT_CUSTOM_BRAND_COLOR = '#165DFF';
 
 export interface UiPreferences {
   navigation: NavigationMode;
   navigationTheme: NavigationTheme;
   contentWidth: ContentWidth;
+  surfaceStyle: SurfaceStyle;
   compactDensity: boolean;
   densityPreset: DensityPreset;
   colorWeak: boolean;
@@ -57,6 +58,7 @@ const defaults: UiPreferences = Object.freeze({
   navigation: 'side',
   navigationTheme: 'light',
   contentWidth: 'fixed',
+  surfaceStyle: 'flat',
   compactDensity: false,
   densityPreset: 'default',
   colorWeak: false,
@@ -115,6 +117,7 @@ function readPreferences(): UiPreferences {
       navigation: value.navigation === 'top' || value.navigation === 'mix' || value.navigation === 'split' ? value.navigation : defaults.navigation,
       navigationTheme: value.navigationTheme === 'dark' || value.navigationTheme === 'dark-sider' || value.navigationTheme === 'system' ? value.navigationTheme : defaults.navigationTheme,
       contentWidth: value.contentWidth === 'fluid' || value.contentWidth === 'wide' ? value.contentWidth : defaults.contentWidth,
+      surfaceStyle: value.surfaceStyle === 'carded' ? 'carded' : defaults.surfaceStyle,
       compactDensity: densityPreset === 'compact',
       densityPreset,
       colorWeak: value.colorWeak === true,
@@ -193,6 +196,7 @@ export function applyUiPreferences(target?: HTMLElement | null, source?: UiPrefe
   root.dataset['svadminNavigation'] = prefs.navigation;
   root.dataset['svadminNavigationTheme'] = prefs.navigationTheme;
   root.dataset['svadminContentWidth'] = prefs.contentWidth;
+  root.dataset['svadminSurfaceStyle'] = prefs.surfaceStyle;
   root.dataset['svadminRadius'] = prefs.radius;
   root.dataset['svadminFixedHeader'] = prefs.fixedHeader ? 'true' : 'false';
   root.dataset['svadminFixSiderbar'] = prefs.fixSiderbar ? 'true' : 'false';
@@ -237,34 +241,34 @@ export function applyUiPreferences(target?: HTMLElement | null, source?: UiPrefe
     delete root.dataset['svadminCustomMenuWidth'];
     root.style.removeProperty('--svadmin-custom-menu-width');
   }
-  const semanticGroups: Array<{ token: string; prefix: string; hex: string }> = [
-    { token: '--success', prefix: '--success', hex: prefs.semanticSuccessColor },
-    { token: '--warning', prefix: '--warning', hex: prefs.semanticWarningColor },
-    { token: '--destructive', prefix: '--danger', hex: prefs.semanticDestructiveColor },
-    { token: '--info', prefix: '--info', hex: prefs.semanticInfoColor },
+  const resolvedScheme = getResolvedTheme() === 'dark' ? 'dark' : 'light';
+  const semanticGroups: Array<{ token: string; prefix: 'success' | 'warning' | 'danger' | 'info'; hex: string }> = [
+    { token: '--success', prefix: 'success', hex: prefs.semanticSuccessColor },
+    { token: '--warning', prefix: 'warning', hex: prefs.semanticWarningColor },
+    { token: '--destructive', prefix: 'danger', hex: prefs.semanticDestructiveColor },
+    { token: '--info', prefix: 'info', hex: prefs.semanticInfoColor },
   ];
   for (const { token, prefix, hex } of semanticGroups) {
     if (hex && HEX_COLOR_RE.test(hex)) {
       root.style.setProperty(token, hex);
       try {
-        const ramps = interactionRamps(hex);
-        root.style.setProperty(`${prefix}-5`, ramps.hover);
-        root.style.setProperty(`${prefix}-7`, ramps.pressed);
-        root.style.setProperty(`${prefix}-3`, ramps.disabled);
+        const scaleVars = deriveSemanticColorScale(hex, prefix, resolvedScheme);
+        for (const [k, v] of Object.entries(scaleVars)) {
+          root.style.setProperty(k, v);
+        }
       } catch {
         // Ignore ramp errors for invalid custom hex.
       }
-      root.style.setProperty(`${prefix}-light-1`, `color-mix(in srgb, ${hex} 12%, var(--card))`);
-      root.style.setProperty(`${prefix}-light-2`, `color-mix(in srgb, ${hex} 20%, var(--card))`);
-      root.style.setProperty(`${prefix}-light-4`, `color-mix(in srgb, ${hex} 35%, var(--card))`);
     } else {
       root.style.removeProperty(token);
-      root.style.removeProperty(`${prefix}-5`);
-      root.style.removeProperty(`${prefix}-7`);
-      root.style.removeProperty(`${prefix}-3`);
-      root.style.removeProperty(`${prefix}-light-1`);
-      root.style.removeProperty(`${prefix}-light-2`);
-      root.style.removeProperty(`${prefix}-light-4`);
+      for (let step = 1; step <= 10; step += 1) {
+        root.style.removeProperty(`--${prefix}-${step}`);
+        root.style.removeProperty(`--color-${prefix}-${step}`);
+      }
+      for (let step = 1; step <= 4; step += 1) {
+        root.style.removeProperty(`--${prefix}-light-${step}`);
+        root.style.removeProperty(`--color-${prefix}-light-${step}`);
+      }
     }
   }
   if (prefs.fontFamilyPreset !== 'system') {

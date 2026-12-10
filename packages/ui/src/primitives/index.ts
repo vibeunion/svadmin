@@ -246,7 +246,14 @@ export { default as RichSelect, type SelectLabeledValue, type RichSelectValue } 
 export { type RichSelectMode, type RichSelectSize, type RichSelectStatus, type SelectFieldNames, type SelectOptionInput, type SelectOptionItem } from '../components/select-utils.js';
 export { default as Form } from '../components/Form.svelte';
 export { default as FormItem } from '../components/FormItem.svelte';
-export { type FormColSpec, type FormLayout, type FormRequiredSymbol, type FormRule } from '../components/form-context.svelte.js';
+export { useForm, useWatch, type FormInstance, type FormWatchHandle, type FormColSpec, type FormLayout, type FormRequiredSymbol, type FormRule } from '../components/form-context.svelte.js';
+export {
+  COMPONENT_TOKEN_REGISTRY,
+  normalizeComponentTokenVar,
+  type ComponentTokenGroup,
+  type ComponentTokenSpec,
+} from '../component-tokens.js';
+export { default as StatusIllustration, type StatusIllustrationKind } from '../components/illustrations/StatusIllustration.svelte';
 export {
   default as InputPair,
   type InputPairValue,

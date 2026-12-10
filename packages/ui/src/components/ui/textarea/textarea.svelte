@@ -64,7 +64,7 @@
 	const resolvedClearLabel = $derived(
 		clearLabel ?? componentText(i18n, effectiveLocale, "textarea.clear", config.localeMessages),
 	);
-	const variant = $derived(variantProp ?? config.componentDefaults['Input']?.variant ?? config.variant ?? 'outlined');
+	const variant = $derived(variantProp ?? config.componentDefaults['Input']?.variant ?? config.variant);
 	const size = $derived(
 		resolveControlSize(sizeProp ?? formCtx?.size(), config.componentDefaults['Input']?.size, config.componentSize, config.density),
 	);

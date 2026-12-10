@@ -77,7 +77,7 @@
   const config = useComponentConfig();
   const inputDefaults = $derived(config.componentDefaults['Input'] ?? {});
   const allowClear = $derived(allowClearProp ?? inputDefaults.allowClear ?? false);
-  const variant = $derived(variantProp ?? inputDefaults.variant ?? config.variant ?? 'outlined');
+  const variant = $derived(variantProp ?? inputDefaults.variant ?? config.variant);
   const resolvedSize = $derived(
     resolveControlSize(sizeProp, inputDefaults.size, config.componentSize, config.density),
   );

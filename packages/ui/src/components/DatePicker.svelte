@@ -132,7 +132,7 @@
     if (config.componentSize === 'lg') return 'large';
     return 'default';
   });
-  const variant = $derived(variantProp ?? datePickerDefaults.variant ?? config.variant ?? 'outlined');
+  const variant = $derived(variantProp ?? datePickerDefaults.variant ?? config.variant);
   const i18n = useTranslation();
   const provided = hasComponentConfig();
   // 组件属性 > ConfigProvider（仅存在时）> i18n > en。无 Provider 时不拿默认 en 盖住 i18n。

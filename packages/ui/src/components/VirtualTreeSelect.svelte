@@ -61,7 +61,7 @@
 
   const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
   const resolvedSize = $derived(resolveSizeToken(sizeProp, config, formCtx?.size()));
-  const resolvedVariant = $derived<ControlVariant>(variantProp ?? config.variant ?? 'outlined');
+  const resolvedVariant = $derived(variantProp ?? config.variant);
   const activeLocale = $derived(resolveComponentLocale({
     configLocale: provided ? config.locale : undefined,
     i18nLocale: i18n.locale,

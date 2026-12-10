@@ -527,6 +527,7 @@ const PARITY_ITEMS: ParityItem[] = [
 
   // ─── Core primitives mapped to existing Lite counterparts ─────────────
   { name: 'EmptyState', uiComponent: 'EmptyState.svelte', liteComponent: 'LiteEmptyState.svelte', category: 'widgets', status: 'exact', strategy: '服务端空态图标/文案与可选操作链接' },
+  { name: 'StatusIllustration', uiComponent: 'StatusIllustration.svelte', liteComponent: 'LiteEmptyState.svelte', category: 'widgets', status: 'fallback', strategy: '服务端空态/结果页由 LiteEmptyState 与 LiteResult 渲染文案或静态图片链接' },
   { name: 'CheckableTag', uiComponent: 'CheckableTag.svelte', liteComponent: 'LiteTag.svelte', category: 'widgets', status: 'fallback', strategy: '服务端标签与删除链接；可选中切换由宿主原生表单承接' },
   { name: 'FloatButtonBackTop', uiComponent: 'FloatButtonBackTop.svelte', liteComponent: 'LiteBackTop.svelte', category: 'layout', status: 'exact', strategy: '固定回顶锚点' },
   { name: 'LayoutHeader', uiComponent: 'LayoutHeader.svelte', liteComponent: 'LiteHeader.svelte', category: 'layout', status: 'exact', strategy: '服务端顶栏容器、面包屑与用户菜单' },

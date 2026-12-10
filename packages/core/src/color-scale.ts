@@ -421,6 +421,67 @@ export function deriveColorPreset(input: { name: string; label?: string; color: 
   };
 }
 
+/**
+ * Derive a complete 10-step + 4-step light tonal CSS variable bundle for any
+ * semantic color (`primary`, `success`, `warning`, `danger`, `info`).
+ */
+export function deriveSemanticColorScale(
+  color: string,
+  prefix: 'primary' | 'success' | 'warning' | 'danger' | 'info',
+  mode: 'light' | 'dark' = 'light',
+): Record<string, string> {
+  const normalized = color.trim();
+  const source = hexToOklch(normalized);
+  const scale = generateColorScale(normalized);
+  const base = mode === 'dark'
+    ? contrastAdjusted(Math.min(0.82, source.l + 0.12), source.c, source.h, '#111111', 4.5)
+    : contrastAdjusted(source.l, source.c, source.h, '#FFFFFF', 4.5);
+  const ramps = interactionRamps(base.value, mode);
+  const out: Record<string, string> = {};
+
+  if (mode === 'dark') {
+    for (let index = 0; index < scale.length; index += 1) {
+      const step = 10 - index;
+      const val = scale[index]?.value ?? base.value;
+      out[`--${prefix}-${step}`] = val;
+      out[`--color-${prefix}-${step}`] = val;
+    }
+    const darkStep1 = rgbAlpha(base.hex, 16);
+    const darkStep2 = rgbAlpha(base.hex, 28);
+    out[`--${prefix}-1`] = darkStep1;
+    out[`--${prefix}-2`] = darkStep2;
+    out[`--color-${prefix}-1`] = darkStep1;
+    out[`--color-${prefix}-2`] = darkStep2;
+    out[`--${prefix}-light-1`] = rgbAlpha(base.hex, 20);
+    out[`--${prefix}-light-2`] = rgbAlpha(base.hex, 35);
+    out[`--${prefix}-light-3`] = rgbAlpha(base.hex, 50);
+    out[`--${prefix}-light-4`] = rgbAlpha(base.hex, 65);
+  } else {
+    for (const entry of scale) {
+      out[`--${prefix}-${entry.step}`] = entry.value;
+      out[`--color-${prefix}-${entry.step}`] = entry.value;
+    }
+    out[`--${prefix}-light-1`] = scale[0]?.value ?? base.value;
+    out[`--${prefix}-light-2`] = scale[1]?.value ?? base.value;
+    out[`--${prefix}-light-3`] = ramps.disabled;
+    out[`--${prefix}-light-4`] = scale[3]?.value ?? ramps.hover;
+  }
+
+  out[`--${prefix}-3`] = ramps.disabled;
+  out[`--${prefix}-5`] = ramps.hover;
+  out[`--${prefix}-6`] = normalized;
+  out[`--${prefix}-7`] = ramps.pressed;
+  out[`--color-${prefix}-3`] = ramps.disabled;
+  out[`--color-${prefix}-5`] = ramps.hover;
+  out[`--color-${prefix}-6`] = normalized;
+  out[`--color-${prefix}-7`] = ramps.pressed;
+  for (let step = 1; step <= 4; step += 1) {
+    const val = out[`--${prefix}-light-${step}`];
+    if (val) out[`--color-${prefix}-light-${step}`] = val;
+  }
+  return out;
+}
+
 function assertVariableMap(value: unknown, label: string): asserts value is Record<string, string> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new TypeError(`${label} must be an object of CSS variable values`);

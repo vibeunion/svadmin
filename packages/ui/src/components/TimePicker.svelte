@@ -87,7 +87,7 @@
     if (config.componentSize === 'lg') return 'large';
     return 'default';
   });
-  const resolvedVariant = $derived(restProps.variant ?? config.variant ?? 'outlined');
+  const resolvedVariant = $derived(restProps.variant ?? config.variant);
   const resolvedStatus = $derived(
     restProps.status && restProps.status !== 'normal'
       ? restProps.status

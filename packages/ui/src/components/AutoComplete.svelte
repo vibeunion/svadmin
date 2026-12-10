@@ -114,7 +114,7 @@
     if (config.componentSize === 'lg') return 'large';
     return 'default';
   });
-  const resolvedVariant = $derived<ControlVariant>(variantProp ?? config.variant ?? 'outlined');
+  const resolvedVariant = $derived<ControlVariant | undefined>(variantProp ?? config.variant);
   const effectiveZIndex = $derived(config.zIndex ?? 1050);
   const instanceId = $props.id();
   const inputId = $derived(id ?? `${instanceId}-input`);

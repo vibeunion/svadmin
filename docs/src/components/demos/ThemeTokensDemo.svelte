@@ -1,6 +1,6 @@
 <script lang="ts">
   import '@svadmin/ui/app.theme.css';
-  import { ConfigProvider, Input, SegmentedControl, type ControlVariant } from '@svadmin/ui/primitives';
+  import { Button, ConfigProvider, Input, SegmentedControl, type ControlVariant } from '@svadmin/ui/primitives';
   import { exportThemeTokens, ProCard, type ThemeTokenExportFormat } from '@svadmin/ui/pro';
 
   interface Props {
@@ -10,28 +10,38 @@
   let { locale = 'en' }: Props = $props();
   const isZh = $derived(locale === 'zh-CN');
 
-  let format = $state<ThemeTokenExportFormat>('tailwind');
+  let format = $state<ThemeTokenExportFormat>('css');
   let radiusPx = $state<number>(4);
   let fontSizePx = $state<number>(14);
   let fontPreset = $state<'system' | 'sans' | 'mono'>('sans');
-  let variant = $state<ControlVariant>('outlined');
+  let variant = $state<ControlVariant>('filled');
+  let surfaceStyle = $state<'flat' | 'carded'>('flat');
   let direction = $state<'ltr' | 'rtl'>('ltr');
+  let buttonRadius = $state<string>('2px');
+  let cardPadding = $state<string>('16px');
   const dirOptions = [
     { label: 'LTR', value: 'ltr' as const },
     { label: 'RTL', value: 'rtl' as const },
   ];
 
   const formatOptions = [
-    { label: 'Tailwind @theme', value: 'tailwind' as const },
     { label: 'CSS Variables', value: 'css' as const },
+    { label: 'Tailwind @theme', value: 'tailwind' as const },
     { label: 'W3C DTCG', value: 'dtcg' as const },
+    { label: 'Figma Variables', value: 'figma' as const },
   ];
+
+  const surfaceOptions = $derived([
+    { label: isZh ? '极简平铺' : 'Clean Flat', value: 'flat' as const },
+    { label: isZh ? 'Pro 卡片工作区' : 'Pro Carded', value: 'carded' as const },
+  ]);
 
   const radiusOptions = [0, 2, 4, 6, 8].map((px) => ({ label: `${px}px`, value: px }));
   const fontOptions = [13, 14, 15, 16].map((px) => ({ label: `${px}px`, value: px }));
+  const buttonRadiusOptions = ['2px', '4px', '8px', '999px'].map((v) => ({ label: v, value: v }));
   const variantOptions: { label: string; value: ControlVariant }[] = [
-    { label: 'outlined', value: 'outlined' },
     { label: 'filled', value: 'filled' },
+    { label: 'outlined', value: 'outlined' },
     { label: 'borderless', value: 'borderless' },
     { label: 'underlined', value: 'underlined' },
   ];
@@ -43,6 +53,11 @@
         fontSizePx,
         fontFamilyPreset: fontPreset,
         densityPreset: 'default',
+        surfaceStyle,
+        componentTokens: {
+          buttonRadius,
+          cardPadding,
+        },
       },
       format,
     ),
@@ -51,14 +66,22 @@
 
 <div class="sv-tok-card not-content" data-sv-demo="theme-tokens">
   <div class="sv-tok-head">
-    <h4>{isZh ? '多格式设计令牌导出与全局控件变体' : 'Multi-Format Token Export & Global ControlVariant'}</h4>
+    <h4>{isZh ? '在线主题工坊：组件级 Token、Pro 卡片模式与多格式导出（含 Figma Variables）' : 'Online Theme Studio: Component Tokens, Pro Carded Mode & Multi-Format Export (incl. Figma Variables)'}</h4>
     <SegmentedControl options={formatOptions} bind:value={format} size="small" ariaLabel="Token export format" />
   </div>
 
   <div class="sv-tok-controls">
     <div class="sv-tok-group">
+      <span>{isZh ? '页面容器风格' : 'Page Surface'}</span>
+      <SegmentedControl options={surfaceOptions} bind:value={surfaceStyle} size="small" ariaLabel="Surface style" />
+    </div>
+    <div class="sv-tok-group">
       <span>{isZh ? '圆角' : 'Radius'}</span>
       <SegmentedControl options={radiusOptions} bind:value={radiusPx} size="small" ariaLabel="Radius preset" />
+    </div>
+    <div class="sv-tok-group">
+      <span>{isZh ? '按钮圆角 (Component Token)' : 'Button.radius'}</span>
+      <SegmentedControl options={buttonRadiusOptions} bind:value={buttonRadius} size="small" ariaLabel="Button radius token" />
     </div>
     <div class="sv-tok-group">
       <span>{isZh ? '字号' : 'Font Size'}</span>
@@ -82,13 +105,29 @@
     </label>
   </div>
 
-  <ConfigProvider {variant} {direction}>
-    <ProCard title={isZh ? '实时预览卡片' : 'Live ConfigProvider Surface'}>
-      <div dir={direction} style={`border-radius:${radiusPx}px;font-size:${fontSizePx}px;`} class="sv-tok-surface">
-        <Input value={isZh ? `variant="${variant}" · dir="${direction}" · radius=${radiusPx}px` : `variant="${variant}" · dir="${direction}" · radius=${radiusPx}px`} aria-label="Theme variant sample" />
-      </div>
-    </ProCard>
-  </ConfigProvider>
+  <div data-svadmin-surface-style={surfaceStyle} class="layout-clean-flat">
+    <ConfigProvider
+      {variant}
+      {direction}
+      themeConfig={{
+        components: {
+          Button: { radius: buttonRadius },
+          Card: { padding: cardPadding, radius: `${radiusPx}px` },
+        },
+      }}
+    >
+      <ProCard title={isZh ? '实时预览卡片' : 'Live ConfigProvider Surface'}>
+        <div dir={direction} style={`font-size:${fontSizePx}px;`} class="sv-tok-surface">
+          <Input value={`variant="${variant}" · surface="${surfaceStyle}" · Button.radius=${buttonRadius}`} aria-label="Theme variant sample" />
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <Button>{isZh ? '主要操作' : 'Primary'}</Button>
+            <Button variant="secondary">{isZh ? '次要操作' : 'Secondary'}</Button>
+            <Button variant="outline">{isZh ? '线框按钮' : 'Outline'}</Button>
+          </div>
+        </div>
+      </ProCard>
+    </ConfigProvider>
+  </div>
 
   <pre class="sv-tok-code"><code>{output}</code></pre>
 </div>

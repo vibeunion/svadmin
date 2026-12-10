@@ -385,6 +385,20 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     ],
   },
   {
+    id: 'wave-r6-visual-tokens-microinteractions',
+    counterpart: 'filled-input baseline, component tokens, semantic scale derivation, Pro carded workspace, sliding indicators, vector illustrations & Form useWatch',
+    capability: 'Default filled form controls (opt-in outlined/borderless/underlined), real CSS consumption across 12 Component Token groups (`COMPONENT_TOKEN_REGISTRY`), full 10-step `deriveSemanticColorScale` for primary/success/warning/danger/info, proportional `compact` algorithm scaling, distinct `dark-sider` active highlight, 14px table body alignment, Pro Carded Workspace (`surfaceStyle="carded"`), GPU sliding `Tabs` ink-bar & `SegmentedControl` thumb, RTL-aware `AutoTable` pin shadows, theme-aware SVG `StatusIllustration` for `EmptyState`/`Result`, and reactive `useWatch` for declarative `Form`',
+    surface: '`ConfigProvider`, `COMPONENT_TOKEN_REGISTRY`, `deriveSemanticColorScale`, `ThemeSettingsDrawer`, `Tabs`, `SegmentedControl`, `StatusIllustration`, `EmptyState`, `Result`, `useWatch`',
+    status: 'adopted',
+    note: 'Keeps a single unified flat visual language backed by pure CSS custom properties without adding CSS-in-JS or Less runtimes.',
+    evidence: [
+      { file: 'packages/ui/src/component-tokens.ts', contains: 'export const COMPONENT_TOKEN_REGISTRY' },
+      { file: 'packages/core/src/color-scale.ts', contains: 'export function deriveSemanticColorScale' },
+      { file: 'packages/ui/src/components/illustrations/StatusIllustration.svelte', contains: 'data-svadmin-illustration="404"' },
+      { file: 'packages/ui/src/components/form-context.svelte.ts', contains: 'export function useWatch' },
+    ],
+  },
+  {
     id: 'build-plugins',
     counterpart: 'bundler import-rewrite and Less plugins',
     capability: 'On-demand component/style imports, Less variable replacement, lazy loading, icon substitution',

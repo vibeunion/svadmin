@@ -110,8 +110,8 @@
     if (config.componentSize === 'lg') return 'large';
     return 'default';
   });
-  const resolvedVariant = $derived<ControlVariant>(
-    variantProp ?? (selectDefaults.variant as ControlVariant | undefined) ?? config.variant ?? 'outlined',
+  const resolvedVariant = $derived<ControlVariant | undefined>(
+    variantProp ?? (selectDefaults.variant as ControlVariant | undefined) ?? config.variant,
   );
   const buttonRestProps = $derived(restProps as Omit<ButtonProps, 'children' | 'variant' | 'size'>);
   let open = $state(false);

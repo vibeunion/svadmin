@@ -106,7 +106,7 @@
     if (translated && translated !== 'field.selectPlaceholder') return translated;
     return normalizedTarget.startsWith('zh') ? '请选择…' : 'Select…';
   });
-  const variant = $derived(variantProp ?? config.variant ?? 'outlined');
+  const variant = $derived(variantProp ?? config.variant);
   const effectiveSearchable = $derived(showSearch ?? searchable);
   const resolvedControlSize = $derived.by(() => {
     const explicit = sizeProp ?? formCtx?.size();

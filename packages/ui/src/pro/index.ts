@@ -38,6 +38,7 @@ export {
   type NavigationMode,
   type NavigationTheme,
   type ContentWidth,
+  type SurfaceStyle,
   type MotionPreference,
   type UiPreferences,
 } from '../ui-preferences.svelte.js';
@@ -271,7 +272,13 @@ export { default as Access, type AccessProps } from '../components/Access.svelte
 export { default as StatisticCard, type StatisticCardProps, type StatisticTrendItem } from '../components/StatisticCard.svelte';
 export { Progress } from '../components/ui/progress/index.js';
 export * from '../components/pro-form/index.js';
-export { type FormColSpec, type FormLayout, type FormRequiredSymbol, type FormRule } from '../components/form-context.svelte.js';
+export { useForm, useWatch, type FormInstance, type FormWatchHandle, type FormColSpec, type FormLayout, type FormRequiredSymbol, type FormRule } from '../components/form-context.svelte.js';
+export {
+  COMPONENT_TOKEN_REGISTRY,
+  normalizeComponentTokenVar,
+  type ComponentTokenGroup,
+  type ComponentTokenSpec,
+} from '../component-tokens.js';
 export { default as TagSelect, type TagSelectOption } from '../components/TagSelect.svelte';
 export { default as AppListSwitcher } from '../components/AppListSwitcher.svelte';
 export { default as MicroApp } from '../components/MicroApp.svelte';

@@ -98,6 +98,22 @@
 	let overflowPopoverEl = $state<HTMLDivElement | null>(null);
 	let popoverCoords = $state<{ top: number; left: number }>({ top: 0, left: 0 });
 	let cachedRtlScrollModel = $state<"negative" | "zero-origin" | null>(null);
+	let inkBarStyle = $state<{ offset: number; size: number; visible: boolean }>({ offset: 0, size: 0, visible: false });
+
+	function syncInkBar(): void {
+		if (!ref || variant !== "line") {
+			inkBarStyle = { offset: 0, size: 0, visible: false };
+			return;
+		}
+		const activeEl = ref.querySelector<HTMLElement>('[data-slot="tabs-trigger"][data-state="active"]');
+		if (!activeEl) {
+			inkBarStyle = { offset: 0, size: 0, visible: false };
+			return;
+		}
+		const size = orientation === "vertical" ? activeEl.offsetHeight : activeEl.offsetWidth;
+		const offset = orientation === "vertical" ? activeEl.offsetTop : activeEl.offsetLeft;
+		inkBarStyle = { offset, size, visible: size > 0 };
+	}
 
 	function resolveRtlScrollModel(el: HTMLElement): "negative" | "zero-origin" {
 		if (el.scrollLeft < 0) {
@@ -265,8 +281,20 @@
 	});
 
 	$effect(() => {
-		void [overflow, orientation, tabs?.value];
+		void [overflow, orientation, variant, tabs?.value];
 		syncOverflowState();
+		void tick().then(syncInkBar);
+	});
+
+	onMount(() => {
+		if (!ref || typeof ResizeObserver === "undefined") {
+			syncInkBar();
+			return;
+		}
+		syncInkBar();
+		const ro = new ResizeObserver(() => syncInkBar());
+		ro.observe(ref);
+		return () => ro.disconnect();
 	});
 </script>
 
@@ -307,10 +335,21 @@
 		data-size={size}
 		data-justify={justify ? "true" : undefined}
 		data-overflow={overflow}
+		data-has-ink-bar={variant === "line" && inkBarStyle.visible ? "true" : undefined}
 		onscroll={syncOverflowState}
 		{...restProps}
 	>
 		{@render children?.()}
+		{#if variant === "line" && inkBarStyle.visible}
+			<span
+				class="svadmin-tabs-ink-bar"
+				data-svadmin-tabs-ink-bar
+				aria-hidden="true"
+				style={orientation === "vertical"
+					? `transform: translateY(${inkBarStyle.offset}px); height: ${inkBarStyle.size}px;`
+					: `transform: translateX(${inkBarStyle.offset}px); width: ${inkBarStyle.size}px;`}
+			></span>
+		{/if}
 	</div>
 	{#if (scrollable || overflow === "scroll") && orientation === "horizontal" && hasOverflow}
 		<button

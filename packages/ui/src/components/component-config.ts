@@ -181,6 +181,14 @@ export function resolveSizeToken(
   return 'default';
 }
 
+export function resolveControlVariant(
+  explicitVariant: ControlVariant | undefined,
+  defaultVariant: ControlVariant | undefined,
+  configVariant: ControlVariant | undefined,
+): ControlVariant | undefined {
+  return explicitVariant ?? defaultVariant ?? configVariant;
+}
+
 export const CONFIG_CONTEXT_KEY = Symbol('svadmin-component-config');
 
 export const DEFAULT_PAGE_SIZE_OPTIONS = Object.freeze([10, 20, 50]);
@@ -237,7 +245,8 @@ export function isRtlDirection(
 
 export const DEFAULT_THEME_CONFIG: ThemeConfigOverride = Object.freeze({});
 
-export type ResolvedComponentConfig = Required<Omit<ComponentConfig, 'renderEmpty' | 'disabled'>> & {
+export type ResolvedComponentConfig = Required<Omit<ComponentConfig, 'renderEmpty' | 'disabled' | 'variant'>> & {
+  variant: ControlVariant | undefined;
   renderEmpty: Snippet | undefined;
   resolvedScheme?: 'light' | 'dark' | undefined;
   inlineCssOverrides?: string | undefined;
@@ -255,7 +264,7 @@ export const DEFAULT_COMPONENT_CONFIG: ResolvedComponentConfig = {
   size: 'default',
   componentDisabled: false,
   zIndex: 1000,
-  variant: 'outlined',
+  variant: undefined,
   componentDefaults: DEFAULT_COMPONENT_DEFAULTS,
   componentConfig: DEFAULT_COMPONENT_DEFAULTS,
   empty: DEFAULT_EMPTY_STATE,

@@ -91,9 +91,10 @@
 
 <script lang="ts">
   import { setContext, untrack, type Snippet } from 'svelte';
-  import { deriveColorPreset } from '@svadmin/core';
+  import { deriveColorPreset, deriveSemanticColorScale } from '@svadmin/core';
   import { createI18nScope, getI18nScope, provideI18nScope, useTranslation } from '@svadmin/core/i18n';
   import { isRtlLocale, loadLocalePack } from '@svadmin/core/locales/loader';
+  import { normalizeComponentTokenVar } from '../component-tokens.js';
   import { cn } from '../utils.js';
 
   interface Props extends ComponentConfig {
@@ -237,7 +238,7 @@
   );
 
   const zIndex = $derived(zIndexProp ?? (hasParentConfig ? parentConfig.zIndex : 1000));
-  const variant = $derived(variantProp ?? (hasParentConfig ? parentConfig.variant : 'outlined'));
+  const variant = $derived(variantProp ?? (hasParentConfig ? parentConfig.variant : undefined));
   const empty = $derived(emptyProp ?? (hasParentConfig ? parentConfig.empty : DEFAULT_EMPTY_STATE));
   const renderEmpty = $derived(renderEmptyProp ?? (hasParentConfig ? parentConfig.renderEmpty : undefined));
   const effectGlobalNotice = $derived(effectGlobalNoticeProp ?? (hasParentConfig ? parentConfig.effectGlobalNotice : true));
@@ -362,6 +363,18 @@
       vars['--svadmin-z-index-base'] = String(zIndex);
       vars['--svadmin-z-index-popup'] = String(zIndex + 50);
     }
+    if (algorithms.includes('compact')) {
+      vars['--svadmin-control-h-mini'] = '1.375rem';
+      vars['--svadmin-control-h-sm'] = '1.5rem';
+      vars['--svadmin-control-h'] = '1.75rem';
+      vars['--svadmin-control-h-lg'] = '2rem';
+      vars['--svadmin-row-h'] = '2rem';
+      vars['--svadmin-table-head-h'] = '2.125rem';
+      vars['--svadmin-space-3'] = '0.5rem';
+      vars['--svadmin-space-4'] = '0.75rem';
+      vars['--svadmin-space-5'] = '1rem';
+      vars['--svadmin-text-body'] = '0.8125rem';
+    }
     const primaryToken = themeConfig.token?.['colorPrimary']?.trim();
     if (primaryToken && !colorPreset && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(primaryToken)) {
       const derived = deriveColorPreset({ name: 'custom', color: primaryToken });
@@ -369,15 +382,33 @@
       for (let step = 1; step <= 10; step += 1) {
         const key = `--primary-${step}`;
         const val = scaleBundle[key];
-        if (val) vars[key] = val;
+        if (val) {
+          vars[key] = val;
+          vars[`--color-primary-${step}`] = val;
+        }
       }
       for (let step = 1; step <= 4; step += 1) {
         const key = `--primary-light-${step}`;
         const val = scaleBundle[key];
-        if (val) vars[key] = val;
+        if (val) {
+          vars[key] = val;
+          vars[`--color-primary-light-${step}`] = val;
+        }
       }
       if (scaleBundle['--accent']) vars['--accent'] = scaleBundle['--accent'];
       if (scaleBundle['--accent-foreground']) vars['--accent-foreground'] = scaleBundle['--accent-foreground'];
+    }
+    const semanticTokenSpecs: ReadonlyArray<readonly [string, 'success' | 'warning' | 'danger' | 'info']> = [
+      ['colorSuccess', 'success'],
+      ['colorWarning', 'warning'],
+      ['colorError', 'danger'],
+      ['colorInfo', 'info'],
+    ];
+    for (const [tokenKey, prefix] of semanticTokenSpecs) {
+      const hex = themeConfig.token?.[tokenKey]?.trim();
+      if (hex && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex)) {
+        Object.assign(vars, deriveSemanticColorScale(hex, prefix, resolvedScheme));
+      }
     }
     if (themeConfig.token) {
       for (const [key, val] of Object.entries(themeConfig.token)) {
@@ -394,10 +425,15 @@
     }
     if (themeConfig.components) {
       for (const [comp, tokens] of Object.entries(themeConfig.components)) {
-        const compSlug = comp.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
         for (const [tKey, tVal] of Object.entries(tokens)) {
-          const cssKey = tKey.startsWith('--') ? tKey : `--svadmin-${compSlug}-${tKey}`;
-          if (tVal) vars[cssKey] = tVal;
+          if (!tVal) continue;
+          const normalizedKey = normalizeComponentTokenVar(comp, tKey);
+          vars[normalizedKey] = tVal;
+          if (!tKey.startsWith('--')) {
+            const compSlug = comp.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+            const legacyKey = `--svadmin-${compSlug}-${tKey}`;
+            if (legacyKey !== normalizedKey) vars[legacyKey] = tVal;
+          }
         }
       }
     }

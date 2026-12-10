@@ -102,6 +102,7 @@ export { default as EmptyState, default as Empty } from './components/EmptyState
 export { default as StatsCard } from './components/StatsCard.svelte';
 export { default as MetricStrip } from './components/MetricStrip.svelte';
 export type { MetricStripItem, MetricTone } from './components/MetricStrip.svelte';
+/** 兼容页头组件；新页面优先使用 `ContentPageHeader` 或 `PageContainer`。 */
 export { default as PageHeader } from './components/PageHeader.svelte';
 export { default as PagePattern } from './components/PagePattern.svelte';
 export type { PagePatternKind, PagePatternState } from './components/PagePattern.svelte';
@@ -194,6 +195,7 @@ export type { TreeTableColumn } from './components/TreeTable.svelte';
 export type { TreeTableSort } from './tree-table-model.js';
 export { default as DashboardView } from './components/DashboardView.svelte';
 export { default as ResourceOverview } from './components/ResourceOverview.svelte';
+/** 兼容多步表单；新页面优先使用 `StepsForm` 或 `ModalStepsForm`。 */
 export { default as StepForm } from './components/StepForm.svelte';
 export type { FormStep } from './components/StepForm.svelte';
 export { default as ModalForm } from './components/ModalForm.svelte';
@@ -319,7 +321,9 @@ export type { UploadFieldProps } from './components/fields/UploadField.svelte';
 export { default as MarkdownField } from './components/fields/MarkdownField.svelte';
 export { default as TextField } from './components/fields/TextField.svelte';
 export { default as ImageField } from './components/fields/ImageField.svelte';
+/** 兼容表单字段封装；通用场景优先使用统一入口 `Select`（传 `options`/`multiple`/`showSearch` 自动升级富交互）。 */
 export { default as SelectField } from './components/fields/SelectField.svelte';
+/** 兼容多选字段封装；通用场景优先使用统一入口 `Select`（`multiple={true}` / `mode="multiple"`）。 */
 export { default as MultiSelectField } from './components/fields/MultiSelectField.svelte';
 export { default as RelationField } from './components/fields/RelationField.svelte';
 export { default as DateRangeField } from './components/fields/DateRangeField.svelte';
@@ -733,7 +737,9 @@ export { default as ResultPage, type ResultPageProps, type ResultStatus } from '
 export { default as WatermarkContainer, default as AntiTamperWatermark, type WatermarkContainerProps } from './components/WatermarkContainer.svelte';
 export { default as ContextMenu, type ContextMenuProps, type ContextMenuItem } from './components/ContextMenu.svelte';
 export { default as TextDiffViewer, default as DiffViewer, type TextDiffViewerProps, type DiffViewMode } from './components/TextDiffViewer.svelte';
+/** 兼容向导步骤条；新页面优先使用 `Steps` 或 `StepsForm`。 */
 export { default as StepWizard, type StepWizardProps, type StepWizardItem, type StepWizardStatus } from './components/StepWizard.svelte';
+/** 兼容工作流步骤条；新页面优先使用 `Steps` 或 `WorkspaceStageStepper`。 */
 export { default as WorkflowStepper, type WorkflowStepperProps, type WorkflowStepItem, type WorkflowStepStatus } from './components/WorkflowStepper.svelte';
 export { default as ColumnVisibilityDrawer, type ColumnVisibilityDrawerProps } from './components/ColumnVisibilityDrawer.svelte';
 export { default as ColumnFilterBuilder, type ColumnFilterBuilderProps } from './components/ColumnFilterBuilder.svelte';
@@ -775,3 +781,11 @@ export * from './wave29-exports.js';
 export * from './core-governance.js';
 export * from './r3-exports.js';
 export * from './r4-exports.js';
+export { useWatch, type FormWatchHandle } from './components/form-context.svelte.js';
+export {
+  COMPONENT_TOKEN_REGISTRY,
+  normalizeComponentTokenVar,
+  type ComponentTokenGroup,
+  type ComponentTokenSpec,
+} from './component-tokens.js';
+export { default as StatusIllustration, type StatusIllustrationKind } from './components/illustrations/StatusIllustration.svelte';

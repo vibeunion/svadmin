@@ -85,7 +85,7 @@
 	const effectiveDisabled = $derived(disabled ?? formCtx?.disabled() ?? config.componentDisabled);
 	const inputDefaults = $derived(config.componentDefaults['Input'] ?? {});
 	const allowClear = $derived(allowClearProp ?? inputDefaults.allowClear ?? false);
-	const variant = $derived(variantProp ?? inputDefaults.variant ?? config.variant ?? 'outlined');
+	const variant = $derived(variantProp ?? inputDefaults.variant ?? config.variant);
 	const size = $derived(
 		resolveControlSize(sizeProp ?? formCtx?.size(), inputDefaults.size, config.componentSize, config.density),
 	);

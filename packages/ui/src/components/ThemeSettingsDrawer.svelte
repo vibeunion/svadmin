@@ -172,6 +172,7 @@
       contentWidth: prefs.contentWidth,
       menuWidth: prefs.menuWidth,
       fixedHeader: prefs.fixedHeader,
+      surfaceStyle: prefs.surfaceStyle,
       fixSiderbar: prefs.fixSiderbar,
       showBreadcrumbs: prefs.showBreadcrumbs,
       showFooter: prefs.showFooter,
@@ -387,6 +388,38 @@
           <option value="wide">{i18n.t('themeSettings.widthWide')}</option>
         </select>
       </label>
+      <label class="svadmin-theme-settings__field">
+        <span>{tText('themeSettings.surfaceStyle', 'Page Surface', '页面容器风格')}</span>
+        <select
+          class="svadmin-select"
+          data-theme-surface-style
+          value={prefs.surfaceStyle}
+          onchange={(event) => updateUiPreferences({ surfaceStyle: (event.currentTarget as HTMLSelectElement).value as 'flat' | 'carded' })}
+        >
+          <option value="flat">{tText('themeSettings.surfaceFlat', 'Clean Flat', '极简平铺')}</option>
+          <option value="carded">{tText('themeSettings.surfaceCarded', 'Pro Carded Workspace', 'Pro 卡片工作区')}</option>
+        </select>
+      </label>
+      <div class="svadmin-theme-settings__choices" role="group" aria-label={tText('themeSettings.layoutPreset', 'Workspace Layout Preset', '工作区快捷预设')}>
+        <button
+          type="button"
+          class="svadmin-theme-settings__choice"
+          data-theme-layout-quick="pro-carded"
+          aria-pressed={prefs.surfaceStyle === 'carded' && prefs.navigation === 'mix' && prefs.contentWidth === 'fluid'}
+          onclick={() => updateUiPreferences({ navigation: 'mix', contentWidth: 'fluid', menuWidth: 220, surfaceStyle: 'carded' })}
+        >
+          <span>{tText('themeSettings.presetProCarded', 'Pro Carded (Mix + Fluid)', 'Pro 卡片工作区')}</span>
+        </button>
+        <button
+          type="button"
+          class="svadmin-theme-settings__choice"
+          data-theme-layout-quick="clean-flat"
+          aria-pressed={prefs.surfaceStyle === 'flat' && prefs.navigation === 'side' && prefs.contentWidth === 'fixed'}
+          onclick={() => updateUiPreferences({ navigation: 'side', contentWidth: 'fixed', menuWidth: 240, surfaceStyle: 'flat' })}
+        >
+          <span>{tText('themeSettings.presetCleanFlat', 'Default Flat (Side)', '默认平铺侧栏')}</span>
+        </button>
+      </div>
     </section>
 
     <section class="svadmin-theme-settings__section">

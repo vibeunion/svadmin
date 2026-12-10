@@ -98,7 +98,7 @@
   const removeTagPrefix = $derived(componentText(i18n, activeLocale, 'common.delete', config.localeMessages));
   const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
   const size = $derived(resolveSizeToken(sizeProp, config, formCtx?.size()));
-  const variant = $derived(variantProp ?? config.componentDefaults['Input']?.variant ?? config.variant ?? 'outlined');
+  const variant = $derived(variantProp ?? config.componentDefaults['Input']?.variant ?? config.variant);
   let internalValue = $state(untrack(() => defaultValue));
   const effectiveValue = $derived(value !== undefined ? value : internalValue);
   const isInteractiveDisabled = $derived(disabled || readonly);
