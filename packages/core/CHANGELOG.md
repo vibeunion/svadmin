@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.88.0](https://github.com/vibeunion/svadmin/compare/core-v0.87.0...core-v0.88.0) (2026-12-10)
+
+
+### 🚀 Features
+
+* **ui:** align filled inputs, component tokens, micro-interactions, and Form useWatch ([fc69b16](https://github.com/vibeunion/svadmin/commit/fc69b16f2f4b4298d58a027832961fc373bb7429))
+
+
+### 🐛 Bug Fixes
+
+* **core:** ignore superseded query sessions during refresh ([6a54fbb](https://github.com/vibeunion/svadmin/commit/6a54fbb4099bfe5bb154105597c169f69bfcd271))
+* **core:** ignore superseded query sessions during refresh ([d157fec](https://github.com/vibeunion/svadmin/commit/d157fec2a3cf2204c40c9779f5c8297a3da729d0))
+
 ## [0.87.0](https://github.com/vibeunion/svadmin/compare/core-v0.86.0...core-v0.87.0) (2026-12-09)
 
 

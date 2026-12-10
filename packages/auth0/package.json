@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/auth0",
-  "version": "0.2.19",
+  "version": "0.2.20",
   "description": "Auth0 AuthProvider adapter for svadmin",
   "type": "module",
   "sideEffects": false,

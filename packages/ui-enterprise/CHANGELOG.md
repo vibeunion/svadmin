@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.5.0](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.4.0...ui-enterprise-v0.5.0) (2026-12-10)
+
+
+### 🚀 Features
+
+* **ui-enterprise:** localize PdfDocumentViewer toolbar and add allowPrint/allowDownload/onerror ([162c8ce](https://github.com/vibeunion/svadmin/commit/162c8ce9366472d0f63ede152bda56344cd8c3bf))
+* **ui-enterprise:** localize PdfDocumentViewer toolbar and add allowPrint/allowDownload/onerror ([6ec1696](https://github.com/vibeunion/svadmin/commit/6ec1696b272498b43adad17fc2a1cce0c3f56712))
+* **ui:** localize RowActions default moreLabel and respect Escape defaultPrevented ([e087959](https://github.com/vibeunion/svadmin/commit/e087959093908235afa3dfac87a3fe27ce246667))
+
+
+### 🐛 Bug Fixes
+
+* **test:** use tree-local i18n scopes in RowActions and PdfDocumentViewer tests ([e7060f7](https://github.com/vibeunion/svadmin/commit/e7060f786002786a00758f4667ee40876f4e408b))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/core bumped to 0.88.0
+    * @svadmin/ui bumped to 0.145.0
+  * peerDependencies
+    * @svadmin/core bumped from >=0.84.0 <0.88.0 to >=0.88.0
+    * @svadmin/ui bumped from >=0.140.0 <0.145.0 to >=0.145.0
+
 ## [0.4.0](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.3.0...ui-enterprise-v0.4.0) (2026-12-09)
 
 
