@@ -24,7 +24,7 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | description | string |  |  |  |  |
 | eyebrow | string |  |  |  |  |
 | pageId | string |  |  |  |  |
-| width | enum |  | default | narrow, default, wide |  |
+| width | enum |  | default | narrow, default, wide, full |  |
 | density | enum |  | comfortable | comfortable, compact | Deprecated compatibility prop; use the shared baseline. |
 | state | enum |  | ready | ready, loading, empty, filtered-empty, error, forbidden |  |
 | stateTitle | string |  |  |  |  |
@@ -81,7 +81,7 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | eyebrow | string |  |  |  |  |
 | description | string |  |  |  |  |
 | pageId | string |  |  |  |  |
-| width | enum |  | default | narrow, default, wide |  |
+| width | enum |  | default | narrow, default, wide, full |  |
 | density | enum |  | comfortable | comfortable, compact | Deprecated compatibility prop; use the shared baseline. |
 | headingLevel | enum |  | h1 | h1, h2 |  |
 | class | string |  |  |  |  |

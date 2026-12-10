@@ -34,6 +34,27 @@ describe('content page layout contract', () => {
     expect(view.getByTestId('page-child').textContent).toBe('Primary work area');
   });
 
+  it('supports width="full", min-w-0 containment, and forwards host HTML attributes', () => {
+    const children = createRawSnippet(() => ({
+      render: () => '<section data-testid="full-child">Wide table workspace</section>',
+    }));
+    const view = render(ContentPageShell, {
+      title: 'Orders',
+      width: 'full',
+      'data-host-section': 'directory',
+      'aria-label': 'Orders workspace',
+      children,
+    });
+
+    const shell = view.container.querySelector<HTMLElement>('[data-svadmin-content-page]');
+    expect(shell?.dataset['svadminContentPageWidth']).toBe('full');
+    expect(shell?.dataset['hostSection']).toBe('directory');
+    expect(shell?.getAttribute('aria-label')).toBe('Orders workspace');
+    expect(shell?.className).toContain('max-w-none');
+    expect(shell?.className).toContain('min-w-0');
+    expect(view.getByTestId('full-child').textContent).toBe('Wide table workspace');
+  });
+
   it('supports standalone headers with a consumer class', () => {
     const view = render(ContentPageHeader, {
       title: 'Exceptions',

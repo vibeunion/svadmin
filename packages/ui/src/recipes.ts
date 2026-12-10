@@ -75,12 +75,13 @@ export type BadgeRecipeProps = OmitVariantProps<NonNullable<Parameters<typeof ba
 const textareaRecipeStyles = tv({ base: "svadmin-textarea" });
 
 const contentPageRecipeStyles = tv({
-  slots: { root: `${semantic.page} svadmin-content-page space-y-[var(--svadmin-space-5)]` },
+  slots: { root: `${semantic.page} svadmin-content-page min-w-0 space-y-[var(--svadmin-space-5)]` },
   variants: {
     width: {
       narrow: { root: "max-w-3xl" },
       default: { root: "max-w-[74rem]" },
       wide: { root: "max-w-[92rem]" },
+      full: { root: "max-w-none" },
     },
     density: {
       compact: { root: "space-y-[var(--svadmin-space-4)]" },
