@@ -767,6 +767,7 @@ export { default as Masonry, type MasonryBreakpoints } from './components/Masonr
 export { default as ImagePreviewGroup } from './components/ImagePreviewGroup.svelte';
 export {
   exportThemeTokens,
+  exportFullComponentTokensDTCG,
   parseImportedThemeTokens,
   FONT_FAMILY_MAP,
   type DensityPreset,
@@ -789,3 +790,12 @@ export {
   type ComponentTokenSpec,
 } from './component-tokens.js';
 export { default as StatusIllustration, type StatusIllustrationKind } from './components/illustrations/StatusIllustration.svelte';
+export {
+  DEFAULT_ISO_DATE_ADAPTER,
+  registerDateAdapter,
+  getDateAdapter,
+  resetDateAdapter,
+  type DateAdapter,
+} from './components/date-adapter.js';
+export type { ColumnHeaderFilterDropdownContext } from './components/auto-table-types.js';
+export type { AutoTableScrollToTarget } from './components/auto-table-enhancements.js';

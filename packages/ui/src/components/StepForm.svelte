@@ -120,7 +120,7 @@
           {/if}
         </div>
 
-        <div class="hidden sm:block">
+        <div class="svadmin-show-sm-block">
           <div class={cn('text-xs font-medium', isCurrent ? 'text-foreground font-semibold' : 'text-muted-foreground')}>
             {step.title}
           </div>
@@ -133,7 +133,7 @@
       </button>
 
       {#if index < steps.length - 1}
-        <div class="hidden flex-1 sm:flex items-center px-2">
+        <div class="svadmin-show-sm-flex flex-1 items-center px-2">
           <div class={cn('h-0.5 w-full rounded transition-colors', index < currentStep ? 'bg-success' : 'bg-border')}></div>
         </div>
       {/if}

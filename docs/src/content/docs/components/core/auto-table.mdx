@@ -1,0 +1,31 @@
+---
+title: AutoTable & EditableTable
+description: DataProvider-bound table with header multi-select filters, columnEmptyText, controlled columnsState.width, keyboard row navigation, and spreadsheet cell editing.
+---
+
+import CoreComponentShowcase from '../../../../components/demos/CoreComponentShowcase.svelte';
+
+<CoreComponentShowcase kind="auto-table" locale="en" client:only="svelte" />
+
+## Usage
+
+```svelte
+<script lang="ts">
+  import { AutoTable, type AutoTableActionRef } from '@svadmin/ui';
+
+  let tableRef = $state<AutoTableActionRef | undefined>(undefined);
+</script>
+
+<AutoTable
+  resourceName="orders"
+  headerFilter={true}
+  columnEmptyText="-"
+  actionRef={(ref) => { tableRef = ref; }}
+/>
+```
+
+## Key Capabilities
+
+- **Column Header Filter**: Multi-select checkboxes (`in` operator), automatic keyword search (`filterSearch`), and custom `filterDropdown` snippets.
+- **Keyboard Flow**: `ArrowUp` / `ArrowDown` row focus, `Space` selection toggle, `Enter` row activation; `EditableTable` (`editableMode="cell"`) supports `Tab` / `Shift+Tab` / `Enter` / `Escape`.
+- **Imperative Control**: `actionRef.scrollTo({ key | index, align })`, `reload()`, `reloadAndRest()`, and two-way `columnsState.width` sync.

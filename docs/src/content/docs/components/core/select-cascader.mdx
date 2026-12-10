@@ -1,0 +1,24 @@
+---
+title: Select & Cascader
+description: Searchable RichSelect and multi-column Cascader with automatic large-list virtual scrolling and multi-select checkboxes.
+---
+
+import CoreComponentShowcase from '../../../../components/demos/CoreComponentShowcase.svelte';
+
+<CoreComponentShowcase kind="select-cascader" locale="en" client:only="svelte" />
+
+## Usage
+
+```svelte
+<script lang="ts">
+  import { Cascader, RichSelect } from '@svadmin/ui';
+  let region = $state<(string | number)[] | undefined>(['cn', 'sh']);
+</script>
+
+<Cascader bind:value={region} options={options} showSearch virtual />
+```
+
+## Key Capabilities
+
+- **Column Virtualization**: `Cascader` automatically window-slices columns exceeding `virtualThreshold` (default 80) with constant DOM size.
+- **Rich Selection**: Search highlight, async `loadChildren`, `checkStrictly`, and tag overflow collapse.

@@ -4,6 +4,8 @@
   import { Button } from './ui/button/index.js';
   import * as Tooltip from './ui/tooltip/index.js';
   import ColumnHeaderFilter from './ColumnHeaderFilter.svelte';
+  import type { ColumnHeaderFilterDropdownContext } from './auto-table-types.js';
+  import type { Snippet } from 'svelte';
   import { cn } from '../utils.js';
 
   interface Props {
@@ -16,6 +18,8 @@
     headerFilter?: boolean;
     currentFilterValue?: unknown;
     currentFilterOperator?: CrudOperator | undefined;
+    filterSearch?: boolean | undefined;
+    filterDropdown?: Snippet<[ColumnHeaderFilterDropdownContext]> | undefined;
     onToggleSort: (event: MouseEvent) => void;
     onApplyFilter?: (operator: CrudOperator, value: unknown) => void;
     onClearFilter?: () => void;
@@ -31,6 +35,8 @@
     headerFilter = false,
     currentFilterValue,
     currentFilterOperator,
+    filterSearch,
+    filterDropdown,
     onToggleSort,
     onApplyFilter,
     onClearFilter,
@@ -97,6 +103,8 @@
       {field}
       currentValue={currentFilterValue}
       {...(currentFilterOperator === undefined ? {} : { currentOperator: currentFilterOperator })}
+      {...(filterSearch === undefined ? {} : { filterSearch })}
+      {...(filterDropdown ? { filterDropdown } : {})}
       {...(onApplyFilter ? { onapply: onApplyFilter } : {})}
       {...(onClearFilter ? { onclear: onClearFilter } : {})}
     />

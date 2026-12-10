@@ -11,6 +11,8 @@ const modularStyleImports = new Set([
   './styles/base.css',
   './styles/primitives.css',
   './styles/legacy-components.css',
+  './styles/component-tokens.css',
+  './styles/pro-surface.css',
 ]);
 
 // src/app.css is the live entry that build-static-css.mjs publishes.
@@ -176,7 +178,7 @@ describe('native component CSS', () => {
     expect(defaultRefinement).toContain('transform: none;');
     expect(defaultRefinement).not.toContain('translateY(-0.125rem)');
     expect(defaultRefinement).not.toContain('scale(0.98)');
-    expect(defaultRefinement).toContain('border-color: transparent;\n  background: var(--muted);\n  box-shadow: none;');
+    expect(defaultRefinement).toContain('border-color: var(--svadmin-input-border-color, transparent);\n  background-color: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)));\n  box-shadow: none;');
     expect(defaultRefinement).toContain('[data-svadmin-table-head] [data-slot="table-head"] {\n  background: var(--muted);\n  font-weight: 500;');
     expect(defaultRefinement).toContain('[data-slot="tabs-list"][data-variant="line"]');
     expect(defaultRefinement).toContain('min-height: 2.25rem;');

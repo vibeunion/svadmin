@@ -1,0 +1,25 @@
+---
+title: ProForm & Inputs
+description: Unified gray-filled inputs, word-limit counters, clear triggers, scrollToFirstError, and ProFormList dynamic rows.
+---
+
+import CoreComponentShowcase from '../../../../components/demos/CoreComponentShowcase.svelte';
+
+<CoreComponentShowcase kind="pro-form" locale="en" client:only="svelte" />
+
+## Usage
+
+```svelte
+<script lang="ts">
+  import { Input, Button } from '@svadmin/ui';
+  let name = $state('');
+</script>
+
+<Input bind:value={name} allowClear showWordLimit maxLength={40} />
+<Button size="sm">Save</Button>
+```
+
+## Key Capabilities
+
+- **Filled Surface System**: `Input`, `Textarea`, `Select`, and `.svadmin-select` share unified resting fill (`--svadmin-input-bg`), hover fill, and white active border focus.
+- **Validation UX**: Built-in `scrollToFirstError`, `useWatch`, `ProFormDependency`, and `ProFormList` with min/max/drag/duplicate controls.

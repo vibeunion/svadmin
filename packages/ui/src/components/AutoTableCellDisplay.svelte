@@ -6,16 +6,21 @@
   import { cn } from '../utils.js';
 
   interface Props {
-    field: FieldDefinition;
+    field: FieldDefinition & { emptyText?: string | false | undefined };
     value: unknown;
+    columnEmptyText?: string | false | undefined;
   }
 
-  let { field, value }: Props = $props();
-
+  let { field, value, columnEmptyText }: Props = $props();
   const dictHandle = untrack(() => field.dict) ? useDict(untrack(() => field.dict as string)) : undefined;
   const effectiveValueEnum = $derived(field.valueEnum ?? dictHandle?.valueEnum);
   const textValue = $derived(value === null || value === undefined ? '' : String(value));
   const valueEnumEntry = $derived(resolveValueEnumEntry(effectiveValueEnum, value));
+  const isEmptyCell = $derived(value === null || value === undefined || value === '');
+  const resolvedEmptyText = $derived.by(() => {
+    const explicit = field.emptyText !== undefined ? field.emptyText : columnEmptyText;
+    return explicit === false || explicit === undefined ? undefined : explicit;
+  });
   const resolvedOptions = $derived(
     field.options ?? (effectiveValueEnum ? valueEnumToOptions(effectiveValueEnum) : undefined),
   );
@@ -56,6 +61,8 @@
         ></span>
         <span>{valueEnumEntry.text}</span>
       </span>
+    {:else if isEmptyCell && resolvedEmptyText !== undefined}
+      <span class="text-muted-foreground" data-svadmin-cell-empty>{resolvedEmptyText}</span>
     {:else}
       <FieldDisplay type={field.type} {value} options={resolvedOptions} resourceName={field.resource} />
     {/if}

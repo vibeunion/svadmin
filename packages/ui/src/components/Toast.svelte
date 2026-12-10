@@ -109,14 +109,14 @@
     dir: isRtl ? 'rtl' : 'ltr',
     position: toastPosition,
     richColors: false,
-    closeButton: true,
+    closeButton: false,
     expand: false,
     visibleToasts: globalToastCfg.maxCount ?? 3,
     ...(globalToastCfg.top !== undefined ? { offset: globalToastCfg.top } : {}),
     theme,
     toastOptions: {
       classes: {
-        toast: 'font-sans',
+        toast: 'svadmin-toast-item font-sans',
       },
     }
   } satisfies ToasterProps);

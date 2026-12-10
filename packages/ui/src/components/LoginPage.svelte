@@ -426,9 +426,9 @@
   </AuthPageShell>
 {/snippet}
 
-<div data-svadmin-login-page data-login-layout={layout} class={layout === 'split' ? 'grid min-h-screen lg:grid-cols-2' : undefined}>
+<div data-svadmin-login-page data-login-layout={layout} class={layout === 'split' ? 'svadmin-login-shell--split' : undefined}>
   {#if layout === 'split'}
-    <aside data-svadmin-login-brand class="hidden lg:flex flex-col justify-between bg-muted/50 border-e border-border p-10 text-foreground">
+    <aside data-svadmin-login-brand class="svadmin-login-brand bg-muted/50 text-foreground">
       {#if hero}
         {@render hero()}
       {:else}

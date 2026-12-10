@@ -1,6 +1,7 @@
 import type { Snippet } from 'svelte';
 import type {
   BaseRecord,
+  CrudOperator,
   FieldDefinition,
   Sort,
   TaskProvider,
@@ -28,6 +29,16 @@ import type {
   AutoTableEditableConfig,
   AutoTableToolbarTab,
 } from './auto-table-enhancements.js';
+export interface ColumnHeaderFilterDropdownContext {
+  field: FieldDefinition;
+  value: unknown;
+  operator: CrudOperator;
+  setValue: (next: unknown) => void;
+  setOperator: (next: CrudOperator) => void;
+  apply: (op?: CrudOperator, val?: unknown) => void;
+  clear: () => void;
+  close: () => void;
+}
 
 export interface AutoTableEditableRowForm {
   getFieldValue: (field: string) => unknown;
@@ -48,6 +59,12 @@ export interface AutoTableColumnField extends FieldDefinition {
   pattern?: RegExp | string | undefined;
   rules?: FormRule[] | undefined;
   disable?: boolean | { checkbox?: boolean; icon?: boolean } | undefined;
+  /** 该列空值（null/undefined/空字符串）的占位文本，优先于表格级 `columnEmptyText`；设为 `false` 关闭占位。 */
+  emptyText?: string | false | undefined;
+  /** 表头枚举筛选是否开启关键词搜索 */
+  filterSearch?: boolean | undefined;
+  /** 表头自定义筛选下拉渲染插槽 */
+  filterDropdown?: Snippet<[ColumnHeaderFilterDropdownContext]> | undefined;
 }
 
 export interface AutoTableFormRef {
@@ -308,6 +325,8 @@ export interface AutoTableProps {
   debounceTime?: number | undefined;
   tableAlertRender?: false | Snippet<[{ selectedRowKeys: Array<string | number>; selectedRows: Record<string, unknown>[]; onCleanSelected: () => void }]> | undefined;
   tableAlertOptionRender?: Snippet<[{ selectedRowKeys: Array<string | number>; onCleanSelected: () => void }]> | undefined;
+  /** 空单元格默认占位文本（例如 `'-'` 或 `'—'`）；设为 `false` 关闭占位。 */
+  columnEmptyText?: string | false | undefined;
   search?: AutoTableSearchConfig | false | undefined;
   columnsState?: AutoTableColumnsStateConfig | undefined;
   toolbar?: AutoTableToolbarConfig | undefined;

@@ -1,0 +1,25 @@
+---
+title: ProForm 与输入控件
+description: 统一灰底填充输入框体系、字数统计、清空按钮、scrollToFirstError 与 ProFormList 动态表单列表。
+---
+
+import CoreComponentShowcase from '../../../../../components/demos/CoreComponentShowcase.svelte';
+
+<CoreComponentShowcase kind="pro-form" locale="zh-CN" client:only="svelte" />
+
+## 基础用法
+
+```svelte
+<script lang="ts">
+  import { Input, Button } from '@svadmin/ui';
+  let name = $state('');
+</script>
+
+<Input bind:value={name} allowClear showWordLimit maxLength={40} />
+<Button size="sm">保存</Button>
+```
+
+## 核心能力
+
+- **统一灰底控件体系**：`Input`、`Textarea`、`Select` 与 `.svadmin-select` 共享同一套静默灰底（`--svadmin-input-bg`）、悬停加深与聚焦白底描边状态。
+- **复杂表单能力**：内置 `scrollToFirstError`、`useWatch`、`ProFormDependency` 及可增删/复制/拖拽排序的 `ProFormList`。

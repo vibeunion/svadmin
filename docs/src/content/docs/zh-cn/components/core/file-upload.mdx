@@ -1,0 +1,23 @@
+---
+title: FileUpload 文件上传
+description: 支持文本列表、图片卡片与圆形头像瓷砖（picture-circle）模式的拖拽上传组件。
+---
+
+import CoreComponentShowcase from '../../../../../components/demos/CoreComponentShowcase.svelte';
+
+<CoreComponentShowcase kind="file-upload" locale="zh-CN" client:only="svelte" />
+
+## 基础用法
+
+```svelte
+<script lang="ts">
+  import { FileUpload } from '@svadmin/ui';
+</script>
+
+<FileUpload listType="picture-circle" multiple accept="image/*" />
+```
+
+## 核心能力
+
+- **多种列表形态**：内置 `text`、`picture`、`picture-card` 及圆形头像 `picture-circle`。
+- **完整交互细节**：支持粘贴上传、拖拽排序、灯箱预览及无障碍状态播报。

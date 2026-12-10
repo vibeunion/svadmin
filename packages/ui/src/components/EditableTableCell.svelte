@@ -31,6 +31,7 @@
     onStartCellEdit: () => void;
     onCommitCellEdit: () => void;
     onCancelCellEdit: () => void;
+    onNavigateCell?: ((direction: 'next' | 'prev' | 'down' | 'up') => void) | undefined;
   }
 
   let {
@@ -50,6 +51,7 @@
     onStartCellEdit,
     onCommitCellEdit,
     onCancelCellEdit,
+    onNavigateCell,
   }: Props = $props();
 
   const resolvedType = $derived(col.valueType ?? col.type);
@@ -64,9 +66,20 @@
 
   function handleCellKeydown(e: KeyboardEvent): void {
     if (editableMode !== 'cell' || !cellEditing) return;
-    if (e.key === 'Enter' && !(e.target instanceof HTMLTextAreaElement)) {
+    if (e.key === 'Tab') {
       e.preventDefault();
-      onCommitCellEdit();
+      if (onNavigateCell) {
+        onNavigateCell(e.shiftKey ? 'prev' : 'next');
+      } else {
+        onCommitCellEdit();
+      }
+    } else if (e.key === 'Enter' && !(e.target instanceof HTMLTextAreaElement)) {
+      e.preventDefault();
+      if (onNavigateCell) {
+        onNavigateCell(e.shiftKey ? 'up' : 'down');
+      } else {
+        onCommitCellEdit();
+      }
     } else if (e.key === 'Escape') {
       e.preventDefault();
       onCancelCellEdit();

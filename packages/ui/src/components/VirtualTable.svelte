@@ -7,6 +7,7 @@
   import { Checkbox } from './ui/checkbox/index.js';
   import { componentText } from './component-messages.js';
   import { cn } from '../utils.js';
+  import { observeHorizontalScrollEdges } from './auto-table-helpers.js';
 
   export interface VirtualTableColumn {
     key: string;
@@ -295,6 +296,12 @@
     if (viewport && viewport.scrollTop !== top) viewport.scrollTop = top;
     if (scrollTop !== top) scrollTop = top;
   });
+  let scrollStartEdge = $state(false);
+  let scrollEndEdge = $state(false);
+  $effect(() => observeHorizontalScrollEdges(viewport, (start, end) => {
+    scrollStartEdge = start;
+    scrollEndEdge = end;
+  }));
 </script>
 
 <div role="table" aria-label={ariaLabel ?? i18n.t('virtualTable.label')}
@@ -376,7 +383,9 @@
     tabindex="0"
     aria-label={ariaLabel ?? i18n.t('virtualTable.label')}
     data-testid="virtual-table-viewport"
-    class="svadmin-virtual-table__viewport overflow-y-auto relative w-full"
+    data-scroll-start-edge={scrollStartEdge ? 'true' : undefined}
+    data-scroll-end-edge={scrollEndEdge ? 'true' : undefined}
+    class="svadmin-virtual-table__viewport svadmin-sticky-scroll-host overflow-y-auto relative w-full"
     style="height: {normalizedHeight}px; min-height: 0; flex-shrink: 0; overflow: auto;"
     onscroll={handleScroll}
     onkeydown={handleKeydown}

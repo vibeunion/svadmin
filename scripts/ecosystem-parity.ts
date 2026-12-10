@@ -399,6 +399,21 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     ],
   },
   {
+    id: 'wave-r7-pro-polish-modular-css-depth',
+    counterpart: 'QueryFilter vertical-split, Sidebar submenu motion, compact Toast bar, dark-carousel LoginTemplate, unified useWatch, picture-circle Upload, Notification progress/stack & modular CSS',
+    capability: '`QueryFilter` native `Button` primitives + `actionsLayout="vertical-split"`, `Sidebar` 2px filled search/locale + smooth submenu reveal + compact collapse trigger, compact centered `Toast` bar, `LoginTemplate` `heroTheme="dark-carousel"`, unified `useWatch` across `Form` & `ProForm`/`QueryFilter`/`AutoForm`, `FileUpload` `listType="picture-circle"`, `Notification` `showProgress` countdown bar & `stack` threshold collapse, `DateRangeInput` `allowEmpty` text-clear enforcement, modular `component-tokens.css`/`pro-surface.css`, and interactive per-component docs catalog',
+    surface: '`QueryFilter`, `Sidebar`, `Toast`, `LoginTemplate`, `useWatch`, `FileUpload`, `NotificationHost`, `DateRangeInput`, `styles/component-tokens.css`, `styles/pro-surface.css`, `ComponentCatalogDemo`',
+    status: 'adopted',
+    note: 'Splits newly added token and Pro-surface styling into dedicated CSS modules inlined into the single zero-compiler published stylesheet.',
+    evidence: [
+      { file: 'packages/ui/src/styles/component-tokens.css', contains: '--svadmin-table-header-bg' },
+      { file: 'packages/ui/src/styles/pro-surface.css', contains: '.svadmin-toast-item' },
+      { file: 'packages/ui/src/components/QueryFilter.svelte', contains: 'actionsLayout' },
+      { file: 'packages/ui/src/components/FileUpload.svelte', contains: 'picture-circle' },
+      { file: 'packages/ui/src/components/NotificationHost.svelte', contains: 'data-svadmin-notification-progress' },
+    ],
+  },
+  {
     id: 'build-plugins',
     counterpart: 'bundler import-rewrite and Less plugins',
     capability: 'On-demand component/style imports, Less variable replacement, lazy loading, icon substitution',

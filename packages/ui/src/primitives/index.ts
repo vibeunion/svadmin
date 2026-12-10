@@ -293,3 +293,10 @@ export type {
   ScrollSize,
 } from '../components/ui/scroll-area/scroll-area.svelte';
 export * from '../r4-exports.js';
+export {
+  DEFAULT_ISO_DATE_ADAPTER,
+  registerDateAdapter,
+  getDateAdapter,
+  resetDateAdapter,
+  type DateAdapter,
+} from '../components/date-adapter.js';

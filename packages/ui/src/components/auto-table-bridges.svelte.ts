@@ -181,7 +181,7 @@ export function createAutoTableColumnsBridge(options: ColumnsBridgeOptions) {
           columnVisibility: nextVis,
           columnOrder: resolved.order ?? [],
           ...(nextPinning ? { columnPinning: nextPinning } : {}),
-          ...(resolved.sizing ? { columnSizing: resolved.sizing } : {}),
+          columnSizing: resolved.sizing ?? {},
         });
         columnsStateAppliedPinning = resolved.hasPinning;
       } else {

@@ -33,8 +33,15 @@
     rememberMe: boolean;
   }
 
+  export interface LoginHeroSlide {
+    title: string;
+    description: string;
+  }
+
   export interface LoginTemplateProps {
     layout?: 'split' | 'centered';
+    heroTheme?: 'light' | 'dark-carousel';
+    heroSlides?: readonly LoginHeroSlide[];
     brandTitle?: string;
     brandDescription?: string;
     brandTagline?: string;
@@ -76,6 +83,8 @@
 
   let {
     layout = 'split',
+    heroTheme = 'light',
+    heroSlides,
     brandTitle = 'SVAdmin',
     brandDescription,
     brandTagline,
@@ -123,12 +132,22 @@
   let internalSubmitting = $state(false);
   let internalError = $state('');
   let captchaVerified = $state(false);
+  let activeHeroSlide = $state(0);
   let cooldownTimer: ReturnType<typeof setInterval> | null = null;
+
+  $effect(() => {
+    if (heroTheme !== 'dark-carousel' || typeof window === 'undefined') return;
+    const slideCount = heroSlides && heroSlides.length > 0 ? heroSlides.length : 3;
+    if (slideCount <= 1) return;
+    const timer = window.setInterval(() => {
+      activeHeroSlide = (activeHeroSlide + 1) % slideCount;
+    }, 4500);
+    return () => window.clearInterval(timer);
+  });
 
   onDestroy(() => {
     if (cooldownTimer !== null) clearInterval(cooldownTimer);
   });
-
   const resolvedMode = $derived<LoginTemplateMode>(modes.includes(activeMode) ? activeMode : (modes[0] ?? 'account'));
   const resolvedError = $derived(externalError || internalError);
   const isBusy = $derived(submitting || internalSubmitting);
@@ -246,18 +265,39 @@
   data-svadmin-component="LoginTemplate"
   data-svadmin-page="login"
   data-login-layout={layout}
+  data-login-hero-theme={heroTheme}
   class={cn(
     'bg-muted/20 text-foreground',
     layout === 'split'
-      ? 'grid min-h-screen lg:grid-cols-[minmax(19rem,0.85fr)_minmax(0,1.15fr)]'
+      ? 'svadmin-login-shell--split'
       : 'flex min-h-screen flex-col items-center justify-center p-4 sm:p-6',
     className,
   )}
 >
   {#if layout === 'split'}
+    {@const slides = heroSlides && heroSlides.length > 0
+      ? heroSlides
+      : [
+          {
+            title: isZh ? '开箱即用的企业级工作台' : 'Out-of-the-box Enterprise Workspace',
+            description: isZh ? '内置多标签保活、语义令牌、动态权限与可组合 Pro 组件。' : 'Multi-tab keep-alive, semantic tokens, dynamic access, and composable Pro widgets.',
+          },
+          {
+            title: isZh ? '统一设计令牌与暗色自适应' : 'Unified Tokens & Adaptive Dark Mode',
+            description: isZh ? '12 类组件级变量实时响应，零运行时样式编译开销。' : '12 component token groups updated live via pure CSS variables.',
+          },
+          {
+            title: isZh ? '多数据源与 SSR 渐进增强' : 'Backend-Agnostic & SSR Ready',
+            description: isZh ? '一套资源契约覆盖 REST、Supabase、GraphQL 与服务端降级。' : 'One resource contract across REST, Supabase, and zero-JS SSR fallback.',
+          },
+        ]}
     <aside
       data-svadmin-login-brand
-      class="hidden border-e border-border bg-card p-10 lg:flex lg:flex-col lg:justify-between xl:p-12"
+      data-hero-theme={heroTheme}
+      class={cn(
+        'svadmin-login-brand xl:p-12',
+        heroTheme === 'dark-carousel' ? 'svadmin-login-brand--dark' : 'bg-card',
+      )}
     >
       {#if hero}
         {@render hero()}
@@ -266,31 +306,63 @@
           {#if brandMark}
             {@render brandMark()}
           {:else}
-            <SvadminLogo size={38} />
+            <SvadminLogo size={36} />
           {/if}
-          <span class="text-lg font-semibold text-foreground">{brandTitle}</span>
+          <span class={cn('text-lg font-semibold', heroTheme === 'dark-carousel' ? 'svadmin-login-brand__title' : 'text-foreground')}>{brandTitle}</span>
         </div>
-        <div class="max-w-sm space-y-4">
-          <div class="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-3 py-1 text-xs font-medium text-primary">
-            <ShieldCheck class="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{isZh ? '企业控制台' : 'Enterprise Workspace'}</span>
-          </div>
-          <h2 class="text-2xl font-semibold tracking-tight text-foreground">
-            {isZh ? '一体化智能管理平台' : 'Unified Operations Control Plane'}
-          </h2>
-          {#if brandDescription}
-            <p class="text-sm leading-6 text-muted-foreground">{brandDescription}</p>
-          {/if}
-          <ul class="space-y-2 pt-1 text-xs text-muted-foreground">
-            {#each resolvedHighlights as item (item)}
-              <li class="flex items-center gap-2">
-                <CheckCircle2 class="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-                <span>{item}</span>
-              </li>
+        {#if heroTheme === 'dark-carousel'}
+          <div class="svadmin-login-carousel max-w-sm space-y-5" data-svadmin-login-carousel>
+            <div class="svadmin-login-carousel__visual" aria-hidden="true">
+              <div class="svadmin-login-carousel__bar svadmin-login-carousel__bar--lg"></div>
+              <div class="svadmin-login-carousel__bar svadmin-login-carousel__bar--md"></div>
+              <div class="svadmin-login-carousel__grid">
+                <span></span><span></span><span></span>
+              </div>
+            </div>
+            {#each slides as slide, idx (slide.title)}
+              {#if idx === activeHeroSlide % slides.length}
+                <div class="space-y-2" data-login-slide-index={idx}>
+                  <h2 class="text-xl font-semibold svadmin-login-brand__title">{slide.title}</h2>
+                  <p class="text-sm leading-6 svadmin-login-brand__muted">{slide.description}</p>
+                </div>
+              {/if}
             {/each}
-          </ul>
-        </div>
-        <p class="text-xs text-muted-foreground">{resolvedTagline}</p>
+            <div class="flex items-center gap-2 pt-1" role="tablist" aria-label={isZh ? '特性轮播' : 'Feature slides'}>
+              {#each slides as slide, idx (slide.title)}
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={idx === activeHeroSlide % slides.length}
+                  aria-label={slide.title}
+                  class={cn('svadmin-login-carousel__dot', idx === activeHeroSlide % slides.length && 'is-active')}
+                  onclick={() => { activeHeroSlide = idx; }}
+                ></button>
+              {/each}
+            </div>
+          </div>
+        {:else}
+          <div class="max-w-sm space-y-4">
+            <div class="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-3 py-1 text-xs font-medium text-primary">
+              <ShieldCheck class="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{isZh ? '企业控制台' : 'Enterprise Workspace'}</span>
+            </div>
+            <h2 class="text-2xl font-semibold tracking-tight text-foreground">
+              {isZh ? '一体化智能管理平台' : 'Unified Operations Control Plane'}
+            </h2>
+            {#if brandDescription}
+              <p class="text-sm leading-6 text-muted-foreground">{brandDescription}</p>
+            {/if}
+            <ul class="space-y-2 pt-1 text-xs text-muted-foreground">
+              {#each resolvedHighlights as item (item)}
+                <li class="flex items-center gap-2">
+                  <CheckCircle2 class="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
+              {/each}
+            </ul>
+          </div>
+        {/if}
+        <p class={cn('text-xs', heroTheme === 'dark-carousel' ? 'svadmin-login-brand__muted' : 'text-muted-foreground')}>{resolvedTagline}</p>
       {/if}
     </aside>
   {/if}

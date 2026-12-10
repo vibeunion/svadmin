@@ -7,6 +7,8 @@
 @import "./styles/base.css";
 @import "./styles/primitives.css";
 @import "./styles/legacy-components.css";
+@import "./styles/component-tokens.css";
+@import "./styles/pro-surface.css";
 
 /* 侧栏与设置页布局使用独立契约，避免宿主通用 utility 覆盖响应式状态。 */
 @layer components {

@@ -45,6 +45,7 @@
     filterItems?: LightFilterItem[];
     filterValues?: Record<string, unknown>;
     filterMode?: 'query' | 'light';
+    actionsLayout?: 'inline' | 'vertical-split';
     showToolbarOptions?: boolean;
     onRefresh?: () => void;
     resourceName?: string;
@@ -75,6 +76,7 @@
     filterItems,
     filterValues = $bindable<Record<string, unknown>>({}),
     filterMode = 'query',
+    actionsLayout = 'inline',
     showToolbarOptions = true,
     onRefresh,
     resourceName,
@@ -223,6 +225,7 @@
         <div class="w-full">
           <QueryFilter
             cols={3}
+            {actionsLayout}
             initialValues={queryInitialValues}
             syncToInitialValues={true}
             onsubmit={(_e, vals) => {
@@ -315,13 +318,13 @@
             {isZh ? `共 ${sortedRows.length} 条记录` : `${sortedRows.length} records`}
           </span>
           <div class="flex items-center gap-1.5">
-            <Button type="button" variant="outline" size="sm" class="h-7 px-2 text-xs" onclick={() => { dense = !dense; }}>
+            <Button type="button" variant="secondary" size="sm" onclick={() => { dense = !dense; }}>
               {dense ? (isZh ? '标准密度' : 'Default') : (isZh ? '紧凑密度' : 'Compact')}
             </Button>
             <Popover.Root>
               <Popover.Trigger>
                 {#snippet child({ props })}
-                  <Button {...props} type="button" variant="outline" size="sm" class="h-7 gap-1 px-2 text-xs" aria-label={isZh ? '列设置' : 'Columns'}>
+                  <Button {...props} type="button" variant="secondary" size="sm" class="gap-1.5" aria-label={isZh ? '列设置' : 'Columns'}>
                     <Columns3 class="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{isZh ? '列设置' : 'Columns'}</span>
                   </Button>
@@ -339,8 +342,8 @@
                 {/each}
               </Popover.Content>
             </Popover.Root>
-            <Button type="button" variant="outline" size="icon-sm" class="h-7 w-7" aria-label={isZh ? '刷新' : 'Refresh'} onclick={handleStaticRefresh}>
-              <RotateCw class="h-3.5 w-3.5" aria-hidden="true" />
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={isZh ? '刷新' : 'Refresh'} onclick={handleStaticRefresh}>
+              <RotateCw class="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
         </div>

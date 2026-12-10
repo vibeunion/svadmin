@@ -1,0 +1,25 @@
+---
+title: ProCard
+description: Composable card container with headerBordered, collapsible panels, embedded tabs, and vertical/horizontal split layouts.
+---
+
+import CoreComponentShowcase from '../../../../components/demos/CoreComponentShowcase.svelte';
+
+<CoreComponentShowcase kind="pro-card" locale="en" client:only="svelte" />
+
+## Usage
+
+```svelte
+<script lang="ts">
+  import { ProCard } from '@svadmin/ui';
+</script>
+
+<ProCard title="Service Overview" headerBordered collapsible>
+  <p>Card body content</p>
+</ProCard>
+```
+
+## Key Capabilities
+
+- **Flexible Composition**: Supports `split="vertical" | "horizontal"`, responsive `colSpan`, `ghost` transparent nesting, and built-in `tabs`.
+- **Token-Driven Surfaces**: Honors `--svadmin-card-padding`, `--svadmin-card-radius`, and light/dark `carded` workspace modes.

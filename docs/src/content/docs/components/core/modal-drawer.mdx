@@ -1,0 +1,27 @@
+---
+title: Modal & Drawer
+description: Accessible modal dialogs and slide-over drawers with drag-to-move headers, fullscreen toggle, and ModalForm / DrawerForm bindings.
+---
+
+import CoreComponentShowcase from '../../../../components/demos/CoreComponentShowcase.svelte';
+
+<CoreComponentShowcase kind="modal-drawer" locale="en" client:only="svelte" />
+
+## Usage
+
+```svelte
+<script lang="ts">
+  import { Button, Modal } from '@svadmin/ui';
+  let open = $state(false);
+</script>
+
+<Button onclick={() => { open = true; }}>Open Modal</Button>
+<Modal bind:open title="Configure Rule" draggable fullscreen>
+  <p>Dialog body content</p>
+</Modal>
+```
+
+## Key Capabilities
+
+- **Draggable & Fullscreen**: Built-in header drag repositioning and fullscreen toggle with ESC stack layering.
+- **Form Variants**: `ModalForm` and `DrawerForm` include save-and-continue workflows and dirty-state protection.

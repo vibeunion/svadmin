@@ -248,6 +248,7 @@
     <div class="space-y-3 w-full">
       <QueryFilter
         cols={3}
+        actionsLayout="vertical-split"
         defaultCollapsed={false}
         onsubmit={applyQueryFilters}
         onreset={resetQueryFilters}
@@ -265,7 +266,7 @@
         <select
           aria-label={ti.text('Filter region', '筛选区域')}
           bind:value={draftRegionFilter}
-          class="h-9 rounded-md border border-input bg-background px-2.5 text-xs text-foreground"
+          class="svadmin-select w-full"
         >
           <option value="all">{ti.text('All regions', '全部区域')}</option>
           <option value="us-east">us-east</option>

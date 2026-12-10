@@ -14,6 +14,7 @@ import {
   type ComponentPropMetadata,
   type ComponentRegistryEntry,
 } from '../packages/ui/src/component-registry';
+import { COMPONENT_TOKEN_REGISTRY, type ComponentTokenGroup, type ComponentTokenSpec } from '../packages/ui/src/component-tokens';
 
 export const COMPONENT_DOCS_START = '<!-- component-docs:start -->';
 export const COMPONENT_DOCS_END = '<!-- component-docs:end -->';
@@ -649,8 +650,82 @@ function renderPropsApiSummarySection(locale: 'en' | 'zh-CN'): string[] {
       }
       lines.push('');
     }
+    const matchedTokens = matchComponentTokens(api.name);
+    if (matchedTokens.length > 0) {
+      lines.push(isZh ? '#### 组件级设计令牌（Component Tokens）' : '#### Component Tokens');
+      lines.push('');
+      lines.push(isZh ? '| Token Key | CSS 变量 | 回退默认值 | 说明 |' : '| Token Key | CSS Variable | Fallback Default | Description |');
+      lines.push('| --- | --- | --- | --- |');
+      for (const tok of matchedTokens) {
+        lines.push(`| \`${tok.token}\` | \`${tok.cssVar}\` | \`${tok.fallback}\` | ${isZh ? tok.descriptionZh : tok.description} |`);
+      }
+      lines.push('');
+    }
   }
 
+  return lines;
+}
+
+const COMPONENT_TOKEN_ALIASES: Record<string, ComponentTokenGroup> = {
+  Button: 'Button',
+  Input: 'Input',
+  TextField: 'Input',
+  Select: 'Select',
+  RichSelect: 'Select',
+  AutoTable: 'Table',
+  DataTable: 'Table',
+  EditableTable: 'Table',
+  TreeTable: 'Table',
+  VirtualTable: 'Table',
+  Tabs: 'Tabs',
+  Card: 'Card',
+  ProCard: 'Card',
+  Dialog: 'Modal',
+  Modal: 'Modal',
+  ModalForm: 'Modal',
+  Sheet: 'Drawer',
+  DrawerForm: 'Drawer',
+  Sidebar: 'Menu',
+  Menu: 'Menu',
+  Pagination: 'Pagination',
+  ListPagination: 'Pagination',
+  Badge: 'Tag',
+  Tag: 'Tag',
+  Form: 'Form',
+  ProForm: 'Form',
+  QueryFilter: 'Form',
+};
+
+function matchComponentTokens(name: string): readonly ComponentTokenSpec[] {
+  const group = COMPONENT_TOKEN_ALIASES[name];
+  if (!group) return [];
+  return COMPONENT_TOKEN_REGISTRY.filter((tok) => tok.component === group);
+}
+
+function renderComponentTokensCatalogSection(locale: 'en' | 'zh-CN'): string[] {
+  const isZh = locale === 'zh-CN';
+  const groups = [...new Set(COMPONENT_TOKEN_REGISTRY.map((tok) => tok.component))];
+  const lines: string[] = [
+    isZh
+      ? `## 组件级设计令牌全量速查（${groups.length} 组 · ${COMPONENT_TOKEN_REGISTRY.length} 项）`
+      : `## Component Design Tokens (${groups.length} groups · ${COMPONENT_TOKEN_REGISTRY.length} tokens)`,
+    '',
+    isZh
+      ? '所有令牌均定义在 `packages/ui/src/styles/component-tokens.css` 并映射至语义基元，可通过 `ConfigProvider.themeConfig.components` 或 CSS 自定义属性覆盖。'
+      : 'All tokens are defined in `packages/ui/src/styles/component-tokens.css`, backed by semantic primitives, and overridable via `ConfigProvider.themeConfig.components` or CSS custom properties.',
+    '',
+  ];
+  for (const group of groups) {
+    const specs = COMPONENT_TOKEN_REGISTRY.filter((tok) => tok.component === group);
+    lines.push(`### ${group}`);
+    lines.push('');
+    lines.push(isZh ? '| Token Key | CSS 变量 | 回退默认值 | 说明 |' : '| Token Key | CSS Variable | Fallback Default | Description |');
+    lines.push('| --- | --- | --- | --- |');
+    for (const tok of specs) {
+      lines.push(`| \`${tok.token}\` | \`${tok.cssVar}\` | \`${tok.fallback}\` | ${isZh ? tok.descriptionZh : tok.description} |`);
+    }
+    lines.push('');
+  }
   return lines;
 }
 
@@ -722,6 +797,9 @@ export function generateStarlightCatalog(locale: 'en' | 'zh-CN'): string {
     body,
     ``,
     ...renderPropsApiSummarySection(locale),
+    ``,
+    ...renderComponentTokensCatalogSection(locale),
+    ``,
     indexHeading,
     ``,
     uiSub,

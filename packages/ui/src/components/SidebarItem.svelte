@@ -213,7 +213,7 @@
             <ChevronDown class="h-3.5 w-3.5 shrink-0 text-sidebar-foreground/40 transition-transform duration-200 {effectiveOpen ? 'rotate-180' : ''}" />
           </span>
         </Collapsible.Trigger>
-        <Collapsible.Content>
+        <Collapsible.Content class="svadmin-sidebar-submenu-content">
           <div class="relative mt-[2px]">
             <div class="absolute start-[19px] top-0 bottom-0 w-px bg-border/60"></div>
             <div class="space-y-[1px]">
@@ -245,7 +245,7 @@
         </span>
         <ChevronDown class="h-3 w-3 shrink-0 text-sidebar-foreground/35 transition-transform duration-200 {isOpen ? 'rotate-180' : ''}" />
       </Collapsible.Trigger>
-      <Collapsible.Content>
+      <Collapsible.Content class="svadmin-sidebar-submenu-content">
         <div class="space-y-[1px] mt-[1px]">
           {#each item.children as child, _i (_i)}
             <SidebarItem item={child} {currentPath} {collapsed} depth={depth + 1} {menuItemRender} {subMenuItemRender} />

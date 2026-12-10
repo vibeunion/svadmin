@@ -75,7 +75,7 @@
     onDownload?: ((item: UploadItem) => void) | undefined;
     /** 返回 false 时不移除。异步检查完成前文件仍留在列表里。 */
     beforeRemove?: ((item: UploadItem) => boolean | Promise<boolean>) | undefined;
-    listType?: 'text' | 'picture' | 'picture-list' | 'picture-card' | undefined;
+    listType?: 'text' | 'picture' | 'picture-list' | 'picture-card' | 'picture-circle' | undefined;
     allowPaste?: boolean | undefined;
     sortable?: boolean | undefined;
     onPreview?: ((item: UploadItem) => void) | undefined;
@@ -578,7 +578,8 @@
   const showPreviewIcon = $derived(typeof showUploadList === 'object' ? (showUploadList.showPreviewIcon ?? true) : true);
   const showRemoveIcon = $derived(typeof showUploadList === 'object' ? (showUploadList.showRemoveIcon ?? true) : true);
   const showDownloadIcon = $derived(typeof showUploadList === 'object' ? (showUploadList.showDownloadIcon ?? true) : true);
-  const showPictureCardTile = $derived(listType === 'picture-card' && !children && items.length < normalizedMaxFiles);
+  const isPictureTileMode = $derived(listType === 'picture-card' || listType === 'picture-circle');
+  const showPictureCardTile = $derived(isPictureTileMode && !children && items.length < normalizedMaxFiles);
 
   function handleDragEnter(event: DragEvent): void {
     event.preventDefault();
@@ -625,7 +626,7 @@
 </script>
 
 {#snippet pictureCardTile()}
-  <button type="button" class="svadmin-file-upload-picture-card-btn inline-flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-sm border border-dashed border-border bg-muted/40 text-xs text-muted-foreground hover:border-primary hover:text-primary cursor-pointer"
+  <button type="button" class={`svadmin-file-upload-picture-card-btn inline-flex h-20 w-20 flex-col items-center justify-center gap-1 border border-dashed border-border bg-muted/40 text-xs text-muted-foreground hover:border-primary hover:text-primary cursor-pointer ${listType === 'picture-circle' ? 'rounded-full' : 'rounded-sm'}`}
     data-svadmin-upload-picture-trigger data-drag-over={dragOver ? 'true' : undefined} aria-label={ariaLabel ?? i18n.t('upload.selectOrDrop')} aria-describedby={describedby} {disabled}
     onclick={() => { if (!disabled) input?.click(); }} ondragenter={handleDragEnter} ondragover={handleDragOver} ondragleave={handleDragLeave} ondrop={handleDrop}>
     <Plus class="size-5" aria-hidden="true" />
@@ -653,7 +654,7 @@
     >
       {@render children()}
     </div>
-  {:else if listType === 'picture-card'}
+  {:else if isPictureTileMode}
     {#if !listVisible && showPictureCardTile}{@render pictureCardTile()}{/if}
   {:else if !drag}
     <Button type="button" variant="outline" size="sm" data-svadmin-upload-button-trigger {disabled} onclick={() => { if (!disabled) input?.click(); }}>
@@ -673,13 +674,13 @@
     <FileUploadCropDialog
       file={pendingCrop.file}
       aspectRatio={typeof crop === 'object' ? (crop.aspectRatio ?? 1) : 1}
-      shape={typeof crop === 'object' ? (crop.shape ?? 'rect') : 'rect'}
+      shape={typeof crop === 'object' ? (crop.shape ?? (listType === 'picture-circle' ? 'round' : 'rect')) : (listType === 'picture-circle' ? 'round' : 'rect')}
       onConfirm={(cropped: File) => { const p = pendingCrop; pendingCrop = null; p?.resolve(cropped); }}
       onCancel={() => { const p = pendingCrop; pendingCrop = null; p?.resolve(null); }}
     />
   {/if}
 
-  <div role="status" aria-live="polite" class={listType === 'picture-card' || !showCount ? 'sr-only' : undefined}>
+  <div role="status" aria-live="polite" class={isPictureTileMode || !showCount ? 'sr-only' : undefined}>
     {i18n.t('upload.selectedCount', { count: String(items.length), max: String(normalizedMaxFiles) })}
   </div>
   {#if rejected.length}
@@ -690,9 +691,9 @@
     </ul>
   {/if}
 
-  {#if listVisible && (items.length || listType === 'picture-card')}
+  {#if listVisible && (items.length || isPictureTileMode)}
     <ul
-      class={`svadmin-file-upload-list ${listType === 'picture-card' ? 'svadmin-upload--picture-card' : listType === 'picture' || listType === 'picture-list' ? 'svadmin-upload--picture svadmin-upload--picture-list' : ''}`}
+      class={`svadmin-file-upload-list ${listType === 'picture-circle' ? 'svadmin-upload--picture-card svadmin-upload--picture-circle' : listType === 'picture-card' ? 'svadmin-upload--picture-card' : listType === 'picture' || listType === 'picture-list' ? 'svadmin-upload--picture svadmin-upload--picture-list' : ''}`}
       aria-label={i18n.t('upload.selectedFiles')}
     >
       {#each items as item, idx (item.id)}
