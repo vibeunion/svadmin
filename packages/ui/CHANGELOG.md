@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.145.1](https://github.com/vibeunion/svadmin/compare/ui-v0.145.0...ui-v0.145.1) (2026-12-10)
+
+
+### 🐛 Bug Fixes
+
+* **ui,ui-enterprise:** keep modules under 800 lines and exclude test host from tarball ([39b9912](https://github.com/vibeunion/svadmin/commit/39b9912bcb13379a37245ef9d848baf4f8c216b2))
+* **ui:** restore Arabic week-start default and .svadmin-select height/focus contract ([b5907cc](https://github.com/vibeunion/svadmin/commit/b5907cc6d09cf5fa9e565b3f541e54d6caad86bf))
+
 ## [0.145.0](https://github.com/vibeunion/svadmin/compare/ui-v0.144.0...ui-v0.145.0) (2026-12-10)
 
 
