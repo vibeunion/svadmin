@@ -49,7 +49,7 @@ jobs:
       - run: git diff --exit-code -- bun.lock
   integration:
     name: Svelte integration and CSS
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7

@@ -61,7 +61,7 @@ jobs:
         run: git diff --check "$BASE_SHA...HEAD"
 
   business-pages:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7

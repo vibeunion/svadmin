@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   services:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
       # Docker Hub 官方镜像与 ECR Public 同 tag、同 manifest digest；CI 改用 Docker Hub

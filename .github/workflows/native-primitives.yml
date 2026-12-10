@@ -39,7 +39,7 @@ jobs:
       - run: node --test scripts/no-tailwind-contract.test.mjs
       - run: node scripts/check-no-tailwind.mjs
   styles:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
       run:
