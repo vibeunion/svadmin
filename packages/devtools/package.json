@@ -51,7 +51,7 @@
     "@svadmin/devtools-contract": "workspace:*"
   },
   "peerDependencies": {
-    "@svadmin/core": ">=0.88.0"
+    "@svadmin/core": ">=0.86.0 <0.89.0"
   },
   "peerDependenciesMeta": {
     "@svadmin/core": {

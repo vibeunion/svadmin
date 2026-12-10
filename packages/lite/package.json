@@ -61,7 +61,7 @@
   },
   "peerDependencies": {
     "svelte": "^5.59.1",
-    "@svadmin/core": ">=0.88.0",
+    "@svadmin/core": ">=0.34.2 <0.89.0",
     "@sveltejs/kit": "^3.0.0",
     "qrcode": "^1.5.4"
   },
