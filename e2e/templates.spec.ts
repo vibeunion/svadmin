@@ -62,6 +62,9 @@ test('page template gallery renders every composition at desktop and mobile widt
     await expect(page).toHaveURL(new RegExp(`#/templates/${path}`));
     await expect(page.getByRole('heading', { name: template.heading, exact: true }).first()).toBeVisible();
     const depthText = pageDepthChecks[template.nav];
+    if (template.nav === 'Search table') {
+      await page.getByRole('radio', { name: 'Flat', exact: true }).click();
+    }
     if (depthText) await expect(page.getByText(depthText, { exact: true }).filter({ visible: true }).first()).toBeVisible();
   }
 
@@ -89,9 +92,9 @@ test('standalone template routes expose real business content', async ({ page })
 
   await page.goto('/#/templates/search-table');
   await expect(page.getByRole('heading', { name: 'Search & Operational Ledger', exact: true })).toBeVisible({ timeout: LAZY_ROUTE_TIMEOUT });
+  await page.getByRole('radio', { name: 'Flat', exact: true }).click();
   await expect(page.getByText('Northwind Q4 Cloud Renewal').filter({ visible: true })).toBeVisible();
   await expect(page.getByRole('table', { name: 'Records' })).toBeVisible();
-
   await page.goto('/#/templates/profile');
   await expect(page.getByRole('heading', { name: 'Public Operator Profile', exact: true })).toBeVisible({ timeout: LAZY_ROUTE_TIMEOUT });
   await expect(page.getByText('Identity Federation v3').filter({ visible: true })).toBeVisible();

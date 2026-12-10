@@ -59,7 +59,7 @@
   let ownerQuery = $state('');
   let regionFilter = $state<'all' | 'us-east' | 'eu-west' | 'ap-south'>('all');
   let statusFilter = $state<'all' | TemplateLedgerRecord['status']>('all');
-  let tableMode = $state<'auto' | 'flat' | 'grouped' | 'tree' | 'virtual'>('flat');
+  let tableMode = $state<'auto' | 'flat' | 'grouped' | 'tree' | 'virtual'>('auto');
   let page = $state(1);
   const pageSize = 3;
 
@@ -322,7 +322,7 @@
       </div>
 
       {#if tableMode === 'auto'}
-        <AutoTable resourceName="sales_orders" rendering={demoRendering('sales_orders')} />
+        <AutoTable resourceName="sales_orders" rendering={demoRendering('sales_orders')} syncWithLocation={false} />
       {:else if tableMode === 'flat'}
         <div class="overflow-x-auto rounded-md border border-border bg-card">
           <table class="w-full text-start text-xs" aria-label={ti.text('Records', '台账记录')}>
