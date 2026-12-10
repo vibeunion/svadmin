@@ -704,6 +704,46 @@
       {/each}
     </div>
   {:else}
+{#snippet cascaderOptionRow(colIndex: number, option: OptionItem, rowHeight?: number)}
+  {@const isSelectedInPath = activePath[colIndex] === option.value}
+  {@const optionHasChildren = hasChildren(option)}
+  {@const unavailable = isOptionDisabled(colIndex, option)}
+  {@const optionPath = [...activePath.slice(0, colIndex), nodeValue(option)]}
+  {@const checkState = useMultiColumnCheckboxes ? optionCheckState(option, optionPath) : 'none'}
+  <div class="flex items-center gap-1" style={rowHeight ? `height:${rowHeight}px;` : undefined}>
+    {#if useMultiColumnCheckboxes}
+      <div class="ps-1.5 flex items-center">
+        <Checkbox
+          checked={checkState === 'checked'}
+          indeterminate={checkState === 'half'}
+          disabled={unavailable}
+          aria-label={`${panelText('common.select', 'Select', '选择')} ${option.label ?? String(nodeValue(option))}`}
+          onCheckedChange={() => toggleMultiCheckbox(colIndex, option)}
+        />
+      </div>
+    {/if}
+    <button
+      type="button"
+      data-cascader-option
+      disabled={unavailable}
+      class={cn(
+        'flex flex-1 min-w-0 items-center justify-between rounded-md px-2 py-1.5 text-xs text-start transition-colors',
+        isSelectedInPath ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/60 text-foreground',
+        unavailable && 'cursor-not-allowed pointer-events-none text-[var(--svadmin-text-4)]',
+      )}
+      onclick={() => handleSelectOption(colIndex, option)}
+      onmouseenter={() => { if (expandTrigger === 'hover' && hasChildren(option) && !unavailable) void activateOption(colIndex, option, false); }}
+      onkeydown={(event) => handleOptionKeydown(event, colIndex, option)}
+    >
+      <span class="truncate flex-1">{option.label}</span>
+      {#if optionHasChildren}
+        <ChevronRight class="h-3.5 w-3.5 shrink-0 opacity-60 ms-1 rtl:rotate-180" />
+      {:else if !useMultiColumnCheckboxes && isSelectedInPath && value && value[colIndex] === option.value}
+        <Check class="h-3.5 w-3.5 shrink-0 text-primary ms-1" />
+      {/if}
+    </button>
+  </div>
+{/snippet}
     <div class="flex divide-x divide-border max-h-64 overflow-x-auto">
       {#each columns as columnOptions, colIndex (colIndex)}
         {@const colVirtualized = shouldVirtualizeColumn(columnOptions.length)}
@@ -713,140 +753,37 @@
           data-cascader-column={colIndex}
           data-cascader-virtual={colVirtualized ? 'true' : undefined}
           class="w-40 min-w-[140px] max-h-64 overflow-y-auto p-1 space-y-0.5"
-          onscroll={(event) => {
-            if (colVirtualized) {
-              colScrollTops = { ...colScrollTops, [colIndex]: event.currentTarget.scrollTop };
-            }
-          }}
+          onscroll={(event) => { if (colVirtualized) colScrollTops = { ...colScrollTops, [colIndex]: event.currentTarget.scrollTop }; }}
         >
           {#if colVirtualized}
             <div style={`height:${columnOptions.length * virtualItemHeight}px;position:relative;`} data-cascader-virtual-spacer={colIndex}>
               <div style={`position:absolute;top:${colWindow.start * virtualItemHeight}px;left:0;right:0;`}>
                 {#each visibleColumnOptions as option (option.value)}
-                  {@const isSelectedInPath = activePath[colIndex] === option.value}
-                  {@const optionHasChildren = hasChildren(option)}
-                  {@const unavailable = isOptionDisabled(colIndex, option)}
-                  {@const optionPath = [...activePath.slice(0, colIndex), nodeValue(option)]}
-                  {@const checkState = useMultiColumnCheckboxes ? optionCheckState(option, optionPath) : 'none'}
-                  <div class="flex items-center gap-1" style={`height:${virtualItemHeight}px;`}>
-                    {#if useMultiColumnCheckboxes}
-                      <div class="ps-1.5 flex items-center">
-                        <Checkbox
-                          checked={checkState === 'checked'}
-                          indeterminate={checkState === 'half'}
-                          disabled={unavailable}
-                          aria-label={`${panelText('common.select', 'Select', '选择')} ${option.label ?? String(nodeValue(option))}`}
-                          onCheckedChange={() => toggleMultiCheckbox(colIndex, option)}
-                        />
-                      </div>
-                    {/if}
-                    <button
-                      type="button"
-                      data-cascader-option
-                      disabled={unavailable}
-                      class={cn(
-                        'flex flex-1 min-w-0 items-center justify-between rounded-md px-2 py-1.5 text-xs text-start transition-colors',
-                        isSelectedInPath
-                          ? 'bg-primary/10 text-primary font-medium'
-                          : 'hover:bg-muted/60 text-foreground',
-                        unavailable && 'cursor-not-allowed pointer-events-none text-[var(--svadmin-text-4)]',
-                      )}
-                      onclick={() => handleSelectOption(colIndex, option)}
-                      onmouseenter={() => {
-                        if (expandTrigger === 'hover' && hasChildren(option) && !unavailable) {
-                          void activateOption(colIndex, option, false);
-                        }
-                      }}
-                      onkeydown={(event) => handleOptionKeydown(event, colIndex, option)}
-                    >
-                      <span class="truncate flex-1">{option.label}</span>
-                      {#if optionHasChildren}
-                        <ChevronRight class="h-3.5 w-3.5 shrink-0 opacity-60 ms-1 rtl:rotate-180" />
-                      {:else if !useMultiColumnCheckboxes && isSelectedInPath && value && value[colIndex] === option.value}
-                        <Check class="h-3.5 w-3.5 shrink-0 text-primary ms-1" />
-                      {/if}
-                    </button>
-                  </div>
+                  {@render cascaderOptionRow(colIndex, option, virtualItemHeight)}
                 {/each}
               </div>
             </div>
           {:else}
-          {#each columnOptions as option (option.value)}
-            {@const isSelectedInPath = activePath[colIndex] === option.value}
-            {@const optionHasChildren = hasChildren(option)}
-            {@const unavailable = isOptionDisabled(colIndex, option)}
-            {@const optionPath = [...activePath.slice(0, colIndex), nodeValue(option)]}
-            {@const checkState = useMultiColumnCheckboxes ? optionCheckState(option, optionPath) : 'none'}
-            <div class="flex items-center gap-1">
-              {#if useMultiColumnCheckboxes}
-                <div class="ps-1.5 flex items-center">
-                  <Checkbox
-                    checked={checkState === 'checked'}
-                    indeterminate={checkState === 'half'}
-                    disabled={unavailable}
-                    aria-label={`${panelText('common.select', 'Select', '选择')} ${option.label ?? String(nodeValue(option))}`}
-                    onCheckedChange={() => toggleMultiCheckbox(colIndex, option)}
-                  />
-                </div>
-              {/if}
-              <button
-                type="button"
-                data-cascader-option
-                disabled={unavailable}
-                class={cn(
-                  'flex flex-1 min-w-0 items-center justify-between rounded-md px-2 py-1.5 text-xs text-start transition-colors',
-                  isSelectedInPath
-                    ? 'bg-primary/10 text-primary font-medium'
-                    : 'hover:bg-muted/60 text-foreground',
-                  unavailable && 'cursor-not-allowed pointer-events-none text-[var(--svadmin-text-4)]',
-                )}
-                onclick={() => handleSelectOption(colIndex, option)}
-                onmouseenter={() => {
-                  if (expandTrigger === 'hover' && hasChildren(option) && !unavailable) {
-                    void activateOption(colIndex, option, false);
-                  }
-                }}
-                onkeydown={(event) => handleOptionKeydown(event, colIndex, option)}
-              >
-                <span class="truncate flex-1">{option.label}</span>
-                {#if optionHasChildren}
-                  <ChevronRight class="h-3.5 w-3.5 shrink-0 opacity-60 ms-1 rtl:rotate-180" />
-                {:else if !useMultiColumnCheckboxes && isSelectedInPath && value && value[colIndex] === option.value}
-                  <Check class="h-3.5 w-3.5 shrink-0 text-primary ms-1" />
-                {/if}
-              </button>
-            </div>
-          {:else}
-            {@const parent = columnParent(colIndex)}
-            {@const parentKey = pathId(activePath.slice(0, colIndex))}
-            {#if parent && loadingValues.has(parentKey)}
-              <div role="status" class="py-4 text-center text-xs text-muted-foreground">
-                {componentText(i18n, activeLocale, 'common.loading', config.localeMessages)}
-              </div>
-            {:else if parent && loadErrors.has(parentKey)}
-              <div role="alert" class="py-4 text-center text-xs text-muted-foreground">
-                <span>{panelText('tree.loadFailed', 'Failed to load child nodes', '子节点加载失败')}</span>
-                {#if loadChildren}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onclick={(event) => retryColumn(colIndex, event)}
-                  >
-                    {panelText('common.retry', 'Retry', '重试')}
-                  </Button>
-                {/if}
-              </div>
+            {#each columnOptions as option (option.value)}
+              {@render cascaderOptionRow(colIndex, option)}
             {:else}
-              {#if renderEmpty}
+              {@const parent = columnParent(colIndex)}
+              {@const parentKey = pathId(activePath.slice(0, colIndex))}
+              {#if parent && loadingValues.has(parentKey)}
+                <div role="status" class="py-4 text-center text-xs text-muted-foreground">{componentText(i18n, activeLocale, 'common.loading', config.localeMessages)}</div>
+              {:else if parent && loadErrors.has(parentKey)}
+                <div role="alert" class="py-4 text-center text-xs text-muted-foreground">
+                  <span>{panelText('tree.loadFailed', 'Failed to load child nodes', '子节点加载失败')}</span>
+                  {#if loadChildren}
+                    <Button type="button" variant="ghost" size="sm" onclick={(event) => retryColumn(colIndex, event)}>{panelText('common.retry', 'Retry', '重试')}</Button>
+                  {/if}
+                </div>
+              {:else if renderEmpty}
                 <div class="py-4 text-center text-xs text-muted-foreground">{@render renderEmpty()}</div>
               {:else}
-                <div class="py-4 text-center text-xs text-muted-foreground">
-                  {componentText(i18n, activeLocale, 'common.noData', config.localeMessages)}
-                </div>
+                <div class="py-4 text-center text-xs text-muted-foreground">{componentText(i18n, activeLocale, 'common.noData', config.localeMessages)}</div>
               {/if}
-            {/if}
-          {/each}
+            {/each}
           {/if}
         </div>
       {/each}

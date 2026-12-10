@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/svelte';
 import PdfDocumentViewer from './PdfDocumentViewer.svelte';
-import I18nTestHost from './I18nTestHost.svelte';
+import I18nTestHost from './i18n.test-host.svelte';
 import SpreadsheetView from './SpreadsheetView.svelte';
 import DecisionTable from './DecisionTable.svelte';
 import OfflineSyncBanner from '@svadmin/ui/components/OfflineSyncBanner.svelte';

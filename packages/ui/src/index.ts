@@ -765,15 +765,7 @@ export { default as Splitter } from './components/Splitter.svelte';
 export { default as SplitterPanel } from './components/SplitterPanel.svelte';
 export { default as Masonry, type MasonryBreakpoints } from './components/Masonry.svelte';
 export { default as ImagePreviewGroup } from './components/ImagePreviewGroup.svelte';
-export {
-  exportThemeTokens,
-  exportFullComponentTokensDTCG,
-  parseImportedThemeTokens,
-  FONT_FAMILY_MAP,
-  type DensityPreset,
-  type FontFamilyPreset,
-  type ThemeTokenExportFormat,
-} from './theme-token-export.js';
+export { exportThemeTokens, exportFullComponentTokensDTCG, parseImportedThemeTokens, FONT_FAMILY_MAP, type DensityPreset, type FontFamilyPreset, type ThemeTokenExportFormat } from './theme-token-export.js';
 export { useAdminFeedback, useAppFeedback, type AdminFeedback } from './admin-feedback.svelte.js';
 
 export * from './wave29-exports.js';
@@ -783,19 +775,8 @@ export * from './core-governance.js';
 export * from './r3-exports.js';
 export * from './r4-exports.js';
 export { useWatch, type FormWatchHandle } from './components/form-context.svelte.js';
-export {
-  COMPONENT_TOKEN_REGISTRY,
-  normalizeComponentTokenVar,
-  type ComponentTokenGroup,
-  type ComponentTokenSpec,
-} from './component-tokens.js';
+export { COMPONENT_TOKEN_REGISTRY, normalizeComponentTokenVar, type ComponentTokenGroup, type ComponentTokenSpec } from './component-tokens.js';
 export { default as StatusIllustration, type StatusIllustrationKind } from './components/illustrations/StatusIllustration.svelte';
-export {
-  DEFAULT_ISO_DATE_ADAPTER,
-  registerDateAdapter,
-  getDateAdapter,
-  resetDateAdapter,
-  type DateAdapter,
-} from './components/date-adapter.js';
+export { DEFAULT_ISO_DATE_ADAPTER, registerDateAdapter, getDateAdapter, resetDateAdapter, type DateAdapter } from './components/date-adapter.js';
 export type { ColumnHeaderFilterDropdownContext } from './components/auto-table-types.js';
 export type { AutoTableScrollToTarget } from './components/auto-table-enhancements.js';

@@ -772,12 +772,7 @@
           onReorderVisibleRow={reorderVisibleRow} onVirtualScrollTopChange={(top: number) => { virtualScrollTop = top; }} onMeasureVirtualRow={handleMeasureVirtualRow}
           onOpenDetail={openDetail} onEditRecord={(id: string | number) => navigation.edit(resourceName, id)} onConfirmDelete={confirmDelete} />
 
-        <AutoTableMobileList
-          entries={tableModel.tableView.rows.map((row) => ({ id: rowIdValue(row), rowKeyId: row.id, record: copyTableRecordForKey(row.original, primaryKey), selected: rowIsSelected(row.id), canSelect: isRowSelectableRecord(row.original), disabledTip: rowDisabledTooltip(row.original) }))}
-          {visibleFields} {isColumnVisible} {customColumns} {defaultCellRenderer} {rowActions} {defaultRowActions}
-          {emptyState} {defaultEmptyState} {selectionColumnVisible} {selectionMode}
-          hasBatchSelectionHandler={Boolean(batchActions || typeof tableAlertRender === 'function' || tableAlertOptionRender || onSelectionChange)} {resourceName} {primaryKey} {clonePlainValue}
-          onToggleSelect={(rowKeyId: string) => { const target = tableModel.tableView.rows.find((candidate) => candidate.id === rowKeyId); if (target) toggleRowSelection(target); }} />
+        <AutoTableMobileList entries={tableModel.tableView.rows.map((row) => ({ id: rowIdValue(row), rowKeyId: row.id, record: copyTableRecordForKey(row.original, primaryKey), selected: rowIsSelected(row.id), canSelect: isRowSelectableRecord(row.original), disabledTip: rowDisabledTooltip(row.original) }))} {visibleFields} {isColumnVisible} {customColumns} {defaultCellRenderer} {rowActions} {defaultRowActions} {emptyState} {defaultEmptyState} {selectionColumnVisible} {selectionMode} hasBatchSelectionHandler={Boolean(batchActions || typeof tableAlertRender === 'function' || tableAlertOptionRender || onSelectionChange)} {resourceName} {primaryKey} {clonePlainValue} onToggleSelect={(rowKeyId: string) => { const target = tableModel.tableView.rows.find((candidate) => candidate.id === rowKeyId); if (target) toggleRowSelection(target); }} />
         {#if showCreatorBtn && creatorPos !== 'top'}
           <AutoTableCreatorBar kind="creator" position="bottom" label={creatorLabel} onCreate={handleAddCreatorRow} />
         {/if}
@@ -786,27 +781,15 @@
   </div>
 
   {#if paginationPos.bottom}
-    <AutoTablePagination disabled={paginationDisabled} total={query.data?.total ?? 0} pageSize={pagination.pageSize ?? 10}
-      {currentPage} {totalPages} {pages} config={paginationConfig}
-      onPageSizeChange={(size: number) => { markSavedViewDirty(); dataController.triggerManual(); listState.pagination = { ...pagination, pageSize: size, current: 1 }; }}
-      onGoToPage={goToPage} />
+    <AutoTablePagination disabled={paginationDisabled} total={query.data?.total ?? 0} pageSize={pagination.pageSize ?? 10} {currentPage} {totalPages} {pages} config={paginationConfig} onPageSizeChange={(size: number) => { markSavedViewDirty(); dataController.triggerManual(); listState.pagination = { ...pagination, pageSize: size, current: 1 }; }} onGoToPage={goToPage} />
   {/if}
 </div>
 
-<AutoTableOverlays
-  {resourceName} {activeRendering} {detailWorkspace} {detailRecordId} {detailOpen} {quickEditId}
-  {canRead} {canEdit} {confirmOpen} {confirmMessage} {confirmPending}
-  deletePermissionLoading={deletePermission.isLoading}
-  onConfirmDelete={confirmAction} onCancelDelete={deletionModel.cancel}
-  onCloseDetail={closeDetail} onCloseQuickEdit={() => { quickEditId = undefined; }}
-/>
+<AutoTableOverlays {resourceName} {activeRendering} {detailWorkspace} {detailRecordId} {detailOpen} {quickEditId} {canRead} {canEdit} {confirmOpen} {confirmMessage} {confirmPending} deletePermissionLoading={deletePermission.isLoading} onConfirmDelete={confirmAction} onCancelDelete={deletionModel.cancel} onCloseDetail={closeDetail} onCloseQuickEdit={() => { quickEditId = undefined; }} />
 
-  <style>
+<style>
   :global(.svadmin-auto-table__desktop) { display: none; }
   :global(.svadmin-auto-table__mobile) { display: block; }
-  @media (min-width: 48rem) {
-    :global(.svadmin-auto-table__desktop) { display: block; }
-    :global(.svadmin-auto-table__mobile) { display: none; }
-  }
+  @media (min-width: 48rem) { :global(.svadmin-auto-table__desktop) { display: block; } :global(.svadmin-auto-table__mobile) { display: none; } }
   .svadmin-auto-table__region:fullscreen { overflow: auto; border: 0; border-radius: 0; background: var(--background); }
 </style>
