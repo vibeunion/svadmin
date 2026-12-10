@@ -1431,6 +1431,7 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | 属性 | TypeScript 类型 | 必填 | 双向绑定 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- | --- |
 | `width` | `Width` |  |  | `'default'` |  |
+| `scrollOwner` | `ScrollOwner` |  |  | `'window'` | Scroll container ownership: 'window' (default document scroll) or 'main' (locked 100dvh viewport with internal main scroll). |
 | `collapsed` | `boolean` |  |  | `false` | Collapses the navigation rail to icons. Host-controlled, presentation only. |
 | `mobileOpen` | `boolean` |  | $bindable | `false` | Open state of the below-breakpoint navigation drawer. |
 | `label` | `string` |  |  |  | Accessible name for the primary landmark. |
@@ -16649,7 +16650,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | --- | --- | --- | --- | --- | --- |
 | `actions` | `RowActionItem[]` |  |  | `[]` |  |
 | `maxVisible` | `number` |  |  | `2` |  |
-| `moreLabel` | `string` |  |  | `'More actions'` |  |
+| `moreLabel` | `string` |  |  |  |  |
 | `ref` | `unknown` |  | $bindable | `null` |  |
 | `class` | `unknown` |  |  |  |  |
 | `onkeydown` | `unknown` |  |  |  |  |
