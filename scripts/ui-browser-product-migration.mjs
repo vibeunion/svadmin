@@ -166,3 +166,10 @@ export const collapsibleSummaryMigration = Object.freeze({
   'font-size': Object.freeze(['0.8125rem', '0.875rem']),
   'line-height': Object.freeze(['1.25rem', '24px']),
 });
+
+
+// 扁平化后卡片默认无阴影，只在交互态抬升。该声明位于未分层的
+// [data-slot="card"] 规则，优先级高于 components 层里的 .svadmin-card。
+export const surfaceCardMigration = Object.freeze({
+  'box-shadow': Object.freeze(['var(--shadow-surface)', 'none']),
+});

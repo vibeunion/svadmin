@@ -243,9 +243,15 @@ h6,
 
 :is([data-slot="button"], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive):hover,
 :is([data-svadmin-button], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive):hover {
-  background: var(--danger-5, var(--destructive));
+  /* danger-5 配白字只有 3.0:1；hover 保持 danger-7，避免对比度回退。 */
+  background: var(--danger-7, var(--destructive));
   color: var(--destructive-foreground);
   border-color: transparent;
+}
+:is(.dark, [data-color-scheme="dark"]) :is([data-slot="button"], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive):hover,
+:is(.dark, [data-color-scheme="dark"]) :is([data-svadmin-button], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive):hover {
+  /* 暗色 hover 的 danger-5 更亮，继续使用深色字以保持 4.5:1 对比度。 */
+  color: #1D2129;
 }
 
 :is([data-slot="button"], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive):active,
