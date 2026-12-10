@@ -32,7 +32,9 @@ const maximumChunkBytes = 1_550_000;
 // 第 4 轮按需懒加载 UndoableNotification / Sheet / NotificationHost / AdminLockController /
 // ConfigErrorScreen 与 example 本地库及 resource-page-configs 后实测 1,021,263 字节；
 // R3/R4 全量组件对等、图表套件与新增模板页实测 1,131,429 字节。
-const maximumInitialBytes = 1_150_000;
+// 2026-12-10 example @theme token 同步与业务页契约更新实测 1,157,286 字节；
+// 资源预算按 ~1% 余量调至 1,170,000 字节。
+const maximumInitialBytes = 1_170_000;
 // Enterprise closeout measured 390055 gzip bytes on 2026-10-26; the released
 // enterprise feedback changes measured 390223 gzip bytes on 2026-10-27, and the
 // unified visual system measured 390547 gzip bytes on 2026-10-29, and the shell
@@ -59,7 +61,8 @@ const maximumInitialBytes = 1_150_000;
 // template-routes code splitting reduced startup JS to 361428 gzip bytes;
 // Round 4 overlay lazy loading and example provider/config splitting measured 328268 gzip bytes;
 // the R3/R4 parity, charts, and template additions measured 361112 gzip bytes.
-const maximumInitialGzipBytes = 370_000;
+// 同一轮实测 372,576 gzip 字节，预算相应调至 375,000 gzip 字节。
+const maximumInitialGzipBytes = 375_000;
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
