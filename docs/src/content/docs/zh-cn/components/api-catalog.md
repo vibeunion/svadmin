@@ -448,6 +448,271 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
   status="success"
  />
 ```
+## card
+
+`@svadmin/ui/components/ui/card/card.svelte`
+
+### 属性（Props）
+
+| 属性 | 类型 | 必填 | 默认值 | 可选值 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| size | enum |  | default | default, sm |  |
+| hoverable | boolean |  | false |  |  |
+| bordered | boolean |  | true |  |  |
+| loading | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### 状态矩阵（State Matrix）
+
+| 状态 | 组件 |
+| --- | --- |
+| default | card |
+| hoverable | card |
+| loading | card |
+
+### 复制 Svelte 5 代码示例
+
+```svelte
+<card
+  size="default"
+  hoverable={false}
+  bordered={true}
+  loading={false}
+>
+  {#snippet children()}
+  {/snippet}
+  {#snippet extra()}
+  {/snippet}
+  {#snippet cover()}
+  {/snippet}
+  {#snippet actions()}
+  {/snippet}
+</card>
+```
+## alert
+
+`@svadmin/ui/components/ui/alert/alert.svelte`
+
+### 属性（Props）
+
+| 属性 | 类型 | 必填 | 默认值 | 可选值 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| variant | enum |  | default | default, destructive, warning, success |  |
+| banner | boolean |  | false |  |  |
+| closable | boolean |  | false |  |  |
+| showIcon | boolean |  | false |  |  |
+| center | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### 状态矩阵（State Matrix）
+
+| 状态 | 组件 |
+| --- | --- |
+| default | alert |
+| banner | alert |
+| closable | alert |
+
+### 复制 Svelte 5 代码示例
+
+```svelte
+<alert
+  variant="default"
+  banner={false}
+  closable={false}
+  showIcon={false}
+  center={false}
+>
+  {#snippet children()}
+  {/snippet}
+  {#snippet icon()}
+  {/snippet}
+  {#snippet action()}
+  {/snippet}
+</alert>
+```
+## tabs
+
+`@svadmin/ui/components/ui/tabs/tabs.svelte`
+
+### 属性（Props）
+
+| 属性 | 类型 | 必填 | 默认值 | 可选值 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| position | enum |  | top | top, bottom, left, right |  |
+| orientation | enum |  | horizontal | horizontal, vertical |  |
+| variant | enum |  | default | default, line, card, card-gutter, rounded, capsule, text |  |
+| size | enum |  | default | mini, small, default, large |  |
+| class | string |  |  |  |  |
+
+### 状态矩阵（State Matrix）
+
+| 状态 | 组件 |
+| --- | --- |
+| default | tabs |
+| active | tabs |
+| disabled | tabs |
+
+### 复制 Svelte 5 代码示例
+
+```svelte
+<tabs
+  position="top"
+  orientation="horizontal"
+  variant="default"
+  size="default"
+>
+  {#snippet children()}
+  {/snippet}
+</tabs>
+```
+## dialog-content
+
+`@svadmin/ui/components/ui/dialog/dialog-content.svelte`
+
+### 属性（Props）
+
+| 属性 | 类型 | 必填 | 默认值 | 可选值 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| size | enum |  |  | sm, md, lg |  |
+| loading | boolean |  | false |  |  |
+| fullscreenable | boolean |  | false |  |  |
+| draggable | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### 状态矩阵（State Matrix）
+
+| 状态 | 组件 |
+| --- | --- |
+| open | dialog |
+| closed | dialog |
+| loading | dialog |
+| fullscreen | dialog |
+
+### 复制 Svelte 5 代码示例
+
+```svelte
+<dialog-content
+  loading={false}
+  fullscreenable={false}
+  draggable={false}
+>
+  {#snippet children()}
+  {/snippet}
+</dialog-content>
+```
+## sheet
+
+`@svadmin/ui/components/ui/sheet/sheet.svelte`
+
+### 属性（Props）
+
+| 属性 | 类型 | 必填 | 默认值 | 可选值 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| open | boolean |  | false |  |  |
+| side | enum |  | right | left, right, top, bottom |  |
+| resizable | boolean |  | false |  |  |
+| loading | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### 状态矩阵（State Matrix）
+
+| 状态 | 组件 |
+| --- | --- |
+| open | sheet |
+| closed | sheet |
+| loading | sheet |
+
+### 复制 Svelte 5 代码示例
+
+```svelte
+<sheet
+  open={false}
+  side="right"
+  resizable={false}
+  loading={false}
+>
+  {#snippet children()}
+  {/snippet}
+</sheet>
+```
+## input
+
+`@svadmin/ui/components/ui/input/input.svelte`
+
+### 属性（Props）
+
+| 属性 | 类型 | 必填 | 默认值 | 可选值 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| size | enum |  | default | mini, small, compact, sm, default, large, lg |  |
+| status | enum |  | normal | normal, success, warning, error, loading |  |
+| allowClear | boolean |  | false |  |  |
+| showCount | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### 状态矩阵（State Matrix）
+
+| 状态 | 组件 |
+| --- | --- |
+| default | input |
+| focus | input |
+| disabled | input |
+| loading | input |
+| error | input |
+| warning | input |
+| success | input |
+
+### 复制 Svelte 5 代码示例
+
+```svelte
+<input
+  size="default"
+  status="normal"
+  allowClear={false}
+  showCount={false}
+>
+  {#snippet prefix()}
+  {/snippet}
+  {#snippet suffix()}
+  {/snippet}
+  {#snippet addonBefore()}
+  {/snippet}
+  {#snippet addonAfter()}
+  {/snippet}
+</input>
+```
+## select
+
+`@svadmin/ui/components/ui/select/select.svelte`
+
+### 属性（Props）
+
+| 属性 | 类型 | 必填 | 默认值 | 可选值 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| size | enum |  | default | mini, small, default, large, compact |  |
+| status | enum |  | normal | normal, warning, error |  |
+| borderless | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### 状态矩阵（State Matrix）
+
+| 状态 | 组件 |
+| --- | --- |
+| default | select |
+| disabled | select |
+| error | select |
+
+### 复制 Svelte 5 代码示例
+
+```svelte
+<select
+  size="default"
+  status="normal"
+  borderless={false}
+>
+  {#snippet children()}
+  {/snippet}
+</select>
+```
 
 ## 组件 Props API 摘要（自动解析自 TypeScript `$props()`，共 782 个组件）
 
@@ -4328,6 +4593,7 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | `density` | `'compact' \| 'comfortable'` |  |  | `'comfortable'` | @deprecated Accepted for compatibility; the product baseline is shared. |
 | `headingLevel` | `'h1' \| 'h2'` |  |  | `'h1'` |  |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `ContentHeaderClassNames` |  |  |  |  |
 
 #### 事件与回调（Events & Callbacks）
 
@@ -4364,6 +4630,7 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | `density` | `'compact' \| 'comfortable'` |  |  | `'comfortable'` | @deprecated Accepted for compatibility; the product baseline is shared. |
 | `headingLevel` | `'h1' \| 'h2'` |  |  | `'h1'` |  |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `ContentPageClassNames` |  |  |  |  |
 
 #### 事件与回调（Events & Callbacks）
 
@@ -11374,6 +11641,7 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `valueTitle` | `string` |  |  |  |  |
 | `detailTitle` | `string` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `MetricBlockClassNames` |  |  |  |  |
 
 #### 事件与回调（Events & Callbacks）
 
@@ -12718,6 +12986,7 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | 属性 | TypeScript 类型 | 必填 | 双向绑定 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- | --- |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `ProductToolbarClassNames` |  |  |  |  |
 
 #### 插槽（Snippets）
 
@@ -17084,6 +17353,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `description` | `string` |  |  |  |  |
 | `id` | `string` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `ProductSectionClassNames` |  |  |  |  |
 
 #### 插槽（Snippets）
 
@@ -17384,6 +17654,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `controlId` | `string` |  |  |  |  |
 | `separated` | `boolean` |  |  | `false` |  |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `ProductSettingsRowClassNames` |  |  |  |  |
 
 #### 插槽（Snippets）
 
@@ -17404,6 +17675,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `headingLevel` | `'h2' \| 'h3'` |  |  | `'h2'` |  |
 | `class` | `string` |  |  | `''` |  |
 | `bodyClass` | `string` |  |  | `''` |  |
+| `classNames` | `ProductSettingsClassNames` |  |  |  |  |
 
 #### 插槽（Snippets）
 
@@ -18291,6 +18563,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `status` | `Status` | 是 |  |  |  |
 | `label` | `string` |  |  | `status` |  |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `ProductStatusClassNames` |  |  |  |  |
 
 ### StatusIllustration
 
@@ -21886,6 +22159,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `mobileOrder` | `'primary-first' \| 'secondary-first'` |  |  | `'primary-first'` |  |
 | `label` | `string` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `ProductWorkspaceClassNames` |  |  |  |  |
 
 #### 插槽（Snippets）
 

@@ -2,13 +2,13 @@
 	import type { Snippet } from "svelte";
 	import type { HTMLAttributes } from "svelte/elements";
 	import { cn, type WithElementRef } from "../../../utils.js";
+	import { cardRecipe, type CardClassNames } from "../../../recipes.js";
 	import { useComponentConfig } from "../../component-config.js";
 	import { Skeleton } from "../skeleton/index.js";
 	import CardHeader from "./card-header.svelte";
 	import CardTitle from "./card-title.svelte";
 	import CardAction from "./card-action.svelte";
 	import CardContent from "./card-content.svelte";
-
 	type Props = WithElementRef<HTMLAttributes<HTMLDivElement>> & {
 		size?: "default" | "sm" | "small" | "mini";
 		hoverable?: boolean;
@@ -20,6 +20,7 @@
 		actions?: Snippet;
 		headerStyle?: string;
 		bodyStyle?: string;
+		classNames?: CardClassNames;
 	};
 
 	let {
@@ -36,16 +37,26 @@
 		actions,
 		headerStyle,
 		bodyStyle,
+		classNames,
 		...restProps
 	}: Props = $props();
-
 	const componentConfig = useComponentConfig();
 	const cardDefaults = $derived(componentConfig.componentDefaults['Card'] ?? {});
 	const size = $derived(sizeProp ?? cardDefaults.size ?? "default");
 	const hoverable = $derived(hoverableProp ?? cardDefaults.hoverable ?? false);
 	const bordered = $derived(borderedProp ?? cardDefaults.bordered ?? true);
-	const normalizedSize = $derived(
-		size === "small" || size === "mini" ? "sm" : size
+	const normalizedSize = $derived<"default" | "sm">(
+		size === "small" || size === "mini" || size === "sm" ? "sm" : "default"
+	);
+	const styles = $derived(
+		cardRecipe({
+			size: normalizedSize,
+			hoverable,
+			bordered,
+			hasCover: Boolean(cover),
+			hasActions: Boolean(actions),
+			classNames,
+		})
 	);
 </script>
 
@@ -55,19 +66,11 @@
 	data-size={normalizedSize}
 	data-bordered={bordered ? "true" : "false"}
 	data-hoverable={hoverable ? "true" : undefined}
-	class={cn(
-		"svadmin-card",
-		hoverable && "svadmin-card--hoverable",
-		cover && "svadmin-card--has-cover",
-		actions && "svadmin-card--has-actions",
-		!bordered && "border-0 shadow-none",
-		normalizedSize === "sm" && "svadmin-card--small",
-		className
-	)}
+	class={cn(styles.root, className)}
 	{...restProps}
 >
 	{#if loading}
-		<div class="space-y-3 p-6" data-slot="card-loading">
+		<div class={styles.loading} data-slot="card-loading">
 			<Skeleton class="h-6 w-1/3" />
 			<Skeleton class="h-4 w-full" />
 			<Skeleton class="h-4 w-4/5" />
@@ -75,17 +78,17 @@
 		</div>
 	{:else}
 		{#if cover}
-			<div class="svadmin-card__cover overflow-hidden" data-slot="card-cover">
+			<div class={styles.cover} data-slot="card-cover">
 				{@render cover()}
 			</div>
 		{/if}
 		{#if title || extra}
 			<CardHeader
-				class="flex flex-row items-center justify-between pb-2"
+				class={styles.header}
 				style={headerStyle}
 			>
 				{#if title}
-					<CardTitle>
+					<CardTitle class={classNames?.title}>
 						{#if typeof title === "string"}
 							{title}
 						{:else}
@@ -95,18 +98,18 @@
 					</CardTitle>
 				{/if}
 				{#if extra}
-					<CardAction>
+					<CardAction class={classNames?.action}>
 						{@render extra()}
 					</CardAction>
 				{/if}
 			</CardHeader>
 		{/if}
 		{#if title || extra}
-			<CardContent style={bodyStyle}>
+			<CardContent class={classNames?.body} style={bodyStyle}>
 				{@render children?.()}
 			</CardContent>
 		{:else if bodyStyle}
-			<div style={bodyStyle}>
+			<div class={classNames?.body} style={bodyStyle}>
 				{@render children?.()}
 			</div>
 		{:else}

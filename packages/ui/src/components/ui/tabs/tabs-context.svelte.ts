@@ -1,5 +1,5 @@
 import { createContext } from 'svelte';
-
+import type { TabsClassNames } from '../../../recipes.js';
 export type TabsVariant = "default" | "line" | "card" | "card-gutter" | "rounded" | "capsule" | "text";
 export type TabsOrientation = "horizontal" | "vertical";
 export type TabsPosition = "top" | "bottom" | "left" | "right";
@@ -13,6 +13,7 @@ export interface TabsContextValue {
 	readonly size?: TabsSize | undefined;
 	readonly destroyOnHide?: boolean | undefined;
 	readonly lazyload?: boolean | undefined;
+	readonly classNames?: TabsClassNames | undefined;
 	triggerId: (value: string) => string;
 	contentId: (value: string) => string;
 	select: (value: string) => void;

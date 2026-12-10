@@ -1,7 +1,8 @@
 <script lang="ts" module>
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import type { HTMLAttributes } from "svelte/elements";
-	import { alertVariants as resolveAlertVariants, type AlertVariant as AlertVariantValue } from "./alert-variants.js";
+	import { alertRecipe, type AlertClassNames } from "../../../recipes.js";
+	import { type AlertVariant as AlertVariantValue } from "./alert-variants.js";
 
 	export { alertVariants, type AlertVariant } from "./alert-variants.js";
 	export type AlertType = "info" | "success" | "warning" | "error" | "normal" | AlertVariantValue;
@@ -35,6 +36,7 @@
 		icon?: Snippet;
 		onclose?: (event: MouseEvent) => void;
 		afterClose?: () => void;
+		classNames?: AlertClassNames;
 		children?: Snippet;
 	};
 
@@ -59,6 +61,7 @@
 		icon,
 		onclose,
 		afterClose,
+		classNames,
 		class: className,
 		children,
 		...restProps
@@ -107,6 +110,7 @@
 		innerDismissed = true;
 		afterClose?.();
 	}
+	const styles = $derived(alertRecipe({ variant, banner, classNames }));
 </script>
 
 {#if effectiveVisible}
@@ -119,28 +123,24 @@
 	data-alert-type={isNormalType ? "normal" : variant}
 	data-center={center ? "true" : undefined}
 	data-closable={closable || undefined}
-	class={cn(
-		resolveAlertVariants({ variant }),
-		banner && "svadmin-alert--banner rounded-none border-x-0 border-t-0 border-b border-border",
-		className
-	)}
+	class={cn(styles.root, className)}
 	{...restProps}
 >
 	{#if icon}
 		{@render icon()}
 	{:else if showIcon}
-		<IconComponent class="svadmin-alert__icon" aria-hidden="true" />
+		<IconComponent class={styles.icon} aria-hidden="true" />
 	{/if}
 
 	{#if resolvedTitle}
-		<div data-slot="alert-title" class="svadmin-alert-title">
+		<div data-slot="alert-title" class={styles.title}>
 			<!-- string | Snippet 的联合在模板里无法自动收窄，这里显式断言。 -->
 			{#if typeof resolvedTitle === "string"}{resolvedTitle}{:else}{@render (resolvedTitle as Snippet)()}{/if}
 		</div>
 	{/if}
 
 	{#if resolvedContent}
-		<div data-slot="alert-description" class="svadmin-alert-description">
+		<div data-slot="alert-description" class={styles.description}>
 			{#if typeof resolvedContent === "string"}{resolvedContent}{:else}{@render (resolvedContent as Snippet)()}{/if}
 		</div>
 	{/if}
@@ -148,11 +148,10 @@
 	{@render children?.()}
 
 	{#if action}
-		<div class="svadmin-alert__action shrink-0 justify-self-end">
+		<div class={styles.action}>
 			{@render action()}
 		</div>
 	{/if}
-
 	{#if closable}
 		<button
 			type="button"

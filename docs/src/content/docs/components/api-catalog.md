@@ -448,6 +448,271 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
   status="success"
  />
 ```
+## card
+
+`@svadmin/ui/components/ui/card/card.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| size | enum |  | default | default, sm |  |
+| hoverable | boolean |  | false |  |  |
+| bordered | boolean |  | true |  |  |
+| loading | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| default | card |
+| hoverable | card |
+| loading | card |
+
+### Copy as Svelte
+
+```svelte
+<card
+  size="default"
+  hoverable={false}
+  bordered={true}
+  loading={false}
+>
+  {#snippet children()}
+  {/snippet}
+  {#snippet extra()}
+  {/snippet}
+  {#snippet cover()}
+  {/snippet}
+  {#snippet actions()}
+  {/snippet}
+</card>
+```
+## alert
+
+`@svadmin/ui/components/ui/alert/alert.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| variant | enum |  | default | default, destructive, warning, success |  |
+| banner | boolean |  | false |  |  |
+| closable | boolean |  | false |  |  |
+| showIcon | boolean |  | false |  |  |
+| center | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| default | alert |
+| banner | alert |
+| closable | alert |
+
+### Copy as Svelte
+
+```svelte
+<alert
+  variant="default"
+  banner={false}
+  closable={false}
+  showIcon={false}
+  center={false}
+>
+  {#snippet children()}
+  {/snippet}
+  {#snippet icon()}
+  {/snippet}
+  {#snippet action()}
+  {/snippet}
+</alert>
+```
+## tabs
+
+`@svadmin/ui/components/ui/tabs/tabs.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| position | enum |  | top | top, bottom, left, right |  |
+| orientation | enum |  | horizontal | horizontal, vertical |  |
+| variant | enum |  | default | default, line, card, card-gutter, rounded, capsule, text |  |
+| size | enum |  | default | mini, small, default, large |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| default | tabs |
+| active | tabs |
+| disabled | tabs |
+
+### Copy as Svelte
+
+```svelte
+<tabs
+  position="top"
+  orientation="horizontal"
+  variant="default"
+  size="default"
+>
+  {#snippet children()}
+  {/snippet}
+</tabs>
+```
+## dialog-content
+
+`@svadmin/ui/components/ui/dialog/dialog-content.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| size | enum |  |  | sm, md, lg |  |
+| loading | boolean |  | false |  |  |
+| fullscreenable | boolean |  | false |  |  |
+| draggable | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| open | dialog |
+| closed | dialog |
+| loading | dialog |
+| fullscreen | dialog |
+
+### Copy as Svelte
+
+```svelte
+<dialog-content
+  loading={false}
+  fullscreenable={false}
+  draggable={false}
+>
+  {#snippet children()}
+  {/snippet}
+</dialog-content>
+```
+## sheet
+
+`@svadmin/ui/components/ui/sheet/sheet.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| open | boolean |  | false |  |  |
+| side | enum |  | right | left, right, top, bottom |  |
+| resizable | boolean |  | false |  |  |
+| loading | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| open | sheet |
+| closed | sheet |
+| loading | sheet |
+
+### Copy as Svelte
+
+```svelte
+<sheet
+  open={false}
+  side="right"
+  resizable={false}
+  loading={false}
+>
+  {#snippet children()}
+  {/snippet}
+</sheet>
+```
+## input
+
+`@svadmin/ui/components/ui/input/input.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| size | enum |  | default | mini, small, compact, sm, default, large, lg |  |
+| status | enum |  | normal | normal, success, warning, error, loading |  |
+| allowClear | boolean |  | false |  |  |
+| showCount | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| default | input |
+| focus | input |
+| disabled | input |
+| loading | input |
+| error | input |
+| warning | input |
+| success | input |
+
+### Copy as Svelte
+
+```svelte
+<input
+  size="default"
+  status="normal"
+  allowClear={false}
+  showCount={false}
+>
+  {#snippet prefix()}
+  {/snippet}
+  {#snippet suffix()}
+  {/snippet}
+  {#snippet addonBefore()}
+  {/snippet}
+  {#snippet addonAfter()}
+  {/snippet}
+</input>
+```
+## select
+
+`@svadmin/ui/components/ui/select/select.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| size | enum |  | default | mini, small, default, large, compact |  |
+| status | enum |  | normal | normal, warning, error |  |
+| borderless | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| default | select |
+| disabled | select |
+| error | select |
+
+### Copy as Svelte
+
+```svelte
+<select
+  size="default"
+  status="normal"
+  borderless={false}
+>
+  {#snippet children()}
+  {/snippet}
+</select>
+```
 
 ## Props API Summary (Auto-Parsed from TypeScript `$props()`, 782 Components)
 
@@ -4328,6 +4593,7 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `density` | `'compact' \| 'comfortable'` |  |  | `'comfortable'` | @deprecated Accepted for compatibility; the product baseline is shared. |
 | `headingLevel` | `'h1' \| 'h2'` |  |  | `'h1'` |  |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `ContentHeaderClassNames` |  |  |  |  |
 
 #### Events & Callbacks
 
@@ -4364,6 +4630,7 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `density` | `'compact' \| 'comfortable'` |  |  | `'comfortable'` | @deprecated Accepted for compatibility; the product baseline is shared. |
 | `headingLevel` | `'h1' \| 'h2'` |  |  | `'h1'` |  |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `ContentPageClassNames` |  |  |  |  |
 
 #### Events & Callbacks
 
@@ -11374,6 +11641,7 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `valueTitle` | `string` |  |  |  |  |
 | `detailTitle` | `string` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `MetricBlockClassNames` |  |  |  |  |
 
 #### Events & Callbacks
 
@@ -12718,6 +12986,7 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Prop | Type | Required | Bindable | Default | Description |
 | --- | --- | --- | --- | --- | --- |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `ProductToolbarClassNames` |  |  |  |  |
 
 #### Snippets
 
@@ -17084,6 +17353,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `description` | `string` |  |  |  |  |
 | `id` | `string` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `ProductSectionClassNames` |  |  |  |  |
 
 #### Snippets
 
@@ -17384,6 +17654,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `controlId` | `string` |  |  |  |  |
 | `separated` | `boolean` |  |  | `false` |  |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `ProductSettingsRowClassNames` |  |  |  |  |
 
 #### Snippets
 
@@ -17404,6 +17675,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `headingLevel` | `'h2' \| 'h3'` |  |  | `'h2'` |  |
 | `class` | `string` |  |  | `''` |  |
 | `bodyClass` | `string` |  |  | `''` |  |
+| `classNames` | `ProductSettingsClassNames` |  |  |  |  |
 
 #### Snippets
 
@@ -18291,6 +18563,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `status` | `Status` | yes |  |  |  |
 | `label` | `string` |  |  | `status` |  |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `ProductStatusClassNames` |  |  |  |  |
 
 ### StatusIllustration
 
@@ -21886,6 +22159,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `mobileOrder` | `'primary-first' \| 'secondary-first'` |  |  | `'primary-first'` |  |
 | `label` | `string` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `ProductWorkspaceClassNames` |  |  |  |  |
 
 #### Snippets
 

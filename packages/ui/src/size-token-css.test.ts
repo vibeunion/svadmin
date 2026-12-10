@@ -225,9 +225,9 @@ describe('size token contract', () => {
   });
 
   it('routes recipe type sizes through the token layer', () => {
-    expect(recipeBlock('contentHeaderRecipeStyles')).toContain('text-[length:var(--svadmin-text-title)]');
-    expect(recipeBlock('productSectionRecipeStyles')).toContain('text-[length:var(--svadmin-text-section)]');
-    expect(recipeBlock('productToolbarRecipeStyles')).toContain('gap-[var(--svadmin-space-3)]');
+    expect(recipeBlock('contentHeaderRecipeStyles')).toContain('text-sv-title');
+    expect(recipeBlock('productSectionRecipeStyles')).toContain('text-sv-section');
+    expect(recipeBlock('productToolbarRecipeStyles')).toContain('gap-sv-3');
   });
 });
 

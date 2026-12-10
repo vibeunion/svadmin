@@ -4,6 +4,7 @@
 	import { ChevronLeft, ChevronRight, MoreHorizontal, Plus } from "@lucide/svelte";
 	import { useTranslation } from "@svadmin/core/i18n";
 	import { cn, type WithElementRef } from "../../../utils.js";
+	import { tabsRecipe } from "../../../recipes.js";
 	import type { HTMLAttributes } from "svelte/elements";
 	import PopupPortal from "../popup-portal.svelte";
 	import { hasComponentConfig, isRtlDirection, useComponentConfig } from "../../component-config.js";
@@ -296,15 +297,16 @@
 		ro.observe(ref);
 		return () => ro.disconnect();
 	});
+	const tabStyles = $derived(
+		tabsRecipe({
+			orientation,
+			hasExtra: Boolean(extra),
+			classNames: tabs?.classNames,
+		})
+	);
 </script>
 
-<div
-	class={cn(
-		"svadmin-tabs-bar flex items-center gap-2 relative",
-		orientation === "vertical" && "flex-col items-stretch",
-		extra && "justify-between",
-	)}
->
+<div class={tabStyles.bar}>
 	{#if (scrollable || overflow === "scroll") && orientation === "horizontal" && hasOverflow}
 		<button
 			type="button"
@@ -321,7 +323,7 @@
 		bind:this={ref}
 		data-slot="tabs-list"
 		class={cn(
-			"svadmin-tabs-list",
+			tabStyles.list,
 			(scrollable || overflow === "scroll" || overflow === "dropdown") && "svadmin-tabs-list--scroll",
 			justify && "flex-1 [&>*]:flex-1",
 			orientation === "vertical" && "flex-col items-stretch",

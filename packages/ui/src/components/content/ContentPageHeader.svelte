@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import { ArrowLeft } from '@lucide/svelte';
-  import { contentHeaderRecipe as contentHeader } from '../../recipes.js';
+  import { contentHeaderRecipe as contentHeader, type ContentHeaderClassNames } from '../../recipes.js';
 
   export type ContentPageBreadcrumbItem = string | { label: string; href?: string | undefined };
   export interface ContentPageTabItem {
@@ -27,6 +27,7 @@
     density?: 'compact' | 'comfortable';
     headingLevel?: 'h1' | 'h2';
     class?: string;
+    classNames?: ContentHeaderClassNames;
   }
   let {
     title,
@@ -43,9 +44,10 @@
     density = 'comfortable',
     headingLevel = 'h1',
     class: className = '',
+    classNames,
   }: Props = $props();
   const i18n = useTranslation();
-  const styles = $derived(contentHeader());
+  const styles = $derived(contentHeader({ classNames }));
   const currentTabKey = $derived(activeTab ?? tabs[0]?.key);
 </script>
 

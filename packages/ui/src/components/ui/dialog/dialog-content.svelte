@@ -5,6 +5,7 @@
 	import type { Snippet } from "svelte";
 	import DialogOverlay from "./dialog-overlay.svelte";
 	import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
+	import { dialogRecipe, type DialogClassNames } from "../../../recipes.js";
 	import type { ComponentProps } from "svelte";
 	import { Button } from "../../ui/button/index.js";
 	import { hasComponentConfig, useComponentConfig } from "../../component-config.js";
@@ -53,8 +54,10 @@
 		afterClose,
 		preventScroll: preventScrollProp = undefined,
 		onEscapeKeydown: userOnEscapeKeydown = undefined,
+		classNames,
 		...restProps
 	}: WithoutChildrenOrChild<DialogPrimitive.ContentProps> & {
+		classNames?: DialogClassNames | undefined;
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>> | undefined;
 		children: Snippet;
 		showCloseButton?: boolean | undefined;
@@ -292,11 +295,12 @@
 		window.addEventListener('pointerup', onUp);
 		window.addEventListener('pointercancel', onUp);
 	}
+	const styles = $derived(dialogRecipe({ classNames }));
 </script>
 
 <DialogPortal {...portalProps}>
 	{#if effectiveMask}
-		<DialogOverlay style={zIndex !== undefined ? `z-index: ${zIndex - 1};` : undefined} />
+		<DialogOverlay class={classNames?.overlay} style={zIndex !== undefined ? `z-index: ${zIndex - 1};` : undefined} />
 	{/if}
 	<DialogPrimitive.Content
 		bind:ref
@@ -326,10 +330,7 @@
 		forceMount={restProps.forceMount ?? (!effectiveDestroyOnClose && hasOpened)}
 		style={mergedStyle}
 		onpointerdown={handlePointerDown}
-		class={cn(
-			"svadmin-dialog-content",
-			className
-		)}
+		class={cn(styles.content, className)}
 		{...restProps}
 	>
 		{#snippet child({ props, open: dialogOpen })}
@@ -344,7 +345,7 @@
 				{@render children?.()}
 				{#if loading}
 					<div
-						class="svadmin-dialog-loading absolute inset-0 z-10 flex items-center justify-center bg-background/70"
+						class={styles.loading}
 						role="status"
 						aria-live="polite"
 						data-dialog-loading-spinner
@@ -366,7 +367,7 @@
 						type="button"
 						variant="ghost"
 						size="icon-sm"
-						class="svadmin-dialog-fullscreen"
+						class={styles.fullscreen}
 						data-dialog-fullscreen-toggle
 						aria-label={componentText(i18n, effectiveLocale, fullscreen ? 'dialog.exitFullscreen' : 'dialog.fullscreen', config.localeMessages)}
 						aria-pressed={fullscreen}
@@ -384,7 +385,7 @@
 				{#if effectiveShowCloseButton}
 					<DialogPrimitive.Close data-slot="dialog-close">
 						{#snippet child({ props: closeProps })}
-							<Button variant="ghost" class="svadmin-dialog-dismiss absolute top-2 end-2" size="icon-sm" {...closeProps}>
+							<Button variant="ghost" class={styles.close} size="icon-sm" {...closeProps}>
 								<XIcon />
 								<span class="svadmin-sr-only">{componentText(i18n, effectiveLocale, 'common.close', config.localeMessages)}</span>
 							</Button>

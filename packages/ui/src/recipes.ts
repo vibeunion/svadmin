@@ -1,16 +1,55 @@
-import { tv } from "tailwind-variants";
+import { createTV } from "tailwind-variants/config";
 
-function resolveSlots<T extends Record<string, () => string>>(slots: T): { [K in Exclude<keyof T, "base">]: string } {
-  // tv 的 synthetic base 不是组件 anatomy；公开 API 仅返回实际 slot 字符串。
-  return Object.fromEntries(Object.entries(slots).filter(([key]) => key !== "base")
-    .map(([key, value]) => [key, value()])) as { [K in Exclude<keyof T, "base">]: string };
+const tv = createTV({
+  twMergeConfig: {
+    extend: {
+      theme: {
+        spacing: ["sv-1", "sv-2", "sv-3", "sv-4", "sv-5", "sv-6", "sv-measure"],
+      },
+      classGroups: {
+        "font-size": [{ text: ["sv-caption", "sv-label", "sv-body", "sv-section", "sv-title"] }],
+        leading: [{ leading: ["sv-tight", "sv-snug", "sv-body"] }],
+        "max-w": [{ "max-w": ["sv-measure"] }],
+      },
+    },
+  },
+});
+
+type SlotFn = (props?: { class?: string | undefined }) => string;
+
+export type SlotClassNames<T extends Record<string, SlotFn>> = Partial<
+  Record<Exclude<keyof T, "base">, string | undefined>
+>;
+
+type SlotResult<T extends Record<string, SlotFn>> = {
+  [K in Exclude<keyof T, "base">]: string;
+};
+
+type WithSlotClassNames<TStyles extends (...args: never[]) => Record<string, SlotFn>> =
+  NonNullable<Parameters<TStyles>[0]> & {
+    classNames?: SlotClassNames<ReturnType<TStyles>> | undefined;
+  };
+
+function resolveSlots<T extends Record<string, SlotFn>>(
+  slots: T,
+  classNames?: SlotClassNames<T>,
+): SlotResult<T> {
+  // tv 的 synthetic base 不是组件 anatomy；公开 API 仅返回实际 slot 字符串，并透传语义化 slot classNames 覆盖。
+  return Object.fromEntries(
+    Object.entries(slots)
+      .filter(([key]) => key !== "base")
+      .map(([key, value]) => {
+        const override = classNames?.[key as Exclude<keyof T, "base">];
+        return [key, override ? value({ class: override }) : value()];
+      }),
+  ) as SlotResult<T>;
 }
 
 const semantic = {
   page: "mx-auto w-full",
   muted: "text-muted-foreground",
   body: "text-foreground text-sm leading-6",
-  group: "flex min-w-0 flex-wrap items-center gap-2",
+  group: "flex min-w-0 flex-wrap items-center gap-sv-2",
 };
 
 const buttonRecipeStyles = tv({
@@ -60,6 +99,7 @@ const badgeRecipeStyles = tv({
 
 const buttonRecipeDefaults = { variant: "default", size: "default" } as const;
 const badgeRecipeDefaults = { variant: "default" } as const;
+const alertRecipeDefaults = { variant: "default", banner: false } as const;
 
 type OmitVariantProps<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
@@ -74,8 +114,138 @@ export type BadgeRecipeProps = OmitVariantProps<NonNullable<Parameters<typeof ba
 
 const textareaRecipeStyles = tv({ base: "svadmin-textarea" });
 
+const cardRecipeStyles = tv({
+  slots: {
+    root: "svadmin-card",
+    cover: "svadmin-card__cover overflow-hidden",
+    header: "flex flex-row items-center justify-between pb-2",
+    title: "svadmin-card-title",
+    action: "svadmin-card-action",
+    body: "svadmin-card-content",
+    loading: "space-y-3 p-6",
+  },
+  variants: {
+    size: {
+      default: {},
+      sm: { root: "svadmin-card--small" },
+    },
+    hoverable: {
+      true: { root: "svadmin-card--hoverable" },
+      false: {},
+    },
+    bordered: {
+      true: {},
+      false: { root: "border-0 shadow-none" },
+    },
+    hasCover: {
+      true: { root: "svadmin-card--has-cover" },
+      false: {},
+    },
+    hasActions: {
+      true: { root: "svadmin-card--has-actions" },
+      false: {},
+    },
+  },
+  defaultVariants: { size: "default", hoverable: false, bordered: true, hasCover: false, hasActions: false },
+});
+
+const alertRecipeStyles = tv({
+  slots: {
+    root: "svadmin-alert",
+    icon: "svadmin-alert__icon shrink-0",
+    title: "svadmin-alert-title",
+    description: "svadmin-alert-description",
+    action: "svadmin-alert__action shrink-0 justify-self-end",
+  },
+  variants: {
+    variant: {
+      default: { root: "svadmin-alert--default" },
+      destructive: { root: "svadmin-alert--destructive" },
+      warning: { root: "svadmin-alert--warning" },
+      success: { root: "svadmin-alert--success" },
+    },
+    banner: {
+      true: { root: "svadmin-alert--banner rounded-none border-x-0 border-t-0 border-b border-border" },
+      false: {},
+    },
+  },
+});
+
+const tabsRecipeStyles = tv({
+  slots: {
+    root: "svadmin-tabs flex",
+    bar: "svadmin-tabs-bar flex items-center gap-sv-2 relative",
+    list: "svadmin-tabs-list",
+    trigger: "svadmin-tabs-trigger",
+    content: "svadmin-tabs-content",
+  },
+  variants: {
+    position: {
+      top: { root: "flex-col" },
+      bottom: { root: "flex-col-reverse" },
+      left: { root: "flex-row items-start gap-sv-4" },
+      right: { root: "flex-row-reverse items-start gap-sv-4" },
+    },
+    orientation: {
+      horizontal: {},
+      vertical: { bar: "flex-col items-stretch" },
+    },
+    hasExtra: {
+      true: { bar: "justify-between" },
+      false: {},
+    },
+  },
+  defaultVariants: { position: "top", orientation: "horizontal", hasExtra: false },
+});
+
+const dialogRecipeStyles = tv({
+  slots: {
+    overlay: "svadmin-dialog-overlay",
+    content: "svadmin-dialog-content",
+    loading: "svadmin-dialog-loading absolute inset-0 z-10 flex items-center justify-center bg-background/70",
+    fullscreen: "svadmin-dialog-fullscreen",
+    close: "svadmin-dialog-dismiss absolute top-2 end-2",
+  },
+});
+
+const sheetRecipeStyles = tv({
+  slots: {
+    overlay: "svadmin-sheet-overlay",
+    panel: "svadmin-sheet-panel",
+    content: "svadmin-sheet-content",
+    resizeHandle: "svadmin-sheet-resize-handle",
+    loading: "absolute inset-0 z-20 flex items-center justify-center bg-background/70",
+    close: "svadmin-sheet-close",
+  },
+});
+
+const inputRecipeStyles = tv({
+  slots: {
+    wrapper: "svadmin-input-wrapper flex items-center",
+    input: "svadmin-input",
+    prefix: "svadmin-input-prefix",
+    suffix: "svadmin-input-suffix",
+    addonBefore: "svadmin-input-addon-before",
+    addonAfter: "svadmin-input-addon-after",
+    count: "svadmin-input-count px-2 text-[11px] tabular-nums text-muted-foreground",
+  },
+  variants: {
+    wrapped: {
+      true: { input: "border-0 shadow-none bg-transparent px-0 h-full" },
+      false: {},
+    },
+  },
+  defaultVariants: { wrapped: false },
+});
+
+const selectRecipeStyles = tv({
+  slots: {
+    root: "svadmin-select",
+  },
+});
+
 const contentPageRecipeStyles = tv({
-  slots: { root: `${semantic.page} svadmin-content-page min-w-0 space-y-[var(--svadmin-space-5)]` },
+  slots: { root: `${semantic.page} svadmin-content-page min-w-0 space-y-sv-5` },
   variants: {
     width: {
       narrow: { root: "max-w-3xl" },
@@ -84,7 +254,7 @@ const contentPageRecipeStyles = tv({
       full: { root: "max-w-none" },
     },
     density: {
-      compact: { root: "space-y-[var(--svadmin-space-4)]" },
+      compact: { root: "space-y-sv-4" },
       comfortable: {},
     },
   },
@@ -93,25 +263,25 @@ const contentPageRecipeStyles = tv({
 
 const contentHeaderRecipeStyles = tv({
   slots: {
-    root: "svadmin-content-header space-y-[var(--svadmin-space-3)]",
-    breadcrumbs: `${semantic.group} text-[length:var(--svadmin-text-caption)] text-muted-foreground`,
+    root: "svadmin-content-header space-y-sv-3",
+    breadcrumbs: `${semantic.group} text-sv-caption text-muted-foreground`,
     currentCrumb: "text-foreground",
-    row: "flex flex-col gap-[var(--svadmin-space-5)] sm:flex-row sm:items-start sm:justify-between",
-    heading: "min-w-0 space-y-[var(--svadmin-space-1)]",
-    eyebrow: "text-[length:var(--svadmin-text-caption)] font-medium text-muted-foreground",
-    title: "text-[length:var(--svadmin-text-title)] font-semibold leading-[var(--svadmin-leading-tight)] text-foreground",
-    description: "max-w-[var(--svadmin-measure)] text-[length:var(--svadmin-text-body)] leading-[var(--svadmin-leading-body)] text-muted-foreground",
-    actions: "flex shrink-0 flex-wrap items-center gap-[var(--svadmin-space-2)]",
+    row: "flex flex-col gap-sv-5 sm:flex-row sm:items-start sm:justify-between",
+    heading: "min-w-0 space-y-sv-1",
+    eyebrow: "text-sv-caption font-medium text-muted-foreground",
+    title: "text-sv-title font-semibold leading-sv-tight text-foreground",
+    description: "max-w-sv-measure text-sv-body leading-sv-body text-muted-foreground",
+    actions: "flex shrink-0 flex-wrap items-center gap-sv-2",
   },
   variants: {
     density: {
       compact: {
-        root: "space-y-[var(--svadmin-space-2)]",
-        row: "gap-[var(--svadmin-space-3)]",
-        heading: "space-y-[var(--svadmin-space-1)]",
-        title: "text-[length:var(--svadmin-text-section)] leading-[var(--svadmin-leading-tight)]",
-        description: "text-[length:var(--svadmin-text-label)] leading-[var(--svadmin-leading-body)]",
-        actions: "gap-[var(--svadmin-space-1)]",
+        root: "space-y-sv-2",
+        row: "gap-sv-3",
+        heading: "space-y-sv-1",
+        title: "text-sv-section leading-sv-tight",
+        description: "text-sv-label leading-sv-body",
+        actions: "gap-sv-1",
       },
       comfortable: {},
     },
@@ -144,19 +314,19 @@ const metricBlockRecipeStyles = tv({
 
 const productSectionRecipeStyles = tv({
   slots: {
-    root: "flex flex-wrap items-start justify-between gap-[var(--svadmin-space-3)]",
+    root: "flex flex-wrap items-start justify-between gap-sv-3",
     heading: "min-w-0 flex-[1_1_var(--svadmin-chrome-basis)]",
-    title: "m-0 text-[length:var(--svadmin-text-section)] font-semibold text-foreground [overflow-wrap:anywhere]",
-    description: "mt-[var(--svadmin-space-1)] max-w-[var(--svadmin-measure)] text-[length:var(--svadmin-text-label)] leading-[var(--svadmin-leading-body)] text-muted-foreground",
-    actions: "flex shrink-0 flex-wrap items-center gap-[var(--svadmin-space-2)]",
+    title: "m-0 text-sv-section font-semibold text-foreground [overflow-wrap:anywhere]",
+    description: "mt-sv-1 max-w-sv-measure text-sv-label leading-sv-body text-muted-foreground",
+    actions: "flex shrink-0 flex-wrap items-center gap-sv-2",
   },
 });
 
 const productToolbarRecipeStyles = tv({
   slots: {
-    root: "flex flex-wrap items-center justify-between gap-[var(--svadmin-space-3)] border-b border-border py-[var(--svadmin-space-3)]",
-    leading: "flex min-w-0 flex-[1_1_var(--svadmin-chrome-basis)] flex-wrap items-center gap-[var(--svadmin-space-2)]",
-    trailing: "ms-auto flex min-w-0 flex-wrap items-center gap-[var(--svadmin-space-2)]",
+    root: "flex flex-wrap items-center justify-between gap-sv-3 border-b border-border py-sv-3",
+    leading: "flex min-w-0 flex-[1_1_var(--svadmin-chrome-basis)] flex-wrap items-center gap-sv-2",
+    trailing: "ms-auto flex min-w-0 flex-wrap items-center gap-sv-2",
   },
 });
 
@@ -175,12 +345,12 @@ const productWorkspaceRecipeStyles = tv({
 const productSettingsRecipeStyles = tv({
   slots: {
     root: `${semantic.body} min-w-0`,
-    header: "flex flex-wrap items-start justify-between gap-[var(--svadmin-space-3)] border-b border-border py-[var(--svadmin-space-4)]",
+    header: "flex flex-wrap items-start justify-between gap-sv-3 border-b border-border py-sv-4",
     heading: "min-w-0 flex-[1_1_var(--svadmin-chrome-basis)]",
-    title: "m-0 text-[length:var(--svadmin-text-section)] font-semibold text-foreground [overflow-wrap:anywhere]",
-    description: "mt-[var(--svadmin-space-1)] max-w-[var(--svadmin-measure)] text-[length:var(--svadmin-text-label)] leading-[var(--svadmin-leading-body)] text-muted-foreground",
-    actions: "flex shrink-0 flex-wrap items-center gap-[var(--svadmin-space-2)]",
-    body: "min-w-0 py-[var(--svadmin-space-1)]",
+    title: "m-0 text-sv-section font-semibold text-foreground [overflow-wrap:anywhere]",
+    description: "mt-sv-1 max-w-sv-measure text-sv-label leading-sv-body text-muted-foreground",
+    actions: "flex shrink-0 flex-wrap items-center gap-sv-2",
+    body: "min-w-0 py-sv-1",
   },
 });
 
@@ -239,19 +409,19 @@ const surfaceMetricRecipeStyles = tv({
 const surfaceTableRecipeStyles = tv({
   slots: {
     root: "surface-table__root min-w-0",
-    header: "surface-table__header px-[var(--svadmin-space-4)]",
-    content: "surface-table__content px-[var(--svadmin-space-4)]",
-    head: "surface-table__head [&[data-slot=table-head]]:py-[var(--svadmin-space-2)] [&[data-slot=table-head]]:text-[length:var(--svadmin-text-body)]",
-    cell: "surface-table__cell [&[data-slot=table-cell]]:py-[var(--svadmin-space-2)] [&[data-slot=table-cell]]:text-[length:var(--svadmin-text-body)]",
+    header: "surface-table__header px-sv-4",
+    content: "surface-table__content px-sv-4",
+    head: "surface-table__head [&[data-slot=table-head]]:py-sv-2 [&[data-slot=table-head]]:text-sv-body",
+    cell: "surface-table__cell [&[data-slot=table-cell]]:py-sv-2 [&[data-slot=table-cell]]:text-sv-body",
     state: "surface-table__state text-muted-foreground [--svadmin-table-state-height:var(--svadmin-table-state-min-h)]",
   },
   variants: {
     density: {
       compact: {
-        header: "px-[var(--svadmin-space-3)]",
-        content: "px-[var(--svadmin-space-3)]",
-        head: "[&[data-slot=table-head]]:py-[var(--svadmin-space-1)] [&[data-slot=table-head]]:text-[length:var(--svadmin-text-caption)]",
-        cell: "[&[data-slot=table-cell]]:py-[var(--svadmin-space-1)] [&[data-slot=table-cell]]:text-[length:var(--svadmin-text-caption)]",
+        header: "px-sv-3",
+        content: "px-sv-3",
+        head: "[&[data-slot=table-head]]:py-sv-1 [&[data-slot=table-head]]:text-sv-caption",
+        cell: "[&[data-slot=table-cell]]:py-sv-1 [&[data-slot=table-cell]]:text-sv-caption",
         state: "[--svadmin-table-state-height:var(--svadmin-table-state-min-h-compact)]",
       },
       comfortable: {},
@@ -259,6 +429,32 @@ const surfaceTableRecipeStyles = tv({
   },
   defaultVariants: { density: "comfortable" },
 });
+
+export interface CardClassNames { root?: string | undefined; cover?: string | undefined; header?: string | undefined; title?: string | undefined; action?: string | undefined; body?: string | undefined; loading?: string | undefined; }
+export interface AlertClassNames { root?: string | undefined; icon?: string | undefined; title?: string | undefined; description?: string | undefined; action?: string | undefined; }
+export interface TabsClassNames { root?: string | undefined; bar?: string | undefined; list?: string | undefined; trigger?: string | undefined; content?: string | undefined; }
+export interface DialogClassNames { overlay?: string | undefined; content?: string | undefined; loading?: string | undefined; fullscreen?: string | undefined; close?: string | undefined; }
+export interface SheetClassNames { overlay?: string | undefined; panel?: string | undefined; content?: string | undefined; resizeHandle?: string | undefined; loading?: string | undefined; close?: string | undefined; }
+export interface InputClassNames { wrapper?: string | undefined; input?: string | undefined; prefix?: string | undefined; suffix?: string | undefined; addonBefore?: string | undefined; addonAfter?: string | undefined; count?: string | undefined; }
+export interface SelectClassNames { root?: string | undefined; }
+export interface ContentPageClassNames { root?: string | undefined; }
+export interface ContentHeaderClassNames { root?: string | undefined; breadcrumbs?: string | undefined; currentCrumb?: string | undefined; row?: string | undefined; heading?: string | undefined; eyebrow?: string | undefined; title?: string | undefined; description?: string | undefined; actions?: string | undefined; }
+export interface MetricBlockClassNames { root?: string | undefined; header?: string | undefined; label?: string | undefined; icon?: string | undefined; skeleton?: string | undefined; value?: string | undefined; meta?: string | undefined; trend?: string | undefined; detail?: string | undefined; }
+export interface ProductSectionClassNames { root?: string | undefined; heading?: string | undefined; title?: string | undefined; description?: string | undefined; actions?: string | undefined; }
+export interface ProductToolbarClassNames { root?: string | undefined; leading?: string | undefined; trailing?: string | undefined; }
+export interface ProductWorkspaceClassNames { root?: string | undefined; summary?: string | undefined; columns?: string | undefined; primary?: string | undefined; secondary?: string | undefined; }
+export interface ProductSettingsClassNames { root?: string | undefined; header?: string | undefined; heading?: string | undefined; title?: string | undefined; description?: string | undefined; actions?: string | undefined; body?: string | undefined; }
+export interface ProductSettingsRowClassNames { root?: string | undefined; heading?: string | undefined; label?: string | undefined; description?: string | undefined; control?: string | undefined; }
+export interface ProductStatusClassNames { root?: string | undefined; }
+export interface SurfaceMetricClassNames { root?: string | undefined; card?: string | undefined; description?: string | undefined; state?: string | undefined; }
+export interface SurfaceTableClassNames { root?: string | undefined; header?: string | undefined; content?: string | undefined; head?: string | undefined; cell?: string | undefined; state?: string | undefined; }
+
+export type AlertRecipeVariant = keyof typeof alertRecipeStyles.variants.variant;
+export type AlertRecipeProps = {
+  variant?: AlertRecipeVariant | null | undefined;
+  banner?: boolean | undefined;
+  classNames?: AlertClassNames | undefined;
+};
 
 // undefined 使用公开默认值；null 显式禁用该变体，不能交给 tv 再补默认值。
 export const buttonRecipe = ({
@@ -279,22 +475,98 @@ export const badgeRecipe = ({
   root: badgeRecipeStyles({ ...props, ...(variant === null ? {} : { variant }) }),
 });
 export const textareaRecipe = (props: Parameters<typeof textareaRecipeStyles>[0] = {}) => ({ root: textareaRecipeStyles(props) });
-export const contentPageRecipe = (props: Parameters<typeof contentPageRecipeStyles>[0] = {}) => resolveSlots(contentPageRecipeStyles(props));
-export const contentHeaderRecipe = (props: Parameters<typeof contentHeaderRecipeStyles>[0] = {}) => resolveSlots(contentHeaderRecipeStyles(props));
-export const metricBlockRecipe = (props: Parameters<typeof metricBlockRecipeStyles>[0] = {}) => resolveSlots(metricBlockRecipeStyles(props));
-export const productSectionRecipe = (props: Parameters<typeof productSectionRecipeStyles>[0] = {}) => resolveSlots(productSectionRecipeStyles(props));
-export const productToolbarRecipe = (props: Parameters<typeof productToolbarRecipeStyles>[0] = {}) => resolveSlots(productToolbarRecipeStyles(props));
-export const productWorkspaceRecipe = (props: Parameters<typeof productWorkspaceRecipeStyles>[0] = {}) => resolveSlots(productWorkspaceRecipeStyles(props));
-export const productSettingsRecipe = (props: Parameters<typeof productSettingsRecipeStyles>[0] = {}) => resolveSlots(productSettingsRecipeStyles(props));
-export const productSettingsRowRecipe = (props: Parameters<typeof productSettingsRowRecipeStyles>[0] = {}) => resolveSlots(productSettingsRowRecipeStyles(props));
-export const productStatusRecipe = (props: Parameters<typeof productStatusRecipeStyles>[0] = {}) => resolveSlots(productStatusRecipeStyles(props));
-export const surfaceMetricRecipe = (props: Parameters<typeof surfaceMetricRecipeStyles>[0] = {}) => resolveSlots(surfaceMetricRecipeStyles(props));
-export const surfaceTableRecipe = (props: Parameters<typeof surfaceTableRecipeStyles>[0] = {}) => resolveSlots(surfaceTableRecipeStyles(props));
+export const cardRecipe = (props: WithSlotClassNames<typeof cardRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(cardRecipeStyles(variantProps), classNames);
+};
+export const alertRecipe = ({
+  variant = alertRecipeDefaults.variant,
+  banner = alertRecipeDefaults.banner,
+  classNames,
+}: AlertRecipeProps = {}) =>
+  resolveSlots(
+    alertRecipeStyles({
+      banner,
+      ...(variant === null ? {} : { variant }),
+    }),
+    classNames,
+  );
+export const tabsRecipe = (props: WithSlotClassNames<typeof tabsRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(tabsRecipeStyles(variantProps), classNames);
+};
+export const dialogRecipe = (props: WithSlotClassNames<typeof dialogRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(dialogRecipeStyles(variantProps), classNames);
+};
+export const sheetRecipe = (props: WithSlotClassNames<typeof sheetRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(sheetRecipeStyles(variantProps), classNames);
+};
+export const inputRecipe = (props: WithSlotClassNames<typeof inputRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(inputRecipeStyles(variantProps), classNames);
+};
+export const selectRecipe = (props: WithSlotClassNames<typeof selectRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(selectRecipeStyles(variantProps), classNames);
+};
+export const contentPageRecipe = (props: WithSlotClassNames<typeof contentPageRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(contentPageRecipeStyles(variantProps), classNames);
+};
+export const contentHeaderRecipe = (props: WithSlotClassNames<typeof contentHeaderRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(contentHeaderRecipeStyles(variantProps), classNames);
+};
+export const metricBlockRecipe = (props: WithSlotClassNames<typeof metricBlockRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(metricBlockRecipeStyles(variantProps), classNames);
+};
+export const productSectionRecipe = (props: WithSlotClassNames<typeof productSectionRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(productSectionRecipeStyles(variantProps), classNames);
+};
+export const productToolbarRecipe = (props: WithSlotClassNames<typeof productToolbarRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(productToolbarRecipeStyles(variantProps), classNames);
+};
+export const productWorkspaceRecipe = (props: WithSlotClassNames<typeof productWorkspaceRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(productWorkspaceRecipeStyles(variantProps), classNames);
+};
+export const productSettingsRecipe = (props: WithSlotClassNames<typeof productSettingsRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(productSettingsRecipeStyles(variantProps), classNames);
+};
+export const productSettingsRowRecipe = (props: WithSlotClassNames<typeof productSettingsRowRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(productSettingsRowRecipeStyles(variantProps), classNames);
+};
+export const productStatusRecipe = (props: WithSlotClassNames<typeof productStatusRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(productStatusRecipeStyles(variantProps), classNames);
+};
+export const surfaceMetricRecipe = (props: WithSlotClassNames<typeof surfaceMetricRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(surfaceMetricRecipeStyles(variantProps), classNames);
+};
+export const surfaceTableRecipe = (props: WithSlotClassNames<typeof surfaceTableRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(surfaceTableRecipeStyles(variantProps), classNames);
+};
 
 export const allRecipes = {
   buttonRecipe,
   badgeRecipe,
   textareaRecipe,
+  cardRecipe,
+  alertRecipe,
+  tabsRecipe,
+  dialogRecipe,
+  sheetRecipe,
+  inputRecipe,
+  selectRecipe,
   contentPageRecipe,
   contentHeaderRecipe,
   metricBlockRecipe,
@@ -311,6 +583,9 @@ export const allRecipes = {
 // 元数据从相同的 variant 定义派生，避免提示词中的枚举与实际实现分叉。
 const recipeStyles = {
   buttonRecipe: buttonRecipeStyles, badgeRecipe: badgeRecipeStyles, textareaRecipe: textareaRecipeStyles,
+  cardRecipe: cardRecipeStyles, alertRecipe: alertRecipeStyles, tabsRecipe: tabsRecipeStyles,
+  dialogRecipe: dialogRecipeStyles, sheetRecipe: sheetRecipeStyles, inputRecipe: inputRecipeStyles,
+  selectRecipe: selectRecipeStyles,
   contentPageRecipe: contentPageRecipeStyles, contentHeaderRecipe: contentHeaderRecipeStyles,
   metricBlockRecipe: metricBlockRecipeStyles, productSectionRecipe: productSectionRecipeStyles,
   productToolbarRecipe: productToolbarRecipeStyles, productWorkspaceRecipe: productWorkspaceRecipeStyles,
@@ -327,7 +602,8 @@ export function describeRecipe(name: keyof typeof allRecipes) {
     variants: Object.fromEntries(Object.entries(styles.variants ?? {}).map(([key, values]) => [key, Object.keys(values)])),
     defaults: {
       ...(name === "buttonRecipe" ? buttonRecipeDefaults
-        : name === "badgeRecipe" ? badgeRecipeDefaults : styles.defaultVariants),
+        : name === "badgeRecipe" ? badgeRecipeDefaults
+        : name === "alertRecipe" ? alertRecipeDefaults : styles.defaultVariants),
     },
   };
 }

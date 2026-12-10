@@ -1,6 +1,15 @@
-export type AlertVariant = "default" | "destructive" | "warning" | "success";
+import { alertRecipe, type AlertRecipeVariant } from "../../../recipes.js";
+
+export type AlertVariant = AlertRecipeVariant;
 
 export const alertVariants = ({
-  variant = "default", class: className = "", className: extraClassName = "",
-}: { variant?: AlertVariant | null; class?: string; className?: string } = {}): string =>
-  ["svadmin-alert", variant && `svadmin-alert--${variant}`, className, extraClassName].filter(Boolean).join(" ");
+  variant = "default",
+  banner = false,
+  class: className = "",
+  className: extraClassName = "",
+}: { variant?: AlertVariant | null; banner?: boolean; class?: string; className?: string } = {}): string =>
+  alertRecipe({
+    variant,
+    banner,
+    classNames: { root: [className, extraClassName].filter(Boolean).join(" ") || undefined },
+  }).root;

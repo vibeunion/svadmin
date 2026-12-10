@@ -8,6 +8,7 @@
 	import { useTranslation } from "@svadmin/core/i18n";
 	import { definedOptions } from "@svadmin/core/options";
 	import { cn, type WithElementRef } from "../../../utils.js";
+	import { inputRecipe, type InputClassNames } from "../../../recipes.js";
 	import { hasComponentConfig, useComponentConfig, resolveControlSize, type ControlVariant } from "../../component-config.js";
 	import { componentText, resolveComponentLocale } from "../../component-messages.js";
 	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
@@ -43,6 +44,7 @@
 				prefix?: Snippet;
 				suffix?: Snippet;
 				onclear?: () => void;
+				classNames?: InputClassNames;
 			} &
 			InputHandlers &
 			(Type extends "file"
@@ -70,6 +72,7 @@
 		prefix,
 		suffix,
 		onclear,
+		classNames,
 		class: className,
 		"data-slot": dataSlot = "input",
 		"aria-invalid": ariaInvalid,
@@ -167,6 +170,7 @@
 	const hasWrapper = $derived(!isFileInput && Boolean(allowClear || effectiveShowCount || prefix || suffix || effectiveAddonBefore || effectiveAddonAfter));
 	const resolvedMaxLength = $derived(maxLength ?? (typeof restProps.maxlength === 'number' ? restProps.maxlength : undefined));
 	const currentCharCount = $derived(typeof value === 'string' || typeof value === 'number' ? String(value).length : 0);
+	const styles = $derived(inputRecipe({ wrapped: hasWrapper, classNames }));
 </script>
 
 {#snippet inputElement()}
@@ -178,7 +182,7 @@
 		data-input-state={inputState}
 		aria-invalid={ariaInvalid}
 		aria-busy={inputState === "loading" ? "true" : undefined}
-		class={cn("svadmin-input", hasWrapper && "border-0 shadow-none bg-transparent px-0 h-full", !hasWrapper && className)}
+		class={cn(styles.input, !hasWrapper && className)}
 		{type}
 		lang={isDateInput ? effectiveLocale : undefined}
 		bind:value
@@ -218,7 +222,7 @@
 	</div>
 {:else if hasWrapper}
 	<div
-		class={cn("svadmin-input-wrapper flex items-center", className)}
+		class={cn(styles.wrapper, className)}
 		data-slot="input-wrapper"
 		data-size={size}
 		data-variant={variant}
@@ -227,12 +231,12 @@
 		data-has-addon-after={effectiveAddonAfter ? "true" : undefined}
 	>
 		{#if effectiveAddonBefore}
-			<span class="svadmin-input-addon-before" data-slot="input-addon-before">
+			<span class={styles.addonBefore} data-slot="input-addon-before">
 				{#if typeof effectiveAddonBefore === 'string'}{effectiveAddonBefore}{:else}{@render effectiveAddonBefore()}{/if}
 			</span>
 		{/if}
 		{#if prefix}
-			<span class="svadmin-input-prefix" aria-hidden="true">
+			<span class={styles.prefix} aria-hidden="true">
 				{@render prefix()}
 			</span>
 		{/if}
@@ -248,17 +252,17 @@
 			</button>
 		{/if}
 		{#if effectiveShowCount}
-			<span class="svadmin-input-count px-2 text-[11px] tabular-nums text-muted-foreground" data-svadmin-input-count>
+			<span class={styles.count} data-svadmin-input-count>
 				{resolvedMaxLength !== undefined ? `${currentCharCount}/${resolvedMaxLength}` : currentCharCount}
 			</span>
 		{/if}
 		{#if suffix}
-			<span class="svadmin-input-suffix" aria-hidden="true">
+			<span class={styles.suffix} aria-hidden="true">
 				{@render suffix()}
 			</span>
 		{/if}
 		{#if effectiveAddonAfter}
-			<span class="svadmin-input-addon-after" data-slot="input-addon-after">
+			<span class={styles.addonAfter} data-slot="input-addon-after">
 				{#if typeof effectiveAddonAfter === 'string'}{effectiveAddonAfter}{:else}{@render effectiveAddonAfter()}{/if}
 			</span>
 		{/if}

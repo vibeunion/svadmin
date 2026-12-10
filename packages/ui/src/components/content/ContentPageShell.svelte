@@ -2,7 +2,7 @@
   import { definedOptions } from '@svadmin/core/options';
   import type { Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
-  import { contentPageRecipe as contentPage } from '../../recipes.js';
+  import { contentPageRecipe as contentPage, type ContentPageClassNames } from '../../recipes.js';
   import ContentPageHeader, { type ContentPageBreadcrumbItem, type ContentPageTabItem } from './ContentPageHeader.svelte';
   import Watermark from '../Watermark.svelte';
 
@@ -27,6 +27,7 @@
     density?: 'compact' | 'comfortable';
     headingLevel?: 'h1' | 'h2';
     class?: string;
+    classNames?: ContentPageClassNames;
   }
 
   let {
@@ -49,6 +50,7 @@
     density = 'comfortable',
     headingLevel = 'h1',
     class: className = '',
+    classNames,
     ...restProps
   }: Props = $props();
 
@@ -58,6 +60,7 @@
   );
   const styles = $derived(contentPage({
     width: resolvedWidth,
+    classNames,
   }));
   const watermarkCfg = $derived(
     watermark === true ? {} : watermark && typeof watermark === 'object' ? watermark : null,

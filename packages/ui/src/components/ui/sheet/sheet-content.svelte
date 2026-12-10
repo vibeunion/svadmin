@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { getContext, onDestroy } from "svelte";
 	import { cn, type WithElementRef } from "../../../utils.js";
+	import { sheetRecipe } from "../../../recipes.js";
 	import { useOptionalSheetContext } from "./sheet-context.js";
 	import type { HTMLAttributes } from "svelte/elements";
 
@@ -36,7 +37,7 @@
 	bind:this={ref}
 	data-slot="sheet-content"
 	data-mask-closable={(maskClosable ?? true) ? "true" : "false"}
-	class={cn("svadmin-sheet-content", className)}
+	class={cn(sheetRecipe().content, className)}
 	{...restProps}
 >
 	{@render children?.()}

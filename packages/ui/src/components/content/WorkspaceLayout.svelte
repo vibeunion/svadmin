@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { productWorkspaceRecipe as productWorkspace } from '../../recipes.js';
+  import { productWorkspaceRecipe as productWorkspace, type ProductWorkspaceClassNames } from '../../recipes.js';
 
   interface Props {
     primary: Snippet;
@@ -12,6 +12,7 @@
     mobileOrder?: 'primary-first' | 'secondary-first';
     label?: string;
     class?: string;
+    classNames?: ProductWorkspaceClassNames;
   }
 
   let {
@@ -24,9 +25,10 @@
     mobileOrder = 'primary-first',
     label,
     class: className = '',
+    classNames,
   }: Props = $props();
 
-  const styles = $derived(productWorkspace({ hasSecondary: Boolean(secondary) }));
+  const styles = $derived(productWorkspace({ hasSecondary: Boolean(secondary), classNames }));
   const resolvedSecondaryWidth = $derived(secondaryCollapsed ? secondaryCollapsedWidth : secondaryWidth);
 </script>
 

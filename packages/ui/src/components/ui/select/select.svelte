@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
 	import { cn, type WithElementRef } from "../../../utils.js";
+	import { selectRecipe, type SelectClassNames } from "../../../recipes.js";
 	import type { HTMLSelectAttributes } from "svelte/elements";
 	import RichSelect, { type RichSelectValue, type SelectLabeledValue } from "../../RichSelect.svelte";
 	import type { RichSelectMode, RichSelectStatus, SelectFieldNames, SelectOptionInput, SelectOptionItem } from "../../select-utils.js";
@@ -44,6 +45,7 @@
 		onDropdownVisibleChange?: ((open: boolean) => void) | undefined;
 		onsearch?: ((query: string) => void) | undefined;
 		onclear?: (() => void) | undefined;
+		classNames?: SelectClassNames | undefined;
 	};
 
 	let {
@@ -76,6 +78,7 @@
 		onDropdownVisibleChange,
 		onsearch,
 		onclear,
+		classNames,
 		class: className,
 		placeholder,
 		size: sizeProp,
@@ -138,6 +141,7 @@
 		}
 		extractedOptions = collected;
 	});
+	const styles = $derived(selectRecipe({ classNames }));
 </script>
 
 {#if useRichMode}
@@ -203,10 +207,7 @@
 		aria-invalid={status === 'error' ? 'true' : undefined}
 		data-select-type={borderless ? "borderless" : "default"}
 		data-variant={variant}
-		class={cn(
-			"svadmin-select",
-			className
-		)}
+		class={cn(styles.root, className)}
 		disabled={Boolean(effectiveDisabled)}
 		bind:value
 		{...restProps}

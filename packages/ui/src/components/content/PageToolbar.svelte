@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { productToolbarRecipe as productToolbar } from '../../recipes.js';
-  interface Props { leading?: Snippet; trailing?: Snippet; children?: Snippet; class?: string; }
-  let { leading, trailing, children, class: className = '' }: Props = $props();
-  const styles = productToolbar();
+  import { productToolbarRecipe as productToolbar, type ProductToolbarClassNames } from '../../recipes.js';
+  interface Props { leading?: Snippet; trailing?: Snippet; children?: Snippet; class?: string; classNames?: ProductToolbarClassNames; }
+  let { leading, trailing, children, class: className = '', classNames }: Props = $props();
+  const styles = $derived(productToolbar({ classNames }));
 </script>
 <div data-svadmin-table-toolbar class={styles.root + ' ' + className}>
   <div class={styles.leading}>

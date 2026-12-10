@@ -85,7 +85,7 @@
 	disabled={disabled}
 	aria-selected={isActive}
 	tabindex={tabindex ?? (isActive ? 0 : -1)}
-	class={cn("svadmin-tabs-trigger", className)}
+	class={cn("svadmin-tabs-trigger", tabs?.classNames?.trigger, className)}
 	{...restProps}
 	onclick={handleClick}
 	onkeydown={handleKeydown}

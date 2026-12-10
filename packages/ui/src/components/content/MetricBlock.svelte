@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { metricBlockRecipe as metricBlock } from '../../recipes.js';
+  import { metricBlockRecipe as metricBlock, type MetricBlockClassNames } from '../../recipes.js';
   import { Skeleton } from '../ui/skeleton/index.js';
 
   export type MetricTrendTone = 'positive' | 'negative' | 'warning' | 'neutral';
@@ -17,6 +17,7 @@
     valueTitle?: string;
     detailTitle?: string;
     class?: string;
+    classNames?: MetricBlockClassNames;
   }
   let {
     label,
@@ -31,9 +32,10 @@
     valueTitle,
     detailTitle,
     class: className = '',
+    classNames,
   }: Props = $props();
   const isInteractive = $derived(Boolean(href || onclick));
-  const styles = $derived(metricBlock({ trendTone }));
+  const styles = $derived(metricBlock({ trendTone, classNames }));
   const interactiveRootClasses =
     'block w-full cursor-pointer text-start no-underline transition-colors hover:border-primary/40 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
   const rootClasses = $derived(

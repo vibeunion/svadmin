@@ -2,6 +2,7 @@
 	import { Plus } from "@lucide/svelte";
 	import { useTranslation } from "@svadmin/core/i18n";
 	import { cn, type WithElementRef } from "../../../utils.js";
+	import { tabsRecipe, type TabsClassNames } from "../../../recipes.js";
 	import type { HTMLAttributes } from "svelte/elements";
 	import { hasComponentConfig, resolveSizeToken, useComponentConfig } from "../../component-config.js";
 	import { componentText, resolveComponentLocale } from "../../component-messages.js";
@@ -34,6 +35,7 @@
 		onValueChange?: ((value: string) => void) | undefined;
 		onChange?: ((value: string) => void) | undefined;
 		onchange?: ((value: string) => void) | undefined;
+		classNames?: TabsClassNames | undefined;
 	};
 
 	let {
@@ -58,6 +60,7 @@
 		onValueChange,
 		onChange,
 		onchange,
+		classNames,
 		class: className,
 		children,
 		...restProps
@@ -117,6 +120,9 @@
 		get lazyload() {
 			return lazyload;
 		},
+		get classNames() {
+			return classNames;
+		},
 		triggerId(tabKey) {
 			return `svadmin-tab-${uid}-trigger-${sanitizeTabKey(tabKey)}`;
 		},
@@ -133,6 +139,13 @@
 			onchange?.(nextValue);
 		},
 	});
+	const styles = $derived(
+		tabsRecipe({
+			position: resolvedPosition,
+			orientation: resolvedOrientation,
+			classNames,
+		})
+	);
 </script>
 
 <div
@@ -143,17 +156,7 @@
 	data-tab-position={resolvedPosition}
 	data-size={size}
 	data-editable={editable ? "true" : undefined}
-	class={cn(
-		"svadmin-tabs flex",
-		resolvedPosition === "bottom"
-			? "flex-col-reverse"
-			: resolvedPosition === "left"
-				? "flex-row items-start gap-4"
-				: resolvedPosition === "right"
-					? "flex-row-reverse items-start gap-4"
-					: "flex-col",
-		className,
-	)}
+	class={cn(styles.root, className)}
 	{...restProps}
 >
 	{@render children?.()}

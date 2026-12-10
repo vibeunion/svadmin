@@ -4,11 +4,12 @@ import test from 'node:test';
 import postcss from 'postcss';
 import selectorParser from 'postcss-selector-parser';
 import {
-  allRecipes, buttonRecipe, badgeRecipe, contentPageRecipe, contentHeaderRecipe,
+  allRecipes, buttonRecipe, badgeRecipe, cardRecipe, alertRecipe, tabsRecipe,
+  dialogRecipe, sheetRecipe, inputRecipe, selectRecipe,
+  contentPageRecipe, contentHeaderRecipe,
   metricBlockRecipe, productWorkspaceRecipe, productStatusRecipe,
   productSettingsRowRecipe, surfaceMetricRecipe, surfaceTableRecipe,
 } from '../dist/recipes.js';
-
 const css = readFileSync(new URL('../dist/app.css', import.meta.url), 'utf8');
 const rules = [];
 postcss.parse(css).walkRules(rule => {
@@ -129,9 +130,52 @@ test('compact recipes publish their token bindings without changing the default 
 test('primitive recipes preserve null variants and caller classes', () => {
   assert.equal(buttonRecipe({ variant: null, size: null }).root, 'svadmin-button');
   assert.equal(badgeRecipe({ variant: null }).root, 'svadmin-badge');
+  assert.equal(alertRecipe({ variant: null }).root, 'svadmin-alert');
   assert.ok(buttonRecipe({ class: 'host-action' }).root.includes('host-action'));
 });
 
+test('slot recipes support semantic classNames overrides with conflict merging', () => {
+  const header = contentHeaderRecipe({
+    classNames: {
+      title: 'text-lg text-primary',
+      row: 'gap-2',
+      actions: 'custom-actions',
+    },
+  });
+  assert.ok(header.title.includes('text-lg'));
+  assert.ok(header.title.includes('text-primary'));
+  assert.ok(!header.title.includes('text-sv-title'), 'text-lg should override text-sv-title via createTV twMergeConfig');
+  assert.ok(!header.title.includes('text-foreground'), 'text-primary should override text-foreground');
+  assert.ok(header.row.includes('gap-2'));
+  assert.ok(!header.row.includes('gap-sv-5'), 'gap-2 should override gap-sv-5');
+  assert.ok(header.actions.includes('custom-actions'));
+  assert.ok(header.description.includes('max-w-sv-measure'), 'untouched slots keep semantic tokens');
+
+  const card = cardRecipe({ size: 'sm', hoverable: true, bordered: false, classNames: { root: 'my-card', header: 'pb-4' } });
+  assert.ok(card.root.includes('svadmin-card--small'));
+  assert.ok(card.root.includes('svadmin-card--hoverable'));
+  assert.ok(card.root.includes('border-0'));
+  assert.ok(card.root.includes('my-card'));
+  assert.ok(card.header.includes('pb-4') && !card.header.includes('pb-2'));
+
+  const alert = alertRecipe({ variant: 'warning', banner: true, classNames: { title: 'font-bold' } });
+  assert.ok(alert.root.includes('svadmin-alert--warning'));
+  assert.ok(alert.root.includes('svadmin-alert--banner'));
+  assert.ok(alert.title.includes('font-bold'));
+
+  const tabs = tabsRecipe({ position: 'left', orientation: 'vertical', hasExtra: true, classNames: { list: 'custom-list' } });
+  assert.ok(tabs.root.includes('flex-row'));
+  assert.ok(tabs.bar.includes('flex-col') && tabs.bar.includes('justify-between'));
+  assert.ok(tabs.list.includes('custom-list'));
+
+  const input = inputRecipe({ wrapped: true, classNames: { wrapper: 'ring-1', input: 'font-mono' } });
+  assert.ok(input.wrapper.includes('ring-1'));
+  assert.ok(input.input.includes('border-0') && input.input.includes('font-mono'));
+
+  assert.ok(dialogRecipe({ classNames: { close: 'top-4' } }).close.includes('top-4'));
+  assert.ok(sheetRecipe({ classNames: { panel: 'w-96' } }).panel.includes('w-96'));
+  assert.ok(selectRecipe({ classNames: { root: 'min-w-40' } }).root.includes('min-w-40'));
+});
 test('published CSS needs no consumer compiler and both entries match', () => {
   assert.equal(css, readFileSync(new URL('../dist/app.theme.css', import.meta.url), 'utf8'));
   assert.doesNotMatch(css, /@(?:theme|source|apply|tailwind|import|utility|reference)\b/u);

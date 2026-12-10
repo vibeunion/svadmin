@@ -57,6 +57,7 @@
 	import { setContext, tick } from "svelte";
 	import PopupPortal from "../popup-portal.svelte";
 	import { cn, type WithElementRef } from "../../../utils.js";
+	import { sheetRecipe, type SheetClassNames } from "../../../recipes.js";
 	import { useTranslation } from "@svadmin/core/i18n";
 	import { hasComponentConfig, useComponentConfig } from "../../component-config.js";
 	import { componentText, resolveComponentLocale } from "../../component-messages.js";
@@ -116,8 +117,8 @@
 		closeLabel?: string | undefined;
 		closeOnOverlayClick?: boolean | undefined;
 		maskClosable?: boolean | undefined;
+		classNames?: SheetClassNames | undefined;
 	};
-
 	let {
 		ref = $bindable(null),
 		open = $bindable(false),
@@ -132,6 +133,7 @@
 		escToClose,
 		unmountOnExit,
 		destroyOnClose,
+		classNames,
 		loading = false,
 		push,
 		focusLock,
@@ -432,6 +434,7 @@
 			}
 		};
 	});
+	const styles = $derived(sheetRecipe({ classNames }));
 </script>
 
 <svelte:document onkeydown={handleKeydown} />
@@ -446,7 +449,7 @@
 			hidden={!open || undefined}
 			data-state={open ? "open" : "closed"}
 			style:z-index={stackZIndex}
-			class="svadmin-sheet-overlay"
+			class={styles.overlay}
 			onclick={() => { if (effectiveCloseOnOverlayClick) close(); }}
 		></div>
 	{/if}
@@ -469,7 +472,7 @@
 		hidden={!open || undefined}
 		inert={!open || undefined}
 		aria-busy={loading ? "true" : undefined}
-		class={cn("svadmin-sheet-panel", className)}
+		class={cn(styles.panel, className)}
 		style={sizeInlineStyle}
 		{...restProps}
 	>
@@ -484,13 +487,13 @@
 				aria-valuemax={maxSize}
 				aria-valuenow={customSizePx ?? (effectiveSide === "left" || effectiveSide === "right" ? 384 : 320)}
 				data-sheet-resize-handle={effectiveSide}
-				class="svadmin-sheet-resize-handle"
+				class={styles.resizeHandle}
 				onpointerdown={startEdgeResize}
 				onkeydown={handleResizeKeydown}
 			></div>
 		{/if}
 		{#if loading}
-			<div class="absolute inset-0 z-20 flex items-center justify-center bg-background/70" role="status" aria-live="polite">
+			<div class={styles.loading} role="status" aria-live="polite">
 				<span class="svadmin-spin__icon size-5 border-2" aria-hidden="true"></span>
 			</div>
 		{/if}
@@ -509,7 +512,7 @@
 		{#if effectiveClosable}
 			<button
 				type="button"
-				class="svadmin-sheet-close"
+				class={styles.close}
 				onclick={close}
 			>
 				<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

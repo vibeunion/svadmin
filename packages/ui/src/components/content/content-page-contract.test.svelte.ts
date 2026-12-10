@@ -28,9 +28,9 @@ describe('content page layout contract', () => {
     expect(shell?.dataset['svadminContentPage']).toBe('access-review');
     expect(shell?.dataset['svadminContentPageWidth']).toBe('wide');
     expect(shell?.className).toContain('host-shell');
-    expect(shell?.className).toContain('space-y-[var(--svadmin-space-5)]');
+    expect(shell?.className).toContain('space-y-sv-5');
     expect(header?.getAttribute('data-svadmin-page-header')).toBe('');
-    expect(header?.className).toContain('space-y-[var(--svadmin-space-3)]');
+    expect(header?.className).toContain('space-y-sv-3');
     expect(view.getByTestId('page-child').textContent).toBe('Primary work area');
   });
 
@@ -64,7 +64,7 @@ describe('content page layout contract', () => {
 
     const header = view.container.querySelector<HTMLElement>('[data-svadmin-content-header]');
     expect(header?.className).toContain('host-header');
-    expect(header?.className).toContain('space-y-[var(--svadmin-space-3)]');
+    expect(header?.className).toContain('space-y-sv-3');
     expect(view.getByRole('heading', { level: 1 }).textContent).toBe('Exceptions');
     expect(view.getByRole('navigation', { name: 'Breadcrumb' })).not.toBeNull();
   });

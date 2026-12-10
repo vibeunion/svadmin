@@ -43,7 +43,7 @@
 		role="tabpanel"
 		hidden={!isActive ? true : undefined}
 		style={!isActive ? "display: none;" : undefined}
-		class={cn("svadmin-tabs-content", className)}
+		class={cn("svadmin-tabs-content", tabs?.classNames?.content, className)}
 		{...restProps}
 	>
 		{@render children?.()}
