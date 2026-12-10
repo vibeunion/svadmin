@@ -154,7 +154,7 @@ describe('visual parity, component tokens, illustrations, and Form useWatch', ()
         selectable: true,
         childrenColumnName: 'children',
         defaultExpandAllRows: true,
-        defaultColumnPinning: { left: ['name'] },
+        defaultColumnPinning: { left: ['name'], right: [] },
         fieldDefs: [
           { key: 'name', label: 'Department', type: 'text' },
           { key: 'headcount', label: 'Headcount', type: 'number' },
