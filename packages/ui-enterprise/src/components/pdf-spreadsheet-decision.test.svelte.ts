@@ -1,6 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { setLocale } from '@svadmin/core/i18n';
+import { afterEach, describe, expect, it } from 'vitest';
 import { render } from '@testing-library/svelte';
 import PdfDocumentViewer from './PdfDocumentViewer.svelte';
+
+afterEach(() => {
+  setLocale('en');
+});
 import SpreadsheetView from './SpreadsheetView.svelte';
 import DecisionTable from './DecisionTable.svelte';
 import OfflineSyncBanner from '@svadmin/ui/components/OfflineSyncBanner.svelte';
@@ -29,6 +34,28 @@ describe('PdfDocumentViewer, SpreadsheetView, DecisionTable, and OfflineSyncBann
     const iframe = view.container.querySelector('iframe');
     expect(iframe?.getAttribute('src')).toBe('/contracts/agreement.pdf');
     expect(iframe?.getAttribute('title')).toBe('Agreement.pdf');
+  });
+
+  it('localizes PdfDocumentViewer toolbar in zh-CN and respects allowPrint / allowDownload flags', () => {
+    setLocale('zh-CN');
+    const zhView = render(PdfDocumentViewer, {
+      fileName: '受控报告.pdf',
+      totalPages: 3,
+      currentPage: 1,
+      embedpdf: false,
+    });
+    expect(zhView.container.textContent).toContain('打印');
+    expect(zhView.container.textContent).toContain('下载');
+    expect(zhView.container.querySelector('[aria-label="上一页"]')).not.toBeNull();
+
+    const restrictedView = render(PdfDocumentViewer, {
+      fileName: '受控只读.pdf',
+      embedpdf: false,
+      allowPrint: false,
+      allowDownload: false,
+    });
+    expect(restrictedView.container.textContent).not.toContain('打印');
+    expect(restrictedView.container.textContent).not.toContain('下载');
   });
 
   it('renders SpreadsheetView with grid and formula evaluation', () => {

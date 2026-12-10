@@ -45,6 +45,7 @@
   } from './auto-table-helpers.js';
   import { table_getAllLeafColumns } from '@tanstack/table-core/static-functions';
   import type { TableRecord } from './table-contract.js';
+  import type { AutoTableColumnField } from './auto-table-types.js';
 
   interface Props {
     desktopTableEl?: HTMLElement | undefined;
@@ -53,7 +54,7 @@
     displayTableRows: Row<TableFeatures, TableRecord>[];
     pageRecordsData: readonly TableRecord[];
     total: number;
-    visibleFields: readonly FieldDefinition[];
+    visibleFields: readonly AutoTableColumnField[];
     visibleLeafColumnIds: string[];
     firstDataColumnId: string | undefined;
     writableFields: ReadonlySet<string>;
@@ -104,6 +105,7 @@
     expandedRowRender?: Snippet<[{ record: Record<string, unknown> }]>;
     summary?: Snippet<[{ data: BaseRecord[]; total: number; visibleColumnsCount: number }]>;
     summaryColumns?: readonly AutoTableSummaryColumn[];
+    columnEmptyText?: string | false | undefined;
     rowClassName?: ((record: Record<string, unknown>, index: number) => string | undefined) | undefined;
     onRowClick?: ((record: Record<string, unknown>, index: number, event: MouseEvent) => void) | undefined;
     onRowDoubleClick?: ((record: Record<string, unknown>, index: number, event: MouseEvent) => void) | undefined;
@@ -201,6 +203,7 @@
     onToggleTreeRow,
     onToggleColumnSort,
     onApplyHeaderFilter,
+    columnEmptyText,
     onClearHeaderFilter,
     onReorderVisibleRow,
     onVirtualScrollTopChange,
@@ -229,6 +232,34 @@
       }
     }
     return draggedRowIndex !== null && rowIndex < draggedRowIndex ? 'before' : 'after';
+  }
+
+  function handleRowKeydown(event: KeyboardEvent, row: Row<TableFeatures, TableRecord>, rowIndex: number): void {
+    if (isInteractiveRowTarget(event.target) && event.target !== event.currentTarget) return;
+    const currentRowEl = event.currentTarget as HTMLElement | null;
+    if (!currentRowEl) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      const tbody = currentRowEl.closest('tbody');
+      if (!tbody) return;
+      const rowEls = [...tbody.querySelectorAll<HTMLElement>('tr[data-svadmin-table-row]')];
+      const pos = rowEls.indexOf(currentRowEl);
+      if (pos < 0) return;
+      const nextEl = event.key === 'ArrowDown' ? rowEls[pos + 1] : rowEls[pos - 1];
+      if (nextEl) {
+        event.preventDefault();
+        nextEl.focus();
+      }
+      return;
+    }
+    if (event.key === ' ' && hasBatchSelectionHandler && isRowSelectableRecord(row.original)) {
+      event.preventDefault();
+      onToggleRowSelection(row);
+      return;
+    }
+    if (event.key === 'Enter' && onRowClick) {
+      event.preventDefault();
+      onRowClick(row.original, rowIndex, new MouseEvent('click', { bubbles: true }));
+    }
   }
 
   $effect(() => {
@@ -339,6 +370,8 @@
                     {headerFilter}
                     currentFilterValue={headerFilterState?.value}
                     currentFilterOperator={headerFilterState?.operator}
+                    filterSearch={headField?.filterSearch}
+                    filterDropdown={headField?.filterDropdown}
                     onToggleSort={(event: MouseEvent) => onToggleColumnSort(header.column, event)}
                     onApplyFilter={(operator: CrudOperator, val: unknown) => { if (headField) onApplyHeaderFilter(headField.key, operator, val); }}
                     onClearFilter={() => { if (headField) onClearHeaderFilter(headField.key); }}
@@ -414,6 +447,8 @@
                       {headerFilter}
                       currentFilterValue={groupFilterState?.value}
                       currentFilterOperator={groupFilterState?.operator}
+                      filterSearch={groupHeadField?.filterSearch}
+                      filterDropdown={groupHeadField?.filterDropdown}
                       onToggleSort={(event: MouseEvent) => onToggleColumnSort(header.column, event)}
                       onApplyFilter={(operator: CrudOperator, val: unknown) => { if (groupHeadField) onApplyHeaderFilter(groupHeadField.key, operator, val); }}
                       onClearFilter={() => { if (groupHeadField) onClearHeaderFilter(groupHeadField.key); }}
@@ -499,11 +534,13 @@
                   rowClassName?.(row.original, rowIndex),
                 )}
                 data-svadmin-table-row
+                tabindex={0}
                 data-virtual-row-id={virtual ? row.id : undefined}
                 data-dragging={isRowDragging ? 'true' : undefined}
                 data-drop-position={rowDropPos ?? undefined}
                 data-state={rowIsSelected(row.id) ? 'selected' : undefined}
                 data-row-id={id}
+                onkeydown={(event: KeyboardEvent) => handleRowKeydown(event, row, rowIndex)}
                 onclick={(event: MouseEvent) => { if (onRowClick && !isInteractiveRowTarget(event.target)) onRowClick(row.original, rowIndex, event); }}
                 ondblclick={(event: MouseEvent) => { if (onRowDoubleClick && !isInteractiveRowTarget(event.target)) onRowDoubleClick(row.original, rowIndex, event); }}
               >
@@ -536,6 +573,7 @@
                         {defaultCellRenderer}
                         {rowActions}
                         {defaultRowActions}
+                        {columnEmptyText}
                         onToggleSelect={onToggleRowSelection}
                         onToggleExpand={onToggleRowExpanded}
                       />

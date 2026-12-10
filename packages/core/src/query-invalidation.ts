@@ -168,5 +168,16 @@ export async function invalidateOwnedQueries(request: {
   });
   const settled = await Promise.allSettled(tasks);
   if (!current()) throw refreshSuperseded();
-  if (settled.some(result => result.status === 'rejected')) throw refreshFailed();
+  const failureIsReal = (result: PromiseSettledResult<void>): boolean => {
+    if (result.status !== 'rejected') return false;
+    // A query whose observer session was superseded mid-refetch is a cancelled
+    // stale read, not a refresh failure: its remounted observer fetches fresh
+    // data independently.
+    try {
+      const code: unknown = Object.getOwnPropertyDescriptor(result.reason, 'code')?.value;
+      if (code === 'QUERY_SESSION_SUPERSEDED') return false;
+    } catch { /* reflection failure keeps the failure real */ }
+    return true;
+  };
+  if (settled.some(failureIsReal)) throw refreshFailed();
 }

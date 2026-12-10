@@ -9,6 +9,8 @@ const modularStyleImports = new Set([
   './styles/base.css',
   './styles/primitives.css',
   './styles/legacy-components.css',
+  './styles/component-tokens.css',
+  './styles/pro-surface.css',
 ]);
 function readRepositoryFile(path: string): string {
   return readFileSync(join(repositoryRoot, path), 'utf8');

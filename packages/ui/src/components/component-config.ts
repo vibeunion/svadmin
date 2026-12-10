@@ -74,7 +74,7 @@ export type ComponentPropDefaults = Readonly<{
   readonly Tooltip?: Readonly<{ position?: 'top' | 'tl' | 'tr' | 'bottom' | 'bl' | 'br' | 'left' | 'lt' | 'lb' | 'right' | 'rt' | 'rb'; mini?: boolean; trigger?: 'hover' | 'click' | 'focus' }>;
   readonly Popover?: Readonly<{ position?: 'top' | 'tl' | 'tr' | 'bottom' | 'bl' | 'br' | 'left' | 'lt' | 'lb' | 'right' | 'rt' | 'rb'; trigger?: 'hover' | 'click' | 'focus'; showArrow?: boolean }>;
   readonly Dropdown?: Readonly<{ trigger?: 'click' | 'hover' | 'contextMenu'; position?: 'top' | 'tl' | 'tr' | 'bottom' | 'bl' | 'br'; popupMaxHeight?: number | string }>;
-  readonly Upload?: Readonly<{ listType?: 'text' | 'picture' | 'picture-card'; multiple?: boolean; draggable?: boolean; showUploadList?: boolean }>;
+  readonly Upload?: Readonly<{ listType?: 'text' | 'picture' | 'picture-card' | 'picture-circle'; multiple?: boolean; draggable?: boolean; showUploadList?: boolean }>;
   readonly Mentions?: Readonly<{ size?: 'mini' | 'small' | 'default' | 'large'; allowClear?: boolean; variant?: ControlVariant; split?: string }>;
   readonly Segmented?: Readonly<{ size?: 'mini' | 'small' | 'default' | 'large'; block?: boolean }>;
   readonly Skeleton?: Readonly<{ animation?: boolean }>;

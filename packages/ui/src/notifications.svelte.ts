@@ -18,6 +18,7 @@ export interface NotificationOptions {
   position?: NotificationPosition | undefined;
   duration?: number | undefined;
   pauseOnHover?: boolean | undefined;
+  showProgress?: boolean | undefined;
   actionLabel?: string | undefined;
   onAction?: (() => void) | undefined;
   onClose?: (() => void) | undefined;
@@ -32,6 +33,8 @@ export interface NotificationGlobalConfig {
   top?: number | undefined;
   bottom?: number | undefined;
   pauseOnHover?: boolean | undefined;
+  showProgress?: boolean | undefined;
+  stack?: boolean | { threshold?: number | undefined } | undefined;
 }
 
 export interface NotificationRecord extends Omit<NotificationOptions, 'id'> {
@@ -40,8 +43,8 @@ export interface NotificationRecord extends Omit<NotificationOptions, 'id'> {
   placement: NotificationPlacement;
   duration: number;
   pauseOnHover: boolean;
+  showProgress: boolean;
 }
-
 export interface NotificationController {
   readonly items: NotificationRecord[];
   config(next: NotificationGlobalConfig): void;
@@ -181,6 +184,7 @@ export function createNotificationController(): NotificationController {
       placement: resolvedPlacement,
       duration: options.duration ?? globalConfig.duration ?? 3000,
       pauseOnHover: options.pauseOnHover ?? globalConfig.pauseOnHover ?? true,
+      showProgress: options.showProgress ?? globalConfig.showProgress ?? false,
     };
     items = [...items, item];
     scheduleClose(item.id, item.duration);
@@ -199,6 +203,7 @@ export function createNotificationController(): NotificationController {
         placement: patch.placement || patch.position ? resolvePlacement(patch) : entry.placement,
         duration: patch.duration ?? entry.duration,
         pauseOnHover: patch.pauseOnHover ?? entry.pauseOnHover,
+        showProgress: patch.showProgress ?? entry.showProgress,
       };
       if (patch.content !== undefined && patch.description === undefined) {
         next.description = patch.content;

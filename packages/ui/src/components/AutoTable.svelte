@@ -82,7 +82,7 @@
     bordered = false, size: tableSizeProp, stripe = false, params: extraParams, manualRequest = false, debounceTime,
     tableAlertRender, tableAlertOptionRender, search: searchConfig, columnsState, toolbar: toolbarConfig,
     editable: editableConfig, revalidateOnFocus = false, tableExtraRender, ghost = false, cardBordered,
-    preserveSelectedRowKeys = true, beforeSearchSubmit,
+    preserveSelectedRowKeys = true, beforeSearchSubmit, columnEmptyText,
   }: AutoTableProps = $props();
 
   const editableCtrl = createAutoTableEditableController(
@@ -553,6 +553,40 @@
     markSavedViewDirty(); dataController.triggerManual(); listState.pagination = { ...pagination, ...info };
   }
   const findRowByKey = (key: string | number) => combinedRecordsData.find((r) => String(resolveRowId(r, primaryKey)) === String(key)) ?? { [primaryKey]: key };
+  export function scrollTo(target: { index?: number | undefined; key?: string | number | undefined; align?: 'start' | 'center' | 'end' | 'nearest' | undefined }): boolean {
+    let resolvedIndex = -1;
+    if (target.key !== undefined) {
+      const needle = String(target.key);
+      resolvedIndex = displayTableRows.findIndex((row) => String(resolveRowId(row.original, primaryKey)) === needle);
+    } else if (typeof target.index === 'number' && Number.isInteger(target.index) && target.index >= 0 && target.index < displayTableRows.length) {
+      resolvedIndex = target.index;
+    }
+    if (resolvedIndex < 0) return false;
+    const targetRow = displayTableRows[resolvedIndex];
+    const targetKey = targetRow ? String(resolveRowId(targetRow.original, primaryKey)) : undefined;
+    const scrollContainer = desktopTableEl?.querySelector<HTMLElement>('.svadmin-table-container') ?? desktopTableEl ?? tableRegion;
+    if (virtual) {
+      let offsetTop = 0;
+      for (let i = 0; i < resolvedIndex; i += 1) {
+        const r = displayTableRows[i];
+        const rk = r ? String(resolveRowId(r.original, primaryKey)) : '';
+        offsetTop += virtualMeasuredHeights[rk] ?? virtualRowHeight;
+      }
+      virtualScrollTop = offsetTop;
+      if (scrollContainer) scrollContainer.scrollTop = offsetTop;
+      return true;
+    }
+    const root = desktopTableEl ?? tableRegion;
+    if (root) {
+      const rowEl = targetKey
+        ? root.querySelector<HTMLElement>(`tbody tr[data-row-id="${CSS.escape(targetKey)}"]`)
+        : root.querySelectorAll<HTMLElement>('tbody tr')[resolvedIndex];
+      if (rowEl && typeof rowEl.scrollIntoView === 'function') {
+        rowEl.scrollIntoView({ block: target.align ?? 'nearest' });
+      }
+    }
+    return true;
+  }
   $effect(() => {
     actionRef?.({
       reload, reloadAndRest, reset, clearSelection, clearSelected: clearSelection, getSelectedIds, setPageInfo,
@@ -560,6 +594,7 @@
       cancelEditable: (k) => editableCtrl.cancelRow(k, findRowByKey(k)),
       saveEditable: async (k) => { await editableCtrl.saveRow(k, findRowByKey(k)); },
       setColumnPinning: updateColumnPinning, resetColumnSizing: handleResetColumnSizing,
+      scrollTo,
     });
   });
   $effect(() => {
@@ -718,6 +753,7 @@
           {displayTableRows} pageRecordsData={combinedRecordsData} total={query.data?.total ?? 0} {visibleFields}
           {currentPage} pageSize={pagination.pageSize ?? 10}
           visibleLeafColumnIds={tableModel.visibleLeafColumnIds} firstDataColumnId={tableModel.firstDataColumnId}
+          {columnEmptyText}
           {writableFields} {stickyHeader} {bordered} tableSize={tableSizeProp === 'middle' ? 'default' : tableSizeProp} {stripe} {scrollStartEdge} {scrollEndEdge} {virtual} {virtualViewportHeight}
           {virtualWindow} {currentDensity} {resizableColumns} stickyEdgeIds={tableModel.stickyEdgeIds} {selectionMode}
           hasBatchSelectionHandler={Boolean(batchActions || typeof tableAlertRender === 'function' || tableAlertOptionRender || onSelectionChange)} {allMatchingSelected}

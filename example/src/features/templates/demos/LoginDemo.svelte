@@ -14,12 +14,17 @@
 
   const ti = useTemplateI18n();
   let layout = $state<'split' | 'centered'>('split');
+  let heroTheme = $state<'light' | 'dark-carousel'>('dark-carousel');
   let enableCaptcha = $state(false);
   let lastAttempt = $state('');
 
   const layoutOptions = $derived([
     { value: 'split' as const, label: ti.text('Split', '分栏布局') },
     { value: 'centered' as const, label: ti.text('Centered', '居中布局') },
+  ]);
+  const heroThemeOptions = $derived([
+    { value: 'dark-carousel' as const, label: ti.text('Dark Carousel', '深色轮播') },
+    { value: 'light' as const, label: ti.text('Light Card', '浅色卡片') },
   ]);
 </script>
 
@@ -35,9 +40,13 @@
       </Button>
     {/snippet}
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-3">
         <span class="text-xs text-muted-foreground">{ti.text('Layout', '布局模式')}</span>
         <SegmentedControl options={layoutOptions} bind:value={layout} ariaLabel={ti.text('Login template layout', '登录页布局')} />
+        {#if layout === 'split'}
+          <span class="text-xs text-muted-foreground">{ti.text('Hero', '左侧视觉')}</span>
+          <SegmentedControl options={heroThemeOptions} bind:value={heroTheme} ariaLabel={ti.text('Login hero theme', '登录页左侧主题')} />
+        {/if}
       </div>
       <div class="flex items-center gap-4">
         <Checkbox bind:checked={enableCaptcha}>{ti.text('Enable slider captcha', '开启滑块安全验证')}</Checkbox>
@@ -51,6 +60,7 @@
   <div class="overflow-hidden rounded-lg border border-border">
     <LoginTemplate
       {layout}
+      {heroTheme}
       brandTitle="SVAdmin Cloud"
       brandDescription={ti.text(
         'Unified operations console for multi-tenant governance, analytics, and audit compliance.',

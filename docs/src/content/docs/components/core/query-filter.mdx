@@ -1,0 +1,26 @@
+---
+title: QueryFilter
+description: Responsive multi-column filter bar supporting right-side vertical-split actions with a 1px divider and collapsible extra rows.
+---
+
+import CoreComponentShowcase from '../../../../components/demos/CoreComponentShowcase.svelte';
+
+<CoreComponentShowcase kind="query-filter" locale="en" client:only="svelte" />
+
+## Usage
+
+```svelte
+<script lang="ts">
+  import { Input, QueryFilter } from '@svadmin/ui';
+  let keyword = $state('');
+</script>
+
+<QueryFilter cols={3} actionsLayout="vertical-split" onsubmit={handleSearch} onreset={handleReset}>
+  <Input bind:value={keyword} placeholder="Search..." />
+</QueryFilter>
+```
+
+## Key Capabilities
+
+- **`actionsLayout="vertical-split"`**: Right-aligned stacked Query / Reset / Collapse column separated by a clean 1px border.
+- **Responsive Grid**: Automatically adapts column counts across narrow, standard, and widescreen viewports.

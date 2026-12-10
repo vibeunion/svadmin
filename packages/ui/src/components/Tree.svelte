@@ -293,6 +293,59 @@
   );
   const renderedVisible = $derived(shouldVirtualize ? visible.slice(virtualStart, virtualEnd) : visible);
 
+  export async function scrollTo(
+    key: string,
+    options?: { expandAncestors?: boolean; align?: 'start' | 'center' | 'end' | 'nearest' },
+  ): Promise<boolean> {
+    if (!index.has(key)) return false;
+    if (options?.expandAncestors !== false) {
+      const ancestors: string[] = [];
+      let cursor = index.get(key)?.parentId;
+      while (cursor !== undefined) {
+        if (!expanded.has(cursor)) ancestors.push(cursor);
+        cursor = index.get(cursor)?.parentId;
+      }
+      if (ancestors.length > 0) {
+        const nextExpanded = [...expanded, ...ancestors];
+        if (expandedKeys !== undefined) {
+          expandedKeys = nextExpanded;
+        } else {
+          internalExpanded = nextExpanded;
+        }
+        onexpand?.(nextExpanded);
+        onExpand?.(nextExpanded);
+        await tick();
+      }
+    }
+    const pos = visible.findIndex((item) => item.node.id === key);
+    if (pos < 0) return false;
+    const align = options?.align ?? 'nearest';
+    if (shouldVirtualize) {
+      const itemTop = pos * itemHeight;
+      const itemBottom = itemTop + itemHeight;
+      let nextTop = treeScrollTop;
+      if (align === 'start') {
+        nextTop = itemTop;
+      } else if (align === 'center') {
+        nextTop = Math.max(0, itemTop - (viewportHeight - itemHeight) / 2);
+      } else if (align === 'end') {
+        nextTop = Math.max(0, itemBottom - viewportHeight);
+      } else if (itemTop < treeScrollTop) {
+        nextTop = itemTop;
+      } else if (itemBottom > treeScrollTop + viewportHeight) {
+        nextTop = Math.max(0, itemBottom - viewportHeight);
+      }
+      treeScrollTop = nextTop;
+      if (treeEl) treeEl.scrollTop = nextTop;
+      return true;
+    }
+    const targetRow = treeEl?.querySelector<HTMLElement>(`[data-tree-node-id="${CSS.escape(key)}"]`);
+    if (targetRow && typeof targetRow.scrollIntoView === 'function') {
+      targetRow.scrollIntoView({ block: align });
+    }
+    return true;
+  }
+
   const selected = $derived(new Set(selectedKeys));
   const checked = $derived.by(() => {
     const set = new Set(checkedKeys);
@@ -551,6 +604,7 @@
   {@const state = checkable ? checkState(node) : 'none'}
   <div
     role="none"
+    data-tree-node-id={node.id}
     class="svadmin-tree__row"
     class:is-selected={selected.has(node.id)}
     class:is-disabled={disabled || node.disabled}

@@ -19,6 +19,7 @@
   import { Plus, Trash2, Save, Loader2, Pencil, Check, X, GripVertical } from '@lucide/svelte';
   import { componentText } from './component-messages.js';
   import type { AutoTableSummaryColumn } from './auto-table-request.js';
+  import { observeHorizontalScrollEdges } from './auto-table-helpers.js';
   import EditableTableCell from './EditableTableCell.svelte';
   import {
     computeEditableStickyMeta,
@@ -218,6 +219,68 @@
     else if (!editableKeys.includes(key)) editableKeys = [...editableKeys, key];
   }
 
+  function focusEditableCellControl(targetRowKey: string | number, targetColKey: string): void {
+    queueMicrotask(() => {
+      if (typeof document === 'undefined') return;
+      const selector = `[data-editable-cell="${CSS.escape(`${String(targetRowKey)}:${targetColKey}`)}"]`;
+      const host = document.querySelector<HTMLElement>(selector);
+      const focusable = host?.querySelector<HTMLElement>('input, select, textarea, button, [tabindex="0"]');
+      (focusable ?? host)?.focus();
+    });
+  }
+
+  function navigateEditableCell(
+    currentRowIndex: number,
+    currentColIndex: number,
+    direction: 'next' | 'prev' | 'down' | 'up',
+  ): void {
+    if (rows.length === 0 || columns.length === 0) {
+      editingCell = null;
+      return;
+    }
+    const isEditableTarget = (rIdx: number, cIdx: number): boolean => {
+      const row = rows[rIdx];
+      const col = columns[cIdx];
+      if (!row || !col || col.readonly === true) return false;
+      return isEditableColumnCellEditable(col, row, rIdx, {});
+    };
+    if (direction === 'down' || direction === 'up') {
+      const step = direction === 'down' ? 1 : -1;
+      for (let r = currentRowIndex + step; r >= 0 && r < rows.length; r += step) {
+        if (isEditableTarget(r, currentColIndex)) {
+          const nextRow = rows[r];
+          const nextCol = columns[currentColIndex];
+          if (!nextRow || !nextCol) continue;
+          const nextKey = getRowId(nextRow, r);
+          editingCell = { rowKey: nextKey, colKey: nextCol.key, prevValue: nextRow[nextCol.key] };
+          focusEditableCellControl(nextKey, nextCol.key);
+          return;
+        }
+      }
+      editingCell = null;
+      return;
+    }
+    const total = rows.length * columns.length;
+    const startLinear = currentRowIndex * columns.length + currentColIndex;
+    const step = direction === 'next' ? 1 : -1;
+    for (let offset = 1; offset < total; offset += 1) {
+      const linear = startLinear + step * offset;
+      if (linear < 0 || linear >= total) break;
+      const r = Math.floor(linear / columns.length);
+      const c = linear % columns.length;
+      if (isEditableTarget(r, c)) {
+        const nextRow = rows[r];
+        const nextCol = columns[c];
+        if (!nextRow || !nextCol) continue;
+        const nextKey = getRowId(nextRow, r);
+        editingCell = { rowKey: nextKey, colKey: nextCol.key, prevValue: nextRow[nextCol.key] };
+        focusEditableCellControl(nextKey, nextCol.key);
+        return;
+      }
+    }
+    editingCell = null;
+  }
+
   async function saveSingleRow(row: Record<string, unknown>, rowIndex: number) {
     if (!(await validateRow(row, rowIndex))) return;
     const key = getRowId(row, rowIndex);
@@ -380,6 +443,13 @@
   }
 
   const totalColCount = $derived(columns.length + (hasActionsCol ? 1 : 0) + (hasLeadingDragCol ? 1 : 0));
+  let scrollHostEl = $state<HTMLElement | undefined>(undefined);
+  let scrollStartEdge = $state(false);
+  let scrollEndEdge = $state(false);
+  $effect(() => observeHorizontalScrollEdges(scrollHostEl, (start, end) => {
+    scrollStartEdge = start;
+    scrollEndEdge = end;
+  }));
 </script>
 
 <div class={cn('space-y-3 rounded-md border border-border bg-card p-4 shadow-xs text-xs', className)} data-svadmin-component="EditableTable" data-editable-mode={editableMode}>
@@ -423,7 +493,12 @@
     </p>
   {/if}
 
-  <div class="overflow-x-auto rounded-lg border border-border/60">
+  <div
+    bind:this={scrollHostEl}
+    data-scroll-start-edge={scrollStartEdge ? 'true' : undefined}
+    data-scroll-end-edge={scrollEndEdge ? 'true' : undefined}
+    class="svadmin-sticky-scroll-host overflow-x-auto rounded-lg border border-border/60"
+  >
     <table class="w-full text-start border-collapse">
       <thead class="bg-muted/40 font-semibold text-muted-foreground border-b border-border/60">
         <tr>
@@ -564,6 +639,7 @@
                           editingCell = null;
                         }
                       }}
+                      onNavigateCell={(direction) => navigateEditableCell(rowIndex, colIdx, direction)}
                     />
                   </div>
                 </div>

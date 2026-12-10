@@ -1,0 +1,26 @@
+---
+title: QueryFilter 查询筛选栏
+description: 响应式多列查询栏，支持右侧竖排操作列与 1px 竖向分割线（actionsLayout="vertical-split"）以及折叠展开。
+---
+
+import CoreComponentShowcase from '../../../../../components/demos/CoreComponentShowcase.svelte';
+
+<CoreComponentShowcase kind="query-filter" locale="zh-CN" client:only="svelte" />
+
+## 基础用法
+
+```svelte
+<script lang="ts">
+  import { Input, QueryFilter } from '@svadmin/ui';
+  let keyword = $state('');
+</script>
+
+<QueryFilter cols={3} actionsLayout="vertical-split" onsubmit={handleSearch} onreset={handleReset}>
+  <Input bind:value={keyword} placeholder="搜索关键词…" />
+</QueryFilter>
+```
+
+## 核心能力
+
+- **右侧竖排分隔操作列**：通过 `actionsLayout="vertical-split"` 呈现左表单、中分割线、右竖排查询/重置按钮布局。
+- **响应式列数**：根据容器宽度自动调整筛选网格列数并支持超行折叠。

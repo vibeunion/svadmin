@@ -348,8 +348,8 @@
       value={i18n.locale}
       onchange={(event) => selectLocale((event.target as HTMLSelectElement).value)}
       class={collapsed
-        ? 'h-8 w-auto min-w-0 max-w-full appearance-none rounded-md border border-border bg-sidebar px-1 text-center text-[10px] font-semibold text-sidebar-foreground/70 outline-none focus:ring-2 focus:ring-ring'
-        : 'h-8 w-auto min-w-0 max-w-full rounded-md border border-border bg-sidebar px-1.5 text-[11px] font-semibold text-sidebar-foreground/70 outline-none focus:ring-2 focus:ring-ring'}
+        ? 'h-8 w-auto min-w-0 max-w-full appearance-none rounded-[2px] border border-transparent bg-muted px-1 text-center text-xs font-medium text-sidebar-foreground outline-none hover:bg-accent focus:border-ring focus:bg-card'
+        : 'h-8 w-auto min-w-0 max-w-full rounded-[2px] border border-transparent bg-muted px-2 text-xs font-medium text-sidebar-foreground outline-none hover:bg-accent focus:border-ring focus:bg-card'}
     >
       {#each i18n.getAvailableLocales() as locale (locale)}
         <option value={locale}>{localeName(locale)}</option>
@@ -374,7 +374,7 @@
       {#if !collapsed}
         <a href={formatSidebarLink('/')} class="group flex items-center gap-2.5 min-w-0" title={title} onclick={(e) => { e.preventDefault(); adminContext.navigate('/'); }}>
           <SvadminLogo />
-          <span class="font-semibold text-[15px] tracking-[-0.01em] text-sidebar-foreground truncate">{title}</span>
+          <span class="font-semibold text-[15px] text-sidebar-foreground truncate">{title}</span>
         </a>
       {:else}
         <a
@@ -416,7 +416,7 @@
           data-svadmin-sidebar-search
           aria-label={componentText(i18n, i18n.locale, 'sidebar.searchPlaceholder')}
           placeholder={componentText(i18n, i18n.locale, 'sidebar.searchPlaceholder')}
-          class="h-8 w-full rounded-md border border-border/60 bg-background/80 ps-8 pe-2 text-xs text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-ring"
+          class="svadmin-sidebar-search-input h-8 w-full rounded-[2px] border border-transparent bg-muted ps-8 pe-2 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors hover:bg-accent/70 focus:border-ring focus:bg-card"
         />
       </div>
     </div>
@@ -645,7 +645,7 @@
               {#if collapsedButtonRender}
                 {@render collapsedButtonRender({ collapsed, toggle: onToggle })}
               {:else}
-                <TooltipButton tooltip={i18n.t('common.toggleSidebar')} aria-label={i18n.t('common.toggleSidebar')} variant="ghost" size="icon-sm" onclick={onToggle} class="h-8 w-8 rounded-md text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground">
+                <TooltipButton tooltip={i18n.t('common.toggleSidebar')} aria-label={i18n.t('common.toggleSidebar')} variant="secondary" size="icon-sm" onclick={onToggle} data-svadmin-sidebar-collapse-btn class="svadmin-sidebar-collapse-btn h-6 w-6 rounded-[2px] p-0 text-sidebar-foreground/70 hover:text-sidebar-foreground">
                   <ChevronLeft class="h-3.5 w-3.5" />
                 </TooltipButton>
               {/if}
@@ -679,7 +679,7 @@
             <Tooltip.Root>
               <Tooltip.Trigger>
                 {#snippet child({ props }: { props: Record<string, unknown> })}
-                  <Button {...props} aria-label={i18n.t('common.toggleSidebar')} variant="ghost" size="icon" onclick={onToggle} class="h-8 w-8 rounded-md text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground">
+                  <Button {...props} aria-label={i18n.t('common.toggleSidebar')} variant="secondary" size="icon-xs" onclick={onToggle} data-svadmin-sidebar-collapse-btn class="svadmin-sidebar-collapse-btn h-6 w-6 rounded-[2px] p-0 text-sidebar-foreground/70 hover:text-sidebar-foreground">
                     <ChevronRight class="h-3.5 w-3.5" />
                   </Button>
                 {/snippet}

@@ -48,7 +48,8 @@
     "doc:sync": "bun scripts/check-doc-sync.ts",
     "check:theme-contrast": "bun scripts/audit-theme-contrast.ts --check",
     "check:parity": "bun scripts/check-parity.ts --write",
-    "check:parity:verify": "bun scripts/check-parity.ts --check"
+    "check:parity:verify": "bun scripts/check-parity.ts --check",
+    "scaffold": "bun scripts/svadmin-scaffold.ts"
   },
   "keywords": [
     "svelte",
@@ -108,6 +109,7 @@
     "brace-expansion": "5.0.12",
     "braces": "3.0.3",
     "cross-spawn": "7.1.2",
+    "css-what": "8.1.0",
     "deepmerge": "4.3.1",
     "devalue": "5.9.4",
     "dompurify": "3.5.1",
