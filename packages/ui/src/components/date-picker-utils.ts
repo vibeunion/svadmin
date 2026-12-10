@@ -28,6 +28,7 @@ export function getDefaultWeekStartsOn(locale: string): 0 | 1 | 6 {
   if (customStart === 0 || customStart === 1 || customStart === 6) return customStart;
   const normalized = locale.trim().toLowerCase();
   if (!normalized) return 0;
+  if (normalized === 'ar' || normalized.startsWith('ar-')) return 6;
   if (
     normalized === 'en'
     || normalized === 'en-us'

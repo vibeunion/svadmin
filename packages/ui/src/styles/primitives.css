@@ -2686,7 +2686,7 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
 
 .svadmin-select {
   width: 100%;
-  height: var(--svadmin-select-height, var(--svadmin-control-h));
+  height: var(--svadmin-control-h);
   border: 1px solid var(--svadmin-select-border-color, var(--svadmin-input-border-color, transparent));
   border-radius: var(--svadmin-select-radius, var(--radius-sm));
   padding-block: 0.25rem;
@@ -2715,7 +2715,6 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
 .svadmin-select:focus-visible {
   background-color: var(--svadmin-input-active-bg, var(--card));
   border-color: var(--svadmin-input-active-border-color, var(--ring));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 20%, transparent);
 }
 
 :is(.dark, .svadmin-theme-dark) .svadmin-select {
