@@ -6,7 +6,7 @@
   "basedOnRecipeSource": "packages/ui/design/primitive-recipes.ts",
   "basedOnStylesheetBlob": "149f55f3782470ec6a1c942917c09510bd55320a",
   "recipeSource": "packages/ui/src/recipes.ts",
-  "recipeBlob": "b98b39f3423fd1981c42133601a762d3991c16e5",
+  "recipeBlob": "20461fdcb7eb7c05f38223e5216d99e7a0ebae36",
   "stylesheet": "packages/ui/src/components.css",
   "stylesheetBlob": "097038f7022b9132bd4791e92ecea7646d67d2fa",
   "figmaSynchronized": false,
