@@ -22,6 +22,7 @@ import {
   productDarkTokenMigration,
   productLightTokenMigration,
   productComponentSizeMigration,
+  surfaceCardMigration,
 } from './ui-browser-product-migration.mjs';
 
 const baseline = readFileSync(new URL('../packages/ui/test/style-baselines/components.css', import.meta.url), 'utf8');
@@ -54,14 +55,14 @@ test('reference changes only explicitly approved token, body, table and componen
   assert.deepEqual(tableSizeMigration, {
     '.svadmin-table-head': {
       height: ['2.25rem', '2.5rem'],
-      background: [null, 'var(--svadmin-fill-2, var(--muted))'],
+      background: [null, 'var(--muted)'],
       color: ['var(--foreground)', 'var(--foreground)'],
       'font-size': [null, '14px'],
       padding: ['0.5rem', '9px 16px'],
       'line-height': [null, '1.5715'],
     },
     '.svadmin-table-cell': {
-      height: [null, '2.5rem'], 'font-size': [null, '14px'],
+      height: [null, '2.5rem'], background: [null, 'var(--card)'], 'font-size': [null, '14px'],
       padding: ['0.5rem', '9px 16px'], 'line-height': [null, '1.5715'],
     },
   });
@@ -150,6 +151,15 @@ test('reference changes only explicitly approved token, body, table and componen
       }
     });
   }
+  reference.walkRules('[data-slot="card"]', rule => {
+    if (rule.parent?.type !== 'root') return;
+    for (const [property, [before, after]] of Object.entries(surfaceCardMigration)) {
+      const matches = rule.nodes.filter((node) => node.type === 'decl' && node.prop === property);
+      assert.equal(matches.length, 1);
+      assert.equal(matches[0].value, after);
+      matches[0].value = before;
+    }
+  });
   assert.equal(reference.toString(), baseline);
 });
 

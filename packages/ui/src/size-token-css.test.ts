@@ -171,6 +171,9 @@ describe('size token contract', () => {
     const counts = new Map<string, number>();
     postcss.parse(appCss).walkDecls((decl) => {
       if (!/^--svadmin-(?:control-h|row-h|table-head-h|table-state-min-h|space-\d|text-(?:caption|label|body|section|title)|leading-|section-gap|measure|focus-width|shell-|chrome-)/.test(decl.prop)) return;
+      // 卡面工作区允许在 [data-svadmin-surface-style] 上做局部密度覆盖，
+      // 但不能新增第二份全局基线。
+      if (decl.parent?.type === 'rule' && String(decl.parent.selector).includes('[data-svadmin-surface-style')) return;
       counts.set(decl.prop, (counts.get(decl.prop) ?? 0) + 1);
     });
     expect([...counts].filter(([, count]) => count > 1).map(([name]) => name)).toEqual([]);

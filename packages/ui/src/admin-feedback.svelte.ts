@@ -29,11 +29,15 @@ export function useAdminFeedback(): AdminFeedback {
       clear: () => controller.clear(),
     },
   );
+  const { variant: resolvedVariant, ...resolvedConfig } = useComponentConfig();
+  const config: ComponentConfig = resolvedVariant === undefined
+    ? resolvedConfig
+    : { ...resolvedConfig, variant: resolvedVariant };
   return {
     message: toast,
     notification: useNotificationController(),
     confirm,
-    config: useComponentConfig(),
+    config,
   };
 }
 

@@ -5,6 +5,7 @@ import AppearanceSettingsI18nScopeHost from '../../test/fixtures/AppearanceSetti
 
 vi.mock('@svadmin/core', () => ({
   getTheme: () => 'light',
+  getResolvedTheme: () => 'light',
   setTheme: vi.fn(),
   getColorTheme: () => 'violet',
   setColorTheme: vi.fn(),

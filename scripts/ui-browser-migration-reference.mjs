@@ -6,6 +6,7 @@ import {
   productComponentSizeMigration,
   productDarkTokenMigration,
   productLightTokenMigration,
+  surfaceCardMigration,
 } from './ui-browser-product-migration.mjs';
 
 // 独立记录历史基线到升级后目标的累计差异；禁止从候选 CSS 或计算样式生成期望。
@@ -98,7 +99,7 @@ export const visualContractAdditions = Object.freeze({
 export const tableSizeMigration = Object.freeze({
   '.svadmin-table-head': Object.freeze({
     height: Object.freeze(['2.25rem', '2.5rem']),
-    background: Object.freeze([null, 'var(--svadmin-fill-2, var(--muted))']),
+    background: Object.freeze([null, 'var(--muted)']),
     color: Object.freeze(['var(--foreground)', 'var(--foreground)']),
     'font-size': Object.freeze([null, '14px']),
     padding: Object.freeze(['0.5rem', '9px 16px']),
@@ -106,6 +107,8 @@ export const tableSizeMigration = Object.freeze({
   }),
   '.svadmin-table-cell': Object.freeze({
     height: Object.freeze([null, '2.5rem']),
+    // 组件令牌迁移后，数据单元格使用卡片表面而不是透明背景。
+    background: Object.freeze([null, 'var(--card)']),
     'font-size': Object.freeze([null, '14px']),
     padding: Object.freeze(['0.5rem', '9px 16px']),
     'line-height': Object.freeze([null, '1.5715']),
@@ -221,6 +224,7 @@ export function createMigrationReference(baselineCss) {
   migrateComponentDeclarations(root, tableSizeMigration);
   migrateComponentDeclarations(root, productComponentSizeMigration);
   migrateRootDeclarations(root, collapsibleSummarySelector, collapsibleSummaryMigration);
+  migrateRootDeclarations(root, '[data-slot="card"]', surfaceCardMigration);
   appendVisualContract(root);
   appendHostNormalization(root);
   appendComponentClassAdditions(root);
