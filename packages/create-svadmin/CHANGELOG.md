@@ -1,5 +1,47 @@
 # Changelog
 
+## [0.68.0](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.67.1...create-svadmin-v0.68.0) (2026-12-10)
+
+
+### 🚀 Features
+
+* **monorepo:** close SSR, charts, CLI, and devtools parity waves ([ce36c38](https://github.com/vibeunion/svadmin/commit/ce36c38cfc44c6a5f01247212b9898046a68622a))
+* **monorepo:** complete wave R8 overlay, layout, export and devtools parity ([fe8c7e7](https://github.com/vibeunion/svadmin/commit/fe8c7e78585dd1edda4816f0bc8415e8c65d0b06))
+* **ui:** align admin UI and workspace scope ([9714dfb](https://github.com/vibeunion/svadmin/commit/9714dfba3d4bab9f6c340780d63bf6e5ce63ee94))
+* **ui:** align Arco visual tokens and interaction contracts ([#784](https://github.com/vibeunion/svadmin/issues/784)) ([279bbf1](https://github.com/vibeunion/svadmin/commit/279bbf15d9fc5915080911d3ec013a4f31350287))
+* **ui:** align calendar, image, and QR panel metrics ([#858](https://github.com/vibeunion/svadmin/issues/858)) ([99468b3](https://github.com/vibeunion/svadmin/commit/99468b38f4299a63d0d59db36163a04f6fc008b7))
+* **ui:** complete waves 23-31 enterprise components, charts, locales and modular styles ([#976](https://github.com/vibeunion/svadmin/issues/976)) ([21ea059](https://github.com/vibeunion/svadmin/commit/21ea059bed470f41bf086d3097ceb8fdf7f84381))
+* **ui:** expand component parity, charts, and template coverage ([bf63d3d](https://github.com/vibeunion/svadmin/commit/bf63d3de0b2eb72f0a306f4e048971cf7e3f5031))
+
+
+### 🐛 Bug Fixes
+
+* **ui:** improve mobile safe-area, PageContainer spacing, and WebView touch ergonomics ([#951](https://github.com/vibeunion/svadmin/issues/951)) ([071ec53](https://github.com/vibeunion/svadmin/commit/071ec53a2b6be91ef68ebb8bc91d8c2d94e495ce))
+
+
+### 💅 Elegance & Refactoring
+
+* **monorepo:** complete stage 3 architecture consolidation and cleanup ([#979](https://github.com/vibeunion/svadmin/issues/979)) ([109383c](https://github.com/vibeunion/svadmin/commit/109383ca7d6294935b2c57c6a702b96c0f0c4d05))
+
+
+### 📝 Documentation
+
+* **create:** default AI business schemas to TypeBox ([#817](https://github.com/vibeunion/svadmin/issues/817)) ([bcd47c1](https://github.com/vibeunion/svadmin/commit/bcd47c1e0097a61043f39feebd3c23a973e865d4))
+* **ui:** neutralize the remaining upstream brand references ([d8ee460](https://github.com/vibeunion/svadmin/commit/d8ee46091e274d598b1f764a93d56da22abab13c))
+
+
+### 🔧 Miscellaneous Chores
+
+* **ci:** guard the repository vocabulary against upstream brand names ([64d9540](https://github.com/vibeunion/svadmin/commit/64d9540fbc5136cdf6f72dbd1867ae4a02073a1f))
+* **deps:** refresh parity docs and Svelte toolchain ([#948](https://github.com/vibeunion/svadmin/issues/948)) ([262971f](https://github.com/vibeunion/svadmin/commit/262971ff1f48d935885b6539fe9b88558ee20d1b))
+* **release:** synchronize workspace metadata ([81746ce](https://github.com/vibeunion/svadmin/commit/81746ce7783b6f1b16aa50cd221f025c0454e931))
+* **release:** synchronize workspace metadata ([302d069](https://github.com/vibeunion/svadmin/commit/302d069852b9c55c4cb21ee5914b91f2db08c639))
+* **release:** synchronize workspace metadata ([325108e](https://github.com/vibeunion/svadmin/commit/325108efcb5e14b45cc77e9f1e0bad7c1dbb8e19))
+* **release:** synchronize workspace metadata ([fa93ef3](https://github.com/vibeunion/svadmin/commit/fa93ef3c94c740c6a010d77ce630bfed89daceef))
+* **release:** synchronize workspace metadata ([ea5b2e2](https://github.com/vibeunion/svadmin/commit/ea5b2e2e8aed208679fe1042ce04508601fc9cd4))
+* **release:** synchronize workspace metadata ([7afe7bd](https://github.com/vibeunion/svadmin/commit/7afe7bdb53bfdc642019cccb8683717ee7f5eabe))
+* **release:** synchronize workspace metadata ([6399934](https://github.com/vibeunion/svadmin/commit/6399934237a422e2e53e094c0f4d089048eaf6d9))
+
 ## [0.67.1](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.67.0...create-svadmin-v0.67.1) (2026-12-10)
 
 
