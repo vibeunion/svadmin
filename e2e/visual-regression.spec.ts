@@ -343,4 +343,39 @@ test.describe('Visual regression snapshots', () => {
       });
     });
   });
+
+  test.describe('Pro surface modes & split login', () => {
+    test('captures split dark-carousel LoginTemplate snapshot', async ({ page }) => {
+      await applyColorScheme(page, 'light');
+      await login(page);
+      await page.goto('/#/templates/login');
+      await applyDocumentScheme(page, 'light');
+      await page.locator('[data-svadmin-login-brand][data-hero-theme="dark-carousel"]').waitFor({ state: 'visible', timeout: 20_000 });
+      const mask = await stabilizePage(page);
+      await expect(page).toHaveScreenshot('login-template-dark-carousel-light.png', {
+        animations: 'disabled',
+        fullPage: false,
+        mask,
+      });
+    });
+
+    for (const scheme of COLOR_SCHEMES) {
+      test(`captures Pro carded workspace snapshot (${scheme})`, async ({ page }) => {
+        await applyColorScheme(page, scheme);
+        await login(page);
+        await page.goto('/#/templates/workplace');
+        await applyDocumentScheme(page, scheme);
+        await page.evaluate(() => {
+          document.documentElement.dataset['svadminSurfaceStyle'] = 'carded';
+        });
+        await page.locator('h1, h2').filter({ visible: true }).first().waitFor({ state: 'visible', timeout: 25_000 });
+        const mask = await stabilizePage(page);
+        await expect(page).toHaveScreenshot(`workplace-carded-${scheme}.png`, {
+          animations: 'disabled',
+          fullPage: false,
+          mask,
+        });
+      });
+    }
+  });
 });

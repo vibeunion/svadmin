@@ -11,6 +11,8 @@ const modularStyleImports = new Set([
   './styles/base.css',
   './styles/primitives.css',
   './styles/legacy-components.css',
+  './styles/component-tokens.css',
+  './styles/pro-surface.css',
 ]);
 function readUiAppCss(): string {
   const uiSrc = resolve(root, 'packages/ui/src');

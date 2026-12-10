@@ -1,0 +1,24 @@
+---
+title: Tree 树形控件
+description: 支持大数据虚拟滚动、搜索高亮、严格勾选、异步加载子节点、拖拽排序以及命令式 scrollTo(key) 节点定位。
+---
+
+import CoreComponentShowcase from '../../../../../components/demos/CoreComponentShowcase.svelte';
+
+<CoreComponentShowcase kind="tree" locale="zh-CN" client:only="svelte" />
+
+## 基础用法
+
+```svelte
+<script lang="ts">
+  import { Tree } from '@svadmin/ui';
+  let treeRef = $state<{ scrollTo?: (key: string) => Promise<boolean> } | undefined>(undefined);
+</script>
+
+<Tree bind:this={treeRef} nodes={nodes} virtualized checkable showLine />
+```
+
+## 核心能力
+
+- **命令式定位 `scrollTo(key)`**：自动展开目标节点的全部祖先分支，并在虚拟滚动与常规模式下平滑定位至目标节点。
+- **虚拟化渲染**：节点数超过 `virtualThreshold` 自动启用窗口切片渲染。

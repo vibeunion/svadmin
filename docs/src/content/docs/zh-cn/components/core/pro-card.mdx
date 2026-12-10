@@ -1,0 +1,25 @@
+---
+title: ProCard 高级卡片
+description: 支持标题分割线、折叠展开、内嵌页签与水平/垂直分栏布局的企业级卡片容器。
+---
+
+import CoreComponentShowcase from '../../../../../components/demos/CoreComponentShowcase.svelte';
+
+<CoreComponentShowcase kind="pro-card" locale="zh-CN" client:only="svelte" />
+
+## 基础用法
+
+```svelte
+<script lang="ts">
+  import { ProCard } from '@svadmin/ui';
+</script>
+
+<ProCard title="服务概览" headerBordered collapsible>
+  <p>卡片主体内容</p>
+</ProCard>
+```
+
+## 核心能力
+
+- **灵活组合布局**：支持 `split="vertical" | "horizontal"`、响应式 `colSpan`、`ghost` 无边框嵌套与内嵌 `tabs`。
+- **令牌驱动表面**：全面响应 `--svadmin-card-padding`、`--svadmin-card-radius` 与 `carded` 卡片工作区模式。

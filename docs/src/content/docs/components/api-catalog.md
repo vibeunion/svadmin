@@ -1974,6 +1974,7 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `manualRequest` | `boolean` |  |  | `false` |  |
 | `debounceTime` | `number` |  |  |  |  |
 | `tableAlertRender` | `false \| Snippet<[{ selectedRowKeys: Array<string \| number>; selectedRows: Record<string, unknown>[]; onCleanSelected: () => void }]>` |  |  |  |  |
+| `columnEmptyText` | `string \| false` |  |  |  | 空单元格默认占位文本（例如 ''-'' 或 ''—''）；设为 'false' 关闭占位。 |
 | `search` | `AutoTableSearchConfig \| false` |  |  |  |  |
 | `columnsState` | `AutoTableColumnsStateConfig` |  |  |  |  |
 | `toolbar` | `AutoTableToolbarConfig` |  |  |  |  |
@@ -2010,6 +2011,20 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `tableExtraRender` | `Snippet<[{ data: Record<string, unknown>[]; total: number; selectedIds: Array<string \| number> }]>` |  | 表格与工具栏之间的额外渲染区域。 |
 | `cardRender` | `Snippet<[{ record: Record<string, unknown>; id: string \| number; selected: boolean; toggleSelect: () => void }]>` |  | 卡片视图自定义渲染槽位。 |
 | `tableAlertOptionRender` | `Snippet<[{ selectedRowKeys: Array<string \| number>; onCleanSelected: () => void }]>` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `headerBg` | `--svadmin-table-header-bg` | `var(--muted)` | Table header cell background |
+| `headerColor` | `--svadmin-table-header-color` | `var(--foreground)` | Table header text color |
+| `headerHeight` | `--svadmin-table-header-height` | `var(--svadmin-table-head-h)` | Table header row height |
+| `rowHeight` | `--svadmin-table-row-height` | `var(--svadmin-row-h)` | Table body row height |
+| `rowBg` | `--svadmin-table-row-bg` | `var(--card)` | Table body cell background |
+| `rowHoverBg` | `--svadmin-table-row-hover-bg` | `var(--svadmin-fill-1, var(--background))` | Table row hover background |
+| `rowSelectedBg` | `--svadmin-table-row-selected-bg` | `var(--accent)` | Selected table row background |
+| `borderColor` | `--svadmin-table-border-color` | `var(--border)` | Table cell divider color |
+| `cellFontSize` | `--svadmin-table-cell-font-size` | `var(--svadmin-text-body)` | Table body cell font size |
 
 ### AvatarField
 
@@ -3100,6 +3115,9 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `size` | `'mini' \| 'small' \| 'default' \| 'large'` |  |  |  |  |
 | `variant` | `ControlVariant` |  |  |  |  |
 | `fieldNames` | `TreeFieldNames` |  |  |  |  |
+| `virtual` | `boolean` |  |  |  |  |
+| `virtualThreshold` | `number` |  |  |  |  |
+| `virtualItemHeight` | `number` |  |  |  |  |
 | `class` | `string` |  |  |  |  |
 | `defaultValue` | `PathValue \| PathValue[]` |  |  |  |  |
 
@@ -3147,6 +3165,9 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `loadChildren` | `((node: OptionItem) => Promise<OptionItem[]>)` |  |  |  |  |
 | `loadedChildren` | `SvelteMap<string, LoadedChildren>` |  |  |  |  |
 | `panelRef` | `HTMLDivElement \| null` |  | $bindable | `null` |  |
+| `virtual` | `boolean` |  |  |  | 大数据列开启虚拟滚动（默认单列达到 virtualThreshold 自动开启，传 false 可强制关闭） |
+| `virtualThreshold` | `number` |  |  | `80` |  |
+| `virtualItemHeight` | `number` |  |  | `32` |  |
 | `class` | `string` |  |  | `''` |  |
 
 #### Events & Callbacks
@@ -3808,6 +3829,7 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `field` | `FieldDefinition` | yes |  |  |  |
 | `currentValue` | `unknown` |  |  |  |  |
 | `currentOperator` | `CrudOperator` |  |  | `'contains'` |  |
+| `filterSearch` | `boolean` |  |  |  | 在选项超过阈值或显式开启时显示选项搜索框 |
 | `class` | `string` |  |  | `''` |  |
 
 #### Events & Callbacks
@@ -3816,6 +3838,12 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `onapply` | `(operator: CrudOperator, value: unknown) => void` |  |  |
 | `onclear` | `() => void` |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `filterDropdown` | `Snippet<[ColumnHeaderFilterDropdownContext]>` |  | 自定义筛选下拉弹层（透传 value/operator/apply/clear/close） |
 
 ### ColumnMappingBuilder
 
@@ -5311,6 +5339,20 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `onChange` | `(( pagination: { current: number; pageSize: number }, filters: Record<string, (string \| number \| boolean)[]>, sorter: DataTableSorterState, ) => void)` |  |  |
 | `onchange` | `(( pagination: { current: number; pageSize: number }, filters: Record<string, (string \| number \| boolean)[]>, sorter: DataTableSorterState, ) => void)` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `headerBg` | `--svadmin-table-header-bg` | `var(--muted)` | Table header cell background |
+| `headerColor` | `--svadmin-table-header-color` | `var(--foreground)` | Table header text color |
+| `headerHeight` | `--svadmin-table-header-height` | `var(--svadmin-table-head-h)` | Table header row height |
+| `rowHeight` | `--svadmin-table-row-height` | `var(--svadmin-row-h)` | Table body row height |
+| `rowBg` | `--svadmin-table-row-bg` | `var(--card)` | Table body cell background |
+| `rowHoverBg` | `--svadmin-table-row-hover-bg` | `var(--svadmin-fill-1, var(--background))` | Table row hover background |
+| `rowSelectedBg` | `--svadmin-table-row-selected-bg` | `var(--accent)` | Selected table row background |
+| `borderColor` | `--svadmin-table-border-color` | `var(--border)` | Table cell divider color |
+| `cellFontSize` | `--svadmin-table-cell-font-size` | `var(--svadmin-text-body)` | Table body cell font size |
+
 ### DataTableShell
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/DataTableShell.svelte`
@@ -6213,6 +6255,13 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `triggerSnippet` | `Snippet` |  |  |
 | `children` | `Snippet` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-drawer-bg` | `var(--card)` | Drawer panel surface background |
+| `shadow` | `--svadmin-drawer-shadow` | `var(--shadow-overlay)` | Drawer panel elevation shadow |
+
 ### DropdownButton
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/DropdownButton.svelte`
@@ -6531,6 +6580,20 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | --- | --- | --- | --- |
 | `actionRender` | `Snippet<[EditableActionRenderContext]>` |  |  |
 | `summary` | `Snippet<[{ data: Record<string, unknown>[]; columns: EditableTableColumn[] }]>` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `headerBg` | `--svadmin-table-header-bg` | `var(--muted)` | Table header cell background |
+| `headerColor` | `--svadmin-table-header-color` | `var(--foreground)` | Table header text color |
+| `headerHeight` | `--svadmin-table-header-height` | `var(--svadmin-table-head-h)` | Table header row height |
+| `rowHeight` | `--svadmin-table-row-height` | `var(--svadmin-row-h)` | Table body row height |
+| `rowBg` | `--svadmin-table-row-bg` | `var(--card)` | Table body cell background |
+| `rowHoverBg` | `--svadmin-table-row-hover-bg` | `var(--svadmin-fill-1, var(--background))` | Table row hover background |
+| `rowSelectedBg` | `--svadmin-table-row-selected-bg` | `var(--accent)` | Selected table row background |
+| `borderColor` | `--svadmin-table-border-color` | `var(--border)` | Table cell divider color |
+| `cellFontSize` | `--svadmin-table-cell-font-size` | `var(--svadmin-text-body)` | Table body cell font size |
 
 ### EditableTabs
 
@@ -7664,6 +7727,13 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
 | `children` | `Snippet` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `labelColor` | `--svadmin-form-label-color` | `var(--foreground)` | Form field label text color |
+| `labelFontSize` | `--svadmin-form-label-font-size` | `var(--svadmin-text-body)` | Form field label font size |
 
 ### FormDependency
 
@@ -10336,6 +10406,15 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `itemRender` | `Snippet<[{ page: number; type: 'page' \| 'prev' \| 'next' \| 'jump-prev' \| 'jump-next'; originalElement: string }]>` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `itemSize` | `--svadmin-pagination-item-size` | `var(--svadmin-control-h)` | Pagination button size |
+| `itemRadius` | `--svadmin-pagination-item-radius` | `var(--border-radius-small, 2px)` | Pagination button border radius |
+| `itemActiveBg` | `--svadmin-pagination-item-active-bg` | `var(--primary-light-1, var(--accent))` | Active page item background |
+| `itemActiveColor` | `--svadmin-pagination-item-active-color` | `var(--primary)` | Active page item text color |
+
 ### LiveIndicator
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/LiveIndicator.svelte`
@@ -10573,6 +10652,8 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Prop | Type | Required | Bindable | Default | Description |
 | --- | --- | --- | --- | --- | --- |
 | `layout` | `'split' \| 'centered'` |  |  | `'split'` |  |
+| `heroTheme` | `'light' \| 'dark-carousel'` |  |  | `'light'` |  |
+| `heroSlides` | `readonly LoginHeroSlide[]` |  |  |  |  |
 | `brandTitle` | `string` |  |  | `'SVAdmin'` |  |
 | `brandDescription` | `string` |  |  |  |  |
 | `brandTagline` | `string` |  |  |  |  |
@@ -11185,6 +11266,18 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `icon` | `Snippet<[MenuEntry]>` |  |  |
 | `children` | `Snippet` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-menu-bg` | `var(--sidebar)` | Sidebar / menu container background |
+| `itemColor` | `--svadmin-menu-item-color` | `var(--sidebar-foreground)` | Menu item text color |
+| `itemHoverBg` | `--svadmin-menu-item-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | Menu item hover background |
+| `itemActiveBg` | `--svadmin-menu-item-active-bg` | `var(--svadmin-fill-2, var(--muted))` | Active menu item background |
+| `itemActiveColor` | `--svadmin-menu-item-active-color` | `var(--primary)` | Active menu item text & icon color |
+| `itemHeight` | `--svadmin-menu-item-height` | `2.5rem` | Vertical menu item height |
+| `itemRadius` | `--svadmin-menu-item-radius` | `var(--border-radius-small, 2px)` | Menu item border radius |
+
 ### MenuItem
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/MenuItem.svelte`
@@ -11633,6 +11726,14 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `triggerSnippet` | `Snippet` |  |  |
 | `children` | `Snippet` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-modal-bg` | `var(--color-bg-modal, var(--card))` | Modal dialog surface background |
+| `radius` | `--svadmin-modal-radius` | `var(--radius-md)` | Modal dialog border radius |
+| `shadow` | `--svadmin-modal-shadow` | `var(--shadow-overlay)` | Modal elevation shadow |
 
 ### ModalStepsForm
 
@@ -13564,6 +13665,16 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `cover` | `Snippet` |  | Cover media slot displayed at top |
 | `children` | `Snippet` |  | Body content slot |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-card-bg` | `var(--card)` | Card surface background |
+| `borderColor` | `--svadmin-card-border-color` | `var(--border)` | Card border color |
+| `radius` | `--svadmin-card-radius` | `var(--radius)` | Card border radius |
+| `padding` | `--svadmin-card-padding` | `1rem` | Card body padding |
+| `shadow` | `--svadmin-card-shadow` | `none` | Card resting box shadow |
+
 ### ProCardDivider
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/ProCardDivider.svelte`
@@ -13887,6 +13998,13 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
 | `children` | `Snippet` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `labelColor` | `--svadmin-form-label-color` | `var(--foreground)` | Form field label text color |
+| `labelFontSize` | `--svadmin-form-label-font-size` | `var(--svadmin-text-body)` | Form field label font size |
 
 ### ProFormCaptcha
 
@@ -15079,6 +15197,7 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `manualRequest` | `boolean` |  |  | `false` |  |
 | `debounceTime` | `number` |  |  |  |  |
 | `tableAlertRender` | `false \| Snippet<[{ selectedRowKeys: Array<string \| number>; selectedRows: Record<string, unknown>[]; onCleanSelected: () => void }]>` |  |  |  |  |
+| `columnEmptyText` | `string \| false` |  |  |  | 空单元格默认占位文本（例如 ''-'' 或 ''—''）；设为 'false' 关闭占位。 |
 | `search` | `AutoTableSearchConfig \| false` |  |  |  |  |
 | `columnsState` | `AutoTableColumnsStateConfig` |  |  |  |  |
 | `toolbar` | `AutoTableToolbarConfig` |  |  |  |  |
@@ -15257,6 +15376,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `labelWidth` | `number \| string` |  |  |  | Optional label width forwarded by search config. |
 | `labelAlign` | `'left' \| 'right'` |  |  |  | Optional label alignment |
 | `split` | `boolean` |  |  | `false` | Whether to display dashed divider above trailing action row / between filter rows |
+| `actionsLayout` | `'inline' \| 'vertical-split'` |  |  | `'inline'` | Action layout: inline trailing row (default) or vertical-split right column with 1px divider |
 | `submitter` | `ProFormSubmitterConfig \| false` |  |  |  | Submitter configuration matching ProForm |
 | `defaultColsNumber` | `number` |  |  |  | Explicit number of visible fields before collapsing (overrides cols - 1 calculation). |
 | `class` | `string` |  |  | `''` | Custom class for the wrapper container |
@@ -15280,6 +15400,13 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `extra` | `Snippet` |  | Custom extra action buttons slot next to search/reset |
 | `collapseRender` | `Snippet<[{ collapsed: boolean; toggle: () => void }]>` |  | Custom collapse toggle render snippet. |
 | `footerRender` | `Snippet<[{ collapsed: boolean; loading: boolean; toggle: () => void; reset: () => void }]>` |  | Custom footer / action bar render snippet. |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `labelColor` | `--svadmin-form-label-color` | `var(--foreground)` | Form field label text color |
+| `labelFontSize` | `--svadmin-form-label-font-size` | `var(--svadmin-text-body)` | Form field label font size |
 
 ### QuickActionDrawer
 
@@ -16322,6 +16449,17 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `renderOption` | `Snippet<[SelectOptionItem, boolean]>` |  |  |
 | `renderTag` | `Snippet<[{ value: string \| number; label: string; closable: boolean; onClose: () => void }]>` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-select-bg` | `var(--svadmin-fill-2, var(--muted))` | Select trigger background |
+| `hoverBg` | `--svadmin-select-hover-bg` | `var(--svadmin-fill-3, var(--border))` | Select trigger hover background |
+| `radius` | `--svadmin-select-radius` | `var(--border-radius-small, 2px)` | Select trigger border radius |
+| `optionHeight` | `--svadmin-select-option-height` | `2.25rem` | Dropdown option row height |
+| `optionHoverBg` | `--svadmin-select-option-hover-bg` | `var(--muted)` | Dropdown option hover background |
+| `optionSelectedBg` | `--svadmin-select-option-selected-bg` | `var(--accent)` | Dropdown option selected background |
+
 ### RichTextField
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/fields/RichTextField.svelte`
@@ -16841,6 +16979,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `filterItems` | `LightFilterItem[]` |  |  |  |  |
 | `filterValues` | `Record<string, unknown>` |  | $bindable | `{}` |  |
 | `filterMode` | `'query' \| 'light'` |  |  | `'query'` |  |
+| `actionsLayout` | `'inline' \| 'vertical-split'` |  |  | `'inline'` |  |
 | `showToolbarOptions` | `boolean` |  |  | `true` |  |
 | `resourceName` | `string` |  |  |  |  |
 | `rendering` | `ResourceRendering` |  |  |  |  |
@@ -17443,6 +17582,18 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `menuHeader` | `Snippet<[{ collapsed: boolean }]>` |  |  |
 | `menuFooter` | `Snippet<[{ collapsed: boolean }]>` |  |  |
 | `menuExtraRender` | `Snippet<[{ collapsed: boolean }]>` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-menu-bg` | `var(--sidebar)` | Sidebar / menu container background |
+| `itemColor` | `--svadmin-menu-item-color` | `var(--sidebar-foreground)` | Menu item text color |
+| `itemHoverBg` | `--svadmin-menu-item-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | Menu item hover background |
+| `itemActiveBg` | `--svadmin-menu-item-active-bg` | `var(--svadmin-fill-2, var(--muted))` | Active menu item background |
+| `itemActiveColor` | `--svadmin-menu-item-active-color` | `var(--primary)` | Active menu item text & icon color |
+| `itemHeight` | `--svadmin-menu-item-height` | `2.5rem` | Vertical menu item height |
+| `itemRadius` | `--svadmin-menu-item-radius` | `var(--border-radius-small, 2px)` | Menu item border radius |
 
 ### SignatureDebugger
 
@@ -18872,6 +19023,13 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `icon` | `Snippet` |  |  |
 | `children` | `Snippet` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `radius` | `--svadmin-tag-radius` | `var(--border-radius-small, 2px)` | Tag border radius |
+| `height` | `--svadmin-tag-height` | `1.5rem` | Default tag height |
+
 ### TagField
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/fields/TagField.svelte`
@@ -19312,6 +19470,18 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | --- | --- | --- | --- | --- | --- |
 | `value` | `string \| null` | yes |  |  |  |
 | `maxLength` | `number` |  |  |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-input-bg` | `var(--svadmin-fill-2, var(--muted))` | Default filled input background |
+| `hoverBg` | `--svadmin-input-hover-bg` | `var(--svadmin-fill-3, var(--border))` | Input hover background |
+| `activeBg` | `--svadmin-input-active-bg` | `var(--card)` | Input focus background |
+| `borderColor` | `--svadmin-input-border-color` | `transparent` | Input resting border color |
+| `activeBorderColor` | `--svadmin-input-active-border-color` | `var(--ring)` | Input focused border color |
+| `radius` | `--svadmin-input-radius` | `var(--border-radius-small, 2px)` | Input border radius |
+| `height` | `--svadmin-input-height` | `var(--svadmin-control-h)` | Default input height |
 
 ### ThemedTitle
 
@@ -20300,6 +20470,20 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `rowActions` | `Snippet<[{ record: Record<string, unknown>; id: string \| number }]>` |  |  |
 | `customCell` | `Snippet<[{ column: TreeTableColumn; record: Record<string, unknown>; value: unknown }]>` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `headerBg` | `--svadmin-table-header-bg` | `var(--muted)` | Table header cell background |
+| `headerColor` | `--svadmin-table-header-color` | `var(--foreground)` | Table header text color |
+| `headerHeight` | `--svadmin-table-header-height` | `var(--svadmin-table-head-h)` | Table header row height |
+| `rowHeight` | `--svadmin-table-row-height` | `var(--svadmin-row-h)` | Table body row height |
+| `rowBg` | `--svadmin-table-row-bg` | `var(--card)` | Table body cell background |
+| `rowHoverBg` | `--svadmin-table-row-hover-bg` | `var(--svadmin-fill-1, var(--background))` | Table row hover background |
+| `rowSelectedBg` | `--svadmin-table-row-selected-bg` | `var(--accent)` | Selected table row background |
+| `borderColor` | `--svadmin-table-border-color` | `var(--border)` | Table cell divider color |
+| `cellFontSize` | `--svadmin-table-cell-font-size` | `var(--svadmin-text-body)` | Table body cell font size |
+
 ### TreeTransfer
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/TreeTransfer.svelte`
@@ -21091,6 +21275,20 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | --- | --- | --- | --- |
 | `rowSnippet` | `Snippet<[Record<string, unknown>, number]>` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `headerBg` | `--svadmin-table-header-bg` | `var(--muted)` | Table header cell background |
+| `headerColor` | `--svadmin-table-header-color` | `var(--foreground)` | Table header text color |
+| `headerHeight` | `--svadmin-table-header-height` | `var(--svadmin-table-head-h)` | Table header row height |
+| `rowHeight` | `--svadmin-table-row-height` | `var(--svadmin-row-h)` | Table body row height |
+| `rowBg` | `--svadmin-table-row-bg` | `var(--card)` | Table body cell background |
+| `rowHoverBg` | `--svadmin-table-row-hover-bg` | `var(--svadmin-fill-1, var(--background))` | Table row hover background |
+| `rowSelectedBg` | `--svadmin-table-row-selected-bg` | `var(--accent)` | Selected table row background |
+| `borderColor` | `--svadmin-table-border-color` | `var(--border)` | Table cell divider color |
+| `cellFontSize` | `--svadmin-table-cell-font-size` | `var(--svadmin-text-body)` | Table body cell font size |
+
 ### VirtualTreeSelect
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/VirtualTreeSelect.svelte`
@@ -21764,11 +21962,136 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `value` | `unknown` |  | $bindable | `null` |  |
 | `values` | `unknown` |  | $bindable | `[]` |  |
 
+
+## Component Design Tokens (12 groups · 59 tokens)
+
+All tokens are defined in `packages/ui/src/styles/component-tokens.css`, backed by semantic primitives, and overridable via `ConfigProvider.themeConfig.components` or CSS custom properties.
+
+### Button
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `radius` | `--svadmin-button-radius` | `var(--border-radius-small, 2px)` | Button border radius |
+| `height` | `--svadmin-button-height` | `var(--svadmin-control-h)` | Default button height |
+| `paddingInline` | `--svadmin-button-padding-inline` | `15px` | Horizontal padding of default button |
+| `fontWeight` | `--svadmin-button-font-weight` | `400` | Button label font weight |
+| `primaryBg` | `--svadmin-button-primary-bg` | `var(--primary)` | Primary button background |
+| `primaryHoverBg` | `--svadmin-button-primary-hover-bg` | `var(--primary-5, var(--primary))` | Primary button hover background |
+| `primaryActiveBg` | `--svadmin-button-primary-active-bg` | `var(--primary-7, var(--primary))` | Primary button active background |
+
+### Input
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-input-bg` | `var(--svadmin-fill-2, var(--muted))` | Default filled input background |
+| `hoverBg` | `--svadmin-input-hover-bg` | `var(--svadmin-fill-3, var(--border))` | Input hover background |
+| `activeBg` | `--svadmin-input-active-bg` | `var(--card)` | Input focus background |
+| `borderColor` | `--svadmin-input-border-color` | `transparent` | Input resting border color |
+| `activeBorderColor` | `--svadmin-input-active-border-color` | `var(--ring)` | Input focused border color |
+| `radius` | `--svadmin-input-radius` | `var(--border-radius-small, 2px)` | Input border radius |
+| `height` | `--svadmin-input-height` | `var(--svadmin-control-h)` | Default input height |
+
+### Select
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-select-bg` | `var(--svadmin-fill-2, var(--muted))` | Select trigger background |
+| `hoverBg` | `--svadmin-select-hover-bg` | `var(--svadmin-fill-3, var(--border))` | Select trigger hover background |
+| `radius` | `--svadmin-select-radius` | `var(--border-radius-small, 2px)` | Select trigger border radius |
+| `optionHeight` | `--svadmin-select-option-height` | `2.25rem` | Dropdown option row height |
+| `optionHoverBg` | `--svadmin-select-option-hover-bg` | `var(--muted)` | Dropdown option hover background |
+| `optionSelectedBg` | `--svadmin-select-option-selected-bg` | `var(--accent)` | Dropdown option selected background |
+
+### Table
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `headerBg` | `--svadmin-table-header-bg` | `var(--muted)` | Table header cell background |
+| `headerColor` | `--svadmin-table-header-color` | `var(--foreground)` | Table header text color |
+| `headerHeight` | `--svadmin-table-header-height` | `var(--svadmin-table-head-h)` | Table header row height |
+| `rowHeight` | `--svadmin-table-row-height` | `var(--svadmin-row-h)` | Table body row height |
+| `rowBg` | `--svadmin-table-row-bg` | `var(--card)` | Table body cell background |
+| `rowHoverBg` | `--svadmin-table-row-hover-bg` | `var(--svadmin-fill-1, var(--background))` | Table row hover background |
+| `rowSelectedBg` | `--svadmin-table-row-selected-bg` | `var(--accent)` | Selected table row background |
+| `borderColor` | `--svadmin-table-border-color` | `var(--border)` | Table cell divider color |
+| `cellFontSize` | `--svadmin-table-cell-font-size` | `var(--svadmin-text-body)` | Table body cell font size |
+
+### Card
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-card-bg` | `var(--card)` | Card surface background |
+| `borderColor` | `--svadmin-card-border-color` | `var(--border)` | Card border color |
+| `radius` | `--svadmin-card-radius` | `var(--radius)` | Card border radius |
+| `padding` | `--svadmin-card-padding` | `1rem` | Card body padding |
+| `shadow` | `--svadmin-card-shadow` | `none` | Card resting box shadow |
+
+### Tabs
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `inkBarColor` | `--svadmin-tabs-ink-bar-color` | `var(--primary)` | Active line-tab indicator color |
+| `itemColor` | `--svadmin-tabs-item-color` | `var(--muted-foreground)` | Inactive tab text color |
+| `itemActiveColor` | `--svadmin-tabs-item-active-color` | `var(--primary)` | Active tab text color |
+| `barBorderColor` | `--svadmin-tabs-bar-border-color` | `var(--border)` | Bottom track divider color |
+| `itemHeight` | `--svadmin-tabs-item-height` | `var(--svadmin-control-h)` | Tab trigger height |
+
+### Menu
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-menu-bg` | `var(--sidebar)` | Sidebar / menu container background |
+| `itemColor` | `--svadmin-menu-item-color` | `var(--sidebar-foreground)` | Menu item text color |
+| `itemHoverBg` | `--svadmin-menu-item-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | Menu item hover background |
+| `itemActiveBg` | `--svadmin-menu-item-active-bg` | `var(--svadmin-fill-2, var(--muted))` | Active menu item background |
+| `itemActiveColor` | `--svadmin-menu-item-active-color` | `var(--primary)` | Active menu item text & icon color |
+| `itemHeight` | `--svadmin-menu-item-height` | `2.5rem` | Vertical menu item height |
+| `itemRadius` | `--svadmin-menu-item-radius` | `var(--border-radius-small, 2px)` | Menu item border radius |
+
+### Modal
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-modal-bg` | `var(--color-bg-modal, var(--card))` | Modal dialog surface background |
+| `radius` | `--svadmin-modal-radius` | `var(--radius-md)` | Modal dialog border radius |
+| `shadow` | `--svadmin-modal-shadow` | `var(--shadow-overlay)` | Modal elevation shadow |
+
+### Drawer
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-drawer-bg` | `var(--card)` | Drawer panel surface background |
+| `shadow` | `--svadmin-drawer-shadow` | `var(--shadow-overlay)` | Drawer panel elevation shadow |
+
+### Tag
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `radius` | `--svadmin-tag-radius` | `var(--border-radius-small, 2px)` | Tag border radius |
+| `height` | `--svadmin-tag-height` | `1.5rem` | Default tag height |
+
+### Pagination
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `itemSize` | `--svadmin-pagination-item-size` | `var(--svadmin-control-h)` | Pagination button size |
+| `itemRadius` | `--svadmin-pagination-item-radius` | `var(--border-radius-small, 2px)` | Pagination button border radius |
+| `itemActiveBg` | `--svadmin-pagination-item-active-bg` | `var(--primary-light-1, var(--accent))` | Active page item background |
+| `itemActiveColor` | `--svadmin-pagination-item-active-color` | `var(--primary)` | Active page item text color |
+
+### Form
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `labelColor` | `--svadmin-form-label-color` | `var(--foreground)` | Form field label text color |
+| `labelFontSize` | `--svadmin-form-label-font-size` | `var(--svadmin-text-body)` | Form field label font size |
+
+
 ## Public Package Export Index
 
-### @svadmin/ui (561 component exports)
+### @svadmin/ui (562 component exports)
 
-`AboutSettings` · `Access` · `AccountCenterTemplate` · `ActivityFeed` · `ActivityTimeline` · `AdminApp` · `AdminLockController` · `AdvancedDetailTemplate` · `AdvancedFormTemplate` · `AdvancedProfileTemplate` · `AdvancedQueryBuilder` · `Affix` · `AnalysisTemplate` · `Anchor` · `AnchorLink` · `AnimatedCounter` · `AnomalyBadge` · `AntiTamperWatermark` · `ApiKeyList` · `ApiSettings` · `App` · `AppFooter` · `AppLayout` · `AppListSwitcher` · `AppShellPage` · `AppearanceSettings` · `AuditLogDrawer` · `AuditLogViewer` · `AuditSection` · `AuditTimeline` · `AuthPageShell` · `Authenticated` · `AutoComplete` · `AutoForm` · `AutoSaveIndicator` · `AutoTable` · `Avatar` · `AvatarField` · `AvatarGroup` · `BackTop` · `Badge` · `BadgeRibbon` · `Barcode` · `BasicDetailTemplate` · `BasicFormTemplate` · `BasicListTemplate` · `BasicProfileTemplate` · `BatchActionBar` · `BatchEditModal` · `BatchEditorModal` · `BetaSchemaForm` · `BooleanField` · `Breadcrumbs` · `Button` · `ButtonGroup` · `COMPONENT_TOKEN_REGISTRY` · `Calendar` · `Can` · `CanAccess` · `CancelTaskButton` · `CardGrid` · `CardListTemplate` · `CardMeta` · `Carousel` · `Cascader` · `CascaderPanel` · `CatchAllNavigate` · `ChartContainer` · `CheckCard` · `CheckCardGroup` · `CheckableTag` · `Checkbox` · `CheckboxGroup` · `CloneButton` · `CodeField` · `Col` · `Collapse` · `CollapseItemPanel` · `ColorPicker` · `ColumnFilterBuilder` · `ColumnHeaderFilter` · `ColumnSettings` · `ColumnVisibilityDrawer` · `ComboboxField` · `Command` · `CommandPalette` · `Comment` · `CommentThread` · `CompanyProfilePage` · `ConcurrentConflictModal` · `ConfigErrorScreen` · `ConfigProvider` · `ConfigurationPage` · `ConfirmDialog` · `ConfirmDialogHost` · `ContentPageHeader` · `ContentPageShell` · `ContextMenu` · `CopyButton` · `CopyField` · `CopyableText` · `Countdown` · `CoverageMatrix` · `CreateButton` · `CreateInferencer` · `CreatePage` · `CurrencyField` · `CursorListFooter` · `DARK_QUERY` · `DEFAULT_CUSTOM_BRAND_COLOR` · `DashboardMetricGrid` · `DashboardPage` · `DashboardView` · `DataPanel` · `DataState` · `DataTable` · `DataTableShell` · `DateField` · `DatePicker` · `DateRangeField` · `DateRangeInput` · `DateRangePicker` · `DateTimeInput` · `DateTimePicker` · `DateTimeRangePicker` · `DeleteButton` · `DescriptionList` · `Descriptions` · `DetailDrawer` · `DevTools` · `DevframePanel` · `DiffViewer` · `DigitRangeField` · `DigitRangeInput` · `DirectoryTree` · `Divider` · `DoubleCheckModal` · `DragSortTable` · `DraggableGrid` · `DraggableHeader` · `DraggableRowTable` · `Drawer` · `DrawerForm` · `DropdownButton` · `DynamicFormList` · `EditButton` · `EditInferencer` · `EditPage` · `EditableProTable` · `EditableTable` · `EditableTabs` · `EllipsisText` · `EmailField` · `Empty` · `EmptyState` · `ErrorBoundary` · `ErrorComponent` · `ErrorPage` · `ErrorSummary` · `EvidenceCard` · `ExceptionTemplate` · `ExportButton` · `FONT_FAMILY_MAP` · `FeedbackNotice` · `FieldRenderer` · `FileBrowser` · `FileField` · `FileList` · `FileUpload` · `FilterBuilder` · `FilterDropdown` · `FilterTagBar` · `FilterToolbar` · `Flex` · `FloatButton` · `FloatButtonBackTop` · `FloatButtonGroup` · `FooterToolbar` · `ForgotPasswordPage` · `Form` · `FormDependency` · `FormItem` · `FormList` · `FullScreenButton` · `FullscreenButton` · `GetStartedPage` · `GlobalNoticeDrawer` · `GlobalShortcuts` · `Grid` · `GridCell` · `GridItem` · `GroupFormTemplate` · `GroupedTable` · `Header` · `HighlightText` · `INTENT_PRELOAD_BUDGET` · `Icon` · `Image` · `ImageCropper` · `ImageField` · `ImagePreview` · `ImagePreviewGroup` · `ImportButton` · `ImportDropzone` · `ImportMembersPage` · `ImportWizard` · `InferencerPanel` · `InfiniteList` · `InlineEdit` · `Input` · `InputGroup` · `InputNumber` · `InputPair` · `InputPassword` · `InputSearch` · `InputTag` · `InputTextArea` · `IntegrationCard` · `IntegrationsSettings` · `ItemList` · `JsonField` · `JsonSchemaForm` · `JsonViewer` · `KeyboardShortcuts` · `KeyboardShortcutsModal` · `KpiCard` · `Label` · `Layout` · `LayoutContent` · `LayoutFooter` · `LayoutHeader` · `LayoutKeepAliveViewport` · `LayoutPrimitive` · `LayoutSider` · `LayoutTabBar` · `LightFilter` · `Link` · `List` · `ListButton` · `ListFooter` · `ListInferencer` · `ListItem` · `ListItemMeta` · `ListPage` · `ListPagination` · `LiveIndicator` · `LockScreen` · `LoginForm` · `LoginFormPage` · `LoginPage` · `LoginTemplate` · `MOBILE_QUERY` · `MarkdownField` · `Marquee` · `Masonry` · `MasterDetailView` · `MediaLibraryModal` · `MediaPlayer` · `MediaThumbnail` · `MemberList` · `MembersStarterPage` · `Mention` · `Mentions` · `MentionsInput` · `Menu` · `MenuItem` · `MenuItemGroup` · `MenuManagementTemplate` · `Message` · `MetricBlock` · `MetricGrid` · `MetricStrip` · `Modal` · `ModalForm` · `ModalStepsForm` · `MoneyInput` · `MonitorTemplate` · `MonthPicker` · `MultiDimensionAnalysisTemplate` · `MultiSelectField` · `MultiTabKeepAlive` · `NUMERIC_INPUT_LOCALES` · `NavigateToResource` · `NetworkTable` · `NetworkUserCard` · `Notification` · `NotificationCenter` · `NotificationDrawer` · `NotificationDrawerItem` · `NotificationHost` · `NotificationsSettings` · `NumberField` · `NumberInput` · `NumericInput` · `OfflineBanner` · `OfflineSyncBanner` · `OtpInput` · `Overflow` · `OverflowList` · `PHONE_DIAL_CODES` · `PageContainer` · `PageHeader` · `PagePattern` · `PageSection` · `PageSkeleton` · `PageToolbar` · `Paragraph` · `PasswordInput` · `PercentField` · `PercentInput` · `PermissionMatrix` · `PhoneField` · `PhoneInput` · `PivotExportButton` · `Popconfirm` · `PresenceAvatarGroup` · `PresenceAvatars` · `ProCard` · `ProCardDivider` · `ProCardGroup` · `ProCardTabPane` · `ProDescriptionDictValue` · `ProDescriptions` · `ProDescriptionsItem` · `ProField` · `ProForm` · `ProFormCaptcha` · `ProFormCascader` · `ProFormCheckbox` · `ProFormColorPicker` · `ProFormDatePicker` · `ProFormDateRangePicker` · `ProFormDateTimePicker` · `ProFormDateTimeRangePicker` · `ProFormDependency` · `ProFormDigit` · `ProFormDigitRange` · `ProFormFieldOption` · `ProFormFieldSet` · `ProFormFieldShell` · `ProFormGroup` · `ProFormList` · `ProFormMoney` · `ProFormPassword` · `ProFormRadio` · `ProFormRate` · `ProFormSegmented` · `ProFormSelect` · `ProFormSlider` · `ProFormSwitch` · `ProFormText` · `ProFormTextArea` · `ProFormTimePicker` · `ProFormTimeRangePicker` · `ProFormTreeSelect` · `ProFormUploadButton` · `ProFormUploadDragger` · `ProList` · `ProSkeleton` · `ProTable` · `ProfileCard` · `ProfilePage` · `ProfileTemplate` · `ProfileVariantSections` · `Progress` · `ProjectCard` · `ProjectsGrid` · `PublicProfilePage` · `QRCode` · `QuarterPicker` · `QueryBuilder` · `QueryFilter` · `REDUCED_MOTION_QUERY` · `Radio` · `RadioGroup` · `RadioItem` · `RangePicker` · `RangeSlider` · `Rate` · `RatingField` · `RecordDetailDrawer` · `RefreshButton` · `RegisterPage` · `RegisterResultPage` · `RelationField` · `RelationPicker` · `ResizableGrid` · `ResizeBox` · `ResourceAccessGuard` · `ResourceInferencer` · `ResourceOperationsPage` · `ResourceOverview` · `Result` · `ResultPage` · `ResultTemplate` · `RetryTaskButton` · `Ribbon` · `RichSelect` · `RichTextField` · `RolesSettings` · `RouteAccessGuard` · `Row` · `RowActions` · `SafeDeleteConfirm` · `SaveButton` · `SavedViewsMenu` · `ScreenLock` · `ScrollArea` · `ScrollableTable` · `Scrollbar` · `SearchListTemplate` · `SearchTableTemplate` · `SearchTableToolbar` · `SectionHeader` · `SecurityEventTable` · `SecurityLogPage` · `SecuritySettings` · `Segmented` · `SegmentedControl` · `SegmentedOption` · `Select` · `SelectField` · `Separator` · `SettingsEnterprisePage` · `SettingsFieldRow` · `SettingsGroup` · `SettingsPage` · `SettingsPlainPage` · `SettingsSidebarPage` · `ShowButton` · `ShowInferencer` · `ShowPage` · `Sidebar` · `Skeleton` · `SkeletonAvatar` · `SkeletonAvatarPart` · `SkeletonButton` · `SkeletonButtonPart` · `SkeletonForm` · `SkeletonFormPart` · `SkeletonImage` · `SkeletonInput` · `SkeletonInputPart` · `SkeletonNode` · `SkeletonTable` · `SkeletonTablePart` · `Slider` · `SliderCaptcha` · `Space` · `SpaceCompact` · `Spin` · `Split` · `SplitNavigationRail` · `SplitPaneLayout` · `Splitter` · `SplitterPanel` · `Statistic` · `StatisticCard` · `StatisticCardGroup` · `StatisticTimer` · `StatsCard` · `StatusBadge` · `StatusIllustration` · `StatusPill` · `StatusTabs` · `StepForm` · `StepFormTemplate` · `StepWizard` · `Steps` · `StepsForm` · `StepsFormIndicators` · `StepsFormStepForm` · `SubMenu` · `SvadminLogo` · `Switch` · `SystemErrorState` · `TABLET_QUERY` · `TOUCH_QUERY` · `TabBar` · `TableSummary` · `TableToolbar` · `TableTransfer` · `Tag` · `TagField` · `TagSelect` · `TagsInput` · `TaskDetails` · `TaskList` · `TaskProgressBar` · `TaskQueueDrawer` · `TaskStatusBadge` · `TeamCard` · `TeamCrewTablePage` · `TeamMembersPage` · `TeamsShowcase` · `TemplatePageShell` · `TenantSwitcher` · `Text` · `TextDiffViewer` · `TextField` · `Textarea` · `ThemeProvider` · `ThemeSettingsDrawer` · `ThemedTitle` · `TimePicker` · `TimePickerPanel` · `TimeRangePicker` · `Timeline` · `TimelineItemNode` · `Title` · `Toast` · `TooltipButton` · `TopProgressBar` · `Tour` · `TourGuide` · `Transfer` · `Tree` · `TreeSelect` · `TreeTable` · `TreeTransfer` · `Trend` · `TrendIndicator` · `Trigger` · `TwoFactorAuthPage` · `TwoFactorStepper` · `Typography` · `TypographyEllipsis` · `TypographyParagraph` · `TypographyText` · `UndoableNotification` · `UnsavedChangesGuard` · `UnsavedChangesModal` · `UnsavedChangesPrompt` · `UpdatePasswordPage` · `Upload` · `UploadField` · `UrlField` · `UserCardsNFTPage` · `UserInfoTemplate` · `UserProfilePage` · `UserSettingsTemplate` · `VerificationCode` · `VersionDiffViewer` · `VideoPlayer` · `ViewModeToggle` · `VirtualList` · `VirtualTable` · `VirtualTreeSelect` · `WaterMark` · `Watermark` · `WatermarkContainer` · `WeekPicker` · `WorkflowStepper` · `WorkplaceTemplate` · `WorkspaceActionBar` · `WorkspaceInspector` · `WorkspaceLayout` · `WorkspaceSplitPane` · `WorkspaceStageStepper` · `WorkspaceTabBar` · `YearPicker`
+`AboutSettings` · `Access` · `AccountCenterTemplate` · `ActivityFeed` · `ActivityTimeline` · `AdminApp` · `AdminLockController` · `AdvancedDetailTemplate` · `AdvancedFormTemplate` · `AdvancedProfileTemplate` · `AdvancedQueryBuilder` · `Affix` · `AnalysisTemplate` · `Anchor` · `AnchorLink` · `AnimatedCounter` · `AnomalyBadge` · `AntiTamperWatermark` · `ApiKeyList` · `ApiSettings` · `App` · `AppFooter` · `AppLayout` · `AppListSwitcher` · `AppShellPage` · `AppearanceSettings` · `AuditLogDrawer` · `AuditLogViewer` · `AuditSection` · `AuditTimeline` · `AuthPageShell` · `Authenticated` · `AutoComplete` · `AutoForm` · `AutoSaveIndicator` · `AutoTable` · `Avatar` · `AvatarField` · `AvatarGroup` · `BackTop` · `Badge` · `BadgeRibbon` · `Barcode` · `BasicDetailTemplate` · `BasicFormTemplate` · `BasicListTemplate` · `BasicProfileTemplate` · `BatchActionBar` · `BatchEditModal` · `BatchEditorModal` · `BetaSchemaForm` · `BooleanField` · `Breadcrumbs` · `Button` · `ButtonGroup` · `COMPONENT_TOKEN_REGISTRY` · `Calendar` · `Can` · `CanAccess` · `CancelTaskButton` · `CardGrid` · `CardListTemplate` · `CardMeta` · `Carousel` · `Cascader` · `CascaderPanel` · `CatchAllNavigate` · `ChartContainer` · `CheckCard` · `CheckCardGroup` · `CheckableTag` · `Checkbox` · `CheckboxGroup` · `CloneButton` · `CodeField` · `Col` · `Collapse` · `CollapseItemPanel` · `ColorPicker` · `ColumnFilterBuilder` · `ColumnHeaderFilter` · `ColumnSettings` · `ColumnVisibilityDrawer` · `ComboboxField` · `Command` · `CommandPalette` · `Comment` · `CommentThread` · `CompanyProfilePage` · `ConcurrentConflictModal` · `ConfigErrorScreen` · `ConfigProvider` · `ConfigurationPage` · `ConfirmDialog` · `ConfirmDialogHost` · `ContentPageHeader` · `ContentPageShell` · `ContextMenu` · `CopyButton` · `CopyField` · `CopyableText` · `Countdown` · `CoverageMatrix` · `CreateButton` · `CreateInferencer` · `CreatePage` · `CurrencyField` · `CursorListFooter` · `DARK_QUERY` · `DEFAULT_CUSTOM_BRAND_COLOR` · `DEFAULT_ISO_DATE_ADAPTER` · `DashboardMetricGrid` · `DashboardPage` · `DashboardView` · `DataPanel` · `DataState` · `DataTable` · `DataTableShell` · `DateField` · `DatePicker` · `DateRangeField` · `DateRangeInput` · `DateRangePicker` · `DateTimeInput` · `DateTimePicker` · `DateTimeRangePicker` · `DeleteButton` · `DescriptionList` · `Descriptions` · `DetailDrawer` · `DevTools` · `DevframePanel` · `DiffViewer` · `DigitRangeField` · `DigitRangeInput` · `DirectoryTree` · `Divider` · `DoubleCheckModal` · `DragSortTable` · `DraggableGrid` · `DraggableHeader` · `DraggableRowTable` · `Drawer` · `DrawerForm` · `DropdownButton` · `DynamicFormList` · `EditButton` · `EditInferencer` · `EditPage` · `EditableProTable` · `EditableTable` · `EditableTabs` · `EllipsisText` · `EmailField` · `Empty` · `EmptyState` · `ErrorBoundary` · `ErrorComponent` · `ErrorPage` · `ErrorSummary` · `EvidenceCard` · `ExceptionTemplate` · `ExportButton` · `FONT_FAMILY_MAP` · `FeedbackNotice` · `FieldRenderer` · `FileBrowser` · `FileField` · `FileList` · `FileUpload` · `FilterBuilder` · `FilterDropdown` · `FilterTagBar` · `FilterToolbar` · `Flex` · `FloatButton` · `FloatButtonBackTop` · `FloatButtonGroup` · `FooterToolbar` · `ForgotPasswordPage` · `Form` · `FormDependency` · `FormItem` · `FormList` · `FullScreenButton` · `FullscreenButton` · `GetStartedPage` · `GlobalNoticeDrawer` · `GlobalShortcuts` · `Grid` · `GridCell` · `GridItem` · `GroupFormTemplate` · `GroupedTable` · `Header` · `HighlightText` · `INTENT_PRELOAD_BUDGET` · `Icon` · `Image` · `ImageCropper` · `ImageField` · `ImagePreview` · `ImagePreviewGroup` · `ImportButton` · `ImportDropzone` · `ImportMembersPage` · `ImportWizard` · `InferencerPanel` · `InfiniteList` · `InlineEdit` · `Input` · `InputGroup` · `InputNumber` · `InputPair` · `InputPassword` · `InputSearch` · `InputTag` · `InputTextArea` · `IntegrationCard` · `IntegrationsSettings` · `ItemList` · `JsonField` · `JsonSchemaForm` · `JsonViewer` · `KeyboardShortcuts` · `KeyboardShortcutsModal` · `KpiCard` · `Label` · `Layout` · `LayoutContent` · `LayoutFooter` · `LayoutHeader` · `LayoutKeepAliveViewport` · `LayoutPrimitive` · `LayoutSider` · `LayoutTabBar` · `LightFilter` · `Link` · `List` · `ListButton` · `ListFooter` · `ListInferencer` · `ListItem` · `ListItemMeta` · `ListPage` · `ListPagination` · `LiveIndicator` · `LockScreen` · `LoginForm` · `LoginFormPage` · `LoginPage` · `LoginTemplate` · `MOBILE_QUERY` · `MarkdownField` · `Marquee` · `Masonry` · `MasterDetailView` · `MediaLibraryModal` · `MediaPlayer` · `MediaThumbnail` · `MemberList` · `MembersStarterPage` · `Mention` · `Mentions` · `MentionsInput` · `Menu` · `MenuItem` · `MenuItemGroup` · `MenuManagementTemplate` · `Message` · `MetricBlock` · `MetricGrid` · `MetricStrip` · `Modal` · `ModalForm` · `ModalStepsForm` · `MoneyInput` · `MonitorTemplate` · `MonthPicker` · `MultiDimensionAnalysisTemplate` · `MultiSelectField` · `MultiTabKeepAlive` · `NUMERIC_INPUT_LOCALES` · `NavigateToResource` · `NetworkTable` · `NetworkUserCard` · `Notification` · `NotificationCenter` · `NotificationDrawer` · `NotificationDrawerItem` · `NotificationHost` · `NotificationsSettings` · `NumberField` · `NumberInput` · `NumericInput` · `OfflineBanner` · `OfflineSyncBanner` · `OtpInput` · `Overflow` · `OverflowList` · `PHONE_DIAL_CODES` · `PageContainer` · `PageHeader` · `PagePattern` · `PageSection` · `PageSkeleton` · `PageToolbar` · `Paragraph` · `PasswordInput` · `PercentField` · `PercentInput` · `PermissionMatrix` · `PhoneField` · `PhoneInput` · `PivotExportButton` · `Popconfirm` · `PresenceAvatarGroup` · `PresenceAvatars` · `ProCard` · `ProCardDivider` · `ProCardGroup` · `ProCardTabPane` · `ProDescriptionDictValue` · `ProDescriptions` · `ProDescriptionsItem` · `ProField` · `ProForm` · `ProFormCaptcha` · `ProFormCascader` · `ProFormCheckbox` · `ProFormColorPicker` · `ProFormDatePicker` · `ProFormDateRangePicker` · `ProFormDateTimePicker` · `ProFormDateTimeRangePicker` · `ProFormDependency` · `ProFormDigit` · `ProFormDigitRange` · `ProFormFieldOption` · `ProFormFieldSet` · `ProFormFieldShell` · `ProFormGroup` · `ProFormList` · `ProFormMoney` · `ProFormPassword` · `ProFormRadio` · `ProFormRate` · `ProFormSegmented` · `ProFormSelect` · `ProFormSlider` · `ProFormSwitch` · `ProFormText` · `ProFormTextArea` · `ProFormTimePicker` · `ProFormTimeRangePicker` · `ProFormTreeSelect` · `ProFormUploadButton` · `ProFormUploadDragger` · `ProList` · `ProSkeleton` · `ProTable` · `ProfileCard` · `ProfilePage` · `ProfileTemplate` · `ProfileVariantSections` · `Progress` · `ProjectCard` · `ProjectsGrid` · `PublicProfilePage` · `QRCode` · `QuarterPicker` · `QueryBuilder` · `QueryFilter` · `REDUCED_MOTION_QUERY` · `Radio` · `RadioGroup` · `RadioItem` · `RangePicker` · `RangeSlider` · `Rate` · `RatingField` · `RecordDetailDrawer` · `RefreshButton` · `RegisterPage` · `RegisterResultPage` · `RelationField` · `RelationPicker` · `ResizableGrid` · `ResizeBox` · `ResourceAccessGuard` · `ResourceInferencer` · `ResourceOperationsPage` · `ResourceOverview` · `Result` · `ResultPage` · `ResultTemplate` · `RetryTaskButton` · `Ribbon` · `RichSelect` · `RichTextField` · `RolesSettings` · `RouteAccessGuard` · `Row` · `RowActions` · `SafeDeleteConfirm` · `SaveButton` · `SavedViewsMenu` · `ScreenLock` · `ScrollArea` · `ScrollableTable` · `Scrollbar` · `SearchListTemplate` · `SearchTableTemplate` · `SearchTableToolbar` · `SectionHeader` · `SecurityEventTable` · `SecurityLogPage` · `SecuritySettings` · `Segmented` · `SegmentedControl` · `SegmentedOption` · `Select` · `SelectField` · `Separator` · `SettingsEnterprisePage` · `SettingsFieldRow` · `SettingsGroup` · `SettingsPage` · `SettingsPlainPage` · `SettingsSidebarPage` · `ShowButton` · `ShowInferencer` · `ShowPage` · `Sidebar` · `Skeleton` · `SkeletonAvatar` · `SkeletonAvatarPart` · `SkeletonButton` · `SkeletonButtonPart` · `SkeletonForm` · `SkeletonFormPart` · `SkeletonImage` · `SkeletonInput` · `SkeletonInputPart` · `SkeletonNode` · `SkeletonTable` · `SkeletonTablePart` · `Slider` · `SliderCaptcha` · `Space` · `SpaceCompact` · `Spin` · `Split` · `SplitNavigationRail` · `SplitPaneLayout` · `Splitter` · `SplitterPanel` · `Statistic` · `StatisticCard` · `StatisticCardGroup` · `StatisticTimer` · `StatsCard` · `StatusBadge` · `StatusIllustration` · `StatusPill` · `StatusTabs` · `StepForm` · `StepFormTemplate` · `StepWizard` · `Steps` · `StepsForm` · `StepsFormIndicators` · `StepsFormStepForm` · `SubMenu` · `SvadminLogo` · `Switch` · `SystemErrorState` · `TABLET_QUERY` · `TOUCH_QUERY` · `TabBar` · `TableSummary` · `TableToolbar` · `TableTransfer` · `Tag` · `TagField` · `TagSelect` · `TagsInput` · `TaskDetails` · `TaskList` · `TaskProgressBar` · `TaskQueueDrawer` · `TaskStatusBadge` · `TeamCard` · `TeamCrewTablePage` · `TeamMembersPage` · `TeamsShowcase` · `TemplatePageShell` · `TenantSwitcher` · `Text` · `TextDiffViewer` · `TextField` · `Textarea` · `ThemeProvider` · `ThemeSettingsDrawer` · `ThemedTitle` · `TimePicker` · `TimePickerPanel` · `TimeRangePicker` · `Timeline` · `TimelineItemNode` · `Title` · `Toast` · `TooltipButton` · `TopProgressBar` · `Tour` · `TourGuide` · `Transfer` · `Tree` · `TreeSelect` · `TreeTable` · `TreeTransfer` · `Trend` · `TrendIndicator` · `Trigger` · `TwoFactorAuthPage` · `TwoFactorStepper` · `Typography` · `TypographyEllipsis` · `TypographyParagraph` · `TypographyText` · `UndoableNotification` · `UnsavedChangesGuard` · `UnsavedChangesModal` · `UnsavedChangesPrompt` · `UpdatePasswordPage` · `Upload` · `UploadField` · `UrlField` · `UserCardsNFTPage` · `UserInfoTemplate` · `UserProfilePage` · `UserSettingsTemplate` · `VerificationCode` · `VersionDiffViewer` · `VideoPlayer` · `ViewModeToggle` · `VirtualList` · `VirtualTable` · `VirtualTreeSelect` · `WaterMark` · `Watermark` · `WatermarkContainer` · `WeekPicker` · `WorkflowStepper` · `WorkplaceTemplate` · `WorkspaceActionBar` · `WorkspaceInspector` · `WorkspaceLayout` · `WorkspaceSplitPane` · `WorkspaceStageStepper` · `WorkspaceTabBar` · `YearPicker`
 
 ### @svadmin/ui-enterprise (251 enterprise exports)
 

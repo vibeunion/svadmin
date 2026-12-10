@@ -1,6 +1,8 @@
 <script lang="ts">
   import { tick, untrack, type Snippet } from 'svelte';
+  import { ChevronDown, RotateCcw, Search } from '@lucide/svelte';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { Button } from './ui/button/index.js';
   import { hasComponentConfig, useComponentConfig } from './component-config.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
   import { provideFormValuesContext } from './form-values-context.js';
@@ -98,6 +100,8 @@
     labelAlign?: 'left' | 'right' | undefined;
     /** Whether to display dashed divider above trailing action row / between filter rows */
     split?: boolean | undefined;
+    /** Action layout: inline trailing row (default) or vertical-split right column with 1px divider */
+    actionsLayout?: 'inline' | 'vertical-split' | undefined;
     /** Submitter configuration matching ProForm */
     submitter?: ProFormSubmitterConfig | false | undefined;
     /** Explicit number of visible fields before collapsing (overrides cols - 1 calculation). */
@@ -145,6 +149,7 @@
     labelWidth,
     labelAlign,
     split = false,
+    actionsLayout = 'inline',
     submitter,
     defaultColsNumber,
     class: className = '',
@@ -583,10 +588,12 @@
   data-label-width={labelWidth !== undefined ? String(labelWidth) : undefined}
   data-label-align={labelAlign}
   data-split={split ? 'true' : undefined}
+  data-actions-layout={actionsLayout}
   style={labelWidthStyle}
   class={cn(
-    'svadmin-query-filter group/qf relative rounded-[4px] border border-border bg-card p-4 text-card-foreground shadow-xs transition-all duration-200',
+    'svadmin-query-filter group/qf relative rounded-[4px] border border-border bg-card p-4 text-card-foreground transition-all duration-200',
     split && 'svadmin-query-filter--split',
+    actionsLayout === 'vertical-split' && 'svadmin-query-filter--vertical-split',
     className
   )}
   onsubmit={handleSubmit}
@@ -595,7 +602,7 @@
     bind:this={gridEl}
     class={cn(
       'svadmin-query-filter-grid grid gap-x-4 gap-y-3.5',
-      gridColsClass,
+      actionsLayout !== 'vertical-split' && gridColsClass,
       layout === 'vertical' && 'items-start',
       layout === 'horizontal' && 'items-center',
       layout === 'inline' && 'flex flex-wrap items-center'
@@ -604,7 +611,10 @@
     {#if children}
       <div
         bind:this={itemsHostEl}
-        class="svadmin-query-filter-items contents"
+        class={cn(
+          'svadmin-query-filter-items',
+          actionsLayout === 'vertical-split' ? `grid gap-x-4 gap-y-3.5 ${gridColsClass}` : 'contents',
+        )}
         data-total-fields={realFieldCount}
         data-hidden-fields={hiddenFieldCount}
       >
@@ -614,11 +624,14 @@
 
     <!-- Actions area -->
     <div
-      style={actionsGridStyle}
-      data-qf-actions-full-row={actionsOnFullRow ? 'true' : undefined}
+      style={actionsLayout === 'vertical-split' ? undefined : actionsGridStyle}
+      data-qf-actions-full-row={actionsLayout !== 'vertical-split' && actionsOnFullRow ? 'true' : undefined}
       class={cn(
-        'svadmin-query-filter-actions flex flex-wrap items-center justify-end gap-2.5 pt-1 sm:pt-0 justify-self-end w-full',
-        split && actionsOnFullRow && realFieldCount > 0 && 'border-t border-dashed border-border/70 pt-3'
+        'svadmin-query-filter-actions',
+        actionsLayout === 'vertical-split'
+          ? 'flex flex-col items-stretch justify-start gap-2 border-s border-border ps-4'
+          : 'flex flex-wrap items-center justify-end gap-2 pt-1 sm:pt-0 justify-self-end w-full',
+        actionsLayout !== 'vertical-split' && split && actionsOnFullRow && realFieldCount > 0 && 'border-t border-dashed border-border/70 pt-3'
       )}
     >
       {#if footerRender}
@@ -636,91 +649,60 @@
       {:else if typeof optionRender === 'function'}
         {@render optionRender()}
       {:else}
+        <Button
+          type="submit"
+          variant="default"
+          loading={isSearchLoading}
+          disabled={effectiveDisabled || Boolean(submitterObj?.submitButtonProps?.disabled)}
+          aria-label={resolvedSearchText}
+          class={cn('svadmin-btn-search', actionsLayout === 'vertical-split' && 'w-full')}
+        >
+          {#if !isSearchLoading}
+            <Search class="h-3.5 w-3.5" aria-hidden="true" />
+          {/if}
+          <span>{resolvedSearchText}</span>
+        </Button>
+
         {#if effectiveShowReset}
-          <button
+          <Button
             type="button"
+            variant="secondary"
             disabled={effectiveDisabled || Boolean(submitterObj?.resetButtonProps?.disabled)}
             aria-label={resolvedResetText}
-            class="svadmin-btn-reset inline-flex h-8 items-center justify-center rounded-[4px] border border-border bg-transparent px-3 text-xs font-normal text-muted-foreground transition-colors hover:bg-muted active:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 disabled:opacity-60 disabled:cursor-not-allowed"
+            class={cn('svadmin-btn-reset', actionsLayout === 'vertical-split' && 'w-full')}
             onclick={handleReset}
           >
-            <svg
-              class="me-1.5 h-3.5 w-3.5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-              <path d="M3 3v5h5" />
-            </svg>
-            {resolvedResetText}
-          </button>
+            <RotateCcw class="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{resolvedResetText}</span>
+          </Button>
         {/if}
-
-        <button
-          type="submit"
-          disabled={effectiveDisabled || isSearchLoading || Boolean(submitterObj?.submitButtonProps?.disabled)}
-          aria-busy={isSearchLoading}
-          aria-label={resolvedSearchText}
-          class="svadmin-btn-search inline-flex h-8 items-center justify-center rounded-[4px] bg-primary px-3.5 text-xs font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 active:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-          {#if isSearchLoading}
-            <svg class="me-1.5 h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-            </svg>
-          {:else}
-          <svg
-            class="me-1.5 h-3.5 w-3.5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.3-4.3" />
-          </svg>
-          {/if}
-          {resolvedSearchText}
-        </button>
       {/if}
 
       {#if extra}
         {@render extra()}
       {/if}
-
       {#if canShowCollapse}
         {#if collapseRender}
           {@render collapseRender({ collapsed: isCollapsed, toggle: toggleCollapse })}
         {:else}
-          <button
+          <Button
             type="button"
+            variant="text"
+            size="sm"
             aria-expanded={!isCollapsed}
             aria-label={resolvedCollapseAriaLabel}
-            class="svadmin-btn-collapse ms-1 inline-flex items-center text-xs font-normal text-primary transition-colors hover:text-primary/80 focus-visible:outline-none"
+            class="svadmin-btn-collapse gap-1 px-1.5"
             onclick={toggleCollapse}
           >
             <span>{isCollapsed ? resolvedExpandText : resolvedCollapseText}</span>
-            <svg
+            <ChevronDown
               class={cn(
-                'ms-1 h-3.5 w-3.5 transition-transform duration-200',
-                !isCollapsed ? 'rotate-180' : ''
+                'h-3.5 w-3.5 transition-transform duration-200',
+                !isCollapsed && 'rotate-180'
               )}
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </button>
+              aria-hidden="true"
+            />
+          </Button>
         {/if}
       {/if}
       {/if}
@@ -733,6 +715,22 @@
   .svadmin-query-filter[data-layout="horizontal"][data-label-width] :global(.svadmin-auto-table__filter-item > label) {
     width: var(--svadmin-qf-label-width);
     flex-shrink: 0;
+  }
+  .svadmin-query-filter--vertical-split .svadmin-query-filter-grid {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+  @media (max-width: 48rem) {
+    .svadmin-query-filter--vertical-split .svadmin-query-filter-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .svadmin-query-filter--vertical-split .svadmin-query-filter-actions {
+      flex-direction: row;
+      border-inline-start: 0;
+      border-block-start: 1px solid var(--border);
+      padding-inline-start: 0;
+      padding-block-start: 0.75rem;
+    }
   }
 
   .svadmin-query-filter-items > :global(*) {

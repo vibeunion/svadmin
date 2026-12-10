@@ -1,0 +1,24 @@
+---
+title: Tree
+description: Virtualized hierarchical tree with search highlighting, checkStrictly, async loadChildren, drag-and-drop, and imperative scrollTo(key).
+---
+
+import CoreComponentShowcase from '../../../../components/demos/CoreComponentShowcase.svelte';
+
+<CoreComponentShowcase kind="tree" locale="en" client:only="svelte" />
+
+## Usage
+
+```svelte
+<script lang="ts">
+  import { Tree } from '@svadmin/ui';
+  let treeRef = $state<{ scrollTo?: (key: string) => Promise<boolean> } | undefined>(undefined);
+</script>
+
+<Tree bind:this={treeRef} nodes={nodes} virtualized checkable showLine />
+```
+
+## Key Capabilities
+
+- **Imperative `scrollTo(key)`**: Automatically expands ancestor branches and scrolls the target node into view in both standard and virtualized modes.
+- **Large Dataset Virtualization**: Windowed rendering kicks in seamlessly above `virtualThreshold`.

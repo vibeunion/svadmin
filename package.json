@@ -48,7 +48,8 @@
     "doc:sync": "bun scripts/check-doc-sync.ts",
     "check:theme-contrast": "bun scripts/audit-theme-contrast.ts --check",
     "check:parity": "bun scripts/check-parity.ts --write",
-    "check:parity:verify": "bun scripts/check-parity.ts --check"
+    "check:parity:verify": "bun scripts/check-parity.ts --check",
+    "scaffold": "bun scripts/svadmin-scaffold.ts"
   },
   "keywords": [
     "svelte",

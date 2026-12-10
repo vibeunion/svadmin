@@ -110,6 +110,18 @@
       "style": "./dist/styles/legacy-components.css",
       "default": "./dist/styles/legacy-components.css"
     },
+    "./styles/component-tokens.css": {
+      "svelte": "./dist/styles/component-tokens.css",
+      "import": "./dist/styles/component-tokens.css",
+      "style": "./dist/styles/component-tokens.css",
+      "default": "./dist/styles/component-tokens.css"
+    },
+    "./styles/pro-surface.css": {
+      "svelte": "./dist/styles/pro-surface.css",
+      "import": "./dist/styles/pro-surface.css",
+      "style": "./dist/styles/pro-surface.css",
+      "default": "./dist/styles/pro-surface.css"
+    },
     "./editor-config": {
       "types": "./dist/editor-config.svelte.d.ts",
       "svelte": "./dist/editor-config.svelte.js",

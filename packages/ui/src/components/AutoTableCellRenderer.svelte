@@ -40,6 +40,7 @@
     editableConfig: AutoTableEditableConfig | undefined;
     editableCtrl: AutoTableEditableController;
     rowNumber?: number | undefined;
+    columnEmptyText?: string | false | undefined;
     customColumns?: Record<string, Snippet<[{ value: unknown; record: Record<string, unknown> }]>> | undefined;
     defaultCellRenderer?: Snippet<[{ field: FieldDefinition; value: unknown; record: Record<string, unknown> }]> | undefined;
     rowActions?: Snippet<[{ record: Record<string, unknown>; id: string | number }]> | undefined;
@@ -68,6 +69,7 @@
     editableConfig,
     editableCtrl,
     rowNumber,
+    columnEmptyText,
     customColumns,
     defaultCellRenderer,
     rowActions,
@@ -237,6 +239,6 @@
     <span class="block truncate font-mono text-xs" title={String(cell_getValue(cell) ?? '—')}>{cell_getValue(cell) ?? '—'}</span>
   {:else if field}
     {@const cellVal = (field.type === 'index' || field.type === 'indexBorder') && (cell_getValue(cell) === undefined || cell_getValue(cell) === null) && rowNumber !== undefined ? rowNumber : cell_getValue(cell)}
-    <AutoTableCellDisplay {field} value={cellVal} />
+    <AutoTableCellDisplay {field} value={cellVal} {columnEmptyText} />
   {/if}
 {/if}

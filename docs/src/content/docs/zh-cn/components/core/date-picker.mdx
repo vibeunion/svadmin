@@ -1,0 +1,24 @@
+---
+title: DatePicker 与 DateAdapter
+description: 零依赖 ISO 日期/范围/时间选择器，支持通过 registerDateAdapter 可插拔对接 dayjs、农历或财年周规则。
+---
+
+import CoreComponentShowcase from '../../../../../components/demos/CoreComponentShowcase.svelte';
+
+<CoreComponentShowcase kind="date-picker" locale="zh-CN" client:only="svelte" />
+
+## 基础用法
+
+```svelte
+<script lang="ts">
+  import { DatePicker, registerDateAdapter } from '@svadmin/ui';
+  let date = $state('2026-12-10');
+</script>
+
+<DatePicker bind:value={date} />
+```
+
+## 核心能力
+
+- **零外部日期库依赖**：默认采用内置 ISO-8601 解析/格式化与区域自适应首周日设置。
+- **可插拔适配器**：应用启动时调用 `registerDateAdapter({ parse, format, getWeekStartsOn })` 即可接入任意自定义日历库。

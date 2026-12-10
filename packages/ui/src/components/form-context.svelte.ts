@@ -1,5 +1,5 @@
 import { getContext, setContext, untrack } from 'svelte';
-
+import { useOptionalFormValuesContext, type FormValuesContext } from './form-values-context.js';
 export interface FormRule {
   required?: boolean | undefined;
   whitespace?: boolean | undefined;
@@ -237,29 +237,56 @@ export interface FormWatchHandle<T = unknown> {
   readonly current: T;
 }
 
+/** Any form controller exposing `getFieldsValue` (works with both `useForm()` and `ProFormInstance`). */
+export type WatchableFormController = {
+  getFieldsValue: () => Record<string, unknown>;
+  getFieldValue?: ((name: FormNamePath) => unknown) | undefined;
+};
+
 /**
- * Fine-grained reactive field watcher for declarative `<Form>` (works inside
- * `<Form>` via context or outside by passing a `useForm()` controller).
+ * Fine-grained reactive field watcher working across declarative `<Form>`,
+ * `<ProForm>`, `<QueryFilter>`, `<ModalForm>`, `<DrawerForm>`, and `<AutoForm>`,
+ * or outside any form by passing a `useForm()` / `ProFormInstance` controller.
  */
 export function useWatch<T = unknown>(
   nameOrSelector: FormNamePath | ((values: Record<string, unknown>) => T),
-  form?: FormInstance,
+  form?: WatchableFormController,
 ): FormWatchHandle<T> {
-  let ctx: DeclarativeFormContextValue | undefined;
+  let declarativeCtx: DeclarativeFormContextValue | undefined;
+  let valuesCtx: FormValuesContext | undefined;
   if (!form) {
     try {
-      ctx = useOptionalDeclarativeFormContext();
+      declarativeCtx = useOptionalDeclarativeFormContext();
     } catch {
-      ctx = undefined;
+      declarativeCtx = undefined;
+    }
+    if (!declarativeCtx) {
+      try {
+        valuesCtx = useOptionalFormValuesContext();
+      } catch {
+        valuesCtx = undefined;
+      }
     }
   }
   return {
     get current(): T {
       if (typeof nameOrSelector === 'function') {
-        const values = form ? form.getFieldsValue() : (ctx?.getModel() ?? {});
+        const values = form
+          ? form.getFieldsValue()
+          : declarativeCtx
+            ? declarativeCtx.getModel()
+            : (valuesCtx?.values ?? {});
         return nameOrSelector(values);
       }
-      return (form ? form.getFieldValue(nameOrSelector) : ctx?.getFieldValue(nameOrSelector)) as T;
+      if (form) {
+        return (form.getFieldValue
+          ? form.getFieldValue(nameOrSelector)
+          : getByNamePath(form.getFieldsValue(), nameOrSelector)) as T;
+      }
+      if (declarativeCtx) {
+        return declarativeCtx.getFieldValue(nameOrSelector) as T;
+      }
+      return getByNamePath(valuesCtx?.values, nameOrSelector) as T;
     },
   };
 }

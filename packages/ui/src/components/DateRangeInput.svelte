@@ -244,10 +244,20 @@
   let startEditText = $derived(value?.start ?? '');
   let endEditText = $derived(value?.end ?? '');
 
+  const allowEmptyStart = $derived(Array.isArray(allowEmpty) ? allowEmpty[0] : allowEmpty);
+  const allowEmptyEnd = $derived(Array.isArray(allowEmpty) ? allowEmpty[1] : allowEmpty);
+
   function commitRangeText(part: 'start' | 'end', raw: string): void {
     if (inputReadOnly || disabled) return;
     const trimmed = raw.trim();
     if (!trimmed) {
+      const other = part === 'start' ? value?.end : value?.start;
+      const allowed = part === 'start' ? allowEmptyStart : allowEmptyEnd;
+      if (other && !allowed) {
+        if (part === 'start') startEditText = value?.start ?? '';
+        else endEditText = value?.end ?? '';
+        return;
+      }
       update(part, null);
       return;
     }

@@ -357,11 +357,11 @@
             {/if}
 
             {#if typeof resolvedSubTitle === 'function'}
-              <div class="hidden sm:inline-block border-s border-border ps-2.5 text-xs text-muted-foreground">
+              <div class="svadmin-show-sm-inline-block border-s border-border ps-2.5 text-xs text-muted-foreground">
                 {@render resolvedSubTitle()}
               </div>
             {:else if resolvedSubTitle}
-              <span class="hidden sm:inline-block border-s border-border ps-2.5 text-xs text-muted-foreground">
+              <span class="svadmin-show-sm-inline-block border-s border-border ps-2.5 text-xs text-muted-foreground">
                 {resolvedSubTitle}
               </span>
             {/if}

@@ -1,0 +1,31 @@
+---
+title: Tabs 标签页
+description: 支持线条、卡片与可编辑卡片风格，内置平滑滑动底部指示条与方向键切换。
+---
+
+import CoreComponentShowcase from '../../../../../components/demos/CoreComponentShowcase.svelte';
+
+<CoreComponentShowcase kind="tabs" locale="zh-CN" client:only="svelte" />
+
+## 基础用法
+
+```svelte
+<script lang="ts">
+  import { Tabs } from '@svadmin/ui';
+  let value = $state('overview');
+</script>
+
+<Tabs.Root bind:value>
+  <Tabs.List>
+    <Tabs.Trigger value="overview">概览</Tabs.Trigger>
+    <Tabs.Trigger value="audit">审计日志</Tabs.Trigger>
+  </Tabs.List>
+  <Tabs.Content value="overview">概览内容</Tabs.Content>
+  <Tabs.Content value="audit">审计记录</Tabs.Content>
+</Tabs.Root>
+```
+
+## 核心能力
+
+- **滑动指示条**：平滑追踪当前激活页签宽度与位置。
+- **工作区保活协同**：与 `LayoutTabBar` 多标签保活及未保存草稿关页守卫一致配合。

@@ -79,6 +79,15 @@ export interface AutoTableEditableConfig {
   actionRender?: Snippet<[AutoTableEditableActionContext]> | undefined;
 }
 
+export interface AutoTableScrollToTarget {
+  /** 目标行在当前可见列表中的索引（0-based） */
+  index?: number | undefined;
+  /** 目标行主键（与 `primaryKey` 匹配） */
+  key?: string | number | undefined;
+  /** 非虚拟滚动模式下的垂直对齐方式 */
+  align?: 'start' | 'center' | 'end' | 'nearest' | undefined;
+}
+
 export interface AutoTableActionRef {
   reload: () => Promise<void>;
   reloadAndRest: () => Promise<void>;
@@ -92,6 +101,7 @@ export interface AutoTableActionRef {
   saveEditable: (key: string | number) => Promise<void>;
   setColumnPinning: (pinning: SavedListViewColumnPinning) => void;
   resetColumnSizing: () => void;
+  scrollTo: (target: AutoTableScrollToTarget) => boolean;
 }
 
 export interface ComputedCellSpan {
