@@ -151,7 +151,7 @@ describe('Admin UI refactor contract', () => {
     expect(read('packages/ui/src/components/AboutSettings.svelte')).toContain('<SettingsGroup');
     expect(read('packages/ui/src/components/SettingsPage.svelte')).not.toContain('tracking-wider');
     const workspace = read('packages/ui/src/components/content/WorkspaceLayout.svelte');
-    expect(workspace).toContain('$derived(productWorkspace({ hasSecondary: Boolean(secondary) }))');
+    expect(workspace).toContain('$derived(productWorkspace({ hasSecondary: Boolean(secondary), classNames }))');
     expect(workspace).toContain('class={styles.columns}');
     // 配方几何与发布 CSS 由 tailwind-recipes 和浏览器检查验证；这里仅检查装配边界。
     expect(read('packages/ui/src/components/account/CompanyProfilePage.svelte')).toContain('<ContentPageShell');

@@ -57,8 +57,8 @@ describe('Admin UI content component contract', () => {
     expect(dataState).toContain('loadingLabel');
     expect(filterToolbar).toContain('clearLabel');
     expect(metricBlock).toContain('MetricTrendTone');
-    expect(metricBlock).toContain("import { metricBlockRecipe as metricBlock } from '../../recipes.js'");
-    expect(metricBlock).toContain('$derived(metricBlock({ trendTone }))');
+    expect(metricBlock).toContain("import { metricBlockRecipe as metricBlock, type MetricBlockClassNames } from '../../recipes.js'");
+    expect(metricBlock).toContain('$derived(metricBlock({ trendTone, classNames }))');
     // Follow actual recipe definitions through to public theme tokens instead of
     // requiring an old, uncompiled utility-class string in the Svelte source.
     expect(metricRecipe({ trendTone: 'positive' }).trend).toContain('text-success');
