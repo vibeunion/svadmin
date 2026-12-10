@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useTranslation } from '@svadmin/core/i18n';
   import { Button } from '@svadmin/ui/components/ui/button/index.js';
   import { Badge } from '@svadmin/ui/components/ui/badge/index.js';
   import {
@@ -32,6 +33,12 @@
     onpagechange?: (page: number) => void;
     ondownload?: () => void;
     onprint?: () => void;
+    /** Called when the optional EmbedPDF renderer fails to initialize and falls back. */
+    onerror?: (cause: unknown) => void;
+    /** Show the print action button in the toolbar (default true). */
+    allowPrint?: boolean;
+    /** Show the download action button in the toolbar (default true). */
+    allowDownload?: boolean;
     /** Use the EmbedPDF renderer by default when a fileUrl is provided. */
     embedpdf?: boolean;
     class?: string;
@@ -46,10 +53,26 @@
     onpagechange,
     ondownload,
     onprint,
+    onerror,
+    allowPrint = true,
+    allowDownload = true,
     embedpdf = true,
     class: className = '',
   }: Props = $props();
 
+  const i18n = useTranslation();
+  const isZh = $derived(i18n.locale.startsWith('zh'));
+  const labels = $derived({
+    previousPage: isZh ? '上一页' : 'Previous Page',
+    nextPage: isZh ? '下一页' : 'Next Page',
+    zoomOut: isZh ? '缩小' : 'Zoom Out',
+    zoomIn: isZh ? '放大' : 'Zoom In',
+    rotate: isZh ? '顺时针旋转 90°' : 'Rotate 90°',
+    fullscreen: isZh ? '全屏' : 'Fullscreen',
+    exitFullscreen: isZh ? '退出全屏' : 'Exit Fullscreen',
+    print: isZh ? '打印' : 'Print',
+    download: isZh ? '下载' : 'Download',
+  });
   let zoomLevel = $state(100);
   let rotation = $state(0);
   let isFullscreen = $state(false);
@@ -80,10 +103,11 @@
         EmbedPdfViewer = module.PDFViewer;
         embedState = 'ready';
       })
-      .catch(() => {
+      .catch((cause) => {
         if (cancelled) return;
         EmbedPdfViewer = null;
         embedState = 'error';
+        onerror?.(cause);
       });
     return () => {
       cancelled = true;
@@ -179,7 +203,8 @@
         class="h-7 w-7 p-0"
         disabled={currentPage <= 1}
         onclick={prevPage}
-        title="Previous Page"
+        title={labels.previousPage}
+        aria-label={labels.previousPage}
       >
         <ChevronLeft class="h-4 w-4" />
       </Button>
@@ -196,7 +221,8 @@
         class="h-7 w-7 p-0"
         disabled={currentPage >= totalPages}
         onclick={nextPage}
-        title="Next Page"
+        title={labels.nextPage}
+        aria-label={labels.nextPage}
       >
         <ChevronRight class="h-4 w-4" />
       </Button>
@@ -206,17 +232,17 @@
     <!-- Zoom & Rotate Actions -->
     <div class="flex items-center gap-1">
       {#if !embedPdfActive}
-      <Button variant="ghost" size="sm" class="h-7 w-7 p-0" onclick={zoomOut} title="Zoom Out">
+      <Button variant="ghost" size="sm" class="h-7 w-7 p-0" onclick={zoomOut} title={labels.zoomOut} aria-label={labels.zoomOut}>
         <ZoomOut class="h-3.5 w-3.5" />
       </Button>
 
       <span class="font-mono text-[11px] text-muted-foreground w-12 text-center">{zoomLevel}%</span>
 
-      <Button variant="ghost" size="sm" class="h-7 w-7 p-0" onclick={zoomIn} title="Zoom In">
+      <Button variant="ghost" size="sm" class="h-7 w-7 p-0" onclick={zoomIn} title={labels.zoomIn} aria-label={labels.zoomIn}>
         <ZoomIn class="h-3.5 w-3.5" />
       </Button>
 
-      <Button variant="ghost" size="sm" class="h-7 w-7 p-0" onclick={rotate} title="Rotate 90°">
+      <Button variant="ghost" size="sm" class="h-7 w-7 p-0" onclick={rotate} title={labels.rotate} aria-label={labels.rotate}>
         <RotateCw class="h-3.5 w-3.5" />
       </Button>
       {/if}
@@ -226,24 +252,31 @@
         size="sm"
         class="h-7 w-7 p-0"
         onclick={() => { isFullscreen = !isFullscreen; }}
-        title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+        title={isFullscreen ? labels.exitFullscreen : labels.fullscreen}
+        aria-label={isFullscreen ? labels.exitFullscreen : labels.fullscreen}
       >
         <Maximize2 class="h-3.5 w-3.5" />
       </Button>
     </div>
 
     <!-- Export & Print -->
+    {#if allowPrint || allowDownload}
     <div class="flex items-center gap-1.5">
+      {#if allowPrint}
       <Button variant="outline" size="sm" class="h-7 text-xs gap-1" onclick={handlePrint}>
         <Printer class="h-3.5 w-3.5" />
-        Print
+        {labels.print}
       </Button>
+      {/if}
 
+      {#if allowDownload}
       <Button size="sm" class="h-7 text-xs gap-1" onclick={handleDownload}>
         <Download class="h-3.5 w-3.5" />
-        Download
+        {labels.download}
       </Button>
+      {/if}
     </div>
+    {/if}
   </div>
 
   <!-- Document Viewport -->
