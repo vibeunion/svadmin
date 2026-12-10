@@ -39,6 +39,7 @@ const english = {
   'filterToolbar.clearSearch': 'Clear search',
   'filterToolbar.filters': 'Filters',
   'textarea.clear': 'Clear textarea',
+  'rowActions.more': 'More actions',
 } as const;
 
 type ListMessageKey = keyof typeof english;
@@ -81,6 +82,7 @@ const chinese: Record<ListMessageKey, string> = {
   'filterToolbar.clearSearch': '清除搜索',
   'filterToolbar.filters': '筛选',
   'textarea.clear': '清空输入',
+  'rowActions.more': '更多操作',
 };
 
 type TranslationContext = Pick<ReturnType<typeof useTranslation>, 'locale' | 't'>;

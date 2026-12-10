@@ -1,11 +1,7 @@
-import { setLocale } from '@svadmin/core/i18n';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/svelte';
 import PdfDocumentViewer from './PdfDocumentViewer.svelte';
-
-afterEach(() => {
-  setLocale('en');
-});
+import I18nTestHost from './I18nTestHost.svelte';
 import SpreadsheetView from './SpreadsheetView.svelte';
 import DecisionTable from './DecisionTable.svelte';
 import OfflineSyncBanner from '@svadmin/ui/components/OfflineSyncBanner.svelte';
@@ -37,23 +33,30 @@ describe('PdfDocumentViewer, SpreadsheetView, DecisionTable, and OfflineSyncBann
   });
 
   it('localizes PdfDocumentViewer toolbar in zh-CN and respects allowPrint / allowDownload flags', () => {
-    setLocale('zh-CN');
-    const zhView = render(PdfDocumentViewer, {
-      fileName: '受控报告.pdf',
-      totalPages: 3,
-      currentPage: 1,
-      embedpdf: false,
-    });
+    const zhView = render(
+      PdfDocumentViewer,
+      {
+        fileName: '受控报告.pdf',
+        totalPages: 3,
+        currentPage: 1,
+        embedpdf: false,
+      },
+      { wrapper: I18nTestHost, wrapperProps: { locale: 'zh-CN' } },
+    );
     expect(zhView.container.textContent).toContain('打印');
     expect(zhView.container.textContent).toContain('下载');
     expect(zhView.container.querySelector('[aria-label="上一页"]')).not.toBeNull();
 
-    const restrictedView = render(PdfDocumentViewer, {
-      fileName: '受控只读.pdf',
-      embedpdf: false,
-      allowPrint: false,
-      allowDownload: false,
-    });
+    const restrictedView = render(
+      PdfDocumentViewer,
+      {
+        fileName: '受控只读.pdf',
+        embedpdf: false,
+        allowPrint: false,
+        allowDownload: false,
+      },
+      { wrapper: I18nTestHost, wrapperProps: { locale: 'zh-CN' } },
+    );
     expect(restrictedView.container.textContent).not.toContain('打印');
     expect(restrictedView.container.textContent).not.toContain('下载');
   });
