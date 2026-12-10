@@ -1,6 +1,7 @@
 <script lang="ts">
   import { definedOptions } from '@svadmin/core/options';
-
+  import { useTranslation } from '@svadmin/core/i18n';
+  import { listText } from './list-i18n.js';
   import { Ellipsis } from '@lucide/svelte';
   import { tick, type Component, type Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
@@ -36,7 +37,7 @@
   let {
     actions = [],
     maxVisible = 2,
-    moreLabel = 'More actions',
+    moreLabel,
     ref = $bindable(null),
     class: className,
     onkeydown,
@@ -45,6 +46,8 @@
     ...restProps
   }: Props = $props();
 
+  const i18n = useTranslation();
+  const resolvedMoreLabel = $derived(moreLabel ?? listText(i18n, 'rowActions.more'));
   let overflowOpen = $state(false);
   const availableActions = $derived(actions.filter((action) => !action.hidden));
   const visibleLimit = $derived(
@@ -213,12 +216,12 @@
     <DropdownMenu.Root bind:open={overflowOpen}>
       <DropdownMenu.Trigger>
         {#snippet child({ props })}
-          <Button {...props} variant="ghost" size="icon-sm" title={moreLabel} aria-label={moreLabel} aria-haspopup="menu" aria-expanded={overflowOpen}>
+          <Button {...props} variant="ghost" size="icon-sm" title={resolvedMoreLabel} aria-label={resolvedMoreLabel} aria-haspopup="menu" aria-expanded={overflowOpen}>
             <Ellipsis class="size-4" />
           </Button>
         {/snippet}
       </DropdownMenu.Trigger>
-      <DropdownMenu.Content portal align="end" data-row-actions={menuOwner} class="min-w-[8rem]" role="menu" aria-label={moreLabel}>
+      <DropdownMenu.Content portal align="end" data-row-actions={menuOwner} class="min-w-[8rem]" role="menu" aria-label={resolvedMoreLabel}>
         {#each overflowActions as action (action)}
           {#if action.href}
             <Button
