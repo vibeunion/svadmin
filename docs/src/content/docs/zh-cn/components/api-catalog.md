@@ -28,7 +28,7 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | description | string |  |  |  |  |
 | eyebrow | string |  |  |  |  |
 | pageId | string |  |  |  |  |
-| width | enum |  | default | narrow, default, wide |  |
+| width | enum |  | default | narrow, default, wide, full |  |
 | density | enum |  | comfortable | comfortable, compact | Deprecated compatibility prop; use the shared baseline. |
 | state | enum |  | ready | ready, loading, empty, filtered-empty, error, forbidden |  |
 | stateTitle | string |  |  |  |  |
@@ -85,7 +85,7 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | eyebrow | string |  |  |  |  |
 | description | string |  |  |  |  |
 | pageId | string |  |  |  |  |
-| width | enum |  | default | narrow, default, wide |  |
+| width | enum |  | default | narrow, default, wide, full |  |
 | density | enum |  | comfortable | comfortable, compact | Deprecated compatibility prop; use the shared baseline. |
 | headingLevel | enum |  | h1 | h1, h2 |  |
 | class | string |  |  |  |  |
@@ -4359,7 +4359,7 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | `activeTab` | `string` |  |  |  |  |
 | `watermark` | `boolean \| { content?: string \| string[]; opacity?: number; gap?: [number, number] }` |  |  | `false` |  |
 | `pageId` | `string` |  |  | `'content'` |  |
-| `width` | `'narrow' \| 'default' \| 'wide'` |  |  | `'default'` |  |
+| `width` | `'narrow' \| 'default' \| 'wide' \| 'full'` |  |  | `'default'` |  |
 | `density` | `'compact' \| 'comfortable'` |  |  | `'comfortable'` | @deprecated Accepted for compatibility; the product baseline is shared. |
 | `headingLevel` | `'h1' \| 'h2'` |  |  | `'h1'` |  |
 | `class` | `string` |  |  | `''` |  |
@@ -12851,6 +12851,8 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `totalPages` | `number` |  |  | `1` |  |
 | `currentPage` | `number` |  | $bindable | `1` |  |
 | `stamps` | `DocumentStamp[]` |  |  | `[]` |  |
+| `allowPrint` | `boolean` |  |  | `true` | Show the print action button in the toolbar (default true). |
+| `allowDownload` | `boolean` |  |  | `true` | Show the download action button in the toolbar (default true). |
 | `embedpdf` | `boolean` |  |  | `true` | Use the EmbedPDF renderer by default when a fileUrl is provided. |
 | `class` | `string` |  |  | `''` |  |
 
@@ -12861,6 +12863,7 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `onpagechange` | `(page: number) => void` |  |  |
 | `ondownload` | `() => void` |  |  |
 | `onprint` | `() => void` |  |  |
+| `onerror` | `(cause: unknown) => void` |  | Called when the optional EmbedPDF renderer fails to initialize and falls back. |
 
 ### PercentField
 
