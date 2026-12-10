@@ -12,13 +12,25 @@ const modularStyleImports = new Set([
   './styles/primitives.css',
   './styles/legacy-components.css',
 ]);
+const localStylesheetImport = /^@import\s+["'](\.[^"']+\.css)["'];\s*$/gm;
+// A module the contract does not inline stays an `@import`, and CSS requires
+// every `@import` to precede all rules. Replacing the inlined modules in place
+// used to leave a newly added module below them, which is invalid CSS: Lightning
+// CSS then rejected the bundle with a parse error instead of the contract, so a
+// pull request that merely added a style module failed here. Keeping the
+// remaining imports above the inlined bodies preserves their relative order.
 function readUiAppCss(): string {
   const uiSrc = resolve(root, 'packages/ui/src');
   const entry = readFileSync(resolve(uiSrc, 'app.css'), 'utf8');
-  return entry.replace(/^@import\s+["'](\.[^"']+\.css)["'];\s*$/gm, (full, specifier: string) => {
-    if (!modularStyleImports.has(specifier)) return full;
+  const hoisted: string[] = [];
+  const body = entry.replace(localStylesheetImport, (statement: string, specifier: string) => {
+    if (!modularStyleImports.has(specifier)) {
+      hoisted.push(statement);
+      return '';
+    }
     return readFileSync(resolve(uiSrc, specifier), 'utf8').trimEnd();
   });
+  return [...hoisted, body.trimStart()].join('\n');
 }
 const states = readUiAppCss();
 const radius = '.svadmin-u-5f22e64f2282 { border-radius: var(--radius-lg) }';
@@ -59,6 +71,15 @@ test('Lightning CSS output retains the same desktop, mobile and RTL layout contr
   expect(() => assertExampleLayoutCss(emitted.replaceAll('(width<=767px)', '(width<767px)'))).toThrow('mobile');
   expect(() => assertExampleLayoutCss(emitted.replaceAll('(width>=768px)', '(width>=769px)'))).toThrow('desktop');
   expect(() => assertExampleLayoutCss(emitted.replaceAll('(width<=767px)', '(width<=766px)'))).toThrow('mobile');
+});
+
+test('keeps every module the contract does not inline above the inlined rules', () => {
+  const emitted = readUiAppCss();
+  const lines = emitted.split('\n');
+  const firstRule = lines.findIndex(line => line.trim() !== '' && !line.trimStart().startsWith('@import'));
+  expect(firstRule).toBeGreaterThan(-1);
+  expect(lines.slice(firstRule).some(line => line.trimStart().startsWith('@import'))).toBe(false);
+  expect(emitted).not.toMatch(/^@import\s+["']\.\/styles\/legacy-components\.css["'];$/m);
 });
 
 test('comments, conditional or qualified hooks cannot satisfy unconditional declarations', () => {
