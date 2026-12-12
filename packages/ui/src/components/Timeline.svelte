@@ -31,6 +31,7 @@
   import { setContext } from 'svelte';
   import { Loader2 } from '@lucide/svelte';
   import { resolveSizeToken, useComponentConfig } from './component-config.js';
+  import { timelineRecipe, type TimelineClassNames } from '../recipes.js';
   import { cn } from '../utils.js';
 
   interface Props {
@@ -45,6 +46,7 @@
     /** 列表级连线样式，节点可用 `lineType` 覆盖。 */
     lineType?: 'solid' | 'dashed' | 'dotted';
     class?: string;
+    classNames?: TimelineClassNames | undefined;
     dot?: Snippet<[TimelineEntry]>;
     children?: Snippet<[TimelineEntry]> | Snippet;
   }
@@ -60,6 +62,7 @@
     label = 'Timeline',
     lineType = 'solid',
     class: className = '',
+    classNames,
     dot,
     children,
   }: Props = $props();
@@ -81,6 +84,7 @@
     return declarations.join('; ');
   }
 
+  const slots = $derived(timelineRecipe({ classNames }));
   setContext<TimelineContextValue>(TIMELINE_CONTEXT_KEY, {
     get mode() { return effectiveMode; },
     get labelPosition() { return labelPosition; },
@@ -90,7 +94,7 @@
 
 {#snippet pendingItem()}
   {#if pending}
-    <li class="svadmin-timeline__item" data-pending="true">
+    <li class={slots.item} data-pending="true">
       <span class="svadmin-timeline__custom-dot" aria-hidden="true">
         {#if pendingDot}
           {@render pendingDot()}
@@ -98,11 +102,11 @@
           <Loader2 class="size-3.5 animate-spin text-primary" />
         {/if}
       </span>
-      <div class="svadmin-timeline__content">
+      <div class={slots.content}>
         {#if typeof pending === 'string'}
-          <p class="svadmin-timeline__title">{pending}</p>
+          <p class={slots.title}>{pending}</p>
         {:else if typeof pending === 'boolean'}
-          <p class="svadmin-timeline__title text-muted-foreground">...</p>
+          <p class={cn(slots.title, 'text-muted-foreground')}>...</p>
         {:else}
           {@render (pending as Snippet)()}
         {/if}
@@ -112,7 +116,7 @@
 {/snippet}
 
 <ol
-  class={cn('svadmin-timeline', className)}
+  class={cn(slots.root, className)}
   data-mode={effectiveMode}
   data-label-position={labelPosition}
   data-size={resolvedSize}
@@ -125,7 +129,7 @@
       {@const side = effectiveMode === 'alternate' ? (index % 2 === 0 ? 'left' : 'right') : undefined}
       {@const isRelativeLabel = labelPosition === 'relative' && effectiveMode !== 'horizontal'}
       <li
-        class="svadmin-timeline__item"
+        class={slots.item}
         data-tone={item.tone ?? 'neutral'}
         data-active={item.active ? 'true' : undefined}
         data-side={side}
@@ -133,7 +137,7 @@
       >
         {#if isRelativeLabel && (item.time ?? item.label)}
           <div class="svadmin-timeline__opposite">
-            <time class="svadmin-timeline__time is-relative">{item.time ?? item.label}</time>
+            <time class={cn(slots.time, 'is-relative')}>{item.time ?? item.label}</time>
           </div>
         {/if}
         {#if item.dot}
@@ -141,15 +145,15 @@
         {:else if dot}
           <span class="svadmin-timeline__custom-dot" aria-hidden="true">{@render dot(item)}</span>
         {:else}
-          <span class="svadmin-timeline__marker" aria-hidden="true"></span>
+          <span class={slots.dot} aria-hidden="true"></span>
         {/if}
-        <div class="svadmin-timeline__content">
+        <div class={slots.content}>
           {#if children}
             {@render (children as Snippet<[TimelineEntry]>)(item)}
           {:else}
-            {#if !isRelativeLabel && (item.time ?? item.label)}<time class="svadmin-timeline__time">{item.time ?? item.label}</time>{/if}
-            <p class="svadmin-timeline__title">{item.title}</p>
-            {#if item.description}<p class="svadmin-timeline__description">{item.description}</p>{/if}
+            {#if !isRelativeLabel && (item.time ?? item.label)}<time class={slots.time}>{item.time ?? item.label}</time>{/if}
+            <p class={slots.title}>{item.title}</p>
+            {#if item.description}<p class={slots.description}>{item.description}</p>{/if}
           {/if}
         </div>
       </li>
@@ -182,7 +186,7 @@
     inset-block: 0.95rem calc(-1 * var(--svadmin-space-4));
     inset-inline-start: calc(0.1875rem - 0.5px);
     width: 0;
-    border-inline-start: 1px var(--timeline-item-line-style, solid) var(--timeline-item-line-color, var(--border));
+    border-inline-start: 1px var(--timeline-item-line-style, solid) var(--timeline-item-line-color, var(--svadmin-timeline-line-color, var(--border)));
     content: '';
   }
   .svadmin-timeline[data-mode='right'] :global(.svadmin-timeline__item) {
@@ -206,7 +210,7 @@
     margin-block-start: 0.45rem;
     border: 0;
     border-radius: 999px;
-    background: var(--timeline-dot-color, var(--primary));
+    background: var(--timeline-dot-color, var(--svadmin-timeline-dot-color, var(--primary)));
   }
   .svadmin-timeline :global(.svadmin-timeline__item[data-tone='info'] .svadmin-timeline__marker) { background: var(--timeline-dot-color, var(--info, var(--primary))); }
   .svadmin-timeline :global(.svadmin-timeline__item[data-tone='success'] .svadmin-timeline__marker) { background: var(--timeline-dot-color, var(--success, var(--primary))); }

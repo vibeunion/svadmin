@@ -28,7 +28,15 @@ export type ComponentTokenGroup =
   | 'Drawer'
   | 'Tag'
   | 'Pagination'
-  | 'Form';
+  | 'Form'
+  | 'DatePicker'
+  | 'Cascader'
+  | 'Tree'
+  | 'Transfer'
+  | 'Steps'
+  | 'Collapse'
+  | 'Timeline'
+  | 'Tooltip';
 
 export const COMPONENT_TOKEN_REGISTRY: readonly ComponentTokenSpec[] = Object.freeze([
   // Button
@@ -113,6 +121,50 @@ export const COMPONENT_TOKEN_REGISTRY: readonly ComponentTokenSpec[] = Object.fr
   // Form
   { component: 'Form', token: 'labelColor', cssVar: '--svadmin-form-label-color', fallback: 'var(--foreground)', description: 'Form field label text color', descriptionZh: '表单标签文字色' },
   { component: 'Form', token: 'labelFontSize', cssVar: '--svadmin-form-label-font-size', fallback: 'var(--svadmin-text-body)', description: 'Form field label font size', descriptionZh: '表单标签字号' },
+
+  // DatePicker
+  { component: 'DatePicker', token: 'triggerBg', cssVar: '--svadmin-date-picker-trigger-bg', fallback: 'var(--svadmin-fill-2, var(--muted))', description: 'DatePicker trigger background', descriptionZh: '日期选择器触发器背景色' },
+  { component: 'DatePicker', token: 'triggerHoverBg', cssVar: '--svadmin-date-picker-trigger-hover-bg', fallback: 'var(--svadmin-fill-3, var(--border))', description: 'DatePicker trigger hover background', descriptionZh: '日期选择器触发器悬停背景色' },
+  { component: 'DatePicker', token: 'triggerRadius', cssVar: '--svadmin-date-picker-trigger-radius', fallback: 'var(--border-radius-small, 2px)', description: 'DatePicker trigger border radius', descriptionZh: '日期选择器触发器圆角' },
+  { component: 'DatePicker', token: 'cellActiveBg', cssVar: '--svadmin-date-picker-cell-active-bg', fallback: 'var(--primary)', description: 'Selected calendar cell background', descriptionZh: '日历选中单元格背景色' },
+
+  // Cascader
+  { component: 'Cascader', token: 'triggerBg', cssVar: '--svadmin-cascader-trigger-bg', fallback: 'var(--svadmin-fill-2, var(--muted))', description: 'Cascader trigger background', descriptionZh: '级联选择器触发器背景色' },
+  { component: 'Cascader', token: 'triggerRadius', cssVar: '--svadmin-cascader-trigger-radius', fallback: 'var(--border-radius-small, 2px)', description: 'Cascader trigger border radius', descriptionZh: '级联选择器触发器圆角' },
+  { component: 'Cascader', token: 'optionHoverBg', cssVar: '--svadmin-cascader-option-hover-bg', fallback: 'var(--muted)', description: 'Cascader option hover background', descriptionZh: '级联选项悬停背景色' },
+  { component: 'Cascader', token: 'tagBg', cssVar: '--svadmin-cascader-tag-bg', fallback: 'var(--muted)', description: 'Cascader multi-select tag background', descriptionZh: '级联多选标签背景色' },
+
+  // Tree
+  { component: 'Tree', token: 'nodeHeight', cssVar: '--svadmin-tree-node-height', fallback: '2rem', description: 'Default tree node row height', descriptionZh: '树节点默认行高' },
+  { component: 'Tree', token: 'nodeHoverBg', cssVar: '--svadmin-tree-node-hover-bg', fallback: 'var(--svadmin-fill-2, var(--muted))', description: 'Tree node hover background', descriptionZh: '树节点悬停背景色' },
+  { component: 'Tree', token: 'nodeSelectedBg', cssVar: '--svadmin-tree-node-selected-bg', fallback: 'var(--svadmin-fill-2, var(--muted))', description: 'Selected tree node background', descriptionZh: '树节点选中背景色' },
+  { component: 'Tree', token: 'nodeSelectedColor', cssVar: '--svadmin-tree-node-selected-color', fallback: 'var(--primary)', description: 'Selected tree node text color', descriptionZh: '树节点选中文字色' },
+
+  // Transfer
+  { component: 'Transfer', token: 'panelBg', cssVar: '--svadmin-transfer-panel-bg', fallback: 'var(--card)', description: 'Transfer list panel background', descriptionZh: '穿梭框面板背景色' },
+  { component: 'Transfer', token: 'panelBorderColor', cssVar: '--svadmin-transfer-panel-border-color', fallback: 'var(--border)', description: 'Transfer list panel border color', descriptionZh: '穿梭框面板边框色' },
+  { component: 'Transfer', token: 'panelHeight', cssVar: '--svadmin-transfer-panel-height', fallback: '18rem', description: 'Transfer list panel height', descriptionZh: '穿梭框面板高度' },
+  { component: 'Transfer', token: 'itemSelectedBg', cssVar: '--svadmin-transfer-item-selected-bg', fallback: 'color-mix(in oklch, var(--primary) 10%, transparent)', description: 'Selected transfer row background', descriptionZh: '穿梭框选中项背景色' },
+
+  // Steps
+  { component: 'Steps', token: 'iconSize', cssVar: '--svadmin-steps-icon-size', fallback: '1.75rem', description: 'Step indicator circle size', descriptionZh: '步骤节点图标尺寸' },
+  { component: 'Steps', token: 'processBg', cssVar: '--svadmin-steps-process-bg', fallback: 'var(--primary)', description: 'Active process step indicator background', descriptionZh: '进行中步骤节点背景色' },
+  { component: 'Steps', token: 'finishBg', cssVar: '--svadmin-steps-finish-bg', fallback: 'var(--primary-light-1, var(--accent))', description: 'Finished step indicator background', descriptionZh: '已完成步骤节点背景色' },
+  { component: 'Steps', token: 'connectorColor', cssVar: '--svadmin-steps-connector-color', fallback: 'var(--border)', description: 'Resting step connector line color', descriptionZh: '步骤连线默认颜色' },
+
+  // Collapse
+  { component: 'Collapse', token: 'bg', cssVar: '--svadmin-collapse-bg', fallback: 'var(--card)', description: 'Collapse container background', descriptionZh: '折叠面板容器背景色' },
+  { component: 'Collapse', token: 'borderColor', cssVar: '--svadmin-collapse-border-color', fallback: 'var(--border)', description: 'Collapse divider & border color', descriptionZh: '折叠面板边框与分割线颜色' },
+  { component: 'Collapse', token: 'headerBg', cssVar: '--svadmin-collapse-header-bg', fallback: 'var(--card)', description: 'Collapse item header background', descriptionZh: '折叠项标题栏背景色' },
+  { component: 'Collapse', token: 'headerHoverBg', cssVar: '--svadmin-collapse-header-hover-bg', fallback: 'var(--svadmin-fill-2, var(--muted))', description: 'Collapse item header hover background', descriptionZh: '折叠项标题栏悬停背景色' },
+
+  // Timeline
+  { component: 'Timeline', token: 'dotColor', cssVar: '--svadmin-timeline-dot-color', fallback: 'var(--primary)', description: 'Default timeline node dot color', descriptionZh: '时间轴节点默认圆点色' },
+  { component: 'Timeline', token: 'lineColor', cssVar: '--svadmin-timeline-line-color', fallback: 'var(--border)', description: 'Default timeline axis line color', descriptionZh: '时间轴连线默认颜色' },
+
+  // Tooltip
+  { component: 'Tooltip', token: 'bg', cssVar: '--svadmin-tooltip-bg', fallback: 'var(--color-tooltip-bg, var(--svadmin-ink))', description: 'Tooltip surface background', descriptionZh: '文字气泡背景色' },
+  { component: 'Tooltip', token: 'radius', cssVar: '--svadmin-tooltip-radius', fallback: 'var(--border-radius-small, 2px)', description: 'Tooltip border radius', descriptionZh: '文字气泡圆角' },
 ]);
 
 /** Convert a camelCase or mixed component token key to its CSS variable slug. */

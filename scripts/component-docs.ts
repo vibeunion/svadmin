@@ -694,6 +694,23 @@ const COMPONENT_TOKEN_ALIASES: Record<string, ComponentTokenGroup> = {
   Form: 'Form',
   ProForm: 'Form',
   QueryFilter: 'Form',
+  DatePicker: 'DatePicker',
+  DateRangePicker: 'DatePicker',
+  DateTimePicker: 'DatePicker',
+  DateTimeRangePicker: 'DatePicker',
+  Cascader: 'Cascader',
+  Tree: 'Tree',
+  DirectoryTree: 'Tree',
+  TreeSelect: 'Tree',
+  Transfer: 'Transfer',
+  TableTransfer: 'Transfer',
+  TreeTransfer: 'Transfer',
+  Steps: 'Steps',
+  StepsForm: 'Steps',
+  Collapse: 'Collapse',
+  Timeline: 'Timeline',
+  Tooltip: 'Tooltip',
+  TooltipButton: 'Tooltip',
 };
 
 function matchComponentTokens(name: string): readonly ComponentTokenSpec[] {

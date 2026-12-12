@@ -33,6 +33,7 @@
   import { setContext } from 'svelte';
   import { ChevronDown } from '@lucide/svelte';
   import { resolveSizeToken, useComponentConfig } from './component-config.js';
+  import { collapseRecipe, type CollapseClassNames } from '../recipes.js';
   import { cn } from '../utils.js';
 
   interface Props {
@@ -61,6 +62,7 @@
     /** 自定义展开图标，替代默认 ChevronDown。 */
     expandIcon?: Snippet;
     class?: string;
+    classNames?: CollapseClassNames | undefined;
     children?: Snippet;
     onchange?: (openIds: (string | number)[]) => void;
     onChange?: (openIds: (string | number)[]) => void;
@@ -87,6 +89,7 @@
     showExpandIcon = true,
     expandIcon,
     class: className = '',
+    classNames,
     children,
     onchange,
     onChange,
@@ -194,101 +197,105 @@
   });
 </script>
 
-<div
-  class={cn('svadmin-collapse', (!bordered || ghost) && 'svadmin-collapse--borderless', ghost && 'svadmin-collapse--ghost', className)}
-  data-bordered={bordered}
-  data-ghost={ghost ? 'true' : undefined}
-  data-collapsible={collapsible}
-  data-expand-icon-position={expandIconPosition}
-  data-size={size}
->
-  {#each normalizedItems as item (item.id)}
-    {@const open = isOpenById(item.id)}
-    {@const panelId = `svadmin-collapse-${collapseUid}-${item.id}`}
-    <section class="svadmin-collapse__item" data-state={open ? 'open' : 'closed'}>
-      <div class="svadmin-collapse-item__header" data-state={open ? 'open' : 'closed'}>
-        <button
-          type="button"
-          class={open ? 'svadmin-collapse__trigger is-open' : 'svadmin-collapse__trigger'}
-          aria-expanded={open}
-          aria-controls={panelId}
-          disabled={item.disabled || collapsible === 'disabled'}
-          onkeydown={(e) => {
-            handleHeaderKeydown(e);
-            if (!e.defaultPrevented && collapsible === 'icon' && (e.key === 'Enter' || e.key === ' ')) {
-              e.preventDefault();
-              toggle(item.id, item.disabled);
-            }
-          }}
-          onclick={() => { if (collapsible !== 'icon') toggle(item.id, item.disabled); }}
-        >
-          {#if showExpandIcon && expandIconPosition === 'left'}
-            <span
-              class="svadmin-collapse__icon"
-              aria-hidden="true"
-              onclick={collapsible === 'icon' ? (e) => { e.stopPropagation(); toggle(item.id, item.disabled); } : undefined}
-            >
-              {#if expandIcon}{@render expandIcon()}{:else}<ChevronDown class="svadmin-collapse__chevron" size={16} />{/if}
+{#snippet collapseBody()}
+  {@const slots = collapseRecipe({ bordered, ghost, classNames })}
+  <div
+    class={cn(slots.root, className)}
+    data-bordered={bordered}
+    data-ghost={ghost ? 'true' : undefined}
+    data-collapsible={collapsible}
+    data-expand-icon-position={expandIconPosition}
+    data-size={size}
+  >
+    {#each normalizedItems as item (item.id)}
+      {@const open = isOpenById(item.id)}
+      {@const panelId = `svadmin-collapse-${collapseUid}-${item.id}`}
+      <section class={slots.item} data-state={open ? 'open' : 'closed'}>
+        <div class={slots.header} data-state={open ? 'open' : 'closed'}>
+          <button
+            type="button"
+            class={cn(slots.trigger, open && 'is-open')}
+            aria-expanded={open}
+            aria-controls={panelId}
+            disabled={item.disabled || collapsible === 'disabled'}
+            onkeydown={(e) => {
+              handleHeaderKeydown(e);
+              if (!e.defaultPrevented && collapsible === 'icon' && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                toggle(item.id, item.disabled);
+              }
+            }}
+            onclick={() => { if (collapsible !== 'icon') toggle(item.id, item.disabled); }}
+          >
+            {#if showExpandIcon && expandIconPosition === 'left'}
+              <span
+                class={slots.icon}
+                aria-hidden="true"
+                onclick={collapsible === 'icon' ? (e) => { e.stopPropagation(); toggle(item.id, item.disabled); } : undefined}
+              >
+                {#if expandIcon}{@render expandIcon()}{:else}<ChevronDown class="svadmin-collapse__chevron" size={16} />{/if}
+              </span>
+            {/if}
+            <span class="svadmin-collapse__label">
+              <strong>{item.title}</strong>
+              {#if item.description}<small>{item.description}</small>{/if}
             </span>
+            {#if showExpandIcon && expandIconPosition === 'right'}
+              <span
+                class={slots.icon}
+                aria-hidden="true"
+                onclick={collapsible === 'icon' ? (e) => { e.stopPropagation(); toggle(item.id, item.disabled); } : undefined}
+              >
+                {#if expandIcon}{@render expandIcon()}{:else}<ChevronDown class="svadmin-collapse__chevron" size={16} />{/if}
+              </span>
+            {/if}
+          </button>
+          {#if item.extra}
+            <div class="svadmin-collapse__extra">
+              {@render item.extra()}
+            </div>
           {/if}
-          <span class="svadmin-collapse__label">
-            <strong>{item.title}</strong>
-            {#if item.description}<small>{item.description}</small>{/if}
-          </span>
-          {#if showExpandIcon && expandIconPosition === 'right'}
-            <span
-              class="svadmin-collapse__icon"
-              aria-hidden="true"
-              onclick={collapsible === 'icon' ? (e) => { e.stopPropagation(); toggle(item.id, item.disabled); } : undefined}
-            >
-              {#if expandIcon}{@render expandIcon()}{:else}<ChevronDown class="svadmin-collapse__chevron" size={16} />{/if}
-            </span>
-          {/if}
-        </button>
-        {#if item.extra}
-          <div class="svadmin-collapse__extra">
-            {@render item.extra()}
+        </div>
+        {#if shouldMountById(item.id)}
+          <div
+            id={panelId}
+            class={slots.content}
+            data-state={open ? 'open' : 'closed'}
+            inert={!open}
+            aria-hidden={!open}
+          >
+            <div class={slots.body}>
+              {@render item.content()}
+            </div>
           </div>
         {/if}
-      </div>
-      {#if shouldMountById(item.id)}
-        <div
-          id={panelId}
-          class="svadmin-collapse__content"
-          data-state={open ? 'open' : 'closed'}
-          inert={!open}
-          aria-hidden={!open}
-        >
-          <div class="svadmin-collapse__content-inner">
-            {@render item.content()}
-          </div>
-        </div>
-      {/if}
-    </section>
-  {/each}
-  {#if children}
-    {@render children()}
-  {/if}
-</div>
+      </section>
+    {/each}
+    {#if children}
+      {@render children()}
+    {/if}
+  </div>
+{/snippet}
+{@render collapseBody()}
 
 <style>
   .svadmin-collapse {
     overflow: hidden;
-    border: 1px solid var(--border);
+    border: 1px solid var(--svadmin-collapse-border-color, var(--border));
     border-radius: var(--radius-md);
-    background: var(--card);
+    background: var(--svadmin-collapse-bg, var(--card));
   }
   .svadmin-collapse--borderless { border: 0; border-radius: 0; background: transparent; }
   .svadmin-collapse--borderless :global(.svadmin-collapse-item__header),
   .svadmin-collapse--borderless :global(.svadmin-collapse__trigger),
   .svadmin-collapse--borderless :global(.svadmin-collapse__trigger[aria-expanded='true']) { background: transparent; }
-  .svadmin-collapse--borderless > :global(.svadmin-collapse__item + .svadmin-collapse__item) { border-block-start: 1px solid var(--border); }
-  .svadmin-collapse :global(.svadmin-collapse__item + .svadmin-collapse__item) { border-block-start: 1px solid var(--border); }
+  .svadmin-collapse--borderless > :global(.svadmin-collapse__item + .svadmin-collapse__item) { border-block-start: 1px solid var(--svadmin-collapse-border-color, var(--border)); }
+  .svadmin-collapse :global(.svadmin-collapse__item + .svadmin-collapse__item) { border-block-start: 1px solid var(--svadmin-collapse-border-color, var(--border)); }
   .svadmin-collapse :global(.svadmin-collapse-item__header) {
     display: flex;
     align-items: center;
     width: 100%;
-    background: var(--card);
+    background: var(--svadmin-collapse-header-bg, var(--card));
   }
   .svadmin-collapse :global(.svadmin-collapse__trigger) {
     display: flex;
@@ -300,12 +307,12 @@
     font-size: var(--svadmin-text-body);
     line-height: var(--svadmin-control-h-mini);
     border: 0;
-    background: var(--card);
+    background: var(--svadmin-collapse-header-bg, var(--card));
     color: var(--foreground);
     text-align: start;
     cursor: pointer;
   }
-  .svadmin-collapse :global(.svadmin-collapse__trigger:hover) { background: var(--svadmin-fill-2, var(--muted)); }
+  .svadmin-collapse :global(.svadmin-collapse__trigger:hover) { background: var(--svadmin-collapse-header-hover-bg, var(--svadmin-fill-2, var(--muted))); }
   .svadmin-collapse :global(.svadmin-collapse__trigger:focus-visible) {
     background: var(--svadmin-fill-2, var(--muted));
     outline: var(--svadmin-focus-width, 2px) solid var(--ring);

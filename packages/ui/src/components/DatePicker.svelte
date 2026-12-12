@@ -6,6 +6,7 @@
   import TimePickerPanel from './TimePickerPanel.svelte';
   import { Button } from './ui/button/index.js';
   import * as Popover from './ui/popover/index.js';
+  import { datePickerRecipe, type DatePickerClassNames } from '../recipes.js';
   import { cn } from '../utils.js';
   import { hasComponentConfig, useComponentConfig, type ControlVariant } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
@@ -69,6 +70,7 @@
     needConfirm?: boolean | undefined;
     open?: boolean | undefined;
     defaultOpen?: boolean | undefined;
+    classNames?: DatePickerClassNames | undefined;
     cellRender?: Snippet<[{ date: string; day: number; outside?: boolean }]> | undefined;
     onChange?: ((value: string | null) => void) | undefined;
     onchange?: ((value: string | null) => void) | undefined;
@@ -81,42 +83,15 @@
   export type DatePickerProps = Props;
 
   let {
-    value = $bindable(null),
-    values = $bindable<string[]>([]),
-    multiple = false,
-    defaultValue,
-    showTime = false,
-    disabledTime,
-    needConfirm = false,
-    cellRender,
-    panel = true,
-    picker = 'date',
-    presets = [],
-    shortcuts,
-    shortcutsPosition = 'bottom',
-    format,
-    inputReadOnly = true,
-    showNowBtn = false,
-    dayStartOfWeek,
-    extra,
-    placeholder,
-    locale: localeProp,
-    allowClear: allowClearProp,
-    size: sizeProp,
-    variant: variantProp,
-    status = 'normal',
-    disabled: disabledProp,
-    open: openProp,
-    defaultOpen = false,
-    class: className,
-    onChange,
-    onchange,
-    onOpenChange,
-    onopenchange,
-    onclear,
-    onChangeMultiple,
+    value = $bindable(null), values = $bindable<string[]>([]), multiple = false, defaultValue,
+    showTime = false, disabledTime, needConfirm = false, cellRender, panel = true, picker = 'date',
+    presets = [], shortcuts, shortcutsPosition = 'bottom', format, inputReadOnly = true, showNowBtn = false,
+    dayStartOfWeek, extra, placeholder, locale: localeProp, allowClear: allowClearProp, size: sizeProp,
+    variant: variantProp, status = 'normal', disabled: disabledProp, open: openProp, defaultOpen = false,
+    class: className, classNames, onChange, onchange, onOpenChange, onopenchange, onclear, onChangeMultiple,
     ...nativeProps
   }: Props = $props();
+  const slots = $derived(datePickerRecipe({ classNames }));
 
   const config = useComponentConfig();
   const formCtx = useOptionalDeclarativeFormContext();
@@ -444,7 +419,7 @@
 {#if !useRichPanel}
   <DateTimeInput {...nativeProps} mode="date" bind:value {defaultValue} {disabled} {size} {status} {variant} class={className} onchange={emitChange} />
 {:else}
-  <div class={cn('relative flex w-full items-center gap-1', className)}>
+  <div class={cn(slots.root, className)}>
   {#if nativeProps.name}
     <input type="hidden" name={nativeProps.name} value={multiple ? JSON.stringify(values) : (value ?? '')} {disabled} />
   {/if}
@@ -453,7 +428,7 @@
       {#snippet child({ props })}
         {#if !inputReadOnly && !multiple}
           <div
-            class="svadmin-date-picker__trigger"
+            class={slots.trigger}
             data-size={size !== 'default' ? size : undefined}
             data-variant={variant}
             data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
@@ -503,7 +478,7 @@
             aria-disabled={disabled || undefined}
             aria-describedby={nativeProps.describedby}
             aria-label={nativeProps.ariaLabel ?? resolvedPlaceholder}
-            class="svadmin-date-picker__trigger"
+            class={slots.trigger}
             data-size={size !== 'default' ? size : undefined}
             data-variant={variant}
             data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
@@ -548,7 +523,7 @@
             disabled={disabled}
             aria-label={nativeProps.ariaLabel}
             aria-describedby={nativeProps.describedby}
-            class="svadmin-date-picker__trigger"
+            class={slots.trigger}
             data-size={size !== 'default' ? size : undefined}
             data-variant={variant}
             data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
@@ -562,7 +537,7 @@
         {/if}
       {/snippet}
     </Popover.Trigger>
-    <Popover.Content class="svadmin-date-picker-panel w-auto p-0" align="start">
+    <Popover.Content class={slots.panel} align="start">
       <div class="flex" class:flex-row-reverse={shortcutsPosition === 'right'} lang={activeLocale}>
         {#if effectiveShortcuts.length > 0 && (shortcutsPosition === 'left' || shortcutsPosition === 'right')}
           <aside class={cn('flex flex-col gap-1 border-border p-2 min-w-28', shortcutsPosition === 'right' ? 'border-s' : 'border-e')} data-shortcuts-position={shortcutsPosition}>
@@ -635,7 +610,7 @@
                 disabled={day.disabled}
                 tabindex={day.disabled ? -1 : isFocusable ? 0 : -1}
                 aria-pressed={day.selected}
-                class="svadmin-date-picker__cell svadmin-date-picker__day"
+                class={cn(slots.cell, 'svadmin-date-picker__day')}
                 class:is-outside={day.outside}
                 class:is-today={day.today}
                 class:is-selected={requiresConfirm ? (draftDate === day.iso || day.selected) : day.selected}
@@ -643,35 +618,16 @@
                 onkeydown={(e) => handleDayKeydown(e, day.iso)}
                 onclick={() => chooseDay(day.iso, day.disabled)}
               >
-                {#if cellRender}
-                  {@render cellRender({ date: day.iso, day: day.day, outside: day.outside })}
-                {:else}
-                  <span>{day.day}</span>
-                {/if}
+                {#if cellRender}{@render cellRender({ date: day.iso, day: day.day, outside: day.outside })}{:else}<span>{day.day}</span>{/if}
               </button>
             {/each}
           </div>
         {:else}
           {@const subGridConfig = viewMode === 'quarter'
-            ? {
-                colsClass: 'grid-cols-4 py-1',
-                cellHeight: 'h-9',
-                cols: 4,
-                items: quarters.map((q) => ({ key: q.key, label: q.label, selected: q.selected, disabled: q.disabled, pick: () => chooseQuarter(q.index) })),
-              }
+            ? { colsClass: 'grid-cols-4 py-1', cellHeight: 'h-9', cols: 4, items: quarters.map((q) => ({ key: q.key, label: q.label, selected: q.selected, disabled: q.disabled, pick: () => chooseQuarter(q.index) })) }
             : viewMode === 'month'
-              ? {
-                  colsClass: 'grid-cols-3',
-                  cellHeight: 'h-14',
-                  cols: 3,
-                  items: months.map((m) => ({ key: m.key, label: m.label, selected: m.selected, disabled: m.disabled, pick: () => chooseMonth(m.month) })),
-                }
-              : {
-                  colsClass: 'grid-cols-3',
-                  cellHeight: 'h-11',
-                  cols: 3,
-                  items: years.map((y) => ({ key: y.key, label: String(y.year), selected: y.selected, disabled: y.disabled, pick: () => chooseYear(y.year) })),
-                }}
+              ? { colsClass: 'grid-cols-3', cellHeight: 'h-14', cols: 3, items: months.map((m) => ({ key: m.key, label: m.label, selected: m.selected, disabled: m.disabled, pick: () => chooseMonth(m.month) })) }
+              : { colsClass: 'grid-cols-3', cellHeight: 'h-11', cols: 3, items: years.map((y) => ({ key: y.key, label: String(y.year), selected: y.selected, disabled: y.disabled, pick: () => chooseYear(y.year) })) }}
           {@const subKeys = subGridConfig.items.filter((item) => !item.disabled).map((item) => item.key)}
           {@const subFocusKey = focusedGridKey && subKeys.includes(focusedGridKey) ? focusedGridKey : (subGridConfig.items.find((item) => item.selected && !item.disabled)?.key ?? subKeys[0] ?? '')}
           <div bind:this={panelGridEl} class={`grid gap-1 ${subGridConfig.colsClass}`} role="grid">
@@ -681,7 +637,7 @@
                 data-grid-key={item.key}
                 disabled={item.disabled}
                 tabindex={item.disabled ? -1 : item.key === subFocusKey ? 0 : -1}
-                class={`svadmin-date-picker__cell ${subGridConfig.cellHeight}`}
+                class={cn(slots.cell, subGridConfig.cellHeight)}
                 class:is-selected={item.selected}
                 onfocus={() => { focusedGridKey = item.key; }}
                 onkeydown={(e) => handleSubGridKeydown(e, subKeys, item.key, subGridConfig.cols, () => { if (!item.disabled) item.pick(); })}
@@ -692,31 +648,27 @@
         {/if}
 
         {#if effectiveShortcuts.length > 0 && shortcutsPosition === 'bottom'}
-          <div class="mt-2 flex flex-wrap gap-1 border-t border-border pt-2">
+          <div class={cn(slots.footer, 'mt-2 flex flex-wrap gap-1 border-t border-border pt-2')}>
             {#each effectiveShortcuts as preset (preset.value)}
               <Button type="button" variant="ghost" size="sm" onclick={() => { value = preset.value; emitChange(preset.value); setOpen(false); }}>{preset.label}</Button>
             {/each}
           </div>
         {/if}
         {#if extra}
-          <div class="mt-2 border-t border-border pt-2" data-date-picker-extra>
-            {@render extra()}
-          </div>
+          <div class={cn(slots.footer, 'mt-2 border-t border-border pt-2')} data-date-picker-extra>{@render extra()}</div>
         {/if}
         {#if requiresConfirm || showNowBtn}
-          <div class="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2">
+          <div class={cn(slots.footer, 'mt-2 flex items-center justify-between gap-2 border-t border-border pt-2')}>
             {#if showNowBtn}
               <Button type="button" variant="ghost" size="sm" data-date-picker-now onclick={chooseNow}>{componentText(i18n, activeLocale, 'timePicker.now')}</Button>
-            {:else}
-              <span></span>
-            {/if}
+            {:else}<span></span>{/if}
             {#if requiresConfirm}
               <Button type="button" size="sm" onclick={confirmDateTime}>{componentText(i18n, activeLocale, 'datePicker.confirm')}</Button>
             {/if}
           </div>
         {/if}
         {#if (value || (multiple && values.length > 0)) && allowClear && !disabled}
-          <div class="mt-1 flex justify-end border-t border-border pt-1">
+          <div class={cn(slots.footer, 'mt-1 flex justify-end border-t border-border pt-1')}>
             <Button type="button" variant="ghost" size="sm" onclick={clear}>{copy.clear}</Button>
           </div>
         {/if}
@@ -730,58 +682,34 @@
     </Popover.Content>
   </Popover.Root>
   {#if showInlineClear && (value || (multiple && values.length > 0)) && allowClear && !disabled && !(!inputReadOnly && !multiple)}
-    <button
-      type="button"
-      data-date-picker-clear
-      aria-label={copy.clear}
-      class="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-      onclick={(e) => { e.stopPropagation(); clear(); }}
-    ><X size={12} /></button>
+    <button type="button" data-date-picker-clear aria-label={copy.clear} class="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground" onclick={(e) => { e.stopPropagation(); clear(); }}><X size={12} /></button>
   {/if}
   </div>
 {/if}
 
 <style>
-  .svadmin-date-picker__trigger {
-    display: flex; align-items: center; justify-content: space-between; width: 100%;
-    min-height: var(--svadmin-control-h); border: 1px solid var(--border);
-    border-radius: var(--border-radius-small, 2px); background: var(--card);
-    padding: 0 12px; color: var(--foreground); font-size: var(--svadmin-text-body);
-    line-height: 1.5715; text-align: start; cursor: pointer;
-  }
+  .svadmin-date-picker__trigger { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: var(--svadmin-control-h); border: 1px solid var(--border); border-radius: var(--svadmin-date-picker-trigger-radius, var(--border-radius-small, 2px)); background: var(--card); padding: 0 12px; color: var(--foreground); font-size: var(--svadmin-text-body); line-height: 1.5715; text-align: start; cursor: pointer; }
   .svadmin-date-picker__trigger:focus-visible { border-color: var(--ring); outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
-  .svadmin-date-picker__trigger:disabled,
-  .svadmin-date-picker__trigger[data-disabled='true'] { cursor: not-allowed; opacity: 1; border-color: transparent; background: var(--svadmin-fill-2, var(--muted)); color: var(--svadmin-text-4); }
+  .svadmin-date-picker__trigger:disabled, .svadmin-date-picker__trigger[data-disabled='true'] { cursor: not-allowed; opacity: 1; border-color: transparent; background: var(--svadmin-fill-2, var(--muted)); color: var(--svadmin-text-4); }
   .svadmin-date-picker__weekdays, .svadmin-date-picker__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .svadmin-date-picker__weekdays--week, .svadmin-date-picker__week-row { display: grid; grid-template-columns: 2rem repeat(7, minmax(0, 1fr)); border-radius: var(--border-radius-small, 2px); }
   .svadmin-date-picker__week-row:hover { background: var(--svadmin-fill-2, var(--muted)); }
-  .svadmin-date-picker__week-row.is-week-selected { background: var(--primary); color: var(--primary-foreground); }
+  .svadmin-date-picker__week-row.is-week-selected { background: var(--svadmin-date-picker-cell-active-bg, var(--primary)); color: var(--primary-foreground); }
   .svadmin-date-picker__week-row.is-week-selected .svadmin-date-picker__week-num { color: var(--primary-foreground); }
   .svadmin-date-picker__week-num { font-size: var(--svadmin-text-caption, 0.75rem); color: var(--muted-foreground); min-height: 32px; }
-  .svadmin-date-picker__weekdays span {
-    display: flex; align-items: center; justify-content: center; height: 32px;
-    color: var(--muted-foreground); font-size: var(--svadmin-text-body); font-weight: 500; line-height: 1; text-align: center;
-  }
-  .svadmin-date-picker__cell {
-    display: inline-flex; align-items: center; justify-content: center; min-height: 2rem; border: 0;
-    border-radius: var(--border-radius-small, 2px); background: transparent; color: var(--foreground);
-    font: inherit; font-size: var(--svadmin-text-body); font-weight: 500; cursor: pointer;
-  }
+  .svadmin-date-picker__weekdays span { display: flex; align-items: center; justify-content: center; height: 32px; color: var(--muted-foreground); font-size: var(--svadmin-text-body); font-weight: 500; line-height: 1; text-align: center; }
+  .svadmin-date-picker__cell { display: inline-flex; align-items: center; justify-content: center; min-height: 2rem; border: 0; border-radius: var(--border-radius-small, 2px); background: transparent; color: var(--foreground); font: inherit; font-size: var(--svadmin-text-body); font-weight: 500; cursor: pointer; }
   .svadmin-date-picker__cell:hover:not(:disabled):not(.svadmin-date-picker__day) { background: var(--svadmin-fill-3, var(--border)); }
   .svadmin-date-picker__cell.is-outside:not(.svadmin-date-picker__day) { color: var(--svadmin-text-4); opacity: 1; }
   .svadmin-date-picker__cell.is-today:not(.svadmin-date-picker__day) { box-shadow: inset 0 0 0 1px var(--primary); }
-  .svadmin-date-picker__cell.is-selected:not(.svadmin-date-picker__day) { background: var(--primary); color: var(--primary-foreground); }
+  .svadmin-date-picker__cell.is-selected:not(.svadmin-date-picker__day) { background: var(--svadmin-date-picker-cell-active-bg, var(--primary)); color: var(--primary-foreground); }
   .svadmin-date-picker__cell:disabled { opacity: 1; color: var(--svadmin-text-4); cursor: not-allowed; }
   .svadmin-date-picker__day { position: relative; min-height: 32px; padding: 2px 0 6px; border-radius: 0; background: transparent; }
-  .svadmin-date-picker__day > span {
-    display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 24px; line-height: 1;
-  }
+  .svadmin-date-picker__day > span { display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 24px; line-height: 1; }
   .svadmin-date-picker__day:hover:not(:disabled):not(.is-selected) > span { background: var(--svadmin-fill-3, var(--border)); color: var(--foreground); }
   .svadmin-date-picker__day.is-outside > span { color: var(--svadmin-text-4); }
-  .svadmin-date-picker__day.is-selected > span { background: var(--primary); color: var(--primary-foreground); }
-  .svadmin-date-picker__day.is-today::after {
-    content: ''; position: absolute; bottom: -2px; inset-inline-start: 50%; width: 4px; height: 4px; margin-inline-start: -2px; border-radius: 999px; background: var(--primary);
-  }
+  .svadmin-date-picker__day.is-selected > span { background: var(--svadmin-date-picker-cell-active-bg, var(--primary)); color: var(--primary-foreground); }
+  .svadmin-date-picker__day.is-today::after { content: ''; position: absolute; bottom: -2px; inset-inline-start: 50%; width: 4px; height: 4px; margin-inline-start: -2px; border-radius: 999px; background: var(--primary); }
   .svadmin-date-picker__day:disabled { background: var(--svadmin-fill-1, var(--background)); }
   .svadmin-date-picker__day:disabled > span { background: transparent; color: var(--svadmin-text-4); }
   .svadmin-date-picker__day:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }

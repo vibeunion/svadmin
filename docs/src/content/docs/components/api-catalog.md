@@ -713,6 +713,249 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
   {/snippet}
 </select>
 ```
+## Steps
+
+`@svadmin/ui/components/Steps.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| current | number |  | 0 |  |  |
+| direction | enum |  | horizontal | horizontal, vertical |  |
+| type | enum |  | default | default, line, dot, arrow, navigation, inline |  |
+| size | enum |  | default | mini, small, default, large |  |
+| status | enum |  | process | wait, process, finish, error |  |
+| lineless | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| wait | steps |
+| process | steps |
+| finish | steps |
+| error | steps |
+| disabled | steps |
+
+### Copy as Svelte
+
+```svelte
+<Steps
+  current={0}
+  direction="horizontal"
+  type="default"
+  size="default"
+  status="process"
+  lineless={false}
+ />
+```
+## Collapse
+
+`@svadmin/ui/components/Collapse.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| multiple | boolean |  | true |  |  |
+| accordion | boolean |  | false |  |  |
+| bordered | boolean |  | true |  |  |
+| ghost | boolean |  | false |  |  |
+| size | enum |  | default | mini, small, default, large |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| open | collapse |
+| closed | collapse |
+| disabled | collapse |
+
+### Copy as Svelte
+
+```svelte
+<Collapse
+  multiple={true}
+  accordion={false}
+  bordered={true}
+  ghost={false}
+  size="default"
+>
+  {#snippet children()}
+  {/snippet}
+  {#snippet expandIcon()}
+  {/snippet}
+</Collapse>
+```
+## Timeline
+
+`@svadmin/ui/components/Timeline.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| mode | enum |  | vertical | vertical, horizontal, alternate, right |  |
+| labelPosition | enum |  | same | same, relative |  |
+| reverse | boolean |  | false |  |  |
+| lineType | enum |  | solid | solid, dashed, dotted |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| default | timeline |
+| active | timeline |
+| pending | timeline |
+
+### Copy as Svelte
+
+```svelte
+<Timeline
+  mode="vertical"
+  labelPosition="same"
+  reverse={false}
+  lineType="solid"
+>
+  {#snippet children()}
+  {/snippet}
+  {#snippet dot()}
+  {/snippet}
+  {#snippet pendingDot()}
+  {/snippet}
+</Timeline>
+```
+## Tree
+
+`@svadmin/ui/components/Tree.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| size | enum |  | default | mini, small, default, large |  |
+| checkable | boolean |  | false |  |  |
+| selectable | boolean |  | true |  |  |
+| multiple | boolean |  | false |  |  |
+| showLine | boolean |  | false |  |  |
+| draggable | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| default | tree |
+| selected | tree |
+| checked | tree |
+| expanded | tree |
+| disabled | tree |
+
+### Copy as Svelte
+
+```svelte
+<Tree
+  size="default"
+  checkable={false}
+  selectable={true}
+  multiple={false}
+  showLine={false}
+  draggable={false}
+>
+  {#snippet icon()}
+  {/snippet}
+  {#snippet titleRender()}
+  {/snippet}
+  {#snippet extra()}
+  {/snippet}
+</Tree>
+```
+## DatePicker
+
+`@svadmin/ui/components/DatePicker.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| picker | enum |  | date | date, week, month, year, quarter |  |
+| size | enum |  | default | mini, small, default, large |  |
+| status | enum |  | normal | normal, warning, error |  |
+| allowClear | boolean |  | true |  |  |
+| multiple | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| default | date-picker |
+| open | date-picker |
+| disabled | date-picker |
+| error | date-picker |
+| warning | date-picker |
+
+### Copy as Svelte
+
+```svelte
+<DatePicker
+  picker="date"
+  size="default"
+  status="normal"
+  allowClear={true}
+  multiple={false}
+>
+  {#snippet extra()}
+  {/snippet}
+  {#snippet cellRender()}
+  {/snippet}
+</DatePicker>
+```
+## Cascader
+
+`@svadmin/ui/components/Cascader.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| mode | enum |  | default | default, panel |  |
+| size | enum |  | default | mini, small, default, large |  |
+| status | enum |  | normal | normal, warning, error |  |
+| multiple | boolean |  | false |  |  |
+| showSearch | boolean |  | false |  |  |
+| allowClear | boolean |  | true |  |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| default | cascader |
+| open | cascader |
+| disabled | cascader |
+| error | cascader |
+| warning | cascader |
+
+### Copy as Svelte
+
+```svelte
+<Cascader
+  mode="default"
+  size="default"
+  status="normal"
+  multiple={false}
+  showSearch={false}
+  allowClear={true}
+>
+  {#snippet tagRender()}
+  {/snippet}
+</Cascader>
+```
 
 ## Props API Summary (Auto-Parsed from TypeScript `$props()`, 782 Components)
 
@@ -3385,6 +3628,7 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `virtualThreshold` | `number` |  |  |  |  |
 | `virtualItemHeight` | `number` |  |  |  |  |
 | `class` | `string` |  |  |  |  |
+| `classNames` | `CascaderClassNames` |  |  |  |  |
 | `defaultValue` | `PathValue \| PathValue[]` |  |  |  |  |
 
 #### Events & Callbacks
@@ -3399,6 +3643,15 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
 | `tagRender` | `Snippet<[{ label: string; value: PathValue; closable: boolean; onClose: () => void }]>` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `triggerBg` | `--svadmin-cascader-trigger-bg` | `var(--svadmin-fill-2, var(--muted))` | Cascader trigger background |
+| `triggerRadius` | `--svadmin-cascader-trigger-radius` | `var(--border-radius-small, 2px)` | Cascader trigger border radius |
+| `optionHoverBg` | `--svadmin-cascader-option-hover-bg` | `var(--muted)` | Cascader option hover background |
+| `tagBg` | `--svadmin-cascader-tag-bg` | `var(--muted)` | Cascader multi-select tag background |
 
 ### CascaderPanel
 
@@ -3953,6 +4206,7 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `lazyload` | `boolean` |  |  | `false` | 首次展开前不渲染内容，对齐参考实现的 lazyload。 |
 | `showExpandIcon` | `boolean` |  |  | `true` | 是否显示展开图标。 |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `CollapseClassNames` |  |  |  |  |
 
 #### Events & Callbacks
 
@@ -3967,6 +4221,15 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `expandIcon` | `Snippet` |  | 自定义展开图标，替代默认 ChevronDown。 |
 | `children` | `Snippet` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-collapse-bg` | `var(--card)` | Collapse container background |
+| `borderColor` | `--svadmin-collapse-border-color` | `var(--border)` | Collapse divider & border color |
+| `headerBg` | `--svadmin-collapse-header-bg` | `var(--card)` | Collapse item header background |
+| `headerHoverBg` | `--svadmin-collapse-header-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | Collapse item header hover background |
 
 ### CollapseItemPanel
 
@@ -5690,6 +5953,7 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `needConfirm` | `boolean` |  |  | `false` |  |
 | `open` | `boolean` |  |  |  |  |
 | `defaultOpen` | `boolean` |  |  | `false` |  |
+| `classNames` | `DatePickerClassNames` |  |  |  |  |
 | `disabled` | `unknown` |  |  |  |  |
 | `class` | `unknown` |  |  |  |  |
 
@@ -5710,6 +5974,15 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `extra` | `Snippet` |  |  |
 | `cellRender` | `Snippet<[{ date: string; day: number; outside?: boolean }]>` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `triggerBg` | `--svadmin-date-picker-trigger-bg` | `var(--svadmin-fill-2, var(--muted))` | DatePicker trigger background |
+| `triggerHoverBg` | `--svadmin-date-picker-trigger-hover-bg` | `var(--svadmin-fill-3, var(--border))` | DatePicker trigger hover background |
+| `triggerRadius` | `--svadmin-date-picker-trigger-radius` | `var(--border-radius-small, 2px)` | DatePicker trigger border radius |
+| `cellActiveBg` | `--svadmin-date-picker-cell-active-bg` | `var(--primary)` | Selected calendar cell background |
 
 ### DateRangeField
 
@@ -5805,6 +6078,15 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `onchange` | `unknown` |  |  |  |  |
 | `onChange` | `unknown` |  |  |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `triggerBg` | `--svadmin-date-picker-trigger-bg` | `var(--svadmin-fill-2, var(--muted))` | DatePicker trigger background |
+| `triggerHoverBg` | `--svadmin-date-picker-trigger-hover-bg` | `var(--svadmin-fill-3, var(--border))` | DatePicker trigger hover background |
+| `triggerRadius` | `--svadmin-date-picker-trigger-radius` | `var(--border-radius-small, 2px)` | DatePicker trigger border radius |
+| `cellActiveBg` | `--svadmin-date-picker-cell-active-bg` | `var(--primary)` | Selected calendar cell background |
+
 ### DateTimeInput
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/DateTimeInput.svelte`
@@ -5884,6 +6166,15 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `onOpenChange` | `(open: boolean) => void` |  |  |
 | `onclear` | `() => void` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `triggerBg` | `--svadmin-date-picker-trigger-bg` | `var(--svadmin-fill-2, var(--muted))` | DatePicker trigger background |
+| `triggerHoverBg` | `--svadmin-date-picker-trigger-hover-bg` | `var(--svadmin-fill-3, var(--border))` | DatePicker trigger hover background |
+| `triggerRadius` | `--svadmin-date-picker-trigger-radius` | `var(--border-radius-small, 2px)` | DatePicker trigger border radius |
+| `cellActiveBg` | `--svadmin-date-picker-cell-active-bg` | `var(--primary)` | Selected calendar cell background |
+
 ### DateTimeRangePicker
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/DateTimeRangePicker.svelte`
@@ -5894,6 +6185,15 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- | --- | --- |
 | `value` | `unknown` |  | $bindable | `{ start: null, end: null }` |  |
 | `showTime` | `unknown` |  |  | `true` |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `triggerBg` | `--svadmin-date-picker-trigger-bg` | `var(--svadmin-fill-2, var(--muted))` | DatePicker trigger background |
+| `triggerHoverBg` | `--svadmin-date-picker-trigger-hover-bg` | `var(--svadmin-fill-3, var(--border))` | DatePicker trigger hover background |
+| `triggerRadius` | `--svadmin-date-picker-trigger-radius` | `var(--border-radius-small, 2px)` | DatePicker trigger border radius |
+| `cellActiveBg` | `--svadmin-date-picker-cell-active-bg` | `var(--primary)` | Selected calendar cell background |
 
 ### DecisionTable
 
@@ -6189,6 +6489,15 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `oncheck` | `(keys: string[]) => void` |  |  |
 | `onexpand` | `(keys: string[]) => void` |  |  |
 | `ondoubleclick` | `(node: TreeNode) => void` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `nodeHeight` | `--svadmin-tree-node-height` | `2rem` | Default tree node row height |
+| `nodeHoverBg` | `--svadmin-tree-node-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | Tree node hover background |
+| `nodeSelectedBg` | `--svadmin-tree-node-selected-bg` | `var(--svadmin-fill-2, var(--muted))` | Selected tree node background |
+| `nodeSelectedColor` | `--svadmin-tree-node-selected-color` | `var(--primary)` | Selected tree node text color |
 
 ### Divider
 
@@ -18723,6 +19032,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `stepFormRender` | `Snippet<[{ step: StepDef; index: number; values: Record<string, unknown>; setValue: (key: string, val: unknown) => void; fields: FieldDefinition[] }]>` |  |  |
 | `children` | `Snippet` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `iconSize` | `--svadmin-steps-icon-size` | `1.75rem` | Step indicator circle size |
+| `processBg` | `--svadmin-steps-process-bg` | `var(--primary)` | Active process step indicator background |
+| `finishBg` | `--svadmin-steps-finish-bg` | `var(--primary-light-1, var(--accent))` | Finished step indicator background |
+| `connectorColor` | `--svadmin-steps-connector-color` | `var(--border)` | Resting step connector line color |
+
 ### StepsFormIndicators
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/StepsFormIndicators.svelte`
@@ -19258,6 +19576,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | --- | --- | --- | --- |
 | `onChange` | `( nextTargetKeys: (string \| number)[], direction: 'left' \| 'right', moveKeys: (string \| number)[], ) => void` |  |  |
 | `onchange` | `( nextTargetKeys: (string \| number)[], direction: 'left' \| 'right', moveKeys: (string \| number)[], ) => void` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `panelBg` | `--svadmin-transfer-panel-bg` | `var(--card)` | Transfer list panel background |
+| `panelBorderColor` | `--svadmin-transfer-panel-border-color` | `var(--border)` | Transfer list panel border color |
+| `panelHeight` | `--svadmin-transfer-panel-height` | `18rem` | Transfer list panel height |
+| `itemSelectedBg` | `--svadmin-transfer-item-selected-bg` | `color-mix(in oklch, var(--primary) 10%, transparent)` | Selected transfer row background |
 
 ### Tag
 
@@ -19901,6 +20228,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `label` | `string` |  |  | `'Timeline'` |  |
 | `lineType` | `'solid' \| 'dashed' \| 'dotted'` |  |  | `'solid'` | 列表级连线样式，节点可用 'lineType' 覆盖。 |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `TimelineClassNames` |  |  |  |  |
 
 #### Snippets
 
@@ -19909,6 +20237,13 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `pendingDot` | `Snippet` |  |  |
 | `dot` | `Snippet<[TimelineEntry]>` |  |  |
 | `children` | `Snippet<[TimelineEntry]> \| Snippet` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `dotColor` | `--svadmin-timeline-dot-color` | `var(--primary)` | Default timeline node dot color |
+| `lineColor` | `--svadmin-timeline-line-color` | `var(--border)` | Default timeline axis line color |
 
 ### TimelineItem
 
@@ -20322,6 +20657,13 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | --- | --- | --- | --- |
 | `children` | `Snippet` | yes |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-tooltip-bg` | `var(--color-tooltip-bg, var(--svadmin-ink))` | Tooltip surface background |
+| `radius` | `--svadmin-tooltip-radius` | `var(--border-radius-small, 2px)` | Tooltip border radius |
+
 ### TopProgressBar
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/TopProgressBar.svelte`
@@ -20506,6 +20848,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `listBody` | `Snippet<[TransferBodyContext]>` |  |  |
 | `renderItem` | `Snippet<[{ item: TransferItem; direction: 'left' \| 'right' }]>` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `panelBg` | `--svadmin-transfer-panel-bg` | `var(--card)` | Transfer list panel background |
+| `panelBorderColor` | `--svadmin-transfer-panel-border-color` | `var(--border)` | Transfer list panel border color |
+| `panelHeight` | `--svadmin-transfer-panel-height` | `18rem` | Transfer list panel height |
+| `itemSelectedBg` | `--svadmin-transfer-item-selected-bg` | `color-mix(in oklch, var(--primary) 10%, transparent)` | Selected transfer row background |
+
 ### TranslationManager
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/I18nStudio.svelte`
@@ -20574,6 +20925,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `loadMore` | `(node: TreeNode) => Promise<TreeNode[]>` |  |  |  |  |
 | `emptyText` | `string` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `TreeClassNames` |  |  |  |  |
 
 #### Events & Callbacks
 
@@ -20598,6 +20950,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `icon` | `Snippet<[{ node: TreeNode; expanded: boolean }]>` |  |  |
 | `titleRender` | `Snippet<[TreeNode]>` |  |  |
 | `extra` | `Snippet<[TreeNode]>` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `nodeHeight` | `--svadmin-tree-node-height` | `2rem` | Default tree node row height |
+| `nodeHoverBg` | `--svadmin-tree-node-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | Tree node hover background |
+| `nodeSelectedBg` | `--svadmin-tree-node-selected-bg` | `var(--svadmin-fill-2, var(--muted))` | Selected tree node background |
+| `nodeSelectedColor` | `--svadmin-tree-node-selected-color` | `var(--primary)` | Selected tree node text color |
 
 ### TreemapChart
 
@@ -20697,6 +21058,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | --- | --- | --- | --- |
 | `tagRender` | `Snippet<[{ value: string \| number; label: string; closable: boolean; onClose: () => void }]>` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `nodeHeight` | `--svadmin-tree-node-height` | `2rem` | Default tree node row height |
+| `nodeHoverBg` | `--svadmin-tree-node-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | Tree node hover background |
+| `nodeSelectedBg` | `--svadmin-tree-node-selected-bg` | `var(--svadmin-fill-2, var(--muted))` | Selected tree node background |
+| `nodeSelectedColor` | `--svadmin-tree-node-selected-color` | `var(--primary)` | Selected tree node text color |
+
 ### TreeTable
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/TreeTable.svelte`
@@ -20791,6 +21161,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | --- | --- | --- | --- |
 | `onChange` | `(( nextTargetKeys: (string \| number)[], direction: 'left' \| 'right', moveKeys: (string \| number)[], ) => void)` |  |  |
 | `onchange` | `(( nextTargetKeys: (string \| number)[], direction: 'left' \| 'right', moveKeys: (string \| number)[], ) => void)` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `panelBg` | `--svadmin-transfer-panel-bg` | `var(--card)` | Transfer list panel background |
+| `panelBorderColor` | `--svadmin-transfer-panel-border-color` | `var(--border)` | Transfer list panel border color |
+| `panelHeight` | `--svadmin-transfer-panel-height` | `18rem` | Transfer list panel height |
+| `itemSelectedBg` | `--svadmin-transfer-item-selected-bg` | `color-mix(in oklch, var(--primary) 10%, transparent)` | Selected transfer row background |
 
 ### TreeTransferSelect
 
@@ -22241,7 +22620,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `values` | `unknown` |  | $bindable | `[]` |  |
 
 
-## Component Design Tokens (12 groups · 59 tokens)
+## Component Design Tokens (20 groups · 87 tokens)
 
 All tokens are defined in `packages/ui/src/styles/component-tokens.css`, backed by semantic primitives, and overridable via `ConfigProvider.themeConfig.components` or CSS custom properties.
 
@@ -22363,6 +22742,74 @@ All tokens are defined in `packages/ui/src/styles/component-tokens.css`, backed 
 | --- | --- | --- | --- |
 | `labelColor` | `--svadmin-form-label-color` | `var(--foreground)` | Form field label text color |
 | `labelFontSize` | `--svadmin-form-label-font-size` | `var(--svadmin-text-body)` | Form field label font size |
+
+### DatePicker
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `triggerBg` | `--svadmin-date-picker-trigger-bg` | `var(--svadmin-fill-2, var(--muted))` | DatePicker trigger background |
+| `triggerHoverBg` | `--svadmin-date-picker-trigger-hover-bg` | `var(--svadmin-fill-3, var(--border))` | DatePicker trigger hover background |
+| `triggerRadius` | `--svadmin-date-picker-trigger-radius` | `var(--border-radius-small, 2px)` | DatePicker trigger border radius |
+| `cellActiveBg` | `--svadmin-date-picker-cell-active-bg` | `var(--primary)` | Selected calendar cell background |
+
+### Cascader
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `triggerBg` | `--svadmin-cascader-trigger-bg` | `var(--svadmin-fill-2, var(--muted))` | Cascader trigger background |
+| `triggerRadius` | `--svadmin-cascader-trigger-radius` | `var(--border-radius-small, 2px)` | Cascader trigger border radius |
+| `optionHoverBg` | `--svadmin-cascader-option-hover-bg` | `var(--muted)` | Cascader option hover background |
+| `tagBg` | `--svadmin-cascader-tag-bg` | `var(--muted)` | Cascader multi-select tag background |
+
+### Tree
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `nodeHeight` | `--svadmin-tree-node-height` | `2rem` | Default tree node row height |
+| `nodeHoverBg` | `--svadmin-tree-node-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | Tree node hover background |
+| `nodeSelectedBg` | `--svadmin-tree-node-selected-bg` | `var(--svadmin-fill-2, var(--muted))` | Selected tree node background |
+| `nodeSelectedColor` | `--svadmin-tree-node-selected-color` | `var(--primary)` | Selected tree node text color |
+
+### Transfer
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `panelBg` | `--svadmin-transfer-panel-bg` | `var(--card)` | Transfer list panel background |
+| `panelBorderColor` | `--svadmin-transfer-panel-border-color` | `var(--border)` | Transfer list panel border color |
+| `panelHeight` | `--svadmin-transfer-panel-height` | `18rem` | Transfer list panel height |
+| `itemSelectedBg` | `--svadmin-transfer-item-selected-bg` | `color-mix(in oklch, var(--primary) 10%, transparent)` | Selected transfer row background |
+
+### Steps
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `iconSize` | `--svadmin-steps-icon-size` | `1.75rem` | Step indicator circle size |
+| `processBg` | `--svadmin-steps-process-bg` | `var(--primary)` | Active process step indicator background |
+| `finishBg` | `--svadmin-steps-finish-bg` | `var(--primary-light-1, var(--accent))` | Finished step indicator background |
+| `connectorColor` | `--svadmin-steps-connector-color` | `var(--border)` | Resting step connector line color |
+
+### Collapse
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-collapse-bg` | `var(--card)` | Collapse container background |
+| `borderColor` | `--svadmin-collapse-border-color` | `var(--border)` | Collapse divider & border color |
+| `headerBg` | `--svadmin-collapse-header-bg` | `var(--card)` | Collapse item header background |
+| `headerHoverBg` | `--svadmin-collapse-header-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | Collapse item header hover background |
+
+### Timeline
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `dotColor` | `--svadmin-timeline-dot-color` | `var(--primary)` | Default timeline node dot color |
+| `lineColor` | `--svadmin-timeline-line-color` | `var(--border)` | Default timeline axis line color |
+
+### Tooltip
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-tooltip-bg` | `var(--color-tooltip-bg, var(--svadmin-ink))` | Tooltip surface background |
+| `radius` | `--svadmin-tooltip-radius` | `var(--border-radius-small, 2px)` | Tooltip border radius |
 
 
 ## Public Package Export Index

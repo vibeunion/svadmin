@@ -6,6 +6,7 @@
   import { componentText, resolveComponentLocale } from './component-messages.js';
   import { hasComponentConfig, isRtlDirection, resolveSizeToken, useComponentConfig, useRenderEmpty } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
+  import { treeRecipe, type TreeClassNames } from '../recipes.js';
   import { cn } from '../utils.js';
   import { splitHighlightSegments } from './text-highlight.js';
   import { filterTreeNodes, isDescendantKey, remapTreeFieldNames, type TreeFieldNames } from './tree-utils.js';
@@ -94,6 +95,7 @@
     extra?: Snippet<[TreeNode]>;
     emptyText?: string;
     class?: string;
+    classNames?: TreeClassNames | undefined;
     onexpand?: (keys: string[]) => void;
     onExpand?: (keys: string[]) => void;
     onselect?: (keys: string[], nodes: TreeNode[]) => void;
@@ -108,44 +110,17 @@
   }
 
   let {
-    nodes = $bindable([]),
-    data,
-    treeData,
-    size: sizeProp,
-    blockNode = false,
-    expandedKeys = $bindable(undefined),
-    defaultExpandedKeys,
-    selectedKeys = $bindable([]),
-    defaultSelectedKeys,
-    checkedKeys = $bindable([]),
-    defaultCheckedKeys,
-    checkable = false,
-    checkStrictly = false,
-    checkedStrategy = 'all',
-    selectable = true,
-    actionOnClick,
-    expandOnDoubleClick = false,
-    multiple = false,
-    defaultExpandAll = false,
-    showLine = false,
-    draggable = false,
-    allowDrop,
-    disabled: disabledProp,
-    searchValue = '',
-    filterTreeNode,
-    highlightSearch = true,
-    virtualized = false,
-    virtualThreshold = 50,
-    itemHeight = 32,
-    viewportHeight = 320,
-    fieldNames,
-    loadChildren,
-    loadMore,
-    icon: nodeIcon,
-    titleRender,
-    extra: extraRender,
-    emptyText: emptyTextProp,
-    class: className = '',
+    nodes = $bindable([]), data, treeData, size: sizeProp, blockNode = false,
+    expandedKeys = $bindable(undefined), defaultExpandedKeys,
+    selectedKeys = $bindable([]), defaultSelectedKeys,
+    checkedKeys = $bindable([]), defaultCheckedKeys,
+    checkable = false, checkStrictly = false, checkedStrategy = 'all', selectable = true,
+    actionOnClick, expandOnDoubleClick = false, multiple = false, defaultExpandAll = false,
+    showLine = false, draggable = false, allowDrop, disabled: disabledProp,
+    searchValue = '', filterTreeNode, highlightSearch = true,
+    virtualized = false, virtualThreshold = 50, itemHeight = 32, viewportHeight = 320,
+    fieldNames, loadChildren, loadMore, icon: nodeIcon, titleRender, extra: extraRender,
+    emptyText: emptyTextProp, class: className = '', classNames,
     onexpand,
     onExpand,
     onselect,
@@ -597,6 +572,7 @@
   }
 
   const toggleable = (node: NormalizedTreeNode): boolean => Boolean(childrenOf(node)?.length) || needsLoad(node);
+  const slots = $derived(treeRecipe({ showLine, classNames }));
 </script>
 
 {#snippet treeRow(item: { node: NormalizedTreeNode; depth: number; parentId?: string; ancestorLines: boolean[]; isLast: boolean }, position: number, rowHeight?: number)}
@@ -605,7 +581,7 @@
   <div
     role="none"
     data-tree-node-id={node.id}
-    class="svadmin-tree__row"
+    class={slots.row}
     class:is-selected={selected.has(node.id)}
     class:is-disabled={disabled || node.disabled}
     class:is-dragging={dragId === node.id}
@@ -632,11 +608,11 @@
         style:inset-inline-start={`${(item.depth - 1) * 1.25 + 0.625}rem`}
       ></span>
     {/if}
-    <span class="svadmin-tree__indent" style:padding-inline-start={`${item.depth * 1.25}rem`}>
+    <span class={slots.indent} style:padding-inline-start={`${item.depth * 1.25}rem`}>
       {#if toggleable(node)}
         <button
           type="button"
-          class="svadmin-tree__switcher"
+          class={slots.switcher}
           aria-label={`${expanded.has(node.id) ? componentText(i18n, activeLocale, 'tree.collapse', config.localeMessages) : componentText(i18n, activeLocale, 'tree.expand', config.localeMessages)} ${node.label}`}
           tabindex="-1"
           disabled={disabled || node.disabled}
@@ -649,7 +625,7 @@
           {/if}
         </button>
       {:else}
-        <span class="svadmin-tree__switcher svadmin-tree__switcher--leaf" aria-hidden="true"></span>
+        <span class={cn(slots.switcher, 'svadmin-tree__switcher--leaf')} aria-hidden="true"></span>
       {/if}
       {#if checkable}
         <Checkbox
@@ -672,7 +648,7 @@
         aria-checked={checkable ? (state === 'half' ? 'mixed' : state === 'checked') : undefined}
         aria-disabled={node.disabled || disabled || undefined}
         tabindex={focusedId === node.id || (focusedId === undefined && position === 0) ? 0 : -1}
-        class="svadmin-tree__item"
+        class={slots.item}
         onclick={() => handleRowClick(node)}
         ondblclick={() => handleRowDblClick(node)}
         onfocusin={() => { focusedId = node.id; }}
@@ -681,7 +657,7 @@
         {#if nodeIcon}
           <span class="svadmin-tree__icon inline-flex shrink-0 items-center">{@render nodeIcon({ node, expanded: expanded.has(node.id) })}</span>
         {/if}
-        <span class="svadmin-tree__label">
+        <span class={slots.label}>
           {#if titleRender}
             {@render titleRender(node)}
           {:else if highlightSearch && searchValue.trim()}
@@ -701,7 +677,7 @@
 
 <div
   bind:this={treeEl}
-  class={cn('svadmin-tree', showLine && 'svadmin-tree--lines', className)}
+  class={cn(slots.root, className)}
   role="tree"
   aria-multiselectable={multiple || checkable}
   aria-disabled={disabled || undefined}
@@ -709,9 +685,7 @@
   data-size={size}
   data-block-node={blockNode ? 'true' : undefined}
   style={shouldVirtualize ? `max-height:${viewportHeight}px;overflow-y:auto;` : undefined}
-  onscroll={(event) => {
-    if (shouldVirtualize) treeScrollTop = event.currentTarget.scrollTop;
-  }}
+  onscroll={(event) => { if (shouldVirtualize) treeScrollTop = event.currentTarget.scrollTop; }}
 >
   {#if shouldVirtualize}
     <div style={`height:${visible.length * itemHeight}px;position:relative;`}>
@@ -726,9 +700,9 @@
       {@render treeRow(item, position)}
     {:else}
       {#if renderEmpty && emptyTextProp === undefined}
-        <div class="svadmin-tree__empty">{@render renderEmpty()}</div>
+        <div class={slots.empty}>{@render renderEmpty()}</div>
       {:else}
-        <p class="svadmin-tree__empty">{emptyText}</p>
+        <p class={slots.empty}>{emptyText}</p>
       {/if}
     {/each}
   {/if}
@@ -740,8 +714,8 @@
   .svadmin-tree:is([data-size='small'], [data-size='mini']) .svadmin-tree__indent { min-height: 1.5rem; }
   .svadmin-tree[data-block-node='true'] .svadmin-tree__row { width: 100%; }
   .svadmin-tree__row { position: relative; border-radius: 2px; cursor: pointer; outline: none; }
-  .svadmin-tree__row:hover { background: var(--svadmin-fill-2, var(--muted)); }
-  .svadmin-tree__row.is-selected { background: var(--svadmin-fill-2, var(--muted)); color: var(--primary); }
+  .svadmin-tree__row:hover { background: var(--svadmin-tree-node-hover-bg, var(--svadmin-fill-2, var(--muted))); }
+  .svadmin-tree__row.is-selected { background: var(--svadmin-tree-node-selected-bg, var(--svadmin-fill-2, var(--muted))); color: var(--svadmin-tree-node-selected-color, var(--primary)); }
   .svadmin-tree__item { display: flex; flex: 1; min-width: 0; align-items: center; gap: var(--svadmin-space-1); border-radius: 2px; outline: none; }
   .svadmin-tree__item:focus-visible { box-shadow: inset 0 0 0 var(--svadmin-focus-width) var(--ring); }
   .svadmin-tree__row.is-disabled { cursor: not-allowed; opacity: 1; color: var(--svadmin-text-4); }
@@ -751,7 +725,7 @@
   .svadmin-tree__row[data-drop-position='after']::after { position: absolute; inset-inline: 0; height: 2px; background: var(--primary); content: ''; }
   .svadmin-tree__row[data-drop-position='before']::before { inset-block-start: 0; }
   .svadmin-tree__row[data-drop-position='after']::after { inset-block-end: 0; }
-  .svadmin-tree__indent { display: flex; align-items: center; gap: var(--svadmin-space-1); min-height: 2rem; padding-block: 0.2rem; padding-inline-end: var(--svadmin-space-2); }
+  .svadmin-tree__indent { display: flex; align-items: center; gap: var(--svadmin-space-1); min-height: var(--svadmin-tree-node-height, 2rem); padding-block: 0.2rem; padding-inline-end: var(--svadmin-space-2); }
   .svadmin-tree__switcher { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 1.25rem; height: 1.25rem; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted-foreground); cursor: pointer; }
   .svadmin-tree__switcher:hover { background: var(--muted); color: var(--foreground); }
   .svadmin-tree__switcher:disabled { cursor: not-allowed; }

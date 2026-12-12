@@ -7,6 +7,12 @@ import Input from './ui/input/input.svelte';
 import Select from './ui/select/select.svelte';
 import ContentPageHeader from './content/ContentPageHeader.svelte';
 import SettingsGroup from './content/SettingsGroup.svelte';
+import Steps from './Steps.svelte';
+import Collapse from './Collapse.svelte';
+import Timeline from './Timeline.svelte';
+import Tree from './Tree.svelte';
+import DatePicker from './DatePicker.svelte';
+import Cascader from './Cascader.svelte';
 
 const textSnippet = (text: string) =>
   createRawSnippet(() => ({
@@ -114,5 +120,99 @@ describe('semantic slot classNames across recipe-backed components', () => {
     });
     expect(groupView.container.querySelector('header')?.className).toContain('custom-group-header');
     expect(groupView.container.querySelector('section > div')?.className).toContain('custom-group-body');
+  });
+
+  it('applies Steps, Collapse, and Timeline multi-slot classNames overrides', () => {
+    const stepsView = render(Steps, {
+      current: 1,
+      items: [
+        { title: 'Plan', description: 'Define scope' },
+        { title: 'Build', description: 'Implement' },
+      ],
+      classNames: {
+        root: 'custom-steps-root',
+        item: 'custom-steps-item',
+        indicator: 'custom-steps-indicator',
+        title: 'custom-steps-title',
+        connector: 'custom-steps-connector',
+      },
+    });
+    expect(stepsView.container.querySelector('.svadmin-steps')?.className).toContain('custom-steps-root');
+    expect(stepsView.container.querySelector('.svadmin-steps__item')?.className).toContain('custom-steps-item');
+    expect(stepsView.container.querySelector('.svadmin-steps__indicator')?.className).toContain('custom-steps-indicator');
+    expect(stepsView.container.querySelector('.svadmin-steps__title')?.className).toContain('custom-steps-title');
+    expect(stepsView.container.querySelector('.svadmin-steps__connector')?.className).toContain('custom-steps-connector');
+
+    const collapseView = render(Collapse, {
+      openIds: ['a'],
+      items: [{ id: 'a', title: 'Panel A', content: textSnippet('Panel Body') }],
+      classNames: {
+        root: 'custom-collapse-root',
+        header: 'custom-collapse-header',
+        trigger: 'custom-collapse-trigger',
+        body: 'custom-collapse-body',
+      },
+    });
+    expect(collapseView.container.querySelector('.svadmin-collapse')?.className).toContain('custom-collapse-root');
+    expect(collapseView.container.querySelector('.svadmin-collapse-item__header')?.className).toContain('custom-collapse-header');
+    expect(collapseView.container.querySelector('.svadmin-collapse__trigger')?.className).toContain('custom-collapse-trigger');
+    expect(collapseView.container.querySelector('.svadmin-collapse__content-inner')?.className).toContain('custom-collapse-body');
+
+    const timelineView = render(Timeline, {
+      items: [{ id: '1', title: 'Deployed', time: '10:00', description: 'Production rollout' }],
+      classNames: {
+        root: 'custom-timeline-root',
+        item: 'custom-timeline-item',
+        dot: 'custom-timeline-dot',
+        title: 'custom-timeline-title',
+      },
+    });
+    expect(timelineView.container.querySelector('.svadmin-timeline')?.className).toContain('custom-timeline-root');
+    expect(timelineView.container.querySelector('.svadmin-timeline__item')?.className).toContain('custom-timeline-item');
+    expect(timelineView.container.querySelector('.svadmin-timeline__marker')?.className).toContain('custom-timeline-dot');
+    expect(timelineView.container.querySelector('.svadmin-timeline__title')?.className).toContain('custom-timeline-title');
+  });
+
+  it('applies Tree, DatePicker, and Cascader multi-slot classNames overrides', () => {
+    const treeView = render(Tree, {
+      nodes: [{ id: 'root', label: 'Workspace', children: [{ id: 'child', label: 'Node' }] }],
+      defaultExpandAll: true,
+      classNames: {
+        root: 'custom-tree-root',
+        row: 'custom-tree-row',
+        indent: 'custom-tree-indent',
+        label: 'custom-tree-label',
+      },
+    });
+    expect(treeView.container.querySelector('.svadmin-tree')?.className).toContain('custom-tree-root');
+    expect(treeView.container.querySelector('.svadmin-tree__row')?.className).toContain('custom-tree-row');
+    expect(treeView.container.querySelector('.svadmin-tree__indent')?.className).toContain('custom-tree-indent');
+    expect(treeView.container.querySelector('.svadmin-tree__label')?.className).toContain('custom-tree-label');
+
+    const dpView = render(DatePicker, {
+      value: '2026-10-01',
+      classNames: {
+        root: 'custom-dp-root',
+        trigger: 'custom-dp-trigger',
+      },
+    });
+    expect(dpView.container.querySelector('.svadmin-date-picker')?.className).toContain('custom-dp-root');
+    expect(dpView.container.querySelector('.svadmin-date-picker__trigger')?.className).toContain('custom-dp-trigger');
+
+    const cascaderView = render(Cascader, {
+      multiple: true,
+      options: [{ value: 'cn', label: 'China', children: [{ value: 'sh', label: 'Shanghai' }] }],
+      value: [['cn', 'sh']],
+      classNames: {
+        root: 'custom-cascader-root',
+        trigger: 'custom-cascader-trigger',
+        display: 'custom-cascader-display',
+        tag: 'custom-cascader-tag',
+      },
+    });
+    expect(cascaderView.container.querySelector('.svadmin-cascader')?.className).toContain('custom-cascader-root');
+    expect(cascaderView.container.querySelector('.svadmin-cascader-trigger')?.className).toContain('custom-cascader-trigger');
+    expect(cascaderView.container.querySelector('.cascader-display')?.className).toContain('custom-cascader-display');
+    expect(cascaderView.container.querySelector('[data-cascader-tag]')?.className).toContain('custom-cascader-tag');
   });
 });
