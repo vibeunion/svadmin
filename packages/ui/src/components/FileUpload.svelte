@@ -777,13 +777,13 @@
 <style>
   .svadmin-file-upload-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   /* Official drag trigger: 2px radius, dashed neutral border, fill-1, 50px vertical padding. */
-  .svadmin-file-upload-dropzone { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 50px 0; border: 1px dashed var(--border); border-radius: 2px; background: var(--svadmin-fill-1, var(--muted)); color: var(--foreground); cursor: pointer; }
-  .svadmin-file-upload-dropzone:hover:not([aria-disabled="true"]) { border-color: var(--svadmin-text-3, var(--border)); background: var(--svadmin-fill-3, var(--muted)); }
+  .svadmin-file-upload-dropzone { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 50px 0; border: 1px dashed var(--svadmin-upload-dropzone-border-color, var(--border)); border-radius: var(--svadmin-upload-radius, var(--border-radius-small, 2px)); background: var(--svadmin-upload-dropzone-bg, var(--svadmin-fill-1, var(--muted))); color: var(--foreground); cursor: pointer; }
+  .svadmin-file-upload-dropzone:hover:not([aria-disabled="true"]) { border-color: var(--svadmin-text-3, var(--border)); background: var(--svadmin-upload-dropzone-hover-bg, var(--svadmin-fill-3, var(--muted))); }
   .svadmin-file-upload-dropzone[data-drag-over="true"],
   .svadmin-file-upload-picture-card-btn[data-drag-over="true"] { border-color: var(--primary); background: var(--primary-light-1, var(--accent)); color: var(--primary); }
   .svadmin-file-upload-dropzone[aria-disabled="true"] { cursor: not-allowed; opacity: 1; border-color: var(--svadmin-text-4); background: var(--svadmin-fill-1, var(--muted)); color: var(--svadmin-text-4); }
   .svadmin-file-upload-list { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
-  .svadmin-file-upload-list li { display: flex; align-items: center; gap: 8px; min-width: 0; box-sizing: border-box; padding-block: 8px; padding-inline: 12px 10px; border-radius: 2px; background: var(--svadmin-fill-1, var(--muted)); font-size: var(--svadmin-text-body); }
+  .svadmin-file-upload-list li { display: flex; align-items: center; gap: 8px; min-width: 0; box-sizing: border-box; padding-block: 8px; padding-inline: 12px 10px; border-radius: var(--svadmin-upload-radius, var(--border-radius-small, 2px)); background: var(--svadmin-upload-item-bg, var(--svadmin-fill-1, var(--muted))); font-size: var(--svadmin-text-body); }
   .svadmin-file-upload-list.svadmin-upload--picture-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .svadmin-file-upload-list.svadmin-upload--picture-card li { position: relative; flex-direction: column; justify-content: center; width: 80px; height: 80px; padding: 4px; overflow: hidden; border: 1px solid var(--border); }
   .svadmin-file-upload-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

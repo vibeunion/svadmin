@@ -477,7 +477,7 @@
     inline-size: 100%;
     block-size: 4px;
     border-radius: 9999px;
-    background: var(--svadmin-fill-3, var(--muted));
+    background: var(--svadmin-slider-rail-bg, var(--svadmin-fill-3, var(--muted)));
     overflow: hidden;
   }
 
@@ -485,15 +485,15 @@
     position: absolute;
     inset-block: 0;
     border-radius: 9999px;
-    background: var(--primary);
+    background: var(--svadmin-slider-track-bg, var(--primary));
   }
 
   .svadmin-slider__thumb {
     position: absolute;
     top: 50%;
-    inline-size: 14px;
-    block-size: 14px;
-    border: 2px solid var(--primary);
+    inline-size: var(--svadmin-slider-thumb-size, 14px);
+    block-size: var(--svadmin-slider-thumb-size, 14px);
+    border: 2px solid var(--svadmin-slider-thumb-border-color, var(--primary));
     border-radius: 9999px;
     background: var(--color-bg-2, var(--background));
     box-shadow: var(--svadmin-shadow-control, 0 1px 2px rgb(0 0 0 / 0.1));

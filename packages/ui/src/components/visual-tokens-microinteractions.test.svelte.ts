@@ -111,14 +111,67 @@ describe('visual parity, component tokens, illustrations, and Form useWatch', ()
 
   it('verifies every registered Component Token CSS variable is genuinely consumed in stylesheets', () => {
     const css = readStylesBundle();
-    expect(COMPONENT_TOKEN_REGISTRY.length).toBeGreaterThanOrEqual(45);
+    const componentTokensCss = readFileSync(join(stylesDir, 'component-tokens.css'), 'utf8');
+    const groups = new Set(COMPONENT_TOKEN_REGISTRY.map((spec) => spec.component));
+    const newlyAddedGroups = new Set([
+      'Alert', 'Badge', 'Switch', 'Slider', 'Progress',
+      'Popover', 'Dropdown', 'Upload', 'Notification', 'Descriptions',
+      'Avatar', 'Breadcrumb', 'Rate', 'Statistic', 'Skeleton',
+    ]);
+    expect(groups.size).toBe(35);
+    expect(COMPONENT_TOKEN_REGISTRY.length).toBe(149);
+    expect(componentTokensCss).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     for (const spec of COMPONENT_TOKEN_REGISTRY) {
       expect(normalizeComponentTokenVar(spec.component, spec.token)).toBe(spec.cssVar);
       expect(css).toContain(`var(${spec.cssVar}`);
+      if (newlyAddedGroups.has(spec.component)) {
+        expect(componentTokensCss).toContain(`var(${spec.cssVar}`);
+      }
     }
     expect(css).toContain('color-mix(in srgb, var(--primary) 24%, var(--svadmin-menu-dark-bg))');
     expect(css).toContain('[data-svadmin-surface-style="carded"]');
     expect(css).toContain('[dir="rtl"] .svadmin-auto-table__desktop[data-scroll-start="true"] [data-sticky-edge="left"]');
+
+    const mediumGroupView = render(ConfigProvider, {
+      props: {
+        themeConfig: {
+          components: {
+            Alert: { radius: '6px', infoBg: 'var(--accent)' },
+            Badge: { radius: '999px', height: '1.375rem' },
+            Switch: { checkedBg: 'var(--success)', uncheckedBg: 'var(--muted)' },
+            Slider: { trackBg: 'var(--primary)', thumbSize: '16px' },
+            Progress: { height: '6px', fillBg: 'var(--success)' },
+            Popover: { radius: '8px' },
+            Dropdown: { radius: '8px', itemHoverBg: 'var(--accent)' },
+            Upload: { radius: '6px', dropzoneBg: 'var(--card)' },
+            Notification: { width: '360px', radius: '10px' },
+            Descriptions: { labelColor: 'var(--foreground)', headerBg: 'var(--muted)' },
+            Avatar: { size: '2.75rem', squareRadius: '6px' },
+            Breadcrumb: { linkHoverColor: 'var(--primary)' },
+            Rate: { starSize: '28px', starGap: '4px' },
+            Statistic: { valueFontSize: '1.75rem' },
+            Skeleton: { radius: '4px' },
+          },
+        },
+        children: textSnippet('MediumTokens'),
+      },
+    });
+    const scope = mediumGroupView.container.querySelector<HTMLElement>('.svadmin-config-provider');
+    expect(scope?.style.getPropertyValue('--svadmin-alert-radius').trim()).toBe('6px');
+    expect(scope?.style.getPropertyValue('--svadmin-badge-height').trim()).toBe('1.375rem');
+    expect(scope?.style.getPropertyValue('--svadmin-switch-checked-bg').trim()).toBe('var(--success)');
+    expect(scope?.style.getPropertyValue('--svadmin-slider-thumb-size').trim()).toBe('16px');
+    expect(scope?.style.getPropertyValue('--svadmin-progress-height').trim()).toBe('6px');
+    expect(scope?.style.getPropertyValue('--svadmin-popover-radius').trim()).toBe('8px');
+    expect(scope?.style.getPropertyValue('--svadmin-dropdown-item-hover-bg').trim()).toBe('var(--accent)');
+    expect(scope?.style.getPropertyValue('--svadmin-upload-dropzone-bg').trim()).toBe('var(--card)');
+    expect(scope?.style.getPropertyValue('--svadmin-notification-width').trim()).toBe('360px');
+    expect(scope?.style.getPropertyValue('--svadmin-descriptions-header-bg').trim()).toBe('var(--muted)');
+    expect(scope?.style.getPropertyValue('--svadmin-avatar-size').trim()).toBe('2.75rem');
+    expect(scope?.style.getPropertyValue('--svadmin-breadcrumb-link-hover-color').trim()).toBe('var(--primary)');
+    expect(scope?.style.getPropertyValue('--svadmin-rate-star-size').trim()).toBe('28px');
+    expect(scope?.style.getPropertyValue('--svadmin-statistic-value-font-size').trim()).toBe('1.75rem');
+    expect(scope?.style.getPropertyValue('--svadmin-skeleton-radius').trim()).toBe('4px');
   });
 
   it('renders theme-aware SVG illustrations in EmptyState and Result 403/404/500', () => {

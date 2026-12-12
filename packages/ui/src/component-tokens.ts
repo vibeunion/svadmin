@@ -36,7 +36,22 @@ export type ComponentTokenGroup =
   | 'Steps'
   | 'Collapse'
   | 'Timeline'
-  | 'Tooltip';
+  | 'Tooltip'
+  | 'Alert'
+  | 'Badge'
+  | 'Switch'
+  | 'Slider'
+  | 'Progress'
+  | 'Popover'
+  | 'Dropdown'
+  | 'Upload'
+  | 'Notification'
+  | 'Descriptions'
+  | 'Avatar'
+  | 'Breadcrumb'
+  | 'Rate'
+  | 'Statistic'
+  | 'Skeleton';
 
 export const COMPONENT_TOKEN_REGISTRY: readonly ComponentTokenSpec[] = Object.freeze([
   // Button
@@ -165,6 +180,98 @@ export const COMPONENT_TOKEN_REGISTRY: readonly ComponentTokenSpec[] = Object.fr
   // Tooltip
   { component: 'Tooltip', token: 'bg', cssVar: '--svadmin-tooltip-bg', fallback: 'var(--color-tooltip-bg, var(--svadmin-ink))', description: 'Tooltip surface background', descriptionZh: '文字气泡背景色' },
   { component: 'Tooltip', token: 'radius', cssVar: '--svadmin-tooltip-radius', fallback: 'var(--border-radius-small, 2px)', description: 'Tooltip border radius', descriptionZh: '文字气泡圆角' },
+
+  // Alert
+  { component: 'Alert', token: 'radius', cssVar: '--svadmin-alert-radius', fallback: 'var(--border-radius-small, 2px)', description: 'Alert banner border radius', descriptionZh: '警告提示圆角' },
+  { component: 'Alert', token: 'paddingBlock', cssVar: '--svadmin-alert-padding-block', fallback: '8px', description: 'Alert vertical padding', descriptionZh: '警告提示上下内边距' },
+  { component: 'Alert', token: 'paddingInline', cssVar: '--svadmin-alert-padding-inline', fallback: '15px', description: 'Alert horizontal padding', descriptionZh: '警告提示左右内边距' },
+  { component: 'Alert', token: 'infoBg', cssVar: '--svadmin-alert-info-bg', fallback: 'var(--primary-light-1, var(--accent))', description: 'Default info alert background', descriptionZh: '信息提示默认背景色' },
+
+  // Badge
+  { component: 'Badge', token: 'radius', cssVar: '--svadmin-badge-radius', fallback: 'var(--radius-sm)', description: 'Badge pill border radius', descriptionZh: '徽标圆角' },
+  { component: 'Badge', token: 'height', cssVar: '--svadmin-badge-height', fallback: '1.25rem', description: 'Default badge min-height', descriptionZh: '徽标默认最小高度' },
+  { component: 'Badge', token: 'paddingInline', cssVar: '--svadmin-badge-padding-inline', fallback: '0.625rem', description: 'Default badge horizontal padding', descriptionZh: '徽标左右内边距' },
+  { component: 'Badge', token: 'fontSize', cssVar: '--svadmin-badge-font-size', fallback: '0.75rem', description: 'Default badge font size', descriptionZh: '徽标字号' },
+
+  // Switch
+  { component: 'Switch', token: 'uncheckedBg', cssVar: '--svadmin-switch-unchecked-bg', fallback: 'var(--svadmin-fill-4, var(--input))', description: 'Unchecked switch track background', descriptionZh: '开关未选中轨道背景色' },
+  { component: 'Switch', token: 'checkedBg', cssVar: '--svadmin-switch-checked-bg', fallback: 'var(--primary)', description: 'Checked switch track background', descriptionZh: '开关选中轨道背景色' },
+  { component: 'Switch', token: 'thumbBg', cssVar: '--svadmin-switch-thumb-bg', fallback: 'var(--color-bg-white, var(--color-white, var(--card)))', description: 'Switch thumb knob background', descriptionZh: '开关圆点背景色' },
+
+  // Slider
+  { component: 'Slider', token: 'railBg', cssVar: '--svadmin-slider-rail-bg', fallback: 'var(--svadmin-fill-3, var(--muted))', description: 'Slider resting rail background', descriptionZh: '滑动输入条底轨背景色' },
+  { component: 'Slider', token: 'trackBg', cssVar: '--svadmin-slider-track-bg', fallback: 'var(--primary)', description: 'Slider active range background', descriptionZh: '滑动输入条已选区间色' },
+  { component: 'Slider', token: 'thumbSize', cssVar: '--svadmin-slider-thumb-size', fallback: '14px', description: 'Slider thumb diameter', descriptionZh: '滑动输入条滑块尺寸' },
+  { component: 'Slider', token: 'thumbBorderColor', cssVar: '--svadmin-slider-thumb-border-color', fallback: 'var(--primary)', description: 'Slider thumb border color', descriptionZh: '滑动输入条滑块边框色' },
+
+  // Progress
+  { component: 'Progress', token: 'height', cssVar: '--svadmin-progress-height', fallback: '4px', description: 'Linear progress track height', descriptionZh: '线形进度条高度' },
+  { component: 'Progress', token: 'trackBg', cssVar: '--svadmin-progress-track-bg', fallback: 'var(--svadmin-fill-3, var(--border))', description: 'Progress background track color', descriptionZh: '进度条轨道底色' },
+  { component: 'Progress', token: 'fillBg', cssVar: '--svadmin-progress-fill-bg', fallback: 'var(--primary)', description: 'Default progress indicator fill color', descriptionZh: '进度条默认填充色' },
+  { component: 'Progress', token: 'infoColor', cssVar: '--svadmin-progress-info-color', fallback: 'var(--muted-foreground)', description: 'Progress percentage label text color', descriptionZh: '进度条数值文字颜色' },
+
+  // Popover
+  { component: 'Popover', token: 'bg', cssVar: '--svadmin-popover-bg', fallback: 'var(--popover)', description: 'Popover panel surface background', descriptionZh: '气泡卡片背景色' },
+  { component: 'Popover', token: 'borderColor', cssVar: '--svadmin-popover-border-color', fallback: 'var(--border)', description: 'Popover panel border color', descriptionZh: '气泡卡片边框色' },
+  { component: 'Popover', token: 'radius', cssVar: '--svadmin-popover-radius', fallback: 'var(--radius)', description: 'Popover panel border radius', descriptionZh: '气泡卡片圆角' },
+  { component: 'Popover', token: 'shadow', cssVar: '--svadmin-popover-shadow', fallback: 'var(--svadmin-shadow-popup, var(--svadmin-shadow-overlay))', description: 'Popover panel elevation shadow', descriptionZh: '气泡卡片阴影' },
+
+  // Dropdown
+  { component: 'Dropdown', token: 'bg', cssVar: '--svadmin-dropdown-bg', fallback: 'var(--popover)', description: 'Dropdown menu surface background', descriptionZh: '下拉菜单背景色' },
+  { component: 'Dropdown', token: 'borderColor', cssVar: '--svadmin-dropdown-border-color', fallback: 'var(--svadmin-fill-3, var(--border))', description: 'Dropdown menu border color', descriptionZh: '下拉菜单边框色' },
+  { component: 'Dropdown', token: 'radius', cssVar: '--svadmin-dropdown-radius', fallback: 'var(--radius)', description: 'Dropdown menu border radius', descriptionZh: '下拉菜单圆角' },
+  { component: 'Dropdown', token: 'itemHoverBg', cssVar: '--svadmin-dropdown-item-hover-bg', fallback: 'var(--svadmin-select-option-hover-bg, var(--muted))', description: 'Dropdown item hover background', descriptionZh: '下拉菜单项悬停底色' },
+  { component: 'Dropdown', token: 'shadow', cssVar: '--svadmin-dropdown-shadow', fallback: 'var(--svadmin-shadow-popup, var(--svadmin-shadow-overlay))', description: 'Dropdown menu elevation shadow', descriptionZh: '下拉菜单阴影' },
+
+  // Upload
+  { component: 'Upload', token: 'dropzoneBg', cssVar: '--svadmin-upload-dropzone-bg', fallback: 'var(--svadmin-fill-1, var(--muted))', description: 'Upload drag dropzone resting background', descriptionZh: '上传拖拽区默认背景色' },
+  { component: 'Upload', token: 'dropzoneHoverBg', cssVar: '--svadmin-upload-dropzone-hover-bg', fallback: 'var(--svadmin-fill-3, var(--muted))', description: 'Upload drag dropzone hover background', descriptionZh: '上传拖拽区悬停背景色' },
+  { component: 'Upload', token: 'dropzoneBorderColor', cssVar: '--svadmin-upload-dropzone-border-color', fallback: 'var(--border)', description: 'Upload drag dropzone dashed border color', descriptionZh: '上传拖拽区边框色' },
+  { component: 'Upload', token: 'radius', cssVar: '--svadmin-upload-radius', fallback: 'var(--border-radius-small, 2px)', description: 'Upload dropzone & file row border radius', descriptionZh: '上传区域与文件项圆角' },
+  { component: 'Upload', token: 'itemBg', cssVar: '--svadmin-upload-item-bg', fallback: 'var(--svadmin-fill-1, var(--muted))', description: 'Uploaded file list row background', descriptionZh: '上传文件列表项背景色' },
+
+  // Notification
+  { component: 'Notification', token: 'bg', cssVar: '--svadmin-notification-bg', fallback: 'var(--card)', description: 'Notification card surface background', descriptionZh: '通知提醒卡片背景色' },
+  { component: 'Notification', token: 'borderColor', cssVar: '--svadmin-notification-border-color', fallback: 'var(--border)', description: 'Notification card border color', descriptionZh: '通知提醒卡片边框色' },
+  { component: 'Notification', token: 'radius', cssVar: '--svadmin-notification-radius', fallback: 'var(--radius)', description: 'Notification card border radius', descriptionZh: '通知提醒卡片圆角' },
+  { component: 'Notification', token: 'width', cssVar: '--svadmin-notification-width', fallback: '340px', description: 'Notification card width', descriptionZh: '通知提醒卡片宽度' },
+  { component: 'Notification', token: 'padding', cssVar: '--svadmin-notification-padding', fallback: '20px', description: 'Notification card padding', descriptionZh: '通知提醒卡片内边距' },
+
+  // Descriptions
+  { component: 'Descriptions', token: 'labelColor', cssVar: '--svadmin-descriptions-label-color', fallback: 'var(--muted-foreground)', description: 'Descriptions field label text color', descriptionZh: '描述列表标签文字颜色' },
+  { component: 'Descriptions', token: 'contentColor', cssVar: '--svadmin-descriptions-content-color', fallback: 'var(--foreground)', description: 'Descriptions field value text color', descriptionZh: '描述列表内容文字颜色' },
+  { component: 'Descriptions', token: 'borderColor', cssVar: '--svadmin-descriptions-border-color', fallback: 'var(--border)', description: 'Bordered descriptions cell divider color', descriptionZh: '带边框描述列表分割线颜色' },
+  { component: 'Descriptions', token: 'headerBg', cssVar: '--svadmin-descriptions-header-bg', fallback: 'color-mix(in oklch, var(--muted) 40%, transparent)', description: 'Bordered descriptions label cell background', descriptionZh: '带边框描述列表标签单元格背景色' },
+
+  // Avatar
+  { component: 'Avatar', token: 'bg', cssVar: '--svadmin-avatar-bg', fallback: 'var(--svadmin-fill-4, var(--muted))', description: 'Avatar fallback surface background', descriptionZh: '头像占位默认背景色' },
+  { component: 'Avatar', token: 'color', cssVar: '--svadmin-avatar-color', fallback: 'var(--foreground)', description: 'Avatar fallback text color', descriptionZh: '头像占位默认文字颜色' },
+  { component: 'Avatar', token: 'size', cssVar: '--svadmin-avatar-size', fallback: '2.5rem', description: 'Default avatar dimension', descriptionZh: '默认尺寸头像宽高' },
+  { component: 'Avatar', token: 'squareRadius', cssVar: '--svadmin-avatar-square-radius', fallback: 'var(--radius-md)', description: 'Square avatar border radius', descriptionZh: '方形头像圆角' },
+
+  // Breadcrumb
+  { component: 'Breadcrumb', token: 'itemColor', cssVar: '--svadmin-breadcrumb-item-color', fallback: 'var(--muted-foreground)', description: 'Breadcrumb ancestor item text color', descriptionZh: '面包屑常规项文字颜色' },
+  { component: 'Breadcrumb', token: 'lastItemColor', cssVar: '--svadmin-breadcrumb-last-item-color', fallback: 'var(--foreground)', description: 'Breadcrumb active current-page text color', descriptionZh: '面包屑当前页文字颜色' },
+  { component: 'Breadcrumb', token: 'linkHoverBg', cssVar: '--svadmin-breadcrumb-link-hover-bg', fallback: 'var(--svadmin-fill-2, var(--muted))', description: 'Breadcrumb link hover background', descriptionZh: '面包屑链接悬停背景色' },
+  { component: 'Breadcrumb', token: 'linkHoverColor', cssVar: '--svadmin-breadcrumb-link-hover-color', fallback: 'var(--link-6, var(--primary))', description: 'Breadcrumb link hover text color', descriptionZh: '面包屑链接悬停文字颜色' },
+  { component: 'Breadcrumb', token: 'fontSize', cssVar: '--svadmin-breadcrumb-font-size', fallback: 'var(--svadmin-text-body)', description: 'Breadcrumb font size', descriptionZh: '面包屑字号' },
+
+  // Rate
+  { component: 'Rate', token: 'starColor', cssVar: '--svadmin-rate-star-color', fallback: 'var(--color-gold-6, var(--warning))', description: 'Filled rating star color', descriptionZh: '评分高亮星标颜色' },
+  { component: 'Rate', token: 'starBg', cssVar: '--svadmin-rate-star-bg', fallback: 'var(--muted-foreground)', description: 'Unfilled rating star color', descriptionZh: '评分未选中星标颜色' },
+  { component: 'Rate', token: 'starSize', cssVar: '--svadmin-rate-star-size', fallback: '32px', description: 'Default rating star button dimension', descriptionZh: '评分默认星标按钮尺寸' },
+  { component: 'Rate', token: 'starGap', cssVar: '--svadmin-rate-star-gap', fallback: '2px', description: 'Spacing between rating stars', descriptionZh: '评分星标间距' },
+
+  // Statistic
+  { component: 'Statistic', token: 'titleColor', cssVar: '--svadmin-statistic-title-color', fallback: 'var(--muted-foreground)', description: 'Statistic label text color', descriptionZh: '统计数值标题文字颜色' },
+  { component: 'Statistic', token: 'titleFontSize', cssVar: '--svadmin-statistic-title-font-size', fallback: 'var(--svadmin-text-body)', description: 'Statistic label font size', descriptionZh: '统计数值标题字号' },
+  { component: 'Statistic', token: 'valueColor', cssVar: '--svadmin-statistic-value-color', fallback: 'var(--foreground)', description: 'Statistic value text color', descriptionZh: '统计数值正文颜色' },
+  { component: 'Statistic', token: 'valueFontSize', cssVar: '--svadmin-statistic-value-font-size', fallback: '1.625rem', description: 'Statistic value font size', descriptionZh: '统计数值正文字号' },
+
+  // Skeleton
+  { component: 'Skeleton', token: 'bg', cssVar: '--svadmin-skeleton-bg', fallback: 'var(--svadmin-fill-2, var(--muted))', description: 'Skeleton placeholder base background', descriptionZh: '骨架屏基础占位背景色' },
+  { component: 'Skeleton', token: 'shimmerColor', cssVar: '--svadmin-skeleton-shimmer-color', fallback: 'var(--svadmin-fill-3, var(--border))', description: 'Skeleton animated shimmer highlight color', descriptionZh: '骨架屏流光高亮颜色' },
+  { component: 'Skeleton', token: 'radius', cssVar: '--svadmin-skeleton-radius', fallback: 'var(--border-radius-small, 2px)', description: 'Skeleton block border radius', descriptionZh: '骨架屏圆角' },
 ]);
 
 /** Convert a camelCase or mixed component token key to its CSS variable slug. */

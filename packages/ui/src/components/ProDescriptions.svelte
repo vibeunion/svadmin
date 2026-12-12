@@ -455,7 +455,10 @@
   {#if requestLoading || oneQuery?.isLoading}
     <ProSkeleton type="descriptions" />
   {:else if effectiveItems && effectiveItems.length > 0}
-    <div class={cn('overflow-hidden rounded-[4px]', bordered && 'border border-border bg-card')}>
+    <div
+      class={cn('overflow-hidden rounded-[4px]', bordered && 'border border-border bg-card')}
+      data-slot={bordered ? 'descriptions-bordered' : undefined}
+    >
     <div
       data-responsive-columns={responsiveColumns ? 'true' : undefined}
       data-columns={effectiveColumns}
@@ -481,6 +484,7 @@
         >
           <!-- Label -->
           <div
+            data-slot="descriptions-label"
             class={cn(
               'font-medium text-muted-foreground select-none inline-flex items-center gap-1',
               getDescriptionPaddingClass(size),
@@ -505,6 +509,7 @@
 
           <!-- Value -->
           <div
+            data-slot="descriptions-value"
             class={cn(
               'group/cell relative flex flex-1 items-center justify-between gap-2 text-foreground',
               getDescriptionPaddingClass(size),
