@@ -1,21 +1,9 @@
 {
-  "reviewedCount": 263,
-  "unresolved": [
-    {
-      "name": "ChartContainer",
-      "liteComponent": "LiteWidgetContainer.svelte",
-      "reason": "ambiguous (2 files share the basename)"
-    }
-  ],
-  "referenceHookCount": 208,
-  "preservedCount": 207,
-  "coveragePercentage": 99.5,
-  "missing": [
-    {
-      "name": "Result",
-      "category": "advanced",
-      "liteComponent": "LiteResult.svelte"
-    }
-  ],
-  "timestamp": "2026-12-10T14:57:52.992Z"
+  "reviewedCount": 264,
+  "unresolved": [],
+  "referenceHookCount": 209,
+  "preservedCount": 209,
+  "coveragePercentage": 100,
+  "missing": [],
+  "timestamp": "2026-12-12T21:07:32.815Z"
 }

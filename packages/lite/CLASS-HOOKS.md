@@ -1,6 +1,6 @@
 # Lite styling hook coverage (`class`)
 
-> 自动生成时间: 2026-12-10T14:57:52.992Z
+> 自动生成时间: 2026-12-12T21:07:32.815Z
 > 重新生成: `bun scripts/check-parity.ts --write`
 
 ## 这是什么指标
@@ -14,17 +14,17 @@
 
 ## 现状
 
-- 参与统计的 `exact` 条目: **263**
-- 无法唯一定位（需人工确认）: **1**
-- 参考组件暴露 `class` 的条目: **208**
-- Lite 同时接受 `class` 的条目: **207**（**99.5%**）
-- 仍缺样式钩子的条目: **1**
+- 参与统计的 `exact` 条目: **264**
+- 无法唯一定位（需人工确认）: **0**
+- 参考组件暴露 `class` 的条目: **209**
+- Lite 同时接受 `class` 的条目: **209**（**100%**）
+- 仍缺样式钩子的条目: **0**
 
 ## 待补齐清单
 
 | 组件 | 分类 | Lite 实现 |
 | --- | --- | --- |
-| `Result` | advanced | `LiteResult.svelte` |
+
 
 ## 未能唯一定位
 
@@ -33,4 +33,4 @@
 
 | 组件 | 映射路径 | 原因 |
 | --- | --- | --- |
-| `ChartContainer` | `LiteWidgetContainer.svelte` | ambiguous (2 files share the basename) |
+| — | — | 全部可唯一定位 |

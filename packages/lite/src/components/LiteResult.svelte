@@ -9,6 +9,7 @@
     actionLabel?: string;
     secondaryHref?: string;
     secondaryLabel?: string;
+    class?: string;
     children?: Snippet;
   }
 
@@ -20,13 +21,14 @@
     actionLabel,
     secondaryHref,
     secondaryLabel,
+    class: className = '',
     children,
   }: Props = $props();
 
   const icon = $derived(status === 'success' ? '✓' : status === 'error' || status === '500' ? '!' : status === 'warning' ? '!' : status === '404' ? '404' : status === '403' ? '403' : 'i');
 </script>
 
-<section class="lite-result" data-status={status} role="status">
+<section class={className ? `lite-result ${className}` : 'lite-result'} data-status={status} role="status">
   <span class="lite-result__icon" aria-hidden="true">{icon}</span>
   <h2>{title}</h2>
   {#if description}<p>{description}</p>{/if}

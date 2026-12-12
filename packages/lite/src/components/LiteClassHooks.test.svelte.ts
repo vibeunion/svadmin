@@ -59,6 +59,7 @@ import LiteProgress from './LiteProgress.svelte';
 import LiteSkeleton from './LiteSkeleton.svelte';
 import LiteTable from './LiteTable.svelte';
 import LiteLayout from './LiteLayout.svelte';
+import LiteResult from './LiteResult.svelte';
 import LiteSidebar from './layout/LiteSidebar.svelte';
 import LiteSplitPaneLayout from './LiteSplitPaneLayout.svelte';
 
@@ -693,6 +694,24 @@ describe('Lite styling hook contract', () => {
     const root = container.querySelector('.lite-split-layout');
     expect(root?.classList.contains('host-surface')).toBe(true);
     expect(root?.classList.contains('lite-split-horizontal')).toBe(true);
+  });
+
+  it('merges the caller class on LiteResult and preserves bare default class', () => {
+    const custom = render(LiteResult, {
+      class: 'host-surface',
+      status: 'success',
+      title: 'Completed',
+    }).container.querySelector('.lite-result');
+    expect(custom?.tagName.toLowerCase()).toBe('section');
+    expect(custom?.classList.contains('lite-result')).toBe(true);
+    expect(custom?.classList.contains('host-surface')).toBe(true);
+
+    const bare = render(LiteResult, {
+      status: 'info',
+      title: 'Ready',
+    }).container.querySelector('.lite-result');
+    expect(bare?.classList.contains('lite-result')).toBe(true);
+    expect(bare?.className.trim().split(/\s+/u)).toHaveLength(2);
   });
 
   it('keeps the default markup unchanged when no class is passed', () => {

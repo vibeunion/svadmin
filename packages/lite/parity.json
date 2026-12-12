@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-10T14:57:52.954Z",
+  "timestamp": "2026-12-12T21:07:32.770Z",
   "totalComponents": 646,
   "adaptedCount": 264,
   "fallbackCount": 328,
@@ -3305,7 +3305,7 @@
     },
     {
       "name": "ChartContainer",
-      "uiComponent": "ChartContainer.svelte",
+      "uiComponent": "content/ChartContainer.svelte",
       "liteComponent": "LiteWidgetContainer.svelte",
       "category": "widgets",
       "status": "exact",

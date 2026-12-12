@@ -1,6 +1,6 @@
 # Component / Pro parity audit
 
-Status date: 2026-11-29
+Status date: 2026-12-12
 
 This audit compares the current `@svadmin/ui` surface with:
 
@@ -26,8 +26,8 @@ API shape · ❌ missing · ➖ internal / not a public contract.
 
 ## Component matrix
 
-Current snapshot: **55 direct**, **13 alias**, **1 partial**, **0 missing**,
-**2 internal** across 71 reference React components.
+Current snapshot: **56 direct**, **13 alias**, **1 partial**, **0 missing**,
+**1 internal** across 71 reference React components.
 
 | Reference | svadmin surface | Status | Notes |
 | --- | --- | --- | --- |
@@ -48,7 +48,7 @@ Current snapshot: **55 direct**, **13 alias**, **1 partial**, **0 missing**,
 | Collapse | `Collapse` | ✅ | aligned expansion behavior |
 | ColorPicker | `ColorPicker` | ✅ | |
 | Comment | `CommentThread`, alias `Comment` | 🔁 | |
-| ConfigProvider | `ConfigProvider` | ✅ | Size, density, direction (`ltr`/`rtl`), locale, `cssOverrides`, `localeMessages`, and `autoInsertSpaceInButton`. Typed `componentDefaults` supports `Button`, `Input`, `Table` (`AutoTable`), `Form` (`AutoForm`), `Empty` (`EmptyState`), and `Pagination` (`ListPagination`); `getPopupContainer` receives the trigger or anchor for overlays. Not reference prop/event compatibility |
+| ConfigProvider | `ConfigProvider` | ✅ | Size, density, direction (`ltr`/`rtl`), `variant` (`ControlVariant`), `themeConfig` (`token`/`components`/`algorithm`), locale, `cssOverrides`, `localeMessages`, and `autoInsertSpaceInButton`. Typed `componentDefaults` supports 35 component keys (`Button`, `Input`, `Select`, `DatePicker`, `Card`, `Badge`, `Alert`, `Modal`, `Drawer`, `Table`, `Form`, `Empty`, `Pagination`, `Tag`, `Tabs`, `Steps`, `Switch`, `Checkbox`, `Radio`, `Slider`, `Transfer`, `Tree`, `TreeSelect`, `Cascader`, `TimePicker`, `ColorPicker`, `Collapse`, `Tooltip`, `Popover`, `Dropdown`, `Upload`, `Mentions`, `Segmented`, `Skeleton`, `Space`); `getPopupContainer` receives the trigger or anchor for overlays. Not reference prop/event compatibility |
 | DatePicker | `DatePicker`, `DateRangePicker`, `DateTimePicker` | ✅ | |
 | Descriptions | `DescriptionList`, alias `Descriptions` | 🔁 | |
 | Divider | `Separator`, alias `Divider` | ✅ | |
@@ -97,9 +97,9 @@ Current snapshot: **55 direct**, **13 alias**, **1 partial**, **0 missing**,
 | Transfer | `Transfer` | ✅ | |
 | Tree | `Tree` | ✅ | |
 | TreeSelect | `TreeSelect` | ✅ | |
-| Trigger | internal trigger primitives | ➖ | Not a user-facing contract |
+| Trigger | `Trigger` | ✅ | High-level popup positioning trigger; internal bits-ui portal seams stay private |
 | Typography | `Title`, `Text`, `TypographyEllipsis`, `TypographyText` | ✅ | |
-| Upload | `FileUpload`, alias `Upload` | 🔁 | |
+| Upload | `FileUpload`, alias `Upload` | 🔁 | Supports `directory`, `uploadChunk`, `beforeUpload`, and `listType="picture-circle"` |
 | VerificationCode | `OtpInput`, alias `VerificationCode` | 🔁 | |
 | Watermark | `Watermark` | ✅ | |
 
@@ -209,11 +209,11 @@ matrix and API-depth candidates below.
 
 | Area | Native entry point | Covered capability | Explicit boundary |
 | --- | --- | --- | --- |
-| Directory upload | `@svadmin/lite/components/compatibility/LiteDirectoryUpload.svelte` | Directory selection, multiple files, ZIP fallback | Lite-only; SPA `FileUpload` does not add directory mode. Paths, permissions, server validation, and persistence stay host-owned |
-| Time zones / business calendars | `DateTimeInput`, `DateRangeInput`, `FieldRenderer.dateInput` | Instant values, configured time zone, DST disambiguation, disabled dates, presets | No workday, schedule, recurrence, or complex calendar engine. Host rules and server revalidation are required |
-| Modal / Drawer / Dropdown | `Dialog`, `Sheet`, `DropdownMenu` plus `Modal` / `Drawer` / `Dropdown` aliases | Overlay and form compositions | Namespace aliases are not Arco compound APIs; do not add `Modal.confirm` or equivalent call-shape shims |
-| `Form` / `FormItem` | `Form`, `FormItem`, `useForm`, `useWatch`, `AutoForm`, `BetaSchemaForm` | Declarative form items, reactive `useWatch`, schema-first CRUD forms and dependencies | Keep schema-first `AutoForm` for resource CRUD and declarative `Form`/`FormItem` for custom forms; do not mix both owners on one form |
-| Portal / Trigger | High-level overlays + `ConfigProvider.getPopupContainer` | Popup placement and host container selection | Portal/Trigger primitives are internal implementation details, not public entry points |
+| Directory & chunked upload | SPA `FileUpload` (`directory`, `uploadChunk`, `listType="picture-circle"`) and `@svadmin/lite` `LiteDirectoryUpload.svelte` | Directory selection, chunked upload, multiple files, crop/preview, and Lite ZIP fallback | Paths, permissions, server validation, and storage persistence stay host-owned |
+| Time zones / business calendars | `DateTimeInput`, `DateRangeInput`, `registerDateAdapter`, `FieldRenderer.dateInput` | Instant values, configured time zone, DST disambiguation, disabled dates, presets, and pluggable date adapters | No workday, schedule, recurrence, or holiday calendar engine. Host rules and server revalidation are required |
+| Modal / Drawer / Dropdown | `Dialog`, `Sheet`, `DropdownMenu`; aliases `Modal`, `Drawer`, `Dropdown`; `<App>` + `useApp()` / `modalConfirm`, `DropdownButton` | Overlay, cascading menu, form compositions, and context-scoped imperative `modalConfirm` / `Modal.confirm` | Imperative dialogs run inside `<App>` / `useApp()` or `modalConfirm` rather than unguarded global singleton DOM injection |
+| `Form` / `FormItem` | `Form`, `FormItem`, `FormList`, `useForm`, `useWatch`, `AutoForm`, `BetaSchemaForm` | Declarative form items, reactive `useWatch`, schema-first CRUD forms and dependencies | Keep schema-first `AutoForm` for resource CRUD and declarative `Form`/`FormItem` for custom forms; do not mix both owners on one form |
+| Portal / Trigger | High-level overlays, `<Trigger>`, and `ConfigProvider.getPopupContainer` | Popup placement, custom anchor trigger, and host container selection | Low-level bits-ui portal seams (`PopupPortal`, `Dialog.Trigger`) remain internal implementation details |
 
 ## Classification standard
 
@@ -252,14 +252,14 @@ tracked separately so the route/component coverage remains honest.
 
 | Area | Reference behavior | Current svadmin surface | Next action |
 | --- | --- | --- | --- |
-| Table | Selection, expandable rows, tree data and virtualization in one table API | Split across `AutoTable`, `TreeTable`, `VirtualTable`, `GroupedTable` | Composition examples now cover flat, grouped, tree and virtual modes; keep the split instead of adding a mega-table |
-| Upload | Drag/drop, directory upload, custom request | `FileUpload` has drag/drop, progress, cancel and retry | Directory upload remains host-owned |
-| Select | Remote search and virtualized option list | Native `Select` plus `ComboboxField` with remote search/virtualization | Prefer `ComboboxField` for large remote lists |
-| ConfigProvider | Reference defaults cascade into every component's props and events | `componentSize` / `density` reach Button, Input, Select, Badge, and Tag. `componentDefaults` supports typed keys for `Button`, `Input`, `Table` (`AutoTable`), `Form` (`AutoForm`), `Empty` (`EmptyState`), and `Pagination` (`ListPagination`). `cssOverrides`, `localeMessages`, `autoInsertSpaceInButton`, and `getPopupContainer(node)` also cascade cleanly | Do not treat `componentDefaults` as a wildcard prop injector for unknown components. Explicit props always win, and external framework prop/event parity is intentionally excluded |
-| DatePicker | Timezone, recurrence and business calendars | Date/range/time pickers without timezone ownership | Keep timezone and recurrence in the host domain layer |
-| Modal / Drawer / Dropdown | Compound call shape | Namespace aliases to `Dialog`, `Sheet`, `DropdownMenu` | Do not fake the reference compound API |
-| Form | `Form.Item` + `Form.useWatch` | Declarative `Form` / `FormItem` / `useWatch` plus schema-first `AutoForm` / `BetaSchemaForm` | Covered; pick one owner per form surface |
-| Portal / Trigger | Public primitives | Internal portal/trigger seams | Non-goal: do not expose implementation details |
+| Table | Selection, expandable rows, tree data and virtualization in one table API | `AutoTable` (standalone `request`, `childrenColumnName`, `virtual`, `summaryColumns`) plus specialized `TreeTable`, `VirtualTable`, `GroupedTable`, `EditableTable` | Keep specialized tables composable while `AutoTable` covers standard CRUD + tree/virtual/summary workflows |
+| Upload | Drag/drop, directory upload, custom request | `FileUpload` has drag/drop, `directory`, `beforeUpload`, chunked `uploadChunk`, progress, cancel, retry, and `picture-circle` | Server storage validation and persistence remain host-owned |
+| Select | Remote search and virtualized option list | `Select` / `RichSelect` plus `ComboboxField` with remote search/virtualization | Prefer `ComboboxField` or `RichSelect` for large remote lists |
+| ConfigProvider | Reference defaults cascade into every component's props and events | `componentSize` / `density` / `variant` cascade across controls; `componentDefaults` supports 35 typed component keys; `themeConfig.components` feeds CSS Component Tokens; `cssOverrides`, `localeMessages`, `autoInsertSpaceInButton`, and `getPopupContainer(node)` cascade cleanly | Do not treat `componentDefaults` as an untyped wildcard prop injector for unknown components. Explicit props always win |
+| DatePicker | Timezone, recurrence and business calendars | Date/range/time/week/month/quarter/year pickers + `registerDateAdapter` | Keep recurrence and business holiday rules in the host domain layer |
+| Modal / Drawer / Dropdown | Compound call shape | `Dialog`/`Sheet`/`DropdownMenu` + `Modal`/`Drawer`/`Dropdown` + `<App>`/`useApp()`/`modalConfirm`/`DropdownButton` | Keep context-scoped controllers instead of global DOM singletons |
+| Form | `Form.Item` + `Form.useWatch` | Declarative `Form` / `FormItem` / `FormList` / `useWatch` plus schema-first `AutoForm` / `BetaSchemaForm` | Covered; pick one owner per form surface |
+| Portal / Trigger | Public primitives | Exported `<Trigger>` + `ConfigProvider.getPopupContainer`; internal portal seams | Keep low-level bits-ui portal internals private |
 
 ## Completed in this round
 
@@ -311,13 +311,9 @@ Select, Badge, and Tag continue reading `componentSize` and `density`; `cssOverr
 
 ### P2 — not recommended
 
-1. **`Form.Item` compound parity.** svadmin intentionally uses schema-first
-   forms; adding a parallel compound API would fragment validation ownership.
-2. **`Trigger` / `Portal` public parity.** These are internal implementation
-   seams in bits-ui and should stay out of the public contract.
-3. **Full reference component API compatibility.** Matching capability,
-   interaction, and feedback does not include copying reference props, events,
-   or `Form.Item`. Published SVAdmin APIs stay stable.
+1. **JSX runtime `Form.Item` call-shape shim.** svadmin provides native Svelte 5 declarative `Form` / `FormItem` / `FormList` / `useWatch` alongside schema-first `AutoForm` / `BetaSchemaForm`; emulating React JSX `Form.Item` static subcomponents is intentionally out of scope.
+2. **Low-level internal `Portal` seams as public API.** svadmin exports `<Trigger>` and `ConfigProvider.getPopupContainer` for custom popup anchoring, while internal bits-ui portal plumbing (`PopupPortal`, `Dialog.Trigger` internals) stays private.
+3. **Full reference component API compatibility.** Matching capability, interaction, and feedback does not include copying reference React props or event signatures verbatim. Published SVAdmin APIs stay stable.
 
 ## What changed in this round
 
