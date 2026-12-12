@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-12T21:07:32.770Z",
+  "timestamp": "2026-12-12T22:04:46.091Z",
   "totalComponents": 646,
   "adaptedCount": 264,
   "fallbackCount": 328,
@@ -8,10 +8,10 @@
   "overallCoveragePercentage": 100,
   "exactPercentage": 40.9,
   "fallbackPercentage": 50.8,
-  "behaviorVerifiedCount": 548,
-  "behaviorVerifiedPercentage": 84.8,
-  "behaviorAssertedCount": 548,
-  "behaviorAssertedPercentage": 84.8,
+  "behaviorVerifiedCount": 593,
+  "behaviorVerifiedPercentage": 91.8,
+  "behaviorAssertedCount": 593,
+  "behaviorAssertedPercentage": 91.8,
   "categories": {
     "pages": {
       "category": "pages",
@@ -23,8 +23,8 @@
       "percentage": 100,
       "exactRate": 28.1,
       "fallbackRate": 71.9,
-      "behaviorVerified": 60,
-      "behaviorAsserted": 60
+      "behaviorVerified": 64,
+      "behaviorAsserted": 64
     },
     "advanced": {
       "category": "advanced",
@@ -36,8 +36,8 @@
       "percentage": 100,
       "exactRate": 21.6,
       "fallbackRate": 61.1,
-      "behaviorVerified": 167,
-      "behaviorAsserted": 167
+      "behaviorVerified": 172,
+      "behaviorAsserted": 172
     },
     "widgets": {
       "category": "widgets",
@@ -49,8 +49,8 @@
       "percentage": 100,
       "exactRate": 31.2,
       "fallbackRate": 60.8,
-      "behaviorVerified": 102,
-      "behaviorAsserted": 102
+      "behaviorVerified": 115,
+      "behaviorAsserted": 115
     },
     "fields": {
       "category": "fields",
@@ -62,8 +62,8 @@
       "percentage": 100,
       "exactRate": 66.9,
       "fallbackRate": 31.4,
-      "behaviorVerified": 111,
-      "behaviorAsserted": 111
+      "behaviorVerified": 120,
+      "behaviorAsserted": 120
     },
     "layout": {
       "category": "layout",
@@ -75,8 +75,8 @@
       "percentage": 100,
       "exactRate": 61.1,
       "fallbackRate": 33.6,
-      "behaviorVerified": 99,
-      "behaviorAsserted": 99
+      "behaviorVerified": 107,
+      "behaviorAsserted": 107
     },
     "buttons": {
       "category": "buttons",
@@ -88,8 +88,8 @@
       "percentage": 100,
       "exactRate": 80,
       "fallbackRate": 20,
-      "behaviorVerified": 9,
-      "behaviorAsserted": 9
+      "behaviorVerified": 15,
+      "behaviorAsserted": 15
     }
   },
   "items": [

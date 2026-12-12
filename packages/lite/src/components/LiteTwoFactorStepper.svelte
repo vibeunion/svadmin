@@ -46,7 +46,7 @@
 <style>
   .lite-two-factor { display: block; }
   .lite-two-factor h2 { margin: 0; color: #1D2129; font-size: 18px; }
-  .lite-two-factor__form { display: block; justify-items: start; }
+  .lite-two-factor__form { display: block; }
 
   .lite-two-factor > * + * { margin-top: 16px; }
   :global(.lite-two-factor__form > * + *) { margin-top: 12px; }

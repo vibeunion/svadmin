@@ -92,13 +92,13 @@
   .lite-comments { display: block; }
   .lite-comments__list, .lite-comments__replies { display: block; margin: 0; padding: 0; list-style: none; }
   .lite-comments__item { display: flex; align-items: flex-start; padding-bottom: 12px; border-bottom: 1px solid #F2F3F5; }
-  .lite-comments__avatar, .lite-comments__item > img { display: inline-grid; flex: 0 0 32px; place-items: center; width: 32px; height: 32px; border-radius: 999px; background: #E8F3FF; color: #165DFF; font-size: 13px; font-weight: 600; object-fit: cover; }
+  .lite-comments__avatar, .lite-comments__item > img { display: inline-flex; flex: 0 0 32px; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 999px; background: #E8F3FF; color: #165DFF; font-size: 13px; font-weight: 600; object-fit: cover; }
   .lite-comments__body { min-width: 0; flex: 1; }
   .lite-comments__body > p { margin: 4px 0 0; color: #4E5969; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
   .lite-comments__meta { display: flex; flex-wrap: wrap; align-items: baseline; margin: 0; color: #1D2129; font-size: 13px; }
   .lite-comments__meta time { color: #86909C; font-size: 12px; }
   .lite-comments__replies { margin-top: 8px; padding-left: 12px; border-left: 2px solid #F2F3F5; color: #4E5969; font-size: 12px; }
-  .lite-comments__form { display: block; justify-items: start; }
+  .lite-comments__form { display: block; }
 
   .lite-comments__item > img, .lite-comments__avatar { margin-right: 10px; }
   .lite-comments__meta > * + * { margin-left: 8px; }

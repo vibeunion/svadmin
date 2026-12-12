@@ -47,7 +47,7 @@
   .lite-tour ol { display: block; margin: 0; padding: 0; list-style: none; }
   .lite-tour li { display: flex; padding: 8px; border: 1px solid #F2F3F5; border-radius: 6px; }
   .lite-tour li[data-active] { border-color: #165DFF; background: #F7F8FA; }
-  .lite-tour li > span { display: inline-grid; flex: 0 0 24px; place-items: center; width: 24px; height: 24px; border-radius: 999px; background: #E8F3FF; color: #165DFF; font-size: 12px; font-weight: 600; }
+  .lite-tour li > span { display: inline-flex; flex: 0 0 24px; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: #E8F3FF; color: #165DFF; font-size: 12px; font-weight: 600; }
   .lite-tour li strong { color: #1D2129; font-size: 13px; }
   .lite-tour li p { margin: 2px 0 0; color: #4E5969; font-size: 12px; line-height: 1.5; }
   .lite-tour li a { color: #165DFF; font-size: 12px; }

@@ -45,7 +45,7 @@
 </figure>
 
 <style>
-  .lite-image { display: block; place-items: center; min-width: 0; max-width: 100%; margin: 0; overflow: hidden; border: 1px solid #E5E6EB; background: #F2F3F5; color: #4E5969; }
+  .lite-image { display: block; min-width: 0; max-width: 100%; margin: 0; overflow: hidden; border: 1px solid #E5E6EB; background: #F2F3F5; color: #4E5969; }
   .lite-image-rounded { border-radius: 8px; }
   .lite-image a { display: block; max-width: 100%; }
   .lite-image img { display: block; max-width: 100%; height: auto; }
