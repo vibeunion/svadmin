@@ -435,7 +435,7 @@
   data-testid="transfer"
 >
   <!-- Left Panel -->
-  <div class="flex-1 w-full rounded-lg border border-border bg-card shadow-xs flex flex-col h-72">
+  <div class="svadmin-transfer-panel flex-1 w-full rounded-lg border border-border bg-card shadow-xs flex flex-col h-72">
     <div class="flex items-center justify-between border-b border-border/80 px-3 py-2 bg-muted/30">
       <div class="flex items-center gap-2">
         {#if showSelectAll && !simple && !effectiveBody}
@@ -491,12 +491,9 @@
           {@const selected = leftSelected.has(item.key)}
           <div
             data-transfer-row={item.key}
+            data-selected={(selected && !simple) ? 'true' : undefined}
             aria-disabled={disabled || item.disabled || undefined}
-            class={cn(
-              'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs transition-colors select-none',
-              selected && !simple ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/50 text-foreground',
-              item.disabled && 'bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] cursor-not-allowed pointer-events-none'
-            )}
+            class={cn('svadmin-transfer-row flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs transition-colors select-none', selected && !simple ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/50 text-foreground', item.disabled && 'bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] cursor-not-allowed pointer-events-none')}
           >
             {#if !simple}
               <Checkbox
@@ -629,7 +626,7 @@
   {/if}
 
   <!-- Right Panel -->
-  <div class="flex-1 w-full rounded-lg border border-border bg-card shadow-xs flex flex-col h-72">
+  <div class="svadmin-transfer-panel flex-1 w-full rounded-lg border border-border bg-card shadow-xs flex flex-col h-72">
     <div class="flex items-center justify-between border-b border-border/80 px-3 py-2 bg-muted/30">
       <div class="flex items-center gap-2">
         {#if showSelectAll && !oneWay && !simple && !effectiveBody}
@@ -685,12 +682,9 @@
           {@const selected = rightSelected.has(item.key)}
           <div
             data-transfer-row={item.key}
+            data-selected={(selected && !simple) ? 'true' : undefined}
             aria-disabled={disabled || item.disabled || undefined}
-            class={cn(
-              'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs transition-colors select-none',
-              selected && !simple ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/50 text-foreground',
-              item.disabled && 'bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] cursor-not-allowed pointer-events-none'
-            )}
+            class={cn('svadmin-transfer-row flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs transition-colors select-none', selected && !simple ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/50 text-foreground', item.disabled && 'bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] cursor-not-allowed pointer-events-none')}
           >
             {#if !oneWay && !simple}
               <Checkbox

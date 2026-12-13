@@ -184,11 +184,11 @@ svadmin 将外部企业 UI 方案作为覆盖范围和交互行为的参考，�
 
 | 领域 | svadmin 入口 | 已覆盖能力 | 明确限制 / 宿主责任 |
 | --- | --- | --- | --- |
-| 目录上传 | `@svadmin/lite/components/compatibility/LiteDirectoryUpload.svelte` | `webkitdirectory` / `directory`、多文件选择和 ZIP fallback | 仅 Lite 目录增强；SPA `FileUpload` 不内置目录模式。目录路径、权限、服务端安全校验和持久化由宿主负责 |
-| 时区 / 业务日历 | `DateTimeInput`、`DateRangeInput`；资源字段使用 `FieldRenderer.dateInput` | `timeZone`、`valueMode="instant"`、DST `disambiguation`、`disabledDate`、`presets` | 不提供工作日历、排班、递归规则或复杂日历面板。业务规则由宿主提供，服务端必须按同一时区和规则重新校验 |
-| Modal / Drawer / Dropdown | `Dialog`、`Sheet`、`DropdownMenu`；别名 `Modal`、`Drawer`、`Dropdown`；`App` / `useApp` / `modalConfirm`、`DropdownButton` | 对话框、抽屉、级联子菜单、`DropdownButton` 及指令式 `modalConfirm`（通过 `<App>` / `useApp()` 隔离上下文） | 在 Svelte 生态中以 `<App>` + `useApp()` 与独立 `modalConfirm` 提供命令式弹窗，而不强耦合全局单例 DOM 注入 |
-| `Form.Item` | `AutoForm`、`JsonSchemaForm`、`StepForm`、`FormDependency` | Schema 字段、依赖联动、条件显示、错误总览、自动保存和未保存保护 | 不提供 `Form.Item` 复合 API；校验与提交由 schema / 表单契约统一负责 |
-| Portal / Trigger | 高层浮层组件 + `ConfigProvider.getPopupContainer` | 可配置浮层挂载容器，回调可拿到触发器或锚点 | `PopupPortal`、`Dialog.Trigger` 等是内部实现，不是独立公共原语；不要直接依赖内部文件 |
+| 目录与分片上传 | SPA `FileUpload`（`directory`、`uploadChunk`、`listType="picture-circle"`）及 `@svadmin/lite` `LiteDirectoryUpload` | `webkitdirectory` / `directory` 目录选择、分片断点上传、多文件预览裁切与 Lite ZIP 降级 | 目录路径安全、对象存储鉴权、服务端安全校验与持久化仍由宿主负责 |
+| 时区 / 业务日历 | `DateTimeInput`、`DateRangeInput`、`registerDateAdapter`；资源字段使用 `FieldRenderer.dateInput` | `timeZone`、`valueMode="instant"`、DST `disambiguation`、`disabledDate`、`presets` 与可插拔日期适配器 | 不内置工作日历、排班、递归规则或节假日引擎。业务规则由宿主提供，服务端必须按同一时区和规则重新校验 |
+| Modal / Drawer / Dropdown | `Dialog`、`Sheet`、`DropdownMenu`；别名 `Modal`、`Drawer`、`Dropdown`；`<App>` + `useApp()` / `modalConfirm`、`DropdownButton` | 对话框、抽屉、级联子菜单、`DropdownButton` 及指令式 `modalConfirm` / `Modal.confirm` | 通过 `<App>` / `useApp()` 与独立 `modalConfirm` 隔离应用上下文，不做脱离上下文的全局单例 DOM 强注入 |
+| `Form` / `FormItem` | 声明式 `Form` + `FormItem` + `FormList` + `useForm` + `useWatch`，以及 Schema 驱动 `AutoForm`、`JsonSchemaForm`、`BetaSchemaForm` | 声明式表单项校验、嵌套路径 `useWatch`、Schema 字段联动、条件显示、错误总览、自动保存与未保存保护 | 双轨分离：资源 CRUD 优先用 Schema 驱动 `AutoForm`，自定义表单用声明式 `Form`/`FormItem`；同一表单表面不混用两套状态宿主 |
+| Portal / Trigger | 高层浮层组件、`<Trigger>` + `ConfigProvider.getPopupContainer` | 可配置浮层定位与挂载容器，回调可拿到触发器或锚点 | `PopupPortal`、`Dialog.Trigger` 等底层原语属于内部实现缝，不作为独立公共契约直接导入 |
 
 这些入口保持 svadmin 原生 API，不新增兼容别名。需要扩展时优先使用
 snippet、`PagePattern` 和公共 Props 类型，而不是复制另一套页面壳。

@@ -25,15 +25,25 @@
   const deals = $derived(demoRenderers.crm_deals.records(dealsQuery.data?.data ?? []));
 
   let dimension = $state<'region' | 'product' | 'channel'>('region');
+  let period = $state<'7d' | '30d' | '90d'>('30d');
   let stackedBars = $state(true);
   let comparePreviousQuarter = $state(true);
   let inspectedSegment = $state<{ label: string; score: number } | null>(null);
   let brushRange = $state<[number, number] | null>(null);
 
+  const periodFactor = $derived(period === '7d' ? 0.32 : period === '90d' ? 2.65 : 1);
+  const compositeScore = $derived(period === '7d' ? 86 : period === '90d' ? 91 : 88);
+
   const dimensionOptions = $derived([
     { value: 'region' as const, label: ti.text('Region', '区域维度') },
     { value: 'product' as const, label: ti.text('Product', '产品线') },
     { value: 'channel' as const, label: ti.text('Channel', '触达渠道') },
+  ]);
+
+  const periodOptions = $derived([
+    { value: '7d' as const, label: ti.text('7D', '近 7 日') },
+    { value: '30d' as const, label: ti.text('30D', '近 30 日') },
+    { value: '90d' as const, label: ti.text('90D', '近 90 日') },
   ]);
 
   const dimensionDataset = $derived({
@@ -87,7 +97,18 @@
     },
   });
 
-  const activeData = $derived(dimensionDataset[dimension]);
+  const rawData = $derived(dimensionDataset[dimension]);
+  const activeData = $derived({
+    bars: rawData.bars.map((series) => ({
+      ...series,
+      data: series.data.map((point) => ({ ...point, value: Math.round(point.value * periodFactor) })),
+    })),
+    dual: rawData.dual.map((point) => ({
+      ...point,
+      barValue: Math.round(point.barValue * periodFactor),
+    })),
+    breakdown: rawData.breakdown,
+  });
   const barCategories = $derived(activeData.bars[0]?.data.map((d) => d.label) ?? []);
   const barTableData = $derived(
     barCategories.map((label, idx) => {
@@ -161,6 +182,7 @@
       <div class="flex flex-wrap items-center gap-3">
         <span class="text-xs font-medium text-muted-foreground">{ti.text('Active Dimension', '分析维度')}</span>
         <SegmentedControl options={dimensionOptions} bind:value={dimension} ariaLabel={ti.text('Analysis dimension', '分析维度')} />
+        <SegmentedControl options={periodOptions} bind:value={period} ariaLabel={ti.text('Time window', '统计周期')} />
       </div>
       <div class="flex flex-wrap items-center gap-4 text-xs">
         <Checkbox bind:checked={stackedBars}>{ti.text('Stacked bars', '堆叠柱状图')}</Checkbox>
@@ -171,9 +193,15 @@
 
   {#snippet metrics()}
     <Grid columns={3} gap="sm">
-      <Statistic title={ti.text('Dimension Segments', '当前维度分段')} value={activeData.breakdown.length} />
-      <Statistic title={ti.text('CRM Deals Tracked', '关联商机数')} value={deals.length} trend="up" trendLabel={ti.text('Live pipeline', '实时管线')} />
-      <Statistic title={ti.text('Composite Score', '综合健康分')} value={88} suffix="/ 100" trend="up" trendLabel={ti.text('+6 pts', '+6 分')} />
+      <div class="rounded-md border border-border bg-card p-3.5">
+        <Statistic title={ti.text('Dimension Segments', '当前维度分段')} value={activeData.breakdown.length} trend="up" trendLabel={period.toUpperCase()} />
+      </div>
+      <div class="rounded-md border border-border bg-card p-3.5">
+        <Statistic title={ti.text('CRM Deals Tracked', '关联商机数')} value={deals.length} trend="up" trendLabel={ti.text('Live pipeline', '实时管线')} />
+      </div>
+      <div class="rounded-md border border-border bg-card p-3.5">
+        <Statistic title={ti.text('Composite Score', '综合健康分')} value={compositeScore} suffix="/ 100" trend="up" trendLabel={ti.text('+6 pts', '+6 分')} />
+      </div>
     </Grid>
   {/snippet}
 

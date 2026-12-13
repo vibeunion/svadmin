@@ -1,4 +1,4 @@
-import { allRecipes, describeRecipe } from "./recipes.js";
+import { allRecipes, describeRecipe, type RecipeDescription } from "./recipes.js";
 import { surfaceDesignContract } from "./design-contract.js";
 
 export type ComponentPropKind = "string" | "string[]" | "boolean" | "enum" | "number" | "string | number" | "callback";
@@ -41,7 +41,7 @@ function variant(recipe: keyof typeof allRecipes, name: string): ComponentPropMe
   };
 }
 
-const registryEntries = [
+const registryEntries: readonly ComponentRegistryEntry[] = [
   {
     id: "page-pattern",
     component: "@svadmin/ui/components/PagePattern.svelte",
@@ -380,15 +380,135 @@ const registryEntries = [
     states: ["default", "disabled", "error"],
     nativeProps: "HTMLSelectAttributes; WithElementRef; bind:value; classNames",
   },
-] satisfies readonly ComponentRegistryEntry[];
-export const componentRegistry = registryEntries.map((entry) => ({
+  {
+    id: "steps",
+    component: "@svadmin/ui/components/Steps.svelte",
+    recipe: "stepsRecipe",
+    props: {
+      current: { kind: "number", default: 0 },
+      direction: { kind: "enum", values: ["horizontal", "vertical"], default: "horizontal" },
+      type: { kind: "enum", values: ["default", "line", "dot", "arrow", "navigation", "inline"], default: "default" },
+      size: { kind: "enum", values: ["mini", "small", "default", "large"], default: "default" },
+      status: { kind: "enum", values: ["wait", "process", "finish", "error"], default: "process" },
+      lineless: { kind: "boolean", default: false },
+      class: { kind: "string" },
+    },
+    slots: {},
+    tokens: [...semanticTokens, "primary", "destructive"],
+    states: ["wait", "process", "finish", "error", "disabled"],
+    nativeProps: "classNames: StepsClassNames",
+  },
+  {
+    id: "collapse",
+    component: "@svadmin/ui/components/Collapse.svelte",
+    recipe: "collapseRecipe",
+    props: {
+      multiple: { kind: "boolean", default: true },
+      accordion: { kind: "boolean", default: false },
+      bordered: { kind: "boolean", default: true },
+      ghost: { kind: "boolean", default: false },
+      size: { kind: "enum", values: ["mini", "small", "default", "large"], default: "default" },
+      class: { kind: "string" },
+    },
+    slots: { children: { kind: "snippet" }, expandIcon: { kind: "snippet" } },
+    tokens: [...semanticTokens, "card"],
+    states: ["open", "closed", "disabled"],
+    nativeProps: "classNames: CollapseClassNames",
+  },
+  {
+    id: "timeline",
+    component: "@svadmin/ui/components/Timeline.svelte",
+    recipe: "timelineRecipe",
+    props: {
+      mode: { kind: "enum", values: ["vertical", "horizontal", "alternate", "right"], default: "vertical" },
+      labelPosition: { kind: "enum", values: ["same", "relative"], default: "same" },
+      reverse: { kind: "boolean", default: false },
+      lineType: { kind: "enum", values: ["solid", "dashed", "dotted"], default: "solid" },
+      class: { kind: "string" },
+    },
+    slots: { children: { kind: "snippet" }, dot: { kind: "snippet" }, pendingDot: { kind: "snippet" } },
+    tokens: [...semanticTokens, "primary", "info", "success", "warning", "destructive"],
+    states: ["default", "active", "pending"],
+    nativeProps: "classNames: TimelineClassNames",
+  },
+  {
+    id: "tree",
+    component: "@svadmin/ui/components/Tree.svelte",
+    recipe: "treeRecipe",
+    props: {
+      size: { kind: "enum", values: ["mini", "small", "default", "large"], default: "default" },
+      checkable: { kind: "boolean", default: false },
+      selectable: { kind: "boolean", default: true },
+      multiple: { kind: "boolean", default: false },
+      showLine: { kind: "boolean", default: false },
+      draggable: { kind: "boolean", default: false },
+      class: { kind: "string" },
+    },
+    slots: { icon: { kind: "snippet" }, titleRender: { kind: "snippet" }, extra: { kind: "snippet" } },
+    tokens: [...semanticTokens, "primary"],
+    states: ["default", "selected", "checked", "expanded", "disabled"],
+    nativeProps: "classNames: TreeClassNames",
+  },
+  {
+    id: "date-picker",
+    component: "@svadmin/ui/components/DatePicker.svelte",
+    recipe: "datePickerRecipe",
+    props: {
+      picker: { kind: "enum", values: ["date", "week", "month", "year", "quarter"], default: "date" },
+      size: { kind: "enum", values: ["mini", "small", "default", "large"], default: "default" },
+      status: { kind: "enum", values: ["normal", "warning", "error"], default: "normal" },
+      allowClear: { kind: "boolean", default: true },
+      multiple: { kind: "boolean", default: false },
+      class: { kind: "string" },
+    },
+    slots: { extra: { kind: "snippet" }, cellRender: { kind: "snippet" } },
+    tokens: [...semanticTokens, "card", "primary", "ring"],
+    states: ["default", "open", "disabled", "error", "warning"],
+    nativeProps: "bind:value; classNames: DatePickerClassNames",
+  },
+  {
+    id: "cascader",
+    component: "@svadmin/ui/components/Cascader.svelte",
+    recipe: "cascaderRecipe",
+    props: {
+      mode: { kind: "enum", values: ["default", "panel"], default: "default" },
+      size: { kind: "enum", values: ["mini", "small", "default", "large"], default: "default" },
+      status: { kind: "enum", values: ["normal", "warning", "error"], default: "normal" },
+      multiple: { kind: "boolean", default: false },
+      showSearch: { kind: "boolean", default: false },
+      allowClear: { kind: "boolean", default: true },
+      class: { kind: "string" },
+    },
+    slots: { tagRender: { kind: "snippet" } },
+    tokens: [...semanticTokens, "card", "popover", "primary", "ring"],
+    states: ["default", "open", "disabled", "error", "warning"],
+    nativeProps: "bind:value; classNames: CascaderClassNames",
+  },
+];
+
+export interface ComponentRegistryDescriptor extends ComponentRegistryEntry {
+  readonly recipeMetadata: RecipeDescription;
+}
+
+export interface ComponentRegistryManifest {
+  readonly version: "svadmin/component-registry-v1";
+  readonly purpose: "authoring-only";
+  readonly coverage: "page-pattern-and-semantic-ui-components";
+  readonly runtimeCatalog: "@svadmin/surface: createSurfaceCatalogManifest";
+  readonly designContract: typeof surfaceDesignContract;
+  readonly recipes: Record<string, RecipeDescription>;
+  readonly components: ComponentRegistryDescriptor[];
+}
+
+// 显式标注：35 组组件条目会把推断类型推过序列化上限，导致 .d.ts 无法产出。
+export const componentRegistry: ComponentRegistryDescriptor[] = registryEntries.map((entry) => ({
   ...entry,
   recipeMetadata: describeRecipe(entry.recipe),
   tokens: [...entry.tokens],
   states: [...entry.states],
 }));
 
-export function getComponentRegistry() {
+export function getComponentRegistry(): ComponentRegistryDescriptor[] {
   return componentRegistry.map((entry) => ({
     ...entry,
     props: { ...entry.props },
@@ -396,7 +516,7 @@ export function getComponentRegistry() {
   }));
 }
 
-export function createComponentRegistryManifest() {
+export function createComponentRegistryManifest(): ComponentRegistryManifest {
   return {
     version: "svadmin/component-registry-v1",
     purpose: "authoring-only",

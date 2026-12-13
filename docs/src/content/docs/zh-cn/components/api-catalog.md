@@ -713,6 +713,249 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
   {/snippet}
 </select>
 ```
+## Steps
+
+`@svadmin/ui/components/Steps.svelte`
+
+### 属性（Props）
+
+| 属性 | 类型 | 必填 | 默认值 | 可选值 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| current | number |  | 0 |  |  |
+| direction | enum |  | horizontal | horizontal, vertical |  |
+| type | enum |  | default | default, line, dot, arrow, navigation, inline |  |
+| size | enum |  | default | mini, small, default, large |  |
+| status | enum |  | process | wait, process, finish, error |  |
+| lineless | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### 状态矩阵（State Matrix）
+
+| 状态 | 组件 |
+| --- | --- |
+| wait | steps |
+| process | steps |
+| finish | steps |
+| error | steps |
+| disabled | steps |
+
+### 复制 Svelte 5 代码示例
+
+```svelte
+<Steps
+  current={0}
+  direction="horizontal"
+  type="default"
+  size="default"
+  status="process"
+  lineless={false}
+ />
+```
+## Collapse
+
+`@svadmin/ui/components/Collapse.svelte`
+
+### 属性（Props）
+
+| 属性 | 类型 | 必填 | 默认值 | 可选值 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| multiple | boolean |  | true |  |  |
+| accordion | boolean |  | false |  |  |
+| bordered | boolean |  | true |  |  |
+| ghost | boolean |  | false |  |  |
+| size | enum |  | default | mini, small, default, large |  |
+| class | string |  |  |  |  |
+
+### 状态矩阵（State Matrix）
+
+| 状态 | 组件 |
+| --- | --- |
+| open | collapse |
+| closed | collapse |
+| disabled | collapse |
+
+### 复制 Svelte 5 代码示例
+
+```svelte
+<Collapse
+  multiple={true}
+  accordion={false}
+  bordered={true}
+  ghost={false}
+  size="default"
+>
+  {#snippet children()}
+  {/snippet}
+  {#snippet expandIcon()}
+  {/snippet}
+</Collapse>
+```
+## Timeline
+
+`@svadmin/ui/components/Timeline.svelte`
+
+### 属性（Props）
+
+| 属性 | 类型 | 必填 | 默认值 | 可选值 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| mode | enum |  | vertical | vertical, horizontal, alternate, right |  |
+| labelPosition | enum |  | same | same, relative |  |
+| reverse | boolean |  | false |  |  |
+| lineType | enum |  | solid | solid, dashed, dotted |  |
+| class | string |  |  |  |  |
+
+### 状态矩阵（State Matrix）
+
+| 状态 | 组件 |
+| --- | --- |
+| default | timeline |
+| active | timeline |
+| pending | timeline |
+
+### 复制 Svelte 5 代码示例
+
+```svelte
+<Timeline
+  mode="vertical"
+  labelPosition="same"
+  reverse={false}
+  lineType="solid"
+>
+  {#snippet children()}
+  {/snippet}
+  {#snippet dot()}
+  {/snippet}
+  {#snippet pendingDot()}
+  {/snippet}
+</Timeline>
+```
+## Tree
+
+`@svadmin/ui/components/Tree.svelte`
+
+### 属性（Props）
+
+| 属性 | 类型 | 必填 | 默认值 | 可选值 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| size | enum |  | default | mini, small, default, large |  |
+| checkable | boolean |  | false |  |  |
+| selectable | boolean |  | true |  |  |
+| multiple | boolean |  | false |  |  |
+| showLine | boolean |  | false |  |  |
+| draggable | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### 状态矩阵（State Matrix）
+
+| 状态 | 组件 |
+| --- | --- |
+| default | tree |
+| selected | tree |
+| checked | tree |
+| expanded | tree |
+| disabled | tree |
+
+### 复制 Svelte 5 代码示例
+
+```svelte
+<Tree
+  size="default"
+  checkable={false}
+  selectable={true}
+  multiple={false}
+  showLine={false}
+  draggable={false}
+>
+  {#snippet icon()}
+  {/snippet}
+  {#snippet titleRender()}
+  {/snippet}
+  {#snippet extra()}
+  {/snippet}
+</Tree>
+```
+## DatePicker
+
+`@svadmin/ui/components/DatePicker.svelte`
+
+### 属性（Props）
+
+| 属性 | 类型 | 必填 | 默认值 | 可选值 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| picker | enum |  | date | date, week, month, year, quarter |  |
+| size | enum |  | default | mini, small, default, large |  |
+| status | enum |  | normal | normal, warning, error |  |
+| allowClear | boolean |  | true |  |  |
+| multiple | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### 状态矩阵（State Matrix）
+
+| 状态 | 组件 |
+| --- | --- |
+| default | date-picker |
+| open | date-picker |
+| disabled | date-picker |
+| error | date-picker |
+| warning | date-picker |
+
+### 复制 Svelte 5 代码示例
+
+```svelte
+<DatePicker
+  picker="date"
+  size="default"
+  status="normal"
+  allowClear={true}
+  multiple={false}
+>
+  {#snippet extra()}
+  {/snippet}
+  {#snippet cellRender()}
+  {/snippet}
+</DatePicker>
+```
+## Cascader
+
+`@svadmin/ui/components/Cascader.svelte`
+
+### 属性（Props）
+
+| 属性 | 类型 | 必填 | 默认值 | 可选值 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| mode | enum |  | default | default, panel |  |
+| size | enum |  | default | mini, small, default, large |  |
+| status | enum |  | normal | normal, warning, error |  |
+| multiple | boolean |  | false |  |  |
+| showSearch | boolean |  | false |  |  |
+| allowClear | boolean |  | true |  |  |
+| class | string |  |  |  |  |
+
+### 状态矩阵（State Matrix）
+
+| 状态 | 组件 |
+| --- | --- |
+| default | cascader |
+| open | cascader |
+| disabled | cascader |
+| error | cascader |
+| warning | cascader |
+
+### 复制 Svelte 5 代码示例
+
+```svelte
+<Cascader
+  mode="default"
+  size="default"
+  status="normal"
+  multiple={false}
+  showSearch={false}
+  allowClear={true}
+>
+  {#snippet tagRender()}
+  {/snippet}
+</Cascader>
+```
 
 ## 组件 Props API 摘要（自动解析自 TypeScript `$props()`，共 782 个组件）
 
@@ -2341,6 +2584,15 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | --- | --- | --- | --- |
 | `children` | `Snippet` |  |  |
 
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-avatar-bg` | `var(--svadmin-fill-4, var(--muted))` | 头像占位默认背景色 |
+| `color` | `--svadmin-avatar-color` | `var(--foreground)` | 头像占位默认文字颜色 |
+| `size` | `--svadmin-avatar-size` | `2.5rem` | 默认尺寸头像宽高 |
+| `squareRadius` | `--svadmin-avatar-square-radius` | `var(--radius-md)` | 方形头像圆角 |
+
 ### BackgroundTaskDrawer
 
 - 包入口：`@svadmin/ui-enterprise` · 源码：`packages/ui-enterprise/src/components/TaskCenter.svelte`
@@ -2961,6 +3213,16 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | --- | --- | --- | --- |
 | `itemRender` | `Snippet<[{ item: Crumb; index: number; isLast: boolean }]>` |  |  |
 
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `itemColor` | `--svadmin-breadcrumb-item-color` | `var(--muted-foreground)` | 面包屑常规项文字颜色 |
+| `lastItemColor` | `--svadmin-breadcrumb-last-item-color` | `var(--foreground)` | 面包屑当前页文字颜色 |
+| `linkHoverBg` | `--svadmin-breadcrumb-link-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | 面包屑链接悬停背景色 |
+| `linkHoverColor` | `--svadmin-breadcrumb-link-hover-color` | `var(--link-6, var(--primary))` | 面包屑链接悬停文字颜色 |
+| `fontSize` | `--svadmin-breadcrumb-font-size` | `var(--svadmin-text-body)` | 面包屑字号 |
+
 ### BubbleChart
 
 - 包入口：`@svadmin/charts` · 源码：`packages/charts/src/components/BubbleChart.svelte`
@@ -3385,6 +3647,7 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | `virtualThreshold` | `number` |  |  |  |  |
 | `virtualItemHeight` | `number` |  |  |  |  |
 | `class` | `string` |  |  |  |  |
+| `classNames` | `CascaderClassNames` |  |  |  |  |
 | `defaultValue` | `PathValue \| PathValue[]` |  |  |  |  |
 
 #### 事件与回调（Events & Callbacks）
@@ -3399,6 +3662,15 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | 插槽 | 类型签名 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `tagRender` | `Snippet<[{ label: string; value: PathValue; closable: boolean; onClose: () => void }]>` |  |  |
+
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `triggerBg` | `--svadmin-cascader-trigger-bg` | `var(--svadmin-fill-2, var(--muted))` | 级联选择器触发器背景色 |
+| `triggerRadius` | `--svadmin-cascader-trigger-radius` | `var(--border-radius-small, 2px)` | 级联选择器触发器圆角 |
+| `optionHoverBg` | `--svadmin-cascader-option-hover-bg` | `var(--muted)` | 级联选项悬停背景色 |
+| `tagBg` | `--svadmin-cascader-tag-bg` | `var(--muted)` | 级联多选标签背景色 |
 
 ### CascaderPanel
 
@@ -3639,6 +3911,13 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | 插槽 | 类型签名 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `children` | `Snippet` |  |  |
+
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `radius` | `--svadmin-tag-radius` | `var(--border-radius-small, 2px)` | 标签圆角 |
+| `height` | `--svadmin-tag-height` | `1.5rem` | 默认标签高度 |
 
 ### CheckboxGroup
 
@@ -3953,6 +4232,7 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | `lazyload` | `boolean` |  |  | `false` | 首次展开前不渲染内容，对齐参考实现的 lazyload。 |
 | `showExpandIcon` | `boolean` |  |  | `true` | 是否显示展开图标。 |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `CollapseClassNames` |  |  |  |  |
 
 #### 事件与回调（Events & Callbacks）
 
@@ -3967,6 +4247,15 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | --- | --- | --- | --- |
 | `expandIcon` | `Snippet` |  | 自定义展开图标，替代默认 ChevronDown。 |
 | `children` | `Snippet` |  |  |
+
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-collapse-bg` | `var(--card)` | 折叠面板容器背景色 |
+| `borderColor` | `--svadmin-collapse-border-color` | `var(--border)` | 折叠面板边框与分割线颜色 |
+| `headerBg` | `--svadmin-collapse-header-bg` | `var(--card)` | 折叠项标题栏背景色 |
+| `headerHoverBg` | `--svadmin-collapse-header-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | 折叠项标题栏悬停背景色 |
 
 ### CollapseItemPanel
 
@@ -5690,6 +5979,7 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | `needConfirm` | `boolean` |  |  | `false` |  |
 | `open` | `boolean` |  |  |  |  |
 | `defaultOpen` | `boolean` |  |  | `false` |  |
+| `classNames` | `DatePickerClassNames` |  |  |  |  |
 | `disabled` | `unknown` |  |  |  |  |
 | `class` | `unknown` |  |  |  |  |
 
@@ -5710,6 +6000,15 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | --- | --- | --- | --- |
 | `extra` | `Snippet` |  |  |
 | `cellRender` | `Snippet<[{ date: string; day: number; outside?: boolean }]>` |  |  |
+
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `triggerBg` | `--svadmin-date-picker-trigger-bg` | `var(--svadmin-fill-2, var(--muted))` | 日期选择器触发器背景色 |
+| `triggerHoverBg` | `--svadmin-date-picker-trigger-hover-bg` | `var(--svadmin-fill-3, var(--border))` | 日期选择器触发器悬停背景色 |
+| `triggerRadius` | `--svadmin-date-picker-trigger-radius` | `var(--border-radius-small, 2px)` | 日期选择器触发器圆角 |
+| `cellActiveBg` | `--svadmin-date-picker-cell-active-bg` | `var(--primary)` | 日历选中单元格背景色 |
 
 ### DateRangeField
 
@@ -5805,6 +6104,15 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | `onchange` | `unknown` |  |  |  |  |
 | `onChange` | `unknown` |  |  |  |  |
 
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `triggerBg` | `--svadmin-date-picker-trigger-bg` | `var(--svadmin-fill-2, var(--muted))` | 日期选择器触发器背景色 |
+| `triggerHoverBg` | `--svadmin-date-picker-trigger-hover-bg` | `var(--svadmin-fill-3, var(--border))` | 日期选择器触发器悬停背景色 |
+| `triggerRadius` | `--svadmin-date-picker-trigger-radius` | `var(--border-radius-small, 2px)` | 日期选择器触发器圆角 |
+| `cellActiveBg` | `--svadmin-date-picker-cell-active-bg` | `var(--primary)` | 日历选中单元格背景色 |
+
 ### DateTimeInput
 
 - 包入口：`@svadmin/ui` · 源码：`packages/ui/src/components/DateTimeInput.svelte`
@@ -5884,6 +6192,15 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | `onOpenChange` | `(open: boolean) => void` |  |  |
 | `onclear` | `() => void` |  |  |
 
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `triggerBg` | `--svadmin-date-picker-trigger-bg` | `var(--svadmin-fill-2, var(--muted))` | 日期选择器触发器背景色 |
+| `triggerHoverBg` | `--svadmin-date-picker-trigger-hover-bg` | `var(--svadmin-fill-3, var(--border))` | 日期选择器触发器悬停背景色 |
+| `triggerRadius` | `--svadmin-date-picker-trigger-radius` | `var(--border-radius-small, 2px)` | 日期选择器触发器圆角 |
+| `cellActiveBg` | `--svadmin-date-picker-cell-active-bg` | `var(--primary)` | 日历选中单元格背景色 |
+
 ### DateTimeRangePicker
 
 - 包入口：`@svadmin/ui` · 源码：`packages/ui/src/components/DateTimeRangePicker.svelte`
@@ -5894,6 +6211,15 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | --- | --- | --- | --- | --- | --- |
 | `value` | `unknown` |  | $bindable | `{ start: null, end: null }` |  |
 | `showTime` | `unknown` |  |  | `true` |  |
+
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `triggerBg` | `--svadmin-date-picker-trigger-bg` | `var(--svadmin-fill-2, var(--muted))` | 日期选择器触发器背景色 |
+| `triggerHoverBg` | `--svadmin-date-picker-trigger-hover-bg` | `var(--svadmin-fill-3, var(--border))` | 日期选择器触发器悬停背景色 |
+| `triggerRadius` | `--svadmin-date-picker-trigger-radius` | `var(--border-radius-small, 2px)` | 日期选择器触发器圆角 |
+| `cellActiveBg` | `--svadmin-date-picker-cell-active-bg` | `var(--primary)` | 日历选中单元格背景色 |
 
 ### DecisionTable
 
@@ -6000,6 +6326,15 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | --- | --- | --- | --- |
 | `extra` | `Snippet` |  |  |
 
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `labelColor` | `--svadmin-descriptions-label-color` | `var(--muted-foreground)` | 描述列表标签文字颜色 |
+| `contentColor` | `--svadmin-descriptions-content-color` | `var(--foreground)` | 描述列表内容文字颜色 |
+| `borderColor` | `--svadmin-descriptions-border-color` | `var(--border)` | 带边框描述列表分割线颜色 |
+| `headerBg` | `--svadmin-descriptions-header-bg` | `color-mix(in oklch, var(--muted) 40%, transparent)` | 带边框描述列表标签单元格背景色 |
+
 ### Descriptions
 
 - 包入口：`@svadmin/ui` · 源码：`packages/ui/src/components/content/DescriptionList.svelte`
@@ -6027,6 +6362,15 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | 插槽 | 类型签名 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `extra` | `Snippet` |  |  |
+
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `labelColor` | `--svadmin-descriptions-label-color` | `var(--muted-foreground)` | 描述列表标签文字颜色 |
+| `contentColor` | `--svadmin-descriptions-content-color` | `var(--foreground)` | 描述列表内容文字颜色 |
+| `borderColor` | `--svadmin-descriptions-border-color` | `var(--border)` | 带边框描述列表分割线颜色 |
+| `headerBg` | `--svadmin-descriptions-header-bg` | `color-mix(in oklch, var(--muted) 40%, transparent)` | 带边框描述列表标签单元格背景色 |
 
 ### DetailDrawer
 
@@ -6189,6 +6533,15 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | `oncheck` | `(keys: string[]) => void` |  |  |
 | `onexpand` | `(keys: string[]) => void` |  |  |
 | `ondoubleclick` | `(node: TreeNode) => void` |  |  |
+
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `nodeHeight` | `--svadmin-tree-node-height` | `2rem` | 树节点默认行高 |
+| `nodeHoverBg` | `--svadmin-tree-node-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | 树节点悬停背景色 |
+| `nodeSelectedBg` | `--svadmin-tree-node-selected-bg` | `var(--svadmin-fill-2, var(--muted))` | 树节点选中背景色 |
+| `nodeSelectedColor` | `--svadmin-tree-node-selected-color` | `var(--primary)` | 树节点选中文字色 |
 
 ### Divider
 
@@ -6560,6 +6913,16 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `icon` | `Snippet` |  |  |
 | `children` | `Snippet` |  |  |
 | `overlay` | `Snippet` |  |  |
+
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-dropdown-bg` | `var(--popover)` | 下拉菜单背景色 |
+| `borderColor` | `--svadmin-dropdown-border-color` | `var(--svadmin-fill-3, var(--border))` | 下拉菜单边框色 |
+| `radius` | `--svadmin-dropdown-radius` | `var(--radius)` | 下拉菜单圆角 |
+| `itemHoverBg` | `--svadmin-dropdown-item-hover-bg` | `var(--svadmin-select-option-hover-bg, var(--muted))` | 下拉菜单项悬停底色 |
+| `shadow` | `--svadmin-dropdown-shadow` | `var(--svadmin-shadow-popup, var(--svadmin-shadow-overlay))` | 下拉菜单阴影 |
 
 ### DualApprovalGate
 
@@ -12384,6 +12747,16 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `children` | `Snippet` |  |  |
 
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-notification-bg` | `var(--card)` | 通知提醒卡片背景色 |
+| `borderColor` | `--svadmin-notification-border-color` | `var(--border)` | 通知提醒卡片边框色 |
+| `radius` | `--svadmin-notification-radius` | `var(--radius)` | 通知提醒卡片圆角 |
+| `width` | `--svadmin-notification-width` | `340px` | 通知提醒卡片宽度 |
+| `padding` | `--svadmin-notification-padding` | `20px` | 通知提醒卡片内边距 |
+
 ### NotificationDrawer
 
 - 包入口：`@svadmin/ui` · 源码：`packages/ui/src/components/NotificationDrawer.svelte`
@@ -12976,6 +13349,14 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `rows` | `number` |  |  | `5` |  |
 | `ariaLabel` | `string` |  |  | `'Loading page'` |  |
 | `class` | `string` |  |  | `''` |  |
+
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-skeleton-bg` | `var(--svadmin-fill-2, var(--muted))` | 骨架屏基础占位背景色 |
+| `shimmerColor` | `--svadmin-skeleton-shimmer-color` | `var(--svadmin-fill-3, var(--border))` | 骨架屏流光高亮颜色 |
+| `radius` | `--svadmin-skeleton-radius` | `var(--border-radius-small, 2px)` | 骨架屏圆角 |
 
 ### PageToolbar
 
@@ -14069,6 +14450,15 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `extra` | `Snippet` |  | Extra actions slot on the top right |
 | `children` | `Snippet` |  | Children slot |
+
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `labelColor` | `--svadmin-descriptions-label-color` | `var(--muted-foreground)` | 描述列表标签文字颜色 |
+| `contentColor` | `--svadmin-descriptions-content-color` | `var(--foreground)` | 描述列表内容文字颜色 |
+| `borderColor` | `--svadmin-descriptions-border-color` | `var(--border)` | 带边框描述列表分割线颜色 |
+| `headerBg` | `--svadmin-descriptions-header-bg` | `color-mix(in oklch, var(--muted) 40%, transparent)` | 带边框描述列表标签单元格背景色 |
 
 ### ProDescriptionsItem
 
@@ -15384,6 +15774,14 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `children` | `Snippet` |  | Content to render when loading is false |
 
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-skeleton-bg` | `var(--svadmin-fill-2, var(--muted))` | 骨架屏基础占位背景色 |
+| `shimmerColor` | `--svadmin-skeleton-shimmer-color` | `var(--svadmin-fill-3, var(--border))` | 骨架屏流光高亮颜色 |
+| `radius` | `--svadmin-skeleton-radius` | `var(--border-radius-small, 2px)` | 骨架屏圆角 |
+
 ### ProTable
 
 - 包入口：`@svadmin/ui` · 源码：`packages/ui/src/components/AutoTable.svelte`
@@ -15982,6 +16380,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `onchange` | `((value: RangeSliderValue) => void)` |  |  |
 | `onChangeComplete` | `((value: RangeSliderValue) => void)` |  |  |
 
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `railBg` | `--svadmin-slider-rail-bg` | `var(--svadmin-fill-3, var(--muted))` | 滑动输入条底轨背景色 |
+| `trackBg` | `--svadmin-slider-track-bg` | `var(--primary)` | 滑动输入条已选区间色 |
+| `thumbSize` | `--svadmin-slider-thumb-size` | `14px` | 滑动输入条滑块尺寸 |
+| `thumbBorderColor` | `--svadmin-slider-thumb-border-color` | `var(--primary)` | 滑动输入条滑块边框色 |
+
 ### Rate
 
 - 包入口：`@svadmin/ui` · 源码：`packages/ui/src/components/Rate.svelte`
@@ -16018,6 +16425,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `onChange` | `((value: number) => void)` |  |  |
 | `onHoverChange` | `((value: number) => void)` |  |  |
 
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `starColor` | `--svadmin-rate-star-color` | `var(--color-gold-6, var(--warning))` | 评分高亮星标颜色 |
+| `starBg` | `--svadmin-rate-star-bg` | `var(--muted-foreground)` | 评分未选中星标颜色 |
+| `starSize` | `--svadmin-rate-star-size` | `32px` | 评分默认星标按钮尺寸 |
+| `starGap` | `--svadmin-rate-star-gap` | `2px` | 评分星标间距 |
+
 ### RateLimitPolicyPanel
 
 - 包入口：`@svadmin/ui-enterprise` · 源码：`packages/ui-enterprise/src/components/RateLimitPolicyPanel.svelte`
@@ -16051,6 +16467,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `size` | `RatingSize` |  |  | `'default'` |  |
 | `nullLabel` | `string` |  |  | `'—'` |  |
 | `class` | `string` |  |  | `''` |  |
+
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `starColor` | `--svadmin-rate-star-color` | `var(--color-gold-6, var(--warning))` | 评分高亮星标颜色 |
+| `starBg` | `--svadmin-rate-star-bg` | `var(--muted-foreground)` | 评分未选中星标颜色 |
+| `starSize` | `--svadmin-rate-star-size` | `32px` | 评分默认星标按钮尺寸 |
+| `starGap` | `--svadmin-rate-star-gap` | `2px` | 评分星标间距 |
 
 ### RealtimeMonitorView
 
@@ -17988,6 +18413,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | --- | --- | --- | --- |
 | `onRangeChange` | `((value: RangeSliderValue) => void)` |  |  |
 
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `railBg` | `--svadmin-slider-rail-bg` | `var(--svadmin-fill-3, var(--muted))` | 滑动输入条底轨背景色 |
+| `trackBg` | `--svadmin-slider-track-bg` | `var(--primary)` | 滑动输入条已选区间色 |
+| `thumbSize` | `--svadmin-slider-thumb-size` | `14px` | 滑动输入条滑块尺寸 |
+| `thumbBorderColor` | `--svadmin-slider-thumb-border-color` | `var(--primary)` | 滑动输入条滑块边框色 |
+
 ### SliderCaptcha
 
 - 包入口：`@svadmin/ui` · 源码：`packages/ui/src/components/SliderCaptcha.svelte`
@@ -18444,6 +18878,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `formatter` | `Snippet<[{ value: number \| string; formatted: string }]>` |  |  |
 | `children` | `Snippet` |  |  |
 
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `titleColor` | `--svadmin-statistic-title-color` | `var(--muted-foreground)` | 统计数值标题文字颜色 |
+| `titleFontSize` | `--svadmin-statistic-title-font-size` | `var(--svadmin-text-body)` | 统计数值标题字号 |
+| `valueColor` | `--svadmin-statistic-value-color` | `var(--foreground)` | 统计数值正文颜色 |
+| `valueFontSize` | `--svadmin-statistic-value-font-size` | `1.625rem` | 统计数值正文字号 |
+
 ### StatisticCard
 
 - 包入口：`@svadmin/ui` · 源码：`packages/ui/src/components/StatisticCard.svelte`
@@ -18478,6 +18921,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `chart` | `Snippet` |  | Embedded chart or sparkline slot |
 | `footer` | `Snippet` |  | Bottom footer summary slot |
 | `children` | `Snippet` |  | Card content slot |
+
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `titleColor` | `--svadmin-statistic-title-color` | `var(--muted-foreground)` | 统计数值标题文字颜色 |
+| `titleFontSize` | `--svadmin-statistic-title-font-size` | `var(--svadmin-text-body)` | 统计数值标题字号 |
+| `valueColor` | `--svadmin-statistic-value-color` | `var(--foreground)` | 统计数值正文颜色 |
+| `valueFontSize` | `--svadmin-statistic-value-font-size` | `1.625rem` | 统计数值正文字号 |
 
 ### StatisticCardGroup
 
@@ -18551,6 +19003,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | 插槽 | 类型签名 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `footer` | `Snippet` |  | Optional footer snippet for additional content below the value |
+
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `titleColor` | `--svadmin-statistic-title-color` | `var(--muted-foreground)` | 统计数值标题文字颜色 |
+| `titleFontSize` | `--svadmin-statistic-title-font-size` | `var(--svadmin-text-body)` | 统计数值标题字号 |
+| `valueColor` | `--svadmin-statistic-value-color` | `var(--foreground)` | 统计数值正文颜色 |
+| `valueFontSize` | `--svadmin-statistic-value-font-size` | `1.625rem` | 统计数值正文字号 |
 
 ### StatusBadge
 
@@ -18722,6 +19183,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `stepsRender` | `Snippet<[{ steps: StepDef[]; current: number; goto: (index: number) => void }]>` |  |  |
 | `stepFormRender` | `Snippet<[{ step: StepDef; index: number; values: Record<string, unknown>; setValue: (key: string, val: unknown) => void; fields: FieldDefinition[] }]>` |  |  |
 | `children` | `Snippet` |  |  |
+
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `iconSize` | `--svadmin-steps-icon-size` | `1.75rem` | 步骤节点图标尺寸 |
+| `processBg` | `--svadmin-steps-process-bg` | `var(--primary)` | 进行中步骤节点背景色 |
+| `finishBg` | `--svadmin-steps-finish-bg` | `var(--primary-light-1, var(--accent))` | 已完成步骤节点背景色 |
+| `connectorColor` | `--svadmin-steps-connector-color` | `var(--border)` | 步骤连线默认颜色 |
 
 ### StepsFormIndicators
 
@@ -19258,6 +19728,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | --- | --- | --- | --- |
 | `onChange` | `( nextTargetKeys: (string \| number)[], direction: 'left' \| 'right', moveKeys: (string \| number)[], ) => void` |  |  |
 | `onchange` | `( nextTargetKeys: (string \| number)[], direction: 'left' \| 'right', moveKeys: (string \| number)[], ) => void` |  |  |
+
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `panelBg` | `--svadmin-transfer-panel-bg` | `var(--card)` | 穿梭框面板背景色 |
+| `panelBorderColor` | `--svadmin-transfer-panel-border-color` | `var(--border)` | 穿梭框面板边框色 |
+| `panelHeight` | `--svadmin-transfer-panel-height` | `18rem` | 穿梭框面板高度 |
+| `itemSelectedBg` | `--svadmin-transfer-item-selected-bg` | `color-mix(in oklch, var(--primary) 10%, transparent)` | 穿梭框选中项背景色 |
 
 ### Tag
 
@@ -19901,6 +20380,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `label` | `string` |  |  | `'Timeline'` |  |
 | `lineType` | `'solid' \| 'dashed' \| 'dotted'` |  |  | `'solid'` | 列表级连线样式，节点可用 'lineType' 覆盖。 |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `TimelineClassNames` |  |  |  |  |
 
 #### 插槽（Snippets）
 
@@ -19909,6 +20389,13 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `pendingDot` | `Snippet` |  |  |
 | `dot` | `Snippet<[TimelineEntry]>` |  |  |
 | `children` | `Snippet<[TimelineEntry]> \| Snippet` |  |  |
+
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `dotColor` | `--svadmin-timeline-dot-color` | `var(--primary)` | 时间轴节点默认圆点色 |
+| `lineColor` | `--svadmin-timeline-line-color` | `var(--border)` | 时间轴连线默认颜色 |
 
 ### TimelineItem
 
@@ -20322,6 +20809,13 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | --- | --- | --- | --- |
 | `children` | `Snippet` | 是 |  |
 
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-tooltip-bg` | `var(--color-tooltip-bg, var(--svadmin-ink))` | 文字气泡背景色 |
+| `radius` | `--svadmin-tooltip-radius` | `var(--border-radius-small, 2px)` | 文字气泡圆角 |
+
 ### TopProgressBar
 
 - 包入口：`@svadmin/ui` · 源码：`packages/ui/src/components/TopProgressBar.svelte`
@@ -20506,6 +21000,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `listBody` | `Snippet<[TransferBodyContext]>` |  |  |
 | `renderItem` | `Snippet<[{ item: TransferItem; direction: 'left' \| 'right' }]>` |  |  |
 
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `panelBg` | `--svadmin-transfer-panel-bg` | `var(--card)` | 穿梭框面板背景色 |
+| `panelBorderColor` | `--svadmin-transfer-panel-border-color` | `var(--border)` | 穿梭框面板边框色 |
+| `panelHeight` | `--svadmin-transfer-panel-height` | `18rem` | 穿梭框面板高度 |
+| `itemSelectedBg` | `--svadmin-transfer-item-selected-bg` | `color-mix(in oklch, var(--primary) 10%, transparent)` | 穿梭框选中项背景色 |
+
 ### TranslationManager
 
 - 包入口：`@svadmin/ui-enterprise` · 源码：`packages/ui-enterprise/src/components/I18nStudio.svelte`
@@ -20574,6 +21077,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `loadMore` | `(node: TreeNode) => Promise<TreeNode[]>` |  |  |  |  |
 | `emptyText` | `string` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `TreeClassNames` |  |  |  |  |
 
 #### 事件与回调（Events & Callbacks）
 
@@ -20598,6 +21102,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `icon` | `Snippet<[{ node: TreeNode; expanded: boolean }]>` |  |  |
 | `titleRender` | `Snippet<[TreeNode]>` |  |  |
 | `extra` | `Snippet<[TreeNode]>` |  |  |
+
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `nodeHeight` | `--svadmin-tree-node-height` | `2rem` | 树节点默认行高 |
+| `nodeHoverBg` | `--svadmin-tree-node-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | 树节点悬停背景色 |
+| `nodeSelectedBg` | `--svadmin-tree-node-selected-bg` | `var(--svadmin-fill-2, var(--muted))` | 树节点选中背景色 |
+| `nodeSelectedColor` | `--svadmin-tree-node-selected-color` | `var(--primary)` | 树节点选中文字色 |
 
 ### TreemapChart
 
@@ -20697,6 +21210,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | --- | --- | --- | --- |
 | `tagRender` | `Snippet<[{ value: string \| number; label: string; closable: boolean; onClose: () => void }]>` |  |  |
 
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `nodeHeight` | `--svadmin-tree-node-height` | `2rem` | 树节点默认行高 |
+| `nodeHoverBg` | `--svadmin-tree-node-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | 树节点悬停背景色 |
+| `nodeSelectedBg` | `--svadmin-tree-node-selected-bg` | `var(--svadmin-fill-2, var(--muted))` | 树节点选中背景色 |
+| `nodeSelectedColor` | `--svadmin-tree-node-selected-color` | `var(--primary)` | 树节点选中文字色 |
+
 ### TreeTable
 
 - 包入口：`@svadmin/ui` · 源码：`packages/ui/src/components/TreeTable.svelte`
@@ -20791,6 +21313,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | --- | --- | --- | --- |
 | `onChange` | `(( nextTargetKeys: (string \| number)[], direction: 'left' \| 'right', moveKeys: (string \| number)[], ) => void)` |  |  |
 | `onchange` | `(( nextTargetKeys: (string \| number)[], direction: 'left' \| 'right', moveKeys: (string \| number)[], ) => void)` |  |  |
+
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `panelBg` | `--svadmin-transfer-panel-bg` | `var(--card)` | 穿梭框面板背景色 |
+| `panelBorderColor` | `--svadmin-transfer-panel-border-color` | `var(--border)` | 穿梭框面板边框色 |
+| `panelHeight` | `--svadmin-transfer-panel-height` | `18rem` | 穿梭框面板高度 |
+| `itemSelectedBg` | `--svadmin-transfer-item-selected-bg` | `color-mix(in oklch, var(--primary) 10%, transparent)` | 穿梭框选中项背景色 |
 
 ### TreeTransferSelect
 
@@ -21193,6 +21724,16 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | 事件/回调 | 签名 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `onchange` | `(value: string \| string[] \| null) => void` |  |  |
+
+#### 组件级设计令牌（Component Tokens）
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `dropzoneBg` | `--svadmin-upload-dropzone-bg` | `var(--svadmin-fill-1, var(--muted))` | 上传拖拽区默认背景色 |
+| `dropzoneHoverBg` | `--svadmin-upload-dropzone-hover-bg` | `var(--svadmin-fill-3, var(--muted))` | 上传拖拽区悬停背景色 |
+| `dropzoneBorderColor` | `--svadmin-upload-dropzone-border-color` | `var(--border)` | 上传拖拽区边框色 |
+| `radius` | `--svadmin-upload-radius` | `var(--border-radius-small, 2px)` | 上传区域与文件项圆角 |
+| `itemBg` | `--svadmin-upload-item-bg` | `var(--svadmin-fill-1, var(--muted))` | 上传文件列表项背景色 |
 
 ### UrlField
 
@@ -22241,7 +22782,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `values` | `unknown` |  | $bindable | `[]` |  |
 
 
-## 组件级设计令牌全量速查（12 组 · 59 项）
+## 组件级设计令牌全量速查（35 组 · 149 项）
 
 所有令牌均定义在 `packages/ui/src/styles/component-tokens.css` 并映射至语义基元，可通过 `ConfigProvider.themeConfig.components` 或 CSS 自定义属性覆盖。
 
@@ -22363,6 +22904,211 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | --- | --- | --- | --- |
 | `labelColor` | `--svadmin-form-label-color` | `var(--foreground)` | 表单标签文字色 |
 | `labelFontSize` | `--svadmin-form-label-font-size` | `var(--svadmin-text-body)` | 表单标签字号 |
+
+### DatePicker
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `triggerBg` | `--svadmin-date-picker-trigger-bg` | `var(--svadmin-fill-2, var(--muted))` | 日期选择器触发器背景色 |
+| `triggerHoverBg` | `--svadmin-date-picker-trigger-hover-bg` | `var(--svadmin-fill-3, var(--border))` | 日期选择器触发器悬停背景色 |
+| `triggerRadius` | `--svadmin-date-picker-trigger-radius` | `var(--border-radius-small, 2px)` | 日期选择器触发器圆角 |
+| `cellActiveBg` | `--svadmin-date-picker-cell-active-bg` | `var(--primary)` | 日历选中单元格背景色 |
+
+### Cascader
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `triggerBg` | `--svadmin-cascader-trigger-bg` | `var(--svadmin-fill-2, var(--muted))` | 级联选择器触发器背景色 |
+| `triggerRadius` | `--svadmin-cascader-trigger-radius` | `var(--border-radius-small, 2px)` | 级联选择器触发器圆角 |
+| `optionHoverBg` | `--svadmin-cascader-option-hover-bg` | `var(--muted)` | 级联选项悬停背景色 |
+| `tagBg` | `--svadmin-cascader-tag-bg` | `var(--muted)` | 级联多选标签背景色 |
+
+### Tree
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `nodeHeight` | `--svadmin-tree-node-height` | `2rem` | 树节点默认行高 |
+| `nodeHoverBg` | `--svadmin-tree-node-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | 树节点悬停背景色 |
+| `nodeSelectedBg` | `--svadmin-tree-node-selected-bg` | `var(--svadmin-fill-2, var(--muted))` | 树节点选中背景色 |
+| `nodeSelectedColor` | `--svadmin-tree-node-selected-color` | `var(--primary)` | 树节点选中文字色 |
+
+### Transfer
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `panelBg` | `--svadmin-transfer-panel-bg` | `var(--card)` | 穿梭框面板背景色 |
+| `panelBorderColor` | `--svadmin-transfer-panel-border-color` | `var(--border)` | 穿梭框面板边框色 |
+| `panelHeight` | `--svadmin-transfer-panel-height` | `18rem` | 穿梭框面板高度 |
+| `itemSelectedBg` | `--svadmin-transfer-item-selected-bg` | `color-mix(in oklch, var(--primary) 10%, transparent)` | 穿梭框选中项背景色 |
+
+### Steps
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `iconSize` | `--svadmin-steps-icon-size` | `1.75rem` | 步骤节点图标尺寸 |
+| `processBg` | `--svadmin-steps-process-bg` | `var(--primary)` | 进行中步骤节点背景色 |
+| `finishBg` | `--svadmin-steps-finish-bg` | `var(--primary-light-1, var(--accent))` | 已完成步骤节点背景色 |
+| `connectorColor` | `--svadmin-steps-connector-color` | `var(--border)` | 步骤连线默认颜色 |
+
+### Collapse
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-collapse-bg` | `var(--card)` | 折叠面板容器背景色 |
+| `borderColor` | `--svadmin-collapse-border-color` | `var(--border)` | 折叠面板边框与分割线颜色 |
+| `headerBg` | `--svadmin-collapse-header-bg` | `var(--card)` | 折叠项标题栏背景色 |
+| `headerHoverBg` | `--svadmin-collapse-header-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | 折叠项标题栏悬停背景色 |
+
+### Timeline
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `dotColor` | `--svadmin-timeline-dot-color` | `var(--primary)` | 时间轴节点默认圆点色 |
+| `lineColor` | `--svadmin-timeline-line-color` | `var(--border)` | 时间轴连线默认颜色 |
+
+### Tooltip
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-tooltip-bg` | `var(--color-tooltip-bg, var(--svadmin-ink))` | 文字气泡背景色 |
+| `radius` | `--svadmin-tooltip-radius` | `var(--border-radius-small, 2px)` | 文字气泡圆角 |
+
+### Alert
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `radius` | `--svadmin-alert-radius` | `var(--border-radius-small, 2px)` | 警告提示圆角 |
+| `paddingBlock` | `--svadmin-alert-padding-block` | `8px` | 警告提示上下内边距 |
+| `paddingInline` | `--svadmin-alert-padding-inline` | `15px` | 警告提示左右内边距 |
+| `infoBg` | `--svadmin-alert-info-bg` | `var(--primary-light-1, var(--accent))` | 信息提示默认背景色 |
+
+### Badge
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `radius` | `--svadmin-badge-radius` | `var(--radius-sm)` | 徽标圆角 |
+| `height` | `--svadmin-badge-height` | `1.25rem` | 徽标默认最小高度 |
+| `paddingInline` | `--svadmin-badge-padding-inline` | `0.625rem` | 徽标左右内边距 |
+| `fontSize` | `--svadmin-badge-font-size` | `0.75rem` | 徽标字号 |
+
+### Switch
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `uncheckedBg` | `--svadmin-switch-unchecked-bg` | `var(--svadmin-fill-4, var(--input))` | 开关未选中轨道背景色 |
+| `checkedBg` | `--svadmin-switch-checked-bg` | `var(--primary)` | 开关选中轨道背景色 |
+| `thumbBg` | `--svadmin-switch-thumb-bg` | `var(--color-bg-white, var(--color-white, var(--card)))` | 开关圆点背景色 |
+
+### Slider
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `railBg` | `--svadmin-slider-rail-bg` | `var(--svadmin-fill-3, var(--muted))` | 滑动输入条底轨背景色 |
+| `trackBg` | `--svadmin-slider-track-bg` | `var(--primary)` | 滑动输入条已选区间色 |
+| `thumbSize` | `--svadmin-slider-thumb-size` | `14px` | 滑动输入条滑块尺寸 |
+| `thumbBorderColor` | `--svadmin-slider-thumb-border-color` | `var(--primary)` | 滑动输入条滑块边框色 |
+
+### Progress
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `height` | `--svadmin-progress-height` | `4px` | 线形进度条高度 |
+| `trackBg` | `--svadmin-progress-track-bg` | `var(--svadmin-fill-3, var(--border))` | 进度条轨道底色 |
+| `fillBg` | `--svadmin-progress-fill-bg` | `var(--primary)` | 进度条默认填充色 |
+| `infoColor` | `--svadmin-progress-info-color` | `var(--muted-foreground)` | 进度条数值文字颜色 |
+
+### Popover
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-popover-bg` | `var(--popover)` | 气泡卡片背景色 |
+| `borderColor` | `--svadmin-popover-border-color` | `var(--border)` | 气泡卡片边框色 |
+| `radius` | `--svadmin-popover-radius` | `var(--radius)` | 气泡卡片圆角 |
+| `shadow` | `--svadmin-popover-shadow` | `var(--svadmin-shadow-popup, var(--svadmin-shadow-overlay))` | 气泡卡片阴影 |
+
+### Dropdown
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-dropdown-bg` | `var(--popover)` | 下拉菜单背景色 |
+| `borderColor` | `--svadmin-dropdown-border-color` | `var(--svadmin-fill-3, var(--border))` | 下拉菜单边框色 |
+| `radius` | `--svadmin-dropdown-radius` | `var(--radius)` | 下拉菜单圆角 |
+| `itemHoverBg` | `--svadmin-dropdown-item-hover-bg` | `var(--svadmin-select-option-hover-bg, var(--muted))` | 下拉菜单项悬停底色 |
+| `shadow` | `--svadmin-dropdown-shadow` | `var(--svadmin-shadow-popup, var(--svadmin-shadow-overlay))` | 下拉菜单阴影 |
+
+### Upload
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `dropzoneBg` | `--svadmin-upload-dropzone-bg` | `var(--svadmin-fill-1, var(--muted))` | 上传拖拽区默认背景色 |
+| `dropzoneHoverBg` | `--svadmin-upload-dropzone-hover-bg` | `var(--svadmin-fill-3, var(--muted))` | 上传拖拽区悬停背景色 |
+| `dropzoneBorderColor` | `--svadmin-upload-dropzone-border-color` | `var(--border)` | 上传拖拽区边框色 |
+| `radius` | `--svadmin-upload-radius` | `var(--border-radius-small, 2px)` | 上传区域与文件项圆角 |
+| `itemBg` | `--svadmin-upload-item-bg` | `var(--svadmin-fill-1, var(--muted))` | 上传文件列表项背景色 |
+
+### Notification
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-notification-bg` | `var(--card)` | 通知提醒卡片背景色 |
+| `borderColor` | `--svadmin-notification-border-color` | `var(--border)` | 通知提醒卡片边框色 |
+| `radius` | `--svadmin-notification-radius` | `var(--radius)` | 通知提醒卡片圆角 |
+| `width` | `--svadmin-notification-width` | `340px` | 通知提醒卡片宽度 |
+| `padding` | `--svadmin-notification-padding` | `20px` | 通知提醒卡片内边距 |
+
+### Descriptions
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `labelColor` | `--svadmin-descriptions-label-color` | `var(--muted-foreground)` | 描述列表标签文字颜色 |
+| `contentColor` | `--svadmin-descriptions-content-color` | `var(--foreground)` | 描述列表内容文字颜色 |
+| `borderColor` | `--svadmin-descriptions-border-color` | `var(--border)` | 带边框描述列表分割线颜色 |
+| `headerBg` | `--svadmin-descriptions-header-bg` | `color-mix(in oklch, var(--muted) 40%, transparent)` | 带边框描述列表标签单元格背景色 |
+
+### Avatar
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-avatar-bg` | `var(--svadmin-fill-4, var(--muted))` | 头像占位默认背景色 |
+| `color` | `--svadmin-avatar-color` | `var(--foreground)` | 头像占位默认文字颜色 |
+| `size` | `--svadmin-avatar-size` | `2.5rem` | 默认尺寸头像宽高 |
+| `squareRadius` | `--svadmin-avatar-square-radius` | `var(--radius-md)` | 方形头像圆角 |
+
+### Breadcrumb
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `itemColor` | `--svadmin-breadcrumb-item-color` | `var(--muted-foreground)` | 面包屑常规项文字颜色 |
+| `lastItemColor` | `--svadmin-breadcrumb-last-item-color` | `var(--foreground)` | 面包屑当前页文字颜色 |
+| `linkHoverBg` | `--svadmin-breadcrumb-link-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | 面包屑链接悬停背景色 |
+| `linkHoverColor` | `--svadmin-breadcrumb-link-hover-color` | `var(--link-6, var(--primary))` | 面包屑链接悬停文字颜色 |
+| `fontSize` | `--svadmin-breadcrumb-font-size` | `var(--svadmin-text-body)` | 面包屑字号 |
+
+### Rate
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `starColor` | `--svadmin-rate-star-color` | `var(--color-gold-6, var(--warning))` | 评分高亮星标颜色 |
+| `starBg` | `--svadmin-rate-star-bg` | `var(--muted-foreground)` | 评分未选中星标颜色 |
+| `starSize` | `--svadmin-rate-star-size` | `32px` | 评分默认星标按钮尺寸 |
+| `starGap` | `--svadmin-rate-star-gap` | `2px` | 评分星标间距 |
+
+### Statistic
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `titleColor` | `--svadmin-statistic-title-color` | `var(--muted-foreground)` | 统计数值标题文字颜色 |
+| `titleFontSize` | `--svadmin-statistic-title-font-size` | `var(--svadmin-text-body)` | 统计数值标题字号 |
+| `valueColor` | `--svadmin-statistic-value-color` | `var(--foreground)` | 统计数值正文颜色 |
+| `valueFontSize` | `--svadmin-statistic-value-font-size` | `1.625rem` | 统计数值正文字号 |
+
+### Skeleton
+
+| Token Key | CSS 变量 | 回退默认值 | 说明 |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-skeleton-bg` | `var(--svadmin-fill-2, var(--muted))` | 骨架屏基础占位背景色 |
+| `shimmerColor` | `--svadmin-skeleton-shimmer-color` | `var(--svadmin-fill-3, var(--border))` | 骨架屏流光高亮颜色 |
+| `radius` | `--svadmin-skeleton-radius` | `var(--border-radius-small, 2px)` | 骨架屏圆角 |
 
 
 ## 公共包全量导出索引

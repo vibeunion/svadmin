@@ -709,4 +709,247 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
   {/snippet}
 </select>
 ```
+## Steps
+
+`@svadmin/ui/components/Steps.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| current | number |  | 0 |  |  |
+| direction | enum |  | horizontal | horizontal, vertical |  |
+| type | enum |  | default | default, line, dot, arrow, navigation, inline |  |
+| size | enum |  | default | mini, small, default, large |  |
+| status | enum |  | process | wait, process, finish, error |  |
+| lineless | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| wait | steps |
+| process | steps |
+| finish | steps |
+| error | steps |
+| disabled | steps |
+
+### Copy as Svelte
+
+```svelte
+<Steps
+  current={0}
+  direction="horizontal"
+  type="default"
+  size="default"
+  status="process"
+  lineless={false}
+ />
+```
+## Collapse
+
+`@svadmin/ui/components/Collapse.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| multiple | boolean |  | true |  |  |
+| accordion | boolean |  | false |  |  |
+| bordered | boolean |  | true |  |  |
+| ghost | boolean |  | false |  |  |
+| size | enum |  | default | mini, small, default, large |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| open | collapse |
+| closed | collapse |
+| disabled | collapse |
+
+### Copy as Svelte
+
+```svelte
+<Collapse
+  multiple={true}
+  accordion={false}
+  bordered={true}
+  ghost={false}
+  size="default"
+>
+  {#snippet children()}
+  {/snippet}
+  {#snippet expandIcon()}
+  {/snippet}
+</Collapse>
+```
+## Timeline
+
+`@svadmin/ui/components/Timeline.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| mode | enum |  | vertical | vertical, horizontal, alternate, right |  |
+| labelPosition | enum |  | same | same, relative |  |
+| reverse | boolean |  | false |  |  |
+| lineType | enum |  | solid | solid, dashed, dotted |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| default | timeline |
+| active | timeline |
+| pending | timeline |
+
+### Copy as Svelte
+
+```svelte
+<Timeline
+  mode="vertical"
+  labelPosition="same"
+  reverse={false}
+  lineType="solid"
+>
+  {#snippet children()}
+  {/snippet}
+  {#snippet dot()}
+  {/snippet}
+  {#snippet pendingDot()}
+  {/snippet}
+</Timeline>
+```
+## Tree
+
+`@svadmin/ui/components/Tree.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| size | enum |  | default | mini, small, default, large |  |
+| checkable | boolean |  | false |  |  |
+| selectable | boolean |  | true |  |  |
+| multiple | boolean |  | false |  |  |
+| showLine | boolean |  | false |  |  |
+| draggable | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| default | tree |
+| selected | tree |
+| checked | tree |
+| expanded | tree |
+| disabled | tree |
+
+### Copy as Svelte
+
+```svelte
+<Tree
+  size="default"
+  checkable={false}
+  selectable={true}
+  multiple={false}
+  showLine={false}
+  draggable={false}
+>
+  {#snippet icon()}
+  {/snippet}
+  {#snippet titleRender()}
+  {/snippet}
+  {#snippet extra()}
+  {/snippet}
+</Tree>
+```
+## DatePicker
+
+`@svadmin/ui/components/DatePicker.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| picker | enum |  | date | date, week, month, year, quarter |  |
+| size | enum |  | default | mini, small, default, large |  |
+| status | enum |  | normal | normal, warning, error |  |
+| allowClear | boolean |  | true |  |  |
+| multiple | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| default | date-picker |
+| open | date-picker |
+| disabled | date-picker |
+| error | date-picker |
+| warning | date-picker |
+
+### Copy as Svelte
+
+```svelte
+<DatePicker
+  picker="date"
+  size="default"
+  status="normal"
+  allowClear={true}
+  multiple={false}
+>
+  {#snippet extra()}
+  {/snippet}
+  {#snippet cellRender()}
+  {/snippet}
+</DatePicker>
+```
+## Cascader
+
+`@svadmin/ui/components/Cascader.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| mode | enum |  | default | default, panel |  |
+| size | enum |  | default | mini, small, default, large |  |
+| status | enum |  | normal | normal, warning, error |  |
+| multiple | boolean |  | false |  |  |
+| showSearch | boolean |  | false |  |  |
+| allowClear | boolean |  | true |  |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| default | cascader |
+| open | cascader |
+| disabled | cascader |
+| error | cascader |
+| warning | cascader |
+
+### Copy as Svelte
+
+```svelte
+<Cascader
+  mode="default"
+  size="default"
+  status="normal"
+  multiple={false}
+  showSearch={false}
+  allowClear={true}
+>
+  {#snippet tagRender()}
+  {/snippet}
+</Cascader>
+```
 <!-- component-docs:end -->

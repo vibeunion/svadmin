@@ -122,7 +122,7 @@
     </div>
   {/if}
   {#if bordered}
-    <div class="overflow-hidden rounded-lg border border-border bg-card text-foreground">
+    <div class="overflow-hidden rounded-lg border border-border bg-card text-foreground" data-slot="description-list-bordered">
       <dl
         class="grid divide-y divide-border/60 sm:divide-y-0"
         style={`grid-template-columns: repeat(${resolvedColumns}, minmax(0, 1fr));`}
@@ -202,7 +202,7 @@
 
 <style>
   .svadmin-description-list__label {
-    color: var(--muted-foreground);
+    color: var(--svadmin-descriptions-label-color, var(--muted-foreground));
     font-size: var(--svadmin-text-body);
     font-weight: 500;
     line-height: 1.5715;
@@ -210,7 +210,7 @@
   .svadmin-description-list__value {
     min-width: 0;
     flex: 1;
-    color: var(--foreground);
+    color: var(--svadmin-descriptions-content-color, var(--foreground));
     font-size: var(--svadmin-text-body);
     font-weight: 400;
     line-height: 1.5715;

@@ -305,7 +305,7 @@
     height: var(--svadmin-progress-height, 4px);
     overflow: hidden;
     border-radius: 999px;
-    background: var(--svadmin-fill-3, var(--border));
+    background: var(--svadmin-progress-track-bg, var(--svadmin-fill-3, var(--border)));
   }
   :global([dir='rtl']) .svadmin-progress {
     --svadmin-progress-dir: 1;
@@ -328,11 +328,11 @@
     flex: 1;
     height: 100%;
     border-radius: 999px;
-    background: var(--svadmin-fill-3, var(--border));
+    background: var(--svadmin-progress-track-bg, var(--svadmin-fill-3, var(--border)));
     transition: background-color var(--svadmin-motion-fast) var(--svadmin-motion-easing);
   }
   .svadmin-progress-step-item--active {
-    background: var(--primary);
+    background: var(--svadmin-progress-fill-bg, var(--primary));
   }
   .svadmin-progress-steps-wrapper[data-status='success'] .svadmin-progress-step-item--active { background: var(--success); }
   .svadmin-progress-steps-wrapper[data-status='warning'] .svadmin-progress-step-item--active { background: var(--warning); }
@@ -352,7 +352,7 @@
     width: 100%;
     height: 100%;
     border-radius: inherit;
-    background: var(--primary);
+    background: var(--svadmin-progress-fill-bg, var(--primary));
     transform: translateX(calc(var(--svadmin-progress-dir, -1) * (100% - var(--svadmin-progress-pct, 0) * 1%)));
     transition: transform 0.6s var(--svadmin-easing-standard, cubic-bezier(0.34, 0.69, 0.1, 1));
   }
@@ -378,7 +378,7 @@
     height: var(--svadmin-progress-height, 4px);
     overflow: hidden;
     border-radius: 999px;
-    background: var(--svadmin-fill-3, var(--border));
+    background: var(--svadmin-progress-track-bg, var(--svadmin-fill-3, var(--border)));
   }
   .svadmin-progress[data-status='success'] .svadmin-progress-value { background: var(--success); }
   .svadmin-progress[data-status='warning'] .svadmin-progress-value { background: var(--warning); }
@@ -409,10 +409,10 @@
     fill: none;
     stroke-width: var(--svadmin-progress-stroke);
   }
-  .svadmin-progress__track { stroke: var(--svadmin-fill-3, var(--border)); }
+  .svadmin-progress__track { stroke: var(--svadmin-progress-track-bg, var(--svadmin-fill-3, var(--border))); }
   .svadmin-progress__buffer { stroke: color-mix(in oklab, var(--success) 38%, transparent); }
   .svadmin-progress__indicator {
-    stroke: var(--primary);
+    stroke: var(--svadmin-progress-fill-bg, var(--primary));
     stroke-linecap: round;
     transition: stroke-dashoffset 0.6s var(--svadmin-easing-standard, cubic-bezier(0.34, 0.69, 0.1, 1));
   }
@@ -423,7 +423,7 @@
   .svadmin-progress__info {
     position: relative;
     min-width: 32px;
-    color: var(--muted-foreground);
+    color: var(--svadmin-progress-info-color, var(--muted-foreground));
     font-size: var(--svadmin-text-caption);
     font-variant-numeric: tabular-nums;
     text-align: end;

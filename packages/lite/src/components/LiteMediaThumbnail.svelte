@@ -30,6 +30,6 @@
   .lite-media-thumbnail { position: relative; display: inline-flex; max-width: 300px; align-items: center; justify-content: center; overflow: hidden; border: 1px solid #E5E6EB; border-radius: 6px; background: #F7F8FA; }
   .lite-media-thumbnail img { display: block; width: auto; max-width: 100%; height: 100%; object-fit: contain; }
   .lite-media-hidden { visibility: hidden; }
-  .lite-media-status { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px; color: #4E5969; font-size: 12px; text-align: center; }
+  .lite-media-status { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; padding: 8px; color: #4E5969; font-size: 12px; text-align: center; }
   .lite-media-empty { color: #4E5969; font-size: 12px; }
 </style>

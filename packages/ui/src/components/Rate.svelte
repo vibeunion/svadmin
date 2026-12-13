@@ -290,20 +290,20 @@
   .svadmin-rate {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
+    gap: var(--svadmin-rate-star-gap, 2px);
   }
 
   .svadmin-rate button {
     position: relative;
     display: inline-grid;
     place-items: center;
-    min-inline-size: 32px;
-    min-block-size: 32px;
+    min-inline-size: var(--svadmin-rate-star-size, 32px);
+    min-block-size: var(--svadmin-rate-star-size, 32px);
     padding: 4px;
     border: 0;
     border-radius: 4px;
     background: transparent;
-    color: var(--muted-foreground);
+    color: var(--svadmin-rate-star-bg, var(--muted-foreground));
     cursor: pointer;
   }
 
@@ -335,7 +335,7 @@
 
   .svadmin-rate button[aria-checked='true'],
   .svadmin-rate button.svadmin-rate__button--filled {
-    color: var(--color-gold-6, var(--warning));
+    color: var(--svadmin-rate-star-color, var(--color-gold-6, var(--warning)));
   }
 
   .svadmin-rate[data-grade='low'] button.svadmin-rate__button--filled,
@@ -365,7 +365,7 @@
     width: 50%;
     height: 100%;
     overflow: hidden;
-    color: var(--color-gold-6, var(--warning));
+    color: var(--svadmin-rate-star-color, var(--color-gold-6, var(--warning)));
     pointer-events: none;
   }
 

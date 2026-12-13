@@ -66,6 +66,16 @@
   let announcementModalOpen = $state(false);
   let newAnnouncementText = $state('');
   let customAnnouncements = $state<Array<{ title: string; tagEn: string; tagZh: string }>>([]);
+  let recentVisited = $state<Array<{ id: string; labelEn: string; labelZh: string }>>([
+    { id: 'monitor', labelEn: 'Live Monitor', labelZh: '实时监控' },
+    { id: 'search-table', labelEn: 'Search Table', labelZh: '查询表格' },
+    { id: 'analysis-multi', labelEn: 'Multi-Dimension', labelZh: '多维分析' },
+  ]);
+
+  function visitShortcut(id: string, labelEn: string, labelZh: string): void {
+    recentVisited = [{ id, labelEn, labelZh }, ...recentVisited.filter((r) => r.id !== id)].slice(0, 4);
+    onNavigate?.(id);
+  }
 
   const baseAnnouncements = $derived([
     { title: ti.text('Q1 compliance cutoff Friday 18:00 UTC', 'Q1 合规审计窗口本周五 18:00 截止'), tag: ti.text('Pinned', '置顶') },
@@ -265,26 +275,26 @@
           </div>
         {/snippet}
         <div class="overflow-x-auto">
-          <table class="w-full text-xs">
+          <table class="w-full text-sm">
             <thead>
-              <tr class="border-b border-border text-muted-foreground">
-                <th class="py-2 text-start font-medium">{ti.text('Rank', '排名')}</th>
-                <th class="py-2 text-start font-medium">{ti.text('Title', '内容标题')}</th>
-                <th class="py-2 text-end font-medium">{ti.text('Clicks', '点击数')}</th>
-                <th class="py-2 text-end font-medium">{ti.text('Daily Trend', '日涨幅')}</th>
+              <tr class="h-10 border-b border-border bg-muted/60 text-foreground">
+                <th class="px-3 py-2 text-start font-medium">{ti.text('Rank', '排名')}</th>
+                <th class="px-3 py-2 text-start font-medium">{ti.text('Title', '内容标题')}</th>
+                <th class="px-3 py-2 text-end font-medium">{ti.text('Clicks', '点击数')}</th>
+                <th class="px-3 py-2 text-end font-medium">{ti.text('Daily Trend', '日涨幅')}</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-border/60">
+            <tbody class="divide-y divide-border/70">
               {#each contentRankItems as item, idx (item.id)}
-                <tr>
-                  <td class="py-2">
-                    <span class="inline-flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold {idx === 0 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}">
+                <tr class="h-10 transition-colors hover:bg-muted/40">
+                  <td class="px-3 py-2">
+                    <span class="inline-flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold {idx === 0 ? 'bg-primary text-primary-foreground' : idx < 3 ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}">
                       {idx + 1}
                     </span>
                   </td>
-                  <td class="py-2 font-medium text-foreground">{item.title}</td>
-                  <td class="py-2 text-end tabular-nums text-foreground">{item.clicks.toLocaleString()}</td>
-                  <td class="py-2 text-end tabular-nums text-primary">{item.growth}</td>
+                  <td class="px-3 py-2 font-medium text-foreground">{item.title}</td>
+                  <td class="px-3 py-2 text-end tabular-nums text-foreground">{item.clicks.toLocaleString()}</td>
+                  <td class="px-3 py-2 text-end tabular-nums font-medium text-success">{item.growth}</td>
                 </tr>
               {/each}
             </tbody>
@@ -424,23 +434,39 @@
 
   {#snippet shortcuts()}
     <ProCard title={ti.text('Quick Shortcuts', '快捷操作入口')} headerBordered>
-      <div class="grid grid-cols-2 gap-2">
-        <Button variant="outline" size="sm" class="justify-start" onclick={() => onNavigate?.('step-form')}>
-          <Rocket class="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
-          {ti.text('Launch wizard', '向导创建')}
-        </Button>
-        <Button variant="outline" size="sm" class="justify-start" onclick={() => onNavigate?.('monitor')}>
-          <Gauge class="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
-          {ti.text('Live monitor', '实时监控')}
-        </Button>
-        <Button variant="outline" size="sm" class="justify-start" onclick={() => onNavigate?.('analysis')}>
-          <Layers class="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
-          {ti.text('Analytics', '数据分析')}
-        </Button>
-        <Button variant="outline" size="sm" class="justify-start" onclick={() => { announcementModalOpen = true; }}>
-          <Bell class="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
-          {ti.text('Post notice', '发布公告')}
-        </Button>
+      <div class="space-y-3">
+        <div class="grid grid-cols-2 gap-2">
+          <Button variant="outline" size="sm" class="justify-start" onclick={() => visitShortcut('step-form', 'Step Form', '分步向导')}>
+            <Rocket class="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            {ti.text('Launch wizard', '向导创建')}
+          </Button>
+          <Button variant="outline" size="sm" class="justify-start" onclick={() => visitShortcut('monitor', 'Live Monitor', '实时监控')}>
+            <Gauge class="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            {ti.text('Live monitor', '实时监控')}
+          </Button>
+          <Button variant="outline" size="sm" class="justify-start" onclick={() => visitShortcut('analysis', 'Data Analysis', '数据分析')}>
+            <Layers class="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            {ti.text('Analytics', '数据分析')}
+          </Button>
+          <Button variant="outline" size="sm" class="justify-start" onclick={() => { announcementModalOpen = true; }}>
+            <Bell class="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            {ti.text('Post notice', '发布公告')}
+          </Button>
+        </div>
+        <div class="border-t border-border/70 pt-2.5">
+          <p class="mb-1.5 text-xs font-medium text-muted-foreground">{ti.text('Recently Visited', '最近访问')}</p>
+          <div class="flex flex-wrap gap-1.5">
+            {#each recentVisited as item (item.id)}
+              <button
+                type="button"
+                class="rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary cursor-pointer"
+                onclick={() => visitShortcut(item.id, item.labelEn, item.labelZh)}
+              >
+                {ti.text(item.labelEn, item.labelZh)}
+              </button>
+            {/each}
+          </div>
+        </div>
       </div>
     </ProCard>
   {/snippet}

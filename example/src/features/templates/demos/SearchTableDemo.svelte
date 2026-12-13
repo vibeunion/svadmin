@@ -225,6 +225,27 @@
     const entry = statusEnum[status];
     return (typeof entry === 'string' ? entry : entry?.text) ?? status;
   }
+
+  function exportFilteredCsv(): void {
+    const cols = visibleColumns;
+    const header = cols.map((c) => `"${c.label.replace(/"/g, '""')}"`).join(',');
+    const rows = filtered.map((r) =>
+      cols
+        .map((c) => `"${String(r[c.key as keyof TemplateLedgerRecord] ?? '').replace(/"/g, '""')}"`)
+        .join(','),
+    );
+    const csv = [header, ...rows].join('\n');
+    if (typeof document !== 'undefined' && typeof URL.createObjectURL === 'function') {
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const href = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = href;
+      link.download = 'operational-ledger.csv';
+      link.click();
+      URL.revokeObjectURL(href);
+    }
+    toast.success(ti.text(`Exported ${filtered.length} record(s) to CSV`, `已导出 ${filtered.length} 条记录至 CSV`));
+  }
 </script>
 
 <SearchTableTemplate
@@ -289,6 +310,9 @@
         ? ti.text(`Approve selected (${selectedIds.length})`, `批准选中 (${selectedIds.length})`)
         : ti.text('Approve pending', '一键批准待审')}
     </Button>
+    <Button variant="outline" size="sm" onclick={exportFilteredCsv}>
+      {ti.text('Export CSV', '导出 CSV')}
+    </Button>
     <Button variant="outline" size="sm" onclick={resetQueryFilters}>
       {ti.text('Reset', '重置')}
     </Button>
@@ -296,9 +320,15 @@
 
   {#snippet metrics()}
     <Grid columns={3} gap="sm">
-      <Statistic title={ti.text('Matching Records', '匹配记录数')} value={filtered.length} />
-      <Statistic title={ti.text('Approved', '已批准')} value={filtered.filter((r) => r.status === 'approved').length} />
-      <Statistic title={ti.text('Pending Review', '待审核')} value={filtered.filter((r) => r.status === 'review').length} />
+      <div class="rounded-md border border-border bg-card p-3.5">
+        <Statistic title={ti.text('Matching Records', '匹配记录数')} value={filtered.length} />
+      </div>
+      <div class="rounded-md border border-border bg-card p-3.5">
+        <Statistic title={ti.text('Approved', '已批准')} value={filtered.filter((r) => r.status === 'approved').length} trend="up" trendLabel={ti.text('Active', '生效中')} />
+      </div>
+      <div class="rounded-md border border-border bg-card p-3.5">
+        <Statistic title={ti.text('Pending Review', '待审核')} value={filtered.filter((r) => r.status === 'review').length} />
+      </div>
     </Grid>
   {/snippet}
 
@@ -325,10 +355,10 @@
         <AutoTable resourceName="sales_orders" rendering={demoRendering('sales_orders')} syncWithLocation={false} />
       {:else if tableMode === 'flat'}
         <div class="overflow-x-auto rounded-md border border-border bg-card">
-          <table class="w-full text-start text-xs" aria-label={ti.text('Records', '台账记录')}>
-            <thead class="bg-muted/50 text-muted-foreground">
-              <tr>
-                <th class="w-9 px-3 py-2.5">
+          <table class="w-full text-start text-sm" aria-label={ti.text('Records', '台账记录')}>
+            <thead class="bg-muted text-foreground">
+              <tr class="h-10 border-b border-border">
+                <th class="w-10 px-4 py-2">
                   <Checkbox
                     checked={paged.length > 0 && paged.every((row) => selectedIds.includes(row.id))}
                     onCheckedChange={(checked) => {
@@ -338,15 +368,15 @@
                   />
                 </th>
                 {#each visibleColumns as col (col.key)}
-                  <th class="px-3 py-2.5 font-medium text-start">{col.label}</th>
+                  <th class="px-4 py-2 font-medium text-start">{col.label}</th>
                 {/each}
-                <th class="px-3 py-2.5 font-medium text-end">{ti.text('Actions', '操作')}</th>
+                <th class="px-4 py-2 font-medium text-end">{ti.text('Actions', '操作')}</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-border/60">
+            <tbody class="divide-y divide-border/70">
               {#each paged as row (row.id)}
-                <tr>
-                  <td class="px-3 py-2.5">
+                <tr class="h-10 transition-colors hover:bg-muted/40">
+                  <td class="px-4 py-2">
                     <Checkbox
                       checked={selectedIds.includes(row.id)}
                       onCheckedChange={() => toggleRowSelection(row.id)}
@@ -355,24 +385,24 @@
                   </td>
                   {#each visibleColumns as col (col.key)}
                     {#if col.key === 'name'}
-                      <td class="px-3 py-2.5 font-medium text-foreground">{row.name}</td>
+                      <td class="px-4 py-2 font-medium text-foreground">{row.name}</td>
                     {:else if col.key === 'owner'}
-                      <td class="px-3 py-2.5 text-muted-foreground">{row.owner}</td>
+                      <td class="px-4 py-2 text-muted-foreground">{row.owner}</td>
                     {:else if col.key === 'region'}
-                      <td class="px-3 py-2.5 text-muted-foreground">{row.region}</td>
+                      <td class="px-4 py-2 text-muted-foreground">{row.region}</td>
                     {:else if col.key === 'amount'}
-                      <td class="px-3 py-2.5 tabular-nums">{row.amount}</td>
+                      <td class="px-4 py-2 tabular-nums text-foreground">{row.amount}</td>
                     {:else if col.key === 'status'}
-                      <td class="px-3 py-2.5">
-                        <Badge variant={row.status === 'approved' ? 'default' : row.status === 'rejected' ? 'destructive' : 'secondary'}>
+                      <td class="px-4 py-2">
+                        <Badge variant={row.status === 'approved' ? 'subtle-success' : row.status === 'rejected' ? 'subtle-destructive' : row.status === 'review' ? 'subtle-warning' : 'secondary'}>
                           {statusLabelText(row.status)}
                         </Badge>
                       </td>
                     {:else if col.key === 'updatedAt'}
-                      <td class="px-3 py-2.5 text-muted-foreground tabular-nums">{row.updatedAt}</td>
+                      <td class="px-4 py-2 text-muted-foreground tabular-nums">{row.updatedAt}</td>
                     {/if}
                   {/each}
-                  <td class="px-3 py-2.5 text-end">
+                  <td class="px-4 py-2 text-end">
                     <Button variant="ghost" size="sm" onclick={() => { inspectedRecord = row; }}>
                       {ti.text('Detail', '详情')}
                     </Button>
@@ -380,7 +410,7 @@
                 </tr>
               {:else}
                 <tr>
-                  <td colspan={visibleColumns.length + 2} class="px-3 py-8 text-center text-muted-foreground">
+                  <td colspan={visibleColumns.length + 2} class="px-4 py-8 text-center text-muted-foreground">
                     {ti.text('No matching records.', '暂无匹配记录。')}
                   </td>
                 </tr>

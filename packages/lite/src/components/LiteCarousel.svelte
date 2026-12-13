@@ -63,7 +63,7 @@
   .lite-carousel__track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; border: 1px solid #E5E6EB; border-radius: 8px; background: #fff; }
   .lite-carousel__slide { flex: 0 0 100%; min-width: 0; padding: 16px; scroll-snap-align: start; }
   .lite-carousel__dots { display: flex; flex-wrap: wrap; justify-content: center; }
-  .lite-carousel__dots a { display: inline-grid; place-items: center; min-width: 24px; height: 24px; border: 1px solid #E5E6EB; border-radius: 999px; color: #4E5969; font-size: 11px; text-decoration: none; }
+  .lite-carousel__dots a { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; border: 1px solid #E5E6EB; border-radius: 999px; color: #4E5969; font-size: 11px; text-decoration: none; }
   .lite-carousel__dots a:hover { border-color: #165DFF; color: #165DFF; text-decoration: none; }
   .lite-carousel__dots a.active { border-color: #165DFF; background: #E8F3FF; color: #165DFF; }
 

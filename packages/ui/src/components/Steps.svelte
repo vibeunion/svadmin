@@ -4,6 +4,7 @@
   import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
   import { hasComponentConfig, resolveSizeToken, useComponentConfig } from './component-config.js';
   import { resolveComponentLocale } from './component-messages.js';
+  import { stepsRecipe, type StepsClassNames } from '../recipes.js';
   import { cn } from '../utils.js';
 
   export interface StepItem {
@@ -35,6 +36,7 @@
     changeable?: boolean;
     ariaLabel?: string | undefined;
     class?: string;
+    classNames?: StepsClassNames | undefined;
     onchange?: (index: number) => void;
     /** `onchange` 的别名，便于宿主沿用 camelCase。 */
     onChange?: (index: number) => void;
@@ -57,6 +59,7 @@
     changeable = false,
     ariaLabel,
     class: className = '',
+    classNames,
     onchange,
     onChange,
   }: Props = $props();
@@ -100,10 +103,11 @@
   const normalizedPercent = $derived(
     percent === undefined ? undefined : Math.max(0, Math.min(100, percent)),
   );
+  const slots = $derived(stepsRecipe({ lineless, classNames }));
 </script>
 
 <ol
-  class={cn('svadmin-steps', lineless && 'svadmin-steps--lineless', className)}
+  class={cn(slots.root, className)}
   data-direction={direction}
   data-label-placement={labelPlacement}
   data-type={effectiveType}
@@ -114,10 +118,10 @@
 >
   {#each items as item, index (item.id ?? `${item.title}-${index}`)}
     {@const stateValue = state(index)}
-    <li class="svadmin-steps__item" data-status={stateValue} data-disabled={item.disabled || undefined}>
+    <li class={slots.item} data-status={stateValue} data-disabled={item.disabled || undefined}>
       {#snippet stepContent()}
         <span
-          class="svadmin-steps__indicator"
+          class={slots.indicator}
           aria-hidden="true"
           data-step-percent={type !== 'dot' && type !== 'inline' && stateValue === 'process' && normalizedPercent !== undefined ? normalizedPercent : undefined}
         >
@@ -149,19 +153,19 @@
           {/if}
         </span>
         <span class="svadmin-steps__text">
-          <span class="svadmin-steps__title">
+          <span class={slots.title}>
             {item.title}
             {#if item.subTitle || item.subtitle}
               <span class="svadmin-steps__subtitle">{item.subTitle ?? item.subtitle}</span>
             {/if}
           </span>
-          {#if item.description}<span class="svadmin-steps__description">{item.description}</span>{/if}
+          {#if item.description}<span class={slots.description}>{item.description}</span>{/if}
         </span>
       {/snippet}
       {#if isClickable}
         <button
           type="button"
-          class="svadmin-steps__action"
+          class={slots.action}
           disabled={Boolean(item.disabled)}
           onclick={() => choose(index)}
           aria-current={index === current ? 'step' : undefined}
@@ -170,7 +174,7 @@
         </button>
       {:else}
         <div
-          class="svadmin-steps__action"
+          class={slots.action}
           aria-current={index === current ? 'step' : undefined}
           aria-disabled={item.disabled ? 'true' : undefined}
         >
@@ -178,7 +182,7 @@
         </div>
       {/if}
       {#if index < items.length - 1}
-        <span class="svadmin-steps__connector" aria-hidden="true" data-filled={stateValue === 'finish' ? 'true' : 'false'}>
+        <span class={slots.connector} aria-hidden="true" data-filled={stateValue === 'finish' ? 'true' : 'false'}>
           <span class="svadmin-steps__connector-fill"></span>
         </span>
       {/if}
@@ -216,8 +220,8 @@
     flex: 0 0 auto;
     align-items: center;
     justify-content: center;
-    width: 1.75rem;
-    height: 1.75rem;
+    width: var(--svadmin-steps-icon-size, 1.75rem);
+    height: var(--svadmin-steps-icon-size, 1.75rem);
     border: 0;
     border-radius: 999px;
     background: var(--svadmin-fill-2, var(--muted));
@@ -225,8 +229,8 @@
     font-size: var(--svadmin-text-caption);
     font-weight: 500;
   }
-  .svadmin-steps__item[data-status='finish'] .svadmin-steps__indicator { background: var(--primary-light-1, var(--accent)); color: var(--primary); }
-  .svadmin-steps__item[data-status='process'] .svadmin-steps__indicator { background: var(--primary); color: var(--primary-foreground); }
+  .svadmin-steps__item[data-status='finish'] .svadmin-steps__indicator { background: var(--svadmin-steps-finish-bg, var(--primary-light-1, var(--accent))); color: var(--primary); }
+  .svadmin-steps__item[data-status='process'] .svadmin-steps__indicator { background: var(--svadmin-steps-process-bg, var(--primary)); color: var(--primary-foreground); }
   .svadmin-steps__item[data-status='error'] .svadmin-steps__indicator { background: var(--destructive); color: var(--destructive-foreground); }
   .svadmin-steps__text { display: grid; min-width: 0; gap: 0.15rem; }
   /* Official step title is 16px. Only the active step is weight 500. */
@@ -247,7 +251,7 @@
     min-width: 1rem;
     height: 1px;
     margin-block-start: 0.875rem;
-    background: var(--border);
+    background: var(--svadmin-steps-connector-color, var(--border));
     overflow: hidden;
   }
   .svadmin-steps[data-direction='vertical'] .svadmin-steps__connector { min-width: 0; }

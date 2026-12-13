@@ -2,27 +2,10 @@ import { definedOptions } from '@svadmin/core/options';
 /**
  * @svadmin/mcp — Model Context Protocol server for svadmin DataProvider
  *
- * Exposes svadmin's DataProvider CRUD operations as MCP-compatible tools,
- * allowing any MCP client (Claude Desktop, Cursor, custom agents) to
- * query and mutate admin data through a standardized protocol.
- *
- * @example
- * ```ts
- * import { createMCPServer } from '@svadmin/mcp';
- * import { myDataProvider } from './data-provider';
- *
- * const server = createMCPServer({
- *   dataProvider: myDataProvider,
- *   resources: ['posts', 'users', 'orders'],
- * });
- *
- * // Handle a JSON-RPC request from your transport (stdio or HTTP)
- * const response = await server.handleRequest({
- *   jsonrpc: '2.0',
- *   id: 1,
- *   method: 'tools/list',
- * });
- * ```
+ * Exposes svadmin's DataProvider CRUD operations as MCP-compatible tools and
+ * SEP-1865 MCP-Apps (`ui://`) interactive views, allowing any MCP client
+ * (Claude Desktop, Cursor, ChatGPT, VS Code Copilot, custom agents) to query,
+ * inspect, and mutate admin data through a standardized protocol.
  */
 
 import type { DataProvider, ResourceDefinition } from '@svadmin/core';
@@ -38,15 +21,41 @@ import {
   type DevtoolsSnapshot,
   type ResourcePatchAction,
 } from '@svadmin/devtools';
+import {
+  createMCPAppRegistry,
+  projectSafeRecord,
+  type MCPAppRegistry,
+  type MCPAppsOptions,
+  type MCPAppViewKind,
+} from './mcp-apps';
+import { generateMCPTools, normalizeMcpAppsConfig, projectMCPToolSchema } from './tools';
 
-// ─── Types ───────────────────────────────────────────────────
+export {
+  MCP_APP_CSP,
+  MCP_APP_MIME_TYPE,
+  createMCPAppRegistry,
+  escapeHtml,
+  projectSafeRecord,
+  renderMCPAppHtml,
+  serializeScriptSafeJson,
+} from './mcp-apps';
+export type {
+  MCPAppRegistry,
+  MCPAppSnapshotPayload,
+  MCPAppsOptions,
+  MCPAppViewKind,
+  MCPResourceContent,
+  MCPResourceDescriptor,
+  MCPResourceTemplateDescriptor,
+} from './mcp-apps';
+export { projectMCPToolSchema };
 
 export interface MCPServerOptions {
   /** The svadmin DataProvider to expose via MCP */
   dataProvider: DataProvider;
   /** List of resource names to expose (whitelist) */
   resources: string[];
-  /** Optional resource definitions for richer tool descriptions */
+  /** Optional resource definitions for richer tool descriptions and field projection */
   resourceDefinitions?: ResourceDefinition[];
   /** Server name shown to MCP clients */
   name?: string;
@@ -62,9 +71,10 @@ export interface MCPServerOptions {
     | DevtoolsSnapshot
     | DevtoolsDiagnostic[]
     | Promise<DevtoolsAppDiagnostics | DevtoolsSnapshot | DevtoolsDiagnostic[]>;
+  /** SEP-1865 MCP-Apps (`ui://`) interactive sandbox views configuration (enabled by default). */
+  mcpApps?: boolean | MCPAppsOptions;
 }
 
-/** MCP Tool definition following the Model Context Protocol spec */
 export interface MCPTool {
   name: string;
   description: string;
@@ -73,12 +83,14 @@ export interface MCPTool {
     properties: Record<string, MCPPropertySchema>;
     required?: string[];
   };
-  /** Declares whether the operation is read-only and safe for concurrent execution without persistent side effects. */
   readOnly?: boolean;
-  /** Declares whether concurrent calls are supported. */
   concurrent?: boolean;
-  /** Declares whether the operation is high risk or destructive. */
   destructive?: boolean;
+  _meta?: {
+    readonly ui?: {
+      readonly resourceUri: string;
+    };
+  };
 }
 
 export interface MCPPropertySchema {
@@ -89,7 +101,6 @@ export interface MCPPropertySchema {
   default?: unknown;
 }
 
-/** MCP JSON-RPC request */
 export interface MCPRequest {
   jsonrpc: '2.0';
   id: string | number;
@@ -97,7 +108,6 @@ export interface MCPRequest {
   params?: Record<string, unknown>;
 }
 
-/** MCP JSON-RPC response */
 export interface MCPResponse {
   jsonrpc: '2.0';
   id: string | number;
@@ -105,261 +115,29 @@ export interface MCPResponse {
   error?: { code: number; message: string; data?: unknown };
 }
 
-/** MCP Server instance */
 export interface MCPServer {
-  /** Get all tool definitions */
   getTools(): MCPTool[];
-  /** Handle a single MCP JSON-RPC request */
   handleRequest(request: MCPRequest): Promise<MCPResponse>;
-  /** Get the server info for MCP handshake */
   getServerInfo(): { name: string; version: string; tools: MCPTool[] };
 }
 
-// ─── Tool Generation ─────────────────────────────────────────
-
-function buildResourceParam(resources: string[]): MCPPropertySchema {
+async function resolveDiagnosticsPayload(options: MCPServerOptions): Promise<unknown> {
+  if (options.collector) return options.collector.snapshot();
+  if (options.getDiagnostics) return await options.getDiagnostics();
   return {
-    type: 'string',
-    description: 'Resource name to operate on',
-    enum: resources,
+    status: 'healthy',
+    resources: options.resources,
+    dataProvider: options.dataProvider.getApiUrl?.() ?? 'configured',
+    message: 'No DevTools collector attached. Basic provider info returned.',
   };
 }
-
-function generateTools(options: MCPServerOptions): MCPTool[] {
-  const { resources, readOnly = false } = options;
-  const tools: MCPTool[] = [];
-
-  // getList
-  tools.push({
-    name: 'svadmin_getList',
-    description: 'Fetch a paginated list of records from a resource. Supports filtering and sorting.',
-    readOnly: true,
-    concurrent: true,
-    destructive: false,
-    inputSchema: {
-      type: 'object',
-      properties: {
-        resource: buildResourceParam(resources),
-        page: { type: 'number', description: 'Page number (1-indexed)', default: 1 },
-        pageSize: { type: 'number', description: 'Number of records per page', default: 10 },
-        sortField: { type: 'string', description: 'Field to sort by' },
-        sortOrder: { type: 'string', description: 'Sort direction', enum: ['asc', 'desc'] },
-        filters: { type: 'string', description: 'JSON-encoded filter array: [{"field":"status","operator":"eq","value":"active"}]' },
-      },
-      required: ['resource'],
-    },
-  });
-
-  // getOne
-  tools.push({
-    name: 'svadmin_getOne',
-    description: 'Fetch a single record by ID from a resource.',
-    readOnly: true,
-    concurrent: true,
-    destructive: false,
-    inputSchema: {
-      type: 'object',
-      properties: {
-        resource: buildResourceParam(resources),
-        id: { type: 'string', description: 'Record ID' },
-      },
-      required: ['resource', 'id'],
-    },
-  });
-
-  // getMany
-  tools.push({
-    name: 'svadmin_getMany',
-    description: 'Fetch multiple records by their IDs from a resource.',
-    readOnly: true,
-    concurrent: true,
-    destructive: false,
-    inputSchema: {
-      type: 'object',
-      properties: {
-        resource: buildResourceParam(resources),
-        ids: { type: 'string', description: 'Comma-separated list of record IDs' },
-      },
-      required: ['resource', 'ids'],
-    },
-  });
-
-  if (!readOnly) {
-    // create
-    tools.push({
-      name: 'svadmin_create',
-      description: 'Create a new record in a resource.',
-      readOnly: false,
-      concurrent: false,
-      destructive: false,
-      inputSchema: {
-        type: 'object',
-        properties: {
-          resource: buildResourceParam(resources),
-          data: { type: 'string', description: 'JSON-encoded record data to create' },
-        },
-        required: ['resource', 'data'],
-      },
-    });
-
-    // update
-    tools.push({
-      name: 'svadmin_update',
-      description: 'Update an existing record by ID in a resource.',
-      readOnly: false,
-      concurrent: false,
-      destructive: false,
-      inputSchema: {
-        type: 'object',
-        properties: {
-          resource: buildResourceParam(resources),
-          id: { type: 'string', description: 'Record ID to update' },
-          data: { type: 'string', description: 'JSON-encoded partial record data' },
-        },
-        required: ['resource', 'id', 'data'],
-      },
-    });
-
-    // delete
-    tools.push({
-      name: 'svadmin_delete',
-      description: 'Delete a record by ID from a resource.',
-      readOnly: false,
-      concurrent: false,
-      destructive: true,
-      inputSchema: {
-        type: 'object',
-        properties: {
-          resource: buildResourceParam(resources),
-          id: { type: 'string', description: 'Record ID to delete' },
-        },
-        required: ['resource', 'id'],
-      },
-    });
-  }
-
-  // Diagnostics and self-healing tools
-  tools.push({
-    name: 'svadmin_getDiagnostics',
-    description:
-      'Fetch current SVAdmin runtime diagnostics, including health status, configured providers, active resources, and error events.',
-    readOnly: true,
-    concurrent: true,
-    destructive: false,
-    inputSchema: {
-      type: 'object',
-      properties: {},
-    },
-  });
-
-  tools.push({
-    name: 'svadmin_getSelfHealingPrompt',
-    description:
-      'Get an AI-ready self-healing diagnosis report from runtime errors captured by SVAdmin DevTools, with structured root causes and suggested code fixes.',
-    readOnly: true,
-    concurrent: true,
-    destructive: false,
-    inputSchema: {
-      type: 'object',
-      properties: {},
-    },
-  });
-
-  tools.push({
-    name: 'svadmin_getManifest',
-    description:
-      'Get the active SVAdmin application manifest including registered resources, fields, operations, and data provider metadata.',
-    readOnly: true,
-    concurrent: true,
-    destructive: false,
-    inputSchema: {
-      type: 'object',
-      properties: {},
-    },
-  });
-
-  tools.push({
-    name: 'svadmin_generateResource',
-    description:
-      'Zero-hallucination code generator for SVAdmin. Infers ResourceDefinition, TypeBox validation, and complete Svelte 5 AutoTable/AutoForm component snippets from sample records, JSON Schema, or database column definitions.',
-    readOnly: true,
-    concurrent: true,
-    destructive: false,
-    inputSchema: {
-      type: 'object',
-      properties: {
-        resource: { type: 'string', description: 'Name of the resource to generate (e.g. "orders", "users")' },
-        sourceType: {
-          type: 'string',
-          enum: ['sampleData', 'jsonSchema', 'databaseColumns'],
-          description: 'Type of input payload',
-        },
-        payload: { type: 'string', description: 'JSON-serialized payload matching the sourceType' },
-        idKey: { type: 'string', description: 'Primary key name (defaults to "id")' },
-        label: { type: 'string', description: 'Human-readable resource label' },
-      },
-      required: ['resource', 'sourceType', 'payload'],
-    },
-  });
-
-  tools.push({
-    name: 'svadmin_applyResourcePatch',
-    description:
-      'Applies a structured writeback patch derived from the Visual Inspector (Click-to-Edit), generating verified code snippets and agent prompts to update ResourceDefinitions, column visibility, or field properties.',
-    readOnly: true,
-    concurrent: true,
-    destructive: false,
-    inputSchema: {
-      type: 'object',
-      properties: {
-        resource: { type: 'string', description: 'Resource name to patch' },
-        action: {
-          type: 'string',
-          enum: ['updateField', 'toggleColumnVisibility', 'updateColumnTitle', 'updatePageSize', 'reorderColumns'],
-          description: 'Patch action to perform',
-        },
-        field: { type: 'string', description: 'Field name targeted' },
-        column: { type: 'string', description: 'Column name targeted' },
-        value: { type: 'string', description: 'JSON-serialized or string patch value' },
-        targetComponent: { type: 'string', description: 'Component context (e.g. AutoTable, AutoForm)' },
-      },
-      required: ['resource', 'action'],
-    },
-  });
-
-  tools.push({
-    name: 'svadmin_verifyGovernance',
-    description:
-      'Runs the SVAdmin Vibe Coding architectural governance check on the supplied sources, verifying data provider isolation (no unmanaged fetch/axios) and escape-hatch annotation discipline. Returns the same verdict as `bun run check:vibe-governance`.',
-    readOnly: true,
-    concurrent: true,
-    destructive: false,
-    inputSchema: {
-      type: 'object',
-      properties: {
-        files: {
-          type: 'string',
-          description: 'JSON-serialized array of { path, content } sources to scan (for example the files an agent just edited).',
-        },
-        strict: {
-          type: 'boolean',
-          description: 'Require every @vibe-escape annotation to carry a non-empty reason before it suppresses a violation.',
-        },
-      },
-      required: ['files'],
-    },
-  });
-
-  return tools;
-}
-
-// ─── Request Handler ─────────────────────────────────────────
 
 async function handleToolCall(
   toolName: string,
   args: Record<string, unknown>,
   options: MCPServerOptions,
-): Promise<unknown> {
+  appRegistry: MCPAppRegistry | null,
+): Promise<{ payload: unknown; resourceUri?: string }> {
   const resource = args['resource'] as string;
   const dataCrudTools = [
     'svadmin_getList',
@@ -368,88 +146,137 @@ async function handleToolCall(
     'svadmin_create',
     'svadmin_update',
     'svadmin_delete',
+    'svadmin_renderView',
   ];
   if (dataCrudTools.includes(toolName) && resource && !options.resources.includes(resource)) {
     throw new Error(`Unauthorized resource access: ${resource} is not exposed.`);
   }
   const dp = options.dataProvider;
+  const def = resource ? options.resourceDefinitions?.find((d) => d.name === resource) : undefined;
 
   switch (toolName) {
     case 'svadmin_getList': {
-      const resource = args['resource'] as string;
       const page = (args['page'] as number) ?? 1;
       const pageSize = (args['pageSize'] as number) ?? 10;
       const sorters = args['sortField']
         ? [{ field: args['sortField'] as string, order: (args['sortOrder'] as 'asc' | 'desc') ?? 'asc' }]
         : undefined;
-      const filters = args['filters']
-        ? JSON.parse(args['filters'] as string)
-        : undefined;
+      const filters = args['filters'] ? JSON.parse(args['filters'] as string) : undefined;
 
-      return dp.getList(definedOptions({
+      const payload = await dp.getList(definedOptions({
         resource,
         pagination: { current: page, pageSize },
         sorters,
         filters,
       }));
+      const resourceUri = appRegistry?.recordSnapshot(`${resource}-list`, {
+        kind: 'table',
+        title: def?.label ?? resource,
+        subtitle: `Page ${page} (${payload.data.length} of ${payload.total})`,
+        resource,
+        records: payload.data.map((row) => projectSafeRecord(row as Record<string, unknown>, def)),
+        total: payload.total,
+        page,
+        pageSize,
+      });
+      return { payload, ...(resourceUri ? { resourceUri } : {}) };
     }
 
     case 'svadmin_getOne': {
-      return dp.getOne({
-        resource: args['resource'] as string,
-        id: args['id'] as string,
+      const id = args['id'] as string;
+      const payload = await dp.getOne({ resource, id });
+      const resourceUri = appRegistry?.recordSnapshot(`${resource}-${id}`, {
+        kind: 'detail',
+        title: `${def?.label ?? resource} #${id}`,
+        subtitle: `Resource: ${resource}`,
+        resource,
+        record: projectSafeRecord(payload.data as Record<string, unknown>, def),
+        total: 1,
       });
+      return { payload, ...(resourceUri ? { resourceUri } : {}) };
     }
 
     case 'svadmin_getMany': {
-      const ids = (args['ids'] as string).split(',').map(id => id.trim());
-      if (dp.getMany) {
-        return dp.getMany({ resource: args['resource'] as string, ids });
-      }
-      // Fallback: fetch one by one
-      const results = await Promise.all(
-        ids.map(id => dp.getOne({ resource: args['resource'] as string, id }))
-      );
-      return { data: results.map(r => r.data) };
+      const ids = (args['ids'] as string).split(',').map((id) => id.trim());
+      const payload = dp.getMany
+        ? await dp.getMany({ resource, ids })
+        : { data: (await Promise.all(ids.map((id) => dp.getOne({ resource, id })))).map((r) => r.data) };
+      const resourceUri = appRegistry?.recordSnapshot(`${resource}-many`, {
+        kind: 'table',
+        title: `${def?.label ?? resource} Selection`,
+        subtitle: `${payload.data.length} selected records`,
+        resource,
+        records: payload.data.map((row) => projectSafeRecord(row as Record<string, unknown>, def)),
+        total: payload.data.length,
+      });
+      return { payload, ...(resourceUri ? { resourceUri } : {}) };
     }
 
     case 'svadmin_create': {
       const data = JSON.parse(args['data'] as string);
-      return dp.create({
-        resource: args['resource'] as string,
-        variables: data,
-      });
+      return { payload: await dp.create({ resource, variables: data }) };
     }
 
     case 'svadmin_update': {
       const data = JSON.parse(args['data'] as string);
-      return dp.update({
-        resource: args['resource'] as string,
-        id: args['id'] as string,
-        variables: data,
-      });
+      return { payload: await dp.update({ resource, id: args['id'] as string, variables: data }) };
     }
 
     case 'svadmin_delete': {
-      return dp.deleteOne({
-        resource: args['resource'] as string,
-        id: args['id'] as string,
-      });
+      return { payload: await dp.deleteOne({ resource, id: args['id'] as string }) };
     }
 
     case 'svadmin_getDiagnostics': {
-      if (options.collector) {
-        return options.collector.snapshot();
+      const payload = await resolveDiagnosticsPayload(options);
+      const resourceUri = appRegistry?.recordSnapshot('diagnostics', {
+        kind: 'diagnostics',
+        title: 'Runtime Diagnostics',
+        subtitle: 'Live provider & health snapshot',
+        diagnostics: payload,
+      });
+      return { payload, ...(resourceUri ? { resourceUri } : {}) };
+    }
+
+    case 'svadmin_renderView': {
+      if (!appRegistry) throw new Error('MCP-Apps is disabled on this server instance.');
+      const view = (args['view'] as MCPAppViewKind) ?? 'table';
+      const customTitle = typeof args['title'] === 'string' && args['title'].trim() ? args['title'].trim() : undefined;
+      if (view === 'diagnostics') {
+        const diag = await resolveDiagnosticsPayload(options);
+        const resourceUri = appRegistry.recordSnapshot('diagnostics-view', {
+          kind: 'diagnostics',
+          title: customTitle ?? 'Runtime Diagnostics',
+          diagnostics: diag,
+        });
+        return { payload: { view, resourceUri }, resourceUri };
       }
-      if (options.getDiagnostics) {
-        return await options.getDiagnostics();
+      if (!resource) throw new Error(`svadmin_renderView requires a valid resource for view "${view}".`);
+      if (view === 'detail') {
+        const id = args['id'] as string;
+        if (!id) throw new Error('svadmin_renderView requires "id" when view is "detail".');
+        const one = await dp.getOne({ resource, id });
+        const resourceUri = appRegistry.recordSnapshot(`${resource}-detail`, {
+          kind: 'detail',
+          title: customTitle ?? `${def?.label ?? resource} #${id}`,
+          resource,
+          record: projectSafeRecord(one.data as Record<string, unknown>, def),
+          total: 1,
+        });
+        return { payload: { view, resource, id, resourceUri }, resourceUri };
       }
-      return {
-        status: 'healthy',
-        resources: options.resources,
-        dataProvider: options.dataProvider.getApiUrl?.() ?? 'configured',
-        message: 'No DevTools collector attached. Basic provider info returned.',
-      };
+      const page = (args['page'] as number) ?? 1;
+      const pageSize = Math.max(1, Math.min(100, (args['pageSize'] as number) ?? 20));
+      const list = await dp.getList({ resource, pagination: { current: page, pageSize } });
+      const resourceUri = appRegistry.recordSnapshot(`${resource}-${view}`, {
+        kind: view === 'audit-timeline' ? 'audit-timeline' : 'table',
+        title: customTitle ?? (view === 'audit-timeline' ? `${def?.label ?? resource} Timeline` : (def?.label ?? resource)),
+        resource,
+        records: list.data.map((row) => projectSafeRecord(row as Record<string, unknown>, def)),
+        total: list.total,
+        page,
+        pageSize,
+      });
+      return { payload: { view, resource, total: list.total, resourceUri }, resourceUri };
     }
 
     case 'svadmin_getSelfHealingPrompt': {
@@ -468,22 +295,25 @@ async function handleToolCall(
           }
         }
       }
-      return buildSelfHealingReport(diags);
+      return { payload: buildSelfHealingReport(diags) };
     }
 
     case 'svadmin_getManifest': {
       return {
-        resources: options.resourceDefinitions ?? options.resources.map((name) => ({ name })),
-        capabilities: {
-          apiUrl: options.dataProvider.getApiUrl?.() ?? undefined,
-          readOnly: !!options.readOnly,
-          hasCollector: !!options.collector,
+        payload: {
+          resources: options.resourceDefinitions ?? options.resources.map((name) => ({ name })),
+          capabilities: {
+            apiUrl: options.dataProvider.getApiUrl?.() ?? undefined,
+            readOnly: !!options.readOnly,
+            hasCollector: !!options.collector,
+            mcpApps: appRegistry !== null,
+          },
         },
       };
     }
 
     case 'svadmin_generateResource': {
-      const resource = args['resource'] as string;
+      const targetResource = args['resource'] as string;
       const sourceType = args['sourceType'] as 'sampleData' | 'jsonSchema' | 'databaseColumns';
       const rawPayload = args['payload'] as string;
       const idKey = (args['idKey'] as string) ?? 'id';
@@ -493,17 +323,17 @@ async function handleToolCall(
       let result;
 
       if (sourceType === 'sampleData') {
-        result = inferResource(resource, Array.isArray(parsedPayload) ? parsedPayload : [parsedPayload], definedOptions({
+        result = inferResource(targetResource, Array.isArray(parsedPayload) ? parsedPayload : [parsedPayload], definedOptions({
           primaryKey: idKey,
           label,
         }));
       } else if (sourceType === 'jsonSchema') {
-        result = inferFromJSONSchema(resource, parsedPayload, definedOptions({
+        result = inferFromJSONSchema(targetResource, parsedPayload, definedOptions({
           primaryKey: idKey,
           label,
         }));
       } else if (sourceType === 'databaseColumns') {
-        result = inferFromDatabaseColumns(resource, parsedPayload, definedOptions({
+        result = inferFromDatabaseColumns(targetResource, parsedPayload, definedOptions({
           primaryKey: idKey,
           label,
         }));
@@ -512,16 +342,18 @@ async function handleToolCall(
       }
 
       return {
-        resource: result.resource,
-        code: result.code,
-        typeboxCode: result.typeboxCode,
-        componentCode: result.componentCode,
-        review: result.review,
+        payload: {
+          resource: result.resource,
+          code: result.code,
+          typeboxCode: result.typeboxCode,
+          componentCode: result.componentCode,
+          review: result.review,
+        },
       };
     }
 
     case 'svadmin_applyResourcePatch': {
-      const resource = args['resource'] as string;
+      const targetResource = args['resource'] as string;
       const action = args['action'] as ResourcePatchAction;
       const field = args['field'] as string | undefined;
       const column = args['column'] as string | undefined;
@@ -535,16 +367,18 @@ async function handleToolCall(
         }
       }
 
-      return buildResourcePatch({
-        resource,
-        action,
-        value,
-        ...definedOptions({
-          field,
-          column,
-          targetComponent,
+      return {
+        payload: buildResourcePatch({
+          resource: targetResource,
+          action,
+          value,
+          ...definedOptions({
+            field,
+            column,
+            targetComponent,
+          }),
         }),
-      });
+      };
     }
 
     case 'svadmin_verifyGovernance': {
@@ -570,13 +404,15 @@ async function handleToolCall(
 
       const report = scanVibeGovernance(sources, { strict });
       return {
-        governancePassed: report.passed,
-        status: report.passed ? 'compliant' : 'violations',
-        strictMode: strict,
-        rulesChecked: report.rulesChecked,
-        filesScanned: report.totalFilesScanned,
-        violations: report.violations,
-        summary: report.summary,
+        payload: {
+          governancePassed: report.passed,
+          status: report.passed ? 'compliant' : 'violations',
+          strictMode: strict,
+          rulesChecked: report.rulesChecked,
+          filesScanned: report.totalFilesScanned,
+          violations: report.violations,
+          summary: report.summary,
+        },
       };
     }
 
@@ -585,31 +421,6 @@ async function handleToolCall(
   }
 }
 
-// ─── Server Factory ──────────────────────────────────────────
-
-/**
- * Create an MCP server that exposes svadmin DataProvider operations as tools.
- *
- * @example
- * ```ts
- * const server = createMCPServer({
- *   dataProvider: myDataProvider,
- *   resources: ['posts', 'users'],
- *   readOnly: false,
- * });
- *
- * // Handle a JSON-RPC request
- * const response = await server.handleRequest({
- *   jsonrpc: '2.0',
- *   id: 1,
- *   method: 'tools/call',
- *   params: { name: 'svadmin_getList', arguments: { resource: 'posts', page: 1 } },
- * });
- * ```
- */
-/**
- * Projects an MCP tool into the standard allowlisted schema while preserving metadata and safety flags.
- */
 export { scanVibeGovernance } from './governance';
 export type {
   GovernanceRuleId,
@@ -619,25 +430,20 @@ export type {
   VibeGovernanceReport,
 } from './governance';
 
-export function projectMCPToolSchema(tool: MCPTool): MCPTool {
-  return {
-    name: tool.name,
-    description: tool.description,
-    inputSchema: {
-      type: tool.inputSchema.type,
-      properties: { ...tool.inputSchema.properties },
-      ...(tool.inputSchema.required ? { required: [...tool.inputSchema.required] } : {}),
-    },
-    ...(tool.readOnly !== undefined ? { readOnly: tool.readOnly } : {}),
-    ...(tool.concurrent !== undefined ? { concurrent: tool.concurrent } : {}),
-    ...(tool.destructive !== undefined ? { destructive: tool.destructive } : {}),
-  };
-}
-
 export function createMCPServer(options: MCPServerOptions): MCPServer {
   const serverName = options.name ?? '@svadmin/mcp';
   const serverVersion = options.version ?? '0.1.0';
-  const tools = generateTools(options);
+  const tools = generateMCPTools(options);
+  const { enabled: appsEnabled, config: appsConfig } = normalizeMcpAppsConfig(options.mcpApps);
+  const appRegistry = appsEnabled
+    ? createMCPAppRegistry({
+      dataProvider: options.dataProvider,
+      resources: options.resources,
+      ...(options.resourceDefinitions ? { resourceDefinitions: options.resourceDefinitions } : {}),
+      getDiagnosticsPayload: () => resolveDiagnosticsPayload(options),
+      mcpApps: appsConfig,
+    })
+    : null;
 
   async function handleRequest(request: MCPRequest): Promise<MCPResponse> {
     const { id, method, params } = request;
@@ -651,62 +457,81 @@ export function createMCPServer(options: MCPServerOptions): MCPServer {
             result: {
               protocolVersion: '2024-11-05',
               serverInfo: { name: serverName, version: serverVersion },
-              capabilities: { tools: {} },
+              capabilities: {
+                tools: {},
+                ...(appRegistry
+                  ? {
+                    resources: { listChanged: false },
+                    experimental: { 'mcp-apps': { version: '2026-01', scheme: 'ui' } },
+                  }
+                  : {}),
+              },
             },
           };
 
         case 'tools/list':
+          return { jsonrpc: '2.0', id, result: { tools } };
+
+        case 'resources/list':
           return {
             jsonrpc: '2.0',
             id,
-            result: { tools },
+            result: { resources: appRegistry ? appRegistry.listResources() : [] },
           };
+
+        case 'resources/templates/list':
+          return {
+            jsonrpc: '2.0',
+            id,
+            result: { resourceTemplates: appRegistry ? appRegistry.listResourceTemplates() : [] },
+          };
+
+        case 'resources/read': {
+          if (!appRegistry) {
+            return {
+              jsonrpc: '2.0',
+              id,
+              error: { code: -32601, message: 'MCP-Apps resources are disabled on this server' },
+            };
+          }
+          const uri = (params as Record<string, unknown> | undefined)?.['uri'];
+          if (typeof uri !== 'string' || !uri) {
+            return { jsonrpc: '2.0', id, error: { code: -32602, message: 'Missing resource uri' } };
+          }
+          const content = await appRegistry.readResource(uri);
+          return { jsonrpc: '2.0', id, result: { contents: [content] } };
+        }
 
         case 'tools/call': {
           const toolName = (params as Record<string, unknown>)?.['name'] as string;
           const toolArgs = ((params as Record<string, unknown>)?.['arguments'] ?? {}) as Record<string, unknown>;
 
           if (!toolName) {
-            return {
-              jsonrpc: '2.0',
-              id,
-              error: { code: -32602, message: 'Missing tool name' },
-            };
+            return { jsonrpc: '2.0', id, error: { code: -32602, message: 'Missing tool name' } };
           }
 
-          const knownTool = tools.find(t => t.name === toolName);
+          const knownTool = tools.find((t) => t.name === toolName);
           if (!knownTool) {
-            return {
-              jsonrpc: '2.0',
-              id,
-              error: { code: -32602, message: `Unknown tool: ${toolName}` },
-            };
+            return { jsonrpc: '2.0', id, error: { code: -32602, message: `Unknown tool: ${toolName}` } };
           }
 
-          const result = await handleToolCall(toolName, toolArgs, options);
+          const { payload, resourceUri } = await handleToolCall(toolName, toolArgs, options, appRegistry);
           return {
             jsonrpc: '2.0',
             id,
             result: {
-              content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
+              content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }],
+              ...(resourceUri ? { _meta: { ui: { resourceUri } } } : {}),
             },
           };
         }
 
         default:
-          return {
-            jsonrpc: '2.0',
-            id,
-            error: { code: -32601, message: `Method not found: ${method}` },
-          };
+          return { jsonrpc: '2.0', id, error: { code: -32601, message: `Method not found: ${method}` } };
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
-      return {
-        jsonrpc: '2.0',
-        id,
-        error: { code: -32000, message },
-      };
+      return { jsonrpc: '2.0', id, error: { code: -32000, message } };
     }
   }
 

@@ -3,8 +3,7 @@
  *
  * Curated public surface over `@svadmin/core` for application wiring:
  * `defineAdminConfig`, plugin manifests, runtime binding, AI manifest building,
- * and the `createAdminApp` convenience. Keep app-level additions here so core
- * can stay a lean contracts/runtime package.
+ * permission-filtered Surface policy generation, and `createAdminApp`.
  */
 export {
   defineAdminConfig,
@@ -60,6 +59,19 @@ export type {
   ResolvedAdminContextSource,
   ResourceScope,
 } from '@svadmin/core';
+
+export {
+  deriveAuthorizedSurfacePolicy,
+  buildAuthorizedSurfaceContextPrompt,
+} from './surface-policy';
+export type {
+  AuthorizedResourceDictionaryEntry,
+  AuthorizedSurfacePolicy,
+  AuthorizedSurfacePolicyResult,
+  AuthorizedSurfaceResourceRule,
+  BuildAuthorizedSurfaceContextOptions,
+  DeriveAuthorizedSurfacePolicyOptions,
+} from './surface-policy';
 
 import {
   resolveAdminConfig,

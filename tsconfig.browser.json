@@ -6,6 +6,7 @@
   "exclude": [
     "node_modules", "dist",
     "packages/ably/src/**/*.test.ts",
+    "packages/app/src/**/*.test.ts",
     "packages/appwrite/src/**/*.test.ts",
     "packages/auth-utils/src/**/*.test.ts",
     "packages/auth0/src/**/*.test.ts",

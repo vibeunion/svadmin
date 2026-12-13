@@ -5,7 +5,7 @@
   import { QueryClient, setQueryClientContext, useQueryClient } from '@tanstack/svelte-query';
   import { getDataProvider, setDataProvider, setResources } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
-  import { Menu, Skeleton } from '@svadmin/ui';
+  import { Menu, SegmentedControl, Skeleton, uiPreferences, updateUiPreferences } from '@svadmin/ui';
   import { templateRoutes } from './template-routes';
   import { INITIAL_LEDGER_RECORDS, type TemplateLedgerRecord } from './demos/demo-data';
   import { inMemoryDataProvider } from '../../providers/inMemoryDb';
@@ -161,9 +161,21 @@
 <div class="svadmin-template-gallery" class:is-standalone={standalone}>
   {#if !standalone}
     <aside class="svadmin-template-gallery__nav" aria-label={isZh ? '页面模板导航' : 'Template navigation'}>
-      <p class="svadmin-template-gallery__eyebrow">
-        {isZh ? `页面模板 (${navItems.length})` : `Page templates (${navItems.length})`}
-      </p>
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p class="svadmin-template-gallery__eyebrow !mb-0">
+          {isZh ? `页面模板 (${navItems.length})` : `Page templates (${navItems.length})`}
+        </p>
+        <SegmentedControl
+          size="small"
+          value={uiPreferences.surfaceStyle}
+          options={[
+            { value: 'flat', label: isZh ? '平铺' : 'Clean' },
+            { value: 'carded', label: isZh ? '卡片' : 'Carded' },
+          ]}
+          ariaLabel={isZh ? '画布表面风格' : 'Workspace surface style'}
+          onchange={(val) => updateUiPreferences({ surfaceStyle: val as 'flat' | 'carded' })}
+        />
+      </div>
       <Menu items={navItems} bind:selected={active} onselect={(item) => selectTemplate(item.id)} />
     </aside>
   {/if}
@@ -195,8 +207,8 @@
   .svadmin-template-gallery__standalone-nav { display: grid; gap: var(--svadmin-space-2); margin-block-end: var(--svadmin-space-3); }
   .svadmin-template-gallery__back { display: inline-flex; color: var(--primary); font-size: var(--svadmin-text-label); text-decoration: none; }
   .svadmin-template-gallery__back:hover { text-decoration: underline; }
-  .svadmin-template-gallery__nav { position: sticky; inset-block-start: var(--svadmin-space-4); align-self: start; padding: var(--svadmin-space-3); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
+  .svadmin-template-gallery__nav { position: sticky; inset-block-start: var(--svadmin-space-4); align-self: start; max-height: calc(100vh - 5rem); overflow-y: auto; padding: var(--svadmin-space-3); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
   .svadmin-template-gallery__eyebrow { margin: 0 0 var(--svadmin-space-3); color: var(--muted-foreground); font-size: var(--svadmin-text-caption); text-transform: uppercase; letter-spacing: 0.06em; }
   .svadmin-template-gallery__main { min-width: 0; }
-  @media (max-width: 60rem) { .svadmin-template-gallery { grid-template-columns: minmax(0, 1fr); } .svadmin-template-gallery__nav { position: static; } }
+  @media (max-width: 60rem) { .svadmin-template-gallery { grid-template-columns: minmax(0, 1fr); } .svadmin-template-gallery__nav { position: static; max-height: none; overflow-y: visible; } }
 </style>

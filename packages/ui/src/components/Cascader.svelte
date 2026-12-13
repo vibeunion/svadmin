@@ -6,6 +6,7 @@
   import { X, ChevronsUpDown } from '@lucide/svelte';
   import { SvelteMap } from 'svelte/reactivity';
   import { tick, untrack, type Snippet } from 'svelte';
+  import { cascaderRecipe, type CascaderClassNames } from '../recipes.js';
   import { cn } from '../utils.js';
   import { Button } from './ui/button/index.js';
   import * as Popover from './ui/popover/index.js';
@@ -77,6 +78,7 @@
     virtualThreshold?: number | undefined;
     virtualItemHeight?: number | undefined;
     class?: string | undefined;
+    classNames?: CascaderClassNames | undefined;
     defaultValue?: PathValue | PathValue[] | undefined;
     onchange?: (value: PathValue | PathValue[] | undefined, selectedOptions: OptionItem[] | OptionItem[][]) => void;
     onChange?: (value: PathValue | PathValue[] | undefined, selectedOptions: OptionItem[] | OptionItem[][]) => void;
@@ -121,9 +123,11 @@
     virtualThreshold,
     virtualItemHeight,
     class: className,
+    classNames,
     onchange,
     onChange,
   }: Props = $props();
+  const slots = $derived(cascaderRecipe({ classNames }));
 
   let initialCascaderSync = false;
   $effect.pre(() => {
@@ -306,11 +310,11 @@
     />
   </div>
 {:else}
-<div class={cn('relative w-full', className)} data-size={size} data-mode="default" data-testid="cascader">
+<div class={cn(slots.root, className)} data-size={size} data-mode="default" data-testid="cascader">
   <Popover.Root bind:open>
     <div
       class={cn(
-        'cascader-control svadmin-cascader-trigger relative flex min-h-8 w-full items-center justify-between rounded-[2px] border border-input bg-card px-2.5 py-1 text-sm ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 text-start',
+        'relative flex min-h-8 w-full items-center justify-between rounded-[2px] border border-input bg-card px-2.5 py-1 text-sm ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 text-start',
         variant === 'filled' && 'border-transparent bg-[var(--svadmin-fill-2)]',
         variant === 'borderless' && 'border-transparent bg-transparent',
         variant === 'underlined' && 'rounded-none border-0 border-b border-input bg-transparent px-0',
@@ -321,6 +325,7 @@
         status === 'warning' && 'border-warning',
         disabled && 'cursor-not-allowed opacity-100 bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] border-border',
         open && 'ring-2 ring-ring ring-offset-2',
+        slots.trigger,
       )}
       data-invalid={isErrorStatus || undefined}
       data-status={status !== 'normal' ? status : undefined}
@@ -347,7 +352,7 @@
           </button>
         {/snippet}
       </Popover.Trigger>
-      <div class={cn('cascader-display flex min-w-0 flex-1 items-center gap-1 overflow-hidden', disabled ? 'text-[var(--svadmin-text-4)]' : (displayLabel ? 'text-foreground' : 'text-muted-foreground'))}>
+      <div class={cn(slots.display, disabled ? 'text-[var(--svadmin-text-4)]' : (displayLabel ? 'text-foreground' : 'text-muted-foreground'))}>
         {#if multi && selectedMultiOptions.length > 0}
           {#each (effectiveMaxTagCount !== undefined ? selectedMultiOptions.slice(0, effectiveMaxTagCount) : selectedMultiOptions) as tagOptions, tagIndex (tagIndex)}
             {@const tagPath = tagOptions.map((o) => nodeValue(o))}
@@ -355,7 +360,7 @@
             {#if tagRender}
               {@render tagRender({ label: tagLabel, value: tagPath, closable: !disabled, onClose: () => removeMultiPath(tagPath) })}
             {:else}
-            <span class="svadmin-cascader-tag inline-flex items-center gap-1" data-cascader-tag>
+            <span class={slots.tag} data-cascader-tag>
               <span>{tagLabel}</span>
               {#if !disabled}
                 <button
@@ -373,7 +378,7 @@
           {/each}
           {#if effectiveMaxTagCount !== undefined && selectedMultiOptions.length > effectiveMaxTagCount}
             {@const omitted = selectedMultiOptions.slice(effectiveMaxTagCount)}
-            <span class="svadmin-cascader-tag">{maxTagPlaceholder ? maxTagPlaceholder(omitted) : `+${omitted.length}`}</span>
+            <span class={slots.tag}>{maxTagPlaceholder ? maxTagPlaceholder(omitted) : `+${omitted.length}`}</span>
           {/if}
         {:else}
           <span class="truncate">{displayLabel || selectPlaceholderText}</span>
@@ -404,7 +409,7 @@
       aria-labelledby={triggerId}
       onOpenAutoFocus={handleOpenAutoFocus}
       onCloseAutoFocus={handleCloseAutoFocus}
-      class={cn('svadmin-cascader-panel w-auto min-w-[180px] p-0 shadow-lg border border-border', popupClassName)}
+      class={cn(slots.panel, popupClassName)}
       side={resolvedSide}
       align={resolvedAlign}
     >
@@ -498,7 +503,7 @@
     padding: 0 0.35rem;
     overflow: hidden;
     border-radius: var(--radius-sm);
-    background: var(--muted);
+    background: var(--svadmin-cascader-tag-bg, var(--muted));
     color: var(--foreground);
     font-size: var(--svadmin-text-caption);
     line-height: 1.35rem;

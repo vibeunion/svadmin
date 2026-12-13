@@ -23,7 +23,7 @@
     <strong>{title}</strong>
     <span class="lite-muted">Operator: {logic}</span>
   </header>
-  <ul style="margin:0;padding-inline-start:18px;">
+  <ul style="margin:0;padding-left:18px;">
     {#each rules as rule, idx (`${rule.field}-${idx}`)}
       <li><code>{rule.field}</code> {rule.operator} <strong>{rule.value}</strong></li>
     {/each}

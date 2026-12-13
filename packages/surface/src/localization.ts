@@ -27,6 +27,7 @@ export interface SurfaceMessages {
   readonly activityInvalidData?: string;
   readonly activityUnknownActor?: string;
   readonly activityCount?: string;
+  readonly widgetPending?: string;
   readonly booleanTrue: string;
   readonly booleanFalse: string;
 }
@@ -58,6 +59,7 @@ const englishMessages: Required<SurfaceMessages> = {
   activityInvalidData: 'Activity data is invalid',
   activityUnknownActor: 'Unknown actor',
   activityCount: '{count} events',
+  widgetPending: 'Streaming component…',
   booleanTrue: 'Yes',
   booleanFalse: 'No',
 };
@@ -89,6 +91,7 @@ const simplifiedChineseMessages: Required<SurfaceMessages> = {
   activityInvalidData: '动态数据无效',
   activityUnknownActor: '未知操作者',
   activityCount: '{count} 条动态',
+  widgetPending: '正在流式生成组件…',
   booleanTrue: '是',
   booleanFalse: '否',
 };

@@ -713,6 +713,249 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
   {/snippet}
 </select>
 ```
+## Steps
+
+`@svadmin/ui/components/Steps.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| current | number |  | 0 |  |  |
+| direction | enum |  | horizontal | horizontal, vertical |  |
+| type | enum |  | default | default, line, dot, arrow, navigation, inline |  |
+| size | enum |  | default | mini, small, default, large |  |
+| status | enum |  | process | wait, process, finish, error |  |
+| lineless | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| wait | steps |
+| process | steps |
+| finish | steps |
+| error | steps |
+| disabled | steps |
+
+### Copy as Svelte
+
+```svelte
+<Steps
+  current={0}
+  direction="horizontal"
+  type="default"
+  size="default"
+  status="process"
+  lineless={false}
+ />
+```
+## Collapse
+
+`@svadmin/ui/components/Collapse.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| multiple | boolean |  | true |  |  |
+| accordion | boolean |  | false |  |  |
+| bordered | boolean |  | true |  |  |
+| ghost | boolean |  | false |  |  |
+| size | enum |  | default | mini, small, default, large |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| open | collapse |
+| closed | collapse |
+| disabled | collapse |
+
+### Copy as Svelte
+
+```svelte
+<Collapse
+  multiple={true}
+  accordion={false}
+  bordered={true}
+  ghost={false}
+  size="default"
+>
+  {#snippet children()}
+  {/snippet}
+  {#snippet expandIcon()}
+  {/snippet}
+</Collapse>
+```
+## Timeline
+
+`@svadmin/ui/components/Timeline.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| mode | enum |  | vertical | vertical, horizontal, alternate, right |  |
+| labelPosition | enum |  | same | same, relative |  |
+| reverse | boolean |  | false |  |  |
+| lineType | enum |  | solid | solid, dashed, dotted |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| default | timeline |
+| active | timeline |
+| pending | timeline |
+
+### Copy as Svelte
+
+```svelte
+<Timeline
+  mode="vertical"
+  labelPosition="same"
+  reverse={false}
+  lineType="solid"
+>
+  {#snippet children()}
+  {/snippet}
+  {#snippet dot()}
+  {/snippet}
+  {#snippet pendingDot()}
+  {/snippet}
+</Timeline>
+```
+## Tree
+
+`@svadmin/ui/components/Tree.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| size | enum |  | default | mini, small, default, large |  |
+| checkable | boolean |  | false |  |  |
+| selectable | boolean |  | true |  |  |
+| multiple | boolean |  | false |  |  |
+| showLine | boolean |  | false |  |  |
+| draggable | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| default | tree |
+| selected | tree |
+| checked | tree |
+| expanded | tree |
+| disabled | tree |
+
+### Copy as Svelte
+
+```svelte
+<Tree
+  size="default"
+  checkable={false}
+  selectable={true}
+  multiple={false}
+  showLine={false}
+  draggable={false}
+>
+  {#snippet icon()}
+  {/snippet}
+  {#snippet titleRender()}
+  {/snippet}
+  {#snippet extra()}
+  {/snippet}
+</Tree>
+```
+## DatePicker
+
+`@svadmin/ui/components/DatePicker.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| picker | enum |  | date | date, week, month, year, quarter |  |
+| size | enum |  | default | mini, small, default, large |  |
+| status | enum |  | normal | normal, warning, error |  |
+| allowClear | boolean |  | true |  |  |
+| multiple | boolean |  | false |  |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| default | date-picker |
+| open | date-picker |
+| disabled | date-picker |
+| error | date-picker |
+| warning | date-picker |
+
+### Copy as Svelte
+
+```svelte
+<DatePicker
+  picker="date"
+  size="default"
+  status="normal"
+  allowClear={true}
+  multiple={false}
+>
+  {#snippet extra()}
+  {/snippet}
+  {#snippet cellRender()}
+  {/snippet}
+</DatePicker>
+```
+## Cascader
+
+`@svadmin/ui/components/Cascader.svelte`
+
+### Props
+
+| Prop | Kind | Required | Default | Values | Description |
+| --- | --- | --- | --- | --- | --- |
+| mode | enum |  | default | default, panel |  |
+| size | enum |  | default | mini, small, default, large |  |
+| status | enum |  | normal | normal, warning, error |  |
+| multiple | boolean |  | false |  |  |
+| showSearch | boolean |  | false |  |  |
+| allowClear | boolean |  | true |  |  |
+| class | string |  |  |  |  |
+
+### State matrix
+
+| State | Component |
+| --- | --- |
+| default | cascader |
+| open | cascader |
+| disabled | cascader |
+| error | cascader |
+| warning | cascader |
+
+### Copy as Svelte
+
+```svelte
+<Cascader
+  mode="default"
+  size="default"
+  status="normal"
+  multiple={false}
+  showSearch={false}
+  allowClear={true}
+>
+  {#snippet tagRender()}
+  {/snippet}
+</Cascader>
+```
 
 ## Props API Summary (Auto-Parsed from TypeScript `$props()`, 782 Components)
 
@@ -2341,6 +2584,15 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `children` | `Snippet` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-avatar-bg` | `var(--svadmin-fill-4, var(--muted))` | Avatar fallback surface background |
+| `color` | `--svadmin-avatar-color` | `var(--foreground)` | Avatar fallback text color |
+| `size` | `--svadmin-avatar-size` | `2.5rem` | Default avatar dimension |
+| `squareRadius` | `--svadmin-avatar-square-radius` | `var(--radius-md)` | Square avatar border radius |
+
 ### BackgroundTaskDrawer
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/TaskCenter.svelte`
@@ -2961,6 +3213,16 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `itemRender` | `Snippet<[{ item: Crumb; index: number; isLast: boolean }]>` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `itemColor` | `--svadmin-breadcrumb-item-color` | `var(--muted-foreground)` | Breadcrumb ancestor item text color |
+| `lastItemColor` | `--svadmin-breadcrumb-last-item-color` | `var(--foreground)` | Breadcrumb active current-page text color |
+| `linkHoverBg` | `--svadmin-breadcrumb-link-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | Breadcrumb link hover background |
+| `linkHoverColor` | `--svadmin-breadcrumb-link-hover-color` | `var(--link-6, var(--primary))` | Breadcrumb link hover text color |
+| `fontSize` | `--svadmin-breadcrumb-font-size` | `var(--svadmin-text-body)` | Breadcrumb font size |
+
 ### BubbleChart
 
 - Package: `@svadmin/charts` · Source: `packages/charts/src/components/BubbleChart.svelte`
@@ -3385,6 +3647,7 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `virtualThreshold` | `number` |  |  |  |  |
 | `virtualItemHeight` | `number` |  |  |  |  |
 | `class` | `string` |  |  |  |  |
+| `classNames` | `CascaderClassNames` |  |  |  |  |
 | `defaultValue` | `PathValue \| PathValue[]` |  |  |  |  |
 
 #### Events & Callbacks
@@ -3399,6 +3662,15 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
 | `tagRender` | `Snippet<[{ label: string; value: PathValue; closable: boolean; onClose: () => void }]>` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `triggerBg` | `--svadmin-cascader-trigger-bg` | `var(--svadmin-fill-2, var(--muted))` | Cascader trigger background |
+| `triggerRadius` | `--svadmin-cascader-trigger-radius` | `var(--border-radius-small, 2px)` | Cascader trigger border radius |
+| `optionHoverBg` | `--svadmin-cascader-option-hover-bg` | `var(--muted)` | Cascader option hover background |
+| `tagBg` | `--svadmin-cascader-tag-bg` | `var(--muted)` | Cascader multi-select tag background |
 
 ### CascaderPanel
 
@@ -3639,6 +3911,13 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
 | `children` | `Snippet` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `radius` | `--svadmin-tag-radius` | `var(--border-radius-small, 2px)` | Tag border radius |
+| `height` | `--svadmin-tag-height` | `1.5rem` | Default tag height |
 
 ### CheckboxGroup
 
@@ -3953,6 +4232,7 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `lazyload` | `boolean` |  |  | `false` | 首次展开前不渲染内容，对齐参考实现的 lazyload。 |
 | `showExpandIcon` | `boolean` |  |  | `true` | 是否显示展开图标。 |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `CollapseClassNames` |  |  |  |  |
 
 #### Events & Callbacks
 
@@ -3967,6 +4247,15 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `expandIcon` | `Snippet` |  | 自定义展开图标，替代默认 ChevronDown。 |
 | `children` | `Snippet` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-collapse-bg` | `var(--card)` | Collapse container background |
+| `borderColor` | `--svadmin-collapse-border-color` | `var(--border)` | Collapse divider & border color |
+| `headerBg` | `--svadmin-collapse-header-bg` | `var(--card)` | Collapse item header background |
+| `headerHoverBg` | `--svadmin-collapse-header-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | Collapse item header hover background |
 
 ### CollapseItemPanel
 
@@ -5690,6 +5979,7 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `needConfirm` | `boolean` |  |  | `false` |  |
 | `open` | `boolean` |  |  |  |  |
 | `defaultOpen` | `boolean` |  |  | `false` |  |
+| `classNames` | `DatePickerClassNames` |  |  |  |  |
 | `disabled` | `unknown` |  |  |  |  |
 | `class` | `unknown` |  |  |  |  |
 
@@ -5710,6 +6000,15 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `extra` | `Snippet` |  |  |
 | `cellRender` | `Snippet<[{ date: string; day: number; outside?: boolean }]>` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `triggerBg` | `--svadmin-date-picker-trigger-bg` | `var(--svadmin-fill-2, var(--muted))` | DatePicker trigger background |
+| `triggerHoverBg` | `--svadmin-date-picker-trigger-hover-bg` | `var(--svadmin-fill-3, var(--border))` | DatePicker trigger hover background |
+| `triggerRadius` | `--svadmin-date-picker-trigger-radius` | `var(--border-radius-small, 2px)` | DatePicker trigger border radius |
+| `cellActiveBg` | `--svadmin-date-picker-cell-active-bg` | `var(--primary)` | Selected calendar cell background |
 
 ### DateRangeField
 
@@ -5805,6 +6104,15 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `onchange` | `unknown` |  |  |  |  |
 | `onChange` | `unknown` |  |  |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `triggerBg` | `--svadmin-date-picker-trigger-bg` | `var(--svadmin-fill-2, var(--muted))` | DatePicker trigger background |
+| `triggerHoverBg` | `--svadmin-date-picker-trigger-hover-bg` | `var(--svadmin-fill-3, var(--border))` | DatePicker trigger hover background |
+| `triggerRadius` | `--svadmin-date-picker-trigger-radius` | `var(--border-radius-small, 2px)` | DatePicker trigger border radius |
+| `cellActiveBg` | `--svadmin-date-picker-cell-active-bg` | `var(--primary)` | Selected calendar cell background |
+
 ### DateTimeInput
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/DateTimeInput.svelte`
@@ -5884,6 +6192,15 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `onOpenChange` | `(open: boolean) => void` |  |  |
 | `onclear` | `() => void` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `triggerBg` | `--svadmin-date-picker-trigger-bg` | `var(--svadmin-fill-2, var(--muted))` | DatePicker trigger background |
+| `triggerHoverBg` | `--svadmin-date-picker-trigger-hover-bg` | `var(--svadmin-fill-3, var(--border))` | DatePicker trigger hover background |
+| `triggerRadius` | `--svadmin-date-picker-trigger-radius` | `var(--border-radius-small, 2px)` | DatePicker trigger border radius |
+| `cellActiveBg` | `--svadmin-date-picker-cell-active-bg` | `var(--primary)` | Selected calendar cell background |
+
 ### DateTimeRangePicker
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/DateTimeRangePicker.svelte`
@@ -5894,6 +6211,15 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- | --- | --- |
 | `value` | `unknown` |  | $bindable | `{ start: null, end: null }` |  |
 | `showTime` | `unknown` |  |  | `true` |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `triggerBg` | `--svadmin-date-picker-trigger-bg` | `var(--svadmin-fill-2, var(--muted))` | DatePicker trigger background |
+| `triggerHoverBg` | `--svadmin-date-picker-trigger-hover-bg` | `var(--svadmin-fill-3, var(--border))` | DatePicker trigger hover background |
+| `triggerRadius` | `--svadmin-date-picker-trigger-radius` | `var(--border-radius-small, 2px)` | DatePicker trigger border radius |
+| `cellActiveBg` | `--svadmin-date-picker-cell-active-bg` | `var(--primary)` | Selected calendar cell background |
 
 ### DecisionTable
 
@@ -6000,6 +6326,15 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `extra` | `Snippet` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `labelColor` | `--svadmin-descriptions-label-color` | `var(--muted-foreground)` | Descriptions field label text color |
+| `contentColor` | `--svadmin-descriptions-content-color` | `var(--foreground)` | Descriptions field value text color |
+| `borderColor` | `--svadmin-descriptions-border-color` | `var(--border)` | Bordered descriptions cell divider color |
+| `headerBg` | `--svadmin-descriptions-header-bg` | `color-mix(in oklch, var(--muted) 40%, transparent)` | Bordered descriptions label cell background |
+
 ### Descriptions
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/content/DescriptionList.svelte`
@@ -6027,6 +6362,15 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
 | `extra` | `Snippet` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `labelColor` | `--svadmin-descriptions-label-color` | `var(--muted-foreground)` | Descriptions field label text color |
+| `contentColor` | `--svadmin-descriptions-content-color` | `var(--foreground)` | Descriptions field value text color |
+| `borderColor` | `--svadmin-descriptions-border-color` | `var(--border)` | Bordered descriptions cell divider color |
+| `headerBg` | `--svadmin-descriptions-header-bg` | `color-mix(in oklch, var(--muted) 40%, transparent)` | Bordered descriptions label cell background |
 
 ### DetailDrawer
 
@@ -6189,6 +6533,15 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `oncheck` | `(keys: string[]) => void` |  |  |
 | `onexpand` | `(keys: string[]) => void` |  |  |
 | `ondoubleclick` | `(node: TreeNode) => void` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `nodeHeight` | `--svadmin-tree-node-height` | `2rem` | Default tree node row height |
+| `nodeHoverBg` | `--svadmin-tree-node-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | Tree node hover background |
+| `nodeSelectedBg` | `--svadmin-tree-node-selected-bg` | `var(--svadmin-fill-2, var(--muted))` | Selected tree node background |
+| `nodeSelectedColor` | `--svadmin-tree-node-selected-color` | `var(--primary)` | Selected tree node text color |
 
 ### Divider
 
@@ -6560,6 +6913,16 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `icon` | `Snippet` |  |  |
 | `children` | `Snippet` |  |  |
 | `overlay` | `Snippet` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-dropdown-bg` | `var(--popover)` | Dropdown menu surface background |
+| `borderColor` | `--svadmin-dropdown-border-color` | `var(--svadmin-fill-3, var(--border))` | Dropdown menu border color |
+| `radius` | `--svadmin-dropdown-radius` | `var(--radius)` | Dropdown menu border radius |
+| `itemHoverBg` | `--svadmin-dropdown-item-hover-bg` | `var(--svadmin-select-option-hover-bg, var(--muted))` | Dropdown item hover background |
+| `shadow` | `--svadmin-dropdown-shadow` | `var(--svadmin-shadow-popup, var(--svadmin-shadow-overlay))` | Dropdown menu elevation shadow |
 
 ### DualApprovalGate
 
@@ -12384,6 +12747,16 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `children` | `Snippet` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-notification-bg` | `var(--card)` | Notification card surface background |
+| `borderColor` | `--svadmin-notification-border-color` | `var(--border)` | Notification card border color |
+| `radius` | `--svadmin-notification-radius` | `var(--radius)` | Notification card border radius |
+| `width` | `--svadmin-notification-width` | `340px` | Notification card width |
+| `padding` | `--svadmin-notification-padding` | `20px` | Notification card padding |
+
 ### NotificationDrawer
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/NotificationDrawer.svelte`
@@ -12976,6 +13349,14 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `rows` | `number` |  |  | `5` |  |
 | `ariaLabel` | `string` |  |  | `'Loading page'` |  |
 | `class` | `string` |  |  | `''` |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-skeleton-bg` | `var(--svadmin-fill-2, var(--muted))` | Skeleton placeholder base background |
+| `shimmerColor` | `--svadmin-skeleton-shimmer-color` | `var(--svadmin-fill-3, var(--border))` | Skeleton animated shimmer highlight color |
+| `radius` | `--svadmin-skeleton-radius` | `var(--border-radius-small, 2px)` | Skeleton block border radius |
 
 ### PageToolbar
 
@@ -14069,6 +14450,15 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `extra` | `Snippet` |  | Extra actions slot on the top right |
 | `children` | `Snippet` |  | Children slot |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `labelColor` | `--svadmin-descriptions-label-color` | `var(--muted-foreground)` | Descriptions field label text color |
+| `contentColor` | `--svadmin-descriptions-content-color` | `var(--foreground)` | Descriptions field value text color |
+| `borderColor` | `--svadmin-descriptions-border-color` | `var(--border)` | Bordered descriptions cell divider color |
+| `headerBg` | `--svadmin-descriptions-header-bg` | `color-mix(in oklch, var(--muted) 40%, transparent)` | Bordered descriptions label cell background |
 
 ### ProDescriptionsItem
 
@@ -15384,6 +15774,14 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `children` | `Snippet` |  | Content to render when loading is false |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-skeleton-bg` | `var(--svadmin-fill-2, var(--muted))` | Skeleton placeholder base background |
+| `shimmerColor` | `--svadmin-skeleton-shimmer-color` | `var(--svadmin-fill-3, var(--border))` | Skeleton animated shimmer highlight color |
+| `radius` | `--svadmin-skeleton-radius` | `var(--border-radius-small, 2px)` | Skeleton block border radius |
+
 ### ProTable
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/AutoTable.svelte`
@@ -15982,6 +16380,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `onchange` | `((value: RangeSliderValue) => void)` |  |  |
 | `onChangeComplete` | `((value: RangeSliderValue) => void)` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `railBg` | `--svadmin-slider-rail-bg` | `var(--svadmin-fill-3, var(--muted))` | Slider resting rail background |
+| `trackBg` | `--svadmin-slider-track-bg` | `var(--primary)` | Slider active range background |
+| `thumbSize` | `--svadmin-slider-thumb-size` | `14px` | Slider thumb diameter |
+| `thumbBorderColor` | `--svadmin-slider-thumb-border-color` | `var(--primary)` | Slider thumb border color |
+
 ### Rate
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/Rate.svelte`
@@ -16018,6 +16425,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `onChange` | `((value: number) => void)` |  |  |
 | `onHoverChange` | `((value: number) => void)` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `starColor` | `--svadmin-rate-star-color` | `var(--color-gold-6, var(--warning))` | Filled rating star color |
+| `starBg` | `--svadmin-rate-star-bg` | `var(--muted-foreground)` | Unfilled rating star color |
+| `starSize` | `--svadmin-rate-star-size` | `32px` | Default rating star button dimension |
+| `starGap` | `--svadmin-rate-star-gap` | `2px` | Spacing between rating stars |
+
 ### RateLimitPolicyPanel
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/RateLimitPolicyPanel.svelte`
@@ -16051,6 +16467,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `size` | `RatingSize` |  |  | `'default'` |  |
 | `nullLabel` | `string` |  |  | `'—'` |  |
 | `class` | `string` |  |  | `''` |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `starColor` | `--svadmin-rate-star-color` | `var(--color-gold-6, var(--warning))` | Filled rating star color |
+| `starBg` | `--svadmin-rate-star-bg` | `var(--muted-foreground)` | Unfilled rating star color |
+| `starSize` | `--svadmin-rate-star-size` | `32px` | Default rating star button dimension |
+| `starGap` | `--svadmin-rate-star-gap` | `2px` | Spacing between rating stars |
 
 ### RealtimeMonitorView
 
@@ -17988,6 +18413,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | --- | --- | --- | --- |
 | `onRangeChange` | `((value: RangeSliderValue) => void)` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `railBg` | `--svadmin-slider-rail-bg` | `var(--svadmin-fill-3, var(--muted))` | Slider resting rail background |
+| `trackBg` | `--svadmin-slider-track-bg` | `var(--primary)` | Slider active range background |
+| `thumbSize` | `--svadmin-slider-thumb-size` | `14px` | Slider thumb diameter |
+| `thumbBorderColor` | `--svadmin-slider-thumb-border-color` | `var(--primary)` | Slider thumb border color |
+
 ### SliderCaptcha
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/SliderCaptcha.svelte`
@@ -18444,6 +18878,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `formatter` | `Snippet<[{ value: number \| string; formatted: string }]>` |  |  |
 | `children` | `Snippet` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `titleColor` | `--svadmin-statistic-title-color` | `var(--muted-foreground)` | Statistic label text color |
+| `titleFontSize` | `--svadmin-statistic-title-font-size` | `var(--svadmin-text-body)` | Statistic label font size |
+| `valueColor` | `--svadmin-statistic-value-color` | `var(--foreground)` | Statistic value text color |
+| `valueFontSize` | `--svadmin-statistic-value-font-size` | `1.625rem` | Statistic value font size |
+
 ### StatisticCard
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/StatisticCard.svelte`
@@ -18478,6 +18921,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `chart` | `Snippet` |  | Embedded chart or sparkline slot |
 | `footer` | `Snippet` |  | Bottom footer summary slot |
 | `children` | `Snippet` |  | Card content slot |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `titleColor` | `--svadmin-statistic-title-color` | `var(--muted-foreground)` | Statistic label text color |
+| `titleFontSize` | `--svadmin-statistic-title-font-size` | `var(--svadmin-text-body)` | Statistic label font size |
+| `valueColor` | `--svadmin-statistic-value-color` | `var(--foreground)` | Statistic value text color |
+| `valueFontSize` | `--svadmin-statistic-value-font-size` | `1.625rem` | Statistic value font size |
 
 ### StatisticCardGroup
 
@@ -18551,6 +19003,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
 | `footer` | `Snippet` |  | Optional footer snippet for additional content below the value |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `titleColor` | `--svadmin-statistic-title-color` | `var(--muted-foreground)` | Statistic label text color |
+| `titleFontSize` | `--svadmin-statistic-title-font-size` | `var(--svadmin-text-body)` | Statistic label font size |
+| `valueColor` | `--svadmin-statistic-value-color` | `var(--foreground)` | Statistic value text color |
+| `valueFontSize` | `--svadmin-statistic-value-font-size` | `1.625rem` | Statistic value font size |
 
 ### StatusBadge
 
@@ -18722,6 +19183,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `stepsRender` | `Snippet<[{ steps: StepDef[]; current: number; goto: (index: number) => void }]>` |  |  |
 | `stepFormRender` | `Snippet<[{ step: StepDef; index: number; values: Record<string, unknown>; setValue: (key: string, val: unknown) => void; fields: FieldDefinition[] }]>` |  |  |
 | `children` | `Snippet` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `iconSize` | `--svadmin-steps-icon-size` | `1.75rem` | Step indicator circle size |
+| `processBg` | `--svadmin-steps-process-bg` | `var(--primary)` | Active process step indicator background |
+| `finishBg` | `--svadmin-steps-finish-bg` | `var(--primary-light-1, var(--accent))` | Finished step indicator background |
+| `connectorColor` | `--svadmin-steps-connector-color` | `var(--border)` | Resting step connector line color |
 
 ### StepsFormIndicators
 
@@ -19258,6 +19728,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | --- | --- | --- | --- |
 | `onChange` | `( nextTargetKeys: (string \| number)[], direction: 'left' \| 'right', moveKeys: (string \| number)[], ) => void` |  |  |
 | `onchange` | `( nextTargetKeys: (string \| number)[], direction: 'left' \| 'right', moveKeys: (string \| number)[], ) => void` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `panelBg` | `--svadmin-transfer-panel-bg` | `var(--card)` | Transfer list panel background |
+| `panelBorderColor` | `--svadmin-transfer-panel-border-color` | `var(--border)` | Transfer list panel border color |
+| `panelHeight` | `--svadmin-transfer-panel-height` | `18rem` | Transfer list panel height |
+| `itemSelectedBg` | `--svadmin-transfer-item-selected-bg` | `color-mix(in oklch, var(--primary) 10%, transparent)` | Selected transfer row background |
 
 ### Tag
 
@@ -19901,6 +20380,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `label` | `string` |  |  | `'Timeline'` |  |
 | `lineType` | `'solid' \| 'dashed' \| 'dotted'` |  |  | `'solid'` | 列表级连线样式，节点可用 'lineType' 覆盖。 |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `TimelineClassNames` |  |  |  |  |
 
 #### Snippets
 
@@ -19909,6 +20389,13 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `pendingDot` | `Snippet` |  |  |
 | `dot` | `Snippet<[TimelineEntry]>` |  |  |
 | `children` | `Snippet<[TimelineEntry]> \| Snippet` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `dotColor` | `--svadmin-timeline-dot-color` | `var(--primary)` | Default timeline node dot color |
+| `lineColor` | `--svadmin-timeline-line-color` | `var(--border)` | Default timeline axis line color |
 
 ### TimelineItem
 
@@ -20322,6 +20809,13 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | --- | --- | --- | --- |
 | `children` | `Snippet` | yes |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-tooltip-bg` | `var(--color-tooltip-bg, var(--svadmin-ink))` | Tooltip surface background |
+| `radius` | `--svadmin-tooltip-radius` | `var(--border-radius-small, 2px)` | Tooltip border radius |
+
 ### TopProgressBar
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/TopProgressBar.svelte`
@@ -20506,6 +21000,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `listBody` | `Snippet<[TransferBodyContext]>` |  |  |
 | `renderItem` | `Snippet<[{ item: TransferItem; direction: 'left' \| 'right' }]>` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `panelBg` | `--svadmin-transfer-panel-bg` | `var(--card)` | Transfer list panel background |
+| `panelBorderColor` | `--svadmin-transfer-panel-border-color` | `var(--border)` | Transfer list panel border color |
+| `panelHeight` | `--svadmin-transfer-panel-height` | `18rem` | Transfer list panel height |
+| `itemSelectedBg` | `--svadmin-transfer-item-selected-bg` | `color-mix(in oklch, var(--primary) 10%, transparent)` | Selected transfer row background |
+
 ### TranslationManager
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/I18nStudio.svelte`
@@ -20574,6 +21077,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `loadMore` | `(node: TreeNode) => Promise<TreeNode[]>` |  |  |  |  |
 | `emptyText` | `string` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `TreeClassNames` |  |  |  |  |
 
 #### Events & Callbacks
 
@@ -20598,6 +21102,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `icon` | `Snippet<[{ node: TreeNode; expanded: boolean }]>` |  |  |
 | `titleRender` | `Snippet<[TreeNode]>` |  |  |
 | `extra` | `Snippet<[TreeNode]>` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `nodeHeight` | `--svadmin-tree-node-height` | `2rem` | Default tree node row height |
+| `nodeHoverBg` | `--svadmin-tree-node-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | Tree node hover background |
+| `nodeSelectedBg` | `--svadmin-tree-node-selected-bg` | `var(--svadmin-fill-2, var(--muted))` | Selected tree node background |
+| `nodeSelectedColor` | `--svadmin-tree-node-selected-color` | `var(--primary)` | Selected tree node text color |
 
 ### TreemapChart
 
@@ -20697,6 +21210,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | --- | --- | --- | --- |
 | `tagRender` | `Snippet<[{ value: string \| number; label: string; closable: boolean; onClose: () => void }]>` |  |  |
 
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `nodeHeight` | `--svadmin-tree-node-height` | `2rem` | Default tree node row height |
+| `nodeHoverBg` | `--svadmin-tree-node-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | Tree node hover background |
+| `nodeSelectedBg` | `--svadmin-tree-node-selected-bg` | `var(--svadmin-fill-2, var(--muted))` | Selected tree node background |
+| `nodeSelectedColor` | `--svadmin-tree-node-selected-color` | `var(--primary)` | Selected tree node text color |
+
 ### TreeTable
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/TreeTable.svelte`
@@ -20791,6 +21313,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | --- | --- | --- | --- |
 | `onChange` | `(( nextTargetKeys: (string \| number)[], direction: 'left' \| 'right', moveKeys: (string \| number)[], ) => void)` |  |  |
 | `onchange` | `(( nextTargetKeys: (string \| number)[], direction: 'left' \| 'right', moveKeys: (string \| number)[], ) => void)` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `panelBg` | `--svadmin-transfer-panel-bg` | `var(--card)` | Transfer list panel background |
+| `panelBorderColor` | `--svadmin-transfer-panel-border-color` | `var(--border)` | Transfer list panel border color |
+| `panelHeight` | `--svadmin-transfer-panel-height` | `18rem` | Transfer list panel height |
+| `itemSelectedBg` | `--svadmin-transfer-item-selected-bg` | `color-mix(in oklch, var(--primary) 10%, transparent)` | Selected transfer row background |
 
 ### TreeTransferSelect
 
@@ -21193,6 +21724,16 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onchange` | `(value: string \| string[] \| null) => void` |  |  |
+
+#### Component Tokens
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `dropzoneBg` | `--svadmin-upload-dropzone-bg` | `var(--svadmin-fill-1, var(--muted))` | Upload drag dropzone resting background |
+| `dropzoneHoverBg` | `--svadmin-upload-dropzone-hover-bg` | `var(--svadmin-fill-3, var(--muted))` | Upload drag dropzone hover background |
+| `dropzoneBorderColor` | `--svadmin-upload-dropzone-border-color` | `var(--border)` | Upload drag dropzone dashed border color |
+| `radius` | `--svadmin-upload-radius` | `var(--border-radius-small, 2px)` | Upload dropzone & file row border radius |
+| `itemBg` | `--svadmin-upload-item-bg` | `var(--svadmin-fill-1, var(--muted))` | Uploaded file list row background |
 
 ### UrlField
 
@@ -22241,7 +22782,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `values` | `unknown` |  | $bindable | `[]` |  |
 
 
-## Component Design Tokens (12 groups · 59 tokens)
+## Component Design Tokens (35 groups · 149 tokens)
 
 All tokens are defined in `packages/ui/src/styles/component-tokens.css`, backed by semantic primitives, and overridable via `ConfigProvider.themeConfig.components` or CSS custom properties.
 
@@ -22363,6 +22904,211 @@ All tokens are defined in `packages/ui/src/styles/component-tokens.css`, backed 
 | --- | --- | --- | --- |
 | `labelColor` | `--svadmin-form-label-color` | `var(--foreground)` | Form field label text color |
 | `labelFontSize` | `--svadmin-form-label-font-size` | `var(--svadmin-text-body)` | Form field label font size |
+
+### DatePicker
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `triggerBg` | `--svadmin-date-picker-trigger-bg` | `var(--svadmin-fill-2, var(--muted))` | DatePicker trigger background |
+| `triggerHoverBg` | `--svadmin-date-picker-trigger-hover-bg` | `var(--svadmin-fill-3, var(--border))` | DatePicker trigger hover background |
+| `triggerRadius` | `--svadmin-date-picker-trigger-radius` | `var(--border-radius-small, 2px)` | DatePicker trigger border radius |
+| `cellActiveBg` | `--svadmin-date-picker-cell-active-bg` | `var(--primary)` | Selected calendar cell background |
+
+### Cascader
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `triggerBg` | `--svadmin-cascader-trigger-bg` | `var(--svadmin-fill-2, var(--muted))` | Cascader trigger background |
+| `triggerRadius` | `--svadmin-cascader-trigger-radius` | `var(--border-radius-small, 2px)` | Cascader trigger border radius |
+| `optionHoverBg` | `--svadmin-cascader-option-hover-bg` | `var(--muted)` | Cascader option hover background |
+| `tagBg` | `--svadmin-cascader-tag-bg` | `var(--muted)` | Cascader multi-select tag background |
+
+### Tree
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `nodeHeight` | `--svadmin-tree-node-height` | `2rem` | Default tree node row height |
+| `nodeHoverBg` | `--svadmin-tree-node-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | Tree node hover background |
+| `nodeSelectedBg` | `--svadmin-tree-node-selected-bg` | `var(--svadmin-fill-2, var(--muted))` | Selected tree node background |
+| `nodeSelectedColor` | `--svadmin-tree-node-selected-color` | `var(--primary)` | Selected tree node text color |
+
+### Transfer
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `panelBg` | `--svadmin-transfer-panel-bg` | `var(--card)` | Transfer list panel background |
+| `panelBorderColor` | `--svadmin-transfer-panel-border-color` | `var(--border)` | Transfer list panel border color |
+| `panelHeight` | `--svadmin-transfer-panel-height` | `18rem` | Transfer list panel height |
+| `itemSelectedBg` | `--svadmin-transfer-item-selected-bg` | `color-mix(in oklch, var(--primary) 10%, transparent)` | Selected transfer row background |
+
+### Steps
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `iconSize` | `--svadmin-steps-icon-size` | `1.75rem` | Step indicator circle size |
+| `processBg` | `--svadmin-steps-process-bg` | `var(--primary)` | Active process step indicator background |
+| `finishBg` | `--svadmin-steps-finish-bg` | `var(--primary-light-1, var(--accent))` | Finished step indicator background |
+| `connectorColor` | `--svadmin-steps-connector-color` | `var(--border)` | Resting step connector line color |
+
+### Collapse
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-collapse-bg` | `var(--card)` | Collapse container background |
+| `borderColor` | `--svadmin-collapse-border-color` | `var(--border)` | Collapse divider & border color |
+| `headerBg` | `--svadmin-collapse-header-bg` | `var(--card)` | Collapse item header background |
+| `headerHoverBg` | `--svadmin-collapse-header-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | Collapse item header hover background |
+
+### Timeline
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `dotColor` | `--svadmin-timeline-dot-color` | `var(--primary)` | Default timeline node dot color |
+| `lineColor` | `--svadmin-timeline-line-color` | `var(--border)` | Default timeline axis line color |
+
+### Tooltip
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-tooltip-bg` | `var(--color-tooltip-bg, var(--svadmin-ink))` | Tooltip surface background |
+| `radius` | `--svadmin-tooltip-radius` | `var(--border-radius-small, 2px)` | Tooltip border radius |
+
+### Alert
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `radius` | `--svadmin-alert-radius` | `var(--border-radius-small, 2px)` | Alert banner border radius |
+| `paddingBlock` | `--svadmin-alert-padding-block` | `8px` | Alert vertical padding |
+| `paddingInline` | `--svadmin-alert-padding-inline` | `15px` | Alert horizontal padding |
+| `infoBg` | `--svadmin-alert-info-bg` | `var(--primary-light-1, var(--accent))` | Default info alert background |
+
+### Badge
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `radius` | `--svadmin-badge-radius` | `var(--radius-sm)` | Badge pill border radius |
+| `height` | `--svadmin-badge-height` | `1.25rem` | Default badge min-height |
+| `paddingInline` | `--svadmin-badge-padding-inline` | `0.625rem` | Default badge horizontal padding |
+| `fontSize` | `--svadmin-badge-font-size` | `0.75rem` | Default badge font size |
+
+### Switch
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `uncheckedBg` | `--svadmin-switch-unchecked-bg` | `var(--svadmin-fill-4, var(--input))` | Unchecked switch track background |
+| `checkedBg` | `--svadmin-switch-checked-bg` | `var(--primary)` | Checked switch track background |
+| `thumbBg` | `--svadmin-switch-thumb-bg` | `var(--color-bg-white, var(--color-white, var(--card)))` | Switch thumb knob background |
+
+### Slider
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `railBg` | `--svadmin-slider-rail-bg` | `var(--svadmin-fill-3, var(--muted))` | Slider resting rail background |
+| `trackBg` | `--svadmin-slider-track-bg` | `var(--primary)` | Slider active range background |
+| `thumbSize` | `--svadmin-slider-thumb-size` | `14px` | Slider thumb diameter |
+| `thumbBorderColor` | `--svadmin-slider-thumb-border-color` | `var(--primary)` | Slider thumb border color |
+
+### Progress
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `height` | `--svadmin-progress-height` | `4px` | Linear progress track height |
+| `trackBg` | `--svadmin-progress-track-bg` | `var(--svadmin-fill-3, var(--border))` | Progress background track color |
+| `fillBg` | `--svadmin-progress-fill-bg` | `var(--primary)` | Default progress indicator fill color |
+| `infoColor` | `--svadmin-progress-info-color` | `var(--muted-foreground)` | Progress percentage label text color |
+
+### Popover
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-popover-bg` | `var(--popover)` | Popover panel surface background |
+| `borderColor` | `--svadmin-popover-border-color` | `var(--border)` | Popover panel border color |
+| `radius` | `--svadmin-popover-radius` | `var(--radius)` | Popover panel border radius |
+| `shadow` | `--svadmin-popover-shadow` | `var(--svadmin-shadow-popup, var(--svadmin-shadow-overlay))` | Popover panel elevation shadow |
+
+### Dropdown
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-dropdown-bg` | `var(--popover)` | Dropdown menu surface background |
+| `borderColor` | `--svadmin-dropdown-border-color` | `var(--svadmin-fill-3, var(--border))` | Dropdown menu border color |
+| `radius` | `--svadmin-dropdown-radius` | `var(--radius)` | Dropdown menu border radius |
+| `itemHoverBg` | `--svadmin-dropdown-item-hover-bg` | `var(--svadmin-select-option-hover-bg, var(--muted))` | Dropdown item hover background |
+| `shadow` | `--svadmin-dropdown-shadow` | `var(--svadmin-shadow-popup, var(--svadmin-shadow-overlay))` | Dropdown menu elevation shadow |
+
+### Upload
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `dropzoneBg` | `--svadmin-upload-dropzone-bg` | `var(--svadmin-fill-1, var(--muted))` | Upload drag dropzone resting background |
+| `dropzoneHoverBg` | `--svadmin-upload-dropzone-hover-bg` | `var(--svadmin-fill-3, var(--muted))` | Upload drag dropzone hover background |
+| `dropzoneBorderColor` | `--svadmin-upload-dropzone-border-color` | `var(--border)` | Upload drag dropzone dashed border color |
+| `radius` | `--svadmin-upload-radius` | `var(--border-radius-small, 2px)` | Upload dropzone & file row border radius |
+| `itemBg` | `--svadmin-upload-item-bg` | `var(--svadmin-fill-1, var(--muted))` | Uploaded file list row background |
+
+### Notification
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-notification-bg` | `var(--card)` | Notification card surface background |
+| `borderColor` | `--svadmin-notification-border-color` | `var(--border)` | Notification card border color |
+| `radius` | `--svadmin-notification-radius` | `var(--radius)` | Notification card border radius |
+| `width` | `--svadmin-notification-width` | `340px` | Notification card width |
+| `padding` | `--svadmin-notification-padding` | `20px` | Notification card padding |
+
+### Descriptions
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `labelColor` | `--svadmin-descriptions-label-color` | `var(--muted-foreground)` | Descriptions field label text color |
+| `contentColor` | `--svadmin-descriptions-content-color` | `var(--foreground)` | Descriptions field value text color |
+| `borderColor` | `--svadmin-descriptions-border-color` | `var(--border)` | Bordered descriptions cell divider color |
+| `headerBg` | `--svadmin-descriptions-header-bg` | `color-mix(in oklch, var(--muted) 40%, transparent)` | Bordered descriptions label cell background |
+
+### Avatar
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-avatar-bg` | `var(--svadmin-fill-4, var(--muted))` | Avatar fallback surface background |
+| `color` | `--svadmin-avatar-color` | `var(--foreground)` | Avatar fallback text color |
+| `size` | `--svadmin-avatar-size` | `2.5rem` | Default avatar dimension |
+| `squareRadius` | `--svadmin-avatar-square-radius` | `var(--radius-md)` | Square avatar border radius |
+
+### Breadcrumb
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `itemColor` | `--svadmin-breadcrumb-item-color` | `var(--muted-foreground)` | Breadcrumb ancestor item text color |
+| `lastItemColor` | `--svadmin-breadcrumb-last-item-color` | `var(--foreground)` | Breadcrumb active current-page text color |
+| `linkHoverBg` | `--svadmin-breadcrumb-link-hover-bg` | `var(--svadmin-fill-2, var(--muted))` | Breadcrumb link hover background |
+| `linkHoverColor` | `--svadmin-breadcrumb-link-hover-color` | `var(--link-6, var(--primary))` | Breadcrumb link hover text color |
+| `fontSize` | `--svadmin-breadcrumb-font-size` | `var(--svadmin-text-body)` | Breadcrumb font size |
+
+### Rate
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `starColor` | `--svadmin-rate-star-color` | `var(--color-gold-6, var(--warning))` | Filled rating star color |
+| `starBg` | `--svadmin-rate-star-bg` | `var(--muted-foreground)` | Unfilled rating star color |
+| `starSize` | `--svadmin-rate-star-size` | `32px` | Default rating star button dimension |
+| `starGap` | `--svadmin-rate-star-gap` | `2px` | Spacing between rating stars |
+
+### Statistic
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `titleColor` | `--svadmin-statistic-title-color` | `var(--muted-foreground)` | Statistic label text color |
+| `titleFontSize` | `--svadmin-statistic-title-font-size` | `var(--svadmin-text-body)` | Statistic label font size |
+| `valueColor` | `--svadmin-statistic-value-color` | `var(--foreground)` | Statistic value text color |
+| `valueFontSize` | `--svadmin-statistic-value-font-size` | `1.625rem` | Statistic value font size |
+
+### Skeleton
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-skeleton-bg` | `var(--svadmin-fill-2, var(--muted))` | Skeleton placeholder base background |
+| `shimmerColor` | `--svadmin-skeleton-shimmer-color` | `var(--svadmin-fill-3, var(--border))` | Skeleton animated shimmer highlight color |
+| `radius` | `--svadmin-skeleton-radius` | `var(--border-radius-small, 2px)` | Skeleton block border radius |
 
 
 ## Public Package Export Index

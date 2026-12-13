@@ -14,6 +14,28 @@ export type {
   ToolState,
 } from '@svadmin/core';
 
+export {
+  parseAgUiSseStream,
+  agUiEventsToAgentEvents,
+  agentEventToAgUiEvents,
+  createAgUiAgentProvider,
+} from './ag-ui.js';
+export type {
+  AgUiEvent,
+  AgUiEventType,
+  AgUiStreamObserver,
+  CreateAgUiAgentProviderOptions,
+} from './ag-ui.js';
+
+export { createAdminSurfaceActionBridge } from './action-loop.js';
+export type {
+  AdminSurfaceActionBridge,
+  AdminSurfaceActionBridgeOptions,
+  GenerativeActionOrigin,
+  GenerativeActionOutcome,
+  GenerativeAdminOperation,
+} from './action-loop.js';
+
 import type { ChatMessage, ChatMessagePart, ChatProvider } from '@svadmin/core';
 
 export type ChatProviderResponse = ReturnType<ChatProvider['sendMessage']>;

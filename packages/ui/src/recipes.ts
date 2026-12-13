@@ -430,6 +430,87 @@ const surfaceTableRecipeStyles = tv({
   defaultVariants: { density: "comfortable" },
 });
 
+const stepsRecipeStyles = tv({
+  slots: {
+    root: "svadmin-steps",
+    item: "svadmin-steps__item",
+    action: "svadmin-steps__action",
+    indicator: "svadmin-steps__indicator",
+    title: "svadmin-steps__title",
+    description: "svadmin-steps__description",
+    connector: "svadmin-steps__connector",
+  },
+  variants: {
+    lineless: { true: { root: "svadmin-steps--lineless" }, false: {} },
+  },
+  defaultVariants: { lineless: false },
+});
+
+const collapseRecipeStyles = tv({
+  slots: {
+    root: "svadmin-collapse",
+    item: "svadmin-collapse__item",
+    header: "svadmin-collapse-item__header",
+    trigger: "svadmin-collapse__trigger",
+    icon: "svadmin-collapse__icon",
+    content: "svadmin-collapse__content",
+    body: "svadmin-collapse__content-inner",
+  },
+  variants: {
+    bordered: { true: {}, false: { root: "svadmin-collapse--borderless" } },
+    ghost: { true: { root: "svadmin-collapse--borderless svadmin-collapse--ghost" }, false: {} },
+  },
+  defaultVariants: { bordered: true, ghost: false },
+});
+
+const timelineRecipeStyles = tv({
+  slots: {
+    root: "svadmin-timeline",
+    item: "svadmin-timeline__item",
+    dot: "svadmin-timeline__marker",
+    content: "svadmin-timeline__content",
+    time: "svadmin-timeline__time",
+    title: "svadmin-timeline__title",
+    description: "svadmin-timeline__description",
+  },
+});
+
+const treeRecipeStyles = tv({
+  slots: {
+    root: "svadmin-tree",
+    row: "svadmin-tree__row",
+    indent: "svadmin-tree__indent",
+    switcher: "svadmin-tree__switcher",
+    item: "svadmin-tree__item",
+    label: "svadmin-tree__label",
+    empty: "svadmin-tree__empty",
+  },
+  variants: {
+    showLine: { true: { root: "svadmin-tree--lines" }, false: {} },
+  },
+  defaultVariants: { showLine: false },
+});
+
+const datePickerRecipeStyles = tv({
+  slots: {
+    root: "svadmin-date-picker relative flex w-full items-center gap-1",
+    trigger: "svadmin-date-picker__trigger",
+    panel: "svadmin-date-picker-panel w-auto p-0",
+    cell: "svadmin-date-picker__cell",
+    footer: "svadmin-date-picker__footer",
+  },
+});
+
+const cascaderRecipeStyles = tv({
+  slots: {
+    root: "svadmin-cascader relative w-full",
+    trigger: "cascader-control svadmin-cascader-trigger",
+    display: "cascader-display flex min-w-0 flex-1 items-center gap-1 overflow-hidden",
+    tag: "svadmin-cascader-tag inline-flex items-center gap-1",
+    panel: "svadmin-cascader-panel w-auto min-w-[180px] p-0 shadow-lg border border-border",
+  },
+});
+
 export interface CardClassNames { root?: string | undefined; cover?: string | undefined; header?: string | undefined; title?: string | undefined; action?: string | undefined; body?: string | undefined; loading?: string | undefined; }
 export interface AlertClassNames { root?: string | undefined; icon?: string | undefined; title?: string | undefined; description?: string | undefined; action?: string | undefined; }
 export interface TabsClassNames { root?: string | undefined; bar?: string | undefined; list?: string | undefined; trigger?: string | undefined; content?: string | undefined; }
@@ -437,6 +518,12 @@ export interface DialogClassNames { overlay?: string | undefined; content?: stri
 export interface SheetClassNames { overlay?: string | undefined; panel?: string | undefined; content?: string | undefined; resizeHandle?: string | undefined; loading?: string | undefined; close?: string | undefined; }
 export interface InputClassNames { wrapper?: string | undefined; input?: string | undefined; prefix?: string | undefined; suffix?: string | undefined; addonBefore?: string | undefined; addonAfter?: string | undefined; count?: string | undefined; }
 export interface SelectClassNames { root?: string | undefined; }
+export interface StepsClassNames { root?: string | undefined; item?: string | undefined; action?: string | undefined; indicator?: string | undefined; title?: string | undefined; description?: string | undefined; connector?: string | undefined; }
+export interface CollapseClassNames { root?: string | undefined; item?: string | undefined; header?: string | undefined; trigger?: string | undefined; icon?: string | undefined; content?: string | undefined; body?: string | undefined; }
+export interface TimelineClassNames { root?: string | undefined; item?: string | undefined; dot?: string | undefined; content?: string | undefined; time?: string | undefined; title?: string | undefined; description?: string | undefined; }
+export interface TreeClassNames { root?: string | undefined; row?: string | undefined; indent?: string | undefined; switcher?: string | undefined; item?: string | undefined; label?: string | undefined; empty?: string | undefined; }
+export interface DatePickerClassNames { root?: string | undefined; trigger?: string | undefined; panel?: string | undefined; cell?: string | undefined; footer?: string | undefined; }
+export interface CascaderClassNames { root?: string | undefined; trigger?: string | undefined; display?: string | undefined; tag?: string | undefined; panel?: string | undefined; }
 export interface ContentPageClassNames { root?: string | undefined; }
 export interface ContentHeaderClassNames { root?: string | undefined; breadcrumbs?: string | undefined; currentCrumb?: string | undefined; row?: string | undefined; heading?: string | undefined; eyebrow?: string | undefined; title?: string | undefined; description?: string | undefined; actions?: string | undefined; }
 export interface MetricBlockClassNames { root?: string | undefined; header?: string | undefined; label?: string | undefined; icon?: string | undefined; skeleton?: string | undefined; value?: string | undefined; meta?: string | undefined; trend?: string | undefined; detail?: string | undefined; }
@@ -511,6 +598,30 @@ export const selectRecipe = (props: WithSlotClassNames<typeof selectRecipeStyles
   const { classNames, ...variantProps } = props;
   return resolveSlots(selectRecipeStyles(variantProps), classNames);
 };
+export const stepsRecipe = (props: WithSlotClassNames<typeof stepsRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(stepsRecipeStyles(variantProps), classNames);
+};
+export const collapseRecipe = (props: WithSlotClassNames<typeof collapseRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(collapseRecipeStyles(variantProps), classNames);
+};
+export const timelineRecipe = (props: WithSlotClassNames<typeof timelineRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(timelineRecipeStyles(variantProps), classNames);
+};
+export const treeRecipe = (props: WithSlotClassNames<typeof treeRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(treeRecipeStyles(variantProps), classNames);
+};
+export const datePickerRecipe = (props: WithSlotClassNames<typeof datePickerRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(datePickerRecipeStyles(variantProps), classNames);
+};
+export const cascaderRecipe = (props: WithSlotClassNames<typeof cascaderRecipeStyles> = {}) => {
+  const { classNames, ...variantProps } = props;
+  return resolveSlots(cascaderRecipeStyles(variantProps), classNames);
+};
 export const contentPageRecipe = (props: WithSlotClassNames<typeof contentPageRecipeStyles> = {}) => {
   const { classNames, ...variantProps } = props;
   return resolveSlots(contentPageRecipeStyles(variantProps), classNames);
@@ -567,6 +678,12 @@ export const allRecipes = {
   sheetRecipe,
   inputRecipe,
   selectRecipe,
+  stepsRecipe,
+  collapseRecipe,
+  timelineRecipe,
+  treeRecipe,
+  datePickerRecipe,
+  cascaderRecipe,
   contentPageRecipe,
   contentHeaderRecipe,
   metricBlockRecipe,
@@ -585,7 +702,9 @@ const recipeStyles = {
   buttonRecipe: buttonRecipeStyles, badgeRecipe: badgeRecipeStyles, textareaRecipe: textareaRecipeStyles,
   cardRecipe: cardRecipeStyles, alertRecipe: alertRecipeStyles, tabsRecipe: tabsRecipeStyles,
   dialogRecipe: dialogRecipeStyles, sheetRecipe: sheetRecipeStyles, inputRecipe: inputRecipeStyles,
-  selectRecipe: selectRecipeStyles,
+  selectRecipe: selectRecipeStyles, stepsRecipe: stepsRecipeStyles, collapseRecipe: collapseRecipeStyles,
+  timelineRecipe: timelineRecipeStyles, treeRecipe: treeRecipeStyles, datePickerRecipe: datePickerRecipeStyles,
+  cascaderRecipe: cascaderRecipeStyles,
   contentPageRecipe: contentPageRecipeStyles, contentHeaderRecipe: contentHeaderRecipeStyles,
   metricBlockRecipe: metricBlockRecipeStyles, productSectionRecipe: productSectionRecipeStyles,
   productToolbarRecipe: productToolbarRecipeStyles, productWorkspaceRecipe: productWorkspaceRecipeStyles,
@@ -594,7 +713,14 @@ const recipeStyles = {
   surfaceTableRecipe: surfaceTableRecipeStyles,
 } satisfies Record<keyof typeof allRecipes, unknown>;
 
-export function describeRecipe(name: keyof typeof allRecipes) {
+export interface RecipeDescription {
+  readonly slots: string[];
+  readonly variants: Record<string, string[]>;
+  readonly defaults: Record<string, string | boolean | undefined>;
+}
+
+// 显式返回类型：配方数量增长后推断类型会超过序列化上限，导致 .d.ts 无法产出。
+export function describeRecipe(name: keyof typeof allRecipes): RecipeDescription {
   const styles = recipeStyles[name];
   const slots = Object.keys(styles.slots ?? {}).filter(slot => slot !== "base");
   return {

@@ -544,7 +544,7 @@ const PARITY_ITEMS: ParityItem[] = [
   { name: 'ProCardDivider', uiComponent: 'ProCardDivider.svelte', liteComponent: 'LiteDivider.svelte', category: 'layout', status: 'exact', strategy: '复用服务端分隔线与标题' },
   { name: 'ProCardTabPane', uiComponent: 'ProCardTabPane.svelte', liteComponent: 'LiteTabs.svelte', category: 'layout', status: 'exact', strategy: '复用 URL 驱动的服务端选项卡' },
   { name: 'MetricBlock', uiComponent: 'MetricBlock.svelte', liteComponent: 'LiteStatsCard.svelte', category: 'widgets', status: 'exact', strategy: '复用服务端指标卡、趋势与说明' },
-  { name: 'ChartContainer', uiComponent: 'ChartContainer.svelte', liteComponent: 'LiteWidgetContainer.svelte', category: 'widgets', status: 'exact', strategy: '复用服务端图表外壳、更新时间与加载/错误态' },
+  { name: 'ChartContainer', uiComponent: 'content/ChartContainer.svelte', liteComponent: 'LiteWidgetContainer.svelte', category: 'widgets', status: 'exact', strategy: '复用服务端图表外壳、更新时间与加载/错误态' },
   { name: 'ScrollableTable', uiComponent: 'ScrollableTable.svelte', liteComponent: 'LiteTable.svelte', category: 'advanced', status: 'exact', strategy: '服务端可横向滚动原生表格' },
   { name: 'GroupedTable', uiComponent: 'GroupedTable.svelte', liteComponent: 'LiteTable.svelte', category: 'advanced', status: 'fallback', strategy: '服务端原生表格与分组标题行；分组折叠与虚拟滚动由 SPA 承接' },
 

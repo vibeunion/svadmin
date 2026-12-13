@@ -108,7 +108,7 @@
   .lite-calendar table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   .lite-calendar th { padding: 8px 4px; color: #86909C; font-size: 11px; font-weight: 600; text-align: center; }
   .lite-calendar td { position: relative; height: 40px; padding: 4px; border: 1px solid #F2F3F5; color: #1D2129; font-size: 12px; text-align: center; }
-  .lite-calendar td a, .lite-calendar td > span:first-child { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; color: inherit; text-decoration: none; }
+  .lite-calendar td a, .lite-calendar td > span:first-child { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 999px; color: inherit; text-decoration: none; }
   .lite-calendar td a:hover { background: #F7F8FA; color: #165DFF; }
   .lite-calendar td[data-selected] a, .lite-calendar td[data-selected] > span:first-child { background: #165DFF; color: #fff; }
   .lite-calendar td[data-outside] { color: #C9CDD4; }

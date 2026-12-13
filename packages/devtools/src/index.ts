@@ -7,6 +7,12 @@
  * use to publish redacted, JSON-safe diagnostics.
  */
 export { createDevtoolsSnapshot, redactDevtoolsRecord } from '@svadmin/devtools-contract';
+export { captureGenerativeUIIssues, captureGenerativeUIRepairs } from './generative-ui';
+export type {
+  CaptureGenerativeUIDiagnosticOptions,
+  GenerativeUIRepairActionLike,
+  GenerativeUIValidationIssueLike,
+} from './generative-ui';
 export type {
   DevtoolsWritebackPayload,
   DevtoolsWritebackResult,
