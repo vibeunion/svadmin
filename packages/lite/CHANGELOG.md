@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.39.0](https://github.com/vibeunion/svadmin/compare/lite-v0.38.0...lite-v0.39.0) (2026-12-13)
+
+
+### 🚀 Features
+
+* **generative-ui:** permission-filtered surface DSL, AG-UI action loop, and MCP-Apps views ([d4d3cc3](https://github.com/vibeunion/svadmin/commit/d4d3cc31936b35c93ec32c55d25d9fa091d5adea))
+* **lite,docs:** reach 100% SSR styling hook coverage and sync parity docs ([43e9f8b](https://github.com/vibeunion/svadmin/commit/43e9f8bb755b6206c0cfb8e561705143dae9f8f1))
+
+
+### 🐛 Bug Fixes
+
+* **lite:** enforce strict IE11 CSS baseline and reach 100% SSR behavior assertions ([43ded9b](https://github.com/vibeunion/svadmin/commit/43ded9b95d855fc28b4628c7a9b4081a3032b31a))
+
 ## [0.38.0](https://github.com/vibeunion/svadmin/compare/lite-v0.37.0...lite-v0.38.0) (2026-12-10)
 
 

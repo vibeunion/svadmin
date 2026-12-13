@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.147.0](https://github.com/vibeunion/svadmin/compare/ui-v0.146.0...ui-v0.147.0) (2026-12-13)
+
+
+### 🚀 Features
+
+* **generative-ui:** permission-filtered surface DSL, AG-UI action loop, and MCP-Apps views ([d4d3cc3](https://github.com/vibeunion/svadmin/commit/d4d3cc31936b35c93ec32c55d25d9fa091d5adea))
+* **ui,docs:** expand component token registry to 35 groups and 149 tokens ([4c53670](https://github.com/vibeunion/svadmin/commit/4c5367099d119a4a3df9294937597a5937ec7e61))
+* **ui:** expand component token registry to 20 groups and add slot recipes ([eb541f6](https://github.com/vibeunion/svadmin/commit/eb541f6a53a512e92ead616bb4268930aa34cde3))
+
+
+### 🐛 Bug Fixes
+
+* **ui:** annotate component registry types so declarations still emit ([39149e8](https://github.com/vibeunion/svadmin/commit/39149e8a27952403d8f77140cbbb4807b5600a5f))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/devtools bumped to 0.8.0
+  * devDependencies
+    * @svadmin/ai-elements bumped to 0.17.0
+
 ## [0.146.0](https://github.com/vibeunion/svadmin/compare/ui-v0.145.1...ui-v0.146.0) (2026-12-10)
 
 

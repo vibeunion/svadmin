@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/vibeunion/svadmin/compare/app-v0.3.2...app-v0.4.0) (2026-12-13)
+
+
+### 🚀 Features
+
+* **generative-ui:** permission-filtered surface DSL, AG-UI action loop, and MCP-Apps views ([d4d3cc3](https://github.com/vibeunion/svadmin/commit/d4d3cc31936b35c93ec32c55d25d9fa091d5adea))
+* **generative-ui:** wire permission-filtered surface DSL and AG-UI action loop ([5d1c53c](https://github.com/vibeunion/svadmin/commit/5d1c53cc6c169e96a79aa0a0a86dae5126630cfc))
+
+
+### 🐛 Bug Fixes
+
+* **app:** stop resource pageSize from raising the surface page cap ([dd423ba](https://github.com/vibeunion/svadmin/commit/dd423ba33b392d792ed5fbed14739332be3b1929))
+
 ## [0.3.2](https://github.com/vibeunion/svadmin/compare/app-v0.3.1...app-v0.3.2) (2026-12-10)
 
 

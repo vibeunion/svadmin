@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.68.1](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.68.0...create-svadmin-v0.68.1) (2026-12-13)
+
+
+### 🔧 Miscellaneous Chores
+
+* **example:** merge origin/main with generative workbench bundle measurements ([02e4a4b](https://github.com/vibeunion/svadmin/commit/02e4a4b835496b277dcbe2b1d2008cb61c8f57de))
+
 ## [0.68.0](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.67.1...create-svadmin-v0.68.0) (2026-12-10)
 
 
