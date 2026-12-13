@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/lite",
-  "version": "0.38.0",
+  "version": "0.39.0",
   "description": "SSR-first lightweight admin UI for @svadmin with optional progressive enhancement",
   "type": "module",
   "sideEffects": [

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.0](https://github.com/vibeunion/svadmin/compare/devtools-v0.7.1...devtools-v0.8.0) (2026-12-13)
+
+
+### 🚀 Features
+
+* **generative-ui:** permission-filtered surface DSL, AG-UI action loop, and MCP-Apps views ([d4d3cc3](https://github.com/vibeunion/svadmin/commit/d4d3cc31936b35c93ec32c55d25d9fa091d5adea))
+* **generative-ui:** wire permission-filtered surface DSL and AG-UI action loop ([5d1c53c](https://github.com/vibeunion/svadmin/commit/5d1c53cc6c169e96a79aa0a0a86dae5126630cfc))
+
 ## [0.7.1](https://github.com/vibeunion/svadmin/compare/devtools-v0.7.0...devtools-v0.7.1) (2026-12-10)
 
 

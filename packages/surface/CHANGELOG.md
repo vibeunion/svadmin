@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.25.0](https://github.com/vibeunion/svadmin/compare/surface-v0.24.4...surface-v0.25.0) (2026-12-13)
+
+
+### 🚀 Features
+
+* **generative-ui:** permission-filtered surface DSL, AG-UI action loop, and MCP-Apps views ([d4d3cc3](https://github.com/vibeunion/svadmin/commit/d4d3cc31936b35c93ec32c55d25d9fa091d5adea))
+* **generative-ui:** wire permission-filtered surface DSL and AG-UI action loop ([5d1c53c](https://github.com/vibeunion/svadmin/commit/5d1c53cc6c169e96a79aa0a0a86dae5126630cfc))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/ui bumped from >=0.127.0 <0.147.0 to >=0.147.0
+
 ## [0.24.4](https://github.com/vibeunion/svadmin/compare/surface-v0.24.3...surface-v0.24.4) (2026-12-10)
 
 
