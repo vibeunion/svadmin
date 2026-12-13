@@ -1,4 +1,4 @@
-import { allRecipes, describeRecipe } from "./recipes.js";
+import { allRecipes, describeRecipe, type RecipeDescription } from "./recipes.js";
 import { surfaceDesignContract } from "./design-contract.js";
 
 export type ComponentPropKind = "string" | "string[]" | "boolean" | "enum" | "number" | "string | number" | "callback";
@@ -41,7 +41,7 @@ function variant(recipe: keyof typeof allRecipes, name: string): ComponentPropMe
   };
 }
 
-const registryEntries = [
+const registryEntries: readonly ComponentRegistryEntry[] = [
   {
     id: "page-pattern",
     component: "@svadmin/ui/components/PagePattern.svelte",
@@ -484,15 +484,31 @@ const registryEntries = [
     states: ["default", "open", "disabled", "error", "warning"],
     nativeProps: "bind:value; classNames: CascaderClassNames",
   },
-] satisfies readonly ComponentRegistryEntry[];
-export const componentRegistry = registryEntries.map((entry) => ({
+];
+
+export interface ComponentRegistryDescriptor extends ComponentRegistryEntry {
+  readonly recipeMetadata: RecipeDescription;
+}
+
+export interface ComponentRegistryManifest {
+  readonly version: "svadmin/component-registry-v1";
+  readonly purpose: "authoring-only";
+  readonly coverage: "page-pattern-and-semantic-ui-components";
+  readonly runtimeCatalog: "@svadmin/surface: createSurfaceCatalogManifest";
+  readonly designContract: typeof surfaceDesignContract;
+  readonly recipes: Record<string, RecipeDescription>;
+  readonly components: ComponentRegistryDescriptor[];
+}
+
+// 显式标注：35 组组件条目会把推断类型推过序列化上限，导致 .d.ts 无法产出。
+export const componentRegistry: ComponentRegistryDescriptor[] = registryEntries.map((entry) => ({
   ...entry,
   recipeMetadata: describeRecipe(entry.recipe),
   tokens: [...entry.tokens],
   states: [...entry.states],
 }));
 
-export function getComponentRegistry() {
+export function getComponentRegistry(): ComponentRegistryDescriptor[] {
   return componentRegistry.map((entry) => ({
     ...entry,
     props: { ...entry.props },
@@ -500,7 +516,7 @@ export function getComponentRegistry() {
   }));
 }
 
-export function createComponentRegistryManifest() {
+export function createComponentRegistryManifest(): ComponentRegistryManifest {
   return {
     version: "svadmin/component-registry-v1",
     purpose: "authoring-only",

@@ -713,7 +713,14 @@ const recipeStyles = {
   surfaceTableRecipe: surfaceTableRecipeStyles,
 } satisfies Record<keyof typeof allRecipes, unknown>;
 
-export function describeRecipe(name: keyof typeof allRecipes) {
+export interface RecipeDescription {
+  readonly slots: string[];
+  readonly variants: Record<string, string[]>;
+  readonly defaults: Record<string, string | boolean | undefined>;
+}
+
+// 显式返回类型：配方数量增长后推断类型会超过序列化上限，导致 .d.ts 无法产出。
+export function describeRecipe(name: keyof typeof allRecipes): RecipeDescription {
   const styles = recipeStyles[name];
   const slots = Object.keys(styles.slots ?? {}).filter(slot => slot !== "base");
   return {
