@@ -13,7 +13,7 @@
 
 * The following workspace dependencies were updated
   * peerDependencies
-    * @svadmin/ui bumped from >=0.127.0 <0.147.0 to >=0.147.0
+    * @svadmin/ui bumped from >=0.127.0 <0.147.0 to >=0.127.0 <0.148.0
 
 ## [0.24.4](https://github.com/vibeunion/svadmin/compare/surface-v0.24.3...surface-v0.24.4) (2026-12-10)
 
