@@ -269,9 +269,9 @@ export async function deriveAuthorizedSurfacePolicy(
       continue;
     }
 
-    const resourceCap = resource.pageSize && Number.isSafeInteger(resource.pageSize) && resource.pageSize > 0
-      ? Math.min(100, Math.max(resource.pageSize, defaultCap))
-      : defaultCap;
+    // pageSize 是资源列表的默认分页，不是授权上限。defaultCap 已钳制在 1..100，
+    // 资源自身的 pageSize 不能把这个全局上限抬高。
+    const resourceCap = defaultCap;
 
     policyResources[resource.name] = {
       readFields,

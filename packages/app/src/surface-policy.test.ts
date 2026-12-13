@@ -80,4 +80,37 @@ describe('deriveAuthorizedSurfacePolicy & buildAuthorizedSurfaceContextPrompt', 
     expect(prompt).not.toContain('customerEmail');
     expect(prompt).toContain('Amounts are settled in USD.');
   });
+
+  test('does not let resource.pageSize raise the authorized page cap', async () => {
+    const resources: ResourceDefinition[] = [
+      {
+        name: 'orders',
+        label: 'Orders',
+        pageSize: 80,
+        fields: [{ key: 'id', label: 'ID', type: 'number' }],
+      },
+      {
+        name: 'inventory',
+        label: 'Inventory',
+        pageSize: 5,
+        fields: [{ key: 'id', label: 'ID', type: 'number' }],
+      },
+    ];
+
+    const result = await deriveAuthorizedSurfacePolicy({
+      resources,
+      accessControlProvider: { async can() { return { can: true }; } },
+      defaultMaxPageSize: 12,
+    });
+
+    expect(result.policy.resources['orders']?.maxPageSize).toBe(12);
+    expect(result.policy.resources['inventory']?.maxPageSize).toBe(12);
+    expect(result.dictionary.map((entry) => entry.maxPageSize)).toEqual([12, 12]);
+
+    const prompt = buildAuthorizedSurfaceContextPrompt({ authorized: result });
+    expect(prompt).toContain('orders ("Orders", getOne=true, maxPageSize=12)');
+    expect(prompt).toContain('inventory ("Inventory", getOne=true, maxPageSize=12)');
+    expect(prompt).not.toContain('maxPageSize=80');
+    expect(prompt).not.toContain('maxPageSize=5');
+  });
 });
