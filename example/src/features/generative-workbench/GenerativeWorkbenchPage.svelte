@@ -292,7 +292,7 @@
           {/each}
         </span>
       </div>
-      <details class="workbench-details">
+      <details class="workbench-details svadmin-collapsible" data-testid="workbench-contract-details">
         <summary>{isZh ? '查看派生的资源字典提示词与 surface-dsl/v1 系统契约' : 'Inspect derived resource dictionary & surface-dsl/v1 system contract'}</summary>
         <pre class="workbench-code" data-testid="derived-context-prompt">{contextPrompt}</pre>
         <pre class="workbench-code">{systemPromptPreview}</pre>
