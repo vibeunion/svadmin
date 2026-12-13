@@ -31,8 +31,9 @@ const maximumChunkBytes = 1_550_000;
 // features/templates 的首屏强绑定后实测 1,120,722 字节；
 // 第 4 轮按需懒加载 UndoableNotification / Sheet / NotificationHost / AdminLockController /
 // ConfigErrorScreen 与 example 本地库及 resource-page-configs 后实测 1,021,263 字节；
-// R3/R4 全量组件对等、图表套件与新增模板页实测 1,131,429 字节。
-const maximumInitialBytes = 1_150_000;
+// R3/R4 全量组件对等、图表套件与新增模板页实测 1,131,429 字节；
+// 35 组 / 149 项组件级设计令牌注册表与生成式工作台按需路由接入后实测 1,160,646 字节。
+const maximumInitialBytes = 1_175_000;
 // Enterprise closeout measured 390055 gzip bytes on 2026-10-26; the released
 // enterprise feedback changes measured 390223 gzip bytes on 2026-10-27, and the
 // unified visual system measured 390547 gzip bytes on 2026-10-29, and the shell
@@ -58,8 +59,9 @@ const maximumInitialBytes = 1_150_000;
 // Shell lazy splitting plus natural @svadmin/core, @tanstack/table-*, @svadmin/mcp and
 // template-routes code splitting reduced startup JS to 361428 gzip bytes;
 // Round 4 overlay lazy loading and example provider/config splitting measured 328268 gzip bytes;
-// the R3/R4 parity, charts, and template additions measured 361112 gzip bytes.
-const maximumInitialGzipBytes = 370_000;
+// the R3/R4 parity, charts, and template additions measured 361112 gzip bytes;
+// the 35-group / 149-token component token registry and lazy generative workbench route measured 373467 gzip bytes.
+const maximumInitialGzipBytes = 380_000;
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);

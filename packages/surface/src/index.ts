@@ -100,3 +100,30 @@ export type {
   JsonRenderSurfaceSpec,
   JsonRenderSurfaceResult,
 } from './json-render.js';
+export {
+  SURFACE_DSL_VERSION,
+  SURFACE_DSL_FENCE_TAG,
+  SURFACE_DSL_LIMITS,
+  SurfaceDslError,
+  buildSurfaceDslCallMap,
+  createSurfaceDslStream,
+  parseSurfaceDsl,
+  formatSurfaceDsl,
+  buildSurfaceDslMessages,
+  splitSurfaceDslText,
+} from './dsl.js';
+export type {
+  CreateSurfaceDslStreamOptions,
+  SurfaceDslErrorCode,
+  SurfaceDslMessageOptions,
+  SurfaceDslStream,
+  SurfaceDslStreamStepResult,
+  SurfaceDslTextSegment,
+  SurfacePendingWidget,
+} from './dsl.js';
+export { repairSurfaceProposal } from './repair.js';
+export type {
+  SurfaceRepairAction,
+  SurfaceRepairCode,
+  SurfaceRepairResult,
+} from './repair.js';

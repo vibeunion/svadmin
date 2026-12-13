@@ -17,6 +17,7 @@
   import LazyOfficeWorkspace from './components/LazyOfficeWorkspace.svelte';
   import LazyWorkspaceTabs from './components/LazyWorkspaceTabs.svelte';
   import LazyWorkspaceDock from './components/LazyWorkspaceDock.svelte';
+  import LazyGenerativeWorkbench from './components/LazyGenerativeWorkbench.svelte';
   import LazyTemplateGallery from './components/LazyTemplateGallery.svelte';
   import LazyTemplatePage from './components/LazyTemplatePage.svelte';
   import LazyMenuManagementPage from './components/LazyMenuManagementPage.svelte';
@@ -167,6 +168,7 @@
     { name: 'health_office', label: officeLabel, icon: 'file', href: '/health_office' },
     { name: 'workspace_tabs', label: currentLocale === 'zh-CN' ? '多标签工作台' : 'Multi-tab Workspace', icon: 'folder', href: '/workspace' },
     { name: 'workspace_dock', label: currentLocale === 'zh-CN' ? '停靠工作区' : 'Dock Workspace', icon: 'layout', href: '/workspace/dock' },
+    { name: 'workspace_generative', label: currentLocale === 'zh-CN' ? '生成式工作台' : 'Generative Workbench', icon: 'bot', href: '/workspace/generative' },
     groupedTemplateMenu,
     ...createExampleMenu(currentLocale),
   ]);
@@ -327,6 +329,7 @@
     // 直接打开这些路径时，若菜单项声明了 meta.resource，AdminApp 会按该权限拦截。
     { path: '/workspace', component: LazyWorkspaceTabs, title: 'Multi-tab Workspace' },
     { path: '/workspace/dock', component: LazyWorkspaceDock, title: 'Dock Workspace' },
+    { path: '/workspace/generative', component: LazyGenerativeWorkbench, title: 'Generative Workbench' },
     { path: '/templates', component: LazyTemplateGallery, title: 'Page Templates' },
     { path: '/menu_management', component: LazyMenuManagementPage, title: 'Menu Management' },
     ...templateRoutes.map(({ id }) => ({

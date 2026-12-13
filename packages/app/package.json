@@ -33,6 +33,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./surface-policy": {
+      "types": "./dist/surface-policy.d.ts",
+      "import": "./dist/surface-policy.js"
     }
   },
   "main": "./dist/index.js",
