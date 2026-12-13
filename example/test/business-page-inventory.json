@@ -44,6 +44,10 @@
     "mode": "delegated-rendering"
   },
   {
+    "file": "features/generative-workbench/GenerativeWorkbenchPage.svelte",
+    "mode": "local-state"
+  },
+  {
     "file": "features/mail/MailWorkspacePage.svelte",
     "mode": "query-rendering"
   },
