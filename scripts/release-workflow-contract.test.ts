@@ -477,6 +477,24 @@ describe('npm trusted-publishing workflow contract', () => {
     expect(publishStep).not.toContain('unpublished=');
   });
 
+  test('waits through npm propagation lag before skipping the scaffold package', () => {
+    const publishStep = readWorkflow('ci.yml').slice(
+      readWorkflow('ci.yml').indexOf('      - name: Publish released packages'),
+    );
+
+    expect(publishStep).toContain(
+      'bun scripts/npm-package-version.ts "@svadmin/ui" "$SCAFFOLD_UI_VERSION" --wait 120',
+    );
+    expect(publishStep).toContain('is not published after a 120s bounded wait');
+    // 等待必须有上限，且只能由 registry 的 missing 状态触发重试。
+    expect(publishStep).not.toContain('--wait 0');
+    const waiter = readFileSync(resolve(repositoryRoot, 'scripts', 'npm-package-version.ts'), 'utf8');
+    expect(waiter).toContain('if (status === \'published\') return { status, attempts, waitedMs };');
+    expect(waiter.indexOf('throw new Error(`npm registry lookup failed')).toBeLessThan(
+      waiter.indexOf('await sleep(intervalMs);'),
+    );
+  });
+
   test('restores publication verifiers from the workflow revision before publishing', () => {
     const ciWorkflow = readWorkflow('ci.yml');
     const publishJob = ciWorkflow.slice(ciWorkflow.indexOf('\n  publish:\n'));
