@@ -107,17 +107,17 @@
     {
       key: 'throttle',
       label: isZh ? '网关高频限流保护' : 'Gateway Rate Limiter',
-      enabled: switchStates.throttle ?? false,
+      enabled: switchStates['throttle'] ?? false,
     },
     {
       key: 'circuit_breaker',
       label: isZh ? '下游微服务自动熔断' : 'Auto Circuit Breaker',
-      enabled: switchStates.circuit_breaker ?? false,
+      enabled: switchStates['circuit_breaker'] ?? false,
     },
     {
       key: 'debug_dump',
       label: isZh ? '全链路采样日志捕获' : 'Trace Log Sampling',
-      enabled: switchStates.debug_dump ?? false,
+      enabled: switchStates['debug_dump'] ?? false,
     },
   ]);
 

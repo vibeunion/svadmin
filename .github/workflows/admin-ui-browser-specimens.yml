@@ -39,7 +39,7 @@ jobs:
           (cd packages/ui && node ../../node_modules/vitest/vitest.mjs run src/components/content/product-layout.test.svelte.ts)
           node node_modules/eslint/bin/eslint.js packages/ui/src/recipes.ts packages/ui/src/components/content/{SectionHeader,PageToolbar,SettingsGroup,SettingsFieldRow,WorkspaceLayout,StatusBadge,product-layout.test-host}.svelte packages/ui/src/components/content/product-layout.test.svelte.ts design/admin-ui/preview/Preview.svelte design/admin-ui/preview/status-colors.mjs --max-warnings 0
       - name: Type-check the actual specimen
-        run: node node_modules/svelte-check/bin/svelte-check --tsconfig design/admin-ui/preview/tsconfig.json --fail-on-warnings
+        run: node node_modules/svelte-check/bin/svelte-check --tsgo --tsconfig design/admin-ui/preview/tsconfig.json --fail-on-warnings
       - name: Install Chromium
         run: bunx playwright install --with-deps chromium
       - name: Verify complete state matrix and interactions

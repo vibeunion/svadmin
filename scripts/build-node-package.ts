@@ -52,7 +52,7 @@ const nodeBinary = process.env['NODE_BINARY'] ?? 'node';
 
 await rm(outputDirectory, { recursive: true, force: true });
 
-const result = spawnSync(nodeBinary, [tscPath, '-p', 'tsconfig.json'], {
+const result = spawnSync(nodeBinary, [tscPath, '--runExternalCode', '-p', 'tsconfig.json'], {
   cwd: packageDirectory,
   stdio: 'inherit',
 });

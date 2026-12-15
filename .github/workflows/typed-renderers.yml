@@ -41,10 +41,10 @@ jobs:
         run: bun run --cwd packages/ui test src/rendering
       - name: Positive and negative TypeScript contracts
         if: success() || failure()
-        run: node node_modules/@typescript/native/bin/tsc --noEmit --pretty false -p scripts/fixtures/ui-rendering/tsconfig.json
+        run: node node_modules/@typescript/native/bin/tsc --runExternalCode --noEmit --pretty false -p scripts/fixtures/ui-rendering/tsconfig.json
       - name: Compile native Svelte consumers
         if: success() || failure()
-        run: bun run svelte-check --tsgo-experimental-api --tsconfig scripts/fixtures/ui-rendering/tsconfig.svelte.json --fail-on-warnings
+        run: bun run svelte-check --tsgo --tsconfig scripts/fixtures/ui-rendering/tsconfig.svelte-check.json --fail-on-warnings
       - name: Build and verify public rendering subpath
         if: success() || failure()
         run: |
@@ -53,7 +53,7 @@ jobs:
           bun -e 'const api = await import("@svadmin/ui/rendering"); if (typeof api.createResourceRenderers !== "function" || typeof api.componentView !== "function") throw new Error("Missing rendering exports"); console.info("Public rendering subpath OK");'
       - name: Verify emitted declaration contracts
         if: success() || failure()
-        run: node node_modules/@typescript/native/bin/tsc --noEmit --pretty false -p scripts/fixtures/ui-rendering/published/tsconfig.json
+        run: node node_modules/@typescript/native/bin/tsc --runExternalCode --noEmit --pretty false -p scripts/fixtures/ui-rendering/published/tsconfig.json
       - name: Check diff whitespace
         if: success() || failure()
         env:
@@ -80,7 +80,7 @@ jobs:
       - name: Check every page and migration test type
         run: |
           bun run --cwd example check
-          node node_modules/@typescript/native/bin/tsc --noEmit -p example/tsconfig.rendering-tests.json
+          node node_modules/@typescript/native/bin/tsc --runExternalCode --noEmit -p example/tsconfig.rendering-tests.json
       - name: Check inventory, all seed resources, and existing example regressions
         run: bun run --cwd example test
       - name: Verify native table interactions and accessible forms

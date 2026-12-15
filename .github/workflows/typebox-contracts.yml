@@ -58,9 +58,9 @@ jobs:
         run: bun test packages/elysia/src
       - name: Strict Elysia and negative type contracts
         run: |
-          node node_modules/@typescript/native/bin/tsc -p packages/elysia/tsconfig.json --pretty false
-          node node_modules/@typescript/native/bin/tsc -p scripts/fixtures/elysia-types/tsconfig.json --pretty false
-          node node_modules/@typescript/native/bin/tsc -p scripts/fixtures/elysia-types/tsconfig.runtime.json --pretty false
+          node node_modules/@typescript/native/bin/tsc --runExternalCode -p packages/elysia/tsconfig.json --pretty false
+          node node_modules/@typescript/native/bin/tsc --runExternalCode -p scripts/fixtures/elysia-types/tsconfig.json --pretty false
+          node node_modules/@typescript/native/bin/tsc --runExternalCode -p scripts/fixtures/elysia-types/tsconfig.runtime.json --pretty false
       - name: Check lockfile stability and whitespace
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

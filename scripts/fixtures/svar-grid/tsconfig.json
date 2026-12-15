@@ -1,6 +1,7 @@
 {
   "extends": "../../../tsconfig.json",
   "compilerOptions": {
+    "skipLibCheck": true,
     "types": ["svelte", "node", "vite/client"],
     "paths": { "@svadmin/ui/components/*": ["../../../packages/ui/src/components/*"] }
   },

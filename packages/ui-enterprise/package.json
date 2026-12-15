@@ -96,7 +96,7 @@
     "build": "node ../../node_modules/@sveltejs/package/svelte-package.js -i src -o dist && bun run clean-dist && bun run build:css",
     "build:css": "tailwindcss -i styles/tailwind.css -o dist/enterprise.css --minify",
     "clean-dist": "bun -e \"import { readdirSync, rmSync } from 'node:fs'; import { join } from 'node:path'; for (const f of readdirSync('dist', { recursive: true })) { if (typeof f === 'string' && /\\.(?:test|spec)[-.]/.test(f)) rmSync(join('dist', f), { force: true }); }\"",
-    "check": "svelte-check --tsgo-experimental-api --tsconfig ./tsconfig.json --threshold error",
+    "check": "svelte-check --tsgo --tsconfig ./tsconfig.json --threshold error",
     "test": "vitest run --config ./vitest.config.ts"
   },
   "license": "MIT",

@@ -25,7 +25,7 @@ node design/admin-ui/preview/run.mjs
 
 ```sh
 node --test design/admin-ui/preview/model.test.mjs
-node node_modules/svelte-check/bin/svelte-check --tsconfig design/admin-ui/preview/tsconfig.json --fail-on-warnings
+node node_modules/svelte-check/bin/svelte-check --tsgo --tsconfig design/admin-ui/preview/tsconfig.json --fail-on-warnings
 bunx playwright install --with-deps chromium
 node design/admin-ui/preview/verify.mjs
 node design/admin-ui/preview/keyboard.mjs

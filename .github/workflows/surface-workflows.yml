@@ -39,7 +39,7 @@ jobs:
       - name: Strict Surface and UI contracts
         run: |
           bun run --cwd packages/surface check
-          bunx --no-install svelte-check --tsgo-experimental-api --tsconfig packages/ui/tsconfig.json --threshold error
+          bunx --no-install svelte-check --tsgo --tsconfig packages/ui/tsconfig.json --threshold error
       - name: Nested form draft and JSON transport contracts
         run: node --test packages/ui/scripts/schema-form-state.test.mjs
       - name: Real UI and Lite workflow regression components

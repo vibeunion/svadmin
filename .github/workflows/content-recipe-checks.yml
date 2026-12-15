@@ -53,7 +53,7 @@ jobs:
         continue-on-error: true
         run: |
           set -euo pipefail
-          node node_modules/svelte-check/bin/svelte-check --tsconfig packages/ui/tsconfig.json > test-results/content-recipes/logs/types.log 2>&1 || { tail -300 test-results/content-recipes/logs/types.log; exit 1; }
+          node node_modules/svelte-check/bin/svelte-check --tsgo --tsconfig packages/ui/tsconfig.json > test-results/content-recipes/logs/types.log 2>&1 || { tail -300 test-results/content-recipes/logs/types.log; exit 1; }
           tail -8 test-results/content-recipes/logs/types.log
       - name: Repository lint
         id: lint

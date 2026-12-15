@@ -29,7 +29,7 @@
     "scaffold-manifest.json"
   ],
   "scripts": {
-    "build": "bun build src/index.ts src/vite-mock-plugin.ts --outdir dist --target node --format esm --external @modelcontextprotocol/sdk && node ../../node_modules/@typescript/native/bin/tsc -p tsconfig.build.json --emitDeclarationOnly",
+    "build": "bun build src/index.ts src/vite-mock-plugin.ts --outdir dist --target node --format esm --external @modelcontextprotocol/sdk && node ../../node_modules/@typescript/native/bin/tsc --runExternalCode -p tsconfig.build.json --emitDeclarationOnly",
     "test": "bun test src",
     "check:compat": "bun ../../scripts/check-create-svadmin-compat.ts",
     "sync-template": "bun src/sync-template.ts",

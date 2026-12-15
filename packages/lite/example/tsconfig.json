@@ -21,6 +21,7 @@
     },
     "types": ["$app/types", "node", "svelte", "@sveltejs/kit", "vite/client"]
   },
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper", "include": ["src/**/*"] }],
   "include": ["src", "app.html", "vite.config.ts", "*.ts", "*.js", "*.svelte"],
   "exclude": ["node_modules", "test/**/*.ts"]
 }
