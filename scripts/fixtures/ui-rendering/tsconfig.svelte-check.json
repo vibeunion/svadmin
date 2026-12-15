@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.svelte.json",
   "compilerOptions": {
+    // TS 7.1.1-rc 在 svelte-check（固定传入 --noErrorTruncation）配合 content mapper 时，skipLibCheck:false 会挂起；严格 tsc 项目仍保持 false。
     "skipLibCheck": true
   }
 }

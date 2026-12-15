@@ -16,6 +16,8 @@
     "forceConsistentCasingInFileNames": true,
     "verbatimModuleSyntax": true
   },
+  // content mapper 白名单只覆盖工作区源码；node_modules 与 packages/ai-elements/vendor（已有 .svelte.d.ts 桥接）必须保持未映射。
+  // 新增工作区 Svelte 目录时需同步更新，check-type-coverage 会校验覆盖率。
   "contentMappers": [
     {
       "package": "@sveltejs/ts-content-mapper",

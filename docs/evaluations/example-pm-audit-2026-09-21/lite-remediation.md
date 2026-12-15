@@ -146,7 +146,7 @@ LITE_TEST_URL=http://127.0.0.1:5183 TEMPLATE_TEST_URL=http://127.0.0.1:5185 bun 
 
 ```sh
 bun run --cwd packages/lite/example check
-bunx svelte-check --workspace packages/create-svadmin/template --tsgo-experimental-api --tsconfig ./tsconfig.json
+bunx svelte-check --workspace packages/create-svadmin/template --tsgo --tsconfig ./tsconfig.json
 git diff --check -- packages/lite/example packages/create-svadmin/template
 ```
 
