@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { resolve, relative } from 'node:path';
+import { readFileSync, readdirSync } from 'node:fs';
+import { matchesGlob, relative, resolve } from 'node:path';
 import ts from 'typescript';
 
 const root = resolve(import.meta.dir, '..');
@@ -67,6 +67,55 @@ export function assertRuntimeImports(file: string, source: string, runtime: 'bro
   }
 }
 
+export function assertContentMapperCoverage(patterns: readonly string[], files: readonly string[]): void {
+  if (patterns.length === 0) {
+    throw new Error('tsconfig.json must declare contentMappers.include patterns for workspace Svelte files');
+  }
+  const missing = files.filter(file => !patterns.some(pattern => matchesGlob(file, pattern)));
+  if (missing.length) {
+    throw new Error(`Svelte files missing from contentMappers.include:\n${missing.join('\n')}`);
+  }
+}
+
+const skippedDirectories = new Set(['node_modules', 'dist', '.svelte-kit', 'build', '.git', '.vite']);
+
+function workspaceSvelteFiles(): string[] {
+  const files: string[] = [];
+  const visit = (directory: string): void => {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const path = resolve(directory, entry.name);
+      const file = relative(root, path).split('\\').join('/');
+      if (entry.isDirectory()) {
+        // ai-elements vendor 通过同目录 .svelte.d.ts 桥接，不进入 content mapper。
+        if (skippedDirectories.has(entry.name) || file === 'packages/ai-elements/vendor') continue;
+        visit(path);
+        continue;
+      }
+      if (entry.name.endsWith('.svelte')) files.push(file);
+    }
+  };
+  for (const directory of ['packages', 'example', 'docs', 'scripts', '.storybook', 'design']) {
+    try {
+      visit(resolve(root, directory));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+  }
+  return files;
+}
+
+function checkContentMapperCoverage(): void {
+  const config = ts.readConfigFile(resolve(root, 'tsconfig.json'), ts.sys.readFile);
+  if (config.error) {
+    throw new Error(ts.flattenDiagnosticMessageText(config.error.messageText, '\n'));
+  }
+  const mappers = (config.config as { contentMappers?: { include?: string[] }[] | null }).contentMappers;
+  const patterns = Array.isArray(mappers) ? mappers.flatMap(mapper => mapper.include ?? []) : [];
+  const files = workspaceSvelteFiles();
+  assertContentMapperCoverage(patterns, files);
+  console.info(`Content mapper coverage: ${files.length} workspace Svelte files matched.`);
+}
+
 export function checkWorkspaceCoverage(): void {
   const browser = project('tsconfig.browser.json');
   const bun = project('tsconfig.bun-tests.json');
@@ -81,6 +130,7 @@ export function checkWorkspaceCoverage(): void {
       assertRuntimeImports(relative(root, file), readFileSync(file, 'utf8'), runtime);
     }
   }
+  checkContentMapperCoverage();
   console.info(`Type coverage: ${inventory.fileNames.length} source files; ${browser.fileNames.length} browser/Node, ${bun.fileNames.length} Bun roots.`);
 }
 

@@ -51,7 +51,10 @@ repository-wide type safety. `check:types:dependencies` must remain enabled.
   optional role/policy values that the runtime stores as `undefined`, and make
   mutable column builders invariant instead of incorrectly covariant. MySQL's
   protected `session` is not a public key to remove from a union query.
-  ESM and CJS declarations are patched together.
+  TypeScript 7.1 declaration checking also exposed the `MySql2Session` /
+  `BunMySqlSession` base query-result HKT mismatch; both sessions now extend
+  `MySqlSession` with their own result HKT. Remove this type-only repair once
+  drizzle-orm ships the fix. ESM and CJS declarations are patched together.
 
 The Drizzle patch also imports current D1 types as module types rather than
 requiring ambient Worker globals mixed into browser/Bun programs. It removes the

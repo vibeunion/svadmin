@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { assertCoverage, assertRuntimeImports, assertStrictOptions, checkWorkspaceCoverage } from './check-type-coverage';
+import { assertContentMapperCoverage, assertCoverage, assertRuntimeImports, assertStrictOptions, checkWorkspaceCoverage } from './check-type-coverage';
 
 describe('strict checking coverage', () => {
   test('rejects missing strict flags, skipped declarations and explicit strict subflag overrides', () => {
@@ -19,6 +19,15 @@ describe('strict checking coverage', () => {
       .toThrow('source.test.ts');
     expect(() => assertCoverage(['src.ts', 'source.test.ts'], ['src.ts'], ['source.test.ts']))
       .not.toThrow();
+  });
+
+  test('rejects workspace Svelte files outside content mapper patterns', () => {
+    const patterns = ['packages/*/src/**/*.svelte'];
+    expect(() => assertContentMapperCoverage(patterns, ['packages/ui/src/A.svelte'])).not.toThrow();
+    expect(() => assertContentMapperCoverage(patterns, ['packages/ui/test/A.svelte']))
+      .toThrow('packages/ui/test/A.svelte');
+    expect(() => assertContentMapperCoverage([], []))
+      .toThrow('contentMappers.include');
   });
 
   test('does not mistake import-looking comments or strings for runtime imports', () => {

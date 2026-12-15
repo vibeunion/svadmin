@@ -73,11 +73,14 @@ every runtime behavior. Backward compatibility does not justify unchecked APIs.
 The root default and both workspace checking programs use `skipLibCheck: false`.
 Their declaration diagnostics are now zero, but declaration compatibility is
 not proof that a dependency's broader SDK or every dynamic application boundary
-is safe. The remaining explicit `skipLibCheck: true` overrides found in maintained
-configuration files have been removed, including five compact adapter configs
-and the nested Lite example that the earlier inventory missed. This does not
-establish complete repository coverage: unregistered tooling, examples, and
-generated programs still require a separate inventory audit.
+is safe. Plain `tsc` strict projects keep `skipLibCheck: false`; svelte-check
+projects use `skipLibCheck: true` where TypeScript 7.1.1-rc's `--noErrorTruncation`
+plus content-mapper path otherwise hangs (the root check config, UI, AI elements,
+Surface check, svar-grid, and the dedicated `tsconfig.svelte-check.json` files).
+Strict declaration checks continue through the `tsc` projects and
+`check:types:dependencies`. This does not establish complete repository coverage:
+unregistered tooling, examples, and generated programs still require a separate
+inventory audit.
 
 The declared boundary inventory now contains only the negative type fixture;
 AutoTable was the final listed UI consumer of `@svadmin/core/unsafe`.
