@@ -16,6 +16,30 @@
     "forceConsistentCasingInFileNames": true,
     "verbatimModuleSyntax": true
   },
+  "contentMappers": [
+    {
+      "package": "@sveltejs/ts-content-mapper",
+      "include": [
+        "packages/*/src/**/*.svelte",
+        "packages/*/test/**/*.svelte",
+        "packages/*/stories/**/*.svelte",
+        "packages/*/blueprints/**/*.svelte",
+        "packages/*/template/**/*.svelte",
+        "packages/*/fixtures/**/*.svelte",
+        "packages/*/evidence/**/*.svelte",
+        "packages/*/dist/**/*.svelte",
+        "packages/lite/example/src/**/*.svelte",
+        "example/src/**/*.svelte",
+        "example/test/**/*.svelte",
+        "docs/src/**/*.svelte",
+        "scripts/surface-workflows/*.svelte",
+        "scripts/fixtures/*/*.svelte",
+        "scripts/fixtures/enterprise-runtime/browser/*.svelte",
+        ".storybook/**/*.svelte",
+        "design/admin-ui/preview/**/*.svelte"
+      ]
+    }
+  ],
   "include": [
     "packages/*/src/**/*.ts",
     "packages/*/src/**/*.svelte.ts",

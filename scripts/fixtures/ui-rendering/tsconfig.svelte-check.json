@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.svelte.json",
+  "compilerOptions": {
+    "skipLibCheck": true
+  }
+}

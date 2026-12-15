@@ -81,7 +81,7 @@
   },
   "scripts": {
     "build": "node ../../node_modules/@sveltejs/package/svelte-package.js -i src -o dist",
-    "check": "svelte-check --tsgo-experimental-api --tsconfig ./tsconfig.json --threshold error",
+    "check": "svelte-check --tsgo --tsconfig ./tsconfig.json --threshold error",
     "test": "vitest run --config ./vitest.config.ts"
   },
   "license": "MIT",

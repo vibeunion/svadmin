@@ -13,5 +13,8 @@
     "noEmit": true,
     "types": ["svelte"]
   },
+  "contentMappers": [
+    { "package": "@sveltejs/ts-content-mapper", "include": ["./*.svelte"] }
+  ],
   "include": ["./*.svelte", "./main.js", "./model.mjs"]
 }

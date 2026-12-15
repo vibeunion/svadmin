@@ -26,8 +26,8 @@
     }
   },
   "scripts": {
-    "build": "bun build src/index.ts src/ssr.ts src/server.ts --outdir dist --target browser --format esm --external '$app/*' --external '@sveltejs/kit' --external '@svadmin/core' --external 'svelte' && node ../../node_modules/@typescript/native/bin/tsc -p tsconfig.build.json && node ../../node_modules/@typescript/native/bin/tsc -p tsconfig.json --noEmit",
-    "check": "node ../../node_modules/@typescript/native/bin/tsc -p tsconfig.json --noEmit",
+    "build": "bun build src/index.ts src/ssr.ts src/server.ts --outdir dist --target browser --format esm --external '$app/*' --external '@sveltejs/kit' --external '@svadmin/core' --external 'svelte' && node ../../node_modules/@typescript/native/bin/tsc --runExternalCode -p tsconfig.build.json && node ../../node_modules/@typescript/native/bin/tsc --runExternalCode -p tsconfig.json --noEmit",
+    "check": "node ../../node_modules/@typescript/native/bin/tsc --runExternalCode -p tsconfig.json --noEmit",
     "test": "bun test tests"
   },
   "peerDependencies": {

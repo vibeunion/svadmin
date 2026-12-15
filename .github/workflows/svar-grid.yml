@@ -57,7 +57,7 @@ jobs:
         working-directory: packages/surface
         run: bun run test src/svar-schema.test.ts --reporter=default --reporter=json --outputFile=../../scripts/fixtures/svar-grid/evidence/surface-tests.json
       - name: Verify real upstream types and resource adapter
-        run: bun x --no-install svelte-check --tsgo-experimental-api --tsconfig scripts/fixtures/svar-grid/tsconfig.json --threshold error
+        run: bun x --no-install svelte-check --tsgo --tsconfig scripts/fixtures/svar-grid/tsconfig.json --threshold error
       - name: Verify SSR fallback
         run: node scripts/fixtures/svar-grid/ssr.mjs
       - name: Build real SVAR consumer

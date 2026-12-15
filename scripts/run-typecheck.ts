@@ -68,7 +68,7 @@ function runAsyncTarget(target: SvelteCheckTarget): Promise<{ code: number; outp
 
 // 按历史耗时从重到轻排序，让最重的 root / ui-enterprise / example 最先启动以压缩并发长尾。
 const svelteCheckTargets: readonly SvelteCheckTarget[] = [
-  { label: 'root (tsconfig.svelte-check.json)', args: ['run', 'svelte-check', '--tsgo-experimental-api', '--tsconfig', './tsconfig.svelte-check.json'] },
+  { label: 'root (tsconfig.svelte-check.json)', args: ['run', 'svelte-check', '--tsgo', '--tsconfig', './tsconfig.svelte-check.json'] },
   { label: 'packages/ui-enterprise', args: ['run', '--cwd', 'packages/ui-enterprise', 'check'] },
   { label: 'example', args: ['run', '--cwd', 'example', 'check'] },
   { label: 'packages/surface', args: ['run', '--cwd', 'packages/surface', 'check'] },

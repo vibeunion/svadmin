@@ -135,6 +135,7 @@ const strictProjects = [
 
 const coreResourceVariants = ['registered', 'unregistered', 'mutations', 'strict'] as const;
 const rendererProject = 'scripts/fixtures/ui-rendering/tsconfig.svelte.json';
+const rendererCheckProject = 'scripts/fixtures/ui-rendering/tsconfig.svelte-check.json';
 
 // 先同步校验全部严格配置声明，避免进入并发编译后再因配置缺漏失败。
 for (const project of strictProjects) assertStrictProject(project);
@@ -146,14 +147,14 @@ assertStrictProject(rendererProject);
 const tasks: TypeCheckTask[] = [
   // 原生模板检查耗时较长，优先入队以缩短整体长尾。
   {
-    label: `svelte-check: ${rendererProject}`,
+    label: `svelte-check: ${rendererCheckProject}`,
     command: process.execPath,
-    args: ['run', 'svelte-check', '--tsgo-experimental-api', '--tsconfig', rendererProject, '--fail-on-warnings'],
+    args: ['run', 'svelte-check', '--tsgo', '--tsconfig', rendererCheckProject, '--fail-on-warnings'],
   },
   ...strictProjects.map((project): TypeCheckTask => ({
     label: `strict tsconfig: ${project}`,
     command: nodeBinary,
-    args: [compiler, '--noEmit', '--pretty', 'false', '-p', project],
+    args: [compiler, '--runExternalCode', '--noEmit', '--pretty', 'false', '-p', project],
   })),
   // Separate programs keep declaration merging from leaking into fallback tests.
   ...coreResourceVariants.map((name): TypeCheckTask => ({
@@ -161,6 +162,7 @@ const tasks: TypeCheckTask[] = [
     command: nodeBinary,
     args: [
       compiler,
+      '--runExternalCode',
       '--noEmit',
       '--pretty',
       'false',

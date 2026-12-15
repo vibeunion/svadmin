@@ -135,7 +135,7 @@ npm ci --prefix scripts/fixtures/svar-grid --ignore-scripts --no-audit --no-fund
 bun run --cwd packages/ui test src/components/svar-grid
 bun run --cwd packages/ui test src/components/auto-table
 bun run --cwd packages/surface test src/svar-schema.test.ts
-bun x --no-install svelte-check --tsgo-experimental-api --tsconfig scripts/fixtures/svar-grid/tsconfig.json --threshold error
+bun x --no-install svelte-check --tsgo --tsconfig scripts/fixtures/svar-grid/tsconfig.json --threshold error
 node scripts/fixtures/svar-grid/ssr.mjs
 node node_modules/vite/bin/vite.js build --config scripts/fixtures/svar-grid/vite.config.ts
 bun x --no-install playwright install chromium

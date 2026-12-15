@@ -42,8 +42,8 @@
 </script>
 
 <div data-testid="initial-loading">{initialCtrl.loading ? 'loading' : 'ready'}</div>
-<div data-testid="access-admin">{String(access.canAdmin)}:{String(accessHolder.current.canAdmin)}</div>
-<div data-testid="access-delete">{String(access.canDelete)}</div>
+<div data-testid="access-admin">{String(access['canAdmin'])}:{String(accessHolder.current['canAdmin'])}</div>
+<div data-testid="access-delete">{String(access['canDelete'])}</div>
 <div data-testid="model-count">{counterModel.count}:{doubled}</div>
 <button type="button" data-testid="model-inc" onclick={() => counterModel.inc()}>inc</button>
 <div data-testid="dict-items">{statusDict.items.map((i) => `${i.value}=${i.label}`).join(',')}</div>

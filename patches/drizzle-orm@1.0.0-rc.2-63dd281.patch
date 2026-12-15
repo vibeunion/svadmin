@@ -694,3 +694,55 @@ index a08636264a8f843d90bf800e1ca58dc346fe3737..e7f7960ca10bb32fe2ce67e25f06541d
    toSQL(): Query;
    as<TAlias extends string>(alias: TAlias): SubqueryWithSelection<this['_']['selectedFields'], TAlias>;
    $dynamic(): SQLiteSelectDynamic<this>;
+diff --git a/bun-sql/mysql/session.d.cts b/bun-sql/mysql/session.d.cts
+index 937ae69..d080203 100644
+--- a/bun-sql/mysql/session.d.cts
++++ b/bun-sql/mysql/session.d.cts
+@@ -40,7 +40,7 @@ interface BunMySqlSessionOptions {
+   useJitMappers?: boolean;
+   mode: Mode;
+ }
+-declare class BunMySqlSession<TSQL extends SQL$1, TFullSchema extends Record<string, unknown>, TRelations extends AnyRelations, TSchema extends V1.TablesRelationalConfig> extends MySqlSession<MySqlQueryResultHKT, BunMySqlPreparedQueryHKT, TFullSchema, TRelations, TSchema> {
++declare class BunMySqlSession<TSQL extends SQL$1, TFullSchema extends Record<string, unknown>, TRelations extends AnyRelations, TSchema extends V1.TablesRelationalConfig> extends MySqlSession<BunMySqlQueryResultHKT, BunMySqlPreparedQueryHKT, TFullSchema, TRelations, TSchema> {
+   readonly client: TSQL;
+   private relations;
+   private schema;
+diff --git a/bun-sql/mysql/session.d.ts b/bun-sql/mysql/session.d.ts
+index e05a732..2fcea7a 100644
+--- a/bun-sql/mysql/session.d.ts
++++ b/bun-sql/mysql/session.d.ts
+@@ -40,7 +40,7 @@ interface BunMySqlSessionOptions {
+   useJitMappers?: boolean;
+   mode: Mode;
+ }
+-declare class BunMySqlSession<TSQL extends SQL$1, TFullSchema extends Record<string, unknown>, TRelations extends AnyRelations, TSchema extends V1.TablesRelationalConfig> extends MySqlSession<MySqlQueryResultHKT, BunMySqlPreparedQueryHKT, TFullSchema, TRelations, TSchema> {
++declare class BunMySqlSession<TSQL extends SQL$1, TFullSchema extends Record<string, unknown>, TRelations extends AnyRelations, TSchema extends V1.TablesRelationalConfig> extends MySqlSession<BunMySqlQueryResultHKT, BunMySqlPreparedQueryHKT, TFullSchema, TRelations, TSchema> {
+   readonly client: TSQL;
+   private relations;
+   private schema;
+diff --git a/mysql2/session.d.cts b/mysql2/session.d.cts
+index 74564e9..af55c6f 100644
+--- a/mysql2/session.d.cts
++++ b/mysql2/session.d.cts
+@@ -45,7 +45,7 @@ interface MySql2SessionOptions {
+   useJitMappers?: boolean;
+   mode: Mode;
+ }
+-declare class MySql2Session<TFullSchema extends Record<string, unknown>, TRelations extends AnyRelations, TSchema extends V1.TablesRelationalConfig> extends MySqlSession<MySqlQueryResultHKT, MySql2PreparedQueryHKT, TFullSchema, TRelations, TSchema> {
++declare class MySql2Session<TFullSchema extends Record<string, unknown>, TRelations extends AnyRelations, TSchema extends V1.TablesRelationalConfig> extends MySqlSession<MySql2QueryResultHKT, MySql2PreparedQueryHKT, TFullSchema, TRelations, TSchema> {
+   private client;
+   private relations;
+   private schema;
+diff --git a/mysql2/session.d.ts b/mysql2/session.d.ts
+index 1bcc724..06f46b1 100644
+--- a/mysql2/session.d.ts
++++ b/mysql2/session.d.ts
+@@ -45,7 +45,7 @@ interface MySql2SessionOptions {
+   useJitMappers?: boolean;
+   mode: Mode;
+ }
+-declare class MySql2Session<TFullSchema extends Record<string, unknown>, TRelations extends AnyRelations, TSchema extends V1.TablesRelationalConfig> extends MySqlSession<MySqlQueryResultHKT, MySql2PreparedQueryHKT, TFullSchema, TRelations, TSchema> {
++declare class MySql2Session<TFullSchema extends Record<string, unknown>, TRelations extends AnyRelations, TSchema extends V1.TablesRelationalConfig> extends MySqlSession<MySql2QueryResultHKT, MySql2PreparedQueryHKT, TFullSchema, TRelations, TSchema> {
+   private client;
+   private relations;
+   private schema;

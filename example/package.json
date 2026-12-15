@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node ../node_modules/@typescript/native/bin/tsc -p tsconfig.bun-tests.json --pretty false && svelte-check --tsgo-experimental-api --tsconfig ./tsconfig.json",
+    "check": "node ../node_modules/@typescript/native/bin/tsc --runExternalCode -p tsconfig.bun-tests.json --pretty false && svelte-check --tsgo --tsconfig ./tsconfig.json",
     "dev": "vite --host 127.0.0.1 --port 5173",
     "build": "node ../scripts/check-native-style-sources.mjs example && vite build",
     "preview": "vite preview",
