@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.5](https://github.com/vibeunion/svadmin/compare/rest-v0.3.4...rest-v0.3.5) (2026-12-16)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/refine-adapter bumped to 0.15.28
+  * peerDependencies
+    * @svadmin/core bumped to 0.88.1
+
 ## [0.3.4](https://github.com/vibeunion/svadmin/compare/rest-v0.3.3...rest-v0.3.4) (2026-12-10)
 
 

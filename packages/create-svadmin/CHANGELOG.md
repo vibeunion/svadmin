@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.68.2](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.68.1...create-svadmin-v0.68.2) (2026-12-16)
+
+
+### 🐛 Bug Fixes
+
+* **tooling:** stabilize svelte-check tsgo CI and reminders ([7c1c285](https://github.com/vibeunion/svadmin/commit/7c1c28563f9347a2e090d91bbdd2b449b722187d))
+
+
+### 🔧 Miscellaneous Chores
+
+* **tooling:** migrate svelte-check to tsgo content mapper ([113043b](https://github.com/vibeunion/svadmin/commit/113043b36f51170e83bef273f990a35755882db4))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/core bumped to 0.88.1
+
 ## [0.68.1](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.68.0...create-svadmin-v0.68.1) (2026-12-13)
 
 

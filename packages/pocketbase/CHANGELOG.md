@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.14.18](https://github.com/vibeunion/svadmin/compare/pocketbase-v0.14.17...pocketbase-v0.14.18) (2026-12-16)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.88.1
+
 ## [0.14.17](https://github.com/vibeunion/svadmin/compare/pocketbase-v0.14.16...pocketbase-v0.14.17) (2026-12-10)
 
 

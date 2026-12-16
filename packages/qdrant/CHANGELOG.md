@@ -2,6 +2,15 @@
 
 All notable changes to `@svadmin/qdrant` will be documented in this file.
 
+## [0.2.13](https://github.com/vibeunion/svadmin/compare/qdrant-v0.2.12...qdrant-v0.2.13) (2026-12-16)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.88.1
+
 ## [0.2.12](https://github.com/vibeunion/svadmin/compare/qdrant-v0.2.11...qdrant-v0.2.12) (2026-12-10)
 
 

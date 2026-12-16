@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.25.1](https://github.com/vibeunion/svadmin/compare/surface-v0.25.0...surface-v0.25.1) (2026-12-16)
+
+
+### 🔧 Miscellaneous Chores
+
+* **tooling:** harden content mapper coverage and document workarounds ([4a0d2ff](https://github.com/vibeunion/svadmin/commit/4a0d2ff831f801a19fb87dfa577e5cd2ce6b6ef7))
+* **tooling:** migrate svelte-check to tsgo content mapper ([113043b](https://github.com/vibeunion/svadmin/commit/113043b36f51170e83bef273f990a35755882db4))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/charts bumped from ^0.5.0 to ^0.5.1
+  * peerDependencies
+    * @svadmin/core bumped from >=0.82.0 <0.89.0 to >=0.88.1
+    * @svadmin/ui bumped from >=0.127.0 <0.148.0 to >=0.147.1
+
 ## [0.25.0](https://github.com/vibeunion/svadmin/compare/surface-v0.24.4...surface-v0.25.0) (2026-12-13)
 
 

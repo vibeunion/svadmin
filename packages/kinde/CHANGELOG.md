@@ -1,5 +1,14 @@
 # @svadmin/kinde
 
+## [0.2.20](https://github.com/vibeunion/svadmin/compare/kinde-v0.2.19...kinde-v0.2.20) (2026-12-16)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.88.1
+
 ## [0.2.19](https://github.com/vibeunion/svadmin/compare/kinde-v0.2.18...kinde-v0.2.19) (2026-12-10)
 
 

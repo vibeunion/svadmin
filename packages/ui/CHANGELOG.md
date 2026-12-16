@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.147.1](https://github.com/vibeunion/svadmin/compare/ui-v0.147.0...ui-v0.147.1) (2026-12-16)
+
+
+### 🐛 Bug Fixes
+
+* **tooling:** stabilize svelte-check tsgo CI and reminders ([7c1c285](https://github.com/vibeunion/svadmin/commit/7c1c28563f9347a2e090d91bbdd2b449b722187d))
+
+
+### 🔧 Miscellaneous Chores
+
+* **tooling:** harden content mapper coverage and document workarounds ([4a0d2ff](https://github.com/vibeunion/svadmin/commit/4a0d2ff831f801a19fb87dfa577e5cd2ce6b6ef7))
+* **tooling:** migrate svelte-check to tsgo content mapper ([113043b](https://github.com/vibeunion/svadmin/commit/113043b36f51170e83bef273f990a35755882db4))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/devtools bumped to 0.8.1
+    * @svadmin/devtools-contract bumped to 0.3.5
+  * devDependencies
+    * @svadmin/ai-elements bumped to 0.17.1
+    * @svadmin/charts bumped to 0.5.1
+  * peerDependencies
+    * @svadmin/core bumped to 0.88.1
+
 ## [0.147.0](https://github.com/vibeunion/svadmin/compare/ui-v0.146.0...ui-v0.147.0) (2026-12-13)
 
 

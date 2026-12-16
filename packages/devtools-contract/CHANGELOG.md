@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.5](https://github.com/vibeunion/svadmin/compare/devtools-contract-v0.3.4...devtools-contract-v0.3.5) (2026-12-16)
+
+
+### 🔧 Miscellaneous Chores
+
+* **tooling:** migrate svelte-check to tsgo content mapper ([113043b](https://github.com/vibeunion/svadmin/commit/113043b36f51170e83bef273f990a35755882db4))
+
 ## [0.3.4](https://github.com/vibeunion/svadmin/compare/devtools-contract-v0.3.3...devtools-contract-v0.3.4) (2026-12-08)
 
 
