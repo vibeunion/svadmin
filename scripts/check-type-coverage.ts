@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { matchesGlob, relative, resolve } from 'node:path';
 import ts from 'typescript';
 
@@ -77,21 +77,31 @@ export function assertContentMapperCoverage(patterns: readonly string[], files: 
   }
 }
 
-const skippedDirectories = new Set(['node_modules', 'dist', '.svelte-kit', 'build', '.git', '.vite']);
+export function assertVendorDeclarationBridges(files: readonly string[], hasDeclaration: (file: string) => boolean): void {
+  const missing = files.filter(file => !hasDeclaration(file));
+  if (missing.length) {
+    throw new Error(`Vendor Svelte files excluded from content mapper must ship sibling .svelte.d.ts bridges:\n${missing.join('\n')}`);
+  }
+}
 
-function workspaceSvelteFiles(): string[] {
+const skippedDirectories = new Set(['node_modules', 'dist', '.svelte-kit', 'build', '.git', '.vite']);
+const vendorPrefix = 'packages/ai-elements/vendor/';
+
+function workspaceSvelteFiles(): { files: string[]; vendorFiles: string[] } {
   const files: string[] = [];
+  const vendorFiles: string[] = [];
   const visit = (directory: string): void => {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       const path = resolve(directory, entry.name);
       const file = relative(root, path).split('\\').join('/');
       if (entry.isDirectory()) {
-        // ai-elements vendor 通过同目录 .svelte.d.ts 桥接，不进入 content mapper。
-        if (skippedDirectories.has(entry.name) || file === 'packages/ai-elements/vendor') continue;
+        if (skippedDirectories.has(entry.name)) continue;
         visit(path);
         continue;
       }
-      if (entry.name.endsWith('.svelte')) files.push(file);
+      if (!entry.name.endsWith('.svelte')) continue;
+      if (file.startsWith(vendorPrefix)) vendorFiles.push(file);
+      else files.push(file);
     }
   };
   for (const directory of ['packages', 'example', 'docs', 'scripts', '.storybook', 'design']) {
@@ -101,7 +111,32 @@ function workspaceSvelteFiles(): string[] {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     }
   }
-  return files;
+  return { files, vendorFiles };
+}
+
+const svelteCheckProjects = [
+  'tsconfig.svelte-check.json',
+  'tsconfig.dependencies.json',
+  'packages/ui/tsconfig.json',
+  'packages/ai-elements/tsconfig.json',
+  'packages/ui-enterprise/tsconfig.json',
+  'packages/surface/tsconfig.check.json',
+  'packages/lite/example/tsconfig.svelte-check.json',
+  'packages/charts/tsconfig.json',
+  'packages/flow/tsconfig.svelte-check.json',
+  'packages/dock/tsconfig.json',
+  'example/tsconfig.json',
+  'scripts/fixtures/svar-grid/tsconfig.json',
+  'scripts/fixtures/ui-rendering/tsconfig.svelte-check.json',
+  'design/admin-ui/preview/tsconfig.json',
+] as const;
+
+function remindSvelteCheckSkipLibCheckOverrides(): void {
+  const skipped = svelteCheckProjects.filter(path => project(path).options.skipLibCheck === true);
+  if (skipped.length === 0) return;
+  console.warn(
+    `Reminder: ${skipped.length} svelte-check projects use skipLibCheck:true to avoid the TS 7.1.1-rc hang with --noErrorTruncation + content mappers; strict tsc projects still enforce skipLibCheck:false. Remove each override once the upstream fix is available: ${skipped.join(', ')}`,
+  );
 }
 
 function checkContentMapperCoverage(): void {
@@ -111,9 +146,11 @@ function checkContentMapperCoverage(): void {
   }
   const mappers = (config.config as { contentMappers?: { include?: string[] }[] | null }).contentMappers;
   const patterns = Array.isArray(mappers) ? mappers.flatMap(mapper => mapper.include ?? []) : [];
-  const files = workspaceSvelteFiles();
+  const { files, vendorFiles } = workspaceSvelteFiles();
   assertContentMapperCoverage(patterns, files);
-  console.info(`Content mapper coverage: ${files.length} workspace Svelte files matched.`);
+  assertVendorDeclarationBridges(vendorFiles, file => existsSync(resolve(root, `${file}.d.ts`)));
+  console.info(`Content mapper coverage: ${files.length} workspace Svelte files matched; ${vendorFiles.length} vendor Svelte declaration bridges verified.`);
+  remindSvelteCheckSkipLibCheckOverrides();
 }
 
 export function checkWorkspaceCoverage(): void {

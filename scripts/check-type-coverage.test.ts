@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { assertContentMapperCoverage, assertCoverage, assertRuntimeImports, assertStrictOptions, checkWorkspaceCoverage } from './check-type-coverage';
+import { assertContentMapperCoverage, assertCoverage, assertRuntimeImports, assertStrictOptions, assertVendorDeclarationBridges, checkWorkspaceCoverage } from './check-type-coverage';
 
 describe('strict checking coverage', () => {
   test('rejects missing strict flags, skipped declarations and explicit strict subflag overrides', () => {
@@ -28,6 +28,13 @@ describe('strict checking coverage', () => {
       .toThrow('packages/ui/test/A.svelte');
     expect(() => assertContentMapperCoverage([], []))
       .toThrow('contentMappers.include');
+  });
+
+  test('rejects vendor Svelte files without sibling declaration bridges', () => {
+    const files = ['packages/ai-elements/vendor/a.svelte', 'packages/ai-elements/vendor/b.svelte'];
+    expect(() => assertVendorDeclarationBridges(files, file => file.endsWith('a.svelte')))
+      .toThrow('b.svelte');
+    expect(() => assertVendorDeclarationBridges(files, () => true)).not.toThrow();
   });
 
   test('does not mistake import-looking comments or strings for runtime imports', () => {

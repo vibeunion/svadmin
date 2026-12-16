@@ -156,6 +156,7 @@ function strictSvelteDiagnostics(directory: string, sources: string[], component
   const targets = [...sources.map(path => resolve(directory, path)), ...roots.map(name => `${resolve(directory, name)}.tsx`)];
   const program = ts.createProgram({ rootNames: [...targets,
     resolve(directory, '../../../../node_modules/svelte2tsx/svelte-shims-v4.d.ts'),
+    resolve(directory, '../../../../scripts/fixtures/svelte-ambient.d.ts'),
     resolve(directory, '../../../../node_modules/svelte2tsx/svelte-jsx-v4.d.ts'),
   ], options, host });
   const diagnostics = targets.flatMap(file => {

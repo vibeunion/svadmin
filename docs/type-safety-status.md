@@ -77,8 +77,10 @@ is safe. Plain `tsc` strict projects keep `skipLibCheck: false`; svelte-check
 projects use `skipLibCheck: true` where TypeScript 7.1.1-rc's `--noErrorTruncation`
 plus content-mapper path otherwise hangs (the root check config, UI, AI elements,
 Surface check, svar-grid, and the dedicated `tsconfig.svelte-check.json` files).
-Strict declaration checks continue through the `tsc` projects and
-`check:types:dependencies`. This does not establish complete repository coverage:
+`check:type-coverage` prints the explicit override list on every run as a removal
+reminder, and strict declaration checks continue through the `tsc` projects and
+`check:types:dependencies`. Vendor Svelte files excluded from the content mapper
+are verified to ship sibling `.svelte.d.ts` declaration bridges. This does not establish complete repository coverage:
 unregistered tooling, examples, and generated programs still require a separate
 inventory audit.
 

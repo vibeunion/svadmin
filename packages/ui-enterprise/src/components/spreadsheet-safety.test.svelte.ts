@@ -142,6 +142,7 @@ describe('SpreadsheetView safety and calculation boundaries', () => {
       resolve(directory, '../../../core/src/spreadsheet-workbook.ts')];
     const program = ts.createProgram([...targets,
       resolve(directory, '../../../../node_modules/svelte2tsx/svelte-shims-v4.d.ts'),
+      resolve(directory, '../../../../scripts/fixtures/svelte-ambient.d.ts'),
       resolve(directory, '../../../../node_modules/svelte2tsx/svelte-jsx-v4.d.ts')], options, host);
     const diagnostics = targets.flatMap(file => {
       const source = program.getSourceFile(file);

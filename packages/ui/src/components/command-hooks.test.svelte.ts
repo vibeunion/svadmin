@@ -171,6 +171,7 @@ describe('contract-owned custom commands', () => {
     const targets = [...sources, ...virtual.keys()];
     const program = ts.createProgram({ rootNames: [...targets,
       resolve(directory, '../../../../node_modules/svelte2tsx/svelte-shims-v4.d.ts'),
+      resolve(directory, '../../../../scripts/fixtures/svelte-ambient.d.ts'),
       resolve(directory, '../../../../node_modules/svelte2tsx/svelte-jsx-v4.d.ts'),
     ], options, host });
     const diagnostics = (file: string) => {
