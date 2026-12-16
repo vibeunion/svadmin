@@ -161,6 +161,63 @@ describe('release publication planning', () => {
     }
   });
 
+  test('orders the scaffold package after its implicit UI version dependency', () => {
+    const ui: FixturePackage = {
+      path: 'packages/ui',
+      name: '@svadmin/ui',
+      version: '0.147.1',
+    };
+    const create: FixturePackage = {
+      path: 'packages/create-svadmin',
+      name: '@svadmin/create',
+      version: '0.68.2',
+    };
+    const root = createRepositoryFixture([ui, create]);
+    try {
+      expect(
+        planReleasePublication({
+          repositoryRoot: root,
+          releaseManifest: JSON.stringify([
+            { path: create.path, tag: 'create-svadmin-v0.68.2' },
+            { path: ui.path, tag: 'ui-v0.147.1' },
+          ]),
+          isPackageVersionPublished: () => {
+            throw new Error('same-batch dependencies must not query npm');
+          },
+        }),
+      ).toEqual([ui.path, create.path]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('rejects a scaffold release whose required UI version is not published or included', () => {
+    const ui: FixturePackage = {
+      path: 'packages/ui',
+      name: '@svadmin/ui',
+      version: '0.147.1',
+    };
+    const create: FixturePackage = {
+      path: 'packages/create-svadmin',
+      name: '@svadmin/create',
+      version: '0.68.2',
+    };
+    const root = createRepositoryFixture([ui, create]);
+    try {
+      expect(() =>
+        planReleasePublication({
+          repositoryRoot: root,
+          releaseManifest: JSON.stringify([{ path: create.path, tag: 'create-svadmin-v0.68.2' }]),
+          isPackageVersionPublished: () => false,
+        }),
+      ).toThrow(
+        '@svadmin/create@0.68.2 depends on unpublished workspace package @svadmin/ui@0.147.1',
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test('rejects circular workspace dependencies in the release batch', () => {    const cyclicAdapter: FixturePackage = {
       ...refineAdapter,
       dependencies: { '@svadmin/supabase': 'workspace:*' },

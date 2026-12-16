@@ -135,6 +135,12 @@ function dependencyEntries(
   });
 }
 
+// 脚手架产物固定携带同步后的 @svadmin/ui 版本，但没有在 package.json 声明依赖；
+// 发布顺序上必须先让同批的 @svadmin/ui 可见，否则生成器会被卡在等待窗口里。
+const implicitWorkspaceDependencies: Record<string, readonly string[]> = {
+  '@svadmin/create': ['@svadmin/ui'],
+};
+
 function workspaceDependencyNames(manifest: PackageManifest): string[] {
   const names = new Set<string>();
   for (const section of dependencySections) {
@@ -143,6 +149,9 @@ function workspaceDependencyNames(manifest: PackageManifest): string[] {
         names.add(name);
       }
     }
+  }
+  for (const name of implicitWorkspaceDependencies[manifest.name] ?? []) {
+    names.add(name);
   }
   return [...names];
 }
