@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.3](https://github.com/vibeunion/svadmin/compare/editor-v0.8.2...editor-v0.8.3) (2026-12-16)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.88.1
+
 ## [0.8.2](https://github.com/vibeunion/svadmin/compare/editor-v0.8.1...editor-v0.8.2) (2026-12-10)
 
 

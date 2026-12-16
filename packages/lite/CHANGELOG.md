@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.39.1](https://github.com/vibeunion/svadmin/compare/lite-v0.39.0...lite-v0.39.1) (2026-12-16)
+
+
+### 🔧 Miscellaneous Chores
+
+* **tooling:** harden content mapper coverage and document workarounds ([4a0d2ff](https://github.com/vibeunion/svadmin/commit/4a0d2ff831f801a19fb87dfa577e5cd2ce6b6ef7))
+* **tooling:** migrate svelte-check to tsgo content mapper ([113043b](https://github.com/vibeunion/svadmin/commit/113043b36f51170e83bef273f990a35755882db4))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core remains compatible with >=0.34.2 <0.89.0
+
 ## [0.39.0](https://github.com/vibeunion/svadmin/compare/lite-v0.38.0...lite-v0.39.0) (2026-12-13)
 
 

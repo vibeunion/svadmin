@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/vibeunion/svadmin/compare/charts-v0.5.0...charts-v0.5.1) (2026-12-16)
+
+
+### 🔧 Miscellaneous Chores
+
+* **tooling:** migrate svelte-check to tsgo content mapper ([113043b](https://github.com/vibeunion/svadmin/commit/113043b36f51170e83bef273f990a35755882db4))
+
 ## [0.5.0](https://github.com/vibeunion/svadmin/compare/charts-v0.4.0...charts-v0.5.0) (2026-12-09)
 
 

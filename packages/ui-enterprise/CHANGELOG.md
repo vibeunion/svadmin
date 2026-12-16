@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.5.4](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.5.3...ui-enterprise-v0.5.4) (2026-12-16)
+
+
+### 🐛 Bug Fixes
+
+* **tooling:** stabilize svelte-check tsgo CI and reminders ([7c1c285](https://github.com/vibeunion/svadmin/commit/7c1c28563f9347a2e090d91bbdd2b449b722187d))
+
+
+### 🔧 Miscellaneous Chores
+
+* **tooling:** migrate svelte-check to tsgo content mapper ([113043b](https://github.com/vibeunion/svadmin/commit/113043b36f51170e83bef273f990a35755882db4))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/charts bumped to 0.5.1
+    * @svadmin/core bumped to 0.88.1
+    * @svadmin/ui bumped to 0.147.1
+  * peerDependencies
+    * @svadmin/charts remains compatible with >=0.3.0 <0.6.0
+    * @svadmin/core remains compatible with >=0.84.0 <0.89.0
+    * @svadmin/ui remains compatible with >=0.140.0 <0.148.0
+
 ## [0.5.3](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.5.2...ui-enterprise-v0.5.3) (2026-12-13)
 
 

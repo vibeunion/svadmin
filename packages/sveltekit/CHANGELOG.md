@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.14.2](https://github.com/vibeunion/svadmin/compare/sveltekit-v0.14.1...sveltekit-v0.14.2) (2026-12-16)
+
+
+### 🔧 Miscellaneous Chores
+
+* **tooling:** migrate svelte-check to tsgo content mapper ([113043b](https://github.com/vibeunion/svadmin/commit/113043b36f51170e83bef273f990a35755882db4))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core remains compatible with >=0.32.2 <0.89.0
+
 ## [0.14.1](https://github.com/vibeunion/svadmin/compare/sveltekit-v0.14.0...sveltekit-v0.14.1) (2026-12-10)
 
 

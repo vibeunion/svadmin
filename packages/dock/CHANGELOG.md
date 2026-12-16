@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/vibeunion/svadmin/compare/dock-v0.3.0...dock-v0.3.1) (2026-12-16)
+
+
+### 🔧 Miscellaneous Chores
+
+* **tooling:** migrate svelte-check to tsgo content mapper ([113043b](https://github.com/vibeunion/svadmin/commit/113043b36f51170e83bef273f990a35755882db4))
+
 ## [0.3.0](https://github.com/vibeunion/svadmin/compare/dock-v0.2.4...dock-v0.3.0) (2026-12-09)
 
 

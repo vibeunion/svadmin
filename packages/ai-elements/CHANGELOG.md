@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.17.1](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.17.0...ai-elements-v0.17.1) (2026-12-16)
+
+
+### 🔧 Miscellaneous Chores
+
+* **tooling:** harden content mapper coverage and document workarounds ([4a0d2ff](https://github.com/vibeunion/svadmin/commit/4a0d2ff831f801a19fb87dfa577e5cd2ce6b6ef7))
+* **tooling:** migrate svelte-check to tsgo content mapper ([113043b](https://github.com/vibeunion/svadmin/commit/113043b36f51170e83bef273f990a35755882db4))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.88.1
+
 ## [0.17.0](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.16.2...ai-elements-v0.17.0) (2026-12-13)
 
 

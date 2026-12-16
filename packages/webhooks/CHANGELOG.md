@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.18](https://github.com/vibeunion/svadmin/compare/webhooks-v0.2.17...webhooks-v0.2.18) (2026-12-16)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.88.1
+
 ## [0.2.17](https://github.com/vibeunion/svadmin/compare/webhooks-v0.2.16...webhooks-v0.2.17) (2026-12-10)
 
 
