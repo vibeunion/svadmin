@@ -4592,7 +4592,10 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | Prop | Type | Required | Bindable | Default | Description |
 | --- | --- | --- | --- | --- | --- |
 | `open` | `boolean` |  | $bindable | `false` |  |
+| `placeholder` | `string` |  |  |  | 自定义搜索占位提示 |
+| `standalone` | `boolean` |  |  | `false` | 独立模式：不自动渲染默认首页/主题切换等框架级命令，仅展示传入的 menu/pageRoutes/items/onSearch |
 | `items` | `CommandPaletteCustomItem[]` |  |  | `[]` | 可选自定义命令项列表（统一替代独立 OmnibarCommandPalette 的静态命令能力） |
+| `searchDebounceMs` | `number` |  |  | `180` | 远程检索防抖毫秒数，默认 180ms |
 | `menu` | `MenuItem[]` |  |  | `[]` | 菜单树：自动展平纳入命令面板搜索 |
 | `pageRoutes` | `readonly CommandPaletteRouteItem[]` |  |  | `[]` | 显式注册页面路由：纳入命令面板搜索 |
 
@@ -4601,6 +4604,7 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onAskAI` | `(query: string) => void` |  | Callback fired when user selects "Ask AI" with a query string |
+| `onSearch` | `(query: string, signal: AbortSignal) => Promise<CommandPaletteCustomItem[]>` |  | 可选异步远程实体检索回调（支持防抖与 AbortSignal 取消） |
 | `onSelectItem` | `(item: CommandPaletteCustomItem) => void` |  | 选中自定义命令项时回调 |
 
 ### Comment
@@ -4812,6 +4816,8 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `confirmText` | `string` |  |  |  |  |
 | `okText` | `string` |  |  |  |  |
 | `cancelText` | `string` |  |  |  |  |
+| `alternateText` | `string` |  |  |  |  |
+| `alternateVariant` | `'outline' \| 'secondary' \| 'destructive' \| 'ghost'` |  |  | `'secondary'` |  |
 | `variant` | `'primary' \| 'danger' \| 'warning' \| 'info' \| 'success'` |  |  | `'danger'` |  |
 | `okType` | `'primary' \| 'danger'` |  |  |  |  |
 | `showCancel` | `boolean` |  |  | `true` |  |
@@ -4836,6 +4842,7 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `afterClose` | `(() => void)` |  |  |
 | `onconfirm` | `() => void` | yes |  |
+| `onalternate` | `(() => void)` |  |  |
 | `oncancel` | `() => void` | yes |  |
 
 #### Snippets
@@ -6389,7 +6396,11 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `statusLabel` | `string` |  |  | `""` |  |
 | `statusTone` | `'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'` |  |  | `'neutral'` |  |
 | `side` | `"left" \| "right"` |  |  | `"right"` |  |
-| `width` | `string` |  |  | `"max-w-md w-full sm:max-w-lg"` |  |
+| `width` | `number \| string` |  |  | `"max-w-md w-full sm:max-w-lg"` |  |
+| `resizable` | `boolean` |  |  |  |  |
+| `minSize` | `number` |  |  |  |  |
+| `maxSize` | `number` |  |  |  |  |
+| `storageKey` | `string` |  |  |  |  |
 | `ref` | `unknown` |  | $bindable | `null` |  |
 | `class` | `unknown` |  |  |  |  |
 | `"aria-label"` | `unknown` |  |  |  |  |
