@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/vibeunion/svadmin/compare/sso-v0.13.49...sso-v0.14.0) (2026-12-17)
+
+
+### 🚀 Features
+
+* **ui,sso:** prompt/choice dialogs, palette polish, sheet size persistence, updateSession CAS ([afc3c11](https://github.com/vibeunion/svadmin/commit/afc3c115611fac737f0d13301db84886028f5743))
+
 ## [0.13.49](https://github.com/vibeunion/svadmin/compare/sso-v0.13.48...sso-v0.13.49) (2026-12-16)
 
 

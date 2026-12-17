@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.148.0](https://github.com/vibeunion/svadmin/compare/ui-v0.147.1...ui-v0.148.0) (2026-12-17)
+
+
+### 🚀 Features
+
+* **ui,sso:** prompt/choice dialogs, palette polish, sheet size persistence, updateSession CAS ([afc3c11](https://github.com/vibeunion/svadmin/commit/afc3c115611fac737f0d13301db84886028f5743))
+
+
+### 🐛 Bug Fixes
+
+* **ui:** keep dark-mode selector contracts while adding theme-dark aliases ([817ff76](https://github.com/vibeunion/svadmin/commit/817ff766bcd730eee14f5db5cb8d754c93a5b72e))
+
 ## [0.147.1](https://github.com/vibeunion/svadmin/compare/ui-v0.147.0...ui-v0.147.1) (2026-12-16)
 
 
