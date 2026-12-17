@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.69.1](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.69.0...create-svadmin-v0.69.1) (2026-12-17)
+
+
+### 📝 Documentation
+
+* **create:** drop duplicated historical entries from the 0.69.0 changelog ([726f741](https://github.com/vibeunion/svadmin/commit/726f74166bf4cfff3466451f7da5023ca752e367))
+
 ## [0.69.0](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.68.3...create-svadmin-v0.69.0) (2026-12-17)
 
 
