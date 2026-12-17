@@ -72,6 +72,7 @@ export default defineConfig({
             { slug: 'guides/declarative-surface' },
             { slug: 'guides/flow' },
             { slug: 'guides/core-hooks-contract' },
+            { slug: 'guides/browser-storage' },
             { slug: 'guides/design-principles' },
             { slug: 'guides/reference-targets' },
             { slug: 'guides/interface-generation' },

@@ -74,3 +74,4 @@ const form = useForm({
 - **防抖合并**：连续快速输入会合并为防抖窗口结束后的一次 `update` 请求。
 - **状态自动归位**：`saved` 状态在 2 秒后自动重置为 `idle`，保持界面安静。
 - **离开保护联动**：在存在待保存修改或处于 `saving` 状态时，`AutoForm` 与 `EditPage` 的路由离开守卫仍会生效直至保存完成。
+- **本机崩溃恢复与离线队列**：`useForm({ autoSave })` 面向在线编辑态的服务端防抖提交；若需防刷新/防 `401` 跳转丢失的本机长表单草稿（含版本冲突检测）或断网幂等重放发件箱，请使用 [`@svadmin/core/browser-storage`](/zh-cn/guides/browser-storage/)。

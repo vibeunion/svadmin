@@ -74,3 +74,4 @@ Call `triggerAutoSave` whenever form values change, or wire it from `AutoForm` /
 - **Debounced batching**: Rapid keystrokes collapse into a single `update` request after the debounce window settles.
 - **Auto-reset**: Status returns from `'saved'` to `'idle'` after 2 seconds so the indicator stays calm.
 - **Unsaved changes guard**: While a debounced save is pending (`saving` or dirty), `AutoForm` and `EditPage` navigation guards keep preventing accidental route loss until the save completes.
+- **Local crash & offline recovery**: `useForm({ autoSave })` dispatches online updates to your backend `DataProvider`. For local IndexedDB crash/`401` draft recovery with server revision conflict checks—or offline mutation queueing with `<OfflineSyncBanner>`—use [`@svadmin/core/browser-storage`](/guides/browser-storage/).

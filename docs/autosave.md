@@ -11,41 +11,21 @@ const form = useForm({
   id: 42,
   autoSave: {
     enabled: true,
-    debounce: 1000,        // ms, default 1000
-    onFinish: 'pessimistic' // 'optimistic' | 'pessimistic'
+    debounce: 1000, // ms, default 1000
+    onFinish: (values) => values,
   },
 });
 
-// form.autoSaveStatus: 'idle' | 'saving' | 'saved' | 'error'
-// form.triggerAutoSave(values) — manually trigger
+// form.autoSave.status: 'idle' | 'saving' | 'saved' | 'error'
+// form.triggerAutoSave() — manually trigger
 ```
 
 ## How It Works
 
-1. When `autoSave.enabled` is `true`, form watches for value changes
-2. After the debounce period, it automatically calls the mutation
-3. `autoSaveStatus` updates reactively: `idle` → `saving` → `saved`
-4. Errors set status to `'error'` and show a toast
+1. When `autoSave.enabled` is `true` in `edit` mode, call `form.triggerAutoSave()` on input changes.
+2. After the debounce period, `useForm` dispatches the update mutation.
+3. `form.autoSave.status` updates reactively: `idle` -> `saving` -> `saved` (or `error`).
 
-## AutoForm Integration
+## Local Drafts vs. Server Auto-Save
 
-When using `AutoForm` with an `autoSave`-enabled `useForm`, a status indicator appears automatically showing "Saving..." or "Saved".
-
-## Example
-
-```svelte
-<script lang="ts">
-  import { useForm } from '@svadmin/core';
-  import { AutoForm } from '@svadmin/ui';
-
-  const form = useForm({
-    resource: 'posts',
-    action: 'edit',
-    id: 42,
-    autoSave: { enabled: true, debounce: 800 },
-  });
-</script>
-
-<AutoForm {form} resource="posts" />
-<!-- Changes auto-save after 800ms of inactivity -->
-```
+`useForm({ autoSave })` writes directly to the backend `DataProvider` for existing (`edit`) records. When you need local browser persistence before submission—such as crash/`401` form draft recovery with server revision conflict checks or idempotent offline command replay—use `@svadmin/core/browser-storage` (`createScopedDraftStore`, `createScopedOutboxStore`, and `useScopedOutbox`). See `docs/src/content/docs/guides/browser-storage.md` for full contracts.

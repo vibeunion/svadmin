@@ -39,7 +39,7 @@ function invalidContract(): never {
 
 const diagnosticCode = /^[A-Z][A-Z0-9_]{1,63}$/;
 
-/** 诊断文案长度 1–200，且拒绝 C0 控制符与 DEL。按码元判断，避免 no-control-regex。 */
+/** Diagnostic message length 1..200 rejecting C0 control characters and DEL by code unit. */
 function safeDiagnosticMessage(message: string): boolean {
   if (message.length < 1 || message.length > 200) return false;
   for (let index = 0; index < message.length; index += 1) {
@@ -229,19 +229,47 @@ export function parseCommandResponse(command: CommandContract, response: unknown
   return responseSnapshot(definitionOf(command), response);
 }
 
+/** Optional transport metadata forwarded during idempotent command replay. */
+export interface CommandExecutionOptions {
+  readonly idempotencyKey?: string | undefined;
+}
+
+const idempotencyToken = /^[A-Za-z0-9._:~-]{1,128}$/;
+
+function parseIdempotencyKey(options: CommandExecutionOptions | undefined): string | undefined {
+  if (options === undefined) return undefined;
+  if (typeof options !== 'object' || options === null || Array.isArray(options)) {
+    throw new HttpError('Invalid command input', 422, undefined, { code: 'INVALID_COMMAND_INPUT' });
+  }
+  const descriptor = Object.getOwnPropertyDescriptor(options, 'idempotencyKey');
+  if (!descriptor) return undefined;
+  if (!('value' in descriptor)) {
+    throw new HttpError('Invalid command input', 422, undefined, { code: 'INVALID_COMMAND_INPUT' });
+  }
+  const raw: unknown = descriptor.value;
+  if (raw === undefined) return undefined;
+  if (typeof raw !== 'string' || !idempotencyToken.test(raw)) {
+    throw new HttpError('Invalid command input', 422, undefined, { code: 'INVALID_COMMAND_INPUT' });
+  }
+  return raw;
+}
+
 /** Capture transport and checked input before a scheduler can yield to another scope. */
 export function prepareCommand<I extends TObject, O extends TSchema>(
   provider: DataProvider,
   command: CommandContract<I, O>,
   input: NoInfer<CommandInput<I>>,
+  options?: CommandExecutionOptions,
 ): { readonly input: CommandInput<I>; execute(): Promise<{ data: CommandOutput<O> }> };
 export function prepareCommand(
   provider: DataProvider,
   command: CommandContract,
   input: Record<string, unknown>,
+  options?: CommandExecutionOptions,
 ): { readonly input: Record<string, unknown>; execute(): Promise<{ data: unknown }> } {
   const definition = definitionOf(command);
   const payload = inputSnapshot(definition, input);
+  const idempotencyKey = parseIdempotencyKey(options);
   let custom: DataProvider['custom'];
   try {
     custom = provider.custom;
@@ -258,9 +286,13 @@ export function prepareCommand(
       let response: unknown;
       try {
         const input = inputSnapshot(definition, payload);
+        const idempotencyProps = idempotencyKey !== undefined
+          ? { headers: { 'Idempotency-Key': idempotencyKey }, meta: { idempotencyKey } }
+          : {};
         const pending: unknown = Reflect.apply(dispatch, provider, [{
           url: definition.url, method: definition.method,
           ...(definition.method === 'get' ? { query: input } : { payload: input }),
+          ...idempotencyProps,
         }]);
         response = await pending;
       } catch (error) {
@@ -275,6 +307,7 @@ export async function executeCommand<I extends TObject, O extends TSchema>(
   provider: DataProvider,
   command: CommandContract<I, O>,
   input: NoInfer<CommandInput<I>>,
+  options?: CommandExecutionOptions,
 ): Promise<{ data: CommandOutput<O> }> {
-  return prepareCommand(provider, command, input).execute();
+  return prepareCommand(provider, command, input, options).execute();
 }

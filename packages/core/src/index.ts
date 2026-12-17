@@ -732,3 +732,32 @@ export type {
   SandboxWindow,
   SandboxWindowOptions,
 } from './micro-app';
+
+// Controlled browser IndexedDB primitives (scoped drafts, mutation outboxes, auth wipe lifecycle)
+export {
+  DEFAULT_DRAFT_TTL_MS, DEFAULT_DRAFT_WAL_MAX_BYTES,
+  DEFAULT_IDB_DELETE_TIMEOUT_MS, DEFAULT_IDB_OPEN_TIMEOUT_MS,
+  DEFAULT_OUTBOX_MAX_ENTRIES, DEFAULT_OUTBOX_TTL_MS, DEFAULT_OUTBOX_WAL_MAX_BYTES,
+  SCOPED_DRAFT_WAL_PREFIX, SCOPED_IDB_CHANNEL_NAME, SCOPED_IDB_PREFIX, SCOPED_IDB_REGISTRY_KEY,
+  SCOPED_IDB_STORES, SCOPED_IDB_VERSION, SCOPED_OUTBOX_WAL_PREFIX,
+  ScopedIdbError, clearEmergencyWalForDatabase, commandDefinition,
+  createScopedDraftStore, createScopedOutboxStore, defineDraftContract, defineOutboxContract,
+  deleteScopedDatabase, executeCommand, fnv1a64Hex, getScopedDatabaseCoordinator,
+  notifyExplicitLogout, notifyIdentityVerified, notifySessionExpired,
+  parseCommandInput, parseCommandResponse, prepareCommand,
+  readScopedOwnerRegistry, registerScopedDatabaseOwner, scopedActorDatabaseName, validateScopedIdentity,
+} from './browser-storage';
+export type {
+  BroadcastChannelLike, BrowserStorageLike, CommandExecutionOptions,
+  DraftContract, DraftContractOptions, DraftPayloadCipher,
+  EnqueueOutboxRequest, EnqueueOutboxResult, OutboxBannerMutation, OutboxCommandMap,
+  OutboxContract, OutboxContractOptions, ReplayOutboxOptions, ReplayOutboxSummary,
+  ScopedDatabaseCoordinator, ScopedDatabaseEnvironment, ScopedDatabaseOwnerRecord,
+  ScopedDraftReadResult, ScopedDraftStore, ScopedDraftUnavailableReason, ScopedDraftWriteResult,
+  ScopedIdbErrorCode, ScopedIdbStoreName, ScopedOutboxEntry, ScopedOutboxStatus, ScopedOutboxStore,
+  ScopedStorageIdentity, SessionExpiryWipePolicy, TransactionTaskOutcome,
+} from './browser-storage';
+export { useScopedOutbox } from './scoped-outbox-hooks.svelte';
+export type {
+  ExecuteOrEnqueueResult, UseScopedOutboxOptions, UseScopedOutboxResult,
+} from './scoped-outbox-hooks.svelte';
