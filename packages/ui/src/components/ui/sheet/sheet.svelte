@@ -100,6 +100,7 @@
 		resizable?: boolean | undefined;
 		minSize?: number | undefined;
 		maxSize?: number | undefined;
+		storageKey?: string | undefined;
 		width?: number | string | undefined;
 		height?: number | string | undefined;
 		mask?: boolean | undefined;
@@ -126,6 +127,7 @@
 		resizable,
 		minSize = 240,
 		maxSize = 960,
+		storageKey,
 		width,
 		height,
 		mask,
@@ -231,6 +233,28 @@
 	let customSizePx = $state<number | null>(null);
 	let stackTick = $state(0);
 
+	function persistCustomSize(sizePx: number): void {
+		customSizePx = sizePx;
+		if (!storageKey || typeof window === "undefined") return;
+		try {
+			window.localStorage.setItem(storageKey, String(sizePx));
+		} catch {
+			// Ignore quota or disabled storage errors.
+		}
+	}
+
+	$effect(() => {
+		if (!storageKey || typeof window === "undefined") return;
+		try {
+			const stored = Number(window.localStorage.getItem(storageKey));
+			if (Number.isFinite(stored) && stored > 0) {
+				customSizePx = Math.max(minSize, Math.min(maxSize, Math.round(stored)));
+			}
+		} catch {
+			// Ignore restricted storage errors.
+		}
+	});
+
 	const pushDepth = $derived.by(() => {
 		void stackTick;
 		if (!effectivePush || !open || !ref) return 0;
@@ -303,7 +327,7 @@
 						: effectiveSide === "bottom"
 							? startY - moveEvent.clientY
 							: moveEvent.clientY - startY;
-			customSizePx = Math.max(minSize, Math.min(maxSize, Math.round(initialSize + delta)));
+			persistCustomSize(Math.max(minSize, Math.min(maxSize, Math.round(initialSize + delta))));
 		}
 
 		function onUp() {
@@ -336,7 +360,7 @@
 		}
 		if (delta === 0) return;
 		event.preventDefault();
-		customSizePx = Math.max(minSize, Math.min(maxSize, Math.round(getCurrentSizePx() + delta)));
+		persistCustomSize(Math.max(minSize, Math.min(maxSize, Math.round(getCurrentSizePx() + delta))));
 	}
 
 	function close() {

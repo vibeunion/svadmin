@@ -61,6 +61,7 @@ export { default as Rate } from './components/Rate.svelte';
 export { default as PivotExportButton } from './components/PivotExportButton.svelte';
 export type { PivotCache } from '@svadmin/core/pivot';
 export { decodeSavedListViewMutationResult, decodeSavedListViewRemoveResult, decodeSavedListViewAccess } from './components/saved-list-views.js';
+export { createSavedListViews, type SavedListViewsOptions } from './components/saved-list-views.svelte.js';
 export type { SavedListView, SavedListViewState, SavedListViewColumnPinning, SavedListViewProvider, SavedListViewMutation, SavedListViewMutationSuccess, SavedListViewMutationConflict, SavedListViewRemoveSuccess, ListPreferenceScope, SavedListViewAccess, SavedListViewAccessMode, SavedListViewSubject } from './components/saved-list-views.js';
 export type { BatchSelection } from './components/table-contract.js';
 export { cloneListFilter, cloneListStateSnapshot } from './components/list-state.svelte.js';
@@ -72,6 +73,7 @@ export { default as ConfirmDialog } from './components/ConfirmDialog.svelte';
 export { default as ConfirmDialogHost } from './components/ConfirmDialogHost.svelte';
 export {
   confirmDialog,
+  promptDialog,
   createConfirmDialogController,
   provideConfirmDialogController,
   useConfirmDialogController,
@@ -79,6 +81,9 @@ export {
 } from './confirm-dialog.svelte.js';
 export type {
   ConfirmDialogOptions,
+  ConfirmDialogChoice,
+  ConfirmDialogChoiceOptions,
+  PromptDialogOptions,
   ConfirmDialogRequest,
   ConfirmDialogController,
   ConfirmDialogFacade,
@@ -162,7 +167,7 @@ export type { PageSkeletonProps } from './components/PageSkeleton.svelte';
 export { default as NavigateToResource } from './components/NavigateToResource.svelte';
 export { default as CatchAllNavigate } from './components/CatchAllNavigate.svelte';
 export { default as ThemedTitle } from './components/ThemedTitle.svelte';
-export { default as CommandPalette, type CommandPaletteCustomItem } from './components/CommandPalette.svelte';
+export { default as CommandPalette, type CommandPaletteCustomItem, type CommandPaletteRouteItem } from './components/CommandPalette.svelte';
 export { default as StepsForm } from './components/StepsForm.svelte';
 export { default as ModalStepsForm } from './components/ModalStepsForm.svelte';
 export type { StepDef } from './components/steps-form-types.js';

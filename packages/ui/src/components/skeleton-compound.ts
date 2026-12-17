@@ -27,7 +27,7 @@ const SkeletonText = ((anchorOrPayload: unknown, props: SkeletonBaseProps = {} a
     anchorOrPayload,
     proxiedProps,
   );
-}) as unknown as Component<SkeletonBaseProps>;
+}) as unknown as Component<SkeletonBaseProps, Record<string, never>, 'ref'>;
 
 export const Skeleton = Object.assign(SkeletonBase, {
   Text: SkeletonText,

@@ -19,6 +19,7 @@ export type {
   SSOConfig,
   SSOSession,
   TokenStorage,
+  UpdateSSOSessionOptions,
 } from './auth-provider';
 export { SSOAuthError } from './errors';
 

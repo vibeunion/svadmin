@@ -1,6 +1,7 @@
 import { getContext, onDestroy, setContext, type Snippet } from 'svelte';
 
 export type ConfirmDialogVariant = 'danger' | 'warning' | 'info';
+export type ConfirmDialogChoice = 'confirm' | 'alternate' | 'cancel';
 
 export interface ConfirmDialogOptions {
   title?: string | undefined;
@@ -14,19 +15,53 @@ export interface ConfirmDialogOptions {
   onConfirm?: (() => void | Promise<void>) | undefined;
 }
 
-export interface ConfirmDialogRequest extends ConfirmDialogOptions {
+export interface ConfirmDialogChoiceOptions extends ConfirmDialogOptions {
+  /** 第三动作按钮文案（例如「放弃修改」「直接离开」），点击后返回 'alternate' */
+  alternateText?: string | undefined;
+  alternateVariant?: 'outline' | 'secondary' | 'destructive' | 'ghost' | undefined;
+  onAlternate?: (() => void | Promise<void>) | undefined;
+}
+
+export interface PromptDialogOptions {
+  title?: string | undefined;
+  message?: string | undefined;
+  content?: string | Snippet | undefined;
+  label?: string | undefined;
+  placeholder?: string | undefined;
+  defaultValue?: string | undefined;
+  multiline?: boolean | undefined;
+  rows?: number | undefined;
+  maxLength?: number | undefined;
+  required?: boolean | undefined;
+  requiredMessage?: string | undefined;
+  confirmText?: string | undefined;
+  okText?: string | undefined;
+  cancelText?: string | undefined;
+  variant?: ConfirmDialogVariant | undefined;
+  validate?: ((value: string) => string | null | undefined) | undefined;
+  onConfirm?: ((value: string) => void | Promise<void>) | undefined;
+}
+
+export interface ConfirmDialogRequest extends ConfirmDialogChoiceOptions {
   readonly id: number;
+  readonly kind?: 'confirm' | 'choice' | 'prompt';
+  readonly prompt?: PromptDialogOptions | undefined;
   readonly resolve: (confirmed: boolean) => void;
+  readonly resolveChoice?: ((choice: ConfirmDialogChoice) => void) | undefined;
+  readonly resolvePrompt?: ((value: string | null) => void) | undefined;
 }
 
 export interface ConfirmDialogController {
   readonly current: ConfirmDialogRequest | null;
   readonly queue: readonly ConfirmDialogRequest[];
   confirm(options: ConfirmDialogOptions): Promise<boolean>;
+  choice(options: ConfirmDialogChoiceOptions): Promise<ConfirmDialogChoice>;
+  prompt(options: PromptDialogOptions): Promise<string | null>;
   danger(options: Omit<ConfirmDialogOptions, 'variant'>): Promise<boolean>;
   warning(options: Omit<ConfirmDialogOptions, 'variant'>): Promise<boolean>;
   info(options: Omit<ConfirmDialogOptions, 'variant'>): Promise<boolean>;
-  resolveCurrent(): void;
+  resolveCurrent(promptValue?: string): void;
+  alternateCurrent(): void;
   cancelCurrent(): void;
   clear(): void;
 }
@@ -35,11 +70,21 @@ export function createConfirmDialogController(): ConfirmDialogController {
   let nextId = 0;
   let queue = $state<ConfirmDialogRequest[]>([]);
 
-  function shiftAndResolve(confirmed: boolean): void {
+  function shiftAndSettle(choice: ConfirmDialogChoice, promptValue?: string): void {
     const [head, ...rest] = queue;
     if (!head) return;
     queue = rest;
-    head.resolve(confirmed);
+    if (head.kind === 'prompt') {
+      head.resolvePrompt?.(choice === 'confirm' ? (promptValue ?? '') : null);
+      head.resolve(choice === 'confirm');
+      return;
+    }
+    if (head.kind === 'choice') {
+      head.resolveChoice?.(choice);
+      head.resolve(choice === 'confirm');
+      return;
+    }
+    head.resolve(choice === 'confirm');
   }
 
   function confirm(options: ConfirmDialogOptions): Promise<boolean> {
@@ -47,7 +92,41 @@ export function createConfirmDialogController(): ConfirmDialogController {
       const request: ConfirmDialogRequest = {
         ...options,
         id: nextId++,
+        kind: 'confirm',
         resolve,
+      };
+      queue = [...queue, request];
+    });
+  }
+
+  function choice(options: ConfirmDialogChoiceOptions): Promise<ConfirmDialogChoice> {
+    return new Promise<ConfirmDialogChoice>((resolveChoice) => {
+      const request: ConfirmDialogRequest = {
+        ...options,
+        id: nextId++,
+        kind: 'choice',
+        resolve: () => undefined,
+        resolveChoice,
+      };
+      queue = [...queue, request];
+    });
+  }
+
+  function prompt(options: PromptDialogOptions): Promise<string | null> {
+    return new Promise<string | null>((resolvePrompt) => {
+      const request: ConfirmDialogRequest = {
+        title: options.title,
+        message: options.message,
+        content: options.content,
+        confirmText: options.confirmText,
+        okText: options.okText,
+        cancelText: options.cancelText,
+        variant: options.variant ?? 'info',
+        id: nextId++,
+        kind: 'prompt',
+        prompt: options,
+        resolve: () => undefined,
+        resolvePrompt,
       };
       queue = [...queue, request];
     });
@@ -57,6 +136,8 @@ export function createConfirmDialogController(): ConfirmDialogController {
     const pending = queue;
     queue = [];
     for (const item of pending) {
+      item.resolvePrompt?.(null);
+      item.resolveChoice?.('cancel');
       item.resolve(false);
     }
   }
@@ -74,11 +155,14 @@ export function createConfirmDialogController(): ConfirmDialogController {
       return queue;
     },
     confirm,
+    choice,
+    prompt,
     danger: withVariant('danger'),
     warning: withVariant('warning'),
     info: withVariant('info'),
-    resolveCurrent: () => shiftAndResolve(true),
-    cancelCurrent: () => shiftAndResolve(false),
+    resolveCurrent: (promptValue?: string) => shiftAndSettle('confirm', promptValue),
+    alternateCurrent: () => shiftAndSettle('alternate'),
+    cancelCurrent: () => shiftAndSettle('cancel'),
     clear,
   };
 }
@@ -142,6 +226,8 @@ export function useConfirmDialogController(): ConfirmDialogController {
 
 export interface ConfirmDialogFacade {
   (options: ConfirmDialogOptions): Promise<boolean>;
+  choice(options: ConfirmDialogChoiceOptions): Promise<ConfirmDialogChoice>;
+  prompt(options: PromptDialogOptions): Promise<string | null>;
   danger(options: Omit<ConfirmDialogOptions, 'variant'>): Promise<boolean>;
   warning(options: Omit<ConfirmDialogOptions, 'variant'>): Promise<boolean>;
   info(options: Omit<ConfirmDialogOptions, 'variant'>): Promise<boolean>;
@@ -154,9 +240,18 @@ export interface ConfirmDialogFacade {
 export const confirmDialog: ConfirmDialogFacade = Object.assign(
   (options: ConfirmDialogOptions): Promise<boolean> => activeController().confirm(options),
   {
+    choice: (options: ConfirmDialogChoiceOptions) => activeController().choice(options),
+    prompt: (options: PromptDialogOptions) => activeController().prompt(options),
     danger: (options: Omit<ConfirmDialogOptions, 'variant'>) => activeController().danger(options),
     warning: (options: Omit<ConfirmDialogOptions, 'variant'>) => activeController().warning(options),
     info: (options: Omit<ConfirmDialogOptions, 'variant'>) => activeController().info(options),
     clear: () => activeController().clear(),
   },
 );
+
+/**
+ * 命令式 Promise 输入对话框，复用 `<ConfirmDialogHost />` 宿主队列，支持单行输入与多行原因填写（⌘Enter / Ctrl+Enter 提交）。
+ */
+export function promptDialog(options: PromptDialogOptions): Promise<string | null> {
+  return activeController().prompt(options);
+}

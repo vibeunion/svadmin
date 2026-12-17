@@ -17,7 +17,11 @@
     statusLabel?: string;
     statusTone?: 'neutral' | 'success' | 'warning' | 'danger' | 'info';
     side?: "left" | "right";
-    width?: string;
+    width?: number | string;
+    resizable?: boolean;
+    minSize?: number;
+    maxSize?: number;
+    storageKey?: string;
     onClose?: () => void;
     onCloseRequest?: (close: () => void) => void;
     children?: Snippet;
@@ -31,6 +35,10 @@
     description = "",
     side = "right",
     width = "max-w-md w-full sm:max-w-lg",
+    resizable,
+    minSize,
+    maxSize,
+    storageKey,
     ref = $bindable(null),
     class: className,
     "aria-label": ariaLabel,
@@ -51,6 +59,8 @@
 
   const i18n = useTranslation();
   const resolvedCloseLabel = $derived(closeLabel ?? i18n.t('common.close'));
+  const isUtilityWidth = $derived(typeof width === "string" && !/^\d+(?:\.\d+)?(?:px|rem|em|vw|vh|%)?$/.test(width.trim()));
+  const explicitSheetWidth = $derived(isUtilityWidth ? undefined : width);
 
   function handleClose() {
     open = false;
@@ -63,9 +73,16 @@
   bind:open
   {side}
   onClose={handleClose}
-  {...definedOptions({ onCloseRequest })}
+  {...definedOptions({
+    onCloseRequest,
+    resizable,
+    minSize,
+    maxSize,
+    storageKey,
+    width: explicitSheetWidth,
+  })}
   closeLabel={resolvedCloseLabel}
-  class={cn("gap-0 p-0 overflow-hidden", width, className)}
+  class={cn("gap-0 p-0 overflow-hidden", isUtilityWidth ? width : undefined, className)}
   data-svadmin-component="DetailDrawer"
   role="dialog"
   aria-modal="true"

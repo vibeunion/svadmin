@@ -23,6 +23,8 @@
     confirmText?: string;
     okText?: string;
     cancelText?: string;
+    alternateText?: string;
+    alternateVariant?: 'outline' | 'secondary' | 'destructive' | 'ghost';
     variant?: 'primary' | 'danger' | 'warning' | 'info' | 'success';
     okType?: 'primary' | 'danger' | undefined;
     showCancel?: boolean;
@@ -44,6 +46,7 @@
     error?: string;
     children?: Snippet;
     onconfirm: () => void;
+    onalternate?: (() => void) | undefined;
     oncancel: () => void;
   };
 
@@ -55,6 +58,8 @@
     confirmText,
     okText,
     cancelText,
+    alternateText,
+    alternateVariant = 'secondary',
     variant = 'danger',
     okType,
     showCancel = true,
@@ -76,6 +81,7 @@
     error = '',
     children,
     onconfirm,
+    onalternate,
     oncancel,
   }: Props = $props();
 
@@ -136,6 +142,15 @@
     if (resolvedLoading || confirmDisabled) return;
     closingFromConfirm = true;
     onconfirm();
+    queueMicrotask(() => {
+      if (open) closingFromConfirm = false;
+    });
+  }
+
+  function handleAlternate() {
+    if (resolvedLoading || !onalternate) return;
+    closingFromConfirm = true;
+    onalternate();
     queueMicrotask(() => {
       if (open) closingFromConfirm = false;
     });
@@ -222,6 +237,16 @@
                 </Button>
               {/snippet}
             </AlertDialog.Cancel>
+          {/if}
+          {#if alternateText && onalternate}
+            <Button
+              type="button"
+              variant={alternateVariant}
+              disabled={resolvedLoading}
+              onclick={handleAlternate}
+            >
+              {alternateText}
+            </Button>
           {/if}
           <AlertDialog.Action>
             {#snippet child({ props })}

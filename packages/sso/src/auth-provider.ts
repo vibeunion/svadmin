@@ -97,8 +97,20 @@ export type SSOPermissionResolver = (
   context: SSOPermissionResolverContext,
 ) => Promise<unknown> | unknown;
 
+export interface UpdateSSOSessionOptions {
+  /** Optional compare-and-swap precondition against the currently active session. */
+  expected?: {
+    access_token: string;
+    refresh_token?: string;
+  };
+}
+
 export interface SSOAuthProvider extends AuthProvider {
   getSession: () => Promise<SSOSession | null>;
+  updateSession: (
+    next: Partial<SSOSession> & Pick<SSOSession, 'access_token'>,
+    options?: UpdateSSOSessionOptions,
+  ) => Promise<SSOSession>;
   refreshSession: () => Promise<SSOSession | null>;
   getAccessToken: (options?: GetAccessTokenOptions) => Promise<string | null>;
   onAuthStateChange: (callback: AuthStateChangeCallback) => () => void;
@@ -525,6 +537,43 @@ export function createSSOAuthProvider(config: SSOConfig): SSOAuthProvider {
     },
 
     getSession: async () => sessions.getSession(),
+    async updateSession(next, updateOptions) {
+      if (!next || typeof next.access_token !== 'string' || !next.access_token.trim()) {
+        throw new SSOAuthError('Updated session requires a non-empty access_token', 400, {
+          code: 'invalid_token_response',
+          retryable: false,
+        });
+      }
+      const commit = (): SSOSession => {
+        const current = sessions.getSession();
+        if (updateOptions?.expected) {
+          if (!current || current.access_token !== updateOptions.expected.access_token
+            || (updateOptions.expected.refresh_token !== undefined
+              && current.refresh_token !== updateOptions.expected.refresh_token)) {
+            throw new SSOAuthError('Active SSO session changed before session update could commit', 409, {
+              code: 'authorization_exchange_cancelled',
+              retryable: false,
+            });
+          }
+        }
+        const merged: SSOSession = {
+          ...(current ?? { token_type: 'Bearer', access_token: next.access_token }),
+          ...next,
+          access_token: next.access_token,
+          token_type: next.token_type ?? current?.token_type ?? 'Bearer',
+        };
+        sessions.saveSession(merged, 'TOKEN_REFRESHED');
+        return merged;
+      };
+      try {
+        return await sessions.runAuthMutation(async () => commit());
+      } catch (error) {
+        if (error instanceof SSOAuthError && error.code === 'auth_lock_failed') {
+          return commit();
+        }
+        throw error;
+      }
+    },
     refreshSession: () => sessions.refreshSession(),
     getAccessToken: (options) => sessions.getAccessToken(options),
     onAuthStateChange: (callback) => sessions.onAuthStateChange(callback),

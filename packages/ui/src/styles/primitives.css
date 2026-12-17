@@ -236,8 +236,8 @@ h6,
   color: var(--destructive-foreground);
   border-color: transparent;
 }
-:is(.dark, [data-color-scheme="dark"]) :is([data-slot="button"], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive),
-:is(.dark, [data-color-scheme="dark"]) :is([data-svadmin-button], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive) {
+:is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"], [data-theme="dark"]) :is([data-slot="button"], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive),
+:is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"], [data-theme="dark"]) :is([data-svadmin-button], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive) {
   color: #1D2129;
 }
 
@@ -248,8 +248,8 @@ h6,
   color: var(--destructive-foreground);
   border-color: transparent;
 }
-:is(.dark, [data-color-scheme="dark"]) :is([data-slot="button"], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive):hover,
-:is(.dark, [data-color-scheme="dark"]) :is([data-svadmin-button], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive):hover {
+:is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"], [data-theme="dark"]) :is([data-slot="button"], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive):hover,
+:is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"], [data-theme="dark"]) :is([data-svadmin-button], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive):hover {
   /* 暗色 hover 的 danger-5 更亮，继续使用深色字以保持 4.5:1 对比度。 */
   color: #1D2129;
 }
@@ -259,6 +259,10 @@ h6,
   background: var(--danger-7, var(--destructive));
   color: var(--destructive-foreground);
   border-color: transparent;
+}
+:is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"], [data-theme="dark"]) :is([data-slot="button"], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive):active,
+:is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"], [data-theme="dark"]) :is([data-svadmin-button], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive):active {
+  color: #1D2129;
 }
 
 :is([data-slot="button"], .svadmin-button)[data-status="danger"]:not([data-variant="outline"], [data-variant="secondary"], [data-variant="dashed"], [data-variant="text"], [data-variant="ghost"], [data-variant="link"]),
@@ -973,8 +977,13 @@ h6,
   pointer-events: none;
 }
 
+[data-slot="button-restriction"] {
+  position: relative;
+}
+
 [data-slot="tooltip-content"] {
   /* Official tooltip: gray-10 (dark #373739), white type, popup shadow, 2px radius. */
+  z-index: calc(var(--svadmin-z-index-popup, 1001) + 50);
   animation: svadmin-tooltip-enter 120ms ease-out;
   box-sizing: border-box;
   min-height: 38px;
@@ -2717,10 +2726,6 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
   border-color: var(--svadmin-input-active-border-color, var(--ring));
 }
 
-:is(.dark, .svadmin-theme-dark) .svadmin-select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23C9CDD4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-}
-
 [dir="rtl"] .svadmin-select {
   background-position: left 0.625rem center;
 }
@@ -2730,7 +2735,7 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
   width: auto;
 }
 
-:is(.dark, [data-color-scheme="dark"]) .svadmin-select {
+:is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"], [data-theme="dark"]) .svadmin-select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23B3B3B3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
@@ -3382,7 +3387,7 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
 }
 
 .svadmin-popover-content {
-  z-index: 50;
+  z-index: calc(var(--svadmin-z-index-popup, 1001) + 50);
   width: 18rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);

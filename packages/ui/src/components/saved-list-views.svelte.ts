@@ -24,7 +24,7 @@ import {
   type SavedListViewSubject,
 } from './saved-list-views.js';
 
-interface SavedListViewsOptions {
+export interface SavedListViewsOptions {
   scope: () => ListPreferenceScope;
   columns: () => Set<string>;
   provider: () => SavedListViewProvider | undefined;

@@ -102,28 +102,37 @@
   });
 </script>
 
-<button
-  type="button"
-  class={cn('svadmin-copy-button', className)}
-  data-svadmin-copy-button
-  data-state={error ? 'error' : copied ? 'copied' : 'idle'}
-  disabled={isDisabled}
-  aria-label={accessibleLabel}
-  title={buttonTitle}
-  onclick={() => void copyValue()}
->
-  {#if error}
-    <CircleAlert size={14} aria-hidden="true" />
-  {:else if copied}
-    <Check size={14} aria-hidden="true" />
-  {:else}
-    <Copy size={14} aria-hidden="true" />
-  {/if}
-</button>
-<span class="svadmin-sr-only" role="status" aria-live="polite">{statusText}</span>
+<span class="svadmin-copy-button-host">
+  <button
+    type="button"
+    class={cn('svadmin-copy-button', className)}
+    data-svadmin-copy-button
+    data-state={error ? 'error' : copied ? 'copied' : 'idle'}
+    disabled={isDisabled}
+    aria-label={accessibleLabel}
+    title={buttonTitle}
+    onclick={() => void copyValue()}
+  >
+    {#if error}
+      <CircleAlert size={14} aria-hidden="true" />
+    {:else if copied}
+      <Check size={14} aria-hidden="true" />
+    {:else}
+      <Copy size={14} aria-hidden="true" />
+    {/if}
+  </button>
+  <span class="svadmin-sr-only" role="status" aria-live="polite">{statusText}</span>
+</span>
 
 <style>
+  .svadmin-copy-button-host {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+  }
   .svadmin-copy-button {
+    position: relative;
     display: inline-flex;
     flex: 0 0 auto;
     align-items: center;

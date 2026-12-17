@@ -293,7 +293,7 @@
 					aria-label={restProps["aria-label"]}
 					aria-labelledby={restProps["aria-labelledby"]}
 					class={restrictionClass}
-					style={`display: inline-flex; max-width: 100%; ${restrictionStyle ?? ""}`}
+					style={`position: relative; display: inline-flex; max-width: 100%; ${restrictionStyle ?? ""}`}
 					aria-describedby={[triggerProps["aria-describedby"], describedBy].filter(Boolean).join(" ") || undefined}
 				>
 					{@render control()}
