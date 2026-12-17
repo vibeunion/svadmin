@@ -290,7 +290,7 @@
     },
     "packages/create-svadmin": {
       "name": "@svadmin/create",
-      "version": "0.69.0",
+      "version": "0.69.1",
       "bin": {
         "create-svadmin": "./dist/index.js",
       },

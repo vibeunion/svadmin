@@ -12,7 +12,7 @@
   "packages/pocketbase": "0.14.18",
   "packages/supabase": "0.22.31",
   "packages/elysia": "0.14.49",
-  "packages/create-svadmin": "0.69.0",
+  "packages/create-svadmin": "0.69.1",
   "packages/appwrite": "0.11.49",
   "packages/auth-utils": "0.9.3",
   "packages/directus": "0.11.49",
