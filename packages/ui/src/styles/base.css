@@ -473,8 +473,10 @@
     --svadmin-shadow-overlay: 0 20px 52px rgb(15 23 42 / 0.18), 0 6px 16px rgb(15 23 42 / 0.1);
   }
 
-  :is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"], [data-theme="dark"]) .svadmin-theme,
-  :is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"], [data-theme="dark"]) {
+  :is(.dark, [data-color-scheme="dark"]) .svadmin-theme,
+  :is(.svadmin-theme-dark, [data-theme="dark"]) .svadmin-theme,
+  :is(.svadmin-theme-dark, [data-theme="dark"]),
+  :is(.dark, [data-color-scheme="dark"]) {
     --background: #17171A;
     --foreground: #E6E6E6;
     --card: #232324;
