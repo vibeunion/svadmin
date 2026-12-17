@@ -170,6 +170,9 @@ describe('Waves 19-20 Pro enhancements', () => {
     expect(capturedFeedback?.message).toBeDefined();
     expect(capturedFeedback?.notification).toBeDefined();
     expect(capturedFeedback?.confirm).toBeDefined();
+    expect(capturedFeedback?.prompt).toBeTypeOf('function');
+    expect(capturedFeedback?.confirm.prompt).toBeTypeOf('function');
+    expect(capturedFeedback?.confirm.choice).toBeTypeOf('function');
     const trigger = container.querySelector<HTMLButtonElement>('[data-trigger-message]');
     if (trigger) await fireEvent.click(trigger);
     expect(getToastQueue().some((item) => item.message === 'Saved via hook')).toBe(true);
