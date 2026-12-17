@@ -271,7 +271,7 @@
   "bugs": {
     "url": "https://github.com/vibeunion/svadmin/issues"
   },
-  "description": "Core SDK \u2014 hooks, types, context, i18n, permissions, router",
+  "description": "Core SDK — hooks, types, context, i18n, permissions, router",
   "files": [
     "src/**/*.ts",
     "!src/**/*.test.*",
