@@ -10,7 +10,7 @@ import { definedOptions } from '@svadmin/core/options';
 
 import type { DataProvider, ResourceDefinition } from '@svadmin/core';
 import { inferResource } from '@svadmin/core/inferencer';
-import { scanVibeGovernance, type GovernanceSource } from './governance';
+import { scanAgentReadiness, scanVibeGovernance, type GovernanceSource } from './governance';
 import { inferFromJSONSchema, inferFromDatabaseColumns } from '@svadmin/core/inferencer-schema';
 import {
   buildResourcePatch,
@@ -28,7 +28,7 @@ import {
   type MCPAppsOptions,
   type MCPAppViewKind,
 } from './mcp-apps';
-import { generateMCPTools, normalizeMcpAppsConfig, projectMCPToolSchema } from './tools';
+import { deriveMCPToolAnnotations, generateMCPTools, normalizeMcpAppsConfig, projectMCPToolSchema } from './tools';
 
 export {
   MCP_APP_CSP,
@@ -48,7 +48,7 @@ export type {
   MCPResourceDescriptor,
   MCPResourceTemplateDescriptor,
 } from './mcp-apps';
-export { projectMCPToolSchema };
+export { deriveMCPToolAnnotations, projectMCPToolSchema, scanAgentReadiness };
 
 export interface MCPServerOptions {
   /** The svadmin DataProvider to expose via MCP */
@@ -86,6 +86,12 @@ export interface MCPTool {
   readOnly?: boolean;
   concurrent?: boolean;
   destructive?: boolean;
+  annotations?: {
+    readonly readOnlyHint: boolean;
+    readonly destructiveHint: boolean;
+    readonly idempotentHint: boolean;
+    readonly requiresConfirmation: boolean;
+  };
   _meta?: {
     readonly ui?: {
       readonly resourceUri: string;
@@ -383,6 +389,7 @@ async function handleToolCall(
 
     case 'svadmin_verifyGovernance': {
       const strict = Boolean(args['strict']);
+      const checkAgentSemantics = Boolean(args['checkAgentSemantics']);
       const rawFiles = args['files'];
       const parsed: unknown = typeof rawFiles === 'string' ? JSON.parse(rawFiles) : rawFiles;
       if (!Array.isArray(parsed) || parsed.length === 0) {
@@ -402,7 +409,7 @@ async function handleToolCall(
         return { path: candidate.path, content: candidate.content };
       });
 
-      const report = scanVibeGovernance(sources, { strict });
+      const report = scanVibeGovernance(sources, { strict, checkAgentSemantics });
       return {
         payload: {
           governancePassed: report.passed,

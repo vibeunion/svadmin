@@ -266,6 +266,14 @@
     "./browser-storage": {
       "types": "./src/browser-storage.ts",
       "default": "./src/browser-storage.ts"
+    },
+    "./webmcp": {
+      "types": "./src/webmcp.ts",
+      "default": "./src/webmcp.ts"
+    },
+    "./agent-tool": {
+      "types": "./src/agent-tool.svelte.ts",
+      "default": "./src/agent-tool.svelte.ts"
     }
   },
   "bugs": {

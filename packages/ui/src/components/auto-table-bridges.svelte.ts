@@ -1,5 +1,6 @@
 import { untrack } from 'svelte';
-import type { FieldDefinition } from '@svadmin/core';
+import type { FieldDefinition, Filter, Pagination, ResourceDefinition, Sort } from '@svadmin/core';
+import { bindAutoTableAgentTools } from './auto-table-agent.svelte.js';
 import { createListColumnPreferences } from './list-column-preferences.svelte.js';
 import type { ListPreferenceScope, SavedListView, SavedListViewColumnPinning, SavedListViewState } from './saved-list-views.js';
 import {
@@ -271,7 +272,38 @@ export function bindAutoTableEffects(options: {
   getCanRead: () => boolean;
   getIsFetching: () => boolean;
   refreshList: () => Promise<void>;
+  agent?: {
+    getResourceName: () => string;
+    getResource: () => ResourceDefinition;
+    getPrimaryKey: () => string;
+    getSelectable: () => boolean;
+    getSelectionMode: () => 'checkbox' | 'radio';
+    getRecords: () => readonly Record<string, unknown>[];
+    getTotal: () => number;
+    getSearchText: () => string;
+    getFilters: () => readonly Filter[];
+    getSorters: () => readonly Sort[];
+    getPagination: () => Pagination;
+    getFilterableFields: () => readonly FieldDefinition[];
+    setFilterValue: (field: string, value: string) => void;
+    clearFilters: () => void;
+    commitSearch: (query: string) => void;
+    clearSearch: () => void;
+    setPageInfo: (info: Partial<{ current: number; pageSize: number }>) => void;
+    restoreExplicitSelection: (ids: ReadonlyMap<string, string | number>) => void;
+  };
 }) {
+  if (options.agent) {
+    const agentOpts = options.agent;
+    bindAutoTableAgentTools({
+      ...agentOpts,
+      getCanRead: options.getCanRead,
+      getIsFetching: options.getIsFetching,
+      getSelectedIds: options.getSelectedIds,
+      clearSelection: options.clearSelection,
+      selectIds: (ids) => agentOpts.restoreExplicitSelection(new Map(ids.map((id) => [tableRowKey(id), id]))),
+    });
+  }
   let previousSelectionSignature = '';
   $effect(() => {
     const allMatching = options.getAllMatchingSelected();

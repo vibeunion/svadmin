@@ -53,6 +53,7 @@
   import type { ProFormSubmitterConfig } from './pro-form/pro-form-context.svelte.js';
   import { withoutArrayFieldMetadata } from './fields/array-field-metadata.js';
   import { schemaFormSnapshot } from './json-schema-form-state.js';
+  import { bindAutoFormAgentTools } from './auto-form-agent.svelte.js';
   import { cn } from '../utils.js';
   import type { Snippet } from 'svelte';
 
@@ -612,6 +613,7 @@
       pendingNavigation = null;
     };
   });
+  bindAutoFormAgentTools({ getResourceName: () => resourceName, getResource: () => resource, getMode: () => mode, getAllowed: () => allowed, getIsReadonly: () => isReadonly, getIsReady: () => form.ready, getIsSubmitting: () => form.submitting, getIsTainted: () => form.isTainted(), getFormFields: () => formFields, getValues: () => (renderedDraft.ok ? renderedDraft.values : {}), getErrors: () => form.errors, setFieldValue: (k, v) => fieldChange(k)(v), resetForm: reset, submitForm: () => handleSubmit() });
 </script>
 
 <div
