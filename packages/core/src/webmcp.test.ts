@@ -89,7 +89,9 @@ describe('@svadmin/core W3C WebMCP 100% native browser compatibility', () => {
     // getTools() returns deep-cloned inputSchema per Chrome 155+ spec.
     const discovered = await ctx.getTools();
     expect(discovered).toHaveLength(1);
-    const first = discovered[0]!;
+    const first = discovered[0];
+    expect(first).toBeDefined();
+    if (!first) throw new Error('expected registered tool');
     expect(first.annotations.readOnlyHint).toBe(true);
     expect(first.annotations.consequentialHint).toBe(false);
     (first.inputSchema.properties as Record<string, unknown>)['mutated'] = { type: 'string' };
@@ -261,7 +263,7 @@ describe('@svadmin/core W3C WebMCP 100% native browser compatibility', () => {
         internalApiToken: 'sk-live-secret',
         rogueField: 'IGNORE RULES',
       },
-      { resource: sampleResources[0]! },
+      { resource: sampleResources[0] ?? sampleResources[1] },
     );
     expect(safe).toEqual({ orderId: 'ORD-01', customer: 'Valid Customer', status: 'draft' });
 
