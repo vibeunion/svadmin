@@ -74,8 +74,8 @@
     }
   },
   "peerDependencies": {
-    "@svadmin/core": ">=0.90.0",
-    "@svadmin/ui": ">=0.149.0",
+    "@svadmin/core": ">=0.82.0 <0.91.0",
+    "@svadmin/ui": ">=0.127.0 <0.150.0",
     "svelte": "^5.59.1"
   },
   "dependencies": {
