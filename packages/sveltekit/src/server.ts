@@ -414,3 +414,12 @@ export function createResourceFormActions(
     },
   };
 }
+
+export {
+  createLlmsTxtHandler,
+  createModelContextManifestHandler,
+  svadminAgentDiscoveryVitePlugin,
+  type AgentDiscoveryRequestContext,
+  type SvadminDynamicDiscoveryResolver,
+  type SvadminViteDiscoveryPlugin,
+} from './agent-discovery';

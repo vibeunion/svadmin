@@ -761,3 +761,17 @@ export { useScopedOutbox } from './scoped-outbox-hooks.svelte';
 export type {
   ExecuteOrEnqueueResult, UseScopedOutboxOptions, UseScopedOutboxResult,
 } from './scoped-outbox-hooks.svelte';
+export {
+  buildSvadminLlmsTxt, buildSvadminModelContextManifest, createSvadminAgentRegistry,
+  getSvadminAgentBridge, isPotentiallyTrustworthyOrigin, normalizeWebMcpAnnotations,
+  projectSafeAgentRecord, registerAdminToolAsWebMcp, registerWebMcpTool,
+} from './webmcp';
+export type {
+  SafeRecordProjectionOptions, SvadminAgentBridge, SvadminAgentRouteDescriptor,
+  SvadminDiscoveryOptions, SvadminDiscoveryResourceEntry, SvadminModelContextManifest,
+  W3cModelContext, WebMcpCallOptions, WebMcpCallResult, WebMcpExecuteToolOptions,
+  WebMcpExecutionContext, WebMcpGetToolsOptions, WebMcpInputSchema, WebMcpPropertySchema,
+  WebMcpRegisterOptions, WebMcpRegisteredTool, WebMcpRegistrationHandle, WebMcpToolAnnotations,
+  WebMcpToolDefinition, WebMcpToolDescriptor,
+} from './webmcp';
+export { useAgentTool, type UseAgentToolOptions } from './agent-tool.svelte';

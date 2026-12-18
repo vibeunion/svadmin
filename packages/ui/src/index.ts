@@ -785,3 +785,5 @@ export { default as StatusIllustration, type StatusIllustrationKind } from './co
 export { DEFAULT_ISO_DATE_ADAPTER, registerDateAdapter, getDateAdapter, resetDateAdapter, type DateAdapter } from './components/date-adapter.js';
 export type { ColumnHeaderFilterDropdownContext } from './components/auto-table-types.js';
 export type { AutoTableScrollToTarget } from './components/auto-table-enhancements.js';
+export { bindAutoFormAgentTools, type AutoFormAgentBindingOptions } from './components/auto-form-agent.svelte.js';
+export { bindAutoTableAgentTools, type AutoTableAgentBindingOptions } from './components/auto-table-agent.svelte.js';

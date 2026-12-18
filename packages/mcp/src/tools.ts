@@ -232,6 +232,10 @@ export function generateMCPTools(options: MCPServerOptions): MCPTool[] {
           type: 'boolean',
           description: 'Require every @vibe-escape annotation to carry a non-empty reason before it suppresses a violation.',
         },
+        checkAgentSemantics: {
+          type: 'boolean',
+          description: 'Also scan Svelte views for non-semantic clickable div/span controls lacking A11y roles.',
+        },
       },
       required: ['files'],
     },
@@ -267,6 +271,17 @@ export function generateMCPTools(options: MCPServerOptions): MCPTool[] {
   return tools;
 }
 
+export function deriveMCPToolAnnotations(tool: Pick<MCPTool, 'readOnly' | 'destructive'>) {
+  const readOnlyHint = tool.readOnly === true;
+  const destructiveHint = tool.destructive === true;
+  return {
+    readOnlyHint,
+    destructiveHint,
+    idempotentHint: readOnlyHint,
+    requiresConfirmation: destructiveHint || !readOnlyHint,
+  };
+}
+
 export function projectMCPToolSchema(tool: MCPTool): MCPTool {
   return {
     name: tool.name,
@@ -279,6 +294,7 @@ export function projectMCPToolSchema(tool: MCPTool): MCPTool {
     ...(tool.readOnly !== undefined ? { readOnly: tool.readOnly } : {}),
     ...(tool.concurrent !== undefined ? { concurrent: tool.concurrent } : {}),
     ...(tool.destructive !== undefined ? { destructive: tool.destructive } : {}),
+    annotations: tool.annotations ?? deriveMCPToolAnnotations(tool),
     ...(tool._meta !== undefined ? { _meta: tool._meta } : {}),
   };
 }

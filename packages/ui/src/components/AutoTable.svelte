@@ -524,8 +524,8 @@
     clearSelection, getEffectiveDraggableRows: () => effectiveDraggableRows,
     getDragResetSig: () => JSON.stringify([sorters, activeFilters, currentPage, pagination.pageSize, dataController.requestNonce]),
     onResetCustomRowOrder: () => { customRowOrder = null; },
-    getRevalidateOnFocus: () => revalidateOnFocus, getCanRead: () => canRead,
-    getIsFetching: () => query.isFetching, refreshList,
+    getRevalidateOnFocus: () => revalidateOnFocus, getCanRead: () => canRead, getIsFetching: () => query.isFetching, refreshList,
+    agent: { getResourceName: () => resourceName, getResource: () => resource, getPrimaryKey: () => primaryKey, getSelectable: () => selectable, getSelectionMode: () => selectionMode, getRecords: () => (pageRecords.ok ? pageRecords.data : []), getTotal: () => query.data?.total ?? 0, getSearchText: () => appliedSearchText, getFilters: () => activeFilters, getSorters: () => sorters, getPagination: () => pagination, getFilterableFields: () => filterableFields, setFilterValue, clearFilters, commitSearch: (q) => listState.commitSearch(q), clearSearch: () => listState.clearSearch(), setPageInfo, restoreExplicitSelection: (ids) => selectionModel.restoreExplicit(ids) },
   });
 
   function exportData(format: ExportFormat = exportFormat) {

@@ -18,7 +18,101 @@ export default defineConfig({
     svelte(),
     starlight({
       plugins: [
-        starlightLlmsTxt({ rawContent: true }),
+        starlightLlmsTxt({
+          projectName: 'SVAdmin',
+          description:
+            'Headless, TypeBox-validated, Agent-Ready admin framework for Svelte 5 with DataProvider isolation, enterprise UI components, and built-in WebMCP page tools.',
+          details: [
+            'Key architectural invariants for AI coding and browser agents:',
+            '- Svelte 5 Runes only (`$props`, `$state`, `$derived`, `$effect`); legacy Svelte 4 `export let` and `$:` reactive statements are prohibited.',
+            '- All resource records, mutations, commands, and browser-storage drafts use closed TypeBox schemas (`defineResource`, `defineCommand`, `defineDraftContract`).',
+            '- Views never call unmanaged `fetch()` or `axios` directly; route all reads and writes through `DataProvider` hooks (`useList`, `useOne`, `useForm`, `useCreate`, `useUpdate`, `useDelete`).',
+            '- Built-in `AutoTable` and `AutoForm` components automatically expose live W3C WebMCP (`document.modelContext` / `window.__SVADMIN_AGENT__`) tools separating safe draft prefill (`fill`) from confirmation-gated commits (`submit`).',
+          ].join('\n'),
+          rawContent: true,
+          promote: [
+            'index*',
+            'guides/introduction*',
+            'guides/quick-start*',
+            'guides/core-hooks-contract*',
+            'guides/declarative-surface*',
+            'guides/agent-ready-web*',
+            'guides/browser-storage*',
+          ],
+          demote: [
+            'guides/migration*',
+            'guides/*-migration*',
+            'guides/comparison*',
+            'guides/reference-targets*',
+            'guides/playground*',
+          ],
+          exclude: [
+            'components/api-catalog*',
+            'components/interactive-catalog*',
+            'components/core/**',
+            'guides/migration*',
+            'guides/*-migration*',
+            'guides/comparison*',
+            'guides/ecosystem-coverage*',
+            'guides/playground*',
+            'guides/reference-targets*',
+          ],
+          customSets: [
+            {
+              label: 'Core Architecture & Hooks',
+              description:
+                'Resource contracts, TypeBox schemas, strict DataProvider hooks, controlled IndexedDB browser storage, and runtime context',
+              paths: [
+                'guides/introduction*',
+                'guides/quick-start*',
+                'guides/resource-type-registry*',
+                'guides/declarative-surface*',
+                'guides/core-hooks-contract*',
+                'guides/browser-storage*',
+                'guides/flow*',
+                'hooks/**',
+                'reference/**',
+              ],
+            },
+            {
+              label: 'UI Components & App Shell',
+              description:
+                'AutoTable, AutoForm, AppShell, enterprise layouts, feedback primitives, charts, and design tokens',
+              paths: [
+                'components/crud-pages*',
+                'components/app-shell*',
+                'components/content-components*',
+                'components/buttons*',
+                'components/autosave*',
+                'components/feedback*',
+                'components/enterprise*',
+                'components/charts*',
+                'components/ai-components*',
+                'components/ecosystem-adapters*',
+                'components/rich-content*',
+                'components/templates*',
+                'components/component-tokens*',
+              ],
+            },
+            {
+              label: 'Providers & Backend Adapters',
+              description:
+                'DataProvider, AuthProvider, AccessControl (OpenFGA/Casbin/Cerbos), SvelteKit SSR/Form Actions, PostgREST, Elysia, and SupaCloud adapters',
+              paths: ['providers/**'],
+            },
+            {
+              label: 'Agent-Ready Web, WebMCP & DevTools',
+              description:
+                'Automatic /llms.txt & /.well-known/model-context.json discovery, live WebMCP page tools, MCP server, and AI interface generation',
+              paths: [
+                'guides/agent-ready-web*',
+                'guides/interface-generation*',
+                'guides/devtools*',
+                'components/ai-components*',
+              ],
+            },
+          ],
+        }),
         starlightImageZoom(),
         starlightLinksValidator(),
       ],
@@ -73,6 +167,7 @@ export default defineConfig({
             { slug: 'guides/flow' },
             { slug: 'guides/core-hooks-contract' },
             { slug: 'guides/browser-storage' },
+            { slug: 'guides/agent-ready-web' },
             { slug: 'guides/design-principles' },
             { slug: 'guides/reference-targets' },
             { slug: 'guides/interface-generation' },
