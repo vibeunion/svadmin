@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.8.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.7.2...mcp-v0.8.0) (2026-12-18)
+
+
+### 🚀 Features
+
+* **webmcp,docs:** align document.modelContext with W3C WebMCP and enable starlight-llms-txt ([#1012](https://github.com/vibeunion/svadmin/issues/1012)) ([603044c](https://github.com/vibeunion/svadmin/commit/603044c8672231630aa9ceb239546d02717349a3))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.90.0
+    * @svadmin/devtools bumped to 0.8.3
+
 ## [0.7.2](https://github.com/vibeunion/svadmin/compare/mcp-v0.7.1...mcp-v0.7.2) (2026-12-18)
 
 
