@@ -262,6 +262,10 @@
     "./resilience": {
       "types": "./src/resilience.ts",
       "default": "./src/resilience.ts"
+    },
+    "./browser-storage": {
+      "types": "./src/browser-storage.ts",
+      "default": "./src/browser-storage.ts"
     }
   },
   "bugs": {

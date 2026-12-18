@@ -18,6 +18,12 @@
     "src/query-keys.ts",
     "src/defined-options.ts",
     "src/http.ts",
-    "src/schema-validation.ts"
+    "src/schema-validation.ts",
+    "src/idb-engine.ts",
+    "src/browser-storage-lifecycle.ts",
+    "src/scoped-storage-box.ts",
+    "src/scoped-draft-store.ts",
+    "src/scoped-outbox-store.ts",
+    "src/browser-storage.ts"
   ]
 }

@@ -2,6 +2,7 @@ import { definedOptions } from './defined-options';
 // Component-scoped auth calls with validated results and provider-scoped session revisions.
 
 import { registerContextResetter } from './context-reset';
+import { notifyExplicitLogout, notifyIdentityVerified, notifySessionExpired } from './browser-storage-lifecycle';
 import { captureAdminContext } from './context.svelte';
 import type { AdminContextAccessor } from './context.svelte';
 import { notifyWithProvider } from './notification.svelte';
@@ -294,6 +295,7 @@ export function useLogout() {
     successMessage: null,
     onSuccess: async (result,navigate) => {
       clearAuthQueries(queryClient,context.authProvider);
+      void notifyExplicitLogout(context.tenantCacheKey?.__svadminTenant);
       await navigate(result.redirectTo??'/login');
     }
   });
@@ -381,7 +383,7 @@ function createAuthQuery<T>(options: {
   request: (provider: AuthProvider) => Promise<unknown>;
   decode: (value: unknown) => T;
   invalidCode: 'INVALID_AUTH_IDENTITY' | 'INVALID_AUTH_CHECK';
-  onValidated?: (provider: AuthProvider, data: T, liveRevision: number) => void;
+  onValidated?: (provider: AuthProvider, data: T, liveRevision: number, tenant: string | number | undefined) => void;
 }) {
   const adminContext=captureAdminContext();
   interface Snapshot {
@@ -434,7 +436,7 @@ function createAuthQuery<T>(options: {
     try {
       const data=options.decode(response);
       if(request !== epoch || !current(started)) return;
-      options.onValidated?.(provider,data,liveRevision);
+      options.onValidated?.(provider,data,liveRevision,started.tenant);
       snapshot={ ...started, data, isLoading: false };
     } catch {
       fail(options.invalidCode);
@@ -489,6 +491,7 @@ export function useGetIdentity() {
     },
     decode: decodeIdentity,
     invalidCode: 'INVALID_AUTH_IDENTITY',
+    onValidated(_provider,data,_rev,tenant) { if(data && data.id!==undefined) void notifyIdentityVerified(tenant,String(data.id)); },
   });
 }
 
@@ -639,6 +642,7 @@ export async function handleAuthError(
     }
     if(!current()) return { status: 'superseded' };
     version=advanceAuthSession(provider,true);
+    void notifySessionExpired(tenant);
     try {
       onLogout();
     } catch {
