@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.149.0](https://github.com/vibeunion/svadmin/compare/ui-v0.148.1...ui-v0.149.0) (2026-12-18)
+
+
+### 🚀 Features
+
+* **webmcp,docs:** align document.modelContext with W3C WebMCP and enable starlight-llms-txt ([#1012](https://github.com/vibeunion/svadmin/issues/1012)) ([603044c](https://github.com/vibeunion/svadmin/commit/603044c8672231630aa9ceb239546d02717349a3))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/devtools bumped to 0.8.3
+  * devDependencies
+    * @svadmin/ai-elements bumped to 0.17.3
+  * peerDependencies
+    * @svadmin/core bumped to 0.90.0
+
 ## [0.148.1](https://github.com/vibeunion/svadmin/compare/ui-v0.148.0...ui-v0.148.1) (2026-12-18)
 
 

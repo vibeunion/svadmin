@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.15.0](https://github.com/vibeunion/svadmin/compare/sveltekit-v0.14.3...sveltekit-v0.15.0) (2026-12-18)
+
+
+### 🚀 Features
+
+* **webmcp,docs:** align document.modelContext with W3C WebMCP and enable starlight-llms-txt ([#1012](https://github.com/vibeunion/svadmin/issues/1012)) ([603044c](https://github.com/vibeunion/svadmin/commit/603044c8672231630aa9ceb239546d02717349a3))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped from >=0.32.2 <0.90.0 to >=0.90.0
+
 ## [0.14.3](https://github.com/vibeunion/svadmin/compare/sveltekit-v0.14.2...sveltekit-v0.14.3) (2026-12-18)
 
 

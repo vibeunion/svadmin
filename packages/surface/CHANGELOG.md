@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.25.4](https://github.com/vibeunion/svadmin/compare/surface-v0.25.3...surface-v0.25.4) (2026-12-18)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped from >=0.82.0 <0.90.0 to >=0.90.0
+    * @svadmin/ui bumped from >=0.127.0 <0.149.0 to >=0.149.0
+
 ## [0.25.3](https://github.com/vibeunion/svadmin/compare/surface-v0.25.2...surface-v0.25.3) (2026-12-18)
 
 

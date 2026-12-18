@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.90.0](https://github.com/vibeunion/svadmin/compare/core-v0.89.0...core-v0.90.0) (2026-12-18)
+
+
+### 🚀 Features
+
+* **webmcp,docs:** align document.modelContext with W3C WebMCP and enable starlight-llms-txt ([#1012](https://github.com/vibeunion/svadmin/issues/1012)) ([603044c](https://github.com/vibeunion/svadmin/commit/603044c8672231630aa9ceb239546d02717349a3))
+
 ## [0.89.0](https://github.com/vibeunion/svadmin/compare/core-v0.88.1...core-v0.89.0) (2026-12-18)
 
 
