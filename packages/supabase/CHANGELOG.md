@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.22.32](https://github.com/vibeunion/svadmin/compare/supabase-v0.22.31...supabase-v0.22.32) (2026-12-18)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/refine-adapter bumped to 0.15.29
+  * peerDependencies
+    * @svadmin/core bumped to 0.89.0
+
 ## [0.22.31](https://github.com/vibeunion/svadmin/compare/supabase-v0.22.30...supabase-v0.22.31) (2026-12-16)
 
 

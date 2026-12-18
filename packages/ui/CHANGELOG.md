@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.148.1](https://github.com/vibeunion/svadmin/compare/ui-v0.148.0...ui-v0.148.1) (2026-12-18)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/devtools bumped to 0.8.2
+  * devDependencies
+    * @svadmin/ai-elements bumped to 0.17.2
+  * peerDependencies
+    * @svadmin/core bumped to 0.89.0
+
 ## [0.148.0](https://github.com/vibeunion/svadmin/compare/ui-v0.147.1...ui-v0.148.0) (2026-12-17)
 
 

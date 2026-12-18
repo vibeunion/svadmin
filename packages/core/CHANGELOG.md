@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.89.0](https://github.com/vibeunion/svadmin/compare/core-v0.88.1...core-v0.89.0) (2026-12-18)
+
+
+### 🚀 Features
+
+* **core:** add controlled browser IndexedDB draft and outbox primitives ([#1010](https://github.com/vibeunion/svadmin/issues/1010)) ([0bfed98](https://github.com/vibeunion/svadmin/commit/0bfed98a847ee36bb6fbc39f9b4841c88e140b54))
+
 ## [0.88.1](https://github.com/vibeunion/svadmin/compare/core-v0.88.0...core-v0.88.1) (2026-12-16)
 
 

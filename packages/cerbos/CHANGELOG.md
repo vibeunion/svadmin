@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.20](https://github.com/vibeunion/svadmin/compare/cerbos-v0.2.19...cerbos-v0.2.20) (2026-12-18)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.89.0
+
 ## [0.2.19](https://github.com/vibeunion/svadmin/compare/cerbos-v0.2.18...cerbos-v0.2.19) (2026-12-16)
 
 
