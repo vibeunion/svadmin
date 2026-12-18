@@ -401,30 +401,34 @@ export function createSvadminAgentRegistry(): SvadminAgentBridge {
         });
       }
 
-      delete cleanArgs['__userConfirmed'];
+      const forwardArgs: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(cleanArgs)) {
+        if (k === '__userConfirmed') continue;
+        forwardArgs[k] = v;
+      }
+      const callSignal = options.signal;
       const execController = new AbortController();
-      const onOuterAbort = () => execController.abort(options.signal?.reason);
-      options.signal?.addEventListener('abort', onOuterAbort, { once: true });
+      const onOuterAbort = () => execController.abort(callSignal?.reason);
+      callSignal?.addEventListener('abort', onOuterAbort, { once: true });
 
       try {
         const execPromise = Promise.resolve(
-          entry.def.execute(cleanArgs, {
+          entry.def.execute(forwardArgs, {
             signal: execController.signal,
             userConfirmed: confirmed,
           }),
         );
-        const outerSignal = options.signal;
-        const result = outerSignal
+        const result = callSignal
           ? await Promise.race([
               execPromise,
               new Promise<never>((_, reject) => {
-                if (outerSignal.aborted) {
-                  reject(createAbortError(outerSignal));
+                if (callSignal.aborted) {
+                  reject(createAbortError(callSignal));
                   return;
                 }
-                options.signal?.addEventListener(
+                callSignal.addEventListener(
                   'abort',
-                  () => reject(createAbortError(outerSignal)),
+                  () => reject(createAbortError(callSignal)),
                   { once: true },
                 );
               }),
@@ -432,7 +436,7 @@ export function createSvadminAgentRegistry(): SvadminAgentBridge {
           : await execPromise;
         return JSON.stringify(result ?? null);
       } finally {
-        options.signal?.removeEventListener('abort', onOuterAbort);
+        callSignal?.removeEventListener('abort', onOuterAbort);
       }
     },
   });

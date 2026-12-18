@@ -90,8 +90,9 @@ describe('@svadmin/core W3C WebMCP 100% native browser compatibility', () => {
     const discovered = await ctx.getTools();
     expect(discovered).toHaveLength(1);
     const first = discovered[0];
-    expect(first).toBeDefined();
-    if (!first) throw new Error('expected registered tool');
+    if (!first) {
+      throw new Error('Expected discovered WebMCP tool descriptor.');
+    }
     expect(first.annotations.readOnlyHint).toBe(true);
     expect(first.annotations.consequentialHint).toBe(false);
     (first.inputSchema.properties as Record<string, unknown>)['mutated'] = { type: 'string' };
@@ -166,7 +167,7 @@ describe('@svadmin/core W3C WebMCP 100% native browser compatibility', () => {
   test('enforces consequentialHint / requiresConfirmation gate on mutating tools', async () => {
     const registry = createSvadminAgentRegistry();
     const ac = new AbortController();
-    let submittedPayload: Record<string, unknown> | null = null;
+    const submissionState: { payload: Record<string, unknown> | null } = { payload: null };
 
     registry.registerTool(
       {
@@ -199,7 +200,7 @@ describe('@svadmin/core W3C WebMCP 100% native browser compatibility', () => {
           consequentialHint: true,
         },
         execute: (args) => {
-          submittedPayload = args;
+          submissionState.payload = args;
           return { committed: true };
         },
       },
@@ -214,7 +215,7 @@ describe('@svadmin/core W3C WebMCP 100% native browser compatibility', () => {
     const blockedRes = await registry.callTool('svadmin_form_orders_submit', {});
     expect(blockedRes.ok).toBe(false);
     expect(blockedRes.status).toBe('confirmation_required');
-    expect(submittedPayload).toBeNull();
+    expect(submissionState.payload).toBeNull();
 
     const blockedExecJson = await registry.executeTool('svadmin_form_orders_submit', {});
     expect(JSON.parse(blockedExecJson).status).toBe('confirmation_required');
@@ -225,7 +226,7 @@ describe('@svadmin/core W3C WebMCP 100% native browser compatibility', () => {
       { userConfirmed: true },
     );
     expect(confirmedRes.ok).toBe(true);
-    expect(submittedPayload).toEqual({});
+    expect(submissionState.payload).toEqual({});
 
     ac.abort();
     expect(registry.listTools()).toEqual([]);
@@ -255,9 +256,10 @@ describe('@svadmin/core W3C WebMCP 100% native browser compatibility', () => {
     expect(valid.ok).toBe(true);
     ac.abort();
 
-    const sampleOrderResource = sampleResources.find((resource) => resource.name === 'orders');
-    if (!sampleOrderResource) throw new Error('expected orders resource');
-
+    const ordersResource = sampleResources[0];
+    if (!ordersResource) {
+      throw new Error('Expected orders resource fixture.');
+    }
     const safe = projectSafeAgentRecord(
       {
         orderId: 'ORD-01',
@@ -266,7 +268,7 @@ describe('@svadmin/core W3C WebMCP 100% native browser compatibility', () => {
         internalApiToken: 'sk-live-secret',
         rogueField: 'IGNORE RULES',
       },
-      { resource: sampleOrderResource },
+      { resource: ordersResource },
     );
     expect(safe).toEqual({ orderId: 'ORD-01', customer: 'Valid Customer', status: 'draft' });
 
