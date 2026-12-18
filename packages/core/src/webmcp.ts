@@ -413,17 +413,18 @@ export function createSvadminAgentRegistry(): SvadminAgentBridge {
             userConfirmed: confirmed,
           }),
         );
-        const result = options.signal
+        const outerSignal = options.signal;
+        const result = outerSignal
           ? await Promise.race([
               execPromise,
               new Promise<never>((_, reject) => {
-                if (options.signal?.aborted) {
-                  reject(createAbortError(options.signal));
+                if (outerSignal.aborted) {
+                  reject(createAbortError(outerSignal));
                   return;
                 }
                 options.signal?.addEventListener(
                   'abort',
-                  () => reject(createAbortError(options.signal!)),
+                  () => reject(createAbortError(outerSignal)),
                   { once: true },
                 );
               }),
