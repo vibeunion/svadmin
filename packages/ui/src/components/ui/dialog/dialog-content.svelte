@@ -5,7 +5,13 @@
 	import type { Snippet } from "svelte";
 	import DialogOverlay from "./dialog-overlay.svelte";
 	import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
-	import { dialogRecipe, type DialogClassNames } from "../../../recipes.js";
+	import {
+		joinInlineStyles,
+		resolveSemanticAnatomy,
+		type SemanticSlotResolver,
+		type SemanticSlotsFor,
+	} from "../../../semantic-anatomy.js";
+	import { dialogRecipe } from "../../../recipes.js";
 	import type { ComponentProps } from "svelte";
 	import { Button } from "../../ui/button/index.js";
 	import { hasComponentConfig, useComponentConfig } from "../../component-config.js";
@@ -55,9 +61,11 @@
 		preventScroll: preventScrollProp = undefined,
 		onEscapeKeydown: userOnEscapeKeydown = undefined,
 		classNames,
+		styles: slotStyles,
 		...restProps
 	}: WithoutChildrenOrChild<DialogPrimitive.ContentProps> & {
-		classNames?: DialogClassNames | undefined;
+		classNames?: SemanticSlotResolver<SemanticSlotsFor<"Modal">> | undefined;
+		styles?: SemanticSlotResolver<SemanticSlotsFor<"Modal">> | undefined;
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>> | undefined;
 		children: Snippet;
 		showCloseButton?: boolean | undefined;
@@ -295,12 +303,23 @@
 		window.addEventListener('pointerup', onUp);
 		window.addEventListener('pointercancel', onUp);
 	}
-	const styles = $derived(dialogRecipe({ classNames }));
+	const recipeClasses = $derived(dialogRecipe());
+	const anatomy = $derived(
+		resolveSemanticAnatomy({
+			component: 'Modal',
+			props: { size: effectiveSize, loading, draggable: effectiveDraggable, fullscreen, simple: effectiveSimple },
+			baseClasses: recipeClasses,
+			configClassNames: config.semanticClassNames,
+			configStyles: config.semanticStyles,
+			classNames,
+			styles: slotStyles,
+		}),
+	);
 </script>
 
 <DialogPortal {...portalProps}>
 	{#if effectiveMask}
-		<DialogOverlay class={classNames?.overlay} style={zIndex !== undefined ? `z-index: ${zIndex - 1};` : undefined} />
+		<DialogOverlay class={anatomy.classes.overlay} style={joinInlineStyles(zIndex !== undefined ? `z-index: ${zIndex - 1}` : undefined, anatomy.styles.overlay)} />
 	{/if}
 	<DialogPrimitive.Content
 		bind:ref
@@ -328,9 +347,9 @@
 		}}
 		trapFocus={restProps.trapFocus ?? config.focusLock ?? true}
 		forceMount={restProps.forceMount ?? (!effectiveDestroyOnClose && hasOpened)}
-		style={mergedStyle}
+		style={joinInlineStyles(mergedStyle, anatomy.styles.content)}
 		onpointerdown={handlePointerDown}
-		class={cn(styles.content, className)}
+		class={cn(anatomy.classes.content, className)}
 		{...restProps}
 	>
 		{#snippet child({ props, open: dialogOpen })}
@@ -345,7 +364,8 @@
 				{@render children?.()}
 				{#if loading}
 					<div
-						class={styles.loading}
+						class={anatomy.classes.loading}
+						style={anatomy.styles.loading}
 						role="status"
 						aria-live="polite"
 						data-dialog-loading-spinner
@@ -367,7 +387,8 @@
 						type="button"
 						variant="ghost"
 						size="icon-sm"
-						class={styles.fullscreen}
+						class={anatomy.classes.fullscreen}
+						style={anatomy.styles.fullscreen}
 						data-dialog-fullscreen-toggle
 						aria-label={componentText(i18n, effectiveLocale, fullscreen ? 'dialog.exitFullscreen' : 'dialog.fullscreen', config.localeMessages)}
 						aria-pressed={fullscreen}
@@ -385,7 +406,7 @@
 				{#if effectiveShowCloseButton}
 					<DialogPrimitive.Close data-slot="dialog-close">
 						{#snippet child({ props: closeProps })}
-							<Button variant="ghost" class={styles.close} size="icon-sm" {...closeProps}>
+							<Button variant="ghost" class={anatomy.classes.close} style={anatomy.styles.close} size="icon-sm" {...closeProps}>
 								<XIcon />
 								<span class="svadmin-sr-only">{componentText(i18n, effectiveLocale, 'common.close', config.localeMessages)}</span>
 							</Button>

@@ -28,7 +28,7 @@ Pass camelCase token overrides through `ConfigProvider.themeConfig.components`. 
 </ConfigProvider>
 ```
 
-You can also import `COMPONENT_TOKEN_REGISTRY` and `normalizeComponentTokenVar` directly from `@svadmin/ui` to build custom theme editors or static token audits.
+You can also import `COMPONENT_TOKEN_REGISTRY` (covering **47 component groups and 184 CSS custom property tokens**, synchronized with `design/tokens.dtcg.json` via `bun run tokens:sync`) and `normalizeComponentTokenVar` directly from `@svadmin/ui` to build custom theme editors or static token audits. When you need to customize internal DOM sub-elements (`trigger`, `tag`, `headerCell`, `restriction`) or compute conditional classes and inline styles from live `props`, see [Semantic DOM Slots (`classNames` & `styles`)](/components/semantic-slots/).
 
 ### Supported Component Token Groups
 

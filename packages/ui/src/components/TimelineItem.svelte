@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getContext, type Snippet } from 'svelte';
   import { cn } from '../utils.js';
+  import { joinInlineStyles } from '../semantic-anatomy.js';
   import { TIMELINE_CONTEXT_KEY, type TimelineContextValue } from './Timeline.svelte';
 
   interface Props {
@@ -55,32 +56,32 @@
 </script>
 
 <li
-  class={cn('svadmin-timeline__item', !timelineCtx && 'svadmin-timeline-item--standalone', className)}
+  class={cn('svadmin-timeline__item', timelineCtx?.anatomy?.classes.item, !timelineCtx && 'svadmin-timeline-item--standalone', className)}
   data-slot="timeline-item"
   data-tone={tone}
   data-active={active ? 'true' : undefined}
   data-side={side}
-  style={itemStyle}
+  style={joinInlineStyles(itemStyle, timelineCtx?.anatomy?.styles.item)}
 >
   {#if isRelativeLabel && displayTime}
     <div class="svadmin-timeline__opposite">
-      <time class="svadmin-timeline__time is-relative">{displayTime}</time>
+      <time class={cn("svadmin-timeline__time is-relative", timelineCtx?.anatomy?.classes.time)} style={timelineCtx?.anatomy?.styles.time}>{displayTime}</time>
     </div>
   {/if}
   {#if dot}
     <span class="svadmin-timeline__custom-dot" aria-hidden="true">{@render dot()}</span>
   {:else}
-    <span class="svadmin-timeline__marker" aria-hidden="true"></span>
+    <span class={cn("svadmin-timeline__marker", timelineCtx?.anatomy?.classes.dot)} style={timelineCtx?.anatomy?.styles.dot} aria-hidden="true"></span>
   {/if}
-  <div class="svadmin-timeline__content">
+  <div class={cn("svadmin-timeline__content", timelineCtx?.anatomy?.classes.content)} style={timelineCtx?.anatomy?.styles.content}>
     {#if !isRelativeLabel && displayTime}
-      <time class="svadmin-timeline__time">{displayTime}</time>
+      <time class={cn("svadmin-timeline__time", timelineCtx?.anatomy?.classes.time)} style={timelineCtx?.anatomy?.styles.time}>{displayTime}</time>
     {/if}
     {#if title}
-      <p class="svadmin-timeline__title">{title}</p>
+      <p class={cn("svadmin-timeline__title", timelineCtx?.anatomy?.classes.title)} style={timelineCtx?.anatomy?.styles.title}>{title}</p>
     {/if}
     {#if description}
-      <p class="svadmin-timeline__description">{description}</p>
+      <p class={cn("svadmin-timeline__description", timelineCtx?.anatomy?.classes.description)} style={timelineCtx?.anatomy?.styles.description}>{description}</p>
     {/if}
     {#if children}
       {@render children()}

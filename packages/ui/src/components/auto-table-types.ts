@@ -29,6 +29,8 @@ import type {
   AutoTableEditableConfig,
   AutoTableToolbarTab,
 } from './auto-table-enhancements.js';
+import type { SemanticSlotResolver, SemanticSlotsFor } from '../semantic-anatomy.js';
+import type { GridCellRange } from '../virtual-window.js';
 export interface ColumnHeaderFilterDropdownContext {
   field: FieldDefinition;
   value: unknown;
@@ -327,6 +329,18 @@ export interface AutoTableProps {
   tableAlertOptionRender?: Snippet<[{ selectedRowKeys: Array<string | number>; onCleanSelected: () => void }]> | undefined;
   /** 空单元格默认占位文本（例如 `'-'` 或 `'—'`）；设为 `false` 关闭占位。 */
   columnEmptyText?: string | false | undefined;
+  /** 开启超宽表格水平列虚拟窗口裁剪（保留左右固定列与控制列常驻）。 */
+  columnVirtualization?: boolean | undefined;
+  /** 水平列虚拟窗口两侧预渲染缓冲列数。 */
+  columnOverscan?: number | undefined;
+  /** 开启电子表格式方向键单元格焦点漫游、Shift 矩形选区扩展与 Ctrl/Cmd+C TSV 复制。 */
+  cellNavigation?: boolean | undefined;
+  /** Ctrl/Cmd+C 触发单元格选区 TSV 复制时的回调。 */
+  onCellCopy?: ((tsv: string, range: GridCellRange) => void) | undefined;
+  /** Table 语义化 DOM 槽位类名定制。 */
+  classNames?: SemanticSlotResolver<SemanticSlotsFor<'Table'>> | undefined;
+  /** Table 语义化 DOM 槽位内联样式定制。 */
+  styles?: SemanticSlotResolver<SemanticSlotsFor<'Table'>> | undefined;
   search?: AutoTableSearchConfig | false | undefined;
   columnsState?: AutoTableColumnsStateConfig | undefined;
   toolbar?: AutoTableToolbarConfig | undefined;

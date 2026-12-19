@@ -13,6 +13,12 @@
 	import { CheckCircle2, CircleAlert, Info, TriangleAlert } from "@lucide/svelte";
 	import type { Snippet } from "svelte";
 	import { useTranslation } from "@svadmin/core/i18n";
+	import {
+		joinInlineStyles,
+		resolveSemanticAnatomy,
+		type SemanticSlotResolver,
+		type SemanticSlotsFor,
+	} from "../../../semantic-anatomy.js";
 	import { hasComponentConfig, useComponentConfig } from "../../component-config.js";
 	import { componentText, resolveComponentLocale } from "../../component-messages.js";
 
@@ -36,7 +42,8 @@
 		icon?: Snippet;
 		onclose?: (event: MouseEvent) => void;
 		afterClose?: () => void;
-		classNames?: AlertClassNames;
+		classNames?: SemanticSlotResolver<SemanticSlotsFor<"Alert">>;
+		styles?: SemanticSlotResolver<SemanticSlotsFor<"Alert">>;
 		children?: Snippet;
 	};
 
@@ -62,6 +69,8 @@
 		onclose,
 		afterClose,
 		classNames,
+		styles: slotStyles,
+		style: styleProp,
 		class: className,
 		children,
 		...restProps
@@ -110,7 +119,18 @@
 		innerDismissed = true;
 		afterClose?.();
 	}
-	const styles = $derived(alertRecipe({ variant, banner, classNames }));
+	const recipeClasses = $derived(alertRecipe({ variant, banner }));
+	const anatomy = $derived(
+		resolveSemanticAnatomy({
+			component: 'Alert',
+			props: { variant, type: typeProp, closable, showIcon, center, banner },
+			baseClasses: recipeClasses,
+			configClassNames: componentConfig.semanticClassNames,
+			configStyles: componentConfig.semanticStyles,
+			classNames,
+			styles: slotStyles,
+		}),
+	);
 </script>
 
 {#if effectiveVisible}
@@ -123,24 +143,25 @@
 	data-alert-type={isNormalType ? "normal" : variant}
 	data-center={center ? "true" : undefined}
 	data-closable={closable || undefined}
-	class={cn(styles.root, className)}
+	style={joinInlineStyles(typeof styleProp === 'string' ? styleProp : undefined, anatomy.styles.root)}
+	class={cn(anatomy.classes.root, className)}
 	{...restProps}
 >
 	{#if icon}
-		{@render icon()}
+		<span class={anatomy.classes.icon} style={anatomy.styles.icon}>{@render icon()}</span>
 	{:else if showIcon}
-		<IconComponent class={styles.icon} aria-hidden="true" />
+		<IconComponent class={anatomy.classes.icon} style={anatomy.styles.icon} aria-hidden="true" />
 	{/if}
 
 	{#if resolvedTitle}
-		<div data-slot="alert-title" class={styles.title}>
+		<div data-slot="alert-title" class={anatomy.classes.title} style={anatomy.styles.title}>
 			<!-- string | Snippet 的联合在模板里无法自动收窄，这里显式断言。 -->
 			{#if typeof resolvedTitle === "string"}{resolvedTitle}{:else}{@render (resolvedTitle as Snippet)()}{/if}
 		</div>
 	{/if}
 
 	{#if resolvedContent}
-		<div data-slot="alert-description" class={styles.description}>
+		<div data-slot="alert-description" class={anatomy.classes.description} style={anatomy.styles.description}>
 			{#if typeof resolvedContent === "string"}{resolvedContent}{:else}{@render (resolvedContent as Snippet)()}{/if}
 		</div>
 	{/if}
@@ -148,7 +169,7 @@
 	{@render children?.()}
 
 	{#if action}
-		<div class={styles.action}>
+		<div class={anatomy.classes.action} style={anatomy.styles.action}>
 			{@render action()}
 		</div>
 	{/if}

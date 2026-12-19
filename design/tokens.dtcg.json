@@ -1,0 +1,2247 @@
+{
+  "$schema": "https://tr.designtokens.org/format/",
+  "radius": {
+    "base": {
+      "$type": "dimension",
+      "$value": "4px"
+    }
+  },
+  "typography": {
+    "baseSize": {
+      "$type": "dimension",
+      "$value": "14px"
+    },
+    "fontFamily": {
+      "$type": "fontFamily",
+      "$value": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+    }
+  },
+  "spacing": {
+    "density": {
+      "$type": "string",
+      "$value": "default"
+    }
+  },
+  "color": {
+    "primary": {
+      "$type": "color",
+      "$value": "#165DFF"
+    },
+    "success": {
+      "$type": "color",
+      "$value": "#00B42A"
+    },
+    "warning": {
+      "$type": "color",
+      "$value": "#FF7D00"
+    },
+    "destructive": {
+      "$type": "color",
+      "$value": "#F53F3F"
+    },
+    "info": {
+      "$type": "color",
+      "$value": "#3491FA"
+    }
+  },
+  "layout": {
+    "surfaceStyle": {
+      "$type": "string",
+      "$value": "flat"
+    },
+    "navigation": {
+      "$type": "string",
+      "$value": "side"
+    }
+  },
+  "componentRegistry": {
+    "Button": {
+      "radius": {
+        "$type": "dimension",
+        "$value": "var(--border-radius-small, 2px)",
+        "$description": "Button border radius",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-button-radius",
+          "svadmin.descriptionZh": "按钮圆角"
+        }
+      },
+      "height": {
+        "$type": "dimension",
+        "$value": "var(--svadmin-control-h)",
+        "$description": "Default button height",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-button-height",
+          "svadmin.descriptionZh": "默认按钮高度"
+        }
+      },
+      "paddingInline": {
+        "$type": "dimension",
+        "$value": "15px",
+        "$description": "Horizontal padding of default button",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-button-padding-inline",
+          "svadmin.descriptionZh": "默认按钮左右内边距"
+        }
+      },
+      "fontWeight": {
+        "$type": "string",
+        "$value": "400",
+        "$description": "Button label font weight",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-button-font-weight",
+          "svadmin.descriptionZh": "按钮字重"
+        }
+      },
+      "primaryBg": {
+        "$type": "color",
+        "$value": "var(--primary)",
+        "$description": "Primary button background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-button-primary-bg",
+          "svadmin.descriptionZh": "主按钮背景色"
+        }
+      },
+      "primaryHoverBg": {
+        "$type": "color",
+        "$value": "var(--primary-5, var(--primary))",
+        "$description": "Primary button hover background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-button-primary-hover-bg",
+          "svadmin.descriptionZh": "主按钮悬停背景色"
+        }
+      },
+      "primaryActiveBg": {
+        "$type": "color",
+        "$value": "var(--primary-7, var(--primary))",
+        "$description": "Primary button active background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-button-primary-active-bg",
+          "svadmin.descriptionZh": "主按钮按下背景色"
+        }
+      }
+    },
+    "Input": {
+      "bg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-2, var(--muted))",
+        "$description": "Default filled input background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-input-bg",
+          "svadmin.descriptionZh": "输入框默认填充底色"
+        }
+      },
+      "hoverBg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-3, var(--border))",
+        "$description": "Input hover background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-input-hover-bg",
+          "svadmin.descriptionZh": "输入框悬停底色"
+        }
+      },
+      "activeBg": {
+        "$type": "color",
+        "$value": "var(--card)",
+        "$description": "Input focus background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-input-active-bg",
+          "svadmin.descriptionZh": "输入框聚焦底色"
+        }
+      },
+      "borderColor": {
+        "$type": "color",
+        "$value": "transparent",
+        "$description": "Input resting border color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-input-border-color",
+          "svadmin.descriptionZh": "输入框默认边框色"
+        }
+      },
+      "activeBorderColor": {
+        "$type": "color",
+        "$value": "var(--ring)",
+        "$description": "Input focused border color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-input-active-border-color",
+          "svadmin.descriptionZh": "输入框聚焦边框色"
+        }
+      },
+      "radius": {
+        "$type": "dimension",
+        "$value": "var(--border-radius-small, 2px)",
+        "$description": "Input border radius",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-input-radius",
+          "svadmin.descriptionZh": "输入框圆角"
+        }
+      },
+      "height": {
+        "$type": "dimension",
+        "$value": "var(--svadmin-control-h)",
+        "$description": "Default input height",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-input-height",
+          "svadmin.descriptionZh": "默认输入框高度"
+        }
+      }
+    },
+    "Select": {
+      "bg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-2, var(--muted))",
+        "$description": "Select trigger background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-select-bg",
+          "svadmin.descriptionZh": "选择器默认底色"
+        }
+      },
+      "hoverBg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-3, var(--border))",
+        "$description": "Select trigger hover background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-select-hover-bg",
+          "svadmin.descriptionZh": "选择器悬停底色"
+        }
+      },
+      "radius": {
+        "$type": "dimension",
+        "$value": "var(--border-radius-small, 2px)",
+        "$description": "Select trigger border radius",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-select-radius",
+          "svadmin.descriptionZh": "选择器圆角"
+        }
+      },
+      "optionHeight": {
+        "$type": "dimension",
+        "$value": "2.25rem",
+        "$description": "Dropdown option row height",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-select-option-height",
+          "svadmin.descriptionZh": "下拉选项行高"
+        }
+      },
+      "optionHoverBg": {
+        "$type": "color",
+        "$value": "var(--muted)",
+        "$description": "Dropdown option hover background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-select-option-hover-bg",
+          "svadmin.descriptionZh": "下拉选项悬停底色"
+        }
+      },
+      "optionSelectedBg": {
+        "$type": "color",
+        "$value": "var(--accent)",
+        "$description": "Dropdown option selected background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-select-option-selected-bg",
+          "svadmin.descriptionZh": "下拉选项选中底色"
+        }
+      }
+    },
+    "Table": {
+      "headerBg": {
+        "$type": "color",
+        "$value": "var(--muted)",
+        "$description": "Table header cell background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-table-header-bg",
+          "svadmin.descriptionZh": "表头背景色"
+        }
+      },
+      "headerColor": {
+        "$type": "color",
+        "$value": "var(--foreground)",
+        "$description": "Table header text color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-table-header-color",
+          "svadmin.descriptionZh": "表头文字色"
+        }
+      },
+      "headerHeight": {
+        "$type": "dimension",
+        "$value": "var(--svadmin-table-head-h)",
+        "$description": "Table header row height",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-table-header-height",
+          "svadmin.descriptionZh": "表头行高"
+        }
+      },
+      "rowHeight": {
+        "$type": "dimension",
+        "$value": "var(--svadmin-row-h)",
+        "$description": "Table body row height",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-table-row-height",
+          "svadmin.descriptionZh": "表格数据行高"
+        }
+      },
+      "rowBg": {
+        "$type": "color",
+        "$value": "var(--card)",
+        "$description": "Table body cell background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-table-row-bg",
+          "svadmin.descriptionZh": "表格数据行背景色"
+        }
+      },
+      "rowHoverBg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-1, var(--background))",
+        "$description": "Table row hover background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-table-row-hover-bg",
+          "svadmin.descriptionZh": "表格行悬停背景色"
+        }
+      },
+      "rowSelectedBg": {
+        "$type": "color",
+        "$value": "var(--accent)",
+        "$description": "Selected table row background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-table-row-selected-bg",
+          "svadmin.descriptionZh": "表格选中行背景色"
+        }
+      },
+      "borderColor": {
+        "$type": "color",
+        "$value": "var(--border)",
+        "$description": "Table cell divider color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-table-border-color",
+          "svadmin.descriptionZh": "表格分割线颜色"
+        }
+      },
+      "cellFontSize": {
+        "$type": "dimension",
+        "$value": "var(--svadmin-text-body)",
+        "$description": "Table body cell font size",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-table-cell-font-size",
+          "svadmin.descriptionZh": "表格单元格字号"
+        }
+      }
+    },
+    "Card": {
+      "bg": {
+        "$type": "color",
+        "$value": "var(--card)",
+        "$description": "Card surface background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-card-bg",
+          "svadmin.descriptionZh": "卡片背景色"
+        }
+      },
+      "borderColor": {
+        "$type": "color",
+        "$value": "var(--border)",
+        "$description": "Card border color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-card-border-color",
+          "svadmin.descriptionZh": "卡片边框色"
+        }
+      },
+      "radius": {
+        "$type": "dimension",
+        "$value": "var(--radius)",
+        "$description": "Card border radius",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-card-radius",
+          "svadmin.descriptionZh": "卡片圆角"
+        }
+      },
+      "padding": {
+        "$type": "dimension",
+        "$value": "1rem",
+        "$description": "Card body padding",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-card-padding",
+          "svadmin.descriptionZh": "卡片内边距"
+        }
+      },
+      "shadow": {
+        "$type": "string",
+        "$value": "none",
+        "$description": "Card resting box shadow",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-card-shadow",
+          "svadmin.descriptionZh": "卡片默认阴影"
+        }
+      }
+    },
+    "Tabs": {
+      "inkBarColor": {
+        "$type": "color",
+        "$value": "var(--primary)",
+        "$description": "Active line-tab indicator color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-tabs-ink-bar-color",
+          "svadmin.descriptionZh": "线性标签激活指示条颜色"
+        }
+      },
+      "itemColor": {
+        "$type": "color",
+        "$value": "var(--muted-foreground)",
+        "$description": "Inactive tab text color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-tabs-item-color",
+          "svadmin.descriptionZh": "未激活标签文字色"
+        }
+      },
+      "itemActiveColor": {
+        "$type": "color",
+        "$value": "var(--primary)",
+        "$description": "Active tab text color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-tabs-item-active-color",
+          "svadmin.descriptionZh": "激活标签文字色"
+        }
+      },
+      "barBorderColor": {
+        "$type": "color",
+        "$value": "var(--border)",
+        "$description": "Bottom track divider color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-tabs-bar-border-color",
+          "svadmin.descriptionZh": "标签栏底部分割线颜色"
+        }
+      },
+      "itemHeight": {
+        "$type": "dimension",
+        "$value": "var(--svadmin-control-h)",
+        "$description": "Tab trigger height",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-tabs-item-height",
+          "svadmin.descriptionZh": "标签项高度"
+        }
+      }
+    },
+    "Menu": {
+      "bg": {
+        "$type": "color",
+        "$value": "var(--sidebar)",
+        "$description": "Sidebar / menu container background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-menu-bg",
+          "svadmin.descriptionZh": "菜单背景色"
+        }
+      },
+      "itemColor": {
+        "$type": "color",
+        "$value": "var(--sidebar-foreground)",
+        "$description": "Menu item text color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-menu-item-color",
+          "svadmin.descriptionZh": "菜单项文字色"
+        }
+      },
+      "itemHoverBg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-2, var(--muted))",
+        "$description": "Menu item hover background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-menu-item-hover-bg",
+          "svadmin.descriptionZh": "菜单项悬停背景色"
+        }
+      },
+      "itemActiveBg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-2, var(--muted))",
+        "$description": "Active menu item background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-menu-item-active-bg",
+          "svadmin.descriptionZh": "激活菜单项背景色"
+        }
+      },
+      "itemActiveColor": {
+        "$type": "color",
+        "$value": "var(--primary)",
+        "$description": "Active menu item text & icon color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-menu-item-active-color",
+          "svadmin.descriptionZh": "激活菜单项文字与图标色"
+        }
+      },
+      "itemHeight": {
+        "$type": "dimension",
+        "$value": "2.5rem",
+        "$description": "Vertical menu item height",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-menu-item-height",
+          "svadmin.descriptionZh": "纵向菜单项高度"
+        }
+      },
+      "itemRadius": {
+        "$type": "dimension",
+        "$value": "var(--border-radius-small, 2px)",
+        "$description": "Menu item border radius",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-menu-item-radius",
+          "svadmin.descriptionZh": "菜单项圆角"
+        }
+      }
+    },
+    "Modal": {
+      "bg": {
+        "$type": "color",
+        "$value": "var(--color-bg-modal, var(--card))",
+        "$description": "Modal dialog surface background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-modal-bg",
+          "svadmin.descriptionZh": "弹窗背景色"
+        }
+      },
+      "radius": {
+        "$type": "dimension",
+        "$value": "var(--radius-md)",
+        "$description": "Modal dialog border radius",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-modal-radius",
+          "svadmin.descriptionZh": "弹窗圆角"
+        }
+      },
+      "shadow": {
+        "$type": "string",
+        "$value": "var(--shadow-overlay)",
+        "$description": "Modal elevation shadow",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-modal-shadow",
+          "svadmin.descriptionZh": "弹窗阴影"
+        }
+      }
+    },
+    "Drawer": {
+      "bg": {
+        "$type": "color",
+        "$value": "var(--card)",
+        "$description": "Drawer panel surface background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-drawer-bg",
+          "svadmin.descriptionZh": "抽屉面板背景色"
+        }
+      },
+      "shadow": {
+        "$type": "string",
+        "$value": "var(--shadow-overlay)",
+        "$description": "Drawer panel elevation shadow",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-drawer-shadow",
+          "svadmin.descriptionZh": "抽屉阴影"
+        }
+      }
+    },
+    "Tag": {
+      "radius": {
+        "$type": "dimension",
+        "$value": "var(--border-radius-small, 2px)",
+        "$description": "Tag border radius",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-tag-radius",
+          "svadmin.descriptionZh": "标签圆角"
+        }
+      },
+      "height": {
+        "$type": "dimension",
+        "$value": "1.5rem",
+        "$description": "Default tag height",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-tag-height",
+          "svadmin.descriptionZh": "默认标签高度"
+        }
+      }
+    },
+    "Pagination": {
+      "itemSize": {
+        "$type": "dimension",
+        "$value": "var(--svadmin-control-h)",
+        "$description": "Pagination button size",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-pagination-item-size",
+          "svadmin.descriptionZh": "分页按钮尺寸"
+        }
+      },
+      "itemRadius": {
+        "$type": "dimension",
+        "$value": "var(--border-radius-small, 2px)",
+        "$description": "Pagination button border radius",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-pagination-item-radius",
+          "svadmin.descriptionZh": "分页按钮圆角"
+        }
+      },
+      "itemActiveBg": {
+        "$type": "color",
+        "$value": "var(--primary-light-1, var(--accent))",
+        "$description": "Active page item background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-pagination-item-active-bg",
+          "svadmin.descriptionZh": "当前页码背景色"
+        }
+      },
+      "itemActiveColor": {
+        "$type": "color",
+        "$value": "var(--primary)",
+        "$description": "Active page item text color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-pagination-item-active-color",
+          "svadmin.descriptionZh": "当前页码文字色"
+        }
+      }
+    },
+    "Form": {
+      "labelColor": {
+        "$type": "color",
+        "$value": "var(--foreground)",
+        "$description": "Form field label text color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-form-label-color",
+          "svadmin.descriptionZh": "表单标签文字色"
+        }
+      },
+      "labelFontSize": {
+        "$type": "dimension",
+        "$value": "var(--svadmin-text-body)",
+        "$description": "Form field label font size",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-form-label-font-size",
+          "svadmin.descriptionZh": "表单标签字号"
+        }
+      }
+    },
+    "DatePicker": {
+      "triggerBg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-2, var(--muted))",
+        "$description": "DatePicker trigger background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-date-picker-trigger-bg",
+          "svadmin.descriptionZh": "日期选择器触发器背景色"
+        }
+      },
+      "triggerHoverBg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-3, var(--border))",
+        "$description": "DatePicker trigger hover background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-date-picker-trigger-hover-bg",
+          "svadmin.descriptionZh": "日期选择器触发器悬停背景色"
+        }
+      },
+      "triggerRadius": {
+        "$type": "dimension",
+        "$value": "var(--border-radius-small, 2px)",
+        "$description": "DatePicker trigger border radius",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-date-picker-trigger-radius",
+          "svadmin.descriptionZh": "日期选择器触发器圆角"
+        }
+      },
+      "cellActiveBg": {
+        "$type": "color",
+        "$value": "var(--primary)",
+        "$description": "Selected calendar cell background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-date-picker-cell-active-bg",
+          "svadmin.descriptionZh": "日历选中单元格背景色"
+        }
+      }
+    },
+    "Cascader": {
+      "triggerBg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-2, var(--muted))",
+        "$description": "Cascader trigger background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-cascader-trigger-bg",
+          "svadmin.descriptionZh": "级联选择器触发器背景色"
+        }
+      },
+      "triggerRadius": {
+        "$type": "dimension",
+        "$value": "var(--border-radius-small, 2px)",
+        "$description": "Cascader trigger border radius",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-cascader-trigger-radius",
+          "svadmin.descriptionZh": "级联选择器触发器圆角"
+        }
+      },
+      "optionHoverBg": {
+        "$type": "color",
+        "$value": "var(--muted)",
+        "$description": "Cascader option hover background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-cascader-option-hover-bg",
+          "svadmin.descriptionZh": "级联选项悬停背景色"
+        }
+      },
+      "tagBg": {
+        "$type": "color",
+        "$value": "var(--muted)",
+        "$description": "Cascader multi-select tag background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-cascader-tag-bg",
+          "svadmin.descriptionZh": "级联多选标签背景色"
+        }
+      }
+    },
+    "Tree": {
+      "nodeHeight": {
+        "$type": "dimension",
+        "$value": "2rem",
+        "$description": "Default tree node row height",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-tree-node-height",
+          "svadmin.descriptionZh": "树节点默认行高"
+        }
+      },
+      "nodeHoverBg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-2, var(--muted))",
+        "$description": "Tree node hover background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-tree-node-hover-bg",
+          "svadmin.descriptionZh": "树节点悬停背景色"
+        }
+      },
+      "nodeSelectedBg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-2, var(--muted))",
+        "$description": "Selected tree node background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-tree-node-selected-bg",
+          "svadmin.descriptionZh": "树节点选中背景色"
+        }
+      },
+      "nodeSelectedColor": {
+        "$type": "color",
+        "$value": "var(--primary)",
+        "$description": "Selected tree node text color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-tree-node-selected-color",
+          "svadmin.descriptionZh": "树节点选中文字色"
+        }
+      }
+    },
+    "Transfer": {
+      "panelBg": {
+        "$type": "color",
+        "$value": "var(--card)",
+        "$description": "Transfer list panel background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-transfer-panel-bg",
+          "svadmin.descriptionZh": "穿梭框面板背景色"
+        }
+      },
+      "panelBorderColor": {
+        "$type": "color",
+        "$value": "var(--border)",
+        "$description": "Transfer list panel border color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-transfer-panel-border-color",
+          "svadmin.descriptionZh": "穿梭框面板边框色"
+        }
+      },
+      "panelHeight": {
+        "$type": "dimension",
+        "$value": "18rem",
+        "$description": "Transfer list panel height",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-transfer-panel-height",
+          "svadmin.descriptionZh": "穿梭框面板高度"
+        }
+      },
+      "itemSelectedBg": {
+        "$type": "color",
+        "$value": "color-mix(in oklch, var(--primary) 10%, transparent)",
+        "$description": "Selected transfer row background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-transfer-item-selected-bg",
+          "svadmin.descriptionZh": "穿梭框选中项背景色"
+        }
+      }
+    },
+    "Steps": {
+      "iconSize": {
+        "$type": "dimension",
+        "$value": "1.75rem",
+        "$description": "Step indicator circle size",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-steps-icon-size",
+          "svadmin.descriptionZh": "步骤节点图标尺寸"
+        }
+      },
+      "processBg": {
+        "$type": "color",
+        "$value": "var(--primary)",
+        "$description": "Active process step indicator background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-steps-process-bg",
+          "svadmin.descriptionZh": "进行中步骤节点背景色"
+        }
+      },
+      "finishBg": {
+        "$type": "color",
+        "$value": "var(--primary-light-1, var(--accent))",
+        "$description": "Finished step indicator background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-steps-finish-bg",
+          "svadmin.descriptionZh": "已完成步骤节点背景色"
+        }
+      },
+      "connectorColor": {
+        "$type": "color",
+        "$value": "var(--border)",
+        "$description": "Resting step connector line color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-steps-connector-color",
+          "svadmin.descriptionZh": "步骤连线默认颜色"
+        }
+      }
+    },
+    "Collapse": {
+      "bg": {
+        "$type": "color",
+        "$value": "var(--card)",
+        "$description": "Collapse container background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-collapse-bg",
+          "svadmin.descriptionZh": "折叠面板容器背景色"
+        }
+      },
+      "borderColor": {
+        "$type": "color",
+        "$value": "var(--border)",
+        "$description": "Collapse divider & border color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-collapse-border-color",
+          "svadmin.descriptionZh": "折叠面板边框与分割线颜色"
+        }
+      },
+      "headerBg": {
+        "$type": "color",
+        "$value": "var(--card)",
+        "$description": "Collapse item header background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-collapse-header-bg",
+          "svadmin.descriptionZh": "折叠项标题栏背景色"
+        }
+      },
+      "headerHoverBg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-2, var(--muted))",
+        "$description": "Collapse item header hover background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-collapse-header-hover-bg",
+          "svadmin.descriptionZh": "折叠项标题栏悬停背景色"
+        }
+      }
+    },
+    "Timeline": {
+      "dotColor": {
+        "$type": "color",
+        "$value": "var(--primary)",
+        "$description": "Default timeline node dot color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-timeline-dot-color",
+          "svadmin.descriptionZh": "时间轴节点默认圆点色"
+        }
+      },
+      "lineColor": {
+        "$type": "color",
+        "$value": "var(--border)",
+        "$description": "Default timeline axis line color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-timeline-line-color",
+          "svadmin.descriptionZh": "时间轴连线默认颜色"
+        }
+      }
+    },
+    "Tooltip": {
+      "bg": {
+        "$type": "color",
+        "$value": "var(--color-tooltip-bg, var(--svadmin-ink))",
+        "$description": "Tooltip surface background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-tooltip-bg",
+          "svadmin.descriptionZh": "文字气泡背景色"
+        }
+      },
+      "radius": {
+        "$type": "dimension",
+        "$value": "var(--border-radius-small, 2px)",
+        "$description": "Tooltip border radius",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-tooltip-radius",
+          "svadmin.descriptionZh": "文字气泡圆角"
+        }
+      }
+    },
+    "Alert": {
+      "radius": {
+        "$type": "dimension",
+        "$value": "var(--border-radius-small, 2px)",
+        "$description": "Alert banner border radius",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-alert-radius",
+          "svadmin.descriptionZh": "警告提示圆角"
+        }
+      },
+      "paddingBlock": {
+        "$type": "dimension",
+        "$value": "8px",
+        "$description": "Alert vertical padding",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-alert-padding-block",
+          "svadmin.descriptionZh": "警告提示上下内边距"
+        }
+      },
+      "paddingInline": {
+        "$type": "dimension",
+        "$value": "15px",
+        "$description": "Alert horizontal padding",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-alert-padding-inline",
+          "svadmin.descriptionZh": "警告提示左右内边距"
+        }
+      },
+      "infoBg": {
+        "$type": "color",
+        "$value": "var(--primary-light-1, var(--accent))",
+        "$description": "Default info alert background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-alert-info-bg",
+          "svadmin.descriptionZh": "信息提示默认背景色"
+        }
+      }
+    },
+    "Badge": {
+      "radius": {
+        "$type": "dimension",
+        "$value": "var(--radius-sm)",
+        "$description": "Badge pill border radius",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-badge-radius",
+          "svadmin.descriptionZh": "徽标圆角"
+        }
+      },
+      "height": {
+        "$type": "dimension",
+        "$value": "1.25rem",
+        "$description": "Default badge min-height",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-badge-height",
+          "svadmin.descriptionZh": "徽标默认最小高度"
+        }
+      },
+      "paddingInline": {
+        "$type": "dimension",
+        "$value": "0.625rem",
+        "$description": "Default badge horizontal padding",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-badge-padding-inline",
+          "svadmin.descriptionZh": "徽标左右内边距"
+        }
+      },
+      "fontSize": {
+        "$type": "dimension",
+        "$value": "0.75rem",
+        "$description": "Default badge font size",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-badge-font-size",
+          "svadmin.descriptionZh": "徽标字号"
+        }
+      }
+    },
+    "Switch": {
+      "uncheckedBg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-4, var(--input))",
+        "$description": "Unchecked switch track background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-switch-unchecked-bg",
+          "svadmin.descriptionZh": "开关未选中轨道背景色"
+        }
+      },
+      "checkedBg": {
+        "$type": "color",
+        "$value": "var(--primary)",
+        "$description": "Checked switch track background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-switch-checked-bg",
+          "svadmin.descriptionZh": "开关选中轨道背景色"
+        }
+      },
+      "thumbBg": {
+        "$type": "color",
+        "$value": "var(--color-bg-white, var(--color-white, var(--card)))",
+        "$description": "Switch thumb knob background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-switch-thumb-bg",
+          "svadmin.descriptionZh": "开关圆点背景色"
+        }
+      }
+    },
+    "Slider": {
+      "railBg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-3, var(--muted))",
+        "$description": "Slider resting rail background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-slider-rail-bg",
+          "svadmin.descriptionZh": "滑动输入条底轨背景色"
+        }
+      },
+      "trackBg": {
+        "$type": "color",
+        "$value": "var(--primary)",
+        "$description": "Slider active range background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-slider-track-bg",
+          "svadmin.descriptionZh": "滑动输入条已选区间色"
+        }
+      },
+      "thumbSize": {
+        "$type": "dimension",
+        "$value": "14px",
+        "$description": "Slider thumb diameter",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-slider-thumb-size",
+          "svadmin.descriptionZh": "滑动输入条滑块尺寸"
+        }
+      },
+      "thumbBorderColor": {
+        "$type": "color",
+        "$value": "var(--primary)",
+        "$description": "Slider thumb border color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-slider-thumb-border-color",
+          "svadmin.descriptionZh": "滑动输入条滑块边框色"
+        }
+      }
+    },
+    "Progress": {
+      "height": {
+        "$type": "dimension",
+        "$value": "4px",
+        "$description": "Linear progress track height",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-progress-height",
+          "svadmin.descriptionZh": "线形进度条高度"
+        }
+      },
+      "trackBg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-3, var(--border))",
+        "$description": "Progress background track color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-progress-track-bg",
+          "svadmin.descriptionZh": "进度条轨道底色"
+        }
+      },
+      "fillBg": {
+        "$type": "color",
+        "$value": "var(--primary)",
+        "$description": "Default progress indicator fill color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-progress-fill-bg",
+          "svadmin.descriptionZh": "进度条默认填充色"
+        }
+      },
+      "infoColor": {
+        "$type": "color",
+        "$value": "var(--muted-foreground)",
+        "$description": "Progress percentage label text color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-progress-info-color",
+          "svadmin.descriptionZh": "进度条数值文字颜色"
+        }
+      }
+    },
+    "Popover": {
+      "bg": {
+        "$type": "color",
+        "$value": "var(--popover)",
+        "$description": "Popover panel surface background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-popover-bg",
+          "svadmin.descriptionZh": "气泡卡片背景色"
+        }
+      },
+      "borderColor": {
+        "$type": "color",
+        "$value": "var(--border)",
+        "$description": "Popover panel border color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-popover-border-color",
+          "svadmin.descriptionZh": "气泡卡片边框色"
+        }
+      },
+      "radius": {
+        "$type": "dimension",
+        "$value": "var(--radius)",
+        "$description": "Popover panel border radius",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-popover-radius",
+          "svadmin.descriptionZh": "气泡卡片圆角"
+        }
+      },
+      "shadow": {
+        "$type": "string",
+        "$value": "var(--svadmin-shadow-popup, var(--svadmin-shadow-overlay))",
+        "$description": "Popover panel elevation shadow",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-popover-shadow",
+          "svadmin.descriptionZh": "气泡卡片阴影"
+        }
+      }
+    },
+    "Dropdown": {
+      "bg": {
+        "$type": "color",
+        "$value": "var(--popover)",
+        "$description": "Dropdown menu surface background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-dropdown-bg",
+          "svadmin.descriptionZh": "下拉菜单背景色"
+        }
+      },
+      "borderColor": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-3, var(--border))",
+        "$description": "Dropdown menu border color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-dropdown-border-color",
+          "svadmin.descriptionZh": "下拉菜单边框色"
+        }
+      },
+      "radius": {
+        "$type": "dimension",
+        "$value": "var(--radius)",
+        "$description": "Dropdown menu border radius",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-dropdown-radius",
+          "svadmin.descriptionZh": "下拉菜单圆角"
+        }
+      },
+      "itemHoverBg": {
+        "$type": "color",
+        "$value": "var(--svadmin-select-option-hover-bg, var(--muted))",
+        "$description": "Dropdown item hover background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-dropdown-item-hover-bg",
+          "svadmin.descriptionZh": "下拉菜单项悬停底色"
+        }
+      },
+      "shadow": {
+        "$type": "string",
+        "$value": "var(--svadmin-shadow-popup, var(--svadmin-shadow-overlay))",
+        "$description": "Dropdown menu elevation shadow",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-dropdown-shadow",
+          "svadmin.descriptionZh": "下拉菜单阴影"
+        }
+      }
+    },
+    "Upload": {
+      "dropzoneBg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-1, var(--muted))",
+        "$description": "Upload drag dropzone resting background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-upload-dropzone-bg",
+          "svadmin.descriptionZh": "上传拖拽区默认背景色"
+        }
+      },
+      "dropzoneHoverBg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-3, var(--muted))",
+        "$description": "Upload drag dropzone hover background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-upload-dropzone-hover-bg",
+          "svadmin.descriptionZh": "上传拖拽区悬停背景色"
+        }
+      },
+      "dropzoneBorderColor": {
+        "$type": "color",
+        "$value": "var(--border)",
+        "$description": "Upload drag dropzone dashed border color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-upload-dropzone-border-color",
+          "svadmin.descriptionZh": "上传拖拽区边框色"
+        }
+      },
+      "radius": {
+        "$type": "dimension",
+        "$value": "var(--border-radius-small, 2px)",
+        "$description": "Upload dropzone & file row border radius",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-upload-radius",
+          "svadmin.descriptionZh": "上传区域与文件项圆角"
+        }
+      },
+      "itemBg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-1, var(--muted))",
+        "$description": "Uploaded file list row background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-upload-item-bg",
+          "svadmin.descriptionZh": "上传文件列表项背景色"
+        }
+      }
+    },
+    "Notification": {
+      "bg": {
+        "$type": "color",
+        "$value": "var(--card)",
+        "$description": "Notification card surface background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-notification-bg",
+          "svadmin.descriptionZh": "通知提醒卡片背景色"
+        }
+      },
+      "borderColor": {
+        "$type": "color",
+        "$value": "var(--border)",
+        "$description": "Notification card border color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-notification-border-color",
+          "svadmin.descriptionZh": "通知提醒卡片边框色"
+        }
+      },
+      "radius": {
+        "$type": "dimension",
+        "$value": "var(--radius)",
+        "$description": "Notification card border radius",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-notification-radius",
+          "svadmin.descriptionZh": "通知提醒卡片圆角"
+        }
+      },
+      "width": {
+        "$type": "dimension",
+        "$value": "340px",
+        "$description": "Notification card width",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-notification-width",
+          "svadmin.descriptionZh": "通知提醒卡片宽度"
+        }
+      },
+      "padding": {
+        "$type": "dimension",
+        "$value": "20px",
+        "$description": "Notification card padding",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-notification-padding",
+          "svadmin.descriptionZh": "通知提醒卡片内边距"
+        }
+      }
+    },
+    "Descriptions": {
+      "labelColor": {
+        "$type": "color",
+        "$value": "var(--muted-foreground)",
+        "$description": "Descriptions field label text color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-descriptions-label-color",
+          "svadmin.descriptionZh": "描述列表标签文字颜色"
+        }
+      },
+      "contentColor": {
+        "$type": "color",
+        "$value": "var(--foreground)",
+        "$description": "Descriptions field value text color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-descriptions-content-color",
+          "svadmin.descriptionZh": "描述列表内容文字颜色"
+        }
+      },
+      "borderColor": {
+        "$type": "color",
+        "$value": "var(--border)",
+        "$description": "Bordered descriptions cell divider color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-descriptions-border-color",
+          "svadmin.descriptionZh": "带边框描述列表分割线颜色"
+        }
+      },
+      "headerBg": {
+        "$type": "color",
+        "$value": "color-mix(in oklch, var(--muted) 40%, transparent)",
+        "$description": "Bordered descriptions label cell background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-descriptions-header-bg",
+          "svadmin.descriptionZh": "带边框描述列表标签单元格背景色"
+        }
+      }
+    },
+    "Avatar": {
+      "bg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-4, var(--muted))",
+        "$description": "Avatar fallback surface background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-avatar-bg",
+          "svadmin.descriptionZh": "头像占位默认背景色"
+        }
+      },
+      "color": {
+        "$type": "color",
+        "$value": "var(--foreground)",
+        "$description": "Avatar fallback text color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-avatar-color",
+          "svadmin.descriptionZh": "头像占位默认文字颜色"
+        }
+      },
+      "size": {
+        "$type": "dimension",
+        "$value": "2.5rem",
+        "$description": "Default avatar dimension",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-avatar-size",
+          "svadmin.descriptionZh": "默认尺寸头像宽高"
+        }
+      },
+      "squareRadius": {
+        "$type": "dimension",
+        "$value": "var(--radius-md)",
+        "$description": "Square avatar border radius",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-avatar-square-radius",
+          "svadmin.descriptionZh": "方形头像圆角"
+        }
+      }
+    },
+    "Breadcrumb": {
+      "itemColor": {
+        "$type": "color",
+        "$value": "var(--muted-foreground)",
+        "$description": "Breadcrumb ancestor item text color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-breadcrumb-item-color",
+          "svadmin.descriptionZh": "面包屑常规项文字颜色"
+        }
+      },
+      "lastItemColor": {
+        "$type": "color",
+        "$value": "var(--foreground)",
+        "$description": "Breadcrumb active current-page text color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-breadcrumb-last-item-color",
+          "svadmin.descriptionZh": "面包屑当前页文字颜色"
+        }
+      },
+      "linkHoverBg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-2, var(--muted))",
+        "$description": "Breadcrumb link hover background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-breadcrumb-link-hover-bg",
+          "svadmin.descriptionZh": "面包屑链接悬停背景色"
+        }
+      },
+      "linkHoverColor": {
+        "$type": "color",
+        "$value": "var(--link-6, var(--primary))",
+        "$description": "Breadcrumb link hover text color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-breadcrumb-link-hover-color",
+          "svadmin.descriptionZh": "面包屑链接悬停文字颜色"
+        }
+      },
+      "fontSize": {
+        "$type": "dimension",
+        "$value": "var(--svadmin-text-body)",
+        "$description": "Breadcrumb font size",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-breadcrumb-font-size",
+          "svadmin.descriptionZh": "面包屑字号"
+        }
+      }
+    },
+    "Rate": {
+      "starColor": {
+        "$type": "color",
+        "$value": "var(--color-gold-6, var(--warning))",
+        "$description": "Filled rating star color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-rate-star-color",
+          "svadmin.descriptionZh": "评分高亮星标颜色"
+        }
+      },
+      "starBg": {
+        "$type": "color",
+        "$value": "var(--muted-foreground)",
+        "$description": "Unfilled rating star color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-rate-star-bg",
+          "svadmin.descriptionZh": "评分未选中星标颜色"
+        }
+      },
+      "starSize": {
+        "$type": "dimension",
+        "$value": "32px",
+        "$description": "Default rating star button dimension",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-rate-star-size",
+          "svadmin.descriptionZh": "评分默认星标按钮尺寸"
+        }
+      },
+      "starGap": {
+        "$type": "dimension",
+        "$value": "2px",
+        "$description": "Spacing between rating stars",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-rate-star-gap",
+          "svadmin.descriptionZh": "评分星标间距"
+        }
+      }
+    },
+    "Statistic": {
+      "titleColor": {
+        "$type": "color",
+        "$value": "var(--muted-foreground)",
+        "$description": "Statistic label text color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-statistic-title-color",
+          "svadmin.descriptionZh": "统计数值标题文字颜色"
+        }
+      },
+      "titleFontSize": {
+        "$type": "dimension",
+        "$value": "var(--svadmin-text-body)",
+        "$description": "Statistic label font size",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-statistic-title-font-size",
+          "svadmin.descriptionZh": "统计数值标题字号"
+        }
+      },
+      "valueColor": {
+        "$type": "color",
+        "$value": "var(--foreground)",
+        "$description": "Statistic value text color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-statistic-value-color",
+          "svadmin.descriptionZh": "统计数值正文颜色"
+        }
+      },
+      "valueFontSize": {
+        "$type": "dimension",
+        "$value": "1.625rem",
+        "$description": "Statistic value font size",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-statistic-value-font-size",
+          "svadmin.descriptionZh": "统计数值正文字号"
+        }
+      }
+    },
+    "Skeleton": {
+      "bg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-2, var(--muted))",
+        "$description": "Skeleton placeholder base background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-skeleton-bg",
+          "svadmin.descriptionZh": "骨架屏基础占位背景色"
+        }
+      },
+      "shimmerColor": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-3, var(--border))",
+        "$description": "Skeleton animated shimmer highlight color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-skeleton-shimmer-color",
+          "svadmin.descriptionZh": "骨架屏流光高亮颜色"
+        }
+      },
+      "radius": {
+        "$type": "dimension",
+        "$value": "var(--border-radius-small, 2px)",
+        "$description": "Skeleton block border radius",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-skeleton-radius",
+          "svadmin.descriptionZh": "骨架屏圆角"
+        }
+      }
+    },
+    "ProTable": {
+      "toolbarBg": {
+        "$type": "color",
+        "$value": "var(--card)",
+        "$description": "ProTable toolbar surface background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-pro-table-toolbar-bg",
+          "svadmin.descriptionZh": "高级表格工具栏背景色"
+        }
+      },
+      "toolbarPadding": {
+        "$type": "dimension",
+        "$value": "0.75rem 1rem",
+        "$description": "ProTable toolbar padding",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-pro-table-toolbar-padding",
+          "svadmin.descriptionZh": "高级表格工具栏内边距"
+        }
+      },
+      "filterBarBg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-1, var(--muted))",
+        "$description": "ProTable query filter bar background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-pro-table-filter-bar-bg",
+          "svadmin.descriptionZh": "高级表格筛选栏背景色"
+        }
+      },
+      "batchBarBg": {
+        "$type": "color",
+        "$value": "var(--accent)",
+        "$description": "ProTable batch selection bar background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-pro-table-batch-bar-bg",
+          "svadmin.descriptionZh": "高级表格批量操作栏背景色"
+        }
+      }
+    },
+    "ProForm": {
+      "groupBg": {
+        "$type": "color",
+        "$value": "var(--card)",
+        "$description": "ProForm section group background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-pro-form-group-bg",
+          "svadmin.descriptionZh": "高级表单分组背景色"
+        }
+      },
+      "groupGap": {
+        "$type": "dimension",
+        "$value": "1rem",
+        "$description": "ProForm field group spacing",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-pro-form-group-gap",
+          "svadmin.descriptionZh": "高级表单分组间距"
+        }
+      },
+      "footerBarBg": {
+        "$type": "color",
+        "$value": "var(--card)",
+        "$description": "ProForm sticky footer toolbar background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-pro-form-footer-bar-bg",
+          "svadmin.descriptionZh": "高级表单底部操作栏背景色"
+        }
+      }
+    },
+    "ProCard": {
+      "headerBg": {
+        "$type": "color",
+        "$value": "transparent",
+        "$description": "ProCard header background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-pro-card-header-bg",
+          "svadmin.descriptionZh": "高级卡片头部背景色"
+        }
+      },
+      "splitColor": {
+        "$type": "color",
+        "$value": "var(--border)",
+        "$description": "ProCard split divider color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-pro-card-split-color",
+          "svadmin.descriptionZh": "高级卡片分栏分割线颜色"
+        }
+      },
+      "checkedBorderColor": {
+        "$type": "color",
+        "$value": "var(--primary)",
+        "$description": "CheckCard selected border color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-pro-card-checked-border-color",
+          "svadmin.descriptionZh": "可选卡片选中边框色"
+        }
+      }
+    },
+    "PageContainer": {
+      "headerBg": {
+        "$type": "color",
+        "$value": "var(--card)",
+        "$description": "PageContainer header background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-page-container-header-bg",
+          "svadmin.descriptionZh": "页面容器页头背景色"
+        }
+      },
+      "contentPadding": {
+        "$type": "dimension",
+        "$value": "1.25rem",
+        "$description": "PageContainer body content padding",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-page-container-content-padding",
+          "svadmin.descriptionZh": "页面容器内容区内边距"
+        }
+      },
+      "footerToolbarShadow": {
+        "$type": "string",
+        "$value": "var(--shadow-overlay)",
+        "$description": "PageContainer fixed footer toolbar elevation shadow",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-page-container-footer-toolbar-shadow",
+          "svadmin.descriptionZh": "页面容器底部固定栏阴影"
+        }
+      }
+    },
+    "ApprovalCenter": {
+      "nodeBg": {
+        "$type": "color",
+        "$value": "var(--card)",
+        "$description": "Approval workflow node background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-approval-center-node-bg",
+          "svadmin.descriptionZh": "审批流节点背景色"
+        }
+      },
+      "nodePendingColor": {
+        "$type": "color",
+        "$value": "var(--warning)",
+        "$description": "Pending approval status accent color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-approval-center-node-pending-color",
+          "svadmin.descriptionZh": "待审批节点状态主色"
+        }
+      },
+      "nodeApprovedColor": {
+        "$type": "color",
+        "$value": "var(--success)",
+        "$description": "Approved node status accent color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-approval-center-node-approved-color",
+          "svadmin.descriptionZh": "已通过节点状态主色"
+        }
+      }
+    },
+    "KanbanBoard": {
+      "laneBg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-1, var(--muted))",
+        "$description": "Kanban swimlane column background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-kanban-board-lane-bg",
+          "svadmin.descriptionZh": "看板泳道背景色"
+        }
+      },
+      "cardBg": {
+        "$type": "color",
+        "$value": "var(--card)",
+        "$description": "Kanban task card surface background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-kanban-board-card-bg",
+          "svadmin.descriptionZh": "看板任务卡片背景色"
+        }
+      },
+      "laneWidth": {
+        "$type": "dimension",
+        "$value": "18rem",
+        "$description": "Default Kanban lane width",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-kanban-board-lane-width",
+          "svadmin.descriptionZh": "看板泳道默认宽度"
+        }
+      }
+    },
+    "GanttChart": {
+      "barBg": {
+        "$type": "color",
+        "$value": "var(--primary)",
+        "$description": "Gantt task bar primary fill color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-gantt-chart-bar-bg",
+          "svadmin.descriptionZh": "甘特图任务条主填充色"
+        }
+      },
+      "milestoneColor": {
+        "$type": "color",
+        "$value": "var(--warning)",
+        "$description": "Gantt milestone diamond color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-gantt-chart-milestone-color",
+          "svadmin.descriptionZh": "甘特图里程碑颜色"
+        }
+      },
+      "gridLineColor": {
+        "$type": "color",
+        "$value": "var(--border)",
+        "$description": "Gantt timeline grid divider color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-gantt-chart-grid-line-color",
+          "svadmin.descriptionZh": "甘特图时间网格线颜色"
+        }
+      }
+    },
+    "PivotTable": {
+      "cornerBg": {
+        "$type": "color",
+        "$value": "var(--muted)",
+        "$description": "PivotTable dimension corner cell background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-pivot-table-corner-bg",
+          "svadmin.descriptionZh": "透视表角标区背景色"
+        }
+      },
+      "subtotalBg": {
+        "$type": "color",
+        "$value": "var(--svadmin-fill-1, var(--muted))",
+        "$description": "PivotTable subtotal & grand total cell background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-pivot-table-subtotal-bg",
+          "svadmin.descriptionZh": "透视表小计与总计背景色"
+        }
+      }
+    },
+    "Surface": {
+      "canvasBg": {
+        "$type": "color",
+        "$value": "var(--background)",
+        "$description": "Generative Surface root canvas background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-surface-canvas-bg",
+          "svadmin.descriptionZh": "生成式画布容器背景色"
+        }
+      },
+      "widgetBg": {
+        "$type": "color",
+        "$value": "var(--card)",
+        "$description": "Generative Surface widget card background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-surface-widget-bg",
+          "svadmin.descriptionZh": "生成式画布组件卡片背景色"
+        }
+      },
+      "widgetRadius": {
+        "$type": "dimension",
+        "$value": "var(--radius)",
+        "$description": "Generative Surface widget card border radius",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-surface-widget-radius",
+          "svadmin.descriptionZh": "生成式画布组件圆角"
+        }
+      }
+    },
+    "Splitter": {
+      "barBg": {
+        "$type": "color",
+        "$value": "var(--border)",
+        "$description": "Splitter resize gutter bar color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-splitter-bar-bg",
+          "svadmin.descriptionZh": "分隔面板拖拽条默认颜色"
+        }
+      },
+      "barHoverBg": {
+        "$type": "color",
+        "$value": "var(--primary)",
+        "$description": "Splitter resize gutter hover/active color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-splitter-bar-hover-bg",
+          "svadmin.descriptionZh": "分隔面板拖拽条悬停高亮色"
+        }
+      },
+      "barSize": {
+        "$type": "dimension",
+        "$value": "4px",
+        "$description": "Splitter resize gutter thickness",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-splitter-bar-size",
+          "svadmin.descriptionZh": "分隔面板拖拽条厚度"
+        }
+      }
+    },
+    "Tour": {
+      "bg": {
+        "$type": "color",
+        "$value": "var(--popover)",
+        "$description": "Tour guide step card background",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-tour-bg",
+          "svadmin.descriptionZh": "漫游式引导卡片背景色"
+        }
+      },
+      "maskColor": {
+        "$type": "color",
+        "$value": "var(--svadmin-mask, rgba(0, 0, 0, 0.45))",
+        "$description": "Tour spotlight overlay mask color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-tour-mask-color",
+          "svadmin.descriptionZh": "漫游式引导遮罩颜色"
+        }
+      },
+      "radius": {
+        "$type": "dimension",
+        "$value": "var(--radius-md)",
+        "$description": "Tour guide card border radius",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-tour-radius",
+          "svadmin.descriptionZh": "漫游式引导卡片圆角"
+        }
+      }
+    },
+    "Watermark": {
+      "fontColor": {
+        "$type": "color",
+        "$value": "rgba(128, 128, 128, 0.16)",
+        "$description": "Watermark text stamp color",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-watermark-font-color",
+          "svadmin.descriptionZh": "水印文字颜色"
+        }
+      },
+      "fontSize": {
+        "$type": "dimension",
+        "$value": "14px",
+        "$description": "Watermark text font size",
+        "$extensions": {
+          "svadmin.cssVar": "--svadmin-watermark-font-size",
+          "svadmin.descriptionZh": "水印文字字号"
+        }
+      }
+    }
+  },
+  "$metadata": {
+    "generator": "scripts/sync-design-tokens.ts",
+    "componentGroupCount": 47,
+    "componentTokenCount": 184,
+    "semanticAliasCount": 96
+  },
+  "semanticAliases": {
+    "--color-background": {
+      "$type": "color",
+      "$value": "var(--background)"
+    },
+    "--color-foreground": {
+      "$type": "color",
+      "$value": "var(--foreground)"
+    },
+    "--color-card": {
+      "$type": "color",
+      "$value": "var(--card)"
+    },
+    "--color-card-foreground": {
+      "$type": "color",
+      "$value": "var(--card-foreground)"
+    },
+    "--color-popover": {
+      "$type": "color",
+      "$value": "var(--popover)"
+    },
+    "--color-popover-foreground": {
+      "$type": "color",
+      "$value": "var(--popover-foreground)"
+    },
+    "--color-primary": {
+      "$type": "color",
+      "$value": "var(--primary)"
+    },
+    "--color-primary-foreground": {
+      "$type": "color",
+      "$value": "var(--primary-foreground)"
+    },
+    "--color-secondary": {
+      "$type": "color",
+      "$value": "var(--secondary)"
+    },
+    "--color-secondary-foreground": {
+      "$type": "color",
+      "$value": "var(--secondary-foreground)"
+    },
+    "--color-muted": {
+      "$type": "color",
+      "$value": "var(--muted)"
+    },
+    "--color-muted-foreground": {
+      "$type": "color",
+      "$value": "var(--muted-foreground)"
+    },
+    "--color-accent": {
+      "$type": "color",
+      "$value": "var(--accent)"
+    },
+    "--color-accent-foreground": {
+      "$type": "color",
+      "$value": "var(--accent-foreground)"
+    },
+    "--color-destructive": {
+      "$type": "color",
+      "$value": "var(--destructive)"
+    },
+    "--color-destructive-foreground": {
+      "$type": "color",
+      "$value": "var(--destructive-foreground)"
+    },
+    "--color-border": {
+      "$type": "color",
+      "$value": "var(--border)"
+    },
+    "--color-input": {
+      "$type": "color",
+      "$value": "var(--input)"
+    },
+    "--color-ring": {
+      "$type": "color",
+      "$value": "var(--ring)"
+    },
+    "--color-chart-1": {
+      "$type": "color",
+      "$value": "var(--chart-1)"
+    },
+    "--color-chart-2": {
+      "$type": "color",
+      "$value": "var(--chart-2)"
+    },
+    "--color-chart-3": {
+      "$type": "color",
+      "$value": "var(--chart-3)"
+    },
+    "--color-chart-4": {
+      "$type": "color",
+      "$value": "var(--chart-4)"
+    },
+    "--color-chart-5": {
+      "$type": "color",
+      "$value": "var(--chart-5)"
+    },
+    "--color-chart-6": {
+      "$type": "color",
+      "$value": "var(--chart-6)"
+    },
+    "--color-chart-7": {
+      "$type": "color",
+      "$value": "var(--chart-7)"
+    },
+    "--color-chart-8": {
+      "$type": "color",
+      "$value": "var(--chart-8)"
+    },
+    "--color-chart-9": {
+      "$type": "color",
+      "$value": "var(--chart-9)"
+    },
+    "--color-chart-10": {
+      "$type": "color",
+      "$value": "var(--chart-10)"
+    },
+    "--color-sidebar": {
+      "$type": "color",
+      "$value": "var(--sidebar)"
+    },
+    "--color-sidebar-foreground": {
+      "$type": "color",
+      "$value": "var(--sidebar-foreground)"
+    },
+    "--color-sidebar-primary": {
+      "$type": "color",
+      "$value": "var(--sidebar-primary)"
+    },
+    "--color-sidebar-primary-foreground": {
+      "$type": "color",
+      "$value": "var(--sidebar-primary-foreground)"
+    },
+    "--color-sidebar-accent": {
+      "$type": "color",
+      "$value": "var(--sidebar-accent)"
+    },
+    "--color-sidebar-accent-foreground": {
+      "$type": "color",
+      "$value": "var(--sidebar-accent-foreground)"
+    },
+    "--color-sidebar-border": {
+      "$type": "color",
+      "$value": "var(--sidebar-border)"
+    },
+    "--color-sidebar-ring": {
+      "$type": "color",
+      "$value": "var(--sidebar-ring)"
+    },
+    "--color-success": {
+      "$type": "color",
+      "$value": "var(--success)"
+    },
+    "--color-success-foreground": {
+      "$type": "color",
+      "$value": "var(--success-foreground)"
+    },
+    "--color-warning": {
+      "$type": "color",
+      "$value": "var(--warning)"
+    },
+    "--color-warning-foreground": {
+      "$type": "color",
+      "$value": "var(--warning-foreground)"
+    },
+    "--color-info": {
+      "$type": "color",
+      "$value": "var(--info)"
+    },
+    "--color-info-foreground": {
+      "$type": "color",
+      "$value": "var(--info-foreground)"
+    },
+    "--radius-sm": {
+      "$type": "dimension",
+      "$value": "max(2px, calc(var(--radius) - 2px))"
+    },
+    "--radius-md": {
+      "$type": "dimension",
+      "$value": "var(--radius)"
+    },
+    "--radius-lg": {
+      "$type": "dimension",
+      "$value": "calc(var(--radius) + 2px)"
+    },
+    "--radius-xl": {
+      "$type": "dimension",
+      "$value": "calc(var(--radius) + 4px)"
+    },
+    "--shadow-control": {
+      "$type": "shadow",
+      "$value": "var(--svadmin-shadow-control)"
+    },
+    "--shadow-surface": {
+      "$type": "shadow",
+      "$value": "var(--svadmin-shadow-surface)"
+    },
+    "--shadow-surface-hover": {
+      "$type": "shadow",
+      "$value": "var(--svadmin-shadow-surface-hover)"
+    },
+    "--shadow-overlay": {
+      "$type": "shadow",
+      "$value": "var(--svadmin-shadow-overlay)"
+    },
+    "--shadow-special": {
+      "$type": "shadow",
+      "$value": "0 0 1px rgba(0, 0, 0, 0.3)"
+    },
+    "--shadow-1": {
+      "$type": "shadow",
+      "$value": "var(--svadmin-shadow-surface)"
+    },
+    "--shadow1-up": {
+      "$type": "shadow",
+      "$value": "0 -2px 5px rgba(0, 0, 0, 0.1)"
+    },
+    "--shadow1-down": {
+      "$type": "shadow",
+      "$value": "0 2px 5px rgba(0, 0, 0, 0.1)"
+    },
+    "--shadow1-left": {
+      "$type": "shadow",
+      "$value": "-2px 0 5px rgba(0, 0, 0, 0.1)"
+    },
+    "--shadow1-right": {
+      "$type": "shadow",
+      "$value": "2px 0 5px rgba(0, 0, 0, 0.1)"
+    },
+    "--shadow1-center": {
+      "$type": "shadow",
+      "$value": "0 0 5px rgba(0, 0, 0, 0.1)"
+    },
+    "--shadow-2": {
+      "$type": "shadow",
+      "$value": "var(--svadmin-shadow-surface-hover)"
+    },
+    "--shadow2-up": {
+      "$type": "shadow",
+      "$value": "0 -4px 10px rgba(0, 0, 0, 0.1)"
+    },
+    "--shadow2-down": {
+      "$type": "shadow",
+      "$value": "0 4px 10px rgba(0, 0, 0, 0.1)"
+    },
+    "--shadow2-left": {
+      "$type": "shadow",
+      "$value": "-4px 0 10px rgba(0, 0, 0, 0.1)"
+    },
+    "--shadow2-right": {
+      "$type": "shadow",
+      "$value": "4px 0 10px rgba(0, 0, 0, 0.1)"
+    },
+    "--shadow2-center": {
+      "$type": "shadow",
+      "$value": "0 0 10px rgba(0, 0, 0, 0.1)"
+    },
+    "--shadow-3": {
+      "$type": "shadow",
+      "$value": "var(--svadmin-shadow-overlay)"
+    },
+    "--shadow3-up": {
+      "$type": "shadow",
+      "$value": "0 -8px 20px rgba(0, 0, 0, 0.1)"
+    },
+    "--shadow3-down": {
+      "$type": "shadow",
+      "$value": "0 8px 20px rgba(0, 0, 0, 0.1)"
+    },
+    "--shadow3-left": {
+      "$type": "shadow",
+      "$value": "-8px 0 20px rgba(0, 0, 0, 0.1)"
+    },
+    "--shadow3-right": {
+      "$type": "shadow",
+      "$value": "8px 0 20px rgba(0, 0, 0, 0.1)"
+    },
+    "--shadow3-center": {
+      "$type": "shadow",
+      "$value": "0 0 20px rgba(0, 0, 0, 0.1)"
+    },
+    "--font-size-body-1": {
+      "$type": "dimension",
+      "$value": "var(--svadmin-text-caption)"
+    },
+    "--font-size-body-2": {
+      "$type": "dimension",
+      "$value": "var(--svadmin-text-label)"
+    },
+    "--font-size-body-3": {
+      "$type": "dimension",
+      "$value": "var(--svadmin-text-body)"
+    },
+    "--font-size-title-1": {
+      "$type": "dimension",
+      "$value": "var(--svadmin-text-section)"
+    },
+    "--font-size-title-2": {
+      "$type": "dimension",
+      "$value": "var(--svadmin-text-title)"
+    },
+    "--font-size-title-3": {
+      "$type": "dimension",
+      "$value": "var(--svadmin-text-title-3)"
+    },
+    "--font-size-display-1": {
+      "$type": "dimension",
+      "$value": "var(--svadmin-text-display-1)"
+    },
+    "--font-size-display-2": {
+      "$type": "dimension",
+      "$value": "var(--svadmin-text-display-2)"
+    },
+    "--font-size-display-3": {
+      "$type": "dimension",
+      "$value": "var(--svadmin-text-display-3)"
+    },
+    "--svadmin-motion-fast": {
+      "$type": "duration",
+      "$value": "150ms"
+    },
+    "--svadmin-motion-standard": {
+      "$type": "duration",
+      "$value": "200ms"
+    },
+    "--svadmin-motion-easing": {
+      "$type": "string",
+      "$value": "ease-out"
+    },
+    "--svadmin-motion-slow": {
+      "$type": "duration",
+      "$value": "900ms"
+    },
+    "--svadmin-duration-1": {
+      "$type": "duration",
+      "$value": "0.1s"
+    },
+    "--svadmin-duration-2": {
+      "$type": "duration",
+      "$value": "0.2s"
+    },
+    "--svadmin-duration-3": {
+      "$type": "duration",
+      "$value": "0.3s"
+    },
+    "--svadmin-duration-4": {
+      "$type": "duration",
+      "$value": "0.4s"
+    },
+    "--svadmin-duration-5": {
+      "$type": "duration",
+      "$value": "0.5s"
+    },
+    "--svadmin-duration-loading": {
+      "$type": "duration",
+      "$value": "1s"
+    },
+    "--svadmin-easing-linear": {
+      "$type": "string",
+      "$value": "cubic-bezier(0, 0, 1, 1)"
+    },
+    "--svadmin-easing-standard": {
+      "$type": "string",
+      "$value": "cubic-bezier(0.34, 0.69, 0.1, 1)"
+    },
+    "--svadmin-easing-overshoot": {
+      "$type": "string",
+      "$value": "cubic-bezier(0.3, 1.3, 0.3, 1)"
+    },
+    "--svadmin-easing-decelerate": {
+      "$type": "string",
+      "$value": "cubic-bezier(0.4, 0.8, 0.74, 1)"
+    },
+    "--svadmin-easing-accelerate": {
+      "$type": "string",
+      "$value": "cubic-bezier(0.26, 0, 0.6, 0.2)"
+    },
+    "--svadmin-focus-offset": {
+      "$type": "dimension",
+      "$value": "2px"
+    },
+    "--svadmin-grid-size": {
+      "$type": "dimension",
+      "$value": "40px"
+    }
+  },
+  "liteFallbackPalette": {
+    "primary": {
+      "$type": "color",
+      "$value": "#165DFF"
+    },
+    "primaryHover": {
+      "$type": "color",
+      "$value": "#4080FF"
+    },
+    "primaryActive": {
+      "$type": "color",
+      "$value": "#0E42D2"
+    },
+    "foreground": {
+      "$type": "color",
+      "$value": "#1D2129"
+    },
+    "background": {
+      "$type": "color",
+      "$value": "#F7F8FA"
+    },
+    "surfaceMuted": {
+      "$type": "color",
+      "$value": "#F2F3F5"
+    },
+    "border": {
+      "$type": "color",
+      "$value": "#E5E6EB"
+    },
+    "danger": {
+      "$type": "color",
+      "$value": "#F53F3F"
+    },
+    "warning": {
+      "$type": "color",
+      "$value": "#FF7D00"
+    },
+    "darkBackground": {
+      "$type": "color",
+      "$value": "#17171A"
+    },
+    "darkSurface": {
+      "$type": "color",
+      "$value": "#232324"
+    }
+  }
+}

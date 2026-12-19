@@ -34,7 +34,7 @@ export const AI_WORKSPACE_CAPABILITIES: readonly AIWorkspaceCapability[] = [
   { id: 'model-comparison', stage: 'stable', localSurfaces: ['ModelComparisonCard', 'ModelSelector'], acceptance: ['多个模型响应可并列查看，并可明确选择一个结果继续工作'] },
   { id: 'tool-calling', stage: 'stable', localSurfaces: ['AgentProvider', 'Tool', 'AdminTool'], acceptance: ['工具参数经 TypeBox 校验且服务端重新授权'] },
   { id: 'approval', stage: 'stable', localSurfaces: ['Confirmation', 'needsApproval', 'executeAdminTool'], acceptance: ['破坏性、权限、计费和批量写操作确认后才执行'] },
-  { id: 'task-progress', stage: 'experimental', localSurfaces: ['Task', 'Plan', 'Queue', 'Checkpoint'], acceptance: ['长任务展示进度、失败原因和可恢复入口'] },
+  { id: 'task-progress', stage: 'stable', localSurfaces: ['Task', 'Plan', 'Queue', 'Checkpoint', 'createAgentTaskOrchestrator'], acceptance: ['长任务展示进度、失败原因和可恢复入口'] },
   { id: 'command-bar', stage: 'stable', localSurfaces: ['AICommandBar'], acceptance: ['导航搜索与自然语言查询可区分，失败时回退到普通命令搜索'] },
   { id: 'persistence', stage: 'stable', localSurfaces: ['ChatDialog', 'persistKey', 'onPersist', 'onRestore'], acceptance: ['历史恢复失败时禁止空历史覆盖远端记录'] },
 ] as const;

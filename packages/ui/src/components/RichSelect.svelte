@@ -5,12 +5,21 @@
   import * as Popover from './ui/popover/index.js';
   import { useComponentConfig, useRenderEmpty, type ControlVariant } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
+  import {
+    joinInlineStyles,
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import { cn } from '../utils.js';
   import {
     buildComboboxVirtualRows,
     defaultFilterSelectOption,
     groupSelectOptions,
+    measureSelectResponsiveTagFit,
     normalizeSelectOptions,
+    shouldTriggerPickerLoadMore,
+    splitSelectTokenInput,
     type RichSelectMode,
     type RichSelectSize,
     type RichSelectStatus,
@@ -59,6 +68,10 @@
     filterOption?: boolean | ((query: string, option: SelectOptionItem) => boolean) | undefined;
     allowClear?: boolean | undefined;
     loading?: boolean | undefined;
+    hasMore?: boolean | undefined;
+    loadingMore?: boolean | undefined;
+    loadMoreThreshold?: number | undefined;
+    onLoadMore?: (() => void) | undefined;
     disabled?: boolean | undefined;
     size?: RichSelectSize | undefined;
     variant?: ControlVariant | undefined;
@@ -70,6 +83,8 @@
     open?: boolean | undefined;
     defaultOpen?: boolean | undefined;
     class?: string | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Select'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Select'>> | undefined;
     header?: Snippet | undefined;
     footer?: Snippet | undefined;
     dropdownRender?: Snippet<[Snippet]> | undefined;
@@ -114,6 +129,10 @@
     filterOption = true,
     allowClear = false,
     loading = false,
+    hasMore = false,
+    loadingMore = false,
+    loadMoreThreshold = 32,
+    onLoadMore,
     disabled: disabledProp,
     size: sizeProp,
     variant: variantProp,
@@ -125,6 +144,8 @@
     open: openProp = $bindable<boolean | undefined>(undefined),
     defaultOpen = false,
     class: className = '',
+    classNames,
+    styles,
     header,
     footer,
     dropdownRender,
@@ -182,6 +203,28 @@
   const listboxId = `svadmin-rich-select-list-${uid}`;
   const createOptionId = `${uid}-create-option`;
   const optionId = (index: number) => `${uid}-option-${index}`;
+
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'Select',
+      props: {
+        mode,
+        multiple: isMultiple,
+        size: resolvedSize,
+        variant: resolvedVariant,
+        status,
+        open,
+        disabled,
+        loading,
+        hasMore,
+        loadingMore,
+      },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
 
   function setOpen(next: boolean): void {
     if (!isControlledOpen) {
@@ -249,36 +292,16 @@
   );
 
   function measureResponsiveTags(): void {
-    if (maxTagCount !== 'responsive' || !isMultiple || !tagContainerEl || selectedArray.length === 0) {
+    if (maxTagCount !== 'responsive' || !isMultiple) {
       responsiveTagCount = undefined;
       return;
     }
-    const containerW = tagContainerEl.clientWidth;
-    if (containerW <= 0) {
-      responsiveTagCount = undefined;
-      return;
-    }
-    const tagEls = Array.from(tagContainerEl.querySelectorAll<HTMLElement>('[data-select-tag-value]'));
-    for (const el of tagEls) {
-      const rawKey = el.getAttribute('data-select-tag-value');
-      if (rawKey !== null) {
-        const w = el.getBoundingClientRect().width || el.offsetWidth;
-        if (w > 0) tagWidthCache.set(rawKey, w);
-      }
-    }
-    const avail = Math.max(40, containerW - (effectiveShowSearch ? 72 : 44));
-    let used = 0;
-    let fit = 0;
-    for (const val of selectedArray) {
-      const w = tagWidthCache.get(String(val)) ?? 72;
-      if (used + w + 4 <= avail || fit === 0) {
-        used += w + 4;
-        fit += 1;
-      } else {
-        break;
-      }
-    }
-    responsiveTagCount = fit < selectedArray.length ? fit : undefined;
+    responsiveTagCount = measureSelectResponsiveTagFit(
+      tagContainerEl,
+      selectedArray,
+      tagWidthCache,
+      effectiveShowSearch ? 72 : 44,
+    );
   }
 
   $effect(() => {
@@ -360,28 +383,21 @@
   function handleTokenQueryInput(rawVal: string): void {
     query = rawVal;
     if (effectiveAllowCreate && tokenSeparators && tokenSeparators.length > 0 && rawVal) {
-      const hasSep = tokenSeparators.some((sep) => rawVal.includes(sep));
-      if (hasSep) {
-        const escaped = tokenSeparators.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-        const parts = rawVal.split(new RegExp(escaped)).map((s) => s.trim()).filter(Boolean);
-        if (parts.length > 0) {
-          const added: SelectOptionItem[] = [];
-          const nextSelected = [...selectedArray];
-          for (const part of parts) {
-            if (!normalizedOptions.some((o) => o.value === part || o.label === part)) {
-              added.push({ value: part, label: part });
-              onCreate?.(part);
-            }
-            if (isMultiple && !nextSelected.includes(part) && (maxCount === undefined || nextSelected.length < maxCount)) {
-              nextSelected.push(part);
-            }
-          }
-          if (added.length > 0) createdItems = [...createdItems, ...added];
-          if (isMultiple) commitValue(nextSelected);
-          else if (parts[0]) commitValue(parts[0]);
-          query = '';
-          return;
-        }
+      const splitRes = splitSelectTokenInput(
+        rawVal,
+        tokenSeparators,
+        normalizedOptions,
+        selectedArray,
+        isMultiple,
+        maxCount,
+      );
+      if (splitRes) {
+        for (const item of splitRes.added) onCreate?.(String(item.value));
+        if (splitRes.added.length > 0) createdItems = [...createdItems, ...splitRes.added];
+        if (isMultiple) commitValue(splitRes.nextSelected);
+        else if (splitRes.singleValue) commitValue(splitRes.singleValue);
+        query = '';
+        return;
       }
     }
     onsearch?.(rawVal);
@@ -419,8 +435,7 @@
   function handleClear(event: MouseEvent): void {
     event.stopPropagation();
     if (disabled) return;
-    const next = isMultiple ? [] : null;
-    commitValue(next);
+    commitValue(isMultiple ? [] : null);
     onclear?.();
     query = '';
   }
@@ -441,6 +456,15 @@
     }
   }
 
+  function handleListboxScroll(e: Event): void {
+    const el = e.currentTarget as HTMLElement;
+    if (useVirtual) listScrollTop = el.scrollTop;
+    onPopupScroll?.(e);
+    if (hasMore && !loadingMore && !loading && onLoadMore && shouldTriggerPickerLoadMore(el, loadMoreThreshold)) {
+      onLoadMore();
+    }
+  }
+
   function handleTriggerKeydown(event: KeyboardEvent): void {
     if (disabled) return;
     const minIndex = canCreateQuery ? -1 : 0;
@@ -453,11 +477,9 @@
         return;
       }
       if (maxIndex >= minIndex) {
-        if (event.key === 'ArrowDown') {
-          activeIndex = activeIndex >= maxIndex ? minIndex : activeIndex + 1;
-        } else {
-          activeIndex = activeIndex <= minIndex ? maxIndex : activeIndex - 1;
-        }
+        activeIndex = event.key === 'ArrowDown'
+          ? (activeIndex >= maxIndex ? minIndex : activeIndex + 1)
+          : (activeIndex <= minIndex ? maxIndex : activeIndex - 1);
         scrollActiveIntoView();
       }
     } else if (event.key === 'Home' && open && maxIndex >= minIndex) {
@@ -488,7 +510,7 @@
 
 {#snippet listboxContent()}
   {#if header}
-    <div class="border-b border-border px-2 py-1.5 mb-1" data-select-header>{@render header()}</div>
+    <div class={cn('border-b border-border px-2 py-1.5 mb-1', anatomy.classes.header)} style={anatomy.styles.header} data-select-header>{@render header()}</div>
   {/if}
   <div
     bind:this={listboxEl}
@@ -496,11 +518,10 @@
     role="listbox"
     aria-multiselectable={isMultiple || undefined}
     data-virtual={useVirtual ? 'true' : undefined}
-    class="max-h-64 overflow-y-auto"
-    onscroll={(e) => {
-      if (useVirtual) listScrollTop = (e.currentTarget as HTMLElement).scrollTop;
-      onPopupScroll?.(e);
-    }}
+    data-has-more={hasMore ? 'true' : undefined}
+    class={cn('max-h-64 overflow-y-auto', anatomy.classes.listbox)}
+    style={anatomy.styles.listbox}
+    onscroll={handleListboxScroll}
   >
     {#if canCreateQuery}
       {@const isCreateActive = activeIndex === -1 || filteredOptions.length === 0}
@@ -545,24 +566,20 @@
               data-active={isActive ? 'true' : undefined}
               disabled={opt.disabled}
               class={cn(
-                'flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-start text-xs transition-colors cursor-pointer',
+                'svadmin-rich-select__option flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-start text-xs transition-colors cursor-pointer',
                 isSelected ? 'bg-accent text-accent-foreground font-medium' : isActive ? 'bg-muted text-foreground' : 'text-foreground hover:bg-muted/60',
                 isActive && 'ring-1 ring-ring/40',
                 opt.disabled && 'cursor-not-allowed text-[var(--svadmin-text-4)]',
+                anatomy.classes.option,
               )}
+              style={anatomy.styles.option}
               onmouseenter={() => { activeIndex = row.optionIndex; }}
               onclick={() => selectOption(opt)}
             >
               <span class="min-w-0 flex-1 truncate">
-                {#if renderOption}
-                  {@render renderOption(opt, isSelected)}
-                {:else}
-                  {opt.label}
-                {/if}
+                {#if renderOption}{@render renderOption(opt, isSelected)}{:else}{opt.label}{/if}
               </span>
-              {#if isSelected}
-                <Check class="size-3.5 shrink-0 text-primary" />
-              {/if}
+              {#if isSelected}<Check class="size-3.5 shrink-0 text-primary" />{/if}
             </button>
           {/if}
         {/each}
@@ -583,36 +600,39 @@
             data-active={isActive ? 'true' : undefined}
             disabled={entry.opt.disabled}
             class={cn(
-              'flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-start text-xs transition-colors cursor-pointer',
+              'svadmin-rich-select__option flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-start text-xs transition-colors cursor-pointer',
               isSelected ? 'bg-accent text-accent-foreground font-medium' : isActive ? 'bg-muted text-foreground' : 'text-foreground hover:bg-muted/60',
               isActive && 'ring-1 ring-ring/40',
               entry.opt.disabled && 'cursor-not-allowed text-[var(--svadmin-text-4)]',
+              anatomy.classes.option,
             )}
+            style={anatomy.styles.option}
             onmouseenter={() => { activeIndex = entry.index; }}
             onclick={() => selectOption(entry.opt)}
           >
             <span class="min-w-0 flex-1 truncate">
-              {#if renderOption}
-                {@render renderOption(entry.opt, isSelected)}
-              {:else}
-                {entry.opt.label}
-              {/if}
+              {#if renderOption}{@render renderOption(entry.opt, isSelected)}{:else}{entry.opt.label}{/if}
             </span>
-            {#if isSelected}
-              <Check class="size-3.5 shrink-0 text-primary" />
-            {/if}
+            {#if isSelected}<Check class="size-3.5 shrink-0 text-primary" />{/if}
           </button>
         {/each}
       {/each}
     {/if}
+    {#if loadingMore}
+      <div data-select-loading-more role="status" class="flex items-center justify-center gap-1.5 py-2 text-xs text-muted-foreground">
+        <Loader2 class="size-3 animate-spin" />
+        <span>{i18n.t('common.loading')}</span>
+      </div>
+    {/if}
   </div>
   {#if footer}
-    <div class="border-t border-border px-2 py-1.5 mt-1" data-select-footer>{@render footer()}</div>
+    <div class={cn('border-t border-border px-2 py-1.5 mt-1', anatomy.classes.footer)} style={anatomy.styles.footer} data-select-footer>{@render footer()}</div>
   {/if}
 {/snippet}
 
 <div
-  class={cn('svadmin-rich-select relative inline-flex w-full', className)}
+  class={cn('svadmin-rich-select relative inline-flex w-full', anatomy.classes.root, className)}
+  style={anatomy.styles.root}
   data-svadmin-component="RichSelect"
   data-size={resolvedSize}
   data-variant={resolvedVariant}
@@ -647,7 +667,9 @@
             disabled && 'cursor-not-allowed opacity-100 bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] border-border',
             status === 'error' && 'border-destructive',
             status === 'warning' && 'border-warning',
+            anatomy.classes.trigger,
           )}
+          style={anatomy.styles.trigger}
           onkeydown={handleTriggerKeydown}
         >
           {#if prefix}
@@ -662,7 +684,7 @@
                 {#if renderTag}
                   {@render renderTag({ value: val, label: lbl, closable: !disabled, onClose: () => removeTag(val) })}
                 {:else}
-                  <span class="svadmin-rich-select__tag inline-flex items-center gap-1 rounded-xs border border-border bg-muted px-1.5 py-0.5 text-xs text-foreground">
+                  <span class={cn('svadmin-rich-select__tag inline-flex items-center gap-1 rounded-xs border border-border bg-muted px-1.5 py-0.5 text-xs text-foreground', anatomy.classes.tag)} style={anatomy.styles.tag}>
                     <span class="truncate max-w-36">{lbl}</span>
                     {#if !disabled}
                       <button
@@ -761,8 +783,9 @@
       class={cn(
         'svadmin-rich-select__dropdown p-1',
         popupMatchSelectWidth === false ? 'w-auto min-w-44' : popupMatchSelectWidth === true ? 'w-(--bits-popover-anchor-width,16rem)' : '',
+        anatomy.classes.dropdown,
       )}
-      style={typeof popupMatchSelectWidth === 'number' ? `width: ${popupMatchSelectWidth}px;` : undefined}
+      style={joinInlineStyles(typeof popupMatchSelectWidth === 'number' ? `width: ${popupMatchSelectWidth}px` : undefined, anatomy.styles.dropdown)}
     >
       {#if dropdownRender}
         {@render dropdownRender(listboxContent)}

@@ -77,22 +77,24 @@
 </script>
 
 <section
-  class={cn('svadmin-collapse__item', !collapseCtx && 'svadmin-collapse-item--standalone', className)}
+  class={cn('svadmin-collapse__item', collapseCtx?.anatomy?.classes.item, !collapseCtx && 'svadmin-collapse-item--standalone', className)}
+  style={collapseCtx?.anatomy?.styles.item}
   data-slot="collapse-item"
   data-collapse-item-id={itemId}
   data-state={isOpen ? 'open' : 'closed'}
 >
-  <div class="svadmin-collapse-item__header" data-state={isOpen ? 'open' : 'closed'}>
+  <div class={cn("svadmin-collapse-item__header", collapseCtx?.anatomy?.classes.header)} style={collapseCtx?.anatomy?.styles.header} data-state={isOpen ? 'open' : 'closed'}>
     <button
       type="button"
-      class={isOpen ? 'svadmin-collapse__trigger is-open' : 'svadmin-collapse__trigger'}
+      class={cn('svadmin-collapse__trigger', collapseCtx?.anatomy?.classes.trigger, isOpen && 'is-open')}
+      style={collapseCtx?.anatomy?.styles.trigger}
       aria-expanded={isOpen}
       aria-controls={panelDomId}
       {disabled}
       onclick={handleToggle}
     >
       {#if effectiveShowIcon && effectiveIconPos === 'left'}
-        <span class="svadmin-collapse__icon" aria-hidden="true">
+        <span class={cn("svadmin-collapse__icon", collapseCtx?.anatomy?.classes.icon)} style={collapseCtx?.anatomy?.styles.icon} aria-hidden="true">
           {#if effectiveExpandIcon}{@render effectiveExpandIcon()}{:else}<ChevronDown class="svadmin-collapse__chevron" size={16} />{/if}
         </span>
       {/if}
@@ -103,7 +105,7 @@
         {#if description}<small>{description}</small>{/if}
       </span>
       {#if effectiveShowIcon && effectiveIconPos === 'right'}
-        <span class="svadmin-collapse__icon" aria-hidden="true">
+        <span class={cn("svadmin-collapse__icon", collapseCtx?.anatomy?.classes.icon)} style={collapseCtx?.anatomy?.styles.icon} aria-hidden="true">
           {#if effectiveExpandIcon}{@render effectiveExpandIcon()}{:else}<ChevronDown class="svadmin-collapse__chevron" size={16} />{/if}
         </span>
       {/if}
@@ -118,12 +120,13 @@
   {#if shouldMount}
     <div
       id={panelDomId}
-      class="svadmin-collapse__content"
+      class={cn("svadmin-collapse__content", collapseCtx?.anatomy?.classes.content)}
+      style={collapseCtx?.anatomy?.styles.content}
       data-state={isOpen ? 'open' : 'closed'}
       inert={!isOpen}
       aria-hidden={!isOpen}
     >
-      <div class="svadmin-collapse__content-inner">
+      <div class={cn("svadmin-collapse__content-inner", collapseCtx?.anatomy?.classes.body)} style={collapseCtx?.anatomy?.styles.body}>
         {@render children?.()}
       </div>
     </div>

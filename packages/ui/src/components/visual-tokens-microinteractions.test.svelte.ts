@@ -19,12 +19,14 @@ import { createFormController, useWatch } from './form-context.svelte.js';
 import { COMPONENT_TOKEN_REGISTRY, normalizeComponentTokenVar } from '../component-tokens.js';
 import { notification } from '../notifications.svelte.js';
 import {
-  exportUiPreferencesSnapshot,
-  importUiPreferencesSnapshot,
   resetUiPreferences,
   uiPreferences,
   updateUiPreferences,
 } from '../ui-preferences.svelte.js';
+import {
+  exportUiPreferencesSnapshot,
+  importUiPreferencesSnapshot,
+} from '../ui-preferences-snapshot.js';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const stylesDir = join(currentDir, '..', 'styles');
@@ -117,9 +119,12 @@ describe('visual parity, component tokens, illustrations, and Form useWatch', ()
       'Alert', 'Badge', 'Switch', 'Slider', 'Progress',
       'Popover', 'Dropdown', 'Upload', 'Notification', 'Descriptions',
       'Avatar', 'Breadcrumb', 'Rate', 'Statistic', 'Skeleton',
+      'ProTable', 'ProForm', 'ProCard', 'PageContainer', 'ApprovalCenter',
+      'KanbanBoard', 'GanttChart', 'PivotTable', 'Surface', 'Splitter',
+      'Tour', 'Watermark',
     ]);
-    expect(groups.size).toBe(35);
-    expect(COMPONENT_TOKEN_REGISTRY.length).toBe(149);
+    expect(groups.size).toBe(47);
+    expect(COMPONENT_TOKEN_REGISTRY.length).toBe(184);
     expect(componentTokensCss).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     for (const spec of COMPONENT_TOKEN_REGISTRY) {
       expect(normalizeComponentTokenVar(spec.component, spec.token)).toBe(spec.cssVar);

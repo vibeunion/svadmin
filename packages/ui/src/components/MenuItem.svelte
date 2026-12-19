@@ -51,7 +51,7 @@
   }
 </script>
 
-<li class={cn('svadmin-menu__item', className)} data-slot="menu-item" data-menu-item-id={itemId}>
+<li class={cn('svadmin-menu__item', menuCtx?.anatomy?.classes.item, className)} style={menuCtx?.anatomy?.styles.item} data-slot="menu-item" data-menu-item-id={itemId}>
   {#if href}
     <a
       class="svadmin-menu__link"
@@ -65,8 +65,8 @@
       onclick={handleClick}
       onkeydown={(event) => menuCtx?.handleKeydown(event, itemId, false, disabled)}
     >
-      {#if icon}<span class="svadmin-menu__icon">{@render icon()}</span>{/if}
-      <span class="svadmin-menu__label">
+      {#if icon}<span class={cn("svadmin-menu__icon", menuCtx?.anatomy?.classes.icon)} style={menuCtx?.anatomy?.styles.icon}>{@render icon()}</span>{/if}
+      <span class={cn("svadmin-menu__label", menuCtx?.anatomy?.classes.label)} style={menuCtx?.anatomy?.styles.label}>
         {#if children}{@render children()}{:else}{resolvedLabel}{/if}
       </span>
       {#if badge !== undefined}<span class="svadmin-menu__badge">{badge}</span>{/if}
@@ -83,8 +83,8 @@
       onclick={handleClick}
       onkeydown={(event) => menuCtx?.handleKeydown(event, itemId, false, disabled)}
     >
-      {#if icon}<span class="svadmin-menu__icon">{@render icon()}</span>{/if}
-      <span class="svadmin-menu__label">
+      {#if icon}<span class={cn("svadmin-menu__icon", menuCtx?.anatomy?.classes.icon)} style={menuCtx?.anatomy?.styles.icon}>{@render icon()}</span>{/if}
+      <span class={cn("svadmin-menu__label", menuCtx?.anatomy?.classes.label)} style={menuCtx?.anatomy?.styles.label}>
         {#if children}{@render children()}{:else}{resolvedLabel}{/if}
       </span>
       {#if badge !== undefined}<span class="svadmin-menu__badge">{badge}</span>{/if}

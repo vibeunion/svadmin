@@ -51,6 +51,15 @@
       "svelte": "./dist/business.js",
       "default": "./dist/business.js"
     },
+    "./rich-contracts": {
+      "types": "./dist/rich-definitions.d.ts",
+      "default": "./dist/rich-definitions.js"
+    },
+    "./rich": {
+      "types": "./dist/rich.d.ts",
+      "svelte": "./dist/rich.js",
+      "default": "./dist/rich.js"
+    },
     "./workflows": {
       "types": "./dist/workflows.d.ts",
       "default": "./dist/workflows.js"

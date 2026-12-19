@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Portal, type PortalProps } from 'bits-ui';
+  import { cn } from '../../utils.js';
   import { hasComponentConfig, resolvePopupContainer, useComponentConfig } from '../component-config.js';
   import { resolvePopupAnchor, type PopupAnchorKind } from './popup-anchor.js';
   import {
@@ -49,7 +50,10 @@
 {#snippet portalContent()}
   {#if shouldWrapScope}
     <div
-      class="svadmin-popup-scope svadmin-theme contents"
+      class={cn(
+        'svadmin-popup-scope svadmin-theme contents',
+        hasConfig && config.resolvedScheme === 'dark' && 'dark',
+      )}
       data-watermark-inherit={watermarkInherit ? 'true' : undefined}
       dir={hasConfig ? config.direction : undefined}
       lang={hasConfig ? config.locale : undefined}

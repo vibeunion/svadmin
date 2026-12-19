@@ -2,6 +2,12 @@
   import { getContext, hasContext, setContext, untrack, type Snippet } from 'svelte';
   import { ChevronRight, HelpCircle, Loader2, Plus, X } from '@lucide/svelte';
   import { cn } from '../utils.js';
+  import {
+    joinInlineStyles,
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import { resolveIcon } from '../icons.js';
   import { useTranslation } from '@svadmin/core/i18n';
   import { hasComponentConfig, useComponentConfig } from './component-config.js';
@@ -109,6 +115,8 @@
     class?: string;
     /** Inline style for root container */
     style?: string | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Card'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Card'>> | undefined;
     /** Body content slot */
     children?: Snippet;
     [key: string]: unknown;
@@ -151,6 +159,8 @@
     bodyClass = '',
     class: className = '',
     style: inlineStyle,
+    classNames,
+    styles: slotStyles,
     children,
     ...restProps
   }: ProCardProps = $props();
@@ -312,7 +322,17 @@
     return `width: ${resolvedColSpan}; flex-shrink: 0;`;
   });
 
-  const mergedRootStyle = $derived([colSpanStyle, inlineStyle].filter(Boolean).join(';') || undefined);
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'Card',
+      props: { type, size, ghost, bordered, hoverable, collapsible, collapsed: isCollapsed, loading, checked },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles: slotStyles,
+    }),
+  );
+  const mergedRootStyle = $derived(joinInlineStyles(colSpanStyle || undefined, inlineStyle, anatomy.styles.root));
 
   const resolvedGutterStyle = $derived.by(() => {
     if (gutter === undefined) return '';
@@ -450,6 +470,7 @@
           (hoverable || isClickable) && 'hover:shadow-md hover:border-primary/40 cursor-pointer',
           checked && 'border-primary ring-2 ring-primary/20 bg-primary/5',
         ),
+    anatomy.classes.root,
     className
   )}
   style={mergedRootStyle}
@@ -458,14 +479,15 @@
     <div
       role="status"
       aria-label={loadingLabel}
-      class="absolute inset-0 z-20 flex items-center justify-center bg-card/60 backdrop-blur-[1px] rounded-[4px]"
+      class={cn("absolute inset-0 z-20 flex items-center justify-center bg-card/60 backdrop-blur-[1px] rounded-[4px]", anatomy.classes.loading)}
+      style={anatomy.styles.loading}
     >
       <Loader2 class="h-6 w-6 animate-spin text-primary" />
     </div>
   {/if}
 
   {#if cover}
-    <div class="svadmin-procard__cover overflow-hidden rounded-t-[4px]" data-slot="procard-cover">
+    <div class={cn("svadmin-procard__cover overflow-hidden rounded-t-[4px]", anatomy.classes.cover)} style={anatomy.styles.cover} data-slot="procard-cover">
       {@render cover()}
     </div>
   {/if}
@@ -479,9 +501,10 @@
         headerBordered && !isCollapsed && 'border-b border-border/60',
         size === 'small' ? 'px-3 py-2' : 'px-4 py-3',
         collapsible && 'cursor-pointer select-none hover:bg-muted/40',
+        anatomy.classes.header,
         headerClass
       )}
-      style={headerStyle}
+      style={joinInlineStyles(headerStyle, anatomy.styles.header)}
       onclick={collapsible ? toggleCollapse : undefined}
       onkeydown={(e) => {
         if (collapsible && (e.key === 'Enter' || e.key === ' ')) {
@@ -507,7 +530,8 @@
         <div class="flex items-center gap-1.5 flex-wrap min-w-0">
           {#if title}
             <span
-              class={cn('font-semibold text-foreground truncate', size === 'small' ? 'text-xs' : 'text-sm')}
+              class={cn('font-semibold text-foreground truncate', size === 'small' ? 'text-xs' : 'text-sm', anatomy.classes.title)}
+              style={anatomy.styles.title}
               title={typeof title === 'string' ? title : undefined}
             >
               {#if typeof title === 'string'}
@@ -546,7 +570,7 @@
         {/if}
 
         {#if extra}
-          <div class="flex items-center gap-1.5 text-xs text-muted-foreground" onclick={(e) => e.stopPropagation()} role="none">
+          <div class={cn("flex items-center gap-1.5 text-xs text-muted-foreground", anatomy.classes.action)} style={anatomy.styles.action} onclick={(e) => e.stopPropagation()} role="none">
             {@render extra()}
           </div>
         {/if}
@@ -574,10 +598,11 @@
           split === 'horizontal' && 'flex flex-col divide-y divide-border',
           layout === 'center' && 'flex flex-col items-center justify-center text-center',
           direction === 'row' && !split && layout !== 'center' && 'grid grid-cols-24',
+          anatomy.classes.body,
           bodyClass
         )}
         data-wrap={wrap ? 'true' : undefined}
-        style={`${resolvedGutterStyle}${bodyStyle ?? ''}`}
+        style={joinInlineStyles(`${resolvedGutterStyle}${bodyStyle ?? ''}` || undefined, anatomy.styles.body)}
       >
         {#if children}
           {@render children()}

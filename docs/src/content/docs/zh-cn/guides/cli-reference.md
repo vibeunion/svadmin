@@ -163,3 +163,14 @@ bunx @svadmin/create swizzle AutoTable --write
 bunx @svadmin/create swizzle BetaSchemaForm --eject --write
 bunx @svadmin/create eject AutoTable AutoForm
 ```
+
+### 远端 HTTPS 物料注册表、拓扑依赖解析与 Unified Diff 补丁预览
+
+`create-svadmin add block` 支持通过 HTTPS URL 加载 `svadmin-block-registry/v1` 清单并执行 SRI / SHA-256 完整性校验（`--registry-sha256`），自动按拓扑顺序安装 `requires` 中声明的 `block:<name>` 前置区块，以及通过 `--diff` 预览本地已修改文件与注册表新版本的 Unified Diff 差异：
+
+```bash
+npx @svadmin/create add block ops-cockpit \
+  --block-registry https://materials.example.internal/registry.json \
+  --registry-sha256 sha256-<base64-or-64-hex> \
+  --diff
+```

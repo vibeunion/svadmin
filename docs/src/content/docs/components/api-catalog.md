@@ -2484,6 +2484,11 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `debounceTime` | `number` |  |  |  |  |
 | `tableAlertRender` | `false \| Snippet<[{ selectedRowKeys: Array<string \| number>; selectedRows: Record<string, unknown>[]; onCleanSelected: () => void }]>` |  |  |  |  |
 | `columnEmptyText` | `string \| false` |  |  |  | 空单元格默认占位文本（例如 ''-'' 或 ''—''）；设为 'false' 关闭占位。 |
+| `columnVirtualization` | `boolean` |  |  | `false` | 开启超宽表格水平列虚拟窗口裁剪（保留左右固定列与控制列常驻）。 |
+| `columnOverscan` | `number` |  |  | `2` | 水平列虚拟窗口两侧预渲染缓冲列数。 |
+| `cellNavigation` | `boolean` |  |  | `false` | 开启电子表格式方向键单元格焦点漫游、Shift 矩形选区扩展与 Ctrl/Cmd+C TSV 复制。 |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Table'>>` |  |  |  | Table 语义化 DOM 槽位类名定制。 |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'Table'>>` |  |  |  | Table 语义化 DOM 槽位内联样式定制。 |
 | `search` | `AutoTableSearchConfig \| false` |  |  |  |  |
 | `columnsState` | `AutoTableColumnsStateConfig` |  |  |  |  |
 | `toolbar` | `AutoTableToolbarConfig` |  |  |  |  |
@@ -2503,6 +2508,7 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `onToolbarTabChange` | `((key: string) => void)` |  |  |
 | `onRowClick` | `((record: Record<string, unknown>, index: number, event: MouseEvent) => void)` |  | 行点击事件（自动忽略内部按钮/输入控件点击）。 |
 | `onRowDoubleClick` | `((record: Record<string, unknown>, index: number, event: MouseEvent) => void)` |  | 行双击事件（自动忽略内部按钮/输入控件点击）。 |
+| `onCellCopy` | `((tsv: string, range: GridCellRange) => void)` |  | Ctrl/Cmd+C 触发单元格选区 TSV 复制时的回调。 |
 
 #### Snippets
 
@@ -3647,7 +3653,9 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `virtualThreshold` | `number` |  |  |  |  |
 | `virtualItemHeight` | `number` |  |  |  |  |
 | `class` | `string` |  |  |  |  |
-| `classNames` | `CascaderClassNames` |  |  |  |  |
+| `style` | `string` |  |  |  |  |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Cascader'>>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'Cascader'>>` |  |  |  |  |
 | `defaultValue` | `PathValue \| PathValue[]` |  |  |  |  |
 
 #### Events & Callbacks
@@ -3706,7 +3714,12 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `virtual` | `boolean` |  |  |  | 大数据列开启虚拟滚动（默认单列达到 virtualThreshold 自动开启，传 false 可强制关闭） |
 | `virtualThreshold` | `number` |  |  | `80` |  |
 | `virtualItemHeight` | `number` |  |  | `32` |  |
+| `optionClass` | `string` |  |  |  |  |
+| `optionStyle` | `string` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Cascader'>>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'Cascader'>>` |  |  |  |  |
 
 #### Events & Callbacks
 
@@ -4232,7 +4245,9 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `lazyload` | `boolean` |  |  | `false` | 首次展开前不渲染内容，对齐参考实现的 lazyload。 |
 | `showExpandIcon` | `boolean` |  |  | `true` | 是否显示展开图标。 |
 | `class` | `string` |  |  | `''` |  |
-| `classNames` | `CollapseClassNames` |  |  |  |  |
+| `style` | `string` |  |  |  |  |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Collapse'>>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'Collapse'>>` |  |  |  |  |
 
 #### Events & Callbacks
 
@@ -4770,6 +4785,9 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `autoInsertSpaceInButton` | `boolean` |  |  | `undefined` |  |
 | `localeMessages` | `Readonly<Record<string, string>>` |  |  | `undefined` |  |
 | `valueTypeMap` | `Readonly<Record<string, CustomValueTypeRenderer>>` |  |  | `undefined` |  |
+| `semanticClassNames` | `SemanticClassNamesConfig` |  |  | `undefined` |  |
+| `semanticStyles` | `SemanticStylesConfig` |  |  | `undefined` |  |
+| `scopedContainer` | `boolean` |  |  | `undefined` | Render a real block surface container (applying local background/foreground) instead of display:contents. |
 | `class` | `string` |  |  | `''` |  |
 
 #### Snippets
@@ -5986,7 +6004,8 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `needConfirm` | `boolean` |  |  | `false` |  |
 | `open` | `boolean` |  |  |  |  |
 | `defaultOpen` | `boolean` |  |  | `false` |  |
-| `classNames` | `DatePickerClassNames` |  |  |  |  |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'DatePicker'>>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'DatePicker'>>` |  |  |  |  |
 | `disabled` | `unknown` |  |  |  |  |
 | `class` | `unknown` |  |  |  |  |
 
@@ -8352,6 +8371,9 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `disabled` | `boolean` |  |  |  |  |
 | `autoLabelWidth` | `boolean` |  |  | `false` |  |
 | `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Form'>>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'Form'>>` |  |  |  |  |
 
 #### Events & Callbacks
 
@@ -8368,6 +8390,7 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
+| `footer` | `Snippet` |  |  |
 | `children` | `Snippet` |  |  |
 
 #### Component Tokens
@@ -8435,6 +8458,9 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `wrapperCol` | `ResponsiveFormColSpec` |  |  |  |  |
 | `noStyle` | `boolean` |  |  | `false` |  |
 | `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'FormItem'>>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'FormItem'>>` |  |  |  |  |
 
 #### Snippets
 
@@ -11033,6 +11059,9 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `disabled` | `boolean` |  |  |  |  |
 | `size` | `'mini' \| 'small' \| 'default' \| 'large'` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Pagination'>>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'Pagination'>>` |  |  |  |  |
+| `style` | `unknown` |  |  |  |  |
 
 #### Events & Callbacks
 
@@ -11893,6 +11922,9 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `hoverCloseDelay` | `number` |  |  | `140` |  |
 | `label` | `string` |  |  | `'Menu'` |  |
 | `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Menu'>>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'Menu'>>` |  |  |  |  |
 
 #### Events & Callbacks
 
@@ -14312,6 +14344,8 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `bodyClass` | `string` |  |  | `''` | Additional class names for card body |
 | `class` | `string` |  |  | `''` | Additional root class names |
 | `style` | `string` |  |  |  | Inline style for root container |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Card'>>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'Card'>>` |  |  |  |  |
 
 #### Events & Callbacks
 
@@ -14447,6 +14481,9 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `editable` | `boolean \| ProDescriptionsEditableConfig` |  |  | `false` | Whether inline editing is enabled globally |
 | `validateEdit` | `((key: string, value: unknown) => string \| Promise<string>)` |  |  |  | Optional validator before saving inline edit |
 | `class` | `string` |  |  | `''` | Additional CSS classes |
+| `style` | `string` |  |  |  |  |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Descriptions'>>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'Descriptions'>>` |  |  |  |  |
 | `debounceTime` | `number` |  |  |  |  |
 
 #### Events & Callbacks
@@ -15880,6 +15917,11 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `debounceTime` | `number` |  |  |  |  |
 | `tableAlertRender` | `false \| Snippet<[{ selectedRowKeys: Array<string \| number>; selectedRows: Record<string, unknown>[]; onCleanSelected: () => void }]>` |  |  |  |  |
 | `columnEmptyText` | `string \| false` |  |  |  | 空单元格默认占位文本（例如 ''-'' 或 ''—''）；设为 'false' 关闭占位。 |
+| `columnVirtualization` | `boolean` |  |  | `false` | 开启超宽表格水平列虚拟窗口裁剪（保留左右固定列与控制列常驻）。 |
+| `columnOverscan` | `number` |  |  | `2` | 水平列虚拟窗口两侧预渲染缓冲列数。 |
+| `cellNavigation` | `boolean` |  |  | `false` | 开启电子表格式方向键单元格焦点漫游、Shift 矩形选区扩展与 Ctrl/Cmd+C TSV 复制。 |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Table'>>` |  |  |  | Table 语义化 DOM 槽位类名定制。 |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'Table'>>` |  |  |  | Table 语义化 DOM 槽位内联样式定制。 |
 | `search` | `AutoTableSearchConfig \| false` |  |  |  |  |
 | `columnsState` | `AutoTableColumnsStateConfig` |  |  |  |  |
 | `toolbar` | `AutoTableToolbarConfig` |  |  |  |  |
@@ -15899,6 +15941,7 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `onToolbarTabChange` | `((key: string) => void)` |  |  |
 | `onRowClick` | `((record: Record<string, unknown>, index: number, event: MouseEvent) => void)` |  | 行点击事件（自动忽略内部按钮/输入控件点击）。 |
 | `onRowDoubleClick` | `((record: Record<string, unknown>, index: number, event: MouseEvent) => void)` |  | 行双击事件（自动忽略内部按钮/输入控件点击）。 |
+| `onCellCopy` | `((tsv: string, range: GridCellRange) => void)` |  | Ctrl/Cmd+C 触发单元格选区 TSV 复制时的回调。 |
 
 #### Snippets
 
@@ -17120,6 +17163,9 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `filterOption` | `boolean \| ((query: string, option: SelectOptionItem) => boolean)` |  |  | `true` |  |
 | `allowClear` | `boolean` |  |  | `false` |  |
 | `loading` | `boolean` |  |  | `false` |  |
+| `hasMore` | `boolean` |  |  | `false` |  |
+| `loadingMore` | `boolean` |  |  | `false` |  |
+| `loadMoreThreshold` | `number` |  |  | `32` |  |
 | `disabled` | `boolean` |  |  |  |  |
 | `size` | `RichSelectSize` |  |  |  |  |
 | `variant` | `ControlVariant` |  |  |  |  |
@@ -17131,11 +17177,14 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `open` | `boolean` |  | $bindable | `undefined` |  |
 | `defaultOpen` | `boolean` |  |  | `false` |  |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Select'>>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'Select'>>` |  |  |  |  |
 
 #### Events & Callbacks
 
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
+| `onLoadMore` | `(() => void)` |  |  |
 | `onchange` | `((value: RichSelectValue) => void)` |  |  |
 | `onChange` | `((value: RichSelectValue) => void)` |  |  |
 | `onsearch` | `((query: string) => void)` |  |  |
@@ -19772,6 +19821,9 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `loading` | `boolean` |  |  | `false` |  |
 | `closeLabel` | `string` |  |  | `"Remove tag"` |  |
 | `class` | `string` |  |  |  |  |
+| `style` | `string` |  |  |  |  |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<"Tag">>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<"Tag">>` |  |  |  |  |
 
 #### Events & Callbacks
 
@@ -20296,6 +20348,9 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `autoInsertSpaceInButton` | `boolean` |  |  |  |  |
 | `localeMessages` | `Readonly<Record<string, string>>` |  |  |  |  |
 | `valueTypeMap` | `Readonly<Record<string, CustomValueTypeRenderer>>` |  |  |  |  |
+| `semanticClassNames` | `SemanticClassNamesConfig` |  |  |  |  |
+| `semanticStyles` | `SemanticStylesConfig` |  |  |  |  |
+| `scopedContainer` | `boolean` |  |  |  | Render a real block surface container (applying local background/foreground) instead of display:contents. |
 | `token` | `ThemeConfigOverride['token']` |  |  | `undefined` |  |
 | `components` | `ThemeConfigOverride['components']` |  |  | `undefined` |  |
 | `algorithm` | `ThemeConfigOverride['algorithm']` |  |  | `undefined` |  |
@@ -20391,7 +20446,9 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `label` | `string` |  |  | `'Timeline'` |  |
 | `lineType` | `'solid' \| 'dashed' \| 'dotted'` |  |  | `'solid'` | 列表级连线样式，节点可用 'lineType' 覆盖。 |
 | `class` | `string` |  |  | `''` |  |
-| `classNames` | `TimelineClassNames` |  |  |  |  |
+| `style` | `string` |  |  |  |  |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Timeline'>>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'Timeline'>>` |  |  |  |  |
 
 #### Snippets
 
@@ -20990,8 +21047,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `disabled` | `boolean` |  |  |  |  |
 | `size` | `'mini' \| 'small' \| 'default' \| 'large'` |  |  |  |  |
 | `pagination` | `boolean \| { pageSize?: number }` |  |  | `false` |  |
+| `virtual` | `boolean` |  |  |  | 10k+ 大数据量双栏虚拟滚动（未启用分页且列表项 >= virtualThreshold 时自动开启，传 false 可关闭） |
+| `virtualThreshold` | `number` |  |  | `100` |  |
+| `virtualItemHeight` | `number` |  |  | `34` |  |
+| `virtualViewportHeight` | `number` |  |  | `200` |  |
 | `filterOption` | `((query: string, item: TransferItem) => boolean)` |  |  |  |  |
 | `class` | `string` |  |  |  |  |
+| `style` | `string` |  |  |  |  |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Transfer'>>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'Transfer'>>` |  |  |  |  |
 
 #### Events & Callbacks
 
@@ -21088,7 +21152,9 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `loadMore` | `(node: TreeNode) => Promise<TreeNode[]>` |  |  |  |  |
 | `emptyText` | `string` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |
-| `classNames` | `TreeClassNames` |  |  |  |  |
+| `style` | `string` |  |  |  |  |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Tree'>>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'Tree'>>` |  |  |  |  |
 
 #### Events & Callbacks
 
@@ -22076,8 +22142,12 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `items` | `Record<string, unknown>[]` |  |  | `[]` |  |
 | `columns` | `VirtualTableColumn[]` | yes |  |  |  |
 | `itemHeight` | `number` |  |  | `44` |  |
+| `rowHeight` | `((item: Record<string, unknown>, index: number) => number)` |  |  |  | 可选动态行高计算函数；提供时走前缀和 O(log N) 二分检索。 |
 | `height` | `number` |  |  | `360` |  |
 | `overscan` | `number` |  |  | `4` |  |
+| `columnVirtualization` | `boolean` |  |  | `false` | 启用横向列虚拟化（50~200+ 超宽列场景），同时保留 sticky 左右冻结列。 |
+| `columnOverscan` | `number` |  |  | `2` |  |
+| `cellNavigation` | `boolean` |  |  | `false` | 启用电子表格式方向键/Shift 区域选区与 Ctrl/Cmd+C TSV 复制。 |
 | `rowKey` | `string` |  |  | `'id'` |  |
 | `scopeKey` | `string \| number` |  |  |  |  |
 | `ariaLabel` | `string` |  |  |  |  |
@@ -22088,11 +22158,14 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `sort` | `VirtualTableSortState` |  | $bindable | `undefined` |  |
 | `resizableColumns` | `boolean` |  |  | `false` |  |
 | `class` | `string` |  |  | `''` |  |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Table'>>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'Table'>>` |  |  |  |  |
 
 #### Events & Callbacks
 
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
+| `onCellCopy` | `((tsv: string, range: GridCellRange) => void)` |  |  |
 | `onRetry` | `() => void` |  |  |
 | `onSelectionChange` | `(keys: (string \| number)[]) => void` |  |  |
 | `onSortChange` | `(sort: VirtualTableSortState) => void` |  |  |
@@ -22793,7 +22866,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `values` | `unknown` |  | $bindable | `[]` |  |
 
 
-## Component Design Tokens (35 groups · 149 tokens)
+## Component Design Tokens (47 groups · 184 tokens)
 
 All tokens are defined in `packages/ui/src/styles/component-tokens.css`, backed by semantic primitives, and overridable via `ConfigProvider.themeConfig.components` or CSS custom properties.
 
@@ -23120,6 +23193,101 @@ All tokens are defined in `packages/ui/src/styles/component-tokens.css`, backed 
 | `bg` | `--svadmin-skeleton-bg` | `var(--svadmin-fill-2, var(--muted))` | Skeleton placeholder base background |
 | `shimmerColor` | `--svadmin-skeleton-shimmer-color` | `var(--svadmin-fill-3, var(--border))` | Skeleton animated shimmer highlight color |
 | `radius` | `--svadmin-skeleton-radius` | `var(--border-radius-small, 2px)` | Skeleton block border radius |
+
+### ProTable
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `toolbarBg` | `--svadmin-pro-table-toolbar-bg` | `var(--card)` | ProTable toolbar surface background |
+| `toolbarPadding` | `--svadmin-pro-table-toolbar-padding` | `0.75rem 1rem` | ProTable toolbar padding |
+| `filterBarBg` | `--svadmin-pro-table-filter-bar-bg` | `var(--svadmin-fill-1, var(--muted))` | ProTable query filter bar background |
+| `batchBarBg` | `--svadmin-pro-table-batch-bar-bg` | `var(--accent)` | ProTable batch selection bar background |
+
+### ProForm
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `groupBg` | `--svadmin-pro-form-group-bg` | `var(--card)` | ProForm section group background |
+| `groupGap` | `--svadmin-pro-form-group-gap` | `1rem` | ProForm field group spacing |
+| `footerBarBg` | `--svadmin-pro-form-footer-bar-bg` | `var(--card)` | ProForm sticky footer toolbar background |
+
+### ProCard
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `headerBg` | `--svadmin-pro-card-header-bg` | `transparent` | ProCard header background |
+| `splitColor` | `--svadmin-pro-card-split-color` | `var(--border)` | ProCard split divider color |
+| `checkedBorderColor` | `--svadmin-pro-card-checked-border-color` | `var(--primary)` | CheckCard selected border color |
+
+### PageContainer
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `headerBg` | `--svadmin-page-container-header-bg` | `var(--card)` | PageContainer header background |
+| `contentPadding` | `--svadmin-page-container-content-padding` | `1.25rem` | PageContainer body content padding |
+| `footerToolbarShadow` | `--svadmin-page-container-footer-toolbar-shadow` | `var(--shadow-overlay)` | PageContainer fixed footer toolbar elevation shadow |
+
+### ApprovalCenter
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `nodeBg` | `--svadmin-approval-center-node-bg` | `var(--card)` | Approval workflow node background |
+| `nodePendingColor` | `--svadmin-approval-center-node-pending-color` | `var(--warning)` | Pending approval status accent color |
+| `nodeApprovedColor` | `--svadmin-approval-center-node-approved-color` | `var(--success)` | Approved node status accent color |
+
+### KanbanBoard
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `laneBg` | `--svadmin-kanban-board-lane-bg` | `var(--svadmin-fill-1, var(--muted))` | Kanban swimlane column background |
+| `cardBg` | `--svadmin-kanban-board-card-bg` | `var(--card)` | Kanban task card surface background |
+| `laneWidth` | `--svadmin-kanban-board-lane-width` | `18rem` | Default Kanban lane width |
+
+### GanttChart
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `barBg` | `--svadmin-gantt-chart-bar-bg` | `var(--primary)` | Gantt task bar primary fill color |
+| `milestoneColor` | `--svadmin-gantt-chart-milestone-color` | `var(--warning)` | Gantt milestone diamond color |
+| `gridLineColor` | `--svadmin-gantt-chart-grid-line-color` | `var(--border)` | Gantt timeline grid divider color |
+
+### PivotTable
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `cornerBg` | `--svadmin-pivot-table-corner-bg` | `var(--muted)` | PivotTable dimension corner cell background |
+| `subtotalBg` | `--svadmin-pivot-table-subtotal-bg` | `var(--svadmin-fill-1, var(--muted))` | PivotTable subtotal & grand total cell background |
+
+### Surface
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `canvasBg` | `--svadmin-surface-canvas-bg` | `var(--background)` | Generative Surface root canvas background |
+| `widgetBg` | `--svadmin-surface-widget-bg` | `var(--card)` | Generative Surface widget card background |
+| `widgetRadius` | `--svadmin-surface-widget-radius` | `var(--radius)` | Generative Surface widget card border radius |
+
+### Splitter
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `barBg` | `--svadmin-splitter-bar-bg` | `var(--border)` | Splitter resize gutter bar color |
+| `barHoverBg` | `--svadmin-splitter-bar-hover-bg` | `var(--primary)` | Splitter resize gutter hover/active color |
+| `barSize` | `--svadmin-splitter-bar-size` | `4px` | Splitter resize gutter thickness |
+
+### Tour
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `bg` | `--svadmin-tour-bg` | `var(--popover)` | Tour guide step card background |
+| `maskColor` | `--svadmin-tour-mask-color` | `var(--svadmin-mask, rgba(0, 0, 0, 0.45))` | Tour spotlight overlay mask color |
+| `radius` | `--svadmin-tour-radius` | `var(--radius-md)` | Tour guide card border radius |
+
+### Watermark
+
+| Token Key | CSS Variable | Fallback Default | Description |
+| --- | --- | --- | --- |
+| `fontColor` | `--svadmin-watermark-font-color` | `rgba(128, 128, 128, 0.16)` | Watermark text stamp color |
+| `fontSize` | `--svadmin-watermark-font-size` | `14px` | Watermark text font size |
 
 
 ## Public Package Export Index

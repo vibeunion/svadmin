@@ -2,7 +2,13 @@
 	import { Plus } from "@lucide/svelte";
 	import { useTranslation } from "@svadmin/core/i18n";
 	import { cn, type WithElementRef } from "../../../utils.js";
-	import { tabsRecipe, type TabsClassNames } from "../../../recipes.js";
+	import { tabsRecipe } from "../../../recipes.js";
+	import {
+		joinInlineStyles,
+		resolveSemanticAnatomy,
+		type SemanticSlotResolver,
+		type SemanticSlotsFor,
+	} from "../../../semantic-anatomy.js";
 	import type { HTMLAttributes } from "svelte/elements";
 	import { hasComponentConfig, resolveSizeToken, useComponentConfig } from "../../component-config.js";
 	import { componentText, resolveComponentLocale } from "../../component-messages.js";
@@ -35,7 +41,8 @@
 		onValueChange?: ((value: string) => void) | undefined;
 		onChange?: ((value: string) => void) | undefined;
 		onchange?: ((value: string) => void) | undefined;
-		classNames?: TabsClassNames | undefined;
+		classNames?: SemanticSlotResolver<SemanticSlotsFor<"Tabs">> | undefined;
+		styles?: SemanticSlotResolver<SemanticSlotsFor<"Tabs">> | undefined;
 	};
 
 	let {
@@ -61,7 +68,9 @@
 		onChange,
 		onchange,
 		classNames,
+		styles: slotStyles,
 		class: className,
+		style: styleProp,
 		children,
 		...restProps
 	}: Props = $props();
@@ -121,7 +130,10 @@
 			return lazyload;
 		},
 		get classNames() {
-			return classNames;
+			return anatomy.classes;
+		},
+		get anatomy() {
+			return anatomy;
 		},
 		triggerId(tabKey) {
 			return `svadmin-tab-${uid}-trigger-${sanitizeTabKey(tabKey)}`;
@@ -139,13 +151,24 @@
 			onchange?.(nextValue);
 		},
 	});
-	const styles = $derived(
+	const baseSlots = $derived(
 		tabsRecipe({
 			position: resolvedPosition,
 			orientation: resolvedOrientation,
-			classNames,
 		})
 	);
+	const anatomy = $derived(
+		resolveSemanticAnatomy({
+			component: "Tabs",
+			props: { value: innerValue, variant: resolvedVariant, orientation: resolvedOrientation, tabPosition: resolvedPosition, size, editable },
+			baseClasses: baseSlots,
+			configClassNames: config.semanticClassNames,
+			configStyles: config.semanticStyles,
+			classNames,
+			styles: slotStyles,
+		})
+	);
+	const styles = $derived(anatomy.classes);
 </script>
 
 <div
@@ -157,6 +180,7 @@
 	data-size={size}
 	data-editable={editable ? "true" : undefined}
 	class={cn(styles.root, className)}
+	style={joinInlineStyles(typeof styleProp === "string" ? styleProp : undefined, anatomy.styles.root)}
 	{...restProps}
 >
 	{@render children?.()}

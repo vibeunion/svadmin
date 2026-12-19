@@ -3,6 +3,12 @@
   import X from "@lucide/svelte/icons/x";
   import Loader2 from "@lucide/svelte/icons/loader-2";
   import { cn } from "../utils.js";
+  import {
+    joinInlineStyles,
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from "../semantic-anatomy.js";
   import { badgeVariants, type BadgeVariant } from "./ui/badge/index.js";
   import { useComponentConfig } from "./component-config.js";
 
@@ -43,6 +49,9 @@
     closeLabel?: string;
     icon?: Snippet;
     class?: string;
+    style?: string;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<"Tag">>;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<"Tag">>;
     children?: Snippet;
     onclose?: (event: MouseEvent) => void;
     onClose?: (event: MouseEvent) => void;
@@ -68,6 +77,9 @@
     closeLabel = "Remove tag",
     icon,
     class: className,
+    style: styleProp,
+    classNames,
+    styles,
     children,
     onclose,
     onClose,
@@ -128,6 +140,17 @@
     onChange?.(next);
   }
 
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: "Tag",
+      props: { variant: resolvedVariant, color, size, shape, bordered, closable, checkable, checked, disabled, loading },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
+
   function handleClose(event: MouseEvent): void {
     if (disabled || loading) return;
     if (visibleProp === undefined) {
@@ -148,9 +171,10 @@
     !bordered && "border-transparent",
     shape === "round" && "rounded-full px-2.5",
     "svadmin-tag inline-flex items-center",
+    anatomy.classes.root,
     className
   )}
-  style={customColorStyle}
+  style={joinInlineStyles(customColorStyle, styleProp, anatomy.styles.root)}
   class:is-disabled={disabled}
   data-slot="tag"
   data-size={size}
@@ -161,9 +185,9 @@
   data-checked={checkable ? String(checked) : undefined}
 >
   {#if loading}
-    <Loader2 size={12} class="svadmin-tag__icon shrink-0 me-1 animate-spin" aria-hidden="true" />
+    <Loader2 size={12} class={cn("svadmin-tag__icon shrink-0 me-1 animate-spin", anatomy.classes.icon)} style={anatomy.styles.icon} aria-hidden="true" />
   {:else if icon}
-    <span class="svadmin-tag__icon shrink-0 me-1 flex items-center" aria-hidden="true">
+    <span class={cn("svadmin-tag__icon shrink-0 me-1 flex items-center", anatomy.classes.icon)} style={anatomy.styles.icon} aria-hidden="true">
       {@render icon()}
     </span>
   {/if}
@@ -183,7 +207,8 @@
   {#if closable}
     <button
       type="button"
-      class="svadmin-tag__close"
+      class={cn("svadmin-tag__close", anatomy.classes.close)}
+      style={anatomy.styles.close}
       aria-label={closeLabel}
       disabled={disabled || loading}
       onclick={handleClose}

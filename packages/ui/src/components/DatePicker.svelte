@@ -6,8 +6,14 @@
   import TimePickerPanel from './TimePickerPanel.svelte';
   import { Button } from './ui/button/index.js';
   import * as Popover from './ui/popover/index.js';
-  import { datePickerRecipe, type DatePickerClassNames } from '../recipes.js';
+  import { datePickerRecipe } from '../recipes.js';
   import { cn } from '../utils.js';
+  import {
+    joinInlineStyles,
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import { hasComponentConfig, useComponentConfig, type ControlVariant } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { componentText, monthLabel, resolveComponentLocale } from './component-messages.js';
@@ -70,7 +76,8 @@
     needConfirm?: boolean | undefined;
     open?: boolean | undefined;
     defaultOpen?: boolean | undefined;
-    classNames?: DatePickerClassNames | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'DatePicker'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'DatePicker'>> | undefined;
     cellRender?: Snippet<[{ date: string; day: number; outside?: boolean }]> | undefined;
     onChange?: ((value: string | null) => void) | undefined;
     onchange?: ((value: string | null) => void) | undefined;
@@ -88,11 +95,9 @@
     presets = [], shortcuts, shortcutsPosition = 'bottom', format, inputReadOnly = true, showNowBtn = false,
     dayStartOfWeek, extra, placeholder, locale: localeProp, allowClear: allowClearProp, size: sizeProp,
     variant: variantProp, status = 'normal', disabled: disabledProp, open: openProp, defaultOpen = false,
-    class: className, classNames, onChange, onchange, onOpenChange, onopenchange, onclear, onChangeMultiple,
+    class: className, classNames, styles: slotStyles, onChange, onchange, onOpenChange, onopenchange, onclear, onChangeMultiple,
     ...nativeProps
   }: Props = $props();
-  const slots = $derived(datePickerRecipe({ classNames }));
-
   const config = useComponentConfig();
   const formCtx = useOptionalDeclarativeFormContext();
   const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
@@ -170,6 +175,19 @@
   const resolvedTimeSpec = $derived(resolveDisabledTimeForDate(disabledTime, draftDate, viewDate));
   const requiresConfirm = $derived(showTimeConfig.enabled || needConfirm);
   const resolvedStatus = $derived(status !== 'normal' ? status : nativeProps.invalid ? 'error' : 'normal');
+  const baseSlots = $derived(datePickerRecipe());
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'DatePicker',
+      props: { picker, multiple, size, variant, status: resolvedStatus, disabled, open },
+      baseClasses: baseSlots,
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles: slotStyles,
+    }),
+  );
+  const slots = $derived(anatomy.classes);
 
   const pad = (input: number): string => String(input).padStart(2, '0');
   const toIso = toIsoDate;
@@ -419,7 +437,7 @@
 {#if !useRichPanel}
   <DateTimeInput {...nativeProps} mode="date" bind:value {defaultValue} {disabled} {size} {status} {variant} class={className} onchange={emitChange} />
 {:else}
-  <div class={cn(slots.root, className)}>
+  <div class={cn(slots.root, className)} style={anatomy.styles.root}>
   {#if nativeProps.name}
     <input type="hidden" name={nativeProps.name} value={multiple ? JSON.stringify(values) : (value ?? '')} {disabled} />
   {/if}
@@ -429,6 +447,7 @@
         {#if !inputReadOnly && !multiple}
           <div
             class={slots.trigger}
+            style={anatomy.styles.trigger}
             data-size={size !== 'default' ? size : undefined}
             data-variant={variant}
             data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
@@ -479,6 +498,7 @@
             aria-describedby={nativeProps.describedby}
             aria-label={nativeProps.ariaLabel ?? resolvedPlaceholder}
             class={slots.trigger}
+            style={anatomy.styles.trigger}
             data-size={size !== 'default' ? size : undefined}
             data-variant={variant}
             data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
@@ -524,6 +544,7 @@
             aria-label={nativeProps.ariaLabel}
             aria-describedby={nativeProps.describedby}
             class={slots.trigger}
+            style={anatomy.styles.trigger}
             data-size={size !== 'default' ? size : undefined}
             data-variant={variant}
             data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
@@ -537,7 +558,7 @@
         {/if}
       {/snippet}
     </Popover.Trigger>
-    <Popover.Content class={slots.panel} align="start">
+    <Popover.Content class={slots.panel} style={anatomy.styles.panel} align="start">
       <div class="flex" class:flex-row-reverse={shortcutsPosition === 'right'} lang={activeLocale}>
         {#if effectiveShortcuts.length > 0 && (shortcutsPosition === 'left' || shortcutsPosition === 'right')}
           <aside class={cn('flex flex-col gap-1 border-border p-2 min-w-28', shortcutsPosition === 'right' ? 'border-s' : 'border-e')} data-shortcuts-position={shortcutsPosition}>
@@ -611,6 +632,7 @@
                 tabindex={day.disabled ? -1 : isFocusable ? 0 : -1}
                 aria-pressed={day.selected}
                 class={cn(slots.cell, 'svadmin-date-picker__day')}
+                style={anatomy.styles.cell}
                 class:is-outside={day.outside}
                 class:is-today={day.today}
                 class:is-selected={requiresConfirm ? (draftDate === day.iso || day.selected) : day.selected}
@@ -638,6 +660,7 @@
                 disabled={item.disabled}
                 tabindex={item.disabled ? -1 : item.key === subFocusKey ? 0 : -1}
                 class={cn(slots.cell, subGridConfig.cellHeight)}
+                style={anatomy.styles.cell}
                 class:is-selected={item.selected}
                 onfocus={() => { focusedGridKey = item.key; }}
                 onkeydown={(e) => handleSubGridKeydown(e, subKeys, item.key, subGridConfig.cols, () => { if (!item.disabled) item.pick(); })}
@@ -648,17 +671,17 @@
         {/if}
 
         {#if effectiveShortcuts.length > 0 && shortcutsPosition === 'bottom'}
-          <div class={cn(slots.footer, 'mt-2 flex flex-wrap gap-1 border-t border-border pt-2')}>
+          <div class={cn(slots.footer, 'mt-2 flex flex-wrap gap-1 border-t border-border pt-2')} style={anatomy.styles.footer}>
             {#each effectiveShortcuts as preset (preset.value)}
               <Button type="button" variant="ghost" size="sm" onclick={() => { value = preset.value; emitChange(preset.value); setOpen(false); }}>{preset.label}</Button>
             {/each}
           </div>
         {/if}
         {#if extra}
-          <div class={cn(slots.footer, 'mt-2 border-t border-border pt-2')} data-date-picker-extra>{@render extra()}</div>
+          <div class={cn(slots.footer, 'mt-2 border-t border-border pt-2')} style={anatomy.styles.footer} data-date-picker-extra>{@render extra()}</div>
         {/if}
         {#if requiresConfirm || showNowBtn}
-          <div class={cn(slots.footer, 'mt-2 flex items-center justify-between gap-2 border-t border-border pt-2')}>
+          <div class={cn(slots.footer, 'mt-2 flex items-center justify-between gap-2 border-t border-border pt-2')} style={anatomy.styles.footer}>
             {#if showNowBtn}
               <Button type="button" variant="ghost" size="sm" data-date-picker-now onclick={chooseNow}>{componentText(i18n, activeLocale, 'timePicker.now')}</Button>
             {:else}<span></span>{/if}
@@ -668,7 +691,7 @@
           </div>
         {/if}
         {#if (value || (multiple && values.length > 0)) && allowClear && !disabled}
-          <div class={cn(slots.footer, 'mt-1 flex justify-end border-t border-border pt-1')}>
+          <div class={cn(slots.footer, 'mt-1 flex justify-end border-t border-border pt-1')} style={anatomy.styles.footer}>
             <Button type="button" variant="ghost" size="sm" onclick={clear}>{copy.clear}</Button>
           </div>
         {/if}

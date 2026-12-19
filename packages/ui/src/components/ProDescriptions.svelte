@@ -46,6 +46,7 @@
     type ProDescriptionsProps,
   } from './pro-descriptions-helpers.js';
   import { cn } from '../utils';
+  import { joinInlineStyles, resolveSemanticAnatomy } from '../semantic-anatomy.js';
 
   let {
     title,
@@ -73,6 +74,9 @@
     extra,
     children,
     class: className = '',
+    style: styleProp,
+    classNames,
+    styles: slotStyles,
   }: ProDescriptionsProps & { debounceTime?: number | undefined } = $props();
 
   const i18n = useTranslation();
@@ -264,6 +268,16 @@
   });
 
   const itemSpans = $derived(computeDescriptionItemSpans(effectiveItems, effectiveColumns));
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'Descriptions',
+      props: { bordered, size, layout, columns: effectiveColumns, editable: globalEditable, colon },
+      configClassNames: componentConfig.semanticClassNames,
+      configStyles: componentConfig.semanticStyles,
+      classNames,
+      styles: slotStyles,
+    }),
+  );
 
   function formatItemValue(item: ProDescriptionItem): string {
     return formatProDescriptionItemValue(
@@ -427,13 +441,15 @@
   data-svadmin-component="ProDescriptions"
   class={cn(
     'svadmin-pro-descriptions rounded-[4px] bg-card text-card-foreground',
+    anatomy.classes.root,
     className
   )}
+  style={joinInlineStyles(styleProp, anatomy.styles.root)}
 >
   {#if title || extra}
-    <div class="mb-3 flex items-center justify-between gap-3">
+    <div class={cn("mb-3 flex items-center justify-between gap-3", anatomy.classes.header)} style={anatomy.styles.header}>
       {#if title}
-        <h3 class="text-sm font-semibold tracking-tight text-foreground">
+        <h3 class={cn("text-sm font-semibold tracking-tight text-foreground", anatomy.classes.title)} style={anatomy.styles.title}>
           {#if typeof title === 'string'}
             {title}
           {:else}
@@ -442,7 +458,7 @@
         </h3>
       {/if}
       {#if extra}
-        <div class="flex items-center gap-2">
+        <div class={cn("flex items-center gap-2", anatomy.classes.extra)} style={anatomy.styles.extra}>
           {@render extra()}
         </div>
       {/if}
@@ -462,11 +478,12 @@
     <div
       data-responsive-columns={responsiveColumns ? 'true' : undefined}
       data-columns={effectiveColumns}
-      style={responsiveGridStyle}
+      style={joinInlineStyles(responsiveGridStyle, anatomy.styles.table)}
       class={cn(
         'grid',
         bordered && '-me-px -mb-px',
-        responsiveColumns ? 'svadmin-descriptions-grid' : gridColsClass
+        responsiveColumns ? 'svadmin-descriptions-grid' : gridColsClass,
+        anatomy.classes.table
       )}
     >
       {#each effectiveItems as item, itemIdx (item.key)}
@@ -475,11 +492,12 @@
         {@const isEditing = activeEditingKeys.includes(item.key)}
         <div
           data-span={span}
-          style:--svadmin-item-span={span}
+          style={joinInlineStyles(`--svadmin-item-span: ${span}`, anatomy.styles.row)}
           class={cn(
             'svadmin-descriptions-item flex flex-col border-border',
             bordered && 'border-b border-e',
-            layout === 'horizontal' ? 'sm:flex-row' : 'flex-col'
+            layout === 'horizontal' ? 'sm:flex-row' : 'flex-col',
+            anatomy.classes.row
           )}
         >
           <!-- Label -->
@@ -491,8 +509,10 @@
               bordered
                 ? 'bg-muted/40 border-border'
                 : 'bg-transparent text-muted-foreground',
-              layout === 'horizontal' ? 'sm:w-36 shrink-0 sm:border-e' : 'border-b'
+              layout === 'horizontal' ? 'sm:w-36 shrink-0 sm:border-e' : 'border-b',
+              anatomy.classes.label
             )}
+            style={anatomy.styles.label}
           >
             <span>{item.label}{colon && layout === 'horizontal' ? ' :' : ''}</span>
             {#if item.tooltip}
@@ -513,8 +533,10 @@
             class={cn(
               'group/cell relative flex flex-1 items-center justify-between gap-2 text-foreground',
               getDescriptionPaddingClass(size),
-              bordered ? 'bg-card' : 'bg-transparent'
+              bordered ? 'bg-card' : 'bg-transparent',
+              anatomy.classes.content
             )}
+            style={anatomy.styles.content}
           >
             {#if isEditing}
               {@const editOptions = item.options ?? (item.valueEnum ? valueEnumToOptions(item.valueEnum) : undefined)}

@@ -19,6 +19,8 @@ export type AgUiEventType =
   | 'RUN_STARTED'
   | 'RUN_FINISHED'
   | 'RUN_ERROR'
+  | 'STEP_STARTED'
+  | 'STEP_FINISHED'
   | 'TEXT_MESSAGE_START'
   | 'TEXT_MESSAGE_CONTENT'
   | 'TEXT_MESSAGE_END'
@@ -37,6 +39,8 @@ export type AgUiEvent =
   | { readonly type: 'RUN_STARTED'; readonly threadId?: string; readonly runId?: string }
   | { readonly type: 'RUN_FINISHED'; readonly threadId?: string; readonly runId?: string }
   | { readonly type: 'RUN_ERROR'; readonly message: string; readonly code?: string }
+  | { readonly type: 'STEP_STARTED'; readonly stepName: string; readonly stepId?: string }
+  | { readonly type: 'STEP_FINISHED'; readonly stepName: string; readonly stepId?: string; readonly error?: string }
   | { readonly type: 'TEXT_MESSAGE_START'; readonly messageId: string; readonly role?: 'assistant' }
   | { readonly type: 'TEXT_MESSAGE_CONTENT'; readonly messageId?: string; readonly delta: string }
   | { readonly type: 'TEXT_MESSAGE_END'; readonly messageId: string }
@@ -63,6 +67,8 @@ export type AgUiEvent =
   | { readonly type: 'CUSTOM'; readonly name: string; readonly value: unknown };
 
 export interface AgUiStreamObserver {
+  readonly onStepStarted?: (step: { readonly stepName: string; readonly stepId?: string }) => void;
+  readonly onStepFinished?: (step: { readonly stepName: string; readonly stepId?: string; readonly error?: string }) => void;
   readonly onStateSnapshot?: (snapshot: Record<string, unknown>) => void;
   readonly onStateDelta?: (delta: readonly Record<string, unknown>[]) => void;
   readonly onRunError?: (error: { readonly message: string; readonly code?: string }) => void;
@@ -247,6 +253,21 @@ export async function* agUiEventsToAgentEvents(
           result: toolResult,
           callId: event.toolCallId,
         };
+        break;
+      }
+      case 'STEP_STARTED': {
+        options.observer?.onStepStarted?.({
+          stepName: event.stepName,
+          ...(event.stepId === undefined ? {} : { stepId: event.stepId }),
+        });
+        break;
+      }
+      case 'STEP_FINISHED': {
+        options.observer?.onStepFinished?.({
+          stepName: event.stepName,
+          ...(event.stepId === undefined ? {} : { stepId: event.stepId }),
+          ...(event.error === undefined ? {} : { error: event.error }),
+        });
         break;
       }
       case 'STATE_SNAPSHOT': {

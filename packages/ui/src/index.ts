@@ -650,9 +650,11 @@ export {
   getUiPreferences,
   resetUiPreferences,
   updateUiPreferences,
+} from './ui-preferences.svelte.js';
+export {
   exportUiPreferencesSnapshot,
   importUiPreferencesSnapshot,
-} from './ui-preferences.svelte.js';
+} from './ui-preferences-snapshot.js';
 export type { NavigationMode, NavigationTheme, ContentWidth, MotionPreference, UiPreferences } from './ui-preferences.svelte.js';
 export { default as SplitNavigationRail } from './components/SplitNavigationRail.svelte';
 export { default as LayoutTabBar } from './components/LayoutTabBar.svelte';

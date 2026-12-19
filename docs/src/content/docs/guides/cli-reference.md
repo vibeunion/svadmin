@@ -163,3 +163,14 @@ bunx @svadmin/create swizzle AutoTable --write
 bunx @svadmin/create swizzle BetaSchemaForm --eject --write
 bunx @svadmin/create eject AutoTable AutoForm
 ```
+
+### Remote HTTPS Block Registries, Topological Dependencies & Unified Diffs
+
+`create-svadmin add block` supports loading `svadmin-block-registry/v1` manifests over HTTPS with optional SRI / SHA-256 verification (`--registry-sha256`), automatic topological installation of sibling `block:<name>` dependencies declared in `requires`, and non-destructive unified patch previews (`--diff`):
+
+```bash
+npx @svadmin/create add block ops-cockpit \
+  --block-registry https://materials.example.internal/registry.json \
+  --registry-sha256 sha256-<base64-or-64-hex> \
+  --diff
+```

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { cn, type WithElementRef } from "../../../utils.js";
+	import { joinInlineStyles } from "../../../semantic-anatomy.js";
 	import type { HTMLButtonAttributes } from "svelte/elements";
 	import { isRtlDirection, useComponentConfig } from "../../component-config.js";
 	import { getTabsContext, type TabsSize } from "./tabs-context.svelte.js";
@@ -21,6 +22,7 @@
 		onkeydown,
 		tabindex,
 		class: className,
+		style: styleProp,
 		children,
 		...restProps
 	}: Props = $props();
@@ -86,6 +88,7 @@
 	aria-selected={isActive}
 	tabindex={tabindex ?? (isActive ? 0 : -1)}
 	class={cn("svadmin-tabs-trigger", tabs?.classNames?.trigger, className)}
+	style={joinInlineStyles(typeof styleProp === "string" ? styleProp : undefined, tabs?.anatomy?.styles.trigger)}
 	{...restProps}
 	onclick={handleClick}
 	onkeydown={handleKeydown}

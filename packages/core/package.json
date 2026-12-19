@@ -159,6 +159,10 @@
       "types": "./src/request.ts",
       "default": "./src/request.ts"
     },
+    "./request-cache": {
+      "types": "./src/useRequest-cache.ts",
+      "default": "./src/useRequest-cache.ts"
+    },
     "./useRequest": {
       "types": "./src/useRequest.svelte.ts",
       "default": "./src/useRequest.svelte.ts"

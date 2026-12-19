@@ -9,12 +9,19 @@
 <script lang="ts">
 	import type { HTMLAnchorAttributes } from "svelte/elements";
 	import { cn, type WithElementRef } from "../../../utils.js";
+	import {
+		joinInlineStyles,
+		resolveSemanticAnatomy,
+		type SemanticSlotResolver,
+		type SemanticSlotsFor,
+	} from "../../../semantic-anatomy.js";
 	import { useComponentConfig, resolveControlSize } from "../../component-config.js";
 
 	let {
 		ref = $bindable(null),
 		href,
 		class: className,
+		style: styleProp,
 		variant = "default",
 		size: sizeProp,
 		count,
@@ -28,6 +35,8 @@
 		color,
 		countStyle,
 		dotStyle,
+		classNames,
+		styles,
 		children,
 		...restProps
 	}: WithElementRef<HTMLAnchorAttributes> & {
@@ -44,6 +53,8 @@
 		color?: string | undefined;
 		countStyle?: string | undefined;
 		dotStyle?: string | undefined;
+		classNames?: SemanticSlotResolver<SemanticSlotsFor<"Badge">> | undefined;
+		styles?: SemanticSlotResolver<SemanticSlotsFor<"Badge">> | undefined;
 	} = $props();
 
 	const config = useComponentConfig();
@@ -124,6 +135,20 @@
 				return 'bg-muted-foreground';
 		}
 	});
+
+	const anatomy = $derived(
+		resolveSemanticAnatomy({
+			component: 'Badge',
+			props: { variant, size, count, dot, status, color },
+			configClassNames: config.semanticClassNames,
+			configStyles: config.semanticStyles,
+			classNames,
+			styles,
+		}),
+	);
+	const rootInlineStyle = $derived(
+		joinInlineStyles(typeof styleProp === 'string' ? styleProp : undefined, anatomy.styles.root),
+	);
 </script>
 
 {#if status !== undefined && !children}
@@ -137,14 +162,15 @@
 		data-color={color}
 		data-size={size}
 		{href}
-		class={cn('inline-flex items-center gap-2 text-sm text-foreground', className)}
+		style={rootInlineStyle}
+		class={cn('inline-flex items-center gap-2 text-sm text-foreground', anatomy.classes.root, className)}
 		{...restProps}
 	>
 		<span class="relative flex h-1.5 w-1.5">
 			{#if status === 'processing'}
 				<span class={cn('absolute inline-flex h-full w-full animate-ping rounded-full opacity-75', statusColorClass)} style={resolvedColor ? `background-color: ${resolvedColor}` : undefined}></span>
 			{/if}
-			<span class={cn('relative inline-flex h-1.5 w-1.5 rounded-full', statusColorClass)} style={resolvedColor ? `background-color: ${resolvedColor}` : undefined}></span>
+			<span class={cn('relative inline-flex h-1.5 w-1.5 rounded-full', statusColorClass, anatomy.classes.dot)} style={joinInlineStyles(resolvedColor ? `background-color: ${resolvedColor}` : undefined, anatomy.styles.dot)}></span>
 		</span>
 		{#if text}
 			<span class="svadmin-badge-status-text select-none text-xs">{text}</span>
@@ -160,7 +186,8 @@
 		data-color={color}
 		data-size={size}
 		{href}
-		class={cn('relative inline-flex shrink-0 align-middle', className)}
+		style={rootInlineStyle}
+		class={cn('relative inline-flex shrink-0 align-middle', anatomy.classes.root, className)}
 		{...restProps}
 	>
 		{@render children()}
@@ -172,8 +199,9 @@
 					class={cn(
 						'svadmin-badge-ring absolute top-0 end-0 z-10 h-1.5 w-1.5 rounded-full transform translate-x-1/2 rtl:-translate-x-1/2 -translate-y-1/2',
 						status ? statusColorClass : 'bg-destructive',
+						anatomy.classes.dot,
 					)}
-					style={`${offsetStyle}${resolvedColor ? ` background-color: ${resolvedColor};` : ''}${dotStyle ? ` ${dotStyle};` : ''}`}
+					style={joinInlineStyles(offsetStyle, resolvedColor ? `background-color: ${resolvedColor}` : undefined, dotStyle, anatomy.styles.dot)}
 				></span>
 			{:else if displayCount !== null}
 				<span
@@ -183,8 +211,9 @@
 						'svadmin-badge-ring svadmin-badge-count absolute top-0 end-0 z-10 flex items-center justify-center rounded-full leading-none shadow-xs transform translate-x-1/2 rtl:-translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-medium',
 						isSmall ? 'min-w-3.5 h-3.5 px-1' : 'min-w-5 h-5 px-1.5',
 						status ? cn(statusColorClass, 'text-primary-foreground') : 'bg-destructive text-destructive-foreground',
+						anatomy.classes.dot,
 					)}
-					style={`${offsetStyle}${resolvedColor ? ` background-color: ${resolvedColor};` : ''}${resolvedCountTextColor ? ` color: ${resolvedCountTextColor};` : ''}${countStyle ? ` ${countStyle};` : ''}`}
+					style={joinInlineStyles(offsetStyle, resolvedColor ? `background-color: ${resolvedColor}` : undefined, resolvedCountTextColor ? `color: ${resolvedCountTextColor}` : undefined, countStyle, anatomy.styles.dot)}
 				>
 					{displayCount}
 				</span>
@@ -201,13 +230,14 @@
 		data-color={color}
 		data-size={size}
 		{href}
-		class={cn('inline-flex items-center align-middle', className)}
+		style={rootInlineStyle}
+		class={cn('inline-flex items-center align-middle', anatomy.classes.root, className)}
 		{...restProps}
 	>
 		{#if dot}
 			<span
-				class={cn('h-1.5 w-1.5 rounded-full', status ? statusColorClass : 'bg-destructive')}
-				style={[resolvedColor ? `background-color: ${resolvedColor}` : undefined, dotStyle].filter(Boolean).join('; ') || undefined}
+				class={cn('h-1.5 w-1.5 rounded-full', status ? statusColorClass : 'bg-destructive', anatomy.classes.dot)}
+				style={joinInlineStyles(resolvedColor ? `background-color: ${resolvedColor}` : undefined, dotStyle, anatomy.styles.dot)}
 			></span>
 		{:else if displayCount !== null}
 			<span
@@ -215,8 +245,9 @@
 					'svadmin-badge-count flex items-center justify-center rounded-full leading-none shadow-xs whitespace-nowrap font-medium',
 					isSmall ? 'min-w-3.5 h-3.5 px-1' : 'min-w-5 h-5 px-1.5',
 					status ? cn(statusColorClass, 'text-primary-foreground') : 'bg-destructive text-destructive-foreground',
+					anatomy.classes.dot,
 				)}
-				style={[resolvedColor ? `background-color: ${resolvedColor}` : undefined, resolvedCountTextColor ? `color: ${resolvedCountTextColor}` : undefined, countStyle].filter(Boolean).join('; ') || undefined}
+				style={joinInlineStyles(resolvedColor ? `background-color: ${resolvedColor}` : undefined, resolvedCountTextColor ? `color: ${resolvedCountTextColor}` : undefined, countStyle, anatomy.styles.dot)}
 			>
 				{displayCount}
 			</span>
@@ -233,8 +264,8 @@
 		data-color={color}
 		data-size={size}
 		{href}
-		style={color && !isPresetColor ? `background-color: color-mix(in srgb, ${color} 12%, transparent); color: ${color}; border-color: color-mix(in srgb, ${color} 25%, transparent);` : undefined}
-		class={cn(resolveBadgeVariants({ variant }), className)}
+		style={joinInlineStyles(color && !isPresetColor ? `background-color: color-mix(in srgb, ${color} 12%, transparent); color: ${color}; border-color: color-mix(in srgb, ${color} 25%, transparent)` : undefined, rootInlineStyle)}
+		class={cn(resolveBadgeVariants({ variant }), anatomy.classes.root, className)}
 		{...restProps}
 	>
 		{@render children?.()}

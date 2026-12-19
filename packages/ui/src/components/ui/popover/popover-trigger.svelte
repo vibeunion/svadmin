@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { Popover as PopoverPrimitive } from "bits-ui";
+	import { cn } from "../../../utils.js";
+	import { joinInlineStyles } from "../../../semantic-anatomy.js";
 	import { getContext } from "svelte";
 	import {
 		POPOVER_TRIGGER_CONTEXT_KEY,
@@ -14,10 +16,12 @@
 		onmouseleave: userMouseLeave,
 		oncontextmenu: userContextMenu,
 		onclick: userClick,
+		class: className,
+		style: styleProp,
 		...restProps
 	}: PopoverPrimitive.TriggerProps = $props();
-
 	const triggerCtx = getContext<PopoverTriggerContextValue | undefined>(POPOVER_TRIGGER_CONTEXT_KEY);
+	const rootAnatomy = $derived(triggerCtx?.getAnatomy?.());
 
 	function handleMouseEnter(event: MouseEvent): void {
 		if (triggerCtx?.getTrigger() === "hover") {
@@ -64,6 +68,8 @@
 			{@render childProp({
 				props: {
 					...props,
+					class: cn(props["class"] as string | undefined, rootAnatomy?.classes.trigger, typeof className === "string" ? className : undefined),
+					style: joinInlineStyles(typeof props["style"] === "string" ? props["style"] : undefined, typeof styleProp === "string" ? styleProp : undefined, rootAnatomy?.styles.trigger),
 					onmouseenter: (e: MouseEvent) => {
 						(props['onmouseenter'] as ((ev: MouseEvent) => void) | undefined)?.(e);
 						handleMouseEnter(e);
@@ -91,6 +97,8 @@
 {:else}
 	<PopoverPrimitive.Trigger
 		bind:ref
+		class={cn(rootAnatomy?.classes.trigger, typeof className === "string" ? className : undefined)}
+		style={joinInlineStyles(typeof styleProp === "string" ? styleProp : undefined, rootAnatomy?.styles.trigger)}
 		onmouseenter={handleMouseEnter}
 		onmouseleave={handleMouseLeave}
 		oncontextmenu={handleContextMenu}

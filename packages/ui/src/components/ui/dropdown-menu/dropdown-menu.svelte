@@ -1,6 +1,12 @@
 <script lang="ts">
 	import { onDestroy, setContext } from "svelte";
 	import { cn, type WithElementRef } from "../../../utils.js";
+	import { useComponentConfig } from "../../component-config.js";
+	import {
+		resolveSemanticAnatomy,
+		type SemanticSlotResolver,
+		type SemanticSlotsFor,
+	} from "../../../semantic-anatomy.js";
 	import type { HTMLAttributes } from "svelte/elements";
 
 	type Props = WithElementRef<HTMLAttributes<HTMLDivElement>> & {
@@ -8,6 +14,8 @@
 		onOpenChange?: (open: boolean) => void;
 		trigger?: "click" | "hover" | "contextMenu";
 		closeDelay?: number;
+		classNames?: SemanticSlotResolver<SemanticSlotsFor<"Dropdown">> | undefined;
+		styles?: SemanticSlotResolver<SemanticSlotsFor<"Dropdown">> | undefined;
 	};
 
 	let {
@@ -16,6 +24,8 @@
 		onOpenChange,
 		trigger = "click",
 		closeDelay = 120,
+		classNames,
+		styles: slotStyles,
 		class: className,
 		children,
 		...restProps
@@ -58,6 +68,18 @@
 		setOpen(false);
 	}
 
+	const config = useComponentConfig();
+	const anatomy = $derived(
+		resolveSemanticAnatomy({
+			component: "Dropdown",
+			props: { open, trigger },
+			configClassNames: config.semanticClassNames,
+			configStyles: config.semanticStyles,
+			classNames,
+			styles: slotStyles,
+		}),
+	);
+	setContext("svadmin-dropdown-anatomy", () => anatomy);
 	setContext("svadmin-dropdown-open", () => open);
 	setContext("svadmin-dropdown-content", contentBridge);
 	setContext("svadmin-dropdown-sub-nodes", {

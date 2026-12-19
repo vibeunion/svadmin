@@ -74,6 +74,12 @@
     type FormValidateTrigger,
     type RegisteredFormField,
   } from './form-context.svelte.js';
+  import {
+    joinInlineStyles,
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import { cn } from '../utils.js';
 
   interface Props {
@@ -100,6 +106,10 @@
     disabled?: boolean;
     autoLabelWidth?: boolean;
     class?: string;
+    style?: string;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Form'>>;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Form'>>;
+    footer?: Snippet;
     children?: Snippet;
     onValuesChange?: (changedValues: Record<string, unknown>, allValues: Record<string, unknown>) => void;
     onFieldsChange?: (changedFields: FormFieldData[], allFields: FormFieldData[]) => void;
@@ -133,6 +143,10 @@
     disabled: disabledProp,
     autoLabelWidth = false,
     class: className = '',
+    style: styleProp,
+    classNames,
+    styles,
+    footer,
     children,
     onValuesChange,
     onFieldsChange,
@@ -179,6 +193,9 @@
       get autoInsertSpaceInButton() { return componentConfig.autoInsertSpaceInButton; },
       get localeMessages() { return componentConfig.localeMessages; },
       get valueTypeMap() { return componentConfig.valueTypeMap; },
+      get semanticClassNames() { return componentConfig.semanticClassNames; },
+      get semanticStyles() { return componentConfig.semanticStyles; },
+      get scopedContainer() { return componentConfig.scopedContainer; },
       get resolvedScheme() { return componentConfig.resolvedScheme; },
       get inlineCssOverrides() { return componentConfig.inlineCssOverrides; },
       get motion() { return componentConfig.motion; },
@@ -650,6 +667,17 @@
     await onsubmit?.(res.values);
     await onFinish?.(res.values);
   }
+
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'Form',
+      props: { layout, labelAlign, variant, size, disabled, autoLabelWidth },
+      configClassNames: componentConfig.semanticClassNames,
+      configStyles: componentConfig.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
 </script>
 
 <form
@@ -661,18 +689,24 @@
   data-size={size}
   data-disabled={disabled ? 'true' : undefined}
   data-auto-label-width={autoLabelWidth ? 'true' : undefined}
-  style={autoLabelWidth && measuredLabelWidthPx > 0 ? `--svadmin-form-auto-label-width:${measuredLabelWidthPx}px;` : undefined}
+  style={joinInlineStyles(autoLabelWidth && measuredLabelWidthPx > 0 ? `--svadmin-form-auto-label-width:${measuredLabelWidthPx}px` : undefined, styleProp, anatomy.styles.root)}
   class={cn(
     'svadmin-declarative-form w-full',
     layout === 'inline' ? 'flex flex-wrap items-start gap-x-4 gap-y-3' : 'space-y-4',
+    anatomy.classes.root,
     className,
   )}
   onsubmit={handleSubmit}
   novalidate
 >
-  <fieldset disabled={disabled || undefined} class="contents">
+  <fieldset disabled={disabled || undefined} class={cn(anatomy.classes.body || anatomy.styles.body ? 'block min-w-0 border-0 p-0 m-0' : 'contents', anatomy.classes.body)} style={anatomy.styles.body}>
     {@render children?.()}
   </fieldset>
+  {#if footer}
+    <div class={cn('svadmin-form__footer', anatomy.classes.footer)} style={anatomy.styles.footer}>
+      {@render footer()}
+    </div>
+  {/if}
 </form>
 
 <style>

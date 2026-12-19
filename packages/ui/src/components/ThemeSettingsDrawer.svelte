@@ -7,13 +7,15 @@
   import { Switch } from './ui/switch/index.js';
   import {
     DEFAULT_CUSTOM_BRAND_COLOR,
-    exportUiPreferencesSnapshot,
     getUiPreferencesScope,
-    importUiPreferencesSnapshot,
     resetUiPreferences,
     uiPreferences,
     updateUiPreferences,
   } from '../ui-preferences.svelte.js';
+  import {
+    exportUiPreferencesSnapshot,
+    importUiPreferencesSnapshot,
+  } from '../ui-preferences-snapshot.js';
   import {
     DEFAULT_SEMANTIC_COLORS,
     type DensityPreset,
