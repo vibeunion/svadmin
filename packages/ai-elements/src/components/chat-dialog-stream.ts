@@ -228,6 +228,7 @@ export function buildApprovalDecisionMessages(
   entry: ApprovalEntry,
   decision: ApprovalDecision,
   createId: (prefix: string) => string,
+  editedArgs?: Record<string, unknown>,
 ): ChatMessage[] {
   const approved = decision === 'approved';
   const updatedMessages = messages.map((message) => (
@@ -236,7 +237,7 @@ export function buildApprovalDecisionMessages(
           ...message,
           parts: message.parts.map((part) => (
             part.type === 'approval' && part.id === entry.partId && part.approvalId === approvalId
-              ? { ...part, approved }
+              ? { ...part, ...(editedArgs ? { input: editedArgs } : {}), approved }
               : part
           )),
         }
@@ -298,6 +299,7 @@ export interface ChatRunHost {
   approvalIds: Set<string>;
   approvalErrors: SvelteMap<string, string>;
   pendingApprovalEntries: SvelteMap<string, PendingApprovalEntry>;
+  getOnApproveAction?: () => ((approvalId: string, editedArgs: Record<string, unknown>) => void | Promise<void>) | undefined;
 }
 
 function applyAgentEventWithHost(
@@ -460,6 +462,7 @@ export async function runChatApprovalResponse(
   approvalId: string,
   partId: string | undefined,
   decision: ApprovalDecision,
+  editedArgs?: Record<string, unknown>,
 ): Promise<void> {
   const entry = host.approvalEntries.get(approvalId);
   if (
@@ -483,7 +486,12 @@ export async function runChatApprovalResponse(
   try {
     await respond.call(entry.agent, approvalId, decision === 'approved', {
       signal: pending.controller.signal,
+      ...(editedArgs ? { editedArgs } : {}),
     });
+    const approveCallback = host.getOnApproveAction?.();
+    if (decision === 'approved' && editedArgs && approveCallback) {
+      await approveCallback(approvalId, editedArgs);
+    }
   } catch (error) {
     if (!pending.controller.signal.aborted && host.isActiveApproval(approvalId, entry)) {
       host.approvalErrors.set(approvalId, approvalErrorMessage(error));
@@ -499,7 +507,9 @@ export async function runChatApprovalResponse(
   if (pending.controller.signal.aborted || !host.isActiveApproval(approvalId, entry)) return;
   host.approvalEntries.delete(approvalId);
   host.approvalErrors.delete(approvalId);
-  host.replaceMessages(buildApprovalDecisionMessages(host.getMessages(), approvalId, entry, decision, host.createId));
+  host.replaceMessages(
+    buildApprovalDecisionMessages(host.getMessages(), approvalId, entry, decision, host.createId, editedArgs),
+  );
   host.setStatusAnnouncement(decision === 'approved'
     ? 'Tool execution approved.'
     : 'Tool execution rejected.');

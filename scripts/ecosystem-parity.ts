@@ -253,7 +253,7 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
       { file: 'packages/ui/src/components/StatisticCardGroup.svelte', contains: 'data-svadmin-component="StatisticCardGroup"' },
       { file: 'packages/ui/src/components/Splitter.svelte', contains: 'data-svadmin-component="Splitter"' },
       { file: 'packages/ui/src/components/Masonry.svelte', contains: 'data-svadmin-component="Masonry"' },
-      { file: 'packages/ui/src/theme-token-export.ts', contains: 'export function exportThemeTokens' },
+      { file: 'packages/ui/src/theme-token-core.ts', contains: 'export function exportThemeTokens' },
     ],
   },
   {
@@ -329,7 +329,7 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
       { file: 'packages/ui/src/components/NumericInput.svelte', contains: "controlsMode = 'embed'" },
       { file: 'packages/ui/src/components/ColorPicker.svelte', contains: 'allowModeSwitch = false' },
       { file: 'packages/ui/src/admin-feedback.svelte.ts', contains: 'export function useAdminFeedback' },
-      { file: 'packages/ui/src/ui-preferences.svelte.ts', contains: 'export function importUiPreferencesSnapshot' },
+      { file: 'packages/ui/src/ui-preferences-snapshot.ts', contains: 'export function importUiPreferencesSnapshot' },
       { file: 'docs/src/components/demos/LiveUiSandbox.svelte', contains: 'data-sv-live-sandbox' },
     ],
   },

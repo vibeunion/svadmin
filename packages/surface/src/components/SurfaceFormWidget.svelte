@@ -24,9 +24,28 @@
   }
 
   let draft = $state<Record<string, JsonPrimitive>>(untrack(() => buildDefaults(typed.fields)));
+  let fieldErrors = $state<Record<string, string>>({});
+
+  function validateForm(): boolean {
+    const nextErrors: Record<string, string> = {};
+    for (const field of typed.fields ?? []) {
+      const val = draft[field.name];
+      if (field.required && (val === null || val === undefined || val === '')) {
+        nextErrors[field.name] = 'Required';
+        continue;
+      }
+      if (field.kind === 'number' && typeof val === 'number') {
+        if (field.min !== undefined && val < field.min) nextErrors[field.name] = `Min ${field.min}`;
+        else if (field.max !== undefined && val > field.max) nextErrors[field.name] = `Max ${field.max}`;
+      }
+    }
+    fieldErrors = nextErrors;
+    return Object.keys(nextErrors).length === 0;
+  }
 
   function handleSubmit(event: SubmitEvent): void {
     event.preventDefault();
+    if (!validateForm()) return;
     const payload: Record<string, JsonPrimitive> = {};
     for (const field of typed.fields ?? []) {
       payload[field.name] = draft[field.name] ?? null;
@@ -37,6 +56,7 @@
   function handleReset(): void {
     const next = buildDefaults(typed.fields);
     draft = next;
+    fieldErrors = {};
     onSubmitValues?.(next as JsonObject);
   }
 </script>
@@ -46,6 +66,7 @@
   data-surface-widget="surface-form"
   data-widget-id={widgetId}
   onsubmit={handleSubmit}
+  novalidate
 >
   <div class="svadmin-surface-form__head">
     <h3 class="svadmin-surface-form__title">{typed.title}</h3>
@@ -56,12 +77,16 @@
 
   <div class="svadmin-surface-form__grid">
     {#each typed.fields ?? [] as field (field.name)}
-      <label class="svadmin-surface-form__field">
-        <span class="svadmin-surface-form__label">{field.label}</span>
+      {@const err = fieldErrors[field.name]}
+      <label class="svadmin-surface-form__field" class:svadmin-surface-form__field--wide={field.kind === 'textarea'}>
+        <span class="svadmin-surface-form__label">
+          {field.label}{#if field.required}<span class="svadmin-surface-form__req" aria-hidden="true"> *</span>{/if}
+        </span>
         {#if field.kind === 'select' && field.options}
           <select
             class="svadmin-surface-form__control"
             data-surface-form-field={field.name}
+            aria-invalid={err ? 'true' : undefined}
             value={String(draft[field.name] ?? '')}
             onchange={(e) => {
               const raw = (e.currentTarget as HTMLSelectElement).value;
@@ -82,11 +107,37 @@
               draft = { ...draft, [field.name]: (e.currentTarget as HTMLInputElement).checked };
             }}
           />
+        {:else if field.kind === 'textarea'}
+          <textarea
+            class="svadmin-surface-form__textarea"
+            data-surface-form-field={field.name}
+            aria-invalid={err ? 'true' : undefined}
+            placeholder={field.placeholder}
+            rows={2}
+            value={typeof draft[field.name] === 'string' ? (draft[field.name] as string) : ''}
+            oninput={(e) => {
+              draft = { ...draft, [field.name]: (e.currentTarget as HTMLTextAreaElement).value };
+            }}
+          ></textarea>
+        {:else if field.kind === 'date'}
+          <input
+            type="date"
+            class="svadmin-surface-form__control"
+            data-surface-form-field={field.name}
+            aria-invalid={err ? 'true' : undefined}
+            value={typeof draft[field.name] === 'string' ? (draft[field.name] as string) : ''}
+            oninput={(e) => {
+              draft = { ...draft, [field.name]: (e.currentTarget as HTMLInputElement).value };
+            }}
+          />
         {:else if field.kind === 'number'}
           <input
             type="number"
             class="svadmin-surface-form__control"
             data-surface-form-field={field.name}
+            aria-invalid={err ? 'true' : undefined}
+            min={field.min}
+            max={field.max}
             placeholder={field.placeholder}
             value={typeof draft[field.name] === 'number' ? String(draft[field.name]) : ''}
             oninput={(e) => {
@@ -99,12 +150,16 @@
             type="text"
             class="svadmin-surface-form__control"
             data-surface-form-field={field.name}
+            aria-invalid={err ? 'true' : undefined}
             placeholder={field.placeholder}
             value={typeof draft[field.name] === 'string' ? (draft[field.name] as string) : ''}
             oninput={(e) => {
               draft = { ...draft, [field.name]: (e.currentTarget as HTMLInputElement).value };
             }}
           />
+        {/if}
+        {#if err}
+          <span class="svadmin-surface-form__err" role="alert" data-surface-form-error={field.name}>{err}</span>
         {/if}
       </label>
     {/each}
@@ -148,9 +203,11 @@
     font-size: 0.75rem;
     color: var(--muted-foreground);
   }
+  .svadmin-surface-form__field--wide { grid-column: 1 / -1; }
   .svadmin-surface-form__label { font-weight: 500; color: var(--foreground); }
-  .svadmin-surface-form__control {
-    height: 2rem;
+  .svadmin-surface-form__req { color: var(--destructive); }
+  .svadmin-surface-form__control,
+  .svadmin-surface-form__textarea {
     padding: 0 0.5rem;
     border: 1px solid var(--border);
     border-radius: 0.375rem;
@@ -158,6 +215,11 @@
     color: var(--foreground);
     font-size: 0.8125rem;
   }
+  .svadmin-surface-form__control { height: 2rem; }
+  .svadmin-surface-form__textarea { padding: 0.375rem 0.5rem; resize: vertical; }
+  .svadmin-surface-form__control[aria-invalid='true'],
+  .svadmin-surface-form__textarea[aria-invalid='true'] { border-color: var(--destructive); }
+  .svadmin-surface-form__err { color: var(--destructive); font-size: 0.6875rem; }
   .svadmin-surface-form__actions { display: flex; align-items: center; gap: 0.5rem; }
   .svadmin-surface-form__submit {
     height: 2rem;

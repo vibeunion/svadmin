@@ -279,6 +279,14 @@
       "types": "./src/webmcp.ts",
       "default": "./src/webmcp.ts"
     },
+    "./block-registry": {
+      "types": "./src/block-registry.ts",
+      "default": "./src/block-registry.ts"
+    },
+    "./big-decimal": {
+      "types": "./src/big-decimal.ts",
+      "default": "./src/big-decimal.ts"
+    },
     "./agent-tool": {
       "types": "./src/agent-tool.svelte.ts",
       "default": "./src/agent-tool.svelte.ts"

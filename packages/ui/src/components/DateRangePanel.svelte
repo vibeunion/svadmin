@@ -14,6 +14,7 @@
     isDateInRange,
     normalizeDateRange,
     weekdayLabelsFromStart,
+    type DisabledDateContext,
   } from './date-picker-utils.js';
   import {
     buildRangeUnitsForPane,
@@ -37,7 +38,7 @@
     disambiguation?: DateTimeDisambiguation | undefined;
     min?: string | undefined;
     max?: string | undefined;
-    disabledDate?: ((date: string) => boolean) | undefined;
+    disabledDate?: ((date: string, info?: DisabledDateContext) => boolean) | undefined;
     presets?: DateRangePreset[] | undefined;
     presetAllowed: (preset: DateRangePreset) => boolean;
     showTime?: boolean | undefined;
@@ -150,6 +151,8 @@
     ...(min !== undefined ? { min } : {}),
     ...(max !== undefined ? { max } : {}),
     ...(disabledDate !== undefined ? { disabledDate } : {}),
+    ...(pendingStart !== null ? { from: pendingStart } : {}),
+    ...(timeZone !== undefined ? { timeZone } : {}),
   });
 
   const leftDays = $derived(
@@ -163,6 +166,8 @@
       min,
       max,
       disabledDate,
+      from: pendingStart,
+      timeZone,
       weekStartsOn: normalizedWeekStart === 0 ? 0 : 1,
     }),
   );
@@ -171,6 +176,8 @@
       min,
       max,
       disabledDate,
+      from: pendingStart,
+      timeZone,
       weekStartsOn: normalizedWeekStart === 0 ? 0 : 1,
     }),
   );
@@ -215,6 +222,8 @@
       min,
       max,
       disabledDate,
+      from: pendingStart,
+      timeZone,
     });
   }
 

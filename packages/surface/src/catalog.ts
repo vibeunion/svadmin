@@ -1,4 +1,4 @@
-import type { Component } from 'svelte';
+import type { Component, Snippet } from 'svelte';
 import { Value } from 'typebox/value';
 import BarChartWidget from './components/BarChartWidget.svelte';
 import LineChartWidget from './components/LineChartWidget.svelte';
@@ -19,6 +19,8 @@ export interface SurfaceWidgetRendererProps {
   readonly onSelectRecord?: (record: JsonObject) => void;
   /** 宿主注册后，组件才提供提交入口；值由渲染器重新校验后再交给宿主。 */
   readonly onSubmitValues?: (values: JsonObject) => void;
+  /** 递归容器部件用于渲染其嵌套子部件网格的受控渲染回调。 */
+  readonly renderChildWidgets?: Snippet<[readonly string[]]>;
 }
 export interface SurfaceWidgetRegistration extends SurfaceWidgetDefinition {
   readonly presentation?: 'surface-appearance/v1';

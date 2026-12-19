@@ -112,6 +112,7 @@
 		mask?: boolean | undefined;
 		closable?: boolean | undefined;
 		escToClose?: boolean | undefined;
+		closedBy?: "any" | "closerequest" | "none" | undefined;
 		unmountOnExit?: boolean | undefined;
 		destroyOnClose?: boolean | undefined;
 		loading?: boolean | undefined;
@@ -140,6 +141,7 @@
 		mask,
 		closable,
 		escToClose,
+		closedBy,
 		unmountOnExit,
 		destroyOnClose,
 		classNames,
@@ -200,8 +202,24 @@
 	const effectiveClosable = $derived(
 		closable ?? (typeof drawerDefaults["closable"] === "boolean" ? drawerDefaults["closable"] : true),
 	);
+	const effectiveClosedBy = $derived<"any" | "closerequest" | "none" | undefined>(
+		closedBy ??
+			(drawerDefaults["closedBy"] === "any" || drawerDefaults["closedBy"] === "closerequest" || drawerDefaults["closedBy"] === "none"
+				? drawerDefaults["closedBy"]
+				: undefined),
+	);
+	$effect(() => {
+		if (!ref) return;
+		if (effectiveClosedBy) ref.setAttribute("closedby", effectiveClosedBy);
+		else ref.removeAttribute("closedby");
+	});
 	const effectiveEscToClose = $derived(
-		escToClose ?? (typeof drawerDefaults["escToClose"] === "boolean" ? drawerDefaults["escToClose"] : true),
+		escToClose ??
+			(effectiveClosedBy !== undefined
+				? effectiveClosedBy !== "none"
+				: typeof drawerDefaults["escToClose"] === "boolean"
+					? drawerDefaults["escToClose"]
+					: true),
 	);
 	const resolvedCloseLabel = $derived(
 		closeLabel ?? componentText(i18n, effectiveLocale, "common.close", config.localeMessages),
@@ -225,11 +243,13 @@
 		contentMaskClosable ??
 			maskClosable ??
 			closeOnOverlayClick ??
-			(typeof drawerDefaults["maskClosable"] === "boolean"
-				? drawerDefaults["maskClosable"]
-				: typeof drawerDefaults["closeOnOverlayClick"] === "boolean"
-					? drawerDefaults["closeOnOverlayClick"]
-					: true),
+			(effectiveClosedBy !== undefined
+				? effectiveClosedBy === "any"
+				: typeof drawerDefaults["maskClosable"] === "boolean"
+					? drawerDefaults["maskClosable"]
+					: typeof drawerDefaults["closeOnOverlayClick"] === "boolean"
+						? drawerDefaults["closeOnOverlayClick"]
+						: true),
 	);
 
 	let hasOpened = $state(false);
@@ -504,6 +524,7 @@
 		role="dialog"
 		aria-modal="true"
 		data-slot="sheet"
+		data-closedby={effectiveClosedBy}
 		{tabindex}
 		data-side={effectiveSide}
 		data-state={open ? "open" : "closed"}

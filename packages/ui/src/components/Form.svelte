@@ -60,6 +60,7 @@
     type ResolvedComponentConfig,
   } from './component-config.js';
   import { provideFormValuesContext } from './form-values-context.js';
+  import { useOptionalFormProviderContext } from './form-provider-context.js';
   import {
     deleteByNamePath,
     getByNamePath,
@@ -83,6 +84,7 @@
   import { cn } from '../utils.js';
 
   interface Props {
+    name?: string | undefined;
     form?: FormInstance | undefined;
     model?: Record<string, unknown>;
     initialValues?: Record<string, unknown>;
@@ -100,6 +102,8 @@
     validateMessages?: FormValidateMessages | undefined;
     preserve?: boolean | undefined;
     validateTrigger?: FormValidateTrigger | FormValidateTrigger[];
+    validateDebounce?: number | undefined;
+    validateFirst?: boolean | 'parallel' | undefined;
     scrollToFirstError?: Parameters<HTMLElement['scrollIntoView']>[0];
     variant?: ControlVariant | undefined;
     size?: 'mini' | 'small' | 'default' | 'large';
@@ -120,6 +124,7 @@
   }
 
   let {
+    name: formName,
     form,
     model = $bindable<Record<string, unknown>>({}),
     initialValues,
@@ -137,6 +142,8 @@
     validateMessages,
     preserve = true,
     validateTrigger = 'submit',
+    validateDebounce,
+    validateFirst,
     scrollToFirstError: scrollToFirstErrorProp,
     variant: variantProp,
     size = 'default',
@@ -265,7 +272,9 @@
 
   let formEl = $state<HTMLFormElement | null>(null);
   let measuredLabelWidthPx = $state(0);
+  const formProviderCtx = useOptionalFormProviderContext();
   let errors = $state<Record<string, string>>({});
+  let fieldErrorsList = $state<Record<string, readonly string[]>>({});
   let warnings = $state<Record<string, string>>({});
   let validatingFields = $state<Record<string, boolean>>({});
   let touchedFields = $state<Record<string, boolean>>({});
@@ -273,6 +282,7 @@
   const fieldRegistry = new Map<string, RegisteredFormField>();
   const dependencyMap = new Map<string, Map<string, () => void>>();
   const validateSeqMap = new Map<string, number>();
+  const debounceTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   const resolvedRequiredSymbol = $derived<FormRequiredSymbol>(requiredSymbol ?? requiredMark ?? true);
   const resolvedFeedback = $derived(hasFeedback ?? feedback);
@@ -280,11 +290,30 @@
     Array.isArray(validateTrigger) ? validateTrigger : [validateTrigger],
   );
 
+  function scheduleAutoValidate(key: string): void {
+    const existing = debounceTimers.get(key);
+    if (existing !== undefined) {
+      clearTimeout(existing);
+      debounceTimers.delete(key);
+    }
+    const delay = fieldRegistry.get(key)?.getValidateDebounce?.() ?? validateDebounce ?? 0;
+    if (delay > 0) {
+      const timer = setTimeout(() => {
+        debounceTimers.delete(key);
+        if (!formDestroyed) void validateField(key);
+      }, delay);
+      debounceTimers.set(key, timer);
+    } else {
+      void validateField(key);
+    }
+  }
+
   function buildFieldData(key: string): FormFieldData {
+    const list = fieldErrorsList[key];
     return {
       name: key,
       value: getByNamePath(model, key),
-      errors: errors[key] ? [errors[key]] : [],
+      errors: list && list.length > 0 ? [...list] : (errors[key] ? [errors[key]] : []),
       validating: Boolean(validatingFields[key]),
       touched: Boolean(touchedFields[key]),
     };
@@ -303,8 +332,10 @@
   function setFieldValue(name: FormNamePath, nextValue: unknown): void {
     model = setByNamePath(model, name, nextValue);
     const key = namePathToKey(name);
+    const changedPatch = setByNamePath({}, name, nextValue);
     touchedFields = { ...touchedFields, [key]: true };
-    onValuesChange?.(setByNamePath({}, name, nextValue), model);
+    onValuesChange?.(changedPatch, model);
+    if (formName) formProviderCtx?.notifyFormChange(formName, changedPatch, model);
     emitFieldsChange([key]);
     notifyFieldChange(name);
   }
@@ -317,7 +348,9 @@
       changedKeys.push(namePathToKey(key));
     }
     model = nextModel;
-    onValuesChange?.({ ...values }, model);
+    const changedPatch = { ...values };
+    onValuesChange?.(changedPatch, model);
+    if (formName) formProviderCtx?.notifyFormChange(formName, changedPatch, model);
     emitFieldsChange(changedKeys);
     for (const key of Object.keys(values)) {
       notifyFieldChange(key);
@@ -339,7 +372,7 @@
   function notifyFieldChange(name: FormNamePath): void {
     const key = namePathToKey(name);
     if (effectiveTriggersFor(key).includes('change')) {
-      void validateField(key);
+      scheduleAutoValidate(key);
     }
     const deps = dependencyMap.get(key);
     if (deps) {
@@ -354,16 +387,22 @@
     touchedFields = { ...touchedFields, [key]: true };
     emitFieldsChange([key]);
     if (effectiveTriggersFor(key).includes('blur')) {
-      void validateField(key);
+      scheduleAutoValidate(key);
     }
   }
 
   export async function validateField(name: FormNamePath): Promise<string | undefined> {
     const key = namePathToKey(name);
+    const pendingTimer = debounceTimers.get(key);
+    if (pendingTimer !== undefined) {
+      clearTimeout(pendingTimer);
+      debounceTimers.delete(key);
+    }
     const entry = fieldRegistry.get(key);
     const fieldRules = getRules(key);
     const reqFlag = entry?.getRequired() ?? false;
     const labelText = entry?.getLabel?.() ?? key;
+    const effectiveFirst = entry?.getValidateFirst?.() ?? validateFirst;
     const seq = (validateSeqMap.get(key) ?? 0) + 1;
     validateSeqMap.set(key, seq);
     validatingFields = { ...validatingFields, [key]: true };
@@ -377,6 +416,7 @@
         reqFlag,
         labelText,
         (msgKey, msgParams) => translateRuleMessage(msgKey, { label: labelText, name: key, ...msgParams }),
+        effectiveFirst !== undefined ? { validateFirst: effectiveFirst } : undefined,
       );
       if (validateSeqMap.get(key) !== seq) return outcome.error;
       if (outcome.warning) {
@@ -392,11 +432,15 @@
       }
       if (outcome.error) {
         errors = { ...errors, [key]: outcome.error };
+        fieldErrorsList = { ...fieldErrorsList, [key]: outcome.errors ?? [outcome.error] };
         entry?.setError(outcome.error);
       } else if (key in errors) {
         const nextErrors = { ...errors };
+        const nextErrList = { ...fieldErrorsList };
         Reflect.deleteProperty(nextErrors, key);
+        Reflect.deleteProperty(nextErrList, key);
         errors = nextErrors;
+        fieldErrorsList = nextErrList;
         entry?.setError(undefined);
       } else {
         entry?.setError(undefined);
@@ -540,23 +584,32 @@
     syncAutoLabelWidth();
   });
 
+  const hostBinding = {
+    getFieldsValue: () => ({ ...model }),
+    getFieldValue,
+    setFieldValue,
+    setFieldsValue,
+    resetFields,
+    validate,
+    validateFields,
+    clearValidate,
+    scrollToField,
+  };
+
   $effect(() => {
     if (!form) return;
-    form._bindFormHost({
-      getFieldsValue: () => ({ ...model }),
-      getFieldValue,
-      setFieldValue,
-      setFieldsValue,
-      resetFields,
-      validate,
-      validateFields,
-      clearValidate,
-      scrollToField,
-    });
+    form._bindFormHost(hostBinding);
+  });
+
+  $effect(() => {
+    if (!formName || !formProviderCtx) return;
+    return formProviderCtx.registerForm(formName, hostBinding);
   });
 
   onDestroy(() => {
     formDestroyed = true;
+    for (const timer of debounceTimers.values()) clearTimeout(timer);
+    debounceTimers.clear();
     form?._bindFormHost(null);
   });
 
@@ -666,6 +719,7 @@
     }
     await onsubmit?.(res.values);
     await onFinish?.(res.values);
+    if (formName) await formProviderCtx?.notifyFormFinish(formName, res.values);
   }
 
   const anatomy = $derived(

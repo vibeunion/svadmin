@@ -367,6 +367,17 @@
   class={cn('svadmin-ai svadmin-ai__surface flex flex-col gap-2 p-2', className)}
   aria-label={formAriaLabel ?? ariaLabel}
   data-slot="prompt-input"
+  ondragover={(event) => {
+    if (!disabled && event.dataTransfer?.types.includes('Files')) {
+      event.preventDefault();
+    }
+  }}
+  ondrop={(event) => {
+    if (!disabled && event.dataTransfer?.files && event.dataTransfer.files.length > 0) {
+      event.preventDefault();
+      addFiles(event.dataTransfer.files);
+    }
+  }}
   onsubmit={submit}
 >
   <input bind:this={inputElement} class="svadmin-ai__sr-only" type="file" {accept} {multiple} disabled={disabled} aria-label="Upload files" onchange={(event) => addFiles((event.currentTarget as HTMLInputElement).files ?? [])} />

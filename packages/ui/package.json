@@ -185,6 +185,28 @@
     "./token-inspector/utils": {
       "types": "./dist/token-anatomy-inspector.d.ts",
       "default": "./dist/token-anatomy-inspector.js"
+    },
+    "./playground": {
+      "types": "./dist/components/ComponentPlayground.svelte.d.ts",
+      "svelte": "./dist/components/ComponentPlayground.svelte",
+      "default": "./dist/components/ComponentPlayground.svelte"
+    },
+    "./block-gallery": {
+      "types": "./dist/components/BlockGalleryShowcase.svelte.d.ts",
+      "svelte": "./dist/components/BlockGalleryShowcase.svelte",
+      "default": "./dist/components/BlockGalleryShowcase.svelte"
+    },
+    "./block-gallery/registry": {
+      "types": "./dist/block-gallery-registry.d.ts",
+      "default": "./dist/block-gallery-registry.js"
+    },
+    "./view-transition": {
+      "types": "./dist/view-transition.d.ts",
+      "default": "./dist/view-transition.js"
+    },
+    "./anchor-positioning": {
+      "types": "./dist/anchor-positioning.d.ts",
+      "default": "./dist/anchor-positioning.js"
     }
   },
   "peerDependencies": {

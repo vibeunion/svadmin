@@ -44,3 +44,20 @@ export type {
 } from './components/file-upload-types.js';
 export * from './semantic-anatomy.js';
 export * from './virtual-window.js';
+export type { FormChangeInfo, FormFinishInfo } from './components/form-provider-context.js';
+export {
+  parseTsvClipboardMatrix,
+  coerceEditablePastedCellValue,
+  applyTsvMatrixToEditableRows,
+} from './components/editable-table-helpers.js';
+export {
+  startThemeViewTransition,
+  supportsThemeViewTransition,
+  type ThemeViewTransitionOptions,
+} from './view-transition.js';
+export {
+  supportsCssAnchorPositioning,
+  sanitizeCssAnchorToken,
+  buildCssAnchorPositionStyles,
+  type AnchorPlacementPosition,
+} from './anchor-positioning.js';

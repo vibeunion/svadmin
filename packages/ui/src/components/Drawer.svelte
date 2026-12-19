@@ -33,6 +33,7 @@
     maskClosable?: boolean;
     mask?: boolean;
     escToClose?: boolean;
+    closedBy?: 'any' | 'closerequest' | 'none';
     closable?: boolean;
     destroyOnClose?: boolean;
     unmountOnExit?: boolean;
@@ -80,6 +81,7 @@
     maskClosable,
     mask,
     escToClose,
+    closedBy,
     closable,
     destroyOnClose,
     unmountOnExit,
@@ -179,6 +181,7 @@
   {closable}
   escToClose={isOkLoading ? false : escToClose}
   maskClosable={isOkLoading ? false : maskClosable}
+  closedBy={isOkLoading ? 'none' : closedBy}
   destroyOnClose={effectiveDestroyOnClose}
   {loading}
   {resizable}

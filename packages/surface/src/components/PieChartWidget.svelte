@@ -81,6 +81,8 @@
     <div class="svadmin-surface-pie__body">
       <svg viewBox="0 0 100 100" class="svadmin-surface-pie__svg" role="img" aria-label={typed.title}>
         {#each slices as slice (slice.label)}
+          <!-- svelte-ignore a11y_click_events_have_key_events -->
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
           <circle
             cx="50"
             cy="50"
@@ -91,6 +93,9 @@
             stroke-dasharray={slice.dashArray}
             stroke-dashoffset={slice.dashOffset}
             transform="rotate(-90 50 50)"
+            data-pie-arc={slice.label}
+            style:cursor={onSelectRecord ? 'pointer' : undefined}
+            onclick={onSelectRecord ? () => selectSlice(slice) : undefined}
           />
         {/each}
       </svg>

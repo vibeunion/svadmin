@@ -14,6 +14,8 @@
     placeholder?: string | undefined;
     separator?: string | undefined;
     tokenSeparators?: string[] | undefined;
+    /** 粘贴时按换行、制表符、分号、中英文逗号或自定义正则批量拆分并去重（默认 `true`）。 */
+    splitOnPaste?: boolean | RegExp | string[] | undefined;
     dragToSort?: boolean | undefined;
     saveOnBlur?: boolean | undefined;
     validate?: ((input: string, values: string[]) => boolean | string) | undefined;
@@ -47,6 +49,7 @@
     placeholder,
     separator = ',',
     tokenSeparators,
+    splitOnPaste = true,
     dragToSort = false,
     saveOnBlur = false,
     validate: validateTag,
@@ -193,13 +196,32 @@
   }
 
   function handlePaste(event: ClipboardEvent): void {
-    if (isInteractiveDisabled) return;
+    if (isInteractiveDisabled || splitOnPaste === false) return;
     const pasted = event.clipboardData?.getData('text') ?? '';
     if (!pasted) return;
-    const activeSeps = tokenSeparators && tokenSeparators.length > 0 ? tokenSeparators : [separator];
+    const combined = draft ? `${draft}${pasted}` : pasted;
+    if (splitOnPaste instanceof RegExp) {
+      const parts = combined.split(splitOnPaste).map((s) => s.trim()).filter(Boolean);
+      if (parts.length > 1 || splitOnPaste.test(pasted)) {
+        event.preventDefault();
+        for (const p of parts) add(p);
+      }
+      return;
+    }
+    const activeSeps = Array.isArray(splitOnPaste)
+      ? splitOnPaste
+      : (tokenSeparators && tokenSeparators.length > 0 ? tokenSeparators : [separator, '\n', '\r', '\t', ';', '；', '，']);
     if (activeSeps.some((sep) => Boolean(sep) && pasted.includes(sep))) {
       event.preventDefault();
-      add(draft ? `${draft}${pasted}` : pasted);
+      let chunks = [combined];
+      for (const sep of activeSeps) {
+        if (!sep) continue;
+        chunks = chunks.flatMap((c) => c.split(sep));
+      }
+      const cleanChunks = chunks.map((s) => s.trim()).filter(Boolean);
+      if (cleanChunks.length > 0) {
+        add(cleanChunks.join(separator || ','));
+      }
     }
   }
 

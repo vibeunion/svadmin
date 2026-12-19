@@ -27,6 +27,7 @@
     resolveLocalizedText,
     useOptionalShellVisibility,
   } from './layout-nav-helpers.svelte.js';
+  import { startThemeViewTransition } from '../view-transition.js';
 
   const i18n = useTranslation();
   const prefs = getUiPreferencesScope() ?? uiPreferences;
@@ -237,7 +238,7 @@
       <div class="svadmin-theme-settings__choices">
         {#each modes as mode (mode.value)}
           {@const active = currentMode === mode.value}
-          <button type="button" class="svadmin-theme-settings__choice" aria-pressed={active} onclick={() => setTheme(mode.value)}>
+          <button type="button" class="svadmin-theme-settings__choice" aria-pressed={active} onclick={(e) => void startThemeViewTransition(() => setTheme(mode.value), { origin: e })}>
             <mode.icon size={16} aria-hidden="true" />
             <span>{mode.label}</span>
             {#if active}<Check size={14} aria-hidden="true" />{/if}

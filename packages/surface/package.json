@@ -60,6 +60,15 @@
       "svelte": "./dist/rich.js",
       "default": "./dist/rich.js"
     },
+    "./charts-contracts": {
+      "types": "./dist/charts-definitions.d.ts",
+      "default": "./dist/charts-definitions.js"
+    },
+    "./charts": {
+      "types": "./dist/charts.d.ts",
+      "svelte": "./dist/charts.js",
+      "default": "./dist/charts.js"
+    },
     "./workflows": {
       "types": "./dist/workflows.d.ts",
       "default": "./dist/workflows.js"
@@ -72,6 +81,10 @@
     "./openui": {
       "types": "./dist/openui.d.ts",
       "default": "./dist/openui.js"
+    },
+    "./codegen": {
+      "types": "./dist/codegen.d.ts",
+      "default": "./dist/codegen.js"
     },
     "./server": {
       "types": "./dist/server.d.ts",

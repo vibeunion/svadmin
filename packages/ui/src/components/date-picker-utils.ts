@@ -15,10 +15,17 @@ export interface CalendarWeekRow {
   days: CalendarDayCell[];
 }
 
+export interface DisabledDateContext {
+  readonly from?: string | null | undefined;
+  readonly timeZone?: string | undefined;
+}
+
 export interface CalendarDateBounds {
   min?: string | undefined;
   max?: string | undefined;
-  disabledDate?: ((iso: string) => boolean) | undefined;
+  disabledDate?: ((iso: string, info?: DisabledDateContext) => boolean) | undefined;
+  from?: string | null | undefined;
+  timeZone?: string | undefined;
   weekStartsOn?: 0 | 1 | 6 | undefined;
 }
 
@@ -54,6 +61,54 @@ export function toIsoDate(date: Date): string {
   return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
 }
 
+/** 获取指定 IANA 时区下的当前公历日期与时间。 */
+export function formatNowInTimeZone(
+  timeZone?: string,
+  showSecond = false,
+  now: Date = new Date(),
+): { readonly dateIso: string; readonly timeStr: string } {
+  if (timeZone) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hourCycle: 'h23',
+      }).formatToParts(now);
+      const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+      const yyyy = get('year');
+      const mm = get('month');
+      const dd = get('day');
+      const hh = get('hour');
+      const min = get('minute');
+      const ss = get('second');
+      if (yyyy && mm && dd) {
+        return {
+          dateIso: `${yyyy}-${mm}-${dd}`,
+          timeStr: showSecond ? `${hh || '00'}:${min || '00'}:${ss || '00'}` : `${hh || '00'}:${min || '00'}`,
+        };
+      }
+    } catch {
+      // 非法时区标识符回退至本地时间
+    }
+  }
+  const hh = pad2(now.getHours());
+  const min = pad2(now.getMinutes());
+  const ss = pad2(now.getSeconds());
+  return {
+    dateIso: toIsoDate(now),
+    timeStr: showSecond ? `${hh}:${min}:${ss}` : `${hh}:${min}`,
+  };
+}
+
+export function getTodayIsoInTimeZone(timeZone?: string, now: Date = new Date()): string {
+  return formatNowInTimeZone(timeZone, false, now).dateIso;
+}
+
 export function addMonths(date: Date, delta: number): Date {
   return new Date(date.getFullYear(), date.getMonth() + delta, 1);
 }
@@ -84,13 +139,21 @@ export function parseIsoWeek(input: string): Date | undefined {
   return Number.isNaN(target.getTime()) ? undefined : target;
 }
 
+function buildDisabledDateInfo(bounds?: CalendarDateBounds): DisabledDateContext | undefined {
+  if (!bounds || (bounds.from === undefined && bounds.timeZone === undefined)) return undefined;
+  return {
+    ...(bounds.from !== undefined ? { from: bounds.from } : {}),
+    ...(bounds.timeZone !== undefined ? { timeZone: bounds.timeZone } : {}),
+  };
+}
+
 export function isIsoDateDisabled(iso: string, bounds?: CalendarDateBounds): boolean {
   if (!bounds) return false;
   const minDay = bounds.min ? bounds.min.slice(0, 10) : undefined;
   const maxDay = bounds.max ? bounds.max.slice(0, 10) : undefined;
   if (minDay && iso < minDay) return true;
   if (maxDay && iso > maxDay) return true;
-  return Boolean(bounds.disabledDate?.(iso));
+  return Boolean(bounds.disabledDate?.(iso, buildDisabledDateInfo(bounds)));
 }
 
 export function buildCalendarDays(year: number, month: number, bounds?: CalendarDateBounds): CalendarDayCell[] {
@@ -99,7 +162,7 @@ export function buildCalendarDays(year: number, month: number, bounds?: Calendar
   const offset = (first.getDay() - startDay + 7) % 7;
   const start = new Date(first);
   start.setDate(first.getDate() - offset);
-  const todayIso = toIsoDate(new Date());
+  const todayIso = getTodayIsoInTimeZone(bounds?.timeZone);
   return Array.from({ length: 42 }, (_, index) => {
     const date = new Date(start);
     date.setDate(start.getDate() + index);
@@ -306,7 +369,11 @@ export function isRangeUnitDisabled(
   if (minDay && endIso < minDay) return true;
   if (maxDay && startIso > maxDay) return true;
   if (bounds?.disabledDate) {
-    return Boolean(bounds.disabledDate(unitKey) || (bounds.disabledDate(startIso) && bounds.disabledDate(endIso)));
+    const info = buildDisabledDateInfo(bounds);
+    return Boolean(
+      bounds.disabledDate(unitKey, info)
+      || (bounds.disabledDate(startIso, info) && bounds.disabledDate(endIso, info)),
+    );
   }
   return false;
 }

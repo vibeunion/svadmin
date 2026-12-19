@@ -408,3 +408,65 @@ const cp = orchestrator.createCheckpoint('迁移前基线', 's1');
 // 随时一键回滚会话消息与业务状态快照：
 orchestrator.restoreCheckpoint(cp.id);
 ```
+
+## 富交互指令输入（`/` 斜杠指令、`@` 业务实体引用、粘贴/拖拽附件）与审批前改参（Edit-before-Approve）
+
+`<ChatDialog>` 输入区原生支持 `/` 斜杠指令菜单（`slashCommands`）、`@` 实时业务实体检索菜单（`mentionItems` / 异步 `onSearchMentions`）、剪贴板截图粘贴与本地文件拖拽上传，并在工具审批卡片（`<ChatActionApprovalCard>`）中提供**审批前内联修改参数（Edit-before-Approve HITL）**及底部实时 Token / 首字延迟遥测条（`usageTelemetry`）：
+
+```svelte
+<script lang="ts">
+  import { ChatDialog, type ChatSlashCommand, type ChatMentionEntity } from '@svadmin/ai-elements';
+
+  const slashCommands: ChatSlashCommand[] = [
+    { id: 'audit', command: 'audit', label: '合规库存巡检', template: '/audit 排查库存异常 SKU ' },
+  ];
+  const mentionItems: ChatMentionEntity[] = [
+    { id: 'SKU-101', label: '华东核心仓 #101', resource: 'warehouses' },
+  ];
+</script>
+
+<ChatDialog
+  {slashCommands}
+  {mentionItems}
+  allowEditableApproval={true}
+  usageTelemetry={{ promptTokens: 420, completionTokens: 185, ttftMs: 210, model: 'enterprise-v4' }}
+  onApproveAction={(toolCallId, approved, editedArgs) => {
+    // 管理员可在点击批准前直接微调模型生成的写操作参数
+    console.info('审批结果:', toolCallId, approved, editedArgs);
+  }}
+/>
+```
+
+## OpenAI 兼容 SSE 流式适配器与 `<ThoughtChain>` 多步执行时间线
+
+通过 `createOpenAiAgentProvider`（或独立子路径 `@svadmin/ai-elements/openai-sse` 中的 `parseOpenAiSseStream`、`openAiChunksToAgentEvents`），可直接对接标准 `/v1/chat/completions` 及企业私有推理网关的 `text/event-stream` 流：原生支持 `delta.content`、`delta.reasoning_content`、多并发 `delta.tool_calls` 分片 JSON 重组、首字延迟（TTFT）/Token `usage` 统计以及 `429 / 502 / 503 / 504` 首字节前指数退避重试。
+
+配合 `createThoughtChainTracker`（`@svadmin/ai-elements/thought-chain`）与 `<ThoughtChain>` 组件（或 `<ChatDialog thoughtChainItems>`），可将 AG-UI 的 `STEP_STARTED` / `STEP_FINISHED` 与工具调用/思考事件统一渲染为带毫秒级耗时与可折叠载荷检视的步骤链：
+
+```svelte
+<script lang="ts">
+  import {
+    ThoughtChain,
+    createOpenAiAgentProvider,
+    createThoughtChainTracker,
+  } from '@svadmin/ai-elements';
+
+  const tracker = createThoughtChainTracker();
+  const provider = createOpenAiAgentProvider({
+    endpoint: '/api/llm/v1/chat/completions',
+    model: 'reasoning-pro',
+    maxRetries: 2,
+    onUsage: (telemetry) => console.info('SSE usage:', telemetry),
+  });
+
+  async function runAudit(): Promise<void> {
+    for await (const ev of provider.chat([
+      { id: 'u1', role: 'user', parts: [{ type: 'text', text: '巡检高价值结算分片' }] },
+    ])) {
+      tracker.observeAgentEvent(ev);
+    }
+  }
+</script>
+
+<ThoughtChain items={tracker.getNodes()} title="智能体执行轨迹" locale="zh" />
+```

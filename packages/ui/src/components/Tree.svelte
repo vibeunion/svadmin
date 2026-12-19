@@ -89,6 +89,9 @@
     searchValue?: string;
     filterTreeNode?: (node: TreeNode, query: string) => boolean;
     highlightSearch?: boolean;
+    /** 启用树节点虚拟滚动（`virtualized` 的简写别名；显式设为 `true` 时无视阈值立即启用虚拟视口）。 */
+    virtual?: boolean | undefined;
+    virtualHeight?: number | undefined;
     virtualized?: boolean;
     virtualThreshold?: number;
     itemHeight?: number;
@@ -126,7 +129,7 @@
     actionOnClick, expandOnDoubleClick = false, multiple = false, defaultExpandAll = false,
     showLine = false, draggable = false, allowDrop, disabled: disabledProp,
     searchValue = '', filterTreeNode, highlightSearch = true,
-    virtualized = false, virtualThreshold = 50, itemHeight = 32, viewportHeight = 320,
+    virtual: virtualAlias, virtualHeight, virtualized = false, virtualThreshold = 50, itemHeight = 32, viewportHeight: viewportHeightProp = 320,
     fieldNames, loadChildren, loadMore, icon: nodeIcon, titleRender, extra: extraRender,
     emptyText: emptyTextProp, class: className = '', style: styleProp, classNames, styles: slotStyles,
     onexpand,
@@ -268,8 +271,9 @@
   });
 
   let treeScrollTop = $state(0);
+  const viewportHeight = $derived(virtualHeight ?? viewportHeightProp);
   const resolvedLoadChildren = $derived(loadMore ?? loadChildren);
-  const shouldVirtualize = $derived(virtualized && visible.length >= virtualThreshold);
+  const shouldVirtualize = $derived(virtualAlias === true ? visible.length > 0 : (Boolean(virtualAlias ?? virtualized) && visible.length >= virtualThreshold));
   const virtualStart = $derived(shouldVirtualize ? Math.max(0, Math.floor(treeScrollTop / itemHeight) - 5) : 0);
   const virtualEnd = $derived(
     shouldVirtualize ? Math.min(visible.length, Math.ceil((treeScrollTop + viewportHeight) / itemHeight) + 5) : visible.length,
@@ -606,6 +610,7 @@
     class:is-disabled={disabled || node.disabled}
     class:is-dragging={dragId === node.id}
     data-drop-position={dropTarget?.id === node.id ? dropTarget.position : undefined}
+    data-drop-level={dropTarget?.id === node.id ? item.depth : undefined}
     draggable={draggable && !disabled && !node.disabled ? 'true' : undefined}
     style={joinInlineStyles(`${rowHeight !== undefined ? `height:${rowHeight}px;` : ''}--svadmin-tree-line-offset:${item.depth * 1.25}rem;`, anatomy.styles.row)}
     data-has-depth={item.depth > 0 ? 'true' : undefined}
@@ -742,9 +747,9 @@
   .svadmin-tree__item:focus-visible { box-shadow: inset 0 0 0 var(--svadmin-focus-width) var(--ring); }
   .svadmin-tree__row.is-disabled { cursor: not-allowed; opacity: 1; color: var(--svadmin-text-4); }
   .svadmin-tree__row.is-dragging { opacity: 0.45; }
-  .svadmin-tree__row[data-drop-position='inside'] { background: color-mix(in srgb, var(--primary) 14%, transparent); }
+  .svadmin-tree__row[data-drop-position='inside'] { background: color-mix(in srgb, var(--primary) 14%, transparent); box-shadow: inset 0 0 0 1px var(--primary); }
   .svadmin-tree__row[data-drop-position='before']::before,
-  .svadmin-tree__row[data-drop-position='after']::after { position: absolute; inset-inline: 0; height: 2px; background: var(--primary); content: ''; }
+  .svadmin-tree__row[data-drop-position='after']::after { position: absolute; inset-inline-start: var(--svadmin-tree-line-offset, 0px); inset-inline-end: 0; height: 2px; background: var(--primary); border-radius: 999px; content: ''; }
   .svadmin-tree__row[data-drop-position='before']::before { inset-block-start: 0; }
   .svadmin-tree__row[data-drop-position='after']::after { inset-block-end: 0; }
   .svadmin-tree__indent { display: flex; align-items: center; gap: var(--svadmin-space-1); min-height: var(--svadmin-tree-node-height, 2rem); padding-block: 0.2rem; padding-inline-end: var(--svadmin-space-2); }

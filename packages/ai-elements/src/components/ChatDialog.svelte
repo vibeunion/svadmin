@@ -30,16 +30,16 @@
   import Message from './Message.svelte';
   import MessageContent from './MessageContent.svelte';
   import MessageToolbar from './MessageToolbar.svelte';
+  import ChatActionApprovalCard from './ChatActionApprovalCard.svelte';
+  import ChatDialogComposer from './ChatDialogComposer.svelte';
   import ChatDialogThreadBar from './ChatDialogThreadBar.svelte';
-  import PromptSlotBar from './PromptSlotBar.svelte';
-  import PromptInput from './prompt-input/PromptInput.svelte';
+  import ThoughtChain from './ThoughtChain.svelte';
   import Reasoning from './Reasoning.svelte';
   import Response from './Response.svelte';
   import { splitInlineSurfaceDslSegments } from '../inline-surface-dsl.js';
   import { compilePromptFromSlots, type PromptSlotValues } from '../prompt-slots.js';
   import Sources from './Sources.svelte';
   import Tool from './Tool.svelte';
-  import { formatToolValue } from './tool/status.js';
   import { cn, safeResourceUrl } from '../utils.js';
   import {
     buildHistoryScopeToken,
@@ -74,6 +74,13 @@
     promptSlots = [],
     promptSlotValues,
     onPromptSlotChange,
+    slashCommands = [],
+    mentionItems = [],
+    onSearchMentions,
+    allowApprovalEdit = true,
+    onApproveAction,
+    usageTelemetry,
+    thoughtChainItems = [],
     surfaceCanvas,
     persistKey,
     onPersist,
@@ -393,6 +400,7 @@
     approvalIds,
     approvalErrors,
     pendingApprovalEntries,
+    getOnApproveAction: () => onApproveAction,
   };
 
   async function sendMessage(
@@ -416,8 +424,9 @@
     approvalId: string,
     partId: string | undefined,
     decision: ApprovalDecision,
+    editedArgs?: Record<string, unknown>,
   ): Promise<void> {
-    return runChatApprovalResponse(runHost, approvalId, partId, decision);
+    return runChatApprovalResponse(runHost, approvalId, partId, decision, editedArgs);
   }
 
   function stopStreaming(): void {
@@ -577,6 +586,11 @@
           {#if session}
             <ChatDialogThreadBar {session} disabled={activeStreaming} />
           {/if}
+          {#if thoughtChainItems.length > 0}
+            <div class="border-b border-border/60 px-3 py-2" data-testid="chat-dialog-thought-chain">
+              <ThoughtChain items={thoughtChainItems} size="sm" locale="en" />
+            </div>
+          {/if}
           {#if persistenceError}
             <div class="border-b border-destructive/25 bg-destructive/10 px-4 py-2 text-xs text-destructive" role="alert">
               {persistenceError}
@@ -675,40 +689,17 @@
                         {#if part.approved === undefined}
                           {@const approvalError = approvalErrors.get(part.approvalId)}
                           {@const approvalPending = pendingApprovalEntries.has(part.approvalId)}
-                          <div class="svadmin-ai__surface my-2 space-y-3 p-3" role="group" aria-label={part.description}>
-                            <div>
-                              <p class="text-sm font-medium">Approval required</p>
-                              <p class="svadmin-ai__muted mt-1 text-xs">{part.description}</p>
-                              <p class="mt-2 text-xs font-medium">Tool: {part.tool}</p>
-                              <pre
-                                class="mt-2 max-h-48 overflow-auto rounded bg-muted p-2 text-xs"
-                                aria-label={`Arguments for ${part.tool}`}
-                              >{formatToolValue(part.input)}</pre>
-                            </div>
-                            <div class="flex flex-wrap gap-2">
-                              <button
-                                type="button"
-                                class="svadmin-ai__button min-h-8 px-3 text-xs"
-                                aria-label={`Approve: ${part.description}`}
-                                disabled={approvalPending}
-                                onclick={() => void respondToApproval(part.approvalId, part.id, 'approved')}
-                              >
-                                {approvalPending ? 'Submitting…' : 'Approve'}
-                              </button>
-                              <button
-                                type="button"
-                                class="svadmin-ai__button svadmin-ai__button--danger min-h-8 px-3 text-xs"
-                                aria-label={`Reject: ${part.description}`}
-                                disabled={approvalPending}
-                                onclick={() => void respondToApproval(part.approvalId, part.id, 'rejected')}
-                              >
-                                Reject
-                              </button>
-                            </div>
-                            {#if approvalError}
-                              <p class="text-xs text-destructive" role="alert">{approvalError}</p>
-                            {/if}
-                          </div>
+                          <ChatActionApprovalCard
+                            approvalId={part.approvalId}
+                            tool={part.tool}
+                            description={part.description}
+                            input={part.input}
+                            editable={allowApprovalEdit}
+                            pending={approvalPending}
+                            {...(approvalError !== undefined ? { error: approvalError } : {})}
+                            onApprove={(editedInput) => void respondToApproval(part.approvalId, part.id, 'approved', editedInput)}
+                            onReject={() => void respondToApproval(part.approvalId, part.id, 'rejected')}
+                          />
                         {:else}
                           <Tool
                             name={part.tool}
@@ -749,29 +740,24 @@
             </ConversationContent>
           </Conversation>
 
-          <footer class="shrink-0 border-t border-border/70 bg-card p-3">
-            {#if promptSlots.length > 0}
-              <PromptSlotBar
-                slots={promptSlots}
-                values={activeSlotValues}
-                disabled={activeStreaming}
-                onchange={(nextVals) => {
-                  localSlotValues = nextVals;
-                  onPromptSlotChange?.(nextVals);
-                }}
-              />
-            {/if}
-            <PromptInput
-              bind:value={inputValue}
-              bind:attachments={inputAttachments}
-              disabled={activeStreaming}
-              loading={activeStreaming}
-              placeholder="Type a message…"
-              ariaLabel="Message AI assistant"
-              onsubmit={(detail) => { void sendMessage(detail.value, detail.attachments); }}
-              onstop={stopStreaming}
-            />
-          </footer>
+          <ChatDialogComposer
+            bind:value={inputValue}
+            bind:attachments={inputAttachments}
+            disabled={activeStreaming}
+            loading={activeStreaming}
+            {promptSlots}
+            promptSlotValues={activeSlotValues}
+            onPromptSlotChange={(nextVals) => {
+              localSlotValues = nextVals;
+              onPromptSlotChange?.(nextVals);
+            }}
+            {slashCommands}
+            {mentionItems}
+            {...(onSearchMentions ? { onSearchMentions } : {})}
+            {...(usageTelemetry ? { usageTelemetry } : {})}
+            onsubmit={(detail) => { void sendMessage(detail.value, detail.attachments); }}
+            onstop={stopStreaming}
+          />
         {/if}
       </section>
     {/if}

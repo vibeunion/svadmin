@@ -3,7 +3,7 @@
   import type { SurfaceWidgetRendererProps } from '../catalog.js';
   import type { TabsContainerWidgetProps } from '../rich-definitions.js';
 
-  let { widgetId, props, onSelectRecord }: SurfaceWidgetRendererProps = $props();
+  let { widgetId, props, onSelectRecord, renderChildWidgets }: SurfaceWidgetRendererProps = $props();
   const typed = $derived(props as unknown as TabsContainerWidgetProps);
   const tabs = $derived(typed.tabs ?? []);
   let selectedKey = $state<string>(untrack(() => typed.defaultTab ?? typed.tabs?.[0]?.key ?? ''));
@@ -56,7 +56,14 @@
       class="svadmin-surface-tabs__panel"
       data-surface-tabpanel={activeTab.key}
     >
-      <p class="svadmin-surface-tabs__summary">{activeTab.summary}</p>
+      {#if activeTab.summary}
+        <p class="svadmin-surface-tabs__summary">{activeTab.summary}</p>
+      {/if}
+      {#if renderChildWidgets && activeTab.widgetIds && activeTab.widgetIds.length > 0}
+        <div class="svadmin-surface-tabs__children" data-surface-tab-children={activeTab.key}>
+          {@render renderChildWidgets(activeTab.widgetIds)}
+        </div>
+      {/if}
     </div>
   {/if}
 </div>
@@ -105,7 +112,13 @@
     background: var(--background);
     font-size: 0.6875rem;
   }
-  .svadmin-surface-tabs__panel { padding-top: 0.75rem; }
+  .svadmin-surface-tabs__panel {
+    padding-top: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .svadmin-surface-tabs__children { min-width: 0; }
   .svadmin-surface-tabs__summary {
     margin: 0;
     color: var(--foreground);

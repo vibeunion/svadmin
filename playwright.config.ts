@@ -13,7 +13,15 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        ...(process.env['PLAYWRIGHT_SINGLE_PROCESS'] === '1'
+          ? { launchOptions: { args: ['--single-process', '--no-zygote', '--no-proxy-server'] } }
+          : {}),
+      },
+    },
   ],
   webServer: {
     command: process.env.CI

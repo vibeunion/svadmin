@@ -128,6 +128,70 @@ export function buildVirtualHeaderSlots<THeader extends { readonly column: { rea
   return out;
 }
 
+export type AutoTableGroupHeaderSlot<THeader> =
+  | { readonly id: string; readonly kind: 'column'; readonly header: THeader; readonly colSpan: number }
+  | { readonly id: string; readonly kind: 'spacer'; readonly side: 'left' | 'right'; readonly widthPx: number };
+
+/**
+ * 为多级合并表头（`columnGroups` / 多行 `headerGroups`）构建水平列虚拟化槽位，
+ * 动态裁剪父级分组表头的 `colSpan` 并在固定列与可见中心窗口之间插入等宽占位列，保持 `<table>` 列栅格严格对齐。
+ */
+export function buildVirtualGroupHeaderSlots<
+  THeader extends {
+    readonly id: string;
+    readonly colSpan: number;
+    readonly isPlaceholder: boolean;
+    readonly subHeaders: readonly unknown[];
+    readonly column: { readonly id: string; readonly getLeafColumns: () => ReadonlyArray<{ readonly id: string }> };
+  },
+>(
+  headers: readonly THeader[],
+  plan: AutoTableColumnWindowPlan,
+  isColumnVisible: (id: string) => boolean,
+): AutoTableGroupHeaderSlot<THeader>[] {
+  if (!plan.isVirtualized) {
+    return headers
+      .filter((h) => {
+        if (h.isPlaceholder) return false;
+        return h.subHeaders.length > 0
+          ? h.column.getLeafColumns().some((leaf) => isColumnVisible(leaf.id))
+          : isColumnVisible(h.column.id);
+      })
+      .map((header) => ({ id: header.id, kind: 'column', header, colSpan: header.colSpan }));
+  }
+
+  const left: AutoTableGroupHeaderSlot<THeader>[] = [];
+  const center: AutoTableGroupHeaderSlot<THeader>[] = [];
+  const right: AutoTableGroupHeaderSlot<THeader>[] = [];
+
+  for (const header of headers) {
+    if (header.isPlaceholder) continue;
+    const leaves = header.subHeaders.length > 0
+      ? header.column.getLeafColumns().map((l) => l.id).filter(isColumnVisible)
+      : (isColumnVisible(header.column.id) ? [header.column.id] : []);
+    if (leaves.length === 0) continue;
+
+    const leftSpan = leaves.filter((id) => plan.pinnedLeftKeys.has(id)).length;
+    const centerSpan = leaves.filter((id) => plan.visibleCenterKeys.has(id)).length;
+    const rightSpan = leaves.filter((id) => plan.pinnedRightKeys.has(id)).length;
+
+    if (leftSpan > 0) left.push({ id: `${header.id}:left`, kind: 'column', header, colSpan: leftSpan });
+    if (centerSpan > 0) center.push({ id: header.id, kind: 'column', header, colSpan: centerSpan });
+    if (rightSpan > 0) right.push({ id: `${header.id}:right`, kind: 'column', header, colSpan: rightSpan });
+  }
+
+  const out: AutoTableGroupHeaderSlot<THeader>[] = [...left];
+  if (plan.leftSpacerPx > 0) {
+    out.push({ id: '__virtual_col_spacer_left__', kind: 'spacer', side: 'left', widthPx: plan.leftSpacerPx });
+  }
+  out.push(...center);
+  if (plan.rightSpacerPx > 0) {
+    out.push({ id: '__virtual_col_spacer_right__', kind: 'spacer', side: 'right', widthPx: plan.rightSpacerPx });
+  }
+  out.push(...right);
+  return out;
+}
+
 export function mergeReorderedVirtualColumns(
   fullIds: readonly string[],
   reorderedSlots: ReadonlyArray<{ readonly id: string }>,

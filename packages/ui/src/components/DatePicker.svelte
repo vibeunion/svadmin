@@ -9,7 +9,6 @@
   import { datePickerRecipe } from '../recipes.js';
   import { cn } from '../utils.js';
   import {
-    joinInlineStyles,
     resolveSemanticAnatomy,
     type SemanticSlotResolver,
     type SemanticSlotsFor,
@@ -24,6 +23,7 @@
     buildPickerQuarters,
     buildPickerYears,
     formatDisplayDate,
+    formatNowInTimeZone,
     getDefaultWeekStartsOn,
     initialPickerViewDate,
     isIsoDateDisabled,
@@ -36,17 +36,21 @@
     weekdayLabelsFromStart,
     type DatePickerDisabledTimeResult,
     type DatePickerShowTimeConfig,
+    type DisabledDateContext,
   } from './date-picker-utils.js';
 
   export type DatePickerMode = 'date' | 'week' | 'month' | 'year' | 'quarter';
   export interface DatePreset { label: string; value: string; }
 
-  type NativeProps = Omit<ComponentProps<typeof DateTimeInput>, 'mode' | 'value' | 'onchange'>;
+  type NativeProps = Omit<ComponentProps<typeof DateTimeInput>, 'mode' | 'value' | 'onchange' | 'disabledDate'>;
 
   interface Props extends NativeProps {
     value?: string | null | undefined;
     values?: string[] | undefined;
     multiple?: boolean | undefined;
+    /** IANA 时区别名（与 `timeZone` 等效），用于解析面板今日高亮与“此刻”时间。 */
+    timezone?: string | undefined;
+    disabledDate?: ((date: string, info?: DisabledDateContext) => boolean) | undefined;
     /** `panel` renders the calendar panel (defaults to `true`); pass `panel={false}` for native date input. */
     panel?: boolean | undefined;
     picker?: DatePickerMode | undefined;
@@ -95,9 +99,11 @@
     presets = [], shortcuts, shortcutsPosition = 'bottom', format, inputReadOnly = true, showNowBtn = false,
     dayStartOfWeek, extra, placeholder, locale: localeProp, allowClear: allowClearProp, size: sizeProp,
     variant: variantProp, status = 'normal', disabled: disabledProp, open: openProp, defaultOpen = false,
+    timezone: timezoneAlias, disabledDate: disabledDateProp,
     class: className, classNames, styles: slotStyles, onChange, onchange, onOpenChange, onopenchange, onclear, onChangeMultiple,
     ...nativeProps
   }: Props = $props();
+  const effectiveTimeZone = $derived(nativeProps.timeZone ?? timezoneAlias);
   const config = useComponentConfig();
   const formCtx = useOptionalDeclarativeFormContext();
   const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
@@ -136,7 +142,7 @@
   const showTimeConfig = $derived(resolveShowTimeConfig(showTime));
   const useRichPanel = $derived(
     panel || picker !== 'date' || showTimeConfig.enabled || effectiveShortcuts.length > 0 ||
-    nativeProps.disabledDate !== undefined || disabledTime !== undefined || format !== undefined ||
+    disabledDateProp !== undefined || effectiveTimeZone !== undefined || disabledTime !== undefined || format !== undefined ||
     extra !== undefined || showNowBtn || dayStartOfWeek !== undefined || !inputReadOnly || multiple,
   );
   const weekdays = $derived(weekdayLabelsFromStart(activeLocale, resolvedDayStart));
@@ -206,7 +212,7 @@
       return;
     }
     const parsed = parseFormattedDate(editableInputText, format);
-    if (parsed && !isIsoDateDisabled(parsed.slice(0, 10), { min: nativeProps.min, max: nativeProps.max, disabledDate: nativeProps.disabledDate })) {
+    if (parsed && !isIsoDateDisabled(parsed.slice(0, 10), { min: nativeProps.min, max: nativeProps.max, disabledDate: disabledDateProp, timeZone: effectiveTimeZone })) {
       value = parsed;
       emitChange(parsed);
       syncView();
@@ -248,12 +254,13 @@
     buildCalendarDays(viewDate.getFullYear(), viewDate.getMonth(), {
       min: nativeProps.min,
       max: nativeProps.max,
-      disabledDate: nativeProps.disabledDate,
+      disabledDate: disabledDateProp,
+      timeZone: effectiveTimeZone,
       weekStartsOn: resolvedDayStart,
     }).map((d) => ({ ...d, selected: multiple ? values.includes(d.iso) : value === d.iso })),
   );
 
-  const unitBounds = $derived({ min: nativeProps.min, max: nativeProps.max, disabledDate: nativeProps.disabledDate });
+  const unitBounds = $derived({ min: nativeProps.min, max: nativeProps.max, disabledDate: disabledDateProp, timeZone: effectiveTimeZone });
   const months = $derived(buildPickerMonths(viewDate.getFullYear(), value, (y, m) => monthLabel(activeLocale, y, m), unitBounds));
   const years = $derived(buildPickerYears(viewDate.getFullYear(), value, unitBounds));
   const weeks = $derived(buildCalendarWeeks(viewDate.getFullYear(), viewDate.getMonth(), { ...unitBounds, weekStartsOn: resolvedDayStart }));
@@ -336,12 +343,7 @@
 
   function chooseNow(): void {
     if (disabled) return;
-    const now = new Date();
-    const iso = toIso(now);
-    const hh = pad(now.getHours());
-    const min = pad(now.getMinutes());
-    const sec = pad(now.getSeconds());
-    const timeStr = showTimeConfig.showSecond ? `${hh}:${min}:${sec}` : `${hh}:${min}`;
+    const { dateIso: iso, timeStr } = formatNowInTimeZone(effectiveTimeZone, showTimeConfig.showSecond);
     const next = showTimeConfig.enabled ? `${iso}T${timeStr}` : iso;
     draftDate = iso;
     draftTime = timeStr;
@@ -435,7 +437,7 @@
 </script>
 
 {#if !useRichPanel}
-  <DateTimeInput {...nativeProps} mode="date" bind:value {defaultValue} {disabled} {size} {status} {variant} class={className} onchange={emitChange} />
+  <DateTimeInput {...nativeProps} {...(disabledDateProp ? { disabledDate: (d: string) => disabledDateProp(d) } : {})} mode="date" bind:value {defaultValue} {disabled} {size} {status} {variant} class={className} onchange={emitChange} />
 {:else}
   <div class={cn(slots.root, className)} style={anatomy.styles.root}>
   {#if nativeProps.name}

@@ -13,6 +13,8 @@
     type RichSelectValue,
   } from '@svadmin/ui';
   import TokenAnatomyInspector from '@svadmin/ui/token-inspector';
+  import EcosystemV4Section from './EcosystemV4Section.svelte';
+  import EcosystemV5Section from './EcosystemV5Section.svelte';
   import { SurfaceRenderer, defaultSurfaceCatalog } from '@svadmin/surface/svelte';
   import type { SurfaceDroppedWidget, SurfaceParamValues, SurfacePolicy, SurfaceSpec } from '@svadmin/surface';
   import {
@@ -494,6 +496,9 @@
         <TokenAnatomyInspector locale={isZh ? 'zh' : 'en'} maxVisibleTokens={24} />
       </ConfigProvider>
     </section>
+
+    <EcosystemV4Section {isZh} />
+    <EcosystemV5Section {isZh} />
   </ContentPageShell>
 </div>
 

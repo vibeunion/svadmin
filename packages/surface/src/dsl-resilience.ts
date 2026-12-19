@@ -1,38 +1,17 @@
 import type { SurfaceAgentCannotFulfill } from './agent.js';
 import { SURFACE_AGENT_RESPONSE_SCHEMA_VERSION } from './agent-contract.js';
+import { formatSurfaceDsl, parseSurfaceDsl, type SurfaceDslErrorCode, type SurfacePendingWidget } from './dsl.js';
 import {
-  formatSurfaceDsl,
-  parseSurfaceDsl,
-  type SurfaceDslErrorCode,
-  type SurfacePendingWidget,
-} from './dsl.js';
-import {
-  buildSurfaceDslCallMap,
-  DSL_FORBIDDEN_KEYS,
-  DSL_IDENTIFIER_RE,
-  isDslRefToken,
-  isValidDslBinding,
-  isValidDslDataSource,
-  isValidDslGridSpan,
-  parseDslStatementTokens,
-  SURFACE_DSL_LIMITS,
-  SurfaceDslError,
+  buildSurfaceDslCallMap, DSL_FORBIDDEN_KEYS, DSL_IDENTIFIER_RE, isDslRefToken, isValidDslBinding,
+  isValidDslDataSource, isValidDslGridSpan, parseDslStatementTokens, SURFACE_DSL_LIMITS, SurfaceDslError,
 } from './dsl-lexer.js';
 import { isJsonValue } from './json.js';
 import {
-  SURFACE_LIMITS,
-  SURFACE_SCHEMA_VERSION,
-  type JsonObject,
-  type SurfaceBinding,
-  type SurfaceCatalog,
-  type SurfaceDataSource,
-  type SurfaceGridSpan,
-  type SurfacePolicy,
-  type SurfaceSpec,
-  type SurfaceValidationCode,
-  type SurfaceValidationIssue,
-  type SurfaceWidget,
+  SURFACE_LIMITS, SURFACE_SCHEMA_VERSION, type JsonObject, type SurfaceBinding, type SurfaceCatalog,
+  type SurfaceDataSource, type SurfaceGridSpan, type SurfacePolicy, type SurfaceSpec,
+  type SurfaceValidationCode, type SurfaceValidationIssue, type SurfaceWidget,
 } from './types.js';
+import { extractPartialStreamingWidget, type PartialStreamingWidgetSnapshot } from './streaming-partial.js';
 import { validateSurfaceSpec } from './validation.js';
 
 /**
@@ -66,6 +45,8 @@ export type ResilientSurfaceDslResult =
     readonly pendingWidgets: readonly SurfacePendingWidget[];
     readonly droppedWidgets: readonly SurfaceDroppedWidget[];
     readonly repairs: readonly SurfaceDslRepairRecord[];
+    /** 当前尚未闭合行内已渐进解析出的表格列或表单字段快照。 */
+    readonly partialWidget?: PartialStreamingWidgetSnapshot;
   }
   | {
     readonly ok: true;
@@ -675,6 +656,15 @@ export function createResilientSurfaceDslStream(options: ResilientSurfaceDslOpti
     return changed;
   }
 
+  function withPartial(
+    res: ResilientSurfaceDslResult,
+    partial: PartialStreamingWidgetSnapshot | null,
+  ): ResilientSurfaceDslResult {
+    if (!res.ok || res.action !== 'propose') return res;
+    const { partialWidget: _prev, ...clean } = res;
+    return partial ? { ...clean, partialWidget: partial } : clean;
+  }
+
   return {
     push(chunk: string): ResilientSurfaceDslResult {
       if (terminalFailure) return terminalFailure;
@@ -685,8 +675,12 @@ export function createResilientSurfaceDslStream(options: ResilientSurfaceDslOpti
           return failClosed('limit', 'Surface DSL input exceeds maximum size');
         }
         const changed = consumeChunk(chunk);
-        if (!changed) return latestResult;
-        latestResult = materialize(false);
+        const partial = pendingBuffer.length > 0 ? extractPartialStreamingWidget(pendingBuffer) : null;
+        if (!changed) {
+          latestResult = withPartial(latestResult, partial);
+          return latestResult;
+        }
+        latestResult = withPartial(materialize(false), partial);
         return latestResult;
       } catch (err) {
         const code = err instanceof SurfaceDslError ? err.code : 'syntax';

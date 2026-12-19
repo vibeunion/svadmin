@@ -22,6 +22,7 @@
   import {
     buildAutoTableColumnWindow,
     buildVirtualBodyCellSlots,
+    buildVirtualGroupHeaderSlots,
     buildVirtualHeaderSlots,
     handleAutoTableGridKeydown,
     mergeReorderedVirtualColumns,
@@ -251,7 +252,7 @@
       columns: visibleCols.map((col) => ({ key: col.id, fixed: stickySide(col) || undefined, widthPx: column_getSize(col) })),
       scrollLeft: containerScrollLeft,
       viewportWidth: containerViewportWidth,
-      enabled: Boolean(columnVirtualization && headerGroups.length === 1 && !columnGroups?.length),
+      enabled: Boolean(columnVirtualization),
       overscan: columnOverscan,
     });
   });
@@ -460,22 +461,24 @@
       {:else}
         {#each headerGroups as headerGroup, groupIndex (groupIndex)}
           <TableUI.Row>
-            {#each headerGroup.headers as header (header.id)}
-              {@const isGroupHeader = header.subHeaders.length > 0}
-              {@const hasVisibleLeaf = isGroupHeader ? header.column.getLeafColumns().some((leaf) => isColumnVisible(leaf.id)) : isColumnVisible(header.column.id)}
-              {#if !header.isPlaceholder && hasVisibleLeaf}
+            {#each buildVirtualGroupHeaderSlots(headerGroup.headers, columnWindowPlan, isColumnVisible) as groupSlot (groupSlot.id)}
+              {#if groupSlot.kind === 'spacer'}
+                <TableUI.Head aria-hidden="true" data-virtual-col-spacer={groupSlot.side} style="width:{groupSlot.widthPx}px;min-width:{groupSlot.widthPx}px;max-width:{groupSlot.widthPx}px;padding:0;border:0;" />
+              {:else}
+                {@const header = groupSlot.header}
+                {@const isGroupHeader = header.subHeaders.length > 0}
                 {@const sticky = isGroupHeader ? false : stickySide(header.column)}
                 {@const stickyEdge = isGroupHeader ? undefined : stickyEdgeAttr(header.column, stickyEdgeIds)}
-                {@const headRowSpan = !isGroupHeader && headerGroups.length - groupIndex > 1 ? headerGroups.length - groupIndex : undefined}
+                {@const headRowSpan = !isGroupHeader && !columnWindowPlan.isVirtualized && headerGroups.length - groupIndex > 1 ? headerGroups.length - groupIndex : undefined}
                 <TableUI.Head
                   data-svadmin-field={isGroupHeader ? undefined : header.id}
                   data-svadmin-column-group={isGroupHeader ? header.column.id : undefined}
-                  colspan={header.colSpan > 1 ? header.colSpan : undefined}
+                  colspan={groupSlot.colSpan > 1 ? groupSlot.colSpan : undefined}
                   rowspan={headRowSpan}
                   {sticky}
                   data-sticky-edge={stickyEdge}
                   class={cn('border-b border-border bg-muted/25 font-medium tracking-normal text-muted-foreground', sticky ? 'z-30' : stickyHeader ? 'z-20' : '', isGroupHeader ? 'text-center border-x border-border/50' : '', !sticky && resizableColumns && !isGroupHeader ? 'relative' : '')}
-                  style={isGroupHeader ? undefined : headerColumnStyle(header, resizableColumns)}
+                  style={isGroupHeader ? undefined : headerColumnStyle(header, resizableColumns || columnWindowPlan.isVirtualized)}
                 >
                   {#if isGroupHeader}
                     {typeof header.column.columnDef.header === 'function' ? header.column.columnDef.header(header.getContext()) : header.id}

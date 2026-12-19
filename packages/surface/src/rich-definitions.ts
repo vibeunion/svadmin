@@ -33,8 +33,9 @@ export const tabsContainerPropsSchema = Type.Object(
         {
           key: fieldKeySchema,
           label: Type.String({ minLength: 1, maxLength: 48 }),
-          summary: Type.String({ minLength: 1, maxLength: 320 }),
+          summary: Type.Optional(Type.String({ minLength: 1, maxLength: 320 })),
           badge: Type.Optional(Type.String({ minLength: 1, maxLength: 24 })),
+          widgetIds: Type.Optional(Type.Array(fieldKeySchema, { maxItems: 12 })),
         },
         { additionalProperties: false },
       ),
@@ -54,13 +55,34 @@ export const collapseContainerPropsSchema = Type.Object(
         {
           key: fieldKeySchema,
           title: Type.String({ minLength: 1, maxLength: 80 }),
-          body: Type.String({ minLength: 1, maxLength: 400 }),
+          body: Type.Optional(Type.String({ minLength: 1, maxLength: 400 })),
           meta: Type.Optional(Type.String({ minLength: 1, maxLength: 40 })),
+          widgetIds: Type.Optional(Type.Array(fieldKeySchema, { maxItems: 12 })),
         },
         { additionalProperties: false },
       ),
       { minItems: 1, maxItems: 12 },
     ),
+  },
+  { additionalProperties: false },
+);
+
+export const splitContainerPropsSchema = Type.Object(
+  {
+    title: Type.Optional(Type.String({ minLength: 1, maxLength: 80 })),
+    ratio: Type.Optional(
+      Type.Union([
+        Type.Literal('1:1'),
+        Type.Literal('1:2'),
+        Type.Literal('2:1'),
+        Type.Literal('1:3'),
+        Type.Literal('3:1'),
+      ]),
+    ),
+    leftTitle: Type.Optional(Type.String({ minLength: 1, maxLength: 48 })),
+    rightTitle: Type.Optional(Type.String({ minLength: 1, maxLength: 48 })),
+    leftWidgetIds: Type.Array(fieldKeySchema, { maxItems: 12 }),
+    rightWidgetIds: Type.Array(fieldKeySchema, { maxItems: 12 }),
   },
   { additionalProperties: false },
 );
@@ -96,7 +118,12 @@ export const surfaceFormFieldSchema = Type.Object(
       Type.Literal('number'),
       Type.Literal('boolean'),
       Type.Literal('select'),
+      Type.Literal('textarea'),
+      Type.Literal('date'),
     ]),
+    required: Type.Optional(Type.Boolean()),
+    min: Type.Optional(Type.Number()),
+    max: Type.Optional(Type.Number()),
     placeholder: Type.Optional(Type.String({ maxLength: 80 })),
     defaultValue: Type.Optional(
       Type.Union([
@@ -124,6 +151,7 @@ export const surfaceFormPropsSchema = Type.Object(
 export type CalloutWidgetProps = Static<typeof calloutPropsSchema>;
 export type TabsContainerWidgetProps = Static<typeof tabsContainerPropsSchema>;
 export type CollapseContainerWidgetProps = Static<typeof collapseContainerPropsSchema>;
+export type SplitContainerWidgetProps = Static<typeof splitContainerPropsSchema>;
 export type PieChartWidgetProps = Static<typeof pieChartPropsSchema>;
 export type SurfaceFormWidgetProps = Static<typeof surfaceFormPropsSchema>;
 
@@ -139,7 +167,7 @@ export const richSurfaceWidgetDefinitions: readonly SurfaceWidgetDefinition[] = 
     type: 'tabs-container',
     dataKind: 'none',
     propsSchema: tabsContainerPropsSchema,
-    description: 'Interactive tabbed summary container; switching tabs can drive reactive $params drill-down.',
+    description: 'Interactive tabbed container supporting nested child widgetIds and reactive $params drill-down.',
     examples: [{
       title: 'Regional Views',
       defaultTab: 'apac',
@@ -148,17 +176,41 @@ export const richSurfaceWidgetDefinitions: readonly SurfaceWidgetDefinition[] = 
         { key: 'eu', label: 'EU', summary: 'Frankfurt failover standby ready.' },
       ],
     }],
+    getChildWidgetIds: (props: JsonObject) => {
+      const decoded = Value.Decode(tabsContainerPropsSchema, props);
+      return decoded.tabs.flatMap((tab) => tab.widgetIds ?? []);
+    },
   },
   {
     type: 'collapse-container',
     dataKind: 'none',
     propsSchema: collapseContainerPropsSchema,
-    description: 'Collapsible disclosure panels for runbooks, diagnostics, and grouped explanations.',
+    description: 'Collapsible disclosure panels supporting nested child widgetIds for runbooks and grouped views.',
     examples: [{
       title: 'Runbook Steps',
       accordion: true,
       panels: [{ key: 'step1', title: 'Verify quota', body: 'Check tenant rate-limit headroom.' }],
     }],
+    getChildWidgetIds: (props: JsonObject) => {
+      const decoded = Value.Decode(collapseContainerPropsSchema, props);
+      return decoded.panels.flatMap((panel) => panel.widgetIds ?? []);
+    },
+  },
+  {
+    type: 'split-container',
+    dataKind: 'none',
+    propsSchema: splitContainerPropsSchema,
+    description: 'Two-column master-detail split layout container nesting leftWidgetIds and rightWidgetIds.',
+    examples: [{
+      title: 'Master-Detail View',
+      ratio: '1:2',
+      leftWidgetIds: [],
+      rightWidgetIds: [],
+    }],
+    getChildWidgetIds: (props: JsonObject) => {
+      const decoded = Value.Decode(splitContainerPropsSchema, props);
+      return [...decoded.leftWidgetIds, ...decoded.rightWidgetIds];
+    },
   },
   {
     type: 'pie-chart',
@@ -185,7 +237,7 @@ export const richSurfaceWidgetDefinitions: readonly SurfaceWidgetDefinition[] = 
 ];
 
 /**
- * 在现有目录基础上组合注册容器、饼图与受控表单组件定义，保持默认核心目录精简与向后兼容。
+ * 在现有目录基础上组合注册容器（Tabs/Collapse/Split/Callout）、饼图与受控表单组件定义。
  */
 export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfaceDefinitions): SurfaceCatalog {
   const reserved = new Set(richSurfaceWidgetDefinitions.map((widget) => widget.type));

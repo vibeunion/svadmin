@@ -294,3 +294,45 @@ const paramBindings: SurfaceParamBindingsSpec = {
   ],
 };
 ```
+
+## Bounded Recursive Containers, Conditional `visibleWhen`, BI Charts & MCP App Compiler
+
+`@svadmin/surface` supports bounded recursive container composition up to depth 3 (`TabsContainer`, `CollapseContainer`, `SplitContainer`—with compile-time cycle, unknown-child, and multi-parent rejection), declarative `$params`-driven `visibleWhen` predicates, extended `surface-form` fields (`textarea`, `date`, `required`, `min`, `max`), and the tree-shakable `@svadmin/surface/charts` subpath (`funnel-chart`, `radar-chart`, `gauge-chart`, `dual-axes-chart` with click-to-`$params` drill-down):
+
+```ts
+import { createRichSurfaceCatalog } from '@svadmin/surface/rich';
+import { createChartsSurfaceCatalog } from '@svadmin/surface/charts';
+import { renderSurfaceMCPAppHtml } from '@svadmin/mcp';
+
+const catalog = createChartsSurfaceCatalog(createRichSurfaceCatalog());
+
+// Compile a validated SurfaceSpec + prefetched snapshots into a self-contained MCP App HTML view (ui://svadmin/surfaces/{id})
+const html = renderSurfaceMCPAppHtml({
+  spec: validatedSurfaceSpec,
+  data: resolvedSnapshots,
+});
+```
+
+## Surface-to-Svelte 5 Codegen (`@svadmin/surface/codegen`), Guarded Mutations & Intra-Widget Streaming
+
+- **Eject generative canvases to Svelte 5 Runes or Block Registry manifests**: Import `compileSurfaceToSvelte`, `exportSurfaceAsRegistryBlock`, and `exportSurfaceAsRegistryManifest` from `@svadmin/surface/codegen` to compile any validated `SurfaceSpec` (recursive containers, `visibleWhen`, `$params`, charts, tables, forms) into clean `.svelte` Runes components or `svadmin-block-registry/v1` manifests with FIPS 180-4 SHA-256 digests.
+- **Fail-closed `SurfaceFormWidget` writeback (`SurfacePolicy.mutations` + `executeSurfaceMutation`)**: Mutations remain denied unless explicitly whitelisted under `policy.resources[resource].mutations.create` / `update` with `allowedFields`, optional TypeBox `schema`, and optional `requireApproval: true` HITL editing + re-validation; `SurfaceRenderer` automatically calls `refresh()` on bound sources upon commit.
+- **Intra-widget partial prop streaming (`extractPartialStreamingWidget`)**: While an open `ResourceTable` or `SurfaceForm` statement is still streaming mid-line, `createResilientSurfaceDslStream` surfaces already-closed `columns[0..k]` or `fields[0..k]` via `partialWidget`, enabling `SurfaceRenderer` to render progressive headers with an inline trailing pulse shimmer.
+- **Bidirectional SEP-1865 MCP-App JSON-RPC**: `renderSurfaceMCPAppHtml` handles host `ui/themeChanged`, `ui/updateData`, and `ui/setParams` messages while reporting live iframe dimensions via `ResizeObserver` (`ui/notifications/sizeChanged`).
+
+```ts
+import {
+  compileSurfaceToSvelte,
+  exportSurfaceAsRegistryManifest,
+} from '@svadmin/surface/codegen';
+
+const artifact = compileSurfaceToSvelte(validatedSurfaceSpec, {
+  componentName: 'RevenueAuditCockpit',
+  paramBindings,
+});
+
+const registryManifest = exportSurfaceAsRegistryManifest(validatedSurfaceSpec, {
+  blockName: 'revenue-audit-cockpit',
+  category: 'ai',
+});
+```

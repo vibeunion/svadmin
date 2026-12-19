@@ -10,16 +10,15 @@
   import { formatSurfaceMessage, resolveSurfaceMessages, surfaceErrorMessage } from '../localization.js';
   import { asChartPoints, compactChartLabel } from '../widget-data.js';
 
-  let { props, data, locale = 'en-US', messages }: SurfaceWidgetRendererProps = $props();
+  let { props, data, locale = 'en-US', messages, onSelectRecord }: SurfaceWidgetRendererProps = $props();
   const activeMessages = $derived(resolveSurfaceMessages(locale, messages));
 
   const chartProps = $derived(Value.Decode(lineChartPropsSchema, props));
   const points = $derived(data.status === 'ready'
     ? asChartPoints(data.value, chartProps.labelField, chartProps.valueField)
     : null);
-  const chartData = $derived(points?.ok
-    ? points.value.map((point) => ({ ...point, label: compactChartLabel(point.label, 8, locale) }))
-    : []);
+  const rawPoints = $derived(points?.ok ? points.value : []);
+  const chartData = $derived(rawPoints.map((point) => ({ ...point, label: compactChartLabel(point.label, 8, locale) })));
 </script>
 
 <Card>
@@ -39,6 +38,12 @@
           data={chartData}
           showDots={chartProps.showDots ?? true}
           fill={chartProps.fill ?? true}
+          onSelect={onSelectRecord ? (payload) => {
+            const raw = rawPoints[payload.index];
+            if (raw) {
+              onSelectRecord({ [chartProps.labelField]: raw.label, [chartProps.valueField]: raw.value });
+            }
+          } : undefined}
         />
       </div>
     {:else}

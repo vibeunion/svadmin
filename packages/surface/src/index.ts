@@ -17,17 +17,33 @@ export type {
   SurfaceGridLayout,
   SurfaceGridSpan,
   SurfacePolicy,
+  SurfaceResourceMutationOperation,
+  SurfaceResourceMutationRule,
+  SurfaceResourceMutationsPolicy,
   SurfaceResourcePolicy,
   SurfaceSort,
   SurfaceSpec,
   SurfaceValidationCode,
   SurfaceValidationIssue,
   SurfaceValidationResult,
+  SurfaceVisibilityCondition,
+  SurfaceVisibilityOperator,
   SurfaceWidget,
   SurfaceWidgetDataState,
   SurfaceWidgetDefinition,
 } from './types.js';
 export { validateSurfaceSpec } from './validation.js';
+export { executeSurfaceMutation } from './mutations.js';
+export type {
+  ExecuteSurfaceMutationOptions,
+  SurfaceMutationApprovalDecision,
+  SurfaceMutationApprovalRequest,
+  SurfaceMutationBinding,
+  SurfaceMutationErrorCode,
+  SurfaceMutationResult,
+} from './mutations.js';
+export { extractPartialStreamingWidget } from './streaming-partial.js';
+export type { PartialStreamingWidgetSnapshot } from './streaming-partial.js';
 export { SURFACE_INTERACTION_MAX_CHARACTERS, projectInteractionRecord, projectInteractionValues } from './interactions.js';
 export type { SurfaceInteraction, SurfaceInteractionEvent } from './interactions.js';
 export type { SurfaceMessages } from './localization.js';
@@ -130,6 +146,8 @@ export type {
 export {
   coerceSurfaceParamValue,
   validateSurfaceParamBindings,
+  evaluateSurfaceVisibility,
+  isSurfaceWidgetVisible,
   resolveParameterizedSurfaceSpec,
   resolveSurfaceInteractionParamPatch,
   createSurfaceParamController,
@@ -142,6 +160,7 @@ export type {
   SurfaceParamSortBinding,
   SurfaceParamPageSizeBinding,
   SurfaceParamActionBinding,
+  SurfaceWidgetVisibilityBinding,
   SurfaceParamBindingsSpec,
   SurfaceParamValues,
   CreateSurfaceParamControllerOptions,

@@ -2,12 +2,16 @@
   import type { Snippet } from 'svelte';
   import { untrack } from 'svelte';
   import { useTranslation } from '@svadmin/core/i18n';
-  import { ArrowDown, ArrowUp, ArrowUpDown, RotateCw } from '@lucide/svelte';
+  import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, RotateCw } from '@lucide/svelte';
   import { Button } from './ui/button/index.js';
   import { Checkbox } from './ui/checkbox/index.js';
   import { useComponentConfig } from './component-config.js';
   import { componentText } from './component-messages.js';
   import { observeHorizontalScrollEdges } from './auto-table-helpers.js';
+  import {
+    bindVirtualColumnResize, collectExpandableVirtualRowKeys, flattenVirtualTreeRows,
+    resolveVirtualSummaryCells, type VirtualTableSummaryProp, type VirtualTreeFlatEntry,
+  } from './virtual-table-helpers.js';
   import {
     joinInlineStyles,
     resolveSemanticAnatomy,
@@ -67,6 +71,16 @@
     onSortChange?: (sort: VirtualTableSortState | undefined) => void;
     resizableColumns?: boolean;
     onColumnResize?: (key: string, width: number) => void;
+    /** 树形子节点字段名（默认 'children'）；当行数据包含对象数组时自动启用分层折叠展开。 */
+    childrenColumnName?: string | undefined;
+    expandedRowKeys?: (string | number)[] | undefined;
+    defaultExpandedRowKeys?: (string | number)[] | undefined;
+    defaultExpandAllRows?: boolean | undefined;
+    onExpandedRowsChange?: ((keys: (string | number)[]) => void) | undefined;
+    /** 树形层级每级缩进像素（默认 16）。 */
+    indentSize?: number | undefined;
+    /** 吸底粘性汇总行（支持列键映射对象或聚合函数，与横向虚拟列及冻结列同步滚动）。 */
+    summary?: VirtualTableSummaryProp | undefined;
     class?: string;
     classNames?: SemanticSlotResolver<SemanticSlotsFor<'Table'>> | undefined;
     styles?: SemanticSlotResolver<SemanticSlotsFor<'Table'>> | undefined;
@@ -97,6 +111,13 @@
     onSortChange,
     resizableColumns = false,
     onColumnResize,
+    childrenColumnName = 'children',
+    expandedRowKeys = $bindable(undefined),
+    defaultExpandedRowKeys,
+    defaultExpandAllRows = false,
+    onExpandedRowsChange,
+    indentSize = 16,
+    summary,
     class: className = '',
     classNames,
     styles,
@@ -109,6 +130,7 @@
   let cellRange = $state<GridCellRange | null>(null);
   let viewport: HTMLDivElement | undefined = $state();
   let headerEl: HTMLDivElement | undefined = $state();
+  let summaryEl: HTMLDivElement | undefined = $state();
   let columnWidths = $state<Record<string, number>>({});
   let observedScope = untrack(() => scopeKey);
   const i18n = useTranslation();
@@ -219,6 +241,9 @@
       if (headerEl && headerEl.scrollLeft !== target.scrollLeft) {
         headerEl.scrollLeft = target.scrollLeft;
       }
+      if (summaryEl && summaryEl.scrollLeft !== target.scrollLeft) {
+        summaryEl.scrollLeft = target.scrollLeft;
+      }
     }
   }
 
@@ -303,30 +328,15 @@
   }
 
   function startColumnResize(event: PointerEvent | MouseEvent, col: VirtualTableColumn): void {
-    event.preventDefault();
-    event.stopPropagation();
-    if (typeof window === 'undefined') return;
     const headerCell = (event.currentTarget as HTMLElement).parentElement;
     const measured = headerCell ? headerCell.getBoundingClientRect().width : 0;
     const startWidth = columnWidths[col.key] ?? (measured > 0 ? Math.round(measured) : effectiveColWidthPx(col));
-    const startX = event.clientX;
-    const minW = Math.max(48, col.minWidth ?? 60);
-    const onMove = (moveEvent: PointerEvent | MouseEvent) => {
-      const nextWidth = Math.min(1200, Math.max(minW, Math.round(startWidth + (moveEvent.clientX - startX))));
-      columnWidths = { ...columnWidths, [col.key]: nextWidth };
-    };
-    const onUp = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
-      const finalW = columnWidths[col.key];
-      if (finalW !== undefined) onColumnResize?.(col.key, finalW);
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
+    bindVirtualColumnResize(event, {
+      startWidth,
+      minWidth: col.minWidth ?? 60,
+      onWidth: (nextWidth) => { columnWidths = { ...columnWidths, [col.key]: nextWidth }; },
+      onEnd: () => { const finalW = columnWidths[col.key]; if (finalW !== undefined) onColumnResize?.(col.key, finalW); },
+    });
   }
 
   function resetColumnWidth(col: VirtualTableColumn): void {
@@ -343,42 +353,52 @@
     ? Math.min(4000, Math.max(16, Math.floor(height))) : 360);
   const normalizedOverscan = $derived(Number.isFinite(overscan) && overscan >= 0
     ? Math.min(100, Math.floor(overscan)) : 4);
-  const identities = $derived.by(() => {
-    const keys: string[] = [];
-    const seen = new Set<string>();
-    for (const [index, item] of items.entries()) {
-      const id = item[rowKey];
-      if (id != null && typeof id !== 'string' && (typeof id !== 'number' || !Number.isFinite(id))) return undefined;
-      const key = id == null ? `index:${index}` : `${typeof id}:${id}`;
-      if (seen.has(key)) return undefined;
-      seen.add(key);
-      keys.push(key);
+  let internalExpandedKeys = $state<(string | number)[]>([]);
+  let treeInitialized = false;
+  $effect.pre(() => {
+    if (!treeInitialized) {
+      treeInitialized = true;
+      if (expandedRowKeys === undefined) {
+        if (defaultExpandAllRows && childrenColumnName) {
+          internalExpandedKeys = collectExpandableVirtualRowKeys(items, rowKey, childrenColumnName);
+        } else if (defaultExpandedRowKeys) {
+          internalExpandedKeys = [...defaultExpandedRowKeys];
+        }
+      }
     }
-    return keys;
   });
-  const displayError = $derived(error || (identities === undefined ? i18n.t('virtualTable.invalidKeys') : ''));
-  const available = $derived(!loading && !displayError);
 
-  const sortedEntries = $derived.by(() => {
-    const base = items.map((item, idx) => ({
-      item,
-      key: identities?.[idx] ?? `index:${idx}`,
-      rawId: (item[rowKey] as string | number | undefined) ?? idx,
-    }));
-    const activeSort = sort;
-    if (!activeSort || !columns.some((c) => c.key === activeSort.key && c.sortable)) return base;
-    return [...base].sort((a, b) => {
-      const av = a.item[activeSort.key];
-      const bv = b.item[activeSort.key];
-      if (av === bv) return 0;
-      if (av == null) return 1;
-      if (bv == null) return -1;
-      const cmp = typeof av === 'number' && typeof bv === 'number'
-        ? av - bv
-        : String(av).localeCompare(String(bv));
-      return activeSort.direction === 'desc' ? -cmp : cmp;
-    });
-  });
+  const activeExpandedKeys = $derived(expandedRowKeys !== undefined ? expandedRowKeys : internalExpandedKeys);
+  const expandedKeySet = $derived(new Set<string | number>(activeExpandedKeys));
+  const sortableKeySet = $derived(new Set(columns.filter((c) => c.sortable).map((c) => c.key)));
+
+  function toggleExpandRow(id: string | number, event: MouseEvent): void {
+    event.stopPropagation();
+    const next = expandedKeySet.has(id)
+      ? activeExpandedKeys.filter((k) => k !== id)
+      : [...activeExpandedKeys, id];
+    if (expandedRowKeys !== undefined) {
+      expandedRowKeys = next;
+    } else {
+      internalExpandedKeys = next;
+    }
+    onExpandedRowsChange?.(next);
+  }
+
+  const flattenedTree = $derived(
+    flattenVirtualTreeRows({
+      items,
+      rowKey,
+      childrenColumnName,
+      expandedKeySet,
+      sort,
+      sortableKeys: sortableKeySet,
+    }),
+  );
+  const displayError = $derived(error || (flattenedTree.hasInvalidKeys ? i18n.t('virtualTable.invalidKeys') : ''));
+  const available = $derived(!loading && !displayError);
+  const sortedEntries = $derived(flattenedTree.entries);
+  const summaryCells = $derived(available ? resolveVirtualSummaryCells(summary, items) : null);
 
   const selectedSet = $derived(new Set(selectedKeys));
   const allRowIds = $derived(sortedEntries.map((entry) => entry.rawId));
@@ -428,8 +448,12 @@
     rowWindow.items.map((vItem) => {
       const entry = sortedEntries[vItem.index];
       return {
+        entry,
         item: entry?.item ?? {},
         rawId: entry?.rawId ?? vItem.index,
+        depth: entry?.depth ?? 0,
+        hasChildren: entry?.hasChildren ?? false,
+        expanded: entry?.expanded ?? false,
         index: vItem.index,
         top: vItem.start,
         size: vItem.size,
@@ -520,19 +544,20 @@
   </div>
 {/snippet}
 
-{#snippet renderBodyCell(col: VirtualTableColumn, item: Record<string, unknown>, rowIndex: number)}
+{#snippet renderBodyCell(col: VirtualTableColumn, item: Record<string, unknown>, rowIndex: number, treeMeta?: VirtualTreeFlatEntry)}
   {@const colIdx = columnIndexMap.get(col.key) ?? 0}
   {@const inRange = cellNavigation && isCellInGridRange(cellRange, rowIndex, colIdx)}
   {@const isFocused = cellNavigation && cellRange?.focus.rowIndex === rowIndex && cellRange?.focus.colIndex === colIdx}
+  {@const isTreeCol = colIdx === 0 && treeMeta !== undefined && (treeMeta.depth > 0 || treeMeta.hasChildren)}
   <div
     role="cell"
     data-virtual-cell={col.key}
     data-fixed={col.fixed}
     data-cell-selected={inRange ? 'true' : undefined}
     data-cell-focused={isFocused ? 'true' : undefined}
-    style={colStyle(col, false)}
+    style={joinInlineStyles(colStyle(col, false), isTreeCol ? `padding-inline-start: calc(0.5rem + ${treeMeta.depth * Math.max(8, indentSize)}px)` : undefined)}
     class={cn(
-      'truncate px-2 font-medium text-foreground h-full flex items-center',
+      'truncate px-2 font-medium text-foreground h-full flex items-center gap-1',
       col.fixed && 'bg-card',
       col.align === 'right' ? 'justify-end text-right' : col.align === 'left' ? 'justify-start text-left' : col.align === 'center' ? 'justify-center text-center' : 'text-start',
       inRange && 'bg-primary/10',
@@ -540,7 +565,41 @@
       anatomy.classes.cell,
     )}
   >
+    {#if colIdx === 0 && treeMeta?.hasChildren}
+      <button
+        type="button"
+        data-virtual-tree-toggle={String(treeMeta.rawId)}
+        aria-expanded={treeMeta.expanded}
+        aria-label={treeMeta.expanded ? 'Collapse row' : 'Expand row'}
+        class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded hover:bg-muted text-muted-foreground hover:text-foreground"
+        onclick={(e) => toggleExpandRow(treeMeta.rawId, e)}
+      >
+        {#if treeMeta.expanded}
+          <ChevronDown class="h-3.5 w-3.5" aria-hidden="true" />
+        {:else}
+          <ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />
+        {/if}
+      </button>
+    {:else if isTreeCol}
+      <span class="inline-block w-4 shrink-0" aria-hidden="true"></span>
+    {/if}
     <span class="truncate">{item[col.key] ?? '—'}</span>
+  </div>
+{/snippet}
+
+{#snippet renderSummaryCol(col: VirtualTableColumn, cells: Readonly<Record<string, string | number>>)}
+  <div
+    role="cell"
+    data-virtual-summary-cell={col.key}
+    data-fixed={col.fixed}
+    style={colStyle(col, false)}
+    class={cn(
+      'truncate px-2 font-semibold text-foreground h-full flex items-center bg-muted/35',
+      col.fixed && 'bg-muted',
+      col.align === 'right' ? 'justify-end text-right' : col.align === 'left' ? 'justify-start text-left' : col.align === 'center' ? 'justify-center text-center' : 'text-start',
+    )}
+  >
+    <span class="truncate">{cells[col.key] ?? ''}</span>
   </div>
 {/snippet}
 
@@ -612,12 +671,15 @@
       style={joinInlineStyles(`height: ${totalHeight}px; width: ${columnVirtualization ? `${colWindow.totalWidthPx}px` : '100%'}; position: relative`, anatomy.styles.body)}
     >
       {#key scopeKey}
-      {#each visibleSlice as { item, rawId, index, top, size, key } (key)}
+      {#each visibleSlice as { entry, item, rawId, depth, hasChildren, expanded, index, top, size, key } (key)}
         {@const rowSelected = selectable && selectedSet.has(rawId)}
         <div
           role="row"
           aria-rowindex={index + 2}
+          aria-level={depth > 0 || hasChildren ? depth + 1 : undefined}
+          aria-expanded={hasChildren ? expanded : undefined}
           data-virtual-row-index={index}
+          data-tree-depth={depth > 0 || hasChildren ? depth : undefined}
           data-selected={rowSelected ? 'true' : undefined}
           class={cn(
             'absolute start-0 end-0 flex items-center px-4 border-b border-border/40 transition-colors',
@@ -644,17 +706,17 @@
               </div>
             {/if}
             {#if columnVirtualization}
-              {#each colWindow.pinnedLeft as col (col.key)}{@render renderBodyCell(col, item, index)}{/each}
+              {#each colWindow.pinnedLeft as col (col.key)}{@render renderBodyCell(col, item, index, entry)}{/each}
               {#if colWindow.leftSpacerPx > 0}
                 <div role="presentation" aria-hidden="true" data-virtual-col-spacer="left" style="width: {colWindow.leftSpacerPx}px; flex-shrink: 0;"></div>
               {/if}
-              {#each colWindow.visibleCenter as col (col.key)}{@render renderBodyCell(col, item, index)}{/each}
+              {#each colWindow.visibleCenter as col (col.key)}{@render renderBodyCell(col, item, index, entry)}{/each}
               {#if colWindow.rightSpacerPx > 0}
                 <div role="presentation" aria-hidden="true" data-virtual-col-spacer="right" style="width: {colWindow.rightSpacerPx}px; flex-shrink: 0;"></div>
               {/if}
-              {#each colWindow.pinnedRight as col (col.key)}{@render renderBodyCell(col, item, index)}{/each}
+              {#each colWindow.pinnedRight as col (col.key)}{@render renderBodyCell(col, item, index, entry)}{/each}
             {:else}
-              {#each columns as col (col.key)}{@render renderBodyCell(col, item, index)}{/each}
+              {#each columns as col (col.key)}{@render renderBodyCell(col, item, index, entry)}{/each}
             {/if}
           {/if}
         </div>
@@ -674,6 +736,41 @@
       <div role="status">{i18n.t('common.noData')}</div>
     {/if}
   </div>
+
+  {#if summaryCells}
+    <div
+      bind:this={summaryEl}
+      data-testid="virtual-table-summary"
+      class="overflow-hidden border-t border-border/80 bg-muted/35 shrink-0"
+    >
+      <div
+        role="row"
+        data-testid="virtual-table-summary-row"
+        class={cn('font-semibold text-foreground flex items-center h-9 px-4 select-none', useWideLayout && 'min-w-max')}
+      >
+        {#if selectable}
+          <div
+            role="cell"
+            style="width: {SELECT_COL_WIDTH}px; flex-shrink: 0;{columns.some((c) => c.fixed === 'left') ? ' position: sticky; inset-inline-start: 0px; z-index: 10;' : ''}"
+            class="flex items-center justify-center bg-muted/35"
+          ></div>
+        {/if}
+        {#if columnVirtualization}
+          {#each colWindow.pinnedLeft as col (col.key)}{@render renderSummaryCol(col, summaryCells)}{/each}
+          {#if colWindow.leftSpacerPx > 0}
+            <div role="presentation" aria-hidden="true" data-virtual-col-spacer="left" style="width: {colWindow.leftSpacerPx}px; flex-shrink: 0;"></div>
+          {/if}
+          {#each colWindow.visibleCenter as col (col.key)}{@render renderSummaryCol(col, summaryCells)}{/each}
+          {#if colWindow.rightSpacerPx > 0}
+            <div role="presentation" aria-hidden="true" data-virtual-col-spacer="right" style="width: {colWindow.rightSpacerPx}px; flex-shrink: 0;"></div>
+          {/if}
+          {#each colWindow.pinnedRight as col (col.key)}{@render renderSummaryCol(col, summaryCells)}{/each}
+        {:else}
+          {#each columns as col (col.key)}{@render renderSummaryCol(col, summaryCells)}{/each}
+        {/if}
+      </div>
+    </div>
+  {/if}
 
   <!-- Footer Info -->
   <div

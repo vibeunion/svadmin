@@ -303,3 +303,69 @@ export function resolveEditableSummaryCells(
   }
   return cells;
 }
+
+/**
+ * 解析电子表格剪贴板（Excel / Numbers / Google Sheets）中的 TSV 矩形矩阵文本。
+ */
+export function parseTsvClipboardMatrix(tsv: string): string[][] {
+  if (!tsv) return [];
+  const normalized = tsv.replace(/\r\n/gu, '\n').replace(/\r/gu, '\n');
+  const trimmed = normalized.endsWith('\n') ? normalized.slice(0, -1) : normalized;
+  if (!trimmed) return [];
+  return trimmed.split('\n').map((line) => line.split('\t'));
+}
+
+export function coerceEditablePastedCellValue(
+  rawCell: string,
+  col: EditableTableColumn,
+): unknown {
+  const colType = col.valueType ?? col.type;
+  const trimmed = rawCell.trim();
+  if (NUMERIC_COL_TYPES.has(colType ?? '')) {
+    if (trimmed === '') return null;
+    const cleaned = trimmed.replace(/[,$%¥€£\s]/gu, '');
+    const parsed = Number(cleaned);
+    return Number.isFinite(parsed) ? parsed : rawCell;
+  }
+  if (colType === 'boolean') {
+    const lower = trimmed.toLowerCase();
+    if (['true', '1', 'yes', 'y', '是'].includes(lower)) return true;
+    if (['false', '0', 'no', 'n', '否'].includes(lower)) return false;
+  }
+  return rawCell;
+}
+
+export function applyTsvMatrixToEditableRows(options: {
+  readonly rows: readonly Record<string, unknown>[];
+  readonly columns: readonly EditableTableColumn[];
+  readonly startRowIndex: number;
+  readonly startColIndex: number;
+  readonly matrix: readonly (readonly string[])[];
+}): {
+  readonly nextRows: Record<string, unknown>[];
+  readonly appliedCells: Array<{ rowIndex: number; colKey: string; value: unknown }>;
+} {
+  const { rows, columns, startRowIndex, startColIndex, matrix } = options;
+  const nextRows = rows.map((row) => ({ ...row }));
+  const appliedCells: Array<{ rowIndex: number; colKey: string; value: unknown }> = [];
+
+  for (let rOffset = 0; rOffset < matrix.length; rOffset += 1) {
+    const targetRowIdx = startRowIndex + rOffset;
+    const targetRow = nextRows[targetRowIdx];
+    const matrixRow = matrix[rOffset];
+    if (!targetRow || !matrixRow) continue;
+
+    for (let cOffset = 0; cOffset < matrixRow.length; cOffset += 1) {
+      const targetColIdx = startColIndex + cOffset;
+      const targetCol = columns[targetColIdx];
+      const rawText = matrixRow[cOffset];
+      if (!targetCol || rawText === undefined) continue;
+      if (!isEditableColumnCellEditable(targetCol, targetRow, targetRowIdx)) continue;
+      const coerced = coerceEditablePastedCellValue(rawText, targetCol);
+      targetRow[targetCol.key] = coerced;
+      appliedCells.push({ rowIndex: targetRowIdx, colKey: targetCol.key, value: coerced });
+    }
+  }
+
+  return { nextRows, appliedCells };
+}

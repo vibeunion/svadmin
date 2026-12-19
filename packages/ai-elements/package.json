@@ -46,6 +46,14 @@
       "types": "./dist/contracts.d.ts",
       "default": "./dist/contracts.js"
     },
+    "./openai-sse": {
+      "types": "./dist/openai-sse.d.ts",
+      "default": "./dist/openai-sse.js"
+    },
+    "./thought-chain": {
+      "types": "./dist/thought-chain.d.ts",
+      "default": "./dist/thought-chain.js"
+    },
     "./parity": {
       "types": "./dist/parity-manifest.d.ts",
       "default": "./dist/parity-manifest.js"

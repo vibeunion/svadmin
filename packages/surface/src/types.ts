@@ -6,6 +6,7 @@ export const SURFACE_SCHEMA_VERSION = 'surface/v1' as const;
 export const SURFACE_LIMITS = {
   maxDataSources: 8,
   maxWidgets: 24,
+  maxContainerDepth: 3,
   maxPageSize: 100,
   maxFilters: 8,
   maxSorters: 3,
@@ -47,12 +48,29 @@ export type ResourceListDataSource = ResourceListSource;
 export type ResourceOneDataSource = ResourceOneSource;
 export type SurfaceDataSource = ResourceListSource | ResourceOneSource;
 export interface SurfaceBinding { readonly sourceId: string; readonly pointer?: string }
+export type SurfaceVisibilityOperator =
+  | 'eq'
+  | 'neq'
+  | 'gt'
+  | 'gte'
+  | 'lt'
+  | 'lte'
+  | 'truthy'
+  | 'falsy'
+  | 'in'
+  | 'notIn';
+export interface SurfaceVisibilityCondition {
+  readonly param: string;
+  readonly operator: SurfaceVisibilityOperator;
+  readonly value?: JsonPrimitive | readonly JsonPrimitive[];
+}
 export interface SurfaceWidget {
   readonly id: string;
   readonly type: string;
   readonly props: JsonObject;
   readonly binding?: SurfaceBinding;
   readonly placement?: { readonly columnSpan?: SurfaceGridSpan };
+  readonly visibleWhen?: SurfaceVisibilityCondition;
 }
 export interface SurfaceSpec {
   readonly schemaVersion: typeof SURFACE_SCHEMA_VERSION;
@@ -63,12 +81,23 @@ export interface SurfaceSpec {
   readonly dataSources: readonly SurfaceDataSource[];
   readonly widgets: readonly SurfaceWidget[];
 }
+export type SurfaceResourceMutationOperation = 'create' | 'update';
+export interface SurfaceResourceMutationRule {
+  readonly allowedFields: readonly string[];
+  readonly schema?: TSchema;
+  readonly requireApproval?: boolean;
+}
+export type SurfaceResourceMutationsPolicy = Partial<
+  Readonly<Record<SurfaceResourceMutationOperation, SurfaceResourceMutationRule>>
+>;
 export interface SurfaceResourcePolicy {
   readonly readFields: readonly string[];
   readonly filterFields?: readonly string[];
   readonly sortFields?: readonly string[];
   readonly allowGetOne?: boolean;
   readonly maxPageSize?: number;
+  /** 显式受控写回策略（默认未配置时全部拒绝 Fail-Closed）。 */
+  readonly mutations?: SurfaceResourceMutationsPolicy;
 }
 export interface SurfacePolicy { readonly resources: Readonly<Record<string, SurfaceResourcePolicy>> }
 export type SurfaceCatalogDataKind = 'none' | 'scalar' | 'items' | 'record';
@@ -82,6 +111,8 @@ export interface SurfaceWidgetDefinition {
   readonly examples?: readonly JsonObject[];
   /** Fields read from the bound record, supplied by a trusted Catalog. */
   readonly getReferencedFields?: (props: JsonObject) => readonly string[];
+  /** 布局容器部件提取其嵌套子部件 ID 列表，供校验器执行无环与深度上限检查。 */
+  readonly getChildWidgetIds?: (props: JsonObject) => readonly string[];
 }
 export interface SurfaceCatalog {
   readonly version: string;
@@ -109,7 +140,8 @@ export interface SurfaceValidationIssue {
 export type SurfaceValidationResult =
   | { readonly ok: true; readonly value: SurfaceSpec }
   | { readonly ok: false; readonly issues: readonly SurfaceValidationIssue[] };
-export type SurfaceDataProvider = Pick<DataProvider, 'getList' | 'getOne'>;
+export type SurfaceDataProvider = Pick<DataProvider, 'getList' | 'getOne'> &
+  Partial<Pick<DataProvider, 'create' | 'update'>>;
 export interface SurfaceDataError {
   readonly code: 'access_denied' | 'access_check_failed' | 'provider_failed' | 'provider_result_not_json' | 'binding_pointer_not_found';
   readonly sourceId: string;

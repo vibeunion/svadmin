@@ -34,6 +34,7 @@ import {
 import { listBlocks, planAddBlock, serializeAddBlockPlan, writeAddBlock } from './blocks';
 import {
   diffInstalledRegistryBlock,
+  exportBlockRegistryJsonSchema,
   exportBlockRegistryManifest,
   fetchRemoteBlockRegistry,
   isRemoteRegistryUrl,
@@ -546,9 +547,29 @@ function executeResolvedBlockCommand(
 }
 
 export function addCommand(args: string[], scaffold: ScaffoldManifest): void | Promise<void> {
+  const exportSchemaIdx = args.indexOf('--export-registry-schema');
+  if (exportSchemaIdx !== -1) {
+    const jsonSchema = exportBlockRegistryJsonSchema();
+    const serialized = `${JSON.stringify(jsonSchema, null, 2)}\n`;
+    const nextArg = args[exportSchemaIdx + 1];
+    if (nextArg && !nextArg.startsWith('-')) {
+      const outPath = path.resolve(process.cwd(), nextArg);
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      fs.writeFileSync(outPath, serialized, 'utf8');
+      console.log(pc.green(`  ✔ exported block registry JSON Schema to ${outPath}`));
+    } else {
+      process.stdout.write(serialized);
+    }
+    return;
+  }
+
   const exportIdx = args.indexOf('--export-registry');
   if (exportIdx !== -1) {
-    const manifest = exportBlockRegistryManifest();
+    const schemaUrlIdx = args.indexOf('--schema-url');
+    const schemaUrl = schemaUrlIdx !== -1 ? args[schemaUrlIdx + 1] : undefined;
+    const manifest = exportBlockRegistryManifest(
+      schemaUrl && !schemaUrl.startsWith('-') ? { schemaUrl } : {},
+    );
     const serialized = `${JSON.stringify(manifest, null, 2)}\n`;
     const nextArg = args[exportIdx + 1];
     if (nextArg && !nextArg.startsWith('-')) {

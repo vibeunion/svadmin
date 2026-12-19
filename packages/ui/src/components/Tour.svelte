@@ -250,7 +250,7 @@
     }
     else if (event.key === 'ArrowRight') move(rtl ? -1 : 1);
     else if (event.key === 'ArrowLeft') move(rtl ? 1 : -1);
-    else if (event.key === 'Tab' && panel) {
+    else if (event.key === 'Tab' && mask && panel) {
       const focusable = [...panel.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]')]
         .filter(element => {
           if (element.tabIndex < 0 || element.closest('[hidden], [inert]') || (element instanceof HTMLInputElement && element.type === 'hidden')) return false;
@@ -306,7 +306,7 @@
     const floatingPanel = panel;
     const currentArrowEl = arrowEl;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const releaseScrollLock = acquireBodyScrollLock();
+    const releaseScrollLock = mask ? acquireBodyScrollLock() : () => undefined;
     const releaseEscapeLayer = pushOverlayEscapeLayer(tourLayerToken);
 
     let active = true;
@@ -436,9 +436,10 @@
       bind:this={panel}
       class="svadmin-tour__panel"
       data-tour-type={effectiveType}
+      data-non-modal={!mask ? 'true' : undefined}
       data-placement={activePlacement ?? undefined}
       role="dialog"
-      aria-modal="true"
+      aria-modal={mask ? 'true' : 'false'}
       aria-labelledby={titleId}
       tabindex="-1"
       style={panelStyle()}

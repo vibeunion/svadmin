@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { ChatMessage, ChatProvider } from '@svadmin/core';
 import { AI_WORKSPACE_STABLE_CAPABILITIES } from './ai-workspace-contract.js';
 import { createChatSession } from './chat-session.svelte.js';

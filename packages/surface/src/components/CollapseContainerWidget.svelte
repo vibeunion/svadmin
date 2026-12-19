@@ -3,7 +3,7 @@
   import type { SurfaceWidgetRendererProps } from '../catalog.js';
   import type { CollapseContainerWidgetProps } from '../rich-definitions.js';
 
-  let { widgetId, props, onSelectRecord }: SurfaceWidgetRendererProps = $props();
+  let { widgetId, props, onSelectRecord, renderChildWidgets }: SurfaceWidgetRendererProps = $props();
   const typed = $derived(props as unknown as CollapseContainerWidgetProps);
   const panels = $derived(typed.panels ?? []);
   let openKeys = $state<string[]>(
@@ -43,7 +43,14 @@
         </button>
         {#if expanded}
           <div id="{widgetId}-collapse-{panel.key}" class="svadmin-surface-collapse__body">
-            <p>{panel.body}</p>
+            {#if panel.body}
+              <p>{panel.body}</p>
+            {/if}
+            {#if renderChildWidgets && panel.widgetIds && panel.widgetIds.length > 0}
+              <div class="svadmin-surface-collapse__children" data-surface-panel-children={panel.key}>
+                {@render renderChildWidgets(panel.widgetIds)}
+              </div>
+            {/if}
           </div>
         {/if}
       </div>
@@ -94,11 +101,15 @@
     font-size: 0.75rem;
   }
   .svadmin-surface-collapse__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
     padding: 0.75rem 0.875rem;
     background: var(--card);
     color: var(--muted-foreground);
     font-size: 0.8125rem;
     line-height: 1.5;
   }
+  .svadmin-surface-collapse__children { min-width: 0; }
   .svadmin-surface-collapse__body p { margin: 0; }
 </style>

@@ -690,8 +690,8 @@ export { default as FooterToolbar } from './components/FooterToolbar.svelte';
 export type { FooterToolbarProps } from './components/FooterToolbar.svelte';
 export { default as ProDescriptions } from './components/ProDescriptions.svelte';
 export type { ProDescriptionsProps, ProDescriptionItem } from './components/ProDescriptions.svelte';
-export { default as FormDependency } from './components/FormDependency.svelte';
-export type { FormDependencyProps, FormDependencyAsyncState } from './components/FormDependency.svelte';
+export { default as FormDependency, type FormDependencyProps, type FormDependencyAsyncState } from './components/FormDependency.svelte';
+export { default as FormProvider, type FormProviderProps } from './components/FormProvider.svelte';
 
 // Card-level selection and analytical statistics components
 export { default as CheckCard } from './components/CheckCard.svelte';

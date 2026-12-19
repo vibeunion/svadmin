@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import { COMPONENT_TOKEN_REGISTRY, type ComponentTokenGroup } from '../component-tokens.js';
   import {
+    auditDualModeTokenContrast,
     buildInlineTokenStyleString,
     filterComponentTokenSpecs,
     generateConfigProviderThemeCode,
@@ -48,8 +49,10 @@
       return copy;
     }),
   );
+  let brandSeedColor = $state('#165DFF');
   let inspected = $state<InspectedDomAnatomy | null>(null);
   let copiedFeedback = $state(false);
+  const dualAudit = $derived(auditDualModeTokenContrast({ brandColor: brandSeedColor, overrides }));
 
   const filteredSpecs = $derived(
     filterComponentTokenSpecs({ group: selectedGroup, query: searchQuery }),
@@ -246,6 +249,42 @@
             {isZh ? '将鼠标悬停在上方预览沙盒中的按钮、输入框或提示框上即可查看槽位解剖结构。' : 'Hover any control in the preview sandbox above to inspect its semantic anatomy and contrast ratio.'}
           </p>
         {/if}
+      </div>
+
+      <div class="svadmin-token-inspector__anatomy" data-testid="token-inspector-dual-audit">
+        <div class="svadmin-token-inspector__anatomy-head">
+          <strong>{isZh ? '亮/暗双模式 WCAG 批量巡检与 10 阶色板' : 'Dual-Mode WCAG Contrast Audit & 10-Step Ramp'}</strong>
+          <div style="display:flex;align-items:center;gap:0.5rem;">
+            <input
+              type="color"
+              aria-label={isZh ? '品牌种子色' : 'Brand seed color'}
+              data-testid="token-inspector-brand-seed"
+              bind:value={brandSeedColor}
+              style="width:1.5rem;height:1.5rem;border:0;padding:0;background:transparent;cursor:pointer;"
+            />
+            <span class="svadmin-token-inspector__wcag" data-level={dualAudit.failedCount === 0 ? 'AA' : 'Fail'}>
+              {dualAudit.passedCount}/{dualAudit.pairs.length} AA ({dualAudit.passRatePct}%)
+            </span>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;" data-testid="token-inspector-tonal-ramp">
+          {#each dualAudit.lightRamp as stepHex, stepIdx (`light-${stepIdx}`)}
+            <span
+              title={`Step ${stepIdx + 1}: ${stepHex}`}
+              style="display:block;height:1rem;border-radius:2px;background:{stepHex};border:1px solid var(--border);"
+            ></span>
+          {/each}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:0.25rem;max-height:7.5rem;overflow-y:auto;">
+          {#each dualAudit.pairs as pair (pair.id)}
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;font-size:0.6875rem;">
+              <span style="color:var(--muted-foreground);">{pair.component} · {pair.label}</span>
+              <code data-pair-passed={pair.passed ? 'true' : 'false'}>
+                L {pair.lightRatio ?? '—'}:1 ({pair.lightLevel}) / D {pair.darkRatio ?? '—'}:1 ({pair.darkLevel})
+              </code>
+            </div>
+          {/each}
+        </div>
       </div>
 
       <div class="svadmin-token-inspector__export">

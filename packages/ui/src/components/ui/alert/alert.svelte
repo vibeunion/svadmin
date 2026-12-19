@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import type { HTMLAttributes } from "svelte/elements";
-	import { alertRecipe, type AlertClassNames } from "../../../recipes.js";
+	import { alertRecipe } from "../../../recipes.js";
 	import { type AlertVariant as AlertVariantValue } from "./alert-variants.js";
 
 	export { alertVariants, type AlertVariant } from "./alert-variants.js";

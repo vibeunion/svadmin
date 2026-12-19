@@ -41,6 +41,8 @@
     colon?: boolean | undefined;
     dependencies?: FormNamePath[] | undefined;
     validateTrigger?: FormValidateTrigger | FormValidateTrigger[] | undefined;
+    validateDebounce?: number | undefined;
+    validateFirst?: boolean | 'parallel' | undefined;
     help?: string | Snippet | undefined;
     extra?: string | Snippet | undefined;
     validateStatus?: 'success' | 'warning' | 'error' | 'validating' | undefined;
@@ -81,6 +83,8 @@
     colon: colonProp,
     dependencies = [],
     validateTrigger: itemValidateTrigger,
+    validateDebounce: itemValidateDebounce,
+    validateFirst: itemValidateFirst,
     help,
     extra,
     validateStatus,
@@ -206,6 +210,8 @@
       getRules: () => rules,
       getRequired: () => required,
       getTriggers: () => (itemValidateTrigger !== undefined ? resolvedTriggers : undefined),
+      getValidateDebounce: () => itemValidateDebounce,
+      getValidateFirst: () => itemValidateFirst,
       setError: (err) => { registeredError = err; },
       setWarning: (warn) => { registeredWarning = warn; },
       setValidating: (v) => { registeredValidating = v; },

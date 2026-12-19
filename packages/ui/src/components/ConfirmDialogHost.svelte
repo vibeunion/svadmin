@@ -1,6 +1,7 @@
 <script lang="ts">
   import { definedOptions } from '@svadmin/core/options';
   import { useTranslation } from '@svadmin/core/i18n';
+  import ConfigProvider from './ConfigProvider.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import { Input } from './ui/input/index.js';
   import { Textarea } from './ui/textarea/index.js';
@@ -133,38 +134,38 @@
   }
 </script>
 
-{#if current}
+{#snippet renderActiveConfirm(req: NonNullable<typeof current>)}
   <ConfirmDialog
     open={true}
     {loading}
     {error}
     {...definedOptions({
-      title: current.title,
-      message: current.message,
-      content: current.content,
-      confirmText: current.confirmText,
-      okText: current.okText,
-      cancelText: current.cancelText,
-      alternateText: current.alternateText,
-      alternateVariant: current.alternateVariant,
-      variant: current.variant,
+      title: req.title,
+      message: req.message,
+      content: req.content,
+      confirmText: req.confirmText,
+      okText: req.okText,
+      cancelText: req.cancelText,
+      alternateText: req.alternateText,
+      alternateVariant: req.alternateVariant,
+      variant: req.variant,
     })}
     onconfirm={() => void handleConfirm()}
-    onalternate={current.alternateText ? () => void handleAlternate() : undefined}
+    onalternate={req.alternateText ? () => void handleAlternate() : undefined}
     oncancel={handleCancel}
   >
-    {#if current.kind === 'prompt' && current.prompt}
+    {#if req.kind === 'prompt' && req.prompt}
       <div class="flex flex-col gap-2">
-        {#if current.prompt.label}
-          <Label for={promptFieldId}>{current.prompt.label}</Label>
+        {#if req.prompt.label}
+          <Label for={promptFieldId}>{req.prompt.label}</Label>
         {/if}
-        {#if current.prompt.multiline}
+        {#if req.prompt.multiline}
           <Textarea
             id={promptFieldId}
             bind:value={promptValue}
-            rows={current.prompt.rows ?? 4}
-            maxlength={current.prompt.maxLength}
-            placeholder={current.prompt.placeholder}
+            rows={req.prompt.rows ?? 4}
+            maxlength={req.prompt.maxLength}
+            placeholder={req.prompt.placeholder}
             disabled={loading}
             aria-invalid={error ? 'true' : undefined}
             oninput={() => { if (error) error = ''; }}
@@ -174,8 +175,8 @@
           <Input
             id={promptFieldId}
             bind:value={promptValue}
-            maxlength={current.prompt.maxLength}
-            placeholder={current.prompt.placeholder}
+            maxlength={req.prompt.maxLength}
+            placeholder={req.prompt.placeholder}
             disabled={loading}
             aria-invalid={error ? 'true' : undefined}
             oninput={() => { if (error) error = ''; }}
@@ -185,4 +186,24 @@
       </div>
     {/if}
   </ConfirmDialog>
+{/snippet}
+
+{#if current}
+  {#if current.scopeConfig}
+    <ConfigProvider
+      {...definedOptions({
+        theme: current.scopeConfig.resolvedScheme ?? current.scopeConfig.theme,
+        colorPreset: current.scopeConfig.colorPreset || undefined,
+        density: current.scopeConfig.density,
+        direction: current.scopeConfig.direction,
+        locale: current.scopeConfig.locale,
+        zIndex: current.scopeConfig.zIndex,
+        localeMessages: current.scopeConfig.localeMessages,
+      })}
+    >
+      {@render renderActiveConfirm(current)}
+    </ConfigProvider>
+  {:else}
+    {@render renderActiveConfirm(current)}
+  {/if}
 {/if}

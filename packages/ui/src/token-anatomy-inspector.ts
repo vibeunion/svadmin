@@ -265,3 +265,175 @@ export function generateTokenInspectorDtcgCode(overrides: TokenOverrideMap): str
     componentRegistryOverrides: cleaned,
   });
 }
+
+export interface DualModeContrastPairResult {
+  readonly id: string;
+  readonly component: string;
+  readonly label: string;
+  readonly lightFg: string;
+  readonly lightBg: string;
+  readonly lightRatio: number | null;
+  readonly lightLevel: WcagContrastLevel;
+  readonly darkFg: string;
+  readonly darkBg: string;
+  readonly darkRatio: number | null;
+  readonly darkLevel: WcagContrastLevel;
+  readonly passed: boolean;
+}
+
+export interface DualModeContrastAuditReport {
+  readonly brandColor: string;
+  readonly lightRamp: readonly string[];
+  readonly darkRamp: readonly string[];
+  readonly pairs: readonly DualModeContrastPairResult[];
+  readonly passedCount: number;
+  readonly failedCount: number;
+  readonly passRatePct: number;
+}
+
+function mixRgbHex(baseHex: string, targetHex: string, weight: number): string {
+  const c1 = parseRgbChannels(baseHex) ?? [22, 93, 255, 1];
+  const c2 = parseRgbChannels(targetHex) ?? [255, 255, 255, 1];
+  const w = Math.max(0, Math.min(1, weight));
+  const r = Math.round(c1[0] * (1 - w) + c2[0] * w);
+  const g = Math.round(c1[1] * (1 - w) + c2[1] * w);
+  const b = Math.round(c1[2] * (1 - w) + c2[2] * w);
+  const toHex = (n: number) => n.toString(16).padStart(2, '0');
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+export function auditDualModeTokenContrast(options?: {
+  readonly brandColor?: string;
+  readonly overrides?: TokenOverrideMap;
+  readonly minRatio?: number;
+}): DualModeContrastAuditReport {
+  const rawBrand = options?.brandColor?.trim() || '#165DFF';
+  const brandColor = parseRgbChannels(rawBrand) ? rawBrand : '#165DFF';
+  const minRatio = options?.minRatio ?? 4.5;
+  const overrides = options?.overrides ?? {};
+
+  const lightWeights = [0.9, 0.76, 0.58, 0.4, 0.2, 0, -0.14, -0.28, -0.44, -0.6];
+  const lightRamp = lightWeights.map((w) =>
+    w >= 0 ? mixRgbHex(brandColor, '#ffffff', w) : mixRgbHex(brandColor, '#000000', Math.abs(w)),
+  );
+  const darkRamp = [...lightRamp].reverse();
+
+  const btnPrimaryBg = overrides['Button']?.['primaryBg']?.trim() || brandColor;
+  const btnPrimaryColor = overrides['Button']?.['primaryColor']?.trim() || '#ffffff';
+  const tableHeaderBgLight = overrides['Table']?.['headerBg']?.trim() || '#f2f3f5';
+  const tableHeaderColorLight = overrides['Table']?.['headerColor']?.trim() || '#1d2129';
+  const inputBgLight = overrides['Input']?.['bg']?.trim() || '#f2f3f5';
+  const inputColorLight = overrides['Input']?.['color']?.trim() || '#1d2129';
+
+  const rawPairs: Array<{
+    id: string;
+    component: string;
+    label: string;
+    lightFg: string;
+    lightBg: string;
+    darkFg: string;
+    darkBg: string;
+  }> = [
+    {
+      id: 'canvas-body',
+      component: 'Canvas',
+      label: 'Primary Text on Card Surface',
+      lightFg: '#1d2129',
+      lightBg: '#ffffff',
+      darkFg: '#e6e6e6',
+      darkBg: '#232324',
+    },
+    {
+      id: 'canvas-muted',
+      component: 'Canvas',
+      label: 'Muted Text on Muted Fill',
+      lightFg: '#4e5969',
+      lightBg: '#f7f8fa',
+      darkFg: '#b3b3b3',
+      darkBg: '#17171a',
+    },
+    {
+      id: 'button-primary',
+      component: 'Button',
+      label: 'Button Primary Foreground / Background',
+      lightFg: btnPrimaryColor,
+      lightBg: btnPrimaryBg,
+      darkFg: btnPrimaryColor,
+      darkBg: btnPrimaryBg,
+    },
+    {
+      id: 'table-header',
+      component: 'Table',
+      label: 'Table Header Text / Header Fill',
+      lightFg: tableHeaderColorLight,
+      lightBg: tableHeaderBgLight,
+      darkFg: '#e6e6e6',
+      darkBg: '#2a2a2b',
+    },
+    {
+      id: 'input-control',
+      component: 'Input',
+      label: 'Input Text / Filled Control Background',
+      lightFg: inputColorLight,
+      lightBg: inputBgLight,
+      darkFg: '#e6e6e6',
+      darkBg: '#2a2a2b',
+    },
+    {
+      id: 'badge-brand',
+      component: 'Tag',
+      label: 'Brand Step-7 Text on Step-1 Tinted Tag',
+      lightFg: lightRamp[7] ?? '#0e42d2',
+      lightBg: lightRamp[0] ?? '#e8f3ff',
+      darkFg: darkRamp[8] ?? '#e8f3ff',
+      darkBg: darkRamp[1] ?? '#1b2b4a',
+    },
+  ];
+
+  for (const [comp, map] of Object.entries(overrides)) {
+    if (['Button', 'Table', 'Input'].includes(comp)) continue;
+    const fgCandidate = map['color']?.trim() || map['textColor']?.trim();
+    const bgCandidate = map['bg']?.trim() || map['background']?.trim();
+    if (fgCandidate && bgCandidate && parseRgbChannels(fgCandidate) && parseRgbChannels(bgCandidate)) {
+      rawPairs.push({
+        id: `custom-${comp}`,
+        component: comp,
+        label: `${comp} Custom Override Pair`,
+        lightFg: fgCandidate,
+        lightBg: bgCandidate,
+        darkFg: fgCandidate,
+        darkBg: bgCandidate,
+      });
+    }
+  }
+
+  const pairs: DualModeContrastPairResult[] = rawPairs.map((pair) => {
+    const lRatio = computeWcagContrastRatio(pair.lightFg, pair.lightBg);
+    const dRatio = computeWcagContrastRatio(pair.darkFg, pair.darkBg);
+    const lEval = evaluateWcagContrastBadge(lRatio);
+    const dEval = evaluateWcagContrastBadge(dRatio);
+    const passed = (lRatio !== null ? lRatio >= minRatio : false) && (dRatio !== null ? dRatio >= minRatio : false);
+    return {
+      ...pair,
+      lightRatio: lRatio,
+      lightLevel: lEval.level,
+      darkRatio: dRatio,
+      darkLevel: dEval.level,
+      passed,
+    };
+  });
+
+  const passedCount = pairs.filter((p) => p.passed).length;
+  const failedCount = pairs.length - passedCount;
+  const passRatePct = pairs.length > 0 ? Math.round((passedCount / pairs.length) * 100) : 100;
+
+  return {
+    brandColor,
+    lightRamp,
+    darkRamp,
+    pairs,
+    passedCount,
+    failedCount,
+    passRatePct,
+  };
+}

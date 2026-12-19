@@ -294,3 +294,45 @@ const paramBindings: SurfaceParamBindingsSpec = {
   ],
 };
 ```
+
+## 有界递归容器、声明式条件显隐（`visibleWhen`）、商业智能图表与 MCP App 沙箱桥接
+
+`@svadmin/surface` 进一步支持最多 3 层深度的有界递归容器嵌套（`TabsContainer`、`CollapseContainer`、`SplitContainer`，编译期自动拦截环引用、未知子节点与单子节点多父级挂载）、基于 `$params` 的声明式条件显隐（`visibleWhen`）、支持 `textarea` / `date` / `required` / `min` / `max` 的受控表单，以及独立按需子路径 `@svadmin/surface/charts`（漏斗图 `funnel-chart`、雷达图 `radar-chart`、仪表盘 `gauge-chart`、双轴混合图 `dual-axes-chart`）：
+
+```ts
+import { createRichSurfaceCatalog } from '@svadmin/surface/rich';
+import { createChartsSurfaceCatalog } from '@svadmin/surface/charts';
+import { renderSurfaceMCPAppHtml } from '@svadmin/mcp';
+
+const catalog = createChartsSurfaceCatalog(createRichSurfaceCatalog());
+
+// 将已校验的 SurfaceSpec 与预取快照编译为自包含零外链 MCP App HTML 面板（ui://svadmin/surfaces/{id}）
+const html = renderSurfaceMCPAppHtml({
+  spec: validatedSurfaceSpec,
+  data: resolvedSnapshots,
+});
+```
+
+## 生成式画布转 Svelte 5 源码固化（`@svadmin/surface/codegen`）、受控写回与组件内流式骨架
+
+- **一键编译为静态 Svelte 5 Runes 组件或区块清单**：通过独立子路径 `@svadmin/surface/codegen` 的 `compileSurfaceToSvelte`、`exportSurfaceAsRegistryBlock` 与 `exportSurfaceAsRegistryManifest`，可将已验证的 `SurfaceSpec`（含容器嵌套、`visibleWhen`、`$params`、图表与表格）直接固化为可纳入 Git 维护的 `.svelte` 源码，或导出为带 SHA-256 摘要的 `svadmin-block-registry/v1` 区块清单供 `@svadmin/create add block` 安装。
+- **Fail-Closed 表单写回守卫（`SurfacePolicy.mutations` + `executeSurfaceMutation`）**：未在 `policy.resources[resource].mutations` 显式声明 `create` / `update` 时一律拒绝；配置后依次校验 `allowedFields` 字段白名单、可选 TypeBox `schema` 以及 `requireApproval: true` 人工审批改参二次校验，执行成功后 `SurfaceRenderer` 自动调用 `refresh()` 刷新关联数据源。
+- **单组件内半闭合列/字段流式骨架（`extractPartialStreamingWidget`）**：当 `ResourceTable` 或 `SurfaceForm` 行尚未闭合 `)` 时，`createResilientSurfaceDslStream` 即可提取已闭合的 `columns[0..k]` 或 `fields[0..k]` 子项作为 `partialWidget`，由 `SurfaceRenderer` 提前渲染列头并在末尾附加脉冲骨架占位。
+- **SEP-1865 双向宿主 JSON-RPC 与自适应高度**：`renderSurfaceMCPAppHtml` 内建 `window.addEventListener('message')` 响应宿主的 `ui/themeChanged`、`ui/updateData` 与 `ui/setParams`，并通过 `ResizeObserver` 自动上报 `ui/notifications/sizeChanged`。
+
+```ts
+import {
+  compileSurfaceToSvelte,
+  exportSurfaceAsRegistryManifest,
+} from '@svadmin/surface/codegen';
+
+const artifact = compileSurfaceToSvelte(validatedSurfaceSpec, {
+  componentName: 'RevenueAuditCockpit',
+  paramBindings,
+});
+
+const registryManifest = exportSurfaceAsRegistryManifest(validatedSurfaceSpec, {
+  blockName: 'revenue-audit-cockpit',
+  category: 'ai',
+});
+```

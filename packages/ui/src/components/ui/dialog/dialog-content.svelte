@@ -55,6 +55,7 @@
 		zIndex,
 		mask,
 		escToClose,
+		closedBy,
 		simple,
 		afterOpen,
 		afterClose,
@@ -99,6 +100,8 @@
 		mask?: boolean | undefined;
 		/** 是否允许 ESC 键关闭（默认 true） */
 		escToClose?: boolean | undefined;
+		/** W3C Open UI `<dialog closedby>` 渐进关闭策略（'any' 遮罩+ESC | 'closerequest' 仅ESC/按钮 | 'none' 锁定必须显式按钮关闭）。 */
+		closedBy?: 'any' | 'closerequest' | 'none' | undefined;
 		/** 简洁弹窗模式 */
 		simple?: boolean | undefined;
 		/** 打开后的回调 */
@@ -122,14 +125,22 @@
 					? modalDefaults['showCloseButton']
 					: true),
 	);
+	const effectiveClosedBy = $derived<'any' | 'closerequest' | 'none' | undefined>(
+		closedBy ??
+			(modalDefaults['closedBy'] === 'any' || modalDefaults['closedBy'] === 'closerequest' || modalDefaults['closedBy'] === 'none'
+				? modalDefaults['closedBy']
+				: undefined),
+	);
 	const effectiveCloseOnOverlay = $derived(
 		closeOnOverlayClick ??
 			maskClosable ??
-			(typeof modalDefaults['maskClosable'] === 'boolean'
-				? modalDefaults['maskClosable']
-				: typeof modalDefaults['closeOnOverlayClick'] === 'boolean'
-					? modalDefaults['closeOnOverlayClick']
-					: true),
+			(effectiveClosedBy !== undefined
+				? effectiveClosedBy === 'any'
+				: typeof modalDefaults['maskClosable'] === 'boolean'
+					? modalDefaults['maskClosable']
+					: typeof modalDefaults['closeOnOverlayClick'] === 'boolean'
+						? modalDefaults['closeOnOverlayClick']
+						: true),
 	);
 	const effectiveDestroyOnClose = $derived(
 		destroyOnClose ??
@@ -235,7 +246,12 @@
 		mask ?? (typeof modalDefaults['mask'] === 'boolean' ? modalDefaults['mask'] : true),
 	);
 	const effectiveEscToClose = $derived(
-		escToClose ?? (typeof modalDefaults['escToClose'] === 'boolean' ? modalDefaults['escToClose'] : true),
+		escToClose ??
+			(effectiveClosedBy !== undefined
+				? effectiveClosedBy !== 'none'
+				: typeof modalDefaults['escToClose'] === 'boolean'
+					? modalDefaults['escToClose']
+					: true),
 	);
 	const effectiveSimple = $derived(
 		simple ?? (typeof modalDefaults['simple'] === 'boolean' ? modalDefaults['simple'] : false),
@@ -243,6 +259,11 @@
 	const effectiveWidth = $derived(
 		width ?? (typeof modalDefaults['width'] === 'number' || typeof modalDefaults['width'] === 'string' ? modalDefaults['width'] : undefined),
 	);
+	$effect(() => {
+		if (!ref) return;
+		if (effectiveClosedBy) ref.setAttribute('closedby', effectiveClosedBy);
+		else ref.removeAttribute('closedby');
+	});
 
 	const mergedStyle = $derived.by(() => {
 		const parts: string[] = [];
@@ -325,6 +346,7 @@
 		bind:ref
 		data-slot="dialog-content"
 		data-dialog-size={effectiveSize}
+		data-closedby={effectiveClosedBy}
 		data-close-on-overlay={effectiveCloseOnOverlay ? 'true' : 'false'}
 		data-destroy-on-close={effectiveDestroyOnClose ? 'true' : 'false'}
 		data-loading={loading ? 'true' : undefined}

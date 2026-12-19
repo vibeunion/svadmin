@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
+  BLOCK_REGISTRY_SCHEMA_ID,
   BLOCK_REGISTRY_SCHEMA_VERSION,
+  exportBlockRegistryJsonSchema,
   exportBlockRegistryManifest,
   diffInstalledRegistryBlock,
   fetchRemoteBlockRegistry,
@@ -16,11 +18,15 @@ import { readMaterialState, sha256, writeAddBlock } from './blocks';
 import { parseAddArguments } from './add-command';
 
 describe('svadmin-block-registry/v1 JSON Block Registry Protocol', () => {
-  it('exports official blocks into a valid svadmin-block-registry/v1 JSON manifest and round-trips through parser', () => {
+  it('exports official blocks into a valid svadmin-block-registry/v1 JSON manifest with JSON Schema & bilingual metadata', () => {
+    const schema = exportBlockRegistryJsonSchema();
+    expect(schema['$id']).toBe(BLOCK_REGISTRY_SCHEMA_ID);
+
     const manifest = exportBlockRegistryManifest({
       registryName: 'team-internal-blocks',
       generatedAt: '2026-12-19T00:00:00.000Z',
     });
+    expect(manifest.$schema).toBe(BLOCK_REGISTRY_SCHEMA_ID);
     expect(manifest.$schemaVersion).toBe(BLOCK_REGISTRY_SCHEMA_VERSION);
     expect(manifest.name).toBe('team-internal-blocks');
     expect(manifest.blocks.length).toBeGreaterThanOrEqual(8);
@@ -29,6 +35,9 @@ describe('svadmin-block-registry/v1 JSON Block Registry Protocol', () => {
     const parsed = parseBlockRegistryManifest(raw);
     expect(parsed.blocks.length).toBe(manifest.blocks.length);
     for (const block of parsed.blocks) {
+      expect(block.category).toBeDefined();
+      expect(block.titleZh?.length).toBeGreaterThan(0);
+      expect(block.descriptionZh?.length).toBeGreaterThan(0);
       for (const file of block.files) {
         expect(file.sha256).toBe(sha256(file.content));
       }

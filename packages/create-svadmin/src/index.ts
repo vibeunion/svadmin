@@ -29,6 +29,7 @@ import {
 import { buildEnterpriseStarterFiles } from './enterprise-starter';
 import { buildProStarterFiles } from './pro-starter';
 import { addCommand, buildRegistryInstallInvocation, writeRegistryNpmrc } from './add-command';
+import { surfaceCommand } from './surface-command';
 import { vibeCommand } from './vibe-command';
 import {
   buildScaffoldPlatformFiles,
@@ -66,6 +67,7 @@ export {
   type ViteMockDevServerLike,
   type ViteMockPluginOptions,
 } from './vite-mock-plugin';
+export { buildCliSurfaceCatalog, compileSurfaceSourceInput, detectSurfaceInputFormat, diffSurfaceProjectBlock, parseSurfaceCommandArguments, planSurfaceProjectBlock, surfaceCommand, type CompiledSurfaceCliOutput, type SurfaceCommandArguments, type SurfaceInputFormat } from './surface-command';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -762,6 +764,8 @@ if (isCliEntrypoint()) {
     runCommand(() => inferCommand(rest));
   } else if (subcommand === 'swizzle') {
     runCommand(() => swizzleCommand(rest));
+  } else if (subcommand === 'surface' || subcommand === 'compile-surface') {
+    runCommand(() => surfaceCommand(rest));
   } else if (subcommand === 'add') {
     runCommand(() => addCommand(rest, loadShippedScaffoldManifest()));
   } else if (subcommand === 'generate' || subcommand === 'gen') {

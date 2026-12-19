@@ -8,7 +8,16 @@
   import type { SurfacePendingWidget } from '../dsl.js';
   import type { SurfaceDroppedWidget } from '../dsl-resilience.js';
   import {
+    executeSurfaceMutation,
+    type SurfaceMutationApprovalDecision,
+    type SurfaceMutationApprovalRequest,
+    type SurfaceMutationBinding,
+    type SurfaceMutationResult,
+  } from '../mutations.js';
+  import type { PartialStreamingWidgetSnapshot } from '../streaming-partial.js';
+  import {
     coerceSurfaceParamValue,
+    isSurfaceWidgetVisible,
     resolveParameterizedSurfaceSpec,
     resolveSurfaceInteractionParamPatch,
     type SurfaceParamBindingsSpec,
@@ -20,9 +29,10 @@
   import { loadSurfaceSource } from '../runtime.js';
   import { resolveSurfaceMessages } from '../localization.js';
   import type { SurfaceMessages } from '../localization.js';
-  import type {
-    SurfaceDataError, SurfaceDataProvider, SurfacePolicy, SurfaceWidget,
-    SurfaceSourceDataState, SurfaceValidationIssue, SurfaceWidgetDataState, JsonObject, JsonPrimitive,
+  import {
+    SURFACE_LIMITS,
+    type SurfaceDataError, type SurfaceDataProvider, type SurfacePolicy, type SurfaceWidget,
+    type SurfaceSourceDataState, type SurfaceValidationIssue, type SurfaceWidgetDataState, type JsonObject, type JsonPrimitive,
   } from '../types.js';
   import { validateSurfaceSpec } from '../validation.js';
   import { createSurfaceSourceCache, sameSourceIdentity, snapshotSurfaceSource } from '../source-cache.js';
@@ -51,6 +61,14 @@
     readonly pendingWidgets?: readonly SurfacePendingWidget[];
     /** 流式容错隔离出的单个异常组件插槽，渲染为局部非崩溃诊断占位卡。 */
     readonly droppedWidgets?: readonly SurfaceDroppedWidget[];
+    /** 单组件内部半闭合流式列/字段快照（Intra-Widget Partial Prop Streaming）。 */
+    readonly partialWidget?: PartialStreamingWidgetSnapshot | null;
+    /** 受策略白名单与可选 HITL 审批约束的表单写回绑定映射（key 为 widgetId）。 */
+    readonly mutationBindings?: Readonly<Record<string, SurfaceMutationBinding>>;
+    readonly onMutationApproval?: (
+      request: SurfaceMutationApprovalRequest,
+    ) => SurfaceMutationApprovalDecision | Promise<SurfaceMutationApprovalDecision>;
+    readonly onMutationResult?: (widgetId: string, result: SurfaceMutationResult) => void;
     /** 受策略白名单约束的客户端本地响应式参数绑定（免模型重查）。 */
     readonly paramBindings?: SurfaceParamBindingsSpec;
     /** 受控参数值；未提供时使用内部本地状态与默认值。 */
@@ -75,7 +93,9 @@
 
   let {
     spec, policy, catalog = defaultSurfaceCatalog, dataProvider,
-    pendingWidgets = [], droppedWidgets = [], paramBindings, paramValues, onParamChange,
+    pendingWidgets = [], droppedWidgets = [], partialWidget = null,
+    mutationBindings, onMutationApproval, onMutationResult,
+    paramBindings, paramValues, onParamChange,
     scopeKey = '', dataScopeKey,
     locale, messages, class: className = '', onError, onInteraction,
   }: SurfaceRendererProps = $props();
@@ -86,7 +106,7 @@
   const activeMessages = $derived(resolveSurfaceMessages(activeLocale, messages));
   let internalParams = $state<Record<string, JsonPrimitive>>({});
   const effectiveParamValues = $derived.by<SurfaceParamValues>(() => {
-    if (!paramBindings) return {};
+    if (!paramBindings) return paramValues ?? internalParams;
     const merged: Record<string, JsonPrimitive> = {};
     for (const def of paramBindings.params) {
       merged[def.name] = def.defaultValue;
@@ -125,9 +145,28 @@
       : baseValidation,
   );
 
+  const widgetRegistrations = $derived(new Map(catalog.widgets.map((widget) => [widget.type, widget])));
+  const widgetsById = $derived(
+    validation.ok ? new Map(validation.value.widgets.map((w) => [w.id, w])) : new Map<string, SurfaceWidget>(),
+  );
+  const claimedChildIds = $derived.by<ReadonlySet<string>>(() => {
+    if (!validation.ok) return new Set<string>();
+    const claimed = new Set<string>();
+    for (const widget of validation.value.widgets) {
+      const reg = widgetRegistrations.get(widget.type);
+      if (!reg?.getChildWidgetIds) continue;
+      try {
+        for (const id of reg.getChildWidgetIds(widget.props)) claimed.add(id);
+      } catch {
+        // 已由 validateSurfaceSpec 拦截
+      }
+    }
+    return claimed;
+  });
+
   const renderSlots: readonly RenderSlot[] = $derived.by(() => {
     if (!validation.ok) return [];
-    const resolved = validation.value.widgets;
+    const resolved = validation.value.widgets.filter((w) => !claimedChildIds.has(w.id));
     if (pendingWidgets.length === 0 && droppedWidgets.length === 0) {
       return resolved.map((widget): RenderSlot => ({ kind: 'widget', key: widget.id, widget }));
     }
@@ -186,6 +225,10 @@
     return Boolean(paramBindings?.actions?.some((a) => a.widgetId === widgetId && a.event === eventKind));
   }
 
+  function widgetHasMutationBinding(widgetId: string): boolean {
+    return Boolean(mutationBindings && Object.hasOwn(mutationBindings, widgetId));
+  }
+
   function recordSelected(surfaceId: string, widgetId: string, sourceId: string | undefined, record: JsonObject): void {
     const event: SurfaceInteractionEvent = {
       type: 'select-record', surfaceId, widgetId, record,
@@ -196,7 +239,7 @@
   }
 
   function valuesSubmitted(surfaceId: string, widgetId: string, sourceId: string | undefined, values: JsonObject): void {
-    // 组件值同样属于不可信输入：重新校验并深拷贝后才交给参数总线或宿主。
+    // 组件值同样属于不可信输入：重新校验并深拷贝后才交给参数总线、写回守卫或宿主。
     const projected = projectInteractionValues(values);
     if (projected === null) return;
     const event: SurfaceInteractionEvent = {
@@ -205,8 +248,35 @@
     };
     applyInteractionToParams(event);
     onInteraction?.(event);
+    const mBinding = mutationBindings && Object.hasOwn(mutationBindings, widgetId)
+      ? mutationBindings[widgetId]
+      : undefined;
+    if (mBinding) {
+      void (async () => {
+        let targetProvider: SurfaceDataProvider | undefined = dataProvider;
+        if (!targetProvider) {
+          try {
+            targetProvider = adminContext.getDataProviderForResource(mBinding.resource);
+          } catch {
+            targetProvider = undefined;
+          }
+        }
+        const res = await executeSurfaceMutation({
+          surfaceId,
+          widgetId,
+          binding: mBinding,
+          values: projected,
+          policy,
+          dataProvider: targetProvider,
+          ...(onMutationApproval ? { onRequestApproval: onMutationApproval } : {}),
+        });
+        onMutationResult?.(widgetId, res);
+        if (res.ok && !destroyed) {
+          await refresh();
+        }
+      })();
+    }
   }
-  const widgetRegistrations = $derived(new Map(catalog.widgets.map((widget) => [widget.type, widget])));
   const sourceStates = new SvelteMap<string, SurfaceSourceDataState>();
   let destroyed = false;
   let previousScope: readonly unknown[] = [];
@@ -309,9 +379,41 @@
 </script>
 
 {#if validation.ok}
-  <section class="surface {className}" aria-labelledby="surface-{validation.value.surfaceId}-title" data-surface-id={validation.value.surfaceId}>
+  {@const validSurface = validation.value}
+  {#snippet renderWidgetNode(widget: SurfaceWidget, depth: number)}
+    {#if depth <= SURFACE_LIMITS.maxContainerDepth && isSurfaceWidgetVisible(widget, paramBindings, effectiveParamValues)}
+      {@const registration = widgetRegistrations.get(widget.type)}
+      {@const WidgetComponent = registration?.component}
+      {@const semantic = registration?.presentation === 'surface-appearance/v1'}
+      {#snippet childWidgetsSlot(childIds: readonly string[])}
+        <div class="surface-grid surface-gap-{validSurface.layout.gap ?? 'md'}">
+          {#each childIds as childId (childId)}
+            {@const childWidget = widgetsById.get(childId)}
+            {#if childWidget}
+              {@render renderWidgetNode(childWidget, depth + 1)}
+            {/if}
+          {/each}
+        </div>
+      {/snippet}
+      <div class="surface-widget surface-span-{widget.placement?.columnSpan ?? 12} {semantic ? appearanceClasses(widget.props) : ''}" data-testid="surface-widget-{widget.id}">
+        {#if WidgetComponent}
+          <WidgetComponent widgetId={widget.id} props={semantic ? withoutSurfaceAppearance(widget.props) : widget.props}
+            data={presentSurfaceData(resolveSurfaceSourceData(widget, widget.binding ? sourceStates.get(widget.binding.sourceId) : undefined))}
+            locale={activeLocale} messages={activeMessages}
+            {...(registration?.getChildWidgetIds ? { renderChildWidgets: childWidgetsSlot } : {})}
+            {...(onInteraction === undefined && !widgetHasParamAction(widget.id, 'select-record') ? {} : {
+              onSelectRecord: (record: JsonObject) => recordSelected(validSurface.surfaceId, widget.id, widget.binding?.sourceId, record),
+            })}
+            {...(onInteraction === undefined && !widgetHasParamAction(widget.id, 'submit-values') && !widgetHasMutationBinding(widget.id) ? {} : {
+              onSubmitValues: (values: JsonObject) => valuesSubmitted(validSurface.surfaceId, widget.id, widget.binding?.sourceId, values),
+            })} />
+        {/if}
+      </div>
+    {/if}
+  {/snippet}
+  <section class="surface {className}" aria-labelledby="surface-{validSurface.surfaceId}-title" data-surface-id={validSurface.surfaceId}>
     <header class="surface-header">
-      <h2 id="surface-{validation.value.surfaceId}-title">{validation.value.title}</h2>
+      <h2 id="surface-{validSurface.surfaceId}-title">{validSurface.title}</h2>
       {#if paramBindings && paramBindings.params.length > 0}
         <div class="surface-params" role="toolbar" aria-label="Surface filters" data-testid="surface-params-toolbar">
           {#each paramBindings.params as param (param.name)}
@@ -367,39 +469,27 @@
         </div>
       {/if}
     </header>
-    <div class="surface-grid surface-gap-{validation.value.layout.gap ?? 'md'}">
+    <div class="surface-grid surface-gap-{validSurface.layout.gap ?? 'md'}">
       {#key widgetScopeRevision}
         {#each renderSlots as slot (slot.key)}
           {#if slot.kind === 'widget'}
-            {@const widget = slot.widget}
-            {@const registration = widgetRegistrations.get(widget.type)}
-            {@const WidgetComponent = registration?.component}
-            {@const semantic = registration?.presentation === 'surface-appearance/v1'}
-            <div class="surface-widget surface-span-{widget.placement?.columnSpan ?? 12} {semantic ? appearanceClasses(widget.props) : ''}" data-testid="surface-widget-{widget.id}">
-              {#if WidgetComponent}
-                <WidgetComponent widgetId={widget.id} props={semantic ? withoutSurfaceAppearance(widget.props) : widget.props}
-                  data={presentSurfaceData(resolveSurfaceSourceData(widget, widget.binding ? sourceStates.get(widget.binding.sourceId) : undefined))}
-                  locale={activeLocale} messages={activeMessages}
-                  {...(onInteraction === undefined && !widgetHasParamAction(widget.id, 'select-record') ? {} : {
-                    onSelectRecord: (record: JsonObject) => recordSelected(validation.value.surfaceId, widget.id, widget.binding?.sourceId, record),
-                  })}
-                  {...(onInteraction === undefined && !widgetHasParamAction(widget.id, 'submit-values') ? {} : {
-                    onSubmitValues: (values: JsonObject) => valuesSubmitted(validation.value.surfaceId, widget.id, widget.binding?.sourceId, values),
-                  })} />
-              {/if}
-            </div>
+            {@render renderWidgetNode(slot.widget, 0)}
           {:else if slot.kind === 'pending'}
-            <div
-              class="surface-widget surface-span-{slot.pending.columnSpan ?? 6} surface-pending-slot"
-              role="status"
-              aria-busy="true"
-              aria-label="{activeMessages.widgetPending} ({slot.pending.id})"
-              data-testid="surface-pending-{slot.pending.id}"
-            >
-              <div class="surface-pending-bar surface-pending-bar-title"></div>
-              <div class="surface-pending-bar surface-pending-bar-body"></div>
-              <span class="surface-pending-caption">{activeMessages.widgetPending}</span>
-            </div>
+            {#if partialWidget && (slot.pending.id === partialWidget.ref || slot.pending.id === partialWidget.widgetId)}
+              {@render renderPartialWidget(partialWidget, slot.pending.columnSpan ?? 12)}
+            {:else}
+              <div
+                class="surface-widget surface-span-{slot.pending.columnSpan ?? 6} surface-pending-slot"
+                role="status"
+                aria-busy="true"
+                aria-label="{activeMessages.widgetPending} ({slot.pending.id})"
+                data-testid="surface-pending-{slot.pending.id}"
+              >
+                <div class="surface-pending-bar surface-pending-bar-title"></div>
+                <div class="surface-pending-bar surface-pending-bar-body"></div>
+                <span class="surface-pending-caption">{activeMessages.widgetPending}</span>
+              </div>
+            {/if}
           {:else}
             <div
               class="surface-widget surface-span-6 surface-dropped-slot"
@@ -411,7 +501,16 @@
             </div>
           {/if}
         {/each}
+        {#if partialWidget && !renderSlots.some((s) => s.kind === 'pending' && (s.pending.id === partialWidget.ref || s.pending.id === partialWidget.widgetId))}
+          {@render renderPartialWidget(partialWidget, 12)}
+        {/if}
       {/key}
+    </div>
+  </section>
+{:else if partialWidget && (spec === null || spec === undefined)}
+  <section class="surface {className}" data-surface-streaming-preview>
+    <div class="surface-grid surface-gap-md">
+      {@render renderPartialWidget(partialWidget, 12)}
     </div>
   </section>
 {:else}
@@ -422,6 +521,47 @@
     {/each}</ul>
   </section>
 {/if}
+
+{#snippet renderPartialWidget(pw: PartialStreamingWidgetSnapshot, span: number)}
+  <div
+    class="surface-widget surface-span-{span} surface-partial-slot"
+    role="status"
+    aria-busy="true"
+    data-testid="surface-partial-widget-{pw.widgetId}"
+  >
+    <div class="surface-partial-head">
+      <strong class="surface-partial-title">{pw.title}</strong>
+      <span class="surface-partial-badge">{activeMessages.widgetPending}</span>
+    </div>
+    {#if pw.widgetType === 'resource-table'}
+      <div class="surface-partial-table">
+        {#each pw.items as col, cIdx (`col:${cIdx}`)}
+          <div class="surface-partial-col" data-testid="surface-partial-col">
+            <span class="surface-partial-col-label">{String(col['label'] ?? col['field'] ?? '')}</span>
+            <div class="surface-pending-bar surface-partial-shimmer"></div>
+          </div>
+        {/each}
+        <div class="surface-partial-col surface-partial-col-pending" data-testid="surface-partial-trailing-shimmer">
+          <div class="surface-pending-bar surface-partial-shimmer"></div>
+          <div class="surface-pending-bar surface-partial-shimmer"></div>
+        </div>
+      </div>
+    {:else}
+      <div class="surface-partial-form">
+        {#each pw.items as fld, fIdx (`fld:${fIdx}`)}
+          <div class="surface-partial-field" data-testid="surface-partial-field">
+            <span class="surface-partial-col-label">{String(fld['label'] ?? fld['name'] ?? '')}</span>
+            <div class="surface-partial-input-box"></div>
+          </div>
+        {/each}
+        <div class="surface-partial-field" data-testid="surface-partial-trailing-shimmer">
+          <div class="surface-pending-bar surface-partial-shimmer"></div>
+          <div class="surface-pending-bar surface-partial-shimmer surface-partial-input-shimmer"></div>
+        </div>
+      </div>
+    {/if}
+  </div>
+{/snippet}
 
 <style>
   .surface, .surface-error { width: 100%; min-width: 0; }
@@ -445,6 +585,18 @@
   .surface-pending-bar-title { width: 38%; height: 0.875rem; }
   .surface-pending-bar-body { width: 76%; height: 1.5rem; }
   .surface-pending-caption { color: var(--muted-foreground); font-size: 0.75rem; line-height: 1.25; }
+  .surface-partial-slot { display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem 1.25rem; border: 1px dashed var(--border); border-radius: 0.625rem; background: var(--card); }
+  .surface-partial-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  .surface-partial-title { font-size: 0.875rem; color: var(--foreground); }
+  .surface-partial-badge { font-size: 0.6875rem; padding: 0.125rem 0.5rem; border-radius: 999px; background: var(--muted); color: var(--muted-foreground); }
+  .surface-partial-table, .surface-partial-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0.625rem; }
+  .surface-partial-col, .surface-partial-field { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem; border: 1px solid var(--border); border-radius: 0.375rem; }
+  .surface-partial-col-pending { border-style: dashed; }
+  .surface-partial-col-label { font-size: 0.75rem; font-weight: 500; color: var(--foreground); }
+  .surface-partial-input-box { height: 1.75rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--background); }
+  .surface-partial-shimmer { height: 0.75rem; width: 82%; animation: surface-shimmer-pulse 1.4s ease-in-out infinite; }
+  .surface-partial-input-shimmer { height: 1.75rem; width: 100%; }
+  @keyframes surface-shimmer-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.95; } }
   .surface-error { padding: 1rem; border: 1px solid var(--destructive); border-radius: 0.75rem; background: var(--card); color: var(--destructive); }
   .surface-error ul { margin: 0.75rem 0 0; padding-left: 1.25rem; }
   @media (min-width: 48rem) {

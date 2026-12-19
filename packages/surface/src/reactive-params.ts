@@ -12,6 +12,8 @@ import {
   type SurfaceSpec,
   type SurfaceValidationIssue,
   type SurfaceValidationResult,
+  type SurfaceVisibilityCondition,
+  type SurfaceWidget,
 } from './types.js';
 import { validateSurfaceSpec } from './validation.js';
 
@@ -73,13 +75,20 @@ export interface SurfaceParamActionBinding {
   readonly paramMap: Readonly<Record<string, string>>;
 }
 
+export interface SurfaceWidgetVisibilityBinding {
+  readonly widgetId: string;
+  readonly condition: SurfaceVisibilityCondition;
+}
+
 export interface SurfaceParamBindingsSpec {
   readonly params: readonly SurfaceParamDefinition[];
   readonly filters?: readonly SurfaceParamFilterBinding[];
   readonly sorts?: readonly SurfaceParamSortBinding[];
   readonly pageSizes?: readonly SurfaceParamPageSizeBinding[];
-  /** 跨组件联动绑定：表格行点击、饼图扇区点击、页签切换或受控表单提交自动回写 `$params`。 */
+  /** 跨组件联动绑定：表格行点击、图表点击、页签切换或受控表单提交自动回写 `$params`。 */
   readonly actions?: readonly SurfaceParamActionBinding[];
+  /** 基于 `$params` 的声明式组件条件显隐绑定。 */
+  readonly visibility?: readonly SurfaceWidgetVisibilityBinding[];
 }
 
 export type SurfaceParamValues = Readonly<Record<string, JsonPrimitive>>;
@@ -322,7 +331,90 @@ export function validateSurfaceParamBindings(
     }
   }
 
+  for (const [idx, vis] of (bindings.visibility ?? []).entries()) {
+    if (!widgetIds.has(vis.widgetId)) {
+      issues.push({
+        code: 'invalid_json',
+        path: `/visibility/${idx}/widgetId`,
+        message: `Visibility binding references unknown widget "${vis.widgetId}"`,
+        widgetId: vis.widgetId,
+      });
+    }
+    if (!paramMap.has(vis.condition.param)) {
+      issues.push({
+        code: 'invalid_json',
+        path: `/visibility/${idx}/condition/param`,
+        message: `Visibility binding references unknown parameter "${vis.condition.param}"`,
+        widgetId: vis.widgetId,
+      });
+    }
+  }
+
+  for (const [wIdx, widget] of baseSpec.widgets.entries()) {
+    if (widget.visibleWhen && !paramMap.has(widget.visibleWhen.param)) {
+      issues.push({
+        code: 'invalid_json',
+        path: `/widgets/${wIdx}/visibleWhen/param`,
+        message: `Widget visibleWhen references unknown parameter "${widget.visibleWhen.param}"`,
+        widgetId: widget.id,
+      });
+    }
+  }
+
   return issues;
+}
+
+/**
+ * 按当前 `$params` 值确定性求值 `SurfaceVisibilityCondition`（零动态代码执行）。
+ */
+export function evaluateSurfaceVisibility(
+  condition: SurfaceVisibilityCondition,
+  values: SurfaceParamValues,
+): boolean {
+  const current = Object.hasOwn(values, condition.param) ? values[condition.param] : null;
+  switch (condition.operator) {
+    case 'truthy':
+      return current !== null && current !== undefined && current !== '' && current !== false && current !== 0;
+    case 'falsy':
+      return current === null || current === undefined || current === '' || current === false || current === 0;
+    case 'eq':
+      return !Array.isArray(condition.value) && current === (condition.value ?? null);
+    case 'neq':
+      return !Array.isArray(condition.value) && current !== (condition.value ?? null);
+    case 'gt':
+      return typeof current === 'number' && typeof condition.value === 'number' && current > condition.value;
+    case 'gte':
+      return typeof current === 'number' && typeof condition.value === 'number' && current >= condition.value;
+    case 'lt':
+      return typeof current === 'number' && typeof condition.value === 'number' && current < condition.value;
+    case 'lte':
+      return typeof current === 'number' && typeof condition.value === 'number' && current <= condition.value;
+    case 'in':
+      return Array.isArray(condition.value) && current !== undefined && condition.value.includes(current);
+    case 'notIn':
+      return Array.isArray(condition.value) && (current === undefined || !condition.value.includes(current));
+    default:
+      return true;
+  }
+}
+
+/**
+ * 综合评估某个 Widget 的内联 `visibleWhen` 与 `bindings.visibility`（逻辑与）。
+ */
+export function isSurfaceWidgetVisible(
+  widget: SurfaceWidget,
+  bindings: SurfaceParamBindingsSpec | undefined,
+  values: SurfaceParamValues,
+): boolean {
+  if (widget.visibleWhen && !evaluateSurfaceVisibility(widget.visibleWhen, values)) {
+    return false;
+  }
+  for (const vis of bindings?.visibility ?? []) {
+    if (vis.widgetId === widget.id && !evaluateSurfaceVisibility(vis.condition, values)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /**

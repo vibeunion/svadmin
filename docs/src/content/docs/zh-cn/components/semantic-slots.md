@@ -216,3 +216,47 @@ description: 基于静态对象或动态 ({ props }) 函数，跨多层嵌套 Co
   <TokenAnatomyInspector locale="zh" />
 </ConfigProvider>
 ```
+
+## 双态亮暗对比度审计、W3C Top-Layer 原语与设计工程沙箱
+
+- **双态 WCAG 2.1 批量对比度审计（`auditDualModeTokenContrast`）**：`<TokenAnatomyInspector>` 内置基于主色种子的 10 阶明暗色阶推导与亮色/暗色双态前景背景对比度巡检，修改任意组件令牌即可即时拦截低对比度隐患。
+- **W3C Open UI 标准渐进增强**：`<Trigger topLayer cssAnchor>` 支持原生 `popover="manual"` 顶层渲染与 CSS Anchor Positioning 锚点绑定；`startThemeViewTransition`（`@svadmin/ui/view-transition`）为主题切换提供遵循 `prefers-reduced-motion` 的丝滑视图过渡。
+- **零初始包体积交互沙箱与区块画廊**：通过独立子路径 `@svadmin/ui/playground`（`<ComponentPlayground>`）与 `@svadmin/ui/block-gallery`（`<BlockGalleryShowcase>`）按需挂载实时属性调参台与响应式页面区块画廊。
+
+## 打通 `@svadmin/create` 静态区块清单与实时 `--diff` 预览
+
+`@svadmin/core/block-registry`、`@svadmin/create/block-registry` 与 `@svadmin/ui/block-gallery/registry` 共享同一套零 Node 依赖的 `svadmin-block-registry/v1` TypeBox JSON Schema、纯 TS FIPS 180-4 SHA-256 摘要校验、`requires` 拓扑依赖解析器以及五态（`added` / `unchanged` / `registry-updated` / `locally-modified` / `diverged`）Unified LCS Diff 引擎。
+
+通过 CLI 将区块物料库与 JSON Schema 导出为静态文件后，`<BlockGalleryShowcase>` 即可直接拉取并渲染实时物料目录、源码清单与交互式 `--diff` 补丁沙箱：
+
+```bash
+# 导出 Draft 2020-12 JSON Schema 与官方/团队静态区块清单
+bunx @svadmin/create add --export-registry-schema public/registry/block-registry.schema.json
+bunx @svadmin/create add --export-registry public/registry/blocks.v1.json --schema-url ./block-registry.schema.json
+```
+
+```svelte
+<script lang="ts">
+  import BlockGalleryShowcase from '@svadmin/ui/block-gallery';
+  import type { MaterialStateSnapshot } from '@svadmin/ui/block-gallery/registry';
+
+  // 可选：注入宿主工作区当前文件与 svadmin.materials.json 快照以计算真实三路 --diff
+  const localFiles: Record<string, string> = {};
+  const materialState: MaterialStateSnapshot = { version: 1, blocks: {} };
+</script>
+
+<BlockGalleryShowcase
+  registryUrl="/registry/blocks.v1.json"
+  {localFiles}
+  {materialState}
+  defaultStageTab="diff"
+  locale="zh"
+/>
+```
+
+## 高精度 `BigDecimal` 数值输入、树形吸底汇总 `VirtualTable`、局部 `useAppFeedback` 与 Open UI 进阶原语
+
+- **超 64 位无损 `BigDecimal` `NumericInput`（`stringMode`）**：底层接入 `@svadmin/core/big-decimal`，支持 64 位以上雪花 ID 与最高 64 位小数金融金额的无损步进（`stepString`）与上下界钳制（`minString` / `maxString`），消除 `Number` 精度截断。
+- **`VirtualTable` 树形分层展开与吸底粘性汇总行**：新增 `childrenColumnName`、`expandedRowKeys`、`defaultExpandAllRows`、`indentSize` 与横向虚拟滚动同步对齐的 `summary` 吸底汇总行。
+- **嵌套子树 `useAppFeedback` 作用域继承与非模态 `<Tour mask={false}>`**：在嵌套 `<ConfigProvider>` 子树中调用 `useAppFeedback()` 时，`feedback.scope` 暴露实时子树主题/方向/语种快照，且命令式 `feedback.confirm` / `feedback.prompt` 自动携带局部作用域配置；`<Tour mask={false}>` 保持页面滚动解锁与底层输入框可交互（`aria-modal="false"`）。
+- **W3C Open UI `popoverMode`、`interestInvoker` 与 `closedBy`**：`<Trigger popoverMode="hint" interestInvoker>` 支持悬停驻留及 `Alt+ArrowUp` / `Escape` 无焦点抢夺预览与 `@starting-style` 顶层过渡；`<Modal>` 与 `<Drawer>` 支持 `closedBy="any" | "closerequest" | "none"` 声明式关闭策略。

@@ -1,0 +1,471 @@
+{
+  "$schema": "./block-registry.schema.json",
+  "$schemaVersion": "svadmin-block-registry/v1",
+  "name": "svadmin-official-blocks",
+  "generatedAt": "2026-12-19T17:07:29.504Z",
+  "blocks": [
+    {
+      "name": "dashboard",
+      "version": "1.0.0",
+      "peerRange": "^0.149.0",
+      "requires": [
+        "@svadmin/ui"
+      ],
+      "title": "Dashboard",
+      "titleZh": "运营总览工作台",
+      "description": "Metric-led operations dashboard with primary and secondary content slots.",
+      "descriptionZh": "指标卡引领的运营主看板，内置主次双栏响应式业务插槽。",
+      "category": "dashboard",
+      "registrationHint": "Mount the page from your app shell or add a route:\n  import Dashboard from './features/dashboard/Dashboard.svelte';",
+      "files": [
+        {
+          "path": "src/features/dashboard/Dashboard.svelte",
+          "content": "<script lang=\"ts\">\n  import { DashboardPage, MetricBlock } from '@svadmin/ui';</script>\n\n<DashboardPage title=\"Operations dashboard\" description=\"Track the signals that need attention first.\">\n  {#snippet metrics()}\n    <MetricBlock label=\"Active records\" value=\"1,284\" trend=\"+8.4%\" />\n    <MetricBlock label=\"Pending review\" value=\"32\" trend=\"-4.1%\" trendTone=\"positive\" />\n    <MetricBlock label=\"Service health\" value=\"99.98%\" />\n  {/snippet}\n\n  <div class=\"grid gap-4 lg:grid-cols-2\">\n    <div class=\"rounded-lg border border-border bg-card p-4\">Primary dashboard content</div>\n    <div class=\"rounded-lg border border-border bg-card p-4\">Secondary dashboard content</div>\n  </div>\n</DashboardPage>\n",
+          "sha256": "45a96043b222bc49237f41bef8fd6da59b96e42c9864893746dcfe9a5b12ae63"
+        }
+      ]
+    },
+    {
+      "name": "monitor",
+      "version": "1.0.0",
+      "peerRange": "^0.149.0",
+      "requires": [
+        "@svadmin/ui"
+      ],
+      "title": "Monitor",
+      "titleZh": "实时服务监控台",
+      "description": "Live monitor layout with metrics, a primary chart slot, and operational context.",
+      "descriptionZh": "融合吞吐/错误率指标、主趋势图插槽与最近运维事件流的监控页。",
+      "category": "dashboard",
+      "registrationHint": "Mount the page from your app shell or add a route:\n  import Monitor from './features/monitor/Monitor.svelte';",
+      "files": [
+        {
+          "path": "src/features/monitor/Monitor.svelte",
+          "content": "<script lang=\"ts\">\n  import { MetricBlock, MonitorTemplate } from '@svadmin/ui';</script>\n\n<MonitorTemplate title=\"Operations monitor\" description=\"Follow live service signals and recent activity.\">\n  {#snippet metrics()}\n    <MetricBlock label=\"Requests / min\" value=\"18,420\" trend=\"+12.3%\" />\n    <MetricBlock label=\"Error rate\" value=\"0.08%\" trend=\"-0.4%\" trendTone=\"positive\" />\n  {/snippet}\n  {#snippet chart()}\n    <div class=\"min-h-64 rounded-lg border border-border bg-card p-4\">Connect a live chart here.</div>\n  {/snippet}\n  {#snippet activity()}\n    <div class=\"rounded-lg border border-border bg-card p-4\">Recent activity</div>\n  {/snippet}\n</MonitorTemplate>\n",
+          "sha256": "a86117d8bc2c8ae8dae27016cdc4ae1658fa533d16627e25c22f503e10fe673a"
+        }
+      ]
+    },
+    {
+      "name": "settings",
+      "version": "1.0.0",
+      "peerRange": "^0.149.0",
+      "requires": [
+        "@svadmin/ui"
+      ],
+      "title": "Settings",
+      "titleZh": "系统偏好设置页",
+      "description": "Ready-to-mount settings surface with the shared account navigation and state handling.",
+      "descriptionZh": "开箱即用的账户与工作区偏好配置面。",
+      "category": "settings",
+      "registrationHint": "Mount the page from your app shell or add a route:\n  import Settings from './features/settings/Settings.svelte';",
+      "files": [
+        {
+          "path": "src/features/settings/Settings.svelte",
+          "content": "<script lang=\"ts\">\n  import { SettingsPage } from '@svadmin/ui';</script>\n\n<SettingsPage />\n",
+          "sha256": "c15586080b5a10c9cadee4fce715a8e3676adaaac8edede5fdb4dcccbc44b582"
+        }
+      ]
+    },
+    {
+      "name": "crud",
+      "version": "1.0.0",
+      "peerRange": "^0.149.0",
+      "requires": [
+        "@svadmin/ui"
+      ],
+      "title": "CRUD workspace",
+      "titleZh": "标准 CRUD 资源工作台",
+      "description": "Schema-first resource list and form composition for create, read, update, and delete flows.",
+      "descriptionZh": "Schema 驱动的筛选表单与分页批量操作 AutoTable 组合页。",
+      "category": "list",
+      "registrationHint": "Mount the page from your app shell or add a route:\n  import Crud from './features/crud/Crud.svelte';",
+      "files": [
+        {
+          "path": "src/features/crud/Crud.svelte",
+          "content": "<script lang=\"ts\">\n  import { AutoForm, AutoTable, PageHeader } from '@svadmin/ui';</script>\n\n<div class=\"flex flex-col gap-4\">\n  <PageHeader title=\"Resource workspace\" description=\"Use the generated resource contract as the single source of truth.\" />\n  <AutoForm resourceName=\"records\" mode=\"filter\" submitLabel=\"Apply filters\" />\n  <AutoTable resourceName=\"records\" syncWithLocation selectable showBulkActions />\n</div>\n",
+          "sha256": "a314ae5347cd2632288493128cc8d5ec88ad2e13f850142438cf1c341afee6c5"
+        }
+      ]
+    },
+    {
+      "name": "workflow",
+      "version": "1.0.0",
+      "peerRange": "^0.149.0",
+      "requires": [
+        "@svadmin/ui"
+      ],
+      "title": "Workflow",
+      "titleZh": "审批流编排画布",
+      "description": "Workflow designer surface for approval steps, conditions, and notifications.",
+      "descriptionZh": "面向审批节点、分支条件与通知策略的可视化流程设计页。",
+      "category": "workflow",
+      "registrationHint": "Mount the page from your app shell or add a route:\n  import Workflow from './features/workflow/Workflow.svelte';",
+      "files": [
+        {
+          "path": "src/features/workflow/Workflow.svelte",
+          "content": "<script lang=\"ts\">\n  import { PageHeader } from '@svadmin/ui';\n  import { WorkflowDesigner } from '@svadmin/ui-enterprise';</script>\n\n<div class=\"flex flex-col gap-4\">\n  <PageHeader title=\"Workflow\" description=\"Compose and inspect the steps in a business process.\" />\n  <WorkflowDesigner />\n</div>\n",
+          "sha256": "f12708c9e8fcb47d10543ae8051aff488e73f793f98b555cb3642f0c7dd607f2"
+        }
+      ]
+    },
+    {
+      "name": "search-table",
+      "version": "1.0.0",
+      "peerRange": "^0.149.0",
+      "requires": [
+        "@svadmin/ui"
+      ],
+      "title": "Search table",
+      "titleZh": "查询筛选表格页",
+      "description": "Filter form + bulk actions + paginated resource table (Pro \"search table\" shape).",
+      "descriptionZh": "顶部多维筛选栏 + 新建入口 + 支持批量动作的资源数据表格。",
+      "category": "list",
+      "registrationHint": "Mount the page from your app shell or add a route:\n  import SearchTable from './features/search-table/SearchTable.svelte';",
+      "files": [
+        {
+          "path": "src/features/search-table/SearchTable.svelte",
+          "content": "<script lang=\"ts\">\n  import { AutoForm, AutoTable, Button, PageHeader } from '@svadmin/ui';</script>\n\n<PageHeader title=\"Search table\" description=\"Filter, act, and page through one resource.\">\n  {#snippet actions()}\n    <Button variant=\"ghost\" href=\"/search-table/new\">New record</Button>\n  {/snippet}\n  <div class=\"flex flex-col gap-4\">\n    <AutoForm resourceName=\"records\" mode=\"filter\" submitLabel=\"Apply filters\" />\n    <AutoTable resourceName=\"records\" syncWithLocation selectable showBulkActions />\n  </div>\n</PageHeader>\n",
+          "sha256": "612036c60158699e2bb98e72779816af96041be9abac5807d99c98a2b31a7999"
+        }
+      ]
+    },
+    {
+      "name": "record-detail",
+      "version": "1.0.0",
+      "peerRange": "^0.149.0",
+      "requires": [
+        "@svadmin/ui"
+      ],
+      "title": "Record detail",
+      "titleZh": "记录详情与审计抽屉",
+      "description": "Read-only record detail with header actions and audit drawer.",
+      "descriptionZh": "只读记录详情展示面，附带顶部导航动作与审计日志抽屉。",
+      "category": "detail",
+      "registrationHint": "Mount the page from your app shell or add a route:\n  import RecordDetail from './features/record-detail/RecordDetail.svelte';",
+      "files": [
+        {
+          "path": "src/features/record-detail/RecordDetail.svelte",
+          "content": "<script lang=\"ts\">\n  import { AuditLogDrawer, Button, ShowPage } from '@svadmin/ui';\n  let { recordId }: { recordId: string } = $props();\n</script>\n\n<ShowPage resourceName=\"records\" recordId={recordId}>\n  {#snippet actions()}\n    <Button variant=\"outline\" href=\"/record-detail\">Back to list</Button>\n    <AuditLogDrawer resourceName=\"records\" recordId={recordId} />\n  {/snippet}\n</ShowPage>\n",
+          "sha256": "da15943921160ced56dfda58b19e9c7070a0013fff38accd2b1876e8cfcd0a99"
+        }
+      ]
+    },
+    {
+      "name": "settings-section",
+      "version": "1.0.0",
+      "peerRange": "^0.149.0",
+      "requires": [
+        "@svadmin/ui"
+      ],
+      "title": "Settings section",
+      "titleZh": "多分区安全与通知设置",
+      "description": "Tabbed settings composition with basic, security, and notification panes.",
+      "descriptionZh": "包含外观、安全凭据与消息通知三栏页签的分区配置模板。",
+      "category": "settings",
+      "registrationHint": "Mount the page from your app shell or add a route:\n  import SettingsSection from './features/settings-section/SettingsSection.svelte';",
+      "files": [
+        {
+          "path": "src/features/settings-section/SettingsSection.svelte",
+          "content": "<script lang=\"ts\">\n  import { AppearanceSettings, NotificationsSettings, SecuritySettings, SettingsPage } from '@svadmin/ui';</script>\n\n<SettingsPage title=\"Workspace settings\" description=\"Profile, security, and notification preferences.\">\n  {#snippet basic()}\n    <AppearanceSettings />\n  {/snippet}\n  {#snippet security()}\n    <SecuritySettings />\n  {/snippet}\n  {#snippet notifications()}\n    <NotificationsSettings />\n  {/snippet}\n</SettingsPage>\n",
+          "sha256": "a11be8f40a9088110e01bad20829574f4840bbe9166671fdc9359b64266c0155"
+        }
+      ]
+    },
+    {
+      "name": "analysis",
+      "version": "1.0.0",
+      "peerRange": "^0.149.0",
+      "requires": [
+        "@svadmin/ui",
+        "@svadmin/charts"
+      ],
+      "title": "Analysis Dashboard",
+      "titleZh": "高管经营分析看板",
+      "description": "KPI metrics strip paired with analytical charts and record summary.",
+      "descriptionZh": "核心营收指标条搭配可导出柱状趋势图的分析工作台。",
+      "category": "dashboard",
+      "registrationHint": "Mount the page from your app shell or add a route:\n  import Analysis from './features/analysis/Analysis.svelte';",
+      "files": [
+        {
+          "path": "src/features/analysis/Analysis.svelte",
+          "content": "<script lang=\"ts\">\n  import { BarChart } from '@svadmin/charts';\n  import { AnalysisTemplate, ChartContainer, MetricBlock } from '@svadmin/ui';\n  const chartData = [\n    { label: 'Mon', value: 120 },\n    { label: 'Tue', value: 164 },\n    { label: 'Wed', value: 148 },\n    { label: 'Thu', value: 192 },\n    { label: 'Fri', value: 215 },\n  ];\n</script>\n\n<AnalysisTemplate title=\"Operations Analysis\" description=\"Review revenue velocity, funnel conversion, and channel metrics.\">\n  {#snippet metrics()}\n    <MetricBlock label=\"Total Revenue\" value=\"$128,400\" trend=\"+12.6%\" />\n    <MetricBlock label=\"Active Accounts\" value=\"4,210\" trend=\"+4.2%\" trendTone=\"positive\" />\n    <MetricBlock label=\"Avg Latency\" value=\"42ms\" trend=\"-8.0%\" trendTone=\"positive\" />\n  {/snippet}\n  {#snippet charts()}\n    <ChartContainer title=\"Conversion & Velocity\" data={chartData} showExportPng>\n      <BarChart series={[{ name: 'Signups', data: chartData }]} height={220} showLegend showTooltip />\n    </ChartContainer>\n  {/snippet}\n</AnalysisTemplate>\n",
+          "sha256": "3e0c873f443b2ed6f93241d155c767e5537d4d5b801983c9305db8851293a122"
+        }
+      ]
+    },
+    {
+      "name": "card-list",
+      "version": "1.0.0",
+      "peerRange": "^0.149.0",
+      "requires": [
+        "@svadmin/ui"
+      ],
+      "title": "Card List",
+      "titleZh": "多列服务卡片目录",
+      "description": "Responsive multi-column card catalog powered by CardListTemplate and ProList.",
+      "descriptionZh": "基于 CardListTemplate 与 ProList 的响应式三列服务卡片网格。",
+      "category": "list",
+      "registrationHint": "Mount the page from your app shell or add a route:\n  import CardList from './features/card-list/CardList.svelte';",
+      "files": [
+        {
+          "path": "src/features/card-list/CardList.svelte",
+          "content": "<script lang=\"ts\">\n  import { CardListTemplate, ProList, type ListItem } from '@svadmin/ui';\n  const items: ListItem[] = [\n    { id: 'auth', title: 'Single Sign-On', subTitle: 'OIDC', description: 'Enterprise directory federation.', tags: ['Security'] },\n    { id: 'audit', title: 'Audit Log Stream', subTitle: 'Realtime', description: 'Immutable workspace activity trail.', tags: ['Compliance'] },\n    { id: 'billing', title: 'Usage Metering', subTitle: 'Automated', description: 'Automated quota and invoice sync.', tags: ['Billing'] },\n  ];\n</script>\n\n<CardListTemplate title=\"Service Catalog\" description=\"Browse modular integrations and workspace capabilities.\">\n  {#snippet items()}\n    <ProList {items} grid={{ cols: 3 }} bordered />\n  {/snippet}\n</CardListTemplate>\n",
+          "sha256": "6fcd2cf1d537ef07149618824cb11e3b282fd44fd67847c59cbfb26eed51c223"
+        }
+      ]
+    },
+    {
+      "name": "basic-list",
+      "version": "1.0.0",
+      "peerRange": "^0.149.0",
+      "requires": [
+        "@svadmin/ui"
+      ],
+      "title": "Basic List",
+      "titleZh": "基础任务队列表",
+      "description": "Clean administrative collection view using BasicListTemplate and ProList.",
+      "descriptionZh": "面向后台定时任务与审核队列的紧凑列表工作台。",
+      "category": "list",
+      "registrationHint": "Mount the page from your app shell or add a route:\n  import BasicList from './features/basic-list/BasicList.svelte';",
+      "files": [
+        {
+          "path": "src/features/basic-list/BasicList.svelte",
+          "content": "<script lang=\"ts\">\n  import { BasicListTemplate, ProList, type ListItem } from '@svadmin/ui';\n  const items: ListItem[] = [\n    { id: 'job-1', title: 'Nightly Billing Export', subTitle: 'Scheduled', description: 'Exports settled invoices to storage.', tags: ['Ready'] },\n    { id: 'job-2', title: 'Audit Log Compaction', subTitle: 'Running', description: 'Archives logs older than 90 days.', tags: ['Active'] },\n  ];\n</script>\n\n<BasicListTemplate title=\"Task Queue\" description=\"Track active jobs and reviewer assignments.\">\n  {#snippet items()}\n    <ProList {items} bordered />\n  {/snippet}\n</BasicListTemplate>\n",
+          "sha256": "86fd20afeca283db2ec8b240f59c933da5243ee02271786105f8ca436ee883dc"
+        }
+      ]
+    },
+    {
+      "name": "search-list",
+      "version": "1.0.0",
+      "peerRange": "^0.149.0",
+      "requires": [
+        "@svadmin/ui"
+      ],
+      "title": "Search List",
+      "titleZh": "知识库检索列表",
+      "description": "Filterable list workspace powered by SearchListTemplate and ProList.",
+      "descriptionZh": "带实时搜索过滤栏与双列卡片视图的知识条目目录。",
+      "category": "list",
+      "registrationHint": "Mount the page from your app shell or add a route:\n  import SearchList from './features/search-list/SearchList.svelte';",
+      "files": [
+        {
+          "path": "src/features/search-list/SearchList.svelte",
+          "content": "<script lang=\"ts\">\n  import { SearchListTemplate, ProList, type ListItem } from '@svadmin/ui';\n  const items: ListItem[] = [\n    { id: 'doc-1', title: 'Access Control Handbook', subTitle: 'Security', description: 'Role and route policy configuration guide.' },\n    { id: 'doc-2', title: 'Release Checklist', subTitle: 'Ops', description: 'Pre-flight verification gates and rollback steps.' },\n  ];\n</script>\n\n<SearchListTemplate title=\"Knowledge Base\" description=\"Search indexed guides and release playbooks.\">\n  {#snippet filters()}\n    <ProList {items} searchable bordered />\n  {/snippet}\n  {#snippet items()}\n    <ProList {items} grid={{ cols: 2 }} bordered />\n  {/snippet}\n</SearchListTemplate>\n",
+          "sha256": "2027fe4ac18ffad9e161dd3ae509350a757d606f0bef3040d91a90c4f6d405e8"
+        }
+      ]
+    },
+    {
+      "name": "basic-form",
+      "version": "1.0.0",
+      "peerRange": "^0.149.0",
+      "requires": [
+        "@svadmin/ui"
+      ],
+      "title": "Basic Form",
+      "titleZh": "基础单列创建表单",
+      "description": "Focused single-column form page powered by BasicFormTemplate and ProFormGroup.",
+      "descriptionZh": "基于 BasicFormTemplate 与 ProFormGroup 的项目元数据录入表单。",
+      "category": "form",
+      "registrationHint": "Mount the page from your app shell or add a route:\n  import BasicForm from './features/basic-form/BasicForm.svelte';",
+      "files": [
+        {
+          "path": "src/features/basic-form/BasicForm.svelte",
+          "content": "<script lang=\"ts\">\n  import { BasicFormTemplate, Button, Input, ProFormGroup } from '@svadmin/ui';\n  let name = $state('');\n  let owner = $state('');\n  let saved = $state(false);\n</script>\n\n<BasicFormTemplate title=\"Create Workspace Project\" description=\"Provide basic metadata and ownership details.\">\n  {#snippet form()}\n    <ProFormGroup title=\"Project Metadata\">\n      <div class=\"grid gap-3\">\n        <label class=\"grid gap-1 text-xs font-medium\">\n          <span>Project Name</span>\n          <Input bind:value={name} placeholder=\"e.g. core-analytics\" />\n        </label>\n        <label class=\"grid gap-1 text-xs font-medium\">\n          <span>Owner</span>\n          <Input bind:value={owner} placeholder=\"Primary owner\" />\n        </label>\n      </div>\n      <div class=\"pt-2\">\n        <Button size=\"sm\" onclick={() => { saved = Boolean(name.trim()); }}>Save Project</Button>\n        {#if saved}<span class=\"ml-3 text-xs text-muted-foreground\">Saved \"{name}\"</span>{/if}\n      </div>\n    </ProFormGroup>\n  {/snippet}\n</BasicFormTemplate>\n",
+          "sha256": "3d6b84abb31278892d92bf95befca96531e489b51761b7308792cbcda0a35831"
+        }
+      ]
+    },
+    {
+      "name": "step-form",
+      "version": "1.0.0",
+      "peerRange": "^0.149.0",
+      "requires": [
+        "@svadmin/ui"
+      ],
+      "title": "Step Form",
+      "titleZh": "分步向导配置表单",
+      "description": "Multi-step wizard form template with sequential step validation hooks.",
+      "descriptionZh": "带步骤进度条与阶段切换钩子的分步引导表单。",
+      "category": "form",
+      "registrationHint": "Mount the page from your app shell or add a route:\n  import StepForm from './features/step-form/StepForm.svelte';",
+      "files": [
+        {
+          "path": "src/features/step-form/StepForm.svelte",
+          "content": "<script lang=\"ts\">\n  import { StepFormTemplate, type FormStep } from '@svadmin/ui';\n  let currentStep = $state(0);\n  const steps: FormStep[] = [\n    { title: 'Basic Info', description: 'Workspace name and region' },\n    { title: 'Access Policy', description: 'Default member roles' },\n    { title: 'Confirm', description: 'Review and launch' },\n  ];\n</script>\n\n<StepFormTemplate title=\"Create Workspace\" description=\"Complete each configuration stage in order.\" {steps} bind:currentStep>\n  {#snippet stepContent(step)}\n    <div class=\"rounded-lg border border-border bg-card p-6 text-sm\">\n      Step {step + 1}: {steps[step]?.title}\n    </div>\n  {/snippet}\n</StepFormTemplate>\n",
+          "sha256": "297cd4089e496eef12694b873ea7764a97640dceb4bd8da3f86056e925685ba8"
+        }
+      ]
+    },
+    {
+      "name": "group-form",
+      "version": "1.0.0",
+      "peerRange": "^0.149.0",
+      "requires": [
+        "@svadmin/ui"
+      ],
+      "title": "Group Form",
+      "titleZh": "分组折叠与摘要联动表单",
+      "description": "Structured grouped form layout with contextual summary panel.",
+      "descriptionZh": "多区块折叠表单搭配右侧实时影响摘要描述列表。",
+      "category": "form",
+      "registrationHint": "Mount the page from your app shell or add a route:\n  import GroupForm from './features/group-form/GroupForm.svelte';",
+      "files": [
+        {
+          "path": "src/features/group-form/GroupForm.svelte",
+          "content": "<script lang=\"ts\">\n  import { GroupFormTemplate, Input, ProDescriptions, ProFormGroup } from '@svadmin/ui';\n  let workspaceName = $state('');\n  let region = $state('us-east-1');\n</script>\n\n<GroupFormTemplate title=\"Grouped Configuration\" description=\"Organize related entity attributes into clear sections.\">\n  {#snippet form()}\n    <ProFormGroup title=\"Primary Section\" subTitle=\"Identity & region\" collapsible>\n      <div class=\"grid gap-3 md:grid-cols-2\">\n        <label class=\"grid gap-1 text-xs font-medium\">\n          <span>Workspace Name</span>\n          <Input bind:value={workspaceName} placeholder=\"prod-cluster\" />\n        </label>\n        <label class=\"grid gap-1 text-xs font-medium\">\n          <span>Region</span>\n          <Input bind:value={region} />\n        </label>\n      </div>\n    </ProFormGroup>\n  {/snippet}\n  {#snippet summary()}\n    <ProDescriptions title=\"Impact Summary\" bordered columns={1} items={[{ key: 'w', label: 'Workspace', value: workspaceName || 'Draft' }, { key: 'r', label: 'Region', value: region }]} />\n  {/snippet}\n</GroupFormTemplate>\n",
+          "sha256": "e716bcfe9dabad58a88abf15bda3dee783e0f3863790bdc205a2c44674c0272c"
+        }
+      ]
+    },
+    {
+      "name": "advanced-form",
+      "version": "1.0.0",
+      "peerRange": "^0.149.0",
+      "requires": [
+        "@svadmin/ui"
+      ],
+      "title": "Advanced Form",
+      "titleZh": "高级宽幅吸底工具栏表单",
+      "description": "Wide multi-section form layout paired with a sticky FooterToolbar action bar.",
+      "descriptionZh": "多分区集群资源编排表单，底部固定 FooterToolbar 提交栏。",
+      "category": "form",
+      "registrationHint": "Mount the page from your app shell or add a route:\n  import AdvancedForm from './features/advanced-form/AdvancedForm.svelte';",
+      "files": [
+        {
+          "path": "src/features/advanced-form/AdvancedForm.svelte",
+          "content": "<script lang=\"ts\">\n  import { AdvancedFormTemplate, Button, FooterToolbar, Input, ProFormGroup } from '@svadmin/ui';\n  let clusterName = $state('primary-node');\n  let cron = $state('0 */2 * * *');\n</script>\n\n<AdvancedFormTemplate title=\"Advanced Provisioning\" description=\"Configure compute, networking, and compliance rules.\">\n  {#snippet form()}\n    <ProFormGroup title=\"Compute & Schedule\" collapsible>\n      <div class=\"grid gap-3 md:grid-cols-2\">\n        <label class=\"grid gap-1 text-xs font-medium\">\n          <span>Cluster Name</span>\n          <Input bind:value={clusterName} placeholder=\"primary-node\" />\n        </label>\n        <label class=\"grid gap-1 text-xs font-medium\">\n          <span>Sync Cron</span>\n          <Input bind:value={cron} />\n        </label>\n      </div>\n    </ProFormGroup>\n  {/snippet}\n  {#snippet footer()}\n    <FooterToolbar>\n      {#snippet extra()}\n        <span class=\"text-xs text-muted-foreground\">Ready for review</span>\n      {/snippet}\n      <Button variant=\"outline\" size=\"sm\" onclick={() => { clusterName = ''; }}>Reset</Button>\n      <Button size=\"sm\">Save Configuration</Button>\n    </FooterToolbar>\n  {/snippet}\n</AdvancedFormTemplate>\n",
+          "sha256": "537a0560ac3b4906dfc43d4aaa3190a85764ae843543f208af0694f323c3108b"
+        }
+      ]
+    },
+    {
+      "name": "basic-detail",
+      "version": "1.0.0",
+      "peerRange": "^0.149.0",
+      "requires": [
+        "@svadmin/ui"
+      ],
+      "title": "Basic Detail",
+      "titleZh": "标准单据详情档案",
+      "description": "Structured read-only detail view powered by BasicDetailTemplate and ProDescriptions.",
+      "descriptionZh": "基于 BasicDetailTemplate 与 ProDescriptions 的双列结构化详情页。",
+      "category": "detail",
+      "registrationHint": "Mount the page from your app shell or add a route:\n  import BasicDetail from './features/basic-detail/BasicDetail.svelte';",
+      "files": [
+        {
+          "path": "src/features/basic-detail/BasicDetail.svelte",
+          "content": "<script lang=\"ts\">\n  import { BasicDetailTemplate, ProDescriptions, type ProDescriptionItem } from '@svadmin/ui';\n  const data: ProDescriptionItem[] = [\n    { key: 'customer', label: 'Customer', value: 'Acme Corp' },\n    { key: 'total', label: 'Order Total', value: 2490, type: 'currency' },\n    { key: 'paid', label: 'Settled', value: true, type: 'boolean' },\n    { key: 'doc', label: 'Reference URL', value: 'https://example.test/orders/10248', type: 'url', copyable: true },\n  ];\n</script>\n\n<BasicDetailTemplate title=\"Order #10248\" eyebrow=\"Fulfillment\" description=\"Inspect customer metadata and invoice totals.\">\n  {#snippet details()}\n    <ProDescriptions title=\"Summary\" {data} column={2} bordered />\n  {/snippet}\n</BasicDetailTemplate>\n",
+          "sha256": "dc920afd5f3acc52bfffb4dd0c0d34c66b00995f7a899b533ff99571adb14400"
+        }
+      ]
+    },
+    {
+      "name": "advanced-detail",
+      "version": "1.0.0",
+      "peerRange": "^0.149.0",
+      "requires": [
+        "@svadmin/ui"
+      ],
+      "title": "Advanced Detail",
+      "titleZh": "多维发布流水线详情",
+      "description": "Multi-panel enterprise detail page combining metrics, structured descriptions, and activity timeline.",
+      "descriptionZh": "组合核心指标条与版本构件描述矩阵的企业级详情页。",
+      "category": "detail",
+      "registrationHint": "Mount the page from your app shell or add a route:\n  import AdvancedDetail from './features/advanced-detail/AdvancedDetail.svelte';",
+      "files": [
+        {
+          "path": "src/features/advanced-detail/AdvancedDetail.svelte",
+          "content": "<script lang=\"ts\">\n  import { AdvancedDetailTemplate, MetricBlock, ProDescriptions, type ProDescriptionItem } from '@svadmin/ui';\n  const data: ProDescriptionItem[] = [\n    { key: 'version', label: 'Version', value: 'v2.4.0' },\n    { key: 'health', label: 'Canary Pass Rate', value: 0.995, type: 'percent' },\n    { key: 'owner', label: 'Owner', value: 'release-bot', copyable: true },\n  ];\n</script>\n\n<AdvancedDetailTemplate title=\"Release Pipeline\" eyebrow=\"Deployment\" description=\"Inspect rollout metrics and audit milestones.\">\n  {#snippet metrics()}\n    <MetricBlock label=\"Coverage\" value=\"98.4%\" />\n    <MetricBlock label=\"Duration\" value=\"2m 14s\" />\n  {/snippet}\n  {#snippet details()}\n    <ProDescriptions title=\"Artifact Details\" {data} bordered />\n  {/snippet}\n</AdvancedDetailTemplate>\n",
+          "sha256": "93be5c0120cb999ebbc85bc25d5d6be22ff1f2ecd27191ab4520b7f5d156cdd0"
+        }
+      ]
+    },
+    {
+      "name": "user-info",
+      "version": "1.0.0",
+      "peerRange": "^0.149.0",
+      "requires": [
+        "@svadmin/ui"
+      ],
+      "title": "User Profile",
+      "titleZh": "个人身份与团队中心",
+      "description": "User center overview page with profile descriptions, project feed, and team side column.",
+      "descriptionZh": "展示用户身份元数据、所属团队与项目动态的个人主页。",
+      "category": "detail",
+      "registrationHint": "Mount the page from your app shell or add a route:\n  import UserInfo from './features/user-info/UserInfo.svelte';",
+      "files": [
+        {
+          "path": "src/features/user-info/UserInfo.svelte",
+          "content": "<script lang=\"ts\">\n  import { ProDescriptions, UserInfoTemplate, type ProDescriptionItem } from '@svadmin/ui';\n  const data: ProDescriptionItem[] = [\n    { key: 'name', label: 'Display Name', value: 'Alex Lin' },\n    { key: 'email', label: 'Email', value: 'alex@example.test', type: 'email', copyable: true },\n  ];\n</script>\n\n<UserInfoTemplate title=\"Account Profile\" description=\"Manage identity metadata, team memberships, and workspace activity.\">\n  {#snippet projects()}\n    <ProDescriptions title=\"Identity\" {data} column={2} />\n  {/snippet}\n</UserInfoTemplate>\n",
+          "sha256": "6a2fb3dc716afbf5f8d8d82024262ecf7bf5fabf56a4fe355287dea8de44c6c1"
+        }
+      ]
+    },
+    {
+      "name": "user-settings",
+      "version": "1.0.0",
+      "peerRange": "^0.149.0",
+      "requires": [
+        "@svadmin/ui"
+      ],
+      "title": "User Settings",
+      "titleZh": "个人安全与验证设置",
+      "description": "Tabbed personal account settings for profile, security credentials, and verification rules.",
+      "descriptionZh": "个人资料、安全口令与二次验证渠道页签配置页。",
+      "category": "settings",
+      "registrationHint": "Mount the page from your app shell or add a route:\n  import UserSettings from './features/user-settings/UserSettings.svelte';",
+      "files": [
+        {
+          "path": "src/features/user-settings/UserSettings.svelte",
+          "content": "<script lang=\"ts\">\n  import { AppearanceSettings, NotificationsSettings, SecuritySettings, UserSettingsTemplate } from '@svadmin/ui';</script>\n\n<UserSettingsTemplate title=\"Personal Settings\" description=\"Update security preferences, verification channels, and notification rules.\">\n  {#snippet basic()}\n    <AppearanceSettings />\n  {/snippet}\n  {#snippet security()}\n    <SecuritySettings />\n  {/snippet}\n  {#snippet verification()}\n    <NotificationsSettings />\n  {/snippet}\n</UserSettingsTemplate>\n",
+          "sha256": "05c5cf795c091bf637a3d3f2603c431c69bb6dff3642ba7f12a3f098e5a635f7"
+        }
+      ]
+    },
+    {
+      "name": "result",
+      "version": "1.0.0",
+      "peerRange": "^0.149.0",
+      "requires": [
+        "@svadmin/ui"
+      ],
+      "title": "Operation Result",
+      "titleZh": "提交结果反馈页",
+      "description": "Confirmation and outcome feedback page using ResultTemplate.",
+      "descriptionZh": "标准流程提交成功确认与后续引导动作页。",
+      "category": "detail",
+      "registrationHint": "Mount the page from your app shell or add a route:\n  import ResultView from './features/result/ResultView.svelte';",
+      "files": [
+        {
+          "path": "src/features/result/ResultView.svelte",
+          "content": "<script lang=\"ts\">\n  import { Button, ResultTemplate } from '@svadmin/ui';</script>\n\n<ResultTemplate status=\"success\" title=\"Submission Completed\" subtitle=\"The workflow has been queued for downstream processing.\">\n  {#snippet actions()}\n    <Button size=\"sm\">Back to Console</Button>\n  {/snippet}\n</ResultTemplate>\n",
+          "sha256": "2bf6789f62eb3eb20fafe22d96f0e53bb100d242b8efb3cdbd770dd922392af1"
+        }
+      ]
+    },
+    {
+      "name": "exception",
+      "version": "1.0.0",
+      "peerRange": "^0.149.0",
+      "requires": [
+        "@svadmin/ui"
+      ],
+      "title": "Exception Status",
+      "titleZh": "异常状态兜底页 (403/404/500)",
+      "description": "Standardized 403 / 404 / 500 error fallback page powered by ExceptionTemplate.",
+      "descriptionZh": "标准化权限拦截或资源缺失异常反馈页。",
+      "category": "detail",
+      "registrationHint": "Mount the page from your app shell or add a route:\n  import ExceptionView from './features/exception/ExceptionView.svelte';",
+      "files": [
+        {
+          "path": "src/features/exception/ExceptionView.svelte",
+          "content": "<script lang=\"ts\">\n  import { Button, ExceptionTemplate } from '@svadmin/ui';</script>\n\n<ExceptionTemplate status={404} title=\"Page Not Found\" subtitle=\"The requested view could not be located or you lack permission.\">\n  {#snippet actions()}\n    <Button size=\"sm\">Return Home</Button>\n  {/snippet}\n</ExceptionTemplate>\n",
+          "sha256": "83eb944af3d6a373b146ddb8d83a2140a035a34a849582f0168f3c4cca25df50"
+        }
+      ]
+    }
+  ]
+}

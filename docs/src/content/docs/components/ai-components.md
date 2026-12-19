@@ -495,3 +495,65 @@ const cp = orchestrator.createCheckpoint('Before migration', 's1');
 // Roll back messages + stateSnapshot at any time:
 orchestrator.restoreCheckpoint(cp.id);
 ```
+
+## Rich Sender (`/` Slash Commands, `@` Entity Mentions, Paste/Drop Attachments) & Edit-before-Approve HITL
+
+`<ChatDialog>` natively supports `/` slash command menus (`slashCommands`), `@` live business entity mentions (`mentionItems` or async `onSearchMentions`), clipboard paste and drag-and-drop multimodal attachments, **Edit-before-Approve HITL** parameter editing via `<ChatActionApprovalCard>`, and a compact `usageTelemetry` readout bar (Token usage & TTFT latency):
+
+```svelte
+<script lang="ts">
+  import { ChatDialog, type ChatSlashCommand, type ChatMentionEntity } from '@svadmin/ai-elements';
+
+  const slashCommands: ChatSlashCommand[] = [
+    { id: 'audit', command: 'audit', label: 'Run Inventory Audit', template: '/audit inspect SKU anomalies ' },
+  ];
+  const mentionItems: ChatMentionEntity[] = [
+    { id: 'SKU-101', label: 'East Hub #101', resource: 'warehouses' },
+  ];
+</script>
+
+<ChatDialog
+  {slashCommands}
+  {mentionItems}
+  allowEditableApproval={true}
+  usageTelemetry={{ promptTokens: 420, completionTokens: 185, ttftMs: 210, model: 'enterprise-v4' }}
+  onApproveAction={(toolCallId, approved, editedArgs) => {
+    // Operators can fine-tune scalar or JSON arguments inline before approving
+    console.info('Approval resolved:', toolCallId, approved, editedArgs);
+  }}
+/>
+```
+
+## OpenAI-Compatible SSE Stream Adapter & `<ThoughtChain>` Multi-Step Timeline
+
+Use `createOpenAiAgentProvider` (or `parseOpenAiSseStream` / `openAiChunksToAgentEvents` from `@svadmin/ai-elements/openai-sse`) to connect standard `/v1/chat/completions` `text/event-stream` gateways with zero external SDK overhead—supporting `delta.content`, `delta.reasoning_content`, multi-index `delta.tool_calls` JSON reassembly, TTFT & `usage` telemetry, `AbortSignal`, and pre-first-token `429 / 502 / 503 / 504` exponential backoff retries.
+
+Pair with `createThoughtChainTracker` (`@svadmin/ai-elements/thought-chain`) and `<ThoughtChain>` (or `<ChatDialog thoughtChainItems>`) to turn AG-UI `STEP_STARTED` / `STEP_FINISHED` and `AgentEvent` streams into timed, collapsible execution timelines:
+
+```svelte
+<script lang="ts">
+  import {
+    ThoughtChain,
+    createOpenAiAgentProvider,
+    createThoughtChainTracker,
+  } from '@svadmin/ai-elements';
+
+  const tracker = createThoughtChainTracker();
+  const provider = createOpenAiAgentProvider({
+    endpoint: '/api/llm/v1/chat/completions',
+    model: 'reasoning-pro',
+    maxRetries: 2,
+    onUsage: (telemetry) => console.info('SSE usage:', telemetry),
+  });
+
+  async function runAudit(): Promise<void> {
+    for await (const ev of provider.chat([
+      { id: 'u1', role: 'user', parts: [{ type: 'text', text: 'Audit APAC ledger partitions' }] },
+    ])) {
+      tracker.observeAgentEvent(ev);
+    }
+  }
+</script>
+
+<ThoughtChain items={tracker.getNodes()} title="Agent Execution Trace" locale="en" />
+```

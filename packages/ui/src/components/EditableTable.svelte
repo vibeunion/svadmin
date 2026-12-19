@@ -22,10 +22,12 @@
   import { observeHorizontalScrollEdges } from './auto-table-helpers.js';
   import EditableTableCell from './EditableTableCell.svelte';
   import {
+    applyTsvMatrixToEditableRows,
     computeEditableStickyMeta,
     createEditableRowForm,
     getEditableRowId,
     isEditableColumnCellEditable,
+    parseTsvClipboardMatrix,
     resolveEditableDynamicProps,
     resolveEditableSummaryCells,
     validateEditableRowSync,
@@ -351,6 +353,27 @@
     onchange?.(nextData);
   }
 
+  function handleCellTsvPaste(event: ClipboardEvent, startRowIdx: number, startColIdx: number): void {
+    const rawTsv = event.clipboardData?.getData('text/plain') ?? '';
+    const matrix = parseTsvClipboardMatrix(rawTsv);
+    if (matrix.length === 0 || (matrix.length === 1 && (matrix[0]?.length ?? 0) <= 1)) return;
+    event.preventDefault();
+    const { nextRows, appliedCells } = applyTsvMatrixToEditableRows({
+      rows, columns, startRowIndex: startRowIdx, startColIndex: startColIdx, matrix,
+    });
+    if (appliedCells.length === 0) return;
+    if (editor?.onCell) {
+      for (const cell of appliedCells) editor.onCell(cell.rowIndex, cell.colKey, cell.value);
+    } else {
+      data = nextRows;
+      onchange?.(nextRows);
+    }
+    for (const rIdx of new Set(appliedCells.map((c) => c.rowIndex))) {
+      const r = nextRows[rIdx];
+      if (r) validateRowSync(r, rIdx);
+    }
+  }
+
   function handleAddRow() {
     if (maxLengthReached) return;
     if (editableMode !== 'always' && editableMode !== 'cell' && editableKeys.length > 0 && (editableMode === 'single' || onlyAddOneLineAlertMessage !== undefined)) {
@@ -591,6 +614,7 @@
                 data-sticky={colSticky?.sticky ? colSticky.sticky : undefined}
                 data-sticky-edge={colSticky?.edge}
                 style={colSticky?.style}
+                onpaste={(event) => handleCellTsvPaste(event, rowIndex, colIdx)}
                 class={cn(
                   'p-1.5 align-top',
                   col.align === 'center' && 'text-center',

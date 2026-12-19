@@ -12,6 +12,13 @@ import type {
 import type { GeneratedComponentRegistry as ComponentRegistry } from '../generated-components.js';
 import { safeResourceUrl } from '../utils.js';
 
+import type {
+  ChatMentionEntityItem,
+  ChatSlashCommandItem,
+  ChatUsageTelemetry,
+} from '../chat-input-triggers.js';
+import type { ThoughtChainNode } from '../thought-chain.js';
+
 export type ChatPersistenceOperation = 'restore' | 'persist';
 
 export interface ChatPersistenceErrorDetail {
@@ -37,6 +44,22 @@ export type ChatDialogProps = {
   /** Controlled or initial structured prompt slot values. */
   promptSlotValues?: PromptSlotValues;
   onPromptSlotChange?: (values: PromptSlotValues) => void;
+  /** Optional `/` slash command definitions for the rich sender menu. */
+  slashCommands?: readonly ChatSlashCommandItem[];
+  /** Optional static `@` business entity items for the rich sender mention menu. */
+  mentionItems?: readonly ChatMentionEntityItem[];
+  /** Optional async or sync `@` entity search callback for live business resource lookup. */
+  onSearchMentions?: (
+    query: string,
+  ) => readonly ChatMentionEntityItem[] | Promise<readonly ChatMentionEntityItem[]>;
+  /** Enables inline Edit-before-Approve parameter editing on tool approval cards (defaults to true). */
+  allowApprovalEdit?: boolean;
+  /** Optional callback notified with operator-edited tool arguments upon approval. */
+  onApproveAction?: (approvalId: string, editedArgs: Record<string, unknown>) => void | Promise<void>;
+  /** Optional lightweight token & latency telemetry readout displayed in the chat footer. */
+  usageTelemetry?: ChatUsageTelemetry;
+  /** Optional structured multi-step execution & reasoning ThoughtChain timeline displayed inside the assistant stream. */
+  thoughtChainItems?: readonly ThoughtChainNode[];
   /** Optional inline progressive renderer for fenced ```surface-dsl blocks inside assistant messages. */
   surfaceCanvas?: Snippet<[ChatDialogSurfaceCanvasContext]>;
   /** Enables an isolated localStorage key; persistence requires a stable user identity. */

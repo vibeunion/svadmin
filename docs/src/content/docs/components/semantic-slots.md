@@ -215,3 +215,47 @@ To isolate a dark or light subtree without mutating global `<html>`, enable `sco
   <TokenAnatomyInspector locale="en" />
 </ConfigProvider>
 ```
+
+## Dual-Mode Contrast Audit, W3C Top-Layer Primitives & Design Engineering Sandboxes
+
+- **Dual-mode WCAG 2.1 batch contrast audit (`auditDualModeTokenContrast`)**: `<TokenAnatomyInspector>` derives 10-step light and dark tonal ramps from your brand seed and simultaneously audits foreground/background pairs across light and dark modes.
+- **Progressive W3C Open UI primitives**: `<Trigger topLayer cssAnchor>` opts into native `popover="manual"` Top-Layer promotion and CSS Anchor Positioning, while `startThemeViewTransition` (`@svadmin/ui/view-transition`) animates theme switches while respecting `prefers-reduced-motion`.
+- **Zero-startup-overhead Playground & Block Gallery**: Mount `<ComponentPlayground>` from `@svadmin/ui/playground` and `<BlockGalleryShowcase>` from `@svadmin/ui/block-gallery` for live prop dials, Svelte 5 source generation, and responsive page block previews.
+
+## Bridging `@svadmin/create` Static Block Registries & Live `--diff` Previews
+
+`@svadmin/core/block-registry`, `@svadmin/create/block-registry`, and `@svadmin/ui/block-gallery/registry` share a single isomorphic `svadmin-block-registry/v1` TypeBox JSON Schema, pure-TS FIPS 180-4 SHA-256 verification, `requires` topological DAG resolution, and a 5-state (`added` / `unchanged` / `registry-updated` / `locally-modified` / `diverged`) Unified LCS Diff engine.
+
+Export your official or internal block registry as static JSON artifacts via `@svadmin/create`, then point `<BlockGalleryShowcase>` directly at the manifest URL or static JSON payload:
+
+```bash
+# Export Draft 2020-12 JSON Schema and static block manifest
+bunx @svadmin/create add --export-registry-schema public/registry/block-registry.schema.json
+bunx @svadmin/create add --export-registry public/registry/blocks.v1.json --schema-url ./block-registry.schema.json
+```
+
+```svelte
+<script lang="ts">
+  import BlockGalleryShowcase from '@svadmin/ui/block-gallery';
+  import type { MaterialStateSnapshot } from '@svadmin/ui/block-gallery/registry';
+
+  // Optional: pass live workspace files and svadmin.materials.json snapshot for 3-way conflict-safe diffing
+  const localFiles: Record<string, string> = {};
+  const materialState: MaterialStateSnapshot = { version: 1, blocks: {} };
+</script>
+
+<BlockGalleryShowcase
+  registryUrl="/registry/blocks.v1.json"
+  {localFiles}
+  {materialState}
+  defaultStageTab="diff"
+  locale="en"
+/>
+```
+
+## Lossless `BigDecimal` `NumericInput`, Tree + Sticky Summary `VirtualTable`, Scoped `useAppFeedback` & Open UI Advances
+
+- **Arbitrary-precision `BigDecimal` `NumericInput` (`stringMode`)**: Backed by `@svadmin/core/big-decimal`, supporting >64-bit Snowflake IDs and up to 64 fractional digits with lossless `stepString`, `minString`, and `maxString` arithmetic.
+- **`VirtualTable` tree hierarchy & sticky summary footer**: Supports `childrenColumnName`, `expandedRowKeys`, `defaultExpandAllRows`, `indentSize`, and a horizontally synchronized sticky `summary` row aligned with left/right pinned columns.
+- **Subtree-scoped `useAppFeedback` & non-modal `<Tour mask={false}>`**: Calling `useAppFeedback()` inside a nested `<ConfigProvider>` exposes live `feedback.scope` metadata and automatically propagates subtree theme, RTL direction, and locale into imperative `feedback.confirm` / `feedback.prompt` dialogs; `<Tour mask={false}>` skips body scroll-locking and sets `aria-modal="false"` so underlying inputs remain interactive.
+- **W3C Open UI `popoverMode`, `interestInvoker` & `closedBy`**: `<Trigger popoverMode="hint" interestInvoker>` enables hover-dwell and `Alt+ArrowUp` / `Escape` non-focus-stealing previews with `@starting-style` discrete top-layer transitions, while `<Modal>` and `<Drawer>` support `closedBy="any" | "closerequest" | "none"`.

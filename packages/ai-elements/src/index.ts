@@ -12,6 +12,25 @@ export type {
 } from "./components/ChatDialog.svelte";
 export { default as ChatDialogThreadBar, type ChatDialogThreadBarProps } from "./components/ChatDialogThreadBar.svelte";
 export {
+  default as ChatActionApprovalCard,
+  type ChatActionApprovalCardProps,
+} from "./components/ChatActionApprovalCard.svelte";
+export {
+  default as ChatRichTriggerMenu,
+  type ChatRichTriggerMenuProps,
+} from "./components/ChatRichTriggerMenu.svelte";
+export {
+  applyChatTriggerSelection,
+  detectChatInputTrigger,
+  filterMentionEntities,
+  filterSlashCommands,
+  formatMentionChipToken,
+  type ChatMentionEntityItem,
+  type ChatSlashCommandItem,
+  type ChatUsageTelemetry,
+  type DetectedChatInputTrigger,
+} from "./chat-input-triggers.js";
+export {
   splitInlineSurfaceDslSegments,
   type InlineSurfaceSegment,
 } from "./inline-surface-dsl.js";
@@ -25,6 +44,25 @@ export {
   type OrchestratedStepStatus,
   type OrchestratedTaskStep,
 } from "./task-orchestrator.svelte.js";
+export {
+  parseOpenAiSseStream,
+  openAiChunksToAgentEvents,
+  createOpenAiAgentProvider,
+  type CreateOpenAiAgentProviderOptions,
+  type OpenAiChatCompletionChunk,
+  type OpenAiChoiceDelta,
+  type OpenAiStreamConversionOptions,
+  type OpenAiToolCallDelta,
+} from "./openai-sse.js";
+export {
+  createThoughtChainTracker,
+  formatThoughtDuration,
+  type CreateThoughtChainTrackerOptions,
+  type ThoughtChainNode,
+  type ThoughtChainNodeStatus,
+  type ThoughtChainTracker,
+} from "./thought-chain.js";
+export { default as ThoughtChain, type ThoughtChainProps } from "./components/ThoughtChain.svelte";
 export { default as CopilotPanel } from "./components/CopilotPanel.svelte";
 export { default as AICommandBar } from "./components/AICommandBar.svelte";
 export { default as InsightCard } from "./components/InsightCard.svelte";

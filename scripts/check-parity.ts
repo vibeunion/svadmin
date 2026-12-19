@@ -644,6 +644,7 @@ const PARITY_ITEMS: ParityItem[] = [
   // ─── Composition wave 18 SPA-only surfaces ───────────────────────────
   { name: 'DraggableHeader', uiComponent: 'DraggableHeader.svelte', category: 'advanced', status: 'spa_only', strategy: '免适配 (表头拖拽排序与列宽调整)', note: '排序结果必须由服务端保存并校验' },
   { name: 'FormDependency', uiComponent: 'FormDependency.svelte', category: 'advanced', status: 'spa_only', strategy: '免适配 (表单字段联动求值与条件显隐)', note: 'SSR 不持有字段依赖图；服务端校验必须独立执行' },
+  { name: 'FormProvider', uiComponent: 'FormProvider.svelte', category: 'advanced', status: 'spa_only', strategy: '免适配 (多表单命名协同与跨表单联动上下文)', note: '包裹多个命名 Form 提供 onFormChange 与 onFormFinish 跨表单编排。' },
   { name: 'Access', uiComponent: 'Access.svelte', category: 'layout', status: 'spa_only', strategy: '免适配 (前端条件权限渲染容器；真实鉴权必须在服务端路由与接口层强制校验)', note: 'SSR 请直接按服务端会话权限裁剪渲染子树' },
   { name: 'VirtualList', uiComponent: 'VirtualList.svelte', category: 'advanced', status: 'spa_only', strategy: '免适配 (窗口虚拟滚动列表)', note: 'SSR 请使用分页表格或限制数据量' },
 

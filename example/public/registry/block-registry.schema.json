@@ -1,0 +1,149 @@
+{
+  "$id": "urn:svadmin:schema:block-registry:v1",
+  "dialect": "draft/2020-12",
+  "title": "SVAdmin Block Registry Manifest v1",
+  "description": "Declarative page block material registry manifest consumed by @svadmin/create and BlockGalleryShowcase.",
+  "type": "object",
+  "required": [
+    "$schemaVersion",
+    "name",
+    "generatedAt",
+    "blocks"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "$schemaVersion": {
+      "type": "string",
+      "const": "svadmin-block-registry/v1"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "generatedAt": {
+      "type": "string"
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "peerRange",
+          "requires",
+          "title",
+          "description",
+          "registrationHint",
+          "files"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "peerRange": {
+            "type": "string",
+            "minLength": 1
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "titleZh": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "descriptionZh": {
+            "type": "string"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "list"
+              },
+              {
+                "type": "string",
+                "const": "form"
+              },
+              {
+                "type": "string",
+                "const": "dashboard"
+              },
+              {
+                "type": "string",
+                "const": "detail"
+              },
+              {
+                "type": "string",
+                "const": "ai"
+              },
+              {
+                "type": "string",
+                "const": "settings"
+              },
+              {
+                "type": "string",
+                "const": "workflow"
+              }
+            ]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "registrationHint": {
+            "type": "string"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "path",
+                "content",
+                "sha256"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "content": {
+                  "type": "string"
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

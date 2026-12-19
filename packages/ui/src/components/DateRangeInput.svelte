@@ -11,7 +11,7 @@
   import { cn } from '../utils.js';
   import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
   import { dateInputAllowed, dateInputNumber } from '../date-input-policy.js';
-  import { isIsoDateDisabled, parseFormattedDate } from './date-picker-utils.js';
+  import { isIsoDateDisabled, parseFormattedDate, type DisabledDateContext } from './date-picker-utils.js';
   import { Select } from './ui/select/index.js';
   import type { DateInputOptions } from '@svadmin/core';
   import { formatCivilDateTime, parseDateTimeInstant, type DateTimeValueMode, type DateTimeDisambiguation } from '@svadmin/core/date-time';
@@ -46,7 +46,7 @@
     min?: string | undefined;
     max?: string | undefined;
     step?: number | undefined;
-    disabledDate?: ((date: string, info?: { from?: string | null }) => boolean) | undefined;
+    disabledDate?: ((date: string, info?: DisabledDateContext) => boolean) | undefined;
     disabledTime?: ((which: 'start' | 'end') => DisabledTimeConfig) | undefined;
     presets?: DateRangePreset[] | undefined;
     shortcutsPosition?: 'left' | 'right' | 'bottom' | undefined;
