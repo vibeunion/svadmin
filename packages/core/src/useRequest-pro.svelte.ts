@@ -269,6 +269,8 @@ export function usePagination<
   return {
     get data() { return req.data; },
     get loading() { return req.loading; },
+    get initialLoading() { return req.initialLoading; },
+    get refreshing() { return req.refreshing; },
     get error() { return req.error; },
     get params() { return req.params; },
     run,
