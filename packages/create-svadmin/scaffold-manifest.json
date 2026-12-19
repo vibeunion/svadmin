@@ -10,10 +10,10 @@
     "check": "svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
-    "@svadmin/core": "^0.90.0",
-    "@svadmin/app": "^0.4.3",
-    "@svadmin/ai-elements": "^0.17.3",
-    "@svadmin/ui": "^0.149.0",
+    "@svadmin/core": "^0.91.0",
+    "@svadmin/app": "^0.4.4",
+    "@svadmin/ai-elements": "^0.17.4",
+    "@svadmin/ui": "^0.149.1",
     "typebox": "^1.3.34",
     "@tanstack/svelte-query": "^6.4.5",
     "@lucide/svelte": "^1.71.0"
@@ -44,76 +44,76 @@
         "graphql": "^16.8.0"
       },
       "simple-rest": {
-        "@svadmin/simple-rest": "^0.13.7",
+        "@svadmin/simple-rest": "^0.13.8",
         "@refinedev/simple-rest": "^6.0.1"
       },
       "supabase": {
-        "@svadmin/supabase": "^0.22.33",
+        "@svadmin/supabase": "^0.22.34",
         "@supabase/supabase-js": "^2.112.4",
         "@refinedev/supabase": "^6.0.2"
       },
       "graphql": {
-        "@svadmin/refine-adapter": "^0.15.30",
+        "@svadmin/refine-adapter": "^0.15.31",
         "@refinedev/graphql": "^8.0.1",
         "graphql-request": "^7.4.0",
         "graphql": "^16.8.0"
       },
       "rest": {
-        "@svadmin/rest": "^0.3.7",
+        "@svadmin/rest": "^0.3.8",
         "@refinedev/rest": "^2.1.1",
         "@nestjsx/crud-request": "^5.0.0-alpha.3"
       },
       "airtable": {
-        "@svadmin/refine-adapter": "^0.15.30",
+        "@svadmin/refine-adapter": "^0.15.31",
         "@refinedev/airtable": "^5.0.1"
       },
       "appwrite": {
-        "@svadmin/appwrite": "^0.11.51",
+        "@svadmin/appwrite": "^0.11.52",
         "appwrite": ">=26.2.0",
         "@refinedev/appwrite": "^8.0.1"
       },
       "directus": {
-        "@svadmin/directus": "^0.11.51"
+        "@svadmin/directus": "^0.11.52"
       },
       "drizzle": {
-        "@svadmin/drizzle": "^0.14.48",
+        "@svadmin/drizzle": "^0.14.49",
         "drizzle-orm": "^1.0.0-rc.1",
         "refine-sqlx": "^0.10.3"
       },
       "elysia": {
-        "@svadmin/elysia": "^0.14.51",
+        "@svadmin/elysia": "^0.14.52",
         "elysia": ">=1.4.30",
         "@elysiajs/eden": ">=1.4.9"
       },
       "firebase": {
-        "@svadmin/refine-adapter": "^0.15.30"
+        "@svadmin/refine-adapter": "^0.15.31"
       },
       "hasura": {
-        "@svadmin/refine-adapter": "^0.15.30",
+        "@svadmin/refine-adapter": "^0.15.31",
         "@refinedev/hasura": "^7.0.1",
         "graphql-request": "^7.4.0"
       },
       "medusa": {
-        "@svadmin/refine-adapter": "^0.15.30",
+        "@svadmin/refine-adapter": "^0.15.31",
         "@refinedev/medusa": "^4.0.1"
       },
       "nestjs-query": {
-        "@svadmin/refine-adapter": "^0.15.30",
+        "@svadmin/refine-adapter": "^0.15.31",
         "@refinedev/nestjs-query": "^2.0.1"
       },
       "nestjsx-crud": {
-        "@svadmin/refine-adapter": "^0.15.30",
+        "@svadmin/refine-adapter": "^0.15.31",
         "@refinedev/nestjsx-crud": "^6.0.1"
       },
       "pocketbase": {
-        "@svadmin/pocketbase": "^0.14.20",
+        "@svadmin/pocketbase": "^0.14.21",
         "pocketbase": ">=0.28.0"
       },
       "sanity": {
-        "@svadmin/sanity": "^0.11.51"
+        "@svadmin/sanity": "^0.11.52"
       },
       "strapi": {
-        "@svadmin/refine-adapter": "^0.15.30",
+        "@svadmin/refine-adapter": "^0.15.31",
         "@refinedev/strapi-v4": "^7.0.1"
       }
     },

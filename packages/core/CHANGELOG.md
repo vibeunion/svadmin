@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.91.0](https://github.com/vibeunion/svadmin/compare/core-v0.90.0...core-v0.91.0) (2026-12-19)
+
+
+### 🚀 Features
+
+* **core,docs:** add standalone SWR refreshing, dynamic cacheKey, and DataState primitives ([#1014](https://github.com/vibeunion/svadmin/issues/1014)) ([cf8a581](https://github.com/vibeunion/svadmin/commit/cf8a5816d6eb73a78448ac1428e35a014c82f40f))
+
 ## [0.90.0](https://github.com/vibeunion/svadmin/compare/core-v0.89.0...core-v0.90.0) (2026-12-18)
 
 

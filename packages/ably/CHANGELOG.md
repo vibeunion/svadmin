@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.22](https://github.com/vibeunion/svadmin/compare/ably-v0.2.21...ably-v0.2.22) (2026-12-19)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.91.0
+
 ## [0.2.21](https://github.com/vibeunion/svadmin/compare/ably-v0.2.20...ably-v0.2.21) (2026-12-18)
 
 
