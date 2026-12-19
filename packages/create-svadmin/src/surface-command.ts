@@ -13,7 +13,6 @@ import pc from 'picocolors';
 import {
   SURFACE_LIMITS,
   parseSurfaceDslResilient,
-  styledSurfaceDefinitions,
   validateSurfaceSpec,
   type SurfaceCatalog,
   type SurfaceParamBindingsSpec,
