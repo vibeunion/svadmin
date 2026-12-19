@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.17](https://github.com/vibeunion/svadmin/compare/sse-v0.3.16...sse-v0.3.17) (2026-12-19)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.91.0
+
 ## [0.3.16](https://github.com/vibeunion/svadmin/compare/sse-v0.3.15...sse-v0.3.16) (2026-12-18)
 
 
