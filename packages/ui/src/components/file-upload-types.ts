@@ -41,6 +41,8 @@ export interface ChunkUploadPayload {
   chunk: Blob;
   chunkIndex: number;
   totalChunks: number;
+  offsetBytes?: number | undefined;
+  chunkBytes?: number | undefined;
   uploadId?: string;
   signal: AbortSignal;
 }
@@ -48,6 +50,34 @@ export interface ChunkUploadPayload {
 export interface ChunkUploadHandler {
   (payload: ChunkUploadPayload):
     Promise<{ url?: string; uploadId?: string } | undefined> | Promise<void>;
+}
+
+export interface ChunkProbePayload {
+  readonly file: File;
+  readonly chunkSize: number;
+  readonly totalChunks: number;
+  readonly idempotencyKey: string;
+  readonly signal: AbortSignal;
+}
+
+export interface ChunkProbeResult {
+  readonly uploadId?: string | undefined;
+  readonly uploadedChunks?: readonly number[] | undefined;
+  readonly complete?: boolean | undefined;
+  readonly url?: string | undefined;
+}
+
+export interface ChunkProbeHandler {
+  (payload: ChunkProbePayload): Promise<ChunkProbeResult | undefined> | ChunkProbeResult | undefined;
+}
+
+export interface ChunkUploadOptions {
+  readonly chunkSize?: number | undefined;
+  readonly concurrency?: number | undefined;
+  readonly maxRetries?: number | undefined;
+  readonly retryDelayMs?: number | undefined;
+  readonly initialUploadId?: string | undefined;
+  readonly probeUploadedChunks?: ChunkProbeHandler | undefined;
 }
 
 export interface UploadCancelHandler {

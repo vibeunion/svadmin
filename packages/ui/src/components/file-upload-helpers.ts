@@ -1,4 +1,5 @@
-import type { ChunkUploadHandler, UploadHandler, UploadItem, UploadSession } from './file-upload-types.js';
+import type { UploadHandler, UploadItem } from './file-upload-types.js';
+export { uploadFileInChunks } from './file-upload-chunked.js';
 
 export interface CustomRequestOptions {
   file: File;
@@ -199,47 +200,7 @@ export function revokePreviewUrl(url: string | undefined): void {
   }
 }
 
-export async function uploadFileInChunks(
-  file: File,
-  session: UploadSession,
-  uploadChunk: ChunkUploadHandler,
-  chunkSize = 1024 * 1024,
-): Promise<{ url?: string; uploadId?: string } | undefined> {
-  const safeSize = Math.max(1024, Math.floor(chunkSize));
-  const totalChunks = Math.max(1, Math.ceil(file.size / safeSize));
-  let activeUploadId: string | undefined;
-  let lastUrl: string | undefined;
 
-  for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex += 1) {
-    if (session.signal.aborted) {
-      throw new DOMException('Upload aborted', 'AbortError');
-    }
-    const start = chunkIndex * safeSize;
-    const end = Math.min(file.size, start + safeSize);
-    const chunk = file.slice(start, end, file.type);
-    const receipt = await uploadChunk({
-      file,
-      chunk,
-      chunkIndex,
-      totalChunks,
-      signal: session.signal,
-      ...(activeUploadId !== undefined ? { uploadId: activeUploadId } : {}),
-    });
-    if (receipt?.uploadId) {
-      activeUploadId = receipt.uploadId;
-      session.setUploadId(activeUploadId);
-    }
-    if (receipt?.url) {
-      lastUrl = receipt.url;
-    }
-    session.onProgress(Math.round(((chunkIndex + 1) / totalChunks) * 100));
-  }
-
-  return {
-    ...(lastUrl !== undefined ? { url: lastUrl } : {}),
-    ...(activeUploadId !== undefined ? { uploadId: activeUploadId } : {}),
-  };
-}
 
 export function acceptsUploadFile(file: File, accept: string): boolean {
   if (!accept.trim()) return true;

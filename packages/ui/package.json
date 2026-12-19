@@ -168,6 +168,23 @@
     "./component-registry": {
       "types": "./dist/component-registry.d.ts",
       "default": "./dist/component-registry.js"
+    },
+    "./semantic-anatomy": {
+      "types": "./dist/semantic-anatomy.d.ts",
+      "default": "./dist/semantic-anatomy.js"
+    },
+    "./virtual-window": {
+      "types": "./dist/virtual-window.d.ts",
+      "default": "./dist/virtual-window.js"
+    },
+    "./token-inspector": {
+      "types": "./dist/components/TokenAnatomyInspector.svelte.d.ts",
+      "svelte": "./dist/components/TokenAnatomyInspector.svelte",
+      "default": "./dist/components/TokenAnatomyInspector.svelte"
+    },
+    "./token-inspector/utils": {
+      "types": "./dist/token-anatomy-inspector.d.ts",
+      "default": "./dist/token-anatomy-inspector.js"
     }
   },
   "peerDependencies": {

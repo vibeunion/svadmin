@@ -6,8 +6,14 @@
   import { componentText, resolveComponentLocale } from './component-messages.js';
   import { hasComponentConfig, isRtlDirection, resolveSizeToken, useComponentConfig, useRenderEmpty } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
-  import { treeRecipe, type TreeClassNames } from '../recipes.js';
+  import { treeRecipe } from '../recipes.js';
   import { cn } from '../utils.js';
+  import {
+    joinInlineStyles,
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import { splitHighlightSegments } from './text-highlight.js';
   import { filterTreeNodes, isDescendantKey, remapTreeFieldNames, type TreeFieldNames } from './tree-utils.js';
 
@@ -95,7 +101,9 @@
     extra?: Snippet<[TreeNode]>;
     emptyText?: string;
     class?: string;
-    classNames?: TreeClassNames | undefined;
+    style?: string | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Tree'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Tree'>> | undefined;
     onexpand?: (keys: string[]) => void;
     onExpand?: (keys: string[]) => void;
     onselect?: (keys: string[], nodes: TreeNode[]) => void;
@@ -120,7 +128,7 @@
     searchValue = '', filterTreeNode, highlightSearch = true,
     virtualized = false, virtualThreshold = 50, itemHeight = 32, viewportHeight = 320,
     fieldNames, loadChildren, loadMore, icon: nodeIcon, titleRender, extra: extraRender,
-    emptyText: emptyTextProp, class: className = '', classNames,
+    emptyText: emptyTextProp, class: className = '', style: styleProp, classNames, styles: slotStyles,
     onexpand,
     onExpand,
     onselect,
@@ -572,7 +580,19 @@
   }
 
   const toggleable = (node: NormalizedTreeNode): boolean => Boolean(childrenOf(node)?.length) || needsLoad(node);
-  const slots = $derived(treeRecipe({ showLine, classNames }));
+  const baseSlots = $derived(treeRecipe({ showLine }));
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'Tree',
+      props: { size, blockNode, checkable, selectable, multiple, showLine, draggable, disabled, virtualized },
+      baseClasses: baseSlots,
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles: slotStyles,
+    }),
+  );
+  const slots = $derived(anatomy.classes);
 </script>
 
 {#snippet treeRow(item: { node: NormalizedTreeNode; depth: number; parentId?: string; ancestorLines: boolean[]; isLast: boolean }, position: number, rowHeight?: number)}
@@ -587,7 +607,7 @@
     class:is-dragging={dragId === node.id}
     data-drop-position={dropTarget?.id === node.id ? dropTarget.position : undefined}
     draggable={draggable && !disabled && !node.disabled ? 'true' : undefined}
-    style={`${rowHeight !== undefined ? `height:${rowHeight}px;` : ''}--svadmin-tree-line-offset:${item.depth * 1.25}rem;`}
+    style={joinInlineStyles(`${rowHeight !== undefined ? `height:${rowHeight}px;` : ''}--svadmin-tree-line-offset:${item.depth * 1.25}rem;`, anatomy.styles.row)}
     data-has-depth={item.depth > 0 ? 'true' : undefined}
     ondragstart={(event) => handleDragStart(event, node)}
     ondragover={(event) => handleDragOver(event, node)}
@@ -608,11 +628,12 @@
         style:inset-inline-start={`${(item.depth - 1) * 1.25 + 0.625}rem`}
       ></span>
     {/if}
-    <span class={slots.indent} style:padding-inline-start={`${item.depth * 1.25}rem`}>
+    <span class={slots.indent} style={joinInlineStyles(`padding-inline-start:${item.depth * 1.25}rem`, anatomy.styles.indent)}>
       {#if toggleable(node)}
         <button
           type="button"
           class={slots.switcher}
+          style={anatomy.styles.switcher}
           aria-label={`${expanded.has(node.id) ? componentText(i18n, activeLocale, 'tree.collapse', config.localeMessages) : componentText(i18n, activeLocale, 'tree.expand', config.localeMessages)} ${node.label}`}
           tabindex="-1"
           disabled={disabled || node.disabled}
@@ -625,7 +646,7 @@
           {/if}
         </button>
       {:else}
-        <span class={cn(slots.switcher, 'svadmin-tree__switcher--leaf')} aria-hidden="true"></span>
+        <span class={cn(slots.switcher, 'svadmin-tree__switcher--leaf')} style={anatomy.styles.switcher} aria-hidden="true"></span>
       {/if}
       {#if checkable}
         <Checkbox
@@ -649,6 +670,7 @@
         aria-disabled={node.disabled || disabled || undefined}
         tabindex={focusedId === node.id || (focusedId === undefined && position === 0) ? 0 : -1}
         class={slots.item}
+        style={anatomy.styles.item}
         onclick={() => handleRowClick(node)}
         ondblclick={() => handleRowDblClick(node)}
         onfocusin={() => { focusedId = node.id; }}
@@ -657,7 +679,7 @@
         {#if nodeIcon}
           <span class="svadmin-tree__icon inline-flex shrink-0 items-center">{@render nodeIcon({ node, expanded: expanded.has(node.id) })}</span>
         {/if}
-        <span class={slots.label}>
+        <span class={slots.label} style={anatomy.styles.label}>
           {#if titleRender}
             {@render titleRender(node)}
           {:else if highlightSearch && searchValue.trim()}
@@ -684,7 +706,7 @@
   data-disabled={disabled || undefined}
   data-size={size}
   data-block-node={blockNode ? 'true' : undefined}
-  style={shouldVirtualize ? `max-height:${viewportHeight}px;overflow-y:auto;` : undefined}
+  style={joinInlineStyles(shouldVirtualize ? `max-height:${viewportHeight}px;overflow-y:auto;` : undefined, styleProp, anatomy.styles.root)}
   onscroll={(event) => { if (shouldVirtualize) treeScrollTop = event.currentTarget.scrollTop; }}
 >
   {#if shouldVirtualize}
@@ -700,9 +722,9 @@
       {@render treeRow(item, position)}
     {:else}
       {#if renderEmpty && emptyTextProp === undefined}
-        <div class={slots.empty}>{@render renderEmpty()}</div>
+        <div class={slots.empty} style={anatomy.styles.empty}>{@render renderEmpty()}</div>
       {:else}
-        <p class={slots.empty}>{emptyText}</p>
+        <p class={slots.empty} style={anatomy.styles.empty}>{emptyText}</p>
       {/if}
     {/each}
   {/if}

@@ -28,7 +28,7 @@ description: ConfigProvider 组件级 Token 速查表、语义色阶自动派生
 </ConfigProvider>
 ```
 
-代码侧也可以直接从 `@svadmin/ui` 导入 `COMPONENT_TOKEN_REGISTRY` 和 `normalizeComponentTokenVar` 做静态校验或生成主题工具界面。
+代码侧也可以直接从 `@svadmin/ui` 导入 `COMPONENT_TOKEN_REGISTRY`（现已覆盖 **47 类组件分组、共 184 项 CSS 变量令牌**，并与仓库根目录 `design/tokens.dtcg.json` 通过 `bun run tokens:sync` 双向同步）以及 `normalizeComponentTokenVar` 做静态校验或生成主题工具界面。若需针对组件内部具体 DOM 槽位（如 `trigger`、`tag`、`headerCell`、`restriction`）注入类名/样式或基于实时 `props` 动态计算样式，请参阅[组件语义槽位定制 (`classNames` & `styles`)](/zh-cn/components/semantic-slots/)。
 
 ### 12 类核心组件 Token 速查表
 

@@ -127,3 +127,45 @@ export type {
   SurfaceRepairCode,
   SurfaceRepairResult,
 } from './repair.js';
+export {
+  coerceSurfaceParamValue,
+  validateSurfaceParamBindings,
+  resolveParameterizedSurfaceSpec,
+  resolveSurfaceInteractionParamPatch,
+  createSurfaceParamController,
+} from './reactive-params.js';
+export type {
+  SurfaceParamKind,
+  SurfaceParamDefinition,
+  SurfaceParamFilterOperator,
+  SurfaceParamFilterBinding,
+  SurfaceParamSortBinding,
+  SurfaceParamPageSizeBinding,
+  SurfaceParamActionBinding,
+  SurfaceParamBindingsSpec,
+  SurfaceParamValues,
+  CreateSurfaceParamControllerOptions,
+  SurfaceParamController,
+} from './reactive-params.js';
+export {
+  repairSurfaceDslLine,
+  repairSurfaceDsl,
+  createResilientSurfaceDslStream,
+  parseSurfaceDslResilient,
+  applySurfaceDslPatch,
+} from './dsl-resilience.js';
+export type {
+  SurfaceDroppedWidget,
+  SurfaceDslRepairRecord,
+  ResilientSurfaceDslOptions,
+  ResilientSurfaceDslResult,
+} from './dsl-resilience.js';
+export {
+  sliceSurfaceContractForIntent,
+  buildCompactSurfaceDslMessages,
+} from './catalog-slice.js';
+export type {
+  SliceSurfaceContractOptions,
+  SlicedSurfaceContract,
+  CompactSurfaceDslPromptOptions,
+} from './catalog-slice.js';

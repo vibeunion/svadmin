@@ -1,14 +1,11 @@
 import { createContext } from 'svelte';
-import { deriveSemanticColorScale, getResolvedTheme, registerColorTheme, setColorTheme, getColorTheme, getTheme, setTheme, resetTheme } from '@svadmin/core';
+import { deriveSemanticColorScale, getResolvedTheme, registerColorTheme, setColorTheme, resetTheme } from '@svadmin/core';
 import {
-  exportThemeTokens,
   FONT_FAMILY_MAP,
-  parseImportedThemeTokens,
   type ComponentTokenOverrides,
   type DensityPreset,
   type FontFamilyPreset,
-  type ThemeTokenExportFormat,
-} from './theme-token-export.js';
+} from './theme-token-constants.js';
 
 export type NavigationMode = 'side' | 'top' | 'mix' | 'split';
 export type NavigationTheme = 'light' | 'dark' | 'dark-sider' | 'system';
@@ -54,7 +51,8 @@ export interface UiPreferences {
 
 const STORAGE_KEY = 'svadmin-ui-preferences';
 
-const defaults: UiPreferences = Object.freeze({
+export const DEFAULT_UI_PREFERENCES: UiPreferences = Object.freeze({
+
   navigation: 'side',
   navigationTheme: 'light',
   contentWidth: 'fixed',
@@ -87,6 +85,7 @@ const defaults: UiPreferences = Object.freeze({
   semanticInfoColor: '',
   componentTokens: Object.freeze({}),
 });
+const defaults = DEFAULT_UI_PREFERENCES;
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
@@ -369,53 +368,6 @@ export function applyInitialUiPreferences(initial?: Partial<UiPreferences> | nul
   }
   Object.assign(target, patch);
   applyUiPreferences(undefined, target);
-}
-
-/** 导出当前主题与布局偏好 JSON / CSS / Tailwind / DTCG 快照。 */
-export function exportUiPreferencesSnapshot(format: ThemeTokenExportFormat = 'json'): string {
-  return exportThemeTokens(
-    {
-      theme: getTheme(),
-      colorTheme: getColorTheme(),
-      ...activePreferences(),
-    },
-    format,
-  );
-}
-
-/** 导入 Preferences JSON 或 W3C DTCG JSON 主题快照并持久化到 uiPreferences。 */
-export function importUiPreferencesSnapshot(
-  raw: string,
-): { ok: true; appliedKeys: string[] } | { ok: false; error: string } {
-  const parsed = parseImportedThemeTokens(raw);
-  if (!parsed.ok) return parsed;
-  const { theme, colorTheme, ...rest } = parsed.patch;
-  const appliedKeys: string[] = [];
-  if (theme === 'light' || theme === 'dark' || theme === 'system') {
-    try { setTheme(theme); } catch { /* ignore outside browser */ }
-    appliedKeys.push('theme');
-  }
-  const preferencePatch: Partial<UiPreferences> = {};
-  for (const [key, val] of Object.entries(rest)) {
-    if (key in defaults && val !== undefined) {
-      (preferencePatch as Record<string, unknown>)[key] = val;
-      appliedKeys.push(key);
-    }
-  }
-  if (Object.keys(preferencePatch).length > 0) {
-    updateUiPreferences(preferencePatch);
-  }
-  if (typeof colorTheme === 'string' && colorTheme) {
-    try {
-      setColorTheme(colorTheme as Parameters<typeof setColorTheme>[0]);
-      appliedKeys.push('colorTheme');
-    } catch {
-      // Ignore unknown named preset while keeping customBrandColor active.
-    }
-  } else if (preferencePatch.customBrandColor) {
-    try { setColorTheme('custom'); } catch { /* ignore */ }
-  }
-  return { ok: true, appliedKeys };
 }
 
 applyUiPreferences();

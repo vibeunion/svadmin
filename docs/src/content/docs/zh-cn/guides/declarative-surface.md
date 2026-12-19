@@ -108,4 +108,4 @@ MVP 上限为 8 个数据源、24 个 Widget、每页 100 条、8 个过滤条�
 
 包内 `compatibility.json` 记录了支持的 Core/UI/Svelte 范围和经过测试的最低版本组合。packed-consumer 门禁同时覆盖不依赖 DOM 的 Node ESM 根入口与 Svelte/Vite 入口。
 
-v1 wire contract 会继续保持精简。后续仍可由应用注入 revision 历史、JSON Patch、持久化和审计接口。Dataset 快照、凭据、聚合计算和 Connector 调度仍归业务后端或应用负责；Canvas、iframe、任意代码和 mutation action 不会被默认纳入路线图。
+v1 wire contract 会继续保持精简。若需在浏览器端使用受策略校验的响应式 `$params` 免模型筛选/排序、行级增量 DSL Patch（`applySurfaceDslPatch`）、意图契约裁剪与单组件流式故障隔离，请参阅[响应式 $params 画布与韧性流式 DSL](/zh-cn/guides/reactive-surface/)。后续仍可由应用注入 revision 历史、JSON Patch、持久化和审计接口。Dataset 快照、凭据、聚合计算和 Connector 调度仍归业务后端或应用负责；Canvas、iframe、任意代码和 mutation action 不会被默认纳入路线图。

@@ -1,6 +1,7 @@
 import { getContext } from 'svelte';
 import type { Snippet } from 'svelte';
 import type { FieldDefinition } from '@svadmin/core';
+import type { SemanticClassNamesConfig, SemanticStylesConfig } from '../semantic-anatomy.js';
 import type { ButtonProps } from './ui/button/index.js';
 
 export interface CustomValueTypeRenderContext {
@@ -141,6 +142,10 @@ export interface ComponentConfig {
   autoInsertSpaceInButton?: boolean;
   localeMessages?: Readonly<Record<string, string>>;
   valueTypeMap?: Readonly<Record<string, CustomValueTypeRenderer>>;
+  semanticClassNames?: SemanticClassNamesConfig;
+  semanticStyles?: SemanticStylesConfig;
+  /** Render a real block surface container (applying local background/foreground) instead of display:contents. */
+  scopedContainer?: boolean;
 }
 
 export function resolveControlSize(
@@ -202,6 +207,8 @@ export const DEFAULT_PAGINATION: PaginationDefaults = Object.freeze({});
 export const DEFAULT_CSS_OVERRIDES: Readonly<Record<string, string>> = Object.freeze({});
 export const DEFAULT_LOCALE_MESSAGES: Readonly<Record<string, string>> = Object.freeze({});
 export const DEFAULT_VALUE_TYPE_MAP: Readonly<Record<string, CustomValueTypeRenderer>> = Object.freeze({});
+export const DEFAULT_SEMANTIC_CLASS_NAMES: SemanticClassNamesConfig = Object.freeze({});
+export const DEFAULT_SEMANTIC_STYLES: SemanticStylesConfig = Object.freeze({});
 
 export function defaultGetPopupContainer(node?: HTMLElement): HTMLElement | undefined {
   const doc = node?.ownerDocument ?? (typeof document === 'undefined' ? undefined : document);
@@ -278,6 +285,9 @@ export const DEFAULT_COMPONENT_CONFIG: ResolvedComponentConfig = {
   autoInsertSpaceInButton: false,
   localeMessages: DEFAULT_LOCALE_MESSAGES,
   valueTypeMap: DEFAULT_VALUE_TYPE_MAP,
+  semanticClassNames: DEFAULT_SEMANTIC_CLASS_NAMES,
+  semanticStyles: DEFAULT_SEMANTIC_STYLES,
+  scopedContainer: false,
   resolvedScheme: undefined,
   inlineCssOverrides: undefined,
 };

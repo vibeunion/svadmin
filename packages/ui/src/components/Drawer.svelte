@@ -4,6 +4,11 @@
   import { Button } from './ui/button/index.js';
   import { Loader2 } from '@lucide/svelte';
   import { cn } from '../utils.js';
+  import {
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import { useTranslation } from '@svadmin/core/i18n';
   import { hasComponentConfig, useComponentConfig } from './component-config.js';
   import { componentText } from './component-messages.js';
@@ -36,6 +41,8 @@
     zIndex?: number;
     getContainer?: HTMLElement | string | (() => HTMLElement | string | null | undefined);
     class?: string;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Drawer'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Drawer'>> | undefined;
     children?: Snippet;
     onOk?:
       | ((event?: MouseEvent) => Promise<unknown>)
@@ -81,6 +88,8 @@
     zIndex,
     getContainer,
     class: className = '',
+    classNames,
+    styles: slotStyles,
     children,
     onOk,
     onok,
@@ -104,6 +113,16 @@
   const effectiveOpen = $derived(visible !== undefined ? visible : open);
   const effectiveSide = $derived(placement ?? side);
   const effectiveDestroyOnClose = $derived(destroyOnClose ?? unmountOnExit);
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'Drawer',
+      props: { open: effectiveOpen, side: effectiveSide, loading, resizable },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles: slotStyles,
+    }),
+  );
 
   let prevOpen = $state<boolean | undefined>(undefined);
   $effect(() => {
@@ -167,12 +186,14 @@
   {zIndex}
   {getContainer}
   onClose={handleSheetClose}
+  {classNames}
+  styles={slotStyles}
   data-svadmin-component="Drawer"
   class={cn('svadmin-drawer', className)}
 >
-  <Sheet.Content class="svadmin-drawer__content flex h-full flex-col">
+  <Sheet.Content class={cn("svadmin-drawer__content flex h-full flex-col", anatomy.classes.content)} style={anatomy.styles.content}>
     {#if title !== undefined || extra}
-      <Sheet.Header class="flex flex-row items-center justify-between gap-2 pe-8">
+      <Sheet.Header class={cn("flex flex-row items-center justify-between gap-2 pe-8", anatomy.classes.header)} style={anatomy.styles.header}>
         {#if title !== undefined}
           <Sheet.Title>
             {#if typeof title === 'string'}
@@ -197,7 +218,7 @@
     </div>
 
     {#if footer !== null && footer !== false}
-      <Sheet.Footer class="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
+      <Sheet.Footer class={cn("flex items-center justify-end gap-2 border-t border-border px-4 py-3", anatomy.classes.footer)} style={anatomy.styles.footer}>
         {#if footer}
           {@render footer()}
         {:else}

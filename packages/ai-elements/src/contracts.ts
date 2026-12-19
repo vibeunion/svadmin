@@ -36,6 +36,42 @@ export type {
   GenerativeAdminOperation,
 } from './action-loop.js';
 
+export {
+  createGenerativeAdminLoop,
+  defaultResourceCacheMatcher,
+} from './generative-admin-loop.js';
+export type {
+  CreateGenerativeAdminLoopOptions,
+  GenerativeAdminLoop,
+  QueryClientInvalidatorLike,
+  ResourceMutationRefreshEvent,
+} from './generative-admin-loop.js';
+
+export {
+  protectCurrencyDollarAmounts,
+  completeIncompleteStreamingMarkdown,
+  splitIncrementalMarkdownSections,
+  createIncrementalMarkdownProcessor,
+} from './markdown-stream.js';
+export type {
+  IncrementalMarkdownProcessor,
+  IncrementalMarkdownSplit,
+  StreamingMarkdownPreprocessOptions,
+} from './markdown-stream.js';
+
+export {
+  deriveResourcePromptSlots,
+  compilePromptFromSlots,
+} from './prompt-slots.js';
+export type {
+  CompiledSlotPrompt,
+  DerivedResourceSlotPack,
+  PromptSlotKind,
+  PromptSlotOption,
+  PromptSlotSchema,
+  PromptSlotValues,
+} from './prompt-slots.js';
+
 import type { ChatMessage, ChatMessagePart, ChatProvider } from '@svadmin/core';
 
 export type ChatProviderResponse = ReturnType<ChatProvider['sendMessage']>;

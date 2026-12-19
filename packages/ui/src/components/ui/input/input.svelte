@@ -8,7 +8,13 @@
 	import { useTranslation } from "@svadmin/core/i18n";
 	import { definedOptions } from "@svadmin/core/options";
 	import { cn, type WithElementRef } from "../../../utils.js";
-	import { inputRecipe, type InputClassNames } from "../../../recipes.js";
+	import {
+		joinInlineStyles,
+		resolveSemanticAnatomy,
+		type SemanticSlotResolver,
+		type SemanticSlotsFor,
+	} from "../../../semantic-anatomy.js";
+	import { inputRecipe } from "../../../recipes.js";
 	import { hasComponentConfig, useComponentConfig, resolveControlSize, type ControlVariant } from "../../component-config.js";
 	import { componentText, resolveComponentLocale } from "../../component-messages.js";
 	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
@@ -44,7 +50,8 @@
 				prefix?: Snippet;
 				suffix?: Snippet;
 				onclear?: () => void;
-				classNames?: InputClassNames;
+				classNames?: SemanticSlotResolver<SemanticSlotsFor<"Input">>;
+				styles?: SemanticSlotResolver<SemanticSlotsFor<"Input">>;
 			} &
 			InputHandlers &
 			(Type extends "file"
@@ -73,6 +80,8 @@
 		suffix,
 		onclear,
 		classNames,
+		styles: slotStyles,
+		style: styleProp,
 		class: className,
 		"data-slot": dataSlot = "input",
 		"aria-invalid": ariaInvalid,
@@ -170,7 +179,18 @@
 	const hasWrapper = $derived(!isFileInput && Boolean(allowClear || effectiveShowCount || prefix || suffix || effectiveAddonBefore || effectiveAddonAfter));
 	const resolvedMaxLength = $derived(maxLength ?? (typeof restProps.maxlength === 'number' ? restProps.maxlength : undefined));
 	const currentCharCount = $derived(typeof value === 'string' || typeof value === 'number' ? String(value).length : 0);
-	const styles = $derived(inputRecipe({ wrapped: hasWrapper, classNames }));
+	const recipeClasses = $derived(inputRecipe({ wrapped: hasWrapper }));
+	const anatomy = $derived(
+		resolveSemanticAnatomy({
+			component: 'Input',
+			props: { type, size, variant, status, disabled: effectiveDisabled, state: inputState, wrapped: hasWrapper },
+			baseClasses: recipeClasses,
+			configClassNames: config.semanticClassNames,
+			configStyles: config.semanticStyles,
+			classNames,
+			styles: slotStyles,
+		}),
+	);
 </script>
 
 {#snippet inputElement()}
@@ -182,7 +202,8 @@
 		data-input-state={inputState}
 		aria-invalid={ariaInvalid}
 		aria-busy={inputState === "loading" ? "true" : undefined}
-		class={cn(styles.input, !hasWrapper && className)}
+		style={joinInlineStyles(!hasWrapper && typeof styleProp === 'string' ? styleProp : undefined, anatomy.styles.input)}
+		class={cn(anatomy.classes.input, !hasWrapper && className)}
 		{type}
 		lang={isDateInput ? effectiveLocale : undefined}
 		bind:value
@@ -195,7 +216,8 @@
 
 {#if isFileInput}
 	<div
-		class={cn("svadmin-file-input", className)}
+		class={cn("svadmin-file-input", anatomy.classes.wrapper, className)}
+		style={joinInlineStyles(typeof styleProp === 'string' ? styleProp : undefined, anatomy.styles.wrapper)}
 		data-disabled={effectiveDisabled ? "true" : undefined}
 		data-input-state={inputState}
 	>
@@ -207,7 +229,8 @@
 			data-input-state={inputState}
 			aria-invalid={ariaInvalid}
 			aria-busy={inputState === "loading" ? "true" : undefined}
-			class="svadmin-input"
+			style={anatomy.styles.input}
+			class={cn("svadmin-input", anatomy.classes.input)}
 			type="file"
 			bind:files
 			{...attributes}
@@ -222,7 +245,8 @@
 	</div>
 {:else if hasWrapper}
 	<div
-		class={cn(styles.wrapper, className)}
+		class={cn(anatomy.classes.wrapper, className)}
+		style={joinInlineStyles(typeof styleProp === 'string' ? styleProp : undefined, anatomy.styles.wrapper)}
 		data-slot="input-wrapper"
 		data-size={size}
 		data-variant={variant}
@@ -231,12 +255,12 @@
 		data-has-addon-after={effectiveAddonAfter ? "true" : undefined}
 	>
 		{#if effectiveAddonBefore}
-			<span class={styles.addonBefore} data-slot="input-addon-before">
+			<span class={anatomy.classes.addonBefore} style={anatomy.styles.addonBefore} data-slot="input-addon-before">
 				{#if typeof effectiveAddonBefore === 'string'}{effectiveAddonBefore}{:else}{@render effectiveAddonBefore()}{/if}
 			</span>
 		{/if}
 		{#if prefix}
-			<span class={styles.prefix} aria-hidden="true">
+			<span class={anatomy.classes.prefix} style={anatomy.styles.prefix} aria-hidden="true">
 				{@render prefix()}
 			</span>
 		{/if}
@@ -252,17 +276,17 @@
 			</button>
 		{/if}
 		{#if effectiveShowCount}
-			<span class={styles.count} data-svadmin-input-count>
+			<span class={anatomy.classes.count} style={anatomy.styles.count} data-svadmin-input-count>
 				{resolvedMaxLength !== undefined ? `${currentCharCount}/${resolvedMaxLength}` : currentCharCount}
 			</span>
 		{/if}
 		{#if suffix}
-			<span class={styles.suffix} aria-hidden="true">
+			<span class={anatomy.classes.suffix} style={anatomy.styles.suffix} aria-hidden="true">
 				{@render suffix()}
 			</span>
 		{/if}
 		{#if effectiveAddonAfter}
-			<span class={styles.addonAfter} data-slot="input-addon-after">
+			<span class={anatomy.classes.addonAfter} style={anatomy.styles.addonAfter} data-slot="input-addon-after">
 				{#if typeof effectiveAddonAfter === 'string'}{effectiveAddonAfter}{:else}{@render effectiveAddonAfter()}{/if}
 			</span>
 		{/if}

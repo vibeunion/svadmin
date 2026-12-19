@@ -18,6 +18,7 @@
   import LazyWorkspaceTabs from './components/LazyWorkspaceTabs.svelte';
   import LazyWorkspaceDock from './components/LazyWorkspaceDock.svelte';
   import LazyGenerativeWorkbench from './components/LazyGenerativeWorkbench.svelte';
+  import LazyEcosystemShowcase from './components/LazyEcosystemShowcase.svelte';
   import LazyTemplateGallery from './components/LazyTemplateGallery.svelte';
   import LazyTemplatePage from './components/LazyTemplatePage.svelte';
   import LazyMenuManagementPage from './components/LazyMenuManagementPage.svelte';
@@ -169,6 +170,7 @@
     { name: 'workspace_tabs', label: currentLocale === 'zh-CN' ? '多标签工作台' : 'Multi-tab Workspace', icon: 'folder', href: '/workspace' },
     { name: 'workspace_dock', label: currentLocale === 'zh-CN' ? '停靠工作区' : 'Dock Workspace', icon: 'layout', href: '/workspace/dock' },
     { name: 'workspace_generative', label: currentLocale === 'zh-CN' ? '生成式工作台' : 'Generative Workbench', icon: 'bot', href: '/workspace/generative' },
+    { name: 'workspace_ecosystem', label: currentLocale === 'zh-CN' ? '高阶交互实验台' : 'Interactive Lab', icon: 'sparkles', href: '/workspace/ecosystem' },
     groupedTemplateMenu,
     ...createExampleMenu(currentLocale),
   ]);
@@ -179,6 +181,13 @@
       desc: currentLocale === 'zh-CN' ? '核心业务资源与仪表盘' : 'Core resource CRUD and KPIs',
       icon: 'dashboard',
       href: '/',
+      group: currentLocale === 'zh-CN' ? '工作台' : 'Workspaces',
+    },
+    {
+      title: currentLocale === 'zh-CN' ? '高阶交互实验台' : 'Interactive Lab',
+      desc: currentLocale === 'zh-CN' ? '响应式 $params 画布、64 列二维虚拟表与语义槽位' : 'Reactive $params canvas, 64-col 2D grid & semantic slots',
+      icon: 'sparkles',
+      href: '/workspace/ecosystem',
       group: currentLocale === 'zh-CN' ? '工作台' : 'Workspaces',
     },
     {
@@ -330,6 +339,7 @@
     { path: '/workspace', component: LazyWorkspaceTabs, title: 'Multi-tab Workspace' },
     { path: '/workspace/dock', component: LazyWorkspaceDock, title: 'Dock Workspace' },
     { path: '/workspace/generative', component: LazyGenerativeWorkbench, title: 'Generative Workbench' },
+    { path: '/workspace/ecosystem', component: LazyEcosystemShowcase, title: 'Interactive Lab' },
     { path: '/templates', component: LazyTemplateGallery, title: 'Page Templates' },
     { path: '/menu_management', component: LazyMenuManagementPage, title: 'Menu Management' },
     ...templateRoutes.map(({ id }) => ({

@@ -24,6 +24,7 @@
     registerSubMenu?: (id: string, parentId?: string) => () => void;
     readonly hoverOpenDelay?: number;
     readonly hoverCloseDelay?: number;
+    readonly anatomy?: import('../semantic-anatomy.js').ResolvedSemanticAnatomy<import('../semantic-anatomy.js').SemanticSlotsFor<'Menu'>> | undefined;
   }
 
   export const MENU_CONTEXT_KEY = Symbol('svadmin-menu-context');
@@ -37,6 +38,12 @@
   import { ChevronDown } from '@lucide/svelte';
   import { isRtlDirection, resolveSizeToken, useComponentConfig } from './component-config.js';
   import { cn } from '../utils.js';
+  import {
+    joinInlineStyles,
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
 
   interface Props {
     items?: MenuEntry[];
@@ -56,6 +63,9 @@
     hoverCloseDelay?: number;
     label?: string;
     class?: string;
+    style?: string | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Menu'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Menu'>> | undefined;
     icon?: Snippet<[MenuEntry]>;
     children?: Snippet;
     onselect?: (item: MenuEntry) => void;
@@ -82,6 +92,9 @@
     hoverCloseDelay = 140,
     label = 'Menu',
     class: className = '',
+    style: styleProp,
+    classNames,
+    styles: slotStyles,
     icon,
     children,
     onselect,
@@ -90,6 +103,24 @@
 
   const config = useComponentConfig();
   const resolvedSize = $derived(resolveSizeToken(undefined, config));
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'Menu',
+      props: { mode, theme, collapsed, accordion, size: resolvedSize },
+      baseClasses: {
+        root: 'svadmin-menu',
+        list: 'svadmin-menu__list',
+        item: 'svadmin-menu__item',
+        icon: 'svadmin-menu__icon',
+        label: 'svadmin-menu__label',
+        submenu: 'svadmin-menu__list',
+      },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles: slotStyles,
+    }),
+  );
   let measuredVisibleCount = $state<number | undefined>(undefined);
   const cachedItemWidths = new Map<string, number>();
   const hoverTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -474,6 +505,7 @@
     get levelIndent() { return levelIndent; },
     get hoverOpenDelay() { return hoverOpenDelay; },
     get hoverCloseDelay() { return hoverCloseDelay; },
+    get anatomy() { return anatomy; },
     isOpen: isOpenById,
     setOpen: setOpenById,
     toggle: toggleById,
@@ -491,9 +523,9 @@
 
 {#snippet renderItems(nodes: MenuEntry[], depth: number)}
   <ul
-    class="svadmin-menu__list"
+    class={depth > 0 ? cn('svadmin-menu__list', anatomy.classes.submenu) : anatomy.classes.list}
     data-depth={depth}
-    style={depth > 0 && mode === 'vertical' && !isPopupMode ? `padding-inline-start:${levelIndent}px;` : undefined}
+    style={joinInlineStyles(depth > 0 && mode === 'vertical' && !isPopupMode ? `padding-inline-start:${levelIndent}px;` : undefined, depth > 0 ? anatomy.styles.submenu : anatomy.styles.list)}
   >
     {#each nodes as item (item.id)}
       {#if item.type === 'divider'}
@@ -509,7 +541,8 @@
         </li>
       {:else}
         <li
-          class="svadmin-menu__item"
+          class={anatomy.classes.item}
+          style={anatomy.styles.item}
           data-menu-entry-id={item.id}
           data-open={isOpen(item) ? 'true' : undefined}
           onpointerenter={() => scheduleFlyoutOpen(item)}
@@ -529,8 +562,8 @@
               onclick={() => select(item)}
               onkeydown={(event) => onkeydown(event, item)}
             >
-              {#if icon}<span class="svadmin-menu__icon">{@render icon(item)}</span>{/if}
-              <span class="svadmin-menu__label">{item.label}</span>
+              {#if icon}<span class={anatomy.classes.icon} style={anatomy.styles.icon}>{@render icon(item)}</span>{/if}
+              <span class={anatomy.classes.label} style={anatomy.styles.label}>{item.label}</span>
               {#if item.badge !== undefined}<span class="svadmin-menu__badge">{item.badge}</span>{/if}
             </a>
           {:else}
@@ -546,8 +579,8 @@
               onclick={() => select(item)}
               onkeydown={(event) => onkeydown(event, item)}
             >
-              {#if icon}<span class="svadmin-menu__icon">{@render icon(item)}</span>{/if}
-              <span class="svadmin-menu__label">{item.label}</span>
+              {#if icon}<span class={anatomy.classes.icon} style={anatomy.styles.icon}>{@render icon(item)}</span>{/if}
+              <span class={anatomy.classes.label} style={anatomy.styles.label}>{item.label}</span>
               {#if item.badge !== undefined}<span class="svadmin-menu__badge">{item.badge}</span>{/if}
               {#if item.children?.length}<span class="svadmin-menu__chevron"><ChevronDown size={14} aria-hidden="true" /></span>{/if}
             </button>
@@ -566,7 +599,8 @@
 
 <nav
   bind:this={nav}
-  class={cn('svadmin-menu', theme === 'dark' && 'svadmin-menu--dark', className)}
+  class={cn(anatomy.classes.root, theme === 'dark' && 'svadmin-menu--dark', className)}
+  style={joinInlineStyles(styleProp, anatomy.styles.root)}
   data-svadmin-component="Menu"
   data-mode={mode}
   data-menu-theme={theme}
@@ -580,7 +614,7 @@
     {@render renderItems(effectiveItems, 0)}
   {/if}
   {#if children}
-    <ul class="svadmin-menu__list" data-depth="0">
+    <ul class={anatomy.classes.list} style={anatomy.styles.list} data-depth="0">
       {@render children()}
     </ul>
   {/if}

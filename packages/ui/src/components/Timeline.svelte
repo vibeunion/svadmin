@@ -22,6 +22,7 @@
     readonly mode: 'vertical' | 'horizontal' | 'alternate' | 'right';
     readonly labelPosition: 'same' | 'relative';
     readonly lineType: 'solid' | 'dashed' | 'dotted';
+    readonly anatomy?: import('../semantic-anatomy.js').ResolvedSemanticAnatomy<import('../semantic-anatomy.js').SemanticSlotsFor<'Timeline'>> | undefined;
   }
 
   export const TIMELINE_CONTEXT_KEY = Symbol('svadmin-timeline-context');
@@ -31,8 +32,14 @@
   import { setContext } from 'svelte';
   import { Loader2 } from '@lucide/svelte';
   import { resolveSizeToken, useComponentConfig } from './component-config.js';
-  import { timelineRecipe, type TimelineClassNames } from '../recipes.js';
+  import { timelineRecipe } from '../recipes.js';
   import { cn } from '../utils.js';
+  import {
+    joinInlineStyles,
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
 
   interface Props {
     items?: TimelineEntry[];
@@ -46,7 +53,9 @@
     /** 列表级连线样式，节点可用 `lineType` 覆盖。 */
     lineType?: 'solid' | 'dashed' | 'dotted';
     class?: string;
-    classNames?: TimelineClassNames | undefined;
+    style?: string | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Timeline'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Timeline'>> | undefined;
     dot?: Snippet<[TimelineEntry]>;
     children?: Snippet<[TimelineEntry]> | Snippet;
   }
@@ -62,7 +71,9 @@
     label = 'Timeline',
     lineType = 'solid',
     class: className = '',
+    style: styleProp,
     classNames,
+    styles: slotStyles,
     dot,
     children,
   }: Props = $props();
@@ -84,11 +95,24 @@
     return declarations.join('; ');
   }
 
-  const slots = $derived(timelineRecipe({ classNames }));
+  const baseSlots = $derived(timelineRecipe());
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'Timeline',
+      props: { mode: effectiveMode, labelPosition, reverse, lineType, size: resolvedSize },
+      baseClasses: baseSlots,
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles: slotStyles,
+    }),
+  );
+  const slots = $derived(anatomy.classes);
   setContext<TimelineContextValue>(TIMELINE_CONTEXT_KEY, {
     get mode() { return effectiveMode; },
     get labelPosition() { return labelPosition; },
     get lineType() { return lineType; },
+    get anatomy() { return anatomy; },
   });
 </script>
 
@@ -117,6 +141,7 @@
 
 <ol
   class={cn(slots.root, className)}
+  style={joinInlineStyles(styleProp, anatomy.styles.root)}
   data-mode={effectiveMode}
   data-label-position={labelPosition}
   data-size={resolvedSize}
@@ -133,11 +158,11 @@
         data-tone={item.tone ?? 'neutral'}
         data-active={item.active ? 'true' : undefined}
         data-side={side}
-        style={itemStyle(item)}
+        style={joinInlineStyles(itemStyle(item), anatomy.styles.item)}
       >
         {#if isRelativeLabel && (item.time ?? item.label)}
           <div class="svadmin-timeline__opposite">
-            <time class={cn(slots.time, 'is-relative')}>{item.time ?? item.label}</time>
+            <time class={cn(slots.time, 'is-relative')} style={anatomy.styles.time}>{item.time ?? item.label}</time>
           </div>
         {/if}
         {#if item.dot}
@@ -145,15 +170,15 @@
         {:else if dot}
           <span class="svadmin-timeline__custom-dot" aria-hidden="true">{@render dot(item)}</span>
         {:else}
-          <span class={slots.dot} aria-hidden="true"></span>
+          <span class={slots.dot} style={anatomy.styles.dot} aria-hidden="true"></span>
         {/if}
-        <div class={slots.content}>
+        <div class={slots.content} style={anatomy.styles.content}>
           {#if children}
             {@render (children as Snippet<[TimelineEntry]>)(item)}
           {:else}
-            {#if !isRelativeLabel && (item.time ?? item.label)}<time class={slots.time}>{item.time ?? item.label}</time>{/if}
-            <p class={slots.title}>{item.title}</p>
-            {#if item.description}<p class={slots.description}>{item.description}</p>{/if}
+            {#if !isRelativeLabel && (item.time ?? item.label)}<time class={slots.time} style={anatomy.styles.time}>{item.time ?? item.label}</time>{/if}
+            <p class={slots.title} style={anatomy.styles.title}>{item.title}</p>
+            {#if item.description}<p class={slots.description} style={anatomy.styles.description}>{item.description}</p>{/if}
           {/if}
         </div>
       </li>

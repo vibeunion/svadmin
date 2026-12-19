@@ -94,7 +94,8 @@ export default defineConfig({
 
 ## 组件
 
-- 核心消息：`Conversation`、`Message`、`Response`、`PromptInput`、`Reasoning`、`Tool`、`Sources`、`InlineCitation`。
+- 核心消息：`Conversation`、`Message`、`Response`、`PromptInput`、`PromptSlotBar`、`Reasoning`、`Tool`、`Sources`、`InlineCitation`。
+- 无头状态与闭环原语：`createChatSession`、`createDraftBackedConversationStorage`、`createGenerativeAdminLoop`（以及零 Svelte 子路径 `@svadmin/ai-elements/contracts` 中的 `createIncrementalMarkdownProcessor`、`deriveResourcePromptSlots`、`compilePromptFromSlots`）。
 - 对话与工作流：`ChainOfThought`、`Checkpoint`、`Confirmation`、`Plan`、`Question`、`Queue`、`Shimmer`、`Suggestion`、`Task`。
 - 上下文与生成结果：`Attachments`、`ModelSelector`、`Context`、`Artifact`、`Image`、`OpenIn`、`WebPreview`。
 - 开发者输出：`Agent`、`CodeBlock`、`Commit`、`EnvironmentVariables`、`FileTree`、`JSXPreview`、`PackageInfo`、`Sandbox`、`SchemaDisplay`、`Snippet`、`StackTrace`、`Terminal`、`TestResults`。
@@ -185,6 +186,195 @@ await executeAdminTool(searchInventory, modelArguments);
 使用受限且经过 TypeBox 校验的解析器；`Tool.getStatusBadge` 返回供 Svelte 渲染的
 状态元数据，而不是 React 元素。这两项均标记为有意的行为差异。
 
+## 增量流式 Markdown 与货币金额防护
+
+`<Response>` 内置 `createIncrementalMarkdownProcessor` 预处理管线，在不降低 HTML 转义安全边界（`skipHtml={true}`）的前提下解决长篇流式输出重绘抖动与金额误触发公式的问题：
+
+- **按标题增量分段缓存（`incremental={true}`）**：以代码块之外的 `#`~`###` 标题为边界切分已冻结前置章节（`frozenSections`）与末尾活跃段落（`activeTail`），流式增长期间仅对末尾活跃段落重做转换。
+- **未闭合语法即时补全（`completeIncompleteSyntax`）**：`streaming={true}` 期间自动闭合尚未输出完毕的围栏代码块、行内反引号、`**` 粗体、`~~` 删除线、`[文本](链接` 以及 GFM 表格首行分隔线（`| --- | --- |`），避免流式表格在表头刚到达时退化为纯文本闪烁。
+- **货币字面量公式误判防护（`protectCurrencyMath={true}`）**：自动转义正文中的美元金额（如 `$19.99 to $49.99`、`$1,200`、`$50k`），防止同一段落内多个单 `$` 误触发 LaTeX 数学模式，同时完整保留 `$$...$$` 块级公式与 `$x + 1$` 行内公式。
+
+```svelte
+<script lang="ts">
+  import { Response } from '@svadmin/ai-elements';
+
+  let partialMarkdown = $state('## 季度履约诊断\n客单价区间从 $19.99 提升至 $49.99。\n\n| 仓库 | 库存 |\n| 华东仓 | 120');
+</script>
+
+<Response
+  text={partialMarkdown}
+  streaming={true}
+  incremental={true}
+  protectCurrencyMath={true}
+/>
+```
+
+在纯 TypeScript 服务、Web Worker 或测试中，也可直接从零 Svelte 子路径 `@svadmin/ai-elements/contracts` 按需导入底层函数：
+
+```ts
+import {
+  completeIncompleteStreamingMarkdown,
+  createIncrementalMarkdownProcessor,
+  protectCurrencyDollarAmounts,
+  splitIncrementalMarkdownSections,
+} from '@svadmin/ai-elements/contracts';
+
+const processor = createIncrementalMarkdownProcessor(128);
+const safeChunk = processor.process(rawChunk, {
+  streaming: true,
+  incremental: true,
+  protectCurrencyMath: true,
+});
+```
+
+## 结构化提示词词槽（`PromptSlotBar`）
+
+在中后台运营场景中，纯自由文本提问容易导致模型拼错资源标识符或状态枚举键。`deriveResourcePromptSlots` 可直接从宿主的 `ResourceDefinition[]` 自动派生**意图（`intent`）**、**目标资源（`resource`）**、最多 2 个**状态/枚举字段（`field:<key>`）**与 1 个**搜索/数值阈值字段（`query:<key>`）**，交由 `<PromptSlotBar>` 渲染为行内紧凑词槽条，并通过 `compilePromptFromSlots` 编译为无歧义的结构化指令前缀：
+
+```svelte
+<script lang="ts">
+  import {
+    PromptSlotBar,
+    compilePromptFromSlots,
+    deriveResourcePromptSlots,
+    type PromptSlotValues,
+  } from '@svadmin/ai-elements';
+  import type { ResourceDefinition } from '@svadmin/core';
+
+  let { resources }: { resources: readonly ResourceDefinition[] } = $props();
+
+  const slotPack = $derived(deriveResourcePromptSlots(resources, 'sales_orders'));
+  let slotValues = $derived<PromptSlotValues>({ ...slotPack.initialValues });
+  let freeText = $state('');
+
+  function handleSubmit(event: SubmitEvent): void {
+    event.preventDefault();
+    const compiled = compilePromptFromSlots(slotPack.slots, slotValues, freeText);
+    // 示例输出:
+    // [Intent: Filter & Diagnose (filter)] [Resource: Sales Orders (sales_orders)] [Status: Pending (pending)]
+    // 排查超时未出库订单
+    sendToAssistant(compiled.prompt, compiled.activeSlots);
+  }
+</script>
+
+<form onsubmit={handleSubmit}>
+  <PromptSlotBar slots={slotPack.slots} bind:values={slotValues} />
+  <input
+    type="text"
+    bind:value={freeText}
+    placeholder="补充排查说明（可选）…"
+  />
+  <button type="submit">发送指令</button>
+</form>
+```
+
+`<CopilotPanel>` 已默认集成该能力（`enablePromptSlots={true}`），会根据当前路由所在的 `currentResource` 自动切换词槽选项。
+
+## 无头多会话状态机（`createChatSession`）
+
+`createChatSession` 提供面向 Svelte 5 Runes 的无头多会话与流式状态机，定位与数据查询侧的 [`useRequest`](/zh-cn/hooks/data/) 对齐，统一收口会话列表、流式取消/重试、受认证身份隔离的 IndexedDB 持久化与写操作挂起审批队列：
+
+- **多会话生命周期**：响应式暴露 `conversations`、`activeConversationId`、`messages`、`status`（`'idle' | 'streaming' | 'awaiting_approval' | 'error'`），支持 `createConversation`、`switchConversation`、`renameConversation`、`deleteConversation` 及首条提问自动摘要标题。
+- **纪元隔离与断线重试**：每次 `send()` 或切换会话都会自动递增请求纪元并触发旧 `AbortController.abort()`；瞬态网络中断时按 `maxStreamRetries`（默认 `1`）与 `retryBaseDelayMs`（默认 `120ms`）自动指数退避重连，亦可通过 `retryLast()` 手动重发。
+- **受控 IndexedDB 会话存储**：通过 `createDraftBackedConversationStorage(draftStore, identity)` 直接桥接 [`@svadmin/core/browser-storage`](/zh-cn/guides/browser-storage/) 的 `ScopedDraftStore`，实现按租户与用户会话隔离的本地历史恢复。
+
+```ts
+import {
+  createChatSession,
+  createDraftBackedConversationStorage,
+} from '@svadmin/ai-elements';
+import { createScopedDraftStore, defineDraftContract } from '@svadmin/core/browser-storage';
+import { Type } from 'typebox';
+
+const chatDraftContract = defineDraftContract({
+  id: 'copilot-threads',
+  version: 1,
+  ttlMs: 7 * 24 * 60 * 60 * 1000,
+  schema: Type.Object({
+    threads: Type.Array(Type.Any()),
+  }),
+});
+
+const draftStore = createScopedDraftStore({ contract: chatDraftContract });
+
+const session = createChatSession({
+  provider: () => chatProvider,
+  context: () => ({ currentResource: 'products', currentView: 'list' }),
+  storage: createDraftBackedConversationStorage(draftStore, () => ({
+    userId: currentUser.id,
+    tenantId: currentUser.tenantId,
+    scopeKey: 'admin-copilot',
+  })),
+  maxStreamRetries: 2,
+});
+
+await session.hydrate();
+await session.send('汇总当前低库存 SKU');
+```
+
+## 生成式管理后台双向闭环（`createGenerativeAdminLoop`）
+
+当 AI 助手或[响应式 Surface 画布](/zh-cn/guides/reactive-surface/)发起受控写操作（`create` / `update` / `delete`）时，`createGenerativeAdminLoop` 将权限预检、人工确认门禁、结构化审计日志与宿主数据视图缓存自动刷新串联为单一闭环：
+
+1. **资源白名单与权限预检**：仅放行 `allowedResources` 内的资源，并在调用 `DataProvider` 前执行 `AccessControlProvider.can` 校验。
+2. **强制人工确认门禁**：通过 `confirmMutation` 拦截写操作（其中 `delete` 永远强制要求人工确认，未配置回调时一律拒绝静默执行）。
+3. **跨栈缓存自动失效与实时刷新**：写操作执行成功并写入 `AuditLogProvider` 后，自动调用 `@svadmin/core/request-cache` 的 `invalidateRequestCache` 失效并后台静默重查匹配的 `useRequest` SWR 缓存，同时按 `[resource]` 与 `['svadmin', resource]` 失效传入的 TanStack `queryClient`，最后触发 `onResourceRefreshed` 回调（例如联动刷新当前页面的 `SurfaceRenderer.refresh()`），让宿主已打开的 `<AutoTable>`、详情页与监控画布即时同步最新数据。
+
+```svelte
+<script lang="ts">
+  import {
+    CopilotPanel,
+    createChatSession,
+    createGenerativeAdminLoop,
+  } from '@svadmin/ai-elements';
+  import { useQueryClient } from '@tanstack/svelte-query';
+
+  const queryClient = useQueryClient();
+
+  const chatSession = createChatSession({
+    provider: chatProvider,
+  });
+
+  const adminLoop = createGenerativeAdminLoop({
+    dataProvider,
+    allowedResources: ['products', 'sales_orders'],
+    accessControlProvider,
+    auditLogProvider,
+    queryClient,
+    // 将写操作挂起至 chatSession.pendingApprovals，由 CopilotPanel 顶部确认卡片交由管理员审批
+    confirmMutation: ({ operation, origin }) =>
+      chatSession.requestApproval({ operation, origin }),
+    onResourceRefreshed({ resource, kind, invalidatedCacheKeys }) {
+      console.info(`[LiveLoop] ${kind} ${resource} 已刷新缓存:`, invalidatedCacheKeys);
+      surfaceRenderer?.refresh();
+    },
+  });
+
+  async function proposeRestock(productId: string, nextStock: number): Promise<void> {
+    const outcome = await adminLoop.execute(
+      {
+        kind: 'update',
+        resource: 'products',
+        id: productId,
+        variables: { stock: nextStock },
+      },
+      {
+        threadId: chatSession.activeConversationId,
+        userId: currentUser.id,
+        tenantId: currentUser.tenantId,
+      },
+    );
+    chatSession.recordActionOutcome(outcome, `补货更新 #${productId}`);
+  }
+</script>
+
+<CopilotPanel
+  open={true}
+  pendingApprovals={chatSession.pendingApprovals}
+  onResolveApproval={(id, approved) => chatSession.resolveApproval(id, approved)}
+/>
+```
+
 ## 可信 AI 契约
 
 1. 发送给模型的上下文必须受当前租户、资源和权限约束。
@@ -195,3 +385,26 @@ await executeAdminTool(searchInventory, modelArguments);
 
 界面生成和验收规则见[设计原则](/zh-cn/guides/design-principles/)与
 [界面生成规范](/zh-cn/guides/interface-generation/)。
+
+## ChatDialog 多会话线程、内联画布与多步任务编排器
+
+`<ChatDialog>` 支持直接传入 `session`（`createChatSession`）启用多会话线程切换栏，传入 `promptSlots` 在输入框上方挂载结构化词槽条，并通过 `surfaceCanvas` 代码片段在助手回复气泡内渐进式实时渲染 ```` ```surface-dsl ```` 画布。
+
+针对长耗时多步任务，`createAgentTaskOrchestrator`（已在 `AI_WORKSPACE_CAPABILITIES` 中将 `task-progress` 晋升为 `'stable'`）将 AG-UI 的 `STEP_STARTED`、`STEP_FINISHED`、`STATE_SNAPSHOT`、`STATE_DELTA` 事件与计划确认门禁、单步重试及一键 `Checkpoint` 检查点回滚（同时恢复消息历史与业务状态快照）打通：
+
+```ts
+import { createAgentTaskOrchestrator } from '@svadmin/ai-elements';
+
+const orchestrator = createAgentTaskOrchestrator({
+  initialPlan: {
+    title: '租户数据结构升级',
+    requireApproval: true,
+    steps: [{ id: 's1', title: '校验变更差异' }, { id: 's2', title: '执行迁移' }],
+  },
+  getMessages: () => session.messages,
+});
+orchestrator.approvePlan();
+const cp = orchestrator.createCheckpoint('迁移前基线', 's1');
+// 随时一键回滚会话消息与业务状态快照：
+orchestrator.restoreCheckpoint(cp.id);
+```

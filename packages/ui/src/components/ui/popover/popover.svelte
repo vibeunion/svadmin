@@ -1,6 +1,12 @@
 <script lang="ts">
 	import { Popover as PopoverPrimitive } from "bits-ui";
 	import { onDestroy, setContext } from "svelte";
+	import { useComponentConfig } from "../../component-config.js";
+	import {
+		resolveSemanticAnatomy,
+		type SemanticSlotResolver,
+		type SemanticSlotsFor,
+	} from "../../../semantic-anatomy.js";
 	import {
 		POPOVER_TRIGGER_CONTEXT_KEY,
 		type PopoverTriggerAction,
@@ -12,6 +18,8 @@
 		trigger?: PopoverTriggerMode;
 		openDelay?: number;
 		closeDelay?: number;
+		classNames?: SemanticSlotResolver<SemanticSlotsFor<"Popover">> | undefined;
+		styles?: SemanticSlotResolver<SemanticSlotsFor<"Popover">> | undefined;
 	};
 
 	let {
@@ -20,6 +28,8 @@
 		trigger = "click",
 		openDelay = 80,
 		closeDelay = 120,
+		classNames,
+		styles: slotStyles,
 		children,
 		...restProps
 	}: Props = $props();
@@ -31,6 +41,17 @@
 	let isHovering = false;
 	let isFocused = false;
 	let suppressNextClickToggle = false;
+	const config = useComponentConfig();
+	const anatomy = $derived(
+		resolveSemanticAnatomy({
+			component: "Popover",
+			props: { open, trigger },
+			configClassNames: config.semanticClassNames,
+			configStyles: config.semanticStyles,
+			classNames,
+			styles: slotStyles,
+		}),
+	);
 
 	const triggers = $derived<PopoverTriggerAction[]>(
 		Array.isArray(trigger) ? trigger : [trigger],
@@ -142,6 +163,7 @@
 			isHovering = false;
 			scheduleCloseInternal();
 		},
+		getAnatomy: () => anatomy,
 	};
 
 	setContext(POPOVER_TRIGGER_CONTEXT_KEY, ctx);

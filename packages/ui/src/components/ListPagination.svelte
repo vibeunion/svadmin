@@ -6,6 +6,13 @@
   import { useComponentConfig, DEFAULT_PAGE_SIZE_OPTIONS } from './component-config.js';
   import { listText } from './list-i18n.js';
   import { listPaginationSlots } from './list-pagination.js';
+  import { cn } from '../utils.js';
+  import {
+    joinInlineStyles,
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
 
   type Props = Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children'> & {
     page?: number | undefined;
@@ -39,6 +46,8 @@
     onChange?: ((page: number, pageSize?: number) => void) | undefined;
     onPageSizeChange?: ((pageSize: number) => void) | undefined;
     class?: string | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Pagination'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Pagination'>> | undefined;
   };
 
   let {
@@ -73,6 +82,9 @@
     onChange,
     onPageSizeChange,
     class: className = '',
+    style: styleProp,
+    classNames,
+    styles: slotStyles,
     ...restProps
   }: Props = $props();
 
@@ -154,6 +166,24 @@
   );
   const items = $derived(listPaginationSlots(resolvedPage, totalPages, resolvedBufferSize));
   const paginated = $derived(totalPages > 1);
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'Pagination',
+      props: { page: resolvedPage, totalPages, total, size: resolvedSize, simple: resolvedSimple, disabled: resolvedDisabled },
+      baseClasses: {
+        root: 'svadmin-list-pagination',
+        item: 'svadmin-list-pagination__page',
+        prev: 'svadmin-list-pagination__control inline-flex items-center justify-center',
+        next: 'svadmin-list-pagination__control inline-flex items-center justify-center',
+        jumper: 'svadmin-list-pagination__jumper',
+        summary: 'svadmin-list-pagination__summary',
+      },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles: slotStyles,
+    }),
+  );
   // 条数选择独立于页码和汇总文字，扩大每页条数后仍能切回原来的值。
   const showPageSizeControl = $derived(Boolean((resolvedSizeCanChange || onPageSizeChange || onChange) && (resolvedPageSize !== undefined || resolvedSizeCanChange)));
   const resolvedPageSizeValue = $derived(resolvedPageSize ?? resolvedPageSizeOptions[0] ?? 10);
@@ -202,7 +232,8 @@
 {:else if paginated || showPageSizeControl}
   <div
     {...restProps}
-    class={`svadmin-list-pagination ${className}`.trim()}
+    class={cn(anatomy.classes.root, className)}
+    style={joinInlineStyles(typeof styleProp === "string" ? styleProp : undefined, anatomy.styles.root)}
     class:svadmin-list-pagination--mini={resolvedSize === 'mini'}
     class:svadmin-list-pagination--small={resolvedSize === 'small'}
     class:svadmin-list-pagination--large={resolvedSize === 'large'}
@@ -216,7 +247,7 @@
   >
     {#if resolvedShowSummary || showPageSizeControl}
       <div class="svadmin-list-pagination__info">
-        {#if resolvedShowSummary}<span>{summaryText}</span>{/if}
+        {#if resolvedShowSummary}<span class={anatomy.classes.summary} style={anatomy.styles.summary}>{summaryText}</span>{/if}
         {#if showPageSizeControl}
           <span class="svadmin-list-pagination__size">{pageSizeLabel ?? listText(i18n, 'listPagination.pageSizeLabel')}
             <select
@@ -232,7 +263,7 @@
       </div>
     {/if}
     {#if paginated}<div class="svadmin-list-pagination__controls">
-      <button type="button" class="svadmin-list-pagination__control inline-flex items-center justify-center" disabled={resolvedDisabled || resolvedPage <= 1}
+      <button type="button" class={anatomy.classes.prev} style={anatomy.styles.prev} disabled={resolvedDisabled || resolvedPage <= 1}
         title={listText(i18n, resolvedPage <= 1 ? 'listPagination.firstPage' : 'listPagination.previous')}
         aria-label={listText(i18n, 'listPagination.previousAria', { label: label || 'list' })}
         onclick={() => { if (!resolvedDisabled) emitPageChange(resolvedPage - 1); }}><ChevronLeft size={14} class="rtl:rotate-180" aria-hidden="true" /></button>
@@ -264,7 +295,7 @@
                 onclick={() => { if (!resolvedDisabled) emitPageChange(jumpTarget); }}
               ><span class="inline-block rtl:rotate-180" aria-hidden="true">{item === 'prev-jump' ? '«' : '»'}</span></button>
             {:else}
-              <button type="button" class="svadmin-list-pagination__page"
+              <button type="button" class={anatomy.classes.item} style={anatomy.styles.item}
                 class:svadmin-list-pagination__page--active={item === resolvedPage}
                 aria-label={listText(i18n, 'listPagination.pageAria', { label: label || 'list', page: item })}
                 aria-current={item === resolvedPage ? 'page' : undefined}
@@ -277,7 +308,7 @@
           {/each}
         </div>
         {#if resolvedShowJumper}
-          <label class="svadmin-list-pagination__jumper">
+          <label class={anatomy.classes.jumper} style={anatomy.styles.jumper}>
             <span>{listText(i18n, 'listPagination.jumpTo')}</span>
             <input type="number" min="1" max={totalPages} value={resolvedPage}
               disabled={resolvedDisabled}
@@ -286,7 +317,7 @@
           </label>
         {/if}
       {/if}
-      <button type="button" class="svadmin-list-pagination__control inline-flex items-center justify-center" disabled={resolvedDisabled || resolvedPage >= totalPages}
+      <button type="button" class={anatomy.classes.next} style={anatomy.styles.next} disabled={resolvedDisabled || resolvedPage >= totalPages}
         title={listText(i18n, resolvedPage >= totalPages ? 'listPagination.lastPage' : 'listPagination.next')}
         aria-label={listText(i18n, 'listPagination.nextAria', { label: label || 'list' })}
         onclick={() => { if (!resolvedDisabled) emitPageChange(resolvedPage + 1); }}><ChevronRight size={14} class="rtl:rotate-180" aria-hidden="true" /></button>
@@ -295,7 +326,8 @@
 {:else if resolvedShowSummary}
   <p
     {...restProps}
-    class={`svadmin-list-pagination__summary ${className}`.trim()}
+    class={cn(anatomy.classes.summary, className)}
+    style={joinInlineStyles(typeof styleProp === "string" ? styleProp : undefined, anatomy.styles.summary)}
     class:svadmin-list-pagination--mini={resolvedSize === 'mini'}
     class:svadmin-list-pagination--small={resolvedSize === 'small'}
     class:svadmin-list-pagination--large={resolvedSize === 'large'}

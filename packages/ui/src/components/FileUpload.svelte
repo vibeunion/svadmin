@@ -2,7 +2,7 @@
 /* eslint-disable no-import-assign */
   export type {
     UploadItemStatus, UploadItem, UploadSession, UploadCancellation,
-    UploadHandler, UploadCancelHandler,
+    UploadHandler, UploadCancelHandler, ChunkProbeHandler, ChunkUploadOptions,
   } from './file-upload-types.js';
 </script>
 
@@ -35,8 +35,10 @@
     type UploadItemUpdate,
   } from './file-upload-helpers.js';
   import { createXhrUploadHandler } from './file-upload-xhr.js';
+  import { cn } from '../utils.js';
+  import { joinInlineStyles, resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
   import type {
-    BeforeUploadHandler, ChunkUploadHandler, UploadItem, UploadSession, UploadCancellation, UploadHandler, UploadCancelHandler,
+    BeforeUploadHandler, ChunkProbeHandler, ChunkUploadHandler, UploadItem, UploadSession, UploadCancellation, UploadHandler, UploadCancelHandler,
   } from './file-upload-types.js';
 
   export type ShowUploadListConfig = boolean | {
@@ -46,23 +48,11 @@
   };
 
   interface Props {
-    id?: string | undefined;
-    name?: string | undefined;
-    accept?: string | undefined;
-    multiple?: boolean | undefined;
-    maxFiles?: number | undefined;
-    limit?: number | undefined;
-    showUploadList?: ShowUploadListConfig | undefined;
-    maxSize?: number | undefined;
-    disabled?: boolean | undefined;
-    required?: boolean | undefined;
-    ariaLabel?: string | undefined;
-    invalid?: boolean | undefined;
-    describedby?: string | undefined;
-    fileList?: UploadItem[] | undefined;
-    defaultFileList?: UploadItem[] | undefined;
-    autoUpload?: boolean | undefined;
-    action?: string | undefined;
+    id?: string | undefined; name?: string | undefined; accept?: string | undefined; multiple?: boolean | undefined;
+    maxFiles?: number | undefined; limit?: number | undefined; showUploadList?: ShowUploadListConfig | undefined; maxSize?: number | undefined;
+    disabled?: boolean | undefined; required?: boolean | undefined; ariaLabel?: string | undefined; invalid?: boolean | undefined;
+    describedby?: string | undefined; fileList?: UploadItem[] | undefined; defaultFileList?: UploadItem[] | undefined;
+    autoUpload?: boolean | undefined; action?: string | undefined;
     headers?: Record<string, string> | undefined;
     data?: Record<string, string | Blob> | ((file: File) => Record<string, string | Blob>) | undefined;
     withCredentials?: boolean | undefined;
@@ -76,7 +66,7 @@
     /** 返回 false 时不移除。异步检查完成前文件仍留在列表里。 */
     beforeRemove?: ((item: UploadItem) => boolean | Promise<boolean>) | undefined;
     listType?: 'text' | 'picture' | 'picture-list' | 'picture-card' | 'picture-circle' | undefined;
-    allowPaste?: boolean | undefined;
+    allowPaste?: boolean | undefined; pasteToUpload?: boolean | undefined;
     sortable?: boolean | undefined;
     onPreview?: ((item: UploadItem) => void) | undefined;
     crop?: boolean | { aspectRatio?: number; shape?: 'rect' | 'round' } | undefined;
@@ -84,44 +74,23 @@
     onCrop?: ((file: File) => Promise<File | null> | File | null) | undefined;
     beforeUpload?: BeforeUploadHandler | undefined;
     directory?: boolean | undefined;
-    chunkSize?: number | undefined;
+    chunkSize?: number | undefined; chunkConcurrency?: number | undefined; chunkMaxRetries?: number | undefined; probeUploadedChunks?: ChunkProbeHandler | undefined;
     uploadChunk?: ChunkUploadHandler | undefined;
     tip?: Snippet | string | undefined;
     renderUploadItem?: Snippet<[{ item: UploadItem; actions: { preview: () => void; remove: () => void; download: () => void; retry: () => void; cancel: () => void } }]>;
     showCount?: boolean | undefined;
-    children?: Snippet;
-    class?: string | undefined;
+    children?: Snippet; class?: string | undefined; style?: string | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Upload'>> | undefined; styles?: SemanticSlotResolver<SemanticSlotsFor<'Upload'>> | undefined;
   }
 
   let {
-    id,
-    name,
-    accept = '',
-    multiple = false,
-    maxFiles,
-    limit,
-    showUploadList = true,
-    maxSize,
-    disabled: disabledProp,
-    required = false,
-    ariaLabel,
-    invalid = false,
-    describedby,
-    fileList = $bindable(),
-    defaultFileList,
-    autoUpload = true,
-    action,
-    headers,
-    data,
-    withCredentials = false,
-    upload,
-    customRequest,
-    cancelUpload,
-    onchange,
-    onChange,
-    onReject, onDownload, beforeRemove, listType = 'text', allowPaste = false, sortable = false,
-    onPreview, crop = false, drag = true, onCrop, beforeUpload, directory = false, chunkSize, uploadChunk, tip,
-    renderUploadItem, showCount = true, children, class: className = ''
+    id, name, accept = '', multiple = false, maxFiles, limit, showUploadList = true, maxSize,
+    disabled: disabledProp, required = false, ariaLabel, invalid = false, describedby,
+    fileList = $bindable(), defaultFileList, autoUpload = true, action, headers, data,
+    withCredentials = false, upload, customRequest, cancelUpload, onchange, onChange,
+    onReject, onDownload, beforeRemove, listType = 'text', allowPaste = false, pasteToUpload = false, sortable = false,
+    onPreview, crop = false, drag = true, onCrop, beforeUpload, directory = false, chunkSize, chunkConcurrency, chunkMaxRetries, probeUploadedChunks, uploadChunk, tip,
+    renderUploadItem, showCount = true, children, class: className = '', style: styleProp, classNames, styles: slotStyles
   }: Props = $props();
 
   const i18n = useTranslation();
@@ -134,7 +103,7 @@
       (customRequest
         ? createCustomRequestUploadHandler(customRequest, { headers, data, withCredentials, name })
         : uploadChunk
-          ? ((file, session) => uploadFileInChunks(file, session, uploadChunk, chunkSize))
+          ? ((file, session) => uploadFileInChunks(file, session, uploadChunk, { chunkSize, concurrency: chunkConcurrency, maxRetries: chunkMaxRetries, probeUploadedChunks }))
           : (action ? createXhrUploadHandler({ action, headers, data, withCredentials, name }) : undefined)),
   );
   let input: HTMLInputElement | undefined = $state();
@@ -424,26 +393,21 @@
       ? (onCrop ? await onCrop(currentFile) : crop ? await openBuiltinCrop(currentFile) : currentFile)
       : currentFile;
     if (!file || destroyed) return;
+    commitAcceptedFile(file, state);
+  }
+  function commitAcceptedFile(file: File, state: { accepted: number }): void {
     const full = multiple ? items.length >= normalizedMaxFiles : state.accepted > 0;
     const reason = validate(file) ?? (full ? 'Maximum file count exceeded.' : undefined);
-    if (reason) {
-      rejected = [...rejected, { name: file.name, reason }];
-      onReject?.(file, reason);
-      return;
-    }
+    if (reason) { rejected = [...rejected, { name: file.name, reason }]; onReject?.(file, reason); return; }
     state.accepted += 1;
-    const id = nextId();
-    const item: UploadItem = { id, file, status: 'queued', progress: 0 };
+    const uid = nextId();
+    const item: UploadItem = { id: uid, file, status: 'queued', progress: 0 };
     if (listType !== 'text' && isImageFile(file)) {
       const url = createPreviewUrl(file);
-      if (url) previewUrls = { ...previewUrls, [id]: url };
+      if (url) previewUrls = { ...previewUrls, [uid]: url };
     }
     if (!multiple) {
-      for (const previous of items) {
-        retire(previous.id, 'replace');
-        revokePreviewUrl(previewUrls[previous.id]);
-        latestAttempts.delete(previous.id);
-      }
+      for (const previous of items) { retire(previous.id, 'replace'); revokePreviewUrl(previewUrls[previous.id]); latestAttempts.delete(previous.id); }
     }
     items = multiple ? [...items, item] : [item];
     emitChange();
@@ -456,25 +420,7 @@
     rejected = [];
     const state = { accepted: 0 };
     if (!onCrop && !crop && !beforeUpload) {
-      for (const file of selected) {
-        if (destroyed) return;
-        const full = multiple ? items.length >= normalizedMaxFiles : state.accepted > 0;
-        const reason = validate(file) ?? (full ? 'Maximum file count exceeded.' : undefined);
-        if (reason) { rejected = [...rejected, { name: file.name, reason }]; onReject?.(file, reason); continue; }
-        state.accepted += 1;
-        const id = nextId();
-        const item: UploadItem = { id, file, status: 'queued', progress: 0 };
-        if (listType !== 'text' && isImageFile(file)) {
-          const url = createPreviewUrl(file);
-          if (url) previewUrls = { ...previewUrls, [id]: url };
-        }
-        if (!multiple) {
-          for (const previous of items) { retire(previous.id, 'replace'); revokePreviewUrl(previewUrls[previous.id]); latestAttempts.delete(previous.id); }
-        }
-        items = multiple ? [...items, item] : [item];
-        emitChange();
-        if (autoUpload) void process(item);
-      }
+      for (const file of selected) { if (!destroyed) commitAcceptedFile(file, state); }
       return;
     }
     void (async () => { for (const file of selected) await enqueueProcessedFile(file, state); })();
@@ -531,8 +477,9 @@
     previewOpen = true;
   }
 
+  const effectiveAllowPaste = $derived(allowPaste || pasteToUpload);
   function handlePaste(event: ClipboardEvent): void {
-    if (!allowPaste || disabled) return;
+    if (!effectiveAllowPaste || disabled) return;
     const pasted = extractClipboardFiles(event.clipboardData);
     if (pasted.length > 0) {
       event.preventDefault();
@@ -580,6 +527,12 @@
   const showDownloadIcon = $derived(typeof showUploadList === 'object' ? (showUploadList.showDownloadIcon ?? true) : true);
   const isPictureTileMode = $derived(listType === 'picture-card' || listType === 'picture-circle');
   const showPictureCardTile = $derived(isPictureTileMode && !children && items.length < normalizedMaxFiles);
+  const anatomy = $derived(resolveSemanticAnatomy({
+    component: 'Upload',
+    props: { listType, multiple, drag, disabled, size: resolvedSize, allowPaste: effectiveAllowPaste },
+    baseClasses: { root: 'svadmin-file-upload', dropzone: 'svadmin-file-upload-dropzone', list: 'svadmin-file-upload-list', preview: 'svadmin-file-upload-thumb' },
+    configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles: slotStyles,
+  }));
 
   function handleDragEnter(event: DragEvent): void {
     event.preventDefault();
@@ -634,7 +587,7 @@
   </button>
 {/snippet}
 
-<div class={`svadmin-file-upload ${className}`} data-list-type={listType} data-size={resolvedSize} onpaste={handlePaste}>
+<div class={cn(anatomy.classes.root, className)} style={joinInlineStyles(styleProp, anatomy.styles.root)} data-list-type={listType} data-size={resolvedSize} data-paste-enabled={effectiveAllowPaste ? "true" : undefined} onpaste={handlePaste}>
   <input bind:this={input} type="file" {id} name={effectiveUpload ? undefined : name} {accept} {multiple}
     webkitdirectory={directory ? true : undefined} disabled={disabled} required={effectiveUpload ? false : required}
     aria-label={ariaLabel} aria-invalid={invalid || undefined} aria-describedby={describedby}
@@ -662,7 +615,7 @@
       <span>{i18n.t('common.upload', undefined) || 'Upload'}</span>
     </Button>
   {:else}
-    <div class="svadmin-file-upload-dropzone" role="button" tabindex={disabled ? -1 : 0} aria-disabled={disabled}
+    <div class={anatomy.classes.dropzone} style={anatomy.styles.dropzone} role="button" tabindex={disabled ? -1 : 0} aria-disabled={disabled}
       aria-label={ariaLabel} aria-describedby={describedby} data-invalid={invalid || undefined} data-drag-over={dragOver ? 'true' : undefined}
       onclick={() => { if (!disabled) input?.click(); }} onkeydown={handleKeydown}
       ondragenter={handleDragEnter} ondragover={handleDragOver} ondragleave={handleDragLeave} ondrop={handleDrop}>
@@ -693,12 +646,15 @@
 
   {#if listVisible && (items.length || isPictureTileMode)}
     <ul
-      class={`svadmin-file-upload-list ${listType === 'picture-circle' ? 'svadmin-upload--picture-card svadmin-upload--picture-circle' : listType === 'picture-card' ? 'svadmin-upload--picture-card' : listType === 'picture' || listType === 'picture-list' ? 'svadmin-upload--picture svadmin-upload--picture-list' : ''}`}
+      class={cn(anatomy.classes.list, listType === 'picture-circle' ? 'svadmin-upload--picture-card svadmin-upload--picture-circle' : listType === 'picture-card' ? 'svadmin-upload--picture-card' : listType === 'picture' || listType === 'picture-list' ? 'svadmin-upload--picture svadmin-upload--picture-list' : '')}
+      style={anatomy.styles.list}
       aria-label={i18n.t('upload.selectedFiles')}
     >
       {#each items as item, idx (item.id)}
         {@const thumb = itemPreviewSrc(item)}
         <li
+          class={anatomy.classes.item || undefined}
+          style={anatomy.styles.item}
           draggable={sortable && !disabled ? true : undefined}
           data-upload-item-id={item.id}
           ondragstart={() => { if (sortable && !disabled) dragSourceIndex = idx; }}
@@ -718,7 +674,7 @@
             })}
           {:else}
             {#if listType !== 'text' && thumb}
-              <MediaThumbnail src={thumb} alt={item.file.name} fileName={item.file.name} size="full" fit="cover" showOverlay={false} class="svadmin-file-upload-thumb" />
+              <MediaThumbnail src={thumb} alt={item.file.name} fileName={item.file.name} size="full" fit="cover" showOverlay={false} class={anatomy.classes.preview} />
             {/if}
             <div class="min-w-0 flex-1 space-y-1">
               <div class="flex items-center gap-2">

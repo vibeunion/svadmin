@@ -57,7 +57,13 @@
 	import { setContext, tick } from "svelte";
 	import PopupPortal from "../popup-portal.svelte";
 	import { cn, type WithElementRef } from "../../../utils.js";
-	import { sheetRecipe, type SheetClassNames } from "../../../recipes.js";
+	import {
+		joinInlineStyles,
+		resolveSemanticAnatomy,
+		type SemanticSlotResolver,
+		type SemanticSlotsFor,
+	} from "../../../semantic-anatomy.js";
+	import { sheetRecipe } from "../../../recipes.js";
 	import { useTranslation } from "@svadmin/core/i18n";
 	import { hasComponentConfig, useComponentConfig } from "../../component-config.js";
 	import { componentText, resolveComponentLocale } from "../../component-messages.js";
@@ -118,7 +124,8 @@
 		closeLabel?: string | undefined;
 		closeOnOverlayClick?: boolean | undefined;
 		maskClosable?: boolean | undefined;
-		classNames?: SheetClassNames | undefined;
+		classNames?: SemanticSlotResolver<SemanticSlotsFor<"Drawer">> | undefined;
+		styles?: SemanticSlotResolver<SemanticSlotsFor<"Drawer">> | undefined;
 	};
 	let {
 		ref = $bindable(null),
@@ -136,6 +143,7 @@
 		unmountOnExit,
 		destroyOnClose,
 		classNames,
+		styles: slotStyles,
 		loading = false,
 		push,
 		focusLock,
@@ -458,7 +466,18 @@
 			}
 		};
 	});
-	const styles = $derived(sheetRecipe({ classNames }));
+	const recipeClasses = $derived(sheetRecipe());
+	const anatomy = $derived(
+		resolveSemanticAnatomy({
+			component: 'Drawer',
+			props: { open, side: effectiveSide, resizable: effectiveResizable, loading },
+			baseClasses: recipeClasses,
+			configClassNames: config.semanticClassNames,
+			configStyles: config.semanticStyles,
+			classNames,
+			styles: slotStyles,
+		}),
+	);
 </script>
 
 <svelte:document onkeydown={handleKeydown} />
@@ -472,8 +491,8 @@
 			role="presentation"
 			hidden={!open || undefined}
 			data-state={open ? "open" : "closed"}
-			style:z-index={stackZIndex}
-			class={styles.overlay}
+			style={joinInlineStyles(`z-index: ${stackZIndex}`, anatomy.styles.overlay)}
+			class={anatomy.classes.overlay}
 			onclick={() => { if (effectiveCloseOnOverlayClick) close(); }}
 		></div>
 	{/if}
@@ -496,8 +515,8 @@
 		hidden={!open || undefined}
 		inert={!open || undefined}
 		aria-busy={loading ? "true" : undefined}
-		class={cn(styles.panel, className)}
-		style={sizeInlineStyle}
+		class={cn(anatomy.classes.panel, className)}
+		style={joinInlineStyles(sizeInlineStyle, anatomy.styles.panel)}
 		{...restProps}
 	>
 		{#if effectiveResizable}
@@ -511,13 +530,14 @@
 				aria-valuemax={maxSize}
 				aria-valuenow={customSizePx ?? (effectiveSide === "left" || effectiveSide === "right" ? 384 : 320)}
 				data-sheet-resize-handle={effectiveSide}
-				class={styles.resizeHandle}
+				class={anatomy.classes.resizeHandle}
+				style={anatomy.styles.resizeHandle}
 				onpointerdown={startEdgeResize}
 				onkeydown={handleResizeKeydown}
 			></div>
 		{/if}
 		{#if loading}
-			<div class={styles.loading} role="status" aria-live="polite">
+			<div class={anatomy.classes.loading} style={anatomy.styles.loading} role="status" aria-live="polite">
 				<span class="svadmin-spin__icon size-5 border-2" aria-hidden="true"></span>
 			</div>
 		{/if}
@@ -536,7 +556,8 @@
 		{#if effectiveClosable}
 			<button
 				type="button"
-				class={styles.close}
+				class={anatomy.classes.close}
+				style={anatomy.styles.close}
 				onclick={close}
 			>
 				<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

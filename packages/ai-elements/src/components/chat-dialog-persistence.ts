@@ -1,4 +1,7 @@
+import type { Snippet } from 'svelte';
 import { definedOptions } from '@svadmin/core/options';
+import type { ChatSessionController } from '../chat-session.svelte.js';
+import type { PromptSlotSchema, PromptSlotValues } from '../prompt-slots.js';
 import type {
   ChatAttachment,
   ChatMessage,
@@ -16,9 +19,26 @@ export interface ChatPersistenceErrorDetail {
   error: unknown;
 }
 
+export type ChatDialogSurfaceCanvasContext = {
+  readonly dsl: string;
+  readonly complete: boolean;
+  readonly streaming: boolean;
+};
+
 export type ChatDialogProps = {
   /** Renders a compact launcher button in the layout toolbar. */
   docked?: boolean;
+  /** Opens the assistant panel immediately on mount. */
+  defaultOpen?: boolean;
+  /** Optional multi-conversation session controller (`createChatSession`). */
+  session?: ChatSessionController;
+  /** Optional structured prompt slot bar schemas rendered above the composer. */
+  promptSlots?: readonly PromptSlotSchema[];
+  /** Controlled or initial structured prompt slot values. */
+  promptSlotValues?: PromptSlotValues;
+  onPromptSlotChange?: (values: PromptSlotValues) => void;
+  /** Optional inline progressive renderer for fenced ```surface-dsl blocks inside assistant messages. */
+  surfaceCanvas?: Snippet<[ChatDialogSurfaceCanvasContext]>;
   /** Enables an isolated localStorage key; persistence requires a stable user identity. */
   persistKey?: string;
   onPersist?: (messages: ChatMessage[]) => void;

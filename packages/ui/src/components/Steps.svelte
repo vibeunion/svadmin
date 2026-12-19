@@ -4,8 +4,14 @@
   import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
   import { hasComponentConfig, resolveSizeToken, useComponentConfig } from './component-config.js';
   import { resolveComponentLocale } from './component-messages.js';
-  import { stepsRecipe, type StepsClassNames } from '../recipes.js';
+  import { stepsRecipe } from '../recipes.js';
   import { cn } from '../utils.js';
+  import {
+    joinInlineStyles,
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
 
   export interface StepItem {
     id?: string;
@@ -36,7 +42,9 @@
     changeable?: boolean;
     ariaLabel?: string | undefined;
     class?: string;
-    classNames?: StepsClassNames | undefined;
+    style?: string | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Steps'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Steps'>> | undefined;
     onchange?: (index: number) => void;
     /** `onchange` 的别名，便于宿主沿用 camelCase。 */
     onChange?: (index: number) => void;
@@ -59,7 +67,9 @@
     changeable = false,
     ariaLabel,
     class: className = '',
+    style: styleProp,
     classNames,
+    styles: slotStyles,
     onchange,
     onChange,
   }: Props = $props();
@@ -103,11 +113,24 @@
   const normalizedPercent = $derived(
     percent === undefined ? undefined : Math.max(0, Math.min(100, percent)),
   );
-  const slots = $derived(stepsRecipe({ lineless, classNames }));
+  const baseSlots = $derived(stepsRecipe({ lineless }));
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'Steps',
+      props: { current, direction, labelPlacement, type: effectiveType, size, status, lineless },
+      baseClasses: baseSlots,
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles: slotStyles,
+    }),
+  );
+  const slots = $derived(anatomy.classes);
 </script>
 
 <ol
   class={cn(slots.root, className)}
+  style={joinInlineStyles(styleProp, anatomy.styles.root)}
   data-direction={direction}
   data-label-placement={labelPlacement}
   data-type={effectiveType}
@@ -118,10 +141,11 @@
 >
   {#each items as item, index (item.id ?? `${item.title}-${index}`)}
     {@const stateValue = state(index)}
-    <li class={slots.item} data-status={stateValue} data-disabled={item.disabled || undefined}>
+    <li class={slots.item} style={anatomy.styles.item} data-status={stateValue} data-disabled={item.disabled || undefined}>
       {#snippet stepContent()}
         <span
           class={slots.indicator}
+          style={anatomy.styles.indicator}
           aria-hidden="true"
           data-step-percent={type !== 'dot' && type !== 'inline' && stateValue === 'process' && normalizedPercent !== undefined ? normalizedPercent : undefined}
         >
@@ -153,19 +177,20 @@
           {/if}
         </span>
         <span class="svadmin-steps__text">
-          <span class={slots.title}>
+          <span class={slots.title} style={anatomy.styles.title}>
             {item.title}
             {#if item.subTitle || item.subtitle}
               <span class="svadmin-steps__subtitle">{item.subTitle ?? item.subtitle}</span>
             {/if}
           </span>
-          {#if item.description}<span class={slots.description}>{item.description}</span>{/if}
+          {#if item.description}<span class={slots.description} style={anatomy.styles.description}>{item.description}</span>{/if}
         </span>
       {/snippet}
       {#if isClickable}
         <button
           type="button"
           class={slots.action}
+          style={anatomy.styles.action}
           disabled={Boolean(item.disabled)}
           onclick={() => choose(index)}
           aria-current={index === current ? 'step' : undefined}
@@ -175,6 +200,7 @@
       {:else}
         <div
           class={slots.action}
+          style={anatomy.styles.action}
           aria-current={index === current ? 'step' : undefined}
           aria-disabled={item.disabled ? 'true' : undefined}
         >
@@ -182,7 +208,7 @@
         </div>
       {/if}
       {#if index < items.length - 1}
-        <span class={slots.connector} aria-hidden="true" data-filled={stateValue === 'finish' ? 'true' : 'false'}>
+        <span class={slots.connector} style={anatomy.styles.connector} aria-hidden="true" data-filled={stateValue === 'finish' ? 'true' : 'false'}>
           <span class="svadmin-steps__connector-fill"></span>
         </span>
       {/if}

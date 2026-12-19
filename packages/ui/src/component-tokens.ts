@@ -51,9 +51,21 @@ export type ComponentTokenGroup =
   | 'Breadcrumb'
   | 'Rate'
   | 'Statistic'
-  | 'Skeleton';
+  | 'Skeleton'
+  | 'ProTable'
+  | 'ProForm'
+  | 'ProCard'
+  | 'PageContainer'
+  | 'ApprovalCenter'
+  | 'KanbanBoard'
+  | 'GanttChart'
+  | 'PivotTable'
+  | 'Surface'
+  | 'Splitter'
+  | 'Tour'
+  | 'Watermark';
 
-export const COMPONENT_TOKEN_REGISTRY: readonly ComponentTokenSpec[] = Object.freeze([
+export const COMPONENT_TOKEN_REGISTRY: readonly ComponentTokenSpec[] = /* @__PURE__ */ Object.freeze([
   // Button
   { component: 'Button', token: 'radius', cssVar: '--svadmin-button-radius', fallback: 'var(--border-radius-small, 2px)', description: 'Button border radius', descriptionZh: '按钮圆角' },
   { component: 'Button', token: 'height', cssVar: '--svadmin-button-height', fallback: 'var(--svadmin-control-h)', description: 'Default button height', descriptionZh: '默认按钮高度' },
@@ -272,12 +284,65 @@ export const COMPONENT_TOKEN_REGISTRY: readonly ComponentTokenSpec[] = Object.fr
   { component: 'Skeleton', token: 'bg', cssVar: '--svadmin-skeleton-bg', fallback: 'var(--svadmin-fill-2, var(--muted))', description: 'Skeleton placeholder base background', descriptionZh: '骨架屏基础占位背景色' },
   { component: 'Skeleton', token: 'shimmerColor', cssVar: '--svadmin-skeleton-shimmer-color', fallback: 'var(--svadmin-fill-3, var(--border))', description: 'Skeleton animated shimmer highlight color', descriptionZh: '骨架屏流光高亮颜色' },
   { component: 'Skeleton', token: 'radius', cssVar: '--svadmin-skeleton-radius', fallback: 'var(--border-radius-small, 2px)', description: 'Skeleton block border radius', descriptionZh: '骨架屏圆角' },
+
+  // ProTable
+  { component: 'ProTable', token: 'toolbarBg', cssVar: '--svadmin-pro-table-toolbar-bg', fallback: 'var(--card)', description: 'ProTable toolbar surface background', descriptionZh: '高级表格工具栏背景色' },
+  { component: 'ProTable', token: 'toolbarPadding', cssVar: '--svadmin-pro-table-toolbar-padding', fallback: '0.75rem 1rem', description: 'ProTable toolbar padding', descriptionZh: '高级表格工具栏内边距' },
+  { component: 'ProTable', token: 'filterBarBg', cssVar: '--svadmin-pro-table-filter-bar-bg', fallback: 'var(--svadmin-fill-1, var(--muted))', description: 'ProTable query filter bar background', descriptionZh: '高级表格筛选栏背景色' },
+  { component: 'ProTable', token: 'batchBarBg', cssVar: '--svadmin-pro-table-batch-bar-bg', fallback: 'var(--accent)', description: 'ProTable batch selection bar background', descriptionZh: '高级表格批量操作栏背景色' },
+
+  // ProForm
+  { component: 'ProForm', token: 'groupBg', cssVar: '--svadmin-pro-form-group-bg', fallback: 'var(--card)', description: 'ProForm section group background', descriptionZh: '高级表单分组背景色' },
+  { component: 'ProForm', token: 'groupGap', cssVar: '--svadmin-pro-form-group-gap', fallback: '1rem', description: 'ProForm field group spacing', descriptionZh: '高级表单分组间距' },
+  { component: 'ProForm', token: 'footerBarBg', cssVar: '--svadmin-pro-form-footer-bar-bg', fallback: 'var(--card)', description: 'ProForm sticky footer toolbar background', descriptionZh: '高级表单底部操作栏背景色' },
+
+  // ProCard
+  { component: 'ProCard', token: 'headerBg', cssVar: '--svadmin-pro-card-header-bg', fallback: 'transparent', description: 'ProCard header background', descriptionZh: '高级卡片头部背景色' },
+  { component: 'ProCard', token: 'splitColor', cssVar: '--svadmin-pro-card-split-color', fallback: 'var(--border)', description: 'ProCard split divider color', descriptionZh: '高级卡片分栏分割线颜色' },
+  { component: 'ProCard', token: 'checkedBorderColor', cssVar: '--svadmin-pro-card-checked-border-color', fallback: 'var(--primary)', description: 'CheckCard selected border color', descriptionZh: '可选卡片选中边框色' },
+
+  // PageContainer
+  { component: 'PageContainer', token: 'headerBg', cssVar: '--svadmin-page-container-header-bg', fallback: 'var(--card)', description: 'PageContainer header background', descriptionZh: '页面容器页头背景色' },
+  { component: 'PageContainer', token: 'contentPadding', cssVar: '--svadmin-page-container-content-padding', fallback: '1.25rem', description: 'PageContainer body content padding', descriptionZh: '页面容器内容区内边距' },
+  { component: 'PageContainer', token: 'footerToolbarShadow', cssVar: '--svadmin-page-container-footer-toolbar-shadow', fallback: 'var(--shadow-overlay)', description: 'PageContainer fixed footer toolbar elevation shadow', descriptionZh: '页面容器底部固定栏阴影' },
+
+  // ApprovalCenter
+  { component: 'ApprovalCenter', token: 'nodeBg', cssVar: '--svadmin-approval-center-node-bg', fallback: 'var(--card)', description: 'Approval workflow node background', descriptionZh: '审批流节点背景色' },
+  { component: 'ApprovalCenter', token: 'nodePendingColor', cssVar: '--svadmin-approval-center-node-pending-color', fallback: 'var(--warning)', description: 'Pending approval status accent color', descriptionZh: '待审批节点状态主色' },
+  { component: 'ApprovalCenter', token: 'nodeApprovedColor', cssVar: '--svadmin-approval-center-node-approved-color', fallback: 'var(--success)', description: 'Approved node status accent color', descriptionZh: '已通过节点状态主色' },
+
+  // KanbanBoard
+  { component: 'KanbanBoard', token: 'laneBg', cssVar: '--svadmin-kanban-board-lane-bg', fallback: 'var(--svadmin-fill-1, var(--muted))', description: 'Kanban swimlane column background', descriptionZh: '看板泳道背景色' },
+  { component: 'KanbanBoard', token: 'cardBg', cssVar: '--svadmin-kanban-board-card-bg', fallback: 'var(--card)', description: 'Kanban task card surface background', descriptionZh: '看板任务卡片背景色' },
+  { component: 'KanbanBoard', token: 'laneWidth', cssVar: '--svadmin-kanban-board-lane-width', fallback: '18rem', description: 'Default Kanban lane width', descriptionZh: '看板泳道默认宽度' },
+
+  // GanttChart
+  { component: 'GanttChart', token: 'barBg', cssVar: '--svadmin-gantt-chart-bar-bg', fallback: 'var(--primary)', description: 'Gantt task bar primary fill color', descriptionZh: '甘特图任务条主填充色' },
+  { component: 'GanttChart', token: 'milestoneColor', cssVar: '--svadmin-gantt-chart-milestone-color', fallback: 'var(--warning)', description: 'Gantt milestone diamond color', descriptionZh: '甘特图里程碑颜色' },
+  { component: 'GanttChart', token: 'gridLineColor', cssVar: '--svadmin-gantt-chart-grid-line-color', fallback: 'var(--border)', description: 'Gantt timeline grid divider color', descriptionZh: '甘特图时间网格线颜色' },
+
+  // PivotTable
+  { component: 'PivotTable', token: 'cornerBg', cssVar: '--svadmin-pivot-table-corner-bg', fallback: 'var(--muted)', description: 'PivotTable dimension corner cell background', descriptionZh: '透视表角标区背景色' },
+  { component: 'PivotTable', token: 'subtotalBg', cssVar: '--svadmin-pivot-table-subtotal-bg', fallback: 'var(--svadmin-fill-1, var(--muted))', description: 'PivotTable subtotal & grand total cell background', descriptionZh: '透视表小计与总计背景色' },
+
+  // Surface
+  { component: 'Surface', token: 'canvasBg', cssVar: '--svadmin-surface-canvas-bg', fallback: 'var(--background)', description: 'Generative Surface root canvas background', descriptionZh: '生成式画布容器背景色' },
+  { component: 'Surface', token: 'widgetBg', cssVar: '--svadmin-surface-widget-bg', fallback: 'var(--card)', description: 'Generative Surface widget card background', descriptionZh: '生成式画布组件卡片背景色' },
+  { component: 'Surface', token: 'widgetRadius', cssVar: '--svadmin-surface-widget-radius', fallback: 'var(--radius)', description: 'Generative Surface widget card border radius', descriptionZh: '生成式画布组件圆角' },
+
+  // Splitter
+  { component: 'Splitter', token: 'barBg', cssVar: '--svadmin-splitter-bar-bg', fallback: 'var(--border)', description: 'Splitter resize gutter bar color', descriptionZh: '分隔面板拖拽条默认颜色' },
+  { component: 'Splitter', token: 'barHoverBg', cssVar: '--svadmin-splitter-bar-hover-bg', fallback: 'var(--primary)', description: 'Splitter resize gutter hover/active color', descriptionZh: '分隔面板拖拽条悬停高亮色' },
+  { component: 'Splitter', token: 'barSize', cssVar: '--svadmin-splitter-bar-size', fallback: '4px', description: 'Splitter resize gutter thickness', descriptionZh: '分隔面板拖拽条厚度' },
+
+  // Tour
+  { component: 'Tour', token: 'bg', cssVar: '--svadmin-tour-bg', fallback: 'var(--popover)', description: 'Tour guide step card background', descriptionZh: '漫游式引导卡片背景色' },
+  { component: 'Tour', token: 'maskColor', cssVar: '--svadmin-tour-mask-color', fallback: 'var(--svadmin-mask, rgba(0, 0, 0, 0.45))', description: 'Tour spotlight overlay mask color', descriptionZh: '漫游式引导遮罩颜色' },
+  { component: 'Tour', token: 'radius', cssVar: '--svadmin-tour-radius', fallback: 'var(--radius-md)', description: 'Tour guide card border radius', descriptionZh: '漫游式引导卡片圆角' },
+
+  // Watermark
+  { component: 'Watermark', token: 'fontColor', cssVar: '--svadmin-watermark-font-color', fallback: 'rgba(128, 128, 128, 0.16)', description: 'Watermark text stamp color', descriptionZh: '水印文字颜色' },
+  { component: 'Watermark', token: 'fontSize', cssVar: '--svadmin-watermark-font-size', fallback: '14px', description: 'Watermark text font size', descriptionZh: '水印文字字号' },
 ]);
 
-/** Convert a camelCase or mixed component token key to its CSS variable slug. */
-export function normalizeComponentTokenVar(component: string, tokenKey: string): string {
-  if (tokenKey.startsWith('--')) return tokenKey;
-  const compSlug = component.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
-  const tokenSlug = tokenKey.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
-  return `--svadmin-${compSlug}-${tokenSlug}`;
-}
+export { normalizeComponentTokenVar } from './theme-token-constants.js';

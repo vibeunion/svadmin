@@ -7,6 +7,7 @@
   export type {
     ChatPersistenceOperation,
     ChatPersistenceErrorDetail,
+    ChatDialogSurfaceCanvasContext,
   } from './chat-dialog-persistence.js';
 </script>
 
@@ -29,9 +30,13 @@
   import Message from './Message.svelte';
   import MessageContent from './MessageContent.svelte';
   import MessageToolbar from './MessageToolbar.svelte';
+  import ChatDialogThreadBar from './ChatDialogThreadBar.svelte';
+  import PromptSlotBar from './PromptSlotBar.svelte';
   import PromptInput from './prompt-input/PromptInput.svelte';
   import Reasoning from './Reasoning.svelte';
   import Response from './Response.svelte';
+  import { splitInlineSurfaceDslSegments } from '../inline-surface-dsl.js';
+  import { compilePromptFromSlots, type PromptSlotValues } from '../prompt-slots.js';
   import Sources from './Sources.svelte';
   import Tool from './Tool.svelte';
   import { formatToolValue } from './tool/status.js';
@@ -64,6 +69,12 @@
 
   let {
     docked = false,
+    defaultOpen = false,
+    session,
+    promptSlots = [],
+    promptSlotValues,
+    onPromptSlotChange,
+    surfaceCanvas,
     persistKey,
     onPersist,
     onRestore,
@@ -88,12 +99,16 @@
     pathname: adminContext.currentPath(),
   })));
 
-  let open = $state(false);
+  let open = $state(untrack(() => defaultOpen));
   let minimized = $state(false);
   let inputValue = $state('');
+  let localSlotValues = $state<PromptSlotValues>(untrack(() => promptSlotValues ?? {}));
+  const activeSlotValues = $derived(promptSlotValues ?? localSlotValues);
   let inputAttachments = $state<ChatAttachment[]>([]);
   let messages = $state<ChatMessage[]>([]);
   let isStreaming = $state(false);
+  const activeMessages = $derived(session ? session.messages : messages);
+  const activeStreaming = $derived(session ? session.streaming : isStreaming);
   let chatRoot = $state<HTMLElement | null>(null);
   let launcherButton = $state<HTMLButtonElement | null>(null);
   let abortController: AbortController | null = null;
@@ -380,11 +395,21 @@
     pendingApprovalEntries,
   };
 
-  function sendMessage(
+  async function sendMessage(
     rawValue = inputValue,
     attachments = inputAttachments,
   ): Promise<void> {
-    return runChatSendMessage(runHost, rawValue, attachments);
+    const finalPrompt = promptSlots.length > 0
+      ? compilePromptFromSlots(promptSlots, activeSlotValues, rawValue).prompt
+      : rawValue;
+    if (session) {
+      if (!finalPrompt.trim()) return;
+      inputValue = '';
+      inputAttachments = [];
+      await session.send(finalPrompt, chatContext);
+      return;
+    }
+    return runChatSendMessage(runHost, finalPrompt, attachments);
   }
 
   function respondToApproval(
@@ -396,6 +421,11 @@
   }
 
   function stopStreaming(): void {
+    if (session) {
+      session.abort();
+      statusAnnouncement = 'Assistant response stopped.';
+      return;
+    }
     if (!abortController && !isStreaming) return;
     invalidateActiveRun();
     statusAnnouncement = 'Assistant response stopped.';
@@ -437,7 +467,7 @@
   }
 
   function handleGlobalKeydown(event: KeyboardEvent): void {
-    if ((!provider && !agent) || !ownsGlobalChatShortcut(event, ownerScope, componentScope)) return;
+    if ((!provider && !agent && !session) || !ownsGlobalChatShortcut(event, ownerScope, componentScope)) return;
     event.preventDefault();
     if (open && !minimized) {
       closeDialog();
@@ -449,7 +479,7 @@
 
 <svelte:window onkeydown={handleGlobalKeydown} />
 
-{#if provider || agent}
+{#if provider || agent || session}
   <div
     bind:this={chatRoot}
     class={cn('svadmin-ai contents', className)}
@@ -472,7 +502,7 @@
         onclick={openDialog}
       >
         <MessageCircle size={20} aria-hidden="true" />
-        {#if messages.some((message) => message.role === 'assistant')}
+        {#if activeMessages.some((message) => message.role === 'assistant')}
           <span class="svadmin-ai__sr-only">Conversation has replies</span>
         {/if}
       </button>
@@ -488,7 +518,7 @@
             : 'h-[min(42rem,calc(100dvh-1.5rem))] w-[min(42rem,calc(100vw-1.5rem))]',
         )}
         aria-label="AI assistant"
-        aria-busy={isStreaming}
+        aria-busy={activeStreaming}
       >
         <header class="flex shrink-0 items-center justify-between gap-3 border-b border-border/70 bg-card px-4 py-3 text-card-foreground">
           <div class="flex min-w-0 items-center gap-2">
@@ -498,13 +528,13 @@
             <div class="min-w-0">
               <h2 class="truncate text-sm font-semibold">AI assistant</h2>
               <p class="svadmin-ai__muted truncate text-xs" aria-live="polite">
-                {isStreaming ? 'Generating response' : (chatContext.currentResource ?? 'Workspace')}
+                {activeStreaming ? 'Generating response' : (chatContext.currentResource ?? 'Workspace')}
               </p>
             </div>
           </div>
           <div class="flex shrink-0 items-center" role="toolbar" aria-label="AI assistant controls">
             <div class="flex items-center gap-0.5">
-              {#if messages.length > 0}
+              {#if !session && activeMessages.length > 0}
                 <button
                   type="button"
                   class="svadmin-ai__icon-button"
@@ -544,14 +574,17 @@
         </header>
 
         {#if !minimized}
+          {#if session}
+            <ChatDialogThreadBar {session} disabled={activeStreaming} />
+          {/if}
           {#if persistenceError}
             <div class="border-b border-destructive/25 bg-destructive/10 px-4 py-2 text-xs text-destructive" role="alert">
               {persistenceError}
             </div>
           {/if}
-          <Conversation {messages} {isStreaming} class="min-h-0 flex-1 rounded-none border-0">
+          <Conversation messages={[...activeMessages]} isStreaming={activeStreaming} class="min-h-0 flex-1 rounded-none border-0">
             <ConversationContent class="gap-2">
-              {#if messages.length === 0}
+              {#if activeMessages.length === 0}
                 <ConversationEmptyState>
                   <div class="space-y-1">
                     <h3 class="text-sm font-medium">How can I help?</h3>
@@ -571,7 +604,7 @@
                 </ConversationEmptyState>
               {/if}
 
-              {#each messages as message (message.id)}
+              {#each activeMessages as message (message.id)}
                 <Message from={message.role} id={message.id}>
                   <MessageContent class={message.role === 'user' ? 'bg-primary text-primary-foreground' : ''}>
                     {#if message.parts.length === 0 && message.status === 'streaming'}
@@ -579,10 +612,20 @@
                     {/if}
                     {#each message.parts as part, partIndex (part.id ?? `${message.id}-part-${partIndex}`)}
                       {#if part.type === 'text'}
-                        <Response
-                          text={part.text}
-                          streaming={message.status === 'streaming' && partIndex === message.parts.length - 1}
-                        />
+                        {@const partStreaming = message.status === 'streaming' && partIndex === message.parts.length - 1}
+                        {#if surfaceCanvas && message.role === 'assistant' && part.text.includes('```surface-dsl')}
+                          {#each splitInlineSurfaceDslSegments(part.text) as segment, segIdx (`${message.id}-${partIndex}-seg-${segIdx}`)}
+                            {#if segment.kind === 'markdown'}
+                              <Response text={segment.text} streaming={partStreaming && segIdx === splitInlineSurfaceDslSegments(part.text).length - 1} />
+                            {:else}
+                              <div class="my-2" data-testid="chat-inline-surface-canvas" data-surface-complete={segment.complete ? 'true' : 'false'}>
+                                {@render surfaceCanvas({ dsl: segment.dsl, complete: segment.complete, streaming: partStreaming && !segment.complete })}
+                              </div>
+                            {/if}
+                          {/each}
+                        {:else}
+                          <Response text={part.text} streaming={partStreaming} />
+                        {/if}
                       {:else if part.type === 'reasoning'}
                         <Reasoning
                           text={part.text}
@@ -707,11 +750,22 @@
           </Conversation>
 
           <footer class="shrink-0 border-t border-border/70 bg-card p-3">
+            {#if promptSlots.length > 0}
+              <PromptSlotBar
+                slots={promptSlots}
+                values={activeSlotValues}
+                disabled={activeStreaming}
+                onchange={(nextVals) => {
+                  localSlotValues = nextVals;
+                  onPromptSlotChange?.(nextVals);
+                }}
+              />
+            {/if}
             <PromptInput
               bind:value={inputValue}
               bind:attachments={inputAttachments}
-              disabled={isStreaming}
-              loading={isStreaming}
+              disabled={activeStreaming}
+              loading={activeStreaming}
               placeholder="Type a message…"
               ariaLabel="Message AI assistant"
               onsubmit={(detail) => { void sendMessage(detail.value, detail.attachments); }}
