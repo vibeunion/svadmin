@@ -1,5 +1,32 @@
 import { getContext, hasContext, setContext } from 'svelte';
 
+export type RequestCacheKeyResolver<TParams extends unknown[] = unknown[]> =
+  | string
+  | ((...params: TParams) => string | undefined);
+
+export type RequestCacheMatcher =
+  | string
+  | RegExp
+  | ((key: string) => boolean);
+
+export interface InvalidateRequestCacheOptions {
+  /**
+   * When true and `matcher` is a string, matches all keys starting with `matcher`.
+   * Defaults to `false` (exact key match for string matchers).
+   */
+  prefix?: boolean;
+  /**
+   * Notify active mounted `useRequest` subscribers on matching keys to revalidate
+   * in the background while keeping previous `data` mounted. Defaults to `true`.
+   */
+  revalidate?: boolean;
+  /**
+   * Evict matching entries from the SWR cache before triggering revalidation.
+   * Defaults to `true`.
+   */
+  evict?: boolean;
+}
+
 export interface RequestCacheEntryView<TData = unknown> {
   data: TData;
   params: unknown[];
@@ -30,17 +57,50 @@ export interface RequestCacheStore {
   readonly requestCache: Map<string, RequestCacheEntry>;
   readonly inflightCacheRequests: Map<string, SharedInflightEntry>;
   readonly cacheSubscribers: Map<string, Set<(entry: RequestCacheEntry) => void>>;
+  readonly cacheRevalidators: Map<string, Set<() => void>>;
   getCache: <TData = unknown>(key: string) => RequestCacheEntryView<TData> | undefined;
   setCache: <TData = unknown>(key: string, data: TData, options?: SetRequestCacheOptions) => void;
   clearCache: (key?: string) => void;
+  invalidateCache: (
+    matcher?: RequestCacheMatcher,
+    options?: InvalidateRequestCacheOptions,
+  ) => string[];
 }
 
 const REQUEST_CACHE_CONTEXT_KEY = Symbol('svadmin-request-cache-store');
+
+export function resolveRequestCacheKey<TParams extends unknown[]>(
+  resolver: RequestCacheKeyResolver<TParams> | undefined,
+  params: TParams,
+): string | undefined {
+  if (resolver === undefined) return undefined;
+  const raw = typeof resolver === 'function' ? resolver(...params) : resolver;
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function matchesCacheKey(
+  key: string,
+  matcher: RequestCacheMatcher | undefined,
+  prefix: boolean,
+): boolean {
+  if (matcher === undefined) return true;
+  if (typeof matcher === 'string') {
+    return prefix ? key.startsWith(matcher) : key === matcher;
+  }
+  if (matcher instanceof RegExp) {
+    matcher.lastIndex = 0;
+    return matcher.test(key);
+  }
+  return Boolean(matcher(key));
+}
 
 export function createRequestCacheStore(): RequestCacheStore {
   const requestCache = new Map<string, RequestCacheEntry>();
   const inflightCacheRequests = new Map<string, SharedInflightEntry>();
   const cacheSubscribers = new Map<string, Set<(entry: RequestCacheEntry) => void>>();
+  const cacheRevalidators = new Map<string, Set<() => void>>();
 
   function notifySubscribers(key: string, entry: RequestCacheEntry): void {
     const subs = cacheSubscribers.get(key);
@@ -86,11 +146,15 @@ export function createRequestCacheStore(): RequestCacheStore {
     notifySubscribers(key, nextEntry);
   }
 
+  function evictSingleKey(key: string): void {
+    const entry = requestCache.get(key);
+    if (entry?.timer) clearTimeout(entry.timer);
+    requestCache.delete(key);
+  }
+
   function clearCache(key?: string): void {
     if (key !== undefined) {
-      const entry = requestCache.get(key);
-      if (entry?.timer) clearTimeout(entry.timer);
-      requestCache.delete(key);
+      evictSingleKey(key);
       return;
     }
     for (const entry of requestCache.values()) {
@@ -99,10 +163,49 @@ export function createRequestCacheStore(): RequestCacheStore {
     requestCache.clear();
   }
 
+  function invalidateCache(
+    matcher?: RequestCacheMatcher,
+    options: InvalidateRequestCacheOptions = {},
+  ): string[] {
+    const prefix = options.prefix === true;
+    const shouldEvict = options.evict !== false;
+    const shouldRevalidate = options.revalidate !== false;
+
+    const candidates = new Set<string>([
+      ...requestCache.keys(),
+      ...cacheRevalidators.keys(),
+      ...inflightCacheRequests.keys(),
+    ]);
+
+    const matched: string[] = [];
+    for (const key of candidates) {
+      if (matchesCacheKey(key, matcher, prefix)) {
+        matched.push(key);
+      }
+    }
+
+    for (const key of matched) {
+      if (shouldEvict) {
+        evictSingleKey(key);
+      }
+      if (shouldRevalidate) {
+        const revalidators = cacheRevalidators.get(key);
+        if (revalidators) {
+          for (const trigger of [...revalidators]) {
+            trigger();
+          }
+        }
+      }
+    }
+
+    return matched;
+  }
+
   return {
     requestCache,
     inflightCacheRequests,
     cacheSubscribers,
+    cacheRevalidators,
     getCache<TData = unknown>(key: string): RequestCacheEntryView<TData> | undefined {
       const entry = getValidEntry(key);
       if (!entry) return undefined;
@@ -116,13 +219,14 @@ export function createRequestCacheStore(): RequestCacheStore {
       setEntry(key, data, options.params ?? [], options.cacheTime ?? 300_000);
     },
     clearCache,
+    invalidateCache,
   };
 }
 
 const defaultBrowserCacheStore = createRequestCacheStore();
 
 /**
- * 为组件树注入请求级隔离的 SWR 缓存池（避免 SSR 多请求之间共享 cacheKey 状态）。
+ * Provides a request-scoped SWR cache store to a Svelte component tree so SSR requests remain isolated.
  */
 export function provideRequestCache(): RequestCacheStore {
   const store = createRequestCacheStore();
@@ -162,4 +266,15 @@ export function clearRequestCache(key?: string): void {
 
 export function clearCache(key?: string): void {
   clearRequestCache(key);
+}
+
+/**
+ * Invalidates matching SWR cache entries by exact key, prefix, RegExp, or predicate
+ * and triggers background revalidation on mounted `useRequest` subscribers.
+ */
+export function invalidateRequestCache(
+  matcher?: RequestCacheMatcher,
+  options: InvalidateRequestCacheOptions = {},
+): string[] {
+  return resolveRequestCacheStore().invalidateCache(matcher, options);
 }

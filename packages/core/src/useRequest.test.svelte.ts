@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   clearCache,
   getCache,
+  invalidateRequestCache,
+  resolveDataState,
   setCache,
   useRequest,
 } from './useRequest.svelte.js';
@@ -187,5 +189,152 @@ describe('@svadmin/core useRequest Pro ergonomics', () => {
     expect(feed.data?.list).toEqual(['item-1', 'item-2']);
     expect(feed.noMore).toBe(false);
     feed.cancel();
+  });
+
+  it('distinguishes initialLoading from refreshing, supports dynamic cacheKey, and maps resolveDataState cleanly', async () => {
+    let resolveCall!: (val: { total: number; window: string }) => void;
+    const fetchSummary = (_windowKey: string) =>
+      new Promise<{ total: number; window: string }>((resolve) => {
+        resolveCall = resolve;
+      });
+
+    const stats = useRequest(fetchSummary, {
+      manual: true,
+      cacheKey: (windowKey) => `dashboard:summary:${windowKey}`,
+      staleTime: 20_000,
+    });
+
+    expect(stats.initialLoading).toBe(false);
+    expect(stats.refreshing).toBe(false);
+    expect(resolveDataState(stats)).toEqual({
+      blocking: 'empty',
+      refreshing: false,
+      state: 'empty',
+    });
+
+    const firstFetch = stats.runAsync('today');
+    expect(stats.loading).toBe(true);
+    expect(stats.initialLoading).toBe(true);
+    expect(stats.refreshing).toBe(false);
+    expect(resolveDataState(stats)).toEqual({
+      blocking: 'loading',
+      refreshing: false,
+      state: 'loading',
+    });
+
+    resolveCall({ total: 18, window: 'today' });
+    await firstFetch;
+    expect(stats.data).toEqual({ total: 18, window: 'today' });
+    expect(stats.initialLoading).toBe(false);
+    expect(stats.refreshing).toBe(false);
+    expect(resolveDataState(stats)).toEqual({
+      blocking: null,
+      refreshing: false,
+      state: null,
+    });
+
+    // Switching to an uncached dynamic cacheKey retains previous data by default (refreshing=true, blocking=null)
+    const secondFetch = stats.runAsync('7d');
+    expect(stats.data).toEqual({ total: 18, window: 'today' });
+    expect(stats.initialLoading).toBe(false);
+    expect(stats.refreshing).toBe(true);
+    expect(resolveDataState(stats)).toEqual({
+      blocking: null,
+      refreshing: true,
+      state: 'refreshing',
+    });
+
+    resolveCall({ total: 126, window: '7d' });
+    await secondFetch;
+    expect(stats.data).toEqual({ total: 126, window: '7d' });
+    expect(stats.refreshing).toBe(false);
+
+    // Switching back to 'today' within staleTime hits cache synchronously with zero loading flicker
+    const cachedToday = await stats.runAsync('today');
+    expect(cachedToday).toEqual({ total: 18, window: 'today' });
+    expect(stats.data).toEqual({ total: 18, window: 'today' });
+    expect(stats.loading).toBe(false);
+    stats.cancel();
+  });
+
+  it('invalidates by prefix/RegExp and triggers background revalidation on mounted subscribers without clearing existing data', async () => {
+    let version = 0;
+    let resolvePending!: (val: { version: number }) => void;
+    let blockNext = false;
+
+    const reqToday = useRequest(
+      async (windowKey: string) => {
+        version += 1;
+        if (blockNext) {
+          return await new Promise<{ version: number; windowKey?: string }>((resolve) => {
+            resolvePending = resolve;
+          });
+        }
+        return { version, windowKey };
+      },
+      {
+        manual: true,
+        defaultParams: ['today'],
+        cacheKey: (windowKey) => `stats:tenant-a:${windowKey}`,
+        staleTime: 30_000,
+      },
+    );
+
+    const reqOther = useRequest(
+      async () => ({ ok: true }),
+      {
+        manual: true,
+        cacheKey: 'catalog:items',
+        staleTime: 30_000,
+      },
+    );
+
+    await reqToday.runAsync('today');
+    await reqOther.runAsync();
+    expect(reqToday.data).toEqual({ version: 1, windowKey: 'today' });
+    expect(getCache('catalog:items')?.data).toEqual({ ok: true });
+
+    blockNext = true;
+    const matched = invalidateRequestCache('stats:tenant-a:', { prefix: true });
+    expect(matched).toEqual(['stats:tenant-a:today']);
+    expect(getCache('stats:tenant-a:today')).toBeUndefined();
+    expect(getCache('catalog:items')?.data).toEqual({ ok: true });
+
+    // Previous data remains mounted while background revalidation runs
+    expect(reqToday.data).toEqual({ version: 1, windowKey: 'today' });
+    expect(reqToday.initialLoading).toBe(false);
+    expect(reqToday.refreshing).toBe(true);
+
+    resolvePending({ version: 2 });
+    await vi.waitFor(() => expect(reqToday.refreshing).toBe(false));
+    expect(reqToday.data).toEqual({ version: 2 });
+
+    reqToday.cancel();
+    reqOther.cancel();
+  });
+
+  it('classifies 403 errors and filtered empty arrays in resolveDataState', () => {
+    expect(
+      resolveDataState({
+        data: undefined,
+        loading: false,
+        error: Object.assign(new Error('Denied'), { status: 403 }),
+      }),
+    ).toEqual({
+      blocking: 'forbidden',
+      refreshing: false,
+      state: 'forbidden',
+    });
+
+    expect(
+      resolveDataState(
+        { data: [] as string[], loading: false, error: undefined },
+        { hasActiveFilters: true },
+      ),
+    ).toEqual({
+      blocking: 'filtered-empty',
+      refreshing: false,
+      state: 'filtered-empty',
+    });
   });
 });

@@ -163,6 +163,10 @@
       "types": "./src/useRequest.svelte.ts",
       "default": "./src/useRequest.svelte.ts"
     },
+    "./request-data-state": {
+      "types": "./src/request-data-state.ts",
+      "default": "./src/request-data-state.ts"
+    },
     "./model": {
       "types": "./src/model.svelte.ts",
       "default": "./src/model.svelte.ts"

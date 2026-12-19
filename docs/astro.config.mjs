@@ -162,6 +162,7 @@ export default defineConfig({
           items: [
             { slug: 'guides/introduction' },
             { slug: 'guides/quick-start' },
+            { slug: 'guides/standalone-adoption' },
             { slug: 'guides/resource-type-registry' },
             { slug: 'guides/declarative-surface' },
             { slug: 'guides/flow' },
