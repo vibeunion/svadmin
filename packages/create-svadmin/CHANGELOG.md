@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.70.1](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.70.0...create-svadmin-v0.70.1) (2026-12-20)
+
+
+### 🐛 Bug Fixes
+
+* **create-svadmin:** enforce 300s npm UI propagation wait floor and update migrate CLI docs ([#1023](https://github.com/vibeunion/svadmin/issues/1023)) ([6898b82](https://github.com/vibeunion/svadmin/commit/6898b82da168ce86b73f507ed483ce568dfa8dfd))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/core bumped to 0.92.1
+    * @svadmin/surface bumped to 0.26.1
+
 ## [0.70.0](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.69.4...create-svadmin-v0.70.0) (2026-12-20)
 
 

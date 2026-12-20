@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.18.1](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.18.0...ai-elements-v0.18.1) (2026-12-20)
+
+
+### 🔧 Miscellaneous Chores
+
+* **toolchain:** pin Bun 1.5.0 across local dev, CI, and @types/bun ([80fef0e](https://github.com/vibeunion/svadmin/commit/80fef0e6b981ecd29aa6e4ca6c35366b5ddeb13e))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.92.1
+
 ## [0.18.0](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.17.4...ai-elements-v0.18.0) (2026-12-20)
 
 

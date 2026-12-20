@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.15.33](https://github.com/vibeunion/svadmin/compare/refine-adapter-v0.15.32...refine-adapter-v0.15.33) (2026-12-20)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.92.1
+
 ## [0.15.32](https://github.com/vibeunion/svadmin/compare/refine-adapter-v0.15.31...refine-adapter-v0.15.32) (2026-12-20)
 
 
