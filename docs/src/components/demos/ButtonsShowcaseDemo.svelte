@@ -1,5 +1,4 @@
 <script lang="ts">
-  import '@svadmin/ui/app.theme.css';
   import { Button, ConfigProvider, SpaceCompact, Tag } from '@svadmin/ui/primitives';
 
   interface Props {

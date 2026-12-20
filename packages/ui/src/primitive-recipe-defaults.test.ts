@@ -12,38 +12,58 @@ import { badgeVariants } from './components/ui/badge/badge-variants';
 import { buttonVariants } from './components/ui/button/button-variants';
 
 describe('primitive recipe defaults', () => {
-  it.each([{}, { variant: undefined, size: undefined }])('defaults only absent button variants: %j', props => {
-    const expected = 'svadmin-button svadmin-button--default svadmin-button-size--default';
-    expect(buttonRecipe(props).root).toBe(expected);
-    expect(buttonVariants(props)).toBe(expected);
+  it.each([{}, { variant: undefined, size: undefined }])('defaults only absent button variants: %j', (props) => {
+    const classes = buttonRecipe(props).root;
+    expect(buttonVariants(props)).toBe(classes);
+    expect(classes).toContain('svadmin-button');
+    expect(classes).toContain('inline-flex');
+    expect(classes).toContain('svadmin-button--default');
+    expect(classes).toContain('bg-primary');
+    expect(classes).toContain('svadmin-button-size--default');
   });
 
   it.each([
-    [{ variant: null, size: null }, 'svadmin-button'],
-    [{ variant: null }, 'svadmin-button svadmin-button-size--default'],
-    [{ size: null }, 'svadmin-button svadmin-button--default'],
-    [{ variant: 'outline', size: null }, 'svadmin-button svadmin-button--outline'],
-    [{ variant: null, size: 'sm' }, 'svadmin-button svadmin-button-size--sm'],
-  ] as const)('preserves independent null overrides: %j', (props, expected) => {
-    expect(buttonRecipe(props).root).toBe(expected);
-    expect(buttonVariants(props)).toBe(expected);
+    [{ variant: null, size: null }, ['svadmin-button', 'inline-flex'], ['svadmin-button--', 'svadmin-button-size--', 'bg-primary']],
+    [{ variant: null }, ['svadmin-button', 'svadmin-button-size--default'], ['svadmin-button--']],
+    [{ size: null }, ['svadmin-button', 'svadmin-button--default', 'bg-primary'], ['svadmin-button-size--']],
+    [{ variant: 'outline', size: null }, ['svadmin-button', 'svadmin-button--outline', 'border-primary'], ['svadmin-button-size--', 'bg-primary']],
+    [{ variant: null, size: 'sm' }, ['svadmin-button', 'svadmin-button-size--sm', 'text-xs'], ['svadmin-button--']],
+  ] as const)('preserves independent null overrides: %j', (props, present, absent) => {
+    const classes = buttonRecipe(props).root;
+    expect(buttonVariants(props)).toBe(classes);
+    for (const token of present) expect(classes).toContain(token);
+    for (const token of absent) expect(classes).not.toContain(token);
   });
 
   it.each([
-    [{}, 'svadmin-badge svadmin-badge--default'],
-    [{ variant: undefined }, 'svadmin-badge svadmin-badge--default'],
-    [{ variant: null }, 'svadmin-badge'],
-    [{ variant: 'subtle-success' }, 'svadmin-badge svadmin-badge--subtle-success'],
-  ] as const)('preserves badge defaults and null: %j', (props, expected) => {
-    expect(badgeRecipe(props).root).toBe(expected);
-    expect(badgeVariants(props)).toBe(expected);
+    [{}, ['svadmin-badge', 'svadmin-badge--default', 'bg-primary'], []],
+    [{ variant: undefined }, ['svadmin-badge', 'svadmin-badge--default', 'bg-primary'], []],
+    [{ variant: null }, ['svadmin-badge', 'inline-flex'], ['svadmin-badge--', 'bg-primary']],
+    [{ variant: 'subtle-success' }, ['svadmin-badge', 'svadmin-badge--subtle-success'], ['svadmin-badge--default']],
+  ] as const)('preserves badge defaults and null: %j', (props, present, absent) => {
+    const classes = badgeRecipe(props).root;
+    expect(badgeVariants(props)).toBe(classes);
+    for (const token of present) expect(classes).toContain(token);
+    for (const token of absent) expect(classes).not.toContain(token);
   });
 
-  it('keeps caller classes with suppressed variants', () => {
-    expect(buttonRecipe({ variant: null, size: null, className: 'host' }).root).toBe('svadmin-button host');
-    expect(badgeRecipe({ variant: null, class: 'host' }).root).toBe('svadmin-badge host');
-    expect(buttonVariants({ variant: null, size: null, class: 'host', className: 'extra' })).toBe('svadmin-button host extra');
-    expect(badgeVariants({ variant: null, class: 'host', className: 'extra' })).toBe('svadmin-badge host extra');
+  it('keeps caller classes and resolves Tailwind utility conflicts cleanly', () => {
+    const btnNull = buttonRecipe({ variant: null, size: null, className: 'host' }).root;
+    expect(btnNull).toContain('svadmin-button');
+    expect(btnNull.endsWith(' host')).toBe(true);
+
+    const badgeNull = badgeRecipe({ variant: null, class: 'host' }).root;
+    expect(badgeNull).toContain('svadmin-badge');
+    expect(badgeNull.endsWith(' host')).toBe(true);
+
+    const btnMerged = buttonVariants({ variant: 'default', class: 'bg-destructive', className: 'extra' });
+    expect(btnMerged).toContain('bg-destructive');
+    expect(btnMerged).not.toContain('bg-primary ');
+    expect(btnMerged).toContain('extra');
+
+    const badgeMerged = badgeVariants({ variant: null, class: 'host', className: 'extra' });
+    expect(badgeMerged).toContain('host');
+    expect(badgeMerged).toContain('extra');
   });
 
   it('retains public metadata defaults and anatomy', () => {

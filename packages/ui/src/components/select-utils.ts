@@ -135,3 +135,72 @@ export function groupComboboxOptions<T extends { group?: string | undefined }>(
   });
   return groups;
 }
+
+export function measureSelectResponsiveTagFit(
+  containerEl: HTMLElement | null,
+  selectedValues: readonly (string | number)[],
+  cache: Map<string | number, number>,
+  reservePx: number,
+): number | undefined {
+  if (!containerEl || selectedValues.length === 0) return undefined;
+  const containerW = containerEl.clientWidth;
+  if (containerW <= 0) return undefined;
+  const tagEls = Array.from(containerEl.querySelectorAll<HTMLElement>('[data-select-tag-value]'));
+  for (const el of tagEls) {
+    const rawKey = el.getAttribute('data-select-tag-value');
+    if (rawKey !== null) {
+      const w = el.getBoundingClientRect().width || el.offsetWidth;
+      if (w > 0) cache.set(rawKey, w);
+    }
+  }
+  const avail = Math.max(40, containerW - reservePx);
+  let used = 0;
+  let fit = 0;
+  for (const val of selectedValues) {
+    const w = cache.get(String(val)) ?? 72;
+    if (used + w + 4 <= avail || fit === 0) {
+      used += w + 4;
+      fit += 1;
+    } else {
+      break;
+    }
+  }
+  return fit < selectedValues.length ? fit : undefined;
+}
+
+export function splitSelectTokenInput(
+  rawVal: string,
+  separators: readonly string[],
+  existingOptions: readonly SelectOptionItem[],
+  selectedValues: readonly (string | number)[],
+  isMultiple: boolean,
+  maxCount: number | undefined,
+): { added: SelectOptionItem[]; nextSelected: (string | number)[]; singleValue: string | undefined } | null {
+  if (!rawVal || separators.length === 0 || !separators.some((sep) => rawVal.includes(sep))) {
+    return null;
+  }
+  const escaped = separators.map((s) => s.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')).join('|');
+  const parts = rawVal.split(new RegExp(escaped)).map((s) => s.trim()).filter(Boolean);
+  if (parts.length === 0) return null;
+
+  const added: SelectOptionItem[] = [];
+  const nextSelected = [...selectedValues];
+  for (const part of parts) {
+    if (!existingOptions.some((o) => o.value === part || o.label === part)) {
+      added.push({ value: part, label: part });
+    }
+    if (isMultiple && !nextSelected.includes(part) && (maxCount === undefined || nextSelected.length < maxCount)) {
+      nextSelected.push(part);
+    }
+  }
+  return { added, nextSelected, singleValue: parts[0] };
+}
+
+export function shouldTriggerPickerLoadMore(
+  target: Pick<HTMLElement, 'scrollTop' | 'clientHeight' | 'scrollHeight'>,
+  thresholdPx = 32,
+): boolean {
+  const safeThreshold = Number.isFinite(thresholdPx) ? Math.max(0, thresholdPx) : 32;
+  const remaining = target.scrollHeight - target.scrollTop - target.clientHeight;
+  return remaining <= safeThreshold;
+}

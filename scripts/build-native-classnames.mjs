@@ -8,7 +8,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(new URL('../packages/ui/package.json', import.meta.url));
 const postcss = require('postcss');
 const selectorParser = require('postcss-selector-parser');
-const sources = { ui: 'src/styles/compatibility.prelude.css', 'ai-elements': 'src/utilities.css' };
+const sources = { 'ai-elements': 'src/utilities.css' };
 const boxSides = ['top', 'right', 'bottom', 'left', 'inline-start', 'inline-end', 'block-start', 'block-end'];
 
 function properties(property) {

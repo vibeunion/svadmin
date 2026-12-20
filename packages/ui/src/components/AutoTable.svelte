@@ -16,6 +16,8 @@
     table_getIsSomeColumnsPinned, table_resetRowSelection, table_toggleAllRowsSelected,
   } from '@tanstack/table-core/static-functions';
   import { bindResourceRendering } from '../rendering/index.js';
+  import { resolveSemanticAnatomy } from '../semantic-anatomy.js';
+  import { cn } from '../utils.js';
   import { useComponentConfig } from './component-config.js';
   import { Button } from './ui/button/index.js';
   import RecordRowActions from './RecordRowActions.svelte';
@@ -55,6 +57,7 @@
     resolveCardBorderFlags, resolvePaginationPositions, resolveRowId,
     sameScopeExceptIdentity, tableScopesEqual, type AutoTableScopeSnapshot,
   } from './auto-table-helpers.js';
+  import { scrollAutoTableToTarget } from './auto-table-2d-grid.js';
   import type { AutoTableProps } from './auto-table-types.js';
   import { type BatchSelection, type TableRecord } from './table-contract';
 
@@ -67,7 +70,7 @@
     showFilterTags = true, showDensitySwitcher = true, showRefresh = true, showFullscreen = true,
     headerActions, columns: customColumns, defaultCellRenderer, rowActions, emptyState, expandedRowRender,
     expandedRowKeys, defaultExpandedRowKeys, onExpandedRowsChange, batchActions, summary, summaryColumns,
-    childrenColumnName, defaultExpandAllRows = false, loadChildren, canLoadChildren, virtual = false, virtualRowHeight = 44,
+    childrenColumnName, defaultExpandAllRows = false, loadChildren, canLoadChildren, virtual = false, virtualThreshold = 150, virtualRowHeight = 44,
     virtualViewportHeight = 480, pagination: externalPagination, sorters: externalSorters,
     initialListState, onListStateChange, deleteVariables, savedViewProvider, applyRemoteDefaultView = false,
     exportTaskName, exportTaskProvider, exportTaskIdempotencyKey, exportFormat = 'csv', exportMaxItemCount,
@@ -83,6 +86,7 @@
     tableAlertRender, tableAlertOptionRender, search: searchConfig, columnsState, toolbar: toolbarConfig,
     editable: editableConfig, revalidateOnFocus = false, tableExtraRender, ghost = false, cardBordered,
     preserveSelectedRowKeys = true, beforeSearchSubmit, columnEmptyText,
+    columnVirtualization = false, columnOverscan = 2, cellNavigation = false, onCellCopy, classNames, styles,
   }: AutoTableProps = $props();
 
   const editableCtrl = createAutoTableEditableController(
@@ -162,6 +166,12 @@
     }
   });
   const currentDensity = $derived(densityOverride ?? baseDensity); const adminContext = captureAdminContext();
+  const tableAnatomy = $derived(resolveSemanticAnatomy({
+    component: 'Table',
+    props: { resourceName, density: currentDensity, virtual: Boolean(virtual), columnVirtualization, cellNavigation, bordered, stripe, ghost },
+    configClassNames: componentConfig.semanticClassNames, configStyles: componentConfig.semanticStyles,
+    classNames, styles,
+  }));
   let queryClient: QueryClient;
   try { queryClient = useQueryClient(); } catch { queryClient = new QueryClient(); setQueryClientContext(queryClient); }
   const parsed = useParsed();
@@ -467,8 +477,9 @@
     if (Math.abs((virtualMeasuredHeights[key] ?? 0) - height) >= 1) virtualMeasuredHeights = { ...virtualMeasuredHeights, [key]: height };
   }
   const fieldsByKey = $derived(new Map(visibleFields.map((field) => [field.key, field])));
+  const effectiveVirtual = $derived(virtual === 'auto' ? displayTableRows.length >= virtualThreshold : Boolean(virtual));
   const virtualWindow = $derived(
-    buildAutoTableVirtualWindow(displayTableRows, virtual, virtualScrollTop, virtualViewportHeight, virtualRowHeight, virtualMeasuredHeights, Boolean(expandedRowRender), rowIsExpanded),
+    buildAutoTableVirtualWindow(displayTableRows, effectiveVirtual, virtualScrollTop, virtualViewportHeight, virtualRowHeight, virtualMeasuredHeights, Boolean(expandedRowRender), rowIsExpanded),
   );
   const cellSpanMatrix = $derived(computeCellSpanMatrix(pageRecords.data, tableModel.visibleLeafColumnIds, fieldsByKey, cellSpan));
 
@@ -554,38 +565,10 @@
   }
   const findRowByKey = (key: string | number) => combinedRecordsData.find((r) => String(resolveRowId(r, primaryKey)) === String(key)) ?? { [primaryKey]: key };
   export function scrollTo(target: { index?: number | undefined; key?: string | number | undefined; align?: 'start' | 'center' | 'end' | 'nearest' | undefined }): boolean {
-    let resolvedIndex = -1;
-    if (target.key !== undefined) {
-      const needle = String(target.key);
-      resolvedIndex = displayTableRows.findIndex((row) => String(resolveRowId(row.original, primaryKey)) === needle);
-    } else if (typeof target.index === 'number' && Number.isInteger(target.index) && target.index >= 0 && target.index < displayTableRows.length) {
-      resolvedIndex = target.index;
-    }
-    if (resolvedIndex < 0) return false;
-    const targetRow = displayTableRows[resolvedIndex];
-    const targetKey = targetRow ? String(resolveRowId(targetRow.original, primaryKey)) : undefined;
-    const scrollContainer = desktopTableEl?.querySelector<HTMLElement>('.svadmin-table-container') ?? desktopTableEl ?? tableRegion;
-    if (virtual) {
-      let offsetTop = 0;
-      for (let i = 0; i < resolvedIndex; i += 1) {
-        const r = displayTableRows[i];
-        const rk = r ? String(resolveRowId(r.original, primaryKey)) : '';
-        offsetTop += virtualMeasuredHeights[rk] ?? virtualRowHeight;
-      }
-      virtualScrollTop = offsetTop;
-      if (scrollContainer) scrollContainer.scrollTop = offsetTop;
-      return true;
-    }
-    const root = desktopTableEl ?? tableRegion;
-    if (root) {
-      const rowEl = targetKey
-        ? root.querySelector<HTMLElement>(`tbody tr[data-row-id="${CSS.escape(targetKey)}"]`)
-        : root.querySelectorAll<HTMLElement>('tbody tr')[resolvedIndex];
-      if (rowEl && typeof rowEl.scrollIntoView === 'function') {
-        rowEl.scrollIntoView({ block: target.align ?? 'nearest' });
-      }
-    }
-    return true;
+    return scrollAutoTableToTarget({
+      target, displayTableRows, primaryKey, virtual: effectiveVirtual, virtualRowHeight, virtualMeasuredHeights,
+      desktopTableEl, tableRegion, setVirtualScrollTop: (top) => { virtualScrollTop = top; },
+    });
   }
   $effect(() => {
     actionRef?.({
@@ -647,7 +630,7 @@
   />
 {/snippet}
 
-<div bind:this={fullscreenRoot} class="space-y-3" data-svadmin-component="AutoTable" data-svadmin-resource={resourceName}
+<div bind:this={fullscreenRoot} class={cn('space-y-3', tableAnatomy.classes.root)} style={tableAnatomy.styles.root} data-svadmin-component="AutoTable" data-svadmin-resource={resourceName}
   data-ghost={ghost ? 'true' : undefined} data-svadmin-rendering-resource={activeRendering?.resource.name} data-svadmin-rendering-kind={activeRendering ? 'table' : undefined}>
   {#if operationError}<p role="alert">{operationError}</p>{/if}
   {#if detailState.invalid}<p role="alert">{i18n.t('common.operationFailed')}</p>{/if}
@@ -753,8 +736,8 @@
           {displayTableRows} pageRecordsData={combinedRecordsData} total={query.data?.total ?? 0} {visibleFields}
           {currentPage} pageSize={pagination.pageSize ?? 10}
           visibleLeafColumnIds={tableModel.visibleLeafColumnIds} firstDataColumnId={tableModel.firstDataColumnId}
-          {columnEmptyText}
-          {writableFields} {stickyHeader} {bordered} tableSize={tableSizeProp === 'middle' ? 'default' : tableSizeProp} {stripe} {scrollStartEdge} {scrollEndEdge} {virtual} {virtualViewportHeight}
+          {columnEmptyText} {columnVirtualization} {columnOverscan} {cellNavigation} {tableAnatomy}
+          {writableFields} {stickyHeader} {bordered} tableSize={tableSizeProp === 'middle' ? 'default' : tableSizeProp} {stripe} {scrollStartEdge} {scrollEndEdge} virtual={effectiveVirtual} {virtualViewportHeight}
           {virtualWindow} {currentDensity} {resizableColumns} stickyEdgeIds={tableModel.stickyEdgeIds} {selectionMode}
           hasBatchSelectionHandler={Boolean(batchActions || typeof tableAlertRender === 'function' || tableAlertOptionRender || onSelectionChange)} {allMatchingSelected}
           {acEnabled} {canEdit} {canShow} {canDelete}
@@ -762,7 +745,7 @@
           {primaryKey} {resourceName} {multiSort} {headerFilter} tableSorting={tableModel.tableSorting.current}
           {activeFilters} draggableRows={effectiveDraggableRows} {dragSortKey} {cellSpanMatrix} {treeMetaMap} {expandedTreeKeys}
           {editableConfig} {editableCtrl}
-          {...definedOptions({ dragSortHandlerRender, columnGroups, customColumns, defaultCellRenderer: effectiveDesktopCellRenderer, rowActions, emptyState, expandedRowRender, summary, summaryColumns, rowClassName, onRowClick, onRowDoubleClick })}
+          {...definedOptions({ dragSortHandlerRender, columnGroups, customColumns, defaultCellRenderer: effectiveDesktopCellRenderer, rowActions, emptyState, expandedRowRender, summary, summaryColumns, rowClassName, onRowClick, onRowDoubleClick, onCellCopy })}
           {defaultRowActions} {defaultEmptyState} {isColumnVisible} {rowIsSelected} {rowIsExpanded}
           {isRowSelectableRecord} {rowDisabledTooltip}
           onSetColumnOrder={setColumnOrder} onToggleAllRows={toggleAllRowsSelection}

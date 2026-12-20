@@ -3,6 +3,17 @@ import { getContext, onDestroy, setContext, type Snippet } from 'svelte';
 export type ConfirmDialogVariant = 'danger' | 'warning' | 'info';
 export type ConfirmDialogChoice = 'confirm' | 'alternate' | 'cancel';
 
+export interface ConfirmDialogScopeConfig {
+  readonly theme?: 'light' | 'dark' | 'system' | undefined;
+  readonly resolvedScheme?: 'light' | 'dark' | undefined;
+  readonly colorPreset?: string | undefined;
+  readonly density?: 'default' | 'compact' | 'comfortable' | undefined;
+  readonly direction?: 'ltr' | 'rtl' | undefined;
+  readonly locale?: string | undefined;
+  readonly zIndex?: number | undefined;
+  readonly localeMessages?: Readonly<Record<string, string>> | undefined;
+}
+
 export interface ConfirmDialogOptions {
   title?: string | undefined;
   message?: string | undefined;
@@ -11,6 +22,8 @@ export interface ConfirmDialogOptions {
   okText?: string | undefined;
   cancelText?: string | undefined;
   variant?: ConfirmDialogVariant | undefined;
+  /** 调用点所在的局部 ConfigProvider 子树配置快照，使命令式弹窗继承局部主题/语种/方向。 */
+  scopeConfig?: ConfirmDialogScopeConfig | undefined;
   /** 可选异步确认钩子；抛出或返回 rejected Promise 时保持弹窗打开并展示错误 */
   onConfirm?: (() => void | Promise<void>) | undefined;
 }
@@ -38,6 +51,7 @@ export interface PromptDialogOptions {
   okText?: string | undefined;
   cancelText?: string | undefined;
   variant?: ConfirmDialogVariant | undefined;
+  scopeConfig?: ConfirmDialogScopeConfig | undefined;
   validate?: ((value: string) => string | null | undefined) | undefined;
   onConfirm?: ((value: string) => void | Promise<void>) | undefined;
 }
@@ -122,6 +136,7 @@ export function createConfirmDialogController(): ConfirmDialogController {
         okText: options.okText,
         cancelText: options.cancelText,
         variant: options.variant ?? 'info',
+        scopeConfig: options.scopeConfig,
         id: nextId++,
         kind: 'prompt',
         prompt: options,

@@ -1,5 +1,11 @@
 <script lang="ts" module>
 	import { cn, type WithElementRef } from "../../../utils.js";
+	import {
+		joinInlineStyles,
+		resolveSemanticAnatomy,
+		type SemanticSlotResolver,
+		type SemanticSlotsFor,
+	} from "../../../semantic-anatomy.js";
 	import type { Snippet } from "svelte";
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
 	import {
@@ -39,6 +45,12 @@
 			disabledReasonSide?: "top" | "bottom" | "left" | "right";
 			restrictionClass?: string;
 			restrictionStyle?: string;
+			/** W3C Open UI Invoker Commands 目标元素 ID (`commandfor`)。 */
+			commandfor?: string;
+			/** W3C Open UI Invoker Commands 动作类型 (`show-modal` | `close` | `toggle-popover` 等)。 */
+			command?: import("../../../invoker-commands.js").InvokerCommandType;
+			classNames?: SemanticSlotResolver<SemanticSlotsFor<"Button">>;
+			styles?: SemanticSlotResolver<SemanticSlotsFor<"Button">>;
 		};
 </script>
 
@@ -46,6 +58,7 @@
 	import { getContext } from "svelte";
 	import * as Tooltip from "../tooltip/index.js";
 	import { Loader2 } from "@lucide/svelte";
+	import { dispatchInvokerCommandFallback, supportsNativeInvokerCommands } from "../../../invoker-commands.js";
 	import { useComponentConfig } from "../../component-config.js";
 	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
 
@@ -91,6 +104,7 @@
 	const uid = $props.id();
 	let {
 		class: className,
+		style: styleProp,
 		variant: variantProp,
 		size: sizeProp,
 		loading = false,
@@ -111,6 +125,10 @@
 		disabledReasonSide = "top",
 		restrictionClass,
 		restrictionStyle,
+		commandfor,
+		command,
+		classNames,
+		styles,
 		children,
 		"aria-describedby": ariaDescribedBy,
 		...restProps
@@ -168,12 +186,35 @@
 				: ""
 	);
 
+	const anatomy = $derived(
+		resolveSemanticAnatomy({
+			component: "Button",
+			props: {
+				variant,
+				size,
+				status,
+				shape,
+				loading,
+				disabled: isDisabled,
+				block: isFullWidth,
+			},
+			configClassNames: config.semanticClassNames,
+			configStyles: config.semanticStyles,
+			classNames,
+			styles,
+		})
+	);
+
+	const rootStyle = $derived(
+		joinInlineStyles(
+			loading && loadingFixedWidth && idleWidthPx > 0 ? `width: ${idleWidthPx}px` : undefined,
+			typeof styleProp === "string" ? styleProp : undefined,
+			anatomy.styles.root,
+		)
+	);
+
 	function restrictionTriggerProps(props: Record<string, unknown>): Record<string, unknown> {
-		const next = { ...props };
-		delete next['type'];
-		delete next['role'];
-		delete next['disabled'];
-		delete next['href'];
+		const { type: _type, role: _role, disabled: _disabled, href: _href, ...next } = props;
 		return next;
 	}
 </script>
@@ -190,11 +231,12 @@
 			data-loading={loading ? "true" : undefined}
 			data-loading-fixed-width={loadingFixedWidth ? "true" : undefined}
 			data-auto-space={autoSpaceTwoCjk ? "true" : undefined}
-			style:width={loading && loadingFixedWidth && idleWidthPx > 0 ? `${idleWidthPx}px` : undefined}
+			style={rootStyle}
 			class={cn(
 				resolveButtonVariants({ variant, size }),
 				isFullWidth && "w-full",
 				shapeClasses,
+				anatomy.classes.root,
 				className
 			)}
 			href={isDisabled ? undefined : href}
@@ -216,7 +258,7 @@
 			{#if loading && iconPosition === "start"}
 				<Loader2 class={cn("animate-spin shrink-0", size === "xs" || size === "icon-xs" ? "size-3" : "size-3.5")} aria-hidden="true" />
 			{:else if icon && iconPosition === "start"}
-				<span class="svadmin-button__icon inline-flex shrink-0 items-center" aria-hidden="true">{@render icon()}</span>
+				<span class={cn("svadmin-button__icon inline-flex shrink-0 items-center", anatomy.classes.icon)} style={anatomy.styles.icon} aria-hidden="true">{@render icon()}</span>
 			{/if}
 			{#if !(loading && loadingFixedWidth && idleWidthPx === 0 && !children)}
 				{@render children?.()}
@@ -224,7 +266,7 @@
 			{#if loading && iconPosition === "end"}
 				<Loader2 class={cn("animate-spin shrink-0", size === "xs" || size === "icon-xs" ? "size-3" : "size-3.5")} aria-hidden="true" />
 			{:else if icon && iconPosition === "end"}
-				<span class="svadmin-button__icon inline-flex shrink-0 items-center" aria-hidden="true">{@render icon()}</span>
+				<span class={cn("svadmin-button__icon inline-flex shrink-0 items-center", anatomy.classes.icon)} style={anatomy.styles.icon} aria-hidden="true">{@render icon()}</span>
 			{/if}
 		</a>
 	{:else}
@@ -238,29 +280,39 @@
 			data-loading={loading ? "true" : undefined}
 			data-loading-fixed-width={loadingFixedWidth ? "true" : undefined}
 			data-auto-space={autoSpaceTwoCjk ? "true" : undefined}
-			style:width={loading && loadingFixedWidth && idleWidthPx > 0 ? `${idleWidthPx}px` : undefined}
+			style={rootStyle}
 			class={cn(
 				resolveButtonVariants({ variant, size }),
 				isFullWidth && "w-full",
 				shapeClasses,
+				anatomy.classes.root,
 				className
 			)}
 			type={htmlType}
 			disabled={isDisabled}
 			aria-busy={loading ? true : undefined}
 			aria-describedby={describedBy}
+			commandfor={commandfor}
+			command={command}
 			{...restProps}
+			onclick={(event) => {
+				if (isDisabled) return;
+				restProps.onclick?.(event);
+				if (!event.defaultPrevented && commandfor && command && !supportsNativeInvokerCommands()) {
+					dispatchInvokerCommandFallback(commandfor, command, event.currentTarget);
+				}
+			}}
 		>
 			{#if loading && iconPosition === "start"}
 				<Loader2 class={cn("animate-spin shrink-0", size === "xs" || size === "icon-xs" ? "size-3" : "size-3.5")} aria-hidden="true" />
 			{:else if icon && iconPosition === "start"}
-				<span class="svadmin-button__icon inline-flex shrink-0 items-center" aria-hidden="true">{@render icon()}</span>
+				<span class={cn("svadmin-button__icon inline-flex shrink-0 items-center", anatomy.classes.icon)} style={anatomy.styles.icon} aria-hidden="true">{@render icon()}</span>
 			{/if}
 			{@render children?.()}
 			{#if loading && iconPosition === "end"}
 				<Loader2 class={cn("animate-spin shrink-0", size === "xs" || size === "icon-xs" ? "size-3" : "size-3.5")} aria-hidden="true" />
 			{:else if icon && iconPosition === "end"}
-				<span class="svadmin-button__icon inline-flex shrink-0 items-center" aria-hidden="true">{@render icon()}</span>
+				<span class={cn("svadmin-button__icon inline-flex shrink-0 items-center", anatomy.classes.icon)} style={anatomy.styles.icon} aria-hidden="true">{@render icon()}</span>
 			{/if}
 		</button>
 	{/if}
@@ -274,8 +326,8 @@
 		aria-label={restProps["aria-label"]}
 		aria-labelledby={restProps["aria-labelledby"]}
 		aria-describedby={describedBy}
-		class={restrictionClass}
-		style={`display: inline-flex; flex-direction: column; align-items: flex-start; gap: .375rem; min-width: 0; max-width: 100%; ${restrictionStyle ?? ""}`}
+		class={cn(anatomy.classes.restriction, restrictionClass)}
+		style={joinInlineStyles("display: inline-flex; flex-direction: column; align-items: flex-start; gap: .375rem; min-width: 0; max-width: 100%", restrictionStyle, anatomy.styles.restriction)}
 	>
 		{@render control()}
 		<span id={restrictionId} data-slot="button-restriction-description" style="font-size: .875rem; line-height: 1.4; overflow-wrap: anywhere;">{restriction}</span>
@@ -292,8 +344,8 @@
 					role="group"
 					aria-label={restProps["aria-label"]}
 					aria-labelledby={restProps["aria-labelledby"]}
-					class={restrictionClass}
-					style={`position: relative; display: inline-flex; max-width: 100%; ${restrictionStyle ?? ""}`}
+					class={cn(anatomy.classes.restriction, restrictionClass)}
+					style={joinInlineStyles("position: relative; display: inline-flex; max-width: 100%", restrictionStyle, anatomy.styles.restriction)}
 					aria-describedby={[triggerProps["aria-describedby"], describedBy].filter(Boolean).join(" ") || undefined}
 				>
 					{@render control()}

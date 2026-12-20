@@ -302,6 +302,7 @@
       },
       "devDependencies": {
         "@svadmin/core": "workspace:*",
+        "@svadmin/surface": "workspace:*",
         "@types/node": "^26.6.6",
         "@types/prompts": "^2.4.9",
         "typescript": "^7.0.2",
@@ -748,7 +749,7 @@
       },
       "peerDependencies": {
         "@svadmin/core": ">=0.82.0 <0.92.0",
-        "@svadmin/ui": ">=0.127.0 <0.150.0",
+        "@svadmin/ui": ">=0.127.0 <0.160.0",
         "svelte": "^5.59.1",
       },
     },
@@ -841,6 +842,7 @@
         "svelte": "^5.59.1",
         "svelte-codemirror-editor": "^2.1.0",
         "svelte-jsoneditor": "^3.13.0",
+        "tailwindcss": "^4.3.5",
         "vidstack": "^1.15.7",
       },
       "optionalPeers": [
@@ -891,7 +893,7 @@
       "peerDependencies": {
         "@svadmin/charts": ">=0.3.0 <0.6.0",
         "@svadmin/core": ">=0.84.0 <0.92.0",
-        "@svadmin/ui": ">=0.140.0 <0.150.0",
+        "@svadmin/ui": ">=0.140.0 <0.160.0",
         "svelte": "^5.59.1",
       },
     },

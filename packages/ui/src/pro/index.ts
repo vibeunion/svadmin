@@ -33,8 +33,6 @@ export {
   getUiPreferences,
   resetUiPreferences,
   updateUiPreferences,
-  exportUiPreferencesSnapshot,
-  importUiPreferencesSnapshot,
   type NavigationMode,
   type NavigationTheme,
   type ContentWidth,
@@ -42,6 +40,10 @@ export {
   type MotionPreference,
   type UiPreferences,
 } from '../ui-preferences.svelte.js';
+export {
+  exportUiPreferencesSnapshot,
+  importUiPreferencesSnapshot,
+} from '../ui-preferences-snapshot.js';
 
 // Pro Table & List workflow
 export { default as AutoTable, default as ProTable } from '../components/AutoTable.svelte';
@@ -301,3 +303,5 @@ export {
 export { default as StepsFormStepForm } from '../components/pro-form/StepsFormStepForm.svelte';
 export { default as StepsFormIndicators } from '../components/pro-form/StepsFormIndicators.svelte';
 export type { StepsFormStepsProps, StepsFormStepProps } from '../components/pro-form/pro-form-context.svelte.js';
+export * from '../semantic-anatomy.js';
+export * from '../virtual-window.js';

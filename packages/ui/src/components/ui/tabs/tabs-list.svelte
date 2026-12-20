@@ -4,6 +4,7 @@
 	import { ChevronLeft, ChevronRight, MoreHorizontal, Plus } from "@lucide/svelte";
 	import { useTranslation } from "@svadmin/core/i18n";
 	import { cn, type WithElementRef } from "../../../utils.js";
+	import { joinInlineStyles } from "../../../semantic-anatomy.js";
 	import { tabsRecipe } from "../../../recipes.js";
 	import type { HTMLAttributes } from "svelte/elements";
 	import PopupPortal from "../popup-portal.svelte";
@@ -44,6 +45,7 @@
 		onadd,
 		extra,
 		class: className,
+		style: styleProp,
 		children,
 		...restProps
 	}: Props = $props();
@@ -306,7 +308,7 @@
 	);
 </script>
 
-<div class={tabStyles.bar}>
+<div class={tabStyles.bar} style={tabs?.anatomy?.styles.bar}>
 	{#if (scrollable || overflow === "scroll") && orientation === "horizontal" && hasOverflow}
 		<button
 			type="button"
@@ -338,6 +340,7 @@
 		data-justify={justify ? "true" : undefined}
 		data-overflow={overflow}
 		data-has-ink-bar={variant === "line" && inkBarStyle.visible ? "true" : undefined}
+		style={joinInlineStyles(typeof styleProp === "string" ? styleProp : undefined, tabs?.anatomy?.styles.list)}
 		onscroll={syncOverflowState}
 		{...restProps}
 	>

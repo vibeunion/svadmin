@@ -1,13 +1,15 @@
 {
   "name": "@svadmin/ui-enterprise",
   "version": "0.5.8",
-  "description": "Vertical enterprise suites for @svadmin/ui — workflows, security governance, BI pivot/spreadsheet, ops topology, and collaboration widgets",
+  "description": "Vertical enterprise suites for @svadmin/ui \u2014 workflows, security governance, BI pivot/spreadsheet, ops topology, and collaboration widgets",
   "type": "module",
   "sideEffects": [
-    "./dist/enterprise.css"
+    "./dist/enterprise.css",
+    "./styles/tailwind.css"
   ],
   "files": [
     "dist",
+    "styles",
     "README.md",
     "!dist/**/*.test.*",
     "!dist/**/*.test-*",
@@ -64,7 +66,13 @@
       "svelte": "./dist/components/*.svelte",
       "default": "./dist/components/*.svelte"
     },
-    "./components/*": "./dist/components/*"
+    "./components/*": "./dist/components/*",
+    "./tailwind.css": {
+      "svelte": "./styles/tailwind.css",
+      "import": "./styles/tailwind.css",
+      "style": "./styles/tailwind.css",
+      "default": "./styles/tailwind.css"
+    }
   },
   "dependencies": {
     "@embedpdf/svelte-pdf-viewer": "2.15.1",
@@ -74,7 +82,7 @@
   "peerDependencies": {
     "@svadmin/charts": ">=0.3.0 <0.6.0",
     "@svadmin/core": ">=0.84.0 <0.92.0",
-    "@svadmin/ui": ">=0.140.0 <0.150.0",
+    "@svadmin/ui": ">=0.140.0 <0.160.0",
     "svelte": "^5.59.1"
   },
   "devDependencies": {

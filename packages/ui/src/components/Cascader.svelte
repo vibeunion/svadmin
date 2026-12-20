@@ -6,8 +6,14 @@
   import { X, ChevronsUpDown } from '@lucide/svelte';
   import { SvelteMap } from 'svelte/reactivity';
   import { tick, untrack, type Snippet } from 'svelte';
-  import { cascaderRecipe, type CascaderClassNames } from '../recipes.js';
+  import { cascaderRecipe } from '../recipes.js';
   import { cn } from '../utils.js';
+  import {
+    joinInlineStyles,
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import { Button } from './ui/button/index.js';
   import * as Popover from './ui/popover/index.js';
   import CascaderPanel from './CascaderPanel.svelte';
@@ -78,7 +84,9 @@
     virtualThreshold?: number | undefined;
     virtualItemHeight?: number | undefined;
     class?: string | undefined;
-    classNames?: CascaderClassNames | undefined;
+    style?: string | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Cascader'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Cascader'>> | undefined;
     defaultValue?: PathValue | PathValue[] | undefined;
     onchange?: (value: PathValue | PathValue[] | undefined, selectedOptions: OptionItem[] | OptionItem[][]) => void;
     onChange?: (value: PathValue | PathValue[] | undefined, selectedOptions: OptionItem[] | OptionItem[][]) => void;
@@ -123,11 +131,13 @@
     virtualThreshold,
     virtualItemHeight,
     class: className,
+    style: styleProp,
     classNames,
+    styles: slotStyles,
     onchange,
     onChange,
   }: Props = $props();
-  const slots = $derived(cascaderRecipe({ classNames }));
+  const baseSlots = $derived(cascaderRecipe());
 
   let initialCascaderSync = false;
   $effect.pre(() => {
@@ -145,6 +155,18 @@
   const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
   const variant = $derived(variantProp ?? config.variant);
   const size = $derived(resolveSizeToken(sizeProp, config, formCtx?.size()));
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'Cascader',
+      props: { mode, size, variant, status, disabled, multiple: multiple || checkable || Boolean(showCheckboxes) },
+      baseClasses: baseSlots,
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles: slotStyles,
+    }),
+  );
+  const slots = $derived(anatomy.classes);
   const activeLocale = $derived(resolveComponentLocale({ configLocale: provided ? config.locale : undefined, i18nLocale: i18n.locale }));
   const selectPlaceholderText = $derived.by(() => {
     if (placeholder !== undefined) return placeholder;
@@ -275,7 +297,8 @@
 
 {#if mode === 'panel'}
   <div
-    class={cn('svadmin-cascader-inline inline-block border border-border rounded-md bg-popover', className)}
+    class={cn('svadmin-cascader-inline inline-block border border-border rounded-md bg-popover', slots.root, className)}
+    style={joinInlineStyles(styleProp, anatomy.styles.root)}
     data-size={size}
     data-mode="panel"
     data-testid="cascader"
@@ -305,12 +328,14 @@
       {virtual}
       {virtualThreshold}
       {virtualItemHeight}
+      optionClass={slots.option}
+      optionStyle={anatomy.styles.option}
       {onchange}
       {onChange}
     />
   </div>
 {:else}
-<div class={cn(slots.root, className)} data-size={size} data-mode="default" data-testid="cascader">
+<div class={cn(slots.root, className)} style={joinInlineStyles(styleProp, anatomy.styles.root)} data-size={size} data-mode="default" data-testid="cascader">
   <Popover.Root bind:open>
     <div
       class={cn(
@@ -327,6 +352,7 @@
         open && 'ring-2 ring-ring ring-offset-2',
         slots.trigger,
       )}
+      style={anatomy.styles.trigger}
       data-invalid={isErrorStatus || undefined}
       data-status={status !== 'normal' ? status : undefined}
       data-variant={variant}
@@ -352,7 +378,7 @@
           </button>
         {/snippet}
       </Popover.Trigger>
-      <div class={cn(slots.display, disabled ? 'text-[var(--svadmin-text-4)]' : (displayLabel ? 'text-foreground' : 'text-muted-foreground'))}>
+      <div class={cn(slots.display, disabled ? 'text-[var(--svadmin-text-4)]' : (displayLabel ? 'text-foreground' : 'text-muted-foreground'))} style={anatomy.styles.display}>
         {#if multi && selectedMultiOptions.length > 0}
           {#each (effectiveMaxTagCount !== undefined ? selectedMultiOptions.slice(0, effectiveMaxTagCount) : selectedMultiOptions) as tagOptions, tagIndex (tagIndex)}
             {@const tagPath = tagOptions.map((o) => nodeValue(o))}
@@ -360,7 +386,7 @@
             {#if tagRender}
               {@render tagRender({ label: tagLabel, value: tagPath, closable: !disabled, onClose: () => removeMultiPath(tagPath) })}
             {:else}
-            <span class={slots.tag} data-cascader-tag>
+            <span class={slots.tag} style={anatomy.styles.tag} data-cascader-tag>
               <span>{tagLabel}</span>
               {#if !disabled}
                 <button
@@ -378,7 +404,7 @@
           {/each}
           {#if effectiveMaxTagCount !== undefined && selectedMultiOptions.length > effectiveMaxTagCount}
             {@const omitted = selectedMultiOptions.slice(effectiveMaxTagCount)}
-            <span class={slots.tag}>{maxTagPlaceholder ? maxTagPlaceholder(omitted) : `+${omitted.length}`}</span>
+            <span class={slots.tag} style={anatomy.styles.tag}>{maxTagPlaceholder ? maxTagPlaceholder(omitted) : `+${omitted.length}`}</span>
           {/if}
         {:else}
           <span class="truncate">{displayLabel || selectPlaceholderText}</span>
@@ -410,6 +436,7 @@
       onOpenAutoFocus={handleOpenAutoFocus}
       onCloseAutoFocus={handleCloseAutoFocus}
       class={cn(slots.panel, popupClassName)}
+      style={anatomy.styles.panel}
       side={resolvedSide}
       align={resolvedAlign}
     >
@@ -443,6 +470,8 @@
               {virtual}
               {virtualThreshold}
               {virtualItemHeight}
+              optionClass={slots.option}
+              optionStyle={anatomy.styles.option}
               {onchange}
               {onChange}
               onclose={() => { open = false; }}

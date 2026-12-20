@@ -1,5 +1,6 @@
 import { createContext } from 'svelte';
 import type { TabsClassNames } from '../../../recipes.js';
+import type { ResolvedSemanticAnatomy, SemanticSlotsFor } from '../../../semantic-anatomy.js';
 export type TabsVariant = "default" | "line" | "card" | "card-gutter" | "rounded" | "capsule" | "text";
 export type TabsOrientation = "horizontal" | "vertical";
 export type TabsPosition = "top" | "bottom" | "left" | "right";
@@ -14,6 +15,7 @@ export interface TabsContextValue {
 	readonly destroyOnHide?: boolean | undefined;
 	readonly lazyload?: boolean | undefined;
 	readonly classNames?: TabsClassNames | undefined;
+	readonly anatomy?: ResolvedSemanticAnatomy<SemanticSlotsFor<'Tabs'>> | undefined;
 	triggerId: (value: string) => string;
 	contentId: (value: string) => string;
 	select: (value: string) => void;

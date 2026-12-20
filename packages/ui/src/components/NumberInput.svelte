@@ -12,6 +12,9 @@
     min?: number | undefined;
     max?: number | undefined;
     step?: number | undefined;
+    minString?: string | undefined;
+    maxString?: string | undefined;
+    stepString?: string | undefined;
     precision?: number | undefined;
     controls?: boolean | undefined;
     controlsMode?: NumericInputControlsMode | undefined;

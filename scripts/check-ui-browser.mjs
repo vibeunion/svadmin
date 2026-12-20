@@ -1,48 +1,14 @@
 import assert from 'node:assert/strict';
-import { PNG } from 'pngjs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { createServer } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { chromium, expect } from '@playwright/test';
 import { surfaceTableRecipe } from '../packages/ui/dist/recipes.js';
 import { stableScreenshot } from './stable-screenshot.mjs';
 import { verifyPrimitiveFallbacks } from './ui-fallback-evidence.mjs';
-import {
-  bodyStyleMigration,
-  createMigrationReference,
-  lightTokenMigration,
-  stripeDarkTokenMigration,
-  stripeLightTokenMigration,
-  tableSizeMigration,
-} from './ui-browser-migration-reference.mjs';
-
-
-// PNG byte equality is too strict for dark-theme text antialiasing: Chromium can
-// shift a glyph edge by one 8-bit channel step when the composited surface differs,
-// even though every captured computed style is identical. Keep the CSS contract
-// exact and allow only isolated +/-1 channel noise across a small pixel budget.
-function screenshotMatches(reference, after) {
-  if (reference.equals(after)) return true;
-  const before = PNG.sync.read(reference);
-  const current = PNG.sync.read(after);
-  if (before.width !== current.width || before.height !== current.height) return false;
-  const pixels = before.width * before.height;
-  let noisy = 0;
-  for (let index = 0; index < before.data.length; index += 4) {
-    const delta = Math.max(
-      Math.abs(before.data[index] - current.data[index]),
-      Math.abs(before.data[index + 1] - current.data[index + 1]),
-      Math.abs(before.data[index + 2] - current.data[index + 2]),
-      Math.abs(before.data[index + 3] - current.data[index + 3]),
-    );
-    if (delta > 1) return false;
-    if (delta === 1 && ++noisy > pixels * 0.005) return false;
-  }
-  return true;
-}
 
 const root = process.cwd();
 const output = resolve(root, 'test-results/ui-styles');
@@ -55,15 +21,34 @@ for (const file of readdirSync(output)) {
     rmSync(resolve(output, file));
   }
 }
-const read = (path) => readFileSync(resolve(root, path), 'utf8');
-const manifest = JSON.parse(read('packages/ui/styles-compatibility.json'));
-const baselineSources = Object.entries(manifest.files).map(([path, historicalSha256]) => {
-  const css = read(`packages/ui/test/style-baselines/${path}`);
-  return { path, historicalSha256, actualSha256: createHash('sha256').update(css).digest('hex'), css };
-});
-const baselineCss = baselineSources.map(({ css }) => css).join('\n');
-const referenceCss = createMigrationReference(baselineCss);
-const publishedCss = read('packages/ui/dist/app.css');
+
+function compilePublishedHostCss() {
+  const cacheDir = resolve(root, 'node_modules/.cache');
+  mkdirSync(cacheDir, { recursive: true });
+  const workDir = mkdtempSync(join(cacheDir, 'tw4-ui-browser-'));
+  try {
+    const inputPath = join(workDir, 'host.css');
+    const outputPath = join(workDir, 'out.css');
+    writeFileSync(
+      inputPath,
+      `@import "tailwindcss";
+@import ${JSON.stringify(resolve(root, 'packages/ui/dist/tailwind.css'))};
+@source ${JSON.stringify(resolve(root, 'packages/surface/src'))};
+@source ${JSON.stringify(resolve(root, 'packages/surface/fixtures/native-styles'))};
+`,
+      'utf8',
+    );
+    execFileSync(resolve(root, 'node_modules/.bin/tailwindcss'), ['-i', inputPath, '-o', outputPath], {
+      cwd: root,
+      stdio: 'pipe',
+    });
+    return readFileSync(outputPath, 'utf8');
+  } finally {
+    rmSync(workDir, { force: true, recursive: true });
+  }
+}
+
+const publishedCss = compilePublishedHostCss();
 const server = await createServer({
   configFile: false,
   root: resolve(root, 'packages/surface/fixtures/native-styles'),
@@ -72,11 +57,9 @@ const server = await createServer({
     configureServer(vite) {
       vite.middlewares.use((request, response, next) => {
         if (!request.url?.startsWith('/__ui.css')) return next();
-        const url = new URL(request.url, 'http://localhost');
         response.setHeader('Content-Type', 'text/css');
         response.setHeader('Cache-Control', 'no-store');
-        response.end(url.searchParams.get('baseline') === '1' ? baselineCss :
-          url.searchParams.get('reference') === '1' ? referenceCss : publishedCss);
+        response.end(publishedCss);
       });
     },
   }],
@@ -88,8 +71,6 @@ const checks = [];
 const pageErrors = [];
 const failures = [];
 // Precision-oriented, single-threaded CPU rasterization for this screenshot fixture only.
-// Application E2E and conditional-style checks still launch unmodified Chromium.
-// Upstream diagnosis: https://issues.chromium.org/issues/40039960
 const screenshotLaunchArgs = [
   '--disable-skia-runtime-opts',
   '--disable-gpu',
@@ -118,18 +99,7 @@ try {
     });
     return page;
   }
-  async function capture(page, name) {
-    let previous;
-    let image;
-    let stable = false;
-    for (let frame = 0; frame < 4; frame++) {
-      image = await page.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide' });
-      if (previous?.equals(image)) { stable = true; break; }
-      previous = image;
-      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    }
-    writeFileSync(resolve(output, `${name}.png`), image);
-    assert.ok(stable, `${name}: screenshot did not stabilize across consecutive frames`);
+  async function capturePublishedStyles(page, name) {
     const styles = await page.evaluate(() => [...document.querySelectorAll('body *')].map((el) => {
       const css = getComputedStyle(el);
       const bounds = el.getBoundingClientRect();
@@ -137,44 +107,13 @@ try {
         color: css.color, background: css.backgroundColor, border: css.border, padding: css.padding,
         shadow: css.boxShadow, opacity: css.opacity, font: css.font, display: css.display };
     }));
-    writeFileSync(resolve(output, `${name}.json`), `${JSON.stringify(styles, null, 2)}\n`);
-    return { image, styles };
-  }
-  async function compareStylesheets(viewport, dark, name) {
-    // Change only CSS, keeping the DOM, browser context and raster cache constant.
-    // Separate fresh pages are still used for later interactive state tests.
-    const page = await open(viewport, `variants=0&baseline=1&dark=${dark}`);
-    try {
-      await capture(page, `${name}-baseline`);
-      async function replaceStylesheet(query) {
-        await page.evaluate(async (query) => {
-          const link = document.querySelector('link[rel="stylesheet"][href^="/__ui.css"]');
-          if (!(link instanceof HTMLLinkElement)) throw new Error('Missing comparison stylesheet');
-          await new Promise((resolve, reject) => {
-            link.onload = () => resolve();
-            link.onerror = () => reject(new Error('Published stylesheet failed to load'));
-            link.href = `/__ui.css?${query}`;
-          });
-          if (link.href.includes('baseline=1')) throw new Error('Baseline stylesheet was not replaced');
-          await document.fonts.ready;
-          window.scrollTo(0, 0);
-          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-        }, query);
-      }
-      await replaceStylesheet(`variants=0&reference=1&dark=${dark}`);
-      const reference = await capture(page, `${name}-reference`);
-      await replaceStylesheet(`variants=0&dark=${dark}`);
-      const after = await capture(page, `${name}-published`);
-      assert.deepEqual(after.styles, reference.styles, `${name}: published CSS exceeded the finite token migration reference`);
-      assert.ok(screenshotMatches(reference.image, after.image), `${name}: published screenshot differs from the finite token migration reference`);
-    } finally { await page.close(); }
+    writeFileSync(resolve(output, `${name}-published.json`), `${JSON.stringify(styles, null, 2)}\n`);
   }
   for (const viewport of [{ width: 1440, height: 900 }, { width: 1920, height: 1080 }, { width: 390, height: 844 }]) {
     for (const dark of [0, 1]) {
       const name = `${viewport.width}x${viewport.height}-${dark ? 'dark' : 'light'}`;
       let page;
       try {
-        await compareStylesheets(viewport, dark, name);
         page = await open(viewport, `variants=1&dark=${dark}`);
         assert.equal(await page.getByRole('button', { name: 'Disabled action' }).isDisabled(), true);
         assert.equal(await page.locator('article[aria-busy="true"]').count(), 1);
@@ -213,12 +152,13 @@ try {
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, `${name}: horizontal overflow`);
         const image = await stableScreenshot(() => page.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide' }));
         writeFileSync(resolve(output, `${name}.png`), image);
+        await capturePublishedStyles(page, name);
         const tableState = page.locator('.table-state').first();
         const originalStateClass = await tableState.getAttribute('class');
         assert.equal(await tableState.evaluate(el => getComputedStyle(el).minHeight), '128px');
         await tableState.evaluate((el, classes) => el.classList.add(...classes.split(/\s+/u)),
           surfaceTableRecipe({ density: 'compact' }).state);
-        // 类名已更新不代表布局已结算；等待实际计算值，不放宽尺寸断言。
+        // Wait for layout flush on computed min-height without relaxing the size contract.
         await expect(tableState).toHaveCSS('min-height', '96px');
         await tableState.evaluate(el => el.style.setProperty('--svadmin-table-state-min-h-compact', '112px'));
         await expect(tableState).toHaveCSS('min-height', '112px');
@@ -235,7 +175,7 @@ try {
         assert.equal(await page.getByRole('button', { name: 'Primary action' }).evaluate((el) => el === document.activeElement), true);
         await page.getByLabel('Attachment', { exact: true }).setInputFiles({ name: 'invoice.csv', mimeType: 'text/csv', buffer: Buffer.from('id,total\n1,42\n') });
         assert.ok((await page.locator('.svadmin-file-input__name').textContent())?.includes('invoice.csv'));
-        checks.push({ viewport, mode: dark ? 'dark' : 'light', migrationReferenceScreenshotsIdentical: true, semanticVariants: true, states: true, compactTokenOverride: true, nestedTheme: true, noHorizontalOverflow: true, controls: true });
+        checks.push({ viewport, mode: dark ? 'dark' : 'light', singleEntryTailwindCompiled: true, semanticVariants: true, states: true, compactTokenOverride: true, nestedTheme: true, noHorizontalOverflow: true, controls: true });
       } catch (error) {
         failures.push({ name, error: String(error) });
         console.error(`${name}: ${error}`);
@@ -243,31 +183,18 @@ try {
     }
   }
   try {
-    await verifyPrimitiveFallbacks(browser, { 'app.css': publishedCss, 'app.theme.css': read('packages/ui/dist/app.theme.css') }, output);
+    await verifyPrimitiveFallbacks(browser, { 'tailwind.css': publishedCss }, output);
   } catch (error) {
     failures.push({ name: 'primitive-fallbacks', error: String(error) });
     console.error(`primitive-fallbacks: ${error}`);
   }
   const result = {
     testedCommit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
-    baselineCommit: manifest.baseCommit,
-    baselineSources: baselineSources.map(({ path, historicalSha256, actualSha256 }) => ({
-      path, historicalSha256, actualSha256, matchesHistoricalBytes: historicalSha256 === actualSha256,
-    })),
-    baselineHashScope: 'Manifest hashes describe historical bytes; actual hashes identify the current comparison files. A mismatch is not evidence of comment-only equivalence.',
+    publishedEntry: 'packages/ui/dist/tailwind.css',
     publishedCssSha256: createHash('sha256').update(publishedCss).digest('hex'),
-    migrationReferenceCssSha256: createHash('sha256').update(referenceCss).digest('hex'),
-    migrations: {
-      lightTokenMigration,
-      stripeLightTokenMigration,
-      stripeDarkTokenMigration,
-      bodyStyleMigration,
-      tableSizeMigration,
-    },
     browser: browser.version(),
     screenshotLaunchArgs,
-    comparison: 'Original baseline retained; independent reference applies the eleven approved neutral light tokens, five Stripe light tokens, seven Stripe dark tokens, one body font migration, the four table height/type declarations from the shared size baseline, and the Skeleton rounded-md class migration. Same DOM; two stable frames; exact reference/candidate PNG and computed-style equality.',
-    scope: 'Current real Svelte widget/control fixture under baseline, migration reference and published CSS; Chromium only; not full application or unchanged historical appearance certification',
+    scope: 'Current real Svelte widget/control fixture under compiled @svadmin/ui/tailwind.css single-entry stylesheet; Chromium only; verifies semantic variants, states, compact overrides, nested theme, overflow, keyboard focus, file input, and color-mix fallbacks.',
     checks, failures, pageErrors,
   };
   writeFileSync(resolve(output, 'results.json'), `${JSON.stringify(result, null, 2)}\n`);

@@ -1,11 +1,24 @@
 /**
- * `svadmin migrate` — automated codemod scanner and rewriter for deprecated SVAdmin patterns.
- * Covers v2/legacy imports, CSS token/theme entries, and deprecated prop/alias guidance.
+ * `svadmin migrate` — automated codemod scanner and rewriter for SVAdmin projects.
+ * Upgrades host projects in one clean cut to the Tailwind v4 CSS-first single-entry
+ * architecture (`@svadmin/ui/tailwind.css` + `@tailwindcss/vite`), rewrites all 974
+ * `svadmin-u-*` transitional utility hash aliases, normalizes legacy imports, and
+ * emits advisories for manual API migrations.
  * Dry-run by default; pass `--write` to apply edits in-place.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import pc from 'picocolors';
+import { rewriteLegacyUtilityAliases } from './legacy-utility-alias-map';
+import {
+  CANONICAL_TAILWIND_V4_APP_CSS,
+  fileImportsLocalAppCss,
+  inspectLegacyPostcssConfig,
+  transformCssStylesheet,
+  transformPackageJsonForTailwindV4,
+  transformScriptCssImports,
+  transformViteConfigSource,
+} from './tailwind-v4-codemod';
 
 export interface MigrationRule {
   id: string;
@@ -90,12 +103,6 @@ export const MIGRATION_RULES: readonly MigrationRule[] = [
     replace: '$1@svadmin/core$1',
   },
   {
-    id: 'v2-ui-css-dist-import',
-    description: 'Normalize @svadmin/ui/(src|dist)/app(.theme).css imports to package CSS export',
-    pattern: /(['"])@svadmin\/ui\/(?:src|dist)\/(app(?:\.theme)?\.css)\1/g,
-    replace: '$1@svadmin/ui/$2$1',
-  },
-  {
     id: 'v2-ui-src-import',
     description: 'Rewrite internal @svadmin/ui/src imports to public @svadmin/ui entry',
     pattern: /(['"])@svadmin\/ui\/src(?:\/index(?:\.ts)?)?\1/g,
@@ -153,12 +160,25 @@ export interface FileMigrationMatch {
   relativePath: string;
   ruleIds: string[];
   nextContent: string;
+  action?: 'update' | 'create' | 'delete';
 }
 
 export interface MigrationPlan {
   projectDirectory: string;
   matches: FileMigrationMatch[];
   advisories: MigrationAdvisory[];
+}
+
+function toPosixRelative(rootDir: string, targetPath: string): string {
+  return path.relative(rootDir, targetPath).replaceAll('\\', '/');
+}
+
+function entrySortRank(relativePosixPath: string): number {
+  if (relativePosixPath === 'src/main.ts' || relativePosixPath === 'src/main.js') return 0;
+  if (relativePosixPath === 'src/routes/+layout.svelte') return 1;
+  if (relativePosixPath === 'src/App.svelte') return 2;
+  if (relativePosixPath === 'src/app.css') return 3;
+  return 10;
 }
 
 function collectSourceFiles(dir: string, acc: string[] = []): string[] {
@@ -174,16 +194,34 @@ function collectSourceFiles(dir: string, acc: string[] = []): string[] {
 
 export function planMigrations(projectDirectory: string): MigrationPlan {
   const resolvedRoot = path.resolve(process.cwd(), projectDirectory);
-  const files = collectSourceFiles(path.join(resolvedRoot, 'src'));
+  const srcRoot = path.join(resolvedRoot, 'src');
+  const files = collectSourceFiles(srcRoot).sort((left, right) => {
+    const leftRel = toPosixRelative(resolvedRoot, left);
+    const rightRel = toPosixRelative(resolvedRoot, right);
+    const rankDiff = entrySortRank(leftRel) - entrySortRank(rightRel);
+    return rankDiff !== 0 ? rankDiff : leftRel.localeCompare(rightRel);
+  });
+
   const matches: FileMigrationMatch[] = [];
   const advisories: MigrationAdvisory[] = [];
 
-  let hasAppCss = false;
-  let hasAppThemeCss = false;
+  // Pre-scan whether any entry file already imports local `src/app.css`.
+  let rootAlreadyImportsAppCss = false;
+  for (const filePath of files) {
+    if (filePath.endsWith('.css')) continue;
+    const content = fs.readFileSync(filePath, 'utf8');
+    if (fileImportsLocalAppCss(content, filePath, resolvedRoot)) {
+      rootAlreadyImportsAppCss = true;
+      break;
+    }
+  }
+
+  let needsSynthesizedAppCss = false;
+  let touchedTailwindStyling = false;
 
   for (const filePath of files) {
     const original = fs.readFileSync(filePath, 'utf8');
-    const relativePath = path.relative(resolvedRoot, filePath);
+    const relativePath = toPosixRelative(resolvedRoot, filePath);
     let nextContent = original;
     const ruleIds: string[] = [];
 
@@ -196,8 +234,48 @@ export function planMigrations(projectDirectory: string): MigrationPlan {
       }
     }
 
-    if (nextContent.includes('@svadmin/ui/app.css')) hasAppCss = true;
-    if (nextContent.includes('@svadmin/ui/app.theme.css')) hasAppThemeCss = true;
+    // Rewrite all 974 historical `svadmin-u-<12-hex>` utility aliases to canonical Tailwind v4 classes.
+    const aliasRewrite = rewriteLegacyUtilityAliases(nextContent);
+    if (aliasRewrite.replacedCount > 0) {
+      nextContent = aliasRewrite.nextContent;
+      ruleIds.push('tailwind-v4-utility-alias');
+      touchedTailwindStyling = true;
+    }
+    if (aliasRewrite.unknownAliases.length > 0) {
+      advisories.push({
+        ruleId: 'unknown-utility-hash-alias',
+        relativePath,
+        message: `Unmapped svadmin-u-* utility alias detected (${aliasRewrite.unknownAliases.join(', ')})`,
+        guidance: 'Replace unknown transitional hash classes with standard Tailwind v4 utilities.',
+      });
+    }
+
+    if (filePath.endsWith('.css')) {
+      const cssResult = transformCssStylesheet(nextContent);
+      if (cssResult.ruleIds.length > 0) {
+        nextContent = cssResult.nextContent;
+        ruleIds.push(...cssResult.ruleIds);
+        touchedTailwindStyling = true;
+      }
+    } else {
+      const scriptCssResult = transformScriptCssImports(
+        nextContent,
+        filePath,
+        resolvedRoot,
+        rootAlreadyImportsAppCss,
+      );
+      if (scriptCssResult.ruleIds.length > 0) {
+        nextContent = scriptCssResult.nextContent;
+        ruleIds.push(...scriptCssResult.ruleIds);
+        touchedTailwindStyling = true;
+        if (scriptCssResult.claimedRootAppCssImport) {
+          rootAlreadyImportsAppCss = true;
+        }
+        if (scriptCssResult.needsAppCssEntry) {
+          needsSynthesizedAppCss = true;
+        }
+      }
+    }
 
     for (const advisoryRule of MIGRATION_ADVISORIES) {
       advisoryRule.pattern.lastIndex = 0;
@@ -217,17 +295,79 @@ export function planMigrations(projectDirectory: string): MigrationPlan {
         relativePath,
         ruleIds,
         nextContent,
+        action: 'update',
       });
     }
   }
 
-  if (hasAppCss && hasAppThemeCss) {
-    advisories.push({
-      ruleId: 'dual-css-entry',
+  // Synthesize `src/app.css` when a script/component migrated away from a direct `@svadmin/ui/*.css` import and no `src/app.css` existed.
+  const appCssPath = path.join(resolvedRoot, 'src', 'app.css');
+  if (needsSynthesizedAppCss && !fs.existsSync(appCssPath)) {
+    matches.push({
+      filePath: appCssPath,
       relativePath: 'src/app.css',
-      message: 'Project imports both @svadmin/ui/app.css and @svadmin/ui/app.theme.css',
-      guidance: 'Keep only one CSS entry: @svadmin/ui/app.theme.css for Tailwind hosts or @svadmin/ui/app.css for plain CSS hosts.',
+      ruleIds: ['tailwind-v4-css-entry'],
+      nextContent: CANONICAL_TAILWIND_V4_APP_CSS,
+      action: 'create',
     });
+  }
+
+  // Inspect Vite config for `@tailwindcss/vite` plugin injection and ordering.
+  const viteCandidates = ['vite.config.ts', 'vite.config.mts', 'vite.config.js', 'vite.config.mjs'] as const;
+  const viteRel = viteCandidates.find((rel) => fs.existsSync(path.join(resolvedRoot, rel)));
+  if (viteRel) {
+    const viteFullPath = path.join(resolvedRoot, viteRel);
+    const viteOriginal = fs.readFileSync(viteFullPath, 'utf8');
+    const viteResult = transformViteConfigSource(viteOriginal);
+    if (viteResult.ruleIds.length > 0 && viteResult.nextContent !== viteOriginal) {
+      matches.push({
+        filePath: viteFullPath,
+        relativePath: viteRel,
+        ruleIds: viteResult.ruleIds,
+        nextContent: viteResult.nextContent,
+        action: 'update',
+      });
+      touchedTailwindStyling = true;
+    }
+  }
+
+  // Inspect `package.json` to ensure `tailwindcss` and `@tailwindcss/vite` v4 (`^4.3.5`) are declared.
+  const pkgJsonPath = path.join(resolvedRoot, 'package.json');
+  if (fs.existsSync(pkgJsonPath)) {
+    const pkgOriginal = fs.readFileSync(pkgJsonPath, 'utf8');
+    const hasUiOrCssContext =
+      touchedTailwindStyling || Boolean(viteRel) || fs.existsSync(appCssPath);
+    const pkgResult = transformPackageJsonForTailwindV4(pkgOriginal, hasUiOrCssContext);
+    if (pkgResult.ruleIds.length > 0 && pkgResult.nextContent !== pkgOriginal) {
+      matches.push({
+        filePath: pkgJsonPath,
+        relativePath: 'package.json',
+        ruleIds: pkgResult.ruleIds,
+        nextContent: pkgResult.nextContent,
+        action: 'update',
+      });
+    }
+  }
+
+  // Inspect obsolete Tailwind v3 `postcss.config.*` files.
+  const postcssResult = inspectLegacyPostcssConfig(resolvedRoot);
+  if (postcssResult) {
+    if (postcssResult.action === 'delete') {
+      matches.push({
+        filePath: postcssResult.filePath,
+        relativePath: postcssResult.relativePath,
+        ruleIds: ['tailwind-v4-remove-legacy-postcss'],
+        nextContent: '',
+        action: 'delete',
+      });
+    } else if (postcssResult.action === 'advisory') {
+      advisories.push({
+        ruleId: 'legacy-postcss-tailwind-plugin',
+        relativePath: postcssResult.relativePath,
+        message: `${postcssResult.relativePath} configures legacy tailwindcss alongside custom PostCSS plugins`,
+        guidance: 'Remove tailwindcss from postcss.config.* because @tailwindcss/vite compiles Tailwind v4 directly.',
+      });
+    }
   }
 
   return { projectDirectory: resolvedRoot, matches, advisories };
@@ -236,7 +376,12 @@ export function planMigrations(projectDirectory: string): MigrationPlan {
 export function applyMigrations(plan: MigrationPlan): string[] {
   const written: string[] = [];
   for (const item of plan.matches) {
-    fs.writeFileSync(item.filePath, item.nextContent, 'utf8');
+    if (item.action === 'delete') {
+      fs.rmSync(item.filePath, { force: true });
+    } else {
+      fs.mkdirSync(path.dirname(item.filePath), { recursive: true });
+      fs.writeFileSync(item.filePath, item.nextContent, 'utf8');
+    }
     written.push(item.relativePath);
   }
   return written;
@@ -256,6 +401,7 @@ export function migrateCommand(args: string[]): void {
       matches: plan.matches.map((m) => ({
         relativePath: m.relativePath,
         ruleIds: m.ruleIds,
+        action: m.action ?? 'update',
       })),
       advisories: plan.advisories,
     }, null, 2));
@@ -275,7 +421,13 @@ export function migrateCommand(args: string[]): void {
   }
 
   for (const match of plan.matches) {
-    console.log(`  ${pc.yellow('~')} ${match.relativePath} ${pc.dim(`[${match.ruleIds.join(', ')}]`)}`);
+    const symbol =
+      match.action === 'delete'
+        ? pc.red('-')
+        : match.action === 'create'
+          ? pc.green('+')
+          : pc.yellow('~');
+    console.log(`  ${symbol} ${match.relativePath} ${pc.dim(`[${match.ruleIds.join(', ')}]`)}`);
   }
 
   if (plan.advisories.length > 0) {

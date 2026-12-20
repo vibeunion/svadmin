@@ -140,6 +140,8 @@ export interface RegisteredFormField {
   getRules: () => FormRule[];
   getRequired: () => boolean;
   getTriggers?: () => FormValidateTrigger[] | undefined;
+  getValidateDebounce?: () => number | undefined;
+  getValidateFirst?: () => boolean | 'parallel' | undefined;
   setError: (error: string | undefined) => void;
   setWarning?: (warning: string | undefined) => void;
   setValidating?: (validating: boolean) => void;
@@ -328,6 +330,7 @@ export function useOptionalDeclarativeFormContext(): DeclarativeFormContextValue
 
 export interface FieldValidationOutcome {
   error?: string | undefined;
+  errors?: readonly string[] | undefined;
   warning?: string | undefined;
 }
 
@@ -338,6 +341,7 @@ export async function runFieldValidationDetailed(
   requiredFlag: boolean,
   labelText?: string,
   translate?: (key: string, params?: Record<string, string | number>) => string | undefined,
+  options?: { readonly validateFirst?: boolean | 'parallel' | undefined },
 ): Promise<FieldValidationOutcome> {
   const effectiveRules: FormRule[] = requiredFlag && !rules.some((r) => r.required)
     ? [{ required: true }, ...rules]
@@ -348,64 +352,37 @@ export async function runFieldValidationDetailed(
     return out && out !== key ? out : fallback;
   };
 
-  let firstWarning: string | undefined;
-
-  const failRule = (rule: FormRule, message: string): FieldValidationOutcome | undefined => {
-    if (rule.warningOnly) {
-      firstWarning ??= message;
-      return undefined;
-    }
-    return { error: message, ...(firstWarning !== undefined ? { warning: firstWarning } : {}) };
-  };
-
-  for (const rule of effectiveRules) {
+  const evaluateSingleRule = async (rule: FormRule): Promise<{ message: string; warningOnly: boolean } | undefined> => {
+    const fail = (message: string) => ({ message, warningOnly: Boolean(rule.warningOnly) });
     const empty = value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0);
     if (rule.required && empty) {
-      const res = failRule(rule, rule.message ?? tOr('validation.required', `${labelText || 'Field'} is required`));
-      if (res) return res;
-      continue;
+      return fail(rule.message ?? tOr('validation.required', `${labelText || 'Field'} is required`));
     }
     if (rule.whitespace && typeof value === 'string' && value.trim().length === 0) {
-      const res = failRule(rule, rule.message ?? tOr('validation.required', `${labelText || 'Field'} cannot be whitespace only`));
-      if (res) return res;
-      continue;
+      return fail(rule.message ?? tOr('validation.required', `${labelText || 'Field'} cannot be whitespace only`));
     }
-    if (empty) continue;
+    if (empty) return undefined;
 
     if (rule.type === 'string' && typeof value !== 'string') {
-      const res = failRule(rule, rule.message ?? tOr('validation.invalidString', 'Expected a string'));
-      if (res) return res;
-      continue;
+      return fail(rule.message ?? tOr('validation.invalidString', 'Expected a string'));
     }
     if (rule.type === 'array' && !Array.isArray(value)) {
-      const res = failRule(rule, rule.message ?? tOr('validation.invalidArray', 'Expected an array'));
-      if (res) return res;
-      continue;
+      return fail(rule.message ?? tOr('validation.invalidArray', 'Expected an array'));
     }
     if (rule.type === 'boolean' && typeof value !== 'boolean') {
-      const res = failRule(rule, rule.message ?? tOr('validation.invalidBoolean', 'Expected a boolean'));
-      if (res) return res;
-      continue;
+      return fail(rule.message ?? tOr('validation.invalidBoolean', 'Expected a boolean'));
     }
     if (rule.type === 'email' && (typeof value !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))) {
-      const res = failRule(rule, rule.message ?? tOr('validation.invalidEmail', 'Invalid email format'));
-      if (res) return res;
-      continue;
+      return fail(rule.message ?? tOr('validation.invalidEmail', 'Invalid email format'));
     }
     if (rule.type === 'url' && (typeof value !== 'string' || !/^https?:\/\/\S+/.test(value))) {
-      const res = failRule(rule, rule.message ?? tOr('validation.invalidUrl', 'Invalid URL format'));
-      if (res) return res;
-      continue;
+      return fail(rule.message ?? tOr('validation.invalidUrl', 'Invalid URL format'));
     }
     if (rule.type === 'number' && (typeof value !== 'number' || Number.isNaN(value))) {
-      const res = failRule(rule, rule.message ?? tOr('validation.invalidNumber', 'Expected a valid number'));
-      if (res) return res;
-      continue;
+      return fail(rule.message ?? tOr('validation.invalidNumber', 'Expected a valid number'));
     }
     if (rule.enum && !rule.enum.includes(value)) {
-      const res = failRule(rule, rule.message ?? tOr('validation.enum', 'Value must be one of the allowed options'));
-      if (res) return res;
-      continue;
+      return fail(rule.message ?? tOr('validation.enum', 'Value must be one of the allowed options'));
     }
     if (rule.len !== undefined) {
       const lengthMatches = Array.isArray(value)
@@ -414,54 +391,75 @@ export async function runFieldValidationDetailed(
           ? value === rule.len
           : String(value).length === rule.len;
       if (!lengthMatches) {
-        const res = failRule(rule, rule.message ?? tOr('validation.len', `Length must be ${rule.len}`, { len: rule.len }));
-        if (res) return res;
-        continue;
+        return fail(rule.message ?? tOr('validation.len', `Length must be ${rule.len}`, { len: rule.len }));
       }
     }
     if (rule.minLength !== undefined && String(value).length < rule.minLength) {
-      const res = failRule(rule, rule.message ?? tOr('validation.minLength', `Minimum length is ${rule.minLength}`, { min: rule.minLength }));
-      if (res) return res;
-      continue;
+      return fail(rule.message ?? tOr('validation.minLength', `Minimum length is ${rule.minLength}`, { min: rule.minLength }));
     }
     if (rule.maxLength !== undefined && String(value).length > rule.maxLength) {
-      const res = failRule(rule, rule.message ?? tOr('validation.maxLength', `Maximum length is ${rule.maxLength}`, { max: rule.maxLength }));
-      if (res) return res;
-      continue;
+      return fail(rule.message ?? tOr('validation.maxLength', `Maximum length is ${rule.maxLength}`, { max: rule.maxLength }));
     }
     if (rule.min !== undefined && Number(value) < rule.min) {
-      const res = failRule(rule, rule.message ?? tOr('form.minValue', `Minimum value is ${rule.min}`, { min: rule.min }));
-      if (res) return res;
-      continue;
+      return fail(rule.message ?? tOr('form.minValue', `Minimum value is ${rule.min}`, { min: rule.min }));
     }
     if (rule.max !== undefined && Number(value) > rule.max) {
-      const res = failRule(rule, rule.message ?? tOr('form.maxValue', `Maximum value is ${rule.max}`, { max: rule.max }));
-      if (res) return res;
-      continue;
+      return fail(rule.message ?? tOr('form.maxValue', `Maximum value is ${rule.max}`, { max: rule.max }));
     }
     if (rule.pattern && !rule.pattern.test(String(value))) {
-      const res = failRule(rule, rule.message ?? tOr('validation.invalidFormat', 'Invalid format'));
-      if (res) return res;
-      continue;
+      return fail(rule.message ?? tOr('validation.invalidFormat', 'Invalid format'));
     }
     if (rule.validator) {
       try {
         const outcome = await rule.validator(value, model);
-        if (typeof outcome === 'string' && outcome.trim()) {
-          const res = failRule(rule, outcome);
-          if (res) return res;
-        } else if (outcome === false) {
-          const res = failRule(rule, rule.message ?? tOr('form.validationFailed', 'Validation failed'));
-          if (res) return res;
-        }
+        if (typeof outcome === 'string' && outcome.trim()) return fail(outcome);
+        if (outcome === false) return fail(rule.message ?? tOr('form.validationFailed', 'Validation failed'));
       } catch (err) {
         const msg = err instanceof Error ? err.message : (typeof err === 'string' ? err : String(err));
-        const res = failRule(rule, (msg && msg.trim()) ? msg : (rule.message ?? tOr('form.validationFailed', 'Validation failed')));
-        if (res) return res;
+        return fail((msg && msg.trim()) ? msg : (rule.message ?? tOr('form.validationFailed', 'Validation failed')));
       }
     }
+    return undefined;
+  };
+
+  const mode = options?.validateFirst ?? true;
+  if (mode === 'parallel') {
+    const verdicts = await Promise.all(effectiveRules.map((rule) => evaluateSingleRule(rule)));
+    const collectedErrors: string[] = [];
+    let firstWarning: string | undefined;
+    for (const v of verdicts) {
+      if (!v) continue;
+      if (v.warningOnly) firstWarning ??= v.message;
+      else collectedErrors.push(v.message);
+    }
+    return {
+      ...(collectedErrors[0] !== undefined ? { error: collectedErrors[0], errors: collectedErrors } : {}),
+      ...(firstWarning !== undefined ? { warning: firstWarning } : {}),
+    };
   }
-  return firstWarning !== undefined ? { warning: firstWarning } : {};
+
+  const collectedErrors: string[] = [];
+  let firstWarning: string | undefined;
+  for (const rule of effectiveRules) {
+    const verdict = await evaluateSingleRule(rule);
+    if (!verdict) continue;
+    if (verdict.warningOnly) {
+      firstWarning ??= verdict.message;
+      continue;
+    }
+    collectedErrors.push(verdict.message);
+    if (mode !== false) {
+      return {
+        error: verdict.message,
+        errors: collectedErrors,
+        ...(firstWarning !== undefined ? { warning: firstWarning } : {}),
+      };
+    }
+  }
+  return {
+    ...(collectedErrors[0] !== undefined ? { error: collectedErrors[0], errors: collectedErrors } : {}),
+    ...(firstWarning !== undefined ? { warning: firstWarning } : {}),
+  };
 }
 
 export async function runFieldValidation(

@@ -650,9 +650,11 @@ export {
   getUiPreferences,
   resetUiPreferences,
   updateUiPreferences,
+} from './ui-preferences.svelte.js';
+export {
   exportUiPreferencesSnapshot,
   importUiPreferencesSnapshot,
-} from './ui-preferences.svelte.js';
+} from './ui-preferences-snapshot.js';
 export type { NavigationMode, NavigationTheme, ContentWidth, MotionPreference, UiPreferences } from './ui-preferences.svelte.js';
 export { default as SplitNavigationRail } from './components/SplitNavigationRail.svelte';
 export { default as LayoutTabBar } from './components/LayoutTabBar.svelte';
@@ -688,8 +690,8 @@ export { default as FooterToolbar } from './components/FooterToolbar.svelte';
 export type { FooterToolbarProps } from './components/FooterToolbar.svelte';
 export { default as ProDescriptions } from './components/ProDescriptions.svelte';
 export type { ProDescriptionsProps, ProDescriptionItem } from './components/ProDescriptions.svelte';
-export { default as FormDependency } from './components/FormDependency.svelte';
-export type { FormDependencyProps, FormDependencyAsyncState } from './components/FormDependency.svelte';
+export { default as FormDependency, type FormDependencyProps, type FormDependencyAsyncState } from './components/FormDependency.svelte';
+export { default as FormProvider, type FormProviderProps } from './components/FormProvider.svelte';
 
 // Card-level selection and analytical statistics components
 export { default as CheckCard } from './components/CheckCard.svelte';
@@ -787,3 +789,4 @@ export type { ColumnHeaderFilterDropdownContext } from './components/auto-table-
 export type { AutoTableScrollToTarget } from './components/auto-table-enhancements.js';
 export { bindAutoFormAgentTools, type AutoFormAgentBindingOptions } from './components/auto-form-agent.svelte.js';
 export { bindAutoTableAgentTools, type AutoTableAgentBindingOptions } from './components/auto-table-agent.svelte.js';
+export * from './v6-exports.js';

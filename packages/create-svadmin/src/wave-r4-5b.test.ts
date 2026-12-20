@@ -274,13 +274,16 @@ describe('Wave R4-5B CLI, OpenAPI codegen, Vite mock HMR, migrate & doctor', () 
       const plan = planMigrations(tmp);
       const cssMatch = plan.matches.find((m) => m.relativePath === 'src/app.css');
       const appMatch = plan.matches.find((m) => m.relativePath === 'src/App.svelte');
-      expect(cssMatch?.ruleIds).toContain('v2-ui-css-dist-import');
+      expect(cssMatch?.ruleIds).toContain('tailwind-v4-css-entry');
       expect(appMatch?.ruleIds).toContain('typebox-v1-import');
       expect(appMatch?.ruleIds).toContain('app-package-scope');
       expect(appMatch?.ruleIds).toContain('v2-core-deep-import');
       expect(appMatch?.ruleIds).toContain('v2-ui-src-import');
       expect(appMatch?.ruleIds).toContain('css-theme-attribute');
-      expect(cssMatch?.nextContent).toContain("'@svadmin/ui/app.css'");
+      expect(appMatch?.ruleIds).toContain('tailwind-v4-script-css-import');
+      expect(cssMatch?.nextContent).toContain('@import "tailwindcss";');
+      expect(cssMatch?.nextContent).toContain('@import "@svadmin/ui/tailwind.css";');
+      expect(appMatch?.nextContent).toContain("import './app.css';");
       expect(appMatch?.nextContent).toContain("from 'typebox'");
       expect(appMatch?.nextContent).toContain("from '@svadmin/core'");
       expect(appMatch?.nextContent).toContain('data-color-scheme="dark"');
@@ -290,7 +293,6 @@ describe('Wave R4-5B CLI, OpenAPI codegen, Vite mock HMR, migrate & doctor', () 
       expect(advisoryIds).toContain('deprecated-component-alias');
       expect(advisoryIds).toContain('legacy-pagination-keys');
       expect(advisoryIds).toContain('legacy-css-tokens');
-      expect(advisoryIds).toContain('dual-css-entry');
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

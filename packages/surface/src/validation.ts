@@ -308,6 +308,132 @@ function duplicateIdIssue(spec: SurfaceSpec): SurfaceValidationIssue | null {
   return null;
 }
 
+function containerHierarchyIssue(
+  spec: SurfaceSpec,
+  definitions: ReadonlyMap<string, SurfaceWidgetDefinition>,
+): SurfaceValidationIssue | null {
+  const widgetIndexById = new Map<string, number>();
+  for (const [idx, widget] of spec.widgets.entries()) {
+    widgetIndexById.set(widget.id, idx);
+  }
+
+  const childrenById = new Map<string, readonly string[]>();
+  const parentByChild = new Map<string, string>();
+
+  for (const [widgetIndex, widget] of spec.widgets.entries()) {
+    const def = definitions.get(widget.type);
+    if (!def?.getChildWidgetIds) continue;
+    let childIds: readonly string[];
+    try {
+      childIds = def.getChildWidgetIds(widget.props);
+    } catch {
+      return {
+        code: "invalid_widget_props",
+        path: `/widgets/${widgetIndex}/props`,
+        message: "Container child widget references could not be resolved",
+        widgetId: widget.id,
+      };
+    }
+
+    const seenInSameContainer = new Set<string>();
+    for (const childId of childIds) {
+      if (!widgetIndexById.has(childId)) {
+        return {
+          code: "invalid_widget_props",
+          path: `/widgets/${widgetIndex}/props`,
+          message: `Container references unknown child widget "${childId}"`,
+          widgetId: widget.id,
+        };
+      }
+      if (childId === widget.id) {
+        return {
+          code: "invalid_widget_props",
+          path: `/widgets/${widgetIndex}/props`,
+          message: `Container "${widget.id}" cannot reference itself`,
+          widgetId: widget.id,
+        };
+      }
+      if (seenInSameContainer.has(childId)) {
+        return {
+          code: "invalid_widget_props",
+          path: `/widgets/${widgetIndex}/props`,
+          message: `Container "${widget.id}" lists child widget "${childId}" more than once`,
+          widgetId: widget.id,
+        };
+      }
+      seenInSameContainer.add(childId);
+
+      const existingParent = parentByChild.get(childId);
+      if (existingParent !== undefined) {
+        return {
+          code: "invalid_widget_props",
+          path: `/widgets/${widgetIndex}/props`,
+          message: `Child widget "${childId}" is already claimed by container "${existingParent}"`,
+          widgetId: widget.id,
+        };
+      }
+      parentByChild.set(childId, widget.id);
+    }
+    childrenById.set(widget.id, childIds);
+  }
+
+  const visitState = new Map<string, "visiting" | "visited">();
+
+  function measureContainerDepth(widgetId: string, ancestorChain: readonly string[]): SurfaceValidationIssue | null {
+    const widgetIndex = widgetIndexById.get(widgetId) ?? 0;
+    if (ancestorChain.includes(widgetId)) {
+      return {
+        code: "invalid_widget_props",
+        path: `/widgets/${widgetIndex}/props`,
+        message: `Container hierarchy contains a cycle involving "${widgetId}"`,
+        widgetId,
+      };
+    }
+    const children = childrenById.get(widgetId);
+    if (!children) {
+      visitState.set(widgetId, "visited");
+      return null;
+    }
+    const containerDepth = ancestorChain.length + 1;
+    if (containerDepth > SURFACE_LIMITS.maxContainerDepth) {
+      return {
+        code: "limit_exceeded",
+        path: `/widgets/${widgetIndex}/props`,
+        message: `Container nesting depth exceeds ${SURFACE_LIMITS.maxContainerDepth}`,
+        widgetId,
+      };
+    }
+    visitState.set(widgetId, "visiting");
+    const nextAncestors = [...ancestorChain, widgetId];
+    for (const childId of children) {
+      const childIssue = measureContainerDepth(childId, nextAncestors);
+      if (childIssue) return childIssue;
+    }
+    visitState.set(widgetId, "visited");
+    return null;
+  }
+
+  for (const widget of spec.widgets) {
+    if (!parentByChild.has(widget.id)) {
+      const issue = measureContainerDepth(widget.id, []);
+      if (issue) return issue;
+    }
+  }
+  for (const widget of spec.widgets) {
+    if (visitState.get(widget.id) !== "visited") {
+      const widgetIndex = widgetIndexById.get(widget.id) ?? 0;
+      return {
+        code: "invalid_widget_props",
+        path: `/widgets/${widgetIndex}/props`,
+        message: `Container hierarchy contains a cycle involving "${widget.id}"`,
+        widgetId: widget.id,
+      };
+    }
+  }
+
+  return null;
+}
+
 export function validateSurfaceSpec(
   input: unknown,
   catalog: SurfaceCatalog,
@@ -348,6 +474,9 @@ export function validateSurfaceSpec(
     const issue = widgetIssue(widget, widgetIndex, definitions.get(widget.type), sources, policy);
     if (issue) return { ok: false, issues: [issue] };
   }
+
+  const hierarchyIssue = containerHierarchyIssue(spec, definitions);
+  if (hierarchyIssue) return { ok: false, issues: [hierarchyIssue] };
 
   return { ok: true, value: spec };
 }

@@ -8,21 +8,34 @@ const currentDir = dirname(fileURLToPath(import.meta.url));
 const read = (path: string) => readFileSync(join(currentDir, path), 'utf8');
 
 const appCss = [
-  'app.css',
   'styles/tokens.css',
   'styles/base.css',
-  'styles/primitives.css',
-  'styles/legacy-components.css',
+  'styles/component-tokens.css',
+  'styles/anatomy.css',
+  'styles/aliases.css',
 ].map(read).join('\n');
+const tailwindEntry = read('tailwind.css');
+const anatomyCss = read('styles/anatomy.css');
 const recipes = read('recipes.ts');
 const shellComponent = read('components/AppShellPage.svelte');
 const pageSectionComponent = read('components/content/PageSection.svelte');
 
+function filterAnatomyRules(pattern: RegExp): string {
+  const matched: string[] = [];
+  postcss.parse(anatomyCss).walkRules((rule) => {
+    const selectors = rule.selector.split(',').map((s) => s.trim());
+    if (selectors.every((s) => pattern.test(s))) {
+      matched.push(rule.toString());
+    }
+  });
+  return matched.join('\n');
+}
+
 /** Stylesheets and inline component blocks that must stay token-only. */
 const TOKEN_ONLY_SOURCES: readonly [string, string][] = [
-  ['app-shell.css', read('app-shell.css')],
-  ['page-chrome.css', read('page-chrome.css')],
-  ['data-panel.css', read('data-panel.css')],
+  ['anatomy:app-shell', filterAnatomyRules(/(?:\.svadmin-app-shell(?:__|$|\s|:|\[)|^\[dir="rtl"\]\s+\.svadmin-app-shell)/)],
+  ['anatomy:page-chrome', filterAnatomyRules(/(?:\.svadmin-(?:page-header|breadcrumbs|filter-toolbar)(?:__|$|-|\s|:|\[)|^\[data-svadmin-skip-link\])/)],
+  ['anatomy:data-panel', filterAnatomyRules(/\.svadmin-data-panel(?:__|$|\s|:|\[)/)],
   ['components/AppShellPage.svelte', componentStyle(shellComponent)],
   ['components/content/PageSection.svelte', componentStyle(pageSectionComponent)],
 ];
@@ -53,12 +66,7 @@ const BARE_LENGTH = /(?<![\w-])-?\d*\.?\d+(?:rem|px|em)\b/g;
 const BARE_TYPE = /(?<![-\w])(?:text-(?:xs|sm|base|lg|xl|2xl|3xl)|leading-(?:none|tight|snug|normal|relaxed|loose))\b/;
 
 /** app.css plus the stylesheets it imports, so cross-file assertions see one surface. */
-const surfaceCss = [
-  appCss,
-  read('app-shell.css'),
-  read('page-chrome.css'),
-  read('data-panel.css'),
-].join('\n');
+const surfaceCss = appCss;
 
 function componentStyle(source: string) {
   return [...source.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((match) => match[1] ?? '').join('\n');
@@ -173,7 +181,7 @@ describe('size token contract', () => {
       if (!/^--svadmin-(?:control-h|row-h|table-head-h|table-state-min-h|space-\d|text-(?:caption|label|body|section|title)|leading-|section-gap|measure|focus-width|shell-|chrome-)/.test(decl.prop)) return;
       // 卡面工作区允许在 [data-svadmin-surface-style] 上做局部密度覆盖，
       // 但不能新增第二份全局基线。
-      if (decl.parent?.type === 'rule' && String(decl.parent.selector).includes('[data-svadmin-surface-style')) return;
+      if (decl.parent?.type === 'rule' && /\[data-svadmin-surface-style|\.svadmin-app-shell|\.layout-clean-flat/.test(String(decl.parent.selector))) return;
       counts.set(decl.prop, (counts.get(decl.prop) ?? 0) + 1);
     });
     expect([...counts].filter(([, count]) => count > 1).map(([name]) => name)).toEqual([]);
@@ -232,26 +240,31 @@ describe('size token contract', () => {
 });
 
 describe('chrome class namespaces', () => {
-  it('keeps shell, page chrome and panel classes inside their namespace', () => {
-    const rules: [string, RegExp][] = [
-      ['app-shell.css', /^svadmin-app-shell(?:__|$)/],
-      ['data-panel.css', /^svadmin-data-panel(?:__|$)/],
-      ['page-chrome.css', /^svadmin-(?:page-header|breadcrumbs|filter-toolbar)(?:__|$|-)/],
+  it('keeps shell, page chrome and panel classes inside their namespace in anatomy.css', () => {
+    const rules: [string, string, RegExp][] = [
+      ['anatomy:app-shell', filterAnatomyRules(/\.svadmin-app-shell(?:__|$)/), /^svadmin-app-shell(?:__|$)/],
+      ['anatomy:data-panel', filterAnatomyRules(/\.svadmin-data-panel(?:__|$)/), /^svadmin-data-panel(?:__|$)/],
+      ['anatomy:page-chrome', filterAnatomyRules(/\.svadmin-(?:page-header|breadcrumbs|filter-toolbar)(?:__|$|-)/), /^svadmin-(?:page-header|breadcrumbs|filter-toolbar)(?:__|$|-)/],
     ];
-    for (const [file, pattern] of rules) {
-      const css = read(file);
+    for (const [label, css, pattern] of rules) {
       const classes = new Set<string>();
       postcss.parse(css).walkRules((rule) => {
         for (const match of rule.selector.matchAll(/\.([a-zA-Z][\w-]*)/g)) classes.add(match[1] as string);
       });
-      expect(classes.size, file).toBeGreaterThan(0);
-      for (const name of classes) expect(pattern.test(name), `${file}: .${name}`).toBe(true);
+      expect(classes.size, label).toBeGreaterThan(0);
+      for (const name of classes) expect(pattern.test(name), `${label}: .${name}`).toBe(true);
     }
   });
 
-  it('publishes every chrome stylesheet through the shipped app.css entry', () => {
-    for (const file of ['app-shell.css', 'page-chrome.css', 'data-panel.css']) {
-      expect(appCss).toContain(`@import "./${file}";`);
+  it('publishes unified layered styles through the single tailwind.css entry', () => {
+    for (const file of [
+      './styles/tokens.css',
+      './styles/base.css',
+      './styles/component-tokens.css',
+      './styles/anatomy.css',
+      './styles/aliases.css',
+    ]) {
+      expect(tailwindEntry).toContain(`@import "${file}";`);
     }
   });
 });

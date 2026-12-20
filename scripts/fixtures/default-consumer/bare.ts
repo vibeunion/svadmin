@@ -1,5 +1,5 @@
 import { mount } from 'svelte';
-import '@svadmin/ui/app.css';
+import './app.css';
 import BareApp from './BareApp.svelte';
 
 const target = document.getElementById('app');

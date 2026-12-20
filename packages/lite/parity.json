@@ -1,17 +1,17 @@
 {
-  "timestamp": "2026-12-12T22:04:46.091Z",
-  "totalComponents": 646,
+  "timestamp": "2026-12-19T17:11:21.981Z",
+  "totalComponents": 647,
   "adaptedCount": 264,
   "fallbackCount": 328,
-  "spaOnlyCount": 54,
+  "spaOnlyCount": 55,
   "missingCount": 0,
   "overallCoveragePercentage": 100,
-  "exactPercentage": 40.9,
-  "fallbackPercentage": 50.8,
+  "exactPercentage": 40.8,
+  "fallbackPercentage": 50.7,
   "behaviorVerifiedCount": 593,
-  "behaviorVerifiedPercentage": 91.8,
+  "behaviorVerifiedPercentage": 91.7,
   "behaviorAssertedCount": 593,
-  "behaviorAssertedPercentage": 91.8,
+  "behaviorAssertedPercentage": 91.7,
   "categories": {
     "pages": {
       "category": "pages",
@@ -28,14 +28,14 @@
     },
     "advanced": {
       "category": "advanced",
-      "total": 208,
+      "total": 209,
       "adapted": 45,
       "fallback": 127,
-      "spaOnly": 36,
+      "spaOnly": 37,
       "missing": 0,
       "percentage": 100,
-      "exactRate": 21.6,
-      "fallbackRate": 61.1,
+      "exactRate": 21.5,
+      "fallbackRate": 60.8,
       "behaviorVerified": 172,
       "behaviorAsserted": 172
     },
@@ -4006,6 +4006,14 @@
       "status": "spa_only",
       "strategy": "免适配 (表单字段联动求值与条件显隐)",
       "note": "SSR 不持有字段依赖图；服务端校验必须独立执行"
+    },
+    {
+      "name": "FormProvider",
+      "uiComponent": "FormProvider.svelte",
+      "category": "advanced",
+      "status": "spa_only",
+      "strategy": "免适配 (多表单命名协同与跨表单联动上下文)",
+      "note": "包裹多个命名 Form 提供 onFormChange 与 onFormFinish 跨表单编排。"
     },
     {
       "name": "Access",

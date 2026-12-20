@@ -16,7 +16,17 @@
   import { ChevronDown, ChevronRight, GripVertical } from '@lucide/svelte';
   import type { BaseRecord, CrudOperator, Filter, FieldDefinition } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { joinInlineStyles, type ResolvedSemanticAnatomy, type SemanticSlotsFor } from '../semantic-anatomy.js';
+  import { isCellInGridRange, type GridCellCoord, type GridCellRange } from '../virtual-window.js';
   import { cn } from '../utils.js';
+  import {
+    buildAutoTableColumnWindow,
+    buildVirtualBodyCellSlots,
+    buildVirtualGroupHeaderSlots,
+    buildVirtualHeaderSlots,
+    handleAutoTableGridKeydown,
+    mergeReorderedVirtualColumns,
+  } from './auto-table-2d-grid.js';
   import { Checkbox } from './ui/checkbox/index.js';
   import * as ContextMenu from './ui/context-menu/index.js';
   import * as TableUI from './ui/table/index.js';
@@ -106,6 +116,11 @@
     summary?: Snippet<[{ data: BaseRecord[]; total: number; visibleColumnsCount: number }]>;
     summaryColumns?: readonly AutoTableSummaryColumn[];
     columnEmptyText?: string | false | undefined;
+    columnVirtualization?: boolean | undefined;
+    columnOverscan?: number | undefined;
+    cellNavigation?: boolean | undefined;
+    onCellCopy?: ((tsv: string, range: GridCellRange) => void) | undefined;
+    tableAnatomy?: ResolvedSemanticAnatomy<SemanticSlotsFor<'Table'>> | undefined;
     rowClassName?: ((record: Record<string, unknown>, index: number) => string | undefined) | undefined;
     onRowClick?: ((record: Record<string, unknown>, index: number, event: MouseEvent) => void) | undefined;
     onRowDoubleClick?: ((record: Record<string, unknown>, index: number, event: MouseEvent) => void) | undefined;
@@ -204,6 +219,11 @@
     onToggleColumnSort,
     onApplyHeaderFilter,
     columnEmptyText,
+    columnVirtualization = false,
+    columnOverscan = 2,
+    cellNavigation = false,
+    onCellCopy,
+    tableAnatomy,
     onClearHeaderFilter,
     onReorderVisibleRow,
     onVirtualScrollTopChange,
@@ -217,6 +237,25 @@
   let draggedRowIndex = $state<number | null>(null);
   let dragOverRowIndex = $state<number | null>(null);
   let dragDropPosition = $state<'before' | 'after' | null>(null);
+  let containerScrollLeft = $state(0);
+  let containerViewportWidth = $state(960);
+  let focusedCell = $state<GridCellCoord | null>(null);
+  let anchorCell = $state<GridCellCoord | null>(null);
+  const dataColumnIds = $derived(visibleLeafColumnIds.filter((colId) => !colId.startsWith('_')));
+  const dataColIndexMap = $derived(new Map(dataColumnIds.map((colId, idx) => [colId, idx])));
+  const activeGridRange = $derived<GridCellRange | null>(
+    cellNavigation && focusedCell ? { anchor: anchorCell ?? focusedCell, focus: focusedCell } : null,
+  );
+  const columnWindowPlan = $derived.by(() => {
+    const visibleCols = table_getAllLeafColumns(tbl).filter((col) => isColumnVisible(col.id));
+    return buildAutoTableColumnWindow({
+      columns: visibleCols.map((col) => ({ key: col.id, fixed: stickySide(col) || undefined, widthPx: column_getSize(col) })),
+      scrollLeft: containerScrollLeft,
+      viewportWidth: containerViewportWidth,
+      enabled: Boolean(columnVirtualization),
+      overscan: columnOverscan,
+    });
+  });
 
   function clearDragState(): void {
     draggedRowIndex = null;
@@ -238,7 +277,7 @@
     if (isInteractiveRowTarget(event.target) && event.target !== event.currentTarget) return;
     const currentRowEl = event.currentTarget as HTMLElement | null;
     if (!currentRowEl) return;
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    if (!cellNavigation && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       const tbody = currentRowEl.closest('tbody');
       if (!tbody) return;
       const rowEls = [...tbody.querySelectorAll<HTMLElement>('tr[data-svadmin-table-row]')];
@@ -284,36 +323,61 @@
 </script>
 
 <!-- Desktop Table (hidden on mobile) -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
   bind:this={desktopTableEl}
   class="svadmin-auto-table__desktop"
+  role={cellNavigation ? 'application' : undefined}
+  tabindex={cellNavigation ? 0 : undefined}
   data-bordered={bordered ? 'true' : undefined}
   data-stripe={stripe ? 'true' : undefined}
   data-table-size={tableSize}
   data-scroll-start={scrollStartEdge ? 'true' : undefined}
   data-scroll-end={scrollEndEdge ? 'true' : undefined}
   data-svadmin-virtual={virtual ? 'true' : undefined}
+  data-svadmin-col-virtual={columnWindowPlan.isVirtualized ? 'true' : undefined}
+  data-svadmin-cell-nav={cellNavigation ? 'true' : undefined}
+  onkeydown={(event: KeyboardEvent) => {
+    const res = handleAutoTableGridKeydown({
+      event, enabled: Boolean(cellNavigation), focusedCell, anchorCell,
+      rows: displayTableRows, primaryKey, dataColumnIds, onCellCopy,
+    });
+    if (res.handled) { focusedCell = res.focusedCell; anchorCell = res.anchorCell; }
+  }}
 >
   <TableUI.Root
     density={currentDensity}
-    containerStyle={virtual || stickyHeader ? `max-height:${virtualViewportHeight}px;overflow:auto;` : undefined}
+    containerClass={tableAnatomy?.classes.viewport}
+    containerStyle={joinInlineStyles(
+      virtual || stickyHeader ? `max-height:${virtualViewportHeight}px;overflow:auto;` : columnVirtualization ? 'overflow-x:auto;' : undefined,
+      tableAnatomy?.styles.viewport,
+    )}
     oncontainerscroll={(event: Event) => {
-      if (virtual) onVirtualScrollTopChange((event.currentTarget as HTMLElement).scrollTop);
+      const el = event.currentTarget as HTMLElement;
+      if (virtual) onVirtualScrollTopChange(el.scrollTop);
+      if (columnVirtualization) {
+        containerScrollLeft = el.scrollLeft;
+        if (el.clientWidth > 0) containerViewportWidth = el.clientWidth;
+      }
     }}
   >
     <TableUI.Header
       data-svadmin-table-head
-      class={stickyHeader ? 'sticky top-0 z-20 bg-muted shadow-2xs' : undefined}
+      class={cn(stickyHeader ? 'sticky top-0 z-20 bg-muted shadow-2xs' : undefined, tableAnatomy?.classes.header)}
+      style={tableAnatomy?.styles.header}
       data-sticky-header={stickyHeader ? 'true' : undefined}
     >
       {#if headerGroups.length === 1 && !columnGroups?.length}
         {#each headerGroups as headerGroup, _i (_i)}
           {@const visibleHeaders = headerGroup.headers.filter((header: Header<TableFeatures, TableRecord, unknown>) => isColumnVisible(header.column.id))}
           <DraggableHeader
-            columns={visibleHeaders.map((header) => ({ id: header.column.id, header }))}
-            onReorder={onSetColumnOrder}
+            columns={buildVirtualHeaderSlots(visibleHeaders, columnWindowPlan)}
+            onReorder={(slots) => onSetColumnOrder(mergeReorderedVirtualColumns(visibleHeaders.map((h) => h.column.id), slots))}
           >
             {#snippet header(col, _index, dragProps)}
+              {#if col.kind === 'spacer'}
+                <TableUI.Head aria-hidden="true" data-virtual-col-spacer={col.side} style="width:{col.widthPx}px;min-width:{col.widthPx}px;max-width:{col.widthPx}px;padding:0;border:0;" />
+              {:else}
               {@const header = col.header}
               {@const headField = visibleFields.find((f) => f.key === header.id)}
               {@const sticky = stickySide(header.column)}
@@ -331,8 +395,9 @@
                   headField?.align === 'right' && 'text-end',
                   !sticky && resizableColumns ? 'relative' : '',
                   dragProps.class,
+                  tableAnatomy?.classes.headerCell,
                 )}
-                style={headerColumnStyle(header, resizableColumns)}
+                style={joinInlineStyles(headerColumnStyle(header, resizableColumns || columnWindowPlan.isVirtualized), tableAnatomy?.styles.headerCell)}
               >
                 {#if header.id === '_select'}
                   {@const allRowsChecked = allMatchingSelected || table_getIsAllRowsSelected(tbl)}
@@ -389,28 +454,31 @@
                   ></button>
                 {/if}
               </TableUI.Head>
+              {/if}
             {/snippet}
           </DraggableHeader>
         {/each}
       {:else}
         {#each headerGroups as headerGroup, groupIndex (groupIndex)}
           <TableUI.Row>
-            {#each headerGroup.headers as header (header.id)}
-              {@const isGroupHeader = header.subHeaders.length > 0}
-              {@const hasVisibleLeaf = isGroupHeader ? header.column.getLeafColumns().some((leaf) => isColumnVisible(leaf.id)) : isColumnVisible(header.column.id)}
-              {#if !header.isPlaceholder && hasVisibleLeaf}
+            {#each buildVirtualGroupHeaderSlots(headerGroup.headers, columnWindowPlan, isColumnVisible) as groupSlot (groupSlot.id)}
+              {#if groupSlot.kind === 'spacer'}
+                <TableUI.Head aria-hidden="true" data-virtual-col-spacer={groupSlot.side} style="width:{groupSlot.widthPx}px;min-width:{groupSlot.widthPx}px;max-width:{groupSlot.widthPx}px;padding:0;border:0;" />
+              {:else}
+                {@const header = groupSlot.header}
+                {@const isGroupHeader = header.subHeaders.length > 0}
                 {@const sticky = isGroupHeader ? false : stickySide(header.column)}
                 {@const stickyEdge = isGroupHeader ? undefined : stickyEdgeAttr(header.column, stickyEdgeIds)}
-                {@const headRowSpan = !isGroupHeader && headerGroups.length - groupIndex > 1 ? headerGroups.length - groupIndex : undefined}
+                {@const headRowSpan = !isGroupHeader && !columnWindowPlan.isVirtualized && headerGroups.length - groupIndex > 1 ? headerGroups.length - groupIndex : undefined}
                 <TableUI.Head
                   data-svadmin-field={isGroupHeader ? undefined : header.id}
                   data-svadmin-column-group={isGroupHeader ? header.column.id : undefined}
-                  colspan={header.colSpan > 1 ? header.colSpan : undefined}
+                  colspan={groupSlot.colSpan > 1 ? groupSlot.colSpan : undefined}
                   rowspan={headRowSpan}
                   {sticky}
                   data-sticky-edge={stickyEdge}
                   class={cn('border-b border-border bg-muted/25 font-medium tracking-normal text-muted-foreground', sticky ? 'z-30' : stickyHeader ? 'z-20' : '', isGroupHeader ? 'text-center border-x border-border/50' : '', !sticky && resizableColumns && !isGroupHeader ? 'relative' : '')}
-                  style={isGroupHeader ? undefined : headerColumnStyle(header, resizableColumns)}
+                  style={isGroupHeader ? undefined : headerColumnStyle(header, resizableColumns || columnWindowPlan.isVirtualized)}
                 >
                   {#if isGroupHeader}
                     {typeof header.column.columnDef.header === 'function' ? header.column.columnDef.header(header.getContext()) : header.id}
@@ -472,7 +540,7 @@
         {/each}
       {/if}
     </TableUI.Header>
-    <TableUI.Body>
+    <TableUI.Body class={tableAnatomy?.classes.body} style={tableAnatomy?.styles.body}>
       {#if virtualWindow && virtualWindow.topSpacerHeight > 0}
         <TableUI.Row aria-hidden="true" data-virtual-spacer="top">
           <TableUI.Cell colspan={Math.max(1, visibleLeafColumnIds.length)} style="height:{virtualWindow.topSpacerHeight}px;padding:0;border:0;" />
@@ -532,7 +600,9 @@
                   rowDropPos === 'after' ? 'border-b-2 border-b-primary bg-primary/5' : '',
                   onRowClick || onRowDoubleClick ? 'cursor-pointer' : '',
                   rowClassName?.(row.original, rowIndex),
+                  tableAnatomy?.classes.row,
                 )}
+                style={tableAnatomy?.styles.row}
                 data-svadmin-table-row
                 tabindex={0}
                 data-virtual-row-id={virtual ? row.id : undefined}
@@ -544,7 +614,14 @@
                 onclick={(event: MouseEvent) => { if (onRowClick && !isInteractiveRowTarget(event.target)) onRowClick(row.original, rowIndex, event); }}
                 ondblclick={(event: MouseEvent) => { if (onRowDoubleClick && !isInteractiveRowTarget(event.target)) onRowDoubleClick(row.original, rowIndex, event); }}
               >
-                {#each visibleCells as cell, _i (_i)}
+                {#each buildVirtualBodyCellSlots(visibleCells, columnWindowPlan) as cellSlot (cellSlot.key)}
+                  {#if cellSlot.kind === 'spacer'}
+                    <TableUI.Cell aria-hidden="true" data-virtual-col-spacer={cellSlot.side} style="width:{cellSlot.widthPx}px;min-width:{cellSlot.widthPx}px;max-width:{cellSlot.widthPx}px;padding:0;border:0;" />
+                  {:else}
+                  {@const cell = cellSlot.cell}
+                  {@const dataColIdx = dataColIndexMap.get(cell.column.id)}
+                  {@const isGridFocused = Boolean(cellNavigation && dataColIdx !== undefined && focusedCell?.rowIndex === rowIndex && focusedCell?.colIndex === dataColIdx)}
+                  {@const isGridSelected = Boolean(cellNavigation && dataColIdx !== undefined && isCellInGridRange(activeGridRange, rowIndex, dataColIdx))}
                   {@const span = cellSpanMatrix.get(`${rowIndex}:${cell.column.id}`)}
                   {#if !span?.covered}
                     {@const sticky = stickySide(cell.column)}
@@ -580,12 +657,22 @@
                     {/snippet}
                     <TableUI.Cell
                       data-svadmin-field={cell.column.id}
+                      data-grid-cell={cellNavigation && dataColIdx !== undefined ? `${rowIndex}:${dataColIdx}` : undefined}
+                      data-grid-focused={isGridFocused ? 'true' : undefined}
+                      data-grid-in-range={isGridSelected ? 'true' : undefined}
+                      aria-selected={cellNavigation && dataColIdx !== undefined ? isGridSelected : undefined}
+                      onclick={cellNavigation && dataColIdx !== undefined ? (e: MouseEvent) => {
+                        const next = { rowIndex, colIndex: dataColIdx };
+                        focusedCell = next;
+                        anchorCell = e.shiftKey && anchorCell ? anchorCell : next;
+                        desktopTableEl?.focus({ preventScroll: true });
+                      } : undefined}
                       {sticky}
                       data-sticky-edge={stickyEdge}
-                      class={sticky ? 'z-10' : undefined}
+                      class={cn(sticky ? 'z-10' : undefined, isGridSelected && 'bg-primary/10', isGridFocused && 'ring-2 ring-inset ring-primary', tableAnatomy?.classes.cell)}
                       rowspan={span && span.rowSpan > 1 ? span.rowSpan : undefined}
                       colspan={span && span.colSpan > 1 ? span.colSpan : undefined}
-                      style={columnStickyStyle(cell.column, resizableColumns ? column_getSize(cell.column) : undefined)}
+                      style={joinInlineStyles(columnStickyStyle(cell.column, (resizableColumns || columnWindowPlan.isVirtualized) ? column_getSize(cell.column) : undefined), tableAnatomy?.styles.cell)}
                     >
                       {@const treeMeta = cell.column.id === firstDataColumnId && treeMetaMap ? treeMetaMap.get(String(id)) : undefined}
                       {@const isDragHandleCol = draggableRows && (dragSortKey ? cell.column.id === dragSortKey : cell.column.id === (firstDataColumnId ?? visibleCells[0]?.column.id))}
@@ -637,6 +724,7 @@
                       {/if}
                     </TableUI.Cell>
                   {/if}
+                  {/if}
                 {/each}
               </TableUI.Row>
             {/snippet}
@@ -677,7 +765,7 @@
       {/if}
     </TableUI.Body>
     {#if summary}
-      <TableUI.Footer class="bg-muted/30 font-medium">
+      <TableUI.Footer class={cn('bg-muted/30 font-medium', tableAnatomy?.classes.footer)} style={tableAnatomy?.styles.footer}>
         {@render summary({ data: pageRecordsData.map((r) => copyTableRecordForKey(r, primaryKey)), total, visibleColumnsCount: visibleLeafColumnIds.length })}
       </TableUI.Footer>
     {:else if summaryColumns && summaryColumns.length > 0}

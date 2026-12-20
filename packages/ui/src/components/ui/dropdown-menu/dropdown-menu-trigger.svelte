@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { cn, type WithElementRef } from "../../../utils.js";
+	import { joinInlineStyles, type ResolvedSemanticAnatomy, type SemanticSlotsFor } from "../../../semantic-anatomy.js";
 	import type { HTMLButtonAttributes } from "svelte/elements";
 	import { getContext } from "svelte";
 
@@ -8,6 +9,7 @@
 	let {
 		ref = $bindable(null),
 		class: className,
+		style: styleProp,
 		children,
 		child,
 		...restProps
@@ -19,6 +21,8 @@
 	const setOpen = getContext<((next: boolean) => void) | undefined>("svadmin-dropdown-set-open");
 	const contentBridge = getContext<{ node: HTMLElement | null } | undefined>("svadmin-dropdown-content");
 	const hoverCtrl = getContext<{ cancelClose: () => void; scheduleClose: () => void } | undefined>("svadmin-dropdown-hover");
+	const getAnatomy = getContext<(() => ResolvedSemanticAnatomy<SemanticSlotsFor<"Dropdown">>) | undefined>("svadmin-dropdown-anatomy");
+	const anatomy = $derived(getAnatomy?.());
 
 	function handleKeydown(e: KeyboardEvent) {
 		if (e.defaultPrevented) return;
@@ -80,10 +84,13 @@
 </script>
 
 {#if child}
+	{@const mergedClass = cn(anatomy?.classes.trigger, className)}
+	{@const mergedStyle = joinInlineStyles(typeof styleProp === "string" ? styleProp : undefined, anatomy?.styles.trigger)}
 	{@render child({
 		props: {
 			...restProps,
-			class: cn(className),
+			...(mergedClass ? { class: mergedClass } : {}),
+			...(mergedStyle ? { style: mergedStyle } : {}),
 			"data-slot": "dropdown-menu-trigger",
 			onclick: handleClick,
 			onmouseenter: handleMouseEnter,
@@ -98,7 +105,8 @@
 		data-slot="dropdown-menu-trigger"
 		aria-haspopup="menu"
 		aria-expanded={getOpen?.() ?? false}
-		class={cn(className)}
+		class={cn(anatomy?.classes.trigger, className)}
+		style={joinInlineStyles(typeof styleProp === "string" ? styleProp : undefined, anatomy?.styles.trigger)}
 		{...restProps}
 		onclick={handleClick}
 		onmouseenter={handleMouseEnter}

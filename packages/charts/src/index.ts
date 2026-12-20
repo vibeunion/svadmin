@@ -1,3 +1,4 @@
+export { default as Chart, type UnifiedChartKind, type UnifiedChartProps } from './components/Chart.svelte';
 export { default as AreaChart } from './components/AreaChart.svelte';
 export { default as BarChart } from './components/BarChart.svelte';
 export { default as LineChart } from './components/LineChart.svelte';

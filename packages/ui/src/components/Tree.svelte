@@ -6,8 +6,14 @@
   import { componentText, resolveComponentLocale } from './component-messages.js';
   import { hasComponentConfig, isRtlDirection, resolveSizeToken, useComponentConfig, useRenderEmpty } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
-  import { treeRecipe, type TreeClassNames } from '../recipes.js';
+  import { treeRecipe } from '../recipes.js';
   import { cn } from '../utils.js';
+  import {
+    joinInlineStyles,
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import { splitHighlightSegments } from './text-highlight.js';
   import { filterTreeNodes, isDescendantKey, remapTreeFieldNames, type TreeFieldNames } from './tree-utils.js';
 
@@ -83,6 +89,9 @@
     searchValue?: string;
     filterTreeNode?: (node: TreeNode, query: string) => boolean;
     highlightSearch?: boolean;
+    /** 启用树节点虚拟滚动（`virtualized` 的简写别名；显式设为 `true` 时无视阈值立即启用虚拟视口）。 */
+    virtual?: boolean | undefined;
+    virtualHeight?: number | undefined;
     virtualized?: boolean;
     virtualThreshold?: number;
     itemHeight?: number;
@@ -95,7 +104,9 @@
     extra?: Snippet<[TreeNode]>;
     emptyText?: string;
     class?: string;
-    classNames?: TreeClassNames | undefined;
+    style?: string | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Tree'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Tree'>> | undefined;
     onexpand?: (keys: string[]) => void;
     onExpand?: (keys: string[]) => void;
     onselect?: (keys: string[], nodes: TreeNode[]) => void;
@@ -118,9 +129,9 @@
     actionOnClick, expandOnDoubleClick = false, multiple = false, defaultExpandAll = false,
     showLine = false, draggable = false, allowDrop, disabled: disabledProp,
     searchValue = '', filterTreeNode, highlightSearch = true,
-    virtualized = false, virtualThreshold = 50, itemHeight = 32, viewportHeight = 320,
+    virtual: virtualAlias, virtualHeight, virtualized = false, virtualThreshold = 50, itemHeight = 32, viewportHeight: viewportHeightProp = 320,
     fieldNames, loadChildren, loadMore, icon: nodeIcon, titleRender, extra: extraRender,
-    emptyText: emptyTextProp, class: className = '', classNames,
+    emptyText: emptyTextProp, class: className = '', style: styleProp, classNames, styles: slotStyles,
     onexpand,
     onExpand,
     onselect,
@@ -260,8 +271,9 @@
   });
 
   let treeScrollTop = $state(0);
+  const viewportHeight = $derived(virtualHeight ?? viewportHeightProp);
   const resolvedLoadChildren = $derived(loadMore ?? loadChildren);
-  const shouldVirtualize = $derived(virtualized && visible.length >= virtualThreshold);
+  const shouldVirtualize = $derived(virtualAlias === true ? visible.length > 0 : (Boolean(virtualAlias ?? virtualized) && visible.length >= virtualThreshold));
   const virtualStart = $derived(shouldVirtualize ? Math.max(0, Math.floor(treeScrollTop / itemHeight) - 5) : 0);
   const virtualEnd = $derived(
     shouldVirtualize ? Math.min(visible.length, Math.ceil((treeScrollTop + viewportHeight) / itemHeight) + 5) : visible.length,
@@ -572,7 +584,19 @@
   }
 
   const toggleable = (node: NormalizedTreeNode): boolean => Boolean(childrenOf(node)?.length) || needsLoad(node);
-  const slots = $derived(treeRecipe({ showLine, classNames }));
+  const baseSlots = $derived(treeRecipe({ showLine }));
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'Tree',
+      props: { size, blockNode, checkable, selectable, multiple, showLine, draggable, disabled, virtualized },
+      baseClasses: baseSlots,
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles: slotStyles,
+    }),
+  );
+  const slots = $derived(anatomy.classes);
 </script>
 
 {#snippet treeRow(item: { node: NormalizedTreeNode; depth: number; parentId?: string; ancestorLines: boolean[]; isLast: boolean }, position: number, rowHeight?: number)}
@@ -586,8 +610,9 @@
     class:is-disabled={disabled || node.disabled}
     class:is-dragging={dragId === node.id}
     data-drop-position={dropTarget?.id === node.id ? dropTarget.position : undefined}
+    data-drop-level={dropTarget?.id === node.id ? item.depth : undefined}
     draggable={draggable && !disabled && !node.disabled ? 'true' : undefined}
-    style={`${rowHeight !== undefined ? `height:${rowHeight}px;` : ''}--svadmin-tree-line-offset:${item.depth * 1.25}rem;`}
+    style={joinInlineStyles(`${rowHeight !== undefined ? `height:${rowHeight}px;` : ''}--svadmin-tree-line-offset:${item.depth * 1.25}rem;`, anatomy.styles.row)}
     data-has-depth={item.depth > 0 ? 'true' : undefined}
     ondragstart={(event) => handleDragStart(event, node)}
     ondragover={(event) => handleDragOver(event, node)}
@@ -608,11 +633,12 @@
         style:inset-inline-start={`${(item.depth - 1) * 1.25 + 0.625}rem`}
       ></span>
     {/if}
-    <span class={slots.indent} style:padding-inline-start={`${item.depth * 1.25}rem`}>
+    <span class={slots.indent} style={joinInlineStyles(`padding-inline-start:${item.depth * 1.25}rem`, anatomy.styles.indent)}>
       {#if toggleable(node)}
         <button
           type="button"
           class={slots.switcher}
+          style={anatomy.styles.switcher}
           aria-label={`${expanded.has(node.id) ? componentText(i18n, activeLocale, 'tree.collapse', config.localeMessages) : componentText(i18n, activeLocale, 'tree.expand', config.localeMessages)} ${node.label}`}
           tabindex="-1"
           disabled={disabled || node.disabled}
@@ -625,7 +651,7 @@
           {/if}
         </button>
       {:else}
-        <span class={cn(slots.switcher, 'svadmin-tree__switcher--leaf')} aria-hidden="true"></span>
+        <span class={cn(slots.switcher, 'svadmin-tree__switcher--leaf')} style={anatomy.styles.switcher} aria-hidden="true"></span>
       {/if}
       {#if checkable}
         <Checkbox
@@ -649,6 +675,7 @@
         aria-disabled={node.disabled || disabled || undefined}
         tabindex={focusedId === node.id || (focusedId === undefined && position === 0) ? 0 : -1}
         class={slots.item}
+        style={anatomy.styles.item}
         onclick={() => handleRowClick(node)}
         ondblclick={() => handleRowDblClick(node)}
         onfocusin={() => { focusedId = node.id; }}
@@ -657,7 +684,7 @@
         {#if nodeIcon}
           <span class="svadmin-tree__icon inline-flex shrink-0 items-center">{@render nodeIcon({ node, expanded: expanded.has(node.id) })}</span>
         {/if}
-        <span class={slots.label}>
+        <span class={slots.label} style={anatomy.styles.label}>
           {#if titleRender}
             {@render titleRender(node)}
           {:else if highlightSearch && searchValue.trim()}
@@ -684,7 +711,7 @@
   data-disabled={disabled || undefined}
   data-size={size}
   data-block-node={blockNode ? 'true' : undefined}
-  style={shouldVirtualize ? `max-height:${viewportHeight}px;overflow-y:auto;` : undefined}
+  style={joinInlineStyles(shouldVirtualize ? `max-height:${viewportHeight}px;overflow-y:auto;` : undefined, styleProp, anatomy.styles.root)}
   onscroll={(event) => { if (shouldVirtualize) treeScrollTop = event.currentTarget.scrollTop; }}
 >
   {#if shouldVirtualize}
@@ -700,9 +727,9 @@
       {@render treeRow(item, position)}
     {:else}
       {#if renderEmpty && emptyTextProp === undefined}
-        <div class={slots.empty}>{@render renderEmpty()}</div>
+        <div class={slots.empty} style={anatomy.styles.empty}>{@render renderEmpty()}</div>
       {:else}
-        <p class={slots.empty}>{emptyText}</p>
+        <p class={slots.empty} style={anatomy.styles.empty}>{emptyText}</p>
       {/if}
     {/each}
   {/if}
@@ -720,9 +747,9 @@
   .svadmin-tree__item:focus-visible { box-shadow: inset 0 0 0 var(--svadmin-focus-width) var(--ring); }
   .svadmin-tree__row.is-disabled { cursor: not-allowed; opacity: 1; color: var(--svadmin-text-4); }
   .svadmin-tree__row.is-dragging { opacity: 0.45; }
-  .svadmin-tree__row[data-drop-position='inside'] { background: color-mix(in srgb, var(--primary) 14%, transparent); }
+  .svadmin-tree__row[data-drop-position='inside'] { background: color-mix(in srgb, var(--primary) 14%, transparent); box-shadow: inset 0 0 0 1px var(--primary); }
   .svadmin-tree__row[data-drop-position='before']::before,
-  .svadmin-tree__row[data-drop-position='after']::after { position: absolute; inset-inline: 0; height: 2px; background: var(--primary); content: ''; }
+  .svadmin-tree__row[data-drop-position='after']::after { position: absolute; inset-inline-start: var(--svadmin-tree-line-offset, 0px); inset-inline-end: 0; height: 2px; background: var(--primary); border-radius: 999px; content: ''; }
   .svadmin-tree__row[data-drop-position='before']::before { inset-block-start: 0; }
   .svadmin-tree__row[data-drop-position='after']::after { inset-block-end: 0; }
   .svadmin-tree__indent { display: flex; align-items: center; gap: var(--svadmin-space-1); min-height: var(--svadmin-tree-node-height, 2rem); padding-block: 0.2rem; padding-inline-end: var(--svadmin-space-2); }

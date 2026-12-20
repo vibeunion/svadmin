@@ -19,6 +19,13 @@
 	import { createAttachmentKey } from "svelte/attachments";
 	import type { HTMLAttributes } from "svelte/elements";
 	import { cn } from "../../../utils.js";
+	import { useComponentConfig } from "../../component-config.js";
+	import {
+		joinInlineStyles,
+		resolveSemanticAnatomy,
+		type SemanticSlotResolver,
+		type SemanticSlotsFor,
+	} from "../../../semantic-anatomy.js";
 	import { getTooltipLayerContext } from "./tooltip-context.svelte.js";
 	import {
 		registerTooltipLayer,
@@ -73,6 +80,8 @@
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof TooltipPortal>>;
 		size?: "default" | "mini";
 		color?: string;
+		classNames?: SemanticSlotResolver<SemanticSlotsFor<"Tooltip">> | undefined;
+		styles?: SemanticSlotResolver<SemanticSlotsFor<"Tooltip">> | undefined;
 	};
 
 	let {
@@ -109,14 +118,27 @@
 		portalProps,
 		size = "default",
 		color,
+		classNames,
+		styles: slotStyles,
 		...domProps
 	}: TooltipContentProps = $props();
 
+	const config = useComponentConfig();
 	const tooltip = getTooltipLayerContext();
+	let resolvedSide = $state<Side>("top");
+	const localAnatomy = $derived(
+		resolveSemanticAnatomy({
+			component: "Tooltip",
+			props: { open: tooltip.open, side: resolvedSide, size, color },
+			configClassNames: config.semanticClassNames,
+			configStyles: config.semanticStyles,
+			classNames,
+			styles: slotStyles,
+		}),
+	);
 	const unregisterContentId = tooltip.registerContentId(() => id ?? tooltip.defaultContentId);
 	let x = $state(-10_000);
 	let y = $state(-10_000);
-	let resolvedSide = $state<Side>("top");
 	let arrowX = $state<number | undefined>();
 	let arrowY = $state<number | undefined>();
 	let arrowStaticSide = $state<Side>("bottom");
@@ -168,6 +190,8 @@
 		cn(
 			"animate-in fade-in-0 zoom-in-95 inline-flex items-center gap-1.5 rounded-sm px-3 text-sm leading-[1.5715] has-data-[slot=kbd]:pe-1.5 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm shadow-md z-50 w-fit max-w-xs",
 			size === "mini" ? "min-h-[30px] py-1" : "min-h-[38px] py-2",
+			tooltip.anatomy?.classes.content,
+			localAnatomy.classes.content,
 			className
 		)
 	);
@@ -187,6 +211,8 @@
 	const contentStyle = $derived(
 		[
 			serializeStyle(style),
+			tooltip.anatomy?.styles.content,
+			localAnatomy.styles.content,
 			resolvedColor ? `background-color: ${resolvedColor}` : undefined,
 			resolvedTextColor ? `color: ${resolvedTextColor}` : undefined,
 			`position: ${strategy}`,
@@ -355,8 +381,8 @@
 					bind:this={arrowRef}
 					aria-hidden="true"
 					data-side={resolvedSide}
-					style={[arrowStyle, resolvedColor ? `background-color: ${resolvedColor}` : undefined].filter(Boolean).join('; ')}
-					class={cn("svadmin-tooltip-arrow", arrowClasses)}
+					style={joinInlineStyles(arrowStyle, resolvedColor ? `background-color: ${resolvedColor}` : undefined, tooltip.anatomy?.styles.arrow, localAnatomy.styles.arrow)}
+					class={cn("svadmin-tooltip-arrow", tooltip.anatomy?.classes.arrow, localAnatomy.classes.arrow, arrowClasses)}
 				></div>
 			</div>
 		{/if}

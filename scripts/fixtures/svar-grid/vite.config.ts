@@ -1,10 +1,11 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('.', import.meta.url));
 const uiComponents = fileURLToPath(new URL('../../../packages/ui/src/components/', import.meta.url));
 export default defineConfig({
-  root, plugins: [svelte()],
+  root, plugins: [tailwindcss(), svelte()],
   resolve: { dedupe: ['svelte'], alias: [{ find: /^@svadmin\/ui\/components\/(.*)$/, replacement: `${uiComponents}$1` }] },
   ssr: { noExternal: ['@tanstack/svelte-query'] },
   build: { rollupOptions: { input: {

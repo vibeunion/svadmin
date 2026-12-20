@@ -253,7 +253,7 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
       { file: 'packages/ui/src/components/StatisticCardGroup.svelte', contains: 'data-svadmin-component="StatisticCardGroup"' },
       { file: 'packages/ui/src/components/Splitter.svelte', contains: 'data-svadmin-component="Splitter"' },
       { file: 'packages/ui/src/components/Masonry.svelte', contains: 'data-svadmin-component="Masonry"' },
-      { file: 'packages/ui/src/theme-token-export.ts', contains: 'export function exportThemeTokens' },
+      { file: 'packages/ui/src/theme-token-core.ts', contains: 'export function exportThemeTokens' },
     ],
   },
   {
@@ -329,7 +329,7 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
       { file: 'packages/ui/src/components/NumericInput.svelte', contains: "controlsMode = 'embed'" },
       { file: 'packages/ui/src/components/ColorPicker.svelte', contains: 'allowModeSwitch = false' },
       { file: 'packages/ui/src/admin-feedback.svelte.ts', contains: 'export function useAdminFeedback' },
-      { file: 'packages/ui/src/ui-preferences.svelte.ts', contains: 'export function importUiPreferencesSnapshot' },
+      { file: 'packages/ui/src/ui-preferences-snapshot.ts', contains: 'export function importUiPreferencesSnapshot' },
       { file: 'docs/src/components/demos/LiveUiSandbox.svelte', contains: 'data-sv-live-sandbox' },
     ],
   },
@@ -407,7 +407,7 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     note: 'Splits newly added token and Pro-surface styling into dedicated CSS modules inlined into the single zero-compiler published stylesheet.',
     evidence: [
       { file: 'packages/ui/src/styles/component-tokens.css', contains: '--svadmin-table-header-bg' },
-      { file: 'packages/ui/src/styles/pro-surface.css', contains: '.svadmin-toast-item' },
+      { file: 'packages/ui/src/styles/anatomy.css', contains: '.svadmin-toast-item' },
       { file: 'packages/ui/src/components/QueryFilter.svelte', contains: 'actionsLayout' },
       { file: 'packages/ui/src/components/FileUpload.svelte', contains: 'picture-circle' },
       { file: 'packages/ui/src/components/NotificationHost.svelte', contains: 'data-svadmin-notification-progress' },

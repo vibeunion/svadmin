@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 assert.ok(typeof version === 'string' && version.length > 0, 'UI package version is required');
@@ -14,4 +15,16 @@ assert.ok(
 );
 
 writeFileSync(componentPath, component.replace(placeholder, declaration), 'utf8');
-console.info(`[stamp-build-version] embedded UI package version ${version}`);
+
+// Normalize `@source "./recipes.ts"` to `@source "./recipes.js"` in `dist/tailwind.css`.
+const distTailwindPath = fileURLToPath(new URL('../dist/tailwind.css', import.meta.url));
+if (existsSync(distTailwindPath)) {
+  const tailwindCss = readFileSync(distTailwindPath, 'utf8');
+  writeFileSync(
+    distTailwindPath,
+    tailwindCss.replace('@source "./recipes.ts";', '@source "./recipes.js";'),
+    'utf8',
+  );
+}
+
+console.info(`[stamp-build-version] embedded UI package version ${version} and finalized dist/tailwind.css`);

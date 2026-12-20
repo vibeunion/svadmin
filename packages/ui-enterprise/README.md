@@ -8,4 +8,4 @@ Vertical enterprise UI suites for `svadmin`: approval workflow designers, RBAC/A
 bun add @svadmin/ui-enterprise @svadmin/ui @svadmin/core
 ```
 
-Import `@svadmin/ui-enterprise/enterprise.css` alongside `@svadmin/ui/app.css` when your host app does not run Tailwind scanning over `node_modules`.
+Import `@svadmin/ui-enterprise/tailwind.css` (or precompiled `@svadmin/ui-enterprise/enterprise.css`) after `@svadmin/ui/tailwind.css` in your host Tailwind v4 stylesheet.

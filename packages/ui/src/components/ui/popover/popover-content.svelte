@@ -2,6 +2,13 @@
 	import { Popover as PopoverPrimitive } from "bits-ui";
 	import { getContext, type ComponentProps } from "svelte";
 	import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
+	import { useComponentConfig } from "../../component-config.js";
+	import {
+		joinInlineStyles,
+		resolveSemanticAnatomy,
+		type SemanticSlotResolver,
+		type SemanticSlotsFor,
+	} from "../../../semantic-anatomy.js";
 	import PopupPortal from "../popup-portal.svelte";
 	import {
 		POPOVER_TRIGGER_CONTEXT_KEY,
@@ -12,6 +19,9 @@
 	let {
 		ref = $bindable(null),
 		class: className,
+		style: styleProp,
+		classNames,
+		styles: slotStyles,
 		align = "center",
 		sideOffset = 4,
 		zIndex,
@@ -28,10 +38,24 @@
 		class?: string;
 		zIndex?: number;
 		showArrow?: boolean;
+		classNames?: SemanticSlotResolver<SemanticSlotsFor<"Popover">> | undefined;
+		styles?: SemanticSlotResolver<SemanticSlotsFor<"Popover">> | undefined;
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof PopupPortal>> | undefined;
 	} = $props();
 
+	const config = useComponentConfig();
 	const triggerCtx = getContext<PopoverTriggerContextValue | undefined>(POPOVER_TRIGGER_CONTEXT_KEY);
+	const rootAnatomy = $derived(triggerCtx?.getAnatomy?.());
+	const localAnatomy = $derived(
+		resolveSemanticAnatomy({
+			component: "Popover",
+			props: { align, sideOffset, showArrow },
+			configClassNames: config.semanticClassNames,
+			configStyles: config.semanticStyles,
+			classNames,
+			styles: slotStyles,
+		}),
+	);
 	const watermarkGetter = getWatermarkContext();
 	const watermarkOverlayStyle = $derived(buildWatermarkOverlayStyle(watermarkGetter?.()));
 	const customAnchor = $derived(restProps.customAnchor);
@@ -78,8 +102,8 @@
 			{align}
 			{sideOffset}
 			data-watermark-inherit={watermarkOverlayStyle ? "true" : undefined}
-			style={zIndex !== undefined ? `z-index:${zIndex};` : undefined}
-			class={cn("svadmin-popover-content relative", className)}
+			style={joinInlineStyles(zIndex !== undefined ? `z-index:${zIndex}` : undefined, typeof styleProp === "string" ? styleProp : undefined, rootAnatomy?.styles.content, localAnatomy.styles.content)}
+			class={cn("svadmin-popover-content relative", rootAnatomy?.classes.content, localAnatomy.classes.content, className)}
 			onmouseenter={handleMouseEnter}
 			onmouseleave={handleMouseLeave}
 			onfocusin={handleFocusIn}
@@ -93,8 +117,8 @@
 			{align}
 			{sideOffset}
 			data-watermark-inherit={watermarkOverlayStyle ? "true" : undefined}
-			style={zIndex !== undefined ? `z-index:${zIndex};` : undefined}
-			class={cn("svadmin-popover-content relative", className)}
+			style={joinInlineStyles(zIndex !== undefined ? `z-index:${zIndex}` : undefined, typeof styleProp === "string" ? styleProp : undefined, rootAnatomy?.styles.content, localAnatomy.styles.content)}
+			class={cn("svadmin-popover-content relative", rootAnatomy?.classes.content, localAnatomy.classes.content, className)}
 			onmouseenter={handleMouseEnter}
 			onmouseleave={handleMouseLeave}
 			onfocusin={handleFocusIn}
@@ -112,7 +136,7 @@
 				></div>
 			{/if}
 			{#if showArrow}
-				<PopoverPrimitive.Arrow class="fill-popover text-border" />
+				<PopoverPrimitive.Arrow class={cn("fill-popover text-border", rootAnatomy?.classes.arrow, localAnatomy.classes.arrow)} style={joinInlineStyles(rootAnatomy?.styles.arrow, localAnatomy.styles.arrow)} />
 			{/if}
 		</PopoverPrimitive.Content>
 	{/if}

@@ -4,11 +4,17 @@
   import { Button } from './ui/button/index.js';
   import { Loader2 } from '@lucide/svelte';
   import { cn } from '../utils.js';
+  import {
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import { useTranslation } from '@svadmin/core/i18n';
   import { hasComponentConfig, useComponentConfig } from './component-config.js';
   import { componentText } from './component-messages.js';
 
   interface Props {
+    id?: string | undefined;
     open?: boolean;
     visible?: boolean;
     title?: string | Snippet;
@@ -28,6 +34,7 @@
     maskClosable?: boolean;
     mask?: boolean;
     escToClose?: boolean;
+    closedBy?: 'any' | 'closerequest' | 'none';
     closable?: boolean;
     destroyOnClose?: boolean;
     unmountOnExit?: boolean;
@@ -36,6 +43,8 @@
     zIndex?: number;
     getContainer?: HTMLElement | string | (() => HTMLElement | string | null | undefined);
     class?: string;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Drawer'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Drawer'>> | undefined;
     children?: Snippet;
     onOk?:
       | ((event?: MouseEvent) => Promise<unknown>)
@@ -54,6 +63,7 @@
   }
 
   let {
+    id,
     open = $bindable(false),
     visible,
     title,
@@ -73,6 +83,7 @@
     maskClosable,
     mask,
     escToClose,
+    closedBy,
     closable,
     destroyOnClose,
     unmountOnExit,
@@ -81,6 +92,8 @@
     zIndex,
     getContainer,
     class: className = '',
+    classNames,
+    styles: slotStyles,
     children,
     onOk,
     onok,
@@ -104,6 +117,16 @@
   const effectiveOpen = $derived(visible !== undefined ? visible : open);
   const effectiveSide = $derived(placement ?? side);
   const effectiveDestroyOnClose = $derived(destroyOnClose ?? unmountOnExit);
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'Drawer',
+      props: { open: effectiveOpen, side: effectiveSide, loading, resizable },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles: slotStyles,
+    }),
+  );
 
   let prevOpen = $state<boolean | undefined>(undefined);
   $effect(() => {
@@ -149,7 +172,35 @@
       pendingOk = false;
     }
   }
+
+  function attachInvokerTarget(node: HTMLElement): { destroy: () => void } {
+    const onInvoker = (ev: Event): void => {
+      const cmd =
+        (ev as CustomEvent<{ command?: string }>).detail?.command ??
+        (ev as Event & { command?: string }).command;
+      if (cmd === 'show-modal' || cmd === 'show-popover') {
+        setDrawerOpen(true);
+      } else if (cmd === 'close' || cmd === 'request-close' || cmd === 'hide-popover') {
+        handleSheetClose();
+      } else if (cmd === 'toggle-popover') {
+        if (effectiveOpen) handleSheetClose();
+        else setDrawerOpen(true);
+      }
+    };
+    node.addEventListener('svadmin:invoker-command', onInvoker);
+    node.addEventListener('command', onInvoker);
+    return {
+      destroy() {
+        node.removeEventListener('svadmin:invoker-command', onInvoker);
+        node.removeEventListener('command', onInvoker);
+      },
+    };
+  }
 </script>
+
+{#if id}
+  <span {id} hidden aria-hidden="true" data-svadmin-invoker-target="Drawer" use:attachInvokerTarget></span>
+{/if}
 
 <Sheet.Root
   bind:open={() => effectiveOpen, (next) => { if (!next) handleSheetClose(); else setDrawerOpen(true); }}
@@ -160,6 +211,7 @@
   {closable}
   escToClose={isOkLoading ? false : escToClose}
   maskClosable={isOkLoading ? false : maskClosable}
+  closedBy={isOkLoading ? 'none' : closedBy}
   destroyOnClose={effectiveDestroyOnClose}
   {loading}
   {resizable}
@@ -167,12 +219,14 @@
   {zIndex}
   {getContainer}
   onClose={handleSheetClose}
+  {classNames}
+  styles={slotStyles}
   data-svadmin-component="Drawer"
   class={cn('svadmin-drawer', className)}
 >
-  <Sheet.Content class="svadmin-drawer__content flex h-full flex-col">
+  <Sheet.Content class={cn("svadmin-drawer__content flex h-full flex-col", anatomy.classes.content)} style={anatomy.styles.content}>
     {#if title !== undefined || extra}
-      <Sheet.Header class="flex flex-row items-center justify-between gap-2 pe-8">
+      <Sheet.Header class={cn("flex flex-row items-center justify-between gap-2 pe-8", anatomy.classes.header)} style={anatomy.styles.header}>
         {#if title !== undefined}
           <Sheet.Title>
             {#if typeof title === 'string'}
@@ -197,7 +251,7 @@
     </div>
 
     {#if footer !== null && footer !== false}
-      <Sheet.Footer class="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
+      <Sheet.Footer class={cn("flex items-center justify-end gap-2 border-t border-border px-4 py-3", anatomy.classes.footer)} style={anatomy.styles.footer}>
         {#if footer}
           {@render footer()}
         {:else}

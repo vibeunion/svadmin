@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ComponentProps } from 'svelte';
-  import type { AppListItem, ChatProvider, DataProvider, MenuItem, ResourceDefinition } from '@svadmin/core';
+  import type { AgentProvider, AppListItem, DataProvider, MenuItem, ResourceDefinition } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
   import AdminApp from '@svadmin/ui/components/AdminApp.svelte';
   import { setRichTextEditor } from '@svadmin/ui/editor-config';
@@ -18,6 +18,7 @@
   import LazyWorkspaceTabs from './components/LazyWorkspaceTabs.svelte';
   import LazyWorkspaceDock from './components/LazyWorkspaceDock.svelte';
   import LazyGenerativeWorkbench from './components/LazyGenerativeWorkbench.svelte';
+  import LazyEcosystemShowcase from './components/LazyEcosystemShowcase.svelte';
   import LazyTemplateGallery from './components/LazyTemplateGallery.svelte';
   import LazyTemplatePage from './components/LazyTemplatePage.svelte';
   import LazyMenuManagementPage from './components/LazyMenuManagementPage.svelte';
@@ -169,6 +170,7 @@
     { name: 'workspace_tabs', label: currentLocale === 'zh-CN' ? '多标签工作台' : 'Multi-tab Workspace', icon: 'folder', href: '/workspace' },
     { name: 'workspace_dock', label: currentLocale === 'zh-CN' ? '停靠工作区' : 'Dock Workspace', icon: 'layout', href: '/workspace/dock' },
     { name: 'workspace_generative', label: currentLocale === 'zh-CN' ? '生成式工作台' : 'Generative Workbench', icon: 'bot', href: '/workspace/generative' },
+    { name: 'workspace_ecosystem', label: currentLocale === 'zh-CN' ? '高阶交互实验台' : 'Interactive Lab', icon: 'sparkles', href: '/workspace/ecosystem' },
     groupedTemplateMenu,
     ...createExampleMenu(currentLocale),
   ]);
@@ -179,6 +181,13 @@
       desc: currentLocale === 'zh-CN' ? '核心业务资源与仪表盘' : 'Core resource CRUD and KPIs',
       icon: 'dashboard',
       href: '/',
+      group: currentLocale === 'zh-CN' ? '工作台' : 'Workspaces',
+    },
+    {
+      title: currentLocale === 'zh-CN' ? '高阶交互实验台' : 'Interactive Lab',
+      desc: currentLocale === 'zh-CN' ? '响应式 $params 画布、64 列二维虚拟表与语义槽位' : 'Reactive $params canvas, 64-col 2D grid & semantic slots',
+      icon: 'sparkles',
+      href: '/workspace/ecosystem',
       group: currentLocale === 'zh-CN' ? '工作台' : 'Workspaces',
     },
     {
@@ -281,32 +290,20 @@
     },
   };
 
-  // 办公工作区不注册到库存 AI，且仅在首次发送对话时按需加载 inventoryAssistant 与 @svadmin/mcp。
-  const chatProvider = $derived.by<ChatProvider>(() => {
+  // 仅在首次发送对话时按需加载 OpenAI SSE 流式推理适配器、ThoughtChain 追踪器与只读 MCP 库存助手。
+  const agentProvider = $derived.by<AgentProvider>(() => {
     const snapshotResources = baseResources;
-    let delegatePromise: Promise<ChatProvider> | null = null;
+    let delegatePromise: Promise<AgentProvider> | null = null;
     return {
-      async *sendMessage(messages, options) {
+      async *chat(messages, options) {
         delegatePromise ??= Promise.all([
           loadInMemoryDataProvider(),
-          import('./providers/inventoryAssistant'),
-        ]).then(([dataProvider, { createInventoryChatProvider }]) =>
-          createInventoryChatProvider(dataProvider, snapshotResources),
+          import('./providers/copilotOpenAiSse'),
+        ]).then(([dataProvider, { createGlobalCopilotAgentProvider }]) =>
+          createGlobalCopilotAgentProvider(dataProvider, snapshotResources),
         );
         const delegate = await delegatePromise;
-        const result = delegate.sendMessage(messages, options);
-        if (Symbol.asyncIterator in result) {
-          yield* result;
-          return;
-        }
-        const resolved = await result;
-        if (Array.isArray(resolved)) {
-          for (const part of resolved) {
-            yield part;
-          }
-          return;
-        }
-        yield resolved;
+        yield* delegate.chat(messages, options);
       },
     };
   });
@@ -330,6 +327,7 @@
     { path: '/workspace', component: LazyWorkspaceTabs, title: 'Multi-tab Workspace' },
     { path: '/workspace/dock', component: LazyWorkspaceDock, title: 'Dock Workspace' },
     { path: '/workspace/generative', component: LazyGenerativeWorkbench, title: 'Generative Workbench' },
+    { path: '/workspace/ecosystem', component: LazyEcosystemShowcase, title: 'Interactive Lab' },
     { path: '/templates', component: LazyTemplateGallery, title: 'Page Templates' },
     { path: '/menu_management', component: LazyMenuManagementPage, title: 'Menu Management' },
     ...templateRoutes.map(({ id }) => ({
@@ -346,7 +344,7 @@
   authProvider={mockAuthProvider}
   memberDirectoryProvider={lazyMemberDirectory}
   notificationPreferencesProvider={lazyNotificationPreferences}
-  {chatProvider}
+  {agentProvider}
   {resourcePages}
   {pageRoutes}
   {menu}

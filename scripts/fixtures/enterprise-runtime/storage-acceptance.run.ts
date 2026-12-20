@@ -81,7 +81,8 @@ function runBrowserBuildStep(label: string, args: string[]): void {
 function buildBrowserPrerequisites(): void {
   runBrowserBuildStep('devtools-contract', ['run', '--cwd', 'packages/devtools-contract', 'build']);
   runBrowserBuildStep('devtools', ['run', '--cwd', 'packages/devtools', 'build']);
-  runBrowserBuildStep('css', ['run', '--cwd', 'packages/ui', 'build:tailwind']);
+  runBrowserBuildStep('ai-elements', ['run', '--cwd', 'packages/ai-elements', 'build']);
+  runBrowserBuildStep('ui', ['run', '--cwd', 'packages/ui', 'build']);
 }
 
 // 只从 Bun 输出提取白名单测试名、固定分类、fixture basename 行列和 engine，

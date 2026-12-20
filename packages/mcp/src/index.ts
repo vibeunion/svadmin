@@ -48,6 +48,12 @@ export type {
   MCPResourceDescriptor,
   MCPResourceTemplateDescriptor,
 } from './mcp-apps';
+export {
+  renderSurfaceMCPAppHtml,
+  type MCPSurfaceSnapshotPayload,
+  type MCPSurfaceSpecLike,
+  type MCPSurfaceWidgetSpec,
+} from './mcp-surface-app';
 export { deriveMCPToolAnnotations, projectMCPToolSchema, scanAgentReadiness };
 
 export interface MCPServerOptions {

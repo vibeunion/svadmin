@@ -22,14 +22,19 @@
   import { observeHorizontalScrollEdges } from './auto-table-helpers.js';
   import EditableTableCell from './EditableTableCell.svelte';
   import {
+    applyTsvMatrixToEditableRows,
     computeEditableStickyMeta,
     createEditableRowForm,
     getEditableRowId,
+    isEditableCellInRange,
     isEditableColumnCellEditable,
+    parseTsvClipboardMatrix,
     resolveEditableDynamicProps,
     resolveEditableSummaryCells,
+    serializeEditableRangeToTsv,
     validateEditableRowSync,
     type EditableActionRenderContext,
+    type EditableCellRange,
     type EditableRecordCreatorProps,
     type EditableTableColumn,
     type EditableTableEditor,
@@ -61,6 +66,10 @@
     onRowCancel?: (rowKey: string | number, row: Record<string, unknown>, index: number) => void;
     onRowReorder?: (fromIndex: number, toIndex: number, data: Record<string, unknown>[]) => void | Promise<void>;
     validateRow?: (rowKey: string | number, row: Record<string, unknown>, index: number) => Record<string, string> | string | undefined | Promise<Record<string, string> | string | undefined>;
+    /** 开启 Shift+点击矩形单元格框选与 Cmd/Ctrl+C TSV 剪贴板批量复制（默认 `true`）。 */
+    rangeSelection?: boolean;
+    /** 粘贴 Excel 多行 TSV 超出当前行数时是否自动在尾部补齐新行（默认 `true`）。 */
+    autoAppendOnPaste?: boolean;
     /** Headless contract from useEditableTable().editor. */
     editor?: EditableTableEditor;
     class?: string;
@@ -91,6 +100,8 @@
     onRowCancel,
     onRowReorder,
     validateRow: externalValidateRow,
+    rangeSelection = true,
+    autoAppendOnPaste = true,
     editor,
     class: className = '',
   }: Props = $props();
@@ -103,6 +114,7 @@
   let rowSnapshots = $state<Record<string, Record<string, unknown>>>({});
   let unsavedNewRowKeys = $state<Record<string, boolean>>({});
   let editingCell = $state<{ rowKey: string | number; colKey: string; prevValue: unknown } | null>(null);
+  let selectedRange = $state<EditableCellRange | null>(null);
   let dragSourceIndex = $state<number | null>(null);
   let dragOverIndex = $state<number | null>(null);
   let dragDropPosition = $state<'before' | 'after' | null>(null);
@@ -351,6 +363,35 @@
     onchange?.(nextData);
   }
 
+  function handleCellTsvPaste(event: ClipboardEvent, startRowIdx: number, startColIdx: number): void {
+    const rawTsv = event.clipboardData?.getData('text/plain') ?? '';
+    const matrix = parseTsvClipboardMatrix(rawTsv);
+    if (matrix.length === 0 || (matrix.length === 1 && (matrix[0]?.length ?? 0) <= 1)) return;
+    event.preventDefault();
+    const { nextRows, appliedCells } = applyTsvMatrixToEditableRows({
+      rows, columns, startRowIndex: startRowIdx, startColIndex: startColIdx, matrix,
+      autoAppendRows: autoAppendOnPaste && allowAdd, rowKey,
+      ...(maxLength !== undefined ? { maxLength } : {}),
+    });
+    if (appliedCells.length === 0) return;
+    if (editor?.onCell) {
+      for (const cell of appliedCells) editor.onCell(cell.rowIndex, cell.colKey, cell.value);
+    } else {
+      data = nextRows;
+      onchange?.(nextRows);
+    }
+    for (const rIdx of new Set(appliedCells.map((c) => c.rowIndex))) {
+      const r = nextRows[rIdx];
+      if (r) validateRowSync(r, rIdx);
+    }
+  }
+  function handleCellRangeCopy(event: ClipboardEvent): void {
+    if (!rangeSelection || !selectedRange) return;
+    if (selectedRange.start.rowIndex === selectedRange.end.rowIndex && selectedRange.start.colIndex === selectedRange.end.colIndex) return;
+    event.preventDefault();
+    event.clipboardData?.setData('text/plain', serializeEditableRangeToTsv(rows, columns, selectedRange));
+  }
+
   function handleAddRow() {
     if (maxLengthReached) return;
     if (editableMode !== 'always' && editableMode !== 'cell' && editableKeys.length > 0 && (editableMode === 'single' || onlyAddOneLineAlertMessage !== undefined)) {
@@ -587,15 +628,24 @@
                 : rowEditing}
               {@const cellError = validationErrors[`${String(id)}:${col.key}`] ?? editor?.errors?.[`${rowIndex}.${col.key}`]}
               {@const isDragCol = effectiveDraggableRows && dragSortKey === col.key}
+              {@const inSelectedRange = rangeSelection && isEditableCellInRange(selectedRange, rowIndex, colIdx)}
               <td
                 data-sticky={colSticky?.sticky ? colSticky.sticky : undefined}
                 data-sticky-edge={colSticky?.edge}
+                data-cell-selected={inSelectedRange ? 'true' : undefined}
                 style={colSticky?.style}
+                onmousedown={(ev) => {
+                  if (!rangeSelection) return;
+                  selectedRange = ev.shiftKey && selectedRange ? { start: selectedRange.start, end: { rowIndex, colIndex: colIdx } } : { start: { rowIndex, colIndex: colIdx }, end: { rowIndex, colIndex: colIdx } };
+                }}
+                oncopy={handleCellRangeCopy}
+                onpaste={(event) => handleCellTsvPaste(event, rowIndex, colIdx)}
                 class={cn(
                   'p-1.5 align-top',
                   col.align === 'center' && 'text-center',
                   col.align === 'right' && 'text-end',
                   colSticky?.sticky && 'sticky z-10 bg-card',
+                  inSelectedRange && 'bg-primary/10 outline-1 outline-primary/50',
                 )}
               >
                 <div class={isDragCol ? 'flex items-center gap-1.5' : undefined}>

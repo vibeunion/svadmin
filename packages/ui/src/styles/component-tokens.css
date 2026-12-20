@@ -553,3 +553,117 @@
   background: linear-gradient(90deg, var(--svadmin-skeleton-bg, var(--svadmin-fill-2, var(--muted))) 25%, var(--svadmin-skeleton-shimmer-color, var(--svadmin-fill-3, var(--border))) 37%, var(--svadmin-skeleton-bg, var(--svadmin-fill-2, var(--muted))) 63%);
   background-size: 400% 100%;
 }
+
+/* 5. Pro, Surface & Enterprise Component Tokens */
+.svadmin-table-toolbar,
+[data-svadmin-component="TableToolbar"] {
+  background: var(--svadmin-pro-table-toolbar-bg, var(--card));
+  padding: var(--svadmin-pro-table-toolbar-padding, 0.75rem 1rem);
+}
+[data-svadmin-component="QueryFilter"],
+.svadmin-pro-table-filter-bar {
+  background: var(--svadmin-pro-table-filter-bar-bg, var(--svadmin-fill-1, var(--muted)));
+}
+[data-svadmin-component="BatchActionBar"],
+.svadmin-batch-action-bar {
+  background: var(--svadmin-pro-table-batch-bar-bg, var(--accent));
+}
+
+.svadmin-pro-form-group,
+[data-svadmin-component="ProFormGroup"] {
+  background: var(--svadmin-pro-form-group-bg, var(--card));
+  gap: var(--svadmin-pro-form-group-gap, 1rem);
+}
+[data-svadmin-component="FooterToolbar"],
+.svadmin-footer-toolbar {
+  background: var(--svadmin-pro-form-footer-bar-bg, var(--card));
+  box-shadow: var(--svadmin-page-container-footer-toolbar-shadow, var(--shadow-overlay));
+}
+
+[data-svadmin-component="ProCard"] > header,
+.svadmin-pro-card__header {
+  background: var(--svadmin-pro-card-header-bg, transparent);
+}
+.svadmin-pro-card-divider,
+[data-svadmin-component="ProCardDivider"] {
+  border-color: var(--svadmin-pro-card-split-color, var(--border));
+}
+[data-svadmin-component="CheckCard"][data-checked="true"],
+.svadmin-check-card--checked {
+  border-color: var(--svadmin-pro-card-checked-border-color, var(--primary));
+}
+
+[data-svadmin-component="PageContainer"] > header,
+.svadmin-page-container__header {
+  background: var(--svadmin-page-container-header-bg, var(--card));
+}
+.svadmin-page-container__content {
+  padding: var(--svadmin-page-container-content-padding, 1.25rem);
+}
+
+.svadmin-approval-node {
+  background: var(--svadmin-approval-center-node-bg, var(--card));
+}
+.svadmin-approval-node[data-status="pending"] {
+  border-inline-start-color: var(--svadmin-approval-center-node-pending-color, var(--warning));
+}
+.svadmin-approval-node[data-status="approved"] {
+  border-inline-start-color: var(--svadmin-approval-center-node-approved-color, var(--success));
+}
+
+.svadmin-kanban-lane {
+  background: var(--svadmin-kanban-board-lane-bg, var(--svadmin-fill-1, var(--muted)));
+  min-inline-size: var(--svadmin-kanban-board-lane-width, 18rem);
+}
+.svadmin-kanban-card {
+  background: var(--svadmin-kanban-board-card-bg, var(--card));
+}
+
+.svadmin-gantt-bar {
+  background: var(--svadmin-gantt-chart-bar-bg, var(--primary));
+}
+.svadmin-gantt-milestone {
+  color: var(--svadmin-gantt-chart-milestone-color, var(--warning));
+}
+.svadmin-gantt-grid {
+  border-color: var(--svadmin-gantt-chart-grid-line-color, var(--border));
+}
+
+.svadmin-pivot-corner {
+  background: var(--svadmin-pivot-table-corner-bg, var(--muted));
+}
+.svadmin-pivot-subtotal {
+  background: var(--svadmin-pivot-table-subtotal-bg, var(--svadmin-fill-1, var(--muted)));
+}
+
+[data-surface-id].svadmin-surface {
+  background: var(--svadmin-surface-canvas-bg, var(--background));
+}
+.svadmin-surface-card,
+.svadmin-surface-table-wrap,
+.svadmin-surface-form {
+  background: var(--svadmin-surface-widget-bg, var(--card));
+  border-radius: var(--svadmin-surface-widget-radius, var(--radius));
+}
+
+.svadmin-splitter-bar {
+  background: var(--svadmin-splitter-bar-bg, var(--border));
+  flex-basis: var(--svadmin-splitter-bar-size, 4px);
+}
+.svadmin-splitter-bar:hover,
+.svadmin-splitter-bar[data-dragging="true"] {
+  background: var(--svadmin-splitter-bar-hover-bg, var(--primary));
+}
+
+.svadmin-tour-card {
+  background: var(--svadmin-tour-bg, var(--popover));
+  border-radius: var(--svadmin-tour-radius, var(--radius-md));
+}
+.svadmin-tour-mask {
+  background: var(--svadmin-tour-mask-color, var(--svadmin-mask, rgba(0, 0, 0, 0.45)));
+}
+
+.svadmin-watermark {
+  color: var(--svadmin-watermark-font-color, rgba(128, 128, 128, 0.16));
+  font-size: var(--svadmin-watermark-font-size, 14px);
+}

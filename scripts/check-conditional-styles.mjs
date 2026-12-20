@@ -1,10 +1,37 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 
-const css = readFileSync('packages/ui/dist/app.css', 'utf8');
+function compileConditionalCss() {
+  const root = process.cwd();
+  const cacheDir = resolve(root, 'node_modules/.cache');
+  mkdirSync(cacheDir, { recursive: true });
+  const workDir = mkdtempSync(join(cacheDir, 'tw4-conditional-'));
+  try {
+    const inputPath = join(workDir, 'host.css');
+    const outputPath = join(workDir, 'out.css');
+    writeFileSync(
+      inputPath,
+      `@import "tailwindcss";
+@import ${JSON.stringify(resolve(root, 'packages/ui/dist/tailwind.css'))};
+@source inline("bg-primary text-primary-foreground bg-muted text-muted-foreground grid-cols-2 px-5 justify-center px-2 px-[10px]");
+`,
+      'utf8',
+    );
+    execFileSync(resolve(root, 'node_modules/.bin/tailwindcss'), ['-i', inputPath, '-o', outputPath], {
+      cwd: root,
+      stdio: 'pipe',
+    });
+    return readFileSync(outputPath, 'utf8');
+  } finally {
+    rmSync(workDir, { force: true, recursive: true });
+  }
+}
+
+const css = compileConditionalCss();
 const checks = [];
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 try {
@@ -16,9 +43,9 @@ try {
           <div id="sidebar" class="svadmin-sidebar-expanded"></div>
           <div id="content" class="sidebar-content-expanded svadmin-sidebar-content-expanded"></div>
           <div id="step" class="bg-primary text-primary-foreground"></div>
-          <div id="social" style="display:grid;width:200px" class="svadmin-u-8e75e3db482b"><span>A</span><span>B</span></div>
+          <div id="social" style="display:grid;width:200px" class="grid-cols-2"><span>A</span><span>B</span></div>
           <div id="tools" style="display:inline-block" class="svadmin-devtools--collapsed-width svadmin-devtools--collapsed-min-width">Tools</div>
-          <div id="spacing" style="display:flex" class="svadmin-u-d139dd09e38d svadmin-u-86843cf1e227"></div>
+          <div id="spacing" style="display:flex" class="px-5 justify-center"></div>
         </body></html>`);
         await page.addStyleTag({ content: css });
         const value = (id, property) => page.locator(`#${id}`).evaluate((element, property) => getComputedStyle(element)[property], property);
@@ -45,7 +72,7 @@ try {
         assert.equal(await value('tools', 'minWidth'), '200px');
         assert.equal(await value('spacing', 'paddingLeft'), '20px');
         assert.equal(await value('spacing', 'justifyContent'), 'center');
-        for (const [name, padding] of [['svadmin-u-d5eab218aa34', '8px'], ['svadmin-u-7597e11b4d4b', '10px']]) {
+        for (const [name, padding] of [['px-2', '8px'], ['px-[10px]', '10px']]) {
           await page.locator('#spacing').evaluate((element, name) => { element.className = name; }, name);
           assert.equal(await value('spacing', 'paddingLeft'), padding);
         }
@@ -57,7 +84,7 @@ try {
           assert.equal(await value('content', 'marginLeft'), '0px');
           assert.equal(await value('content', 'marginRight'), '70px');
         }
-        // 新语义 class 单独验证，不以旧兼容 class 掩盖缺失规则。
+        // Verify standalone semantic sidebar classes independently of legacy aliases.
         await page.locator('html').evaluate((element) => { element.dir = 'ltr'; });
         for (const [state, size] of [['expanded', '252px'], ['collapsed', '70px']]) {
           await page.locator('#sidebar').evaluate((element, state) => { element.className = `svadmin-sidebar-${state}`; }, state);
@@ -80,7 +107,7 @@ try {
   writeFileSync('test-results/ui-styles/conditional-styles.json', `${JSON.stringify({
     testedCommit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
     cssSha256: createHash('sha256').update(css).digest('hex'),
-    scope: 'Computed native CSS for class names statically checked against real Svelte directives; not full component behavior',
+    scope: 'Computed native CSS for class names statically checked against real Svelte directives under Tailwind v4 single-entry compilation; not full component behavior',
     checks,
   }, null, 2)}\n`);
   console.info(`Conditional native styles: ${checks.length} responsive/theme cases passed`);

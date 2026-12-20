@@ -4,6 +4,7 @@
   "description": "Validated declarative surfaces for svadmin dashboards",
   "type": "module",
   "sideEffects": [
+    "./dist/tailwind.css",
     "./dist/styles.css",
     "./dist/styles/editor.css"
   ],
@@ -29,6 +30,12 @@
       "svelte": "./dist/svelte.js",
       "default": "./dist/svelte.js"
     },
+    "./tailwind.css": {
+      "svelte": "./dist/tailwind.css",
+      "style": "./dist/tailwind.css",
+      "import": "./dist/tailwind.css",
+      "default": "./dist/tailwind.css"
+    },
     "./styles.css": {
       "style": "./dist/styles.css",
       "default": "./dist/styles.css"
@@ -51,6 +58,24 @@
       "svelte": "./dist/business.js",
       "default": "./dist/business.js"
     },
+    "./rich-contracts": {
+      "types": "./dist/rich-definitions.d.ts",
+      "default": "./dist/rich-definitions.js"
+    },
+    "./rich": {
+      "types": "./dist/rich.d.ts",
+      "svelte": "./dist/rich.js",
+      "default": "./dist/rich.js"
+    },
+    "./charts-contracts": {
+      "types": "./dist/charts-definitions.d.ts",
+      "default": "./dist/charts-definitions.js"
+    },
+    "./charts": {
+      "types": "./dist/charts.d.ts",
+      "svelte": "./dist/charts.js",
+      "default": "./dist/charts.js"
+    },
     "./workflows": {
       "types": "./dist/workflows.d.ts",
       "default": "./dist/workflows.js"
@@ -63,6 +88,10 @@
     "./openui": {
       "types": "./dist/openui.d.ts",
       "default": "./dist/openui.js"
+    },
+    "./codegen": {
+      "types": "./dist/codegen.d.ts",
+      "default": "./dist/codegen.js"
     },
     "./server": {
       "types": "./dist/server.d.ts",

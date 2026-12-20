@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { cn, type WithElementRef } from "../../../utils.js";
+	import { joinInlineStyles } from "../../../semantic-anatomy.js";
 	import type { HTMLAttributes } from "svelte/elements";
 	import { getTabsContext } from "./tabs-context.svelte.js";
 
@@ -17,6 +18,7 @@
 		destroyOnHide: destroyProp,
 		lazyload: lazyProp,
 		class: className,
+		style: styleProp,
 		children,
 		...restProps
 	}: Props = $props();
@@ -42,7 +44,7 @@
 		data-slot="tabs-content"
 		role="tabpanel"
 		hidden={!isActive ? true : undefined}
-		style={!isActive ? "display: none;" : undefined}
+		style={joinInlineStyles(!isActive ? "display: none;" : undefined, typeof styleProp === "string" ? styleProp : undefined, tabs?.anatomy?.styles.content)}
 		class={cn("svadmin-tabs-content", tabs?.classNames?.content, className)}
 		{...restProps}
 	>

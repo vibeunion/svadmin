@@ -21,6 +21,12 @@
     type FormRule,
     type FormValidateTrigger,
   } from './form-context.svelte.js';
+  import {
+    joinInlineStyles,
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import { cn } from '../utils.js';
 
   interface Props {
@@ -35,6 +41,8 @@
     colon?: boolean | undefined;
     dependencies?: FormNamePath[] | undefined;
     validateTrigger?: FormValidateTrigger | FormValidateTrigger[] | undefined;
+    validateDebounce?: number | undefined;
+    validateFirst?: boolean | 'parallel' | undefined;
     help?: string | Snippet | undefined;
     extra?: string | Snippet | undefined;
     validateStatus?: 'success' | 'warning' | 'error' | 'validating' | undefined;
@@ -47,6 +55,9 @@
     wrapperCol?: ResponsiveFormColSpec | undefined;
     noStyle?: boolean | undefined;
     class?: string | undefined;
+    style?: string | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'FormItem'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'FormItem'>> | undefined;
     children?: Snippet<[{
       value: unknown;
       error: string | undefined;
@@ -72,6 +83,8 @@
     colon: colonProp,
     dependencies = [],
     validateTrigger: itemValidateTrigger,
+    validateDebounce: itemValidateDebounce,
+    validateFirst: itemValidateFirst,
     help,
     extra,
     validateStatus,
@@ -84,6 +97,9 @@
     wrapperCol: itemWrapperCol,
     noStyle = false,
     class: className = '',
+    style: styleProp,
+    classNames,
+    styles,
     children,
   }: Props = $props();
 
@@ -194,6 +210,8 @@
       getRules: () => rules,
       getRequired: () => required,
       getTriggers: () => (itemValidateTrigger !== undefined ? resolvedTriggers : undefined),
+      getValidateDebounce: () => itemValidateDebounce,
+      getValidateFirst: () => itemValidateFirst,
       setError: (err) => { registeredError = err; },
       setWarning: (warn) => { registeredWarning = warn; },
       setValidating: (v) => { registeredValidating = v; },
@@ -272,8 +290,26 @@
     return parts.length > 0 ? parts.join('') : undefined;
   }
 
-  const labelWidthStyle = $derived(buildColStyle(resolvedLabelCol));
-  const wrapperWidthStyle = $derived(buildColStyle(resolvedWrapperCol));
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'FormItem',
+      props: {
+        field: resolvedFieldKey,
+        layout: resolvedLayout,
+        labelAlign: resolvedLabelAlign,
+        required: hasRequiredMark,
+        status: effectiveStatus,
+        disabled: effectiveDisabled,
+        size: resolvedSize,
+      },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
+  const labelWidthStyle = $derived(joinInlineStyles(buildColStyle(resolvedLabelCol), anatomy.styles.label));
+  const wrapperWidthStyle = $derived(joinInlineStyles(buildColStyle(resolvedWrapperCol), anatomy.styles.control));
   const customFeedbackIcon = $derived.by(() => {
     if (!resolvedFeedback || !effectiveStatus || !resolvedFeedbackIcons) return undefined;
     if (typeof resolvedFeedbackIcons === 'function') {
@@ -339,9 +375,11 @@
     data-validate-status={effectiveStatus}
     data-feedback={resolvedFeedback ? 'true' : undefined}
     data-col-breakpoint={activeBreakpoint}
+    style={joinInlineStyles(styleProp, anatomy.styles.root)}
     class={cn(
       'svadmin-form-item',
       resolvedLayout === 'horizontal' ? 'flex items-start gap-4' : 'flex flex-col gap-1.5',
+      anatomy.classes.root,
       className,
     )}
   >
@@ -350,6 +388,7 @@
         class={cn(
           'svadmin-form-item__label flex min-h-8 items-center gap-1 text-sm text-foreground',
           resolvedLabelAlign === 'right' && 'justify-end text-end',
+          anatomy.classes.label,
         )}
         style={labelWidthStyle}
       >
@@ -408,7 +447,7 @@
       </div>
     {/if}
 
-    <div class="svadmin-form-item__control min-w-0 flex-1 space-y-1" style={wrapperWidthStyle}>
+    <div class={cn("svadmin-form-item__control min-w-0 flex-1 space-y-1", anatomy.classes.control)} style={wrapperWidthStyle}>
       <div
         class="svadmin-form-item__input-row flex items-center gap-2"
         oninput={handleControlInput}
@@ -451,11 +490,11 @@
         {/if}
       </div>
       {#if effectiveError}
-        <p id={helpId} class="svadmin-form-item__error text-xs text-destructive" role="alert">{effectiveError}</p>
+        <p id={helpId} class={cn("svadmin-form-item__error text-xs text-destructive", anatomy.classes.error)} style={anatomy.styles.error} role="alert">{effectiveError}</p>
       {:else if effectiveWarning}
-        <p id={helpId} class="svadmin-form-item__warning text-xs text-warning" role="status">{effectiveWarning}</p>
+        <p id={helpId} class={cn("svadmin-form-item__warning text-xs text-warning", anatomy.classes.help)} style={anatomy.styles.help} role="status">{effectiveWarning}</p>
       {:else if help}
-        <p id={helpId} class="svadmin-form-item__help text-xs text-muted-foreground">
+        <p id={helpId} class={cn("svadmin-form-item__help text-xs text-muted-foreground", anatomy.classes.help)} style={anatomy.styles.help}>
           {#if typeof help === 'string'}{help}{:else}{@render help()}{/if}
         </p>
       {/if}

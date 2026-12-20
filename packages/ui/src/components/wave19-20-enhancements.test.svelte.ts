@@ -4,11 +4,13 @@ import { resetToast, getToastQueue } from '@svadmin/core';
 import Wave1920Harness from '../../test/fixtures/Wave1920Harness.svelte';
 import type { AdminFeedback } from '../admin-feedback.svelte.js';
 import {
-  exportUiPreferencesSnapshot,
-  importUiPreferencesSnapshot,
   resetUiPreferences,
   uiPreferences,
 } from '../ui-preferences.svelte.js';
+import {
+  exportUiPreferencesSnapshot,
+  importUiPreferencesSnapshot,
+} from '../ui-preferences-snapshot.js';
 
 describe('Waves 19-20 Pro enhancements', () => {
   let animateSpy: ReturnType<typeof vi.spyOn> | undefined;

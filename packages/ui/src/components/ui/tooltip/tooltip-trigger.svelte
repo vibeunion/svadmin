@@ -1,5 +1,7 @@
 <script lang="ts" generics="Payload = never">
 	import { Tooltip as TooltipPrimitive } from "bits-ui";
+	import { cn } from "../../../utils.js";
+	import { joinInlineStyles } from "../../../semantic-anatomy.js";
 	import {
 		getTooltipTetherBridge,
 		tryGetTooltipLayerContext,
@@ -16,6 +18,8 @@
 		onpointerenter,
 		onpointerleave,
 		tether,
+		class: className,
+		style: styleProp,
 		...restProps
 	}: TooltipPrimitive.TriggerProps<Payload> = $props();
 
@@ -51,6 +55,8 @@
 <TooltipPrimitive.Trigger
 	bind:ref
 	{...restProps}
+	class={cn(tooltip?.anatomy?.classes.trigger, typeof className === "string" ? className : undefined)}
+	style={joinInlineStyles(typeof styleProp === "string" ? styleProp : undefined, tooltip?.anatomy?.styles.trigger)}
 	{id}
 	{tether}
 	aria-describedby={describedBy}

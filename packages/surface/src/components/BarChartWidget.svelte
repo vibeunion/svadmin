@@ -10,16 +10,15 @@
   import { formatSurfaceMessage, resolveSurfaceMessages, surfaceErrorMessage } from '../localization.js';
   import { asChartPoints, compactChartLabel } from '../widget-data.js';
 
-  let { props, data, locale = 'en-US', messages }: SurfaceWidgetRendererProps = $props();
+  let { props, data, locale = 'en-US', messages, onSelectRecord }: SurfaceWidgetRendererProps = $props();
   const activeMessages = $derived(resolveSurfaceMessages(locale, messages));
 
   const chartProps = $derived(Value.Decode(barChartPropsSchema, props));
   const points = $derived(data.status === 'ready'
     ? asChartPoints(data.value, chartProps.labelField, chartProps.valueField)
     : null);
-  const chartData = $derived(points?.ok
-    ? points.value.map((point) => ({ ...point, label: compactChartLabel(point.label, 12, locale) }))
-    : []);
+  const rawPoints = $derived(points?.ok ? points.value : []);
+  const chartData = $derived(rawPoints.map((point) => ({ ...point, label: compactChartLabel(point.label, 12, locale) })));
 </script>
 
 <Card>
@@ -35,7 +34,16 @@
       <p class="chart-state" role="alert">{surfaceErrorMessage(data.error, activeMessages, activeMessages.chartUnavailable, activeMessages.chartInvalidData)}</p>
     {:else if data.status === 'ready' && points?.ok}
       <div class="chart-frame" role="img" aria-label={chartProps.title}>
-        <BarChart data={chartData} showValues={chartProps.showValues ?? true} />
+        <BarChart
+          data={chartData}
+          showValues={chartProps.showValues ?? true}
+          onSelect={onSelectRecord ? (payload) => {
+            const raw = rawPoints[payload.index];
+            if (raw) {
+              onSelectRecord({ [chartProps.labelField]: raw.label, [chartProps.valueField]: raw.value });
+            }
+          } : undefined}
+        />
       </div>
     {:else}
       <p class="chart-state" role="alert">{points && !points.ok ? activeMessages.chartInvalidData : activeMessages.chartUnavailable}</p>

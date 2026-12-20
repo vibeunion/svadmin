@@ -4,11 +4,17 @@
   import { Button } from './ui/button/index.js';
   import { Loader2 } from '@lucide/svelte';
   import { cn } from '../utils.js';
+  import {
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import { useTranslation } from '@svadmin/core/i18n';
   import { hasComponentConfig, useComponentConfig } from './component-config.js';
   import { componentText } from './component-messages.js';
 
   interface Props {
+    id?: string | undefined;
     open?: boolean;
     visible?: boolean;
     title?: string | Snippet;
@@ -28,6 +34,7 @@
     maskClosable?: boolean;
     mask?: boolean;
     escToClose?: boolean;
+    closedBy?: 'any' | 'closerequest' | 'none';
     closable?: boolean;
     destroyOnClose?: boolean;
     unmountOnExit?: boolean;
@@ -35,6 +42,8 @@
     top?: number | string;
     zIndex?: number;
     class?: string;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Modal'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Modal'>> | undefined;
     children?: Snippet;
     onOk?:
       | ((event?: MouseEvent) => Promise<unknown>)
@@ -53,6 +62,7 @@
   }
 
   let {
+    id,
     open = $bindable(false),
     visible,
     title,
@@ -72,6 +82,7 @@
     maskClosable,
     mask,
     escToClose,
+    closedBy,
     closable,
     destroyOnClose,
     unmountOnExit,
@@ -79,6 +90,8 @@
     top,
     zIndex,
     class: className = '',
+    classNames,
+    styles: slotStyles,
     children,
     onOk,
     onok,
@@ -102,6 +115,17 @@
   const isOkLoading = $derived(confirmLoading || pendingOk);
   const effectiveOpen = $derived(visible !== undefined ? visible : open);
   const effectiveDestroyOnClose = $derived(destroyOnClose ?? unmountOnExit);
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'Modal',
+      props: { open: effectiveOpen, size, loading, draggable, fullscreen },
+      baseClasses: { body: 'svadmin-modal__body svadmin-dialog-body' },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles: slotStyles,
+    }),
+  );
 
   function setModalOpen(next: boolean): void {
     open = next;
@@ -148,7 +172,34 @@
     oncancel?.(event);
     setModalOpen(false);
   }
+
+  function attachInvokerTarget(node: HTMLElement): { destroy: () => void } {
+    const onInvoker = (ev: Event): void => {
+      const cmd =
+        (ev as CustomEvent<{ command?: string }>).detail?.command ??
+        (ev as Event & { command?: string }).command;
+      if (cmd === 'show-modal' || cmd === 'show-popover') {
+        setModalOpen(true);
+      } else if (cmd === 'close' || cmd === 'request-close' || cmd === 'hide-popover') {
+        if (!isOkLoading) setModalOpen(false);
+      } else if (cmd === 'toggle-popover') {
+        if (!isOkLoading) setModalOpen(!effectiveOpen);
+      }
+    };
+    node.addEventListener('svadmin:invoker-command', onInvoker);
+    node.addEventListener('command', onInvoker);
+    return {
+      destroy() {
+        node.removeEventListener('svadmin:invoker-command', onInvoker);
+        node.removeEventListener('command', onInvoker);
+      },
+    };
+  }
 </script>
+
+{#if id}
+  <span {id} hidden aria-hidden="true" data-svadmin-invoker-target="Modal" use:attachInvokerTarget></span>
+{/if}
 
 <Dialog.Root bind:open={() => effectiveOpen, handleBitsOpenChange}>
   <Dialog.Content
@@ -162,6 +213,7 @@
     maskClosable={isOkLoading ? false : maskClosable}
     {mask}
     escToClose={isOkLoading ? false : escToClose}
+    closedBy={isOkLoading ? 'none' : closedBy}
     showCloseButton={closable}
     destroyOnClose={effectiveDestroyOnClose}
     alignCenter={centered}
@@ -169,10 +221,12 @@
     {zIndex}
     {afterOpen}
     {afterClose}
+    {classNames}
+    styles={slotStyles}
     class={cn('svadmin-modal', className)}
   >
     {#if title !== undefined}
-      <Dialog.Header>
+      <Dialog.Header class={anatomy.classes.header} style={anatomy.styles.header}>
         <Dialog.Title>
           {#if typeof title === 'string'}
             {title}
@@ -183,12 +237,12 @@
       </Dialog.Header>
     {/if}
 
-    <div class="svadmin-modal__body svadmin-dialog-body">
+    <div class={anatomy.classes.body} style={anatomy.styles.body}>
       {@render children?.()}
     </div>
 
     {#if footer !== null && footer !== false}
-      <Dialog.Footer>
+      <Dialog.Footer class={anatomy.classes.footer} style={anatomy.styles.footer}>
         {#if footer}
           {@render footer()}
         {:else}

@@ -17,17 +17,33 @@ export type {
   SurfaceGridLayout,
   SurfaceGridSpan,
   SurfacePolicy,
+  SurfaceResourceMutationOperation,
+  SurfaceResourceMutationRule,
+  SurfaceResourceMutationsPolicy,
   SurfaceResourcePolicy,
   SurfaceSort,
   SurfaceSpec,
   SurfaceValidationCode,
   SurfaceValidationIssue,
   SurfaceValidationResult,
+  SurfaceVisibilityCondition,
+  SurfaceVisibilityOperator,
   SurfaceWidget,
   SurfaceWidgetDataState,
   SurfaceWidgetDefinition,
 } from './types.js';
 export { validateSurfaceSpec } from './validation.js';
+export { executeSurfaceMutation } from './mutations.js';
+export type {
+  ExecuteSurfaceMutationOptions,
+  SurfaceMutationApprovalDecision,
+  SurfaceMutationApprovalRequest,
+  SurfaceMutationBinding,
+  SurfaceMutationErrorCode,
+  SurfaceMutationResult,
+} from './mutations.js';
+export { extractPartialStreamingWidget } from './streaming-partial.js';
+export type { PartialStreamingWidgetSnapshot } from './streaming-partial.js';
 export { SURFACE_INTERACTION_MAX_CHARACTERS, projectInteractionRecord, projectInteractionValues } from './interactions.js';
 export type { SurfaceInteraction, SurfaceInteractionEvent } from './interactions.js';
 export type { SurfaceMessages } from './localization.js';
@@ -127,3 +143,63 @@ export type {
   SurfaceRepairCode,
   SurfaceRepairResult,
 } from './repair.js';
+export {
+  coerceSurfaceParamValue,
+  validateSurfaceParamBindings,
+  evaluateSurfaceVisibility,
+  isSurfaceWidgetVisible,
+  resolveParameterizedSurfaceSpec,
+  resolveSurfaceInteractionParamPatch,
+  createSurfaceParamController,
+} from './reactive-params.js';
+export type {
+  SurfaceParamKind,
+  SurfaceParamDefinition,
+  SurfaceParamFilterOperator,
+  SurfaceParamFilterBinding,
+  SurfaceParamSortBinding,
+  SurfaceParamPageSizeBinding,
+  SurfaceParamActionBinding,
+  SurfaceWidgetVisibilityBinding,
+  SurfaceParamBindingsSpec,
+  SurfaceParamValues,
+  CreateSurfaceParamControllerOptions,
+  SurfaceParamController,
+} from './reactive-params.js';
+export {
+  repairSurfaceDslLine,
+  repairSurfaceDsl,
+  createResilientSurfaceDslStream,
+  parseSurfaceDslResilient,
+  applySurfaceDslPatch,
+} from './dsl-resilience.js';
+export type {
+  SurfaceDroppedWidget,
+  SurfaceDslRepairRecord,
+  ResilientSurfaceDslOptions,
+  ResilientSurfaceDslResult,
+} from './dsl-resilience.js';
+export {
+  sliceSurfaceContractForIntent,
+  buildCompactSurfaceDslMessages,
+} from './catalog-slice.js';
+export type {
+  SliceSurfaceContractOptions,
+  SlicedSurfaceContract,
+  CompactSurfaceDslPromptOptions,
+} from './catalog-slice.js';
+export {
+  formatWidgetMentionToken,
+  extractWidgetMentions,
+  buildSurgicalWidgetContext,
+  applySurfaceSurgicalPatch,
+  createSurfaceCheckpointTimeline,
+} from './surgical-patch.js';
+export type {
+  SurfaceWidgetInspectPayload,
+  ExtractedWidgetMentions,
+  SurgicalWidgetContextPacket,
+  SurfaceSurgicalWidgetPatch,
+  SurfaceSurgicalPatchResult,
+  SurfaceCheckpointEntry,
+} from './surgical-patch.js';

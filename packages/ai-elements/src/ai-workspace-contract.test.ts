@@ -8,14 +8,14 @@ describe('AI workspace contract', () => {
   it('keeps the AI workspace core loop explicit', () => {
     expect(AI_WORKSPACE_STABLE_CAPABILITIES.map(({ id }) => id)).toEqual([
       'welcome', 'suggestion', 'conversation', 'sender', 'streaming',
-      'reasoning', 'model-comparison', 'tool-calling', 'approval', 'command-bar', 'persistence',
+      'reasoning', 'model-comparison', 'tool-calling', 'approval', 'task-progress', 'command-bar', 'persistence',
     ]);
   });
 
-  it('does not present long-running task surfaces as stable by default', () => {
-    expect(AI_WORKSPACE_CAPABILITIES.find(({ id }) => id === 'task-progress')?.stage).toBe(
-      'experimental',
-    );
+  it('promotes long-running orchestrated task surfaces (Task/Plan/Queue/Checkpoint) to stable', () => {
+    const cap = AI_WORKSPACE_CAPABILITIES.find(({ id }) => id === 'task-progress');
+    expect(cap?.stage).toBe('stable');
+    expect(cap?.localSurfaces).toContain('createAgentTaskOrchestrator');
   });
 
   it('requires every capability to name local surfaces and acceptance behavior', () => {

@@ -6,9 +6,63 @@ export * from "./parity-manifest.js";
 // Migrated SVAdmin AI surfaces.
 export { default as ChatDialog } from "./components/ChatDialog.svelte";
 export type {
+  ChatDialogSurfaceCanvasContext,
   ChatPersistenceErrorDetail,
   ChatPersistenceOperation,
 } from "./components/ChatDialog.svelte";
+export { default as ChatDialogThreadBar, type ChatDialogThreadBarProps } from "./components/ChatDialogThreadBar.svelte";
+export {
+  default as ChatActionApprovalCard,
+  type ChatActionApprovalCardProps,
+} from "./components/ChatActionApprovalCard.svelte";
+export {
+  default as ChatRichTriggerMenu,
+  type ChatRichTriggerMenuProps,
+} from "./components/ChatRichTriggerMenu.svelte";
+export {
+  applyChatTriggerSelection,
+  detectChatInputTrigger,
+  filterMentionEntities,
+  filterSlashCommands,
+  formatMentionChipToken,
+  type ChatMentionEntityItem,
+  type ChatSlashCommandItem,
+  type ChatUsageTelemetry,
+  type DetectedChatInputTrigger,
+} from "./chat-input-triggers.js";
+export {
+  splitInlineSurfaceDslSegments,
+  type InlineSurfaceSegment,
+} from "./inline-surface-dsl.js";
+export {
+  createAgentTaskOrchestrator,
+  type AgentOrchestratorStatus,
+  type AgentPlanInputStep,
+  type AgentTaskCheckpoint,
+  type AgentTaskOrchestrator,
+  type CreateAgentTaskOrchestratorOptions,
+  type OrchestratedStepStatus,
+  type OrchestratedTaskStep,
+} from "./task-orchestrator.svelte.js";
+export {
+  parseOpenAiSseStream,
+  openAiChunksToAgentEvents,
+  createOpenAiAgentProvider,
+  type CreateOpenAiAgentProviderOptions,
+  type OpenAiChatCompletionChunk,
+  type OpenAiChoiceDelta,
+  type OpenAiStreamConversionOptions,
+  type OpenAiToolCallDelta,
+} from "./openai-sse.js";
+export {
+  createThoughtChainTracker,
+  formatThoughtDuration,
+  type CreateThoughtChainTrackerOptions,
+  type ThoughtChainNode,
+  type ThoughtChainNodeStatus,
+  type ThoughtChainTracker,
+} from "./thought-chain.js";
+export { default as ThoughtChain, type ThoughtChainProps } from "./components/ThoughtChain.svelte";
 export { default as CopilotPanel } from "./components/CopilotPanel.svelte";
 export { default as AICommandBar } from "./components/AICommandBar.svelte";
 export { default as InsightCard } from "./components/InsightCard.svelte";
@@ -20,8 +74,19 @@ export type {
 } from "./components/ModelComparisonCard.svelte";
 export { default as SmartSuggest } from "./components/SmartSuggest.svelte";
 export { default as VoiceInput } from "./components/VoiceInput.svelte";
-export { default as Response } from "./components/Response.svelte";
+export { default as Response, type ResponseProps } from "./components/Response.svelte";
+export { default as PromptSlotBar, type PromptSlotBarProps } from "./components/PromptSlotBar.svelte";
 export { default as AIButton } from "./components/Primitive.svelte";
+export {
+  createChatSession,
+  createDraftBackedConversationStorage,
+  type ChatConversationStorage,
+  type ChatSessionController,
+  type ChatSessionStatus,
+  type ConversationThread,
+  type CreateChatSessionOptions,
+  type PendingGenerativeApproval,
+} from "./chat-session.svelte.js";
 export { Action, Actions } from './components/action/index.js';
 export { Code, CodeOverflow, CodeCopyButton, codeVariants } from './components/code/index.js';
 

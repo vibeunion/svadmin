@@ -5,7 +5,13 @@
 	import type { Snippet } from "svelte";
 	import DialogOverlay from "./dialog-overlay.svelte";
 	import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
-	import { dialogRecipe, type DialogClassNames } from "../../../recipes.js";
+	import {
+		joinInlineStyles,
+		resolveSemanticAnatomy,
+		type SemanticSlotResolver,
+		type SemanticSlotsFor,
+	} from "../../../semantic-anatomy.js";
+	import { dialogRecipe } from "../../../recipes.js";
 	import type { ComponentProps } from "svelte";
 	import { Button } from "../../ui/button/index.js";
 	import { hasComponentConfig, useComponentConfig } from "../../component-config.js";
@@ -49,15 +55,18 @@
 		zIndex,
 		mask,
 		escToClose,
+		closedBy,
 		simple,
 		afterOpen,
 		afterClose,
 		preventScroll: preventScrollProp = undefined,
 		onEscapeKeydown: userOnEscapeKeydown = undefined,
 		classNames,
+		styles: slotStyles,
 		...restProps
 	}: WithoutChildrenOrChild<DialogPrimitive.ContentProps> & {
-		classNames?: DialogClassNames | undefined;
+		classNames?: SemanticSlotResolver<SemanticSlotsFor<"Modal">> | undefined;
+		styles?: SemanticSlotResolver<SemanticSlotsFor<"Modal">> | undefined;
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>> | undefined;
 		children: Snippet;
 		showCloseButton?: boolean | undefined;
@@ -91,6 +100,8 @@
 		mask?: boolean | undefined;
 		/** 是否允许 ESC 键关闭（默认 true） */
 		escToClose?: boolean | undefined;
+		/** W3C Open UI `<dialog closedby>` 渐进关闭策略（'any' 遮罩+ESC | 'closerequest' 仅ESC/按钮 | 'none' 锁定必须显式按钮关闭）。 */
+		closedBy?: 'any' | 'closerequest' | 'none' | undefined;
 		/** 简洁弹窗模式 */
 		simple?: boolean | undefined;
 		/** 打开后的回调 */
@@ -114,14 +125,22 @@
 					? modalDefaults['showCloseButton']
 					: true),
 	);
+	const effectiveClosedBy = $derived<'any' | 'closerequest' | 'none' | undefined>(
+		closedBy ??
+			(modalDefaults['closedBy'] === 'any' || modalDefaults['closedBy'] === 'closerequest' || modalDefaults['closedBy'] === 'none'
+				? modalDefaults['closedBy']
+				: undefined),
+	);
 	const effectiveCloseOnOverlay = $derived(
 		closeOnOverlayClick ??
 			maskClosable ??
-			(typeof modalDefaults['maskClosable'] === 'boolean'
-				? modalDefaults['maskClosable']
-				: typeof modalDefaults['closeOnOverlayClick'] === 'boolean'
-					? modalDefaults['closeOnOverlayClick']
-					: true),
+			(effectiveClosedBy !== undefined
+				? effectiveClosedBy === 'any'
+				: typeof modalDefaults['maskClosable'] === 'boolean'
+					? modalDefaults['maskClosable']
+					: typeof modalDefaults['closeOnOverlayClick'] === 'boolean'
+						? modalDefaults['closeOnOverlayClick']
+						: true),
 	);
 	const effectiveDestroyOnClose = $derived(
 		destroyOnClose ??
@@ -227,7 +246,12 @@
 		mask ?? (typeof modalDefaults['mask'] === 'boolean' ? modalDefaults['mask'] : true),
 	);
 	const effectiveEscToClose = $derived(
-		escToClose ?? (typeof modalDefaults['escToClose'] === 'boolean' ? modalDefaults['escToClose'] : true),
+		escToClose ??
+			(effectiveClosedBy !== undefined
+				? effectiveClosedBy !== 'none'
+				: typeof modalDefaults['escToClose'] === 'boolean'
+					? modalDefaults['escToClose']
+					: true),
 	);
 	const effectiveSimple = $derived(
 		simple ?? (typeof modalDefaults['simple'] === 'boolean' ? modalDefaults['simple'] : false),
@@ -235,6 +259,11 @@
 	const effectiveWidth = $derived(
 		width ?? (typeof modalDefaults['width'] === 'number' || typeof modalDefaults['width'] === 'string' ? modalDefaults['width'] : undefined),
 	);
+	$effect(() => {
+		if (!ref) return;
+		if (effectiveClosedBy) ref.setAttribute('closedby', effectiveClosedBy);
+		else ref.removeAttribute('closedby');
+	});
 
 	const mergedStyle = $derived.by(() => {
 		const parts: string[] = [];
@@ -295,17 +324,29 @@
 		window.addEventListener('pointerup', onUp);
 		window.addEventListener('pointercancel', onUp);
 	}
-	const styles = $derived(dialogRecipe({ classNames }));
+	const recipeClasses = $derived(dialogRecipe());
+	const anatomy = $derived(
+		resolveSemanticAnatomy({
+			component: 'Modal',
+			props: { size: effectiveSize, loading, draggable: effectiveDraggable, fullscreen, simple: effectiveSimple },
+			baseClasses: recipeClasses,
+			configClassNames: config.semanticClassNames,
+			configStyles: config.semanticStyles,
+			classNames,
+			styles: slotStyles,
+		}),
+	);
 </script>
 
 <DialogPortal {...portalProps}>
 	{#if effectiveMask}
-		<DialogOverlay class={classNames?.overlay} style={zIndex !== undefined ? `z-index: ${zIndex - 1};` : undefined} />
+		<DialogOverlay class={anatomy.classes.overlay} style={joinInlineStyles(zIndex !== undefined ? `z-index: ${zIndex - 1}` : undefined, anatomy.styles.overlay)} />
 	{/if}
 	<DialogPrimitive.Content
 		bind:ref
 		data-slot="dialog-content"
 		data-dialog-size={effectiveSize}
+		data-closedby={effectiveClosedBy}
 		data-close-on-overlay={effectiveCloseOnOverlay ? 'true' : 'false'}
 		data-destroy-on-close={effectiveDestroyOnClose ? 'true' : 'false'}
 		data-loading={loading ? 'true' : undefined}
@@ -328,9 +369,9 @@
 		}}
 		trapFocus={restProps.trapFocus ?? config.focusLock ?? true}
 		forceMount={restProps.forceMount ?? (!effectiveDestroyOnClose && hasOpened)}
-		style={mergedStyle}
+		style={joinInlineStyles(mergedStyle, anatomy.styles.content)}
 		onpointerdown={handlePointerDown}
-		class={cn(styles.content, className)}
+		class={cn(anatomy.classes.content, className)}
 		{...restProps}
 	>
 		{#snippet child({ props, open: dialogOpen })}
@@ -345,7 +386,8 @@
 				{@render children?.()}
 				{#if loading}
 					<div
-						class={styles.loading}
+						class={anatomy.classes.loading}
+						style={anatomy.styles.loading}
 						role="status"
 						aria-live="polite"
 						data-dialog-loading-spinner
@@ -367,7 +409,8 @@
 						type="button"
 						variant="ghost"
 						size="icon-sm"
-						class={styles.fullscreen}
+						class={anatomy.classes.fullscreen}
+						style={anatomy.styles.fullscreen}
 						data-dialog-fullscreen-toggle
 						aria-label={componentText(i18n, effectiveLocale, fullscreen ? 'dialog.exitFullscreen' : 'dialog.fullscreen', config.localeMessages)}
 						aria-pressed={fullscreen}
@@ -385,7 +428,7 @@
 				{#if effectiveShowCloseButton}
 					<DialogPrimitive.Close data-slot="dialog-close">
 						{#snippet child({ props: closeProps })}
-							<Button variant="ghost" class={styles.close} size="icon-sm" {...closeProps}>
+							<Button variant="ghost" class={anatomy.classes.close} style={anatomy.styles.close} size="icon-sm" {...closeProps}>
 								<XIcon />
 								<span class="svadmin-sr-only">{componentText(i18n, effectiveLocale, 'common.close', config.localeMessages)}</span>
 							</Button>

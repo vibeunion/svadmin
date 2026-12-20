@@ -83,7 +83,7 @@ describe('R6-2A: Tokens, PopupPortal/ConfigProvider, RTL, componentDisabled, Mod
   });
 
   it('uses logical alignment and RTL select arrow rules in primitives.css', () => {
-    const primitivesCss = readUiFile('styles/primitives.css');
+    const primitivesCss = readUiFile('styles/anatomy.css');
     expect(primitivesCss).toContain('.svadmin-dropdown-align-start {\n  inset-inline-start: 0;\n}');
     expect(primitivesCss).toContain('.svadmin-dropdown-align-end {\n  inset-inline-end: 0;\n}');
     expect(primitivesCss).toContain('[dir="rtl"] .svadmin-select {\n  background-position: left 0.625rem center;\n}');

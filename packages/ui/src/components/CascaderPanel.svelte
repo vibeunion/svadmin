@@ -7,6 +7,8 @@
   import { SvelteMap, SvelteSet } from 'svelte/reactivity';
   import { onDestroy, tick, untrack } from 'svelte';
   import { cn } from '../utils.js';
+  import { joinInlineStyles, resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
+  import { computeVirtualRange } from '../virtual-window.js';
   import { Button } from './ui/button/index.js';
   import { Checkbox } from './ui/checkbox/index.js';
   import Tree, { type TreeNode as UiTreeNode } from './Tree.svelte';
@@ -32,6 +34,8 @@
     cascaderPathId as pathNodeId,
     collectCascaderSearchExpandedKeys,
     collectCascaderSearchLeaves,
+    computeCascaderOptionCheckState,
+    computeNextCascadedPathIds,
     isCascaderNodeUnavailable,
     isSameCascaderPath as samePath,
     mergeCascaderLoadedChildren,
@@ -71,7 +75,12 @@
     virtual?: boolean | undefined;
     virtualThreshold?: number | undefined;
     virtualItemHeight?: number | undefined;
+    optionClass?: string | undefined;
+    optionStyle?: string | undefined;
     class?: string | undefined;
+    style?: string | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Cascader'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Cascader'>> | undefined;
     onchange?: ((value: PathValue | PathValue[] | undefined, selectedOptions: OptionItem[] | OptionItem[][]) => void) | undefined;
     onChange?: ((value: PathValue | PathValue[] | undefined, selectedOptions: OptionItem[] | OptionItem[][]) => void) | undefined;
     onclose?: (() => void) | undefined;
@@ -106,7 +115,12 @@
     virtual,
     virtualThreshold = 80,
     virtualItemHeight = 32,
+    optionClass,
+    optionStyle,
     class: className = '',
+    style: styleProp,
+    classNames,
+    styles: slotStyles,
     onchange,
     onChange,
     onclose,
@@ -122,16 +136,31 @@
   const CASCADER_VIEWPORT_HEIGHT = 256;
   const CASCADER_OVERSCAN = 5;
   let colScrollTops = $state<Record<number, number>>({});
+  let searchScrollTop = $state(0);
   function shouldVirtualizeColumn(length: number): boolean {
     if (virtual === false) return false;
     if (virtual === true) return length > 0;
     return length >= virtualThreshold;
   }
-  function computeColumnWindow(colIndex: number, total: number): { start: number; end: number } {
-    const scrollTop = colScrollTops[colIndex] ?? 0;
-    const start = Math.max(0, Math.floor(scrollTop / virtualItemHeight) - CASCADER_OVERSCAN);
-    const end = Math.min(total, Math.ceil((scrollTop + CASCADER_VIEWPORT_HEIGHT) / virtualItemHeight) + CASCADER_OVERSCAN);
-    return { start, end };
+  const multi = $derived(multiple || checkable || Boolean(showCheckboxes));
+  const panelAnatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'Cascader',
+      props: { disabled, multiple: multi, showSearch, open },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles: slotStyles,
+    }),
+  );
+  function computeColumnWindow(colIndex: number, total: number) {
+    return computeVirtualRange({
+      count: total,
+      defaultItemSize: virtualItemHeight,
+      viewportSize: CASCADER_VIEWPORT_HEIGHT,
+      scrollOffset: colScrollTops[colIndex] ?? 0,
+      overscan: CASCADER_OVERSCAN,
+    });
   }
   function panelText(key: string, en: string, zh: string): string {
     const override = config.localeMessages?.[key];
@@ -156,7 +185,6 @@
     }
   });
 
-  const multi = $derived(multiple || checkable || Boolean(showCheckboxes));
   const useMultiColumnCheckboxes = $derived(Boolean(showCheckboxes ?? multiple));
   const useLegacyTreeMulti = $derived(checkable && !useMultiColumnCheckboxes);
 
@@ -399,78 +427,19 @@
   }
 
   function optionCheckState(option: OptionItem, path: PathValue): 'checked' | 'half' | 'none' {
-    const id = pathId(path);
-    if (checkStrictly || !option.children?.length) {
-      return expandedCheckedPathIds.has(id) ? 'checked' : 'none';
-    }
-    const enabledChildren = option.children.filter((child) => !child.disabled);
-    if (enabledChildren.length === 0) {
-      return expandedCheckedPathIds.has(id) ? 'checked' : 'none';
-    }
-    const states = enabledChildren.map((child) =>
-      optionCheckState(child, [...path, nodeValue(child)]),
-    );
-    if (states.every((s) => s === 'checked')) return 'checked';
-    if (states.some((s) => s !== 'none')) return 'half';
-    return expandedCheckedPathIds.has(id) ? 'checked' : 'none';
-  }
-
-  function collectSubtreePaths(option: OptionItem, basePath: PathValue): PathValue[] {
-    const result: PathValue[] = [basePath];
-    for (const child of option.children ?? []) {
-      if (child.disabled) continue;
-      result.push(...collectSubtreePaths(child, [...basePath, nodeValue(child)]));
-    }
-    return result;
+    return computeCascaderOptionCheckState(option, path, expandedCheckedPathIds, checkStrictly);
   }
 
   function toggleMultiCheckbox(colIndex: number, option: OptionItem): void {
     if (isOptionDisabled(colIndex, option)) return;
     const path = [...activePath.slice(0, colIndex), nodeValue(option)];
-    const targetId = pathId(path);
-
     if (checkStrictly) {
       const exists = selectedPaths.some((p) => samePath(p, path));
-      const next = exists
-        ? selectedPaths.filter((p) => !samePath(p, path))
-        : [...selectedPaths, path];
-      emitMulti(next);
+      emitMulti(exists ? selectedPaths.filter((p) => !samePath(p, path)) : [...selectedPaths, path]);
       return;
     }
-
-    const nextSet = new Set(expandedCheckedPathIds);
-    const currentState = optionCheckState(option, path);
-    const subtree = collectSubtreePaths(option, path);
-
-    if (currentState === 'checked') {
-      for (const subPath of subtree) {
-        nextSet.delete(pathId(subPath));
-      }
-      // Uncheck ancestors up the chain
-      for (let len = path.length - 1; len >= 1; len -= 1) {
-        nextSet.delete(pathId(path.slice(0, len)));
-      }
-    } else {
-      for (const subPath of subtree) {
-        nextSet.add(pathId(subPath));
-      }
-      nextSet.add(targetId);
-      // Cascade up ancestors if all enabled children are now checked
-      for (let len = path.length - 1; len >= 1; len -= 1) {
-        const ancestorPath = path.slice(0, len);
-        const ancestorNode = getOptionsForPath(ancestorPath).at(-1);
-        const enabledChildren = (ancestorNode?.children ?? []).filter((c) => !c.disabled);
-        if (
-          enabledChildren.length > 0
-          && enabledChildren.every((c) => nextSet.has(pathId([...ancestorPath, nodeValue(c)])))
-        ) {
-          nextSet.add(pathId(ancestorPath));
-        }
-      }
-    }
-
-    const rawPaths = Array.from(nextSet).map(pathFromId);
-    emitChecked(rawPaths);
+    const nextIds = computeNextCascadedPathIds(effectiveOptions, option, path, expandedCheckedPathIds);
+    emitChecked(nextIds.map(pathFromId));
   }
 
   async function activateOption(
@@ -623,7 +592,8 @@
   bind:this={panelRef}
   data-slot="cascader-panel"
   data-svadmin-component="CascaderPanel"
-  class={cn('svadmin-cascader-panel-inner bg-popover text-popover-foreground rounded-md', className)}
+  class={cn('svadmin-cascader-panel-inner bg-popover text-popover-foreground rounded-md', panelAnatomy.classes.panel, className)}
+  style={joinInlineStyles(styleProp, panelAnatomy.styles.panel)}
   onfocusin={handlePanelFocusIn}
 >
   {#if showSearch}
@@ -656,11 +626,19 @@
       />
     </div>
   {:else if searchTerm.trim()}
-    <div class="max-h-64 w-72 overflow-y-auto p-1">
-      {#each searchLeaves as leaf (pathNodeId(leaf.path))}
+    {@const searchVirt = shouldVirtualizeColumn(searchLeaves.length)}
+    {@const searchWin = searchVirt ? computeVirtualRange({ count: searchLeaves.length, defaultItemSize: virtualItemHeight, viewportSize: CASCADER_VIEWPORT_HEIGHT, scrollOffset: searchScrollTop, overscan: CASCADER_OVERSCAN }) : null}
+    {@const visibleSearchLeaves = searchWin ? searchLeaves.slice(searchWin.startIndex, searchWin.endIndex) : searchLeaves}
+    <div
+      class="max-h-64 w-72 overflow-y-auto p-1"
+      data-cascader-search-virtual={searchVirt ? 'true' : undefined}
+      onscroll={(e) => { if (searchVirt) searchScrollTop = e.currentTarget.scrollTop; }}
+    >
+      <div style={searchWin ? `height:${searchWin.totalSize}px;padding-top:${searchWin.beforeSpacer}px;box-sizing:border-box;` : undefined}>
+      {#each visibleSearchLeaves as leaf (pathNodeId(leaf.path))}
         {#if useMultiColumnCheckboxes}
           {@const checked = expandedCheckedPathIds.has(pathId(leaf.path))}
-          <div class="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-start text-xs hover:bg-muted/60">
+          <div class={cn("flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-start text-xs hover:bg-muted/60", optionClass, panelAnatomy.classes.option)} style={joinInlineStyles(optionStyle, panelAnatomy.styles.option)}>
             <Checkbox
               {checked}
               disabled={disabled || leaf.disabled}
@@ -683,7 +661,8 @@
         {:else}
           <button
             type="button"
-            class="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-start text-xs hover:bg-muted/60"
+            class={cn("flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-start text-xs hover:bg-muted/60", optionClass, panelAnatomy.classes.option)}
+            style={joinInlineStyles(optionStyle, panelAnatomy.styles.option)}
             disabled={leaf.disabled}
             onclick={() => selectSinglePath(leaf.path)}
           >
@@ -702,6 +681,7 @@
           <p class="px-2 py-4 text-center text-xs text-muted-foreground">{componentText(i18n, activeLocale, 'common.noData', config.localeMessages)}</p>
         {/if}
       {/each}
+      </div>
     </div>
   {:else}
 {#snippet cascaderOptionRow(colIndex: number, option: OptionItem, rowHeight?: number)}
@@ -730,7 +710,10 @@
         'flex flex-1 min-w-0 items-center justify-between rounded-md px-2 py-1.5 text-xs text-start transition-colors',
         isSelectedInPath ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/60 text-foreground',
         unavailable && 'cursor-not-allowed pointer-events-none text-[var(--svadmin-text-4)]',
+        optionClass,
+        panelAnatomy.classes.option,
       )}
+      style={joinInlineStyles(optionStyle, panelAnatomy.styles.option)}
       onclick={() => handleSelectOption(colIndex, option)}
       onmouseenter={() => { if (expandTrigger === 'hover' && hasChildren(option) && !unavailable) void activateOption(colIndex, option, false); }}
       onkeydown={(event) => handleOptionKeydown(event, colIndex, option)}
@@ -747,17 +730,17 @@
     <div class="flex divide-x divide-border max-h-64 overflow-x-auto">
       {#each columns as columnOptions, colIndex (colIndex)}
         {@const colVirtualized = shouldVirtualizeColumn(columnOptions.length)}
-        {@const colWindow = colVirtualized ? computeColumnWindow(colIndex, columnOptions.length) : { start: 0, end: columnOptions.length }}
-        {@const visibleColumnOptions = colVirtualized ? columnOptions.slice(colWindow.start, colWindow.end) : columnOptions}
+        {@const colWindow = colVirtualized ? computeColumnWindow(colIndex, columnOptions.length) : null}
+        {@const visibleColumnOptions = colWindow ? columnOptions.slice(colWindow.startIndex, colWindow.endIndex) : columnOptions}
         <div
           data-cascader-column={colIndex}
           data-cascader-virtual={colVirtualized ? 'true' : undefined}
           class="w-40 min-w-[140px] max-h-64 overflow-y-auto p-1 space-y-0.5"
           onscroll={(event) => { if (colVirtualized) colScrollTops = { ...colScrollTops, [colIndex]: event.currentTarget.scrollTop }; }}
         >
-          {#if colVirtualized}
-            <div style={`height:${columnOptions.length * virtualItemHeight}px;position:relative;`} data-cascader-virtual-spacer={colIndex}>
-              <div style={`position:absolute;top:${colWindow.start * virtualItemHeight}px;left:0;right:0;`}>
+          {#if colVirtualized && colWindow}
+            <div style={`height:${colWindow.totalSize}px;position:relative;`} data-cascader-virtual-spacer={colIndex}>
+              <div style={`position:absolute;top:${colWindow.beforeSpacer}px;left:0;right:0;`}>
                 {#each visibleColumnOptions as option (option.value)}
                   {@render cascaderOptionRow(colIndex, option, virtualItemHeight)}
                 {/each}

@@ -1,4 +1,5 @@
 import { createContext } from 'svelte';
+import type { ResolvedSemanticAnatomy, SemanticSlotsFor } from '../../../semantic-anatomy.js';
 import { Tooltip as TooltipPrimitive } from 'bits-ui';
 
 type TriggerReader = () => HTMLElement | null;
@@ -22,6 +23,7 @@ export class TooltipLayerContext {
 	#destroyed = false;
 	shouldRender = $state(false);
 	presenceStatus = $state<PresenceStatus>(undefined);
+	readAnatomy: () => ResolvedSemanticAnatomy<SemanticSlotsFor<'Tooltip'>> | undefined = () => undefined;
 
 	constructor(
 		readonly defaultContentId: string,
@@ -62,6 +64,10 @@ export class TooltipLayerContext {
 
 	get disableHoverableContent() {
 		return this.#readDisableHoverableContent();
+	}
+
+	get anatomy() {
+		return this.readAnatomy();
 	}
 
 	close() {

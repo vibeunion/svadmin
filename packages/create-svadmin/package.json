@@ -17,6 +17,10 @@
     "./vite-mock-plugin": {
       "types": "./dist/src/vite-mock-plugin.d.ts",
       "default": "./dist/vite-mock-plugin.js"
+    },
+    "./block-registry": {
+      "types": "./dist/src/block-registry.d.ts",
+      "default": "./dist/block-registry.js"
     }
   },
   "files": [
@@ -29,7 +33,7 @@
     "scaffold-manifest.json"
   ],
   "scripts": {
-    "build": "bun build src/index.ts src/vite-mock-plugin.ts --outdir dist --target node --format esm --external @modelcontextprotocol/sdk && node ../../node_modules/@typescript/native/bin/tsc --runExternalCode -p tsconfig.build.json --emitDeclarationOnly",
+    "build": "bun build src/index.ts src/vite-mock-plugin.ts src/block-registry.ts --outdir dist --target node --format esm --external @modelcontextprotocol/sdk && node ../../node_modules/@typescript/native/bin/tsc --runExternalCode -p tsconfig.build.json --emitDeclarationOnly",
     "test": "bun test src",
     "check:compat": "bun ../../scripts/check-create-svadmin-compat.ts",
     "sync-template": "bun src/sync-template.ts",
@@ -45,7 +49,8 @@
     "@types/node": "^26.6.6",
     "@types/prompts": "^2.4.9",
     "typescript": "^7.0.2",
-    "@svadmin/core": "workspace:*"
+    "@svadmin/core": "workspace:*",
+    "@svadmin/surface": "workspace:*"
   },
   "keywords": [
     "svadmin",

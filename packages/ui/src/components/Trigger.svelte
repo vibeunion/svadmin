@@ -3,6 +3,7 @@
   import type { GetPopupContainer } from './component-config.js';
 
   export type TriggerAction = 'hover' | 'click' | 'focus' | 'contextMenu';
+  export type TriggerPopoverMode = 'auto' | 'hint' | 'manual';
   export type TriggerPosition =
     | 'top'
     | 'tl'
@@ -43,6 +44,22 @@
     escToClose?: boolean | undefined;
     getPopupContainer?: GetPopupContainer | undefined;
     zIndex?: number | undefined;
+    /** 启用 W3C Open UI 原生 Top-Layer (`popover`) 提升，彻底免疫祖先 `overflow: hidden` 与层级遮挡。 */
+    topLayer?: boolean | undefined;
+    /** W3C Open UI Popover Top-Layer 模式（'auto' 轻量互斥 | 'hint' 悬停提示层不关闭已有 auto 浮层 | 'manual' 完全受控）。 */
+    popoverMode?: TriggerPopoverMode | undefined;
+    /** 启用 W3C Open UI Interest Invokers 意图驻留与 Alt+ArrowUp / Escape 无焦点抢夺键盘预览。 */
+    interestInvoker?: boolean | undefined;
+    interestDelay?: number | undefined;
+    loseInterestDelay?: number | undefined;
+    /** 启用渐进增强 CSS Anchor Positioning (`anchor-name` / `position-anchor`) 锚点关联。 */
+    cssAnchor?: boolean | undefined;
+    /** W3C CSS Anchor Positioning 视口碰撞自动翻转栈（默认在 `cssAnchor` 开启时注入 `flip-block, flip-inline`）。 */
+    positionTryFallbacks?: boolean | string | undefined;
+    /** 锚点滚出滚动容器时是否应用 `position-visibility: no-overflow` 自动隐藏。 */
+    hideOnOverflow?: boolean | undefined;
+    /** 自定义浮层 DOM ID，可用于关联外部 W3C Invoker Commands `commandfor`。 */
+    popupId?: string | undefined;
     onVisibleChange?: ((visible: boolean) => void) | undefined;
     popup?: Snippet | undefined;
     children?: Snippet | undefined;
@@ -54,6 +71,11 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
   import PopupPortal from './ui/popup-portal.svelte';
+  import {
+    resolvePositionTryFallbacks,
+    sanitizeCssAnchorToken,
+    supportsCssAnchorPositioning,
+  } from '../anchor-positioning.js';
   import {
     arrow,
     autoUpdate,
@@ -116,6 +138,15 @@
     escToClose = true,
     getPopupContainer,
     zIndex: zIndexProp,
+    topLayer = false,
+    popoverMode,
+    interestInvoker = false,
+    interestDelay = 320,
+    loseInterestDelay = 200,
+    cssAnchor = false,
+    positionTryFallbacks = true,
+    hideOnOverflow = false,
+    popupId,
     onVisibleChange,
     popup,
     children,
@@ -293,6 +324,44 @@
     };
   });
 
+  function supportsPopoverHint(): boolean {
+    if (typeof document === 'undefined') return false;
+    const probe = document.createElement('div') as HTMLElement & { popover?: string | null };
+    probe.setAttribute('popover', 'hint');
+    return probe.popover === 'hint';
+  }
+
+  const effectiveTopLayer = $derived(Boolean(topLayer || popoverMode !== undefined || interestInvoker));
+  const semanticPopoverMode = $derived<TriggerPopoverMode | undefined>(
+    effectiveTopLayer ? (popoverMode ?? (interestInvoker ? 'hint' : 'manual')) : undefined,
+  );
+  const domPopoverAttr = $derived<'auto' | 'hint' | 'manual' | undefined>(
+    semanticPopoverMode === undefined
+      ? undefined
+      : semanticPopoverMode === 'hint' && !supportsPopoverHint()
+        ? 'manual'
+        : semanticPopoverMode,
+  );
+
+  const anchorToken = $derived(sanitizeCssAnchorToken(uid));
+  const cssAnchorActive = $derived(Boolean(cssAnchor && supportsCssAnchorPositioning()));
+  $effect(() => {
+    if (!triggerRef) return;
+    if (interestInvoker) triggerRef.setAttribute('interestfor', `svadmin-trigger-popup-${uid}`);
+    else triggerRef.removeAttribute('interestfor');
+  });
+
+  $effect(() => {
+    const el = popupRef as (HTMLElement & { showPopover?: () => void; hidePopover?: () => void }) | null;
+    if (!effectiveTopLayer || !el) return;
+    try {
+      if (isOpen) el.showPopover?.();
+      else el.hidePopover?.();
+    } catch {
+      // 非浏览器测试宿主可能未实现完整 Top-Layer 状态机
+    }
+  });
+
   const portalTarget = $derived.by(() => {
     if (typeof document === 'undefined') return undefined;
     const containerResolver = getPopupContainer ?? config.getPopupContainer;
@@ -318,32 +387,35 @@
     return parts.join('; ');
   });
 
+  const effectiveEnterDelay = $derived(interestInvoker ? interestDelay : mouseEnterDelay);
+  const effectiveLeaveDelay = $derived(interestInvoker ? loseInterestDelay : mouseLeaveDelay);
+
   function scheduleOpen(): void {
     clearTimers();
-    if (mouseEnterDelay <= 0) {
+    if (effectiveEnterDelay <= 0) {
       setOpen(true);
       return;
     }
-    enterTimer = setTimeout(() => setOpen(true), mouseEnterDelay);
+    enterTimer = setTimeout(() => setOpen(true), effectiveEnterDelay);
   }
 
   function scheduleClose(): void {
     clearTimers();
-    if (mouseLeaveDelay <= 0) {
+    if (effectiveLeaveDelay <= 0) {
       setOpen(false);
       return;
     }
-    leaveTimer = setTimeout(() => setOpen(false), mouseLeaveDelay);
+    leaveTimer = setTimeout(() => setOpen(false), effectiveLeaveDelay);
   }
 
   function handleMouseEnter(event: MouseEvent): void {
-    if (!hasTrigger('hover')) return;
+    if (!hasTrigger('hover') && !interestInvoker) return;
     if (alignPoint) pointAnchor = { x: event.clientX, y: event.clientY };
     scheduleOpen();
   }
 
   function handleMouseLeave(): void {
-    if (!hasTrigger('hover')) return;
+    if (!hasTrigger('hover') && !interestInvoker) return;
     scheduleClose();
   }
 
@@ -367,7 +439,7 @@
   }
 
   function handleFocusOut(event: FocusEvent): void {
-    if (!hasTrigger('focus')) return;
+    if (!hasTrigger('focus') && !interestInvoker) return;
     const next = event.relatedTarget as Node | null;
     if (next && (triggerRef?.contains(next) || popupRef?.contains(next))) return;
     setOpen(false);
@@ -380,11 +452,28 @@
   class={cn('svadmin-trigger-wrapper inline-flex', className)}
   data-svadmin-component="Trigger"
   data-state={isOpen ? 'open' : 'closed'}
+  data-interest-invoker={interestInvoker ? 'true' : undefined}
+  data-css-anchor={cssAnchor ? anchorToken : undefined}
+  style={cssAnchor ? `anchor-name:${anchorToken};` : undefined}
   aria-controls={isOpen ? `svadmin-trigger-popup-${uid}` : undefined}
   onmouseenter={handleMouseEnter}
   onmouseleave={handleMouseLeave}
   onclick={handleClick}
   onkeydown={(e) => {
+    if (interestInvoker) {
+      if (e.altKey && e.key === 'ArrowUp') {
+        e.preventDefault();
+        clearTimers();
+        setOpen(true);
+        return;
+      }
+      if ((e.altKey && e.key === 'ArrowDown') || (isOpen && e.key === 'Escape')) {
+        e.preventDefault();
+        clearTimers();
+        setOpen(false);
+        return;
+      }
+    }
     if (!hasTrigger('click') || (e.key !== 'Enter' && e.key !== ' ')) return;
     const target = e.target as HTMLElement | null;
     if (target && target !== triggerRef && target.closest('input, textarea, select, button, a[href], [contenteditable="true"]')) return;
@@ -403,16 +492,30 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       bind:this={popupRef}
-      id={`svadmin-trigger-popup-${uid}`}
+      id={popupId ?? `svadmin-trigger-popup-${uid}`}
+      popover={domPopoverAttr}
+      ontoggle={(e) => {
+        const nextState = (e as Event & { newState?: string }).newState;
+        if (nextState === 'closed' && isOpen) setOpen(false);
+      }}
       class={cn(
         'svadmin-trigger-popup',
+        effectiveTopLayer && 'svadmin-trigger-popup--top-layer',
         !isOpen && 'svadmin-trigger-popup--hidden',
         popupClass,
       )}
       data-svadmin-popup="Trigger"
+      data-top-layer={effectiveTopLayer ? 'true' : undefined}
+      data-popover-mode={semanticPopoverMode}
+      data-interest-popup={interestInvoker ? 'true' : undefined}
+      data-css-anchor-active={cssAnchorActive ? 'true' : undefined}
+      data-position-try={cssAnchor ? resolvePositionTryFallbacks(resolvedPosition, positionTryFallbacks) : undefined}
       data-position={resolvedPosition}
       data-state={isOpen ? 'open' : 'closed'}
       style:position="fixed"
+      style:position-anchor={cssAnchor ? anchorToken : undefined}
+      style:position-try-fallbacks={cssAnchor ? resolvePositionTryFallbacks(resolvedPosition, positionTryFallbacks) : undefined}
+      style:position-visibility={cssAnchor ? (hideOnOverflow ? 'no-overflow' : 'anchors-valid') : undefined}
       style:top={`${popupCoords.top}px`}
       style:left={`${popupCoords.left}px`}
       style:width={popupCoords.width !== undefined ? `${popupCoords.width}px` : undefined}
@@ -447,6 +550,28 @@
     transition:
       opacity var(--svadmin-motion-fast) var(--svadmin-motion-easing),
       transform var(--svadmin-motion-fast) var(--svadmin-motion-easing);
+  }
+
+  .svadmin-trigger-popup--top-layer {
+    margin: 0;
+    inset: auto;
+    transition:
+      opacity var(--svadmin-motion-fast, 140ms) var(--svadmin-motion-easing, ease),
+      transform var(--svadmin-motion-fast, 140ms) var(--svadmin-motion-easing, ease),
+      overlay var(--svadmin-motion-fast, 140ms) allow-discrete,
+      display var(--svadmin-motion-fast, 140ms) allow-discrete;
+  }
+
+  .svadmin-trigger-popup--top-layer:popover-open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    .svadmin-trigger-popup--top-layer:popover-open {
+      opacity: 0;
+      transform: translateY(4px) scale(0.98);
+    }
   }
 
   .svadmin-trigger-popup--hidden {

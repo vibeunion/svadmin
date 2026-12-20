@@ -8,6 +8,12 @@
     content?: string;
     text?: string;
     streaming?: boolean;
+    /** 按标题分段记忆已完成章节，仅增量重处理正在增长的末尾段落（默认 true）。 */
+    incremental?: boolean;
+    /** 在流式阶段即时闭合未完成的围栏代码、粗体、链接与表格头（默认跟随 streaming）。 */
+    completeIncompleteSyntax?: boolean;
+    /** 转义正文字面量货币金额（如 $19.99），防止单美元符号误触发数学公式模式（默认 true）。 */
+    protectCurrencyMath?: boolean;
     class?: string;
   };
 </script>
@@ -15,12 +21,16 @@
 <script lang="ts">
   import { definedReactiveOptions } from '@svadmin/core/options';
   import { Streamdown } from '../../vendor/streamdown/index.js';
+  import { createIncrementalMarkdownProcessor } from '../markdown-stream.js';
   import { cn } from '../utils.js';
 
   let {
     content = '',
     text,
     streaming = false,
+    incremental = true,
+    completeIncompleteSyntax,
+    protectCurrencyMath = true,
     class: className = '',
     baseTheme = 'shadcn',
     skipHtml = true,
@@ -30,25 +40,18 @@
     ...rest
   }: ResponseProps = $props();
 
-  function escapeRawHtmlTags(markdown: string): string {
-    let inFence = false;
-    return markdown
-      .split('\n')
-      .map((line) => {
-        if (/^\s{0,3}(`{3,}|~{3,})/.test(line)) {
-          inFence = !inFence;
-          return line;
-        }
-        return inFence
-          ? line
-          : line.replace(/<\/?[A-Za-z][A-Za-z0-9:-]*(?:\s[^<>]*?)?\/?\s*>/g, (tag) =>
-              tag.replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
-            );
-      })
-      .join('\n');
-  }
+  const markdownProcessor = createIncrementalMarkdownProcessor();
 
-  const responseText = $derived(escapeRawHtmlTags(text ?? content));
+  const responseText = $derived(
+    markdownProcessor.process(text ?? content, {
+      streaming,
+      escapeHtml: true,
+      incremental,
+      protectCurrencyMath,
+      ...(completeIncompleteSyntax === undefined ? {} : { completeIncompleteSyntax }),
+    }),
+  );
+
   // Preserve the renderer-owned context when parent props or streaming state change.
   const contextBinding = definedReactiveOptions({
     get streamdown() { return streamdown; },

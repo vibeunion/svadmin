@@ -1,4 +1,4 @@
-import '../packages/ui/src/app.css';
+import './storybook.css';
 import type { Preview } from '@storybook/svelte';
 import StoryGlobalDecorator from './StoryGlobalDecorator.svelte';
 

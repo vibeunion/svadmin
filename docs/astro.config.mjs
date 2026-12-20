@@ -5,9 +5,13 @@ import starlightLlmsTxt from 'starlight-llms-txt';
 import starlightImageZoom from 'starlight-image-zoom';
 import starlightLinksValidator from 'starlight-links-validator';
 import svelte from '@astrojs/svelte';
+import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   site: 'https://svadmin.nestjs.cn',
+  vite: {
+    plugins: [tailwindcss()],
+  },
   markdown: {
     processor: unified({
       gfm: true,
@@ -36,6 +40,7 @@ export default defineConfig({
             'guides/quick-start*',
             'guides/core-hooks-contract*',
             'guides/declarative-surface*',
+            'guides/reactive-surface*',
             'guides/agent-ready-web*',
             'guides/browser-storage*',
           ],
@@ -67,6 +72,7 @@ export default defineConfig({
                 'guides/quick-start*',
                 'guides/resource-type-registry*',
                 'guides/declarative-surface*',
+                'guides/reactive-surface*',
                 'guides/core-hooks-contract*',
                 'guides/browser-storage*',
                 'guides/flow*',
@@ -77,9 +83,10 @@ export default defineConfig({
             {
               label: 'UI Components & App Shell',
               description:
-                'AutoTable, AutoForm, AppShell, enterprise layouts, feedback primitives, charts, and design tokens',
+                'AutoTable, 2D VirtualTable, AutoForm, AppShell, semantic DOM slots, enterprise layouts, feedback primitives, charts, and design tokens',
               paths: [
                 'components/crud-pages*',
+                'components/virtual-table*',
                 'components/app-shell*',
                 'components/content-components*',
                 'components/buttons*',
@@ -92,6 +99,7 @@ export default defineConfig({
                 'components/rich-content*',
                 'components/templates*',
                 'components/component-tokens*',
+                'components/semantic-slots*',
               ],
             },
             {
@@ -165,6 +173,7 @@ export default defineConfig({
             { slug: 'guides/standalone-adoption' },
             { slug: 'guides/resource-type-registry' },
             { slug: 'guides/declarative-surface' },
+            { slug: 'guides/reactive-surface' },
             { slug: 'guides/flow' },
             { slug: 'guides/core-hooks-contract' },
             { slug: 'guides/browser-storage' },
@@ -250,8 +259,10 @@ export default defineConfig({
             { slug: 'components/ecosystem-adapters' },
             { slug: 'components/rich-content' },
             { slug: 'components/templates' },
+            { slug: 'components/virtual-table' },
             { slug: 'components/interactive-catalog' },
             { slug: 'components/component-tokens' },
+            { slug: 'components/semantic-slots' },
             { slug: 'components/api-catalog' },
             {
               label: 'Core Component Demos',

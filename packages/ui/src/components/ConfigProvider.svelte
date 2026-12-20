@@ -1,6 +1,8 @@
 <script module lang="ts">
   import {
     CONFIG_CONTEXT_KEY as _CONFIG_CONTEXT_KEY,
+    DARK_NEUTRAL_SCOPE_VARS,
+    LIGHT_NEUTRAL_SCOPE_VARS,
     DEFAULT_PAGE_SIZE_OPTIONS as _DEFAULT_PAGE_SIZE_OPTIONS,
     DEFAULT_COMPONENT_DEFAULTS as _DEFAULT_COMPONENT_DEFAULTS,
     DEFAULT_EMPTY_STATE as _DEFAULT_EMPTY_STATE,
@@ -8,6 +10,8 @@
     DEFAULT_CSS_OVERRIDES as _DEFAULT_CSS_OVERRIDES,
     DEFAULT_LOCALE_MESSAGES as _DEFAULT_LOCALE_MESSAGES,
     DEFAULT_VALUE_TYPE_MAP as _DEFAULT_VALUE_TYPE_MAP,
+    DEFAULT_SEMANTIC_CLASS_NAMES as _DEFAULT_SEMANTIC_CLASS_NAMES,
+    DEFAULT_SEMANTIC_STYLES as _DEFAULT_SEMANTIC_STYLES,
     DEFAULT_THEME_CONFIG as _DEFAULT_THEME_CONFIG,
     DEFAULT_COMPONENT_CONFIG as _DEFAULT_COMPONENT_CONFIG,
     resolveControlSize as _resolveControlSize,
@@ -54,6 +58,8 @@
   export const DEFAULT_CSS_OVERRIDES = _DEFAULT_CSS_OVERRIDES;
   export const DEFAULT_LOCALE_MESSAGES = _DEFAULT_LOCALE_MESSAGES;
   export const DEFAULT_VALUE_TYPE_MAP = _DEFAULT_VALUE_TYPE_MAP;
+  export const DEFAULT_SEMANTIC_CLASS_NAMES = _DEFAULT_SEMANTIC_CLASS_NAMES;
+  export const DEFAULT_SEMANTIC_STYLES = _DEFAULT_SEMANTIC_STYLES;
   export const DEFAULT_THEME_CONFIG = _DEFAULT_THEME_CONFIG;
   export const DEFAULT_COMPONENT_CONFIG = _DEFAULT_COMPONENT_CONFIG;
   export const resolveControlSize = _resolveControlSize;
@@ -94,7 +100,8 @@
   import { deriveColorPreset, deriveSemanticColorScale } from '@svadmin/core';
   import { createI18nScope, getI18nScope, provideI18nScope, useTranslation } from '@svadmin/core/i18n';
   import { isRtlLocale, loadLocalePack } from '@svadmin/core/locales/loader';
-  import { normalizeComponentTokenVar } from '../component-tokens.js';
+  import { normalizeComponentTokenVar } from '../theme-token-constants.js';
+  import { mergeSemanticClassNamesConfig, mergeSemanticStylesConfig } from '../semantic-anatomy.js';
   import { cn } from '../utils.js';
 
   interface Props extends ComponentConfig {
@@ -129,6 +136,9 @@
     autoInsertSpaceInButton: autoInsertSpaceInButtonProp = undefined,
     localeMessages: localeMessagesProp = undefined,
     valueTypeMap: valueTypeMapProp = undefined,
+    semanticClassNames: semanticClassNamesProp = undefined,
+    semanticStyles: semanticStylesProp = undefined,
+    scopedContainer: scopedContainerProp = undefined,
     class: className = '',
     children,
   }: Props = $props();
@@ -260,6 +270,16 @@
       ? (hasParentConfig ? { ...parentConfig.valueTypeMap, ...valueTypeMapProp } : valueTypeMapProp)
       : (hasParentConfig ? parentConfig.valueTypeMap : DEFAULT_VALUE_TYPE_MAP),
   );
+  const semanticClassNames = $derived(
+    semanticClassNamesProp
+      ? (hasParentConfig ? mergeSemanticClassNamesConfig(parentConfig.semanticClassNames, semanticClassNamesProp) : semanticClassNamesProp)
+      : (hasParentConfig ? parentConfig.semanticClassNames : DEFAULT_SEMANTIC_CLASS_NAMES),
+  );
+  const semanticStyles = $derived(
+    semanticStylesProp
+      ? (hasParentConfig ? mergeSemanticStylesConfig(parentConfig.semanticStyles, semanticStylesProp) : semanticStylesProp)
+      : (hasParentConfig ? parentConfig.semanticStyles : DEFAULT_SEMANTIC_STYLES),
+  );
 
   const effectiveComponentDefaults = $derived(
     componentDefaultsProp ?? componentConfigProp ?? (hasParentConfig ? parentConfig.componentDefaults : DEFAULT_COMPONENT_DEFAULTS),
@@ -357,8 +377,24 @@
 
   const PX_TOKEN_PREFIXES = ['borderRadius', 'fontSize', 'controlHeight', 'padding'] as const;
 
+  const scopedContainer = $derived(scopedContainerProp ?? false);
+  const hasExplicitSchemeOverride = $derived(
+    themeProp === 'dark' || themeProp === 'light' || algorithms.includes('dark'),
+  );
+
+
+
   const inlineCssOverrides = $derived.by(() => {
     const vars: Record<string, string> = {};
+    if (hasExplicitSchemeOverride) {
+      vars['color-scheme'] = resolvedScheme;
+      Object.assign(
+        vars,
+        resolvedScheme === 'dark' ? DARK_NEUTRAL_SCOPE_VARS : LIGHT_NEUTRAL_SCOPE_VARS,
+      );
+    } else if (scopedContainer) {
+      vars['color-scheme'] = resolvedScheme;
+    }
     if (Number.isFinite(zIndex) && (zIndex !== 1000 || zIndexProp !== undefined)) {
       vars['--svadmin-z-index-base'] = String(zIndex);
       vars['--svadmin-z-index-popup'] = String(zIndex + 50);
@@ -483,16 +519,24 @@
     get autoInsertSpaceInButton() { return autoInsertSpaceInButton; },
     get localeMessages() { return localeMessages; },
     get valueTypeMap() { return valueTypeMap; },
+    get semanticClassNames() { return semanticClassNames; },
+    get semanticStyles() { return semanticStyles; },
+    get scopedContainer() { return scopedContainer; },
     get resolvedScheme() { return resolvedScheme; },
     get inlineCssOverrides() { return inlineCssOverrides; },
   } satisfies ResolvedComponentConfig);
 </script>
 
 <div
-  class={cn('svadmin-config-provider svadmin-theme', className)}
+  class={cn(
+    'svadmin-config-provider svadmin-theme',
+    hasExplicitSchemeOverride && resolvedScheme === 'dark' && 'dark',
+    className,
+  )}
   data-color-scheme={resolvedScheme}
   data-theme={colorPreset || undefined}
   data-theme-mode={resolvedScheme}
+  data-scoped-container={scopedContainer ? 'true' : undefined}
   data-svadmin-density={density}
   data-motion={motion === false ? 'reduced' : undefined}
   data-component-size={effectiveComponentSize}
@@ -510,4 +554,10 @@
 
 <style>
   .svadmin-config-provider { display: contents; }
+  .svadmin-config-provider[data-scoped-container='true'] {
+    display: block;
+    background-color: var(--background);
+    color: var(--foreground);
+    color-scheme: light dark;
+  }
 </style>

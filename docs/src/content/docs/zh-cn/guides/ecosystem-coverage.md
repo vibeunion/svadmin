@@ -138,3 +138,10 @@ bun add layerchart
 `useOnClickOutside`、`useWindowSize`、`useSwipe`、`createRequestClient`、`provideInitialState`、`SliderCaptcha`、`ProFormFieldSet`、`InputSearch`、`ButtonGroup`、`CardMeta` / `CardGrid`、`DropdownButton`、`CheckableTag`、`DirectoryTree`、`StatisticTimer`、`FloatButtonBackTop`、`RadioItem`、`TypographyParagraph`、`App` / `useApp` / `modalConfirm`、`useBreakpoint` 是**一方实现**的例子。`CodeEditor`（含
 `@svadmin/ui/code-editor/presets`）、`JsonEditor`、`QRCode` 是生态包的
 **按需适配器**，见[生态适配器](/zh-cn/components/ecosystem-adapters/)。
+
+## V6 架构收口与前沿原生标准（Tailwind v4 全仓统一、OKLCH 感知色阶、Open UI 2026 与手术刀协同）
+
+- **跨包 Tailwind v4 CSS-First 统一入口**：`@svadmin/ui/tailwind.css`、`@svadmin/ui-enterprise/tailwind.css`、`@svadmin/ai-elements/tailwind.css` 与 `@svadmin/surface/tailwind.css` 均采用 `100%` `@layer components` 分层架构与同构 `cn()` 冲突消解，`create-svadmin migrate` / `doctor` 自动完成存量升级与单入口门禁审计。
+- **零依赖 OKLCH 感知色阶与 WCAG 对比度工作台**：`@svadmin/core/color-algorithm`（`synthesizeAlgorithmicTheme`、`deriveTintedNeutralScale`、`exportAlgorithmicThemeTailwindV4Css`、`exportAlgorithmicThemeDtcgJson`）与 `@svadmin/ui` 的 `<ThemeStudio />` 支持单种子色派生 10 阶品牌色板、带冷暖倾向的中性表面、WCAG AA 自动对比度自愈及 W3C DTCG `.tokens.json` 双向往返。
+- **100% 无损 Surface Codegen 与 `@widget:<id>` 手术刀局部协同**：`@svadmin/surface/codegen` 完整编译 `resource-detail`、`activity-feed`、`svar-data-grid`、7 类统计图表字段映射、`$params` `$derived` 动态过滤与 `useCreate`/`useUpdate` DataProvider 写回；`<SurfaceRenderer inspectMode />` 与 `applySurfaceSurgicalPatch` / `createSurfaceCheckpointTimeline` 支持点选单个组件局部更新与多版本检查点无损回滚。
+- **W3C Open UI 2026、表格虚拟化合流与复杂表单治理**：落地 `position-try-fallbacks` 锚点翻转栈、`<NativeCustomizableSelect />`（`appearance: base-select` + `<selectedcontent>`）、Invoker Commands（`commandfor` / `command`）与 `<Collapse nativeDetails />`（互斥 `<details name>` + `interpolate-size: allow-keywords`）；`<AutoTable virtual="auto" />` 按阈值透明启用二维虚拟视口，`EditableTable` 支持 RFC-4180 引号多行 Excel TSV 自动补行粘贴与矩形选区复制；`<FormDirtyDiffModal />` 与 `revealAndFocusFirstInvalidField` 提供提交前脏字段对比回滚及跨隐藏页签/折叠面板的错误字段自动展开聚焦。

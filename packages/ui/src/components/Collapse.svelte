@@ -21,6 +21,7 @@
     readonly destroyOnHide: boolean;
     readonly lazyload: boolean;
     readonly size: 'mini' | 'small' | 'default' | 'large';
+    readonly anatomy?: import('../semantic-anatomy.js').ResolvedSemanticAnatomy<import('../semantic-anatomy.js').SemanticSlotsFor<'Collapse'>> | undefined;
     isOpen: (id: string | number) => boolean;
     shouldMount: (id: string | number, itemDestroyOnHide?: boolean) => boolean;
     toggle: (id: string | number, disabled?: boolean) => void;
@@ -33,8 +34,14 @@
   import { setContext } from 'svelte';
   import { ChevronDown } from '@lucide/svelte';
   import { resolveSizeToken, useComponentConfig } from './component-config.js';
-  import { collapseRecipe, type CollapseClassNames } from '../recipes.js';
+  import { collapseRecipe } from '../recipes.js';
   import { cn } from '../utils.js';
+  import {
+    joinInlineStyles,
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
 
   interface Props {
     items?: CollapseItem[];
@@ -61,8 +68,14 @@
     showExpandIcon?: boolean;
     /** 自定义展开图标，替代默认 ChevronDown。 */
     expandIcon?: Snippet;
+    /** 启用 W3C Open UI 原生 `<details name="...">` 互斥手风琴与 `interpolate-size: allow-keywords` 平滑尺寸插值。 */
+    nativeDetails?: boolean;
+    /** 自定义原生互斥折叠分组名（默认在 `accordion` 模式下自动派生）。 */
+    exclusiveGroupName?: string;
     class?: string;
-    classNames?: CollapseClassNames | undefined;
+    style?: string | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Collapse'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Collapse'>> | undefined;
     children?: Snippet;
     onchange?: (openIds: (string | number)[]) => void;
     onChange?: (openIds: (string | number)[]) => void;
@@ -88,8 +101,12 @@
     lazyload = false,
     showExpandIcon = true,
     expandIcon,
+    nativeDetails = false,
+    exclusiveGroupName,
     class: className = '',
+    style: styleProp,
     classNames,
+    styles: slotStyles,
     children,
     onchange,
     onChange,
@@ -99,6 +116,18 @@
   const config = useComponentConfig();
   const size = $derived(resolveSizeToken(sizeProp, config));
   const effectiveDestroyOnHide = $derived(destroyInactivePanel ?? destroyOnHide);
+  const baseSlots = $derived(collapseRecipe({ bordered, ghost }));
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'Collapse',
+      props: { bordered, ghost, accordion, collapsible, expandIconPosition, size },
+      baseClasses: baseSlots,
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles: slotStyles,
+    }),
+  );
   const clampAccordion = (ids: (string | number)[]): (string | number)[] =>
     (accordion || !multiple) && ids.length > 1 ? ids.slice(0, 1) : ids;
 
@@ -191,6 +220,7 @@
     get destroyOnHide() { return effectiveDestroyOnHide; },
     get lazyload() { return lazyload; },
     get size() { return size; },
+    get anatomy() { return anatomy; },
     isOpen: isOpenById,
     shouldMount: shouldMountById,
     toggle,
@@ -198,23 +228,69 @@
 </script>
 
 {#snippet collapseBody()}
-  {@const slots = collapseRecipe({ bordered, ghost, classNames })}
+  {@const slots = anatomy.classes}
   <div
     class={cn(slots.root, className)}
+    style={joinInlineStyles(styleProp, anatomy.styles.root)}
     data-bordered={bordered}
     data-ghost={ghost ? 'true' : undefined}
     data-collapsible={collapsible}
     data-expand-icon-position={expandIconPosition}
     data-size={size}
+    data-native-details={nativeDetails ? 'true' : undefined}
   >
     {#each normalizedItems as item (item.id)}
       {@const open = isOpenById(item.id)}
       {@const panelId = `svadmin-collapse-${collapseUid}-${item.id}`}
-      <section class={slots.item} data-state={open ? 'open' : 'closed'}>
-        <div class={slots.header} data-state={open ? 'open' : 'closed'}>
+      {#if nativeDetails}
+        <details
+          class={cn(slots.item, 'svadmin-collapse__native-details')}
+          style={anatomy.styles.item}
+          name={accordion || !multiple ? (exclusiveGroupName ?? `svadmin-accordion-${collapseUid}`) : undefined}
+          open={open}
+          data-state={open ? 'open' : 'closed'}
+          ontoggle={(ev) => {
+            const nextOpen = (ev.currentTarget as HTMLDetailsElement).open;
+            if (nextOpen !== isOpenById(item.id)) toggle(item.id, item.disabled);
+          }}
+        >
+          <summary
+            class={cn(slots.trigger, open && 'is-open')}
+            style={anatomy.styles.trigger}
+            aria-disabled={item.disabled || collapsible === 'disabled' ? 'true' : undefined}
+            onclick={(ev) => {
+              if (item.disabled || collapsible === 'disabled') ev.preventDefault();
+            }}
+          >
+            {#if showExpandIcon && expandIconPosition === 'left'}
+              <span class={slots.icon} style={anatomy.styles.icon} aria-hidden="true">
+                {#if expandIcon}{@render expandIcon()}{:else}<ChevronDown class="svadmin-collapse__chevron" size={16} />{/if}
+              </span>
+            {/if}
+            <span class="svadmin-collapse__label">
+              <strong>{item.title}</strong>
+              {#if item.description}<small>{item.description}</small>{/if}
+            </span>
+            {#if item.extra}
+              <span class="svadmin-collapse__extra">{@render item.extra()}</span>
+            {/if}
+            {#if showExpandIcon && expandIconPosition === 'right'}
+              <span class={slots.icon} style={anatomy.styles.icon} aria-hidden="true">
+                {#if expandIcon}{@render expandIcon()}{:else}<ChevronDown class="svadmin-collapse__chevron" size={16} />{/if}
+              </span>
+            {/if}
+          </summary>
+          <div id={panelId} class={slots.body} style={anatomy.styles.body}>
+            {@render item.content()}
+          </div>
+        </details>
+      {:else}
+      <section class={slots.item} style={anatomy.styles.item} data-state={open ? 'open' : 'closed'}>
+        <div class={slots.header} style={anatomy.styles.header} data-state={open ? 'open' : 'closed'}>
           <button
             type="button"
             class={cn(slots.trigger, open && 'is-open')}
+            style={anatomy.styles.trigger}
             aria-expanded={open}
             aria-controls={panelId}
             disabled={item.disabled || collapsible === 'disabled'}
@@ -230,6 +306,7 @@
             {#if showExpandIcon && expandIconPosition === 'left'}
               <span
                 class={slots.icon}
+                style={anatomy.styles.icon}
                 aria-hidden="true"
                 onclick={collapsible === 'icon' ? (e) => { e.stopPropagation(); toggle(item.id, item.disabled); } : undefined}
               >
@@ -243,6 +320,7 @@
             {#if showExpandIcon && expandIconPosition === 'right'}
               <span
                 class={slots.icon}
+                style={anatomy.styles.icon}
                 aria-hidden="true"
                 onclick={collapsible === 'icon' ? (e) => { e.stopPropagation(); toggle(item.id, item.disabled); } : undefined}
               >
@@ -260,16 +338,18 @@
           <div
             id={panelId}
             class={slots.content}
+            style={anatomy.styles.content}
             data-state={open ? 'open' : 'closed'}
             inert={!open}
             aria-hidden={!open}
           >
-            <div class={slots.body}>
+            <div class={slots.body} style={anatomy.styles.body}>
               {@render item.content()}
             </div>
           </div>
         {/if}
       </section>
+      {/if}
     {/each}
     {#if children}
       {@render children()}
@@ -373,8 +453,29 @@
     padding-inline: var(--svadmin-space-5, 1.25rem);
   }
 
+  .svadmin-collapse__native-details {
+    interpolate-size: allow-keywords;
+  }
+  .svadmin-collapse__native-details > summary {
+    list-style: none;
+  }
+  .svadmin-collapse__native-details > summary::-webkit-details-marker {
+    display: none;
+  }
+  .svadmin-collapse__native-details::details-content {
+    overflow: clip;
+    block-size: 0;
+    transition:
+      block-size var(--svadmin-motion-standard, 180ms) var(--svadmin-motion-easing, ease),
+      content-visibility var(--svadmin-motion-standard, 180ms) allow-discrete;
+  }
+  .svadmin-collapse__native-details[open]::details-content {
+    block-size: auto;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .svadmin-collapse :global(.svadmin-collapse__icon),
-    .svadmin-collapse :global(.svadmin-collapse__content) { transition: none; }
+    .svadmin-collapse :global(.svadmin-collapse__content),
+    .svadmin-collapse__native-details::details-content { transition: none; }
   }
 </style>

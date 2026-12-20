@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import tailwindcss from '@tailwindcss/vite';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -28,7 +29,7 @@ export default defineConfig({
   root,
   resolve: { alias: { '@surface-openui-fixture': process.env.SVADMIN_OPENUI_ENTRY } },
   server: { host: '127.0.0.1', port: 4178, strictPort: true, fs: { allow: [fileURLToPath(new URL('../..', import.meta.url)), dirname(dirname(dirname(dirname(dirname(process.env.SVADMIN_OPENUI_ENTRY)))))] } },
-  plugins: [svelte(), {
+  plugins: [tailwindcss(), svelte(), {
     name: 'synthetic-surface-workflow-fixture',
     configureServer(server) {
       // Synthetic local test identities, NOT production authentication middleware.

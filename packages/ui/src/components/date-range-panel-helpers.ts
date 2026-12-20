@@ -5,7 +5,7 @@ import {
   type DateTimeDisambiguation,
 } from '@svadmin/core/date-time';
 import { monthLabel } from './component-messages.js';
-import { buildCalendarDays, pad2 } from './date-picker-utils.js';
+import { buildCalendarDays, getTodayIsoInTimeZone, pad2, type DisabledDateContext } from './date-picker-utils.js';
 
 export type RangePanelViewMode = 'day' | 'month' | 'quarter' | 'year';
 
@@ -75,20 +75,31 @@ export function shiftRangeCalendarMonth(
   year: number,
   monthZeroIndexed: number,
   startDay: number,
-  options: { min?: string | undefined; max?: string | undefined; disabledDate?: ((iso: string) => boolean) | undefined },
+  options: {
+    min?: string | undefined;
+    max?: string | undefined;
+    disabledDate?: ((iso: string, info?: DisabledDateContext) => boolean) | undefined;
+    from?: string | null | undefined;
+    timeZone?: string | undefined;
+  },
 ): ReturnType<typeof buildCalendarDays> {
   const rawDays = buildCalendarDays(year, monthZeroIndexed, {
     ...options,
     weekStartsOn: 0,
   });
   if (startDay === 0) return rawDays;
-  // buildCalendarDays 按周日起始构建 42 格；这里按 normalizedWeekStart 重排起始列。
   const firstOfMonth = new Date(year, monthZeroIndexed, 1);
   const offset = ((firstOfMonth.getDay() - startDay) + 7) % 7;
   const gridStart = new Date(year, monthZeroIndexed, 1 - offset);
   const cells: typeof rawDays = [];
-  const todayD = new Date();
-  const todayIso = `${todayD.getFullYear()}-${pad2(todayD.getMonth() + 1)}-${pad2(todayD.getDate())}`;
+  const todayIso = getTodayIsoInTimeZone(options.timeZone);
+  const info: DisabledDateContext | undefined =
+    options.from !== undefined || options.timeZone !== undefined
+      ? {
+          ...(options.from !== undefined ? { from: options.from } : {}),
+          ...(options.timeZone !== undefined ? { timeZone: options.timeZone } : {}),
+        }
+      : undefined;
   for (let i = 0; i < 42; i += 1) {
     const d = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
     const iso = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -96,7 +107,7 @@ export function shiftRangeCalendarMonth(
     const disabledDay =
       Boolean(options.min && iso < options.min) ||
       Boolean(options.max && iso > options.max) ||
-      Boolean(options.disabledDate?.(iso));
+      Boolean(options.disabledDate?.(iso, info));
     cells.push({
       date: d,
       iso,
@@ -128,7 +139,9 @@ export function isRangeUnitDisabled(
     disabled?: boolean | undefined;
     min?: string | undefined;
     max?: string | undefined;
-    disabledDate?: ((date: string) => boolean) | undefined;
+    disabledDate?: ((date: string, info?: DisabledDateContext) => boolean) | undefined;
+    from?: string | null | undefined;
+    timeZone?: string | undefined;
   },
 ): boolean {
   if (options.disabled) return true;
@@ -136,7 +149,14 @@ export function isRangeUnitDisabled(
   const maxPrefix = options.max ? options.max.slice(0, unitKey.length) : undefined;
   if (minPrefix && unitKey < minPrefix) return true;
   if (maxPrefix && unitKey > maxPrefix) return true;
-  return Boolean(options.disabledDate?.(unitKey));
+  const info: DisabledDateContext | undefined =
+    options.from !== undefined || options.timeZone !== undefined
+      ? {
+          ...(options.from !== undefined ? { from: options.from } : {}),
+          ...(options.timeZone !== undefined ? { timeZone: options.timeZone } : {}),
+        }
+      : undefined;
+  return Boolean(options.disabledDate?.(unitKey, info));
 }
 
 export function buildRangeUnitsForPane(
@@ -148,7 +168,9 @@ export function buildRangeUnitsForPane(
     disabled?: boolean | undefined;
     min?: string | undefined;
     max?: string | undefined;
-    disabledDate?: ((date: string) => boolean) | undefined;
+    disabledDate?: ((date: string, info?: DisabledDateContext) => boolean) | undefined;
+    from?: string | null | undefined;
+    timeZone?: string | undefined;
   },
 ): RangePanelUnit[] {
   const { locale, isZhLocale, ...disabledOpts } = options;

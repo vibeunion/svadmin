@@ -5,6 +5,12 @@
   import { cn } from '../utils.js';
   import { useTranslation } from '@svadmin/core/i18n';
   import {
+    clampBigDecimal,
+    parseBigDecimal,
+    scaleBigDecimalBy100,
+    stepBigDecimal,
+  } from '@svadmin/core/big-decimal';
+  import {
     addNumericStep,
     formatNumericEditingText,
     formatNumericValue,
@@ -25,6 +31,9 @@
     min?: number | undefined;
     max?: number | undefined;
     step?: number | undefined;
+    minString?: string | undefined;
+    maxString?: string | undefined;
+    stepString?: string | undefined;
     precision?: number | undefined;
     controls?: boolean | undefined;
     controlsMode?: NumericInputControlsMode | undefined;
@@ -58,6 +67,9 @@
     min,
     max,
     step,
+    minString,
+    maxString,
+    stepString,
     precision,
     controls = true,
     controlsMode = 'embed',
@@ -86,6 +98,11 @@
     precision == null || !Number.isFinite(precision)
       ? undefined
       : Math.min(20, Math.max(0, Math.trunc(precision))),
+  );
+  const bigDecimalPrecision = $derived(
+    precision == null || !Number.isFinite(precision)
+      ? undefined
+      : Math.min(64, Math.max(0, Math.trunc(precision))),
   );
 
   const i18n = useTranslation();
@@ -341,8 +358,39 @@
     if (!localeInvalid) localeDraft = null;
   }
 
+  function resolveBigDecimalStep(): string {
+    if (stepString && parseBigDecimal(stepString)) return stepString;
+    if (explicitDisplayStep !== undefined) return String(explicitDisplayStep);
+    if (mode === 'percent' && scale === '1') return '1';
+    if (bigDecimalPrecision !== undefined && bigDecimalPrecision > 0) {
+      return `0.${'0'.repeat(bigDecimalPrecision - 1)}1`;
+    }
+    return '1';
+  }
+
   function stepBy(direction: 1 | -1): void {
     if (disabled || localeUnsupported) return;
+    if (stringMode) {
+      const effMin = minString ?? (displayMin !== undefined ? String(displayMin) : undefined);
+      const effMax = maxString ?? (displayMax !== undefined ? String(displayMax) : undefined);
+      const baseStr = stringValue ?? (displayNumber !== null ? String(displayNumber) : undefined) ?? effMin ?? '0';
+      const nextStr = stepBigDecimal(baseStr, resolveBigDecimalStep(), direction, {
+        min: effMin,
+        max: effMax,
+        precision: bigDecimalPrecision,
+      });
+      if (nextStr !== null) {
+        stringValue = nextStr;
+        onstringchange?.(nextStr);
+        customDraft = customFocused ? nextStr : null;
+        const storedStr = mode === 'percent' && scale === '1'
+          ? (scaleBigDecimalBy100(nextStr, 'div100') ?? nextStr)
+          : nextStr;
+        const approx = Number(storedStr);
+        if (Number.isFinite(approx)) commit(approx);
+        return;
+      }
+    }
     const increment = displayStep !== undefined && Number.isFinite(displayStep) && displayStep > 0
       ? displayStep
       : 1;
@@ -360,12 +408,7 @@
         normalizedPrecision,
       );
     }
-    if (stringMode) {
-      const nextStr = normalizedPrecision === undefined ? String(next) : next.toFixed(normalizedPrecision);
-      stringValue = nextStr;
-      onstringchange?.(nextStr);
-      customDraft = customFocused ? nextStr : null;
-    } else if (useCustomTextMode) {
+    if (useCustomTextMode) {
       customDraft = null;
     }
     commit(next);
@@ -387,13 +430,19 @@
       return;
     }
     if (stringMode) {
-      if (/^-?(?:\d+(?:\.\d*)?|\.\d+)$/u.test(trimmed)) {
-        stringValue = trimmed;
-        onstringchange?.(trimmed);
-        const numeric = Number(trimmed);
+      if (parseBigDecimal(trimmed) !== null) {
+        const effMin = minString ?? (displayMin !== undefined ? String(displayMin) : undefined);
+        const effMax = maxString ?? (displayMax !== undefined ? String(displayMax) : undefined);
+        const clampedStr = clampBigDecimal(trimmed, effMin, effMax) ?? trimmed;
+        stringValue = clampedStr;
+        if (clampedStr !== trimmed) customDraft = clampedStr;
+        onstringchange?.(clampedStr);
+        const storedStr = mode === 'percent' && scale === '1'
+          ? (scaleBigDecimalBy100(clampedStr, 'div100') ?? clampedStr)
+          : clampedStr;
+        const numeric = Number(storedStr);
         if (Number.isFinite(numeric)) {
-          const stored = mode === 'percent' && scale === '1' ? numeric / 100 : numeric;
-          commit(clamp(stored));
+          commit(numeric);
         }
       }
       return;

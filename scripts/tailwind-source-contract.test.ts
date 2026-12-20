@@ -4,89 +4,87 @@ import { join, resolve } from 'node:path';
 import postcss from 'postcss';
 
 const repositoryRoot = resolve(import.meta.dir, '..');
-const modularStyleImports = new Set([
-  './styles/tokens.css',
-  './styles/base.css',
-  './styles/primitives.css',
-  './styles/legacy-components.css',
-  './styles/component-tokens.css',
-  './styles/pro-surface.css',
-]);
+const modularStyleFiles = [
+  'styles/tokens.css',
+  'styles/base.css',
+  'styles/component-tokens.css',
+  'styles/anatomy.css',
+  'styles/aliases.css',
+] as const;
+
 function readRepositoryFile(path: string): string {
   return readFileSync(join(repositoryRoot, path), 'utf8');
 }
+
 function readUiAppCss(): string {
-  const entry = readRepositoryFile('packages/ui/src/app.css');
-  return entry.replace(/^@import\s+["'](\.[^"']+\.css)["'];\s*$/gm, (full, specifier: string) => {
-    if (!modularStyleImports.has(specifier)) return full;
-    return readRepositoryFile(join('packages/ui/src', specifier)).trimEnd();
-  });
-}
-// The live entry (not the hash-pinned design snapshot) owns the shipped preset.
-function readCleanFlatCss(): string {
-  const uiCss = readUiAppCss();
-  const marker = '/* --- Admin UI layout preset (clean-flat) --- */';
-  const markerIndex = uiCss.indexOf(marker);
-  expect(markerIndex).toBeGreaterThanOrEqual(0);
-  const nextSection = uiCss.indexOf('/* Business components', markerIndex);
-  return uiCss.slice(markerIndex, nextSection === -1 ? undefined : nextSection);
+  return modularStyleFiles
+    .map((specifier) => readRepositoryFile(join('packages/ui/src', specifier)).trimEnd())
+    .join('\n');
 }
 
-describe('@svadmin/ui native stylesheet contract', () => {
-  it('ships plain CSS without requiring component scanning or compiler imports', () => {
-    for (const path of [
-      'packages/ui/src/app.css',
-      'packages/create-svadmin/template/src/app.css',
-    ]) {
-      const css = readRepositoryFile(path);
+function readCleanFlatCss(): string {
+  const baseCss = readRepositoryFile('packages/ui/src/styles/base.css');
+  const anatomyCss = readRepositoryFile('packages/ui/src/styles/anatomy.css');
+  const startBase = baseCss.indexOf('.layout-clean-flat {');
+  const endBase = baseCss.indexOf('.layout-clean-flat[data-theme="default"]', startBase);
+  expect(startBase).toBeGreaterThanOrEqual(0);
+  const baseSlice = baseCss.slice(startBase, endBase === -1 ? undefined : endBase);
+
+  const startAnatomy = anatomyCss.indexOf('.layout-clean-flat [data-svadmin-main]');
+  const endAnatomy = anatomyCss.indexOf('.svadmin-activity-feed {', startAnatomy);
+  expect(startAnatomy).toBeGreaterThanOrEqual(0);
+  const anatomySlice = anatomyCss.slice(startAnatomy, endAnatomy === -1 ? undefined : endAnatomy);
+  return `${baseSlice}\n${anatomySlice}`;
+}
+
+describe('@svadmin/ui Tailwind v4 CSS-first stylesheet contract', () => {
+  it('concentrates Tailwind v4 directives in src/tailwind.css while keeping modular stylesheets standard CSS', () => {
+    const entry = readRepositoryFile('packages/ui/src/tailwind.css');
+    expect(entry).toContain('@layer theme, base, components, utilities;');
+    expect(entry).toContain('@custom-variant dark');
+    expect(entry).toContain('@source "./components";');
+    expect(entry).toContain('@source "./recipes.ts";');
+    expect(entry).toContain('@theme inline');
+    expect(entry).not.toContain('--color-*: initial');
+
+    for (const specifier of modularStyleFiles) {
+      const css = readRepositoryFile(join('packages/ui/src', specifier));
       expect(css).not.toMatch(
         /@(?:source|theme|apply|tailwind|utility|custom-variant)\b/,
       );
       expect(css).not.toMatch(/@import\s+["'](?:tailwindcss|tw-animate-css)/);
     }
-    const readme = readRepositoryFile('README.md');
-    expect(readme).toContain('No host CSS compiler required');
-    expect(readme).not.toContain(
-      'registers its published `dist/components` directory',
-    );
   });
 
-  it('allows example-only Tailwind authoring without replacing current UI styles', () => {
-    const css = readRepositoryFile('example/src/app.css');
-    expect(css).toContain('@import "@svadmin/ui/app.css";');
-    expect(css).toContain('@source "./";');
-    expect(css).toContain('@import "tailwindcss/utilities.css"');
-    expect(css).not.toContain('tailwindcss/preflight.css');
-    const config = readRepositoryFile('example/vite.config.ts');
-    // CSS 统一由 Vite 按宿主浏览器目标转换，避免独立优化提前丢失兼容回退。
-    expect(config).toContain('tailwindcss({ optimize: false })');
-    expect(config).toContain("cssMinify: 'lightningcss'");
-  });
-
-  it('uses precompiled CSS for both the example and generated apps', () => {
+  it('wires Vite + Tailwind v4 cleanly in example, template, and blueprints', () => {
     for (const path of [
       'example/src/app.css',
       'packages/create-svadmin/template/src/app.css',
+      'packages/create-svadmin/blueprints/customer-workspace/src/app.css',
+      'packages/create-svadmin/blueprints/product-workspace/src/app.css',
     ]) {
       const css = readRepositoryFile(path);
-      expect(css).toContain('@import "@svadmin/ui/app.css";');
+      expect(css).toContain('@import "tailwindcss";');
+      expect(css).toContain('@import "@svadmin/ui/tailwind.css";');
+      expect(css).not.toContain('@svadmin/ui/app.css');
       expect(css).not.toContain('@svadmin/ui/app.theme.css');
       expect(css).not.toMatch(/--primary\s*:/);
     }
+    const config = readRepositoryFile('example/vite.config.ts');
+    expect(config).toContain('tailwindcss(');
+    expect(config).toContain("cssMinify: 'lightningcss'");
     expect(readRepositoryFile('example/src/App.svelte')).not.toContain('themeConfig=');
     expect(readRepositoryFile('packages/create-svadmin/template/src/App.svelte')).not.toContain('themeConfig=');
     const scaffoldLogin = readRepositoryFile('packages/create-svadmin/template/src/pages/Login.svelte');
     expect(scaffoldLogin).not.toMatch(/bg-gradient|backdrop-blur|rounded-(?:xl|2xl|3xl)|shadow-xl/);
   });
 
-  it('keeps clean-flat semantic and bounded after the native CSS split', () => {
+  it('keeps clean-flat semantic and bounded across layered stylesheets', () => {
     const cleanFlatCss = readCleanFlatCss();
     expect(cleanFlatCss).toContain('.layout-clean-flat');
     expect(cleanFlatCss).toContain('background: var(--primary);');
     expect(cleanFlatCss).toContain('--svadmin-focus-ring: var(--ring);');
     expect(cleanFlatCss).toContain('--svadmin-border: var(--border);');
-    // Literal palette values are allowed only as palette token definitions;
-    // every rule must consume tokens instead of inline colors.
     const ruleColors: string[] = [];
     postcss.parse(cleanFlatCss).walkRules((rule) => {
       rule.walkDecls((decl) => {
@@ -112,8 +110,6 @@ describe('@svadmin/ui native stylesheet contract', () => {
     const css = readUiAppCss();
     expect(css).toContain('--primary: oklch(0.54 0.24 293);');
     expect(css).toContain('--ring: oklch(0.54 0.24 293);');
-    // 已注册的自定义预设可能在模块加载后才注册，因此持久化 id 一律保留；
-    // 未知 id 在 applyEffectiveTheme 回退到 default，而不是在读取时丢弃。
     expect(readRepositoryFile('packages/core/src/theme.svelte.ts')).toContain("return stored? stored:'default';");
     expect(css).toContain('.layout-clean-flat[data-theme="default"]');
     expect(css).toContain('--primary: #165DFF;');
@@ -121,7 +117,6 @@ describe('@svadmin/ui native stylesheet contract', () => {
     expect(css).toContain('--svadmin-grid-size: 40px;');
     expect(css).not.toContain('background-size: var(--svadmin-grid-size) var(--svadmin-grid-size);');
     expect(css).toContain('--svadmin-shadow-control: 0 1px 2px rgb(15 23 42 / 0.04), 0 0 0 1px rgb(15 23 42 / 0.02);');
-    // 主按钮不再叠加品牌色投影与内高光；悬停/按下改为色板档位。
     expect(css).not.toContain('inset 0 1px 0 rgb(255 255 255 / 0.2)');
     expect(css).not.toContain('0 2px 5px color-mix(in oklch, var(--primary) 40%, transparent)');
     expect(css).toContain('transition: background-color var(--svadmin-motion-fast) var(--svadmin-motion-easing), color var(--svadmin-motion-fast) var(--svadmin-motion-easing);');

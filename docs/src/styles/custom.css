@@ -1,3 +1,7 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "@svadmin/ui/tailwind.css";
+
 /* Admin UI documentation tables */
 .sl-markdown-content table:not(.not-content) {
   display: table;

@@ -1,6 +1,7 @@
 import { getContext } from 'svelte';
 import type { Snippet } from 'svelte';
 import type { FieldDefinition } from '@svadmin/core';
+import type { SemanticClassNamesConfig, SemanticStylesConfig } from '../semantic-anatomy.js';
 import type { ButtonProps } from './ui/button/index.js';
 
 export interface CustomValueTypeRenderContext {
@@ -51,8 +52,8 @@ export type ComponentPropDefaults = Readonly<{
   readonly Card?: Readonly<{ bordered?: boolean; hoverable?: boolean; size?: 'default' | 'sm' | 'small' | 'mini' }>;
   readonly Badge?: Readonly<{ size?: 'default' | 'compact' | 'small' | 'mini' | 'large'; overflowCount?: number }>;
   readonly Alert?: Readonly<{ showIcon?: boolean; closable?: boolean }>;
-  readonly Modal?: Readonly<{ maskClosable?: boolean; closeOnOverlayClick?: boolean; destroyOnClose?: boolean; unmountOnExit?: boolean; size?: 'sm' | 'md' | 'lg'; mask?: boolean; closable?: boolean; showCloseButton?: boolean; escToClose?: boolean; draggable?: boolean; fullscreenable?: boolean; alignCenter?: boolean; top?: number | string; simple?: boolean; width?: number | string }>;
-  readonly Drawer?: Readonly<{ maskClosable?: boolean; closeOnOverlayClick?: boolean; destroyOnClose?: boolean; unmountOnExit?: boolean; side?: 'left' | 'right' | 'top' | 'bottom'; mask?: boolean; closable?: boolean; escToClose?: boolean; resizable?: boolean; push?: boolean | { distance?: number }; width?: number | string; height?: number | string }>;
+  readonly Modal?: Readonly<{ maskClosable?: boolean; closeOnOverlayClick?: boolean; closedBy?: 'any' | 'closerequest' | 'none'; destroyOnClose?: boolean; unmountOnExit?: boolean; size?: 'sm' | 'md' | 'lg'; mask?: boolean; closable?: boolean; showCloseButton?: boolean; escToClose?: boolean; draggable?: boolean; fullscreenable?: boolean; alignCenter?: boolean; top?: number | string; simple?: boolean; width?: number | string }>;
+  readonly Drawer?: Readonly<{ maskClosable?: boolean; closeOnOverlayClick?: boolean; closedBy?: 'any' | 'closerequest' | 'none'; destroyOnClose?: boolean; unmountOnExit?: boolean; side?: 'left' | 'right' | 'top' | 'bottom'; mask?: boolean; closable?: boolean; escToClose?: boolean; resizable?: boolean; push?: boolean | { distance?: number }; width?: number | string; height?: number | string }>;
   readonly Table?: Readonly<{ density?: 'compact' | 'default' | 'comfortable'; resizableColumns?: boolean; filterMode?: 'popover' | 'bar' | 'light' }>;
   readonly Form?: Readonly<{ layout?: 'vertical' | 'horizontal' | 'inline'; labelAlign?: 'left' | 'right'; scrollToFirstError?: boolean; variant?: ControlVariant }>;
   readonly Empty?: Readonly<Pick<EmptyStateDefaults, 'title' | 'description' | 'image' | 'imageAlt'>>;
@@ -141,6 +142,10 @@ export interface ComponentConfig {
   autoInsertSpaceInButton?: boolean;
   localeMessages?: Readonly<Record<string, string>>;
   valueTypeMap?: Readonly<Record<string, CustomValueTypeRenderer>>;
+  semanticClassNames?: SemanticClassNamesConfig;
+  semanticStyles?: SemanticStylesConfig;
+  /** Render a real block surface container (applying local background/foreground) instead of display:contents. */
+  scopedContainer?: boolean;
 }
 
 export function resolveControlSize(
@@ -202,6 +207,8 @@ export const DEFAULT_PAGINATION: PaginationDefaults = Object.freeze({});
 export const DEFAULT_CSS_OVERRIDES: Readonly<Record<string, string>> = Object.freeze({});
 export const DEFAULT_LOCALE_MESSAGES: Readonly<Record<string, string>> = Object.freeze({});
 export const DEFAULT_VALUE_TYPE_MAP: Readonly<Record<string, CustomValueTypeRenderer>> = Object.freeze({});
+export const DEFAULT_SEMANTIC_CLASS_NAMES: SemanticClassNamesConfig = Object.freeze({});
+export const DEFAULT_SEMANTIC_STYLES: SemanticStylesConfig = Object.freeze({});
 
 export function defaultGetPopupContainer(node?: HTMLElement): HTMLElement | undefined {
   const doc = node?.ownerDocument ?? (typeof document === 'undefined' ? undefined : document);
@@ -278,6 +285,9 @@ export const DEFAULT_COMPONENT_CONFIG: ResolvedComponentConfig = {
   autoInsertSpaceInButton: false,
   localeMessages: DEFAULT_LOCALE_MESSAGES,
   valueTypeMap: DEFAULT_VALUE_TYPE_MAP,
+  semanticClassNames: DEFAULT_SEMANTIC_CLASS_NAMES,
+  semanticStyles: DEFAULT_SEMANTIC_STYLES,
+  scopedContainer: false,
   resolvedScheme: undefined,
   inlineCssOverrides: undefined,
 };
@@ -298,3 +308,49 @@ export function useRenderEmpty(): Snippet | undefined {
 export function useEffectGlobalNotice(): boolean {
   return useComponentConfig().effectGlobalNotice;
 }
+
+
+export const DARK_NEUTRAL_SCOPE_VARS: Readonly<Record<string, string>> = Object.freeze({
+  '--background': '#17171a',
+  '--foreground': 'rgba(255, 255, 255, 0.9)',
+  '--card': '#232324',
+  '--card-foreground': 'rgba(255, 255, 255, 0.9)',
+  '--popover': '#2a2a2b',
+  '--popover-foreground': 'rgba(255, 255, 255, 0.9)',
+  '--secondary': 'rgba(255, 255, 255, 0.08)',
+  '--secondary-foreground': 'rgba(255, 255, 255, 0.9)',
+  '--muted': 'rgba(255, 255, 255, 0.08)',
+  '--muted-foreground': 'rgba(255, 255, 255, 0.7)',
+  '--svadmin-bg-1': '#17171a',
+  '--svadmin-bg-2': '#232324',
+  '--svadmin-bg-3': '#2a2a2b',
+  '--border': 'rgba(255, 255, 255, 0.12)',
+  '--input': 'rgba(255, 255, 255, 0.16)',
+  '--svadmin-fill-1': 'rgba(255, 255, 255, 0.04)',
+  '--svadmin-fill-2': 'rgba(255, 255, 255, 0.08)',
+  '--svadmin-fill-3': 'rgba(255, 255, 255, 0.12)',
+  '--svadmin-fill-4': 'rgba(255, 255, 255, 0.16)',
+  '--svadmin-text-3': 'rgba(255, 255, 255, 0.5)',
+  '--svadmin-text-4': 'rgba(255, 255, 255, 0.3)',
+});
+
+export const LIGHT_NEUTRAL_SCOPE_VARS: Readonly<Record<string, string>> = Object.freeze({
+  '--background': '#ffffff',
+  '--foreground': '#1d2129',
+  '--card': '#ffffff',
+  '--card-foreground': '#1d2129',
+  '--popover': '#ffffff',
+  '--popover-foreground': '#1d2129',
+  '--secondary': '#f2f3f5',
+  '--secondary-foreground': '#1d2129',
+  '--muted': '#f2f3f5',
+  '--muted-foreground': '#4e5969',
+  '--border': '#e5e6eb',
+  '--input': '#e5e6eb',
+  '--svadmin-fill-1': '#f7f8fa',
+  '--svadmin-fill-2': '#f2f3f5',
+  '--svadmin-fill-3': '#e5e6eb',
+  '--svadmin-fill-4': '#c9cdd4',
+  '--svadmin-text-3': '#86909c',
+  '--svadmin-text-4': '#c9cdd4',
+});

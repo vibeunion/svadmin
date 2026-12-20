@@ -1,4 +1,5 @@
 import type { DataProvider, FieldDefinition, ResourceDefinition } from '@svadmin/core';
+import { renderSurfaceMCPAppHtml, type MCPSurfaceSnapshotPayload } from './mcp-surface-app';
 
 /**
  * MCP-Apps（SEP-1865）`ui://` 现代自包含交互视图引擎。
@@ -574,6 +575,7 @@ export function renderMCPAppHtml(
 
 export interface MCPAppRegistry {
   recordSnapshot(idHint: string, payload: Omit<MCPAppSnapshotPayload, 'generatedAt'>): string;
+  recordSurfaceSnapshot(idHint: string, payload: Omit<MCPSurfaceSnapshotPayload, 'generatedAt'>): string;
   listResources(): MCPResourceDescriptor[];
   listResourceTemplates(): MCPResourceTemplateDescriptor[];
   readResource(uri: string): Promise<MCPResourceContent>;
@@ -593,6 +595,7 @@ export function createMCPAppRegistry(options: {
     (options.resourceDefinitions ?? []).map((def) => [def.name, def]),
   );
   const snapshots = new Map<string, MCPAppSnapshotPayload>();
+  const surfaceSnapshots = new Map<string, MCPSurfaceSnapshotPayload>();
   let sequence = 0;
 
   function toResourceContent(uri: string, payload: MCPAppSnapshotPayload): MCPResourceContent {
@@ -618,10 +621,18 @@ export function createMCPAppRegistry(options: {
         const oldestKey = snapshots.keys().next().value;
         if (oldestKey !== undefined) snapshots.delete(oldestKey);
       }
-      snapshots.set(uri, {
-        ...payload,
-        generatedAt: new Date().toISOString(),
-      });
+      snapshots.set(uri, { ...payload, generatedAt: new Date().toISOString() });
+      return uri;
+    },
+    recordSurfaceSnapshot(idHint, payload) {
+      sequence += 1;
+      const safeHint = idHint.replace(/[^A-Za-z0-9_-]/gu, '-').slice(0, 48) || 'surface';
+      const uri = `ui://svadmin/surfaces/${safeHint}-${sequence}`;
+      if (surfaceSnapshots.size >= maxSnapshots) {
+        const oldestKey = surfaceSnapshots.keys().next().value;
+        if (oldestKey !== undefined) surfaceSnapshots.delete(oldestKey);
+      }
+      surfaceSnapshots.set(uri, { ...payload, generatedAt: new Date().toISOString() });
       return uri;
     },
 
@@ -667,12 +678,28 @@ export function createMCPAppRegistry(options: {
           description: 'Sandboxed modern SVAdmin chronological audit timeline view',
           mimeType: MCP_APP_MIME_TYPE,
         },
+        {
+          uriTemplate: 'ui://svadmin/surfaces/{id}',
+          name: 'SVAdmin Generative Surface',
+          description: 'Sandboxed SEP-1865 interactive Generative Surface compiled from SurfaceSpec',
+          mimeType: MCP_APP_MIME_TYPE,
+        },
       ];
     },
 
     async readResource(uri: string): Promise<MCPResourceContent> {
       if (typeof uri !== 'string' || !uri.startsWith('ui://svadmin/')) {
         throw new Error(`Unsupported MCP-App URI: ${uri}`);
+      }
+
+      const cachedSurface = surfaceSnapshots.get(uri);
+      if (cachedSurface) {
+        return {
+          uri,
+          mimeType: MCP_APP_MIME_TYPE,
+          text: renderSurfaceMCPAppHtml(cachedSurface, brandTitle),
+          _meta: { ui: { csp: MCP_APP_CSP, permissions: [] } },
+        };
       }
 
       const cached = snapshots.get(uri);

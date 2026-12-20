@@ -26,8 +26,8 @@ COMPONENTS = ('ContentPageShell', 'ContentPageHeader', 'FilterToolbar', 'DataSta
 REFERENCES = {
     'park-foundations': ('1268615283036362769', 'https://park-ui.com/docs/figma'),
 }
-TOKEN_PATH = 'packages/ui/src/app.css'
-THEME_PATH = 'packages/ui/styles/tailwind.css'
+TOKEN_PATH = 'packages/ui/src/tailwind.css'
+THEME_PATH = 'packages/ui/src/tailwind.css'
 RECIPE_PATH = 'packages/ui/src/recipes.ts'
 INDEX_PATH = 'packages/ui/src/components/content/index.ts'
 
@@ -311,7 +311,12 @@ def binding(value: dict, *path: str) -> str:
 def validate_sources(contract: dict, root: Path) -> None:
     source = contract['source']
     css = _compose_css(root, source['tokenPath'])
-    aliases = css_rule(css, ':root, .svadmin-theme')
+    tokens_source = (
+        _source(root, 'packages/ui/src/styles/tokens.css')
+        if (root / 'packages/ui/src/styles/tokens.css').is_file()
+        else css
+    )
+    aliases = css_rule(tokens_source, ':root, .svadmin-theme')
     theme = css_rule(_source(root, source['themePath']), '@theme inline')
     light = css_rule(css, ':root', within=('@layer base',))
     # 暗色 token 仍必须来自唯一规则。选择器可以和嵌套 .svadmin-theme 写在同一列表里，

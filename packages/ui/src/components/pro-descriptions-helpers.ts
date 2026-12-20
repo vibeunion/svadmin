@@ -1,4 +1,5 @@
 import type { Snippet } from 'svelte';
+import type { SemanticSlotResolver, SemanticSlotsFor } from '../semantic-anatomy.js';
 import { formatAdminCurrency, formatAdminDate, formatAdminPercent, resolveValueEnumEntry, type FieldDefinition, type ValueEnumMap } from '@svadmin/core';
 import { normalizeValueType } from './fieldComponentMap.js';
 
@@ -113,6 +114,9 @@ export interface ProDescriptionsProps {
   children?: Snippet;
   /** Additional CSS classes */
   class?: string;
+  style?: string | undefined;
+  classNames?: SemanticSlotResolver<SemanticSlotsFor<'Descriptions'>> | undefined;
+  styles?: SemanticSlotResolver<SemanticSlotsFor<'Descriptions'>> | undefined;
 }
 
 export const RESOURCE_DIRECT_TYPES = new Set([

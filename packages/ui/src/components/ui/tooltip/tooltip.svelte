@@ -4,6 +4,12 @@
 	import { Tooltip as TooltipPrimitive } from "bits-ui";
 	import { onDestroy } from "svelte";
 	import TooltipProvider from "./tooltip-provider.svelte";
+	import { useComponentConfig } from "../../component-config.js";
+	import {
+		resolveSemanticAnatomy,
+		type SemanticSlotResolver,
+		type SemanticSlotsFor,
+	} from "../../../semantic-anatomy.js";
 	import {
 		getTooltipTetherBridge,
 		TooltipLayerContext,
@@ -19,10 +25,25 @@
 		onOpenChange,
 		onOpenChangeComplete,
 		tether,
+		classNames,
+		styles: slotStyles,
 		...restProps
 	}: TooltipPrimitive.RootProps<Payload> & {
 		defaultOpen?: boolean;
+		classNames?: SemanticSlotResolver<SemanticSlotsFor<"Tooltip">> | undefined;
+		styles?: SemanticSlotResolver<SemanticSlotsFor<"Tooltip">> | undefined;
 	} = $props();
+	const config = useComponentConfig();
+	const anatomy = $derived(
+		resolveSemanticAnatomy({
+			component: "Tooltip",
+			props: { open },
+			configClassNames: config.semanticClassNames,
+			configStyles: config.semanticStyles,
+			classNames,
+			styles: slotStyles,
+		}),
+	);
 	let observedInitialOpen = false;
 
 	let initialSync = false;
@@ -51,6 +72,7 @@
 			tether ? getTooltipTetherBridge(tether).getTrigger(activeTriggerId) : null,
 		() => onOpenChangeComplete
 	);
+	tooltipLayer.readAnatomy = () => anatomy;
 	setTooltipLayerContext(tooltipLayer);
 
 	$effect(() => {

@@ -1,4 +1,7 @@
+import type { Snippet } from 'svelte';
 import { definedOptions } from '@svadmin/core/options';
+import type { ChatSessionController } from '../chat-session.svelte.js';
+import type { PromptSlotSchema, PromptSlotValues } from '../prompt-slots.js';
 import type {
   ChatAttachment,
   ChatMessage,
@@ -9,6 +12,13 @@ import type {
 import type { GeneratedComponentRegistry as ComponentRegistry } from '../generated-components.js';
 import { safeResourceUrl } from '../utils.js';
 
+import type {
+  ChatMentionEntityItem,
+  ChatSlashCommandItem,
+  ChatUsageTelemetry,
+} from '../chat-input-triggers.js';
+import type { ThoughtChainNode } from '../thought-chain.js';
+
 export type ChatPersistenceOperation = 'restore' | 'persist';
 
 export interface ChatPersistenceErrorDetail {
@@ -16,9 +26,44 @@ export interface ChatPersistenceErrorDetail {
   error: unknown;
 }
 
+export type ChatDialogSurfaceCanvasContext = {
+  readonly dsl: string;
+  readonly complete: boolean;
+  readonly streaming: boolean;
+};
+
 export type ChatDialogProps = {
   /** Renders a compact launcher button in the layout toolbar. */
   docked?: boolean;
+  /** Opens the assistant panel immediately on mount. */
+  defaultOpen?: boolean;
+  /** Optional multi-conversation session controller (`createChatSession`). */
+  session?: ChatSessionController;
+  /** Optional structured prompt slot bar schemas rendered above the composer. */
+  promptSlots?: readonly PromptSlotSchema[];
+  /** Controlled or initial structured prompt slot values. */
+  promptSlotValues?: PromptSlotValues;
+  onPromptSlotChange?: (values: PromptSlotValues) => void;
+  /** Optional `/` slash command definitions for the rich sender menu. */
+  slashCommands?: readonly ChatSlashCommandItem[];
+  /** Optional static `@` business entity items for the rich sender mention menu. */
+  mentionItems?: readonly ChatMentionEntityItem[];
+  /** Optional async or sync `@` entity search callback for live business resource lookup. */
+  onSearchMentions?: (
+    query: string,
+  ) => readonly ChatMentionEntityItem[] | Promise<readonly ChatMentionEntityItem[]>;
+  /** Enables inline Edit-before-Approve parameter editing on tool approval cards (defaults to true). */
+  allowApprovalEdit?: boolean;
+  /** Optional callback notified with operator-edited tool arguments upon approval. */
+  onApproveAction?: (approvalId: string, editedArgs: Record<string, unknown>) => void | Promise<void>;
+  /** Optional lightweight token & latency telemetry readout displayed in the chat footer. */
+  usageTelemetry?: ChatUsageTelemetry;
+  /** Optional structured multi-step execution & reasoning ThoughtChain timeline displayed inside the assistant stream. */
+  thoughtChainItems?: readonly ThoughtChainNode[];
+  /** Optional inline progressive renderer for fenced ```surface-dsl blocks inside assistant messages. */
+  surfaceCanvas?: Snippet<[ChatDialogSurfaceCanvasContext]>;
+  /** Optional one-click callback to merge/pin an inline assistant `surface-dsl` card into the active workspace canvas. */
+  onMergeInlineSurface?: ((payload: { readonly dsl: string; readonly messageId: string }) => void) | undefined;
   /** Enables an isolated localStorage key; persistence requires a stable user identity. */
   persistKey?: string;
   onPersist?: (messages: ChatMessage[]) => void;

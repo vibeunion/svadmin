@@ -43,6 +43,10 @@
       "types": "./src/copy-format.ts",
       "default": "./src/copy-format.ts"
     },
+    "./color-algorithm": {
+      "types": "./src/color-algorithm.ts",
+      "default": "./src/color-algorithm.ts"
+    },
     "./pivot": {
       "types": "./src/pivot.ts",
       "default": "./src/pivot.ts"
@@ -159,6 +163,10 @@
       "types": "./src/request.ts",
       "default": "./src/request.ts"
     },
+    "./request-cache": {
+      "types": "./src/useRequest-cache.ts",
+      "default": "./src/useRequest-cache.ts"
+    },
     "./useRequest": {
       "types": "./src/useRequest.svelte.ts",
       "default": "./src/useRequest.svelte.ts"
@@ -274,6 +282,14 @@
     "./webmcp": {
       "types": "./src/webmcp.ts",
       "default": "./src/webmcp.ts"
+    },
+    "./block-registry": {
+      "types": "./src/block-registry.ts",
+      "default": "./src/block-registry.ts"
+    },
+    "./big-decimal": {
+      "types": "./src/big-decimal.ts",
+      "default": "./src/big-decimal.ts"
     },
     "./agent-tool": {
       "types": "./src/agent-tool.svelte.ts",

@@ -8,29 +8,80 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(new URL('../packages/ui/package.json', import.meta.url));
 const postcss = require('postcss');
 const selectorParser = require('postcss-selector-parser');
-const targets = {
-  ui: ['packages/ui/src', 'packages/ui/src/styles/compatibility.prelude.css'],
+
+const staticTargets = {
   'ai-elements': ['packages/ai-elements/src', 'packages/ai-elements/src/utilities.css'],
-  example: ['example/src', 'example/styles/compatibility.css'],
 };
 
-// 这些已审查的兼容 CSS 是原生源码，不再经由废弃的编译器重新生成。
+const tailwindCssFirstTargets = {
+  ui: {
+    sourceDir: 'packages/ui/src',
+    entryCss: 'packages/ui/src/tailwind.css',
+    expectedImport: './styles/anatomy.css',
+  },
+  'ai-elements-tailwind': {
+    sourceDir: 'packages/ai-elements/src',
+    entryCss: 'packages/ai-elements/src/tailwind.css',
+    expectedImport: './styles/ai-components.css',
+  },
+  'surface-tailwind': {
+    sourceDir: 'packages/surface/src',
+    entryCss: 'packages/surface/src/tailwind.css',
+    expectedImport: './styles.css',
+  },
+  example: {
+    sourceDir: 'example/src',
+    entryCss: 'example/src/app.css',
+    expectedImport: '@svadmin/ui/tailwind.css',
+  },
+};
+
 for (const name of process.argv.slice(2)) {
-  assert.ok(Object.hasOwn(targets, name), `Unknown native stylesheet target: ${name}`);
-  const [source, stylesheet] = targets[name].map(path => resolve(root, path));
-  const classes = new Set();
-  const css = postcss.parse(readFileSync(stylesheet, 'utf8'));
-  css.walkAtRules(rule => assert.ok(!['theme', 'source', 'apply', 'tailwind', 'utility'].includes(rule.name), `${name}: compiler directive @${rule.name}`));
-  css.walkRules(rule => {
-    selectorParser(ast => ast.walkClasses(node => classes.add(node.value))).processSync(rule.selector);
-  });
-  const missing = new Set();
+  if (Object.hasOwn(staticTargets, name)) {
+    const [source, stylesheet] = staticTargets[name].map((path) => resolve(root, path));
+    const classes = new Set();
+    const css = postcss.parse(readFileSync(stylesheet, 'utf8'));
+    css.walkAtRules((rule) =>
+      assert.ok(
+        !['theme', 'source', 'apply', 'tailwind', 'utility'].includes(rule.name),
+        `${name}: compiler directive @${rule.name}`,
+      ),
+    );
+    css.walkRules((rule) => {
+      selectorParser((ast) => ast.walkClasses((node) => classes.add(node.value))).processSync(
+        rule.selector,
+      );
+    });
+    const missing = new Set();
+    for (const file of readdirSync(source, { recursive: true })) {
+      if (!file.endsWith('.svelte')) continue;
+      for (const [alias] of readFileSync(resolve(source, file), 'utf8').matchAll(
+        /svadmin-u-[a-f0-9]{12}/gu,
+      )) {
+        if (!classes.has(alias)) missing.add(alias);
+      }
+    }
+    assert.deepEqual([...missing], [], `${name}: missing native compatibility selectors`);
+    console.info(`[native-styles] ${name}: ${classes.size} selectors; component aliases covered`);
+    continue;
+  }
+
+  assert.ok(Object.hasOwn(tailwindCssFirstTargets, name), `Unknown stylesheet target: ${name}`);
+  const target = tailwindCssFirstTargets[name];
+  const source = resolve(root, target.sourceDir);
+  const entryText = readFileSync(resolve(root, target.entryCss), 'utf8');
+  assert.ok(
+    entryText.includes(target.expectedImport),
+    `${name}: expected ${target.entryCss} to reference ${target.expectedImport}`,
+  );
+  const staleAliases = [];
   for (const file of readdirSync(source, { recursive: true })) {
-    if (!file.endsWith('.svelte')) continue;
-    for (const [alias] of readFileSync(resolve(source, file), 'utf8').matchAll(/svadmin-u-[a-f0-9]{12}/gu)) {
-      if (!classes.has(alias)) missing.add(alias);
+    if (!file.endsWith('.svelte') && !file.endsWith('.ts')) continue;
+    const content = readFileSync(resolve(source, file), 'utf8');
+    for (const [alias] of content.matchAll(/svadmin-u-[a-f0-9]{12}/gu)) {
+      staleAliases.push(`${file}:${alias}`);
     }
   }
-  assert.deepEqual([...missing], [], `${name}: missing native compatibility selectors`);
-  console.info(`[native-styles] ${name}: ${classes.size} selectors; component aliases covered`);
+  assert.deepEqual(staleAliases, [], `${name}: retired svadmin-u-* utility aliases found`);
+  console.info(`[tailwind-v4-styles] ${name}: zero legacy utility hashes; CSS-first entry verified`);
 }

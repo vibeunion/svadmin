@@ -1,5 +1,12 @@
 <script lang="ts">
 	import { cn, type WithElementRef } from "../../../utils.js";
+	import {
+		joinInlineStyles,
+		resolveSemanticAnatomy,
+		type ResolvedSemanticAnatomy,
+		type SemanticSlotResolver,
+		type SemanticSlotsFor,
+	} from "../../../semantic-anatomy.js";
 	import type { HTMLAttributes } from "svelte/elements";
 	import { getContext } from "svelte";
 	import PopupPortal from "../popup-portal.svelte";
@@ -10,6 +17,8 @@
 		/** 挂到 getPopupContainer，默认 document.body，避免表格等 overflow 容器裁切菜单。 */
 		portal?: boolean;
 		popupMaxHeight?: number | string | undefined;
+		classNames?: SemanticSlotResolver<SemanticSlotsFor<"Dropdown">> | undefined;
+		styles?: SemanticSlotResolver<SemanticSlotsFor<"Dropdown">> | undefined;
 	};
 
 	let {
@@ -17,7 +26,10 @@
 		align = "end",
 		portal = true,
 		popupMaxHeight,
+		classNames,
+		styles: slotStyles,
 		class: className,
+		style: styleProp,
 		children,
 		...restProps
 	}: Props = $props();
@@ -34,6 +46,18 @@
 	const contentBridge = getContext<{ node: HTMLElement | null } | undefined>("svadmin-dropdown-content");
 	const getTriggerMode = getContext<(() => "click" | "hover" | "contextMenu") | undefined>("svadmin-dropdown-trigger-mode");
 	const hoverCtrl = getContext<{ cancelClose: () => void; scheduleClose: () => void } | undefined>("svadmin-dropdown-hover");
+	const getAnatomy = getContext<(() => ResolvedSemanticAnatomy<SemanticSlotsFor<"Dropdown">>) | undefined>("svadmin-dropdown-anatomy");
+	const rootAnatomy = $derived(getAnatomy?.());
+	const localAnatomy = $derived(
+		resolveSemanticAnatomy({
+			component: "Dropdown",
+			props: { align, portal },
+			configClassNames: config.semanticClassNames,
+			configStyles: config.semanticStyles,
+			classNames,
+			styles: slotStyles,
+		}),
+	);
 	let isOpen = $derived(getOpen?.() ?? true);
 
 	function getDirectMenuItems(container: HTMLElement): HTMLElement[] {
@@ -173,9 +197,8 @@
 		role="menu"
 		tabindex="-1"
 		data-slot="dropdown-menu-content"
-		class={cn("svadmin-dropdown-content", `svadmin-dropdown-align-${align}`, className)}
-		style:max-height={resolvedMaxHeight}
-		style:overflow-y={resolvedMaxHeight ? "auto" : undefined}
+		class={cn("svadmin-dropdown-content", `svadmin-dropdown-align-${align}`, rootAnatomy?.classes.content, localAnatomy.classes.content, className)}
+		style={joinInlineStyles(resolvedMaxHeight ? `max-height:${resolvedMaxHeight};overflow-y:auto` : undefined, typeof styleProp === "string" ? styleProp : undefined, rootAnatomy?.styles.content, localAnatomy.styles.content)}
 		{...restProps}
 		onkeydown={handleMenuKeydown}
 		onmouseenter={handleMouseEnter}

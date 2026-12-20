@@ -44,6 +44,22 @@
     "mode": "delegated-rendering"
   },
   {
+    "file": "features/ecosystem-showcase/EcosystemShowcasePage.svelte",
+    "mode": "local-state"
+  },
+  {
+    "file": "features/ecosystem-showcase/EcosystemV4Section.svelte",
+    "mode": "local-state"
+  },
+  {
+    "file": "features/ecosystem-showcase/EcosystemV5Section.svelte",
+    "mode": "local-state"
+  },
+  {
+    "file": "features/ecosystem-showcase/EcosystemV6Section.svelte",
+    "mode": "local-state"
+  },
+  {
     "file": "features/generative-workbench/GenerativeWorkbenchPage.svelte",
     "mode": "local-state"
   },

@@ -1,9 +1,9 @@
 ---
 title: CLI 命令参考
-description: "@svadmin/create 完整命令手册（init、mock、infer、add、vibe、doctor、upgrade、migrate、swizzle、eject）"
+description: "@svadmin/create 完整命令手册（init、mock、infer、add、surface、vibe、doctor、upgrade、migrate、swizzle、eject）"
 ---
 
-`@svadmin/create`（通过 `bunx @svadmin/create` 或 `create-svadmin` 调用）覆盖项目全生命周期：脚手架初始化、OpenAPI 代码生成、本地 Mock 服务、22 套物料组装、AI 蓝图、健康检查、升级迁移与组件源码弹射。
+`@svadmin/create`（通过 `bunx @svadmin/create` 或 `create-svadmin` 调用）覆盖项目全生命周期：脚手架初始化、OpenAPI 代码生成、本地 Mock 服务、22 套物料组装、生成式 Surface 画布反向固化、AI 蓝图、健康检查、升级迁移与组件源码弹射。
 
 ## 命令总览
 
@@ -13,6 +13,7 @@ description: "@svadmin/create 完整命令手册（init、mock、infer、add、v
 | `mock` | 启动本地 CRUD + 自定义路由 Mock API 服务 | 否（HTTP 服务） |
 | `infer` | 从 REST / GraphQL / OpenAPI 推断资源、TypeBox Schema 与页面 | 否（需 `--write`） |
 | `add` | 幂等添加 `resource`、`provider`、`auth` 与 22 套 `block` 页面物料 | 否（需 `--write`） |
+| `surface` | 将 JSON `SurfaceSpec` 或 `surface-dsl` 编译固化为 Svelte 5 区块或 `blocks.v1.json` 清单 | 否（需 `--write`） |
 | `vibe` | 查询客户参考工作区、架构边界与只读 MCP stdio 服务 | 否（`init` 需 `--write`） |
 | `doctor` | 审计 `package.json`、锁文件、`svadmin.ai.json`、`svadmin.schema.json` 与 CSS 入口 | 否 |
 | `upgrade` | 预览或执行脚手架依赖升级（写入前自动生成时间戳备份） | 否（需 `--write`） |
@@ -149,7 +150,39 @@ bunx @svadmin/create upgrade [project-directory] --write
 bunx @svadmin/create migrate [project-directory] --write
 ```
 
-扫描并自动迁移 v2 遗留导入（`svadmin/core`、`@svadmin/ui/src/*`）、CSS 导入路径（`@svadmin/ui/dist/app.css`）、`createSvadminTheme` → `registerColorTheme`、`getRowKey=` → `primaryKey=`，并给出 TypeBox v1 与废弃别名建议。
+一键硬切升级至 Tailwind v4 CSS-first 单入口架构（自动重写 `@import "tailwindcss"; @import "@svadmin/ui/tailwind.css";`、在 `svelte()`/`sveltekit()` 前注入 `@tailwindcss/vite`、对齐 `tailwindcss` `4.3.5` 依赖、清理废弃 Tailwind v3 `postcss.config.*` 并反向还原全部 974 个 `svadmin-u-*` 历史哈希工具类），同时自动迁移 v2 遗留导入（`svadmin/core`、`@svadmin/ui/src/*`）、`createSvadminTheme` → `registerColorTheme`、`getRowKey=` → `primaryKey=`，并给出 TypeBox v1 与废弃别名建议。
+
+---
+
+## `surface`（别名 `compile-surface`）
+
+将生成式工作台产出的单份或多份 JSON `SurfaceSpec`（`.surface.json`）与行级流式 `surface-dsl`（`.dsl` / `.surface`）源码反向编译为可纳入 Git 治理的标准 Svelte 5 Runes (`.svelte`) 页面区块，支持传入 `--dir <dir>`（或直接传入目录路径）批量合成多区块 `blocks.v1.json` 团队物料注册表，并自动对接 `svadmin.materials.json` SHA-256 账本与五态 `--diff` 预览：
+
+```bash
+bunx @svadmin/create surface ./specs/revenue.surface.json --block-name revenue-cockpit --write
+bunx @svadmin/create surface ./specs/triage.dsl --params ./specs/triage.params.json --out src/pages/Triage.svelte --write
+bunx @svadmin/create surface --dir ./specs --registry-name team-surfaces --export-manifest ./registry/blocks.v1.json
+bunx @svadmin/create surface --dir ./specs --write
+bunx @svadmin/create surface ./specs/revenue.surface.json --block-name revenue-cockpit --diff
+```
+
+在 `--dir` 批量目录模式下，CLI 会按 POSIX 相对路径字典序递归扫描所有 `.dsl`、`.surface` 与 `.surface.json`，自动加载同目录下的伴随 `<stem>.policy.json` 与 `<stem>.params.json`（显式传入全局 `--policy` 或 `--params` 时优先使用全局配置），并对重复 `blockName` slug 或任一文件的 RBAC 越权执行原子级 Fail-Closed 拦截。
+
+| 参数 | 说明 |
+|------|------|
+| `--dir <dir>` | 批量递归扫描目录内的 `.dsl` / `.surface` / `.surface.json`（也可直接将目录作为位置参数传入） |
+| `--no-recursive` | 批量目录模式下仅扫描顶层目录，不递归进入子目录 |
+| `--format <auto\|json\|dsl>` | 指定输入格式（默认根据扩展名与首字符自动识别） |
+| `--policy <policy.json>` | 全局严格 RBAC `SurfacePolicy` 白名单（未传时自动读取伴随 `<stem>.policy.json`） |
+| `--params <params.json>` | 全局 `SurfaceParamBindingsSpec`（未传时自动读取伴随 `<stem>.params.json` 生成 `$state` 筛选栏） |
+| `--block-name <slug>` | 单文件模式下的目标区块标识（写入 `src/features/<slug>/<Component>.svelte`） |
+| `--component-name <Name>` | 单文件模式下覆盖生成的 PascalCase Svelte 5 组件名 |
+| `--out <file.svelte>` | 单文件独立输出模式（不改写 `svadmin.materials.json`） |
+| `--registry-name <name>` | 自定义导出的 `svadmin-block-registry/v1` 清单 `name` 字段 |
+| `--export-manifest [file]` | 导出单区块或多区块合并的 `svadmin-block-registry/v1` JSON 团队注册表 |
+| `--diff` | 对比单区块或整批区块与本地已二次修改文件的五态 Unified LCS 补丁 |
+| `--write` / `--upgrade` / `--remove` | 应用单区块或整批写入、升级与安全移除操作（默认仅 dry-run 预览） |
+| `--json` | 输出供 CI 与 AI Agent 消费的结构化 JSON 计划 |
 
 ---
 
@@ -162,4 +195,15 @@ bunx @svadmin/create swizzle --list
 bunx @svadmin/create swizzle AutoTable --write
 bunx @svadmin/create swizzle BetaSchemaForm --eject --write
 bunx @svadmin/create eject AutoTable AutoForm
+```
+
+### 远端 HTTPS 物料注册表、拓扑依赖解析与 Unified Diff 补丁预览
+
+`create-svadmin add block` 支持通过 HTTPS URL 加载 `svadmin-block-registry/v1` 清单并执行 SRI / SHA-256 完整性校验（`--registry-sha256`），自动按拓扑顺序安装 `requires` 中声明的 `block:<name>` 前置区块，以及通过 `--diff` 预览本地已修改文件与注册表新版本的 Unified Diff 差异：
+
+```bash
+npx @svadmin/create add block ops-cockpit \
+  --block-registry https://materials.example.internal/registry.json \
+  --registry-sha256 sha256-<base64-or-64-hex> \
+  --diff
 ```

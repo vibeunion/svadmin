@@ -3,6 +3,12 @@
 	import { useTranslation } from "@svadmin/core/i18n";
 	import { CircleX } from "@lucide/svelte";
 	import { cn, type WithElementRef } from "../../../utils.js";
+	import {
+		joinInlineStyles,
+		resolveSemanticAnatomy,
+		type SemanticSlotResolver,
+		type SemanticSlotsFor,
+	} from "../../../semantic-anatomy.js";
 	import { textareaRecipe as uiTextarea } from "../../../recipes.js";
 	import { hasComponentConfig, useComponentConfig, resolveControlSize, type ControlVariant } from "../../component-config.js";
 	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
@@ -21,6 +27,8 @@
 		allowClear?: boolean | undefined;
 		clearLabel?: string | undefined;
 		autoSize?: boolean | { minRows?: number; maxRows?: number } | undefined;
+		classNames?: SemanticSlotResolver<SemanticSlotsFor<"Textarea">> | undefined;
+		styles?: SemanticSlotResolver<SemanticSlotsFor<"Textarea">> | undefined;
 		onclear?: (() => void) | undefined;
 		onfocus?: HTMLTextareaAttributes["onfocus"];
 		onblur?: HTMLTextareaAttributes["onblur"];
@@ -40,7 +48,10 @@
 		allowClear = false,
 		clearLabel,
 		autoSize = false,
+		classNames,
+		styles: slotStyles,
 		onclear,
+		style: styleProp,
 		class: className,
 		"aria-invalid": ariaInvalid,
 		onfocus,
@@ -118,6 +129,16 @@
 	}
 
 	const hasWrapper = $derived(Boolean(showWordLimit || allowClear));
+	const anatomy = $derived(
+		resolveSemanticAnatomy({
+			component: 'Textarea',
+			props: { size, variant, status, disabled: effectiveDisabled, state: inputState, wrapped: hasWrapper },
+			configClassNames: config.semanticClassNames,
+			configStyles: config.semanticStyles,
+			classNames,
+			styles: slotStyles,
+		}),
+	);
 
 	$effect(() => {
 		const el = ref;
@@ -156,7 +177,8 @@
 		data-input-state={inputState}
 		aria-invalid={ariaInvalid}
 		aria-busy={inputState === "loading" ? "true" : undefined}
-		class={cn(uiTextarea().root, hasWrapper && "w-full border-0 shadow-none bg-transparent resize-y", className)}
+		style={joinInlineStyles(!hasWrapper && typeof styleProp === 'string' ? styleProp : undefined, !hasWrapper ? anatomy.styles.root : undefined, anatomy.styles.textarea)}
+		class={cn(uiTextarea().root, hasWrapper && "w-full border-0 shadow-none bg-transparent resize-y", !hasWrapper && anatomy.classes.root, anatomy.classes.textarea, !hasWrapper && className)}
 		disabled={effectiveDisabled}
 		maxlength={resolvedMaxLength}
 		bind:value
@@ -169,7 +191,8 @@
 
 {#if hasWrapper}
 	<div
-		class={cn("svadmin-textarea-wrapper", className)}
+		class={cn("svadmin-textarea-wrapper", anatomy.classes.root, className)}
+		style={joinInlineStyles(typeof styleProp === 'string' ? styleProp : undefined, anatomy.styles.root)}
 		data-slot="textarea-wrapper"
 		data-size={size}
 		data-variant={variant}
@@ -189,7 +212,8 @@
 		{/if}
 		{#if showWordLimit}
 			<span
-				class="svadmin-textarea-word-limit"
+				class={cn("svadmin-textarea-word-limit", anatomy.classes.count)}
+				style={anatomy.styles.count}
 				data-slot="textarea-word-limit"
 				data-limit-state={resolvedMaxLength !== undefined && charCount >= resolvedMaxLength ? "error" : undefined}
 			>

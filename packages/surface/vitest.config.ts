@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [svelte(), svelteTesting(), lucideDirectImports()],
   ssr: {
     // Compile the real packaged form and its Svelte dependencies in component tests.
-    noExternal: ['@tanstack/svelte-query', '@svadmin/ui', 'bits-ui', '@lucide/svelte', /^@svar-ui\//],
+    noExternal: ['@tanstack/svelte-query', '@svadmin/ui', '@svadmin/charts', 'layerchart', 'bits-ui', '@lucide/svelte', /^@svar-ui\//],
   },
   test: {
     environment: 'happy-dom',

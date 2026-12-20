@@ -5,11 +5,11 @@ import { describe, expect, it } from 'vitest';
 
 const uiRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const appCss = [
-  'src/app.css',
   'src/styles/tokens.css',
   'src/styles/base.css',
-  'src/styles/primitives.css',
-  'src/styles/legacy-components.css',
+  'src/styles/component-tokens.css',
+  'src/styles/anatomy.css',
+  'src/styles/aliases.css',
 ].map((file) => readFileSync(resolve(uiRoot, file), 'utf8')).join('\n');
 const modalForm = readFileSync(resolve(uiRoot, 'src/components/ModalForm.svelte'), 'utf8');
 const toastHost = readFileSync(resolve(uiRoot, 'src/components/Toast.svelte'), 'utf8');

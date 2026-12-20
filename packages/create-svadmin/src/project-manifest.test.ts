@@ -11,17 +11,18 @@ import {
 const scaffold = loadScaffoldManifest(resolve(import.meta.dir, '..', 'scaffold-manifest.json'));
 
 describe('create-svadmin project manifest', () => {
-  test('scaffolds a consumer without Tailwind runtime tooling', () => {
+  test('scaffolds a consumer with Tailwind v4 CSS-first tooling', () => {
     const templateRoot = resolve(import.meta.dir, '..', 'template');
     const viteConfig = readFileSync(resolve(templateRoot, 'vite.config.ts'), 'utf8');
     const appCss = readFileSync(resolve(templateRoot, 'src/app.css'), 'utf8');
     const devDependencies = Object.keys(scaffold.devDependencies);
 
-    expect(devDependencies.some((name) => name.includes('tailwind'))).toBe(false);
+    expect(devDependencies).toContain('tailwindcss');
+    expect(devDependencies).toContain('@tailwindcss/vite');
     expect(devDependencies).not.toContain('tw-animate-css');
-    expect(viteConfig).not.toContain('@tailwindcss/vite');
-    expect(appCss).not.toContain('tailwindcss');
-    expect(appCss).toContain('@svadmin/ui/app.css');
+    expect(viteConfig).toContain('@tailwindcss/vite');
+    expect(appCss).toContain('@import "tailwindcss";');
+    expect(appCss).toContain('@import "@svadmin/ui/tailwind.css";');
   });
 
   test('generates every provider combination from the canonical dependency packs', () => {

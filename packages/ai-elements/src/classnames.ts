@@ -1,11 +1,27 @@
 import { clsx, type ClassValue } from 'clsx';
-import { classProperties } from './class-properties.generated.js';
+import { extendTailwindMerge, type TWMCustomConfig } from 'tailwind-variants/config';
 
 export type { ClassValue } from 'clsx';
 
+export const SVADMIN_AI_TW_MERGE_CONFIG = {
+  extend: {
+    theme: {
+      spacing: ['sv-1', 'sv-2', 'sv-3', 'sv-4', 'sv-5', 'sv-6', 'sv-measure'],
+    },
+    classGroups: {
+      'font-size': [
+        { text: ['sv-caption', 'sv-label', 'sv-body', 'sv-section', 'sv-title'] },
+      ],
+      leading: [{ leading: ['sv-tight', 'sv-snug', 'sv-body'] }],
+      'max-w': [{ 'max-w': ['sv-measure'] }],
+    },
+  },
+} satisfies NonNullable<TWMCustomConfig['twMergeConfig']>;
+
+const twMerge = extendTailwindMerge(SVADMIN_AI_TW_MERGE_CONFIG);
+
 /**
- * Compose native classes. Only owned finite classes have conflict metadata.
- * Unknown host classes are retained; arbitrary utility syntax is not interpreted.
+ * 保留纯有限集类名去重器以兼容历史单测与自定义原子属性表调用。
  */
 export function composeClasses(
   classes: string,
@@ -25,6 +41,9 @@ export function composeClasses(
   return kept.reverse().join(' ');
 }
 
+/**
+ * 合并条件类名并通过统一 Tailwind v4 + SVAdmin 语义配置消解工具类冲突。
+ */
 export function cn(...inputs: ClassValue[]): string {
-  return composeClasses(clsx(inputs), classProperties);
+  return twMerge(clsx(inputs));
 }

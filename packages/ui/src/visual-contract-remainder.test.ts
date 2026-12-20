@@ -4,11 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const css = [
-  'app.css',
   'styles/tokens.css',
+  'styles/anatomy.css',
   'styles/base.css',
-  'styles/primitives.css',
-  'styles/legacy-components.css',
+  'styles/aliases.css',
 ].map((file) => readFileSync(join(dirname(fileURLToPath(import.meta.url)), file), 'utf8')).join('\n');
 
 function rule(selector: string): string {

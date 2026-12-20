@@ -2,7 +2,13 @@
 	import type { Snippet } from "svelte";
 	import type { HTMLAttributes } from "svelte/elements";
 	import { cn, type WithElementRef } from "../../../utils.js";
-	import { cardRecipe, type CardClassNames } from "../../../recipes.js";
+	import { cardRecipe } from "../../../recipes.js";
+	import {
+		joinInlineStyles,
+		resolveSemanticAnatomy,
+		type SemanticSlotResolver,
+		type SemanticSlotsFor,
+	} from "../../../semantic-anatomy.js";
 	import { useComponentConfig } from "../../component-config.js";
 	import { Skeleton } from "../skeleton/index.js";
 	import CardHeader from "./card-header.svelte";
@@ -20,12 +26,14 @@
 		actions?: Snippet;
 		headerStyle?: string;
 		bodyStyle?: string;
-		classNames?: CardClassNames;
+		classNames?: SemanticSlotResolver<SemanticSlotsFor<"Card">> | undefined;
+		styles?: SemanticSlotResolver<SemanticSlotsFor<"Card">> | undefined;
 	};
 
 	let {
 		ref = $bindable(null),
 		class: className,
+		style: styleProp,
 		children,
 		size: sizeProp,
 		hoverable: hoverableProp,
@@ -38,6 +46,7 @@
 		headerStyle,
 		bodyStyle,
 		classNames,
+		styles: slotStyles,
 		...restProps
 	}: Props = $props();
 	const componentConfig = useComponentConfig();
@@ -48,16 +57,27 @@
 	const normalizedSize = $derived<"default" | "sm">(
 		size === "small" || size === "mini" || size === "sm" ? "sm" : "default"
 	);
-	const styles = $derived(
+	const baseSlots = $derived(
 		cardRecipe({
 			size: normalizedSize,
 			hoverable,
 			bordered,
 			hasCover: Boolean(cover),
 			hasActions: Boolean(actions),
-			classNames,
 		})
 	);
+	const anatomy = $derived(
+		resolveSemanticAnatomy({
+			component: "Card",
+			props: { size: normalizedSize, hoverable, bordered, loading },
+			baseClasses: baseSlots,
+			configClassNames: componentConfig.semanticClassNames,
+			configStyles: componentConfig.semanticStyles,
+			classNames,
+			styles: slotStyles,
+		})
+	);
+	const styles = $derived(anatomy.classes);
 </script>
 
 <div
@@ -67,10 +87,11 @@
 	data-bordered={bordered ? "true" : "false"}
 	data-hoverable={hoverable ? "true" : undefined}
 	class={cn(styles.root, className)}
+	style={joinInlineStyles(typeof styleProp === "string" ? styleProp : undefined, anatomy.styles.root)}
 	{...restProps}
 >
 	{#if loading}
-		<div class={styles.loading} data-slot="card-loading">
+		<div class={styles.loading} style={anatomy.styles.loading} data-slot="card-loading">
 			<Skeleton class="h-6 w-1/3" />
 			<Skeleton class="h-4 w-full" />
 			<Skeleton class="h-4 w-4/5" />
@@ -78,17 +99,17 @@
 		</div>
 	{:else}
 		{#if cover}
-			<div class={styles.cover} data-slot="card-cover">
+			<div class={styles.cover} style={anatomy.styles.cover} data-slot="card-cover">
 				{@render cover()}
 			</div>
 		{/if}
 		{#if title || extra}
 			<CardHeader
 				class={styles.header}
-				style={headerStyle}
+				style={joinInlineStyles(headerStyle, anatomy.styles.header)}
 			>
 				{#if title}
-					<CardTitle class={classNames?.title}>
+					<CardTitle class={styles.title} style={anatomy.styles.title}>
 						{#if typeof title === "string"}
 							{title}
 						{:else}
@@ -98,18 +119,18 @@
 					</CardTitle>
 				{/if}
 				{#if extra}
-					<CardAction class={classNames?.action}>
+					<CardAction class={styles.action} style={anatomy.styles.action}>
 						{@render extra()}
 					</CardAction>
 				{/if}
 			</CardHeader>
 		{/if}
 		{#if title || extra}
-			<CardContent class={classNames?.body} style={bodyStyle}>
+			<CardContent class={styles.body} style={joinInlineStyles(bodyStyle, anatomy.styles.body)}>
 				{@render children?.()}
 			</CardContent>
-		{:else if bodyStyle}
-			<div class={classNames?.body} style={bodyStyle}>
+		{:else if bodyStyle || anatomy.styles.body}
+			<div class={styles.body} style={joinInlineStyles(bodyStyle, anatomy.styles.body)}>
 				{@render children?.()}
 			</div>
 		{:else}

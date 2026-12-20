@@ -5,22 +5,33 @@ import ButtonRefHarness from '../../../../test/fixtures/ButtonRefHarness.svelte'
 import ButtonDisabledReasonHarness from '../../../../test/fixtures/ButtonDisabledReasonHarness.svelte';
 
 describe('buttonVariants', () => {
-	it('returns stable semantic recipe classes', () => {
+	it('returns stable semantic markers alongside shadcn-svelte Tailwind v4 utilities', () => {
 		const classes = buttonVariants({ variant: 'default' });
 
-		expect(classes).toBe('svadmin-button svadmin-button--default svadmin-button-size--default');
+		expect(classes).toContain('svadmin-button');
+		expect(classes).toContain('svadmin-button--default');
+		expect(classes).toContain('svadmin-button-size--default');
+		expect(classes).toContain('inline-flex');
+		expect(classes).toContain('bg-primary');
 	});
 
-	it('does not encode variant behavior in utility classes', () => {
+	it('emits semantic variant markers for every public variant', () => {
 		for (const variant of ['default', 'outline', 'secondary', 'ghost', 'destructive', 'link', 'dashed', 'text'] as const) {
 			expect(buttonVariants({ variant })).toContain(`svadmin-button--${variant}`);
 		}
 	});
 
-	it('preserves sizes and additional classes for class-only composition', () => {
-		expect(buttonVariants({ variant: 'outline', size: 'sm', class: 'custom', className: 'extra' }))
-			.toBe('svadmin-button svadmin-button--outline svadmin-button-size--sm custom extra');
-		expect(buttonVariants({ variant: null, size: null })).toBe('svadmin-button');
+	it('preserves sizes, null suppression, and additional classes for composition', () => {
+		const composed = buttonVariants({ variant: 'outline', size: 'sm', class: 'custom', className: 'extra' });
+		expect(composed).toContain('svadmin-button');
+		expect(composed).toContain('svadmin-button--outline');
+		expect(composed).toContain('svadmin-button-size--sm');
+		expect(composed.endsWith(' custom extra')).toBe(true);
+
+		const suppressed = buttonVariants({ variant: null, size: null });
+		expect(suppressed).toContain('svadmin-button');
+		expect(suppressed).not.toContain('svadmin-button--');
+		expect(suppressed).not.toContain('svadmin-button-size--');
 	});
 
 	it('binds the actual element when switching between button and link', async () => {

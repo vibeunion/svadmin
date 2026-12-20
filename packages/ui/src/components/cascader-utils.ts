@@ -162,3 +162,66 @@ export function collectCascaderSearchLeaves(
   const term = searchTerm.trim().toLowerCase();
   return leaves.filter((leaf) => !term || leaf.labels.join(separator).toLowerCase().includes(term));
 }
+
+export function computeCascaderOptionCheckState(
+  option: CascaderOption,
+  path: CascaderPath,
+  expandedCheckedPathIds: ReadonlySet<string>,
+  checkStrictly: boolean,
+): 'checked' | 'half' | 'none' {
+  const id = cascaderPathId(path);
+  if (checkStrictly || !option.children?.length) {
+    return expandedCheckedPathIds.has(id) ? 'checked' : 'none';
+  }
+  const enabledChildren = option.children.filter((child) => !child.disabled);
+  if (enabledChildren.length === 0) {
+    return expandedCheckedPathIds.has(id) ? 'checked' : 'none';
+  }
+  const states = enabledChildren.map((child) =>
+    computeCascaderOptionCheckState(child, [...path, cascaderNodeValue(child)], expandedCheckedPathIds, checkStrictly),
+  );
+  if (states.every((s) => s === 'checked')) return 'checked';
+  if (states.some((s) => s !== 'none')) return 'half';
+  return expandedCheckedPathIds.has(id) ? 'checked' : 'none';
+}
+
+export function collectCascaderSubtreePaths(option: CascaderOption, basePath: CascaderPath): CascaderPath[] {
+  const result: CascaderPath[] = [basePath];
+  for (const child of option.children ?? []) {
+    if (child.disabled) continue;
+    result.push(...collectCascaderSubtreePaths(child, [...basePath, cascaderNodeValue(child)]));
+  }
+  return result;
+}
+
+export function computeNextCascadedPathIds(
+  rootOptions: CascaderOption[],
+  option: CascaderOption,
+  path: CascaderPath,
+  expandedCheckedPathIds: ReadonlySet<string>,
+): string[] {
+  const nextSet = new Set(expandedCheckedPathIds);
+  const currentState = computeCascaderOptionCheckState(option, path, expandedCheckedPathIds, false);
+  const subtree = collectCascaderSubtreePaths(option, path);
+  if (currentState === 'checked') {
+    for (const subPath of subtree) nextSet.delete(cascaderPathId(subPath));
+    for (let len = path.length - 1; len >= 1; len -= 1) {
+      nextSet.delete(cascaderPathId(path.slice(0, len)));
+    }
+  } else {
+    for (const subPath of subtree) nextSet.add(cascaderPathId(subPath));
+    nextSet.add(cascaderPathId(path));
+    for (let len = path.length - 1; len >= 1; len -= 1) {
+      const ancestorPath = path.slice(0, len);
+      const ancestorNode = resolveCascaderOptionsForPath(rootOptions, ancestorPath).at(-1);
+      const enabledChildren = (ancestorNode?.children ?? []).filter((c) => !c.disabled);
+      if (
+        enabledChildren.length > 0 &&
+        enabledChildren.every((c) => nextSet.has(cascaderPathId([...ancestorPath, cascaderNodeValue(c)])))
+      ) {
+        nextSet.add(cascaderPathId(ancestorPath));
+      }
+    }
+  }
+  return Array.from(nextSet);
+}

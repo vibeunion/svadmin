@@ -1,0 +1,120 @@
+/**
+ * 按子路径入口的 Tree-Shaking 产物体积与重依赖隔离预算门禁。
+ *
+ * 通过真实包导出子路径（`package.json` `exports` + `sideEffects`）模拟最小按需命名导入，
+ * 执行浏览器端 ESM 压缩打包与 Gzip 测量，确保：
+ * 1. 每个轻量入口的 Gzip 体积严格控制在独立预算上限内；
+ * 2. 轻量无头与基础原语入口绝不意外拖入图表、富文本/代码编辑器或重型表格引擎。
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { gzipSync } from 'node:zlib';
+
+const repoRoot = path.resolve(import.meta.dir, '..');
+
+interface EntrypointBudgetCase {
+  readonly id: string;
+  readonly source: string;
+  readonly maxGzipBytes: number;
+  readonly forbiddenSubstrings: readonly string[];
+}
+
+const ENTRYPOINT_CASES: readonly EntrypointBudgetCase[] = [
+  {
+    id: '@svadmin/core/request + request-cache (createRequestClient + invalidateRequestCache)',
+    source: `
+      import { createRequestClient } from '@svadmin/core/request';
+      import { invalidateRequestCache } from '@svadmin/core/request-cache';
+      export { createRequestClient, invalidateRequestCache };
+    `,
+    maxGzipBytes: 12_000,
+    forbiddenSubstrings: ['echarts', 'codemirror', 'mermaid', 'vidstack', 'papaparse'],
+  },
+  {
+    id: '@svadmin/surface (parseSurfaceDslResilient + reactive $params + catalog slicing)',
+    source: `
+      import {
+        parseSurfaceDslResilient,
+        createSurfaceParamController,
+        sliceSurfaceContractForIntent,
+      } from '@svadmin/surface';
+      export { parseSurfaceDslResilient, createSurfaceParamController, sliceSurfaceContractForIntent };
+    `,
+    maxGzipBytes: 49_000,
+    forbiddenSubstrings: ['echarts', 'codemirror', 'mermaid', 'vidstack'],
+  },
+  {
+    id: '@svadmin/ai-elements/contracts (generativeAdminLoop + promptSlots + markdownStream)',
+    source: `
+      import {
+        createGenerativeAdminLoop,
+        deriveResourcePromptSlots,
+        completeIncompleteStreamingMarkdown,
+      } from '@svadmin/ai-elements/contracts';
+      export { createGenerativeAdminLoop, deriveResourcePromptSlots, completeIncompleteStreamingMarkdown };
+    `,
+    maxGzipBytes: 36_000,
+    forbiddenSubstrings: ['echarts', 'codemirror', 'mermaid', 'katex'],
+  },
+  {
+    id: '@svadmin/ui headless subpaths (./semantic-anatomy + ./virtual-window)',
+    source: `
+      import { resolveSemanticAnatomy, mergeSemanticClassNamesConfig } from '@svadmin/ui/semantic-anatomy';
+      import { computeVirtualRange, computeVirtualColumns, formatGridRangeAsTsv } from '@svadmin/ui/virtual-window';
+      export { resolveSemanticAnatomy, mergeSemanticClassNamesConfig, computeVirtualRange, computeVirtualColumns, formatGridRangeAsTsv };
+    `,
+    maxGzipBytes: 14_000,
+    forbiddenSubstrings: ['echarts', 'codemirror', 'mermaid', 'vidstack', '@tanstack/table-core'],
+  },
+];
+
+const cacheBase = path.join(repoRoot, 'node_modules', '.cache');
+fs.mkdirSync(cacheBase, { recursive: true });
+const tmpDir = fs.mkdtempSync(path.join(cacheBase, 'svadmin-entrypoint-budgets-'));
+
+try {
+  for (const [idx, item] of ENTRYPOINT_CASES.entries()) {
+    const entryFile = path.join(tmpDir, `entry-${idx}.ts`);
+    fs.writeFileSync(entryFile, item.source, 'utf8');
+
+    const buildRes = await Bun.build({
+      entrypoints: [entryFile],
+      target: 'browser',
+      format: 'esm',
+      minify: true,
+      splitting: false,
+      external: ['svelte'],
+    });
+
+    if (!buildRes.success || buildRes.outputs.length === 0) {
+      const logs = buildRes.logs.map((l) => l.message).join('\n');
+      throw new Error(`Entrypoint build failed for "${item.id}":\n${logs}`);
+    }
+
+    const artifact = buildRes.outputs[0];
+    if (!artifact) {
+      throw new Error(`Entrypoint build produced no artifact for "${item.id}"`);
+    }
+    const codeText = await artifact.text();
+    const rawBytes = Buffer.byteLength(codeText, 'utf8');
+    const gzipBytes = gzipSync(Buffer.from(codeText, 'utf8')).byteLength;
+
+    for (const forbidden of item.forbiddenSubstrings) {
+      if (codeText.toLowerCase().includes(forbidden.toLowerCase())) {
+        throw new Error(`Entrypoint "${item.id}" leaked heavy dependency marker "${forbidden}"`);
+      }
+    }
+
+    if (gzipBytes > item.maxGzipBytes) {
+      throw new Error(
+        `Entrypoint "${item.id}" gzip size ${gzipBytes} B exceeds budget ${item.maxGzipBytes} B (raw ${rawBytes} B)`,
+      );
+    }
+
+    console.info(
+      `[bundle:entrypoints] ✔ ${item.id}: ${rawBytes} B raw / ${gzipBytes} B gzip (budget <= ${item.maxGzipBytes} B)`,
+    );
+  }
+} finally {
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+}

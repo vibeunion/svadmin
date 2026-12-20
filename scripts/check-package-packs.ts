@@ -129,8 +129,12 @@ const expectations: PackageExpectation[] = [
       'dist/components/LazyPage.svelte',
       'dist/components/LazyPage.svelte.d.ts',
       'dist/components/AboutSettings.svelte',
-      'dist/app.css',
-      'dist/app.theme.css',
+      'dist/tailwind.css',
+      'dist/styles/tokens.css',
+      'dist/styles/base.css',
+      'dist/styles/component-tokens.css',
+      'dist/styles/anatomy.css',
+      'dist/styles/aliases.css',
     ],
     contentAssertions: [
       {
@@ -143,19 +147,20 @@ const expectations: PackageExpectation[] = [
         excludes: ['__SVADMIN_VERSION__'],
       },
       {
-        path: 'dist/app.theme.css',
-        includes: ['.svadmin-button', '--color-primary'],
-        excludes: ['@theme', '@source', '@apply', '@import "tailwindcss"'],
+        path: 'dist/tailwind.css',
+        includes: [
+          '@layer theme, base, components, utilities;',
+          '@source "./components";',
+          '@source "./recipes.js";',
+          '@theme inline',
+          '--color-primary: var(--primary);',
+        ],
+        excludes: ['--color-*: initial', '@apply', '@import "tailwindcss"'],
       },
       {
-        path: 'dist/app.css',
-        includes: [
-          ':root',
-          '.svadmin-theme',
-          '--color-primary: var(--primary);',
-          '.svadmin-button',
-        ],
-        excludes: ['@theme', '@source', '@import "tailwindcss"'],
+        path: 'dist/styles/anatomy.css',
+        includes: ['@layer components', '.svadmin-toast-item'],
+        excludes: ['@theme', '@source', '@apply', '@import "tailwindcss"', 'dist/components.css'],
       },
     ],
   },
@@ -317,6 +322,12 @@ function assert(condition: unknown, message: string): asserts condition {
   if (!condition) {
     throw new Error(message);
   }
+}
+
+// CSS entries document host usage in header comments, so assertions must inspect
+// real stylesheet statements rather than comment snippets.
+function stripCssComments(content: string): string {
+  return content.replace(/\/\*[\s\S]*?\*\//gu, '');
 }
 
 function isTestArtifactPath(path: string): boolean {
@@ -1407,8 +1418,7 @@ const resolvable = [
   ...${JSON.stringify(aiElementComponentSpecifiers)},
   '@svadmin/ui',
   '@svadmin/ui/components/AdminApp.svelte',
-  '@svadmin/ui/app.css',
-  '@svadmin/ui/app.theme.css',
+  '@svadmin/ui/tailwind.css',
   '@svadmin/editor',
   '@svadmin/editor/components/Editor.svelte',
   '@svadmin/editor/editor.css',
@@ -1709,7 +1719,10 @@ async function main(): Promise<void> {
           }
 
           for (const contentAssertion of expectation.contentAssertions ?? []) {
-            const content = await readFile(join(packageDirectory, contentAssertion.path), 'utf8');
+            const rawContent = await readFile(join(packageDirectory, contentAssertion.path), 'utf8');
+            const content = contentAssertion.path.endsWith('.css')
+              ? stripCssComments(rawContent)
+              : rawContent;
             for (const expectedText of contentAssertion.includes ?? []) {
               assert(
                 content.includes(expectedText),

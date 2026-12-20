@@ -4,18 +4,18 @@
   "description": "Pre-built admin UI components — AdminApp, AutoTable, AutoForm, Sidebar, Layout",
   "type": "module",
   "sideEffects": [
-    "./dist/app.css",
-    "./dist/app.theme.css"
+    "./dist/tailwind.css",
+    "./dist/styles/*.css"
   ],
   "files": [
     "dist",
+    "!dist/components.css",
     "!dist/**/*.test.*",
     "!dist/**/*.test-*",
     "!dist/**/*.spec.*",
     "!dist/**/*.spec-*",
     "!dist/**/*.type-test.*",
-    "THIRD_PARTY_NOTICES.md",
-    "styles-compatibility.json"
+    "THIRD_PARTY_NOTICES.md"
   ],
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -50,35 +50,11 @@
       "svelte": "./dist/rich-content/index.js",
       "default": "./dist/rich-content/index.js"
     },
-    "./app.css": {
-      "svelte": "./dist/app.css",
-      "import": "./dist/app.css",
-      "style": "./dist/app.css",
-      "default": "./dist/app.css"
-    },
-    "./app.theme.css": {
-      "svelte": "./dist/app.theme.css",
-      "import": "./dist/app.theme.css",
-      "style": "./dist/app.theme.css",
-      "default": "./dist/app.theme.css"
-    },
-    "./app-shell.css": {
-      "svelte": "./dist/app-shell.css",
-      "import": "./dist/app-shell.css",
-      "style": "./dist/app-shell.css",
-      "default": "./dist/app-shell.css"
-    },
-    "./page-chrome.css": {
-      "svelte": "./dist/page-chrome.css",
-      "import": "./dist/page-chrome.css",
-      "style": "./dist/page-chrome.css",
-      "default": "./dist/page-chrome.css"
-    },
-    "./data-panel.css": {
-      "svelte": "./dist/data-panel.css",
-      "import": "./dist/data-panel.css",
-      "style": "./dist/data-panel.css",
-      "default": "./dist/data-panel.css"
+    "./tailwind.css": {
+      "svelte": "./dist/tailwind.css",
+      "import": "./dist/tailwind.css",
+      "style": "./dist/tailwind.css",
+      "default": "./dist/tailwind.css"
     },
     "./styles/tokens.css": {
       "svelte": "./dist/styles/tokens.css",
@@ -98,29 +74,17 @@
       "style": "./dist/styles/base.css",
       "default": "./dist/styles/base.css"
     },
-    "./styles/primitives.css": {
-      "svelte": "./dist/styles/primitives.css",
-      "import": "./dist/styles/primitives.css",
-      "style": "./dist/styles/primitives.css",
-      "default": "./dist/styles/primitives.css"
-    },
-    "./styles/legacy-components.css": {
-      "svelte": "./dist/styles/legacy-components.css",
-      "import": "./dist/styles/legacy-components.css",
-      "style": "./dist/styles/legacy-components.css",
-      "default": "./dist/styles/legacy-components.css"
-    },
     "./styles/component-tokens.css": {
       "svelte": "./dist/styles/component-tokens.css",
       "import": "./dist/styles/component-tokens.css",
       "style": "./dist/styles/component-tokens.css",
       "default": "./dist/styles/component-tokens.css"
     },
-    "./styles/pro-surface.css": {
-      "svelte": "./dist/styles/pro-surface.css",
-      "import": "./dist/styles/pro-surface.css",
-      "style": "./dist/styles/pro-surface.css",
-      "default": "./dist/styles/pro-surface.css"
+    "./styles/anatomy.css": {
+      "svelte": "./dist/styles/anatomy.css",
+      "import": "./dist/styles/anatomy.css",
+      "style": "./dist/styles/anatomy.css",
+      "default": "./dist/styles/anatomy.css"
     },
     "./editor-config": {
       "types": "./dist/editor-config.svelte.d.ts",
@@ -168,6 +132,45 @@
     "./component-registry": {
       "types": "./dist/component-registry.d.ts",
       "default": "./dist/component-registry.js"
+    },
+    "./semantic-anatomy": {
+      "types": "./dist/semantic-anatomy.d.ts",
+      "default": "./dist/semantic-anatomy.js"
+    },
+    "./virtual-window": {
+      "types": "./dist/virtual-window.d.ts",
+      "default": "./dist/virtual-window.js"
+    },
+    "./token-inspector": {
+      "types": "./dist/components/TokenAnatomyInspector.svelte.d.ts",
+      "svelte": "./dist/components/TokenAnatomyInspector.svelte",
+      "default": "./dist/components/TokenAnatomyInspector.svelte"
+    },
+    "./token-inspector/utils": {
+      "types": "./dist/token-anatomy-inspector.d.ts",
+      "default": "./dist/token-anatomy-inspector.js"
+    },
+    "./playground": {
+      "types": "./dist/components/ComponentPlayground.svelte.d.ts",
+      "svelte": "./dist/components/ComponentPlayground.svelte",
+      "default": "./dist/components/ComponentPlayground.svelte"
+    },
+    "./block-gallery": {
+      "types": "./dist/components/BlockGalleryShowcase.svelte.d.ts",
+      "svelte": "./dist/components/BlockGalleryShowcase.svelte",
+      "default": "./dist/components/BlockGalleryShowcase.svelte"
+    },
+    "./block-gallery/registry": {
+      "types": "./dist/block-gallery-registry.d.ts",
+      "default": "./dist/block-gallery-registry.js"
+    },
+    "./view-transition": {
+      "types": "./dist/view-transition.d.ts",
+      "default": "./dist/view-transition.js"
+    },
+    "./anchor-positioning": {
+      "types": "./dist/anchor-positioning.d.ts",
+      "default": "./dist/anchor-positioning.js"
     }
   },
   "peerDependencies": {
@@ -188,6 +191,7 @@
     "svelte": "^5.59.1",
     "svelte-codemirror-editor": "^2.1.0",
     "svelte-jsoneditor": "^3.13.0",
+    "tailwindcss": "^4.3.5",
     "vidstack": "^1.15.7"
   },
   "peerDependenciesMeta": {
@@ -310,12 +314,10 @@
     "vitest": "^5.1.0"
   },
   "scripts": {
-    "build": "bun run build:styles && node ../../node_modules/@sveltejs/package/svelte-package.js -i src -o dist && node scripts/generate-declaration-bridges.mjs && node scripts/stamp-build-version.mjs && node scripts/build-static-css.mjs && node scripts/postbuild-css.mjs",
+    "build": "node ../../node_modules/@sveltejs/package/svelte-package.js -i src -o dist && node scripts/generate-declaration-bridges.mjs && node scripts/stamp-build-version.mjs",
     "shadcn": "shadcn-svelte --help",
     "shadcn:add": "shadcn-svelte add --cwd shadcn --no-deps-install",
     "test": "vitest run --config ./vitest.config.ts",
-    "test:css": "node --experimental-strip-types --test --test-concurrency=1 scripts/static-css.test.mjs scripts/conditional-css.test.mjs scripts/native-css-entries.test.mjs scripts/tailwind-recipes.test.mjs ../../scripts/no-tailwind-contract.test.mjs",
-    "build:styles": "bun run build:tailwind && node ../../scripts/build-native-classnames.mjs ui",
-    "build:tailwind": "tailwindcss -i styles/tailwind.css -o src/styles/tailwind.generated.css"
+    "test:css": "node --experimental-strip-types --test --test-concurrency=1 scripts/tailwind-recipes.test.mjs ../../scripts/tailwind-v4-contract.test.mjs"
   }
 }

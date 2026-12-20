@@ -18,16 +18,18 @@ test('peer range comparison rejects incompatible generated toolchains', () => {
   expect(rangesOverlap('^7.0.2', '^5.0.0 || ^6.0.0')).toBe(false);
 });
 
-test('compatibility check rejects reintroducing a Tailwind build dependency to the scaffold', async () => {
+test('compatibility check rejects drifted Tailwind toolchain or retired animation dependencies in the scaffold', async () => {
   const repositoryRoot = resolve(import.meta.dir, '..');
   const scaffold = loadScaffoldManifest(join(repositoryRoot, 'packages', 'create-svadmin', 'scaffold-manifest.json'));
   scaffold.devDependencies['tailwindcss'] = '^4.3.3';
+  scaffold.devDependencies['tw-animate-css'] = '^1.0.0';
   const temporaryDirectory = await mkdtemp(join(tmpdir(), 'svadmin-stylesheet-compat-'));
   const scaffoldManifestPath = join(temporaryDirectory, 'scaffold-manifest.json');
   try {
     await writeFile(scaffoldManifestPath, JSON.stringify(scaffold));
     const issues = await checkCreateSvadminCompatibility(repositoryRoot, { scaffoldManifestPath });
-    expect(issues.some(issue => issue.includes('precompiled styles must not require tailwindcss'))).toBe(true);
+    expect(issues.some(issue => issue.includes('tailwindcss must be'))).toBe(true);
+    expect(issues.some(issue => issue.includes('precompiled styles must not require tw-animate-css'))).toBe(true);
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });
   }

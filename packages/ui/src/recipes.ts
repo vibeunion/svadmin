@@ -1,18 +1,8 @@
 import { createTV } from "tailwind-variants/config";
+import { SVADMIN_TW_MERGE_CONFIG } from "./classnames.js";
 
 const tv = createTV({
-  twMergeConfig: {
-    extend: {
-      theme: {
-        spacing: ["sv-1", "sv-2", "sv-3", "sv-4", "sv-5", "sv-6", "sv-measure"],
-      },
-      classGroups: {
-        "font-size": [{ text: ["sv-caption", "sv-label", "sv-body", "sv-section", "sv-title"] }],
-        leading: [{ leading: ["sv-tight", "sv-snug", "sv-body"] }],
-        "max-w": [{ "max-w": ["sv-measure"] }],
-      },
-    },
-  },
+  twMergeConfig: SVADMIN_TW_MERGE_CONFIG,
 });
 
 type SlotFn = (props?: { class?: string | undefined }) => string;
@@ -34,7 +24,7 @@ function resolveSlots<T extends Record<string, SlotFn>>(
   slots: T,
   classNames?: SlotClassNames<T>,
 ): SlotResult<T> {
-  // tv 的 synthetic base 不是组件 anatomy；公开 API 仅返回实际 slot 字符串，并透传语义化 slot classNames 覆盖。
+  // Synthetic `base` in `tv` is not a component anatomy slot; emit real slot strings with semantic classNames overrides.
   return Object.fromEntries(
     Object.entries(slots)
       .filter(([key]) => key !== "base")
@@ -174,7 +164,7 @@ const alertRecipeStyles = tv({
 const tabsRecipeStyles = tv({
   slots: {
     root: "svadmin-tabs flex",
-    bar: "svadmin-tabs-bar flex items-center gap-sv-2 relative",
+    bar: "svadmin-tabs-bar relative flex items-center gap-sv-2",
     list: "svadmin-tabs-list",
     trigger: "svadmin-tabs-trigger",
     content: "svadmin-tabs-content",
@@ -231,7 +221,7 @@ const inputRecipeStyles = tv({
   },
   variants: {
     wrapped: {
-      true: { input: "border-0 shadow-none bg-transparent px-0 h-full" },
+      true: { input: "h-full border-0 bg-transparent px-0 shadow-none" },
       false: {},
     },
   },
@@ -291,7 +281,7 @@ const contentHeaderRecipeStyles = tv({
 
 const metricBlockRecipeStyles = tv({
   slots: {
-    root: "svadmin-metric-block min-w-0 rounded-lg border border-border bg-card p-4 shadow-sm",
+    root: "svadmin-metric-block min-w-0 rounded-lg border border-border bg-card p-4 shadow-sm [.layout-clean-flat_[data-svadmin-content-page]_&]:border-(--svadmin-border) [.layout-clean-flat_[data-svadmin-content-page]_&]:bg-(--svadmin-surface) [.layout-clean-flat_[data-svadmin-content-page]_&]:[box-shadow:var(--svadmin-surface-shadow)]",
     header: "flex items-start justify-between gap-3",
     label: "text-sm text-muted-foreground",
     icon: "text-muted-foreground",
@@ -507,7 +497,7 @@ const cascaderRecipeStyles = tv({
     trigger: "cascader-control svadmin-cascader-trigger",
     display: "cascader-display flex min-w-0 flex-1 items-center gap-1 overflow-hidden",
     tag: "svadmin-cascader-tag inline-flex items-center gap-1",
-    panel: "svadmin-cascader-panel w-auto min-w-[180px] p-0 shadow-lg border border-border",
+    panel: "svadmin-cascader-panel w-auto min-w-[180px] border border-border p-0 shadow-lg",
   },
 });
 
@@ -543,7 +533,7 @@ export type AlertRecipeProps = {
   classNames?: AlertClassNames | undefined;
 };
 
-// undefined 使用公开默认值；null 显式禁用该变体，不能交给 tv 再补默认值。
+// `undefined` resolves public defaults; `null` explicitly suppresses that variant without fallback.
 export const buttonRecipe = ({
   variant = buttonRecipeDefaults.variant,
   size = buttonRecipeDefaults.size,
@@ -697,7 +687,7 @@ export const allRecipes = {
   surfaceTableRecipe,
 };
 
-// 元数据从相同的 variant 定义派生，避免提示词中的枚举与实际实现分叉。
+// Derive metadata from the identical variant maps so prompt enumerations never drift from runtime recipes.
 const recipeStyles = {
   buttonRecipe: buttonRecipeStyles, badgeRecipe: badgeRecipeStyles, textareaRecipe: textareaRecipeStyles,
   cardRecipe: cardRecipeStyles, alertRecipe: alertRecipeStyles, tabsRecipe: tabsRecipeStyles,
@@ -719,7 +709,7 @@ export interface RecipeDescription {
   readonly defaults: Record<string, string | boolean | undefined>;
 }
 
-// 显式返回类型：配方数量增长后推断类型会超过序列化上限，导致 .d.ts 无法产出。
+// Explicit return type keeps .d.ts emission bounded across all 27 slot/variant schemas.
 export function describeRecipe(name: keyof typeof allRecipes): RecipeDescription {
   const styles = recipeStyles[name];
   const slots = Object.keys(styles.slots ?? {}).filter(slot => slot !== "base");

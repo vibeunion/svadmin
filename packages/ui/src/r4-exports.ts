@@ -33,3 +33,31 @@ export {
 export { default as StepsFormStepForm } from './components/pro-form/StepsFormStepForm.svelte';
 export { default as StepsFormIndicators } from './components/pro-form/StepsFormIndicators.svelte';
 export type { StepsFormStepsProps, StepsFormStepProps } from './components/pro-form/pro-form-context.svelte.js';
+export { uploadFileInChunks } from './components/file-upload-chunked.js';
+export type {
+  ChunkProbeHandler,
+  ChunkProbePayload,
+  ChunkProbeResult,
+  ChunkUploadHandler,
+  ChunkUploadOptions,
+  ChunkUploadPayload,
+} from './components/file-upload-types.js';
+export * from './semantic-anatomy.js';
+export * from './virtual-window.js';
+export type { FormChangeInfo, FormFinishInfo } from './components/form-provider-context.js';
+export {
+  parseTsvClipboardMatrix,
+  coerceEditablePastedCellValue,
+  applyTsvMatrixToEditableRows,
+} from './components/editable-table-helpers.js';
+export {
+  startThemeViewTransition,
+  supportsThemeViewTransition,
+  type ThemeViewTransitionOptions,
+} from './view-transition.js';
+export {
+  supportsCssAnchorPositioning,
+  sanitizeCssAnchorToken,
+  buildCssAnchorPositionStyles,
+  type AnchorPlacementPosition,
+} from './anchor-positioning.js';

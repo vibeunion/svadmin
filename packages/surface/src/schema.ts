@@ -56,6 +56,18 @@ export const surfaceLayoutSchema = Type.Object({
   gap: Type.Optional(Type.Union([Type.Literal('sm'), Type.Literal('md'), Type.Literal('lg')])),
 }, { additionalProperties: false });
 
+export const surfaceVisibilityConditionSchema = Type.Object({
+  param: surfaceIdSchema,
+  operator: Type.Union([
+    Type.Literal('eq'), Type.Literal('neq'),
+    Type.Literal('gt'), Type.Literal('gte'),
+    Type.Literal('lt'), Type.Literal('lte'),
+    Type.Literal('truthy'), Type.Literal('falsy'),
+    Type.Literal('in'), Type.Literal('notIn'),
+  ]),
+  value: Type.Optional(Type.Union([jsonPrimitiveSchema, Type.Array(jsonPrimitiveSchema, { maxItems: 32 })])),
+}, { additionalProperties: false });
+
 export const surfaceWidgetSchema = Type.Object({
   id: surfaceIdSchema,
   type: surfaceIdSchema,
@@ -67,6 +79,7 @@ export const surfaceWidgetSchema = Type.Object({
   placement: Type.Optional(Type.Object({
     columnSpan: Type.Optional(Type.Integer({ minimum: 1, maximum: 12 })),
   }, { additionalProperties: false })),
+  visibleWhen: Type.Optional(surfaceVisibilityConditionSchema),
 }, { additionalProperties: false });
 
 export const surfaceSpecSchema = Type.Object({

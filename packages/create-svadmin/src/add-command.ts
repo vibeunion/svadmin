@@ -32,6 +32,17 @@ import {
   type MaintainedPackageJson,
 } from './project-maintenance';
 import { listBlocks, planAddBlock, serializeAddBlockPlan, writeAddBlock } from './blocks';
+import {
+  diffInstalledRegistryBlock,
+  exportBlockRegistryJsonSchema,
+  exportBlockRegistryManifest,
+  fetchRemoteBlockRegistry,
+  isRemoteRegistryUrl,
+  loadBlockRegistryFromFile,
+  planAddRegistryBlock,
+  resolveBlockInstallOrder,
+  type BlockRegistryManifest,
+} from './block-registry';
 
 export type AddKind = 'resource' | 'provider' | 'auth' | 'block';
 
@@ -45,7 +56,10 @@ export interface AddCommandArguments {
   json: boolean;
   upgrade: boolean;
   remove: boolean;
+  diff?: boolean;
   registry?: string;
+  blockRegistry?: string;
+  registrySha256?: string;
 }
 
 export interface RegistryInstallInvocation {
@@ -130,7 +144,7 @@ const RESOURCE_NAME_PATTERN = /^[a-z][a-z0-9_]*$/;
 export function parseAddArguments(args: string[]): AddCommandArguments {
   const [kind, ...rest] = args;
   if (kind !== 'resource' && kind !== 'provider' && kind !== 'auth' && kind !== 'block') {
-    throw new Error('Usage: create-svadmin add <resource|provider|auth|block> <name> [--project-dir <dir>] [--dry-run] [--json] [--upgrade] [--remove] [--write] [--list]');
+    throw new Error('Usage: create-svadmin add <resource|provider|auth|block> <name> [--project-dir <dir>] [--block-registry <file>] [--export-registry [file]] [--dry-run] [--json] [--upgrade] [--remove] [--write] [--list]');
   }
   let projectDirectory = process.cwd();
   let write = false;
@@ -138,8 +152,11 @@ export function parseAddArguments(args: string[]): AddCommandArguments {
   let json = false;
   let upgrade = false;
   let remove = false;
+  let diff = false;
   let explicitDryRun = false;
   let registry: string | undefined;
+  let blockRegistry: string | undefined;
+  let registrySha256: string | undefined;
   const positional: string[] = [];
   for (let index = 0; index < rest.length; index++) {
     const argument = rest[index];
@@ -155,6 +172,17 @@ export function parseAddArguments(args: string[]): AddCommandArguments {
       upgrade = true;
     } else if (argument === '--remove') {
       remove = true;
+    } else if (argument === '--diff') {
+      diff = true;
+    } else if (argument === '--registry-sha256') {
+      const value = rest[index + 1];
+      if (value === undefined) throw new Error('--registry-sha256 requires a digest');
+      registrySha256 = value;
+      index++;
+    } else if (argument?.startsWith('--registry-sha256=')) {
+      const value = argument.slice('--registry-sha256='.length);
+      if (!value) throw new Error('--registry-sha256 requires a digest');
+      registrySha256 = value;
     } else if (argument === '--registry') {
       const value = rest[index + 1];
       if (value === undefined) throw new Error('--registry requires a value');
@@ -164,6 +192,15 @@ export function parseAddArguments(args: string[]): AddCommandArguments {
       const value = argument.slice(11);
       if (!value) throw new Error('--registry requires a value');
       registry = value;
+    } else if (argument === '--block-registry') {
+      const value = rest[index + 1];
+      if (value === undefined) throw new Error('--block-registry requires a file path or HTTPS URL');
+      blockRegistry = isRemoteRegistryUrl(value) ? value.trim() : path.resolve(process.cwd(), value);
+      index++;
+    } else if (argument?.startsWith('--block-registry=')) {
+      const value = argument.slice('--block-registry='.length);
+      if (!value) throw new Error('--block-registry requires a file path or HTTPS URL');
+      blockRegistry = isRemoteRegistryUrl(value) ? value.trim() : path.resolve(process.cwd(), value);
     } else if (argument === '--project-dir') {
       const value = rest[index + 1];
       if (value === undefined) throw new Error('--project-dir requires a value');
@@ -182,7 +219,9 @@ export function parseAddArguments(args: string[]): AddCommandArguments {
   }
   if (explicitDryRun && write) throw new Error('--dry-run and --write are mutually exclusive');
   if (upgrade && remove) throw new Error('--upgrade and --remove are mutually exclusive');
-  if ((upgrade || remove) && kind !== 'block') throw new Error('--upgrade/--remove only apply to `add block`');
+  if ((upgrade || remove || diff) && kind !== 'block') throw new Error('--upgrade/--remove/--diff only apply to `add block`');
+  if (diff && write) throw new Error('--diff and --write are mutually exclusive');
+  if (blockRegistry !== undefined && kind !== 'block') throw new Error('--block-registry only applies to `add block`');
   const resolvedRegistry = registry ?? process.env['SVADMIN_REGISTRY'];
   return {
     kind,
@@ -193,7 +232,10 @@ export function parseAddArguments(args: string[]): AddCommandArguments {
     json,
     upgrade,
     remove,
+    ...(diff ? { diff: true } : {}),
     ...(resolvedRegistry !== undefined ? { registry: resolvedRegistry } : {}),
+    ...(blockRegistry !== undefined ? { blockRegistry } : {}),
+    ...(registrySha256 !== undefined ? { registrySha256 } : {}),
   };
 }
 
@@ -434,14 +476,129 @@ function printAddResult(wrote: boolean, result: AddWriteResult, hint?: string): 
   console.log();
 }
 
-export function addCommand(args: string[], scaffold: ScaffoldManifest): void {
-  if (args.includes('--list')) {
-    console.log('\nAvailable page blocks:\n');
-    for (const block of listBlocks()) {
-      console.log(`  ${pc.cyan(block.name.padEnd(20))} ${block.title} ${pc.dim(`v${block.version} (ui ${block.peerRange})`)}`);
-      console.log(pc.dim(`  ${''.padEnd(20)} ${block.description}`));
+function executeResolvedBlockCommand(
+  options: AddCommandArguments,
+  manifest: BlockRegistryManifest | undefined,
+): void {
+  if (options.diff) {
+    const activeManifest = manifest ?? exportBlockRegistryManifest();
+    const diffs = diffInstalledRegistryBlock(options.projectDirectory, activeManifest, options.target);
+    if (options.json) {
+      console.log(JSON.stringify(diffs, null, 2));
+      return;
     }
-    console.log('\nInstall with `svadmin add block <name> [--dry-run|--write] [--json] [--upgrade|--remove]`.\n');
+    for (const fileDiff of diffs) {
+      console.log(`  [${fileDiff.status}] ${fileDiff.relativePath}`);
+      if (fileDiff.unifiedDiff) {
+        process.stdout.write(fileDiff.unifiedDiff);
+      }
+    }
+    return;
+  }
+
+  const mode = options.remove ? 'remove' : options.upgrade ? 'upgrade' : undefined;
+  if (manifest && mode !== 'remove') {
+    const resolvedOrder = resolveBlockInstallOrder(manifest, options.target);
+    for (const depBlock of resolvedOrder.blockOrder) {
+      if (depBlock.name === options.target) continue;
+      const depPlan = planAddRegistryBlock(options.projectDirectory, manifest, depBlock.name);
+      if (depPlan.entries.some((e) => e.action === 'create' || e.action === 'update')) {
+        if (!options.json) {
+          console.log(`  ${pc.dim(`dependency block: ${depBlock.name} v${depBlock.version}`)}`);
+        }
+        if (options.write) writeAddBlock(depPlan);
+      }
+    }
+  }
+
+  const plan = manifest
+    ? planAddRegistryBlock(options.projectDirectory, manifest, options.target, mode ? { mode } : {})
+    : planAddBlock(options.projectDirectory, options.target, mode ? { mode } : {});
+
+  if (options.json) {
+    console.log(JSON.stringify(serializeAddBlockPlan(plan), null, 2));
+    if (!options.write) return;
+  } else {
+    console.log(`  ${pc.dim(`mode: ${plan.mode}, material v${plan.version}, ui ${plan.peerRange}`)}`);
+    for (const entry of plan.entries) {
+      const marker = entry.action === 'conflict'
+        ? pc.red('conflict')
+        : entry.action === 'skip'
+          ? pc.dim('skip    ')
+          : pc.green(entry.action.padEnd(8));
+      console.log(`  ${marker} ${entry.relativePath}`);
+    }
+    if (plan.entries.some((entry) => entry.action === 'conflict')) {
+      console.log(pc.yellow('\n  Locally modified files are never overwritten. Revert them or move the change into your own file.'));
+    }
+    if (!options.write) {
+      console.log('\nDry run only; re-run with --write to apply.');
+      if (plan.mode !== 'remove') printAddResult(false, { written: [], preserved: [] }, plan.registrationHint);
+      return;
+    }
+  }
+  const result = writeAddBlock(plan);
+  if (!options.json) {
+    printAddResult(true, result, plan.mode === 'remove' ? undefined : plan.registrationHint);
+    if (result.conflicts.length > 0) {
+      console.log(pc.yellow(`  ${result.conflicts.length} file(s) left untouched: ${result.conflicts.join(', ')}`));
+    }
+  }
+}
+
+export function addCommand(args: string[], scaffold: ScaffoldManifest): void | Promise<void> {
+  const exportSchemaIdx = args.indexOf('--export-registry-schema');
+  if (exportSchemaIdx !== -1) {
+    const jsonSchema = exportBlockRegistryJsonSchema();
+    const serialized = `${JSON.stringify(jsonSchema, null, 2)}\n`;
+    const nextArg = args[exportSchemaIdx + 1];
+    if (nextArg && !nextArg.startsWith('-')) {
+      const outPath = path.resolve(process.cwd(), nextArg);
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      fs.writeFileSync(outPath, serialized, 'utf8');
+      console.log(pc.green(`  ✔ exported block registry JSON Schema to ${outPath}`));
+    } else {
+      process.stdout.write(serialized);
+    }
+    return;
+  }
+
+  const exportIdx = args.indexOf('--export-registry');
+  if (exportIdx !== -1) {
+    const schemaUrlIdx = args.indexOf('--schema-url');
+    const schemaUrl = schemaUrlIdx !== -1 ? args[schemaUrlIdx + 1] : undefined;
+    const manifest = exportBlockRegistryManifest(
+      schemaUrl && !schemaUrl.startsWith('-') ? { schemaUrl } : {},
+    );
+    const serialized = `${JSON.stringify(manifest, null, 2)}\n`;
+    const nextArg = args[exportIdx + 1];
+    if (nextArg && !nextArg.startsWith('-')) {
+      const outPath = path.resolve(process.cwd(), nextArg);
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      fs.writeFileSync(outPath, serialized, 'utf8');
+      console.log(pc.green(`  ✔ exported ${manifest.blocks.length} blocks to ${outPath}`));
+    } else {
+      process.stdout.write(serialized);
+    }
+    return;
+  }
+
+  if (args.includes('--list')) {
+    const regFlagIdx = args.indexOf('--block-registry');
+    const regSource = regFlagIdx !== -1 ? args[regFlagIdx + 1] : undefined;
+    const printList = (customManifest?: BlockRegistryManifest): void => {
+      const blocks = customManifest ? customManifest.blocks : listBlocks();
+      console.log(`\nAvailable page blocks${customManifest ? ` (${customManifest.name})` : ''}:\n`);
+      for (const block of blocks) {
+        console.log(`  ${pc.cyan(block.name.padEnd(20))} ${block.title} ${pc.dim(`v${block.version} (ui ${block.peerRange})`)}`);
+        console.log(pc.dim(`  ${''.padEnd(20)} ${block.description}`));
+      }
+      console.log('\nInstall with `svadmin add block <name> [--block-registry <file|https-url>] [--dry-run|--write|--diff] [--json] [--upgrade|--remove]`.\n');
+    };
+    if (regSource && isRemoteRegistryUrl(regSource)) {
+      return fetchRemoteBlockRegistry(regSource).then((loaded) => printList(loaded));
+    }
+    printList(regSource ? loadBlockRegistryFromFile(regSource) : undefined);
     return;
   }
 
@@ -449,37 +606,13 @@ export function addCommand(args: string[], scaffold: ScaffoldManifest): void {
   console.log(`\nsvadmin add ${options.kind} ${options.target} — ${options.projectDirectory}`);
 
   if (options.kind === 'block') {
-    const mode = options.remove ? 'remove' : options.upgrade ? 'upgrade' : undefined;
-    const plan = planAddBlock(options.projectDirectory, options.target, mode ? { mode } : {});
-    if (options.json) {
-      console.log(JSON.stringify(serializeAddBlockPlan(plan), null, 2));
-      if (!options.write) return;
-    } else {
-      console.log(`  ${pc.dim(`mode: ${plan.mode}, material v${plan.version}, ui ${plan.peerRange}`)}`);
-      for (const entry of plan.entries) {
-        const marker = entry.action === 'conflict'
-          ? pc.red('conflict')
-          : entry.action === 'skip'
-            ? pc.dim('skip    ')
-            : pc.green(entry.action.padEnd(8));
-        console.log(`  ${marker} ${entry.relativePath}`);
-      }
-      if (plan.entries.some((entry) => entry.action === 'conflict')) {
-        console.log(pc.yellow('\n  Locally modified files are never overwritten. Revert them or move the change into your own file.'));
-      }
-      if (!options.write) {
-        console.log('\nDry run only; re-run with --write to apply.');
-        if (plan.mode !== 'remove') printAddResult(false, { written: [], preserved: [] }, plan.registrationHint);
-        return;
-      }
+    if (options.blockRegistry && isRemoteRegistryUrl(options.blockRegistry)) {
+      return fetchRemoteBlockRegistry(options.blockRegistry, {
+        ...(options.registrySha256 !== undefined ? { expectedSha256: options.registrySha256 } : {}),
+      }).then((remoteManifest) => executeResolvedBlockCommand(options, remoteManifest));
     }
-    const result = writeAddBlock(plan);
-    if (!options.json) {
-      printAddResult(true, result, plan.mode === 'remove' ? undefined : plan.registrationHint);
-      if (result.conflicts.length > 0) {
-        console.log(pc.yellow(`  ${result.conflicts.length} file(s) left untouched: ${result.conflicts.join(', ')}`));
-      }
-    }
+    const localManifest = options.blockRegistry ? loadBlockRegistryFromFile(options.blockRegistry) : undefined;
+    executeResolvedBlockCommand(options, localManifest);
     return;
   }
 

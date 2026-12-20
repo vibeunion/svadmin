@@ -129,6 +129,8 @@ export interface AgentOptions {
  */
 export interface ApprovalResponseOptions {
   signal: AbortSignal;
+  /** 操作员在点击批准前内联修订后的工具入参（Edit-before-Approve HITL）。 */
+  editedArgs?: Record<string, unknown>;
 }
 
 /**
