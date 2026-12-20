@@ -1,5 +1,5 @@
 import { mount } from 'svelte';
-import '../../../../packages/ui/src/app.css';
+import './app.css';
 import UploadBrowserFixture from './UploadBrowserFixture.svelte';
 
 const target = document.getElementById('app');

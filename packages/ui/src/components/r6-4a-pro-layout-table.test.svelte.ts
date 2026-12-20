@@ -99,7 +99,7 @@ describe('R6-4A ProLayout, ProTable, EditableTable, DragSortTable, ProDescriptio
   });
 
   it('2. fixes dark-sider & dark nav theme specificity and isolates SSR UiPreferences scopes', () => {
-    const legacyCss = readFileSync(resolve(uiDir, 'styles/legacy-components.css'), 'utf8');
+    const legacyCss = `${readFileSync(resolve(uiDir, 'styles/base.css'), 'utf8')}\n${readFileSync(resolve(uiDir, 'styles/anatomy.css'), 'utf8')}`;
     expect(legacyCss).toContain('.layout-clean-flat[data-theme="default"][data-svadmin-navigation-theme="dark-sider"] [data-svadmin-sidebar]');
     expect(legacyCss).toContain(".layout-clean-flat[data-theme=\"default\"][data-svadmin-navigation-theme='dark'] :is([data-svadmin-sidebar], [data-svadmin-topbar])");
     expect(legacyCss).toContain('border: 1px solid transparent;');

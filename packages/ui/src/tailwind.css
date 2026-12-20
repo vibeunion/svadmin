@@ -1,16 +1,29 @@
+/**
+ * `@svadmin/ui/tailwind.css` — Single Tailwind v4 CSS-first stylesheet entry.
+ *
+ * Host usage (`src/app.css`):
+ *   @import "tailwindcss";
+ *   @import "@svadmin/ui/tailwind.css";
+ */
 @layer theme, base, components, utilities;
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities) source(none);
-@source "../src/recipes.ts";
-@source "../src/components";
-@source not "../src/components/**/*.test.*";
-@custom-variant dark (&:where(.dark, .dark *));
 
-/* 复用宿主语义变量；不重复引入 Preflight，也不发布编译指令。 */
+@import "./styles/tokens.css";
+@import "./styles/base.css";
+@import "./styles/component-tokens.css";
+@import "./styles/anatomy.css";
+@import "./styles/aliases.css";
+
+@source "./components";
+@source "./recipes.ts";
+@source not "./components/**/*.test.*";
+@source not "./components/**/*.spec.*";
+
+@custom-variant dark (&:where(.dark, .dark *, [data-color-scheme="dark"], [data-color-scheme="dark"] *));
+
 @theme inline {
-  --color-*: initial;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--card);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
@@ -59,6 +72,7 @@
   --spacing-sv-5: var(--svadmin-space-5);
   --spacing-sv-6: var(--svadmin-space-6);
   --spacing-sv-measure: var(--svadmin-measure);
+  --container-sv-measure: var(--svadmin-measure);
   --text-sv-caption: var(--svadmin-text-caption);
   --text-sv-label: var(--svadmin-text-label);
   --text-sv-body: var(--svadmin-text-body);

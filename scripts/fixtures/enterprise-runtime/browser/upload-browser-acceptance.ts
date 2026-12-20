@@ -8,6 +8,7 @@ import { expect } from 'bun:test';
 import { chromium, firefox, webkit, type Browser, type BrowserType, type Locator } from 'playwright';
 import { createServer, type ViteDevServer } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import tailwindcss from '@tailwindcss/vite';
 
 const repoRoot = fileURLToPath(new URL('../../../../', import.meta.url));
 const browserRoot = fileURLToPath(new URL('.', import.meta.url));
@@ -1870,7 +1871,7 @@ async function startFixtureServer(
       configFile: false,
       cacheDir,
       logLevel: 'silent',
-      plugins: [svelte(), loopbackProxyPlugin(authOrigin, storageOrigin, restOrigin, bucket, objectRoot, engines)],
+      plugins: [tailwindcss(), svelte(), loopbackProxyPlugin(authOrigin, storageOrigin, restOrigin, bucket, objectRoot, engines)],
       // 根 node_modules 指向原工作区，被测 @svadmin 源码必须显式解析到当前 worktree。
       resolve: {
         alias: [

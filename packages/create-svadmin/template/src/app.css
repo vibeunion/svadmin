@@ -1,2 +1,3 @@
-@import "@svadmin/ui/app.css";
+@import "tailwindcss";
+@import "@svadmin/ui/tailwind.css";
 @import "@svadmin/ai-elements/ai.css";

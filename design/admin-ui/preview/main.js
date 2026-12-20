@@ -1,5 +1,4 @@
 import { mount } from 'svelte';
-import '../../../packages/ui/dist/app.css';
 import './preview.css';
 import './scroll.css';
 import './motion.css';

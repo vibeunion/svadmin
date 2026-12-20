@@ -1,5 +1,4 @@
 <script lang="ts">
-  import '@svadmin/ui/app.theme.css';
   import { Alert, Badge, Button, Popconfirm, Steps, Tag } from '@svadmin/ui/primitives';
 
   interface Props {

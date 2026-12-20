@@ -1,15 +1,18 @@
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "./enterprise-components.css";
+
 @source "../src/components";
 @source not "../src/components/**/*.test.*";
-@custom-variant dark (&:where(.dark, .dark *));
+@source not "../src/components/**/*.spec.*";
+@custom-variant dark (&:where(.dark, .dark *, [data-color-scheme="dark"], [data-color-scheme="dark"] *));
 
-/* 复用宿主语义变量；不重复引入 Preflight，也不发布编译指令。 */
+/* Reuse host semantic tokens without re-importing Preflight. */
 @theme inline {
-  --color-*: initial;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--card);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
@@ -38,8 +41,8 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
+  --radius-sm: max(2px, calc(var(--radius) - 2px));
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
   --radius-xl: calc(var(--radius) + 4px);
 }

@@ -1,5 +1,4 @@
 <script lang="ts">
-  import '@svadmin/ui/app.theme.css';
   import { Button, Tag } from '@svadmin/ui/primitives';
   import {
     CheckCardGroup,

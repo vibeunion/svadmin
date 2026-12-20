@@ -6,34 +6,40 @@ import postcss from 'postcss';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 
-const modularStyleImports = new Set([
-  './styles/tokens.css',
-  './styles/base.css',
-  './styles/primitives.css',
-  './styles/legacy-components.css',
-  './styles/component-tokens.css',
-  './styles/pro-surface.css',
-]);
+const modularStyleFiles = [
+  'styles/tokens.css',
+  'styles/base.css',
+  'styles/component-tokens.css',
+  'styles/anatomy.css',
+  'styles/aliases.css',
+] as const;
 
-// src/app.css is the live entry that build-static-css.mjs publishes.
-// src/components.css is a hash-pinned historical snapshot used by the design
-// contract, so assertions must never read it as if it were the shipped CSS.
+// src/tailwind.css is the single published CSS-first entry.
+// src/components.css is a hash-pinned historical snapshot used by the offline
+// design contract, so assertions must never read it as if it were shipped CSS.
+function readTailwindEntry(): string {
+  return readFileSync(join(currentDir, 'tailwind.css'), 'utf8');
+}
+
 function readAppCss(): string {
-  const entry = readFileSync(join(currentDir, 'app.css'), 'utf8');
-  return entry.replace(/^@import\s+["'](\.[^"']+\.css)["'];\s*$/gm, (full, specifier: string) => {
-    if (!modularStyleImports.has(specifier)) return full;
-    return readFileSync(join(currentDir, specifier), 'utf8').trimEnd();
-  });
+  return modularStyleFiles
+    .map((specifier) => readFileSync(join(currentDir, specifier), 'utf8').trimEnd())
+    .join('\n');
 }
 
 function readCleanFlatCss(): string {
-  const css = readAppCss();
-  const marker = '/* --- Admin UI layout preset (clean-flat) --- */';
-  const markerIndex = css.indexOf(marker);
-  const endMarker = css.indexOf('/* Business components', markerIndex);
+  const baseCss = readFileSync(join(currentDir, 'styles', 'base.css'), 'utf8');
+  const anatomyCss = readFileSync(join(currentDir, 'styles', 'anatomy.css'), 'utf8');
+  const startBase = baseCss.indexOf('.layout-clean-flat {');
+  const endBase = baseCss.indexOf('.layout-clean-flat[data-theme="default"]', startBase);
+  expect(startBase).toBeGreaterThanOrEqual(0);
+  const baseSlice = baseCss.slice(startBase, endBase === -1 ? undefined : endBase);
 
-  expect(markerIndex).toBeGreaterThanOrEqual(0);
-  return css.slice(markerIndex, endMarker === -1 ? undefined : endMarker);
+  const startAnatomy = anatomyCss.indexOf('.layout-clean-flat [data-svadmin-main]');
+  const endAnatomy = anatomyCss.indexOf('.svadmin-activity-feed {', startAnatomy);
+  expect(startAnatomy).toBeGreaterThanOrEqual(0);
+  const anatomySlice = anatomyCss.slice(startAnatomy, endAnatomy === -1 ? undefined : endAnatomy);
+  return `${baseSlice}\n${anatomySlice}`;
 }
 
 /** Literal palette values are only allowed when defining a token. */
@@ -59,7 +65,7 @@ function readSidebar(): string {
 }
 
 function readAppShellCss(): string {
-  return readFileSync(join(currentDir, 'app-shell.css'), 'utf8');
+  return readFileSync(join(currentDir, 'styles', 'anatomy.css'), 'utf8');
 }
 
 describe('native component CSS', () => {
@@ -76,10 +82,14 @@ describe('native component CSS', () => {
     ]);
   });
 
-  it('keeps compiler directives out of native component CSS', () => {
+  it('isolates Tailwind v4 @theme directives strictly inside tailwind.css while keeping modular stylesheets standard CSS', () => {
     const css = readAppCss();
+    const entry = readTailwindEntry();
 
     expect(css).not.toContain('@theme');
+    expect(css).not.toContain('@apply');
+    expect(entry).toContain('@theme inline');
+    expect(entry).not.toContain('--color-*: initial');
   });
 
   it('uses the semantic border token in the global reset', () => {
@@ -93,11 +103,13 @@ describe('native component CSS', () => {
     expect(values).toEqual(['var(--color-border, var(--border))']);
   });
 
-  it('does not require component source scanning', () => {
+  it('declares explicit @source scanning targets in tailwind.css while keeping modular stylesheets free of @source', () => {
     const css = readAppCss();
+    const entry = readTailwindEntry();
 
     expect(css).not.toContain('@source');
-    expect(css).not.toContain('@source "./src";');
+    expect(entry).toContain('@source "./components";');
+    expect(entry).toContain('@source "./recipes.ts";');
   });
 
   it('scopes collapsed container defenses to svadmin-owned state hooks', () => {
@@ -165,11 +177,13 @@ describe('native component CSS', () => {
   });
 
   it('keeps the default controls aligned with the shared interaction reference', () => {
-    const css = readAppCss();
-    const defaultRefinement = css.slice(
-      css.indexOf('/* --- Default visual refinement'),
-      css.indexOf('/* --- Runtime shell preferences'),
-    );
+    const baseCss = readFileSync(join(currentDir, 'styles', 'base.css'), 'utf8');
+    const anatomyCss = readFileSync(join(currentDir, 'styles', 'anatomy.css'), 'utf8');
+    const baseRefStart = baseCss.indexOf('.layout-clean-flat[data-theme="default"] {');
+    const baseRefEnd = baseCss.indexOf(":root[data-svadmin-radius='compact']", baseRefStart);
+    const anatRefStart = anatomyCss.indexOf('.layout-clean-flat[data-theme="default"] [data-svadmin-metric-card]');
+    const anatRefEnd = anatomyCss.indexOf('[data-slot="tabs-list"][data-variant="line"] [data-slot="tabs-trigger"][data-state="active"]::after', anatRefStart);
+    const defaultRefinement = `${baseCss.slice(baseRefStart, baseRefEnd === -1 ? undefined : baseRefEnd)}\n${anatomyCss.slice(anatRefStart, anatRefEnd === -1 ? undefined : anatRefEnd + 160)}`;
 
     expect(defaultRefinement).toContain('--svadmin-shadow-control: 0 1px 3px rgb(0 0 0 / 0.08);');
     expect(defaultRefinement).toContain('--svadmin-shadow-control: 0 1px 3px rgb(0 0 0 / 0.24);');

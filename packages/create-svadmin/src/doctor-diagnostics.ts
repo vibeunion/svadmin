@@ -30,6 +30,14 @@ const LOCKFILES = [
   'yarn.lock',
 ] as const;
 
+const RETIRED_UI_CSS_IMPORT_RE =
+  /@svadmin\/ui\/(?:(?:src|dist)\/)?(?:app(?:\.theme)?|app-shell|page-chrome|data-panel|styles\/[a-z0-9-]+)\.css/g;
+
+const TAILWIND_ROOT_IMPORT_RE = /@import\s+(?:url\(\s*)?['"]tailwindcss['"]\s*\)?/;
+const SVADMIN_TAILWIND_ENTRY_RE = /@import\s+(?:url\(\s*)?['"]@svadmin\/ui\/tailwind\.css['"]\s*\)?/;
+const LEGACY_TAILWIND_V3_DIRECTIVE_RE = /@tailwind\s+(?:base|components|utilities)\b/;
+const LEGACY_UTILITY_HASH_ALIAS_RE = /\bsvadmin-u-[a-f0-9]{12}\b/;
+
 function readTextSafe(filePath: string): string | null {
   try {
     return readFileSync(filePath, 'utf8');
@@ -46,6 +54,14 @@ function readJsonSafe(filePath: string): { ok: true; value: unknown } | { ok: fa
   } catch {
     return { ok: false };
   }
+}
+
+function stripComments(source: string, isCssOnly = false): string {
+  const withoutBlocks = source
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/<!--[\s\S]*?-->/g, '');
+  if (isCssOnly) return withoutBlocks;
+  return withoutBlocks.replace(/(^|[\t ])\/\/.*$/gm, '$1');
 }
 
 function checkRuntimeVersions(
@@ -140,7 +156,7 @@ function checkLockfilesAndDuplicates(
 function extractExportTarget(entry: unknown): string | null {
   if (typeof entry === 'string') return entry;
   if (typeof entry === 'object' && entry !== null) {
-    for (const key of ['svelte', 'import', 'default', 'types']) {
+    for (const key of ['svelte', 'import', 'style', 'default', 'types']) {
       const val = Reflect.get(entry, key);
       if (typeof val === 'string') return val;
     }
@@ -200,12 +216,14 @@ function checkWorkspacePackageExports(
         }
       }
       if (pkgName === '@svadmin/ui' && typeof exportsField === 'object' && exportsField !== null) {
-        const appCssTarget = extractExportTarget(Reflect.get(exportsField, './app.css'));
-        if (appCssTarget && !existsSync(join(pkgDir, appCssTarget))) {
+        const tailwindTarget = extractExportTarget(Reflect.get(exportsField, './tailwind.css'));
+        const fallbackCssTarget = extractExportTarget(Reflect.get(exportsField, './app.css'));
+        const expectedCssTarget = tailwindTarget ?? fallbackCssTarget;
+        if (expectedCssTarget && !existsSync(join(pkgDir, expectedCssTarget))) {
           issues.push({
             category: 'exports',
             severity: 'error',
-            message: `@svadmin/ui CSS export "${appCssTarget}" is missing.`,
+            message: `@svadmin/ui CSS export "${expectedCssTarget}" is missing.`,
             action: 'Run: bun run --cwd packages/ui build',
           });
         }
@@ -268,8 +286,8 @@ export function validateSchemaJsonFile(projectDir: string): EnvironmentDoctorIss
               issues.push({
                 category: 'schema',
                 severity: 'error',
-                message: 'svadmin.schema.json contains an invalid resource entry (requires string "name" and array "fields").',
-                action: 'Regenerate svadmin.schema.json via: npx @svadmin/create infer --file <spec> --out-dir src/resources --write',
+                message: 'svadmin.schema.json contains an invalid resource entry (expected { name: string, fields: [] }).',
+                action: 'Validate resource definitions in svadmin.schema.json.',
               });
               break;
             }
@@ -278,72 +296,155 @@ export function validateSchemaJsonFile(projectDir: string): EnvironmentDoctorIss
       }
     }
   }
+  return issues;
+}
 
-  const aiPath = join(projectDir, 'svadmin.ai.json');
-  if (existsSync(aiPath)) {
-    const parsed = readJsonSafe(aiPath);
-    if (!parsed.ok) {
-      issues.push({
-        category: 'schema',
-        severity: 'error',
-        message: 'Malformed JSON in svadmin.ai.json.',
-        action: 'Fix JSON syntax in svadmin.ai.json or regenerate platform files.',
-      });
-    }
+function checkViteTailwindPlugin(projectDir: string): EnvironmentDoctorIssue[] {
+  const issues: EnvironmentDoctorIssue[] = [];
+  const viteCandidates = ['vite.config.ts', 'vite.config.mts', 'vite.config.js', 'vite.config.mjs'] as const;
+  const viteFile = viteCandidates.find((rel) => existsSync(join(projectDir, rel)));
+  if (!viteFile) return issues;
+
+  const raw = readTextSafe(join(projectDir, viteFile));
+  if (raw === null) return issues;
+  const clean = stripComments(raw);
+
+  const importMatch = /import\s+([A-Za-z_$][\w$]*)\s+from\s+['"]@tailwindcss\/vite['"]/.exec(clean);
+  const pluginIdent = importMatch?.[1];
+  const callMatch = pluginIdent ? new RegExp(`\\b${pluginIdent}\\s*\\(`).exec(clean) : null;
+
+  if (!pluginIdent || !callMatch) {
+    issues.push({
+      category: 'css',
+      severity: 'error',
+      message: `${viteFile} is missing the @tailwindcss/vite plugin required by @svadmin/ui/tailwind.css.`,
+      action: 'Run: bunx @svadmin/create migrate --write',
+    });
+    return issues;
+  }
+
+  const svelteCallMatch = /\b(?:svelte|sveltekit)\s*\(/.exec(clean);
+  if (svelteCallMatch && callMatch.index > svelteCallMatch.index) {
+    issues.push({
+      category: 'css',
+      severity: 'error',
+      message: `In ${viteFile}, ${pluginIdent}() from @tailwindcss/vite must be placed before svelte()/sveltekit() in plugins.`,
+      action: 'Move tailwindcss() ahead of svelte()/sveltekit() or run: bunx @svadmin/create migrate --write',
+    });
   }
 
   return issues;
 }
 
+function checkPostcssLegacyTailwind(projectDir: string): EnvironmentDoctorIssue[] {
+  const issues: EnvironmentDoctorIssue[] = [];
+  const postcssCandidates = ['postcss.config.js', 'postcss.config.cjs', 'postcss.config.mjs'] as const;
+  for (const rel of postcssCandidates) {
+    const raw = readTextSafe(join(projectDir, rel));
+    if (raw === null) continue;
+    const clean = stripComments(raw);
+    if (
+      !clean.includes('@tailwindcss/postcss') &&
+      (/\btailwindcss\s*:/.test(clean) || /['"]tailwindcss['"]/.test(clean))
+    ) {
+      issues.push({
+        category: 'css',
+        severity: 'error',
+        message: `${rel} configures the legacy Tailwind v3 PostCSS plugin, which conflicts with @tailwindcss/vite v4.`,
+        action: 'Run: bunx @svadmin/create migrate --write',
+      });
+    }
+  }
+  return issues;
+}
+
+/**
+ * Enforce the Tailwind v4 CSS-first single-entry hard gate:
+ * 1. Reject retired `@svadmin/ui/app(.theme).css`, `styles/*.css`, and chrome sub-entries as errors.
+ * 2. Require `src/app.css` (when present) to import `"tailwindcss"` followed by `"@svadmin/ui/tailwind.css"`.
+ * 3. Reject legacy `@tailwind` v3 directives, legacy `postcss.config.*` Tailwind v3 plugins,
+ *    missing `@tailwindcss/vite` in `vite.config.*`, and leftover `svadmin-u-*` hash aliases.
+ */
 export function checkCssEntryConfiguration(projectDir: string): EnvironmentDoctorIssue[] {
   const issues: EnvironmentDoctorIssue[] = [];
   const candidateFiles = [
     'src/app.css',
     'src/main.ts',
+    'src/main.js',
     'src/App.svelte',
     'src/routes/+layout.svelte',
-  ];
+  ] as const;
 
-  let hasAppCss = false;
-  let hasAppThemeCss = false;
-  let hasLegacyCss = false;
-  let srcAppCssPresent = false;
+  const retiredEntries = new Set<string>();
+  let hasLegacyHashAlias = false;
+  let cleanAppCss: string | null = null;
 
   for (const rel of candidateFiles) {
     const content = readTextSafe(join(projectDir, rel));
     if (content === null) continue;
-    if (rel === 'src/app.css') srcAppCssPresent = true;
-    if (content.includes('@svadmin/ui/app.css')) hasAppCss = true;
-    if (content.includes('@svadmin/ui/app.theme.css')) hasAppThemeCss = true;
-    if (/@svadmin\/ui\/(?:src|dist)\/app(?:\.theme)?\.css/.test(content)) {
-      hasLegacyCss = true;
+    const isCss = rel.endsWith('.css');
+    const clean = stripComments(content, isCss);
+    if (rel === 'src/app.css') cleanAppCss = clean;
+
+    RETIRED_UI_CSS_IMPORT_RE.lastIndex = 0;
+    for (const match of clean.matchAll(RETIRED_UI_CSS_IMPORT_RE)) {
+      if (match[0]) retiredEntries.add(match[0]);
+    }
+    if (LEGACY_UTILITY_HASH_ALIAS_RE.test(clean)) {
+      hasLegacyHashAlias = true;
     }
   }
 
-  if (hasAppCss && hasAppThemeCss) {
+  if (retiredEntries.size > 0) {
+    const listed = [...retiredEntries].join(', ');
     issues.push({
       category: 'css',
       severity: 'error',
-      message: 'Both @svadmin/ui/app.css and @svadmin/ui/app.theme.css are imported.',
-      action: 'Keep only one CSS entry: @svadmin/ui/app.theme.css for Tailwind hosts or @svadmin/ui/app.css for plain CSS hosts.',
+      message: `Retired @svadmin/ui CSS entry detected (${listed}). Use the single Tailwind v4 entry @svadmin/ui/tailwind.css.`,
+      action: 'Run: bunx @svadmin/create migrate --write',
     });
   }
-  if (hasLegacyCss) {
+
+  if (cleanAppCss !== null) {
+    if (LEGACY_TAILWIND_V3_DIRECTIVE_RE.test(cleanAppCss)) {
+      issues.push({
+        category: 'css',
+        severity: 'error',
+        message: 'Legacy Tailwind v3 @tailwind directives detected in src/app.css.',
+        action: 'Run: bunx @svadmin/create migrate --write',
+      });
+    }
+
+    const twMatch = TAILWIND_ROOT_IMPORT_RE.exec(cleanAppCss);
+    const svMatch = SVADMIN_TAILWIND_ENTRY_RE.exec(cleanAppCss);
+    if (!twMatch || !svMatch) {
+      issues.push({
+        category: 'css',
+        severity: 'error',
+        message: 'src/app.css must import both "tailwindcss" and "@svadmin/ui/tailwind.css".',
+        action: 'Add `@import "tailwindcss";` followed by `@import "@svadmin/ui/tailwind.css";` to src/app.css, or run: bunx @svadmin/create migrate --write',
+      });
+    } else if (svMatch.index < twMatch.index) {
+      issues.push({
+        category: 'css',
+        severity: 'error',
+        message: 'In src/app.css, @import "tailwindcss" must appear before @import "@svadmin/ui/tailwind.css".',
+        action: 'Reorder src/app.css imports or run: bunx @svadmin/create migrate --write',
+      });
+    }
+  }
+
+  if (hasLegacyHashAlias) {
     issues.push({
       category: 'css',
-      severity: 'warning',
-      message: 'Legacy @svadmin/ui/(src|dist)/app*.css CSS import detected.',
-      action: 'Run: npx @svadmin/create migrate --write',
+      severity: 'error',
+      message: 'Legacy svadmin-u-* transitional utility hash alias detected in entry files.',
+      action: 'Run: bunx @svadmin/create migrate --write',
     });
   }
-  if (srcAppCssPresent && !hasAppCss && !hasAppThemeCss && !hasLegacyCss) {
-    issues.push({
-      category: 'css',
-      severity: 'warning',
-      message: 'src/app.css does not import @svadmin/ui/app.css or @svadmin/ui/app.theme.css.',
-      action: 'Add `@import "@svadmin/ui/app.css";` (or `app.theme.css` for Tailwind) to src/app.css.',
-    });
-  }
+
+  issues.push(...checkViteTailwindPlugin(projectDir));
+  issues.push(...checkPostcssLegacyTailwind(projectDir));
 
   return issues;
 }
@@ -359,9 +460,9 @@ export function doctorProjectEnvironment(
 ): EnvironmentDoctorIssue[] {
   return [
     ...checkRuntimeVersions(projectDir, project),
-    ...checkWorkspacePackageExports(projectDir, project, rangesIncompatible),
-    ...validateSchemaJsonFile(projectDir),
     ...checkLockfilesAndDuplicates(projectDir, project),
+    ...validateSchemaJsonFile(projectDir),
     ...checkCssEntryConfiguration(projectDir),
+    ...checkWorkspacePackageExports(projectDir, project, rangesIncompatible),
   ];
 }

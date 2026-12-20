@@ -33,10 +33,10 @@ const stylesDir = join(currentDir, '..', 'styles');
 
 function readStylesBundle(): string {
   return [
-    readFileSync(join(stylesDir, 'primitives.css'), 'utf8'),
-    readFileSync(join(stylesDir, 'legacy-components.css'), 'utf8'),
+    readFileSync(join(stylesDir, 'base.css'), 'utf8'),
     readFileSync(join(stylesDir, 'component-tokens.css'), 'utf8'),
-    readFileSync(join(stylesDir, 'pro-surface.css'), 'utf8'),
+    readFileSync(join(stylesDir, 'anatomy.css'), 'utf8'),
+    readFileSync(join(stylesDir, '..', '..', '..', 'ui-enterprise', 'styles', 'enterprise-components.css'), 'utf8'),
   ].join('\n');
 }
 function textSnippet(text: string) {

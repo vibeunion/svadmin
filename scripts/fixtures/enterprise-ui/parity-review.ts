@@ -1,5 +1,5 @@
 import { mount } from 'svelte';
-import '@svadmin/ui/app.css';
+import './app.css';
 import '@svadmin/ai-elements/ai.css';
 import ParityReviewFixture from './ParityReviewFixture.svelte';
 

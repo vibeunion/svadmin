@@ -101,7 +101,7 @@ description: 为自带路由和数据层的宿主提供的路由无关应用外�
 
 ## 尺寸 token
 
-`AppShellPage` 读取 `@svadmin/ui/app.css` 发布的尺寸节奏：
+`AppShellPage` 读取 `@svadmin/ui/tailwind.css` 发布的尺寸节奏：
 
 | Token | 默认值 | 含义 |
 | --- | --- | --- |

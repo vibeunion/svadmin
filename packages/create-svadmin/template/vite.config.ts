@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { defineConfig, type PluginOption } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import tailwindcss from '@tailwindcss/vite';
 
 async function resolveMockPlugin(command: 'serve' | 'build'): Promise<PluginOption[]> {
   if (command !== 'serve' || process.env['SVADMIN_MOCK'] === 'false') {
@@ -32,6 +33,7 @@ async function resolveDevtoolsPlugin(command: 'serve' | 'build'): Promise<Plugin
 
 export default defineConfig(async ({ command }) => ({
   plugins: [
+    tailwindcss(),
     svelte(),
     ...(await resolveMockPlugin(command)),
     ...(await resolveDevtoolsPlugin(command)),

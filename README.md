@@ -298,23 +298,24 @@ declare module "@svadmin/core" {
 const dataProvider = createElysiaDataProvider<App>("http://localhost:3000");
 ```
 
-### Precompiled CSS Integration / 预生成 CSS 集成
+### Tailwind v4 CSS-First Integration / Tailwind v4 CSS-First 样式集成
 
-> **No host CSS compiler required / 消费端无需 CSS 编译器**: UI and AI Elements ship precompiled CSS. Import their styles once; no consumer compiler is required. Tailwind builds UI styles from source.
+> **Authentic `shadcn-svelte` + Tailwind v4 CSS-First / 原生 Tailwind v4 单入口架构**: Configure `@tailwindcss/vite` in `vite.config.ts` and import `tailwindcss` followed by `@svadmin/ui/tailwind.css` once in your root `src/app.css`.
 >
-> UI 与 AI Elements 发布预生成 CSS。消费端只需引入样式，不需要安装 Tailwind；Tailwind 仅用于从源码构建 UI。
+> 在 `vite.config.ts` 中注册 `@tailwindcss/vite`（置于 `svelte()` / `sveltekit()` 之前），并在全局 `src/app.css` 顶部按顺序引入 `tailwindcss` 与 `@svadmin/ui/tailwind.css` 单一入口。旧项目可执行 `bunx @svadmin/create migrate --write && bunx @svadmin/create doctor` 一键完成迁移。
 
 **1. Import the UI stylesheet / 引入 UI 样式:**
 
 ```css
-/* app.css */
-@import "@svadmin/ui/app.css";
+/* src/app.css */
+@import "tailwindcss";
+@import "@svadmin/ui/tailwind.css";
 @import "@svadmin/ai-elements/ai.css";
 ```
 
-The CSS entries do not scan component sources. Remove obsolete SVAdmin `@source` directives. `app.theme.css` and `ai.theme.css` are retained as native-CSS compatibility entry names; neither emits Tailwind metadata. Import only one entry per package.
+`@svadmin/ui/tailwind.css` automatically registers cascade layers (`@layer theme, base, components, utilities`), dual dark-mode variant (`@custom-variant dark`), `@source` scanning paths for UI components and `tailwind-variants` recipes, semantic `@theme inline` tokens, and `@layer components` complex anatomy rules so host Tailwind utilities and `cn()` overrides always win cleanly.
 
-普通 CSS 入口不扫描组件源码，请删除旧的 SVAdmin `@source` 指令。`app.theme.css` 与 `ai.theme.css` 仅保留旧导入路径。新组件以 Tailwind 语义类、`tailwind-variants` recipes、tokens 和 Bits UI primitives 为基础；`shadcn-svelte` 仅用于生成器和规范，不覆盖已有增强组件。旧兼容样式仍逐批迁移，详见 [迁移状态](docs/no-tailwind-component-migration.md)。
+`@svadmin/ui/tailwind.css` 自动注册级联层、双暗色模式变体、组件与配方 `@source` 扫描路径、语义化 `@theme inline` 设计令牌以及 `@layer components` 复杂组件解剖样式，确保宿主工具类与 `cn()` 覆盖零特异性冲突。
 
 For the opt-in Surface semantic variants, also import `@svadmin/surface/styles.css` and follow [Surface styling](packages/surface/STYLING.md). The default `svadmin/v1` contract is unchanged.
 

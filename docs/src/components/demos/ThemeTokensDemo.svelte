@@ -1,5 +1,4 @@
 <script lang="ts">
-  import '@svadmin/ui/app.theme.css';
   import { Button, ConfigProvider, Input, SegmentedControl, type ControlVariant } from '@svadmin/ui/primitives';
   import { exportThemeTokens, ProCard, type ThemeTokenExportFormat } from '@svadmin/ui/pro';
 

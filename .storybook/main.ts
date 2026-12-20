@@ -1,5 +1,6 @@
 /** @type { import('@storybook/svelte-vite').StorybookConfig } */
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import tailwindcss from '@tailwindcss/vite';
 
 const config = {
   stories: [
@@ -35,7 +36,7 @@ const config = {
     }
     return {
       ...viteConfig,
-      plugins: [svelte(), ...otherPlugins, ...docgenPlugins],
+      plugins: [tailwindcss(), svelte(), ...otherPlugins, ...docgenPlugins],
     };
   },
 };

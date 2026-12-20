@@ -38,9 +38,9 @@ jobs:
         run: |
           bun run --cwd packages/ui test:css
           node scripts/check-native-style-sources.mjs ui ai-elements example
-          node scripts/build-native-classnames.mjs ui ai-elements --check
+          node scripts/build-native-classnames.mjs ai-elements --check
           node scripts/check-style-boundary.mjs
-          git diff --exit-code -- bun.lock packages/ui/src/styles packages/ui/src/class-properties.generated.ts packages/ai-elements/src/utilities.css packages/ai-elements/src/class-properties.generated.ts example/styles/compatibility.css
+          git diff --exit-code -- bun.lock packages/ui/src/styles packages/ui/src/tailwind.css packages/ai-elements/src/utilities.css packages/ai-elements/src/class-properties.generated.ts
       - name: Verify compiler-free published CSS boundary
         run: node scripts/check-no-tailwind.mjs
       - name: Strict UI and AI package checks

@@ -10,10 +10,21 @@ export const isAuthoringPackage = (value) => isForbiddenPackage(value) || /^(?:s
 
 // 只允许明确的构建配置/脚本加载编译器，不能豁免整个组件源码目录。
 export const isBuildSource = (path) => /(?:^|\/)scripts\//.test(path)
-  || /(?:^|\/)(?:vite|postcss|tailwind)\.config\.[cm]?[jt]s$/.test(path);
-export const isStyleInput = (path) => /^(?:packages\/[^/]+|example)\/styles\/[^/]+\.css$/.test(path)
+  || /(?:^|\/)(?:vite|postcss|tailwind|astro)\.config\.[cm]?[jt]s$/.test(path)
+  || path === '.storybook/main.ts'
+  || /^design\/admin-ui\/preview\/(?:run|verify)\.mjs$/.test(path)
+  || /^packages\/create-svadmin\/src\/(?:sveltekit-scaffold|tailwind-v4-codemod|doctor-diagnostics|migrate-command)\.ts$/.test(path);
+export const isStyleInput = (path) => path === 'packages/ui/src/tailwind.css'
+  || path === 'packages/ui/dist/tailwind.css'
+  || /^(?:packages\/[^/]+|example)\/styles\/[^/]+\.css$/.test(path)
   || /^packages\/ui\/shadcn\/[^/]+\.css$/.test(path)
-  || path === 'example/src/app.css';
+  || path === 'example/src/app.css'
+  || path === '.storybook/storybook.css'
+  || path === 'docs/src/styles/custom.css'
+  || path === 'design/admin-ui/preview/preview.css'
+  || path === 'packages/surface/evidence/app.css'
+  || /^packages\/create-svadmin\/(?:template|blueprints\/[^/]+)\/src\/app\.css$/.test(path)
+  || /^scripts\/(?:fixtures|surface-workflows)\/.*\.css$/.test(path);
 
 /** 扫描 CSS token；注释、字符串内容里的示例文本不是编译器指令。 */
 export function cssViolations(css) {
@@ -48,6 +59,7 @@ export function manifestViolations(pkg) {
   const found = [];
   for (const section of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies', 'overrides', 'resolutions']) {
     for (const [name, spec] of Object.entries(pkg[section] ?? {})) {
+      if (pkg.name === '@svadmin/ui' && section === 'peerDependencies' && name === 'tailwindcss') continue;
       if (isPandaPackage(name) || (typeof spec === 'string' && isPandaPackage(spec))
         || (section !== 'devDependencies' && (isAuthoringPackage(name) || (typeof spec === 'string' && isAuthoringPackage(spec))))) {
         found.push(`${section}.${name}`);

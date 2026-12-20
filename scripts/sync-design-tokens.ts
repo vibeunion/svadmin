@@ -64,10 +64,10 @@ function parseRootSemanticTokens(cssSource: string): Record<string, { $type: str
 
 function verifyComponentAndLiteAlignment(): void {
   const componentCss = fs.readFileSync(componentTokensCssPath, 'utf8');
-  const proSurfaceCss = fs.readFileSync(path.join(repoRoot, 'packages/ui/src/styles/pro-surface.css'), 'utf8');
-  const primitivesCss = fs.readFileSync(path.join(repoRoot, 'packages/ui/src/styles/primitives.css'), 'utf8');
-  const legacyCss = fs.readFileSync(path.join(repoRoot, 'packages/ui/src/styles/legacy-components.css'), 'utf8');
-  const combinedUiCss = [primitivesCss, legacyCss, componentCss, proSurfaceCss].join('\n');
+  const baseCss = fs.readFileSync(path.join(repoRoot, 'packages/ui/src/styles/base.css'), 'utf8');
+  const anatomyCss = fs.readFileSync(path.join(repoRoot, 'packages/ui/src/styles/anatomy.css'), 'utf8');
+  const recipesSource = fs.readFileSync(path.join(repoRoot, 'packages/ui/src/recipes.ts'), 'utf8');
+  const combinedUiCss = [baseCss, anatomyCss, componentCss, recipesSource].join('\n');
 
   for (const spec of COMPONENT_TOKEN_REGISTRY) {
     const expectedVar = normalizeComponentTokenVar(spec.component, spec.token);

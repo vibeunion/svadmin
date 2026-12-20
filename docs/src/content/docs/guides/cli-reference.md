@@ -1,9 +1,9 @@
 ---
 title: CLI Reference
-description: Complete command reference for @svadmin/create (init, mock, infer, add, vibe, doctor, upgrade, migrate, swizzle, eject)
+description: Complete command reference for @svadmin/create (init, mock, infer, add, surface, vibe, doctor, upgrade, migrate, swizzle, eject)
 ---
 
-`@svadmin/create` (invoked via `bunx @svadmin/create` or `create-svadmin`) provides the full project lifecycle CLI — from scaffolding and OpenAPI codegen to local mocking, block composition, AI guidance, diagnostics, and source ejection.
+`@svadmin/create` (invoked via `bunx @svadmin/create` or `create-svadmin`) provides the full project lifecycle CLI — from scaffolding and OpenAPI codegen to local mocking, block composition, generative Surface-to-Svelte ejection, AI guidance, diagnostics, and source ejection.
 
 ## Command Summary
 
@@ -13,6 +13,7 @@ description: Complete command reference for @svadmin/create (init, mock, infer, 
 | `mock` | Start a local CRUD + custom route mock API server | No (HTTP server) |
 | `infer` | Infer resources, TypeBox schemas, and Svelte pages from REST / GraphQL / OpenAPI | No (`--write` required) |
 | `add` | Add `resource`, `provider`, `auth`, or 22 `block` materials | No (`--write` required) |
+| `surface` | Compile JSON `SurfaceSpec` or `surface-dsl` into Svelte 5 blocks or `blocks.v1.json` manifests | No (`--write` required) |
 | `vibe` | Manage reference blueprints, catalog search, and read-only MCP stdio server | No (`--write` on `init`) |
 | `doctor` | Audit `package.json`, lockfiles, `svadmin.ai.json`, `svadmin.schema.json`, and CSS entries | No |
 | `upgrade` | Plan or apply scaffold dependency upgrades with timestamped backup | No (`--write` required) |
@@ -149,7 +150,39 @@ Previews dependency updates in dry-run mode; with `--write`, creates an exact `p
 bunx @svadmin/create migrate [project-directory] --write
 ```
 
-Scans and rewrites legacy v2 imports (`svadmin/core`, `@svadmin/ui/src/*`), CSS entries (`@svadmin/ui/dist/app.css`), `createSvadminTheme` -> `registerColorTheme`, `getRowKey=` -> `primaryKey=`, and reports TypeBox v1 / deprecated alias advisories.
+Upgrades projects to the single-entry Tailwind v4 CSS-first architecture (`@import "tailwindcss"; @import "@svadmin/ui/tailwind.css";`, `@tailwindcss/vite` plugin injection ahead of `svelte()`/`sveltekit()`, `tailwindcss` `4.3.5` alignment, obsolete `postcss.config.*` cleanup, and reversal of all 974 legacy `svadmin-u-*` hashed utility aliases), rewrites legacy v2 imports (`svadmin/core`, `@svadmin/ui/src/*`), `createSvadminTheme` -> `registerColorTheme`, `getRowKey=` -> `primaryKey=`, and reports TypeBox v1 / deprecated alias advisories.
+
+---
+
+## `surface` (alias `compile-surface`)
+
+Compile single or batch directories of generative JSON `SurfaceSpec` (`.surface.json`) and streaming `surface-dsl` (`.dsl` / `.surface`) files into maintainable Svelte 5 Runes (`.svelte`) page blocks or a merged multi-block `blocks.v1.json` team registry, integrated with `svadmin.materials.json` SHA-256 tracking and 5-state `--diff` previews:
+
+```bash
+bunx @svadmin/create surface ./specs/revenue.surface.json --block-name revenue-cockpit --write
+bunx @svadmin/create surface ./specs/triage.dsl --params ./specs/triage.params.json --out src/pages/Triage.svelte --write
+bunx @svadmin/create surface --dir ./specs --registry-name team-surfaces --export-manifest ./registry/blocks.v1.json
+bunx @svadmin/create surface --dir ./specs --write
+bunx @svadmin/create surface ./specs/revenue.surface.json --block-name revenue-cockpit --diff
+```
+
+In `--dir` batch mode, the CLI recursively scans `.dsl`, `.surface`, and `.surface.json` files in deterministic POSIX path order, auto-discovers co-located `<stem>.policy.json` and `<stem>.params.json` sidecars (global `--policy` / `--params` flags take precedence when passed), and fails closed atomically on duplicate `blockName` slugs or any RBAC violation.
+
+| Flag | Description |
+|------|-------------|
+| `--dir <dir>` | Recursively batch-scan a directory of `.dsl` / `.surface` / `.surface.json` specs (a directory positional path is also auto-detected) |
+| `--no-recursive` | Scan only the top-level `--dir` directory without descending into subdirectories |
+| `--format <auto\|json\|dsl>` | Input format override (auto-detected by file extension and leading token) |
+| `--policy <policy.json>` | Global strict RBAC `SurfacePolicy` allowlist (auto-loads `<stem>.policy.json` sidecars when omitted) |
+| `--params <params.json>` | Global `SurfaceParamBindingsSpec` (auto-loads `<stem>.params.json` sidecars when omitted) |
+| `--block-name <slug>` | Single-file target block slug (`src/features/<slug>/<Component>.svelte`) |
+| `--component-name <Name>` | Single-file PascalCase Svelte 5 component identifier override |
+| `--out <file.svelte>` | Single-file standalone `.svelte` output without modifying `svadmin.materials.json` |
+| `--registry-name <name>` | Custom `name` field for the exported `svadmin-block-registry/v1` manifest |
+| `--export-manifest [file]` | Export a single-block or merged multi-block `svadmin-block-registry/v1` JSON team registry |
+| `--diff` | Preview 5-state Unified LCS diffs for a single block or all blocks in `--dir` |
+| `--write` / `--upgrade` / `--remove` | Apply single-block or batch write, upgrade, or conflict-safe removal (dry-run by default) |
+| `--json` | Emit structured JSON plans for CI pipelines and AI agents |
 
 ---
 

@@ -1,5 +1,5 @@
 import { mount } from 'svelte';
-import '../../../packages/ui/src/app.css';
+import './app.css';
 import Host from '../../../packages/ui/test/fixtures/PasswordInputHost.svelte';
 
 const target = document.querySelector('#app');

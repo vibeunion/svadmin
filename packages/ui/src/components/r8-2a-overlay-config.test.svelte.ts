@@ -70,7 +70,6 @@ describe('R8-2A: Tokens, ThemeProvider, Scroll-Lock & Overlays', () => {
     for (const styleFile of [
       'styles/tokens.css',
       'styles/aliases.css',
-      'styles/compatibility.prelude.css',
     ]) {
       const css = readUiFile(styleFile);
       expect(css, styleFile).toContain('--radius-sm: max(2px, calc(var(--radius) - 2px));');
@@ -86,7 +85,7 @@ describe('R8-2A: Tokens, ThemeProvider, Scroll-Lock & Overlays', () => {
     expect(tokensCss).toContain("[data-motion='reduced']");
     expect(tokensCss).toContain('--svadmin-duration-1: 0s;');
 
-    const primitivesCss = readUiFile('styles/primitives.css');
+    const primitivesCss = readUiFile('styles/anatomy.css');
     expect(primitivesCss).toContain('[dir="rtl"] .svadmin-slider__mark {\n  transform: translateX(50%);\n}');
     expect(primitivesCss).toContain('.svadmin-dialog-content[data-align-center="false"]:not([data-fullscreen="true"])');
     expect(primitivesCss).not.toContain('.svadmin-sidebar-content-expanded {\n    margin-left:');

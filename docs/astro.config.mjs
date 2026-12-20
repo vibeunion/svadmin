@@ -5,9 +5,13 @@ import starlightLlmsTxt from 'starlight-llms-txt';
 import starlightImageZoom from 'starlight-image-zoom';
 import starlightLinksValidator from 'starlight-links-validator';
 import svelte from '@astrojs/svelte';
+import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   site: 'https://svadmin.nestjs.cn',
+  vite: {
+    plugins: [tailwindcss()],
+  },
   markdown: {
     processor: unified({
       gfm: true,

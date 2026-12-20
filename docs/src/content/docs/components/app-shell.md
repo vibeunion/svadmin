@@ -108,7 +108,7 @@ host that needs larger or tighter controls overrides the size tokens once:
 
 ## Sizing tokens
 
-`AppShellPage` reads the size rhythm published by `@svadmin/ui/app.css`:
+`AppShellPage` reads the size rhythm published by `@svadmin/ui/tailwind.css`:
 
 | Token | Default | Meaning |
 | --- | --- | --- |

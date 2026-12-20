@@ -24,14 +24,14 @@ afterEach(() => {
 
 describe('Round 5 (P0): Neutral outline buttons and filled .svadmin-select CSS', () => {
   it('uses neutral border and foreground tokens for clean-flat outline buttons and filled tokens for .svadmin-select', () => {
-    const legacyCss = readFileSync(resolve(import.meta.dirname, '../styles/legacy-components.css'), 'utf8');
-    const primitivesCss = readFileSync(resolve(import.meta.dirname, '../styles/primitives.css'), 'utf8');
+    const legacyCss = `${readFileSync(resolve(import.meta.dirname, '../styles/base.css'), 'utf8')}\n${readFileSync(resolve(import.meta.dirname, '../styles/anatomy.css'), 'utf8')}`;
+    const primitivesCss = legacyCss;
 
     expect(legacyCss).toContain('border-color: var(--svadmin-border-strong, var(--border));');
     expect(legacyCss).toContain('.layout-clean-flat .svadmin-select');
     expect(primitivesCss).toContain('background-color: var(--svadmin-select-bg, var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted))));');
     expect(primitivesCss).toContain(':is(.dark, .svadmin-theme-dark) .svadmin-select');
-    const proSurfaceCss = readFileSync(resolve(import.meta.dirname, '../styles/pro-surface.css'), 'utf8');
+    const proSurfaceCss = `${readFileSync(resolve(import.meta.dirname, '../styles/base.css'), 'utf8')}\n${legacyCss}`;
     expect(proSurfaceCss).toContain('@media print');
     expect(proSurfaceCss).toContain('[data-svadmin-sidebar]');
     expect(proSurfaceCss).toContain('display: table-header-group;');

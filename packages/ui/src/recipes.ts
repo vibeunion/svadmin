@@ -1,18 +1,8 @@
 import { createTV } from "tailwind-variants/config";
+import { SVADMIN_TW_MERGE_CONFIG } from "./classnames.js";
 
 const tv = createTV({
-  twMergeConfig: {
-    extend: {
-      theme: {
-        spacing: ["sv-1", "sv-2", "sv-3", "sv-4", "sv-5", "sv-6", "sv-measure"],
-      },
-      classGroups: {
-        "font-size": [{ text: ["sv-caption", "sv-label", "sv-body", "sv-section", "sv-title"] }],
-        leading: [{ leading: ["sv-tight", "sv-snug", "sv-body"] }],
-        "max-w": [{ "max-w": ["sv-measure"] }],
-      },
-    },
-  },
+  twMergeConfig: SVADMIN_TW_MERGE_CONFIG,
 });
 
 type SlotFn = (props?: { class?: string | undefined }) => string;
@@ -34,7 +24,7 @@ function resolveSlots<T extends Record<string, SlotFn>>(
   slots: T,
   classNames?: SlotClassNames<T>,
 ): SlotResult<T> {
-  // tv 的 synthetic base 不是组件 anatomy；公开 API 仅返回实际 slot 字符串，并透传语义化 slot classNames 覆盖。
+  // Synthetic `base` in `tv` is not a component anatomy slot; emit real slot strings with semantic classNames overrides.
   return Object.fromEntries(
     Object.entries(slots)
       .filter(([key]) => key !== "base")
@@ -53,46 +43,46 @@ const semantic = {
 };
 
 const buttonRecipeStyles = tv({
-  base: "svadmin-button",
+  base: "svadmin-button inline-flex shrink-0 cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-(--svadmin-button-radius,var(--radius-sm)) border border-transparent font-medium shadow-control outline-none transition-[background-color,border-color,color,box-shadow,transform] duration-(--svadmin-duration-1,100ms) focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-(--svadmin-focus-offset,2px) disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   variants: {
     variant: {
-      default: "svadmin-button--default",
-      outline: "svadmin-button--outline",
-      secondary: "svadmin-button--secondary",
-      ghost: "svadmin-button--ghost",
-      destructive: "svadmin-button--destructive",
-      link: "svadmin-button--link",
-      dashed: "svadmin-button--dashed",
-      text: "svadmin-button--text",
+      default: "svadmin-button--default bg-primary text-primary-foreground hover:bg-(--primary-5,var(--primary)) active:bg-(--primary-7,var(--primary))",
+      outline: "svadmin-button--outline border-primary bg-transparent text-primary hover:border-(--primary-5,var(--primary)) hover:bg-transparent hover:text-(--primary-5,var(--primary)) active:border-(--primary-7,var(--primary)) active:text-(--primary-7,var(--primary))",
+      secondary: "svadmin-button--secondary bg-secondary text-muted-foreground hover:bg-(--svadmin-fill-3,var(--border)) active:bg-(--svadmin-fill-4,var(--border))",
+      ghost: "svadmin-button--ghost bg-transparent text-foreground shadow-none hover:bg-muted hover:text-foreground",
+      destructive: "svadmin-button--destructive bg-(--danger-7,var(--destructive)) text-destructive-foreground dark:text-[#1D2129] hover:bg-(--danger-7,var(--destructive)) active:bg-(--danger-7,var(--destructive))",
+      link: "svadmin-button--link bg-transparent text-(--link-6,var(--primary)) shadow-none underline-offset-4 hover:underline",
+      dashed: "svadmin-button--dashed border-dashed border-border bg-card text-foreground hover:border-primary hover:text-primary",
+      text: "svadmin-button--text bg-transparent text-foreground shadow-none hover:bg-muted",
     },
     size: {
-      default: "svadmin-button-size--default",
-      xs: "svadmin-button-size--xs",
-      sm: "svadmin-button-size--sm",
-      lg: "svadmin-button-size--lg",
-      icon: "svadmin-button-size--icon",
-      "icon-xs": "svadmin-button-size--icon-xs",
-      "icon-sm": "svadmin-button-size--icon-sm",
-      "icon-lg": "svadmin-button-size--icon-lg",
+      default: "svadmin-button-size--default h-(--svadmin-button-height-md,var(--svadmin-control-h,2rem)) px-(--svadmin-button-px-md,0.9375rem) text-sm",
+      xs: "svadmin-button-size--xs h-(--svadmin-button-height-xs,var(--svadmin-control-h-mini,1.5rem)) px-(--svadmin-button-px-xs,0.5rem) text-xs",
+      sm: "svadmin-button-size--sm h-(--svadmin-button-height-sm,var(--svadmin-control-h-sm,1.75rem)) px-(--svadmin-button-px-sm,0.75rem) text-xs",
+      lg: "svadmin-button-size--lg h-(--svadmin-button-height-lg,var(--svadmin-control-h-lg,2.25rem)) px-(--svadmin-button-px-lg,1.1875rem) text-sm",
+      icon: "svadmin-button-size--icon size-(--svadmin-button-height-md,var(--svadmin-control-h,2rem)) p-0",
+      "icon-xs": "svadmin-button-size--icon-xs size-(--svadmin-button-height-xs,var(--svadmin-control-h-mini,1.5rem)) p-0",
+      "icon-sm": "svadmin-button-size--icon-sm size-(--svadmin-button-height-sm,var(--svadmin-control-h-sm,1.75rem)) p-0",
+      "icon-lg": "svadmin-button-size--icon-lg size-(--svadmin-button-height-lg,var(--svadmin-control-h-lg,2.25rem)) p-0",
     },
   },
 });
 
 const badgeRecipeStyles = tv({
-  base: "svadmin-badge",
+  base: "svadmin-badge inline-flex w-fit shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-sm border border-transparent px-2 py-0.5 text-xs font-medium leading-tight transition-colors",
   variants: {
     variant: {
-      default: "svadmin-badge--default",
-      secondary: "svadmin-badge--secondary",
-      destructive: "svadmin-badge--destructive",
-      subtle: "svadmin-badge--subtle",
-      "subtle-success": "svadmin-badge--subtle-success",
-      "subtle-warning": "svadmin-badge--subtle-warning",
-      "subtle-destructive": "svadmin-badge--subtle-destructive",
-      "subtle-pill": "svadmin-badge--subtle-pill",
-      outline: "svadmin-badge--outline",
-      ghost: "svadmin-badge--ghost",
-      link: "svadmin-badge--link",
+      default: "svadmin-badge--default bg-primary text-primary-foreground",
+      secondary: "svadmin-badge--secondary bg-secondary text-secondary-foreground",
+      destructive: "svadmin-badge--destructive bg-destructive text-destructive-foreground",
+      subtle: "svadmin-badge--subtle border-border bg-muted text-foreground",
+      "subtle-success": "svadmin-badge--subtle-success border-success/25 bg-success/12 text-success",
+      "subtle-warning": "svadmin-badge--subtle-warning border-warning/30 bg-warning/15 text-foreground",
+      "subtle-destructive": "svadmin-badge--subtle-destructive border-destructive/25 bg-destructive/12 text-destructive",
+      "subtle-pill": "svadmin-badge--subtle-pill rounded-full border-border bg-muted px-2.5 text-foreground",
+      outline: "svadmin-badge--outline border-border bg-transparent text-foreground",
+      ghost: "svadmin-badge--ghost bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
+      link: "svadmin-badge--link bg-transparent text-primary underline-offset-4 hover:underline",
     },
   },
 });
@@ -112,25 +102,27 @@ export type BadgeRecipeProps = OmitVariantProps<NonNullable<Parameters<typeof ba
   variant?: keyof typeof badgeRecipeStyles.variants.variant | null | undefined;
 };
 
-const textareaRecipeStyles = tv({ base: "svadmin-textarea" });
+const textareaRecipeStyles = tv({
+  base: "svadmin-textarea w-full min-h-20 resize-y rounded-sm border border-border bg-card px-3 py-2 text-sm text-foreground shadow-control outline-none transition-[border-color,box-shadow,background-color] duration-(--svadmin-duration-1,100ms) placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive",
+});
 
 const cardRecipeStyles = tv({
   slots: {
-    root: "svadmin-card",
+    root: "svadmin-card flex flex-col gap-4 overflow-hidden rounded-md border border-border bg-card py-(--svadmin-card-padding,1rem) text-sm text-card-foreground shadow-surface",
     cover: "svadmin-card__cover overflow-hidden",
-    header: "flex flex-row items-center justify-between pb-2",
-    title: "svadmin-card-title",
-    action: "svadmin-card-action",
-    body: "svadmin-card-content",
+    header: "flex flex-row items-center justify-between px-(--svadmin-card-padding,1rem) pb-2",
+    title: "svadmin-card-title text-base font-semibold leading-snug text-foreground",
+    action: "svadmin-card-action shrink-0",
+    body: "svadmin-card-content px-(--svadmin-card-padding,1rem)",
     loading: "space-y-3 p-6",
   },
   variants: {
     size: {
       default: {},
-      sm: { root: "svadmin-card--small" },
+      sm: { root: "svadmin-card--small gap-3 py-3" },
     },
     hoverable: {
-      true: { root: "svadmin-card--hoverable" },
+      true: { root: "svadmin-card--hoverable cursor-pointer transition-shadow duration-(--svadmin-motion-fast,150ms) hover:shadow-surface-hover" },
       false: {},
     },
     bordered: {
@@ -138,11 +130,11 @@ const cardRecipeStyles = tv({
       false: { root: "border-0 shadow-none" },
     },
     hasCover: {
-      true: { root: "svadmin-card--has-cover" },
+      true: { root: "svadmin-card--has-cover pt-0" },
       false: {},
     },
     hasActions: {
-      true: { root: "svadmin-card--has-actions" },
+      true: { root: "svadmin-card--has-actions pb-0" },
       false: {},
     },
   },
@@ -151,18 +143,18 @@ const cardRecipeStyles = tv({
 
 const alertRecipeStyles = tv({
   slots: {
-    root: "svadmin-alert",
-    icon: "svadmin-alert__icon shrink-0",
-    title: "svadmin-alert-title",
-    description: "svadmin-alert-description",
-    action: "svadmin-alert__action shrink-0 justify-self-end",
+    root: "svadmin-alert relative flex w-full items-start gap-3 rounded-md border border-border bg-card px-4 py-3 text-sm text-foreground",
+    icon: "svadmin-alert__icon mt-0.5 shrink-0",
+    title: "svadmin-alert-title font-medium leading-snug text-foreground",
+    description: "svadmin-alert-description text-sm text-muted-foreground",
+    action: "svadmin-alert__action ms-auto shrink-0 justify-self-end",
   },
   variants: {
     variant: {
-      default: { root: "svadmin-alert--default" },
-      destructive: { root: "svadmin-alert--destructive" },
-      warning: { root: "svadmin-alert--warning" },
-      success: { root: "svadmin-alert--success" },
+      default: { root: "svadmin-alert--default border-info/30 bg-info/8" },
+      destructive: { root: "svadmin-alert--destructive border-destructive/35 bg-destructive/8" },
+      warning: { root: "svadmin-alert--warning border-warning/35 bg-warning/10" },
+      success: { root: "svadmin-alert--success border-success/35 bg-success/10" },
     },
     banner: {
       true: { root: "svadmin-alert--banner rounded-none border-x-0 border-t-0 border-b border-border" },
@@ -173,11 +165,11 @@ const alertRecipeStyles = tv({
 
 const tabsRecipeStyles = tv({
   slots: {
-    root: "svadmin-tabs flex",
-    bar: "svadmin-tabs-bar flex items-center gap-sv-2 relative",
-    list: "svadmin-tabs-list",
-    trigger: "svadmin-tabs-trigger",
-    content: "svadmin-tabs-content",
+    root: "svadmin-tabs flex min-w-0",
+    bar: "svadmin-tabs-bar relative flex items-center gap-sv-2",
+    list: "svadmin-tabs-list inline-flex items-center gap-1 border-b border-border text-muted-foreground",
+    trigger: "svadmin-tabs-trigger inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap px-3 py-2 text-sm font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[state=active]:text-primary",
+    content: "svadmin-tabs-content min-w-0 flex-1 outline-none",
   },
   variants: {
     position: {
@@ -188,7 +180,7 @@ const tabsRecipeStyles = tv({
     },
     orientation: {
       horizontal: {},
-      vertical: { bar: "flex-col items-stretch" },
+      vertical: { bar: "flex-col items-stretch", list: "flex-col items-stretch border-b-0 border-e" },
     },
     hasExtra: {
       true: { bar: "justify-between" },
@@ -200,38 +192,38 @@ const tabsRecipeStyles = tv({
 
 const dialogRecipeStyles = tv({
   slots: {
-    overlay: "svadmin-dialog-overlay",
-    content: "svadmin-dialog-content",
+    overlay: "svadmin-dialog-overlay fixed inset-0 z-(--svadmin-z-index-base,1000) bg-(--svadmin-mask,rgb(0_0_0/0.45))",
+    content: "svadmin-dialog-content fixed top-1/2 left-1/2 z-(--svadmin-z-index-popup,1001) flex max-h-dvh w-full max-w-[min(32rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-md border border-border bg-(--color-bg-modal,var(--card)) p-0 text-foreground shadow-overlay outline-none",
     loading: "svadmin-dialog-loading absolute inset-0 z-10 flex items-center justify-center bg-background/70",
-    fullscreen: "svadmin-dialog-fullscreen",
-    close: "svadmin-dialog-dismiss absolute top-2 end-2",
+    fullscreen: "svadmin-dialog-fullscreen max-w-none w-screen h-dvh rounded-none",
+    close: "svadmin-dialog-dismiss absolute top-2 end-2 inline-flex size-7 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
   },
 });
 
 const sheetRecipeStyles = tv({
   slots: {
-    overlay: "svadmin-sheet-overlay",
-    panel: "svadmin-sheet-panel",
-    content: "svadmin-sheet-content",
-    resizeHandle: "svadmin-sheet-resize-handle",
+    overlay: "svadmin-sheet-overlay fixed inset-0 z-(--svadmin-z-index-base,1000) bg-(--svadmin-mask,rgb(0_0_0/0.45))",
+    panel: "svadmin-sheet-panel fixed z-(--svadmin-z-index-popup,1001) flex h-full w-3/4 max-w-sm flex-col bg-card p-0 text-foreground shadow-overlay outline-none",
+    content: "svadmin-sheet-content flex min-h-0 flex-1 flex-col",
+    resizeHandle: "svadmin-sheet-resize-handle absolute inset-y-0 w-1.5 cursor-col-resize",
     loading: "absolute inset-0 z-20 flex items-center justify-center bg-background/70",
-    close: "svadmin-sheet-close",
+    close: "svadmin-sheet-close inline-flex size-7 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
   },
 });
 
 const inputRecipeStyles = tv({
   slots: {
-    wrapper: "svadmin-input-wrapper flex items-center",
-    input: "svadmin-input",
-    prefix: "svadmin-input-prefix",
-    suffix: "svadmin-input-suffix",
-    addonBefore: "svadmin-input-addon-before",
-    addonAfter: "svadmin-input-addon-after",
+    wrapper: "svadmin-input-wrapper flex h-(--svadmin-control-h,2rem) w-full min-w-0 items-center rounded-sm border border-border bg-card text-sm text-foreground shadow-control transition-[border-color,box-shadow,background-color] duration-(--svadmin-duration-1,100ms) focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/20",
+    input: "svadmin-input h-(--svadmin-control-h,2rem) w-full min-w-0 rounded-sm border border-border bg-card px-3 text-sm text-foreground shadow-control outline-none transition-[border-color,box-shadow,background-color] duration-(--svadmin-duration-1,100ms) placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive",
+    prefix: "svadmin-input-prefix inline-flex shrink-0 items-center ps-2.5 text-muted-foreground",
+    suffix: "svadmin-input-suffix inline-flex shrink-0 items-center pe-2.5 text-muted-foreground",
+    addonBefore: "svadmin-input-addon-before inline-flex h-full shrink-0 items-center border-e border-border bg-muted px-2.5 text-xs text-muted-foreground",
+    addonAfter: "svadmin-input-addon-after inline-flex h-full shrink-0 items-center border-s border-border bg-muted px-2.5 text-xs text-muted-foreground",
     count: "svadmin-input-count px-2 text-[11px] tabular-nums text-muted-foreground",
   },
   variants: {
     wrapped: {
-      true: { input: "border-0 shadow-none bg-transparent px-0 h-full" },
+      true: { input: "h-full border-0 bg-transparent px-2.5 shadow-none focus-visible:ring-0" },
       false: {},
     },
   },
@@ -240,7 +232,7 @@ const inputRecipeStyles = tv({
 
 const selectRecipeStyles = tv({
   slots: {
-    root: "svadmin-select",
+    root: "svadmin-select h-(--svadmin-control-h,2rem) w-full appearance-none rounded-sm border border-border bg-card py-1 ps-3 pe-8 text-sm leading-tight text-foreground shadow-control outline-none transition-[border-color,background-color,box-shadow] duration-(--svadmin-duration-1,100ms) focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive",
   },
 });
 
@@ -432,58 +424,58 @@ const surfaceTableRecipeStyles = tv({
 
 const stepsRecipeStyles = tv({
   slots: {
-    root: "svadmin-steps",
-    item: "svadmin-steps__item",
-    action: "svadmin-steps__action",
-    indicator: "svadmin-steps__indicator",
-    title: "svadmin-steps__title",
-    description: "svadmin-steps__description",
-    connector: "svadmin-steps__connector",
+    root: "svadmin-steps flex w-full items-start gap-4",
+    item: "svadmin-steps__item relative flex min-w-0 flex-1 items-start gap-2.5",
+    action: "svadmin-steps__action inline-flex items-start gap-2.5 text-start outline-none",
+    indicator: "svadmin-steps__indicator inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-border text-xs font-medium",
+    title: "svadmin-steps__title text-sm font-medium leading-6 text-foreground",
+    description: "svadmin-steps__description text-xs text-muted-foreground",
+    connector: "svadmin-steps__connector h-px flex-1 bg-border",
   },
   variants: {
-    lineless: { true: { root: "svadmin-steps--lineless" }, false: {} },
+    lineless: { true: { root: "svadmin-steps--lineless", connector: "hidden" }, false: {} },
   },
   defaultVariants: { lineless: false },
 });
 
 const collapseRecipeStyles = tv({
   slots: {
-    root: "svadmin-collapse",
+    root: "svadmin-collapse divide-y divide-border rounded-md border border-border bg-card text-sm",
     item: "svadmin-collapse__item",
-    header: "svadmin-collapse-item__header",
-    trigger: "svadmin-collapse__trigger",
-    icon: "svadmin-collapse__icon",
-    content: "svadmin-collapse__content",
-    body: "svadmin-collapse__content-inner",
+    header: "svadmin-collapse-item__header flex items-center justify-between",
+    trigger: "svadmin-collapse__trigger flex w-full cursor-pointer items-center justify-between gap-2 px-4 py-3 text-start font-medium text-foreground outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring",
+    icon: "svadmin-collapse__icon shrink-0 text-muted-foreground transition-transform",
+    content: "svadmin-collapse__content overflow-hidden text-sm text-foreground",
+    body: "svadmin-collapse__content-inner px-4 pb-3 pt-1",
   },
   variants: {
-    bordered: { true: {}, false: { root: "svadmin-collapse--borderless" } },
-    ghost: { true: { root: "svadmin-collapse--borderless svadmin-collapse--ghost" }, false: {} },
+    bordered: { true: {}, false: { root: "svadmin-collapse--borderless border-0" } },
+    ghost: { true: { root: "svadmin-collapse--borderless svadmin-collapse--ghost divide-y-0 border-0 bg-transparent" }, false: {} },
   },
   defaultVariants: { bordered: true, ghost: false },
 });
 
 const timelineRecipeStyles = tv({
   slots: {
-    root: "svadmin-timeline",
-    item: "svadmin-timeline__item",
-    dot: "svadmin-timeline__marker",
-    content: "svadmin-timeline__content",
-    time: "svadmin-timeline__time",
-    title: "svadmin-timeline__title",
-    description: "svadmin-timeline__description",
+    root: "svadmin-timeline relative flex flex-col gap-4",
+    item: "svadmin-timeline__item relative flex gap-3 pb-2",
+    dot: "svadmin-timeline__marker mt-1.5 size-2.5 shrink-0 rounded-full border-2 border-primary bg-card",
+    content: "svadmin-timeline__content min-w-0 flex-1 space-y-1",
+    time: "svadmin-timeline__time text-xs tabular-nums text-muted-foreground",
+    title: "svadmin-timeline__title text-sm font-medium text-foreground",
+    description: "svadmin-timeline__description text-xs text-muted-foreground",
   },
 });
 
 const treeRecipeStyles = tv({
   slots: {
-    root: "svadmin-tree",
-    row: "svadmin-tree__row",
-    indent: "svadmin-tree__indent",
-    switcher: "svadmin-tree__switcher",
-    item: "svadmin-tree__item",
-    label: "svadmin-tree__label",
-    empty: "svadmin-tree__empty",
+    root: "svadmin-tree flex flex-col gap-0.5 text-sm text-foreground",
+    row: "svadmin-tree__row flex min-h-7 items-center rounded-sm px-1.5 transition-colors hover:bg-muted",
+    indent: "svadmin-tree__indent inline-flex shrink-0",
+    switcher: "svadmin-tree__switcher inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground hover:text-foreground",
+    item: "svadmin-tree__item flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 py-0.5 outline-none",
+    label: "svadmin-tree__label truncate",
+    empty: "svadmin-tree__empty py-4 text-center text-xs text-muted-foreground",
   },
   variants: {
     showLine: { true: { root: "svadmin-tree--lines" }, false: {} },
@@ -494,20 +486,20 @@ const treeRecipeStyles = tv({
 const datePickerRecipeStyles = tv({
   slots: {
     root: "svadmin-date-picker relative flex w-full items-center gap-1",
-    trigger: "svadmin-date-picker__trigger",
-    panel: "svadmin-date-picker-panel w-auto p-0",
-    cell: "svadmin-date-picker__cell",
-    footer: "svadmin-date-picker__footer",
+    trigger: "svadmin-date-picker__trigger flex h-(--svadmin-control-h,2rem) w-full cursor-pointer items-center justify-between gap-2 rounded-sm border border-border bg-card px-3 text-sm text-foreground shadow-control outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/20",
+    panel: "svadmin-date-picker-panel w-auto rounded-md border border-border bg-popover p-0 text-popover-foreground shadow-overlay",
+    cell: "svadmin-date-picker__cell inline-flex size-8 cursor-pointer items-center justify-center rounded-sm text-sm tabular-nums transition-colors hover:bg-muted",
+    footer: "svadmin-date-picker__footer flex items-center justify-between border-t border-border px-3 py-2 text-xs",
   },
 });
 
 const cascaderRecipeStyles = tv({
   slots: {
     root: "svadmin-cascader relative w-full",
-    trigger: "cascader-control svadmin-cascader-trigger",
+    trigger: "cascader-control svadmin-cascader-trigger flex min-h-(--svadmin-control-h,2rem) w-full cursor-pointer items-center justify-between gap-1.5 rounded-sm border border-border bg-card px-3 text-sm text-foreground shadow-control outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/20",
     display: "cascader-display flex min-w-0 flex-1 items-center gap-1 overflow-hidden",
-    tag: "svadmin-cascader-tag inline-flex items-center gap-1",
-    panel: "svadmin-cascader-panel w-auto min-w-[180px] p-0 shadow-lg border border-border",
+    tag: "svadmin-cascader-tag inline-flex items-center gap-1 rounded-sm bg-muted px-1.5 py-0.5 text-xs text-foreground",
+    panel: "svadmin-cascader-panel w-auto min-w-[180px] rounded-md border border-border bg-popover p-0 text-popover-foreground shadow-lg",
   },
 });
 
@@ -543,7 +535,7 @@ export type AlertRecipeProps = {
   classNames?: AlertClassNames | undefined;
 };
 
-// undefined 使用公开默认值；null 显式禁用该变体，不能交给 tv 再补默认值。
+// `undefined` resolves public defaults; `null` explicitly suppresses that variant without fallback.
 export const buttonRecipe = ({
   variant = buttonRecipeDefaults.variant,
   size = buttonRecipeDefaults.size,
@@ -697,7 +689,7 @@ export const allRecipes = {
   surfaceTableRecipe,
 };
 
-// 元数据从相同的 variant 定义派生，避免提示词中的枚举与实际实现分叉。
+// Derive metadata from the identical variant maps so prompt enumerations never drift from runtime recipes.
 const recipeStyles = {
   buttonRecipe: buttonRecipeStyles, badgeRecipe: badgeRecipeStyles, textareaRecipe: textareaRecipeStyles,
   cardRecipe: cardRecipeStyles, alertRecipe: alertRecipeStyles, tabsRecipe: tabsRecipeStyles,
@@ -719,7 +711,7 @@ export interface RecipeDescription {
   readonly defaults: Record<string, string | boolean | undefined>;
 }
 
-// 显式返回类型：配方数量增长后推断类型会超过序列化上限，导致 .d.ts 无法产出。
+// Explicit return type keeps .d.ts emission bounded across all 27 slot/variant schemas.
 export function describeRecipe(name: keyof typeof allRecipes): RecipeDescription {
   const styles = recipeStyles[name];
   const slots = Object.keys(styles.slots ?? {}).filter(slot => slot !== "base");

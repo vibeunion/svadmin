@@ -1,5 +1,6 @@
 import { createServer } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import tailwindcss from '@tailwindcss/vite';
 import { chromium, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -13,7 +14,7 @@ const output = join(repository, 'test-results/surface-evidence');
 mkdirSync(output, { recursive: true });
 // 只用 Svelte 插件，消费构建后的包和静态 CSS；不配置样式编译插件。
 const server = await createServer({
-  configFile: false, root: join(root, 'evidence'), plugins: [svelte()],
+  configFile: false, root: join(root, 'evidence'), plugins: [tailwindcss(), svelte()],
   server: { host: '127.0.0.1', port: 5187, strictPort: true, fs: { allow: [repository] } },
 });
 await server.listen();
@@ -24,7 +25,7 @@ for (const file of ['src/components/SurfaceEditPreview.svelte', 'src/components/
   evidence.hashes[file] = createHash('sha256').update(readFileSync(join(root, file))).digest('hex');
 }
 try {
-  const uiCss = readFileSync(join(repository, 'packages/ui/dist/app.css'), 'utf8');
+  const uiCss = execFileSync(join(repository, 'node_modules/.bin/tailwindcss'), ['-i', join(root, 'evidence/app.css')], { cwd: join(root, 'evidence'), encoding: 'utf8' });
   const editorCss = readFileSync(join(root, 'dist/styles/editor.css'), 'utf8');
   const { editorClasses, editorButtonClasses } = await import(pathToFileURL(join(root, 'dist/styles/editor.js')).href);
   // 在两个真实导入顺序下检查完整发布 CSS，不以删掉宿主 reset 的方式修复冲突。

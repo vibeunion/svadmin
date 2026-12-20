@@ -11,7 +11,7 @@
 <script lang="ts">
   import { definedReactiveOptions, definedOptions } from '@svadmin/core/options';
 
-  // 宿主应用按 README 契约统一引入一次 `@svadmin/ui/app.css`，避免组件侧重复打入第二份全量样式。
+  // Host applications import `@svadmin/ui/tailwind.css` once at the root entry to avoid duplicate stylesheet injection.
   import { onDestroy, onMount, setContext, untrack } from 'svelte';
   import type {
     AccessMap, AuthProvider, MenuItem, ProviderBundle, RouterProvider,

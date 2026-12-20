@@ -1,5 +1,4 @@
 <script lang="ts">
-  import '@svadmin/ui/app.theme.css';
   import {
     Button,
     COMPONENT_TOKEN_REGISTRY,

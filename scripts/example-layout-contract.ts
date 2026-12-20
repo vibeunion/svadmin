@@ -2,7 +2,7 @@ import postcss from 'postcss';
 import selectorParser from 'postcss-selector-parser';
 
 type Requirement = {
-  label: string; className: string; property: string; value: string;
+  label: string; className: string; property: string; value: string | readonly string[];
   viewport?: 'mobile' | 'desktop'; rtl?: boolean;
 };
 
@@ -22,8 +22,8 @@ const requirements: Requirement[] = [
         }))),
     ];
   }),
-  // Stable public alias used by existing table wrappers; spelling is not a utility language.
-  { label: 'table container radius', className: 'svadmin-u-5f22e64f2282', property: 'border-radius', value: 'var(--radius-lg)' },
+  // Tailwind v4 rounded-lg utility emitted from @theme inline (--radius-lg -> var(--radius)).
+  { label: 'table container radius', className: 'rounded-lg', property: 'border-radius', value: ['var(--radius-lg)', 'var(--radius)', 'calc(var(--radius) + 2px)'] },
 ];
 
 /** Verify actual emitted declarations, not merely old utility-language selector names. */
@@ -59,13 +59,14 @@ export function assertExampleLayoutCss(css: string): void {
       for (const node of rule.nodes) {
         if (node.type !== 'decl') continue;
         const value = node.value.trim().replace(/^0px$/, '0');
-        if (node.prop === required.property && value === required.value && !node.important) found.add(required);
+        const allowedValues = Array.isArray(required.value) ? required.value : [required.value];
+        if (node.prop === required.property && allowedValues.includes(value) && !node.important) found.add(required);
         if (node.prop === 'margin-inline' && !node.important) {
           const parts = value.split(/\s+/).map(v => v.replace(/^0px$/, '0'));
-          const inlineStart = parts[0];
-          const inlineEnd = parts[1] ?? parts[0];
-          if (required.property === 'margin-inline-start' && inlineStart === required.value) found.add(required);
-          if (required.property === 'margin-inline-end' && inlineEnd === required.value) found.add(required);
+          const inlineStart = parts[0] ?? '';
+          const inlineEnd = parts[1] ?? inlineStart;
+          if (required.property === 'margin-inline-start' && allowedValues.includes(inlineStart)) found.add(required);
+          if (required.property === 'margin-inline-end' && allowedValues.includes(inlineEnd)) found.add(required);
         }
       }
     }

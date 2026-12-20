@@ -109,8 +109,8 @@ describe('R4-1A CSS tokens, dark-mode inheritance & visual contracts', () => {
   });
 
   it('defines title levels 5/6, motion tokens, read-only styling, aligned dialog z-index, and unscoped line tabs', () => {
-    const primitivesCss = readStyle('primitives.css');
-    const legacyCss = readStyle('legacy-components.css');
+    const primitivesCss = `${readStyle('base.css')}\n${readStyle('anatomy.css')}`;
+    const legacyCss = primitivesCss;
 
     expect(primitivesCss).toContain('.svadmin-title[data-level="5"]');
     expect(primitivesCss).toContain('.svadmin-title[data-level="6"]');
@@ -306,7 +306,7 @@ describe('R4-1A P0 component visual fixes & ConfigProvider wiring', () => {
 describe('R5-2A design-token alignment & base component refinements', () => {
   it('aligns dark neutral border scale, warning foreground, light bg-3, dark menu tokens, and clean-flat overrides', () => {
     const baseCss = readStyle('base.css');
-    const legacyCss = readStyle('legacy-components.css');
+    const legacyCss = readStyle('anatomy.css');
 
     expect(baseCss).toContain('--warning-foreground: #FFFFFF;');
     expect(baseCss).toContain('--warning-subtle: var(--color-orange-1);');

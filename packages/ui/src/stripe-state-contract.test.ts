@@ -6,11 +6,11 @@ import postcss from 'postcss';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const css = [
-  'app.css',
   'styles/tokens.css',
   'styles/base.css',
-  'styles/primitives.css',
-  'styles/legacy-components.css',
+  'styles/component-tokens.css',
+  'styles/anatomy.css',
+  'styles/aliases.css',
 ].map((file) => readFileSync(resolve(currentDir, file), 'utf8')).join('\n');
 const root = postcss.parse(css);
 const stripe = '.layout-clean-flat[data-theme="default"]';

@@ -1,5 +1,5 @@
 import { mount } from 'svelte';
-import '../../../../packages/ui/src/app.css';
+import './app.css';
 import ResourceWorkspaceBrowserFixture from './ResourceWorkspaceBrowserFixture.svelte';
 
 const target = document.getElementById('app');

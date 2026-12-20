@@ -2,7 +2,7 @@
   import { createI18nScope, provideI18nScope, useTranslation } from '@svadmin/core/i18n';
   import ListPagination from '../../../packages/ui/src/components/ListPagination.svelte';
   import ListFooter from '../../../packages/ui/src/components/ListFooter.svelte';
-  import '@svadmin/ui/app.theme.css';
+  import './app.css';
 
   provideI18nScope(createI18nScope({ locale: 'zh-CN' }));
   const i18n = useTranslation();

@@ -9,10 +9,9 @@ const root = resolve(import.meta.dir, '..');
 const modularStyleImports = new Set([
   './styles/tokens.css',
   './styles/base.css',
-  './styles/primitives.css',
-  './styles/legacy-components.css',
   './styles/component-tokens.css',
-  './styles/pro-surface.css',
+  './styles/anatomy.css',
+  './styles/aliases.css',
 ]);
 const localStylesheetImport = /^@import\s+["'](\.[^"']+\.css)["'];\s*$/gm;
 // A module the contract does not inline stays an `@import`, and CSS requires
@@ -23,19 +22,21 @@ const localStylesheetImport = /^@import\s+["'](\.[^"']+\.css)["'];\s*$/gm;
 // remaining imports above the inlined bodies preserves their relative order.
 function readUiAppCss(): string {
   const uiSrc = resolve(root, 'packages/ui/src');
-  const entry = readFileSync(resolve(uiSrc, 'app.css'), 'utf8');
+  const entry = readFileSync(resolve(uiSrc, 'tailwind.css'), 'utf8');
   const hoisted: string[] = [];
-  const body = entry.replace(localStylesheetImport, (statement: string, specifier: string) => {
-    if (!modularStyleImports.has(specifier)) {
+  const inlined: string[] = [];
+  for (const match of entry.matchAll(localStylesheetImport)) {
+    const [statement, specifier] = match;
+    if (!specifier || !modularStyleImports.has(specifier)) {
       hoisted.push(statement);
-      return '';
+    } else {
+      inlined.push(readFileSync(resolve(uiSrc, specifier), 'utf8').trimEnd());
     }
-    return readFileSync(resolve(uiSrc, specifier), 'utf8').trimEnd();
-  });
-  return [...hoisted, body.trimStart()].join('\n');
+  }
+  return ['@layer theme, base, components, utilities;', ...hoisted, ...inlined].join('\n');
 }
 const states = readUiAppCss();
-const radius = '.svadmin-u-5f22e64f2282 { border-radius: var(--radius-lg) }';
+const radius = '.rounded-lg { border-radius: var(--radius) }';
 const css = states + radius;
 
 test('emitted layout contract requires actual sidebar hooks, width bindings and table radius', () => {
@@ -81,7 +82,7 @@ test('keeps every module the contract does not inline above the inlined rules', 
   const firstRule = lines.findIndex(line => line.trim() !== '' && !line.trimStart().startsWith('@import'));
   expect(firstRule).toBeGreaterThan(-1);
   expect(lines.slice(firstRule).some(line => line.trimStart().startsWith('@import'))).toBe(false);
-  expect(emitted).not.toMatch(/^@import\s+["']\.\/styles\/legacy-components\.css["'];$/m);
+  expect(emitted).not.toMatch(/^@import\s+["']\.\/styles\/anatomy\.css["'];$/m);
 });
 
 test('comments, conditional or qualified hooks cannot satisfy unconditional declarations', () => {

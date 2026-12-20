@@ -1,5 +1,5 @@
 import { mount } from 'svelte';
-import '../../../../packages/ui/src/app.css';
+import './app.css';
 import AutoFormRecordBrowserFixture from './AutoFormRecordBrowserFixture.svelte';
 
 const target = document.getElementById('app');

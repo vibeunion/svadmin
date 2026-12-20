@@ -96,10 +96,12 @@ const refineCorePeerByProvider = {
 
 const toolchainPackageNames = [
   '@sveltejs/vite-plugin-svelte',
+  '@tailwindcss/vite',
   'svelte-check',
+  'tailwindcss',
   'vite',
 ] as const;
-const precompiledStylesheetDependencies = ['@tailwindcss/vite', 'tailwindcss', 'tw-animate-css'] as const;
+const precompiledStylesheetDependencies = ['tw-animate-css'] as const;
 
 function optionalStringRecord(candidate: unknown, path: string): Record<string, string> {
   if (candidate === undefined) return {};

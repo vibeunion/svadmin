@@ -35,7 +35,7 @@ try {
   }
   writeFileSync(join(temporary, 'package.json'), JSON.stringify({ name: 'surface-packed-acceptance', private: true, type: 'module',
     packageManager: 'pnpm@11.11.0', dependencies, devDependencies: {
-      vite: root.overrides.vite, '@sveltejs/vite-plugin-svelte': manifest('ui').devDependencies['@sveltejs/vite-plugin-svelte'],
+      vite: root.overrides.vite, '@sveltejs/vite-plugin-svelte': manifest('ui').devDependencies['@sveltejs/vite-plugin-svelte'], tailwindcss: '4.3.5', '@tailwindcss/vite': '4.3.5',
     } }, null, 2));
   // 仅替换运行时依赖来源，保留所有 peer 范围；JSON 也是合法的 YAML。
   writeFileSync(join(temporary, 'pnpm-workspace.yaml'), JSON.stringify({
@@ -65,19 +65,21 @@ try {
     } finally { store.close(); }
   `);
   run('node', ['server.mjs']);
+  writeFileSync(join(temporary, 'app.css'), '@import "tailwindcss";\n@import "@svadmin/ui/tailwind.css";\n');
   writeFileSync(join(temporary, 'entry.ts'), `
     import { Type } from 'typebox';
     import { createBusinessSurfaceCatalog } from '@svadmin/surface/business';
     import { createInteractiveSurfaceCatalog, SurfaceWorkflowProvider } from '@svadmin/surface/interactive';
     import { SurfaceRenderer } from '@svadmin/surface/svelte';
-    import '@svadmin/ui/app.css';
+    import './app.css';
     import '@svadmin/surface/styles.css';
     export const catalog = createInteractiveSurfaceCatalog([{ id:'contacts.create',version:'1',label:'Create',approval:'confirm',inputSchema:Type.Object({name:Type.String()},{additionalProperties:false}) }], createBusinessSurfaceCatalog());
     export { SurfaceWorkflowProvider, SurfaceRenderer };
   `);
   writeFileSync(join(temporary, 'vite.config.mjs'), `
+    import tailwindcss from '@tailwindcss/vite';
     import { svelte } from '@sveltejs/vite-plugin-svelte';
-    export default { plugins:[svelte()], build:{ lib:{entry:'entry.ts',formats:['es'],fileName:'client'} } };
+    export default { plugins:[tailwindcss(), svelte()], build:{ lib:{entry:'entry.ts',formats:['es'],fileName:'client'} } };
   `);
   run('node', [join(temporary, 'node_modules/vite/bin/vite.js'), 'build']);
   const client = readdirSync(join(temporary, 'dist')).filter(name => name.endsWith('.js'))
