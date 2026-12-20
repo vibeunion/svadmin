@@ -61,6 +61,6 @@ describe('cross-package design system', () => {
     expect(entryCss).toContain('@import "./styles/ai-components.css";');
     const css = `${entryCss}\n${read('packages/ai-elements/src/styles/ai-components.css')}`;
     expect(css).toContain('var(--svadmin-motion-fast, 150ms)');
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*:active:not\(:disabled\) \{ transform: none; \}/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*:active:not\(:disabled\)\s*\{\s*transform:\s*none;\s*\}/);
   });
 });
