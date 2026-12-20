@@ -137,14 +137,14 @@ const coreResourceVariants = ['registered', 'unregistered', 'mutations', 'strict
 const rendererProject = 'scripts/fixtures/ui-rendering/tsconfig.svelte.json';
 const rendererCheckProject = 'scripts/fixtures/ui-rendering/tsconfig.svelte-check.json';
 
-// 先同步校验全部严格配置声明，避免进入并发编译后再因配置缺漏失败。
+// Validate all strict tsconfig flags synchronously up front before launching concurrent checks.
 for (const project of strictProjects) assertStrictProject(project);
 for (const name of coreResourceVariants) {
   assertStrictProject(`scripts/fixtures/core-resource-types/tsconfig.${name}.json`);
 }
 assertStrictProject(rendererProject);
 
-// 依赖 @sveltejs/ts-content-mapper 的项目在 oven-sh/bun#45163 落地前继续使用 @typescript/native。
+// Projects relying on @sveltejs/ts-content-mapper keep @typescript/native until oven-sh/bun#45163 lands.
 const contentMapperProjects = new Set<string>(['packages/core/tsconfig.component-tests.json']);
 const useBunIncrementalCheck =
   typeof Bun !== 'undefined' && Bun.semver.satisfies(Bun.version, '>=1.5.0');
@@ -165,7 +165,7 @@ function createPureTsProjectTask(label: string, project: string): TypeCheckTask 
 }
 
 const tasks: TypeCheckTask[] = [
-  // 原生模板检查耗时较长，优先入队以缩短整体长尾。
+  // Enqueue svelte-check first because template checking dominates tail latency.
   {
     label: `svelte-check: ${rendererCheckProject}`,
     command: process.execPath,

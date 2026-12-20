@@ -7,7 +7,7 @@ pathIgnorePatterns = ["e2e/**", "docs/**", "**/dist/**"]
 linker = "hoisted"
 
 [fmt]
-# 仓库现有风格为单引号、约 120 列；endOfLine=auto 避免 Windows CRLF 工作区误报未格式化。
+# Match existing repository style (single quotes, 120 columns); endOfLine=auto avoids CRLF false positives on Windows.
 singleQuote = true
 printWidth = 120
 endOfLine = "auto"
