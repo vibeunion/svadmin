@@ -71,7 +71,7 @@ function installedPackages(directory, visited = new Set()) {
 export function verifyVendorIntegrity(vendor) {
   const provenance = JSON.parse(readFileSync(resolve(vendor, 'provenance.json'), 'utf8'));
   for (const [file, originalHash] of Object.entries(provenance.originalFileHashes)) {
-    // 已审查的本地补丁也必须匹配固定哈希，不能通过修改清单跳过完整性检查。
+    // Reviewed local patches must still match pinned SHA-256 hashes and cannot bypass integrity verification.
     const expected = provenance.modifiedFiles.includes(file) ? provenance.modifiedFileHashes?.[file] : originalHash;
     const actual = createHash('sha256').update(readFileSync(resolve(vendor, file))).digest('hex');
     assert.equal(actual, expected, `Vendored parser/security source changed: ${file}`);
@@ -110,7 +110,7 @@ export function verifyStyleBoundary({ sourceOnly = false, packages = ['ui', 'ui-
       assert.ok(existsSync(directory), `${packageName} must be built before published-style verification`);
       for (const file of readdirSync(directory, { recursive: true })) {
         const normalized = String(file).replaceAll('\\', '/');
-        if (['ui', 'ai-elements', 'surface'].includes(packageName) && normalized === 'tailwind.css') continue;
+        if (['ui', 'ui-enterprise', 'ai-elements', 'surface'].includes(packageName) && normalized === 'tailwind.css') continue;
         if (normalized.endsWith('.css')) report(`${packageName}/dist/${normalized}`, cssProblems(readFileSync(resolve(directory, normalized), 'utf8')));
       }
     }

@@ -1,0 +1,57 @@
+/**
+ * `@svadmin/ui-enterprise/tailwind.css` — Tailwind v4 CSS-first stylesheet entry.
+ *
+ * Host usage (`src/app.css`):
+ *   @import "tailwindcss";
+ *   @import "@svadmin/ui/tailwind.css";
+ *   @import "@svadmin/ui-enterprise/tailwind.css";
+ */
+@layer theme, base, components, utilities;
+@custom-variant dark (&:where(.dark, .dark *, [data-color-scheme="dark"], [data-color-scheme="dark"] *));
+
+@source "./components";
+@source not "./components/**/*.test.*";
+@source not "./components/**/*.test-*";
+@source not "./components/**/*.spec.*";
+@source not "./components/**/*.spec-*";
+
+@import "../styles/enterprise-components.css";
+
+/* Map host semantic tokens without re-importing Preflight. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--card);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: max(2px, calc(var(--radius) - 2px));
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 4px);
+}

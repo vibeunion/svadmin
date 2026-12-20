@@ -5,11 +5,12 @@
   "type": "module",
   "sideEffects": [
     "./dist/enterprise.css",
-    "./styles/tailwind.css"
+    "./dist/tailwind.css",
+    "./styles/enterprise-components.css"
   ],
   "files": [
     "dist",
-    "styles",
+    "styles/enterprise-components.css",
     "README.md",
     "!dist/**/*.test.*",
     "!dist/**/*.test-*",
@@ -68,10 +69,10 @@
     },
     "./components/*": "./dist/components/*",
     "./tailwind.css": {
-      "svelte": "./styles/tailwind.css",
-      "import": "./styles/tailwind.css",
-      "style": "./styles/tailwind.css",
-      "default": "./styles/tailwind.css"
+      "svelte": "./dist/tailwind.css",
+      "import": "./dist/tailwind.css",
+      "style": "./dist/tailwind.css",
+      "default": "./dist/tailwind.css"
     }
   },
   "dependencies": {

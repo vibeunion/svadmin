@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(new URL('../packages/ui/package.json', import.meta.url));
 const postcss = require('postcss');
 
-test('@svadmin/ui, @svadmin/ai-elements, and @svadmin/surface publish CSS-first tailwind.css entries without retired static shims', () => {
+test('@svadmin/ui, @svadmin/ui-enterprise, @svadmin/ai-elements, and @svadmin/surface publish CSS-first tailwind.css entries without retired static shims', () => {
   const distEntryPath = resolve(root, 'packages/ui/dist/tailwind.css');
   assert.equal(existsSync(distEntryPath), true, 'packages/ui/dist/tailwind.css must exist');
   const distEntry = readFileSync(distEntryPath, 'utf8');
@@ -23,6 +23,10 @@ test('@svadmin/ui, @svadmin/ai-elements, and @svadmin/surface publish CSS-first 
   assert.doesNotMatch(distEntry, /--color-\*:\s*initial/u);
 
   for (const extraEntry of [
+    'packages/ui-enterprise/src/tailwind.css',
+    ...(existsSync(resolve(root, 'packages/ui-enterprise/dist/tailwind.css'))
+      ? ['packages/ui-enterprise/dist/tailwind.css']
+      : []),
     'packages/ai-elements/dist/tailwind.css',
     'packages/surface/dist/tailwind.css',
   ]) {
