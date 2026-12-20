@@ -65,6 +65,7 @@ export function resolveSurgicalPatchFromPrompt(
   spec: SurfaceSpec,
   promptText: string,
   fallbackWidgetId?: string | null,
+  catalog?: SurfaceCatalog,
 ): InferredSurgicalPatchPlan | null {
   const mentions = extractWidgetMentions(promptText);
   const candidateId =
@@ -100,7 +101,7 @@ export function resolveSurgicalPatchFromPrompt(
         ? prevProps['yField']
         : 'stock';
 
-  // 1. 故意触发越权字段探测（验证 applySurfaceSurgicalPatch Fail-Closed RBAC 门禁）
+  // 1. Deliberate unauthorized PII / dataSource probe to verify Fail-Closed RBAC gating
   if (lower.includes('越权') || lower.includes('unauthorized') || lower.includes('email')) {
     return {
       targetWidgetId: targetWidget.id,
@@ -118,27 +119,30 @@ export function resolveSurgicalPatchFromPrompt(
     };
   }
 
-  // 2. 环形占比饼图切换
+  // 2. Donut PieChart surgical upgrade (falls back only when pie-chart is absent from catalog)
   if (lower.includes('饼图') || lower.includes('环形') || lower.includes('占比') || lower.includes('donut') || lower.includes('pie')) {
-    return {
-      targetWidgetId: targetWidget.id,
-      patch: {
+    const hasPieChart = !catalog || catalog.widgets.some((w) => w.type === 'pie-chart');
+    if (hasPieChart) {
+      return {
         targetWidgetId: targetWidget.id,
-        nextType: 'pie-chart',
-        props: {
-          title: `${cleanTitle} (Donut Share)`,
-          labelField: catField,
-          valueField: valField,
-          donut: true,
-          showLegend: true,
+        patch: {
+          targetWidgetId: targetWidget.id,
+          nextType: 'pie-chart',
+          props: {
+            title: `${cleanTitle} (Donut Share)`,
+            labelField: catField,
+            valueField: valField,
+            donut: true,
+            showLegend: true,
+          },
         },
-      },
-      summaryZh: `已将 @widget:${targetWidget.id} 局部升级为环形占比图 (pie-chart, donut=true)，其余节点零重绘`,
-      summaryEn: `Surgically upgraded @widget:${targetWidget.id} to Donut PieChart without re-mounting sibling widgets`,
-    };
+        summaryZh: `已将 @widget:${targetWidget.id} 局部升级为环形占比图 (pie-chart, donut=true)，其余节点零重绘`,
+        summaryEn: `Surgically upgraded @widget:${targetWidget.id} to Donut PieChart without re-mounting sibling widgets`,
+      };
+    }
   }
 
-  // 3. 折线趋势图切换
+  // 3. LineChart trend surgical upgrade (matches lineChartPropsSchema: labelField, valueField, showDots)
   if (lower.includes('折线') || lower.includes('趋势') || lower.includes('line') || lower.includes('trend')) {
     return {
       targetWidgetId: targetWidget.id,
@@ -147,17 +151,17 @@ export function resolveSurgicalPatchFromPrompt(
         nextType: 'line-chart',
         props: {
           title: `${cleanTitle} (Line Trend)`,
-          xField: catField,
-          yField: valField,
-          showValues: true,
+          labelField: catField,
+          valueField: valField,
+          showDots: true,
         },
       },
-      summaryZh: `已将 @widget:${targetWidget.id} 局部升级为折线趋势图 (line-chart, xField=${catField}, yField=${valField})`,
-      summaryEn: `Surgically upgraded @widget:${targetWidget.id} to LineChart (xField=${catField}, yField=${valField})`,
+      summaryZh: `已将 @widget:${targetWidget.id} 局部升级为折线趋势图 (line-chart, labelField=${catField}, valueField=${valField})`,
+      summaryEn: `Surgically upgraded @widget:${targetWidget.id} to LineChart (labelField=${catField}, valueField=${valField})`,
     };
   }
 
-  // 4. 柱状图恢复/切换
+  // 4. BarChart restore / switch
   if (lower.includes('柱状') || lower.includes('条形') || lower.includes('bar')) {
     return {
       targetWidgetId: targetWidget.id,
@@ -176,27 +180,42 @@ export function resolveSurgicalPatchFromPrompt(
     };
   }
 
-  // 5. KPI 指标卡色调与描述局部增强
+  // 5. KPI Metric card surgical update (includes tone only when catalog schema supports styled metrics)
   if (targetWidget.type === 'metric' || lower.includes('告警') || lower.includes('warning') || lower.includes('danger') || lower.includes('success')) {
     const tone = lower.includes('danger') ? 'danger' : lower.includes('success') ? 'success' : 'warning';
+    const format =
+      prevProps['format'] === 'currency' || prevProps['format'] === 'percent'
+        ? prevProps['format']
+        : 'number';
+    const nextMetricProps: Record<string, string> = {
+      label: cleanTitle,
+      format,
+      description: `Updated (${tone}) via @widget Point-and-Ask`,
+    };
+    if (format === 'currency') {
+      nextMetricProps['currency'] =
+        typeof prevProps['currency'] === 'string' ? prevProps['currency'] : 'USD';
+    }
+    const metricDef = catalog?.widgets.find((w) => w.type === 'metric');
+    const metricSchema = metricDef?.propsSchema as
+      | { properties?: Record<string, unknown> }
+      | undefined;
+    if (spec.catalogVersion === 'svadmin/styled-v1' || Boolean(metricSchema?.properties?.['tone'])) {
+      nextMetricProps['tone'] = tone;
+    }
     return {
       targetWidgetId: targetWidget.id,
       patch: {
         targetWidgetId: targetWidget.id,
         nextType: 'metric',
-        props: {
-          ...prevProps,
-          label: `${cleanTitle}`,
-          tone,
-          description: 'Updated via @widget Point-and-Ask',
-        },
+        props: nextMetricProps,
       },
       summaryZh: `已将指标卡 @widget:${targetWidget.id} 色调局部更新为 ${tone}`,
       summaryEn: `Surgically updated metric @widget:${targetWidget.id} tone to ${tone}`,
     };
   }
 
-  // 6. 通用标题局部增量更新
+  // 6. Generic title / label surgical prop patch
   const titleKey = 'label' in prevProps && !('title' in prevProps) ? 'label' : 'title';
   return {
     targetWidgetId: targetWidget.id,

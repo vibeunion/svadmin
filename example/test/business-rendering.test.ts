@@ -72,6 +72,7 @@ describe('business rendering migration inventory', () => {
           'features/ecosystem-showcase/EcosystemV5Section.svelte',
           'features/ecosystem-showcase/EcosystemV6Section.svelte',
           'features/generative-workbench/GenerativeWorkbenchPage.svelte',
+          'features/generative-workbench/WorkbenchSurgicalPanel.svelte',
           'features/people/MenuManagementPage.svelte',
           'features/showcase/DesignPrinciplesPage.svelte',
           'features/templates/DockPanelContent.svelte',

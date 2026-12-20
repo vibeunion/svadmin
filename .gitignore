@@ -60,3 +60,7 @@ output/
 storybook-static/
 .cache/
 figma-*.png
+
+# Generated Starlight component API catalogs (materialized during docs dev/build)
+docs/src/content/docs/components/api-catalog.md
+docs/src/content/docs/zh-cn/components/api-catalog.md
