@@ -4,8 +4,8 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
+    "dev": "bun ../scripts/component-docs.ts --write && astro dev",
+    "build": "bun ../scripts/component-docs.ts --write && astro build",
     "preview": "astro preview"
   },
   "dependencies": {
