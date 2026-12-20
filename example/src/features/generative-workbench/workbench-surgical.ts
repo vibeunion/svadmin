@@ -34,13 +34,13 @@ export function buildSurgicalDraftForWidget(
 ): string {
   if (widgetType.includes('chart')) {
     return isZh
-      ? `@widget:${widgetId} 升级为折线趋势图并展示数据标签`
-      : `@widget:${widgetId} Upgrade to LineChart with value labels`;
+      ? `@widget:${widgetId} 升级为折线趋势图并展示数据节点`
+      : `@widget:${widgetId} Upgrade to LineChart with data dots`;
   }
   if (widgetType === 'metric') {
     return isZh
-      ? `@widget:${widgetId} 切换为告警高亮色调 (warning)`
-      : `@widget:${widgetId} Highlight metric with warning tone`;
+      ? `@widget:${widgetId} 更新指标审计摘要说明`
+      : `@widget:${widgetId} Highlight metric with audit description`;
   }
   return isZh
     ? `@widget:${widgetId} 更新组件标题并突出重点审计信息`
@@ -65,6 +65,7 @@ export function resolveSurgicalPatchFromPrompt(
   spec: SurfaceSpec,
   promptText: string,
   fallbackWidgetId?: string | null,
+  catalog?: SurfaceCatalog,
 ): InferredSurgicalPatchPlan | null {
   const mentions = extractWidgetMentions(promptText);
   const candidateId =
@@ -85,7 +86,7 @@ export function resolveSurgicalPatchFromPrompt(
       : typeof prevProps['label'] === 'string'
         ? prevProps['label']
         : targetWidget.id;
-  const cleanTitle = rawTitle.replace(/\s*\((?:Line Trend|Donut Share|Bar Compare|Surgical Patch)\)$/u, '');
+  const cleanTitle = rawTitle.replace(/\s*\((?:Line Trend|Area Trend|Donut Share|Bar Compare|Surgical Patch)\)$/u, '');
 
   const catField =
     typeof prevProps['labelField'] === 'string'
@@ -99,6 +100,10 @@ export function resolveSurgicalPatchFromPrompt(
       : typeof prevProps['yField'] === 'string'
         ? prevProps['yField']
         : 'stock';
+
+  const supportsPieChart = catalog?.widgets.some((w) => w.type === 'pie-chart') ?? false;
+  const supportsMetricTone =
+    (catalog !== undefined && catalog.version !== 'svadmin/v1') || 'tone' in prevProps;
 
   // 1. 故意触发越权字段探测（验证 applySurfaceSurgicalPatch Fail-Closed RBAC 门禁）
   if (lower.includes('越权') || lower.includes('unauthorized') || lower.includes('email')) {
@@ -118,28 +123,46 @@ export function resolveSurgicalPatchFromPrompt(
     };
   }
 
-  // 2. 环形占比饼图切换
+  // 2. 环形占比饼图切换（若当前 Catalog 未注册 pie-chart 则回退为填充面积折线趋势图）
   if (lower.includes('饼图') || lower.includes('环形') || lower.includes('占比') || lower.includes('donut') || lower.includes('pie')) {
+    if (supportsPieChart) {
+      return {
+        targetWidgetId: targetWidget.id,
+        patch: {
+          targetWidgetId: targetWidget.id,
+          nextType: 'pie-chart',
+          props: {
+            title: `${cleanTitle} (Donut Share)`,
+            labelField: catField,
+            valueField: valField,
+            donut: true,
+            showLegend: true,
+          },
+        },
+        summaryZh: `已将 @widget:${targetWidget.id} 局部升级为环形占比图 (pie-chart, donut=true)，其余节点零重绘`,
+        summaryEn: `Surgically upgraded @widget:${targetWidget.id} to Donut PieChart without re-mounting sibling widgets`,
+      };
+    }
     return {
       targetWidgetId: targetWidget.id,
       patch: {
         targetWidgetId: targetWidget.id,
-        nextType: 'pie-chart',
+        nextType: 'line-chart',
         props: {
-          title: `${cleanTitle} (Donut Share)`,
+          title: `${cleanTitle} (Area Trend)`,
           labelField: catField,
           valueField: valField,
-          donut: true,
-          showLegend: true,
+          showDots: true,
+          fill: true,
         },
       },
-      summaryZh: `已将 @widget:${targetWidget.id} 局部升级为环形占比图 (pie-chart, donut=true)，其余节点零重绘`,
-      summaryEn: `Surgically upgraded @widget:${targetWidget.id} to Donut PieChart without re-mounting sibling widgets`,
+      summaryZh: `已将 @widget:${targetWidget.id} 局部升级为填充面积趋势图 (line-chart, fill=true)`,
+      summaryEn: `Surgically upgraded @widget:${targetWidget.id} to filled LineChart trend`,
     };
   }
 
-  // 3. 折线趋势图切换
-  if (lower.includes('折线') || lower.includes('趋势') || lower.includes('line') || lower.includes('trend')) {
+  // 3. 折线趋势图切换（严格遵循 builtin-schemas.ts lineChartPropsSchema: labelField + valueField + showDots + fill）
+  if (lower.includes('折线') || lower.includes('趋势') || lower.includes('line') || lower.includes('trend') || lower.includes('area')) {
     return {
       targetWidgetId: targetWidget.id,
       patch: {
@@ -147,13 +170,14 @@ export function resolveSurgicalPatchFromPrompt(
         nextType: 'line-chart',
         props: {
           title: `${cleanTitle} (Line Trend)`,
-          xField: catField,
-          yField: valField,
-          showValues: true,
+          labelField: catField,
+          valueField: valField,
+          showDots: true,
+          fill: true,
         },
       },
-      summaryZh: `已将 @widget:${targetWidget.id} 局部升级为折线趋势图 (line-chart, xField=${catField}, yField=${valField})`,
-      summaryEn: `Surgically upgraded @widget:${targetWidget.id} to LineChart (xField=${catField}, yField=${valField})`,
+      summaryZh: `已将 @widget:${targetWidget.id} 局部升级为折线趋势图 (line-chart, labelField=${catField}, valueField=${valField})`,
+      summaryEn: `Surgically upgraded @widget:${targetWidget.id} to LineChart (labelField=${catField}, valueField=${valField})`,
     };
   }
 
@@ -176,7 +200,7 @@ export function resolveSurgicalPatchFromPrompt(
     };
   }
 
-  // 5. KPI 指标卡色调与描述局部增强
+  // 5. KPI 指标卡局部增强（仅在 Catalog 支持 tone 时写入 tone，保持 additionalProperties: false 严格通过）
   if (targetWidget.type === 'metric' || lower.includes('告警') || lower.includes('warning') || lower.includes('danger') || lower.includes('success')) {
     const tone = lower.includes('danger') ? 'danger' : lower.includes('success') ? 'success' : 'warning';
     return {
@@ -187,12 +211,12 @@ export function resolveSurgicalPatchFromPrompt(
         props: {
           ...prevProps,
           label: `${cleanTitle}`,
-          tone,
+          ...(supportsMetricTone ? { tone } : {}),
           description: 'Updated via @widget Point-and-Ask',
         },
       },
-      summaryZh: `已将指标卡 @widget:${targetWidget.id} 色调局部更新为 ${tone}`,
-      summaryEn: `Surgically updated metric @widget:${targetWidget.id} tone to ${tone}`,
+      summaryZh: `已对指标卡 @widget:${targetWidget.id} 应用局部审计摘要更新`,
+      summaryEn: `Surgically updated metric @widget:${targetWidget.id} audit description`,
     };
   }
 

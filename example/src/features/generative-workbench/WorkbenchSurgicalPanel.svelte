@@ -122,7 +122,7 @@
             return;
           }
 
-          const plan = resolveSurgicalPatchFromPrompt(spec, promptText, activeTargetId);
+          const plan = resolveSurgicalPatchFromPrompt(spec, promptText, activeTargetId, catalog);
           if (!plan) {
             yield isZh
               ? '未识别到目标组件，请先点击画布上的 `@widget:<id>` 徽标拾取目标。'
@@ -281,8 +281,8 @@
           onclick={() =>
             dispatchWorkbenchSurgicalDraft(
               isZh
-                ? `@widget:${activeTargetId} 升级为折线趋势图并展示数据标签`
-                : `@widget:${activeTargetId} Upgrade to LineChart with value labels`,
+                ? `@widget:${activeTargetId} 升级为折线趋势图并展示数据节点`
+                : `@widget:${activeTargetId} Upgrade to LineChart with data dots`,
               false,
             )}
         >
@@ -295,12 +295,12 @@
           onclick={() =>
             dispatchWorkbenchSurgicalDraft(
               isZh
-                ? `@widget:${activeTargetId} 切换为环形占比饼图`
-                : `@widget:${activeTargetId} Upgrade to Donut PieChart`,
+                ? `@widget:${activeTargetId} 切换为柱状对比图`
+                : `@widget:${activeTargetId} Switch back to BarChart comparison`,
               false,
             )}
         >
-          {isZh ? '预填 -> 环形饼图' : 'Prefill -> Donut'}
+          {isZh ? '预填 -> 柱状对比图' : 'Prefill -> BarChart'}
         </Button>
       {/if}
       <Button
