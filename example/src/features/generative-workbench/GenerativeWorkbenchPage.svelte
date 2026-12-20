@@ -403,6 +403,12 @@
             inspectMode={surgicalInspectMode}
             selectedWidgetId={surgicalSelectedWidgetId}
             onInspectWidget={(payload) => {
+              if (streamingActive) {
+                stopStreamTimer();
+                applyDslStep(nonEmptyLines(dslSource).length);
+              } else {
+                stopStreamTimer();
+              }
               surgicalSelectedWidgetId = payload.widgetId;
               const draft = buildSurgicalDraftForWidget(payload.widgetId, payload.widgetType, isZh);
               dispatchWorkbenchSurgicalDraft(draft, false);
