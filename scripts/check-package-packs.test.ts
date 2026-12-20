@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { isUnexpectedPackedTestArtifact, packedConsumerDependencies, packedRuntimeOverrides, publishedWorkspaceManifest, stagePublishedPack, surfaceMinimumRuntimeOverrides } from './check-package-packs';
+import { assertPackedCssReferences, isUnexpectedPackedTestArtifact, packedConsumerDependencies, packedRuntimeOverrides, publishedWorkspaceManifest, stagePublishedPack, stripCssComments, surfaceMinimumRuntimeOverrides } from './check-package-packs';
 
 test('only the shipped customer acceptance test is exempt from the packed test exclusion', () => {
   const shipped = 'blueprints/customer-workspace/tests/workspace.spec.ts';
@@ -216,7 +216,7 @@ test('publication replaces workspace shorthand but preserves versions, explicit 
 test('npm strict consumer installs actual local transitive tarballs and preserves peer constraints', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'pack-closure-test-'));
   const { manifests, results } = fixture();
-  // 使用无外网依赖的真实 tarball，验证消费清单能交给 npm，而不修改包内依赖。
+  // Use real offline tarballs to verify consumer manifests install cleanly via npm without mutating inner package manifests.
   manifests.set('@svadmin/ui', {
     name: '@svadmin/ui',
     dependencies: { '@svadmin/devtools-contract': 'workspace:*' },
@@ -267,3 +267,70 @@ test('npm strict consumer installs actual local transitive tarballs and preserve
     await rm(directory, { recursive: true, force: true });
   }
 }, 30_000);
+
+test('packed CSS @source and relative @import verification enforces tarball path existence and preserves quoted globs', () => {
+  const enterpriseFiles = new Set([
+    'package.json',
+    'dist/index.js',
+    'dist/enterprise.css',
+    'dist/tailwind.css',
+    'dist/components/ApprovalCenter.svelte',
+    'styles/enterprise-components.css',
+  ]);
+
+  const validCss = [
+    '/* Example comment mentioning @source "../src/components"; and @import "./ghost.css"; */',
+    '@layer theme, base, components, utilities;',
+    '@source "./components";',
+    '@source not "./components/**/*.test.*";',
+    '@source not "./components/**/*.spec.*";',
+    '@source inline("bg-primary text-primary-foreground");',
+    '@import "../styles/enterprise-components.css";',
+    '@import "@xyflow/svelte/dist/style.css";',
+  ].join('\n');
+
+  expect(stripCssComments(validCss)).toContain('@source not "./components/**/*.test.*";');
+  expect(() =>
+    assertPackedCssReferences('@svadmin/ui-enterprise', 'dist/tailwind.css', validCss, enterpriseFiles),
+  ).not.toThrow();
+
+  // Exact regression from @svadmin/ui-enterprise@0.6.0 where styles/tailwind.css pointed to unpackaged ../src/components.
+  expect(() =>
+    assertPackedCssReferences(
+      '@svadmin/ui-enterprise',
+      'styles/tailwind.css',
+      '@import "./enterprise-components.css";\n@source "../src/components";\n',
+      enterpriseFiles,
+    ),
+  ).toThrow('resolves to "src/components", which is missing from the packed tarball');
+
+  // Uncompiled file extension target (e.g. recipes.ts instead of recipes.js).
+  expect(() =>
+    assertPackedCssReferences(
+      '@svadmin/ui',
+      'dist/tailwind.css',
+      '@source "./recipes.ts";',
+      new Set(['dist/tailwind.css', 'dist/recipes.js']),
+    ),
+  ).toThrow('resolves to "dist/recipes.ts", which is missing from the packed tarball');
+
+  // Missing relative @import target inside packed stylesheet.
+  expect(() =>
+    assertPackedCssReferences(
+      '@svadmin/ui-enterprise',
+      'dist/tailwind.css',
+      '@import "./styles/missing.css";',
+      enterpriseFiles,
+    ),
+  ).toThrow('resolves to "dist/styles/missing.css", which is missing from the packed tarball');
+
+  // Escaping package root is always rejected.
+  expect(() =>
+    assertPackedCssReferences(
+      '@svadmin/ui-enterprise',
+      'dist/tailwind.css',
+      '@source "../../outside";',
+      enterpriseFiles,
+    ),
+  ).toThrow('escapes the package root');
+});

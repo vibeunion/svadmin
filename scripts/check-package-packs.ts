@@ -2,7 +2,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import type { SpawnSyncReturns } from 'node:child_process';
 import { access, cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { cpus, tmpdir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { basename, join, posix, resolve } from 'node:path';
 import { AI_ELEMENT_PARITY } from '../packages/ai-elements/src/parity-manifest.js';
 
 interface PackFile {
@@ -171,11 +171,23 @@ const expectations: PackageExpectation[] = [
       'dist/index.js',
       'dist/index.d.ts',
       'dist/enterprise.css',
+      'dist/tailwind.css',
+      'styles/enterprise-components.css',
     ],
     contentAssertions: [
       {
         path: 'dist/enterprise.css',
         excludes: ['@theme', '@source', '@apply', '@import "tailwindcss"'],
+      },
+      {
+        path: 'dist/tailwind.css',
+        includes: [
+          '@layer theme, base, components, utilities;',
+          '@source "./components";',
+          '@import "../styles/enterprise-components.css";',
+          '@custom-variant dark',
+        ],
+        excludes: ['../src/components', '@apply', '@import "tailwindcss"'],
       },
     ],
   },
@@ -325,9 +337,111 @@ function assert(condition: unknown, message: string): asserts condition {
 }
 
 // CSS entries document host usage in header comments, so assertions must inspect
-// real stylesheet statements rather than comment snippets.
-function stripCssComments(content: string): string {
-  return content.replace(/\/\*[\s\S]*?\*\//gu, '');
+// real stylesheet statements while preserving `/*` sequences inside quoted globs.
+export function stripCssComments(content: string): string {
+  let output = '';
+  for (let index = 0; index < content.length; ) {
+    if (content.startsWith('/*', index)) {
+      const closeIndex = content.indexOf('*/', index + 2);
+      if (closeIndex < 0) break;
+      output += ' ';
+      index = closeIndex + 2;
+      continue;
+    }
+    const char = content[index];
+    if (char === '"' || char === "'") {
+      const quote = char;
+      output += quote;
+      index += 1;
+      while (index < content.length) {
+        const current = content[index] ?? '';
+        output += current;
+        index += 1;
+        if (current === '\\' && index < content.length) {
+          output += content[index] ?? '';
+          index += 1;
+          continue;
+        }
+        if (current === quote) break;
+      }
+      continue;
+    }
+    output += char ?? '';
+    index += 1;
+  }
+  return output;
+}
+
+function staticCssSourcePrefix(specifier: string): string {
+  const segments = specifier.split('/');
+  const staticSegments: string[] = [];
+  for (const segment of segments) {
+    if (/[*?[\]{}]/u.test(segment)) break;
+    staticSegments.push(segment);
+  }
+  return staticSegments.length > 0 ? staticSegments.join('/') : '.';
+}
+
+function tarballHasPathOrDirectory(filePaths: ReadonlySet<string>, target: string): boolean {
+  if (target === '.' || target === '') return filePaths.size > 0;
+  const clean = target.replace(/\/+$/u, '');
+  if (filePaths.has(clean)) return true;
+  const prefix = `${clean}/`;
+  for (const entry of filePaths) {
+    if (entry.startsWith(prefix)) return true;
+  }
+  return false;
+}
+
+export function assertPackedCssReferences(
+  packageName: string,
+  cssPath: string,
+  cssContent: string,
+  filePaths: ReadonlySet<string>,
+): void {
+  const normalizedCssPath = cssPath.replace(/\\/gu, '/').replace(/^\.\//u, '');
+  const cssDirectory = posix.dirname(normalizedCssPath);
+  const stripped = stripCssComments(cssContent);
+
+  for (const match of stripped.matchAll(/@source\s+(not\s+)?(?:inline\s*\([^)]*\)|(["'])([^"']+)\2)\s*;/gu)) {
+    const specifier = match[3]?.trim();
+    if (specifier === undefined) continue;
+    const isNegated = Boolean(match[1]);
+    const directiveLabel = `@source ${isNegated ? 'not ' : ''}${JSON.stringify(specifier)}`;
+    assert(
+      !specifier.startsWith('/'),
+      `${packageName}: ${normalizedCssPath} ${directiveLabel} must not use an absolute path`,
+    );
+    const prefix = staticCssSourcePrefix(specifier);
+    const target = posix.normalize(posix.join(cssDirectory, prefix)).replace(/\/+$/u, '');
+    assert(
+      target !== '..' && !target.startsWith('../'),
+      `${packageName}: ${normalizedCssPath} ${directiveLabel} escapes the package root (-> ${target})`,
+    );
+    assert(
+      tarballHasPathOrDirectory(filePaths, target),
+      `${packageName}: ${normalizedCssPath} ${directiveLabel} resolves to "${target}", which is missing from the packed tarball`,
+    );
+  }
+
+  for (const match of stripped.matchAll(/@import\s+(?:url\(\s*(?:(["'])([^"']+)\1|([^\s)"']+))\s*\)|(["'])([^"']+)\4)[^;]*;/gu)) {
+    const specifier = (match[2] ?? match[3] ?? match[5] ?? '').trim();
+    if (specifier.length === 0) continue;
+    assert(
+      !specifier.startsWith('/'),
+      `${packageName}: ${normalizedCssPath} @import ${JSON.stringify(specifier)} must not use an absolute path`,
+    );
+    if (!specifier.startsWith('./') && !specifier.startsWith('../')) continue;
+    const target = posix.normalize(posix.join(cssDirectory, specifier));
+    assert(
+      target !== '..' && !target.startsWith('../'),
+      `${packageName}: ${normalizedCssPath} @import ${JSON.stringify(specifier)} escapes the package root (-> ${target})`,
+    );
+    assert(
+      filePaths.has(target),
+      `${packageName}: ${normalizedCssPath} @import ${JSON.stringify(specifier)} resolves to "${target}", which is missing from the packed tarball`,
+    );
+  }
 }
 
 function isTestArtifactPath(path: string): boolean {
@@ -897,7 +1011,7 @@ export function packedConsumerDependencies(
     visited.add(name);
     dependencies[name] = `file:${resolve(packDirectory, pack.filename)}`;
 
-    // 只展开本地运行时依赖；显式选择的最低兼容版本和外部 peer 约束保持原样。
+    // Expand local runtime dependencies only; keep explicitly pinned minimum versions and external peers untouched.
     const runtimeDependencies = {
       ...manifest.dependencies,
       ...manifest.optionalDependencies,
@@ -938,7 +1052,7 @@ export function packedRuntimeOverrides(
     if (!source.startsWith('file:')) continue;
     const manifest = manifests.get(name);
     if (!manifest) continue;
-    // 只替换本次消费者选中的运行时 tarball；不覆盖 peer 或最低发布版本。
+    // Override only runtime tarballs selected for this consumer without masking peers or minimum published versions.
     for (const dependency of Object.keys({ ...manifest.dependencies, ...manifest.optionalDependencies })) {
       const target = dependencies[dependency];
       if (manifests.has(dependency) && target?.startsWith('file:')) {
@@ -1001,7 +1115,7 @@ export async function stagePublishedPack(
     const manifestPath = join(packageDirectory, 'package.json');
     const original = JSON.parse(await readFile(manifestPath, 'utf8')) as PackageManifest;
     const published = publishedWorkspaceManifest(original, versions);
-    // 仅改解包后的临时清单；源目录和实际发布版本不变，禁止再次执行生命周期脚本。
+    // Rewrite only the unpacked staging manifest without mutating source files or re-running lifecycle scripts.
     await writeFile(manifestPath, `${JSON.stringify(published, null, 2)}\n`);
     const packed = parsePackResult(await runAsync('npm', [
       'pack', '--ignore-scripts', '--json', '--pack-destination', packDirectory,
@@ -1264,7 +1378,7 @@ async function verifyAiElementsPnpmConsumer(
       },
       devDependencies: {
         '@sveltejs/vite-plugin-svelte': sveltePluginVersion,
-        // Svelte 编译器经 esrap 暴露此可选 peer，严格声明检查需要显式安装。
+        // Svelte's compiler exposes this optional peer via esrap; strict declaration checking requires it explicitly.
         '@typescript-eslint/types': '^8.2.0',
         typescript: typescriptVersion,
         vite: viteVersion,
@@ -1415,10 +1529,14 @@ const resolvable = [
   '@svadmin/ai-elements/contracts',
   '@svadmin/ai-elements/parity',
   '@svadmin/ai-elements/ai.css',
+  '@svadmin/ai-elements/tailwind.css',
   ...${JSON.stringify(aiElementComponentSpecifiers)},
   '@svadmin/ui',
   '@svadmin/ui/components/AdminApp.svelte',
   '@svadmin/ui/tailwind.css',
+  '@svadmin/ui-enterprise',
+  '@svadmin/ui-enterprise/enterprise.css',
+  '@svadmin/ui-enterprise/tailwind.css',
   '@svadmin/editor',
   '@svadmin/editor/components/Editor.svelte',
   '@svadmin/editor/editor.css',
@@ -1431,6 +1549,7 @@ const resolvable = [
   '@svadmin/lite/enhance.js',
   '@svadmin/surface',
   '@svadmin/surface/svelte',
+  '@svadmin/surface/tailwind.css',
 ];
 
 for (const specifier of resolvable) {
@@ -1548,8 +1667,8 @@ interface SurfaceCompatibility {
   };
 }
 
-// UI 0.127.0 的 ^0.6.12 会选到要求 core ^0.83.0 的新版 devtools。
-// 最低组合固定兼容的已发布运行时，不覆盖其 peer 声明或使用当前源码 tarball。
+// UI 0.127.0's ^0.6.12 range resolves newer devtools releases that require core ^0.83.0.
+// Pin the compatible published runtime for the minimum-supported combination without overriding peer declarations.
 export const surfaceMinimumRuntimeOverrides: Readonly<Record<string, string>> = {
   '@svadmin/ui>@svadmin/devtools': '0.6.12',
 };
@@ -1705,6 +1824,12 @@ async function main(): Promise<void> {
           assert(filePaths.has(target), `${manifest.name}: manifest target is missing from tarball: ${target}`);
         }
 
+        for (const file of result.files) {
+          if (!file.path.endsWith('.css')) continue;
+          const packedCssContent = await readFile(join(packageDirectory, file.path), 'utf8');
+          assertPackedCssReferences(manifest.name, file.path, packedCssContent, filePaths);
+        }
+
         assert(
           !result.files.some((file) => isUnexpectedPackedTestArtifact(manifest.name, file.path)),
           `${manifest.name}: tarball unexpectedly publishes test or fixture files`,
@@ -1771,7 +1896,7 @@ async function main(): Promise<void> {
     const createSvadminPack = results.get('@svadmin/create');
     assert(createSvadminPack, '@svadmin/create: missing tarball for packed CLI verification');
 
-    // 预先热身 npx pnpm 缓存，避免多个并发消费者安装同时首次下载 pnpm 导致缓存竞争。
+    // Warm the npx pnpm cache once up front to prevent concurrent consumer installs from racing on initial download.
     await runAsync('npx', ['--yes', `pnpm@${pnpmVersion}`, '--version'], temporaryDirectory);
 
     const consumerConcurrency = resolvePackConcurrency('SVADMIN_PACK_CONSUMER_CONCURRENCY', 3);
