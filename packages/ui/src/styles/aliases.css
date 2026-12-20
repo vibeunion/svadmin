@@ -89,3 +89,10 @@
   --color-neutral-8: var(--muted-foreground);
   --color-neutral-10: var(--foreground);
 }
+
+@layer components {
+  :is([data-slot="button"], [data-svadmin-button], .svadmin-button):is([data-variant="ghost"], [data-variant="link"], [data-variant="text"], [data-variant="dashed"], .svadmin-button--ghost, .svadmin-button--link, .svadmin-button--text, .svadmin-button--dashed),
+  .layout-clean-flat :is([data-slot="button"], .svadmin-button):is([data-variant="ghost"], [data-variant="link"], [data-variant="text"], [data-variant="dashed"], .svadmin-button--ghost, .svadmin-button--link, .svadmin-button--text, .svadmin-button--dashed) {
+    box-shadow: none;
+  }
+}

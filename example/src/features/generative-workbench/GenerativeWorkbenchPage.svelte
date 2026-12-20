@@ -3,6 +3,7 @@
   import { captureAdminContext } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
   import { Badge, Button, ContentPageHeader, ContentPageShell, Textarea } from '@svadmin/ui';
+  import { createRichSurfaceCatalog } from '@svadmin/surface/rich';
   import { SurfaceRenderer, defaultSurfaceCatalog } from '@svadmin/surface/svelte';
   import type { SurfaceInteractionEvent, SurfacePendingWidget, SurfaceRepairAction, SurfacePolicy, SurfaceSpec } from '@svadmin/surface';
   import SurfaceCodegenToolbar from '../../components/SurfaceCodegenToolbar.svelte';
@@ -25,6 +26,7 @@
     type WorkbenchRoleId,
   } from './workbench-model.js';
 
+  const workbenchCatalog = createRichSurfaceCatalog(defaultSurfaceCatalog);
   const adminContext = captureAdminContext();
   const i18n = useTranslation();
   const isZh = $derived(i18n.locale === 'zh-CN');
@@ -66,7 +68,7 @@
       totalLineCount > 0;
     return buildSurfaceExportBundle({
       spec: currentSpec,
-      catalog: defaultSurfaceCatalog,
+      catalog: workbenchCatalog,
       ...(useLiveDsl ? { dslSourceOverride: dslSource } : {}),
     });
   });
@@ -123,7 +125,7 @@
     const step = evaluateDslLinesUpTo({
       lines,
       count: targetLineCount,
-      catalog: defaultSurfaceCatalog,
+      catalog: workbenchCatalog,
       policy: policyOverride,
       collector: diagStore.collector,
     });
@@ -184,7 +186,7 @@
     stopStreamTimer();
     const evaluated = evaluateProposalRepair({
       rawInput: repairJsonSource,
-      catalog: defaultSurfaceCatalog,
+      catalog: workbenchCatalog,
       policy: policyOverride,
       collector: diagStore.collector,
     });
@@ -216,7 +218,7 @@
     contextPrompt = resolved.contextPrompt;
     systemPromptPreview = buildWorkbenchSystemPromptPreview(
       'Build an operations fulfillment overview',
-      defaultSurfaceCatalog,
+      workbenchCatalog,
       resolved.policy,
       resolved.contextPrompt,
     );
@@ -396,7 +398,7 @@
           <SurfaceRenderer
             spec={currentSpec}
             policy={activePolicy}
-            catalog={defaultSurfaceCatalog}
+            catalog={workbenchCatalog}
             pendingWidgets={currentPendingWidgets}
             scopeKey={`workbench:${activeRole}`}
             locale={i18n.locale}
@@ -437,7 +439,7 @@
     <WorkbenchSurgicalPanel
       spec={currentSpec}
       policy={activePolicy}
-      catalog={defaultSurfaceCatalog}
+      catalog={workbenchCatalog}
       collector={diagStore.collector}
       {isZh}
       locale={i18n.locale}
