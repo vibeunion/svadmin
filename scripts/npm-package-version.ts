@@ -116,7 +116,9 @@ if (import.meta.main) {
   try {
     const [name, version, ...flags] = process.argv.slice(2);
     if (!name || !version) {
-      throw new Error('Usage: bun scripts/npm-package-version.ts <package-name> <version> [--wait <seconds>]');
+      throw new Error(
+        `Usage: bun scripts/npm-package-version.ts <package-name> <version> [--wait <seconds>] (正数等待下限 ${MIN_CLI_PROPAGATION_WAIT_SECONDS}s)`,
+      );
     }
     const budgetMs = resolveCliWaitBudgetMs(flags);
     if (budgetMs === 0) {

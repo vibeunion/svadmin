@@ -408,8 +408,8 @@ jobs:
                     continue
                   fi
                   # registry 传播有延迟：同一次发布里刚推送的 UI 需要有限重试，否则会把抖动当成未发布。
-                  if ! SCAFFOLD_UI_STATUS=$(bun scripts/npm-package-version.ts "@svadmin/ui" "$SCAFFOLD_UI_VERSION" --wait 120) || [ "$SCAFFOLD_UI_STATUS" != "published" ]; then
-                    echo "::error::Skipping $NAME@$LOCAL_VER: required @svadmin/ui@$SCAFFOLD_UI_VERSION is not published after a 120s bounded wait, or the registry lookup failed"
+                  if ! SCAFFOLD_UI_STATUS=$(bun scripts/npm-package-version.ts "@svadmin/ui" "$SCAFFOLD_UI_VERSION" --wait 300) || [ "$SCAFFOLD_UI_STATUS" != "published" ]; then
+                    echo "::error::Skipping $NAME@$LOCAL_VER: required @svadmin/ui@$SCAFFOLD_UI_VERSION is not published after a 300s bounded wait, or the registry lookup failed"
                     failed=1
                     continue
                   fi

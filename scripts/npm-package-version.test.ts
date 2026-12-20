@@ -141,5 +141,8 @@ describe('npm package version bounded wait', () => {
     expect(() => resolveCliWaitBudgetMs(['--wait', '-1'])).toThrow(
       '--wait requires a non-negative number of seconds',
     );
+    expect(() => resolveCliWaitBudgetMs(['--wait'])).toThrow(
+      '--wait requires a non-negative number of seconds',
+    );
   });
 });

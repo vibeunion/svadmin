@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { MIN_CLI_PROPAGATION_WAIT_SECONDS } from './npm-package-version';
 import { verifyReleaseManifest } from './verify-release-manifest';
 
 const repositoryRoot = resolve(import.meta.dir, '..');
@@ -484,9 +485,11 @@ describe('npm trusted-publishing workflow contract', () => {
     );
 
     expect(publishStep).toContain(
-      'bun scripts/npm-package-version.ts "@svadmin/ui" "$SCAFFOLD_UI_VERSION" --wait 120',
+      `bun scripts/npm-package-version.ts "@svadmin/ui" "$SCAFFOLD_UI_VERSION" --wait ${MIN_CLI_PROPAGATION_WAIT_SECONDS}`,
     );
-    expect(publishStep).toContain('is not published after a 120s bounded wait');
+    expect(publishStep).toContain(
+      `is not published after a ${MIN_CLI_PROPAGATION_WAIT_SECONDS}s bounded wait`,
+    );
     // 等待必须有上限，且只能由 registry 的 missing 状态触发重试。
     expect(publishStep).not.toContain('--wait 0');
     const waiter = readFileSync(resolve(repositoryRoot, 'scripts', 'npm-package-version.ts'), 'utf8');
