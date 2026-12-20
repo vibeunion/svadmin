@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.27](https://github.com/vibeunion/svadmin/compare/storage-v0.2.26...storage-v0.2.27) (2026-12-20)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.92.0
+
 ## [0.2.26](https://github.com/vibeunion/svadmin/compare/storage-v0.2.25...storage-v0.2.26) (2026-12-19)
 
 

@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.150.0](https://github.com/vibeunion/svadmin/compare/ui-v0.149.1...ui-v0.150.0) (2026-12-20)
+
+
+### ⚠ BREAKING CHANGES
+
+* **ecosystem:** Removed retired static CSS entries (@svadmin/ui/app.css,   @svadmin/ui/app.theme.css, chrome sub-entries) and svadmin-u-* utility shims   in favor of @svadmin/ui/tailwind.css with @tailwindcss/vite. Run   bunx @svadmin/create migrate --write to upgrade downstream projects.
+
+### 🚀 Features
+
+* **ecosystem:** close ecosystem gaps with V5 extension wave and Tailwind v4 single-entry migration ([#1016](https://github.com/vibeunion/svadmin/issues/1016)) ([d89dfa2](https://github.com/vibeunion/svadmin/commit/d89dfa2dfe7c481914d294a87deb822f5bec04f9))
+* **v6:** wire global OKLCH live skinning, [@widget](https://github.com/widget) ChatDialog surgical loop, and native confirmDirtyDiff forms ([#1019](https://github.com/vibeunion/svadmin/issues/1019)) ([d5d250d](https://github.com/vibeunion/svadmin/commit/d5d250d6743ff8fba34973c35460eca233c86507))
+
+
+### 🐛 Bug Fixes
+
+* **ui,ui-enterprise,example:** resolve V6 svelte2tsx types, surgical schema, and layered CSS E2E regressions ([#1021](https://github.com/vibeunion/svadmin/issues/1021)) ([8323c3c](https://github.com/vibeunion/svadmin/commit/8323c3cf0911f972a42a3599f884d33768e6dd93))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/devtools bumped to 0.8.5
+  * devDependencies
+    * @svadmin/ai-elements bumped to 0.18.0
+    * @svadmin/charts bumped to 0.6.0
+  * peerDependencies
+    * @svadmin/core bumped to 0.92.0
+
 ## [0.149.1](https://github.com/vibeunion/svadmin/compare/ui-v0.149.0...ui-v0.149.1) (2026-12-19)
 
 

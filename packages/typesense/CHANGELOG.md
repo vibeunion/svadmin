@@ -2,6 +2,15 @@
 
 All notable changes to `@svadmin/typesense` will be documented in this file.
 
+## [0.2.17](https://github.com/vibeunion/svadmin/compare/typesense-v0.2.16...typesense-v0.2.17) (2026-12-20)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.92.0
+
 ## [0.2.16](https://github.com/vibeunion/svadmin/compare/typesense-v0.2.15...typesense-v0.2.16) (2026-12-19)
 
 

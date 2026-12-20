@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/clickhouse",
-  "version": "0.2.23",
+  "version": "0.2.24",
   "description": "ClickHouse analytical DataProvider adapter for svadmin",
   "type": "module",
   "sideEffects": false,
