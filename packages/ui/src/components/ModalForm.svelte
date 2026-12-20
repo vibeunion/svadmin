@@ -706,7 +706,7 @@
     changes={modalDirtyChanges}
     locale={effectiveLocale}
     confirmLoading={busy}
-    onRevertField={dirtyDiffCfg.allowFieldRevert ? (field, prev) => setModalFieldValue(field, prev) : undefined}
+    onRevertField={dirtyDiffCfg.allowFieldRevert ? (field: string, prev: unknown) => setModalFieldValue(field, prev) : undefined}
     onCancel={() => {
       dirtyDiffOpen = false;
       pendingDirtySubmit = null;

@@ -712,7 +712,7 @@
     changes={drawerDirtyChanges}
     locale={effectiveLocale}
     confirmLoading={busy}
-    onRevertField={dirtyDiffCfg.allowFieldRevert ? (field, prev) => setDrawerFieldValue(field, prev) : undefined}
+    onRevertField={dirtyDiffCfg.allowFieldRevert ? (field: string, prev: unknown) => setDrawerFieldValue(field, prev) : undefined}
     onCancel={() => {
       dirtyDiffOpen = false;
       pendingDirtySubmit = null;

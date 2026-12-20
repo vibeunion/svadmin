@@ -865,13 +865,20 @@ export function generateStarlightCatalog(locale: 'en' | 'zh-CN'): string {
   ].join('\n');
 }
 
-export function componentDocsDrift(documentPath = DOCUMENT_PATH): string[] {
+export function componentDocsDrift(
+  documentPath = DOCUMENT_PATH,
+  options?: { readonly includeStarlightCatalogs?: boolean },
+): string[] {
   const drift: string[] = [];
   const targets: Array<[string, string]> = [
     [documentPath, generateComponentDocs().trimEnd()],
-    [EN_CATALOG_PATH, generateStarlightCatalog('en').trimEnd()],
-    [ZH_CATALOG_PATH, generateStarlightCatalog('zh-CN').trimEnd()],
   ];
+  if (options?.includeStarlightCatalogs) {
+    targets.push(
+      [EN_CATALOG_PATH, generateStarlightCatalog('en').trimEnd()],
+      [ZH_CATALOG_PATH, generateStarlightCatalog('zh-CN').trimEnd()],
+    );
+  }
   for (const [path, expected] of targets) {
     if (!existsSync(path)) drift.push(`${path} (missing)`);
     else if (readFileSync(path, 'utf8').trimEnd() !== expected) drift.push(`${path} (out of date)`);
