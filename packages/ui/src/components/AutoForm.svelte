@@ -766,5 +766,5 @@
   oncancel={cancelNavigate}
 />
 {#if dirtyDiffCfg.enabled}
-  <FormDirtyDiffModal bind:open={dirtyDiffOpen} title={dirtyDiffCfg.title} changes={activeDirtyChanges} locale={i18n.locale} confirmLoading={form.submitting} onRevertField={dirtyDiffCfg.allowFieldRevert ? (f, prev) => fieldChange(f)(prev) : undefined} onCancel={() => { dirtyDiffOpen = false; }} onConfirm={async () => { dirtyDiffOpen = false; await runDirectSubmit(); }} />
+  <FormDirtyDiffModal bind:open={dirtyDiffOpen} title={dirtyDiffCfg.title} changes={activeDirtyChanges} locale={i18n.locale} confirmLoading={form.submitting} onRevertField={dirtyDiffCfg.allowFieldRevert ? (f: string, prev: unknown) => fieldChange(f)(prev) : undefined} onCancel={() => { dirtyDiffOpen = false; }} onConfirm={async () => { dirtyDiffOpen = false; await runDirectSubmit(); }} />
 {/if}
