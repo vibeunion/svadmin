@@ -21,10 +21,17 @@ import {
   type LocaleNumberFormatMeta,
   type WeekStartDay,
 } from './locales/meta.js';
-import { formatIcuMessage } from './i18n-icu.js';
 import { setSchemaValidationTranslator } from './schema-validation.js';
 import { writeSsrCookie } from './ssr-cookies.js';
-
+import {
+  DETECT_ALIASES,
+  detectLocaleSync,
+  isBuiltinBaseLocale,
+  isExtraLocalePackCandidate,
+  listAvailableLocaleCodes,
+  translateFromTables,
+  type DetectLocaleOptions,
+} from './i18n-detection.js';
 import {
   clearGlobalPreloadedLocales,
   getGlobalPreloadedLocaleSync,
@@ -34,8 +41,16 @@ import {
   type PreloadLocalePacksTarget,
 } from './locales/loader.js';
 
-export type { I18nParams, I18nParamValue, I18nProvider, I18nScope, I18nScopeOptions, SwitchLocaleOptions } from './i18n-types';
+export type {
+  I18nParams,
+  I18nParamValue,
+  I18nProvider,
+  I18nScope,
+  I18nScopeOptions,
+  SwitchLocaleOptions,
+} from './i18n-types';
 export type { LoadLocalePackOptions, PreloadLocalePacksTarget } from './locales/loader.js';
+export type { DetectLocaleOptions } from './i18n-detection.js';
 export { formatIcuMessage, type IcuFormatOptions } from './i18n-icu.js';
 export {
   getLocaleDirection,
@@ -54,13 +69,6 @@ export {
   type LocaleNumberFormatMeta,
   type WeekStartDay,
 };
-
-export interface DetectLocaleOptions {
-  storageKey?: string;
-  queryParam?: string;
-  fallback?: string;
-  availableLocales?: readonly string[];
-}
 
 export interface AddTranslationsOptions {
   /** Explicitly register into the shared built-in catalog. */
@@ -86,268 +94,17 @@ const pendingScopedLocaleLoads = new WeakMap<I18nScope, Map<string, Promise<Ensu
 const scopeTranslationReaders = new WeakMap<I18nScope, () => Record<string, Record<string, string>>>();
 const [readI18nScopeContext, writeI18nScopeContext] = createContext<I18nScope>();
 
-const BUILTIN_LOCALE_CODES = Object.keys(LOCALE_DISPLAY_NAMES);
-const BUILTIN_BY_LOWER = new Map<string, string>(
-  BUILTIN_LOCALE_CODES.map((code) => [code.toLowerCase(), code]),
-);
-
-const DETECT_ALIASES: Record<string, string> = {
-  'en-us': 'en',
-  'en-gb': 'en',
-  'en-au': 'en',
-  'zh-cn': 'zh-CN',
-  'zh-sg': 'zh-CN',
-  'zh-hans': 'zh-CN',
-  'zh-tw': 'zh-TW',
-  'zh-hk': 'zh-TW',
-  'zh-mo': 'zh-TW',
-  'zh-hant': 'zh-TW',
-  ja: 'ja-JP',
-  ko: 'ko-KR',
-  ar: 'ar-EG',
-  'ar-sa': 'ar-EG',
-  de: 'de-DE',
-  fr: 'fr-FR',
-  es: 'es-ES',
-  pt: 'pt-BR',
-  'pt-pt': 'pt-BR',
-  ru: 'ru-RU',
-  it: 'it-IT',
-  nl: 'nl-NL',
-  vi: 'vi-VN',
-  th: 'th-TH',
-  id: 'id-ID',
-  he: 'he-IL',
-  iw: 'he-IL',
-};
-
-function resolveDetectedCandidate(
-  candidate: string | null | undefined,
-  allowedLocales?: readonly string[],
-): string | undefined {
-  if (!candidate) return undefined;
-  const trimmed = candidate.trim();
-  if (!trimmed) return undefined;
-
-  const allowedSet = allowedLocales ? new Set(allowedLocales) : undefined;
-  const isAllowed = (code: string): boolean => !allowedSet || allowedSet.has(code);
-
-  if (locales[trimmed] && isAllowed(trimmed)) return trimmed;
-  const lower = trimmed.toLowerCase();
-  const builtinExact = BUILTIN_BY_LOWER.get(lower);
-  if (builtinExact && isAllowed(builtinExact)) return builtinExact;
-
-  const aliased = DETECT_ALIASES[lower];
-  if (aliased && isAllowed(aliased)) return aliased;
-
-  const [prefix = trimmed] = lower.split('-');
-  const aliasedPrefix = DETECT_ALIASES[prefix];
-  if (aliasedPrefix && isAllowed(aliasedPrefix)) return aliasedPrefix;
-
-  for (const key of BUILTIN_LOCALE_CODES) {
-    if ((key.toLowerCase() === lower || key.toLowerCase().startsWith(`${prefix}-`)) && isAllowed(key)) {
-      return key;
-    }
-  }
-  for (const key of Object.keys(locales)) {
-    if ((key.toLowerCase() === lower || key.toLowerCase().startsWith(`${prefix}-`)) && isAllowed(key)) {
-      return key;
-    }
-  }
-  if (locales[prefix] && isAllowed(prefix)) return prefix;
-  return undefined;
-}
-
-function readUrlLocaleCandidate(queryParam: string): string | undefined {
-  if (typeof window === 'undefined' || !window.location) return undefined;
-  try {
-    const searchVal = new URLSearchParams(window.location.search).get(queryParam);
-    if (searchVal) return searchVal;
-    const hash = window.location.hash;
-    const hashQueryIdx = hash.indexOf('?');
-    if (hashQueryIdx !== -1) {
-      const hashVal = new URLSearchParams(hash.slice(hashQueryIdx)).get(queryParam);
-      if (hashVal) return hashVal;
-    }
-  } catch {
-    // Ignore malformed URLs
-  }
-  return undefined;
-}
-
-function readStorageLocaleCandidate(storageKey: string): string | undefined {
-  if (typeof window === 'undefined') return undefined;
-  try {
-    return window.localStorage?.getItem(storageKey) ?? undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** Synchronously detect best locale from URL, storage, or browser navigator; SSR falls back to English. */
-function detectLocaleSync(options?: DetectLocaleOptions): string {
-  const fallback = options?.fallback ?? 'en';
-  // Node 22+ exposes a global navigator, so gate SSR on the browser window instead.
-  if (typeof window === 'undefined') return fallback;
-
-  const queryParam = options?.queryParam ?? 'locale';
-  const storageKey = options?.storageKey ?? 'svadmin-locale';
-  const allowed = options?.availableLocales;
-
-  const urlCandidate = resolveDetectedCandidate(readUrlLocaleCandidate(queryParam), allowed);
-  if (urlCandidate) return urlCandidate;
-
-  const storageCandidate = resolveDetectedCandidate(readStorageLocaleCandidate(storageKey), allowed);
-  if (storageCandidate) return storageCandidate;
-
-  if (typeof navigator !== 'undefined') {
-    const navLanguages = [
-      navigator.language,
-      ...(Array.isArray(navigator.languages) ? navigator.languages : []),
-    ];
-    for (const lang of navLanguages) {
-      const resolved = resolveDetectedCandidate(lang, allowed);
-      if (resolved) return resolved;
-    }
-  }
-
-  return fallback;
-}
-
 /**
  * Asynchronously detect the preferred locale from URL query, storage, or browser navigator,
  * awaiting lazy dictionary chunk loading when an extended locale pack is selected.
  */
 export async function detectLocale(options?: DetectLocaleOptions): Promise<string> {
-  const detected = detectLocaleSync(options);
+  const detected = detectLocaleSync(locales, options);
   await ensureLocaleLoaded(detected);
   return detected;
 }
 
-let currentLocale = $state(detectLocaleSync());
-
-function listAvailableLocaleCodes(extraScopeLocales?: Record<string, Record<string, string>>): string[] {
-  const registered = Object.keys(locales);
-  const scoped = extraScopeLocales ? Object.keys(extraScopeLocales) : [];
-  const seen = new Set(BUILTIN_LOCALE_CODES);
-  const merged = [...BUILTIN_LOCALE_CODES];
-  for (const code of [...registered, ...scoped]) {
-    if (!seen.has(code)) {
-      seen.add(code);
-      merged.push(code);
-    }
-  }
-  return merged;
-}
-
-function translateFromTables(
-  locale: string,
-  key: string,
-  params?: I18nParams,
-  scopedLocales?: Record<string, Record<string, string>>,
-): string {
-  const scopedExact = scopedLocales?.[locale]?.[key];
-  if (scopedExact !== undefined) {
-    return formatIcuMessage(scopedExact, locale, params);
-  }
-  const localeTable = locales[locale];
-  const exactMessage = localeTable?.[key];
-  if (exactMessage !== undefined) {
-    return formatIcuMessage(exactMessage, locale, params);
-  }
-  const aliased = DETECT_ALIASES[locale.toLowerCase()];
-  if (aliased) {
-    const scopedAlias = scopedLocales?.[aliased]?.[key];
-    if (scopedAlias !== undefined) {
-      return formatIcuMessage(scopedAlias, locale, params);
-    }
-    const globalAlias = locales[aliased]?.[key];
-    if (globalAlias !== undefined) {
-      return formatIcuMessage(globalAlias, locale, params);
-    }
-  }
-  const extraCanonical = resolveExtraLocaleCode(locale);
-  if (extraCanonical) {
-    const scopedExtra = scopedLocales?.[extraCanonical]?.[key];
-    if (scopedExtra !== undefined) {
-      return formatIcuMessage(scopedExtra, locale, params);
-    }
-    const globalExtra = locales[extraCanonical]?.[key] ?? getGlobalPreloadedLocaleSync(extraCanonical)?.[key];
-    if (globalExtra !== undefined) {
-      return formatIcuMessage(globalExtra, locale, params);
-    }
-  }
-  const preloadedDirect = getGlobalPreloadedLocaleSync(locale)?.[key];
-  if (preloadedDirect !== undefined) {
-    return formatIcuMessage(preloadedDirect, locale, params);
-  }
-  const [prefix] = locale.split('-');
-  if (prefix) {
-    if (scopedLocales) {
-      const scopedPrefixKey = Object.keys(scopedLocales).find(
-        (candidate) => candidate === prefix || candidate.startsWith(`${prefix}-`),
-      );
-      const scopedMatch = scopedPrefixKey ? scopedLocales[scopedPrefixKey]?.[key] : undefined;
-      if (scopedMatch !== undefined) {
-        return formatIcuMessage(scopedMatch, locale, params);
-      }
-    }
-    const matchedKey = Object.keys(locales).find(
-      (candidate) => candidate === prefix || candidate.startsWith(`${prefix}-`),
-    );
-    const matchedTable = matchedKey ? locales[matchedKey] : undefined;
-    const matchedMessage = matchedTable?.[key];
-    if (matchedMessage !== undefined) {
-      return formatIcuMessage(matchedMessage, locale, params);
-    }
-  }
-  const scopedEn = scopedLocales?.['en']?.[key];
-  const text = scopedEn ?? locales['en']?.[key] ?? key;
-  return formatIcuMessage(text, locale, params);
-}
-
-const EXTRA_LOCALE_PREFIXES = new Set([
-  'zh-tw',
-  'zh-hk',
-  'zh-mo',
-  'zh-hant',
-  'ja',
-  'ko',
-  'ar',
-  'de',
-  'fr',
-  'es',
-  'pt',
-  'ru',
-  'it',
-  'nl',
-  'vi',
-  'th',
-  'id',
-  'he',
-  'iw',
-]);
-
-function isBuiltinBaseLocale(locale: string): boolean {
-  const normalized = locale.trim().toLowerCase().replaceAll('_', '-');
-  return (
-    !normalized
-    || normalized === 'en'
-    || normalized.startsWith('en-')
-    || normalized === 'zh'
-    || normalized === 'zh-cn'
-    || normalized === 'zh-sg'
-    || normalized.startsWith('zh-hans')
-  );
-}
-
-function isExtraLocalePackCandidate(locale: string): boolean {
-  if (isBuiltinBaseLocale(locale)) return false;
-  const normalized = locale.trim().toLowerCase().replaceAll('_', '-');
-  if (EXTRA_LOCALE_PREFIXES.has(normalized) || normalized.startsWith('zh-hant')) return true;
-  const [prefix] = normalized.split('-');
-  return prefix ? EXTRA_LOCALE_PREFIXES.has(prefix) : false;
-}
+let currentLocale = $state(detectLocaleSync(baseLocales));
 
 function getScopedLoadMap(scope: I18nScope): Map<string, Promise<EnsureLocaleResult>> {
   let map = pendingScopedLocaleLoads.get(scope);
@@ -438,11 +195,7 @@ function maybeLazyLoadLocale(locale: string): void {
 }
 
 /** 按指定 locale 同步翻译文案，不修改全局单例 currentLocale（供 ConfigProvider 局部覆盖使用）。 */
-export function translateForLocale(
-  locale: string,
-  key: string,
-  params?: I18nParams,
-): string {
+export function translateForLocale(locale: string, key: string, params?: I18nParams): string {
   const scope = readCurrentI18nScope();
   const scopedTranslations = scope ? scopeTranslationReaders.get(scope)?.() : undefined;
   if (scope) {
@@ -453,7 +206,7 @@ export function translateForLocale(
   if (scope && scope.locale === locale && scope.provider) {
     return scope.provider.translate(key, params);
   }
-  return translateFromTables(locale, key, params, scopedTranslations);
+  return translateFromTables(locales, locale, key, params, scopedTranslations);
 }
 
 function readCurrentI18nScope(): I18nScope | undefined {
@@ -469,7 +222,7 @@ function readCurrentI18nScope(): I18nScope | undefined {
 /** Create reactive i18n state that can be owned by one AdminApp tree. */
 export function createI18nScope(options: I18nScopeOptions = {}): I18nScope {
   const initialProviderLocale = options.provider?.getLocale();
-  const initialLocale = options.locale ?? initialProviderLocale ?? detectLocaleSync();
+  const initialLocale = options.locale ?? initialProviderLocale ?? detectLocaleSync(locales);
   let scopeLocale = $state(initialLocale);
   let scopeProvider = $state.raw<I18nProvider | undefined>(options.provider);
   let onLocaleChange = $state.raw<((locale: string) => void) | undefined>(options.onLocaleChange);
@@ -498,10 +251,10 @@ export function createI18nScope(options: I18nScopeOptions = {}): I18nScope {
     }
     const extraCanonical = resolveExtraLocaleCode(locale);
     if (
-      extraCanonical
-      && (hasScopedLocale(extraCanonical)
-        || untrack(() => Boolean(locales[extraCanonical]))
-        || Boolean(getGlobalPreloadedLocaleSync(extraCanonical)))
+      extraCanonical &&
+      (hasScopedLocale(extraCanonical) ||
+        untrack(() => Boolean(locales[extraCanonical])) ||
+        Boolean(getGlobalPreloadedLocaleSync(extraCanonical)))
     ) {
       return true;
     }
@@ -520,9 +273,7 @@ export function createI18nScope(options: I18nScopeOptions = {}): I18nScope {
   async function switchScopeLocale(locale: string, switchOptions?: SwitchLocaleOptions): Promise<void> {
     const onLoadError = switchOptions?.onLoadError ?? scopeOnLoadError;
     const mySeq = ++switchSeq;
-    const needsAsyncPackLoad = !scopeProvider
-      && isExtraLocalePackCandidate(locale)
-      && !hasScopedOrGlobalLocale(locale);
+    const needsAsyncPackLoad = !scopeProvider && isExtraLocalePackCandidate(locale) && !hasScopedOrGlobalLocale(locale);
 
     if (!needsAsyncPackLoad) {
       commitLocaleChange(locale);
@@ -545,7 +296,9 @@ export function createI18nScope(options: I18nScopeOptions = {}): I18nScope {
     translate(key, params) {
       // Establish the locale dependency even when a provider owns translation.
       const locale = scopeLocale;
-      return scopeProvider?.translate(key, params) ?? translateFromTables(locale, key, params, localTranslations);
+      return (
+        scopeProvider?.translate(key, params) ?? translateFromTables(locales, locale, key, params, localTranslations)
+      );
     },
     setLocale(locale, switchOptions) {
       return switchScopeLocale(locale, switchOptions);
@@ -557,10 +310,10 @@ export function createI18nScope(options: I18nScopeOptions = {}): I18nScope {
       if (scopeProvider === provider) return;
       scopeProvider = provider;
       // Provider replacement is owner configuration, not a tree locale action.
-      scopeLocale = provider?.getLocale() || detectLocaleSync();
+      scopeLocale = provider?.getLocale() || detectLocaleSync(locales);
     },
     getAvailableLocales() {
-      return scopeProvider?.getAvailableLocales?.() ?? listAvailableLocaleCodes(localTranslations);
+      return scopeProvider?.getAvailableLocales?.() ?? listAvailableLocaleCodes(locales, localTranslations);
     },
     updateOwner(nextOptions) {
       const providerChanged = scopeProvider !== nextOptions.provider;
@@ -578,7 +331,7 @@ export function createI18nScope(options: I18nScopeOptions = {}): I18nScope {
         synchronizeProviderLocale(nextOptions.locale);
         void ensureLocaleLoaded(nextOptions.locale, scope, hasScopedLocale, scopeOnLoadError);
       } else if (providerChanged || clearedControlledLocale) {
-        scopeLocale = scopeProvider?.getLocale() || detectLocaleSync();
+        scopeLocale = scopeProvider?.getLocale() || detectLocaleSync(locales);
       }
     },
     addTranslations(locale, translations) {
@@ -619,16 +372,13 @@ function hasGlobalLocaleOrAlias(locale: string): boolean {
   if (aliased && untrack(() => Boolean(locales[aliased]))) return true;
   const extraCanonical = resolveExtraLocaleCode(locale);
   return Boolean(
-    extraCanonical
-    && (untrack(() => Boolean(locales[extraCanonical])) || getGlobalPreloadedLocaleSync(extraCanonical)),
+    extraCanonical && (untrack(() => Boolean(locales[extraCanonical])) || getGlobalPreloadedLocaleSync(extraCanonical)),
   );
 }
 
 async function setLegacyLocale(locale: string, switchOptions?: SwitchLocaleOptions): Promise<void> {
   const mySeq = ++legacySwitchSeq;
-  const needsAsyncPackLoad = !i18nProvider
-    && isExtraLocalePackCandidate(locale)
-    && !hasGlobalLocaleOrAlias(locale);
+  const needsAsyncPackLoad = !i18nProvider && isExtraLocalePackCandidate(locale) && !hasGlobalLocaleOrAlias(locale);
 
   if (!needsAsyncPackLoad) {
     void i18nProvider?.setLocale(locale);
@@ -652,12 +402,12 @@ function getLegacyLocale(): string {
 }
 
 function getLegacyAvailableLocales(): string[] {
-  return i18nProvider?.getAvailableLocales?.() ?? listAvailableLocaleCodes();
+  return i18nProvider?.getAvailableLocales?.() ?? listAvailableLocaleCodes(locales);
 }
 
 function translateLegacy(key: string, params?: I18nParams): string {
   const locale = currentLocale;
-  return i18nProvider?.translate(key, params) ?? translateFromTables(locale, key, params);
+  return i18nProvider?.translate(key, params) ?? translateFromTables(locales, locale, key, params);
 }
 
 export function setI18nProvider(provider: I18nProvider | undefined): void {
@@ -688,9 +438,7 @@ export function setLocale(locale: string, options?: SwitchLocaleOptions): Promis
 export function switchLocaleAsync(locale: string, options?: SwitchLocaleOptions): Promise<void> {
   const scope = readCurrentI18nScope();
   if (scope) {
-    return scope.switchLocaleAsync
-      ? scope.switchLocaleAsync(locale, options)
-      : scope.setLocale(locale, options);
+    return scope.switchLocaleAsync ? scope.switchLocaleAsync(locale, options) : scope.setLocale(locale, options);
   }
   return setLegacyLocale(locale, options);
 }
@@ -730,7 +478,7 @@ export function addTranslations(
 
 export function resetI18n(): void {
   legacySwitchSeq += 1;
-  currentLocale = detectLocaleSync();
+  currentLocale = detectLocaleSync(locales);
   locales = structuredClone(initialLocales);
   i18nProvider = undefined;
   pendingLocaleLoads.clear();
@@ -747,9 +495,7 @@ export async function preloadLocalePacks(
 ): Promise<Record<string, Record<string, string>>> {
   const mod = await import('./locales/loader.js');
   const loaded = await mod.preloadLocalePacks(localesToLoad, scopeOrOptions);
-  const isScopeTarget = typeof scopeOrOptions === 'object'
-    && scopeOrOptions !== null
-    && 'translate' in scopeOrOptions;
+  const isScopeTarget = typeof scopeOrOptions === 'object' && scopeOrOptions !== null && 'translate' in scopeOrOptions;
   const globalDisabled = !isScopeTarget && (scopeOrOptions as LoadLocalePackOptions | undefined)?.global === false;
   if (!isScopeTarget && !globalDisabled) {
     for (const [loc, dict] of Object.entries(loaded)) {
@@ -759,10 +505,7 @@ export async function preloadLocalePacks(
   return loaded;
 }
 
-export async function loadLocalePack(
-  locale: string,
-  options?: LoadLocalePackOptions,
-): Promise<boolean> {
+export async function loadLocalePack(locale: string, options?: LoadLocalePackOptions): Promise<boolean> {
   const mod = await import('./locales/loader.js');
   return mod.loadLocalePack(locale, options);
 }
@@ -775,23 +518,23 @@ export function useTranslation() {
   // Capture context while the component is initializing. Event handlers and
   // async continuations cannot safely call getContext later.
   const scope = readCurrentI18nScope();
-  const translate = scope
-    ? (key: string, params?: I18nParams) => scope.translate(key, params)
-    : translateLegacy;
+  const translate = scope ? (key: string, params?: I18nParams) => scope.translate(key, params) : translateLegacy;
   const changeLocale = scope
     ? (locale: string, options?: SwitchLocaleOptions) => scope.setLocale(locale, options)
     : setLegacyLocale;
   const changeLocaleAsync = scope
     ? (locale: string, options?: SwitchLocaleOptions) =>
-      (scope.switchLocaleAsync ? scope.switchLocaleAsync(locale, options) : scope.setLocale(locale, options))
+        scope.switchLocaleAsync ? scope.switchLocaleAsync(locale, options) : scope.setLocale(locale, options)
     : setLegacyLocale;
-  const availableLocales = scope
-    ? () => scope.getAvailableLocales()
-    : getLegacyAvailableLocales;
+  const availableLocales = scope ? () => scope.getAvailableLocales() : getLegacyAvailableLocales;
 
   return {
-    get t() { return translate; },
-    get locale() { return scope?.locale ?? getLegacyLocale(); },
+    get t() {
+      return translate;
+    },
+    get locale() {
+      return scope?.locale ?? getLegacyLocale();
+    },
     setLocale: changeLocale,
     switchLocaleAsync: changeLocaleAsync,
     getAvailableLocales: availableLocales,

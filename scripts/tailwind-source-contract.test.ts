@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import postcss from 'postcss';
+import { readResolvedCssFile } from '../packages/ui/test/read-resolved-css.js';
 
 const repositoryRoot = resolve(import.meta.dir, '..');
 const modularStyleFiles = [
@@ -13,7 +14,9 @@ const modularStyleFiles = [
 ] as const;
 
 function readRepositoryFile(path: string): string {
-  return readFileSync(join(repositoryRoot, path), 'utf8');
+  return path.startsWith('packages/ui/src/styles/')
+    ? readResolvedCssFile(join(repositoryRoot, path))
+    : readFileSync(join(repositoryRoot, path), 'utf8');
 }
 
 function readUiAppCss(): string {
@@ -49,9 +52,7 @@ describe('@svadmin/ui Tailwind v4 CSS-first stylesheet contract', () => {
 
     for (const specifier of modularStyleFiles) {
       const css = readRepositoryFile(join('packages/ui/src', specifier));
-      expect(css).not.toMatch(
-        /@(?:source|theme|apply|tailwind|utility|custom-variant)\b/,
-      );
+      expect(css).not.toMatch(/@(?:source|theme|apply|tailwind|utility|custom-variant)\b/);
       expect(css).not.toMatch(/@import\s+["'](?:tailwindcss|tw-animate-css)/);
     }
   });
@@ -110,7 +111,7 @@ describe('@svadmin/ui Tailwind v4 CSS-first stylesheet contract', () => {
     const css = readUiAppCss();
     expect(css).toContain('--primary: oklch(0.54 0.24 293);');
     expect(css).toContain('--ring: oklch(0.54 0.24 293);');
-    expect(readRepositoryFile('packages/core/src/theme.svelte.ts')).toContain("return stored? stored:'default';");
+    expect(readRepositoryFile('packages/core/src/theme.svelte.ts')).toContain("return stored ? stored : 'default';");
     expect(css).toContain('.layout-clean-flat[data-theme="default"]');
     expect(css).toContain('--primary: #165DFF;');
     expect(css).toContain('.layout-clean-flat[data-theme="stripe"]');
@@ -119,7 +120,9 @@ describe('@svadmin/ui Tailwind v4 CSS-first stylesheet contract', () => {
     expect(css).toContain('--svadmin-shadow-control: 0 1px 2px rgb(15 23 42 / 0.04), 0 0 0 1px rgb(15 23 42 / 0.02);');
     expect(css).not.toContain('inset 0 1px 0 rgb(255 255 255 / 0.2)');
     expect(css).not.toContain('0 2px 5px color-mix(in oklch, var(--primary) 40%, transparent)');
-    expect(css).toContain('transition: background-color var(--svadmin-motion-fast) var(--svadmin-motion-easing), color var(--svadmin-motion-fast) var(--svadmin-motion-easing);');
+    expect(css).toContain(
+      'transition: background-color var(--svadmin-motion-fast) var(--svadmin-motion-easing), color var(--svadmin-motion-fast) var(--svadmin-motion-easing);',
+    );
     expect(css).not.toContain('.layout-default[data-theme="stripe"]');
   });
 
@@ -129,7 +132,9 @@ describe('@svadmin/ui Tailwind v4 CSS-first stylesheet contract', () => {
     expect(css).not.toContain('border-radius: 1rem');
     expect(css).not.toContain('border-radius: 0.875rem');
     expect(css).not.toContain('text-transform: uppercase');
-    expect(css).toContain('.layout-clean-flat [data-svadmin-auth-page] > main > div > section > header h1 {\n  color: var(--foreground);\n  font-size: 1.25rem;');
+    expect(css).toContain(
+      '.layout-clean-flat [data-svadmin-auth-page] > main > div > section > header h1 {\n  color: var(--foreground);\n  font-size: 1.25rem;',
+    );
     const toolbar = css.slice(css.indexOf('.layout-clean-flat[data-theme="default"] [data-svadmin-table-toolbar]'));
     expect(toolbar.startsWith('.layout-clean-flat[data-theme="default"] [data-svadmin-table-toolbar]')).toBe(true);
     expect(toolbar.slice(0, 280)).toContain('box-shadow: none;');
