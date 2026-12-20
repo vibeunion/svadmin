@@ -19,11 +19,9 @@
     type SurfacePolicy,
     type SurfaceSpec,
   } from '@svadmin/surface';
-  import {
-    compileSurfaceToSvelte,
-    exportSurfaceAsRegistryManifest,
-  } from '@svadmin/surface/codegen';
   import { SurfaceRenderer, defaultSurfaceCatalog } from '@svadmin/surface/svelte';
+  import SurfaceCodegenToolbar from '../../components/SurfaceCodegenToolbar.svelte';
+  import { buildSurfaceExportBundle } from '../../lib/surfaceCodegenExport.js';
 
   interface Props {
     readonly isZh: boolean;
@@ -130,7 +128,7 @@
         type: 'metric',
         binding: { sourceId: 'ordersList', pointer: '/total' },
         placement: { columnSpan: 4 },
-        props: { title: 'Verified Orders', label: 'Active Ledger Count', format: 'number' },
+        props: { label: 'Active Ledger Count', format: 'number', description: 'Verified Orders' },
       },
       {
         id: 'ordersTbl',
@@ -149,21 +147,20 @@
     ],
   };
 
-  let codegenMode = $state<'svelte' | 'manifest'>('svelte');
+  const v5ExportBundle = buildSurfaceExportBundle({
+    spec: v5DemoSpec,
+    catalog: defaultSurfaceCatalog,
+    blockName: 'settlement-audit-cockpit',
+    componentName: 'SettlementAuditCockpit',
+    category: 'ai',
+  });
+
+  let codegenMode = $state<'svelte' | 'manifest' | 'dsl' | 'json'>('svelte');
   const compiledOutput = $derived.by(() => {
-    if (codegenMode === 'svelte') {
-      return compileSurfaceToSvelte(v5DemoSpec, {
-        componentName: 'SettlementAuditCockpit',
-      }).svelteCode;
-    }
-    return JSON.stringify(
-      exportSurfaceAsRegistryManifest(v5DemoSpec, {
-        blockName: 'settlement-audit-cockpit',
-        category: 'ai',
-      }),
-      null,
-      2,
-    );
+    if (codegenMode === 'svelte') return v5ExportBundle.svelteCode;
+    if (codegenMode === 'manifest') return v5ExportBundle.manifestJson.trimEnd();
+    if (codegenMode === 'dsl') return v5ExportBundle.dslContent.trimEnd();
+    return v5ExportBundle.jsonContent.trimEnd();
   });
 
   let showPartialStreamPreview = $state(false);
@@ -352,8 +349,26 @@
         >
           Registry Block (blocks.v1.json)
         </Button>
+        <Button
+          size="sm"
+          variant={codegenMode === 'dsl' ? 'default' : 'outline'}
+          onclick={() => { codegenMode = 'dsl'; }}
+          data-testid="v5-codegen-tab-dsl"
+        >
+          Surface DSL (.dsl)
+        </Button>
+        <Button
+          size="sm"
+          variant={codegenMode === 'json' ? 'default' : 'outline'}
+          onclick={() => { codegenMode = 'json'; }}
+          data-testid="v5-codegen-tab-json"
+        >
+          SurfaceSpec (.surface.json)
+        </Button>
       </div>
     </div>
+
+    <SurfaceCodegenToolbar {isZh} testIdPrefix="v5" bundle={v5ExportBundle} />
 
     {#if showPartialStreamPreview && partialSnapshot}
       <div class="v5-partial-box">

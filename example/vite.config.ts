@@ -15,6 +15,7 @@ function manualChunks(id: string): string | undefined {
   // 仅将首屏 QueryClient 使用的 query 家族独立成块，避免把仅列表页使用的 @tanstack/table-* 拉入首屏。
   if (/\/node_modules\/@tanstack\/(?:svelte-query|query-core)\//.test(normalizedId)) return 'tanstack-query';
   if (normalizedId.includes('/node_modules/papaparse/')) return 'papaparse';
+  if (normalizedId.includes('/node_modules/@xyflow/')) return 'xyflow';
   if (normalizedId.includes('/node_modules/@internationalized/date/')) return 'internationalized-date';
   if (/\/node_modules\/(?:clsx)\//.test(normalizedId)) return 'styling';
   if (normalizedId.includes('/node_modules/svelte/')) return 'svelte-runtime';

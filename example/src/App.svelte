@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ComponentProps } from 'svelte';
-  import type { AppListItem, ChatProvider, DataProvider, MenuItem, ResourceDefinition } from '@svadmin/core';
+  import type { AgentProvider, AppListItem, DataProvider, MenuItem, ResourceDefinition } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
   import AdminApp from '@svadmin/ui/components/AdminApp.svelte';
   import { setRichTextEditor } from '@svadmin/ui/editor-config';
@@ -290,32 +290,20 @@
     },
   };
 
-  // 办公工作区不注册到库存 AI，且仅在首次发送对话时按需加载 inventoryAssistant 与 @svadmin/mcp。
-  const chatProvider = $derived.by<ChatProvider>(() => {
+  // 仅在首次发送对话时按需加载 OpenAI SSE 流式推理适配器、ThoughtChain 追踪器与只读 MCP 库存助手。
+  const agentProvider = $derived.by<AgentProvider>(() => {
     const snapshotResources = baseResources;
-    let delegatePromise: Promise<ChatProvider> | null = null;
+    let delegatePromise: Promise<AgentProvider> | null = null;
     return {
-      async *sendMessage(messages, options) {
+      async *chat(messages, options) {
         delegatePromise ??= Promise.all([
           loadInMemoryDataProvider(),
-          import('./providers/inventoryAssistant'),
-        ]).then(([dataProvider, { createInventoryChatProvider }]) =>
-          createInventoryChatProvider(dataProvider, snapshotResources),
+          import('./providers/copilotOpenAiSse'),
+        ]).then(([dataProvider, { createGlobalCopilotAgentProvider }]) =>
+          createGlobalCopilotAgentProvider(dataProvider, snapshotResources),
         );
         const delegate = await delegatePromise;
-        const result = delegate.sendMessage(messages, options);
-        if (Symbol.asyncIterator in result) {
-          yield* result;
-          return;
-        }
-        const resolved = await result;
-        if (Array.isArray(resolved)) {
-          for (const part of resolved) {
-            yield part;
-          }
-          return;
-        }
-        yield resolved;
+        yield* delegate.chat(messages, options);
       },
     };
   });
@@ -356,7 +344,7 @@
   authProvider={mockAuthProvider}
   memberDirectoryProvider={lazyMemberDirectory}
   notificationPreferencesProvider={lazyNotificationPreferences}
-  {chatProvider}
+  {agentProvider}
   {resourcePages}
   {pageRoutes}
   {menu}

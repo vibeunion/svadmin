@@ -67,7 +67,7 @@ export {
   type ViteMockDevServerLike,
   type ViteMockPluginOptions,
 } from './vite-mock-plugin';
-export { buildCliSurfaceCatalog, compileSurfaceSourceInput, detectSurfaceInputFormat, diffSurfaceProjectBlock, parseSurfaceCommandArguments, planSurfaceProjectBlock, surfaceCommand, type CompiledSurfaceCliOutput, type SurfaceCommandArguments, type SurfaceInputFormat } from './surface-command';
+export { buildCliSurfaceCatalog, compileSurfaceDirectory, compileSurfaceSourceInput, detectSurfaceInputFormat, diffSurfaceProjectBlock, discoverSurfaceDirectoryEntries, parseSurfaceCommandArguments, planSurfaceProjectBlock, surfaceCommand, type CompiledSurfaceBatchItem, type CompiledSurfaceCliOutput, type CompiledSurfaceDirectoryOutput, type DiscoverSurfaceDirectoryOptions, type DiscoveredSurfaceDirectoryEntry, type SurfaceCommandArguments, type SurfaceInputFormat } from './surface-command';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

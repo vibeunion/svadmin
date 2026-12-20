@@ -5,6 +5,8 @@
   import { Badge, Button, ContentPageHeader, ContentPageShell, Textarea } from '@svadmin/ui';
   import { SurfaceRenderer, defaultSurfaceCatalog } from '@svadmin/surface/svelte';
   import type { SurfaceInteractionEvent, SurfacePendingWidget, SurfaceRepairAction, SurfacePolicy, SurfaceSpec } from '@svadmin/surface';
+  import SurfaceCodegenToolbar from '../../components/SurfaceCodegenToolbar.svelte';
+  import { buildSurfaceExportBundle } from '../../lib/surfaceCodegenExport.js';
   import type { DevtoolsDiagnostic, SelfHealingReport } from '@svadmin/devtools';
   import {
     WORKBENCH_ROLES,
@@ -46,6 +48,30 @@
   let statusBanner = $state('');
   let errorBanner = $state('');
   let followUpLog = $state<readonly string[]>([]);
+  let workbenchCodegenTab = $state<'svelte' | 'manifest' | 'dsl' | 'json'>('svelte');
+
+  const workbenchExportBundle = $derived.by(() => {
+    if (!currentSpec) return null;
+    const useLiveDsl =
+      activePreset === 'progressive_dsl' &&
+      !errorBanner &&
+      currentPendingWidgets.length === 0 &&
+      consumedLineCount >= totalLineCount &&
+      totalLineCount > 0;
+    return buildSurfaceExportBundle({
+      spec: currentSpec,
+      catalog: defaultSurfaceCatalog,
+      ...(useLiveDsl ? { dslSourceOverride: dslSource } : {}),
+    });
+  });
+
+  const workbenchCompiledPreview = $derived.by(() => {
+    if (!workbenchExportBundle) return '';
+    if (workbenchCodegenTab === 'svelte') return workbenchExportBundle.svelteCode;
+    if (workbenchCodegenTab === 'manifest') return workbenchExportBundle.manifestJson.trimEnd();
+    if (workbenchCodegenTab === 'dsl') return workbenchExportBundle.dslContent.trimEnd();
+    return workbenchExportBundle.jsonContent.trimEnd();
+  });
 
   let diagnostics = $state.raw<readonly DevtoolsDiagnostic[]>([]);
   let selfHealing = $state.raw<SelfHealingReport>({
@@ -377,6 +403,77 @@
       </section>
     </div>
 
+    <section
+      class="workbench-card"
+      aria-label={isZh ? 'Svelte 5 代码固化与 CLI 导出面板' : 'Svelte 5 Codegen & CLI Export Panel'}
+      data-testid="workbench-codegen-panel"
+    >
+      <div class="workbench-card-head">
+        <div>
+          <strong>
+            {isZh
+              ? 'Svelte 5 代码固化与 CLI 导出面板 (@svadmin/surface/codegen + create-svadmin surface)'
+              : 'Svelte 5 Codegen & CLI Export (@svadmin/surface/codegen + create-svadmin surface)'}
+          </strong>
+        </div>
+        <div class="workbench-role-bar">
+          <Button
+            size="sm"
+            variant={workbenchCodegenTab === 'svelte' ? 'default' : 'outline'}
+            disabled={!workbenchExportBundle}
+            onclick={() => { workbenchCodegenTab = 'svelte'; }}
+            data-testid="workbench-codegen-tab-svelte"
+          >
+            Svelte 5 Runes (.svelte)
+          </Button>
+          <Button
+            size="sm"
+            variant={workbenchCodegenTab === 'manifest' ? 'default' : 'outline'}
+            disabled={!workbenchExportBundle}
+            onclick={() => { workbenchCodegenTab = 'manifest'; }}
+            data-testid="workbench-codegen-tab-manifest"
+          >
+            Registry Block (blocks.v1.json)
+          </Button>
+          <Button
+            size="sm"
+            variant={workbenchCodegenTab === 'dsl' ? 'default' : 'outline'}
+            disabled={!workbenchExportBundle}
+            onclick={() => { workbenchCodegenTab = 'dsl'; }}
+            data-testid="workbench-codegen-tab-dsl"
+          >
+            Surface DSL (.dsl)
+          </Button>
+          <Button
+            size="sm"
+            variant={workbenchCodegenTab === 'json' ? 'default' : 'outline'}
+            disabled={!workbenchExportBundle}
+            onclick={() => { workbenchCodegenTab = 'json'; }}
+            data-testid="workbench-codegen-tab-json"
+          >
+            SurfaceSpec (.surface.json)
+          </Button>
+        </div>
+      </div>
+
+      <SurfaceCodegenToolbar
+        {isZh}
+        testIdPrefix="workbench"
+        bundle={workbenchExportBundle}
+        defaultInputKind={activePreset === 'noisy_json_repair' ? 'json' : 'dsl'}
+      />
+
+      {#if workbenchExportBundle}
+        <pre class="workbench-code" data-testid="workbench-codegen-output">{workbenchCompiledPreview}</pre>
+      {:else}
+        <p class="workbench-muted workbench-codegen-locked" data-testid="workbench-codegen-locked">
+          {isZh
+            ? '当前提案尚未通过 SurfacePolicy 门禁（例如越权字段被 Fail-Closed 拦截），代码固化与文件下载已自动锁定。'
+            : 'Codegen and downloads are locked until the active Surface proposal passes Fail-Closed policy validation.'}
+        </p>
+      {/if}
+    </section>
+
     <section class="workbench-card" aria-label={isZh ? 'DevTools 诊断与自愈报告' : 'DevTools diagnostics and self-healing report'} data-testid="workbench-devtools-panel">
       <div class="workbench-card-head">
         <strong>{isZh ? `DevTools 生成式 UI 诊断轨迹 (${diagnostics.length})` : `DevTools Generative UI Diagnostics (${diagnostics.length})`}</strong>
@@ -430,4 +527,5 @@
   .workbench-status-err { margin: 0.75rem 0 0; padding: 0.5rem 0.75rem; border: 1px solid var(--destructive); border-radius: var(--radius, 4px); color: var(--destructive); font-size: 0.8125rem; }
   .workbench-empty { padding: 2rem 1rem; border: 1px dashed var(--border); border-radius: var(--radius, 4px); text-align: center; color: var(--muted-foreground); font-size: 0.875rem; }
   .workbench-muted { margin: 0; color: var(--muted-foreground); font-size: 0.8125rem; }
+  .workbench-codegen-locked { margin-top: 0.625rem; }
 </style>
