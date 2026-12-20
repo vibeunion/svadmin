@@ -20,7 +20,7 @@
     "status": "endpoint-recorded-token-not-stored"
   },
   "sourceOfTruth": {
-    "tokens": "packages/ui/src/app.css",
+    "tokens": "packages/ui/src/tailwind.css",
     "componentContracts": "packages/ui/src/design-system-components.ts",
     "stories": "packages/ui/stories",
     "tests": "packages/ui/src/**/*.test.*"

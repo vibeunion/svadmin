@@ -38,7 +38,7 @@ bunx @svadmin/create doctor
 Use the business page layer as the default application API:
 
 - `ListPage`, `CreatePage`, `EditPage`, and `ShowPage` for resource CRUD.
-- `PagePattern` for custom list, form, detail, workspace, and dashboard pages.
+- `PagePattern` for custom list, form, detail, workspace, and dashboard pages with deterministic runtime page states (`ready`, `loading`, `empty`, `filtered-empty`, `error`, `forbidden`).
 - `AppShellPage` for hosts bringing their own router.
 - `FilterToolbar`, `AutoTable`, `SavedViewsMenu`, `ListPagination`, `ListFooter`, `DataTableShell`, `ScrollableTable`, `CopyButton`, `AutoForm`, `DetailDrawer`, `RowActions`, and `DataState` for recurring enterprise workflows.
 

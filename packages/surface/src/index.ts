@@ -188,3 +188,18 @@ export type {
   SlicedSurfaceContract,
   CompactSurfaceDslPromptOptions,
 } from './catalog-slice.js';
+export {
+  formatWidgetMentionToken,
+  extractWidgetMentions,
+  buildSurgicalWidgetContext,
+  applySurfaceSurgicalPatch,
+  createSurfaceCheckpointTimeline,
+} from './surgical-patch.js';
+export type {
+  SurfaceWidgetInspectPayload,
+  ExtractedWidgetMentions,
+  SurgicalWidgetContextPacket,
+  SurfaceSurgicalWidgetPatch,
+  SurfaceSurgicalPatchResult,
+  SurfaceCheckpointEntry,
+} from './surgical-patch.js';

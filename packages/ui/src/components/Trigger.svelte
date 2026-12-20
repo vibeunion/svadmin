@@ -54,6 +54,12 @@
     loseInterestDelay?: number | undefined;
     /** 启用渐进增强 CSS Anchor Positioning (`anchor-name` / `position-anchor`) 锚点关联。 */
     cssAnchor?: boolean | undefined;
+    /** W3C CSS Anchor Positioning 视口碰撞自动翻转栈（默认在 `cssAnchor` 开启时注入 `flip-block, flip-inline`）。 */
+    positionTryFallbacks?: boolean | string | undefined;
+    /** 锚点滚出滚动容器时是否应用 `position-visibility: no-overflow` 自动隐藏。 */
+    hideOnOverflow?: boolean | undefined;
+    /** 自定义浮层 DOM ID，可用于关联外部 W3C Invoker Commands `commandfor`。 */
+    popupId?: string | undefined;
     onVisibleChange?: ((visible: boolean) => void) | undefined;
     popup?: Snippet | undefined;
     children?: Snippet | undefined;
@@ -65,7 +71,11 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
   import PopupPortal from './ui/popup-portal.svelte';
-  import { sanitizeCssAnchorToken, supportsCssAnchorPositioning } from '../anchor-positioning.js';
+  import {
+    resolvePositionTryFallbacks,
+    sanitizeCssAnchorToken,
+    supportsCssAnchorPositioning,
+  } from '../anchor-positioning.js';
   import {
     arrow,
     autoUpdate,
@@ -134,6 +144,9 @@
     interestDelay = 320,
     loseInterestDelay = 200,
     cssAnchor = false,
+    positionTryFallbacks = true,
+    hideOnOverflow = false,
+    popupId,
     onVisibleChange,
     popup,
     children,
@@ -479,7 +492,7 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       bind:this={popupRef}
-      id={`svadmin-trigger-popup-${uid}`}
+      id={popupId ?? `svadmin-trigger-popup-${uid}`}
       popover={domPopoverAttr}
       ontoggle={(e) => {
         const nextState = (e as Event & { newState?: string }).newState;
@@ -496,10 +509,13 @@
       data-popover-mode={semanticPopoverMode}
       data-interest-popup={interestInvoker ? 'true' : undefined}
       data-css-anchor-active={cssAnchorActive ? 'true' : undefined}
+      data-position-try={cssAnchor ? resolvePositionTryFallbacks(resolvedPosition, positionTryFallbacks) : undefined}
       data-position={resolvedPosition}
       data-state={isOpen ? 'open' : 'closed'}
       style:position="fixed"
       style:position-anchor={cssAnchor ? anchorToken : undefined}
+      style:position-try-fallbacks={cssAnchor ? resolvePositionTryFallbacks(resolvedPosition, positionTryFallbacks) : undefined}
+      style:position-visibility={cssAnchor ? (hideOnOverflow ? 'no-overflow' : 'anchors-valid') : undefined}
       style:top={`${popupCoords.top}px`}
       style:left={`${popupCoords.left}px`}
       style:width={popupCoords.width !== undefined ? `${popupCoords.width}px` : undefined}

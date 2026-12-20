@@ -10,8 +10,10 @@ import { assertContentParity, trendBindings } from './content-trend-parity.mjs';
 const ui = fileURLToPath(new URL('../', import.meta.url));
 const root = resolve(ui, '../..');
 const require = createRequire(join(ui, 'package.json'));
+const rootRequire = createRequire(join(root, 'package.json'));
 const { build, preview } = await import(require.resolve('vite'));
 const { svelte } = await import(require.resolve('@sveltejs/vite-plugin-svelte'));
+const { default: tailwindcss } = await import(rootRequire.resolve('@tailwindcss/vite'));
 const { chromium, expect } = require('@playwright/test');
 const baseline = 'ee01ea0b52285bd3129447cd0b2ddb0c114f45ce';
 const work = join(ui, '.content-recipe-verification');
@@ -39,12 +41,27 @@ try {
     const relocated = original.replace("'../ui/skeleton/index.js'", "'../../dist/components/ui/skeleton/index.js'");
     writeFileSync(join(work, 'baseline', `${name}.svelte`), relocated);
   }
-  const css = readFileSync(join(ui, 'dist/app.css'));
-  assert.deepEqual(css, readFileSync(join(ui, 'dist/app.theme.css')), 'public CSS aliases must remain identical');
+  const css = readFileSync(join(ui, 'dist/tailwind.css'));
   report.css.published = sha256(css);
-  report.css.recipes = sha256(readFileSync(join(ui, 'src/styles/tailwind.generated.css')));
+  report.css.recipes = sha256(readFileSync(join(ui, 'dist/recipes.js')));
+  const postcss = require('postcss');
+  const historicalPrelude = postcss.parse(
+    execFileSync('git', ['show', `${baseline}:packages/ui/src/styles/compatibility.prelude.css`], {
+      cwd: root,
+      encoding: 'utf8',
+    }),
+  );
+  const baselineUtilityLayers = [];
+  historicalPrelude.walkAtRules('layer', (layer) => {
+    if (layer.params.trim() === 'utilities') baselineUtilityLayers.push(layer.toString());
+  });
+  writeFileSync(join(work, 'baseline-utilities.css'), `${baselineUtilityLayers.join('\n')}\n`);
+  writeFileSync(
+    join(work, 'app.css'),
+    `@import "tailwindcss";\n@import "../dist/tailwind.css";\n@import "./baseline-utilities.css";\n@source "./baseline";\n`,
+  );
   writeFileSync(join(work, 'index.html'), '<!doctype html><html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Content recipe parity</title><div id="app"></div><script type="module" src="/main.js"></script></html>');
-  writeFileSync(join(work, 'main.js'), `import { mount } from 'svelte';\nimport '../dist/app.css';\nimport Fixture from './Fixture.svelte';\nmount(Fixture, { target: document.getElementById('app') });\n`);
+  writeFileSync(join(work, 'main.js'), `import { mount } from 'svelte';\nimport './app.css';\nimport Fixture from './Fixture.svelte';\nmount(Fixture, { target: document.getElementById('app') });\n`);
   writeFileSync(join(work, 'Fixture.svelte'), `<script lang="ts">
   import BaselinePage from './baseline/ContentPageShell.svelte';
   import BaselineHeader from './baseline/ContentPageHeader.svelte';
@@ -102,7 +119,7 @@ try {
   [data-action], [data-header-action] { border: 1px solid var(--border); padding: 4px 8px; }
 </style>
 `);
-  await build({ configFile: false, root: work, plugins: [svelte({ configFile: false })], resolve: { conditions: ['browser'] }, build: { outDir: 'build', emptyOutDir: true }, logLevel: 'warn' });
+  await build({ configFile: false, root: work, plugins: [tailwindcss(), svelte({ configFile: false })], resolve: { conditions: ['browser'] }, build: { outDir: 'build', emptyOutDir: true }, logLevel: 'warn' });
   server = await preview({ configFile: false, root: work, build: { outDir: 'build' }, preview: { host: '127.0.0.1', port: 4187, strictPort: true }, logLevel: 'warn' });
   browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   async function applyMigrationReference(page) {

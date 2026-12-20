@@ -43,6 +43,10 @@
       "types": "./src/copy-format.ts",
       "default": "./src/copy-format.ts"
     },
+    "./color-algorithm": {
+      "types": "./src/color-algorithm.ts",
+      "default": "./src/color-algorithm.ts"
+    },
     "./pivot": {
       "types": "./src/pivot.ts",
       "default": "./src/pivot.ts"

@@ -82,6 +82,7 @@
     usageTelemetry,
     thoughtChainItems = [],
     surfaceCanvas,
+    onMergeInlineSurface,
     persistKey,
     onPersist,
     onRestore,
@@ -632,8 +633,13 @@
                             {#if segment.kind === 'markdown'}
                               <Response text={segment.text} streaming={partStreaming && segIdx === splitInlineSurfaceDslSegments(part.text).length - 1} />
                             {:else}
-                              <div class="my-2" data-testid="chat-inline-surface-canvas" data-surface-complete={segment.complete ? 'true' : 'false'}>
+                              <div class="my-2 rounded-md border border-border/70 p-2" data-testid="chat-inline-surface-canvas" data-surface-complete={segment.complete ? 'true' : 'false'}>
                                 {@render surfaceCanvas({ dsl: segment.dsl, complete: segment.complete, streaming: partStreaming && !segment.complete })}
+                                {#if segment.complete && onMergeInlineSurface}
+                                  <div class="mt-2 flex justify-end border-t border-border/60 pt-1.5">
+                                    <button type="button" class="svadmin-ai__button svadmin-ai__button--ghost text-xs" data-testid="chat-inline-surface-merge-btn" onclick={() => onMergeInlineSurface({ dsl: segment.dsl, messageId: message.id })}>Merge to Active Canvas</button>
+                                  </div>
+                                {/if}
                               </div>
                             {/if}
                           {/each}

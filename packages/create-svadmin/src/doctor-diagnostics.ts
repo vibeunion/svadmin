@@ -406,6 +406,14 @@ export function checkCssEntryConfiguration(projectDir: string): EnvironmentDocto
   }
 
   if (cleanAppCss !== null) {
+    if (/@svadmin\/ai-elements\/(?:(?:src|dist)\/)?ai\.theme\.css/.test(cleanAppCss)) {
+      issues.push({
+        category: 'css',
+        severity: 'error',
+        message: 'Retired @svadmin/ai-elements/ai.theme.css import detected in src/app.css. Use @svadmin/ai-elements/tailwind.css.',
+        action: 'Run: bunx @svadmin/create migrate --write',
+      });
+    }
     if (LEGACY_TAILWIND_V3_DIRECTIVE_RE.test(cleanAppCss)) {
       issues.push({
         category: 'css',

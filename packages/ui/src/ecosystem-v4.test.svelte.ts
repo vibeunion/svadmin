@@ -147,7 +147,7 @@ describe('UI Ecosystem Gap Closure V4 (FormProvider, Multi-Header 2D Virtual Gri
       pagination: false,
       fieldDefs,
       dataSource: [{ id: 'R1', q_0: 10, q_1: 20, q_2: 30 }],
-      defaultColumnPinning: { left: ['id'] },
+      defaultColumnPinning: { left: ['id'], right: [] },
       columnVirtualization: true,
       columnOverscan: 1,
       columnGroups: [

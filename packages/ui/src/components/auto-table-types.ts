@@ -226,8 +226,10 @@ export interface AutoTableProps {
   canLoadChildren?: ((record: Record<string, unknown>) => boolean) | undefined;
   /** 批量操作栏形态：行内（默认）或底部悬浮。 */
   batchBarVariant?: 'inline' | 'floating' | undefined;
-  /** 开启大数据量虚拟滚动窗口裁剪。 */
-  virtual?: boolean | undefined;
+  /** 开启大数据量虚拟滚动窗口裁剪；传 `'auto'` 时在当前展示行数达到 `virtualThreshold` 后自动无缝启用二维虚拟视口。 */
+  virtual?: boolean | 'auto' | undefined;
+  /** `virtual="auto"` 模式下的自动启用行数阈值（默认 `150`）。 */
+  virtualThreshold?: number | undefined;
   /** 虚拟滚动行高（px）。 */
   virtualRowHeight?: number | undefined;
   /** 虚拟滚动视口高度（px）。 */

@@ -48,10 +48,15 @@ function stripCommentsForInspection(source: string): string {
     .replace(/(^|[\t ])\/\/.*$/gm, '$1');
 }
 
+const LEGACY_AI_CSS_AT_IMPORT_LINE_RE =
+  /^[\t ]*@import\s+(?:url\(\s*)?['"]@svadmin\/ai-elements\/(?:(?:src|dist)\/)?ai(?:\.theme)?\.css['"]\s*\)?[^;\n]*;?[\t ]*$/;
+const LEGACY_SURFACE_CSS_AT_IMPORT_LINE_RE =
+  /^[\t ]*@import\s+(?:url\(\s*)?['"]@svadmin\/surface\/(?:(?:src|dist)\/)?(?:styles|editor)\.css['"]\s*\)?[^;\n]*;?[\t ]*$/;
+
 /**
- * Rewrite retired `@svadmin/ui/*.css` `@import` rules and Tailwind v3 `@tailwind`
- * directives into the canonical two-line Tailwind v4 CSS-first header, while
- * normalizing `@import` ordering and remaining 100% idempotent.
+ * Rewrite retired `@svadmin/ui/*.css` / `@svadmin/ai-elements/ai(.theme).css` /
+ * `@svadmin/surface/(styles|editor).css` `@import` rules and Tailwind v3 `@tailwind`
+ * directives into canonical Tailwind v4 CSS-first imports while staying 100% idempotent.
  */
 export function transformCssStylesheet(content: string): CodemodTextResult {
   const lineEnding = content.includes('\r\n') ? '\r\n' : '\n';
@@ -60,6 +65,7 @@ export function transformCssStylesheet(content: string): CodemodTextResult {
   let firstAnchorLine = -1;
   let hasRetiredUiImport = false;
   let hasLegacyDirective = false;
+  let hasLegacySubpkgCss = false;
   let twLineIndex = -1;
   let svTailwindLineIndex = -1;
 
@@ -69,33 +75,39 @@ export function transformCssStylesheet(content: string): CodemodTextResult {
     const isDirective = LEGACY_TAILWIND_DIRECTIVE_LINE_RE.test(line);
     const isTwRoot = TAILWIND_ROOT_AT_IMPORT_LINE_RE.test(line);
     const isSvTw = SVADMIN_TAILWIND_AT_IMPORT_LINE_RE.test(line);
+    const isLegacySubpkg =
+      LEGACY_AI_CSS_AT_IMPORT_LINE_RE.test(line) || LEGACY_SURFACE_CSS_AT_IMPORT_LINE_RE.test(line);
 
-    if (isRetired || isDirective || isTwRoot || isSvTw) {
-      if (firstAnchorLine === -1) firstAnchorLine = i;
+    if (isRetired || isDirective || isTwRoot || isSvTw || isLegacySubpkg) {
+      if (firstAnchorLine === -1 && (isRetired || isDirective || isTwRoot || isSvTw)) {
+        firstAnchorLine = i;
+      }
       if (isRetired) hasRetiredUiImport = true;
       if (isDirective) hasLegacyDirective = true;
+      if (isLegacySubpkg) hasLegacySubpkgCss = true;
       if (isTwRoot && twLineIndex === -1) twLineIndex = i;
       if (isSvTw && svTailwindLineIndex === -1) svTailwindLineIndex = i;
     }
   }
 
   // Leave unrelated utility/component stylesheets untouched if they contain no Tailwind/SVAdmin entry markers.
-  if (!hasRetiredUiImport && !hasLegacyDirective && svTailwindLineIndex === -1) {
+  if (!hasRetiredUiImport && !hasLegacyDirective && !hasLegacySubpkgCss && svTailwindLineIndex === -1) {
     return { nextContent: content, ruleIds: [] };
   }
+  if (firstAnchorLine === -1) firstAnchorLine = 0;
 
   const orderReversed =
     twLineIndex !== -1 && svTailwindLineIndex !== -1 && svTailwindLineIndex < twLineIndex;
   const missingTwRoot = twLineIndex === -1;
   const missingSvTailwind = svTailwindLineIndex === -1;
 
-  // Check for duplicate canonical imports as well.
   const twRootCount = lines.filter((l) => TAILWIND_ROOT_AT_IMPORT_LINE_RE.test(l)).length;
   const svTwCount = lines.filter((l) => SVADMIN_TAILWIND_AT_IMPORT_LINE_RE.test(l)).length;
 
   if (
     !hasRetiredUiImport &&
     !hasLegacyDirective &&
+    !hasLegacySubpkgCss &&
     !missingTwRoot &&
     !missingSvTailwind &&
     !orderReversed &&
@@ -107,6 +119,9 @@ export function transformCssStylesheet(content: string): CodemodTextResult {
 
   const keptLines: string[] = [];
   let insertedHeader = false;
+  let emittedAiTw = lines.some((l) => l.includes('@svadmin/ai-elements/tailwind.css'));
+  let emittedSurfaceTw = lines.some((l) => l.includes('@svadmin/surface/tailwind.css'));
+
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i] ?? '';
     if (i === firstAnchorLine && !insertedHeader) {
@@ -121,12 +136,29 @@ export function transformCssStylesheet(content: string): CodemodTextResult {
     ) {
       continue;
     }
+    if (LEGACY_AI_CSS_AT_IMPORT_LINE_RE.test(line)) {
+      if (!emittedAiTw) {
+        keptLines.push('@import "@svadmin/ai-elements/tailwind.css";');
+        emittedAiTw = true;
+      }
+      continue;
+    }
+    if (LEGACY_SURFACE_CSS_AT_IMPORT_LINE_RE.test(line)) {
+      if (!emittedSurfaceTw) {
+        keptLines.push('@import "@svadmin/surface/tailwind.css";');
+        emittedSurfaceTw = true;
+      }
+      continue;
+    }
     keptLines.push(line);
   }
 
   const ruleIds: string[] = [];
   if (hasRetiredUiImport || missingTwRoot || missingSvTailwind || twRootCount > 1 || svTwCount > 1) {
     ruleIds.push('tailwind-v4-css-entry');
+  }
+  if (hasLegacySubpkgCss) {
+    ruleIds.push('tailwind-v4-subpackage-css-entry');
   }
   if (hasLegacyDirective) {
     ruleIds.push('tailwind-v4-directives');

@@ -14,6 +14,7 @@
   import { componentText } from './component-messages.js';
 
   interface Props {
+    id?: string | undefined;
     open?: boolean;
     visible?: boolean;
     title?: string | Snippet;
@@ -61,6 +62,7 @@
   }
 
   let {
+    id,
     open = $bindable(false),
     visible,
     title,
@@ -170,7 +172,34 @@
     oncancel?.(event);
     setModalOpen(false);
   }
+
+  function attachInvokerTarget(node: HTMLElement): { destroy: () => void } {
+    const onInvoker = (ev: Event): void => {
+      const cmd =
+        (ev as CustomEvent<{ command?: string }>).detail?.command ??
+        (ev as Event & { command?: string }).command;
+      if (cmd === 'show-modal' || cmd === 'show-popover') {
+        setModalOpen(true);
+      } else if (cmd === 'close' || cmd === 'request-close' || cmd === 'hide-popover') {
+        if (!isOkLoading) setModalOpen(false);
+      } else if (cmd === 'toggle-popover') {
+        if (!isOkLoading) setModalOpen(!effectiveOpen);
+      }
+    };
+    node.addEventListener('svadmin:invoker-command', onInvoker);
+    node.addEventListener('command', onInvoker);
+    return {
+      destroy() {
+        node.removeEventListener('svadmin:invoker-command', onInvoker);
+        node.removeEventListener('command', onInvoker);
+      },
+    };
+  }
 </script>
+
+{#if id}
+  <span {id} hidden aria-hidden="true" data-svadmin-invoker-target="Modal" use:attachInvokerTarget></span>
+{/if}
 
 <Dialog.Root bind:open={() => effectiveOpen, handleBitsOpenChange}>
   <Dialog.Content

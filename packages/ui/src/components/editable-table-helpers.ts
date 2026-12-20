@@ -304,15 +304,112 @@ export function resolveEditableSummaryCells(
   return cells;
 }
 
+export interface EditableCellCoord {
+  readonly rowIndex: number;
+  readonly colIndex: number;
+}
+
+export interface EditableCellRange {
+  readonly start: EditableCellCoord;
+  readonly end: EditableCellCoord;
+}
+
+export function normalizeEditableCellRange(range: EditableCellRange): {
+  readonly minRow: number;
+  readonly maxRow: number;
+  readonly minCol: number;
+  readonly maxCol: number;
+} {
+  return {
+    minRow: Math.min(range.start.rowIndex, range.end.rowIndex),
+    maxRow: Math.max(range.start.rowIndex, range.end.rowIndex),
+    minCol: Math.min(range.start.colIndex, range.end.colIndex),
+    maxCol: Math.max(range.start.colIndex, range.end.colIndex),
+  };
+}
+
+export function isEditableCellInRange(
+  range: EditableCellRange | null | undefined,
+  rowIndex: number,
+  colIndex: number,
+): boolean {
+  if (!range) return false;
+  const { minRow, maxRow, minCol, maxCol } = normalizeEditableCellRange(range);
+  return rowIndex >= minRow && rowIndex <= maxRow && colIndex >= minCol && colIndex <= maxCol;
+}
+
+export function serializeEditableRangeToTsv(
+  rows: readonly Record<string, unknown>[],
+  columns: readonly EditableTableColumn[],
+  range: EditableCellRange,
+): string {
+  const { minRow, maxRow, minCol, maxCol } = normalizeEditableCellRange(range);
+  const outRows: string[] = [];
+  for (let r = minRow; r <= maxRow; r += 1) {
+    const row = rows[r];
+    if (!row) continue;
+    const cells: string[] = [];
+    for (let c = minCol; c <= maxCol; c += 1) {
+      const col = columns[c];
+      if (!col) continue;
+      const raw = row[col.key];
+      const str = raw === null || raw === undefined ? '' : String(raw);
+      if (str.includes('\t') || str.includes('\n') || str.includes('"')) {
+        cells.push(`"${str.replaceAll('"', '""')}"`);
+      } else {
+        cells.push(str);
+      }
+    }
+    outRows.push(cells.join('\t'));
+  }
+  return outRows.join('\n');
+}
+
 /**
- * 解析电子表格剪贴板（Excel / Numbers / Google Sheets）中的 TSV 矩形矩阵文本。
+ * 解析电子表格剪贴板（Excel / 飞书表格 / Google Sheets / Numbers）中的 TSV 矩形矩阵文本，
+ * 完整支持 RFC-4180 双引号包裹的跨行单元格与转义双引号（`""`）。
  */
 export function parseTsvClipboardMatrix(tsv: string): string[][] {
   if (!tsv) return [];
   const normalized = tsv.replace(/\r\n/gu, '\n').replace(/\r/gu, '\n');
   const trimmed = normalized.endsWith('\n') ? normalized.slice(0, -1) : normalized;
   if (!trimmed) return [];
-  return trimmed.split('\n').map((line) => line.split('\t'));
+
+  const matrix: string[][] = [];
+  let currentRow: string[] = [];
+  let cell = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const ch = trimmed[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (trimmed[i + 1] === '"') {
+          cell += '"';
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        cell += ch ?? '';
+      }
+    } else if (ch === '"' && cell.length === 0) {
+      inQuotes = true;
+    } else if (ch === '\t') {
+      currentRow.push(cell);
+      cell = '';
+    } else if (ch === '\n') {
+      currentRow.push(cell);
+      matrix.push(currentRow);
+      currentRow = [];
+      cell = '';
+    } else {
+      cell += ch ?? '';
+    }
+  }
+  currentRow.push(cell);
+  matrix.push(currentRow);
+  return matrix;
 }
 
 export function coerceEditablePastedCellValue(
@@ -341,19 +438,48 @@ export function applyTsvMatrixToEditableRows(options: {
   readonly startRowIndex: number;
   readonly startColIndex: number;
   readonly matrix: readonly (readonly string[])[];
+  readonly autoAppendRows?: boolean;
+  readonly maxLength?: number;
+  readonly rowKey?: string;
 }): {
   readonly nextRows: Record<string, unknown>[];
   readonly appliedCells: Array<{ rowIndex: number; colKey: string; value: unknown }>;
+  readonly appendedRowCount: number;
 } {
-  const { rows, columns, startRowIndex, startColIndex, matrix } = options;
+  const {
+    rows,
+    columns,
+    startRowIndex,
+    startColIndex,
+    matrix,
+    autoAppendRows = false,
+    maxLength,
+    rowKey = 'id',
+  } = options;
   const nextRows = rows.map((row) => ({ ...row }));
   const appliedCells: Array<{ rowIndex: number; colKey: string; value: unknown }> = [];
+  let appendedRowCount = 0;
 
   for (let rOffset = 0; rOffset < matrix.length; rOffset += 1) {
     const targetRowIdx = startRowIndex + rOffset;
-    const targetRow = nextRows[targetRowIdx];
     const matrixRow = matrix[rOffset];
-    if (!targetRow || !matrixRow) continue;
+    if (!matrixRow) continue;
+
+    if (targetRowIdx >= nextRows.length) {
+      if (!autoAppendRows) continue;
+      if (maxLength !== undefined && nextRows.length >= maxLength) continue;
+      const blank: Record<string, unknown> = {
+        [rowKey]: `paste-${Date.now()}-${targetRowIdx}`,
+      };
+      for (const c of columns) {
+        if (c.key !== rowKey) blank[c.key] = '';
+      }
+      nextRows.push(blank);
+      appendedRowCount += 1;
+    }
+
+    const targetRow = nextRows[targetRowIdx];
+    if (!targetRow) continue;
 
     for (let cOffset = 0; cOffset < matrixRow.length; cOffset += 1) {
       const targetColIdx = startColIndex + cOffset;
@@ -367,5 +493,5 @@ export function applyTsvMatrixToEditableRows(options: {
     }
   }
 
-  return { nextRows, appliedCells };
+  return { nextRows, appliedCells, appendedRowCount };
 }

@@ -19,6 +19,16 @@ const tailwindCssFirstTargets = {
     entryCss: 'packages/ui/src/tailwind.css',
     expectedImport: './styles/anatomy.css',
   },
+  'ai-elements-tailwind': {
+    sourceDir: 'packages/ai-elements/src',
+    entryCss: 'packages/ai-elements/src/tailwind.css',
+    expectedImport: './styles/ai-components.css',
+  },
+  'surface-tailwind': {
+    sourceDir: 'packages/surface/src',
+    entryCss: 'packages/surface/src/tailwind.css',
+    expectedImport: './styles.css',
+  },
   example: {
     sourceDir: 'example/src',
     entryCss: 'example/src/app.css',

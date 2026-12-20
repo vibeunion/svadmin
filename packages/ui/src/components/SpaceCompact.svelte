@@ -1,8 +1,9 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import type { HTMLAttributes } from 'svelte/elements';
   import { cn } from '../utils.js';
 
-  export interface SpaceCompactProps {
+  export interface SpaceCompactProps extends HTMLAttributes<HTMLDivElement> {
     direction?: 'horizontal' | 'vertical';
     block?: boolean;
     size?: 'mini' | 'small' | 'default' | 'large';
@@ -16,10 +17,12 @@
     size = 'default',
     class: className = '',
     children,
+    ...restProps
   }: SpaceCompactProps = $props();
 </script>
 
 <div
+  {...restProps}
   data-svadmin-component="SpaceCompact"
   data-direction={direction}
   data-size={size}

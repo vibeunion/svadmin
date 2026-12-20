@@ -62,6 +62,8 @@ export type ChatDialogProps = {
   thoughtChainItems?: readonly ThoughtChainNode[];
   /** Optional inline progressive renderer for fenced ```surface-dsl blocks inside assistant messages. */
   surfaceCanvas?: Snippet<[ChatDialogSurfaceCanvasContext]>;
+  /** Optional one-click callback to merge/pin an inline assistant `surface-dsl` card into the active workspace canvas. */
+  onMergeInlineSurface?: ((payload: { readonly dsl: string; readonly messageId: string }) => void) | undefined;
   /** Enables an isolated localStorage key; persistence requires a stable user identity. */
   persistKey?: string;
   onPersist?: (messages: ChatMessage[]) => void;

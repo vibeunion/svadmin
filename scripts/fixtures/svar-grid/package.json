@@ -8,9 +8,5 @@
   },
   "overrides": {
     "@svar-ui/lib-state": "1.9.7"
-  },
-  "devDependencies": {
-    "tailwindcss": "4.3.5",
-    "@tailwindcss/vite": "4.3.5"
   }
 }

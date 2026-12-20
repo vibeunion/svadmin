@@ -84,7 +84,7 @@ export function assertVendorDeclarationBridges(files: readonly string[], hasDecl
   }
 }
 
-const skippedDirectories = new Set(['node_modules', 'dist', '.svelte-kit', 'build', '.git', '.vite']);
+const skippedDirectories = new Set(['node_modules', 'dist', '.svelte-kit', 'build', '.git', '.vite', '.content-recipe-verification']);
 const vendorPrefix = 'packages/ai-elements/vendor/';
 
 function workspaceSvelteFiles(): { files: string[]; vendorFiles: string[] } {

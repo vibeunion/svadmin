@@ -28,6 +28,7 @@
   import { Skeleton } from './ui/skeleton/index.js';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import ErrorSummary from './ErrorSummary.svelte';
+  import { activateFieldAncestorContainers } from './form-governance.js';
   import AutoSaveIndicator from './AutoSaveIndicator.svelte';
   import AutoFormReadonlyView from './AutoFormReadonlyView.svelte';
   import AutoFormGroupCard from './AutoFormGroupCard.svelte';
@@ -471,6 +472,7 @@
       const error = key ? form.errors[key] : undefined;
       const definition = key ? formFields.find(fieldDefinition => fieldDefinition.key === key) : undefined;
       if (typeof error === 'string' && error.length > 0) {
+        activateFieldAncestorContainers(field, formElement);
         if (scrollToFirstError) scrollFieldIntoView(field);
         if (focusFirstActionableControl(field, definition, !fieldRenderer)) return;
       }
@@ -481,7 +483,7 @@
     const field = formElement?.querySelector<HTMLElement>(
       `[data-svadmin-form-field][data-svadmin-field-key="${CSS.escape(fieldKey)}"]`,
     );
-    if (field) focusFirstActionableControl(field, formFields.find(definition => definition.key === fieldKey), !fieldRenderer);
+    if (field && formElement) { activateFieldAncestorContainers(field, formElement); focusFirstActionableControl(field, formFields.find(definition => definition.key === fieldKey), !fieldRenderer); }
   }
 
   const handleSubmit = $derived.by(() => {

@@ -70,7 +70,7 @@
     showFilterTags = true, showDensitySwitcher = true, showRefresh = true, showFullscreen = true,
     headerActions, columns: customColumns, defaultCellRenderer, rowActions, emptyState, expandedRowRender,
     expandedRowKeys, defaultExpandedRowKeys, onExpandedRowsChange, batchActions, summary, summaryColumns,
-    childrenColumnName, defaultExpandAllRows = false, loadChildren, canLoadChildren, virtual = false, virtualRowHeight = 44,
+    childrenColumnName, defaultExpandAllRows = false, loadChildren, canLoadChildren, virtual = false, virtualThreshold = 150, virtualRowHeight = 44,
     virtualViewportHeight = 480, pagination: externalPagination, sorters: externalSorters,
     initialListState, onListStateChange, deleteVariables, savedViewProvider, applyRemoteDefaultView = false,
     exportTaskName, exportTaskProvider, exportTaskIdempotencyKey, exportFormat = 'csv', exportMaxItemCount,
@@ -168,7 +168,7 @@
   const currentDensity = $derived(densityOverride ?? baseDensity); const adminContext = captureAdminContext();
   const tableAnatomy = $derived(resolveSemanticAnatomy({
     component: 'Table',
-    props: { resourceName, density: currentDensity, virtual, columnVirtualization, cellNavigation, bordered, stripe, ghost },
+    props: { resourceName, density: currentDensity, virtual: Boolean(virtual), columnVirtualization, cellNavigation, bordered, stripe, ghost },
     configClassNames: componentConfig.semanticClassNames, configStyles: componentConfig.semanticStyles,
     classNames, styles,
   }));
@@ -477,8 +477,9 @@
     if (Math.abs((virtualMeasuredHeights[key] ?? 0) - height) >= 1) virtualMeasuredHeights = { ...virtualMeasuredHeights, [key]: height };
   }
   const fieldsByKey = $derived(new Map(visibleFields.map((field) => [field.key, field])));
+  const effectiveVirtual = $derived(virtual === 'auto' ? displayTableRows.length >= virtualThreshold : Boolean(virtual));
   const virtualWindow = $derived(
-    buildAutoTableVirtualWindow(displayTableRows, virtual, virtualScrollTop, virtualViewportHeight, virtualRowHeight, virtualMeasuredHeights, Boolean(expandedRowRender), rowIsExpanded),
+    buildAutoTableVirtualWindow(displayTableRows, effectiveVirtual, virtualScrollTop, virtualViewportHeight, virtualRowHeight, virtualMeasuredHeights, Boolean(expandedRowRender), rowIsExpanded),
   );
   const cellSpanMatrix = $derived(computeCellSpanMatrix(pageRecords.data, tableModel.visibleLeafColumnIds, fieldsByKey, cellSpan));
 
@@ -565,7 +566,7 @@
   const findRowByKey = (key: string | number) => combinedRecordsData.find((r) => String(resolveRowId(r, primaryKey)) === String(key)) ?? { [primaryKey]: key };
   export function scrollTo(target: { index?: number | undefined; key?: string | number | undefined; align?: 'start' | 'center' | 'end' | 'nearest' | undefined }): boolean {
     return scrollAutoTableToTarget({
-      target, displayTableRows, primaryKey, virtual, virtualRowHeight, virtualMeasuredHeights,
+      target, displayTableRows, primaryKey, virtual: effectiveVirtual, virtualRowHeight, virtualMeasuredHeights,
       desktopTableEl, tableRegion, setVirtualScrollTop: (top) => { virtualScrollTop = top; },
     });
   }
@@ -736,7 +737,7 @@
           {currentPage} pageSize={pagination.pageSize ?? 10}
           visibleLeafColumnIds={tableModel.visibleLeafColumnIds} firstDataColumnId={tableModel.firstDataColumnId}
           {columnEmptyText} {columnVirtualization} {columnOverscan} {cellNavigation} {tableAnatomy}
-          {writableFields} {stickyHeader} {bordered} tableSize={tableSizeProp === 'middle' ? 'default' : tableSizeProp} {stripe} {scrollStartEdge} {scrollEndEdge} {virtual} {virtualViewportHeight}
+          {writableFields} {stickyHeader} {bordered} tableSize={tableSizeProp === 'middle' ? 'default' : tableSizeProp} {stripe} {scrollStartEdge} {scrollEndEdge} virtual={effectiveVirtual} {virtualViewportHeight}
           {virtualWindow} {currentDensity} {resizableColumns} stickyEdgeIds={tableModel.stickyEdgeIds} {selectionMode}
           hasBatchSelectionHandler={Boolean(batchActions || typeof tableAlertRender === 'function' || tableAlertOptionRender || onSelectionChange)} {allMatchingSelected}
           {acEnabled} {canEdit} {canShow} {canDelete}

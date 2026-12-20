@@ -45,8 +45,7 @@
 Tailwind 迁移后的映射基线：`d5196a87e3f81a27bff421f86738fe91fb58e182`。
 当前映射入口：
 
-- `packages/ui/src/app.css`：公开语义别名、明暗变量、实际控件尺度。
-- `packages/ui/styles/tailwind.css`：Tailwind 语义颜色及圆角绑定。
+- `packages/ui/src/tailwind.css`：公开语义别名、明暗变量、实际控件尺度及 Tailwind v4 `@theme inline` 绑定。
 - `packages/ui/src/recipes.ts`：实际 recipe 的表面、状态色和密度声明。
 - `packages/ui/src/components/content/index.ts`：8个内容组件的真实导出。
 

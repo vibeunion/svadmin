@@ -84,11 +84,13 @@
 </script>
 
 {#if child}
+	{@const mergedClass = cn(anatomy?.classes.trigger, className)}
+	{@const mergedStyle = joinInlineStyles(typeof styleProp === "string" ? styleProp : undefined, anatomy?.styles.trigger)}
 	{@render child({
 		props: {
 			...restProps,
-			class: cn(anatomy?.classes.trigger, className),
-			style: joinInlineStyles(typeof styleProp === "string" ? styleProp : undefined, anatomy?.styles.trigger),
+			...(mergedClass ? { class: mergedClass } : {}),
+			...(mergedStyle ? { style: mergedStyle } : {}),
 			"data-slot": "dropdown-menu-trigger",
 			onclick: handleClick,
 			onmouseenter: handleMouseEnter,

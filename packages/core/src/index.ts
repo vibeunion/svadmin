@@ -786,3 +786,4 @@ export type {
   WebMcpToolDefinition, WebMcpToolDescriptor,
 } from './webmcp';
 export { useAgentTool, type UseAgentToolOptions } from './agent-tool.svelte';
+export { deriveDensityGeometryTokens, deriveTintedNeutralScale, exportAlgorithmicThemeDtcgJson, exportAlgorithmicThemeTailwindV4Css, parseDtcgAlgorithmicSeed, synthesizeAlgorithmicTheme, type AlgorithmicThemeSeed, type ContrastAuditPair, type SynthesizedAlgorithmicTheme, type ThemeDensityAlgorithm } from './color-algorithm';

@@ -18,6 +18,7 @@
   import { Input } from './ui/input/index.js';
   import { Alert } from './ui/alert/index.js';
   import Tag from './Tag.svelte';
+  import { DEFAULT_THEME_STUDIO_SEED } from './theme-studio-presets.js';
 
   export interface TokenAnatomyInspectorProps {
     readonly initialOverrides?: TokenOverrideMap;
@@ -49,7 +50,7 @@
       return copy;
     }),
   );
-  let brandSeedColor = $state('#165DFF');
+  let brandSeedColor = $state(DEFAULT_THEME_STUDIO_SEED);
   let inspected = $state<InspectedDomAnatomy | null>(null);
   let copiedFeedback = $state(false);
   const dualAudit = $derived(auditDualModeTokenContrast({ brandColor: brandSeedColor, overrides }));
@@ -141,7 +142,7 @@
   </header>
 
   <div class="svadmin-token-inspector__grid">
-    <!-- 左侧：47 组 184 项组件令牌编辑器 -->
+    <!-- Left column: component token editor across 47 groups -->
     <div class="svadmin-token-inspector__panel">
       <div class="svadmin-token-inspector__filters">
         <select
@@ -191,7 +192,7 @@
       </div>
     </div>
 
-    <!-- 右侧：实时沙盒预览、DOM 解剖与对比度诊断、三格式一键导出 -->
+    <!-- Right column: live sandbox preview, DOM anatomy/contrast diagnostics, and three-format export -->
     <div class="svadmin-token-inspector__right">
       <!-- svelte-ignore a11y_mouse_events_have_key_events -->
       <div
@@ -443,12 +444,12 @@
   }
   .svadmin-token-inspector__wcag[data-level='AAA'],
   .svadmin-token-inspector__wcag[data-level='AA'] {
-    background: rgba(22, 163, 74, 0.14);
-    color: var(--success, #16a34a);
+    background: color-mix(in oklab, var(--success) 14%, transparent);
+    color: var(--success);
   }
   .svadmin-token-inspector__wcag[data-level='Fail'] {
-    background: rgba(220, 38, 38, 0.14);
-    color: var(--destructive, #dc2626);
+    background: color-mix(in oklab, var(--destructive) 14%, transparent);
+    color: var(--destructive);
   }
   .svadmin-token-inspector__anatomy-grid {
     display: grid;

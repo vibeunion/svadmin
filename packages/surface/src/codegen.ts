@@ -1,24 +1,31 @@
 /**
  * `@svadmin/surface/codegen` — 生成式画布到静态 Svelte 5 源码与 `svadmin-block-registry/v1` 物料包的确定性反向固化编译器。
  *
- * 将任意通过 `validateSurfaceSpec` 校验的 `SurfaceSpec`（含 3 层递归容器、`visibleWhen` 条件显隐、
- * `$params` 端侧筛选状态、ECharts/统计图表、资源表格与受控表单）一键编译为可纳入 Git 版本控制的
- * 标准 Svelte 5 Runes (`.svelte`) 页面组件，或直接打包为 `@svadmin/create add block` 可安装的区块清单。
+ * 将任意通过 `validateSurfaceSpec` 校验的 `SurfaceSpec`（含全目录 16+ 组件、3 层递归容器、`visibleWhen` 条件显隐、
+ * `$params` 端侧响应式过滤/排序联动、7 类统计图表完整字段映射、详情/动态流/SvarGrid 与受控表单 DataProvider Mutation）
+ * 一键无损编译为标准 Svelte 5 Runes (`.svelte`) 页面组件，或打包为 `@svadmin/create add block` 可安装的区块清单。
  */
+import {
+  CHART_WIDGET_TYPES,
+  buildSourceDeclarations,
+  escapeSvelteText,
+  renderSurfaceWidgetMarkup,
+} from './codegen-widgets.js';
+import type { SurfaceMutationBinding } from './mutations.js';
 import type { SurfaceParamBindingsSpec } from './reactive-params.js';
 import type {
-  JsonObject,
   SurfaceDataSource,
   SurfaceSpec,
-  SurfaceVisibilityCondition,
   SurfaceWidget,
 } from './types.js';
 
 export interface CompileSurfaceToSvelteOptions {
   /** 生成的组件类名（PascalCase），默认根据 `spec.surfaceId` 推导。 */
   readonly componentName?: string;
-  /** 可选 `$params` 响应式筛选栏定义，提供时自动生成 `$state` 筛选器与双向绑定控件。 */
+  /** 可选 `$params` 响应式筛选栏定义，提供时自动生成 `$state` 筛选器、双向绑定控件及 `$derived` 数据源重查参数。 */
   readonly paramBindings?: SurfaceParamBindingsSpec;
+  /** 可选受控表单写回绑定（`widgetId -> SurfaceMutationBinding`），自动生成 `useCreate` / `useUpdate` DataProvider 接入代码。 */
+  readonly mutations?: Readonly<Record<string, SurfaceMutationBinding>>;
   /** 是否在顶部生成来源注释头，默认 `true`。 */
   readonly includeBanner?: boolean;
 }
@@ -168,64 +175,25 @@ function toCamelVar(prefix: string, id: string): string {
   return `${prefix}${suffix}`;
 }
 
-function escapeSvelteText(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('{', '&#123;')
-    .replaceAll('}', '&#125;');
-}
-
-const CHART_WIDGET_TYPES = new Set([
-  'bar-chart',
-  'line-chart',
-  'pie-chart',
-  'funnel-chart',
-  'radar-chart',
-  'gauge-chart',
-  'dual-axes-chart',
-]);
-
-function renderVisibilityExpr(cond: SurfaceVisibilityCondition): string {
-  const paramAccess = `params[${JSON.stringify(cond.param)}]`;
-  switch (cond.operator) {
-    case 'truthy':
-      return `Boolean(${paramAccess})`;
-    case 'falsy':
-      return `!${paramAccess}`;
-    case 'eq':
-      return `${paramAccess} === ${JSON.stringify(cond.value ?? null)}`;
-    case 'neq':
-      return `${paramAccess} !== ${JSON.stringify(cond.value ?? null)}`;
-    case 'gt':
-      return `Number(${paramAccess}) > ${JSON.stringify(cond.value ?? 0)}`;
-    case 'gte':
-      return `Number(${paramAccess}) >= ${JSON.stringify(cond.value ?? 0)}`;
-    case 'lt':
-      return `Number(${paramAccess}) < ${JSON.stringify(cond.value ?? 0)}`;
-    case 'lte':
-      return `Number(${paramAccess}) <= ${JSON.stringify(cond.value ?? 0)}`;
-    case 'in':
-      return `${JSON.stringify(Array.isArray(cond.value) ? cond.value : [])}.includes(${paramAccess})`;
-    case 'notIn':
-      return `!${JSON.stringify(Array.isArray(cond.value) ? cond.value : [])}.includes(${paramAccess})`;
-  }
-}
-
 function extractChildIds(widget: SurfaceWidget): readonly string[] {
   const p = widget.props;
   if (widget.type === 'tabs-container' && Array.isArray(p['tabs'])) {
     return p['tabs'].flatMap((tab) =>
       tab && typeof tab === 'object' && Array.isArray((tab as Record<string, unknown>)['widgetIds'])
-        ? ((tab as Record<string, unknown>)['widgetIds'] as unknown[]).filter((x): x is string => typeof x === 'string')
+        ? ((tab as Record<string, unknown>)['widgetIds'] as unknown[]).filter(
+            (x): x is string => typeof x === 'string',
+          )
         : [],
     );
   }
   if (widget.type === 'collapse-container' && Array.isArray(p['panels'])) {
     return p['panels'].flatMap((panel) =>
-      panel && typeof panel === 'object' && Array.isArray((panel as Record<string, unknown>)['widgetIds'])
-        ? ((panel as Record<string, unknown>)['widgetIds'] as unknown[]).filter((x): x is string => typeof x === 'string')
+      panel &&
+      typeof panel === 'object' &&
+      Array.isArray((panel as Record<string, unknown>)['widgetIds'])
+        ? ((panel as Record<string, unknown>)['widgetIds'] as unknown[]).filter(
+            (x): x is string => typeof x === 'string',
+          )
         : [],
     );
   }
@@ -248,9 +216,10 @@ function buildSourceBindingAccess(
   if (!widget.binding) return 'undefined';
   const entry = sourceVars.get(widget.binding.sourceId);
   if (!entry) return 'undefined';
-  const baseExpr = entry.source.type === 'resource-list'
-    ? `{ items: ${entry.varName}.data ?? [], total: ${entry.varName}.total ?? 0 }`
-    : `${entry.varName}.data`;
+  const baseExpr =
+    entry.source.type === 'resource-list'
+      ? `{ items: ${entry.varName}.data ?? [], total: ${entry.varName}.total ?? 0 }`
+      : `${entry.varName}.data`;
   const ptr = widget.binding.pointer?.trim() ?? '';
   if (!ptr || ptr === '/') return baseExpr;
   if (entry.source.type === 'resource-list' && ptr === '/items') {
@@ -268,7 +237,7 @@ function buildSourceBindingAccess(
 }
 
 /**
- * 将已校验的 `SurfaceSpec` 编译为静态可维护的 Svelte 5 Runes `.svelte` 组件代码。
+ * 将已校验的 `SurfaceSpec` 无损编译为静态可维护的 Svelte 5 Runes `.svelte` 组件代码。
  */
 export function compileSurfaceToSvelte(
   spec: SurfaceSpec,
@@ -277,21 +246,33 @@ export function compileSurfaceToSvelte(
   const componentName = options.componentName ?? `${toPascalIdentifier(spec.surfaceId)}Surface`;
   const fileName = `${componentName}.svelte`;
   const includeBanner = options.includeBanner ?? true;
+  const mutations = options.mutations ?? {};
 
   const hasListSource = spec.dataSources.some((s) => s.type === 'resource-list');
   const hasOneSource = spec.dataSources.some((s) => s.type === 'resource-one');
+  const hasCreateMutation = Object.values(mutations).some((m) => m.operation === 'create');
+  const hasUpdateMutation = Object.values(mutations).some((m) => m.operation === 'update');
+
   const hasCharts = spec.widgets.some((w) => CHART_WIDGET_TYPES.has(w.type));
   const hasTables = spec.widgets.some((w) => w.type === 'resource-table' || w.type === 'table');
   const hasMetrics = spec.widgets.some((w) => w.type === 'metric');
   const hasForms = spec.widgets.some((w) => w.type === 'surface-form' || w.type === 'resource-form');
+  const hasDetails = spec.widgets.some((w) => w.type === 'resource-detail');
+  const hasActivities = spec.widgets.some((w) => w.type === 'activity-feed');
+  const hasSvarGrid = spec.widgets.some((w) => w.type === 'svar-data-grid');
 
   const coreImports: string[] = [];
   if (hasListSource) coreImports.push('useList');
   if (hasOneSource) coreImports.push('useOne');
+  if (hasCreateMutation) coreImports.push('useCreate');
+  if (hasUpdateMutation) coreImports.push('useUpdate');
 
   const uiImports: string[] = ['PageContainer', 'Card'];
   if (hasMetrics) uiImports.push('MetricBlock');
   if (hasTables) uiImports.push('AutoTable');
+  if (hasDetails) uiImports.push('ProDescriptions');
+  if (hasActivities) uiImports.push('ActivityFeed');
+  if (hasSvarGrid) uiImports.push('SvarDataGrid');
   if (hasForms) uiImports.push('Button', 'Input');
 
   const requiredPackages = ['@svadmin/ui'];
@@ -301,6 +282,11 @@ export function compileSurfaceToSvelte(
   const sourceVars = new Map<string, { varName: string; source: SurfaceDataSource }>();
   for (const src of spec.dataSources) {
     sourceVars.set(src.id, { varName: toCamelVar('source', src.id), source: src });
+  }
+
+  const mutationVarNames = new Map<string, string>();
+  for (const [widgetId] of Object.entries(mutations)) {
+    mutationVarNames.set(widgetId, toCamelVar('mutate', widgetId));
   }
 
   const widgetsById = new Map<string, SurfaceWidget>(spec.widgets.map((w) => [w.id, w]));
@@ -327,7 +313,9 @@ export function compileSurfaceToSvelte(
       initialParamsObj[p.name] = p.defaultValue;
     }
     scriptLines.push('');
-    scriptLines.push(`  let params = $state<Record<string, string | number | boolean | null>>(${JSON.stringify(initialParamsObj, null, 2).replace(/\n/gu, '\n  ')});`);
+    scriptLines.push(
+      `  let params = $state<Record<string, string | number | boolean | null>>(${JSON.stringify(initialParamsObj, null, 2).replace(/\n/gu, '\n  ')});`,
+    );
   }
 
   const hasTabs = spec.widgets.some((w) => w.type === 'tabs-container');
@@ -338,10 +326,13 @@ export function compileSurfaceToSvelte(
         const tabs = Array.isArray(w.props['tabs']) ? w.props['tabs'] : [];
         const firstTab = tabs[0];
         const firstKey =
-          firstTab && typeof firstTab === 'object' && typeof (firstTab as Record<string, unknown>)['key'] === 'string'
+          firstTab &&
+          typeof firstTab === 'object' &&
+          typeof (firstTab as Record<string, unknown>)['key'] === 'string'
             ? ((firstTab as Record<string, unknown>)['key'] as string)
             : 'tab-1';
-        tabDefaults[w.id] = typeof w.props['defaultTab'] === 'string' ? (w.props['defaultTab'] as string) : firstKey;
+        tabDefaults[w.id] =
+          typeof w.props['defaultTab'] === 'string' ? (w.props['defaultTab'] as string) : firstKey;
       }
     }
     scriptLines.push(`  let activeTabs = $state<Record<string, string>>(${JSON.stringify(tabDefaults)});`);
@@ -349,174 +340,30 @@ export function compileSurfaceToSvelte(
 
   if (hasForms) {
     scriptLines.push('  let formDrafts = $state<Record<string, Record<string, unknown>>>({});');
-    scriptLines.push('  interface Props { onFormSubmit?: (widgetId: string, values: Record<string, unknown>) => void }');
+    scriptLines.push(
+      '  interface Props { onFormSubmit?: (widgetId: string, values: Record<string, unknown>) => void }',
+    );
     scriptLines.push('  let { onFormSubmit }: Props = $props();');
   }
 
   if (spec.dataSources.length > 0) {
     scriptLines.push('');
-    for (const src of spec.dataSources) {
-      const varName = sourceVars.get(src.id)?.varName ?? 'sourceData';
-      if (src.type === 'resource-list') {
-        scriptLines.push(
-          `  const ${varName} = useList({ resource: ${JSON.stringify(src.resource)}, pagination: { pageSize: ${src.pageSize ?? 20} } });`,
-        );
-      } else {
-        scriptLines.push(
-          `  const ${varName} = useOne({ resource: ${JSON.stringify(src.resource)}, id: ${JSON.stringify(src.recordId)} });`,
-        );
-      }
+    scriptLines.push(...buildSourceDeclarations(spec.dataSources, sourceVars, options.paramBindings));
+  }
+
+  const mutationEntries = Object.entries(mutations);
+  if (mutationEntries.length > 0) {
+    scriptLines.push('');
+    for (const [widgetId, binding] of mutationEntries) {
+      const mVar = mutationVarNames.get(widgetId) ?? 'mutateForm';
+      const hookName = binding.operation === 'update' ? 'useUpdate' : 'useCreate';
+      scriptLines.push(`  const ${mVar} = ${hookName}({ resource: ${JSON.stringify(binding.resource)} });`);
     }
   }
+
   scriptLines.push('</script>');
 
-  function renderWidgetMarkup(widget: SurfaceWidget, indent: string, depth: number): string {
-    if (depth > 3) return '';
-    const span = widget.placement?.columnSpan ?? 12;
-    const p: JsonObject = widget.props;
-    const title = typeof p['title'] === 'string' ? p['title'] : typeof p['label'] === 'string' ? p['label'] : widget.id;
-    const boundExpr = buildSourceBindingAccess(widget, sourceVars);
-
-    const lines: string[] = [];
-    if (widget.visibleWhen) {
-      lines.push(`${indent}{#if ${renderVisibilityExpr(widget.visibleWhen)}}`);
-    }
-    const innerIndent = widget.visibleWhen ? `${indent}  ` : indent;
-    lines.push(`${innerIndent}<div class="surface-cell surface-span-${span}" data-widget-id=${JSON.stringify(widget.id)}>`);
-
-    if (widget.type === 'metric') {
-      lines.push(
-        `${innerIndent}  <MetricBlock label=${JSON.stringify(title)} value={String(${boundExpr} ?? '—')} />`,
-      );
-    } else if (widget.type === 'callout') {
-      const bodyText = typeof p['body'] === 'string' ? p['body'] : '';
-      lines.push(`${innerIndent}  <Card.Root><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header><Card.Content><p>${escapeSvelteText(bodyText)}</p></Card.Content></Card.Root>`);
-    } else if (widget.type === 'resource-table' || widget.type === 'table') {
-      const srcResource = widget.binding
-        ? (sourceVars.get(widget.binding.sourceId)?.source.resource ?? 'records')
-        : 'records';
-      const cols = Array.isArray(p['columns'])
-        ? p['columns'].map((c) => {
-            if (typeof c === 'string') return { key: c, label: c, type: 'text' };
-            const obj = (c ?? {}) as Record<string, unknown>;
-            return {
-              key: String(obj['field'] ?? obj['key'] ?? 'id'),
-              label: String(obj['label'] ?? obj['header'] ?? obj['field'] ?? 'ID'),
-              type: 'text',
-            };
-          })
-        : [];
-      lines.push(
-        `${innerIndent}  <AutoTable resourceName=${JSON.stringify(srcResource)} syncWithLocation={false} fieldDefs={${JSON.stringify(cols)}} dataSource={Array.isArray(${boundExpr}) ? ${boundExpr} : []} />`,
-      );
-    } else if (CHART_WIDGET_TYPES.has(widget.type)) {
-      const chartKind = widget.type.replace(/-chart$/u, '');
-      lines.push(
-        `${innerIndent}  <Card.Root><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header><Card.Content><Chart type=${JSON.stringify(chartKind)} data={Array.isArray(${boundExpr}) ? ${boundExpr} : []} /></Card.Content></Card.Root>`,
-      );
-    } else if (widget.type === 'tabs-container' && Array.isArray(p['tabs'])) {
-      lines.push(`${innerIndent}  <Card.Root><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header><Card.Content>`);
-      lines.push(`${innerIndent}    <div class="surface-tabs-bar" role="tablist">`);
-      for (const tab of p['tabs']) {
-        if (!tab || typeof tab !== 'object') continue;
-        const tObj = tab as Record<string, unknown>;
-        const tKey = String(tObj['key'] ?? 'tab');
-        const tLabel = String(tObj['label'] ?? tKey);
-        lines.push(
-          `${innerIndent}      <button type="button" role="tab" aria-selected={activeTabs[${JSON.stringify(widget.id)}] === ${JSON.stringify(tKey)}} onclick={() => { activeTabs[${JSON.stringify(widget.id)}] = ${JSON.stringify(tKey)}; }}>${escapeSvelteText(tLabel)}</button>`,
-        );
-      }
-      lines.push(`${innerIndent}    </div>`);
-      for (const tab of p['tabs']) {
-        if (!tab || typeof tab !== 'object') continue;
-        const tObj = tab as Record<string, unknown>;
-        const tKey = String(tObj['key'] ?? 'tab');
-        const childIds = Array.isArray(tObj['widgetIds'])
-          ? (tObj['widgetIds'] as unknown[]).filter((x): x is string => typeof x === 'string')
-          : [];
-        lines.push(`${innerIndent}    {#if activeTabs[${JSON.stringify(widget.id)}] === ${JSON.stringify(tKey)}}`);
-        lines.push(`${innerIndent}      <div class="surface-grid">`);
-        for (const cid of childIds) {
-          const childWidget = widgetsById.get(cid);
-          if (childWidget) lines.push(renderWidgetMarkup(childWidget, `${innerIndent}        `, depth + 1));
-        }
-        lines.push(`${innerIndent}      </div>`);
-        lines.push(`${innerIndent}    {/if}`);
-      }
-      lines.push(`${innerIndent}  </Card.Content></Card.Root>`);
-    } else if (widget.type === 'split-container') {
-      const leftIds = Array.isArray(p['leftWidgetIds'])
-        ? (p['leftWidgetIds'] as unknown[]).filter((x): x is string => typeof x === 'string')
-        : [];
-      const rightIds = Array.isArray(p['rightWidgetIds'])
-        ? (p['rightWidgetIds'] as unknown[]).filter((x): x is string => typeof x === 'string')
-        : [];
-      lines.push(`${innerIndent}  <div class="surface-split">`);
-      lines.push(`${innerIndent}    <div class="surface-grid">`);
-      for (const cid of leftIds) {
-        const cw = widgetsById.get(cid);
-        if (cw) lines.push(renderWidgetMarkup(cw, `${innerIndent}      `, depth + 1));
-      }
-      lines.push(`${innerIndent}    </div>`);
-      lines.push(`${innerIndent}    <div class="surface-grid">`);
-      for (const cid of rightIds) {
-        const cw = widgetsById.get(cid);
-        if (cw) lines.push(renderWidgetMarkup(cw, `${innerIndent}      `, depth + 1));
-      }
-      lines.push(`${innerIndent}    </div>`);
-      lines.push(`${innerIndent}  </div>`);
-    } else if (widget.type === 'collapse-container' && Array.isArray(p['panels'])) {
-      lines.push(`${innerIndent}  <Card.Root><Card.Content>`);
-      for (const pan of p['panels']) {
-        if (!pan || typeof pan !== 'object') continue;
-        const pObj = pan as Record<string, unknown>;
-        const pTitle = String(pObj['title'] ?? pObj['key'] ?? 'Section');
-        const childIds = Array.isArray(pObj['widgetIds'])
-          ? (pObj['widgetIds'] as unknown[]).filter((x): x is string => typeof x === 'string')
-          : [];
-        lines.push(`${innerIndent}    <details open><summary>${escapeSvelteText(pTitle)}</summary><div class="surface-grid">`);
-        for (const cid of childIds) {
-          const cw = widgetsById.get(cid);
-          if (cw) lines.push(renderWidgetMarkup(cw, `${innerIndent}      `, depth + 1));
-        }
-        lines.push(`${innerIndent}    </div></details>`);
-      }
-      lines.push(`${innerIndent}  </Card.Content></Card.Root>`);
-    } else if (widget.type === 'surface-form' || widget.type === 'resource-form') {
-      const fields = Array.isArray(p['fields']) ? p['fields'] : [];
-      const submitLabel = typeof p['submitLabel'] === 'string' ? p['submitLabel'] : 'Submit';
-      lines.push(
-        `${innerIndent}  <Card.Root><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header><Card.Content>`,
-      );
-      lines.push(
-        `${innerIndent}    <form onsubmit={(e) => { e.preventDefault(); onFormSubmit?.(${JSON.stringify(widget.id)}, formDrafts[${JSON.stringify(widget.id)}] ?? {}); }}>`,
-      );
-      for (const f of fields) {
-        if (!f || typeof f !== 'object') continue;
-        const fObj = f as Record<string, unknown>;
-        const fName = String(fObj['name'] ?? 'field');
-        const fLabel = String(fObj['label'] ?? fName);
-        lines.push(
-          `${innerIndent}      <label class="surface-form-row"><span>${escapeSvelteText(fLabel)}</span><Input value={String((formDrafts[${JSON.stringify(widget.id)}] ?? {})[${JSON.stringify(fName)}] ?? '')} oninput={(ev) => { formDrafts = { ...formDrafts, [${JSON.stringify(widget.id)}]: { ...(formDrafts[${JSON.stringify(widget.id)}] ?? {}), [${JSON.stringify(fName)}]: (ev.currentTarget as HTMLInputElement).value } }; }} /></label>`,
-        );
-      }
-      lines.push(`${innerIndent}      <Button type="submit">${escapeSvelteText(submitLabel)}</Button>`);
-      lines.push(`${innerIndent}    </form>`);
-      lines.push(`${innerIndent}  </Card.Content></Card.Root>`);
-    } else {
-      lines.push(`${innerIndent}  <Card.Root><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header></Card.Root>`);
-    }
-
-    lines.push(`${innerIndent}</div>`);
-    if (widget.visibleWhen) {
-      lines.push(`${indent}{/if}`);
-    }
-    return lines.filter(Boolean).join('\n');
-  }
-
-  const templateLines: string[] = [
-    `<PageContainer title=${JSON.stringify(spec.title)}>`,
-  ];
+  const templateLines: string[] = [`<PageContainer title=${JSON.stringify(spec.title)}>`];
 
   if (options.paramBindings && options.paramBindings.params.length > 0) {
     templateLines.push('  <div class="surface-params-bar" role="toolbar">');
@@ -525,6 +372,10 @@ export function compileSurfaceToSvelte(
       if (param.kind === 'boolean') {
         templateLines.push(
           `    <label><span>${escapeSvelteText(label)}</span><input type="checkbox" checked={Boolean(params[${JSON.stringify(param.name)}])} onchange={(e) => { params[${JSON.stringify(param.name)}] = (e.currentTarget as HTMLInputElement).checked; }} /></label>`,
+        );
+      } else if (param.kind === 'enum' && Array.isArray(param.options) && param.options.length > 0) {
+        templateLines.push(
+          `    <label><span>${escapeSvelteText(label)}</span><select value={String(params[${JSON.stringify(param.name)}] ?? '')} onchange={(e) => { params[${JSON.stringify(param.name)}] = (e.currentTarget as HTMLSelectElement).value; }}>${param.options.map((o) => `<option value=${JSON.stringify(String(o ?? ''))}>${escapeSvelteText(String(o ?? ''))}</option>`).join('')}</select></label>`,
         );
       } else {
         templateLines.push(
@@ -535,10 +386,18 @@ export function compileSurfaceToSvelte(
     templateLines.push('  </div>');
   }
 
+  const renderCtx = {
+    widgetsById,
+    sourceVars,
+    mutations,
+    mutationVarNames,
+    buildSourceBindingAccess: (w: SurfaceWidget) => buildSourceBindingAccess(w, sourceVars),
+  };
+
   templateLines.push('  <div class="surface-grid">');
   for (const widget of spec.widgets) {
     if (claimedIds.has(widget.id)) continue;
-    templateLines.push(renderWidgetMarkup(widget, '    ', 1));
+    templateLines.push(renderSurfaceWidgetMarkup(widget, '    ', 1, renderCtx));
   }
   templateLines.push('  </div>');
   templateLines.push('</PageContainer>');
@@ -550,6 +409,9 @@ export function compileSurfaceToSvelte(
   .surface-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
   .surface-tabs-bar { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
   .surface-form-row { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.75rem; }
+  .surface-form-row--inline { flex-direction: row; align-items: center; gap: 0.5rem; }
+  .surface-collapse-details { interpolate-size: allow-keywords; }
+  .surface-collapse-details::details-content { transition: block-size 180ms ease, content-visibility 180ms allow-discrete; overflow: clip; }
   @media (min-width: 48rem) {
     .surface-span-3 { grid-column: span 3; }
     .surface-span-4 { grid-column: span 4; }
@@ -590,12 +452,15 @@ export function exportSurfaceAsRegistryBlock(
   const blockName = options.blockName ? toKebabSlug(options.blockName) : toKebabSlug(spec.surfaceId);
   const compiled = compileSurfaceToSvelte(spec, options);
   const targetPath = `src/features/${blockName}/${compiled.fileName}`;
-  const inferredCategory: ExportedSurfaceRegistryBlock['category'] = options.category
-    ?? (spec.widgets.some((w) => w.type === 'surface-form' || w.type === 'resource-form')
+  const inferredCategory: ExportedSurfaceRegistryBlock['category'] =
+    options.category ??
+    (spec.widgets.some((w) => w.type === 'surface-form' || w.type === 'resource-form')
       ? 'form'
-      : spec.widgets.some((w) => CHART_WIDGET_TYPES.has(w.type) || w.type === 'metric')
-        ? 'dashboard'
-        : 'list');
+      : spec.widgets.some((w) => w.type === 'resource-detail')
+        ? 'detail'
+        : spec.widgets.some((w) => CHART_WIDGET_TYPES.has(w.type) || w.type === 'metric')
+          ? 'dashboard'
+          : 'list');
 
   return {
     name: blockName,

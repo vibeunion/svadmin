@@ -67,6 +67,10 @@ describe('business rendering migration inventory', () => {
         expect([
           'features/case/CaseWorkspacePage.svelte',
           'features/dashboard/DashboardWorkspace.svelte',
+          'features/ecosystem-showcase/EcosystemShowcasePage.svelte',
+          'features/ecosystem-showcase/EcosystemV4Section.svelte',
+          'features/ecosystem-showcase/EcosystemV5Section.svelte',
+          'features/ecosystem-showcase/EcosystemV6Section.svelte',
           'features/generative-workbench/GenerativeWorkbenchPage.svelte',
           'features/people/MenuManagementPage.svelte',
           'features/showcase/DesignPrinciplesPage.svelte',

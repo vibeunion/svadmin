@@ -136,8 +136,14 @@ the integration seam in application code. Never vendor a delegated package into
 The existing `HighlightText`, `Marquee`, `MediaPlayer`, `TopProgressBar`,
 `PhoneInput`, `AppFooter`, `ResizableGrid`, `AreaChart`, `ScatterChart`,
 `useMediaQuery` / `useDeviceDetect`, and the `useClipboard` / `useLocalStorage`
-/ `useDebouncedValue` / `useInterval` / `useEventListener` / `useOnClickOutside`
-/ `useWindowSize` / `useSwipe` browser hooks are examples of the first-party
+`/ `useWindowSize` / `useSwipe` browser hooks are examples of the first-party
 path. `CodeEditor` (with `@svadmin/ui/code-editor/presets`), `JsonEditor`, and
 `QRCode` are opt-in adapters over ecosystem packages, documented in
 [Ecosystem adapters](/components/ecosystem-adapters/).
+
+## V6 Architecture Unification & Web Standards (Tailwind v4 CSS-First, OKLCH Engine, Open UI 2026 & Surgical Canvas)
+
+- **Monorepo-Wide Tailwind v4 CSS-First Entrypoints**: `@svadmin/ui/tailwind.css`, `@svadmin/ui-enterprise/tailwind.css`, `@svadmin/ai-elements/tailwind.css`, and `@svadmin/surface/tailwind.css` keep 100% of component styles inside `@layer components` with unified `cn()` conflict resolution, backed by automated `create-svadmin migrate` upgrades and `doctor` hard-gates.
+- **Zero-Dependency OKLCH Perceptual Palette & WCAG Studio**: `@svadmin/core/color-algorithm` (`synthesizeAlgorithmicTheme`, `deriveTintedNeutralScale`, `exportAlgorithmicThemeTailwindV4Css`, `exportAlgorithmicThemeDtcgJson`) and `<ThemeStudio />` in `@svadmin/ui` derive 10-step brand & tinted neutral scales from a single seed color with automatic WCAG AA contrast remediation and W3C DTCG `.tokens.json` round-tripping.
+- **100% Lossless Surface Codegen & `@widget:<id>` Surgical Collaboration**: `@svadmin/surface/codegen` losslessly compiles `resource-detail`, `activity-feed`, `svar-data-grid`, all 7 chart field mappings, `$params` `$derived` reactive queries, and `useCreate`/`useUpdate` DataProvider mutations; `<SurfaceRenderer inspectMode />`, `applySurfaceSurgicalPatch`, and `createSurfaceCheckpointTimeline` enable Point-and-Ask single-widget updates with instant checkpoint rollback.
+- **W3C Open UI 2026, Virtual Grid Convergence & Form Governance**: Ships CSS Anchor `position-try-fallbacks`, `<NativeCustomizableSelect />` (`appearance: base-select` + `<selectedcontent>`), declarative Invoker Commands (`commandfor` / `command`), and `<Collapse nativeDetails />` (`<details name>` + `interpolate-size: allow-keywords`); `<AutoTable virtual="auto" />` transparently activates 2D virtualization at scale while `EditableTable` supports RFC-4180 quoted multiline Excel TSV auto-append paste and rectangular range copy; `<FormDirtyDiffModal />` and `revealAndFocusFirstInvalidField` provide pre-submit dirty field auditing and automatic cross-Tab/cross-Collapse error expansion and focus.

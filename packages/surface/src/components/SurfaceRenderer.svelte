@@ -15,6 +15,7 @@
     type SurfaceMutationResult,
   } from '../mutations.js';
   import type { PartialStreamingWidgetSnapshot } from '../streaming-partial.js';
+  import { formatWidgetMentionToken, type SurfaceWidgetInspectPayload } from '../surgical-patch.js';
   import {
     coerceSurfaceParamValue,
     isSurfaceWidgetVisible,
@@ -84,6 +85,10 @@
     readonly onError?: (error: SurfaceRendererError) => void;
     /** 宿主注册后，只读组件才发出选择事件；库本身不执行任何后续操作。 */
     readonly onInteraction?: (event: SurfaceInteractionEvent) => void;
+    /** 开启 Point-and-Ask 节点拾取模式，点击任意组件生成 `@widget:<id>` 手术刀式局部协同引用。 */
+    readonly inspectMode?: boolean;
+    readonly selectedWidgetId?: string | null;
+    readonly onInspectWidget?: (payload: SurfaceWidgetInspectPayload) => void;
   }
 
   type RenderSlot =
@@ -98,6 +103,7 @@
     paramBindings, paramValues, onParamChange,
     scopeKey = '', dataScopeKey,
     locale, messages, class: className = '', onError, onInteraction,
+    inspectMode = false, selectedWidgetId = null, onInspectWidget,
   }: SurfaceRendererProps = $props();
 
   const adminContext = captureAdminContext();
@@ -395,7 +401,24 @@
           {/each}
         </div>
       {/snippet}
-      <div class="surface-widget surface-span-{widget.placement?.columnSpan ?? 12} {semantic ? appearanceClasses(widget.props) : ''}" data-testid="surface-widget-{widget.id}">
+      {@const isInspected = inspectMode && selectedWidgetId === widget.id}
+      <div
+        class="surface-widget surface-span-{widget.placement?.columnSpan ?? 12} {semantic ? appearanceClasses(widget.props) : ''} {inspectMode ? 'surface-widget--inspectable' : ''} {isInspected ? 'surface-widget--inspected' : ''}"
+        data-testid="surface-widget-{widget.id}"
+        data-surface-inspectable={inspectMode ? 'true' : undefined}
+        data-surface-inspected={isInspected ? 'true' : undefined}
+      >
+        {#if inspectMode}
+          <button
+            type="button"
+            class="surface-inspect-chip"
+            data-testid="surface-inspect-btn-{widget.id}"
+            onclick={(ev) => {
+              ev.stopPropagation();
+              onInspectWidget?.({ widgetId: widget.id, widgetType: widget.type, mentionToken: formatWidgetMentionToken(widget.id), widget });
+            }}
+          >@widget:{widget.id}</button>
+        {/if}
         {#if WidgetComponent}
           <WidgetComponent widgetId={widget.id} props={semantic ? withoutSurfaceAppearance(widget.props) : widget.props}
             data={presentSurfaceData(resolveSurfaceSourceData(widget, widget.binding ? sourceStates.get(widget.binding.sourceId) : undefined))}
@@ -575,7 +598,10 @@
   .surface-gap-sm { gap: 0.5rem; }
   .surface-gap-md { gap: 1rem; }
   .surface-gap-lg { gap: 1.5rem; }
-  .surface-widget { grid-column: 1 / -1; min-width: 0; }
+  .surface-widget { grid-column: 1 / -1; min-width: 0; position: relative; }
+  .surface-widget--inspectable { outline: 1px dashed var(--primary); outline-offset: 2px; border-radius: 0.5rem; }
+  .surface-widget--inspected { outline: 2px solid var(--primary); box-shadow: 0 0 0 4px color-mix(in oklch, var(--primary) 18%, transparent); }
+  .surface-inspect-chip { position: absolute; top: 0.375rem; right: 0.375rem; z-index: 20; border: 1px solid var(--primary); border-radius: 999px; background: var(--card); color: var(--primary); padding: 0.125rem 0.5rem; font-family: ui-monospace, monospace; font-size: 0.6875rem; font-weight: 600; cursor: pointer; }
   .surface-appearance { border-block: 1px solid var(--border); border-inline-end: 1px solid var(--border); border-inline-start-style: solid; border-radius: 0.75rem; background: var(--card); }
   .surface-pending-slot, .surface-dropped-slot { display: flex; flex-direction: column; gap: 0.5rem; min-height: 5.5rem; padding: 1rem 1.25rem; border: 1px dashed var(--border); border-radius: 0.5rem; background: var(--card); }
   .surface-dropped-slot { border-color: var(--destructive); }

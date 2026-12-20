@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(new URL('../packages/ui/package.json', import.meta.url));
 const postcss = require('postcss');
 
-test('@svadmin/ui publishes single CSS-first tailwind.css entry without retired static shims', () => {
+test('@svadmin/ui, @svadmin/ai-elements, and @svadmin/surface publish CSS-first tailwind.css entries without retired static shims', () => {
   const distEntryPath = resolve(root, 'packages/ui/dist/tailwind.css');
   assert.equal(existsSync(distEntryPath), true, 'packages/ui/dist/tailwind.css must exist');
   const distEntry = readFileSync(distEntryPath, 'utf8');
@@ -21,6 +21,18 @@ test('@svadmin/ui publishes single CSS-first tailwind.css entry without retired 
   assert.match(distEntry, /@source "\.\/recipes\.js";/u);
   assert.match(distEntry, /@theme inline/u);
   assert.doesNotMatch(distEntry, /--color-\*:\s*initial/u);
+
+  for (const extraEntry of [
+    'packages/ai-elements/dist/tailwind.css',
+    'packages/surface/dist/tailwind.css',
+  ]) {
+    const absPath = resolve(root, extraEntry);
+    assert.equal(existsSync(absPath), true, `${extraEntry} must exist`);
+    const content = readFileSync(absPath, 'utf8');
+    assert.match(content, /@layer theme, base, components, utilities;/u);
+    assert.match(content, /@custom-variant dark/u);
+    assert.match(content, /@source "\.\/components";/u);
+  }
 
   for (const retired of [
     'packages/ui/dist/app.css',
@@ -40,10 +52,12 @@ test('@svadmin/ui publishes single CSS-first tailwind.css entry without retired 
   }
 });
 
-test('anatomy.css and enterprise-components.css keep 100% of rules inside @layer components with zero @apply', () => {
+test('anatomy, enterprise, ai-elements, and surface component stylesheets keep 100% of rules inside @layer with zero @apply', () => {
   for (const relPath of [
     'packages/ui/dist/styles/anatomy.css',
     'packages/ui-enterprise/styles/enterprise-components.css',
+    'packages/ai-elements/dist/styles/ai-components.css',
+    'packages/surface/dist/styles.css',
   ]) {
     const css = readFileSync(resolve(root, relPath), 'utf8');
     const ast = postcss.parse(css);
@@ -69,6 +83,6 @@ test('anatomy.css and enterprise-components.css keep 100% of rules inside @layer
   }
 });
 
-test('monorepo style boundary passes across ui and surface packages', () => {
-  verifyStyleBoundary({ packages: ['ui', 'surface'] });
+test('monorepo style boundary passes across ui, ai-elements, and surface packages', () => {
+  verifyStyleBoundary({ packages: ['ui', 'ai-elements', 'surface'] });
 });

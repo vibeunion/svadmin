@@ -308,3 +308,49 @@ export function useRenderEmpty(): Snippet | undefined {
 export function useEffectGlobalNotice(): boolean {
   return useComponentConfig().effectGlobalNotice;
 }
+
+
+export const DARK_NEUTRAL_SCOPE_VARS: Readonly<Record<string, string>> = Object.freeze({
+  '--background': '#17171a',
+  '--foreground': 'rgba(255, 255, 255, 0.9)',
+  '--card': '#232324',
+  '--card-foreground': 'rgba(255, 255, 255, 0.9)',
+  '--popover': '#2a2a2b',
+  '--popover-foreground': 'rgba(255, 255, 255, 0.9)',
+  '--secondary': 'rgba(255, 255, 255, 0.08)',
+  '--secondary-foreground': 'rgba(255, 255, 255, 0.9)',
+  '--muted': 'rgba(255, 255, 255, 0.08)',
+  '--muted-foreground': 'rgba(255, 255, 255, 0.7)',
+  '--svadmin-bg-1': '#17171a',
+  '--svadmin-bg-2': '#232324',
+  '--svadmin-bg-3': '#2a2a2b',
+  '--border': 'rgba(255, 255, 255, 0.12)',
+  '--input': 'rgba(255, 255, 255, 0.16)',
+  '--svadmin-fill-1': 'rgba(255, 255, 255, 0.04)',
+  '--svadmin-fill-2': 'rgba(255, 255, 255, 0.08)',
+  '--svadmin-fill-3': 'rgba(255, 255, 255, 0.12)',
+  '--svadmin-fill-4': 'rgba(255, 255, 255, 0.16)',
+  '--svadmin-text-3': 'rgba(255, 255, 255, 0.5)',
+  '--svadmin-text-4': 'rgba(255, 255, 255, 0.3)',
+});
+
+export const LIGHT_NEUTRAL_SCOPE_VARS: Readonly<Record<string, string>> = Object.freeze({
+  '--background': '#ffffff',
+  '--foreground': '#1d2129',
+  '--card': '#ffffff',
+  '--card-foreground': '#1d2129',
+  '--popover': '#ffffff',
+  '--popover-foreground': '#1d2129',
+  '--secondary': '#f2f3f5',
+  '--secondary-foreground': '#1d2129',
+  '--muted': '#f2f3f5',
+  '--muted-foreground': '#4e5969',
+  '--border': '#e5e6eb',
+  '--input': '#e5e6eb',
+  '--svadmin-fill-1': '#f7f8fa',
+  '--svadmin-fill-2': '#f2f3f5',
+  '--svadmin-fill-3': '#e5e6eb',
+  '--svadmin-fill-4': '#c9cdd4',
+  '--svadmin-text-3': '#86909c',
+  '--svadmin-text-4': '#c9cdd4',
+});

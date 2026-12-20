@@ -957,7 +957,7 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 </Cascader>
 ```
 
-## 组件 Props API 摘要（自动解析自 TypeScript `$props()`，共 783 个组件）
+## 组件 Props API 摘要（自动解析自 TypeScript `$props()`，共 787 个组件）
 
 以下表格由 `scripts/component-docs.ts` 通过 TypeScript AST 自动解析各组件 `<script lang="ts">` 中的 `interface Props`、JSDoc 注释、工具类型展开（`Pick`/`Partial`/`Omit`）、事件回调与 Snippets 生成。
 
@@ -2435,7 +2435,8 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | `loadChildren` | `((record: Record<string, unknown>, id: string \| number) => Promise<Record<string, unknown>[]>)` |  |  |  | 异步懒加载树形子节点回调。 |
 | `canLoadChildren` | `((record: Record<string, unknown>) => boolean)` |  |  |  | 判断节点是否可懒加载子节点。 |
 | `batchBarVariant` | `'inline' \| 'floating'` |  |  | `'inline'` | 批量操作栏形态：行内（默认）或底部悬浮。 |
-| `virtual` | `boolean` |  |  | `false` | 开启大数据量虚拟滚动窗口裁剪。 |
+| `virtual` | `boolean \| 'auto'` |  |  | `false` | 开启大数据量虚拟滚动窗口裁剪；传 ''auto'' 时在当前展示行数达到 'virtualThreshold' 后自动无缝启用二维虚拟视口。 |
+| `virtualThreshold` | `number` |  |  | `150` | 'virtual="auto"' 模式下的自动启用行数阈值（默认 '150'）。 |
 | `virtualRowHeight` | `number` |  |  | `44` | 虚拟滚动行高（px）。 |
 | `virtualViewportHeight` | `number` |  |  | `480` | 虚拟滚动视口高度（px）。 |
 | `deleteVariables` | `unknown` |  |  |  |  |
@@ -3751,6 +3752,47 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | --- | --- | --- | --- |
 | `onChange` | `((targetKeys: string[], targetNodes: TreeTransferSelectNode[]) => void)` |  |  |
 
+### Chart
+
+- 包入口：`@svadmin/charts` · 源码：`packages/charts/src/components/Chart.svelte`
+
+#### 属性（Props）
+
+| 属性 | TypeScript 类型 | 必填 | 双向绑定 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| `type` | `UnifiedChartKind` | 是 |  |  |  |
+| `data` | `readonly Record<string, unknown>[]` |  |  | `[]` |  |
+| `value` | `number \| string \| null` |  |  | `undefined` |  |
+| `config` | `ChartConfig` |  |  |  |  |
+| `labelField` | `string` |  |  |  |  |
+| `categoryField` | `string` |  |  |  |  |
+| `xField` | `string` |  |  |  |  |
+| `valueField` | `string` |  |  |  |  |
+| `yField` | `string` |  |  |  |  |
+| `stageField` | `string` |  |  |  |  |
+| `indicatorField` | `string` |  |  |  |  |
+| `valueFields` | `readonly string[]` |  |  |  |  |
+| `maxValue` | `number` |  |  |  |  |
+| `barField` | `string` |  |  |  |  |
+| `lineField` | `string` |  |  |  |  |
+| `barLabel` | `string` |  |  |  |  |
+| `lineLabel` | `string` |  |  |  |  |
+| `donut` | `boolean \| number` |  |  |  |  |
+| `showValues` | `boolean` |  |  |  |  |
+| `showValue` | `boolean` |  |  |  |  |
+| `showDots` | `boolean` |  |  |  |  |
+| `fill` | `boolean` |  |  |  |  |
+| `showLegend` | `boolean` |  |  |  |  |
+| `min` | `number` |  |  | `0` |  |
+| `max` | `number` |  |  | `100` |  |
+| `unit` | `string` |  |  |  |  |
+| `target` | `number` |  |  |  |  |
+| `shape` | `GaugeType` |  |  |  |  |
+| `height` | `number` |  |  |  |  |
+| `locale` | `string` |  |  |  |  |
+| `dir` | `ChartDir` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
 ### ChartAnnotationOverlay
 
 - 包入口：`@svadmin/ui-enterprise` · 源码：`packages/ui-enterprise/src/components/ChartAnnotationOverlay.svelte`
@@ -4244,6 +4286,8 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 | `destroyInactivePanel` | `boolean` |  |  |  |  |
 | `lazyload` | `boolean` |  |  | `false` | 首次展开前不渲染内容，对齐参考实现的 lazyload。 |
 | `showExpandIcon` | `boolean` |  |  | `true` | 是否显示展开图标。 |
+| `nativeDetails` | `boolean` |  |  | `false` | 启用 W3C Open UI 原生 '<details name="...">' 互斥手风琴与 'interpolate-size: allow-keywords' 平滑尺寸插值。 |
+| `exclusiveGroupName` | `string` |  |  |  | 自定义原生互斥折叠分组名（默认在 'accordion' 模式下自动派生）。 |
 | `class` | `string` |  |  | `''` |  |
 | `style` | `string` |  |  |  |  |
 | `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Collapse'>>` |  |  |  |  |
@@ -7179,6 +7223,8 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `dragSortKey` | `string` |  |  |  |  |
 | `summaryColumns` | `readonly AutoTableSummaryColumn[]` |  |  |  |  |
 | `validateRow` | `(rowKey: string \| number, row: Record<string, unknown>, index: number) => Record<string, string> \| string \| Promise<Record<string, string> \| string>` |  |  |  |  |
+| `rangeSelection` | `boolean` |  |  | `true` | 开启 Shift+点击矩形单元格框选与 Cmd/Ctrl+C TSV 剪贴板批量复制（默认 'true'）。 |
+| `autoAppendOnPaste` | `boolean` |  |  | `true` | 粘贴 Excel 多行 TSV 超出当前行数时是否自动在尾部补齐新行（默认 'true'）。 |
 | `editor` | `EditableTableEditor` |  |  |  | Headless contract from useEditableTable().editor. |
 | `class` | `string` |  |  | `''` |  |
 
@@ -7224,6 +7270,8 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `dragSortKey` | `string` |  |  |  |  |
 | `summaryColumns` | `readonly AutoTableSummaryColumn[]` |  |  |  |  |
 | `validateRow` | `(rowKey: string \| number, row: Record<string, unknown>, index: number) => Record<string, string> \| string \| Promise<Record<string, string> \| string>` |  |  |  |  |
+| `rangeSelection` | `boolean` |  |  | `true` | 开启 Shift+点击矩形单元格框选与 Cmd/Ctrl+C TSV 剪贴板批量复制（默认 'true'）。 |
+| `autoAppendOnPaste` | `boolean` |  |  | `true` | 粘贴 Excel 多行 TSV 超出当前行数时是否自动在尾部补齐新行（默认 'true'）。 |
 | `editor` | `EditableTableEditor` |  |  |  | Headless contract from useEditableTable().editor. |
 | `class` | `string` |  |  | `''` |  |
 
@@ -8431,6 +8479,29 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | 插槽 | 类型签名 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `children` | `Snippet<[Record<string, unknown>, FormDependencyAsyncState]>` |  | Render snippet invoked with the watched subset of values and optional async state |
+
+### FormDirtyDiffModal
+
+- 包入口：`@svadmin/ui` · 源码：`packages/ui/src/components/FormDirtyDiffModal.svelte`
+
+#### 属性（Props）
+
+| 属性 | TypeScript 类型 | 必填 | 双向绑定 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| `open` | `boolean` |  | $bindable | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `title` | `string` |  |  |  |  |
+| `changes` | `readonly FormDirtyFieldChange[]` | 是 |  |  |  |
+| `locale` | `'zh-CN' \| 'en-US' \| string` |  |  | `'zh-CN'` |  |
+| `confirmLoading` | `boolean` |  |  | `false` |  |
+
+#### 事件与回调（Events & Callbacks）
+
+| 事件/回调 | 签名 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `onConfirm` | `(() => void \| Promise<void>)` |  |  |
+| `onCancel` | `(() => void)` |  |  |
+| `onRevertField` | `((field: string, beforeValue: unknown) => void)` |  |  |
 
 ### FormItem
 
@@ -9896,6 +9967,9 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `min` | `number` |  |  |  |  |
 | `max` | `number` |  |  |  |  |
 | `step` | `number` |  |  |  |  |
+| `minString` | `string` |  |  |  |  |
+| `maxString` | `string` |  |  |  |  |
+| `stepString` | `string` |  |  |  |  |
 | `precision` | `number` |  |  |  |  |
 | `controls` | `boolean` |  |  |  |  |
 | `controlsMode` | `NumericInputControlsMode` |  |  |  |  |
@@ -12689,6 +12763,30 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `onrefresh` | `((tab: WorkspaceTab) => void)` |  |  |
 | `onTabLimitReached` | `((detail: WorkspaceTabLimitReachedDetail) => void)` |  | 打开准入失败且未改动 tabs 时报告，由宿主决定提示或拒绝。 |
 
+### NativeCustomizableSelect
+
+- 包入口：`@svadmin/ui` · 源码：`packages/ui/src/components/NativeCustomizableSelect.svelte`
+
+#### 属性（Props）
+
+| 属性 | TypeScript 类型 | 必填 | 双向绑定 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| `options` | `readonly CustomizableSelectOption[]` | 是 |  |  |  |
+| `value` | `string` |  | $bindable | `''` |  |
+| `name` | `string` |  |  |  |  |
+| `id` | `string` |  |  |  |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### 事件与回调（Events & Callbacks）
+
+| 事件/回调 | 签名 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `onchange` | `((value: string) => void)` |  |  |
+
 ### NestedRecordExplorer
 
 - 包入口：`@svadmin/ui-enterprise` · 源码：`packages/ui-enterprise/src/components/MasterSubTableDrawer.svelte`
@@ -12905,6 +13003,9 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `min` | `number` |  |  |  |  |
 | `max` | `number` |  |  |  |  |
 | `step` | `number` |  |  |  |  |
+| `minString` | `string` |  |  |  |  |
+| `maxString` | `string` |  |  |  |  |
+| `stepString` | `string` |  |  |  |  |
 | `precision` | `number` |  |  |  |  |
 | `controls` | `boolean` |  |  |  |  |
 | `controlsMode` | `NumericInputControlsMode` |  |  |  |  |
@@ -12975,6 +13076,9 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `min` | `number` |  |  |  |  |
 | `max` | `number` |  |  |  |  |
 | `step` | `number` |  |  |  |  |
+| `minString` | `string` |  |  |  |  |
+| `maxString` | `string` |  |  |  |  |
+| `stepString` | `string` |  |  |  |  |
 | `precision` | `number` |  |  |  |  |
 | `controls` | `boolean` |  |  | `true` |  |
 | `controlsMode` | `NumericInputControlsMode` |  |  | `'embed'` |  |
@@ -15893,7 +15997,8 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `loadChildren` | `((record: Record<string, unknown>, id: string \| number) => Promise<Record<string, unknown>[]>)` |  |  |  | 异步懒加载树形子节点回调。 |
 | `canLoadChildren` | `((record: Record<string, unknown>) => boolean)` |  |  |  | 判断节点是否可懒加载子节点。 |
 | `batchBarVariant` | `'inline' \| 'floating'` |  |  | `'inline'` | 批量操作栏形态：行内（默认）或底部悬浮。 |
-| `virtual` | `boolean` |  |  | `false` | 开启大数据量虚拟滚动窗口裁剪。 |
+| `virtual` | `boolean \| 'auto'` |  |  | `false` | 开启大数据量虚拟滚动窗口裁剪；传 ''auto'' 时在当前展示行数达到 'virtualThreshold' 后自动无缝启用二维虚拟视口。 |
+| `virtualThreshold` | `number` |  |  | `150` | 'virtual="auto"' 模式下的自动启用行数阈值（默认 '150'）。 |
 | `virtualRowHeight` | `number` |  |  | `44` | 虚拟滚动行高（px）。 |
 | `virtualViewportHeight` | `number` |  |  | `480` | 虚拟滚动视口高度（px）。 |
 | `deleteVariables` | `unknown` |  |  |  |  |
@@ -20413,6 +20518,27 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `onShowHeaderChange` | `(value: boolean) => void` |  |  |
 | `onShowMenuChange` | `(value: boolean) => void` |  |  |
 
+### ThemeStudio
+
+- 包入口：`@svadmin/ui` · 源码：`packages/ui/src/components/ThemeStudio.svelte`
+
+#### 属性（Props）
+
+| 属性 | TypeScript 类型 | 必填 | 双向绑定 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| `initialSeedColor` | `string` |  |  | `DEFAULT_THEME_STUDIO_SEED` |  |
+| `initialName` | `string` |  |  | `'enterprise-cobalt'` |  |
+| `initialDensity` | `ThemeDensityAlgorithm` |  |  | `'default'` |  |
+| `initialRadiusPx` | `number` |  |  | `6` |  |
+| `initialNeutralTint` | `number` |  |  | `0.012` |  |
+| `locale` | `'zh-CN' \| 'en-US' \| string` |  |  | `'zh-CN'` |  |
+
+#### 事件与回调（Events & Callbacks）
+
+| 事件/回调 | 签名 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `onApplyVariables` | `((variables: Readonly<Record<string, string>>, mode: 'light' \| 'dark') => void)` |  |  |
+
 ### ThreadedCommentDrawer
 
 - 包入口：`@svadmin/ui-enterprise` · 源码：`packages/ui-enterprise/src/components/ThreadedCommentDrawer.svelte`
@@ -21516,8 +21642,15 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `escToClose` | `boolean` |  |  | `true` |  |
 | `getPopupContainer` | `GetPopupContainer` |  |  |  |  |
 | `zIndex` | `number` |  |  |  |  |
-| `topLayer` | `boolean` |  |  | `false` | 启用 W3C Open UI 原生 Top-Layer ('popover="manual"') 提升，彻底免疫祖先 'overflow: hidden' 与层级遮挡。 |
+| `topLayer` | `boolean` |  |  | `false` | 启用 W3C Open UI 原生 Top-Layer ('popover') 提升，彻底免疫祖先 'overflow: hidden' 与层级遮挡。 |
+| `popoverMode` | `TriggerPopoverMode` |  |  |  | W3C Open UI Popover Top-Layer 模式（'auto' 轻量互斥 \| 'hint' 悬停提示层不关闭已有 auto 浮层 \| 'manual' 完全受控）。 |
+| `interestInvoker` | `boolean` |  |  | `false` | 启用 W3C Open UI Interest Invokers 意图驻留与 Alt+ArrowUp / Escape 无焦点抢夺键盘预览。 |
+| `interestDelay` | `number` |  |  | `320` |  |
+| `loseInterestDelay` | `number` |  |  | `200` |  |
 | `cssAnchor` | `boolean` |  |  | `false` | 启用渐进增强 CSS Anchor Positioning ('anchor-name' / 'position-anchor') 锚点关联。 |
+| `positionTryFallbacks` | `boolean \| string` |  |  | `true` | W3C CSS Anchor Positioning 视口碰撞自动翻转栈（默认在 'cssAnchor' 开启时注入 'flip-block, flip-inline'）。 |
+| `hideOnOverflow` | `boolean` |  |  | `false` | 锚点滚出滚动容器时是否应用 'position-visibility: no-overflow' 自动隐藏。 |
+| `popupId` | `string` |  |  |  | 自定义浮层 DOM ID，可用于关联外部 W3C Invoker Commands 'commandfor'。 |
 | `class` | `string` |  |  | `''` |  |
 | `popupClass` | `string` |  |  | `''` |  |
 
@@ -22187,6 +22320,12 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `selectedKeys` | `(string \| number)[]` |  | $bindable | `[]` |  |
 | `sort` | `VirtualTableSortState` |  | $bindable | `undefined` |  |
 | `resizableColumns` | `boolean` |  |  | `false` |  |
+| `childrenColumnName` | `string` |  |  | `'children'` | 树形子节点字段名（默认 'children'）；当行数据包含对象数组时自动启用分层折叠展开。 |
+| `expandedRowKeys` | `(string \| number)[]` |  | $bindable | `undefined` |  |
+| `defaultExpandedRowKeys` | `(string \| number)[]` |  |  |  |  |
+| `defaultExpandAllRows` | `boolean` |  |  | `false` |  |
+| `indentSize` | `number` |  |  | `16` | 树形层级每级缩进像素（默认 16）。 |
+| `summary` | `VirtualTableSummaryProp` |  |  |  | 吸底粘性汇总行（支持列键映射对象或聚合函数，与横向虚拟列及冻结列同步滚动）。 |
 | `class` | `string` |  |  | `''` |  |
 | `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Table'>>` |  |  |  |  |
 | `styles` | `SemanticSlotResolver<SemanticSlotsFor<'Table'>>` |  |  |  |  |
@@ -22200,6 +22339,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 | `onSelectionChange` | `(keys: (string \| number)[]) => void` |  |  |
 | `onSortChange` | `(sort: VirtualTableSortState) => void` |  |  |
 | `onColumnResize` | `(key: string, width: number) => void` |  |  |
+| `onExpandedRowsChange` | `((keys: (string \| number)[]) => void)` |  |  |
 
 #### 插槽（Snippets）
 
@@ -23322,14 +23462,14 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG. No 
 
 ## 公共包全量导出索引
 
-### @svadmin/ui（563 个组件导出）
+### @svadmin/ui（566 个组件导出）
 
-`AboutSettings` · `Access` · `AccountCenterTemplate` · `ActivityFeed` · `ActivityTimeline` · `AdminApp` · `AdminLockController` · `AdvancedDetailTemplate` · `AdvancedFormTemplate` · `AdvancedProfileTemplate` · `AdvancedQueryBuilder` · `Affix` · `AnalysisTemplate` · `Anchor` · `AnchorLink` · `AnimatedCounter` · `AnomalyBadge` · `AntiTamperWatermark` · `ApiKeyList` · `ApiSettings` · `App` · `AppFooter` · `AppLayout` · `AppListSwitcher` · `AppShellPage` · `AppearanceSettings` · `AuditLogDrawer` · `AuditLogViewer` · `AuditSection` · `AuditTimeline` · `AuthPageShell` · `Authenticated` · `AutoComplete` · `AutoForm` · `AutoSaveIndicator` · `AutoTable` · `Avatar` · `AvatarField` · `AvatarGroup` · `BackTop` · `Badge` · `BadgeRibbon` · `Barcode` · `BasicDetailTemplate` · `BasicFormTemplate` · `BasicListTemplate` · `BasicProfileTemplate` · `BatchActionBar` · `BatchEditModal` · `BatchEditorModal` · `BetaSchemaForm` · `BooleanField` · `Breadcrumbs` · `Button` · `ButtonGroup` · `COMPONENT_TOKEN_REGISTRY` · `Calendar` · `Can` · `CanAccess` · `CancelTaskButton` · `CardGrid` · `CardListTemplate` · `CardMeta` · `Carousel` · `Cascader` · `CascaderPanel` · `CatchAllNavigate` · `ChartContainer` · `CheckCard` · `CheckCardGroup` · `CheckableTag` · `Checkbox` · `CheckboxGroup` · `CloneButton` · `CodeField` · `Col` · `Collapse` · `CollapseItemPanel` · `ColorPicker` · `ColumnFilterBuilder` · `ColumnHeaderFilter` · `ColumnSettings` · `ColumnVisibilityDrawer` · `ComboboxField` · `Command` · `CommandPalette` · `Comment` · `CommentThread` · `CompanyProfilePage` · `ConcurrentConflictModal` · `ConfigErrorScreen` · `ConfigProvider` · `ConfigurationPage` · `ConfirmDialog` · `ConfirmDialogHost` · `ContentPageHeader` · `ContentPageShell` · `ContextMenu` · `CopyButton` · `CopyField` · `CopyableText` · `Countdown` · `CoverageMatrix` · `CreateButton` · `CreateInferencer` · `CreatePage` · `CurrencyField` · `CursorListFooter` · `DARK_QUERY` · `DEFAULT_CUSTOM_BRAND_COLOR` · `DEFAULT_ISO_DATE_ADAPTER` · `DashboardMetricGrid` · `DashboardPage` · `DashboardView` · `DataPanel` · `DataState` · `DataTable` · `DataTableShell` · `DateField` · `DatePicker` · `DateRangeField` · `DateRangeInput` · `DateRangePicker` · `DateTimeInput` · `DateTimePicker` · `DateTimeRangePicker` · `DeleteButton` · `DescriptionList` · `Descriptions` · `DetailDrawer` · `DevTools` · `DevframePanel` · `DiffViewer` · `DigitRangeField` · `DigitRangeInput` · `DirectoryTree` · `Divider` · `DoubleCheckModal` · `DragSortTable` · `DraggableGrid` · `DraggableHeader` · `DraggableRowTable` · `Drawer` · `DrawerForm` · `DropdownButton` · `DynamicFormList` · `EditButton` · `EditInferencer` · `EditPage` · `EditableProTable` · `EditableTable` · `EditableTabs` · `EllipsisText` · `EmailField` · `Empty` · `EmptyState` · `ErrorBoundary` · `ErrorComponent` · `ErrorPage` · `ErrorSummary` · `EvidenceCard` · `ExceptionTemplate` · `ExportButton` · `FONT_FAMILY_MAP` · `FeedbackNotice` · `FieldRenderer` · `FileBrowser` · `FileField` · `FileList` · `FileUpload` · `FilterBuilder` · `FilterDropdown` · `FilterTagBar` · `FilterToolbar` · `Flex` · `FloatButton` · `FloatButtonBackTop` · `FloatButtonGroup` · `FooterToolbar` · `ForgotPasswordPage` · `Form` · `FormDependency` · `FormItem` · `FormList` · `FormProvider` · `FullScreenButton` · `FullscreenButton` · `GetStartedPage` · `GlobalNoticeDrawer` · `GlobalShortcuts` · `Grid` · `GridCell` · `GridItem` · `GroupFormTemplate` · `GroupedTable` · `Header` · `HighlightText` · `INTENT_PRELOAD_BUDGET` · `Icon` · `Image` · `ImageCropper` · `ImageField` · `ImagePreview` · `ImagePreviewGroup` · `ImportButton` · `ImportDropzone` · `ImportMembersPage` · `ImportWizard` · `InferencerPanel` · `InfiniteList` · `InlineEdit` · `Input` · `InputGroup` · `InputNumber` · `InputPair` · `InputPassword` · `InputSearch` · `InputTag` · `InputTextArea` · `IntegrationCard` · `IntegrationsSettings` · `ItemList` · `JsonField` · `JsonSchemaForm` · `JsonViewer` · `KeyboardShortcuts` · `KeyboardShortcutsModal` · `KpiCard` · `Label` · `Layout` · `LayoutContent` · `LayoutFooter` · `LayoutHeader` · `LayoutKeepAliveViewport` · `LayoutPrimitive` · `LayoutSider` · `LayoutTabBar` · `LightFilter` · `Link` · `List` · `ListButton` · `ListFooter` · `ListInferencer` · `ListItem` · `ListItemMeta` · `ListPage` · `ListPagination` · `LiveIndicator` · `LockScreen` · `LoginForm` · `LoginFormPage` · `LoginPage` · `LoginTemplate` · `MOBILE_QUERY` · `MarkdownField` · `Marquee` · `Masonry` · `MasterDetailView` · `MediaLibraryModal` · `MediaPlayer` · `MediaThumbnail` · `MemberList` · `MembersStarterPage` · `Mention` · `Mentions` · `MentionsInput` · `Menu` · `MenuItem` · `MenuItemGroup` · `MenuManagementTemplate` · `Message` · `MetricBlock` · `MetricGrid` · `MetricStrip` · `Modal` · `ModalForm` · `ModalStepsForm` · `MoneyInput` · `MonitorTemplate` · `MonthPicker` · `MultiDimensionAnalysisTemplate` · `MultiSelectField` · `MultiTabKeepAlive` · `NUMERIC_INPUT_LOCALES` · `NavigateToResource` · `NetworkTable` · `NetworkUserCard` · `Notification` · `NotificationCenter` · `NotificationDrawer` · `NotificationDrawerItem` · `NotificationHost` · `NotificationsSettings` · `NumberField` · `NumberInput` · `NumericInput` · `OfflineBanner` · `OfflineSyncBanner` · `OtpInput` · `Overflow` · `OverflowList` · `PHONE_DIAL_CODES` · `PageContainer` · `PageHeader` · `PagePattern` · `PageSection` · `PageSkeleton` · `PageToolbar` · `Paragraph` · `PasswordInput` · `PercentField` · `PercentInput` · `PermissionMatrix` · `PhoneField` · `PhoneInput` · `PivotExportButton` · `Popconfirm` · `PresenceAvatarGroup` · `PresenceAvatars` · `ProCard` · `ProCardDivider` · `ProCardGroup` · `ProCardTabPane` · `ProDescriptionDictValue` · `ProDescriptions` · `ProDescriptionsItem` · `ProField` · `ProForm` · `ProFormCaptcha` · `ProFormCascader` · `ProFormCheckbox` · `ProFormColorPicker` · `ProFormDatePicker` · `ProFormDateRangePicker` · `ProFormDateTimePicker` · `ProFormDateTimeRangePicker` · `ProFormDependency` · `ProFormDigit` · `ProFormDigitRange` · `ProFormFieldOption` · `ProFormFieldSet` · `ProFormFieldShell` · `ProFormGroup` · `ProFormList` · `ProFormMoney` · `ProFormPassword` · `ProFormRadio` · `ProFormRate` · `ProFormSegmented` · `ProFormSelect` · `ProFormSlider` · `ProFormSwitch` · `ProFormText` · `ProFormTextArea` · `ProFormTimePicker` · `ProFormTimeRangePicker` · `ProFormTreeSelect` · `ProFormUploadButton` · `ProFormUploadDragger` · `ProList` · `ProSkeleton` · `ProTable` · `ProfileCard` · `ProfilePage` · `ProfileTemplate` · `ProfileVariantSections` · `Progress` · `ProjectCard` · `ProjectsGrid` · `PublicProfilePage` · `QRCode` · `QuarterPicker` · `QueryBuilder` · `QueryFilter` · `REDUCED_MOTION_QUERY` · `Radio` · `RadioGroup` · `RadioItem` · `RangePicker` · `RangeSlider` · `Rate` · `RatingField` · `RecordDetailDrawer` · `RefreshButton` · `RegisterPage` · `RegisterResultPage` · `RelationField` · `RelationPicker` · `ResizableGrid` · `ResizeBox` · `ResourceAccessGuard` · `ResourceInferencer` · `ResourceOperationsPage` · `ResourceOverview` · `Result` · `ResultPage` · `ResultTemplate` · `RetryTaskButton` · `Ribbon` · `RichSelect` · `RichTextField` · `RolesSettings` · `RouteAccessGuard` · `Row` · `RowActions` · `SafeDeleteConfirm` · `SaveButton` · `SavedViewsMenu` · `ScreenLock` · `ScrollArea` · `ScrollableTable` · `Scrollbar` · `SearchListTemplate` · `SearchTableTemplate` · `SearchTableToolbar` · `SectionHeader` · `SecurityEventTable` · `SecurityLogPage` · `SecuritySettings` · `Segmented` · `SegmentedControl` · `SegmentedOption` · `Select` · `SelectField` · `Separator` · `SettingsEnterprisePage` · `SettingsFieldRow` · `SettingsGroup` · `SettingsPage` · `SettingsPlainPage` · `SettingsSidebarPage` · `ShowButton` · `ShowInferencer` · `ShowPage` · `Sidebar` · `Skeleton` · `SkeletonAvatar` · `SkeletonAvatarPart` · `SkeletonButton` · `SkeletonButtonPart` · `SkeletonForm` · `SkeletonFormPart` · `SkeletonImage` · `SkeletonInput` · `SkeletonInputPart` · `SkeletonNode` · `SkeletonTable` · `SkeletonTablePart` · `Slider` · `SliderCaptcha` · `Space` · `SpaceCompact` · `Spin` · `Split` · `SplitNavigationRail` · `SplitPaneLayout` · `Splitter` · `SplitterPanel` · `Statistic` · `StatisticCard` · `StatisticCardGroup` · `StatisticTimer` · `StatsCard` · `StatusBadge` · `StatusIllustration` · `StatusPill` · `StatusTabs` · `StepForm` · `StepFormTemplate` · `StepWizard` · `Steps` · `StepsForm` · `StepsFormIndicators` · `StepsFormStepForm` · `SubMenu` · `SvadminLogo` · `Switch` · `SystemErrorState` · `TABLET_QUERY` · `TOUCH_QUERY` · `TabBar` · `TableSummary` · `TableToolbar` · `TableTransfer` · `Tag` · `TagField` · `TagSelect` · `TagsInput` · `TaskDetails` · `TaskList` · `TaskProgressBar` · `TaskQueueDrawer` · `TaskStatusBadge` · `TeamCard` · `TeamCrewTablePage` · `TeamMembersPage` · `TeamsShowcase` · `TemplatePageShell` · `TenantSwitcher` · `Text` · `TextDiffViewer` · `TextField` · `Textarea` · `ThemeProvider` · `ThemeSettingsDrawer` · `ThemedTitle` · `TimePicker` · `TimePickerPanel` · `TimeRangePicker` · `Timeline` · `TimelineItemNode` · `Title` · `Toast` · `TooltipButton` · `TopProgressBar` · `Tour` · `TourGuide` · `Transfer` · `Tree` · `TreeSelect` · `TreeTable` · `TreeTransfer` · `Trend` · `TrendIndicator` · `Trigger` · `TwoFactorAuthPage` · `TwoFactorStepper` · `Typography` · `TypographyEllipsis` · `TypographyParagraph` · `TypographyText` · `UndoableNotification` · `UnsavedChangesGuard` · `UnsavedChangesModal` · `UnsavedChangesPrompt` · `UpdatePasswordPage` · `Upload` · `UploadField` · `UrlField` · `UserCardsNFTPage` · `UserInfoTemplate` · `UserProfilePage` · `UserSettingsTemplate` · `VerificationCode` · `VersionDiffViewer` · `VideoPlayer` · `ViewModeToggle` · `VirtualList` · `VirtualTable` · `VirtualTreeSelect` · `WaterMark` · `Watermark` · `WatermarkContainer` · `WeekPicker` · `WorkflowStepper` · `WorkplaceTemplate` · `WorkspaceActionBar` · `WorkspaceInspector` · `WorkspaceLayout` · `WorkspaceSplitPane` · `WorkspaceStageStepper` · `WorkspaceTabBar` · `YearPicker`
+`AboutSettings` · `Access` · `AccountCenterTemplate` · `ActivityFeed` · `ActivityTimeline` · `AdminApp` · `AdminLockController` · `AdvancedDetailTemplate` · `AdvancedFormTemplate` · `AdvancedProfileTemplate` · `AdvancedQueryBuilder` · `Affix` · `AnalysisTemplate` · `Anchor` · `AnchorLink` · `AnimatedCounter` · `AnomalyBadge` · `AntiTamperWatermark` · `ApiKeyList` · `ApiSettings` · `App` · `AppFooter` · `AppLayout` · `AppListSwitcher` · `AppShellPage` · `AppearanceSettings` · `AuditLogDrawer` · `AuditLogViewer` · `AuditSection` · `AuditTimeline` · `AuthPageShell` · `Authenticated` · `AutoComplete` · `AutoForm` · `AutoSaveIndicator` · `AutoTable` · `Avatar` · `AvatarField` · `AvatarGroup` · `BackTop` · `Badge` · `BadgeRibbon` · `Barcode` · `BasicDetailTemplate` · `BasicFormTemplate` · `BasicListTemplate` · `BasicProfileTemplate` · `BatchActionBar` · `BatchEditModal` · `BatchEditorModal` · `BetaSchemaForm` · `BooleanField` · `Breadcrumbs` · `Button` · `ButtonGroup` · `COMPONENT_TOKEN_REGISTRY` · `Calendar` · `Can` · `CanAccess` · `CancelTaskButton` · `CardGrid` · `CardListTemplate` · `CardMeta` · `Carousel` · `Cascader` · `CascaderPanel` · `CatchAllNavigate` · `ChartContainer` · `CheckCard` · `CheckCardGroup` · `CheckableTag` · `Checkbox` · `CheckboxGroup` · `CloneButton` · `CodeField` · `Col` · `Collapse` · `CollapseItemPanel` · `ColorPicker` · `ColumnFilterBuilder` · `ColumnHeaderFilter` · `ColumnSettings` · `ColumnVisibilityDrawer` · `ComboboxField` · `Command` · `CommandPalette` · `Comment` · `CommentThread` · `CompanyProfilePage` · `ConcurrentConflictModal` · `ConfigErrorScreen` · `ConfigProvider` · `ConfigurationPage` · `ConfirmDialog` · `ConfirmDialogHost` · `ContentPageHeader` · `ContentPageShell` · `ContextMenu` · `CopyButton` · `CopyField` · `CopyableText` · `Countdown` · `CoverageMatrix` · `CreateButton` · `CreateInferencer` · `CreatePage` · `CurrencyField` · `CursorListFooter` · `DARK_QUERY` · `DEFAULT_CUSTOM_BRAND_COLOR` · `DEFAULT_ISO_DATE_ADAPTER` · `DashboardMetricGrid` · `DashboardPage` · `DashboardView` · `DataPanel` · `DataState` · `DataTable` · `DataTableShell` · `DateField` · `DatePicker` · `DateRangeField` · `DateRangeInput` · `DateRangePicker` · `DateTimeInput` · `DateTimePicker` · `DateTimeRangePicker` · `DeleteButton` · `DescriptionList` · `Descriptions` · `DetailDrawer` · `DevTools` · `DevframePanel` · `DiffViewer` · `DigitRangeField` · `DigitRangeInput` · `DirectoryTree` · `Divider` · `DoubleCheckModal` · `DragSortTable` · `DraggableGrid` · `DraggableHeader` · `DraggableRowTable` · `Drawer` · `DrawerForm` · `DropdownButton` · `DynamicFormList` · `EditButton` · `EditInferencer` · `EditPage` · `EditableProTable` · `EditableTable` · `EditableTabs` · `EllipsisText` · `EmailField` · `Empty` · `EmptyState` · `ErrorBoundary` · `ErrorComponent` · `ErrorPage` · `ErrorSummary` · `EvidenceCard` · `ExceptionTemplate` · `ExportButton` · `FONT_FAMILY_MAP` · `FeedbackNotice` · `FieldRenderer` · `FileBrowser` · `FileField` · `FileList` · `FileUpload` · `FilterBuilder` · `FilterDropdown` · `FilterTagBar` · `FilterToolbar` · `Flex` · `FloatButton` · `FloatButtonBackTop` · `FloatButtonGroup` · `FooterToolbar` · `ForgotPasswordPage` · `Form` · `FormDependency` · `FormDirtyDiffModal` · `FormItem` · `FormList` · `FormProvider` · `FullScreenButton` · `FullscreenButton` · `GetStartedPage` · `GlobalNoticeDrawer` · `GlobalShortcuts` · `Grid` · `GridCell` · `GridItem` · `GroupFormTemplate` · `GroupedTable` · `Header` · `HighlightText` · `INTENT_PRELOAD_BUDGET` · `Icon` · `Image` · `ImageCropper` · `ImageField` · `ImagePreview` · `ImagePreviewGroup` · `ImportButton` · `ImportDropzone` · `ImportMembersPage` · `ImportWizard` · `InferencerPanel` · `InfiniteList` · `InlineEdit` · `Input` · `InputGroup` · `InputNumber` · `InputPair` · `InputPassword` · `InputSearch` · `InputTag` · `InputTextArea` · `IntegrationCard` · `IntegrationsSettings` · `ItemList` · `JsonField` · `JsonSchemaForm` · `JsonViewer` · `KeyboardShortcuts` · `KeyboardShortcutsModal` · `KpiCard` · `Label` · `Layout` · `LayoutContent` · `LayoutFooter` · `LayoutHeader` · `LayoutKeepAliveViewport` · `LayoutPrimitive` · `LayoutSider` · `LayoutTabBar` · `LightFilter` · `Link` · `List` · `ListButton` · `ListFooter` · `ListInferencer` · `ListItem` · `ListItemMeta` · `ListPage` · `ListPagination` · `LiveIndicator` · `LockScreen` · `LoginForm` · `LoginFormPage` · `LoginPage` · `LoginTemplate` · `MOBILE_QUERY` · `MarkdownField` · `Marquee` · `Masonry` · `MasterDetailView` · `MediaLibraryModal` · `MediaPlayer` · `MediaThumbnail` · `MemberList` · `MembersStarterPage` · `Mention` · `Mentions` · `MentionsInput` · `Menu` · `MenuItem` · `MenuItemGroup` · `MenuManagementTemplate` · `Message` · `MetricBlock` · `MetricGrid` · `MetricStrip` · `Modal` · `ModalForm` · `ModalStepsForm` · `MoneyInput` · `MonitorTemplate` · `MonthPicker` · `MultiDimensionAnalysisTemplate` · `MultiSelectField` · `MultiTabKeepAlive` · `NUMERIC_INPUT_LOCALES` · `NativeCustomizableSelect` · `NavigateToResource` · `NetworkTable` · `NetworkUserCard` · `Notification` · `NotificationCenter` · `NotificationDrawer` · `NotificationDrawerItem` · `NotificationHost` · `NotificationsSettings` · `NumberField` · `NumberInput` · `NumericInput` · `OfflineBanner` · `OfflineSyncBanner` · `OtpInput` · `Overflow` · `OverflowList` · `PHONE_DIAL_CODES` · `PageContainer` · `PageHeader` · `PagePattern` · `PageSection` · `PageSkeleton` · `PageToolbar` · `Paragraph` · `PasswordInput` · `PercentField` · `PercentInput` · `PermissionMatrix` · `PhoneField` · `PhoneInput` · `PivotExportButton` · `Popconfirm` · `PresenceAvatarGroup` · `PresenceAvatars` · `ProCard` · `ProCardDivider` · `ProCardGroup` · `ProCardTabPane` · `ProDescriptionDictValue` · `ProDescriptions` · `ProDescriptionsItem` · `ProField` · `ProForm` · `ProFormCaptcha` · `ProFormCascader` · `ProFormCheckbox` · `ProFormColorPicker` · `ProFormDatePicker` · `ProFormDateRangePicker` · `ProFormDateTimePicker` · `ProFormDateTimeRangePicker` · `ProFormDependency` · `ProFormDigit` · `ProFormDigitRange` · `ProFormFieldOption` · `ProFormFieldSet` · `ProFormFieldShell` · `ProFormGroup` · `ProFormList` · `ProFormMoney` · `ProFormPassword` · `ProFormRadio` · `ProFormRate` · `ProFormSegmented` · `ProFormSelect` · `ProFormSlider` · `ProFormSwitch` · `ProFormText` · `ProFormTextArea` · `ProFormTimePicker` · `ProFormTimeRangePicker` · `ProFormTreeSelect` · `ProFormUploadButton` · `ProFormUploadDragger` · `ProList` · `ProSkeleton` · `ProTable` · `ProfileCard` · `ProfilePage` · `ProfileTemplate` · `ProfileVariantSections` · `Progress` · `ProjectCard` · `ProjectsGrid` · `PublicProfilePage` · `QRCode` · `QuarterPicker` · `QueryBuilder` · `QueryFilter` · `REDUCED_MOTION_QUERY` · `Radio` · `RadioGroup` · `RadioItem` · `RangePicker` · `RangeSlider` · `Rate` · `RatingField` · `RecordDetailDrawer` · `RefreshButton` · `RegisterPage` · `RegisterResultPage` · `RelationField` · `RelationPicker` · `ResizableGrid` · `ResizeBox` · `ResourceAccessGuard` · `ResourceInferencer` · `ResourceOperationsPage` · `ResourceOverview` · `Result` · `ResultPage` · `ResultTemplate` · `RetryTaskButton` · `Ribbon` · `RichSelect` · `RichTextField` · `RolesSettings` · `RouteAccessGuard` · `Row` · `RowActions` · `SafeDeleteConfirm` · `SaveButton` · `SavedViewsMenu` · `ScreenLock` · `ScrollArea` · `ScrollableTable` · `Scrollbar` · `SearchListTemplate` · `SearchTableTemplate` · `SearchTableToolbar` · `SectionHeader` · `SecurityEventTable` · `SecurityLogPage` · `SecuritySettings` · `Segmented` · `SegmentedControl` · `SegmentedOption` · `Select` · `SelectField` · `Separator` · `SettingsEnterprisePage` · `SettingsFieldRow` · `SettingsGroup` · `SettingsPage` · `SettingsPlainPage` · `SettingsSidebarPage` · `ShowButton` · `ShowInferencer` · `ShowPage` · `Sidebar` · `Skeleton` · `SkeletonAvatar` · `SkeletonAvatarPart` · `SkeletonButton` · `SkeletonButtonPart` · `SkeletonForm` · `SkeletonFormPart` · `SkeletonImage` · `SkeletonInput` · `SkeletonInputPart` · `SkeletonNode` · `SkeletonTable` · `SkeletonTablePart` · `Slider` · `SliderCaptcha` · `Space` · `SpaceCompact` · `Spin` · `Split` · `SplitNavigationRail` · `SplitPaneLayout` · `Splitter` · `SplitterPanel` · `Statistic` · `StatisticCard` · `StatisticCardGroup` · `StatisticTimer` · `StatsCard` · `StatusBadge` · `StatusIllustration` · `StatusPill` · `StatusTabs` · `StepForm` · `StepFormTemplate` · `StepWizard` · `Steps` · `StepsForm` · `StepsFormIndicators` · `StepsFormStepForm` · `SubMenu` · `SvadminLogo` · `Switch` · `SystemErrorState` · `TABLET_QUERY` · `TOUCH_QUERY` · `TabBar` · `TableSummary` · `TableToolbar` · `TableTransfer` · `Tag` · `TagField` · `TagSelect` · `TagsInput` · `TaskDetails` · `TaskList` · `TaskProgressBar` · `TaskQueueDrawer` · `TaskStatusBadge` · `TeamCard` · `TeamCrewTablePage` · `TeamMembersPage` · `TeamsShowcase` · `TemplatePageShell` · `TenantSwitcher` · `Text` · `TextDiffViewer` · `TextField` · `Textarea` · `ThemeProvider` · `ThemeSettingsDrawer` · `ThemeStudio` · `ThemedTitle` · `TimePicker` · `TimePickerPanel` · `TimeRangePicker` · `Timeline` · `TimelineItemNode` · `Title` · `Toast` · `TooltipButton` · `TopProgressBar` · `Tour` · `TourGuide` · `Transfer` · `Tree` · `TreeSelect` · `TreeTable` · `TreeTransfer` · `Trend` · `TrendIndicator` · `Trigger` · `TwoFactorAuthPage` · `TwoFactorStepper` · `Typography` · `TypographyEllipsis` · `TypographyParagraph` · `TypographyText` · `UndoableNotification` · `UnsavedChangesGuard` · `UnsavedChangesModal` · `UnsavedChangesPrompt` · `UpdatePasswordPage` · `Upload` · `UploadField` · `UrlField` · `UserCardsNFTPage` · `UserInfoTemplate` · `UserProfilePage` · `UserSettingsTemplate` · `VerificationCode` · `VersionDiffViewer` · `VideoPlayer` · `ViewModeToggle` · `VirtualList` · `VirtualTable` · `VirtualTreeSelect` · `WaterMark` · `Watermark` · `WatermarkContainer` · `WeekPicker` · `WorkflowStepper` · `WorkplaceTemplate` · `WorkspaceActionBar` · `WorkspaceInspector` · `WorkspaceLayout` · `WorkspaceSplitPane` · `WorkspaceStageStepper` · `WorkspaceTabBar` · `YearPicker`
 
 ### @svadmin/ui-enterprise（251 个企业级导出）
 
 `AbacPolicyMatrix` · `AccessRevocationMatrix` · `ActionPalette` · `AdminCopilotWidget` · `AlertBanner` · `AlertIncidentTimeline` · `AnnouncementBanner` · `ApiPlayground` · `ApiRouteRuleCard` · `ApprovalActionCard` · `ApprovalCenter` · `ApprovalChainBuilder` · `ApprovalNodeDrawer` · `ApprovalTimeline` · `ApprovalTimelineStatus` · `ApproverNodeConfig` · `AsyncExportModal` · `AttributeBasedAccessControlMatrix` · `AudioFeedbackProvider` · `AudioVisualInspector` · `AuditSnapshotCapture` · `AuditTrailInspector` · `BackgroundTaskDrawer` · `BatchImportDropzone` · `BatchImportPipeline` · `BillingInvoiceDrawer` · `BpmnWorkflowDesigner` · `CannedResponsePicker` · `CanvasAnnotation` · `CascadingAssigner` · `ChartAnnotationOverlay` · `CircuitBreakerCard` · `ClusterHealthMatrix` · `ClusterTopologyGraph` · `ClusterTrafficVisualizer` · `ColumnMappingBuilder` · `ColumnMappingTable` · `ComplianceEvidenceCard` · `ComplianceWordFilter` · `ContentModerationCenter` · `ContentReviewWorkbench` · `ContractClauseDiffViewer` · `ContractSigningPad` · `ConversionFunnel` · `CopilotFloatWidget` · `CronExpressionBuilder` · `CronSchedulerMatrix` · `CrossAppStateBus` · `CrossTableSummary` · `DashboardGridLayout` · `DashboardLayoutStorage` · `DashboardPresetManager` · `DashboardWidget` · `DataArchiveStudio` · `DataFreshnessIndicator` · `DataImportDropzone` · `DataImportPipeline` · `DataLineageGraph` · `DataMaskCenter` · `DataMaskPolicyEngine` · `DataRetentionPolicyEditor` · `DataScopeRuleEditor` · `DataScreenContainer` · `DatabaseQueryRunner` · `DecisionTable` · `DiagnosticInspector` · `DocumentPrintPreview` · `DocumentPrintStudio` · `DualApprovalGate` · `DynamicSplitter` · `DynamicWidgetGrid` · `ElectronicSealInspector` · `ElectronicSealStamp` · `ElectronicSealValidationType` · `EmbeddedSandbox` · `EmployeeOffboardingAuditor` · `EntityComparisonDrawer` · `EnvVariableEditor` · `ExcelExportButton` · `ExcelImportWizard` · `ExifMetadataAuditor` · `ExportCenterModal` · `ExportSecurityWatermark` · `FeatureAnnouncementModal` · `FeatureFlagStudio` · `FieldLineageTracker` · `FieldMappingBuilder` · `FieldMappingTable` · `FormulaField` · `FreshnessPill` · `FullscreenDashboardLayout` · `GanttChart` · `GatewayHttpMethod` · `GatewayRouteEditor` · `GeoScatterMap` · `GlobalCommandOmnibar` · `GrayReleaseManager` · `HandoverChecklistDrawer` · `HealthServiceStatus` · `HmacSignatureCalculator` · `HotkeysGuideModal` · `HotkeysHelpModal` · `HttpQuickRunner` · `I18nLanguagePackEditor` · `I18nStudio` · `IconApprove` · `IconAudit` · `IconBilling` · `IconCluster` · `IconMonitor` · `IconReject` · `IconSeal` · `IconSecurity` · `IconTenant` · `IconWorkflow` · `IdentityProviderManager` · `ImportDataValidator` · `ImportPreviewValidator` · `IncidentWarRoomDrawer` · `InvoiceDetailDrawer` · `IpAccessControlDrawer` · `IpAccessRuleEditor` · `IpWhitelistDrawer` · `KanbanBoard` · `LegalClauseComparator` · `LiveStreamLogViewer` · `LocalStorageAdapter` · `LogicalRuleTree` · `MaskedText` · `MasterSubTableDrawer` · `MediaAuthenticityAuditCard` · `MediaCardSelect` · `MediaGallery` · `MediaInspectionCard` · `MemoryStorageAdapter` · `MetricEventAnnotation` · `MetricsDeltaPill` · `MicroAppBridge` · `MicroAppBridgeMessage` · `MicroAppFrame` · `MicroAppRouteSync` · `MicroAppSandbox` · `MicroAppStateBusIndicator` · `MockDataInterceptor` · `MockHttpMethod` · `MultiModalMediaGallery` · `MultiQuotaProgress` · `NestedRecordExplorer` · `NumberRoll` · `OfflineGuard` · `OfflineMockStudio` · `OmnibarCommandPalette` · `OrgChart` · `OrgTreePicker` · `PdfDocumentViewer` · `PeriodComparisonCard` · `PermissionAuditDiffModal` · `PermissionSimulator` · `PipelineFunnelChart` · `PivotDrilldownModal` · `PivotMatrix` · `PivotTable` · `PlanUsageQuotaBar` · `PricingCard` · `PricingMatrixTable` · `PricingTable` · `PrintPreviewModal` · `PrintTemplateDesigner` · `PrintableBill` · `PrintableReportLayout` · `PrivilegeDeprovisionCard` · `PrivilegeElevationModal` · `QueryAiExplainer` · `QuickActionDrawer` · `QuickReplyDrawer` · `QuotaEnforcementGuard` · `QuotaProgressBar` · `RateLimitPolicyPanel` · `RealtimeMonitorView` · `RecordAnnotationBox` · `RecordCompareModal` · `RegionDistributionMap` · `RemoteKVAdapter` · `ReportPrintLayout` · `ResizableSplitter` · `ResourceCapacityPredictor` · `RolePermissionComparator` · `RolePermissionSandbox` · `RoleSwitcher` · `RowLevelSecurityEditor` · `RuleExpressionBuilder` · `SankeyChart` · `ScheduledJobManager` · `SchemaVisualModeler` · `ScreenAntiLeakGuard` · `SecretVaultManager` · `SecureDataExporter` · `SecurityAuditTimeline` · `SensitiveDataMask` · `SensitiveWordAuditor` · `ServerStatusGrid` · `ServiceDeskTicketCard` · `ServiceHealthGrid` · `SessionTimeoutGuard` · `ShiftScheduler` · `SignatureDebugger` · `SignaturePad` · `SnapshotTimelineReplay` · `SpreadsheetView` · `SqlConsole` · `SqlRuleAiExplainer` · `SslCertificateMonitorCard` · `SsoConnectionStudio` · `StampAuthenticityCard` · `StepUpAuthModal` · `SubAppRuntimeSandbox` · `SubAppUrlSynchronizer` · `SupportTicketCard` · `SystemCapacityForecastCard` · `SystemHealthCheckDashboard` · `TableAggregationFooter` · `TableClipboardManager` · `TableColumnSumSummary` · `TailLogConsole` · `TaskCenter` · `TenantContextSwitcher` · `TenantQuotasMatrix` · `ThreadedCommentDrawer` · `TierFeatureComparison` · `TimeTravelDiff` · `TlsCertExpiryRadar` · `TrafficTopologyInspector` · `TranslationManager` · `TreeTransfer` · `TreeTransferSelect` · `TwoPersonRuleModal` · `UsageCard` · `VirtualCardGrid` · `WatermarkPolicyStudio` · `WebhookEventSimulator` · `WebhookSimulator` · `WhatIsNewModal` · `WidgetContainer` · `WorkShiftCalendar` · `WorkflowDesigner` · `WorkflowExecutionTracker` · `WorkflowGraphDesigner` · `WorkflowInstanceTracker` · `WorkflowNodeInspector` · `WorkflowProcessCard` · `WorkspaceContextSwitcher`
 
-### @svadmin/charts（67 个图表导出）
+### @svadmin/charts（68 个图表导出）
 
-`AreaChart` · `BarChart` · `BidirectionalBarChart` · `BoxPlotChart` · `BubbleChart` · `BulletChart` · `CANVAS_FAST_PATH_THRESHOLD` · `CHART_BRUSH_CONTEXT_KEY` · `CHART_CONFIG_CONTEXT_KEY` · `CHART_PALETTE` · `CHINA_BOUNDS` · `CHINA_GEO_FEATURES` · `CalendarHeatmapChart` · `CandlestickChart` · `ChartContainer` · `ChartInteractiveOverlay` · `ChartLegendContent` · `ChartTooltipContent` · `ChordChart` · `ComboChart` · `DecompositionTreeChart` · `DonutChart` · `DualAxesChart` · `FacetChart` · `FunnelChart` · `GaugeChart` · `GeoMapChart` · `GraphChart` · `HeatmapChart` · `HistogramChart` · `LayerCandlestickChart` · `LayerDualAxesChart` · `LayerFunnelChart` · `LayerGaugeChart` · `LayerHeatmapChart` · `LayerRadarChart` · `LayerSankeyChart` · `LayerScatterChart` · `LayerTreemapChart` · `LineChart` · `LiquidChart` · `MarimekkoChart` · `OrganizationGraph` · `ParallelChart` · `PictorialBarChart` · `PieChart` · `RadarChart` · `RadialBarChart` · `RingProgress` · `RoseChart` · `SankeyChart` · `ScatterChart` · `SpeedometerGauge` · `StockChart` · `SunburstChart` · `TinyArea` · `TinyColumn` · `TinyLine` · `TinyProgress` · `TinySparkline` · `TreemapChart` · `VennChart` · `ViolinChart` · `WORLD_BOUNDS` · `WORLD_GEO_FEATURES` · `WaterfallChart` · `WordCloudChart`
+`AreaChart` · `BarChart` · `BidirectionalBarChart` · `BoxPlotChart` · `BubbleChart` · `BulletChart` · `CANVAS_FAST_PATH_THRESHOLD` · `CHART_BRUSH_CONTEXT_KEY` · `CHART_CONFIG_CONTEXT_KEY` · `CHART_PALETTE` · `CHINA_BOUNDS` · `CHINA_GEO_FEATURES` · `CalendarHeatmapChart` · `CandlestickChart` · `Chart` · `ChartContainer` · `ChartInteractiveOverlay` · `ChartLegendContent` · `ChartTooltipContent` · `ChordChart` · `ComboChart` · `DecompositionTreeChart` · `DonutChart` · `DualAxesChart` · `FacetChart` · `FunnelChart` · `GaugeChart` · `GeoMapChart` · `GraphChart` · `HeatmapChart` · `HistogramChart` · `LayerCandlestickChart` · `LayerDualAxesChart` · `LayerFunnelChart` · `LayerGaugeChart` · `LayerHeatmapChart` · `LayerRadarChart` · `LayerSankeyChart` · `LayerScatterChart` · `LayerTreemapChart` · `LineChart` · `LiquidChart` · `MarimekkoChart` · `OrganizationGraph` · `ParallelChart` · `PictorialBarChart` · `PieChart` · `RadarChart` · `RadialBarChart` · `RingProgress` · `RoseChart` · `SankeyChart` · `ScatterChart` · `SpeedometerGauge` · `StockChart` · `SunburstChart` · `TinyArea` · `TinyColumn` · `TinyLine` · `TinyProgress` · `TinySparkline` · `TreemapChart` · `VennChart` · `ViolinChart` · `WORLD_BOUNDS` · `WORLD_GEO_FEATURES` · `WaterfallChart` · `WordCloudChart`

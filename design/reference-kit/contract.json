@@ -5,8 +5,8 @@
   "source": {
     "repository": "vibeunion/svadmin",
     "commit": "d5196a87e3f81a27bff421f86738fe91fb58e182",
-    "tokenPath": "packages/ui/src/app.css",
-    "themePath": "packages/ui/styles/tailwind.css",
+    "tokenPath": "packages/ui/src/tailwind.css",
+    "themePath": "packages/ui/src/tailwind.css",
     "recipePath": "packages/ui/src/recipes.ts",
     "componentIndexPath": "packages/ui/src/components/content/index.ts"
   },

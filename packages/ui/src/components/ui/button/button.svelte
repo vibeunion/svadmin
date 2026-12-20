@@ -45,6 +45,10 @@
 			disabledReasonSide?: "top" | "bottom" | "left" | "right";
 			restrictionClass?: string;
 			restrictionStyle?: string;
+			/** W3C Open UI Invoker Commands 目标元素 ID (`commandfor`)。 */
+			commandfor?: string;
+			/** W3C Open UI Invoker Commands 动作类型 (`show-modal` | `close` | `toggle-popover` 等)。 */
+			command?: import("../../../invoker-commands.js").InvokerCommandType;
 			classNames?: SemanticSlotResolver<SemanticSlotsFor<"Button">>;
 			styles?: SemanticSlotResolver<SemanticSlotsFor<"Button">>;
 		};
@@ -54,6 +58,7 @@
 	import { getContext } from "svelte";
 	import * as Tooltip from "../tooltip/index.js";
 	import { Loader2 } from "@lucide/svelte";
+	import { dispatchInvokerCommandFallback, supportsNativeInvokerCommands } from "../../../invoker-commands.js";
 	import { useComponentConfig } from "../../component-config.js";
 	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
 
@@ -120,6 +125,8 @@
 		disabledReasonSide = "top",
 		restrictionClass,
 		restrictionStyle,
+		commandfor,
+		command,
 		classNames,
 		styles,
 		children,
@@ -285,7 +292,16 @@
 			disabled={isDisabled}
 			aria-busy={loading ? true : undefined}
 			aria-describedby={describedBy}
+			commandfor={commandfor}
+			command={command}
 			{...restProps}
+			onclick={(event) => {
+				if (isDisabled) return;
+				restProps.onclick?.(event);
+				if (!event.defaultPrevented && commandfor && command && !supportsNativeInvokerCommands()) {
+					dispatchInvokerCommandFallback(commandfor, command, event.currentTarget);
+				}
+			}}
 		>
 			{#if loading && iconPosition === "start"}
 				<Loader2 class={cn("animate-spin shrink-0", size === "xs" || size === "icon-xs" ? "size-3" : "size-3.5")} aria-hidden="true" />

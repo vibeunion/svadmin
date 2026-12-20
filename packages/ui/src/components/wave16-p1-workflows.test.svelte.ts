@@ -76,7 +76,8 @@ describe('Wave 16 P1 workflows', () => {
     await fireEvent.change(input);
 
     await waitFor(() => {
-      expect(container.querySelector('[data-upload-download]')).toBeTruthy();
+      const link = container.querySelector<HTMLAnchorElement>('[data-upload-download]');
+      expect(link?.getAttribute('href')).toBe('https://cdn.example.test/clean-photo.png');
     });
 
     expect(chunkCalls).toEqual([

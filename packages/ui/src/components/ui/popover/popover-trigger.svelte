@@ -65,11 +65,13 @@
 		{...restProps}
 	>
 		{#snippet child({ props })}
+			{@const mergedClass = cn(props["class"] as string | undefined, rootAnatomy?.classes.trigger, typeof className === "string" ? className : undefined)}
+			{@const mergedStyle = joinInlineStyles(typeof props["style"] === "string" ? props["style"] : undefined, typeof styleProp === "string" ? styleProp : undefined, rootAnatomy?.styles.trigger)}
 			{@render childProp({
 				props: {
 					...props,
-					class: cn(props["class"] as string | undefined, rootAnatomy?.classes.trigger, typeof className === "string" ? className : undefined),
-					style: joinInlineStyles(typeof props["style"] === "string" ? props["style"] : undefined, typeof styleProp === "string" ? styleProp : undefined, rootAnatomy?.styles.trigger),
+					...(mergedClass ? { class: mergedClass } : {}),
+					...(mergedStyle ? { style: mergedStyle } : {}),
 					onmouseenter: (e: MouseEvent) => {
 						(props['onmouseenter'] as ((ev: MouseEvent) => void) | undefined)?.(e);
 						handleMouseEnter(e);

@@ -16,6 +16,10 @@ export const isBuildSource = (path) => /(?:^|\/)scripts\//.test(path)
   || /^packages\/create-svadmin\/src\/(?:sveltekit-scaffold|tailwind-v4-codemod|doctor-diagnostics|migrate-command)\.ts$/.test(path);
 export const isStyleInput = (path) => path === 'packages/ui/src/tailwind.css'
   || path === 'packages/ui/dist/tailwind.css'
+  || path === 'packages/ai-elements/src/tailwind.css'
+  || path === 'packages/ai-elements/dist/tailwind.css'
+  || path === 'packages/surface/src/tailwind.css'
+  || path === 'packages/surface/dist/tailwind.css'
   || /^(?:packages\/[^/]+|example)\/styles\/[^/]+\.css$/.test(path)
   || /^packages\/ui\/shadcn\/[^/]+\.css$/.test(path)
   || path === 'example/src/app.css'

@@ -135,6 +135,7 @@ export async function verifyPrimitiveFallbacks(browser, stylesheets, output) {
   }
   writeFileSync(resolve(output, 'fallback-contrast.json'), `${JSON.stringify(report, null, 2)}\n`);
   assert.deepEqual(report.failures, []);
-  assert.equal(report.checks.length, 12);
-  console.info('Published primitive fallbacks: 12 stylesheet/viewport/theme cases passed, text contrast >= 4.5 and keyboard focus visible');
+  const expectedChecks = Object.keys(stylesheets).length * 6;
+  assert.equal(report.checks.length, expectedChecks);
+  console.info(`Published primitive fallbacks: ${report.checks.length} stylesheet/viewport/theme cases passed, text contrast >= 4.5 and keyboard focus visible`);
 }
