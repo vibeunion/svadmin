@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { readResolvedCssFile } from '../../test/read-resolved-css.js';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/svelte';
@@ -37,7 +38,7 @@ afterEach(() => cleanup());
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const stylesDir = join(currentDir, '..', 'styles');
-const readStyle = (file: string) => readFileSync(join(stylesDir, file), 'utf8');
+const readStyle = (file: string) => readResolvedCssFile(join(stylesDir, file));
 const readComponent = (file: string) => readFileSync(join(currentDir, file), 'utf8');
 const textSnippet = (text: string) => createRawSnippet(() => ({ render: () => `<span>${text}</span>` }));
 
@@ -188,14 +189,27 @@ describe('R4-1A P0 component visual fixes & ConfigProvider wiring', () => {
     expect(list?.getAttribute('data-lineless')).toBe('true');
 
     const stepsSource = readComponent('Steps.svelte');
-    expect(stepsSource).toContain(".svadmin-steps--lineless .svadmin-steps__connector");
-    expect(stepsSource).toContain(".svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='process'] .svadmin-steps__title");
+    expect(stepsSource).toContain('.svadmin-steps--lineless .svadmin-steps__connector');
+    expect(stepsSource).toContain(
+      ".svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='process'] .svadmin-steps__title",
+    );
   });
 
   it('Badge, TooltipContent and Tag map the 13 chromatic palette colors to CSS tokens', async () => {
     const colors = [
-      'red', 'orangered', 'orange', 'gold', 'lime', 'green',
-      'cyan', 'blue', 'brandblue', 'purple', 'pinkpurple', 'magenta', 'gray',
+      'red',
+      'orangered',
+      'orange',
+      'gold',
+      'lime',
+      'green',
+      'cyan',
+      'blue',
+      'brandblue',
+      'purple',
+      'pinkpurple',
+      'magenta',
+      'gray',
     ];
     for (const color of colors) {
       const badgeView = render(Badge, { props: { color, count: 3, children: textSnippet('Item') } });
@@ -326,8 +340,12 @@ describe('R5-2A design-token alignment & base component refinements', () => {
     expect(darkSiderSlice).toContain('var(--color-bg-white)');
     expect(darkSiderSlice).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
 
-    expect(legacyCss).toContain('.layout-clean-flat [data-slot="card"] {\n  min-width: 0;\n  border-color: var(--svadmin-border);\n  border-radius: var(--radius-md);');
-    expect(legacyCss).toContain('.layout-clean-flat [data-svadmin-table-toolbar] [data-slot="input"] {\n  height: var(--svadmin-control-h);');
+    expect(legacyCss).toContain(
+      '.layout-clean-flat [data-slot="card"] {\n  min-width: 0;\n  border-color: var(--svadmin-border);\n  border-radius: var(--radius-md);',
+    );
+    expect(legacyCss).toContain(
+      '.layout-clean-flat [data-svadmin-table-toolbar] [data-slot="input"] {\n  height: var(--svadmin-control-h);',
+    );
   });
 
   it('fixes LayoutSider data-sider-theme, Button submit type with emphasis, and Input addon wrapper classes', () => {
@@ -453,9 +471,13 @@ describe('R5-2A design-token alignment & base component refinements', () => {
     fbView.unmount();
 
     const groupView = render(FloatButtonGroup, { props: { open: true } });
-    expect(groupView.container.querySelector('[data-svadmin-component="FloatButtonGroup"]')?.getAttribute('data-open')).toBe('true');
+    expect(
+      groupView.container.querySelector('[data-svadmin-component="FloatButtonGroup"]')?.getAttribute('data-open'),
+    ).toBe('true');
     await fireEvent.keyDown(document, { key: 'Escape' });
-    expect(groupView.container.querySelector('[data-svadmin-component="FloatButtonGroup"]')?.getAttribute('data-open')).toBe('false');
+    expect(
+      groupView.container.querySelector('[data-svadmin-component="FloatButtonGroup"]')?.getAttribute('data-open'),
+    ).toBe('false');
     groupView.unmount();
   });
 });

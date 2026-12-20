@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { readResolvedCssFile } from '../test/read-resolved-css.js';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -11,7 +12,9 @@ const css = [
   'styles/component-tokens.css',
   'styles/anatomy.css',
   'styles/aliases.css',
-].map((file) => readFileSync(resolve(currentDir, file), 'utf8')).join('\n');
+]
+  .map((file) => readResolvedCssFile(resolve(currentDir, file)))
+  .join('\n');
 const root = postcss.parse(css);
 const stripe = '.layout-clean-flat[data-theme="default"]';
 
@@ -27,8 +30,12 @@ describe('Theme state ownership', () => {
   it('leaves typography and control geometry to component recipes', () => {
     root.walkRules((rule) => {
       if (!rule.selector.includes(stripe)) return;
-      if (!rule.selector.includes(' h1') && !rule.selector.includes('[data-slot="input"]')
-        && !rule.selector.includes('[data-slot="table-cell"]')) return;
+      if (
+        !rule.selector.includes(' h1') &&
+        !rule.selector.includes('[data-slot="input"]') &&
+        !rule.selector.includes('[data-slot="table-cell"]')
+      )
+        return;
       rule.walkDecls((decl) => {
         expect(['font-size', 'height', 'min-height']).not.toContain(decl.prop);
       });

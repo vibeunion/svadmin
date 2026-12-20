@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { readResolvedCssFile } from '../../test/read-resolved-css.js';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRawSnippet, type Snippet } from 'svelte';
@@ -31,7 +32,10 @@ import ContextMenu, { type ContextMenuItem } from './ContextMenu.svelte';
 import { WATERMARK_CONTEXT_KEY, type WatermarkContextGetter } from './watermark-context.js';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
-const readUiFile = (rel: string) => readFileSync(join(currentDir, '..', rel), 'utf8');
+const readUiFile = (rel: string) =>
+  rel.startsWith('styles/')
+    ? readResolvedCssFile(join(currentDir, '..', rel))
+    : readFileSync(join(currentDir, '..', rel), 'utf8');
 
 const textSnippet = (text: string) =>
   createRawSnippet(() => ({
@@ -67,10 +71,7 @@ describe('R8-2A: Tokens, ThemeProvider, Scroll-Lock & Overlays', () => {
   });
 
   it('aligns --radius-sm/md/lg, unified light --color-bg-3, reduced motion CSS, and logical rules', () => {
-    for (const styleFile of [
-      'styles/tokens.css',
-      'styles/aliases.css',
-    ]) {
+    for (const styleFile of ['styles/tokens.css', 'styles/aliases.css']) {
       const css = readUiFile(styleFile);
       expect(css, styleFile).toContain('--radius-sm: max(2px, calc(var(--radius) - 2px));');
       expect(css, styleFile).toContain('--radius-md: var(--radius);');
@@ -96,7 +97,9 @@ describe('R8-2A: Tokens, ThemeProvider, Scroll-Lock & Overlays', () => {
     expect(componentsCss).toContain('.svadmin-activity-feed__timeline');
     expect(componentsCss).toContain('padding-inline-start: 1rem;');
     expect(componentsCss).toContain('border-inline-end: 1px solid var(--border);');
-    expect(componentsCss).not.toContain('.svadmin-batch-action-bar--floating .svadmin-batch-action-bar__selection {\n  border-right:');
+    expect(componentsCss).not.toContain(
+      '.svadmin-batch-action-bar--floating .svadmin-batch-action-bar__selection {\n  border-right:',
+    );
 
     const notifSrc = readUiFile('components/NotificationDrawer.svelte');
     expect(notifSrc).toContain('padding-inline: 1rem 3rem;');
@@ -424,22 +427,31 @@ describe('R8-2A: Tokens, ThemeProvider, Scroll-Lock & Overlays', () => {
     let menuOpen = true;
     const rootChildren = ((anchor: Comment) => {
       DropdownMenu.Trigger(anchor as never, { children: textSnippet('Menu Trigger') } as never);
-      DropdownMenu.Content(anchor as never, {
-        children: ((contentAnchor: Comment) => {
-          DropdownMenu.Sub(contentAnchor as never, {
-            open: true,
-            children: ((subAnchor: Comment) => {
-              DropdownMenu.SubTrigger(subAnchor as never, { children: textSnippet('More') } as never);
-              DropdownMenu.SubContent(subAnchor as never, {
-                portal: true,
-                children: createRawSnippet(() => ({
-                  render: () => '<button type="button" data-testid="sub-btn">Sub Action</button>',
-                })),
-              } as never);
-            }) as unknown as Snippet,
-          } as never);
-        }) as unknown as Snippet,
-      } as never);
+      DropdownMenu.Content(
+        anchor as never,
+        {
+          children: ((contentAnchor: Comment) => {
+            DropdownMenu.Sub(
+              contentAnchor as never,
+              {
+                open: true,
+                children: ((subAnchor: Comment) => {
+                  DropdownMenu.SubTrigger(subAnchor as never, { children: textSnippet('More') } as never);
+                  DropdownMenu.SubContent(
+                    subAnchor as never,
+                    {
+                      portal: true,
+                      children: createRawSnippet(() => ({
+                        render: () => '<button type="button" data-testid="sub-btn">Sub Action</button>',
+                      })),
+                    } as never,
+                  );
+                }) as unknown as Snippet,
+              } as never,
+            );
+          }) as unknown as Snippet,
+        } as never,
+      );
     }) as unknown as Snippet;
 
     render(DropdownMenu.Root, {
@@ -534,7 +546,7 @@ describe('R8-2A: Tokens, ThemeProvider, Scroll-Lock & Overlays', () => {
 
   it('Dialog.Content uses data-align-center CSS positioning, Popover.Content forwards portalProps & Arrow, and ContextMenu measures bounds, flips submenus & preserves internal scroll', async () => {
     const dialogSrc = readUiFile('components/ui/dialog/dialog-content.svelte');
-    expect(dialogSrc).toContain('data-align-center={effectiveAlignCenter ? \'true\' : \'false\'}');
+    expect(dialogSrc).toContain("data-align-center={effectiveAlignCenter ? 'true' : 'false'}");
     expect(dialogSrc).not.toContain('transform: translate(-50%, 0)');
 
     // Popover.Content portalProps forwarding + Arrow
@@ -546,11 +558,14 @@ describe('R8-2A: Tokens, ThemeProvider, Scroll-Lock & Overlays', () => {
       props: {
         open: true,
         children: ((anchor: Comment) => {
-          Popover.Content(anchor as never, {
-            portalProps: { to: customTarget },
-            showArrow: true,
-            children: textSnippet('Popover Portal Body'),
-          } as never);
+          Popover.Content(
+            anchor as never,
+            {
+              portalProps: { to: customTarget },
+              showArrow: true,
+              children: textSnippet('Popover Portal Body'),
+            } as never,
+          );
         }) as unknown as Snippet,
       },
     });

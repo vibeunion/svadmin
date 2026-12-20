@@ -1,14 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { readResolvedCssFile } from '../test/read-resolved-css.js';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-const css = [
-  'styles/tokens.css',
-  'styles/anatomy.css',
-  'styles/base.css',
-  'styles/aliases.css',
-].map((file) => readFileSync(join(dirname(fileURLToPath(import.meta.url)), file), 'utf8')).join('\n');
+const css = ['styles/tokens.css', 'styles/anatomy.css', 'styles/base.css', 'styles/aliases.css']
+  .map((file) => readResolvedCssFile(join(dirname(fileURLToPath(import.meta.url)), file)))
+  .join('\n');
 
 function rule(selector: string): string {
   const start = css.indexOf(selector);
@@ -146,8 +143,16 @@ describe('Remaining visual style contract', () => {
     const page = rule('[data-slot="pagination-link"].svadmin-pagination-item[data-active="true"]');
     expect(page).toContain('background: var(--primary-light-1)');
     expect(page).toContain('color: var(--primary)');
-    expect(rule(':is([data-slot="pagination-link"], [data-slot="pagination-previous"], [data-slot="pagination-next"]).svadmin-pagination-item')).toContain('border: 0 solid transparent');
-    expect(rule(':is([data-slot="pagination-link"], [data-slot="pagination-previous"], [data-slot="pagination-next"]).svadmin-pagination-item')).toContain('height: 32px');
+    expect(
+      rule(
+        ':is([data-slot="pagination-link"], [data-slot="pagination-previous"], [data-slot="pagination-next"]).svadmin-pagination-item',
+      ),
+    ).toContain('border: 0 solid transparent');
+    expect(
+      rule(
+        ':is([data-slot="pagination-link"], [data-slot="pagination-previous"], [data-slot="pagination-next"]).svadmin-pagination-item',
+      ),
+    ).toContain('height: 32px');
     expect(rule('.svadmin-breadcrumb-page')).toContain('font-weight: 500');
     expect(css).not.toContain('.svadmin-breadcrumb-list {\n    gap: 0.625rem;');
     expect(rule('.svadmin-item-list__item')).toContain('padding: 13px 20px');
@@ -164,11 +169,15 @@ describe('Remaining visual style contract', () => {
     expect(css).toContain('--border-radius-small: 2px;');
     expect(css).toContain('border-radius: var(--border-radius-small, 2px);');
     expect(rule('.svadmin-checkbox:hover:not(:disabled)')).toContain('var(--svadmin-fill-4, var(--border))');
-    expect(rule('.svadmin-sheet-content > :not(.svadmin-sheet-header):not(.svadmin-sheet-footer)')).toContain('padding: var(--svadmin-space-3) var(--svadmin-space-4)');
+    expect(rule('.svadmin-sheet-content > :not(.svadmin-sheet-header):not(.svadmin-sheet-footer)')).toContain(
+      'padding: var(--svadmin-space-3) var(--svadmin-space-4)',
+    );
     expect(css).toContain('--color-tooltip-bg: #1D2129;');
     expect(css).toContain('--svadmin-shadow-notification: 0 4px 12px rgb(0 0 0 / 0.15);');
     expect(rule('.svadmin-link[aria-disabled="true"]')).toContain('var(--color-link-light-3, var(--primary-light-3))');
-    expect(rule('.svadmin-link[data-status="warning"][aria-disabled="true"]')).toContain('var(--warning-light-2, var(--warning-2))');
+    expect(rule('.svadmin-link[data-status="warning"][aria-disabled="true"]')).toContain(
+      'var(--warning-light-2, var(--warning-2))',
+    );
     expect(rule('.svadmin-switch')).toContain('--svadmin-switch-dot: 16px');
     expect(rule('.svadmin-switch-thumb')).toContain('box-shadow: none');
     expect(rule('.svadmin-switch[aria-invalid="true"]')).toContain('outline: var(--svadmin-focus-width)');

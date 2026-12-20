@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { readResolvedCssFile } from '../../test/read-resolved-css.js';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
@@ -42,32 +43,35 @@ describe('R6-4A ProLayout, ProTable, EditableTable, DragSortTable, ProDescriptio
   let animateSpy: ReturnType<typeof vi.spyOn> | undefined;
 
   beforeAll(() => {
-    animateSpy = vi.spyOn(Element.prototype, 'animate').mockImplementation(() => ({
-      finished: Promise.resolve({} as Animation),
-      cancel: () => {},
-      finish: () => {},
-      play: () => {},
-      pause: () => {},
-      reverse: () => {},
-      persist: () => {},
-      commitStyles: () => {},
-      updatePlaybackRate: () => {},
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      dispatchEvent: () => false,
-      onfinish: null,
-      oncancel: null,
-      onremove: null,
-      effect: null,
-      id: '',
-      pending: false,
-      playState: 'finished',
-      replaceState: 'active',
-      startTime: 0,
-      currentTime: 0,
-      playbackRate: 1,
-      timeline: null,
-    }) as unknown as Animation);
+    animateSpy = vi.spyOn(Element.prototype, 'animate').mockImplementation(
+      () =>
+        ({
+          finished: Promise.resolve({} as Animation),
+          cancel: () => {},
+          finish: () => {},
+          play: () => {},
+          pause: () => {},
+          reverse: () => {},
+          persist: () => {},
+          commitStyles: () => {},
+          updatePlaybackRate: () => {},
+          addEventListener: () => {},
+          removeEventListener: () => {},
+          dispatchEvent: () => false,
+          onfinish: null,
+          oncancel: null,
+          onremove: null,
+          effect: null,
+          id: '',
+          pending: false,
+          playState: 'finished',
+          replaceState: 'active',
+          startTime: 0,
+          currentTime: 0,
+          playbackRate: 1,
+          timeline: null,
+        }) as unknown as Animation,
+    );
   });
 
   afterAll(() => {
@@ -99,12 +103,20 @@ describe('R6-4A ProLayout, ProTable, EditableTable, DragSortTable, ProDescriptio
   });
 
   it('2. fixes dark-sider & dark nav theme specificity and isolates SSR UiPreferences scopes', () => {
-    const legacyCss = `${readFileSync(resolve(uiDir, 'styles/base.css'), 'utf8')}\n${readFileSync(resolve(uiDir, 'styles/anatomy.css'), 'utf8')}`;
-    expect(legacyCss).toContain('.layout-clean-flat[data-theme="default"][data-svadmin-navigation-theme="dark-sider"] [data-svadmin-sidebar]');
-    expect(legacyCss).toContain(".layout-clean-flat[data-theme=\"default\"][data-svadmin-navigation-theme='dark'] :is([data-svadmin-sidebar], [data-svadmin-topbar])");
+    const legacyCss = `${readFileSync(resolve(uiDir, 'styles/base.css'), 'utf8')}\n${readResolvedCssFile(resolve(uiDir, 'styles/anatomy.css'))}`;
+    expect(legacyCss).toContain(
+      '.layout-clean-flat[data-theme="default"][data-svadmin-navigation-theme="dark-sider"] [data-svadmin-sidebar]',
+    );
+    expect(legacyCss).toContain(
+      '.layout-clean-flat[data-theme="default"][data-svadmin-navigation-theme=\'dark\'] :is([data-svadmin-sidebar], [data-svadmin-topbar])',
+    );
     expect(legacyCss).toContain('border: 1px solid transparent;');
 
-    for (const file of ['components/Layout.svelte', 'components/Sidebar.svelte', 'components/ThemeSettingsDrawer.svelte']) {
+    for (const file of [
+      'components/Layout.svelte',
+      'components/Sidebar.svelte',
+      'components/ThemeSettingsDrawer.svelte',
+    ]) {
       const src = readFileSync(resolve(uiDir, file), 'utf8');
       expect(src).toContain('getUiPreferencesScope() ?? uiPreferences');
     }
@@ -147,7 +159,9 @@ describe('R6-4A ProLayout, ProTable, EditableTable, DragSortTable, ProDescriptio
     expect(topbar?.className).not.toContain('top-0');
     expect(topbar?.querySelector('.svadmin-header-search')).toBeNull();
 
-    const toggleBtn = view.container.querySelector<HTMLButtonElement>('button[aria-label="Toggle sidebar"], button[aria-label="切换侧边栏"]');
+    const toggleBtn = view.container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Toggle sidebar"], button[aria-label="切换侧边栏"]',
+    );
     if (toggleBtn) {
       await fireEvent.click(toggleBtn);
       expect(onCollapse).toHaveBeenCalledWith(true);
@@ -166,7 +180,9 @@ describe('R6-4A ProLayout, ProTable, EditableTable, DragSortTable, ProDescriptio
     view.unmount();
 
     // LayoutTabBar pill surface + NotificationDrawer unread-only & inline actions + ThemeSettingsDrawer accordion + PageContainer ghost
-    const tabBarView = render(LayoutTabBar, { props: { currentPath: '/items', menu: [{ name: 'items', label: 'Items', href: '/items' }] } });
+    const tabBarView = render(LayoutTabBar, {
+      props: { currentPath: '/items', menu: [{ name: 'items', label: 'Items', href: '/items' }] },
+    });
     const tabEl = tabBarView.container.querySelector<HTMLElement>('[data-tab-path="/items"]');
     expect(tabEl?.className).toContain('rounded-full');
     tabBarView.unmount();
@@ -176,7 +192,13 @@ describe('R6-4A ProLayout, ProTable, EditableTable, DragSortTable, ProDescriptio
       props: {
         open: true,
         items: [
-          { id: 'n1', title: 'Unread Task', category: 'TASKS', read: false, actions: [{ id: 'approve', label: 'Approve', variant: 'primary' }] },
+          {
+            id: 'n1',
+            title: 'Unread Task',
+            category: 'TASKS',
+            read: false,
+            actions: [{ id: 'approve', label: 'Approve', variant: 'primary' }],
+          },
           { id: 'n2', title: 'Read Task', category: 'TASKS', read: true, href: '/tasks/2' },
         ],
         onAction,
@@ -242,8 +264,20 @@ describe('R6-4A ProLayout, ProTable, EditableTable, DragSortTable, ProDescriptio
         syncWithLocation: false,
         filterMode: 'popover',
         fieldDefs: [
-          { key: 'score', label: 'Score', type: 'number', filterable: true, fieldProps: { placeholder: 'Enter score' } },
-          { key: 'tags', label: 'Tags', type: 'multiselect', filterable: true, options: [{ label: 'Urgent', value: 'urgent' }] },
+          {
+            key: 'score',
+            label: 'Score',
+            type: 'number',
+            filterable: true,
+            fieldProps: { placeholder: 'Enter score' },
+          },
+          {
+            key: 'tags',
+            label: 'Tags',
+            type: 'multiselect',
+            filterable: true,
+            options: [{ label: 'Urgent', value: 'urgent' }],
+          },
           { key: 'dueDate', label: 'Due Date', type: 'date', filterable: true },
           { key: 'period', label: 'Period', type: 'daterange', filterable: true },
           { key: 'range', label: 'Amount Range', type: 'digitRange', filterable: true },
@@ -252,15 +286,21 @@ describe('R6-4A ProLayout, ProTable, EditableTable, DragSortTable, ProDescriptio
             label: 'Custom Filter',
             type: 'text',
             filterable: true,
-            renderFormItem: createRawSnippet(() => ({ render: () => '<input data-custom-popover-input aria-label="Custom Filter" />' })),
+            renderFormItem: createRawSnippet(() => ({
+              render: () => '<input data-custom-popover-input aria-label="Custom Filter" />',
+            })),
           },
         ],
-        dataSource: [{ id: '1', score: 90, tags: ['urgent'], dueDate: '2026-01-01', period: '', range: '', custom: '' }],
+        dataSource: [
+          { id: '1', score: 90, tags: ['urgent'], dueDate: '2026-01-01', period: '', range: '', custom: '' },
+        ],
       },
     });
 
     await waitFor(() => expect(tableView.container.textContent).toContain('90'));
-    const filterBtn = Array.from(tableView.container.querySelectorAll('button')).find((b) => b.textContent?.includes('Filter') || b.textContent?.includes('筛选'));
+    const filterBtn = Array.from(tableView.container.querySelectorAll('button')).find(
+      (b) => b.textContent?.includes('Filter') || b.textContent?.includes('筛选'),
+    );
     if (!filterBtn) throw new Error('Expected Filter button');
     await fireEvent.click(filterBtn);
 
@@ -311,9 +351,13 @@ describe('R6-4A ProLayout, ProTable, EditableTable, DragSortTable, ProDescriptio
     });
 
     expect(etView.container.querySelector('[data-editable-drag-handle="1"][data-drag-sort-key="name"]')).toBeTruthy();
-    expect(etView.container.querySelector<HTMLButtonElement>('[data-editable-max-length-reached="true"]')?.disabled).toBe(true);
+    expect(
+      etView.container.querySelector<HTMLButtonElement>('[data-editable-max-length-reached="true"]')?.disabled,
+    ).toBe(true);
 
-    const editBtns = etView.container.querySelectorAll<HTMLButtonElement>('button[aria-label="Edit"], button[aria-label="编辑"]');
+    const editBtns = etView.container.querySelectorAll<HTMLButtonElement>(
+      'button[aria-label="Edit"], button[aria-label="编辑"]',
+    );
     expect(editBtns[0]).toBeTruthy();
     if (editBtns[0]) await fireEvent.click(editBtns[0]);
     await waitFor(() => {

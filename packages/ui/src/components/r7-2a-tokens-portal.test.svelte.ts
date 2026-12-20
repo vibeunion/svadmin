@@ -1,15 +1,12 @@
 import { createRawSnippet } from 'svelte';
 import { readFileSync } from 'node:fs';
+import { readResolvedCssFile } from '../../test/read-resolved-css.js';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/svelte';
 import { resetI18n, resetToast, toast } from '@svadmin/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  CONFIG_CONTEXT_KEY,
-  DEFAULT_COMPONENT_CONFIG,
-  type ResolvedComponentConfig,
-} from './component-config.js';
+import { CONFIG_CONTEXT_KEY, DEFAULT_COMPONENT_CONFIG, type ResolvedComponentConfig } from './component-config.js';
 import { componentMessageCatalog } from './component-messages.js';
 import { WATERMARK_CONTEXT_KEY, type WatermarkContextGetter } from './watermark-context.js';
 import ConfigProvider from './ConfigProvider.svelte';
@@ -28,7 +25,10 @@ import * as Breadcrumb from './ui/breadcrumb/index.js';
 import { Textarea } from './ui/textarea/index.js';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
-const readUiFile = (rel: string) => readFileSync(join(currentDir, '..', rel), 'utf8');
+const readUiFile = (rel: string) =>
+  rel.startsWith('styles/')
+    ? readResolvedCssFile(join(currentDir, '..', rel))
+    : readFileSync(join(currentDir, '..', rel), 'utf8');
 
 const tabsCtxOverride = vi.hoisted(() => ({
   value: null as null | {
@@ -57,9 +57,7 @@ const htmlSnippet = (html: string) =>
     render: () => html,
   }));
 
-function makeConfigContext(
-  overrides: Partial<ResolvedComponentConfig> = {},
-): Map<unknown, unknown> {
+function makeConfigContext(overrides: Partial<ResolvedComponentConfig> = {}): Map<unknown, unknown> {
   const value: ResolvedComponentConfig = {
     ...DEFAULT_COMPONENT_CONFIG,
     ...overrides,
@@ -106,13 +104,15 @@ describe('R7-2A: Styles, Tokens, ConfigProvider, PopupPortal & Primitives', () =
     expect(primitivesCss).toContain('z-index: var(--svadmin-z-index-base, 30);');
 
     const legacyCss = readUiFile('styles/anatomy.css');
-    expect(legacyCss).toContain('[data-variant="outlined"]:not(:disabled, [aria-disabled="true"], [data-disabled="true"], [aria-invalid="true"], [data-invalid="true"], [data-input-state="error"], [data-input-state="warning"], [data-status="error"], [data-status="warning"], :has([aria-invalid="true"]))');
+    expect(legacyCss).toContain(
+      '[data-variant="outlined"]:not(:disabled, [aria-disabled="true"], [data-disabled="true"], [aria-invalid="true"], [data-invalid="true"], [data-input-state="error"], [data-input-state="warning"], [data-status="error"], [data-status="warning"], :has([aria-invalid="true"]))',
+    );
     expect(legacyCss).toContain('var(--warning-light-1)');
     expect(legacyCss).toContain('border-color: var(--warning);');
     expect(legacyCss).toContain('[data-svadmin-split-rail]');
     expect(legacyCss).toContain('.svadmin-top-navigation');
     expect(legacyCss).toContain("[data-svadmin-navigation-theme='system']");
-    expect(legacyCss).toContain(".svadmin-theme-dark");
+    expect(legacyCss).toContain('.svadmin-theme-dark');
     expect(legacyCss).toContain("[data-svadmin-navigation='split'][data-svadmin-fix-siderbar='false']");
     expect(legacyCss).toContain('calc(var(--svadmin-custom-menu-width, 240px) + 4rem)');
   });
@@ -334,7 +334,9 @@ describe('R7-2A: Styles, Tokens, ConfigProvider, PopupPortal & Primitives', () =
       expect(popover?.closest('.svadmin-popup-scope')?.getAttribute('dir')).toBe('rtl');
     });
 
-    const menuItems = target.querySelectorAll<HTMLButtonElement>('[data-slot="tabs-overflow-popover"] [role="menuitem"]');
+    const menuItems = target.querySelectorAll<HTMLButtonElement>(
+      '[data-slot="tabs-overflow-popover"] [role="menuitem"]',
+    );
     expect(menuItems.length).toBe(2);
     menuItems[0]?.focus();
     const popoverEl = target.querySelector<HTMLElement>('[data-slot="tabs-overflow-popover"]');

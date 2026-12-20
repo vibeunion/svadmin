@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { readResolvedCssFile } from '../test/read-resolved-css.js';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -22,14 +23,12 @@ function readTailwindEntry(): string {
 }
 
 function readAppCss(): string {
-  return modularStyleFiles
-    .map((specifier) => readFileSync(join(currentDir, specifier), 'utf8').trimEnd())
-    .join('\n');
+  return modularStyleFiles.map((specifier) => readResolvedCssFile(join(currentDir, specifier)).trimEnd()).join('\n');
 }
 
 function readCleanFlatCss(): string {
   const baseCss = readFileSync(join(currentDir, 'styles', 'base.css'), 'utf8');
-  const anatomyCss = readFileSync(join(currentDir, 'styles', 'anatomy.css'), 'utf8');
+  const anatomyCss = readResolvedCssFile(join(currentDir, 'styles', 'anatomy.css'));
   const startBase = baseCss.indexOf('.layout-clean-flat {');
   const endBase = baseCss.indexOf('.layout-clean-flat[data-theme="default"]', startBase);
   expect(startBase).toBeGreaterThanOrEqual(0);
@@ -65,7 +64,7 @@ function readSidebar(): string {
 }
 
 function readAppShellCss(): string {
-  return readFileSync(join(currentDir, 'styles', 'anatomy.css'), 'utf8');
+  return readResolvedCssFile(join(currentDir, 'styles', 'anatomy.css'));
 }
 
 describe('native component CSS', () => {
@@ -74,7 +73,9 @@ describe('native component CSS', () => {
     const outlines: string[] = [];
     css.walkRules((rule) => {
       if (!rule.selector.includes('.sidebar-menu-item:focus-visible')) return;
-      rule.walkDecls('outline', (decl) => { outlines.push(decl.value); });
+      rule.walkDecls('outline', (decl) => {
+        outlines.push(decl.value);
+      });
     });
     expect(outlines).toEqual([
       'var(--svadmin-focus-width) solid var(--ring)',
@@ -98,7 +99,9 @@ describe('native component CSS', () => {
     const values: string[] = [];
     postcss.parse(css).walkRules((rule) => {
       if (rule.selector.replace(/\s+/g, ' ').trim() !== '*, ::after, ::before') return;
-      rule.walkDecls('border-color', (decl) => { values.push(decl.value); });
+      rule.walkDecls('border-color', (decl) => {
+        values.push(decl.value);
+      });
     });
     expect(values).toEqual(['var(--color-border, var(--border))']);
   });
@@ -145,9 +148,7 @@ describe('native component CSS', () => {
     expect(cleanFlatCss).toContain('.layout-clean-flat [data-svadmin-sidebar]');
     expect(cleanFlatCss).toContain('.layout-clean-flat [data-svadmin-table-head] [data-slot="table-head"]');
     expect(cleanFlatCss).toContain('.layout-clean-flat [data-svadmin-table-row] [data-slot="table-cell"]');
-    expect(cleanFlatCss).toContain(
-      '.layout-clean-flat [data-svadmin-table-row]:hover [data-slot="table-cell"]',
-    );
+    expect(cleanFlatCss).toContain('.layout-clean-flat [data-svadmin-table-row]:hover [data-slot="table-cell"]');
     expect(cleanFlatCss).toContain('.layout-clean-flat [data-svadmin-content-page] {');
     expect(cleanFlatCss).not.toMatch(/^\s*\[data-svadmin-content-page\]/m);
     expect(readSidebar()).toMatch(/<aside\s+data-svadmin-sidebar/);
@@ -178,11 +179,14 @@ describe('native component CSS', () => {
 
   it('keeps the default controls aligned with the shared interaction reference', () => {
     const baseCss = readFileSync(join(currentDir, 'styles', 'base.css'), 'utf8');
-    const anatomyCss = readFileSync(join(currentDir, 'styles', 'anatomy.css'), 'utf8');
+    const anatomyCss = readResolvedCssFile(join(currentDir, 'styles', 'anatomy.css'));
     const baseRefStart = baseCss.indexOf('.layout-clean-flat[data-theme="default"] {');
     const baseRefEnd = baseCss.indexOf(":root[data-svadmin-radius='compact']", baseRefStart);
     const anatRefStart = anatomyCss.indexOf('.layout-clean-flat[data-theme="default"] [data-svadmin-metric-card]');
-    const anatRefEnd = anatomyCss.indexOf('[data-slot="tabs-list"][data-variant="line"] [data-slot="tabs-trigger"][data-state="active"]::after', anatRefStart);
+    const anatRefEnd = anatomyCss.indexOf(
+      '[data-slot="tabs-list"][data-variant="line"] [data-slot="tabs-trigger"][data-state="active"]::after',
+      anatRefStart,
+    );
     const defaultRefinement = `${baseCss.slice(baseRefStart, baseRefEnd === -1 ? undefined : baseRefEnd)}\n${anatomyCss.slice(anatRefStart, anatRefEnd === -1 ? undefined : anatRefEnd + 160)}`;
 
     expect(defaultRefinement).toContain('--svadmin-shadow-control: 0 1px 3px rgb(0 0 0 / 0.08);');
@@ -192,8 +196,12 @@ describe('native component CSS', () => {
     expect(defaultRefinement).toContain('transform: none;');
     expect(defaultRefinement).not.toContain('translateY(-0.125rem)');
     expect(defaultRefinement).not.toContain('scale(0.98)');
-    expect(defaultRefinement).toContain('border-color: var(--svadmin-input-border-color, transparent);\n  background-color: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)));\n  box-shadow: none;');
-    expect(defaultRefinement).toContain('[data-svadmin-table-head] [data-slot="table-head"] {\n  background: var(--muted);\n  font-weight: 500;');
+    expect(defaultRefinement).toContain(
+      'border-color: var(--svadmin-input-border-color, transparent);\n  background-color: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)));\n  box-shadow: none;',
+    );
+    expect(defaultRefinement).toContain(
+      '[data-svadmin-table-head] [data-slot="table-head"] {\n  background: var(--muted);\n  font-weight: 500;',
+    );
     expect(defaultRefinement).toContain('[data-slot="tabs-list"][data-variant="line"]');
     expect(defaultRefinement).toContain('min-height: 2.25rem;');
   });
@@ -242,8 +250,12 @@ describe('native component CSS', () => {
     expect(css).toContain('.svadmin-sidebar-collapsed {\n  --svadmin-sidebar-width: 70px;');
     expect(css).toContain('.svadmin-sidebar-content-expanded {\n    margin-inline-start: 252px;');
     expect(css).toContain('.svadmin-sidebar-content-collapsed {\n    margin-inline-start: 70px;');
-    expect(css).toContain('[dir="rtl"] .svadmin-sidebar-content-expanded {\n    margin-inline-start: 252px;\n    margin-inline-end: 0;');
-    expect(css).toContain('[dir="rtl"] .svadmin-sidebar-content-collapsed {\n    margin-inline-start: 70px;\n    margin-inline-end: 0;');
+    expect(css).toContain(
+      '[dir="rtl"] .svadmin-sidebar-content-expanded {\n    margin-inline-start: 252px;\n    margin-inline-end: 0;',
+    );
+    expect(css).toContain(
+      '[dir="rtl"] .svadmin-sidebar-content-collapsed {\n    margin-inline-start: 70px;\n    margin-inline-end: 0;',
+    );
     expect(css).toMatch(/@media \(min-width: 768px\) \{[\s\S]*?\.svadmin-sidebar-content-expanded/);
     expect(css).not.toContain('class:w-[252px]');
     expect(css).not.toContain('class:w-[70px]');
@@ -262,12 +274,14 @@ describe('native component CSS', () => {
       });
     });
 
-    expect(overrides).toEqual([[
-      '.svadmin-sidebar-content-expanded',
-      '.svadmin-sidebar-content-collapsed',
-      '.sidebar-content-expanded',
-      '.sidebar-content-collapsed',
-    ]]);
+    expect(overrides).toEqual([
+      [
+        '.svadmin-sidebar-content-expanded',
+        '.svadmin-sidebar-content-collapsed',
+        '.sidebar-content-expanded',
+        '.sidebar-content-collapsed',
+      ],
+    ]);
   });
 
   it('mirrors the mobile app-shell drawer in RTL layouts', () => {
@@ -300,7 +314,9 @@ describe('native component CSS', () => {
   it('exposes invalid and forced-colors state contracts for native controls', () => {
     const css = readAppCss();
     expect(css).toContain('.svadmin-switch[aria-invalid="true"]');
-    expect(css).toMatch(/@media \(forced-colors: active\) \{[\s\S]*?\.svadmin-switch \{[\s\S]*?border-color: ButtonText;/);
+    expect(css).toMatch(
+      /@media \(forced-colors: active\) \{[\s\S]*?\.svadmin-switch \{[\s\S]*?border-color: ButtonText;/,
+    );
     expect(css).toContain('outline: var(--svadmin-focus-width) solid Highlight;');
     expect(css).toContain('.svadmin-button, .svadmin-input, .svadmin-select, .svadmin-textarea, .svadmin-switch');
   });
@@ -310,14 +326,18 @@ describe('native component CSS', () => {
     expect(shellCss).toMatch(/\.svadmin-app-shell\s*\{[\s\S]*?min-height:\s*100vh;[\s\S]*?min-height:\s*100dvh;/);
     expect(shellCss).toContain('env(safe-area-inset-top, 0px)');
     expect(shellCss).toContain('env(safe-area-inset-bottom, 0px)');
-    expect(shellCss).toContain('.svadmin-app-shell__body:has(> .svadmin-app-shell__content > [data-svadmin-component="PageContainer"])');
+    expect(shellCss).toContain(
+      '.svadmin-app-shell__body:has(> .svadmin-app-shell__content > [data-svadmin-component="PageContainer"])',
+    );
 
     const css = readAppCss();
     expect(css).toMatch(/\.svadmin-dialog-content\s*\{[\s\S]*?max-height:\s*100vh;[\s\S]*?max-height:\s*100dvh;/);
     expect(css).toContain('-webkit-backdrop-filter: blur(4px);');
     expect(css).toContain('overscroll-behavior-x: contain;');
     expect(css).toContain('-webkit-overflow-scrolling: touch;');
-    expect(css).toMatch(/@media \(max-width: 48rem\) and \(hover: none\) and \(pointer: coarse\) \{[\s\S]*?font-size: 1rem;/);
+    expect(css).toMatch(
+      /@media \(max-width: 48rem\) and \(hover: none\) and \(pointer: coarse\) \{[\s\S]*?font-size: 1rem;/,
+    );
   });
 
   it('reserves DetailDrawer header close-button clearance in component CSS instead of split px/pr utilities', () => {
@@ -326,9 +346,15 @@ describe('native component CSS', () => {
     const headerRules: { media: string | null; decls: Record<string, string> }[] = [];
 
     postcss.parse(css).walkRules((rule) => {
-      if (rule.selector.trim() !== '.svadmin-sheet-panel[data-svadmin-component="DetailDrawer"] .svadmin-detail-drawer__header') return;
+      if (
+        rule.selector.trim() !==
+        '.svadmin-sheet-panel[data-svadmin-component="DetailDrawer"] .svadmin-detail-drawer__header'
+      )
+        return;
       const decls: Record<string, string> = {};
-      rule.walkDecls((decl) => { decls[decl.prop] = decl.value; });
+      rule.walkDecls((decl) => {
+        decls[decl.prop] = decl.value;
+      });
       const parent = rule.parent;
       const media = parent?.type === 'atrule' && parent.name === 'media' ? parent.params : null;
       headerRules.push({ media, decls });

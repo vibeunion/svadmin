@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { readResolvedCssFile } from '../test/read-resolved-css.js';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -10,7 +11,9 @@ const appCss = [
   'src/styles/component-tokens.css',
   'src/styles/anatomy.css',
   'src/styles/aliases.css',
-].map((file) => readFileSync(resolve(uiRoot, file), 'utf8')).join('\n');
+]
+  .map((file) => readResolvedCssFile(resolve(uiRoot, file)))
+  .join('\n');
 const modalForm = readFileSync(resolve(uiRoot, 'src/components/ModalForm.svelte'), 'utf8');
 const toastHost = readFileSync(resolve(uiRoot, 'src/components/Toast.svelte'), 'utf8');
 const autoTable = [
@@ -21,10 +24,18 @@ const autoTable = [
 
 describe('interaction contract', () => {
   it('keeps popconfirm within 320px and dialog sizes at 400/520/720', () => {
-    expect(appCss).toContain('.svadmin-popconfirm { display: grid; gap: var(--svadmin-space-4); width: max-content; max-width: 20rem; padding: var(--svadmin-space-4); }');
-    expect(appCss).toContain('.svadmin-dialog-content[data-dialog-size="sm"] { max-width: min(400px, calc(100% - 2rem)); }');
-    expect(appCss).toContain('.svadmin-dialog-content[data-dialog-size="md"] { max-width: min(520px, calc(100% - 2rem)); }');
-    expect(appCss).toContain('.svadmin-dialog-content[data-dialog-size="lg"] { max-width: min(720px, calc(100% - 2rem)); }');
+    expect(appCss).toContain(
+      '.svadmin-popconfirm { display: grid; gap: var(--svadmin-space-4); width: max-content; max-width: 20rem; padding: var(--svadmin-space-4); }',
+    );
+    expect(appCss).toContain(
+      '.svadmin-dialog-content[data-dialog-size="sm"] { max-width: min(400px, calc(100% - 2rem)); }',
+    );
+    expect(appCss).toContain(
+      '.svadmin-dialog-content[data-dialog-size="md"] { max-width: min(520px, calc(100% - 2rem)); }',
+    );
+    expect(appCss).toContain(
+      '.svadmin-dialog-content[data-dialog-size="lg"] { max-width: min(720px, calc(100% - 2rem)); }',
+    );
     expect(appCss).toContain('margin-top: 4px;');
   });
 
