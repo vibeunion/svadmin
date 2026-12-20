@@ -2,6 +2,7 @@
   import { onMount, type Component } from 'svelte';
   import { Loader2 } from '@lucide/svelte';
   import type { AutoFormProps } from './AutoForm.svelte';
+  import type { ConfirmDirtyDiffProp } from './form-governance.js';
   import { Button } from './ui/button/index.js';
 
   interface Props {
@@ -9,6 +10,7 @@
     action?: 'create' | 'edit';
     recordId?: string | number | undefined;
     schemaColumns?: 1 | 2 | 3 | 4;
+    confirmDirtyDiff?: ConfirmDirtyDiffProp | undefined;
     showSaveAndContinue?: boolean;
     saveAndContinueText: string;
     cancelText: string;
@@ -25,6 +27,7 @@
     action = 'create',
     recordId,
     schemaColumns = 1,
+    confirmDirtyDiff,
     showSaveAndContinue = false,
     saveAndContinueText,
     cancelText,
@@ -67,6 +70,7 @@
       {resourceName}
       mode={action}
       {...(recordId !== undefined ? { id: recordId } : {})}
+      {...(confirmDirtyDiff !== undefined ? { confirmDirtyDiff } : {})}
       columns={schemaColumns}
       showHeader={false}
       redirect={false}
