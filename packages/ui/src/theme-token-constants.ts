@@ -30,6 +30,7 @@ export interface ThemeTokenExportInput {
   theme?: string;
   colorTheme?: string;
   customBrandColor?: string;
+  neutralTint?: number;
   borderRadiusPx: number;
   fontSizePx: number;
   densityPreset?: DensityPreset;

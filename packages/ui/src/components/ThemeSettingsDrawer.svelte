@@ -28,6 +28,7 @@
     useOptionalShellVisibility,
   } from './layout-nav-helpers.svelte.js';
   import { startThemeViewTransition } from '../view-transition.js';
+  import ThemeOklchLiveStrip from './ThemeOklchLiveStrip.svelte';
 
   const i18n = useTranslation();
   const prefs = getUiPreferencesScope() ?? uiPreferences;
@@ -287,6 +288,7 @@
           />
         </div>
       </div>
+      <ThemeOklchLiveStrip onApplySeed={applyCustomBrandColor} />
     </section>
 
     <section class="svadmin-theme-settings__section">

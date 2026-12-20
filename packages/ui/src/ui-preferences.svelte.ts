@@ -1,5 +1,18 @@
 import { createContext } from 'svelte';
-import { deriveSemanticColorScale, getResolvedTheme, registerColorTheme, setColorTheme, resetTheme } from '@svadmin/core';
+import {
+  deriveSemanticColorScale,
+  getColorPresets,
+  getColorTheme,
+  getResolvedTheme,
+  registerColorPreset,
+  resetTheme,
+  setColorTheme,
+} from '@svadmin/core';
+import {
+  deriveDensityGeometryTokens,
+  synthesizeAlgorithmicTheme,
+  type SynthesizedAlgorithmicTheme,
+} from '@svadmin/core/color-algorithm';
 import {
   FONT_FAMILY_MAP,
   type ComponentTokenOverrides,
@@ -14,6 +27,22 @@ export type SurfaceStyle = 'flat' | 'carded';
 export type MotionPreference = 'system' | 'reduced';
 export type PageTransitionPresetPreference = 'fade' | 'slide' | 'scale' | 'none';
 export const DEFAULT_CUSTOM_BRAND_COLOR = '#165DFF';
+export const DEFAULT_NEUTRAL_TINT = 0.012;
+
+export interface OklchQuickSeed {
+  readonly id: string;
+  readonly hex: string;
+  readonly labelEn: string;
+  readonly labelZh: string;
+}
+
+export const OKLCH_QUICK_SEEDS: readonly OklchQuickSeed[] = Object.freeze([
+  { id: 'blue', hex: '#165DFF', labelEn: 'Cobalt Blue', labelZh: '钴蓝' },
+  { id: 'emerald', hex: '#00B42A', labelEn: 'Emerald', labelZh: '翡翠绿' },
+  { id: 'amber', hex: '#FFD60A', labelEn: 'Amber Alert', labelZh: '亮琥珀 (AA自愈)' },
+  { id: 'violet', hex: '#722ED1', labelEn: 'Electric Violet', labelZh: '电光紫' },
+  { id: 'coral', hex: '#F53F3F', labelEn: 'Coral Red', labelZh: '珊瑚红' },
+]);
 
 export interface UiPreferences {
   navigation: NavigationMode;
@@ -37,6 +66,7 @@ export interface UiPreferences {
   searchableSidebar: boolean;
   menuWidth: number;
   customBrandColor: string;
+  neutralTint: number;
   borderRadiusPx: 0 | 2 | 4 | 6 | 8;
   fontSizePx: 13 | 14 | 15 | 16;
   grayMode: boolean;
@@ -52,7 +82,6 @@ export interface UiPreferences {
 const STORAGE_KEY = 'svadmin-ui-preferences';
 
 export const DEFAULT_UI_PREFERENCES: UiPreferences = Object.freeze({
-
   navigation: 'side',
   navigationTheme: 'light',
   contentWidth: 'fixed',
@@ -74,6 +103,7 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = Object.freeze({
   searchableSidebar: false,
   menuWidth: 240,
   customBrandColor: '',
+  neutralTint: DEFAULT_NEUTRAL_TINT,
   borderRadiusPx: 4,
   fontSizePx: 14,
   grayMode: false,
@@ -89,11 +119,70 @@ const defaults = DEFAULT_UI_PREFERENCES;
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
-function syncCustomBrandColor(color: string): void {
+function resolveActiveSeedHex(prefs?: Partial<UiPreferences>): string {
+  const custom = prefs?.customBrandColor?.trim() ?? '';
+  if (HEX_COLOR_RE.test(custom)) return custom;
+  try {
+    const activeName = getColorTheme();
+    const matched = getColorPresets().find((p) => p.name === activeName);
+    if (matched && HEX_COLOR_RE.test(matched.color.trim())) {
+      return matched.color.trim();
+    }
+  } catch {
+    // Fallback when theme scope is not initialized.
+  }
+  return DEFAULT_CUSTOM_BRAND_COLOR;
+}
+
+/**
+ * 基于当前 `UiPreferences` 实时合成 OKLCH 10 阶感知色板、带色相倾向中性灰阶与 WCAG AA/AAA 对比度自愈报告。
+ */
+export function synthesizeActiveUiBrandTheme(
+  prefs?: Partial<UiPreferences>,
+): SynthesizedAlgorithmicTheme {
+  const source = prefs ?? activePreferences();
+  const seedColor = resolveActiveSeedHex(source);
+  const tint = typeof source.neutralTint === 'number' && Number.isFinite(source.neutralTint)
+    ? Math.min(0.04, Math.max(0, source.neutralTint))
+    : DEFAULT_NEUTRAL_TINT;
+  return synthesizeAlgorithmicTheme({
+    name: 'custom',
+    seedColor,
+    neutralTint: tint,
+    radiusPx: source.borderRadiusPx ?? defaults.borderRadiusPx,
+    fontSizePx: source.fontSizePx ?? defaults.fontSizePx,
+    density: source.densityPreset ?? defaults.densityPreset,
+    targetContrast: source.highContrast ? 7.0 : 4.5,
+    ...(source.semanticSuccessColor && HEX_COLOR_RE.test(source.semanticSuccessColor)
+      ? { successColor: source.semanticSuccessColor }
+      : {}),
+    ...(source.semanticWarningColor && HEX_COLOR_RE.test(source.semanticWarningColor)
+      ? { warningColor: source.semanticWarningColor }
+      : {}),
+    ...(source.semanticDestructiveColor && HEX_COLOR_RE.test(source.semanticDestructiveColor)
+      ? { dangerColor: source.semanticDestructiveColor }
+      : {}),
+    ...(source.semanticInfoColor && HEX_COLOR_RE.test(source.semanticInfoColor)
+      ? { infoColor: source.semanticInfoColor }
+      : {}),
+  });
+}
+
+function syncCustomBrandColor(color: string, prefs?: Partial<UiPreferences>): void {
   const trimmed = color.trim();
   if (!HEX_COLOR_RE.test(trimmed)) return;
   try {
-    registerColorTheme({ name: 'custom', label: 'Custom', color: trimmed });
+    const synthesized = synthesizeActiveUiBrandTheme({
+      ...(prefs ?? {}),
+      customBrandColor: trimmed,
+    });
+    registerColorPreset({
+      name: 'custom',
+      label: 'Custom',
+      color: trimmed,
+      light: { ...synthesized.lightVariables },
+      dark: { ...synthesized.darkVariables },
+    });
   } catch {
     // Ignore color registration failures in restricted environments.
   }
@@ -106,13 +195,15 @@ function readPreferences(): UiPreferences {
     const customBrandColor = typeof value.customBrandColor === 'string' && HEX_COLOR_RE.test(value.customBrandColor.trim())
       ? value.customBrandColor.trim()
       : defaults.customBrandColor;
-    if (customBrandColor) syncCustomBrandColor(customBrandColor);
+    const neutralTint = typeof value.neutralTint === 'number' && Number.isFinite(value.neutralTint)
+      ? Math.min(0.04, Math.max(0, value.neutralTint))
+      : defaults.neutralTint;
     const densityPreset: DensityPreset = value.densityPreset === 'compact' || value.densityPreset === 'comfortable'
       ? value.densityPreset
       : value.compactDensity === true
         ? 'compact'
         : defaults.densityPreset;
-    return {
+    const hydrated: UiPreferences = {
       navigation: value.navigation === 'top' || value.navigation === 'mix' || value.navigation === 'split' ? value.navigation : defaults.navigation,
       navigationTheme: value.navigationTheme === 'dark' || value.navigationTheme === 'dark-sider' || value.navigationTheme === 'system' ? value.navigationTheme : defaults.navigationTheme,
       contentWidth: value.contentWidth === 'fluid' || value.contentWidth === 'wide' ? value.contentWidth : defaults.contentWidth,
@@ -136,6 +227,7 @@ function readPreferences(): UiPreferences {
       searchableSidebar: value.searchableSidebar === true,
       menuWidth: typeof value.menuWidth === 'number' && Number.isFinite(value.menuWidth) ? Math.min(320, Math.max(180, Math.round(value.menuWidth))) : defaults.menuWidth,
       customBrandColor,
+      neutralTint,
       borderRadiusPx: value.borderRadiusPx === 0 || value.borderRadiusPx === 2 || value.borderRadiusPx === 6 || value.borderRadiusPx === 8 ? value.borderRadiusPx : defaults.borderRadiusPx,
       fontSizePx: value.fontSizePx === 13 || value.fontSizePx === 15 || value.fontSizePx === 16 ? value.fontSizePx : defaults.fontSizePx,
       grayMode: value.grayMode === true,
@@ -148,6 +240,8 @@ function readPreferences(): UiPreferences {
       semanticDestructiveColor: typeof value.semanticDestructiveColor === 'string' && HEX_COLOR_RE.test(value.semanticDestructiveColor.trim()) ? value.semanticDestructiveColor.trim() : '',
       semanticInfoColor: typeof value.semanticInfoColor === 'string' && HEX_COLOR_RE.test(value.semanticInfoColor.trim()) ? value.semanticInfoColor.trim() : '',
     };
+    if (customBrandColor) syncCustomBrandColor(customBrandColor, hydrated);
+    return hydrated;
   } catch {
     return { ...defaults };
   }
@@ -163,7 +257,7 @@ export function createUiPreferencesScope(initial?: Partial<UiPreferences> | null
     ...(initial ?? {}),
   });
   if (typeof scoped.customBrandColor === 'string' && scoped.customBrandColor) {
-    syncCustomBrandColor(scoped.customBrandColor);
+    syncCustomBrandColor(scoped.customBrandColor, scoped);
   }
   return scoped;
 }
@@ -204,6 +298,40 @@ export function applyUiPreferences(target?: HTMLElement | null, source?: UiPrefe
   root.dataset['svadminPageTransitionPreset'] = prefs.pageTransitionPreset;
   if (prefs.highContrast) root.dataset['contrast'] = 'high';
   else delete root.dataset['contrast'];
+
+  const densityGeometry = deriveDensityGeometryTokens({
+    radiusPx: prefs.borderRadiusPx,
+    fontSizePx: prefs.fontSizePx,
+    density: prefs.densityPreset,
+  });
+  if (prefs.densityPreset !== defaults.densityPreset) {
+    for (const key of [
+      '--svadmin-control-height',
+      '--svadmin-table-cell-py',
+      '--svadmin-table-cell-px',
+      '--svadmin-density-scale',
+    ] as const) {
+      const val = densityGeometry[key];
+      if (val) root.style.setProperty(key, val);
+    }
+  } else {
+    root.style.removeProperty('--svadmin-control-height');
+    root.style.removeProperty('--svadmin-table-cell-py');
+    root.style.removeProperty('--svadmin-table-cell-px');
+    root.style.removeProperty('--svadmin-density-scale');
+  }
+
+  if (prefs.customBrandColor && HEX_COLOR_RE.test(prefs.customBrandColor)) {
+    syncCustomBrandColor(prefs.customBrandColor, prefs);
+    try {
+      if (getColorTheme() === 'custom' && (!target || target === document.documentElement)) {
+        setColorTheme('custom');
+      }
+    } catch {
+      // Ignore outside browser theme scope.
+    }
+  }
+
   if (prefs.borderRadiusPx !== defaults.borderRadiusPx) {
     const base = prefs.borderRadiusPx;
     const small = Math.max(0, Math.round(base / 2));
@@ -319,8 +447,14 @@ export function updateUiPreferences(patch: Partial<UiPreferences>): void {
         ? 'default'
         : target.densityPreset;
   }
-  if (typeof normalizedPatch.customBrandColor === 'string') {
-    syncCustomBrandColor(normalizedPatch.customBrandColor);
+  if (typeof normalizedPatch.neutralTint === 'number' && Number.isFinite(normalizedPatch.neutralTint)) {
+    normalizedPatch.neutralTint = Math.min(0.04, Math.max(0, normalizedPatch.neutralTint));
+  }
+  const mergedPreview: UiPreferences = { ...target, ...normalizedPatch };
+  if (typeof normalizedPatch.customBrandColor === 'string' && normalizedPatch.customBrandColor) {
+    syncCustomBrandColor(normalizedPatch.customBrandColor, mergedPreview);
+  } else if (target.customBrandColor) {
+    syncCustomBrandColor(target.customBrandColor, mergedPreview);
   }
   Object.assign(target, normalizedPatch);
   applyUiPreferences(undefined, target);
@@ -364,7 +498,7 @@ export function applyInitialUiPreferences(initial?: Partial<UiPreferences> | nul
     }
   }
   if (typeof patch.customBrandColor === 'string') {
-    syncCustomBrandColor(patch.customBrandColor);
+    syncCustomBrandColor(patch.customBrandColor, { ...target, ...patch });
   }
   Object.assign(target, patch);
   applyUiPreferences(undefined, target);

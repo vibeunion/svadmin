@@ -114,6 +114,9 @@ export function exportThemeTokens(
   }
   const dtcg = {
     $schema: 'https://tr.designtokens.org/format/',
+    ...(typeof input.neutralTint === 'number'
+      ? { $extensions: { 'svadmin.neutralTint': input.neutralTint } }
+      : {}),
     radius: { base: { $type: 'dimension', $value: `${input.borderRadiusPx}px` } },
     typography: {
       baseSize: { $type: 'dimension', $value: `${input.fontSizePx}px` },
@@ -194,6 +197,9 @@ export function parseImportedThemeTokens(
   if (typeof obj['customBrandColor'] === 'string' && HEX_COLOR_RE.test(obj['customBrandColor'].trim())) {
     patch.customBrandColor = obj['customBrandColor'].trim();
   }
+  if (typeof obj['neutralTint'] === 'number' && Number.isFinite(obj['neutralTint'])) {
+    patch.neutralTint = Math.min(0.04, Math.max(0, obj['neutralTint']));
+  }
   const radiusPx = parsePxOption(obj['borderRadiusPx'], [0, 2, 4, 6, 8]);
   if (radiusPx !== undefined) patch.borderRadiusPx = radiusPx;
 
@@ -237,13 +243,20 @@ export function parseImportedThemeTokens(
     }
   }
 
-  // 支持 W3C DTCG 结构
+  // 支持 W3C DTCG 结构（含 color.seed.$value 与 $extensions['svadmin.neutralTint']）
+  const dtcgExtensions = asRecord(obj['$extensions']);
+  const extNeutralTint = dtcgExtensions?.['svadmin.neutralTint'];
+  if (typeof extNeutralTint === 'number' && Number.isFinite(extNeutralTint)) {
+    patch.neutralTint = Math.min(0.04, Math.max(0, extNeutralTint));
+  }
+
   const dtcgColor = asRecord(obj['color']);
   const dtcgRadius = asRecord(obj['radius']);
   const dtcgTypography = asRecord(obj['typography']);
   const dtcgSpacing = asRecord(obj['spacing']);
 
-  const primaryHex = readDtcgValue(dtcgColor, 'primary')
+  const primaryHex = readDtcgValue(dtcgColor, 'seed')
+    ?? readDtcgValue(dtcgColor, 'primary')
     ?? readDtcgValue(asRecord(dtcgColor?.['light']), 'primary')
     ?? readDtcgValue(asRecord(obj['light']), 'primary');
   if (typeof primaryHex === 'string' && HEX_COLOR_RE.test(primaryHex.trim())) {
