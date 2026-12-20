@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/typesense",
-  "version": "0.2.17",
+  "version": "0.2.18",
   "description": "Typesense instant in-memory search & faceted DataProvider for svadmin",
   "type": "module",
   "sideEffects": false,

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.92.1](https://github.com/vibeunion/svadmin/compare/core-v0.92.0...core-v0.92.1) (2026-12-20)
+
+
+### 🔧 Miscellaneous Chores
+
+* **toolchain:** pin Bun 1.5.0 across local dev, CI, and @types/bun ([80fef0e](https://github.com/vibeunion/svadmin/commit/80fef0e6b981ecd29aa6e4ca6c35366b5ddeb13e))
+
 ## [0.92.0](https://github.com/vibeunion/svadmin/compare/core-v0.91.0...core-v0.92.0) (2026-12-20)
 
 

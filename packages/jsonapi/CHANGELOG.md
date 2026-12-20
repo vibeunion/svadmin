@@ -1,5 +1,14 @@
 # @svadmin/jsonapi
 
+## [0.2.24](https://github.com/vibeunion/svadmin/compare/jsonapi-v0.2.23...jsonapi-v0.2.24) (2026-12-20)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.92.1
+
 ## [0.2.23](https://github.com/vibeunion/svadmin/compare/jsonapi-v0.2.22...jsonapi-v0.2.23) (2026-12-20)
 
 

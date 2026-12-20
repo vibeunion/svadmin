@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.40.1](https://github.com/vibeunion/svadmin/compare/lite-v0.40.0...lite-v0.40.1) (2026-12-20)
+
+
+### 🔧 Miscellaneous Chores
+
+* **toolchain:** pin Bun 1.5.0 across local dev, CI, and @types/bun ([80fef0e](https://github.com/vibeunion/svadmin/commit/80fef0e6b981ecd29aa6e4ca6c35366b5ddeb13e))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped from >=0.34.2 <0.93.0 to >=0.92.1
+
 ## [0.40.0](https://github.com/vibeunion/svadmin/compare/lite-v0.39.4...lite-v0.40.0) (2026-12-20)
 
 

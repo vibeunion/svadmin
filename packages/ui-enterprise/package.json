@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/ui-enterprise",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Vertical enterprise suites for @svadmin/ui — workflows, security governance, BI pivot/spreadsheet, ops topology, and collaboration widgets",
   "type": "module",
   "sideEffects": [
@@ -82,8 +82,8 @@
   },
   "peerDependencies": {
     "@svadmin/charts": ">=0.3.0 <0.7.0",
-    "@svadmin/core": ">=0.84.0 <0.93.0",
-    "@svadmin/ui": ">=0.140.0 <0.160.0",
+    "@svadmin/core": ">=0.92.1",
+    "@svadmin/ui": ">=0.150.1",
     "svelte": "^5.59.1"
   },
   "devDependencies": {

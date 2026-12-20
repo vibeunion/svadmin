@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.6.1](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.6.0...ui-enterprise-v0.6.1) (2026-12-20)
+
+
+### 🐛 Bug Fixes
+
+* **toolchain,fmt:** make Bun 1.5.0 scripts Windows-safe and align bun fmt config ([3c965f9](https://github.com/vibeunion/svadmin/commit/3c965f919b415c7f311aacce487d1bd2b32533e9))
+* **ui-enterprise:** publish CSS-first dist/tailwind.css targeting packaged components ([d651950](https://github.com/vibeunion/svadmin/commit/d65195010442cb1886757e72590c7f6c7c76dd2a))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/core bumped to 0.92.1
+    * @svadmin/ui bumped to 0.150.1
+  * peerDependencies
+    * @svadmin/core bumped from >=0.84.0 <0.93.0 to >=0.92.1
+    * @svadmin/ui bumped from >=0.140.0 <0.160.0 to >=0.150.1
+
 ## [0.6.0](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.5.8...ui-enterprise-v0.6.0) (2026-12-20)
 
 
