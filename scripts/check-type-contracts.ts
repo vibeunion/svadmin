@@ -144,6 +144,26 @@ for (const name of coreResourceVariants) {
 }
 assertStrictProject(rendererProject);
 
+// Projects relying on @sveltejs/ts-content-mapper keep @typescript/native until oven-sh/bun#45163 lands.
+const contentMapperProjects = new Set<string>(['packages/core/tsconfig.component-tests.json']);
+const useBunIncrementalCheck =
+  typeof Bun !== 'undefined' && Bun.semver.satisfies(Bun.version, '>=1.5.0');
+
+function createPureTsProjectTask(label: string, project: string): TypeCheckTask {
+  if (useBunIncrementalCheck && !contentMapperProjects.has(project)) {
+    return {
+      label,
+      command: process.execPath,
+      args: ['check', '--no-script', '-i', '--no-pretty', '-p', project],
+    };
+  }
+  return {
+    label,
+    command: nodeBinary,
+    args: [compiler, '--runExternalCode', '--noEmit', '--pretty', 'false', '-p', project],
+  };
+}
+
 const tasks: TypeCheckTask[] = [
   // 原生模板检查耗时较长，优先入队以缩短整体长尾。
   {
@@ -151,25 +171,16 @@ const tasks: TypeCheckTask[] = [
     command: process.execPath,
     args: ['run', 'svelte-check', '--tsgo', '--tsconfig', rendererCheckProject, '--fail-on-warnings'],
   },
-  ...strictProjects.map((project): TypeCheckTask => ({
-    label: `strict tsconfig: ${project}`,
-    command: nodeBinary,
-    args: [compiler, '--runExternalCode', '--noEmit', '--pretty', 'false', '-p', project],
-  })),
+  ...strictProjects.map((project): TypeCheckTask =>
+    createPureTsProjectTask(`strict tsconfig: ${project}`, project),
+  ),
   // Separate programs keep declaration merging from leaking into fallback tests.
-  ...coreResourceVariants.map((name): TypeCheckTask => ({
-    label: `core resource types: ${name}`,
-    command: nodeBinary,
-    args: [
-      compiler,
-      '--runExternalCode',
-      '--noEmit',
-      '--pretty',
-      'false',
-      '-p',
+  ...coreResourceVariants.map((name): TypeCheckTask =>
+    createPureTsProjectTask(
+      `core resource types: ${name}`,
       `scripts/fixtures/core-resource-types/tsconfig.${name}.json`,
-    ],
-  })),
+    ),
+  ),
 ];
 
 const concurrency = resolveConcurrency('SVADMIN_TYPECHECK_CONCURRENCY', 6);
