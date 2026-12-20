@@ -57,7 +57,9 @@ describe('cross-package design system', () => {
   });
 
   it('keeps AI interaction timing shared and reduced-motion controls stationary', () => {
-    const css = read('packages/ai-elements/src/ai.css');
+    const entryCss = read('packages/ai-elements/src/ai.css');
+    expect(entryCss).toContain('@import "./styles/ai-components.css";');
+    const css = `${entryCss}\n${read('packages/ai-elements/src/styles/ai-components.css')}`;
     expect(css).toContain('var(--svadmin-motion-fast, 150ms)');
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*:active:not\(:disabled\) \{ transform: none; \}/);
   });

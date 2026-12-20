@@ -58,7 +58,7 @@
 	import { getContext } from "svelte";
 	import * as Tooltip from "../tooltip/index.js";
 	import { Loader2 } from "@lucide/svelte";
-	import { dispatchInvokerCommandFallback, supportsNativeInvokerCommands } from "../../../invoker-commands.js";
+	import { dispatchInvokerCommandFallback, shouldUseNativeInvokerForTarget } from "../../../invoker-commands.js";
 	import { useComponentConfig } from "../../component-config.js";
 	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
 
@@ -298,7 +298,7 @@
 			onclick={(event) => {
 				if (isDisabled) return;
 				restProps.onclick?.(event);
-				if (!event.defaultPrevented && commandfor && command && !supportsNativeInvokerCommands()) {
+				if (!event.defaultPrevented && commandfor && command && !shouldUseNativeInvokerForTarget(commandfor, command)) {
 					dispatchInvokerCommandFallback(commandfor, command, event.currentTarget);
 				}
 			}}

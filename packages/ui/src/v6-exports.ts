@@ -26,6 +26,7 @@ export {
 } from './components/form-governance.js';
 export {
   dispatchInvokerCommandFallback,
+  shouldUseNativeInvokerForTarget,
   supportsNativeInvokerCommands,
   type InvokerCommandEventDetail,
   type InvokerCommandType,

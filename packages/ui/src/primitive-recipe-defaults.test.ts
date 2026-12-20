@@ -16,18 +16,16 @@ describe('primitive recipe defaults', () => {
     const classes = buttonRecipe(props).root;
     expect(buttonVariants(props)).toBe(classes);
     expect(classes).toContain('svadmin-button');
-    expect(classes).toContain('inline-flex');
     expect(classes).toContain('svadmin-button--default');
-    expect(classes).toContain('bg-primary');
     expect(classes).toContain('svadmin-button-size--default');
   });
 
   it.each([
-    [{ variant: null, size: null }, ['svadmin-button', 'inline-flex'], ['svadmin-button--', 'svadmin-button-size--', 'bg-primary']],
+    [{ variant: null, size: null }, ['svadmin-button'], ['svadmin-button--', 'svadmin-button-size--']],
     [{ variant: null }, ['svadmin-button', 'svadmin-button-size--default'], ['svadmin-button--']],
-    [{ size: null }, ['svadmin-button', 'svadmin-button--default', 'bg-primary'], ['svadmin-button-size--']],
-    [{ variant: 'outline', size: null }, ['svadmin-button', 'svadmin-button--outline', 'border-primary'], ['svadmin-button-size--', 'bg-primary']],
-    [{ variant: null, size: 'sm' }, ['svadmin-button', 'svadmin-button-size--sm', 'text-xs'], ['svadmin-button--']],
+    [{ size: null }, ['svadmin-button', 'svadmin-button--default'], ['svadmin-button-size--']],
+    [{ variant: 'outline', size: null }, ['svadmin-button', 'svadmin-button--outline'], ['svadmin-button-size--', 'svadmin-button--default']],
+    [{ variant: null, size: 'sm' }, ['svadmin-button', 'svadmin-button-size--sm'], ['svadmin-button--']],
   ] as const)('preserves independent null overrides: %j', (props, present, absent) => {
     const classes = buttonRecipe(props).root;
     expect(buttonVariants(props)).toBe(classes);
@@ -36,9 +34,9 @@ describe('primitive recipe defaults', () => {
   });
 
   it.each([
-    [{}, ['svadmin-badge', 'svadmin-badge--default', 'bg-primary'], []],
-    [{ variant: undefined }, ['svadmin-badge', 'svadmin-badge--default', 'bg-primary'], []],
-    [{ variant: null }, ['svadmin-badge', 'inline-flex'], ['svadmin-badge--', 'bg-primary']],
+    [{}, ['svadmin-badge', 'svadmin-badge--default'], []],
+    [{ variant: undefined }, ['svadmin-badge', 'svadmin-badge--default'], []],
+    [{ variant: null }, ['svadmin-badge'], ['svadmin-badge--']],
     [{ variant: 'subtle-success' }, ['svadmin-badge', 'svadmin-badge--subtle-success'], ['svadmin-badge--default']],
   ] as const)('preserves badge defaults and null: %j', (props, present, absent) => {
     const classes = badgeRecipe(props).root;
@@ -56,9 +54,10 @@ describe('primitive recipe defaults', () => {
     expect(badgeNull).toContain('svadmin-badge');
     expect(badgeNull.endsWith(' host')).toBe(true);
 
-    const btnMerged = buttonVariants({ variant: 'default', class: 'bg-destructive', className: 'extra' });
+    const btnMerged = buttonVariants({ variant: 'default', class: 'bg-primary bg-destructive', className: 'extra' });
+    expect(btnMerged).toContain('svadmin-button--default');
     expect(btnMerged).toContain('bg-destructive');
-    expect(btnMerged).not.toContain('bg-primary ');
+    expect(btnMerged).not.toContain('bg-primary');
     expect(btnMerged).toContain('extra');
 
     const badgeMerged = badgeVariants({ variant: null, class: 'host', className: 'extra' });

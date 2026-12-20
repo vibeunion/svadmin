@@ -134,58 +134,60 @@
   }
 </script>
 
-{#snippet renderActiveConfirm(req: NonNullable<typeof current>)}
-  <ConfirmDialog
-    open={true}
-    {loading}
-    {error}
-    {...definedOptions({
-      title: req.title,
-      message: req.message,
-      content: req.content,
-      confirmText: req.confirmText,
-      okText: req.okText,
-      cancelText: req.cancelText,
-      alternateText: req.alternateText,
-      alternateVariant: req.alternateVariant,
-      variant: req.variant,
-    })}
-    onconfirm={() => void handleConfirm()}
-    onalternate={req.alternateText ? () => void handleAlternate() : undefined}
-    oncancel={handleCancel}
-  >
-    {#if req.kind === 'prompt' && req.prompt}
-      <div class="flex flex-col gap-2">
-        {#if req.prompt.label}
-          <Label for={promptFieldId}>{req.prompt.label}</Label>
-        {/if}
-        {#if req.prompt.multiline}
-          <Textarea
-            id={promptFieldId}
-            bind:value={promptValue}
-            rows={req.prompt.rows ?? 4}
-            maxlength={req.prompt.maxLength}
-            placeholder={req.prompt.placeholder}
-            disabled={loading}
-            aria-invalid={error ? 'true' : undefined}
-            oninput={() => { if (error) error = ''; }}
-            onkeydown={handlePromptKeydown}
-          />
-        {:else}
-          <Input
-            id={promptFieldId}
-            bind:value={promptValue}
-            maxlength={req.prompt.maxLength}
-            placeholder={req.prompt.placeholder}
-            disabled={loading}
-            aria-invalid={error ? 'true' : undefined}
-            oninput={() => { if (error) error = ''; }}
-            onkeydown={handlePromptKeydown}
-          />
-        {/if}
-      </div>
-    {/if}
-  </ConfirmDialog>
+{#snippet renderActiveConfirm(req: typeof current)}
+  {#if req}
+    <ConfirmDialog
+      open={true}
+      {loading}
+      {error}
+      {...definedOptions({
+        title: req?.title,
+        message: req?.message,
+        content: req?.content,
+        confirmText: req?.confirmText,
+        okText: req?.okText,
+        cancelText: req?.cancelText,
+        alternateText: req?.alternateText,
+        alternateVariant: req?.alternateVariant,
+        variant: req?.variant,
+      })}
+      onconfirm={() => void handleConfirm()}
+      onalternate={req?.alternateText ? () => void handleAlternate() : undefined}
+      oncancel={handleCancel}
+    >
+      {#if req?.kind === 'prompt' && req?.prompt}
+        <div class="flex flex-col gap-2">
+          {#if req?.prompt?.label}
+            <Label for={promptFieldId}>{req?.prompt?.label}</Label>
+          {/if}
+          {#if req?.prompt?.multiline}
+            <Textarea
+              id={promptFieldId}
+              bind:value={promptValue}
+              rows={req?.prompt?.rows ?? 4}
+              maxlength={req?.prompt?.maxLength}
+              placeholder={req?.prompt?.placeholder}
+              disabled={loading}
+              aria-invalid={error ? 'true' : undefined}
+              oninput={() => { if (error) error = ''; }}
+              onkeydown={handlePromptKeydown}
+            />
+          {:else}
+            <Input
+              id={promptFieldId}
+              bind:value={promptValue}
+              maxlength={req?.prompt?.maxLength}
+              placeholder={req?.prompt?.placeholder}
+              disabled={loading}
+              aria-invalid={error ? 'true' : undefined}
+              oninput={() => { if (error) error = ''; }}
+              onkeydown={handlePromptKeydown}
+            />
+          {/if}
+        </div>
+      {/if}
+    </ConfirmDialog>
+  {/if}
 {/snippet}
 
 {#if current}

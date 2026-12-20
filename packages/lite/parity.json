@@ -1,17 +1,17 @@
 {
-  "timestamp": "2026-12-19T17:11:21.981Z",
-  "totalComponents": 647,
-  "adaptedCount": 264,
-  "fallbackCount": 328,
-  "spaOnlyCount": 55,
+  "timestamp": "2026-12-20T05:29:51.109Z",
+  "totalComponents": 651,
+  "adaptedCount": 265,
+  "fallbackCount": 330,
+  "spaOnlyCount": 56,
   "missingCount": 0,
   "overallCoveragePercentage": 100,
-  "exactPercentage": 40.8,
+  "exactPercentage": 40.7,
   "fallbackPercentage": 50.7,
-  "behaviorVerifiedCount": 593,
-  "behaviorVerifiedPercentage": 91.7,
-  "behaviorAssertedCount": 593,
-  "behaviorAssertedPercentage": 91.7,
+  "behaviorVerifiedCount": 596,
+  "behaviorVerifiedPercentage": 91.6,
+  "behaviorAssertedCount": 596,
+  "behaviorAssertedPercentage": 91.6,
   "categories": {
     "pages": {
       "category": "pages",
@@ -28,42 +28,42 @@
     },
     "advanced": {
       "category": "advanced",
-      "total": 209,
+      "total": 211,
       "adapted": 45,
-      "fallback": 127,
-      "spaOnly": 37,
+      "fallback": 128,
+      "spaOnly": 38,
       "missing": 0,
       "percentage": 100,
-      "exactRate": 21.5,
-      "fallbackRate": 60.8,
-      "behaviorVerified": 172,
-      "behaviorAsserted": 172
+      "exactRate": 21.3,
+      "fallbackRate": 60.7,
+      "behaviorVerified": 173,
+      "behaviorAsserted": 173
     },
     "widgets": {
       "category": "widgets",
-      "total": 125,
+      "total": 126,
       "adapted": 39,
-      "fallback": 76,
+      "fallback": 77,
       "spaOnly": 10,
       "missing": 0,
       "percentage": 100,
-      "exactRate": 31.2,
-      "fallbackRate": 60.8,
-      "behaviorVerified": 115,
-      "behaviorAsserted": 115
+      "exactRate": 31,
+      "fallbackRate": 61.1,
+      "behaviorVerified": 116,
+      "behaviorAsserted": 116
     },
     "fields": {
       "category": "fields",
-      "total": 121,
-      "adapted": 81,
+      "total": 122,
+      "adapted": 82,
       "fallback": 38,
       "spaOnly": 2,
       "missing": 0,
       "percentage": 100,
-      "exactRate": 66.9,
-      "fallbackRate": 31.4,
-      "behaviorVerified": 120,
-      "behaviorAsserted": 120
+      "exactRate": 67.2,
+      "fallbackRate": 31.1,
+      "behaviorVerified": 121,
+      "behaviorAsserted": 121
     },
     "layout": {
       "category": "layout",
@@ -5249,6 +5249,37 @@
       "category": "advanced",
       "status": "fallback",
       "strategy": "SSR 降级为微应用宿主框；远程 HTML/ESM 沙箱挂载与生命周期卸载由 SPA 承接"
+    },
+    {
+      "name": "Chart",
+      "uiComponent": "Chart.svelte",
+      "liteComponent": "widgets/LiteChartTable.svelte",
+      "category": "widgets",
+      "status": "fallback",
+      "strategy": "统一多图型分发容器；SSR 降级为可访问数据摘要表，客户端按 type 无损路由至 7 类 SVG 图表组件"
+    },
+    {
+      "name": "ThemeStudio",
+      "uiComponent": "ThemeStudio.svelte",
+      "category": "advanced",
+      "status": "spa_only",
+      "strategy": "免适配 (客户端实时 OKLCH 感知调色、WCAG 对比度自愈预览与令牌导出工作台)"
+    },
+    {
+      "name": "NativeCustomizableSelect",
+      "uiComponent": "NativeCustomizableSelect.svelte",
+      "liteComponent": "LiteSelectField.svelte",
+      "category": "fields",
+      "status": "exact",
+      "strategy": "原生 <select> + <option>（支持端启用 base-select 富文本槽位，不支持端与 SSR 无损回退标准原生下拉）"
+    },
+    {
+      "name": "FormDirtyDiffModal",
+      "uiComponent": "FormDirtyDiffModal.svelte",
+      "liteComponent": "LiteVersionDiffViewer.svelte",
+      "category": "advanced",
+      "status": "fallback",
+      "strategy": "SSR 使用字段变更前后对比表；提交前弹窗开合与单字段即时回滚由 SPA 承接"
     }
   ]
 }

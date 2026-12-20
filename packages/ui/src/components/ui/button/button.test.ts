@@ -5,14 +5,17 @@ import ButtonRefHarness from '../../../../test/fixtures/ButtonRefHarness.svelte'
 import ButtonDisabledReasonHarness from '../../../../test/fixtures/ButtonDisabledReasonHarness.svelte';
 
 describe('buttonVariants', () => {
-	it('returns stable semantic markers alongside shadcn-svelte Tailwind v4 utilities', () => {
+	it('returns stable semantic @layer components markers and merges caller Tailwind v4 utilities', () => {
 		const classes = buttonVariants({ variant: 'default' });
 
 		expect(classes).toContain('svadmin-button');
 		expect(classes).toContain('svadmin-button--default');
 		expect(classes).toContain('svadmin-button-size--default');
-		expect(classes).toContain('inline-flex');
-		expect(classes).toContain('bg-primary');
+
+		const overridden = buttonVariants({ variant: 'default', class: 'px-2 px-6' });
+		expect(overridden).toContain('svadmin-button--default');
+		expect(overridden).toContain('px-6');
+		expect(overridden).not.toContain('px-2');
 	});
 
 	it('emits semantic variant markers for every public variant', () => {
