@@ -65,6 +65,7 @@ export function resolveSurgicalPatchFromPrompt(
   spec: SurfaceSpec,
   promptText: string,
   fallbackWidgetId?: string | null,
+  catalog?: SurfaceCatalog,
 ): InferredSurgicalPatchPlan | null {
   const mentions = extractWidgetMentions(promptText);
   const candidateId =
@@ -118,24 +119,27 @@ export function resolveSurgicalPatchFromPrompt(
     };
   }
 
-  // 2. Donut PieChart surgical upgrade
+  // 2. Donut PieChart surgical upgrade (falls back only when pie-chart is absent from catalog)
   if (lower.includes('饼图') || lower.includes('环形') || lower.includes('占比') || lower.includes('donut') || lower.includes('pie')) {
-    return {
-      targetWidgetId: targetWidget.id,
-      patch: {
+    const hasPieChart = !catalog || catalog.widgets.some((w) => w.type === 'pie-chart');
+    if (hasPieChart) {
+      return {
         targetWidgetId: targetWidget.id,
-        nextType: 'pie-chart',
-        props: {
-          title: `${cleanTitle} (Donut Share)`,
-          labelField: catField,
-          valueField: valField,
-          donut: true,
-          showLegend: true,
+        patch: {
+          targetWidgetId: targetWidget.id,
+          nextType: 'pie-chart',
+          props: {
+            title: `${cleanTitle} (Donut Share)`,
+            labelField: catField,
+            valueField: valField,
+            donut: true,
+            showLegend: true,
+          },
         },
-      },
-      summaryZh: `已将 @widget:${targetWidget.id} 局部升级为环形占比图 (pie-chart, donut=true)，其余节点零重绘`,
-      summaryEn: `Surgically upgraded @widget:${targetWidget.id} to Donut PieChart without re-mounting sibling widgets`,
-    };
+        summaryZh: `已将 @widget:${targetWidget.id} 局部升级为环形占比图 (pie-chart, donut=true)，其余节点零重绘`,
+        summaryEn: `Surgically upgraded @widget:${targetWidget.id} to Donut PieChart without re-mounting sibling widgets`,
+      };
+    }
   }
 
   // 3. LineChart trend surgical upgrade (matches lineChartPropsSchema: labelField, valueField, showDots)
@@ -176,14 +180,14 @@ export function resolveSurgicalPatchFromPrompt(
     };
   }
 
-  // 5. KPI Metric card surgical update (includes tone only when catalogVersion supports styled metrics)
+  // 5. KPI Metric card surgical update (includes tone only when catalog schema supports styled metrics)
   if (targetWidget.type === 'metric' || lower.includes('告警') || lower.includes('warning') || lower.includes('danger') || lower.includes('success')) {
     const tone = lower.includes('danger') ? 'danger' : lower.includes('success') ? 'success' : 'warning';
     const format =
       prevProps['format'] === 'currency' || prevProps['format'] === 'percent'
         ? prevProps['format']
         : 'number';
-    const nextMetricProps: Record<string, unknown> = {
+    const nextMetricProps: Record<string, string> = {
       label: cleanTitle,
       format,
       description: `Updated (${tone}) via @widget Point-and-Ask`,
@@ -192,7 +196,11 @@ export function resolveSurgicalPatchFromPrompt(
       nextMetricProps['currency'] =
         typeof prevProps['currency'] === 'string' ? prevProps['currency'] : 'USD';
     }
-    if (spec.catalogVersion === 'svadmin/styled-v1') {
+    const metricDef = catalog?.widgets.find((w) => w.type === 'metric');
+    const metricSchema = metricDef?.propsSchema as
+      | { properties?: Record<string, unknown> }
+      | undefined;
+    if (spec.catalogVersion === 'svadmin/styled-v1' || Boolean(metricSchema?.properties?.['tone'])) {
       nextMetricProps['tone'] = tone;
     }
     return {
