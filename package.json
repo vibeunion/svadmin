@@ -52,7 +52,10 @@
     "check:theme-contrast": "bun scripts/audit-theme-contrast.ts --check",
     "check:parity": "bun scripts/check-parity.ts --write",
     "check:parity:verify": "bun scripts/check-parity.ts --check",
-    "scaffold": "bun scripts/svadmin-scaffold.ts"
+    "scaffold": "bun scripts/svadmin-scaffold.ts",
+    "fmt": "bun fmt --no-script --single-quote",
+    "fmt:check": "bun fmt --no-script --single-quote --check",
+    "fmt:changed": "bun fmt --no-script --single-quote --check --changed"
   },
   "keywords": [
     "svelte",
