@@ -17,8 +17,9 @@ test('active workflows use current Tailwind v4 CSS-first and recipe entry points
   for (const file of ['surface-contracts.yml', 'svar-grid.yml']) {
     expect(read(`.github/workflows/${file}`)).toContain('bun run --cwd packages/ui build\n');
   }
-  expect(read('.github/workflows/admin-ui-browser-specimens.yml'))
-    .toContain('node --test packages/ui/scripts/tailwind-recipes.test.mjs');
+  expect(read('.github/workflows/admin-ui-browser-specimens.yml')).toContain(
+    'node --test packages/ui/scripts/tailwind-recipes.test.mjs',
+  );
 });
 
 test('the example loads tailwindcss followed by the single @svadmin/ui/tailwind.css entry', () => {
@@ -27,8 +28,11 @@ test('the example loads tailwindcss followed by the single @svadmin/ui/tailwind.
   expect(read('example/src/main.ts')).toContain("import './app.css';");
   expect(css).toContain('@import "tailwindcss";');
   expect(css).toContain('@import "@svadmin/ui/tailwind.css";');
-  expect(css.indexOf('@import "tailwindcss";')).toBeLessThan(
-    css.indexOf('@import "@svadmin/ui/tailwind.css";'),
+  expect(css).toContain('@import "@svadmin/ui-enterprise/tailwind.css";');
+  expect(css).not.toContain('@svadmin/ui-enterprise/enterprise.css');
+  expect(css.indexOf('@import "tailwindcss";')).toBeLessThan(css.indexOf('@import "@svadmin/ui/tailwind.css";'));
+  expect(css.indexOf('@import "@svadmin/ui/tailwind.css";')).toBeLessThan(
+    css.indexOf('@import "@svadmin/ui-enterprise/tailwind.css";'),
   );
   expect(app).not.toMatch(/import ["']@svadmin\/ui\/app(?:\.theme)?\.css["']/);
   expect(app).toContain("import '@svadmin/ai-elements/ai.css';");

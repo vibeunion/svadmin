@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { transform } from 'lightningcss';
 import { parse } from 'svelte/compiler';
 import { assertExampleLayoutCss } from './example-layout-contract.js';
+import { readResolvedCssFile } from '../packages/ui/test/read-resolved-css.js';
 
 const root = resolve(import.meta.dir, '..');
 const modularStyleImports = new Set([
@@ -30,7 +31,7 @@ function readUiAppCss(): string {
     if (!specifier || !modularStyleImports.has(specifier)) {
       hoisted.push(statement);
     } else {
-      inlined.push(readFileSync(resolve(uiSrc, specifier), 'utf8').trimEnd());
+      inlined.push(readResolvedCssFile(resolve(uiSrc, specifier)).trimEnd());
     }
   }
   return ['@layer theme, base, components, utilities;', ...hoisted, ...inlined].join('\n');
@@ -41,22 +42,42 @@ const css = states + radius;
 
 test('emitted layout contract requires actual sidebar hooks, width bindings and table radius', () => {
   expect(() => assertExampleLayoutCss(css)).not.toThrow();
-  expect(() => assertExampleLayoutCss(css.replace('--svadmin-sidebar-width: 70px', '--svadmin-sidebar-width: 71px'))).toThrow('collapsed sidebar width');
-  expect(() => assertExampleLayoutCss(css.replace('--svadmin-sidebar-width: 252px', '--svadmin-sidebar-width: 253px'))).toThrow('expanded sidebar width');
-  expect(() => assertExampleLayoutCss(css.replace('width: var(--svadmin-sidebar-width)', 'width: 252px'))).toThrow('width binding');
+  expect(() =>
+    assertExampleLayoutCss(css.replace('--svadmin-sidebar-width: 70px', '--svadmin-sidebar-width: 71px')),
+  ).toThrow('collapsed sidebar width');
+  expect(() =>
+    assertExampleLayoutCss(css.replace('--svadmin-sidebar-width: 252px', '--svadmin-sidebar-width: 253px')),
+  ).toThrow('expanded sidebar width');
+  expect(() => assertExampleLayoutCss(css.replace('width: var(--svadmin-sidebar-width)', 'width: 252px'))).toThrow(
+    'width binding',
+  );
   expect(() => assertExampleLayoutCss(states)).toThrow('table container radius');
 });
 
 test('desktop, mobile and RTL offsets retain exact breakpoint and direction coverage', () => {
-  expect(() => assertExampleLayoutCss(css.replaceAll('margin-inline-start: 252px', 'margin-inline-start: 253px'))).toThrow('expanded desktop');
-  expect(() => assertExampleLayoutCss(css.replaceAll('margin-inline-start: 70px', 'margin-inline-start: 71px'))).toThrow('collapsed desktop');
+  expect(() =>
+    assertExampleLayoutCss(css.replaceAll('margin-inline-start: 252px', 'margin-inline-start: 253px')),
+  ).toThrow('expanded desktop');
+  expect(() =>
+    assertExampleLayoutCss(css.replaceAll('margin-inline-start: 70px', 'margin-inline-start: 71px')),
+  ).toThrow('collapsed desktop');
   expect(() => assertExampleLayoutCss(css.replaceAll('(min-width: 768px)', '(min-width: 769px)'))).toThrow('desktop');
   expect(() => assertExampleLayoutCss(css.replaceAll('(max-width: 767px)', '(max-width: 766px)'))).toThrow('mobile');
-  expect(() => assertExampleLayoutCss(css.replaceAll('margin-inline-end: 0;', 'margin-inline-end: 70px;'))).toThrow('mobile margin-inline-end');
-  expect(() => assertExampleLayoutCss(css.replaceAll('margin-inline-start: 0;', 'margin-inline-start: 70px;'))).toThrow('mobile margin-inline-start');
-  expect(() => assertExampleLayoutCss(css.replaceAll('margin-inline-end: 0;', 'margin-inline-end: 70px;'))).toThrow('RTL end reset');
-  expect(() => assertExampleLayoutCss(css.replaceAll('margin-inline-start: 252px', 'margin-inline-start: 253px'))).toThrow('RTL start offset');
-  expect(() => assertExampleLayoutCss(css.replaceAll('margin-inline-start: 70px', 'margin-inline-start: 71px'))).toThrow('RTL start offset');
+  expect(() => assertExampleLayoutCss(css.replaceAll('margin-inline-end: 0;', 'margin-inline-end: 70px;'))).toThrow(
+    'mobile margin-inline-end',
+  );
+  expect(() => assertExampleLayoutCss(css.replaceAll('margin-inline-start: 0;', 'margin-inline-start: 70px;'))).toThrow(
+    'mobile margin-inline-start',
+  );
+  expect(() => assertExampleLayoutCss(css.replaceAll('margin-inline-end: 0;', 'margin-inline-end: 70px;'))).toThrow(
+    'RTL end reset',
+  );
+  expect(() =>
+    assertExampleLayoutCss(css.replaceAll('margin-inline-start: 252px', 'margin-inline-start: 253px')),
+  ).toThrow('RTL start offset');
+  expect(() =>
+    assertExampleLayoutCss(css.replaceAll('margin-inline-start: 70px', 'margin-inline-start: 71px')),
+  ).toThrow('RTL start offset');
   expect(() => assertExampleLayoutCss(css.replaceAll('[dir="rtl"]', '[dir="ltr"]'))).toThrow('RTL');
 });
 
@@ -79,17 +100,21 @@ test('Lightning CSS output retains the same desktop, mobile and RTL layout contr
 test('keeps every module the contract does not inline above the inlined rules', () => {
   const emitted = readUiAppCss();
   const lines = emitted.split('\n');
-  const firstRule = lines.findIndex(line => line.trim() !== '' && !line.trimStart().startsWith('@import'));
+  const firstRule = lines.findIndex((line) => line.trim() !== '' && !line.trimStart().startsWith('@import'));
   expect(firstRule).toBeGreaterThan(-1);
-  expect(lines.slice(firstRule).some(line => line.trimStart().startsWith('@import'))).toBe(false);
+  expect(lines.slice(firstRule).some((line) => line.trimStart().startsWith('@import'))).toBe(false);
   expect(emitted).not.toMatch(/^@import\s+["']\.\/styles\/anatomy\.css["'];$/m);
 });
 
 test('comments, conditional or qualified hooks cannot satisfy unconditional declarations', () => {
   expect(() => assertExampleLayoutCss('/* .svadmin-sidebar-expanded { --svadmin-sidebar-width: 252px; } */')).toThrow();
   expect(() => assertExampleLayoutCss(`@supports (display: grid) { ${css} }`)).toThrow();
-  expect(() => assertExampleLayoutCss(css.replaceAll('.svadmin-sidebar-expanded', '.host .svadmin-sidebar-expanded'))).toThrow('expanded sidebar width');
-  expect(() => assertExampleLayoutCss(css.replace('--svadmin-sidebar-width: 70px;', '--svadmin-sidebar-width: 70px !important;'))).toThrow('collapsed sidebar width');
+  expect(() =>
+    assertExampleLayoutCss(css.replaceAll('.svadmin-sidebar-expanded', '.host .svadmin-sidebar-expanded')),
+  ).toThrow('expanded sidebar width');
+  expect(() =>
+    assertExampleLayoutCss(css.replace('--svadmin-sidebar-width: 70px;', '--svadmin-sidebar-width: 70px !important;')),
+  ).toThrow('collapsed sidebar width');
 });
 
 test('production components bind the exact expanded and collapsed state hooks', () => {
@@ -106,7 +131,8 @@ function classDirectives(source: string): string[] {
   const result: string[] = [];
   function visit(node: unknown): void {
     if (node === null || typeof node !== 'object') return;
-    if ('type' in node && node.type === 'ClassDirective' && 'name' in node && typeof node.name === 'string') result.push(node.name);
+    if ('type' in node && node.type === 'ClassDirective' && 'name' in node && typeof node.name === 'string')
+      result.push(node.name);
     for (const value of Object.values(node)) visit(value);
   }
   visit(parse(source, { modern: true }));
@@ -117,13 +143,22 @@ function isLegacy(name: string): boolean {
 }
 
 test('the Svelte AST gate detects directives rather than strings or comments', () => {
-  expect(classDirectives('<div class:w-[70px]={true} class:md:ml-[70px]={true}></div>').filter(isLegacy)).toHaveLength(2);
-  expect(classDirectives('<!-- class:w-[70px]={true} --><div class:svadmin-sidebar--collapsed={true}></div>').filter(isLegacy)).toEqual([]);
+  expect(classDirectives('<div class:w-[70px]={true} class:md:ml-[70px]={true}></div>').filter(isLegacy)).toHaveLength(
+    2,
+  );
+  expect(
+    classDirectives('<!-- class:w-[70px]={true} --><div class:svadmin-sidebar--collapsed={true}></div>').filter(
+      isLegacy,
+    ),
+  ).toEqual([]);
 });
 // 递归扫描整个工作区，冷启动（首次读盘 + AST）在慢机器上会超过默认 5s。
 test('every production Svelte class directive uses owned native classes', () => {
   const problems: string[] = [];
-  for (const directory of ['example/src', ...['ui', 'ai-elements', 'surface', 'flow', 'editor', 'lite'].map(name => `packages/${name}/src`)]) {
+  for (const directory of [
+    'example/src',
+    ...['ui', 'ai-elements', 'surface', 'flow', 'editor', 'lite'].map((name) => `packages/${name}/src`),
+  ]) {
     for (const file of readdirSync(resolve(root, directory), { recursive: true })) {
       if (!file.endsWith('.svelte') || /\.(test|spec)[.-]/.test(file)) continue;
       for (const name of classDirectives(readFileSync(resolve(root, directory, file), 'utf8'))) {

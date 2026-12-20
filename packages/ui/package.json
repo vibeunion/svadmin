@@ -5,7 +5,8 @@
   "type": "module",
   "sideEffects": [
     "./dist/tailwind.css",
-    "./dist/styles/*.css"
+    "./dist/styles/*.css",
+    "./dist/styles/anatomy/*.css"
   ],
   "files": [
     "dist",
@@ -85,6 +86,12 @@
       "import": "./dist/styles/anatomy.css",
       "style": "./dist/styles/anatomy.css",
       "default": "./dist/styles/anatomy.css"
+    },
+    "./styles/anatomy/*.css": {
+      "svelte": "./dist/styles/anatomy/*.css",
+      "import": "./dist/styles/anatomy/*.css",
+      "style": "./dist/styles/anatomy/*.css",
+      "default": "./dist/styles/anatomy/*.css"
     },
     "./editor-config": {
       "types": "./dist/editor-config.svelte.d.ts",
