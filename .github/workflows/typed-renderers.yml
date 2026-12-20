@@ -30,7 +30,7 @@ jobs:
           node-version: '26'
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: '1.4.5'
+          bun-version: '1.5.0'
       - run: bun install --frozen-lockfile
       - name: Lint new adapters and fixtures
         run: bun run eslint packages/ui/src/rendering scripts/fixtures/ui-rendering --max-warnings 0
@@ -71,7 +71,7 @@ jobs:
           node-version: '26'
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: '1.4.5'
+          bun-version: '1.5.0'
       - run: bun install --frozen-lockfile
       - name: Build workspace and production example
         run: bun run build:packages && bun run --cwd example build && bun run bundle:check

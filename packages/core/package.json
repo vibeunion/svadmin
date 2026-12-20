@@ -14,7 +14,7 @@
     "@testing-library/dom": "^10.4.2",
     "@testing-library/svelte": "^5.4.2",
     "@testing-library/user-event": "^14.6.9",
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "@types/jsdom": "^30.0.0",
     "exceljs": "4.4.0",
     "happy-dom": "^21.0.4",
