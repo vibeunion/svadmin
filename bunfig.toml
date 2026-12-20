@@ -5,3 +5,9 @@ pathIgnorePatterns = ["e2e/**", "docs/**", "**/dist/**"]
 [install]
 # Keep patched packages resolvable by Node-based build CLIs.
 linker = "hoisted"
+
+[fmt]
+# 仓库现有风格为单引号、约 120 列；endOfLine=auto 避免 Windows CRLF 工作区误报未格式化。
+singleQuote = true
+printWidth = 120
+endOfLine = "auto"

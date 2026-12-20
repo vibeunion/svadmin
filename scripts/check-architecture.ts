@@ -37,8 +37,13 @@ function walk(directory: string): string[] {
   return files;
 }
 
+// Windows 上 relative() 返回反斜杠，统一转成 POSIX 分隔符以匹配策略表里的路径键。
+function repoRelative(path: string): string {
+  return relative(root, path).replace(/\\/gu, '/');
+}
+
 function checkSize(path: string): void {
-  const name = relative(root, path);
+  const name = repoRelative(path);
   const lines = readFileSync(path, 'utf8').split(/\r?\n/u).length;
   const baseline = policy.largeFileBaseline[name as keyof typeof policy.largeFileBaseline];
   if (baseline !== undefined) {
@@ -49,7 +54,7 @@ function checkSize(path: string): void {
 }
 
 function checkFeatureImports(path: string): void {
-  const name = relative(root, path);
+  const name = repoRelative(path);
   const feature = name.match(/^(?:example\/src|packages\/[^/]+\/src)\/features\/([^/]+)\//u)?.[1];
   if (feature === undefined) return;
   const source = readFileSync(path, 'utf8');
@@ -65,7 +70,7 @@ function checkFeatureImports(path: string): void {
 }
 
 function checkFeaturePublicImports(path: string): void {
-  const name = relative(root, path);
+  const name = repoRelative(path);
   const sourceFeature = name.match(/^(?:example\/src|packages\/[^/]+\/src)\/features\/([^/]+)\//u)?.[1];
   const source = readFileSync(path, 'utf8');
   for (const match of source.matchAll(/(?:from\s+|import\s*\(\s*)['"]([^'"]+)['"]/gu)) {

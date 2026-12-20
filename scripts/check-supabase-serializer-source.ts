@@ -38,14 +38,20 @@ export function checkSupabaseSerializerSource(): void {
   const source = readFileSync(resolve(root, 'node_modules/@supabase/auth-js/src/lib/webauthn.ts'), 'utf8');
   // Check the actual edited functions against the SDK's shipped dependencies,
   // without treating unrelated, un-migrated SDK source as checked.
-  const file = resolve(root, 'node_modules/@supabase/auth-js/dist/module/lib/webauthn.checked.ts');
+  // Windows 下 resolve() 返回反斜杠，而 TS 会把根文件路径归一为 POSIX 分隔符，导致虚拟文件宿主匹配失败。
+  const file = resolve(root, 'node_modules/@supabase/auth-js/dist/module/lib/webauthn.checked.ts').replace(/\\/gu, '/');
   const extracted = serializerSource(source);
   const options = { ...config.options, noEmit: true };
   const host = ts.createCompilerHost(options);
   const getSourceFile = host.getSourceFile;
+  const fileExists = host.fileExists;
+  const readFile = host.readFile;
   host.getSourceFile = (name, version, onError, fresh) => name === file
     ? ts.createSourceFile(file, extracted, version, true)
     : getSourceFile(name, version, onError, fresh);
+  // 虚拟文件不在磁盘上，TS 6 会先校验 fileExists/readFile，未覆写时会误报 TS6053。
+  host.fileExists = name => name === file || fileExists(name);
+  host.readFile = name => (name === file ? extracted : readFile(name));
   const program = ts.createProgram([file], options, host);
   const diagnostics = ts.getPreEmitDiagnostics(program);
   if (diagnostics.length) {

@@ -144,7 +144,7 @@ for (const name of coreResourceVariants) {
 }
 assertStrictProject(rendererProject);
 
-// Projects relying on @sveltejs/ts-content-mapper keep @typescript/native until oven-sh/bun#45163 lands.
+// 依赖 @sveltejs/ts-content-mapper 的项目在 oven-sh/bun#45163 落地前继续使用 @typescript/native。
 const contentMapperProjects = new Set<string>(['packages/core/tsconfig.component-tests.json']);
 const useBunIncrementalCheck =
   typeof Bun !== 'undefined' && Bun.semver.satisfies(Bun.version, '>=1.5.0');
