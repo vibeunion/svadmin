@@ -103,8 +103,8 @@
     }
   },
   "peerDependencies": {
-    "@svadmin/core": ">=0.92.0",
-    "@svadmin/ui": ">=0.150.0",
+    "@svadmin/core": ">=0.82.0 <0.93.0",
+    "@svadmin/ui": ">=0.127.0 <0.151.0",
     "svelte": "^5.59.1"
   },
   "dependencies": {
