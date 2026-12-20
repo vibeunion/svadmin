@@ -37,7 +37,7 @@ function walk(directory: string): string[] {
   return files;
 }
 
-// Normalize Windows backslashes from relative() to POSIX slashes so policy map keys match.
+// Windows 上 relative() 返回反斜杠，统一转成 POSIX 分隔符以匹配策略表里的路径键。
 function repoRelative(path: string): string {
   return relative(root, path).replace(/\\/gu, '/');
 }
@@ -90,7 +90,7 @@ function extractRuntimeRelativeSpecifiers(path: string, source: string): string[
   const scriptSource = path.endsWith('.svelte')
     ? [...source.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gu)].map(match => match[1] ?? '').join('\n')
     : source;
-  // Scan top-level import/export statements linearly across lines to avoid multiline regex backtracking.
+  // 按分号/换行线性扫描顶层 import/export 语句，避免多行正则回溯。
   const cleaned = scriptSource
     .replace(/\/\*[\s\S]*?\*\//gu, '')
     .replace(/^[ \t]*\/\/.*$/gmu, '');
@@ -102,7 +102,7 @@ function extractRuntimeRelativeSpecifiers(path: string, source: string): string[
     if (pending === null) {
       if (!/^[ \t]*(?:import|export)\b/u.test(line)) continue;
       if (/^[ \t]*(?:import|export)[ \t]+type\b/u.test(line)) continue;
-      // Skip value and type declarations such as export const/function/class/interface/enum/default.
+      // 跳过 export const/function/class/interface/enum/default 等声明
       if (/^[ \t]*export[ \t]+(?:default|const|let|var|function|async|class|interface|enum|declare)\b/u.test(line)) continue;
       pending = line;
     } else {
@@ -127,7 +127,7 @@ function extractRuntimeRelativeSpecifiers(path: string, source: string): string[
       continue;
     }
 
-    // Do not carry single-line side-effect imports or semicolon-terminated statements forward.
+    // 单行裸 import 或带分号结束的声明不再向后延续
     if (pending.includes(';') || pending.length > 2000) {
       pending = null;
     }

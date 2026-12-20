@@ -8,7 +8,7 @@ export const isForbiddenPackage = (value) => forbidden.test(value.replace(/^npm:
 export const isPandaPackage = (value) => /^@pandacss\//.test(value.replace(/^npm:/, ''));
 export const isAuthoringPackage = (value) => isForbiddenPackage(value) || /^(?:shadcn-svelte)(?:$|@|\/)/.test(value.replace(/^npm:/, ''));
 
-// Allow compiler imports only in explicit build configs and scripts, never across component source trees.
+// 只允许明确的构建配置/脚本加载编译器，不能豁免整个组件源码目录。
 export const isBuildSource = (path) => /(?:^|\/)scripts\//.test(path)
   || /(?:^|\/)(?:vite|postcss|tailwind|astro)\.config\.[cm]?[jt]s$/.test(path)
   || path === '.storybook/main.ts'
@@ -32,7 +32,7 @@ export const isStyleInput = (path) => path === 'packages/ui/src/tailwind.css'
   || /^packages\/create-svadmin\/(?:template|blueprints\/[^/]+)\/src\/app\.css$/.test(path)
   || /^scripts\/(?:fixtures|surface-workflows)\/.*\.css$/.test(path);
 
-/** Scan CSS tokens while ignoring directive-like text inside comments and quoted string literals. */
+/** 扫描 CSS token；忽略注释和字符串内容里的示例文本，它们不是编译器指令。 */
 export function cssViolations(css) {
   const found = [];
   for (let i = 0; i < css.length;) {
@@ -83,7 +83,7 @@ export function manifestViolations(pkg) {
   return found;
 }
 
-/** Audit keys, npm aliases, and resolved package identifiers in bun.lock, not only direct dependencies. */
+/** Bun 文本锁中的 key、npm alias 和已解析包标识都要检查，不能只查直接依赖。 */
 export function lockViolations(text) {
   const parsed = ts.parseConfigFileTextToJson('bun.lock', text);
   if (parsed.error) return ['invalid JSONC lockfile'];
@@ -91,7 +91,7 @@ export function lockViolations(text) {
   for (const [name, workspace] of Object.entries(parsed.config.workspaces ?? {})) {
     for (const error of manifestViolations(workspace)) found.add(`${name}:${error}`);
   }
-  // Dev-only compilers also appear in lockfile packages; inspect runtime dependency edges instead of banning globally.
+  // 开发依赖的编译器也会出现在 packages 中；检查依赖边而不是全局禁包。
   for (const [name, entry] of Object.entries(parsed.config.packages ?? {})) {
     if (!Array.isArray(entry) || typeof entry[0] !== 'string') { found.add(`invalid package: ${name}`); continue; }
     if (isPandaPackage(entry[0])) { found.add(`${name}:removed Panda package`); continue; }
@@ -109,7 +109,7 @@ export function lockViolations(text) {
   return [...found].sort();
 }
 
-/** Parse real module specifiers with TypeScript so example strings in docs/comments are not mistaken for imports. */
+/** 使用仓库已有的 TypeScript 解析器，避免把文档字符串误判为真实 import。 */
 export function moduleSpecifiers(source, filename = 'source.ts') {
   const result = [];
   const scripts = filename.endsWith('.svelte')
@@ -138,7 +138,7 @@ export function auditNoTailwind(root, paths) {
       const pkg = JSON.parse(readFileSync(resolve(root, path), 'utf8'));
       found.push(...manifestViolations(pkg).map(reason => `${path}: ${reason}`));
     }
-    // Skip test/spec files when auditing published runtime entrypoints.
+    // 跳过测试文件，只审计发布运行时入口。
     if (/(?:^|[/.-])(?:test|spec)(?:[/.-]|$)/i.test(path)) continue;
     if (path.endsWith('.css') && !isStyleInput(path)) found.push(...cssViolations(readFileSync(resolve(root, path), 'utf8')).map(reason => `${path}: ${reason}`));
     if (/\.(?:svelte|[cm]?[jt]sx?)$/.test(path)) {

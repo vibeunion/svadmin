@@ -28,7 +28,7 @@ function visit(directory: string): void {
           : ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword
             || ts.isIdentifier(node.expression) && node.expression.text === 'require') ? node.arguments[0] : undefined;
         if (specifier && ts.isStringLiteral(specifier) && specifier.text === '@svadmin/core/unsafe') {
-          // Normalize to POSIX separators so Windows backslash paths match reviewed boundary keys.
+          // 统一 POSIX 分隔符，避免 Windows 反斜杠路径无法匹配 boundaries 键。
           const file = relative(root, path).replace(/\\/gu, '/');
           used.add(file);
           if (!Object.hasOwn(boundaries, file)) failures.push(`${file}: unchecked imports require a reviewed boundary entry`);

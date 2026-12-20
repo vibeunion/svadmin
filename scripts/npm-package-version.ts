@@ -17,13 +17,13 @@ interface NpmPackageVersionStatusOptions {
 }
 
 export interface WaitForNpmPackageVersionOptions extends NpmPackageVersionStatusOptions {
-  /** Total wait budget in milliseconds; 0 performs a single lookup without retrying. */
+  /** 总等待预算（毫秒）；0 表示只查询一次。 */
   budgetMs?: number;
-  /** Interval in milliseconds between consecutive registry lookups. */
+  /** 两次查询之间的间隔（毫秒）。 */
   intervalMs?: number;
-  /** Injectable delay implementation used by unit tests to avoid real timers. */
+  /** 可注入的等待实现，测试用它替代真实计时。 */
   sleep?: (ms: number) => Promise<void>;
-  /** Injectable clock used by unit tests for deterministic elapsed-time accounting. */
+  /** 可注入的时钟，测试用它避免真实时间依赖。 */
   now?: () => number;
 }
 
@@ -70,12 +70,12 @@ export function npmPackageVersionStatus({
 }
 
 /**
- * Queries npm package version visibility and performs bounded retries on `missing` (E404).
+ * 查询 npm 版本状态，并在 `missing` 时有限重试。
  *
- * Newly published workspace dependencies (such as `@svadmin/ui` required by `@svadmin/create`)
- * can briefly return E404 due to npm registry CDN propagation lag during the same release job;
- * a single lookup would misclassify transient lag as unpublished and skip the scaffold release.
- * Only `missing` triggers retries while real lookup failures throw immediately (fail-closed).
+ * 同一发布任务里刚推送的依赖（例如脚手架依赖的 `@svadmin/ui`）会因为 registry
+ * 传播延迟瞬时 404；单次查询会把这种抖动误判成“依赖未发布”，从而跳过本应
+ * 发布的包并让整个发布任务失败。这里只对 `missing` 重试，真正的查询错误依然
+ * 立刻抛出，保持 fail-closed。
  */
 export async function waitForNpmPackageVersion({
   name,
@@ -98,7 +98,7 @@ export async function waitForNpmPackageVersion({
   }
 }
 
-/** Minimum positive CLI wait window in seconds so multi-package releases survive npm CDN propagation lag. */
+/** CLI 正等待窗口的最小下限（秒），防止同批次大批量发版时 npm CDN 传播延迟超过旧版 120s 预算。 */
 export const MIN_CLI_PROPAGATION_WAIT_SECONDS = 300;
 
 export function resolveCliWaitBudgetMs(flags: readonly string[]): number {
@@ -117,7 +117,7 @@ if (import.meta.main) {
     const [name, version, ...flags] = process.argv.slice(2);
     if (!name || !version) {
       throw new Error(
-        `Usage: bun scripts/npm-package-version.ts <package-name> <version> [--wait <seconds>] (minimum positive wait floor: ${MIN_CLI_PROPAGATION_WAIT_SECONDS}s)`,
+        `Usage: bun scripts/npm-package-version.ts <package-name> <version> [--wait <seconds>] (正数等待下限 ${MIN_CLI_PROPAGATION_WAIT_SECONDS}s)`,
       );
     }
     const budgetMs = resolveCliWaitBudgetMs(flags);

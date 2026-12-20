@@ -18,6 +18,8 @@ interface PackageExpectation {
   directory: string;
   name: string;
   requiredFiles: string[];
+  // 明确不能出现在发布 tarball 中的文件（例如仅用于本地编译的样式输入）。
+  excludedFiles?: string[];
   contentAssertions?: Array<{
     path: string;
     includes?: string[];
@@ -174,6 +176,8 @@ const expectations: PackageExpectation[] = [
       'dist/tailwind.css',
       'styles/enterprise-components.css',
     ],
+    // styles/tailwind.css 只是本地 Tailwind 编译器输入，不应随 npm 包发布。
+    excludedFiles: ['styles/tailwind.css'],
     contentAssertions: [
       {
         path: 'dist/enterprise.css',
@@ -1011,7 +1015,7 @@ export function packedConsumerDependencies(
     visited.add(name);
     dependencies[name] = `file:${resolve(packDirectory, pack.filename)}`;
 
-    // Expand local runtime dependencies only; keep explicitly pinned minimum versions and external peers untouched.
+    // 只展开本地运行时依赖；显式选择的最低兼容版本和外部 peer 约束保持原样。
     const runtimeDependencies = {
       ...manifest.dependencies,
       ...manifest.optionalDependencies,
@@ -1052,7 +1056,7 @@ export function packedRuntimeOverrides(
     if (!source.startsWith('file:')) continue;
     const manifest = manifests.get(name);
     if (!manifest) continue;
-    // Override only runtime tarballs selected for this consumer without masking peers or minimum published versions.
+    // 只替换本次消费者选中的运行时 tarball；不覆盖 peer 或最低发布版本。
     for (const dependency of Object.keys({ ...manifest.dependencies, ...manifest.optionalDependencies })) {
       const target = dependencies[dependency];
       if (manifests.has(dependency) && target?.startsWith('file:')) {
@@ -1115,7 +1119,7 @@ export async function stagePublishedPack(
     const manifestPath = join(packageDirectory, 'package.json');
     const original = JSON.parse(await readFile(manifestPath, 'utf8')) as PackageManifest;
     const published = publishedWorkspaceManifest(original, versions);
-    // Rewrite only the unpacked staging manifest without mutating source files or re-running lifecycle scripts.
+    // 仅改解包后的临时清单；源目录和实际发布版本不变，禁止再次执行生命周期脚本。
     await writeFile(manifestPath, `${JSON.stringify(published, null, 2)}\n`);
     const packed = parsePackResult(await runAsync('npm', [
       'pack', '--ignore-scripts', '--json', '--pack-destination', packDirectory,
@@ -1378,7 +1382,7 @@ async function verifyAiElementsPnpmConsumer(
       },
       devDependencies: {
         '@sveltejs/vite-plugin-svelte': sveltePluginVersion,
-        // Svelte's compiler exposes this optional peer via esrap; strict declaration checking requires it explicitly.
+        // Svelte 编译器经 esrap 暴露此可选 peer，严格声明检查需要显式安装。
         '@typescript-eslint/types': '^8.2.0',
         typescript: typescriptVersion,
         vite: viteVersion,
@@ -1667,8 +1671,8 @@ interface SurfaceCompatibility {
   };
 }
 
-// UI 0.127.0's ^0.6.12 range resolves newer devtools releases that require core ^0.83.0.
-// Pin the compatible published runtime for the minimum-supported combination without overriding peer declarations.
+// UI 0.127.0 的 ^0.6.12 会选到要求 core ^0.83.0 的新版 devtools。
+// 最低组合固定兼容的已发布运行时，不覆盖其 peer 声明或使用当前源码 tarball。
 export const surfaceMinimumRuntimeOverrides: Readonly<Record<string, string>> = {
   '@svadmin/ui>@svadmin/devtools': '0.6.12',
 };
@@ -1843,6 +1847,13 @@ async function main(): Promise<void> {
             );
           }
 
+          for (const excludedFile of expectation.excludedFiles ?? []) {
+            assert(
+              !filePaths.has(excludedFile),
+              `${expectation.name}: tarball unexpectedly publishes ${excludedFile}`,
+            );
+          }
+
           for (const contentAssertion of expectation.contentAssertions ?? []) {
             const rawContent = await readFile(join(packageDirectory, contentAssertion.path), 'utf8');
             const content = contentAssertion.path.endsWith('.css')
@@ -1896,7 +1907,7 @@ async function main(): Promise<void> {
     const createSvadminPack = results.get('@svadmin/create');
     assert(createSvadminPack, '@svadmin/create: missing tarball for packed CLI verification');
 
-    // Warm the npx pnpm cache once up front to prevent concurrent consumer installs from racing on initial download.
+    // 预先热身 npx pnpm 缓存，避免多个并发消费者安装同时首次下载 pnpm 导致缓存竞争。
     await runAsync('npx', ['--yes', `pnpm@${pnpmVersion}`, '--version'], temporaryDirectory);
 
     const consumerConcurrency = resolvePackConcurrency('SVADMIN_PACK_CONSUMER_CONCURRENCY', 3);

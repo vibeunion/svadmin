@@ -216,7 +216,7 @@ test('publication replaces workspace shorthand but preserves versions, explicit 
 test('npm strict consumer installs actual local transitive tarballs and preserves peer constraints', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'pack-closure-test-'));
   const { manifests, results } = fixture();
-  // Use real offline tarballs to verify consumer manifests install cleanly via npm without mutating inner package manifests.
+  // 使用无外网依赖的真实 tarball，验证消费清单能交给 npm，而不修改包内依赖。
   manifests.set('@svadmin/ui', {
     name: '@svadmin/ui',
     dependencies: { '@svadmin/devtools-contract': 'workspace:*' },
@@ -294,7 +294,7 @@ test('packed CSS @source and relative @import verification enforces tarball path
     assertPackedCssReferences('@svadmin/ui-enterprise', 'dist/tailwind.css', validCss, enterpriseFiles),
   ).not.toThrow();
 
-  // Exact regression from @svadmin/ui-enterprise@0.6.0 where styles/tailwind.css pointed to unpackaged ../src/components.
+  // @svadmin/ui-enterprise@0.6.0 的真实回归：styles/tailwind.css 指向未打包的 ../src/components。
   expect(() =>
     assertPackedCssReferences(
       '@svadmin/ui-enterprise',
@@ -304,7 +304,7 @@ test('packed CSS @source and relative @import verification enforces tarball path
     ),
   ).toThrow('resolves to "src/components", which is missing from the packed tarball');
 
-  // Uncompiled file extension target (e.g. recipes.ts instead of recipes.js).
+  // 未编译的文件扩展名目标（例如 recipes.ts 而不是 recipes.js）。
   expect(() =>
     assertPackedCssReferences(
       '@svadmin/ui',
@@ -314,7 +314,7 @@ test('packed CSS @source and relative @import verification enforces tarball path
     ),
   ).toThrow('resolves to "dist/recipes.ts", which is missing from the packed tarball');
 
-  // Missing relative @import target inside packed stylesheet.
+  // 打包样式表中的相对 @import 目标缺失。
   expect(() =>
     assertPackedCssReferences(
       '@svadmin/ui-enterprise',
@@ -324,7 +324,7 @@ test('packed CSS @source and relative @import verification enforces tarball path
     ),
   ).toThrow('resolves to "dist/styles/missing.css", which is missing from the packed tarball');
 
-  // Escaping package root is always rejected.
+  // 越出包根的路径一律拒绝。
   expect(() =>
     assertPackedCssReferences(
       '@svadmin/ui-enterprise',

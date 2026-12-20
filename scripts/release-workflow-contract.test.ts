@@ -441,7 +441,7 @@ describe('npm trusted-publishing workflow contract', () => {
     expect(publishJob).toContain('bun scripts/verify-workspace-lockfile.ts');
     expect(publishJob).toContain("echo '::error::Publishing worktree changed outside bun.lock'");
     expect(publishJob).not.toContain('git diff --exit-code -- bun.lock');
-    // Restored verifier scripts appear in git status and must be allowlisted so backfills do not block themselves.
+    // 恢复的校验脚本本身会出现在 git status 里，必须排除，否则回填会自己挡住自己。
     expect(publishJob).toContain(
       "allowed='^(bun\\.lock|scripts/(verify-workspace-lockfile|plan-release-publication|verify-release-manifest|npm-package-version)\\.ts)$'",
     );
@@ -490,7 +490,7 @@ describe('npm trusted-publishing workflow contract', () => {
     expect(publishStep).toContain(
       `is not published after a ${MIN_CLI_PROPAGATION_WAIT_SECONDS}s bounded wait`,
     );
-    // Propagation waiting must remain bounded and retry only when the registry reports missing (E404).
+    // 等待必须有上限，且只能由 registry 的 missing 状态触发重试。
     expect(publishStep).not.toContain('--wait 0');
     const waiter = readFileSync(resolve(repositoryRoot, 'scripts', 'npm-package-version.ts'), 'utf8');
     expect(waiter).toContain('if (status === \'published\') return { status, attempts, waitedMs };');
@@ -693,7 +693,7 @@ describe('release manifest verification', () => {
     const missingManifest = publicPackages.filter((path) => manifest[path] === undefined);
     expect({ missingConfig, missingManifest }).toEqual({ missingConfig: [], missingManifest: [] });
 
-    // Release Please computes next versions from the manifest baseline; drift from package.json miscalculates bumps.
+    // release-please 以 manifest 版本作为下一个 minor 的基线；偏离 package.json 会算错版本。
     for (const path of publicPackages) {
       const pkg = JSON.parse(readFileSync(resolve(repositoryRoot, path, 'package.json'), 'utf8')) as { version?: string };
       expect(manifest[path], path).toBe(pkg.version);
