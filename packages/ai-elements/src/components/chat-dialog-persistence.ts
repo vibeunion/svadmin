@@ -82,6 +82,8 @@ export type AskAIEventDetail = {
   query: string;
   scope?: string;
   target?: string;
+  /** When false, opens ChatDialog and prefills the composer without immediately submitting. */
+  autoSend?: boolean;
 };
 
 export type PersistSnapshot = {

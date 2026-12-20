@@ -19,7 +19,9 @@
     Button,
     computeFormDirtyDiff,
     FormDirtyDiffModal,
+    ModalForm,
     NativeCustomizableSelect,
+    ProFormText,
     parseTsvClipboardMatrix,
     revealAndFocusFirstInvalidField,
     ThemeStudio,
@@ -199,6 +201,8 @@
   let demoActiveTab = $state<'basic' | 'advanced'>('basic');
   let formHostEl = $state<HTMLDivElement | null>(null);
   let lastRevealedCount = $state(0);
+  let modalFormDiffOpen = $state(false);
+  let lastSubmittedModalPayload = $state<Record<string, unknown> | null>(null);
 
   function triggerCrossContainerErrorFocus(): void {
     const res = revealAndFocusFirstInvalidField(formHostEl);
@@ -288,7 +292,7 @@
       }}
     />
 
-    <details class="rounded border border-border bg-muted/30 p-2.5 text-xs" open>
+    <details class="svadmin-collapsible rounded border border-border bg-muted/30 p-2.5 text-xs" open>
       <summary class="cursor-pointer font-medium">
         {isZh ? '实时无损编译 Svelte 5 Runes 源码 (保留完整 xField / barField / lineField)' : 'Live Lossless Svelte 5 Codegen Output'}
       </summary>
@@ -299,7 +303,7 @@
     </details>
   </div>
 
-  <!-- V6-C: W3C Open UI 2026 + Excel 自动补行粘贴 + 脏字段 Diff 审计 & 跨容器错误聚焦 -->
+  <!-- V6-C: W3C Open UI 2026 + Excel auto-append paste + dirty-diff audit & cross-container error focus -->
   <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
     <div class="rounded-lg border border-border bg-background p-4 space-y-3" data-testid="v6-openui-excel-card">
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -310,8 +314,8 @@
           ariaLabel="Cluster Tier"
           bind:value={selectedTier}
           options={[
-            { value: 'prod-apac', label: 'APAC Production', badge: '99.99%', dotColor: '#00B42A' },
-            { value: 'canary-eu', label: 'EU Canary', badge: 'Beta', dotColor: '#FF7D00' },
+            { value: 'prod-apac', label: 'APAC Production', badge: '99.99%', dotColor: 'var(--status-success)' },
+            { value: 'canary-eu', label: 'EU Canary', badge: 'Beta', dotColor: 'var(--status-warning)' },
           ]}
         />
       </div>
@@ -421,7 +425,7 @@
       </div>
 
       <div id="v6-panel-adv" role="tabpanel" hidden={demoActiveTab !== 'advanced'} data-state={demoActiveTab === 'advanced' ? 'active' : 'inactive'}>
-        <details class="rounded border border-border p-2 text-xs" data-testid="v6-closed-error-details">
+        <details class="svadmin-collapsible rounded border border-border p-2 text-xs" data-testid="v6-closed-error-details">
           <summary class="cursor-pointer font-medium">
             {isZh ? '突发熔断阈值折叠组 (默认收起)' : 'Circuit Breaker Thresholds (Collapsed)'}
           </summary>
@@ -447,6 +451,58 @@
       {/if}
     </div>
   </div>
+
+  <div class="rounded-lg border border-border bg-background p-4 space-y-2.5">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h3 class="text-sm font-semibold">
+          {isZh ? 'ModalForm / AutoForm / DrawerForm 原生内置 confirmDirtyDiff 提交前审计' : 'Built-in confirmDirtyDiff Pre-Submit Audit on ModalForm / AutoForm / DrawerForm'}
+        </h3>
+        <p class="text-xs text-muted-foreground">
+          {isZh
+            ? '开启 confirmDirtyDiff 后，提交脏表单自动弹出新旧值对比弹窗，支持单字段一键还原后再执行真实提交。'
+            : 'Enabling confirmDirtyDiff automatically intercepts dirty form submissions with field-level revert before committing.'}
+        </p>
+      </div>
+      <Button
+        size="sm"
+        variant="outline"
+        data-testid="v6-open-modalform-diff-btn"
+        onclick={() => {
+          modalFormDiffOpen = true;
+        }}
+      >
+        {isZh ? '打开带 confirmDirtyDiff 的 ModalForm' : 'Open ModalForm (confirmDirtyDiff)'}
+      </Button>
+    </div>
+
+    {#if lastSubmittedModalPayload}
+      <pre
+        class="rounded border border-border bg-muted/30 p-2 font-mono text-[11px]"
+        data-testid="v6-modalform-submitted-readout"
+      >{JSON.stringify(lastSubmittedModalPayload)}</pre>
+    {/if}
+  </div>
+
+  <ModalForm
+    bind:open={modalFormDiffOpen}
+    triggerText=""
+    resetOnOpen
+    title={isZh ? '编辑核心网关集群路由' : 'Edit Core Gateway Cluster Route'}
+    initialValues={{ routeCluster: 'sg-core-01', ownerTeam: 'platform-sre' }}
+    confirmDirtyDiff={{
+      fieldLabels: {
+        routeCluster: isZh ? '目标路由集群' : 'Target Route Cluster',
+        ownerTeam: isZh ? '值班归属团队' : 'On-Call Owner Team',
+      },
+    }}
+    onFinish={(vals) => {
+      lastSubmittedModalPayload = vals;
+    }}
+  >
+    <ProFormText name="routeCluster" label={isZh ? '目标路由集群' : 'Target Route Cluster'} />
+    <ProFormText name="ownerTeam" label={isZh ? '值班归属团队' : 'On-Call Owner Team'} />
+  </ModalForm>
 
   <FormDirtyDiffModal
     id="v6-dirty-diff-modal"

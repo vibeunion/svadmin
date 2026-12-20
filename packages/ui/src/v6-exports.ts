@@ -6,6 +6,12 @@ export {
   type ThemeStudioProps,
 } from './components/ThemeStudio.svelte';
 export {
+  DEFAULT_NEUTRAL_TINT,
+  OKLCH_QUICK_SEEDS,
+  synthesizeActiveUiBrandTheme,
+  type OklchQuickSeed,
+} from './ui-preferences.svelte.js';
+export {
   default as NativeCustomizableSelect,
   type CustomizableSelectOption,
   type NativeCustomizableSelectProps,
@@ -18,14 +24,19 @@ export {
   activateFieldAncestorContainers,
   computeFormDirtyDiff,
   formatDirtyAuditValue,
+  resolveConfirmDirtyDiffOptions,
   revealAndFocusFirstInvalidField,
   type ComputeFormDirtyDiffOptions,
+  type ConfirmDirtyDiffOptions,
+  type ConfirmDirtyDiffProp,
   type FormDirtyChangeKind,
   type FormDirtyFieldChange,
+  type ResolvedConfirmDirtyDiffOptions,
   type RevealInvalidFieldOptions,
 } from './components/form-governance.js';
 export {
   dispatchInvokerCommandFallback,
+  shouldUseNativeInvokerForTarget,
   supportsNativeInvokerCommands,
   type InvokerCommandEventDetail,
   type InvokerCommandType,

@@ -248,7 +248,7 @@
       </div>
 
       {#if patchApplied}
-        <details class="lab-code-disclosure" open>
+        <details class="svadmin-collapsible lab-code-disclosure" open>
           <summary>{isZh ? '当前叠加的行级增量补丁 (applySurfaceDslPatch)' : 'Active Incremental Line Patch (applySurfaceDslPatch)'}</summary>
           <pre class="lab-pre">{SHOWCASE_INCREMENTAL_PATCH_DSL}</pre>
         </details>

@@ -147,6 +147,8 @@ const fixedFormatOwners = new Set([
   'packages/ui/src/components/VirtualList.svelte',
   'packages/ui/src/components/content/WorkspaceInspector.svelte',
   'packages/ui/src/components/account/GetStartedPage.svelte',
+  'packages/ui/src/components/BlockGalleryDiffPanel.svelte',
+  'packages/ui/src/components/ComponentPlayground.svelte',
   'packages/lite/src/components/LiteChatDialog.svelte',
   'packages/lite/src/components/LiteTransfer.svelte',
   'packages/lite/src/components/LiteSplitPaneLayout.svelte',

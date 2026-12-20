@@ -2,7 +2,8 @@
  * 复杂长表单治理工具集：
  * 1. `computeFormDirtyDiff` — 深度对比表单初始快照与当前草稿，输出用于提交前审计确认的字段级新旧值变更列表；
  * 2. `revealAndFocusFirstInvalidField` — 提交校验失败时，自动向上穿透并展开隐藏的 `<details>`、`Collapse` 折叠分组或激活隐藏的 `Tabs` 页签，
- *    随后平滑滚动并聚焦至首个非法输入控件。
+ *    随后平滑滚动并聚焦至首个非法输入控件（含异步 Svelte 5 Tab 微任务挂载焦点重投递）；
+ * 3. `ConfirmDirtyDiffOptions` / `resolveConfirmDirtyDiffOptions` — `AutoForm`、`ModalForm` 与 `DrawerForm` 原生提交前脏字段审计配置归一。
  */
 
 export type FormDirtyChangeKind = 'added' | 'modified' | 'cleared';
@@ -21,6 +22,45 @@ export interface ComputeFormDirtyDiffOptions {
   readonly fieldLabels?: Readonly<Record<string, string>>;
   readonly ignoreKeys?: readonly string[];
   readonly emptyPlaceholder?: string;
+}
+
+export interface ConfirmDirtyDiffOptions extends ComputeFormDirtyDiffOptions {
+  readonly title?: string;
+  /** 是否允许在审计弹窗中单字段一键还原（默认 true）。 */
+  readonly allowFieldRevert?: boolean;
+}
+
+export type ConfirmDirtyDiffProp = boolean | ConfirmDirtyDiffOptions;
+
+export interface ResolvedConfirmDirtyDiffOptions extends ComputeFormDirtyDiffOptions {
+  readonly enabled: boolean;
+  readonly title?: string;
+  readonly allowFieldRevert: boolean;
+}
+
+export function resolveConfirmDirtyDiffOptions(
+  prop: ConfirmDirtyDiffProp | undefined,
+): ResolvedConfirmDirtyDiffOptions {
+  if (!prop) {
+    return {
+      enabled: false,
+      allowFieldRevert: true,
+    };
+  }
+  if (prop === true) {
+    return {
+      enabled: true,
+      allowFieldRevert: true,
+    };
+  }
+  return {
+    enabled: true,
+    ...(prop.title !== undefined ? { title: prop.title } : {}),
+    ...(prop.fieldLabels !== undefined ? { fieldLabels: prop.fieldLabels } : {}),
+    ...(prop.ignoreKeys !== undefined ? { ignoreKeys: prop.ignoreKeys } : {}),
+    ...(prop.emptyPlaceholder !== undefined ? { emptyPlaceholder: prop.emptyPlaceholder } : {}),
+    allowFieldRevert: prop.allowFieldRevert !== false,
+  };
 }
 
 function isEmptyValue(val: unknown): boolean {
@@ -190,11 +230,23 @@ export function revealAndFocusFirstInvalidField(
       : (firstInvalid.querySelector<HTMLElement>('input, select, textarea, button, [tabindex]') ??
         firstInvalid);
 
-  focusable.scrollIntoView?.({
-    behavior: options.smoothScroll ? 'smooth' : 'auto',
-    block: 'center',
-  });
-  focusable.focus?.({ preventScroll: true });
+  const applyFocus = () => {
+    focusable.scrollIntoView?.({
+      behavior: options.smoothScroll ? 'smooth' : 'auto',
+      block: 'center',
+    });
+    focusable.focus?.({ preventScroll: true });
+  };
+
+  applyFocus();
+  if (revealedContainers > 0) {
+    queueMicrotask(() => {
+      applyFocus();
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => applyFocus());
+      }
+    });
+  }
 
   return { target: focusable, revealedContainers };
 }

@@ -9,6 +9,8 @@
   import { componentText } from './component-messages.js';
   import FeedbackNotice from './content/FeedbackNotice.svelte';
   import SchemaDialogFormBody from './SchemaDialogFormBody.svelte';
+  import FormDirtyDiffModal from './FormDirtyDiffModal.svelte';
+  import { computeFormDirtyDiff, resolveConfirmDirtyDiffOptions, type ConfirmDirtyDiffProp } from './form-governance.js';
   import { provideFormValuesContext } from './form-values-context.js';
   import { gridRowStyle, omitNilValues, type ProFormColProps, type ProFormRowProps } from './auto-form-pro-utils.js';
   import { formLayoutStyle } from './auto-form-values.js';
@@ -72,6 +74,7 @@
     initialValues?: Record<string, unknown>;
     request?: () => Promise<Record<string, unknown>>;
     omitNil?: boolean;
+    confirmDirtyDiff?: ConfirmDirtyDiffProp | undefined;
     grid?: boolean;
     rowProps?: ProFormRowProps;
     colProps?: ProFormColProps;
@@ -149,6 +152,7 @@
     initialValues = {},
     request: proRequest,
     omitNil = false,
+    confirmDirtyDiff,
     grid = false,
     rowProps,
     colProps,
@@ -489,7 +493,14 @@
     onVisibleChange?.(false);
   }
 
-  async function runSubmit(handler: Props['onFinish'], keepOpen: boolean) {
+  let dirtyDiffOpen = $state(false);
+  let pendingDirtySubmit: { handler: Props['onFinish']; keepOpen: boolean } | null = null;
+  const dirtyDiffCfg = $derived(resolveConfirmDirtyDiffOptions(confirmDirtyDiff));
+  const drawerDirtyChanges = $derived(
+    dirtyDiffCfg.enabled ? computeFormDirtyDiff(initialValues, drawerValues, dirtyDiffCfg) : [],
+  );
+
+  async function runSubmit(handler: Props['onFinish'], keepOpen: boolean, bypassDirtyDiff = false) {
     if (!open || destroyed || disabled || readonly || busy) return;
     const token = { id: ++nextRequestId, round, onsubmit: handler, keepOpen };
     activeRequest = token;
@@ -502,6 +513,11 @@
           .filter((entry): entry is [string, string] => Boolean(entry[1]))
           .map(([name, msg]) => ({ name, errors: [msg] }));
         onFinishFailed?.({ values: { ...drawerValues }, errorFields });
+        return;
+      }
+      if (!bypassDirtyDiff && dirtyDiffCfg.enabled && drawerDirtyChanges.length > 0) {
+        pendingDirtySubmit = { handler, keepOpen };
+        dirtyDiffOpen = true;
         return;
       }
       const transformed = applyProFormTransforms(drawerValues, drawerTransforms);
@@ -592,6 +608,7 @@
               {action}
               {recordId}
               {schemaColumns}
+              {confirmDirtyDiff}
               showSaveAndContinue={hasSaveAndContinue}
               saveAndContinueText={effectiveSaveAndContinueText}
               cancelText={effectiveCancelText}
@@ -688,3 +705,23 @@
     {/if}
   </Sheet.Content>
 </Sheet.Root>
+{#if dirtyDiffCfg.enabled}
+  <FormDirtyDiffModal
+    bind:open={dirtyDiffOpen}
+    title={dirtyDiffCfg.title}
+    changes={drawerDirtyChanges}
+    locale={effectiveLocale}
+    confirmLoading={busy}
+    onRevertField={dirtyDiffCfg.allowFieldRevert ? (field, prev) => setDrawerFieldValue(field, prev) : undefined}
+    onCancel={() => {
+      dirtyDiffOpen = false;
+      pendingDirtySubmit = null;
+    }}
+    onConfirm={async () => {
+      const next = pendingDirtySubmit;
+      dirtyDiffOpen = false;
+      pendingDirtySubmit = null;
+      if (next) await runSubmit(next.handler, next.keepOpen, true);
+    }}
+  />
+{/if}

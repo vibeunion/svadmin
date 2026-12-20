@@ -8,6 +8,8 @@
   import SurfaceCodegenToolbar from '../../components/SurfaceCodegenToolbar.svelte';
   import { buildSurfaceExportBundle } from '../../lib/surfaceCodegenExport.js';
   import type { DevtoolsDiagnostic, SelfHealingReport } from '@svadmin/devtools';
+  import WorkbenchSurgicalPanel from './WorkbenchSurgicalPanel.svelte';
+  import { buildSurgicalDraftForWidget, dispatchWorkbenchSurgicalDraft } from './workbench-surgical.js';
   import {
     WORKBENCH_ROLES,
     buildWorkbenchSystemPromptPreview,
@@ -49,10 +51,14 @@
   let errorBanner = $state('');
   let followUpLog = $state<readonly string[]>([]);
   let workbenchCodegenTab = $state<'svelte' | 'manifest' | 'dsl' | 'json'>('svelte');
+  let surgicalInspectMode = $state(true);
+  let surgicalSelectedWidgetId = $state<string | null>(null);
+  let hasSurgicalMutation = $state(false);
 
   const workbenchExportBundle = $derived.by(() => {
     if (!currentSpec) return null;
     const useLiveDsl =
+      !hasSurgicalMutation &&
       activePreset === 'progressive_dsl' &&
       !errorBanner &&
       currentPendingWidgets.length === 0 &&
@@ -123,6 +129,7 @@
     });
     consumedLineCount = step.consumedLines;
     currentRepairs = [];
+    hasSurgicalMutation = false;
     if (step.errorMessage) {
       stopStreamTimer();
       currentSpec = null;
@@ -183,6 +190,7 @@
     });
     currentPendingWidgets = [];
     currentRepairs = evaluated.repairs;
+    hasSurgicalMutation = false;
     if (!evaluated.ok) {
       currentSpec = null;
       errorBanner = evaluated.errorMessage ?? 'Proposal validation failed';
@@ -371,7 +379,17 @@
       <section class="workbench-card" aria-label={isZh ? 'SurfaceRenderer 实时渲染画布' : 'SurfaceRenderer live canvas'}>
         <div class="workbench-card-head">
           <strong>{isZh ? 'SurfaceRenderer 实时受控渲染（绑定示例内存 DataProvider）' : 'Live SurfaceRenderer (bound to in-memory DataProvider)'}</strong>
-          <Badge variant="outline">surface/v1</Badge>
+          <div class="workbench-role-bar">
+            <Button
+              size="sm"
+              variant={surgicalInspectMode ? 'default' : 'outline'}
+              data-testid="workbench-toggle-inspect-btn"
+              onclick={() => { surgicalInspectMode = !surgicalInspectMode; }}
+            >
+              {isZh ? (surgicalInspectMode ? '@widget 拾取: 开启' : '@widget 拾取: 关闭') : (surgicalInspectMode ? '@widget Inspect: ON' : '@widget Inspect: OFF')}
+            </Button>
+            <Badge variant="outline">surface/v1</Badge>
+          </div>
         </div>
 
         {#if currentSpec}
@@ -382,6 +400,13 @@
             pendingWidgets={currentPendingWidgets}
             scopeKey={`workbench:${activeRole}`}
             locale={i18n.locale}
+            inspectMode={surgicalInspectMode}
+            selectedWidgetId={surgicalSelectedWidgetId}
+            onInspectWidget={(payload) => {
+              surgicalSelectedWidgetId = payload.widgetId;
+              const draft = buildSurgicalDraftForWidget(payload.widgetId, payload.widgetType, isZh);
+              dispatchWorkbenchSurgicalDraft(draft, false);
+            }}
             onInteraction={handleSurfaceInteraction}
           />
         {:else}
@@ -402,6 +427,28 @@
         {/if}
       </section>
     </div>
+
+    <WorkbenchSurgicalPanel
+      spec={currentSpec}
+      policy={activePolicy}
+      catalog={defaultSurfaceCatalog}
+      collector={diagStore.collector}
+      {isZh}
+      locale={i18n.locale}
+      selectedWidgetId={surgicalSelectedWidgetId}
+      onApplySurgicalSpec={(nextSpec, bannerText) => {
+        stopStreamTimer();
+        currentSpec = nextSpec;
+        currentPendingWidgets = [];
+        hasSurgicalMutation = true;
+        errorBanner = '';
+        statusBanner = bannerText;
+        if (workbenchExportBundle?.dslContent) {
+          dslSource = workbenchExportBundle.dslContent.trimEnd();
+        }
+      }}
+      onDiagnosticsUpdated={syncDiagnosticsView}
+    />
 
     <section
       class="workbench-card"

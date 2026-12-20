@@ -6,6 +6,7 @@
   import SettingsGroup from './content/SettingsGroup.svelte';
   import SettingsFieldRow from './content/SettingsFieldRow.svelte';
   import ContentPageHeader from './content/ContentPageHeader.svelte';
+  import ThemeOklchLiveStrip from './ThemeOklchLiveStrip.svelte';
 
   let { headingLevel = 'h1' }: { headingLevel?: 'h1' | 'h2' } = $props();
   const controlId = $props.id();
@@ -80,6 +81,7 @@
         <button class="relative size-9 rounded-full border border-border transition-opacity {active ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : 'opacity-70 hover:opacity-100'}" style="background-color: {preset.color}" onclick={() => setColorTheme(preset.name as Parameters<typeof setColorTheme>[0])} aria-label={label} title={label} aria-pressed={active}>{#if active}<Check class="absolute inset-0 m-auto size-4 text-white drop-shadow-sm" />{/if}</button>
       {/each}
     </div>
+    <ThemeOklchLiveStrip />
   </SettingsGroup>
   <SettingsGroup title={i18n.t('settings.interface')} headingLevel={headingLevel === 'h1' ? 'h2' : 'h3'}>
     <div class="divide-y divide-border">

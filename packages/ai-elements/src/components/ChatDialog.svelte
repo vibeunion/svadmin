@@ -264,6 +264,10 @@
       open = true;
       minimized = false;
       inputValue = query;
+      if (detail.autoSend === false) {
+        void tick().then(() => chatRoot?.querySelector<HTMLTextAreaElement>('textarea')?.focus());
+        return;
+      }
       void sendMessage(query, []);
     };
     window.addEventListener('svadmin:ask-ai', handler);

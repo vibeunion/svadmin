@@ -1,4 +1,5 @@
 import type { FieldDefinition } from '@svadmin/core';
+import { schemaFormSnapshot } from './json-schema-form-state.js';
 
 export type SchemaFormLayoutType =
   | 'Form'
@@ -117,4 +118,58 @@ export function formLayoutStyle(labelWidth?: number | string, labelCol?: number)
     return `--svadmin-form-label-width:${pct}%`;
   }
   return undefined;
+}
+
+export function buildFieldLabelMap(fields: readonly FieldDefinition[]): Record<string, string> {
+  const labels: Record<string, string> = {};
+  for (const field of fields) {
+    labels[field.key] = field.label || field.key;
+  }
+  return labels;
+}
+
+/** 提取白名单字段的纯 JSON 隔离草稿快照（不暴露 form.values 内部引用）。 */
+export function collectAllowlistedDraftSnapshot(
+  draftFields: readonly string[] | undefined,
+  formFields: readonly FieldDefinition[],
+  values: Record<string, unknown>,
+): Record<string, unknown> | undefined {
+  if (!draftFields || draftFields.length === 0) return undefined;
+  const allowlist = new Set(draftFields);
+  const draft: Record<string, unknown> = {};
+  for (const field of formFields) {
+    if (!allowlist.has(field.key)) continue;
+    if (!Object.prototype.hasOwnProperty.call(values, field.key)) continue;
+    const value = values[field.key];
+    if (value === undefined) continue;
+    try {
+      draft[field.key] = schemaFormSnapshot({ field: value })['field'];
+    } catch {
+      continue;
+    }
+  }
+  return draft;
+}
+
+/** 校验并提取白名单恢复草稿；存在越界字段或空快照时返回 null。 */
+export function parseAllowlistedDraftRestore(
+  candidate: Record<string, unknown>,
+  draftFields: readonly string[] | undefined,
+  formFields: readonly FieldDefinition[],
+): Record<string, unknown> | null {
+  if (!draftFields || draftFields.length === 0) return null;
+  let snapshot: Record<string, unknown>;
+  try {
+    snapshot = schemaFormSnapshot(candidate);
+  } catch {
+    return null;
+  }
+  const allowlist = new Set(draftFields);
+  const editable = new Set(formFields.map((field) => field.key));
+  const values: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(snapshot)) {
+    if (!allowlist.has(key) || !editable.has(key)) return null;
+    values[key] = value;
+  }
+  return Object.keys(values).length > 0 ? values : null;
 }

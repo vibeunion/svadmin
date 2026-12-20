@@ -28,7 +28,8 @@
   import { Skeleton } from './ui/skeleton/index.js';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import ErrorSummary from './ErrorSummary.svelte';
-  import { activateFieldAncestorContainers } from './form-governance.js';
+  import FormDirtyDiffModal from './FormDirtyDiffModal.svelte';
+  import { activateFieldAncestorContainers, computeFormDirtyDiff, resolveConfirmDirtyDiffOptions, type ConfirmDirtyDiffProp } from './form-governance.js';
   import AutoSaveIndicator from './AutoSaveIndicator.svelte';
   import AutoFormReadonlyView from './AutoFormReadonlyView.svelte';
   import AutoFormGroupCard from './AutoFormGroupCard.svelte';
@@ -36,8 +37,11 @@
   import {
     applyConvertValues,
     applyTransformValues,
+    buildFieldLabelMap,
+    collectAllowlistedDraftSnapshot,
     focusFirstActionableControl,
     formLayoutStyle,
+    parseAllowlistedDraftRestore,
     scrollFieldIntoView,
   } from './auto-form-values.js';
   import { provideFormValuesContext } from './form-values-context.js';
@@ -53,7 +57,6 @@
   } from './auto-form-pro-utils.js';
   import type { ProFormSubmitterConfig } from './pro-form/pro-form-context.svelte.js';
   import { withoutArrayFieldMetadata } from './fields/array-field-metadata.js';
-  import { schemaFormSnapshot } from './json-schema-form-state.js';
   import { bindAutoFormAgentTools } from './auto-form-agent.svelte.js';
   import { cn } from '../utils.js';
   import type { Snippet } from 'svelte';
@@ -119,6 +122,7 @@
     omitNil?: boolean;
     syncToUrl?: boolean;
     submitter?: ProFormSubmitterConfig | false;
+    confirmDirtyDiff?: ConfirmDirtyDiffProp | undefined;
   }
 
   let {
@@ -162,6 +166,7 @@
     omitNil = false,
     syncToUrl = false,
     submitter,
+    confirmDirtyDiff,
   }: AutoFormProps = $props();
   const componentConfig = useComponentConfig();
   const navigation = useNavigation();
@@ -311,61 +316,22 @@
   const currentScope = (origin: typeof scope) => mounted && scope === origin && origin.session.isCurrent();
 
   // ─── Host-owned draft contract ────────────────────────────────────
-  // 只复制纯 JSON 值；调用方永远拿不到 form.values 的内部引用。
-  // 复用既有有界纯 JSON 快照：不读 getter、不执行序列化钩子，并受深度/节点预算保护。
-  function collectDraftOutput(): Record<string, unknown> | undefined {
-    const fields = draftFields;
-    if (!fields || fields.length === 0) return undefined;
-    const allowlist = new Set(fields);
-    const draft: Record<string, unknown> = {};
-    for (const field of formFields) {
-      if (!allowlist.has(field.key)) continue;
-      if (!Object.prototype.hasOwnProperty.call(form.values, field.key)) continue;
-      const value = form.values[field.key];
-      if (value === undefined) continue;
-      try {
-        draft[field.key] = schemaFormSnapshot({ field: value })['field'];
-      } catch {
-        continue;
-      }
-    }
-    return draft;
-  }
-  function draftSignature(draft: Record<string, unknown> | undefined): string {
-    return draft === undefined ? 'undefined' : JSON.stringify(draft);
+  const collectDraftOutput = () => collectAllowlistedDraftSnapshot(draftFields, formFields, form.values);
+  const draftSignature = (draft: Record<string, unknown> | undefined) => (draft === undefined ? 'undefined' : JSON.stringify(draft));
+
+  export function restoreDraft(candidate: Record<string, unknown>): boolean {
+    if (!mounted || !currentScope(scope) || !form.ready || !allowed || isReadonly || form.submitting || uploadBlocked) return false;
+    const values = parseAllowlistedDraftRestore(candidate, draftFields, formFields);
+    if (!values) return false;
+    form.setValues(values, { taint: true });
+    return true;
   }
 
-  /**
-   * 宿主显式恢复入口。候选先整体做纯 JSON 快照，再检查白名单与真实可编辑字段；
-   * 全部通过后只调用一次 `form.setValues` 原子写入。业务必填/格式校验留到提交；
-   * 提交中、上传阻塞、只读、未授权、换作用域或已卸载时返回 false，异常不外抛。
-   */
-  export function restoreDraft(candidate: Record<string, unknown>): boolean {
-    try {
-      if (!mounted || !currentScope(scope) || !form.ready || !allowed || isReadonly
-        || form.submitting || uploadBlocked) return false;
-      const fields = draftFields;
-      if (!fields || fields.length === 0) return false;
-      let snapshot: Record<string, unknown>;
-      try {
-        snapshot = schemaFormSnapshot(candidate);
-      } catch {
-        return false;
-      }
-      const allowlist = new Set(fields);
-      const editable = new Set(formFields.map(field => field.key));
-      const values: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(snapshot)) {
-        if (!allowlist.has(key) || !editable.has(key)) return false;
-        values[key] = value;
-      }
-      if (Object.keys(values).length === 0) return false;
-      form.setValues(values, { taint: true });
-      return true;
-    } catch {
-      return false;
-    }
-  }
+  let dirtyDiffOpen = $state(false);
+  let baselineSnapshot = $state.raw<Record<string, unknown>>({});
+  const dirtyDiffCfg = $derived(resolveConfirmDirtyDiffOptions(confirmDirtyDiff));
+  const activeDirtyChanges = $derived(dirtyDiffCfg.enabled ? computeFormDirtyDiff(baselineSnapshot, renderedDraft.values, { ...dirtyDiffCfg, fieldLabels: { ...buildFieldLabelMap(formFields), ...(dirtyDiffCfg.fieldLabels ?? {}) } }) : []);
+  $effect(() => { if (form.ready && !form.isTainted()) baselineSnapshot = { ...renderedDraft.values }; });
 
   let lastDraftScope: typeof scope | undefined;
   let lastDraftCallback: AutoFormProps['onDraftChange'];
@@ -486,11 +452,10 @@
     if (field && formElement) { activateFieldAncestorContainers(field, formElement); focusFirstActionableControl(field, formFields.find(definition => definition.key === fieldKey), !fieldRenderer); }
   }
 
-  const handleSubmit = $derived.by(() => {
+  const runDirectSubmit = $derived.by(() => {
     const current = scope;
     return async () => {
-      if (!currentScope(current) || !allowed || isReadonly || !form.ready || form.submitting
-        || uploadBlocked || submission) return;
+      if (!currentScope(current) || !allowed || isReadonly || !form.ready || form.submitting || uploadBlocked || submission) return;
       const token = {};
       submission = token;
       submitError = null;
@@ -499,13 +464,19 @@
       } catch {
         if (submission === token && currentScope(current)) {
           submitError = i18n.t('common.operationFailed');
-          queueMicrotask(() => {
-            if (currentScope(current)) focusFirstInvalidField();
-          });
+          queueMicrotask(() => { if (currentScope(current)) focusFirstInvalidField(); });
         }
       } finally {
         if (submission === token) submission = undefined;
       }
+    };
+  });
+  const handleSubmit = $derived.by(() => {
+    const current = scope;
+    return async () => {
+      if (!currentScope(current) || !allowed || isReadonly || !form.ready || form.submitting || uploadBlocked || submission) return;
+      if (dirtyDiffCfg.enabled && activeDirtyChanges.length > 0 && !validator(renderedDraft.values)) { dirtyDiffOpen = true; return; }
+      await runDirectSubmit();
     };
   });
   const submitEvent = $derived.by(() => {
@@ -794,3 +765,6 @@
   onconfirm={confirmNavigate}
   oncancel={cancelNavigate}
 />
+{#if dirtyDiffCfg.enabled}
+  <FormDirtyDiffModal bind:open={dirtyDiffOpen} title={dirtyDiffCfg.title} changes={activeDirtyChanges} locale={i18n.locale} confirmLoading={form.submitting} onRevertField={dirtyDiffCfg.allowFieldRevert ? (f, prev) => fieldChange(f)(prev) : undefined} onCancel={() => { dirtyDiffOpen = false; }} onConfirm={async () => { dirtyDiffOpen = false; await runDirectSubmit(); }} />
+{/if}

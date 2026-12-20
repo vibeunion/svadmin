@@ -65,7 +65,7 @@ describe('Ecosystem V5 — @svadmin/ai-elements OpenAI SSE Adapter & ThoughtChai
 
     const events = [];
     for await (const ev of provider.chat([
-      { id: 'm1', role: 'user', parts: [{ type: 'text', text: 'Audit APAC ledger' }] },
+      { id: 'm1', role: 'user', createdAt: 1, parts: [{ type: 'text', text: 'Audit APAC ledger' }] },
     ])) {
       events.push(ev);
     }

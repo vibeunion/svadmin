@@ -810,6 +810,11 @@ const PARITY_ITEMS: ParityItem[] = [
   { name: 'LayerRadarChart', uiComponent: 'charts/layerchart/LayerRadarChart.svelte', category: 'widgets', status: 'spa_only', strategy: '免适配 (可选 LayerChart v2 雷达图容器适配层)' },
   { name: 'LayerDualAxesChart', uiComponent: 'charts/layerchart/LayerDualAxesChart.svelte', category: 'widgets', status: 'spa_only', strategy: '免适配 (可选 LayerChart v2 双轴图容器适配层)' },
   { name: 'MicroApp', uiComponent: 'MicroApp.svelte', liteComponent: 'LiteMicroAppFrame.svelte', category: 'advanced', status: 'fallback', strategy: 'SSR 降级为微应用宿主框；远程 HTML/ESM 沙箱挂载与生命周期卸载由 SPA 承接' },
+  // ─── V6 Wave Components (Unified Chart, OKLCH ThemeStudio, OpenUI base-select & Form Dirty Diff) ───
+  { name: 'Chart', uiComponent: 'Chart.svelte', liteComponent: 'widgets/LiteChartTable.svelte', category: 'widgets', status: 'fallback', strategy: '统一多图型分发容器；SSR 降级为可访问数据摘要表，客户端按 type 无损路由至 7 类 SVG 图表组件' },
+  { name: 'ThemeStudio', uiComponent: 'ThemeStudio.svelte', category: 'advanced', status: 'spa_only', strategy: '免适配 (客户端实时 OKLCH 感知调色、WCAG 对比度自愈预览与令牌导出工作台)' },
+  { name: 'NativeCustomizableSelect', uiComponent: 'NativeCustomizableSelect.svelte', liteComponent: 'LiteSelectField.svelte', category: 'fields', status: 'exact', strategy: '原生 <select> + <option>（支持端启用 base-select 富文本槽位，不支持端与 SSR 无损回退标准原生下拉）' },
+  { name: 'FormDirtyDiffModal', uiComponent: 'FormDirtyDiffModal.svelte', liteComponent: 'LiteVersionDiffViewer.svelte', category: 'advanced', status: 'fallback', strategy: 'SSR 使用字段变更前后对比表；提交前弹窗开合与单字段即时回滚由 SPA 承接' },
 ];
 
 export function parityOutputPaths(repositoryRoot = resolve(import.meta.dir, '..')): {
@@ -1089,6 +1094,7 @@ export function collectPublicReferenceComponents(
   const files = new Set<string>();
   for (const entry of [
     'packages/ui/src/index.ts',
+    'packages/ui/src/v6-exports.ts',
     'packages/ui-enterprise/src/index.ts',
     'packages/charts/src/index.ts',
   ]) {
