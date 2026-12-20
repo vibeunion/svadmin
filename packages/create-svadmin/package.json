@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/create",
-  "version": "0.69.4",
+  "version": "0.70.0",
   "description": "Scaffolding tool for svadmin projects",
   "type": "module",
   "sideEffects": false,

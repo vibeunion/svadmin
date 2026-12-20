@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.92.0](https://github.com/vibeunion/svadmin/compare/core-v0.91.0...core-v0.92.0) (2026-12-20)
+
+
+### ⚠ BREAKING CHANGES
+
+* **ecosystem:** Removed retired static CSS entries (@svadmin/ui/app.css,   @svadmin/ui/app.theme.css, chrome sub-entries) and svadmin-u-* utility shims   in favor of @svadmin/ui/tailwind.css with @tailwindcss/vite. Run   bunx @svadmin/create migrate --write to upgrade downstream projects.
+
+### 🚀 Features
+
+* **ecosystem:** close ecosystem gaps with V5 extension wave and Tailwind v4 single-entry migration ([#1016](https://github.com/vibeunion/svadmin/issues/1016)) ([d89dfa2](https://github.com/vibeunion/svadmin/commit/d89dfa2dfe7c481914d294a87deb822f5bec04f9))
+
 ## [0.91.0](https://github.com/vibeunion/svadmin/compare/core-v0.90.0...core-v0.91.0) (2026-12-19)
 
 

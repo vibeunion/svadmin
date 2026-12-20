@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.6.0](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.5.8...ui-enterprise-v0.6.0) (2026-12-20)
+
+
+### ⚠ BREAKING CHANGES
+
+* **ecosystem:** Removed retired static CSS entries (@svadmin/ui/app.css,   @svadmin/ui/app.theme.css, chrome sub-entries) and svadmin-u-* utility shims   in favor of @svadmin/ui/tailwind.css with @tailwindcss/vite. Run   bunx @svadmin/create migrate --write to upgrade downstream projects.
+
+### 🚀 Features
+
+* **ecosystem:** close ecosystem gaps with V5 extension wave and Tailwind v4 single-entry migration ([#1016](https://github.com/vibeunion/svadmin/issues/1016)) ([d89dfa2](https://github.com/vibeunion/svadmin/commit/d89dfa2dfe7c481914d294a87deb822f5bec04f9))
+
+
+### 🐛 Bug Fixes
+
+* **ui,ui-enterprise,example:** resolve V6 svelte2tsx types, surgical schema, and layered CSS E2E regressions ([#1021](https://github.com/vibeunion/svadmin/issues/1021)) ([8323c3c](https://github.com/vibeunion/svadmin/commit/8323c3cf0911f972a42a3599f884d33768e6dd93))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/charts bumped to 0.6.0
+    * @svadmin/core bumped to 0.92.0
+    * @svadmin/ui bumped to 0.150.0
+  * peerDependencies
+    * @svadmin/charts bumped from >=0.3.0 <0.6.0 to >=0.3.0 <0.7.0
+    * @svadmin/core bumped from >=0.84.0 <0.92.0 to >=0.84.0 <0.93.0
+    * @svadmin/ui remains compatible with >=0.140.0 <0.160.0
+
 ## [0.5.8](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.5.7...ui-enterprise-v0.5.8) (2026-12-19)
 
 

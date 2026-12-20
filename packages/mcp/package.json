@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/mcp",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "description": "MCP (Model Context Protocol) server — expose svadmin DataProvider as tools for AI agents",
   "type": "module",
   "sideEffects": false,
