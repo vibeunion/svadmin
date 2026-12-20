@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { npmPackageVersionStatus, waitForNpmPackageVersion } from './npm-package-version';
+import { MIN_CLI_PROPAGATION_WAIT_SECONDS, npmPackageVersionStatus, resolveCliWaitBudgetMs, waitForNpmPackageVersion } from './npm-package-version';
 
 const packageVersion = {
   name: '@svadmin/refine-adapter',
@@ -129,5 +129,17 @@ describe('npm package version bounded wait', () => {
       },
     })).rejects.toThrow('npm registry lookup failed for @svadmin/refine-adapter@0.10.0 (exit 1)');
     expect(sleeps).toEqual([]);
+  });
+
+  test('enforces a 300s minimum CLI propagation wait floor for positive --wait budgets', () => {
+    expect(MIN_CLI_PROPAGATION_WAIT_SECONDS).toBe(300);
+    expect(resolveCliWaitBudgetMs([])).toBe(0);
+    expect(resolveCliWaitBudgetMs(['--wait', '0'])).toBe(0);
+    expect(resolveCliWaitBudgetMs(['--wait', '120'])).toBe(300_000);
+    expect(resolveCliWaitBudgetMs(['--wait', '300'])).toBe(300_000);
+    expect(resolveCliWaitBudgetMs(['--wait', '420'])).toBe(420_000);
+    expect(() => resolveCliWaitBudgetMs(['--wait', '-1'])).toThrow(
+      '--wait requires a non-negative number of seconds',
+    );
   });
 });

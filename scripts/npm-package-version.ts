@@ -98,21 +98,27 @@ export async function waitForNpmPackageVersion({
   }
 }
 
+/** CLI 正等待窗口的最小下限（秒），防止同批次大批量发版时 npm CDN 传播延迟超过旧版 120s 预算。 */
+export const MIN_CLI_PROPAGATION_WAIT_SECONDS = 300;
+
+export function resolveCliWaitBudgetMs(flags: readonly string[]): number {
+  const waitIndex = flags.indexOf('--wait');
+  if (waitIndex === -1) return 0;
+  const seconds = Number(flags[waitIndex + 1]);
+  if (!Number.isFinite(seconds) || seconds < 0) {
+    throw new Error('--wait requires a non-negative number of seconds');
+  }
+  if (seconds === 0) return 0;
+  return Math.max(seconds, MIN_CLI_PROPAGATION_WAIT_SECONDS) * 1000;
+}
+
 if (import.meta.main) {
   try {
     const [name, version, ...flags] = process.argv.slice(2);
     if (!name || !version) {
       throw new Error('Usage: bun scripts/npm-package-version.ts <package-name> <version> [--wait <seconds>]');
     }
-    const waitIndex = flags.indexOf('--wait');
-    let budgetMs = 0;
-    if (waitIndex !== -1) {
-      const seconds = Number(flags[waitIndex + 1]);
-      if (!Number.isFinite(seconds) || seconds < 0) {
-        throw new Error('--wait requires a non-negative number of seconds');
-      }
-      budgetMs = seconds * 1000;
-    }
+    const budgetMs = resolveCliWaitBudgetMs(flags);
     if (budgetMs === 0) {
       console.info(npmPackageVersionStatus({ name, version }));
     } else {
