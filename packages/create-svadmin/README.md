@@ -237,9 +237,10 @@ Apply the plan explicitly. The CLI creates a timestamped `package.json.svadmin-b
 npx @svadmin/create upgrade --write
 ```
 
-`migrate` is an alias for `upgrade` and runs the same dependency-migration plan:
+`migrate` scans and rewrites host projects for the Tailwind v4 CSS-first single-entry architecture (`@svadmin/ui/tailwind.css` + `@tailwindcss/vite`), legacy CSS/API imports, and transitional utility aliases (dry-run by default; pass `--write` to apply or `--check` in CI):
 
 ```bash
+npx @svadmin/create migrate
 npx @svadmin/create migrate --write
 ```
 
