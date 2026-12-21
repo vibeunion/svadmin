@@ -7,6 +7,7 @@
  *    与 `packages/ui/src/styles/component-tokens.css` 消费一致性。
  */
 import fs from 'node:fs';
+import { readResolvedCssFile } from '../packages/ui/test/read-resolved-css.js';
 import path from 'node:path';
 import { COMPONENT_TOKEN_REGISTRY, normalizeComponentTokenVar } from '../packages/ui/src/component-tokens.ts';
 import { DEFAULT_SEMANTIC_COLORS, exportFullComponentTokensDTCG } from '../packages/ui/src/theme-token-export.ts';
@@ -45,9 +46,15 @@ function parseRootSemanticTokens(cssSource: string): Record<string, { $type: str
     if (varName && rawValue) {
       const tokenType = varName.startsWith('--color-')
         ? 'color'
-        : varName.startsWith('--radius-') || varName.startsWith('--font-size-') || varName.includes('offset') || varName.includes('size')
+        : varName.startsWith('--radius-') ||
+            varName.startsWith('--font-size-') ||
+            varName.includes('offset') ||
+            varName.includes('size')
           ? 'dimension'
-          : varName.includes('duration') || varName.includes('motion-fast') || varName.includes('motion-standard') || varName.includes('motion-slow')
+          : varName.includes('duration') ||
+              varName.includes('motion-fast') ||
+              varName.includes('motion-standard') ||
+              varName.includes('motion-slow')
             ? 'duration'
             : varName.includes('shadow')
               ? 'shadow'
@@ -65,17 +72,21 @@ function parseRootSemanticTokens(cssSource: string): Record<string, { $type: str
 function verifyComponentAndLiteAlignment(): void {
   const componentCss = fs.readFileSync(componentTokensCssPath, 'utf8');
   const baseCss = fs.readFileSync(path.join(repoRoot, 'packages/ui/src/styles/base.css'), 'utf8');
-  const anatomyCss = fs.readFileSync(path.join(repoRoot, 'packages/ui/src/styles/anatomy.css'), 'utf8');
+  const anatomyCss = readResolvedCssFile(path.join(repoRoot, 'packages/ui/src/styles/anatomy.css'));
   const recipesSource = fs.readFileSync(path.join(repoRoot, 'packages/ui/src/recipes.ts'), 'utf8');
   const combinedUiCss = [baseCss, anatomyCss, componentCss, recipesSource].join('\n');
 
   for (const spec of COMPONENT_TOKEN_REGISTRY) {
     const expectedVar = normalizeComponentTokenVar(spec.component, spec.token);
     if (expectedVar !== spec.cssVar) {
-      throw new Error(`Component token var mismatch for ${spec.component}.${spec.token}: ${spec.cssVar} !== ${expectedVar}`);
+      throw new Error(
+        `Component token var mismatch for ${spec.component}.${spec.token}: ${spec.cssVar} !== ${expectedVar}`,
+      );
     }
     if (!combinedUiCss.includes(`var(${spec.cssVar}`)) {
-      throw new Error(`Registered component token ${spec.cssVar} (${spec.component}.${spec.token}) is not consumed in UI stylesheets`);
+      throw new Error(
+        `Registered component token ${spec.cssVar} (${spec.component}.${spec.token}) is not consumed in UI stylesheets`,
+      );
     }
   }
 
@@ -137,7 +148,7 @@ if (isWrite) {
   fs.writeFileSync(dtcgOutputPath, expectedContent, 'utf8');
   console.info(
     `[tokens:sync] Wrote ${path.relative(repoRoot, dtcgOutputPath)} ` +
-    `(${new Set(COMPONENT_TOKEN_REGISTRY.map((s) => s.component)).size} component groups, ${COMPONENT_TOKEN_REGISTRY.length} component tokens)`,
+      `(${new Set(COMPONENT_TOKEN_REGISTRY.map((s) => s.component)).size} component groups, ${COMPONENT_TOKEN_REGISTRY.length} component tokens)`,
   );
 } else {
   if (!fs.existsSync(dtcgOutputPath)) {
@@ -151,6 +162,6 @@ if (isWrite) {
   }
   console.info(
     `[tokens:check] Verified ${path.relative(repoRoot, dtcgOutputPath)} ` +
-    `(${new Set(COMPONENT_TOKEN_REGISTRY.map((s) => s.component)).size} groups, ${COMPONENT_TOKEN_REGISTRY.length} tokens, @svadmin/lite palette aligned)`,
+      `(${new Set(COMPONENT_TOKEN_REGISTRY.map((s) => s.component)).size} groups, ${COMPONENT_TOKEN_REGISTRY.length} tokens, @svadmin/lite palette aligned)`,
   );
 }

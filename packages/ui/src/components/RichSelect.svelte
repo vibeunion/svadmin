@@ -1,193 +1,100 @@
+<script module lang="ts">
+  /* eslint-disable no-import-assign */
+  export type { RichSelectProps, RichSelectValue, SelectLabeledValue } from './rich-select-helpers.js';
+</script>
+
 <script lang="ts">
-  import { untrack, type Snippet } from 'svelte';
+  import { untrack } from 'svelte';
   import { Check, ChevronDown, Loader2, Plus, X } from '@lucide/svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import * as Popover from './ui/popover/index.js';
   import { useComponentConfig, useRenderEmpty, type ControlVariant } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
-  import {
-    joinInlineStyles,
-    resolveSemanticAnatomy,
-    type SemanticSlotResolver,
-    type SemanticSlotsFor,
-  } from '../semantic-anatomy.js';
+  import { joinInlineStyles, resolveSemanticAnatomy } from '../semantic-anatomy.js';
   import { cn } from '../utils.js';
   import {
     buildComboboxVirtualRows,
-    defaultFilterSelectOption,
     groupSelectOptions,
     measureSelectResponsiveTagFit,
     normalizeSelectOptions,
     shouldTriggerPickerLoadMore,
     splitSelectTokenInput,
-    type RichSelectMode,
-    type RichSelectSize,
-    type RichSelectStatus,
-    type SelectFieldNames,
-    type SelectOptionInput,
     type SelectOptionItem,
   } from './select-utils.js';
-
-  export interface SelectLabeledValue {
-    value: string | number;
-    label: string;
-  }
-
-  export type RichSelectValue =
-    | string
-    | number
-    | SelectLabeledValue
-    | null
-    | (string | number | SelectLabeledValue)[];
-
-  interface Props {
-    id?: string | undefined;
-    value?: string | number | SelectLabeledValue | null | (string | number | SelectLabeledValue)[] | undefined;
-    defaultValue?: string | number | SelectLabeledValue | null | (string | number | SelectLabeledValue)[] | undefined;
-    options?: readonly SelectOptionInput[] | undefined;
-    fieldNames?: SelectFieldNames | undefined;
-    mode?: RichSelectMode | undefined;
-    multiple?: boolean | undefined;
-    maxCount?: number | undefined;
-    maxTagCount?: number | 'responsive' | undefined;
-    maxTagPlaceholder?: ((omittedValues: SelectOptionItem[]) => string) | undefined;
-    tokenSeparators?: string[] | undefined;
-    labelInValue?: boolean | undefined;
-    optionLabelProp?: string | undefined;
-    popupMatchSelectWidth?: boolean | number | undefined;
-    showArrow?: boolean | undefined;
-    prefix?: Snippet | undefined;
-    suffixIcon?: Snippet | undefined;
-    virtual?: boolean | undefined;
-    virtualList?: boolean | undefined;
-    virtualItemHeight?: number | undefined;
-    itemHeight?: number | undefined;
-    allowCreate?: boolean | undefined;
-    showSearch?: boolean | undefined;
-    optionFilterProp?: string | undefined;
-    filterOption?: boolean | ((query: string, option: SelectOptionItem) => boolean) | undefined;
-    allowClear?: boolean | undefined;
-    loading?: boolean | undefined;
-    hasMore?: boolean | undefined;
-    loadingMore?: boolean | undefined;
-    loadMoreThreshold?: number | undefined;
-    onLoadMore?: (() => void) | undefined;
-    disabled?: boolean | undefined;
-    size?: RichSelectSize | undefined;
-    variant?: ControlVariant | undefined;
-    status?: RichSelectStatus | undefined;
-    placeholder?: string | undefined;
-    emptyText?: string | undefined;
-    notFoundContent?: string | undefined;
-    ariaLabel?: string | undefined;
-    open?: boolean | undefined;
-    defaultOpen?: boolean | undefined;
-    class?: string | undefined;
-    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Select'>> | undefined;
-    styles?: SemanticSlotResolver<SemanticSlotsFor<'Select'>> | undefined;
-    header?: Snippet | undefined;
-    footer?: Snippet | undefined;
-    dropdownRender?: Snippet<[Snippet]> | undefined;
-    renderOption?: Snippet<[SelectOptionItem, boolean]> | undefined;
-    renderTag?: Snippet<[{ value: string | number; label: string; closable: boolean; onClose: () => void }]> | undefined;
-    onchange?: ((value: RichSelectValue) => void) | undefined;
-    onChange?: ((value: RichSelectValue) => void) | undefined;
-    onsearch?: ((query: string) => void) | undefined;
-    onSearch?: ((query: string) => void) | undefined;
-    onclear?: (() => void) | undefined;
-    onCreate?: ((value: string) => void) | undefined;
-    onDropdownVisibleChange?: ((open: boolean) => void) | undefined;
-    onOpenChange?: ((open: boolean) => void) | undefined;
-    onPopupScroll?: ((event: Event) => void) | undefined;
-  }
+  import {
+    buildRichSelectOptionLabelMap,
+    canCreateRichSelectQuery,
+    computeRichSelectActiveScrollTop,
+    computeRichSelectVirtualWindow,
+    evaluateRichSelectTriggerKeydown,
+    filterRichSelectOptions,
+    formatRichSelectEmitValue,
+    resolveRichSelectSize,
+    toRichSelectScalarArray,
+    type RichSelectProps,
+    type RichSelectValue,
+  } from './rich-select-helpers.js';
 
   let {
-    id,
     value = $bindable(),
-    defaultValue,
-    options: rawOptions = [],
-    fieldNames,
-    mode,
-    multiple = false,
-    maxCount,
-    maxTagCount,
-    maxTagPlaceholder,
-    tokenSeparators,
-    labelInValue = false,
-    optionLabelProp,
-    popupMatchSelectWidth = true,
-    showArrow = true,
-    prefix,
-    suffixIcon,
-    virtual,
-    virtualList = false,
-    virtualItemHeight,
-    itemHeight,
-    allowCreate = false,
-    showSearch = false,
-    optionFilterProp,
-    filterOption = true,
-    allowClear = false,
-    loading = false,
-    hasMore = false,
-    loadingMore = false,
-    loadMoreThreshold = 32,
-    onLoadMore,
-    disabled: disabledProp,
-    size: sizeProp,
-    variant: variantProp,
-    status = 'normal',
-    placeholder,
-    emptyText,
-    notFoundContent,
-    ariaLabel,
     open: openProp = $bindable<boolean | undefined>(undefined),
-    defaultOpen = false,
     class: className = '',
-    classNames,
-    styles,
-    header,
-    footer,
-    dropdownRender,
-    renderOption,
-    renderTag,
-    onchange,
-    onChange,
-    onsearch,
-    onSearch,
-    onclear,
-    onCreate,
-    onDropdownVisibleChange,
-    onOpenChange,
-    onPopupScroll,
-  }: Props = $props();
+    ...p
+  }: RichSelectProps = $props();
+
+  const id = $derived(p.id);
+  const rawOptions = $derived(p.options ?? []);
+  const fieldNames = $derived(p.fieldNames);
+  const mode = $derived(p.mode);
+  const multiple = $derived(p.multiple ?? false);
+  const maxCount = $derived(p.maxCount);
+  const maxTagCount = $derived(p.maxTagCount);
+  const maxTagPlaceholder = $derived(p.maxTagPlaceholder);
+  const tokenSeparators = $derived(p.tokenSeparators);
+  const labelInValue = $derived(p.labelInValue ?? false);
+  const optionLabelProp = $derived(p.optionLabelProp);
+  const popupMatchSelectWidth = $derived(p.popupMatchSelectWidth ?? true);
+  const showArrow = $derived(p.showArrow ?? true);
+  const prefix = $derived(p.prefix);
+  const suffixIcon = $derived(p.suffixIcon);
+  const allowClear = $derived(p.allowClear ?? false);
+  const loading = $derived(p.loading ?? false);
+  const hasMore = $derived(p.hasMore ?? false);
+  const loadingMore = $derived(p.loadingMore ?? false);
+  const loadMoreThreshold = $derived(p.loadMoreThreshold ?? 32);
+  const onLoadMore = $derived(p.onLoadMore);
+  const status = $derived(p.status ?? 'normal');
+  const placeholder = $derived(p.placeholder);
+  const emptyText = $derived(p.emptyText);
+  const notFoundContent = $derived(p.notFoundContent);
+  const ariaLabel = $derived(p.ariaLabel);
+  const header = $derived(p.header);
+  const footer = $derived(p.footer);
+  const dropdownRender = $derived(p.dropdownRender);
+  const renderOption = $derived(p.renderOption);
+  const renderTag = $derived(p.renderTag);
 
   const i18n = useTranslation();
   const config = useComponentConfig();
   const renderEmpty = useRenderEmpty();
   const formCtx = useOptionalDeclarativeFormContext();
-  const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
+  const disabled = $derived(p.disabled ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
   const selectDefaults = $derived(config.componentDefaults['Select'] ?? {});
-  const resolvedSize = $derived.by((): RichSelectSize => {
-    const raw = sizeProp ?? formCtx?.size() ?? selectDefaults.size;
-    if (raw) return raw as RichSelectSize;
-    if (config.componentSize === 'mini') return 'mini';
-    if (config.density === 'compact' || config.componentSize === 'sm') return 'compact';
-    if (config.componentSize === 'lg') return 'large';
-    return 'default';
-  });
+  const resolvedSize = $derived(
+    resolveRichSelectSize(p.size ?? formCtx?.size() ?? selectDefaults.size, config.componentSize, config.density),
+  );
   const resolvedVariant = $derived<ControlVariant | undefined>(
-    variantProp ?? (selectDefaults.variant as ControlVariant | undefined) ?? config.variant,
+    p.variant ?? (selectDefaults.variant as ControlVariant | undefined) ?? config.variant,
   );
   const isMultiple = $derived(multiple || mode === 'multiple' || mode === 'tags');
   const resolvedEmptyText = $derived(notFoundContent ?? emptyText);
-  const effectiveAllowCreate = $derived(allowCreate || mode === 'tags');
-  const effectiveShowSearch = $derived(showSearch || mode === 'tags' || effectiveAllowCreate);
+  const effectiveAllowCreate = $derived((p.allowCreate ?? false) || mode === 'tags');
+  const effectiveShowSearch = $derived((p.showSearch ?? false) || mode === 'tags' || effectiveAllowCreate);
 
-  let internalValue = $state<string | number | SelectLabeledValue | null | (string | number | SelectLabeledValue)[]>(
-    untrack(() => defaultValue ?? (multiple || mode === 'multiple' || mode === 'tags' ? [] : null)),
+  let internalValue = $state<RichSelectValue>(
+    untrack(() => p.defaultValue ?? ((p.multiple ?? false) || p.mode === 'multiple' || p.mode === 'tags' ? [] : null)),
   );
-  let internalOpen = $state(untrack(() => defaultOpen));
+  let internalOpen = $state(untrack(() => p.defaultOpen ?? false));
   const isControlledOpen = $derived(openProp !== undefined);
   const open = $derived(openProp !== undefined ? openProp : internalOpen);
   let query = $state('');
@@ -221,87 +128,49 @@
       },
       configClassNames: config.semanticClassNames,
       configStyles: config.semanticStyles,
-      classNames,
-      styles,
+      classNames: p.classNames,
+      styles: p.styles,
     }),
   );
 
   function setOpen(next: boolean): void {
-    if (!isControlledOpen) {
-      internalOpen = next;
-    }
+    if (!isControlledOpen) internalOpen = next;
     if (!next) query = '';
-    onOpenChange?.(next);
-    onDropdownVisibleChange?.(next);
+    p.onOpenChange?.(next);
+    p.onDropdownVisibleChange?.(next);
   }
 
-  const unwrapScalar = (item: string | number | SelectLabeledValue): string | number =>
-    typeof item === 'object' && item !== null ? item.value : item;
-
   const currentValue = $derived(value !== undefined ? value : internalValue);
-  const selectedArray = $derived.by((): (string | number)[] => {
-    if (Array.isArray(currentValue)) return currentValue.map(unwrapScalar);
-    if (currentValue === null || currentValue === undefined || currentValue === '') return [];
-    return [unwrapScalar(currentValue)];
-  });
-
-  const normalizedOptions = $derived([
-    ...normalizeSelectOptions(rawOptions, fieldNames),
-    ...createdItems,
-  ]);
-
-  const filteredOptions = $derived.by(() => {
-    if (!effectiveShowSearch || filterOption === false || !query.trim()) return normalizedOptions;
-    if (typeof filterOption === 'function') {
-      return normalizedOptions.filter((opt) => filterOption(query, opt));
-    }
-    if (optionFilterProp) {
-      const q = query.trim().toLowerCase();
-      return normalizedOptions.filter((opt) => {
-        const raw = optionFilterProp === 'label'
-          ? opt.label
-          : optionFilterProp === 'value'
-            ? opt.value
-            : (opt.extra?.[optionFilterProp] ?? opt.label);
-        return String(raw ?? '').toLowerCase().includes(q);
-      });
-    }
-    return normalizedOptions.filter((opt) => defaultFilterSelectOption(query, opt));
-  });
+  const selectedArray = $derived(toRichSelectScalarArray(currentValue));
+  const normalizedOptions = $derived([...normalizeSelectOptions(rawOptions, fieldNames), ...createdItems]);
+  const filteredOptions = $derived(
+    filterRichSelectOptions({
+      normalizedOptions,
+      effectiveShowSearch,
+      filterOption: p.filterOption ?? true,
+      query,
+      optionFilterProp: p.optionFilterProp,
+    }),
+  );
 
   const useVirtual = $derived(
-    virtual !== false && (Boolean(virtual || virtualList) || normalizedOptions.length > 200),
+    p.virtual !== false && (Boolean(p.virtual || (p.virtualList ?? false)) || normalizedOptions.length > 200),
   );
-  const VIRTUAL_ITEM_H = $derived(Math.max(20, virtualItemHeight ?? itemHeight ?? 30));
+  const VIRTUAL_ITEM_H = $derived(Math.max(20, p.virtualItemHeight ?? p.itemHeight ?? 30));
   const VIRTUAL_VISIBLE = 12;
   const virtualRows = $derived(buildComboboxVirtualRows(filteredOptions));
-  const virtualWindow = $derived.by(() => {
-    const start = Math.max(0, Math.floor(listScrollTop / VIRTUAL_ITEM_H) - 2);
-    const end = Math.min(virtualRows.length, start + VIRTUAL_VISIBLE + 4);
-    return {
-      start,
-      end,
-      topPad: start * VIRTUAL_ITEM_H,
-      bottomPad: Math.max(0, (virtualRows.length - end) * VIRTUAL_ITEM_H),
-      rows: virtualRows.slice(start, end),
-    };
-  });
-
+  const virtualWindow = $derived(
+    computeRichSelectVirtualWindow(virtualRows, listScrollTop, VIRTUAL_ITEM_H, VIRTUAL_VISIBLE),
+  );
   const effectiveMaxTagCount = $derived<number | undefined>(
     maxTagCount === 'responsive' ? responsiveTagCount : maxTagCount,
   );
 
   function measureResponsiveTags(): void {
-    if (maxTagCount !== 'responsive' || !isMultiple) {
-      responsiveTagCount = undefined;
-      return;
-    }
-    responsiveTagCount = measureSelectResponsiveTagFit(
-      tagContainerEl,
-      selectedArray,
-      tagWidthCache,
-      effectiveShowSearch ? 72 : 44,
-    );
+    responsiveTagCount =
+      maxTagCount === 'responsive' && isMultiple
+        ? measureSelectResponsiveTagFit(tagContainerEl, selectedArray, tagWidthCache, effectiveShowSearch ? 72 : 44)
+        : undefined;
   }
 
   $effect(() => {
@@ -318,81 +187,36 @@
   });
 
   const grouped = $derived(groupSelectOptions(filteredOptions));
-
-  const optionLabelMap = $derived.by(() => {
-    const map = new Map<string | number, string>();
-    for (const opt of normalizedOptions) {
-      const display = optionLabelProp
-        ? String(opt.extra?.[optionLabelProp] ?? (optionLabelProp === 'value' ? opt.value : opt.label))
-        : opt.label;
-      map.set(opt.value, display);
-    }
-    return map;
-  });
-
-  const canCreateQuery = $derived.by(() => {
-    if (!effectiveAllowCreate) return false;
-    const trimmed = query.trim();
-    if (!trimmed) return false;
-    const lower = trimmed.toLowerCase();
-    return !normalizedOptions.some(
-      (opt) => opt.label.toLowerCase() === lower || String(opt.value).toLowerCase() === lower,
-    );
-  });
-
+  const optionLabelMap = $derived(buildRichSelectOptionLabelMap(normalizedOptions, optionLabelProp));
+  const canCreateQuery = $derived(canCreateRichSelectQuery(effectiveAllowCreate, query, normalizedOptions));
   const activeDescendantId = $derived.by(() => {
     if (!open) return undefined;
-    if (canCreateQuery && (activeIndex === -1 || filteredOptions.length === 0)) {
-      return createOptionId;
-    }
-    if (activeIndex >= 0 && activeIndex < filteredOptions.length) {
-      return optionId(activeIndex);
-    }
-    return undefined;
+    if (canCreateQuery && (activeIndex === -1 || filteredOptions.length === 0)) return createOptionId;
+    return activeIndex >= 0 && activeIndex < filteredOptions.length ? optionId(activeIndex) : undefined;
   });
 
   function scrollActiveIntoView(): void {
     if (!useVirtual || activeIndex < 0) return;
-    const rowIdx = virtualRows.findIndex((row) => row.kind === 'option' && row.optionIndex === activeIndex);
-    if (rowIdx < 0) return;
-    const top = rowIdx * VIRTUAL_ITEM_H;
-    const bottom = top + VIRTUAL_ITEM_H;
-    const viewport = VIRTUAL_VISIBLE * VIRTUAL_ITEM_H;
-    if (top < listScrollTop) listScrollTop = top;
-    else if (bottom > listScrollTop + viewport) listScrollTop = bottom - viewport;
+    const next = computeRichSelectActiveScrollTop(virtualRows, activeIndex, VIRTUAL_ITEM_H, VIRTUAL_VISIBLE, listScrollTop);
+    if (next === null) return;
+    listScrollTop = next;
     if (listboxEl) listboxEl.scrollTop = listScrollTop;
   }
 
-  function formatEmitValue(next: string | number | null | (string | number)[]): unknown {
-    if (!labelInValue) return next;
-    if (next === null) return null;
-    if (Array.isArray(next)) {
-      return next.map((v) => ({ value: v, label: optionLabelMap.get(v) ?? String(v) }));
-    }
-    return { value: next, label: optionLabelMap.get(next) ?? String(next) };
-  }
-
   function commitValue(next: string | number | null | (string | number)[]): void {
-    const formatted = formatEmitValue(next) as typeof internalValue;
+    const formatted = formatRichSelectEmitValue(next, labelInValue, optionLabelMap);
     if (value !== undefined) value = formatted;
     else internalValue = formatted;
-    onchange?.(formatted);
-    onChange?.(formatted);
+    p.onchange?.(formatted);
+    p.onChange?.(formatted);
   }
 
   function handleTokenQueryInput(rawVal: string): void {
     query = rawVal;
     if (effectiveAllowCreate && tokenSeparators && tokenSeparators.length > 0 && rawVal) {
-      const splitRes = splitSelectTokenInput(
-        rawVal,
-        tokenSeparators,
-        normalizedOptions,
-        selectedArray,
-        isMultiple,
-        maxCount,
-      );
+      const splitRes = splitSelectTokenInput(rawVal, tokenSeparators, normalizedOptions, selectedArray, isMultiple, maxCount);
       if (splitRes) {
-        for (const item of splitRes.added) onCreate?.(String(item.value));
+        for (const item of splitRes.added) p.onCreate?.(String(item.value));
         if (splitRes.added.length > 0) createdItems = [...createdItems, ...splitRes.added];
         if (isMultiple) commitValue(splitRes.nextSelected);
         else if (splitRes.singleValue) commitValue(splitRes.singleValue);
@@ -400,13 +224,9 @@
         return;
       }
     }
-    onsearch?.(rawVal);
-    onSearch?.(rawVal);
-    const trimmed = rawVal.trim().toLowerCase();
-    const willCreate = effectiveAllowCreate && Boolean(trimmed) && !normalizedOptions.some(
-      (opt) => opt.label.toLowerCase() === trimmed || String(opt.value).toLowerCase() === trimmed,
-    );
-    activeIndex = willCreate ? -1 : 0;
+    p.onsearch?.(rawVal);
+    p.onSearch?.(rawVal);
+    activeIndex = canCreateRichSelectQuery(effectiveAllowCreate, rawVal, normalizedOptions) ? -1 : 0;
     listScrollTop = 0;
   }
 
@@ -415,8 +235,7 @@
     if (isMultiple) {
       const exists = selectedArray.includes(opt.value);
       if (!exists && maxCount !== undefined && selectedArray.length >= maxCount) return;
-      const next = exists ? selectedArray.filter((v) => v !== opt.value) : [...selectedArray, opt.value];
-      commitValue(next);
+      commitValue(exists ? selectedArray.filter((v) => v !== opt.value) : [...selectedArray, opt.value]);
       return;
     }
     commitValue(opt.value);
@@ -424,28 +243,22 @@
   }
 
   function removeTag(target: string | number): void {
-    if (disabled) return;
-    if (isMultiple) {
-      commitValue(selectedArray.filter((v) => v !== target));
-    } else {
-      commitValue(null);
-    }
+    if (!disabled) commitValue(isMultiple ? selectedArray.filter((v) => v !== target) : null);
   }
 
   function handleClear(event: MouseEvent): void {
     event.stopPropagation();
     if (disabled) return;
     commitValue(isMultiple ? [] : null);
-    onclear?.();
+    p.onclear?.();
     query = '';
   }
 
   function createCurrent(): void {
     const trimmed = query.trim();
     if (!trimmed || !canCreateQuery) return;
-    const item: SelectOptionItem = { value: trimmed, label: trimmed };
-    createdItems = [...createdItems, item];
-    onCreate?.(trimmed);
+    createdItems = [...createdItems, { value: trimmed, label: trimmed }];
+    p.onCreate?.(trimmed);
     if (isMultiple) {
       commitValue([...selectedArray, trimmed]);
       query = '';
@@ -459,52 +272,37 @@
   function handleListboxScroll(e: Event): void {
     const el = e.currentTarget as HTMLElement;
     if (useVirtual) listScrollTop = el.scrollTop;
-    onPopupScroll?.(e);
+    p.onPopupScroll?.(e);
     if (hasMore && !loadingMore && !loading && onLoadMore && shouldTriggerPickerLoadMore(el, loadMoreThreshold)) {
       onLoadMore();
     }
   }
 
   function handleTriggerKeydown(event: KeyboardEvent): void {
-    if (disabled) return;
-    const minIndex = canCreateQuery ? -1 : 0;
-    const maxIndex = filteredOptions.length - 1;
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      if (!open) {
-        setOpen(true);
-        activeIndex = minIndex;
-        return;
-      }
-      if (maxIndex >= minIndex) {
-        activeIndex = event.key === 'ArrowDown'
-          ? (activeIndex >= maxIndex ? minIndex : activeIndex + 1)
-          : (activeIndex <= minIndex ? maxIndex : activeIndex - 1);
-        scrollActiveIntoView();
-      }
-    } else if (event.key === 'Home' && open && maxIndex >= minIndex) {
-      event.preventDefault();
-      activeIndex = minIndex;
+    const action = evaluateRichSelectTriggerKeydown({
+      event,
+      disabled,
+      open,
+      canCreateQuery,
+      filteredLength: filteredOptions.length,
+      activeIndex,
+      isMultiple,
+      query,
+      selectedArray,
+    });
+    if (!action) return;
+    if (action.type === 'open') {
+      setOpen(true);
+      activeIndex = action.nextIndex;
+    } else if (action.type === 'move') {
+      activeIndex = action.nextIndex;
       scrollActiveIntoView();
-    } else if (event.key === 'End' && open && maxIndex >= minIndex) {
-      event.preventDefault();
-      activeIndex = maxIndex;
-      scrollActiveIntoView();
-    } else if (event.key === 'Enter' && open) {
-      event.preventDefault();
-      if (canCreateQuery && (activeIndex === -1 || filteredOptions.length === 0)) {
-        createCurrent();
-      } else {
-        const activeOption = filteredOptions[activeIndex];
-        if (activeOption) selectOption(activeOption);
-      }
-    } else if (event.key === 'Escape' && open) {
-      event.preventDefault();
-      setOpen(false);
-    } else if (event.key === 'Backspace' && isMultiple && !query && selectedArray.length > 0) {
-      const last = selectedArray.at(-1);
-      if (last !== undefined) removeTag(last);
-    }
+    } else if (action.type === 'create') createCurrent();
+    else if (action.type === 'select') {
+      const activeOption = filteredOptions[action.index];
+      if (activeOption) selectOption(activeOption);
+    } else if (action.type === 'close') setOpen(false);
+    else if (action.type === 'remove-last') removeTag(action.value);
   }
 </script>
 

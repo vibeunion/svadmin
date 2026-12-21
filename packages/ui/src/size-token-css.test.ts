@@ -1,11 +1,15 @@
 import { readFileSync } from 'node:fs';
+import { readResolvedCssFile } from '../test/read-resolved-css.js';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import postcss from 'postcss';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
-const read = (path: string) => readFileSync(join(currentDir, path), 'utf8');
+const read = (path: string) =>
+  path.startsWith('styles/')
+    ? readResolvedCssFile(join(currentDir, path))
+    : readFileSync(join(currentDir, path), 'utf8');
 
 const appCss = [
   'styles/tokens.css',
@@ -13,7 +17,9 @@ const appCss = [
   'styles/component-tokens.css',
   'styles/anatomy.css',
   'styles/aliases.css',
-].map(read).join('\n');
+]
+  .map(read)
+  .join('\n');
 const tailwindEntry = read('tailwind.css');
 const anatomyCss = read('styles/anatomy.css');
 const recipes = read('recipes.ts');
@@ -33,8 +39,16 @@ function filterAnatomyRules(pattern: RegExp): string {
 
 /** Stylesheets and inline component blocks that must stay token-only. */
 const TOKEN_ONLY_SOURCES: readonly [string, string][] = [
-  ['anatomy:app-shell', filterAnatomyRules(/(?:\.svadmin-app-shell(?:__|$|\s|:|\[)|^\[dir="rtl"\]\s+\.svadmin-app-shell)/)],
-  ['anatomy:page-chrome', filterAnatomyRules(/(?:\.svadmin-(?:page-header|breadcrumbs|filter-toolbar)(?:__|$|-|\s|:|\[)|^\[data-svadmin-skip-link\])/)],
+  [
+    'anatomy:app-shell',
+    filterAnatomyRules(/(?:\.svadmin-app-shell(?:__|$|\s|:|\[)|^\[dir="rtl"\]\s+\.svadmin-app-shell)/),
+  ],
+  [
+    'anatomy:page-chrome',
+    filterAnatomyRules(
+      /(?:\.svadmin-(?:page-header|breadcrumbs|filter-toolbar)(?:__|$|-|\s|:|\[)|^\[data-svadmin-skip-link\])/,
+    ),
+  ],
   ['anatomy:data-panel', filterAnatomyRules(/\.svadmin-data-panel(?:__|$|\s|:|\[)/)],
   ['components/AppShellPage.svelte', componentStyle(shellComponent)],
   ['components/content/PageSection.svelte', componentStyle(pageSectionComponent)],
@@ -61,7 +75,8 @@ const RAW_LENGTH_ALLOWLIST: Record<string, readonly string[]> = {
 };
 
 // `m-0` and friends are structural resets; any non-zero step must be a token.
-const BARE_SPACING = /(?<![-\w])(?:gap|space-[xy]|p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr)-(?:[1-9]\d*(?:\.\d+)?|0\.\d+)\b/;
+const BARE_SPACING =
+  /(?<![-\w])(?:gap|space-[xy]|p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr)-(?:[1-9]\d*(?:\.\d+)?|0\.\d+)\b/;
 const BARE_LENGTH = /(?<![\w-])-?\d*\.?\d+(?:rem|px|em)\b/g;
 const BARE_TYPE = /(?<![-\w])(?:text-(?:xs|sm|base|lg|xl|2xl|3xl)|leading-(?:none|tight|snug|normal|relaxed|loose))\b/;
 
@@ -178,10 +193,19 @@ describe('size token contract', () => {
   it('declares each size token exactly once so no second density baseline appears', () => {
     const counts = new Map<string, number>();
     postcss.parse(appCss).walkDecls((decl) => {
-      if (!/^--svadmin-(?:control-h|row-h|table-head-h|table-state-min-h|space-\d|text-(?:caption|label|body|section|title)|leading-|section-gap|measure|focus-width|shell-|chrome-)/.test(decl.prop)) return;
+      if (
+        !/^--svadmin-(?:control-h|row-h|table-head-h|table-state-min-h|space-\d|text-(?:caption|label|body|section|title)|leading-|section-gap|measure|focus-width|shell-|chrome-)/.test(
+          decl.prop,
+        )
+      )
+        return;
       // 卡面工作区允许在 [data-svadmin-surface-style] 上做局部密度覆盖，
       // 但不能新增第二份全局基线。
-      if (decl.parent?.type === 'rule' && /\[data-svadmin-surface-style|\.svadmin-app-shell|\.layout-clean-flat/.test(String(decl.parent.selector))) return;
+      if (
+        decl.parent?.type === 'rule' &&
+        /\[data-svadmin-surface-style|\.svadmin-app-shell|\.layout-clean-flat/.test(String(decl.parent.selector))
+      )
+        return;
       counts.set(decl.prop, (counts.get(decl.prop) ?? 0) + 1);
     });
     expect([...counts].filter(([, count]) => count > 1).map(([name]) => name)).toEqual([]);
@@ -244,7 +268,11 @@ describe('chrome class namespaces', () => {
     const rules: [string, string, RegExp][] = [
       ['anatomy:app-shell', filterAnatomyRules(/\.svadmin-app-shell(?:__|$)/), /^svadmin-app-shell(?:__|$)/],
       ['anatomy:data-panel', filterAnatomyRules(/\.svadmin-data-panel(?:__|$)/), /^svadmin-data-panel(?:__|$)/],
-      ['anatomy:page-chrome', filterAnatomyRules(/\.svadmin-(?:page-header|breadcrumbs|filter-toolbar)(?:__|$|-)/), /^svadmin-(?:page-header|breadcrumbs|filter-toolbar)(?:__|$|-)/],
+      [
+        'anatomy:page-chrome',
+        filterAnatomyRules(/\.svadmin-(?:page-header|breadcrumbs|filter-toolbar)(?:__|$|-)/),
+        /^svadmin-(?:page-header|breadcrumbs|filter-toolbar)(?:__|$|-)/,
+      ],
     ];
     for (const [label, css, pattern] of rules) {
       const classes = new Set<string>();

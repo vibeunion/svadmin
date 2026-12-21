@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { readResolvedCssFile } from '../../test/read-resolved-css.js';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -18,15 +19,8 @@ import LoginTemplate from './templates/LoginTemplate.svelte';
 import { createFormController, useWatch } from './form-context.svelte.js';
 import { COMPONENT_TOKEN_REGISTRY, normalizeComponentTokenVar } from '../component-tokens.js';
 import { notification } from '../notifications.svelte.js';
-import {
-  resetUiPreferences,
-  uiPreferences,
-  updateUiPreferences,
-} from '../ui-preferences.svelte.js';
-import {
-  exportUiPreferencesSnapshot,
-  importUiPreferencesSnapshot,
-} from '../ui-preferences-snapshot.js';
+import { resetUiPreferences, uiPreferences, updateUiPreferences } from '../ui-preferences.svelte.js';
+import { exportUiPreferencesSnapshot, importUiPreferencesSnapshot } from '../ui-preferences-snapshot.js';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const stylesDir = join(currentDir, '..', 'styles');
@@ -35,7 +29,7 @@ function readStylesBundle(): string {
   return [
     readFileSync(join(stylesDir, 'base.css'), 'utf8'),
     readFileSync(join(stylesDir, 'component-tokens.css'), 'utf8'),
-    readFileSync(join(stylesDir, 'anatomy.css'), 'utf8'),
+    readResolvedCssFile(join(stylesDir, 'anatomy.css')),
     readFileSync(join(stylesDir, '..', '..', '..', 'ui-enterprise', 'styles', 'enterprise-components.css'), 'utf8'),
   ].join('\n');
 }
@@ -116,12 +110,33 @@ describe('visual parity, component tokens, illustrations, and Form useWatch', ()
     const componentTokensCss = readFileSync(join(stylesDir, 'component-tokens.css'), 'utf8');
     const groups = new Set(COMPONENT_TOKEN_REGISTRY.map((spec) => spec.component));
     const newlyAddedGroups = new Set([
-      'Alert', 'Badge', 'Switch', 'Slider', 'Progress',
-      'Popover', 'Dropdown', 'Upload', 'Notification', 'Descriptions',
-      'Avatar', 'Breadcrumb', 'Rate', 'Statistic', 'Skeleton',
-      'ProTable', 'ProForm', 'ProCard', 'PageContainer', 'ApprovalCenter',
-      'KanbanBoard', 'GanttChart', 'PivotTable', 'Surface', 'Splitter',
-      'Tour', 'Watermark',
+      'Alert',
+      'Badge',
+      'Switch',
+      'Slider',
+      'Progress',
+      'Popover',
+      'Dropdown',
+      'Upload',
+      'Notification',
+      'Descriptions',
+      'Avatar',
+      'Breadcrumb',
+      'Rate',
+      'Statistic',
+      'Skeleton',
+      'ProTable',
+      'ProForm',
+      'ProCard',
+      'PageContainer',
+      'ApprovalCenter',
+      'KanbanBoard',
+      'GanttChart',
+      'PivotTable',
+      'Surface',
+      'Splitter',
+      'Tour',
+      'Watermark',
     ]);
     expect(groups.size).toBe(47);
     expect(COMPONENT_TOKEN_REGISTRY.length).toBe(184);
@@ -135,7 +150,9 @@ describe('visual parity, component tokens, illustrations, and Form useWatch', ()
     }
     expect(css).toContain('color-mix(in srgb, var(--primary) 24%, var(--svadmin-menu-dark-bg))');
     expect(css).toContain('[data-svadmin-surface-style="carded"]');
-    expect(css).toContain('[dir="rtl"] .svadmin-auto-table__desktop[data-scroll-start="true"] [data-sticky-edge="left"]');
+    expect(css).toContain(
+      '[dir="rtl"] .svadmin-auto-table__desktop[data-scroll-start="true"] [data-sticky-edge="left"]',
+    );
 
     const mediumGroupView = render(ConfigProvider, {
       props: {
@@ -271,7 +288,9 @@ describe('visual parity, component tokens, illustrations, and Form useWatch', ()
     const formEl = view.container.querySelector('[data-svadmin-component="QueryFilter"]');
     expect(formEl?.getAttribute('data-actions-layout')).toBe('vertical-split');
     expect(formEl?.querySelector('button.svadmin-btn-search[data-slot="button"]')).not.toBeNull();
-    expect(formEl?.querySelector('button.svadmin-btn-reset[data-slot="button"]')?.getAttribute('data-variant')).toBe('secondary');
+    expect(formEl?.querySelector('button.svadmin-btn-reset[data-slot="button"]')?.getAttribute('data-variant')).toBe(
+      'secondary',
+    );
   });
 
   it('renders LoginTemplate dark-carousel hero and FileUpload picture-circle tile', () => {
@@ -285,7 +304,9 @@ describe('visual parity, component tokens, illustrations, and Form useWatch', ()
       props: { listType: 'picture-circle', maxFiles: 1 },
     });
     expect(uploadView.container.querySelector('.svadmin-upload--picture-circle')).not.toBeNull();
-    expect(uploadView.container.querySelector('[data-svadmin-upload-picture-trigger]')?.className).toContain('rounded-full');
+    expect(uploadView.container.querySelector('[data-svadmin-upload-picture-trigger]')?.className).toContain(
+      'rounded-full',
+    );
   });
 
   it('supports Notification showProgress bar, stack threshold collapse, and ProForm-compatible useWatch', async () => {

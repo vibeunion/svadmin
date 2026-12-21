@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { readResolvedCssFile } from '../test/read-resolved-css.js';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -7,7 +8,7 @@ import selectorParser from 'postcss-selector-parser';
 
 const sourceDir = dirname(fileURLToPath(import.meta.url));
 const components = ['PageHeader.svelte', 'Breadcrumbs.svelte', 'content/FilterToolbar.svelte'];
-const anatomyCss = readFileSync(join(sourceDir, 'styles', 'anatomy.css'), 'utf8');
+const anatomyCss = readResolvedCssFile(join(sourceDir, 'styles', 'anatomy.css'));
 const baseCss = readFileSync(join(sourceDir, 'styles', 'base.css'), 'utf8');
 
 describe('semantic page chrome', () => {
@@ -43,12 +44,16 @@ describe('semantic page chrome', () => {
     const classes = new Set<string>();
     postcss.parse(anatomyCss).walkRules((rule) => {
       selectorParser((selectors) => {
-        selectors.walkClasses((node) => { classes.add(node.value); });
+        selectors.walkClasses((node) => {
+          classes.add(node.value);
+        });
       }).processSync(rule.selector);
     });
     for (const file of components) {
       const source = readFileSync(join(sourceDir, 'components', file), 'utf8');
-      for (const [name] of source.matchAll(/svadmin-(?:page-header|filter-toolbar|breadcrumbs)(?:__[a-z-]+|--[a-z-]+)?/g)) {
+      for (const [name] of source.matchAll(
+        /svadmin-(?:page-header|filter-toolbar|breadcrumbs)(?:__[a-z-]+|--[a-z-]+)?/g,
+      )) {
         expect(classes.has(name), `${file}: missing ${name}`).toBe(true);
       }
     }

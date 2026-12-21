@@ -8,16 +8,10 @@
     WorkspaceTabLimitReachedDetail,
     WorkspaceTabOpenResult,
   } from '@svadmin/ui/components/MultiTabKeepAlive.svelte';
-  import {
-    createWorkspaceTabStateAdapter,
-    type ListStateSnapshot,
-    type WorkspaceDraftJsonObject,
-    type WorkspaceTabStateAdapter,
-  } from '@svadmin/ui';
+  import { createWorkspaceTabStateAdapter, type ListStateSnapshot, type WorkspaceTabStateAdapter } from '@svadmin/ui';
   import WorkspaceTabsView from './WorkspaceTabsView.svelte';
   import {
     adapterDraftFields,
-    businessDraftValues,
     createSessionTabStateStorage,
     createSyncSenderId,
     createWorkspaceEditorTab,
@@ -27,23 +21,14 @@
     DEFAULT_EDITOR_RECORD_ID,
     DEFAULT_RESOURCE,
     DEFAULT_RESOURCES,
-    DRAFT_BASELINE_KEY,
-    draftFieldKeys,
     encodePersistedListState,
-    isRecord,
-    MAX_TABS,
-    parseRequestedWorkspaceTab,
-    parseSyncTabIds,
-    parseWorkspaceTabId,
     type PendingRemoteTabState,
     readStoredWorkspaceTabs,
     TAB_STATE_KEY_PREFIX,
     TAB_SYNC_VERSION,
-    stableDraftJson,
     validWorkspaceTabIds,
     withoutTab,
     workspaceSessionScope,
-    workspaceSyncChannelName,
     workspaceTenantScope,
     workspaceUserScope,
     writeStoredWorkspaceTabs,
@@ -51,39 +36,39 @@
     type WorkspaceResource,
     type WorkspaceTabsSyncMessage,
   } from './workspace-tabs-model';
+  import {
+    attachWorkspaceExitCaptureListeners,
+    buildPersistableWorkspaceTabPayload,
+    collectPendingWorkspaceDrafts,
+    evaluateWorkspaceTabBeforeClose,
+    navigateLocationToWorkspaceTab,
+    openWorkspaceSyncBroadcastChannel,
+    persistWorkspaceEditorDraft,
+    replaceLocationWithEmptyWorkspace,
+    requestedWorkspaceTabIdFromLocation,
+    resolveHydratedWorkspaceTabSelection,
+    type PendingWorkspaceDraft,
+    type WorkspaceDraftEditorHandle,
+  } from './workspace-tabs-runtime';
   import { createWorkspaceScrollController } from './workspace-tabs-scroll';
   import './workspace-tabs.css';
+
   const adminContext = captureAdminContext();
   const i18n = useTranslation();
   const parsed = useParsed();
   const isZh = $derived(i18n.locale === 'zh-CN');
 
-  interface WorkspaceDraftEditorHandle {
-    restoreDraft(candidate: Record<string, unknown>): boolean;
-    cancelDraftRestore(): void;
-    getDraftToken(): symbol;
-  }
-
   function resourceLabel(resource: WorkspaceResource | EditableResource): string {
     return adminContext.getResource(resource).label || resource;
   }
 
-  function createTab(resource: WorkspaceResource): WorkspaceTab { return createWorkspaceTab(resource, resourceLabel(resource)); }
+  const createTab = (resource: WorkspaceResource): WorkspaceTab =>
+    createWorkspaceTab(resource, resourceLabel(resource));
+  const createEditorTab = (resource: EditableResource, recordId: string): WorkspaceTab =>
+    createWorkspaceEditorTab(resource, recordId, resourceLabel(resource), isZh);
+  const createTabFromId = (id: string): WorkspaceTab | undefined => createWorkspaceTabFromId(id, resourceLabel, isZh);
 
-  function createEditorTab(resource: EditableResource, recordId: string): WorkspaceTab {
-    return createWorkspaceEditorTab(resource, recordId, resourceLabel(resource), isZh);
-  }
-
-  function createTabFromId(id: string): WorkspaceTab | undefined {
-    return createWorkspaceTabFromId(id, resourceLabel, isZh);
-  }
-
-  function requestedTabIdFromLocation(): string | undefined {
-    if (typeof window === 'undefined') return undefined;
-    return parseRequestedWorkspaceTab(window.location.hash);
-  }
-
-  const initialRequestedTabId = untrack(requestedTabIdFromLocation);
+  const initialRequestedTabId = untrack(requestedWorkspaceTabIdFromLocation);
   const initialTabIds: string[] = [...DEFAULT_RESOURCES];
   if (initialRequestedTabId && !initialTabIds.includes(initialRequestedTabId as WorkspaceResource)) {
     initialTabIds.push(initialRequestedTabId);
@@ -102,9 +87,6 @@
   );
   let activeTabId = $state<string>(initialRequestedTabId ?? DEFAULT_RESOURCE);
   let notice = $state('');
-  interface PendingWorkspaceDraft {
-    data: Record<string, unknown>;
-  }
   let pendingDrafts = $state<Record<string, PendingWorkspaceDraft>>({});
   const suppressedDraftTabs = new Set<string>();
   const draftDirtyTabs = new Set<string>();
@@ -143,7 +125,6 @@
     const scope = sessionScope;
     if (scope === guardScope) return;
     guardScope = scope;
-    // 身份作用域变化后旧 editor guard 与其待确认动作全部退休；新表单会重新注册。
     editorGuards.clear();
     editorGuardTokens.clear();
     pendingDrafts = {};
@@ -160,33 +141,13 @@
     adapter?.dispose();
   });
 
-  onMount(() => {
-    const handlePageHide = () => scrollController.captureAllTabs(tabs);
-    const handleLocationChange = () => {
-      const path = (window.location.hash.replace(/^#/, '') || '/').split('?')[0] ?? '/';
-      if (path === '/workspace') return;
-      if (root?.isConnected) scrollController.captureAllTabs(tabs);
-    };
-    const handleDocumentClick = (event: MouseEvent) => {
-      const target = event.target instanceof Element ? event.target : undefined;
-      const anchor = target?.closest<HTMLAnchorElement>('a[href]');
-      if (!anchor) return;
-      const next = new URL(anchor.href, window.location.href);
-      const path = (next.hash.replace(/^#/, '') || next.pathname).split('?')[0] ?? '/';
-      if (path === '/workspace') return;
-      if (root?.isConnected) scrollController.captureAllTabs(tabs);
-    };
-    window.addEventListener('pagehide', handlePageHide);
-    window.addEventListener('hashchange', handleLocationChange);
-    window.addEventListener('popstate', handleLocationChange);
-    document.addEventListener('click', handleDocumentClick, true);
-    return () => {
-      window.removeEventListener('pagehide', handlePageHide);
-      window.removeEventListener('hashchange', handleLocationChange);
-      window.removeEventListener('popstate', handleLocationChange);
-      document.removeEventListener('click', handleDocumentClick, true);
-    };
-  });
+  onMount(() =>
+    attachWorkspaceExitCaptureListeners({
+      getRoot: () => root,
+      getTabs: () => tabs,
+      captureAllTabs: (currentTabs) => scrollController.captureAllTabs(currentTabs),
+    }),
+  );
 
   function currentAdapter(): WorkspaceTabStateAdapter | undefined {
     const scope = sessionScope;
@@ -195,7 +156,6 @@
     if (!adapter || adapterScope !== scope) {
       adapter?.dispose();
       adapter = createWorkspaceTabStateAdapter({
-        // 无租户的旧 example 继续使用 identity 作为兼容键；有租户时使用真实租户键。
         tenantId: tenantScope ?? scope,
         storage: createSessionTabStateStorage() ?? null,
         keyPrefix: TAB_STATE_KEY_PREFIX,
@@ -213,9 +173,7 @@
     draftDirtyTabs.delete(tabId);
   }
 
-  function workspaceTabIds(): string[] {
-    return validWorkspaceTabIds(tabs);
-  }
+  const workspaceTabIds = (): string[] => validWorkspaceTabIds(tabs);
 
   function postWorkspaceTabState(force = false): void {
     const scope = sessionScope;
@@ -253,8 +211,7 @@
   function applyRemoteTabState(tabIds: string[]): void {
     const nextIds = new Set(tabIds);
     const removed = tabs.filter((tab) => !nextIds.has(tab.id));
-    const protectedTabs = removed.filter((tab) => tab.dirty === true);
-    if (protectedTabs.length > 0) {
+    if (removed.some((tab) => tab.dirty === true)) {
       notice = isZh
         ? '其他窗口关闭了当前有未保存更改的标签，本窗口保留该标签。'
         : 'Another window closed a tab with unsaved changes; this window kept it open.';
@@ -276,20 +233,16 @@
     lastPublishedTabIds = JSON.stringify(workspaceTabIds());
   }
 
-  function markLocalTabCollectionChanged(): void {
+  const markLocalTabCollectionChanged = (): void => {
     tabSyncLocalMutation += 1;
-  }
+  };
 
-  function receiveRemoteTabState(
-    scope: string,
-    revision: number,
-    senderId: string,
-    tabIds: string[],
-  ): void {
+  function receiveRemoteTabState(scope: string, revision: number, senderId: string, tabIds: string[]): void {
     if (
-      revision < lastAcceptedStateRevision
-      || (revision === lastAcceptedStateRevision && senderId <= lastAcceptedStateSenderId)
-    ) return;
+      revision < lastAcceptedStateRevision ||
+      (revision === lastAcceptedStateRevision && senderId <= lastAcceptedStateSenderId)
+    )
+      return;
     tabSyncRevision = revision;
     lastAcceptedStateRevision = revision;
     lastAcceptedStateSenderId = senderId;
@@ -303,63 +256,21 @@
   function refreshPendingDrafts(): void {
     const tabAdapter = currentAdapter();
     if (!tabAdapter) return;
-    const next: Record<string, PendingWorkspaceDraft> = {};
-    for (const tab of tabs) {
-      const descriptor = parseWorkspaceTabId(tab.id);
-      if (descriptor?.kind !== 'editor') continue;
-      if (suppressedDraftTabs.has(tab.id)) continue;
-      const data = tabAdapter.restore({ id: tab.id, path: tab.path })?.draftData;
-      if (!data) continue;
-      const values = businessDraftValues(data, draftFieldKeys(descriptor.resource));
-      if (Object.keys(values).length === 0) continue;
-      next[tab.id] = { data };
-    }
-    pendingDrafts = next;
+    pendingDrafts = collectPendingWorkspaceDrafts(tabs, suppressedDraftTabs, tabAdapter);
   }
 
-  function persistEditorDraft(
-    tab: WorkspaceTab,
-    draft: Record<string, unknown> | undefined,
-    token: symbol,
-  ): void {
-    // 关闭/重挂后旧实例的迟到回调不能写入同 id 的新标签。
-    const editor = editorInstances[tab.id];
-    if (!editor || editor.getDraftToken() !== token) return;
-    if (!tabs.some((candidate) => candidate.id === tab.id)) return;
-    if (!draft) return;
-    const descriptor = parseWorkspaceTabId(tab.id);
-    if (descriptor?.kind !== 'editor') return;
-    const tabAdapter = currentAdapter();
-    if (!tabAdapter) return;
-    const fields = draftFieldKeys(descriptor.resource);
-    const values = businessDraftValues(draft, fields);
-    if (Object.keys(values).length === 0) return;
-    const baseline = draft[DRAFT_BASELINE_KEY];
-    const clean = isRecord(baseline)
-      && stableDraftJson(values) === stableDraftJson(businessDraftValues(baseline, fields));
-    if (clean) {
-      // 初始干净回调保留待确认快照；只有编辑后真实回到基线才清除旧草稿。
-      if (!draftDirtyTabs.has(tab.id)) return;
-      draftDirtyTabs.delete(tab.id);
-      const result = tabAdapter.clear({ id: tab.id });
-      if (result?.storage === 'failed') {
-        notice = isZh
-          ? '草稿删除失败，刷新后仍可能出现旧草稿。'
-          : 'The draft could not be deleted; it may reappear after refresh.';
-      }
-      return;
-    }
-    draftDirtyTabs.add(tab.id);
-    tabAdapter.capture(
-      { id: tab.id, path: tab.path },
-      { draft: true, draftData: draft as WorkspaceDraftJsonObject },
-    );
-    const issue = tabAdapter.getLastDraftDataIssue();
-    if (issue) {
-      notice = isZh
-        ? `草稿保存失败（${issue}），刷新后可能无法恢复。`
-        : `Draft could not be saved (${issue}); it may not be recoverable after refresh.`;
-    }
+  function persistEditorDraft(tab: WorkspaceTab, draft: Record<string, unknown> | undefined, token: symbol): void {
+    const nextNotice = persistWorkspaceEditorDraft({
+      tab,
+      draft,
+      token,
+      editor: editorInstances[tab.id],
+      tabs,
+      tabAdapter: currentAdapter(),
+      draftDirtyTabs,
+      isZh,
+    });
+    if (nextNotice) notice = nextNotice;
   }
 
   function confirmDraft(tab: WorkspaceTab): void {
@@ -370,14 +281,14 @@
       notice = isZh ? '草稿恢复失败：编辑器尚未就绪。' : 'Draft restore failed: the editor is not ready.';
       return;
     }
-    // 只有用户显式点击才调用实例入口；失败保留提示与候选，不自动重试。
     if (!editor.restoreDraft(pending.data)) {
       notice = isZh
         ? '草稿恢复失败，当前表单未改变。请重试或丢弃草稿。'
         : 'Draft restore failed and the form was left unchanged. Retry or discard the draft.';
       return;
     }
-    handleDraftRestored(tab.id);
+    pendingDrafts = withoutTab(pendingDrafts, tab.id);
+    suppressedDraftTabs.add(tab.id);
   }
 
   function discardDraft(tab: WorkspaceTab): void {
@@ -389,12 +300,6 @@
         ? '草稿删除失败，刷新后仍可能出现旧草稿。'
         : 'The draft could not be deleted; it may reappear after refresh.';
     }
-  }
-
-  function handleDraftRestored(tabId: string): void {
-    // 已确认的草稿继续保留到保存或丢弃，但不再重复弹出确认提示。
-    pendingDrafts = withoutTab(pendingDrafts, tabId);
-    suppressedDraftTabs.add(tabId);
   }
 
   function handleEditorSaved(tabId: string): void {
@@ -418,10 +323,7 @@
   function persistTabListState(tab: WorkspaceTab, snapshot: ListStateSnapshot): void {
     const tabAdapter = currentAdapter();
     if (!tabAdapter) return;
-    tabAdapter.capture(
-      { id: tab.id, path: tab.path },
-      { query: encodePersistedListState(tab, snapshot) },
-    );
+    tabAdapter.capture({ id: tab.id, path: tab.path }, { query: encodePersistedListState(tab, snapshot) });
   }
 
   const scrollController = createWorkspaceScrollController({
@@ -432,27 +334,15 @@
     requestAnimationFrame: (callback) => requestAnimationFrame(callback),
     cancelAnimationFrame: (handle) => cancelAnimationFrame(handle),
   });
+
   function replaceWithEmptyWorkspace(): void {
-    if (typeof window === 'undefined') return;
     pendingTabId = undefined;
-    const nextHash = '#/workspace';
-    if (window.location.hash === nextHash) return;
-    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${nextHash}`);
-    window.dispatchEvent(new PopStateEvent('popstate'));
+    replaceLocationWithEmptyWorkspace();
   }
 
   function navigateToTab(tab: WorkspaceTab | undefined, type: 'push' | 'replace'): void {
-    if (!tab) return;
-    if ((parsed.params['tab'] ?? '') === tab.id) return;
-
-    const nextHash = `/workspace?tab=${encodeURIComponent(tab.id)}`;
-    if (window.location.hash.replace(/^#/, '') === nextHash) return;
-    pendingTabId = tab.id;
-    const url = new URL(window.location.href);
-    url.hash = nextHash;
-    if (type === 'push') window.history.pushState(null, '', url.href);
-    else window.history.replaceState(null, '', url.href);
-    window.dispatchEvent(new PopStateEvent('popstate'));
+    const nextPending = navigateLocationToWorkspaceTab(tab, parsed.params['tab'] ?? '', type);
+    if (nextPending !== undefined) pendingTabId = nextPending;
   }
 
   function handleSelect(tab: WorkspaceTab): void {
@@ -464,16 +354,10 @@
   function handleClose(tabId: string): void {
     localTabsChanged = true;
     markLocalTabCollectionChanged();
-    scrollController.cancelRestore(tabId);
-    editorGuards.delete(tabId);
-    editorGuardTokens.delete(tabId);
-    forgetEditorInstance(tabId);
-    clearDraftUiState(tabId);
-    currentAdapter()?.clear({ id: tabId });
+    retireRemoteTab(tabId);
   }
 
   function registerEditorGuard(tabId: string, guard: (fn: () => void) => void): void {
-    // 每次注册都换新 token；旧表单迟到的确认回调不能关闭同一 id 的重开标签。
     editorGuardTokens.set(tabId, Symbol(tabId));
     editorGuards.set(tabId, guard);
   }
@@ -489,12 +373,7 @@
     if (index === -1) return;
     localTabsChanged = true;
     markLocalTabCollectionChanged();
-    scrollController.cancelRestore(tabId);
-    editorGuards.delete(tabId);
-    editorGuardTokens.delete(tabId);
-    forgetEditorInstance(tabId);
-    clearDraftUiState(tabId);
-    currentAdapter()?.clear({ id: tabId });
+    retireRemoteTab(tabId);
     const wasActive = activeTabId === tabId;
     tabs = tabs.filter((tab) => tab.id !== tabId);
     if (wasActive) {
@@ -502,26 +381,15 @@
     }
   }
 
-  function beforeClose(tab: WorkspaceTab): boolean {
-    const descriptor = parseWorkspaceTabId(tab.id);
-    if (descriptor?.kind !== 'editor') return true;
-    const guard = editorGuards.get(tab.id);
-    // 未注册 guard 的干净 editor 没有可保护的草稿；dirty 声明仍拒绝关闭。
-    if (!guard) return tab.dirty !== true;
-    const token = editorGuardTokens.get(tab.id);
-
-    let proceeded = false;
-    let guardReturned = false;
-    guard(() => {
-      proceeded = true;
-      if (!guardReturned) return;
-      if (disposed || editorGuardTokens.get(tab.id) !== token) return;
-      if (!tabs.some((candidate) => candidate.id === tab.id)) return;
-      closeTabById(tab.id);
+  const beforeClose = (tab: WorkspaceTab): boolean =>
+    evaluateWorkspaceTabBeforeClose({
+      tab,
+      editorGuards,
+      editorGuardTokens,
+      isDisposed: () => disposed,
+      hasTab: (tabId) => tabs.some((candidate) => candidate.id === tabId),
+      onDeferredClose: closeTabById,
     });
-    guardReturned = true;
-    return proceeded;
-  }
 
   function handleCloseAll(): void {
     localTabsChanged = true;
@@ -592,71 +460,36 @@
   $effect(() => {
     const scope = sessionScope;
     return untrack(() => {
-      if (!scope) {
+      const resetSyncState = (nextScope: string | undefined) => {
         tabSyncChannel?.close();
         tabSyncChannel = undefined;
         tabSyncReady += 1;
-        tabSyncScope = undefined;
+        tabSyncScope = nextScope;
         pendingRemoteTabState = undefined;
         lastPublishedTabIds = undefined;
         tabSyncRevision = 0;
         lastAcceptedStateRevision = 0;
         lastAcceptedStateSenderId = tabSyncSenderId;
+      };
+      if (!scope) {
+        resetSyncState(undefined);
         return;
       }
       if (tabSyncScope === scope && tabSyncChannel) return;
+      resetSyncState(scope);
 
-      tabSyncChannel?.close();
-      tabSyncChannel = undefined;
-      tabSyncReady += 1;
-      tabSyncScope = scope;
-      pendingRemoteTabState = undefined;
-      lastPublishedTabIds = undefined;
-      tabSyncRevision = 0;
-      lastAcceptedStateRevision = 0;
-      lastAcceptedStateSenderId = tabSyncSenderId;
-      if (typeof BroadcastChannel !== 'function') return;
-
-      const channel = new BroadcastChannel(workspaceSyncChannelName(scope));
-      const handleMessage = (event: MessageEvent<unknown>) => {
-        if (!isRecord(event.data)) return;
-        const message = event.data as Record<string, unknown>;
-        if (
-          message['version'] !== TAB_SYNC_VERSION
-          || message['scope'] !== scope
-          || message['senderId'] === tabSyncSenderId
-        ) return;
-        if (message['type'] === 'request') {
-          postWorkspaceTabState(true);
-          return;
-        }
-        if (message['type'] !== 'state') return;
-        const revision = message['revision'];
-        const senderId = message['senderId'];
-        if (
-          typeof revision !== 'number'
-          || !Number.isInteger(revision)
-          || revision < 0
-          || typeof senderId !== 'string'
-          || !senderId
-        ) return;
-        const tabIds = parseSyncTabIds(message['tabIds']);
-        if (tabIds) receiveRemoteTabState(scope, revision, senderId, tabIds);
-      };
-      channel.addEventListener('message', handleMessage);
-      tabSyncChannel = channel;
-      tabSyncReady += 1;
-      channel.postMessage({
-        version: TAB_SYNC_VERSION,
-        type: 'request',
+      const handle = openWorkspaceSyncBroadcastChannel({
         scope,
         senderId: tabSyncSenderId,
-      } satisfies WorkspaceTabsSyncMessage);
-
+        onRequestState: () => postWorkspaceTabState(true),
+        onReceiveState: (revision, senderId, tabIds) => receiveRemoteTabState(scope, revision, senderId, tabIds),
+      });
+      if (!handle) return;
+      tabSyncChannel = handle.channel;
+      tabSyncReady += 1;
       return () => {
-        channel.removeEventListener('message', handleMessage);
-        channel.close();
-        if (tabSyncChannel === channel) {
+        handle.dispose();
+        if (tabSyncChannel === handle.channel) {
           tabSyncChannel = undefined;
           tabSyncReady += 1;
         }
@@ -670,24 +503,15 @@
 
     const scopeChanged = hydratedScope !== undefined;
     if (scopeChanged) localTabsChanged = false;
-    const stored = readStoredWorkspaceTabs(scope);
-    if (stored && (!localTabsChanged || scopeChanged)) {
-      const requested = requestedTabIdFromLocation();
-      const requestedActive = requested && stored.tabIds.includes(requested) ? requested : undefined;
-      tabs = stored.tabIds.flatMap((id) => {
-      const tab = createTabFromId(id);
-        return tab ? [tab] : [];
-      });
-      activeTabId = requestedActive ?? stored.activeTabId ?? stored.tabIds[0] ?? '';
-    } else if (!stored && scopeChanged) {
-      const requested = requestedTabIdFromLocation();
-      const tabIds: string[] = [...DEFAULT_RESOURCES];
-      if (requested && !tabIds.includes(requested)) tabIds.push(requested);
-      tabs = tabIds.flatMap((id) => {
-      const tab = createTabFromId(id);
-        return tab ? [tab] : [];
-      });
-      activeTabId = requested ?? DEFAULT_RESOURCE;
+    const hydrated = resolveHydratedWorkspaceTabSelection({
+      stored: readStoredWorkspaceTabs(scope),
+      localTabsChanged,
+      scopeChanged,
+      createTabFromId,
+    });
+    if (hydrated) {
+      tabs = hydrated.tabs;
+      activeTabId = hydrated.activeTabId;
     }
     hydratedScope = scope;
 
@@ -697,7 +521,6 @@
       applyRemoteTabState(remoteState.tabIds);
     }
 
-    // 初次身份 hydrate 只恢复活动标签；非活动标签的滚动位置在其被激活时恢复。
     const active = tabs.find((tab) => tab.id === activeTabId);
     if (active) scrollController.requestRestore(active);
     refreshPendingDrafts();
@@ -705,26 +528,13 @@
 
   $effect(() => {
     const scope = sessionScope;
-    const observedTabs = tabs;
-    const observedActive = activeTabId;
-    if (!scope || hydratedScope !== scope) return;
-
-    const tabIds: string[] = [];
-    for (const tab of observedTabs) {
-      if (parseWorkspaceTabId(tab.id) && !tabIds.includes(tab.id)) tabIds.push(tab.id);
-    }
-    if (tabIds.length > MAX_TABS) return;
-    const active = parseWorkspaceTabId(observedActive) && tabIds.includes(observedActive)
-      ? observedActive
-      : undefined;
-    writeStoredWorkspaceTabs(scope, { tabIds, activeTabId: active });
+    const payload = buildPersistableWorkspaceTabPayload(tabs, activeTabId);
+    if (!scope || hydratedScope !== scope || !payload) return;
+    writeStoredWorkspaceTabs(scope, payload);
   });
 
   $effect(() => {
-    void sessionScope;
-    void hydratedScope;
-    void tabSyncReady;
-    void tabSyncLocalMutation;
+    void [sessionScope, hydratedScope, tabSyncReady, tabSyncLocalMutation];
     untrack(() => postWorkspaceTabState());
   });
 
@@ -760,7 +570,6 @@
       return;
     }
 
-    // 关闭/淘汰后的历史 URL 不复活已移除标签，只回到当前允许的活动标签。
     if (fallback) navigateToTab(fallback, 'replace');
   });
 </script>

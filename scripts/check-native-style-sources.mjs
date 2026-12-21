@@ -17,22 +17,28 @@ const tailwindCssFirstTargets = {
   ui: {
     sourceDir: 'packages/ui/src',
     entryCss: 'packages/ui/src/tailwind.css',
-    expectedImport: './styles/anatomy.css',
+    expectedImports: ['./styles/anatomy.css'],
+  },
+  'ui-enterprise-tailwind': {
+    sourceDir: 'packages/ui-enterprise/src',
+    entryCss: 'packages/ui-enterprise/src/tailwind.css',
+    expectedImports: ['../styles/enterprise-components.css'],
   },
   'ai-elements-tailwind': {
     sourceDir: 'packages/ai-elements/src',
     entryCss: 'packages/ai-elements/src/tailwind.css',
-    expectedImport: './styles/ai-components.css',
+    expectedImports: ['./styles/ai-components.css'],
   },
   'surface-tailwind': {
     sourceDir: 'packages/surface/src',
     entryCss: 'packages/surface/src/tailwind.css',
-    expectedImport: './styles.css',
+    expectedImports: ['./styles.css'],
   },
   example: {
     sourceDir: 'example/src',
     entryCss: 'example/src/app.css',
-    expectedImport: '@svadmin/ui/tailwind.css',
+    expectedImports: ['@svadmin/ui/tailwind.css', '@svadmin/ui-enterprise/tailwind.css'],
+    forbiddenImports: ['@svadmin/ui-enterprise/enterprise.css'],
   },
 };
 
@@ -48,16 +54,12 @@ for (const name of process.argv.slice(2)) {
       ),
     );
     css.walkRules((rule) => {
-      selectorParser((ast) => ast.walkClasses((node) => classes.add(node.value))).processSync(
-        rule.selector,
-      );
+      selectorParser((ast) => ast.walkClasses((node) => classes.add(node.value))).processSync(rule.selector);
     });
     const missing = new Set();
     for (const file of readdirSync(source, { recursive: true })) {
       if (!file.endsWith('.svelte')) continue;
-      for (const [alias] of readFileSync(resolve(source, file), 'utf8').matchAll(
-        /svadmin-u-[a-f0-9]{12}/gu,
-      )) {
+      for (const [alias] of readFileSync(resolve(source, file), 'utf8').matchAll(/svadmin-u-[a-f0-9]{12}/gu)) {
         if (!classes.has(alias)) missing.add(alias);
       }
     }
@@ -70,10 +72,18 @@ for (const name of process.argv.slice(2)) {
   const target = tailwindCssFirstTargets[name];
   const source = resolve(root, target.sourceDir);
   const entryText = readFileSync(resolve(root, target.entryCss), 'utf8');
-  assert.ok(
-    entryText.includes(target.expectedImport),
-    `${name}: expected ${target.entryCss} to reference ${target.expectedImport}`,
-  );
+  for (const expectedImport of target.expectedImports) {
+    assert.ok(
+      entryText.includes(expectedImport),
+      `${name}: expected ${target.entryCss} to reference ${expectedImport}`,
+    );
+  }
+  for (const forbiddenImport of target.forbiddenImports ?? []) {
+    assert.ok(
+      !entryText.includes(forbiddenImport),
+      `${name}: expected ${target.entryCss} not to reference ${forbiddenImport}`,
+    );
+  }
   const staleAliases = [];
   for (const file of readdirSync(source, { recursive: true })) {
     if (!file.endsWith('.svelte') && !file.endsWith('.ts')) continue;

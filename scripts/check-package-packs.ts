@@ -69,21 +69,11 @@ interface PackedCliFixtures {
 const repositoryRoot = resolve(import.meta.dir, '..');
 const packagesRoot = join(repositoryRoot, 'packages');
 const tscPath = join(repositoryRoot, 'node_modules', 'typescript', 'bin', 'tsc');
-const aiElementsConsumerFixture = join(
-  repositoryRoot,
-  'scripts',
-  'fixtures',
-  'ai-elements-packed-consumer',
-);
+const aiElementsConsumerFixture = join(repositoryRoot, 'scripts', 'fixtures', 'ai-elements-packed-consumer');
 const pnpmVersion = '11.11.0';
 const packedCliTimeoutMs = 15_000;
 const packedInstallTimeoutMs = 120_000;
-const optionalMarkdownPeers = [
-  'highlight.js',
-  'isomorphic-dompurify',
-  'marked',
-  'marked-highlight',
-] as const;
+const optionalMarkdownPeers = ['highlight.js', 'isomorphic-dompurify', 'marked', 'marked-highlight'] as const;
 const expectations: PackageExpectation[] = [
   {
     directory: 'packages/ai-elements',
@@ -136,6 +126,13 @@ const expectations: PackageExpectation[] = [
       'dist/styles/base.css',
       'dist/styles/component-tokens.css',
       'dist/styles/anatomy.css',
+      'dist/styles/anatomy/actions-and-badges.css',
+      'dist/styles/anatomy/inputs-and-dialogs.css',
+      'dist/styles/anatomy/selection-and-menus.css',
+      'dist/styles/anatomy/content-and-metrics.css',
+      'dist/styles/anatomy/activity-and-auth.css',
+      'dist/styles/anatomy/pickers-and-navigation.css',
+      'dist/styles/anatomy/shell-and-panels.css',
       'dist/styles/aliases.css',
     ],
     contentAssertions: [
@@ -161,6 +158,11 @@ const expectations: PackageExpectation[] = [
       },
       {
         path: 'dist/styles/anatomy.css',
+        includes: ['@import "./anatomy/actions-and-badges.css";', '@import "./anatomy/shell-and-panels.css";'],
+        excludes: ['@theme', '@source', '@apply', '@import "tailwindcss"', 'dist/components.css'],
+      },
+      {
+        path: 'dist/styles/anatomy/shell-and-panels.css',
         includes: ['@layer components', '.svadmin-toast-item'],
         excludes: ['@theme', '@source', '@apply', '@import "tailwindcss"', 'dist/components.css'],
       },
@@ -294,29 +296,17 @@ const expectations: PackageExpectation[] = [
   {
     directory: 'packages/devtools-contract',
     name: '@svadmin/devtools-contract',
-    requiredFiles: [
-      'dist/index.js',
-      'dist/index.d.ts',
-      'README.md',
-    ],
+    requiredFiles: ['dist/index.js', 'dist/index.d.ts', 'README.md'],
   },
   {
     directory: 'packages/app',
     name: '@svadmin/app',
-    requiredFiles: [
-      'dist/index.js',
-      'dist/index.d.ts',
-      'README.md',
-    ],
+    requiredFiles: ['dist/index.js', 'dist/index.d.ts', 'README.md'],
   },
   {
     directory: 'packages/devtools',
     name: '@svadmin/devtools',
-    requiredFiles: [
-      'dist/index.js',
-      'dist/index.d.ts',
-      'README.md',
-    ],
+    requiredFiles: ['dist/index.js', 'dist/index.d.ts', 'README.md'],
   },
   {
     directory: 'packages/surface',
@@ -344,7 +334,7 @@ function assert(condition: unknown, message: string): asserts condition {
 // real stylesheet statements while preserving `/*` sequences inside quoted globs.
 export function stripCssComments(content: string): string {
   let output = '';
-  for (let index = 0; index < content.length; ) {
+  for (let index = 0; index < content.length;) {
     if (content.startsWith('/*', index)) {
       const closeIndex = content.indexOf('*/', index + 2);
       if (closeIndex < 0) break;
@@ -428,7 +418,9 @@ export function assertPackedCssReferences(
     );
   }
 
-  for (const match of stripped.matchAll(/@import\s+(?:url\(\s*(?:(["'])([^"']+)\1|([^\s)"']+))\s*\)|(["'])([^"']+)\4)[^;]*;/gu)) {
+  for (const match of stripped.matchAll(
+    /@import\s+(?:url\(\s*(?:(["'])([^"']+)\1|([^\s)"']+))\s*\)|(["'])([^"']+)\4)[^;]*;/gu,
+  )) {
     const specifier = (match[2] ?? match[3] ?? match[5] ?? '').trim();
     if (specifier.length === 0) continue;
     assert(
@@ -460,10 +452,8 @@ function isTestArtifactPath(path: string): boolean {
 }
 
 export function isUnexpectedPackedTestArtifact(packageName: string, path: string): boolean {
-  if (
-    packageName === '@svadmin/create' &&
-    path === 'blueprints/customer-workspace/tests/workspace.spec.ts'
-  ) return false;
+  if (packageName === '@svadmin/create' && path === 'blueprints/customer-workspace/tests/workspace.spec.ts')
+    return false;
   return isTestArtifactPath(path);
 }
 
@@ -522,7 +512,9 @@ function assertUiDependencyContract(manifest: PackageManifest): void {
   const dependencies = manifest.dependencies ?? {};
 
   assert(
-    dependencies['svelte-sonner'] === '^1.2.3' || dependencies['svelte-sonner'] === '^1.2.1' || dependencies['svelte-sonner'] === '^1.1.1',
+    dependencies['svelte-sonner'] === '^1.2.3' ||
+      dependencies['svelte-sonner'] === '^1.2.1' ||
+      dependencies['svelte-sonner'] === '^1.1.1',
     '@svadmin/ui: toast runtime must use the Svelte 5-compatible svelte-sonner@^1.1.1',
   );
   assert(
@@ -562,9 +554,7 @@ async function assertAiElementsPackageSurface(
     withFileTypes: true,
   });
   const familyEntries = sourceComponents.filter((entry) => entry.isDirectory());
-  const parityFamilyDirectories = new Set(
-    AI_ELEMENT_PARITY.map(({ localDirectory }) => localDirectory),
-  );
+  const parityFamilyDirectories = new Set(AI_ELEMENT_PARITY.map(({ localDirectory }) => localDirectory));
   assert(
     parityFamilyDirectories.size === 49,
     `@svadmin/ai-elements: expected 49 parity families, found ${parityFamilyDirectories.size}`,
@@ -668,8 +658,12 @@ function runAsync(command: string, args: string[], cwd: string, timeoutMs?: numb
       }, timeoutMs);
     }
 
-    child.stdout.on('data', (chunk: Buffer | string) => { stdout += chunk.toString(); });
-    child.stderr.on('data', (chunk: Buffer | string) => { stderr += chunk.toString(); });
+    child.stdout.on('data', (chunk: Buffer | string) => {
+      stdout += chunk.toString();
+    });
+    child.stderr.on('data', (chunk: Buffer | string) => {
+      stderr += chunk.toString();
+    });
     child.on('error', (error) => {
       if (timer !== undefined) clearTimeout(timer);
       if (settled) return;
@@ -700,9 +694,7 @@ function assertPackedCliStarted(
 ): void {
   if (execution.error !== undefined) {
     const timedOut = (execution.error as NodeJS.ErrnoException).code === 'ETIMEDOUT';
-    const cause = timedOut
-      ? `timed out after ${packedCliTimeoutMs}ms`
-      : `failed to start: ${execution.error.message}`;
+    const cause = timedOut ? `timed out after ${packedCliTimeoutMs}ms` : `failed to start: ${execution.error.message}`;
     throw new Error(`${expectation.label}: ${cause}\nCommand: ${invocation}`);
   }
 }
@@ -760,22 +752,15 @@ function runPackedBinShim(consumerDirectory: string, cleanProjectDirectory: stri
 }
 
 function requiredStringRecord(candidate: unknown, path: string): Record<string, string> {
-  assert(
-    typeof candidate === 'object' && candidate !== null && !Array.isArray(candidate),
-    `${path} must be an object`,
-  );
+  assert(typeof candidate === 'object' && candidate !== null && !Array.isArray(candidate), `${path} must be an object`);
   for (const [key, dependencyRange] of Object.entries(candidate)) {
     assert(typeof dependencyRange === 'string', `${path}.${key} must be a string`);
   }
   return candidate as Record<string, string>;
 }
 
-async function packedScaffoldDependencies(
-  packageDirectory: string,
-): Promise<PackedScaffoldDependencies> {
-  const parsedManifest: unknown = JSON.parse(
-    await readFile(join(packageDirectory, 'scaffold-manifest.json'), 'utf8'),
-  );
+async function packedScaffoldDependencies(packageDirectory: string): Promise<PackedScaffoldDependencies> {
+  const parsedManifest: unknown = JSON.parse(await readFile(join(packageDirectory, 'scaffold-manifest.json'), 'utf8'));
   assert(typeof parsedManifest === 'object' && parsedManifest !== null, 'packed scaffold must be an object');
   return {
     dependencies: requiredStringRecord(Reflect.get(parsedManifest, 'dependencies'), 'packed scaffold.dependencies'),
@@ -787,9 +772,7 @@ async function packedScaffoldDependencies(
 }
 
 async function packedCreateCliEntry(packageDirectory: string): Promise<string> {
-  const parsedManifest: unknown = JSON.parse(
-    await readFile(join(packageDirectory, 'package.json'), 'utf8'),
-  );
+  const parsedManifest: unknown = JSON.parse(await readFile(join(packageDirectory, 'package.json'), 'utf8'));
   assert(typeof parsedManifest === 'object' && parsedManifest !== null, 'packed package.json must be an object');
   const binDeclaration = Reflect.get(parsedManifest, 'bin');
   assert(
@@ -804,26 +787,25 @@ async function packedCreateCliEntry(packageDirectory: string): Promise<string> {
   return cliEntry;
 }
 
-async function installPackedCreatePackage(
-  consumerDirectory: string,
-  tarballPath: string,
-): Promise<string> {
+async function installPackedCreatePackage(consumerDirectory: string, tarballPath: string): Promise<string> {
   await writeFile(
     join(consumerDirectory, 'package.json'),
-    `${JSON.stringify({
-      name: 'svadmin-packed-cli-consumer',
-      private: true,
-      scripts: { 'packed-doctor': 'create-svadmin doctor' },
-    }, null, 2)}\n`,
+    `${JSON.stringify(
+      {
+        name: 'svadmin-packed-cli-consumer',
+        private: true,
+        scripts: { 'packed-doctor': 'create-svadmin doctor' },
+      },
+      null,
+      2,
+    )}\n`,
   );
-  await runAsync('npm', [
-    'install',
-    '--ignore-scripts',
-    '--no-audit',
-    '--no-fund',
-    '--package-lock=false',
-    resolve(tarballPath),
-  ], consumerDirectory, packedInstallTimeoutMs);
+  await runAsync(
+    'npm',
+    ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--package-lock=false', resolve(tarballPath)],
+    consumerDirectory,
+    packedInstallTimeoutMs,
+  );
 
   const shimName = process.platform === 'win32' ? 'create-svadmin.cmd' : 'create-svadmin';
   await access(join(consumerDirectory, 'node_modules', '.bin', shimName));
@@ -836,10 +818,7 @@ async function writePackedCliFixtures(
 ): Promise<PackedCliFixtures> {
   const cleanDirectory = join(fixtureRoot, 'clean-project');
   const driftDirectory = join(fixtureRoot, 'drift-project');
-  await Promise.all([
-    mkdir(cleanDirectory, { recursive: true }),
-    mkdir(driftDirectory, { recursive: true }),
-  ]);
+  await Promise.all([mkdir(cleanDirectory, { recursive: true }), mkdir(driftDirectory, { recursive: true })]);
 
   const cleanPackage = {
     name: 'packed-cli-clean',
@@ -864,11 +843,7 @@ async function writePackedCliFixtures(
   return { cleanDirectory, driftDirectory, driftSource };
 }
 
-function verifyPackedDoctors(
-  cliEntry: string,
-  fixtureRoot: string,
-  projectFixtures: PackedCliFixtures,
-): void {
+function verifyPackedDoctors(cliEntry: string, fixtureRoot: string, projectFixtures: PackedCliFixtures): void {
   runPackedCli(cliEntry, {
     args: ['doctor', projectFixtures.cleanDirectory],
     cwd: fixtureRoot,
@@ -898,7 +873,7 @@ async function verifyPackedUpgradeDryRun(
     outputIncludes: ['Dry run only'],
   });
   assert(
-    await readFile(join(projectFixtures.driftDirectory, 'package.json'), 'utf8') === projectFixtures.driftSource,
+    (await readFile(join(projectFixtures.driftDirectory, 'package.json'), 'utf8')) === projectFixtures.driftSource,
     '@svadmin/create packed upgrade dry-run changed package.json',
   );
   assert(
@@ -907,10 +882,7 @@ async function verifyPackedUpgradeDryRun(
   );
 }
 
-async function verifyPackedGuidance(
-  cliEntry: string,
-  fixtureRoot: string,
-): Promise<void> {
+async function verifyPackedGuidance(cliEntry: string, fixtureRoot: string): Promise<void> {
   const projectDirectory = join(fixtureRoot, 'guidance-project');
   const customerDesign = '# Customer design\n';
   await mkdir(projectDirectory, { recursive: true });
@@ -936,37 +908,34 @@ async function verifyPackedGuidance(
     outputIncludes: ['existing files were preserved'],
   });
   assert(
-    await readFile(join(projectDirectory, 'DESIGN.md'), 'utf8') === customerDesign,
+    (await readFile(join(projectDirectory, 'DESIGN.md'), 'utf8')) === customerDesign,
     '@svadmin/create packed guidance overwrote customer DESIGN.md',
   );
   assert(
-    (await readFile(join(projectDirectory, 'AGENTS.md'), 'utf8')).includes(
-      'one event -> one primary feedback surface',
-    ),
+    (await readFile(join(projectDirectory, 'AGENTS.md'), 'utf8')).includes('one event -> one primary feedback surface'),
     '@svadmin/create packed guidance did not install the feedback invariant',
   );
 }
 
-async function verifyPackedInfer(
-  cliEntry: string,
-  fixtureRoot: string,
-): Promise<void> {
-  const inferDirectory = join(fixtureRoot, "infer-project");
-  const sampleDataPath = join(fixtureRoot, "sample.json");
-  const outDir = join(inferDirectory, "resources");
+async function verifyPackedInfer(cliEntry: string, fixtureRoot: string): Promise<void> {
+  const inferDirectory = join(fixtureRoot, 'infer-project');
+  const sampleDataPath = join(fixtureRoot, 'sample.json');
+  const outDir = join(inferDirectory, 'resources');
   await mkdir(inferDirectory, { recursive: true });
-  await writeFile(sampleDataPath, JSON.stringify([{ id: 1, name: "Sample Item", active: true }]));
+  await writeFile(sampleDataPath, JSON.stringify([{ id: 1, name: 'Sample Item', active: true }]));
 
   runPackedCli(cliEntry, {
-    args: ["infer", "--file", sampleDataPath, "--resource", "items", "--out-dir", outDir, "--write"],
+    args: ['infer', '--file', sampleDataPath, '--resource', 'items', '--out-dir', outDir, '--write'],
     cwd: fixtureRoot,
     expectedStatus: 0,
-    label: "@svadmin/create packed infer (write)",
-    outputIncludes: ["Written", "items.resource.ts", "items.schema.ts"],
+    label: '@svadmin/create packed infer (write)',
+    outputIncludes: ['Written', 'items.resource.ts', 'items.schema.ts'],
   });
   assert(
-    await access(join(outDir, "items.resource.ts")).then(() => true).catch(() => false),
-    "@svadmin/create packed infer did not generate items.resource.ts",
+    await access(join(outDir, 'items.resource.ts'))
+      .then(() => true)
+      .catch(() => false),
+    '@svadmin/create packed infer did not generate items.resource.ts',
   );
 }
 
@@ -1073,12 +1042,19 @@ async function configurePackedPnpmConsumer(
   peerOverrides: Readonly<Record<string, string>> = {},
 ): Promise<void> {
   const consumer = JSON.parse(await readFile(join(consumerDirectory, 'package.json'), 'utf8')) as PackageManifest;
-  await writeFile(join(consumerDirectory, 'pnpm-workspace.yaml'), `${JSON.stringify({
-    overrides: {
-      ...peerOverrides,
-      ...packedRuntimeOverrides(consumer.dependencies ?? {}, manifests),
-    },
-  }, null, 2)}\n`);
+  await writeFile(
+    join(consumerDirectory, 'pnpm-workspace.yaml'),
+    `${JSON.stringify(
+      {
+        overrides: {
+          ...peerOverrides,
+          ...packedRuntimeOverrides(consumer.dependencies ?? {}, manifests),
+        },
+      },
+      null,
+      2,
+    )}\n`,
+  );
 }
 
 export function publishedWorkspaceManifest(
@@ -1086,9 +1062,7 @@ export function publishedWorkspaceManifest(
   versions: ReadonlyMap<string, string>,
 ): PackageManifest {
   const published = structuredClone(manifest);
-  for (const section of [
-    'dependencies', 'optionalDependencies', 'peerDependencies', 'devDependencies',
-  ] as const) {
+  for (const section of ['dependencies', 'optionalDependencies', 'peerDependencies', 'devDependencies'] as const) {
     for (const [name, specifier] of Object.entries(published[section] ?? {})) {
       if (!specifier.startsWith('workspace:')) continue;
       const version = versions.get(name);
@@ -1100,8 +1074,7 @@ export function publishedWorkspaceManifest(
       );
       const dependencies = published[section];
       assert(dependencies, `${manifest.name}: missing ${section}`);
-      dependencies[name] = range === '*' ? version
-        : range === '^' || range === '~' ? `${range}${version}` : range;
+      dependencies[name] = range === '*' ? version : range === '^' || range === '~' ? `${range}${version}` : range;
     }
   }
   return published;
@@ -1121,17 +1094,22 @@ export async function stagePublishedPack(
     const published = publishedWorkspaceManifest(original, versions);
     // 仅改解包后的临时清单；源目录和实际发布版本不变，禁止再次执行生命周期脚本。
     await writeFile(manifestPath, `${JSON.stringify(published, null, 2)}\n`);
-    const packed = parsePackResult(await runAsync('npm', [
-      'pack', '--ignore-scripts', '--json', '--pack-destination', packDirectory,
-    ], packageDirectory), original.name);
+    const packed = parsePackResult(
+      await runAsync(
+        'npm',
+        ['pack', '--ignore-scripts', '--json', '--pack-destination', packDirectory],
+        packageDirectory,
+      ),
+      original.name,
+    );
     assert(
       JSON.stringify(packed.files.map(({ path }) => path).sort()) ===
         JSON.stringify(result.files.map(({ path }) => path).sort()),
       `${original.name}: staging changed tarball file inventory`,
     );
-    const verified = JSON.parse(await runAsync('tar', [
-      '-xOf', join(packDirectory, packed.filename), 'package/package.json',
-    ], repositoryRoot)) as PackageManifest;
+    const verified = JSON.parse(
+      await runAsync('tar', ['-xOf', join(packDirectory, packed.filename), 'package/package.json'], repositoryRoot),
+    ) as PackageManifest;
     assert(JSON.stringify(verified) === JSON.stringify(published), `${original.name}: staged manifest mismatch`);
     return packed;
   } finally {
@@ -1147,9 +1125,9 @@ async function verifyUiPeerTree(
   const uiManifest = manifests.get('@svadmin/ui');
   assert(uiManifest, '@svadmin/ui: missing manifest for peer dependency verification');
 
-  const rootManifest = JSON.parse(
-    await readFile(join(repositoryRoot, 'package.json'), 'utf8'),
-  ) as { overrides?: Record<string, string> };
+  const rootManifest = JSON.parse(await readFile(join(repositoryRoot, 'package.json'), 'utf8')) as {
+    overrides?: Record<string, string>;
+  };
   const svelteVersion = rootManifest.overrides?.['svelte'];
   const queryVersion = uiManifest.peerDependencies?.['@tanstack/svelte-query'];
   assert(svelteVersion, 'root package.json: overrides.svelte is required for peer dependency verification');
@@ -1159,14 +1137,18 @@ async function verifyUiPeerTree(
   await mkdir(consumerDirectory, { recursive: true });
   await writeFile(
     join(consumerDirectory, 'package.json'),
-    `${JSON.stringify({
-      private: true,
-      dependencies: {
-        ...packedConsumerDependencies(packDirectory, results, manifests, ['@svadmin/ui', '@svadmin/core']),
-        '@tanstack/svelte-query': queryVersion,
-        svelte: svelteVersion,
+    `${JSON.stringify(
+      {
+        private: true,
+        dependencies: {
+          ...packedConsumerDependencies(packDirectory, results, manifests, ['@svadmin/ui', '@svadmin/core']),
+          '@tanstack/svelte-query': queryVersion,
+          svelte: svelteVersion,
+        },
       },
-    }, null, 2)}\n`,
+      null,
+      2,
+    )}\n`,
   );
 
   await runAsync(
@@ -1199,9 +1181,9 @@ async function verifyUiPnpmPeerTree(
   assert(uiPack, '@svadmin/ui: missing tarball for pnpm peer verification');
   assert(corePack, '@svadmin/core: missing tarball for pnpm peer verification');
 
-  const rootManifest = JSON.parse(
-    await readFile(join(repositoryRoot, 'package.json'), 'utf8'),
-  ) as { overrides?: Record<string, string> };
+  const rootManifest = JSON.parse(await readFile(join(repositoryRoot, 'package.json'), 'utf8')) as {
+    overrides?: Record<string, string>;
+  };
   const svelteVersion = rootManifest.overrides?.['svelte'];
   const viteVersion = rootManifest.overrides?.['vite'];
   const queryVersion = uiManifest.peerDependencies?.['@tanstack/svelte-query'];
@@ -1218,20 +1200,24 @@ async function verifyUiPnpmPeerTree(
   await mkdir(consumerDirectory, { recursive: true });
   await writeFile(
     join(consumerDirectory, 'package.json'),
-    `${JSON.stringify({
-      name: 'svadmin-pnpm-peer-consumer',
-      private: true,
-      packageManager: `pnpm@${pnpmVersion}`,
-      dependencies: {
-        ...packedConsumerDependencies(packDirectory, results, manifests, ['@svadmin/ui', '@svadmin/core']),
-        '@tanstack/svelte-query': queryVersion,
-        svelte: svelteVersion,
+    `${JSON.stringify(
+      {
+        name: 'svadmin-pnpm-peer-consumer',
+        private: true,
+        packageManager: `pnpm@${pnpmVersion}`,
+        dependencies: {
+          ...packedConsumerDependencies(packDirectory, results, manifests, ['@svadmin/ui', '@svadmin/core']),
+          '@tanstack/svelte-query': queryVersion,
+          svelte: svelteVersion,
+        },
+        devDependencies: {
+          '@sveltejs/vite-plugin-svelte': sveltePluginVersion,
+          vite: viteVersion,
+        },
       },
-      devDependencies: {
-        '@sveltejs/vite-plugin-svelte': sveltePluginVersion,
-        vite: viteVersion,
-      },
-    }, null, 2)}\n`,
+      null,
+      2,
+    )}\n`,
   );
 
   // `@xyflow/system` → d3-zoom declares `d3-transition: "2 - 3"`; pnpm's strict
@@ -1306,21 +1292,14 @@ async function verifyUiPnpmPeerTree(
   );
 
   const consumerEntry = join(consumerDirectory, 'ui-import.ts');
-  await writeFile(
-    consumerEntry,
-    `import { AdminApp } from '@svadmin/ui';\nconsole.info(typeof AdminApp);\n`,
-  );
+  await writeFile(consumerEntry, `import { AdminApp } from '@svadmin/ui';\nconsole.info(typeof AdminApp);\n`);
   const viteConfig = join(consumerDirectory, 'vite.config.mjs');
   await writeFile(
     viteConfig,
     `import { svelte } from '@sveltejs/vite-plugin-svelte';\nexport default { root: ${JSON.stringify(consumerDirectory)}, plugins: [svelte()], build: { lib: { entry: ${JSON.stringify(consumerEntry)}, formats: ['es'] } } };\n`,
   );
   const vitePath = join(repositoryRoot, 'node_modules', 'vite', 'bin', 'vite.js');
-  const optionalPeerBuild = await runAsync(
-    'node',
-    [vitePath, 'build', '--config', viteConfig],
-    consumerDirectory,
-  );
+  const optionalPeerBuild = await runAsync('node', [vitePath, 'build', '--config', viteConfig], consumerDirectory);
 
   return `pnpm@${pnpmVersion} strict packed consumer passed\nforbidden dependencies absent: cmdk-sv, sonner-svelte, @melt-ui/svelte\noptional markdown peers absent: ${optionalMarkdownPeers.join(', ')}\n${optionalPeerBuild.trim()}\n${dependencyTree.trim()}\nresolved Svelte versions: ${resolvedSvelteVersion}`;
 }
@@ -1339,25 +1318,23 @@ async function verifyAiElementsPnpmConsumer(
   assert(coreManifest, '@svadmin/core: missing manifest for AI Elements pnpm verification');
   assert(corePack, '@svadmin/core: missing tarball for AI Elements pnpm verification');
 
-  const rootManifest = JSON.parse(
-    await readFile(join(repositoryRoot, 'package.json'), 'utf8'),
-  ) as {
+  const rootManifest = JSON.parse(await readFile(join(repositoryRoot, 'package.json'), 'utf8')) as {
     overrides?: Record<string, string>;
     dependencies?: Record<string, string>;
     devDependencies?: Record<string, string>;
   };
   const typescriptVersion = rootManifest.devDependencies?.['typescript'] ?? rootManifest.dependencies?.['typescript'];
-  assert(typescriptVersion, 'root package.json: devDependencies.typescript is required for strict consumer verification');
+  assert(
+    typescriptVersion,
+    'root package.json: devDependencies.typescript is required for strict consumer verification',
+  );
   const svelteVersion = rootManifest.overrides?.['svelte'];
   const viteVersion = rootManifest.overrides?.['vite'];
   const queryVersion = aiElementsManifest.peerDependencies?.['@tanstack/svelte-query'];
   const sveltePluginVersion = aiElementsManifest.devDependencies?.['@sveltejs/vite-plugin-svelte'];
   assert(svelteVersion, 'root package.json: overrides.svelte is required for AI Elements pnpm verification');
   assert(viteVersion, 'root package.json: overrides.vite is required for AI Elements pnpm verification');
-  assert(
-    queryVersion,
-    '@svadmin/ai-elements: @tanstack/svelte-query peer range is required for pnpm verification',
-  );
+  assert(queryVersion, '@svadmin/ai-elements: @tanstack/svelte-query peer range is required for pnpm verification');
   assert(
     aiElementsManifest.peerDependenciesMeta?.['@tanstack/svelte-query']?.optional !== true,
     '@svadmin/ai-elements: @tanstack/svelte-query must be a non-optional peer dependency',
@@ -1371,23 +1348,27 @@ async function verifyAiElementsPnpmConsumer(
   await mkdir(consumerDirectory, { recursive: true });
   await writeFile(
     join(consumerDirectory, 'package.json'),
-    `${JSON.stringify({
-      name: 'svadmin-pnpm-ai-elements-consumer',
-      private: true,
-      packageManager: `pnpm@${pnpmVersion}`,
-      dependencies: {
-        ...packedConsumerDependencies(packDirectory, results, manifests, ['@svadmin/ai-elements', '@svadmin/core']),
-        '@tanstack/svelte-query': queryVersion,
-        svelte: svelteVersion,
+    `${JSON.stringify(
+      {
+        name: 'svadmin-pnpm-ai-elements-consumer',
+        private: true,
+        packageManager: `pnpm@${pnpmVersion}`,
+        dependencies: {
+          ...packedConsumerDependencies(packDirectory, results, manifests, ['@svadmin/ai-elements', '@svadmin/core']),
+          '@tanstack/svelte-query': queryVersion,
+          svelte: svelteVersion,
+        },
+        devDependencies: {
+          '@sveltejs/vite-plugin-svelte': sveltePluginVersion,
+          // Svelte 编译器经 esrap 暴露此可选 peer，严格声明检查需要显式安装。
+          '@typescript-eslint/types': '^8.2.0',
+          typescript: typescriptVersion,
+          vite: viteVersion,
+        },
       },
-      devDependencies: {
-        '@sveltejs/vite-plugin-svelte': sveltePluginVersion,
-        // Svelte 编译器经 esrap 暴露此可选 peer，严格声明检查需要显式安装。
-        '@typescript-eslint/types': '^8.2.0',
-        typescript: typescriptVersion,
-        vite: viteVersion,
-      },
-    }, null, 2)}\n`,
+      null,
+      2,
+    )}\n`,
   );
 
   // `@xyflow/system` → d3-zoom declares `d3-transition: "2 - 3"`; pnpm's strict
@@ -1691,10 +1672,9 @@ async function verifySurfaceCompatibility(
   assert(uiPack, '@svadmin/ui: missing tarball for Surface compatibility verification');
   assert(uiManifest, '@svadmin/ui: missing manifest for Surface compatibility verification');
 
-  const compatibility = JSON.parse(await readFile(
-    join(repositoryRoot, 'packages', 'surface', 'compatibility.json'),
-    'utf8',
-  )) as SurfaceCompatibility;
+  const compatibility = JSON.parse(
+    await readFile(join(repositoryRoot, 'packages', 'surface', 'compatibility.json'), 'utf8'),
+  ) as SurfaceCompatibility;
   const rootManifest = JSON.parse(await readFile(join(repositoryRoot, 'package.json'), 'utf8')) as {
     overrides?: Record<string, string>;
   };
@@ -1728,31 +1708,38 @@ async function verifySurfaceCompatibility(
   for (const combination of combinations) {
     const consumerDirectory = join(packDirectory, `surface-${combination.name}`);
     await mkdir(consumerDirectory, { recursive: true });
-    await writeFile(join(consumerDirectory, 'package.json'), `${JSON.stringify({
-      name: `svadmin-surface-${combination.name}`,
-      private: true,
-      type: 'module',
-      packageManager: `pnpm@${pnpmVersion}`,
-      dependencies: {
-        ...packedConsumerDependencies(
-          packDirectory,
-          results,
-          manifests,
-          combination.name === 'workspace-packed'
-            ? ['@svadmin/surface', '@svadmin/core', '@svadmin/ui']
-            : ['@svadmin/surface'],
-          combination.name === 'minimum-supported'
-            ? { '@svadmin/core': combination.core, '@svadmin/ui': combination.ui }
-            : {},
-        ),
-        '@tanstack/svelte-query': queryVersion,
-        svelte: combination.svelte,
-      },
-      devDependencies: {
-        '@sveltejs/vite-plugin-svelte': sveltePlugin,
-        vite: workspaceVite,
-      },
-    }, null, 2)}\n`);
+    await writeFile(
+      join(consumerDirectory, 'package.json'),
+      `${JSON.stringify(
+        {
+          name: `svadmin-surface-${combination.name}`,
+          private: true,
+          type: 'module',
+          packageManager: `pnpm@${pnpmVersion}`,
+          dependencies: {
+            ...packedConsumerDependencies(
+              packDirectory,
+              results,
+              manifests,
+              combination.name === 'workspace-packed'
+                ? ['@svadmin/surface', '@svadmin/core', '@svadmin/ui']
+                : ['@svadmin/surface'],
+              combination.name === 'minimum-supported'
+                ? { '@svadmin/core': combination.core, '@svadmin/ui': combination.ui }
+                : {},
+            ),
+            '@tanstack/svelte-query': queryVersion,
+            svelte: combination.svelte,
+          },
+          devDependencies: {
+            '@sveltejs/vite-plugin-svelte': sveltePlugin,
+            vite: workspaceVite,
+          },
+        },
+        null,
+        2,
+      )}\n`,
+    );
     await writeFile(
       join(consumerDirectory, 'entry.ts'),
       `import { validateSurfaceSpec } from '@svadmin/surface';\n` +
@@ -1766,20 +1753,28 @@ async function verifySurfaceCompatibility(
     );
 
     await configurePackedPnpmConsumer(consumerDirectory, manifests, combination.runtimeOverrides);
-    await runAsync('npx', [
-      '--yes',
-      `pnpm@${pnpmVersion}`,
-      'install',
-      '--strict-peer-dependencies',
-      '--ignore-scripts',
-      '--reporter',
-      'append-only',
-      '--store-dir',
-      join(consumerDirectory, '.pnpm-store'),
-    ], consumerDirectory);
+    await runAsync(
+      'npx',
+      [
+        '--yes',
+        `pnpm@${pnpmVersion}`,
+        'install',
+        '--strict-peer-dependencies',
+        '--ignore-scripts',
+        '--reporter',
+        'append-only',
+        '--store-dir',
+        join(consumerDirectory, '.pnpm-store'),
+      ],
+      consumerDirectory,
+    );
     const nodeOutput = await runAsync(
       'node',
-      ['--input-type=module', '-e', "import('@svadmin/surface').then((module) => console.info(typeof module.validateSurfaceSpec))"],
+      [
+        '--input-type=module',
+        '-e',
+        "import('@svadmin/surface').then((module) => console.info(typeof module.validateSurfaceSpec))",
+      ],
       consumerDirectory,
     );
     const vitePath = join(repositoryRoot, 'node_modules', 'vite', 'bin', 'vite.js');
@@ -1800,10 +1795,12 @@ async function main(): Promise<void> {
       expectations.map((expectation) => [join(repositoryRoot, expectation.directory), expectation]),
     );
     const workspacePackages = await discoverWorkspacePackages();
-    const versions = new Map(workspacePackages.map(({ manifest }) => {
-      assert(manifest.version, `${manifest.name}: missing workspace version`);
-      return [manifest.name, manifest.version] as const;
-    }));
+    const versions = new Map(
+      workspacePackages.map(({ manifest }) => {
+        assert(manifest.version, `${manifest.name}: missing workspace version`);
+        return [manifest.name, manifest.version] as const;
+      }),
+    );
     const uiPackage = workspacePackages.find(({ manifest }) => manifest.name === '@svadmin/ui');
     assert(uiPackage, '@svadmin/ui: workspace package was not discovered');
     assertUiDependencyContract(uiPackage.manifest);
@@ -1819,9 +1816,7 @@ async function main(): Promise<void> {
           ['pack', '--json', '--pack-destination', temporaryDirectory],
           packageDirectory,
         );
-        const result = await stagePublishedPack(
-          temporaryDirectory, parsePackResult(output, manifest.name), versions,
-        );
+        const result = await stagePublishedPack(temporaryDirectory, parsePackResult(output, manifest.name), versions);
         const filePaths = new Set(result.files.map((file) => file.path));
 
         for (const target of collectManifestTargets(manifest)) {
@@ -1841,24 +1836,16 @@ async function main(): Promise<void> {
 
         if (expectation) {
           for (const requiredFile of expectation.requiredFiles) {
-            assert(
-              filePaths.has(requiredFile),
-              `${expectation.name}: tarball is missing ${requiredFile}`,
-            );
+            assert(filePaths.has(requiredFile), `${expectation.name}: tarball is missing ${requiredFile}`);
           }
 
           for (const excludedFile of expectation.excludedFiles ?? []) {
-            assert(
-              !filePaths.has(excludedFile),
-              `${expectation.name}: tarball unexpectedly publishes ${excludedFile}`,
-            );
+            assert(!filePaths.has(excludedFile), `${expectation.name}: tarball unexpectedly publishes ${excludedFile}`);
           }
 
           for (const contentAssertion of expectation.contentAssertions ?? []) {
             const rawContent = await readFile(join(packageDirectory, contentAssertion.path), 'utf8');
-            const content = contentAssertion.path.endsWith('.css')
-              ? stripCssComments(rawContent)
-              : rawContent;
+            const content = contentAssertion.path.endsWith('.css') ? stripCssComments(rawContent) : rawContent;
             for (const expectedText of contentAssertion.includes ?? []) {
               assert(
                 content.includes(expectedText),
@@ -1897,10 +1884,7 @@ async function main(): Promise<void> {
 
     for (const expectation of expectations) {
       if (!results.has(expectation.name)) {
-        assert(
-          false,
-          `${expectation.name}: expected workspace package was not discovered`,
-        );
+        assert(false, `${expectation.name}: expected workspace package was not discovered`);
       }
     }
 
@@ -1919,11 +1903,7 @@ async function main(): Promise<void> {
       () => verifyAiElementsPnpmConsumer(temporaryDirectory, results, manifests),
       () => verifySurfaceCompatibility(temporaryDirectory, results, manifests),
     ];
-    const consumerOutputs = await mapWithConcurrency(
-      consumerTasks,
-      consumerConcurrency,
-      async (task) => task(),
-    );
+    const consumerOutputs = await mapWithConcurrency(consumerTasks, consumerConcurrency, async (task) => task());
     for (const output of consumerOutputs) {
       console.info(output.trim());
     }

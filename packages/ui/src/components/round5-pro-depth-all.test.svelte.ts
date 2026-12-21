@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/svelte';
 import { readFileSync } from 'node:fs';
+import { readResolvedCssFile } from '../../test/read-resolved-css.js';
 import { resolve } from 'node:path';
 import { resetContext } from '@svadmin/core';
 import { renderWithI18n } from '../../test/fixtures/render-with-i18n';
@@ -10,10 +11,7 @@ import EditableTable from './EditableTable.svelte';
 import Tree from './Tree.svelte';
 import TreeTable from './TreeTable.svelte';
 import VirtualTable from './VirtualTable.svelte';
-import {
-  exportFullComponentTokensDTCG,
-  parseImportedThemeTokens,
-} from '../theme-token-export.js';
+import { exportFullComponentTokensDTCG, parseImportedThemeTokens } from '../theme-token-export.js';
 import { COMPONENT_TOKEN_REGISTRY } from '../component-tokens.js';
 import { generateScaffoldSource, parseScaffoldArgs } from '../../../../scripts/svadmin-scaffold';
 
@@ -24,12 +22,14 @@ afterEach(() => {
 
 describe('Round 5 (P0): Neutral outline buttons and filled .svadmin-select CSS', () => {
   it('uses neutral border and foreground tokens for clean-flat outline buttons and filled tokens for .svadmin-select', () => {
-    const legacyCss = `${readFileSync(resolve(import.meta.dirname, '../styles/base.css'), 'utf8')}\n${readFileSync(resolve(import.meta.dirname, '../styles/anatomy.css'), 'utf8')}`;
+    const legacyCss = `${readFileSync(resolve(import.meta.dirname, '../styles/base.css'), 'utf8')}\n${readResolvedCssFile(resolve(import.meta.dirname, '../styles/anatomy.css'))}`;
     const primitivesCss = legacyCss;
 
     expect(legacyCss).toContain('border-color: var(--svadmin-border-strong, var(--border));');
     expect(legacyCss).toContain('.layout-clean-flat .svadmin-select');
-    expect(primitivesCss).toContain('background-color: var(--svadmin-select-bg, var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted))));');
+    expect(primitivesCss).toContain(
+      'background-color: var(--svadmin-select-bg, var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted))));',
+    );
     expect(primitivesCss).toContain(':is(.dark, .svadmin-theme-dark) .svadmin-select');
     const proSurfaceCss = `${readFileSync(resolve(import.meta.dirname, '../styles/base.css'), 'utf8')}\n${legacyCss}`;
     expect(proSurfaceCss).toContain('@media print');
@@ -126,7 +126,10 @@ describe('Round 5 (P1): Tree imperative scrollTo(key)', () => {
 
       expect(container.querySelector('[data-tree-node-id="deep-leaf"]')).toBeNull();
       const treeApi = component as unknown as {
-        scrollTo: (key: string, opts?: { expandAncestors?: boolean; align?: 'start' | 'center' | 'end' | 'nearest' }) => Promise<boolean>;
+        scrollTo: (
+          key: string,
+          opts?: { expandAncestors?: boolean; align?: 'start' | 'center' | 'end' | 'nearest' },
+        ) => Promise<boolean>;
       };
       const found = await treeApi.scrollTo('deep-leaf', { align: 'center' });
       expect(found).toBe(true);

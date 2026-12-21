@@ -1,5 +1,4 @@
 <script module lang="ts">
-/* eslint-disable no-import-assign */
   export type {
     LayoutAIAssistantProps,
     LayoutBgImgItem,
@@ -10,8 +9,7 @@
 
 <script lang="ts">
   import { definedOptions } from '@svadmin/core/options';
-
-/* eslint-disable svelte/no-useless-children-snippet */
+  /* eslint-disable svelte/no-useless-children-snippet */
   import { setContext, untrack } from 'svelte';
   import { fade } from 'svelte/transition';
   import { QueryClient, setQueryClientContext, useQueryClient } from '@tanstack/svelte-query';
@@ -21,8 +19,7 @@
   import LayoutTopNav from './LayoutTopNav.svelte';
   import { DEV } from 'esm-env';
   import { useTranslation } from '@svadmin/core/i18n';
-
-  import { captureAdminContext, getUnsavedChanges, resetUnsavedChanges, type Identity } from '@svadmin/core';
+  import { captureAdminContext, type Identity } from '@svadmin/core';
   import { getPath } from '../router-state.svelte.js';
   import { Skeleton } from './ui/skeleton/index.js';
   import { Menu } from '@lucide/svelte';
@@ -31,22 +28,25 @@
   import { cn } from '../utils.js';
   import { attachOverflowTooltips } from '../overflow-tooltip.js';
   import { getUiPreferencesScope, uiPreferences } from '../ui-preferences.svelte.js';
+  import { resolveFirstMenuHref } from './admin-route-helpers.js';
+  import { formatBgImgLength, provideShellVisibility } from './layout-nav-helpers.svelte.js';
   import {
-    deriveResourceMenuItems,
-    hasActiveMenuDescendant,
-    promoteFlatMenuItems,
-    resolveActiveParentKeys,
-    resolveFirstMenuHref,
-  } from './admin-route-helpers.js';
-  import { createOnceModuleLoader } from './admin-app-helpers.js';
-  import {
-    formatBgImgLength,
-    isHorizontalScrollableTarget,
-    ownsLayoutEvent,
-    provideShellVisibility,
-    type LayoutProps,
-  } from './layout-nav-helpers.svelte.js';
-  import type { Tenant } from '../types.js';
+    buildLayoutHeaderOptionalProps,
+    buildLayoutSidebarProps,
+    createLayoutLazyModules,
+    dispatchLayoutAskAi,
+    evaluateLayoutGlobalKeydown,
+    formatLayoutMenuHref,
+    handleLayoutSwipeEnd,
+    handleLayoutSwipeMove,
+    handleLayoutSwipeStart,
+    observeLayoutAuthIdentity,
+    performLayoutLogout,
+    resolveLayoutShellState,
+    resolveLayoutTabBeforeClose,
+    type ExtendedLayoutProps,
+    type LayoutTouchSwipeTracker,
+  } from './layout-runtime-helpers.js';
   import type { WorkspaceTabStateAdapter } from './workspace-tab-state.js';
   import type { NotificationItem } from './NotificationCenter.svelte';
   import { useOptionalNotificationInbox } from './notification-inbox.svelte.js';
@@ -54,79 +54,36 @@
   const i18n = useTranslation();
   const prefs = getUiPreferencesScope() ?? uiPreferences;
   setContext('svadmin-layout-main', true);
-  try { useQueryClient(); } catch { setQueryClientContext(new QueryClient()); }
+  try {
+    useQueryClient();
+  } catch {
+    setQueryClientContext(new QueryClient());
+  }
   const shellVisibility = provideShellVisibility();
-
-  $effect(() => {
-    if (typeof document === 'undefined') return;
-    return attachOverflowTooltips(document);
-  });
+  $effect(() => (typeof document === 'undefined' ? undefined : attachOverflowTooltips(document)));
 
   let commandOpen = $state(false);
   let shortcutsOpen = $state(false);
   let shortcutsLoaded = $state(false);
   let mobileMenuOpen = $state(false);
-
-  // 非首屏调试与弹层面板采用动态分包：生产构建下 DEV 为 false，可彻底移除 DevTools/devframe 代码。
-  const loadDevTools = createOnceModuleLoader(() => import('./DevTools.svelte'));
-  const getDevToolsModule = () => (DEV ? loadDevTools() : null);
-  const getCommandPaletteModule = createOnceModuleLoader(() => import('./CommandPalette.svelte'));
-  const getKeyboardShortcutsModule = createOnceModuleLoader(() => import('./KeyboardShortcuts.svelte'));
   let notificationDrawerLoaded = $state(false);
-  const getNotificationDrawerModule = createOnceModuleLoader(() => import('./NotificationDrawer.svelte'));
-  const getSplitRailModule = createOnceModuleLoader(() => import('./SplitNavigationRail.svelte'));
-  const getLayoutTabBarModule = createOnceModuleLoader(() => import('./LayoutTabBar.svelte'));
-  const getSheetModule = createOnceModuleLoader(() => import('./ui/sheet/index.js'));
-  const getWatermarkModule = createOnceModuleLoader(() => import('./Watermark.svelte'));
-  const getAppFooterModule = createOnceModuleLoader(() => import('./AppFooter.svelte'));
-  const getOverflowListModule = createOnceModuleLoader(() => import('./OverflowList.svelte'));
-  const getThemeSettingsDrawerModule = createOnceModuleLoader(() => import('./ThemeSettingsDrawer.svelte'));
   let themeSettingsOpen = $state(false);
   let themeSettingsLoaded = $state(false);
   let activeTabStateAdapter = $state<WorkspaceTabStateAdapter | undefined>(undefined);
   let mobileDrawerLoaded = $state(false);
-  $effect(() => {
-    if (mobileMenuOpen && !mobileDrawerLoaded) {
-      mobileDrawerLoaded = true;
-    }
-  });
 
-  let {
-    children,
-    title = 'Admin',
-    menu,
-    siteUrl,
-    routeMode = 'auto',
-    aiAssistant,
-    notifications, notificationUnreadCount, notificationHasMore = false, notificationLoadingMore = false,
-    onnotificationloadmore, onnotificationread, onnotificationreadall, onnotificationopen,
-    appList, appListTitle, pageRoutes = [], commandItems = [],
-    showFullscreen = false, showBreadcrumbs = true, showThemeSettings = true, showLock = false, onlock,
-    showTabs, keepAlive = false, maxKeepAliveTabs = 12, maxTopNavItems, splitMenus = false,
-    maximized = $bindable(false), pageTransitionPreset, beforeTabClose, tabStorageKey, tabStorage,
-    renderRoute, menuLoading = false, onTabRefresh, footer, watermark, waterMarkProps,
-    searchableSidebar, siderMenuType = 'sub', flatMenu = false, layout = true, activePath,
-    authRechecking = false, authRecheckingLabel, collapsedButtonRender, menuHeader, menuFooter,
-    menuExtraRender, headerTitleRender, headerContentRender, avatarProps, breadcrumbRender,
-    pageTitleRender, headerActions, actionsRender, rightContentRender,
-    menuDataRender, menuItemRender, subMenuItemRender, bgLayoutImgList,
-    showHeader = true, showMenu = true, fixedHeader, fixSiderbar, siderWidth,
-    showSearch = true, showThemeToggle = true, headerRender,
-    collapsed: collapsedProp, defaultCollapsed = false, onCollapse,
-    navigation: navigationProp, navTheme, contentWidth: contentWidthProp,
-    flushHeader = false, persistTabs, canOpenTab, activeTabPath,
-    showSettingsTrigger = false, showSidebarFooterControls = false,
-    tenants, currentTenantId, onTenantSwitch, tenantPlacement = 'auto', devtoolsEnabled = true,
-    onUserClick, class: className = '',
-  }: LayoutProps & {
-    tenants?: Tenant[] | undefined;
-    currentTenantId?: string | undefined;
-    onTenantSwitch?: ((tenantId: string) => void) | undefined;
-    tenantPlacement?: 'sidebar' | 'header' | 'auto' | undefined;
-    devtoolsEnabled?: boolean | undefined;
-  } = $props();
-  const resolvedViewportPath = $derived(activePath ?? getPath());
-  let lastObservedRoutePath = untrack(() => activePath ?? getPath());
+  const {
+    getDevToolsModule, getCommandPaletteModule, getKeyboardShortcutsModule, getNotificationDrawerModule,
+    getSplitRailModule, getLayoutTabBarModule, getSheetModule, getWatermarkModule,
+    getAppFooterModule, getOverflowListModule, getThemeSettingsDrawerModule,
+  } = createLayoutLazyModules(DEV);
+
+  $effect(() => { if (mobileMenuOpen && !mobileDrawerLoaded) mobileDrawerLoaded = true; });
+
+  let { children, maximized = $bindable(false), class: className = '', ...p }: ExtendedLayoutProps = $props();
+
+  const resolvedViewportPath = $derived(p.activePath ?? getPath());
+  let lastObservedRoutePath = untrack(() => p.activePath ?? getPath());
   $effect(() => {
     const nextPath = resolvedViewportPath;
     if (nextPath !== lastObservedRoutePath) {
@@ -134,262 +91,146 @@
       if (mobileMenuOpen) mobileMenuOpen = false;
     }
   });
-  const effectiveSearchableSidebar = $derived(searchableSidebar ?? prefs.searchableSidebar);
+
   const layoutId = $props.id();
   const layoutScope = `svadmin-layout-${layoutId}`;
   const mainContentId = `${layoutScope}-main`;
   const chatScope = `${layoutScope}-chat`;
   const adminContext = captureAdminContext();
-  const baseNavigation = $derived(navigationProp ?? prefs.navigation);
-  const navigation = $derived(splitMenus && baseNavigation === 'side' ? 'mix' : baseNavigation);
-  const effectiveNavigationTheme = $derived(navTheme ?? prefs.navigationTheme);
-  const effectiveContentWidth = $derived(contentWidthProp ?? prefs.contentWidth);
-  const effectiveShowHeader = $derived(!maximized && showHeader && shellVisibility.showHeader);
-  const effectiveShowMenu = $derived(!maximized && showMenu && shellVisibility.showMenu);
-  const isSplit = $derived(effectiveShowMenu && navigation === 'split');
-  const isRootSwitchedMode = $derived(navigation === 'mix' || navigation === 'split');
-  const showSidebar = $derived(effectiveShowMenu && navigation !== 'top');
-  const showTopNavigation = $derived(effectiveShowMenu && (navigation === 'top' || navigation === 'mix'));
-  const isMixWithHeader = $derived(navigation === 'mix' && effectiveShowHeader && headerRender !== false);
-  const devToolsExtraProps = $derived<Record<string, boolean>>(
-    devtoolsEnabled !== undefined ? { enabled: devtoolsEnabled } : {},
-  );
-
-  // 未提供自定义 menu 时，从已注册资源自动派生导航模型以支撑 top / mix / split 模式。
-  const derivedResourceMenu = $derived(deriveResourceMenuItems(adminContext.resources, i18n.t('common.home')));
-  const baseMenuSource = $derived(menu !== undefined ? menu : derivedResourceMenu);
-  const rawResolvedMenuSource = $derived(menuDataRender ? menuDataRender([...baseMenuSource]) : baseMenuSource);
-  const resolvedMenuSource = $derived(flatMenu ? promoteFlatMenuItems(rawResolvedMenuSource) : rawResolvedMenuSource);
-  const topLevelMenu = $derived(resolvedMenuSource.filter((item) => !item.meta?.hidden));
-  const activeParentKeys = $derived(resolveActiveParentKeys(rawResolvedMenuSource, resolvedViewportPath));
-  const effectiveHeaderActions = $derived(headerActions ?? actionsRender ?? rightContentRender);
-
   let selectedRootKey = $state<string | null>(null);
-
-  // mix / split 模式下当前激活的一级根菜单项
-  const activeMixRoot = $derived.by(() => {
-    if (!isRootSwitchedMode) return null;
-    const currentPath = resolvedViewportPath;
-    // URL 是深链接、后退和外部导航的事实来源。
-    for (const item of topLevelMenu) {
-      if (hasActiveMenuDescendant(item, currentPath, activeParentKeys)) {
-        return item;
-      }
-    }
-    if (selectedRootKey) {
-      const match = topLevelMenu.find((m) => m.name === selectedRootKey);
-      if (match) return match;
-    }
-    return topLevelMenu[0] ?? null;
-  });
-
-  // 在 mix / split 模式下，侧边栏联动展示当前激活根菜单的子菜单
-  const effectiveSidebarMenu = $derived.by(() => {
-    if (isRootSwitchedMode && activeMixRoot) {
-      if (activeMixRoot.children && activeMixRoot.children.length > 0) {
-        return activeMixRoot.children;
-      }
-      return [activeMixRoot];
-    }
-    return menu !== undefined || menuDataRender ? resolvedMenuSource : undefined;
-  });
-
   const auth = $derived(adminContext.authProvider);
   let loading = $state(true);
   let identity = $state<Identity | null>(null);
   const taskProvider = $derived(adminContext.taskProvider ?? undefined);
   const TaskQueueComponent = getComponentRegistry()?.TaskQueueDrawer;
 
-  const tabsEnabled = $derived(showTabs ?? prefs.showTabs);
-  const footerEnabled = $derived(footer !== false && prefs.showFooter);
+  const shell = $derived(
+    resolveLayoutShellState({
+      props: p,
+      prefs,
+      shellVisibility,
+      maximized,
+      resolvedViewportPath,
+      selectedRootKey,
+      identity,
+      adminContext,
+      homeLabel: i18n.t('common.home'),
+    }),
+  );
+
+  const title = $derived(shell.title);
+  const menu = $derived(p.menu);
+  const aiAssistant = $derived(p.aiAssistant);
+  const pageRoutes = $derived(p.pageRoutes ?? []);
+  const commandItems = $derived(p.commandItems ?? []);
+  const showFullscreen = $derived(p.showFullscreen ?? false);
+  const showBreadcrumbs = $derived(p.showBreadcrumbs ?? true);
+  const showThemeSettings = $derived(p.showThemeSettings ?? true);
+  const showLock = $derived(p.showLock ?? false);
+  const keepAlive = $derived(p.keepAlive ?? false);
+  const maxKeepAliveTabs = $derived(p.maxKeepAliveTabs ?? 12);
+  const footer = $derived(p.footer);
+  const layout = $derived(p.layout ?? true);
+  const authRechecking = $derived(p.authRechecking ?? false);
+  const menuDataRender = $derived(p.menuDataRender);
+  const menuItemRender = $derived(p.menuItemRender);
+  const subMenuItemRender = $derived(p.subMenuItemRender);
+  const showSearch = $derived(p.showSearch ?? true);
+  const showThemeToggle = $derived(p.showThemeToggle ?? true);
+  const headerRender = $derived(p.headerRender);
+  const flushHeader = $derived(p.flushHeader ?? false);
+  const activeTabPath = $derived(p.activeTabPath);
+
+  const navigation = $derived(shell.navigation);
+  const effectiveShowHeader = $derived(shell.effectiveShowHeader);
+  const isSplit = $derived(shell.isSplit);
+  const showSidebar = $derived(shell.showSidebar);
+  const showTopNavigation = $derived(shell.showTopNavigation);
+  const isMixWithHeader = $derived(shell.isMixWithHeader);
+  const devtoolsEnabled = $derived(shell.devtoolsEnabled);
+  const devToolsExtraProps = $derived(shell.devToolsExtraProps);
+  const rawResolvedMenuSource = $derived(shell.rawResolvedMenuSource);
+  const topLevelMenu = $derived(shell.topLevelMenu);
+  const activeMixRoot = $derived(shell.activeMixRoot);
+  const tabsEnabled = $derived(shell.tabsEnabled);
+  const effectiveFixedHeader = $derived(shell.effectiveFixedHeader);
+  const effectiveMenuWidth = $derived(shell.effectiveMenuWidth);
+  const unfixedLayout = $derived(shell.unfixedLayout);
+  const tenantState = $derived(shell.tenantState);
+
   let tabRefreshEpoch = $state<Record<string, number>>({});
   let openTabPaths = $state<string[]>(['/']);
 
-  function resolveTabBeforeClose(paths: string[]): boolean | Promise<boolean> {
-    if (beforeTabClose) return beforeTabClose(paths);
-    const currentTabPath = activeTabPath ?? resolvedViewportPath;
-    if (!getUnsavedChanges() || !paths.includes(currentTabPath)) return true;
-    if (typeof window === 'undefined' || typeof window.confirm !== 'function') return true;
-    const message = i18n.t('common.unsavedChangesPrompt', {
-      defaultValue: i18n.locale.toLowerCase().startsWith('zh')
-        ? '当前页面有未保存的更改，确定关闭标签页并丢弃草稿吗？'
-        : 'You have unsaved changes. Close this tab and discard your edits?',
+  const resolveTabBeforeClose = (paths: string[]) =>
+    resolveLayoutTabBeforeClose({
+      paths, beforeTabClose: p.beforeTabClose, activeTabPath, resolvedViewportPath, locale: i18n.locale, translate: i18n.t,
     });
-    const confirmed = window.confirm(message);
-    if (confirmed) resetUnsavedChanges();
-    return confirmed;
-  }
+  const formatMenuHref = (targetHref: string | undefined) => formatLayoutMenuHref(adminContext, targetHref);
 
-  function formatMenuHref(targetHref: string | undefined): string {
-    if (!targetHref) return '#';
-    return adminContext.routerProvider ? adminContext.formatLink(targetHref) : (targetHref.startsWith('/') ? `#${targetHref}` : targetHref);
-  }
-
-  const effectiveFixedHeader = $derived(fixedHeader ?? prefs.fixedHeader);
-  const effectiveFixSiderbar = $derived(fixSiderbar ?? prefs.fixSiderbar);
-  const effectiveMenuWidth = $derived(siderWidth ?? prefs.menuWidth);
-  const unfixedLayout = $derived(!effectiveFixedHeader || !effectiveFixSiderbar);
-  const effectiveWatermarkText = $derived(
-    waterMarkProps?.content !== undefined
-      ? waterMarkProps.content
-      : typeof watermark === 'string'
-        ? watermark
-        : (watermark ?? prefs.showWatermark)
-          ? (identity?.name ?? title)
-          : '',
-  );
-  const hasWatermark = $derived(
-    Boolean(waterMarkProps) || (Array.isArray(effectiveWatermarkText) ? effectiveWatermarkText.length > 0 : Boolean(effectiveWatermarkText)),
+  $effect(() =>
+    observeLayoutAuthIdentity(
+      auth,
+      (nextLoading) => { identity = null; loading = nextLoading; },
+      (id) => { identity = id; loading = false; },
+      () => { loading = false; },
+    ),
   );
 
-  $effect(() => {
-    const scopedAuth = auth;
-    let cancelled = false;
+  const handleLogout = () => performLayoutLogout(auth, (targetPath) => adminContext.navigate(targetPath));
 
-    identity = null;
-    loading = Boolean(scopedAuth);
-    if (!scopedAuth) return;
-
-    scopedAuth.getIdentity().then(id => {
-      if (!cancelled) {
-        identity = id;
-        loading = false;
-      }
-    }).catch(() => {
-      if (!cancelled) loading = false;
-    });
-    return () => { cancelled = true; };
-  });
-
-  async function handleLogout() {
-    if (!auth) return;
-    try {
-      const result = await auth.logout();
-      if (result.success) {
-        await adminContext.navigate(result.redirectTo ?? '/login');
-      }
-    } catch {
-      await adminContext.navigate('/login');
-    }
-  }
-
-  const resolvedTenants = $derived(
-    tenants ?? (Array.isArray(adminContext.tenant?.meta?.['tenants']) ? (adminContext.tenant.meta['tenants'] as Tenant[]) : undefined),
-  );
-  const resolvedTenantId = $derived(
-    currentTenantId ?? (adminContext.tenant?.tenantId !== undefined ? String(adminContext.tenant.tenantId) : undefined),
-  );
-  const showTenantInHeader = $derived(
-    Boolean(resolvedTenants?.length)
-      && effectiveShowHeader
-      && headerRender !== false
-      && (tenantPlacement === 'header' || (tenantPlacement === 'auto' && (!showSidebar || isMixWithHeader))),
-  );
-  const showTenantInSidebar = $derived(Boolean(resolvedTenants?.length) && !showTenantInHeader);
-
-  const sidebarProps = $derived({
-    identity,
-    title,
-    siderMenuType,
-    ...definedOptions({
-      menu: effectiveSidebarMenu,
-      rawMenu: rawResolvedMenuSource,
-      menuHeader,
-      menuFooter,
-      menuExtraRender,
-      collapsedButtonRender,
+  const sidebarProps = $derived(
+    buildLayoutSidebarProps({
+      identity,
+      title,
+      siderMenuType: p.siderMenuType ?? 'sub',
+      effectiveSidebarMenu: shell.effectiveSidebarMenu,
+      rawResolvedMenuSource,
+      menuHeader: p.menuHeader,
+      menuFooter: p.menuFooter,
+      menuExtraRender: p.menuExtraRender,
+      collapsedButtonRender: p.collapsedButtonRender,
       menuItemRender,
       subMenuItemRender,
-      menuWidth: siderWidth,
-      onUserClick,
-      tenants: showTenantInSidebar ? resolvedTenants : undefined,
-      currentTenantId: showTenantInSidebar ? resolvedTenantId : undefined,
-      onTenantSwitch: showTenantInSidebar ? onTenantSwitch : undefined,
+      siderWidth: p.siderWidth,
+      onUserClick: p.onUserClick,
+      showTenantInSidebar: tenantState.showTenantInSidebar,
+      resolvedTenants: tenantState.resolvedTenants,
+      resolvedTenantId: tenantState.resolvedTenantId,
+      onTenantSwitch: p.onTenantSwitch,
+      routeMode: p.routeMode ?? 'auto',
+      effectiveSearchableSidebar: shell.effectiveSearchableSidebar,
+      sidebarAccordion: prefs.sidebarAccordion,
+      menuLoading: p.menuLoading ?? false,
+      showSidebarFooterControls: p.showSidebarFooterControls ?? false,
+      onLogout: handleLogout,
     }),
-    routeMode,
-    searchable: effectiveSearchableSidebar,
-    accordion: prefs.sidebarAccordion,
-    loading: menuLoading,
-    showSidebarFooterControls,
-    onLogout: handleLogout,
-  });
+  );
 
-  function focusMainContent() {
-    document.getElementById(mainContentId)?.focus();
-  }
+  const focusMainContent = () => document.getElementById(mainContentId)?.focus();
+  const handleAskAI = (query: string) => dispatchLayoutAskAi(Boolean(aiAssistant), query, chatScope);
 
-  function handleAskAI(query: string) {
-    if (!aiAssistant || typeof window === 'undefined') return;
-    window.dispatchEvent(new CustomEvent('svadmin:ask-ai', {
-      detail: { query, scope: chatScope },
-    }));
-  }
-
-  let internalCollapsed = $state(untrack(() => defaultCollapsed));
-  const collapsed = $derived(collapsedProp !== undefined ? collapsedProp : internalCollapsed);
+  let internalCollapsed = $state(untrack(() => p.defaultCollapsed ?? false));
+  const collapsed = $derived(p.collapsed !== undefined ? p.collapsed : internalCollapsed);
   function handleSidebarCollapseToggle() {
     const next = !collapsed;
-    if (collapsedProp === undefined) {
-      internalCollapsed = next;
-    }
-    onCollapse?.(next);
+    if (p.collapsed === undefined) internalCollapsed = next;
+    p.onCollapse?.(next);
   }
   const sharedInbox = useOptionalNotificationInbox();
-  $effect(() => {
-    if (sharedInbox?.drawerOpen) notificationDrawerLoaded = true;
-  });
-  const effectivePageTransitionPreset = $derived<PageTransitionPreset>(
-    pageTransitionPreset ?? prefs.pageTransitionPreset,
-  );
-  const layoutSidebarWidth = $derived(
-    !showSidebar ? '0px' : collapsed ? '70px' : `${effectiveMenuWidth}px`,
-  );
-
-  // Swipe gesture for mobile menu
-  let touchStartX = $state(0);
-  let touchEndX = $state(0);
-  let touchIgnored = $state(false);
+  $effect(() => { if (sharedInbox?.drawerOpen) notificationDrawerLoaded = true; });
+  const effectivePageTransitionPreset = $derived<PageTransitionPreset>(p.pageTransitionPreset ?? prefs.pageTransitionPreset);
+  const layoutSidebarWidth = $derived(!showSidebar ? '0px' : collapsed ? '70px' : `${effectiveMenuWidth}px`);
+  const swipeState: LayoutTouchSwipeTracker = { startX: 0, endX: 0, ignored: false };
 
   function handleGlobalKeydown(e: KeyboardEvent) {
-    if (!ownsLayoutEvent(e, layoutScope)) return;
-    if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'k' || e.code === 'KeyK')) {
-      e.preventDefault();
-      commandOpen = true;
-    }
-    if (e.key === '?' && !(e.target instanceof Element && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName))) {
-      e.preventDefault();
-      shortcutsLoaded = true;
-      shortcutsOpen = true;
-    }
+    const action = evaluateLayoutGlobalKeydown(e, layoutScope);
+    if (action === 'command') commandOpen = true;
+    else if (action === 'shortcuts') { shortcutsLoaded = true; shortcutsOpen = true; }
   }
-
-  function handleTouchStart(e: TouchEvent) {
-    if (!showSidebar || !ownsLayoutEvent(e, layoutScope)) return;
-    touchIgnored = isHorizontalScrollableTarget(e.target);
-    if (touchIgnored) return;
-    const touch = e.touches.item(0);
-    if (e.touches.length === 1 && touch) {
-      touchStartX = touch.clientX;
-      touchEndX = touch.clientX;
-    }
-  }
-
-  function handleTouchMove(e: TouchEvent) {
-    if (!showSidebar || touchIgnored || !ownsLayoutEvent(e, layoutScope)) return;
-    const touch = e.touches.item(0);
-    if (e.touches.length === 1 && touch) {
-      touchEndX = touch.clientX;
-    }
-  }
-
+  const handleTouchStart = (e: TouchEvent) => handleLayoutSwipeStart(e, showSidebar, layoutScope, swipeState);
+  const handleTouchMove = (e: TouchEvent) => handleLayoutSwipeMove(e, showSidebar, layoutScope, swipeState);
   function handleTouchEnd(e: TouchEvent) {
-    if (!showSidebar || touchIgnored || !ownsLayoutEvent(e, layoutScope)) {
-      touchIgnored = false;
-      return;
-    }
-    if (touchStartX < 30 && touchEndX - touchStartX > 50) {
-      mobileMenuOpen = true;
-    }
+    if (handleLayoutSwipeEnd(e, showSidebar, layoutScope, swipeState)) mobileMenuOpen = true;
   }
 </script>
 
@@ -408,7 +249,7 @@
         pageTransition={prefs.pageTransition && prefs.motion !== 'reduced'}
         pageTransitionPreset={effectivePageTransitionPreset}
         tabStateAdapter={activeTabStateAdapter}
-        {renderRoute}
+        renderRoute={p.renderRoute}
       >
         {@render children()}
       </LayoutKeepAliveViewport>
@@ -416,19 +257,19 @@
         <div class="absolute inset-0 z-20 flex items-center justify-center bg-background/70 backdrop-blur-[1px]" data-svadmin-auth-rechecking role="status" aria-live="polite">
           <div class="space-y-3 text-center">
             <div class="mx-auto h-6 w-6 animate-spin rounded-full border-4 border-muted border-t-primary"></div>
-            <p class="text-sm text-muted-foreground">{authRecheckingLabel ?? i18n.t('common.loading')}</p>
+            <p class="text-sm text-muted-foreground">{p.authRecheckingLabel ?? i18n.t('common.loading')}</p>
           </div>
         </div>
       {/if}
     </div>
   {/snippet}
-  {#if hasWatermark}
+  {#if shell.hasWatermark}
     {#await getWatermarkModule()}
       <div class="relative flex-1 flex flex-col min-h-0 min-w-0" data-svadmin-watermark="pending">
         {@render mainViewport()}
       </div>
     {:then watermarkModule}
-      <watermarkModule.default {...definedOptions({ ...(waterMarkProps ?? {}), content: effectiveWatermarkText })} class="flex-1 flex flex-col min-h-0 min-w-0">
+      <watermarkModule.default {...definedOptions({ ...(p.waterMarkProps ?? {}), content: shell.effectiveWatermarkText })} class="flex-1 flex flex-col min-h-0 min-w-0">
         {@render mainViewport()}
       </watermarkModule.default>
     {/await}
@@ -448,7 +289,7 @@
     data-svadmin-layout-scope={layoutScope}
     data-svadmin-layout
     data-svadmin-layout-state="loading"
-    data-svadmin-navigation-theme={effectiveNavigationTheme}
+    data-svadmin-navigation-theme={shell.effectiveNavigationTheme}
     aria-busy="true"
     class={cn('flex h-screen', className)}
     in:fade={{ duration: 150 }}
@@ -487,7 +328,7 @@
     data-svadmin-layout
     data-svadmin-layout-mode="bare"
     data-svadmin-layout-state="ready"
-    data-svadmin-navigation-theme={effectiveNavigationTheme}
+    data-svadmin-navigation-theme={shell.effectiveNavigationTheme}
     class={cn('relative flex min-h-screen flex-col bg-background', className)}
     in:fade={{ duration: 150 }}
   >
@@ -510,8 +351,8 @@
       {title}
       {inline}
       {activeMixRoot}
-      {activeParentKeys}
-      {...definedOptions({ maxTopNavItems, menuItemRender, subMenuItemRender })}
+      activeParentKeys={shell.activeParentKeys}
+      {...definedOptions({ maxTopNavItems: p.maxTopNavItems, menuItemRender, subMenuItemRender })}
       {formatMenuHref}
       onSelectRoot={(item) => { selectedRootKey = item.name; }}
       loadOverflowList={getOverflowListModule}
@@ -527,18 +368,31 @@
       {:else}
         <Header
           {title}
-          {...definedOptions({
-            siteUrl,
-            menu: rawResolvedMenuSource,
-            onlock, headerTitleRender, headerContentRender, avatarProps, breadcrumbRender,
-            appList, appListTitle,
-            notificationItems: notifications, notificationUnreadCount,
-            notificationHasMore, notificationLoadingMore, onnotificationloadmore,
-            onnotificationread, onnotificationreadall, onnotificationopen,
-            topNavigation: showTopNavigation && (navigation === 'top' || navigation === 'mix') ? inlineTopNav : undefined,
-            tenants: showTenantInHeader ? resolvedTenants : undefined,
-            currentTenantId: showTenantInHeader ? resolvedTenantId : undefined,
-            onTenantSwitch: showTenantInHeader ? onTenantSwitch : undefined,
+          {...buildLayoutHeaderOptionalProps({
+            siteUrl: p.siteUrl,
+            rawResolvedMenuSource,
+            onlock: p.onlock,
+            headerTitleRender: p.headerTitleRender,
+            headerContentRender: p.headerContentRender,
+            avatarProps: p.avatarProps,
+            breadcrumbRender: p.breadcrumbRender,
+            appList: p.appList,
+            appListTitle: p.appListTitle,
+            notifications: p.notifications,
+            notificationUnreadCount: p.notificationUnreadCount,
+            notificationHasMore: p.notificationHasMore ?? false,
+            notificationLoadingMore: p.notificationLoadingMore ?? false,
+            onnotificationloadmore: p.onnotificationloadmore,
+            onnotificationread: p.onnotificationread,
+            onnotificationreadall: p.onnotificationreadall,
+            onnotificationopen: p.onnotificationopen,
+            showTopNavigation,
+            navigation,
+            inlineTopNav,
+            showTenantInHeader: tenantState.showTenantInHeader,
+            resolvedTenants: tenantState.resolvedTenants,
+            resolvedTenantId: tenantState.resolvedTenantId,
+            onTenantSwitch: p.onTenantSwitch,
           })}
           fixedHeader={effectiveFixedHeader}
           showBrand={!showSidebar || isMixWithHeader}
@@ -569,7 +423,7 @@
             </Button>
           {/snippet}
           {#snippet rightActions()}
-            {#if effectiveHeaderActions}{@render effectiveHeaderActions()}{/if}
+            {#if shell.effectiveHeaderActions}{@render shell.effectiveHeaderActions()}{/if}
             {#if taskProvider && TaskQueueComponent}<TaskQueueComponent {taskProvider} />{/if}
           {/snippet}
         </Header>
@@ -647,27 +501,27 @@
             {maximized}
             scrollManagedExternally={keepAlive}
             onAdapterReady={(adapter) => { activeTabStateAdapter = adapter; }}
-            {...definedOptions({ tabStorageKey, tabStorage, persistTabs, canOpenTab })}
+            {...definedOptions({ tabStorageKey: p.tabStorageKey, tabStorage: p.tabStorage, persistTabs: p.persistTabs, canOpenTab: p.canOpenTab })}
             beforeClose={resolveTabBeforeClose}
             onToggleMaximize={() => { maximized = !maximized; }}
             onTabsChange={(paths, keepAlivePaths) => { openTabPaths = keepAlivePaths ?? paths; }}
             onrefresh={(tabPath) => {
               tabRefreshEpoch = { ...tabRefreshEpoch, [tabPath]: (tabRefreshEpoch[tabPath] ?? 0) + 1 };
-              onTabRefresh?.(tabPath);
+              p.onTabRefresh?.(tabPath);
             }}
           />
         {/await}
       {/if}
 
-      {#if typeof pageTitleRender === 'function'}
+      {#if typeof p.pageTitleRender === 'function'}
         <div class="border-b border-border/60 bg-background px-4 py-3 md:px-7.5" data-svadmin-page-title>
-          {@render pageTitleRender({ title, path: resolvedViewportPath })}
+          {@render p.pageTitleRender({ title, path: resolvedViewportPath })}
         </div>
       {/if}
 
       {@render viewportRegion()}
 
-      {#if footerEnabled}
+      {#if shell.footerEnabled}
         <footer data-svadmin-layout-footer class="flex min-h-14 shrink-0 items-center justify-end gap-2 border-t border-border/60 bg-background px-4 empty:hidden">
           {#if typeof footer === 'function'}
             {@render footer()}
@@ -699,10 +553,10 @@
     data-svadmin-layout
     data-svadmin-layout-state="ready"
     data-svadmin-navigation={navigation}
-    data-svadmin-navigation-theme={effectiveNavigationTheme}
-    data-svadmin-content-width={effectiveContentWidth}
+    data-svadmin-navigation-theme={shell.effectiveNavigationTheme}
+    data-svadmin-content-width={shell.effectiveContentWidth}
     data-svadmin-fixed-header={effectiveFixedHeader ? 'true' : 'false'}
-    data-svadmin-fix-siderbar={effectiveFixSiderbar ? 'true' : 'false'}
+    data-svadmin-fix-siderbar={shell.effectiveFixSiderbar ? 'true' : 'false'}
     data-svadmin-layout-maximized={maximized ? 'true' : undefined}
     style:--svadmin-sidebar-width={layoutSidebarWidth}
     style:--svadmin-custom-menu-width="{effectiveMenuWidth}px"
@@ -710,9 +564,9 @@
     class={cn('relative flex bg-background', isMixWithHeader && 'flex-col', unfixedLayout ? 'min-h-screen' : 'h-screen', className)}
     in:fade={{ duration: 200, delay: 50 }}
   >
-    {#if bgLayoutImgList && bgLayoutImgList.length > 0}
+    {#if p.bgLayoutImgList && p.bgLayoutImgList.length > 0}
       <div class="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none" aria-hidden="true" data-svadmin-bg-layout-imgs>
-        {#each bgLayoutImgList as bgImg, idx (bgImg.src + idx)}
+        {#each p.bgLayoutImgList as bgImg, idx (bgImg.src + idx)}
           <img
             src={bgImg.src}
             alt=""
@@ -756,9 +610,9 @@
       {...definedOptions({ "onAskAI": aiAssistant ? handleAskAI : undefined })}
     />
   {/await}
-  {#if showSettingsTrigger || themeSettingsOpen || themeSettingsLoaded}
+  {#if (p.showSettingsTrigger ?? false) || themeSettingsOpen || themeSettingsLoaded}
     {#await getThemeSettingsDrawerModule() then themeDrawerModule}
-      <themeDrawerModule.default bind:open={themeSettingsOpen} showTrigger={false} {showSettingsTrigger} />
+      <themeDrawerModule.default bind:open={themeSettingsOpen} showTrigger={false} showSettingsTrigger={p.showSettingsTrigger ?? false} />
     {/await}
   {/if}
   {#if shortcutsOpen || shortcutsLoaded}
@@ -770,14 +624,14 @@
     {#await getNotificationDrawerModule() then notificationDrawerModule}
       <notificationDrawerModule.default
         {...definedOptions({
-          hasMore: notificationHasMore,
-          loadingMore: notificationLoadingMore,
-          loadMore: onnotificationloadmore,
+          hasMore: p.notificationHasMore ?? false,
+          loadingMore: p.notificationLoadingMore ?? false,
+          loadMore: p.onnotificationloadmore,
           onItemClick: async (item: NotificationItem) => {
-            await onnotificationread?.(item);
-            await onnotificationopen?.(item);
+            await p.onnotificationread?.(item);
+            await p.onnotificationopen?.(item);
           },
-          onMarkAllRead: onnotificationreadall,
+          onMarkAllRead: p.onnotificationreadall,
         })}
       />
     {/await}

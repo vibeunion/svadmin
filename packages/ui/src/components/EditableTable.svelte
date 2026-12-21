@@ -1,5 +1,4 @@
 <script module lang="ts">
-  /* eslint-disable no-import-assign */
   export type {
     EditableActionRenderContext,
     EditableDynamicPropContext,
@@ -13,98 +12,60 @@
 </script>
 
 <script lang="ts">
-  import type { Snippet } from 'svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import { Button } from './ui/button/index.js';
   import { Plus, Trash2, Save, Loader2, Pencil, Check, X, GripVertical } from '@lucide/svelte';
   import { componentText } from './component-messages.js';
-  import type { AutoTableSummaryColumn } from './auto-table-request.js';
   import { observeHorizontalScrollEdges } from './auto-table-helpers.js';
   import EditableTableCell from './EditableTableCell.svelte';
   import {
-    applyTsvMatrixToEditableRows,
     computeEditableStickyMeta,
     createEditableRowForm,
     getEditableRowId,
     isEditableCellInRange,
     isEditableColumnCellEditable,
-    parseTsvClipboardMatrix,
     resolveEditableDynamicProps,
     resolveEditableSummaryCells,
     serializeEditableRangeToTsv,
     validateEditableRowSync,
-    type EditableActionRenderContext,
     type EditableCellRange,
-    type EditableRecordCreatorProps,
-    type EditableTableColumn,
-    type EditableTableEditor,
   } from './editable-table-helpers.js';
+  import {
+    applyCancelEditableTableRow,
+    applyExternalEditableRowValidation,
+    buildNewEditableTableRow,
+    findNextEditableTableCell,
+    focusEditableTableCellControl,
+    reorderEditableTableRows,
+    resolveEditableTsvClipboardPaste,
+    stripEditableErrorsForRow,
+    type EditableTableProps,
+  } from './editable-table-runtime.js';
   import { cn } from '../utils.js';
 
-  interface Props {
-    title?: string;
-    columns: EditableTableColumn[];
-    data?: Record<string, unknown>[];
-    rowKey?: string;
-    allowAdd?: boolean;
-    allowDelete?: boolean;
-    maxLength?: number | undefined;
-    onlyAddOneLineAlertMessage?: string | undefined;
-    onlyOneLineEditorAlertMessage?: string | undefined;
-    editableMode?: 'always' | 'single' | 'multiple' | 'cell';
-    cellTrigger?: 'click' | 'dblclick';
-    editableKeys?: Array<string | number>;
-    recordCreatorProps?: EditableRecordCreatorProps | false;
-    draggableRows?: boolean;
-    dragSortKey?: string | undefined;
-    actionRender?: Snippet<[EditableActionRenderContext]> | undefined;
-    summary?: Snippet<[{ data: Record<string, unknown>[]; columns: EditableTableColumn[] }]> | undefined;
-    summaryColumns?: readonly AutoTableSummaryColumn[] | undefined;
-    onchange?: (data: Record<string, unknown>[]) => void;
-    onsave?: (data: Record<string, unknown>[]) => void | Promise<void>;
-    onRowSave?: (rowKey: string | number, row: Record<string, unknown>, index: number) => void | Promise<void>;
-    onRowCancel?: (rowKey: string | number, row: Record<string, unknown>, index: number) => void;
-    onRowReorder?: (fromIndex: number, toIndex: number, data: Record<string, unknown>[]) => void | Promise<void>;
-    validateRow?: (rowKey: string | number, row: Record<string, unknown>, index: number) => Record<string, string> | string | undefined | Promise<Record<string, string> | string | undefined>;
-    /** 开启 Shift+点击矩形单元格框选与 Cmd/Ctrl+C TSV 剪贴板批量复制（默认 `true`）。 */
-    rangeSelection?: boolean;
-    /** 粘贴 Excel 多行 TSV 超出当前行数时是否自动在尾部补齐新行（默认 `true`）。 */
-    autoAppendOnPaste?: boolean;
-    /** Headless contract from useEditableTable().editor. */
-    editor?: EditableTableEditor;
-    class?: string;
-  }
-
   let {
-    title,
-    columns,
     data = $bindable([]),
-    rowKey = 'id',
-    allowAdd = true,
-    allowDelete = true,
-    maxLength,
-    onlyAddOneLineAlertMessage,
-    onlyOneLineEditorAlertMessage,
-    editableMode = 'always',
-    cellTrigger = 'click',
     editableKeys = $bindable<Array<string | number>>([]),
-    recordCreatorProps,
-    draggableRows = false,
-    dragSortKey,
-    actionRender,
-    summary,
-    summaryColumns,
-    onchange,
-    onsave,
-    onRowSave,
-    onRowCancel,
-    onRowReorder,
-    validateRow: externalValidateRow,
-    rangeSelection = true,
-    autoAppendOnPaste = true,
-    editor,
     class: className = '',
-  }: Props = $props();
+    ...p
+  }: EditableTableProps = $props();
+
+  const title = $derived(p.title);
+  const columns = $derived(p.columns);
+  const rowKey = $derived(p.rowKey ?? 'id');
+  const allowAdd = $derived(p.allowAdd ?? true);
+  const allowDelete = $derived(p.allowDelete ?? true);
+  const maxLength = $derived(p.maxLength);
+  const editableMode = $derived(p.editableMode ?? 'always');
+  const cellTrigger = $derived(p.cellTrigger ?? 'click');
+  const recordCreatorProps = $derived(p.recordCreatorProps);
+  const dragSortKey = $derived(p.dragSortKey);
+  const actionRender = $derived(p.actionRender);
+  const summary = $derived(p.summary);
+  const summaryColumns = $derived(p.summaryColumns);
+  const onsave = $derived(p.onsave);
+  const rangeSelection = $derived(p.rangeSelection ?? true);
+  const editor = $derived(p.editor);
 
   const rows = $derived(editor ? editor.rows : data);
   const i18n = useTranslation();
@@ -122,40 +83,33 @@
   let rowLevelErrors = $state<Record<string, string>>({});
   let editorAlertMessage = $state<string | null>(null);
 
-  const effectiveDraggableRows = $derived(draggableRows || Boolean(dragSortKey));
+  const effectiveDraggableRows = $derived((p.draggableRows ?? false) || Boolean(dragSortKey));
   const hasLeadingDragCol = $derived(effectiveDraggableRows && !dragSortKey);
-  const hasActionsCol = $derived(Boolean(allowDelete || (editableMode !== 'always' && editableMode !== 'cell') || actionRender));
+  const hasActionsCol = $derived(
+    Boolean(allowDelete || (editableMode !== 'always' && editableMode !== 'cell') || actionRender),
+  );
   const maxLengthReached = $derived(maxLength !== undefined && rows.length >= maxLength);
   const creatorEnabled = $derived(recordCreatorProps === false ? false : allowAdd);
-  const creatorPosition = $derived(typeof recordCreatorProps === 'object' ? (recordCreatorProps.position ?? 'bottom') : 'bottom');
+  const creatorPosition = $derived(
+    typeof recordCreatorProps === 'object' ? (recordCreatorProps.position ?? 'bottom') : 'bottom',
+  );
   const creatorText = $derived(
     typeof recordCreatorProps === 'object' && recordCreatorProps.text
       ? recordCreatorProps.text
       : componentText(i18n, i18n.locale, 'editableTable.addRow'),
   );
   const stickyMeta = $derived(computeEditableStickyMeta(columns, { hasLeadingDragCol }));
-
-  function getRowId(row: Record<string, unknown>, rowIndex: number): string | number {
-    return getEditableRowId(row, rowKey, rowIndex);
-  }
-
+  const getRowId = (row: Record<string, unknown>, rowIndex: number) => getEditableRowId(row, rowKey, rowIndex);
   const getRowForm = (rowIndex: number) => createEditableRowForm(rowIndex, () => rows, updateCell);
 
   function validateRowSync(row: Record<string, unknown>, rowIndex: number): boolean {
-    const result = validateEditableRowSync(
-      columns,
-      row,
-      rowIndex,
-      rowKey,
-      validationErrors,
-      {
-        required: (label) => componentText(i18n, i18n.locale, 'editableTable.required', { label }),
-        min: (m) => componentText(i18n, i18n.locale, 'form.minValue').replace('{min}', String(m)),
-        max: (m) => componentText(i18n, i18n.locale, 'form.maxValue').replace('{max}', String(m)),
-        pattern: componentText(i18n, i18n.locale, 'form.validationFailed'),
-      },
-      getRowForm,
-    );
+    const msgs = {
+      required: (label: string) => componentText(i18n, i18n.locale, 'editableTable.required', { label }),
+      min: (m: number) => componentText(i18n, i18n.locale, 'form.minValue').replace('{min}', String(m)),
+      max: (m: number) => componentText(i18n, i18n.locale, 'form.maxValue').replace('{max}', String(m)),
+      pattern: componentText(i18n, i18n.locale, 'form.validationFailed'),
+    };
+    const result = validateEditableRowSync(columns, row, rowIndex, rowKey, validationErrors, msgs, getRowForm);
     validationErrors = result.errors;
     return result.valid;
   }
@@ -163,32 +117,17 @@
   async function validateRow(row: Record<string, unknown>, rowIndex: number): Promise<boolean> {
     const syncValid = validateRowSync(row, rowIndex);
     const key = getRowId(row, rowIndex);
-    const idKey = String(key);
-    const nextRowErrors = { ...rowLevelErrors };
-    Reflect.deleteProperty(nextRowErrors, idKey);
-    if (externalValidateRow) {
-      const verdict = await externalValidateRow(key, row, rowIndex);
-      if (typeof verdict === 'string' && verdict) {
-        nextRowErrors[idKey] = verdict;
-        rowLevelErrors = nextRowErrors;
-        return false;
-      }
-      if (verdict && typeof verdict === 'object') {
-        const nextErrors = { ...validationErrors };
-        let hasCellErr = false;
-        for (const [fieldKey, errMsg] of Object.entries(verdict)) {
-          if (errMsg) {
-            nextErrors[`${idKey}:${fieldKey}`] = errMsg;
-            hasCellErr = true;
-          }
-        }
-        validationErrors = nextErrors;
-        rowLevelErrors = nextRowErrors;
-        return syncValid && !hasCellErr;
-      }
-    }
-    rowLevelErrors = nextRowErrors;
-    return syncValid;
+    const verdict = p.validateRow ? await p.validateRow(key, row, rowIndex) : undefined;
+    const merged = applyExternalEditableRowValidation({
+      syncValid,
+      idKey: String(key),
+      verdict,
+      validationErrors,
+      rowLevelErrors,
+    });
+    validationErrors = merged.validationErrors;
+    rowLevelErrors = merged.rowLevelErrors;
+    return merged.valid;
   }
 
   async function validateAllRows(): Promise<boolean> {
@@ -201,28 +140,22 @@
   }
 
   function clearErrorsForRow(idKey: string): void {
-    const nextCellErrors: Record<string, string> = {};
-    for (const [k, v] of Object.entries(validationErrors)) {
-      if (!k.startsWith(`${idKey}:`)) nextCellErrors[k] = v;
-    }
-    validationErrors = nextCellErrors;
-    if (idKey in rowLevelErrors) {
-      const { [idKey]: _drop, ...rest } = rowLevelErrors;
-      rowLevelErrors = rest;
-    }
+    const stripped = stripEditableErrorsForRow(idKey, validationErrors, rowLevelErrors);
+    validationErrors = stripped.validationErrors;
+    rowLevelErrors = stripped.rowLevelErrors;
   }
 
   function isRowEditing(row: Record<string, unknown>, rowIndex: number): boolean {
     if (editableMode === 'always') return true;
     if (editableMode === 'cell') return false;
-    const key = getRowId(row, rowIndex);
-    return editableKeys.includes(key);
+    return editableKeys.includes(getRowId(row, rowIndex));
   }
 
   function startEditRow(row: Record<string, unknown>, rowIndex: number) {
     const key = getRowId(row, rowIndex);
     if (editableMode === 'single' && editableKeys.length > 0 && !editableKeys.includes(key)) {
-      editorAlertMessage = onlyOneLineEditorAlertMessage ?? (isZhLocale ? '只能同时编辑一行' : 'Only one row can be edited at a time');
+      editorAlertMessage =
+        p.onlyOneLineEditorAlertMessage ?? (isZhLocale ? '只能同时编辑一行' : 'Only one row can be edited at a time');
       return;
     }
     editorAlertMessage = null;
@@ -231,73 +164,21 @@
     else if (!editableKeys.includes(key)) editableKeys = [...editableKeys, key];
   }
 
-  function focusEditableCellControl(targetRowKey: string | number, targetColKey: string): void {
-    queueMicrotask(() => {
-      if (typeof document === 'undefined') return;
-      const selector = `[data-editable-cell="${CSS.escape(`${String(targetRowKey)}:${targetColKey}`)}"]`;
-      const host = document.querySelector<HTMLElement>(selector);
-      const focusable = host?.querySelector<HTMLElement>('input, select, textarea, button, [tabindex="0"]');
-      (focusable ?? host)?.focus();
-    });
-  }
-
   function navigateEditableCell(
     currentRowIndex: number,
     currentColIndex: number,
     direction: 'next' | 'prev' | 'down' | 'up',
   ): void {
-    if (rows.length === 0 || columns.length === 0) {
-      editingCell = null;
-      return;
-    }
-    const isEditableTarget = (rIdx: number, cIdx: number): boolean => {
-      const row = rows[rIdx];
-      const col = columns[cIdx];
-      if (!row || !col || col.readonly === true) return false;
-      return isEditableColumnCellEditable(col, row, rIdx, {});
-    };
-    if (direction === 'down' || direction === 'up') {
-      const step = direction === 'down' ? 1 : -1;
-      for (let r = currentRowIndex + step; r >= 0 && r < rows.length; r += step) {
-        if (isEditableTarget(r, currentColIndex)) {
-          const nextRow = rows[r];
-          const nextCol = columns[currentColIndex];
-          if (!nextRow || !nextCol) continue;
-          const nextKey = getRowId(nextRow, r);
-          editingCell = { rowKey: nextKey, colKey: nextCol.key, prevValue: nextRow[nextCol.key] };
-          focusEditableCellControl(nextKey, nextCol.key);
-          return;
-        }
-      }
-      editingCell = null;
-      return;
-    }
-    const total = rows.length * columns.length;
-    const startLinear = currentRowIndex * columns.length + currentColIndex;
-    const step = direction === 'next' ? 1 : -1;
-    for (let offset = 1; offset < total; offset += 1) {
-      const linear = startLinear + step * offset;
-      if (linear < 0 || linear >= total) break;
-      const r = Math.floor(linear / columns.length);
-      const c = linear % columns.length;
-      if (isEditableTarget(r, c)) {
-        const nextRow = rows[r];
-        const nextCol = columns[c];
-        if (!nextRow || !nextCol) continue;
-        const nextKey = getRowId(nextRow, r);
-        editingCell = { rowKey: nextKey, colKey: nextCol.key, prevValue: nextRow[nextCol.key] };
-        focusEditableCellControl(nextKey, nextCol.key);
-        return;
-      }
-    }
-    editingCell = null;
+    const next = findNextEditableTableCell({ rows, columns, rowKey, currentRowIndex, currentColIndex, direction });
+    editingCell = next;
+    if (next) focusEditableTableCellControl(next.rowKey, next.colKey);
   }
 
   async function saveSingleRow(row: Record<string, unknown>, rowIndex: number) {
     if (!(await validateRow(row, rowIndex))) return;
     const key = getRowId(row, rowIndex);
     try {
-      await onRowSave?.(key, row, rowIndex);
+      await p.onRowSave?.(key, row, rowIndex);
       if (unsavedNewRowKeys[String(key)]) {
         const { [String(key)]: _drop, ...rest } = unsavedNewRowKeys;
         unsavedNewRowKeys = rest;
@@ -307,7 +188,8 @@
     } catch (err) {
       rowLevelErrors = {
         ...rowLevelErrors,
-        [String(key)]: err instanceof Error && err.message ? err.message : componentText(i18n, i18n.locale, 'editableTable.saveFailed'),
+        [String(key)]:
+          err instanceof Error && err.message ? err.message : componentText(i18n, i18n.locale, 'editableTable.saveFailed'),
       };
     }
   }
@@ -316,43 +198,21 @@
     const key = getRowId(row, rowIndex);
     const sKey = String(key);
     clearErrorsForRow(sKey);
-    if (unsavedNewRowKeys[sKey]) {
-      const { [sKey]: _drop, ...rest } = unsavedNewRowKeys;
-      unsavedNewRowKeys = rest;
-      if (editor) {
-        editor.onDelete?.(rowIndex);
-      } else {
-        const next = data.filter((_, idx) => idx !== rowIndex);
-        data = next;
-        onchange?.(next);
-      }
-    } else {
-      const snapshot = rowSnapshots[sKey];
-      if (snapshot) {
-        if (editor) {
-          for (const fieldKey of new Set([...Object.keys(row), ...Object.keys(snapshot)])) {
-            if (row[fieldKey] !== snapshot[fieldKey]) {
-              editor.onCell?.(rowIndex, fieldKey, snapshot[fieldKey]);
-            }
-          }
-        } else {
-          const next = [...data];
-          next[rowIndex] = snapshot;
-          data = next;
-          onchange?.(next);
-        }
-      }
+    const outcome = applyCancelEditableTableRow({ row, rowIndex, sKey, unsavedNewRowKeys, rowSnapshots, editor, data });
+    unsavedNewRowKeys = outcome.unsavedNewRowKeys;
+    if (outcome.nextData) {
+      data = outcome.nextData;
+      p.onchange?.(outcome.nextData);
     }
     editableKeys = editableKeys.filter((k) => k !== key);
     editorAlertMessage = null;
-    onRowCancel?.(key, row, rowIndex);
+    p.onRowCancel?.(key, row, rowIndex);
   }
 
   function updateCell(rowIndex: number, columnKey: string, value: unknown) {
     if (editor?.onCell) {
       editor.onCell(rowIndex, columnKey, value);
-      const nextRow = { ...(rows[rowIndex] ?? {}), [columnKey]: value };
-      validateRowSync(nextRow, rowIndex);
+      validateRowSync({ ...(rows[rowIndex] ?? {}), [columnKey]: value }, rowIndex);
       return;
     }
     const nextData = [...data];
@@ -360,42 +220,52 @@
     nextData[rowIndex] = updatedRow;
     data = nextData;
     validateRowSync(updatedRow, rowIndex);
-    onchange?.(nextData);
+    p.onchange?.(nextData);
   }
 
   function handleCellTsvPaste(event: ClipboardEvent, startRowIdx: number, startColIdx: number): void {
-    const rawTsv = event.clipboardData?.getData('text/plain') ?? '';
-    const matrix = parseTsvClipboardMatrix(rawTsv);
-    if (matrix.length === 0 || (matrix.length === 1 && (matrix[0]?.length ?? 0) <= 1)) return;
-    event.preventDefault();
-    const { nextRows, appliedCells } = applyTsvMatrixToEditableRows({
-      rows, columns, startRowIndex: startRowIdx, startColIndex: startColIdx, matrix,
-      autoAppendRows: autoAppendOnPaste && allowAdd, rowKey,
-      ...(maxLength !== undefined ? { maxLength } : {}),
+    const pasted = resolveEditableTsvClipboardPaste({
+      event,
+      rows,
+      columns,
+      startRowIdx,
+      startColIdx,
+      autoAppendRows: (p.autoAppendOnPaste ?? true) && allowAdd,
+      rowKey,
+      maxLength,
     });
-    if (appliedCells.length === 0) return;
+    if (!pasted) return;
     if (editor?.onCell) {
-      for (const cell of appliedCells) editor.onCell(cell.rowIndex, cell.colKey, cell.value);
+      for (const cell of pasted.appliedCells) editor.onCell(cell.rowIndex, cell.colKey, cell.value);
     } else {
-      data = nextRows;
-      onchange?.(nextRows);
+      data = pasted.nextRows;
+      p.onchange?.(pasted.nextRows);
     }
-    for (const rIdx of new Set(appliedCells.map((c) => c.rowIndex))) {
-      const r = nextRows[rIdx];
+    for (const rIdx of new Set(pasted.appliedCells.map((c) => c.rowIndex))) {
+      const r = pasted.nextRows[rIdx];
       if (r) validateRowSync(r, rIdx);
     }
   }
+
   function handleCellRangeCopy(event: ClipboardEvent): void {
     if (!rangeSelection || !selectedRange) return;
-    if (selectedRange.start.rowIndex === selectedRange.end.rowIndex && selectedRange.start.colIndex === selectedRange.end.colIndex) return;
+    if (selectedRange.start.rowIndex === selectedRange.end.rowIndex && selectedRange.start.colIndex === selectedRange.end.colIndex)
+      return;
     event.preventDefault();
     event.clipboardData?.setData('text/plain', serializeEditableRangeToTsv(rows, columns, selectedRange));
   }
 
   function handleAddRow() {
     if (maxLengthReached) return;
-    if (editableMode !== 'always' && editableMode !== 'cell' && editableKeys.length > 0 && (editableMode === 'single' || onlyAddOneLineAlertMessage !== undefined)) {
-      editorAlertMessage = onlyAddOneLineAlertMessage ?? (isZhLocale ? '请先保存当前编辑行再新增' : 'Please save the current row before adding a new one');
+    if (
+      editableMode !== 'always' &&
+      editableMode !== 'cell' &&
+      editableKeys.length > 0 &&
+      (editableMode === 'single' || p.onlyAddOneLineAlertMessage !== undefined)
+    ) {
+      editorAlertMessage =
+        p.onlyAddOneLineAlertMessage ??
+        (isZhLocale ? '请先保存当前编辑行再新增' : 'Please save the current row before adding a new one');
       return;
     }
     editorAlertMessage = null;
@@ -403,19 +273,10 @@
       editor.onAdd();
       return;
     }
-    const newRow: Record<string, unknown> = typeof recordCreatorProps === 'object' && recordCreatorProps.record
-      ? recordCreatorProps.record()
-      : { [rowKey]: `row_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` };
-    if (!(rowKey in newRow)) newRow[rowKey] = `row_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    for (const col of columns) {
-      if (col.key in newRow) continue;
-      if (col.type === 'number' || col.type === 'currency' || col.type === 'percent') newRow[col.key] = null;
-      else if (col.type === 'boolean') newRow[col.key] = false;
-      else newRow[col.key] = '';
-    }
+    const newRow = buildNewEditableTableRow({ columns, rowKey, recordCreatorProps });
     const nextData = creatorPosition === 'top' ? [newRow, ...data] : [...data, newRow];
     data = nextData;
-    onchange?.(nextData);
+    p.onchange?.(nextData);
     if (editableMode !== 'always' && editableMode !== 'cell') {
       const key = getRowId(newRow, creatorPosition === 'top' ? 0 : nextData.length - 1);
       unsavedNewRowKeys = { ...unsavedNewRowKeys, [String(key)]: true };
@@ -431,22 +292,19 @@
     }
     const nextData = data.filter((_, idx) => idx !== index);
     data = nextData;
-    onchange?.(nextData);
+    p.onchange?.(nextData);
   }
 
   function moveRow(fromIndex: number, toIndex: number) {
-    if (!effectiveDraggableRows || fromIndex === toIndex || toIndex < 0 || toIndex >= rows.length) return;
-    const next = [...rows];
-    const [moved] = next.splice(fromIndex, 1);
-    if (!moved) return;
-    next.splice(toIndex, 0, moved);
-    if (editor) {
-      editor.onReorder?.(fromIndex, toIndex, next);
-    } else {
+    if (!effectiveDraggableRows) return;
+    const next = reorderEditableTableRows(rows, fromIndex, toIndex);
+    if (!next) return;
+    if (editor) editor.onReorder?.(fromIndex, toIndex, next);
+    else {
       data = next;
-      onchange?.(next);
+      p.onchange?.(next);
     }
-    void onRowReorder?.(fromIndex, toIndex, next);
+    void p.onRowReorder?.(fromIndex, toIndex, next);
   }
 
   function handleDropRow(targetIndex: number) {
@@ -454,8 +312,7 @@
     dragSourceIndex = null;
     dragOverIndex = null;
     dragDropPosition = null;
-    if (fromIdx === null) return;
-    moveRow(fromIdx, targetIndex);
+    if (fromIdx !== null) moveRow(fromIdx, targetIndex);
   }
 
   function handleDragHandleKeydown(rowIndex: number, event: KeyboardEvent): void {
@@ -487,10 +344,12 @@
   let scrollHostEl = $state<HTMLElement | undefined>(undefined);
   let scrollStartEdge = $state(false);
   let scrollEndEdge = $state(false);
-  $effect(() => observeHorizontalScrollEdges(scrollHostEl, (start, end) => {
-    scrollStartEdge = start;
-    scrollEndEdge = end;
-  }));
+  $effect(() =>
+    observeHorizontalScrollEdges(scrollHostEl, (start, end) => {
+      scrollStartEdge = start;
+      scrollEndEdge = end;
+    }),
+  );
 </script>
 
 <div class={cn('space-y-3 rounded-md border border-border bg-card p-4 shadow-xs text-xs', className)} data-svadmin-component="EditableTable" data-editable-mode={editableMode}>

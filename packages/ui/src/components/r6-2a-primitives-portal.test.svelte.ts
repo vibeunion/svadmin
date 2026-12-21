@@ -1,15 +1,12 @@
 import { createRawSnippet } from 'svelte';
 import { readFileSync } from 'node:fs';
+import { readResolvedCssFile } from '../../test/read-resolved-css.js';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/svelte';
 import { resetI18n, resetToast, toast } from '@svadmin/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  CONFIG_CONTEXT_KEY,
-  DEFAULT_COMPONENT_CONFIG,
-  type ResolvedComponentConfig,
-} from './component-config.js';
+import { CONFIG_CONTEXT_KEY, DEFAULT_COMPONENT_CONFIG, type ResolvedComponentConfig } from './component-config.js';
 import ConfigProvider from './ConfigProvider.svelte';
 import PopupPortal from './ui/popup-portal.svelte';
 import * as DropdownMenu from './ui/dropdown-menu/index.js';
@@ -38,7 +35,10 @@ import Countdown from './Countdown.svelte';
 import PresenceAvatarGroup from './PresenceAvatarGroup.svelte';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
-const readUiFile = (rel: string) => readFileSync(join(currentDir, '..', rel), 'utf8');
+const readUiFile = (rel: string) =>
+  rel.startsWith('styles/')
+    ? readResolvedCssFile(join(currentDir, '..', rel))
+    : readFileSync(join(currentDir, '..', rel), 'utf8');
 
 const textSnippet = (text: string) =>
   createRawSnippet(() => ({
@@ -214,7 +214,17 @@ describe('R6-2A: Tokens, PopupPortal/ConfigProvider, RTL, componentDisabled, Mod
 
     // Non-portal RTL: plenty of room on left (rect.left >= 8) should NOT flipLeft
     const origGetRect = HTMLElement.prototype.getBoundingClientRect;
-    let mockSubRect = { left: 240, right: 400, top: 100, bottom: 180, width: 160, height: 80, x: 240, y: 100, toJSON: () => ({}) };
+    let mockSubRect = {
+      left: 240,
+      right: 400,
+      top: 100,
+      bottom: 180,
+      width: 160,
+      height: 80,
+      x: 240,
+      y: 100,
+      toJSON: () => ({}),
+    };
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       if (this.dataset['slot'] === 'dropdown-menu-sub-content') {
         return mockSubRect;
@@ -230,7 +240,17 @@ describe('R6-2A: Tokens, PopupPortal/ConfigProvider, RTL, componentDisabled, Mod
     expect(rtlFitMenu?.className).not.toContain('end-full');
 
     // Non-portal RTL: overflowing left edge (rect.left < 8) SHOULD flipLeft -> end-full
-    mockSubRect = { left: -40, right: 120, top: 100, bottom: 180, width: 160, height: 80, x: -40, y: 100, toJSON: () => ({}) };
+    mockSubRect = {
+      left: -40,
+      right: 120,
+      top: 100,
+      bottom: 180,
+      width: 160,
+      height: 80,
+      x: -40,
+      y: 100,
+      toJSON: () => ({}),
+    };
     const rtlOverflowView = render(DropdownMenu.SubContent, {
       props: { portal: false, children: textSnippet('Sub RTL Flip') },
       context: subCtx,
@@ -354,7 +374,10 @@ describe('R6-2A: Tokens, PopupPortal/ConfigProvider, RTL, componentDisabled, Mod
 
     const btn = render(Button, { props: { children: textSnippet('Save') }, context: disabledCtx });
     expect((btn.container.querySelector('button') as HTMLButtonElement).disabled).toBe(true);
-    const btnOverride = render(Button, { props: { disabled: false, children: textSnippet('Edit') }, context: disabledCtx });
+    const btnOverride = render(Button, {
+      props: { disabled: false, children: textSnippet('Edit') },
+      context: disabledCtx,
+    });
     expect((btnOverride.container.querySelector('button') as HTMLButtonElement).disabled).toBe(false);
 
     const inp = render(Input, { props: { value: 'hello' }, context: disabledCtx });
@@ -448,7 +471,10 @@ describe('R6-2A: Tokens, PopupPortal/ConfigProvider, RTL, componentDisabled, Mod
     });
 
     // Toast in RTL with an open sheet panel
-    const sheetRender = render(Sheet, { props: { open: true, children: textSnippet('Open Sheet') }, context: zhRtlCtx });
+    const sheetRender = render(Sheet, {
+      props: { open: true, children: textSnippet('Open Sheet') },
+      context: zhRtlCtx,
+    });
     void sheetRender;
     const toastView = render(Toast, { context: zhRtlCtx });
     void toastView;
@@ -464,7 +490,9 @@ describe('R6-2A: Tokens, PopupPortal/ConfigProvider, RTL, componentDisabled, Mod
       props: { fallback: 'A', triggerIcon: textSnippet('+') },
       context: zhRtlCtx,
     });
-    expect(avatarView.container.querySelector('[data-slot="avatar-trigger"]')?.getAttribute('aria-label')).toBe('头像操作');
+    expect(avatarView.container.querySelector('[data-slot="avatar-trigger"]')?.getAttribute('aria-label')).toBe(
+      '头像操作',
+    );
 
     const alertView = render(Alert.Root, {
       props: { closable: true, title: 'Hi' },
@@ -494,14 +522,20 @@ describe('R6-2A: Tokens, PopupPortal/ConfigProvider, RTL, componentDisabled, Mod
       },
       context: zhRtlCtx,
     });
-    expect(presenceView.container.querySelector('[data-svadmin-presence-user="1"]')?.getAttribute('aria-label')).toContain('编辑中');
-    expect(presenceView.container.querySelector('[data-svadmin-presence-overflow="1"]')?.getAttribute('aria-label')).toBe('还有 1 位用户');
+    expect(
+      presenceView.container.querySelector('[data-svadmin-presence-user="1"]')?.getAttribute('aria-label'),
+    ).toContain('编辑中');
+    expect(
+      presenceView.container.querySelector('[data-svadmin-presence-overflow="1"]')?.getAttribute('aria-label'),
+    ).toBe('还有 1 位用户');
 
     const formItemView = render(FormItem, {
       props: { label: 'Field', tooltip: textSnippet('Tip'), children: textSnippet('Ctrl') },
       context: zhRtlCtx,
     });
-    expect(formItemView.container.querySelector('[data-slot="form-item-tooltip-trigger"]')?.getAttribute('aria-label')).toBe('帮助说明');
+    expect(
+      formItemView.container.querySelector('[data-slot="form-item-tooltip-trigger"]')?.getAttribute('aria-label'),
+    ).toBe('帮助说明');
 
     const cmdView = render(Command.Dialog, {
       props: { open: true, children: textSnippet('Cmds') },
@@ -529,8 +563,12 @@ describe('R6-2A: Tokens, PopupPortal/ConfigProvider, RTL, componentDisabled, Mod
     expect(scrollAreaRoot).not.toBeNull();
     if (scrollAreaRoot) await fireEvent.pointerEnter(scrollAreaRoot);
     await waitFor(() => {
-      expect(scrollView.container.querySelector('[data-scrollbar="vertical"]')?.getAttribute('aria-label')).toBe('垂直滚动条');
-      expect(scrollView.container.querySelector('[data-scrollbar="horizontal"]')?.getAttribute('aria-label')).toBe('水平滚动条');
+      expect(scrollView.container.querySelector('[data-scrollbar="vertical"]')?.getAttribute('aria-label')).toBe(
+        '垂直滚动条',
+      );
+      expect(scrollView.container.querySelector('[data-scrollbar="horizontal"]')?.getAttribute('aria-label')).toBe(
+        '水平滚动条',
+      );
     });
   });
 });

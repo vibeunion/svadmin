@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -57,13 +57,22 @@ test('@svadmin/ui, @svadmin/ui-enterprise, @svadmin/ai-elements, and @svadmin/su
 });
 
 test('anatomy, enterprise, ai-elements, and surface component stylesheets keep 100% of rules inside @layer with zero @apply', () => {
+  const anatomyModules = readdirSync(resolve(root, 'packages/ui/dist/styles/anatomy'))
+    .filter((file) => file.endsWith('.css'))
+    .sort()
+    .map((file) => `packages/ui/dist/styles/anatomy/${file}`);
+  assert.equal(anatomyModules.length, 7, 'packages/ui/dist/styles/anatomy must contain 7 domain CSS modules');
+
   for (const relPath of [
     'packages/ui/dist/styles/anatomy.css',
+    ...anatomyModules,
     'packages/ui-enterprise/styles/enterprise-components.css',
     'packages/ai-elements/dist/styles/ai-components.css',
     'packages/surface/dist/styles.css',
   ]) {
     const css = readFileSync(resolve(root, relPath), 'utf8');
+    const lines = css.split('\n').length;
+    assert.ok(lines <= 1600, `${relPath} exceeds modular CSS ceiling (${lines} lines > 1600)`);
     const ast = postcss.parse(css);
     const unlayeredSelectors = [];
     const illegalAtRules = [];
@@ -71,7 +80,15 @@ test('anatomy, enterprise, ai-elements, and surface component stylesheets keep 1
     ast.each((node) => {
       if (node.type === 'rule') {
         unlayeredSelectors.push(node.selector);
-      } else if (node.type === 'atrule' && !['layer', 'keyframes'].includes(node.name)) {
+      } else if (
+        node.type === 'atrule' &&
+        !['layer', 'keyframes'].includes(node.name) &&
+        !(
+          relPath === 'packages/ui/dist/styles/anatomy.css' &&
+          node.name === 'import' &&
+          /^["']\.\/anatomy\/[a-z-]+\.css["']$/u.test(node.params.trim())
+        )
+      ) {
         illegalAtRules.push(`@${node.name} ${node.params}`);
       }
     });
