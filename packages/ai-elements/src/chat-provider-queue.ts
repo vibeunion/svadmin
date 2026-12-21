@@ -223,13 +223,20 @@ export function createFallbackChatProvider(
     sendMessage(messages: ChatMessage[], sendOptions?: ChatSendOptions): ChatProviderStream {
       async function* streamWithFailover(): ChatProviderStream {
         let lastError: unknown;
+        const callOptions: { signal?: AbortSignal; context?: ChatContext } | undefined =
+          sendOptions === undefined
+            ? undefined
+            : {
+                ...(sendOptions.signal !== undefined ? { signal: sendOptions.signal } : {}),
+                ...(sendOptions.context !== undefined ? { context: sendOptions.context } : {}),
+              };
         for (let i = 0; i < providers.length; i += 1) {
           if (sendOptions?.signal?.aborted) return;
           const current = providers[i];
           if (!current) continue;
           let emittedAny = false;
           try {
-            const res = current.sendMessage(messages, sendOptions);
+            const res = current.sendMessage(messages, callOptions);
             if (isAsyncStream(res)) {
               for await (const chunk of res) {
                 emittedAny = true;

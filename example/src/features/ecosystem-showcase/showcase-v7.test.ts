@@ -2,7 +2,7 @@ import { Type } from 'typebox';
 import { describe, expect, it } from 'bun:test';
 import { buildInteractiveComponentDocPayload } from '@svadmin/ui/doc-catalog';
 import { SUPPORTED_COMPONENT_LOCALES, getBuiltinLocalePack, resolveLocaleDirection } from '@svadmin/ui/locales';
-import { buildScopedThemeStyle, deriveThemeTokens } from '@svadmin/ui/theme-algorithm';
+import { buildScopedThemeStyle, deriveThemeTokens, oklchToHex } from '@svadmin/ui/theme-algorithm';
 import { createSurfaceParamController, type SurfaceCatalog, type SurfacePolicy } from '@svadmin/surface';
 import { buildCompactSurfaceOpenUIMessages, buildSurfaceOpenUIMessages, parseReactiveOpenUISurface } from '@svadmin/surface/openui';
 
@@ -14,7 +14,10 @@ describe('Ecosystem V7 Showcase integration pipeline', () => {
     expect(resolveLocaleDirection('ar-EG')).toBe('rtl');
     expect(getBuiltinLocalePack('zh-TW')?.messages['common.confirm']).toBe('確認');
 
-    const scoped = deriveThemeTokens({ colorPrimary: '#0ea5e9' }, { algorithms: ['dark', 'compact'] });
+    const scoped = deriveThemeTokens(
+      { colorPrimary: oklchToHex({ l: 0.68, c: 0.15, h: 232 }) },
+      { algorithms: ['dark', 'compact'] },
+    );
     const inlineCss = buildScopedThemeStyle(scoped);
     expect(inlineCss).toContain('--svadmin-density:compact');
     expect(inlineCss).toContain('--primary:');

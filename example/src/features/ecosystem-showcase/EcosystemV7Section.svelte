@@ -21,6 +21,7 @@
   import {
     buildScopedThemeStyle,
     deriveThemeTokens,
+    oklchToHex,
     type ThemeAlgorithmName,
   } from '@svadmin/ui/theme-algorithm';
   import { createSurfaceParamController, type SurfaceCatalog, type SurfacePolicy } from '@svadmin/surface';
@@ -56,8 +57,14 @@
   }
 
   // ─── 2. 16 语种实时切换 (含 RTL) + 三层 OKLCH 局部主题推导 (@svadmin/ui/locales + ./theme-algorithm) ───
+  const SKY_SEED = oklchToHex({ l: 0.68, c: 0.15, h: 232 });
+  const BRAND_SEEDS = [
+    { color: SKY_SEED, label: 'Sky' },
+    { color: oklchToHex({ l: 0.7, c: 0.15, h: 162 }), label: 'Emerald' },
+    { color: oklchToHex({ l: 0.61, c: 0.22, h: 292 }), label: 'Violet' },
+  ] as const;
   let activeLocale = $state<SupportedComponentLocale>('zh-TW');
-  let brandSeed = $state('#0ea5e9');
+  let brandSeed = $state(SKY_SEED);
   let enableDarkAlg = $state(true);
   let enableCompactAlg = $state(false);
   let demoInputCode = $state('');
@@ -262,15 +269,11 @@
           </select>
         </label>
         <div class="v7-row" role="group" aria-label="Brand seed color">
-          {#each [
-            { hex: '#0ea5e9', label: 'Sky' },
-            { hex: '#10b981', label: 'Emerald' },
-            { hex: '#8b5cf6', label: 'Violet' },
-          ] as seed (seed.hex)}
+          {#each BRAND_SEEDS as seed (seed.color)}
             <Button
               size="sm"
-              variant={brandSeed === seed.hex ? 'default' : 'outline'}
-              onclick={() => { brandSeed = seed.hex; }}
+              variant={brandSeed === seed.color ? 'default' : 'outline'}
+              onclick={() => { brandSeed = seed.color; }}
             >
               {seed.label}
             </Button>

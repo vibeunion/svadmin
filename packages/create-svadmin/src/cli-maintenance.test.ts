@@ -49,7 +49,7 @@ async function verifyPackedVibeMcp(cli: string, directory: string) {
   client.onerror = error => { protocolErrors.push(error); };
   try {
     await client.connect(transport);
-    expect((await client.listTools()).tools).toHaveLength(3);
+    expect((await client.listTools()).tools).toHaveLength(11);
     const search = CallToolResultSchema.parse(await client.callTool({ name: 'svadmin_vibe_search' }, CallToolResultSchema));
     expect(search.isError).not.toBe(true);
     const searchText = search.content.find(block => block.type === 'text');
