@@ -1,12 +1,14 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
+  import { focusgroup } from '../focusgroup.js';
   import { cn } from '../utils.js';
 
   export interface SpaceCompactProps extends HTMLAttributes<HTMLDivElement> {
     direction?: 'horizontal' | 'vertical';
     block?: boolean;
     size?: 'mini' | 'small' | 'default' | 'large';
+    focusGroup?: boolean;
     class?: string;
     children?: Snippet;
   }
@@ -15,6 +17,7 @@
     direction = 'horizontal',
     block = false,
     size = 'default',
+    focusGroup = true,
     class: className = '',
     children,
     ...restProps
@@ -23,6 +26,7 @@
 
 <div
   {...restProps}
+  use:focusgroup={{ orientation: direction, wrap: false, disabled: !focusGroup }}
   data-svadmin-component="SpaceCompact"
   data-direction={direction}
   data-size={size}

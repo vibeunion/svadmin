@@ -1,10 +1,18 @@
 <script lang="ts">
   import { onMount, onDestroy, type Snippet } from 'svelte';
   import { cn } from '../utils.js';
+  import { useComponentConfig } from './component-config.js';
   import { setWatermarkContext } from './watermark-context.js';
+  import {
+    joinInlineStyles,
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
 
   interface WatermarkFont {
     color?: string;
+    darkColor?: string;
     fontSize?: number;
     fontWeight?: 'normal' | 'light' | 'weight' | 'bold' | number;
     fontFamily?: string;
@@ -24,10 +32,14 @@
     font?: WatermarkFont;
     fontSize?: number;
     fontColor?: string;
+    /** Optional high-contrast ink used automatically when dark theme is active. */
+    darkColor?: string;
     antiTamper?: boolean;
     inherit?: boolean;
     /** 可选组件标识（供兼容包装如 WatermarkContainer 保留 data-svadmin-component） */
     componentName?: string;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Watermark'>>;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Watermark'>>;
     class?: string;
     style?: string;
     children?: Snippet;
@@ -46,40 +58,81 @@
     font = {},
     fontSize: explicitFontSize,
     fontColor: explicitFontColor,
+    darkColor: explicitDarkColor,
     antiTamper = true,
     inherit = true,
     componentName,
+    classNames,
+    styles,
     class: className = '',
     style,
     children,
   }: Props = $props();
 
+  const config = useComponentConfig();
+  let isDarkSurface = $state(false);
+
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'Watermark',
+      props: { antiTamper, inherit, isDarkSurface },
+      baseStyles: { root: style },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
+
   const effectiveFont = $derived({
     ...font,
     fontSize: explicitFontSize ?? font.fontSize ?? 14,
     color: explicitFontColor ?? font.color ?? 'currentColor',
+    darkColor: explicitDarkColor ?? font.darkColor,
   });
 
   let containerEl: HTMLDivElement | null = $state(null);
   let overlayEl: HTMLDivElement | null = $state(null);
   let base64Url = $state<string>('');
   let observer: MutationObserver | null = null;
+  let themeObserver: MutationObserver | null = null;
   let isCleaningUp = false;
   let renderToken = 0;
 
-  const EXPECTED_OVERLAY_CLASS = 'pointer-events-none absolute inset-0 select-none';
+  const BASE_OVERLAY_CLASS = 'pointer-events-none absolute inset-0 select-none';
+  const expectedOverlayClass = $derived(cn(BASE_OVERLAY_CLASS, anatomy.classes.overlay));
 
   const tileWidth = $derived(gap[0] + width);
   const tileHeight = $derived((gap[1] + height) * 2);
 
   const inheritStyleVars = $derived(
     inherit && base64Url
-      ? `--svadmin-watermark-image: url('${base64Url}'); --svadmin-watermark-size: ${tileWidth}px ${tileHeight}px; --svadmin-watermark-position: ${offset[0]}px ${offset[1]}px;`
-      : ''
+      ? `--svadmin-watermark-image: url('${base64Url}'); --svadmin-watermark-size: ${tileWidth}px ${tileHeight}px; --svadmin-watermark-position: ${offset[0]}px ${offset[1]}px`
+      : '',
   );
-  const mergedWrapperStyle = $derived(
-    [style, inheritStyleVars].filter(Boolean).join('; ') || undefined
-  );
+  const mergedWrapperStyle = $derived(joinInlineStyles(anatomy.styles.root, inheritStyleVars));
+
+  function detectDarkSurface(): boolean {
+    if (typeof document === 'undefined') return false;
+    const scopedDark = containerEl?.closest(
+      '.dark, [data-theme="dark"], [data-color-scheme="dark"], [data-mode="dark"]',
+    );
+    if (scopedDark) return true;
+    const root = document.documentElement;
+    return (
+      root.classList.contains('dark') ||
+      root.getAttribute('data-theme') === 'dark' ||
+      root.getAttribute('data-color-scheme') === 'dark'
+    );
+  }
+
+  function resolveStampFillColor(color: string, darkOverride?: string): string {
+    if (isDarkSurface) {
+      if (darkOverride) return darkOverride;
+      if (color === 'currentColor') return 'rgba(226, 232, 240, 0.78)';
+    }
+    return color === 'currentColor' ? 'rgba(128, 128, 128, 0.85)' : color;
+  }
 
   setWatermarkContext(() => ({
     inherit,
@@ -93,8 +146,8 @@
   function applyOverlayStyle() {
     if (!overlayEl) return;
     overlayEl.hidden = false;
-    if (overlayEl.className !== EXPECTED_OVERLAY_CLASS) {
-      overlayEl.className = EXPECTED_OVERLAY_CLASS;
+    if (overlayEl.className !== expectedOverlayClass) {
+      overlayEl.className = expectedOverlayClass;
     }
     overlayEl.style.position = 'absolute';
     overlayEl.style.inset = '0';
@@ -181,10 +234,11 @@
           fontWeight = 'normal',
           fontStyle = 'normal',
           color = 'currentColor',
+          darkColor,
         } = effectiveFont;
 
         ctx.font = `${fontStyle} ${fontWeight} ${fontSize}px ${fontFamily}`;
-        ctx.fillStyle = color === 'currentColor' ? 'rgba(128, 128, 128, 0.85)' : color;
+        ctx.fillStyle = resolveStampFillColor(color, darkColor);
         ctx.globalAlpha = opacity;
         ctx.textBaseline = 'middle';
         ctx.textAlign = 'center';
@@ -212,14 +266,45 @@
   }
 
   $effect(() => {
-    void [content, image, width, height, rotate, gap, offset, opacity, font, explicitFontSize, explicitFontColor, zIndex];
+    void [
+      content,
+      image,
+      width,
+      height,
+      rotate,
+      gap,
+      offset,
+      opacity,
+      font,
+      explicitFontSize,
+      explicitFontColor,
+      explicitDarkColor,
+      isDarkSurface,
+      zIndex,
+      expectedOverlayClass,
+    ];
     renderWatermark();
     applyOverlayStyle();
   });
 
   onMount(() => {
+    isDarkSurface = detectDarkSurface();
     renderWatermark();
     applyOverlayStyle();
+
+    if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
+      themeObserver = new MutationObserver(() => {
+        if (isCleaningUp) return;
+        const nextDark = detectDarkSurface();
+        if (nextDark !== isDarkSurface) {
+          isDarkSurface = nextDark;
+        }
+      });
+      themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'data-theme', 'data-color-scheme'],
+      });
+    }
 
     if (antiTamper && typeof MutationObserver !== 'undefined' && containerEl && overlayEl) {
       observer = new MutationObserver((mutations) => {
@@ -238,7 +323,7 @@
             const transformTampered = s.transform !== '' && s.transform !== 'none';
             if (
               overlayEl.hidden ||
-              overlayEl.className !== EXPECTED_OVERLAY_CLASS ||
+              overlayEl.className !== expectedOverlayClass ||
               s.position !== 'absolute' ||
               s.display !== 'block' ||
               s.visibility !== 'visible' ||
@@ -275,25 +360,38 @@
       observer.disconnect();
       observer = null;
     }
+    if (themeObserver) {
+      themeObserver.disconnect();
+      themeObserver = null;
+    }
   });
 </script>
 
 <div
   bind:this={containerEl}
-  class={cn('relative overflow-hidden', className)}
+  class={cn('relative overflow-hidden', anatomy.classes.root, className)}
   style={mergedWrapperStyle}
+  data-slot="watermark-root"
   data-svadmin-watermark-wrapper
   data-watermark-inherit={inherit ? 'true' : 'false'}
-  data-svadmin-component={componentName}
+  data-watermark-scheme={isDarkSurface ? 'dark' : 'light'}
+  data-svadmin-component={componentName ?? 'Watermark'}
 >
   <div
     bind:this={overlayEl}
+    data-slot="watermark-overlay"
     data-svadmin-watermark
     data-svadmin-watermark-overlay="true"
     aria-hidden="true"
-    class="pointer-events-none absolute inset-0 select-none"
+    class={expectedOverlayClass}
   ></div>
   {#if children}
-    {@render children()}
+    {#if anatomy.classes.content || anatomy.styles.content}
+      <div data-slot="watermark-content" class={anatomy.classes.content} style={anatomy.styles.content}>
+        {@render children()}
+      </div>
+    {:else}
+      {@render children()}
+    {/if}
   {/if}
 </div>

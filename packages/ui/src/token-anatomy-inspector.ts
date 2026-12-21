@@ -40,6 +40,10 @@ export const SEMANTIC_SLOT_CATALOG: Readonly<Record<SemanticComponentName, reado
   Dropdown: ['trigger', 'content', 'item', 'separator'],
   Upload: ['root', 'dropzone', 'list', 'item', 'preview'],
   Descriptions: ['root', 'header', 'title', 'extra', 'table', 'row', 'label', 'content'],
+  Watermark: ['root', 'content', 'overlay'],
+  Tour: ['mask', 'spotlight', 'popover', 'header', 'body', 'footer', 'indicators'],
+  Splitter: ['root', 'panel', 'bar', 'collapseTrigger'],
+  QRCode: ['root', 'canvas', 'overlay', 'status'],
 });
 
 export type TokenOverrideMap = Readonly<Record<string, Readonly<Record<string, string>>>>;

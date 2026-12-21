@@ -54,8 +54,8 @@ export type ComponentPropDefaults = Readonly<{
   readonly Alert?: Readonly<{ showIcon?: boolean; closable?: boolean }>;
   readonly Modal?: Readonly<{ maskClosable?: boolean; closeOnOverlayClick?: boolean; closedBy?: 'any' | 'closerequest' | 'none'; destroyOnClose?: boolean; unmountOnExit?: boolean; size?: 'sm' | 'md' | 'lg'; mask?: boolean; closable?: boolean; showCloseButton?: boolean; escToClose?: boolean; draggable?: boolean; fullscreenable?: boolean; alignCenter?: boolean; top?: number | string; simple?: boolean; width?: number | string }>;
   readonly Drawer?: Readonly<{ maskClosable?: boolean; closeOnOverlayClick?: boolean; closedBy?: 'any' | 'closerequest' | 'none'; destroyOnClose?: boolean; unmountOnExit?: boolean; side?: 'left' | 'right' | 'top' | 'bottom'; mask?: boolean; closable?: boolean; escToClose?: boolean; resizable?: boolean; push?: boolean | { distance?: number }; width?: number | string; height?: number | string }>;
-  readonly Table?: Readonly<{ density?: 'compact' | 'default' | 'comfortable'; resizableColumns?: boolean; filterMode?: 'popover' | 'bar' | 'light' }>;
-  readonly Form?: Readonly<{ layout?: 'vertical' | 'horizontal' | 'inline'; labelAlign?: 'left' | 'right'; scrollToFirstError?: boolean; variant?: ControlVariant }>;
+  readonly Table?: Readonly<{ density?: 'compact' | 'default' | 'comfortable'; resizableColumns?: boolean; filterMode?: 'popover' | 'bar' | 'light'; overflowTooltip?: boolean | { maxTooltipWidthPx?: number } }>;
+  readonly Form?: Readonly<{ layout?: 'vertical' | 'horizontal' | 'inline'; labelAlign?: 'left' | 'right'; scrollToFirstError?: boolean; variant?: ControlVariant; errorDisplay?: 'inline' | 'popover' }>;
   readonly Empty?: Readonly<Pick<EmptyStateDefaults, 'title' | 'description' | 'image' | 'imageAlt'>>;
   readonly Pagination?: Readonly<PaginationDefaults>;
   readonly Tag?: Readonly<{ size?: 'small' | 'default' | 'large'; bordered?: boolean; closable?: boolean; checkable?: boolean }>;
@@ -93,9 +93,16 @@ function isHtmlElement(value: unknown): value is HTMLElement {
   return typeof HTMLElement !== 'undefined' && value instanceof HTMLElement;
 }
 
+export type ThemeComponentTokenOverride = Readonly<{
+  readonly algorithm?: boolean | undefined;
+  readonly colorPrimary?: string | undefined;
+  readonly borderRadius?: number | string | undefined;
+  readonly [tokenKey: string]: string | number | boolean | undefined;
+}>;
+
 export interface ThemeConfigOverride {
   readonly token?: Readonly<Record<string, string>>;
-  readonly components?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  readonly components?: Readonly<Record<string, ThemeComponentTokenOverride>>;
   readonly algorithm?: 'default' | 'dark' | 'compact' | readonly ('default' | 'dark' | 'compact')[];
 }
 

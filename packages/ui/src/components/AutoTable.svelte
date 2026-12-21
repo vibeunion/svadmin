@@ -57,6 +57,7 @@
     resolveCardBorderFlags, resolvePaginationPositions, resolveRowId,
     sameScopeExceptIdentity, tableScopesEqual, type AutoTableScopeSnapshot,
   } from './auto-table-helpers.js';
+  import { resolveUnifiedTableCapabilities } from '../table-ergonomics.js';
   import { scrollAutoTableToTarget } from './auto-table-2d-grid.js';
   import type { AutoTableProps } from './auto-table-types.js';
   import { type BatchSelection, type TableRecord } from './table-contract';
@@ -85,7 +86,7 @@
     bordered = false, size: tableSizeProp, stripe = false, params: extraParams, manualRequest = false, debounceTime,
     tableAlertRender, tableAlertOptionRender, search: searchConfig, columnsState, toolbar: toolbarConfig,
     editable: editableConfig, revalidateOnFocus = false, tableExtraRender, ghost = false, cardBordered,
-    preserveSelectedRowKeys = true, beforeSearchSubmit, columnEmptyText,
+    preserveSelectedRowKeys = true, beforeSearchSubmit, columnEmptyText, overflowTooltip: overflowTooltipProp,
     columnVirtualization = false, columnOverscan = 2, cellNavigation = false, onCellCopy, classNames, styles,
   }: AutoTableProps = $props();
 
@@ -477,7 +478,9 @@
     if (Math.abs((virtualMeasuredHeights[key] ?? 0) - height) >= 1) virtualMeasuredHeights = { ...virtualMeasuredHeights, [key]: height };
   }
   const fieldsByKey = $derived(new Map(visibleFields.map((field) => [field.key, field])));
-  const effectiveVirtual = $derived(virtual === 'auto' ? displayTableRows.length >= virtualThreshold : Boolean(virtual));
+  const overflowTooltipCfg = $derived(overflowTooltipProp ?? componentConfig.componentDefaults.Table?.overflowTooltip ?? true);
+  const tableCapabilities = $derived(resolveUnifiedTableCapabilities({ rowCount: displayTableRows.length, virtual, autoVirtualRowThreshold: virtualThreshold, editable: Boolean(editableConfig), tree: Boolean(childrenColumnName || loadChildren), grouped: Boolean(columnGroups?.length), summary: Boolean(summary || summaryColumns?.length), pinnedLeftCount: columnsBridge.effectiveColumnPinning?.left?.length ?? 0, pinnedRightCount: columnsBridge.effectiveColumnPinning?.right?.length ?? 0, delegatedEllipsis: overflowTooltipCfg !== false }));
+  const effectiveVirtual = $derived(tableCapabilities.useVirtualRows);
   const virtualWindow = $derived(
     buildAutoTableVirtualWindow(displayTableRows, effectiveVirtual, virtualScrollTop, virtualViewportHeight, virtualRowHeight, virtualMeasuredHeights, Boolean(expandedRowRender), rowIsExpanded),
   );
@@ -736,7 +739,7 @@
           {displayTableRows} pageRecordsData={combinedRecordsData} total={query.data?.total ?? 0} {visibleFields}
           {currentPage} pageSize={pagination.pageSize ?? 10}
           visibleLeafColumnIds={tableModel.visibleLeafColumnIds} firstDataColumnId={tableModel.firstDataColumnId}
-          {columnEmptyText} {columnVirtualization} {columnOverscan} {cellNavigation} {tableAnatomy}
+          {columnEmptyText} {columnVirtualization} {columnOverscan} {cellNavigation} {tableAnatomy} overflowTooltip={tableCapabilities.useDelegatedOverflowTooltip ? overflowTooltipCfg : false}
           {writableFields} {stickyHeader} {bordered} tableSize={tableSizeProp === 'middle' ? 'default' : tableSizeProp} {stripe} {scrollStartEdge} {scrollEndEdge} virtual={effectiveVirtual} {virtualViewportHeight}
           {virtualWindow} {currentDensity} {resizableColumns} stickyEdgeIds={tableModel.stickyEdgeIds} {selectionMode}
           hasBatchSelectionHandler={Boolean(batchActions || typeof tableAlertRender === 'function' || tableAlertOptionRender || onSelectionChange)} {allMatchingSelected}

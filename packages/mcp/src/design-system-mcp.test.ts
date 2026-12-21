@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  DESIGN_COMPONENT_CATALOG,
   createDesignSystemMCPTools,
   executeDesignSystemMCPTool,
   getDesignSystemMCPPrompts,
@@ -25,16 +26,26 @@ describe('design-system MCP & static compliance engine', () => {
     expect(prompts.map((p) => p.name)).toEqual(['svadmin-expert', 'svadmin-page-generator']);
   });
 
-  test('filters component catalog and inspects AutoTable & SurfaceRenderer', () => {
+  test('indexes 300+ components across UI, Enterprise, Surface, and AI-Elements and inspects AST metadata', () => {
+    expect(DESIGN_COMPONENT_CATALOG.length).toBeGreaterThanOrEqual(300);
+
     const listRes = executeDesignSystemMCPTool('svadmin_design_list', { category: 'data-table' });
     expect(listRes.isError).toBeUndefined();
     const parsed = JSON.parse(listRes.content[0]?.text ?? '{}') as { count: number; components: Array<{ name: string }> };
-    expect(parsed.count).toBeGreaterThanOrEqual(2);
+    expect(parsed.count).toBeGreaterThanOrEqual(10);
     expect(parsed.components.some((c) => c.name === 'AutoTable')).toBe(true);
 
     const infoRes = executeDesignSystemMCPTool('svadmin_design_info', { component: 'AutoTable' });
     expect(infoRes.isError).toBeUndefined();
     expect(infoRes.content[0]?.text ?? '').toContain('@svadmin/ui/tailwind.css');
+
+    const qrInfo = executeDesignSystemMCPTool('svadmin_design_info', { component: 'QRCode' });
+    expect(qrInfo.isError).toBeUndefined();
+    expect(qrInfo.content[0]?.text ?? '').toContain('downloadable');
+
+    const enterpriseInfo = executeDesignSystemMCPTool('svadmin_design_info', { component: 'ApprovalCenter' });
+    expect(enterpriseInfo.isError).toBeUndefined();
+    expect(enterpriseInfo.content[0]?.text ?? '').toContain('@svadmin/ui-enterprise');
 
     const unknownRes = executeDesignSystemMCPTool('svadmin_design_info', { component: 'NonExistentWidget' });
     expect(unknownRes.isError).toBe(true);

@@ -120,10 +120,13 @@ export const surfaceFormFieldSchema = Type.Object(
       Type.Literal('select'),
       Type.Literal('textarea'),
       Type.Literal('date'),
+      Type.Literal('segmented'),
+      Type.Literal('slider'),
     ]),
     required: Type.Optional(Type.Boolean()),
     min: Type.Optional(Type.Number()),
     max: Type.Optional(Type.Number()),
+    step: Type.Optional(Type.Number()),
     placeholder: Type.Optional(Type.String({ maxLength: 80 })),
     defaultValue: Type.Optional(
       Type.Union([
@@ -143,6 +146,7 @@ export const surfaceFormPropsSchema = Type.Object(
     description: Type.Optional(Type.String({ minLength: 1, maxLength: 160 })),
     submitLabel: Type.Optional(Type.String({ minLength: 1, maxLength: 40 })),
     resetLabel: Type.Optional(Type.String({ minLength: 1, maxLength: 40 })),
+    liveSubmit: Type.Optional(Type.Boolean()),
     fields: Type.Array(surfaceFormFieldSchema, { minItems: 1, maxItems: 10 }),
   },
   { additionalProperties: false },

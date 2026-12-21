@@ -343,6 +343,8 @@ export interface AutoTableProps {
   classNames?: SemanticSlotResolver<SemanticSlotsFor<'Table'>> | undefined;
   /** Table 语义化 DOM 槽位内联样式定制。 */
   styles?: SemanticSlotResolver<SemanticSlotsFor<'Table'>> | undefined;
+  /** 开启表格级单委托单元格省略溢出提示（默认开启，设为 false 关闭）。 */
+  overflowTooltip?: boolean | { maxTooltipWidthPx?: number } | undefined;
   search?: AutoTableSearchConfig | false | undefined;
   columnsState?: AutoTableColumnsStateConfig | undefined;
   toolbar?: AutoTableToolbarConfig | undefined;

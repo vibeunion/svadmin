@@ -498,9 +498,37 @@
 			styles: slotStyles,
 		}),
 	);
+
+	function attachInvokerTarget(node: HTMLElement): { destroy: () => void } {
+		const onInvoker = (ev: Event): void => {
+			const cmd =
+				(ev as CustomEvent<{ command?: string }>).detail?.command ??
+				(ev as Event & { command?: string }).command;
+			if (cmd === "show-modal" || cmd === "show-popover") {
+				open = true;
+			} else if (cmd === "close" || cmd === "request-close" || cmd === "hide-popover") {
+				close();
+			} else if (cmd === "toggle-popover") {
+				if (open) close();
+				else open = true;
+			}
+		};
+		node.addEventListener("svadmin:invoker-command", onInvoker);
+		node.addEventListener("command", onInvoker);
+		return {
+			destroy() {
+				node.removeEventListener("svadmin:invoker-command", onInvoker);
+				node.removeEventListener("command", onInvoker);
+			},
+		};
+	}
 </script>
 
 <svelte:document onkeydown={handleKeydown} />
+
+{#if typeof restProps.id === "string" && restProps.id && !shouldMount}
+	<span id={restProps.id} hidden aria-hidden="true" data-svadmin-invoker-target="Drawer" use:attachInvokerTarget></span>
+{/if}
 
 {#if shouldMount}
 	<PopupPortal kind="sheet" {...(portalTarget !== undefined ? { to: portalTarget } : {})}>
@@ -521,9 +549,11 @@
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div
 		bind:this={ref}
+		use:attachInvokerTarget
 		role="dialog"
 		aria-modal="true"
 		data-slot="sheet"
+		data-svadmin-invoker-target="Drawer"
 		data-closedby={effectiveClosedBy}
 		{tabindex}
 		data-side={effectiveSide}

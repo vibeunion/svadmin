@@ -17,6 +17,7 @@
   import type { BaseRecord, CrudOperator, Filter, FieldDefinition } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
   import { joinInlineStyles, type ResolvedSemanticAnatomy, type SemanticSlotsFor } from '../semantic-anatomy.js';
+  import { tableOverflowDelegate } from '../table-ergonomics.js';
   import { isCellInGridRange, type GridCellCoord, type GridCellRange } from '../virtual-window.js';
   import { cn } from '../utils.js';
   import {
@@ -143,94 +144,24 @@
     onOpenDetail: (id: string | number) => void;
     onEditRecord: (id: string | number) => void;
     onConfirmDelete: (id: string | number) => void;
+    overflowTooltip?: boolean | { maxTooltipWidthPx?: number } | undefined;
   }
 
   let {
-    desktopTableEl = $bindable(undefined),
-    tbl,
-    headerGroups,
-    displayTableRows,
-    pageRecordsData,
-    total,
-    visibleFields,
-    visibleLeafColumnIds,
-    firstDataColumnId,
-    writableFields,
-    columnGroups,
-    stickyHeader,
-    bordered,
-    tableSize,
-    stripe = false,
-    scrollStartEdge,
-    scrollEndEdge,
-    virtual,
-    virtualViewportHeight,
-    virtualWindow,
-    currentDensity,
-    resizableColumns,
-    stickyEdgeIds,
-    selectionMode,
-    hasBatchSelectionHandler,
-    allMatchingSelected,
-    acEnabled,
-    canEdit,
-    canShow,
-    canDelete,
-    deleteResourceLoading,
-    deleteResourceAllowed,
-    primaryKey,
-    resourceName,
-    multiSort,
-    headerFilter,
-    tableSorting,
-    activeFilters,
-    draggableRows,
-    dragSortKey,
-    dragSortHandlerRender,
-    cellSpanMatrix,
-    treeMetaMap,
-    expandedTreeKeys,
-    editableConfig,
-    editableCtrl,
-    currentPage = 1,
-    pageSize = 10,
-    customColumns,
-    defaultCellRenderer,
-    rowActions,
-    defaultRowActions,
-    emptyState,
-    defaultEmptyState,
-    expandedRowRender,
-    summary,
-    summaryColumns,
-    rowClassName,
-    onRowClick,
-    onRowDoubleClick,
-    isColumnVisible,
-    rowIsSelected,
-    rowIsExpanded,
-    isRowSelectableRecord,
-    rowDisabledTooltip,
-    onSetColumnOrder,
-    onToggleAllRows,
-    onToggleRowSelection,
-    onToggleRowExpanded,
-    onToggleTreeRow,
-    onToggleColumnSort,
-    onApplyHeaderFilter,
-    columnEmptyText,
-    columnVirtualization = false,
-    columnOverscan = 2,
-    cellNavigation = false,
-    onCellCopy,
-    tableAnatomy,
-    onClearHeaderFilter,
-    onReorderVisibleRow,
-    onVirtualScrollTopChange,
-    onMeasureVirtualRow,
-    onOpenDetail,
-    onEditRecord,
-    onConfirmDelete,
+    desktopTableEl = $bindable(undefined), tbl, headerGroups, displayTableRows, pageRecordsData, total,
+    visibleFields, visibleLeafColumnIds, firstDataColumnId, writableFields, columnGroups, stickyHeader,
+    bordered, tableSize, stripe = false, scrollStartEdge, scrollEndEdge, virtual, virtualViewportHeight,
+    virtualWindow, currentDensity, resizableColumns, stickyEdgeIds, selectionMode, hasBatchSelectionHandler,
+    allMatchingSelected, acEnabled, canEdit, canShow, canDelete, deleteResourceLoading, deleteResourceAllowed,
+    primaryKey, resourceName, multiSort, headerFilter, tableSorting, activeFilters, draggableRows, dragSortKey,
+    dragSortHandlerRender, cellSpanMatrix, treeMetaMap, expandedTreeKeys, editableConfig, editableCtrl,
+    currentPage = 1, pageSize = 10, customColumns, defaultCellRenderer, rowActions, defaultRowActions,
+    emptyState, defaultEmptyState, expandedRowRender, summary, summaryColumns, rowClassName, onRowClick,
+    onRowDoubleClick, isColumnVisible, rowIsSelected, rowIsExpanded, isRowSelectableRecord, rowDisabledTooltip,
+    onSetColumnOrder, onToggleAllRows, onToggleRowSelection, onToggleRowExpanded, onToggleTreeRow,
+    onToggleColumnSort, onApplyHeaderFilter, columnEmptyText, columnVirtualization = false, columnOverscan = 2,
+    cellNavigation = false, onCellCopy, tableAnatomy, overflowTooltip = true, onClearHeaderFilter,
+    onReorderVisibleRow, onVirtualScrollTopChange, onMeasureVirtualRow, onOpenDetail, onEditRecord, onConfirmDelete,
   }: Props = $props();
 
   const i18n = useTranslation();
@@ -326,7 +257,9 @@
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
   bind:this={desktopTableEl}
+  use:tableOverflowDelegate={{ disabled: overflowTooltip === false, ...(typeof overflowTooltip === 'object' ? overflowTooltip : {}) }}
   class="svadmin-auto-table__desktop"
+  data-overflow-tooltip={overflowTooltip === false ? undefined : 'true'}
   role={cellNavigation ? 'application' : undefined}
   tabindex={cellNavigation ? 0 : undefined}
   data-bordered={bordered ? 'true' : undefined}
@@ -657,6 +590,7 @@
                     {/snippet}
                     <TableUI.Cell
                       data-svadmin-field={cell.column.id}
+                      data-ellipsis-cell={!cell.column.id.startsWith('_') && overflowTooltip !== false ? '' : undefined}
                       data-grid-cell={cellNavigation && dataColIdx !== undefined ? `${rowIndex}:${dataColIdx}` : undefined}
                       data-grid-focused={isGridFocused ? 'true' : undefined}
                       data-grid-in-range={isGridSelected ? 'true' : undefined}

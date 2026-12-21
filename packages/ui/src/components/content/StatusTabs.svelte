@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { focusgroup } from '../../focusgroup.js';
   import { cn } from '../../utils.js';
 
   export interface StatusTabItem {
@@ -88,6 +89,7 @@
 </script>
 
 <div
+  use:focusgroup={{ orientation: 'horizontal', wrap: true, itemSelector: '[role="tab"]:not(:disabled)' }}
   role="tablist"
   aria-orientation="horizontal"
   data-svadmin-status-tabs

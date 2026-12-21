@@ -57,9 +57,27 @@ function isArrowKeyConflictTarget(el: EventTarget | null): boolean {
   return false;
 }
 
+function isDisabledControl(el: HTMLElement): boolean {
+  if (el.hasAttribute('disabled') || el.getAttribute('aria-disabled') === 'true') return true;
+  try {
+    if (el.matches(':disabled')) return true;
+  } catch {
+    // ignore selector engines without :disabled
+  }
+  const fieldset = el.closest('fieldset[disabled]');
+  if (fieldset) {
+    const firstLegend = fieldset.querySelector('legend');
+    if (!firstLegend || !firstLegend.contains(el)) return true;
+  }
+  return false;
+}
+
 function collectItems(node: HTMLElement, selector: string): HTMLElement[] {
   return Array.from(node.querySelectorAll<HTMLElement>(selector)).filter(
-    (el) => !el.closest('[focusgroup="none"], [data-focusgroup="none"]') && el.offsetParent !== null || !('offsetParent' in el) || el.isConnected,
+    (el) =>
+      !el.closest('[focusgroup="none"], [data-focusgroup="none"]') &&
+      !isDisabledControl(el) &&
+      (el.offsetParent !== null || !('offsetParent' in el) || el.isConnected),
   );
 }
 
@@ -143,7 +161,18 @@ export function focusgroup(
   };
 
   const onKeyDown = (ev: KeyboardEvent): void => {
-    if (opts.disabled || supportsNativeFocusgroup() || isArrowKeyConflictTarget(ev.target)) return;
+    if (
+      ev.defaultPrevented ||
+      ev.altKey ||
+      ev.ctrlKey ||
+      ev.metaKey ||
+      opts.disabled ||
+      supportsNativeFocusgroup() ||
+      isArrowKeyConflictTarget(ev.target)
+    ) {
+      return;
+    }
+    if (ev.target instanceof HTMLElement && isDisabledControl(ev.target)) return;
     const items = collectItems(node, opts.itemSelector ?? DEFAULT_ITEM_SELECTOR);
     if (items.length === 0) return;
     const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;

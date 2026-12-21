@@ -17,6 +17,12 @@
   import { componentText } from './component-messages.js';
   import PopupPortal from './ui/popup-portal.svelte';
   import {
+    joinInlineStyles,
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
+  import {
     acquireBodyScrollLock,
     consumeSuppressedLowerEscape,
     isTopmostOverlayLayer,
@@ -42,6 +48,8 @@
     mask?: boolean;
     maskClosable?: boolean;
     closable?: boolean;
+    /** Show interactive step-dot indicators in the footer when multiple steps exist. */
+    indicators?: boolean;
     type?: 'default' | 'primary';
     title?: string;
     nextText?: string;
@@ -57,7 +65,10 @@
     storageKey?: string;
     portal?: boolean | HTMLElement | string | undefined;
     arrow?: boolean | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Tour'>>;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Tour'>>;
     class?: string;
+    style?: string;
     children?: Snippet<[TourStep, number]>;
   }
 
@@ -71,6 +82,7 @@
     mask = true,
     maskClosable = true,
     closable = false,
+    indicators = true,
     type = 'default',
     title: titleProp,
     nextText,
@@ -86,7 +98,10 @@
     onclose,
     onChange,
     onstepchange,
+    classNames,
+    styles,
     class: className = '',
+    style,
     children,
   }: Props = $props();
 
@@ -154,6 +169,18 @@
   const step = $derived(steps[Math.max(0, Math.min(current, steps.length - 1))]);
   const last = $derived(current >= steps.length - 1);
   const effectiveType = $derived(step?.type ?? type);
+
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'Tour',
+      props: { current, mask, type: effectiveType, stepCount: steps.length },
+      baseStyles: { popover: style },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
 
   function resolveStepTarget(target: TourStep['target']): HTMLElement | null {
     if (!target) return null;
@@ -225,11 +252,15 @@
     emitClose();
   }
 
-  function move(delta: number): void {
-    const next = Math.max(0, Math.min(current + delta, steps.length - 1));
+  function jumpTo(index: number): void {
+    const next = Math.max(0, Math.min(index, steps.length - 1));
     if (next === current) return;
     current = next;
     emitStepChange(next);
+  }
+
+  function move(delta: number): void {
+    jumpTo(current + delta);
   }
 
   function finish(): void {
@@ -266,12 +297,12 @@
         return;
       }
       const first = focusable[0];
-      const last = focusable[focusable.length - 1];
+      const lastEl = focusable[focusable.length - 1];
       const outsideControls = !focusable.includes(document.activeElement as HTMLElement);
       if (event.shiftKey && (document.activeElement === first || outsideControls)) {
         event.preventDefault();
-        last?.focus();
-      } else if (!event.shiftKey && (document.activeElement === last || outsideControls)) {
+        lastEl?.focus();
+      } else if (!event.shiftKey && (document.activeElement === lastEl || outsideControls)) {
         event.preventDefault();
         first?.focus();
       }
@@ -385,20 +416,20 @@
 
 {#snippet tourMarkup()}
   <div data-svadmin-component="TourGuide" data-targeted={rect ? 'true' : 'false'} data-mask={mask} data-tour-type={effectiveType} class={cn('svadmin-tour', className)}>
-    <!-- Background dismissal trigger to block click-through -->
     {#if mask}
       <button
         type="button"
         tabindex="-1"
-        class="svadmin-tour__dismiss"
+        class={cn('svadmin-tour__dismiss', anatomy.classes.mask)}
+        style={anatomy.styles.mask}
+        data-slot="tour-mask"
         aria-label={resolvedSkipText}
         onclick={maskClosable ? close : undefined}
       ></button>
     {/if}
 
-    <!-- Pure SVG Viewport Cutout Mask for Target Element Spotlight -->
     {#if mask && rect}
-      <svg class="svadmin-tour__svg-mask fixed inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+      <svg class={cn('svadmin-tour__svg-mask fixed inset-0 w-full h-full pointer-events-none', anatomy.classes.mask)} aria-hidden="true">
         <defs>
           <mask id={maskId}>
             <rect x="0" y="0" width="100%" height="100%" fill="white" />
@@ -423,18 +454,20 @@
         />
       </svg>
       <div
-        class="svadmin-tour__spotlight"
+        class={cn('svadmin-tour__spotlight', anatomy.classes.spotlight)}
+        data-slot="tour-spotlight"
         aria-hidden="true"
-        style:top={`${rect.top - 6}px`}
-        style:left={`${rect.left - 6}px`}
-        style:width={`${rect.width + 12}px`}
-        style:height={`${rect.height + 12}px`}
+        style={joinInlineStyles(
+          `top: ${rect.top - 6}px; left: ${rect.left - 6}px; width: ${rect.width + 12}px; height: ${rect.height + 12}px`,
+          anatomy.styles.spotlight,
+        )}
       ></div>
     {/if}
 
     <div
       bind:this={panel}
-      class="svadmin-tour__panel"
+      class={cn('svadmin-tour__panel', anatomy.classes.popover)}
+      data-slot="tour-popover"
       data-tour-type={effectiveType}
       data-non-modal={!mask ? 'true' : undefined}
       data-placement={activePlacement ?? undefined}
@@ -442,7 +475,7 @@
       aria-modal={mask ? 'true' : 'false'}
       aria-labelledby={titleId}
       tabindex="-1"
-      style={panelStyle()}
+      style={joinInlineStyles(panelStyle(), anatomy.styles.popover)}
       onkeydown={onKeydown}
     >
       {#if arrow && rect && arrowSide}
@@ -454,7 +487,7 @@
           aria-hidden="true"
         ></span>
       {/if}
-      <header class="svadmin-tour__header">
+      <header class={cn('svadmin-tour__header', anatomy.classes.header)} style={anatomy.styles.header} data-slot="tour-header">
         <div class="flex items-center justify-between gap-2">
           <p class="svadmin-tour__eyebrow">{resolvedTourTitle}</p>
           <div class="flex items-center gap-1.5">
@@ -475,10 +508,32 @@
         <div class="svadmin-tour__cover">{@render step.cover()}</div>
       {/if}
       {#if children && step}
-        <div class="svadmin-tour__content">{@render children(step, current)}</div>
+        <div class={cn('svadmin-tour__content', anatomy.classes.body)} style={anatomy.styles.body} data-slot="tour-body">
+          {@render children(step, current)}
+        </div>
       {/if}
-      <footer class="svadmin-tour__footer">
-        <button type="button" class="svadmin-tour__button" onclick={close}>{resolvedSkipText}</button>
+      <footer class={cn('svadmin-tour__footer', anatomy.classes.footer)} style={anatomy.styles.footer} data-slot="tour-footer">
+        <div class="flex items-center gap-2">
+          <button type="button" class="svadmin-tour__button" onclick={close}>{resolvedSkipText}</button>
+          {#if indicators && steps.length > 1}
+            <div
+              class={cn('svadmin-tour__indicators flex items-center gap-1', anatomy.classes.indicators)}
+              style={anatomy.styles.indicators}
+              data-slot="tour-indicators"
+            >
+              {#each steps as stepItem, idx (idx)}
+                <button
+                  type="button"
+                  class={cn('svadmin-tour__dot', idx === current && 'is-active')}
+                  data-tour-indicator={idx}
+                  aria-label={`${stepItem.title} (${idx + 1}/${steps.length})`}
+                  aria-current={idx === current ? 'step' : undefined}
+                  onclick={() => jumpTo(idx)}
+                ></button>
+              {/each}
+            </div>
+          {/if}
+        </div>
         <div class="svadmin-tour__actions">
           <button type="button" class="svadmin-tour__button" disabled={current === 0} onclick={() => move(-1)}>{resolvedPrevText}</button>
           <button type="button" class="svadmin-tour__button is-primary" onclick={() => (last ? finish() : move(1))}>{last ? resolvedFinishText : resolvedNextText}</button>
@@ -550,6 +605,26 @@
   .svadmin-tour__description { margin: var(--svadmin-space-2) 0 0; color: var(--muted-foreground); font-size: var(--svadmin-text-label); line-height: var(--svadmin-leading-body); }
   .svadmin-tour__footer { display: flex; align-items: center; justify-content: space-between; gap: var(--svadmin-space-2); }
   .svadmin-tour__actions { display: flex; gap: var(--svadmin-space-2); }
+  .svadmin-tour__dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--svadmin-fill-3, var(--border));
+    cursor: pointer;
+    transition: width 0.16s ease, background-color 0.16s ease;
+  }
+  .svadmin-tour__dot.is-active {
+    width: 0.9rem;
+    background: var(--primary);
+  }
+  .svadmin-tour__panel[data-tour-type='primary'] .svadmin-tour__dot {
+    background: color-mix(in srgb, var(--primary-foreground) 40%, transparent);
+  }
+  .svadmin-tour__panel[data-tour-type='primary'] .svadmin-tour__dot.is-active {
+    background: var(--primary-foreground);
+  }
   .svadmin-tour__button { min-height: var(--svadmin-control-h-sm); padding-inline: var(--svadmin-space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--background); color: var(--foreground); font-size: var(--svadmin-text-label); cursor: pointer; }
   .svadmin-tour__button:disabled { color: var(--svadmin-text-4); background: var(--svadmin-fill-2, var(--muted)); border-color: var(--border); opacity: 1; cursor: not-allowed; }
   .svadmin-tour__button.is-primary { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
@@ -577,7 +652,8 @@
     background: var(--primary-foreground);
     color: var(--primary);
   }
-  .svadmin-tour__button:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
+  .svadmin-tour__button:focus-visible,
+  .svadmin-tour__dot:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
   .svadmin-tour__arrow {
     position: absolute;
     width: 10px;
