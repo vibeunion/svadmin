@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { cpus } from 'node:os';
+import { cpus, totalmem } from 'node:os';
 import { resolve } from 'node:path';
 
 interface SvelteCheckTarget {
@@ -8,14 +8,21 @@ interface SvelteCheckTarget {
 }
 
 const repositoryRoot = resolve(import.meta.dir, '..');
+const CONSTRAINED_RUNNER_MEMORY_GIB = 20;
 
-function resolveConcurrency(envName: string, cap: number): number {
+function isMemoryConstrainedEnvironment(): boolean {
+  const totalMemGiB = totalmem() / 1024 ** 3;
+  return Boolean(process.env['CI']) || totalMemGiB <= CONSTRAINED_RUNNER_MEMORY_GIB;
+}
+
+export function resolveTypecheckConcurrency(envName: string, cap: number): number {
   const raw = process.env[envName];
   if (raw !== undefined) {
     const parsed = Number.parseInt(raw, 10);
     if (Number.isFinite(parsed) && parsed >= 1) return parsed;
   }
-  return Math.min(cap, Math.max(2, cpus().length - 1));
+  const effectiveCap = isMemoryConstrainedEnvironment() ? Math.min(cap, 2) : cap;
+  return Math.min(effectiveCap, Math.max(2, cpus().length - 1));
 }
 
 function runSyncOrExit(command: string, args: string[]): void {
@@ -33,22 +40,37 @@ function runSyncOrExit(command: string, args: string[]): void {
   }
 }
 
-function runAsyncTarget(target: SvelteCheckTarget): Promise<{ code: number; output: string; durationMs: number }> {
+function runAsyncTarget(
+  target: SvelteCheckTarget,
+  concurrency: number,
+): Promise<{ code: number; output: string; durationMs: number }> {
   const startedAt = performance.now();
   const nodeOpts = process.env['NODE_OPTIONS'] ?? '';
+  const defaultHeapMb = isMemoryConstrainedEnvironment() ? 3584 : 4096;
   const mergedNodeOpts = nodeOpts.includes('--max-old-space-size')
     ? nodeOpts
-    : `${nodeOpts} --max-old-space-size=4096`.trim();
+    : `${nodeOpts} --max-old-space-size=${defaultHeapMb}`.trim();
+  const childEnv: NodeJS.ProcessEnv = {
+    ...process.env,
+    NODE_OPTIONS: mergedNodeOpts,
+  };
+  if (!childEnv['GOMAXPROCS'] && concurrency > 1) {
+    childEnv['GOMAXPROCS'] = '2';
+  }
 
   return new Promise((resolvePromise) => {
     const child = spawn(process.execPath, target.args, {
       cwd: repositoryRoot,
-      env: { ...process.env, NODE_OPTIONS: mergedNodeOpts },
+      env: childEnv,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let output = '';
-    child.stdout.on('data', (chunk: Buffer | string) => { output += chunk.toString(); });
-    child.stderr.on('data', (chunk: Buffer | string) => { output += chunk.toString(); });
+    child.stdout.on('data', (chunk: Buffer | string) => {
+      output += chunk.toString();
+    });
+    child.stderr.on('data', (chunk: Buffer | string) => {
+      output += chunk.toString();
+    });
     child.on('error', (error) => {
       resolvePromise({
         code: 1,
@@ -68,7 +90,10 @@ function runAsyncTarget(target: SvelteCheckTarget): Promise<{ code: number; outp
 
 // 按历史耗时从重到轻排序，让最重的 root / ui-enterprise / example 最先启动以压缩并发长尾。
 const svelteCheckTargets: readonly SvelteCheckTarget[] = [
-  { label: 'root (tsconfig.svelte-check.json)', args: ['run', 'svelte-check', '--tsgo', '--tsconfig', './tsconfig.svelte-check.json'] },
+  {
+    label: 'root (tsconfig.svelte-check.json)',
+    args: ['run', 'svelte-check', '--tsgo', '--tsconfig', './tsconfig.svelte-check.json'],
+  },
   { label: 'packages/ui-enterprise', args: ['run', '--cwd', 'packages/ui-enterprise', 'check'] },
   { label: 'example', args: ['run', '--cwd', 'example', 'check'] },
   { label: 'packages/surface', args: ['run', '--cwd', 'packages/surface', 'check'] },
@@ -85,8 +110,10 @@ async function main(): Promise<void> {
   runSyncOrExit(process.execPath, ['run', 'check:type-boundaries']);
   runSyncOrExit(process.execPath, ['run', 'check:types']);
 
-  const concurrency = resolveConcurrency('SVADMIN_SVELTE_CHECK_CONCURRENCY', 4);
-  console.info(`Running ${svelteCheckTargets.length} svelte-check targets (concurrency=${concurrency})...`);
+  const concurrency = resolveTypecheckConcurrency('SVADMIN_SVELTE_CHECK_CONCURRENCY', 4);
+  console.info(
+    `Running ${svelteCheckTargets.length} svelte-check targets (concurrency=${concurrency})...`,
+  );
 
   let cursor = 0;
   let failure: { target: SvelteCheckTarget; code: number; output: string } | null = null;
@@ -97,16 +124,20 @@ async function main(): Promise<void> {
       if (index >= svelteCheckTargets.length) return;
       const target = svelteCheckTargets[index];
       if (target === undefined) return;
-      const result = await runAsyncTarget(target);
+      const result = await runAsyncTarget(target, concurrency);
       if (result.code !== 0) {
         if (failure === null) failure = { target, code: result.code, output: result.output };
         return;
       }
-      console.info(`✓ svelte-check ${target.label} (${(result.durationMs / 1000).toFixed(2)}s)`);
+      console.info(
+        `✓ svelte-check ${target.label} (${(result.durationMs / 1000).toFixed(2)}s)`,
+      );
     }
   };
 
-  await Promise.all(Array.from({ length: Math.min(concurrency, svelteCheckTargets.length) }, () => worker()));
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, svelteCheckTargets.length) }, () => worker()),
+  );
 
   if (failure !== null) {
     const failed = failure as { target: SvelteCheckTarget; code: number; output: string };
@@ -115,7 +146,9 @@ async function main(): Promise<void> {
     process.exit(failed.code);
   }
 
-  console.info(`Typecheck completed cleanly in ${((performance.now() - totalStart) / 1000).toFixed(2)}s.`);
+  console.info(
+    `Typecheck completed cleanly in ${((performance.now() - totalStart) / 1000).toFixed(2)}s.`,
+  );
 }
 
 if (import.meta.main) {
