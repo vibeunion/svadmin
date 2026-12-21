@@ -11,6 +11,8 @@
     loadOptions?: ((watched: Record<string, unknown>, signal: AbortSignal) => Promise<unknown[]>) | undefined;
     debounce?: number | undefined;
     onDependencyChange?: ((watched: Record<string, unknown>, previous: Record<string, unknown>) => void) | undefined;
+    /** 在 `ProFormList` 行内设为 `true` 时跨出行作用域监听顶层表单字段 */
+    ignoreFormListField?: boolean | undefined;
     children?: Snippet<[Record<string, unknown>, FormDependencyAsyncState]> | undefined;
   }
 
@@ -22,6 +24,7 @@
     loadOptions,
     debounce,
     onDependencyChange,
+    ignoreFormListField,
     children,
   }: Props = $props();
 </script>
@@ -34,5 +37,6 @@
   {...(loadOptions ? { loadOptions } : {})}
   {...(debounce !== undefined ? { debounce } : {})}
   {...(onDependencyChange ? { onDependencyChange } : {})}
+  {...(ignoreFormListField !== undefined ? { ignoreFormListField } : {})}
   {...(children ? { children } : {})}
 />

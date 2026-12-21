@@ -156,6 +156,29 @@ export function createGlobalCopilotAgentProvider(
   dataProvider: DataProvider,
   resourceDefinitions: ResourceDefinition[],
 ): AgentProvider {
+  // Auto-install LiveOpenUISurfaceBridge on first Copilot initialization (lazy chunk, zero startup impact)
+  void import('@svadmin/surface/svelte').then(({ installLiveOpenUISurfaceBridge }) => {
+    const resourcesPolicy: Record<
+      string,
+      { readFields: string[]; filterFields: string[]; sortFields: string[]; maxPageSize: number }
+    > = {};
+    for (const res of resourceDefinitions) {
+      const keys = res.fields
+        .filter((f) => f.type !== 'password' && f.type !== 'otp')
+        .map((f) => f.key);
+      if (!keys.includes('id')) keys.unshift('id');
+      resourcesPolicy[res.name] = {
+        readFields: keys,
+        filterFields: keys,
+        sortFields: keys,
+        maxPageSize: 50,
+      };
+    }
+    installLiveOpenUISurfaceBridge({
+      policy: { resources: resourcesPolicy },
+      dataProvider,
+    });
+  });
   const mcpInventoryChat = createInventoryChatProvider(dataProvider, resourceDefinitions);
   let turnCounter = 0;
 

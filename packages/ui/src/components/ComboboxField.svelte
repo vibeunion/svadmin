@@ -39,6 +39,7 @@
     computeResponsiveVisibleTagCount,
     observeContainerInlineWidth,
   } from '../responsive-tag-collapse.js';
+  import { parseBatchPastedSelectTokens } from './select-utils.js';
   import { splitHighlightSegments } from './text-highlight.js';
 
   const i18n = useTranslation();
@@ -80,7 +81,7 @@
   let commandRoot = $state<HTMLElement | null>(null);
   let listElement = $state<HTMLElement | null>(null);
   let popupEl = $state<HTMLElement | null>(null);
-  let popupRect = $state<{ top: number; left: number; width: number } | null>(null);
+  let popupRect = $state<{ top: number; left: number; width?: number | undefined; minWidth?: number | undefined } | null>(null);
   let listScrollTop = $state(0);
   let activeIndex = $state(-1);
   let triggerInlineWidthPx = $state(0);
@@ -412,14 +413,48 @@
     if (!disabled && multiple) onchange?.(selectedValues.filter((entry) => entry !== targetValue));
   }
 
+  async function handleBatchPaste(event: ClipboardEvent): Promise<void> {
+    if (disabled || rawProps.splitOnPaste === false) return;
+    if (!multiple && (!rawProps.tokenSeparators || rawProps.tokenSeparators.length === 0)) return;
+    const text = event.clipboardData?.getData('text/plain') ?? '';
+    if (!text) return;
+    const res = parseBatchPastedSelectTokens({
+      rawText: text,
+      separators: rawProps.tokenSeparators,
+      existingOptions: [...selectionOptions.values(), ...availableOptions],
+      selectedValues,
+      isMultiple: multiple,
+      allowCreate,
+    });
+    if (!res || (res.matchedValues.length === 0 && res.added.length === 0)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (res.added.length > 0) {
+      if (staticMode) createdStaticOptions = [...createdStaticOptions, ...res.added.map((a) => ({ value: a.value, label: a.label }))];
+      for (const added of res.added) await rawProps.onCreate?.(String(added.value));
+    }
+    if (multiple) onchange?.(res.nextSelected);
+    else if (res.singleValue !== undefined) onchange?.(res.singleValue);
+    rawProps.onBatchPaste?.({
+      matchedValues: res.matchedValues,
+      addedValues: res.added.map((a) => String(a.value)),
+      unmatchedTokens: res.unmatched,
+    });
+  }
+
   $effect(() => {
+    void popupEl;
     if (!open || !portal || !triggerButton || typeof window === 'undefined') {
       popupRect = null;
       return;
     }
-    return observeComboboxPopupRect(triggerButton, (nextRect) => {
-      popupRect = nextRect;
-    });
+    return observeComboboxPopupRect(
+      triggerButton,
+      (nextRect) => {
+        popupRect = nextRect;
+      },
+      { getPopup: () => popupEl, autoAlignPopupWidth: rawProps.autoAlignPopupWidth },
+    );
   });
 </script>
 
@@ -454,8 +489,9 @@
     class={popupRect
       ? 'fixed z-[80] rounded-md border bg-popover shadow-lg'
       : 'absolute z-50 mt-1 w-full rounded-md border bg-popover shadow-lg'}
-    style={popupRect ? `top:${popupRect.top}px;left:${popupRect.left}px;width:${popupRect.width}px;` : undefined}
+    style={popupRect ? `top:${popupRect.top}px;left:${popupRect.left}px;${popupRect.width !== undefined ? `width:${popupRect.width}px;` : ''}${popupRect.minWidth !== undefined ? `min-width:${popupRect.minWidth}px;` : ''}` : undefined}
     onkeydown={handleMenuKeydown}
+    onpaste={(e) => void handleBatchPaste(e)}
   >
     <Command.Root bind:ref={commandRoot} shouldFilter={false} class="flex flex-col overflow-hidden rounded-md bg-popover text-popover-foreground">
       {#if searchable}
@@ -544,6 +580,9 @@
         {i18n.t('select.loadMore')}
       </Button>
     {/if}
+    {#if rawProps.footer}
+      <div data-combobox-footer class="border-t border-border px-2 py-1.5">{@render rawProps.footer()}</div>
+    {/if}
   </div>
 {/snippet}
 
@@ -555,6 +594,7 @@
   use:menuInteractions
   onfocusout={handleFocusOut}
   onkeydowncapture={handleVirtualNavigation}
+  onpaste={(e) => void handleBatchPaste(e)}
 >
   <div class="select-control" use:observeContainerInlineWidth={(w) => { triggerInlineWidthPx = w; }}>
   <Button

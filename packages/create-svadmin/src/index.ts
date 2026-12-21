@@ -34,6 +34,16 @@ import { surfaceCommand } from './surface-command';
 import { vibeCommand } from './vibe-command';
 import { designLintCommand } from './design-lint-command';
 import { tokensCommand } from './tokens-command';
+import {
+  blockCommand,
+  buildAgentSkillBundle,
+  executeSetupAgent,
+  setupAgentCommand,
+  themeCommand,
+  type GeneratedAgentSkillBundle,
+  type SetupAgentOptions,
+  type SetupAgentTarget,
+} from './setup-agent-command';
 import { buildScaffoldPlatformFiles, checkAdminManifest } from './scaffold-platform';
 import {
   doctorProjectFiles,
@@ -81,6 +91,16 @@ export {
   type ParsedThemeBundle,
   type ScaffoldThemePackageOptions,
 } from './tokens-command';
+export {
+  blockCommand,
+  buildAgentSkillBundle,
+  executeSetupAgent,
+  setupAgentCommand,
+  themeCommand,
+  type GeneratedAgentSkillBundle,
+  type SetupAgentOptions,
+  type SetupAgentTarget,
+};
 export { buildCliSurfaceCatalog, compileSurfaceDirectory, compileSurfaceSourceInput, detectSurfaceInputFormat, diffSurfaceProjectBlock, discoverSurfaceDirectoryEntries, parseSurfaceCommandArguments, planSurfaceProjectBlock, surfaceCommand, type CompiledSurfaceBatchItem, type CompiledSurfaceCliOutput, type CompiledSurfaceDirectoryOutput, type DiscoverSurfaceDirectoryOptions, type DiscoveredSurfaceDirectoryEntry, type SurfaceCommandArguments, type SurfaceInputFormat } from './surface-command';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -674,7 +694,7 @@ function isCliEntrypoint(): boolean {
   const invoked = process.argv[1];
   if (!invoked) return false;
   const base = path.basename(invoked);
-  if (base === 'create-svadmin' || base === 'create-svadmin.cmd') return true;
+  if (base === 'create-svadmin' || base === 'create-svadmin.cmd' || base === 'svadmin' || base === 'svadmin.cmd') return true;
   try {
     return fs.realpathSync(invoked) === fs.realpathSync(__filename);
   } catch {
@@ -702,6 +722,12 @@ if (isCliEntrypoint()) {
     runCommand(() => designLintCommand(rest));
   } else if (subcommand === 'tokens') {
     runCommand(() => tokensCommand(rest));
+  } else if (subcommand === 'block') {
+    runCommand(() => blockCommand(rest, loadShippedScaffoldManifest()));
+  } else if (subcommand === 'theme') {
+    runCommand(() => themeCommand(rest));
+  } else if (subcommand === 'setup-agent') {
+    runCommand(() => setupAgentCommand(rest));
   } else if (subcommand === 'upgrade') {
     runCommand(() => upgrade(rest));
   } else if (subcommand === 'migrate') {

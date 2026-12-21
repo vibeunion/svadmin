@@ -55,6 +55,32 @@ export {
   type ThoughtStepClockMap,
 } from './copilot-rich-ux.js';
 export {
+  DEFAULT_COPILOT_SKILLS,
+  buildCopilotSessionStorageKey,
+  computeVirtualizedTurnWindow,
+  decoratePromptWithSkillAndSwitches,
+  deriveCopilotSessionTitle,
+  groupCopilotConversations,
+  loadPersistedCopilotSessions,
+  matchCopilotSessionShortcut,
+  savePersistedCopilotSessions,
+  shouldStickCopilotThreadToBottom,
+  type CopilotConversationGroup,
+  type CopilotConversationSession,
+  type CopilotSessionShortcutAction,
+  type CopilotSkillMode,
+  type CopilotSwitchOption,
+  type VirtualizedTurnWindowInput,
+  type VirtualizedTurnWindowResult,
+} from './copilot-conversations.js';
+export {
+  classifyStructuredToolOutput,
+  extractToolNameFromThoughtNode,
+  type StructuredToolCardShape,
+  type ThoughtToolRendererProps,
+  type ThoughtToolRendererRegistry,
+} from './copilot-tool-cards.js';
+export {
   expandInlineSlotTokens,
   extractInlineSlotChips,
   insertInlineSlotToken,
@@ -72,3 +98,6 @@ export {
   type CopilotTurnBranchVersion,
 } from './components/CopilotTurnItem.svelte';
 export { default as CopilotSuggestionMenu } from './components/CopilotSuggestionMenu.svelte';
+export { default as CopilotConversationsDrawer } from './components/CopilotConversationsDrawer.svelte';
+export { default as CopilotSkillBar } from './components/CopilotSkillBar.svelte';
+export { default as ThoughtToolResultCard } from './components/ThoughtToolResultCard.svelte';

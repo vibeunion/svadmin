@@ -53,6 +53,7 @@
 
   provideProFormContext({
     get values() { return rowRecord; },
+    get rootValues() { return parentCtx?.rootValues ?? parentCtx?.values ?? rowRecord; },
     get errors() {
       if (!parentCtx || !rowPrefix) return {};
       const mapped: Record<string, string | undefined> = {};

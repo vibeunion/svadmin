@@ -34,3 +34,9 @@ export {
   type InstallLiveOpenUISurfaceBridgeOptions,
   type InstalledLiveOpenUIBridgeEntry,
 } from './live-bridge-installer.js';
+export { default as OpenUIDevtools } from './components/OpenUIDevtools.svelte';
+export type {
+  OpenUIDevtoolsMutationEvent,
+  OpenUIDevtoolsProps,
+  OpenUIDevtoolsTab,
+} from './components/OpenUIDevtools.svelte';

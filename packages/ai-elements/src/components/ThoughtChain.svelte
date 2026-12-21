@@ -1,11 +1,13 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { resolveSemanticAnatomy } from '../copilot-panel-helpers.js';
+  import type { ThoughtToolRendererRegistry } from '../copilot-tool-cards.js';
   import {
     formatThoughtDuration,
     type ThoughtChainNode,
     type ThoughtChainNodeStatus,
   } from '../thought-chain.js';
+  import ThoughtToolResultCard from './ThoughtToolResultCard.svelte';
 
   type ThoughtChainSlot = 'root' | 'item' | 'icon' | 'header' | 'content' | 'footer';
   type ThoughtSemanticResolver =
@@ -20,6 +22,8 @@
     readonly size?: 'sm' | 'md';
     readonly locale?: 'en' | 'zh';
     readonly title?: string;
+    readonly toolRenderers?: ThoughtToolRendererRegistry;
+    readonly enableStructuredCards?: boolean;
     readonly class?: string;
     readonly style?: string;
     readonly classNames?: ThoughtSemanticResolver;
@@ -36,6 +40,8 @@
     size = 'md',
     locale = 'zh',
     title,
+    toolRenderers,
+    enableStructuredCards = false,
     class: className = '',
     style: rootStyle,
     classNames,
@@ -184,7 +190,16 @@
               {#if node.output !== undefined}
                 <div class="svadmin-thought-chain__payload">
                   <span class="svadmin-thought-chain__label">{isZh ? '输出结果' : 'Output'}</span>
-                  <pre>{formatPayload(node.output)}</pre>
+                  {#if toolRenderers || enableStructuredCards}
+                    <ThoughtToolResultCard
+                      {node}
+                      {...(toolRenderers ? { toolRenderers } : {})}
+                      {locale}
+                      {enableStructuredCards}
+                    />
+                  {:else}
+                    <pre>{formatPayload(node.output)}</pre>
+                  {/if}
                 </div>
               {/if}
               {#if node.error !== undefined}

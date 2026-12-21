@@ -17,6 +17,7 @@
     groupSelectOptions,
     measureSelectResponsiveTagFit,
     normalizeSelectOptions,
+    parseBatchPastedSelectTokens,
     shouldTriggerPickerLoadMore,
     splitSelectTokenInput,
     type SelectOptionItem,
@@ -213,6 +214,25 @@
 
   function handleTokenQueryInput(rawVal: string): void {
     query = rawVal;
+    if ((effectiveAllowCreate || isMultiple) && tokenSeparators && tokenSeparators.length > 0 && rawVal) {
+      const pasteRes = parseBatchPastedSelectTokens({
+        rawText: rawVal,
+        separators: tokenSeparators,
+        existingOptions: normalizedOptions,
+        selectedValues: selectedArray,
+        isMultiple,
+        allowCreate: effectiveAllowCreate,
+        maxCount,
+      });
+      if (pasteRes && (pasteRes.matchedValues.length > 0 || pasteRes.added.length > 0)) {
+        for (const item of pasteRes.added) p.onCreate?.(String(item.value));
+        if (pasteRes.added.length > 0) createdItems = [...createdItems, ...pasteRes.added];
+        if (isMultiple) commitValue(pasteRes.nextSelected);
+        else if (pasteRes.singleValue !== undefined) commitValue(pasteRes.singleValue);
+        query = '';
+        return;
+      }
+    }
     if (effectiveAllowCreate && tokenSeparators && tokenSeparators.length > 0 && rawVal) {
       const splitRes = splitSelectTokenInput(rawVal, tokenSeparators, normalizedOptions, selectedArray, isMultiple, maxCount);
       if (splitRes) {
@@ -228,6 +248,35 @@
     p.onSearch?.(rawVal);
     activeIndex = canCreateRichSelectQuery(effectiveAllowCreate, rawVal, normalizedOptions) ? -1 : 0;
     listScrollTop = 0;
+  }
+
+  function handleBatchPaste(event: ClipboardEvent): void {
+    if (disabled || p.splitOnPaste === false) return;
+    if (!isMultiple && (!tokenSeparators || tokenSeparators.length === 0)) return;
+    const text = event.clipboardData?.getData('text/plain') ?? '';
+    if (!text) return;
+    const res = parseBatchPastedSelectTokens({
+      rawText: text,
+      separators: tokenSeparators,
+      existingOptions: normalizedOptions,
+      selectedValues: selectedArray,
+      isMultiple,
+      allowCreate: effectiveAllowCreate,
+      maxCount,
+    });
+    if (!res || (res.matchedValues.length === 0 && res.added.length === 0)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    for (const item of res.added) p.onCreate?.(String(item.value));
+    if (res.added.length > 0) createdItems = [...createdItems, ...res.added];
+    if (isMultiple) commitValue(res.nextSelected);
+    else if (res.singleValue !== undefined) commitValue(res.singleValue);
+    query = '';
+    p.onBatchPaste?.({
+      matchedValues: res.matchedValues,
+      addedValues: res.added.map((a) => String(a.value)),
+      unmatchedTokens: res.unmatched,
+    });
   }
 
   function selectOption(opt: SelectOptionItem): void {
@@ -469,6 +518,7 @@
           )}
           style={anatomy.styles.trigger}
           onkeydown={handleTriggerKeydown}
+          onpaste={handleBatchPaste}
         >
           {#if prefix}
             <span class="inline-flex shrink-0 items-center text-muted-foreground">{@render prefix()}</span>

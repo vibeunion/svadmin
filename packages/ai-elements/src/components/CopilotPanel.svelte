@@ -12,20 +12,28 @@
 <script lang="ts">
   import { definedOptions } from '@svadmin/core/options';
   import { captureAdminContext, useParsed, type ResourceDefinition } from '@svadmin/core';
-  import { Paperclip, RefreshCcw, Send, Sparkles, Square, Trash2, X } from '@lucide/svelte';
+  import { History, Paperclip, Plus, RefreshCcw, Send, Sparkles, Square, Trash2, X } from '@lucide/svelte';
   import { tick, untrack, type Snippet } from 'svelte';
   import { slide } from 'svelte/transition';
   import type { PendingGenerativeApproval } from '../chat-session.svelte.js';
+  import { createFallbackChatProvider } from '../chat-provider-queue.js';
+  import type { ChatContext, ChatProvider } from '../contracts.js';
   import {
-    createFallbackChatProvider,
-    createQueuedChatController,
-    type QueuedChatController,
-  } from '../chat-provider-queue.js';
-  import type { ChatContext, ChatMessagePart, ChatProvider } from '../contracts.js';
+    DEFAULT_COPILOT_SKILLS,
+    computeVirtualizedTurnWindow,
+    decoratePromptWithSkillAndSwitches,
+    deriveCopilotSessionTitle,
+    loadPersistedCopilotSessions,
+    matchCopilotSessionShortcut,
+    savePersistedCopilotSessions,
+    shouldStickCopilotThreadToBottom,
+    type CopilotConversationSession,
+    type CopilotSkillMode,
+    type CopilotSwitchOption,
+  } from '../copilot-conversations.js';
   import {
     activeBranchOfTurn,
     buildCopilotLeafUserMessage,
-    createLiveHistoryChatProvider,
     extractApprovalDiffEntries,
     resolveSemanticAnatomy,
     type CopilotSemanticResolver as PanelSemanticResolver,
@@ -35,11 +43,11 @@
     buildCopilotSuggestionItems,
     detectComposerTrigger,
     extractClipboardFiles,
-    finalizeRunningThoughtNodes,
-    foldChatPartIntoThoughtNodes,
     readMultimodalCopilotFiles,
     type CopilotSuggestionItem,
   } from '../copilot-rich-ux.js';
+  import { createCopilotSessionControllerPool } from '../copilot-session-runtime.js';
+  import type { ThoughtToolRendererRegistry } from '../copilot-tool-cards.js';
   import {
     expandInlineSlotTokens,
     extractInlineSlotChips,
@@ -48,16 +56,14 @@
     updateInlineSlotTokenValue,
   } from '../inline-prompt-slots.js';
   import type { LiveOpenUIFenceSnapshot } from '../live-openui-fence.js';
-  import {
-    resolveCumulativeOpenUIMarkdown,
-    wrapAssistantOpenUIStateEnvelope,
-    type PersistedOpenUIEnvelopeState,
-  } from '../openui-chat-loop.js';
+  import type { PersistedOpenUIEnvelopeState } from '../openui-chat-loop.js';
   import {
     compilePromptFromSlots,
     deriveResourcePromptSlots,
     type PromptSlotValues,
   } from '../prompt-slots.js';
+  import CopilotConversationsDrawer from './CopilotConversationsDrawer.svelte';
+  import CopilotSkillBar from './CopilotSkillBar.svelte';
   import CopilotSuggestionMenu from './CopilotSuggestionMenu.svelte';
   import CopilotTurnItem, {
     type CopilotBranchedTurn,
@@ -81,6 +87,14 @@
     enableOpenUIMultiTurn?: boolean;
     activeOpenUIState?: PersistedOpenUIEnvelopeState | null;
     autoAnalyzeOnOpen?: boolean;
+    persistSessions?: boolean;
+    storageScopeKey?: string;
+    initialTurns?: readonly CopilotBranchedTurn[];
+    skills?: readonly CopilotSkillMode[];
+    switches?: readonly CopilotSwitchOption[];
+    toolRenderers?: ThoughtToolRendererRegistry;
+    enableStructuredToolCards?: boolean;
+    virtualizeThreshold?: number;
     fallbackProviders?: readonly ChatProvider[];
     suggestions?: readonly string[];
     pendingApprovals?: readonly PendingGenerativeApproval[];
@@ -101,6 +115,14 @@
     enableOpenUIMultiTurn = true,
     activeOpenUIState = null,
     autoAnalyzeOnOpen = true,
+    persistSessions = false,
+    storageScopeKey,
+    initialTurns = [],
+    skills = DEFAULT_COPILOT_SKILLS,
+    switches = [],
+    toolRenderers,
+    enableStructuredToolCards = true,
+    virtualizeThreshold = 40,
     fallbackProviders = [],
     suggestions,
     pendingApprovals = [],
@@ -114,20 +136,17 @@
   const baseProvider = $derived(adminContext.chatProvider);
   const provider = $derived.by<ChatProvider | null>(() => {
     if (!baseProvider) return null;
-    if (!fallbackProviders || fallbackProviders.length === 0) return baseProvider;
-    return createFallbackChatProvider([baseProvider, ...fallbackProviders]);
+    return fallbackProviders.length > 0 ? createFallbackChatProvider([baseProvider, ...fallbackProviders]) : baseProvider;
   });
 
-  const effectiveResources = $derived<readonly ResourceDefinition[]>(
-    resources ?? adminContext.resources ?? [],
-  );
+  const effectiveResources = $derived<readonly ResourceDefinition[]>(resources ?? adminContext.resources ?? []);
   const chatContext = $derived<ChatContext>(definedOptions({
     currentResource: parsed.resource,
     selectedRecordId: parsed.id,
     currentView: parsed.action,
     pathname: adminContext.currentPath(),
   }));
-
+  const effectiveScopeKey = $derived(storageScopeKey ?? String(adminContext.tenantCacheKey?.__svadminTenant ?? 'default'));
   const slotPack = $derived(
     enablePromptSlots ? deriveResourcePromptSlots(effectiveResources, chatContext.currentResource) : { slots: [], initialValues: {} },
   );
@@ -143,167 +162,145 @@
 
   let followUpDraft = $state('');
   let composerInputEl = $state<HTMLInputElement | null>(null);
+  let threadViewportEl = $state<HTMLDivElement | null>(null);
+  let threadScrollTop = $state(0);
+  let threadViewportHeight = $state(480);
+  let stickToBottom = $state(true);
+  let measuredTurnHeights = $state<Record<string, number>>({});
   let caretPos = $state(0);
   let suggestionActiveIdx = $state(0);
   let suggestionDismissed = $state(false);
   let dragActive = $state(false);
   let draftAttachments = $state<CopilotAttachmentItem[]>([]);
-  let turns = $state<CopilotBranchedTurn[]>([]);
+  let sessionsDrawerOpen = $state(false);
+  let sessions = $state<CopilotConversationSession[]>([]);
+  let activeSessionId = $state('session-1');
+  let activeSkillId = $state<string | null>(null);
+  let switchValues = $state<Record<string, boolean>>({});
+  let turns = $state<CopilotBranchedTurn[]>(untrack(() => [...initialTurns]));
   let turnSeq = 0;
   let branchSeq = 0;
   let attachSeq = 0;
+  let sessionSeq = 1;
 
-  const slotMap = $derived(
-    resolveSemanticAnatomy({
-      component: 'CopilotPanel',
-      slots: COPILOT_SLOTS,
-      props: { open, dragActive, turnCount: turns.length },
-      baseStyle: rootStyle,
-      classNames,
-      styles,
-    }),
-  );
+  const slotMap = $derived(resolveSemanticAnatomy({
+    component: 'CopilotPanel',
+    slots: COPILOT_SLOTS,
+    props: { open, dragActive, turnCount: turns.length },
+    baseStyle: rootStyle,
+    classNames,
+    styles,
+  }));
+
+  const virtualWindow = $derived(computeVirtualizedTurnWindow({
+    turns,
+    measuredHeights: measuredTurnHeights,
+    scrollTop: threadScrollTop,
+    viewportHeight: threadViewportHeight,
+    virtualizeThreshold,
+  }));
 
   const inlineChips = $derived(extractInlineSlotChips(followUpDraft, slotPack.slots, slotValues));
-  const activeTrigger = $derived(
-    suggestionDismissed ? null : detectComposerTrigger(followUpDraft, caretPos || followUpDraft.length),
-  );
-  const suggestionItems = $derived(
-    buildCopilotSuggestionItems({
-      trigger: activeTrigger,
-      resources: effectiveResources,
-      ...(chatContext.currentResource ? { currentResource: chatContext.currentResource } : {}),
-      ...(chatContext.selectedRecordId !== undefined ? { selectedRecordId: chatContext.selectedRecordId } : {}),
-    }),
-  );
+  const activeTrigger = $derived(suggestionDismissed ? null : detectComposerTrigger(followUpDraft, caretPos || followUpDraft.length));
+  const suggestionItems = $derived(buildCopilotSuggestionItems({
+    trigger: activeTrigger,
+    resources: effectiveResources,
+    ...(chatContext.currentResource ? { currentResource: chatContext.currentResource } : {}),
+    ...(chatContext.selectedRecordId !== undefined ? { selectedRecordId: chatContext.selectedRecordId } : {}),
+  }));
 
-  let activeController: QueuedChatController | null = null;
-  let controllerProviderRef: ChatProvider | null = null;
-
-  function latestOpenUIProgramBeforeRequest(requestId: string): string | null {
-    if (!enableOpenUIMultiTurn) return null;
-    let latest: string | null = activeOpenUIState?.program ?? null;
-    for (const t of turns) {
-      if (t.branches.some((b) => b.requestId === requestId)) break;
-      const b = activeBranchOfTurn(t);
-      if (b?.openUIProgram) latest = b.openUIProgram;
-    }
-    return latest;
+  function syncActiveSessionRecord(nextTurns: readonly CopilotBranchedTurn[] = turns): void {
+    if (!persistSessions) return;
+    const now = Date.now();
+    const updated: CopilotConversationSession = {
+      id: activeSessionId,
+      title: deriveCopilotSessionTitle(nextTurns, chatContext.currentResource),
+      ...(chatContext.currentResource ? { resource: chatContext.currentResource } : {}),
+      createdAt: sessions.find((s) => s.id === activeSessionId)?.createdAt ?? now,
+      updatedAt: now,
+      turns: nextTurns,
+      activeSkillId,
+      switchValues: { ...switchValues },
+    };
+    sessions = sessions.some((s) => s.id === activeSessionId)
+      ? sessions.map((s) => (s.id === activeSessionId ? updated : s))
+      : [updated, ...sessions];
+    savePersistedCopilotSessions(effectiveScopeKey, sessions);
   }
 
-  function updateBranchByRequest(
-    requestId: string,
-    updater: (b: CopilotTurnBranchVersion) => CopilotTurnBranchVersion,
-  ): void {
-    turns = turns.map((turn) => {
-      if (!turn.branches.some((b) => b.requestId === requestId)) return turn;
-      return { ...turn, branches: turn.branches.map((b) => (b.requestId === requestId ? updater(b) : b)) };
-    });
-  }
-
-  function ensureController(currentProvider: ChatProvider): QueuedChatController {
-    if (activeController && controllerProviderRef === currentProvider) return activeController;
-    activeController?.clearQueue();
-    activeController?.cancelActive();
-    controllerProviderRef = currentProvider;
-    const liveHistoryProvider = createLiveHistoryChatProvider({
-      baseProvider: currentProvider,
-      getTurns: () => turns,
-      getEnableMultiTurn: () => enableOpenUIMultiTurn,
-      getActiveOpenUIState: () => activeOpenUIState,
-    });
-    activeController = createQueuedChatController({
-      provider: liveHistoryProvider,
-      onSnapshotChange: (snap) => {
-        const queuedSet = new Set(snap.queuedRequestIds);
-        turns = turns.map((turn) => ({
-          ...turn,
-          branches: turn.branches.map((b) => {
-            if (b.requestId === snap.activeRequestId && b.status === 'queued') return { ...b, status: 'streaming' };
-            if (b.status === 'queued' && !queuedSet.has(b.requestId) && b.requestId !== snap.activeRequestId) {
-              return { ...b, status: 'cancelled' };
-            }
-            return b;
-          }),
-        }));
-      },
-      onChunk: (requestId, part) => {
-        if (part.type === 'text' && typeof part.text === 'string') {
-          const priorProgram = latestOpenUIProgramBeforeRequest(requestId);
-          updateBranchByRequest(requestId, (b) => {
-            const nextRaw = `${b.text}${part.text}`;
-            const cumulative = enableOpenUIMultiTurn
-              ? resolveCumulativeOpenUIMarkdown(priorProgram, nextRaw)
-              : { displayMarkdown: nextRaw, latestProgram: null };
-            return {
-              ...b,
-              status: 'streaming',
-              text: nextRaw,
-              displayMarkdown: cumulative.displayMarkdown,
-              openUIProgram: cumulative.latestProgram,
-            };
-          });
-          return;
+  const controllerPool = createCopilotSessionControllerPool({
+    getEnableMultiTurn: () => enableOpenUIMultiTurn,
+    getActiveOpenUIState: () => activeOpenUIState,
+    getTurnsForSession: (sid) => (sid === activeSessionId ? turns : (sessions.find((s) => s.id === sid)?.turns ?? [])),
+    setTurnsForSession: (sid, updater) => {
+      if (sid === activeSessionId) {
+        turns = updater(turns);
+        syncActiveSessionRecord(turns);
+        if (stickToBottom && threadViewportEl) {
+          void tick().then(() => { if (threadViewportEl) threadViewportEl.scrollTop = threadViewportEl.scrollHeight; });
         }
-        updateBranchByRequest(requestId, (b) => {
-          const folded = foldChatPartIntoThoughtNodes(b.thoughtNodes ?? [], b.thoughtClocks ?? {}, part);
-          return { ...b, status: 'streaming', thoughtNodes: folded.nodes, thoughtClocks: folded.clocks };
-        });
-      },
-    });
-    return activeController;
-  }
+      } else if (persistSessions) {
+        sessions = sessions.map((s) => (s.id === sid ? { ...s, turns: updater(s.turns), updatedAt: Date.now() } : s));
+        savePersistedCopilotSessions(effectiveScopeKey, sessions);
+      }
+    },
+  });
 
   const hasActiveStream = $derived(turns.some((t) => t.branches.some((b) => b.status === 'streaming')));
   const queuedCount = $derived(turns.reduce((acc, t) => acc + t.branches.filter((b) => b.status === 'queued').length, 0));
 
-  function cancelAllRequests(): void {
-    stopWebSpeech();
-    activeController?.clearQueue();
-    activeController?.cancelActive();
-  }
-
   function clearScope(): void {
-    cancelAllRequests();
+    stopWebSpeech();
+    controllerPool.cancelSession(activeSessionId);
     turns = [];
     draftAttachments = [];
+    syncActiveSessionRecord([]);
+  }
+
+  function createNewSession(): void {
+    syncActiveSessionRecord(turns);
+    sessionSeq += 1;
+    activeSessionId = `session-${Date.now()}-${sessionSeq}`;
+    turns = [];
+    draftAttachments = [];
+    syncActiveSessionRecord([]);
+  }
+
+  function selectSession(sessionId: string): void {
+    if (sessionId === activeSessionId) return;
+    syncActiveSessionRecord(turns);
+    const target = sessions.find((s) => s.id === sessionId);
+    if (!target) return;
+    activeSessionId = target.id;
+    turns = [...target.turns];
+    activeSkillId = target.activeSkillId ?? null;
+    switchValues = { ...(target.switchValues ?? {}) };
+  }
+
+  function deleteSession(sessionId: string): void {
+    controllerPool.deleteSession(sessionId);
+    const remaining = sessions.filter((s) => s.id !== sessionId);
+    if (remaining.length === 0) {
+      sessionSeq += 1;
+      activeSessionId = `session-${Date.now()}-${sessionSeq}`;
+      turns = [];
+      sessions = [];
+      syncActiveSessionRecord([]);
+      return;
+    }
+    sessions = remaining;
+    const firstRemaining = remaining[0];
+    if (activeSessionId === sessionId && firstRemaining) {
+      activeSessionId = firstRemaining.id;
+      turns = [...firstRemaining.turns];
+    }
+    savePersistedCopilotSessions(effectiveScopeKey, sessions);
   }
 
   function close(): void {
     open = false;
-    clearScope();
-  }
-
-  function attachRequestCompletionHandlers(
-    requestId: string,
-    resultPromise: Promise<readonly ChatMessagePart[]>,
-  ): void {
-    void resultPromise
-      .then((parts) => {
-        updateBranchByRequest(requestId, (b) => {
-          if (b.status === 'cancelled') return b;
-          const settledThoughts = finalizeRunningThoughtNodes(b.thoughtNodes ?? [], 'success');
-          if (parts.length === 0 && !b.text && settledThoughts.length === 0) return { ...b, status: 'cancelled' };
-          const persistedText =
-            enableOpenUIMultiTurn && b.openUIProgram
-              ? wrapAssistantOpenUIStateEnvelope(b.displayMarkdown ?? b.text, {
-                  surfaceId: activeOpenUIState?.surfaceId ?? 'copilot_surface',
-                  paramValues: activeOpenUIState?.paramValues ?? {},
-                  program: b.openUIProgram,
-                })
-              : b.text;
-          return { ...b, text: persistedText, thoughtNodes: settledThoughts, status: 'complete' };
-        });
-      })
-      .catch(() => {
-        updateBranchByRequest(requestId, (b) => ({
-          ...b,
-          status: 'error',
-          thoughtNodes: finalizeRunningThoughtNodes(b.thoughtNodes ?? [], 'error'),
-          text: b.text || 'Failed to generate insights for this context.',
-          displayMarkdown: b.displayMarkdown || b.text || 'Failed to generate insights for this context.',
-        }));
-      });
+    if (!persistSessions) clearScope();
+    else syncActiveSessionRecord(turns);
   }
 
   function enqueuePrompt(
@@ -314,7 +311,8 @@
     attachments: readonly CopilotAttachmentItem[] = [],
     forkExistingTurnId?: string,
   ): void {
-    const ctrl = ensureController(scopedProvider);
+    const targetSessionId = activeSessionId;
+    const ctrl = controllerPool.ensure(scopedProvider, targetSessionId);
     branchSeq += 1;
     const branchId = `branch-${branchSeq}`;
     const history = buildCopilotLeafUserMessage(branchId, prompt, attachments);
@@ -330,16 +328,17 @@
     };
 
     if (forkExistingTurnId) {
-      turns = turns.map((t) => {
-        if (t.id !== forkExistingTurnId) return t;
-        const nextBranches = [...t.branches, branchEntry];
-        return { ...t, activeBranchIndex: nextBranches.length - 1, branches: nextBranches };
-      });
+      turns = turns.map((t) =>
+        t.id === forkExistingTurnId
+          ? { ...t, activeBranchIndex: t.branches.length, branches: [...t.branches, branchEntry] }
+          : t,
+      );
     } else {
       turnSeq += 1;
       turns = [...turns, { id: `turn-${turnSeq}`, attachments: [...attachments], activeBranchIndex: 0, branches: [branchEntry] }];
     }
-    attachRequestCompletionHandlers(handle.requestId, handle.result);
+    syncActiveSessionRecord(turns);
+    controllerPool.attachCompletion(targetSessionId, handle.requestId, handle.result);
   }
 
   function requestInsights(scopedProvider: ChatProvider, scopedContext: ChatContext): void {
@@ -350,12 +349,7 @@
   function refresh(): void {
     if (!provider) return;
     clearScope();
-    requestInsights(provider, definedOptions({
-      currentResource: chatContext.currentResource,
-      selectedRecordId: chatContext.selectedRecordId,
-      currentView: chatContext.currentView,
-      pathname: chatContext.pathname,
-    }));
+    requestInsights(provider, chatContext);
   }
 
   function submitDraft(rawText?: string): void {
@@ -363,7 +357,12 @@
     const candidate = expandInlineSlotTokens(rawText ?? followUpDraft, slotValues);
     const compiled = compilePromptFromSlots(slotPack.slots, slotValues, candidate);
     if (!compiled.prompt && draftAttachments.length === 0) return;
-    const finalPrompt = compiled.prompt || 'Inspect attached files';
+    const basePrompt = compiled.prompt || 'Inspect attached files';
+    const decoratedPrompt = decoratePromptWithSkillAndSwitches(basePrompt, {
+      activeSkill: skills.find((s) => s.id === activeSkillId) ?? null,
+      switches,
+      switchValues,
+    });
     const capturedAttachments = [...draftAttachments];
     if (rawText === undefined) {
       followUpDraft = '';
@@ -378,8 +377,8 @@
         currentView: chatContext.currentView,
         pathname: chatContext.pathname,
       }),
-      finalPrompt,
-      candidate.trim() || finalPrompt,
+      decoratedPrompt,
+      candidate.trim() || basePrompt,
       capturedAttachments,
     );
   }
@@ -396,6 +395,16 @@
     });
   }
 
+  function handlePanelKeydown(event: KeyboardEvent): void {
+    if (!persistSessions) return;
+    const shortcut = matchCopilotSessionShortcut(event, sessions);
+    if (!shortcut) return;
+    event.preventDefault();
+    if (shortcut.type === 'toggle_drawer') sessionsDrawerOpen = !sessionsDrawerOpen;
+    else if (shortcut.type === 'new_session') createNewSession();
+    else selectSession(shortcut.sessionId);
+  }
+
   function handleComposerKeydown(event: KeyboardEvent): void {
     if (suggestionItems.length === 0 || !activeTrigger) return;
     if (event.key === 'ArrowDown') {
@@ -406,10 +415,7 @@
       suggestionActiveIdx = (suggestionActiveIdx - 1 + suggestionItems.length) % suggestionItems.length;
     } else if (event.key === 'Tab' || event.key === 'Enter') {
       const picked = suggestionItems[suggestionActiveIdx] ?? suggestionItems[0];
-      if (picked) {
-        event.preventDefault();
-        selectSuggestion(picked);
-      }
+      if (picked) { event.preventDefault(); selectSuggestion(picked); }
     } else if (event.key === 'Escape') {
       event.preventDefault();
       suggestionDismissed = true;
@@ -417,96 +423,83 @@
   }
 
   async function ingestFiles(files: Iterable<File>): Promise<void> {
-    const read = await readMultimodalCopilotFiles(files, () => {
-      attachSeq += 1;
-      return `att-${attachSeq}`;
-    });
+    const read = await readMultimodalCopilotFiles(files, () => `att-${++attachSeq}`);
     if (read.length > 0) draftAttachments = [...draftAttachments, ...read];
   }
 
-  async function handleFileSelect(event: Event): Promise<void> {
-    const input = event.currentTarget as HTMLInputElement;
-    await ingestFiles(Array.from(input.files ?? []));
-    input.value = '';
-  }
-
-  async function handleClipboardPaste(event: ClipboardEvent): Promise<void> {
-    const files = extractClipboardFiles(event.clipboardData);
-    if (files.length === 0) return;
-    event.preventDefault();
-    await ingestFiles(files);
-  }
-
-  async function handlePanelDrop(event: DragEvent): Promise<void> {
-    event.preventDefault();
-    dragActive = false;
-    const files = Array.from(event.dataTransfer?.files ?? []);
-    if (files.length > 0) await ingestFiles(files);
-  }
-
-  function handleEditTurnAndBranch(turnId: string, editedPrompt: string): void {
-    if (!provider) return;
-    const target = turns.find((t) => t.id === turnId);
-    if (!target) return;
-    const expanded = expandInlineSlotTokens(editedPrompt, slotValues);
-    enqueuePrompt(provider, chatContext, expanded, expanded, target.attachments, turnId);
-  }
-
-  function handleRegenerateTurn(turnId: string): void {
-    if (!provider) return;
-    const target = turns.find((t) => t.id === turnId);
-    const branch = target ? activeBranchOfTurn(target) : undefined;
-    if (!target || !branch) return;
-    enqueuePrompt(provider, chatContext, branch.prompt, branch.prompt, target.attachments, turnId);
+  function measureTurnRow(node: HTMLElement, turnId: string) {
+    const update = () => {
+      const h = node.offsetHeight;
+      if (h > 0 && measuredTurnHeights[turnId] !== h) measuredTurnHeights = { ...measuredTurnHeights, [turnId]: h };
+    };
+    update();
+    const ro = typeof globalThis.ResizeObserver !== 'undefined' ? new globalThis.ResizeObserver(update) : null;
+    ro?.observe(node);
+    return { destroy() { ro?.disconnect(); } };
   }
 
   function handleFeedbackChange(turnId: string, rating: CopilotFeedbackRating): void {
     let promptText = '';
     let answerText = '';
-    turns = turns.map((t) => {
-      if (t.id !== turnId) return t;
-      return {
-        ...t,
-        branches: t.branches.map((b, idx) => {
-          if (idx !== t.activeBranchIndex) return b;
-          promptText = b.prompt;
-          answerText = b.displayMarkdown ?? b.text;
-          return { ...b, feedback: rating };
-        }),
-      };
-    });
+    turns = turns.map((t) =>
+      t.id !== turnId
+        ? t
+        : {
+            ...t,
+            branches: t.branches.map((b, idx) => {
+              if (idx !== t.activeBranchIndex) return b;
+              promptText = b.prompt;
+              answerText = b.displayMarkdown ?? b.text;
+              return { ...b, feedback: rating };
+            }),
+          },
+    );
+    syncActiveSessionRecord(turns);
     onFeedback?.(turnId, rating, promptText, answerText);
   }
 
   $effect(() => {
     const scopedProvider = provider;
-    const scopedContext: ChatContext = definedOptions({
-      currentResource: chatContext.currentResource,
-      selectedRecordId: chatContext.selectedRecordId,
-      currentView: chatContext.currentView,
-      pathname: chatContext.pathname,
-    });
-    const tenant = adminContext.tenantCacheKey?.__svadminTenant;
+    const scopedContext = chatContext;
+    const scopeKey = effectiveScopeKey;
     const shouldFetch = open;
-    void tenant;
     untrack(() => {
+      if (persistSessions) {
+        const loaded = loadPersistedCopilotSessions(scopeKey);
+        const firstLoaded = loaded[0];
+        if (firstLoaded) {
+          sessions = [...loaded];
+          activeSessionId = firstLoaded.id;
+          turns = [...firstLoaded.turns];
+          activeSkillId = firstLoaded.activeSkillId ?? null;
+          switchValues = { ...(firstLoaded.switchValues ?? {}) };
+          return;
+        }
+        turns = initialTurns.length > 0 ? [...initialTurns] : [];
+        syncActiveSessionRecord(turns);
+        if (shouldFetch && scopedProvider && autoAnalyzeOnOpen && turns.length === 0) requestInsights(scopedProvider, scopedContext);
+        return;
+      }
+      if (initialTurns.length > 0) { turns = [...initialTurns]; return; }
       clearScope();
       if (shouldFetch && scopedProvider && autoAnalyzeOnOpen) requestInsights(scopedProvider, scopedContext);
     });
-    return cancelAllRequests;
+    return () => { stopWebSpeech(); controllerPool.cancelAll(); };
   });
 </script>
 
 {#if open}
+  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <aside
     class={cn('svadmin-ai svadmin-ai__surface fixed inset-y-0 right-0 z-40 flex w-full max-w-sm flex-col rounded-none border-y-0 border-r-0 shadow-xl', dragActive && 'ring-2 ring-primary', slotMap.classes.root, className)}
     style={slotMap.styles.root}
     aria-label="Copilot panel"
     data-slot="copilot-panel-root"
     data-drag-active={dragActive ? 'true' : undefined}
+    onkeydown={handlePanelKeydown}
     ondragover={(e) => { e.preventDefault(); dragActive = true; }}
     ondragleave={() => { dragActive = false; }}
-    ondrop={(e) => void handlePanelDrop(e)}
+    ondrop={(e) => { e.preventDefault(); dragActive = false; const files = Array.from(e.dataTransfer?.files ?? []); if (files.length > 0) void ingestFiles(files); }}
     transition:slide={{ axis: 'x', duration: 240 }}
   >
     <header class={cn('flex min-h-14 items-center justify-between border-b border-border bg-muted/20 px-4', slotMap.classes.header)} style={slotMap.styles.header} data-slot="copilot-panel-header">
@@ -517,12 +510,26 @@
         {/if}
       </div>
       <div class="flex items-center gap-1">
+        {#if persistSessions}
+          <button type="button" class="svadmin-ai__icon-button" aria-label="New conversation" title="New conversation (Alt+N)" data-testid="copilot-header-new-session" onclick={createNewSession}><Plus size={13} strokeWidth={1.75} aria-hidden="true" /></button>
+          <button type="button" class="svadmin-ai__icon-button" aria-label="Toggle conversations" aria-expanded={sessionsDrawerOpen} title="Conversations (Cmd/Ctrl+K)" data-testid="copilot-header-sessions-toggle" onclick={() => { sessionsDrawerOpen = !sessionsDrawerOpen; }}><History size={13} strokeWidth={1.75} aria-hidden="true" /></button>
+        {/if}
         {#if turns.length > 0}
           <button type="button" class="svadmin-ai__icon-button" aria-label="Clear conversation" title="Clear conversation" onclick={clearScope}><Trash2 size={13} strokeWidth={1.75} aria-hidden="true" /></button>
         {/if}
         <button type="button" class="svadmin-ai__icon-button svadmin-ai__icon-button--close" aria-label="Close copilot" title="Close copilot" onclick={close}><X size={14} strokeWidth={1.75} aria-hidden="true" /></button>
       </div>
     </header>
+
+    {#if persistSessions && sessionsDrawerOpen}
+      <CopilotConversationsDrawer
+        {sessions}
+        {activeSessionId}
+        onSelectSession={selectSession}
+        onNewSession={createNewSession}
+        onDeleteSession={deleteSession}
+      />
+    {/if}
 
     <dl class={cn('grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-b border-border bg-muted/10 px-4 py-3 text-xs', slotMap.classes.contextBar)} style={slotMap.styles.contextBar} data-slot="copilot-panel-context-bar">
       <dt class="text-muted-foreground">Resource</dt><dd class="truncate font-mono text-foreground">{chatContext.currentResource ?? 'Dashboard'}</dd>
@@ -532,7 +539,21 @@
       {/if}
     </dl>
 
-    <div class={cn('min-h-0 flex-1 overflow-y-auto p-4', slotMap.classes.thread)} style={slotMap.styles.thread} aria-live="polite" aria-busy={hasActiveStream} data-slot="copilot-panel-thread">
+    <div
+      bind:this={threadViewportEl}
+      class={cn('min-h-0 flex-1 overflow-y-auto p-4', slotMap.classes.thread)}
+      style={slotMap.styles.thread}
+      aria-live="polite"
+      aria-busy={hasActiveStream}
+      data-slot="copilot-panel-thread"
+      data-virtualized={virtualWindow.virtualized ? 'true' : 'false'}
+      onscroll={(e) => {
+        const el = e.currentTarget as HTMLDivElement;
+        threadScrollTop = el.scrollTop;
+        threadViewportHeight = el.clientHeight || 480;
+        stickToBottom = shouldStickCopilotThreadToBottom(el.scrollTop, el.scrollHeight, el.clientHeight);
+      }}
+    >
       {#if pendingApprovals.length > 0}
         <div class="svadmin-copilot-approvals" role="region" aria-label="Pending mutation approvals">
           {#each pendingApprovals as item (item.id)}
@@ -574,23 +595,53 @@
         <p class="svadmin-ai__muted py-4 text-center text-sm">Ask a question, type / or @, or paste a file.</p>
       {:else}
         <div class="space-y-3" data-testid="copilot-turn-list">
-          {#each turns as turn (turn.id)}
-            <CopilotTurnItem
-              {turn}
-              {...(liveSurfaceSnippet ? { liveSurfaceSnippet } : {})}
-              onCancelQueued={(reqId) => { activeController?.cancelQueued(reqId); updateBranchByRequest(reqId, (b) => ({ ...b, status: 'cancelled' })); }}
-              onEditSubmit={handleEditTurnAndBranch}
-              onRegenerate={handleRegenerateTurn}
-              onBranchSelect={(tid, idx) => { turns = turns.map((t) => (t.id === tid ? { ...t, activeBranchIndex: idx } : t)); }}
-              onFeedbackChange={handleFeedbackChange}
-            />
+          {#if virtualWindow.topSpacerPx > 0}
+            <div aria-hidden="true" style="height: {virtualWindow.topSpacerPx}px;" data-testid="copilot-virtual-top-spacer"></div>
+          {/if}
+          {#each virtualWindow.visibleTurns as turn (turn.id)}
+            <div use:measureTurnRow={turn.id}>
+              <CopilotTurnItem
+                {turn}
+                {...(toolRenderers ? { toolRenderers } : {})}
+                {enableStructuredToolCards}
+                {...(liveSurfaceSnippet ? { liveSurfaceSnippet } : {})}
+                onCancelQueued={(reqId) => {
+                  if (provider) controllerPool.ensure(provider, activeSessionId).cancelQueued(reqId);
+                  turns = turns.map((t) => ({ ...t, branches: t.branches.map((b) => (b.requestId === reqId ? { ...b, status: 'cancelled' } : b)) }));
+                }}
+                onEditSubmit={(tid, editedPrompt) => {
+                  if (!provider) return;
+                  const target = turns.find((t) => t.id === tid);
+                  if (target) enqueuePrompt(provider, chatContext, expandInlineSlotTokens(editedPrompt, slotValues), editedPrompt, target.attachments, tid);
+                }}
+                onRegenerate={(tid) => {
+                  if (!provider) return;
+                  const target = turns.find((t) => t.id === tid);
+                  const branch = target ? activeBranchOfTurn(target) : undefined;
+                  if (target && branch) enqueuePrompt(provider, chatContext, branch.prompt, branch.prompt, target.attachments, tid);
+                }}
+                onBranchSelect={(tid, idx) => { turns = turns.map((t) => (t.id === tid ? { ...t, activeBranchIndex: idx } : t)); syncActiveSessionRecord(turns); }}
+                onFeedbackChange={handleFeedbackChange}
+              />
+            </div>
           {/each}
+          {#if virtualWindow.bottomSpacerPx > 0}
+            <div aria-hidden="true" style="height: {virtualWindow.bottomSpacerPx}px;" data-testid="copilot-virtual-bottom-spacer"></div>
+          {/if}
         </div>
       {/if}
     </div>
 
     {#if provider}
       <form class={cn('svadmin-copilot-composer border-t border-border p-4', slotMap.classes.composer)} style={slotMap.styles.composer} data-slot="copilot-panel-composer" onsubmit={(e) => { e.preventDefault(); submitDraft(); }}>
+        <CopilotSkillBar
+          {skills}
+          {activeSkillId}
+          {switches}
+          {switchValues}
+          onSelectSkill={(nextId) => { activeSkillId = nextId; syncActiveSessionRecord(turns); }}
+          onToggleSwitch={(swId, checked) => { switchValues = { ...switchValues, [swId]: checked }; syncActiveSessionRecord(turns); }}
+        />
         {#if enablePromptSlots && slotPack.slots.length > 0}
           <PromptSlotBar slots={slotPack.slots} bind:values={slotValues} disabled={false} />
           <div class="flex flex-wrap gap-1" data-testid="copilot-inline-slot-inserters">
@@ -625,7 +676,7 @@
         {/if}
         <div class="svadmin-copilot-input-row">
           <label class="svadmin-copilot-btn px-2" title="Attach context file">
-            <input type="file" multiple class="sr-only" aria-label="Attach file" data-testid="copilot-attach-input" onchange={(e) => void handleFileSelect(e)} />
+            <input type="file" multiple class="sr-only" aria-label="Attach file" data-testid="copilot-attach-input" onchange={(e) => { const inp = e.currentTarget as HTMLInputElement; void ingestFiles(Array.from(inp.files ?? [])).then(() => { inp.value = ''; }); }} />
             <Paperclip size={13} aria-hidden="true" />
           </label>
           <input
@@ -638,13 +689,13 @@
             oninput={(e) => { caretPos = (e.currentTarget as HTMLInputElement).selectionStart ?? followUpDraft.length; suggestionDismissed = false; suggestionActiveIdx = 0; }}
             onclick={(e) => { caretPos = (e.currentTarget as HTMLInputElement).selectionStart ?? followUpDraft.length; }}
             onkeydown={handleComposerKeydown}
-            onpaste={(e) => void handleClipboardPaste(e)}
+            onpaste={(e) => { const files = extractClipboardFiles(e.clipboardData); if (files.length > 0) { e.preventDefault(); void ingestFiles(files); } }}
           />
           {#if enableVoiceInput}
             <VoiceInput class="h-8 px-2 text-xs" onresult={(tr) => { const t = tr.trim(); if (t) followUpDraft = followUpDraft.trim() ? `${followUpDraft.trim()} ${t}` : t; }} />
           {/if}
           {#if hasActiveStream}
-            <button type="button" class="svadmin-copilot-btn" aria-label="Stop active stream" data-testid="copilot-stop-active" onclick={() => activeController?.cancelActive()}><Square size={12} aria-hidden="true" /></button>
+            <button type="button" class="svadmin-copilot-btn" aria-label="Stop active stream" data-testid="copilot-stop-active" onclick={() => controllerPool.cancelSession(activeSessionId)}><Square size={12} aria-hidden="true" /></button>
           {/if}
           <button type="submit" class="svadmin-copilot-btn svadmin-copilot-btn--primary" aria-label="Send copilot query"><Send size={14} aria-hidden="true" /></button>
         </div>

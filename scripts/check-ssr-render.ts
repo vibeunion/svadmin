@@ -221,6 +221,37 @@ async function main(): Promise<void> {
               },
             }).body;
             assert.ok(copilotHtml.includes('ssr-copilot-root') && copilotHtml.includes('Copilot'));
+
+            const OpenUIDevtools = (await vite.ssrLoadModule('/packages/surface/src/components/OpenUIDevtools.svelte')).default;
+            const devtoolsHtml = render(OpenUIDevtools, {
+              props: {
+                policy,
+                dsl: dsl2,
+              },
+            }).body;
+            assert.ok(devtoolsHtml.includes('OpenUI DevTools') && devtoolsHtml.includes('Throughput 99.9%'));
+
+            const CopilotConversationsDrawer = (
+              await vite.ssrLoadModule('/packages/ai-elements/src/components/CopilotConversationsDrawer.svelte')
+            ).default;
+            const drawerHtml = render(CopilotConversationsDrawer, {
+              props: {
+                sessions: [
+                  {
+                    id: 'sess-1',
+                    title: 'SSR Audit Session',
+                    createdAt: 1700000000000,
+                    updatedAt: 1700000060000,
+                    turns: [],
+                  },
+                ],
+                activeSessionId: 'sess-1',
+                onSelectSession: () => {},
+                onNewSession: () => {},
+                onDeleteSession: () => {},
+              },
+            }).body;
+            assert.ok(drawerHtml.includes('SSR Audit Session'));
           } finally {
             uninstall();
           }

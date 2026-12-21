@@ -1,17 +1,22 @@
 /**
  * Zero-Glue Global Live OpenUI Surface Renderer Registration Bridge (`@svadmin/surface/svelte`).
- *
- * Publishes a configured `<LiveOpenUISurfaceBridge>` mount descriptor onto
- * `Symbol.for('svadmin.openui.liveRenderer')` so `<Response>` and `<CopilotPanel>` in
- * `@svadmin/ai-elements` automatically upgrade `openui` / `openui-lang` fences from
- * lightweight preview cards to real interactive `<SurfaceRenderer>` widgets without
- * creating a circular package dependency between `@svadmin/ai-elements` and `@svadmin/surface`.
  */
 
 import type { Component } from 'svelte';
 import type { SurfaceRenderCatalog } from './catalog.js';
+import type { CompiledSurfaceSvelteArtifact } from './codegen.js';
 import LiveOpenUISurfaceBridge from './components/LiveOpenUISurfaceBridge.svelte';
+import type {
+  SurfaceMutationApprovalDecision,
+  SurfaceMutationApprovalRequest,
+  SurfaceMutationBinding,
+  SurfaceMutationResult,
+} from './mutations.js';
 import type { OpenUIActionSlotContract } from './openui-compact.js';
+import type {
+  OpenUIControlledApprovalDecision,
+  OpenUIControlledApprovalRequest,
+} from './openui-expressions.js';
 import type { ExecutedClientRunAction, OpenUIToolProvider } from './openui-multiturn.js';
 import type { JsonObject, SurfaceDataProvider, SurfacePolicy } from './types.js';
 
@@ -29,18 +34,24 @@ export interface InstallLiveOpenUISurfaceBridgeOptions {
   readonly dataProvider?: SurfaceDataProvider;
   readonly toolProvider?: OpenUIToolProvider;
   readonly actionSlots?: Readonly<Record<string, OpenUIActionSlotContract>>;
+  readonly mutationBindings?: Readonly<Record<string, SurfaceMutationBinding>>;
+  readonly onMutationApproval?: (
+    request: SurfaceMutationApprovalRequest,
+  ) => SurfaceMutationApprovalDecision | Promise<SurfaceMutationApprovalDecision>;
+  readonly onMutationResult?: (widgetId: string, result: SurfaceMutationResult) => void;
+  readonly approvalRequiredTargets?: ReadonlySet<string>;
+  readonly onControlledActionApproval?: (
+    request: OpenUIControlledApprovalRequest,
+  ) => OpenUIControlledApprovalDecision | Promise<OpenUIControlledApprovalDecision>;
   readonly onClientRunResult?: (outcome: ExecutedClientRunAction) => void;
   readonly onToAssistant?: (prompt: string, contextPayload?: JsonObject) => void;
+  readonly showEjectAction?: boolean;
+  readonly onEjectSvelte?: (artifact: CompiledSurfaceSvelteArtifact) => void;
   readonly locale?: string;
 }
 
 let bridgeRevision = 0;
 
-/**
- * Installs `<LiveOpenUISurfaceBridge>` as the workspace-wide default renderer for
- * streaming and completed `openui` fences inside `@svadmin/ai-elements` `<Response>` / `<CopilotPanel>`.
- * Returns an unsubscribe cleanup callback.
- */
 export function installLiveOpenUISurfaceBridge(
   options: InstallLiveOpenUISurfaceBridgeOptions,
 ): () => void {
@@ -54,8 +65,17 @@ export function installLiveOpenUISurfaceBridge(
       ...(options.dataProvider ? { dataProvider: options.dataProvider } : {}),
       ...(options.toolProvider ? { toolProvider: options.toolProvider } : {}),
       ...(options.actionSlots ? { actionSlots: options.actionSlots } : {}),
+      ...(options.mutationBindings ? { mutationBindings: options.mutationBindings } : {}),
+      ...(options.onMutationApproval ? { onMutationApproval: options.onMutationApproval } : {}),
+      ...(options.onMutationResult ? { onMutationResult: options.onMutationResult } : {}),
+      ...(options.approvalRequiredTargets ? { approvalRequiredTargets: options.approvalRequiredTargets } : {}),
+      ...(options.onControlledActionApproval
+        ? { onControlledActionApproval: options.onControlledActionApproval }
+        : {}),
       ...(options.onClientRunResult ? { onClientRunResult: options.onClientRunResult } : {}),
       ...(options.onToAssistant ? { onToAssistant: options.onToAssistant } : {}),
+      ...(options.showEjectAction !== undefined ? { showEjectAction: options.showEjectAction } : {}),
+      ...(options.onEjectSvelte ? { onEjectSvelte: options.onEjectSvelte } : {}),
       ...(options.locale ? { locale: options.locale } : {}),
     }),
     revision: currentRev,

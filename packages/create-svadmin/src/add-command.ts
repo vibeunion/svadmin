@@ -615,7 +615,9 @@ export function addCommand(args: string[], scaffold: ScaffoldManifest): void | P
   }
 
   const options = parseAddArguments(args);
-  console.log(`\nsvadmin add ${options.kind} ${options.target} — ${options.projectDirectory}`);
+  if (!options.json) {
+    console.log(`\nsvadmin add ${options.kind} ${options.target} — ${options.projectDirectory}`);
+  }
 
   if (options.kind === 'block') {
     if (options.blockRegistry && isRemoteRegistryUrl(options.blockRegistry)) {

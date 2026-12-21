@@ -29,6 +29,7 @@ import type {
   AutoTableEditableConfig,
   AutoTableToolbarTab,
 } from './auto-table-enhancements.js';
+import type { AutoRowSpanOptions } from '../table-row-span-grouping.js';
 import type { SemanticSlotResolver, SemanticSlotsFor } from '../semantic-anatomy.js';
 import type { GridCellRange } from '../virtual-window.js';
 export interface ColumnHeaderFilterDropdownContext {
@@ -260,6 +261,8 @@ export interface AutoTableProps {
   columnGroups?: AutoTableColumnGroup[] | undefined;
   /** 单元格合并回调（rowSpan / colSpan）。 */
   cellSpan?: ((ctx: AutoTableCellSpanContext) => AutoTableCellSpanResult | undefined) | undefined;
+  /** 声明式层级自动纵向合并列（从左到右按父分组边界自动合并连续相同值）。 */
+  autoRowSpan?: readonly string[] | AutoRowSpanOptions | undefined;
   /** 选择模式：多选（默认）或单选。 */
   selectionMode?: 'checkbox' | 'radio' | undefined;
   /** 控制行是否允许被选中。 */

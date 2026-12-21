@@ -1,6 +1,7 @@
 import { getContext } from 'svelte';
 import type { Snippet } from 'svelte';
 import type { FieldDefinition } from '@svadmin/core';
+import { resolveShadowAwarePopupContainer } from '../overlay-geometry.js';
 import type { SemanticClassNamesConfig, SemanticStylesConfig } from '../semantic-anatomy.js';
 import type { ButtonProps } from './ui/button/index.js';
 
@@ -218,8 +219,7 @@ export const DEFAULT_SEMANTIC_CLASS_NAMES: SemanticClassNamesConfig = Object.fre
 export const DEFAULT_SEMANTIC_STYLES: SemanticStylesConfig = Object.freeze({});
 
 export function defaultGetPopupContainer(node?: HTMLElement): HTMLElement | undefined {
-  const doc = node?.ownerDocument ?? (typeof document === 'undefined' ? undefined : document);
-  return doc?.body;
+  return resolveShadowAwarePopupContainer(node);
 }
 
 export function resolvePopupContainer(

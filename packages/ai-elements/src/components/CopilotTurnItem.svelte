@@ -2,6 +2,7 @@
   import { Check, Copy, LoaderCircle, Pencil, RotateCcw, ThumbsDown, ThumbsUp, Volume2, VolumeX, X } from '@lucide/svelte';
   import type { Snippet } from 'svelte';
   import type { ThoughtStepClockMap } from '../copilot-rich-ux.js';
+  import type { ThoughtToolRendererRegistry } from '../copilot-tool-cards.js';
   import { speakWithWebSpeech, stopWebSpeech } from '../inline-prompt-slots.js';
   import type { LiveOpenUIFenceSnapshot } from '../live-openui-fence.js';
   import type { ThoughtChainNode } from '../thought-chain.js';
@@ -42,6 +43,8 @@
 
   type Props = {
     turn: CopilotBranchedTurn;
+    toolRenderers?: ThoughtToolRendererRegistry;
+    enableStructuredToolCards?: boolean;
     liveSurfaceSnippet?: Snippet<[LiveOpenUIFenceSnapshot]>;
     onCancelQueued?: (requestId: string) => void;
     onEditSubmit?: (turnId: string, editedPrompt: string) => void;
@@ -52,6 +55,8 @@
 
   let {
     turn,
+    toolRenderers,
+    enableStructuredToolCards = true,
     liveSurfaceSnippet,
     onCancelQueued,
     onEditSubmit,
@@ -206,6 +211,8 @@
         size="sm"
         locale="en"
         title="Agent Execution Trace"
+        {...(toolRenderers ? { toolRenderers } : {})}
+        enableStructuredCards={enableStructuredToolCards}
       />
     {/if}
 

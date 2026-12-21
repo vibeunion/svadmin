@@ -213,3 +213,53 @@ export {
   type DragSafeBackdropGuardOptions,
 } from './backdrop-dismiss-guard.js';
 export type { FormListActionGuard } from './components/DynamicFormList.svelte';
+export {
+  buildStyledMultiSheetXlsxBytes,
+  downloadTableExportXlsx,
+  serializeTableExportXlsx,
+  toExcelCellRef,
+  toExcelColumnLetter,
+  type BuildMultiSheetXlsxOptions,
+  type TableXlsxMergeRange,
+  type TableXlsxSheetSpec,
+} from './table-xlsx-export.js';
+export {
+  buildCollapsibleRowGroups,
+  composeTableCellSpanResolvers,
+  createAutoRowSpanResolver,
+  type AutoRowSpanOptions,
+  type BuildCollapsibleRowGroupsOptions,
+  type CollapsibleRowGroupsResult,
+  type TableGroupAggregationOp,
+  type TableGroupAggregationSpec,
+  type TableGroupRowMeta,
+} from './table-row-span-grouping.js';
+export {
+  DEFAULT_BATCH_PASTE_SEPARATORS,
+  parseBatchPastedSelectTokens,
+  type BatchPasteSelectOptions,
+  type BatchPasteSelectResult,
+} from './components/select-utils.js';
+export {
+  createBusinessDateRangePresets,
+  extractZonedCivilParts,
+  getTimeZoneOffsetMinutes,
+  isValidIanaTimeZone,
+  utcIsoToZonedDateTime,
+  zonedDateTimeToUtcIso,
+  type BusinessDateRangePresetsOptions,
+  type ZonedCivilParts,
+} from './date-timezone-presets.js';
+export {
+  collectScrollAncestors,
+  computeOverlayPlacement,
+  observeDualOverlayGeometry,
+  resolveShadowAwarePopupContainer,
+  type ComputeOverlayPlacementInput,
+  type ComputedOverlayPlacement,
+  type DualOverlayGeometryOptions,
+  type OverlayBoxRect,
+  type OverlayPlacementAlign,
+  type OverlayPlacementSide,
+  type OverlayPoint,
+} from './overlay-geometry.js';
