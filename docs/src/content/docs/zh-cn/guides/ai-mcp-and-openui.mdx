@@ -1,0 +1,86 @@
+---
+title: 设计系统 MCP、紧凑 OpenUI 与去中心化区块发布
+description: 离线设计系统 MCP 工具集、design-lint 静态合规守卫、紧凑响应式 OpenUI Lang、三层 OKLCH 令牌算法、16 语种包与 npm 区块物料分发
+---
+
+SVAdmin 提供覆盖“研发期 IDE 辅助 -> CI 静态设计门禁 -> 运行时流式生成式 UI -> 跨团队 npm 物料分发”的完整工程闭环。
+
+## 1. 离线设计系统 MCP 与 `design-lint` 静态门禁
+
+在 Cursor、Claude Code 或 VS Code 中通过 `stdio` 启动零网络依赖的只读 MCP 服务：
+
+```bash
+bunx @svadmin/create vibe mcp
+```
+
+除页面级蓝图检索（`svadmin_vibe_search`、`svadmin_vibe_inspect`、`svadmin_vibe_preview`）外，该服务内置 8 个确定性设计系统工具（`svadmin_design_list`、`svadmin_design_info`、`svadmin_design_tokens`、`svadmin_design_anatomy`、`svadmin_design_md`、`svadmin_design_semantic`、`svadmin_design_demo`、`svadmin_design_lint`）与 2 个标准提示词（`svadmin-expert`、`svadmin-page-generator`）。
+
+在本地或 CI 流水线执行同源静态合规检查：
+
+```bash
+bunx @svadmin/create design-lint src/features --strict
+```
+
+静态设计契约同时发布于站点根路径 `/design.md` 与 `/llms-semantic.md`，可与 [Agent-Ready Web 与 WebMCP](/zh-cn/guides/agent-ready-web/) 配合使用。
+
+## 2. 紧凑位置签名与 `$param` 响应式 OpenUI Lang
+
+`@svadmin/surface/openui` 通过类 TypeScript 位置参数签名将系统提示词体积压缩 50% 以上，并将 `$param` 声明直接编译对接至 `createSurfaceParamController`，实现一次生成、浏览器端零模型重查过滤：
+
+```ts
+import { createSurfaceParamController } from '@svadmin/surface';
+import {
+  buildCompactSurfaceOpenUIMessages,
+  parseReactiveOpenUISurface,
+} from '@svadmin/surface/openui';
+
+const dsl = [
+  'root = Surface("ops", "订单运营看板", [ordersSrc], [kpi1, archivedNote], "md")',
+  '$status = Param("enum", "active", "订单状态", ["active", "pending", "closed"])',
+  'ordersSrc = Source({"id":"orders","type":"resource-list","resource":"orders","pageSize":20})',
+  'bf = BindFilter("orders", "status", "eq", "$status")',
+  'vw = VisibleWhen("note-closed", "$status", "eq", "closed")',
+  'kpi1 = KpiCard("kpi-1", "筛选订单总额", "CNY", 2, "orders", 6)',
+  'archivedNote = NoteBanner("note-closed", "当前正在查看已归档订单台账", "info", 6)',
+].join('\n');
+
+const parsed = parseReactiveOpenUISurface(dsl, { catalog, policy });
+const controller = createSurfaceParamController({
+  baseSpec: parsed.spec,
+  bindings: parsed.paramBindings,
+  catalog,
+  policy,
+});
+```
+
+更多响应式参数控制器细节请参见 [响应式画布参数](/zh-cn/guides/reactive-surface/)。
+
+## 3. 三层 OKLCH 令牌算法、双向 W3C DTCG 与 16 语种国际化
+
+通过 `@svadmin/ui/theme-algorithm` 按需派生 10 阶感知均匀 OKLCH 色阶、暗色色度衰减、紧凑密度指标与局部子树隔离样式；或通过 `importFullComponentTokensDTCG` 双向导入 Figma Variables / W3C DTCG `.tokens.json` 资产：
+
+```ts
+import { deriveThemeTokens, buildScopedThemeStyle } from '@svadmin/ui/theme-algorithm';
+import { SUPPORTED_COMPONENT_LOCALES, resolveLocaleDirection } from '@svadmin/ui/locales';
+
+const darkCompact = deriveThemeTokens(
+  { colorPrimary: '#0ea5e9', borderRadiusPx: 8 },
+  { algorithms: ['dark', 'compact'] },
+);
+const inlineStyle = buildScopedThemeStyle(darkCompact);
+const dir = resolveLocaleDirection('ar-EG'); // 'rtl'
+```
+
+可前往 [逐组件交互目录](/zh-cn/components/interactive-catalog/) 在线体验 16 语种实时切换与一键复制 AI 上下文提示词卡片。
+
+## 4. 去中心化区块发布器与 `npm:` 物料源解析
+
+将本地任意业务特性目录一键打包为经过 SHA-256 与 TypeBox 校验的 `svadmin-block-registry/v1` 清单，并支持直接从 `node_modules` 已安装的 npm 包消费区块：
+
+```bash
+# 将业务特性目录打包为标准区块注册表 JSON
+bunx @svadmin/create add block --pack src/features/order-audit --out svadmin-blocks.json
+
+# 直接从已安装的 npm 私有或公共物料包安装区块
+bunx @svadmin/create add block order-audit --block-registry npm:@team/commerce-blocks --write
+```

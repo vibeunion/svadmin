@@ -1,0 +1,86 @@
+---
+title: Design-System MCP, Compact OpenUI & Block Publishing
+description: Offline design-system MCP tools, static compliance linting, compact reactive OpenUI Lang, 3-tier OKLCH derivation, 16-locale packs, and decentralized npm block publishing
+---
+
+SVAdmin provides an end-to-end development-time and runtime AI architecture spanning IDE Model Context Protocol (MCP) guidance, static compliance linting, compact reactive Generative UI, and decentralized npm block registries.
+
+## 1. Offline Design-System MCP & `design-lint` CLI
+
+Start the zero-network read-only MCP server inside your IDE (`stdio` transport):
+
+```bash
+bunx @svadmin/create vibe mcp
+```
+
+Beyond page blueprints (`svadmin_vibe_search`, `svadmin_vibe_inspect`, `svadmin_vibe_preview`), the server exposes 8 deterministic design-system tools (`svadmin_design_list`, `svadmin_design_info`, `svadmin_design_tokens`, `svadmin_design_anatomy`, `svadmin_design_md`, `svadmin_design_semantic`, `svadmin_design_demo`, `svadmin_design_lint`) and 2 prompts (`svadmin-expert`, `svadmin-page-generator`).
+
+Run the same static compliance checks in CI or pre-commit hooks:
+
+```bash
+bunx @svadmin/create design-lint src/features --strict
+```
+
+Static blueprints are also published directly at `/design.md` and `/llms-semantic.md`, alongside [Agent-Ready Web & WebMCP](/guides/agent-ready-web/).
+
+## 2. Compact Positional & `$param` Reactive OpenUI Lang
+
+`@svadmin/surface/openui` compresses widget prompt contracts by over 50% using positional TypeScript-like signatures while compiling `$param` declarations directly into `createSurfaceParamController` for zero-LLM client-side filtering:
+
+```ts
+import { createSurfaceParamController } from '@svadmin/surface';
+import {
+  buildCompactSurfaceOpenUIMessages,
+  parseReactiveOpenUISurface,
+} from '@svadmin/surface/openui';
+
+const dsl = [
+  'root = Surface("ops", "Order Operations", [ordersSrc], [kpi1, archivedNote], "md")',
+  '$status = Param("enum", "active", "Status", ["active", "pending", "closed"])',
+  'ordersSrc = Source({"id":"orders","type":"resource-list","resource":"orders","pageSize":20})',
+  'bf = BindFilter("orders", "status", "eq", "$status")',
+  'vw = VisibleWhen("note-closed", "$status", "eq", "closed")',
+  'kpi1 = KpiCard("kpi-1", "Orders", "USD", 2, "orders", 6)',
+  'archivedNote = NoteBanner("note-closed", "Viewing closed ledger", "info", 6)',
+].join('\n');
+
+const parsed = parseReactiveOpenUISurface(dsl, { catalog, policy });
+const controller = createSurfaceParamController({
+  baseSpec: parsed.spec,
+  bindings: parsed.paramBindings,
+  catalog,
+  policy,
+});
+```
+
+See [Reactive Surface Parameters](/guides/reactive-surface/) for full parameter controller details.
+
+## 3. 3-Tier OKLCH Token Algorithm, Bidirectional DTCG & 16 Locales
+
+Derive complete 10-step perceptual OKLCH palettes, dark-mode chroma attenuation, compact density metrics, and scoped sub-tree styles via `@svadmin/ui/theme-algorithm`, or round-trip Figma Variables / W3C DTCG `.tokens.json` files via `importFullComponentTokensDTCG`:
+
+```ts
+import { deriveThemeTokens, buildScopedThemeStyle } from '@svadmin/ui/theme-algorithm';
+import { SUPPORTED_COMPONENT_LOCALES, resolveLocaleDirection } from '@svadmin/ui/locales';
+
+const darkCompact = deriveThemeTokens(
+  { colorPrimary: '#0ea5e9', borderRadiusPx: 8 },
+  { algorithms: ['dark', 'compact'] },
+);
+const inlineStyle = buildScopedThemeStyle(darkCompact);
+const dir = resolveLocaleDirection('ar-EG'); // 'rtl'
+```
+
+Try the live 16-locale switcher and AI Context Prompt cards in the [Interactive Component Catalog](/components/interactive-catalog/).
+
+## 4. Decentralized Block Publisher & `npm:` Registry Resolution
+
+Pack any local feature directory into a SHA-256 and TypeBox-validated `svadmin-block-registry/v1` manifest, and consume blocks directly from installed npm packages:
+
+```bash
+# Pack a feature directory into a shareable block registry JSON
+bunx @svadmin/create add block --pack src/features/order-audit --out svadmin-blocks.json
+
+# List or install blocks directly from an installed npm package
+bunx @svadmin/create add block order-audit --block-registry npm:@team/commerce-blocks --write
+```
