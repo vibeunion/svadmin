@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.151.0](https://github.com/vibeunion/svadmin/compare/ui-v0.150.2...ui-v0.151.0) (2026-12-21)
+
+
+### 🚀 Features
+
+* **ecosystem:** add design-system MCP, compact reactive OpenUI, OKLCH/DTCG, 16 locales, and npm block publisher ([#1030](https://github.com/vibeunion/svadmin/issues/1030)) ([332e90d](https://github.com/vibeunion/svadmin/commit/332e90d15a17ebbc00f877cd3300a71101b4f65b))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/ai-elements bumped to 0.19.0
+
 ## [0.150.2](https://github.com/vibeunion/svadmin/compare/ui-v0.150.1...ui-v0.150.2) (2026-12-21)
 
 

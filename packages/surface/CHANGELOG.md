@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.27.0](https://github.com/vibeunion/svadmin/compare/surface-v0.26.2...surface-v0.27.0) (2026-12-21)
+
+
+### 🚀 Features
+
+* **ecosystem:** add design-system MCP, compact reactive OpenUI, OKLCH/DTCG, 16 locales, and npm block publisher ([#1030](https://github.com/vibeunion/svadmin/issues/1030)) ([332e90d](https://github.com/vibeunion/svadmin/commit/332e90d15a17ebbc00f877cd3300a71101b4f65b))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/ui bumped from >=0.127.0 <0.151.0 to >=0.127.0 <0.152.0
+
 ## [0.26.2](https://github.com/vibeunion/svadmin/compare/surface-v0.26.1...surface-v0.26.2) (2026-12-21)
 
 
