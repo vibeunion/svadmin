@@ -20,6 +20,9 @@ test('active workflows use current Tailwind v4 CSS-first and recipe entry points
   expect(read('.github/workflows/admin-ui-browser-specimens.yml')).toContain(
     'node --test packages/ui/scripts/tailwind-recipes.test.mjs',
   );
+  expect(read('.github/workflows/ui-styles.yml')).toContain(
+    'node scripts/check-native-style-sources.mjs ui ui-enterprise-tailwind ai-elements ai-elements-tailwind surface-tailwind example',
+  );
 });
 
 test('the example loads tailwindcss followed by the single @svadmin/ui/tailwind.css entry', () => {

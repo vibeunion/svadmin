@@ -37,7 +37,7 @@ jobs:
       - name: Check both published CSS entries and finite recipes
         run: |
           bun run --cwd packages/ui test:css
-          node scripts/check-native-style-sources.mjs ui ai-elements example
+          node scripts/check-native-style-sources.mjs ui ui-enterprise-tailwind ai-elements ai-elements-tailwind surface-tailwind example
           node scripts/build-native-classnames.mjs ai-elements --check
           node scripts/check-style-boundary.mjs
           git diff --exit-code -- bun.lock packages/ui/src/styles packages/ui/src/tailwind.css packages/ai-elements/src/utilities.css packages/ai-elements/src/class-properties.generated.ts
