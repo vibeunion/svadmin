@@ -50,6 +50,7 @@
     "@types/prompts": "^2.4.9",
     "typescript": "^7.0.2",
     "@svadmin/core": "workspace:*",
+    "@svadmin/mcp": "workspace:*",
     "@svadmin/surface": "workspace:*"
   },
   "keywords": [

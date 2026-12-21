@@ -60,6 +60,10 @@
     "mode": "local-state"
   },
   {
+    "file": "features/ecosystem-showcase/EcosystemV7Section.svelte",
+    "mode": "local-state"
+  },
+  {
     "file": "features/generative-workbench/GenerativeWorkbenchPage.svelte",
     "mode": "local-state"
   },

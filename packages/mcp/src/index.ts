@@ -55,6 +55,24 @@ export {
   type MCPSurfaceWidgetSpec,
 } from './mcp-surface-app';
 export { deriveMCPToolAnnotations, projectMCPToolSchema, scanAgentReadiness };
+export {
+  ANATOMY_MODULES,
+  DESIGN_COMPONENT_CATALOG,
+  DESIGN_TOKEN_LAYERS,
+  createDesignSystemMCPTools,
+  executeDesignSystemMCPTool,
+  getDesignSystemMCPPrompts,
+  renderCanonicalDesignMd,
+  renderCanonicalLlmsSemanticMd,
+  scanDesignSystemCompliance,
+  type DesignComponentCategory,
+  type DesignComponentSpec,
+  type DesignLintReport,
+  type DesignLintRuleId,
+  type DesignLintViolation,
+  type DesignMCPPrompt,
+  type DesignTokenLayerSpec,
+} from './design-system-mcp';
 
 export interface MCPServerOptions {
   /** The svadmin DataProvider to expose via MCP */

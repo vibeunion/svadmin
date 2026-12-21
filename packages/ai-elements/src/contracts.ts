@@ -60,6 +60,25 @@ export type {
 } from './markdown-stream.js';
 
 export {
+  DEFAULT_FENCE_SKELETON_MAP,
+  extractStreamingFenceSkeletons,
+  type PendingStreamingFence,
+  type StreamingFenceExtractionResult,
+  type StreamingFenceSkeletonOptions,
+  type StreamingSkeletonKind,
+} from './streaming-fence-skeletons.js';
+
+export {
+  createFallbackChatProvider,
+  createQueuedChatController,
+  type CreateQueuedChatControllerOptions,
+  type QueuedChatController,
+  type QueuedChatRequestHandle,
+  type QueuedChatSnapshot,
+  type QueuedChatStatus,
+} from './chat-provider-queue.js';
+
+export {
   deriveResourcePromptSlots,
   compilePromptFromSlots,
 } from './prompt-slots.js';

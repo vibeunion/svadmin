@@ -6,7 +6,8 @@
   "sideEffects": [
     "./dist/tailwind.css",
     "./dist/styles/*.css",
-    "./dist/styles/anatomy/*.css"
+    "./dist/styles/anatomy/*.css",
+    "./dist/locales/index.js"
   ],
   "files": [
     "dist",
@@ -178,6 +179,26 @@
     "./anchor-positioning": {
       "types": "./dist/anchor-positioning.d.ts",
       "default": "./dist/anchor-positioning.js"
+    },
+    "./theme-algorithm": {
+      "types": "./dist/theme-token-algorithm.d.ts",
+      "default": "./dist/theme-token-algorithm.js"
+    },
+    "./locales": {
+      "types": "./dist/locales/index.d.ts",
+      "default": "./dist/locales/index.js"
+    },
+    "./focusgroup": {
+      "types": "./dist/focusgroup.d.ts",
+      "default": "./dist/focusgroup.js"
+    },
+    "./table-ergonomics": {
+      "types": "./dist/table-ergonomics.d.ts",
+      "default": "./dist/table-ergonomics.js"
+    },
+    "./doc-catalog": {
+      "types": "./dist/doc-catalog-manifest.d.ts",
+      "default": "./dist/doc-catalog-manifest.js"
     }
   },
   "peerDependencies": {

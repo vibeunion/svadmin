@@ -42,6 +42,7 @@ export default defineConfig({
             'guides/declarative-surface*',
             'guides/reactive-surface*',
             'guides/agent-ready-web*',
+            'guides/ai-mcp-and-openui*',
             'guides/browser-storage*',
           ],
           demote: [
@@ -114,6 +115,7 @@ export default defineConfig({
                 'Automatic /llms.txt & /.well-known/model-context.json discovery, live WebMCP page tools, MCP server, and AI interface generation',
               paths: [
                 'guides/agent-ready-web*',
+                'guides/ai-mcp-and-openui*',
                 'guides/interface-generation*',
                 'guides/devtools*',
                 'components/ai-components*',
@@ -178,6 +180,7 @@ export default defineConfig({
             { slug: 'guides/core-hooks-contract' },
             { slug: 'guides/browser-storage' },
             { slug: 'guides/agent-ready-web' },
+            { slug: 'guides/ai-mcp-and-openui' },
             { slug: 'guides/design-principles' },
             { slug: 'guides/reference-targets' },
             { slug: 'guides/interface-generation' },

@@ -43,13 +43,23 @@ describe('read-only vibe MCP', () => {
     }
   });
 
-  it('initializes with the real SDK and exposes only three finite read-only tools', async () => {
+  it('initializes with the real SDK and exposes finite read-only reference + design-system tools and prompts', async () => {
     const client = await connect();
     expect(client.getServerVersion()).toEqual({ name: 'svadmin-vibe', version: 'test-version' });
-    expect(client.getServerCapabilities()).toEqual({ tools: {} });
+    expect(client.getServerCapabilities()).toEqual({ tools: {}, prompts: {} });
     const { tools } = await client.listTools();
     expect(tools.map(tool => tool.name).sort()).toEqual([
-      'svadmin_vibe_inspect', 'svadmin_vibe_preview', 'svadmin_vibe_search',
+      'svadmin_design_anatomy',
+      'svadmin_design_demo',
+      'svadmin_design_info',
+      'svadmin_design_lint',
+      'svadmin_design_list',
+      'svadmin_design_md',
+      'svadmin_design_semantic',
+      'svadmin_design_tokens',
+      'svadmin_vibe_inspect',
+      'svadmin_vibe_preview',
+      'svadmin_vibe_search',
     ]);
     for (const tool of tools) {
       expect(tool.annotations).toEqual({
@@ -57,6 +67,10 @@ describe('read-only vibe MCP', () => {
       });
       expect(tool.inputSchema['additionalProperties']).toBe(false);
     }
+    const { prompts } = await client.listPrompts();
+    expect(prompts.map(p => p.name).sort()).toEqual(['svadmin-expert', 'svadmin-page-generator']);
+    const expertPrompt = await client.getPrompt({ name: 'svadmin-expert', arguments: { task: 'Audit table density' } });
+    expect(expertPrompt.messages[0]?.content.type).toBe('text');
   });
 
   it('returns the same search and inspection materials as the CLI', async () => {

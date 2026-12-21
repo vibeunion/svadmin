@@ -303,6 +303,7 @@
       },
       "devDependencies": {
         "@svadmin/core": "workspace:*",
+        "@svadmin/mcp": "workspace:*",
         "@svadmin/surface": "workspace:*",
         "@types/node": "^26.6.6",
         "@types/prompts": "^2.4.9",

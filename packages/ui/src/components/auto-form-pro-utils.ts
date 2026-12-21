@@ -15,6 +15,27 @@ export interface ProFormRowProps {
   gutter?: number | [number, number] | undefined;
 }
 
+export interface ProFieldValueCodec {
+  /** Pre-render inbound hydrator (e.g. combining backend `{ startAt, endAt }` or epoch ms into UI control state). */
+  readonly convertValue?: (rawValue: unknown, rawRecord: Readonly<Record<string, unknown>>) => unknown;
+  /**
+   * Pre-submit outbound serializer:
+   * - Returning a primitive/array/value with `{ unpackObjectTransform: false }` writes back to the same field key.
+   * - Returning a plain object unpacks multiple keys into the submitted payload
+   *   (e.g. `dateRange: ([start, end]) => ({ startDate: start, endDate: end })`) and omits the transient UI key.
+   */
+  readonly transform?: (
+    formValue: unknown,
+    allFormValues: Readonly<Record<string, unknown>>,
+  ) => unknown;
+  /** When true (default when `transform` returns a plain object with different keys), unpacks returned object keys into root payload. */
+  readonly unpackObjectTransform?: boolean;
+}
+
+export type ProFieldTransformMap = Readonly<Record<string, ProFieldValueCodec>>;
+
+const UNSAFE_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
+
 /** 推导字段在未提供 defaultValue 时的默认初始值。 */
 export function defaultFieldValueForType(field: FieldDefinition): unknown {
   switch (field.type) {
@@ -34,11 +55,64 @@ export function defaultFieldValueForType(field: FieldDefinition): unknown {
 export function omitNilValues(values: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(values)) {
-    if (v !== undefined && v !== null) {
+    if (v !== undefined && v !== null && !UNSAFE_KEYS.has(k)) {
       out[k] = v;
     }
   }
   return out;
+}
+
+/** Applies inbound `convertValue` codecs before hydrating initial form state. */
+export function applyFormInboundConverters(
+  rawRecord: Readonly<Record<string, unknown>>,
+  codecs?: ProFieldTransformMap,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(rawRecord)) {
+    if (!UNSAFE_KEYS.has(k)) out[k] = v;
+  }
+  if (!codecs) return out;
+  for (const [fieldKey, codec] of Object.entries(codecs)) {
+    if (UNSAFE_KEYS.has(fieldKey) || typeof codec.convertValue !== 'function') continue;
+    out[fieldKey] = codec.convertValue(rawRecord[fieldKey], rawRecord);
+  }
+  return out;
+}
+
+/** Applies outbound `transform` codecs (including date-range tuple -> multi-field unpacking) before submit. */
+export function applyFormSubmitTransforms(
+  formValues: Readonly<Record<string, unknown>>,
+  codecs?: ProFieldTransformMap,
+  options: { readonly omitNil?: boolean } = {},
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(formValues)) {
+    if (UNSAFE_KEYS.has(k)) continue;
+    const codec = codecs?.[k];
+    if (!codec || typeof codec.transform !== 'function') {
+      out[k] = v;
+      continue;
+    }
+    const transformed = codec.transform(v, formValues);
+    const isPlainObj =
+      transformed !== null &&
+      typeof transformed === 'object' &&
+      !Array.isArray(transformed) &&
+      Object.getPrototypeOf(transformed) === Object.prototype;
+    const shouldUnpack =
+      isPlainObj &&
+      (codec.unpackObjectTransform ?? !Object.hasOwn(transformed as Record<string, unknown>, k));
+    if (isPlainObj && shouldUnpack) {
+      for (const [subKey, subVal] of Object.entries(transformed as Record<string, unknown>)) {
+        if (!UNSAFE_KEYS.has(subKey)) {
+          out[subKey] = subVal;
+        }
+      }
+    } else {
+      out[k] = transformed;
+    }
+  }
+  return options.omitNil ? omitNilValues(out) : out;
 }
 
 export function resolveResponsiveColSpan(

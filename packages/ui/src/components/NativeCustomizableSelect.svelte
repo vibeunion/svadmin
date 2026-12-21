@@ -37,6 +37,10 @@
   }: NativeCustomizableSelectProps = $props();
 
   const selectedOption = $derived(options.find((item) => item.value === value));
+  // W3C `<selectedcontent>` clones `<option>` DOM once on selection; re-key when active option fields mutate dynamically.
+  const selectedSyncKey = $derived(
+    `${selectedOption?.value ?? ''}::${selectedOption?.label ?? ''}::${selectedOption?.badge ?? ''}::${selectedOption?.dotColor ?? ''}::${selectedOption?.description ?? ''}`,
+  );
 </script>
 
 <select
@@ -56,7 +60,9 @@
   }}
 >
   <button type="button" class="svadmin-base-select__trigger">
-    <selectedcontent class="svadmin-base-select__selected"></selectedcontent>
+    {#key selectedSyncKey}
+      <selectedcontent class="svadmin-base-select__selected"></selectedcontent>
+    {/key}
   </button>
 
   {#if placeholder !== undefined}
