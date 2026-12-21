@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.40.2](https://github.com/vibeunion/svadmin/compare/lite-v0.40.1...lite-v0.40.2) (2026-12-21)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core remains compatible with >=0.34.2 <0.93.0
+
 ## [0.40.1](https://github.com/vibeunion/svadmin/compare/lite-v0.40.0...lite-v0.40.1) (2026-12-20)
 
 

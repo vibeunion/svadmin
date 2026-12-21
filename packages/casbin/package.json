@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/casbin",
-  "version": "0.2.24",
+  "version": "0.2.25",
   "description": "Casbin policy-based AccessControlProvider adapter for svadmin",
   "type": "module",
   "sideEffects": false,

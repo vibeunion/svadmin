@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.7](https://github.com/vibeunion/svadmin/compare/devtools-v0.8.6...devtools-v0.8.7) (2026-12-21)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core remains compatible with >=0.86.0 <0.93.0
+
 ## [0.8.6](https://github.com/vibeunion/svadmin/compare/devtools-v0.8.5...devtools-v0.8.6) (2026-12-20)
 
 

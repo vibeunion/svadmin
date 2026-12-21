@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/directus",
-  "version": "0.11.54",
+  "version": "0.11.55",
   "description": "Directus DataProvider for svadmin",
   "type": "module",
   "sideEffects": false,

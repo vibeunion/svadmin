@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.14.6](https://github.com/vibeunion/svadmin/compare/sso-v0.14.5...sso-v0.14.6) (2026-12-21)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.92.2
+
 ## [0.14.5](https://github.com/vibeunion/svadmin/compare/sso-v0.14.4...sso-v0.14.5) (2026-12-20)
 
 

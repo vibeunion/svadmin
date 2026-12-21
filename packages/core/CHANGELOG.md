@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.92.2](https://github.com/vibeunion/svadmin/compare/core-v0.92.1...core-v0.92.2) (2026-12-21)
+
+
+### 💅 Elegance & Refactoring
+
+* post-release CSS-first convergence and module decoupling ([#1026](https://github.com/vibeunion/svadmin/issues/1026)) ([f3124bd](https://github.com/vibeunion/svadmin/commit/f3124bd68e22d15fa6997f29c5307d30be1a1f0f))
+
 ## [0.92.1](https://github.com/vibeunion/svadmin/compare/core-v0.92.0...core-v0.92.1) (2026-12-20)
 
 
