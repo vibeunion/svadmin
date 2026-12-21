@@ -761,3 +761,5 @@ export * as ToolbarParts from "./components/toolbar/index.js";
 export * as TranscriptionParts from "./components/transcription/index.js";
 export * as VoiceSelectorParts from "./components/voice-selector/index.js";
 export * as WebPreviewParts from "./components/web-preview/index.js";
+export { DEFAULT_FENCE_SKELETON_MAP, extractStreamingFenceSkeletons, type PendingStreamingFence, type StreamingFenceExtractionResult, type StreamingFenceSkeletonOptions, type StreamingSkeletonKind } from "./streaming-fence-skeletons.js";
+export { createFallbackChatProvider, createQueuedChatController, type CreateQueuedChatControllerOptions, type QueuedChatController, type QueuedChatRequestHandle, type QueuedChatSnapshot, type QueuedChatStatus } from "./chat-provider-queue.js";
