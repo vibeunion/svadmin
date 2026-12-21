@@ -1,6 +1,11 @@
 <script lang="ts">
   import { getContext, type Snippet } from 'svelte';
   import { useTranslation } from '@svadmin/core/i18n';
+  import {
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import { hasComponentConfig, useComponentConfig } from './component-config.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
   import { cn } from '../utils.js';
@@ -23,6 +28,9 @@
     tooltip?: string;
     disabled?: boolean;
     ariaLabel?: string;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'FloatButton'>>;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'FloatButton'>>;
+    style?: string;
     class?: string;
     onclick?: (event: MouseEvent) => void;
   }
@@ -40,6 +48,9 @@
     tooltip,
     disabled = false,
     ariaLabel,
+    classNames,
+    styles,
+    style,
     class: className = '',
     onclick,
   }: Props = $props();
@@ -60,10 +71,23 @@
   const inGroup = Boolean(groupCtx);
   const shape = $derived(shapeProp ?? groupCtx?.shape ?? 'circle');
 
+  const slotMap = $derived(
+    resolveSemanticAnatomy({
+      component: 'FloatButton',
+      props: { position, shape, type, disabled, inGroup },
+      baseStyles: { root: style },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
+
   const classes = $derived(cn(
     'svadmin-float-button',
     shape === 'square' && 'svadmin-float-button--square',
     !label && !description && 'svadmin-float-button--icon-only',
+    slotMap.classes.root,
     className,
   ));
 </script>
@@ -74,26 +98,28 @@
     {...(href ? { href, target } : { type: 'button' })}
     {...(extraProps ?? {})}
     class={classes}
+    style={slotMap.styles.root}
+    data-slot="float-button-root"
     data-type={type}
     aria-label={ariaLabel ?? tooltip ?? label ?? description ?? defaultActionLabel}
     aria-disabled={disabled || undefined}
     disabled={!href && disabled ? true : undefined}
     onclick={(event: MouseEvent) => { if (disabled) { event.preventDefault(); return; } onclick?.(event); }}
   >
-    <span class="svadmin-float-button__icon">{#if icon}{@render icon()}{/if}</span>
+    <span class={cn('svadmin-float-button__icon', slotMap.classes.icon)} style={slotMap.styles.icon} data-slot="float-button-icon">{#if icon}{@render icon()}{/if}</span>
     {#if label || description}
-      <span class="svadmin-float-button__text">
+      <span class={cn('svadmin-float-button__text', slotMap.classes.text)} style={slotMap.styles.text} data-slot="float-button-text">
         {#if label}<span class="svadmin-float-button__label">{label}</span>{/if}
         {#if description}<span class="svadmin-float-button__description">{description}</span>{/if}
       </span>
     {/if}
     {#if badge !== undefined}
-      <span class="svadmin-float-button__badge" aria-hidden="true">{badge}</span>
+      <span class={cn('svadmin-float-button__badge', slotMap.classes.badge)} style={slotMap.styles.badge} data-slot="float-button-badge" aria-hidden="true">{badge}</span>
     {/if}
   </svelte:element>
 {/snippet}
 
-<div class="svadmin-float-button__anchor" class:svadmin-float-button__anchor--grouped={inGroup} data-position={inGroup ? undefined : position}>
+<div class={cn('svadmin-float-button__anchor', slotMap.classes.anchor)} style={slotMap.styles.anchor} data-slot="float-button-anchor" class:svadmin-float-button__anchor--grouped={inGroup} data-position={inGroup ? undefined : position}>
   {#if tooltip}
     <Tooltip.Root>
       <Tooltip.Trigger>

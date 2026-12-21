@@ -9,6 +9,11 @@
 	} from "../../../semantic-anatomy.js";
 	import type { HTMLAttributes } from "svelte/elements";
 	import { getContext } from "svelte";
+	import {
+		resolvePositionTryFallbacks,
+		sanitizeCssAnchorToken,
+		supportsCssAnchorPositioning,
+	} from "../../../anchor-positioning.js";
 	import PopupPortal from "../popup-portal.svelte";
 	import { hasComponentConfig, isRtlDirection, useComponentConfig } from "../../component-config.js";
 
@@ -122,9 +127,19 @@
 		restProps.onmouseleave?.(e as Parameters<NonNullable<typeof restProps.onmouseleave>>[0]);
 	}
 
+	const anchorUid = $props.id();
+	const dropdownAnchorToken = $derived(sanitizeCssAnchorToken(`dropdown-${anchorUid}`));
+	const cssAnchorSupported = $derived(supportsCssAnchorPositioning());
+
 	function place(node: HTMLElement) {
 		const trigger = getRoot?.()?.querySelector<HTMLElement>('[data-slot="dropdown-menu-trigger"]');
 		if (!trigger) return;
+		if (cssAnchorSupported) {
+			trigger.style.setProperty("anchor-name", dropdownAnchorToken);
+			node.style.setProperty("position-anchor", dropdownAnchorToken);
+			const fallbacks = resolvePositionTryFallbacks(align === "end" ? "br" : align === "start" ? "bl" : "bottom", true);
+			if (fallbacks) node.style.setProperty("position-try-fallbacks", fallbacks);
+		}
 		const rect = trigger.getBoundingClientRect();
 		const gutter = 8;
 		const width = node.offsetWidth;
@@ -197,6 +212,7 @@
 		role="menu"
 		tabindex="-1"
 		data-slot="dropdown-menu-content"
+		data-css-anchor-active={cssAnchorSupported ? "true" : undefined}
 		class={cn("svadmin-dropdown-content", `svadmin-dropdown-align-${align}`, rootAnatomy?.classes.content, localAnatomy.classes.content, className)}
 		style={joinInlineStyles(resolvedMaxHeight ? `max-height:${resolvedMaxHeight};overflow-y:auto` : undefined, typeof styleProp === "string" ? styleProp : undefined, rootAnatomy?.styles.content, localAnatomy.styles.content)}
 		{...restProps}

@@ -75,6 +75,7 @@
     resolvePositionTryFallbacks,
     sanitizeCssAnchorToken,
     supportsCssAnchorPositioning,
+    supportsInterestInvoker,
   } from '../anchor-positioning.js';
   import {
     arrow,
@@ -345,10 +346,14 @@
 
   const anchorToken = $derived(sanitizeCssAnchorToken(uid));
   const cssAnchorActive = $derived(Boolean(cssAnchor && supportsCssAnchorPositioning()));
+  const nativeInterestSupported = $derived(supportsInterestInvoker());
   $effect(() => {
     if (!triggerRef) return;
-    if (interestInvoker) triggerRef.setAttribute('interestfor', `svadmin-trigger-popup-${uid}`);
-    else triggerRef.removeAttribute('interestfor');
+    if (interestInvoker && nativeInterestSupported) {
+      triggerRef.setAttribute('interestfor', `svadmin-trigger-popup-${uid}`);
+    } else {
+      triggerRef.removeAttribute('interestfor');
+    }
   });
 
   $effect(() => {

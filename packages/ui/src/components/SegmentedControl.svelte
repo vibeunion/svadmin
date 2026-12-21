@@ -1,6 +1,12 @@
 <script lang="ts" generics="T extends string">
   import { onMount, tick, untrack, type Component, type Snippet } from 'svelte';
   import { focusgroup } from '../focusgroup.js';
+  import {
+    joinInlineStyles,
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import { resolveSizeToken, useComponentConfig } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { cn } from '../utils.js';
@@ -25,6 +31,9 @@
     vertical?: boolean;
     ariaLabel?: string;
     dir?: 'ltr' | 'rtl';
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'SegmentedControl'>>;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'SegmentedControl'>>;
+    style?: string;
     class?: string;
     onChange?: (value: T) => void;
     onchange?: (value: T) => void;
@@ -41,6 +50,9 @@
     vertical = false,
     ariaLabel,
     dir,
+    classNames,
+    styles,
+    style,
     class: className = '',
     onChange,
     onchange,
@@ -157,6 +169,17 @@
       select(option);
     }
   }
+  const slotMap = $derived(
+    resolveSemanticAnatomy({
+      component: 'SegmentedControl',
+      props: { size, shape, disabled, block, vertical },
+      baseStyles: { root: style },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
 </script>
 
 <div
@@ -166,19 +189,22 @@
   use:focusgroup={{ orientation: vertical ? 'vertical' : 'horizontal', wrap: true, disabled, itemSelector: '[role="radio"]:not(:disabled)' }}
   aria-label={ariaLabel}
   aria-disabled={disabled ? 'true' : undefined}
+  data-slot="segmented-control-root"
   data-size={size}
   data-shape={shape}
   data-block={block ? 'true' : undefined}
   data-vertical={vertical ? 'true' : undefined}
   data-has-thumb={thumb.visible ? 'true' : undefined}
-  class={cn('svadmin-segmented-control', vertical && 'svadmin-segmented-control--vertical', block && 'w-full flex', className)}
+  style={slotMap.styles.root}
+  class={cn('svadmin-segmented-control', vertical && 'svadmin-segmented-control--vertical', block && 'w-full flex', slotMap.classes.root, className)}
 >
   {#if thumb.visible}
     <span
-      class="svadmin-segmented-control__thumb"
+      class={cn('svadmin-segmented-control__thumb', slotMap.classes.thumb)}
+      data-slot="segmented-control-thumb"
       data-svadmin-segmented-thumb
       aria-hidden="true"
-      style={`transform: translate(${thumb.x}px, ${thumb.y}px); width: ${thumb.width}px; height: ${thumb.height}px;`}
+      style={joinInlineStyles(`transform: translate(${thumb.x}px, ${thumb.y}px); width: ${thumb.width}px; height: ${thumb.height}px`, slotMap.styles.thumb)}
     ></span>
   {/if}
   {#each normalizedOptions as option (option.value)}
@@ -191,8 +217,10 @@
       aria-disabled={disabled || option.disabled ? 'true' : undefined}
       tabindex={!disabled && !option.disabled && option.value === tabValue ? 0 : -1}
       disabled={disabled || option.disabled}
+      data-slot="segmented-control-item"
       data-svadmin-segment-value={option.value}
-      class={cn('svadmin-segmented-control__item inline-flex items-center justify-center gap-1.5', block && 'flex-1 text-center', selected && 'svadmin-segmented-control__item--selected')}
+      style={slotMap.styles.item}
+      class={cn('svadmin-segmented-control__item inline-flex items-center justify-center gap-1.5', block && 'flex-1 text-center', selected && 'svadmin-segmented-control__item--selected', slotMap.classes.item)}
       onclick={() => select(option)}
       onkeydown={(event) => handleKeydown(event, option, enabledIndex)}
     >

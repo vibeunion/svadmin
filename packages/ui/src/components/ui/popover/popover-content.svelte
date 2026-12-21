@@ -9,6 +9,11 @@
 		type SemanticSlotResolver,
 		type SemanticSlotsFor,
 	} from "../../../semantic-anatomy.js";
+	import {
+		resolvePositionTryFallbacks,
+		sanitizeCssAnchorToken,
+		supportsCssAnchorPositioning,
+	} from "../../../anchor-positioning.js";
 	import PopupPortal from "../popup-portal.svelte";
 	import {
 		POPOVER_TRIGGER_CONTEXT_KEY,
@@ -60,6 +65,19 @@
 	const watermarkOverlayStyle = $derived(buildWatermarkOverlayStyle(watermarkGetter?.()));
 	const customAnchor = $derived(restProps.customAnchor);
 	const anchor = $derived(typeof HTMLElement !== 'undefined' && customAnchor instanceof HTMLElement ? customAnchor : null);
+	const popUid = $props.id();
+	const cssAnchorSupported = $derived(supportsCssAnchorPositioning());
+	const popAnchorToken = $derived(sanitizeCssAnchorToken(`popover-${popUid}`));
+	const cssAnchorPopupStyle = $derived(
+		cssAnchorSupported && anchor
+			? `position-anchor:${popAnchorToken};position-try-fallbacks:${resolvePositionTryFallbacks('bottom', true) ?? 'flip-block'}`
+			: undefined,
+	);
+	$effect(() => {
+		if (cssAnchorSupported && anchor) {
+			anchor.style.setProperty('anchor-name', popAnchorToken);
+		}
+	});
 
 	$effect(() => {
 		triggerCtx?.setContentNode(ref);
@@ -101,8 +119,9 @@
 			bind:ref
 			{align}
 			{sideOffset}
+			data-css-anchor-active={cssAnchorSupported && anchor ? "true" : undefined}
 			data-watermark-inherit={watermarkOverlayStyle ? "true" : undefined}
-			style={joinInlineStyles(zIndex !== undefined ? `z-index:${zIndex}` : undefined, typeof styleProp === "string" ? styleProp : undefined, rootAnatomy?.styles.content, localAnatomy.styles.content)}
+			style={joinInlineStyles(zIndex !== undefined ? `z-index:${zIndex}` : undefined, cssAnchorPopupStyle, typeof styleProp === "string" ? styleProp : undefined, rootAnatomy?.styles.content, localAnatomy.styles.content)}
 			class={cn("svadmin-popover-content relative", rootAnatomy?.classes.content, localAnatomy.classes.content, className)}
 			onmouseenter={handleMouseEnter}
 			onmouseleave={handleMouseLeave}
@@ -116,8 +135,9 @@
 			bind:ref
 			{align}
 			{sideOffset}
+			data-css-anchor-active={cssAnchorSupported && anchor ? "true" : undefined}
 			data-watermark-inherit={watermarkOverlayStyle ? "true" : undefined}
-			style={joinInlineStyles(zIndex !== undefined ? `z-index:${zIndex}` : undefined, typeof styleProp === "string" ? styleProp : undefined, rootAnatomy?.styles.content, localAnatomy.styles.content)}
+			style={joinInlineStyles(zIndex !== undefined ? `z-index:${zIndex}` : undefined, cssAnchorPopupStyle, typeof styleProp === "string" ? styleProp : undefined, rootAnatomy?.styles.content, localAnatomy.styles.content)}
 			class={cn("svadmin-popover-content relative", rootAnatomy?.classes.content, localAnatomy.classes.content, className)}
 			onmouseenter={handleMouseEnter}
 			onmouseleave={handleMouseLeave}

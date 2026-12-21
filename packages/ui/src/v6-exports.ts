@@ -46,11 +46,14 @@ export {
 export {
   buildCssAnchorPositionStyles,
   buildTopLayerTransitionStyle,
+  isCoarseTouchOnlyPointer,
   resolvePositionTryFallbacks,
   resolveSafePopoverType,
   sanitizeCssAnchorToken,
   supportsCssAnchorPositioning,
   supportsCssPositionTryFallbacks,
+  supportsInterestInvoker,
+  supportsNativeBaseSelect,
   supportsPopoverHint,
   type AnchorPlacementPosition,
   type CssAnchorPositionOptions,
@@ -144,3 +147,29 @@ export {
   type FigmaVariablesDocument,
   type ImportedFigmaVariablesResult,
 } from './figma-variables-bridge.js';
+export {
+  buildBrowserThemePackageFiles,
+  computeFiveStatePreviewMatrix,
+  type BrowserThemePackageBundle,
+  type ComponentPseudoStateName,
+  type FiveStateThemeMatrix,
+  type PseudoStatePreviewSpec,
+  type SurfaceElevationLayerSpec,
+} from './theme-package-bundler.js';
+export { default as ThemeDesignLabPanel } from './components/ThemeDesignLabPanel.svelte';
+export {
+  computeResponsiveVisibleTagCount,
+  estimateTagChipWidthPx,
+  observeContainerInlineWidth,
+  type ResponsiveTagMeasureOptions,
+} from './responsive-tag-collapse.js';
+export {
+  auditBlockPeerDependencies,
+  mergeRemoteBlockRegistries,
+  parseRemoteBlockRegistryManifest,
+  satisfiesSimpleSemverRange,
+  type BlockPeerCompatibilityReport,
+  type RemoteBlockDescriptor,
+  type RemoteBlockFileEntry,
+  type RemoteBlockRegistryManifest,
+} from './block-remote-registry.js';

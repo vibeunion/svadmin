@@ -21,6 +21,7 @@ export interface PendingStreamingFence {
   readonly skeletonKind: StreamingSkeletonKind;
   readonly bufferedLines: number;
   readonly byteLength: number;
+  readonly rawBody?: string;
   readonly previewTitle?: string;
 }
 
@@ -41,6 +42,8 @@ export interface StreamingFenceSkeletonOptions {
    * Defaults to `false`.
    */
   readonly interceptPlainCodeFences?: boolean;
+  /** Attach `rawBody` of the pending fence when incremental DSL statement parsing is needed. */
+  readonly includeRawBody?: boolean;
 }
 
 export const DEFAULT_FENCE_SKELETON_MAP: Readonly<Record<string, StreamingSkeletonKind>> = Object.freeze({
@@ -140,6 +143,7 @@ export function extractStreamingFenceSkeletons(
       skeletonKind,
       bufferedLines: bodyLines.length,
       byteLength: bodyText.length,
+      ...(options.includeRawBody ? { rawBody: bodyText } : {}),
       ...(previewTitle !== undefined ? { previewTitle } : {}),
     },
   };

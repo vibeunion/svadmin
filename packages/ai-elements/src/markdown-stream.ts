@@ -167,10 +167,15 @@ export function splitIncrementalMarkdownSections(markdown: string): IncrementalM
         inFence = true;
         fenceChar = ch;
         fenceLen = marker.length;
+        current.push(line);
       } else if (ch === fenceChar && marker.length >= fenceLen) {
         inFence = false;
+        current.push(line);
+        sections.push(current.join('\n'));
+        current = [];
+      } else {
+        current.push(line);
       }
-      current.push(line);
       continue;
     }
 

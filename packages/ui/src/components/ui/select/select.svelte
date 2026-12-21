@@ -15,6 +15,10 @@
 		type SelectOptionInput,
 		type SelectOptionItem,
 	} from "../../select-utils.js";
+	import {
+		isCoarseTouchOnlyPointer,
+		supportsNativeBaseSelect,
+	} from "../../../anchor-positioning.js";
 	import { useComponentConfig, resolveControlSize, type ControlVariant } from "../../component-config.js";
 	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
 
@@ -32,8 +36,8 @@
 		maxTagPlaceholder?: ((omittedValues: SelectOptionItem[]) => string) | undefined;
 		labelInValue?: boolean | undefined;
 		virtual?: boolean | undefined;
-		/** Opt into W3C Open UI `appearance: base-select` + `<selectedcontent>` fast-path for single-value selects. */
-		preferNativeBaseSelect?: boolean | undefined;
+		/** Opt into W3C Open UI `appearance: base-select` + `<selectedcontent>` fast-path (`true` explicit | `'auto'` engine+pointer probed). */
+		preferNativeBaseSelect?: boolean | "auto" | undefined;
 		open?: boolean | undefined;
 		defaultOpen?: boolean | undefined;
 		allowCreate?: boolean | undefined;
@@ -113,8 +117,13 @@
 	});
 	const borderless = $derived(borderlessProp ?? selectDefaults.borderless ?? false);
 	const variant = $derived<ControlVariant | undefined>(variantProp ?? (borderless ? 'borderless' : selectDefaults.variant ?? config.variant));
+	const nativeBaseSelectSupported = $derived(
+		preferNativeBaseSelect === "auto"
+			? supportsNativeBaseSelect()
+			: Boolean(preferNativeBaseSelect) && !isCoarseTouchOnlyPointer(),
+	);
 	const canUseNativeBaseSelect = $derived(
-		preferNativeBaseSelect
+		nativeBaseSelectSupported
 			&& !multiple
 			&& mode === undefined
 			&& !showSearch

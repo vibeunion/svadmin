@@ -26,6 +26,11 @@
 		type SemanticSlotResolver,
 		type SemanticSlotsFor,
 	} from "../../../semantic-anatomy.js";
+	import {
+		resolvePositionTryFallbacks,
+		sanitizeCssAnchorToken,
+		supportsCssAnchorPositioning,
+	} from "../../../anchor-positioning.js";
 	import { getTooltipLayerContext } from "./tooltip-context.svelte.js";
 	import {
 		registerTooltipLayer,
@@ -208,9 +213,28 @@
 			})
 			.join("; ");
 	}
+	const tipUid = $props.id();
+	const cssAnchorSupported = $derived(supportsCssAnchorPositioning());
+	const tipAnchorToken = $derived(sanitizeCssAnchorToken(`tooltip-${tipUid}`));
+	const resolvedHtmlAnchor = $derived(
+		(typeof HTMLElement !== 'undefined' && customAnchor instanceof HTMLElement ? customAnchor : null) ??
+			tooltip.trigger ??
+			null,
+	);
+	const cssAnchorPopupStyle = $derived(
+		cssAnchorSupported && resolvedHtmlAnchor
+			? `position-anchor: ${tipAnchorToken}; position-try-fallbacks: ${resolvePositionTryFallbacks(resolvedSide, avoidCollisions) ?? 'flip-block'}`
+			: undefined,
+	);
+	$effect(() => {
+		if (cssAnchorSupported && resolvedHtmlAnchor) {
+			resolvedHtmlAnchor.style.setProperty('anchor-name', tipAnchorToken);
+		}
+	});
 	const contentStyle = $derived(
 		[
 			serializeStyle(style),
+			cssAnchorPopupStyle,
 			tooltip.anatomy?.styles.content,
 			localAnatomy.styles.content,
 			resolvedColor ? `background-color: ${resolvedColor}` : undefined,
@@ -242,6 +266,7 @@
 				id: contentId,
 				role: "tooltip",
 				"data-slot": "tooltip-content",
+				"data-css-anchor-active": cssAnchorSupported && resolvedHtmlAnchor ? "true" : undefined,
 				"data-color": color,
 				"data-size": size,
 				"data-state": tooltip.open ? "instant-open" : "closed",

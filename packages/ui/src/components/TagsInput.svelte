@@ -2,6 +2,15 @@
   import { untrack, type Snippet } from 'svelte';
   import { X, CircleX } from '@lucide/svelte';
   import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
+  import {
+    computeResponsiveVisibleTagCount,
+    observeContainerInlineWidth,
+  } from '../responsive-tag-collapse.js';
+  import {
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import { hasComponentConfig, resolveSizeToken, useComponentConfig, type ControlVariant } from './component-config.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
@@ -25,7 +34,8 @@
     addBefore?: string | Snippet | undefined;
     addAfter?: string | Snippet | undefined;
     maxItems?: number | undefined;
-    maxTagCount?: number | undefined;
+    maxTagCount?: number | 'responsive' | undefined;
+    responsiveContainerWidthPx?: number | undefined;
     allowClear?: boolean | undefined;
     disabled?: boolean | undefined;
     readonly?: boolean | undefined;
@@ -38,6 +48,9 @@
     'aria-invalid'?: boolean | 'true' | 'false' | undefined;
     describedby?: string | undefined;
     ariaLabel?: string | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'TagsInput'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'TagsInput'>> | undefined;
+    style?: string | undefined;
     class?: string | undefined;
     onchange?: ((value: string[]) => void) | undefined;
   }
@@ -60,6 +73,7 @@
     addAfter,
     maxItems,
     maxTagCount,
+    responsiveContainerWidthPx,
     allowClear = false,
     disabled: disabledProp,
     readonly = false,
@@ -72,6 +86,9 @@
     'aria-invalid': ariaInvalidAttr,
     describedby,
     ariaLabel,
+    classNames,
+    styles,
+    style,
     class: className = '',
     onchange,
   }: Props = $props();
@@ -110,8 +127,29 @@
   let composing = $state(false);
   let validationError = $state<string | null>(null);
   let dragFromIndex = $state<number | null>(null);
-  const displayedTags = $derived(maxTagCount !== undefined && maxTagCount >= 0 ? effectiveValue.slice(0, maxTagCount) : effectiveValue);
-  const overflowCount = $derived(maxTagCount !== undefined && maxTagCount >= 0 ? Math.max(0, effectiveValue.length - maxTagCount) : 0);
+  let measuredContainerWidthPx = $state(0);
+  const effectiveContainerWidth = $derived(responsiveContainerWidthPx ?? measuredContainerWidthPx);
+  const resolvedVisibleLimit = $derived.by((): number | undefined => {
+    if (maxTagCount === undefined) return undefined;
+    if (maxTagCount === 'responsive') {
+      return computeResponsiveVisibleTagCount(effectiveContainerWidth, effectiveValue).visibleCount;
+    }
+    return maxTagCount >= 0 ? maxTagCount : undefined;
+  });
+  const displayedTags = $derived(resolvedVisibleLimit !== undefined ? effectiveValue.slice(0, resolvedVisibleLimit) : effectiveValue);
+  const overflowTags = $derived(resolvedVisibleLimit !== undefined ? effectiveValue.slice(resolvedVisibleLimit) : []);
+  const overflowCount = $derived(overflowTags.length);
+  const slotMap = $derived(
+    resolveSemanticAnatomy({
+      component: 'TagsInput',
+      props: { disabled, readonly, size, variant, status, overflowCount },
+      baseStyles: { root: style },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
   const isErrorState = $derived(
     invalid ||
       status === 'error' ||
@@ -245,11 +283,16 @@
   </span>
 {/if}
 <div
+  use:observeContainerInlineWidth={(w) => { measuredContainerWidthPx = w; }}
   class={cn(
     'svadmin-tags-input flex-1',
     isErrorState && 'border-destructive ring-1 ring-destructive/20',
     status === 'warning' && !isErrorState && 'border-warning',
+    slotMap.classes.root,
   )}
+  style={slotMap.styles.root}
+  data-slot="tags-input-root"
+  data-responsive-tags={maxTagCount === 'responsive' ? 'true' : undefined}
   data-invalid={isErrorState ? 'true' : undefined}
   data-status={status !== 'normal' ? status : isErrorState ? 'error' : undefined}
   data-size={size !== 'default' ? size : undefined}
@@ -273,7 +316,9 @@
     {:else}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <span
-        class="svadmin-tags-input__tag"
+        class={cn('svadmin-tags-input__tag', slotMap.classes.tag)}
+        style={slotMap.styles.tag}
+        data-slot="tags-input-tag"
         draggable={dragToSort && !isInteractiveDisabled ? 'true' : undefined}
         ondragstart={() => { if (dragToSort && !isInteractiveDisabled) dragFromIndex = index; }}
         ondragover={(e) => { if (dragToSort && !isInteractiveDisabled) e.preventDefault(); }}
@@ -282,6 +327,9 @@
         <span>{tag}</span>
         <button
           type="button"
+          class={slotMap.classes.tagRemove}
+          style={slotMap.styles.tagRemove}
+          data-slot="tags-input-tag-remove"
           aria-label={`${removeTagPrefix} ${tag}`}
           disabled={isInteractiveDisabled}
           onclick={() => remove(index)}
@@ -292,7 +340,13 @@
     {/if}
   {/each}
   {#if overflowCount > 0}
-    <span class="svadmin-tags-input__tag svadmin-tags-input__tag--overflow" title={effectiveValue.slice(maxTagCount).join(", ")}>
+    <span
+      class={cn('svadmin-tags-input__tag svadmin-tags-input__tag--overflow', slotMap.classes.overflow)}
+      style={slotMap.styles.overflow}
+      data-slot="tags-input-overflow"
+      data-overflow-tags={overflowTags.join(',')}
+      title={overflowTags.join(', ')}
+    >
       <span>+{overflowCount}</span>
     </span>
   {/if}
