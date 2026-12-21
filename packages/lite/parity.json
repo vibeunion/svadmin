@@ -1,17 +1,17 @@
 {
-  "timestamp": "2026-12-20T05:29:51.109Z",
-  "totalComponents": 651,
+  "timestamp": "2026-12-21T23:21:21.824Z",
+  "totalComponents": 652,
   "adaptedCount": 265,
   "fallbackCount": 330,
-  "spaOnlyCount": 56,
+  "spaOnlyCount": 57,
   "missingCount": 0,
   "overallCoveragePercentage": 100,
-  "exactPercentage": 40.7,
-  "fallbackPercentage": 50.7,
+  "exactPercentage": 40.6,
+  "fallbackPercentage": 50.6,
   "behaviorVerifiedCount": 596,
-  "behaviorVerifiedPercentage": 91.6,
+  "behaviorVerifiedPercentage": 91.4,
   "behaviorAssertedCount": 596,
-  "behaviorAssertedPercentage": 91.6,
+  "behaviorAssertedPercentage": 91.4,
   "categories": {
     "pages": {
       "category": "pages",
@@ -28,14 +28,14 @@
     },
     "advanced": {
       "category": "advanced",
-      "total": 211,
+      "total": 212,
       "adapted": 45,
       "fallback": 128,
-      "spaOnly": 38,
+      "spaOnly": 39,
       "missing": 0,
       "percentage": 100,
-      "exactRate": 21.3,
-      "fallbackRate": 60.7,
+      "exactRate": 21.2,
+      "fallbackRate": 60.4,
       "behaviorVerified": 173,
       "behaviorAsserted": 173
     },
@@ -5264,6 +5264,13 @@
       "category": "advanced",
       "status": "spa_only",
       "strategy": "免适配 (客户端实时 OKLCH 感知调色、WCAG 对比度自愈预览与令牌导出工作台)"
+    },
+    {
+      "name": "ThemeDesignLabPanel",
+      "uiComponent": "ThemeDesignLabPanel.svelte",
+      "category": "advanced",
+      "status": "spa_only",
+      "strategy": "免适配 (客户端主题设计实验室：五态矩阵、语义令牌导入预览与浏览器主题包导出)"
     },
     {
       "name": "NativeCustomizableSelect",

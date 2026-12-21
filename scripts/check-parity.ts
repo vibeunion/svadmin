@@ -813,6 +813,7 @@ const PARITY_ITEMS: ParityItem[] = [
   // ─── V6 Wave Components (Unified Chart, OKLCH ThemeStudio, OpenUI base-select & Form Dirty Diff) ───
   { name: 'Chart', uiComponent: 'Chart.svelte', liteComponent: 'widgets/LiteChartTable.svelte', category: 'widgets', status: 'fallback', strategy: '统一多图型分发容器；SSR 降级为可访问数据摘要表，客户端按 type 无损路由至 7 类 SVG 图表组件' },
   { name: 'ThemeStudio', uiComponent: 'ThemeStudio.svelte', category: 'advanced', status: 'spa_only', strategy: '免适配 (客户端实时 OKLCH 感知调色、WCAG 对比度自愈预览与令牌导出工作台)' },
+  { name: 'ThemeDesignLabPanel', uiComponent: 'ThemeDesignLabPanel.svelte', category: 'advanced', status: 'spa_only', strategy: '免适配 (客户端主题设计实验室：五态矩阵、语义令牌导入预览与浏览器主题包导出)' },
   { name: 'NativeCustomizableSelect', uiComponent: 'NativeCustomizableSelect.svelte', liteComponent: 'LiteSelectField.svelte', category: 'fields', status: 'exact', strategy: '原生 <select> + <option>（支持端启用 base-select 富文本槽位，不支持端与 SSR 无损回退标准原生下拉）' },
   { name: 'FormDirtyDiffModal', uiComponent: 'FormDirtyDiffModal.svelte', liteComponent: 'LiteVersionDiffViewer.svelte', category: 'advanced', status: 'fallback', strategy: 'SSR 使用字段变更前后对比表；提交前弹窗开合与单字段即时回滚由 SPA 承接' },
 ];
