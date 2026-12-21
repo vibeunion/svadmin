@@ -7,7 +7,7 @@
 
 * The following workspace dependencies were updated
   * peerDependencies
-    * @svadmin/core bumped from >=0.34.2 <0.93.0 to >=0.92.2
+    * @svadmin/core remains compatible with >=0.34.2 <0.93.0
 
 ## [0.40.1](https://github.com/vibeunion/svadmin/compare/lite-v0.40.0...lite-v0.40.1) (2026-12-20)
 
