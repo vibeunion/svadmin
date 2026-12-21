@@ -5,6 +5,7 @@
   import DateTimeInput from './DateTimeInput.svelte';
   import TimePickerPanel from './TimePickerPanel.svelte';
   import * as Popover from './ui/popover/index.js';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
   import { hasComponentConfig, useComponentConfig } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
@@ -37,6 +38,9 @@
     disabledHours?: (() => number[]) | undefined;
     disabledMinutes?: ((selectedHour: number) => number[]) | undefined;
     disabledSeconds?: ((selectedHour: number, selectedMinute: number) => number[]) | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'TimePicker'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'TimePicker'>> | undefined;
+    style?: string | undefined;
     onchange?: ((value: string | null) => void) | undefined;
     onChange?: ((value: string | null) => void) | undefined;
   }
@@ -59,6 +63,9 @@
     disabledMinutes,
     disabledSeconds,
     disabled: disabledProp,
+    classNames,
+    styles,
+    style,
     class: className = '',
     onchange,
     onChange,
@@ -201,96 +208,109 @@
   }
 </script>
 
-{#if !usePanelMode}
-  <DateTimeInput {...restProps} bind:value {defaultValue} mode="time" {disabled} size={resolvedSize} variant={resolvedVariant} status={resolvedStatus} class={className} onchange={emitChange} />
-{:else}
-  {#if restProps.name}
-    <input type="hidden" name={restProps.name} value={value ?? ''} {disabled} />
-  {/if}
-  <Popover.Root bind:open>
-    <Popover.Trigger {disabled} class={cn('w-full', className)}>
-      {#snippet child({ props })}
-        <div
-          {...props}
-          data-size={resolvedSize !== 'default' ? resolvedSize : undefined}
-          data-variant={resolvedVariant}
-          data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
-          data-invalid={restProps.invalid || resolvedStatus === 'error' ? 'true' : undefined}
-          data-disabled={disabled ? 'true' : undefined}
-          class="svadmin-date-picker__trigger"
-        >
-          <input
-            id={restProps.id}
-            type="text"
-            class="min-w-0 flex-1 bg-transparent font-mono text-inherit outline-none placeholder:text-muted-foreground"
-            {disabled}
-            required={restProps.required}
-            placeholder={resolvedPlaceholder}
-            aria-label={restProps.ariaLabel ?? resolvedPlaceholder}
-            aria-invalid={restProps.invalid || resolvedStatus === 'error' || undefined}
-            aria-describedby={restProps.describedby}
-            bind:value={editableText}
-            onclick={(event) => {
-              event.stopPropagation();
-              if (!disabled) open = true;
-            }}
-            onfocus={() => { if (!disabled) open = true; }}
-            onblur={commitEditableText}
-            onkeydown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                commitEditableText();
-                open = false;
-              }
-            }}
-          />
-          <span class="inline-flex shrink-0 items-center gap-1">
-            {#if allowClear && value && !disabled}
-              <button
-                type="button"
-                aria-label={componentText(i18n, activeLocale, 'colorPicker.clear', config.localeMessages)}
-                data-timepicker-clear
-                class="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
-                onpointerdown={(event) => {
+{#snippet timePickerBody()}
+  {@const slotMap = resolveSemanticAnatomy({
+    component: 'TimePicker',
+    props: { open, disabled, size: resolvedSize, variant: resolvedVariant, status: resolvedStatus, use12Hours },
+    baseStyles: { root: style },
+    configClassNames: config.semanticClassNames,
+    configStyles: config.semanticStyles,
+    classNames,
+    styles,
+  })}
+  {#if !usePanelMode}
+    <DateTimeInput {...restProps} bind:value {defaultValue} mode="time" {disabled} size={resolvedSize} variant={resolvedVariant} status={resolvedStatus} class={cn(slotMap.classes.root, className)} onchange={emitChange} />
+  {:else}
+    {#if restProps.name}
+      <input type="hidden" name={restProps.name} value={value ?? ''} {disabled} />
+    {/if}
+    <Popover.Root bind:open>
+      <Popover.Trigger {disabled} class={cn('w-full', slotMap.classes.root, className)} style={slotMap.styles.root}>
+        {#snippet child({ props })}
+          <div
+            {...props}
+            data-size={resolvedSize !== 'default' ? resolvedSize : undefined}
+            data-variant={resolvedVariant}
+            data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
+            data-invalid={restProps.invalid || resolvedStatus === 'error' ? 'true' : undefined}
+            data-disabled={disabled ? 'true' : undefined}
+            class={cn("svadmin-date-picker__trigger", slotMap.classes.trigger)}
+            style={slotMap.styles.trigger}
+          >
+            <input
+              id={restProps.id}
+              type="text"
+              class="min-w-0 flex-1 bg-transparent font-mono text-inherit outline-none placeholder:text-muted-foreground"
+              {disabled}
+              required={restProps.required}
+              placeholder={resolvedPlaceholder}
+              aria-label={restProps.ariaLabel ?? resolvedPlaceholder}
+              aria-invalid={restProps.invalid || resolvedStatus === 'error' || undefined}
+              aria-describedby={restProps.describedby}
+              bind:value={editableText}
+              onclick={(event) => {
+                event.stopPropagation();
+                if (!disabled) open = true;
+              }}
+              onfocus={() => { if (!disabled) open = true; }}
+              onblur={commitEditableText}
+              onkeydown={(event) => {
+                if (event.key === 'Enter') {
                   event.preventDefault();
-                  event.stopPropagation();
-                }}
-                onclick={(event) => {
-                  event.stopPropagation();
-                  emitChange(null);
+                  commitEditableText();
                   open = false;
-                }}
-              >
-                <X class="h-3.5 w-3.5" />
-              </button>
-            {/if}
-            <Clock class="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </span>
-        </div>
-      {/snippet}
-    </Popover.Trigger>
-    <Popover.Content class="w-auto p-3" align="start">
-      <TimePickerPanel
-        value={value ?? draft}
-        showSecond={effectiveShowSecond}
-        {hourStep}
-        {minuteStep}
-        {secondStep}
-        {use12Hours}
-        locale={activeLocale}
-        {disabledHours}
-        {disabledMinutes}
-        {disabledSeconds}
-        hideFooter={disableConfirm}
-        onchange={(next) => {
-          draft = next;
-          if (disableConfirm) emitChange(next);
-        }}
-        onconfirm={(next) => {
-          emitChange(next);
-          open = false;
-        }}
-      />
-    </Popover.Content>
-  </Popover.Root>
-{/if}
+                }
+              }}
+            />
+            <span class="inline-flex shrink-0 items-center gap-1">
+              {#if allowClear && value && !disabled}
+                <button
+                  type="button"
+                  aria-label={componentText(i18n, activeLocale, 'colorPicker.clear', config.localeMessages)}
+                  data-timepicker-clear
+                  class="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+                  onpointerdown={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                  }}
+                  onclick={(event) => {
+                    event.stopPropagation();
+                    emitChange(null);
+                    open = false;
+                  }}
+                >
+                  <X class="h-3.5 w-3.5" />
+                </button>
+              {/if}
+              <Clock class="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            </span>
+          </div>
+        {/snippet}
+      </Popover.Trigger>
+      <Popover.Content class={cn("w-auto p-3", slotMap.classes.panel)} style={slotMap.styles.panel} align="start">
+        <TimePickerPanel
+          value={value ?? draft}
+          showSecond={effectiveShowSecond}
+          {hourStep}
+          {minuteStep}
+          {secondStep}
+          {use12Hours}
+          locale={activeLocale}
+          {disabledHours}
+          {disabledMinutes}
+          {disabledSeconds}
+          hideFooter={disableConfirm}
+          onchange={(next) => {
+            draft = next;
+            if (disableConfirm) emitChange(next);
+          }}
+          onconfirm={(next) => {
+            emitChange(next);
+            open = false;
+          }}
+        />
+      </Popover.Content>
+    </Popover.Root>
+  {/if}
+{/snippet}
+{@render timePickerBody()}

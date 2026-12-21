@@ -17,6 +17,10 @@
     expandText?: string;
     collapseText?: string;
     suffix?: string;
+    /** 中间省略时精确保留的末尾字符（码点）数量。 */
+    suffixCount?: number | undefined;
+    /** 可选静态字符预算上限（配合 `suffixCount` 使用）。 */
+    maxChars?: number | undefined;
     tooltip?: boolean | string;
     showTooltip?: boolean | string | { content?: string };
   }
@@ -110,7 +114,10 @@
   const isStrong = $derived(bold || strong);
   const useEllipsisPanel = $derived(
     typeof ellipsis === 'object' &&
-      (Boolean(ellipsis.expandable) || Boolean(ellipsis.suffix) || (typeof ellipsis.rows === 'number' && ellipsis.rows > 1)),
+      (Boolean(ellipsis.expandable) ||
+        Boolean(ellipsis.suffix) ||
+        (typeof ellipsis.suffixCount === 'number' && ellipsis.suffixCount > 0) ||
+        (typeof ellipsis.rows === 'number' && ellipsis.rows > 1)),
   );
   const isSingleEllipsis = $derived(!useEllipsisPanel && Boolean(ellipsis));
   const richEllipsis = $derived(useEllipsisPanel && typeof ellipsis === 'object' ? ellipsis : null);
@@ -275,6 +282,9 @@
           expandable={richEllipsis.expandable ?? false}
           expandText={richEllipsis.expandText}
           collapseText={richEllipsis.collapseText}
+          text={text}
+          suffixCount={richEllipsis.suffixCount}
+          maxChars={richEllipsis.maxChars}
           suffix={richEllipsis.suffix}
           tooltip={ellipsisTooltip}
         >
@@ -324,7 +334,7 @@
           aria-label={customCopied ? (resolvedCopiedLabel ?? resolvedCopyLabel ?? 'Copied') : (resolvedCopyLabel ?? 'Copy')}
           title={customCopied ? (resolvedCopiedLabel ?? resolvedCopyLabel) : resolvedCopyLabel}
           disabled={disabled || !copyTextValue}
-          onclick={() => void triggerCustomCopy()}
+          onclick={(e) => { e.stopPropagation(); void triggerCustomCopy(); }}
         >
           {#if customCopied}
             <Check size={13} aria-hidden="true" />
@@ -354,7 +364,7 @@
         class="svadmin-typography-text__action"
         aria-label={resolvedEditTooltip}
         title={resolvedEditTooltip}
-        onclick={startEditing}
+        onclick={(e) => { e.stopPropagation(); void startEditing(); }}
       >
         <Pencil size={13} />
       </button>

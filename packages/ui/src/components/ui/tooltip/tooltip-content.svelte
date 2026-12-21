@@ -30,6 +30,7 @@
 		resolvePositionTryFallbacks,
 		sanitizeCssAnchorToken,
 		supportsCssAnchorPositioning,
+		supportsPopoverHint,
 	} from "../../../anchor-positioning.js";
 	import { getTooltipLayerContext } from "./tooltip-context.svelte.js";
 	import {
@@ -215,6 +216,7 @@
 	}
 	const tipUid = $props.id();
 	const cssAnchorSupported = $derived(supportsCssAnchorPositioning());
+	const popoverHintSupported = $derived(supportsPopoverHint());
 	const tipAnchorToken = $derived(sanitizeCssAnchorToken(`tooltip-${tipUid}`));
 	const resolvedHtmlAnchor = $derived(
 		(typeof HTMLElement !== 'undefined' && customAnchor instanceof HTMLElement ? customAnchor : null) ??
@@ -239,6 +241,7 @@
 			localAnatomy.styles.content,
 			resolvedColor ? `background-color: ${resolvedColor}` : undefined,
 			resolvedTextColor ? `color: ${resolvedTextColor}` : undefined,
+			popoverHintSupported ? "margin: 0" : undefined,
 			`position: ${strategy}`,
 			`left: ${x}px`,
 			`top: ${y}px`,
@@ -265,7 +268,9 @@
 				[contentAttachmentKey]: attachContent,
 				id: contentId,
 				role: "tooltip",
+				popover: popoverHintSupported ? ("hint" as unknown as "auto") : undefined,
 				"data-slot": "tooltip-content",
+				"data-popover-hint-active": popoverHintSupported ? "true" : undefined,
 				"data-css-anchor-active": cssAnchorSupported && resolvedHtmlAnchor ? "true" : undefined,
 				"data-color": color,
 				"data-size": size,
@@ -301,6 +306,17 @@
 		onpointerleave?.(event);
 		if (!event.defaultPrevented) tooltip.scheduleClose();
 	}
+
+	$effect(() => {
+		const el = ref as (HTMLDivElement & { showPopover?: () => void; hidePopover?: () => void }) | null;
+		if (!popoverHintSupported || !el || destroyed) return;
+		try {
+			if (tooltip.open) el.showPopover?.();
+			else el.hidePopover?.();
+		} catch {
+			// Ignore InvalidStateError if node is detached or already open/closed
+		}
+	});
 
 	$effect(() => {
 		const anchor = getAnchor();

@@ -11,7 +11,7 @@
   import type { ThemeTokenExportInput } from '../theme-token-export.js';
 
   interface Props {
-    brandColor: string;
+    brandColor?: string;
     darkMode?: boolean;
     borderRadiusPx?: number;
     fontSizePx?: number;
@@ -23,7 +23,7 @@
   }
 
   let {
-    brandColor,
+    brandColor = '#2563eb',
     darkMode = false,
     borderRadiusPx = 6,
     fontSizePx = 14,

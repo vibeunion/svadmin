@@ -39,6 +39,7 @@
     isOpenUIFenceLanguage,
     parseLiveOpenUIFencePreview,
   } from '../live-openui-fence.js';
+  import { getDefaultOpenUISurfaceRenderer } from '../live-openui-registry.js';
   import { createIncrementalMarkdownProcessor } from '../markdown-stream.js';
   import { extractStreamingFenceSkeletons } from '../streaming-fence-skeletons.js';
   import { cn } from '../utils.js';
@@ -65,8 +66,9 @@
   }: ResponseProps = $props();
 
   const markdownProcessor = createIncrementalMarkdownProcessor();
+  const registeredLiveBridge = $derived(getDefaultOpenUISurfaceRenderer());
   const shouldRenderCompletedOpenUI = $derived(
-    renderCompletedOpenUI ?? Boolean(liveSurfaceSnippet),
+    renderCompletedOpenUI ?? Boolean(liveSurfaceSnippet || registeredLiveBridge),
   );
 
   const completedOpenUISegments = $derived.by(() => {
@@ -118,6 +120,13 @@
 {#snippet renderOpenUICanvas(snap: LiveOpenUIFenceSnapshot)}
   {#if liveSurfaceSnippet}
     {@render liveSurfaceSnippet(snap)}
+  {:else if registeredLiveBridge}
+    {@const RegisteredComp = registeredLiveBridge.component}
+    <RegisteredComp
+      dsl={snap.rawBody}
+      streaming={!snap.complete}
+      {...registeredLiveBridge.baseProps}
+    />
   {:else}
     <div
       class="svadmin-ai__openui-live"

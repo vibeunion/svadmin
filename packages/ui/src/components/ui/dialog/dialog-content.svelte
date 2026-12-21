@@ -19,6 +19,7 @@
 	import { Maximize2, Minimize2, Loader2 } from '@lucide/svelte';
 	import XIcon from '@lucide/svelte/icons/x';
 	import { buildWatermarkOverlayStyle, getWatermarkContext } from "../../watermark-context.js";
+	import { createDragSafeBackdropGuard } from "../../../backdrop-dismiss-guard.js";
 	import {
 		acquireBodyScrollLock,
 		isTopmostOverlayLayer,
@@ -61,6 +62,7 @@
 		afterClose,
 		preventScroll: preventScrollProp = undefined,
 		onEscapeKeydown: userOnEscapeKeydown = undefined,
+		onInteractOutside: userOnInteractOutside = undefined,
 		classNames,
 		styles: slotStyles,
 		...restProps
@@ -155,6 +157,7 @@
 	let offsetX = $state(0);
 	let offsetY = $state(0);
 	let overlayStackTick = $state(0);
+	const backdropGuard = createDragSafeBackdropGuard();
 	const dialogLayerToken = Symbol('svadmin-dialog-layer');
 	const effectivePreventScroll = $derived(preventScrollProp ?? true);
 	const isDialogTopmost = $derived.by(() => {
@@ -191,6 +194,7 @@
 
 		syncLocks(isOpen);
 		if (isOpen) {
+			backdropGuard.markOpened();
 			if (!hasOpened) hasOpened = true;
 			queueMicrotask(() => {
 				if (prevOpen) afterOpen?.();
@@ -201,6 +205,7 @@
 				syncLocks(nextOpen);
 				if (nextOpen && !prevOpen) {
 					prevOpen = true;
+					backdropGuard.markOpened();
 					if (!hasOpened) hasOpened = true;
 					queueMicrotask(() => {
 						afterOpen?.();
@@ -286,6 +291,7 @@
 	});
 
 	function handlePointerDown(event: PointerEvent) {
+		backdropGuard.onContentPointerDown();
 		if (!effectiveDraggable || fullscreen || event.button !== 0) return;
 		const target = event.target instanceof HTMLElement ? event.target : null;
 		if (!target) return;
@@ -340,7 +346,12 @@
 
 <DialogPortal {...portalProps}>
 	{#if effectiveMask}
-		<DialogOverlay class={anatomy.classes.overlay} style={joinInlineStyles(zIndex !== undefined ? `z-index: ${zIndex - 1}` : undefined, anatomy.styles.overlay)} />
+		<DialogOverlay
+			class={anatomy.classes.overlay}
+			style={joinInlineStyles(zIndex !== undefined ? `z-index: ${zIndex - 1}` : undefined, anatomy.styles.overlay)}
+			onpointerdown={(e) => backdropGuard.onBackdropPointerDown(e)}
+			onpointerup={(e) => backdropGuard.onBackdropPointerUp(e)}
+		/>
 	{/if}
 	<DialogPrimitive.Content
 		bind:ref
@@ -358,6 +369,13 @@
 		aria-busy={loading ? 'true' : undefined}
 		preventScroll={false}
 		interactOutsideBehavior={effectiveCloseOnOverlay ? 'close' : 'ignore'}
+		onInteractOutside={(event) => {
+			if (!backdropGuard.shouldAllowDismiss(event)) {
+				event.preventDefault();
+				return;
+			}
+			userOnInteractOutside?.(event);
+		}}
 		escapeKeydownBehavior={effectiveEscToClose || !isDialogTopmost ? 'close' : 'ignore'}
 		onEscapeKeydown={(event) => {
 			if (!isTopmostOverlayLayer(dialogLayerToken)) {

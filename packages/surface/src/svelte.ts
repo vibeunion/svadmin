@@ -25,3 +25,12 @@ export type {
   SurfaceWidgetRegistration,
   SurfaceWidgetRendererProps,
 } from './catalog.js';
+export { default as LiveOpenUISurfaceBridge } from './components/LiveOpenUISurfaceBridge.svelte';
+export type { LiveOpenUISurfaceBridgeProps } from './components/LiveOpenUISurfaceBridge.svelte';
+export {
+  LIVE_OPENUI_RENDERER_GLOBAL_KEY,
+  installLiveOpenUISurfaceBridge,
+  uninstallLiveOpenUISurfaceBridge,
+  type InstallLiveOpenUISurfaceBridgeOptions,
+  type InstalledLiveOpenUIBridgeEntry,
+} from './live-bridge-installer.js';

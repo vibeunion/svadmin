@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import { onMount, tick } from 'svelte';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { formatMiddleEllipsis, splitPreservedSuffix } from '../middle-ellipsis.js';
   import { cn } from '../utils.js';
 
   const i18n = useTranslation();
@@ -14,13 +15,19 @@
     expanded?: boolean | undefined;
     expandText?: string | undefined;
     collapseText?: string | undefined;
+    /** 可选纯文本源（配合 `suffixCount` 执行零回流后缀保留中间省略）。 */
+    text?: string | undefined;
+    /** 中间省略时精确保留的末尾字符（码点）数量，例如文件扩展名或哈希尾号。 */
+    suffixCount?: number | undefined;
+    /** 可选确定性字符预算上限；未传时使用 CSS 双段零回流自适应截断。 */
+    maxChars?: number | undefined;
     suffix?: string | undefined;
     tooltip?: string | undefined;
     /** 展开按钮的附加说明，例如“展开全部 12 条”。 */
     expandLabel?: string | undefined;
     class?: string | undefined;
     onExpand?: ((expanded: boolean) => void) | undefined;
-    children: Snippet;
+    children?: Snippet | undefined;
   }
 
   let {
@@ -29,6 +36,9 @@
     expanded = $bindable(false),
     expandText,
     collapseText,
+    text,
+    suffixCount,
+    maxChars,
     suffix,
     tooltip,
     expandLabel,
@@ -39,11 +49,31 @@
 
   let contentEl = $state<HTMLElement | null>(null);
   let overflowing = $state(false);
+  const useMiddleEllipsis = $derived(!expanded && typeof suffixCount === 'number' && suffixCount > 0 && Boolean(text));
+  const staticMiddle = $derived(
+    useMiddleEllipsis && text && typeof maxChars === 'number' && maxChars > 0
+      ? formatMiddleEllipsis(text, maxChars, suffixCount ?? 0)
+      : null,
+  );
+  const splitMiddle = $derived(
+    useMiddleEllipsis && text && !staticMiddle
+      ? splitPreservedSuffix(text, suffixCount ?? 0)
+      : null,
+  );
 
   function measure(): void {
     const element = contentEl;
     // 展开状态没有 clamp，无法量出真实溢出高度；保留上一次测量结果。
     if (!element || expanded) return;
+    if (staticMiddle) {
+      overflowing = staticMiddle.truncated;
+      return;
+    }
+    if (splitMiddle) {
+      const headEl = element.querySelector<HTMLElement>('[data-middle-ellipsis-head]');
+      overflowing = headEl ? headEl.scrollWidth > headEl.clientWidth + 1 : false;
+      return;
+    }
     overflowing = element.scrollHeight > element.clientHeight + 1;
   }
 
@@ -77,10 +107,20 @@
     <div
       bind:this={contentEl}
       class="svadmin-typography-ellipsis__content"
-      class:is-clamped={!expanded}
+      class:is-clamped={!expanded && !useMiddleEllipsis}
+      class:is-middle-ellipsis={useMiddleEllipsis}
+      data-middle-ellipsis={useMiddleEllipsis ? 'true' : undefined}
       title={tooltip}
     >
-      {@render children()}
+      {#if staticMiddle}
+        <span data-middle-ellipsis-static>{staticMiddle.display}</span>
+      {:else if splitMiddle}
+        <span class="svadmin-typography-ellipsis__mid-head" data-middle-ellipsis-head>{splitMiddle.head}</span><span class="svadmin-typography-ellipsis__mid-tail" data-middle-ellipsis-tail>{splitMiddle.tail}</span>
+      {:else if children}
+        {@render children()}
+      {:else if text}
+        {text}
+      {/if}
     </div>
     {#if suffix && !expanded}<span class="svadmin-typography-ellipsis__suffix text-muted-foreground">{suffix}</span>{/if}
   </div>
@@ -104,6 +144,9 @@
   .svadmin-typography-ellipsis__row { display: flex; align-items: baseline; gap: var(--svadmin-space-1); min-width: 0; }
   .svadmin-typography-ellipsis__content { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
   .svadmin-typography-ellipsis__suffix { flex: 0 0 auto; white-space: nowrap; }
+  .svadmin-typography-ellipsis__content.is-middle-ellipsis { display: inline-flex; max-width: 100%; align-items: baseline; min-width: 0; }
+  .svadmin-typography-ellipsis__mid-head { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .svadmin-typography-ellipsis__mid-tail { flex: 0 0 auto; white-space: nowrap; }
   .svadmin-typography-ellipsis__content.is-clamped {
     display: -webkit-box;
     -webkit-box-orient: vertical;

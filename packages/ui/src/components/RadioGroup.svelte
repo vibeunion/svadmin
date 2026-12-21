@@ -15,6 +15,7 @@
 <script lang="ts" generics="T extends string">
   import { setContext, type Snippet } from 'svelte';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
   import { resolveSizeToken, useComponentConfig } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { cn } from '../utils.js';
@@ -43,6 +44,9 @@
     required?: boolean;
     invalid?: boolean;
     describedby?: string;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Radio'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Radio'>> | undefined;
+    style?: string;
     class?: string;
     children?: Snippet;
     onchange?: (value: T) => void;
@@ -65,6 +69,9 @@
     required = false,
     invalid = false,
     describedby,
+    classNames,
+    styles,
+    style,
     class: className = '',
     children,
     onchange,
@@ -81,6 +88,7 @@
         ? 'button'
         : 'radio',
   );
+  const slotMap = $derived(resolveSemanticAnatomy({ component: 'Radio', props: { direction, type: effectiveType, buttonStyle, size, disabled, invalid }, baseStyles: { root: style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }));
 
   setContext<RadioGroupContext>(RADIO_GROUP_CTX, {
     getValue: () => value,
@@ -302,7 +310,8 @@
 
   <fieldset
     bind:this={groupRoot}
-    class={cn('svadmin-radio-group', className)}
+    class={cn('svadmin-radio-group', slotMap.classes.root, className)}
+    style={slotMap.styles.root}
     data-svadmin-radio-group
     data-type={type}
     data-size={size}
@@ -336,7 +345,9 @@
             effectiveType === 'card' && 'rounded-md border border-border px-3 py-2.5 transition-colors hover:border-primary/60',
             isChecked && effectiveType === 'button' && 'svadmin-radio-group__button-option--checked',
             isChecked && effectiveType === 'card' && 'border-primary bg-primary/5',
+            slotMap.classes.item,
           )}
+          style={slotMap.styles.item}
           class:svadmin-radio-group__option--disabled={disabled || option.disabled}
           data-checked={isChecked ? 'true' : undefined}
           for={inputId}
@@ -353,9 +364,10 @@
             tabindex={name ? undefined : !disabled && !option.disabled && option.value === tabValue ? 0 : -1}
             onkeydown={handleKeydown}
             onchange={() => select(option)}
-            class={effectiveType === 'button' ? 'sr-only' : undefined}
+            class={cn(effectiveType === 'button' ? 'sr-only' : undefined, slotMap.classes.indicator)}
+            style={slotMap.styles.indicator}
           />
-          <span class="svadmin-radio-group__copy">
+          <span class={cn("svadmin-radio-group__copy", slotMap.classes.label)} style={slotMap.styles.label}>
             <span>{option.label}</span>
             {#if option.description && effectiveType !== 'button'}<small>{option.description}</small>{/if}
           </span>

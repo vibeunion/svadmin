@@ -173,3 +173,43 @@ export {
   type RemoteBlockFileEntry,
   type RemoteBlockRegistryManifest,
 } from './block-remote-registry.js';
+export {
+  ZERO_FOUC_DEFAULT_STORAGE_KEY,
+  buildZeroFoucThemeScript,
+  injectZeroFoucThemeScriptIntoHtml,
+  type ZeroFoucThemeScriptOptions,
+} from './zero-fouc-theme.js';
+export {
+  collectPaginatedTableExport,
+  formatTableExportCell,
+  formatTableExportRows,
+  protectSpreadsheetCell,
+  resolveVisibleExportColumns,
+  serializeTableExportCsv,
+  serializeTableExportTsv,
+  type CollectPaginatedExportOptions,
+  type FormatTableExportOptions,
+  type PaginatedExportPageResult,
+  type ResolvedExportColumn,
+  type TableExportFieldSpec,
+  type TableExportOptionEntry,
+  type TableExportValueEnumEntry,
+} from './table-export.js';
+export {
+  applyTreeCheckedStrategy,
+  expandTreeCheckedKeys,
+  type TreeCheckedStrategy,
+  type TreeCheckedStrategyOptions,
+} from './tree-checked-strategy.js';
+export {
+  formatMiddleEllipsis,
+  splitPreservedSuffix,
+  type MiddleEllipsisFormatResult,
+} from './middle-ellipsis.js';
+export {
+  createDragSafeBackdropGuard,
+  type BackdropPointerLikeEvent,
+  type DragSafeBackdropGuard,
+  type DragSafeBackdropGuardOptions,
+} from './backdrop-dismiss-guard.js';
+export type { FormListActionGuard } from './components/DynamicFormList.svelte';

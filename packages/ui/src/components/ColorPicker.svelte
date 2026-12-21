@@ -7,20 +7,9 @@
   import { componentText, resolveComponentLocale } from './component-messages.js';
   import { hasComponentConfig, isRtlDirection, useComponentConfig, type ControlVariant } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
   import { cn } from '../utils.js';
-  import {
-    DEFAULT_COLOR_PICKER_PRESETS,
-    DEFAULT_GRADIENT_SECONDARY_HEX,
-    formatColorFromHsva,
-    formatLinearGradient,
-    parseColorToHsva,
-    parseLinearGradient,
-    type ColorFormat,
-    type ColorPickerMode,
-    type GradientStop,
-    type HsvaColor,
-    type LinearGradientValue,
-  } from './color-picker-utils.js';
+  import { DEFAULT_COLOR_PICKER_PRESETS, DEFAULT_GRADIENT_SECONDARY_HEX, formatColorFromHsva, formatLinearGradient, parseColorToHsva, parseLinearGradient, type ColorFormat, type ColorPickerMode, type GradientStop, type HsvaColor, type LinearGradientValue } from './color-picker-utils.js';
 
   export type ColorPickerSize = 'mini' | 'small' | 'default' | 'large';
   export interface ColorPickerPresetGroup {
@@ -58,6 +47,7 @@
     onopenchange?: ((open: boolean) => void) | undefined;
     onOpenChange?: ((open: boolean) => void) | undefined;
     ariaLabel?: string | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'ColorPicker'>> | undefined; styles?: SemanticSlotResolver<SemanticSlotsFor<'ColorPicker'>> | undefined; style?: string | undefined;
     class?: string | undefined;
     onchange?: ((value: string) => void) | undefined;
     onChange?: ((value: string) => void) | undefined;
@@ -94,7 +84,7 @@
     open = $bindable(false),
     onopenchange,
     onOpenChange,
-    ariaLabel,
+    ariaLabel, classNames, styles, style,
     class: className = '',
     onchange,
     onChange,
@@ -131,6 +121,7 @@
     return 'default';
   });
   const variant = $derived(variantProp ?? config.variant);
+  const slotMap = $derived(resolveSemanticAnatomy({ component: 'ColorPicker', props: { size, variant, mode, format, disabled, open }, baseStyles: { root: style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }));
 
   let initialized = false;
   $effect.pre(() => {
@@ -404,7 +395,7 @@
 </script>
 
 {#if !useRichPanel}
-  <div class={cn('svadmin-color-picker-root inline-flex flex-col gap-1.5', className)}>
+  <div class={cn('svadmin-color-picker-root inline-flex flex-col gap-1.5', slotMap.classes.root, className)} style={slotMap.styles.root}>
     <div class="inline-flex items-center gap-2">
       <input
         class="svadmin-color-picker"
@@ -450,7 +441,7 @@
     {/if}
   </div>
 {:else}
-  <div bind:this={rootEl} class={cn('svadmin-color-picker-root inline-flex items-center gap-2', className)} data-svadmin-component="ColorPicker">
+  <div bind:this={rootEl} class={cn('svadmin-color-picker-root inline-flex items-center gap-2', slotMap.classes.root, className)} style={slotMap.styles.root} data-svadmin-component="ColorPicker">
     {#if name}
       <input type="hidden" {name} {value} {disabled} />
     {/if}
@@ -476,17 +467,17 @@
             data-invalid={invalid || undefined}
             aria-label={ariaLabel ?? componentText(i18n, activeLocale, 'colorPicker.placeholder', config.localeMessages)}
             aria-describedby={describedby}
-            class="svadmin-color-picker svadmin-color-picker__trigger inline-flex items-center justify-center"
+            class={cn("svadmin-color-picker svadmin-color-picker__trigger inline-flex items-center justify-center", slotMap.classes.trigger)} style={slotMap.styles.trigger}
           >
             <span
-              class="svadmin-color-picker__swatch-fill h-full w-full rounded-xs"
+              class={cn("svadmin-color-picker__swatch-fill h-full w-full rounded-xs", slotMap.classes.swatch)}
               style={value ? `background: ${value};` : undefined}
             ></span>
           </button>
         {/snippet}
       </Popover.Trigger>
       <Popover.Content
-        class="svadmin-color-panel w-64 p-3"
+        class={cn("svadmin-color-panel w-64 p-3", slotMap.classes.panel)} style={slotMap.styles.panel}
         side={placement.startsWith('top') ? 'top' : 'bottom'}
         align={placement.endsWith('Right') ? 'end' : 'start'}
         dir={isRtl ? 'rtl' : 'ltr'}
@@ -512,7 +503,7 @@
         {/if}
 
         {#if mode === 'gradient'}
-          <div class="mb-3 space-y-2 border-b border-border pb-2" data-svadmin-gradient-panel>
+          <div class={cn("mb-3 space-y-2 border-b border-border pb-2", slotMap.classes.gradientBar)} style={slotMap.styles.gradientBar} data-svadmin-gradient-panel>
             <div
               class="h-5 w-full rounded border border-border"
               style={`background: ${formatLinearGradient(gradient)};`}
@@ -690,7 +681,7 @@
           </div>
 
           {#if presetGroups.length > 0 || mergedHistory.length > 0}
-            <div class="space-y-1.5 border-t border-border pt-2">
+            <div class={cn("space-y-1.5 border-t border-border pt-2", slotMap.classes.presets)} style={slotMap.styles.presets}>
               {#each presetGroups as group (group.label)}
                 <div>
                   <div class="mb-1 text-xs text-muted-foreground">{group.label}</div>

@@ -6,12 +6,10 @@
   import { getLocaleDisplayName, isRtlLocale } from '@svadmin/core/locales/loader';
   import type { AccessMap, Identity, MenuItem } from '@svadmin/core';
   import { getPath } from '../router-state.svelte.js';
-  import {
-    hasActiveMenuDescendant,
-    resolveActiveParentKeys,
-    resolveSidebarItemPath,
-    transformSidebarMenuItems,
-  } from './admin-route-helpers.js';
+  import { hasActiveMenuDescendant, resolveActiveParentKeys, resolveSidebarItemPath, transformSidebarMenuItems } from './admin-route-helpers.js';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
+  import { useComponentConfig } from './component-config.js';
+  import { cn } from '../utils.js';
   import { evaluateSyncAccess, type SyncAccessRequirement } from './custom-route-access.js';
   import { useTranslation } from '@svadmin/core/i18n';
 
@@ -78,9 +76,7 @@
     onUserClick,
     showBrand = true,
     offsetTop = false,
-    tenants,
-    currentTenantId,
-    onTenantSwitch,
+    tenants, currentTenantId, onTenantSwitch, classNames, styles, style, class: className = '',
   }: {
     collapsed: boolean;
     identity: Identity | null;
@@ -109,7 +105,10 @@
     tenants?: Tenant[] | undefined;
     currentTenantId?: string | undefined;
     onTenantSwitch?: ((tenantId: string) => void) | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Sidebar'>> | undefined; styles?: SemanticSlotResolver<SemanticSlotsFor<'Sidebar'>> | undefined; style?: string; class?: string;
   } = $props();
+  const config = useComponentConfig();
+  const slotMap = $derived(resolveSemanticAnatomy({ component: 'Sidebar', props: { collapsed, searchable, accordion, loading, resizable, siderMenuType }, baseStyles: { root: ['background-color: var(--sidebar)', style].filter(Boolean).join('; ') }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }));
   const adminContext = captureAdminContext();
   const effectiveTenantId = $derived(
     currentTenantId ?? (adminContext.tenant?.tenantId !== undefined ? String(adminContext.tenant.tenantId) : undefined),
@@ -364,13 +363,13 @@
   data-svadmin-sidebar
   data-sidebar-expanded={!collapsed ? 'true' : undefined}
   aria-label={i18n.t('common.mainNavigation')}
-  class="{offsetTop ? 'fixed top-[var(--svadmin-shell-topbar-h)] bottom-0' : 'fixed inset-y-0'} start-0 z-30 flex flex-col border-e border-border/40 transition-all duration-300"
-  style="background-color: var(--sidebar);"
+  class={cn(offsetTop ? "fixed top-[var(--svadmin-shell-topbar-h)] bottom-0" : "fixed inset-y-0", "start-0 z-30 flex flex-col border-e border-border/40 transition-all duration-300", slotMap.classes.root, className)}
+  style={slotMap.styles.root}
   class:svadmin-sidebar-expanded={!collapsed}
   class:svadmin-sidebar-collapsed={collapsed}
 >
   {#if showBrand}
-    <div class="flex h-[var(--svadmin-shell-topbar-h)] items-center shrink-0" class:px-5={!collapsed} class:justify-center={collapsed}>
+    <div class={cn("flex h-[var(--svadmin-shell-topbar-h)] items-center shrink-0", slotMap.classes.header)} style={slotMap.styles.header} class:px-5={!collapsed} class:justify-center={collapsed}>
       {#if !collapsed}
         <a href={formatSidebarLink('/')} class="group flex items-center gap-2.5 min-w-0" title={title} onclick={(e) => { e.preventDefault(); adminContext.navigate('/'); }}>
           <SvadminLogo />
@@ -421,7 +420,7 @@
       </div>
     </div>
   {/if}
-  <nav aria-label={i18n.t('common.menu')} data-sidebar-density={density} data-sider-menu-type={siderMenuType} class={collapsed ? 'pb-4 px-2' : 'pb-4 px-[10px]'}>
+  <nav aria-label={i18n.t('common.menu')} data-sidebar-density={density} data-sider-menu-type={siderMenuType} class={cn(collapsed ? "pb-4 px-2" : "pb-4 px-[10px]", slotMap.classes.nav)} style={slotMap.styles.nav}>
     {#if loading}
       <div class="space-y-2 py-2" data-svadmin-sidebar-loading="true" role="status" aria-label={componentText(i18n, i18n.locale, 'sidebar.loadingMenu')}>
         {#each [1, 2, 3, 4] as row (row)}
@@ -547,7 +546,7 @@
   {/if}
   </ScrollArea>
 
-  <div class="shrink-0 border-t border-border/40">
+  <div class={cn("shrink-0 border-t border-border/40", slotMap.classes.footer)} style={slotMap.styles.footer}>
     {#if showSidebarFooterControls && !collapsed}
       <div class="px-3 pt-3 pb-1">
         <div class="relative" bind:this={colorPickerRef}>
@@ -742,7 +741,7 @@
       aria-valuemin={180}
       aria-valuemax={320}
       aria-valuenow={menuWidth ?? prefs.menuWidth}
-      class="absolute inset-y-0 end-0 z-10 w-1.5 cursor-col-resize bg-transparent hover:bg-primary/30 transition-colors focus-visible:bg-primary/40 outline-none"
+      class={cn("absolute inset-y-0 end-0 z-10 w-1.5 cursor-col-resize bg-transparent hover:bg-primary/30 transition-colors focus-visible:bg-primary/40 outline-none", slotMap.classes.rail)} style={slotMap.styles.rail}
       onpointerdown={startSidebarResize}
       onkeydown={(e) => {
         const currentWidth = menuWidth ?? prefs.menuWidth;

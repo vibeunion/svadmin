@@ -14,6 +14,8 @@
     copiedTitle?: string | undefined;
     errorTitle?: string | undefined;
     disabled?: boolean;
+    /** 点击复制按钮时是否阻止事件冒泡（默认 true，避免误触可点击表格行或卡片）。 */
+    stopPropagation?: boolean | undefined;
     /** How long the copied/error state stays visible. */
     resetDelayMs?: number | undefined;
     oncopy?: ((value: string) => void) | undefined;
@@ -30,6 +32,7 @@
     copiedTitle = undefined,
     errorTitle = undefined,
     disabled = false,
+    stopPropagation = true,
     resetDelayMs = 1500,
     oncopy,
     class: className = '',
@@ -100,18 +103,31 @@
     destroyed = true;
     clearTimer();
   });
+
+  function bindCopyButtonClick(node: HTMLButtonElement): { destroy: () => void } {
+    const handler = (event: MouseEvent): void => {
+      if (stopPropagation) event.stopPropagation();
+      void copyValue();
+    };
+    node.addEventListener('click', handler);
+    return {
+      destroy() {
+        node.removeEventListener('click', handler);
+      },
+    };
+  }
 </script>
 
 <span class="svadmin-copy-button-host">
   <button
     type="button"
+    use:bindCopyButtonClick
     class={cn('svadmin-copy-button', className)}
     data-svadmin-copy-button
     data-state={error ? 'error' : copied ? 'copied' : 'idle'}
     disabled={isDisabled}
     aria-label={accessibleLabel}
     title={buttonTitle}
-    onclick={() => void copyValue()}
   >
     {#if error}
       <CircleAlert size={14} aria-hidden="true" />

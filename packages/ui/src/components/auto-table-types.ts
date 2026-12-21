@@ -67,6 +67,8 @@ export interface AutoTableColumnField extends FieldDefinition {
   filterSearch?: boolean | undefined;
   /** 表头自定义筛选下拉渲染插槽 */
   filterDropdown?: Snippet<[ColumnHeaderFilterDropdownContext]> | undefined;
+  /** 导出时自定义单元格格式化回调（优先于 valueEnum / options 默认映射）。 */
+  exportFormatter?: ((value: unknown, record: Record<string, unknown>, rowIndex: number) => string | number | boolean | null) | undefined;
 }
 
 export interface AutoTableFormRef {

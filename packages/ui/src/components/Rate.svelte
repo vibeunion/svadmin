@@ -3,6 +3,7 @@
   import type { Snippet } from 'svelte';
   import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
   import * as Tooltip from './ui/tooltip/index.js';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
   import { hasComponentConfig, isRtlDirection, resolveSizeToken, useComponentConfig } from './component-config.js';
   import { resolveComponentLocale } from './component-messages.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
@@ -30,6 +31,9 @@
     grading?: boolean | undefined;
     /** Custom star color or per-index color map */
     color?: string | Record<number, string> | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Rate'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Rate'>> | undefined;
+    style?: string | undefined;
     class?: string | undefined;
     onchange?: ((value: number) => void) | undefined;
     onChange?: ((value: number) => void) | undefined;
@@ -55,6 +59,9 @@
     tooltips,
     grading = false,
     color,
+    classNames,
+    styles,
+    style,
     class: className = '',
     onchange,
     onChange,
@@ -96,6 +103,7 @@
     sizeProp ?? resolveSizeToken(undefined, config, formCtx?.size()),
   );
   const resolvedReadonly = $derived(readOnly ?? readonly);
+  const slotMap = $derived(resolveSemanticAnatomy({ component: 'Rate', props: { value, count, disabled, readonly: resolvedReadonly, size, grading }, baseStyles: { root: style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }));
 
   let initialized = false;
   $effect.pre(() => {
@@ -190,7 +198,8 @@
 </script>
 
 <div
-  class={cn('svadmin-rate', className)}
+  class={cn('svadmin-rate', slotMap.classes.root, className)}
+  style={slotMap.styles.root}
   role="radiogroup"
   tabindex={-1}
   aria-label={resolvedAriaLabel}
@@ -229,6 +238,8 @@
         tabindex={disabled || resolvedReadonly ? -1 : rating === focusRating ? 0 : -1}
         disabled={disabled}
         data-rate-mood={grading ? rating : undefined}
+        class={slotMap.classes.item}
+        style={slotMap.styles.item}
         class:svadmin-rate__button--filled={isFilled || isHalf}
         class:svadmin-rate__button--half={isHalf}
         class:svadmin-rate__button--readonly={resolvedReadonly}
@@ -244,7 +255,7 @@
         }}
         onkeydown={(event) => handleKeydown(event, index)}
       >
-        <span class="svadmin-rate__star-wrapper">
+        <span class={cn("svadmin-rate__star-wrapper", slotMap.classes.icon)} style={slotMap.styles.icon}>
           {#if character !== undefined}
             {#if isHalf}
               <span class="svadmin-rate__half svadmin-rate__character text-warning" aria-hidden="true">

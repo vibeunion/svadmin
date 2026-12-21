@@ -2,37 +2,35 @@
   import type { Snippet } from 'svelte';
   import { Menu, X } from '@lucide/svelte';
   import { useTranslation } from '@svadmin/core/i18n';
+  import {
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
+  import { useComponentConfig } from './component-config.js';
   import { cn } from '../utils.js';
 
   type Width = 'narrow' | 'default' | 'wide' | 'full';
   type ScrollOwner = 'window' | 'main';
   interface Props {
-    /** Page content; typically a `PagePattern` or `ContentPageShell`. */
     children: Snippet;
-    /** Navigation region. The host owns links and routing; the shell owns layout. */
     sidebar?: Snippet;
-    /** Optional bottom region outside the scrollable navigation. Requires `sidebar`. */
     sidebarFooter?: Snippet;
-    /** Leading topbar region, rendered before the mobile navigation trigger. */
     topbarStart?: Snippet;
-    /** Topbar region between the leading and trailing slots (search, breadcrumbs…). */
     topbar?: Snippet;
-    /** Trailing topbar actions (account menu, notifications…). */
     topbarEnd?: Snippet;
-    /** Optional secondary column for detail/workspace pages. */
     aside?: Snippet;
     footer?: Snippet;
     width?: Width;
-    /** Scroll container ownership: 'window' (default document scroll) or 'main' (locked 100dvh viewport with internal main scroll). */
     scrollOwner?: ScrollOwner;
-    /** Collapses the navigation rail to icons. Host-controlled, presentation only. */
     collapsed?: boolean;
-    /** Open state of the below-breakpoint navigation drawer. */
     mobileOpen?: boolean;
-    /** Accessible name for the primary landmark. */
     label?: string;
     skipLabel?: string;
     contentId?: string;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'AppShell'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'AppShell'>> | undefined;
+    style?: string;
     class?: string;
   }
 
@@ -52,16 +50,30 @@
     label,
     skipLabel,
     contentId,
+    classNames,
+    styles,
+    style,
     class: className = '',
   }: Props = $props();
 
   const generatedId = $props.id();
   const i18n = useTranslation();
+  const config = useComponentConfig();
   const mainId = $derived(contentId ?? generatedId);
   const sidebarId = $derived(`${generatedId}-sidebar`);
-  // 未提供可读名称时退回通用文案，避免出现没有可访问名的 <main>。
   const resolvedLabel = $derived(label ?? i18n.t('common.mainNavigation'));
   const resolvedSkipLabel = $derived(skipLabel ?? i18n.t('common.skipToMainContent'));
+  const slotMap = $derived(
+    resolveSemanticAnatomy({
+      component: 'AppShell',
+      props: { width, scrollOwner, collapsed, mobileOpen },
+      baseStyles: { root: style },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
 
   function closeMobileNav() {
     mobileOpen = false;
@@ -71,7 +83,6 @@
     if (event.key === 'Escape' && mobileOpen) closeMobileNav();
   }
 
-  // 宿主常用 hash 路由，不能让跳转链接把 #main 当成一次路由跳转。
   function focusMain(event: MouseEvent) {
     const target = document.getElementById(mainId);
     if (!target) return;
@@ -86,7 +97,8 @@
 <a class="svadmin-app-shell__skip" href="#{mainId}" onclick={focusMain}>{resolvedSkipLabel}</a>
 
 <div
-  class={cn('svadmin-app-shell', className)}
+  class={cn('svadmin-app-shell', slotMap.classes.root, className)}
+  style={slotMap.styles.root}
   data-sidebar={sidebar ? 'true' : undefined}
   data-aside={aside ? 'true' : undefined}
   data-collapsed={collapsed ? 'true' : undefined}
@@ -94,7 +106,7 @@
   data-width={width}
   data-scroll-owner={scrollOwner}
 >
-  <header class="svadmin-app-shell__topbar" data-slot="app-shell-topbar">
+  <header class={cn("svadmin-app-shell__topbar", slotMap.classes.header)} style={slotMap.styles.header} data-slot="app-shell-topbar">
     {#if sidebar}
       <button
         type="button"
@@ -124,7 +136,8 @@
   {#if sidebar}
     <nav
       id={sidebarId}
-      class="svadmin-app-shell__sidebar"
+      class={cn("svadmin-app-shell__sidebar", slotMap.classes.sidebar)}
+      style={slotMap.styles.sidebar}
       aria-label={resolvedLabel}
       data-slot="app-shell-sidebar"
       data-sidebar-footer={sidebarFooter ? 'true' : undefined}
@@ -146,7 +159,7 @@
     ></button>
   {/if}
 
-  <main id={mainId} class="svadmin-app-shell__main" tabindex="-1">
+  <main id={mainId} class={cn("svadmin-app-shell__main", slotMap.classes.main)} style={slotMap.styles.main} tabindex="-1">
     <div class="svadmin-app-shell__body" data-slot="app-shell-body">
       <div class="svadmin-app-shell__content" data-slot="app-shell-content">
         {@render children()}
@@ -158,7 +171,7 @@
   </main>
 
   {#if footer}
-    <footer class="svadmin-app-shell__footer" data-slot="app-shell-footer">{@render footer()}</footer>
+    <footer class={cn("svadmin-app-shell__footer", slotMap.classes.footer)} style={slotMap.styles.footer} data-slot="app-shell-footer">{@render footer()}</footer>
   {/if}
 </div>
 

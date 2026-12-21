@@ -3,6 +3,7 @@
   import { ImageOff, ZoomIn } from '@lucide/svelte';
   import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
   import ImagePreview from './ImagePreview.svelte';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
   import { useImagePreviewGroup } from './image-preview-context.js';
   import { hasComponentConfig, useComponentConfig } from './component-config.js';
   import { resolveComponentLocale } from './component-messages.js';
@@ -33,6 +34,9 @@
     fallback?: string;
     placeholder?: string | Snippet;
     error?: Snippet | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Image'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Image'>> | undefined;
+    style?: string;
     class?: string;
     children?: Snippet;
     onclick?: (event: MouseEvent) => void;
@@ -55,6 +59,9 @@
     fallback,
     placeholder,
     error,
+    classNames,
+    styles,
+    style,
     class: className = '',
     children,
     onclick,
@@ -147,6 +154,7 @@
     width === undefined ? undefined : `width:${typeof width === 'number' ? `${width}px` : width}`,
     height === undefined ? undefined : `height:${typeof height === 'number' ? `${height}px` : height}`,
   ].filter(Boolean).join(';'));
+  const slotMap = $derived(resolveSemanticAnatomy({ component: 'Image', props: { fit, rounded, preview: previewEnabled, loaded, failed }, baseStyles: { root: [sizeStyle, style].filter(Boolean).join(';') || undefined }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }));
 </script>
 
 {#snippet mediaFrame()}
@@ -161,7 +169,7 @@
       />
     {/if}
     {#if !loaded && (placeholder || loader)}
-      <span class="svadmin-image__placeholder absolute inset-0 grid place-items-center bg-muted/60 text-xs text-muted-foreground" data-svadmin-image-placeholder>
+      <span class={cn("svadmin-image__placeholder absolute inset-0 grid place-items-center bg-muted/60 text-xs text-muted-foreground", slotMap.classes.placeholder)} style={slotMap.styles.placeholder} data-svadmin-image-placeholder>
         {#if typeof loader === 'function'}
           {@render loader()}
         {:else if typeof placeholder === 'string'}
@@ -174,17 +182,17 @@
       </span>
     {/if}
     <img
-      class="svadmin-image__img"
+      class={cn("svadmin-image__img", slotMap.classes.img)}
       {src}
       {alt}
       loading="lazy"
       decoding="async"
-      style={`object-fit:${fit}`}
+      style={[`object-fit:${fit}`, slotMap.styles.img].filter(Boolean).join(";")}
       onload={() => { loaded = true; }}
       onerror={() => { failed = true; }}
     />
     {#if previewEnabled}
-      <span class="svadmin-image__overlay" aria-hidden="true" data-slot="image-overlay">
+      <span class={cn("svadmin-image__overlay", slotMap.classes.overlay)} style={slotMap.styles.overlay} aria-hidden="true" data-slot="image-overlay">
         {#if typeof previewConfig?.mask === 'string'}
           <span class="text-xs font-medium">{previewConfig.mask}</span>
         {:else if previewConfig?.mask}
@@ -242,7 +250,7 @@
   {/if}
 {/snippet}
 
-<figure class={cn('svadmin-image', className)} class:is-rounded={rounded} class:is-preview={previewEnabled} style={sizeStyle || undefined}>
+<figure class={cn('svadmin-image', slotMap.classes.root, className)} class:is-rounded={rounded} class:is-preview={previewEnabled} style={slotMap.styles.root}>
   {@render content()}
 </figure>
 {#if (previewEnabled || onclick) && previewEnabled && previewOpen && !groupCtx && resolvedPreviewSrc && !failed}

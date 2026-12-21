@@ -423,3 +423,10 @@ export {
   type SvadminDynamicDiscoveryResolver,
   type SvadminViteDiscoveryPlugin,
 } from './agent-discovery';
+export {
+  buildSvelteKitZeroFoucScript,
+  buildSvelteKitZeroFoucScript as buildZeroFoucThemeScript,
+  createZeroFoucThemeHandle,
+  injectSvelteKitZeroFoucHtml,
+  type SvelteKitZeroFoucOptions,
+} from './zero-fouc-handle';

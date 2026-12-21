@@ -9,6 +9,11 @@
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import type { HTMLImgAttributes } from "svelte/elements";
 	import type { Snippet } from "svelte";
+	import {
+		resolveSemanticAnatomy,
+		type SemanticSlotResolver,
+		type SemanticSlotsFor,
+	} from "../../../semantic-anatomy.js";
 	import { hasComponentConfig, useComponentConfig } from "../../component-config.js";
 	import { componentText, resolveComponentLocale } from "../../component-messages.js";
 
@@ -17,6 +22,8 @@
 		shape?: AvatarShapeValue;
 		color?: string;
 		fallback?: string;
+		classNames?: SemanticSlotResolver<SemanticSlotsFor<"Avatar">> | undefined;
+		styles?: SemanticSlotResolver<SemanticSlotsFor<"Avatar">> | undefined;
 		style?: string;
 		autoFixFontSize?: boolean;
 		children?: Snippet;
@@ -51,6 +58,8 @@
 		shape = "circle",
 		color,
 		fallback,
+		classNames,
+		styles,
 		class: className,
 		style,
 		autoFixFontSize = true,
@@ -101,6 +110,16 @@
 	);
 	const fallbackStyle = $derived(
 		[style, sizeStyle, customColorStyle].filter(Boolean).join("; ") || undefined
+	);
+	const slotMap = $derived(
+		resolveSemanticAnatomy({
+			component: "Avatar",
+			props: { size, shape, color, hasImage: Boolean(src && !imgError) },
+			configClassNames: config.semanticClassNames,
+			configStyles: config.semanticStyles,
+			classNames,
+			styles,
+		}),
 	);
 
 	$effect(() => {
@@ -161,16 +180,18 @@
 			"relative inline-flex",
 			triggerIcon && triggerType === "button" ? "overflow-visible" : "overflow-hidden",
 			resolveAvatarVariants({ size, shape }),
+			slotMap.classes.root,
 			className,
 		)}
-		style={mergedStyle}
+		style={[mergedStyle, slotMap.styles.root].filter(Boolean).join("; ") || undefined}
 	>
 		<img
 			bind:this={ref}
 			data-slot="avatar"
 			{src}
 			{alt}
-			class="svadmin-avatar-image rounded-[inherit]"
+			class={cn("svadmin-avatar-image rounded-[inherit]", slotMap.classes.image)}
+			style={slotMap.styles.image}
 			onerror={() => { imgError = true; }}
 			{...restProps}
 		/>
@@ -189,13 +210,14 @@
 			triggerIcon && triggerType === "button" ? "overflow-visible" : "overflow-hidden",
 			resolveAvatarVariants({ size, shape }),
 			"svadmin-avatar-fallback",
+			slotMap.classes.root,
 			className
 		)}
-		style={fallbackStyle}
+		style={[fallbackStyle, slotMap.styles.root].filter(Boolean).join("; ") || undefined}
 	>
 		<span
-			class="svadmin-avatar-fallback inline-flex size-full items-center justify-center rounded-[inherit]"
-			style={customColorStyle}
+			class={cn("svadmin-avatar-fallback inline-flex size-full items-center justify-center rounded-[inherit]", slotMap.classes.fallback)}
+			style={[customColorStyle, slotMap.styles.fallback].filter(Boolean).join("; ") || undefined}
 		>
 			<span
 				bind:this={textEl}

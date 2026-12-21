@@ -16,6 +16,7 @@
   import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
   import { Button } from './ui/button/index.js';
   import * as Dialog from './ui/dialog/index.js';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
   import { hasComponentConfig, isRtlDirection, useComponentConfig } from './component-config.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
   import { cn } from '../utils.js';
@@ -40,6 +41,9 @@
     maxScale?: number;
     maskClosable?: boolean | undefined;
     closable?: boolean | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'ImagePreview'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'ImagePreview'>> | undefined;
+    style?: string;
     class?: string;
   }
 
@@ -58,10 +62,14 @@
     maxScale = 3,
     maskClosable = true,
     closable = true,
+    classNames,
+    styles,
+    style,
     class: className = '',
   }: Props = $props();
   const i18n = useTranslation();
   const config = useComponentConfig();
+  const slotMap = $derived(resolveSemanticAnatomy({ component: 'ImagePreview', props: { open, hideTrigger, closable, maskClosable }, baseStyles: { trigger: style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }));
   const provided = hasComponentConfig();
   const activeLocale = $derived(resolveComponentLocale({
     configLocale: provided ? config.locale : undefined,
@@ -201,7 +209,7 @@
 <svelte:window onkeydown={handleKeydown} />
 
 {#if !hideTrigger}
-  <button bind:this={triggerEl} type="button" class={cn('svadmin-image-preview__trigger', className)} aria-label={previewText('imagePreview.open', `Open ${alt || 'image'} preview`, `预览${alt || '图片'}`)} onclick={() => show()}>
+  <button bind:this={triggerEl} type="button" class={cn('svadmin-image-preview__trigger', slotMap.classes.trigger, className)} style={slotMap.styles.trigger} aria-label={previewText('imagePreview.open', `Open ${alt || 'image'} preview`, `预览${alt || '图片'}`)} onclick={() => show()}>
     <img {src} {alt} loading="lazy" />
     <span class="svadmin-image-preview__overlay" aria-hidden="true"><ZoomIn size={18} /></span>
   </button>
@@ -213,7 +221,8 @@
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div
       bind:this={stageEl}
-      class="svadmin-image-preview__stage"
+      class={cn("svadmin-image-preview__stage", slotMap.classes.stage)}
+      style={slotMap.styles.stage}
       onwheel={handleWheel}
       onclick={(event) => {
         if (maskClosable && event.target === event.currentTarget) {
@@ -233,7 +242,7 @@
         onpointerup={handlePointerUp}
         onpointercancel={handlePointerUp}
       />
-      <div class="svadmin-image-preview__toolbar" role="toolbar" aria-label={previewText('imagePreview.toolbar', 'Image controls', '图片控制')}>
+      <div class={cn("svadmin-image-preview__toolbar", slotMap.classes.toolbar)} style={slotMap.styles.toolbar} role="toolbar" aria-label={previewText('imagePreview.toolbar', 'Image controls', '图片控制')}>
         {#if hasAction('zoomOut')}
           <Button variant="secondary" size="icon-sm" aria-label={previewText('imagePreview.zoomOut', 'Zoom out', '缩小')} disabled={scale <= effectiveMinScale} onclick={() => zoom(-scaleStep)}><ZoomOut size={16} /></Button>
         {/if}
@@ -272,7 +281,7 @@
       {/if}
     </div>
     {#if gallery.length > 1}
-      <div class="svadmin-image-preview__thumbs">
+      <div class={cn("svadmin-image-preview__thumbs", slotMap.classes.thumbs)} style={slotMap.styles.thumbs}>
         {#each gallery as image, item (`${item}-${image.src}`)}
           <button type="button" aria-label={image.alt} aria-pressed={item === index} onclick={() => { index = item; resetView(); }}>
             <img src={image.src} alt="" />
@@ -283,7 +292,7 @@
     {#if closable}
       <Dialog.Close>
         {#snippet child({ props })}
-          <Button {...props} variant="ghost" size="icon-sm" class="svadmin-image-preview__close" aria-label={previewText('imagePreview.close', 'Close preview', '关闭预览')}><X size={18} /></Button>
+          <Button {...props} variant="ghost" size="icon-sm" class={cn("svadmin-image-preview__close", slotMap.classes.close)} style={slotMap.styles.close} aria-label={previewText('imagePreview.close', 'Close preview', '关闭预览')}><X size={18} /></Button>
         {/snippet}
       </Dialog.Close>
     {/if}

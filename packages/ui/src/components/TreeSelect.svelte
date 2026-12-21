@@ -10,6 +10,7 @@
   import * as Popover from './ui/popover/index.js';
   import { Badge } from './ui/badge/index.js';
   import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
   import { hasComponentConfig, useComponentConfig, useRenderEmpty } from './component-config.js';
   import { resolveComponentLocale } from './component-messages.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
@@ -60,6 +61,10 @@
     onTreeExpand?: ((keys: (string | number)[]) => void) | undefined;
     filterTreeNode?: boolean | ((inputValue: string, treeNode: SelectOption) => boolean) | undefined;
     loading?: boolean | undefined;
+    checkedStrategy?: 'all' | 'parent' | 'child' | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'TreeSelect'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'TreeSelect'>> | undefined;
+    style?: string | undefined;
     onchange?(value: TreeSelectEmitValue): void;
     onChange?(value: TreeSelectEmitValue): void;
   };
@@ -68,16 +73,18 @@
     id, ariaLabel, describedby, invalid = false, options = $bindable([]), treeData, data,
     value = $bindable(undefined), defaultValue, multiple = false, treeCheckable = false,
     maxTagCount, maxTagPlaceholder, checkStrictly = false, treeCheckStrictly, onSearch, placeholder,
-    showCheckedStrategy = 'child', searchable = true, showSearch, onlyLeafSelectable = false,
+    showCheckedStrategy = 'child', checkedStrategy, searchable = true, showSearch, onlyLeafSelectable = false,
     disabled: disabledProp, size: sizeProp, variant: variantProp, status = 'normal',
     fieldNames, allowClear = true, labelInValue = false, tagRender, treeLine = false,
     defaultExpandAll = false, expandedKeys = $bindable(undefined), defaultExpandedKeys, onTreeExpand,
     filterTreeNode, loading = false,
     loadChildren, loadMore, virtualized = true, itemHeight = 36, viewportHeight = 280,
+    classNames, styles, style,
     class: className, onchange, onChange,
   }: LocalProps = $props();
 
   const effectiveMultiple = $derived(multiple || treeCheckable);
+  const effectiveCheckedStrategy = $derived(checkedStrategy ?? showCheckedStrategy);
   const effectiveCheckStrictly = $derived(treeCheckStrictly ?? checkStrictly);
   const effectiveLoadChildren = $derived(loadMore ?? loadChildren);
   const config = useComponentConfig();
@@ -86,6 +93,7 @@
   const activeLocale = $derived(resolveComponentLocale({ configLocale: provided ? config.locale : undefined, i18nLocale: i18n.locale }));
   const formCtx = useOptionalDeclarativeFormContext();
   const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
+  const slotMap = $derived(resolveSemanticAnatomy({ component: 'TreeSelect', props: { disabled, multiple: effectiveMultiple, status, checkedStrategy: effectiveCheckedStrategy }, baseStyles: { root: style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }));
 
   let initialTreeSelectSync = false;
   $effect.pre(() => {
@@ -309,7 +317,7 @@
   function toggleMultipleKeys(keys: (string | number)[], forceRemove?: boolean): void {
     const next = computeTreeMultipleSelectionNext({
       keys, forceRemove, checkStrictly: effectiveCheckStrictly, selectedValues, selectedLeafSet,
-      isSelected, effectiveOptions, optionMap, disabledValues, showCheckedStrategy,
+      isSelected, effectiveOptions, optionMap, disabledValues, showCheckedStrategy: effectiveCheckedStrategy,
     });
     const out = (labelInValue
       ? next.map((v) => formatTreeSelectEmitItem(v, true, optionMap, labeledCache))
@@ -412,7 +420,7 @@
   });
 </script>
 
-<div class={cn('relative w-full', className)} data-size={resolvedControlSize} data-status={status !== 'normal' ? status : undefined} data-tree-line={treeLine ? 'true' : undefined} data-testid="tree-select">
+<div class={cn('relative w-full', slotMap.classes.root, className)} style={slotMap.styles.root} data-checked-strategy={effectiveCheckedStrategy} data-size={resolvedControlSize} data-status={status !== 'normal' ? status : undefined} data-tree-line={treeLine ? 'true' : undefined} data-testid="tree-select">
   <Popover.Root bind:open>
     <Popover.Trigger id={triggerId} {disabled} class="w-full">
       {#snippet child({ props })}
@@ -430,8 +438,10 @@
             resolvedControlSize === 'large' && 'min-h-9 h-9 px-3.5 text-sm',
             status === 'error' && 'border-destructive',
             status === 'warning' && 'border-warning',
-            open && 'ring-2 ring-ring ring-offset-2'
+            open && 'ring-2 ring-ring ring-offset-2',
+            slotMap.classes.trigger,
           )}
+          style={slotMap.styles.trigger}
         >
           <button
             {...props}
@@ -460,7 +470,7 @@
                 {#if tagRender}
                   {@render tagRender({ value: val, label: lbl, closable: !disabled, onClose: () => removeSingle(val) })}
                 {:else}
-                <Badge variant="secondary" class="h-5 px-1.5 py-0 text-[11px] gap-1 shrink-0">
+                <Badge variant="secondary" class={cn("h-5 px-1.5 py-0 text-[11px] gap-1 shrink-0", slotMap.classes.tag)} style={slotMap.styles.tag}>
                   <span>{lbl}</span>
                   {#if !disabled}
                     <button type="button" tabindex="0"

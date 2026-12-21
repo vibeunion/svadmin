@@ -2,6 +2,11 @@
   import type { Snippet } from "svelte";
   import { ChevronUp } from "@lucide/svelte";
   import { useTranslation } from "@svadmin/core/i18n";
+  import {
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from "../semantic-anatomy.js";
   import { hasComponentConfig, useComponentConfig } from "./component-config.js";
   import { resolveComponentLocale } from "./component-messages.js";
   import { cn } from "../utils.js";
@@ -11,6 +16,8 @@
     visibleHeight?: number;
     target?: string | HTMLElement | Window | (() => HTMLElement | Window | null | undefined) | undefined;
     label?: string;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<"BackTop">> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<"BackTop">> | undefined;
     class?: string;
     style?: string;
     duration?: number;
@@ -24,6 +31,8 @@
     visibleHeight,
     target,
     label,
+    classNames,
+    styles,
     class: className = "",
     style,
     duration: durationProp,
@@ -52,6 +61,17 @@
 
   let visible = $state(false);
   const effectiveThreshold = $derived(visibleHeight ?? threshold);
+  const slotMap = $derived(
+    resolveSemanticAnatomy({
+      component: "BackTop",
+      props: { visible, threshold: effectiveThreshold, duration },
+      baseStyles: { root: style },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
 
   function resolveTarget(): HTMLElement | Window | null {
     if (typeof window === "undefined") return null;
@@ -97,7 +117,6 @@
       const step = (now: number) => {
         const elapsed = Math.max(0, now - startTime);
         const progress = Math.min(1, elapsed / duration);
-        // easeInOutCubic
         const eased = progress < 0.5 ? 4 * progress * progress * progress : 1 - Math.pow(-2 * progress + 2, 3) / 2;
         const nextTop = Math.max(0, Math.round(startTop * (1 - eased)));
         el.scrollTo({ top: nextTop, behavior: "auto" });
@@ -117,8 +136,8 @@
 {#if visible}
   <button
     type="button"
-    class={cn("svadmin-back-top", className)}
-    {style}
+    class={cn("svadmin-back-top", slotMap.classes.root, className)}
+    style={slotMap.styles.root}
     onclick={scrollTop}
     aria-label={resolvedLabel}
     title={resolvedLabel}
@@ -128,7 +147,7 @@
     {#if children}
       {@render children()}
     {:else}
-      <ChevronUp size={16} aria-hidden="true" />
+      <span class={slotMap.classes.icon} style={slotMap.styles.icon}><ChevronUp size={16} aria-hidden="true" /></span>
     {/if}
   </button>
 {/if}

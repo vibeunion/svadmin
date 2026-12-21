@@ -18,12 +18,15 @@
   import * as Popover from './ui/popover/index.js';
   import { captureAdminContext, formatAdminTime } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
+  import { useComponentConfig } from './component-config.js';
   import { useOptionalNotificationInbox } from './notification-inbox.svelte.js';
   import { componentText } from './component-messages.js';
   import { resolveLocalizedText, resolveNotificationCategoryLabel } from './layout-nav-helpers.svelte.js';
   import { cn } from '../utils.js';
 
   const i18n = useTranslation();
+  const config = useComponentConfig();
   const adminContext = (() => {
     try { return captureAdminContext(); } catch { return undefined; }
   })();
@@ -53,6 +56,9 @@
     onclear?: (() => void | Promise<void>) | undefined;
     clearText?: string | undefined;
     onopen?: ((item: NotificationItem) => void | Promise<void>) | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Notification'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Notification'>> | undefined;
+    style?: string | undefined;
     class?: string | undefined;
   }
 
@@ -81,6 +87,9 @@
     onclear,
     clearText,
     onopen,
+    classNames,
+    styles,
+    style,
     class: className = '',
   }: Props = $props();
 
@@ -171,10 +180,16 @@
       </span>
     {/snippet}
   </Popover.Trigger>
-  <Popover.Content align="end" sideOffset={8} class="svadmin-notification-center">
+  <Popover.Content
+    align="end"
+    sideOffset={8}
+    class={cn("svadmin-notification-center", resolveSemanticAnatomy({ component: 'Notification', props: { open, loading, unreadCount: resolvedUnread }, baseStyles: { root: style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }).classes.root)}
+    style={resolveSemanticAnatomy({ component: 'Notification', props: { open, loading, unreadCount: resolvedUnread }, baseStyles: { root: style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }).styles.root}
+  >
+    {@const slotMap = resolveSemanticAnatomy({ component: 'Notification', props: { open, loading, unreadCount: resolvedUnread }, baseStyles: { root: style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles })}
     <header class="svadmin-notification-center__header">
-      <h2>{resolvedTitle}</h2>
-      <div class="flex items-center gap-1">
+      <h2 class={slotMap.classes.title} style={slotMap.styles.title}>{resolvedTitle}</h2>
+      <div class={cn("flex items-center gap-1", slotMap.classes.actions)} style={slotMap.styles.actions}>
         {#if resolvedUnread > 0 && (onreadall || sharedInbox)}
           <Button variant="ghost" size="sm" onclick={() => { sharedInbox?.markAllRead(); return onreadall?.(); }}>
             <CheckCheck size={14} aria-hidden="true" />

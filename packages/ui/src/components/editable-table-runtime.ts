@@ -1,4 +1,5 @@
 import type { Snippet } from 'svelte';
+import type { SemanticSlotResolver, SemanticSlotsFor } from '../semantic-anatomy.js';
 import type { AutoTableSummaryColumn } from './auto-table-request.js';
 import {
   applyTsvMatrixToEditableRows,
@@ -43,6 +44,9 @@ export interface EditableTableProps {
   rangeSelection?: boolean;
   autoAppendOnPaste?: boolean;
   editor?: EditableTableEditor;
+  classNames?: SemanticSlotResolver<SemanticSlotsFor<'EditableTable'>> | undefined;
+  styles?: SemanticSlotResolver<SemanticSlotsFor<'EditableTable'>> | undefined;
+  style?: string;
   class?: string;
 }
 

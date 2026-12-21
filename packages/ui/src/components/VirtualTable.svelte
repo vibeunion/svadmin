@@ -10,6 +10,7 @@
   import { observeHorizontalScrollEdges } from './auto-table-helpers.js';
   import {
     bindVirtualColumnResize, collectExpandableVirtualRowKeys, flattenVirtualTreeRows,
+    persistVirtualColumnWidthsToStorage, readVirtualColumnWidthsFromStorage,
     resolveVirtualSummaryCells, type VirtualTableSummaryProp, type VirtualTreeFlatEntry,
   } from './virtual-table-helpers.js';
   import {
@@ -70,9 +71,13 @@
     sort?: VirtualTableSortState | undefined;
     onSortChange?: (sort: VirtualTableSortState | undefined) => void;
     resizableColumns?: boolean;
+    /** 列宽拖拽本地持久化存储键（如 'svadmin:orders:col-widths'）。 */
+    columnWidthsStorageKey?: string | undefined;
     onColumnResize?: (key: string, width: number) => void;
     /** 树形子节点字段名（默认 'children'）；当行数据包含对象数组时自动启用分层折叠展开。 */
     childrenColumnName?: string | undefined;
+    /** `childrenColumnName` 的便捷别名。 */
+    childrenKey?: string | undefined;
     expandedRowKeys?: (string | number)[] | undefined;
     defaultExpandedRowKeys?: (string | number)[] | undefined;
     defaultExpandAllRows?: boolean | undefined;
@@ -110,8 +115,10 @@
     sort = $bindable(undefined),
     onSortChange,
     resizableColumns = false,
+    columnWidthsStorageKey,
     onColumnResize,
     childrenColumnName = 'children',
+    childrenKey,
     expandedRowKeys = $bindable(undefined),
     defaultExpandedRowKeys,
     defaultExpandAllRows = false,
@@ -132,6 +139,15 @@
   let headerEl: HTMLDivElement | undefined = $state();
   let summaryEl: HTMLDivElement | undefined = $state();
   let columnWidths = $state<Record<string, number>>({});
+  const effectiveChildrenCol = $derived(childrenKey ?? childrenColumnName);
+  let lastLoadedWidthKey = '';
+  $effect(() => {
+    const key = columnWidthsStorageKey ?? '';
+    if (!key || key === lastLoadedWidthKey) return;
+    lastLoadedWidthKey = key;
+    const restored = readVirtualColumnWidthsFromStorage(key);
+    if (restored) columnWidths = restored;
+  });
   let observedScope = untrack(() => scopeKey);
   const i18n = useTranslation();
   const config = useComponentConfig();
@@ -335,7 +351,7 @@
       startWidth,
       minWidth: col.minWidth ?? 60,
       onWidth: (nextWidth) => { columnWidths = { ...columnWidths, [col.key]: nextWidth }; },
-      onEnd: () => { const finalW = columnWidths[col.key]; if (finalW !== undefined) onColumnResize?.(col.key, finalW); },
+      onEnd: () => { persistVirtualColumnWidthsToStorage(columnWidthsStorageKey, columnWidths); const finalW = columnWidths[col.key]; if (finalW !== undefined) onColumnResize?.(col.key, finalW); },
     });
   }
 
@@ -343,6 +359,7 @@
     if (col.key in columnWidths) {
       const { [col.key]: _drop, ...rest } = columnWidths;
       columnWidths = rest;
+      persistVirtualColumnWidthsToStorage(columnWidthsStorageKey, rest);
     }
   }
 
@@ -353,20 +370,17 @@
     ? Math.min(4000, Math.max(16, Math.floor(height))) : 360);
   const normalizedOverscan = $derived(Number.isFinite(overscan) && overscan >= 0
     ? Math.min(100, Math.floor(overscan)) : 4);
-  let internalExpandedKeys = $state<(string | number)[]>([]);
-  let treeInitialized = false;
-  $effect.pre(() => {
-    if (!treeInitialized) {
-      treeInitialized = true;
-      if (expandedRowKeys === undefined) {
-        if (defaultExpandAllRows && childrenColumnName) {
-          internalExpandedKeys = collectExpandableVirtualRowKeys(items, rowKey, childrenColumnName);
-        } else if (defaultExpandedRowKeys) {
-          internalExpandedKeys = [...defaultExpandedRowKeys];
-        }
-      }
-    }
-  });
+  let internalExpandedKeys = $state<(string | number)[]>(
+    untrack(() =>
+      expandedRowKeys !== undefined
+        ? []
+        : defaultExpandAllRows && effectiveChildrenCol
+          ? collectExpandableVirtualRowKeys(items, rowKey, effectiveChildrenCol)
+          : defaultExpandedRowKeys
+            ? [...defaultExpandedRowKeys]
+            : [],
+    ),
+  );
 
   const activeExpandedKeys = $derived(expandedRowKeys !== undefined ? expandedRowKeys : internalExpandedKeys);
   const expandedKeySet = $derived(new Set<string | number>(activeExpandedKeys));
@@ -389,7 +403,7 @@
     flattenVirtualTreeRows({
       items,
       rowKey,
-      childrenColumnName,
+      childrenColumnName: effectiveChildrenCol,
       expandedKeySet,
       sort,
       sortableKeys: sortableKeySet,

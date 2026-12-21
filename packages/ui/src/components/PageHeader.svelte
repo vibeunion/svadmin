@@ -3,6 +3,11 @@
   import { ArrowLeft } from '@lucide/svelte';
   import Breadcrumbs from './Breadcrumbs.svelte';
   import { Button } from './ui/button/index.js';
+  import {
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import { cn } from '../utils.js';
   import { useTranslation } from '@svadmin/core/i18n';
   import { hasComponentConfig, resolveSizeToken, useComponentConfig } from './component-config.js';
@@ -23,6 +28,9 @@
     backLabel?: string;
     showBreadcrumbs?: boolean;
     headerStyle?: string;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'PageHeader'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'PageHeader'>> | undefined;
+    style?: string;
     class?: string;
   }
 
@@ -41,6 +49,9 @@
     backLabel,
     showBreadcrumbs = true,
     headerStyle,
+    classNames,
+    styles,
+    style,
     class: className = '',
   }: Props = $props();
 
@@ -54,9 +65,20 @@
   const resolvedSize = $derived(resolveSizeToken(undefined, config));
   const effectiveDescription = $derived(subTitle ?? description);
   const resolvedBackLabel = $derived(backLabel ?? componentText(i18n, activeLocale, 'common.back', config.localeMessages));
+  const slotMap = $derived(
+    resolveSemanticAnatomy({
+      component: 'PageHeader',
+      props: { size: resolvedSize, showBreadcrumbs },
+      baseStyles: { root: [headerStyle, style].filter(Boolean).join('; ') || undefined },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
 </script>
 
-<div class={cn('svadmin-page-header', className)} data-size={resolvedSize} style={headerStyle}>
+<div class={cn('svadmin-page-header', slotMap.classes.root, className)} data-size={resolvedSize} style={slotMap.styles.root}>
   {#if breadcrumb}
     <div class="svadmin-page-header__breadcrumbs">
       {@render breadcrumb()}
@@ -65,7 +87,7 @@
     <Breadcrumbs class="svadmin-page-header__breadcrumbs" />
   {/if}
   <div class="svadmin-page-header__row">
-    <div class="svadmin-page-header__heading">
+    <div class={cn("svadmin-page-header__heading", slotMap.classes.heading)} style={slotMap.styles.heading}>
       {#if back}
         {@render back()}
       {:else if typeof backIcon === 'function'}
@@ -93,7 +115,7 @@
       {/if}
       <div class="svadmin-page-header__text">
         <div class="svadmin-page-header__title-row">
-          <h1 class="svadmin-page-header__title">
+          <h1 class={cn("svadmin-page-header__title", slotMap.classes.title)} style={slotMap.styles.title}>
             {#if typeof title === 'function'}
               {@render title()}
             {:else}
@@ -107,16 +129,16 @@
           {/if}
         </div>
         {#if typeof effectiveDescription === 'function'}
-          <div class="svadmin-page-header__description">
+          <div class={cn("svadmin-page-header__description", slotMap.classes.subtitle)} style={slotMap.styles.subtitle}>
             {@render effectiveDescription()}
           </div>
         {:else if effectiveDescription}
-          <p class="svadmin-page-header__description">{effectiveDescription}</p>
+          <p class={cn("svadmin-page-header__description", slotMap.classes.subtitle)} style={slotMap.styles.subtitle}>{effectiveDescription}</p>
         {/if}
       </div>
     </div>
     {#if actions || extra}
-      <div class="svadmin-page-header__actions">
+      <div class={cn("svadmin-page-header__actions", slotMap.classes.extra)} style={slotMap.styles.extra}>
         {#if extra}
           {@render extra()}
         {/if}
@@ -127,7 +149,7 @@
     {/if}
   </div>
   {#if footer}
-    <div class="svadmin-page-header__footer">
+    <div class={cn("svadmin-page-header__footer", slotMap.classes.footer)} style={slotMap.styles.footer}>
       {@render footer()}
     </div>
   {/if}

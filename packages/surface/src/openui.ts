@@ -57,6 +57,19 @@ export {
   type OpenUISchemaCompatViolation,
   type SanitizedOpenUIProgramResult,
 } from './openui-reliability.js';
+export {
+  createOpenUILibrary,
+  defineOpenUIWidget,
+  repairOpenUIWithAutofix,
+  type DefineOpenUIWidgetOptions,
+  type ExtendOpenUILibraryOptions,
+  type OpenUIAutofixOutcome,
+  type OpenUIAutofixStatus,
+  type OpenUIAutofixSummary,
+  type OpenUILibrary,
+  type OpenUIWidgetBlueprint,
+  type RepairOpenUIWithAutofixOptions,
+} from './openui-library.js';
 
 /** Structural subset of @openuidev/lang-core's public types. The actual parser
  * factory is injected by the trusted host, avoiding a React/Zod/runtime dependency

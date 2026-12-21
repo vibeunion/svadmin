@@ -1,3 +1,10 @@
+<script module lang="ts">
+  export interface FormListActionGuard<TRow = Record<string, unknown>> {
+    beforeAddRow?: ((defaultValue: TRow, insertIndex: number, count: number) => boolean | Promise<boolean>) | undefined;
+    beforeRemoveRow?: ((index: number, count: number, item: TRow) => boolean | Promise<boolean>) | undefined;
+  }
+</script>
+
 <script lang="ts" generics="T = Record<string, unknown>">
   import { onDestroy, untrack, type Snippet } from 'svelte';
   import { Plus, Trash2, ArrowUp, ArrowDown, Copy, GripVertical } from '@lucide/svelte';
@@ -34,12 +41,13 @@
     onAfterAdd?: ((item: T, items: T[]) => void) | undefined;
     onBeforeRemove?: ((index: number, item: T) => boolean | Promise<boolean>) | undefined;
     guardRemove?: ((index: number, item: T) => boolean | Promise<boolean>) | undefined;
+    actionGuard?: FormListActionGuard<T> | undefined;
     itemRender?: Snippet<[{ item: T; index: number; body: Snippet; action: Snippet }]> | undefined;
     itemContainerRender?: Snippet<[{ item: T; index: number; content: Snippet }]> | undefined;
     creatorButtonProps?: { creatorButtonText?: string; position?: 'top' | 'bottom'; disabled?: boolean } | false | undefined;
     copyIconProps?: { tooltipText?: string; disabled?: boolean } | false | undefined;
     deleteIconProps?: { tooltipText?: string; disabled?: boolean } | false | undefined;
-    actionRef?: ((actions: { add: (item?: T) => void; remove: (index: number) => void; move: (from: number, to: number) => void; duplicate: (index: number) => void }) => void) | undefined;
+    actionRef?: ((actions: { add: (item?: T, insertIndex?: number) => void | Promise<void>; remove: (index: number) => void | Promise<void>; move: (from: number, to: number) => void; duplicate: (index: number) => void | Promise<void> }) => void) | undefined;
     onchange?: ((items: T[]) => void) | undefined;
     children?: Snippet<[{
       item: T;
@@ -75,6 +83,7 @@
     onAfterAdd,
     onBeforeRemove,
     guardRemove,
+    actionGuard,
     itemRender,
     itemContainerRender,
     creatorButtonProps,
@@ -130,18 +139,41 @@
     throw new Error('DynamicFormList requires defaultItem or createItem when adding without a value');
   }
 
-  export function add(customItem?: T): void {
+  function commitInsertItem(itemToAdd: T, insertIndex: number): void {
     if (effectiveDisabled || items.length >= maxItems) return;
-    const itemToAdd = customItem !== undefined ? cloneListItem(customItem) : createNewItem();
-    const next = [...items, itemToAdd];
+    const bounded = Math.max(0, Math.min(items.length, insertIndex));
+    const next = [...items];
+    next.splice(bounded, 0, itemToAdd);
     items = next;
     onchange?.(items);
     onAfterAdd?.(itemToAdd, next);
   }
 
+  export function add(customItem?: T, insertIndex?: number): void | Promise<void> {
+    if (effectiveDisabled || items.length >= maxItems) return;
+    const itemToAdd = customItem !== undefined ? cloneListItem(customItem) : createNewItem();
+    const targetIdx = insertIndex !== undefined && Number.isInteger(insertIndex)
+      ? Math.max(0, Math.min(items.length, insertIndex))
+      : items.length;
+    if (actionGuard?.beforeAddRow) {
+      const verdict = actionGuard.beforeAddRow(itemToAdd, targetIdx, items.length);
+      if (verdict instanceof Promise) {
+        return verdict.then((allowed) => {
+          if (allowed) commitInsertItem(itemToAdd, targetIdx);
+        });
+      }
+      if (!verdict) return;
+    }
+    commitInsertItem(itemToAdd, targetIdx);
+  }
+
   export async function remove(index: number): Promise<void> {
     if (effectiveDisabled || items.length <= minItems || !Number.isInteger(index) || index < 0 || index >= items.length) return;
     const target = items[index] as T;
+    if (actionGuard?.beforeRemoveRow) {
+      const allowed = await actionGuard.beforeRemoveRow(index, items.length, target);
+      if (!allowed) return;
+    }
     const guard = onBeforeRemove ?? guardRemove;
     if (guard) {
       const ok = await guard(index, target);
@@ -195,12 +227,10 @@
     onchange?.(items);
   }
 
-  export function duplicate(index: number): void {
+  export function duplicate(index: number): void | Promise<void> {
     if (effectiveDisabled || items.length >= maxItems || !Number.isInteger(index) || index < 0 || index >= items.length) return;
-    const next = [...items];
-    next.splice(index + 1, 0, cloneListItem(items[index] as T));
-    items = next;
-    onchange?.(items);
+    const copy = cloneListItem(items[index] as T);
+    return add(copy, index + 1);
   }
 
   function updateRowItem(rowIndex: number, nextRow: unknown): void {

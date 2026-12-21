@@ -35,6 +35,7 @@ export interface TreeSelectProps {
   onlyLeafSelectable?: boolean | undefined;
   disabled?: boolean | undefined;
   showCheckedStrategy?: CheckedStrategy | undefined;
+  checkedStrategy?: CheckedStrategy | undefined;
   allowClear?: boolean | undefined;
   loadChildren?: ((node: TreeSelectOption) => Promise<TreeSelectOption[]>) | undefined;
   loadMore?: ((node: TreeSelectOption) => Promise<TreeSelectOption[]>) | undefined;

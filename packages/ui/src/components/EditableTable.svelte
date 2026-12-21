@@ -15,6 +15,8 @@
   import { useTranslation } from '@svadmin/core/i18n';
   import { Button } from './ui/button/index.js';
   import { Plus, Trash2, Save, Loader2, Pencil, Check, X, GripVertical } from '@lucide/svelte';
+  import { resolveSemanticAnatomy } from '../semantic-anatomy.js';
+  import { useComponentConfig } from './component-config.js';
   import { componentText } from './component-messages.js';
   import { observeHorizontalScrollEdges } from './auto-table-helpers.js';
   import EditableTableCell from './EditableTableCell.svelte';
@@ -69,6 +71,8 @@
 
   const rows = $derived(editor ? editor.rows : data);
   const i18n = useTranslation();
+  const config = useComponentConfig();
+  const slotMap = $derived(resolveSemanticAnatomy({ component: 'EditableTable', props: { editableMode, count: rows.length, allowAdd, allowDelete }, baseStyles: { root: p.style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames: p.classNames, styles: p.styles }));
   const isZhLocale = $derived((i18n.locale ?? '').toLowerCase().startsWith('zh'));
 
   let isSaving = $state(false);
@@ -352,8 +356,8 @@
   );
 </script>
 
-<div class={cn('space-y-3 rounded-md border border-border bg-card p-4 shadow-xs text-xs', className)} data-svadmin-component="EditableTable" data-editable-mode={editableMode}>
-  <div class="flex items-center justify-between gap-2 pb-2 border-b border-border/60">
+<div class={cn('space-y-3 rounded-md border border-border bg-card p-4 shadow-xs text-xs', slotMap.classes.root, className)} style={slotMap.styles.root} data-svadmin-component="EditableTable" data-editable-mode={editableMode}>
+  <div class={cn("flex items-center justify-between gap-2 pb-2 border-b border-border/60", slotMap.classes.header)} style={slotMap.styles.header}>
     <div class="font-semibold text-foreground">
       {title ?? componentText(i18n, i18n.locale, 'editableTable.title')}
       <span class="text-muted-foreground font-normal">({componentText(i18n, i18n.locale, 'editableTable.records').replace('{count}', String(rows.length))})</span>
@@ -439,7 +443,9 @@
               'hover:bg-muted/20 transition-colors',
               isOver && dragDropPosition === 'before' && 'border-t-2 border-t-primary bg-primary/5',
               isOver && dragDropPosition === 'after' && 'border-b-2 border-b-primary bg-primary/5',
+              slotMap.classes.row,
             )}
+            style={slotMap.styles.row}
             data-editable-row-id={String(id)}
             data-drop-position={isOver && dragDropPosition ? dragDropPosition : undefined}
             ondragstart={(e) => {
@@ -505,6 +511,7 @@
                   col.align === 'right' && 'text-end',
                   colSticky?.sticky && 'sticky z-10 bg-card',
                   inSelectedRange && 'bg-primary/10 outline-1 outline-primary/50',
+                  slotMap.classes.cell,
                 )}
               >
                 <div class={isDragCol ? 'flex items-center gap-1.5' : undefined}>
@@ -645,7 +652,7 @@
   </div>
 
   {#if creatorEnabled && creatorPosition === 'bottom'}
-    <div class="pt-1">
+    <div class={cn("pt-1", slotMap.classes.creator)} style={slotMap.styles.creator}>
       <Button variant="outline" size="sm" class="h-8 w-full border-dashed text-xs gap-1" disabled={maxLengthReached} data-editable-max-length-reached={maxLengthReached ? 'true' : undefined} onclick={handleAddRow}>
         <Plus class="h-3.5 w-3.5" />
         {creatorText}

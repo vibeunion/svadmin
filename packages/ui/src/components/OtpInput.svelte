@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
   import { hasComponentConfig, isRtlDirection, resolveSizeToken, useComponentConfig } from './component-config.js';
   import { resolveComponentLocale } from './component-messages.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
@@ -21,6 +22,9 @@
     size?: 'mini' | 'small' | 'default' | 'large' | 'sm' | 'md' | 'lg';
     separator?: string | ((index: number) => string);
     formatter?: (char: string) => string;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'OtpInput'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'OtpInput'>> | undefined;
+    style?: string;
     class?: string;
     'aria-label'?: string;
     onchange?: (value: string) => void;
@@ -43,6 +47,9 @@
     size: sizeProp,
     separator,
     formatter,
+    classNames,
+    styles,
+    style,
     class: className = '',
     'aria-label': groupAriaLabel,
     onchange,
@@ -266,10 +273,22 @@
     md: 'h-8 w-8 text-sm',
     lg: 'h-9 w-9 text-base',
   };
+  const slotMap = $derived(
+    resolveSemanticAnatomy({
+      component: 'OtpInput',
+      props: { length, type, disabled, readonly, status, variant, size: normalizedSize },
+      baseStyles: { root: style },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
 </script>
 
 <div
-  class={cn('inline-flex items-center gap-2', className)}
+  class={cn('inline-flex items-center gap-2', slotMap.classes.root, className)}
+  style={slotMap.styles.root}
   data-svadmin-component="OtpInput"
   role="group"
   aria-label={resolvedGroupAriaLabel}
@@ -293,6 +312,7 @@
       aria-invalid={isError ? 'true' : undefined}
       data-status={isError ? 'error' : isWarning ? 'warning' : 'normal'}
       data-variant={variant}
+      style={slotMap.styles.cell}
       class={cn(
         'svadmin-otp-cell rounded-sm border text-center font-mono font-semibold transition-all outline-none',
         'focus:border-primary focus:ring-2 focus:ring-primary/20',
@@ -309,7 +329,8 @@
           : isWarning
             ? 'border-warning text-warning focus:border-warning focus:ring-warning/20'
             : undefined,
-        disabled ? 'cursor-not-allowed bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] border-border' : 'cursor-text'
+        disabled ? 'cursor-not-allowed bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] border-border' : 'cursor-text',
+        slotMap.classes.cell,
       )}
       oninput={(e) => handleInput(e, index)}
       onkeydown={(e) => handleKeyDown(e, index)}
@@ -317,7 +338,7 @@
       onfocus={(e) => (e.target as HTMLInputElement).select()}
     />
     {#if sepText}
-      <span class="svadmin-otp-separator text-muted-foreground font-mono select-none" aria-hidden="true">{sepText}</span>
+      <span class={cn("svadmin-otp-separator text-muted-foreground font-mono select-none", slotMap.classes.separator)} style={slotMap.styles.separator} aria-hidden="true">{sepText}</span>
     {/if}
   {/each}
 </div>

@@ -3,7 +3,9 @@
   import { untrack } from "svelte";
   import { CircleAlert } from "@lucide/svelte";
   import { useTranslation } from "@svadmin/core/i18n";
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from "../semantic-anatomy.js";
   import { hasComponentConfig, useComponentConfig } from "./component-config.js";
+  import { cn } from "../utils.js";
   import { componentText, resolveComponentLocale } from "./component-messages.js";
   import Button from "./ui/button/button.svelte";
   import * as Popover from "./ui/popover/index.js";
@@ -59,6 +61,9 @@
     defaultVisible,
     okButtonProps,
     cancelButtonProps,
+    classNames,
+    styles,
+    style,
     onVisibleChange,
     onConfirm,
     onOk,
@@ -88,6 +93,9 @@
     defaultVisible?: boolean;
     okButtonProps?: Record<string, unknown>;
     cancelButtonProps?: Record<string, unknown>;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<"Popconfirm">> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<"Popconfirm">> | undefined;
+    style?: string;
     onVisibleChange?: (visible: boolean) => void;
     onConfirm?: ((() => Promise<unknown>) | (() => void)) | undefined;
     onOk?: (() => Promise<unknown>) | (() => void);
@@ -99,6 +107,7 @@
   const config = useComponentConfig();
   const provided = hasComponentConfig();
   const effectiveDisabled = $derived(disabledProp ?? config.componentDisabled);
+  const slotMap = $derived(resolveSemanticAnatomy({ component: "Popconfirm", props: { risk, placement, okType, disabled: effectiveDisabled }, baseStyles: { content: style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }));
   const activeLocale = $derived(
     resolveComponentLocale({
       explicit: localeProp,
@@ -259,7 +268,8 @@
       {/snippet}
     </Popover.Trigger>
     <PopoverContent
-      class="svadmin-popconfirm"
+      class={cn("svadmin-popconfirm", slotMap.classes.content)}
+      style={slotMap.styles.content}
       data-confirm-weight="light"
       data-placement={placement}
       side={resolvedPlacement.side}
@@ -274,7 +284,7 @@
           <CircleAlert class="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
         {/if}
         <div class="flex-1">
-          <div class="svadmin-popconfirm__title leading-5">
+          <div class={cn("svadmin-popconfirm__title leading-5", slotMap.classes.title)} style={slotMap.styles.title}>
             {#if typeof title === "string"}
               {title}
             {:else if title}
@@ -283,7 +293,7 @@
           </div>
           {#if content ?? description}
             {@const bodyContent = content ?? description}
-            <div class="svadmin-popconfirm__content mt-1 text-xs text-muted-foreground">
+            <div class={cn("svadmin-popconfirm__content mt-1 text-xs text-muted-foreground", slotMap.classes.description)} style={slotMap.styles.description}>
               {#if typeof bodyContent === "string"}
                 {bodyContent}
               {:else if bodyContent}
@@ -296,7 +306,7 @@
           {/if}
         </div>
       </div>
-      <div class="svadmin-popconfirm__actions">
+      <div class={cn("svadmin-popconfirm__actions", slotMap.classes.actions)} style={slotMap.styles.actions}>
         {#if showCancel}
           <Button type="button" variant="outline" size="xs" disabled={isConfirmBusy} onclick={cancel} {...cancelButtonProps}>{cancelText}</Button>
         {/if}

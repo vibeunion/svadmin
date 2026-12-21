@@ -1,13 +1,19 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { resolveSemanticAnatomy } from '../copilot-panel-helpers.js';
   import {
     formatThoughtDuration,
     type ThoughtChainNode,
     type ThoughtChainNodeStatus,
   } from '../thought-chain.js';
 
+  type ThoughtChainSlot = 'root' | 'item' | 'icon' | 'header' | 'content' | 'footer';
+  type ThoughtSemanticResolver =
+    | Partial<Readonly<Record<ThoughtChainSlot, string | undefined>>>
+    | ((ctx: { readonly props: Readonly<Record<string, unknown>> }) => Partial<Readonly<Record<ThoughtChainSlot, string | undefined>>> | undefined);
+
   export interface ThoughtChainProps {
-    readonly items: readonly ThoughtChainNode[];
+    readonly items?: readonly ThoughtChainNode[];
     readonly collapsible?: boolean;
     readonly defaultExpandedKeys?: readonly string[];
     expandedKeys?: string[];
@@ -15,10 +21,15 @@
     readonly locale?: 'en' | 'zh';
     readonly title?: string;
     readonly class?: string;
+    readonly style?: string;
+    readonly classNames?: ThoughtSemanticResolver;
+    readonly styles?: ThoughtSemanticResolver;
   }
 
+  const THOUGHT_SLOTS = ['root', 'item', 'icon', 'header', 'content', 'footer'] as const;
+
   let {
-    items,
+    items = [],
     collapsible = true,
     defaultExpandedKeys = [],
     expandedKeys = $bindable<string[] | undefined>(undefined),
@@ -26,7 +37,21 @@
     locale = 'zh',
     title,
     class: className = '',
+    style: rootStyle,
+    classNames,
+    styles,
   }: ThoughtChainProps = $props();
+
+  const slotMap = $derived(
+    resolveSemanticAnatomy({
+      component: 'ThoughtChain',
+      slots: THOUGHT_SLOTS,
+      props: { size, locale, collapsible, count: items.length },
+      baseStyle: rootStyle,
+      classNames,
+      styles,
+    }),
+  );
 
   const isZh = $derived(locale === 'zh');
 
@@ -80,14 +105,16 @@
 </script>
 
 <section
-  class="svadmin-thought-chain {className}"
+  class="svadmin-thought-chain {slotMap.classes.root} {className}"
+  style={slotMap.styles.root}
   data-svadmin-component="ThoughtChain"
+  data-slot="thought-chain-root"
   data-testid="thought-chain"
   data-size={size}
   aria-label={title ?? (isZh ? '多步执行思维链' : 'Execution Thought Chain')}
 >
   {#if title}
-    <header class="svadmin-thought-chain__head">
+    <header class="svadmin-thought-chain__head {slotMap.classes.header}" style={slotMap.styles.header} data-slot="thought-chain-header">
       <strong class="svadmin-thought-chain__title">{title}</strong>
       <span class="svadmin-thought-chain__count">
         {items.filter((n) => n.status === 'success').length} / {items.length}
@@ -100,7 +127,9 @@
       {@const expandable = collapsible && hasDetails(node)}
       {@const isOpen = !collapsible ? hasDetails(node) : activeExpandedSet.has(node.key)}
       <li
-        class="svadmin-thought-chain__item"
+        class="svadmin-thought-chain__item {slotMap.classes.item}"
+        style={slotMap.styles.item}
+        data-slot="thought-chain-item"
         data-thought-node={node.key}
         data-thought-status={node.status}
       >

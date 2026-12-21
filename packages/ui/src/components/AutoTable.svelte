@@ -550,7 +550,7 @@
         return field && isColumnVisible(field.key) ? [field] : [];
       });
       if (!exportFields.length) return;
-      downloadData(exportAutoTableRows(pageRecords.data, exportFields, primaryKey), resourceName, format);
+      downloadData(exportAutoTableRows(pageRecords.data, exportFields, primaryKey, { summaryColumns, columnEmptyText }), resourceName, format);
     } catch { operationError = i18n.t('common.operationFailed'); }
   }
   function goToPage(page: number) {

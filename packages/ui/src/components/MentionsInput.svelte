@@ -5,6 +5,7 @@
   import { cn } from '../utils.js';
   import { Badge } from './ui/badge/index.js';
   import PopupPortal from './ui/popup-portal.svelte';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
   import { User, Hash, X } from '@lucide/svelte';
   import { hasComponentConfig, isRtlDirection, resolveSizeToken, useComponentConfig, useRenderEmpty, type ControlVariant } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
@@ -52,6 +53,9 @@
       | undefined;
     onchange?: (value: string) => void;
     onChange?: (value: string) => void;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Mentions'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Mentions'>> | undefined;
+    style?: string;
     class?: string;
   }
 
@@ -84,6 +88,9 @@
     onSearch,
     onchange,
     onChange,
+    classNames,
+    styles,
+    style,
     class: className = '',
   }: Props = $props();
 
@@ -100,6 +107,7 @@
   );
   const activeLocale = $derived(configActive ? config.locale : i18n.locale);
   const effectiveZIndex = $derived(config.zIndex ?? 1050);
+  const slotMap = $derived(resolveSemanticAnatomy({ component: 'Mentions', props: { disabled, size: resolvedSize, variant: resolvedVariant, status: resolvedStatus }, baseStyles: { root: style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }));
   function resolveMentionLocaleText(key: string, en: string, zh: string): string {
     const override = config.localeMessages?.[key];
     if (override !== undefined) return override;
@@ -443,7 +451,8 @@
   aria-haspopup="listbox"
   aria-controls={showDropdown ? listboxId : undefined}
   aria-label={suggestionsAriaLabel}
-  class={cn('relative w-full text-xs', className)}
+  class={cn('relative w-full text-xs', slotMap.classes.root, className)}
+  style={slotMap.styles.root}
   data-svadmin-component="MentionsInput"
   data-size={resolvedSize}
   data-variant={resolvedVariant}
@@ -484,7 +493,9 @@
       resolvedStatus === 'warning' && 'border-warning focus-visible:ring-warning',
       resolvedStatus === 'success' && 'border-success focus-visible:ring-success',
       allowClear && 'pe-7',
+      slotMap.classes.textarea,
     )}
+    style={slotMap.styles.textarea}
     oninput={handleInput}
     onkeydown={handleKeyDown}
     onblur={() => {
@@ -539,6 +550,7 @@
         class={cn(
           'fixed z-50 min-w-48 max-h-56 overflow-y-auto rounded-sm border border-border bg-popover text-popover-foreground shadow-md p-1 animate-in fade-in-0 zoom-in-95',
           !popupCoords && !caretOffset && (placement === 'top' ? 'absolute start-0 bottom-full mb-1' : 'absolute start-0 top-full mt-1'),
+          slotMap.classes.dropdown,
         )}
       >
         <div class="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
@@ -572,7 +584,9 @@
                   : idx === selectedIndex
                     ? 'cursor-pointer bg-accent text-accent-foreground font-medium'
                     : 'cursor-pointer bg-transparent text-foreground hover:bg-muted/60',
+                slotMap.classes.option,
               )}
+              style={slotMap.styles.option}
               onmousedown={(event) => event.preventDefault()}
               onclick={() => insertMention(opt)}
             >
