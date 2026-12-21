@@ -5,6 +5,20 @@ import type { SurfaceCatalog, SurfacePolicy, SurfaceSpec, SurfaceWidget, Surface
 import { createOpenUIStatementGuard, SurfaceOpenUIError, OPENUI_LIMITS } from './workflows/openui-guard.js';
 
 export { SurfaceOpenUIError, OPENUI_LIMITS };
+export {
+  buildCompactSurfaceOpenUIMessages,
+  createCompactOpenUISignatureManifest,
+  createOpenUIActionInvocation,
+  parseReactiveOpenUISurface,
+  validateOpenUIActionSlot,
+  type CompactWidgetPositionalArg,
+  type CompactWidgetSignature,
+  type OpenUIActionInvocation,
+  type OpenUIActionSlotContract,
+  type OpenUIActionTag,
+  type OpenUIActionValidationResult,
+  type ReactiveOpenUISurfaceResult,
+} from './openui-compact.js';
 
 /** Structural subset of @openuidev/lang-core's public types. The actual parser
  * factory is injected by the trusted host, avoiding a React/Zod/runtime dependency
