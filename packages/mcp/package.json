@@ -17,6 +17,10 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./design-system": {
+      "types": "./src/design-system-mcp.ts",
+      "default": "./src/design-system-mcp.ts"
     }
   },
   "peerDependencies": {

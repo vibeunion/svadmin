@@ -31,10 +31,8 @@ import { buildProStarterFiles } from './pro-starter';
 import { addCommand, buildRegistryInstallInvocation, writeRegistryNpmrc } from './add-command';
 import { surfaceCommand } from './surface-command';
 import { vibeCommand } from './vibe-command';
-import {
-  buildScaffoldPlatformFiles,
-  checkAdminManifest,
-} from './scaffold-platform';
+import { designLintCommand } from './design-lint-command';
+import { buildScaffoldPlatformFiles, checkAdminManifest } from './scaffold-platform';
 import {
   doctorProjectFiles,
   doctorProjectPackageJson,
@@ -752,6 +750,8 @@ if (isCliEntrypoint()) {
     runCommand(() => eject(rest));
   } else if (subcommand === 'doctor') {
     runCommand(() => doctor(rest));
+  } else if (subcommand === 'design-lint') {
+    runCommand(() => designLintCommand(rest));
   } else if (subcommand === 'upgrade') {
     runCommand(() => upgrade(rest));
   } else if (subcommand === 'migrate') {
