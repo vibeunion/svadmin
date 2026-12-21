@@ -31,6 +31,7 @@ import {
   type SurfaceWidget,
   type SurfaceWidgetDefinition,
 } from './types.js';
+import { OPENUI_CONTROL_MACROS, compileBidirectionalControlMacro } from './openui-controls.js';
 import { validateSurfaceSpec } from './validation.js';
 import { OPENUI_LIMITS, SurfaceOpenUIError } from './workflows/openui-guard.js';
 
@@ -124,8 +125,29 @@ export function createCompactOpenUISignatureManifest(
     }
     seen.add(openUiName);
     const rawSchema = widget.propsSchema as unknown as Record<string, unknown>;
-    const rawProps = (rawSchema['properties'] ?? {}) as Record<string, Record<string, unknown>>;
-    const reqSet = new Set<string>(Array.isArray(rawSchema['required']) ? (rawSchema['required'] as string[]) : []);
+    let rawProps = (rawSchema['properties'] ?? {}) as Record<string, Record<string, unknown>>;
+    let reqSet = new Set<string>(Array.isArray(rawSchema['required']) ? (rawSchema['required'] as string[]) : []);
+    const unionBranches = Array.isArray(rawSchema['anyOf'])
+      ? (rawSchema['anyOf'] as Array<Record<string, unknown>>)
+      : Array.isArray(rawSchema['oneOf'])
+        ? (rawSchema['oneOf'] as Array<Record<string, unknown>>)
+        : null;
+    if (Object.keys(rawProps).length === 0 && unionBranches && unionBranches.length > 0) {
+      const mergedProps: Record<string, Record<string, unknown>> = {};
+      const branchReqSets: Array<Set<string>> = [];
+      for (const branch of unionBranches) {
+        const bProps = (branch['properties'] ?? {}) as Record<string, Record<string, unknown>>;
+        branchReqSets.push(new Set<string>(Array.isArray(branch['required']) ? (branch['required'] as string[]) : []));
+        for (const [pKey, pVal] of Object.entries(bProps)) {
+          if ('not' in pVal && Object.keys(pVal).length === 1) continue;
+          if (!mergedProps[pKey]) mergedProps[pKey] = pVal;
+        }
+      }
+      rawProps = mergedProps;
+      reqSet = new Set<string>(
+        Object.keys(mergedProps).filter((k) => branchReqSets.every((s) => s.has(k))),
+      );
+    }
     const orderedKeys = [
       ...Object.keys(rawProps).filter((k) => reqSet.has(k)),
       ...Object.keys(rawProps).filter((k) => !reqSet.has(k)),
@@ -654,6 +676,15 @@ export function parseReactiveOpenUISurface(
       continue;
     }
 
+    if (OPENUI_CONTROL_MACROS.has(stmt.callee)) {
+      if (!defByType.has('surface-form')) {
+        throw new SurfaceOpenUIError('unsupported', `${stmt.callee} requires surface-form in the SurfaceCatalog`);
+      }
+      const compiled = compileBidirectionalControlMacro(stmt.callee, stmt.args, params);
+      widgetsByVar.set(stmt.lhs, compiled.widget);
+      actionBindings.push(compiled.actionBinding);
+      continue;
+    }
     const sig = sigByOpenUi.get(stmt.callee);
     const def = sig ? defByType.get(sig.widgetType) : undefined;
     if (!sig || !def) {

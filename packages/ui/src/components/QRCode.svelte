@@ -1,17 +1,23 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import QRCodeLib from 'qrcode';
-  import { Loader2, RefreshCw, CheckCircle2 } from '@lucide/svelte';
+  import { Loader2, RefreshCw, CheckCircle2, Download } from '@lucide/svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../utils.js';
   import { hasComponentConfig, useComponentConfig } from './component-config.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
+  import {
+    joinInlineStyles,
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
 
   export type QRCodeStatus = 'normal' | 'active' | 'loading' | 'expired' | 'scanned';
 
   /**
    * Renders a QR code from the Svelte ecosystem `qrcode` package as a crisp
-   * SVG. No canvas is required, so it is safe under SSR and test DOMs.
+   * SVG or HiDPI Canvas, with status overlays and one-click SVG/PNG export.
    */
   interface Props {
     /** Content to encode. Empty content renders a neutral placeholder. */
@@ -44,6 +50,14 @@
     statusRender?: Snippet<[{ status: QRCodeStatus; locale?: string }]>;
     /** Custom status text displayed on overlay */
     statusText?: string;
+    /** Show an inline export/download trigger below or on the QR code card. */
+    downloadable?: boolean;
+    /** Default file base name (without extension) when downloading SVG or PNG. */
+    downloadFileName?: string;
+    /** Optional accessible label for the download button. */
+    downloadLabel?: string;
+    /** Callback invoked with the generated data URL whenever download runs. */
+    onDownload?: (dataUrl: string, fileName: string) => void;
     /** Callback when user clicks the refresh button in expired status (alias) */
     onRefresh?: () => void;
     /** Callback when user clicks the refresh button in expired status */
@@ -51,7 +65,10 @@
     /** Overrides ConfigProvider and i18n for the status copy. */
     locale?: string;
     ariaLabel?: string;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'QRCode'>>;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'QRCode'>>;
     class?: string;
+    style?: string;
   }
 
   let {
@@ -72,11 +89,18 @@
     status = 'normal',
     statusRender,
     statusText,
+    downloadable = false,
+    downloadFileName = 'qrcode',
+    downloadLabel,
+    onDownload,
     onRefresh,
     onrefresh,
     locale,
     ariaLabel = 'QR code',
+    classNames,
+    styles,
     class: className = '',
+    style,
   }: Props = $props();
 
   const config = useComponentConfig();
@@ -103,10 +127,23 @@
   const centerIcon = $derived(image ?? icon);
   const effectiveIconSize = $derived(iconSize ?? Math.round(size / 4.5));
 
-    let canvasEl = $state<HTMLCanvasElement | null>(null);
-    const effectiveStatus = $derived(status === 'active' ? 'normal' : status);
-    const resolvedErrorLevel = $derived(errorLevel ?? errorCorrectionLevel ?? (boostLevel ? 'M' : 'L'));
-    const matrix = $derived.by(() => {
+  let canvasEl = $state<HTMLCanvasElement | null>(null);
+  const effectiveStatus = $derived(status === 'active' ? 'normal' : status);
+  const resolvedErrorLevel = $derived(errorLevel ?? errorCorrectionLevel ?? (boostLevel ? 'M' : 'L'));
+
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'QRCode',
+      props: { type, size, bordered, status: effectiveStatus, downloadable },
+      baseStyles: { root: style },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
+
+  const matrix = $derived.by(() => {
     if (!value) return null;
     try {
       const qr = QRCodeLib.create(value, { errorCorrectionLevel: resolvedErrorLevel });
@@ -125,6 +162,48 @@
     }
   });
 
+  function normalizeCssPaintForSvg(paint: string, fallback: string): string {
+    const trimmed = paint.trim();
+    const match = /^var\(\s*--[^,\s)]+(?:\s*,\s*([^)]+))?\s*\)$/.exec(trimmed);
+    if (match) {
+      return match[1]?.trim() || fallback;
+    }
+    return trimmed || fallback;
+  }
+
+  export function toDataURL(): string {
+    if (!matrix) return '';
+    if (type === 'canvas' && canvasEl && typeof canvasEl.toDataURL === 'function') {
+      try {
+        const url = canvasEl.toDataURL('image/png');
+        if (url && url.startsWith('data:image/')) return url;
+      } catch {
+        // fall through to deterministic SVG data URI
+      }
+    }
+    const bg = normalizeCssPaintForSvg(effectiveBackground, 'white');
+    const fg = normalizeCssPaintForSvg(color, 'black');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${matrix.total} ${matrix.total}" shape-rendering="crispEdges"><rect width="${matrix.total}" height="${matrix.total}" fill="${bg}"/><path d="${matrix.path}" fill="${fg}"/></svg>`;
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  }
+
+  export function download(customFileName?: string): string {
+    const dataUrl = toDataURL();
+    if (!dataUrl) return '';
+    const base = (customFileName ?? downloadFileName ?? 'qrcode').trim().replace(/\.(svg|png)$/iu, '') || 'qrcode';
+    const ext = dataUrl.startsWith('data:image/png') ? 'png' : 'svg';
+    const finalName = `${base}.${ext}`;
+    if (typeof document !== 'undefined') {
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = finalName;
+      link.rel = 'noopener';
+      link.click();
+    }
+    onDownload?.(dataUrl, finalName);
+    return dataUrl;
+  }
+
   $effect(() => {
     if (type !== 'canvas' || !canvasEl || !matrix || typeof window === 'undefined') return;
     const canvas = canvasEl;
@@ -136,22 +215,21 @@
     }
     if (!ctx) return;
 
-    // 应用 devicePixelRatio 高清缩放，同时保持逻辑 CSS 尺寸不变
     const dpr = Math.max(1, window.devicePixelRatio || 1);
     const scaledSize = Math.round(size * dpr);
     if (canvas.width !== scaledSize) canvas.width = scaledSize;
     if (canvas.height !== scaledSize) canvas.height = scaledSize;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const resolveCanvasColor = (node: HTMLCanvasElement, value: string, fallback: string): string => {
-      let current = value.trim();
-      let styles: CSSStyleDeclaration | null = null;
+    const resolveCanvasColor = (node: HTMLCanvasElement, val: string, fallback: string): string => {
+      let current = val.trim();
+      let computed: CSSStyleDeclaration | null = null;
       for (let depth = 0; depth < 4; depth += 1) {
         const match = /^var\(\s*(--[^,\s)]+)(?:\s*,\s*([^)]+))?\s*\)$/.exec(current);
         if (!match) return current || fallback;
-        styles ??= getComputedStyle(node);
-        const tokenName = match[1] as string;
-        const resolved = styles.getPropertyValue(tokenName).trim();
+        computed ??= getComputedStyle(node);
+        const tokenName = match[1] ?? '';
+        const resolved = tokenName ? computed.getPropertyValue(tokenName).trim() : '';
         if (resolved) {
           current = resolved;
           continue;
@@ -203,7 +281,14 @@
 </script>
 
 <figure
-  class={cn('svadmin-qr-code relative', !bordered && 'border-0 p-0 bg-transparent', className)}
+  class={cn(
+    'svadmin-qr-code relative flex-col items-center gap-1.5',
+    !bordered && 'border-0 p-0 bg-transparent',
+    anatomy.classes.root,
+    className,
+  )}
+  style={anatomy.styles.root}
+  data-svadmin-component="QRCode"
   data-slot="qr-code"
   data-render-type={type}
   data-status={effectiveStatus}
@@ -214,15 +299,16 @@
       {#if type === 'canvas'}
         <canvas
           bind:this={canvasEl}
-          class="svadmin-qr-code__canvas svadmin-qr-code__svg"
+          class={cn('svadmin-qr-code__canvas svadmin-qr-code__svg', anatomy.classes.canvas)}
           width={size}
           height={size}
-          style={`width: ${size}px; height: ${size}px;`}
+          style={joinInlineStyles(`width: ${size}px; height: ${size}px`, anatomy.styles.canvas)}
           aria-label={ariaLabel}
         ></canvas>
       {:else}
         <svg
-          class="svadmin-qr-code__svg"
+          class={cn('svadmin-qr-code__svg', anatomy.classes.canvas)}
+          style={anatomy.styles.canvas}
           width={size}
           height={size}
           viewBox={`0 0 ${matrix.total} ${matrix.total}`}
@@ -243,9 +329,23 @@
         />
       {/if}
     </div>
+    {#if downloadable && effectiveStatus === 'normal'}
+      <button
+        type="button"
+        class="svadmin-qr-code__refresh-btn"
+        data-slot="qr-code-download"
+        data-testid="qrcode-download-btn"
+        aria-label={downloadLabel ?? `${ariaLabel} download`}
+        onclick={() => { download(); }}
+      >
+        <Download size={12} aria-hidden="true" />
+        <span>{downloadLabel ?? (activeLocale.startsWith('zh') ? '下载二维码' : 'Download')}</span>
+      </button>
+    {/if}
     {#if effectiveStatus !== 'normal'}
       <div
-        class="svadmin-qr-code__mask"
+        class={cn('svadmin-qr-code__mask', anatomy.classes.overlay)}
+        style={anatomy.styles.overlay}
         data-slot="qr-code-mask"
         data-status={effectiveStatus}
       >
@@ -253,9 +353,15 @@
           {@render statusRender({ status: effectiveStatus, locale: activeLocale })}
         {:else if effectiveStatus === 'loading'}
           <Loader2 class="animate-spin text-primary size-7" />
-          {#if statusText}<span class="svadmin-qr-code__status-text">{statusText}</span>{/if}
+          {#if statusText}
+            <span class={cn('svadmin-qr-code__status-text', anatomy.classes.status)} style={anatomy.styles.status}>
+              {statusText}
+            </span>
+          {/if}
         {:else if effectiveStatus === 'expired'}
-          <p class="svadmin-qr-code__status-text">{statusText ?? copy.expired}</p>
+          <p class={cn('svadmin-qr-code__status-text', anatomy.classes.status)} style={anatomy.styles.status}>
+            {statusText ?? copy.expired}
+          </p>
           <button
             type="button"
             class="svadmin-qr-code__refresh-btn"
@@ -267,7 +373,9 @@
           </button>
         {:else if effectiveStatus === 'scanned'}
           <CheckCircle2 class="text-success size-7" />
-          <p class="svadmin-qr-code__status-text">{statusText ?? copy.scanned}</p>
+          <p class={cn('svadmin-qr-code__status-text', anatomy.classes.status)} style={anatomy.styles.status}>
+            {statusText ?? copy.scanned}
+          </p>
         {/if}
       </div>
     {/if}
@@ -320,7 +428,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--svadmin-space-1);
-    padding: 1px 4px;
+    padding: 1px 6px;
     border: 0;
     border-radius: var(--border-radius-small, 2px);
     background: transparent;

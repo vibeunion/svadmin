@@ -13,6 +13,12 @@
 
   export type BlockGalleryStageTab = 'preview' | 'files' | 'diff';
 
+  export interface BlockGalleryInstalledDetail {
+    readonly blockName: string;
+    readonly installedOrder: readonly string[];
+    readonly writtenFiles: readonly string[];
+  }
+
   export interface BlockGalleryShowcaseProps {
     /** 直接传入 `svadmin-block-registry/v1` 静态 JSON 对象或原始 JSON 字符串。 */
     readonly manifest?: BlockRegistryManifest | string;
@@ -26,16 +32,20 @@
     readonly localFiles?: Readonly<Record<string, string>>;
     /** 宿主 `svadmin.materials.json` 安装快照，用于三路合并冲突识别。 */
     readonly materialState?: MaterialStateSnapshot;
+    /** 本地开发期 Vite 插件桥端点（默认在 DEV 模式探测 `/__svadmin/blocks`；传 `false` 可显式关闭）。 */
+    readonly devBridgeEndpoint?: string | false;
     /** 初始激活舞台页签：`preview` | `files` | `diff`。 */
     readonly defaultStageTab?: BlockGalleryStageTab;
     /** 兼容早期轻量数组输入；未提供 `manifest` 与 `registryUrl` 时使用。 */
     readonly blocks?: readonly BlockGalleryItem[];
     readonly locale?: 'en' | 'zh';
     readonly onManifestLoad?: (manifest: BlockRegistryManifest) => void;
+    readonly onBlockInstalled?: (detail: BlockGalleryInstalledDetail) => void;
   }
 </script>
 
 <script lang="ts">
+  import { DEV } from 'esm-env';
   import { untrack } from 'svelte';
   import {
     BLOCK_REGISTRY_SCHEMA_VERSION,
@@ -56,19 +66,36 @@
     fetchImpl,
     localFiles,
     materialState,
+    devBridgeEndpoint,
     defaultStageTab = 'preview',
     blocks,
     locale = 'zh',
     onManifestLoad,
+    onBlockInstalled,
   }: BlockGalleryShowcaseProps = $props();
 
   const isZh = $derived(locale === 'zh');
+  const effectiveFetch = $derived(fetchImpl ?? (typeof fetch === 'function' ? fetch : undefined));
+  const resolvedBridgeEndpoint = $derived.by((): string | null => {
+    if (devBridgeEndpoint === false) return null;
+    if (typeof devBridgeEndpoint === 'string' && devBridgeEndpoint.trim()) {
+      return devBridgeEndpoint.trim().replace(/\/+$/u, '');
+    }
+    return DEV ? '/__svadmin/blocks' : null;
+  });
 
   let fetchedManifest = $state<BlockRegistryManifest | null>(null);
   let customPastedManifest = $state<BlockRegistryManifest | null>(null);
   let loadingRegistry = $state(false);
   let registryError = $state<string | null>(null);
   let showJsonDrawer = $state(false);
+
+  let bridgeConnected = $state(false);
+  let bridgeToken = $state<string | null>(null);
+  let bridgeLocalFiles = $state<Readonly<Record<string, string>> | undefined>(undefined);
+  let bridgeMaterialState = $state<MaterialStateSnapshot | undefined>(undefined);
+  let installingBlock = $state<string | null>(null);
+  let installedNotice = $state<string | null>(null);
 
   let activeCategory = $state<'all' | BlockRegistryCategory>('all');
   let searchQuery = $state('');
@@ -129,6 +156,99 @@
     customPastedManifest ?? fetchedManifest ?? resolvedPropManifest.data,
   );
   const effectiveError = $derived(registryError ?? resolvedPropManifest.parseError);
+  const effectiveLocalFiles = $derived(localFiles ?? bridgeLocalFiles);
+  const effectiveMaterialState = $derived(materialState ?? bridgeMaterialState);
+
+  async function probeDevBridge(endpoint: string, pathsList: readonly string[]): Promise<void> {
+    if (!effectiveFetch) return;
+    try {
+      const query = pathsList.length > 0 ? `?paths=${encodeURIComponent(pathsList.join(','))}` : '';
+      const res = await effectiveFetch(`${endpoint}/status${query}`, {
+        method: 'GET',
+        headers: { 'x-svadmin-bridge': '1' },
+      });
+      if (!res.ok) {
+        bridgeConnected = false;
+        return;
+      }
+      const data = (await res.json()) as {
+        ok?: boolean;
+        bridgeToken?: string;
+        localFiles?: Record<string, string>;
+        materialState?: MaterialStateSnapshot;
+      };
+      if (data?.ok && typeof data.bridgeToken === 'string') {
+        bridgeConnected = true;
+        bridgeToken = data.bridgeToken;
+        bridgeLocalFiles = data.localFiles ?? {};
+        bridgeMaterialState = data.materialState;
+      }
+    } catch {
+      bridgeConnected = false;
+    }
+  }
+
+  $effect(() => {
+    const endpoint = resolvedBridgeEndpoint;
+    if (!endpoint) {
+      bridgeConnected = false;
+      return;
+    }
+    const allPaths = activeManifest.blocks.flatMap((b) => b.files.map((f) => f.path));
+    void untrack(() => probeDevBridge(endpoint, allPaths));
+  });
+
+  async function installBlockViaBridge(blockName: string): Promise<void> {
+    if (!resolvedBridgeEndpoint || !bridgeToken || !effectiveFetch) return;
+    installingBlock = blockName;
+    registryError = null;
+    try {
+      const res = await effectiveFetch(`${resolvedBridgeEndpoint}/install`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-svadmin-bridge': '1',
+          'x-svadmin-bridge-token': bridgeToken,
+        },
+        body: JSON.stringify({
+          blockName,
+          manifest: activeManifest,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        installedOrder?: string[];
+        writtenFiles?: string[];
+        conflictFiles?: string[];
+        localFiles?: Record<string, string>;
+        materialState?: MaterialStateSnapshot;
+      };
+      if (!res.ok || data.error) {
+        registryError = data.error ?? `Bridge install failed (${res.status})`;
+        return;
+      }
+      if (data.localFiles) {
+        bridgeLocalFiles = { ...(bridgeLocalFiles ?? {}), ...data.localFiles };
+      }
+      if (data.materialState) {
+        bridgeMaterialState = data.materialState;
+      }
+      const written = data.writtenFiles ?? [];
+      installedNotice = isZh
+        ? `已安装 ${blockName}（写入 ${written.length} 个文件）`
+        : `Installed ${blockName} (${written.length} file(s) written)`;
+      onBlockInstalled?.({
+        blockName,
+        installedOrder: data.installedOrder ?? [blockName],
+        writtenFiles: written,
+      });
+    } catch (err) {
+      registryError = err instanceof Error ? err.message : String(err);
+    } finally {
+      installingBlock = null;
+    }
+  }
 
   const normalizedBlocks = $derived(
     activeManifest.blocks.map((item) => ({
@@ -228,6 +348,7 @@
   data-testid="block-gallery-showcase"
   data-registry-name={activeManifest.name}
   data-registry-schema={activeManifest.$schemaVersion}
+  data-dev-bridge={bridgeConnected ? 'connected' : 'offline'}
 >
   <header class="svadmin-block-gallery__head">
     <div>
@@ -238,6 +359,11 @@
         <span class="svadmin-block-gallery__schema-pill" data-testid="block-gallery-schema-badge">
           {BLOCK_REGISTRY_SCHEMA_VERSION} · {activeManifest.name} ({activeManifest.blocks.length})
         </span>
+        {#if bridgeConnected}
+          <span class="svadmin-block-gallery__status-pill" data-testid="block-gallery-bridge-pill">
+            {isZh ? '本地 Vite 工程桥已连接' : 'Vite Workspace Bridge Connected'}
+          </span>
+        {/if}
         {#if loadingRegistry}
           <span class="svadmin-block-gallery__status-pill" data-testid="block-gallery-loading">
             {isZh ? '正在拉取静态清单…' : 'Fetching manifest…'}
@@ -304,6 +430,12 @@
     <div class="svadmin-block-gallery__alert" role="alert" data-testid="block-gallery-error">
       <strong>{isZh ? '注册表清单校验异常：' : 'Registry validation error: '}</strong>
       <span>{effectiveError}</span>
+    </div>
+  {/if}
+
+  {#if installedNotice}
+    <div class="svadmin-block-gallery__status-pill" role="status" data-testid="block-gallery-installed-notice">
+      {installedNotice}
     </div>
   {/if}
 
@@ -377,6 +509,22 @@
           <div class="svadmin-block-gallery__cmd-row">
             <code>{cliCommandFor(blk.name)}</code>
             <div class="svadmin-block-gallery__cmd-btns">
+              {#if bridgeConnected}
+                <button
+                  type="button"
+                  class="svadmin-block-gallery__copy svadmin-block-gallery__copy--primary"
+                  data-install-block={blk.name}
+                  disabled={installingBlock === blk.name}
+                  onclick={() => {
+                    selectedBlockName = blk.name;
+                    void installBlockViaBridge(blk.name);
+                  }}
+                >
+                  {installingBlock === blk.name
+                    ? (isZh ? '安装中…' : 'Installing…')
+                    : (isZh ? '一键安装' : 'Install')}
+                </button>
+              {/if}
               <button
                 type="button"
                 class="svadmin-block-gallery__copy"
@@ -503,8 +651,8 @@
               manifest={activeManifest}
               block={activeBlock}
               {isZh}
-              {...(localFiles !== undefined ? { localFiles } : {})}
-              {...(materialState !== undefined ? { materialState } : {})}
+              {...(effectiveLocalFiles !== undefined ? { localFiles: effectiveLocalFiles } : {})}
+              {...(effectiveMaterialState !== undefined ? { materialState: effectiveMaterialState } : {})}
               {...(registryUrl?.trim() ? { registrySourceLabel: registryUrl.trim() } : {})}
             />
           {/if}
@@ -583,6 +731,9 @@
   .svadmin-block-gallery__copy {
     height: 1.5rem; padding: 0 0.45rem; border: 1px solid var(--border); border-radius: 0.25rem;
     background: var(--card); color: var(--foreground); font-size: 0.6875rem; cursor: pointer; flex-shrink: 0;
+  }
+  .svadmin-block-gallery__copy--primary {
+    border-color: var(--primary); background: var(--primary); color: var(--primary-foreground);
   }
   .svadmin-block-gallery__stage-col { display: flex; flex-direction: column; gap: 0.625rem; min-width: 0; }
   .svadmin-block-gallery__stage-wrap {

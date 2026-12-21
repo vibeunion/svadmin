@@ -1,5 +1,6 @@
 <script lang="ts" generics="T extends string">
   import { onMount, tick, untrack, type Component, type Snippet } from 'svelte';
+  import { focusgroup } from '../focusgroup.js';
   import { resolveSizeToken, useComponentConfig } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { cn } from '../utils.js';
@@ -162,6 +163,7 @@
   bind:this={root}
   {dir}
   role="radiogroup"
+  use:focusgroup={{ orientation: vertical ? 'vertical' : 'horizontal', wrap: true, disabled, itemSelector: '[role="radio"]:not(:disabled)' }}
   aria-label={ariaLabel}
   aria-disabled={disabled ? 'true' : undefined}
   data-size={size}

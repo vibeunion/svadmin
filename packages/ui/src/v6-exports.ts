@@ -36,8 +36,10 @@ export {
 } from './components/form-governance.js';
 export {
   dispatchInvokerCommandFallback,
+  invoker,
   shouldUseNativeInvokerForTarget,
   supportsNativeInvokerCommands,
+  type InvokerActionOptions,
   type InvokerCommandEventDetail,
   type InvokerCommandType,
 } from './invoker-commands.js';
@@ -125,3 +127,20 @@ export {
   type PlaygroundControlSpec,
   type PlaygroundControlWidget,
 } from './doc-catalog-manifest.js';
+export {
+  exportFigmaVariablesDualMode,
+  figmaRgbaToCssColor,
+  hexToFigmaRgba,
+  importFigmaVariablesDualMode,
+  renderDualModeThemeCss,
+  type ExportFigmaVariablesOptions,
+  type FigmaModeValue,
+  type FigmaRgbaValue,
+  type FigmaVariableAliasValue,
+  type FigmaVariableCollection,
+  type FigmaVariableEntry,
+  type FigmaVariableModeSpec,
+  type FigmaVariableResolvedType,
+  type FigmaVariablesDocument,
+  type ImportedFigmaVariablesResult,
+} from './figma-variables-bridge.js';

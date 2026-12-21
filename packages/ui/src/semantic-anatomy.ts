@@ -1,12 +1,8 @@
-import { cn } from './utils.js';
-
 /**
  * 全组件统一语义化 DOM 槽位定制契约（`classNames` 与 `styles`）。
  *
- * 同时支持：
- * 1. 组件局部传入静态对象或基于实时 `props` 的动态函数 `({ props }) => ({ root, ... })`；
- * 2. `<ConfigProvider semanticClassNames={...} semanticStyles={...}>` 全局或嵌套子树级统一注入；
- * 3. 多层嵌套 `ConfigProvider` 与组件局部覆盖按“祖先 -> 子树 -> 组件显式属性”顺序确定性合并。
+ * 保持纯无头零外部重依赖（不引入 `tailwind-merge`），确保 `@svadmin/ui/semantic-anatomy`
+ * 子路径 Gzip 体积严格保持在轻量无头预算内；如需冲突工具类消解可通过 `mergeClassNames` 注入。
  */
 
 export interface SemanticSlotMapRegistry {
@@ -38,6 +34,10 @@ export interface SemanticSlotMapRegistry {
   readonly Dropdown: 'trigger' | 'content' | 'item' | 'separator';
   readonly Upload: 'root' | 'dropzone' | 'list' | 'item' | 'preview';
   readonly Descriptions: 'root' | 'header' | 'title' | 'extra' | 'table' | 'row' | 'label' | 'content';
+  readonly Watermark: 'root' | 'content' | 'overlay';
+  readonly Tour: 'mask' | 'spotlight' | 'popover' | 'header' | 'body' | 'footer' | 'indicators';
+  readonly Splitter: 'root' | 'panel' | 'bar' | 'collapseTrigger';
+  readonly QRCode: 'root' | 'canvas' | 'overlay' | 'status';
 }
 
 export type SemanticComponentName = keyof SemanticSlotMapRegistry;
@@ -61,6 +61,29 @@ export type SemanticClassNamesConfig = {
 export type SemanticStylesConfig = {
   readonly [K in SemanticComponentName]?: SemanticSlotResolver<SemanticSlotsFor<K>>;
 };
+
+export type SemanticClassMerger = (...parts: readonly (string | undefined)[]) => string;
+
+export function joinSemanticClasses(...parts: readonly (string | undefined)[]): string {
+  const seen = new Set<string>();
+  const tokens: string[] = [];
+  for (const part of parts) {
+    if (typeof part !== 'string') continue;
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    for (const tok of trimmed.split(/\s+/u)) {
+      if (!tok) continue;
+      if (seen.has(tok)) {
+        const idx = tokens.indexOf(tok);
+        if (idx >= 0) tokens.splice(idx, 1);
+      } else {
+        seen.add(tok);
+      }
+      tokens.push(tok);
+    }
+  }
+  return tokens.join(' ');
+}
 
 function evaluateSlotResolver<
   TSlot extends string,
@@ -87,6 +110,7 @@ export function joinInlineStyles(...parts: readonly (string | undefined)[]): str
 export function mergeSemanticClassNamesConfig(
   parentConfig: SemanticClassNamesConfig | undefined,
   childConfig: SemanticClassNamesConfig | undefined,
+  mergeClassNames: SemanticClassMerger = joinSemanticClasses,
 ): SemanticClassNamesConfig {
   if (!parentConfig) return childConfig ?? {};
   if (!childConfig) return parentConfig;
@@ -112,7 +136,7 @@ export function mergeSemanticClassNamesConfig(
       const slots = new Set([...Object.keys(pMap), ...Object.keys(cMap)]);
       const out: Record<string, string | undefined> = {};
       for (const slot of slots) {
-        const combined = cn(pMap[slot], cMap[slot]);
+        const combined = mergeClassNames(pMap[slot], cMap[slot]);
         if (combined) out[slot] = combined;
       }
       return out;
@@ -170,6 +194,7 @@ export interface ResolveSemanticAnatomyOptions<
   readonly configStyles?: SemanticStylesConfig | undefined;
   readonly classNames?: SemanticSlotResolver<SemanticSlotsFor<TName>, TProps> | undefined;
   readonly styles?: SemanticSlotResolver<SemanticSlotsFor<TName>, TProps> | undefined;
+  readonly mergeClassNames?: SemanticClassMerger | undefined;
 }
 
 export interface ResolvedSemanticAnatomy<TSlot extends string> {
@@ -184,6 +209,7 @@ export function resolveSemanticAnatomy<
   options: ResolveSemanticAnatomyOptions<TName, TProps>,
 ): ResolvedSemanticAnatomy<SemanticSlotsFor<TName>> {
   type Slot = SemanticSlotsFor<TName>;
+  const merger = options.mergeClassNames ?? joinSemanticClasses;
   const safeProps = (options.props ?? {}) as TProps;
   const globalClassResolver = options.configClassNames?.[options.component] as
     | SemanticSlotResolver<Slot, TProps>
@@ -211,7 +237,7 @@ export function resolveSemanticAnatomy<
 
   for (const slotKey of allSlots) {
     const k = slotKey as Slot;
-    classes[slotKey] = cn(options.baseClasses?.[k], gClasses?.[k], lClasses?.[k]);
+    classes[slotKey] = merger(options.baseClasses?.[k], gClasses?.[k], lClasses?.[k]);
     styles[slotKey] = joinInlineStyles(options.baseStyles?.[k], gStyles?.[k], lStyles?.[k]);
   }
 

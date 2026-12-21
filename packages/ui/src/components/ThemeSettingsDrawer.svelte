@@ -143,9 +143,14 @@
   function handleImportConfig(): void {
     const result = importUiPreferencesSnapshot(importDraft);
     importStatus = result.ok ? 'success' : 'invalid';
-    if (result.ok) {
-      copiedConfig = false;
-    }
+    if (result.ok) copiedConfig = false;
+  }
+
+  async function handleImportFile(event: Event): Promise<void> {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    try { importDraft = await file.text(); handleImportConfig(); } catch { importStatus = 'invalid'; } finally { input.value = ''; }
   }
 
   function chooseNavigation(value: 'side' | 'top' | 'mix' | 'split'): void {
@@ -652,9 +657,15 @@
           ></textarea>
         </label>
         <div class="svadmin-theme-settings__import-actions">
-          <Button type="button" variant="outline" size="sm" data-theme-import-apply onclick={handleImportConfig}>
-            {componentText(i18n, i18n.locale, 'themeSettings.importConfig')}
-          </Button>
+          <div class="flex items-center gap-1.5">
+            <Button type="button" variant="outline" size="sm" data-theme-import-apply onclick={handleImportConfig}>
+              {componentText(i18n, i18n.locale, 'themeSettings.importConfig')}
+            </Button>
+            <label class="svadmin-theme-settings__choice px-2 cursor-pointer">
+              <input type="file" accept=".json,.tokens.json,application/json" class="sr-only" data-theme-import-file onchange={(e) => void handleImportFile(e)} />
+              <span>.tokens.json</span>
+            </label>
+          </div>
           {#if importStatus === 'success'}
             <span class="svadmin-theme-settings__import-status" data-theme-import-status="success">
               {componentText(i18n, i18n.locale, 'themeSettings.importSuccess')}

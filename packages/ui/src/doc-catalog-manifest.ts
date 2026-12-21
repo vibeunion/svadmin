@@ -1,8 +1,9 @@
 /**
  * 交互式组件文档资产与 AI 上下文卡片生成器（`@svadmin/ui/doc-catalog`）。
  *
- * 将 `componentRegistry`（属性、枚举变体、插槽与状态机）、`COMPONENT_TOKEN_REGISTRY`（组件级 `--svadmin-*` 设计变量）、
- * `SemanticSlotMapRegistry`（`classNames`/`styles` 语义解剖槽位）汇聚为统一的交互式文档载荷：
+ * 将 `componentRegistry`（属性、枚举变体、插槽与状态机）、`GENERATED_COMPONENT_CATALOG`（构建期全量 Svelte 5 AST 索引）、
+ * `COMPONENT_TOKEN_REGISTRY`（组件级 `--svadmin-*` 设计变量）与 `SemanticSlotMapRegistry`（`classNames`/`styles` 语义解剖槽位）
+ * 汇聚为统一的交互式文档载荷：
  * 1. 自动推导 Playground 控件规格（布尔开关、枚举下拉、文本/数值输入）；
  * 2. 生成零内联魔法色值、遵循 Svelte 5 Runes 规范的最小可运行代码片段；
  * 3. 输出可直接一键复制给编码智能体的 AI Context Prompt 卡片。
@@ -18,6 +19,10 @@ import {
   type ComponentTokenGroup,
   type ComponentTokenSpec,
 } from './component-tokens.js';
+import {
+  GENERATED_COMPONENT_CATALOG,
+  type GeneratedCatalogComponentEntry,
+} from './generated-component-catalog.js';
 import type { SemanticComponentName, SemanticSlotsFor } from './semantic-anatomy.js';
 
 export const SEMANTIC_ANATOMY_SLOT_CATALOG: {
@@ -51,6 +56,10 @@ export const SEMANTIC_ANATOMY_SLOT_CATALOG: {
   Dropdown: ['trigger', 'content', 'item', 'separator'],
   Upload: ['root', 'dropzone', 'list', 'item', 'preview'],
   Descriptions: ['root', 'header', 'title', 'extra', 'table', 'row', 'label', 'content'],
+  Watermark: ['root', 'content', 'overlay'],
+  Tour: ['mask', 'spotlight', 'popover', 'header', 'body', 'footer', 'indicators'],
+  Splitter: ['root', 'panel', 'bar', 'collapseTrigger'],
+  QRCode: ['root', 'canvas', 'overlay', 'status'],
 });
 
 const REGISTRY_ID_TO_PASCAL: Readonly<Record<string, string>> = {
@@ -128,6 +137,7 @@ function toKebabCase(input: string): string {
   return input
     .trim()
     .replace(/([a-z0-9])([A-Z])/gu, '$1-$2')
+    .replace(/([A-Z]+)([A-Z][a-z])/gu, '$1-$2')
     .toLowerCase();
 }
 
@@ -157,7 +167,7 @@ function mapPropToPlaygroundControl(
 }
 
 function formatSnippetAttribute(name: string, meta: ComponentPropMetadata): string | null {
-  if (name === 'class') return null;
+  if (name === 'class' || name === 'style' || name === 'classNames' || name === 'styles') return null;
   if (meta.default !== undefined) {
     if (typeof meta.default === 'string') return `${name}="${meta.default}"`;
     return `${name}={${String(meta.default)}}`;
@@ -171,6 +181,7 @@ function formatSnippetAttribute(name: string, meta: ComponentPropMetadata): stri
 
 function buildSvelte5StarterSnippet(
   displayName: string,
+  importPath: string,
   props: Readonly<Record<string, ComponentPropMetadata>>,
   slots: Readonly<Record<string, ComponentSlotMetadata>>,
   semanticSlots: readonly string[],
@@ -190,12 +201,13 @@ function buildSvelte5StarterSnippet(
     ? `<${displayName}${attrSuffix}>\n  <span>Interactive ${displayName}</span>\n</${displayName}>`
     : `<${displayName}${attrSuffix} />`;
 
-  return `<script lang="ts">\n  import { ${displayName} } from '@svadmin/ui';\n</script>\n\n${body}`;
+  return `<script lang="ts">\n  import { ${displayName} } from '${importPath}';\n</script>\n\n${body}`;
 }
 
 function buildAiContextPrompt(options: {
   readonly displayName: string;
   readonly id: string;
+  readonly importPath: string;
   readonly controls: readonly PlaygroundControlSpec[];
   readonly semanticSlots: readonly string[];
   readonly tokens: readonly ComponentTokenSpec[];
@@ -222,7 +234,7 @@ function buildAiContextPrompt(options: {
 
   return [
     `### SVAdmin Component Context: ${options.displayName} (\`${options.id}\`)`,
-    `Import: \`import { ${options.displayName} } from '@svadmin/ui';\``,
+    `Import: \`import { ${options.displayName} } from '${options.importPath}';\``,
     'Rules: Use Svelte 5 Runes (`$props`, `$state`, `$derived`) and snippets (`{#snippet ...}`). Customize visuals via `classNames`/`styles` semantic slots or `--svadmin-*` CSS custom properties — avoid raw hex colors.',
     '',
     'Props:',
@@ -254,8 +266,10 @@ function assemblePayloadFromDescriptor(
   const playgroundControls = Object.entries(entry.props).map(([propName, meta]) =>
     mapPropToPlaygroundControl(propName, meta),
   );
+  const importPath = '@svadmin/ui';
   const svelte5Snippet = buildSvelte5StarterSnippet(
     displayName,
+    importPath,
     entry.props,
     entry.slots,
     semanticSlots,
@@ -263,6 +277,7 @@ function assemblePayloadFromDescriptor(
   const aiContextPrompt = buildAiContextPrompt({
     displayName,
     id: entry.id,
+    importPath,
     controls: playgroundControls,
     semanticSlots,
     tokens: componentTokens,
@@ -272,7 +287,7 @@ function assemblePayloadFromDescriptor(
   return {
     id: entry.id,
     displayName,
-    importPath: '@svadmin/ui',
+    importPath,
     componentSourcePath: entry.component,
     states: [...entry.states],
     semanticSlots: [...semanticSlots],
@@ -284,17 +299,82 @@ function assemblePayloadFromDescriptor(
   };
 }
 
-function assembleTokenOnlyPayload(group: ComponentTokenGroup): InteractiveComponentDocPayload {
+function snippetsToSlotsMap(
+  snippetNames: readonly string[],
+): Readonly<Record<string, ComponentSlotMetadata>> {
+  const out: Record<string, ComponentSlotMetadata> = {};
+  for (const name of snippetNames) {
+    out[name] = { kind: 'snippet' };
+  }
+  return out;
+}
+
+function assembleGeneratedPayload(
+  gen: GeneratedCatalogComponentEntry,
+): InteractiveComponentDocPayload {
+  const displayName = gen.displayName;
+  const semanticSlots =
+    displayName in SEMANTIC_ANATOMY_SLOT_CATALOG
+      ? SEMANTIC_ANATOMY_SLOT_CATALOG[displayName as SemanticComponentName]
+      : gen.anatomySlots;
+  const componentTokens = COMPONENT_TOKEN_REGISTRY.filter(
+    (spec) => spec.component.toLowerCase() === displayName.toLowerCase(),
+  );
+  const playgroundControls = Object.entries(gen.props).map(([propName, meta]) =>
+    mapPropToPlaygroundControl(propName, meta),
+  );
+  const slots = snippetsToSlotsMap(gen.snippets);
+  const svelte5Snippet = buildSvelte5StarterSnippet(
+    displayName,
+    gen.importPath,
+    gen.props,
+    slots,
+    semanticSlots,
+  );
+  const aiContextPrompt = buildAiContextPrompt({
+    displayName,
+    id: gen.id,
+    importPath: gen.importPath,
+    controls: playgroundControls,
+    semanticSlots,
+    tokens: componentTokens,
+    snippet: svelte5Snippet,
+  });
+
+  return {
+    id: gen.id,
+    displayName,
+    importPath: gen.importPath,
+    componentSourcePath: gen.sourcePath,
+    states: ['default'],
+    semanticSlots: [...semanticSlots],
+    componentTokens,
+    playgroundControls,
+    slots,
+    svelte5Snippet,
+    aiContextPrompt,
+  };
+}
+
+function assembleTokenOnlyPayload(
+  group: ComponentTokenGroup,
+  astMatch?: GeneratedCatalogComponentEntry,
+): InteractiveComponentDocPayload {
+  if (astMatch) {
+    return assembleGeneratedPayload(astMatch);
+  }
   const id = toKebabCase(group);
   const semanticSlots =
     group in SEMANTIC_ANATOMY_SLOT_CATALOG
       ? SEMANTIC_ANATOMY_SLOT_CATALOG[group as SemanticComponentName]
       : [];
   const componentTokens = COMPONENT_TOKEN_REGISTRY.filter((spec) => spec.component === group);
-  const svelte5Snippet = buildSvelte5StarterSnippet(group, {}, {}, semanticSlots);
+  const importPath = '@svadmin/ui';
+  const svelte5Snippet = buildSvelte5StarterSnippet(group, importPath, {}, {}, semanticSlots);
   const aiContextPrompt = buildAiContextPrompt({
     displayName: group,
     id,
+    importPath,
     controls: [],
     semanticSlots,
     tokens: componentTokens,
@@ -304,7 +384,7 @@ function assembleTokenOnlyPayload(group: ComponentTokenGroup): InteractiveCompon
   return {
     id,
     displayName: group,
-    importPath: '@svadmin/ui',
+    importPath,
     componentSourcePath: `@svadmin/ui/components/${group}.svelte`,
     states: ['default'],
     semanticSlots: [...semanticSlots],
@@ -316,9 +396,16 @@ function assembleTokenOnlyPayload(group: ComponentTokenGroup): InteractiveCompon
   };
 }
 
+let cachedPayloads: readonly InteractiveComponentDocPayload[] | null = null;
+
 export function listInteractiveComponentDocPayloads(): readonly InteractiveComponentDocPayload[] {
+  if (cachedPayloads) return cachedPayloads;
   const payloads: InteractiveComponentDocPayload[] = [];
   const coveredGroups = new Set<string>();
+  const generatedByLower = new Map<string, GeneratedCatalogComponentEntry>();
+  for (const gen of GENERATED_COMPONENT_CATALOG) {
+    generatedByLower.set(gen.displayName.toLowerCase(), gen);
+  }
 
   for (const entry of componentRegistry) {
     const payload = assemblePayloadFromDescriptor(entry);
@@ -331,11 +418,20 @@ export function listInteractiveComponentDocPayloads(): readonly InteractiveCompo
   );
   for (const group of tokenGroups) {
     if (!coveredGroups.has(group.toLowerCase())) {
-      payloads.push(assembleTokenOnlyPayload(group));
+      payloads.push(assembleTokenOnlyPayload(group, generatedByLower.get(group.toLowerCase())));
       coveredGroups.add(group.toLowerCase());
     }
   }
 
+  for (const gen of GENERATED_COMPONENT_CATALOG) {
+    const key = gen.displayName.toLowerCase();
+    if (!coveredGroups.has(key)) {
+      payloads.push(assembleGeneratedPayload(gen));
+      coveredGroups.add(key);
+    }
+  }
+
+  cachedPayloads = payloads;
   return payloads;
 }
 

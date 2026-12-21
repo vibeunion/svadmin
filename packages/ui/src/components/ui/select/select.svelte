@@ -4,7 +4,17 @@
 	import { selectRecipe, type SelectClassNames } from "../../../recipes.js";
 	import type { HTMLSelectAttributes } from "svelte/elements";
 	import RichSelect, { type RichSelectValue, type SelectLabeledValue } from "../../RichSelect.svelte";
-	import type { RichSelectMode, RichSelectStatus, SelectFieldNames, SelectOptionInput, SelectOptionItem } from "../../select-utils.js";
+	import NativeCustomizableSelect, {
+		type CustomizableSelectOption,
+	} from "../../NativeCustomizableSelect.svelte";
+	import {
+		normalizeSelectOptions,
+		type RichSelectMode,
+		type RichSelectStatus,
+		type SelectFieldNames,
+		type SelectOptionInput,
+		type SelectOptionItem,
+	} from "../../select-utils.js";
 	import { useComponentConfig, resolveControlSize, type ControlVariant } from "../../component-config.js";
 	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
 
@@ -22,6 +32,8 @@
 		maxTagPlaceholder?: ((omittedValues: SelectOptionItem[]) => string) | undefined;
 		labelInValue?: boolean | undefined;
 		virtual?: boolean | undefined;
+		/** Opt into W3C Open UI `appearance: base-select` + `<selectedcontent>` fast-path for single-value selects. */
+		preferNativeBaseSelect?: boolean | undefined;
 		open?: boolean | undefined;
 		defaultOpen?: boolean | undefined;
 		allowCreate?: boolean | undefined;
@@ -60,6 +72,7 @@
 		maxTagPlaceholder,
 		labelInValue = false,
 		virtual,
+		preferNativeBaseSelect = false,
 		open = $bindable<boolean | undefined>(undefined),
 		defaultOpen = false,
 		allowCreate = false,
@@ -100,24 +113,39 @@
 	});
 	const borderless = $derived(borderlessProp ?? selectDefaults.borderless ?? false);
 	const variant = $derived<ControlVariant | undefined>(variantProp ?? (borderless ? 'borderless' : selectDefaults.variant ?? config.variant));
+	const canUseNativeBaseSelect = $derived(
+		preferNativeBaseSelect
+			&& !multiple
+			&& mode === undefined
+			&& !showSearch
+			&& !allowCreate
+			&& !allowClear
+			&& !loading
+			&& !labelInValue
+			&& !virtual
+			&& dropdownRender === undefined
+			&& renderOption === undefined
+			&& maxTagCount === undefined,
+	);
 	const useRichMode = $derived(
-		options !== undefined
-			|| multiple
-			|| showSearch
-			|| allowCreate
-			|| allowClear
-			|| loading
-			|| mode !== undefined
-			|| labelInValue
-			|| dropdownRender !== undefined
-			|| renderOption !== undefined
-			|| maxTagCount !== undefined,
+		!canUseNativeBaseSelect
+			&& (options !== undefined
+				|| multiple
+				|| showSearch
+				|| allowCreate
+				|| allowClear
+				|| loading
+				|| mode !== undefined
+				|| labelInValue
+				|| dropdownRender !== undefined
+				|| renderOption !== undefined
+				|| maxTagCount !== undefined),
 	);
 	let slotSourceEl = $state<HTMLSelectElement | null>(null);
 	let extractedOptions = $state<SelectOptionInput[]>([]);
 
 	$effect(() => {
-		if (!useRichMode || options !== undefined || !slotSourceEl) {
+		if ((!useRichMode && !canUseNativeBaseSelect) || options !== undefined || !slotSourceEl) {
 			extractedOptions = [];
 			return;
 		}
@@ -141,10 +169,47 @@
 		}
 		extractedOptions = collected;
 	});
+
+	const baseSelectOptions = $derived.by((): CustomizableSelectOption[] => {
+		if (!canUseNativeBaseSelect) return [];
+		const normalized = normalizeSelectOptions(options ?? extractedOptions, fieldNames);
+		return normalized.map((opt) => {
+			const extra = opt as unknown as Record<string, unknown>;
+			return {
+				value: String(opt.value),
+				label: opt.label,
+				disabled: opt.disabled,
+				badge: typeof extra['badge'] === 'string' ? extra['badge'] : undefined,
+				description: typeof extra['description'] === 'string' ? extra['description'] : undefined,
+				dotColor: typeof extra['dotColor'] === 'string' ? extra['dotColor'] : undefined,
+			};
+		});
+	});
 	const styles = $derived(selectRecipe({ classNames }));
 </script>
 
-{#if useRichMode}
+{#if canUseNativeBaseSelect}
+	{#if options === undefined && children}
+		<select bind:this={slotSourceEl} class="sr-only" tabindex="-1" aria-hidden="true">
+			{@render children()}
+		</select>
+	{/if}
+	<NativeCustomizableSelect
+		options={baseSelectOptions}
+		value={typeof value === 'string' || typeof value === 'number' ? String(value) : ''}
+		id={typeof restProps.id === 'string' ? restProps.id : undefined}
+		name={typeof restProps.name === 'string' ? restProps.name : undefined}
+		{placeholder}
+		disabled={Boolean(effectiveDisabled)}
+		required={Boolean(restProps.required)}
+		ariaLabel={restProps['aria-label'] ?? undefined}
+		class={typeof className === 'string' ? className : cn(className)}
+		onchange={(next) => {
+			value = next;
+			onChange?.(next);
+		}}
+	/>
+{:else if useRichMode}
 	{#if options === undefined && children}
 		<select bind:this={slotSourceEl} class="sr-only" tabindex="-1" aria-hidden="true">
 			{@render children()}

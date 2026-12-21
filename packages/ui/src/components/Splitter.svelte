@@ -2,25 +2,43 @@
   import type { Snippet } from 'svelte';
   import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from '@lucide/svelte';
   import { isRtlDirection, useComponentConfig } from './component-config.js';
-  import { provideSplitterContext, type SplitterPanelRegistration } from './splitter-context.js';
+  import {
+    provideSplitterContext,
+    type SplitterPanelRegistration,
+    type SplitterSemanticSlot,
+  } from './splitter-context.js';
+  import {
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import { cn } from '../utils.js';
 
   interface Props {
     layout?: 'horizontal' | 'vertical';
     lazy?: boolean;
+    /** Optional localStorage key to persist and restore split panel percentages across sessions. */
+    storageKey?: string;
     onResize?: ((sizes: number[]) => void) | undefined;
     onResizeEnd?: ((sizes: number[]) => void) | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Splitter'>>;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Splitter'>>;
     children?: Snippet;
     class?: string;
+    style?: string;
   }
 
   let {
     layout = 'horizontal',
     lazy = false,
+    storageKey,
     onResize,
     onResizeEnd,
+    classNames,
+    styles,
     children,
     class: className = '',
+    style,
   }: Props = $props();
 
   const config = useComponentConfig();
@@ -30,8 +48,51 @@
   let collapsedBefore = $state<Record<number, number>>({});
   let lazyPreview = $state<{ gutterIndex: number; targetLeftPercent: number } | null>(null);
 
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'Splitter',
+      props: { layout, lazy, storageKey },
+      baseStyles: { root: style },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
+
+  function readPersistedSizes(expectedCount: number): number[] | null {
+    if (!storageKey || typeof localStorage === 'undefined' || expectedCount <= 0) return null;
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) return null;
+      const parsed: unknown = JSON.parse(raw);
+      if (!Array.isArray(parsed) || parsed.length !== expectedCount) return null;
+      const nums = parsed.map((n) => (typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : NaN));
+      if (nums.some((n) => Number.isNaN(n))) return null;
+      const total = nums.reduce((a, b) => a + b, 0);
+      if (total <= 0) return null;
+      return nums.map((v) => Number(((v / total) * 100).toFixed(2)));
+    } catch {
+      return null;
+    }
+  }
+
+  function persistSizes(nextSizes: readonly number[]): void {
+    if (!storageKey || typeof localStorage === 'undefined' || nextSizes.length === 0) return;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(nextSizes));
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
   function rebalance(nextRegs: SplitterPanelRegistration[]): number[] {
     if (nextRegs.length === 0) return [];
+    const hasControlledSize = nextRegs.some((p) => typeof p.size === 'number');
+    if (!hasControlledSize) {
+      const persisted = readPersistedSizes(nextRegs.length);
+      if (persisted) return persisted;
+    }
     const specified = nextRegs.map((p) => p.size ?? p.defaultSize);
     const fixedSum = specified.reduce<number>((sum, s) => sum + (typeof s === 'number' ? s : 0), 0);
     const unspecifiedCount = specified.filter((s) => typeof s !== 'number').length;
@@ -106,6 +167,7 @@
     if (!isGutterResizable(gutterIndex)) return;
     const curLeft = sizes[gutterIndex] ?? 50;
     clampPair(gutterIndex, curLeft + deltaPercent);
+    persistSizes(sizes);
     onResizeEnd?.(sizes);
   }
 
@@ -126,6 +188,7 @@
         const pairTotal = (sizes[neighbor] ?? 0) + (sizes[panelIndex] ?? 0);
         clampPair(neighbor, Math.max(0, pairTotal - saved));
       }
+      persistSizes(sizes);
       return;
     }
 
@@ -136,6 +199,7 @@
     updated[panelIndex] = 0;
     updated[neighbor] = Number((curSize + neighborSize).toFixed(2));
     sizes = updated;
+    persistSizes(updated);
     onResize?.(updated);
   }
 
@@ -171,6 +235,7 @@
       } else {
         lazyPreview = null;
       }
+      persistSizes(sizes);
       onResizeEnd?.(sizes);
     }
 
@@ -199,6 +264,8 @@
     startDrag,
     stepResize,
     toggleCollapse,
+    getSlotClass: (slot: SplitterSemanticSlot) => anatomy.classes[slot],
+    getSlotStyle: (slot: SplitterSemanticSlot) => anatomy.styles[slot],
   });
 
   export function renderGutterProps() {
@@ -217,11 +284,15 @@
   class={cn(
     'svadmin-splitter relative flex h-full w-full min-h-32 overflow-hidden rounded-md border border-border bg-card',
     layout === 'vertical' ? 'flex-col' : 'flex-row',
+    anatomy.classes.root,
     className,
   )}
+  style={anatomy.styles.root}
   data-svadmin-component="Splitter"
+  data-slot="splitter-root"
   data-layout={layout}
   data-lazy={lazy ? 'true' : undefined}
+  data-storage-key={storageKey ?? undefined}
 >
   {#if children}
     {@render children()}

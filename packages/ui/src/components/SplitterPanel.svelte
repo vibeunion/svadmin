@@ -5,6 +5,7 @@
   import { hasComponentConfig, isRtlDirection, useComponentConfig } from './component-config.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
   import { useSplitterContext } from './splitter-context.js';
+  import { joinInlineStyles } from '../semantic-anatomy.js';
   import { cn } from '../utils.js';
 
   interface Props {
@@ -16,6 +17,7 @@
     resizable?: boolean;
     children?: Snippet;
     class?: string;
+    style?: string;
   }
 
   let {
@@ -27,6 +29,7 @@
     resizable = true,
     children,
     class: className = '',
+    style,
   }: Props = $props();
 
   const i18n = useTranslation();
@@ -94,10 +97,11 @@
 </script>
 
 <div
-  class={cn('svadmin-splitter-panel overflow-auto min-w-0 min-h-0', className)}
+  class={cn('svadmin-splitter-panel overflow-auto min-w-0 min-h-0', ctx?.getSlotClass?.('panel'), className)}
+  data-slot="splitter-panel"
   data-svadmin-splitter-panel={panelIndex}
   data-collapsed={collapsed ? 'true' : undefined}
-  style={`flex: 0 0 ${percent}%;`}
+  style={joinInlineStyles(`flex: 0 0 ${percent}%`, ctx?.getSlotStyle?.('panel'), style)}
 >
   {#if children}
     {@render children()}
@@ -120,7 +124,10 @@
       gutterResizable
         ? cn('hover:bg-primary/40', isHorizontal ? 'w-1.5 cursor-col-resize' : 'h-1.5 cursor-row-resize')
         : cn('opacity-70', isHorizontal ? 'w-1 cursor-default' : 'h-1 cursor-default'),
+      ctx.getSlotClass?.('bar'),
     )}
+    style={ctx.getSlotStyle?.('bar')}
+    data-slot="splitter-bar"
     data-svadmin-splitter-bar={panelIndex}
     data-resizable={gutterResizable ? 'true' : 'false'}
     onpointerdown={(e) => { if (gutterResizable) ctx.startDrag(panelIndex, e); }}
@@ -129,7 +136,12 @@
     {#if collapsible}
       <button
         type="button"
-        class="z-10 flex h-5 w-4 items-center justify-center rounded-sm border border-border bg-card text-muted-foreground hover:text-foreground shadow-xs"
+        class={cn(
+          'z-10 flex h-5 w-4 items-center justify-center rounded-sm border border-border bg-card text-muted-foreground hover:text-foreground shadow-xs',
+          ctx.getSlotClass?.('collapseTrigger'),
+        )}
+        style={ctx.getSlotStyle?.('collapseTrigger')}
+        data-slot="splitter-collapse-trigger"
         data-svadmin-splitter-collapse={panelIndex}
         aria-label={collapsed ? expandPanelLabel : collapsePanelLabel}
         onpointerdown={(e) => e.stopPropagation()}
@@ -145,7 +157,12 @@
     {#if nextCollapsible}
       <button
         type="button"
-        class="z-10 flex h-5 w-4 items-center justify-center rounded-sm border border-border bg-card text-muted-foreground hover:text-foreground shadow-xs"
+        class={cn(
+          'z-10 flex h-5 w-4 items-center justify-center rounded-sm border border-border bg-card text-muted-foreground hover:text-foreground shadow-xs',
+          ctx.getSlotClass?.('collapseTrigger'),
+        )}
+        style={ctx.getSlotStyle?.('collapseTrigger')}
+        data-slot="splitter-collapse-trigger"
         data-svadmin-splitter-collapse={panelIndex + 1}
         aria-label={nextCollapsed ? expandPanelLabel : collapsePanelLabel}
         onpointerdown={(e) => e.stopPropagation()}

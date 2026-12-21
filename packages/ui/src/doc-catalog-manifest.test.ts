@@ -8,7 +8,7 @@ import {
   listInteractiveComponentDocPayloads,
 } from './doc-catalog-manifest.js';
 
-describe('Wave 7b & FormItem compact popover: interactive doc catalog & AI context manifest', () => {
+describe('Wave 7b & Horizon-2 P2.2: full AST interactive doc catalog & AI context manifest', () => {
   it('merges componentRegistry props, semantic anatomy slots, component tokens, and AI context card', () => {
     const buttonDoc = buildInteractiveComponentDocPayload('Button');
     expect(buttonDoc).not.toBeNull();
@@ -21,14 +21,32 @@ describe('Wave 7b & FormItem compact popover: interactive doc catalog & AI conte
     expect(buttonDoc?.aiContextPrompt).toContain('--svadmin-button-primary-bg');
   });
 
-  it('covers token-registered enterprise components and exposes complete catalog manifest', () => {
+  it('indexes 200+ UI & Enterprise components via Svelte 5 AST including Watermark, Tour, Splitter, QRCode, and KanbanBoard', () => {
     const tableDoc = buildInteractiveComponentDocPayload('Table');
     expect(tableDoc).not.toBeNull();
     expect(tableDoc?.semanticSlots).toEqual(SEMANTIC_ANATOMY_SLOT_CATALOG.Table);
     expect(tableDoc?.componentTokens.some((t) => t.cssVar === '--svadmin-table-header-bg')).toBe(true);
 
+    const qrDoc = buildInteractiveComponentDocPayload('QRCode');
+    expect(qrDoc).not.toBeNull();
+    expect(qrDoc?.semanticSlots).toEqual(['root', 'canvas', 'overlay', 'status']);
+    expect(qrDoc?.playgroundControls.some((c) => c.prop === 'downloadable' && c.widget === 'switch')).toBe(true);
+
+    const splitterDoc = buildInteractiveComponentDocPayload('Splitter');
+    expect(splitterDoc).not.toBeNull();
+    expect(splitterDoc?.semanticSlots).toEqual(['root', 'panel', 'bar', 'collapseTrigger']);
+    expect(splitterDoc?.playgroundControls.some((c) => c.prop === 'storageKey')).toBe(true);
+
+    const tourDoc = buildInteractiveComponentDocPayload('Tour');
+    expect(tourDoc).not.toBeNull();
+    expect(tourDoc?.semanticSlots).toEqual(['mask', 'spotlight', 'popover', 'header', 'body', 'footer', 'indicators']);
+
+    const kanbanDoc = buildInteractiveComponentDocPayload('KanbanBoard');
+    expect(kanbanDoc).not.toBeNull();
+    expect(kanbanDoc?.importPath).toBe('@svadmin/ui-enterprise');
+
     const all = listInteractiveComponentDocPayloads();
-    expect(all.length).toBeGreaterThanOrEqual(45);
+    expect(all.length).toBeGreaterThanOrEqual(300);
 
     const manifest = createInteractiveDocCatalogManifest();
     expect(manifest.version).toBe('svadmin/interactive-doc-catalog-v1');

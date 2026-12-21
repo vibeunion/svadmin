@@ -7,6 +7,7 @@
  */
 
 import type { MCPPropertySchema, MCPTool } from './index';
+import { GENERATED_DESIGN_COMPONENT_CATALOG } from './generated-design-catalog';
 
 export type DesignComponentCategory =
   | 'shell-layout'
@@ -70,7 +71,7 @@ export interface DesignMCPPrompt {
   readonly arguments: readonly { readonly name: string; readonly description: string; readonly required?: boolean }[];
 }
 
-export const DESIGN_COMPONENT_CATALOG: readonly DesignComponentSpec[] = [
+const CURATED_DESIGN_COMPONENT_CATALOG: readonly DesignComponentSpec[] = [
   {
     name: 'AdminApp',
     packageName: '@svadmin/ui',
@@ -137,7 +138,7 @@ export const DESIGN_COMPONENT_CATALOG: readonly DesignComponentSpec[] = [
     styleEntry: '@svadmin/ui/tailwind.css',
     category: 'pro-crud',
     summary: 'Resource- & TypeBox-driven form with 24-column responsive grid, draft persistence, inbound `convertValue` & outbound `transform` serializers, dirty-diff review, and WebMCP `fill`/`submit` split.',
-    keyProps: ['resource', 'action', 'id', 'fields', 'layout', 'omitNil', 'fieldTransforms', 'errorDisplay'],
+    keyProps: ['resource', 'action', 'id', 'fields', 'layout', 'omitNil', 'fieldCodecs', 'fieldTransforms', 'errorDisplay'],
     bindableProps: ['values'],
     snippets: ['footer', 'extra'],
     anatomySlots: ['root', 'group', 'item', 'actions'],
@@ -291,13 +292,24 @@ export const DESIGN_COMPONENT_CATALOG: readonly DesignComponentSpec[] = [
     styleEntry: '@svadmin/ai-elements/tailwind.css',
     category: 'ai-workspace',
     summary: 'Embedded AI workspace copilot featuring `Conversation`, `ThoughtChain`, `Reasoning`, `Sources`, `ChatActionApprovalCard`, streaming fence skeleton placeholders, and `ChatProvider` session queueing.',
-    keyProps: ['provider', 'session', 'promptSlots', 'approvalPolicy'],
+    keyProps: ['provider', 'fallbackProviders', 'session', 'promptSlots', 'approvalPolicy'],
     bindableProps: ['open', 'input'],
     snippets: ['welcome', 'header', 'footer'],
     anatomySlots: ['root', 'thread', 'composer', 'approval'],
     tokenPrefix: '--svadmin-ai-',
     pitfalls: ['Separate read-only suggestions from confirmation-gated write actions via `ChatActionApprovalCard`.'],
   },
+];
+
+const CURATED_COMPONENT_NAMES = new Set(
+  CURATED_DESIGN_COMPONENT_CATALOG.map((spec) => spec.name.toLowerCase()),
+);
+
+export const DESIGN_COMPONENT_CATALOG: readonly DesignComponentSpec[] = [
+  ...CURATED_DESIGN_COMPONENT_CATALOG,
+  ...GENERATED_DESIGN_COMPONENT_CATALOG.filter(
+    (spec) => !CURATED_COMPONENT_NAMES.has(spec.name.toLowerCase()),
+  ),
 ];
 
 export const DESIGN_TOKEN_LAYERS: readonly DesignTokenLayerSpec[] = [
@@ -369,7 +381,7 @@ export function renderCanonicalLlmsSemanticMd(): string {
     '1. **Svelte 5 Runes Only**: Always write `let { ... }: Props = $props()`, `$state()`, `$derived()`, `$effect()`, and `{@render children?.()}` Snippets. `export let`, `$:`, `<slot>`, and `on:click` are prohibited.',
     '2. **Single-Entry Tailwind v4 CSS**: Entry `app.css` must import `@svadmin/ui/tailwind.css` (or `@svadmin/ui-enterprise/tailwind.css`). Use semantic tokens (`bg-background`, `text-foreground`, `border-border`, `bg-primary`, `text-muted-foreground`).',
     '3. **DataProvider & TypeBox Isolation**: Define resources via closed TypeBox schemas (`defineResource`, `defineCommand`). Never call unmanaged `fetch()` or `axios` inside `.svelte` views; use `useList`, `useOne`, `useForm`, `useCreate`, `useUpdate`, `useDelete`.',
-    '4. **Unified Table & Compact Form Ergonomics**: Use `AutoTable` with `virtual`, `editable`, `tree`, and `summary` props rather than switching table packages; use `FormItem` `errorDisplay="popover"` in dense filter toolbars and `fieldTransforms` (`convertValue` / `transform`) for date-range tuple serialization.',
+    '4. **Unified Table & Compact Form Ergonomics**: Use `AutoTable` with `virtual`, `editable`, `tree`, and `summary` props rather than switching table packages; use `FormItem` `errorDisplay="popover"` in dense filter toolbars and `fieldCodecs` / `fieldTransforms` (`convertValue` / `transform`) for date-range tuple serialization.',
     '5. **Agent-Ready Web & Generative Surface**: `AutoTable` and `AutoForm` auto-register W3C WebMCP tools (`fill` vs confirmation-gated `submit`). For streaming AI dashboards, emit compact positional OpenUI Lang declarations into `@svadmin/surface/openui` with `$param` bindings mapped to `reactive-params.ts`.',
     '6. **Module Ceiling**: Keep every `.ts` and `.svelte` source module focused and under 800 lines (target < 650 lines by extracting pure runtime helpers).',
     '',

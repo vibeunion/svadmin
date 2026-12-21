@@ -1319,4 +1319,77 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
   text-decoration: none;
   transition: all var(--svadmin-duration-1, 0.1s) var(--svadmin-easing-linear, linear);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.svadmin-dialog-content,
+  dialog[data-svadmin-top-layer] {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.97);
+    transition:
+      opacity var(--svadmin-duration-2, 180ms) var(--svadmin-easing-standard, cubic-bezier(0.16, 1, 0.3, 1)),
+      transform var(--svadmin-duration-2, 180ms) var(--svadmin-easing-standard, cubic-bezier(0.16, 1, 0.3, 1)),
+      overlay var(--svadmin-duration-2, 180ms) allow-discrete,
+      display var(--svadmin-duration-2, 180ms) allow-discrete;
+    transition-behavior: allow-discrete;
+  }
+
+  dialog.svadmin-dialog-content[open],
+  dialog[data-svadmin-top-layer][open] {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  @starting-style {
+    dialog.svadmin-dialog-content[open],
+    dialog[data-svadmin-top-layer][open] {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.97);
+    }
+  }
+
+  dialog.svadmin-dialog-content::backdrop,
+  dialog[data-svadmin-top-layer]::backdrop {
+    opacity: 0;
+    transition:
+      opacity var(--svadmin-duration-2, 180ms) ease,
+      overlay var(--svadmin-duration-2, 180ms) allow-discrete,
+      display var(--svadmin-duration-2, 180ms) allow-discrete;
+    transition-behavior: allow-discrete;
+  }
+
+  dialog.svadmin-dialog-content[open]::backdrop,
+  dialog[data-svadmin-top-layer][open]::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    dialog.svadmin-dialog-content[open]::backdrop,
+    dialog[data-svadmin-top-layer][open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  [data-slot="form-item-error-popover"][popover] {
+    opacity: 0;
+    transform: translateY(-3px);
+    transition:
+      opacity var(--svadmin-motion-fast, 140ms) ease-out,
+      transform var(--svadmin-motion-fast, 140ms) ease-out,
+      overlay var(--svadmin-motion-fast, 140ms) allow-discrete,
+      display var(--svadmin-motion-fast, 140ms) allow-discrete;
+    transition-behavior: allow-discrete;
+  }
+
+  [data-slot="form-item-error-popover"][popover]:popover-open {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @starting-style {
+    [data-slot="form-item-error-popover"][popover]:popover-open {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+  }
+}
 }

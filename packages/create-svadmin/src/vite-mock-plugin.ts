@@ -780,3 +780,11 @@ export function createMockPlugin(options: ViteMockPluginOptions = {}) {
 
 export const viteMockPlugin = createMockPlugin;
 export const svadminMockVitePlugin = createMockPlugin;
+export {
+  createBlockGalleryDevBridge,
+  createBlockGalleryDevBridgeMiddleware,
+  executeBlockGalleryLocalInstall,
+  type BlockGalleryDevBridgeOptions,
+  type BlockGalleryInstallPayload,
+  type BlockGalleryInstallResult,
+} from './vite-block-bridge';

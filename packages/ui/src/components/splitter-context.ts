@@ -1,4 +1,5 @@
 import { getContext, setContext } from 'svelte';
+import type { SemanticSlotsFor } from '../semantic-anatomy.js';
 
 export interface SplitterPanelRegistration {
   id: string;
@@ -9,6 +10,8 @@ export interface SplitterPanelRegistration {
   defaultSize?: number | undefined;
   size?: number | undefined;
 }
+
+export type SplitterSemanticSlot = SemanticSlotsFor<'Splitter'>;
 
 export interface SplitterContextValue {
   readonly layout: 'horizontal' | 'vertical';
@@ -25,6 +28,8 @@ export interface SplitterContextValue {
   startDrag: (gutterIndex: number, event: PointerEvent) => void;
   stepResize: (gutterIndex: number, deltaPercent: number) => void;
   toggleCollapse: (panelIndex: number, neighborIndex?: number) => void;
+  getSlotClass?: (slot: SplitterSemanticSlot) => string;
+  getSlotStyle?: (slot: SplitterSemanticSlot) => string | undefined;
 }
 
 export const SPLITTER_CONTEXT_KEY = Symbol('svadmin-splitter');

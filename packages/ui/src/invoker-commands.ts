@@ -20,6 +20,11 @@ export interface InvokerCommandEventDetail {
   readonly source: HTMLElement | null;
 }
 
+export interface InvokerActionOptions {
+  readonly target: string;
+  readonly command?: InvokerCommandType;
+}
+
 export function supportsNativeInvokerCommands(): boolean {
   if (typeof HTMLButtonElement === 'undefined') return false;
   return 'commandForElement' in HTMLButtonElement.prototype;
@@ -69,7 +74,6 @@ export function dispatchInvokerCommandFallback(
   const notCancelled = target.dispatchEvent(commandEvent);
   if (!notCancelled) return false;
 
-  // 若目标本身是原生 <dialog> 或 [popover] 元素且未被宿主受控组件拦截，则同步触发原生顶层行为
   if (typeof HTMLDialogElement !== 'undefined' && target instanceof HTMLDialogElement) {
     if (command === 'show-modal' && !target.open) {
       target.showModal?.();
@@ -102,4 +106,45 @@ export function dispatchInvokerCommandFallback(
   }
 
   return true;
+}
+
+/**
+ * Declarative Svelte action (`use:invoker={{ target: 'audit-drawer', command: 'show-modal' }}`)
+ * binding W3C `commandfor` / `command` attributes and progressive fallback dispatch for `Modal`,
+ * `Drawer`, native `<dialog>`, and `[popover]` hosts.
+ */
+export function invoker(
+  node: HTMLElement,
+  initialOptions: InvokerActionOptions,
+): { update: (next: InvokerActionOptions) => void; destroy: () => void } {
+  let current = initialOptions;
+
+  const applyAttrs = (opts: InvokerActionOptions): void => {
+    const cmd = opts.command ?? 'show-modal';
+    node.setAttribute('commandfor', opts.target);
+    node.setAttribute('command', cmd);
+  };
+
+  const handleClick = (ev: MouseEvent): void => {
+    if (ev.defaultPrevented) return;
+    if (node instanceof HTMLButtonElement && node.disabled) return;
+    const cmd = current.command ?? 'show-modal';
+    if (shouldUseNativeInvokerForTarget(current.target, cmd, node.ownerDocument)) {
+      return;
+    }
+    dispatchInvokerCommandFallback(current.target, cmd, node, node.ownerDocument);
+  };
+
+  applyAttrs(current);
+  node.addEventListener('click', handleClick);
+
+  return {
+    update(next: InvokerActionOptions) {
+      current = next;
+      applyAttrs(next);
+    },
+    destroy() {
+      node.removeEventListener('click', handleClick);
+    },
+  };
 }

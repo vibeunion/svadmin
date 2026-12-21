@@ -16,7 +16,8 @@ import {
 import { inferCommand, executeInfer } from "./infer-command";
 import { generateCommand } from './generate-command';
 import { mockCommand } from './mock-command';
-import { ejectUiComponentFiles, swizzleCommand } from './swizzle-command';
+import { swizzleCommand } from './swizzle-command';
+import { ejectCommand } from './eject-command';
 import { liteInitCommand } from './lite-init';
 import { parseInitArguments, resolvePresetSelections, INIT_PRESETS } from './init-arguments';
 import { buildInitWizardQuestions, type InitWizardAnswers } from './init-wizard';
@@ -32,6 +33,7 @@ import { addCommand, buildRegistryInstallInvocation, writeRegistryNpmrc } from '
 import { surfaceCommand } from './surface-command';
 import { vibeCommand } from './vibe-command';
 import { designLintCommand } from './design-lint-command';
+import { tokensCommand } from './tokens-command';
 import { buildScaffoldPlatformFiles, checkAdminManifest } from './scaffold-platform';
 import {
   doctorProjectFiles,
@@ -48,13 +50,19 @@ import {
 
 export {
   buildSchemaMockStore,
+  createBlockGalleryDevBridge,
+  createBlockGalleryDevBridgeMiddleware,
   createMockMiddleware,
   createMockPlugin,
+  executeBlockGalleryLocalInstall,
   executeMockGraphql,
   invalidateMockCache,
   loadCustomMockRoutes,
   svadminMockVitePlugin,
   viteMockPlugin,
+  type BlockGalleryDevBridgeOptions,
+  type BlockGalleryInstallPayload,
+  type BlockGalleryInstallResult,
   type CustomMockHandler,
   type CustomMockRouteInput,
   type LoadedCustomMockRoute,
@@ -65,6 +73,14 @@ export {
   type ViteMockDevServerLike,
   type ViteMockPluginOptions,
 } from './vite-mock-plugin';
+export {
+  normalizeThemeSource,
+  renderThemeStylesheet,
+  scaffoldPublishableThemePackage,
+  tokensCommand,
+  type ParsedThemeBundle,
+  type ScaffoldThemePackageOptions,
+} from './tokens-command';
 export { buildCliSurfaceCatalog, compileSurfaceDirectory, compileSurfaceSourceInput, detectSurfaceInputFormat, diffSurfaceProjectBlock, discoverSurfaceDirectoryEntries, parseSurfaceCommandArguments, planSurfaceProjectBlock, surfaceCommand, type CompiledSurfaceBatchItem, type CompiledSurfaceCliOutput, type CompiledSurfaceDirectoryOutput, type DiscoverSurfaceDirectoryOptions, type DiscoveredSurfaceDirectoryEntry, type SurfaceCommandArguments, type SurfaceInputFormat } from './surface-command';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -653,74 +669,6 @@ bun run dev
   console.log();
 }
 
-// ─── Eject subcommand ──────────────────────────────────────────
-const EJECT_COMPONENTS = [
-  'Layout', 'Sidebar', 'Header', 'LoginPage',
-  'AutoTable', 'AutoForm', 'ShowPage', 'ProfilePage',
-  'StatsCard', 'AuditLogDrawer', 'LiveIndicator',
-  'CommandPalette',
-  'PasswordInput', 'BooleanField', 'FieldRenderer',
-  'AnomalyBadge', 'Toast',
-  'ConfirmDialog', 'TooltipButton', 'Breadcrumbs',
-  'ConfigErrorScreen', 'DevTools',
-] as const;
-
-async function eject(args: string[]): Promise<void> {
-  console.log();
-  console.log(pc.cyan('  svadmin eject') + pc.dim(' — copy internal components for deep customization'));
-  console.log();
-
-  // Resolve which components to eject
-  const requested = args.filter(a => !a.startsWith('-'));
-  const toEject = requested.length > 0
-    ? requested.filter(name => {
-        if (!(EJECT_COMPONENTS as readonly string[]).includes(name)) {
-          console.log(pc.yellow(`  ⚠ Unknown component: ${name} (skipped)`));
-          return false;
-        }
-        return true;
-      })
-    : [...EJECT_COMPONENTS];
-
-  if (toEject.length === 0) {
-    console.log(pc.red('  No valid components to eject.'));
-    console.log(`  Available: ${EJECT_COMPONENTS.join(', ')}`);
-    return;
-  }
-
-  const destDir = path.join(process.cwd(), 'src', 'components', 'svadmin');
-  fs.mkdirSync(destDir, { recursive: true });
-
-  let copied = 0;
-  for (const name of toEject) {
-    const files = ejectUiComponentFiles(`${name}.svelte`, process.cwd(), 'src/components/svadmin');
-    if (files.length === 0) {
-      console.log(pc.yellow(`  ⚠ ${name}.svelte not found in @svadmin/ui (skipped)`));
-      continue;
-    }
-
-    for (const file of files) {
-      fs.mkdirSync(path.dirname(file.targetFilePath), { recursive: true });
-      fs.writeFileSync(file.targetFilePath, file.content, 'utf8');
-    }
-    console.log(pc.green('  ✔') + ` ${name}.svelte → src/components/svadmin/`);
-    copied++;
-  }
-
-  console.log();
-  if (copied > 0) {
-    console.log(pc.green(pc.bold(`  ✔ Ejected ${copied} component(s)`)));
-    console.log();
-    console.log('  Usage: import overrides in your AdminApp and pass via `components` prop:');
-    console.log();
-    console.log(pc.dim('    import CustomLayout from "./components/svadmin/Layout.svelte";'));
-    console.log(pc.dim('    <AdminApp components={{ Layout: CustomLayout }} ... />'));
-  } else {
-    console.log(pc.yellow('  No components were ejected.'));
-  }
-  console.log();
-}
-
 // ─── CLI dispatch ──────────────────────────────────────────────
 function isCliEntrypoint(): boolean {
   const invoked = process.argv[1];
@@ -747,11 +695,13 @@ if (isCliEntrypoint()) {
   };
 
   if (subcommand === 'eject') {
-    runCommand(() => eject(rest));
+    runCommand(() => ejectCommand(rest));
   } else if (subcommand === 'doctor') {
     runCommand(() => doctor(rest));
   } else if (subcommand === 'design-lint') {
     runCommand(() => designLintCommand(rest));
+  } else if (subcommand === 'tokens') {
+    runCommand(() => tokensCommand(rest));
   } else if (subcommand === 'upgrade') {
     runCommand(() => upgrade(rest));
   } else if (subcommand === 'migrate') {

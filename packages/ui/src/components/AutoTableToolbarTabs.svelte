@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { focusgroup } from '../focusgroup.js';
   import { Badge } from './ui/badge/index.js';
   import type { AutoTableToolbarTab } from './auto-table-enhancements.js';
 
@@ -12,6 +13,7 @@
 </script>
 
 <div
+  use:focusgroup={{ orientation: 'horizontal', wrap: true, itemSelector: '[role="tab"]:not(:disabled)' }}
   class="flex flex-wrap items-center gap-1 border-b border-border/60 pb-2"
   role="tablist"
   data-svadmin-table-toolbar-tabs

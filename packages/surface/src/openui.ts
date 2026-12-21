@@ -19,6 +19,18 @@ export {
   type OpenUIActionValidationResult,
   type ReactiveOpenUISurfaceResult,
 } from './openui-compact.js';
+export {
+  compileBidirectionalControlMacro,
+  createIncrementalOpenUISurfaceStream,
+  packageOpenUIAssistantContext,
+  parseOpenUIStatement,
+  parseStreamingOpenUISurface,
+  splitBalancedOpenUIStatements,
+  type IncrementalOpenUISurfaceStream,
+  type PackagedAssistantActionPayload,
+  type StreamingOpenUIOptions,
+  type StreamingOpenUISurfaceSnapshot,
+} from './openui-streaming.js';
 
 /** Structural subset of @openuidev/lang-core's public types. The actual parser
  * factory is injected by the trusted host, avoiding a React/Zod/runtime dependency

@@ -46,12 +46,15 @@
   } from './auto-form-values.js';
   import { provideFormValuesContext } from './form-values-context.js';
   import {
+    applyFormInboundConverters,
+    applyFormSubmitTransforms,
     defaultFieldValueForType,
     gridColStyle,
     gridRowStyle,
     omitNilValues,
     readUrlFormValues,
     writeUrlFormValues,
+    type ProFieldTransformMap,
     type ProFormColProps,
     type ProFormRowProps,
   } from './auto-form-pro-utils.js';
@@ -123,6 +126,8 @@
     syncToUrl?: boolean;
     submitter?: ProFormSubmitterConfig | false;
     confirmDirtyDiff?: ConfirmDirtyDiffProp | undefined;
+    fieldCodecs?: ProFieldTransformMap | undefined;
+    errorDisplay?: 'inline' | 'popover' | undefined;
   }
 
   let {
@@ -167,6 +172,8 @@
     syncToUrl = false,
     submitter,
     confirmDirtyDiff,
+    fieldCodecs,
+    errorDisplay: errorDisplayProp,
   }: AutoFormProps = $props();
   const componentConfig = useComponentConfig();
   const navigation = useNavigation();
@@ -176,6 +183,7 @@
   const layout = $derived(layoutProp ?? componentConfig.componentDefaults.Form?.layout ?? 'vertical');
   const labelAlign = $derived(labelAlignProp ?? componentConfig.componentDefaults.Form?.labelAlign ?? 'left');
   const scrollToFirstError = $derived(scrollToFirstErrorProp ?? componentConfig.componentDefaults.Form?.scrollToFirstError ?? true);
+  const errorDisplay = $derived(errorDisplayProp ?? componentConfig.componentDefaults.Form?.errorDisplay ?? 'inline');
   const isReadonly = $derived(mode === 'show');
   const instanceId = $props.id();
 
@@ -237,8 +245,8 @@
       return Object.keys(merged).length > 0 ? merged : null;
     };
   });
-  const hasFieldConvert = $derived(!!formConvertValues || formFields.some((f) => !!f.convertValue));
-  const hasFieldTransform = $derived(omitNil || syncToUrl || !!formTransformValues || formFields.some((f) => !!f.transform));
+  const hasFieldConvert = $derived(!!formConvertValues || !!fieldCodecs || formFields.some((f) => !!f.convertValue));
+  const hasFieldTransform = $derived(omitNil || syncToUrl || !!formTransformValues || !!fieldCodecs || formFields.some((f) => !!f.transform));
 
   // ─── useForm: single source of truth for values, errors, tainted ──
   const form = useForm(definedReactiveOptions({
@@ -250,17 +258,19 @@
     get dataProviderName() { return binding.dataProviderName; },
     get redirect() { return redirect; },
     warnWhenUnsavedChanges: true,
-    // 失败已经显示在表单内，不再额外弹一条相同的 toast。
     errorNotification: false,
     get autoSave() { return autoSave; },
     get validate() { return validator; },
     get convertValues() {
-      return hasFieldConvert ? (vals: Record<string, unknown>) => applyConvertValues(formFields, vals, formConvertValues) : undefined;
+      return hasFieldConvert
+        ? (vals: Record<string, unknown>) => applyConvertValues(formFields, fieldCodecs ? applyFormInboundConverters(vals, fieldCodecs) : vals, formConvertValues)
+        : undefined;
     },
     get transformValues() {
       return hasFieldTransform
         ? (vals: Record<string, unknown>) => {
-            const next = applyTransformValues(formFields, vals, formTransformValues);
+            const codecTransformed = fieldCodecs ? applyFormSubmitTransforms(vals, fieldCodecs) : vals;
+            const next = applyTransformValues(formFields, codecTransformed, formTransformValues);
             if (syncToUrl) writeUrlFormValues(next);
             return omitNil ? omitNilValues(next) : next;
           }
@@ -674,6 +684,7 @@
             {fields}
             {fieldRenderer}
             {groupExtra}
+            {errorDisplay}
             {fieldChange}
             {fieldErrorId}
             onUploadStateChange={(key: string, state: UploadState) => setUploadState(key, state)}
@@ -682,7 +693,7 @@
       {:else}
         <Card.Root class="border-border/40 shadow-sm">
           <Card.Content class="px-4 pt-5 pb-4 sm:px-6 sm:pt-6 sm:pb-6">
-              <div class={grid ? 'grid grid-cols-24 gap-4' : gridClass} style={grid ? gridRowStyle(rowProps) : undefined} data-svadmin-form-grid data-grid={grid ? 'true' : undefined} data-columns={effectiveColumns}>
+              <div class={grid ? 'grid grid-cols-24 gap-4' : gridClass} style={grid ? gridRowStyle(rowProps) : undefined} data-svadmin-form-grid data-grid={grid ? 'true' : undefined} data-error-display={errorDisplay} data-columns={effectiveColumns}>
               {#each formFields as field (field.key)}
                 {@const customField = fields?.[field.key]}
                 <div
@@ -691,7 +702,7 @@
                   data-svadmin-field={field.key}
                   data-svadmin-field-type={field.type}
                   style={grid ? (gridColStyle(field.colProps ?? colProps) ?? 'grid-column: span 24 / span 24;') : undefined}
-                  class={cn(!grid && effectiveColumns > 1 && isFullWidthField(field) && 'col-span-full', !grid && spanClass(spanByKey.get(field.key)), !!form.errors[field.key] && 'border-destructive')}
+                  class={cn('relative', !grid && effectiveColumns > 1 && isFullWidthField(field) && 'col-span-full', !grid && spanClass(spanByKey.get(field.key)), !!form.errors[field.key] && 'border-destructive')}
                 >
                   {#if customField}
                     {@render customField({
@@ -718,7 +729,7 @@
                     />
                   {/if}
                   {#if form.errors[field.key]}
-                    <p id={fieldErrorId(field.key)} data-svadmin-field-error class="text-destructive text-[0.8125rem] mt-1" role="alert" aria-live="polite">{form.errors[field.key]}</p>
+                    <p id={fieldErrorId(field.key)} data-svadmin-field-error data-error-mode={errorDisplay} class={errorDisplay === 'popover' ? 'pointer-events-none absolute end-0 -top-1 z-20 max-w-[16rem] truncate rounded border border-destructive/40 bg-popover px-2 py-0.5 text-xs text-destructive shadow-md' : 'text-destructive text-[0.8125rem] mt-1'} role="alert" aria-live="polite">{form.errors[field.key]}</p>
                   {/if}
                 </div>
               {/each}

@@ -42,6 +42,7 @@
     > | undefined;
     fieldRenderer?: Snippet<[{ field: FieldDefinition; value: unknown; onchange: (v: unknown) => void }]> | undefined;
     groupExtra?: Snippet<[{ group: FormLayoutGroup; index: number }]> | undefined;
+    errorDisplay?: 'inline' | 'popover' | undefined;
     fieldChange: (key: string) => (value: unknown) => void;
     fieldErrorId: (key: string) => string;
     onUploadStateChange: (key: string, state: UploadState) => void;
@@ -65,6 +66,7 @@
     fields,
     fieldRenderer,
     groupExtra,
+    errorDisplay = 'inline',
     fieldChange,
     fieldErrorId,
     onUploadStateChange,
@@ -129,7 +131,7 @@
             data-svadmin-field={field.key}
             data-svadmin-field-type={field.type}
             style={grid ? (gridColStyle(field.colProps ?? colProps) ?? 'grid-column: span 24 / span 24;') : undefined}
-            class={cn(!grid && group.columns > 1 && isFullWidthField(field) && 'col-span-full', !grid && spanClass(spanByKey.get(field.key)), !!errors[field.key] && 'border-destructive')}
+            class={cn('relative', !grid && group.columns > 1 && isFullWidthField(field) && 'col-span-full', !grid && spanClass(spanByKey.get(field.key)), !!errors[field.key] && 'border-destructive')}
           >
             {#if customField}
               {@render customField({
@@ -156,7 +158,7 @@
               />
             {/if}
             {#if errors[field.key]}
-              <p id={fieldErrorId(field.key)} data-svadmin-field-error class="text-destructive text-[0.8125rem] mt-1" role="alert" aria-live="polite">{errors[field.key]}</p>
+              <p id={fieldErrorId(field.key)} data-svadmin-field-error data-error-mode={errorDisplay} class={errorDisplay === 'popover' ? 'pointer-events-none absolute end-0 -top-1 z-20 max-w-[16rem] truncate rounded border border-destructive/40 bg-popover px-2 py-0.5 text-xs text-destructive shadow-md' : 'text-destructive text-[0.8125rem] mt-1'} role="alert" aria-live="polite">{errors[field.key]}</p>
             {/if}
           </div>
         {/each}
