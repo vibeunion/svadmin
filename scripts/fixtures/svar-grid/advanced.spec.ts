@@ -158,10 +158,12 @@ test('server windows request bounded exact slices, support retry and reset on sc
   await page.route('**/api/window?**', async route => {
     const params = new URL(route.request().url()).searchParams, start = Number(params.get('start')), end = Number(params.get('end')), scope = params.get('scope') ?? '';
     ranges.push({ start, end, scope });
-    if (fail) { fail = false; await route.fulfill({ status: 503, json: {} }); return; }
+    // Resizing at mount can supersede the initial window; hold the failure until retry.
+    if (fail) { await route.fulfill({ status: 503, json: {} }); return; }
     await route.fulfill({ json: { data: Array.from({ length: end - start }, (_, i) => ({ id: start + i, name: `Remote ${start + i}`, stock: start + i, note: scope })), total: 100000 } });
   });
   await open(page, 'window'); await expect(page.getByRole('alert')).toContainText('Window load failed');
+  fail = false;
   await page.getByRole('button', { name: 'Retry window' }).click(); await expect(page.getByText('Remote 0', { exact: true })).toBeVisible();
   await scroll(page, 'center', 44000); await expect(page.getByText('Remote 1000', { exact: true })).toBeVisible();
   expect(ranges.every(range => range.end - range.start < 100)).toBe(true); expect(ranges.some(range => range.start > 900)).toBe(true);
