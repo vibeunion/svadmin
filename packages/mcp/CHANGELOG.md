@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.9.2...mcp-v0.10.0) (2026-12-21)
+
+
+### 🚀 Features
+
+* **ecosystem:** add design-system MCP, compact reactive OpenUI, OKLCH/DTCG, 16 locales, and npm block publisher ([#1030](https://github.com/vibeunion/svadmin/issues/1030)) ([332e90d](https://github.com/vibeunion/svadmin/commit/332e90d15a17ebbc00f877cd3300a71101b4f65b))
+
 ## [0.9.2](https://github.com/vibeunion/svadmin/compare/mcp-v0.9.1...mcp-v0.9.2) (2026-12-21)
 
 
