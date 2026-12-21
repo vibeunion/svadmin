@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  buildGhWorkflowDispatchArgs,
   defaultInspectTaggedRelease,
   defaultListFirstParentCommits,
   isReleaseMainCommitSubject,
@@ -20,6 +21,27 @@ describe('unpublished tagged release recovery', () => {
       false,
     );
     expect(isReleaseMainCommitSubject('feat(release): add release helper')).toBe(false);
+  });
+
+  test('builds canonical gh workflow run arguments for ci.yml publication recovery', () => {
+    const args = buildGhWorkflowDispatchArgs(sampleSha, [
+      { path: 'packages/core', tag: 'core-v0.92.2' },
+    ]);
+    expect(args).toEqual([
+      'workflow',
+      'run',
+      'ci.yml',
+      '--repo',
+      'vibeunion/svadmin',
+      '--ref',
+      'main',
+      '-f',
+      `release_sha=${sampleSha}`,
+      '-f',
+      'release_manifest=[{"path":"packages/core","tag":"core-v0.92.2"}]',
+      '-f',
+      'publish=true',
+    ]);
   });
 
   test('returns shouldRecover=true when any package from the latest release commit is missing on npm', async () => {

@@ -46,6 +46,29 @@ export function isReleaseMainCommitSubject(subject: string): boolean {
   return RELEASE_MAIN_SUBJECT_PATTERN.test(subject.trim());
 }
 
+export function buildGhWorkflowDispatchArgs(
+  releaseSha: string,
+  releaseManifest: readonly ReleaseManifestEntry[],
+  repo = 'vibeunion/svadmin',
+  ref = 'main',
+): string[] {
+  return [
+    'workflow',
+    'run',
+    'ci.yml',
+    '--repo',
+    repo,
+    '--ref',
+    ref,
+    '-f',
+    `release_sha=${releaseSha}`,
+    '-f',
+    `release_manifest=${JSON.stringify(releaseManifest)}`,
+    '-f',
+    'publish=true',
+  ];
+}
+
 export function defaultListFirstParentCommits(
   repositoryRoot: string,
   maxDepth: number,
@@ -215,6 +238,8 @@ export async function recoverUnpublishedRelease({
 
 if (import.meta.main) {
   const repositoryRoot = resolve(import.meta.dir, '..');
+  const args = process.argv.slice(2);
+  const shouldDispatch = args.includes('--dispatch');
   const result = await recoverUnpublishedRelease({ repositoryRoot });
   if (!result.shouldRecover || !result.releaseSha) {
     console.info(
@@ -236,5 +261,11 @@ if (import.meta.main) {
       githubOutput,
       `release_manifest=${JSON.stringify(result.releaseManifest)}\n`,
     );
+  }
+
+  if (shouldDispatch) {
+    const ghArgs = buildGhWorkflowDispatchArgs(result.releaseSha, result.releaseManifest);
+    execFileSync('gh', ghArgs, { cwd: repositoryRoot, stdio: 'inherit' });
+    console.info(`Dispatched ci.yml publish run for ${result.releaseSha}.`);
   }
 }
