@@ -90,7 +90,7 @@
     },
     "packages/ai-elements": {
       "name": "@svadmin/ai-elements",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "dependencies": {
         "@floating-ui/dom": "^1.8.0",
         "@lucide/svelte": "^1.71.0",
@@ -291,7 +291,7 @@
     },
     "packages/create-svadmin": {
       "name": "@svadmin/create",
-      "version": "0.71.0",
+      "version": "0.72.0",
       "bin": {
         "create-svadmin": "./dist/index.js",
       },
@@ -531,7 +531,7 @@
     },
     "packages/mcp": {
       "name": "@svadmin/mcp",
-      "version": "0.10.0",
+      "version": "0.11.0",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
         "@svadmin/devtools": "workspace:*",
@@ -735,7 +735,7 @@
     },
     "packages/surface": {
       "name": "@svadmin/surface",
-      "version": "0.27.0",
+      "version": "0.28.0",
       "dependencies": {
         "@svadmin/charts": "^0.6.0",
         "typebox": "^1.4.6",
@@ -751,7 +751,7 @@
       },
       "peerDependencies": {
         "@svadmin/core": ">=0.82.0 <0.93.0",
-        "@svadmin/ui": ">=0.127.0 <0.152.0",
+        "@svadmin/ui": ">=0.127.0 <0.153.0",
         "svelte": "^5.59.1",
       },
     },
@@ -778,7 +778,7 @@
     },
     "packages/ui": {
       "name": "@svadmin/ui",
-      "version": "0.151.0",
+      "version": "0.152.0",
       "dependencies": {
         "@floating-ui/dom": "^1.8.0",
         "@lucide/svelte": "^1.71.0",
@@ -871,7 +871,7 @@
     },
     "packages/ui-enterprise": {
       "name": "@svadmin/ui-enterprise",
-      "version": "0.6.3",
+      "version": "0.6.4",
       "dependencies": {
         "@embedpdf/svelte-pdf-viewer": "2.15.1",
         "@lucide/svelte": "^1.71.0",
