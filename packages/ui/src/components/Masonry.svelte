@@ -10,7 +10,14 @@
 
 <script lang="ts" generics="T">
   import { onDestroy, onMount, type Snippet } from 'svelte';
+  import {
+    joinInlineStyles,
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import { cn } from '../utils.js';
+  import { useComponentConfig } from './component-config.js';
 
   interface Props {
     items: readonly T[];
@@ -19,6 +26,9 @@
     itemKey?: (item: T, index: number) => string | number;
     estimateHeight?: (item: T, index: number) => number;
     item: Snippet<[T, number]>;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Masonry'>>;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Masonry'>>;
+    style?: string;
     class?: string;
   }
 
@@ -29,9 +39,13 @@
     itemKey,
     estimateHeight,
     item: itemSnippet,
+    classNames,
+    styles,
+    style,
     class: className = '',
   }: Props = $props();
 
+  const config = useComponentConfig();
   let containerEl = $state<HTMLDivElement | null>(null);
   let containerWidth = $state(0);
   let windowWidth = $state(typeof window !== 'undefined' ? window.innerWidth : 1024);
@@ -112,6 +126,17 @@
 
   const effectiveWidth = $derived(containerWidth > 0 ? containerWidth : windowWidth);
   const colCount = $derived(resolveColumns(effectiveWidth, columns));
+  const slotMap = $derived(
+    resolveSemanticAnatomy({
+      component: 'Masonry',
+      props: { columns: colCount, gutterX, gutterY },
+      baseStyles: { root: style },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
 
   const distributedColumns = $derived.by(() => {
     const buckets: Array<Array<{ entry: T; index: number; key: string }>> = Array.from({ length: colCount }, () => []);
@@ -134,18 +159,25 @@
 
 <div
   bind:this={containerEl}
-  class={cn('svadmin-masonry grid items-start', className)}
+  class={cn('svadmin-masonry grid items-start', slotMap.classes.root, className)}
   data-svadmin-component="Masonry"
+  data-slot="masonry-root"
   data-columns={colCount}
-  style={`grid-template-columns: repeat(${colCount}, minmax(0, 1fr)); column-gap: ${gutterX}px; row-gap: ${gutterY}px;`}
+  style={joinInlineStyles(`grid-template-columns: repeat(${colCount}, minmax(0, 1fr)); column-gap: ${gutterX}px; row-gap: ${gutterY}px`, slotMap.styles.root)}
 >
   {#each distributedColumns as bucket, colIndex (colIndex)}
-    <div class="svadmin-masonry__column flex flex-col min-w-0" style={`gap: ${gutterY}px;`}>
+    <div
+      class={cn('svadmin-masonry__column flex flex-col min-w-0', slotMap.classes.column)}
+      data-slot="masonry-column"
+      style={joinInlineStyles(`gap: ${gutterY}px`, slotMap.styles.column)}
+    >
       {#each bucket as entry (entry.key)}
         <div
-          class="svadmin-masonry__item"
+          class={cn('svadmin-masonry__item', slotMap.classes.item)}
+          data-slot="masonry-item"
           data-masonry-index={entry.index}
           data-masonry-key={entry.key}
+          style={slotMap.styles.item}
           use:measureItem={entry.key}
         >
           {@render itemSnippet(entry.entry, entry.index)}

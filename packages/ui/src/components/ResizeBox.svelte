@@ -1,7 +1,14 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { onDestroy } from 'svelte';
+  import {
+    joinInlineStyles,
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import { cn } from '../utils.js';
+  import { useComponentConfig } from './component-config.js';
 
   interface Props {
     width?: number;
@@ -21,6 +28,9 @@
     onMovingEnd?: () => void;
     resizeIcons?: Snippet<[{ direction: 'left' | 'right' | 'top' | 'bottom' | 'corner' }]>;
     resizeTriggers?: Snippet<[{ direction: 'left' | 'right' | 'top' | 'bottom' | 'corner' }]>;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'ResizeBox'>>;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'ResizeBox'>>;
+    style?: string;
     class?: string;
     children?: Snippet;
   }
@@ -43,9 +53,14 @@
     onMovingEnd,
     resizeIcons,
     resizeTriggers,
+    classNames,
+    styles,
+    style,
     class: className = '',
     children,
   }: Props = $props();
+
+  const config = useComponentConfig();
 
   const resolvedMinWidth = $derived(
     minWidth ?? (Array.isArray(min) ? min[0] : typeof min === 'number' ? min : 120)
@@ -154,18 +169,30 @@
     height = initialHeight;
   }
 
+  const slotMap = $derived(
+    resolveSemanticAnatomy({
+      component: 'ResizeBox',
+      props: { direction: resolvedDirection, disabled, dragging },
+      baseStyles: { root: style },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
+
   onDestroy(stop);
 </script>
 
 <div
   bind:this={element}
-  class={cn('svadmin-resize-box', className)}
+  class={cn('svadmin-resize-box', slotMap.classes.root, className)}
+  data-slot="resize-box-root"
   data-dragging={dragging ? 'true' : 'false'}
   data-direction={resolvedDirection}
-  style:width={width === undefined ? undefined : `${width}px`}
-  style:height={height === undefined ? undefined : `${height}px`}
+  style={joinInlineStyles(width !== undefined ? `width:${width}px` : undefined, height !== undefined ? `height:${height}px` : undefined, slotMap.styles.root)}
 >
-  <div class="svadmin-resize-box__content">{@render children?.()}</div>
+  <div class={cn('svadmin-resize-box__content', slotMap.classes.content)} style={slotMap.styles.content} data-slot="resize-box-content">{@render children?.()}</div>
   {#if !disabled}
     {#each activeEdges as edge (edge)}
       {@const isVerticalEdge = edge === 'top' || edge === 'bottom'}

@@ -48,7 +48,7 @@ export interface CompactWidgetSignature {
   readonly signatureLine: string;
 }
 
-export type OpenUIActionTag = '@Set' | '@Reset' | '@ToAssistant' | '@OpenUrl' | `@${string}`;
+export type OpenUIActionTag = '@Set' | '@Reset' | '@Run' | '@ToAssistant' | '@OpenUrl' | `@${string}`;
 
 export interface OpenUIActionInvocation {
   readonly __openuiAction: true;
@@ -61,6 +61,7 @@ export interface OpenUIActionSlotContract {
   readonly allowedActions: readonly OpenUIActionTag[];
   readonly knownParams?: ReadonlyMap<string, SurfaceParamDefinition>;
   readonly allowedUrlOrigins?: readonly string[];
+  readonly allowedRunTargets?: readonly string[];
 }
 
 export type OpenUIActionValidationResult =
@@ -140,7 +141,12 @@ export function createCompactOpenUISignatureManifest(
         branchReqSets.push(new Set<string>(Array.isArray(branch['required']) ? (branch['required'] as string[]) : []));
         for (const [pKey, pVal] of Object.entries(bProps)) {
           if ('not' in pVal && Object.keys(pVal).length === 1) continue;
-          if (!mergedProps[pKey]) mergedProps[pKey] = pVal;
+          const existing = mergedProps[pKey];
+          if (!existing) {
+            mergedProps[pKey] = pVal;
+          } else {
+            mergedProps[pKey] = { anyOf: [existing, pVal] };
+          }
         }
       }
       rawProps = mergedProps;
@@ -225,27 +231,17 @@ export function validateOpenUIActionSlot(
     Array.isArray(candidate) ||
     (candidate as Record<string, unknown>)['__openuiAction'] !== true
   ) {
-    return {
-      ok: false,
-      code: 'spoofed_action',
-      message: `Slot "${contract.slotName}" rejected a non-literal or spoofed action payload`,
-    };
+    return { ok: false, code: 'spoofed_action', message: `Slot "${contract.slotName}" rejected a non-literal or spoofed action payload` };
   }
   const inv = candidate as OpenUIActionInvocation;
   if (typeof inv.action !== 'string' || !inv.action.startsWith('@') || !Array.isArray(inv.args)) {
     return { ok: false, code: 'spoofed_action', message: `Malformed action invocation on "${contract.slotName}"` };
   }
   if (!contract.allowedActions.includes(inv.action)) {
-    return {
-      ok: false,
-      code: 'disallowed_action_kind',
-      message: `Action "${inv.action}" is not permitted in slot "${contract.slotName}" (allowed: ${contract.allowedActions.join(' | ')})`,
-    };
+    return { ok: false, code: 'disallowed_action_kind', message: `Action "${inv.action}" is not permitted in slot "${contract.slotName}" (allowed: ${contract.allowedActions.join(' | ')})` };
   }
   for (const arg of inv.args) {
-    if (!isJsonValue(arg)) {
-      return { ok: false, code: 'invalid_action_args', message: `Action "${inv.action}" contains non-JSON arguments` };
-    }
+    if (!isJsonValue(arg)) return { ok: false, code: 'invalid_action_args', message: `Action "${inv.action}" contains non-JSON arguments` };
   }
 
   if (inv.action === '@Set') {
@@ -255,13 +251,9 @@ export function validateOpenUIActionSlot(
     const paramName = inv.args[0].replace(/^\$/u, '');
     if (contract.knownParams) {
       const def = contract.knownParams.get(paramName);
-      if (!def) {
-        return { ok: false, code: 'invalid_action_args', message: `@Set references undeclared param "$${paramName}"` };
-      }
+      if (!def) return { ok: false, code: 'invalid_action_args', message: `@Set references undeclared param "$${paramName}"` };
       const check = coerceSurfaceParamValue(def, inv.args[1]);
-      if (!check.ok) {
-        return { ok: false, code: 'invalid_action_args', message: check.message };
-      }
+      if (!check.ok) return { ok: false, code: 'invalid_action_args', message: check.message };
     }
   } else if (inv.action === '@Reset') {
     if (inv.args.length < 1 || !inv.args.every((a) => typeof a === 'string')) {
@@ -270,10 +262,19 @@ export function validateOpenUIActionSlot(
     if (contract.knownParams) {
       for (const raw of inv.args as string[]) {
         const name = raw.replace(/^\$/u, '');
-        if (!contract.knownParams.has(name)) {
-          return { ok: false, code: 'invalid_action_args', message: `@Reset references undeclared param "$${name}"` };
-        }
+        if (!contract.knownParams.has(name)) return { ok: false, code: 'invalid_action_args', message: `@Reset references undeclared param "$${name}"` };
       }
+    }
+  } else if (inv.action === '@Run') {
+    if (inv.args.length < 1 || inv.args.length > 2 || typeof inv.args[0] !== 'string' || !inv.args[0].trim()) {
+      return { ok: false, code: 'invalid_action_args', message: '@Run requires (targetId, optionalParamsObject?)' };
+    }
+    const targetId = inv.args[0].trim();
+    if (contract.allowedRunTargets && !contract.allowedRunTargets.includes(targetId)) {
+      return { ok: false, code: 'invalid_action_args', message: `@Run target "${targetId}" is not in allowedRunTargets` };
+    }
+    if (inv.args[1] !== undefined && (!inv.args[1] || typeof inv.args[1] !== 'object' || Array.isArray(inv.args[1]))) {
+      return { ok: false, code: 'invalid_action_args', message: '@Run second argument must be a JSON object when provided' };
     }
   } else if (inv.action === '@ToAssistant') {
     if (inv.args.length < 1 || inv.args.length > 2 || typeof inv.args[0] !== 'string' || !inv.args[0].trim()) {
@@ -285,9 +286,7 @@ export function validateOpenUIActionSlot(
     }
     const rawUrl = inv.args[0].trim();
     if (rawUrl.startsWith('/')) {
-      if (rawUrl.startsWith('//')) {
-        return { ok: false, code: 'unsafe_url', message: 'Protocol-relative URLs are forbidden in @OpenUrl' };
-      }
+      if (rawUrl.startsWith('//')) return { ok: false, code: 'unsafe_url', message: 'Protocol-relative URLs are forbidden in @OpenUrl' };
     } else {
       let parsed: URL;
       try {
@@ -295,9 +294,7 @@ export function validateOpenUIActionSlot(
       } catch {
         return { ok: false, code: 'unsafe_url', message: `Invalid URL in @OpenUrl: ${rawUrl}` };
       }
-      if (parsed.protocol !== 'https:') {
-        return { ok: false, code: 'unsafe_url', message: `@OpenUrl requires https: or relative path, got ${parsed.protocol}` };
-      }
+      if (parsed.protocol !== 'https:') return { ok: false, code: 'unsafe_url', message: `@OpenUrl requires https: or relative path, got ${parsed.protocol}` };
       if (contract.allowedUrlOrigins && !contract.allowedUrlOrigins.includes(parsed.origin)) {
         return { ok: false, code: 'unsafe_url', message: `Origin "${parsed.origin}" is not in allowedUrlOrigins` };
       }
@@ -479,17 +476,41 @@ function instantiateCompactWidget(
 
   // Compact positional mode: Widget(id, prop1, prop2, ..., optionalBinding?, optionalSpan?)
   const remaining = [...args.slice(1)];
+  const requiredCount = sig.positionalProps.filter((p) => p.required).length;
+  const isUnambiguousBindingToken = (candidate: unknown): boolean => {
+    if (candidate === null) return true;
+    if (typeof candidate === 'string') {
+      return /^[A-Za-z_][A-Za-z0-9_-]*:\/.+/u.test(candidate.trim());
+    }
+    if (candidate && typeof candidate === 'object' && !Array.isArray(candidate) && !isRef(candidate)) {
+      return typeof (candidate as Record<string, unknown>)['sourceId'] === 'string';
+    }
+    return false;
+  };
   let span: SurfaceGridSpan | undefined;
   let binding: SurfaceBinding | undefined;
 
-  if (remaining.length > sig.positionalProps.length) {
+  if (remaining.length > requiredCount) {
     const last = remaining[remaining.length - 1];
-    if (typeof last === 'number' && Number.isInteger(last) && last >= 1 && last <= 12) {
+    const slotProp = sig.positionalProps[remaining.length - 1];
+    const slotExpectsNumber = slotProp?.typeHint === 'number' || slotProp?.typeHint === 'integer';
+    const precededByBinding = remaining.length >= 2 && isUnambiguousBindingToken(remaining[remaining.length - 2]);
+    if (
+      typeof last === 'number' &&
+      Number.isInteger(last) &&
+      last >= 1 &&
+      last <= 12 &&
+      (remaining.length > sig.positionalProps.length || !slotExpectsNumber || precededByBinding)
+    ) {
       span = last as SurfaceGridSpan;
       remaining.pop();
     }
   }
-  if (def.dataKind !== 'none' && remaining.length > sig.positionalProps.length) {
+  if (
+    def.dataKind !== 'none' &&
+    remaining.length > requiredCount &&
+    (remaining.length > sig.positionalProps.length || isUnambiguousBindingToken(remaining[remaining.length - 1]))
+  ) {
     const maybeBind = coerceBindingArg(remaining[remaining.length - 1], def.dataKind);
     if (maybeBind || remaining[remaining.length - 1] === null) {
       binding = maybeBind;

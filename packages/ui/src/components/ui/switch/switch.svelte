@@ -3,6 +3,11 @@
 	import type { HTMLButtonAttributes } from "svelte/elements";
 	import type { Snippet } from "svelte";
 	import { Loader2 } from "@lucide/svelte";
+	import {
+		resolveSemanticAnatomy,
+		type SemanticSlotResolver,
+		type SemanticSlotsFor,
+	} from "../../../semantic-anatomy.js";
 	import { useComponentConfig } from "../../component-config.js";
 	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
 
@@ -24,6 +29,8 @@
 		uncheckedText?: string | Snippet | undefined;
 		checkedIcon?: Snippet | undefined;
 		uncheckedIcon?: Snippet | undefined;
+		classNames?: SemanticSlotResolver<SemanticSlotsFor<"Switch">> | undefined;
+		styles?: SemanticSlotResolver<SemanticSlotsFor<"Switch">> | undefined;
 		onCheckedChange?: ((checked: boolean) => void) | undefined;
 		onChange?: ((checked: boolean, event?: Event) => void) | undefined;
 		onchange?: ((checked: boolean, event?: Event) => void) | undefined;
@@ -45,10 +52,13 @@
 		uncheckedText,
 		checkedIcon,
 		uncheckedIcon,
+		classNames,
+		styles,
 		onCheckedChange,
 		onChange,
 		onchange,
 		class: className,
+		style: styleProp,
 		...restProps
 	}: Props = $props();
 
@@ -78,6 +88,17 @@
 	});
 
 	const inactive = $derived(disabled || loading || pendingBeforeChange);
+	const slotMap = $derived(
+		resolveSemanticAnatomy({
+			component: "Switch",
+			props: { checked, disabled, loading, size, switchType },
+			baseStyles: { root: typeof styleProp === "string" ? styleProp : undefined },
+			configClassNames: config.semanticClassNames,
+			configStyles: config.semanticStyles,
+			classNames,
+			styles,
+		}),
+	);
 
 	function commitToggle(next: boolean, event: MouseEvent) {
 		checked = next;
@@ -122,12 +143,13 @@
 	data-switch-type={switchType}
 	data-loading={loading || pendingBeforeChange ? "true" : undefined}
 	disabled={inactive}
-	class={cn("svadmin-switch", (checkedText || uncheckedText) && "svadmin-switch--with-text", className)}
+	class={cn("svadmin-switch", (checkedText || uncheckedText) && "svadmin-switch--with-text", slotMap.classes.root, className)}
+	style={slotMap.styles.root}
 	onclick={toggle}
 	{...restProps}
 >
 	{#if checkedText || uncheckedText}
-		<span class={cn("svadmin-switch-text text-xs font-medium select-none leading-none", checked ? "ps-2 pe-6 text-primary-foreground" : "ps-6 pe-2 text-muted-foreground")}>
+		<span data-slot="switch-text" style={slotMap.styles.text} class={cn("svadmin-switch-text text-xs font-medium select-none leading-none", checked ? "ps-2 pe-6 text-primary-foreground" : "ps-6 pe-2 text-muted-foreground", slotMap.classes.text)}>
 			{#if checked}
 				{#if typeof checkedText === "string"}{checkedText}{:else if checkedText}{@render checkedText()}{/if}
 			{:else}
@@ -136,7 +158,9 @@
 		</span>
 	{/if}
 	<span
-		class="svadmin-switch-thumb flex items-center justify-center"
+		data-slot="switch-thumb"
+		style={slotMap.styles.thumb}
+		class={cn("svadmin-switch-thumb flex items-center justify-center", slotMap.classes.thumb)}
 	>
 		{#if loading || pendingBeforeChange}
 			<Loader2 class="size-2.5 animate-spin text-muted-foreground" aria-hidden="true" />

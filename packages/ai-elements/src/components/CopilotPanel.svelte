@@ -1,8 +1,18 @@
+<script module lang="ts">
+  import type {
+    CopilotFeedbackRating as TurnFeedbackRating,
+    CopilotTurnAttachment,
+  } from './CopilotTurnItem.svelte';
+
+  export type CopilotAttachmentItem = CopilotTurnAttachment;
+  export type CopilotFeedbackRating = TurnFeedbackRating;
+</script>
+
 <script lang="ts">
   import { definedOptions } from '@svadmin/core/options';
   import { captureAdminContext, useParsed, type ResourceDefinition } from '@svadmin/core';
-  import { LoaderCircle, Paperclip, RefreshCcw, Send, Sparkles, Square, Trash2, X } from '@lucide/svelte';
-  import { untrack } from 'svelte';
+  import { Paperclip, RefreshCcw, Send, Sparkles, Square, Trash2, X } from '@lucide/svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { slide } from 'svelte/transition';
   import type { PendingGenerativeApproval } from '../chat-session.svelte.js';
   import {
@@ -12,41 +22,39 @@
   } from '../chat-provider-queue.js';
   import type { ChatContext, ChatMessage, ChatMessagePart, ChatProvider } from '../contracts.js';
   import {
+    expandInlineSlotTokens,
+    extractInlineSlotChips,
+    insertInlineSlotToken,
+    stopWebSpeech,
+    updateInlineSlotTokenValue,
+  } from '../inline-prompt-slots.js';
+  import type { LiveOpenUIFenceSnapshot } from '../live-openui-fence.js';
+  import {
     compilePromptFromSlots,
     deriveResourcePromptSlots,
     type PromptSlotValues,
   } from '../prompt-slots.js';
+  import CopilotTurnItem, {
+    type CopilotBranchedTurn,
+    type CopilotTurnBranchVersion,
+  } from './CopilotTurnItem.svelte';
   import PromptSlotBar from './PromptSlotBar.svelte';
-  import Response from './Response.svelte';
+  import VoiceInput from './VoiceInput.svelte';
   import { cn } from '../utils.js';
-
-  export interface CopilotAttachmentItem {
-    readonly id: string;
-    readonly name: string;
-    readonly mimeType: string;
-    readonly sizeBytes: number;
-    readonly contentPreview?: string;
-  }
-
-  export interface CopilotTurnEntry {
-    readonly id: string;
-    readonly requestId: string;
-    readonly prompt: string;
-    readonly attachments: readonly CopilotAttachmentItem[];
-    text: string;
-    status: 'queued' | 'streaming' | 'complete' | 'error' | 'cancelled';
-  }
 
   type Props = {
     open?: boolean;
     class?: string;
     resources?: readonly ResourceDefinition[];
     enablePromptSlots?: boolean;
+    enableVoiceInput?: boolean;
     autoAnalyzeOnOpen?: boolean;
     fallbackProviders?: readonly ChatProvider[];
     suggestions?: readonly string[];
     pendingApprovals?: readonly PendingGenerativeApproval[];
     onResolveApproval?: (approvalId: string, approved: boolean) => void;
+    onFeedback?: (turnId: string, rating: CopilotFeedbackRating, prompt: string, responseText: string) => void;
+    liveSurfaceSnippet?: Snippet<[LiveOpenUIFenceSnapshot]>;
   };
 
   let {
@@ -54,11 +62,14 @@
     class: className = '',
     resources,
     enablePromptSlots = true,
+    enableVoiceInput = true,
     autoAnalyzeOnOpen = true,
     fallbackProviders = [],
     suggestions,
     pendingApprovals = [],
     onResolveApproval,
+    onFeedback,
+    liveSurfaceSnippet,
   }: Props = $props();
 
   const adminContext = captureAdminContext();
@@ -103,12 +114,34 @@
 
   let followUpDraft = $state('');
   let draftAttachments = $state<CopilotAttachmentItem[]>([]);
-  let turns = $state<CopilotTurnEntry[]>([]);
+  let turns = $state<CopilotBranchedTurn[]>([]);
   let turnSeq = 0;
+  let branchSeq = 0;
   let attachSeq = 0;
+
+  const inlineChips = $derived(
+    extractInlineSlotChips(followUpDraft, slotPack.slots, slotValues),
+  );
 
   let activeController: QueuedChatController | null = null;
   let controllerProviderRef: ChatProvider | null = null;
+
+  function activeBranchOf(t: CopilotBranchedTurn): CopilotTurnBranchVersion | undefined {
+    return t.branches[Math.max(0, Math.min(t.activeBranchIndex, Math.max(0, t.branches.length - 1)))];
+  }
+
+  function updateBranchByRequest(
+    requestId: string,
+    updater: (b: CopilotTurnBranchVersion) => CopilotTurnBranchVersion,
+  ): void {
+    turns = turns.map((turn) => {
+      if (!turn.branches.some((b) => b.requestId === requestId)) return turn;
+      return {
+        ...turn,
+        branches: turn.branches.map((b) => (b.requestId === requestId ? updater(b) : b)),
+      };
+    });
+  }
 
   function ensureController(currentProvider: ChatProvider): QueuedChatController {
     if (activeController && controllerProviderRef === currentProvider) {
@@ -122,19 +155,21 @@
         const leaf = queuedLeafMessages.at(-1);
         const priorCompleted: ChatMessage[] = [];
         for (const prev of turns) {
-          if (leaf && `${prev.id}-leaf` === leaf.id) continue;
-          if (prev.text.trim() && prev.status !== 'cancelled' && prev.status !== 'queued') {
+          const branch = activeBranchOf(prev);
+          if (!branch) continue;
+          if (leaf && `${branch.branchId}-leaf` === leaf.id) break;
+          if (branch.text.trim() && branch.status !== 'cancelled' && branch.status !== 'queued') {
             priorCompleted.push({
-              id: `${prev.id}-u`,
+              id: `${branch.branchId}-u`,
               role: 'user',
-              parts: [{ type: 'text', text: prev.prompt }],
+              parts: [{ type: 'text', text: branch.prompt }],
               createdAt: Date.now(),
               status: 'complete',
             });
             priorCompleted.push({
-              id: `${prev.id}-a`,
+              id: `${branch.branchId}-a`,
               role: 'assistant',
-              parts: [{ type: 'text', text: prev.text }],
+              parts: [{ type: 'text', text: branch.text }],
               createdAt: Date.now(),
               status: 'complete',
             });
@@ -147,33 +182,41 @@
       provider: liveHistoryProvider,
       onSnapshotChange: (snap) => {
         const queuedSet = new Set(snap.queuedRequestIds);
-        turns = turns.map((turn) => {
-          if (turn.requestId === snap.activeRequestId && turn.status === 'queued') {
-            return { ...turn, status: 'streaming' };
-          }
-          if (turn.status === 'queued' && !queuedSet.has(turn.requestId) && turn.requestId !== snap.activeRequestId) {
-            return { ...turn, status: 'cancelled' };
-          }
-          return turn;
-        });
+        turns = turns.map((turn) => ({
+          ...turn,
+          branches: turn.branches.map((b) => {
+            if (b.requestId === snap.activeRequestId && b.status === 'queued') {
+              return { ...b, status: 'streaming' };
+            }
+            if (b.status === 'queued' && !queuedSet.has(b.requestId) && b.requestId !== snap.activeRequestId) {
+              return { ...b, status: 'cancelled' };
+            }
+            return b;
+          }),
+        }));
       },
       onChunk: (requestId, part) => {
         if (part.type !== 'text' || typeof part.text !== 'string') return;
         const delta = part.text;
-        turns = turns.map((turn) =>
-          turn.requestId === requestId
-            ? { ...turn, status: 'streaming', text: `${turn.text}${delta}` }
-            : turn,
-        );
+        updateBranchByRequest(requestId, (b) => ({
+          ...b,
+          status: 'streaming',
+          text: `${b.text}${delta}`,
+        }));
       },
     });
     return activeController;
   }
 
-  const hasActiveStream = $derived(turns.some((t) => t.status === 'streaming'));
-  const queuedCount = $derived(turns.filter((t) => t.status === 'queued').length);
+  const hasActiveStream = $derived(
+    turns.some((t) => t.branches.some((b) => b.status === 'streaming')),
+  );
+  const queuedCount = $derived(
+    turns.reduce((acc, t) => acc + t.branches.filter((b) => b.status === 'queued').length, 0),
+  );
 
   function cancelAllRequests(): void {
+    stopWebSpeech();
     activeController?.clearQueue();
     activeController?.cancelActive();
   }
@@ -189,7 +232,11 @@
     clearScope();
   }
 
-  function buildLeafUserMessage(turnId: string, nextPrompt: string, attachments: readonly CopilotAttachmentItem[]): ChatMessage[] {
+  function buildLeafUserMessage(
+    branchId: string,
+    nextPrompt: string,
+    attachments: readonly CopilotAttachmentItem[],
+  ): ChatMessage[] {
     const parts: ChatMessagePart[] = [{ type: 'text', text: nextPrompt }];
     for (const att of attachments) {
       const attSummary = att.contentPreview
@@ -199,7 +246,7 @@
     }
     return [
       {
-        id: `${turnId}-leaf`,
+        id: `${branchId}-leaf`,
         role: 'user',
         parts,
         createdAt: Date.now(),
@@ -208,50 +255,76 @@
     ];
   }
 
+  function attachRequestCompletionHandlers(
+    requestId: string,
+    resultPromise: Promise<readonly ChatMessagePart[]>,
+  ): void {
+    void resultPromise
+      .then((parts) => {
+        updateBranchByRequest(requestId, (b) => {
+          if (b.status === 'cancelled') return b;
+          if (parts.length === 0 && !b.text) return { ...b, status: 'cancelled' };
+          return { ...b, status: 'complete' };
+        });
+      })
+      .catch(() => {
+        updateBranchByRequest(requestId, (b) => ({
+          ...b,
+          status: 'error',
+          text: b.text || 'Failed to generate insights for this context.',
+        }));
+      });
+  }
+
   function enqueuePrompt(
     scopedProvider: ChatProvider,
     scopedContext: ChatContext,
     prompt: string,
     displayPrompt?: string,
     attachments: readonly CopilotAttachmentItem[] = [],
+    forkExistingTurnId?: string,
   ): void {
     const ctrl = ensureController(scopedProvider);
-    turnSeq += 1;
-    const turnId = `turn-${turnSeq}`;
-    const history = buildLeafUserMessage(turnId, prompt, attachments);
+    branchSeq += 1;
+    const branchId = `branch-${branchSeq}`;
+    const history = buildLeafUserMessage(branchId, prompt, attachments);
     const snapBefore = ctrl.getSnapshot();
-    const initialStatus: CopilotTurnEntry['status'] =
+    const initialStatus: CopilotTurnBranchVersion['status'] =
       snapBefore.activeRequestId !== null ? 'queued' : 'streaming';
 
     const handle = ctrl.enqueue(history, { context: scopedContext });
-    const entry: CopilotTurnEntry = {
-      id: turnId,
+    const branchEntry: CopilotTurnBranchVersion = {
+      branchId,
       requestId: handle.requestId,
       prompt: displayPrompt ?? prompt,
-      attachments: [...attachments],
       text: '',
       status: initialStatus,
     };
-    turns = [...turns, entry];
 
-    void handle.result
-      .then((parts) => {
-        turns = turns.map((item) => {
-          if (item.requestId !== handle.requestId) return item;
-          if (item.status === 'cancelled') return item;
-          if (parts.length === 0 && !item.text) {
-            return { ...item, status: 'cancelled' };
-          }
-          return { ...item, status: 'complete' };
-        });
-      })
-      .catch(() => {
-        turns = turns.map((item) =>
-          item.requestId === handle.requestId
-            ? { ...item, status: 'error', text: item.text || 'Failed to generate insights for this context.' }
-            : item,
-        );
+    if (forkExistingTurnId) {
+      turns = turns.map((t) => {
+        if (t.id !== forkExistingTurnId) return t;
+        const nextBranches = [...t.branches, branchEntry];
+        return {
+          ...t,
+          activeBranchIndex: nextBranches.length - 1,
+          branches: nextBranches,
+        };
       });
+    } else {
+      turnSeq += 1;
+      turns = [
+        ...turns,
+        {
+          id: `turn-${turnSeq}`,
+          attachments: [...attachments],
+          activeBranchIndex: 0,
+          branches: [branchEntry],
+        },
+      ];
+    }
+
+    attachRequestCompletionHandlers(handle.requestId, handle.result);
   }
 
   function requestInsights(scopedProvider: ChatProvider, scopedContext: ChatContext): void {
@@ -278,7 +351,7 @@ Use bullet points and do not include introductory text.`;
   function submitDraft(rawText?: string): void {
     const scopedProvider = provider;
     if (!scopedProvider) return;
-    const candidate = rawText ?? followUpDraft;
+    const candidate = expandInlineSlotTokens(rawText ?? followUpDraft, slotValues);
     const compiled = compilePromptFromSlots(slotPack.slots, slotValues, candidate);
     if (!compiled.prompt && draftAttachments.length === 0) return;
     const finalPrompt = compiled.prompt || 'Inspect attached files';
@@ -299,6 +372,46 @@ Use bullet points and do not include introductory text.`;
       candidate.trim() || finalPrompt,
       capturedAttachments,
     );
+  }
+
+  function handleEditTurnAndBranch(turnId: string, editedPrompt: string): void {
+    const scopedProvider = provider;
+    if (!scopedProvider) return;
+    const target = turns.find((t) => t.id === turnId);
+    if (!target) return;
+    const expanded = expandInlineSlotTokens(editedPrompt, slotValues);
+    enqueuePrompt(scopedProvider, chatContext, expanded, expanded, target.attachments, turnId);
+  }
+
+  function handleRegenerateTurn(turnId: string): void {
+    const scopedProvider = provider;
+    if (!scopedProvider) return;
+    const target = turns.find((t) => t.id === turnId);
+    const branch = target ? activeBranchOf(target) : undefined;
+    if (!target || !branch) return;
+    enqueuePrompt(scopedProvider, chatContext, branch.prompt, branch.prompt, target.attachments, turnId);
+  }
+
+  function handleBranchSelect(turnId: string, branchIndex: number): void {
+    turns = turns.map((t) => (t.id === turnId ? { ...t, activeBranchIndex: branchIndex } : t));
+  }
+
+  function handleFeedbackChange(turnId: string, rating: CopilotFeedbackRating): void {
+    let promptText = '';
+    let answerText = '';
+    turns = turns.map((t) => {
+      if (t.id !== turnId) return t;
+      return {
+        ...t,
+        branches: t.branches.map((b, idx) => {
+          if (idx !== t.activeBranchIndex) return b;
+          promptText = b.prompt;
+          answerText = b.text;
+          return { ...b, feedback: rating };
+        }),
+      };
+    });
+    onFeedback?.(turnId, rating, promptText, answerText);
   }
 
   function handleFormSubmit(event: SubmitEvent): void {
@@ -339,7 +452,13 @@ Use bullet points and do not include introductory text.`;
 
   function cancelQueuedTurn(requestId: string): void {
     activeController?.cancelQueued(requestId);
-    turns = turns.map((t) => (t.requestId === requestId ? { ...t, status: 'cancelled' } : t));
+    updateBranchByRequest(requestId, (b) => ({ ...b, status: 'cancelled' }));
+  }
+
+  function handleVoiceTranscript(transcript: string): void {
+    const trimmed = transcript.trim();
+    if (!trimmed) return;
+    followUpDraft = followUpDraft.trim() ? `${followUpDraft.trim()} ${trimmed}` : trimmed;
   }
 
   function extractApprovalDiffEntries(op: PendingGenerativeApproval['operation']): Array<{ key: string; nextVal: string }> {
@@ -383,9 +502,10 @@ Use bullet points and do not include introductory text.`;
   <aside
     class={cn('svadmin-ai svadmin-ai__surface fixed inset-y-0 right-0 z-40 flex w-full max-w-sm flex-col rounded-none border-y-0 border-r-0 shadow-xl', className)}
     aria-label="Copilot panel"
+    data-slot="copilot-panel-root"
     transition:slide={{ axis: 'x', duration: 240 }}
   >
-    <header class="flex min-h-14 items-center justify-between border-b border-border bg-muted/20 px-4">
+    <header class="flex min-h-14 items-center justify-between border-b border-border bg-muted/20 px-4" data-slot="copilot-panel-header">
       <div class="flex items-center gap-2">
         <h2 class="flex items-center gap-2 font-semibold">
           <Sparkles class="size-4 text-primary" aria-hidden="true" />
@@ -426,7 +546,7 @@ Use bullet points and do not include introductory text.`;
       {/if}
     </dl>
 
-    <div class="min-h-0 flex-1 overflow-y-auto p-4" aria-live="polite" aria-busy={hasActiveStream}>
+    <div class="min-h-0 flex-1 overflow-y-auto p-4" aria-live="polite" aria-busy={hasActiveStream} data-slot="copilot-panel-thread">
       {#if pendingApprovals.length > 0}
         <div class="svadmin-copilot-approvals" role="region" aria-label="Pending mutation approvals">
           {#each pendingApprovals as item (item.id)}
@@ -501,49 +621,56 @@ Use bullet points and do not include introductory text.`;
       {:else}
         <div class="space-y-3" data-testid="copilot-turn-list">
           {#each turns as turn (turn.id)}
-            <article class="svadmin-copilot-turn" data-testid="copilot-turn" data-copilot-turn-status={turn.status}>
-              <div class="svadmin-copilot-user-bubble">
-                <span>{turn.prompt}</span>
-                {#if turn.attachments.length > 0}
-                  <div class="mt-1 flex flex-wrap gap-1">
-                    {#each turn.attachments as att (att.id)}
-                      <span class="rounded bg-background/70 px-1.5 py-0.5 font-mono text-[10px]">{att.name}</span>
-                    {/each}
-                  </div>
-                {/if}
-              </div>
-              {#if turn.status === 'queued'}
-                <div class="svadmin-copilot-queued-row">
-                  <span class="text-xs text-muted-foreground">Queued next in stream…</span>
-                  <button
-                    type="button"
-                    class="svadmin-copilot-btn"
-                    data-testid="copilot-cancel-queued"
-                    onclick={() => cancelQueuedTurn(turn.requestId)}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              {:else if turn.status === 'streaming' && !turn.text}
-                <p class="svadmin-ai__muted flex items-center gap-2 py-2 text-xs">
-                  <LoaderCircle class="size-3.5 animate-spin" aria-hidden="true" />
-                  Analyzing…
-                </p>
-              {:else if turn.text}
-                <div class="rounded border border-primary/10 bg-primary/5 p-3 text-sm">
-                  <Response text={turn.text} streaming={turn.status === 'streaming'} />
-                </div>
-              {/if}
-            </article>
+            <CopilotTurnItem
+              {turn}
+              {...(liveSurfaceSnippet ? { liveSurfaceSnippet } : {})}
+              onCancelQueued={cancelQueuedTurn}
+              onEditSubmit={handleEditTurnAndBranch}
+              onRegenerate={handleRegenerateTurn}
+              onBranchSelect={handleBranchSelect}
+              onFeedbackChange={handleFeedbackChange}
+            />
           {/each}
         </div>
       {/if}
     </div>
 
     {#if provider}
-      <form class="svadmin-copilot-composer border-t border-border p-4" onsubmit={handleFormSubmit}>
+      <form class="svadmin-copilot-composer border-t border-border p-4" data-slot="copilot-panel-composer" onsubmit={handleFormSubmit}>
         {#if enablePromptSlots && slotPack.slots.length > 0}
           <PromptSlotBar slots={slotPack.slots} bind:values={slotValues} disabled={false} />
+          <div class="flex flex-wrap gap-1" data-testid="copilot-inline-slot-inserters">
+            {#each slotPack.slots as slotDef (slotDef.key)}
+              <button
+                type="button"
+                class="svadmin-copilot-slot-pill"
+                data-insert-inline-slot={slotDef.key}
+                onclick={() => {
+                  followUpDraft = insertInlineSlotToken(followUpDraft, slotDef.key, slotValues[slotDef.key]);
+                }}
+              >
+                +[{slotDef.key}]
+              </button>
+            {/each}
+          </div>
+        {/if}
+        {#if inlineChips.length > 0}
+          <div class="flex flex-wrap gap-1.5" data-testid="copilot-inline-slot-chips">
+            {#each inlineChips as chip (chip.key)}
+              <label class="svadmin-copilot-inline-fill">
+                <span>{chip.label}:</span>
+                <input
+                  type="text"
+                  aria-label="Fill inline token {chip.key}"
+                  value={chip.resolvedValue}
+                  oninput={(e) => {
+                    const val = (e.currentTarget as HTMLInputElement).value;
+                    followUpDraft = updateInlineSlotTokenValue(followUpDraft, chip.key, val);
+                  }}
+                />
+              </label>
+            {/each}
+          </div>
         {/if}
         {#if draftAttachments.length > 0}
           <div class="flex flex-wrap gap-1.5" data-testid="copilot-attachments-bar">
@@ -571,9 +698,12 @@ Use bullet points and do not include introductory text.`;
             type="text"
             class="svadmin-copilot-input"
             aria-label="Ask Copilot"
-            placeholder={hasActiveStream ? 'Type to queue next follow-up…' : 'Ask or refine with structured slots…'}
+            placeholder={hasActiveStream ? 'Type to queue next follow-up…' : 'Ask or embed [field=value] tokens…'}
             bind:value={followUpDraft}
           />
+          {#if enableVoiceInput}
+            <VoiceInput class="h-8 px-2 text-xs" onresult={handleVoiceTranscript} />
+          {/if}
           {#if hasActiveStream}
             <button
               type="button"
@@ -609,9 +739,10 @@ Use bullet points and do not include introductory text.`;
   .svadmin-copilot-approval-actions { display: flex; gap: 0.5rem; }
   .svadmin-copilot-chip { padding: 0.25rem 0.5rem; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--muted-foreground); font-size: 0.6875rem; cursor: pointer; text-align: start; }
   .svadmin-copilot-chip:hover { border-color: var(--primary); color: var(--primary); }
-  .svadmin-copilot-turn { display: flex; flex-direction: column; gap: 0.375rem; }
-  .svadmin-copilot-user-bubble { align-self: flex-end; max-width: 90%; padding: 0.375rem 0.625rem; border-radius: 0.5rem; background: var(--muted); color: var(--foreground); font-size: 0.75rem; }
-  .svadmin-copilot-queued-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.375rem 0.5rem; border: 1px dashed var(--border); border-radius: 0.375rem; }
+  .svadmin-copilot-slot-pill { padding: 0.125rem 0.375rem; border: 1px dashed var(--border); border-radius: 0.25rem; background: transparent; color: var(--muted-foreground); font-family: ui-monospace, monospace; font-size: 0.625rem; cursor: pointer; }
+  .svadmin-copilot-slot-pill:hover { border-color: var(--primary); color: var(--primary); }
+  .svadmin-copilot-inline-fill { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.375rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--muted); font-size: 0.6875rem; color: var(--foreground); }
+  .svadmin-copilot-inline-fill input { width: 5.5rem; border: 0; background: transparent; color: var(--primary); font-family: ui-monospace, monospace; font-size: 0.6875rem; outline: none; }
   .svadmin-copilot-att-chip { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.5rem; border: 1px solid var(--border); border-radius: 999px; background: var(--muted); font-size: 0.6875rem; color: var(--foreground); }
   .svadmin-copilot-composer { display: flex; flex-direction: column; gap: 0.375rem; background: var(--card); }
   .svadmin-copilot-input-row { display: flex; align-items: center; gap: 0.375rem; }

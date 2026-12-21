@@ -35,6 +35,10 @@
     type ComboboxOption,
   } from './combobox-field-helpers.js';
   import { ChevronsUpDown, Check, X, Search, RotateCw, Plus } from '@lucide/svelte';
+  import {
+    computeResponsiveVisibleTagCount,
+    observeContainerInlineWidth,
+  } from '../responsive-tag-collapse.js';
   import { splitHighlightSegments } from './text-highlight.js';
 
   const i18n = useTranslation();
@@ -79,6 +83,7 @@
   let popupRect = $state<{ top: number; left: number; width: number } | null>(null);
   let listScrollTop = $state(0);
   let activeIndex = $state(-1);
+  let triggerInlineWidthPx = $state(0);
   let loadMoreButton = $state<HTMLButtonElement | HTMLAnchorElement | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
   onDestroy(() => clearTimeout(timer));
@@ -551,7 +556,7 @@
   onfocusout={handleFocusOut}
   onkeydowncapture={handleVirtualNavigation}
 >
-  <div class="select-control">
+  <div class="select-control" use:observeContainerInlineWidth={(w) => { triggerInlineWidthPx = w; }}>
   <Button
     bind:ref={triggerButton}
     variant="outline"
@@ -572,8 +577,9 @@
     aria-invalid={invalidOptions || status === 'error' || buttonRestProps['aria-invalid']}
   >
     {#if multiple && selectedValues.length > 0 && (maxTagCount !== undefined || renderTag !== undefined)}
-      {@const visibleValues = maxTagCount !== undefined ? selectedValues.slice(0, maxTagCount) : selectedValues}
-      <span class="flex flex-wrap items-center gap-1 min-w-0">
+      {@const resolvedLimit = maxTagCount === 'responsive' ? computeResponsiveVisibleTagCount(triggerInlineWidthPx, selectedLabels, { reservedTrailingPx: 56 }).visibleCount : maxTagCount}
+      {@const visibleValues = resolvedLimit !== undefined ? selectedValues.slice(0, resolvedLimit) : selectedValues}
+      <span class="flex flex-wrap items-center gap-1 min-w-0" data-responsive-tags={maxTagCount === 'responsive' ? 'true' : undefined}>
         {#each visibleValues as tagVal (tagVal)}
           {@const tagLabel = selectionOptions.get(tagVal)?.label ?? String(tagVal)}
           {#if renderTag}
@@ -596,9 +602,9 @@
             </Badge>
           {/if}
         {/each}
-        {#if maxTagCount !== undefined && selectedValues.length > maxTagCount}
-          <Badge variant="outline" class="h-5 px-1.5 py-0 text-[11px] font-normal shrink-0" title={selectedLabels.slice(maxTagCount).join(', ')}>
-            +{selectedValues.length - maxTagCount}
+        {#if resolvedLimit !== undefined && selectedValues.length > resolvedLimit}
+          <Badge variant="outline" class="h-5 px-1.5 py-0 text-[11px] font-normal shrink-0" title={selectedLabels.slice(resolvedLimit).join(', ')}>
+            +{selectedValues.length - resolvedLimit}
           </Badge>
         {/if}
       </span>

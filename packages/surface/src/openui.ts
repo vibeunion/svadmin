@@ -31,6 +31,32 @@ export {
   type StreamingOpenUIOptions,
   type StreamingOpenUISurfaceSnapshot,
 } from './openui-streaming.js';
+export {
+  buildOpenUIMessageEnvelope,
+  executeOpenUIClientRunAction,
+  mergeOpenUIStatements,
+  parseOpenUIMessageEnvelope,
+  stripOpenUIHistoryForModel,
+  type ExecutedClientRunAction,
+  type MergeOpenUIStatementsOptions,
+  type MergedOpenUIProgramResult,
+  type ModelHistoryTurn,
+  type OpenUIMessageStateEnvelope,
+  type OpenUIToolExecutionContext,
+  type OpenUIToolExecutionResult,
+  type OpenUIToolHandler,
+  type OpenUIToolProvider,
+  type ParsedOpenUIMessageEnvelope,
+} from './openui-multiturn.js';
+export {
+  sanitizeOpenUIProgramLines,
+  verifyOpenUISchemaBackwardCompat,
+  type OpenUISanitizerIssue,
+  type OpenUISanitizerRepairKind,
+  type OpenUISchemaCompatReport,
+  type OpenUISchemaCompatViolation,
+  type SanitizedOpenUIProgramResult,
+} from './openui-reliability.js';
 
 /** Structural subset of @openuidev/lang-core's public types. The actual parser
  * factory is injected by the trusted host, avoiding a React/Zod/runtime dependency

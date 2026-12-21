@@ -28,6 +28,7 @@
     useOptionalShellVisibility,
   } from './layout-nav-helpers.svelte.js';
   import { startThemeViewTransition } from '../view-transition.js';
+  import ThemeDesignLabPanel from './ThemeDesignLabPanel.svelte';
   import ThemeOklchLiveStrip from './ThemeOklchLiveStrip.svelte';
 
   const i18n = useTranslation();
@@ -294,6 +295,21 @@
         </div>
       </div>
       <ThemeOklchLiveStrip onApplySeed={applyCustomBrandColor} />
+      <ThemeDesignLabPanel
+        brandColor={brandColorValue}
+        darkMode={currentMode === 'dark'}
+        borderRadiusPx={prefs.borderRadiusPx}
+        fontSizePx={prefs.fontSizePx}
+        semanticSuccessColor={prefs.semanticSuccessColor}
+        semanticWarningColor={prefs.semanticWarningColor}
+        semanticDestructiveColor={prefs.semanticDestructiveColor}
+        semanticInfoColor={prefs.semanticInfoColor}
+        onApplyImportedTokens={(patch) => {
+          if (patch.customBrandColor) applyCustomBrandColor(patch.customBrandColor);
+          if (patch.borderRadiusPx !== undefined) updateUiPreferences({ borderRadiusPx: patch.borderRadiusPx as 0 | 2 | 4 | 6 | 8 });
+          if (patch.fontSizePx !== undefined) updateUiPreferences({ fontSizePx: patch.fontSizePx as 13 | 14 | 15 | 16 });
+        }}
+      />
     </section>
 
     <section class="svadmin-theme-settings__section">

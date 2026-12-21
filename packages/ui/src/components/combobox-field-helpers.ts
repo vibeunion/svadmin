@@ -29,7 +29,7 @@ export interface ComboboxFieldProps extends Omit<
   placeholder?: string | undefined;
   searchable?: boolean | undefined;
   multiple?: boolean | undefined;
-  maxTagCount?: number | undefined;
+  maxTagCount?: number | 'responsive' | undefined;
   allowCreate?: boolean | undefined;
   allowClear?: boolean | undefined;
   size?: ComboboxSize | undefined;
