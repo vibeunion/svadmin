@@ -1,0 +1,367 @@
+/**
+ * 交互式组件文档资产与 AI 上下文卡片生成器（`@svadmin/ui/doc-catalog`）。
+ *
+ * 将 `componentRegistry`（属性、枚举变体、插槽与状态机）、`COMPONENT_TOKEN_REGISTRY`（组件级 `--svadmin-*` 设计变量）、
+ * `SemanticSlotMapRegistry`（`classNames`/`styles` 语义解剖槽位）汇聚为统一的交互式文档载荷：
+ * 1. 自动推导 Playground 控件规格（布尔开关、枚举下拉、文本/数值输入）；
+ * 2. 生成零内联魔法色值、遵循 Svelte 5 Runes 规范的最小可运行代码片段；
+ * 3. 输出可直接一键复制给编码智能体的 AI Context Prompt 卡片。
+ */
+import {
+  componentRegistry,
+  type ComponentPropMetadata,
+  type ComponentRegistryDescriptor,
+  type ComponentSlotMetadata,
+} from './component-registry.js';
+import {
+  COMPONENT_TOKEN_REGISTRY,
+  type ComponentTokenGroup,
+  type ComponentTokenSpec,
+} from './component-tokens.js';
+import type { SemanticComponentName, SemanticSlotsFor } from './semantic-anatomy.js';
+
+export const SEMANTIC_ANATOMY_SLOT_CATALOG: {
+  readonly [K in SemanticComponentName]: readonly SemanticSlotsFor<K>[];
+} = Object.freeze({
+  Button: ['root', 'icon', 'restriction'],
+  Badge: ['root', 'dot'],
+  Input: ['wrapper', 'input', 'prefix', 'suffix', 'addonBefore', 'addonAfter', 'count'],
+  Textarea: ['root', 'textarea', 'count'],
+  Select: ['root', 'trigger', 'dropdown', 'listbox', 'option', 'tag', 'header', 'footer'],
+  Table: ['root', 'header', 'headerCell', 'viewport', 'body', 'row', 'cell', 'footer'],
+  Form: ['root', 'body', 'footer'],
+  FormItem: ['root', 'label', 'control', 'help', 'error'],
+  Card: ['root', 'cover', 'header', 'title', 'action', 'body', 'loading'],
+  Tabs: ['root', 'bar', 'list', 'trigger', 'content'],
+  Menu: ['root', 'list', 'item', 'icon', 'label', 'submenu'],
+  Modal: ['overlay', 'content', 'header', 'body', 'footer', 'loading', 'fullscreen', 'close'],
+  Drawer: ['overlay', 'panel', 'header', 'content', 'footer', 'resizeHandle', 'loading', 'close'],
+  Alert: ['root', 'icon', 'title', 'description', 'action'],
+  Tag: ['root', 'icon', 'close'],
+  Pagination: ['root', 'item', 'prev', 'next', 'jumper', 'summary'],
+  DatePicker: ['root', 'trigger', 'panel', 'cell', 'footer'],
+  Cascader: ['root', 'trigger', 'display', 'tag', 'panel', 'option'],
+  Tree: ['root', 'row', 'indent', 'switcher', 'item', 'label', 'empty'],
+  Transfer: ['root', 'panel', 'header', 'search', 'list', 'item', 'operations'],
+  Steps: ['root', 'item', 'action', 'indicator', 'title', 'description', 'connector'],
+  Collapse: ['root', 'item', 'header', 'trigger', 'icon', 'content', 'body'],
+  Timeline: ['root', 'item', 'dot', 'content', 'time', 'title', 'description'],
+  Tooltip: ['trigger', 'content', 'arrow'],
+  Popover: ['trigger', 'content', 'header', 'body', 'arrow'],
+  Dropdown: ['trigger', 'content', 'item', 'separator'],
+  Upload: ['root', 'dropzone', 'list', 'item', 'preview'],
+  Descriptions: ['root', 'header', 'title', 'extra', 'table', 'row', 'label', 'content'],
+});
+
+const REGISTRY_ID_TO_PASCAL: Readonly<Record<string, string>> = {
+  'page-pattern': 'PagePattern',
+  'content-page-shell': 'ContentPageShell',
+  'content-page-header': 'ContentPageHeader',
+  'metric-block': 'MetricBlock',
+  'settings-field-row': 'SettingsFieldRow',
+  'settings-group': 'SettingsGroup',
+  'workspace-layout': 'WorkspaceLayout',
+  button: 'Button',
+  badge: 'Badge',
+  textarea: 'Textarea',
+  'section-header': 'SectionHeader',
+  'page-toolbar': 'PageToolbar',
+  'status-badge': 'StatusBadge',
+  card: 'Card',
+  alert: 'Alert',
+  tabs: 'Tabs',
+  dialog: 'Modal',
+  sheet: 'Drawer',
+  input: 'Input',
+  select: 'Select',
+  steps: 'Steps',
+  collapse: 'Collapse',
+  timeline: 'Timeline',
+  tree: 'Tree',
+  'date-picker': 'DatePicker',
+  cascader: 'Cascader',
+};
+
+export type PlaygroundControlWidget = 'switch' | 'select' | 'text' | 'number' | 'readonly';
+
+export interface PlaygroundControlSpec {
+  readonly prop: string;
+  readonly widget: PlaygroundControlWidget;
+  readonly required: boolean;
+  readonly options?: readonly string[];
+  readonly defaultValue?: string | number | boolean;
+  readonly description?: string;
+}
+
+export interface InteractiveComponentDocPayload {
+  readonly id: string;
+  readonly displayName: string;
+  readonly importPath: string;
+  readonly componentSourcePath: string;
+  readonly states: readonly string[];
+  readonly semanticSlots: readonly string[];
+  readonly componentTokens: readonly ComponentTokenSpec[];
+  readonly playgroundControls: readonly PlaygroundControlSpec[];
+  readonly slots: Readonly<Record<string, ComponentSlotMetadata>>;
+  readonly svelte5Snippet: string;
+  readonly aiContextPrompt: string;
+}
+
+export interface InteractiveDocCatalogManifest {
+  readonly version: 'svadmin/interactive-doc-catalog-v1';
+  readonly totalComponents: number;
+  readonly totalComponentTokens: number;
+  readonly items: readonly InteractiveComponentDocPayload[];
+}
+
+function toPascalCase(kebabOrName: string): string {
+  const mapped = REGISTRY_ID_TO_PASCAL[kebabOrName];
+  if (mapped) return mapped;
+  return kebabOrName
+    .split(/[-_]/u)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join('');
+}
+
+function toKebabCase(input: string): string {
+  return input
+    .trim()
+    .replace(/([a-z0-9])([A-Z])/gu, '$1-$2')
+    .toLowerCase();
+}
+
+function mapPropToPlaygroundControl(
+  propName: string,
+  meta: ComponentPropMetadata,
+): PlaygroundControlSpec {
+  let widget: PlaygroundControlWidget = 'text';
+  if (meta.kind === 'boolean') {
+    widget = 'switch';
+  } else if (meta.kind === 'enum' && meta.values && meta.values.length > 0) {
+    widget = 'select';
+  } else if (meta.kind === 'number') {
+    widget = 'number';
+  } else if (meta.kind === 'callback' || meta.kind === 'string[]') {
+    widget = 'readonly';
+  }
+
+  return {
+    prop: propName,
+    widget,
+    required: Boolean(meta.required),
+    ...(meta.values && meta.values.length > 0 ? { options: [...meta.values] } : {}),
+    ...(meta.default !== undefined ? { defaultValue: meta.default } : {}),
+    ...(meta.description ? { description: meta.description } : {}),
+  };
+}
+
+function formatSnippetAttribute(name: string, meta: ComponentPropMetadata): string | null {
+  if (name === 'class') return null;
+  if (meta.default !== undefined) {
+    if (typeof meta.default === 'string') return `${name}="${meta.default}"`;
+    return `${name}={${String(meta.default)}}`;
+  }
+  if (!meta.required) return null;
+  if (meta.kind === 'enum' && meta.values?.[0]) return `${name}="${meta.values[0]}"`;
+  if (meta.kind === 'number' || meta.kind === 'string | number') return `${name}={128}`;
+  if (meta.kind === 'boolean') return `${name}={true}`;
+  return `${name}="Sample ${name}"`;
+}
+
+function buildSvelte5StarterSnippet(
+  displayName: string,
+  props: Readonly<Record<string, ComponentPropMetadata>>,
+  slots: Readonly<Record<string, ComponentSlotMetadata>>,
+  semanticSlots: readonly string[],
+): string {
+  const attrs: string[] = [];
+  for (const [propName, meta] of Object.entries(props)) {
+    const formatted = formatSnippetAttribute(propName, meta);
+    if (formatted) attrs.push(formatted);
+    if (attrs.length >= 4) break;
+  }
+  if (semanticSlots.includes('root')) {
+    attrs.push('classNames={{ root: "svadmin-doc-preview" }}');
+  }
+  const attrSuffix = attrs.length > 0 ? ` ${attrs.join(' ')}` : '';
+  const hasChildren = 'children' in slots || Object.keys(slots).length > 0;
+  const body = hasChildren
+    ? `<${displayName}${attrSuffix}>\n  <span>Interactive ${displayName}</span>\n</${displayName}>`
+    : `<${displayName}${attrSuffix} />`;
+
+  return `<script lang="ts">\n  import { ${displayName} } from '@svadmin/ui';\n</script>\n\n${body}`;
+}
+
+function buildAiContextPrompt(options: {
+  readonly displayName: string;
+  readonly id: string;
+  readonly controls: readonly PlaygroundControlSpec[];
+  readonly semanticSlots: readonly string[];
+  readonly tokens: readonly ComponentTokenSpec[];
+  readonly snippet: string;
+}): string {
+  const propSummary = options.controls
+    .filter((c) => c.prop !== 'class')
+    .map((c) => {
+      const enumPart = c.options ? ` (${c.options.join(' | ')})` : '';
+      const defPart = c.defaultValue !== undefined ? ` = ${JSON.stringify(c.defaultValue)}` : '';
+      return `- \`${c.prop}\`${c.required ? ' [required]' : ''}${enumPart}${defPart}`;
+    })
+    .join('\n');
+
+  const slotLine =
+    options.semanticSlots.length > 0
+      ? `Semantic slots (\`classNames\` / \`styles\`): ${options.semanticSlots.map((s) => `\`${s}\``).join(', ')}`
+      : 'Semantic slots: standard `class` prop';
+
+  const tokenLines =
+    options.tokens.length > 0
+      ? options.tokens.map((t) => `- \`${t.token}\` -> \`${t.cssVar}\` (fallback: \`${t.fallback}\`)`).join('\n')
+      : '- Inherits global `--svadmin-*` semantic surface tokens';
+
+  return [
+    `### SVAdmin Component Context: ${options.displayName} (\`${options.id}\`)`,
+    `Import: \`import { ${options.displayName} } from '@svadmin/ui';\``,
+    'Rules: Use Svelte 5 Runes (`$props`, `$state`, `$derived`) and snippets (`{#snippet ...}`). Customize visuals via `classNames`/`styles` semantic slots or `--svadmin-*` CSS custom properties — avoid raw hex colors.',
+    '',
+    'Props:',
+    propSummary || '- Native HTML attributes forwarded',
+    '',
+    slotLine,
+    '',
+    'Component Tokens:',
+    tokenLines,
+    '',
+    'Starter Snippet:',
+    '```svelte',
+    options.snippet,
+    '```',
+  ].join('\n');
+}
+
+function assemblePayloadFromDescriptor(
+  entry: ComponentRegistryDescriptor,
+): InteractiveComponentDocPayload {
+  const displayName = toPascalCase(entry.id);
+  const semanticSlots =
+    displayName in SEMANTIC_ANATOMY_SLOT_CATALOG
+      ? SEMANTIC_ANATOMY_SLOT_CATALOG[displayName as SemanticComponentName]
+      : [];
+  const componentTokens = COMPONENT_TOKEN_REGISTRY.filter(
+    (spec) => spec.component.toLowerCase() === displayName.toLowerCase(),
+  );
+  const playgroundControls = Object.entries(entry.props).map(([propName, meta]) =>
+    mapPropToPlaygroundControl(propName, meta),
+  );
+  const svelte5Snippet = buildSvelte5StarterSnippet(
+    displayName,
+    entry.props,
+    entry.slots,
+    semanticSlots,
+  );
+  const aiContextPrompt = buildAiContextPrompt({
+    displayName,
+    id: entry.id,
+    controls: playgroundControls,
+    semanticSlots,
+    tokens: componentTokens,
+    snippet: svelte5Snippet,
+  });
+
+  return {
+    id: entry.id,
+    displayName,
+    importPath: '@svadmin/ui',
+    componentSourcePath: entry.component,
+    states: [...entry.states],
+    semanticSlots: [...semanticSlots],
+    componentTokens,
+    playgroundControls,
+    slots: { ...entry.slots },
+    svelte5Snippet,
+    aiContextPrompt,
+  };
+}
+
+function assembleTokenOnlyPayload(group: ComponentTokenGroup): InteractiveComponentDocPayload {
+  const id = toKebabCase(group);
+  const semanticSlots =
+    group in SEMANTIC_ANATOMY_SLOT_CATALOG
+      ? SEMANTIC_ANATOMY_SLOT_CATALOG[group as SemanticComponentName]
+      : [];
+  const componentTokens = COMPONENT_TOKEN_REGISTRY.filter((spec) => spec.component === group);
+  const svelte5Snippet = buildSvelte5StarterSnippet(group, {}, {}, semanticSlots);
+  const aiContextPrompt = buildAiContextPrompt({
+    displayName: group,
+    id,
+    controls: [],
+    semanticSlots,
+    tokens: componentTokens,
+    snippet: svelte5Snippet,
+  });
+
+  return {
+    id,
+    displayName: group,
+    importPath: '@svadmin/ui',
+    componentSourcePath: `@svadmin/ui/components/${group}.svelte`,
+    states: ['default'],
+    semanticSlots: [...semanticSlots],
+    componentTokens,
+    playgroundControls: [],
+    slots: {},
+    svelte5Snippet,
+    aiContextPrompt,
+  };
+}
+
+export function listInteractiveComponentDocPayloads(): readonly InteractiveComponentDocPayload[] {
+  const payloads: InteractiveComponentDocPayload[] = [];
+  const coveredGroups = new Set<string>();
+
+  for (const entry of componentRegistry) {
+    const payload = assemblePayloadFromDescriptor(entry);
+    payloads.push(payload);
+    coveredGroups.add(payload.displayName.toLowerCase());
+  }
+
+  const tokenGroups = new Set<ComponentTokenGroup>(
+    COMPONENT_TOKEN_REGISTRY.map((spec) => spec.component),
+  );
+  for (const group of tokenGroups) {
+    if (!coveredGroups.has(group.toLowerCase())) {
+      payloads.push(assembleTokenOnlyPayload(group));
+      coveredGroups.add(group.toLowerCase());
+    }
+  }
+
+  return payloads;
+}
+
+export function buildInteractiveComponentDocPayload(
+  componentIdOrName: string,
+): InteractiveComponentDocPayload | null {
+  const query = componentIdOrName.trim().toLowerCase();
+  if (!query) return null;
+  const queryKebab = toKebabCase(componentIdOrName);
+  const all = listInteractiveComponentDocPayloads();
+  return (
+    all.find(
+      (item) =>
+        item.id.toLowerCase() === query ||
+        item.id.toLowerCase() === queryKebab ||
+        item.displayName.toLowerCase() === query,
+    ) ?? null
+  );
+}
+
+export function createInteractiveDocCatalogManifest(): InteractiveDocCatalogManifest {
+  const items = listInteractiveComponentDocPayloads();
+  return {
+    version: 'svadmin/interactive-doc-catalog-v1',
+    totalComponents: items.length,
+    totalComponentTokens: COMPONENT_TOKEN_REGISTRY.length,
+    items,
+  };
+}

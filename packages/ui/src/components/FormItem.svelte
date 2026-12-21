@@ -53,6 +53,8 @@
     disabled?: boolean | undefined;
     labelCol?: ResponsiveFormColSpec | undefined;
     wrapperCol?: ResponsiveFormColSpec | undefined;
+    /** Validation message layout: `'inline'` (default) or `'popover'` (zero row-height shift for dense toolbars & editable cells). */
+    errorDisplay?: 'inline' | 'popover' | undefined;
     noStyle?: boolean | undefined;
     class?: string | undefined;
     style?: string | undefined;
@@ -95,6 +97,7 @@
     disabled: disabledProp,
     labelCol: itemLabelCol,
     wrapperCol: itemWrapperCol,
+    errorDisplay = 'inline',
     noStyle = false,
     class: className = '',
     style: styleProp,
@@ -103,6 +106,8 @@
     children,
   }: Props = $props();
 
+  let errorPopoverFocused = $state(false);
+  let errorPopoverHovered = $state(false);
   const uid = $props.id();
   const i18n = useTranslation();
   const config = useComponentConfig();
@@ -449,9 +454,13 @@
 
     <div class={cn("svadmin-form-item__control min-w-0 flex-1 space-y-1", anatomy.classes.control)} style={wrapperWidthStyle}>
       <div
-        class="svadmin-form-item__input-row flex items-center gap-2"
+        role="group"
+        class="svadmin-form-item__input-row relative flex items-center gap-2"
         oninput={handleControlInput}
-        onfocusout={handleControlFocusOut}
+        onfocusin={() => { errorPopoverFocused = true; }}
+        onfocusout={() => { errorPopoverFocused = false; handleControlFocusOut(); }}
+        onmouseenter={() => { errorPopoverHovered = true; }}
+        onmouseleave={() => { errorPopoverHovered = false; }}
       >
         <div
           class="min-w-0 flex-1"
@@ -469,7 +478,7 @@
             validate,
           })}
         </div>
-        {#if resolvedFeedback && effectiveStatus}
+        {#if (resolvedFeedback || errorDisplay === 'popover') && effectiveStatus}
           <span class="svadmin-form-item__feedback shrink-0 inline-flex items-center" data-status={effectiveStatus} aria-hidden="true">
             {#if customFeedbackIcon !== undefined}
               {#if typeof customFeedbackIcon === 'function'}
@@ -488,9 +497,21 @@
             {/if}
           </span>
         {/if}
+        {#if effectiveError && errorDisplay === 'popover' && (errorPopoverFocused || errorPopoverHovered)}
+          <div
+            data-slot="form-item-error-popover"
+            class="pointer-events-none absolute inset-x-0 bottom-full z-50 mb-1.5 w-max max-w-xs rounded border border-destructive/40 bg-popover px-2.5 py-1 text-xs text-destructive shadow-md"
+          >
+            {effectiveError}
+          </div>
+        {/if}
       </div>
       {#if effectiveError}
-        <p id={helpId} class={cn("svadmin-form-item__error text-xs text-destructive", anatomy.classes.error)} style={anatomy.styles.error} role="alert">{effectiveError}</p>
+        {#if errorDisplay === 'popover'}
+          <span id={helpId} class="sr-only" role="alert">{effectiveError}</span>
+        {:else}
+          <p id={helpId} class={cn("svadmin-form-item__error text-xs text-destructive", anatomy.classes.error)} style={anatomy.styles.error} role="alert">{effectiveError}</p>
+        {/if}
       {:else if effectiveWarning}
         <p id={helpId} class={cn("svadmin-form-item__warning text-xs text-warning", anatomy.classes.help)} style={anatomy.styles.help} role="status">{effectiveWarning}</p>
       {:else if help}

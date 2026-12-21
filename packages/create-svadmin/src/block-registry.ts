@@ -234,8 +234,41 @@ export function exportBlockRegistryManifest(options: {
   };
 }
 
-export function loadBlockRegistryFromFile(registryFilePath: string): BlockRegistryManifest {
-  const resolved = path.resolve(registryFilePath);
+import {
+  extractBlockSourceMetadata,
+  isNpmRegistrySpecifier,
+  packFeatureAsRegistryItem,
+  packFeatureAsRegistryManifest,
+  parseNpmRegistrySpecifier,
+  resolveNpmBlockRegistryPath,
+  runPackBlockCli,
+  type ExtractedBlockSourceMetadata,
+  type PackFeatureBlockOptions,
+  type PackFeatureManifestOptions,
+  type ParsedNpmRegistrySpecifier,
+} from './block-publisher';
+
+export {
+  extractBlockSourceMetadata,
+  isNpmRegistrySpecifier,
+  packFeatureAsRegistryItem,
+  packFeatureAsRegistryManifest,
+  parseNpmRegistrySpecifier,
+  resolveNpmBlockRegistryPath,
+  runPackBlockCli,
+  type ExtractedBlockSourceMetadata,
+  type PackFeatureBlockOptions,
+  type PackFeatureManifestOptions,
+  type ParsedNpmRegistrySpecifier,
+};
+
+export function loadBlockRegistryFromFile(
+  registryFilePath: string,
+  projectDirectory: string = process.cwd(),
+): BlockRegistryManifest {
+  const resolved = isNpmRegistrySpecifier(registryFilePath)
+    ? resolveNpmBlockRegistryPath(registryFilePath, projectDirectory)
+    : path.resolve(registryFilePath);
   if (!fs.existsSync(resolved)) {
     throw new Error(`Block registry file not found: ${resolved}`);
   }

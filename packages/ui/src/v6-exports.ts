@@ -43,12 +43,16 @@ export {
 } from './invoker-commands.js';
 export {
   buildCssAnchorPositionStyles,
+  buildTopLayerTransitionStyle,
   resolvePositionTryFallbacks,
+  resolveSafePopoverType,
   sanitizeCssAnchorToken,
   supportsCssAnchorPositioning,
   supportsCssPositionTryFallbacks,
+  supportsPopoverHint,
   type AnchorPlacementPosition,
   type CssAnchorPositionOptions,
+  type NativePopoverMode,
 } from './anchor-positioning.js';
 export {
   applyTsvMatrixToEditableRows,
@@ -60,3 +64,64 @@ export {
   type EditableCellCoord,
   type EditableCellRange,
 } from './components/editable-table-helpers.js';
+export {
+  importFullComponentTokensDTCG,
+  type ImportedDtcgTokensResult,
+} from './theme-token-export.js';
+export {
+  buildScopedThemeStyle,
+  deriveComponentStateVars,
+  deriveThemeTokens,
+  generatePerceptualRamp,
+  hexToOklch,
+  oklchToHex,
+  type ComponentSeedInput,
+  type DeriveThemeTokensOptions,
+  type DerivedThemeTokens,
+  type OklchColor,
+  type TenStepRamp,
+  type ThemeAlgorithmName,
+  type ThemeSeedInput,
+} from './theme-token-algorithm.js';
+export {
+  SUPPORTED_COMPONENT_LOCALES,
+  isRtlLocale,
+  normalizeLocaleTag,
+  registerComponentLocalePack,
+  resolveLocaleDirection,
+  type ComponentLocalePack,
+  type LocaleDirection,
+  type SupportedComponentLocale,
+} from './locales/runtime-registry.js';
+export {
+  computeNextFocusgroupIndex,
+  focusgroup,
+  formatNativeFocusgroupAttr,
+  supportsNativeFocusgroup,
+  type FocusgroupOptions,
+  type FocusgroupOrientation,
+} from './focusgroup.js';
+export {
+  isElementTextTruncated,
+  resolveUnifiedTableCapabilities,
+  tableOverflowDelegate,
+  type TableOverflowDelegateOptions,
+  type UnifiedTableCapabilityInput,
+  type UnifiedTableExecutionPlan,
+} from './table-ergonomics.js';
+export {
+  applyFormInboundConverters,
+  applyFormSubmitTransforms,
+  type ProFieldTransformMap,
+  type ProFieldValueCodec,
+} from './components/auto-form-pro-utils.js';
+export {
+  SEMANTIC_ANATOMY_SLOT_CATALOG,
+  buildInteractiveComponentDocPayload,
+  createInteractiveDocCatalogManifest,
+  listInteractiveComponentDocPayloads,
+  type InteractiveComponentDocPayload,
+  type InteractiveDocCatalogManifest,
+  type PlaygroundControlSpec,
+  type PlaygroundControlWidget,
+} from './doc-catalog-manifest.js';

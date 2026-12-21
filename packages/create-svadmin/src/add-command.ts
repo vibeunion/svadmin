@@ -37,10 +37,12 @@ import {
   exportBlockRegistryJsonSchema,
   exportBlockRegistryManifest,
   fetchRemoteBlockRegistry,
+  isNpmRegistrySpecifier,
   isRemoteRegistryUrl,
   loadBlockRegistryFromFile,
   planAddRegistryBlock,
   resolveBlockInstallOrder,
+  runPackBlockCli,
   type BlockRegistryManifest,
 } from './block-registry';
 
@@ -194,13 +196,13 @@ export function parseAddArguments(args: string[]): AddCommandArguments {
       registry = value;
     } else if (argument === '--block-registry') {
       const value = rest[index + 1];
-      if (value === undefined) throw new Error('--block-registry requires a file path or HTTPS URL');
-      blockRegistry = isRemoteRegistryUrl(value) ? value.trim() : path.resolve(process.cwd(), value);
+      if (value === undefined) throw new Error('--block-registry requires a file path, npm:<pkg>, or HTTPS URL');
+      blockRegistry = isRemoteRegistryUrl(value) || isNpmRegistrySpecifier(value) ? value.trim() : path.resolve(process.cwd(), value);
       index++;
     } else if (argument?.startsWith('--block-registry=')) {
       const value = argument.slice('--block-registry='.length);
-      if (!value) throw new Error('--block-registry requires a file path or HTTPS URL');
-      blockRegistry = isRemoteRegistryUrl(value) ? value.trim() : path.resolve(process.cwd(), value);
+      if (!value) throw new Error('--block-registry requires a file path, npm:<pkg>, or HTTPS URL');
+      blockRegistry = isRemoteRegistryUrl(value) || isNpmRegistrySpecifier(value) ? value.trim() : path.resolve(process.cwd(), value);
     } else if (argument === '--project-dir') {
       const value = rest[index + 1];
       if (value === undefined) throw new Error('--project-dir requires a value');
@@ -547,6 +549,16 @@ function executeResolvedBlockCommand(
 }
 
 export function addCommand(args: string[], scaffold: ScaffoldManifest): void | Promise<void> {
+  if (args.includes('--pack') || args.includes('--pack-block')) {
+    const packed = runPackBlockCli(args, process.cwd());
+    if (packed.outputPath) {
+      console.log(pc.green(`  ✔ packed ${packed.manifest.blocks.length} block(s) into ${packed.outputPath}`));
+    } else {
+      process.stdout.write(`${JSON.stringify(packed.manifest, null, 2)}\n`);
+    }
+    return;
+  }
+
   const exportSchemaIdx = args.indexOf('--export-registry-schema');
   if (exportSchemaIdx !== -1) {
     const jsonSchema = exportBlockRegistryJsonSchema();
@@ -593,12 +605,12 @@ export function addCommand(args: string[], scaffold: ScaffoldManifest): void | P
         console.log(`  ${pc.cyan(block.name.padEnd(20))} ${block.title} ${pc.dim(`v${block.version} (ui ${block.peerRange})`)}`);
         console.log(pc.dim(`  ${''.padEnd(20)} ${block.description}`));
       }
-      console.log('\nInstall with `svadmin add block <name> [--block-registry <file|https-url>] [--dry-run|--write|--diff] [--json] [--upgrade|--remove]`.\n');
+      console.log('\nInstall with `svadmin add block <name> [--block-registry <file|npm:pkg|https-url>] [--dry-run|--write|--diff] [--json] [--upgrade|--remove]`.\n');
     };
     if (regSource && isRemoteRegistryUrl(regSource)) {
       return fetchRemoteBlockRegistry(regSource).then((loaded) => printList(loaded));
     }
-    printList(regSource ? loadBlockRegistryFromFile(regSource) : undefined);
+    printList(regSource ? loadBlockRegistryFromFile(regSource, process.cwd()) : undefined);
     return;
   }
 
@@ -611,7 +623,9 @@ export function addCommand(args: string[], scaffold: ScaffoldManifest): void | P
         ...(options.registrySha256 !== undefined ? { expectedSha256: options.registrySha256 } : {}),
       }).then((remoteManifest) => executeResolvedBlockCommand(options, remoteManifest));
     }
-    const localManifest = options.blockRegistry ? loadBlockRegistryFromFile(options.blockRegistry) : undefined;
+    const localManifest = options.blockRegistry
+      ? loadBlockRegistryFromFile(options.blockRegistry, options.projectDirectory)
+      : undefined;
     executeResolvedBlockCommand(options, localManifest);
     return;
   }
