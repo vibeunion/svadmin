@@ -7,6 +7,7 @@
  */
 
 import { translateForLocale } from '@svadmin/core/i18n';
+import { lookupRegisteredLocaleMessage } from '../locales/runtime-registry.js';
 
 export const componentMessageCatalog = {
   'datePicker.previous': { en: 'Previous', zh: '上一个' },
@@ -408,17 +409,26 @@ export function componentText(
   const translated = useDirectScope ? i18n.t(key) : translateForLocale(locale, key);
   const entry = componentMessageCatalog[key];
   if (translated !== key) {
-    if (normalizedTarget.startsWith('zh') && translated === entry.en && entry.zh) {
-      return entry.zh;
+    const isSimplifiedZh =
+      normalizedTarget === 'zh' || normalizedTarget === 'zh-cn' || normalizedTarget === 'zh-hans';
+    if (
+      (!normalizedTarget.startsWith('en') && translated === entry.en) ||
+      (!isSimplifiedZh && translated === entry.zh)
+    ) {
+      const packOverride = lookupRegisteredLocaleMessage(locale, key);
+      if (packOverride !== undefined) return packOverride;
+      if (normalizedTarget.startsWith('zh') && entry.zh) return entry.zh;
     }
     return translated;
   }
   if (!useDirectScope) {
     const scopeFallback = i18n.t(key);
-    if (scopeFallback !== key && !(normalizedTarget.startsWith('zh') && scopeFallback === entry.en)) {
+    if (scopeFallback !== key && !(!normalizedTarget.startsWith('en') && scopeFallback === entry.en)) {
       return scopeFallback;
     }
   }
+  const builtinPackHit = lookupRegisteredLocaleMessage(locale, key);
+  if (builtinPackHit !== undefined) return builtinPackHit;
   return normalizedTarget.startsWith('zh') ? entry.zh : entry.en;
 }
 

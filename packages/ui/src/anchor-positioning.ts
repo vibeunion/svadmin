@@ -108,8 +108,35 @@ export function buildCssAnchorPositionStyles(
   return {
     anchorName,
     triggerStyle: `anchor-name: ${anchorName};`,
-    popupStyle: `position: fixed; position-anchor: ${anchorName}; ${insetRules}${fallbackRule}${visibilityRule}`,
+    // Explicit `margin: 0` neutralizes Popover UA `margin: auto` differences across Chromium, Safari, and Firefox.
+    popupStyle: `position: fixed; margin: 0; position-anchor: ${anchorName}; ${insetRules}${fallbackRule}${visibilityRule}`,
     ...(fallbacks !== undefined ? { positionTryFallbacks: fallbacks } : {}),
     positionVisibility: visibility,
   };
+}
+
+export type NativePopoverMode = 'auto' | 'hint' | 'manual';
+
+export function supportsPopoverHint(): boolean {
+  if (typeof HTMLElement === 'undefined' || typeof document === 'undefined') return false;
+  const probe = document.createElement('div');
+  if (!('popover' in probe)) return false;
+  probe.setAttribute('popover', 'hint');
+  return (probe as HTMLElement & { popover?: string }).popover === 'hint';
+}
+
+/** Gracefully falls back `popover="hint"` to `'manual'` on engines where `hint` is not yet supported (e.g. Safari). */
+export function resolveSafePopoverType(requested: NativePopoverMode): NativePopoverMode {
+  if (requested === 'hint' && !supportsPopoverHint()) {
+    return 'manual';
+  }
+  return requested;
+}
+
+/**
+ * Generates top-layer entry/exit discrete transition CSS ensuring `transition-behavior: allow-discrete`
+ * always appears AFTER the `transition` shorthand so the shorthand never resets discrete behavior.
+ */
+export function buildTopLayerTransitionStyle(durationMs = 140, easing = 'ease-out'): string {
+  return `transition: opacity ${durationMs}ms ${easing}, transform ${durationMs}ms ${easing}, display ${durationMs}ms, overlay ${durationMs}ms; transition-behavior: allow-discrete;`;
 }
