@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/supabase",
-  "version": "0.22.36",
+  "version": "0.22.37",
   "description": "Supabase adapters — DataProvider, AuthProvider, LiveProvider, AuditHandler",
   "type": "module",
   "sideEffects": false,

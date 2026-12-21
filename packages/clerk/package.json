@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/clerk",
-  "version": "0.2.28",
+  "version": "0.2.29",
   "description": "Clerk AuthProvider adapter for svadmin",
   "type": "module",
   "sideEffects": false,

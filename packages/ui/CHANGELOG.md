@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.150.2](https://github.com/vibeunion/svadmin/compare/ui-v0.150.1...ui-v0.150.2) (2026-12-21)
+
+
+### 💅 Elegance & Refactoring
+
+* post-release CSS-first convergence and module decoupling ([#1026](https://github.com/vibeunion/svadmin/issues/1026)) ([f3124bd](https://github.com/vibeunion/svadmin/commit/f3124bd68e22d15fa6997f29c5307d30be1a1f0f))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/devtools bumped to 0.8.7
+  * devDependencies
+    * @svadmin/ai-elements bumped to 0.18.2
+  * peerDependencies
+    * @svadmin/core bumped to 0.92.2
+
 ## [0.150.1](https://github.com/vibeunion/svadmin/compare/ui-v0.150.0...ui-v0.150.1) (2026-12-20)
 
 

@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.70.2](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.70.1...create-svadmin-v0.70.2) (2026-12-21)
+
+
+### 💅 Elegance & Refactoring
+
+* post-release CSS-first convergence and module decoupling ([#1026](https://github.com/vibeunion/svadmin/issues/1026)) ([f3124bd](https://github.com/vibeunion/svadmin/commit/f3124bd68e22d15fa6997f29c5307d30be1a1f0f))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/core bumped to 0.92.2
+    * @svadmin/surface bumped to 0.26.2
+
 ## [0.70.1](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.70.0...create-svadmin-v0.70.1) (2026-12-20)
 
 
