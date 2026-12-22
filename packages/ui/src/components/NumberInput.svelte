@@ -3,6 +3,7 @@
     type NumericInputControlsMode,
     type NumericInputMode,
   } from './NumericInput.svelte';
+  import type { SemanticSlotResolver, SemanticSlotsFor } from '../semantic-anatomy.js';
   import type { ControlVariant } from './component-config.js';
   import type { NumericInputLocale } from './numeric-format.js';
 
@@ -35,6 +36,9 @@
     required?: boolean | undefined;
     invalid?: boolean | undefined;
     describedby?: string | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'NumberInput'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'NumberInput'>> | undefined;
+    style?: string | undefined;
     class?: string | undefined;
     onchange?: ((value: number | null) => void) | undefined;
   }

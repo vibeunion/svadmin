@@ -16,7 +16,13 @@
     removeToast,
   } from '@svadmin/core';
   import { registerToastHost, type ToastHostRegistration } from './toast-host.svelte.js';
+  import {
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import { isRtlDirection, useComponentConfig } from './component-config.js';
+  import { cn } from '../utils.js';
 
   // 仅在出现可撤销删除提示时按需加载 UndoableNotification 及 Progress 组件。
   let undoableNotificationModulePromise: Promise<typeof import('./UndoableNotification.svelte')> | null = null;
@@ -25,7 +31,15 @@
     return undoableNotificationModulePromise;
   }
 
-  let { placement: placementProp }: { placement?: 'top' | 'bottom' } = $props();
+  let {
+    placement: placementProp,
+    classNames,
+    styles,
+  }: {
+    placement?: 'top' | 'bottom';
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Toast'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Toast'>> | undefined;
+  } = $props();
   const config = useComponentConfig();
   let host = $state<ToastHostRegistration | null>(null);
   let sheetOpen = $state(false);
@@ -36,9 +50,18 @@
   const globalToastCfg = $derived(getToastConfig());
   const placement = $derived(placementProp ?? globalToastCfg.placement);
   const isRtl = $derived(config.direction === 'rtl' || domRtl);
-  // 默认 top-center（消息提示规范）；抽屉打开且未指定 placement 时按方向放到 bottom-left / bottom-right，避开底部居中的撤销条。
   const toastPosition = $derived<'top-right' | 'bottom-left' | 'bottom-right' | 'top-center' | 'bottom-center'>(
     placement === 'top' ? 'top-center' : placement === 'bottom' ? 'bottom-center' : sheetOpen ? (isRtl ? 'bottom-right' : 'bottom-left') : 'top-center',
+  );
+  const slotMap = $derived(
+    resolveSemanticAnatomy({
+      component: 'Toast',
+      props: { placement, position: toastPosition, theme },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
   );
 
   onMount(() => {
@@ -116,7 +139,12 @@
     theme,
     toastOptions: {
       classes: {
-        toast: 'svadmin-toast-item font-sans',
+        toast: cn('svadmin-toast-item font-sans', slotMap.classes.root),
+        title: slotMap.classes.title,
+        description: slotMap.classes.description,
+        actionButton: slotMap.classes.action,
+        closeButton: slotMap.classes.close,
+        icon: slotMap.classes.icon,
       },
     }
   } satisfies ToasterProps);

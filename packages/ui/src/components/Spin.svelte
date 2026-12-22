@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import PopupPortal from "./ui/popup-portal.svelte";
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from "../semantic-anatomy.js";
   import { resolveSizeToken, useComponentConfig } from "./component-config.js";
   import { cn } from "../utils.js";
 
@@ -17,6 +18,9 @@
     icon?: Snippet;
     element?: Snippet;
     delay?: number;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<"Spin">> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<"Spin">> | undefined;
+    style?: string;
     class?: string;
     children?: Snippet;
   }
@@ -32,6 +36,9 @@
     icon,
     element,
     delay = 0,
+    classNames,
+    styles,
+    style,
     class: className = "",
     children,
   }: Props = $props();
@@ -41,6 +48,7 @@
   const resolvedIcon = $derived(element ?? icon);
 
   const isSpinning = $derived(spinning !== undefined ? spinning : loading);
+  const slotMap = $derived(resolveSemanticAnatomy({ component: "Spin", props: { loading: isSpinning, fullscreen, dot, size }, baseStyles: { root: style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }));
   // svelte-ignore state_referenced_locally
   let visibleLoading = $state((spinning !== undefined ? spinning : loading) && delay <= 0);
   let autoPercent = $state(0);
@@ -177,8 +185,8 @@
 {#if fullscreen && visibleLoading}
   <PopupPortal>
     <div
-      class={cn("svadmin-spin svadmin-spin--fullscreen fixed inset-0 flex flex-col items-center justify-center gap-2 backdrop-blur-[1px]", className)}
-      style="background-color: var(--color-spin-layer-bg, var(--background)); z-index: calc(var(--svadmin-z-index-popup, 1050) + 50);"
+      class={cn("svadmin-spin svadmin-spin--fullscreen fixed inset-0 flex flex-col items-center justify-center gap-2 backdrop-blur-[1px]", slotMap.classes.root, className)}
+      style={["background-color: var(--color-spin-layer-bg, var(--background)); z-index: calc(var(--svadmin-z-index-popup, 1050) + 50);", slotMap.styles.root].filter(Boolean).join("; ")}
       data-fullscreen="true"
       data-percent={percent}
       role="status"
@@ -198,9 +206,10 @@
   </PopupPortal>
 {/if}
 {#if children}
-  <div class={cn("svadmin-spin-container relative", className)} data-percent={percent}>
+  <div class={cn("svadmin-spin-container relative", slotMap.classes.root, className)} style={slotMap.styles.root} data-percent={percent}>
     <div
-      class={cn("svadmin-spin-children transition-opacity duration-200", visibleLoading && "opacity-40 pointer-events-none select-none")}
+      class={cn("svadmin-spin-children transition-opacity duration-200", visibleLoading && "opacity-40 pointer-events-none select-none", slotMap.classes.content)}
+      style={slotMap.styles.content}
       inert={visibleLoading || undefined}
     >
       {@render children()}
@@ -226,10 +235,10 @@
     {/if}
   </div>
 {:else if !fullscreen && visibleLoading}
-  <div class={cn("svadmin-spin inline-flex items-center gap-2", className)} data-percent={percent} role="status" aria-live="polite">
-    {@render spinIndicator()}
+  <div class={cn("svadmin-spin inline-flex items-center gap-2", slotMap.classes.root, className)} style={slotMap.styles.root} data-percent={percent} role="status" aria-live="polite">
+    <span class={slotMap.classes.indicator} style={slotMap.styles.indicator}>{@render spinIndicator()}</span>
     {#if tip}
-      <span class="svadmin-spin__tip text-sm">
+      <span class={cn("svadmin-spin__tip text-sm", slotMap.classes.tip)} style={slotMap.styles.tip}>
         {#if typeof tip === "string"}
           {tip}
         {:else}

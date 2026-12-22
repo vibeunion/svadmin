@@ -1,45 +1,33 @@
 ---
 name: svadmin
-description: Enterprise Svelte 5 Runes + Tailwind v4 CSS-first admin, data-grid, form, W3C Open UI, WebMCP, and OpenUI Lang generative Surface engineering skill for SVAdmin (@svadmin/core, @svadmin/ui, @svadmin/ui-enterprise, @svadmin/surface, @svadmin/ai-elements, @svadmin/mcp).
+description: Build, customize, and debug enterprise Svelte 5 admin applications, ProTable/ProForm workflows, streaming OpenUI generative surfaces, and multi-session AI Copilots with SVAdmin.
 ---
 
-# SVAdmin Official AI Engineering Skill
+# SVAdmin Coding-Agent Skill
 
-Use this skill whenever building, refactoring, theming, or auditing applications powered by `@svadmin/*`.
+Use this skill whenever writing or modifying Svelte 5 pages, resources, data tables, forms, themes, or generative OpenUI / Copilot workflows built on `@svadmin/*`.
 
-## 1. Core Architectural Invariants
+## Architecture & Package Map
+- `@svadmin/core`: Headless `DataProvider`, `AuthProvider`, `AccessControlProvider`, TypeBox resource contracts, and `svadmin-block-registry/v1` diff engine.
+- `@svadmin/ui` & `@svadmin/ui/pro`: 86 semantic-slot Svelte 5 components (`AdminApp`, `AutoTable`, `VirtualTable`, `AutoForm`, `ProForm`, `StepsForm`, `RichSelect`, `ComboboxField`, `DatePicker`, `ThemeStudio`), styled `.xlsx` export, hierarchical `autoRowSpan`, and dual-`ResizeObserver` Shadow DOM-safe overlays.
+- `@svadmin/surface` & `@svadmin/surface/svelte`: Policy-governed streaming OpenUI Lang runtime, client `@` computed expressions, controlled `Query`/`Mutation` loop, `<LiveOpenUISurfaceBridge>`, `<OpenUIDevtools>`, 1-click `.svelte` eject, and A2UI `v0.9` / Matrix card projection.
+- `@svadmin/ai-elements`: Multi-session persistent `<CopilotPanel>`, `<CopilotConversationsDrawer>`, custom `toolRenderers` domain cards, `<CopilotSkillBar>`, `<ThoughtChain>`, and O(log N) virtualized long threads.
 
-1. **Svelte 5 Runes Exclusively**:
-   - Props: `let { open = $bindable(false), children }: Props = $props();`
-   - State & Derivations: `$state(...)`, `$derived(...)`, `$derived.by(() => ...)`, `$effect(() => ...)`
-   - Composition & Events: `Snippet<[Payload]>` + `{@render children?.(payload)}` and standard DOM/callback props (`onclick`, `oninput`, `onchange`).
-   - Prohibited: `export let`, `$:`, `<slot>`, `createEventDispatcher`, `on:click`.
-2. **Tailwind v4 CSS-First Single Entry**:
-   - Import `@import "@svadmin/ui/tailwind.css";` (or `@import "@svadmin/ui-enterprise/tailwind.css";` when enterprise BI/workflow/collaboration suites are used) once in the root stylesheet.
-   - Never hardcode arbitrary hex classes (`bg-[#123456]`); use semantic tokens (`bg-background`, `text-foreground`, `bg-card`, `border-border`, `bg-primary`, `text-destructive`) or `--svadmin-*` CSS variables.
-   - Use static named imports (`import { AdminApp, AutoTable, AutoForm } from '@svadmin/ui'`) so heavy optional editors and charts tree-shake cleanly.
-3. **DataProvider & TypeBox Isolation**:
-   - Define resources and commands with closed TypeBox schemas (`defineResource`, `defineCommand`, `defineDraftContract`).
-   - Never call raw `fetch()` or `axios` directly inside `.svelte` views; route all CRUD and custom queries through `DataProvider` hooks (`useList`, `useOne`, `useForm`, `useCreate`, `useUpdate`, `useDelete`).
-   - If a low-level escape hatch is unavoidable, document it explicitly with `// @vibe-escape: <reason>`.
+## Indexed Component Coverage
+- `ai-workspace`: **416** components
+- `data-display`: **342** components
+- `data-table`: **45** components
+- `form-input`: **109** components
+- `generative-surface`: **1** components
+- `overlay-feedback`: **55** components
+- `pro-crud`: **25** components
+- `shell-layout`: **57** components
 
-## 2. Component Selection & High-Density Ergonomics
+Read `references/components-catalog.md` for exact import paths, key props, `$bindable` properties, snippets, and semantic `anatomySlots`.
+Read `references/pitfalls-and-gates.md` before writing custom CSS, SSR routes, time-zone pickers, or OpenUI prompts.
 
-| Need | Canonical Component / API | Key Pitfalls & Best Practices |
-| :--- | :--- | :--- |
-| Standard & heavy B2B CRUD table | `AutoTable` (`@svadmin/ui`) | Toggle `virtual`, `editable`, `tree`, `summary`, and `columnsState` props on `AutoTable` rather than swapping components. Attach `use:tableOverflowDelegate` at the table container level instead of per-cell `ResizeObserver`. |
-| 2D financial / engineering matrix | `SvarDataGrid` (`@svadmin/ui`) | Supports 2D column + row virtualization and TSV range copy/paste. |
-| Schema / resource CRUD form | `AutoForm`, `ModalForm`, `DrawerForm`, `StepsForm` | Use `fieldTransforms` (`convertValue` inbound, `transform` outbound tuple unpacking) and `omitNil`. |
-| Dense filter bars & inline cells | `FormItem` (`errorDisplay="popover"`), `QueryFilter`, `LightFilter` | Set `errorDisplay="popover"` so validation errors render in a top-layer popover without shifting row height. |
-| Large hierarchical / option pickers | `RichSelect`, `Cascader`, `TreeSelect`, `NativeCustomizableSelect` | Enable `virtual` when option lists exceed 200 items; `NativeCustomizableSelect` uses W3C `appearance: base-select` + synced `<selectedcontent>`. |
-| Sub-tree dark/compact theming & DTCG | `ConfigProvider` + `deriveThemeTokens` (`@svadmin/ui/theme-algorithm`) | Supports composable `['dark', 'compact']` OKLCH derivation, per-component `algorithm: true`, and Figma/Tokens Studio W3C DTCG `.tokens.json` import/export. |
-| Global localization & RTL | `@svadmin/ui/locales` (16 built-in locale packs) | Pass `locale="ja-JP"` or `locale="ar-EG"` (`direction="rtl"`) to `ConfigProvider`; always author CSS logical properties (`ms-*`, `me-*`, `ps-*`, `pe-*`). |
-| Roving keyboard navigation & overlays | `use:focusgroup` (`@svadmin/ui/focusgroup`), `Trigger` | Native Top-Layer `<dialog>` + `[popover]` + CSS Anchor Positioning (`margin: 0` reset, `transition-behavior: allow-discrete` after `transition`). |
-| Streaming Generative UI dashboards | `SurfaceRenderer`, `parseReactiveOpenUISurface` (`@svadmin/surface/openui`) | Use compact positional OpenUI Lang signatures (`buildCompactSurfaceOpenUIMessages`) and `$param` bindings bridged to `reactive-params.ts` with fail-closed action-slot validation. |
-| Streaming AI chat & copilot | `CopilotPanel`, `extractStreamingFenceSkeletons`, `ChatProvider` (`@svadmin/ai-elements`) | Map incomplete streaming `mermaid`/`surface`/`chart`/`table` fences to semantic skeletons to eliminate streaming layout shift; gate mutations behind `ChatActionApprovalCard`. |
-
-## 3. Built-In Design MCP & Verification Workflow
-
-- **Inspect components, tokens & anatomy via MCP**: Start `bunx @svadmin/create vibe mcp` (exposes `svadmin_design_list`, `svadmin_design_info`, `svadmin_design_tokens`, `svadmin_design_anatomy`, `svadmin_design_md`, `svadmin_design_semantic`, `svadmin_design_demo`, `svadmin_design_lint` alongside blueprint tools).
-- **Static Compliance Gate**: Run `bunx @svadmin/create design-lint <dir>` (or call `svadmin_design_lint`) to catch Svelte 4 syntax regressions, arbitrary hex colors, missing icon-button ARIA labels, per-cell observer traps, and legacy CSS imports before committing.
-- **Module Ceiling**: Keep every `.ts` and `.svelte` source file under 800 lines (target < 650 lines).
+## Workspace CLI Quick Commands
+- Pull a page block into local source: `svadmin block add <block-name> --write`
+- Compare local edits against upstream block registry: `svadmin block diff <block-name>`
+- Compile dual-mode OKLCH / DTCG / Figma theme CSS: `svadmin theme build --seed "#2563eb" --out src/theme.css`
+- Refresh this AI coding skill pack: `svadmin setup-agent --write`

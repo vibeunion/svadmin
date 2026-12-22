@@ -23,10 +23,8 @@
     type ProFormSubmitterConfig,
     type ProFormValueHook,
   } from './pro-form/pro-form-context.svelte.js';
-  import {
-    collectQueryFilterItemElements,
-    restoreQueryFilterDetachedOverflow,
-  } from './pro-form/query-filter-helpers.js';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
+  import { collectQueryFilterItemElements, restoreQueryFilterDetachedOverflow } from './pro-form/query-filter-helpers.js';
   import { cn } from '../utils';
 
   export interface QueryFilterProps {
@@ -108,7 +106,7 @@
     defaultColsNumber?: number | undefined;
     /** Custom footer / action bar render snippet. */
     footerRender?: Snippet<[{ collapsed: boolean; loading: boolean; toggle: () => void; reset: () => void }]> | undefined;
-    /** Custom class for the wrapper container */
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'QueryFilter'>> | undefined; styles?: SemanticSlotResolver<SemanticSlotsFor<'QueryFilter'>> | undefined; style?: string | undefined;
     class?: string | undefined;
   }
 
@@ -151,7 +149,7 @@
     split = false,
     actionsLayout = 'inline',
     submitter,
-    defaultColsNumber,
+    defaultColsNumber, classNames, styles, style,
     class: className = '',
   }: QueryFilterProps = $props();
 
@@ -425,6 +423,7 @@
     return cols;
   });
 
+  const slotMap = $derived(resolveSemanticAnatomy({ component: 'QueryFilter', props: { cols, collapsed: isCollapsed, layout, split, actionsLayout, disabled: effectiveDisabled, size: effectiveSize }, baseStyles: { root: style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }));
   const labelWidthStyle = $derived.by(() => {
     if (labelWidth === undefined || labelWidth === '') return undefined;
     const css = typeof labelWidth === 'number' ? `${labelWidth}px` : String(labelWidth);
@@ -589,11 +588,12 @@
   data-label-align={labelAlign}
   data-split={split ? 'true' : undefined}
   data-actions-layout={actionsLayout}
-  style={labelWidthStyle}
+  style={[labelWidthStyle, slotMap.styles.root].filter(Boolean).join('') || undefined}
   class={cn(
     'svadmin-query-filter group/qf relative rounded-[4px] border border-border bg-card p-4 text-card-foreground transition-all duration-200',
     split && 'svadmin-query-filter--split',
     actionsLayout === 'vertical-split' && 'svadmin-query-filter--vertical-split',
+    slotMap.classes.root,
     className
   )}
   onsubmit={handleSubmit}
@@ -614,7 +614,9 @@
         class={cn(
           'svadmin-query-filter-items',
           actionsLayout === 'vertical-split' ? `grid gap-x-4 gap-y-3.5 ${gridColsClass}` : 'contents',
+          slotMap.classes.fields,
         )}
+        style={slotMap.styles.fields}
         data-total-fields={realFieldCount}
         data-hidden-fields={hiddenFieldCount}
       >
@@ -624,10 +626,11 @@
 
     <!-- Actions area -->
     <div
-      style={actionsLayout === 'vertical-split' ? undefined : actionsGridStyle}
+      style={[actionsLayout === 'vertical-split' ? undefined : actionsGridStyle, slotMap.styles.actions].filter(Boolean).join(' ') || undefined}
       data-qf-actions-full-row={actionsLayout !== 'vertical-split' && actionsOnFullRow ? 'true' : undefined}
       class={cn(
         'svadmin-query-filter-actions',
+        slotMap.classes.actions,
         actionsLayout === 'vertical-split'
           ? 'flex flex-col items-stretch justify-start gap-2 border-s border-border ps-4'
           : 'flex flex-wrap items-center justify-end gap-2 pt-1 sm:pt-0 justify-self-end w-full',
@@ -691,7 +694,7 @@
             size="sm"
             aria-expanded={!isCollapsed}
             aria-label={resolvedCollapseAriaLabel}
-            class="svadmin-btn-collapse gap-1 px-1.5"
+            class={cn("svadmin-btn-collapse gap-1 px-1.5", slotMap.classes.collapseTrigger)} style={slotMap.styles.collapseTrigger}
             onclick={toggleCollapse}
           >
             <span>{isCollapsed ? resolvedExpandText : resolvedCollapseText}</span>

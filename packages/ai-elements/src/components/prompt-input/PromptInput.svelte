@@ -15,7 +15,12 @@
     event: SubmitEvent;
   }
 
-  export interface PromptInputProps extends Omit<HTMLFormAttributes, 'children' | 'class' | 'onerror' | 'onsubmit'> {
+  export type PromptInputSlot = 'root' | 'header' | 'textarea' | 'toolbar' | 'submit';
+  export type PromptInputSemanticResolver =
+    | Partial<Readonly<Record<PromptInputSlot, string | undefined>>>
+    | ((ctx: { readonly props: Readonly<Record<string, unknown>> }) => Partial<Readonly<Record<PromptInputSlot, string | undefined>>> | undefined);
+
+  export interface PromptInputProps extends Omit<HTMLFormAttributes, 'children' | 'class' | 'style' | 'onerror' | 'onsubmit'> {
     value?: string;
     attachments?: ChatAttachment[];
     accept?: string;
@@ -31,6 +36,9 @@
     placeholder?: string;
     ariaLabel?: string;
     class?: string;
+    style?: string;
+    classNames?: PromptInputSemanticResolver;
+    styles?: PromptInputSemanticResolver;
     children?: Snippet;
     onsubmit?: (detail: PromptInputSubmitDetail) => void | Promise<void>;
     onSubmit?: (message: PromptInputMessage, event: SubmitEvent) => void | Promise<void>;
@@ -47,6 +55,7 @@
 
   import { Paperclip, Send, Square, X } from '@lucide/svelte';
   import { onDestroy } from 'svelte';
+  import { resolveSemanticAnatomy } from '../../copilot-panel-helpers.js';
   import { cn } from '../../utils.js';
   import {
     getOptionalPromptInputController,
@@ -61,6 +70,8 @@
     toChatAttachment,
     toSubmittedAttachment,
   } from './files.js';
+
+  const PROMPT_INPUT_SLOTS = ['root', 'header', 'textarea', 'toolbar', 'submit'] as const;
 
   let {
     value = $bindable(''),
@@ -79,6 +90,9 @@
     ariaLabel = 'Prompt input',
     'aria-label': formAriaLabel,
     class: className = '',
+    style: rootStyle,
+    classNames,
+    styles,
     children,
     onsubmit,
     onSubmit,
@@ -89,6 +103,17 @@
     onerror,
     ...rest
   }: PromptInputProps = $props();
+
+  const slotMap = $derived(
+    resolveSemanticAnatomy({
+      component: 'PromptInput',
+      slots: PROMPT_INPUT_SLOTS,
+      props: { disabled, loading, status },
+      baseStyle: rootStyle,
+      classNames,
+      styles,
+    }),
+  );
 
   const parentController = getOptionalPromptInputController();
   const componentId = $props.id();
@@ -364,7 +389,8 @@
 
 <form
   {...rest}
-  class={cn('svadmin-ai svadmin-ai__surface flex flex-col gap-2 p-2', className)}
+  style={slotMap.styles.root}
+  class={cn('svadmin-ai svadmin-ai__surface flex flex-col gap-2 p-2', slotMap.classes.root, className)}
   aria-label={formAriaLabel ?? ariaLabel}
   data-slot="prompt-input"
   ondragover={(event) => {

@@ -2,6 +2,7 @@
   import { onMount, onDestroy, tick, type Snippet } from 'svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import PopupPortal from './ui/popup-portal.svelte';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
   import { hasComponentConfig, isRtlDirection, useComponentConfig } from './component-config.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
   import { cn } from '../utils.js';
@@ -24,6 +25,9 @@
     portal?: boolean;
     openDelay?: number;
     closeDelay?: number;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'ContextMenu'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'ContextMenu'>> | undefined;
+    style?: string;
     class?: string;
     onselect?: (item: ContextMenuItem) => void;
     children?: Snippet;
@@ -35,6 +39,9 @@
     portal = true,
     openDelay = 80,
     closeDelay = 120,
+    classNames,
+    styles,
+    style,
     class: className = '',
     onselect,
     children,
@@ -44,6 +51,8 @@
   const config = useComponentConfig();
   const configActive = hasComponentConfig();
   const effectiveDisabled = $derived(disabledProp ?? config.componentDisabled);
+  let isOpen = $state(false);
+  const slotMap = $derived(resolveSemanticAnatomy({ component: 'ContextMenu', props: { open: isOpen, disabled: effectiveDisabled, portal }, baseStyles: { trigger: style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }));
   const effectiveLocale = $derived(
     resolveComponentLocale({
       configLocale: configActive ? config.locale : undefined,
@@ -54,7 +63,6 @@
     componentText(i18n, effectiveLocale, 'contextMenu.containerAria', config.localeMessages),
   );
 
-  let isOpen = $state(false);
   let menuX = $state(0);
   let menuY = $state(0);
   let lastPointerPos = $state({ x: 0, y: 0 });
@@ -315,7 +323,7 @@
 {#snippet renderMenuItems(list: ContextMenuItem[], depth: number)}
   {#each list as item (item.key)}
     {#if item.divider}
-      <div class="-mx-1 my-1 h-px bg-border" role="separator"></div>
+      <div class={cn("-mx-1 my-1 h-px bg-border", slotMap.classes.separator)} style={slotMap.styles.separator} role="separator"></div>
     {:else}
       {@const hasChildren = Boolean(item.children && item.children.length > 0)}
       <div
@@ -344,8 +352,10 @@
               ? 'svadmin-context-menu-item--disabled pointer-events-none'
               : item.danger
                 ? 'text-destructive hover:bg-destructive/10 focus:bg-destructive/10'
-                : 'hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground'
+                : 'hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground',
+            hasChildren ? slotMap.classes.subTrigger : slotMap.classes.item,
           )}
+          style={hasChildren ? slotMap.styles.subTrigger : slotMap.styles.item}
           onclick={(e) => handleItemClick(item, depth, e)}
         >
           {#if item.icon}
@@ -402,7 +412,8 @@
 <div
   bind:this={containerEl}
   oncontextmenu={handleContextMenu}
-  class={cn('contents', className)}
+  class={cn('contents', slotMap.classes.trigger, className)}
+  style={slotMap.styles.trigger}
   data-svadmin-component="ContextMenu"
   role="region"
   aria-label={containerAriaLabel}
@@ -414,7 +425,8 @@
   <div
     bind:this={menuEl}
     use:measureMenuPosition
-    class="fixed z-50 min-w-[180px] rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none animate-in fade-in-80 zoom-in-95"
+    class={cn("fixed z-50 min-w-[180px] rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none animate-in fade-in-80 zoom-in-95", slotMap.classes.content)}
+    style={slotMap.styles.content}
     style:left="{menuX}px"
     style:top="{menuY}px"
     style:z-index={configActive ? (Number.isFinite(config.zIndex) ? config.zIndex + 50 : 1050) : 'var(--svadmin-z-index-popup, 1050)'}

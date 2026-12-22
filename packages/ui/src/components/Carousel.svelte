@@ -3,6 +3,7 @@
   import { ChevronLeft, ChevronRight } from "@lucide/svelte";
   import { onDestroy } from "svelte";
   import { useTranslation } from "@svadmin/core/i18n";
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from "../semantic-anatomy.js";
   import { hasComponentConfig, useComponentConfig } from "./component-config.js";
   import { componentText, resolveComponentLocale } from "./component-messages.js";
   import { Button } from "./ui/button/index.js";
@@ -35,6 +36,9 @@
     trigger?: "click" | "hover";
     ariaLabel?: string;
     children?: Snippet<[number]>;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<"Carousel">> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<"Carousel">> | undefined;
+    style?: string;
     class?: string;
     beforeChange?: (current: number, next: number) => void;
     afterChange?: (current: number) => void;
@@ -69,6 +73,9 @@
     trigger = "click",
     ariaLabel,
     children,
+    classNames,
+    styles,
+    style,
     class: className = "",
     beforeChange,
     afterChange,
@@ -105,6 +112,7 @@
   const effectiveArrowType = $derived(
     arrows === true ? "always" : arrows === false ? "never" : (showArrow ?? arrowType),
   );
+  const slotMap = $derived(resolveSemanticAnatomy({ component: "Carousel", props: { count, index, effect: effectiveEffect, direction, indicatorType, dotPosition }, baseStyles: { root: [`--svadmin-carousel-speed:${moveSpeed}ms`, `--svadmin-carousel-slides:${Math.max(1, slidesToShow)}`, timingFunc ? `--svadmin-carousel-easing:${timingFunc}` : undefined, style].filter(Boolean).join(";") }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }));
   let dragStartPos = $state<number | null>(null);
   function handleSwipeStart(e: PointerEvent) {
     if (!draggable) return;
@@ -194,13 +202,10 @@
     dotPosition === "left" && "svadmin-carousel--dots-left",
     dotPosition === "right" && "svadmin-carousel--dots-right",
     indicatorPosition === "outer" && "svadmin-carousel--outer",
+    slotMap.classes.root,
     className,
   )}
-  style={[
-    `--svadmin-carousel-speed:${moveSpeed}ms`,
-    `--svadmin-carousel-slides:${Math.max(1, slidesToShow)}`,
-    timingFunc ? `--svadmin-carousel-easing:${timingFunc}` : undefined,
-  ].filter(Boolean).join(";")}
+  style={slotMap.styles.root}
   data-arrow-type={effectiveArrowType}
   data-adaptive-height={adaptiveHeight ? "true" : undefined}
   data-indicator-type={indicatorType}
@@ -219,14 +224,16 @@
   onfocusin={() => (paused = true)}
   onfocusout={() => (paused = false)}
 >
-  <div class="svadmin-carousel__viewport group">
+  <div class={cn("svadmin-carousel__viewport group", slotMap.classes.viewport)} style={slotMap.styles.viewport}>
     <div
       class={cn(
         "svadmin-carousel__track",
         effectiveEffect === "fade" && "svadmin-carousel__track--fade",
         effectiveEffect === "card" && "svadmin-carousel__track--card",
         direction === "vertical" && effectiveEffect === "slide" && "svadmin-carousel__track--vertical",
+        slotMap.classes.container,
       )}
+      style={slotMap.styles.container}
       style:--svadmin-carousel-index={effectiveEffect === "slide" ? index : undefined}
     >
       {#each Array.from({ length: count }, (_, item) => item) as item (item)}
@@ -238,7 +245,9 @@
             "svadmin-carousel__slide",
             active && "is-active",
             effectiveEffect === "card" && (item === prevIdx ? "is-prev" : item === nextIdx ? "is-next" : ""),
+            slotMap.classes.slide,
           )}
+          style={slotMap.styles.slide}
           role="group"
           aria-roledescription="slide"
           aria-label={`${item + 1} / ${count}`}
@@ -254,8 +263,10 @@
         size="icon-sm"
         class={cn(
           "svadmin-carousel__prev shadow-md transition-opacity duration-200",
-          effectiveArrowType === "hover" && "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+          effectiveArrowType === "hover" && "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+          slotMap.classes.prev,
         )}
+        style={slotMap.styles.prev}
         aria-label={prevSlideLabel}
         onclick={() => go(index - slidesToScroll)}
       >
@@ -266,8 +277,10 @@
         size="icon-sm"
         class={cn(
           "svadmin-carousel__next shadow-md transition-opacity duration-200",
-          effectiveArrowType === "hover" && "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+          effectiveArrowType === "hover" && "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+          slotMap.classes.next,
         )}
+        style={slotMap.styles.next}
         aria-label={nextSlideLabel}
         onclick={() => go(index + slidesToScroll)}
       >
@@ -282,7 +295,9 @@
         indicatorType === "line" && "svadmin-carousel__dots--line",
         indicatorType === "slider" && "svadmin-carousel__dots--slider",
         (dotPosition === "left" || dotPosition === "right") && "svadmin-carousel__dots--vertical",
+        slotMap.classes.dots,
       )}
+      style={slotMap.styles.dots}
       role="tablist"
       aria-label={slidesLabel}
     >

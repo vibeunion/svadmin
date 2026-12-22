@@ -5,8 +5,6 @@
   import AdminApp from '@svadmin/ui/components/AdminApp.svelte';
   import { setRichTextEditor } from '@svadmin/ui/editor-config';
   import '@svadmin/ai-elements/ai.css';
-  import { createResources } from './resources';
-  import { createExampleMenu, registerExampleMenuTranslations } from './exampleMenuCatalog';
   import { mockAuthProvider } from './providers/mockAuth';
   import LazyDashboard from './components/LazyDashboard.svelte';
   import LazyResourcePage from './components/LazyResourcePage.svelte';
@@ -24,14 +22,60 @@
   import LazyMenuManagementPage from './components/LazyMenuManagementPage.svelte';
   import { templateRoutes } from './features/templates/data';
 
+  const STARTUP_RESOURCE_NAMES = [
+    'design_principles', 'case_workspace', 'products', 'skus', 'categories', 'suppliers',
+    'warehouses', 'notifications', 'store_client_products', 'store_client_orders',
+    'project_planning', 'store_admin', 'store_services', 'ai_prompt', 'invoice_generator',
+    'billing_plans', 'billing_invoices', 'billing_subscriptions', 'security_sessions',
+    'security_devices', 'security_allowed_ips', 'referral_invites', 'stock_movements',
+    'purchase_orders', 'sales_orders', 'stock_transfers', 'cycle_counts',
+    'inventory_adjustments', 'reorder_rules', 'todos', 'users', 'roles', 'permissions',
+    'user_accounts', 'user_logs', 'user_settings', 'calendar_events', 'ai_conversations',
+    'crm_accounts', 'crm_contacts', 'crm_deals', 'crm_activities', 'properties',
+    'property_agents', 'property_leads', 'property_showings', 'mail_inbox', 'mail_draft',
+    'mail_sent', 'mail_archive', 'mail_snoozed', 'mail_spam', 'mail_trash',
+  ] as const;
+
   // DesignPrinciplesPage and other showcase resources are lazy-loaded via LazyResourcePage
-  registerExampleMenuTranslations();
   setRichTextEditor(LazyRichTextEditor);
 
   const i18n = useTranslation();
   // Keep the example's derived resources in sync with AdminApp's browser-detected locale.
   let currentLocale = $state(i18n.locale);
-  const baseResources = $derived.by(() => createResources(currentLocale));
+  type ResourcesModule = typeof import('./resources');
+  type MenuCatalogModule = typeof import('./exampleMenuCatalog');
+  let resourcesModule = $state.raw<ResourcesModule | null>(null);
+  let menuCatalogModule = $state.raw<MenuCatalogModule | null>(null);
+  let resourcesModulePromise: Promise<ResourcesModule> | null = null;
+  let menuCatalogPromise: Promise<MenuCatalogModule> | null = null;
+  function loadResourcesModule(): Promise<ResourcesModule> {
+    resourcesModulePromise ??= import('./resources').then((mod) => {
+      resourcesModule = mod;
+      return mod;
+    });
+    return resourcesModulePromise;
+  }
+  function loadMenuCatalogModule(): Promise<MenuCatalogModule> {
+    menuCatalogPromise ??= import('./exampleMenuCatalog').then((mod) => {
+      mod.registerExampleMenuTranslations();
+      menuCatalogModule = mod;
+      return mod;
+    });
+    return menuCatalogPromise;
+  }
+  $effect(() => {
+    void loadResourcesModule();
+    void loadMenuCatalogModule();
+  });
+
+  const startupStubResources: ResourceDefinition[] = STARTUP_RESOURCE_NAMES.map((name) => ({
+    name,
+    label: name,
+    fields: [],
+  }));
+  const baseResources = $derived.by<ResourceDefinition[]>(() =>
+    resourcesModule ? resourcesModule.createResources(currentLocale) : startupStubResources,
+  );
   const officeLabel = $derived(currentLocale === 'zh-CN' ? '智能辅助办公' : 'Health Office');
   const resources = $derived.by<ResourceDefinition[]>(() => [
     ...baseResources,
@@ -172,7 +216,7 @@
     { name: 'workspace_generative', label: currentLocale === 'zh-CN' ? '生成式工作台' : 'Generative Workbench', icon: 'bot', href: '/workspace/generative' },
     { name: 'workspace_ecosystem', label: currentLocale === 'zh-CN' ? '高阶交互实验台' : 'Interactive Lab', icon: 'sparkles', href: '/workspace/ecosystem' },
     groupedTemplateMenu,
-    ...createExampleMenu(currentLocale),
+    ...(menuCatalogModule ? menuCatalogModule.createExampleMenu(currentLocale) : []),
   ]);
   const appTitle = 'svadmin example';
   const appList = $derived<AppListItem[]>([

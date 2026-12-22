@@ -4,6 +4,7 @@
   import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from '@lucide/svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../utils.js';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
   import { hasComponentConfig, isRtlDirection, useComponentConfig } from './component-config.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
   import { getDefaultWeekStartsOn } from './date-picker-utils.js';
@@ -31,6 +32,9 @@
     showTodayButton?: boolean;
     headerType?: 'button' | 'select';
     disabled?: boolean;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Calendar'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Calendar'>> | undefined;
+    style?: string;
     class?: string;
     dateCellRender?: Snippet<[{ date: Date; iso: string; events: CalendarEvent[]; selected: boolean; today: boolean; outside: boolean }]>;
     monthCellRender?: Snippet<[{ year: number; month: number; events: CalendarEvent[] }]>;
@@ -56,6 +60,9 @@
     showTodayButton = true,
     headerType = 'button',
     disabled: disabledProp,
+    classNames,
+    styles,
+    style,
     class: className = '',
     dateCellRender,
     monthCellRender,
@@ -87,6 +94,7 @@
   const i18n = useTranslation();
   const provided = hasComponentConfig();
   const disabled = $derived(disabledProp ?? config.componentDisabled ?? false);
+  const slotMap = $derived(resolveSemanticAnatomy({ component: 'Calendar', props: { card: isCard, mode, headerType, disabled }, baseStyles: { root: style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }));
   // 显式 locale 仍优先。未传入时与 DatePicker 共用 ConfigProvider / i18n 解析。
   const activeLocale = $derived(resolveComponentLocale({
     explicit: locale,
@@ -259,11 +267,12 @@
 </script>
 
 <section
-  class={cn('svadmin-calendar', isCard && 'svadmin-calendar--card', className)}
+  class={cn('svadmin-calendar', isCard && 'svadmin-calendar--card', slotMap.classes.root, className)}
+  style={slotMap.styles.root}
   data-card={isCard}
   aria-label={title}
 >
-  <header class="svadmin-calendar__header">
+  <header class={cn("svadmin-calendar__header", slotMap.classes.header)} style={slotMap.styles.header}>
     {#if headerRender}
       {@render headerRender({
         value: `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-01`,
@@ -378,11 +387,12 @@
     {#each weekdays as weekday (weekday)}<span>{weekday}</span>{/each}
   </div>
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <div class="svadmin-calendar__grid" role="group" aria-label={copy.calendarDates} onkeydown={onGridKeydown}>
+  <div class={cn("svadmin-calendar__grid", slotMap.classes.grid)} style={slotMap.styles.grid} role="group" aria-label={copy.calendarDates} onkeydown={onGridKeydown}>
     {#each days as day (day.iso)}
       <button
         type="button"
-        class="svadmin-calendar__day"
+        class={cn("svadmin-calendar__day", slotMap.classes.cell, slotMap.classes.day)}
+        style={slotMap.styles.day ?? slotMap.styles.cell}
         class:is-outside={day.outside}
         class:is-today={day.today}
         class:is-selected={day.selected}

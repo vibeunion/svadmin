@@ -2,6 +2,7 @@
   import { onDestroy, untrack } from 'svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import RangeSlider, { type RangeSliderValue } from './RangeSlider.svelte';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
   import { isRtlDirection, resolveSizeToken, useComponentConfig } from './component-config.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
@@ -30,6 +31,9 @@
     tooltipVisible?: boolean | undefined;
     reverse?: boolean | undefined;
     marks?: Record<number, string> | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Slider'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Slider'>> | undefined;
+    style?: string | undefined;
     class?: string | undefined;
     onChange?(value: number | [number, number]): void;
     onchange?(value: number | [number, number]): void;
@@ -61,6 +65,9 @@
     tooltipVisible = undefined,
     reverse = false,
     marks,
+    classNames,
+    styles,
+    style,
     class: className = '',
     onChange,
     onchange,
@@ -73,6 +80,7 @@
   const formCtx = useOptionalDeclarativeFormContext();
   const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
   const resolvedSize = $derived(resolveSizeToken(undefined, config, formCtx?.size()));
+  const slotMap = $derived(resolveSemanticAnatomy({ component: 'Slider', props: { range, vertical, disabled, invalid, reverse, size: resolvedSize }, baseStyles: { root: style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }));
   const isRangeMode = $derived(range || Array.isArray(value) || (typeof value === 'object' && value !== null) || Array.isArray(defaultValue) || (typeof defaultValue === 'object' && defaultValue !== null));
   const initialRangeVal = $derived.by((): RangeSliderValue => {
     const src = value ?? defaultValue;
@@ -311,7 +319,7 @@
     {draggableTrack}
     {reverse}
     {marks}
-    class={className}
+    class={cn(slotMap.classes.root, className)}
     onChange={(next) => {
       const tuple: [number, number] = [next.min, next.max];
       if (Array.isArray(value)) {
@@ -334,7 +342,8 @@
   />
 {:else}
 <div
-  class={cn('svadmin-slider', vertical && 'svadmin-slider--vertical', className)}
+  class={cn('svadmin-slider', vertical && 'svadmin-slider--vertical', slotMap.classes.root, className)}
+  style={slotMap.styles.root}
   data-invalid={invalid ? 'true' : undefined}
   data-disabled={disabled ? 'true' : undefined}
   data-required={required ? 'true' : undefined}
@@ -349,7 +358,8 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       bind:this={trackEl}
-      class={cn('svadmin-slider__track', vertical && 'svadmin-slider__track--vertical')}
+      class={cn('svadmin-slider__track', vertical && 'svadmin-slider__track--vertical', slotMap.classes.track)}
+      style={slotMap.styles.track}
       data-slot="slider-track"
       onpointerdown={handleTrackPointerDown}
       onpointerenter={() => { hovered = true; }}
@@ -357,11 +367,9 @@
     >
       <div class="svadmin-slider__rail">
         <div
-          class="svadmin-slider__range"
+          class={cn("svadmin-slider__range", slotMap.classes.range)}
           data-slot="slider-range"
-          style={vertical
-            ? `bottom:${reverse ? 100 - pct : 0}%;height:${pct}%;`
-            : `${startProp}:${reverse ? 100 - pct : 0}%;width:${pct}%;`}
+          style={[vertical ? `bottom:${reverse ? 100 - pct : 0}%;height:${pct}%;` : `${startProp}:${reverse ? 100 - pct : 0}%;width:${pct}%;`, slotMap.styles.range].filter(Boolean).join(";")}
         ></div>
       </div>
       {#if showTooltip}
@@ -380,7 +388,7 @@
         {id}
         role="slider"
         tabindex={disabled ? -1 : 0}
-        class="svadmin-slider__thumb"
+        class={cn("svadmin-slider__thumb", slotMap.classes.thumb)}
         aria-label={ariaLabel}
         aria-valuemin={min}
         aria-valuemax={max}
@@ -431,8 +439,8 @@
         {@const pctMark = reverse ? 100 - rawPctMark : rawPctMark}
         <button
           type="button"
-          class="svadmin-slider__mark"
-          style={vertical ? `bottom: ${pctMark}%;` : `${startProp}: ${pctMark}%;`}
+          class={cn("svadmin-slider__mark", slotMap.classes.mark)}
+          style={[vertical ? `bottom: ${pctMark}%;` : `${startProp}: ${pctMark}%;`, slotMap.styles.mark].filter(Boolean).join(";")}
           disabled={disabled}
           onclick={() => commitNumber(valNum)}
         >

@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { onDestroy, onMount, type Snippet } from "svelte";
 	import { useTranslation } from "@svadmin/core/i18n";
+	import {
+		resolveSemanticAnatomy,
+		type SemanticSlotResolver,
+		type SemanticSlotsFor,
+	} from "../../../semantic-anatomy.js";
 	import { cn } from "../../../utils.js";
 	import { hasComponentConfig, useComponentConfig } from "../../component-config.js";
 	import { componentText, resolveComponentLocale } from "../../component-messages.js";
@@ -22,6 +27,9 @@
 		viewportRef?: HTMLDivElement | null;
 		class?: string;
 		viewportClass?: string;
+		classNames?: SemanticSlotResolver<SemanticSlotsFor<"ScrollArea">> | undefined;
+		styles?: SemanticSlotResolver<SemanticSlotsFor<"ScrollArea">> | undefined;
+		style?: string;
 		orientation?: ScrollAreaOrientation;
 		type?: ScrollAreaType;
 		dir?: "ltr" | "rtl";
@@ -37,6 +45,9 @@
 		viewportRef = $bindable<HTMLDivElement | null>(null),
 		class: className,
 		viewportClass,
+		classNames,
+		styles,
+		style,
 		orientation = "vertical",
 		type = "hover",
 		dir,
@@ -69,6 +80,17 @@
 		resolveComponentLocale({
 			configLocale: configActive ? config.locale : undefined,
 			i18nLocale: i18n.locale,
+		}),
+	);
+	const slotMap = $derived(
+		resolveSemanticAnatomy({
+			component: "ScrollArea",
+			props: { orientation, type, dir },
+			baseStyles: { root: typeof style === "string" ? style : undefined },
+			configClassNames: config.semanticClassNames,
+			configStyles: config.semanticStyles,
+			classNames,
+			styles,
 		}),
 	);
 	const verticalScrollbarLabel = $derived(
@@ -306,7 +328,8 @@
 	data-type={type}
 	data-dir={isRtl ? "rtl" : "ltr"}
 	dir={dir}
-	class={cn("svadmin-scroll-area", className)}
+	class={cn("svadmin-scroll-area", slotMap.classes.root, className)}
+	style={slotMap.styles.root}
 	onpointerenter={() => { isHovered = true; updateMetrics(); }}
 	onpointerleave={() => { isHovered = false; }}
 	{...restProps}
@@ -322,8 +345,10 @@
 				: orientation === "both"
 					? "svadmin-scroll-area-both"
 					: "svadmin-scroll-area-vertical",
+			slotMap.classes.viewport,
 			viewportClass,
 		)}
+		style={slotMap.styles.viewport}
 		onscroll={handleScroll}
 	>
 		{@render children()}
@@ -342,7 +367,8 @@
 			aria-valuemin={0}
 			aria-valuemax={maxScrollTop}
 			aria-valuenow={Math.round(scrollTop)}
-			class="svadmin-scroll-area-bar svadmin-scroll-area-bar--vertical"
+			class={cn("svadmin-scroll-area-bar svadmin-scroll-area-bar--vertical", slotMap.classes.scrollbar)}
+			style={slotMap.styles.scrollbar}
 			onpointerdown={(e) => handleTrackPointerDown("y", e)}
 			onkeydown={(e) => handleScrollbarKeydown("y", e)}
 		>
@@ -350,7 +376,8 @@
 				data-slot="scroll-area-thumb"
 				data-scrollbar-thumb="vertical"
 				data-dragging={draggingAxis === "y" ? "true" : undefined}
-				class="svadmin-scroll-area-thumb"
+				class={cn("svadmin-scroll-area-thumb", slotMap.classes.thumb)}
+				style={slotMap.styles.thumb}
 				style:height={`${vThumbSize}px`}
 				style:transform={`translateY(${vThumbOffset}px)`}
 			></div>
@@ -370,7 +397,8 @@
 			aria-valuemin={0}
 			aria-valuemax={maxScrollLeft}
 			aria-valuenow={Math.round(Math.abs(scrollLeft))}
-			class="svadmin-scroll-area-bar svadmin-scroll-area-bar--horizontal"
+			class={cn("svadmin-scroll-area-bar svadmin-scroll-area-bar--horizontal", slotMap.classes.scrollbar)}
+			style={slotMap.styles.scrollbar}
 			onpointerdown={(e) => handleTrackPointerDown("x", e)}
 			onkeydown={(e) => handleScrollbarKeydown("x", e)}
 		>
@@ -378,7 +406,8 @@
 				data-slot="scroll-area-thumb"
 				data-scrollbar-thumb="horizontal"
 				data-dragging={draggingAxis === "x" ? "true" : undefined}
-				class="svadmin-scroll-area-thumb"
+				class={cn("svadmin-scroll-area-thumb", slotMap.classes.thumb)}
+				style={slotMap.styles.thumb}
 				style:width={`${hThumbSize}px`}
 				style:inset-inline-start={`${hThumbOffset}px`}
 			></div>

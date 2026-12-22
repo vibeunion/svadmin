@@ -1,5 +1,10 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import {
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import { useComponentConfig } from './component-config.js';
   import { cn } from '../utils.js';
 
@@ -10,6 +15,8 @@
     offsetBottom?: number | undefined;
     target?: string | (() => HTMLElement | Window | null | undefined) | undefined;
     children: Snippet;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Affix'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Affix'>> | undefined;
     class?: string | undefined;
     style?: string | undefined;
     onchange?: ((stuck: boolean) => void) | undefined;
@@ -23,6 +30,8 @@
     offsetBottom,
     target = 'window',
     children,
+    classNames,
+    styles,
     class: className = '',
     style,
     onchange,
@@ -145,27 +154,39 @@
   });
 
   const isFixedActive = $derived(stuck && useFixedFallback);
+  const slotMap = $derived(
+    resolveSemanticAnatomy({
+      component: 'Affix',
+      props: { stuck, fixed: isFixedActive },
+      baseStyles: { root: style },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
   const affixStyle = $derived.by(() => {
     const parts: string[] = [];
     if (isFixedActive) {
       parts.push('position: fixed;', `left: ${fixedLeft}px;`);
       if (fixedWidth > 0) parts.push(`width: ${fixedWidth}px;`);
+      if (slotMap.styles.fixed) parts.push(slotMap.styles.fixed);
     }
     if (effectiveTop !== undefined) parts.push(`top: ${effectiveTop}px;`);
     if (effectiveBottom !== undefined) parts.push(`bottom: ${effectiveBottom}px;`);
     if (stuck && config.zIndex !== undefined) parts.push(`z-index: ${config.zIndex};`);
-    if (style) parts.push(style);
+    if (slotMap.styles.root) parts.push(slotMap.styles.root);
     return parts.join(' ') || undefined;
   });
 </script>
 
 <div bind:this={topSentinel} aria-hidden="true" class="svadmin-affix__sentinel"></div>
 {#if isFixedActive && placeholderHeight > 0}
-  <div aria-hidden="true" class="svadmin-affix__placeholder" style:height={`${placeholderHeight}px`}></div>
+  <div aria-hidden="true" class={cn("svadmin-affix__placeholder", slotMap.classes.placeholder)} style={slotMap.styles.placeholder} style:height={`${placeholderHeight}px`}></div>
 {/if}
 <div
   bind:this={affixEl}
-  class={cn('svadmin-affix', className)}
+  class={cn('svadmin-affix', isFixedActive && slotMap.classes.fixed, slotMap.classes.root, className)}
   class:is-stuck={stuck}
   data-affix-mode={isFixedActive ? 'fixed' : 'sticky'}
   style={affixStyle}

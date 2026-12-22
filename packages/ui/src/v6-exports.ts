@@ -173,3 +173,93 @@ export {
   type RemoteBlockFileEntry,
   type RemoteBlockRegistryManifest,
 } from './block-remote-registry.js';
+export {
+  ZERO_FOUC_DEFAULT_STORAGE_KEY,
+  buildZeroFoucThemeScript,
+  injectZeroFoucThemeScriptIntoHtml,
+  type ZeroFoucThemeScriptOptions,
+} from './zero-fouc-theme.js';
+export {
+  collectPaginatedTableExport,
+  formatTableExportCell,
+  formatTableExportRows,
+  protectSpreadsheetCell,
+  resolveVisibleExportColumns,
+  serializeTableExportCsv,
+  serializeTableExportTsv,
+  type CollectPaginatedExportOptions,
+  type FormatTableExportOptions,
+  type PaginatedExportPageResult,
+  type ResolvedExportColumn,
+  type TableExportFieldSpec,
+  type TableExportOptionEntry,
+  type TableExportValueEnumEntry,
+} from './table-export.js';
+export {
+  applyTreeCheckedStrategy,
+  expandTreeCheckedKeys,
+  type TreeCheckedStrategy,
+  type TreeCheckedStrategyOptions,
+} from './tree-checked-strategy.js';
+export {
+  formatMiddleEllipsis,
+  splitPreservedSuffix,
+  type MiddleEllipsisFormatResult,
+} from './middle-ellipsis.js';
+export {
+  createDragSafeBackdropGuard,
+  type BackdropPointerLikeEvent,
+  type DragSafeBackdropGuard,
+  type DragSafeBackdropGuardOptions,
+} from './backdrop-dismiss-guard.js';
+export type { FormListActionGuard } from './components/DynamicFormList.svelte';
+export {
+  buildStyledMultiSheetXlsxBytes,
+  downloadTableExportXlsx,
+  serializeTableExportXlsx,
+  toExcelCellRef,
+  toExcelColumnLetter,
+  type BuildMultiSheetXlsxOptions,
+  type TableXlsxMergeRange,
+  type TableXlsxSheetSpec,
+} from './table-xlsx-export.js';
+export {
+  buildCollapsibleRowGroups,
+  composeTableCellSpanResolvers,
+  createAutoRowSpanResolver,
+  type AutoRowSpanOptions,
+  type BuildCollapsibleRowGroupsOptions,
+  type CollapsibleRowGroupsResult,
+  type TableGroupAggregationOp,
+  type TableGroupAggregationSpec,
+  type TableGroupRowMeta,
+} from './table-row-span-grouping.js';
+export {
+  DEFAULT_BATCH_PASTE_SEPARATORS,
+  parseBatchPastedSelectTokens,
+  type BatchPasteSelectOptions,
+  type BatchPasteSelectResult,
+} from './components/select-utils.js';
+export {
+  createBusinessDateRangePresets,
+  extractZonedCivilParts,
+  getTimeZoneOffsetMinutes,
+  isValidIanaTimeZone,
+  utcIsoToZonedDateTime,
+  zonedDateTimeToUtcIso,
+  type BusinessDateRangePresetsOptions,
+  type ZonedCivilParts,
+} from './date-timezone-presets.js';
+export {
+  collectScrollAncestors,
+  computeOverlayPlacement,
+  observeDualOverlayGeometry,
+  resolveShadowAwarePopupContainer,
+  type ComputeOverlayPlacementInput,
+  type ComputedOverlayPlacement,
+  type DualOverlayGeometryOptions,
+  type OverlayBoxRect,
+  type OverlayPlacementAlign,
+  type OverlayPlacementSide,
+  type OverlayPoint,
+} from './overlay-geometry.js';

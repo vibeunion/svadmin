@@ -1,0 +1,320 @@
+/**
+ * 双侧 `ResizeObserver` 浮层几何定位引擎与 Shadow DOM 安全挂载容器解析。
+ * 同时监听触发锚点（含全部可滚动祖先容器）与浮层内容节点自身尺寸突变（如异步搜索结果高度缩胀），
+ * 支持上下左右自动翻转（flip）、`autoAlignPopupWidth`、鼠标跟随坐标模式（`alignPoint`）以及嵌套滚动容器边缘裁剪检测。
+ */
+
+export type OverlayPlacementSide = 'bottom' | 'top' | 'left' | 'right';
+export type OverlayPlacementAlign = 'start' | 'center' | 'end';
+
+export interface OverlayBoxRect {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
+
+export interface OverlayPoint {
+  clientX: number;
+  clientY: number;
+}
+
+export interface ComputeOverlayPlacementInput {
+  anchorRect: OverlayBoxRect;
+  popupSize: { width: number; height: number };
+  viewportSize: { width: number; height: number };
+  side?: OverlayPlacementSide | undefined;
+  align?: OverlayPlacementAlign | undefined;
+  sideOffset?: number | undefined;
+  viewportPadding?: number | undefined;
+  /** `true` 锁定与触发器同宽；`'min'` 至少与触发器同宽；数字指定固定像素宽度；`false` 不强制宽度 */
+  autoAlignPopupWidth?: boolean | 'min' | number | undefined;
+  /** 鼠标点击/右键菜单坐标定位模式（提供后覆盖 `anchorRect` 位置） */
+  alignPoint?: OverlayPoint | null | undefined;
+  /** 外层可滚动裁剪容器矩形列表，用于计算 `referenceHidden` 与 `boundaryClipped` */
+  clipBounds?: readonly OverlayBoxRect[] | undefined;
+  /** 距离滚动容器边缘触发裁剪收起的安全距离（px，默认 `0`） */
+  boundaryDistance?: number | undefined;
+}
+
+export interface ComputedOverlayPlacement {
+  top: number;
+  left: number;
+  resolvedSide: OverlayPlacementSide;
+  flipped: boolean;
+  width?: number | undefined;
+  minWidth?: number | undefined;
+  availableMaxHeight: number;
+  /** 锚点已完全滚出某个嵌套滚动父容器可视区 */
+  referenceHidden: boolean;
+}
+
+/**
+ * 纯函数几何计算：支持四向翻转、视口夹紧、触发器宽度同步、鼠标点对齐与滚动容器遮挡检测。
+ */
+export function computeOverlayPlacement(input: ComputeOverlayPlacementInput): ComputedOverlayPlacement {
+  const preferredSide = input.side ?? 'bottom';
+  const align = input.align ?? 'start';
+  const offset = input.sideOffset ?? 4;
+  const pad = input.viewportPadding ?? 8;
+  const vpW = Math.max(1, input.viewportSize.width);
+  const vpH = Math.max(1, input.viewportSize.height);
+
+  const effectiveAnchor: OverlayBoxRect = input.alignPoint
+    ? { top: input.alignPoint.clientY, left: input.alignPoint.clientX, width: 0, height: 0 }
+    : input.anchorRect;
+
+  let width: number | undefined;
+  let minWidth: number | undefined;
+  if (typeof input.autoAlignPopupWidth === 'number') {
+    width = input.autoAlignPopupWidth;
+  } else if (input.autoAlignPopupWidth === true && !input.alignPoint && effectiveAnchor.width > 0) {
+    width = effectiveAnchor.width;
+  } else if (input.autoAlignPopupWidth === 'min' && !input.alignPoint && effectiveAnchor.width > 0) {
+    minWidth = effectiveAnchor.width;
+  }
+
+  const popupW = width ?? Math.max(input.popupSize.width, minWidth ?? 0);
+  const popupH = Math.max(0, input.popupSize.height);
+
+  const anchorBottom = effectiveAnchor.top + effectiveAnchor.height;
+  const anchorRight = effectiveAnchor.left + effectiveAnchor.width;
+
+  const spaceBelow = vpH - pad - anchorBottom - offset;
+  const spaceAbove = effectiveAnchor.top - pad - offset;
+  const spaceRight = vpW - pad - anchorRight - offset;
+  const spaceLeft = effectiveAnchor.left - pad - offset;
+
+  let resolvedSide = preferredSide;
+  let flipped = false;
+
+  if (preferredSide === 'bottom' && popupH > spaceBelow && spaceAbove > spaceBelow) {
+    resolvedSide = 'top';
+    flipped = true;
+  } else if (preferredSide === 'top' && popupH > spaceAbove && spaceBelow > spaceAbove) {
+    resolvedSide = 'bottom';
+    flipped = true;
+  } else if (preferredSide === 'right' && popupW > spaceRight && spaceLeft > spaceRight) {
+    resolvedSide = 'left';
+    flipped = true;
+  } else if (preferredSide === 'left' && popupW > spaceLeft && spaceRight > spaceLeft) {
+    resolvedSide = 'right';
+    flipped = true;
+  }
+
+  let top: number;
+  let left: number;
+
+  if (resolvedSide === 'bottom' || resolvedSide === 'top') {
+    top = resolvedSide === 'bottom' ? anchorBottom + offset : effectiveAnchor.top - popupH - offset;
+    if (align === 'start') {
+      left = effectiveAnchor.left;
+    } else if (align === 'end') {
+      left = anchorRight - popupW;
+    } else {
+      left = effectiveAnchor.left + (effectiveAnchor.width - popupW) / 2;
+    }
+  } else {
+    left = resolvedSide === 'right' ? anchorRight + offset : effectiveAnchor.left - popupW - offset;
+    if (align === 'start') {
+      top = effectiveAnchor.top;
+    } else if (align === 'end') {
+      top = anchorBottom - popupH;
+    } else {
+      top = effectiveAnchor.top + (effectiveAnchor.height - popupH) / 2;
+    }
+  }
+
+  // 视口边界夹紧（Shift）
+  const maxLeft = Math.max(pad, vpW - pad - popupW);
+  const maxTop = Math.max(pad, vpH - pad - popupH);
+  left = Math.min(Math.max(pad, left), maxLeft);
+  top = Math.min(Math.max(pad, top), maxTop);
+
+  const availableMaxHeight = Math.max(
+    80,
+    resolvedSide === 'top' ? spaceAbove : resolvedSide === 'bottom' ? spaceBelow : vpH - pad * 2,
+  );
+
+  // 检查锚点是否滚出任一嵌套滚动父容器（加上 boundaryDistance 安全边距）
+  const margin = input.boundaryDistance ?? 0;
+  let referenceHidden = false;
+  if (!input.alignPoint && input.clipBounds && input.clipBounds.length > 0) {
+    for (const clip of input.clipBounds) {
+      const clipBottom = clip.top + clip.height - margin;
+      const clipRight = clip.left + clip.width - margin;
+      const clipTop = clip.top + margin;
+      const clipLeft = clip.left + margin;
+      if (
+        anchorBottom <= clipTop ||
+        effectiveAnchor.top >= clipBottom ||
+        anchorRight <= clipLeft ||
+        effectiveAnchor.left >= clipRight
+      ) {
+        referenceHidden = true;
+        break;
+      }
+    }
+  }
+
+  return {
+    top: Math.round(top * 100) / 100,
+    left: Math.round(left * 100) / 100,
+    resolvedSide,
+    flipped,
+    ...(width !== undefined ? { width } : {}),
+    ...(minWidth !== undefined ? { minWidth } : {}),
+    availableMaxHeight: Math.round(availableMaxHeight),
+    referenceHidden,
+  };
+}
+
+/** 收集元素向上的全部可滚动祖先容器（跨越 ShadowRoot host 边界）。 */
+export function collectScrollAncestors(node: Element | null | undefined): HTMLElement[] {
+  if (!node || typeof window === 'undefined' || typeof HTMLElement === 'undefined') return [];
+  const ancestors: HTMLElement[] = [];
+  const overflowRe = /(auto|scroll|overlay|clip)/;
+
+  let cur: Node | null = node.parentNode;
+  while (cur) {
+    if (typeof ShadowRoot !== 'undefined' && cur instanceof ShadowRoot) {
+      cur = cur.host;
+      continue;
+    }
+    if (cur instanceof HTMLElement && cur !== document.body && cur !== document.documentElement) {
+      const style = window.getComputedStyle(cur);
+      const combined = `${style.overflow}${style.overflowX}${style.overflowY}`;
+      if (overflowRe.test(combined)) {
+        ancestors.push(cur);
+      }
+    }
+    cur = cur.parentNode;
+  }
+  return ancestors;
+}
+
+export interface DualOverlayGeometryOptions {
+  getAnchor: () => HTMLElement | null | undefined;
+  getPopup: () => HTMLElement | null | undefined;
+  side?: OverlayPlacementSide | undefined;
+  align?: OverlayPlacementAlign | undefined;
+  sideOffset?: number | undefined;
+  viewportPadding?: number | undefined;
+  autoAlignPopupWidth?: boolean | 'min' | number | undefined;
+  getAlignPoint?: (() => OverlayPoint | null | undefined) | undefined;
+  boundaryDistance?: number | undefined;
+  onUpdate: (placement: ComputedOverlayPlacement) => void;
+  onReferenceHidden?: (() => void) | undefined;
+}
+
+/**
+ * 双侧 `ResizeObserver` 同步重排控制器：
+ * 同时观察触发锚点、全部可滚动祖先以及浮层内容元素（`popupEl`），
+ * 当上方弹出层（`top`）因异步搜索导致内容高度缩减或增长时立即同步重算 `top`，彻底消除悬浮脱节。
+ */
+export function observeDualOverlayGeometry(options: DualOverlayGeometryOptions): {
+  recompute: () => void;
+  destroy: () => void;
+} {
+  if (typeof window === 'undefined') {
+    return { recompute: () => {}, destroy: () => {} };
+  }
+
+  let disposed = false;
+  const recompute = (): void => {
+    if (disposed) return;
+    const anchor = options.getAnchor();
+    const popup = options.getPopup();
+    const alignPoint = options.getAlignPoint?.();
+    if (!anchor && !alignPoint) return;
+
+    const anchorBox = anchor?.getBoundingClientRect();
+    const anchorRect: OverlayBoxRect = anchorBox
+      ? { top: anchorBox.top, left: anchorBox.left, width: anchorBox.width, height: anchorBox.height }
+      : { top: 0, left: 0, width: 0, height: 0 };
+
+    const popupBox = popup?.getBoundingClientRect();
+    const popupSize = {
+      width: popupBox?.width || popup?.offsetWidth || anchorRect.width || 200,
+      height: popupBox?.height || popup?.offsetHeight || 0,
+    };
+
+    const scrollAncestors = collectScrollAncestors(anchor);
+    const clipBounds: OverlayBoxRect[] = scrollAncestors.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { top: r.top, left: r.left, width: r.width, height: r.height };
+    });
+
+    const placement = computeOverlayPlacement({
+      anchorRect,
+      popupSize,
+      viewportSize: { width: window.innerWidth, height: window.innerHeight },
+      side: options.side,
+      align: options.align,
+      sideOffset: options.sideOffset,
+      viewportPadding: options.viewportPadding,
+      autoAlignPopupWidth: options.autoAlignPopupWidth,
+      alignPoint,
+      clipBounds,
+      boundaryDistance: options.boundaryDistance,
+    });
+
+    options.onUpdate(placement);
+    if (placement.referenceHidden) {
+      options.onReferenceHidden?.();
+    }
+  };
+
+  const anchor = options.getAnchor();
+  const popup = options.getPopup();
+  const scrollAncestors = collectScrollAncestors(anchor);
+
+  const ro =
+    typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => {
+          recompute();
+        })
+      : null;
+
+  if (ro) {
+    if (anchor) ro.observe(anchor);
+    if (popup) ro.observe(popup);
+    for (const anc of scrollAncestors) ro.observe(anc);
+  }
+
+  window.addEventListener('resize', recompute, { passive: true });
+  window.addEventListener('scroll', recompute, true);
+  recompute();
+
+  return {
+    recompute,
+    destroy() {
+      disposed = true;
+      ro?.disconnect();
+      window.removeEventListener('resize', recompute);
+      window.removeEventListener('scroll', recompute, true);
+    },
+  };
+}
+
+/**
+ * Shadow DOM 感知的浮层挂载目标解析：
+ * 若触发节点位于 `ShadowRoot` 内部，优先返回该 `ShadowRoot` 内的 `.svadmin-shadow-portal-root`
+ * 或自动在 `ShadowRoot` 下创建/复用透明宿主容器，避免逃逸到外部 `document.body` 丢失封装样式与焦点边界。
+ */
+export function resolveShadowAwarePopupContainer(node?: HTMLElement | null): HTMLElement | undefined {
+  if (typeof document === 'undefined') return undefined;
+  if (node && typeof node.getRootNode === 'function') {
+    const root = node.getRootNode();
+    if (typeof ShadowRoot !== 'undefined' && root instanceof ShadowRoot) {
+      const existing = root.querySelector<HTMLElement>('[data-svadmin-shadow-portal-host="true"]');
+      if (existing) return existing;
+      const host = (node.ownerDocument ?? document).createElement('div');
+      host.setAttribute('data-svadmin-shadow-portal-host', 'true');
+      host.style.display = 'contents';
+      root.appendChild(host);
+      return host;
+    }
+  }
+  return (node?.ownerDocument ?? document).body;
+}

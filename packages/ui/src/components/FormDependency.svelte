@@ -35,6 +35,8 @@
     debounce?: number;
     /** 监听字段发生变化时回调（不含首次挂载） */
     onDependencyChange?: ((watched: Record<string, unknown>, previous: Record<string, unknown>) => void) | undefined;
+    /** 在 `ProFormList` 行作用域内是否忽略行级局部上下文、直接监听顶层全局表单字段（默认 `false`） */
+    ignoreFormListField?: boolean | undefined;
     /** Render snippet invoked with the watched subset of values and optional async state */
     children?: Snippet<[Record<string, unknown>, FormDependencyAsyncState]>;
   }
@@ -47,12 +49,19 @@
     loadOptions,
     debounce = 0,
     onDependencyChange,
+    ignoreFormListField = false,
     children,
   }: FormDependencyProps = $props();
 
   const formContext = useOptionalFormValuesContext();
   const proFormContext = useOptionalProFormContext();
-  const effectiveValues = $derived(values ?? formContext?.values ?? proFormContext?.values ?? {});
+  const effectiveValues = $derived(
+    values
+      ?? (ignoreFormListField
+        ? (proFormContext?.rootValues ?? proFormContext?.values ?? formContext?.values)
+        : (formContext?.values ?? proFormContext?.values))
+      ?? {},
+  );
 
   function resolveNamePaths(
     raw: ProFormFieldName | readonly ProFormFieldName[],

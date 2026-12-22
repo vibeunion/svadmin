@@ -55,11 +55,12 @@ export interface FiveStateThemeMatrix {
 }
 
 export function computeFiveStatePreviewMatrix(
-  brandColorHex: string,
+  brandColorHex = '#2563eb',
   darkMode = false,
 ): FiveStateThemeMatrix {
-  const cleanSeed = /^#[0-9a-fA-F]{6}$/u.test(brandColorHex.trim())
-    ? brandColorHex.trim()
+  const rawSeed = typeof brandColorHex === 'string' ? brandColorHex.trim() : '';
+  const cleanSeed = /^#[0-9a-fA-F]{6}$/u.test(rawSeed)
+    ? rawSeed
     : '#2563eb';
   const derived = deriveThemeTokens(
     { colorPrimary: cleanSeed },

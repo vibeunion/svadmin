@@ -558,6 +558,10 @@
         </div>
       {/if}
     </section>
+
+    {#await import('./WorkbenchOpenUIDevtoolsSection.svelte') then openUiDevtoolsMod}
+      <openUiDevtoolsMod.default {isZh} catalog={workbenchCatalog} />
+    {/await}
   </ContentPageShell>
 </div>
 

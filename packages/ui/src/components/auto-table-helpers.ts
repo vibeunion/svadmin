@@ -10,6 +10,8 @@ import { decodeBaseRecord, rejectProviderResponse, snapshotPlainData } from '@sv
 import type { LightFilterItem } from './light-filter-types.js';
 import { canMigrateLegacyListPreferences, type ListPreferenceScope } from './saved-list-views.js';
 import type { AutoTableColumnField, AutoTableColumnsStateConfig } from './auto-table-types.js';
+import { formatTableExportRows, type TableExportFieldSpec } from '../table-export.js';
+import type { AutoTableSummaryColumn } from './auto-table-request.js';
 import { copyTableRecord, tableExportRows, tableRowKey, type TableRecord } from './table-contract.js';
 
 let confirmDialogModulePromise: Promise<typeof import('./ConfirmDialog.svelte')> | null = null;
@@ -57,14 +59,36 @@ export function checkedTableRowsForKey(rows: readonly unknown[], primaryKey = 'i
 
 export function exportAutoTableRows(
   rows: readonly TableRecord[],
-  fields: readonly { key: string; label: string }[],
+  fields: readonly TableExportFieldSpec[],
   primaryKey = 'id',
+  options?: {
+    summaryColumns?: readonly AutoTableSummaryColumn[] | undefined;
+    columnEmptyText?: string | false | undefined;
+  },
 ): Record<string, unknown>[] {
-  if (primaryKey === 'id') return tableExportRows(rows, fields);
-  const normalized = rows.map((row) => ({
-    ...row,
-    id: row['id'] ?? resolveRowId(row, primaryKey),
-  })) as TableRecord[];
+  const normalized = primaryKey === 'id'
+    ? rows.map((r) => copyTableRecord(r))
+    : rows.map((row) => copyTableRecord({ ...row, id: row['id'] ?? resolveRowId(row, primaryKey) }));
+  const needsFormattedExport = Boolean(
+    options?.summaryColumns?.length ||
+    fields.some((f) => Boolean(
+      f.exportFormatter ||
+      f.valueEnum ||
+      (f.options && f.options.length > 0) ||
+      f.emptyText !== undefined ||
+      (f.valueType ?? f.type) === 'percent' ||
+      (f.valueType ?? f.type) === 'currency' ||
+      (f.valueType ?? f.type) === 'money',
+    )),
+  );
+  if (needsFormattedExport) {
+    return formatTableExportRows({
+      rows: normalized,
+      fields,
+      summaryColumns: options?.summaryColumns,
+      columnEmptyText: options?.columnEmptyText,
+    });
+  }
   return tableExportRows(normalized, fields);
 }
 

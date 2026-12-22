@@ -2,6 +2,11 @@
   import type { Snippet } from "svelte";
   import { PackageOpen } from "@lucide/svelte";
   import { useTranslation } from "@svadmin/core";
+  import {
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from "../semantic-anatomy.js";
   import { useComponentConfig, useRenderEmpty } from "./component-config.js";
   import StatusIllustration from "./illustrations/StatusIllustration.svelte";
   import { cn } from "../utils.js";
@@ -22,26 +27,26 @@
     layout = "vertical",
     illustration = "default",
     live = false,
+    classNames,
+    styles,
+    style,
     class: className = "",
     children,
   }: {
     title?: string;
     description?: string | boolean | Snippet;
-    /** Optional illustration URL. Mirrors the reference `image` prop. */
     image?: string;
-    /** Alias for `image` matching the `imgSrc` convention. */
     imgSrc?: string;
     imageAlt?: string;
     imgStyle?: string;
-    /** Optional custom icon slot; ignored when `image` is set. */
     icon?: Snippet;
-    /** Extra actions slot. */
     extra?: Snippet;
     layout?: "vertical" | "horizontal";
-    /** Visual illustration style for vertical empty states: default vector card, search empty, or simple icon. */
     illustration?: "default" | "search" | "simple";
-    /** Enable aria-live status announcements when empty state represents an active search/filter result. */
     live?: boolean;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<"Empty">> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<"Empty">> | undefined;
+    style?: string;
     class?: string;
     children?: Snippet;
   } = $props();
@@ -60,6 +65,17 @@
   );
   const resolvedImage = $derived(imgSrc ?? image ?? emptyDefaults.image ?? textDefault(componentEmpty["image"]));
   const resolvedImageAlt = $derived(imageAlt ?? emptyDefaults.imageAlt ?? textDefault(componentEmpty["imageAlt"]) ?? "");
+  const slotMap = $derived(
+    resolveSemanticAnatomy({
+      component: "Empty",
+      props: { layout, illustration, live, hasImage: Boolean(resolvedImage) },
+      baseStyles: { root: style },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
   const shouldUseRenderEmpty = $derived(
     Boolean(renderEmpty) &&
     title === undefined &&
@@ -77,7 +93,8 @@
 </script>
 
 <div
-  class={cn("empty-state", layout === "vertical" ? "empty-state--vertical" : "empty-state--horizontal", className)}
+  class={cn("empty-state", layout === "vertical" ? "empty-state--vertical" : "empty-state--horizontal", slotMap.classes.root, className)}
+  style={slotMap.styles.root}
   data-layout={layout}
   role={live ? "status" : undefined}
   aria-live={live ? "polite" : undefined}
@@ -85,7 +102,7 @@
   {#if shouldUseRenderEmpty && renderEmpty}
     {@render renderEmpty()}
   {:else}
-    <span class="empty-state__icon" aria-hidden="true">
+    <span class={cn("empty-state__icon", slotMap.classes.image)} style={slotMap.styles.image} aria-hidden="true">
       {#if resolvedImage}
         <img class="empty-state__image" src={resolvedImage} alt={resolvedImageAlt} style={imgStyle} loading="lazy" decoding="async" />
       {:else if icon}
@@ -97,20 +114,20 @@
       {/if}
     </span>
     <div class="empty-state__body">
-      <h3>{resolvedTitle}</h3>
+      <h3 class={slotMap.classes.title} style={slotMap.styles.title}>{resolvedTitle}</h3>
       {#if resolvedDescription}
         {#if typeof resolvedDescription === "string"}
-          <p>{resolvedDescription}</p>
+          <p class={slotMap.classes.description} style={slotMap.styles.description}>{resolvedDescription}</p>
         {:else}
-          <div class="empty-state__description">{@render resolvedDescription()}</div>
+          <div class={cn("empty-state__description", slotMap.classes.description)} style={slotMap.styles.description}>{@render resolvedDescription()}</div>
         {/if}
       {/if}
       {#if extra}
-        <div class="empty-state__action">
+        <div class={cn("empty-state__action", slotMap.classes.footer)} style={slotMap.styles.footer}>
           {@render extra()}
         </div>
       {:else if children}
-        <div class="empty-state__action">
+        <div class={cn("empty-state__action", slotMap.classes.footer)} style={slotMap.styles.footer}>
           {@render children()}
         </div>
       {/if}

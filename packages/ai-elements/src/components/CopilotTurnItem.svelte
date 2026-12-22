@@ -1,10 +1,14 @@
 <script lang="ts">
   import { Check, Copy, LoaderCircle, Pencil, RotateCcw, ThumbsDown, ThumbsUp, Volume2, VolumeX, X } from '@lucide/svelte';
   import type { Snippet } from 'svelte';
+  import type { ThoughtStepClockMap } from '../copilot-rich-ux.js';
+  import type { ThoughtToolRendererRegistry } from '../copilot-tool-cards.js';
   import { speakWithWebSpeech, stopWebSpeech } from '../inline-prompt-slots.js';
   import type { LiveOpenUIFenceSnapshot } from '../live-openui-fence.js';
+  import type { ThoughtChainNode } from '../thought-chain.js';
   import MessageBranch from './MessageBranch.svelte';
   import Response from './Response.svelte';
+  import ThoughtChain from './ThoughtChain.svelte';
 
   export type CopilotFeedbackRating = 'like' | 'dislike' | 'default';
 
@@ -14,6 +18,7 @@
     readonly mimeType: string;
     readonly sizeBytes: number;
     readonly contentPreview?: string;
+    readonly imageDataUrl?: string;
   }
 
   export interface CopilotTurnBranchVersion {
@@ -21,6 +26,10 @@
     readonly requestId: string;
     readonly prompt: string;
     text: string;
+    displayMarkdown?: string;
+    openUIProgram?: string | null;
+    thoughtNodes?: readonly ThoughtChainNode[];
+    thoughtClocks?: ThoughtStepClockMap;
     status: 'queued' | 'streaming' | 'complete' | 'error' | 'cancelled';
     feedback?: CopilotFeedbackRating;
   }
@@ -34,6 +43,8 @@
 
   type Props = {
     turn: CopilotBranchedTurn;
+    toolRenderers?: ThoughtToolRendererRegistry;
+    enableStructuredToolCards?: boolean;
     liveSurfaceSnippet?: Snippet<[LiveOpenUIFenceSnapshot]>;
     onCancelQueued?: (requestId: string) => void;
     onEditSubmit?: (turnId: string, editedPrompt: string) => void;
@@ -44,6 +55,8 @@
 
   let {
     turn,
+    toolRenderers,
+    enableStructuredToolCards = true,
     liveSurfaceSnippet,
     onCancelQueued,
     onEditSubmit,
@@ -60,6 +73,7 @@
   const activeBranch = $derived(
     turn.branches[Math.max(0, Math.min(turn.activeBranchIndex, Math.max(0, turn.branches.length - 1)))],
   );
+  const effectiveMarkdown = $derived(activeBranch?.displayMarkdown ?? activeBranch?.text ?? '');
 
   function beginEdit(): void {
     if (!activeBranch) return;
@@ -86,9 +100,9 @@
   }
 
   async function copyAnswer(): Promise<void> {
-    if (!activeBranch?.text) return;
+    if (!effectiveMarkdown) return;
     try {
-      await globalThis.navigator?.clipboard?.writeText(activeBranch.text);
+      await globalThis.navigator?.clipboard?.writeText(effectiveMarkdown);
       copied = true;
       setTimeout(() => {
         copied = false;
@@ -99,13 +113,13 @@
   }
 
   function toggleAudioReadout(): void {
-    if (!activeBranch?.text) return;
+    if (!effectiveMarkdown) return;
     if (speaking) {
       stopWebSpeech();
       speaking = false;
       return;
     }
-    const started = speakWithWebSpeech(activeBranch.text, {
+    const started = speakWithWebSpeech(effectiveMarkdown, {
       onEnd: () => {
         speaking = false;
       },
@@ -164,9 +178,18 @@
         </div>
       {/if}
       {#if turn.attachments.length > 0}
-        <div class="mt-1 flex flex-wrap gap-1">
+        <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
           {#each turn.attachments as att (att.id)}
-            <span class="rounded bg-background/70 px-1.5 py-0.5 font-mono text-[10px]">{att.name}</span>
+            {#if att.imageDataUrl}
+              <img
+                src={att.imageDataUrl}
+                alt={att.name}
+                class="svadmin-copilot-att-thumb"
+                data-testid="copilot-turn-image-preview"
+              />
+            {:else}
+              <span class="rounded bg-background/70 px-1.5 py-0.5 font-mono text-[10px]">{att.name}</span>
+            {/if}
           {/each}
         </div>
       {/if}
@@ -182,6 +205,17 @@
       </div>
     {/if}
 
+    {#if activeBranch.thoughtNodes && activeBranch.thoughtNodes.length > 0}
+      <ThoughtChain
+        items={activeBranch.thoughtNodes}
+        size="sm"
+        locale="en"
+        title="Agent Execution Trace"
+        {...(toolRenderers ? { toolRenderers } : {})}
+        enableStructuredCards={enableStructuredToolCards}
+      />
+    {/if}
+
     {#if activeBranch.status === 'queued'}
       <div class="svadmin-copilot-queued-row">
         <span class="text-xs text-muted-foreground">Queued next in stream…</span>
@@ -194,15 +228,15 @@
           Cancel
         </button>
       </div>
-    {:else if activeBranch.status === 'streaming' && !activeBranch.text}
+    {:else if activeBranch.status === 'streaming' && !effectiveMarkdown && (!activeBranch.thoughtNodes || activeBranch.thoughtNodes.length === 0)}
       <p class="svadmin-ai__muted flex items-center gap-2 py-2 text-xs">
         <LoaderCircle class="size-3.5 animate-spin" aria-hidden="true" />
         Analyzing…
       </p>
-    {:else if activeBranch.text}
+    {:else if effectiveMarkdown}
       <div class="rounded border border-primary/10 bg-primary/5 p-3 text-sm">
         <Response
-          text={activeBranch.text}
+          text={effectiveMarkdown}
           streaming={activeBranch.status === 'streaming'}
           {...(liveSurfaceSnippet ? { liveSurfaceSnippet } : {})}
         />
@@ -280,6 +314,7 @@
   .svadmin-copilot-edit-box { display: flex; align-items: center; gap: 0.25rem; }
   .svadmin-copilot-edit-input { flex: 1; min-width: 8rem; height: 1.625rem; padding: 0 0.375rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--background, transparent); color: var(--foreground); font-size: 0.75rem; }
   .svadmin-copilot-edit-actions { display: flex; gap: 0.1875rem; }
+  .svadmin-copilot-att-thumb { width: 2.5rem; height: 2.5rem; object-fit: cover; border-radius: 0.25rem; border: 1px solid var(--border); }
   .svadmin-copilot-branch-bar { align-self: flex-end; display: flex; align-items: center; }
   .svadmin-copilot-branch-bar :global(.svadmin-ai-message-branch) { display: inline-flex; width: auto; align-items: center; gap: 0.25rem; }
   .svadmin-copilot-queued-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.375rem 0.5rem; border: 1px dashed var(--border); border-radius: 0.375rem; }

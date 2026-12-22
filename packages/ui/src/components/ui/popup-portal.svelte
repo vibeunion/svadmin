@@ -9,6 +9,45 @@
     setWatermarkContext,
   } from '../watermark-context.js';
 
+  interface InheritedDomThemeScope {
+    readonly scheme?: 'light' | 'dark';
+    readonly theme?: string;
+    readonly density?: string;
+  }
+
+  function closestLocalScope(origin: HTMLElement, selector: string): HTMLElement | null {
+    const match = origin.closest<HTMLElement>(selector);
+    if (!match) return null;
+    const doc = origin.ownerDocument;
+    if (match === doc?.documentElement || match === doc?.body) return null;
+    return match;
+  }
+
+  function detectDomSubtreeThemeScope(origin: HTMLElement | null | undefined): InheritedDomThemeScope {
+    if (!origin || typeof Element === 'undefined') return {};
+    const schemeHost = closestLocalScope(origin, '[data-color-scheme], .dark, .svadmin-theme-dark');
+    let scheme: 'light' | 'dark' | undefined;
+    if (schemeHost) {
+      const explicit = schemeHost.getAttribute('data-color-scheme');
+      if (explicit === 'dark' || explicit === 'light') {
+        scheme = explicit;
+      } else if (
+        schemeHost.classList.contains('dark') ||
+        schemeHost.classList.contains('svadmin-theme-dark')
+      ) {
+        scheme = 'dark';
+      }
+    }
+    const theme = closestLocalScope(origin, '[data-theme]')?.getAttribute('data-theme') ?? undefined;
+    const density =
+      closestLocalScope(origin, '[data-svadmin-density]')?.getAttribute('data-svadmin-density') ?? undefined;
+    return {
+      ...(scheme ? { scheme } : {}),
+      ...(theme ? { theme } : {}),
+      ...(density ? { density } : {}),
+    };
+  }
+
   let {
     to,
     anchor = null,
@@ -30,15 +69,31 @@
   }
   const watermarkStyle = $derived(buildWatermarkInheritCssVars(watermarkGetter?.()));
   const watermarkInherit = $derived(Boolean(watermarkGetter?.()?.inherit));
-  const shouldWrapScope = $derived(hasConfig || watermarkInherit);
+  // 留在源码树中的标记。触发器尚未绑定时，用它做 closest() 的回退节点。
+  let marker = $state<HTMLElement | null>(null);
+  const popupNode = $derived(resolvePopupAnchor(anchor, marker, kind));
+  const domInherited = $derived(detectDomSubtreeThemeScope(popupNode ?? anchor ?? marker));
+  const effectiveScheme = $derived<'light' | 'dark' | undefined>(
+    domInherited.scheme ?? (hasConfig ? config.resolvedScheme : undefined),
+  );
+  const effectiveTheme = $derived<string | undefined>(
+    domInherited.theme ?? (hasConfig ? config.colorPreset || undefined : undefined),
+  );
+  const effectiveDensity = $derived<string | undefined>(
+    domInherited.density ?? (hasConfig ? config.density : undefined),
+  );
+  const shouldWrapScope = $derived(
+    hasConfig ||
+      watermarkInherit ||
+      effectiveScheme !== undefined ||
+      effectiveTheme !== undefined ||
+      effectiveDensity !== undefined,
+  );
   const scopeStyle = $derived(
     [hasConfig ? config.inlineCssOverrides : undefined, watermarkInherit ? watermarkStyle : undefined]
       .filter((part): part is string => Boolean(part && part.trim()))
       .join('; ') || undefined,
   );
-  // 留在源码树中的标记。触发器尚未绑定时，用它做 closest() 的回退节点。
-  let marker = $state<HTMLElement | null>(null);
-  const popupNode = $derived(resolvePopupAnchor(anchor, marker, kind));
   const portalReady = $derived(typeof document !== 'undefined' && (to !== undefined || popupNode !== undefined));
   const target = $derived.by(() => {
     if (to !== undefined) return to;
@@ -52,15 +107,15 @@
     <div
       class={cn(
         'svadmin-popup-scope svadmin-theme contents',
-        hasConfig && config.resolvedScheme === 'dark' && 'dark',
+        effectiveScheme === 'dark' && 'dark',
       )}
       data-watermark-inherit={watermarkInherit ? 'true' : undefined}
       dir={hasConfig ? config.direction : undefined}
       lang={hasConfig ? config.locale : undefined}
-      data-color-scheme={hasConfig ? config.resolvedScheme : undefined}
-      data-theme={hasConfig ? (config.colorPreset || undefined) : undefined}
-      data-theme-mode={hasConfig ? config.resolvedScheme : undefined}
-      data-svadmin-density={hasConfig ? config.density : undefined}
+      data-color-scheme={effectiveScheme}
+      data-theme={effectiveTheme}
+      data-theme-mode={effectiveScheme}
+      data-svadmin-density={effectiveDensity}
       data-motion={hasConfig && config.motion === false ? 'reduced' : undefined}
       data-component-size={hasConfig ? config.componentSize : undefined}
       data-size={hasConfig ? config.size : undefined}

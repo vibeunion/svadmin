@@ -1,5 +1,10 @@
 <script lang="ts">
   import { Check, X } from "@lucide/svelte";
+  import {
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from "../../../semantic-anatomy.js";
   import { resolveSizeToken, useComponentConfig } from "../../component-config.js";
   import { cn } from "../../../utils.js";
 
@@ -31,6 +36,9 @@
     width,
     gapDegree = 75,
     gapPosition = 'bottom',
+    classNames,
+    styles,
+    style,
     class: className,
     ...restProps
   }: {
@@ -57,6 +65,9 @@
     width?: number | string;
     gapDegree?: number;
     gapPosition?: 'top' | 'bottom' | 'left' | 'right';
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Progress'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Progress'>> | undefined;
+    style?: string;
     class?: string;
   } & Record<string, unknown> = $props();
 
@@ -68,6 +79,17 @@
   const normalizedStatus = $derived(status === 'error' || status === 'exception' ? 'danger' : status);
   const rawColor = $derived(strokeColor ?? color);
   const gradientId = $props.id();
+  const slotMap = $derived(
+    resolveSemanticAnatomy({
+      component: 'Progress',
+      props: { value: resolvedValue, max, variant: resolvedVariant, status: normalizedStatus, size, indeterminate },
+      baseStyles: { root: typeof style === 'string' ? style : undefined },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
 
   const gradientCoords = $derived.by(() => {
     const dir = typeof rawColor === 'object' && rawColor ? (rawColor.direction ?? '90deg').trim().toLowerCase() : '90deg';
@@ -153,7 +175,8 @@
 
 {#if totalSteps > 0 && resolvedVariant === 'line'}
   <div
-    class={cn('svadmin-progress-steps-wrapper', resolvedShowInfo && 'svadmin-progress--with-info', className)}
+    class={cn('svadmin-progress-steps-wrapper', resolvedShowInfo && 'svadmin-progress--with-info', slotMap.classes.root, className)}
+    style={slotMap.styles.root}
     data-status={normalizedStatus}
     data-size={typeof size === 'string' ? size : undefined}
     role="progressbar"
@@ -164,26 +187,28 @@
     data-stroke-linecap={strokeLinecap}
     {...restProps}
   >
-    <div class="svadmin-progress-steps" style:--svadmin-progress-height={`${resolvedStrokeWidth}px`}>
+    <div class={cn("svadmin-progress-steps", slotMap.classes.track)} style={slotMap.styles.track} style:--svadmin-progress-height={`${resolvedStrokeWidth}px`}>
       {#each Array(totalSteps) as _, i (i)}
         <div
           class={cn(
             'svadmin-progress-step-item',
-            i < activeSteps ? 'svadmin-progress-step-item--active' : 'svadmin-progress-step-item--inactive'
+            i < activeSteps ? cn('svadmin-progress-step-item--active', slotMap.classes.indicator) : 'svadmin-progress-step-item--inactive'
           )}
+          style={i < activeSteps ? slotMap.styles.indicator : undefined}
           style:background={i < activeSteps ? solidOrGradientBg : (trackColor ?? undefined)}
         ></div>
       {/each}
     </div>
     {#if resolvedShowInfo}
-      <span class="svadmin-progress__info flex items-center justify-end">
+      <span class={cn("svadmin-progress__info flex items-center justify-end", slotMap.classes.label)} style={slotMap.styles.label}>
         {#if normalizedStatus === "success"}<Check class="size-3.5 text-success" aria-hidden="true" />{:else if normalizedStatus === "danger"}<X class="size-3.5 text-destructive" aria-hidden="true" />{:else}{info}{/if}
       </span>
     {/if}
   </div>
 {:else if resolvedVariant === 'circle' || resolvedVariant === 'dashboard'}
   <div
-    class={cn('svadmin-progress svadmin-progress--circle', isDashboard && 'svadmin-progress--dashboard', resolvedShowInfo && numericCircleSize <= 24 && 'svadmin-progress--mini-with-info', className)}
+    class={cn('svadmin-progress svadmin-progress--circle', isDashboard && 'svadmin-progress--dashboard', resolvedShowInfo && numericCircleSize <= 24 && 'svadmin-progress--mini-with-info', slotMap.classes.root, className)}
+    style={slotMap.styles.root}
     data-status={normalizedStatus}
     data-size={typeof size === 'string' ? size : undefined}
     data-indeterminate={indeterminate ? 'true' : undefined}
@@ -212,7 +237,8 @@
         </defs>
       {/if}
       <circle
-        class="svadmin-progress__track"
+        class={cn("svadmin-progress__track", slotMap.classes.track)}
+        style={slotMap.styles.track}
         cx={numericCircleSize / 2}
         cy={numericCircleSize / 2}
         r={radius}
@@ -232,7 +258,8 @@
         />
       {/if}
       <circle
-        class="svadmin-progress__indicator"
+        class={cn("svadmin-progress__indicator", slotMap.classes.indicator)}
+        style={slotMap.styles.indicator}
         cx={numericCircleSize / 2}
         cy={numericCircleSize / 2}
         r={radius}
@@ -242,11 +269,12 @@
         style:stroke={strokeColorCss}
       />
     </svg>
-    {#if resolvedShowInfo && numericCircleSize > 24}<span class="svadmin-progress__info flex items-center justify-center">{#if indeterminate}…{:else if normalizedStatus === "success"}<Check class="size-4 text-success" aria-hidden="true" />{:else if normalizedStatus === "danger"}<X class="size-4 text-destructive" aria-hidden="true" />{:else}{info}{/if}</span>{/if}
+    {#if resolvedShowInfo && numericCircleSize > 24}<span class={cn("svadmin-progress__info flex items-center justify-center", slotMap.classes.label)} style={slotMap.styles.label}>{#if indeterminate}…{:else if normalizedStatus === "success"}<Check class="size-4 text-success" aria-hidden="true" />{:else if normalizedStatus === "danger"}<X class="size-4 text-destructive" aria-hidden="true" />{:else}{info}{/if}</span>{/if}
   </div>
 {:else}
   <div
-    class={cn('svadmin-progress', resolvedShowInfo && 'svadmin-progress--with-info', className)}
+    class={cn('svadmin-progress', resolvedShowInfo && 'svadmin-progress--with-info', slotMap.classes.root, className)}
+    style={slotMap.styles.root}
     data-status={normalizedStatus}
     data-size={typeof size === 'string' ? size : undefined}
     data-indeterminate={indeterminate ? 'true' : undefined}
@@ -262,7 +290,8 @@
   >
     {#if resolvedShowInfo}
       <div
-        class="svadmin-progress__line-track"
+        class={cn("svadmin-progress__line-track", slotMap.classes.track)}
+        style={slotMap.styles.track}
         style:background-color={trackColor ?? undefined}
         style:border-radius={strokeLinecap === 'butt' || strokeLinecap === 'square' ? '0px' : undefined}
       >
@@ -273,13 +302,14 @@
           ></div>
         {/if}
         <div
-          class="svadmin-progress-value"
+          class={cn("svadmin-progress-value", slotMap.classes.indicator)}
+          style={slotMap.styles.indicator}
           style:background={solidOrGradientBg}
           style:border-radius={strokeLinecap === 'butt' || strokeLinecap === 'square' ? '0px' : undefined}
           style:--svadmin-progress-pct={indeterminate ? undefined : percentage}
         ></div>
       </div>
-      <span class="svadmin-progress__info flex items-center justify-end">{#if indeterminate}…{:else if normalizedStatus === "success"}<Check class="size-3.5 text-success" aria-hidden="true" />{:else if normalizedStatus === "danger"}<X class="size-3.5 text-destructive" aria-hidden="true" />{:else}{info}{/if}</span>
+      <span class={cn("svadmin-progress__info flex items-center justify-end", slotMap.classes.label)} style={slotMap.styles.label}>{#if indeterminate}…{:else if normalizedStatus === "success"}<Check class="size-3.5 text-success" aria-hidden="true" />{:else if normalizedStatus === "danger"}<X class="size-3.5 text-destructive" aria-hidden="true" />{:else}{info}{/if}</span>
     {:else}
       {#if resolvedBuffer !== undefined}
         <div
@@ -288,7 +318,8 @@
         ></div>
       {/if}
       <div
-        class="svadmin-progress-value"
+        class={cn("svadmin-progress-value", slotMap.classes.indicator)}
+        style={slotMap.styles.indicator}
         style:background={solidOrGradientBg}
         style:border-radius={strokeLinecap === 'butt' || strokeLinecap === 'square' ? '0px' : undefined}
         style:--svadmin-progress-pct={indeterminate ? undefined : percentage}

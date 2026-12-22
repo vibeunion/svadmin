@@ -1,6 +1,7 @@
 <script lang="ts" module>
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import type { HTMLAttributes } from "svelte/elements";
+	import type { SemanticSlotResolver, SemanticSlotsFor } from "../../../semantic-anatomy.js";
 
 	export type SkeletonTextProps = {
 		rows?: number;
@@ -14,15 +15,13 @@
 
 	export type SkeletonProps = WithElementRef<HTMLAttributes<HTMLDivElement>> & {
 		class?: string;
+		classNames?: SemanticSlotResolver<SemanticSlotsFor<"Skeleton">> | undefined;
+		styles?: SemanticSlotResolver<SemanticSlotsFor<"Skeleton">> | undefined;
 		loading?: boolean;
 		animation?: boolean;
-		/** Active animation alias for animation */
 		active?: boolean;
-		/** Render paragraph lines skeleton */
 		text?: boolean | SkeletonTextProps;
-		/** Render image or avatar skeleton block */
 		image?: boolean | SkeletonImageProps;
-		/** Render circular or pill rounded skeleton */
 		round?: boolean;
 		children?: Snippet;
 	};
@@ -30,11 +29,15 @@
 
 <script lang="ts">
 	import type { Snippet } from "svelte";
+	import { resolveSemanticAnatomy } from "../../../semantic-anatomy.js";
 	import { resolveSizeToken, useComponentConfig } from "../../component-config.js";
 
 	let {
 		ref = $bindable(null),
 		class: className,
+		classNames,
+		styles,
+		style,
 		loading = true,
 		animation = true,
 		active,
@@ -48,6 +51,17 @@
 	const config = useComponentConfig();
 	const resolvedSize = $derived(resolveSizeToken(undefined, config));
 	const isAnimated = $derived(active !== undefined ? active : animation);
+	const slotMap = $derived(
+		resolveSemanticAnatomy({
+			component: "Skeleton",
+			props: { loading, active: isAnimated, round, size: resolvedSize },
+			baseStyles: { root: typeof style === "string" ? style : undefined },
+			configClassNames: config.semanticClassNames,
+			configStyles: config.semanticStyles,
+			classNames,
+			styles,
+		}),
+	);
 
 	const textConfig = $derived.by(() => {
 		if (!text) return null;
@@ -111,8 +125,10 @@
 		class={cn(
 			"w-full",
 			imageConfig && textConfig ? "flex items-start gap-4" : "space-y-3",
+			slotMap.classes.root,
 			className
 		)}
+		style={slotMap.styles.root}
 		{...restProps}
 	>
 		{#if imageConfig}
@@ -124,21 +140,24 @@
 					"svadmin-skeleton shrink-0",
 					imageSizeClass,
 					imageConfig.shape === 'circle' ? "rounded-full" : round ? "rounded-full" : "rounded-[var(--radius-sm)]",
-					!isAnimated && "animate-none"
+					!isAnimated && "animate-none",
+					slotMap.classes.image,
 				)}
+				style={slotMap.styles.image}
 			></div>
 		{/if}
 		{#if textConfig}
-			<div data-slot="skeleton-text" class="w-full space-y-2.5 flex-1">
+			<div data-slot="skeleton-text" class={cn("w-full space-y-2.5 flex-1", slotMap.classes.text)} style={slotMap.styles.text}>
 				{#each Array.from({ length: textConfig.rows }, (_, i) => i) as idx (idx)}
 					<div
 						data-slot="skeleton-line"
 						class={cn(
 							"svadmin-skeleton h-4",
 							round ? "rounded-full" : "rounded-[var(--radius-sm)]",
-							!isAnimated && "animate-none"
+							!isAnimated && "animate-none",
+							slotMap.classes.line,
 						)}
-						style:width={getLineWidth(idx, textConfig.rows, textConfig.width)}
+						style={[slotMap.styles.line, getLineWidth(idx, textConfig.rows, textConfig.width) ? `width: ${getLineWidth(idx, textConfig.rows, textConfig.width)}` : undefined].filter(Boolean).join("; ") || undefined}
 					></div>
 				{/each}
 			</div>
@@ -150,7 +169,8 @@
 		data-slot="skeleton"
 		data-animation={isAnimated}
 		data-size={resolvedSize}
-		class={cn("svadmin-skeleton", round ? "rounded-full" : "rounded-[var(--radius-sm)]", !isAnimated && "animate-none", className)}
+		class={cn("svadmin-skeleton", round ? "rounded-full" : "rounded-[var(--radius-sm)]", !isAnimated && "animate-none", slotMap.classes.root, className)}
+		style={slotMap.styles.root}
 		{...restProps}
 	></div>
 {/if}

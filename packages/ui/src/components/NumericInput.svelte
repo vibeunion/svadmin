@@ -1,5 +1,10 @@
 <script lang="ts">
   import { Input } from './ui/input/index.js';
+  import {
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import { useComponentConfig, resolveControlSize, type ControlVariant } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { cn } from '../utils.js';
@@ -54,6 +59,9 @@
     required?: boolean | undefined;
     invalid?: boolean | undefined;
     describedby?: string | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'NumberInput'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'NumberInput'>> | undefined;
+    style?: string | undefined;
     class?: string | undefined;
     onchange?: ((value: number | null) => void) | undefined;
   }
@@ -90,6 +98,9 @@
     required = false,
     invalid = false,
     describedby,
+    classNames,
+    styles,
+    style,
     class: className = '',
     onchange,
   }: Props = $props();
@@ -111,6 +122,17 @@
   const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
   const resolvedSize = $derived(
     resolveControlSize(sizeProp ?? formCtx?.size(), undefined, config.componentSize, config.density),
+  );
+  const slotMap = $derived(
+    resolveSemanticAnatomy({
+      component: 'NumberInput',
+      props: { mode, controls, controlsMode, disabled, readonly, size: resolvedSize },
+      baseStyles: { root: style },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
   );
   const stepperHeightClass = $derived(
     resolvedSize === 'mini'
@@ -485,7 +507,8 @@
 </script>
 
 <div
-  class={cn('svadmin-numeric-input flex items-center justify-between gap-1', className)}
+  class={cn('svadmin-numeric-input flex items-center justify-between gap-1', slotMap.classes.root, className)}
+  style={slotMap.styles.root}
   data-numeric-input={mode}
   data-controls-mode={controls ? controlsMode : undefined}
 >
@@ -495,7 +518,9 @@
       class={cn(
         'svadmin-button shrink-0 border border-border bg-card text-foreground rounded-[2px] inline-flex items-center justify-center hover:bg-muted disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)]',
         stepperHeightClass,
+        slotMap.classes.decrement,
       )}
+      style={slotMap.styles.decrement}
       data-numeric-step="down"
       aria-label="Decrease"
       {disabled}
@@ -538,6 +563,8 @@
       {disabled}
       {readonly}
       {required}
+      class={slotMap.classes.input}
+      style={slotMap.styles.input}
       aria-invalid={invalid || localeInvalid || localeBoundaryInvalid || localeUnsupported || undefined}
       aria-describedby={describedby}
       onfocus={handleLocaleFocus}
@@ -575,6 +602,8 @@
       {disabled}
       {readonly}
       {required}
+      class={slotMap.classes.input}
+      style={slotMap.styles.input}
       aria-invalid={invalid || undefined}
       aria-describedby={describedby}
       onfocus={handleCustomFocus}
@@ -597,6 +626,8 @@
       {disabled}
       {readonly}
       {required}
+      class={slotMap.classes.input}
+      style={slotMap.styles.input}
       aria-invalid={invalid || undefined}
       aria-describedby={describedby}
       oninput={handleLegacyInput}
@@ -614,20 +645,24 @@
       class={cn(
         'svadmin-button shrink-0 border border-border bg-card text-foreground rounded-[2px] inline-flex items-center justify-center hover:bg-muted disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)]',
         stepperHeightClass,
+        slotMap.classes.increment,
       )}
+      style={slotMap.styles.increment}
       data-numeric-step="up"
       aria-label="Increase"
       {disabled}
       onclick={() => stepBy(1)}
     >+</button>
   {:else if controls && controlsMode === 'embed'}
-    <div class="svadmin-numeric-steppers flex flex-col shrink-0 border border-border rounded-[2px] overflow-hidden bg-card">
+    <div class={cn("svadmin-numeric-steppers flex flex-col shrink-0 border border-border rounded-[2px] overflow-hidden bg-card", slotMap.classes.stepper)} style={slotMap.styles.stepper}>
       <button
         type="button"
         class={cn(
           'bg-card text-foreground hover:bg-muted text-[10px] leading-none inline-flex items-center justify-center border-b border-border disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)]',
           embedStepperHalfHeightClass,
+          slotMap.classes.increment,
         )}
+        style={slotMap.styles.increment}
         data-numeric-step="up"
         aria-label="Increase"
         {disabled}
@@ -638,7 +673,9 @@
         class={cn(
           'bg-card text-foreground hover:bg-muted text-[10px] leading-none inline-flex items-center justify-center disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)]',
           embedStepperHalfHeightClass,
+          slotMap.classes.decrement,
         )}
+        style={slotMap.styles.decrement}
         data-numeric-step="down"
         aria-label="Decrease"
         {disabled}

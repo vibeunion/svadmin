@@ -1,6 +1,11 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { useTranslation } from "@svadmin/core/i18n";
+  import {
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from "../semantic-anatomy.js";
   import { resolveSizeToken, useComponentConfig } from "./component-config.js";
   import StatusIllustration from "./illustrations/StatusIllustration.svelte";
   import { cn } from "../utils.js";
@@ -23,6 +28,9 @@
     subTitle,
     icon,
     extra,
+    classNames,
+    styles,
+    style,
     class: className = "",
     children,
   }: {
@@ -32,6 +40,9 @@
     subTitle?: string | Snippet;
     icon?: Snippet;
     extra?: Snippet;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<"Result">> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<"Result">> | undefined;
+    style?: string;
     class?: string;
     children?: Snippet;
   } = $props();
@@ -59,6 +70,17 @@
   const i18n = useTranslation();
   const config = useComponentConfig();
   const resolvedSize = $derived(resolveSizeToken(undefined, config));
+  const slotMap = $derived(
+    resolveSemanticAnatomy({
+      component: "Result",
+      props: { status, size: resolvedSize },
+      baseStyles: { root: style },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
   const IconComp = $derived(statusIcons[status] ?? Info);
   const iconToneClass = $derived(statusToneClasses[status] ?? "text-primary");
   const defaultTitles = $derived({
@@ -79,8 +101,8 @@
   );
 </script>
 
-<section class={cn("svadmin-result", className)} data-status={status} data-size={resolvedSize}>
-  <div class={`svadmin-result__icon ${iconToneClass}`} aria-hidden="true">
+<section class={cn("svadmin-result", slotMap.classes.root, className)} style={slotMap.styles.root} data-status={status} data-size={resolvedSize}>
+  <div class={cn(`svadmin-result__icon ${iconToneClass}`, slotMap.classes.icon)} style={slotMap.styles.icon} aria-hidden="true">
     {#if icon}
       {@render icon()}
     {:else if status === "403" || status === "404" || status === "500"}
@@ -90,7 +112,7 @@
     {/if}
   </div>
   {#if resolvedTitle}
-    <h2 class="svadmin-result__title">
+    <h2 class={cn("svadmin-result__title", slotMap.classes.title)} style={slotMap.styles.title}>
       {#if typeof resolvedTitle === "string"}
         {resolvedTitle}
       {:else}
@@ -99,7 +121,7 @@
     </h2>
   {/if}
   {#if resolvedSubtitle}
-    <p class="svadmin-result__subtitle">
+    <p class={cn("svadmin-result__subtitle", slotMap.classes.subtitle)} style={slotMap.styles.subtitle}>
       {#if typeof resolvedSubtitle === "string"}
         {resolvedSubtitle}
       {:else}
@@ -108,7 +130,7 @@
     </p>
   {/if}
   {#if extra || children}
-    <div class="svadmin-result__extra" data-slot="result-extra">
+    <div class={cn("svadmin-result__extra", slotMap.classes.extra)} style={slotMap.styles.extra} data-slot="result-extra">
       {#if extra}
         {@render extra()}
       {:else if children}

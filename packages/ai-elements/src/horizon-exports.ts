@@ -1,0 +1,103 @@
+export {
+  DEFAULT_FENCE_SKELETON_MAP,
+  extractStreamingFenceSkeletons,
+  type PendingStreamingFence,
+  type StreamingFenceExtractionResult,
+  type StreamingFenceSkeletonOptions,
+  type StreamingSkeletonKind,
+} from './streaming-fence-skeletons.js';
+export {
+  createFallbackChatProvider,
+  createQueuedChatController,
+  type CreateQueuedChatControllerOptions,
+  type QueuedChatController,
+  type QueuedChatRequestHandle,
+  type QueuedChatSnapshot,
+  type QueuedChatStatus,
+} from './chat-provider-queue.js';
+export {
+  isOpenUIFenceLanguage,
+  parseLiveOpenUIFencePreview,
+  type LiveOpenUIFenceSnapshot,
+  type LiveOpenUINodeKind,
+  type LiveOpenUIParamMeta,
+  type LiveOpenUIStreamNode,
+} from './live-openui-fence.js';
+export {
+  LIVE_OPENUI_RENDERER_GLOBAL_KEY,
+  clearDefaultOpenUISurfaceRenderer,
+  getDefaultOpenUISurfaceRenderer,
+  registerDefaultOpenUISurfaceRenderer,
+  type RegisteredLiveOpenUIRenderer,
+} from './live-openui-registry.js';
+export {
+  dehydrateCopilotHistoryForModel,
+  extractLatestOpenUIProgramFromMarkdown,
+  mergeOpenUIDeltaInChat,
+  resolveCumulativeOpenUIMarkdown,
+  stripAssistantOpenUIStateEnvelope,
+  wrapAssistantOpenUIStateEnvelope,
+  type PersistedOpenUIEnvelopeState,
+} from './openui-chat-loop.js';
+export {
+  applyComposerSuggestion,
+  buildCopilotSuggestionItems,
+  detectComposerTrigger,
+  extractClipboardFiles,
+  finalizeRunningThoughtNodes,
+  foldChatPartIntoThoughtNodes,
+  readMultimodalCopilotFiles,
+  type ActiveComposerTrigger,
+  type ComposerTriggerKind,
+  type CopilotSuggestionItem,
+  type FoldThoughtPartResult,
+  type RichCopilotAttachment,
+  type ThoughtStepClockMap,
+} from './copilot-rich-ux.js';
+export {
+  DEFAULT_COPILOT_SKILLS,
+  buildCopilotSessionStorageKey,
+  computeVirtualizedTurnWindow,
+  decoratePromptWithSkillAndSwitches,
+  deriveCopilotSessionTitle,
+  groupCopilotConversations,
+  loadPersistedCopilotSessions,
+  matchCopilotSessionShortcut,
+  savePersistedCopilotSessions,
+  shouldStickCopilotThreadToBottom,
+  type CopilotConversationGroup,
+  type CopilotConversationSession,
+  type CopilotSessionShortcutAction,
+  type CopilotSkillMode,
+  type CopilotSwitchOption,
+  type VirtualizedTurnWindowInput,
+  type VirtualizedTurnWindowResult,
+} from './copilot-conversations.js';
+export {
+  classifyStructuredToolOutput,
+  extractToolNameFromThoughtNode,
+  type StructuredToolCardShape,
+  type ThoughtToolRendererProps,
+  type ThoughtToolRendererRegistry,
+} from './copilot-tool-cards.js';
+export {
+  expandInlineSlotTokens,
+  extractInlineSlotChips,
+  insertInlineSlotToken,
+  isWebSpeechTtsSupported,
+  speakWithWebSpeech,
+  stopWebSpeech,
+  updateInlineSlotTokenValue,
+  type ExtractedInlineSlotChip,
+} from './inline-prompt-slots.js';
+export {
+  default as CopilotTurnItem,
+  type CopilotBranchedTurn,
+  type CopilotFeedbackRating,
+  type CopilotTurnAttachment,
+  type CopilotTurnBranchVersion,
+} from './components/CopilotTurnItem.svelte';
+export { default as CopilotSuggestionMenu } from './components/CopilotSuggestionMenu.svelte';
+export { default as CopilotConversationsDrawer } from './components/CopilotConversationsDrawer.svelte';
+export { default as CopilotSkillBar } from './components/CopilotSkillBar.svelte';
+export { default as ThoughtToolResultCard } from './components/ThoughtToolResultCard.svelte';

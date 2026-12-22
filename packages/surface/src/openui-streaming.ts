@@ -1,20 +1,11 @@
 /**
  * Incremental Character/Token Streaming OpenUI Lang Partial AST Parser &
  * Bidirectional `$param` Interactive Control Compiler (`@svadmin/surface/openui`).
- *
- * Supports:
- * 1. Token-by-token / chunk-by-chunk SSE streaming (`createIncrementalOpenUISurfaceStream`
- *    and stateless `parseStreamingOpenUISurface`), splitting balanced statements across
- *    multi-line chunks while keeping unclosed trailing fragments in a partial widget preview.
- * 2. Top-of-file `root = Surface(id, title, [sources], [widgets], gap?)` forward references:
- *    mounts resolved widgets immediately while emitting exact grid-slot `pendingWidgets`
- *    skeletons for forward-referenced widgets whose definitions or sources are still streaming.
- * 3. Bidirectional `$param` interactive controls (`SelectControl`, `SegmentedFilter`,
- *    `DateRangeControl`, `SliderControl`, `SwitchControl`) + `@ToAssistant` context packaging.
  */
 
 import type { SurfacePendingWidget } from './dsl.js';
 import { isJsonValue } from './json.js';
+import type { SurfaceMutationBinding } from './mutations.js';
 import {
   createCompactOpenUISignatureManifest,
   createOpenUIActionInvocation,
@@ -22,8 +13,17 @@ import {
   type CompactWidgetSignature,
   type OpenUIActionInvocation,
   type OpenUIActionSlotContract,
-  type OpenUIActionTag,
 } from './openui-compact.js';
+import {
+  coerceOpenUIBindingArg,
+  compileControlledOpenUIMutation,
+  compileControlledOpenUIQuery,
+  isOpenUIRefToken,
+  parseSharedOpenUIStatement,
+  serializeComputedDescriptor,
+  validateActionOrSequenceCandidate,
+  type ParsedOpenUICall,
+} from './openui-controlled-ast.js';
 import {
   OPENUI_CONTROL_MACROS,
   compileBidirectionalControlMacro,
@@ -70,6 +70,8 @@ export interface StreamingOpenUISurfaceSnapshot {
   readonly partialWidget: PartialStreamingWidgetSnapshot | null;
   readonly unresolvedRefs: readonly string[];
   readonly validatedActions: readonly OpenUIActionInvocation[];
+  readonly mutationBindings?: Readonly<Record<string, SurfaceMutationBinding>>;
+  readonly computedValues?: Readonly<Record<string, unknown>>;
 }
 
 export interface IncrementalOpenUISurfaceStream {
@@ -78,29 +80,13 @@ export interface IncrementalOpenUISurfaceStream {
   getSnapshot(): StreamingOpenUISurfaceSnapshot;
 }
 
-const IDENT_RE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/u;
 const PARAM_TOKEN_RE = /^\$([A-Za-z_][A-Za-z0-9_]{0,63})$/u;
-const FORBIDDEN_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
 const FILTER_OPERATORS = new Set<SurfaceParamFilterOperator>([
   'eq', 'ne', 'lt', 'lte', 'gt', 'gte', 'contains', 'startswith', 'endswith',
 ]);
 const VISIBILITY_OPERATORS = new Set<SurfaceVisibilityOperator>([
   'eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'truthy', 'falsy', 'in', 'notIn',
 ]);
-
-interface RefToken {
-  readonly __ref: string;
-}
-
-interface ParsedCall {
-  readonly lhs: string;
-  readonly callee: string;
-  readonly args: readonly unknown[];
-}
-
-function isRef(v: unknown): v is RefToken {
-  return !!v && typeof v === 'object' && '__ref' in (v as Record<string, unknown>);
-}
 
 /**
  * Splits a growing character buffer into complete balanced OpenUI statements
@@ -179,130 +165,10 @@ export function splitBalancedOpenUIStatements(buffer: string): {
   return { completed, pendingBuffer: tail };
 }
 
-export function parseOpenUIStatement(statementText: string): ParsedCall {
-  const line = statementText.replace(/\r?\n/gu, ' ').trim();
-  if (line.length > OPENUI_LIMITS.statementCharacters) {
-    throw new SurfaceOpenUIError('limit', 'OpenUI statement exceeds character limit');
-  }
-  const tokens: string[] = [];
-  const lexer =
-    /\s+|"(?:[^"\\]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|[$@]?[A-Za-z_][A-Za-z0-9_]*|[=(),[\]{}:]/uy;
-  let offset = 0;
-  while (offset < line.length) {
-    lexer.lastIndex = offset;
-    const tok = lexer.exec(line);
-    if (!tok) throw new SurfaceOpenUIError('syntax', `Unsupported token in OpenUI statement: ${line.slice(offset, offset + 24)}`);
-    offset = lexer.lastIndex;
-    if (tok[0].trim()) tokens.push(tok[0]);
-    if (tokens.length > OPENUI_LIMITS.tokens) throw new SurfaceOpenUIError('limit', 'Too many tokens in statement');
-  }
-
-  let at = 0;
-  const take = (expected: string): void => {
-    if (tokens[at++] !== expected) throw new SurfaceOpenUIError('syntax', `Expected "${expected}"`);
-  };
-
-  const parseVal = (depth: number): unknown => {
-    if (depth > OPENUI_LIMITS.depth) throw new SurfaceOpenUIError('limit', 'Nesting depth exceeded');
-    const tok = tokens[at++];
-    if (tok === undefined) throw new SurfaceOpenUIError('syntax', 'Unexpected end of statement');
-    if (tok.startsWith('"') || /^(?:-?[0-9]|true$|false$|null$)/u.test(tok)) {
-      return JSON.parse(tok) as unknown;
-    }
-    if (tok === '[') {
-      const arr: unknown[] = [];
-      if (tokens[at] !== ']') {
-        for (;;) {
-          arr.push(parseVal(depth + 1));
-          if (tokens[at] !== ',') break;
-          at += 1;
-        }
-      }
-      take(']');
-      return arr;
-    }
-    if (tok === '{') {
-      const obj: Record<string, unknown> = {};
-      if (tokens[at] !== '}') {
-        for (;;) {
-          const kTok = tokens[at++];
-          if (!kTok?.startsWith('"')) throw new SurfaceOpenUIError('syntax', 'Object keys must be quoted strings');
-          const key = JSON.parse(kTok) as string;
-          if (FORBIDDEN_KEYS.has(key) || Object.hasOwn(obj, key)) {
-            throw new SurfaceOpenUIError('syntax', `Duplicate or unsafe key "${key}"`);
-          }
-          take(':');
-          obj[key] = parseVal(depth + 1);
-          if (tokens[at] !== ',') break;
-          at += 1;
-        }
-      }
-      take('}');
-      return obj;
-    }
-    if (tok.startsWith('@') && tokens[at] === '(') {
-      at += 1;
-      const actionArgs: JsonValue[] = [];
-      if (tokens[at] !== ')') {
-        for (;;) {
-          const v = parseVal(depth + 1);
-          if (!isJsonValue(v)) throw new SurfaceOpenUIError('syntax', 'Action arguments must be JSON literals');
-          actionArgs.push(v);
-          if (tokens[at] !== ',') break;
-          at += 1;
-        }
-      }
-      take(')');
-      return createOpenUIActionInvocation(tok as OpenUIActionTag, actionArgs);
-    }
-    if (IDENT_RE.test(tok) && !FORBIDDEN_KEYS.has(tok)) {
-      return { __ref: tok } satisfies RefToken;
-    }
-    throw new SurfaceOpenUIError('syntax', `Unsupported expression token "${tok}"`);
-  };
-
-  const lhs = tokens[at++];
-  if (!lhs || (!IDENT_RE.test(lhs) && !PARAM_TOKEN_RE.test(lhs)) || FORBIDDEN_KEYS.has(lhs)) {
-    throw new SurfaceOpenUIError('syntax', `Invalid declaration identifier "${String(lhs ?? '')}"`);
-  }
-  take('=');
-  const callee = tokens[at++];
-  if (!callee || !IDENT_RE.test(callee)) throw new SurfaceOpenUIError('syntax', 'Expected component/helper call');
-  take('(');
-  const args: unknown[] = [];
-  if (tokens[at] !== ')') {
-    for (;;) {
-      args.push(parseVal(1));
-      if (tokens[at] !== ',') break;
-      at += 1;
-    }
-  }
-  take(')');
-  if (at !== tokens.length) throw new SurfaceOpenUIError('syntax', 'Trailing tokens after statement');
-  return { lhs, callee, args };
-}
-
-function coerceBindingArg(arg: unknown, dataKind: SurfaceWidgetDefinition['dataKind']): SurfaceBinding | undefined {
-  if (arg === null || arg === undefined) return undefined;
-  if (typeof arg === 'string' && arg.trim()) {
-    const trimmed = arg.trim();
-    const colonIdx = trimmed.indexOf(':');
-    if (colonIdx > 0) {
-      return { sourceId: trimmed.slice(0, colonIdx), pointer: trimmed.slice(colonIdx + 1) };
-    }
-    const defaultPointer = dataKind === 'items' ? '/items' : dataKind === 'scalar' ? '/total' : undefined;
-    return { sourceId: trimmed, ...(defaultPointer ? { pointer: defaultPointer } : {}) };
-  }
-  if (typeof arg === 'object' && !Array.isArray(arg) && !isRef(arg)) {
-    const rec = arg as Record<string, unknown>;
-    if (typeof rec['sourceId'] === 'string') {
-      return {
-        sourceId: rec['sourceId'],
-        ...(typeof rec['pointer'] === 'string' ? { pointer: rec['pointer'] } : {}),
-      };
-    }
-  }
-  return undefined;
+export function parseOpenUIStatement(statementText: string): ParsedOpenUICall {
+  return parseSharedOpenUIStatement(statementText, (tag, args) =>
+    createOpenUIActionInvocation(tag, args),
+  );
 }
 
 function instantiateCompactWidgetNode(
@@ -321,12 +187,12 @@ function instantiateCompactWidgetNode(
     second &&
     typeof second === 'object' &&
     !Array.isArray(second) &&
-    !isRef(second) &&
+    !isOpenUIRefToken(second) &&
     args.length <= 4 &&
     (!firstPropIsObjectInSchema || sig.positionalProps.length > 1)
   ) {
     if (!isJsonValue(second)) throw new SurfaceOpenUIError('syntax', `${sig.openUiName} props object must be pure JSON`);
-    const binding = coerceBindingArg(args[2], def.dataKind);
+    const binding = coerceOpenUIBindingArg(args[2], def.dataKind);
     const span = typeof args[3] === 'number' ? (args[3] as SurfaceGridSpan) : undefined;
     return {
       id,
@@ -361,9 +227,9 @@ function instantiateCompactWidgetNode(
     const last = remaining[remaining.length - 1];
     const isExplicitSourceMatch =
       (typeof last === 'string' && (last.includes(':') || Boolean(knownSourceIds?.has(last)))) ||
-      (typeof last === 'object' && last !== null && !Array.isArray(last) && !isRef(last) && 'sourceId' in last);
+      (typeof last === 'object' && last !== null && !Array.isArray(last) && !isOpenUIRefToken(last) && 'sourceId' in last);
     if (remaining.length > sig.positionalProps.length || isExplicitSourceMatch) {
-      const maybeBind = coerceBindingArg(last, def.dataKind);
+      const maybeBind = coerceOpenUIBindingArg(last, def.dataKind);
       if (maybeBind || last === null) {
         binding = maybeBind;
         remaining.pop();
@@ -440,7 +306,6 @@ export function parseStreamingOpenUISurface(
     throw new SurfaceOpenUIError('limit', 'Too many OpenUI Surface statements');
   }
   if (final && pendingBuffer.length > 0) {
-    // Force parse on finalization so syntax errors are surfaced cleanly
     parseOpenUIStatement(pendingBuffer);
   }
 
@@ -450,12 +315,14 @@ export function parseStreamingOpenUISurface(
   const actionBindings: SurfaceParamActionBinding[] = [];
   const sourcesByVar = new Map<string, SurfaceDataSource>();
   const widgetsByVar = new Map<string, SurfaceWidget>();
+  const mutationBindings: Record<string, SurfaceMutationBinding> = {};
+  const computedValues: Record<string, unknown> = {};
   const orderedWidgetVars: string[] = [];
   const validatedActions: OpenUIActionInvocation[] = [];
-  let rootCall: ParsedCall | undefined;
+  let rootCall: ParsedOpenUICall | undefined;
 
   for (const stmtText of completed) {
-    let stmt: ParsedCall;
+    let stmt: ParsedOpenUICall;
     try {
       stmt = parseOpenUIStatement(stmtText);
     } catch (err) {
@@ -463,8 +330,28 @@ export function parseStreamingOpenUISurface(
       continue;
     }
 
-    if (stmt.callee === 'Query' || stmt.callee === 'Mutation') {
-      throw new SurfaceOpenUIError('unsupported', 'Direct OpenUI Query/Mutation execution is prohibited');
+    if (stmt.callee === 'Query') {
+      try {
+        const compiledQuery = compileControlledOpenUIQuery(stmt.lhs, stmt.args, options.policy);
+        sourcesByVar.set(stmt.lhs, compiledQuery.source);
+        filterBindings.push(...compiledQuery.filters);
+      } catch (err) {
+        if (final) throw err;
+      }
+      continue;
+    }
+    if (stmt.callee === 'Mutation') {
+      try {
+        const compiledMut = compileControlledOpenUIMutation(stmt.args, options.policy);
+        mutationBindings[compiledMut.widgetId] = compiledMut.binding;
+      } catch (err) {
+        if (final) throw err;
+      }
+      continue;
+    }
+    if (stmt.callee === 'Computed') {
+      computedValues[stmt.lhs] = serializeComputedDescriptor(stmt.args[0]);
+      continue;
     }
 
     const paramMatch = PARAM_TOKEN_RE.exec(stmt.lhs);
@@ -502,7 +389,7 @@ export function parseStreamingOpenUISurface(
 
     if (stmt.callee === 'Source') {
       const raw = stmt.args[0];
-      if (!raw || typeof raw !== 'object' || Array.isArray(raw) || isRef(raw) || !isJsonValue(raw)) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw) || isOpenUIRefToken(raw) || !isJsonValue(raw)) {
         if (final) throw new SurfaceOpenUIError('syntax', 'Source(...) expects a JSON source object');
         continue;
       }
@@ -563,7 +450,7 @@ export function parseStreamingOpenUISurface(
         paramMap &&
         typeof paramMap === 'object' &&
         !Array.isArray(paramMap) &&
-        !isRef(paramMap)
+        !isOpenUIRefToken(paramMap)
       ) {
         actionBindings.push({ widgetId, event, paramMap: paramMap as Record<string, string> });
       } else if (final) {
@@ -578,9 +465,12 @@ export function parseStreamingOpenUISurface(
         if (final) throw new SurfaceOpenUIError('unsupported', `Unregistered action slot "${String(slotKey)}"`);
         continue;
       }
-      const verdict = validateOpenUIActionSlot({ ...options.actionSlots[slotKey], knownParams: params }, actionCandidate);
+      const slotDef = options.actionSlots[slotKey];
+      const verdict = validateActionOrSequenceCandidate(actionCandidate, (single) =>
+        validateOpenUIActionSlot({ ...slotDef, knownParams: params }, single),
+      );
       if (!verdict.ok) throw new SurfaceOpenUIError('invalid_surface', `${verdict.code}: ${verdict.message}`);
-      validatedActions.push(verdict.invocation);
+      validatedActions.push(...verdict.invocations);
       continue;
     }
 
@@ -623,10 +513,10 @@ export function parseStreamingOpenUISurface(
     if (typeof rTitle === 'string' && rTitle.trim()) title = rTitle;
     if (rGap === 'sm' || rGap === 'md' || rGap === 'lg') gap = rGap;
     if (Array.isArray(rawSources)) {
-      requestedSourceRefs = rawSources.filter(isRef).map((r) => r.__ref);
+      requestedSourceRefs = rawSources.filter(isOpenUIRefToken).map((r) => r.__ref);
     }
     if (Array.isArray(rawWidgets)) {
-      requestedWidgetRefs = rawWidgets.filter(isRef).map((r) => r.__ref);
+      requestedWidgetRefs = rawWidgets.filter(isOpenUIRefToken).map((r) => r.__ref);
     }
   } else if (final) {
     throw new SurfaceOpenUIError('syntax', 'Missing root = Surface(...) declaration');
@@ -752,6 +642,8 @@ export function parseStreamingOpenUISurface(
     partialWidget: final ? null : partialWidget,
     unresolvedRefs: final ? [] : unresolvedRefs,
     validatedActions,
+    ...(Object.keys(mutationBindings).length > 0 ? { mutationBindings } : {}),
+    ...(Object.keys(computedValues).length > 0 ? { computedValues } : {}),
   };
 }
 

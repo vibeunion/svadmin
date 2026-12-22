@@ -58,6 +58,8 @@
     sameScopeExceptIdentity, tableScopesEqual, type AutoTableScopeSnapshot,
   } from './auto-table-helpers.js';
   import { resolveUnifiedTableCapabilities } from '../table-ergonomics.js';
+  import { composeTableCellSpanResolvers, createAutoRowSpanResolver } from '../table-row-span-grouping.js';
+  import { downloadTableExportXlsx, serializeTableExportXlsx } from '../table-xlsx-export.js';
   import { scrollAutoTableToTarget } from './auto-table-2d-grid.js';
   import type { AutoTableProps } from './auto-table-types.js';
   import { type BatchSelection, type TableRecord } from './table-contract';
@@ -76,7 +78,7 @@
     initialListState, onListStateChange, deleteVariables, savedViewProvider, applyRemoteDefaultView = false,
     exportTaskName, exportTaskProvider, exportTaskIdempotencyKey, exportFormat = 'csv', exportMaxItemCount,
     detailWorkspace, columnPinning, defaultColumnPinning, onColumnPinningChange,
-    resizableColumns: resizableColumnsProp, columnGroups, cellSpan, selectionMode = 'checkbox', batchBarVariant = 'inline',
+    resizableColumns: resizableColumnsProp, columnGroups, cellSpan, autoRowSpan, selectionMode = 'checkbox', batchBarVariant = 'inline',
     getRowSelectable, rowDisabledReason, onSelectionChange, filterMode: filterModeProp,
     pollingInterval, polling, pollingInBackground = false, draggableRows = false, dragSortKey,
     dragSortHandlerRender, onRowReorder, actionRef, formRef,
@@ -484,7 +486,8 @@
   const virtualWindow = $derived(
     buildAutoTableVirtualWindow(displayTableRows, effectiveVirtual, virtualScrollTop, virtualViewportHeight, virtualRowHeight, virtualMeasuredHeights, Boolean(expandedRowRender), rowIsExpanded),
   );
-  const cellSpanMatrix = $derived(computeCellSpanMatrix(pageRecords.data, tableModel.visibleLeafColumnIds, fieldsByKey, cellSpan));
+  const effectiveCellSpan = $derived(composeTableCellSpanResolvers(cellSpan, autoRowSpan ? createAutoRowSpanResolver(autoRowSpan) : undefined));
+  const cellSpanMatrix = $derived(computeCellSpanMatrix(pageRecords.data, tableModel.visibleLeafColumnIds, fieldsByKey, effectiveCellSpan));
 
   $effect(() => {
     void table_getIsSomeColumnsPinned(tbl); void tableModel.tableView.headerGroups.length;
@@ -550,7 +553,11 @@
         return field && isColumnVisible(field.key) ? [field] : [];
       });
       if (!exportFields.length) return;
-      downloadData(exportAutoTableRows(pageRecords.data, exportFields, primaryKey), resourceName, format);
+      if (format === 'xlsx') {
+        downloadTableExportXlsx(serializeTableExportXlsx({ sheetName: title ?? resource.label ?? resourceName, rows: pageRecords.data, fields: exportFields, columnGroups, cellSpan: effectiveCellSpan, summaryColumns, columnEmptyText }), `${resourceName}_export.xlsx`);
+        return;
+      }
+      downloadData(exportAutoTableRows(pageRecords.data, exportFields, primaryKey, { summaryColumns, columnEmptyText }), resourceName, format);
     } catch { operationError = i18n.t('common.operationFailed'); }
   }
   function goToPage(page: number) {

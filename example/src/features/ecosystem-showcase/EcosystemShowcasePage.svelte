@@ -505,6 +505,9 @@
     {#await import('./EcosystemV7Section.svelte') then v7Mod}
       <v7Mod.default {isZh} />
     {/await}
+    {#await import('./EcosystemV8Section.svelte') then v8Mod}
+      <v8Mod.default {isZh} />
+    {/await}
   </ContentPageShell>
 </div>
 

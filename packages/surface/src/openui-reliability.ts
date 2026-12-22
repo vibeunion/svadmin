@@ -39,6 +39,9 @@ const FENCE_WRAPPER_RE = /^\s{0,3}(?:`{3,}|~{3,})[^\n]*$/u;
 const NON_WIDGET_HELPERS = new Set([
   'Surface',
   'Source',
+  'Query',
+  'Mutation',
+  'Computed',
   'Param',
   'BindFilter',
   'VisibleWhen',
@@ -87,6 +90,24 @@ function matchEnumFuzzy(raw: string, allowed: readonly string[]): string | null 
 function serializeArgValue(val: unknown): string {
   if (val && typeof val === 'object' && !Array.isArray(val) && '__ref' in (val as Record<string, unknown>)) {
     return String((val as { __ref: unknown }).__ref);
+  }
+  if (
+    val &&
+    typeof val === 'object' &&
+    !Array.isArray(val) &&
+    (val as Record<string, unknown>)['__openuiActionSequence'] === true
+  ) {
+    const seq = val as { steps: readonly unknown[] };
+    return `Action([${seq.steps.map(serializeArgValue).join(', ')}])`;
+  }
+  if (
+    val &&
+    typeof val === 'object' &&
+    !Array.isArray(val) &&
+    (val as Record<string, unknown>)['__openuiComputed'] === true
+  ) {
+    const comp = val as { fn: string; args: readonly unknown[] };
+    return `${comp.fn}(${comp.args.map(serializeArgValue).join(', ')})`;
   }
   if (
     val &&
@@ -181,7 +202,7 @@ export function sanitizeOpenUIProgramLines(
       continue;
     }
 
-    if (parsed.callee === 'Source') {
+    if (parsed.callee === 'Source' || parsed.callee === 'Query') {
       definedSources.add(parsed.lhs);
       parsedEntries.push({ lhs: parsed.lhs, callee: parsed.callee, args: mutableArgs });
       continue;

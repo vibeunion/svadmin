@@ -13,6 +13,19 @@ export type {
   GenerativeUIRepairActionLike,
   GenerativeUIValidationIssueLike,
 } from './generative-ui';
+export {
+  computeOpenUILineDiff,
+  createOpenUIDevtoolsSession,
+  splitOpenUIStreamChunks,
+  type OpenUIDevtoolsMutationLogEntry,
+  type OpenUIDevtoolsPrimitive,
+  type OpenUIDevtoolsSession,
+  type OpenUIDevtoolsSessionOptions,
+  type OpenUIDevtoolsSnapshot,
+  type OpenUIDiffLine,
+  type OpenUIStreamChunkMode,
+  type SplitOpenUIStreamOptions,
+} from './openui-devtools-session';
 export type {
   DevtoolsWritebackPayload,
   DevtoolsWritebackResult,

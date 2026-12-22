@@ -18,6 +18,7 @@ function manualChunks(id: string): string | undefined {
   if (normalizedId.includes('/node_modules/@xyflow/')) return 'xyflow';
   if (normalizedId.includes('/node_modules/@internationalized/date/')) return 'internationalized-date';
   if (/\/node_modules\/(?:clsx)\//.test(normalizedId)) return 'styling';
+  if (normalizedId.includes('/node_modules/@lucide/svelte/')) return 'lucide-icons';
   if (normalizedId.includes('/node_modules/svelte/')) return 'svelte-runtime';
   return undefined;
 }

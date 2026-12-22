@@ -168,6 +168,125 @@ export function measureSelectResponsiveTagFit(
   return fit < selectedValues.length ? fit : undefined;
 }
 
+export interface BatchPasteSelectOptions {
+  rawText: string;
+  separators?: readonly string[] | undefined;
+  existingOptions: readonly SelectOptionItem[];
+  selectedValues: readonly (string | number)[];
+  isMultiple: boolean;
+  allowCreate?: boolean | undefined;
+  maxCount?: number | undefined;
+}
+
+export interface BatchPasteSelectResult {
+  matchedValues: (string | number)[];
+  added: SelectOptionItem[];
+  unmatched: string[];
+  nextSelected: (string | number)[];
+  singleValue: string | number | undefined;
+}
+
+export const DEFAULT_BATCH_PASTE_SEPARATORS: readonly string[] = Object.freeze([
+  '\r\n',
+  '\n',
+  '\t',
+  ',',
+  ';',
+  '，',
+  '；',
+]);
+
+/**
+ * 批量粘贴分词与 O(1) 选项匹配引擎：
+ * 支持多行制表符列表或逗号/分号分隔文本一键粘贴为多选标签，
+ * 自动按 value / label 大小写不敏感匹配已有可选项、去重、遵守 `maxCount`，并在 `allowCreate` 下创建新标签。
+ */
+export function parseBatchPastedSelectTokens(input: BatchPasteSelectOptions): BatchPasteSelectResult | null {
+  const { rawText, existingOptions, selectedValues, isMultiple, allowCreate = false, maxCount } = input;
+  if (!rawText) return null;
+  const seps = input.separators && input.separators.length > 0 ? input.separators : DEFAULT_BATCH_PASTE_SEPARATORS;
+  if (!seps.some((sep) => rawText.includes(sep))) {
+    return null;
+  }
+
+  const escaped = [...seps]
+    .sort((a, b) => b.length - a.length)
+    .map((s) => s.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'))
+    .join('|');
+  const tokens = rawText
+    .split(new RegExp(escaped, 'gu'))
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (tokens.length === 0) return null;
+
+  const byExactValue = new Map<string, SelectOptionItem>();
+  const byLowerValue = new Map<string, SelectOptionItem>();
+  const byLowerLabel = new Map<string, SelectOptionItem>();
+
+  for (const opt of existingOptions) {
+    const valStr = String(opt.value);
+    if (!byExactValue.has(valStr)) byExactValue.set(valStr, opt);
+    if (!byLowerValue.has(valStr.toLowerCase())) byLowerValue.set(valStr.toLowerCase(), opt);
+    const lblLower = opt.label.trim().toLowerCase();
+    if (lblLower && !byLowerLabel.has(lblLower)) byLowerLabel.set(lblLower, opt);
+  }
+
+  const matchedValues: (string | number)[] = [];
+  const added: SelectOptionItem[] = [];
+  const unmatched: string[] = [];
+  const nextSelected: (string | number)[] = [...selectedValues];
+  const selectedKeySet = new Set(nextSelected.map((v) => `${typeof v}:${v}`));
+  let firstResolved: string | number | undefined;
+
+  const tryAppendSelected = (val: string | number): void => {
+    if (firstResolved === undefined) firstResolved = val;
+    if (!isMultiple) return;
+    const key = `${typeof val}:${val}`;
+    if (selectedKeySet.has(key)) return;
+    if (maxCount !== undefined && nextSelected.length >= maxCount) return;
+    selectedKeySet.add(key);
+    nextSelected.push(val);
+  };
+
+  for (const token of tokens) {
+    const lower = token.toLowerCase();
+    const hit = byExactValue.get(token) ?? byLowerValue.get(lower) ?? byLowerLabel.get(lower);
+    if (hit) {
+      if (!hit.disabled) {
+        matchedValues.push(hit.value);
+        tryAppendSelected(hit.value);
+      }
+      continue;
+    }
+    if (allowCreate) {
+      const createdOpt: SelectOptionItem = { value: token, label: token };
+      added.push(createdOpt);
+      byExactValue.set(token, createdOpt);
+      byLowerValue.set(lower, createdOpt);
+      byLowerLabel.set(lblLowerKey(token), createdOpt);
+      tryAppendSelected(token);
+    } else {
+      unmatched.push(token);
+    }
+  }
+
+  if (matchedValues.length === 0 && added.length === 0 && unmatched.length === 0) {
+    return null;
+  }
+
+  return {
+    matchedValues,
+    added,
+    unmatched,
+    nextSelected,
+    singleValue: firstResolved,
+  };
+}
+
+function lblLowerKey(s: string): string {
+  return s.trim().toLowerCase();
+}
+
 export function splitSelectTokenInput(
   rawVal: string,
   separators: readonly string[],
@@ -179,21 +298,21 @@ export function splitSelectTokenInput(
   if (!rawVal || separators.length === 0 || !separators.some((sep) => rawVal.includes(sep))) {
     return null;
   }
-  const escaped = separators.map((s) => s.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')).join('|');
-  const parts = rawVal.split(new RegExp(escaped)).map((s) => s.trim()).filter(Boolean);
-  if (parts.length === 0) return null;
-
-  const added: SelectOptionItem[] = [];
-  const nextSelected = [...selectedValues];
-  for (const part of parts) {
-    if (!existingOptions.some((o) => o.value === part || o.label === part)) {
-      added.push({ value: part, label: part });
-    }
-    if (isMultiple && !nextSelected.includes(part) && (maxCount === undefined || nextSelected.length < maxCount)) {
-      nextSelected.push(part);
-    }
-  }
-  return { added, nextSelected, singleValue: parts[0] };
+  const res = parseBatchPastedSelectTokens({
+    rawText: rawVal,
+    separators,
+    existingOptions,
+    selectedValues,
+    isMultiple,
+    allowCreate: true,
+    maxCount,
+  });
+  if (!res) return null;
+  return {
+    added: res.added,
+    nextSelected: res.nextSelected,
+    singleValue: res.singleValue !== undefined ? String(res.singleValue) : undefined,
+  };
 }
 
 export function shouldTriggerPickerLoadMore(

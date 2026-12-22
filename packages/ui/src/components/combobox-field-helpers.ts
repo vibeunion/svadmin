@@ -1,4 +1,5 @@
 import { definedReactiveOptions } from '@svadmin/core/options';
+import { observeDualOverlayGeometry } from '../overlay-geometry.js';
 import { buildComboboxVirtualRows, groupComboboxOptions } from './select-utils.js';
 import type { Snippet } from 'svelte';
 import { on } from 'svelte/events';
@@ -32,6 +33,10 @@ export interface ComboboxFieldProps extends Omit<
   maxTagCount?: number | 'responsive' | undefined;
   allowCreate?: boolean | undefined;
   allowClear?: boolean | undefined;
+  tokenSeparators?: readonly string[] | undefined;
+  splitOnPaste?: boolean | undefined;
+  autoAlignPopupWidth?: boolean | 'min' | number | undefined;
+  footer?: Snippet | undefined;
   size?: ComboboxSize | undefined;
   variant?: ControlVariant | undefined;
   status?: 'normal' | 'error' | 'warning' | 'success' | undefined;
@@ -39,6 +44,7 @@ export interface ComboboxFieldProps extends Omit<
   renderOption?: Snippet<[ComboboxOption, boolean]>;
   renderTag?: Snippet<[{ value: string | number; label: string; onClose: () => void }]>;
   onCreate?: ((input: string) => void | Promise<void>) | undefined;
+  onBatchPaste?: ((result: { matchedValues: (string | number)[]; addedValues: string[]; unmatchedTokens: string[] }) => void) | undefined;
   onSearch?: ((value: string) => Filter[]) | undefined;
   fetchSize?: number | undefined;
   requestTimeout?: number | undefined;
@@ -309,19 +315,34 @@ export function evaluateComboboxVirtualKeydown(options: {
 
 export function observeComboboxPopupRect(
   triggerButton: HTMLElement,
-  onRect: (rect: { top: number; left: number; width: number } | null) => void,
+  onRect: (rect: { top: number; left: number; width?: number | undefined; minWidth?: number | undefined } | null) => void,
+  options?: {
+    getPopup?: (() => HTMLElement | null | undefined) | undefined;
+    autoAlignPopupWidth?: boolean | 'min' | number | undefined;
+  },
 ): () => void {
-  const updateRect = () => {
-    const box = triggerButton.getBoundingClientRect();
-    onRect(box.width > 0 ? { top: box.bottom + 4, left: box.left, width: box.width } : null);
-  };
-  updateRect();
-  window.addEventListener('scroll', updateRect, true);
-  window.addEventListener('resize', updateRect);
-  return () => {
-    window.removeEventListener('scroll', updateRect, true);
-    window.removeEventListener('resize', updateRect);
-  };
+  const handle = observeDualOverlayGeometry({
+    getAnchor: () => triggerButton,
+    getPopup: () => options?.getPopup?.() ?? null,
+    side: 'bottom',
+    align: 'start',
+    sideOffset: 4,
+    autoAlignPopupWidth: options?.autoAlignPopupWidth ?? true,
+    onUpdate(placement) {
+      const box = triggerButton.getBoundingClientRect();
+      if (box.width <= 0 && box.height <= 0) {
+        onRect(null);
+        return;
+      }
+      onRect({
+        top: placement.top,
+        left: placement.left,
+        ...(placement.width !== undefined ? { width: placement.width } : {}),
+        ...(placement.minWidth !== undefined ? { minWidth: placement.minWidth } : {}),
+      });
+    },
+  });
+  return () => handle.destroy();
 }
 
 export function pickComboboxButtonRestProps(
@@ -340,6 +361,10 @@ export function pickComboboxButtonRestProps(
     maxTagCount: _mtc,
     allowCreate: _ac,
     allowClear: _acl,
+    tokenSeparators: _ts,
+    splitOnPaste: _sop,
+    autoAlignPopupWidth: _aapw,
+    footer: _ft,
     size: _sz,
     variant: _vr,
     status: _st,
@@ -347,6 +372,7 @@ export function pickComboboxButtonRestProps(
     renderOption: _ro,
     renderTag: _rt,
     onCreate: _ocr,
+    onBatchPaste: _obp,
     onSearch: _os,
     fetchSize: _fs,
     requestTimeout: _rto,

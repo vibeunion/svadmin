@@ -335,6 +335,7 @@ export type ProFormValueHook = (value: unknown, values: Record<string, unknown>)
 
 export interface ProFormContextValue {
   readonly values: Record<string, unknown>;
+  readonly rootValues?: Record<string, unknown> | undefined;
   readonly errors: Record<string, string | undefined>;
   readonly readonly: boolean;
   readonly disabled: boolean;

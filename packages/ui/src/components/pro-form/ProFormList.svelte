@@ -1,6 +1,6 @@
 <script lang="ts" generics="T = Record<string, unknown>">
   import { onDestroy, untrack, type Snippet } from 'svelte';
-  import DynamicFormList from '../DynamicFormList.svelte';
+  import DynamicFormList, { type FormListActionGuard } from '../DynamicFormList.svelte';
   import { useOptionalDeclarativeFormContext, type FormRule } from '../form-context.svelte.js';
   import {
     normalizeProFormFieldName,
@@ -37,9 +37,10 @@
     deleteIconProps?: { tooltipText?: string; disabled?: boolean } | false | undefined;
     onAfterAdd?: ((item: T, items: T[]) => void) | undefined;
     onBeforeRemove?: ((index: number, item: T) => boolean | Promise<boolean>) | undefined;
+    actionGuard?: FormListActionGuard<T> | undefined;
     itemRender?: Snippet<[{ item: T; index: number; body: Snippet; action: Snippet }]> | undefined;
     itemContainerRender?: Snippet<[{ item: T; index: number; content: Snippet }]> | undefined;
-    actionRef?: ((actions: { add: (item?: T) => void; remove: (index: number) => void; move: (from: number, to: number) => void; duplicate: (index: number) => void }) => void) | undefined;
+    actionRef?: ((actions: { add: (item?: T, insertIndex?: number) => void | Promise<void>; remove: (index: number) => void | Promise<void>; move: (from: number, to: number) => void; duplicate: (index: number) => void | Promise<void> }) => void) | undefined;
     onchange?: ((items: T[]) => void) | undefined;
     children?: Snippet<[{
       item: T;
@@ -80,6 +81,7 @@
     deleteIconProps,
     onAfterAdd,
     onBeforeRemove,
+    actionGuard,
     itemRender,
     itemContainerRender,
     actionRef,
@@ -244,6 +246,7 @@
     {deleteIconProps}
     {onAfterAdd}
     {onBeforeRemove}
+    {actionGuard}
     {itemRender}
     {itemContainerRender}
     {actionRef}

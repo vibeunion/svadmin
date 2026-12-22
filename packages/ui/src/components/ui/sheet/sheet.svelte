@@ -70,6 +70,7 @@
 	import { provideSheetContext } from "./sheet-context.js";
 	import type { HTMLAttributes } from "svelte/elements";
 	import { buildWatermarkOverlayStyle, getWatermarkContext } from "../../watermark-context.js";
+	import { createDragSafeBackdropGuard } from "../../../backdrop-dismiss-guard.js";
 	import {
 		acquireBodyScrollLock,
 		consumeSuppressedLowerEscape,
@@ -252,9 +253,15 @@
 						: true),
 	);
 
+	const backdropGuard = createDragSafeBackdropGuard();
 	let hasOpened = $state(false);
+	let prevOpenState = false;
 	$effect.pre(() => {
-		if (open) hasOpened = true;
+		if (open) {
+			hasOpened = true;
+			if (!prevOpenState) backdropGuard.markOpened();
+		}
+		prevOpenState = open;
 	});
 	const shouldMount = $derived(open || (!effectiveUnmountOnExit && hasOpened));
 
@@ -541,7 +548,9 @@
 			data-state={open ? "open" : "closed"}
 			style={joinInlineStyles(`z-index: ${stackZIndex}`, anatomy.styles.overlay)}
 			class={anatomy.classes.overlay}
-			onclick={() => { if (effectiveCloseOnOverlayClick) close(); }}
+			onpointerdown={(e) => backdropGuard.onBackdropPointerDown(e)}
+			onpointerup={(e) => backdropGuard.onBackdropPointerUp(e)}
+			onclick={(e) => { if (effectiveCloseOnOverlayClick && backdropGuard.shouldAllowDismiss(e)) close(); }}
 		></div>
 	{/if}
 
@@ -568,6 +577,7 @@
 		aria-busy={loading ? "true" : undefined}
 		class={cn(anatomy.classes.panel, className)}
 		style={joinInlineStyles(sizeInlineStyle, anatomy.styles.panel)}
+		onpointerdown={() => backdropGuard.onContentPointerDown()}
 		{...restProps}
 	>
 		{#if effectiveResizable}

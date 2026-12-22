@@ -46,6 +46,7 @@
     "check:ui-style": "bun run --cwd packages/ui build && bun run --cwd packages/ui test:css",
     "check:surface-style": "bun run --cwd packages/surface build && bun run --cwd packages/surface styles:check",
     "check:openui": "bun run check:ui-style && bun run check:surface-style && bun scripts/check-style-boundary.mjs --packages=ui,surface",
+    "check:ssr": "bun scripts/check-ssr-render.ts",
     "check:lite:ssr": "bun run --cwd packages/lite/example check && bun run --cwd packages/lite/example verify:ssr",
     "pack:check": "bun scripts/check-package-packs.ts",
     "doc:sync": "bun scripts/check-doc-sync.ts",
@@ -53,6 +54,7 @@
     "check:parity": "bun scripts/check-parity.ts --write",
     "check:parity:verify": "bun scripts/check-parity.ts --check",
     "scaffold": "bun scripts/svadmin-scaffold.ts",
+    "svadmin": "bun packages/create-svadmin/src/index.ts",
     "fmt": "bun fmt --no-script",
     "fmt:check": "bun fmt --no-script --check",
     "fmt:changed": "bun fmt --no-script --changed"

@@ -4,6 +4,12 @@
 
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import {
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
+  import { useComponentConfig } from './component-config.js';
   import TypographyText, { type TypographyEllipsisConfig, type TypographyType } from './TypographyText.svelte';
   import { cn } from '../utils.js';
 
@@ -24,6 +30,9 @@
     copyable = false,
     editable = false,
     ellipsis = false,
+    classNames,
+    styles,
+    style,
     class: className = '',
     children,
     onchange,
@@ -45,13 +54,28 @@
     copyable?: boolean;
     editable?: boolean;
     ellipsis?: boolean | TypographyEllipsisConfig;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Typography'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Typography'>> | undefined;
+    style?: string;
     class?: string;
     children?: Snippet;
     onchange?: ((text: string) => void) | undefined;
     oncopied?: (text: string) => void;
   } = $props();
 
+  const config = useComponentConfig();
   const effectiveLevel = $derived(heading ?? level);
+  const slotMap = $derived(
+    resolveSemanticAnatomy({
+      component: 'Typography',
+      props: { level: effectiveLevel, type, bold, disabled, copyable, editable },
+      baseStyles: { root: style },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
   const useTypographyFeatures = $derived(
     type !== 'default' ||
       disabled ||
@@ -70,7 +94,8 @@
 
 <svelte:element
   this={`h${effectiveLevel}`}
-  class={cn('svadmin-title', bold && 'font-bold', className)}
+  class={cn('svadmin-title', bold && 'font-bold', slotMap.classes.root, className)}
+  style={slotMap.styles.root}
   data-level={effectiveLevel}
   data-heading={effectiveLevel}
   data-type={type !== 'default' ? type : undefined}
@@ -93,7 +118,7 @@
       {ellipsis}
       {onchange}
       {oncopied}
-      class="svadmin-title__text"
+      class={cn("svadmin-title__text", slotMap.classes.content)}
     >
       {#if children}{@render children()}{:else}{text}{/if}
     </TypographyText>

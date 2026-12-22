@@ -64,7 +64,15 @@
     "mode": "local-state"
   },
   {
+    "file": "features/ecosystem-showcase/EcosystemV8Section.svelte",
+    "mode": "local-state"
+  },
+  {
     "file": "features/generative-workbench/GenerativeWorkbenchPage.svelte",
+    "mode": "local-state"
+  },
+  {
+    "file": "features/generative-workbench/WorkbenchOpenUIDevtoolsSection.svelte",
     "mode": "local-state"
   },
   {

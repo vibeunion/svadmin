@@ -8,6 +8,11 @@
 		CHECKBOX_GROUP_CONTEXT_KEY,
 		type CheckboxGroupContextValue,
 	} from "../../checkbox-group-context.js";
+	import {
+		resolveSemanticAnatomy,
+		type SemanticSlotResolver,
+		type SemanticSlotsFor,
+	} from "../../../semantic-anatomy.js";
 	import { useComponentConfig } from "../../component-config.js";
 	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
 
@@ -25,6 +30,9 @@
 		value,
 		size: sizeProp,
 		disabled: disabledProp,
+		classNames,
+		styles,
+		style,
 		class: className,
 		children: childrenProp,
 		onchange,
@@ -35,6 +43,8 @@
 		size?: CheckboxSize;
 		defaultChecked?: boolean;
 		defaultIndeterminate?: boolean;
+		classNames?: SemanticSlotResolver<SemanticSlotsFor<"Checkbox">> | undefined;
+		styles?: SemanticSlotResolver<SemanticSlotsFor<"Checkbox">> | undefined;
 		children?: Snippet;
 		onchange?: (checked: boolean) => void;
 		onChange?: (checked: boolean) => void;
@@ -71,6 +81,17 @@
 		groupContext && value !== undefined ? groupContext.isSelected(value) : checked
 	);
 	const effectiveDisabled = $derived(Boolean(disabled || groupContext?.disabled));
+	const slotMap = $derived(
+		resolveSemanticAnatomy({
+			component: "Checkbox",
+			props: { checked: effectiveChecked, indeterminate, disabled: effectiveDisabled, size: normalizedSize },
+			baseStyles: { root: typeof style === "string" ? style : undefined },
+			configClassNames: config.semanticClassNames,
+			configStyles: config.semanticStyles,
+			classNames,
+			styles,
+		}),
+	);
 
 	function handleCheckedChange(val: boolean | "indeterminate") {
 		const isChecked = val === true;
@@ -90,7 +111,8 @@
 		bind:ref
 		data-slot="checkbox"
 		data-size={normalizedSize}
-		class={cn("svadmin-checkbox", !childrenProp && className)}
+		class={cn("svadmin-checkbox", !childrenProp && slotMap.classes.root, !childrenProp && className)}
+		style={!childrenProp ? slotMap.styles.root : undefined}
 		checked={effectiveChecked}
 		bind:indeterminate
 		disabled={effectiveDisabled}
@@ -102,7 +124,8 @@
 		{#snippet children({ checked, indeterminate })}
 			<div
 				data-slot="checkbox-indicator"
-				class="svadmin-checkbox-indicator"
+				class={cn("svadmin-checkbox-indicator", slotMap.classes.indicator)}
+				style={slotMap.styles.indicator}
 			>
 				{#if checked}
 					<CheckIcon />
@@ -117,10 +140,11 @@
 {#if childrenProp}
 	<label
 		data-disabled={effectiveDisabled ? "true" : undefined}
-		class={cn("svadmin-checkbox-wrapper inline-flex items-center gap-2 cursor-pointer select-none text-sm text-foreground", effectiveDisabled && "cursor-not-allowed", className)}
+		class={cn("svadmin-checkbox-wrapper inline-flex items-center gap-2 cursor-pointer select-none text-sm text-foreground", effectiveDisabled && "cursor-not-allowed", slotMap.classes.root, className)}
+		style={slotMap.styles.root}
 	>
 		{@render checkboxControl()}
-		<span id={labelId} class="svadmin-checkbox-label">{@render childrenProp()}</span>
+		<span id={labelId} class={cn("svadmin-checkbox-label", slotMap.classes.label)} style={slotMap.styles.label}>{@render childrenProp()}</span>
 	</label>
 {:else}
 	{@render checkboxControl()}

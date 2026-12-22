@@ -69,6 +69,8 @@
     checkStrictly?: boolean | undefined;
     /** 多选/勾选回填策略：all 返回全部，parent 返回父节点，child 仅返回叶子 */
     showCheckedStrategy?: CheckedStrategy | undefined;
+    /** `showCheckedStrategy` 的统一命名属性 */
+    checkedStrategy?: CheckedStrategy | undefined;
     showSearch?: boolean | undefined;
     searchPlaceholder?: string | undefined;
     /** Maximum visible tags before showing +N. */
@@ -120,6 +122,7 @@
     checkable = false,
     checkStrictly = false,
     showCheckedStrategy = 'all',
+    checkedStrategy,
     showSearch = false,
     searchPlaceholder,
     maxTagCount = 2,
@@ -222,8 +225,9 @@
     return Array.isArray(raw[0]) ? (raw as PathValue[]) : [raw as PathValue];
   });
 
+  const effectiveCheckedStrategy = $derived<CheckedStrategy>(checkedStrategy ?? showCheckedStrategy);
   const displayedMultiPaths = $derived(
-    checkStrictly ? selectedPaths : filterCascaderCheckedPaths(selectedPaths, effectiveOptions, showCheckedStrategy),
+    checkStrictly ? selectedPaths : filterCascaderCheckedPaths(selectedPaths, effectiveOptions, effectiveCheckedStrategy),
   );
 
   const selectedMultiOptions = $derived(displayedMultiPaths.map((path) => getOptionsForPath(path)));
@@ -320,7 +324,7 @@
       {showCheckboxes}
       {checkable}
       {checkStrictly}
-      {showCheckedStrategy}
+      showCheckedStrategy={effectiveCheckedStrategy}
       {showSearch}
       {searchPlaceholder}
       {loadChildren}
@@ -462,7 +466,7 @@
               {showCheckboxes}
               {checkable}
               {checkStrictly}
-              {showCheckedStrategy}
+              showCheckedStrategy={effectiveCheckedStrategy}
               {showSearch}
               {searchPlaceholder}
               {loadChildren}

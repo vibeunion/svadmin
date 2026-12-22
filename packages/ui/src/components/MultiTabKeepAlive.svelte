@@ -2,6 +2,8 @@
   import { onDestroy } from 'svelte';
   import { X, Pin, RefreshCw, XCircle } from '@lucide/svelte';
   import { Button } from './ui/button/index.js';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
+  import { useComponentConfig } from './component-config.js';
   import { resolveIcon } from '../icons.js';
   import { cn } from '../utils.js';
 
@@ -69,6 +71,9 @@
     onrefresh?: ((tab: WorkspaceTab) => void) | undefined;
     /** 打开准入失败且未改动 tabs 时报告，由宿主决定提示或拒绝。 */
     onTabLimitReached?: ((detail: WorkspaceTabLimitReachedDetail) => void) | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'MultiTab'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'MultiTab'>> | undefined;
+    style?: string;
     class?: string;
   }
 
@@ -83,8 +88,13 @@
     oncloseall,
     onrefresh,
     onTabLimitReached,
+    classNames,
+    styles,
+    style,
     class: className = '',
   }: Props = $props();
+  const config = useComponentConfig();
+  const slotMap = $derived(resolveSemanticAnatomy({ component: 'MultiTab', props: { activeTabId, count: tabs.length, maxTabs }, baseStyles: { root: style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }));
 
   function handleSelect(tab: WorkspaceTab) {
     touchTab(tab);
@@ -529,9 +539,9 @@
   }
 </script>
 
-<div class={cn('flex items-center justify-between border-b border-border/80 bg-muted/30 px-2 text-xs select-none', className)}>
+<div class={cn('flex items-center justify-between border-b border-border/80 bg-muted/30 px-2 text-xs select-none', slotMap.classes.root, className)} style={slotMap.styles.root}>
   <!-- Tabs list -->
-  <div role="tablist" aria-label="Workspace tabs" aria-orientation="horizontal" class="flex items-center gap-1 overflow-x-auto py-1 scrollbar-none">
+  <div role="tablist" aria-label="Workspace tabs" aria-orientation="horizontal" class={cn("flex items-center gap-1 overflow-x-auto py-1 scrollbar-none", slotMap.classes.list)} style={slotMap.styles.list}>
     {#each tabs as tab (tab.id)}
       {@const isActive = tab.id === activeTabId}
       {@const TabIcon = tab.icon ? resolveIcon(tab.icon) : undefined}
@@ -548,8 +558,10 @@
           'group relative flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer border',
           isActive
             ? 'bg-card text-foreground border-border shadow-xs'
-            : 'bg-transparent text-muted-foreground border-transparent hover:bg-muted/60 hover:text-foreground'
+            : 'bg-transparent text-muted-foreground border-transparent hover:bg-muted/60 hover:text-foreground',
+          slotMap.classes.tab,
         )}
+        style={slotMap.styles.tab}
       >
         <div
           role="tab"
@@ -571,7 +583,8 @@
         {#if tab.closable !== false && !tab.pinned}
           <button
             type="button"
-            class="flex h-3.5 w-3.5 items-center justify-center rounded-full text-muted-foreground/60 hover:bg-destructive/10 hover:text-destructive transition-colors p-0 border-0 cursor-pointer"
+            class={cn("flex h-3.5 w-3.5 items-center justify-center rounded-full text-muted-foreground/60 hover:bg-destructive/10 hover:text-destructive transition-colors p-0 border-0 cursor-pointer", slotMap.classes.close)}
+            style={slotMap.styles.close}
             onclick={(e) => handleClose(e, tab.id)}
             oncontextmenu={(e) => handleContextMenu(e, tab.id)}
             aria-label={`Close ${tab.title}`}
@@ -585,7 +598,7 @@
   </div>
 
   <!-- Actions (Close All / Refresh) -->
-  <div class="flex items-center gap-1 ps-2 shrink-0">
+  <div class={cn("flex items-center gap-1 ps-2 shrink-0", slotMap.classes.extra)} style={slotMap.styles.extra}>
     {#if onrefresh}
       {@const curTab = tabs.find((t) => t.id === activeTabId)}
       {#if curTab}

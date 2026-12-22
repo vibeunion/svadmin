@@ -1,6 +1,12 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { formatAdminNumber } from '@svadmin/core';
+  import {
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
+  import { useComponentConfig } from './component-config.js';
   import { cn } from '../utils.js';
 
   interface Props {
@@ -22,6 +28,9 @@
     countFrom?: number;
     duration?: number;
     valueStyle?: string;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Statistic'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Statistic'>> | undefined;
+    style?: string;
     class?: string;
     formatter?: Snippet<[{ value: number | string; formatted: string }]>;
     children?: Snippet;
@@ -46,10 +55,26 @@
     countFrom = 0,
     duration = 600,
     valueStyle,
+    classNames,
+    styles,
+    style,
     class: className = '',
     formatter,
     children,
   }: Props = $props();
+
+  const config = useComponentConfig();
+  const slotMap = $derived(
+    resolveSemanticAnatomy({
+      component: 'Statistic',
+      props: { loading, trend, countUp },
+      baseStyles: { root: style, value: valueStyle },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
 
   const resolvedSeparator = $derived(
     separator !== undefined ? separator : typeof groupSeparator === 'string' ? groupSeparator : undefined,
@@ -105,9 +130,9 @@
   });
 </script>
 
-<div class={cn('svadmin-statistic', className)} aria-busy={loading || undefined}>
+<div class={cn('svadmin-statistic', slotMap.classes.root, className)} style={slotMap.styles.root} aria-busy={loading || undefined}>
   {#if title || resolvedTip}
-    <div class="svadmin-statistic__title">
+    <div class={cn("svadmin-statistic__title", slotMap.classes.title)} style={slotMap.styles.title}>
       {#if typeof title === 'string'}{title}{:else if title}{@render title()}{/if}
       {#if resolvedTip}
         {#if typeof resolvedTip === 'string'}
@@ -118,9 +143,9 @@
       {/if}
     </div>
   {/if}
-  <p class="svadmin-statistic__value" style={valueStyle}>
+  <p class={cn("svadmin-statistic__value", slotMap.classes.value)} style={slotMap.styles.value}>
     {#if prefix}
-      <span class="svadmin-statistic__affix">{#if typeof prefix === 'string'}{prefix}{:else}{@render prefix()}{/if}</span>
+      <span class={cn("svadmin-statistic__affix", slotMap.classes.prefix)} style={slotMap.styles.prefix}>{#if typeof prefix === 'string'}{prefix}{:else}{@render prefix()}{/if}</span>
     {/if}
     {#if loading}
       <span class="svadmin-statistic__skeleton" aria-hidden="true"></span>
@@ -131,7 +156,7 @@
       {display}
     {/if}
     {#if suffix}
-      <span class="svadmin-statistic__affix">{#if typeof suffix === 'string'}{suffix}{:else}{@render suffix()}{/if}</span>
+      <span class={cn("svadmin-statistic__affix", slotMap.classes.suffix)} style={slotMap.styles.suffix}>{#if typeof suffix === 'string'}{suffix}{:else}{@render suffix()}{/if}</span>
     {/if}
   </p>
   {#if trend || trendLabel}

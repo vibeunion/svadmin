@@ -294,6 +294,7 @@
       "version": "0.72.0",
       "bin": {
         "create-svadmin": "./dist/index.js",
+        "svadmin": "./dist/index.js",
       },
       "dependencies": {
         "@modelcontextprotocol/sdk": "1.32.2",

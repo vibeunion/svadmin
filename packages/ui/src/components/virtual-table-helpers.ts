@@ -223,3 +223,34 @@ export function bindVirtualColumnResize(
   window.addEventListener('mousemove', onMove);
   window.addEventListener('mouseup', onUp);
 }
+
+export function readVirtualColumnWidthsFromStorage(storageKey: string | undefined): Record<string, number> | null {
+  if (!storageKey || typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    const hydrated: Record<string, number> = {};
+    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof v === 'number' && Number.isFinite(v) && v >= 24 && v <= 2400) {
+        hydrated[k] = Math.round(v);
+      }
+    }
+    return hydrated;
+  } catch {
+    return null;
+  }
+}
+
+export function persistVirtualColumnWidthsToStorage(
+  storageKey: string | undefined,
+  widths: Readonly<Record<string, number>>,
+): void {
+  if (!storageKey || typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(storageKey, JSON.stringify(widths));
+  } catch {
+    // Ignore storage quota or private mode errors.
+  }
+}

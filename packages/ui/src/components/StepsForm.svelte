@@ -23,30 +23,12 @@
   import { withoutArrayFieldMetadata } from './fields/array-field-metadata.js';
   import type { FormRule } from './form-context.svelte.js';
   import { gridRowStyle, type ProFormColProps, type ProFormRowProps } from './auto-form-pro-utils.js';
-  import {
-    applyProFormTransforms,
-    getProFormPathValue,
-    isProFormThenable,
-    normalizeProFormFieldName,
-    provideProFormContext,
-    runFieldValidationRulesSyncOrAsync,
-    setProFormPathValue,
-    STEPS_FORM_CTX_KEY,
-    type ProFormContextValue,
-    type ProFormFieldName,
-    type ProFormInstance,
-    type ProFormValueHook,
-    type RegisteredStepFormEntry,
-    type StepsFormStepsProps,
-  } from './pro-form/pro-form-context.svelte.js';
+  import { applyProFormTransforms, getProFormPathValue, isProFormThenable, normalizeProFormFieldName, provideProFormContext, runFieldValidationRulesSyncOrAsync, setProFormPathValue, STEPS_FORM_CTX_KEY, type ProFormContextValue, type ProFormFieldName, type ProFormInstance, type ProFormValueHook, type RegisteredStepFormEntry, type StepsFormStepsProps } from './pro-form/pro-form-context.svelte.js';
   import { provideFormValuesContext } from './form-values-context.js';
-  import {
-    applyStepsConvertValues,
-    createStepsProFormInstance,
-    findFirstErrorStepIndex,
-    focusFirstActionableControlInField,
-    getDefaultForStepFieldType,
-  } from './pro-form/steps-form-helpers.js';
+  import { applyStepsConvertValues, createStepsProFormInstance, findFirstErrorStepIndex, focusFirstActionableControlInField, getDefaultForStepFieldType } from './pro-form/steps-form-helpers.js';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
+  import { useComponentConfig } from './component-config.js';
+  import { cn } from '../utils.js';
 
   const i18n = useTranslation();
 
@@ -79,6 +61,7 @@
     onStepChange?: ((step: number) => void) | undefined;
     onStepFinish?: (stepIndex: number, values: Record<string, unknown>) => Promise<boolean | undefined> | boolean | undefined;
     submitter?: Snippet<[{ step: number; total: number; prev: () => void; next: () => void; submit: () => void; submitting: boolean }]> | false;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'StepsForm'>> | undefined; styles?: SemanticSlotResolver<SemanticSlotsFor<'StepsForm'>> | undefined; style?: string | undefined; class?: string | undefined;
     children?: Snippet | undefined;
   }
 
@@ -106,9 +89,11 @@
     onSuccess,
     onStepChange,
     onStepFinish,
-    submitter,
+    submitter, classNames, styles, style, class: className = '',
     children,
   }: Props = $props();
+  const config = useComponentConfig();
+  const slotMap = $derived(resolveSemanticAnatomy({ component: 'StepsForm', props: { mode, bordered, layout, grid }, baseStyles: { root: [containerStyle, style].filter(Boolean).join('; ') || undefined }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }));
 
   let registeredSteps = $state<RegisteredStepFormEntry[]>([]);
   const steps = $derived<StepDef[]>(
@@ -680,7 +665,7 @@
   });
 </script>
 
-<div class="space-y-6" style={containerStyle} data-svadmin-component="StepsForm">
+<div class={cn("space-y-6", slotMap.classes.root, className)} style={slotMap.styles.root} data-svadmin-component="StepsForm">
   {#if permission.isLoading || form.loading}
     <Skeleton class="h-10 w-full" />
   {:else if !allowed || !configurationValid || (!form.ready && form.error)}
@@ -704,7 +689,7 @@
 
   <!-- Step content -->
   {#snippet stepFormBody()}
-    <form bind:this={element} class="space-y-5" style={grid ? gridRowStyle(rowProps) : undefined} novalidate onsubmit={submitEvent} in:fly={{ x: 30, duration: 250 }}>
+    <form bind:this={element} class={cn("space-y-5", slotMap.classes.body)} style={[grid ? gridRowStyle(rowProps) : undefined, slotMap.styles.body].filter(Boolean).join("; ") || undefined} novalidate onsubmit={submitEvent} in:fly={{ x: 30, duration: 250 }}>
       {#if submitError || form.error}
         <p role="alert">{submitError ?? i18n.t('common.operationFailed')}</p>
       {/if}

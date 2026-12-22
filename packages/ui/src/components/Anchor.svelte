@@ -23,6 +23,11 @@
 <script lang="ts">
   import { setContext, untrack, type Snippet } from 'svelte';
   import { useTranslation } from '@svadmin/core/i18n';
+  import {
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import Affix from './Affix.svelte';
   import { componentText, resolveComponentLocale } from './component-messages.js';
   import { hasComponentConfig, useComponentConfig } from './component-config.js';
@@ -47,6 +52,9 @@
     changeHash?: boolean;
     label?: string;
     getContainer?: (() => HTMLElement | Window | null) | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Anchor'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Anchor'>> | undefined;
+    style?: string;
     class?: string;
     children?: Snippet;
     onselect?: (id: string) => void;
@@ -65,6 +73,9 @@
     changeHash = false,
     label: labelProp,
     getContainer,
+    classNames,
+    styles,
+    style,
     class: className = '',
     children,
     onselect,
@@ -85,6 +96,17 @@
   let registeredIds = $state<string[]>([]);
   let active = $state(untrack(() => (items[0] ? resolveItemId(items[0]) : '')));
   let observer: IntersectionObserver | undefined;
+  const slotMap = $derived(
+    resolveSemanticAnatomy({
+      component: 'Anchor',
+      props: { direction, lineless, affix, active },
+      baseStyles: { root: style },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
 
   const allTargetIds = $derived.by(() => {
     const ids = new Set<string>();
@@ -199,12 +221,13 @@
 
 {#snippet anchorNav()}
   <nav
-    class={cn('svadmin-anchor', lineless && 'svadmin-anchor--lineless', className)}
+    class={cn('svadmin-anchor', lineless && 'svadmin-anchor--lineless', slotMap.classes.root, className)}
+    style={slotMap.styles.root}
     data-direction={direction}
     data-lineless={lineless ? 'true' : undefined}
     aria-label={label}
   >
-    <p class="svadmin-anchor__title">{label}</p>
+    <p class={cn("svadmin-anchor__title", slotMap.classes.title)} style={slotMap.styles.title}>{label}</p>
     <ul>
       {#each items as item (resolveItemId(item))}
         {@const itemId = resolveItemId(item)}
@@ -212,7 +235,8 @@
         <li style:padding-inline-start={`${Math.max(0, (item.level ?? 1) - 1) * 0.75}rem`}>
           <a
             href={`#${itemId}`}
-            class="svadmin-anchor__link"
+            class={cn("svadmin-anchor__link", slotMap.classes.link)}
+            style={slotMap.styles.link}
             class:is-active={active === itemId}
             aria-current={active === itemId ? 'location' : undefined}
             onclick={(e) => {

@@ -32,6 +32,9 @@ const DELETE_COMMENT_RE = /^(?:\/\/|#)\s*delete\s+(\$?[A-Za-z_][A-Za-z0-9_]{0,63
 const NON_WIDGET_CALLEES = new Set([
   'Surface',
   'Source',
+  'Query',
+  'Mutation',
+  'Computed',
   'Param',
   'BindFilter',
   'VisibleWhen',
@@ -145,7 +148,7 @@ export function mergeOpenUIStatements(
       orderedLhs.push(info.lhs);
       stmtByLhs.set(info.lhs, { text: stmtText, callee: info.callee });
       addedIdentifiers.push(info.lhs);
-      if (info.callee === 'Source') {
+      if (info.callee === 'Source' || info.callee === 'Query') {
         newlyAddedSources.push(info.lhs);
       } else if (!info.lhs.startsWith('$') && (!NON_WIDGET_CALLEES.has(info.callee) || OPENUI_CONTROL_MACROS.has(info.callee))) {
         newlyAddedWidgets.push(info.lhs);

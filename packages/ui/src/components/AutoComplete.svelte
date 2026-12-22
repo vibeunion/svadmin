@@ -19,6 +19,8 @@
   import type { BaseRecord, Filter } from '@svadmin/core';
   import { RotateCw, X } from '@lucide/svelte';
   import PopupPortal from './ui/popup-portal.svelte';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
+  import { cn } from '../utils.js';
   import { useComponentConfig, useRenderEmpty, type ControlVariant } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
 
@@ -60,6 +62,7 @@
     viewportHeight?: number;
     disabled?: boolean;
     id?: string;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'AutoComplete'>> | undefined; styles?: SemanticSlotResolver<SemanticSlotsFor<'AutoComplete'>> | undefined; style?: string;
     class?: string;
     'aria-label'?: string;
     'aria-describedby'?: string;
@@ -94,7 +97,7 @@
     itemHeight = 36,
     viewportHeight = 280,
     disabled: disabledProp,
-    id,
+    id, classNames, styles, style,
     class: className,
     'aria-label': ariaLabel,
     'aria-describedby': ariaDescribedby,
@@ -116,6 +119,7 @@
   });
   const resolvedVariant = $derived<ControlVariant | undefined>(variantProp ?? config.variant);
   const effectiveZIndex = $derived(config.zIndex ?? 1050);
+  const slotMap = $derived(resolveSemanticAnatomy({ component: 'AutoComplete', props: { disabled, size: resolvedSize, variant: resolvedVariant, status }, baseStyles: { root: style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }));
   const instanceId = $props.id();
   const inputId = $derived(id ?? `${instanceId}-input`);
   const listboxId = $derived(`${instanceId}-listbox`);
@@ -604,9 +608,9 @@
     aria-selected={option.value === value}
     aria-posinset={index + 1}
     aria-setsize={availableOptions.length}
-    class="autocomplete-option"
+    class={cn("autocomplete-option", slotMap.classes.option)}
     class:active={index === activeIndex}
-    style={rowStyle}
+    style={[rowStyle, slotMap.styles.option].filter(Boolean).join(";") || undefined}
     onmousedown={(event: MouseEvent) => event.preventDefault()}
     onclick={() => pick(option)}
   >
@@ -620,7 +624,8 @@
 {/snippet}
 
 <div
-  class="autocomplete {className ?? ''}"
+  class={cn("autocomplete", slotMap.classes.root, className)}
+  style={slotMap.styles.root}
   data-svadmin-component="AutoComplete"
   data-size={resolvedSize}
   data-variant={resolvedVariant}
@@ -632,6 +637,8 @@
 >
   <input
     bind:this={inputElement}
+    class={slotMap.classes.input}
+    style={slotMap.styles.input}
     id={inputId}
     type="text"
     role="combobox"
@@ -674,7 +681,8 @@
     <PopupPortal kind="popover" anchor={rootElement}>
       <div
         bind:this={popupElement}
-        class="autocomplete-popup"
+        class={cn("autocomplete-popup", slotMap.classes.dropdown)}
+        style={slotMap.styles.dropdown}
         style:position="fixed"
         style:top={`${popupCoords.top}px`}
         style:left={`${popupCoords.left}px`}
@@ -706,7 +714,7 @@
             {#if renderEmpty}
               <div class="autocomplete-state">{@render renderEmpty()}</div>
             {:else}
-              <div class="autocomplete-state">{i18n.t('select.noResults')}</div>
+              <div class={cn("autocomplete-state", slotMap.classes.empty)} style={slotMap.styles.empty}>{i18n.t('select.noResults')}</div>
             {/if}
           {:else if shouldVirtualize}
             <div style={`height:${virtualTotalHeight}px;position:relative;`}>

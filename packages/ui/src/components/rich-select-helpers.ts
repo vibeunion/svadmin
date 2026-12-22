@@ -31,6 +31,8 @@ export interface RichSelectProps {
   maxTagCount?: number | 'responsive' | undefined;
   maxTagPlaceholder?: ((omittedValues: SelectOptionItem[]) => string) | undefined;
   tokenSeparators?: string[] | undefined;
+  /** 多选或配置 `tokenSeparators` 时，粘贴多行/分隔符文本自动拆分为批量选中项（默认 `true`） */
+  splitOnPaste?: boolean | undefined;
   labelInValue?: boolean | undefined;
   optionLabelProp?: string | undefined;
   popupMatchSelectWidth?: boolean | number | undefined;
@@ -75,6 +77,7 @@ export interface RichSelectProps {
   onSearch?: ((query: string) => void) | undefined;
   onclear?: (() => void) | undefined;
   onCreate?: ((value: string) => void) | undefined;
+  onBatchPaste?: ((result: { matchedValues: (string | number)[]; addedValues: string[]; unmatchedTokens: string[] }) => void) | undefined;
   onDropdownVisibleChange?: ((open: boolean) => void) | undefined;
   onOpenChange?: ((open: boolean) => void) | undefined;
   onPopupScroll?: ((event: Event) => void) | undefined;
