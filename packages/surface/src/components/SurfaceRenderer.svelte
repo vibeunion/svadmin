@@ -420,7 +420,7 @@
           >@widget:{widget.id}</button>
         {/if}
         {#if WidgetComponent}
-          <WidgetComponent widgetId={widget.id} props={semantic ? withoutSurfaceAppearance(widget.props) : widget.props}
+          <WidgetComponent widgetId={widget.id} widgetType={widget.type} props={semantic ? withoutSurfaceAppearance(widget.props) : widget.props}
             data={presentSurfaceData(resolveSurfaceSourceData(widget, widget.binding ? sourceStates.get(widget.binding.sourceId) : undefined))}
             locale={activeLocale} messages={activeMessages}
             {...(registration?.getChildWidgetIds ? { renderChildWidgets: childWidgetsSlot } : {})}

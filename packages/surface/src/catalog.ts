@@ -11,6 +11,7 @@ import type { SurfaceMessages } from './localization.js';
 export { DEFAULT_SURFACE_CATALOG_VERSION, STYLED_SURFACE_CATALOG_VERSION } from './builtin-definitions.js';
 export interface SurfaceWidgetRendererProps {
   readonly widgetId: string;
+  readonly widgetType?: string;
   readonly props: JsonObject;
   readonly data: SurfaceWidgetDataState;
   readonly locale?: string;

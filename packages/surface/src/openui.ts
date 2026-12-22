@@ -160,6 +160,44 @@ export {
   type SanitizedOpenUIUrlResult,
   type UngroundedNumericClaim,
 } from './openui-security-eval.js';
+export {
+  DEFAULT_OPENUI_COMPONENT_GROUPS,
+  generateGroupedOpenUISystemPrompt,
+  routeSurfaceCatalogByIntent,
+  type GroupedOpenUISystemPromptOptions,
+  type GroupedOpenUISystemPromptResult,
+  type OpenUIComponentGroupSpec,
+  type RouteSurfaceCatalogOptions,
+  type RoutedSurfaceCatalogResult,
+} from './openui-catalog-router.js';
+export {
+  MAX_OPENUI_AST_DEPTH,
+  MAX_OPENUI_UNARY_RUN,
+  auditOpenUIAstSafety,
+  checkOpenUIActionCommitSafety,
+  createOptimisticMutationEnvelope,
+  detectOpenUIReferenceCycles,
+  evaluateKeyedOpenUIEach,
+  extractQuoteAwareOpenUIFences,
+  verifyOptimisticMutationVersion,
+  type ActionCommitSafetyInput,
+  type ActionCommitSafetyVerdict,
+  type ExtractedOpenUIFenceBlock,
+  type KeyedOpenUIEachItem,
+  type KeyedOpenUIEachResult,
+  type OpenUIAstSafetyReport,
+  type OptimisticMutationEnvelope,
+} from './openui-stream-hardening.js';
+export {
+  evaluateOpenUIProgramCompleteness,
+  runOpenUIBenchSuite,
+  scanOpenUIStreamPrefixConsistency,
+  type OpenUIBenchCase,
+  type OpenUIBenchFailureCategory,
+  type OpenUIBenchSuiteSummary,
+  type OpenUIProgramEvalReport,
+  type StreamPrefixConsistencyReport,
+} from './openui-bench-evaluator.js';
 
 /** Structural subset of @openuidev/lang-core's public types. The actual parser
  * factory is injected by the trusted host, avoiding a React/Zod/runtime dependency
