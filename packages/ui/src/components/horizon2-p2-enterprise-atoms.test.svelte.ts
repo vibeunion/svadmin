@@ -8,12 +8,12 @@ import Tour from './Tour.svelte';
 const mounted: Array<{ instance: Record<string, unknown>; host: HTMLElement }> = [];
 
 function mountComponent<T extends Record<string, unknown>>(
-  Comp: Parameters<typeof mount>[0],
+  Comp: unknown,
   props: Record<string, unknown>,
 ): { instance: T; host: HTMLElement } {
   const host = document.createElement('div');
   document.body.appendChild(host);
-  const instance = mount(Comp, { target: host, props }) as T;
+  const instance = mount(Comp as Parameters<typeof mount>[0], { target: host, props }) as T;
   mounted.push({ instance, host });
   flushSync();
   return { instance, host };

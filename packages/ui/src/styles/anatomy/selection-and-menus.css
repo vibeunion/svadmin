@@ -1262,10 +1262,10 @@
     opacity: 0;
     transform: translateY(-4px) scale(0.98);
     transition:
-      opacity var(--svadmin-motion-fast, 140ms) var(--svadmin-motion-easing, cubic-bezier(0.16, 1, 0.3, 1)),
-      transform var(--svadmin-motion-fast, 140ms) var(--svadmin-motion-easing, cubic-bezier(0.16, 1, 0.3, 1)),
-      overlay var(--svadmin-motion-fast, 140ms) allow-discrete,
-      display var(--svadmin-motion-fast, 140ms) allow-discrete;
+      opacity var(--svadmin-motion-fast) var(--svadmin-motion-easing),
+      transform var(--svadmin-motion-fast) var(--svadmin-motion-easing),
+      overlay var(--svadmin-motion-fast) allow-discrete,
+      display var(--svadmin-motion-fast) allow-discrete;
     transition-behavior: allow-discrete;
   }
 

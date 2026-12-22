@@ -21,12 +21,12 @@ import ThemeDesignLabPanel from './ThemeDesignLabPanel.svelte';
 const mounted: Array<{ instance: Record<string, unknown>; host: HTMLElement }> = [];
 
 function mountComp<T extends Record<string, unknown>>(
-  Comp: Parameters<typeof mount>[0],
+  Comp: unknown,
   props: Record<string, unknown>,
 ): { instance: T; host: HTMLElement } {
   const host = document.createElement('div');
   document.body.appendChild(host);
-  const instance = mount(Comp, { target: host, props }) as T;
+  const instance = mount(Comp as Parameters<typeof mount>[0], { target: host, props }) as T;
   mounted.push({ instance, host });
   flushSync();
   return { instance, host };
@@ -104,7 +104,7 @@ describe('Horizon-3 P1 & P2 — DesignLab 5-State Matrix, 86 Semantic Slots, Res
     const { host: swHost } = mountComp(Switch, {
       checked: true,
       checkedText: 'ON',
-      classNames: ({ props }) => ({
+      classNames: ({ props }: { readonly props: Readonly<Record<string, unknown>> }) => ({
         root: props['checked'] ? 'sw-root-on' : 'sw-root-off',
         thumb: 'sw-thumb-custom',
       }),
