@@ -5,6 +5,7 @@ import type { SurfaceCatalog, SurfacePolicy, SurfaceSpec, SurfaceWidget, Surface
 import { createOpenUIStatementGuard, SurfaceOpenUIError, OPENUI_LIMITS } from './workflows/openui-guard.js';
 
 export { SurfaceOpenUIError, OPENUI_LIMITS };
+export { resolveSurfaceInteractionParamPatch } from './reactive-params.js';
 export {
   buildCompactSurfaceOpenUIMessages,
   createCompactOpenUISignatureManifest,
@@ -99,17 +100,66 @@ export {
   type OpenUIExpressionContext,
 } from './openui-expressions.js';
 export {
+  buildMcpAppSandboxDescriptor,
+  createBidirectionalA2UIBridge,
   projectOpenUIToA2UIMessages,
   projectOpenUIToMatrixAppCard,
+  splitMcpAppsToolPayload,
+  type A2UICallerPermission,
+  type A2UIClientActionEnvelope,
   type A2UIJsonPointerOperation,
   type A2UIv09Envelope,
+  type BidirectionalA2UIBridge,
   type MatrixAppCardActionItem,
   type MatrixAppCardFieldItem,
   type MatrixAppCardMetricItem,
   type MatrixXiguAppCardV1,
+  type McpAppSandboxFrameDescriptor,
+  type McpAppsSplitToolResult,
   type ProjectMatrixCardOptions,
   type ProjectOpenUIChannelOptions,
+  type RegisteredA2UIRendererFunction,
 } from './openui-channels.js';
+export {
+  BUILTIN_FORMATTER_FUNCTIONS,
+  DEFAULT_OPENUI_FUNCTION_REGISTRY,
+  OPENUI_V1_EXTRA_FUNCTIONS,
+  compileTernaryConditionToVisibility,
+  createOpenUIFunctionRegistry,
+  createOpenUITernary,
+  defineOpenUIFunction,
+  evaluateOpenUICollectionV1,
+  isMultiLineStatementContinuation,
+  isOpenUITernary,
+  isTruthyOpenUIValue,
+  parseTopLevelTernaryStatement,
+  type CustomOpenUIFunctionSpec,
+  type OpenUIBuiltinV1FunctionName,
+  type OpenUIFunctionRegistry,
+  type OpenUITernaryExpr,
+  type ParsedTopLevelTernaryStatement,
+} from './openui-lang-v1.js';
+export {
+  areChartDataRefsResolved,
+  auditOpenUIDataIntegrity,
+  createOpenUIRevisionStack,
+  enforceRuntimeActionSlotAllowlist,
+  runBoundedOpenUIAutofix,
+  sanitizeOpenUIMarkdownUrls,
+  sanitizeOpenUIUrl,
+  type BoundedAutofixOptions,
+  type BoundedAutofixResult,
+  type DataIntegrityAuditOptions,
+  type DataIntegrityAuditReport,
+  type OpenUIRevisionEntry,
+  type OpenUIRevisionStack,
+  type RuntimeActionSlotPolicy,
+  type SanitizeMarkdownBeaconsOptions,
+  type SanitizeOpenUIUrlOptions,
+  type SanitizedMarkdownResult,
+  type SanitizedOpenUIUrlResult,
+  type UngroundedNumericClaim,
+} from './openui-security-eval.js';
 
 /** Structural subset of @openuidev/lang-core's public types. The actual parser
  * factory is injected by the trusted host, avoiding a React/Zod/runtime dependency

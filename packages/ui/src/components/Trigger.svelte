@@ -37,6 +37,8 @@
     autoFitPopupMinWidth?: boolean | undefined;
     autoFitPosition?: boolean | undefined;
     alignPoint?: boolean | undefined;
+    /** 启用多级浮层光标斜移几何安全三角走廊（默认 `true`）。 */
+    safeTriangle?: boolean | undefined;
     unmountOnExit?: boolean | undefined;
     showArrow?: boolean | undefined;
     disabled?: boolean | undefined;
@@ -87,6 +89,8 @@
     type Placement,
     type VirtualElement,
   } from '@floating-ui/dom';
+  import { createHoverSafeTriangleController } from '../overlay-geometry.js';
+  import { computeNextOverlayZIndex, useParentOverlayZIndex } from '../z-index-context.js';
   import { cn } from '../utils.js';
   import { hasComponentConfig, resolvePopupContainer, useComponentConfig } from './component-config.js';
 
@@ -132,6 +136,7 @@
     autoFitPopupMinWidth = false,
     autoFitPosition = true,
     alignPoint = false,
+    safeTriangle = true,
     unmountOnExit = true,
     showArrow = false,
     disabled: disabledProp,
@@ -157,8 +162,10 @@
 
   const config = useComponentConfig();
   const configProvided = hasComponentConfig();
+  const parentOverlayZIndex = useParentOverlayZIndex();
   const disabled = $derived(disabledProp ?? config.componentDisabled);
   const uid = $props.id();
+  const safeTriangleGuard = createHoverSafeTriangleController();
 
   let internalVisible = $state(false);
   let initializedDefault = false;
@@ -174,7 +181,12 @@
   const isOpen = $derived(!disabled && (popupVisible !== undefined ? popupVisible : internalVisible));
   const triggers = $derived<TriggerAction[]>(Array.isArray(trigger) ? trigger : [trigger]);
   const effectiveZIndex = $derived(
-    zIndexProp ?? (configProvided ? (Number.isFinite(config.zIndex) ? config.zIndex : 1000) + 50 : undefined),
+    computeNextOverlayZIndex({
+      explicitZIndex: zIndexProp,
+      parentZIndex: parentOverlayZIndex,
+      configBaseZIndex: configProvided && Number.isFinite(config.zIndex) ? config.zIndex : undefined,
+      kind: 'popup',
+    }),
   );
 
   let triggerRef = $state<HTMLElement | null>(null);
@@ -404,23 +416,38 @@
     enterTimer = setTimeout(() => setOpen(true), effectiveEnterDelay);
   }
 
+  let lastPointer = { clientX: 0, clientY: 0 };
   function scheduleClose(): void {
     clearTimers();
     if (effectiveLeaveDelay <= 0) {
       setOpen(false);
       return;
     }
-    leaveTimer = setTimeout(() => setOpen(false), effectiveLeaveDelay);
+    const attemptClose = () => {
+      if (safeTriangle && popupRef) {
+        const r = popupRef.getBoundingClientRect();
+        if (safeTriangleGuard.shouldHoldOpen(lastPointer, { top: r.top, left: r.left, width: r.width, height: r.height })) {
+          leaveTimer = setTimeout(attemptClose, Math.max(60, effectiveLeaveDelay));
+          return;
+        }
+      }
+      safeTriangleGuard.reset();
+      setOpen(false);
+    };
+    leaveTimer = setTimeout(attemptClose, effectiveLeaveDelay);
   }
 
   function handleMouseEnter(event: MouseEvent): void {
     if (!hasTrigger('hover') && !interestInvoker) return;
+    safeTriangleGuard.reset();
     if (alignPoint) pointAnchor = { x: event.clientX, y: event.clientY };
     scheduleOpen();
   }
 
-  function handleMouseLeave(): void {
+  function handleMouseLeave(event: MouseEvent): void {
     if (!hasTrigger('hover') && !interestInvoker) return;
+    lastPointer = { clientX: event.clientX, clientY: event.clientY };
+    if (safeTriangle) safeTriangleGuard.recordExitPoint(lastPointer);
     scheduleClose();
   }
 
@@ -462,6 +489,7 @@
   style={cssAnchor ? `anchor-name:${anchorToken};` : undefined}
   aria-controls={isOpen ? `svadmin-trigger-popup-${uid}` : undefined}
   onmouseenter={handleMouseEnter}
+  onmousemove={(e) => { lastPointer = { clientX: e.clientX, clientY: e.clientY }; }}
   onmouseleave={handleMouseLeave}
   onclick={handleClick}
   onkeydown={(e) => {
@@ -525,9 +553,9 @@
       style:left={`${popupCoords.left}px`}
       style:width={popupCoords.width !== undefined ? `${popupCoords.width}px` : undefined}
       style:min-width={popupCoords.minWidth !== undefined ? `${popupCoords.minWidth}px` : undefined}
-      style:z-index={effectiveZIndex ?? 'var(--svadmin-z-index-popup, 1050)'}
+      style:z-index={effectiveZIndex}
       style:visibility={isOpen && !positioned ? 'hidden' : undefined}
-      onmouseenter={() => { if (hasTrigger('hover')) clearTimers(); }}
+      onmouseenter={() => { if (hasTrigger('hover')) { safeTriangleGuard.reset(); clearTimers(); } }}
       onmouseleave={handleMouseLeave}
     >
       {#if showArrow}

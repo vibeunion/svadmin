@@ -53,6 +53,8 @@
     disabled?: boolean | undefined;
     shortcutsPosition?: 'left' | 'right' | 'bottom' | undefined;
     dayStartOfWeek?: number | undefined;
+    fixedTime?: boolean | undefined;
+    clearRangeOnReselect?: boolean | undefined;
     extra?: Snippet | undefined;
     onapply: (next: DateRangeInputValue) => void;
     onclear: () => void;
@@ -81,6 +83,8 @@
     disabled = false,
     shortcutsPosition = 'left',
     dayStartOfWeek = 1,
+    fixedTime = false,
+    clearRangeOnReselect = false,
     extra,
     onapply,
     onclear,
@@ -131,6 +135,7 @@
 
   let pendingStart = $state<string | null>(null);
   let hoverIso = $state<string | null>(null);
+  let hoveredPresetRange = $state<{ start: string | null; end: string | null } | null>(null);
   let draftStartDate = $state<string | null>(untrack(() => extractRangeCivilParts(value?.start, { instantMode, timeZone, showSecond }).date));
   let draftEndDate = $state<string | null>(untrack(() => extractRangeCivilParts(value?.end, { instantMode, timeZone, showSecond }).date));
   let draftStartTime = $state(untrack(() => extractRangeCivilParts(value?.start, { instantMode, timeZone, showSecond }).time));
@@ -141,10 +146,16 @@
     const endParts = extractRangeCivilParts(value?.end, civilOptions);
     draftStartDate = startParts.date;
     draftEndDate = endParts.date;
-    draftStartTime = startParts.time;
-    draftEndTime = endParts.time;
+    if (!fixedTime || (!value?.start && !value?.end)) {
+      draftStartTime = startParts.time;
+      draftEndTime = endParts.time;
+    } else {
+      if (value?.start) draftStartTime = startParts.time;
+      if (value?.end) draftEndTime = endParts.time;
+    }
     pendingStart = null;
     hoverIso = null;
+    hoveredPresetRange = null;
   });
 
   const optionalDateOptions = $derived({
@@ -264,11 +275,35 @@
     onapply({ start: startVal, end: endVal });
   }
 
+  function applyPreset(preset: DateRangePreset): void {
+    if (disabled || !presetAllowed(preset)) return;
+    hoveredPresetRange = null;
+    if (fixedTime && withTime) {
+      const sDate = extractRangeCivilParts(preset.value.start, civilOptions).date;
+      const eDate = extractRangeCivilParts(preset.value.end, civilOptions).date;
+      commitDates(sDate, eDate);
+      return;
+    }
+    onapply({ ...preset.value });
+  }
+
+  function setPresetHover(preset: DateRangePreset | null): void {
+    if (!preset || disabled || !presetAllowed(preset)) {
+      hoveredPresetRange = null;
+      return;
+    }
+    hoveredPresetRange = {
+      start: extractRangeCivilParts(preset.value.start, civilOptions).date,
+      end: extractRangeCivilParts(preset.value.end, civilOptions).date,
+    };
+  }
+
   function handleDayClick(iso: string, isDisabled: boolean): void {
     if (disabled || isDisabled) return;
+    hoveredPresetRange = null;
     if (pendingStart === null) {
       pendingStart = iso;
-      hoverIso = iso;
+      hoverIso = clearRangeOnReselect ? null : iso;
       draftStartDate = iso;
       draftEndDate = null;
       return;
@@ -294,8 +329,16 @@
     commitDates(draftStartDate, draftEndDate);
   }
 
-  const previewStart = $derived(pendingStart ?? draftStartDate);
-  const previewEnd = $derived(pendingStart ? (hoverIso ?? pendingStart) : draftEndDate);
+  const isPresetHoverActive = $derived(hoveredPresetRange !== null);
+  const previewStart = $derived(hoveredPresetRange ? hoveredPresetRange.start : (pendingStart ?? draftStartDate));
+  const previewEnd = $derived(
+    hoveredPresetRange
+      ? hoveredPresetRange.end
+      : pendingStart
+        ? (hoverIso ?? pendingStart)
+        : draftEndDate,
+  );
+  const isHoverPreviewActive = $derived(Boolean(pendingStart) || isPresetHoverActive);
   const canConfirm = $derived(
     !disabled &&
     (Boolean(draftStartDate) || allowEmptyStart) &&
@@ -326,10 +369,13 @@
         <button
           type="button"
           class="svadmin-date-range-panel__preset"
+          data-preset-index={index}
           disabled={disabled || !allowed}
-          onclick={() => {
-            if (!disabled && allowed) onapply({ ...preset.value });
-          }}
+          onmouseenter={() => setPresetHover(preset)}
+          onmouseleave={() => setPresetHover(null)}
+          onfocus={() => setPresetHover(preset)}
+          onblur={() => setPresetHover(null)}
+          onclick={() => applyPreset(preset)}
         >
           {preset.label}
         </button>
@@ -457,13 +503,14 @@
                   aria-pressed={rangeState.isStart || rangeState.isEnd}
                   data-iso={day.iso}
                   data-in-range={rangeState.inRange ? 'true' : undefined}
-                  data-hover-preview={pendingStart && rangeState.inRange ? 'true' : undefined}
+                  data-hover-preview={isHoverPreviewActive && rangeState.inRange ? 'true' : undefined}
+                  data-preset-preview={isPresetHoverActive && rangeState.inRange ? 'true' : undefined}
                   data-range-edge={rangeState.isStart ? 'start' : rangeState.isEnd ? 'end' : undefined}
                   class="svadmin-date-range-panel__day"
                   class:is-outside={day.outside}
                   class:is-today={day.today && !day.outside}
                   class:is-in-range={rangeState.inRange}
-                  class:is-in-hover-range={Boolean(pendingStart && rangeState.inRange)}
+                  class:is-in-hover-range={isHoverPreviewActive && rangeState.inRange}
                   class:is-selected={rangeState.isStart || rangeState.isEnd}
                   data-day-iso={day.iso}
                   data-outside={day.outside ? 'true' : undefined}
@@ -493,7 +540,18 @@
       <div class="flex flex-wrap gap-1 border-t border-border p-2" data-shortcuts-position="bottom">
         {#each presets as preset, index (index)}
           {@const allowed = presetAllowed(preset)}
-          <Button type="button" variant="ghost" size="sm" disabled={disabled || !allowed} onclick={() => { if (!disabled && allowed) onapply({ ...preset.value }); }}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            data-preset-index={index}
+            disabled={disabled || !allowed}
+            onmouseenter={() => setPresetHover(preset)}
+            onmouseleave={() => setPresetHover(null)}
+            onfocus={() => setPresetHover(preset)}
+            onblur={() => setPresetHover(null)}
+            onclick={() => applyPreset(preset)}
+          >
             {preset.label}
           </Button>
         {/each}

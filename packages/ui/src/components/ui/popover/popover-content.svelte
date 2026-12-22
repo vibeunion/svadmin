@@ -14,6 +14,12 @@
 		sanitizeCssAnchorToken,
 		supportsCssAnchorPositioning,
 	} from "../../../anchor-positioning.js";
+	import {
+		observeDualOverlayGeometry,
+		type OverlayPlacementAlign,
+		type OverlayPlacementSide,
+	} from "../../../overlay-geometry.js";
+	import { useParentOverlayZIndex } from "../../../z-index-context.js";
 	import PopupPortal from "../popup-portal.svelte";
 	import {
 		POPOVER_TRIGGER_CONTEXT_KEY,
@@ -28,6 +34,7 @@
 		classNames,
 		styles: slotStyles,
 		align = "center",
+		side = "bottom",
 		sideOffset = 4,
 		zIndex,
 		showArrow = true,
@@ -49,12 +56,13 @@
 	} = $props();
 
 	const config = useComponentConfig();
+	const parentZIndex = useParentOverlayZIndex();
 	const triggerCtx = getContext<PopoverTriggerContextValue | undefined>(POPOVER_TRIGGER_CONTEXT_KEY);
 	const rootAnatomy = $derived(triggerCtx?.getAnatomy?.());
 	const localAnatomy = $derived(
 		resolveSemanticAnatomy({
 			component: "Popover",
-			props: { align, sideOffset, showArrow },
+			props: { align, side, sideOffset, showArrow },
 			configClassNames: config.semanticClassNames,
 			configStyles: config.semanticStyles,
 			classNames,
@@ -73,10 +81,42 @@
 			? `position-anchor:${popAnchorToken};position-try-fallbacks:${resolvePositionTryFallbacks('bottom', true) ?? 'flip-block'}`
 			: undefined,
 	);
+
+	let dualResolvedSide = $state<OverlayPlacementSide>('bottom');
+	let dualAvailableMaxHeight = $state<number | undefined>(undefined);
+	let dualReferenceHidden = $state(false);
+
 	$effect(() => {
 		if (cssAnchorSupported && anchor) {
 			anchor.style.setProperty('anchor-name', popAnchorToken);
 		}
+	});
+
+	$effect(() => {
+		const popupEl = ref;
+		const anchorEl =
+			anchor ??
+			(typeof document !== 'undefined'
+				? document.querySelector<HTMLElement>('[data-slot="popover-trigger"][data-state="open"], [aria-expanded="true"][aria-haspopup="listbox"], [aria-expanded="true"][aria-haspopup="dialog"]')
+				: null);
+		if (!popupEl || !anchorEl || typeof window === 'undefined') return;
+		const normalizedSide: OverlayPlacementSide =
+			side === 'top' || side === 'left' || side === 'right' ? side : 'bottom';
+		const normalizedAlign: OverlayPlacementAlign =
+			align === 'start' || align === 'end' ? align : 'center';
+		const handle = observeDualOverlayGeometry({
+			getAnchor: () => anchorEl,
+			getPopup: () => popupEl,
+			side: normalizedSide,
+			align: normalizedAlign,
+			sideOffset,
+			onUpdate: (placement) => {
+				dualResolvedSide = placement.resolvedSide;
+				dualAvailableMaxHeight = placement.availableMaxHeight;
+				dualReferenceHidden = placement.referenceHidden;
+			},
+		});
+		return () => handle.destroy();
 	});
 
 	$effect(() => {
@@ -85,6 +125,17 @@
 			triggerCtx?.setContentNode(null);
 		};
 	});
+
+	const resolvedZIndexStyle = $derived(
+		zIndex !== undefined
+			? `z-index:${zIndex}`
+			: parentZIndex !== undefined
+				? `z-index:var(--svadmin-z-index-popup, ${parentZIndex + 30})`
+				: `z-index:var(--svadmin-z-index-popup, 1050)`,
+	);
+	const dualMaxHeightVar = $derived(
+		dualAvailableMaxHeight !== undefined ? `--svadmin-overlay-max-height:${dualAvailableMaxHeight}px` : undefined,
+	);
 
 	function handleMouseEnter(event: MouseEvent): void {
 		if (triggerCtx?.hasTrigger?.("hover") ?? triggerCtx?.getTrigger() === "hover") {
@@ -113,15 +164,18 @@
 	}
 </script>
 
-<PopupPortal kind="popover" {anchor} {...portalProps}>
+<PopupPortal kind="popover" {anchor} {...(zIndex !== undefined ? { zIndex } : {})} {...portalProps}>
 	{#if child}
 		<PopoverPrimitive.Content
 			bind:ref
 			{align}
+			{side}
 			{sideOffset}
+			data-dual-overlay-side={dualResolvedSide}
+			data-reference-hidden={dualReferenceHidden ? "true" : undefined}
 			data-css-anchor-active={cssAnchorSupported && anchor ? "true" : undefined}
 			data-watermark-inherit={watermarkOverlayStyle ? "true" : undefined}
-			style={joinInlineStyles(zIndex !== undefined ? `z-index:${zIndex}` : undefined, cssAnchorPopupStyle, typeof styleProp === "string" ? styleProp : undefined, rootAnatomy?.styles.content, localAnatomy.styles.content)}
+			style={joinInlineStyles(resolvedZIndexStyle, dualMaxHeightVar, cssAnchorPopupStyle, typeof styleProp === "string" ? styleProp : undefined, rootAnatomy?.styles.content, localAnatomy.styles.content)}
 			class={cn("svadmin-popover-content relative", rootAnatomy?.classes.content, localAnatomy.classes.content, className)}
 			onmouseenter={handleMouseEnter}
 			onmouseleave={handleMouseLeave}
@@ -134,10 +188,13 @@
 		<PopoverPrimitive.Content
 			bind:ref
 			{align}
+			{side}
 			{sideOffset}
+			data-dual-overlay-side={dualResolvedSide}
+			data-reference-hidden={dualReferenceHidden ? "true" : undefined}
 			data-css-anchor-active={cssAnchorSupported && anchor ? "true" : undefined}
 			data-watermark-inherit={watermarkOverlayStyle ? "true" : undefined}
-			style={joinInlineStyles(zIndex !== undefined ? `z-index:${zIndex}` : undefined, cssAnchorPopupStyle, typeof styleProp === "string" ? styleProp : undefined, rootAnatomy?.styles.content, localAnatomy.styles.content)}
+			style={joinInlineStyles(resolvedZIndexStyle, dualMaxHeightVar, cssAnchorPopupStyle, typeof styleProp === "string" ? styleProp : undefined, rootAnatomy?.styles.content, localAnatomy.styles.content)}
 			class={cn("svadmin-popover-content relative", rootAnatomy?.classes.content, localAnatomy.classes.content, className)}
 			onmouseenter={handleMouseEnter}
 			onmouseleave={handleMouseLeave}

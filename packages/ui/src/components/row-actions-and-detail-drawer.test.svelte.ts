@@ -26,7 +26,7 @@ describe('RowActions and DetailDrawer', () => {
 
     await fireEvent.click(within(rowActions).getByRole('button', { name: 'More actions' }));
     const menu = view.getByRole('menu', { name: 'More actions' });
-    expect(menu.parentElement).toBe(document.body);
+    expect(menu.closest('.svadmin-popup-scope')?.parentElement).toBe(document.body);
     expect(rowActions.contains(menu)).toBe(false);
     expect((menu as HTMLElement).style.position).toBe('fixed');
     const docsLink = within(menu).getByRole('menuitem', { name: 'Docs' });
@@ -59,7 +59,7 @@ describe('RowActions and DetailDrawer', () => {
     trigger.focus();
     await fireEvent.keyDown(trigger, { key: 'ArrowDown' });
     const menu = view.getByRole('menu', { name: 'More actions' });
-    expect(menu.parentElement).toBe(document.body);
+    expect(menu.closest('.svadmin-popup-scope')?.parentElement).toBe(document.body);
     const items = within(menu).getAllByRole('menuitem');
     const enabledItems = items.filter((item) => !(item as HTMLElement).matches(':disabled, [aria-disabled="true"]'));
     await waitFor(() => expect(document.activeElement).toBe(items[0]));

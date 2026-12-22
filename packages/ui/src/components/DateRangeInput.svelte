@@ -51,6 +51,8 @@
     presets?: DateRangePreset[] | undefined;
     shortcutsPosition?: 'left' | 'right' | 'bottom' | undefined;
     dayStartOfWeek?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | undefined;
+    fixedTime?: boolean | undefined;
+    clearRangeOnReselect?: boolean | undefined;
     inputReadOnly?: boolean | undefined;
     extra?: Snippet | undefined;
     startId?: string | undefined;
@@ -99,6 +101,8 @@
     presets = [],
     shortcutsPosition = 'left',
     dayStartOfWeek = 1,
+    fixedTime = false,
+    clearRangeOnReselect = false,
     inputReadOnly = true,
     extra,
     startId,
@@ -386,6 +390,8 @@
           {disabled}
           {shortcutsPosition}
           {dayStartOfWeek}
+          {fixedTime}
+          {clearRangeOnReselect}
           {extra}
           onapply={(next) => {
             value = next;

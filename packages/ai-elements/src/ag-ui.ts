@@ -454,3 +454,246 @@ export function createAgUiAgentProvider(options: CreateAgUiAgentProviderOptions)
       : {}),
   };
 }
+
+export type AgUiJsonPatchOperation =
+  | { readonly op: 'add' | 'replace'; readonly path: string; readonly value: unknown }
+  | { readonly op: 'remove'; readonly path: string }
+  | { readonly op: 'move' | 'copy'; readonly from: string; readonly path: string }
+  | { readonly op: 'test'; readonly path: string; readonly value: unknown };
+
+export interface AgUiStateDeltaResult {
+  readonly ok: boolean;
+  readonly state: Record<string, unknown>;
+  readonly params: Record<string, unknown>;
+  readonly error?: string;
+}
+
+const MAX_PATCH_OPS = 256;
+const MAX_POINTER_DEPTH = 16;
+
+function deepCloneJsonValue<T>(val: T): T {
+  if (val === null || typeof val !== 'object') return val;
+  if (Array.isArray(val)) return val.map((item) => deepCloneJsonValue(item)) as unknown as T;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+    if (!UNSAFE_OBJECT_KEYS.has(k)) out[k] = deepCloneJsonValue(v);
+  }
+  return out as T;
+}
+
+function deepJsonEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((v, idx) => deepJsonEqual(v, b[idx]));
+  }
+  const ak = Object.keys(a as Record<string, unknown>);
+  const bk = Object.keys(b as Record<string, unknown>);
+  if (ak.length !== bk.length) return false;
+  return ak.every((k) => Object.hasOwn(b, k) && deepJsonEqual((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+}
+
+function parseJsonPointer(pointer: string): string[] {
+  if (pointer === '') return [];
+  if (!pointer.startsWith('/')) {
+    throw new Error(`Invalid RFC 6901 JSON Pointer "${pointer}"`);
+  }
+  const tokens = pointer
+    .slice(1)
+    .split('/')
+    .map((seg) => seg.replace(/~1/gu, '/').replace(/~0/gu, '~'));
+  if (tokens.length > MAX_POINTER_DEPTH) {
+    throw new Error(`JSON Pointer exceeded maximum depth (${MAX_POINTER_DEPTH})`);
+  }
+  for (const token of tokens) {
+    if (UNSAFE_OBJECT_KEYS.has(token)) {
+      throw new Error(`Unsafe JSON Pointer key "${token}" rejected`);
+    }
+  }
+  return tokens;
+}
+
+function readPointerTarget(root: Record<string, unknown>, tokens: readonly string[]): unknown {
+  let current: unknown = root;
+  for (const token of tokens) {
+    if (current === null || typeof current !== 'object') {
+      throw new Error(`Cannot traverse non-container at segment "${token}"`);
+    }
+    if (Array.isArray(current)) {
+      const idx = Number(token);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= current.length) {
+        throw new Error(`Array index "${token}" out of bounds`);
+      }
+      current = current[idx];
+    } else {
+      if (!Object.hasOwn(current, token)) {
+        throw new Error(`Missing object key "${token}"`);
+      }
+      current = (current as Record<string, unknown>)[token];
+    }
+  }
+  return current;
+}
+
+function resolveParentContainer(
+  root: Record<string, unknown>,
+  tokens: readonly string[],
+): { readonly parent: Record<string, unknown> | unknown[]; readonly key: string } {
+  if (tokens.length === 0) {
+    throw new Error('Root state replacement requires STATE_SNAPSHOT or non-empty pointer');
+  }
+  const parentTokens = tokens.slice(0, -1);
+  const key = tokens.at(-1) ?? '';
+  const parent = readPointerTarget(root, parentTokens);
+  if (parent === null || typeof parent !== 'object') {
+    throw new Error(`Parent path "/${parentTokens.join('/')}" is not an object or array`);
+  }
+  return { parent: parent as Record<string, unknown> | unknown[], key };
+}
+
+/**
+ * Extracts OpenUI reactive `$var` parameter bindings from an AG-UI state snapshot.
+ * Collects top-level `$foo` keys (normalized to `foo`), `state.params`, and `state.$params`.
+ */
+export function extractOpenUIParamsFromAgUiState(
+  state: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
+  const params: Record<string, unknown> = {};
+  for (const bucketKey of ['params', '$params'] as const) {
+    const bucket = state[bucketKey];
+    if (bucket && typeof bucket === 'object' && !Array.isArray(bucket)) {
+      for (const [k, v] of Object.entries(bucket as Record<string, unknown>)) {
+        const clean = k.startsWith('$') ? k.slice(1) : k;
+        if (clean && !UNSAFE_OBJECT_KEYS.has(clean)) params[clean] = v;
+      }
+    }
+  }
+  for (const [k, v] of Object.entries(state)) {
+    if (k === '$params') continue;
+    if (k.startsWith('$') && k.length > 1) {
+      const clean = k.slice(1);
+      if (!UNSAFE_OBJECT_KEYS.has(clean)) params[clean] = v;
+    }
+  }
+  return params;
+}
+
+/**
+ * Applies an AG-UI `STATE_DELTA` (RFC 6902 JSON Patch) batch atomically (all-or-nothing)
+ * onto an immutable state snapshot and derives updated OpenUI `$var` bindings.
+ */
+export function applyAgUiStateDelta(
+  currentState: Readonly<Record<string, unknown>>,
+  delta: readonly Record<string, unknown>[],
+): AgUiStateDeltaResult {
+  const safeBaseline = deepCloneJsonValue(sanitizeRecord(currentState));
+  if (delta.length > MAX_PATCH_OPS) {
+    return {
+      ok: false,
+      state: safeBaseline,
+      params: extractOpenUIParamsFromAgUiState(safeBaseline),
+      error: `STATE_DELTA exceeded maximum operations (${MAX_PATCH_OPS})`,
+    };
+  }
+  const working = deepCloneJsonValue(safeBaseline);
+
+  try {
+    for (const rawOp of delta) {
+      const op = rawOp['op'];
+      const path = typeof rawOp['path'] === 'string' ? rawOp['path'] : null;
+      if (typeof op !== 'string' || path === null) {
+        throw new Error('Invalid JSON Patch operation structure');
+      }
+      const tokens = parseJsonPointer(path);
+
+      if (op === 'test') {
+        const actual = readPointerTarget(working, tokens);
+        if (!deepJsonEqual(actual, rawOp['value'])) {
+          throw new Error(`RFC 6902 test failed at path "${path}"`);
+        }
+        continue;
+      }
+
+      if (op === 'add' || op === 'replace') {
+        const nextVal = deepCloneJsonValue(rawOp['value']);
+        const { parent, key } = resolveParentContainer(working, tokens);
+        if (Array.isArray(parent)) {
+          if (op === 'add' && key === '-') {
+            parent.push(nextVal);
+          } else {
+            const idx = Number(key);
+            const upper = op === 'add' ? parent.length : parent.length - 1;
+            if (!Number.isInteger(idx) || idx < 0 || idx > upper) {
+              throw new Error(`Array index "${key}" out of bounds for ${op}`);
+            }
+            if (op === 'add') parent.splice(idx, 0, nextVal);
+            else parent[idx] = nextVal;
+          }
+        } else {
+          if (op === 'replace' && !Object.hasOwn(parent, key)) {
+            throw new Error(`Cannot replace non-existent key "${key}"`);
+          }
+          parent[key] = nextVal;
+        }
+        continue;
+      }
+
+      if (op === 'remove') {
+        const { parent, key } = resolveParentContainer(working, tokens);
+        if (Array.isArray(parent)) {
+          const idx = Number(key);
+          if (!Number.isInteger(idx) || idx < 0 || idx >= parent.length) {
+            throw new Error(`Array index "${key}" out of bounds for remove`);
+          }
+          parent.splice(idx, 1);
+        } else {
+          if (!Object.hasOwn(parent, key)) {
+            throw new Error(`Cannot remove non-existent key "${key}"`);
+          }
+          Reflect.deleteProperty(parent, key);
+        }
+        continue;
+      }
+
+      if (op === 'copy' || op === 'move') {
+        if (typeof rawOp['from'] !== 'string') {
+          throw new Error(`JSON Patch "${op}" requires string "from" pointer`);
+        }
+        if (op === 'move' && (path === rawOp['from'] || path.startsWith(`${rawOp['from']}/`))) {
+          throw new Error(`Cannot move "${rawOp['from']}" into its own subtree "${path}"`);
+        }
+        const fromTokens = parseJsonPointer(rawOp['from']);
+        const copied = deepCloneJsonValue(readPointerTarget(working, fromTokens));
+        if (op === 'move') {
+          const src = resolveParentContainer(working, fromTokens);
+          if (Array.isArray(src.parent)) src.parent.splice(Number(src.key), 1);
+          else Reflect.deleteProperty(src.parent, src.key);
+        }
+        const dst = resolveParentContainer(working, tokens);
+        if (Array.isArray(dst.parent)) {
+          if (dst.key === '-') dst.parent.push(copied);
+          else dst.parent.splice(Number(dst.key), 0, copied);
+        } else {
+          dst.parent[dst.key] = copied;
+        }
+        continue;
+      }
+
+      throw new Error(`Unsupported JSON Patch op "${op}"`);
+    }
+
+    return {
+      ok: true,
+      state: working,
+      params: extractOpenUIParamsFromAgUiState(working),
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      state: safeBaseline,
+      params: extractOpenUIParamsFromAgUiState(safeBaseline),
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
