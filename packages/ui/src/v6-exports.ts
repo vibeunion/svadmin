@@ -142,7 +142,6 @@ export {
   type FigmaVariableAliasValue,
   type FigmaVariableCollection,
   type FigmaVariableEntry,
-  type FigmaVariableModeSpec,
   type FigmaVariableResolvedType,
   type FigmaVariablesDocument,
   type ImportedFigmaVariablesResult,
@@ -345,3 +344,51 @@ export {
   observeBatchedResize,
   type BatchedResizeCallback,
 } from './raf-resize-batcher.js';
+export {
+  autoMeasureColumnWidths,
+  buildGroupedSubtotalRows,
+  createCursorPaginationController,
+  decodeCompressedTableViewPermalink,
+  encodeCompressedTableViewPermalink,
+  type AutoMeasureColumnSpec,
+  type AutoMeasureColumnWidthsOptions,
+  type CursorPaginationController,
+  type CursorPaginationSnapshot,
+  type GroupedTableVirtualRow,
+  type ShareableTableViewState,
+} from './table-deep-ergonomics.js';
+export {
+  serializeStreamingCsvChunks,
+  streamParseCsvChunks,
+  type StreamParseCsvOptions,
+  type StreamingCsvProgress,
+  type StreamingTableColumnSchema,
+} from './table-worker.js';
+export {
+  createAsyncValidationCoordinator,
+  createStableFormListKeyTracker,
+  detectFormDependencyCycles,
+  remapIndexedFieldErrorsOnMove,
+  remapIndexedFieldErrorsOnRemove,
+  type AsyncFieldValidationOutcome,
+  type FormDependencyCycleReport,
+} from './form-list-dag-guard.js';
+export {
+  computeDigitPreservingCaretOffset,
+  evaluateNumericWheelGuard,
+  isCrossMidnightRangeTimeAllowed,
+  isIntermediateNumericDraft,
+  parsePastedDateOrRangeText,
+  stepDateTimeSpinbuttonSegment,
+  type CrossMidnightRangeTimeInput,
+  type DateTimeSpinbuttonSegment,
+  type NumericWheelDecision,
+  type ParsedClipboardDatePayload,
+} from './micro-ergonomics-guards.js';
+export {
+  auditForcedColorsStylesheetContract,
+  auditMarkupAriaContracts,
+  type A11yContractAuditReport,
+  type A11yContractRuleId,
+  type A11yContractViolation,
+} from './a11y-rtl-contract-audit.js';

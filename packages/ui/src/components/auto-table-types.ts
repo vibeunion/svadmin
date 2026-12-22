@@ -103,6 +103,11 @@ export interface AutoTableColumnStateValue {
 }
 
 export interface AutoTablePaginationConfig {
+  type?: 'offset' | 'cursor' | undefined;
+  nextCursor?: string | null | undefined;
+  hasPreviousCursor?: boolean | undefined;
+  onNextCursor?: (() => void) | undefined;
+  onPreviousCursor?: (() => void) | undefined;
   current?: number | undefined;
   pageSize?: number | undefined;
   defaultCurrent?: number | undefined;
