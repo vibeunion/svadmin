@@ -1,5 +1,65 @@
 # Changelog
 
+## [0.7.0](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.6.7...ui-enterprise-v0.7.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* **ecosystem:** Removed retired static CSS entries (@svadmin/ui/app.css,   @svadmin/ui/app.theme.css, chrome sub-entries) and svadmin-u-* utility shims   in favor of @svadmin/ui/tailwind.css with @tailwindcss/vite. Run   bunx @svadmin/create migrate --write to upgrade downstream projects.
+
+### 🚀 Features
+
+* **ecosystem:** close ecosystem gaps with V5 extension wave and Tailwind v4 single-entry migration ([#1016](https://github.com/vibeunion/svadmin/issues/1016)) ([d89dfa2](https://github.com/vibeunion/svadmin/commit/d89dfa2dfe7c481914d294a87deb822f5bec04f9))
+* **monorepo:** close SSR, charts, CLI, and devtools parity waves ([ce36c38](https://github.com/vibeunion/svadmin/commit/ce36c38cfc44c6a5f01247212b9898046a68622a))
+* **monorepo:** complete wave R8 overlay, layout, export and devtools parity ([fe8c7e7](https://github.com/vibeunion/svadmin/commit/fe8c7e78585dd1edda4816f0bc8415e8c65d0b06))
+* **ui-enterprise:** default PdfDocumentViewer to EmbedPDF ([ff8f115](https://github.com/vibeunion/svadmin/commit/ff8f1154d7218c45b99f9fdfa5c81401fc2c34b1))
+* **ui-enterprise:** localize PdfDocumentViewer toolbar and add allowPrint/allowDownload/onerror ([162c8ce](https://github.com/vibeunion/svadmin/commit/162c8ce9366472d0f63ede152bda56344cd8c3bf))
+* **ui-enterprise:** localize PdfDocumentViewer toolbar and add allowPrint/allowDownload/onerror ([6ec1696](https://github.com/vibeunion/svadmin/commit/6ec1696b272498b43adad17fc2a1cce0c3f56712))
+* **ui:** expand component parity, charts, and template coverage ([bf63d3d](https://github.com/vibeunion/svadmin/commit/bf63d3de0b2eb72f0a306f4e048971cf7e3f5031))
+* **ui:** localize RowActions default moreLabel and respect Escape defaultPrevented ([e087959](https://github.com/vibeunion/svadmin/commit/e087959093908235afa3dfac87a3fe27ce246667))
+
+
+### 🐛 Bug Fixes
+
+* **test:** use tree-local i18n scopes in RowActions and PdfDocumentViewer tests ([e7060f7](https://github.com/vibeunion/svadmin/commit/e7060f786002786a00758f4667ee40876f4e408b))
+* **toolchain,fmt:** make Bun 1.5.0 scripts Windows-safe and align bun fmt config ([3c965f9](https://github.com/vibeunion/svadmin/commit/3c965f919b415c7f311aacce487d1bd2b32533e9))
+* **tooling:** stabilize svelte-check tsgo CI and reminders ([7c1c285](https://github.com/vibeunion/svadmin/commit/7c1c28563f9347a2e090d91bbdd2b449b722187d))
+* **ui-enterprise:** publish CSS-first dist/tailwind.css targeting packaged components ([d651950](https://github.com/vibeunion/svadmin/commit/d65195010442cb1886757e72590c7f6c7c76dd2a))
+* **ui,ui-enterprise,example:** resolve V6 svelte2tsx types, surgical schema, and layered CSS E2E regressions ([#1021](https://github.com/vibeunion/svadmin/issues/1021)) ([8323c3c](https://github.com/vibeunion/svadmin/commit/8323c3cf0911f972a42a3599f884d33768e6dd93))
+* **ui,ui-enterprise:** keep modules under 800 lines and exclude test host from tarball ([39b9912](https://github.com/vibeunion/svadmin/commit/39b9912bcb13379a37245ef9d848baf4f8c216b2))
+
+
+### 💅 Elegance & Refactoring
+
+* **monorepo:** complete stage 3 architecture consolidation and cleanup ([#979](https://github.com/vibeunion/svadmin/issues/979)) ([109383c](https://github.com/vibeunion/svadmin/commit/109383ca7d6294935b2c57c6a702b96c0f0c4d05))
+
+
+### ⚡ Performance Improvements
+
+* **monorepo:** deduplicate UI CSS, slim startup bundle, and eliminate O(N*M) hot paths ([#985](https://github.com/vibeunion/svadmin/issues/985)) ([2e804db](https://github.com/vibeunion/svadmin/commit/2e804db749503e7eeccc0b32a8f76676e8d7c298))
+* **monorepo:** eliminate core cycle, slim startup bundle, and parallelize checks ([#983](https://github.com/vibeunion/svadmin/issues/983)) ([21efe8c](https://github.com/vibeunion/svadmin/commit/21efe8ce7afdd0f912029fe011a7bdea846a3636))
+
+
+### 🔧 Miscellaneous Chores
+
+* **release:** synchronize workspace metadata ([81746ce](https://github.com/vibeunion/svadmin/commit/81746ce7783b6f1b16aa50cd221f025c0454e931))
+* **release:** synchronize workspace metadata ([325108e](https://github.com/vibeunion/svadmin/commit/325108efcb5e14b45cc77e9f1e0bad7c1dbb8e19))
+* **release:** synchronize workspace metadata ([37ba180](https://github.com/vibeunion/svadmin/commit/37ba180bd548f22c5084f498596d219544bed12b))
+* **release:** synchronize workspace metadata ([dbf42b3](https://github.com/vibeunion/svadmin/commit/dbf42b3af93db66cd0249da631a15167f8c66bc9))
+* **release:** synchronize workspace metadata ([dc94d87](https://github.com/vibeunion/svadmin/commit/dc94d870129af22b49377f60d902e4b82b1e5049))
+* **release:** synchronize workspace metadata ([a93e18f](https://github.com/vibeunion/svadmin/commit/a93e18ff3b147886f5c6b85c5cfa8b20f5a96a4b))
+* **release:** synchronize workspace metadata ([f33a307](https://github.com/vibeunion/svadmin/commit/f33a307ca7f71290791505aac4bf1aa378697a0c))
+* **tooling:** migrate svelte-check to tsgo content mapper ([113043b](https://github.com/vibeunion/svadmin/commit/113043b36f51170e83bef273f990a35755882db4))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/ui bumped to 0.156.0
+  * peerDependencies
+    * @svadmin/ui bumped from >=0.140.0 <0.160.0 to >=0.156.0
+
 ## [0.6.7](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.6.6...ui-enterprise-v0.6.7) (2026-12-22)
 
 
