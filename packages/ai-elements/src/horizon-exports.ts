@@ -118,3 +118,35 @@ export {
   type StructuredSlotSegment,
   type StructuredTextSegment,
 } from './structured-slot-composer.js';
+export {
+  default as MermaidCanvas,
+  type MermaidCanvasExportPayload,
+  type MermaidCanvasProps,
+} from './components/MermaidCanvas.svelte';
+export {
+  createMonotonicMermaidRenderGate,
+  exportUnclippedMermaidSvg,
+  isMermaidSourceComplete,
+  renderLightweightMermaidSvg,
+  type MermaidDiagramLayoutResult,
+  type MonotonicRenderGate,
+} from './mermaid-canvas-engine.js';
+export {
+  default as FileCard,
+  type FileCardCategory,
+  type FileCardProps,
+} from './components/FileCard.svelte';
+export {
+  classifyFileCardExtension,
+  formatFileCardBytes,
+  type FileCardClassification,
+} from './file-card-helpers.js';
+export {
+  StreamRequestTimeoutError,
+  createDefaultSseTransformStream,
+  createStreamRequest,
+  type CreateStreamRequestOptions,
+  type StreamRequestHandle,
+  type StreamRequestTimeoutPhase,
+  type StreamSseFrame,
+} from './stream-request.js';
