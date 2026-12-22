@@ -776,6 +776,7 @@ export { useAdminFeedback, useAppFeedback, type AdminFeedback } from './admin-fe
 
 export * from './wave29-exports.js';
 export * from './horizon13-exports.js';
+export * from './horizon14-exports.js';
 
 // Core workspace governance, audit, RBAC, print & task controls
 export * from './core-governance.js';

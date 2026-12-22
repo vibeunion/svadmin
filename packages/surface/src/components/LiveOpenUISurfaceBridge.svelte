@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { styledSurfaceCatalog, type SurfaceRenderCatalog } from '../catalog.js';
+  import type { SurfaceRenderCatalog } from '../catalog.js';
+  import { createRichSurfaceCatalog } from '../rich.js';
   import { compileSurfaceToSvelte, type CompiledSurfaceSvelteArtifact } from '../codegen.js';
   import type {
     SurfaceMutationApprovalDecision,
@@ -21,11 +22,9 @@
   } from '../openui-live-query-bridge.js';
   import type { ReactiveQuerySnapshot } from '../openui-query-pushdown.js';
   import {
-    mergeOpenUIStatements,
     type ExecutedClientRunAction,
     type OpenUIToolProvider,
   } from '../openui-multiturn.js';
-  import { sanitizeOpenUIProgramLines } from '../openui-reliability.js';
   import {
     createOpenUIRevisionStack,
     type OpenUIRevisionEntry,
@@ -33,17 +32,34 @@
     type SanitizeOpenUIUrlOptions,
   } from '../openui-security-eval.js';
   import { checkOpenUIActionCommitSafety } from '../openui-stream-hardening.js';
-  import { parseStreamingOpenUISurface, type StreamingOpenUISurfaceSnapshot } from '../openui-streaming.js';
+  import type { StreamingOpenUISurfaceSnapshot } from '../openui-streaming.js';
   import {
     buildOpenUIV1Message,
     parseOpenUIV1Message,
     type OpenUIV1PersistedContext,
   } from '../openui-v1-envelope.js';
+  import {
+    buildToAssistantActionPayload,
+    hydrateOpenUILiveContext,
+    serializeOpenUILiveContext,
+    type OpenUILiveContext,
+  } from '../openui-context-hydration.js';
+  import {
+    applyOpenUIEachExpansion,
+    buildEffectiveOpenUIDataBySource,
+    parseLiveOpenUIProgram,
+    resolveLiveOpenUIProgram,
+  } from '../openui-live-bridge-program.js';
+  import {
+    createOpenUIQualityTelemetry,
+    type OpenUIQualityTelemetrySnapshot,
+  } from '../openui-quality-telemetry.js';
+  import type { SurfaceInteractionEvent } from '../interactions.js';
   import type { SurfaceParamValues } from '../reactive-params.js';
-  import type { JsonObject, JsonPrimitive, SurfaceDataProvider, SurfacePolicy } from '../types.js';
+  import type { JsonObject, JsonPrimitive, JsonValue, SurfaceDataProvider, SurfacePolicy } from '../types.js';
   import SurfaceRenderer, { type SurfaceRendererError } from './SurfaceRenderer.svelte';
 
-  const DEFAULT_RICH_CATALOG = styledSurfaceCatalog;
+  const DEFAULT_RICH_CATALOG = createRichSurfaceCatalog();
 
   export interface LiveOpenUISurfaceBridgeProps {
     readonly dsl?: string;
@@ -74,6 +90,21 @@
     readonly showRevisionBar?: boolean;
     readonly onRevisionRollback?: (entry: OpenUIRevisionEntry) => void;
     readonly queryConfigs?: Readonly<Record<string, HostSurfaceQueryConfig>>;
+    /** Host-supplied data keyed by source/query id for live `@Each` widget expansion. */
+    readonly dataBySource?: Readonly<Record<string, unknown>>;
+    /** Hydrated form field values (merged with persisted OpenUI 1.0 `context.formValues`). */
+    readonly initialFormValues?: Readonly<Record<string, JsonValue>>;
+    readonly onFormValuesChange?: (
+      values: Readonly<Record<string, JsonValue>>,
+      dirtyFields: readonly string[],
+    ) => void;
+    readonly theme?: 'light' | 'dark';
+    readonly density?: 'compact' | 'default' | 'comfortable';
+    readonly onTelemetry?: (snapshot: OpenUIQualityTelemetrySnapshot) => void;
+    readonly onActionInvocation?: (
+      steps: readonly OpenUIActionInvocation[],
+      slotName?: string,
+    ) => void;
     readonly searchDebounceMs?: number;
     readonly onQuerySnapshotsChange?: (snapshots: Readonly<Record<string, ReactiveQuerySnapshot>>) => void;
     readonly onEjectSvelte?: (artifact: CompiledSurfaceSvelteArtifact) => void;
@@ -106,6 +137,13 @@
     showEjectAction = true,
     showRevisionBar = true,
     queryConfigs,
+    dataBySource,
+    initialFormValues,
+    onFormValuesChange,
+    theme,
+    density,
+    onTelemetry,
+    onActionInvocation,
     searchDebounceMs = 250,
     onQuerySnapshotsChange,
     onRevisionRollback,
@@ -117,6 +155,9 @@
 
   let rendererRef = $state<{ refresh?: (sourceId?: string) => Promise<void> } | null>(null);
   let internalParams = $state<Record<string, JsonPrimitive>>({});
+  let liveFormValueOverrides = $state<Record<string, JsonValue>>({});
+  let liveDirtyFieldOverrides = $state<readonly string[]>([]);
+  let querySnapshots = $state<Readonly<Record<string, ReactiveQuerySnapshot>>>({});
   let ejectedArtifact = $state<CompiledSurfaceSvelteArtifact | null>(null);
   let showEjectedPreview = $state(false);
   let overrideProgram = $state<string | null>(null);
@@ -125,22 +166,25 @@
   const revisionStack = createOpenUIRevisionStack();
   const executedActionFingerprints = new Set<string>();
   let lastStableSnapshot = $state<StreamingOpenUISurfaceSnapshot | null>(null);
+  let lastRevisionProgramKey = '';
+  const qualityTelemetry = createOpenUIQualityTelemetry();
+  let telemetryStarted = false;
+  let lastTelemetryProgram = '';
+  let lastTelemetryEmitKey = '';
 
   const parsedEnvelope = $derived(
     persistedMessage !== undefined ? parseOpenUIV1Message(persistedMessage, { streaming }) : null,
   );
+  const hydratedContext = $derived(hydrateOpenUILiveContext(parsedEnvelope?.context));
   const hydratedInitialParams = $derived<SurfaceParamValues>({
     ...(parsedEnvelope?.initialState ?? {}),
+    ...hydratedContext.stateParams,
     ...(initialState ?? {}),
   });
 
   const computedEffectiveProgram = $derived.by<string>(() => {
     const resolvedDsl = (dsl.trim() || parsedEnvelope?.dsl || '').trim();
-    if (!resolvedDsl) return baseProgram.trim();
-    if (baseProgram.trim() && !/^\s*root\s*=\s*Surface\s*\(/mu.test(resolvedDsl)) {
-      return mergeOpenUIStatements(baseProgram, resolvedDsl).mergedProgram;
-    }
-    return resolvedDsl;
+    return resolveLiveOpenUIProgram({ dsl: resolvedDsl, baseProgram, catalog });
   });
 
   $effect(() => {
@@ -149,41 +193,47 @@
     void persistedMessage;
     void baseProgram;
     overrideProgram = null;
+    liveFormValueOverrides = {};
+    liveDirtyFieldOverrides = [];
+    lastRevisionProgramKey = '';
   });
 
   const effectiveProgram = $derived(overrideProgram ?? computedEffectiveProgram);
 
-  const rawSnapshot = $derived.by<StreamingOpenUISurfaceSnapshot>(() => {
-    const empty: StreamingOpenUISurfaceSnapshot = {
-      complete: !streaming,
-      spec: null,
-      paramBindings: { params: [] },
-      pendingWidgets: [],
-      partialWidget: null,
-      unresolvedRefs: [],
-      validatedActions: [],
-      chartDataRefsResolved: false,
-    };
-    if (!effectiveProgram) return empty;
-    try {
-      return parseStreamingOpenUISurface(
-        effectiveProgram,
-        { catalog, policy, ...(actionSlots ? { actionSlots } : {}) },
-        false,
-      );
-    } catch {
-      const repaired = sanitizeOpenUIProgramLines(effectiveProgram, { catalog });
-      try {
-        return parseStreamingOpenUISurface(
-          repaired.program,
-          { catalog, policy, ...(actionSlots ? { actionSlots } : {}) },
-          false,
-        );
-      } catch {
-        return empty;
-      }
-    }
+  // Stage 1: normalize arbitrary root + parse declarations/params without `@Each` expansion.
+  const parsedLive = $derived.by(() =>
+    parseLiveOpenUIProgram({
+      program: effectiveProgram,
+      catalog,
+      policy,
+      streaming,
+      dataBySource: {},
+      params: {},
+      ...(actionSlots ? { actionSlots } : {}),
+      expandEach: false,
+    }),
+  );
+
+  const activeParams = $derived<SurfaceParamValues>({
+    ...Object.fromEntries(parsedLive.snapshot.paramBindings.params.map((p) => [p.name, p.defaultValue])),
+    ...hydratedInitialParams,
+    ...internalParams,
+    ...(paramValues ?? {}),
   });
+
+  const effectiveDataBySource = $derived(
+    buildEffectiveOpenUIDataBySource(dataBySource, querySnapshots),
+  );
+
+  // Stage 2: expand `@Each` widget subtrees against live merged data + active params.
+  const rawSnapshot = $derived.by<StreamingOpenUISurfaceSnapshot>(() =>
+    applyOpenUIEachExpansion(parsedLive.snapshot, {
+      program: effectiveProgram,
+      catalog,
+      dataBySource: effectiveDataBySource,
+      params: activeParams,
+    }).snapshot,
+  );
 
   // Anti-flicker commit gate: hold previous stable chart snapshot while streaming chart refs are still unresolved
   $effect(() => {
@@ -208,7 +258,10 @@
   $effect(() => {
     if (streaming || !effectiveProgram || !rawSnapshot.spec || overrideProgram !== null) return;
     const trimmedDsl = dsl.trim();
-    const isDelta = Boolean(baseProgram.trim() && trimmedDsl && !/^\s*root\s*=\s*Surface\s*\(/mu.test(trimmedDsl));
+    const isDelta = Boolean(baseProgram.trim() && trimmedDsl && !/^\s*root\s*=/mu.test(trimmedDsl));
+    const revisionKey = `${isDelta ? 'd' : 'f'}:${isDelta ? trimmedDsl : effectiveProgram}`;
+    if (revisionKey === lastRevisionProgramKey) return;
+    lastRevisionProgramKey = revisionKey;
     if (isDelta && revisionStack.getHistory().length === 0) {
       revisionStack.commitFull(baseProgram.trim(), { label: 'r1 base', params: internalParams });
     }
@@ -234,30 +287,114 @@
     return Object.keys(combined).length > 0 ? combined : undefined;
   });
 
-  const activeParams = $derived<SurfaceParamValues>({
-    ...Object.fromEntries(streamSnapshot.paramBindings.params.map((p) => [p.name, p.defaultValue])),
-    ...hydratedInitialParams,
-    ...internalParams,
-    ...(paramValues ?? {}),
+  const liveFormValues = $derived<Record<string, JsonValue>>({
+    ...(initialFormValues ?? {}),
+    ...hydratedContext.formValues,
+    ...liveFormValueOverrides,
   });
+  const liveDirtyFields = $derived<readonly string[]>([
+    ...new Set([...hydratedContext.dirtyFields, ...liveDirtyFieldOverrides]),
+  ]);
+
+  const currentLiveContext = $derived<OpenUILiveContext>({
+    ...(hydratedContext.surfaceId ? { surfaceId: hydratedContext.surfaceId } : {}),
+    formValues: liveFormValues,
+    stateParams: activeParams,
+    dirtyFields: liveDirtyFields,
+    ...(activeRevisionNum > 0 ? { revision: activeRevisionNum } : {}),
+  });
+
+  export const hydratedLiveContext = Object.assign(
+    (): OpenUILiveContext => currentLiveContext,
+    {
+      get surfaceId() { return currentLiveContext.surfaceId; },
+      get formValues() { return currentLiveContext.formValues; },
+      get stateParams() { return currentLiveContext.stateParams; },
+      get dirtyFields() { return currentLiveContext.dirtyFields; },
+      get revision() { return currentLiveContext.revision; },
+    },
+  );
+
+  export function getHydratedLiveContext(): OpenUILiveContext {
+    return currentLiveContext;
+  }
+
+  export function updateLiveFormValues(fieldValues: Readonly<Record<string, JsonValue>>): void {
+    const changedKeys = Object.keys(fieldValues).filter((k) => liveFormValues[k] !== fieldValues[k]);
+    liveFormValueOverrides = { ...liveFormValueOverrides, ...fieldValues };
+    if (changedKeys.length > 0) {
+      liveDirtyFieldOverrides = [...new Set([...liveDirtyFieldOverrides, ...changedKeys])];
+    }
+    const nextValues = { ...liveFormValues, ...fieldValues };
+    const nextDirty = [...new Set([...liveDirtyFields, ...changedKeys])];
+    onFormValuesChange?.(nextValues, nextDirty);
+  }
+
+  function handleInteraction(event: SurfaceInteractionEvent): void {
+    if (event.type === 'submit-values') {
+      updateLiveFormValues(event.values as Readonly<Record<string, JsonValue>>);
+    }
+  }
 
   export function serializePersistedMessage(
     assistantContent = parsedEnvelope?.content ?? '',
     extraContext?: Omit<OpenUIV1PersistedContext, 'params'>,
   ): string {
+    const liveCtx = serializeOpenUILiveContext({
+      ...(hydratedContext.surfaceId ? { surfaceId: hydratedContext.surfaceId } : {}),
+      formValues: liveFormValues,
+      stateParams: activeParams,
+      dirtyFields: liveDirtyFields,
+      ...(activeRevisionNum > 0 ? { revision: activeRevisionNum } : {}),
+    });
     return buildOpenUIV1Message({
       content: assistantContent,
       ...(effectiveProgram ? { dsl: effectiveProgram } : {}),
       context: {
         ...(parsedEnvelope?.context ?? {}),
         ...(extraContext ?? {}),
-        params: activeParams,
-        ...(activeRevisionNum > 0 ? { revision: activeRevisionNum } : {}),
+        ...liveCtx,
       },
     });
   }
 
-  let querySnapshots = $state<Readonly<Record<string, ReactiveQuerySnapshot>>>({});
+  export function getTelemetrySnapshot(): OpenUIQualityTelemetrySnapshot {
+    return qualityTelemetry.getSnapshot();
+  }
+
+  function emitTelemetry(force = false): void {
+    if (!onTelemetry) return;
+    const snap = qualityTelemetry.getSnapshot();
+    const key = `${snap.dslCharCount}:${snap.renderedWidgetCount}:${snap.actionClickCount}:${snap.totalStreamDurationMs ?? 'x'}`;
+    if (!force && key === lastTelemetryEmitKey) return;
+    lastTelemetryEmitKey = key;
+    onTelemetry(snap);
+  }
+
+  $effect(() => {
+    const program = effectiveProgram;
+    if (!program) return;
+    if (!telemetryStarted) {
+      qualityTelemetry.markStreamStart();
+      telemetryStarted = true;
+    }
+    if (lastTelemetryProgram !== program) {
+      lastTelemetryProgram = program;
+      qualityTelemetry.markChunk(
+        program,
+        rawSnapshot.spec,
+        parsedLive.sanitizerRepairCount,
+        parsedLive.unknownWidgetCount,
+      );
+    }
+    if (rawSnapshot.spec && rawSnapshot.spec.widgets.length > 0) {
+      qualityTelemetry.markFirstWidgetMounted();
+    }
+    if (!streaming && rawSnapshot.spec) {
+      qualityTelemetry.markStreamComplete();
+      emitTelemetry(true);
+    }
+  });
   const liveQueryBridge = createLiveSurfaceQueryBridge({
     getToolProvider: () => toolProvider,
     getDataProvider: () => dataProvider,
@@ -322,9 +459,36 @@
     slotName?: string,
   ): Promise<void> {
     if (steps.length === 0 || !actionCommitSafety.canCommit) return;
+    onActionInvocation?.(steps, slotName);
+    for (const step of steps) qualityTelemetry.recordActionInvocation(step.action);
+    emitTelemetry(true);
     const paramDefs = new Map(streamSnapshot.paramBindings.params.map((p) => [p.name, p]));
     const knownSourceIds = new Set((streamSnapshot.spec?.dataSources ?? []).map((s) => s.id));
     const slotPolicy = slotName && actionSlots?.[slotName] ? (actionSlots[slotName] as RuntimeActionSlotPolicy) : undefined;
+    const liveToAssistant = onToAssistant
+      ? (prompt: string, ctx?: JsonObject): void => {
+          const payload = buildToAssistantActionPayload({
+            prompt,
+            ...(ctx ? { extra: ctx } : {}),
+            liveContext: {
+              ...(hydratedContext.surfaceId ? { surfaceId: hydratedContext.surfaceId } : {}),
+              formValues: liveFormValues,
+              stateParams: activeParams,
+              dirtyFields: liveDirtyFields,
+            },
+          });
+          onToAssistant(prompt, {
+            ...(ctx ?? {}),
+            action: payload.action,
+            type: payload.type,
+            continue_conversation: true,
+            context: payload.context as unknown as JsonObject,
+            formValues: payload.context.formValues,
+            stateParams: payload.context.stateParams,
+            dirtyFields: [...payload.context.dirtyFields],
+          });
+        }
+      : undefined;
     const chainRes = await executeOpenUIActionChain({
       steps,
       paramDefs,
@@ -336,7 +500,7 @@
       ...(slotPolicy ? { runtimeSlotPolicy: slotPolicy } : {}),
       ...(urlPolicy ? { urlPolicy } : {}),
       ...(onControlledActionApproval ? { onRequestApproval: onControlledActionApproval } : {}),
-      ...(onToAssistant ? { onToAssistant } : {}),
+      ...(liveToAssistant ? { onToAssistant: liveToAssistant } : {}),
       onOpenUrl: (safeUrl, rel) => {
         if (typeof window !== 'undefined' && typeof window.open === 'function') {
           window.open(safeUrl, '_blank', rel.replace(/\s+/gu, ','));
@@ -345,6 +509,7 @@
     });
     for (const runOut of chainRes.runResults) onClientRunResult?.(runOut);
     handleParamChange(chainRes.nextParams);
+    emitTelemetry(true);
     if (chainRes.invalidatedSourceIds.length > 0 && rendererRef?.refresh) {
       for (const sid of chainRes.invalidatedSourceIds) await rendererRef.refresh(sid);
     }
@@ -385,6 +550,8 @@
   class="svadmin-live-openui-bridge {className}"
   data-testid="live-openui-surface-bridge"
   data-streaming={streaming ? 'true' : 'false'}
+  data-theme={theme}
+  data-density={density}
   data-action-commit-locked={actionCommitSafety.canCommit ? undefined : 'true'}
 >
   {#if streamSnapshot.spec || streamSnapshot.partialWidget}
@@ -446,6 +613,7 @@
       {...(onMutationApproval ? { onMutationApproval } : {})}
       {...(onMutationResult ? { onMutationResult } : {})}
       {...(onError ? { onError } : {})}
+      onInteraction={handleInteraction}
       {...(locale ? { locale } : {})}
     />
     {#if showEjectedPreview && ejectedArtifact}

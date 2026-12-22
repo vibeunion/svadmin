@@ -642,7 +642,7 @@
                 {#if tagRender}
                   {@render tagRender({ value: val, label: lbl, closable: !disabled, onClose: () => removeSingle(val) })}
                 {:else}
-                <Badge variant="secondary" class={cn("h-5 px-1.5 py-0 text-[11px] gap-1 shrink-0", slotMap.classes.tag)} style={slotMap.styles.tag}>
+                <Badge variant="secondary" class={cn("h-[22px] max-h-[22px] px-1.5 py-[2px] text-[11px] leading-[18px] gap-1 shrink-0", slotMap.classes.tag)} style={slotMap.styles.tag}>
                   <span>{lbl}</span>
                   {#if !disabled}
                     <button type="button" tabindex="0"
@@ -762,6 +762,7 @@
   .tree-select-control[data-disabled] { opacity: 1; cursor: not-allowed; background: var(--svadmin-fill-2, var(--muted)); color: var(--svadmin-text-4); border-color: var(--border); }
   .tree-select-trigger:disabled { cursor: not-allowed; }
   .tree-select-display { position: relative; z-index: 1; pointer-events: none; min-inline-size: 0; }
+  .tree-select-display :global([data-slot="badge"]) { height: 22px; max-height: 22px; padding-block: 2px; line-height: 18px; }
   .tree-select-action {
     pointer-events: auto; display: inline-flex; align-items: center; justify-content: center;
     padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer;

@@ -913,12 +913,40 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
 
 .svadmin-table-cell[data-sticky="right"] {
   inset-inline-end: var(--svadmin-sticky-offset, 0px);
-  box-shadow: -1px 0 0 var(--border);
+  box-shadow: none;
 }
 
 .svadmin-table-cell[data-sticky="left"] {
   inset-inline-start: var(--svadmin-sticky-offset, 0px);
-  box-shadow: 1px 0 0 var(--border);
+  box-shadow: none;
+}
+
+[data-scroll-start="true"] .svadmin-table-cell[data-sticky="left"],
+[data-scroll-start="true"] [data-sticky="left"],
+.svadmin-table-cell[data-sticky-edge="left"][data-scrolled="true"],
+[data-sticky-edge="left"][data-scrolled="true"] {
+  box-shadow: 6px 0 16px -4px rgb(0 0 0 / 0.08);
+}
+
+[data-scroll-end="true"] .svadmin-table-cell[data-sticky="right"],
+[data-scroll-end="true"] [data-sticky="right"],
+.svadmin-table-cell[data-sticky-edge="right"][data-scrolled="true"],
+[data-sticky-edge="right"][data-scrolled="true"] {
+  box-shadow: -6px 0 16px -4px rgb(0 0 0 / 0.08);
+}
+
+:is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"], [data-theme="dark"]) [data-scroll-start="true"] .svadmin-table-cell[data-sticky="left"],
+:is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"], [data-theme="dark"]) [data-scroll-start="true"] [data-sticky="left"],
+:is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"], [data-theme="dark"]) .svadmin-table-cell[data-sticky-edge="left"][data-scrolled="true"],
+:is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"], [data-theme="dark"]) [data-sticky-edge="left"][data-scrolled="true"] {
+  box-shadow: 6px 0 16px -4px rgb(0 0 0 / 0.32);
+}
+
+:is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"], [data-theme="dark"]) [data-scroll-end="true"] .svadmin-table-cell[data-sticky="right"],
+:is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"], [data-theme="dark"]) [data-scroll-end="true"] [data-sticky="right"],
+:is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"], [data-theme="dark"]) .svadmin-table-cell[data-sticky-edge="right"][data-scrolled="true"],
+:is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"], [data-theme="dark"]) [data-sticky-edge="right"][data-scrolled="true"] {
+  box-shadow: -6px 0 16px -4px rgb(0 0 0 / 0.32);
 }
 
 .svadmin-table-row:hover .svadmin-table-cell {

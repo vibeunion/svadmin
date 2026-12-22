@@ -101,6 +101,7 @@
   --svadmin-easing-accelerate: cubic-bezier(0.26, 0, 0.6, 0.2);
   --svadmin-focus-offset: 2px;
   --svadmin-grid-size: 40px;
+  --svadmin-icon-stroke-width: 1.6;
   /* 语义状态浅色底（暗色主题在下方使用低亮度混合覆盖）。 */
   --primary-light-1: color-mix(in srgb, var(--primary) 12%, var(--card));
   --primary-light-2: color-mix(in srgb, var(--primary) 20%, var(--card));
@@ -160,6 +161,19 @@
   --svadmin-duration-4: 0s;
   --svadmin-duration-5: 0s;
   --svadmin-duration-loading: 0s;
+}
+
+@layer base {
+  :root,
+  .svadmin-theme {
+    /* 13 chromatic palette anchors mirrored here for token-entry consumers. */
+    --color-magenta-1: #FFE8F1;
+    --color-magenta-3: #FB9DC7;
+    --color-magenta-6: #F5319D;
+    --color-gray-1: #F7F8FA;
+    --color-gray-3: #E5E6EB;
+    --color-gray-6: #86909C;
+  }
 }
 
 [data-motion='reduced'] *,

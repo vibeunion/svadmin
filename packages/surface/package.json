@@ -96,6 +96,16 @@
       "types": "./dist/openui.d.ts",
       "default": "./dist/openui.js"
     },
+    "./web-component": {
+      "types": "./dist/openui-web-component.d.ts",
+      "svelte": "./dist/openui-web-component.js",
+      "default": "./dist/openui-web-component.js"
+    },
+    "./openui-web-component": {
+      "types": "./dist/openui-web-component.d.ts",
+      "svelte": "./dist/openui-web-component.js",
+      "default": "./dist/openui-web-component.js"
+    },
     "./lang-core": {
       "types": "./dist/openui-lang-core.d.ts",
       "default": "./dist/openui-lang-core.js"

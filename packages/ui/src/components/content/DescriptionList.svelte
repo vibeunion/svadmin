@@ -3,13 +3,26 @@
   import { resolveSizeToken, useComponentConfig } from "../component-config.js";
   import { cn } from "../../utils.js";
   import { joinInlineStyles, resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from "../../semantic-anatomy.js";
+  import {
+    initialDescriptionDraftValue,
+    isDescriptionItemEditable,
+    parseDescriptionInlineValue,
+    resolveDescriptionCellKey,
+    type DescriptionEditableProp,
+    type DescriptionInlineOption,
+    type DescriptionInlineValueType,
+  } from "../../descriptions-inline-edit.js";
 
   export interface DescriptionItem {
+    key?: string;
     label: string;
     value: unknown | Snippet;
     description?: string;
     href?: string;
     span?: number;
+    editable?: boolean | undefined;
+    valueType?: DescriptionInlineValueType | undefined;
+    options?: readonly DescriptionInlineOption[] | undefined;
   }
 
   type BreakpointKey = "xs" | "sm" | "md" | "lg" | "xl" | "xxl";
@@ -30,6 +43,7 @@
     valueStyle?: string;
     contentStyle?: string;
     class?: string;
+    editable?: DescriptionEditableProp | undefined;
     classNames?: SemanticSlotResolver<SemanticSlotsFor<'Descriptions'>> | undefined;
     styles?: SemanticSlotResolver<SemanticSlotsFor<'Descriptions'>> | undefined;
   }
@@ -49,6 +63,7 @@
     valueStyle,
     contentStyle,
     class: className = "",
+    editable,
     classNames,
     styles: slotStyles,
   }: Props = $props();
@@ -63,6 +78,7 @@
   const resolvedValueStyle = $derived(contentStyle ?? valueStyle);
   const isHorizontal = $derived(layout === "horizontal" || layout === "inline-horizontal");
   const isInline = $derived(layout === "inline-horizontal" || layout === "inline-vertical");
+  const editableConfig = $derived(typeof editable === "object" && editable !== null ? editable : undefined);
 
   let bp = $state<BreakpointKey>("lg");
   onMount(() => {
@@ -88,7 +104,7 @@
 
   const anatomy = $derived(resolveSemanticAnatomy({
     component: 'Descriptions',
-    props: { layout, size, bordered, colon, columns: resolvedColumns },
+    props: { layout, size, bordered, colon, columns: resolvedColumns, editable: Boolean(editable) },
     configClassNames: config.semanticClassNames,
     configStyles: config.semanticStyles,
     classNames,
@@ -126,7 +142,178 @@
         return "px-4 py-2.5 text-xs sm:text-sm";
     }
   });
+
+  type EditingState = {
+    cellId: string;
+    index: number;
+    cellKey: string;
+    draft: string;
+    valueType: DescriptionInlineValueType | undefined;
+    previousValue: unknown;
+  };
+  let editing = $state<EditingState | null>(null);
+  let savingCellId = $state<string | null>(null);
+  let valueOverrides = $state<Record<string, unknown>>({});
+  let cellErrors = $state<Record<string, string>>({});
+
+  function cellIdFor(item: DescriptionItem, idx: number): string {
+    return `${resolveDescriptionCellKey(item, idx)}:${idx}`;
+  }
+
+  function effectiveValue(item: DescriptionItem, cellId: string): unknown {
+    if (Object.prototype.hasOwnProperty.call(valueOverrides, cellId)) return valueOverrides[cellId];
+    return item.value;
+  }
+
+  function canEditCell(item: DescriptionItem, idx: number): boolean {
+    if (typeof item.value === "function") return false;
+    const cellKey = resolveDescriptionCellKey(item, idx);
+    return isDescriptionItemEditable({ editable, item, cellKey });
+  }
+
+  function startEdit(item: DescriptionItem, idx: number): void {
+    if (typeof item.value === "function" || !canEditCell(item, idx)) return;
+    const cellId = cellIdFor(item, idx);
+    const cellKey = resolveDescriptionCellKey(item, idx);
+    const previousValue = effectiveValue(item, cellId);
+    editing = {
+      cellId,
+      index: idx,
+      cellKey,
+      draft: initialDescriptionDraftValue(previousValue, item.valueType),
+      valueType: item.valueType,
+      previousValue,
+    };
+    if (cellErrors[cellId]) {
+      const { [cellId]: _drop, ...rest } = cellErrors;
+      cellErrors = rest;
+    }
+  }
+
+  function cancelEdit(): void {
+    editing = null;
+  }
+
+  async function commitEdit(): Promise<void> {
+    const snapshot = editing;
+    if (!snapshot) return;
+    const item = resolvedItems[snapshot.index];
+    if (!item) {
+      editing = null;
+      return;
+    }
+    const parsed = parseDescriptionInlineValue(snapshot.draft, snapshot.valueType);
+    if (!parsed.ok) {
+      cellErrors = { ...cellErrors, [snapshot.cellId]: parsed.error };
+      return;
+    }
+    const nextValue = parsed.value;
+    valueOverrides = { ...valueOverrides, [snapshot.cellId]: nextValue };
+    const { [snapshot.cellId]: _cleared, ...remainingErrors } = cellErrors;
+    cellErrors = remainingErrors;
+    editing = null;
+    savingCellId = snapshot.cellId;
+    const onSave = editableConfig?.onSave;
+    if (!onSave) {
+      savingCellId = null;
+      return;
+    }
+    try {
+      const result = await onSave(snapshot.cellKey, nextValue, item as unknown as Record<string, unknown>);
+      if (result === false) {
+        throw new Error("Save failed");
+      }
+    } catch (error) {
+      const message = error instanceof Error && error.message ? error.message : "Save failed";
+      valueOverrides = { ...valueOverrides, [snapshot.cellId]: snapshot.previousValue };
+      cellErrors = { ...cellErrors, [snapshot.cellId]: message };
+    } finally {
+      savingCellId = null;
+    }
+  }
+
+  function handleEditorKeydown(event: KeyboardEvent): void {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      void commitEdit();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      cancelEdit();
+    }
+  }
 </script>
+
+{#snippet valueCellContent(item: DescriptionItem, idx: number)}
+  {@const cellId = cellIdFor(item, idx)}
+  {@const currentEditing = editing?.cellId === cellId ? editing : null}
+  {@const currentValue = effectiveValue(item, cellId)}
+  {#if currentEditing}
+    <div class="svadmin-description-list__editor flex flex-wrap items-center gap-1" data-slot="descriptions-inline-editor">
+      {#if item.valueType === 'select' && item.options && item.options.length > 0}
+        <select
+          data-slot="descriptions-inline-input"
+          class="h-7 rounded border border-border bg-card px-1.5 text-xs text-foreground outline-none focus-visible:border-[var(--ring)]"
+          aria-label={item.label}
+          bind:value={currentEditing.draft}
+          onkeydown={handleEditorKeydown}
+        >
+          {#each item.options as option (option.value)}
+            <option value={option.value}>{option.label}</option>
+          {/each}
+        </select>
+      {:else}
+        <input
+          data-slot="descriptions-inline-input"
+          class="h-7 min-w-24 rounded border border-border bg-card px-1.5 text-xs text-foreground outline-none focus-visible:border-[var(--ring)]"
+          type={item.valueType === 'date' ? 'date' : item.valueType === 'number' ? 'number' : 'text'}
+          aria-label={item.label}
+          value={currentEditing.draft}
+          oninput={(event) => { if (editing) editing.draft = event.currentTarget.value; }}
+          onkeydown={handleEditorKeydown}
+        />
+      {/if}
+      <button
+        type="button"
+        data-slot="descriptions-inline-save"
+        class="inline-flex h-7 items-center rounded bg-primary px-2 text-xs text-primary-foreground hover:opacity-90"
+        disabled={savingCellId === cellId}
+        onclick={() => void commitEdit()}
+      >Save</button>
+      <button
+        type="button"
+        data-slot="descriptions-inline-cancel"
+        class="inline-flex h-7 items-center rounded border border-border px-2 text-xs text-muted-foreground hover:text-foreground"
+        onclick={cancelEdit}
+      >Cancel</button>
+    </div>
+  {:else}
+    <span class="inline-flex max-w-full items-center gap-1.5">
+      {#if typeof item.value === "function"}
+        {@render (item.value as Snippet)()}
+      {:else if item.href && !Object.prototype.hasOwnProperty.call(valueOverrides, cellId)}
+        <a class="text-primary underline-offset-4 hover:underline" href={item.href}>{String(currentValue ?? "—")}</a>
+      {:else}
+        <span data-slot="descriptions-inline-value">{currentValue != null ? String(currentValue) : "—"}</span>
+      {/if}
+      {#if canEditCell(item, idx)}
+        <button
+          type="button"
+          data-slot="descriptions-edit-trigger"
+          aria-label={`Edit ${item.label}`}
+          class="inline-flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+          onclick={(event) => { event.stopPropagation(); startEdit(item, idx); }}
+        >
+          <svg viewBox="0 0 16 16" class="size-3" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M11.3 2.7l2 2L5.5 12.5 3 13l.5-2.5 7.8-7.8z" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      {/if}
+    </span>
+  {/if}
+  {#if cellErrors[cellId]}
+    <p data-slot="descriptions-inline-error" role="alert" class="mt-1 text-xs text-destructive">{cellErrors[cellId]}</p>
+  {/if}
+{/snippet}
 
 <div class={cn("svadmin-description-list-wrapper w-full", anatomy.classes.root, className)} style={anatomy.styles.root} data-layout={layout} data-columns={resolvedColumns} data-size={size}>
   {#if title || extra}
@@ -141,7 +328,7 @@
         class="grid divide-y divide-border/60 sm:divide-y-0"
         style={`grid-template-columns: repeat(${resolvedColumns}, minmax(0, 1fr));`}
       >
-        {#each resolvedItems as item, idx (item.label ? `${item.label}-${idx}` : idx)}
+        {#each resolvedItems as item, idx (item.key ?? (item.label ? `${item.label}-${idx}` : idx))}
           <div
             class={cn(
               "flex flex-col border-b border-e border-border/40 last:border-b-0",
@@ -163,13 +350,7 @@
               {item.label}{#if colon}<span class="svadmin-description-list__colon">:</span>{/if}
             </dt>
             <dd class={cn("svadmin-description-list__value bg-card", sizePadding, anatomy.classes.content)} style={joinInlineStyles(resolvedValueStyle, anatomy.styles.content)}>
-              {#if typeof item.value === "function"}
-                {@render (item.value as Snippet)()}
-              {:else if item.href}
-                <a class="text-primary underline-offset-4 hover:underline" href={item.href}>{String(item.value ?? "—")}</a>
-              {:else}
-                {item.value != null ? String(item.value) : "—"}
-              {/if}
+              {@render valueCellContent(item, idx)}
               {#if item.description}
                 <p class="mt-0.5 text-xs font-normal text-muted-foreground">{item.description}</p>
               {/if}
@@ -187,7 +368,7 @@
       )}
       style={joinInlineStyles(!isInline ? `grid-template-columns: repeat(${resolvedColumns}, minmax(0, 1fr));` : undefined, anatomy.styles.table)}
     >
-      {#each resolvedItems as item, idx (item.label ? `${item.label}-${idx}` : idx)}
+      {#each resolvedItems as item, idx (item.key ?? (item.label ? `${item.label}-${idx}` : idx))}
         <div
           class={cn(
             "min-w-0",
@@ -201,13 +382,7 @@
             {item.label}{#if colon}<span class="svadmin-description-list__colon">:</span>{/if}
           </dt>
           <dd class={cn("svadmin-description-list__value", anatomy.classes.content)} style={joinInlineStyles(resolvedValueStyle, anatomy.styles.content)}>
-            {#if typeof item.value === "function"}
-              {@render (item.value as Snippet)()}
-            {:else if item.href}
-              <a class="text-primary underline-offset-4 hover:underline" href={item.href}>{String(item.value ?? "—")}</a>
-            {:else}
-              {item.value != null ? String(item.value) : "—"}
-            {/if}
+            {@render valueCellContent(item, idx)}
             {#if item.description}
               <p class="mt-1 text-xs font-normal text-muted-foreground">{item.description}</p>
             {/if}

@@ -637,7 +637,7 @@
                 {#if renderTag}
                   {@render renderTag({ value: val, label: lbl, closable: !disabled, onClose: () => removeTag(val) })}
                 {:else}
-                  <span class={cn('svadmin-rich-select__tag inline-flex items-center gap-1 rounded-xs border border-border bg-muted px-1.5 py-0.5 text-xs text-foreground', anatomy.classes.tag)} style={anatomy.styles.tag}>
+                  <span class={cn('svadmin-rich-select__tag inline-flex h-[22px] max-h-[22px] items-center gap-1 rounded-xs border border-border bg-muted px-1.5 py-[2px] text-xs leading-[18px] text-foreground', anatomy.classes.tag)} style={anatomy.styles.tag}>
                     <span class="truncate max-w-36">{lbl}</span>
                     {#if !disabled}
                       <button

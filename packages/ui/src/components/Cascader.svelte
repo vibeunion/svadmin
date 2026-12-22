@@ -577,14 +577,16 @@
     display: inline-flex;
     flex: 0 0 auto;
     align-items: center;
+    height: 22px;
+    max-height: 22px;
     max-width: 8rem;
-    padding: 0 0.35rem;
+    padding: 2px 0.35rem;
     overflow: hidden;
     border-radius: var(--radius-sm);
     background: var(--svadmin-cascader-tag-bg, var(--muted));
     color: var(--foreground);
     font-size: var(--svadmin-text-caption);
-    line-height: 1.35rem;
+    line-height: 18px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }

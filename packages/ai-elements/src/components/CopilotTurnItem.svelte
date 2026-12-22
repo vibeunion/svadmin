@@ -1,48 +1,24 @@
+<script module lang="ts">
+  import type * as CopilotTurnModuleTypes from '../copilot-turn-types.js';
+  export type CopilotBranchedTurn = CopilotTurnModuleTypes.CopilotBranchedTurn;
+  export type CopilotTurnAttachment = CopilotTurnModuleTypes.CopilotTurnAttachment;
+  export type CopilotTurnBranchVersion = CopilotTurnModuleTypes.CopilotTurnBranchVersion;
+  export type CopilotFeedbackRating = CopilotTurnModuleTypes.CopilotFeedbackRating;
+</script>
+
 <script lang="ts">
-  import { Check, Copy, LoaderCircle, Pencil, RotateCcw, ThumbsDown, ThumbsUp, Volume2, VolumeX, X } from '@lucide/svelte';
+  import { Check, Copy, LoaderCircle, Maximize2, Pencil, RotateCcw, ThumbsDown, ThumbsUp, Volume2, VolumeX, X } from '@lucide/svelte';
   import type { Snippet } from 'svelte';
-  import type { ThoughtStepClockMap } from '../copilot-rich-ux.js';
+  import { extractStreamedArtifactsFromTurns } from '../copilot-artifact-extractor.js';
+  import type { WorkspaceArtifactVersion } from './ArtifactWorkspace.svelte';
   import type { ThoughtToolRendererRegistry } from '../copilot-tool-cards.js';
   import { speakWithWebSpeech, stopWebSpeech } from '../inline-prompt-slots.js';
   import type { LiveOpenUIFenceSnapshot } from '../live-openui-fence.js';
-  import type { ArtifactLifecycleStatusPill } from '../openui-tool-stream-state.js';
-  import type { ThoughtChainNode } from '../thought-chain.js';
   import Bubble from './Bubble.svelte';
   import MessageBranch from './MessageBranch.svelte';
   import Response from './Response.svelte';
   import ThoughtChain from './ThoughtChain.svelte';
 
-  export type CopilotFeedbackRating = 'like' | 'dislike' | 'default';
-
-  export interface CopilotTurnAttachment {
-    readonly id: string;
-    readonly name: string;
-    readonly mimeType: string;
-    readonly sizeBytes: number;
-    readonly contentPreview?: string;
-    readonly imageDataUrl?: string;
-  }
-
-  export interface CopilotTurnBranchVersion {
-    readonly branchId: string;
-    readonly requestId: string;
-    readonly prompt: string;
-    text: string;
-    displayMarkdown?: string;
-    openUIProgram?: string | null;
-    artifactStatusPill?: ArtifactLifecycleStatusPill;
-    thoughtNodes?: readonly ThoughtChainNode[];
-    thoughtClocks?: ThoughtStepClockMap;
-    status: 'queued' | 'streaming' | 'complete' | 'error' | 'cancelled';
-    feedback?: CopilotFeedbackRating;
-  }
-
-  export interface CopilotBranchedTurn {
-    readonly id: string;
-    readonly attachments: readonly CopilotTurnAttachment[];
-    activeBranchIndex: number;
-    branches: CopilotTurnBranchVersion[];
-  }
 
   type Props = {
     turn: CopilotBranchedTurn;
@@ -52,11 +28,24 @@
     onCancelQueued?: (requestId: string) => void;
     onPromoteQueued?: (requestId: string) => void;
     onEditSubmit?: (turnId: string, editedPrompt: string) => void;
+    /** Alias matching the Horizon-14 editablePrompt prompt-edit contract. */
+    onEditPromptSubmit?: (turnId: string, editedPrompt: string) => void;
     onRegenerate?: (turnId: string) => void;
     onBranchSelect?: (turnId: string, branchIndex: number) => void;
     onFeedbackChange?: (turnId: string, rating: CopilotFeedbackRating) => void;
     /** Optional external inline-edit enable flag (defaults to whether onEditSubmit is provided). */
     editable?: boolean;
+    editablePrompt?: boolean;
+    /** Enables mainline turn branching when editing earlier prompts (default true). */
+    enableTurnBranching?: boolean;
+    /** Enables one-click Artifact Studio dock trigger for turns with extracted artifacts. */
+    enableArtifactStudio?: boolean;
+    artifacts?: readonly WorkspaceArtifactVersion[];
+    onOpenArtifactStudio?: (payload: {
+      readonly turnId: string;
+      readonly artifacts: readonly WorkspaceArtifactVersion[];
+      readonly selectedArtifactId: string;
+    }) => void;
     /** Optional sibling branch count for Bubble-style < 1 / N > switching. */
     siblingCount?: number;
     currentSibling?: number;
@@ -72,17 +61,30 @@
     onCancelQueued,
     onPromoteQueued,
     onEditSubmit,
+    onEditPromptSubmit,
     onRegenerate,
     onBranchSelect,
     onFeedbackChange,
     editable,
+    editablePrompt,
+    enableTurnBranching = true,
+    enableArtifactStudio,
+    artifacts,
+    onOpenArtifactStudio,
     siblingCount,
     currentSibling = 0,
     onSwitchBranch,
     streamingAnimation = 'none',
   }: Props = $props();
 
-  const canEditTurn = $derived(editable ?? Boolean(onEditSubmit));
+  const effectiveEditSubmit = $derived(onEditSubmit ?? onEditPromptSubmit);
+  const canEditTurn = $derived(
+    enableTurnBranching && (editable ?? editablePrompt ?? Boolean(effectiveEditSubmit)),
+  );
+  const turnArtifacts = $derived(artifacts ?? extractStreamedArtifactsFromTurns([turn]));
+  const showArtifactStudioTrigger = $derived(
+    turnArtifacts.length > 0 && Boolean(enableArtifactStudio ?? onOpenArtifactStudio),
+  );
 
   let editing = $state(false);
   let editDraft = $state('');
@@ -109,7 +111,7 @@
     const nextPrompt = editDraft.trim();
     if (!nextPrompt) return;
     editing = false;
-    onEditSubmit?.(turn.id, nextPrompt);
+    effectiveEditSubmit?.(turn.id, nextPrompt);
   }
 
   function toggleFeedback(target: 'like' | 'dislike'): void {
@@ -183,7 +185,7 @@
       {:else}
         <div class="svadmin-copilot-user-head">
           <span>{activeBranch.prompt}</span>
-          {#if canEditTurn && onEditSubmit && activeBranch.status !== 'streaming'}
+          {#if canEditTurn && effectiveEditSubmit && activeBranch.status !== 'streaming'}
             <button
               type="button"
               class="svadmin-copilot-mini-btn"
@@ -276,8 +278,25 @@
         Analyzing…
       </p>
     {:else if effectiveMarkdown}
-      {#if activeBranch.artifactStatusPill}
-        <div class="flex items-center justify-end"><span class="rounded-full border border-border bg-card px-2 py-0.5 font-mono text-[10px] text-muted-foreground" data-testid="copilot-artifact-status-pill" data-status-pill={activeBranch.artifactStatusPill}>{activeBranch.artifactStatusPill}</span></div>
+      {#if activeBranch.artifactStatusPill || showArtifactStudioTrigger}
+        <div class="flex items-center justify-end gap-1.5">
+          {#if showArtifactStudioTrigger}
+            <button
+              type="button"
+              class="svadmin-copilot-studio-chip"
+              data-testid="copilot-open-artifact-studio"
+              aria-label="Open in Studio"
+              onclick={() => onOpenArtifactStudio?.({ turnId: turn.id, artifacts: turnArtifacts, selectedArtifactId: turnArtifacts[turnArtifacts.length - 1]?.id ?? '' })}
+            >
+              <Maximize2 size={10} aria-hidden="true" />
+              <span>Open in Studio</span>
+              <span class="svadmin-copilot-studio-count">{turnArtifacts.length}</span>
+            </button>
+          {/if}
+          {#if activeBranch.artifactStatusPill}
+            <span class="rounded-full border border-border bg-card px-2 py-0.5 font-mono text-[10px] text-muted-foreground" data-testid="copilot-artifact-status-pill" data-status-pill={activeBranch.artifactStatusPill}>{activeBranch.artifactStatusPill}</span>
+          {/if}
+        </div>
       {/if}
       <div class="rounded border border-primary/10 bg-primary/5 p-3 text-sm">
         <Response
@@ -367,4 +386,7 @@
   .svadmin-copilot-actions { display: flex; align-items: center; gap: 0.25rem; }
   .svadmin-copilot-mini-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 1.375rem; height: 1.375rem; padding: 0 0.25rem; border: 1px solid transparent; border-radius: 0.25rem; background: transparent; color: var(--muted-foreground); font-size: 0.6875rem; cursor: pointer; }
   .svadmin-copilot-mini-btn:hover, .svadmin-copilot-mini-btn[aria-pressed='true'] { border-color: var(--border); background: var(--muted); color: var(--primary); }
+  .svadmin-copilot-studio-chip { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.5rem; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--primary); font-size: 0.625rem; font-weight: 600; cursor: pointer; }
+  .svadmin-copilot-studio-chip:hover { border-color: var(--primary); }
+  .svadmin-copilot-studio-count { display: inline-flex; align-items: center; justify-content: center; min-width: 1rem; padding: 0 0.1875rem; border-radius: 999px; background: color-mix(in srgb, var(--primary) 14%, transparent); font-family: ui-monospace, monospace; font-size: 0.5625rem; }
 </style>

@@ -63,10 +63,31 @@
     >
       {label}
       <span class="inline-flex items-center gap-0.5 text-xs opacity-60">
-        {#if sortDirection === 'asc'}↑
-        {:else if sortDirection === 'desc'}↓
-        {:else}⇅
-        {/if}
+        <span
+          class="svadmin-table-sort-carets inline-flex flex-col items-center justify-center"
+          data-slot="table-sort-carets"
+          data-sort-direction={sortDirection || 'none'}
+          aria-hidden="true"
+        >
+          <span
+            class="svadmin-table-sort-caret svadmin-table-sort-caret--up"
+            data-sort-caret="up"
+            data-active={sortDirection === 'asc' ? 'true' : undefined}
+            style={sortDirection === 'asc' ? 'border-bottom-color: var(--primary);' : undefined}
+          ></span>
+          <span
+            class="svadmin-table-sort-caret svadmin-table-sort-caret--down"
+            data-sort-caret="down"
+            data-active={sortDirection === 'desc' ? 'true' : undefined}
+            style={sortDirection === 'desc' ? 'border-top-color: var(--primary);' : undefined}
+          ></span>
+        </span>
+        <span class="svadmin-sr-only">
+          {#if sortDirection === 'asc'}↑
+          {:else if sortDirection === 'desc'}↓
+          {:else}⇅
+          {/if}
+        </span>
         {#if multiSort && sortIndex >= 0}
           <span
             class="inline-flex size-3.5 items-center justify-center rounded-full bg-muted text-[9px] font-bold text-foreground"
@@ -110,3 +131,20 @@
     />
   {/if}
 </span>
+
+<style>
+  .svadmin-table-sort-caret {
+    display: block;
+    width: 0;
+    height: 0;
+    border-left: 3.5px solid transparent;
+    border-right: 3.5px solid transparent;
+  }
+  .svadmin-table-sort-caret--up {
+    border-bottom: 4.5px solid var(--muted-foreground);
+    margin-bottom: 2px;
+  }
+  .svadmin-table-sort-caret--down {
+    border-top: 4.5px solid var(--muted-foreground);
+  }
+</style>
