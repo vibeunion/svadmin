@@ -72,7 +72,7 @@
     selectable = true, allowSelectAllMatching = false, density: densityProp, showHeader = true, title,
     showFilterTags = true, showDensitySwitcher = true, showRefresh = true, showFullscreen = true,
     headerActions, columns: customColumns, defaultCellRenderer, rowActions, emptyState, expandedRowRender,
-    expandedRowKeys, defaultExpandedRowKeys, onExpandedRowsChange, batchActions, summary, summaryColumns,
+    expandedRowKeys, defaultExpandedRowKeys, onExpandedRowsChange, batchActions, summary, summaryColumns, summaryFixed,
     childrenColumnName, defaultExpandAllRows = false, loadChildren, canLoadChildren, virtual = false, virtualThreshold = 150, virtualRowHeight = 44,
     virtualViewportHeight = 480, pagination: externalPagination, sorters: externalSorters,
     initialListState, onListStateChange, deleteVariables, savedViewProvider, applyRemoteDefaultView = false,
@@ -89,7 +89,7 @@
     tableAlertRender, tableAlertOptionRender, search: searchConfig, columnsState, toolbar: toolbarConfig,
     editable: editableConfig, revalidateOnFocus = false, tableExtraRender, ghost = false, cardBordered,
     preserveSelectedRowKeys = true, beforeSearchSubmit, columnEmptyText, overflowTooltip: overflowTooltipProp,
-    columnVirtualization = false, columnOverscan = 2, cellNavigation = false, onCellCopy, classNames, styles,
+    columnVirtualization = false, columnOverscan = 2, cellNavigation = false, cellRangeSelection = false, onCellCopy, classNames, styles,
   }: AutoTableProps = $props();
 
   const editableCtrl = createAutoTableEditableController(
@@ -746,7 +746,7 @@
           {displayTableRows} pageRecordsData={combinedRecordsData} total={query.data?.total ?? 0} {visibleFields}
           {currentPage} pageSize={pagination.pageSize ?? 10}
           visibleLeafColumnIds={tableModel.visibleLeafColumnIds} firstDataColumnId={tableModel.firstDataColumnId}
-          {columnEmptyText} {columnVirtualization} {columnOverscan} {cellNavigation} {tableAnatomy} overflowTooltip={tableCapabilities.useDelegatedOverflowTooltip ? overflowTooltipCfg : false}
+          {columnEmptyText} {columnVirtualization} {columnOverscan} {cellNavigation} {cellRangeSelection} {tableAnatomy} overflowTooltip={tableCapabilities.useDelegatedOverflowTooltip ? overflowTooltipCfg : false}
           {writableFields} {stickyHeader} {bordered} tableSize={tableSizeProp === 'middle' ? 'default' : tableSizeProp} {stripe} {scrollStartEdge} {scrollEndEdge} virtual={effectiveVirtual} {virtualViewportHeight}
           {virtualWindow} {currentDensity} {resizableColumns} stickyEdgeIds={tableModel.stickyEdgeIds} {selectionMode}
           hasBatchSelectionHandler={Boolean(batchActions || typeof tableAlertRender === 'function' || tableAlertOptionRender || onSelectionChange)} {allMatchingSelected}
@@ -755,7 +755,7 @@
           {primaryKey} {resourceName} {multiSort} {headerFilter} tableSorting={tableModel.tableSorting.current}
           {activeFilters} draggableRows={effectiveDraggableRows} {dragSortKey} {cellSpanMatrix} {treeMetaMap} {expandedTreeKeys}
           {editableConfig} {editableCtrl}
-          {...definedOptions({ dragSortHandlerRender, columnGroups, customColumns, defaultCellRenderer: effectiveDesktopCellRenderer, rowActions, emptyState, expandedRowRender, summary, summaryColumns, rowClassName, onRowClick, onRowDoubleClick, onCellCopy })}
+          {...definedOptions({ dragSortHandlerRender, columnGroups, customColumns, defaultCellRenderer: effectiveDesktopCellRenderer, rowActions, emptyState, expandedRowRender, summary, summaryColumns, summaryFixed, rowClassName, onRowClick, onRowDoubleClick, onCellCopy })}
           {defaultRowActions} {defaultEmptyState} {isColumnVisible} {rowIsSelected} {rowIsExpanded}
           {isRowSelectableRecord} {rowDisabledTooltip}
           onSetColumnOrder={setColumnOrder} onToggleAllRows={toggleAllRowsSelection}

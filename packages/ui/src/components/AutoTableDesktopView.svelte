@@ -18,6 +18,8 @@
   import { useTranslation } from '@svadmin/core/i18n';
   import { joinInlineStyles, type ResolvedSemanticAnatomy, type SemanticSlotsFor } from '../semantic-anatomy.js';
   import { tableOverflowDelegate } from '../table-ergonomics.js';
+  import { observeBatchedResize } from '../raf-resize-batcher.js';
+  import { computeTableRangeAggregations } from '../table-range-selection.js';
   import { isCellInGridRange, type GridCellCoord, type GridCellRange } from '../virtual-window.js';
   import { cn } from '../utils.js';
   import {
@@ -116,10 +118,12 @@
     expandedRowRender?: Snippet<[{ record: Record<string, unknown> }]>;
     summary?: Snippet<[{ data: BaseRecord[]; total: number; visibleColumnsCount: number }]>;
     summaryColumns?: readonly AutoTableSummaryColumn[];
+    summaryFixed?: boolean | 'top' | 'bottom' | undefined;
     columnEmptyText?: string | false | undefined;
     columnVirtualization?: boolean | undefined;
     columnOverscan?: number | undefined;
     cellNavigation?: boolean | undefined;
+    cellRangeSelection?: boolean | undefined;
     onCellCopy?: ((tsv: string, range: GridCellRange) => void) | undefined;
     tableAnatomy?: ResolvedSemanticAnatomy<SemanticSlotsFor<'Table'>> | undefined;
     rowClassName?: ((record: Record<string, unknown>, index: number) => string | undefined) | undefined;
@@ -156,13 +160,14 @@
     primaryKey, resourceName, multiSort, headerFilter, tableSorting, activeFilters, draggableRows, dragSortKey,
     dragSortHandlerRender, cellSpanMatrix, treeMetaMap, expandedTreeKeys, editableConfig, editableCtrl,
     currentPage = 1, pageSize = 10, customColumns, defaultCellRenderer, rowActions, defaultRowActions,
-    emptyState, defaultEmptyState, expandedRowRender, summary, summaryColumns, rowClassName, onRowClick,
+    emptyState, defaultEmptyState, expandedRowRender, summary, summaryColumns, summaryFixed, rowClassName, onRowClick,
     onRowDoubleClick, isColumnVisible, rowIsSelected, rowIsExpanded, isRowSelectableRecord, rowDisabledTooltip,
     onSetColumnOrder, onToggleAllRows, onToggleRowSelection, onToggleRowExpanded, onToggleTreeRow,
     onToggleColumnSort, onApplyHeaderFilter, columnEmptyText, columnVirtualization = false, columnOverscan = 2,
-    cellNavigation = false, onCellCopy, tableAnatomy, overflowTooltip = true, onClearHeaderFilter,
+    cellNavigation = false, cellRangeSelection = false, onCellCopy, tableAnatomy, overflowTooltip = true, onClearHeaderFilter,
     onReorderVisibleRow, onVirtualScrollTopChange, onMeasureVirtualRow, onOpenDetail, onEditRecord, onConfirmDelete,
   }: Props = $props();
+  const rangeEnabled = $derived(Boolean(cellNavigation || cellRangeSelection));
 
   const i18n = useTranslation();
   let draggedRowIndex = $state<number | null>(null);
@@ -179,28 +184,23 @@
   }
 
   $effect(() => {
-    const host = desktopTableEl;
-    if (!host || typeof ResizeObserver === 'undefined') return;
-    const scroller = getTableScrollContainer();
+    const scroller = desktopTableEl ? getTableScrollContainer() : null;
     if (!scroller) return;
-    const syncMetrics = () => {
-      horizontalScrollWidth = scroller.scrollWidth;
-      if (scroller.clientWidth > 0) containerViewportWidth = scroller.clientWidth;
-    };
-    syncMetrics();
-    const ro = new ResizeObserver(syncMetrics);
-    ro.observe(scroller);
-    const tableNode = scroller.querySelector('table');
-    if (tableNode) ro.observe(tableNode);
-    return () => ro.disconnect();
+    const sync = () => { horizontalScrollWidth = scroller.scrollWidth; if (scroller.clientWidth > 0) containerViewportWidth = scroller.clientWidth; };
+    sync();
+    const unsubA = observeBatchedResize(scroller, sync);
+    const unsubB = observeBatchedResize(scroller.querySelector('table'), sync);
+    return () => { unsubA(); unsubB(); };
   });
   let focusedCell = $state<GridCellCoord | null>(null);
   let anchorCell = $state<GridCellCoord | null>(null);
+  let rangeDragging = $state(false);
   const dataColumnIds = $derived(visibleLeafColumnIds.filter((colId) => !colId.startsWith('_')));
   const dataColIndexMap = $derived(new Map(dataColumnIds.map((colId, idx) => [colId, idx])));
   const activeGridRange = $derived<GridCellRange | null>(
-    cellNavigation && focusedCell ? { anchor: anchorCell ?? focusedCell, focus: focusedCell } : null,
+    rangeEnabled && focusedCell ? { anchor: anchorCell ?? focusedCell, focus: focusedCell } : null,
   );
+  const rangeAgg = $derived(cellRangeSelection && activeGridRange ? computeTableRangeAggregations(displayTableRows.map((r) => copyTableRecordForKey(r.original, primaryKey)), dataColumnIds, activeGridRange) : null);
   const columnWindowPlan = $derived.by(() => {
     const visibleCols = table_getAllLeafColumns(tbl).filter((col) => isColumnVisible(col.id));
     return buildAutoTableColumnWindow({
@@ -221,9 +221,7 @@
   function computeDropPos(event: DragEvent, rowIndex: number): 'before' | 'after' {
     if (event.currentTarget instanceof HTMLElement && event.clientY > 0) {
       const rect = event.currentTarget.getBoundingClientRect();
-      if (rect.height > 0) {
-        return event.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
-      }
+      if (rect.height > 0) return event.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
     }
     return draggedRowIndex !== null && rowIndex < draggedRowIndex ? 'before' : 'after';
   }
@@ -232,17 +230,13 @@
     if (isInteractiveRowTarget(event.target) && event.target !== event.currentTarget) return;
     const currentRowEl = event.currentTarget as HTMLElement | null;
     if (!currentRowEl) return;
-    if (!cellNavigation && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+    if (!rangeEnabled && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       const tbody = currentRowEl.closest('tbody');
       if (!tbody) return;
       const rowEls = [...tbody.querySelectorAll<HTMLElement>('tr[data-svadmin-table-row]')];
       const pos = rowEls.indexOf(currentRowEl);
-      if (pos < 0) return;
-      const nextEl = event.key === 'ArrowDown' ? rowEls[pos + 1] : rowEls[pos - 1];
-      if (nextEl) {
-        event.preventDefault();
-        nextEl.focus();
-      }
+      const nextEl = pos >= 0 ? (event.key === 'ArrowDown' ? rowEls[pos + 1] : rowEls[pos - 1]) : undefined;
+      if (nextEl) { event.preventDefault(); nextEl.focus(); }
       return;
     }
     if (event.key === ' ' && hasBatchSelectionHandler && isRowSelectableRecord(row.original)) {
@@ -284,8 +278,8 @@
   use:tableOverflowDelegate={{ disabled: overflowTooltip === false, ...(typeof overflowTooltip === 'object' ? overflowTooltip : {}) }}
   class="svadmin-auto-table__desktop"
   data-overflow-tooltip={overflowTooltip === false ? undefined : 'true'}
-  role={cellNavigation ? 'application' : undefined}
-  tabindex={cellNavigation ? 0 : undefined}
+  role={rangeEnabled ? 'application' : undefined}
+  tabindex={rangeEnabled ? 0 : undefined}
   data-bordered={bordered ? 'true' : undefined}
   data-stripe={stripe ? 'true' : undefined}
   data-table-size={tableSize}
@@ -293,10 +287,11 @@
   data-scroll-end={scrollEndEdge ? 'true' : undefined}
   data-svadmin-virtual={virtual ? 'true' : undefined}
   data-svadmin-col-virtual={columnWindowPlan.isVirtualized ? 'true' : undefined}
-  data-svadmin-cell-nav={cellNavigation ? 'true' : undefined}
+  data-svadmin-cell-nav={rangeEnabled ? 'true' : undefined}
+  onmouseup={() => { rangeDragging = false; }}
   onkeydown={(event: KeyboardEvent) => {
     const res = handleAutoTableGridKeydown({
-      event, enabled: Boolean(cellNavigation), focusedCell, anchorCell,
+      event, enabled: rangeEnabled, focusedCell, anchorCell,
       rows: displayTableRows, primaryKey, dataColumnIds, onCellCopy,
     });
     if (res.handled) { focusedCell = res.focusedCell; anchorCell = res.anchorCell; }
@@ -619,14 +614,19 @@
                     <TableUI.Cell
                       data-svadmin-field={cell.column.id}
                       data-ellipsis-cell={!cell.column.id.startsWith('_') && overflowTooltip !== false ? '' : undefined}
-                      data-grid-cell={cellNavigation && dataColIdx !== undefined ? `${rowIndex}:${dataColIdx}` : undefined}
+                      data-grid-cell={rangeEnabled && dataColIdx !== undefined ? `${rowIndex}:${dataColIdx}` : undefined}
                       data-grid-focused={isGridFocused ? 'true' : undefined}
                       data-grid-in-range={isGridSelected ? 'true' : undefined}
-                      aria-selected={cellNavigation && dataColIdx !== undefined ? isGridSelected : undefined}
-                      onclick={cellNavigation && dataColIdx !== undefined ? (e: MouseEvent) => {
+                      aria-selected={rangeEnabled && dataColIdx !== undefined ? isGridSelected : undefined}
+                      onmousedown={cellRangeSelection && dataColIdx !== undefined ? (e: MouseEvent) => {
                         const next = { rowIndex, colIndex: dataColIdx };
-                        focusedCell = next;
                         anchorCell = e.shiftKey && anchorCell ? anchorCell : next;
+                        focusedCell = next; rangeDragging = true;
+                      } : undefined}
+                      onmouseenter={cellRangeSelection && dataColIdx !== undefined ? () => { if (rangeDragging) focusedCell = { rowIndex, colIndex: dataColIdx }; } : undefined}
+                      onclick={rangeEnabled && dataColIdx !== undefined ? (e: MouseEvent) => {
+                        const next = { rowIndex, colIndex: dataColIdx };
+                        focusedCell = next; anchorCell = e.shiftKey && anchorCell ? anchorCell : next;
                         desktopTableEl?.focus({ preventScroll: true });
                       } : undefined}
                       {sticky}
@@ -738,10 +738,22 @@
         {resizableColumns}
         hasColumnGroups={Boolean(columnGroups?.length)}
         {summaryColumns}
+        fixed={summaryFixed}
         rows={pageRecordsData.map((r) => copyTableRecordForKey(r, primaryKey))}
       />
     {/if}
   </TableUI.Root>
+  {#if rangeAgg && rangeAgg.cellCount > 1}
+    <div class="flex flex-wrap items-center gap-3 border-t border-border bg-muted/40 px-3 py-1.5 text-xs tabular-nums text-muted-foreground" role="status" data-testid="svadmin-table-range-status">
+      <span>Cells: <strong class="text-foreground">{rangeAgg.cellCount}</strong></span>
+      {#if rangeAgg.numericCount > 0}
+        <span>Sum: <strong class="text-foreground">{rangeAgg.sum}</strong></span>
+        <span>Avg: <strong class="text-foreground">{rangeAgg.avg}</strong></span>
+        <span>Min: <strong class="text-foreground">{rangeAgg.min}</strong></span>
+        <span>Max: <strong class="text-foreground">{rangeAgg.max}</strong></span>
+      {/if}
+    </div>
+  {/if}
   {#if !virtual && !stickyHeader && horizontalScrollWidth > containerViewportWidth + 2}
     <div
       bind:this={stickyScrollbarEl}
