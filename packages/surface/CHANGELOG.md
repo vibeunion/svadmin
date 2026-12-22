@@ -19,11 +19,11 @@
 * **horizon6:** OpenUI v1 reactivity/security, dynamic overlays, B2B ergonomics & contrast ([#1036](https://github.com/vibeunion/svadmin/issues/1036)) ([270110c](https://github.com/vibeunion/svadmin/commit/270110c8db33e572c857712c6f2cd728122c5f33))
 * **horizon7:** OpenUI catalog router, virtual editable table, Mermaid canvas & split DesignLab ([#1038](https://github.com/vibeunion/svadmin/issues/1038)) ([e1907a1](https://github.com/vibeunion/svadmin/commit/e1907a1760eda8562d3915af91329356b3bb2ab8))
 * **horizon9:** OpenUI O(Δ) 增量词法与联动图表、万级虚拟化穿梭框、并行 DAG 思维链与比例级联 SplitGroup ([#1039](https://github.com/vibeunion/svadmin/issues/1039)) ([da82001](https://github.com/vibeunion/svadmin/commit/da8200131b43becd72351c4843de2d2508285b5f))
-* **ui:** align Arco visual tokens and interaction contracts ([#784](https://github.com/vibeunion/svadmin/issues/784)) ([279bbf1](https://github.com/vibeunion/svadmin/commit/279bbf15d9fc5915080911d3ec013a4f31350287))
+* **ui:** align shared visual tokens and interaction contracts ([#784](https://github.com/vibeunion/svadmin/issues/784)) ([279bbf1](https://github.com/vibeunion/svadmin/commit/279bbf15d9fc5915080911d3ec013a4f31350287))
 * **ui:** complete horizon-5 openui copilot sessions, styled xlsx, devtools, and cli ([#1035](https://github.com/vibeunion/svadmin/issues/1035)) ([5c5f87e](https://github.com/vibeunion/svadmin/commit/5c5f87ee320c32e07b74020b386462b47df83c7f))
 * **ui:** complete waves 23-31 enterprise components, charts, locales and modular styles ([#976](https://github.com/vibeunion/svadmin/issues/976)) ([21ea059](https://github.com/vibeunion/svadmin/commit/21ea059bed470f41bf086d3097ceb8fdf7f84381))
 * **ui:** expand component parity, charts, and template coverage ([bf63d3d](https://github.com/vibeunion/svadmin/commit/bf63d3de0b2eb72f0a306f4e048971cf7e3f5031))
-* **ui:** finish remaining Arco control contracts ([#787](https://github.com/vibeunion/svadmin/issues/787)) ([66399cf](https://github.com/vibeunion/svadmin/commit/66399cf3fae19ea767a3c9046e5946118291e0b5))
+* **ui:** finish remaining shared control contracts ([#787](https://github.com/vibeunion/svadmin/issues/787)) ([66399cf](https://github.com/vibeunion/svadmin/commit/66399cf3fae19ea767a3c9046e5946118291e0b5))
 * **ui:** wire horizon-2 runtime primitives, streaming openui ast, and catalog ([#1032](https://github.com/vibeunion/svadmin/issues/1032)) ([4e3874c](https://github.com/vibeunion/svadmin/commit/4e3874c2846e1b1afa349a39154a050a4c94064f))
 * **ui:** wire live openui canvas, branched copilot, designlab matrix, and 86 semantic slots ([#1034](https://github.com/vibeunion/svadmin/issues/1034)) ([a83f02e](https://github.com/vibeunion/svadmin/commit/a83f02efee2efccfe3debcb7b6024faf38432670))
 
@@ -63,7 +63,7 @@
 
 * The following workspace dependencies were updated
   * peerDependencies
-    * @svadmin/ui bumped from >=0.127.0 <0.156.0 to >=0.156.0
+    * @svadmin/ui bumped from >=0.127.0 <0.156.0 to >=0.127.0 <0.157.0
 
 ## [0.31.0](https://github.com/vibeunion/svadmin/compare/surface-v0.30.0...surface-v0.31.0) (2026-12-22)
 
