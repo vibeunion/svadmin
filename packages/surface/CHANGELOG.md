@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.30.0](https://github.com/vibeunion/svadmin/compare/surface-v0.29.0...surface-v0.30.0) (2026-12-22)
+
+
+### 🚀 Features
+
+* **horizon10:** add nested OpenUI layout, unified schema, tz range, treetable & DTCG tokens ([#1041](https://github.com/vibeunion/svadmin/issues/1041)) ([85ff39e](https://github.com/vibeunion/svadmin/commit/85ff39e279bf52cbffd4ea60c336739d005ee0b8))
+* **horizon11:** slim OpenUI subpaths, v1 envelope, query pushdown & standalone MCP ([#1042](https://github.com/vibeunion/svadmin/issues/1042)) ([810afe2](https://github.com/vibeunion/svadmin/commit/810afe2842bff67bce25ca6ec61b082154b394a8))
+* **horizon9:** OpenUI O(Δ) 增量词法与联动图表、万级虚拟化穿梭框、并行 DAG 思维链与比例级联 SplitGroup ([#1039](https://github.com/vibeunion/svadmin/issues/1039)) ([da82001](https://github.com/vibeunion/svadmin/commit/da8200131b43becd72351c4843de2d2508285b5f))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/charts bumped from ^0.6.0 to ^0.7.0
+  * peerDependencies
+    * @svadmin/core bumped from >=0.82.0 <0.94.0 to >=0.82.0 <0.95.0
+    * @svadmin/ui bumped from >=0.127.0 <0.154.0 to >=0.127.0 <0.155.0
+
 ## [0.29.0](https://github.com/vibeunion/svadmin/compare/surface-v0.28.0...surface-v0.29.0) (2026-12-22)
 
 

@@ -118,7 +118,15 @@
   const effectiveOpen = $derived(visible !== undefined ? visible : open);
   const effectiveSide = $derived(placement ?? side);
   const effectiveDestroyOnClose = $derived(destroyOnClose ?? unmountOnExit);
-  const maskCfg = $derived(resolveOverlayMaskConfig(mask, maskClosable));
+  const maskCfg = $derived(
+    resolveOverlayMaskConfig(
+      mask ??
+        (typeof config.componentDefaults?.Drawer?.mask === 'boolean'
+          ? config.componentDefaults.Drawer.mask
+          : undefined),
+      maskClosable,
+    ),
+  );
   const anatomy = $derived(
     resolveSemanticAnatomy({
       component: 'Drawer',

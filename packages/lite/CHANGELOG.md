@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.42.0](https://github.com/vibeunion/svadmin/compare/lite-v0.41.0...lite-v0.42.0) (2026-12-22)
+
+
+### 🚀 Features
+
+* **horizon11:** slim OpenUI subpaths, v1 envelope, query pushdown & standalone MCP ([#1042](https://github.com/vibeunion/svadmin/issues/1042)) ([810afe2](https://github.com/vibeunion/svadmin/commit/810afe2842bff67bce25ca6ec61b082154b394a8))
+* **horizon9:** OpenUI O(Δ) 增量词法与联动图表、万级虚拟化穿梭框、并行 DAG 思维链与比例级联 SplitGroup ([#1039](https://github.com/vibeunion/svadmin/issues/1039)) ([da82001](https://github.com/vibeunion/svadmin/commit/da8200131b43becd72351c4843de2d2508285b5f))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped from >=0.34.2 <0.94.0 to >=0.34.2 <0.95.0
+
 ## [0.41.0](https://github.com/vibeunion/svadmin/compare/lite-v0.40.2...lite-v0.41.0) (2026-12-22)
 
 

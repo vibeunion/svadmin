@@ -116,7 +116,15 @@
   const isOkLoading = $derived(confirmLoading || pendingOk);
   const effectiveOpen = $derived(visible !== undefined ? visible : open);
   const effectiveDestroyOnClose = $derived(destroyOnClose ?? unmountOnExit);
-  const maskCfg = $derived(resolveOverlayMaskConfig(mask, maskClosable));
+  const maskCfg = $derived(
+    resolveOverlayMaskConfig(
+      mask ??
+        (typeof config.componentDefaults?.Modal?.mask === 'boolean'
+          ? config.componentDefaults.Modal.mask
+          : undefined),
+      maskClosable,
+    ),
+  );
   const anatomy = $derived(
     resolveSemanticAnatomy({
       component: 'Modal',

@@ -179,6 +179,7 @@ export function projectUnifiedFieldsToResourceDefinition<
           }))
         : undefined;
 
+    const groupKey = field.tabKey ?? field.panelKey;
     const coreField: FieldDefinition = {
       key: field.key,
       label: field.title,
@@ -201,7 +202,7 @@ export function projectUnifiedFieldsToResourceDefinition<
       ...(field.currencyCode !== undefined ? { currency: field.currencyCode } : {}),
       ...(field.locale !== undefined ? { locale: field.locale } : {}),
       ...(optionsList ? { options: optionsList } : {}),
-      ...(field.tabKey ?? field.panelKey ? { group: field.tabKey ?? field.panelKey } : {}),
+      ...(groupKey !== undefined ? { group: groupKey } : {}),
       ...(field.stepIndex !== undefined
         ? { layout: { type: 'steps', step: field.stepIndex } }
         : {}),

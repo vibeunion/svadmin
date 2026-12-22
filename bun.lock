@@ -83,14 +83,14 @@
     },
     "packages/ably": {
       "name": "@svadmin/ably",
-      "version": "0.2.26",
+      "version": "0.2.27",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
     },
     "packages/ai-elements": {
       "name": "@svadmin/ai-elements",
-      "version": "0.21.0",
+      "version": "0.22.0",
       "dependencies": {
         "@floating-ui/dom": "^1.8.0",
         "@lucide/svelte": "^1.71.0",
@@ -142,7 +142,7 @@
     },
     "packages/app": {
       "name": "@svadmin/app",
-      "version": "0.4.8",
+      "version": "0.4.9",
       "devDependencies": {
         "typescript": "^7.0.2",
       },
@@ -155,7 +155,7 @@
     },
     "packages/appwrite": {
       "name": "@svadmin/appwrite",
-      "version": "0.11.56",
+      "version": "0.11.57",
       "dependencies": {
         "@svadmin/refine-adapter": "workspace:*",
       },
@@ -179,28 +179,28 @@
     },
     "packages/auth0": {
       "name": "@svadmin/auth0",
-      "version": "0.2.28",
+      "version": "0.2.29",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
     },
     "packages/casbin": {
       "name": "@svadmin/casbin",
-      "version": "0.2.26",
+      "version": "0.2.27",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
     },
     "packages/cerbos": {
       "name": "@svadmin/cerbos",
-      "version": "0.2.26",
+      "version": "0.2.27",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
     },
     "packages/charts": {
       "name": "@svadmin/charts",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "dependencies": {
         "d3-array": "^3.2.4",
         "d3-chord": "^3.0.1",
@@ -244,21 +244,21 @@
     },
     "packages/clerk": {
       "name": "@svadmin/clerk",
-      "version": "0.2.30",
+      "version": "0.2.31",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
     },
     "packages/clickhouse": {
       "name": "@svadmin/clickhouse",
-      "version": "0.2.27",
+      "version": "0.2.28",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
     },
     "packages/core": {
       "name": "@svadmin/core",
-      "version": "0.93.0",
+      "version": "0.94.0",
       "dependencies": {
         "@internationalized/date": "^3.12.4",
         "@types/papaparse": "^5.5.2",
@@ -291,7 +291,7 @@
     },
     "packages/create-svadmin": {
       "name": "@svadmin/create",
-      "version": "0.73.0",
+      "version": "0.74.0",
       "bin": {
         "create-svadmin": "./dist/index.js",
         "svadmin": "./dist/index.js",
@@ -313,7 +313,7 @@
     },
     "packages/devtools": {
       "name": "@svadmin/devtools",
-      "version": "0.9.0",
+      "version": "0.9.1",
       "dependencies": {
         "@svadmin/devtools-contract": "workspace:*",
       },
@@ -321,7 +321,7 @@
         "typescript": "^7.0.2",
       },
       "peerDependencies": {
-        "@svadmin/core": ">=0.86.0 <0.94.0",
+        "@svadmin/core": ">=0.86.0 <0.95.0",
       },
       "optionalPeers": [
         "@svadmin/core",
@@ -336,7 +336,7 @@
     },
     "packages/directus": {
       "name": "@svadmin/directus",
-      "version": "0.11.56",
+      "version": "0.11.57",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
@@ -370,7 +370,7 @@
     },
     "packages/drizzle": {
       "name": "@svadmin/drizzle",
-      "version": "0.14.53",
+      "version": "0.14.54",
       "dependencies": {
         "@svadmin/refine-adapter": "workspace:*",
         "typebox": "^1.4.6",
@@ -394,7 +394,7 @@
     },
     "packages/editor": {
       "name": "@svadmin/editor",
-      "version": "0.8.10",
+      "version": "0.8.11",
       "dependencies": {
         "@lucide/svelte": "^1.71.0",
         "@tiptap/core": "^3.33.0",
@@ -435,14 +435,14 @@
     },
     "packages/elasticsearch": {
       "name": "@svadmin/elasticsearch",
-      "version": "0.2.30",
+      "version": "0.2.31",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
     },
     "packages/elysia": {
       "name": "@svadmin/elysia",
-      "version": "0.14.56",
+      "version": "0.14.57",
       "devDependencies": {
         "@elysiajs/eden": ">=1.4.9",
         "@sinclair/typebox": "^0.34.52",
@@ -484,28 +484,28 @@
     },
     "packages/jsonapi": {
       "name": "@svadmin/jsonapi",
-      "version": "0.2.26",
+      "version": "0.2.27",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
     },
     "packages/keycloak": {
       "name": "@svadmin/keycloak",
-      "version": "0.2.25",
+      "version": "0.2.26",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
     },
     "packages/kinde": {
       "name": "@svadmin/kinde",
-      "version": "0.2.27",
+      "version": "0.2.28",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
     },
     "packages/lite": {
       "name": "@svadmin/lite",
-      "version": "0.41.0",
+      "version": "0.42.0",
       "dependencies": {
         "@lucide/svelte": "^1.71.0",
         "typebox": "^1.4.6",
@@ -521,7 +521,7 @@
         "vitest": "^5.1.0",
       },
       "peerDependencies": {
-        "@svadmin/core": ">=0.34.2 <0.94.0",
+        "@svadmin/core": ">=0.34.2 <0.95.0",
         "@sveltejs/kit": "^3.0.0",
         "qrcode": "^1.5.4",
         "svelte": "^5.59.1",
@@ -532,7 +532,7 @@
     },
     "packages/mcp": {
       "name": "@svadmin/mcp",
-      "version": "0.12.0",
+      "version": "0.13.0",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
         "@svadmin/devtools": "workspace:*",
@@ -544,21 +544,21 @@
     },
     "packages/meilisearch": {
       "name": "@svadmin/meilisearch",
-      "version": "0.3.25",
+      "version": "0.3.26",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
     },
     "packages/openfga": {
       "name": "@svadmin/openfga",
-      "version": "0.2.27",
+      "version": "0.2.28",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
     },
     "packages/pocketbase": {
       "name": "@svadmin/pocketbase",
-      "version": "0.14.25",
+      "version": "0.14.26",
       "dependencies": {
         "typebox": "^1.4.6",
       },
@@ -576,28 +576,28 @@
     },
     "packages/postgrest": {
       "name": "@svadmin/postgrest",
-      "version": "0.2.26",
+      "version": "0.2.27",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
     },
     "packages/pusher": {
       "name": "@svadmin/pusher",
-      "version": "0.2.30",
+      "version": "0.2.31",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
     },
     "packages/qdrant": {
       "name": "@svadmin/qdrant",
-      "version": "0.2.20",
+      "version": "0.2.21",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
     },
     "packages/refine-adapter": {
       "name": "@svadmin/refine-adapter",
-      "version": "0.15.35",
+      "version": "0.15.36",
       "peerDependencies": {
         "@refinedev/airtable": "^5.0.1",
         "@refinedev/graphql": "^8.0.1",
@@ -625,7 +625,7 @@
     },
     "packages/rest": {
       "name": "@svadmin/rest",
-      "version": "0.3.12",
+      "version": "0.3.13",
       "dependencies": {
         "@svadmin/refine-adapter": "workspace:*",
       },
@@ -645,14 +645,14 @@
     },
     "packages/s3": {
       "name": "@svadmin/s3",
-      "version": "0.2.24",
+      "version": "0.2.25",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
     },
     "packages/sanity": {
       "name": "@svadmin/sanity",
-      "version": "0.11.56",
+      "version": "0.11.57",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
@@ -662,7 +662,7 @@
     },
     "packages/simple-rest": {
       "name": "@svadmin/simple-rest",
-      "version": "0.13.12",
+      "version": "0.13.13",
       "dependencies": {
         "@svadmin/refine-adapter": "workspace:*",
       },
@@ -681,14 +681,14 @@
     },
     "packages/sse": {
       "name": "@svadmin/sse",
-      "version": "0.3.21",
+      "version": "0.3.22",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
     },
     "packages/sso": {
       "name": "@svadmin/sso",
-      "version": "0.14.7",
+      "version": "0.14.8",
       "devDependencies": {
         "typescript": "^7.0.2",
       },
@@ -701,14 +701,14 @@
     },
     "packages/storage": {
       "name": "@svadmin/storage",
-      "version": "0.2.30",
+      "version": "0.2.31",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
     },
     "packages/supabase": {
       "name": "@svadmin/supabase",
-      "version": "0.22.38",
+      "version": "0.22.39",
       "dependencies": {
         "@svadmin/refine-adapter": "workspace:*",
         "typebox": "^1.3.34",
@@ -736,9 +736,9 @@
     },
     "packages/surface": {
       "name": "@svadmin/surface",
-      "version": "0.29.0",
+      "version": "0.30.0",
       "dependencies": {
-        "@svadmin/charts": "^0.6.0",
+        "@svadmin/charts": "^0.7.0",
         "typebox": "^1.4.6",
       },
       "devDependencies": {
@@ -751,16 +751,16 @@
         "vitest": "^5.1.0",
       },
       "peerDependencies": {
-        "@svadmin/core": ">=0.82.0 <0.94.0",
-        "@svadmin/ui": ">=0.127.0 <0.154.0",
+        "@svadmin/core": ">=0.82.0 <0.95.0",
+        "@svadmin/ui": ">=0.127.0 <0.155.0",
         "svelte": "^5.59.1",
       },
     },
     "packages/sveltekit": {
       "name": "@svadmin/sveltekit",
-      "version": "0.16.0",
+      "version": "0.16.1",
       "peerDependencies": {
-        "@svadmin/core": ">=0.32.2 <0.94.0",
+        "@svadmin/core": ">=0.32.2 <0.95.0",
         "@sveltejs/kit": "^3.0.0",
         "svelte": "^5.59.1",
       },
@@ -772,14 +772,14 @@
     },
     "packages/typesense": {
       "name": "@svadmin/typesense",
-      "version": "0.2.20",
+      "version": "0.2.21",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },
     },
     "packages/ui": {
       "name": "@svadmin/ui",
-      "version": "0.153.0",
+      "version": "0.154.0",
       "dependencies": {
         "@floating-ui/dom": "^1.8.0",
         "@lucide/svelte": "^1.71.0",
@@ -872,7 +872,7 @@
     },
     "packages/ui-enterprise": {
       "name": "@svadmin/ui-enterprise",
-      "version": "0.6.5",
+      "version": "0.6.6",
       "dependencies": {
         "@embedpdf/svelte-pdf-viewer": "2.15.1",
         "@lucide/svelte": "^1.71.0",
@@ -894,15 +894,15 @@
         "vitest": "^5.1.0",
       },
       "peerDependencies": {
-        "@svadmin/charts": ">=0.3.0 <0.7.0",
-        "@svadmin/core": ">=0.84.0 <0.94.0",
+        "@svadmin/charts": ">=0.3.0 <0.8.0",
+        "@svadmin/core": ">=0.84.0 <0.95.0",
         "@svadmin/ui": ">=0.140.0 <0.160.0",
         "svelte": "^5.59.1",
       },
     },
     "packages/webhooks": {
       "name": "@svadmin/webhooks",
-      "version": "0.2.25",
+      "version": "0.2.26",
       "peerDependencies": {
         "@svadmin/core": "workspace:*",
       },

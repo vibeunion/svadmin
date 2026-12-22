@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.31](https://github.com/vibeunion/svadmin/compare/pusher-v0.2.30...pusher-v0.2.31) (2026-12-22)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.94.0
+
 ## [0.2.30](https://github.com/vibeunion/svadmin/compare/pusher-v0.2.29...pusher-v0.2.30) (2026-12-22)
 
 
