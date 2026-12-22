@@ -14,8 +14,10 @@ export function readColumnsStateFromStorage(
       const store = config.persistenceType === 'sessionStorage' ? window.sessionStorage : window.localStorage;
       const raw = store.getItem(config.persistenceKey);
       if (raw) {
-        const parsed = JSON.parse(raw) as Record<string, AutoTableColumnStateValue>;
-        if (parsed && typeof parsed === 'object') return parsed;
+        const parsed: unknown = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          return parsed as Record<string, AutoTableColumnStateValue>;
+        }
       }
     } catch {
       // Ignore storage failures

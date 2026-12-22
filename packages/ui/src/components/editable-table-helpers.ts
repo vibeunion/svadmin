@@ -37,6 +37,8 @@ export interface EditableTableColumn {
   render?: Snippet<[{ value: unknown; row: Record<string, unknown>; index: number }]>;
   renderFormItem?: Snippet<[{ column: EditableTableColumn; row: Record<string, unknown>; value: unknown; onchange: (next: unknown) => void }]>;
   validate?: (value: unknown, row: Record<string, unknown>) => string | null;
+  /** Error display mode: `'inline'` (default) or `'popover'` (portaled badge immune to virtual container `overflow: hidden` clipping). */
+  errorType?: 'inline' | 'popover' | undefined;
 }
 
 export interface EditableTableEditor {

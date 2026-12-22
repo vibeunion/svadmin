@@ -1,6 +1,12 @@
 import type { ControlVariant } from './component-config.js';
 import { isRtlDirection } from './component-config.js';
-import { remapTreeFieldNames, resolveTreeCheckedValue, type CheckedStrategy, type TreeFieldNames } from './tree-utils.js';
+import {
+  remapTreeFieldNames,
+  resolveTreeCheckedValue,
+  type CheckedStrategy,
+  type TreeDataSimpleMode,
+  type TreeFieldNames,
+} from './tree-utils.js';
 
 export interface TreeSelectOption {
   value?: string | number;
@@ -22,13 +28,17 @@ export interface TreeSelectProps {
   options?: TreeSelectOption[] | undefined;
   treeData?: TreeSelectOption[] | undefined;
   data?: TreeSelectOption[] | undefined;
+  treeDataSimpleMode?: TreeDataSimpleMode | undefined;
   value?: string | number | (string | number)[] | undefined;
   multiple?: boolean | undefined;
   treeCheckable?: boolean | undefined;
   maxTagCount?: number | undefined;
+  maxCount?: number | undefined;
+  onMaxCountExceed?: ((attemptedKeys: (string | number)[], maxCount: number) => void) | undefined;
   checkStrictly?: boolean | undefined;
   treeCheckStrictly?: boolean | undefined;
-  onSearch?: ((query: string) => void) | undefined;
+  onSearch?: ((query: string) => void | Promise<void>) | undefined;
+  searchDebounceMs?: number | undefined;
   placeholder?: string | undefined;
   searchable?: boolean | undefined;
   showSearch?: boolean | undefined;

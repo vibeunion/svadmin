@@ -9,6 +9,7 @@
  *    most relevant widgets while preserving 100% container/child-slot closure.
  */
 
+import { shouldExposeAnalyticsFunctions } from './openui-analytics-functions.js';
 import { createCompactOpenUISignatureManifest, type CompactWidgetSignature } from './openui-compact.js';
 import type { SurfaceCatalog, SurfacePolicy } from './types.js';
 
@@ -32,9 +33,9 @@ export const DEFAULT_OPENUI_COMPONENT_GROUPS: readonly OpenUIComponentGroupSpec[
   {
     id: 'kpi-narrative',
     name: 'KPI, Progress & Audit Narrative',
-    widgetTypes: ['metric', 'callout', 'steps-progress', 'audit-timeline', 'activity-feed', 'resource-detail'],
+    widgetTypes: ['metric', 'sparkline-metric', 'callout', 'steps-progress', 'audit-timeline', 'activity-feed', 'resource-detail'],
     notes: 'Ground all KPI numbers in Query/Source pointers or @Sum/@Avg/@Count computed expressions.',
-    intentKeywords: ['kpi', 'metric', 'summary', 'step', 'workflow', 'approval', 'timeline', 'audit', 'history', '指标', '汇总', '步骤', '审批', '时间轴', '审计'],
+    intentKeywords: ['kpi', 'metric', 'sparkline', 'summary', 'step', 'workflow', 'approval', 'timeline', 'audit', 'history', '指标', '汇总', '迷你图', '步骤', '审批', '时间轴', '审计'],
   },
   {
     id: 'tables-editing',
@@ -46,16 +47,16 @@ export const DEFAULT_OPENUI_COMPONENT_GROUPS: readonly OpenUIComponentGroupSpec[
   {
     id: 'trend-comparison-charts',
     name: 'Trend & Comparison Charts',
-    widgetTypes: ['bar-chart', 'line-chart', 'area-chart', 'stacked-bar-chart', 'dual-axes-chart'],
-    notes: 'Bind chart widgets to resource-list sources; avoid rendering > 3 charts on a single screen unless grouped in Tabs.',
-    intentKeywords: ['chart', 'trend', 'growth', 'bar', 'line', 'area', 'stack', 'revenue', 'daily', 'monthly', '图表', '趋势', '柱状图', '折线', '面积', '堆叠', '对比'],
+    widgetTypes: ['bar-chart', 'line-chart', 'synced-line-chart', 'area-chart', 'stacked-bar-chart', 'dual-axes-chart', 'waterfall-chart'],
+    notes: 'Bind chart widgets to resource-list sources; use SyncedLineChart(syncId) for correlated time-series crosshairs and Brush zoom.',
+    intentKeywords: ['chart', 'trend', 'growth', 'bar', 'line', 'sync', 'brush', 'waterfall', 'area', 'stack', 'revenue', 'daily', 'monthly', '图表', '趋势', '柱状图', '折线', '联动', '瀑布图', '面积', '堆叠', '对比'],
   },
   {
     id: 'distribution-correlation-charts',
     name: 'Distribution, Funnel & Correlation Charts',
-    widgetTypes: ['pie-chart', 'funnel-chart', 'gauge-chart', 'radar-chart', 'scatter-chart'],
-    notes: 'Use ScatterChart with domainPaddingRatio >= 0.08 for XY correlation; use PieChart/FunnelChart for share & conversion.',
-    intentKeywords: ['pie', 'share', 'ratio', 'funnel', 'conversion', 'gauge', 'radar', 'scatter', 'correlation', 'anomaly', '占比', '饼图', '漏斗', '转化', '散点', '相关性', '异常'],
+    widgetTypes: ['pie-chart', 'funnel-chart', 'gauge-chart', 'radar-chart', 'scatter-chart', 'heatmap-chart', 'treemap-chart', 'sankey-chart'],
+    notes: 'Use ScatterChart with domainPaddingRatio >= 0.08 for XY correlation; use HeatmapChart/TreemapChart/SankeyChart for cohort density, hierarchy, and flow.',
+    intentKeywords: ['pie', 'share', 'ratio', 'funnel', 'conversion', 'gauge', 'radar', 'scatter', 'heatmap', 'cohort', 'treemap', 'sankey', 'flow', 'correlation', 'anomaly', '占比', '饼图', '漏斗', '转化', '散点', '热力图', '留存', '矩形树图', '桑基图', '流向', '相关性', '异常'],
   },
   {
     id: 'forms-filters',
@@ -63,6 +64,13 @@ export const DEFAULT_OPENUI_COMPONENT_GROUPS: readonly OpenUIComponentGroupSpec[
     widgetTypes: ['surface-form', 'resource-form'],
     notes: 'Pair write forms with Mutation(formWidgetId, resource, "create"|"update", allowedFields) per resource policy.',
     intentKeywords: ['form', 'create', 'update', 'submit', 'filter', 'input', 'new', '表单', '新建', '创建', '提交', '筛选'],
+  },
+  {
+    id: 'enterprise-workbenches',
+    name: 'Enterprise Workbenches & Sandboxed Micro-Apps',
+    widgetTypes: ['kanban-board', 'comparison-matrix', 'calendar-schedule', 'sql-sandbox', 'sandbox-artifact'],
+    notes: 'Use KanbanBoard for lane workflows, ComparisonMatrix for plan/config diffs, CalendarSchedule for shifts, SqlSandbox for governed SQL, and SandboxArtifact for isolated micro-apps.',
+    intentKeywords: ['kanban', 'board', 'lane', 'matrix', 'diff', 'compare', 'schedule', 'calendar', 'shift', 'sql', 'query', 'sandbox', 'simulator', '看板', '泳道', '对比矩阵', '差异', '排班', '日历', '沙盒'],
   },
 ];
 
@@ -82,6 +90,7 @@ export interface GroupedOpenUISystemPromptOptions {
   readonly policy: SurfacePolicy;
   readonly groups?: readonly OpenUIComponentGroupSpec[];
   readonly includeFunctions?: boolean;
+  readonly query?: string;
   readonly editMode?: 'full' | 'delta';
 }
 
@@ -170,6 +179,9 @@ export function generateGroupedOpenUISystemPrompt(
     options.editMode === 'delta'
       ? 'Mode: DELTA PATCH — emit only added/updated statements or `// delete <id>`.'
       : 'Mode: FULL SURFACE — emit complete `root = Surface(...)` and all referenced declarations.',
+    ...(options.query && shouldExposeAnalyticsFunctions(options.query)
+      ? ['Analytics Functions Enabled: `@GroupBy(rows, keyField, valField?, op?)`, `@Pivot(rows, rowField, colField, valField?, op?)`, `@Top(rows, field, limit, dir?)`, `@MovingAvg(rows, win, field?)`, `@Cumulative(rows, field?)`, `@Join(left, right, leftKey, rightKey?, "left"|"inner")`.']
+      : []),
   ];
   const dynamicPolicySuffix = suffixLines.join('\n');
   const fullSystemPrompt = `${staticCacheablePrefix}\n\n${dynamicPolicySuffix}`;

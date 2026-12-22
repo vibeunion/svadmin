@@ -1,33 +1,28 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { onMount, tick } from 'svelte';
+  import { tick } from 'svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import { formatMiddleEllipsis, splitPreservedSuffix } from '../middle-ellipsis.js';
-  import { observeBatchedResize } from '../raf-resize-batcher.js';
   import { cn } from '../utils.js';
 
   const i18n = useTranslation();
 
   interface Props {
-    /** 折叠时保留的行数，对齐参考排版的 ellipsis.rows。 */
     rows?: number | undefined;
-    /** 内容超出时显示“展开 / 收起”，对齐参考排版的 ellipsis.expandable。 */
     expandable?: boolean | undefined;
     expanded?: boolean | undefined;
     expandText?: string | undefined;
     collapseText?: string | undefined;
-    /** 可选纯文本源（配合 `suffixCount` 执行零回流后缀保留中间省略）。 */
+    cssEllipsis?: boolean | undefined;
     text?: string | undefined;
-    /** 中间省略时精确保留的末尾字符（码点）数量，例如文件扩展名或哈希尾号。 */
     suffixCount?: number | undefined;
-    /** 可选确定性字符预算上限；未传时使用 CSS 双段零回流自适应截断。 */
     maxChars?: number | undefined;
     suffix?: string | undefined;
     tooltip?: string | undefined;
-    /** 展开按钮的附加说明，例如“展开全部 12 条”。 */
     expandLabel?: string | undefined;
     class?: string | undefined;
     onExpand?: ((expanded: boolean) => void) | undefined;
+    onEllipsis?: ((overflowing: boolean) => void) | undefined;
     children?: Snippet | undefined;
   }
 
@@ -37,6 +32,7 @@
     expanded = $bindable(false),
     expandText,
     collapseText,
+    cssEllipsis,
     text,
     suffixCount,
     maxChars,
@@ -45,6 +41,7 @@
     expandLabel,
     class: className = '',
     onExpand,
+    onEllipsis,
     children,
   }: Props = $props();
 
@@ -61,21 +58,28 @@
       ? splitPreservedSuffix(text, suffixCount ?? 0)
       : null,
   );
+  const useZeroMeasureCssFastPath = $derived(
+    !expandable &&
+      !onEllipsis &&
+      (cssEllipsis === true || (cssEllipsis !== false && !useMiddleEllipsis)),
+  );
 
   function measure(): void {
+    if (useZeroMeasureCssFastPath) return;
     const element = contentEl;
-    // 展开状态没有 clamp，无法量出真实溢出高度；保留上一次测量结果。
     if (!element || expanded) return;
-    if (staticMiddle) {
-      overflowing = staticMiddle.truncated;
-      return;
+    const nextOverflow = staticMiddle
+      ? staticMiddle.truncated
+      : splitMiddle
+        ? (() => {
+            const headEl = element.querySelector<HTMLElement>('[data-middle-ellipsis-head]');
+            return headEl ? headEl.scrollWidth > headEl.clientWidth + 1 : false;
+          })()
+        : element.scrollHeight > element.clientHeight + 1;
+    if (nextOverflow !== overflowing) {
+      overflowing = nextOverflow;
+      onEllipsis?.(nextOverflow);
     }
-    if (splitMiddle) {
-      const headEl = element.querySelector<HTMLElement>('[data-middle-ellipsis-head]');
-      overflowing = headEl ? headEl.scrollWidth > headEl.clientWidth + 1 : false;
-      return;
-    }
-    overflowing = element.scrollHeight > element.clientHeight + 1;
   }
 
   function toggle(): void {
@@ -84,15 +88,19 @@
   }
 
   $effect(() => {
-    // rows 变化后需要重新裁剪，再按新的可视高度判断是否溢出。
+    if (useZeroMeasureCssFastPath) return;
     void rows;
     void expanded;
     void tick().then(measure);
   });
 
-  onMount(() => {
-    if (!contentEl) return;
-    return observeBatchedResize(contentEl, () => measure());
+  $effect(() => {
+    if (useZeroMeasureCssFastPath) return;
+    const target = contentEl;
+    if (!target || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => measure());
+    observer.observe(target);
+    return () => observer.disconnect();
   });
 </script>
 
@@ -100,6 +108,7 @@
   class={cn('svadmin-typography-ellipsis', className)}
   data-expanded={expanded}
   data-overflowing={overflowing}
+  data-css-ellipsis={useZeroMeasureCssFastPath ? 'true' : undefined}
   style:--svadmin-ellipsis-rows={rows}
 >
   <div class="svadmin-typography-ellipsis__row">

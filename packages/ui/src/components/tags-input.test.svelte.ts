@@ -16,11 +16,11 @@ describe('TagsInput', () => {
     const input = view.getByRole('textbox', { name: 'Labels' });
     await fireEvent.input(input, { target: { value: 'alpha,beta,alpha' } });
     await fireEvent.keyDown(input, { key: 'Enter' });
-    expect(onchange).toHaveBeenLastCalledWith(['existing', 'alpha', 'beta']);
+    expect(onchange).toHaveBeenLastCalledWith(['existing', 'alpha', 'beta'], { reason: 'add', changed: ['alpha', 'beta'] });
     expect([...view.container.querySelectorAll('input[type="hidden"]')].map(node => (node as HTMLInputElement).value))
       .toEqual(['existing', 'alpha', 'beta']);
     await fireEvent.keyDown(input, { key: 'Backspace' });
-    expect(onchange).toHaveBeenLastCalledWith(['existing', 'alpha']);
+    expect(onchange).toHaveBeenLastCalledWith(['existing', 'alpha'], { reason: 'remove', changed: ['beta'] });
   });
 
   it('respects maxItems and disabled state', async () => {

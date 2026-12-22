@@ -27,6 +27,7 @@
     columns: ColumnItem[];
     presets?: ColumnPreset[] | undefined;
     storageKey?: string | undefined;
+    persistenceType?: 'localStorage' | 'sessionStorage' | undefined;
     title?: string | undefined;
     description?: string | undefined;
     allowCustomPresets?: boolean | undefined;
@@ -40,6 +41,7 @@
     columns = $bindable([]),
     presets = [],
     storageKey,
+    persistenceType = 'localStorage',
     title,
     description,
     allowCustomPresets = true,
@@ -62,6 +64,15 @@
 
   let storageHydrated = false;
 
+  function resolveStorage(): Storage | undefined {
+    if (typeof window === 'undefined') return undefined;
+    try {
+      return persistenceType === 'sessionStorage' ? window.sessionStorage : window.localStorage;
+    } catch {
+      return undefined;
+    }
+  }
+
   $effect(() => {
     if (initialColumnsSnapshot.length === 0 && columns.length > 0) {
       initialColumnsSnapshot = JSON.parse(JSON.stringify(columns));
@@ -69,13 +80,15 @@
   });
 
   $effect(() => {
-    if (storageHydrated || !storageKey || typeof window === 'undefined') return;
+    if (storageHydrated || !storageKey) return;
+    const store = resolveStorage();
+    if (!store) return;
     storageHydrated = true;
     try {
-      const raw = window.localStorage.getItem(storageKey);
+      const raw = store.getItem(storageKey);
       if (!raw) return;
       const parsed: unknown = JSON.parse(raw);
-      if (!parsed || typeof parsed !== 'object') return;
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
 
       const record = parsed as Record<string, unknown>;
       const storedCols = record['columns'];
@@ -121,9 +134,11 @@
   });
 
   function savePreference(cols: ColumnItem[], userPresets = customPresets) {
-    if (!storageKey || typeof window === 'undefined') return;
+    if (!storageKey) return;
+    const store = resolveStorage();
+    if (!store) return;
     try {
-      window.localStorage.setItem(
+      store.setItem(
         storageKey,
         JSON.stringify({
           columns: cols,
@@ -266,9 +281,10 @@
     if (initialColumnsSnapshot.length > 0) {
       columns = JSON.parse(JSON.stringify(initialColumnsSnapshot));
     }
-    if (storageKey && typeof window !== 'undefined') {
+    if (storageKey) {
+      const store = resolveStorage();
       try {
-        window.localStorage.removeItem(storageKey);
+        store?.removeItem(storageKey);
       } catch {
         // Ignore
       }
@@ -488,6 +504,8 @@
             <button
               type="button"
               onclick={() => toggleFixed(col.key, 'left')}
+              aria-pressed={col.fixed === 'left'}
+              data-column-pin-left={col.key}
               class={cn(
                 'rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
                 col.fixed === 'left' && 'text-primary bg-primary/10',
@@ -496,6 +514,21 @@
               aria-label={`Pin ${col.label} left`}
             >
               {#if col.fixed === 'left'}<PinOff class="h-3.5 w-3.5" />{:else}<Pin class="h-3.5 w-3.5" />{/if}
+            </button>
+
+            <button
+              type="button"
+              onclick={() => toggleFixed(col.key, 'right')}
+              aria-pressed={col.fixed === 'right'}
+              data-column-pin-right={col.key}
+              class={cn(
+                'rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+                col.fixed === 'right' && 'text-primary bg-primary/10',
+              )}
+              title={col.fixed === 'right' ? (chinese ? '取消右侧固定' : 'Unpin') : (chinese ? '固定在右侧' : 'Pin Right')}
+              aria-label={`Pin ${col.label} right`}
+            >
+              {#if col.fixed === 'right'}<PinOff class="h-3.5 w-3.5" />{:else}<Pin class="h-3.5 w-3.5 rotate-90" />{/if}
             </button>
 
             <button

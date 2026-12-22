@@ -6,6 +6,7 @@
   import { civilDateTimeToInstant, parseDateTimeInstant, formatCivilDateTime, type DateTimeValueMode, type DateTimeDisambiguation } from '@svadmin/core/date-time';
   import { untrack } from 'svelte';
   import { dateInputAllowed } from '../date-input-policy.js';
+  import { parsePastedDateOrRangeText, stepDateTimeSpinbuttonSegment } from '../micro-ergonomics-guards.js';
 
   export type DateTimeInputMode = 'date' | 'time' | 'datetime';
 
@@ -128,6 +129,39 @@
     onchange?.(next);
     onChange?.(next);
   }
+
+  function commitCivilCandidate(candidate: string): void {
+    if (disabled || configurationInvalid) return;
+    const normalized = mode === 'date' ? candidate.slice(0, 10) : candidate;
+    if (normalized && !dateInputAllowed(normalized, mode, min, max, disabledDate)) return;
+    const next = toValue(normalized);
+    if (normalized !== '' && next === null) return;
+    if (!instantAllowed(next)) return;
+    draft = normalized;
+    value = next;
+    onchange?.(next);
+    onChange?.(next);
+  }
+
+  function handlePaste(event: ClipboardEvent): void {
+    if (disabled || configurationInvalid) return;
+    const text = event.clipboardData?.getData('text/plain') ?? '';
+    const parsed = parsePastedDateOrRangeText(text);
+    if (!parsed) return;
+    event.preventDefault();
+    commitCivilCandidate(parsed.kind === 'single' ? parsed.value : parsed.start);
+  }
+
+  function handleSegmentStepKeydown(event: KeyboardEvent): void {
+    if (disabled || configurationInvalid || !event.altKey || !draft) return;
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    const seg = mode === 'time' ? 'minute' : event.shiftKey ? 'month' : 'day';
+    const stepped = stepDateTimeSpinbuttonSegment(draft, seg, event.key === 'ArrowUp' ? 1 : -1);
+    if (stepped) {
+      event.preventDefault();
+      commitCivilCandidate(stepped);
+    }
+  }
 </script>
 
 <div class={cn('w-full', className)} data-date-time-input={mode}>
@@ -152,5 +186,7 @@
     aria-describedby={describedby}
     aria-label={ariaLabel}
     oninput={handleInput}
+    onpaste={handlePaste}
+    onkeydown={handleSegmentStepKeydown}
   />
 </div>

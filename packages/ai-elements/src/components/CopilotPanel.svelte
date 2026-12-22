@@ -7,6 +7,11 @@
   export type CopilotAttachmentItem = CopilotTurnAttachment;
   export type CopilotFeedbackRating = TurnFeedbackRating;
   export type { CopilotPanelSlot, CopilotSemanticResolver } from '../copilot-panel-helpers.js';
+  import type { CopilotPromptGroup as _CopilotPromptGroup, CopilotPromptPlaybookItem as _CopilotPromptPlaybookItem } from './CopilotPromptPlaybook.svelte';
+  import type { CopilotReferenceItem as _CopilotReferenceItem } from './CopilotReferenceDrawer.svelte';
+  export type CopilotPromptGroup = _CopilotPromptGroup;
+  export type CopilotPromptPlaybookItem = _CopilotPromptPlaybookItem;
+  export type CopilotReferenceItem = _CopilotReferenceItem;
 </script>
 
 <script lang="ts">
@@ -46,6 +51,7 @@
     readMultimodalCopilotFiles,
     type CopilotSuggestionItem,
   } from '../copilot-rich-ux.js';
+  import { estimateContextTokenBudget } from '../conversation-virtual-budget.js';
   import { createCopilotSessionControllerPool } from '../copilot-session-runtime.js';
   import type { ThoughtToolRendererRegistry } from '../copilot-tool-cards.js';
   import {
@@ -63,6 +69,8 @@
     type PromptSlotValues,
   } from '../prompt-slots.js';
   import CopilotConversationsDrawer from './CopilotConversationsDrawer.svelte';
+  import CopilotPromptPlaybook, { type CopilotPromptGroup as PromptGroup } from './CopilotPromptPlaybook.svelte';
+  import CopilotReferenceDrawer, { type CopilotReferenceItem as ReferenceItem } from './CopilotReferenceDrawer.svelte';
   import CopilotSkillBar from './CopilotSkillBar.svelte';
   import CopilotSuggestionMenu from './CopilotSuggestionMenu.svelte';
   import type { CopilotSpeechConfig } from '../structured-slot-composer.js';
@@ -97,8 +105,15 @@
     toolRenderers?: ThoughtToolRendererRegistry;
     enableStructuredToolCards?: boolean;
     virtualizeThreshold?: number;
+    maxContextTokens?: number;
     fallbackProviders?: readonly ChatProvider[];
     suggestions?: readonly string[];
+    /** 层级化业务场景 Prompts 剧本组 */
+    promptGroups?: readonly PromptGroup[];
+    /** 输入器顶部可折叠上下文引用抽屉项 */
+    references?: readonly ReferenceItem[];
+    referenceDrawerOpen?: boolean;
+    onRemoveReference?: (id: string) => void;
     pendingApprovals?: readonly PendingGenerativeApproval[];
     onResolveApproval?: (approvalId: string, approved: boolean) => void;
     onFeedback?: (turnId: string, rating: CopilotFeedbackRating, prompt: string, responseText: string) => void;
@@ -126,8 +141,13 @@
     toolRenderers,
     enableStructuredToolCards = true,
     virtualizeThreshold = 40,
+    maxContextTokens = 128_000,
     fallbackProviders = [],
     suggestions,
+    promptGroups = [],
+    references = [],
+    referenceDrawerOpen = $bindable(true),
+    onRemoveReference,
     pendingApprovals = [],
     onResolveApproval,
     onFeedback,
@@ -361,7 +381,11 @@
     const compiled = compilePromptFromSlots(slotPack.slots, slotValues, candidate);
     if (!compiled.prompt && draftAttachments.length === 0) return;
     const basePrompt = compiled.prompt || 'Inspect attached files';
-    const decoratedPrompt = decoratePromptWithSkillAndSwitches(basePrompt, {
+    const refContextBlock =
+      references.length > 0
+        ? `\n[Referenced Context]\n${references.map((r) => `- ${r.title}${r.snippet ? `: ${r.snippet}` : ''}`).join('\n')}\n`
+        : '';
+    const decoratedPrompt = decoratePromptWithSkillAndSwitches(`${basePrompt}${refContextBlock}`, {
       activeSkill: skills.find((s) => s.id === activeSkillId) ?? null,
       switches,
       switchValues,
@@ -584,7 +608,9 @@
         </button>
       </div>
 
-      {#if provider && effectiveSuggestions.length > 0}
+      {#if provider && promptGroups.length > 0}
+        <CopilotPromptPlaybook groups={promptGroups} onSelectPrompt={(item) => submitDraft(item.prompt)} />
+      {:else if provider && effectiveSuggestions.length > 0}
         <div class="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Suggested prompts" data-testid="copilot-suggestions">
           {#each effectiveSuggestions as suggestion (suggestion)}
             <button type="button" class="svadmin-copilot-chip" data-copilot-suggestion={suggestion} onclick={() => submitDraft(suggestion)}>{suggestion}</button>
@@ -637,6 +663,16 @@
 
     {#if provider}
       <form class={cn('svadmin-copilot-composer border-t border-border p-4', slotMap.classes.composer)} style={slotMap.styles.composer} data-slot="copilot-panel-composer" onsubmit={(e) => { e.preventDefault(); submitDraft(); }}>
+        <CopilotReferenceDrawer
+          bind:open={referenceDrawerOpen}
+          {references}
+          attachments={draftAttachments}
+          currentResource={chatContext.currentResource}
+          selectedRecordId={chatContext.selectedRecordId}
+          {onRemoveReference}
+          onRemoveAttachment={(attId) => { draftAttachments = draftAttachments.filter((i) => i.id !== attId); }}
+          onIngestFiles={(files) => { void ingestFiles(files); }}
+        />
         <CopilotSkillBar
           {skills}
           {activeSkillId}
@@ -697,6 +733,15 @@
           {#if enableVoiceInput || speechConfig}
             <VoiceInput class="h-8 px-2 text-xs" {...(speechConfig ? { speechConfig } : {})} onresult={(tr) => { const t = tr.trim(); if (t) followUpDraft = followUpDraft.trim() ? `${followUpDraft.trim()} ${t}` : t; }} />
           {/if}
+          {#if maxContextTokens > 0}
+            {@const budget = estimateContextTokenBudget({ draftText: followUpDraft, historyTexts: turns.map((t) => { const br = activeBranchOfTurn(t); return br ? `${br.prompt}\n${br.text}` : ''; }), attachmentCount: draftAttachments.length, maxTokens: maxContextTokens })}
+            <span
+              class="svadmin-copilot-budget"
+              data-testid="copilot-token-budget"
+              data-budget-status={budget.status}
+              title={`${budget.usedTokens.toLocaleString()} / ${budget.maxTokens.toLocaleString()} tokens (${budget.percent}%)`}
+            >{budget.percent}%</span>
+          {/if}
           {#if hasActiveStream}
             <button type="button" class="svadmin-copilot-btn" aria-label="Stop active stream" data-testid="copilot-stop-active" onclick={() => controllerPool.cancelSession(activeSessionId)}><Square size={12} aria-hidden="true" /></button>
           {/if}
@@ -728,6 +773,9 @@
   .svadmin-copilot-input-row { display: flex; align-items: center; gap: 0.375rem; }
   .svadmin-copilot-input { flex: 1; min-width: 0; height: 2rem; padding: 0 0.625rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--background, transparent); color: var(--foreground); font-size: 0.8125rem; outline: none; }
   .svadmin-copilot-input:focus { border-color: var(--primary); }
+  .svadmin-copilot-budget { display: inline-flex; align-items: center; height: 1.5rem; padding: 0 0.375rem; border: 1px solid var(--border); border-radius: 999px; font-family: ui-monospace, monospace; font-size: 0.6875rem; color: var(--muted-foreground); }
+  .svadmin-copilot-budget[data-budget-status='warning'] { border-color: var(--warning); color: var(--warning); }
+  .svadmin-copilot-budget[data-budget-status='critical'] { border-color: var(--destructive); color: var(--destructive); }
   .svadmin-copilot-btn { display: inline-flex; align-items: center; justify-content: center; height: 2rem; padding: 0 0.625rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--card); color: var(--foreground); font-size: 0.75rem; font-weight: 500; cursor: pointer; }
   .svadmin-copilot-btn--primary { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground, #ffffff); }
   .svadmin-copilot-btn:disabled { opacity: 0.5; cursor: not-allowed; }

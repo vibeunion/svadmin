@@ -19,7 +19,13 @@ export type OpenUIBuiltinV1FunctionName =
   | '@FormatPercent'
   | '@FormatDate'
   | '@Coalesce'
-  | '@Concat';
+  | '@Concat'
+  | '@GroupBy'
+  | '@Pivot'
+  | '@Top'
+  | '@MovingAvg'
+  | '@Cumulative'
+  | '@Join';
 
 export const OPENUI_V1_EXTRA_FUNCTIONS: ReadonlySet<string> = new Set<OpenUIBuiltinV1FunctionName>([
   '@First',
@@ -31,6 +37,12 @@ export const OPENUI_V1_EXTRA_FUNCTIONS: ReadonlySet<string> = new Set<OpenUIBuil
   '@FormatDate',
   '@Coalesce',
   '@Concat',
+  '@GroupBy',
+  '@Pivot',
+  '@Top',
+  '@MovingAvg',
+  '@Cumulative',
+  '@Join',
 ]);
 
 export interface OpenUITernaryExpr {
@@ -450,6 +462,15 @@ const CHART_WIDGET_TYPES = new Set([
   'funnel-chart',
   'gauge-chart',
   'radar-chart',
+  'area-chart',
+  'stacked-bar-chart',
+  'scatter-chart',
+  'heatmap-chart',
+  'treemap-chart',
+  'sankey-chart',
+  'waterfall-chart',
+  'sparkline-metric',
+  'synced-line-chart',
 ]);
 
 /**

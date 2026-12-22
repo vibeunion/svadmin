@@ -28,6 +28,7 @@
     onreset?: () => void;
     presets?: ColumnPreset[];
     storageKey?: string;
+    persistenceType?: 'localStorage' | 'sessionStorage' | undefined;
     title?: string;
     triggerVariant?: 'outline' | 'ghost' | 'secondary';
     triggerSize?: 'default' | 'sm' | 'icon' | 'icon-sm';
@@ -40,6 +41,7 @@
     onreset,
     presets = [],
     storageKey,
+    persistenceType = 'localStorage',
     title,
     triggerVariant = 'outline',
     triggerSize = 'sm',
@@ -51,6 +53,15 @@
   let open = $state(false);
   let draggedColKey = $state<string | null>(null);
   let dragOverColKey = $state<string | null>(null);
+
+  function resolveStorage(): Storage | undefined {
+    if (typeof window === 'undefined') return undefined;
+    try {
+      return persistenceType === 'sessionStorage' ? window.sessionStorage : window.localStorage;
+    } catch {
+      return undefined;
+    }
+  }
 
   function reorderByKey(sourceKey: string, targetKey: string): void {
     if (sourceKey === targetKey) return;
@@ -70,12 +81,13 @@
   let initialSnapshot = $state<ColumnItem[]>(JSON.parse(JSON.stringify(columns)));
   let storageHydrated = false;
 
-  // storageKey 之前只写不读；挂载后按 key 合并可见性、固定位和顺序，未知列仍按新定义保留。
   $effect(() => {
-    if (storageHydrated || !storageKey || typeof window === 'undefined') return;
+    if (storageHydrated || !storageKey) return;
+    const store = resolveStorage();
+    if (!store) return;
     storageHydrated = true;
     try {
-      const raw = window.localStorage.getItem(storageKey);
+      const raw = store.getItem(storageKey);
       if (!raw) return;
       const parsed: unknown = JSON.parse(raw);
       if (!Array.isArray(parsed)) return;
@@ -121,12 +133,13 @@
   const someVisible = $derived(columns.some((c) => c.visible) && !allVisible);
 
   function savePreference(cols: ColumnItem[]) {
-    if (storageKey && typeof window !== 'undefined') {
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(cols));
-      } catch {
-        /* storage unavailable */
-      }
+    if (!storageKey) return;
+    const store = resolveStorage();
+    if (!store) return;
+    try {
+      store.setItem(storageKey, JSON.stringify(cols));
+    } catch {
+      /* storage unavailable */
     }
   }
 
@@ -142,7 +155,6 @@
   function toggleAll(checked: boolean) {
     const hasRequired = columns.some((column) => column.required);
     if (!checked && !hasRequired) {
-      // 至少保留一列，避免空表头无法自愈；保留第一列作为最小可见集。
       columns = columns.map((column, index) => ({ ...column, visible: index === 0 }));
     } else {
       columns = columns.map((c) => (c.required ? { ...c, visible: true } : { ...c, visible: checked }));
@@ -193,9 +205,10 @@
 
   function handleReset() {
     columns = JSON.parse(JSON.stringify(initialSnapshot));
-    if (storageKey && typeof window !== 'undefined') {
+    if (storageKey) {
+      const store = resolveStorage();
       try {
-        localStorage.removeItem(storageKey);
+        store?.removeItem(storageKey);
       } catch {
         /* storage unavailable */
       }
@@ -221,7 +234,6 @@
     {/snippet}
   </Popover.Trigger>
   <Popover.Content class="w-72 p-3 text-xs" align="end">
-    <!-- Header -->
     <div class="flex items-center justify-between pb-2 border-b border-border/60">
       <div class="flex items-center gap-2">
         <Checkbox
@@ -243,7 +255,6 @@
       </Button>
     </div>
 
-    <!-- Filter input if many columns -->
     {#if columns.length > 6}
       <div class="relative mt-2 mb-1">
         <Search class="absolute start-2 top-2 h-3.5 w-3.5 text-muted-foreground" />
@@ -270,7 +281,6 @@
       </div>
     {/if}
 
-    <!-- Column list with ordering -->
     <div class="mt-2 max-h-60 overflow-y-auto space-y-1 pe-1">
       {#each filteredColumns as col (col.key)}
         {@const realIdx = columns.findIndex((c) => c.key === col.key)}
@@ -329,11 +339,15 @@
             <Button
               variant="ghost"
               size="icon"
-              class="h-5 w-5 text-muted-foreground hover:text-foreground"
+              class={cn(
+                'h-5 w-5 text-muted-foreground hover:text-foreground',
+                col.fixed === 'left' && 'text-primary bg-primary/10',
+              )}
               aria-label={col.fixed ? i18n.t('columnSettings.unpin') : i18n.t('columnSettings.pinLeft')}
               title={col.fixed ? i18n.t('columnSettings.unpin') : i18n.t('columnSettings.pinLeft')}
               aria-pressed={Boolean(col.fixed)}
               data-column-fixed={col.fixed ?? 'none'}
+              data-column-pin-left={col.key}
               onclick={() => toggleFixed(col.key, 'left')}
             >
               {#if col.fixed}<PinOff class="h-3 w-3" />{:else}<Pin class="h-3 w-3" />{/if}
@@ -346,6 +360,7 @@
                 class="h-5 w-5 text-muted-foreground hover:text-foreground"
                 aria-label={pinRightLabel}
                 title={pinRightLabel}
+                data-column-pin-right={col.key}
                 onclick={() => toggleFixed(col.key, 'right')}
               >
                 <Pin class="h-3 w-3 rotate-90" />

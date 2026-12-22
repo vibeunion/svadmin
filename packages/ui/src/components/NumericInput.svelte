@@ -23,6 +23,10 @@
     parseNumericInput,
     type NumericInputLocale,
   } from './numeric-format.js';
+  import {
+    computeDigitPreservingCaretOffset,
+    evaluateNumericWheelGuard,
+  } from '../micro-ergonomics-guards.js';
 
   export type NumericInputMode = 'number' | 'currency' | 'percent';
   export type NumericInputControlsMode = 'embed' | 'button';
@@ -42,6 +46,9 @@
     precision?: number | undefined;
     controls?: boolean | undefined;
     controlsMode?: NumericInputControlsMode | undefined;
+    changeOnWheel?: boolean | undefined;
+    allowClear?: boolean | undefined;
+    onclear?: (() => void) | undefined;
     formatter?: ((value: string) => string) | undefined;
     parser?: ((displayValue: string) => string) | undefined;
     prefix?: string | undefined;
@@ -81,6 +88,9 @@
     precision,
     controls = true,
     controlsMode = 'embed',
+    changeOnWheel = false,
+    allowClear = false,
+    onclear,
     formatter,
     parser,
     prefix,
@@ -440,6 +450,7 @@
     const input = event.currentTarget;
     if (!(input instanceof HTMLInputElement) || disabled) return;
     const raw = input.value;
+    const rawCaret = input.selectionStart;
     const parsedStr = parser ? parser(raw) : raw;
     const trimmed = parsedStr.trim();
     customDraft = trimmed;
@@ -467,12 +478,14 @@
           commit(numeric);
         }
       }
+      syncFormattedCaret(input, raw, rawCaret);
       return;
     }
     const numeric = Number(trimmed);
     if (!Number.isFinite(numeric)) return;
     const stored = mode === 'percent' && scale === '1' ? numeric / 100 : numeric;
     commit(clamp(stored));
+    syncFormattedCaret(input, raw, rawCaret);
   }
 
   function handleCustomFocus(): void {
@@ -504,13 +517,64 @@
     if (localeComposing || event.isComposing) return;
     stepBy(event.key === 'ArrowUp' ? 1 : -1);
   }
+
+  const hasClearableValue = $derived(
+    !disabled && !readonly && allowClear && (stringMode ? Boolean(stringValue) : value !== null && value !== undefined),
+  );
+
+  function handleClear(): void {
+    if (disabled || readonly) return;
+    customDraft = '';
+    if (stringMode) {
+      stringValue = null;
+      onstringchange?.(null);
+    }
+    commit(null);
+    onclear?.();
+  }
+
+  function handleWheelGuard(event: WheelEvent): void {
+    const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+    const rootEl = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+    const isFocused = Boolean(activeEl && rootEl?.contains(activeEl));
+    if (!isFocused) return;
+    const decision = evaluateNumericWheelGuard({
+      changeOnWheel,
+      isFocused,
+      disabled,
+      readonly,
+      deltaY: event.deltaY,
+    });
+    if (decision.blockMutation) {
+      if (activeEl instanceof HTMLInputElement && activeEl.type === 'number') {
+        activeEl.blur();
+      }
+      return;
+    }
+    if (decision.stepDelta !== 0) {
+      event.preventDefault();
+      stepBy(decision.stepDelta);
+    }
+  }
+
+  function syncFormattedCaret(input: HTMLInputElement, rawBefore: string, rawCaret: number | null): void {
+    if (!formatter || rawCaret === null) return;
+    queueMicrotask(() => {
+      if (typeof document !== 'undefined' && document.activeElement === input) {
+        const nextOffset = computeDigitPreservingCaretOffset(rawBefore, rawCaret, input.value);
+        input.setSelectionRange(nextOffset, nextOffset);
+      }
+    });
+  }
 </script>
 
 <div
   class={cn('svadmin-numeric-input flex items-center justify-between gap-1', slotMap.classes.root, className)}
   style={slotMap.styles.root}
   data-numeric-input={mode}
+  data-change-on-wheel={changeOnWheel ? 'true' : 'false'}
   data-controls-mode={controls ? controlsMode : undefined}
+  onwheel={handleWheelGuard}
 >
   {#if controls && controlsMode === 'button'}
     <button
@@ -632,6 +696,15 @@
       aria-describedby={describedby}
       oninput={handleLegacyInput}
     />
+  {/if}
+  {#if hasClearableValue}
+    <button
+      type="button"
+      class="shrink-0 rounded px-1 text-xs text-muted-foreground hover:text-foreground"
+      data-numeric-clear
+      aria-label={i18n.t('common.clear', undefined) ?? 'Clear'}
+      onclick={handleClear}
+    >×</button>
   {/if}
   {#if suffix}
     <span class="svadmin-numeric-suffix text-muted-foreground shrink-0 text-xs" data-slot="numeric-suffix">{suffix}</span>

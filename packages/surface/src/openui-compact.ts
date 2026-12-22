@@ -17,6 +17,7 @@ import {
   type ParsedOpenUICall,
 } from './openui-controlled-ast.js';
 import { OPENUI_CONTROL_MACROS, compileBidirectionalControlMacro } from './openui-controls.js';
+import { schemaAllowsNull } from './openui-delta-lexer.js';
 import {
   compileTernaryConditionToVisibility,
   isMultiLineStatementContinuation,
@@ -56,6 +57,7 @@ export interface CompactWidgetPositionalArg {
   readonly name: string;
   readonly typeHint: string;
   readonly required: boolean;
+  readonly allowsNull?: boolean;
 }
 
 export interface CompactWidgetSignature {
@@ -171,11 +173,18 @@ export function createCompactOpenUISignatureManifest(
       ...Object.keys(rawProps).filter((k) => reqSet.has(k)),
       ...Object.keys(rawProps).filter((k) => !reqSet.has(k)),
     ];
-    const positionalProps: CompactWidgetPositionalArg[] = orderedKeys.map((key) => ({
-      name: key,
-      typeHint: summarizeJsonSchemaType(rawProps[key] ?? {}),
-      required: reqSet.has(key),
-    }));
+    const positionalProps: CompactWidgetPositionalArg[] = orderedKeys.map((key) => {
+      const propSchema = rawProps[key] ?? {};
+      const allowsNull = schemaAllowsNull(propSchema);
+      const baseHint = summarizeJsonSchemaType(propSchema);
+      const typeHint = allowsNull && !baseHint.split('|').includes('null') ? `${baseHint}|null` : baseHint;
+      return {
+        name: key,
+        typeHint,
+        required: reqSet.has(key),
+        ...(allowsNull ? { allowsNull: true } : {}),
+      };
+    });
     const propList = positionalProps
       .map((p) => `${p.name}${p.required ? '' : '?'}: ${p.typeHint}`)
       .join(', ');
@@ -389,8 +398,14 @@ function instantiateCompactWidget(
 
   const props: Record<string, JsonValue> = {};
   sig.positionalProps.forEach((p, idx) => {
-    if (idx >= remaining.length || remaining[idx] === undefined || remaining[idx] === null) return;
+    if (idx >= remaining.length || remaining[idx] === undefined) return;
     const val = remaining[idx];
+    if (val === null) {
+      if (p.allowsNull) {
+        props[p.name] = null;
+      }
+      return;
+    }
     if (!isJsonValue(val)) {
       throw new SurfaceOpenUIError('syntax', `Positional argument "${p.name}" on ${sig.openUiName} must be JSON`);
     }

@@ -407,3 +407,102 @@ export function diffInstalledRegistryBlock(
     materialState: state,
   });
 }
+
+export type InstalledBlockDriftStatus =
+  | 'up-to-date'
+  | 'outdated'
+  | 'locally-modified'
+  | 'missing-files'
+  | 'unknown-block';
+
+export interface InstalledBlockStatusReport {
+  readonly blockName: string;
+  readonly installedVersion: string;
+  readonly availableVersion: string | null;
+  readonly status: InstalledBlockDriftStatus;
+  readonly modifiedFiles: readonly string[];
+  readonly missingFiles: readonly string[];
+  readonly missingDependencies: readonly string[];
+}
+
+/**
+ * 批量审计项目 `svadmin.materials.json` 中已安装的所有物料区块：
+ * 检测版本滞后（`outdated`）、本地手工改动漂移（`locally-modified`）、文件缺失（`missing-files`）
+ * 以及 `package.json` 中缺失的 `requires` 依赖包，支撑 `svadmin block status` 全量演进治理。
+ */
+export function inspectInstalledBlocksStatus(
+  projectDirectory: string,
+  manifest: BlockRegistryManifest = exportBlockRegistryManifest(),
+): readonly InstalledBlockStatusReport[] {
+  const state = readMaterialState(projectDirectory);
+  const pkgPath = path.join(projectDirectory, 'package.json');
+  const declaredDeps = new Set<string>();
+  if (fs.existsSync(pkgPath)) {
+    try {
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as {
+        dependencies?: Record<string, string>;
+        devDependencies?: Record<string, string>;
+      };
+      for (const k of Object.keys(pkg.dependencies ?? {})) declaredDeps.add(k);
+      for (const k of Object.keys(pkg.devDependencies ?? {})) declaredDeps.add(k);
+    } catch {
+      // Ignore malformed package.json during read-only status inspection
+    }
+  }
+
+  const reports: InstalledBlockStatusReport[] = [];
+  for (const [blockName, installed] of Object.entries(state.blocks)) {
+    const registryEntry = manifest.blocks.find((b) => b.name === blockName);
+    if (!registryEntry) {
+      reports.push({
+        blockName,
+        installedVersion: installed.version,
+        availableVersion: null,
+        status: 'unknown-block',
+        modifiedFiles: [],
+        missingFiles: [],
+        missingDependencies: [],
+      });
+      continue;
+    }
+
+    const modifiedFiles: string[] = [];
+    const missingFiles: string[] = [];
+    for (const [relPath, installedHash] of Object.entries(installed.files)) {
+      const absPath = path.join(projectDirectory, relPath);
+      if (!fs.existsSync(absPath)) {
+        missingFiles.push(relPath);
+        continue;
+      }
+      const currentHash = sha256(fs.readFileSync(absPath, 'utf8'));
+      if (currentHash !== installedHash) {
+        modifiedFiles.push(relPath);
+      }
+    }
+
+    const missingDependencies = fs.existsSync(pkgPath)
+      ? registryEntry.requires.filter((dep) => !declaredDeps.has(dep))
+      : [];
+
+    const status: InstalledBlockDriftStatus =
+      missingFiles.length > 0
+        ? 'missing-files'
+        : modifiedFiles.length > 0
+          ? 'locally-modified'
+          : installed.version !== registryEntry.version
+            ? 'outdated'
+            : 'up-to-date';
+
+    reports.push({
+      blockName,
+      installedVersion: installed.version,
+      availableVersion: registryEntry.version,
+      status,
+      modifiedFiles,
+      missingFiles,
+      missingDependencies,
+    });
+  }
+
+  return reports;
+}

@@ -1,3 +1,18 @@
+<script module lang="ts">
+  export type TagsInputChangeReason = 'add' | 'remove' | 'clear' | 'sort';
+
+  export interface TagsInputChangeMeta {
+    reason: TagsInputChangeReason;
+    changed: string[];
+  }
+
+  export type TagsInputValidationResult =
+    | boolean
+    | string
+    | { valid: true; value?: string | undefined }
+    | { valid: false; message?: string | undefined };
+</script>
+
 <script lang="ts">
   import { untrack, type Snippet } from 'svelte';
   import { X, CircleX } from '@lucide/svelte';
@@ -23,11 +38,13 @@
     placeholder?: string | undefined;
     separator?: string | undefined;
     tokenSeparators?: string[] | undefined;
-    /** 粘贴时按换行、制表符、分号、中英文逗号或自定义正则批量拆分并去重（默认 `true`）。 */
     splitOnPaste?: boolean | RegExp | string[] | undefined;
     dragToSort?: boolean | undefined;
     saveOnBlur?: boolean | undefined;
-    validate?: ((input: string, values: string[]) => boolean | string) | undefined;
+    validate?: ((
+      input: string,
+      values: string[],
+    ) => TagsInputValidationResult | Promise<TagsInputValidationResult>) | undefined;
     renderTag?: Snippet<[{ value: string; index: number; closable: boolean; onClose: () => void }]>;
     prefix?: string | Snippet | undefined;
     suffix?: string | Snippet | undefined;
@@ -52,7 +69,8 @@
     styles?: SemanticSlotResolver<SemanticSlotsFor<'TagsInput'>> | undefined;
     style?: string | undefined;
     class?: string | undefined;
-    onchange?: ((value: string[]) => void) | undefined;
+    onchange?: ((value: string[], meta: TagsInputChangeMeta) => void) | undefined;
+    onChange?: ((value: string[], meta: TagsInputChangeMeta) => void) | undefined;
   }
 
   let {
@@ -91,6 +109,7 @@
     style,
     class: className = '',
     onchange,
+    onChange,
   }: Props = $props();
 
   const i18n = useTranslation();
@@ -125,6 +144,8 @@
 
   let draft = $state('');
   let composing = $state(false);
+  let validating = $state(false);
+  let validationEpoch = 0;
   let validationError = $state<string | null>(null);
   let dragFromIndex = $state<number | null>(null);
   let measuredContainerWidthPx = $state(0);
@@ -161,17 +182,18 @@
   );
 
   function normalized(values: readonly string[]): string[] {
-    return [...new Set(values.map(item => item.trim()).filter(Boolean))];
+    return [...new Set(values.map((item) => item.trim()).filter(Boolean))];
   }
 
-  function update(next: string[]): void {
+  function update(next: string[], meta: TagsInputChangeMeta): void {
     const result = normalized(next);
     if (value !== undefined) {
       value = result;
     } else {
       internalValue = result;
     }
-    onchange?.(result);
+    onchange?.(result, meta);
+    onChange?.(result, meta);
   }
 
   function splitByTokens(raw: string): string[] {
@@ -184,30 +206,111 @@
     return list.map((item) => item.trim()).filter(Boolean);
   }
 
+  function interpretValidationResult(
+    candidate: string,
+    res: TagsInputValidationResult,
+  ): { ok: true; value: string } | { ok: false; error: string } {
+    if (res === true) return { ok: true, value: candidate };
+    if (res === false) return { ok: false, error: 'Invalid tag' };
+    if (typeof res === 'string') return { ok: false, error: res };
+    if (res && typeof res === 'object') {
+      if (res.valid) {
+        const nextVal = typeof res.value === 'string' ? res.value.trim() : candidate;
+        return nextVal ? { ok: true, value: nextVal } : { ok: false, error: 'Invalid tag' };
+      }
+      return { ok: false, error: res.message || 'Invalid tag' };
+    }
+    return { ok: true, value: candidate };
+  }
+
+  function isPromiseLike<T>(val: unknown): val is Promise<T> {
+    return Boolean(val) && (typeof val === 'object' || typeof val === 'function') && typeof (val as { then?: unknown }).then === 'function';
+  }
+
+  function commitAcceptedCandidates(accepted: string[]): void {
+    if (accepted.length === 0) return;
+    const existingSet = new Set(effectiveValue);
+    const dedupedNew = normalized(accepted).filter((t) => !existingSet.has(t));
+    const available =
+      maxItems === undefined
+        ? dedupedNew
+        : dedupedNew.slice(0, Math.max(0, maxItems - effectiveValue.length));
+    if (available.length > 0) {
+      update([...effectiveValue, ...available], { reason: 'add', changed: available });
+    }
+    draft = '';
+  }
+
   function add(raw: string): void {
-    if (isInteractiveDisabled) return;
+    if (isInteractiveDisabled || validating) return;
     const candidates = splitByTokens(raw);
     if (candidates.length === 0) return;
+    if (!validateTag) {
+      validationError = null;
+      commitAcceptedCandidates(candidates);
+      return;
+    }
+
     const accepted: string[] = [];
-    for (const candidate of candidates) {
-      if (validateTag) {
-        const res = validateTag(candidate, [...effectiveValue, ...accepted]);
-        if (res === false) {
-          validationError = 'Invalid tag';
-          continue;
-        }
-        if (typeof res === 'string') {
-          validationError = res;
-          continue;
-        }
+    let asyncIndex = -1;
+    let firstPendingPromise: Promise<TagsInputValidationResult> | null = null;
+
+    for (let i = 0; i < candidates.length; i += 1) {
+      const candidate = candidates[i];
+      if (candidate === undefined) continue;
+      const outcome = validateTag(candidate, [...effectiveValue, ...accepted]);
+      if (isPromiseLike<TagsInputValidationResult>(outcome)) {
+        asyncIndex = i;
+        firstPendingPromise = outcome;
+        break;
+      }
+      const interpreted = interpretValidationResult(candidate, outcome);
+      if (!interpreted.ok) {
+        validationError = interpreted.error;
+        continue;
       }
       validationError = null;
-      accepted.push(candidate);
+      accepted.push(interpreted.value);
     }
-    if (accepted.length === 0) return;
-    const available = maxItems === undefined ? accepted : accepted.slice(0, Math.max(0, maxItems - effectiveValue.length));
-    update([...effectiveValue, ...available]);
-    draft = '';
+
+    if (asyncIndex === -1) {
+      commitAcceptedCandidates(accepted);
+      return;
+    }
+
+    const epoch = ++validationEpoch;
+    validating = true;
+    void (async () => {
+      try {
+        for (let i = asyncIndex; i < candidates.length; i += 1) {
+          const candidate = candidates[i];
+          if (candidate === undefined) continue;
+          const resolved =
+            i === asyncIndex && firstPendingPromise
+              ? await firstPendingPromise
+              : await validateTag(candidate, [...effectiveValue, ...accepted]);
+          if (epoch !== validationEpoch || isInteractiveDisabled) return;
+          const interpreted = interpretValidationResult(candidate, resolved);
+          if (!interpreted.ok) {
+            validationError = interpreted.error;
+            continue;
+          }
+          validationError = null;
+          accepted.push(interpreted.value);
+        }
+        if (epoch === validationEpoch && !isInteractiveDisabled) {
+          commitAcceptedCandidates(accepted);
+        }
+      } catch (err) {
+        if (epoch === validationEpoch) {
+          validationError = err instanceof Error && err.message ? err.message : 'Invalid tag';
+        }
+      } finally {
+        if (epoch === validationEpoch) {
+          validating = false;
+        }
+      }
+    })();
   }
 
   function handleReorderDrop(targetIndex: number): void {
@@ -217,20 +320,27 @@
     }
     const next = [...effectiveValue];
     const [moved] = next.splice(dragFromIndex, 1);
-    if (moved !== undefined) next.splice(targetIndex, 0, moved);
     dragFromIndex = null;
-    update(next);
+    if (moved !== undefined) {
+      next.splice(targetIndex, 0, moved);
+      update(next, { reason: 'sort', changed: [moved] });
+    }
   }
 
   function clearAll(): void {
     if (isInteractiveDisabled) return;
+    const prev = [...effectiveValue];
     validationError = null;
-    update([]);
+    update([], { reason: 'clear', changed: prev });
   }
 
   function remove(index: number): void {
     if (isInteractiveDisabled) return;
-    update(effectiveValue.filter((_, itemIndex) => itemIndex !== index));
+    const removed = effectiveValue[index];
+    update(
+      effectiveValue.filter((_, itemIndex) => itemIndex !== index),
+      { reason: 'remove', changed: removed !== undefined ? [removed] : [] },
+    );
   }
 
   function handlePaste(event: ClipboardEvent): void {
@@ -264,7 +374,7 @@
   }
 
   function handleKeydown(event: KeyboardEvent): void {
-    if (isInteractiveDisabled || composing) return;
+    if (isInteractiveDisabled || composing || event.isComposing || event.keyCode === 229) return;
     const activeSeps = tokenSeparators && tokenSeparators.length > 0 ? tokenSeparators : [separator];
     if (event.key === 'Enter' || activeSeps.includes(event.key)) {
       event.preventDefault();
@@ -293,6 +403,8 @@
   style={slotMap.styles.root}
   data-slot="tags-input-root"
   data-responsive-tags={maxTagCount === 'responsive' ? 'true' : undefined}
+  data-validating={validating ? 'true' : undefined}
+  data-validation-error={validationError ?? undefined}
   data-invalid={isErrorState ? 'true' : undefined}
   data-status={status !== 'normal' ? status : isErrorState ? 'error' : undefined}
   data-size={size !== 'default' ? size : undefined}
@@ -404,20 +516,12 @@
     color: var(--foreground);
     font-size: var(--svadmin-text-body);
   }
-
   .svadmin-tags-input:focus-within {
     outline: var(--svadmin-focus-width) solid var(--ring);
     outline-offset: var(--svadmin-focus-offset);
   }
-
-  .svadmin-tags-input[data-invalid='true'] {
-    border-color: var(--destructive);
-  }
-
-  .svadmin-tags-input[data-invalid='true']:focus-within {
-    outline-color: var(--destructive);
-  }
-
+  .svadmin-tags-input[data-invalid='true'] { border-color: var(--destructive); }
+  .svadmin-tags-input[data-invalid='true']:focus-within { outline-color: var(--destructive); }
   .svadmin-tags-input__tag {
     display: inline-flex;
     align-items: center;
@@ -433,14 +537,9 @@
     color: var(--foreground);
     font-size: var(--svadmin-text-caption);
     font-weight: 500;
-    /* 12px 字号下的官方 22px 行高，避免组件样式里写裸像素字号。 */
     line-height: calc(22 / 12);
   }
-
-  .svadmin-tags-input__tag span {
-    overflow-wrap: anywhere;
-  }
-
+  .svadmin-tags-input__tag span { overflow-wrap: anywhere; }
   .svadmin-tags-input__tag button {
     display: inline-grid;
     place-items: center;
@@ -455,13 +554,11 @@
     color: var(--muted-foreground);
     cursor: pointer;
   }
-
   .svadmin-tags-input__tag button:hover,
   .svadmin-tags-input__tag button:focus-visible {
     background: var(--accent);
     color: var(--accent-foreground);
   }
-
   .svadmin-tags-input__clear {
     display: none;
     place-items: center;
@@ -477,9 +574,7 @@
   .svadmin-tags-input:focus-within .svadmin-tags-input__clear {
     display: inline-grid;
   }
-  .svadmin-tags-input__clear:hover {
-    color: var(--foreground);
-  }
+  .svadmin-tags-input__clear:hover { color: var(--foreground); }
   .svadmin-tags-input__tag--overflow {
     background: var(--secondary);
     color: var(--secondary-foreground);

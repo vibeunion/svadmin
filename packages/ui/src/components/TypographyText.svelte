@@ -16,13 +16,13 @@
     expandable?: boolean;
     expandText?: string;
     collapseText?: string;
+    cssEllipsis?: boolean | undefined;
     suffix?: string;
-    /** 中间省略时精确保留的末尾字符（码点）数量。 */
     suffixCount?: number | undefined;
-    /** 可选静态字符预算上限（配合 `suffixCount` 使用）。 */
     maxChars?: number | undefined;
     tooltip?: boolean | string;
     showTooltip?: boolean | string | { content?: string };
+    onEllipsis?: ((overflowing: boolean) => void) | undefined;
   }
 
   export interface TypographyCopyableConfig {
@@ -38,8 +38,10 @@
     maxLength?: number | undefined;
     triggerType?: 'icon' | 'text' | 'both' | undefined;
     autoSize?: boolean | { minRows?: number; maxRows?: number } | undefined;
+    enterIcon?: Snippet | null | undefined;
     onStart?: (() => void) | undefined;
     onChange?: ((value: string) => void) | undefined;
+    onCancel?: (() => void) | undefined;
     onEnd?: (() => void) | undefined;
   }
 
@@ -116,6 +118,7 @@
     typeof ellipsis === 'object' &&
       (Boolean(ellipsis.expandable) ||
         Boolean(ellipsis.suffix) ||
+        Boolean(ellipsis.onEllipsis) ||
         (typeof ellipsis.suffixCount === 'number' && ellipsis.suffixCount > 0) ||
         (typeof ellipsis.rows === 'number' && ellipsis.rows > 1)),
   );
@@ -147,7 +150,6 @@
   const autoSizeRows = $derived.by(() => {
     const minRows = autoSizeObj?.minRows ?? 2;
     const maxRows = autoSizeObj?.maxRows;
-    // 同时按换行符与折行长度估算行数，并遵守 maxRows 上限
     const approxCols = 32;
     const wrappedLines = draft
       .split('\n')
@@ -158,6 +160,7 @@
   });
 
   let draft = $state(text);
+  let composing = $state(false);
   let input = $state<HTMLInputElement | HTMLTextAreaElement | null>(null);
   let editorEl = $state<HTMLSpanElement | null>(null);
   let previous = '';
@@ -194,6 +197,7 @@
     if (disabled) return;
     previous = text;
     draft = text;
+    composing = false;
     editing = true;
     editConfig?.onStart?.();
     await tick();
@@ -203,6 +207,7 @@
 
   function save() {
     if (!isEditing) return;
+    composing = false;
     editing = false;
     if (draft !== previous) {
       text = draft;
@@ -214,11 +219,14 @@
 
   function cancel() {
     draft = previous;
+    composing = false;
     editing = false;
+    editConfig?.onCancel?.();
     editConfig?.onEnd?.();
   }
 
   function keydown(event: KeyboardEvent) {
+    if (composing || event.isComposing || event.keyCode === 229) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       cancel();
@@ -236,6 +244,7 @@
   data-keyboard={keyboard ? 'true' : undefined}
   data-blockquote={blockquote ? 'true' : undefined}
   data-spacing={spacing}
+  data-composing={composing ? 'true' : undefined}
   class:is-strong={isStrong}
   class:is-italic={italic}
   class:is-underline={underline}
@@ -254,6 +263,8 @@
           rows={autoSizeRows}
           maxlength={editConfig?.maxLength}
           oninput={() => editConfig?.onChange?.(draft)}
+          oncompositionstart={() => { composing = true; }}
+          oncompositionend={(event) => { composing = false; draft = (event.currentTarget as HTMLTextAreaElement).value; }}
           onblur={handleEditorBlur}
           onkeydown={keydown}
         ></textarea>
@@ -263,12 +274,18 @@
           bind:value={draft}
           maxlength={editConfig?.maxLength}
           oninput={() => editConfig?.onChange?.(draft)}
+          oncompositionstart={() => { composing = true; }}
+          oncompositionend={(event) => { composing = false; draft = (event.currentTarget as HTMLInputElement).value; }}
           onblur={handleEditorBlur}
           onkeydown={keydown}
         />
       {/if}
       <button type="button" class="svadmin-typography-text__action" aria-label={resolvedSaveLabel} onmousedown={(e) => e.preventDefault()} onclick={save}>
-        <Check size={13} />
+        {#if editConfig?.enterIcon}
+          {@render editConfig.enterIcon()}
+        {:else}
+          <Check size={13} />
+        {/if}
       </button>
       <button type="button" class="svadmin-typography-text__action" aria-label={resolvedCancelLabel} onmousedown={(e) => e.preventDefault()} onclick={cancel}>
         <X size={13} />
@@ -282,11 +299,13 @@
           expandable={richEllipsis.expandable ?? false}
           expandText={richEllipsis.expandText}
           collapseText={richEllipsis.collapseText}
+          cssEllipsis={richEllipsis.cssEllipsis}
           text={text}
           suffixCount={richEllipsis.suffixCount}
           maxChars={richEllipsis.maxChars}
           suffix={richEllipsis.suffix}
           tooltip={ellipsisTooltip}
+          onEllipsis={richEllipsis.onEllipsis}
         >
           {#if children}{@render children()}{:else}{text}{/if}
         </TypographyEllipsis>
@@ -416,9 +435,7 @@
     font-size: 0.85em;
     line-height: 1.4;
   }
-  .svadmin-typography-text[data-spacing='close'] {
-    line-height: 1.35;
-  }
+  .svadmin-typography-text[data-spacing='close'] { line-height: 1.35; }
   .svadmin-typography-text.is-blockquote {
     padding-inline-start: var(--svadmin-space-3, 12px);
     border-inline-start: 2px solid var(--border);

@@ -14,6 +14,8 @@
     bottom?: number | undefined;
     offsetBottom?: number | undefined;
     target?: string | (() => HTMLElement | Window | null | undefined) | undefined;
+    /** Outer scroll container when nested inside a Drawer, Modal, or Splitter pane (`target !== window`). */
+    targetContainer?: string | (() => HTMLElement | Window | null | undefined) | undefined;
     children: Snippet;
     classNames?: SemanticSlotResolver<SemanticSlotsFor<'Affix'>> | undefined;
     styles?: SemanticSlotResolver<SemanticSlotsFor<'Affix'>> | undefined;
@@ -29,6 +31,7 @@
     bottom,
     offsetBottom,
     target = 'window',
+    targetContainer,
     children,
     classNames,
     styles,
@@ -49,15 +52,18 @@
   let topSentinel: HTMLDivElement | undefined;
   let bottomSentinel: HTMLDivElement | undefined;
 
-  function resolveTargetElement(): HTMLElement | null {
-    if (typeof document === 'undefined') return null;
-    if (typeof target === 'function') {
-      const resolved = target();
+  function resolveContainerSelector(spec: string | (() => HTMLElement | Window | null | undefined) | undefined): HTMLElement | null {
+    if (typeof document === 'undefined' || !spec || spec === 'window') return null;
+    if (typeof spec === 'function') {
+      const resolved = spec();
       if (!resolved || (typeof Window !== 'undefined' && resolved instanceof Window)) return null;
       return resolved instanceof HTMLElement ? resolved : null;
     }
-    if (!target || target === 'window') return null;
-    return document.querySelector<HTMLElement>(target);
+    return document.querySelector<HTMLElement>(spec);
+  }
+
+  function resolveTargetElement(): HTMLElement | null {
+    return resolveContainerSelector(target);
   }
 
   function hasStickyBlockingAncestor(el: HTMLElement | undefined, rootEl: HTMLElement | null): boolean {
@@ -138,18 +144,23 @@
       observer.observe(sentinel);
     }
 
+    const outerContainer: HTMLElement | Window | null = targetContainer
+      ? (resolveContainerSelector(targetContainer) ?? window)
+      : null;
     const onScroll = () => updateStickyFromRects(rootEl);
     scrollHost.addEventListener('scroll', onScroll, { passive: true });
-    if (!rootEl) {
-      window.addEventListener('resize', onScroll, { passive: true });
+    if (outerContainer && outerContainer !== scrollHost) {
+      outerContainer.addEventListener('scroll', onScroll, { passive: true });
     }
+    window.addEventListener('resize', onScroll, { passive: true });
 
     return () => {
       observer?.disconnect();
       scrollHost.removeEventListener('scroll', onScroll);
-      if (!rootEl) {
-        window.removeEventListener('resize', onScroll);
+      if (outerContainer && outerContainer !== scrollHost) {
+        outerContainer.removeEventListener('scroll', onScroll);
       }
+      window.removeEventListener('resize', onScroll);
     };
   });
 

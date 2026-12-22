@@ -7,6 +7,190 @@ export interface TreeNodeLike {
   children?: TreeNodeLike[] | undefined;
 }
 
+export interface TreeSimpleModeConfig {
+  id?: string | undefined;
+  pId?: string | undefined;
+  rootPId?: string | number | null | undefined;
+}
+
+export type TreeDataSimpleMode = boolean | TreeSimpleModeConfig;
+
+function matchesSimpleRootPId(
+  rawPId: unknown,
+  rootPId: string | number | null | undefined,
+): boolean {
+  if (Object.is(rawPId, rootPId)) return true;
+  if (rootPId === null || rootPId === undefined) {
+    return rawPId === null || rawPId === undefined || rawPId === '';
+  }
+  if (rawPId === null || rawPId === undefined || rawPId === '') return false;
+  return String(rawPId) === String(rootPId);
+}
+
+/**
+ * 将关系型扁平数组 `{ id, pId, ... }` 在 O(N) 时间内组装为嵌套树结构，内置自环与多跳环路防护。
+ */
+export function buildTreeFromSimpleMode<T extends Record<string, unknown>>(
+  flatRows: readonly T[],
+  config?: TreeDataSimpleMode,
+): T[] {
+  if (!config || flatRows.length === 0) return [...flatRows];
+  // 若传入数据已包含非空嵌套 children 且无 pId 字段，保持原样透传避免破坏已有嵌套树。
+  const idField = typeof config === 'object' && config.id ? config.id : 'id';
+  const pIdField = typeof config === 'object' && config.pId ? config.pId : 'pId';
+  const hasExplicitRoot =
+    typeof config === 'object' && 'rootPId' in config && config.rootPId !== undefined;
+  const rootPId = typeof config === 'object' ? config.rootPId : undefined;
+
+  const hasAnyPIdField = flatRows.some((row) => pIdField in row);
+  const hasNestedChildren = flatRows.some(
+    (row) => Array.isArray(row['children']) && (row['children'] as unknown[]).length > 0,
+  );
+  if (!hasAnyPIdField && hasNestedChildren) {
+    return [...flatRows];
+  }
+
+  const n = flatRows.length;
+  const clones: Array<Record<string, unknown>> = new Array(n);
+  const exactIndex = new Map<string, number>();
+  const stringIndex = new Map<string, number>();
+
+  for (let i = 0; i < n; i += 1) {
+    const raw = flatRows[i];
+    if (!raw) continue;
+    const rawId = raw[idField] ?? raw['id'] ?? raw['key'] ?? raw['value'] ?? i;
+    const clone: Record<string, unknown> = { ...raw };
+    delete clone['children'];
+    if (clone['id'] === undefined && rawId !== undefined) {
+      clone['id'] = String(rawId);
+    }
+    if (clone['key'] === undefined && (rawId !== undefined && (typeof rawId === 'string' || typeof rawId === 'number'))) {
+      clone['key'] = rawId;
+    }
+    if (clone['value'] === undefined && (rawId !== undefined && (typeof rawId === 'string' || typeof rawId === 'number'))) {
+      clone['value'] = rawId;
+    }
+    if (clone['label'] === undefined && clone['title'] !== undefined) {
+      clone['label'] = String(clone['title']);
+    }
+    clones[i] = clone;
+
+    const typedKey = `${typeof rawId}:${String(rawId)}`;
+    if (!exactIndex.has(typedKey)) exactIndex.set(typedKey, i);
+    const strKey = String(rawId);
+    if (!stringIndex.has(strKey)) stringIndex.set(strKey, i);
+  }
+
+  const parentIndices = new Int32Array(n).fill(-1);
+  for (let i = 0; i < n; i += 1) {
+    const raw = flatRows[i];
+    if (!raw) continue;
+    const rawPId = raw[pIdField];
+    if (hasExplicitRoot && matchesSimpleRootPId(rawPId, rootPId)) {
+      parentIndices[i] = -1;
+      continue;
+    }
+    if (rawPId === null || rawPId === undefined || rawPId === '') {
+      parentIndices[i] = -1;
+      continue;
+    }
+    const pIdx =
+      exactIndex.get(`${typeof rawPId}:${String(rawPId)}`) ??
+      stringIndex.get(String(rawPId)) ??
+      -1;
+    parentIndices[i] = pIdx === i ? -1 : pIdx;
+  }
+
+  // O(N) 环路检测：确保任何父链不会回到自身
+  const visitState = new Uint8Array(n); // 0 = unvisited, 1 = visiting, 2 = verified acyclic
+  for (let i = 0; i < n; i += 1) {
+    if (visitState[i] === 2) continue;
+    let cursor = i;
+    while (cursor !== -1 && visitState[cursor] === 0) {
+      visitState[cursor] = 1;
+      const next = parentIndices[cursor] ?? -1;
+      if (next !== -1 && visitState[next] === 1) {
+        // 斩断环路边，使其回退为根节点
+        parentIndices[cursor] = -1;
+        break;
+      }
+      cursor = next;
+    }
+    cursor = i;
+    while (cursor !== -1 && visitState[cursor] === 1) {
+      visitState[cursor] = 2;
+      cursor = parentIndices[cursor] ?? -1;
+    }
+  }
+
+  const roots: T[] = [];
+  for (let i = 0; i < n; i += 1) {
+    const pIdx = parentIndices[i] ?? -1;
+    const raw = flatRows[i];
+    const nodeClone = clones[i];
+    if (!raw || !nodeClone) continue;
+    const rawPId = raw[pIdField];
+    if (pIdx !== -1) {
+      const parent = clones[pIdx];
+      if (parent) {
+        let children = parent['children'] as Record<string, unknown>[] | undefined;
+        if (!children) {
+          children = [];
+          parent['children'] = children;
+        }
+        children.push(nodeClone);
+      }
+    } else if (!hasExplicitRoot || matchesSimpleRootPId(rawPId, rootPId)) {
+      roots.push(clones[i] as T);
+    }
+  }
+
+  return roots;
+}
+
+/** 收集所有包含命中后代节点的祖先键值，用于异步或本地搜索路径自动展开。 */
+export function collectMatchedTreeAncestorKeys<
+  T extends {
+    value?: string | number | undefined;
+    key?: string | number | undefined;
+    id?: string | undefined;
+    label?: string | undefined;
+    title?: string | undefined;
+    children?: T[] | undefined;
+  },
+>(
+  nodes: readonly T[],
+  query: string,
+  matcher?: (node: T, query: string) => boolean,
+): Array<string | number> {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const ancestors: Array<string | number> = [];
+  const seen = new Set<string | number>();
+
+  function walk(list: readonly T[]): boolean {
+    let anyMatched = false;
+    for (const node of list) {
+      const selfMatch = matcher
+        ? matcher(node, query)
+        : (node.label ?? node.title ?? '').toLowerCase().includes(q);
+      const childMatch = node.children?.length ? walk(node.children) : false;
+      if (childMatch) {
+        const nodeKey = node.value ?? node.key ?? node.id;
+        if (nodeKey !== undefined && !seen.has(nodeKey)) {
+          seen.add(nodeKey);
+          ancestors.push(nodeKey);
+        }
+      }
+      if (selfMatch || childMatch) anyMatched = true;
+    }
+    return anyMatched;
+  }
+
+  walk(nodes);
+  return ancestors;
+}
+
 /** 判断 candidateKey 是否为 ancestorKey 本身或其任意子孙节点。 */
 export function isDescendantKey<T extends { id?: string | undefined; key?: string | number | undefined; children?: T[] | undefined }>(
   nodes: readonly T[],
@@ -272,7 +456,7 @@ export function buildTreeKeyMaps<N, K extends string | number>(
   const visit = (items: readonly N[], parentKey: K | undefined) => {
     for (const node of items) {
       const key = getKey(node);
-      if (parentKey !== undefined) parentByKey.set(key, parentKey);
+      if (parentKey !== undefined && parentKey !== key) parentByKey.set(key, parentKey);
       const children = getChildren(node);
       if (children?.length) {
         childrenByKey.set(key, children.map(getKey));

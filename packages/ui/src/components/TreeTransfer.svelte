@@ -1,7 +1,10 @@
 <script module lang="ts">
+  import type { TreeDataSimpleMode } from './tree-utils.js';
+
   export interface TreeTransferItem {
     key?: string | number | undefined;
     id?: string | undefined;
+    pId?: string | number | null | undefined;
     title?: string | undefined;
     label?: string | undefined;
     description?: string | undefined;
@@ -15,6 +18,7 @@
     dataSource?: TreeTransferItem[] | undefined;
     data?: TreeTransferItem[] | undefined;
     treeData?: TreeTransferItem[] | undefined;
+    treeDataSimpleMode?: TreeDataSimpleMode | undefined;
     targetKeys?: (string | number)[] | undefined;
     defaultTargetKeys?: (string | number)[] | undefined;
     titles?: [string, string] | undefined;
@@ -24,6 +28,11 @@
     oneWay?: boolean | undefined;
     checkStrictly?: boolean | undefined;
     targetMode?: 'list' | 'tree' | undefined;
+    /** 10k+ 节点双栏虚拟滚动（节点数 >= virtualThreshold 时自动启用，传 false 可关闭） */
+    virtual?: boolean | undefined;
+    virtualThreshold?: number | undefined;
+    itemHeight?: number | undefined;
+    viewportHeight?: number | undefined;
     emptyText?: string | undefined;
     filterOption?: ((query: string, item: TreeTransferItem) => boolean) | undefined;
     class?: string | undefined;
@@ -45,7 +54,9 @@
   import { untrack } from 'svelte';
   import { ChevronLeft, ChevronRight, Search, Trash2 } from '@lucide/svelte';
   import { cn } from '../utils.js';
+  import { computeVirtualRange } from '../virtual-window.js';
   import Tree, { type TreeNode } from './Tree.svelte';
+  import { buildTreeFromSimpleMode } from './tree-utils.js';
   import { Checkbox } from './ui/checkbox/index.js';
   import { Button } from './ui/button/index.js';
   import { Input } from './ui/input/index.js';
@@ -58,6 +69,7 @@
     dataSource = [],
     data,
     treeData,
+    treeDataSimpleMode,
     targetKeys = $bindable<(string | number)[]>([]),
     defaultTargetKeys,
     titles,
@@ -67,6 +79,10 @@
     oneWay = false,
     checkStrictly = false,
     targetMode = 'list',
+    virtual,
+    virtualThreshold = 80,
+    itemHeight = 32,
+    viewportHeight = 256,
     emptyText,
     filterOption,
     class: className = '',
@@ -112,7 +128,12 @@
     }
   });
 
-  const rawData = $derived(treeData ?? data ?? dataSource);
+  const rawSourceData = $derived(treeData ?? data ?? dataSource);
+  const rawData = $derived(
+    treeDataSimpleMode
+      ? buildTreeFromSimpleMode(rawSourceData, treeDataSimpleMode)
+      : rawSourceData,
+  );
 
   interface NormalizedItem {
     raw: TreeTransferItem;
@@ -204,6 +225,7 @@
 
   let leftSearch = $state('');
   let rightSearch = $state('');
+  let rightListScrollTop = $state(0);
   let leftPendingIds = $state<string[]>([]);
   const rightSelectedIds = new SvelteSet<string>();
 
@@ -224,6 +246,32 @@
 
   const filteredRightListItems = $derived(
     rightListItems.filter((item) => matchesSearch(item, rightSearch)),
+  );
+
+  const shouldVirtualizeRightList = $derived(
+    targetMode === 'list' &&
+      virtual !== false &&
+      (virtual === true
+        ? filteredRightListItems.length > 0
+        : filteredRightListItems.length >= virtualThreshold),
+  );
+
+  const rightListVirtWindow = $derived(
+    shouldVirtualizeRightList
+      ? computeVirtualRange({
+          count: filteredRightListItems.length,
+          defaultItemSize: itemHeight,
+          viewportSize: viewportHeight,
+          scrollOffset: rightListScrollTop,
+          overscan: 6,
+        })
+      : null,
+  );
+
+  const renderedRightListItems = $derived(
+    rightListVirtWindow
+      ? filteredRightListItems.slice(rightListVirtWindow.startIndex, rightListVirtWindow.endIndex)
+      : filteredRightListItems,
   );
 
   // Prune any stale selections when targetKeys or dataSource change
@@ -420,6 +468,11 @@
         {checkStrictly}
         defaultExpandAll
         {disabled}
+        {virtual}
+        virtualized={virtual !== false}
+        {virtualThreshold}
+        {itemHeight}
+        {viewportHeight}
         checkedKeys={leftCheckedDisplayIds}
         searchValue={leftSearch}
         filterTreeNode={leftFilterTreeNode}
@@ -483,6 +536,7 @@
           size="small"
           {disabled}
           bind:value={rightSearch}
+          oninput={() => { rightListScrollTop = 0; }}
           placeholder={rightSearchPlaceholder}
           aria-label={`${searchPrefix} ${resolvedTitles[1]}`}
         >
@@ -492,7 +546,17 @@
         </Input>
       </div>
     {/if}
-    <div class="min-h-48 max-h-72 flex-1 overflow-y-auto p-1.5" data-transfer-pane="right">
+    <div
+      class="min-h-48 max-h-72 flex-1 overflow-y-auto p-1.5"
+      style={shouldVirtualizeRightList ? `max-height:${viewportHeight}px;` : undefined}
+      data-transfer-pane="right"
+      data-transfer-virtual={shouldVirtualizeRightList ? 'true' : undefined}
+      onscroll={(event) => {
+        if (shouldVirtualizeRightList) {
+          rightListScrollTop = event.currentTarget.scrollTop;
+        }
+      }}
+    >
       {#if targetMode === 'tree'}
         <Tree
           nodes={rightTreeNodes}
@@ -501,6 +565,11 @@
           {checkStrictly}
           defaultExpandAll
           {disabled}
+          {virtual}
+          virtualized={virtual !== false}
+          {virtualThreshold}
+          {itemHeight}
+          {viewportHeight}
           checkedKeys={Array.from(rightSelectedIds)}
           searchValue={rightSearch}
           filterTreeNode={leftFilterTreeNode}
@@ -510,8 +579,13 @@
       {:else if filteredRightListItems.length === 0}
         <p class="py-8 text-center text-xs text-muted-foreground">{resolvedEmptyText}</p>
       {:else}
-        <ul class="space-y-0.5" role="listbox" aria-label={resolvedTitles[1]}>
-          {#each filteredRightListItems as item (item.id)}
+        <ul
+          class="space-y-0.5"
+          role="listbox"
+          aria-label={resolvedTitles[1]}
+          style={rightListVirtWindow ? `height:${rightListVirtWindow.totalSize}px;padding-top:${rightListVirtWindow.beforeSpacer}px;box-sizing:border-box;` : undefined}
+        >
+          {#each renderedRightListItems as item (item.id)}
             {@const checked = rightSelectedIds.has(item.id)}
             {@const itemDisabled = disabled || item.disabled}
             <li
@@ -520,6 +594,7 @@
                 !itemDisabled && 'hover:bg-muted/60 cursor-pointer',
                 itemDisabled && 'text-[var(--svadmin-text-4)] cursor-not-allowed',
               )}
+              style={rightListVirtWindow ? `height:${itemHeight}px;box-sizing:border-box;` : undefined}
               data-transfer-target-item={item.id}
             >
               {#if oneWay}

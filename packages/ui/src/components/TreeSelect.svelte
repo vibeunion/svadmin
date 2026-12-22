@@ -14,7 +14,13 @@
   import { hasComponentConfig, useComponentConfig, useRenderEmpty } from './component-config.js';
   import { resolveComponentLocale } from './component-messages.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
-  import { filterTreeNodes, expandSelectedTreeLeaves, remapTreeFieldNames } from './tree-utils.js';
+  import {
+    buildTreeFromSimpleMode,
+    collectMatchedTreeAncestorKeys,
+    expandSelectedTreeLeaves,
+    filterTreeNodes,
+    remapTreeFieldNames,
+  } from './tree-utils.js';
   import TreeSelectDropdown from './TreeSelectDropdown.svelte';
   import {
     applyLoadedTreeOverrides,
@@ -71,8 +77,10 @@
 
   let {
     id, ariaLabel, describedby, invalid = false, options = $bindable([]), treeData, data,
+    treeDataSimpleMode,
     value = $bindable(undefined), defaultValue, multiple = false, treeCheckable = false,
-    maxTagCount, maxTagPlaceholder, checkStrictly = false, treeCheckStrictly, onSearch, placeholder,
+    maxTagCount, maxTagPlaceholder, maxCount, onMaxCountExceed,
+    checkStrictly = false, treeCheckStrictly, onSearch, searchDebounceMs = 0, placeholder,
     showCheckedStrategy = 'child', checkedStrategy, searchable = true, showSearch, onlyLeafSelectable = false,
     disabled: disabledProp, size: sizeProp, variant: variantProp, status = 'normal',
     fieldNames, allowClear = true, labelInValue = false, tagRender, treeLine = false,
@@ -126,8 +134,13 @@
   });
 
   const rawSourceOptions = $derived(treeData ?? data ?? options);
+  const structuredSourceOptions = $derived(
+    treeDataSimpleMode
+      ? buildTreeFromSimpleMode(rawSourceOptions as Record<string, unknown>[], treeDataSimpleMode)
+      : (rawSourceOptions as Record<string, unknown>[]),
+  );
   let loadedChildrenOverrides = $state<Record<string, SelectOption[]>>({});
-  const rawInputOptions = $derived(remapTreeFieldNames(rawSourceOptions as Record<string, unknown>[], fieldNames) as SelectOption[]);
+  const rawInputOptions = $derived(remapTreeFieldNames(structuredSourceOptions, fieldNames) as SelectOption[]);
   const effectiveOptions = $derived(
     applyLoadedTreeOverrides(normalizeTreeNodes(rawInputOptions), loadedChildrenOverrides, fieldNames),
   );
@@ -138,6 +151,9 @@
   const treeId = `${instanceId}-tree`;
   let open = $state(false);
   let searchQuery = $state('');
+  let searchLoading = $state(false);
+  let searchDebounceTimer: ReturnType<typeof setTimeout> | undefined;
+  let searchReqToken = 0;
   let loadingValues = new SvelteSet<string | number>();
   let loadErrors = new SvelteMap<string | number, ChildLoad>();
   let expandedOverrides = new SvelteMap<string | number, boolean>();
@@ -152,7 +168,14 @@
   const selectionErrors = new SvelteSet<string | number>();
   const capabilityErrors = new SvelteSet<string | number>();
   let treeEpoch = 0;
-  onDestroy(() => { mounted = false; loads.clear(); });
+  onDestroy(() => {
+    mounted = false;
+    loads.clear();
+    if (searchDebounceTimer !== undefined) {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = undefined;
+    }
+  });
 
   const optionMap = $derived(buildTreeOptionMap(effectiveOptions));
   // 禁用状态沿完整数据树传播，搜索裁剪不能重新启用后代。
@@ -160,6 +183,50 @@
   const labeledCache = $derived(buildTreeLabeledCache(value));
   const selectedValues = $derived(resolveTreeSelectedValues(value));
   const selectedLabels = $derived(selectedValues.map((v) => optionMap.get(v)?.label ?? labeledCache.get(v) ?? String(v)));
+  const maxCountReached = $derived(
+    effectiveMultiple && maxCount !== undefined && maxCount >= 0 && selectedValues.length >= maxCount,
+  );
+
+  const matchedSearchAncestorSet = $derived.by(() => {
+    const q = searchQuery.trim();
+    if (!q) return new Set<string | number>();
+    const matcher =
+      typeof filterTreeNode === 'function'
+        ? (node: SelectOption, query: string) => filterTreeNode(query, node)
+        : undefined;
+    return new Set(collectMatchedTreeAncestorKeys(effectiveOptions, q, matcher));
+  });
+
+  function dispatchSearchCallback(query: string): void {
+    if (!onSearch) return;
+    if (searchDebounceTimer !== undefined) {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = undefined;
+    }
+    const invoke = () => {
+      if (!mounted || !onSearch) return;
+      const token = ++searchReqToken;
+      try {
+        const maybePromise = onSearch(query);
+        if (maybePromise && typeof (maybePromise as Promise<void>).then === 'function') {
+          searchLoading = true;
+          void (maybePromise as Promise<void>).finally(() => {
+            if (mounted && token === searchReqToken) {
+              searchLoading = false;
+            }
+          });
+        }
+      } catch {
+        if (token === searchReqToken) searchLoading = false;
+      }
+    };
+    const delay = Number.isFinite(searchDebounceMs) && searchDebounceMs > 0 ? searchDebounceMs : 0;
+    if (delay > 0) {
+      searchDebounceTimer = setTimeout(invoke, delay);
+    } else {
+      invoke();
+    }
+  }
 
   $effect.pre(() => {
     // 外部替换根数组开启新数据版本；内部补充子节点保留当前版本。
@@ -169,9 +236,11 @@
       loadedChildrenOverrides = {};
       treeEpoch += 1;
       treeRevision += 1;
-      expandedOverrides.clear();
-      if (defaultExpandedKeys) {
-        for (const k of defaultExpandedKeys) expandedOverrides.set(k, true);
+      if (!searchQuery.trim()) {
+        expandedOverrides.clear();
+        if (defaultExpandedKeys) {
+          for (const k of defaultExpandedKeys) expandedOverrides.set(k, true);
+        }
       }
       selectionAttempt = undefined;
       selectionErrors.clear();
@@ -225,7 +294,7 @@
   function toggleExpand(nodeValue: string | number, event?: MouseEvent) {
     event?.stopPropagation();
     const node = optionMap.get(nodeValue);
-    if (!mounted || !node || disabled || disabledValues.has(nodeValue) || searchQuery.trim()) return;
+    if (!mounted || !node || disabled || disabledValues.has(nodeValue) || (searchQuery.trim() && !onSearch)) return;
     const nextExpanded = !isNodeExpanded(node);
     if (expandedKeys !== undefined) {
       const nextList = nextExpanded
@@ -240,8 +309,17 @@
   }
 
   function isNodeExpanded(node: SelectOption): boolean {
-    if (searchQuery.trim()) return true; // Auto expand all on search
     const key = optionKey(node);
+    if (searchQuery.trim()) {
+      if (!onSearch) return true;
+      if (matchedSearchAncestorSet.size > 0) {
+        if (matchedSearchAncestorSet.has(key)) return true;
+        if (expandedKeys !== undefined) return expandedKeys.includes(key);
+        if (expandedOverrides.has(key)) return expandedOverrides.get(key) === true;
+        return false;
+      }
+      return true;
+    }
     if (expandedKeys !== undefined) return expandedKeys.includes(key);
     if (expandedOverrides.has(key)) return expandedOverrides.get(key) === true;
     if (defaultExpandedKeys?.includes(key)) return true;
@@ -276,7 +354,7 @@
       loads, loadingValues, loadErrors,
       onApplyChildren: (key, children) => {
         loadedChildrenOverrides = { ...loadedChildrenOverrides, [treeKey(key)]: children };
-        if (treeData === undefined && data === undefined) {
+        if (treeData === undefined && data === undefined && !treeDataSimpleMode) {
           options = updateOptionsChildren(options, key, children);
           observedSource = options;
         }
@@ -319,6 +397,16 @@
       keys, forceRemove, checkStrictly: effectiveCheckStrictly, selectedValues, selectedLeafSet,
       isSelected, effectiveOptions, optionMap, disabledValues, showCheckedStrategy: effectiveCheckedStrategy,
     });
+    if (
+      !forceRemove &&
+      maxCount !== undefined &&
+      maxCount >= 0 &&
+      next.length > maxCount &&
+      next.length > selectedValues.length
+    ) {
+      onMaxCountExceed?.(keys, maxCount);
+      return;
+    }
     const out = (labelInValue
       ? next.map((v) => formatTreeSelectEmitItem(v, true, optionMap, labeledCache))
       : next) as TreeSelectEmitValue;
@@ -420,7 +508,7 @@
   });
 </script>
 
-<div class={cn('relative w-full', slotMap.classes.root, className)} style={slotMap.styles.root} data-checked-strategy={effectiveCheckedStrategy} data-size={resolvedControlSize} data-status={status !== 'normal' ? status : undefined} data-tree-line={treeLine ? 'true' : undefined} data-testid="tree-select">
+<div class={cn('relative w-full', slotMap.classes.root, className)} style={slotMap.styles.root} data-checked-strategy={effectiveCheckedStrategy} data-size={resolvedControlSize} data-status={status !== 'normal' ? status : undefined} data-tree-line={treeLine ? 'true' : undefined} data-max-count-reached={maxCountReached ? 'true' : undefined} data-testid="tree-select">
   <Popover.Root bind:open>
     <Popover.Trigger id={triggerId} {disabled} class="w-full">
       {#snippet child({ props })}
@@ -505,7 +593,7 @@
           </div>
 
           <div class="tree-select-display flex items-center gap-1 shrink-0 ms-1 text-muted-foreground">
-            {#if loading}
+            {#if loading || searchLoading}
               <Loader2 class="h-3.5 w-3.5 animate-spin opacity-60" aria-hidden="true" />
             {:else if allowClear && selectedValues.length > 0 && !disabled}
               <button type="button" tabindex="0"
@@ -541,7 +629,7 @@
       {viewportHeight}
       {treeRevision}
       {visibleOptions}
-      optionsRoot={options}
+      optionsRoot={effectiveOptions}
       {optionMap}
       {disabledValues}
       {loadingValues}
@@ -557,7 +645,7 @@
       {isNodeSelected}
       {isPartiallySelected}
       {lacksLoadCapability}
-      {onSearch}
+      onSearch={onSearch ? dispatchSearchCallback : undefined}
       onSelect={handleSelect}
       onToggleExpand={toggleExpand}
       onToggleExpandAsync={toggleExpandAsync}

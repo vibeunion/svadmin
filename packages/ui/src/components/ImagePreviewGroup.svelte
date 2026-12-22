@@ -89,6 +89,10 @@
     src={firstSrc}
     images={resolvedImages}
     initialIndex={effectiveIndex}
+    onIndexChange={(next, prev) => {
+      activeIndex = next;
+      onChange?.(next, prev);
+    }}
     {scales}
     {maskClosable}
     {closable}

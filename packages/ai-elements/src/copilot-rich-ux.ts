@@ -72,17 +72,34 @@ export function foldChatPartIntoThoughtNodes(
       part.input && typeof part.input === 'object' && !Array.isArray(part.input)
         ? (part.input as Record<string, unknown>)
         : JSON.stringify(part.input ?? {});
+
+    // 自动标记并发运行中的兄弟工具调用，使其在 ThoughtChain 中按并行 DAG 泳道展示
+    const concurrentSibling =
+      existingIdx < 0
+        ? currentNodes.find(
+            (n) => n.key !== key && n.status === 'running' && !n.key.startsWith('reasoning'),
+          )
+        : undefined;
+    const parallelGroup = concurrentSibling
+      ? (concurrentSibling.parallelGroup ?? `parallel-${concurrentSibling.key}`)
+      : undefined;
+
     const node: ThoughtChainNode = {
       key,
       title: `Tool · ${part.tool}`,
       status: isError ? 'error' : isDone ? 'success' : 'running',
+      startedAtMs: nextClocks[key] ?? nowMs,
       input: inputPayload,
+      ...(parallelGroup ? { parallelGroup } : {}),
       ...(isDone || isError ? { durationMs: Math.max(0, nowMs - (nextClocks[key] ?? nowMs)) } : {}),
     };
-    const nodes =
+    let nodes =
       existingIdx >= 0
         ? currentNodes.map((n, i) => (i === existingIdx ? { ...n, ...node } : n))
         : [...currentNodes, node];
+    if (concurrentSibling && !concurrentSibling.parallelGroup && parallelGroup) {
+      nodes = nodes.map((n) => (n.key === concurrentSibling.key ? { ...n, parallelGroup } : n));
+    }
     return { nodes, clocks: nextClocks };
   }
 
@@ -91,12 +108,12 @@ export function foldChatPartIntoThoughtNodes(
     const started = clocks[key];
     const durationMs = started !== undefined ? Math.max(0, nowMs - started) : undefined;
     const existingIdx = currentNodes.findIndex((n) => n.key === key);
+    const prev = existingIdx >= 0 ? currentNodes[existingIdx] : undefined;
     const updated: ThoughtChainNode = {
+      ...prev,
       key,
-      title: existingIdx >= 0 ? (currentNodes[existingIdx]?.title ?? `Tool · ${part.tool}`) : `Tool · ${part.tool}`,
-      ...(existingIdx >= 0 && currentNodes[existingIdx]?.input !== undefined
-        ? { input: currentNodes[existingIdx]?.input }
-        : {}),
+      title: prev?.title ?? `Tool · ${part.tool}`,
+      ...(prev?.input !== undefined ? { input: prev.input } : {}),
       status: part.error ? 'error' : 'success',
       ...(part.output !== undefined ? { output: part.output } : {}),
       ...(part.error ? { error: part.error } : {}),
@@ -131,7 +148,7 @@ export function foldChatPartIntoThoughtNodes(
 
 export function finalizeRunningThoughtNodes(
   nodes: readonly ThoughtChainNode[],
-  outcome: 'success' | 'error' = 'success',
+  outcome: 'success' | 'error' | 'abort' = 'success',
 ): readonly ThoughtChainNode[] {
   return nodes.map((n) => (n.status === 'running' ? { ...n, status: outcome } : n));
 }

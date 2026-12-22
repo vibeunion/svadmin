@@ -34,7 +34,7 @@ describe("TagsInput collapse", () => {
 
     if (clearBtn) {
       await fireEvent.click(clearBtn);
-      expect(onchange).toHaveBeenCalledWith([]);
+      expect(onchange).toHaveBeenCalledWith([], { reason: 'clear', changed: ['Tag1', 'Tag2'] });
     }
   });
 });

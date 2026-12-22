@@ -343,7 +343,7 @@ describe('UI Ecosystem Gap Closure V4 (FormProvider, Multi-Header 2D Virtual Gri
       });
       tagInput.dispatchEvent(pasteEvent);
       await tick();
-      expect(onTagsChange).toHaveBeenCalledWith(['alpha', 'beta', 'gamma', 'delta', 'epsilon']);
+      expect(onTagsChange).toHaveBeenCalledWith(['alpha', 'beta', 'gamma', 'delta', 'epsilon'], { reason: 'add', changed: ['beta', 'gamma', 'delta', 'epsilon'] });
     }
   });
 

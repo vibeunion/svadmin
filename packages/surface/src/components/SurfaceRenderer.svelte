@@ -14,6 +14,12 @@
     type SurfaceMutationBinding,
     type SurfaceMutationResult,
   } from '../mutations.js';
+  import { createSurfaceWidgetMemoizer, sanitizeChartSeriesProps } from '../openui-render-isolation.js';
+  import {
+    getSurfaceTelemetryBus,
+    packSurfaceGridOrphanSpans,
+    type PendingWidgetPropSlotsSnapshot,
+  } from '../openui-telemetry-canvas.js';
   import type { PartialStreamingWidgetSnapshot } from '../streaming-partial.js';
   import { formatWidgetMentionToken, type SurfaceWidgetInspectPayload } from '../surgical-patch.js';
   import {
@@ -38,6 +44,7 @@
   import { validateSurfaceSpec } from '../validation.js';
   import { createSurfaceSourceCache, sameSourceIdentity, snapshotSurfaceSource } from '../source-cache.js';
   import type { SurfaceSourceRequest } from '../source-cache.js';
+  import SurfaceWidgetBoundary from './SurfaceWidgetBoundary.svelte';
   import { surfaceMetric } from '../recipes.js';
   import '../styles.css';
   import { withoutSurfaceAppearance } from '../workflows/catalog.js';
@@ -64,6 +71,10 @@
     readonly droppedWidgets?: readonly SurfaceDroppedWidget[];
     /** 单组件内部半闭合流式列/字段快照（Intra-Widget Partial Prop Streaming）。 */
     readonly partialWidget?: PartialStreamingWidgetSnapshot | null;
+    /** 尾部正在流式生成的位置参数就绪度快照，用于渲染槽位级局部微骨架。 */
+    readonly pendingPropSlots?: PendingWidgetPropSlotsSnapshot | null;
+    /** 开启 12 列网格尾行孤儿卡片自动跨列平衡，消除残行空白。 */
+    readonly autoPackOrphans?: boolean;
     /** 受策略白名单与可选 HITL 审批约束的表单写回绑定映射（key 为 widgetId）。 */
     readonly mutationBindings?: Readonly<Record<string, SurfaceMutationBinding>>;
     readonly onMutationApproval?: (
@@ -99,6 +110,7 @@
   let {
     spec, policy, catalog = defaultSurfaceCatalog, dataProvider,
     pendingWidgets = [], droppedWidgets = [], partialWidget = null,
+    pendingPropSlots = null, autoPackOrphans = false,
     mutationBindings, onMutationApproval, onMutationResult,
     paramBindings, paramValues, onParamChange,
     scopeKey = '', dataScopeKey,
@@ -151,9 +163,13 @@
       : baseValidation,
   );
 
+  const widgetMemoizer = createSurfaceWidgetMemoizer();
+  const stabilizedWidgets = $derived(
+    validation.ok ? widgetMemoizer.stabilizeAll(validation.value.widgets) : [],
+  );
   const widgetRegistrations = $derived(new Map(catalog.widgets.map((widget) => [widget.type, widget])));
   const widgetsById = $derived(
-    validation.ok ? new Map(validation.value.widgets.map((w) => [w.id, w])) : new Map<string, SurfaceWidget>(),
+    new Map(stabilizedWidgets.map((w) => [w.id, w])),
   );
   const claimedChildIds = $derived.by<ReadonlySet<string>>(() => {
     if (!validation.ok) return new Set<string>();
@@ -172,7 +188,10 @@
 
   const renderSlots: readonly RenderSlot[] = $derived.by(() => {
     if (!validation.ok) return [];
-    const resolved = validation.value.widgets.filter((w) => !claimedChildIds.has(w.id));
+    const baseResolved = stabilizedWidgets.filter((w) => !claimedChildIds.has(w.id));
+    const resolved = autoPackOrphans && pendingWidgets.length === 0 && droppedWidgets.length === 0
+      ? packSurfaceGridOrphanSpans(baseResolved)
+      : baseResolved;
     if (pendingWidgets.length === 0 && droppedWidgets.length === 0) {
       return resolved.map((widget): RenderSlot => ({ kind: 'widget', key: widget.id, widget }));
     }
@@ -216,6 +235,28 @@
     return combined;
   });
 
+  function applyDirectMatchedParams(values: JsonObject): void {
+    if (!paramBindings) return;
+    const paramDefsByName = new Map(paramBindings.params.map((p) => [p.name, p]));
+    let changed = false;
+    const next = { ...effectiveParamValues };
+    for (const [k, rawVal] of Object.entries(values)) {
+      const def = paramDefsByName.get(k);
+      if (!def) continue;
+      if (rawVal === null || typeof rawVal === 'string' || typeof rawVal === 'number' || typeof rawVal === 'boolean') {
+        const checked = coerceSurfaceParamValue(def, rawVal);
+        if (checked.ok && next[def.name] !== checked.value) {
+          next[def.name] = checked.value;
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      if (paramValues === undefined) internalParams = next;
+      onParamChange?.(next);
+    }
+  }
+
   function applyInteractionToParams(event: SurfaceInteractionEvent): void {
     if (!paramBindings) return;
     const patch = resolveSurfaceInteractionParamPatch(paramBindings, event, effectiveParamValues);
@@ -228,6 +269,11 @@
   }
 
   function widgetHasParamAction(widgetId: string, eventKind: 'select-record' | 'submit-values'): boolean {
+    const widget = widgetsById.get(widgetId);
+    if (eventKind === 'submit-values' && widget?.type === 'synced-line-chart') {
+      const p = widget.props as Record<string, unknown>;
+      if (typeof p['brushStartParam'] === 'string' || typeof p['brushEndParam'] === 'string') return true;
+    }
     return Boolean(paramBindings?.actions?.some((a) => a.widgetId === widgetId && a.event === eventKind));
   }
 
@@ -236,29 +282,49 @@
   }
 
   function recordSelected(surfaceId: string, widgetId: string, sourceId: string | undefined, record: JsonObject): void {
+    const actionSpan = getSurfaceTelemetryBus().startTimedSpan('surface.action', {
+      action_type: 'select-record',
+      widget_id: widgetId,
+    });
     const event: SurfaceInteractionEvent = {
       type: 'select-record', surfaceId, widgetId, record,
       ...(sourceId === undefined ? {} : { sourceId }),
     };
     applyInteractionToParams(event);
     onInteraction?.(event);
+    actionSpan.finish({ status: 'ok' });
   }
 
   function valuesSubmitted(surfaceId: string, widgetId: string, sourceId: string | undefined, values: JsonObject): void {
+    const actionSpan = getSurfaceTelemetryBus().startTimedSpan('surface.action', {
+      action_type: 'submit-values',
+      widget_id: widgetId,
+      form_scoped: true,
+    });
     // 组件值同样属于不可信输入：重新校验并深拷贝后才交给参数总线、写回守卫或宿主。
     const projected = projectInteractionValues(values);
-    if (projected === null) return;
+    if (projected === null) {
+      actionSpan.finish({ status: 'error', errorMessage: 'invalid_interaction_projection' });
+      return;
+    }
     const event: SurfaceInteractionEvent = {
       type: 'submit-values', surfaceId, widgetId, values: projected,
       ...(sourceId === undefined ? {} : { sourceId }),
     };
     applyInteractionToParams(event);
+    applyDirectMatchedParams(projected);
     onInteraction?.(event);
+    actionSpan.finish({ status: 'ok' });
     const mBinding = mutationBindings && Object.hasOwn(mutationBindings, widgetId)
       ? mutationBindings[widgetId]
       : undefined;
     if (mBinding) {
       void (async () => {
+        const mutSpan = getSurfaceTelemetryBus().startTimedSpan('surface.mutation', {
+          widget_id: widgetId,
+          resource: mBinding.resource,
+          operation: mBinding.operation,
+        });
         let targetProvider: SurfaceDataProvider | undefined = dataProvider;
         if (!targetProvider) {
           try {
@@ -275,6 +341,10 @@
           policy,
           dataProvider: targetProvider,
           ...(onMutationApproval ? { onRequestApproval: onMutationApproval } : {}),
+        });
+        mutSpan.finish({
+          status: res.ok ? 'ok' : 'error',
+          ...(!res.ok ? { errorMessage: res.code } : {}),
         });
         onMutationResult?.(widgetId, res);
         if (res.ok && !destroyed) {
@@ -299,7 +369,7 @@
     set: (id, state) => { sourceStates.set(id, state); },
     remove: (id) => { sourceStates.delete(id); },
     onError: (state, diagnostic) => { onError?.({ type: 'data', error: diagnostic ?? state.error }); },
-  });
+  }, { keepPreviousData: true });
 
   function providerError(sourceId: string): SurfaceSourceDataState {
     return { status: 'error', sourceId, error: {
@@ -326,7 +396,13 @@
       return {
         id: snapshot.source.id, identity, isCurrent,
         async load(isRequestCurrent, reportDiagnostic) {
+          const querySpan = getSurfaceTelemetryBus().startTimedSpan('surface.query', {
+            source_id: snapshot.source.id,
+            resource: snapshot.source.resource,
+            source_type: snapshot.source.type,
+          });
           if (!provider) {
+            querySpan.finish({ status: 'error', errorMessage: 'provider_missing' });
             reportDiagnostic?.({
               code: 'provider_failed', sourceId: snapshot.source.id,
               message: providerFailure instanceof Error ? providerFailure.message : 'Data provider request failed',
@@ -334,7 +410,7 @@
             return providerError(snapshot.source.id);
           }
           try {
-            return await loadSurfaceSource({
+            const loaded = await loadSurfaceSource({
               source: snapshot.source, resourcePolicy: snapshot.resourcePolicy, provider,
               ...(reportDiagnostic === undefined ? {} : { reportDiagnostic }),
               async authorize(resource, action) {
@@ -347,7 +423,16 @@
                 return isRequestCurrent() ? decision : { can: false };
               },
             });
+            querySpan.finish({
+              status: loaded.status === 'error' ? 'error' : 'ok',
+              ...(loaded.status === 'error' ? { errorMessage: loaded.error.code } : {}),
+            });
+            return loaded;
           } catch (failure) {
+            querySpan.finish({
+              status: 'error',
+              errorMessage: failure instanceof Error ? failure.message : 'provider_failed',
+            });
             reportDiagnostic?.({
               code: 'provider_failed', sourceId: snapshot.source.id,
               message: failure instanceof Error ? failure.message : 'Data provider request failed',
@@ -405,6 +490,7 @@
       <div
         class="surface-widget surface-span-{widget.placement?.columnSpan ?? 12} {semantic ? appearanceClasses(widget.props) : ''} {inspectMode ? 'surface-widget--inspectable' : ''} {isInspected ? 'surface-widget--inspected' : ''}"
         data-testid="surface-widget-{widget.id}"
+        data-surface-span={widget.placement?.columnSpan ?? 12}
         data-surface-inspectable={inspectMode ? 'true' : undefined}
         data-surface-inspected={isInspected ? 'true' : undefined}
       >
@@ -420,16 +506,19 @@
           >@widget:{widget.id}</button>
         {/if}
         {#if WidgetComponent}
-          <WidgetComponent widgetId={widget.id} widgetType={widget.type} props={semantic ? withoutSurfaceAppearance(widget.props) : widget.props}
-            data={presentSurfaceData(resolveSurfaceSourceData(widget, widget.binding ? sourceStates.get(widget.binding.sourceId) : undefined))}
-            locale={activeLocale} messages={activeMessages}
-            {...(registration?.getChildWidgetIds ? { renderChildWidgets: childWidgetsSlot } : {})}
-            {...(onInteraction === undefined && !widgetHasParamAction(widget.id, 'select-record') ? {} : {
-              onSelectRecord: (record: JsonObject) => recordSelected(validSurface.surfaceId, widget.id, widget.binding?.sourceId, record),
-            })}
-            {...(onInteraction === undefined && !widgetHasParamAction(widget.id, 'submit-values') && !widgetHasMutationBinding(widget.id) ? {} : {
-              onSubmitValues: (values: JsonObject) => valuesSubmitted(validSurface.surfaceId, widget.id, widget.binding?.sourceId, values),
-            })} />
+          {@const sanitizedProps = sanitizeChartSeriesProps(semantic ? withoutSurfaceAppearance(widget.props) : widget.props).props}
+          <SurfaceWidgetBoundary widgetId={widget.id} widgetType={widget.type} isStreaming={pendingWidgets.length > 0 || partialWidget !== null}>
+            <WidgetComponent widgetId={widget.id} widgetType={widget.type} props={sanitizedProps}
+              data={presentSurfaceData(resolveSurfaceSourceData(widget, widget.binding ? sourceStates.get(widget.binding.sourceId) : undefined))}
+              locale={activeLocale} messages={activeMessages}
+              {...(registration?.getChildWidgetIds ? { renderChildWidgets: childWidgetsSlot } : {})}
+              {...(onInteraction === undefined && !widgetHasParamAction(widget.id, 'select-record') ? {} : {
+                onSelectRecord: (record: JsonObject) => recordSelected(validSurface.surfaceId, widget.id, widget.binding?.sourceId, record),
+              })}
+              {...(onInteraction === undefined && !widgetHasParamAction(widget.id, 'submit-values') && !widgetHasMutationBinding(widget.id) ? {} : {
+                onSubmitValues: (values: JsonObject) => valuesSubmitted(validSurface.surfaceId, widget.id, widget.binding?.sourceId, values),
+              })} />
+          </SurfaceWidgetBoundary>
         {/if}
       </div>
     {/if}
@@ -556,6 +645,16 @@
       <strong class="surface-partial-title">{pw.title}</strong>
       <span class="surface-partial-badge">{activeMessages.widgetPending}</span>
     </div>
+    {#if pendingPropSlots && (pendingPropSlots.lhs === pw.ref || pendingPropSlots.widgetId === pw.widgetId)}
+      <div class="surface-partial-prop-slots" data-testid="surface-pending-prop-slots">
+        {#each pendingPropSlots.filledProps as filledKey (`filled:${filledKey}`)}
+          <span class="surface-partial-prop-pill is-filled" data-prop-ready={filledKey}>{filledKey}</span>
+        {/each}
+        {#each pendingPropSlots.pendingProps as pendKey (`pend:${pendKey}`)}
+          <span class="surface-partial-prop-pill is-pending surface-partial-shimmer" data-prop-pending={pendKey}>{pendKey}</span>
+        {/each}
+      </div>
+    {/if}
     {#if pw.widgetType === 'resource-table'}
       <div class="surface-partial-table">
         {#each pw.items as col, cIdx (`col:${cIdx}`)}
@@ -616,6 +715,10 @@
   .surface-partial-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
   .surface-partial-title { font-size: 0.875rem; color: var(--foreground); }
   .surface-partial-badge { font-size: 0.6875rem; padding: 0.125rem 0.5rem; border-radius: 999px; background: var(--muted); color: var(--muted-foreground); }
+  .surface-partial-prop-slots { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+  .surface-partial-prop-pill { padding: 0.125rem 0.5rem; border-radius: 999px; border: 1px solid var(--border); font-family: ui-monospace, monospace; font-size: 0.6875rem; }
+  .surface-partial-prop-pill.is-filled { border-color: var(--primary); color: var(--primary); }
+  .surface-partial-prop-pill.is-pending { border-style: dashed; color: var(--muted-foreground); }
   .surface-partial-table, .surface-partial-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0.625rem; }
   .surface-partial-col, .surface-partial-field { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem; border: 1px solid var(--border); border-radius: 0.375rem; }
   .surface-partial-col-pending { border-style: dashed; }
