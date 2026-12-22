@@ -103,7 +103,7 @@
 	const resolvedOrientation = $derived<TabsOrientation>(
 		direction ?? orientation ?? (resolvedPosition === "left" || resolvedPosition === "right" ? "vertical" : "horizontal"),
 	);
-	const resolvedVariant = $derived(type ?? variantProp ?? "default");
+	const resolvedVariant = $derived(type ?? variantProp ?? "line");
 	const uid = $props.id();
 	const sanitizeTabKey = (key: string) => encodeURIComponent(key).replace(/%/g, "_");
 

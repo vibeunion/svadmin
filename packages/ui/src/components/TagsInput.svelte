@@ -510,14 +510,20 @@
     box-sizing: border-box;
     min-block-size: var(--svadmin-control-h);
     padding: 1px 4px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--svadmin-input-border-color, transparent);
     border-radius: var(--border-radius-small, 2px);
-    background: var(--card);
+    background: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)));
     color: var(--foreground);
     font-size: var(--svadmin-text-body);
   }
+  .svadmin-tags-input[data-variant='outlined'] {
+    border-color: var(--border);
+    background: var(--card);
+  }
   .svadmin-tags-input:focus-within {
-    outline: var(--svadmin-focus-width) solid var(--ring);
+    border-color: var(--ring);
+    background: var(--svadmin-input-focus-bg, var(--card));
+    outline: var(--svadmin-input-focus-ring-width, 0px) solid var(--ring);
     outline-offset: var(--svadmin-focus-offset);
   }
   .svadmin-tags-input[data-invalid='true'] { border-color: var(--destructive); }

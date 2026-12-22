@@ -15,10 +15,11 @@
   import type { SurfaceParamValues } from '../reactive-params.js';
   import type { JsonObject, JsonPrimitive, SurfaceDataProvider, SurfaceGridSpan, SurfacePolicy } from '../types.js';
   import LiveOpenUISurfaceBridge from './LiveOpenUISurfaceBridge.svelte';
+  import OpenUIStreamSelfHealPlayground from './OpenUIStreamSelfHealPlayground.svelte';
 
   const DEFAULT_CATALOG = styledSurfaceCatalog;
 
-  export type OpenUIDevtoolsTab = 'replay' | 'live-edit' | 'ast-diff' | 'params' | 'tools' | 'telemetry' | 'eject';
+  export type OpenUIDevtoolsTab = 'replay' | 'self-heal' | 'live-edit' | 'ast-diff' | 'params' | 'tools' | 'telemetry' | 'eject';
 
   export interface OpenUIDevtoolsMutationEvent {
     readonly id: string;
@@ -250,6 +251,7 @@
     <nav class="svadmin-openui-devtools__tabs" aria-label="OpenUI DevTools Tabs">
       {#each [
         { id: 'replay', label: 'Stream Replay' },
+        { id: 'self-heal', label: 'Self-Heal & Themes' },
         { id: 'live-edit', label: 'Code ↔ Canvas' },
         { id: 'ast-diff', label: 'AST & Diff' },
         { id: 'params', label: '$params State' },
@@ -584,6 +586,15 @@
           <pre class="svadmin-openui-devtools__code" data-testid="openui-devtools-eject-block"><code>{ejectedRegistryBlock ? JSON.stringify(ejectedRegistryBlock, null, 2) : '// Unavailable'}</code></pre>
         </div>
       </div>
+    {:else if activeTab === 'self-heal'}
+      <OpenUIStreamSelfHealPlayground
+        dsl={editableDsl}
+        {policy}
+        {catalog}
+        dataProvider={mockDataProvider}
+        {paramOverrides}
+        onApplyHealedDsl={(healed) => { editableDsl = healed; onSourceChange?.(healed); }}
+      />
     {/if}
   </div>
 </section>

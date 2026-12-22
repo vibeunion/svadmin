@@ -81,6 +81,7 @@
     activeFilterCount: number;
     activeFilterItems: readonly ActiveFilterItem[];
     lightFilterItems: LightFilterItem[];
+    pollingIntervalMs?: number | undefined;
     isFetching: boolean;
     dataLeafColumns: Column<TableFeatures, TableRecord, unknown>[];
     visibleFields: readonly FieldDefinition[];
@@ -149,6 +150,7 @@
     activeFilterCount,
     activeFilterItems,
     lightFilterItems,
+    pollingIntervalMs,
     isFetching,
     dataLeafColumns,
     visibleFields,
@@ -607,6 +609,17 @@
 
     <SavedViewsMenu {savedViews} disabled={!preferenceIdentityReady} />
 
+    {#if pollingIntervalMs && pollingIntervalMs > 0}
+      <span
+        data-svadmin-polling-indicator
+        aria-live="polite"
+        class="inline-flex h-8 items-center gap-1.5 rounded-[2px] bg-[var(--svadmin-fill-2,var(--muted))] px-2 text-xs text-muted-foreground tabular-nums"
+      >
+        <span class="size-1.5 rounded-full bg-primary {isFetching ? 'animate-pulse' : ''}" aria-hidden="true"></span>
+        <span>{pollingIntervalMs >= 1000 ? `${Math.round((pollingIntervalMs / 1000) * 10) / 10}s` : `${pollingIntervalMs}ms`}</span>
+      </span>
+    {/if}
+
     {#if showRefresh && visibleSettings.has('refresh')}
       <TooltipButton
         tooltip={i18n.t("common.refresh")}
@@ -648,6 +661,8 @@
   />
 {:else if searchConfig !== false && filterableFields.length > 0 && filterMode === 'light'}
   <LightFilter
+    data-svadmin-toolbar-light-filter
+    size={currentDensity === 'compact' ? 'small' : 'default'}
     items={lightFilterItems}
     values={parsedLightFilterValues}
     onchange={(nextVals: Record<string, unknown>) => {

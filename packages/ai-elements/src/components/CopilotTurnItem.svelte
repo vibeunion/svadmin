@@ -49,6 +49,7 @@
     enableStructuredToolCards?: boolean;
     liveSurfaceSnippet?: Snippet<[LiveOpenUIFenceSnapshot]>;
     onCancelQueued?: (requestId: string) => void;
+    onPromoteQueued?: (requestId: string) => void;
     onEditSubmit?: (turnId: string, editedPrompt: string) => void;
     onRegenerate?: (turnId: string) => void;
     onBranchSelect?: (turnId: string, branchIndex: number) => void;
@@ -61,6 +62,7 @@
     enableStructuredToolCards = true,
     liveSurfaceSnippet,
     onCancelQueued,
+    onPromoteQueued,
     onEditSubmit,
     onRegenerate,
     onBranchSelect,
@@ -219,16 +221,28 @@
     {/if}
 
     {#if activeBranch.status === 'queued'}
-      <div class="svadmin-copilot-queued-row">
+      <div class="svadmin-copilot-queued-row" data-testid="copilot-queued-turn">
         <span class="text-xs text-muted-foreground">Queued next in stream…</span>
-        <button
-          type="button"
-          class="svadmin-copilot-mini-btn px-2"
-          data-testid="copilot-cancel-queued"
-          onclick={() => onCancelQueued?.(activeBranch.requestId)}
-        >
-          Cancel
-        </button>
+        <div class="svadmin-copilot-actions">
+          {#if onPromoteQueued}
+            <button
+              type="button"
+              class="svadmin-copilot-mini-btn px-2"
+              data-testid="copilot-promote-queued"
+              onclick={() => onPromoteQueued(activeBranch.requestId)}
+            >
+              Send Now
+            </button>
+          {/if}
+          <button
+            type="button"
+            class="svadmin-copilot-mini-btn px-2"
+            data-testid="copilot-cancel-queued"
+            onclick={() => onCancelQueued?.(activeBranch.requestId)}
+          >
+            Cancel
+          </button>
+        </div>
       </div>
     {:else if activeBranch.status === 'streaming' && !effectiveMarkdown && (!activeBranch.thoughtNodes || activeBranch.thoughtNodes.length === 0)}
       <p class="svadmin-ai__muted flex items-center gap-2 py-2 text-xs">

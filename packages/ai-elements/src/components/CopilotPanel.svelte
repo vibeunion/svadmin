@@ -649,10 +649,8 @@
                 {...(toolRenderers ? { toolRenderers } : {})}
                 {enableStructuredToolCards}
                 {...(liveSurfaceSnippet ? { liveSurfaceSnippet } : {})}
-                onCancelQueued={(reqId) => {
-                  if (provider) controllerPool.ensure(provider, activeSessionId).cancelQueued(reqId);
-                  turns = turns.map((t) => ({ ...t, branches: t.branches.map((b) => (b.requestId === reqId ? { ...b, status: 'cancelled' } : b)) }));
-                }}
+                onCancelQueued={(reqId) => { if (provider) controllerPool.ensure(provider, activeSessionId).cancelQueued(reqId); turns = turns.map((t) => ({ ...t, branches: t.branches.map((b) => (b.requestId === reqId ? { ...b, status: 'cancelled' } : b)) })); }}
+                onPromoteQueued={(reqId) => { if (provider) controllerPool.ensure(provider, activeSessionId).promoteQueued(reqId, { interruptActive: true }); }}
                 onEditSubmit={(tid, editedPrompt) => {
                   if (!provider) return;
                   const target = turns.find((t) => t.id === tid);

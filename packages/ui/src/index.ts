@@ -789,4 +789,11 @@ export type { ColumnHeaderFilterDropdownContext } from './components/auto-table-
 export type { AutoTableScrollToTarget } from './components/auto-table-enhancements.js';
 export { bindAutoFormAgentTools, type AutoFormAgentBindingOptions } from './components/auto-form-agent.svelte.js';
 export { bindAutoTableAgentTools, type AutoTableAgentBindingOptions } from './components/auto-table-agent.svelte.js';
+export {
+  isReducedMotionActive,
+  resolveWaveEnabled,
+  waveFeedback,
+  type WaveConfigOption,
+  type WaveFeedbackOptions,
+} from './wave-feedback.js';
 export * from './v6-exports.js';

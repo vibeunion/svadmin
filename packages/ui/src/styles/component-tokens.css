@@ -83,6 +83,16 @@
   background-color: var(--svadmin-input-active-bg, var(--card));
   border-color: var(--svadmin-input-active-border-color, var(--ring));
 }
+:is(.svadmin-input, .svadmin-textarea, [data-slot="input"], [data-slot="textarea"])::placeholder {
+  color: var(--svadmin-input-placeholder-color, var(--svadmin-text-3, var(--muted-foreground)));
+}
+@media not (forced-colors: active) {
+  :is(.svadmin-input, .svadmin-textarea, [data-slot="input"], [data-slot="textarea"]):not([data-input-type="file"]):focus-visible,
+  :is(.svadmin-input-wrapper, .svadmin-textarea-wrapper, [data-slot="input-wrapper"], [data-slot="textarea-wrapper"]):focus-within {
+    outline-width: var(--svadmin-input-focus-ring-width, 0px);
+    box-shadow: none;
+  }
+}
 
 .layout-clean-flat :is([data-slot="select"], [data-slot="select-trigger"], .svadmin-rich-select__trigger):not([data-variant="outlined"], [data-variant="borderless"], [data-variant="underlined"], [aria-invalid="true"], [data-invalid="true"]) {
   background-color: var(--svadmin-select-bg, var(--svadmin-fill-2, var(--muted)));
@@ -95,7 +105,7 @@
 .layout-clean-flat [data-svadmin-table-head] [data-slot="table-head"],
 .svadmin-table-head {
   height: var(--svadmin-table-header-height, var(--svadmin-table-head-h));
-  background: var(--svadmin-table-header-bg, var(--muted));
+  background: var(--svadmin-table-header-bg, var(--color-neutral-2, var(--svadmin-fill-2, var(--muted))));
   color: var(--svadmin-table-header-color, var(--foreground));
   border-bottom-color: var(--svadmin-table-border-color, var(--border));
 }
@@ -129,11 +139,16 @@
 
 [data-slot="tabs-list"][data-variant="line"] {
   position: relative;
-  height: var(--svadmin-tabs-item-height, var(--svadmin-control-h));
+  height: var(--svadmin-tabs-item-height, var(--svadmin-row-h, 2.5rem));
+  min-height: var(--svadmin-tabs-item-height, 2.5rem);
   border-bottom-color: var(--svadmin-tabs-bar-border-color, var(--border));
 }
 [data-slot="tabs-list"][data-variant="line"] [data-slot="tabs-trigger"] {
   color: var(--svadmin-tabs-item-color, var(--muted-foreground));
+}
+[data-slot="tabs-list"][data-variant="line"] [data-slot="tabs-trigger"]:not(:disabled, [data-state="active"]):hover {
+  background: var(--svadmin-fill-2, var(--muted));
+  color: var(--foreground);
 }
 [data-slot="tabs-list"][data-variant="line"] [data-slot="tabs-trigger"][data-state="active"] {
   color: var(--svadmin-tabs-item-active-color, var(--primary));
@@ -146,7 +161,7 @@
 .svadmin-dialog-content {
   background: var(--svadmin-modal-bg, var(--color-bg-modal, var(--card)));
   border-radius: var(--svadmin-modal-radius, var(--radius-md));
-  box-shadow: var(--svadmin-modal-shadow, var(--shadow-overlay));
+  box-shadow: var(--svadmin-modal-shadow, none);
 }
 [data-slot="sheet-content"],
 .svadmin-sheet-panel {
@@ -667,3 +682,26 @@
   color: var(--svadmin-watermark-font-color, rgba(128, 128, 128, 0.16));
   font-size: var(--svadmin-watermark-font-size, 14px);
 }
+
+/* 6. Horizon-12 Global Flat & Dark-Mode Surface Refinements */
+:is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"]) [data-stripe="true"] [data-slot="table-row"]:nth-child(even):not([data-state="selected"]):not(:hover) [data-slot="table-cell"],
+:is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"]) .svadmin-auto-table__desktop[data-stripe="true"] tbody tr[data-svadmin-table-row]:nth-child(even):not([data-state="selected"]):not(:hover) > td[data-slot="table-cell"] {
+  background: var(--color-bg-3, #2A2A2B);
+}
+
+@keyframes svadmin-wave-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ring) 32%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+
+@media not (prefers-reduced-motion: reduce) {
+  :is([data-slot="button"], .svadmin-button)[data-svadmin-wave="active"] {
+    animation: svadmin-wave-pulse var(--svadmin-duration-4) var(--svadmin-easing-standard);
+  }
+}
+
+

@@ -81,6 +81,7 @@
     tagRender?: Snippet<[{ label: string; value: PathValue; closable: boolean; onClose: () => void }]> | undefined;
     displayRender?: ((labels: string[], selectedOptions: OptionItem[][]) => string) | undefined;
     loadChildren?: ((node: OptionItem) => Promise<OptionItem[]>) | undefined;
+    loadData?: ((selectedOptions: OptionItem[]) => Promise<OptionItem[] | void>) | undefined;
     size?: 'mini' | 'small' | 'default' | 'large' | undefined;
     variant?: ControlVariant | undefined;
     fieldNames?: TreeFieldNames | undefined;
@@ -134,6 +135,7 @@
     tagRender,
     displayRender,
     loadChildren,
+    loadData,
     virtual: virtualProp,
     virtualThreshold: virtualThresholdProp,
     virtualItemHeight: virtualItemHeightProp,
@@ -342,6 +344,7 @@
       {showSearch}
       {searchPlaceholder}
       {loadChildren}
+      {loadData}
       {loadedChildren}
       {virtual}
       {virtualThreshold}
@@ -357,17 +360,21 @@
   <Popover.Root bind:open>
     <div
       class={cn(
-        'relative flex min-h-8 w-full items-center justify-between rounded-[2px] border border-input bg-card px-2.5 py-1 text-sm ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 text-start',
-        variant === 'filled' && 'border-transparent bg-[var(--svadmin-fill-2)]',
-        variant === 'borderless' && 'border-transparent bg-transparent',
-        variant === 'underlined' && 'rounded-none border-0 border-b border-input bg-transparent px-0',
+        'svadmin-cascader-trigger relative flex min-h-8 w-full items-center justify-between rounded-[2px] border px-2.5 py-1 text-sm focus-within:border-[var(--ring)] focus-within:bg-card text-start',
+        variant === 'outlined'
+          ? 'border-input bg-card'
+          : variant === 'borderless'
+            ? 'border-transparent bg-transparent'
+            : variant === 'underlined'
+              ? 'rounded-none border-0 border-b border-input bg-transparent px-0'
+              : 'border-transparent bg-[var(--svadmin-fill-2)] hover:bg-[var(--svadmin-fill-3)]',
         size === 'mini' && 'min-h-6 h-6 px-2 text-xs',
         size === 'small' && 'min-h-7 h-7 px-2.5 text-xs',
         size === 'large' && 'min-h-9 h-9 px-3.5 text-sm',
         isErrorStatus && 'border-destructive',
         status === 'warning' && 'border-warning',
-        disabled && 'cursor-not-allowed opacity-100 bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] border-border',
-        open && 'ring-2 ring-ring ring-offset-2',
+        disabled && 'cursor-not-allowed opacity-100 bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] border-transparent',
+        open && 'border-[var(--ring)] bg-card',
         slots.trigger,
       )}
       style={anatomy.styles.trigger}
@@ -500,6 +507,7 @@
               {showSearch}
               {searchPlaceholder}
               {loadChildren}
+              {loadData}
               {loadedChildren}
               {virtual}
               {virtualThreshold}

@@ -226,6 +226,9 @@ export function groupCopilotConversations(
       if (age < dayMs) {
         key = 'today';
         label = 'Today';
+      } else if (age < 2 * dayMs) {
+        key = 'yesterday';
+        label = 'Yesterday';
       } else if (age < 7 * dayMs) {
         key = 'week';
         label = 'Previous 7 Days';
@@ -251,13 +254,22 @@ export type CopilotSessionShortcutAction =
   | { readonly type: 'new_session' }
   | { readonly type: 'select_session'; readonly sessionId: string; readonly index: number };
 
+export interface MatchCopilotSessionShortcutOptions {
+  /** Customizes Cmd/Ctrl+K behavior (`'toggle_drawer'` default on panel root, `'new_session'` inside conversation manager). */
+  readonly cmdKAction?: 'toggle_drawer' | 'new_session';
+}
+
 export function matchCopilotSessionShortcut(
   event: Pick<KeyboardEvent, 'key' | 'altKey' | 'metaKey' | 'ctrlKey' | 'shiftKey'>,
   orderedSessions: readonly CopilotConversationSession[],
+  options?: MatchCopilotSessionShortcutOptions,
 ): CopilotSessionShortcutAction | null {
   const mod = event.metaKey || event.ctrlKey;
   if (mod && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
-    return { type: 'toggle_drawer' };
+    return { type: options?.cmdKAction ?? 'toggle_drawer' };
+  }
+  if (mod && !event.altKey && event.shiftKey && event.key.toLowerCase() === 'k') {
+    return { type: 'new_session' };
   }
   if (event.altKey && !mod && !event.shiftKey && event.key.toLowerCase() === 'n') {
     return { type: 'new_session' };

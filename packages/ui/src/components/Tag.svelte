@@ -65,7 +65,7 @@
     color,
     size: sizeProp,
     shape = "square",
-    bordered = true,
+    bordered: borderedProp,
     closable = false,
     checkable = false,
     checked: checkedProp,
@@ -105,6 +105,7 @@
             ? "large"
             : "default"),
   );
+  const bordered = $derived(borderedProp ?? variant === "outline");
   const resolvedVariant = $derived(checkable && checked && variant === "secondary" ? "default" : variant);
 
   const PRESET_TAG_COLORS = new Set([

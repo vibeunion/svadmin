@@ -4,9 +4,11 @@
   import { useTranslation } from '@svadmin/core/i18n';
   import DateTimeInput from './DateTimeInput.svelte';
   import TimePickerPanel from './TimePickerPanel.svelte';
+  import ResponsiveOverflowTagsPopover from './ResponsiveOverflowTagsPopover.svelte';
   import { Button } from './ui/button/index.js';
   import * as Popover from './ui/popover/index.js';
   import { datePickerRecipe } from '../recipes.js';
+  import { computeResponsiveVisibleTagCount, observeContainerInlineWidth } from '../responsive-tag-collapse.js';
   import { cn } from '../utils.js';
   import {
     resolveSemanticAnatomy,
@@ -80,6 +82,9 @@
     needConfirm?: boolean | undefined;
     open?: boolean | undefined;
     defaultOpen?: boolean | undefined;
+    maxTagCount?: number | 'responsive' | undefined;
+    maxTagPlaceholder?: ((omittedValues: string[]) => string) | undefined;
+    tagRender?: Snippet<[{ label: string; value: string; closable: boolean; onClose: () => void }]> | undefined;
     classNames?: SemanticSlotResolver<SemanticSlotsFor<'DatePicker'>> | undefined;
     styles?: SemanticSlotResolver<SemanticSlotsFor<'DatePicker'>> | undefined;
     cellRender?: Snippet<[{ date: string; day: number; outside?: boolean }]> | undefined;
@@ -95,6 +100,7 @@
 
   let {
     value = $bindable(null), values = $bindable<string[]>([]), multiple = false, defaultValue,
+    maxTagCount, maxTagPlaceholder, tagRender,
     showTime = false, disabledTime, needConfirm = false, cellRender, panel = true, picker = 'date',
     presets = [], shortcuts, shortcutsPosition = 'bottom', format, inputReadOnly = true, showNowBtn = false,
     dayStartOfWeek, extra, placeholder, locale: localeProp, allowClear: allowClearProp, size: sizeProp,
@@ -103,6 +109,14 @@
     class: className, classNames, styles: slotStyles, onChange, onchange, onOpenChange, onopenchange, onclear, onChangeMultiple,
     ...nativeProps
   }: Props = $props();
+  let multiTagContainerWidthPx = $state(0);
+  const effectiveMaxTagCount = $derived.by(() => {
+    if (maxTagCount === undefined) return undefined;
+    if (maxTagCount === 'responsive') {
+      return computeResponsiveVisibleTagCount(multiTagContainerWidthPx, values, { reservedTrailingPx: 44 }).visibleCount;
+    }
+    return Math.max(0, maxTagCount);
+  });
   const effectiveTimeZone = $derived(nativeProps.timeZone ?? timezoneAlias);
   const config = useComponentConfig();
   const formCtx = useOptionalDeclarativeFormContext();
@@ -261,10 +275,10 @@
   );
 
   const unitBounds = $derived({ min: nativeProps.min, max: nativeProps.max, disabledDate: disabledDateProp, timeZone: effectiveTimeZone });
-  const months = $derived(buildPickerMonths(viewDate.getFullYear(), value, (y, m) => monthLabel(activeLocale, y, m), unitBounds));
-  const years = $derived(buildPickerYears(viewDate.getFullYear(), value, unitBounds));
+  const months = $derived(buildPickerMonths(viewDate.getFullYear(), value, (y, m) => monthLabel(activeLocale, y, m), unitBounds).map((m) => (multiple && picker === 'month' ? { ...m, selected: values.includes(m.key) } : m)));
+  const years = $derived(buildPickerYears(viewDate.getFullYear(), value, unitBounds).map((y) => (multiple && picker === 'year' ? { ...y, selected: values.includes(y.key) } : y)));
   const weeks = $derived(buildCalendarWeeks(viewDate.getFullYear(), viewDate.getMonth(), { ...unitBounds, weekStartsOn: resolvedDayStart }));
-  const quarters = $derived(buildPickerQuarters(viewDate.getFullYear(), value, unitBounds));
+  const quarters = $derived(buildPickerQuarters(viewDate.getFullYear(), value, unitBounds).map((q) => (multiple && picker === 'quarter' ? { ...q, selected: values.includes(q.key) } : q)));
 
   function move(delta: number): void {
     const next = new Date(viewDate);
@@ -352,18 +366,16 @@
     setOpen(false);
   }
 
+  function toggleMultipleUnit(unitKey: string): void {
+    const next = values.includes(unitKey) ? values.filter((d) => d !== unitKey) : [...values, unitKey].sort();
+    values = next;
+    onChangeMultiple?.(next);
+  }
+
   function chooseDay(iso: string, isDisabled: boolean): void {
     if (isDisabled) return;
-    if (multiple) {
-      const next = values.includes(iso) ? values.filter((d) => d !== iso) : [...values, iso].sort();
-      values = next;
-      onChangeMultiple?.(next);
-      return;
-    }
-    if (requiresConfirm) {
-      draftDate = iso;
-      return;
-    }
+    if (multiple) { toggleMultipleUnit(iso); return; }
+    if (requiresConfirm) { draftDate = iso; return; }
     value = iso;
     emitChange(iso);
     setOpen(false);
@@ -379,6 +391,7 @@
 
   function chooseWeek(weekKey: string, allDisabled: boolean): void {
     if (allDisabled) return;
+    if (multiple && picker === 'week') { toggleMultipleUnit(weekKey); return; }
     value = weekKey;
     emitChange(weekKey);
     setOpen(false);
@@ -387,7 +400,9 @@
   function chooseMonth(month: number): void {
     const next = new Date(viewDate.getFullYear(), month, 1);
     if (picker === 'month') {
-      value = toMonth(next);
+      const key = toMonth(next);
+      if (multiple) { toggleMultipleUnit(key); return; }
+      value = key;
       emitChange(value);
       setOpen(false);
       return;
@@ -400,7 +415,9 @@
     const next = new Date(viewDate);
     next.setFullYear(year);
     if (picker === 'year') {
-      value = String(year);
+      const key = String(year);
+      if (multiple) { toggleMultipleUnit(key); return; }
+      value = key;
       emitChange(value);
       setOpen(false);
       return;
@@ -411,6 +428,7 @@
 
   function chooseQuarter(index: number): void {
     const key = `${viewDate.getFullYear()}-Q${index + 1}`;
+    if (multiple && picker === 'quarter') { toggleMultipleUnit(key); return; }
     value = key;
     emitChange(key);
     setOpen(false);
@@ -512,30 +530,51 @@
                 setOpen(!open);
               }
             }}
+            use:observeContainerInlineWidth={(w) => { multiTagContainerWidthPx = w; }}
+            data-responsive-tags={maxTagCount === 'responsive' ? 'true' : undefined}
           >
-            <span class={values.length ? 'flex flex-wrap gap-1' : 'text-muted-foreground'}>
+            <span class={values.length ? 'flex min-w-0 flex-1 flex-wrap items-center gap-1 py-0.5' : 'text-muted-foreground'}>
               {#if values.length}
-                {#each values as item (item)}
-                  <span data-date-chip={item} class="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-xs text-foreground">
-                    <span>{item}</span>
-                    {#if !disabled}
-                      <button
-                        type="button"
-                        data-date-chip-remove={item}
-                        aria-label={`${componentText(i18n, activeLocale, 'common.delete', config.localeMessages)} ${item}`}
-                        class="inline-flex size-3.5 items-center justify-center rounded-full text-muted-foreground hover:text-foreground cursor-pointer"
-                        onpointerdown={(e) => { e.preventDefault(); e.stopPropagation(); }}
-                        onmousedown={(e) => { e.preventDefault(); e.stopPropagation(); }}
-                        onclick={(e) => { e.stopPropagation(); removeMultipleValue(item); }}
-                      ><X size={10} aria-hidden="true" /></button>
-                    {/if}
-                  </span>
+                {@const visibleItems = effectiveMaxTagCount !== undefined ? values.slice(0, effectiveMaxTagCount) : values}
+                {@const omittedItems = effectiveMaxTagCount !== undefined ? values.slice(effectiveMaxTagCount) : []}
+                {#each visibleItems as item (item)}
+                  {@const formattedItem = formatValue(item) || item}
+                  {#if tagRender}
+                    {@render tagRender({ label: formattedItem, value: item, closable: !disabled, onClose: () => removeMultipleValue(item) })}
+                  {:else}
+                    <span data-date-chip={item} class="inline-flex items-center gap-1 rounded-[2px] bg-[var(--color-bg-2,var(--card))] px-1.5 py-0.5 text-xs text-foreground">
+                      <span>{formattedItem}</span>
+                      {#if !disabled}
+                        <button
+                          type="button"
+                          data-date-chip-remove={item}
+                          aria-label={`${componentText(i18n, activeLocale, 'common.delete', config.localeMessages)} ${formattedItem}`}
+                          class="inline-flex size-3.5 items-center justify-center rounded-full text-muted-foreground hover:text-foreground cursor-pointer"
+                          onpointerdown={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                          onmousedown={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                          onclick={(e) => { e.stopPropagation(); removeMultipleValue(item); }}
+                        ><X size={10} aria-hidden="true" /></button>
+                      {/if}
+                    </span>
+                  {/if}
                 {/each}
+                {#if omittedItems.length > 0}
+                  {#if maxTagPlaceholder}
+                    <span data-date-chip-overflow class="inline-flex items-center rounded-[2px] bg-[var(--color-bg-2,var(--card))] px-1.5 py-0.5 text-xs font-medium text-foreground">{maxTagPlaceholder(omittedItems)}</span>
+                  {:else}
+                    <ResponsiveOverflowTagsPopover
+                      items={omittedItems.map((raw) => ({ key: raw, label: formatValue(raw) || raw, rawValue: raw }))}
+                      {disabled}
+                      removeAriaLabel={(lbl) => `${componentText(i18n, activeLocale, 'common.delete', config.localeMessages)} ${lbl}`}
+                      onRemove={(raw) => removeMultipleValue(raw)}
+                    />
+                  {/if}
+                {/if}
               {:else}
                 {resolvedPlaceholder}
               {/if}
             </span>
-            <CalendarDays class="h-4 w-4 opacity-50" aria-hidden="true" />
+            <CalendarDays class="h-4 w-4 shrink-0 opacity-50" aria-hidden="true" />
           </div>
         {:else}
           <button
@@ -589,7 +628,7 @@
           </div>
           <div class="svadmin-date-picker__weeks" role="grid" aria-label={copy.week}>
             {#each weeks as week (week.weekKey)}
-              {@const weekSelected = value === week.weekKey}
+              {@const weekSelected = multiple && picker === 'week' ? values.includes(week.weekKey) : value === week.weekKey}
               {@const weekDisabled = week.days.every((d) => d.disabled)}
               <div
                 class="svadmin-date-picker__week-row"
@@ -713,8 +752,10 @@
 {/if}
 
 <style>
-  .svadmin-date-picker__trigger { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: var(--svadmin-control-h); border: 1px solid var(--border); border-radius: var(--svadmin-date-picker-trigger-radius, var(--border-radius-small, 2px)); background: var(--card); padding: 0 12px; color: var(--foreground); font-size: var(--svadmin-text-body); line-height: 1.5715; text-align: start; cursor: pointer; }
-  .svadmin-date-picker__trigger:focus-visible { border-color: var(--ring); outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
+  .svadmin-date-picker__trigger { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: var(--svadmin-control-h); border: 1px solid var(--svadmin-input-border-color, transparent); border-radius: var(--svadmin-date-picker-trigger-radius, var(--border-radius-small, 2px)); background: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted))); padding: 0 12px; color: var(--foreground); font-size: var(--svadmin-text-body); line-height: 1.5715; text-align: start; cursor: pointer; }
+  .svadmin-date-picker__trigger:hover:not(:disabled):not([data-disabled='true']):not([data-variant='outlined']):not([data-variant='borderless']):not([data-variant='underlined']) { background: var(--svadmin-input-hover-bg, var(--svadmin-fill-3, var(--border))); }
+  .svadmin-date-picker__trigger[data-variant='outlined'] { border-color: var(--border); background: var(--card); }
+  .svadmin-date-picker__trigger:focus-visible { border-color: var(--ring); background: var(--svadmin-input-focus-bg, var(--card)); outline: var(--svadmin-input-focus-ring-width, 0px) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
   .svadmin-date-picker__trigger:disabled, .svadmin-date-picker__trigger[data-disabled='true'] { cursor: not-allowed; opacity: 1; border-color: transparent; background: var(--svadmin-fill-2, var(--muted)); color: var(--svadmin-text-4); }
   .svadmin-date-picker__weekdays, .svadmin-date-picker__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .svadmin-date-picker__weekdays--week, .svadmin-date-picker__week-row { display: grid; grid-template-columns: 2rem repeat(7, minmax(0, 1fr)); border-radius: var(--border-radius-small, 2px); }

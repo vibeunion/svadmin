@@ -671,10 +671,10 @@
     --color-secondary-hover: var(--svadmin-fill-3);
     --color-secondary-active: var(--svadmin-fill-4);
     --color-secondary-disabled: var(--svadmin-fill-1);
-    --color-neutral-1: var(--svadmin-fill-1);
-    --color-neutral-2: var(--svadmin-fill-2);
-    --color-neutral-3: var(--svadmin-fill-3);
-    --color-neutral-4: var(--svadmin-fill-4);
+    --color-neutral-1: #17171A;
+    --color-neutral-2: #2E2E30;
+    --color-neutral-3: #484849;
+    --color-neutral-4: #5F5F60;
     --color-neutral-5: var(--svadmin-text-5);
     --color-neutral-6: var(--svadmin-text-3);
     --color-neutral-7: rgb(255 255 255 / 60%);
@@ -1178,7 +1178,7 @@ html.layout-clean-flat[data-theme="default"] body {
   --foreground: #E6E6E6;
   --card: #232324;
   --card-foreground: #E6E6E6;
-  --popover: #232324;
+  --popover: #373739;
   --popover-foreground: #E6E6E6;
   --secondary: #2A2A2B;
   --secondary-foreground: #E6E6E6;
@@ -1226,6 +1226,7 @@ html.layout-clean-flat[data-theme="default"] body {
   --sidebar-accent-foreground: #0a2540;
   --sidebar-border: #e6ebf1;
   --svadmin-shadow-control: 0 1px 2px rgb(15 23 42 / 0.04), 0 0 0 1px rgb(15 23 42 / 0.02);
+  --svadmin-button-shadow: var(--svadmin-shadow-control);
   --svadmin-shadow-surface: 0 1px 3px rgb(15 23 42 / 0.04), 0 4px 8px rgb(15 23 42 / 0.04);
   --svadmin-shadow-surface-hover: 0 2px 4px rgb(15 23 42 / 0.06), 0 6px 12px rgb(15 23 42 / 0.06);
   --svadmin-control-shadow: var(--svadmin-shadow-control);
@@ -1409,6 +1410,8 @@ html.layout-clean-flat[data-theme="default"] body {
   --ring: var(--foreground);
   --muted-foreground: #1D2129;
   --svadmin-text-3: #272E3B;
+  --svadmin-input-focus-ring-width: var(--svadmin-focus-width);
+  --svadmin-input-placeholder-color: #1D2129;
 }
 :is(:root.dark, [data-color-scheme="dark"])[data-contrast="high"] {
   --border: oklch(0.78 0.01 260);
@@ -1416,6 +1419,8 @@ html.layout-clean-flat[data-theme="default"] body {
   --ring: var(--foreground);
   --muted-foreground: #F2F3F5;
   --svadmin-text-3: #E5E6EB;
+  --svadmin-input-focus-ring-width: var(--svadmin-focus-width);
+  --svadmin-input-placeholder-color: #F2F3F5;
 }
 .layout-clean-flat :is([data-slot="button"], .svadmin-button) {
   box-shadow: none;

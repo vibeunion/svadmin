@@ -3,6 +3,7 @@ import type { Snippet } from 'svelte';
 import type { FieldDefinition } from '@svadmin/core';
 import { resolveShadowAwarePopupContainer } from '../overlay-geometry.js';
 import type { SemanticClassNamesConfig, SemanticStylesConfig } from '../semantic-anatomy.js';
+import type { WaveConfigOption } from '../wave-feedback.js';
 import type { ButtonProps } from './ui/button/index.js';
 
 export interface CustomValueTypeRenderContext {
@@ -129,6 +130,8 @@ export interface ComponentConfig {
   themeConfig?: ThemeConfigOverride;
   density?: 'default' | 'compact' | 'comfortable';
   motion?: boolean;
+  /** Optional CSP-safe click wave feedback for Button controls (respects prefers-reduced-motion). */
+  wave?: WaveConfigOption;
   direction?: 'ltr' | 'rtl';
   locale?: string;
   componentSize?: 'mini' | 'sm' | 'md' | 'lg';
@@ -272,6 +275,7 @@ export const DEFAULT_COMPONENT_CONFIG: ResolvedComponentConfig = {
   themeConfig: DEFAULT_THEME_CONFIG,
   density: 'default',
   motion: true,
+  wave: false,
   direction: 'ltr',
   locale: 'en',
   componentSize: 'md',

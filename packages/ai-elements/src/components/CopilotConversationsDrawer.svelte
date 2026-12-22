@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { Plus, Trash2 } from '@lucide/svelte';
+  import { ChevronDown, ChevronRight, Plus, Trash2 } from '@lucide/svelte';
   import { untrack } from 'svelte';
   import {
     groupCopilotConversations,
+    matchCopilotSessionShortcut,
     type CopilotConversationSession,
   } from '../copilot-conversations.js';
 
@@ -10,6 +11,8 @@
     readonly sessions: readonly CopilotConversationSession[];
     readonly activeSessionId: string;
     readonly groupBy?: 'date' | 'resource';
+    readonly nowMs?: number;
+    readonly defaultCollapsedGroups?: readonly string[];
     readonly onSelectSession: (sessionId: string) => void;
     readonly onNewSession: () => void;
     readonly onDeleteSession: (sessionId: string) => void;
@@ -19,6 +22,8 @@
     sessions,
     activeSessionId,
     groupBy = 'date',
+    nowMs,
+    defaultCollapsedGroups = [],
     onSelectSession,
     onNewSession,
     onDeleteSession,
@@ -26,19 +31,47 @@
 
   let searchQuery = $state('');
   let activeGroupMode = $state<'date' | 'resource'>(untrack(() => groupBy));
+  let collapsedGroups = $state<Record<string, boolean>>(
+    untrack(() => Object.fromEntries(defaultCollapsedGroups.map((k) => [k, true]))),
+  );
 
   const groups = $derived(
     groupCopilotConversations(sessions, {
       searchQuery,
       groupBy: activeGroupMode,
+      ...(nowMs !== undefined ? { nowMs } : {}),
     }),
   );
+
+  const shortcutRankById = $derived.by(() => {
+    const map = new Map<string, number>();
+    for (let i = 0; i < Math.min(9, sessions.length); i += 1) {
+      const s = sessions[i];
+      if (s) map.set(s.id, i + 1);
+    }
+    return map;
+  });
+
+  function toggleGroupCollapsed(groupKey: string): void {
+    collapsedGroups = { ...collapsedGroups, [groupKey]: !collapsedGroups[groupKey] };
+  }
+
+  function handleDrawerKeydown(event: KeyboardEvent): void {
+    const matched = matchCopilotSessionShortcut(event, sessions, { cmdKAction: 'new_session' });
+    if (!matched) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (matched.type === 'new_session') onNewSession();
+    else if (matched.type === 'select_session') onSelectSession(matched.sessionId);
+  }
 </script>
 
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section
   class="svadmin-copilot-sessions"
   aria-label="Conversation history"
   data-testid="copilot-conversations-drawer"
+  onkeydown={handleDrawerKeydown}
 >
   <div class="svadmin-copilot-sessions__bar">
     <input
@@ -63,6 +96,7 @@
       type="button"
       class="svadmin-copilot-sessions__new"
       aria-label="New conversation"
+      title="New conversation (Cmd/Ctrl+K)"
       data-testid="copilot-conversations-new"
       onclick={onNewSession}
     >
@@ -76,34 +110,61 @@
   {:else}
     <div class="svadmin-copilot-sessions__groups">
       {#each groups as group (group.key)}
-        <div class="svadmin-copilot-sessions__group" data-group-key={group.key}>
-          <div class="svadmin-copilot-sessions__group-title">{group.label}</div>
-          <ul>
-            {#each group.sessions as item (item.id)}
-              <li class="svadmin-copilot-sessions__row" data-active={item.id === activeSessionId ? 'true' : undefined}>
-                <button
-                  type="button"
-                  class="svadmin-copilot-sessions__pick"
-                  data-testid="copilot-session-item-{item.id}"
-                  onclick={() => onSelectSession(item.id)}
-                >
-                  <span class="truncate">{item.title}</span>
-                  <span class="svadmin-copilot-sessions__count">{item.turns.length}</span>
-                </button>
-                {#if sessions.length > 1}
+        {@const isCollapsed = Boolean(collapsedGroups[group.key])}
+        <div
+          class="svadmin-copilot-sessions__group"
+          data-group-key={group.key}
+          data-collapsed={isCollapsed ? 'true' : undefined}
+        >
+          <button
+            type="button"
+            class="svadmin-copilot-sessions__group-toggle"
+            aria-expanded={!isCollapsed}
+            data-testid="copilot-group-toggle-{group.key}"
+            onclick={() => toggleGroupCollapsed(group.key)}
+          >
+            {#if isCollapsed}
+              <ChevronRight size={11} aria-hidden="true" />
+            {:else}
+              <ChevronDown size={11} aria-hidden="true" />
+            {/if}
+            <span class="svadmin-copilot-sessions__group-title">{group.label}</span>
+            <span class="svadmin-copilot-sessions__group-badge">{group.sessions.length}</span>
+          </button>
+          {#if !isCollapsed}
+            <ul>
+              {#each group.sessions as item (item.id)}
+                {@const rank = shortcutRankById.get(item.id)}
+                <li class="svadmin-copilot-sessions__row" data-active={item.id === activeSessionId ? 'true' : undefined}>
                   <button
                     type="button"
-                    class="svadmin-copilot-sessions__del"
-                    aria-label="Delete session {item.title}"
-                    data-testid="copilot-session-delete-{item.id}"
-                    onclick={() => onDeleteSession(item.id)}
+                    class="svadmin-copilot-sessions__pick"
+                    data-testid="copilot-session-item-{item.id}"
+                    onclick={() => onSelectSession(item.id)}
                   >
-                    <Trash2 size={11} aria-hidden="true" />
+                    <span class="truncate">{item.title}</span>
+                    <span class="svadmin-copilot-sessions__meta">
+                      {#if rank !== undefined}
+                        <kbd class="svadmin-copilot-sessions__kbd" data-shortcut-rank={rank}>⌥{rank}</kbd>
+                      {/if}
+                      <span class="svadmin-copilot-sessions__count">{item.turns.length}</span>
+                    </span>
                   </button>
-                {/if}
-              </li>
-            {/each}
-          </ul>
+                  {#if sessions.length > 1}
+                    <button
+                      type="button"
+                      class="svadmin-copilot-sessions__del"
+                      aria-label="Delete session {item.title}"
+                      data-testid="copilot-session-delete-{item.id}"
+                      onclick={() => onDeleteSession(item.id)}
+                    >
+                      <Trash2 size={11} aria-hidden="true" />
+                    </button>
+                  {/if}
+                </li>
+              {/each}
+            </ul>
+          {/if}
         </div>
       {/each}
     </div>
@@ -115,7 +176,7 @@
     border-bottom: 1px solid var(--border);
     background: var(--muted);
     padding: 0.5rem 0.75rem;
-    max-height: 13rem;
+    max-height: 14rem;
     overflow-y: auto;
     font-size: 0.75rem;
   }
@@ -155,12 +216,28 @@
     color: var(--primary);
   }
   .svadmin-copilot-sessions__groups { display: flex; flex-direction: column; gap: 0.375rem; }
+  .svadmin-copilot-sessions__group-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    width: 100%;
+    padding: 0.125rem 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    text-align: start;
+  }
   .svadmin-copilot-sessions__group-title {
     font-size: 0.625rem;
     font-weight: 600;
     text-transform: uppercase;
     color: var(--muted-foreground);
-    margin-bottom: 0.15rem;
+  }
+  .svadmin-copilot-sessions__group-badge {
+    margin-inline-start: auto;
+    font-size: 0.625rem;
+    opacity: 0.75;
   }
   .svadmin-copilot-sessions ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }
   .svadmin-copilot-sessions__row {
@@ -186,6 +263,20 @@
     font-size: 0.6875rem;
     cursor: pointer;
     text-align: start;
+  }
+  .svadmin-copilot-sessions__meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex-shrink: 0;
+  }
+  .svadmin-copilot-sessions__kbd {
+    padding: 0 0.25rem;
+    border-radius: 0.125rem;
+    background: var(--muted);
+    color: var(--muted-foreground);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.5625rem;
   }
   .svadmin-copilot-sessions__count {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;

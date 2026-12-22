@@ -316,12 +316,14 @@
         {#snippet child({ props })}
           <button
             type="button"
+            data-light-filter-item={item.key}
+            data-active={hasValue ? 'true' : undefined}
             class={cn(
-              'inline-flex items-center gap-1.5 transition-colors font-normal rounded-[4px] border select-none',
+              'svadmin-light-filter__capsule inline-flex items-center gap-1.5 transition-colors font-normal rounded-[2px] border border-transparent select-none cursor-pointer',
               size === 'small' ? 'h-7 px-2 text-xs' : 'h-8 px-2.5 text-xs',
               hasValue
-                ? 'bg-primary/10 text-primary border-primary/30 font-medium'
-                : 'bg-muted/40 text-muted-foreground border-border/80 hover:bg-muted hover:text-foreground'
+                ? 'bg-[var(--primary-light-1,var(--accent))] text-primary font-medium'
+                : 'bg-[var(--svadmin-fill-2,var(--muted))] text-foreground hover:bg-[var(--svadmin-fill-3,var(--border))]'
             )}
             {...props}
           >
@@ -367,15 +369,21 @@
         {#snippet child({ props })}
           <button
             type="button"
+            data-light-filter-overflow
             class={cn(
-              'inline-flex items-center gap-1.5 transition-colors font-normal rounded-[4px] border select-none',
+              'svadmin-light-filter__capsule inline-flex items-center gap-1.5 transition-colors font-normal rounded-[2px] border border-transparent select-none cursor-pointer',
               size === 'small' ? 'h-7 px-2 text-xs' : 'h-8 px-2.5 text-xs',
-              'bg-muted/40 text-muted-foreground border-border/80 hover:bg-muted hover:text-foreground'
+              activeCount > 0 && collapse
+                ? 'bg-[var(--primary-light-1,var(--accent))] text-primary font-medium'
+                : 'bg-[var(--svadmin-fill-2,var(--muted))] text-foreground hover:bg-[var(--svadmin-fill-3,var(--border))]'
             )}
             {...props}
           >
             <Filter class="h-3 w-3" />
             <span>{collapse ? (collapseLabel ?? i18n.t('common.filter') ?? 'Filters') : (i18n.t('common.filter') || 'More Filters')} ({overflowItems.length})</span>
+            {#if activeCount > 0}
+              <span data-light-filter-active-badge class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-medium text-primary-foreground tabular-nums">{activeCount}</span>
+            {/if}
             <ChevronDown class="h-3 w-3 opacity-60" />
           </button>
         {/snippet}
@@ -430,10 +438,14 @@
   {/if}
 
   {#if activeCount > 0}
+    {#if !collapse}
+      <span data-light-filter-active-badge class="inline-flex h-5 min-w-5 items-center justify-center rounded-[2px] bg-[var(--primary-light-1,var(--accent))] px-1.5 text-[11px] font-medium text-primary tabular-nums">{activeCount}</span>
+    {/if}
     <button
       type="button"
+      data-light-filter-reset
       class={cn(
-        'inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-1.5 py-1 rounded-[2px]',
+        'inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-1.5 py-1 rounded-[2px] cursor-pointer',
         size === 'small' ? 'text-[11px]' : 'text-xs'
       )}
       onclick={handleResetAll}

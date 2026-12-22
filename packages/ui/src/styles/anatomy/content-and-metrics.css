@@ -278,7 +278,7 @@
   height: var(--svadmin-table-head-h);
   /* Official table head: 9px 16px, 14px, weight 500, neutral-2 background, text-1. */
   padding: 9px 16px;
-  background: var(--svadmin-fill-2, var(--muted));
+  background: var(--color-neutral-2, var(--svadmin-fill-2, var(--muted)));
   color: var(--foreground);
   text-align: start;
   vertical-align: middle;
@@ -298,7 +298,7 @@
 .svadmin-table-head[data-sticky="left"] {
   position: sticky;
   z-index: 20;
-  background: var(--svadmin-fill-2, var(--muted));
+  background: var(--color-neutral-2, var(--svadmin-fill-2, var(--muted)));
 }
 
 .svadmin-table-head[data-sticky="right"] {
@@ -463,7 +463,7 @@
 @media (min-width: 640px) {
 
   .svadmin-dialog-content {
-    max-width: 32rem;
+    max-width: var(--svadmin-modal-width, 520px);
   }
   }
 @media (min-width: 1024px) {

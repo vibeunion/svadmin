@@ -739,19 +739,20 @@
     inline-size: 40px;
     block-size: var(--svadmin-control-h, 32px);
     padding: 2px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm, 6px);
-    background: var(--background);
+    border: 1px solid var(--svadmin-input-border-color, transparent);
+    border-radius: var(--border-radius-small, 2px);
+    background: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)));
     cursor: pointer;
   }
   .svadmin-color-picker[data-size='mini'] { inline-size: 28px; block-size: var(--svadmin-control-h-mini, 24px); }
   .svadmin-color-picker[data-size='small'] { inline-size: 32px; block-size: var(--svadmin-control-h-sm, 28px); }
   .svadmin-color-picker[data-size='large'] { inline-size: 48px; block-size: var(--svadmin-control-h-lg, 36px); }
+  .svadmin-color-picker[data-variant='outlined'] { background: var(--card); border-color: var(--border); }
   .svadmin-color-picker[data-variant='filled'] { background: var(--svadmin-fill-2, var(--muted)); border-color: transparent; }
   .svadmin-color-picker[data-variant='borderless'] { background: transparent; border-color: transparent; }
-  .svadmin-color-picker[data-variant='underlined'] { border-radius: 0; border-inline: none; border-top: none; }
+  .svadmin-color-picker[data-variant='underlined'] { border-radius: 0; border-inline: none; border-top: none; border-bottom-color: var(--border); }
   .svadmin-color-picker[data-invalid='true'] { border-color: var(--destructive); }
-  .svadmin-color-picker:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
+  .svadmin-color-picker:focus-visible { border-color: var(--ring); background: var(--card); outline: var(--svadmin-input-focus-ring-width, 0px) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
   .svadmin-color-picker:disabled { cursor: not-allowed; opacity: 1; border-color: transparent; background: var(--svadmin-fill-2, var(--muted)); color: var(--svadmin-text-4); }
   :global([dir='rtl']) .svadmin-color-panel__sv-white { background: linear-gradient(to left, var(--color-white, white), transparent); }
 </style>

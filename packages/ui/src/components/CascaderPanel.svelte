@@ -69,6 +69,7 @@
     searchTerm?: string | undefined;
     fieldNames?: TreeFieldNames | undefined;
     loadChildren?: ((node: OptionItem) => Promise<OptionItem[]>) | undefined;
+    loadData?: ((selectedOptions: OptionItem[]) => Promise<OptionItem[] | void>) | undefined;
     loadedChildren?: SvelteMap<string, LoadedChildren> | undefined;
     panelRef?: HTMLDivElement | null | undefined;
     /** 大数据列开启虚拟滚动（默认单列达到 virtualThreshold 自动开启，传 false 可强制关闭） */
@@ -110,6 +111,7 @@
     searchTerm = $bindable(''),
     fieldNames,
     loadChildren,
+    loadData,
     loadedChildren: loadedChildrenProp,
     panelRef = $bindable<HTMLDivElement | null>(null),
     virtual,
@@ -188,10 +190,11 @@
   const useMultiColumnCheckboxes = $derived(Boolean(showCheckboxes ?? multiple));
   const useLegacyTreeMulti = $derived(checkable && !useMultiColumnCheckboxes);
 
+  const activeLoaderToken = $derived<unknown>(loadChildren ?? loadData);
   interface ChildLoad {
     node: OptionItem;
     path: (string | number)[];
-    loader: Props['loadChildren'];
+    loader: unknown;
     treeEpoch: number;
     promise: Promise<boolean>;
   }
@@ -209,7 +212,7 @@
   const effectiveOptions = $derived(mergeCascaderLoadedChildren(normalizedRawOptions, [], loadedChildren));
 
   let observedOptions = untrack(() => normalizedRawOptions);
-  let observedLoader = untrack(() => loadChildren);
+  let observedLoader = untrack(() => activeLoaderToken);
   let focusSeq = 0;
   let restoringFocus = false;
   let displacedFocusElement: HTMLElement | null = null;
@@ -237,7 +240,7 @@
       loadedChildren.clear();
       treeEpoch += 1;
     }
-    const loader = loadChildren;
+    const loader = activeLoaderToken;
     const unavailable = disabled;
     if (loader !== observedLoader || unavailable) {
       observedLoader = loader;
@@ -285,20 +288,20 @@
     if (!hasChildren(node)) return true;
     const existing = loads.get(key);
     if (existing) return existing.promise;
-    const loader = loadChildren;
+    const loader = activeLoaderToken;
     if (!loader) {
       loadErrors.set(key, { node, path, loader, treeEpoch, promise: Promise.resolve(false) });
       return false;
     }
     const request: ChildLoad = { node, path, loader, treeEpoch, promise: Promise.resolve(false) };
     loads.set(key, request);
-    const current = () => {
+    const current = (allowInPlaceChildren = false) => {
       if (
         !mounted
         || disabled
         || loads.get(key) !== request
         || treeEpoch !== request.treeEpoch
-        || loadChildren !== request.loader
+        || activeLoaderToken !== request.loader
       ) {
         return false;
       }
@@ -308,7 +311,7 @@
         resolvedPath.length === path.length
         && !!currentNode
         && currentNode === request.node
-        && currentNode.children === undefined
+        && (allowInPlaceChildren || currentNode.children === undefined)
         && currentNode.isLeaf !== true
         && !isNodeUnavailable(currentNode, path)
       );
@@ -317,8 +320,16 @@
     loadErrors.delete(key);
     request.promise = (async () => {
       try {
-        const children = await loader(request.node);
-        if (!current()) return false;
+        const pathChain = getOptionsForPath(path);
+        const rawResult = loadChildren
+          ? await loadChildren(request.node)
+          : await loadData!(pathChain.length > 0 ? pathChain : [request.node]);
+        const children = Array.isArray(rawResult)
+          ? (remapTreeFieldNames(rawResult as Record<string, unknown>[], fieldNames) as OptionItem[])
+          : (Array.isArray(request.node.children)
+              ? (remapTreeFieldNames(request.node.children as Record<string, unknown>[], fieldNames) as OptionItem[])
+              : []);
+        if (!current(true)) return false;
         loadedChildren.set(key, { node: request.node, children });
         return true;
       } catch {
