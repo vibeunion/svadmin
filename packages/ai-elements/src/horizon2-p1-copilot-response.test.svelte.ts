@@ -41,15 +41,7 @@ describe('Horizon-2 P1 — Response Fence Skeletons & Multi-Turn Queued CopilotP
 
     const primaryFailingProvider: ChatProvider = {
       sendMessage() {
-        return {
-          [Symbol.asyncIterator]() {
-            return {
-              async next() {
-                throw new Error('Gateway 503');
-              },
-            };
-          },
-        };
+        return Promise.reject(new Error('Gateway 503'));
       },
     };
 
@@ -81,6 +73,7 @@ describe('Horizon-2 P1 — Response Fence Skeletons & Multi-Turn Queued CopilotP
           {
             id: 'ap-99',
             createdAt: Date.now(),
+            origin: { surfaceId: 'ops-live-view' },
             operation: {
               kind: 'update',
               resource: 'orders',

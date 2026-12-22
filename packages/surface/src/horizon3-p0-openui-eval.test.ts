@@ -149,12 +149,14 @@ describe('Horizon-3 P0 — OpenUI Multi-Turn Statement Merger, @Run Executor, Me
 
     const first = baseline[0];
     expect(first).toBeDefined();
-    if (!first || first.positionalProps.length < 2) return;
+    const p0 = first?.positionalProps[0];
+    const p1 = first?.positionalProps[1];
+    if (!first || !p0 || !p1) return;
 
     const brokenReorder: CompactWidgetSignature[] = [
       {
         ...first,
-        positionalProps: [first.positionalProps[1]!, first.positionalProps[0]!, ...first.positionalProps.slice(2)],
+        positionalProps: [p1, p0, ...first.positionalProps.slice(2)],
       },
       ...baseline.slice(1),
     ];

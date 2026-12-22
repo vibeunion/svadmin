@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.152.0](https://github.com/vibeunion/svadmin/compare/ui-v0.151.0...ui-v0.152.0) (2026-12-21)
+
+
+### 🚀 Features
+
+* **ui:** wire horizon-2 runtime primitives, streaming openui ast, and catalog ([#1032](https://github.com/vibeunion/svadmin/issues/1032)) ([4e3874c](https://github.com/vibeunion/svadmin/commit/4e3874c2846e1b1afa349a39154a050a4c94064f))
+* **ui:** wire live openui canvas, branched copilot, designlab matrix, and 86 semantic slots ([#1034](https://github.com/vibeunion/svadmin/issues/1034)) ([a83f02e](https://github.com/vibeunion/svadmin/commit/a83f02efee2efccfe3debcb7b6024faf38432670))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/ai-elements bumped to 0.20.0
+
 ## [0.151.0](https://github.com/vibeunion/svadmin/compare/ui-v0.150.2...ui-v0.151.0) (2026-12-21)
 
 

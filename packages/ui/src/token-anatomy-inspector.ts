@@ -8,7 +8,7 @@ import type { SemanticComponentName } from './semantic-anatomy.js';
 import { exportFullComponentTokensDTCG } from './theme-token-export.js';
 
 /**
- * 28 个核心组件语义槽位运行时清单（与 `SemanticSlotMapRegistry` 一一对应），
+ * 86 个核心组件语义槽位运行时清单（与 `SemanticSlotMapRegistry` 一一对应），
  * 供可视化主题工作台与 DOM Hover Anatomy 检查器实时提示可用 `classNames` / `styles` 键名。
  */
 export const SEMANTIC_SLOT_CATALOG: Readonly<Record<SemanticComponentName, readonly string[]>> = Object.freeze({

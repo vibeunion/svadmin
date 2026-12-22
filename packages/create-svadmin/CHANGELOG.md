@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.72.0](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.71.0...create-svadmin-v0.72.0) (2026-12-21)
+
+
+### 🚀 Features
+
+* **ui:** wire horizon-2 runtime primitives, streaming openui ast, and catalog ([#1032](https://github.com/vibeunion/svadmin/issues/1032)) ([4e3874c](https://github.com/vibeunion/svadmin/commit/4e3874c2846e1b1afa349a39154a050a4c94064f))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/mcp bumped to 0.11.0
+    * @svadmin/surface bumped to 0.28.0
+
 ## [0.71.0](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.70.2...create-svadmin-v0.71.0) (2026-12-21)
 
 

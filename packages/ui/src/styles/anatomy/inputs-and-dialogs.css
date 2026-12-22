@@ -1326,10 +1326,10 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
     opacity: 0;
     transform: translate(-50%, -50%) scale(0.97);
     transition:
-      opacity var(--svadmin-duration-2, 180ms) var(--svadmin-easing-standard, cubic-bezier(0.16, 1, 0.3, 1)),
-      transform var(--svadmin-duration-2, 180ms) var(--svadmin-easing-standard, cubic-bezier(0.16, 1, 0.3, 1)),
-      overlay var(--svadmin-duration-2, 180ms) allow-discrete,
-      display var(--svadmin-duration-2, 180ms) allow-discrete;
+      opacity var(--svadmin-duration-2) var(--svadmin-easing-standard),
+      transform var(--svadmin-duration-2) var(--svadmin-easing-standard),
+      overlay var(--svadmin-duration-2) allow-discrete,
+      display var(--svadmin-duration-2) allow-discrete;
     transition-behavior: allow-discrete;
   }
 
@@ -1351,9 +1351,9 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
   dialog[data-svadmin-top-layer]::backdrop {
     opacity: 0;
     transition:
-      opacity var(--svadmin-duration-2, 180ms) ease,
-      overlay var(--svadmin-duration-2, 180ms) allow-discrete,
-      display var(--svadmin-duration-2, 180ms) allow-discrete;
+      opacity var(--svadmin-duration-2) var(--svadmin-easing-standard),
+      overlay var(--svadmin-duration-2) allow-discrete,
+      display var(--svadmin-duration-2) allow-discrete;
     transition-behavior: allow-discrete;
   }
 
@@ -1373,10 +1373,10 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
     opacity: 0;
     transform: translateY(-3px);
     transition:
-      opacity var(--svadmin-motion-fast, 140ms) ease-out,
-      transform var(--svadmin-motion-fast, 140ms) ease-out,
-      overlay var(--svadmin-motion-fast, 140ms) allow-discrete,
-      display var(--svadmin-motion-fast, 140ms) allow-discrete;
+      opacity var(--svadmin-motion-fast) var(--svadmin-motion-easing),
+      transform var(--svadmin-motion-fast) var(--svadmin-motion-easing),
+      overlay var(--svadmin-motion-fast) allow-discrete,
+      display var(--svadmin-motion-fast) allow-discrete;
     transition-behavior: allow-discrete;
   }
 

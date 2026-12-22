@@ -8,7 +8,7 @@
     classNames?: SemanticSlotResolver<SemanticSlotsFor<'Splitter'>>;
   }
 
-  let { storageKey, classNames }: Props = $props();
+  let { storageKey = '', classNames = {} }: Props = $props();
 </script>
 
 <Splitter {storageKey} {classNames}>

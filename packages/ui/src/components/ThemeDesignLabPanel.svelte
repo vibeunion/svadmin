@@ -159,7 +159,6 @@
         class="svadmin-designlab__elev-cell"
         data-elevation-tier={layer.tier}
         style:background-color={activeHex}
-        style:color={darkMode ? '#f1f5f9' : '#1d2129'}
         title={`${layer.tier} (${layer.role}): ${activeHex}`}
       >
         <strong>{layer.tier}</strong>
@@ -241,12 +240,12 @@
   .svadmin-designlab__demo-btn { display: inline-block; padding: 0.1875rem 0.25rem; border: 1px solid transparent; font-size: 0.625rem; font-weight: 600; line-height: 1.2; }
   .svadmin-designlab__demo-input { display: inline-block; padding: 0.125rem 0.25rem; border: 1px solid var(--border); font-size: 0.625rem; color: var(--muted-foreground); line-height: 1.2; }
   .svadmin-designlab__elevations { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.25rem; }
-  .svadmin-designlab__elev-cell { display: grid; gap: 0.125rem; padding: 0.25rem; border: 1px solid var(--border); border-radius: var(--radius-sm, 0.25rem); text-align: center; font-size: 0.625rem; }
+  .svadmin-designlab__elev-cell { display: grid; gap: 0.125rem; padding: 0.25rem; border: 1px solid var(--border); border-radius: var(--radius-sm, 0.25rem); text-align: center; font-size: 0.625rem; color: var(--foreground); }
   .svadmin-designlab__elev-cell small { font-family: ui-monospace, monospace; font-size: 0.5625rem; opacity: 0.8; }
   .svadmin-designlab__pipeline { display: grid; gap: 0.375rem; }
   .svadmin-designlab__slug-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.25rem; font-family: ui-monospace, monospace; font-size: 0.6875rem; color: var(--muted-foreground); }
   .svadmin-designlab__actions { display: flex; flex-wrap: wrap; gap: 0.375rem; }
   .svadmin-designlab__btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; flex: 1 1 auto; min-height: 1.75rem; padding: 0 0.5rem; border: 1px solid var(--border); border-radius: var(--radius-sm, 0.25rem); background: var(--background); color: var(--foreground); font-size: 0.6875rem; font-weight: 500; cursor: pointer; }
-  .svadmin-designlab__btn--primary { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground, #ffffff); }
+  .svadmin-designlab__btn--primary { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
   .svadmin-designlab__status { margin: 0; font-size: 0.6875rem; color: var(--primary); }
 </style>
