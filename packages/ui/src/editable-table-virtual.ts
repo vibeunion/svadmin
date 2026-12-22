@@ -132,8 +132,7 @@ export async function validateAllEditableTableRows(
   let rowErrors: Record<string, string> = {};
   let invalidRowCount = 0;
   let firstInvalidRowIndex: number | null = null;
-  let firstInvalidRowKey: string | number | null;
-  firstInvalidRowKey = null;
+  let firstInvalidRowKey: string | number | null = null;
   let firstInvalidColKey: string | null = null;
 
   const noopUpdate = () => {};
