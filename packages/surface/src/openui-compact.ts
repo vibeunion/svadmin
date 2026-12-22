@@ -22,6 +22,7 @@ import {
   isMultiLineStatementContinuation,
   parseTopLevelTernaryStatement,
 } from './openui-lang-v1.js';
+import { auditOpenUIAstSafety } from './openui-stream-hardening.js';
 import {
   coerceSurfaceParamValue,
   validateSurfaceParamBindings,
@@ -415,6 +416,10 @@ export function parseReactiveOpenUISurface(
 ): ReactiveOpenUISurfaceResult {
   if (input.length > OPENUI_LIMITS.characters) {
     throw new SurfaceOpenUIError('limit', 'OpenUI Surface program exceeds maximum size');
+  }
+  const astSafety = auditOpenUIAstSafety(input);
+  if (!astSafety.ok) {
+    throw new SurfaceOpenUIError('limit', astSafety.message ?? 'OpenUI AST safety limit exceeded');
   }
   const signatures = createCompactOpenUISignatureManifest(options.catalog);
   const sigByOpenUi = new Map(signatures.map((s) => [s.openUiName, s]));

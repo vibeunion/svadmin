@@ -25,6 +25,7 @@
     type RuntimeActionSlotPolicy,
     type SanitizeOpenUIUrlOptions,
   } from '../openui-security-eval.js';
+  import { checkOpenUIActionCommitSafety } from '../openui-stream-hardening.js';
   import { parseStreamingOpenUISurface, type StreamingOpenUISurfaceSnapshot } from '../openui-streaming.js';
   import type { SurfaceParamValues } from '../reactive-params.js';
   import type { JsonObject, JsonPrimitive, SurfaceDataProvider, SurfacePolicy } from '../types.js';
@@ -221,11 +222,19 @@
     await dispatchOpenUIActionSequence([invocation], slotName);
   }
 
+  const actionCommitSafety = $derived(
+    checkOpenUIActionCommitSafety({
+      streaming,
+      partialWidgetActive: Boolean(streamSnapshot.partialWidget),
+      unresolvedRefs: streamSnapshot.unresolvedRefs,
+    }),
+  );
+
   export async function dispatchOpenUIActionSequence(
     steps: readonly OpenUIActionInvocation[],
     slotName?: string,
   ): Promise<void> {
-    if (steps.length === 0) return;
+    if (steps.length === 0 || !actionCommitSafety.canCommit) return;
     const paramDefs = new Map(streamSnapshot.paramBindings.params.map((p) => [p.name, p]));
     const knownSourceIds = new Set((streamSnapshot.spec?.dataSources ?? []).map((s) => s.id));
     const slotPolicy = slotName && actionSlots?.[slotName] ? (actionSlots[slotName] as RuntimeActionSlotPolicy) : undefined;
@@ -289,6 +298,7 @@
   class="svadmin-live-openui-bridge {className}"
   data-testid="live-openui-surface-bridge"
   data-streaming={streaming ? 'true' : 'false'}
+  data-action-commit-locked={actionCommitSafety.canCommit ? undefined : 'true'}
 >
   {#if streamSnapshot.spec || streamSnapshot.partialWidget}
     {#if (showEjectAction || (showRevisionBar && revisionHistory.length > 1)) && !streaming && streamSnapshot.spec}
