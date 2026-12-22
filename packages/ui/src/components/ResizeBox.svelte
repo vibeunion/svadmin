@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { onDestroy } from 'svelte';
+  import { observeBatchedResize } from '../raf-resize-batcher.js';
   import {
     joinInlineStyles,
     resolveSemanticAnatomy,
@@ -26,6 +27,7 @@
     onMovingStart?: () => void;
     onMoving?: (size: { width: number; height: number }) => void;
     onMovingEnd?: () => void;
+    onResizeObserved?: (size: { width: number; height: number }) => void;
     resizeIcons?: Snippet<[{ direction: 'left' | 'right' | 'top' | 'bottom' | 'corner' }]>;
     resizeTriggers?: Snippet<[{ direction: 'left' | 'right' | 'top' | 'bottom' | 'corner' }]>;
     classNames?: SemanticSlotResolver<SemanticSlotsFor<'ResizeBox'>>;
@@ -51,6 +53,7 @@
     onMovingStart,
     onMoving,
     onMovingEnd,
+    onResizeObserved,
     resizeIcons,
     resizeTriggers,
     classNames,
@@ -180,6 +183,14 @@
       styles,
     }),
   );
+
+  $effect(() => {
+    if (!element || !onResizeObserved) return;
+    return observeBatchedResize(element, (entry) => {
+      const rect = entry?.contentRect;
+      if (rect) onResizeObserved({ width: Math.round(rect.width), height: Math.round(rect.height) });
+    });
+  });
 
   onDestroy(stop);
 </script>
