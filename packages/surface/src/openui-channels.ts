@@ -5,7 +5,7 @@
  * 1. Google A2UI `v0.9` JSON Pointer 增量协议信封（`createSurface` / `updateComponents` / `updateDataModel`）；
  * 2. Matrix IM `com.xigu.app.card` v1 多系统协同卡片载荷（内置 `allowedEmbedOrigins` 严格源白名单校验）。
  */
-import { createRichSurfaceCatalog } from './rich.js';
+import { createRichSurfaceDefinitions } from './rich-definitions.js';
 import { parseStreamingOpenUISurface } from './openui-streaming.js';
 import { sanitizeOpenUIProgramLines } from './openui-reliability.js';
 import type { SurfaceMutationBinding } from './mutations.js';
@@ -109,7 +109,7 @@ function resolveOpenUIChannelInput(
       mutationBindings: {},
     };
   }
-  const catalog = options?.catalog ?? createRichSurfaceCatalog();
+  const catalog = options?.catalog ?? createRichSurfaceDefinitions();
   const policy = options?.policy ?? DEFAULT_OPENUI_CHANNEL_POLICY;
   let snap;
   try {

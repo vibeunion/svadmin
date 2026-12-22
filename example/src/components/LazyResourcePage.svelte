@@ -1,17 +1,28 @@
 <script module lang="ts">
-  import { loadCalendarWorkspacePage } from '../features/calendar/index.js';
-  import { loadUserManagementPage } from '../features/people/index.js';
-  import { loadCrmDashboardPage } from '../features/crm/index.js';
-  import { loadMailWorkspacePage } from '../features/mail/index.js';
-  import { loadOperationsWorkspacePage } from '../features/operations/index.js';
-  import { loadAiWorkspacePage } from '../features/ai/index.js';
-  import { loadRealEstateWorkspacePage } from '../features/property/index.js';
-  import { loadTodoWorkspacePage } from '../features/planning/index.js';
-  import { loadDomainWorkspacePage } from '../features/domain/index.js';
-  import { loadCaseWorkspacePage } from '../features/case/index.js';
+  const loadCalendarWorkspacePage = () =>
+    import('../features/calendar/index.js').then((m) => m.loadCalendarWorkspacePage());
+  const loadUserManagementPage = () =>
+    import('../features/people/index.js').then((m) => m.loadUserManagementPage());
+  const loadCrmDashboardPage = () =>
+    import('../features/crm/index.js').then((m) => m.loadCrmDashboardPage());
+  const loadMailWorkspacePage = () =>
+    import('../features/mail/index.js').then((m) => m.loadMailWorkspacePage());
+  const loadOperationsWorkspacePage = () =>
+    import('../features/operations/index.js').then((m) => m.loadOperationsWorkspacePage());
+  const loadAiWorkspacePage = () =>
+    import('../features/ai/index.js').then((m) => m.loadAiWorkspacePage());
+  const loadRealEstateWorkspacePage = () =>
+    import('../features/property/index.js').then((m) => m.loadRealEstateWorkspacePage());
+  const loadTodoWorkspacePage = () =>
+    import('../features/planning/index.js').then((m) => m.loadTodoWorkspacePage());
+  const loadDomainWorkspacePage = () =>
+    import('../features/domain/index.js').then((m) => m.loadDomainWorkspacePage());
+  const loadCaseWorkspacePage = () =>
+    import('../features/case/index.js').then((m) => m.loadCaseWorkspacePage());
   const loadExampleResourcePage = () =>
     import('../features/resource/index.js').then((module) => module.loadExampleResourcePage());
-  import { loadDesignPrinciplesPage } from '../features/showcase/index.js';
+  const loadDesignPrinciplesPage = () =>
+    import('../features/showcase/index.js').then((m) => m.loadDesignPrinciplesPage());
   import type { DemoResource } from '../resource-schemas';
 
   type ResourcePageKey = DemoResource | 'design_principles';

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import type { SurfaceRenderCatalog } from '../catalog.js';
+  import { styledSurfaceCatalog, type SurfaceRenderCatalog } from '../catalog.js';
   import {
     compileOpenUIProgramToSvelte,
     exportOpenUIProgramAsRegistryBlock,
@@ -8,11 +8,10 @@
   import { sanitizeOpenUIProgramLines } from '../openui-reliability.js';
   import { parseStreamingOpenUISurface } from '../openui-streaming.js';
   import type { SurfaceParamValues } from '../reactive-params.js';
-  import { createRichSurfaceCatalog } from '../rich.js';
   import type { JsonObject, JsonPrimitive, SurfaceDataProvider, SurfacePolicy } from '../types.js';
   import LiveOpenUISurfaceBridge from './LiveOpenUISurfaceBridge.svelte';
 
-  const DEFAULT_CATALOG = createRichSurfaceCatalog();
+  const DEFAULT_CATALOG = styledSurfaceCatalog;
 
   export type OpenUIDevtoolsTab = 'replay' | 'ast-diff' | 'params' | 'tools' | 'eject';
 

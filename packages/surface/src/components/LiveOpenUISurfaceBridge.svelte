@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { SurfaceRenderCatalog } from '../catalog.js';
+  import { styledSurfaceCatalog, type SurfaceRenderCatalog } from '../catalog.js';
   import { compileSurfaceToSvelte, type CompiledSurfaceSvelteArtifact } from '../codegen.js';
   import type {
     SurfaceMutationApprovalDecision,
@@ -21,11 +21,10 @@
   import { sanitizeOpenUIProgramLines } from '../openui-reliability.js';
   import { parseStreamingOpenUISurface } from '../openui-streaming.js';
   import type { SurfaceParamValues } from '../reactive-params.js';
-  import { createRichSurfaceCatalog } from '../rich.js';
   import type { JsonObject, JsonPrimitive, SurfaceDataProvider, SurfacePolicy } from '../types.js';
   import SurfaceRenderer, { type SurfaceRendererError } from './SurfaceRenderer.svelte';
 
-  const DEFAULT_RICH_CATALOG = createRichSurfaceCatalog();
+  const DEFAULT_RICH_CATALOG = styledSurfaceCatalog;
 
   export interface LiveOpenUISurfaceBridgeProps {
     /** Streaming or completed OpenUI Lang source text (supports full programs or multi-turn deltas). */
