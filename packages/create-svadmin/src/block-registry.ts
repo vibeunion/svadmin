@@ -506,4 +506,3 @@ export function inspectInstalledBlocksStatus(
 
   return reports;
 }
-
