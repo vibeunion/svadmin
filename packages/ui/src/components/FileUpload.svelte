@@ -22,8 +22,6 @@
     applyUploadItemUpdate,
     createCustomRequestUploadHandler,
     createPreviewUrl,
-    extractClipboardFiles,
-    extractDropFiles,
     isImageFile,
     mapUploadRejectionKey,
     reorderList,
@@ -34,6 +32,7 @@
     type CustomRequestHandler,
     type UploadItemUpdate,
   } from './file-upload-helpers.js';
+  import { extractClipboardUploadFiles, extractDroppedDirectoryFiles } from '../file-upload-advanced.js';
   import { createXhrUploadHandler } from './file-upload-xhr.js';
   import { cn } from '../utils.js';
   import { joinInlineStyles, resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
@@ -480,7 +479,7 @@
   const effectiveAllowPaste = $derived(allowPaste || pasteToUpload);
   function handlePaste(event: ClipboardEvent): void {
     if (!effectiveAllowPaste || disabled) return;
-    const pasted = extractClipboardFiles(event.clipboardData);
+    const pasted = extractClipboardUploadFiles(event.clipboardData);
     if (pasted.length > 0) {
       event.preventDefault();
       addFiles(pasted);
@@ -555,8 +554,8 @@
     dragOver = false;
     if (disabled) return;
     if (directory) {
-      void extractDropFiles(event.dataTransfer, true).then((files) => {
-        if (files.length > 0) addFiles(files);
+      void extractDroppedDirectoryFiles(event.dataTransfer).then((entries) => {
+        if (entries.length > 0) addFiles(entries.map((entry) => entry.file));
       });
       return;
     }

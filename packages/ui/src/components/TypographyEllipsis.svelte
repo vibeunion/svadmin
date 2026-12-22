@@ -3,6 +3,7 @@
   import { onMount, tick } from 'svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import { formatMiddleEllipsis, splitPreservedSuffix } from '../middle-ellipsis.js';
+  import { observeBatchedResize } from '../raf-resize-batcher.js';
   import { cn } from '../utils.js';
 
   const i18n = useTranslation();
@@ -90,10 +91,8 @@
   });
 
   onMount(() => {
-    if (!contentEl || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => measure());
-    observer.observe(contentEl);
-    return () => observer.disconnect();
+    if (!contentEl) return;
+    return observeBatchedResize(contentEl, () => measure());
   });
 </script>
 

@@ -5,6 +5,7 @@ import type { SurfaceMessages } from './localization.js';
 
 export interface SurfaceWidgetRendererProps {
   readonly widgetId: string;
+  readonly widgetType?: string;
   readonly props: JsonObject;
   readonly data: SurfaceWidgetDataState;
   readonly locale?: string;

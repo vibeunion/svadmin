@@ -219,6 +219,10 @@ export interface AutoTableProps {
   summary?: Snippet<[{ data: BaseRecord[]; total: number; visibleColumnsCount: number }]>;
   /** 声明式汇总列定义（未传 summary snippet 时生效）。 */
   summaryColumns?: readonly AutoTableSummaryColumn[] | undefined;
+  /** 汇总行吸顶/吸底固定策略（`true` 等同 `'bottom'`）。 */
+  summaryFixed?: boolean | 'top' | 'bottom' | undefined;
+  /** 开启电子表格矩形单元格拖拽/Shift 选区与底部实时聚合状态栏（Count/Sum/Avg/Min/Max）。 */
+  cellRangeSelection?: boolean | undefined;
   /** 树形数据子节点字段名。 */
   childrenColumnName?: string | undefined;
   /** 树形表格是否默认展开全部节点。 */

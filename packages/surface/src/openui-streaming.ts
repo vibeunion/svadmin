@@ -11,6 +11,7 @@ import {
   isMultiLineStatementContinuation,
   parseTopLevelTernaryStatement,
 } from './openui-lang-v1.js';
+import { auditOpenUIAstSafety } from './openui-stream-hardening.js';
 import type { SurfaceMutationBinding } from './mutations.js';
 import {
   createCompactOpenUISignatureManifest,
@@ -316,6 +317,10 @@ export function parseStreamingOpenUISurface(
 ): StreamingOpenUISurfaceSnapshot {
   if (rawBuffer.length > OPENUI_LIMITS.characters) {
     throw new SurfaceOpenUIError('limit', 'OpenUI Surface program exceeds maximum size');
+  }
+  const astSafety = auditOpenUIAstSafety(rawBuffer);
+  if (!astSafety.ok) {
+    throw new SurfaceOpenUIError('limit', astSafety.message ?? 'OpenUI AST safety limit exceeded');
   }
   const signatures = createCompactOpenUISignatureManifest(options.catalog);
   const sigByOpenUi = new Map(signatures.map((s) => [s.openUiName, s]));

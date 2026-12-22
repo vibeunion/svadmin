@@ -657,13 +657,14 @@ export function applyAgUiStateDelta(
       }
 
       if (op === 'copy' || op === 'move') {
-        if (typeof rawOp['from'] !== 'string') {
+        const rawFrom = rawOp['from'];
+        if (typeof rawFrom !== 'string') {
           throw new Error(`JSON Patch "${op}" requires string "from" pointer`);
         }
-        if (op === 'move' && (path === rawOp['from'] || path.startsWith(`${rawOp['from']}/`))) {
-          throw new Error(`Cannot move "${rawOp['from']}" into its own subtree "${path}"`);
+        if (op === 'move' && (path === rawFrom || path.startsWith(`${rawFrom}/`))) {
+          throw new Error(`Cannot move "${rawFrom}" into its own subtree "${path}"`);
         }
-        const fromTokens = parseJsonPointer(rawOp['from']);
+        const fromTokens = parseJsonPointer(rawFrom);
         const copied = deepCloneJsonValue(readPointerTarget(working, fromTokens));
         if (op === 'move') {
           const src = resolveParentContainer(working, fromTokens);

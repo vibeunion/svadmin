@@ -43,6 +43,14 @@ export interface EditableTableProps {
   ) => Record<string, string> | string | undefined | Promise<Record<string, string> | string | undefined>;
   rangeSelection?: boolean;
   autoAppendOnPaste?: boolean;
+  /** 开启大数据量虚拟滚动窗口裁剪（支持 1,000~10,000+ 行可编辑数据）。 */
+  virtual?: boolean | undefined;
+  /** 虚拟滚动单行基准高度（px，默认 `44`）。 */
+  virtualRowHeight?: number | undefined;
+  /** 虚拟滚动视口高度（px，默认 `420`）。 */
+  virtualViewportHeight?: number | undefined;
+  /** 虚拟滚动上下预渲染缓冲行数（默认 `4`）。 */
+  virtualOverscan?: number | undefined;
   editor?: EditableTableEditor;
   classNames?: SemanticSlotResolver<SemanticSlotsFor<'EditableTable'>> | undefined;
   styles?: SemanticSlotResolver<SemanticSlotsFor<'EditableTable'>> | undefined;
