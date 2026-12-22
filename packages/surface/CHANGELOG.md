@@ -1,5 +1,70 @@
 # Changelog
 
+## [0.32.0](https://github.com/vibeunion/svadmin/compare/surface-v0.31.0...surface-v0.32.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* **ecosystem:** Removed retired static CSS entries (@svadmin/ui/app.css,   @svadmin/ui/app.theme.css, chrome sub-entries) and svadmin-u-* utility shims   in favor of @svadmin/ui/tailwind.css with @tailwindcss/vite. Run   bunx @svadmin/create migrate --write to upgrade downstream projects.
+
+### 🚀 Features
+
+* **ecosystem:** add design-system MCP, compact reactive OpenUI, OKLCH/DTCG, 16 locales, and npm block publisher ([#1030](https://github.com/vibeunion/svadmin/issues/1030)) ([332e90d](https://github.com/vibeunion/svadmin/commit/332e90d15a17ebbc00f877cd3300a71101b4f65b))
+* **ecosystem:** close ecosystem gaps with V5 extension wave and Tailwind v4 single-entry migration ([#1016](https://github.com/vibeunion/svadmin/issues/1016)) ([d89dfa2](https://github.com/vibeunion/svadmin/commit/d89dfa2dfe7c481914d294a87deb822f5bec04f9))
+* **generative-ui:** permission-filtered surface DSL, AG-UI action loop, and MCP-Apps views ([d4d3cc3](https://github.com/vibeunion/svadmin/commit/d4d3cc31936b35c93ec32c55d25d9fa091d5adea))
+* **generative-ui:** wire permission-filtered surface DSL and AG-UI action loop ([5d1c53c](https://github.com/vibeunion/svadmin/commit/5d1c53cc6c169e96a79aa0a0a86dae5126630cfc))
+* **horizon10:** add nested OpenUI layout, unified schema, tz range, treetable & DTCG tokens ([#1041](https://github.com/vibeunion/svadmin/issues/1041)) ([85ff39e](https://github.com/vibeunion/svadmin/commit/85ff39e279bf52cbffd4ea60c336739d005ee0b8))
+* **horizon11:** slim OpenUI subpaths, v1 envelope, query pushdown & standalone MCP ([#1042](https://github.com/vibeunion/svadmin/issues/1042)) ([810afe2](https://github.com/vibeunion/svadmin/commit/810afe2842bff67bce25ca6ec61b082154b394a8))
+* **horizon12:** flat visual defaults, OpenUI 1.1 protocol, B2B & Copilot queue ([#1043](https://github.com/vibeunion/svadmin/issues/1043)) ([ee83697](https://github.com/vibeunion/svadmin/commit/ee83697ae9d41b244ff444ccdd9692c9e070c2d9))
+* **horizon6:** OpenUI v1 reactivity/security, dynamic overlays, B2B ergonomics & contrast ([#1036](https://github.com/vibeunion/svadmin/issues/1036)) ([270110c](https://github.com/vibeunion/svadmin/commit/270110c8db33e572c857712c6f2cd728122c5f33))
+* **horizon7:** OpenUI catalog router, virtual editable table, Mermaid canvas & split DesignLab ([#1038](https://github.com/vibeunion/svadmin/issues/1038)) ([e1907a1](https://github.com/vibeunion/svadmin/commit/e1907a1760eda8562d3915af91329356b3bb2ab8))
+* **horizon9:** OpenUI O(Δ) 增量词法与联动图表、万级虚拟化穿梭框、并行 DAG 思维链与比例级联 SplitGroup ([#1039](https://github.com/vibeunion/svadmin/issues/1039)) ([da82001](https://github.com/vibeunion/svadmin/commit/da8200131b43becd72351c4843de2d2508285b5f))
+* **ui:** align shared visual tokens and interaction contracts ([#784](https://github.com/vibeunion/svadmin/issues/784)) ([279bbf1](https://github.com/vibeunion/svadmin/commit/279bbf15d9fc5915080911d3ec013a4f31350287))
+* **ui:** complete horizon-5 openui copilot sessions, styled xlsx, devtools, and cli ([#1035](https://github.com/vibeunion/svadmin/issues/1035)) ([5c5f87e](https://github.com/vibeunion/svadmin/commit/5c5f87ee320c32e07b74020b386462b47df83c7f))
+* **ui:** complete waves 23-31 enterprise components, charts, locales and modular styles ([#976](https://github.com/vibeunion/svadmin/issues/976)) ([21ea059](https://github.com/vibeunion/svadmin/commit/21ea059bed470f41bf086d3097ceb8fdf7f84381))
+* **ui:** expand component parity, charts, and template coverage ([bf63d3d](https://github.com/vibeunion/svadmin/commit/bf63d3de0b2eb72f0a306f4e048971cf7e3f5031))
+* **ui:** finish remaining shared control contracts ([#787](https://github.com/vibeunion/svadmin/issues/787)) ([66399cf](https://github.com/vibeunion/svadmin/commit/66399cf3fae19ea767a3c9046e5946118291e0b5))
+* **ui:** wire horizon-2 runtime primitives, streaming openui ast, and catalog ([#1032](https://github.com/vibeunion/svadmin/issues/1032)) ([4e3874c](https://github.com/vibeunion/svadmin/commit/4e3874c2846e1b1afa349a39154a050a4c94064f))
+* **ui:** wire live openui canvas, branched copilot, designlab matrix, and 86 semantic slots ([#1034](https://github.com/vibeunion/svadmin/issues/1034)) ([a83f02e](https://github.com/vibeunion/svadmin/commit/a83f02efee2efccfe3debcb7b6024faf38432670))
+
+
+### 💅 Elegance & Refactoring
+
+* **monorepo:** complete stage 3 architecture consolidation and cleanup ([#979](https://github.com/vibeunion/svadmin/issues/979)) ([109383c](https://github.com/vibeunion/svadmin/commit/109383ca7d6294935b2c57c6a702b96c0f0c4d05))
+
+
+### ⚡ Performance Improvements
+
+* **monorepo:** eliminate core cycle, slim startup bundle, and parallelize checks ([#983](https://github.com/vibeunion/svadmin/issues/983)) ([21efe8c](https://github.com/vibeunion/svadmin/commit/21efe8ce7afdd0f912029fe011a7bdea846a3636))
+
+
+### 📝 Documentation
+
+* **ui:** neutralize the remaining upstream brand references ([d8ee460](https://github.com/vibeunion/svadmin/commit/d8ee46091e274d598b1f764a93d56da22abab13c))
+
+
+### 🔧 Miscellaneous Chores
+
+* **deps:** refresh parity docs and Svelte toolchain ([#948](https://github.com/vibeunion/svadmin/issues/948)) ([262971f](https://github.com/vibeunion/svadmin/commit/262971ff1f48d935885b6539fe9b88558ee20d1b))
+* **release:** synchronize workspace metadata ([81746ce](https://github.com/vibeunion/svadmin/commit/81746ce7783b6f1b16aa50cd221f025c0454e931))
+* **release:** synchronize workspace metadata ([325108e](https://github.com/vibeunion/svadmin/commit/325108efcb5e14b45cc77e9f1e0bad7c1dbb8e19))
+* **release:** synchronize workspace metadata ([37ba180](https://github.com/vibeunion/svadmin/commit/37ba180bd548f22c5084f498596d219544bed12b))
+* **release:** synchronize workspace metadata ([dbf42b3](https://github.com/vibeunion/svadmin/commit/dbf42b3af93db66cd0249da631a15167f8c66bc9))
+* **release:** synchronize workspace metadata ([dc94d87](https://github.com/vibeunion/svadmin/commit/dc94d870129af22b49377f60d902e4b82b1e5049))
+* **release:** synchronize workspace metadata ([a93e18f](https://github.com/vibeunion/svadmin/commit/a93e18ff3b147886f5c6b85c5cfa8b20f5a96a4b))
+* **release:** synchronize workspace metadata ([f33a307](https://github.com/vibeunion/svadmin/commit/f33a307ca7f71290791505aac4bf1aa378697a0c))
+* **release:** synchronize workspace metadata ([fa93ef3](https://github.com/vibeunion/svadmin/commit/fa93ef3c94c740c6a010d77ce630bfed89daceef))
+* **release:** synchronize workspace metadata ([7afe7bd](https://github.com/vibeunion/svadmin/commit/7afe7bdb53bfdc642019cccb8683717ee7f5eabe))
+* **tooling:** harden content mapper coverage and document workarounds ([4a0d2ff](https://github.com/vibeunion/svadmin/commit/4a0d2ff831f801a19fb87dfa577e5cd2ce6b6ef7))
+* **tooling:** migrate svelte-check to tsgo content mapper ([113043b](https://github.com/vibeunion/svadmin/commit/113043b36f51170e83bef273f990a35755882db4))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/ui bumped from >=0.127.0 <0.156.0 to >=0.127.0 <0.157.0
+
 ## [0.31.0](https://github.com/vibeunion/svadmin/compare/surface-v0.30.0...surface-v0.31.0) (2026-12-22)
 
 
