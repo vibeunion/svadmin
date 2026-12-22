@@ -6,7 +6,8 @@
   "sideEffects": [
     "./dist/tailwind.css",
     "./dist/styles.css",
-    "./dist/styles/editor.css"
+    "./dist/styles/editor.css",
+    "./dist/styles/layered.css"
   ],
   "files": [
     "dist",
@@ -39,6 +40,12 @@
     "./styles.css": {
       "style": "./dist/styles.css",
       "default": "./dist/styles.css"
+    },
+    "./layered.css": {
+      "svelte": "./dist/styles/layered.css",
+      "style": "./dist/styles/layered.css",
+      "import": "./dist/styles/layered.css",
+      "default": "./dist/styles/layered.css"
     },
     "./editor.css": {
       "style": "./dist/styles/editor.css",
@@ -88,6 +95,26 @@
     "./openui": {
       "types": "./dist/openui.d.ts",
       "default": "./dist/openui.js"
+    },
+    "./lang-core": {
+      "types": "./dist/openui-lang-core.d.ts",
+      "default": "./dist/openui-lang-core.js"
+    },
+    "./query": {
+      "types": "./dist/openui-query-entry.d.ts",
+      "default": "./dist/openui-query-entry.js"
+    },
+    "./eval": {
+      "types": "./dist/openui-eval-entry.d.ts",
+      "default": "./dist/openui-eval-entry.js"
+    },
+    "./channels": {
+      "types": "./dist/openui-channels.d.ts",
+      "default": "./dist/openui-channels.js"
+    },
+    "./devtools": {
+      "types": "./dist/openui-devtools-entry.d.ts",
+      "default": "./dist/openui-devtools-entry.js"
     },
     "./codegen": {
       "types": "./dist/codegen.d.ts",

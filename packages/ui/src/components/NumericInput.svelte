@@ -28,8 +28,8 @@
     evaluateNumericWheelGuard,
   } from '../micro-ergonomics-guards.js';
 
-  export type NumericInputMode = 'number' | 'currency' | 'percent';
-  export type NumericInputControlsMode = 'embed' | 'button';
+  export type NumericInputMode = 'number' | 'currency' | 'percent' | 'spinner';
+  export type NumericInputControlsMode = 'embed' | 'button' | 'spinner';
 
   interface Props {
     value?: number | null | undefined;
@@ -115,6 +115,7 @@
     onchange,
   }: Props = $props();
 
+  const effectiveControlsMode = $derived(mode === 'spinner' || controlsMode === 'spinner' ? 'button' : controlsMode);
   const normalizedPrecision = $derived(
     precision == null || !Number.isFinite(precision)
       ? undefined
@@ -136,7 +137,7 @@
   const slotMap = $derived(
     resolveSemanticAnatomy({
       component: 'NumberInput',
-      props: { mode, controls, controlsMode, disabled, readonly, size: resolvedSize },
+      props: { mode, controls, controlsMode: effectiveControlsMode, disabled, readonly, size: resolvedSize },
       baseStyles: { root: style },
       configClassNames: config.semanticClassNames,
       configStyles: config.semanticStyles,
@@ -573,10 +574,10 @@
   style={slotMap.styles.root}
   data-numeric-input={mode}
   data-change-on-wheel={changeOnWheel ? 'true' : 'false'}
-  data-controls-mode={controls ? controlsMode : undefined}
+  data-controls-mode={controls ? effectiveControlsMode : undefined}
   onwheel={handleWheelGuard}
 >
-  {#if controls && controlsMode === 'button'}
+  {#if controls && effectiveControlsMode === 'button'}
     <button
       type="button"
       class={cn(
@@ -712,7 +713,7 @@
   {#if mode === 'percent'}
     <span class="text-muted-foreground shrink-0" aria-hidden="true">%</span>
   {/if}
-  {#if controls && controlsMode === 'button'}
+  {#if controls && effectiveControlsMode === 'button'}
     <button
       type="button"
       class={cn(
@@ -726,7 +727,7 @@
       {disabled}
       onclick={() => stepBy(1)}
     >+</button>
-  {:else if controls && controlsMode === 'embed'}
+  {:else if controls && effectiveControlsMode === 'embed'}
     <div class={cn("svadmin-numeric-steppers flex flex-col shrink-0 border border-border rounded-[2px] overflow-hidden bg-card", slotMap.classes.stepper)} style={slotMap.styles.stepper}>
       <button
         type="button"

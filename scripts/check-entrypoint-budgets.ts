@@ -3,7 +3,8 @@
  *
  * 通过真实包导出子路径（`package.json` `exports` + `sideEffects`）模拟最小按需命名导入，
  * 执行浏览器端 ESM 压缩打包与 Gzip 测量，确保：
- * 1. 每个轻量入口的 Gzip 体积严格控制在独立预算上限内；
+ * 1. 每个轻量入口的 Gzip 体积严格控制在独立预算上限内（Horizon-11 将 `@svadmin/surface` 与
+ *    `@svadmin/ai-elements/contracts` 主预算收敛至原红线的 65% 以下，并新增子路径门禁）；
  * 2. 轻量无头与基础原语入口绝不意外拖入图表、富文本/代码编辑器或重型表格引擎。
  */
 import fs from 'node:fs';
@@ -40,7 +41,33 @@ const ENTRYPOINT_CASES: readonly EntrypointBudgetCase[] = [
       } from '@svadmin/surface';
       export { parseSurfaceDslResilient, createSurfaceParamController, sliceSurfaceContractForIntent };
     `,
-    maxGzipBytes: 49_000,
+    maxGzipBytes: 31_500,
+    forbiddenSubstrings: ['echarts', 'codemirror', 'mermaid', 'vidstack'],
+  },
+  {
+    id: '@svadmin/surface/lang-core (O(delta) lexer + deduplicated prompt compiler + router)',
+    source: `
+      import {
+        createIncrementalOpenUIDeltaLexer,
+        compileDeduplicatedOpenUISystemPrompt,
+        routeSurfaceCatalogByIntent,
+      } from '@svadmin/surface/lang-core';
+      export { createIncrementalOpenUIDeltaLexer, compileDeduplicatedOpenUISystemPrompt, routeSurfaceCatalogByIntent };
+    `,
+    maxGzipBytes: 18_000,
+    forbiddenSubstrings: ['echarts', 'codemirror', 'mermaid', 'vidstack'],
+  },
+  {
+    id: '@svadmin/surface/query (reactive Query pushdown + analytics functions)',
+    source: `
+      import {
+        createReactiveQueryPushdownManager,
+        evaluateOpenUIGroupBy,
+        evaluateOpenUIPivot,
+      } from '@svadmin/surface/query';
+      export { createReactiveQueryPushdownManager, evaluateOpenUIGroupBy, evaluateOpenUIPivot };
+    `,
+    maxGzipBytes: 8_000,
     forbiddenSubstrings: ['echarts', 'codemirror', 'mermaid', 'vidstack'],
   },
   {
@@ -53,7 +80,31 @@ const ENTRYPOINT_CASES: readonly EntrypointBudgetCase[] = [
       } from '@svadmin/ai-elements/contracts';
       export { createGenerativeAdminLoop, deriveResourcePromptSlots, completeIncompleteStreamingMarkdown };
     `,
-    maxGzipBytes: 36_000,
+    maxGzipBytes: 12_000,
+    forbiddenSubstrings: ['echarts', 'codemirror', 'mermaid', 'katex'],
+  },
+  {
+    id: '@svadmin/ai-elements/streaming-state (reduceStreamedSurfaceTurn + createStreamRequest)',
+    source: `
+      import {
+        reduceStreamedSurfaceTurn,
+        createStreamRequest,
+      } from '@svadmin/ai-elements/streaming-state';
+      export { reduceStreamedSurfaceTurn, createStreamRequest };
+    `,
+    maxGzipBytes: 6_000,
+    forbiddenSubstrings: ['echarts', 'codemirror', 'mermaid', 'katex', 'dompurify'],
+  },
+  {
+    id: '@svadmin/ai-elements/markdown-engine (incremental heading cache + grapheme typewriter)',
+    source: `
+      import {
+        createIncrementalHeadingMarkdownCache,
+        createGraphemeTypewriterController,
+      } from '@svadmin/ai-elements/markdown-engine';
+      export { createIncrementalHeadingMarkdownCache, createGraphemeTypewriterController };
+    `,
+    maxGzipBytes: 8_000,
     forbiddenSubstrings: ['echarts', 'codemirror', 'mermaid', 'katex'],
   },
   {

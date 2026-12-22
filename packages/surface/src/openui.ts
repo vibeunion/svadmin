@@ -494,3 +494,45 @@ export {
   type StreamingSvgGuardResult,
   type ThrottledSurfaceAriaLiveOptions,
 } from './openui-streaming-a11y.js';
+export {
+  sanitizeWidgetPropsForStreaming,
+} from './openui-render-isolation.js';
+export {
+  buildLiveSurfaceQueryDescriptors,
+  createLiveSurfaceQueryBridge,
+  extractOpenUIQueryDeclarations,
+  resolveQueryArgsWithParams,
+  type CreateLiveSurfaceQueryBridgeOptions,
+  type HostSurfaceQueryConfig,
+  type ParsedOpenUIQueryOptions,
+} from './openui-live-query-bridge.js';
+export {
+  OPENUI_MARKER_CONTENT,
+  OPENUI_MARKER_CONTEXT,
+  OPENUI_MARKER_END,
+  buildOpenUIV1Message,
+  compileSystemPromptFromSpecJson,
+  exportOpenUISpecJson,
+  extendSurfaceCatalog,
+  parseOpenUIV1Message,
+  stripOpenUIV1MessagesForLLM,
+  type BuildOpenUIV1MessageOptions,
+  type CompilePromptFromStaticSpecOptions,
+  type ExtendSurfaceCatalogOptions,
+  type ExtendedSurfaceCatalog,
+  type OpenUIStaticSpecDocument,
+  type OpenUIV1PersistedContext,
+  type ParseOpenUIV1MessageOptions,
+  type ParsedOpenUIV1Message,
+} from './openui-v1-envelope.js';
+export {
+  escapeNotificationHtml,
+  projectOpenUIToEmailHtml,
+  projectOpenUIToFeishuCardV2,
+  projectOpenUIToSlackBlockKit,
+  projectOpenUIToTeamsAdaptiveCard,
+  type EnterpriseChannelCompileOptions,
+  type FeishuInteractiveCardV2,
+  type SlackBlockKitPayload,
+  type TeamsAdaptiveCardV15,
+} from './openui-enterprise-channels.js';

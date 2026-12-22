@@ -36,6 +36,7 @@
     applyCancelEditableTableRow,
     applyExternalEditableRowValidation,
     buildNewEditableTableRow,
+    fillDownEditableColumnRange,
     findNextEditableTableCell,
     focusEditableTableCellControl,
     reorderEditableTableRows,
@@ -310,6 +311,42 @@
     event.clipboardData?.setData('text/plain', serializeEditableRangeToTsv(rows, columns, selectedRange));
   }
 
+  export function fillDownRange(startRowIndex: number, endRowIndex: number, startColIndex: number, endColIndex = startColIndex): number {
+    const filled = fillDownEditableColumnRange({
+      rows,
+      columns,
+      startRowIndex,
+      endRowIndex,
+      startColIndex,
+      endColIndex,
+    });
+    if (filled.appliedCells.length === 0) return 0;
+    if (editor?.onCell) {
+      for (const cell of filled.appliedCells) editor.onCell(cell.rowIndex, cell.colKey, cell.value);
+    } else {
+      data = filled.nextRows;
+      p.onchange?.(filled.nextRows);
+    }
+    for (const rIdx of new Set(filled.appliedCells.map((c) => c.rowIndex))) {
+      const r = filled.nextRows[rIdx];
+      if (r) validateRowSync(r, rIdx);
+    }
+    return filled.appliedCells.length;
+  }
+
+  function handleCellFillDownKeydown(event: KeyboardEvent, fallbackRowIdx: number, fallbackColIdx: number): void {
+    if (!((event.ctrlKey || event.metaKey) && (event.key === 'd' || event.key === 'D'))) return;
+    if (selectedRange && (selectedRange.start.rowIndex !== selectedRange.end.rowIndex)) {
+      event.preventDefault();
+      fillDownRange(selectedRange.start.rowIndex, selectedRange.end.rowIndex, selectedRange.start.colIndex, selectedRange.end.colIndex);
+      return;
+    }
+    if (fallbackRowIdx > 0) {
+      event.preventDefault();
+      fillDownRange(fallbackRowIdx - 1, fallbackRowIdx, fallbackColIdx, fallbackColIdx);
+    }
+  }
+
   function handleAddRow() {
     if (maxLengthReached) return;
     if (
@@ -564,6 +601,7 @@
                 }}
                 oncopy={handleCellRangeCopy}
                 onpaste={(event) => handleCellTsvPaste(event, rowIndex, colIdx)}
+                onkeydown={(event) => handleCellFillDownKeydown(event, rowIndex, colIdx)}
                 class={cn(
                   'p-1.5 align-top',
                   col.align === 'center' && 'text-center',

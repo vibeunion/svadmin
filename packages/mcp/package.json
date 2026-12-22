@@ -19,8 +19,8 @@
       "default": "./src/index.ts"
     },
     "./design-system": {
-      "types": "./src/design-system-mcp.ts",
-      "default": "./src/design-system-mcp.ts"
+      "types": "./src/design-system-stdio.ts",
+      "default": "./src/design-system-stdio.ts"
     }
   },
   "peerDependencies": {

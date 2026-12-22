@@ -236,6 +236,42 @@ export function resolveEditableTsvClipboardPaste(options: {
   return outcome.appliedCells.length > 0 ? outcome : null;
 }
 
+export function fillDownEditableColumnRange(options: {
+  rows: readonly Record<string, unknown>[];
+  columns: readonly EditableTableColumn[];
+  startRowIndex: number;
+  endRowIndex: number;
+  startColIndex: number;
+  endColIndex?: number;
+}): {
+  nextRows: Record<string, unknown>[];
+  appliedCells: Array<{ rowIndex: number; colKey: string; value: unknown }>;
+} {
+  const r0 = Math.max(0, Math.min(options.startRowIndex, options.endRowIndex));
+  const r1 = Math.min(options.rows.length - 1, Math.max(options.startRowIndex, options.endRowIndex));
+  const c0 = Math.max(0, Math.min(options.startColIndex, options.endColIndex ?? options.startColIndex));
+  const c1 = Math.min(options.columns.length - 1, Math.max(options.startColIndex, options.endColIndex ?? options.startColIndex));
+  if (r1 <= r0 || r0 >= options.rows.length || c0 >= options.columns.length) {
+    return { nextRows: [...options.rows], appliedCells: [] };
+  }
+  const sourceRow = options.rows[r0];
+  if (!sourceRow) return { nextRows: [...options.rows], appliedCells: [] };
+  const nextRows = options.rows.map((r) => ({ ...r }));
+  const appliedCells: Array<{ rowIndex: number; colKey: string; value: unknown }> = [];
+  for (let colIdx = c0; colIdx <= c1; colIdx += 1) {
+    const col = options.columns[colIdx];
+    if (!col) continue;
+    const seedVal = sourceRow[col.key];
+    for (let rowIdx = r0 + 1; rowIdx <= r1; rowIdx += 1) {
+      const targetRow = nextRows[rowIdx];
+      if (!targetRow || !isEditableColumnCellEditable(col, targetRow, rowIdx)) continue;
+      targetRow[col.key] = seedVal;
+      appliedCells.push({ rowIndex: rowIdx, colKey: col.key, value: seedVal });
+    }
+  }
+  return { nextRows, appliedCells };
+}
+
 export function buildNewEditableTableRow(options: {
   columns: readonly EditableTableColumn[];
   rowKey: string;

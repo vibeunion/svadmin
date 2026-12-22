@@ -305,11 +305,32 @@
     commitSelection(next);
   }
 
+  const expandablePageEntries = $derived(
+    pagedRows
+      .map((record, idx) => ({ record, key: getRowKey(record, idx) }))
+      .filter(({ record }) => (expandable?.rowExpandable ? expandable.rowExpandable(record) : true)),
+  );
+  const allPageRowsExpanded = $derived(
+    expandablePageEntries.length > 0 && expandablePageEntries.every(({ key }) => activeExpandedSet.has(key)),
+  );
+
   function toggleExpandRow(record: T, key: string | number): void {
     const isExpanded = activeExpandedSet.has(key);
     const next = isExpanded ? activeExpandedKeys.filter((k) => k !== key) : [...activeExpandedKeys, key];
     if (expandable?.expandedRowKeys === undefined) internalExpandedKeys = next;
     expandable?.onExpand?.(!isExpanded, record);
+    expandable?.onExpandedRowsChange?.(next);
+  }
+
+  function toggleExpandAllRows(): void {
+    if (expandablePageEntries.length === 0) return;
+    const pageKeySet = new Set(expandablePageEntries.map((e) => e.key));
+    const nextExpand = !allPageRowsExpanded;
+    const next = nextExpand
+      ? [...activeExpandedKeys, ...expandablePageEntries.map((e) => e.key).filter((k) => !activeExpandedSet.has(k))]
+      : activeExpandedKeys.filter((k) => !pageKeySet.has(k));
+    if (expandable?.expandedRowKeys === undefined) internalExpandedKeys = next;
+    expandable?.onExpandAll?.(nextExpand, nextExpand ? expandablePageEntries.map((e) => e.record) : []);
     expandable?.onExpandedRowsChange?.(next);
   }
 
@@ -421,6 +442,10 @@
             {leafColumns}
             {stickyMeta}
             {hasDetailExpandCol}
+            showExpandAll={Boolean(expandable?.showExpandAll)}
+            allRowsExpanded={allPageRowsExpanded}
+            expandableRowCount={expandablePageEntries.length}
+            onToggleExpandAll={toggleExpandAllRows}
             {hasCellBorder}
             stickyHeader={Boolean(scroll?.y || virtual)}
             {rowSelection}
@@ -538,7 +563,7 @@
                       col.align === 'center' && 'text-center',
                       col.align === 'right' && 'text-end',
                       col.ellipsis && 'max-w-0 truncate',
-                      size === 'mini' && 'py-1 px-2 text-xs',
+                      size === 'mini' && 'py-[2px] px-2 text-xs',
                       hasCellBorder && 'border-e border-border last:border-e-0',
                       cellMerge.className,
                     )}

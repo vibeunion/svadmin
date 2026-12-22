@@ -1,7 +1,5 @@
-import type { TSchema } from "typebox";
-import { Compile } from "typebox/compile";
-import { Value } from "typebox/value";
 import { decodedJsonPointerToken, jsonPointer, jsonValueIssue } from "./json.js";
+import { checkLiteJsonSchema, validateLiteJsonSchema } from "./json-schema-lite.js";
 import { surfaceSpecSchema } from './schema.js';
 import {
   SURFACE_LIMITS,
@@ -19,7 +17,6 @@ import {
   type SurfaceWidgetDefinition,
 } from "./types.js";
 
-const compiledSurfaceSpec = Compile(surfaceSpecSchema);
 const forbiddenPropertyNames = new Set([
   "class", "className", "color", "href", "html", "innerHTML", "src", "style", "url",
 ]);
@@ -201,7 +198,7 @@ function checkPropsSchema(schema: unknown, data: unknown): boolean {
   if ("Check" in schema && typeof (schema as { Check: (d: unknown) => boolean }).Check === "function") {
     return (schema as { Check: (d: unknown) => boolean }).Check(data);
   }
-  return Value.Check(schema as TSchema, data);
+  return checkLiteJsonSchema(schema, data);
 }
 
 function widgetIssue(
@@ -442,8 +439,9 @@ export function validateSurfaceSpec(
   const unsafeJson = jsonValueIssue(input);
   if (unsafeJson) return { ok: false, issues: [invalidJsonIssue(unsafeJson.path, unsafeJson.message)] };
 
-  if (!compiledSurfaceSpec.Check(input)) {
-    return { ok: false, issues: schemaErrors(compiledSurfaceSpec.Errors(input)) };
+  const specIssues = validateLiteJsonSchema(surfaceSpecSchema, input);
+  if (specIssues.length > 0) {
+    return { ok: false, issues: schemaErrors(specIssues) };
   }
   const spec = input as SurfaceSpec;
 

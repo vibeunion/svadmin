@@ -63,6 +63,7 @@
   } from '../inline-prompt-slots.js';
   import type { LiveOpenUIFenceSnapshot } from '../live-openui-fence.js';
   import type { PersistedOpenUIEnvelopeState } from '../openui-chat-loop.js';
+  import type { StreamedSurfaceTurnState } from '../openui-tool-stream-state.js';
   import {
     compilePromptFromSlots,
     deriveResourcePromptSlots,
@@ -116,6 +117,9 @@
     onRemoveReference?: (id: string) => void;
     pendingApprovals?: readonly PendingGenerativeApproval[];
     onResolveApproval?: (approvalId: string, approved: boolean) => void;
+    artifactAutoOpen?: boolean;
+    onArtifactAutoOpen?: (state: StreamedSurfaceTurnState) => void;
+    onSurfaceTurnStateChange?: (state: StreamedSurfaceTurnState) => void;
     onFeedback?: (turnId: string, rating: CopilotFeedbackRating, prompt: string, responseText: string) => void;
     liveSurfaceSnippet?: Snippet<[LiveOpenUIFenceSnapshot]>;
   };
@@ -149,6 +153,9 @@
     referenceDrawerOpen = $bindable(true),
     onRemoveReference,
     pendingApprovals = [],
+    artifactAutoOpen = true,
+    onArtifactAutoOpen,
+    onSurfaceTurnStateChange,
     onResolveApproval,
     onFeedback,
     liveSurfaceSnippet,
@@ -254,6 +261,12 @@
   const controllerPool = createCopilotSessionControllerPool({
     getEnableMultiTurn: () => enableOpenUIMultiTurn,
     getActiveOpenUIState: () => activeOpenUIState,
+    getArtifactTurnOptions: () => ({ artifactAutoOpen }),
+    onSurfaceTurnStateChange: (sid, st, autoOpenedNow) => {
+      if (sid !== activeSessionId) return;
+      onSurfaceTurnStateChange?.(st);
+      if (autoOpenedNow) onArtifactAutoOpen?.(st);
+    },
     getTurnsForSession: (sid) => (sid === activeSessionId ? turns : (sessions.find((s) => s.id === sid)?.turns ?? [])),
     setTurnsForSession: (sid, updater) => {
       if (sid === activeSessionId) {
@@ -319,6 +332,8 @@
     }
     savePersistedCopilotSessions(effectiveScopeKey, sessions);
   }
+
+  export function dismissArtifactAutoOpen(): StreamedSurfaceTurnState { return controllerPool.dismissArtifactPanel(activeSessionId); }
 
   function close(): void {
     open = false;

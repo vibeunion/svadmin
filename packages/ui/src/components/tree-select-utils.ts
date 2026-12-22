@@ -32,7 +32,7 @@ export interface TreeSelectProps {
   value?: string | number | (string | number)[] | undefined;
   multiple?: boolean | undefined;
   treeCheckable?: boolean | undefined;
-  maxTagCount?: number | undefined;
+  maxTagCount?: number | 'responsive' | undefined;
   maxCount?: number | undefined;
   onMaxCountExceed?: ((attemptedKeys: (string | number)[], maxCount: number) => void) | undefined;
   checkStrictly?: boolean | undefined;

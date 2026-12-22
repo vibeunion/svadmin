@@ -12,6 +12,7 @@
   import { useTranslation } from '@svadmin/core/i18n';
   import { hasComponentConfig, useComponentConfig } from './component-config.js';
   import { componentText } from './component-messages.js';
+  import { resolveOverlayMaskConfig, type OverlayMaskProp } from './use-modal.svelte.js';
 
   interface Props {
     id?: string | undefined;
@@ -32,7 +33,7 @@
     fullscreen?: boolean;
     fullscreenable?: boolean;
     maskClosable?: boolean;
-    mask?: boolean;
+    mask?: OverlayMaskProp;
     escToClose?: boolean;
     closedBy?: 'any' | 'closerequest' | 'none';
     closable?: boolean;
@@ -115,11 +116,12 @@
   const isOkLoading = $derived(confirmLoading || pendingOk);
   const effectiveOpen = $derived(visible !== undefined ? visible : open);
   const effectiveDestroyOnClose = $derived(destroyOnClose ?? unmountOnExit);
+  const maskCfg = $derived(resolveOverlayMaskConfig(mask, maskClosable));
   const anatomy = $derived(
     resolveSemanticAnatomy({
       component: 'Modal',
       props: { open: effectiveOpen, size, loading, draggable, fullscreen },
-      baseClasses: { body: 'svadmin-modal__body svadmin-dialog-body' },
+      baseClasses: { body: 'svadmin-modal__body svadmin-dialog-body', ...(maskCfg.blur ? { overlay: 'backdrop-blur-xs' } : {}) },
       configClassNames: config.semanticClassNames,
       configStyles: config.semanticStyles,
       classNames,
@@ -210,8 +212,8 @@
     {draggable}
     bind:fullscreen
     {fullscreenable}
-    maskClosable={isOkLoading ? false : maskClosable}
-    {mask}
+    maskClosable={isOkLoading ? false : maskCfg.maskClosable}
+    mask={maskCfg.visible}
     escToClose={isOkLoading ? false : escToClose}
     closedBy={isOkLoading ? 'none' : closedBy}
     showCloseButton={closable}
@@ -221,7 +223,7 @@
     {zIndex}
     {afterOpen}
     {afterClose}
-    {classNames}
+    classNames={maskCfg.blur ? { overlay: anatomy.classes.overlay } : classNames}
     styles={slotStyles}
     class={cn('svadmin-modal', className)}
   >

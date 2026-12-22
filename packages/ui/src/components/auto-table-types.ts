@@ -208,6 +208,10 @@ export interface AutoTableProps {
   expandedRowKeys?: (string | number)[];
   /** 非受控模式下的初始展开行 ID。 */
   defaultExpandedRowKeys?: (string | number)[];
+  /** 是否在展开列表头展示全部展开/收起按钮。 */
+  showExpandAll?: boolean | undefined;
+  /** 全部展开/收起动作回调。 */
+  onExpandAll?: ((expanded: boolean, expandedRecords: Record<string, unknown>[]) => void) | undefined;
   /** 展开状态变化回调，参数为记录 ID。 */
   onExpandedRowsChange?: (keys: (string | number)[]) => void;
   /** Externally controlled pagination or pagination config */

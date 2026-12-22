@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
+  import { useComponentConfig } from './component-config.js';
   import type { Snippet } from 'svelte';
   import { onDestroy, tick, untrack } from 'svelte';
   import { snapshotPlainData } from '@svadmin/core/schema';
@@ -62,6 +64,8 @@
     height?: number;
     rowHeight?: number;
     overscan?: number;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'TreeTable'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'TreeTable'>> | undefined;
     class?: string;
   }
 
@@ -96,8 +100,12 @@
     height = 360,
     rowHeight = 40,
     overscan = 4,
+    classNames,
+    styles,
     class: className = '',
   }: Props = $props();
+  const ttConfig = useComponentConfig();
+  const ttAnatomy = $derived(resolveSemanticAnatomy({ component: 'TreeTable', props: {}, configClassNames: ttConfig.semanticClassNames, configStyles: ttConfig.semanticStyles, classNames, styles }));
 
   let expandedKeys = $state<Set<string | number>>(new Set());
   let loadedChildren = $state<Map<TreeTableId, Record<string, unknown>[]>>(new Map());
@@ -417,7 +425,7 @@
   }));
 </script>
 
-<div class={cn('w-full space-y-2', className)}>
+<div class={cn('w-full space-y-2', ttAnatomy.classes.root, className)}>
   <div class="flex items-center justify-between px-1 py-1 text-xs">
     <div class="flex items-center gap-2">
       {#if filterable}

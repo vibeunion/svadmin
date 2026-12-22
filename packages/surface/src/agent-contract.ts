@@ -1,5 +1,5 @@
 import { Type, type TSchema } from 'typebox';
-import { Value } from 'typebox/value';
+import { checkLiteJsonSchema } from './json-schema-lite.js';
 import { escapedJsonPointerToken, jsonValueIssue } from './json.js';
 import {
   surfaceFilterSchema, surfaceIdSchema, surfaceListSourceSchema,
@@ -132,7 +132,7 @@ export function createSurfaceCatalogManifest(catalog: SurfaceCatalog): SurfaceCa
     const propsSchema = surfaceSchemaToJson(widget.propsSchema);
     if (!isClosedObject(propsSchema)) throw new Error(`Widget "${widget.type}" must use a closed object props schema`);
     const examples = widget.examples?.map((props) => {
-      if (jsonValueIssue(props) || !Value.Check(widget.propsSchema, props)) {
+      if (jsonValueIssue(props) || !checkLiteJsonSchema(widget.propsSchema, props)) {
         throw new Error(`Invalid props example for widget "${widget.type}"`);
       }
       return JSON.parse(JSON.stringify(props)) as JsonObject;

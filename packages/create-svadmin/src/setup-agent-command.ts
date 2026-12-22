@@ -21,12 +21,24 @@ import {
   scaffoldPublishableThemePackage,
 } from './tokens-command';
 
-export type SetupAgentTarget = 'default' | 'claude' | 'cursor' | 'all';
+import {
+  buildAgentMcpConfigFiles,
+  buildExtraIdeSkillFiles,
+  checkAgentInstallationFiles,
+  type AgentClientName,
+  type SetupAgentCheckReport,
+  type SetupAgentMode,
+} from './agent-mcp-installer';
+
+export type SetupAgentTarget = AgentClientName;
+export type { AgentClientName, SetupAgentCheckReport, SetupAgentMode };
 
 export interface SetupAgentOptions {
   projectDirectory: string;
   outDir?: string | undefined;
   target: SetupAgentTarget;
+  mode?: SetupAgentMode | undefined;
+  check?: boolean | undefined;
   write: boolean;
   catalog?: readonly DesignComponentSpec[] | undefined;
 }
@@ -34,6 +46,7 @@ export interface SetupAgentOptions {
 export interface GeneratedAgentSkillBundle {
   readonly files: ReadonlyArray<{ readonly relativePath: string; readonly content: string }>;
   readonly componentCount: number;
+  readonly checkReport?: SetupAgentCheckReport | undefined;
 }
 
 function readCliFlag(args: readonly string[], flag: string): string | undefined {
@@ -199,7 +212,11 @@ function buildMainSkillMarkdown(catalog: readonly DesignComponentSpec[]): string
  * 构建分层零幻觉编码智能体技能包文件集合（支持 `skills/svadmin`、`.claude/skills/svadmin` 与 `.cursor/rules/svadmin.mdc`）。
  */
 export function buildAgentSkillBundle(
-  options: Pick<SetupAgentOptions, 'target' | 'outDir' | 'catalog'>,
+  options: Pick<SetupAgentOptions, 'target' | 'outDir' | 'catalog'> & {
+    projectDirectory?: string | undefined;
+    mode?: SetupAgentMode | undefined;
+    check?: boolean | undefined;
+  },
 ): GeneratedAgentSkillBundle {
   const catalog = options.catalog ?? DESIGN_COMPONENT_CATALOG;
   const skillMd = buildMainSkillMarkdown(catalog);
@@ -245,19 +262,36 @@ export function buildAgentSkillBundle(
     files.push({ relativePath: '.cursor/rules/svadmin.mdc', content: cursorMdc });
   }
 
+  const activeMode: SetupAgentMode = options.mode ?? 'skill';
+  const projDir = options.projectDirectory ?? process.cwd();
+  if (activeMode === 'skill' || activeMode === 'both') {
+    const combinedMd = [skillMd.replace(/^---[\s\S]*?---\n+/u, ''), overviewMd, patternsMd, pitfallsRefMd].join('\n');
+    files.push(...buildExtraIdeSkillFiles(options.target, combinedMd));
+  }
+  const finalFiles = activeMode === 'mcp'
+    ? [...buildAgentMcpConfigFiles(projDir, options.target)]
+    : activeMode === 'both'
+      ? [...files, ...buildAgentMcpConfigFiles(projDir, options.target)]
+      : files;
+  const checkReport = options.check
+    ? checkAgentInstallationFiles(projDir, finalFiles.map((f) => f.relativePath))
+    : undefined;
   return {
-    files,
+    files: finalFiles,
     componentCount: catalog.length,
+    ...(checkReport ? { checkReport } : {}),
   };
 }
 
 export function executeSetupAgent(options: SetupAgentOptions): {
   written: string[];
   bundle: GeneratedAgentSkillBundle;
+  files: GeneratedAgentSkillBundle['files'];
+  checkReport?: SetupAgentCheckReport | undefined;
 } {
   const bundle = buildAgentSkillBundle(options);
   const written: string[] = [];
-  if (options.write) {
+  if (options.write && !options.check) {
     for (const file of bundle.files) {
       const absPath = path.resolve(options.projectDirectory, file.relativePath);
       fs.mkdirSync(path.dirname(absPath), { recursive: true });
@@ -265,34 +299,58 @@ export function executeSetupAgent(options: SetupAgentOptions): {
       written.push(absPath);
     }
   }
-  return { written, bundle };
+  return {
+    written,
+    bundle,
+    files: bundle.files,
+    ...(bundle.checkReport ? { checkReport: bundle.checkReport } : {}),
+  };
 }
 
-/** `svadmin setup-agent [--target default|claude|cursor|all] [--out-dir <dir>] [--project-dir <dir>] [--write]` */
+/** `svadmin setup-agent [--client|--target default|claude|cursor|vscode|codex|all] [--mode skill|mcp|both] [--check] [--out-dir <dir>] [--project-dir <dir>] [--write]` */
 export function setupAgentCommand(args: readonly string[]): void {
   const projectDirectory = path.resolve(process.cwd(), readCliFlag(args, '--project-dir') ?? '.');
-  const rawTarget = (readCliFlag(args, '--target') ?? 'default') as SetupAgentTarget;
-  if (!['default', 'claude', 'cursor', 'all'].includes(rawTarget)) {
-    throw new Error(`Invalid --target "${rawTarget}". Expected one of: default, claude, cursor, all`);
+  const rawTarget = (readCliFlag(args, '--client') ?? readCliFlag(args, '--target') ?? 'default') as SetupAgentTarget;
+  if (!['default', 'claude', 'cursor', 'vscode', 'codex', 'all'].includes(rawTarget)) {
+    throw new Error(`Invalid --client/--target "${rawTarget}". Expected one of: default, claude, cursor, vscode, codex, all`);
   }
+  const rawMode = (readCliFlag(args, '--mode') ?? 'skill') as SetupAgentMode;
+  if (!['skill', 'mcp', 'both'].includes(rawMode)) {
+    throw new Error(`Invalid --mode "${rawMode}". Expected one of: skill, mcp, both`);
+  }
+  const check = args.includes('--check');
   const outDir = readCliFlag(args, '--out-dir');
-  const write = args.includes('--write');
+  const write = args.includes('--write') && !check;
 
   const { written, bundle } = executeSetupAgent({
     projectDirectory,
     target: rawTarget,
+    mode: rawMode,
+    check,
     ...(outDir ? { outDir } : {}),
     write,
   });
 
-  console.log(pc.bold(`\nsvadmin setup-agent (${bundle.componentCount} components indexed)`));
+  if (check && bundle.checkReport) {
+    console.log(pc.bold(`\nsvadmin setup-agent --check (${bundle.checkReport.checkedFiles.length} file(s) audited)`));
+    if (!bundle.checkReport.ok) {
+      for (const missing of bundle.checkReport.missingFiles) {
+        console.error(pc.red(`  ✘ missing ${missing}`));
+      }
+      throw new Error(`Agent installation check failed: ${bundle.checkReport.missingFiles.length} missing file(s).`);
+    }
+    console.log(pc.green('  ✔ All expected coding-agent files are installed.\n'));
+    return;
+  }
+
+  console.log(pc.bold(`\nsvadmin setup-agent (${bundle.componentCount} components indexed, mode=${rawMode})`));
   for (const f of bundle.files) {
     console.log(`  ${write ? pc.green('✔ wrote') : pc.cyan('• plan ')} ${f.relativePath}`);
   }
   if (!write) {
-    console.log(pc.yellow('\n  Dry run only; re-run with --write to materialize skill files.\n'));
+    console.log(pc.yellow('\n  Dry run only; re-run with --write to materialize agent files.\n'));
   } else {
-    console.log(pc.green(`\n  ✔ Generated ${written.length} coding-agent skill file(s).\n`));
+    console.log(pc.green(`\n  ✔ Generated ${written.length} coding-agent file(s).\n`));
   }
 }
 

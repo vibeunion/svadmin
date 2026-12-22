@@ -8,7 +8,7 @@
  * 4. 若 `requireApproval === true`，必须等待可信宿主 `onRequestApproval` 人工放行（支持审批前改参并二次校验），
  *    未提供审批回调或被拒绝时绝不触发 `DataProvider.create/update`。
  */
-import { Value } from 'typebox/value';
+import { validateLiteJsonSchema } from './json-schema-lite.js';
 import type {
   JsonObject,
   SurfaceDataProvider,
@@ -124,8 +124,9 @@ export async function executeSurfaceMutation(
   }
 
   let effectiveValues: JsonObject = initialCheck.clean;
-  if (rule.schema && !Value.Check(rule.schema, effectiveValues)) {
-    const firstIssue = [...Value.Errors(rule.schema, effectiveValues)][0];
+  const ruleSchemaIssues = rule.schema ? validateLiteJsonSchema(rule.schema, effectiveValues) : [];
+  if (ruleSchemaIssues.length > 0) {
+    const firstIssue = ruleSchemaIssues[0];
     return {
       ok: false,
       code: 'validation_failed',
@@ -168,7 +169,7 @@ export async function executeSurfaceMutation(
           message: `Edited field "${recheck.badField}" is not in allowedFields for ${binding.resource}.${binding.operation}`,
         };
       }
-      if (rule.schema && !Value.Check(rule.schema, recheck.clean)) {
+      if (rule.schema && validateLiteJsonSchema(rule.schema, recheck.clean).length > 0) {
         return {
           ok: false,
           code: 'validation_failed',

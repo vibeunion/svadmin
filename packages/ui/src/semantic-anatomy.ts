@@ -92,6 +92,27 @@ export interface SemanticSlotMapRegistry {
   readonly ThoughtChain: 'root' | 'item' | 'icon' | 'header' | 'content' | 'footer';
   readonly PromptInput: 'root' | 'header' | 'textarea' | 'toolbar' | 'submit';
   readonly Bubble: 'root' | 'avatar' | 'header' | 'content' | 'footer' | 'extra';
+  readonly SplitGroup: 'root' | 'pane' | 'resizer' | 'handle';
+  readonly TreeTable: 'root' | 'toolbar' | 'header' | 'row' | 'cell' | 'indent' | 'switcher' | 'empty';
+  readonly CheckCard: 'root' | 'header' | 'avatar' | 'title' | 'description' | 'extra' | 'indicator';
+  readonly LightFilter: 'root' | 'item' | 'trigger' | 'clear' | 'dropdown' | 'footer';
+  readonly KpiCard: 'root' | 'header' | 'title' | 'value' | 'trend' | 'sparkline' | 'footer';
+  readonly Divider: 'root' | 'line' | 'text';
+  readonly Countdown: 'root' | 'label' | 'value' | 'separator' | 'suffix';
+  readonly TooltipSingleton: 'root' | 'floater' | 'content' | 'arrow';
+}
+
+export const MINI_DENSITY_METRICS = Object.freeze({
+  controlHeightPx: 24,
+  fontSizePx: 12,
+  horizontalPaddingPx: 6,
+  tableCellVerticalPaddingPx: 2,
+  tableCellHorizontalPaddingPx: 8,
+} as const);
+
+export function resolveMiniDensityStyleVars(enabled = true): string | undefined {
+  if (!enabled) return undefined;
+  return '--svadmin-control-height-mini:24px;--svadmin-font-size-mini:12px;--svadmin-control-px-mini:6px;--svadmin-table-cell-py-mini:2px;--svadmin-table-cell-px-mini:8px;';
 }
 
 export type SemanticComponentName = keyof SemanticSlotMapRegistry;

@@ -122,7 +122,7 @@ describe('Horizon-5 P2 svadmin CLI (block add/diff, theme build, setup-agent)', 
       write: true,
     });
 
-    expect(written.length).toBe(11);
+    expect(written.length).toBe(13);
     const skillMd = fs.readFileSync(path.join(projectDir, 'skills/svadmin/SKILL.md'), 'utf8');
     const overviewMd = fs.readFileSync(
       path.join(projectDir, 'skills/svadmin/overview/architecture-and-tokens.md'),

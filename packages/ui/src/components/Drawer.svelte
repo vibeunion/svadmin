@@ -12,6 +12,7 @@
   import { useTranslation } from '@svadmin/core/i18n';
   import { hasComponentConfig, useComponentConfig } from './component-config.js';
   import { componentText } from './component-messages.js';
+  import { resolveOverlayMaskConfig, type OverlayMaskProp } from './use-modal.svelte.js';
 
   interface Props {
     id?: string | undefined;
@@ -32,7 +33,7 @@
     okButtonProps?: Record<string, unknown>;
     cancelButtonProps?: Record<string, unknown>;
     maskClosable?: boolean;
-    mask?: boolean;
+    mask?: OverlayMaskProp;
     escToClose?: boolean;
     closedBy?: 'any' | 'closerequest' | 'none';
     closable?: boolean;
@@ -117,10 +118,12 @@
   const effectiveOpen = $derived(visible !== undefined ? visible : open);
   const effectiveSide = $derived(placement ?? side);
   const effectiveDestroyOnClose = $derived(destroyOnClose ?? unmountOnExit);
+  const maskCfg = $derived(resolveOverlayMaskConfig(mask, maskClosable));
   const anatomy = $derived(
     resolveSemanticAnatomy({
       component: 'Drawer',
       props: { open: effectiveOpen, side: effectiveSide, loading, resizable },
+      ...(maskCfg.blur ? { baseClasses: { overlay: 'backdrop-blur-xs' } } : {}),
       configClassNames: config.semanticClassNames,
       configStyles: config.semanticStyles,
       classNames,
@@ -207,10 +210,10 @@
   side={effectiveSide}
   {width}
   {height}
-  {mask}
+  mask={maskCfg.visible}
   {closable}
   escToClose={isOkLoading ? false : escToClose}
-  maskClosable={isOkLoading ? false : maskClosable}
+  maskClosable={isOkLoading ? false : maskCfg.maskClosable}
   closedBy={isOkLoading ? 'none' : closedBy}
   destroyOnClose={effectiveDestroyOnClose}
   {loading}

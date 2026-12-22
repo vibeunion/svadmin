@@ -21,6 +21,8 @@
     filterTreeNodes,
     remapTreeFieldNames,
   } from './tree-utils.js';
+  import { computeResponsiveVisibleTagCount, observeContainerInlineWidth } from '../responsive-tag-collapse.js';
+  import ResponsiveOverflowTagsPopover from './ResponsiveOverflowTagsPopover.svelte';
   import TreeSelectDropdown from './TreeSelectDropdown.svelte';
   import {
     applyLoadedTreeOverrides,
@@ -53,9 +55,10 @@
 
   const i18n = useTranslation();
 
-  type LocalProps = Omit<Props, 'value' | 'defaultValue' | 'onchange' | 'onChange'> & {
+  type LocalProps = Omit<Props, 'value' | 'defaultValue' | 'maxTagCount' | 'onchange' | 'onChange'> & {
     value?: TreeSelectEmitValue;
     defaultValue?: TreeSelectEmitValue;
+    maxTagCount?: number | 'responsive' | undefined;
     status?: 'error' | 'warning' | 'normal' | undefined;
     labelInValue?: boolean | undefined;
     tagRender?: Snippet<[{ value: string | number; label: string; closable: boolean; onClose: () => void }]> | undefined;
@@ -183,6 +186,12 @@
   const labeledCache = $derived(buildTreeLabeledCache(value));
   const selectedValues = $derived(resolveTreeSelectedValues(value));
   const selectedLabels = $derived(selectedValues.map((v) => optionMap.get(v)?.label ?? labeledCache.get(v) ?? String(v)));
+  let treeDisplayWidthPx = $state(0);
+  const effectiveMaxTagCount = $derived(
+    maxTagCount === 'responsive'
+      ? computeResponsiveVisibleTagCount(treeDisplayWidthPx, selectedLabels, { reservedTrailingPx: 52 }).visibleCount
+      : maxTagCount,
+  );
   const maxCountReached = $derived(
     effectiveMultiple && maxCount !== undefined && maxCount >= 0 && selectedValues.length >= maxCount,
   );
@@ -546,13 +555,17 @@
               {selectedLabels.length ? selectedLabels.join(', ') : selectPlaceholderText}
             </span>
           </button>
-          <div class="tree-select-display flex flex-wrap items-center gap-1 min-w-0 flex-1">
+          <div
+            use:observeContainerInlineWidth={(w) => { treeDisplayWidthPx = w; }}
+            data-responsive-tags={maxTagCount === 'responsive' ? 'true' : undefined}
+            class="tree-select-display flex flex-wrap items-center gap-1 min-w-0 flex-1"
+          >
             {#if selectedValues.length === 0}
               <span class="text-muted-foreground">
                 {selectPlaceholderText}
               </span>
             {:else if effectiveMultiple}
-              {#each (maxTagCount !== undefined ? selectedValues.slice(0, maxTagCount) : selectedValues) as val (val)}
+              {#each (effectiveMaxTagCount !== undefined ? selectedValues.slice(0, effectiveMaxTagCount) : selectedValues) as val (val)}
                 {@const opt = optionMap.get(val)}
                 {@const lbl = opt?.label ?? labeledCache.get(val) ?? String(val)}
                 {#if tagRender}
@@ -573,17 +586,24 @@
                 </Badge>
                 {/if}
               {/each}
-              {#if maxTagCount !== undefined && selectedValues.length > maxTagCount}
-                {@const omitted = selectedValues.slice(maxTagCount).map((v) => ({ value: v, label: optionMap.get(v)?.label ?? labeledCache.get(v) ?? String(v) }))}
-                <Badge variant="outline" class="h-5 px-1.5 py-0 text-[11px] shrink-0" data-tree-select-omitted-tag>
-                  {#if typeof maxTagPlaceholder === 'function' && maxTagPlaceholder.length <= 1}
-                    {@render (maxTagPlaceholder as Snippet<[{ value: string | number; label: string }[]]>) (omitted)}
-                  {:else if typeof maxTagPlaceholder === 'function'}
-                    {(maxTagPlaceholder as (items: { value: string | number; label: string }[]) => string)(omitted)}
-                  {:else}
-                    +{omitted.length}
-                  {/if}
-                </Badge>
+              {#if effectiveMaxTagCount !== undefined && selectedValues.length > effectiveMaxTagCount}
+                {@const omitted = selectedValues.slice(effectiveMaxTagCount).map((v) => ({ value: v, label: optionMap.get(v)?.label ?? labeledCache.get(v) ?? String(v) }))}
+                {#if maxTagPlaceholder}
+                  <Badge variant="outline" class="h-5 px-1.5 py-0 text-[11px] shrink-0" data-tree-select-omitted-tag>
+                    {#if typeof maxTagPlaceholder === 'function' && maxTagPlaceholder.length <= 1}
+                      {@render (maxTagPlaceholder as Snippet<[{ value: string | number; label: string }[]]>) (omitted)}
+                    {:else if typeof maxTagPlaceholder === 'function'}
+                      {(maxTagPlaceholder as (items: { value: string | number; label: string }[]) => string)(omitted)}
+                    {/if}
+                  </Badge>
+                {:else}
+                  <ResponsiveOverflowTagsPopover
+                    items={omitted.map((item) => ({ key: String(item.value), label: item.label, rawValue: item.value }))}
+                    {disabled}
+                    removeAriaLabel={(lbl) => i18n.t('tree.removeSelection', { label: lbl })}
+                    onRemove={(val, e) => removeSingle(val, e)}
+                  />
+                {/if}
               {/if}
             {:else}
               <span class="truncate text-foreground font-normal">

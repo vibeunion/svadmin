@@ -8,6 +8,7 @@
  * scale computation, and reserves deterministic intrinsic heights from token 0.
  */
 
+import { gateStreamingInlineSvg } from './openui-streaming-a11y.js';
 import type { JsonObject, SurfaceWidget } from './types.js';
 
 export const MAX_RENDERS_SAME_DEPTH = 64;
@@ -235,5 +236,62 @@ export function sanitizeChartSeriesProps(props: JsonObject): {
   return {
     props: (mutated ? next : props) as JsonObject,
     coercedCount,
+  };
+}
+
+function sanitizeInlineSvgInValue(value: unknown, isStreaming: boolean): { value: unknown; heldBack: number } {
+  if (typeof value === 'string') {
+    if (!value.includes('<svg')) return { value, heldBack: 0 };
+    const gated = gateStreamingInlineSvg(value, isStreaming);
+    return { value: gated.safeMarkup, heldBack: gated.heldBackSvgCount };
+  }
+  if (Array.isArray(value)) {
+    let heldBack = 0;
+    let changed = false;
+    const mapped = value.map((item) => {
+      const r = sanitizeInlineSvgInValue(item, isStreaming);
+      if (r.heldBack > 0 || r.value !== item) changed = true;
+      heldBack += r.heldBack;
+      return r.value;
+    });
+    return { value: changed ? mapped : value, heldBack };
+  }
+  if (value && typeof value === 'object') {
+    let heldBack = 0;
+    let changed = false;
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      const r = sanitizeInlineSvgInValue(v, isStreaming);
+      if (r.heldBack > 0 || r.value !== v) changed = true;
+      heldBack += r.heldBack;
+      out[k] = r.value;
+    }
+    return { value: changed ? out : value, heldBack };
+  }
+  return { value, heldBack: 0 };
+}
+
+/**
+ * Combined streaming widget prop sanitizer (`@svadmin/surface` — Horizon-11 `h11-1`):
+ * coerces union-array chart numeric series AND holds back incomplete or geometry-less
+ * inline `<svg>` fragments until closing `</svg>` and valid `viewBox` / dimensions arrive.
+ */
+export function sanitizeWidgetPropsForStreaming(
+  props: JsonObject,
+  isStreaming: boolean,
+): {
+  readonly props: JsonObject;
+  readonly coercedCount: number;
+  readonly heldBackSvgCount: number;
+} {
+  const chartRes = sanitizeChartSeriesProps(props);
+  if (!isStreaming) {
+    return { props: chartRes.props, coercedCount: chartRes.coercedCount, heldBackSvgCount: 0 };
+  }
+  const svgRes = sanitizeInlineSvgInValue(chartRes.props, true);
+  return {
+    props: svgRes.value as JsonObject,
+    coercedCount: chartRes.coercedCount,
+    heldBackSvgCount: svgRes.heldBack,
   };
 }

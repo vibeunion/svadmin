@@ -6,7 +6,7 @@
 
 import { schemaAllowsNull } from './openui-delta-lexer.js';
 import type { OpenUIActionSlotContract } from './openui-compact.js';
-import { buildAcyclicContainerUnionTiers } from './openui-nested-containers.js';
+import { buildAcyclicContainerUnionTiers } from './openui-container-refs.js';
 import type { SurfaceCatalog, SurfacePolicy } from './types.js';
 
 /**

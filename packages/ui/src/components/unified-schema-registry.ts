@@ -7,8 +7,17 @@
  * pipelines and hidden-tab/panel error-reveal metadata from ONE canonical field schema array.
  */
 
+import type { ResourceDefinition } from '@svadmin/core';
 import type { SchemaFormLayoutType } from './auto-form-values.js';
 import type { BetaSchemaColumn, BetaSchemaRule } from './beta-schema-helpers.js';
+import {
+  extractUnifiedFieldsFromResourceDefinition,
+  projectUnifiedFieldsToMCPJsonSchema,
+  projectUnifiedFieldsToResourceDefinition,
+  type ProjectedUnifiedMCPJsonSchema,
+  type UnifiedMCPInputProjectionMode,
+  type UnifiedToResourceDefinitionOptions,
+} from './unified-resource-bridge.js';
 
 export type UnifiedSchemaValueType =
   | 'text'
@@ -129,6 +138,8 @@ export interface UnifiedEntitySchemaRegistry<TRecord extends Record<string, unkn
   ): unknown;
   transformSubmitPayload(storeValues: Readonly<Record<string, unknown>>): Record<string, unknown>;
   resolveErrorRevealContainer(fieldKey: string): UnifiedErrorRevealContainer | undefined;
+  toResourceDefinition(options: UnifiedToResourceDefinitionOptions): ResourceDefinition;
+  toMCPInputJsonSchema(mode?: UnifiedMCPInputProjectionMode): ProjectedUnifiedMCPJsonSchema;
 }
 
 function resolveEnumMeta(
@@ -375,5 +386,30 @@ export function defineUnifiedEntitySchema<
         ...(field.stepIndex !== undefined ? { stepIndex: field.stepIndex } : {}),
       };
     },
+
+    toResourceDefinition(options: UnifiedToResourceDefinitionOptions): ResourceDefinition {
+      return projectUnifiedFieldsToResourceDefinition(fields, options);
+    },
+
+    toMCPInputJsonSchema(mode: UnifiedMCPInputProjectionMode = 'create'): ProjectedUnifiedMCPJsonSchema {
+      return projectUnifiedFieldsToMCPJsonSchema(fields, mode);
+    },
   };
 }
+
+export function defineUnifiedEntitySchemaFromResource<
+  TRecord extends Record<string, unknown> = Record<string, unknown>,
+>(
+  resource: ResourceDefinition,
+): UnifiedEntitySchemaRegistry<TRecord> {
+  return defineUnifiedEntitySchema(extractUnifiedFieldsFromResourceDefinition<TRecord>(resource));
+}
+
+export {
+  extractUnifiedFieldsFromResourceDefinition,
+  projectUnifiedFieldsToMCPJsonSchema,
+  projectUnifiedFieldsToResourceDefinition,
+  type ProjectedUnifiedMCPJsonSchema,
+  type UnifiedMCPInputProjectionMode,
+  type UnifiedToResourceDefinitionOptions,
+};

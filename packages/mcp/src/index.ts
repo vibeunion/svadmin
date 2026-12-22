@@ -28,7 +28,14 @@ import {
   type MCPAppsOptions,
   type MCPAppViewKind,
 } from './mcp-apps';
-import { deriveMCPToolAnnotations, generateMCPTools, normalizeMcpAppsConfig, projectMCPToolSchema } from './tools';
+import {
+  deriveMCPToolAnnotations,
+  generateMCPTools,
+  normalizeMcpAppsConfig,
+  projectMCPToolSchema,
+  projectResourceMCPJsonSchema,
+  type ProjectedResourceMCPJsonSchema,
+} from './tools';
 
 export {
   MCP_APP_CSP,
@@ -54,7 +61,13 @@ export {
   type MCPSurfaceSpecLike,
   type MCPSurfaceWidgetSpec,
 } from './mcp-surface-app';
-export { deriveMCPToolAnnotations, projectMCPToolSchema, scanAgentReadiness };
+export {
+  deriveMCPToolAnnotations,
+  projectMCPToolSchema,
+  projectResourceMCPJsonSchema,
+  scanAgentReadiness,
+  type ProjectedResourceMCPJsonSchema,
+};
 export {
   ANATOMY_MODULES,
   DESIGN_COMPONENT_CATALOG,
@@ -572,3 +585,12 @@ export function createMCPServer(options: MCPServerOptions): MCPServer {
     handleRequest,
   };
 }
+
+export {
+  executeStandaloneDesignSystemMCPTool,
+  handleStandaloneDesignSystemJsonRpc,
+  listStandaloneDesignSystemMCPTools,
+  runStandaloneDesignSystemStdioServer,
+  validateOpenUIDslSnippetOffline,
+  type StandaloneMCPJsonRpcRequest,
+} from './design-system-stdio';
