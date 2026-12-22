@@ -2,7 +2,7 @@
  * `svadmin` 顶层开发者人机工学子命令扩展：
  * - `svadmin block <add|diff|list|pack>` — 一键拉取页面区块源码与三方变更冲突比对
  * - `svadmin theme build` — 从品牌种子色 / W3C DTCG / Figma 双模变量一键构建双模 CSS 与独立主题包
- * - `svadmin setup-agent` — 从单源组件目录自动生成零幻觉编码智能体技能包（`SKILL.md` + 领域参考手册）
+ * - `svadmin setup-agent` — 从单源组件目录自动生成分层编码智能体技能包（`SKILL.md` + `overview/` + `patterns/` + 跨代际迁移对照）
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -42,6 +42,52 @@ function readCliFlag(args: readonly string[], flag: string): string | undefined 
     }
   }
   return undefined;
+}
+
+function buildOverviewArchitectureMarkdown(catalog: readonly DesignComponentSpec[]): string {
+  const categories = [...new Set(catalog.map((c) => c.category))].sort();
+  return [
+    '# SVAdmin Tier-1 Overview: Package Boundaries & Token Architecture',
+    '',
+    'Load this Tier-1 overview first whenever planning a new Svelte 5 admin page, theme customization, or generative UI flow.',
+    '',
+    '## 1. Four-Layer Package Architecture',
+    '- `@svadmin/core`: Pure TypeScript contracts (`DataProvider`, `AuthProvider`, `AccessControlProvider`, `ResourceDefinition`, IANA civil/instant date helpers, and `svadmin-block-registry/v1`).',
+    '- `@svadmin/ui` & `@svadmin/ui/pro`: Enterprise Svelte 5 component system (`' + String(catalog.length) + '` indexed components across `' + categories.join(', ') + '`), context-stacked `PopupPortal` (`ZIndexContext`), geometric hover `safeTriangle`, and 10-step perceptual OKLCH token engine.',
+    '- `@svadmin/surface` & `@svadmin/surface/svelte`: Policy-governed OpenUI Lang v1 runtime (`$var` cross-widget linkage, `OnSelect`, `@Each`, `@First`, `@Last`, `defineOpenUIFunction`, restricted Action slot allowlist, Markdown image URL beacon sanitizer, `@container svadmin-surface` responsive layout, and Artifact revision rollback).',
+    '- `@svadmin/ai-elements`: Multi-session persistent `<CopilotPanel>`, IME-safe `<CopilotInlineSlotComposer>`, custom STT `speechConfig`, structured tool cards, and atomic RFC 6902 AG-UI `STATE_DELTA` patching.',
+    '',
+    '## 2. Perceptual Token & Density System',
+    '- Light & dark palettes derive from a single seed color via OKLCH perceptual scales with optional WCAG 2.1 AA (`4.5:1`) / APCA (`Lc >= 60`) `autoClampContrast` protection.',
+    '- 5-tier surface elevation variables (`--svadmin-bg-1` .. `--svadmin-bg-5`), 4-tier neutral fills (`--svadmin-fill-1` .. `--svadmin-fill-4`), 4-tier text hierarchy (`--svadmin-text-1` .. `--svadmin-text-4`), and `--svadmin-*-rgb` channel triplets support local subtree overrides (`data-theme`, `data-color-scheme`, `data-svadmin-density`) mirrored automatically into portaled overlays.',
+    '- Compact B2B density uses formulaic spatial derivation (`sizeUnit = 4px`, `sizeStep = 2px` in `compact` vs `4px` in `default`), compressing control heights (`32px -> 28px -> 24px`) and table cell padding systematically.',
+    '',
+  ].join('\n');
+}
+
+function buildPatternsAndMigrationMarkdown(): string {
+  return [
+    '# SVAdmin Tier-2 Patterns: Enterprise B2B Recipes & Legacy Migration Diffs',
+    '',
+    '## 1. High-Frequency Enterprise B2B Patterns',
+    '- **Wide Data Table Ergonomics**: Enable `<AutoTable stickyHeader autoRowSpan={["region", "dept"]} exportFormat="xlsx" preserveSelectedRowKeys />`; overflowing wide tables automatically attach a viewport-bottom synchronized sticky horizontal scrollbar.',
+    '- **Non-Blocking & Preflight Form Validation**: Use `{ warningOnly: true }` on field rules for non-blocking warnings, call `form.validateFields(undefined, { validateOnly: true })` to enable/disable submit buttons silently without red field borders, and configure `scrollToFirstError={{ focus: true, offsetTop: 64 }}` for fixed topbars.',
+    '- **High-Volume Pickers**: Pass `virtualListProps={{ height: 240, itemHeight: 32 }}` on `<Cascader>`, `dragToSort` + `saveOnBlur` + `splitOnPaste` on `<RichSelect mode="multiple">`, and `fixedTime` + `clearRangeOnReselect` on `<DateRangeInput showTime />`.',
+    '- **Cross-Widget OpenUI Linkage**: Declare `$selectedRegion = ""` in OpenUI Lang, bind chart/table selection via `OnSelect("salesChart", "region", "$selectedRegion")`, and filter sibling tables via `@Filter(rows, "region", "==", $selectedRegion)` without extra model round-trips.',
+    '- **Structured Copilot Capsule Prompts**: Use `<CopilotInlineSlotComposer template="Audit [resource=orders] over [window:select=7d|24h|30d]" />` for IME-safe, undoable fill-in-the-blank operator workflows.',
+    '',
+    '## 2. Cross-Framework & Legacy Svelte 4 -> Svelte 5 Migration Diffs',
+    '',
+    '| Legacy Imperative / Hook Pattern | SVAdmin Svelte 5 Idiomatic Pattern |',
+    '| --- | --- |',
+    '| `export let value; $: doubled = value * 2;` | `let { value = $bindable(0) }: Props = $props(); const doubled = $derived(value * 2);` |',
+    '| `<slot name="extra" {row} />` | `extra?: Snippet<[Row]>;` + `{@render extra?.(row)}` |',
+    '| Global CSS `.custom-select .inner-dropdown { ... }` | Semantic slot resolver `classNames={{ dropdown: "..." }}` / `styles={{ dropdown: "..." }}` |',
+    '| Hardcoded `z-index: 9999` on nested drawers/modals | Automatic `ZIndexContext` stacking inside `PopupPortal` & `Trigger` |',
+    '| Manual `useForm()` hook + imperative `setFieldsValue` | Declarative `bind:values` or `formRef.validateFields(names, { validateOnly: true })` |',
+    '| Raw HTML/Markdown table dump from LLM chat | Policy-governed `openui` fence + `auditOpenUIDataIntegrity` + `runBoundedOpenUIAutofix` |',
+    '',
+  ].join('\n');
 }
 
 function buildComponentsReferenceMarkdown(catalog: readonly DesignComponentSpec[]): string {
@@ -92,17 +138,16 @@ function buildPitfallsAndGatesMarkdown(): string {
     '- Keep every non-test `.ts` and `.svelte` module at or under **800 lines**.',
     '',
     '## 3. Enterprise Data Table, Select & ProForm Patterns',
-    '- **True `.xlsx` Export**: Use `serializeTableExportXlsx` / `buildStyledMultiSheetXlsxBytes` (or `<AutoTable exportFormat="xlsx" />`) for multi-sheet workbooks with frozen headers, merged cells, number formats, and live summary formulas.',
+    '- **True `.xlsx` Export & Sticky Scroll**: Use `serializeTableExportXlsx` / `<AutoTable exportFormat="xlsx" />` and viewport-bottom sticky horizontal scrollbars for wide operational tables.',
     '- **Hierarchical Row Merging**: Pass `autoRowSpan={["region", "department"]}` on `<AutoTable>` so consecutive equal values merge vertically without bleeding across parent group boundaries.',
-    '- **Batch Paste Tokenization**: `<RichSelect mode="multiple">` and `<ComboboxField multiple>` automatically split multi-line/comma/tab clipboard text against existing options in O(1); customize delimiters via `tokenSeparators`.',
-    '- **Timezone Determinism**: Pass explicit IANA `timeZone` (e.g. `"Asia/Singapore"`, `"America/New_York"`) to `<DatePicker>` / `<DateRangePanel>` and use `zonedDateTimeToUtcIso` / `utcIsoToZonedDateTime` + `createBusinessDateRangePresets({ fiscalYearStartMonth })`.',
-    '- **Scoped vs Global Form Dependencies**: Inside `<ProFormList>`, `<ProFormDependency name="qty">` observes the current row by default; pass `ignoreFormListField` to observe top-level root form fields.',
+    '- **Batch Paste, Drag-Sort & Blur-Commit**: `<RichSelect mode="multiple" dragToSort saveOnBlur>` splits clipboard text in O(1), reorders selected tags via drag-and-drop, and commits pending search input on blur.',
+    '- **Timezone & Fixed-Time Range Determinism**: Pass explicit IANA `timeZone` + `fixedTime` + `clearRangeOnReselect` to `<DateRangeInput showTime />` so inverted date clicks preserve pinned start/end `HH:mm:ss` boundaries.',
+    '- **Form Warning-Only & Preflight Checks**: Combine `warningOnly: true` rules, `validateOnly: true` preflight calls, and `scrollToFirstError={{ focus: true, offsetTop: 64 }}`.',
     '',
-    '## 4. Streaming OpenUI & Multi-Session Copilot',
-    '- Install the live generative UI bridge via `installLiveOpenUISurfaceBridge({ policy, dataProvider })` or mount `<LiveOpenUISurfaceBridge>` directly.',
-    '- OpenUI Lang supports pure client `@` computed calls (`@Count`, `@Sum`, `@Avg`, `@Min`, `@Max`, `@Round`, `@Filter`, `@Sort`, `@Pluck`), dot-path column plucking (`orders.items.amount`), policy-governed `Query(...)` / `Mutation(...)`, sequential `Action([...])`, and 1-click `.svelte` eject (`compileOpenUIProgramToSvelte`).',
-    '- Debug streaming chunks, autofix diffs, `$params` state, and mocked mutations visually with `<OpenUIDevtools>` from `@svadmin/surface/svelte`.',
-    '- Project OpenUI surfaces to A2UI `v0.9` or Matrix `com.xigu.app.card` v1 cards via `projectOpenUIToA2UIMessages` and `projectOpenUIToMatrixAppCard`.',
+    '## 4. Streaming OpenUI v1, Security Guardrails & Multi-Session Copilot',
+    '- OpenUI Lang v1 supports `$var = literal` state shorthand, `OnSelect` cross-widget filtering, `@Each(rows, "item", expr)`, `@First`/`@Last`, continuation-safe multi-line ternaries, and custom `@Func` formatters (`defineOpenUIFunction`).',
+    '- Enforce runtime security and accuracy via `enforceRuntimeActionSlotAllowlist`, `sanitizeOpenUIUrl` / `sanitizeOpenUIMarkdownUrls`, `auditOpenUIDataIntegrity`, and `runBoundedOpenUIAutofix`.',
+    '- Sync agent state deltas atomically via `applyAgUiStateDelta` (RFC 6902) or `createBidirectionalA2UIBridge` (A2UI `v0.9`), and split MCP Apps payloads via `splitMcpAppsToolPayload`.',
     '',
   ].join('\n');
 }
@@ -120,73 +165,76 @@ function buildMainSkillMarkdown(catalog: readonly DesignComponentSpec[]): string
   return [
     '---',
     'name: svadmin',
-    'description: Build, customize, and debug enterprise Svelte 5 admin applications, ProTable/ProForm workflows, streaming OpenUI generative surfaces, and multi-session AI Copilots with SVAdmin.',
+    'description: Build, customize, and debug enterprise Svelte 5 admin applications, ProTable/ProForm workflows, streaming OpenUI v1 generative surfaces, and multi-session AI Copilots with SVAdmin.',
     '---',
     '',
-    '# SVAdmin Coding-Agent Skill',
+    '# SVAdmin Coding-Agent Skill (Tiered Reference Pack)',
     '',
     'Use this skill whenever writing or modifying Svelte 5 pages, resources, data tables, forms, themes, or generative OpenUI / Copilot workflows built on `@svadmin/*`.',
     '',
-    '## Architecture & Package Map',
-    '- `@svadmin/core`: Headless `DataProvider`, `AuthProvider`, `AccessControlProvider`, TypeBox resource contracts, and `svadmin-block-registry/v1` diff engine.',
-    '- `@svadmin/ui` & `@svadmin/ui/pro`: 86 semantic-slot Svelte 5 components (`AdminApp`, `AutoTable`, `VirtualTable`, `AutoForm`, `ProForm`, `StepsForm`, `RichSelect`, `ComboboxField`, `DatePicker`, `ThemeStudio`), styled `.xlsx` export, hierarchical `autoRowSpan`, and dual-`ResizeObserver` Shadow DOM-safe overlays.',
-    '- `@svadmin/surface` & `@svadmin/surface/svelte`: Policy-governed streaming OpenUI Lang runtime, client `@` computed expressions, controlled `Query`/`Mutation` loop, `<LiveOpenUISurfaceBridge>`, `<OpenUIDevtools>`, 1-click `.svelte` eject, and A2UI `v0.9` / Matrix card projection.',
-    '- `@svadmin/ai-elements`: Multi-session persistent `<CopilotPanel>`, `<CopilotConversationsDrawer>`, custom `toolRenderers` domain cards, `<CopilotSkillBar>`, `<ThoughtChain>`, and O(log N) virtualized long threads.',
+    '## Progressive Context Loading Order',
+    '1. **Tier-1 Architecture & Tokens**: Read `overview/architecture-and-tokens.md` first for package boundaries, 5-tier elevation variables, WCAG/APCA contrast guards, and formulaic `compact` density.',
+    '2. **Tier-2 Enterprise Recipes & Migration Diffs**: Read `patterns/enterprise-b2b-and-migration.md` for wide-table, non-blocking form, OpenUI `$var` cross-filtering, structured slot capsule, and legacy migration diffs.',
+    '3. **Tier-3 Exact Component APIs**: Read `references/components-catalog.md` for exact import paths, key props, `$bindable` properties, and semantic `anatomySlots`.',
+    '4. **Tier-4 Guardrails & SSR Gates**: Read `references/pitfalls-and-gates.md` before authoring custom CSS, pure-Node SSR routes, timezone pickers, or OpenUI security policies.',
     '',
     '## Indexed Component Coverage',
     summaryBullets,
-    '',
-    'Read `references/components-catalog.md` for exact import paths, key props, `$bindable` properties, snippets, and semantic `anatomySlots`.',
-    'Read `references/pitfalls-and-gates.md` before writing custom CSS, SSR routes, time-zone pickers, or OpenUI prompts.',
     '',
     '## Workspace CLI Quick Commands',
     '- Pull a page block into local source: `svadmin block add <block-name> --write`',
     '- Compare local edits against upstream block registry: `svadmin block diff <block-name>`',
     '- Compile dual-mode OKLCH / DTCG / Figma theme CSS: `svadmin theme build --seed "#2563eb" --out src/theme.css`',
-    '- Refresh this AI coding skill pack: `svadmin setup-agent --write`',
+    '- Refresh this tiered AI coding skill pack: `svadmin setup-agent --write`',
     '',
   ].join('\n');
 }
 
 /**
- * 构建零幻觉编码智能体技能包文件集合（支持 `skills/svadmin`、`.claude/skills/svadmin` 与 `.cursor/rules/svadmin.mdc`）。
+ * 构建分层零幻觉编码智能体技能包文件集合（支持 `skills/svadmin`、`.claude/skills/svadmin` 与 `.cursor/rules/svadmin.mdc`）。
  */
 export function buildAgentSkillBundle(
   options: Pick<SetupAgentOptions, 'target' | 'outDir' | 'catalog'>,
 ): GeneratedAgentSkillBundle {
   const catalog = options.catalog ?? DESIGN_COMPONENT_CATALOG;
   const skillMd = buildMainSkillMarkdown(catalog);
+  const overviewMd = buildOverviewArchitectureMarkdown(catalog);
+  const patternsMd = buildPatternsAndMigrationMarkdown();
   const catalogRefMd = buildComponentsReferenceMarkdown(catalog);
   const pitfallsRefMd = buildPitfallsAndGatesMarkdown();
 
   const files: Array<{ relativePath: string; content: string }> = [];
   const baseDir = options.outDir ?? 'skills/svadmin';
 
-  if (options.target === 'default' || options.target === 'all') {
+  const pushTieredSkillDir = (dirPrefix: string) => {
     files.push(
-      { relativePath: path.posix.join(baseDir, 'SKILL.md'), content: skillMd },
-      { relativePath: path.posix.join(baseDir, 'references/components-catalog.md'), content: catalogRefMd },
-      { relativePath: path.posix.join(baseDir, 'references/pitfalls-and-gates.md'), content: pitfallsRefMd },
+      { relativePath: path.posix.join(dirPrefix, 'SKILL.md'), content: skillMd },
+      { relativePath: path.posix.join(dirPrefix, 'overview/architecture-and-tokens.md'), content: overviewMd },
+      { relativePath: path.posix.join(dirPrefix, 'patterns/enterprise-b2b-and-migration.md'), content: patternsMd },
+      { relativePath: path.posix.join(dirPrefix, 'references/components-catalog.md'), content: catalogRefMd },
+      { relativePath: path.posix.join(dirPrefix, 'references/pitfalls-and-gates.md'), content: pitfallsRefMd },
     );
+  };
+
+  if (options.target === 'default' || options.target === 'all') {
+    pushTieredSkillDir(baseDir);
   }
 
   if (options.target === 'claude' || options.target === 'all') {
-    files.push(
-      { relativePath: '.claude/skills/svadmin/SKILL.md', content: skillMd },
-      { relativePath: '.claude/skills/svadmin/references/components-catalog.md', content: catalogRefMd },
-      { relativePath: '.claude/skills/svadmin/references/pitfalls-and-gates.md', content: pitfallsRefMd },
-    );
+    pushTieredSkillDir('.claude/skills/svadmin');
   }
 
   if (options.target === 'cursor' || options.target === 'all') {
     const cursorMdc = [
       '---',
-      'description: SVAdmin Svelte 5 enterprise UI, OpenUI Lang, and ProTable/ProForm coding conventions',
+      'description: SVAdmin Svelte 5 enterprise UI, OpenUI Lang v1, and ProTable/ProForm coding conventions',
       'globs: ["**/*.svelte", "**/*.ts"]',
       'alwaysApply: false',
       '---',
       '',
       skillMd.replace(/^---[\s\S]*?---\n+/u, ''),
+      overviewMd,
+      patternsMd,
       pitfallsRefMd,
     ].join('\n');
     files.push({ relativePath: '.cursor/rules/svadmin.mdc', content: cursorMdc });

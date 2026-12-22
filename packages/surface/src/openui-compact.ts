@@ -18,6 +18,11 @@ import {
 } from './openui-controlled-ast.js';
 import { OPENUI_CONTROL_MACROS, compileBidirectionalControlMacro } from './openui-controls.js';
 import {
+  compileTernaryConditionToVisibility,
+  isMultiLineStatementContinuation,
+  parseTopLevelTernaryStatement,
+} from './openui-lang-v1.js';
+import {
   coerceSurfaceParamValue,
   validateSurfaceParamBindings,
   type SurfaceParamActionBinding,
@@ -415,18 +420,25 @@ export function parseReactiveOpenUISurface(
   const sigByOpenUi = new Map(signatures.map((s) => [s.openUiName, s]));
   const defByType = new Map(options.catalog.widgets.map((w) => [w.type, w]));
 
-  const lines = input
+  const rawLines = input
     .split(/\r?\n/u)
     .map((l) => l.trim())
     .filter((l) => l.length > 0 && !l.startsWith('//'));
+
+  const lines: string[] = [];
+  for (let i = 0; i < rawLines.length; i += 1) {
+    let current = rawLines[i] ?? '';
+    while (i + 1 < rawLines.length && isMultiLineStatementContinuation(current, rawLines.slice(i + 1).join('\n'))) {
+      i += 1;
+      current = `${current} ${rawLines[i] ?? ''}`;
+    }
+    lines.push(current);
+  }
 
   if (lines.length === 0 || lines.length > OPENUI_LIMITS.statements) {
     throw new SurfaceOpenUIError('syntax', 'Empty or oversized OpenUI Surface statement list');
   }
 
-  const statements = lines.map((line) =>
-    parseSharedOpenUIStatement(line, (tag, args) => createOpenUIActionInvocation(tag, args)),
-  );
   const params = new Map<string, SurfaceParamDefinition>();
   const filterBindings: SurfaceParamFilterBinding[] = [];
   const visibilityBindings: SurfaceWidgetVisibilityBinding[] = [];
@@ -436,9 +448,42 @@ export function parseReactiveOpenUISurface(
   const mutationBindings: Record<string, SurfaceMutationBinding> = {};
   const computedValues: Record<string, unknown> = {};
   const validatedActions: OpenUIActionInvocation[] = [];
+  const ternaryAliasExpansion = new Map<string, readonly string[]>();
   let rootCall: ParsedOpenUICall | undefined;
 
-  for (const stmt of statements) {
+  for (const line of lines) {
+    const maybeTernary = parseTopLevelTernaryStatement(line);
+    if (maybeTernary && !maybeTernary.lhs.startsWith('$') && maybeTernary.lhs !== 'root') {
+      const visPair = compileTernaryConditionToVisibility(maybeTernary.conditionText);
+      if (visPair) {
+        const knownSourceIds = new Set([...sourcesByVar.values()].map((s) => s.id));
+        const expandedVars: string[] = [];
+        const compileBranch = (branchExpr: string, suffix: string, cond: typeof visPair.truthy): void => {
+          if (branchExpr === 'null') return;
+          const branchStmt = parseSharedOpenUIStatement(
+            `${maybeTernary.lhs}${suffix} = ${branchExpr}`,
+            (tag, args) => createOpenUIActionInvocation(tag, args),
+          );
+          const bSig = sigByOpenUi.get(branchStmt.callee);
+          const bDef = bSig ? defByType.get(bSig.widgetType) : undefined;
+          if (!bSig || !bDef) {
+            throw new SurfaceOpenUIError('unsupported', `Unregistered OpenUI component "${branchStmt.callee}"`);
+          }
+          const node = instantiateCompactWidget(bSig, bDef, branchStmt.args, knownSourceIds);
+          const varKey = `${maybeTernary.lhs}${suffix}`;
+          widgetsByVar.set(varKey, node);
+          expandedVars.push(varKey);
+          visibilityBindings.push({ widgetId: node.id, condition: cond });
+        };
+        compileBranch(maybeTernary.truthyBranchText, maybeTernary.falsyBranchText === 'null' ? '' : '__truthy', visPair.truthy);
+        compileBranch(maybeTernary.falsyBranchText, '__falsy', visPair.falsy);
+        if (expandedVars.length > 0) {
+          ternaryAliasExpansion.set(maybeTernary.lhs, expandedVars);
+        }
+        continue;
+      }
+    }
+    const stmt = parseSharedOpenUIStatement(line, (tag, args) => createOpenUIActionInvocation(tag, args));
     if (stmt.callee === 'Query') {
       const compiledQuery = compileControlledOpenUIQuery(stmt.lhs, stmt.args, options.policy);
       sourcesByVar.set(stmt.lhs, compiledQuery.source);
@@ -539,8 +584,27 @@ export function parseReactiveOpenUISurface(
       continue;
     }
 
+    if (stmt.callee === 'OnSelect') {
+      const [widgetId, payloadField, rawParam, toggleFlag] = stmt.args;
+      if (
+        typeof widgetId !== 'string' ||
+        typeof payloadField !== 'string' ||
+        typeof rawParam !== 'string' ||
+        !rawParam.trim()
+      ) {
+        throw new SurfaceOpenUIError('syntax', 'OnSelect requires (widgetId, field, "$param", toggleOnRepeat?)');
+      }
+      actionBindings.push({
+        widgetId,
+        event: 'select-record',
+        paramMap: { [payloadField]: rawParam.replace(/^\$/u, '') },
+        toggleOnRepeat: typeof toggleFlag === 'boolean' ? toggleFlag : true,
+      });
+      continue;
+    }
+
     if (stmt.callee === 'BindAction') {
-      const [widgetId, event, paramMap] = stmt.args;
+      const [widgetId, event, paramMap, toggleFlag] = stmt.args;
       if (
         typeof widgetId !== 'string' ||
         (event !== 'select-record' && event !== 'submit-values') ||
@@ -551,10 +615,15 @@ export function parseReactiveOpenUISurface(
       ) {
         throw new SurfaceOpenUIError('syntax', 'BindAction requires (widgetId, "select-record"|"submit-values", paramMap)');
       }
+      const cleanMap: Record<string, string> = {};
+      for (const [k, v] of Object.entries(paramMap as Record<string, unknown>)) {
+        if (typeof v === 'string') cleanMap[k] = v.replace(/^\$/u, '');
+      }
       actionBindings.push({
         widgetId,
         event,
-        paramMap: paramMap as Record<string, string>,
+        paramMap: cleanMap,
+        ...(typeof toggleFlag === 'boolean' ? { toggleOnRepeat: toggleFlag } : {}),
       });
       continue;
     }
@@ -613,10 +682,14 @@ export function parseReactiveOpenUISurface(
   });
 
   const visByWidget = new Map(visibilityBindings.map((v) => [v.widgetId, v.condition]));
-  const widgets: SurfaceWidget[] = rawWidgets.map((ref) => {
-    const base = isOpenUIRefToken(ref) ? widgetsByVar.get(ref.__ref) : undefined;
+  const expandedWidgetRefs = rawWidgets.flatMap((ref) => {
+    if (!isOpenUIRefToken(ref)) throw new SurfaceOpenUIError('syntax', `Unresolved Widget reference "${String(ref)}"`);
+    return ternaryAliasExpansion.get(ref.__ref) ?? [ref.__ref];
+  });
+  const widgets: SurfaceWidget[] = expandedWidgetRefs.map((varName) => {
+    const base = widgetsByVar.get(varName);
     if (!base) {
-      throw new SurfaceOpenUIError('syntax', `Unresolved Widget reference "${isOpenUIRefToken(ref) ? ref.__ref : String(ref)}"`);
+      throw new SurfaceOpenUIError('syntax', `Unresolved Widget reference "${varName}"`);
     }
     const cond = visByWidget.get(base.id);
     return cond ? { ...base, visibleWhen: cond } : base;

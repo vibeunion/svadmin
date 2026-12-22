@@ -170,6 +170,30 @@
   let dragDropPosition = $state<'before' | 'after' | null>(null);
   let containerScrollLeft = $state(0);
   let containerViewportWidth = $state(960);
+  let horizontalScrollWidth = $state(0);
+  let stickyScrollbarEl = $state<HTMLDivElement | null>(null);
+  let syncingScrollSource: 'table' | 'bar' | null = null;
+
+  function getTableScrollContainer(): HTMLElement | null {
+    return desktopTableEl?.querySelector<HTMLElement>('[data-slot="table-container"]') ?? null;
+  }
+
+  $effect(() => {
+    const host = desktopTableEl;
+    if (!host || typeof ResizeObserver === 'undefined') return;
+    const scroller = getTableScrollContainer();
+    if (!scroller) return;
+    const syncMetrics = () => {
+      horizontalScrollWidth = scroller.scrollWidth;
+      if (scroller.clientWidth > 0) containerViewportWidth = scroller.clientWidth;
+    };
+    syncMetrics();
+    const ro = new ResizeObserver(syncMetrics);
+    ro.observe(scroller);
+    const tableNode = scroller.querySelector('table');
+    if (tableNode) ro.observe(tableNode);
+    return () => ro.disconnect();
+  });
   let focusedCell = $state<GridCellCoord | null>(null);
   let anchorCell = $state<GridCellCoord | null>(null);
   const dataColumnIds = $derived(visibleLeafColumnIds.filter((colId) => !colId.startsWith('_')));
@@ -288,9 +312,13 @@
     oncontainerscroll={(event: Event) => {
       const el = event.currentTarget as HTMLElement;
       if (virtual) onVirtualScrollTopChange(el.scrollTop);
-      if (columnVirtualization) {
-        containerScrollLeft = el.scrollLeft;
-        if (el.clientWidth > 0) containerViewportWidth = el.clientWidth;
+      containerScrollLeft = el.scrollLeft;
+      horizontalScrollWidth = el.scrollWidth;
+      if (el.clientWidth > 0) containerViewportWidth = el.clientWidth;
+      if (stickyScrollbarEl && syncingScrollSource !== 'bar' && Math.abs(stickyScrollbarEl.scrollLeft - el.scrollLeft) > 0.5) {
+        syncingScrollSource = 'table';
+        stickyScrollbarEl.scrollLeft = el.scrollLeft;
+        queueMicrotask(() => { if (syncingScrollSource === 'table') syncingScrollSource = null; });
       }
     }}
   >
@@ -714,10 +742,41 @@
       />
     {/if}
   </TableUI.Root>
+  {#if !virtual && !stickyHeader && horizontalScrollWidth > containerViewportWidth + 2}
+    <div
+      bind:this={stickyScrollbarEl}
+      class="svadmin-sticky-x-scrollbar"
+      data-testid="svadmin-sticky-horizontal-scrollbar"
+      aria-hidden="true"
+      onscroll={(e) => {
+        const bar = e.currentTarget as HTMLDivElement;
+        const scroller = getTableScrollContainer();
+        if (scroller && syncingScrollSource !== 'table' && Math.abs(scroller.scrollLeft - bar.scrollLeft) > 0.5) {
+          syncingScrollSource = 'bar';
+          scroller.scrollLeft = bar.scrollLeft;
+          containerScrollLeft = bar.scrollLeft;
+          queueMicrotask(() => { if (syncingScrollSource === 'bar') syncingScrollSource = null; });
+        }
+      }}
+    >
+      <div style={`width:${horizontalScrollWidth}px;height:1px;`}></div>
+    </div>
+  {/if}
 </div>
 
 <style>
   :global(.svadmin-auto-table__desktop[data-stripe="true"] tbody tr[data-svadmin-table-row]:nth-child(even):not([data-state="selected"]):not(:hover) > td[data-slot="table-cell"]) {
     background: var(--svadmin-fill-1, var(--muted));
+  }
+  .svadmin-sticky-x-scrollbar {
+    position: sticky;
+    bottom: 0;
+    z-index: 25;
+    width: 100%;
+    height: 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    background: color-mix(in oklch, var(--card) 86%, transparent);
+    border-top: 1px solid var(--border);
   }
 </style>

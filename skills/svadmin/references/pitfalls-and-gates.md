@@ -12,14 +12,13 @@
 - Keep every non-test `.ts` and `.svelte` module at or under **800 lines**.
 
 ## 3. Enterprise Data Table, Select & ProForm Patterns
-- **True `.xlsx` Export**: Use `serializeTableExportXlsx` / `buildStyledMultiSheetXlsxBytes` (or `<AutoTable exportFormat="xlsx" />`) for multi-sheet workbooks with frozen headers, merged cells, number formats, and live summary formulas.
+- **True `.xlsx` Export & Sticky Scroll**: Use `serializeTableExportXlsx` / `<AutoTable exportFormat="xlsx" />` and viewport-bottom sticky horizontal scrollbars for wide operational tables.
 - **Hierarchical Row Merging**: Pass `autoRowSpan={["region", "department"]}` on `<AutoTable>` so consecutive equal values merge vertically without bleeding across parent group boundaries.
-- **Batch Paste Tokenization**: `<RichSelect mode="multiple">` and `<ComboboxField multiple>` automatically split multi-line/comma/tab clipboard text against existing options in O(1); customize delimiters via `tokenSeparators`.
-- **Timezone Determinism**: Pass explicit IANA `timeZone` (e.g. `"Asia/Singapore"`, `"America/New_York"`) to `<DatePicker>` / `<DateRangePanel>` and use `zonedDateTimeToUtcIso` / `utcIsoToZonedDateTime` + `createBusinessDateRangePresets({ fiscalYearStartMonth })`.
-- **Scoped vs Global Form Dependencies**: Inside `<ProFormList>`, `<ProFormDependency name="qty">` observes the current row by default; pass `ignoreFormListField` to observe top-level root form fields.
+- **Batch Paste, Drag-Sort & Blur-Commit**: `<RichSelect mode="multiple" dragToSort saveOnBlur>` splits clipboard text in O(1), reorders selected tags via drag-and-drop, and commits pending search input on blur.
+- **Timezone & Fixed-Time Range Determinism**: Pass explicit IANA `timeZone` + `fixedTime` + `clearRangeOnReselect` to `<DateRangeInput showTime />` so inverted date clicks preserve pinned start/end `HH:mm:ss` boundaries.
+- **Form Warning-Only & Preflight Checks**: Combine `warningOnly: true` rules, `validateOnly: true` preflight calls, and `scrollToFirstError={{ focus: true, offsetTop: 64 }}`.
 
-## 4. Streaming OpenUI & Multi-Session Copilot
-- Install the live generative UI bridge via `installLiveOpenUISurfaceBridge({ policy, dataProvider })` or mount `<LiveOpenUISurfaceBridge>` directly.
-- OpenUI Lang supports pure client `@` computed calls (`@Count`, `@Sum`, `@Avg`, `@Min`, `@Max`, `@Round`, `@Filter`, `@Sort`, `@Pluck`), dot-path column plucking (`orders.items.amount`), policy-governed `Query(...)` / `Mutation(...)`, sequential `Action([...])`, and 1-click `.svelte` eject (`compileOpenUIProgramToSvelte`).
-- Debug streaming chunks, autofix diffs, `$params` state, and mocked mutations visually with `<OpenUIDevtools>` from `@svadmin/surface/svelte`.
-- Project OpenUI surfaces to A2UI `v0.9` or Matrix `com.xigu.app.card` v1 cards via `projectOpenUIToA2UIMessages` and `projectOpenUIToMatrixAppCard`.
+## 4. Streaming OpenUI v1, Security Guardrails & Multi-Session Copilot
+- OpenUI Lang v1 supports `$var = literal` state shorthand, `OnSelect` cross-widget filtering, `@Each(rows, "item", expr)`, `@First`/`@Last`, continuation-safe multi-line ternaries, and custom `@Func` formatters (`defineOpenUIFunction`).
+- Enforce runtime security and accuracy via `enforceRuntimeActionSlotAllowlist`, `sanitizeOpenUIUrl` / `sanitizeOpenUIMarkdownUrls`, `auditOpenUIDataIntegrity`, and `runBoundedOpenUIAutofix`.
+- Sync agent state deltas atomically via `applyAgUiStateDelta` (RFC 6902) or `createBidirectionalA2UIBridge` (A2UI `v0.9`), and split MCP Apps payloads via `splitMcpAppsToolPayload`.

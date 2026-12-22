@@ -73,6 +73,8 @@ export interface SurfaceParamActionBinding {
   readonly event: 'select-record' | 'submit-values';
   /** 将组件交互负载中的字段名映射到受控参数槽名称（例如 `{ status: 'statusFilter' }`）。 */
   readonly paramMap: Readonly<Record<string, string>>;
+  /** 再次点击已选中的同一图表柱条/数据行时，自动重置回参数默认值（默认 `select-record` 为 `true`）。 */
+  readonly toggleOnRepeat?: boolean;
 }
 
 export interface SurfaceWidgetVisibilityBinding {
@@ -423,6 +425,7 @@ export function isSurfaceWidgetVisible(
 export function resolveSurfaceInteractionParamPatch(
   bindings: SurfaceParamBindingsSpec,
   event: SurfaceInteractionEvent,
+  currentValues?: SurfaceParamValues,
 ): Record<string, JsonPrimitive> | null {
   const actions = bindings.actions;
   if (!actions || actions.length === 0) return null;
@@ -432,6 +435,7 @@ export function resolveSurfaceInteractionParamPatch(
 
   for (const action of actions) {
     if (action.widgetId !== event.widgetId || action.event !== event.type) continue;
+    const shouldToggle = action.toggleOnRepeat ?? (event.type === 'select-record');
     for (const [payloadField, paramName] of Object.entries(action.paramMap)) {
       if (!Object.hasOwn(payload, payloadField)) continue;
       const def = paramDefs.get(paramName);
@@ -439,7 +443,12 @@ export function resolveSurfaceInteractionParamPatch(
       const checked = coerceSurfaceParamValue(def, payload[payloadField]);
       if (!checked.ok) continue;
       patch ??= {};
-      patch[paramName] = checked.value;
+      const activeVal = currentValues && Object.hasOwn(currentValues, paramName) ? currentValues[paramName] : undefined;
+      if (shouldToggle && activeVal !== undefined && activeVal === checked.value && activeVal !== def.defaultValue) {
+        patch[paramName] = def.defaultValue;
+      } else {
+        patch[paramName] = checked.value;
+      }
     }
   }
   return patch;
@@ -634,7 +643,7 @@ export function createSurfaceParamController(
       return commit(next, changed);
     },
     applyInteraction(event) {
-      const patch = resolveSurfaceInteractionParamPatch(bindings, event);
+      const patch = resolveSurfaceInteractionParamPatch(bindings, event, currentParams);
       if (!patch) return null;
       const changed = Object.keys(patch);
       return commit({ ...currentParams, ...patch }, changed);

@@ -33,6 +33,10 @@ export interface RichSelectProps {
   tokenSeparators?: string[] | undefined;
   /** 多选或配置 `tokenSeparators` 时，粘贴多行/分隔符文本自动拆分为批量选中项（默认 `true`） */
   splitOnPaste?: boolean | undefined;
+  /** 多选模式下允许拖拽已选标签调整顺序（默认 `false`）。 */
+  dragToSort?: boolean | undefined;
+  /** 搜索或创建模式下输入框失焦时自动将非空输入固化为标签或匹配项（默认 `false`）。 */
+  saveOnBlur?: boolean | undefined;
   labelInValue?: boolean | undefined;
   optionLabelProp?: string | undefined;
   popupMatchSelectWidth?: boolean | number | undefined;
@@ -279,4 +283,24 @@ export function evaluateRichSelectTriggerKeydown(options: {
     if (last !== undefined) return { type: 'remove-last', value: last };
   }
   return null;
+}
+
+export function reorderSelectedTagValues<T extends string | number>(
+  selectedArray: readonly T[],
+  fromIndex: number,
+  toIndex: number,
+): T[] {
+  if (
+    fromIndex === toIndex ||
+    fromIndex < 0 ||
+    toIndex < 0 ||
+    fromIndex >= selectedArray.length ||
+    toIndex >= selectedArray.length
+  ) {
+    return [...selectedArray];
+  }
+  const next = [...selectedArray];
+  const [moved] = next.splice(fromIndex, 1);
+  if (moved !== undefined) next.splice(toIndex, 0, moved);
+  return next;
 }

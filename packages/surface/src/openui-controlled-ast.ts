@@ -37,6 +37,15 @@ export const COMPUTED_FN_NAMES: ReadonlySet<string> = new Set([
   '@Filter',
   '@Sort',
   '@Pluck',
+  '@First',
+  '@Last',
+  '@Each',
+  '@FormatNumber',
+  '@FormatCurrency',
+  '@FormatPercent',
+  '@FormatDate',
+  '@Coalesce',
+  '@Concat',
 ]);
 
 export interface OpenUIRefToken {
@@ -214,6 +223,23 @@ export function parseSharedOpenUIStatement<TAction>(
     throw new SurfaceOpenUIError('syntax', `Invalid declaration identifier "${String(lhs ?? '')}"`);
   }
   take('=');
+  const firstRhs = tokens[at];
+  if (
+    PARAM_TOKEN_RE.test(lhs) &&
+    firstRhs !== undefined &&
+    tokens[at + 1] === undefined &&
+    (firstRhs.startsWith('"') || /^(?:-?[0-9]|true$|false$|null$)/u.test(firstRhs))
+  ) {
+    at += 1;
+    const literalVal = JSON.parse(firstRhs) as JsonPrimitive;
+    const inferredKind =
+      typeof literalVal === 'number'
+        ? 'number'
+        : typeof literalVal === 'boolean'
+          ? 'boolean'
+          : 'string';
+    return { lhs, callee: 'Param', args: [inferredKind, literalVal] };
+  }
   const callee = tokens[at++];
   if (!callee || !IDENT_RE.test(callee)) {
     throw new SurfaceOpenUIError('syntax', 'Expected component/helper call');

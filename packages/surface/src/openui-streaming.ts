@@ -5,6 +5,12 @@
 
 import type { SurfacePendingWidget } from './dsl.js';
 import { isJsonValue } from './json.js';
+import {
+  areChartDataRefsResolved,
+  compileTernaryConditionToVisibility,
+  isMultiLineStatementContinuation,
+  parseTopLevelTernaryStatement,
+} from './openui-lang-v1.js';
 import type { SurfaceMutationBinding } from './mutations.js';
 import {
   createCompactOpenUISignatureManifest,
@@ -70,6 +76,7 @@ export interface StreamingOpenUISurfaceSnapshot {
   readonly partialWidget: PartialStreamingWidgetSnapshot | null;
   readonly unresolvedRefs: readonly string[];
   readonly validatedActions: readonly OpenUIActionInvocation[];
+  readonly chartDataRefsResolved?: boolean;
   readonly mutationBindings?: Readonly<Record<string, SurfaceMutationBinding>>;
   readonly computedValues?: Readonly<Record<string, unknown>>;
 }
@@ -146,7 +153,11 @@ export function splitBalancedOpenUIStatements(buffer: string): {
     else if (ch === '{') braceDepth += 1;
     else if (ch === '}') braceDepth = Math.max(0, braceDepth - 1);
     else if (ch === '\n' && parenDepth === 0 && bracketDepth === 0 && braceDepth === 0) {
-      const candidate = buffer.slice(stmtStart, i).trim();
+      const rawSlice = buffer.slice(stmtStart, i);
+      if (isMultiLineStatementContinuation(rawSlice, buffer.slice(i + 1))) {
+        continue;
+      }
+      const candidate = rawSlice.trim();
       if (candidate && !candidate.startsWith('//')) {
         completed.push(candidate);
       }
@@ -158,7 +169,17 @@ export function splitBalancedOpenUIStatements(buffer: string): {
   if (!tail || tail.startsWith('//')) {
     return { completed, pendingBuffer: '' };
   }
-  if (!inString && !inLineComment && parenDepth === 0 && bracketDepth === 0 && braceDepth === 0 && tail.endsWith(')')) {
+  const isCompleteBalancedTail =
+    !inString &&
+    !inLineComment &&
+    parenDepth === 0 &&
+    bracketDepth === 0 &&
+    braceDepth === 0 &&
+    !isMultiLineStatementContinuation(tail, '') &&
+    (tail.endsWith(')') ||
+      /^\$[A-Za-z_][A-Za-z0-9_]{0,63}\s*=\s*(?:null|true|false|-?\d+(?:\.\d+)?|"(?:[^"\\]|\\.)*")$/u.test(tail) ||
+      /:\s*null$/u.test(tail));
+  if (isCompleteBalancedTail) {
     completed.push(tail);
     return { completed, pendingBuffer: '' };
   }
@@ -320,8 +341,45 @@ export function parseStreamingOpenUISurface(
   const orderedWidgetVars: string[] = [];
   const validatedActions: OpenUIActionInvocation[] = [];
   let rootCall: ParsedOpenUICall | undefined;
+  const ternaryAliasExpansion = new Map<string, readonly string[]>();
 
   for (const stmtText of completed) {
+    const maybeTernary = parseTopLevelTernaryStatement(stmtText);
+    if (maybeTernary && !maybeTernary.lhs.startsWith('$') && maybeTernary.lhs !== 'root') {
+      const visPair = compileTernaryConditionToVisibility(maybeTernary.conditionText);
+      if (visPair) {
+        const knownIds = new Set([...sourcesByVar.values()].map((s) => s.id));
+        const expandedVars: string[] = [];
+        const compileBranch = (branchExpr: string, suffix: string, cond: typeof visPair.truthy): void => {
+          if (branchExpr === 'null') return;
+          const branchStmt = parseOpenUIStatement(`${maybeTernary.lhs}${suffix} = ${branchExpr}`);
+          const bSig = sigByOpenUi.get(branchStmt.callee);
+          const bDef = bSig ? defByType.get(bSig.widgetType) : undefined;
+          if (!bSig || !bDef) {
+            if (final) throw new SurfaceOpenUIError('unsupported', `Unregistered OpenUI component "${branchStmt.callee}"`);
+            return;
+          }
+          const node = instantiateCompactWidgetNode(bSig, bDef, branchStmt.args, knownIds);
+          const varKey = `${maybeTernary.lhs}${suffix}`;
+          widgetsByVar.set(varKey, node);
+          orderedWidgetVars.push(varKey);
+          expandedVars.push(varKey);
+          visibilityBindings.push({ widgetId: node.id, condition: cond });
+        };
+        try {
+          compileBranch(maybeTernary.truthyBranchText, maybeTernary.falsyBranchText === 'null' ? '' : '__truthy', visPair.truthy);
+          compileBranch(maybeTernary.falsyBranchText, '__falsy', visPair.falsy);
+          if (expandedVars.length > 0) {
+            ternaryAliasExpansion.set(maybeTernary.lhs, expandedVars);
+          }
+          continue;
+        } catch (err) {
+          if (final) throw err;
+          continue;
+        }
+      }
+    }
+
     let stmt: ParsedOpenUICall;
     try {
       stmt = parseOpenUIStatement(stmtText);
@@ -442,8 +500,28 @@ export function parseStreamingOpenUISurface(
       continue;
     }
 
+    if (stmt.callee === 'OnSelect') {
+      const [widgetId, payloadField, rawParam, toggleFlag] = stmt.args;
+      if (
+        typeof widgetId === 'string' &&
+        typeof payloadField === 'string' &&
+        typeof rawParam === 'string' &&
+        rawParam.trim().length > 0
+      ) {
+        actionBindings.push({
+          widgetId,
+          event: 'select-record',
+          paramMap: { [payloadField]: rawParam.replace(/^\$/u, '') },
+          ...(typeof toggleFlag === 'boolean' ? { toggleOnRepeat: toggleFlag } : { toggleOnRepeat: true }),
+        });
+      } else if (final) {
+        throw new SurfaceOpenUIError('syntax', 'Invalid OnSelect(widgetId, field, "$param") statement');
+      }
+      continue;
+    }
+
     if (stmt.callee === 'BindAction') {
-      const [widgetId, event, paramMap] = stmt.args;
+      const [widgetId, event, paramMap, toggleFlag] = stmt.args;
       if (
         typeof widgetId === 'string' &&
         (event === 'select-record' || event === 'submit-values') &&
@@ -452,7 +530,16 @@ export function parseStreamingOpenUISurface(
         !Array.isArray(paramMap) &&
         !isOpenUIRefToken(paramMap)
       ) {
-        actionBindings.push({ widgetId, event, paramMap: paramMap as Record<string, string> });
+        const cleanMap: Record<string, string> = {};
+        for (const [k, v] of Object.entries(paramMap as Record<string, unknown>)) {
+          if (typeof v === 'string') cleanMap[k] = v.replace(/^\$/u, '');
+        }
+        actionBindings.push({
+          widgetId,
+          event,
+          paramMap: cleanMap,
+          ...(typeof toggleFlag === 'boolean' ? { toggleOnRepeat: toggleFlag } : {}),
+        });
       } else if (final) {
         throw new SurfaceOpenUIError('syntax', 'Invalid BindAction statement');
       }
@@ -539,7 +626,8 @@ export function parseStreamingOpenUISurface(
   const resolvedWidgets: SurfaceWidget[] = [];
   const pendingWidgets: SurfacePendingWidget[] = [];
 
-  requestedWidgetRefs.forEach((wRef, slotIndex) => {
+  const expandedWidgetRefs = requestedWidgetRefs.flatMap((wRef) => ternaryAliasExpansion.get(wRef) ?? [wRef]);
+  expandedWidgetRefs.forEach((wRef, slotIndex) => {
     const base = widgetsByVar.get(wRef);
     if (!base) {
       if (final) throw new SurfaceOpenUIError('syntax', `Unresolved Widget reference "${wRef}"`);
@@ -634,14 +722,16 @@ export function parseStreamingOpenUISurface(
     );
   }
 
+  const effectiveUnresolved = final ? [] : unresolvedRefs;
   return {
     complete: final,
     spec: specCheck.value,
     paramBindings,
     pendingWidgets: final ? [] : pendingWidgets,
     partialWidget: final ? null : partialWidget,
-    unresolvedRefs: final ? [] : unresolvedRefs,
+    unresolvedRefs: effectiveUnresolved,
     validatedActions,
+    chartDataRefsResolved: areChartDataRefsResolved(specCheck.value, effectiveUnresolved),
     ...(Object.keys(mutationBindings).length > 0 ? { mutationBindings } : {}),
     ...(Object.keys(computedValues).length > 0 ? { computedValues } : {}),
   };

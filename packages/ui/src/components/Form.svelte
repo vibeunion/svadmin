@@ -76,6 +76,11 @@
     type RegisteredFormField,
   } from './form-context.svelte.js';
   import {
+    scrollAndFocusInvalidFormField,
+    type FormScrollToFirstErrorOption,
+    type FormValidateFieldsOptions,
+  } from '../form-validation-ergonomics.js';
+  import {
     joinInlineStyles,
     resolveSemanticAnatomy,
     type SemanticSlotResolver,
@@ -104,7 +109,7 @@
     validateTrigger?: FormValidateTrigger | FormValidateTrigger[];
     validateDebounce?: number | undefined;
     validateFirst?: boolean | 'parallel' | undefined;
-    scrollToFirstError?: Parameters<HTMLElement['scrollIntoView']>[0];
+    scrollToFirstError?: FormScrollToFirstErrorOption;
     variant?: ControlVariant | undefined;
     size?: 'mini' | 'small' | 'default' | 'large';
     disabled?: boolean;
@@ -169,7 +174,7 @@
   const formDefaults = $derived(componentConfig.componentDefaults?.Form ?? {});
   const layout = $derived<FormLayout>(layoutProp ?? formDefaults.layout ?? 'horizontal');
   const labelAlign = $derived<'left' | 'right'>(labelAlignProp ?? formDefaults.labelAlign ?? 'left');
-  const scrollToFirstError = $derived<Parameters<HTMLElement['scrollIntoView']>[0]>(
+  const scrollToFirstError = $derived<FormScrollToFirstErrorOption>(
     scrollToFirstErrorProp ?? formDefaults.scrollToFirstError ?? false,
   );
   const variant = $derived<ControlVariant | undefined>(variantProp ?? formDefaults.variant ?? componentConfig.variant);
@@ -457,24 +462,44 @@
     }
   }
 
-  export async function validateFields(names?: FormNamePath[]): Promise<{ valid: boolean; values: Record<string, unknown>; errors: Record<string, string> }> {
+  export async function validateFields(
+    names?: FormNamePath[],
+    options?: FormValidateFieldsOptions,
+  ): Promise<{ valid: boolean; values: Record<string, unknown>; errors: Record<string, string>; warnings: Record<string, string> }> {
     const targets = names && names.length > 0
       ? names.map(namePathToKey)
       : Array.from(new Set([...Object.keys(rules).map(namePathToKey), ...fieldRegistry.keys()]));
     const collectedErrors: Record<string, string> = {};
+    const collectedWarnings: Record<string, string> = {};
+    if (options?.validateOnly) {
+      for (const fieldName of targets) {
+        const entry = fieldRegistry.get(fieldName);
+        const labelText = entry?.getLabel?.() ?? fieldName;
+        const effFirst = entry?.getValidateFirst?.() ?? validateFirst;
+        const out = await runFieldValidationDetailed(
+          getByNamePath(model, fieldName),
+          model,
+          getRules(fieldName),
+          entry?.getRequired() ?? false,
+          labelText,
+          (msgKey, msgParams) => translateRuleMessage(msgKey, { label: labelText, name: fieldName, ...msgParams }),
+          effFirst !== undefined ? { validateFirst: effFirst } : undefined,
+        );
+        if (out.error) collectedErrors[fieldName] = out.error;
+        if (out.warning) collectedWarnings[fieldName] = out.warning;
+      }
+      return { valid: Object.keys(collectedErrors).length === 0, values: { ...model }, errors: collectedErrors, warnings: collectedWarnings };
+    }
     for (const fieldName of targets) {
       const err = await validateField(fieldName);
       if (err) collectedErrors[fieldName] = err;
+      if (warnings[fieldName]) collectedWarnings[fieldName] = warnings[fieldName];
     }
-    return {
-      valid: Object.keys(collectedErrors).length === 0,
-      values: { ...model },
-      errors: collectedErrors,
-    };
+    return { valid: Object.keys(collectedErrors).length === 0, values: { ...model }, errors: collectedErrors, warnings: collectedWarnings };
   }
 
-  export async function validate(): Promise<{ valid: boolean; values: Record<string, unknown>; errors: Record<string, string> }> {
-    return validateFields();
+  export async function validate(options?: FormValidateFieldsOptions) {
+    return validateFields(undefined, options);
   }
 
   export function clearValidate(names?: FormNamePath[]): void {
@@ -708,10 +733,7 @@
     if (!res.valid) {
       const firstErrorField = Object.keys(res.errors)[0];
       if (scrollToFirstError && firstErrorField) {
-        scrollToField(
-          firstErrorField,
-          typeof scrollToFirstError === 'object' ? scrollToFirstError : { behavior: 'smooth', block: 'center' },
-        );
+        scrollAndFocusInvalidFormField(formEl, firstErrorField, scrollToFirstError);
       }
       onsubmitFailed?.(res.errors);
       onFinishFailed?.(res.errors);

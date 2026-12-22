@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { Portal, type PortalProps } from 'bits-ui';
   import { cn } from '../../utils.js';
+  import { provideStackedOverlayZIndex, type OverlayLayerKind } from '../../z-index-context.js';
   import { hasComponentConfig, resolvePopupContainer, useComponentConfig } from '../component-config.js';
   import { resolvePopupAnchor, type PopupAnchorKind } from './popup-anchor.js';
   import {
@@ -13,6 +15,29 @@
     readonly scheme?: 'light' | 'dark';
     readonly theme?: string;
     readonly density?: string;
+    readonly scopedCustomVars?: string;
+  }
+
+  function extractScopedInlineCssVariables(origin: HTMLElement): string | undefined {
+    const vars = new Map<string, string>();
+    let cur: HTMLElement | null = origin;
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+      const inlineStyle = cur.getAttribute('style');
+      if (inlineStyle && inlineStyle.includes('--')) {
+        for (const decl of inlineStyle.split(';')) {
+          const colonIdx = decl.indexOf(':');
+          if (colonIdx <= 0) continue;
+          const prop = decl.slice(0, colonIdx).trim();
+          const val = decl.slice(colonIdx + 1).trim();
+          if (prop.startsWith('--') && val && !vars.has(prop)) {
+            vars.set(prop, val);
+          }
+        }
+      }
+      cur = cur.parentElement;
+    }
+    if (vars.size === 0) return undefined;
+    return [...vars.entries()].map(([k, v]) => `${k}:${v}`).join(';');
   }
 
   function closestLocalScope(origin: HTMLElement, selector: string): HTMLElement | null {
@@ -41,17 +66,28 @@
     const theme = closestLocalScope(origin, '[data-theme]')?.getAttribute('data-theme') ?? undefined;
     const density =
       closestLocalScope(origin, '[data-svadmin-density]')?.getAttribute('data-svadmin-density') ?? undefined;
+    const scopedCustomVars = extractScopedInlineCssVariables(origin);
     return {
       ...(scheme ? { scheme } : {}),
       ...(theme ? { theme } : {}),
       ...(density ? { density } : {}),
+      ...(scopedCustomVars ? { scopedCustomVars } : {}),
     };
+  }
+
+  function mapAnchorKindToLayerKind(kind?: string): OverlayLayerKind {
+    if (kind === 'dialog') return 'modal';
+    if (kind === 'sheet') return 'drawer';
+    if (kind === 'tooltip') return 'tooltip';
+    if (kind === 'dropdown-menu' || kind === 'context-menu') return 'dropdown';
+    return 'popover';
   }
 
   let {
     to,
     anchor = null,
     kind,
+    zIndex: explicitZIndex,
     children,
     ...restProps
   }: PortalProps & {
@@ -59,17 +95,25 @@
     anchor?: HTMLElement | null;
     /** 用来把打开的触发器配到这一层浮层，避免串到别的弹层。 */
     kind?: PopupAnchorKind;
+    /** 显式覆盖当前浮层的层级基数。 */
+    zIndex?: number | undefined;
   } = $props();
 
   const hasConfig = hasComponentConfig();
   const config = useComponentConfig();
+  const resolveStackedZIndex = provideStackedOverlayZIndex({
+    getExplicitZIndex: () => explicitZIndex,
+    getConfigBaseZIndex: () => (hasConfig && Number.isFinite(config.zIndex) ? config.zIndex : undefined),
+    kind: untrack(() => mapAnchorKindToLayerKind(kind)),
+  });
+  const stackedZIndex = $derived(resolveStackedZIndex());
+
   const watermarkGetter = getWatermarkContext();
   if (watermarkGetter) {
     setWatermarkContext(watermarkGetter);
   }
   const watermarkStyle = $derived(buildWatermarkInheritCssVars(watermarkGetter?.()));
   const watermarkInherit = $derived(Boolean(watermarkGetter?.()?.inherit));
-  // 留在源码树中的标记。触发器尚未绑定时，用它做 closest() 的回退节点。
   let marker = $state<HTMLElement | null>(null);
   const popupNode = $derived(resolvePopupAnchor(anchor, marker, kind));
   const domInherited = $derived(detectDomSubtreeThemeScope(popupNode ?? anchor ?? marker));
@@ -82,15 +126,13 @@
   const effectiveDensity = $derived<string | undefined>(
     domInherited.density ?? (hasConfig ? config.density : undefined),
   );
-  const shouldWrapScope = $derived(
-    hasConfig ||
-      watermarkInherit ||
-      effectiveScheme !== undefined ||
-      effectiveTheme !== undefined ||
-      effectiveDensity !== undefined,
-  );
   const scopeStyle = $derived(
-    [hasConfig ? config.inlineCssOverrides : undefined, watermarkInherit ? watermarkStyle : undefined]
+    [
+      `--svadmin-z-index-popup:${stackedZIndex};--svadmin-z-index-modal:${stackedZIndex}`,
+      domInherited.scopedCustomVars,
+      hasConfig ? config.inlineCssOverrides : undefined,
+      watermarkInherit ? watermarkStyle : undefined,
+    ]
       .filter((part): part is string => Boolean(part && part.trim()))
       .join('; ') || undefined,
   );
@@ -103,30 +145,27 @@
 </script>
 
 {#snippet portalContent()}
-  {#if shouldWrapScope}
-    <div
-      class={cn(
-        'svadmin-popup-scope svadmin-theme contents',
-        effectiveScheme === 'dark' && 'dark',
-      )}
-      data-watermark-inherit={watermarkInherit ? 'true' : undefined}
-      dir={hasConfig ? config.direction : undefined}
-      lang={hasConfig ? config.locale : undefined}
-      data-color-scheme={effectiveScheme}
-      data-theme={effectiveTheme}
-      data-theme-mode={effectiveScheme}
-      data-svadmin-density={effectiveDensity}
-      data-motion={hasConfig && config.motion === false ? 'reduced' : undefined}
-      data-component-size={hasConfig ? config.componentSize : undefined}
-      data-size={hasConfig ? config.size : undefined}
-      data-control-variant={hasConfig ? config.variant : undefined}
-      style={scopeStyle}
-    >
-      {@render children?.()}
-    </div>
-  {:else}
+  <div
+    class={cn(
+      'svadmin-popup-scope svadmin-theme contents',
+      effectiveScheme === 'dark' && 'dark',
+    )}
+    data-svadmin-z-index={stackedZIndex}
+    data-watermark-inherit={watermarkInherit ? 'true' : undefined}
+    dir={hasConfig ? config.direction : undefined}
+    lang={hasConfig ? config.locale : undefined}
+    data-color-scheme={effectiveScheme}
+    data-theme={effectiveTheme}
+    data-theme-mode={effectiveScheme}
+    data-svadmin-density={effectiveDensity}
+    data-motion={hasConfig && config.motion === false ? 'reduced' : undefined}
+    data-component-size={hasConfig ? config.componentSize : undefined}
+    data-size={hasConfig ? config.size : undefined}
+    data-control-variant={hasConfig ? config.variant : undefined}
+    style={scopeStyle}
+  >
     {@render children?.()}
-  {/if}
+  </div>
 {/snippet}
 
 <span bind:this={marker} class="svadmin-popup-anchor" data-svadmin-popup-anchor={kind ?? ''} aria-hidden="true"></span>

@@ -19,10 +19,14 @@ export {
   agUiEventsToAgentEvents,
   agentEventToAgUiEvents,
   createAgUiAgentProvider,
+  applyAgUiStateDelta,
+  extractOpenUIParamsFromAgUiState,
 } from './ag-ui.js';
 export type {
   AgUiEvent,
   AgUiEventType,
+  AgUiJsonPatchOperation,
+  AgUiStateDeltaResult,
   AgUiStreamObserver,
   CreateAgUiAgentProviderOptions,
 } from './ag-ui.js';

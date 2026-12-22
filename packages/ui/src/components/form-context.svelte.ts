@@ -1,4 +1,5 @@
 import { getContext, setContext, untrack } from 'svelte';
+import type { FormValidateFieldsOptions } from '../form-validation-ergonomics.js';
 import { useOptionalFormValuesContext, type FormValuesContext } from './form-values-context.js';
 export interface FormRule {
   required?: boolean | undefined;
@@ -153,6 +154,7 @@ export interface FormValidateResult {
   valid: boolean;
   values: Record<string, unknown>;
   errors: Record<string, string>;
+  warnings?: Record<string, string>;
 }
 
 export interface FormHostBinding {
@@ -161,8 +163,8 @@ export interface FormHostBinding {
   setFieldValue: (name: FormNamePath, value: unknown) => void;
   setFieldsValue: (values: Record<string, unknown>) => void;
   resetFields: (names?: FormNamePath[]) => void;
-  validate: () => Promise<FormValidateResult>;
-  validateFields: (names?: FormNamePath[]) => Promise<FormValidateResult>;
+  validate: (options?: FormValidateFieldsOptions) => Promise<FormValidateResult>;
+  validateFields: (names?: FormNamePath[], options?: FormValidateFieldsOptions) => Promise<FormValidateResult>;
   clearValidate: (names?: FormNamePath[]) => void;
   scrollToField: (name: FormNamePath, options?: ScrollIntoViewOptions) => void;
 }
@@ -216,13 +218,13 @@ export function createFormController(initialValues: Record<string, unknown> = {}
         draftValues = next;
       }
     },
-    async validate() {
-      if (host) return host.validate();
-      return { valid: true, values: { ...draftValues }, errors: {} };
+    async validate(options?: FormValidateFieldsOptions) {
+      if (host) return host.validate(options);
+      return { valid: true, values: { ...draftValues }, errors: {}, warnings: {} };
     },
-    async validateFields(names?: FormNamePath[]) {
-      if (host) return host.validateFields(names);
-      return { valid: true, values: { ...draftValues }, errors: {} };
+    async validateFields(names?: FormNamePath[], options?: FormValidateFieldsOptions) {
+      if (host) return host.validateFields(names, options);
+      return { valid: true, values: { ...draftValues }, errors: {}, warnings: {} };
     },
     clearValidate(names?: FormNamePath[]) {
       host?.clearValidate(names);

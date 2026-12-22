@@ -85,6 +85,8 @@
     virtual?: boolean | undefined;
     virtualThreshold?: number | undefined;
     virtualItemHeight?: number | undefined;
+    /** 列级虚拟滚动对象化配置（对齐 `virtualListProps` 习惯写法）。 */
+    virtualListProps?: { height?: number; itemHeight?: number; threshold?: number } | undefined;
     class?: string | undefined;
     style?: string | undefined;
     classNames?: SemanticSlotResolver<SemanticSlotsFor<'Cascader'>> | undefined;
@@ -130,9 +132,10 @@
     tagRender,
     displayRender,
     loadChildren,
-    virtual,
-    virtualThreshold,
-    virtualItemHeight,
+    virtual: virtualProp,
+    virtualThreshold: virtualThresholdProp,
+    virtualItemHeight: virtualItemHeightProp,
+    virtualListProps,
     class: className,
     style: styleProp,
     classNames,
@@ -141,6 +144,9 @@
     onChange,
   }: Props = $props();
   const baseSlots = $derived(cascaderRecipe());
+  const virtual = $derived(virtualProp ?? (virtualListProps ? true : undefined));
+  const virtualThreshold = $derived(virtualThresholdProp ?? virtualListProps?.threshold);
+  const virtualItemHeight = $derived(virtualItemHeightProp ?? virtualListProps?.itemHeight);
 
   let initialCascaderSync = false;
   $effect.pre(() => {
