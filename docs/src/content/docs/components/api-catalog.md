@@ -1433,7 +1433,6 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `bottom` | `number` |  |  |  |  |
 | `offsetBottom` | `number` |  |  |  |  |
 | `target` | `string \| (() => HTMLElement \| Window \| null)` |  |  | `'window'` |  |
-| `targetContainer` | `string \| (() => HTMLElement \| Window \| null)` |  |  |  | Outer scroll container when nested inside a Drawer, Modal, or Splitter pane ('target !== window'). |
 | `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Affix'>>` |  |  |  |  |
 | `styles` | `SemanticSlotResolver<SemanticSlotsFor<'Affix'>>` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |
@@ -6161,12 +6160,16 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `mode` | `DateTimeInputMode` |  |  | `'date'` |  |
 | `valueMode` | `DateTimeValueMode` |  |  | `'civil'` |  |
 | `timeZone` | `string` |  |  |  |  |
+| `timezone` | `string` |  |  |  |  |
+| `utcOffset` | `number` |  |  |  |  |
+| `maxSpanDays` | `number` |  |  |  |  |
+| `minSpanDays` | `number` |  |  |  |  |
 | `disambiguation` | `DateTimeDisambiguation` |  |  | `'reject'` |  |
 | `min` | `string` |  |  |  |  |
 | `max` | `string` |  |  |  |  |
 | `step` | `number` |  |  |  |  |
 | `disabledDate` | `((date: string, info?: DisabledDateContext) => boolean)` |  |  |  |  |
-| `disabledTime` | `((which: 'start' \| 'end') => DisabledTimeConfig)` |  |  |  |  |
+| `disabledTime` | `((which: 'start' \| 'end', info?: RangeAnchorSelectionContext) => DisabledTimeConfig)` |  |  |  |  |
 | `presets` | `DateRangePreset[]` |  |  | `[]` |  |
 | `shortcutsPosition` | `'left' \| 'right' \| 'bottom'` |  |  | `'left'` |  |
 | `dayStartOfWeek` | `0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6` |  |  | `1` |  |
@@ -6196,6 +6199,7 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
+| `onCanonicalUtcChange` | `((range: { start: CanonicalZonedInstant \| null; end: CanonicalZonedInstant \| null }) => void)` |  |  |
 | `onChange` | `((value: DateRangeInputValue) => void)` |  |  |
 | `onchange` | `((value: DateRangeInputValue) => void)` |  |  |
 
@@ -8600,6 +8604,8 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `labelCol` | `ResponsiveFormColSpec` |  |  |  |  |
 | `wrapperCol` | `ResponsiveFormColSpec` |  |  |  |  |
 | `errorDisplay` | `'inline' \| 'popover'` |  |  | `'inline'` | Validation message layout: ''inline'' (default) or ''popover'' (zero row-height shift for dense toolbars & editable cells). |
+| `getValueProps` | `((storeValue: unknown) => unknown)` |  |  |  | Synchronous store -> control projection (e.g., epoch ms -> formatted string or '{ checked }'). |
+| `normalize` | `((value: unknown, prevValue: unknown, allValues: Record<string, unknown>) => unknown)` |  |  |  | Synchronous control -> store normalization on every change (e.g., trim, uppercase, CSV array). |
 | `noStyle` | `boolean` |  |  | `false` |  |
 | `class` | `string` |  |  | `''` |  |
 | `style` | `string` |  |  |  |  |
@@ -8610,7 +8616,7 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
-| `children` | `Snippet<[{ value: unknown; error: string; invalid: boolean; disabled: boolean; size: 'mini' \| 'small' \| 'default' \| 'large'; inputId: string; describedBy: string; setValue: (next: unknown) => void; validate: () => Promise<string>; }]>` |  |  |
+| `children` | `Snippet<[{ value: unknown; valueProps: Record<string, unknown>; error: string; invalid: boolean; disabled: boolean; size: 'mini' \| 'small' \| 'default' \| 'large'; inputId: string; describedBy: string; setValue: (next: unknown) => void; validate: () => Promise<string>; }]>` |  |  |
 
 ### FormList
 
@@ -9780,12 +9786,6 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `styles` | `SemanticSlotResolver<SemanticSlotsFor<'ImagePreview'>>` |  |  |  |  |
 | `style` | `string` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |
-
-#### Events & Callbacks
-
-| Event / Callback | Signature | Required | Description |
-| --- | --- | --- | --- |
-| `onIndexChange` | `((current: number, prev: number) => void)` |  |  |
 
 #### Snippets
 
@@ -13201,8 +13201,6 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `precision` | `number` |  |  |  |  |
 | `controls` | `boolean` |  |  | `true` |  |
 | `controlsMode` | `NumericInputControlsMode` |  |  | `'embed'` |  |
-| `changeOnWheel` | `boolean` |  |  | `false` |  |
-| `allowClear` | `boolean` |  |  | `false` |  |
 | `formatter` | `((value: string) => string)` |  |  |  |  |
 | `parser` | `((displayValue: string) => string)` |  |  |  |  |
 | `prefix` | `string` |  |  |  |  |
@@ -13228,7 +13226,6 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
-| `onclear` | `(() => void)` |  |  |
 | `onstringchange` | `((value: string \| null) => void)` |  |  |
 | `onchange` | `((value: number \| null) => void)` |  |  |
 
@@ -19012,10 +19009,12 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | Prop | Type | Required | Bindable | Default | Description |
 | --- | --- | --- | --- | --- | --- |
 | `direction` | `'horizontal' \| 'vertical'` |  |  | `'horizontal'` |  |
-| `panes` | `readonly SplitGroupPaneSpec[]` |  |  |  |  |
+| `panes` | `readonly SplitGroupPaneSpecModel[]` |  |  |  |  |
 | `ratios` | `number[]` |  | $bindable | `undefined` | 受控或双向绑定的归一化比例数组（恒满足 sum === 1.0） |
 | `defaultRatios` | `readonly number[]` |  |  |  |  |
 | `cascade` | `boolean` |  |  | `false` |  |
+| `lazy` | `boolean` |  |  | `false` | 开启幽灵参考线延迟布局提交模式：拖拽期间仅移动幽灵线，松手时一次性提交布局重排 |
+| `collapsible` | `boolean \| SplitGroupCollapsibleOptions` |  |  | `false` | 在分隔条上渲染一键收起/展开微按钮 |
 | `disabled` | `boolean` |  |  | `false` |  |
 | `storageKey` | `string` |  |  |  |  |
 | `persistenceType` | `'localStorage' \| 'sessionStorage'` |  |  | `'localStorage'` |  |
@@ -19034,7 +19033,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
-| `pane` | `Snippet<[{ pane: SplitGroupPaneSpec; index: number; ratio: number }]>` |  |  |
+| `pane` | `Snippet<[{ pane: SplitGroupPaneSpecModel; index: number; ratio: number }]>` |  |  |
 | `first` | `Snippet<[{ ratio: number }]>` |  |  |
 | `second` | `Snippet<[{ ratio: number }]>` |  |  |
 | `third` | `Snippet<[{ ratio: number }]>` |  |  |
@@ -21838,6 +21837,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `disabled` | `boolean` |  |  |  |  |
 | `oneWay` | `boolean` |  |  | `false` |  |
 | `checkStrictly` | `boolean` |  |  | `false` |  |
+| `checkedStrategy` | `TreeCheckedStrategy` |  |  | `'child'` |  |
 | `targetMode` | `'list' \| 'tree'` |  |  | `'list'` |  |
 | `virtual` | `boolean` |  |  |  | 10k+ 节点双栏虚拟滚动（节点数 >= virtualThreshold 时自动启用，传 false 可关闭） |
 | `virtualThreshold` | `number` |  |  | `80` |  |
@@ -23818,6 +23818,6 @@ All tokens are defined in `packages/ui/src/styles/component-tokens.css`, backed 
 
 `AbacPolicyMatrix` · `AccessRevocationMatrix` · `ActionPalette` · `AdminCopilotWidget` · `AlertBanner` · `AlertIncidentTimeline` · `AnnouncementBanner` · `ApiPlayground` · `ApiRouteRuleCard` · `ApprovalActionCard` · `ApprovalCenter` · `ApprovalChainBuilder` · `ApprovalNodeDrawer` · `ApprovalTimeline` · `ApprovalTimelineStatus` · `ApproverNodeConfig` · `AsyncExportModal` · `AttributeBasedAccessControlMatrix` · `AudioFeedbackProvider` · `AudioVisualInspector` · `AuditSnapshotCapture` · `AuditTrailInspector` · `BackgroundTaskDrawer` · `BatchImportDropzone` · `BatchImportPipeline` · `BillingInvoiceDrawer` · `BpmnWorkflowDesigner` · `CannedResponsePicker` · `CanvasAnnotation` · `CascadingAssigner` · `ChartAnnotationOverlay` · `CircuitBreakerCard` · `ClusterHealthMatrix` · `ClusterTopologyGraph` · `ClusterTrafficVisualizer` · `ColumnMappingBuilder` · `ColumnMappingTable` · `ComplianceEvidenceCard` · `ComplianceWordFilter` · `ContentModerationCenter` · `ContentReviewWorkbench` · `ContractClauseDiffViewer` · `ContractSigningPad` · `ConversionFunnel` · `CopilotFloatWidget` · `CronExpressionBuilder` · `CronSchedulerMatrix` · `CrossAppStateBus` · `CrossTableSummary` · `DashboardGridLayout` · `DashboardLayoutStorage` · `DashboardPresetManager` · `DashboardWidget` · `DataArchiveStudio` · `DataFreshnessIndicator` · `DataImportDropzone` · `DataImportPipeline` · `DataLineageGraph` · `DataMaskCenter` · `DataMaskPolicyEngine` · `DataRetentionPolicyEditor` · `DataScopeRuleEditor` · `DataScreenContainer` · `DatabaseQueryRunner` · `DecisionTable` · `DiagnosticInspector` · `DocumentPrintPreview` · `DocumentPrintStudio` · `DualApprovalGate` · `DynamicSplitter` · `DynamicWidgetGrid` · `ElectronicSealInspector` · `ElectronicSealStamp` · `ElectronicSealValidationType` · `EmbeddedSandbox` · `EmployeeOffboardingAuditor` · `EntityComparisonDrawer` · `EnvVariableEditor` · `ExcelExportButton` · `ExcelImportWizard` · `ExifMetadataAuditor` · `ExportCenterModal` · `ExportSecurityWatermark` · `FeatureAnnouncementModal` · `FeatureFlagStudio` · `FieldLineageTracker` · `FieldMappingBuilder` · `FieldMappingTable` · `FormulaField` · `FreshnessPill` · `FullscreenDashboardLayout` · `GanttChart` · `GatewayHttpMethod` · `GatewayRouteEditor` · `GeoScatterMap` · `GlobalCommandOmnibar` · `GrayReleaseManager` · `HandoverChecklistDrawer` · `HealthServiceStatus` · `HmacSignatureCalculator` · `HotkeysGuideModal` · `HotkeysHelpModal` · `HttpQuickRunner` · `I18nLanguagePackEditor` · `I18nStudio` · `IconApprove` · `IconAudit` · `IconBilling` · `IconCluster` · `IconMonitor` · `IconReject` · `IconSeal` · `IconSecurity` · `IconTenant` · `IconWorkflow` · `IdentityProviderManager` · `ImportDataValidator` · `ImportPreviewValidator` · `IncidentWarRoomDrawer` · `InvoiceDetailDrawer` · `IpAccessControlDrawer` · `IpAccessRuleEditor` · `IpWhitelistDrawer` · `KanbanBoard` · `LegalClauseComparator` · `LiveStreamLogViewer` · `LocalStorageAdapter` · `LogicalRuleTree` · `MaskedText` · `MasterSubTableDrawer` · `MediaAuthenticityAuditCard` · `MediaCardSelect` · `MediaGallery` · `MediaInspectionCard` · `MemoryStorageAdapter` · `MetricEventAnnotation` · `MetricsDeltaPill` · `MicroAppBridge` · `MicroAppBridgeMessage` · `MicroAppFrame` · `MicroAppRouteSync` · `MicroAppSandbox` · `MicroAppStateBusIndicator` · `MockDataInterceptor` · `MockHttpMethod` · `MultiModalMediaGallery` · `MultiQuotaProgress` · `NestedRecordExplorer` · `NumberRoll` · `OfflineGuard` · `OfflineMockStudio` · `OmnibarCommandPalette` · `OrgChart` · `OrgTreePicker` · `PdfDocumentViewer` · `PeriodComparisonCard` · `PermissionAuditDiffModal` · `PermissionSimulator` · `PipelineFunnelChart` · `PivotDrilldownModal` · `PivotMatrix` · `PivotTable` · `PlanUsageQuotaBar` · `PricingCard` · `PricingMatrixTable` · `PricingTable` · `PrintPreviewModal` · `PrintTemplateDesigner` · `PrintableBill` · `PrintableReportLayout` · `PrivilegeDeprovisionCard` · `PrivilegeElevationModal` · `QueryAiExplainer` · `QuickActionDrawer` · `QuickReplyDrawer` · `QuotaEnforcementGuard` · `QuotaProgressBar` · `RateLimitPolicyPanel` · `RealtimeMonitorView` · `RecordAnnotationBox` · `RecordCompareModal` · `RegionDistributionMap` · `RemoteKVAdapter` · `ReportPrintLayout` · `ResizableSplitter` · `ResourceCapacityPredictor` · `RolePermissionComparator` · `RolePermissionSandbox` · `RoleSwitcher` · `RowLevelSecurityEditor` · `RuleExpressionBuilder` · `SankeyChart` · `ScheduledJobManager` · `SchemaVisualModeler` · `ScreenAntiLeakGuard` · `SecretVaultManager` · `SecureDataExporter` · `SecurityAuditTimeline` · `SensitiveDataMask` · `SensitiveWordAuditor` · `ServerStatusGrid` · `ServiceDeskTicketCard` · `ServiceHealthGrid` · `SessionTimeoutGuard` · `ShiftScheduler` · `SignatureDebugger` · `SignaturePad` · `SnapshotTimelineReplay` · `SpreadsheetView` · `SqlConsole` · `SqlRuleAiExplainer` · `SslCertificateMonitorCard` · `SsoConnectionStudio` · `StampAuthenticityCard` · `StepUpAuthModal` · `SubAppRuntimeSandbox` · `SubAppUrlSynchronizer` · `SupportTicketCard` · `SystemCapacityForecastCard` · `SystemHealthCheckDashboard` · `TableAggregationFooter` · `TableClipboardManager` · `TableColumnSumSummary` · `TailLogConsole` · `TaskCenter` · `TenantContextSwitcher` · `TenantQuotasMatrix` · `ThreadedCommentDrawer` · `TierFeatureComparison` · `TimeTravelDiff` · `TlsCertExpiryRadar` · `TrafficTopologyInspector` · `TranslationManager` · `TreeTransfer` · `TreeTransferSelect` · `TwoPersonRuleModal` · `UsageCard` · `VirtualCardGrid` · `WatermarkPolicyStudio` · `WebhookEventSimulator` · `WebhookSimulator` · `WhatIsNewModal` · `WidgetContainer` · `WorkShiftCalendar` · `WorkflowDesigner` · `WorkflowExecutionTracker` · `WorkflowGraphDesigner` · `WorkflowInstanceTracker` · `WorkflowNodeInspector` · `WorkflowProcessCard` · `WorkspaceContextSwitcher`
 
-### @svadmin/charts (69 chart exports)
+### @svadmin/charts (70 chart exports)
 
-`AreaChart` · `BarChart` · `BidirectionalBarChart` · `BoxPlotChart` · `BubbleChart` · `BulletChart` · `CANVAS_FAST_PATH_THRESHOLD` · `CHART_BRUSH_CONTEXT_KEY` · `CHART_CONFIG_CONTEXT_KEY` · `CHART_PALETTE` · `CHART_SYNC_REGISTRY_CONTEXT_KEY` · `CHINA_BOUNDS` · `CHINA_GEO_FEATURES` · `CalendarHeatmapChart` · `CandlestickChart` · `Chart` · `ChartContainer` · `ChartInteractiveOverlay` · `ChartLegendContent` · `ChartTooltipContent` · `ChordChart` · `ComboChart` · `DecompositionTreeChart` · `DonutChart` · `DualAxesChart` · `FacetChart` · `FunnelChart` · `GaugeChart` · `GeoMapChart` · `GraphChart` · `HeatmapChart` · `HistogramChart` · `LayerCandlestickChart` · `LayerDualAxesChart` · `LayerFunnelChart` · `LayerGaugeChart` · `LayerHeatmapChart` · `LayerRadarChart` · `LayerSankeyChart` · `LayerScatterChart` · `LayerTreemapChart` · `LineChart` · `LiquidChart` · `MarimekkoChart` · `OrganizationGraph` · `ParallelChart` · `PictorialBarChart` · `PieChart` · `RadarChart` · `RadialBarChart` · `RingProgress` · `RoseChart` · `SankeyChart` · `ScatterChart` · `SpeedometerGauge` · `StockChart` · `SunburstChart` · `TinyArea` · `TinyColumn` · `TinyLine` · `TinyProgress` · `TinySparkline` · `TreemapChart` · `VennChart` · `ViolinChart` · `WORLD_BOUNDS` · `WORLD_GEO_FEATURES` · `WaterfallChart` · `WordCloudChart`
+`AreaChart` · `BarChart` · `BidirectionalBarChart` · `BoxPlotChart` · `BubbleChart` · `BulletChart` · `CANVAS_FAST_PATH_THRESHOLD` · `CHART_BRUSH_CONTEXT_KEY` · `CHART_CONFIG_CONTEXT_KEY` · `CHART_PALETTE` · `CHART_SYNC_REGISTRY_CONTEXT_KEY` · `CHINA_BOUNDS` · `CHINA_GEO_FEATURES` · `CalendarHeatmapChart` · `CandlestickChart` · `Chart` · `ChartContainer` · `ChartInteractiveOverlay` · `ChartLegendContent` · `ChartTooltipContent` · `ChordChart` · `ComboChart` · `DARK_SAFE_CHART_PALETTE` · `DecompositionTreeChart` · `DonutChart` · `DualAxesChart` · `FacetChart` · `FunnelChart` · `GaugeChart` · `GeoMapChart` · `GraphChart` · `HeatmapChart` · `HistogramChart` · `LayerCandlestickChart` · `LayerDualAxesChart` · `LayerFunnelChart` · `LayerGaugeChart` · `LayerHeatmapChart` · `LayerRadarChart` · `LayerSankeyChart` · `LayerScatterChart` · `LayerTreemapChart` · `LineChart` · `LiquidChart` · `MarimekkoChart` · `OrganizationGraph` · `ParallelChart` · `PictorialBarChart` · `PieChart` · `RadarChart` · `RadialBarChart` · `RingProgress` · `RoseChart` · `SankeyChart` · `ScatterChart` · `SpeedometerGauge` · `StockChart` · `SunburstChart` · `TinyArea` · `TinyColumn` · `TinyLine` · `TinyProgress` · `TinySparkline` · `TreemapChart` · `VennChart` · `ViolinChart` · `WORLD_BOUNDS` · `WORLD_GEO_FEATURES` · `WaterfallChart` · `WordCloudChart`

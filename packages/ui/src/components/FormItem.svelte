@@ -55,6 +55,10 @@
     wrapperCol?: ResponsiveFormColSpec | undefined;
     /** Validation message layout: `'inline'` (default) or `'popover'` (zero row-height shift for dense toolbars & editable cells). */
     errorDisplay?: 'inline' | 'popover' | undefined;
+    /** Synchronous store -> control projection (e.g., epoch ms -> formatted string or `{ checked }`). */
+    getValueProps?: ((storeValue: unknown) => unknown) | undefined;
+    /** Synchronous control -> store normalization on every change (e.g., trim, uppercase, CSV array). */
+    normalize?: ((value: unknown, prevValue: unknown, allValues: Record<string, unknown>) => unknown) | undefined;
     noStyle?: boolean | undefined;
     class?: string | undefined;
     style?: string | undefined;
@@ -62,6 +66,7 @@
     styles?: SemanticSlotResolver<SemanticSlotsFor<'FormItem'>> | undefined;
     children?: Snippet<[{
       value: unknown;
+      valueProps: Record<string, unknown>;
       error: string | undefined;
       invalid: boolean;
       disabled: boolean;
@@ -98,6 +103,8 @@
     labelCol: itemLabelCol,
     wrapperCol: itemWrapperCol,
     errorDisplay = 'inline',
+    getValueProps,
+    normalize,
     noStyle = false,
     class: className = '',
     style: styleProp,
@@ -200,6 +207,21 @@
     required || rules.some((r) => r.required) || (resolvedFieldKey ? (formCtx?.getRules(resolvedFieldKey).some((r) => r.required) ?? false) : false),
   );
   const currentValue = $derived(resolvedFieldKey && formCtx ? formCtx.getFieldValue(resolvedFieldKey) : undefined);
+  const projectedValue = $derived.by(() => {
+    if (!getValueProps) return currentValue;
+    const mapped = getValueProps(currentValue);
+    if (mapped && typeof mapped === 'object' && !Array.isArray(mapped) && 'value' in (mapped as Record<string, unknown>)) {
+      return (mapped as Record<string, unknown>)['value'];
+    }
+    return mapped;
+  });
+  const projectedValueProps = $derived.by<Record<string, unknown>>(() => {
+    if (!getValueProps) return { value: currentValue };
+    const mapped = getValueProps(currentValue);
+    return mapped && typeof mapped === 'object' && !Array.isArray(mapped)
+      ? (mapped as Record<string, unknown>)
+      : { value: mapped };
+  });
 
   let unregister: (() => void) | undefined;
   let unsubscribeDeps: (() => void) | undefined;
@@ -245,7 +267,10 @@
     queueMicrotask(() => {
       justSetViaSlot = false;
     });
-    formCtx.setFieldValue(resolvedFieldKey, next);
+    const normalized = normalize
+      ? normalize(next, currentValue, formCtx.getModel())
+      : next;
+    formCtx.setFieldValue(resolvedFieldKey, normalized);
   }
 
   async function validate(): Promise<string | undefined> {
@@ -363,7 +388,8 @@
 
 {#if noStyle}
   {@render children?.({
-    value: currentValue,
+    value: projectedValue,
+    valueProps: projectedValueProps,
     error: effectiveError,
     invalid: Boolean(effectiveError) || effectiveStatus === 'error',
     disabled: effectiveDisabled,
@@ -467,7 +493,8 @@
           use:bindControlA11y={{ id: inputId, described: describedBy, invalid: Boolean(effectiveError) || effectiveStatus === 'error' }}
         >
           {@render children?.({
-            value: currentValue,
+            value: projectedValue,
+            valueProps: projectedValueProps,
             error: effectiveError,
             invalid: Boolean(effectiveError) || effectiveStatus === 'error',
             disabled: effectiveDisabled,

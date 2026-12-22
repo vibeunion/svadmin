@@ -16,6 +16,10 @@ import {
 } from './openui-delta-lexer.js';
 import { isMultiLineStatementContinuation } from './openui-lang-v1.js';
 import {
+  remapContainerWidgetVarIds,
+  resolveOpenUIRefsInWidgetValue,
+} from './openui-nested-containers.js';
+import {
   extractPartialStreamingWidget,
   type PartialStreamingWidgetSnapshot,
 } from './streaming-partial.js';
@@ -28,6 +32,8 @@ import type {
   SurfaceWidgetDefinition,
 } from './types.js';
 import { SurfaceOpenUIError } from './workflows/openui-guard.js';
+
+export { remapContainerWidgetVarIds };
 
 export function splitBalancedOpenUIStatements(buffer: string): {
   readonly completed: readonly string[];
@@ -62,9 +68,17 @@ export function parseOpenUIStatement(statementText: string): ParsedOpenUICall {
 export function instantiateCompactWidgetNode(
   sig: CompactWidgetSignature,
   def: SurfaceWidgetDefinition,
-  args: readonly unknown[],
+  rawArgs: readonly unknown[],
   knownSourceIds?: ReadonlySet<string>,
+  widgetVarToId?: ReadonlyMap<string, string>,
 ): SurfaceWidget {
+  const args =
+    def.getChildWidgetIds !== undefined
+      ? rawArgs.map((arg, idx) =>
+          idx === 0 ? arg : resolveOpenUIRefsInWidgetValue(arg, widgetVarToId ?? new Map()),
+        )
+      : rawArgs;
+
   if (args.length < 1 || typeof args[0] !== 'string' || !args[0].trim()) {
     throw new SurfaceOpenUIError(
       'syntax',

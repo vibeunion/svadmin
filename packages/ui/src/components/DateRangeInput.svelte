@@ -16,6 +16,11 @@
   import type { DateInputOptions } from '@svadmin/core';
   import { formatCivilDateTime, parseDateTimeInstant, type DateTimeValueMode, type DateTimeDisambiguation } from '@svadmin/core/date-time';
   import type { DisabledTimeConfig } from './time-picker-utils.js';
+  import {
+    resolveRangeTimezoneLock,
+    type CanonicalZonedInstant,
+    type RangeAnchorSelectionContext,
+  } from './date-range-timezone.js';
 
   export interface DateRangeInputValue {
     start: string | null;
@@ -42,12 +47,17 @@
     mode?: DateTimeInputMode | undefined;
     valueMode?: DateTimeValueMode | undefined;
     timeZone?: string | undefined;
+    timezone?: string | undefined;
+    utcOffset?: number | undefined;
+    maxSpanDays?: number | undefined;
+    minSpanDays?: number | undefined;
+    onCanonicalUtcChange?: ((range: { start: CanonicalZonedInstant | null; end: CanonicalZonedInstant | null }) => void) | undefined;
     disambiguation?: DateTimeDisambiguation | undefined;
     min?: string | undefined;
     max?: string | undefined;
     step?: number | undefined;
     disabledDate?: ((date: string, info?: DisabledDateContext) => boolean) | undefined;
-    disabledTime?: ((which: 'start' | 'end') => DisabledTimeConfig) | undefined;
+    disabledTime?: ((which: 'start' | 'end', info?: RangeAnchorSelectionContext) => DisabledTimeConfig) | undefined;
     presets?: DateRangePreset[] | undefined;
     shortcutsPosition?: 'left' | 'right' | 'bottom' | undefined;
     dayStartOfWeek?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | undefined;
@@ -92,6 +102,11 @@
     mode = 'date',
     valueMode = 'civil',
     timeZone,
+    timezone,
+    utcOffset,
+    maxSpanDays,
+    minSpanDays,
+    onCanonicalUtcChange,
     disambiguation = 'reject',
     min,
     max,
@@ -361,6 +376,11 @@
               <span class={value?.end ? 'text-foreground' : 'text-muted-foreground'}>
                 {formatRangeValueDisplay(value?.end) || endPlaceholder || componentText(i18n, activeLocale, 'datePicker.endDate')}
               </span>
+              {#if resolveRangeTimezoneLock({ timezone, timeZone, utcOffset }).badgeLabel}
+                <span class="ms-1 rounded bg-muted px-1 py-0.5 text-[10px] text-muted-foreground" data-trigger-timezone-badge>
+                  {resolveRangeTimezoneLock({ timezone, timeZone, utcOffset }).badgeLabel}
+                </span>
+              {/if}
               <CalendarDays class="ms-auto h-4 w-4 opacity-50" aria-hidden="true" />
             </button>
           {/if}
@@ -372,6 +392,11 @@
           {mode}
           {valueMode}
           {timeZone}
+          {timezone}
+          {utcOffset}
+          {maxSpanDays}
+          {minSpanDays}
+          {onCanonicalUtcChange}
           {disambiguation}
           {min}
           {max}

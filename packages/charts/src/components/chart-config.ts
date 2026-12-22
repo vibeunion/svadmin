@@ -162,3 +162,46 @@ export function buildChartInlineStyle(config: ChartConfig, theme: 'light' | 'dar
   }
   return declarations.join('; ');
 }
+
+/**
+ * 经过暗色表面（`#0f172a`）APCA 感知明度校准（`|Lc| >= 58`）的 8 色分类调色板，
+ * 避免暗黑模式下深蓝/深紫系列与深色卡片底色融为一体或高饱和荧光刺眼。
+ */
+export const DARK_SAFE_CHART_PALETTE: readonly string[] = [
+  '#60a5fa',
+  '#34d399',
+  '#fbbf24',
+  '#c084fc',
+  '#38bdf8',
+  '#fb7185',
+  '#a3e635',
+  '#f472b6',
+] as const;
+
+export interface AdaptiveDarkChartConfigOptions {
+  readonly lightPalette?: readonly string[] | undefined;
+  readonly darkPalette?: readonly string[] | undefined;
+  readonly labels?: Readonly<Record<string, string>> | undefined;
+}
+
+/**
+ * 为多系列图表一键构建亮/暗双模式自适应 `ChartConfig`（自动绑定 `theme.light` 与高可读度 `theme.dark`）。
+ */
+export function buildAdaptiveDarkChartConfig(
+  seriesKeys: readonly string[],
+  options?: AdaptiveDarkChartConfigOptions,
+): ChartConfig {
+  const lightPal = options?.lightPalette && options.lightPalette.length > 0 ? options.lightPalette : CHART_PALETTE;
+  const darkPal = options?.darkPalette && options.darkPalette.length > 0 ? options.darkPalette : DARK_SAFE_CHART_PALETTE;
+  const out: ChartConfig = {};
+  seriesKeys.forEach((key, idx) => {
+    const light = lightPal[idx % lightPal.length] ?? '#2563eb';
+    const dark = darkPal[idx % darkPal.length] ?? '#60a5fa';
+    const label = options?.labels?.[key];
+    out[key] = {
+      ...(label !== undefined ? { label } : {}),
+      theme: { light, dark },
+    };
+  });
+  return out;
+}

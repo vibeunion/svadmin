@@ -10,6 +10,8 @@ import PieChartWidget from './components/PieChartWidget.svelte';
 import SurfaceFormWidget from './components/SurfaceFormWidget.svelte';
 import EnterpriseDrilldownWidget from './components/EnterpriseDrilldownWidget.svelte';
 import EnterpriseB2bWidget from './components/EnterpriseB2bWidget.svelte';
+import SurfacePolymorphicContainerWidget from './components/SurfacePolymorphicContainerWidget.svelte';
+import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 
 export {
   calloutPropsSchema,
@@ -82,6 +84,9 @@ export function createRichSurfaceCatalog(
   components.set('split-container', SplitContainerWidget);
   components.set('pie-chart', PieChartWidget);
   components.set('surface-form', SurfaceFormWidget);
+  for (const nested of polymorphicNestedContainerDefinitions) {
+    components.set(nested.type, SurfacePolymorphicContainerWidget);
+  }
   for (const ent of enterpriseDrilldownWidgetDefinitions) {
     components.set(ent.type, EnterpriseDrilldownWidget);
   }

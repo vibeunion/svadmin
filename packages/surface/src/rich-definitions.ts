@@ -4,6 +4,7 @@ import { styledSurfaceDefinitions } from './builtin-definitions.js';
 import { surfaceDesignContract } from './design-contract.js';
 import { enterpriseB2bWidgetDefinitions } from './enterprise-b2b-definitions.js';
 import { enterpriseDrilldownWidgetDefinitions } from './enterprise-drilldown-definitions.js';
+import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
 const fieldKeySchema = Type.String({
@@ -290,6 +291,7 @@ export const richSurfaceWidgetDefinitions: readonly SurfaceWidgetDefinition[] = 
 export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfaceDefinitions): SurfaceCatalog {
   const additions = [
     ...richSurfaceWidgetDefinitions,
+    ...polymorphicNestedContainerDefinitions,
     ...enterpriseDrilldownWidgetDefinitions,
     ...enterpriseB2bWidgetDefinitions,
   ];

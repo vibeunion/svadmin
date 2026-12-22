@@ -45,6 +45,7 @@
   import { createSurfaceSourceCache, sameSourceIdentity, snapshotSurfaceSource } from '../source-cache.js';
   import type { SurfaceSourceRequest } from '../source-cache.js';
   import SurfaceWidgetBoundary from './SurfaceWidgetBoundary.svelte';
+  import { computeSurfaceWidgetAstHash, createThrottledSurfaceAriaLiveAnnouncer } from '../openui-streaming-a11y.js';
   import { surfaceMetric } from '../recipes.js';
   import '../styles.css';
   import { withoutSurfaceAppearance } from '../workflows/catalog.js';
@@ -466,7 +467,17 @@
       void sourceCache.reconcile(requests);
     });
   });
-  onDestroy(() => { destroyed = true; sourceCache.dispose(); });
+  let liveAnnouncement = $state('');
+  const liveAnnouncer = createThrottledSurfaceAriaLiveAnnouncer({ onAnnounce: (msg) => { liveAnnouncement = msg; } });
+  $effect(() => {
+    if (!validation.ok) return;
+    const streaming = pendingWidgets.length > 0 || partialWidget !== null;
+    const doneCount = renderSlots.filter((s) => s.kind === 'widget').length;
+    const surfaceTitle = validation.value.title;
+    const errCount = droppedWidgets.length;
+    untrack(() => { liveAnnouncer.notifyProgress({ title: surfaceTitle, completedWidgetCount: doneCount, isStreaming: streaming, errorCount: errCount }); });
+  });
+  onDestroy(() => { destroyed = true; sourceCache.dispose(); liveAnnouncer.dispose(); });
 </script>
 
 {#if validation.ok}
@@ -507,7 +518,7 @@
         {/if}
         {#if WidgetComponent}
           {@const sanitizedProps = sanitizeChartSeriesProps(semantic ? withoutSurfaceAppearance(widget.props) : widget.props).props}
-          <SurfaceWidgetBoundary widgetId={widget.id} widgetType={widget.type} isStreaming={pendingWidgets.length > 0 || partialWidget !== null}>
+          <SurfaceWidgetBoundary widgetId={widget.id} widgetType={widget.type} astHash={computeSurfaceWidgetAstHash(widget.type, sanitizedProps, widget.binding)} isStreaming={pendingWidgets.length > 0 || partialWidget !== null}>
             <WidgetComponent widgetId={widget.id} widgetType={widget.type} props={sanitizedProps}
               data={presentSurfaceData(resolveSurfaceSourceData(widget, widget.binding ? sourceStates.get(widget.binding.sourceId) : undefined))}
               locale={activeLocale} messages={activeMessages}
@@ -524,6 +535,7 @@
     {/if}
   {/snippet}
   <section class="surface {className}" aria-labelledby="surface-{validSurface.surfaceId}-title" data-surface-id={validSurface.surfaceId}>
+    <div class="surface-sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="surface-aria-live">{liveAnnouncement}</div>
     <header class="surface-header">
       <h2 id="surface-{validSurface.surfaceId}-title">{validSurface.title}</h2>
       {#if paramBindings && paramBindings.params.length > 0}
@@ -686,6 +698,7 @@
 {/snippet}
 
 <style>
+  .surface-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
   .surface, .surface-error { width: 100%; min-width: 0; }
   .surface { container-type: inline-size; container-name: svadmin-surface; }
   .surface-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; }

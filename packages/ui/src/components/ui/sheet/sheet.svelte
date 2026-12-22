@@ -117,7 +117,7 @@
 		unmountOnExit?: boolean | undefined;
 		destroyOnClose?: boolean | undefined;
 		loading?: boolean | undefined;
-		push?: boolean | { distance?: number } | undefined;
+		push?: boolean | { distance?: number; scaleStep?: number } | undefined;
 		focusLock?: boolean | undefined;
 		zIndex?: number | undefined;
 		getContainer?: HTMLElement | string | (() => HTMLElement | string | null | undefined) | undefined;
@@ -188,11 +188,11 @@
 	const effectiveResizable = $derived(
 		resizable ?? (typeof drawerDefaults["resizable"] === "boolean" ? drawerDefaults["resizable"] : false),
 	);
-	const effectivePush = $derived.by<boolean | { distance?: number }>(() => {
+	const effectivePush = $derived.by<boolean | { distance?: number; scaleStep?: number }>(() => {
 		if (push !== undefined) return push;
 		const def = drawerDefaults["push"];
 		if (typeof def === "boolean" || (def && typeof def === "object")) {
-			return def as boolean | { distance?: number };
+			return def as boolean | { distance?: number; scaleStep?: number };
 		}
 		return true;
 	});
@@ -305,6 +305,12 @@
 	);
 	const stackZIndex = $derived(baseZIndex + sheetDepth * 2);
 
+	const pushScaleFactor = $derived.by(() => {
+		if (pushDepth <= 0 || !effectivePush) return 1;
+		const step = typeof effectivePush === "object" ? (effectivePush.scaleStep ?? 0.015) : 0.015;
+		return Number(Math.max(0.92, 1 - pushDepth * Math.max(0, step)).toFixed(4));
+	});
+
 	const sizeInlineStyle = $derived.by(() => {
 		const parts: string[] = [];
 		if (typeof styleProp === "string" && styleProp.trim()) parts.push(styleProp.trim());
@@ -328,10 +334,11 @@
 		if (pushDepth > 0 && effectivePush) {
 			const dist = typeof effectivePush === "object" ? (effectivePush.distance ?? 180) : 180;
 			const offsetPx = pushDepth * dist;
-			if (effectiveSide === "right") parts.push(`transform: translateX(-${offsetPx}px);`);
-			else if (effectiveSide === "left") parts.push(`transform: translateX(${offsetPx}px);`);
-			else if (effectiveSide === "top") parts.push(`transform: translateY(${offsetPx}px);`);
-			else parts.push(`transform: translateY(-${offsetPx}px);`);
+			const sc = pushScaleFactor < 1 ? ` scale(${pushScaleFactor})` : "";
+			if (effectiveSide === "right") parts.push(`transform: translateX(-${offsetPx}px)${sc};`);
+			else if (effectiveSide === "left") parts.push(`transform: translateX(${offsetPx}px)${sc};`);
+			else if (effectiveSide === "top") parts.push(`transform: translateY(${offsetPx}px)${sc};`);
+			else parts.push(`transform: translateY(-${offsetPx}px)${sc};`);
 		}
 		return parts.join(" ") || undefined;
 	});
@@ -571,6 +578,7 @@
 		data-focus-lock={effectiveFocusLock ? "true" : "false"}
 		data-loading={loading ? "true" : undefined}
 		data-push-depth={pushDepth > 0 ? pushDepth : undefined}
+		data-push-scale={pushDepth > 0 ? String(pushScaleFactor) : undefined}
 		data-watermark-inherit={watermarkOverlayStyle ? "true" : undefined}
 		hidden={!open || undefined}
 		inert={!open || undefined}

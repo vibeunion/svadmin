@@ -17,6 +17,8 @@ export interface CalendarWeekRow {
 
 export interface DisabledDateContext {
   readonly from?: string | null | undefined;
+  readonly anchorDate?: string | null | undefined;
+  readonly selectingType?: 'start' | 'end' | undefined;
   readonly timeZone?: string | undefined;
 }
 
@@ -25,6 +27,7 @@ export interface CalendarDateBounds {
   max?: string | undefined;
   disabledDate?: ((iso: string, info?: DisabledDateContext) => boolean) | undefined;
   from?: string | null | undefined;
+  selectingType?: 'start' | 'end' | undefined;
   timeZone?: string | undefined;
   weekStartsOn?: 0 | 1 | 6 | undefined;
 }
@@ -140,9 +143,15 @@ export function parseIsoWeek(input: string): Date | undefined {
 }
 
 function buildDisabledDateInfo(bounds?: CalendarDateBounds): DisabledDateContext | undefined {
-  if (!bounds || (bounds.from === undefined && bounds.timeZone === undefined)) return undefined;
+  if (
+    !bounds ||
+    (bounds.from === undefined && bounds.timeZone === undefined && bounds.selectingType === undefined)
+  ) {
+    return undefined;
+  }
   return {
-    ...(bounds.from !== undefined ? { from: bounds.from } : {}),
+    ...(bounds.from !== undefined ? { from: bounds.from, anchorDate: bounds.from } : {}),
+    ...(bounds.selectingType !== undefined ? { selectingType: bounds.selectingType } : {}),
     ...(bounds.timeZone !== undefined ? { timeZone: bounds.timeZone } : {}),
   };
 }

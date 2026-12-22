@@ -1,7 +1,8 @@
 /**
  * Reactive Server-Side `Query()` Pushdown Manager with Stale-While-Revalidate (`prevCacheKey`),
- * Smart Search Debounce + `AbortController` In-Flight Cancellation, and Chained `waitFor` DAG
- * (`@svadmin/surface/openui` — Horizon-8 `h8-2`).
+ * Smart Search Debounce + `AbortController` In-Flight Cancellation, Chained `waitFor` DAG,
+ * and Declarative `refreshSeconds` Polling with `document.hidden` Visibility Suspension
+ * (`@svadmin/surface/openui` — Horizon-8 `h8-2` + Horizon-10 `h10-3`).
  */
 
 import type { JsonObject, JsonValue } from './types.js';
@@ -21,6 +22,8 @@ export interface ReactiveQueryDescriptor {
     baseArgs: Readonly<Record<string, unknown>>,
     upstreamData: Readonly<Record<string, JsonValue | undefined>>,
   ) => Readonly<Record<string, unknown>>;
+  /** Declarative auto-refresh interval in seconds; pauses automatically when tab is hidden (`document.hidden`). */
+  readonly refreshSeconds?: number;
 }
 
 export interface ReactiveQuerySnapshot {
@@ -42,6 +45,10 @@ export interface ReactiveQueryPushdownOptions {
   /** Debounce window for free-text search mutations (`$search` / `q` / `keyword`). Defaults to `250` ms. */
   readonly searchDebounceMs?: number;
   readonly onSnapshotChange?: (snapshots: Readonly<Record<string, ReactiveQuerySnapshot>>) => void;
+  /** Optional visibility probe overriding `document.hidden` for SSR / unit tests. */
+  readonly isDocumentHidden?: () => boolean;
+  /** Optional visibility listener factory returning an unsubscribe fn; defaults to `document.addEventListener('visibilitychange', ...)`. */
+  readonly subscribeVisibilityChange?: (onVisibilityChange: (hidden: boolean) => void) => () => void;
 }
 
 const DEFAULT_SEARCH_KEYS = new Set(['search', '$search', 'q', 'query', 'keyword']);
@@ -92,6 +99,9 @@ interface InternalQueryEntry {
   error: string | null;
   abortController: AbortController | null;
   debounceTimer: ReturnType<typeof setTimeout> | null;
+  refreshTimer: ReturnType<typeof setInterval> | null;
+  activeRefreshSeconds: number | null;
+  missedRefreshWhileHidden: boolean;
   inFlightPromise: Promise<void> | null;
 }
 
@@ -119,6 +129,14 @@ export function createReactiveQueryPushdownManager(options: ReactiveQueryPushdow
   const entries = new Map<string, InternalQueryEntry>();
   let disposed = false;
   let lastNotifiedSignature = '';
+
+  const readHidden = (): boolean => {
+    if (options.isDocumentHidden) return options.isDocumentHidden();
+    if (typeof document !== 'undefined' && typeof document.hidden === 'boolean') {
+      return document.hidden;
+    }
+    return false;
+  };
 
   function getResolvedData(entry: InternalQueryEntry): JsonValue | undefined {
     if (entry.cacheKey && dataCache.has(entry.cacheKey)) {
@@ -153,6 +171,14 @@ export function createReactiveQueryPushdownManager(options: ReactiveQueryPushdow
     if (sig === lastNotifiedSignature) return;
     lastNotifiedSignature = sig;
     options.onSnapshotChange(snap);
+  }
+
+  function clearRefreshTimer(entry: InternalQueryEntry): void {
+    if (entry.refreshTimer !== null) {
+      clearInterval(entry.refreshTimer);
+      entry.refreshTimer = null;
+    }
+    entry.activeRefreshSeconds = null;
   }
 
   function cancelEntryFlight(entry: InternalQueryEntry): void {
@@ -220,6 +246,7 @@ export function createReactiveQueryPushdownManager(options: ReactiveQueryPushdow
         entry.isRefetching = false;
         entry.error = null;
         entry.abortController = null;
+        entry.inFlightPromise = null;
         notifyIfChanged();
         await reevaluateDependents();
       } catch (err) {
@@ -230,6 +257,7 @@ export function createReactiveQueryPushdownManager(options: ReactiveQueryPushdow
         entry.isRefetching = false;
         entry.error = err instanceof Error ? err.message : 'Query execution failed';
         entry.abortController = null;
+        entry.inFlightPromise = null;
         notifyIfChanged();
       }
     })();
@@ -321,6 +349,59 @@ export function createReactiveQueryPushdownManager(options: ReactiveQueryPushdow
     }
   }
 
+  function syncEntryRefreshTimer(entry: InternalQueryEntry): void {
+    const sec = entry.descriptor.refreshSeconds;
+    const validSec = typeof sec === 'number' && Number.isFinite(sec) && sec > 0 ? sec : null;
+    if (validSec === entry.activeRefreshSeconds) return;
+    clearRefreshTimer(entry);
+    if (validSec === null) return;
+    entry.activeRefreshSeconds = validSec;
+    const intervalMs = Math.max(250, Math.round(validSec * 1000));
+    entry.refreshTimer = setInterval(() => {
+      if (disposed) return;
+      if (readHidden()) {
+        entry.missedRefreshWhileHidden = true;
+        return;
+      }
+      if (entry.inFlightPromise) return;
+      void scheduleEntry(entry, true);
+    }, intervalMs);
+  }
+
+  /**
+   * Refreshes all root queries in a single wave; dependent queries (`waitFor`) automatically
+   * re-run once via `reevaluateDependents()` if root data changes, avoiding duplicate double-fetches.
+   */
+  async function refreshAll(): Promise<void> {
+    if (disposed) return;
+    const roots = [...entries.values()].filter((e) => !e.descriptor.waitFor?.length);
+    const targets = roots.length > 0 ? roots : [...entries.values()];
+    await Promise.all(targets.map((e) => scheduleEntry(e, true)));
+  }
+
+  const unsubscribeVisibility = (() => {
+    const handleVisibility = (hidden: boolean) => {
+      if (disposed || hidden) return;
+      const dueEntries = [...entries.values()].filter((e) => e.missedRefreshWhileHidden);
+      if (dueEntries.length === 0) return;
+      for (const e of dueEntries) e.missedRefreshWhileHidden = false;
+      const rootDue = dueEntries.filter((e) => !e.descriptor.waitFor?.length);
+      const wave = rootDue.length > 0 ? rootDue : dueEntries;
+      for (const e of wave) {
+        if (!e.inFlightPromise) void scheduleEntry(e, true);
+      }
+    };
+    if (options.subscribeVisibilityChange) {
+      return options.subscribeVisibilityChange(handleVisibility);
+    }
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      const listener = () => handleVisibility(readHidden());
+      document.addEventListener('visibilitychange', listener);
+      return () => document.removeEventListener('visibilitychange', listener);
+    }
+    return undefined;
+  })();
+
   return {
     async syncQueries(descriptors: readonly ReactiveQueryDescriptor[], force = false): Promise<void> {
       if (disposed) return;
@@ -328,6 +409,7 @@ export function createReactiveQueryPushdownManager(options: ReactiveQueryPushdow
       for (const [id, entry] of entries) {
         if (!activeIds.has(id)) {
           cancelEntryFlight(entry);
+          clearRefreshTimer(entry);
           entries.delete(id);
         }
       }
@@ -335,8 +417,9 @@ export function createReactiveQueryPushdownManager(options: ReactiveQueryPushdow
         const existing = entries.get(desc.id);
         if (existing) {
           existing.descriptor = desc;
+          syncEntryRefreshTimer(existing);
         } else {
-          entries.set(desc.id, {
+          const created: InternalQueryEntry = {
             descriptor: desc,
             status: desc.waitFor?.length ? 'waiting' : 'idle',
             cacheKey: null,
@@ -347,8 +430,13 @@ export function createReactiveQueryPushdownManager(options: ReactiveQueryPushdow
             error: null,
             abortController: null,
             debounceTimer: null,
+            refreshTimer: null,
+            activeRefreshSeconds: null,
+            missedRefreshWhileHidden: false,
             inFlightPromise: null,
-          });
+          };
+          entries.set(desc.id, created);
+          syncEntryRefreshTimer(created);
         }
       }
 
@@ -368,8 +456,9 @@ export function createReactiveQueryPushdownManager(options: ReactiveQueryPushdow
         return scheduleEntry(entry, true);
       }
       dataCache.clear();
-      return Promise.all([...entries.values()].map((e) => scheduleEntry(e, true))).then(() => undefined);
+      return refreshAll();
     },
+    refreshAll,
     getSnapshots: snapshotAll,
     getData(queryId: string): JsonValue | undefined {
       const entry = entries.get(queryId);
@@ -377,7 +466,11 @@ export function createReactiveQueryPushdownManager(options: ReactiveQueryPushdow
     },
     dispose(): void {
       disposed = true;
-      for (const entry of entries.values()) cancelEntryFlight(entry);
+      unsubscribeVisibility?.();
+      for (const entry of entries.values()) {
+        cancelEntryFlight(entry);
+        clearRefreshTimer(entry);
+      }
       entries.clear();
       dataCache.clear();
     },

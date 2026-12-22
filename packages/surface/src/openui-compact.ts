@@ -19,6 +19,10 @@ import {
 import { OPENUI_CONTROL_MACROS, compileBidirectionalControlMacro } from './openui-controls.js';
 import { schemaAllowsNull } from './openui-delta-lexer.js';
 import {
+  remapContainerWidgetVarIds,
+  resolveOpenUIRefsInWidgetValue,
+} from './openui-nested-containers.js';
+import {
   compileTernaryConditionToVisibility,
   isMultiLineStatementContinuation,
   parseTopLevelTernaryStatement,
@@ -324,9 +328,13 @@ export function validateOpenUIActionSlot(
 function instantiateCompactWidget(
   sig: CompactWidgetSignature,
   def: SurfaceWidgetDefinition,
-  args: readonly unknown[],
+  rawArgs: readonly unknown[],
   knownSourceIds?: ReadonlySet<string>,
 ): SurfaceWidget {
+  const args =
+    def.getChildWidgetIds !== undefined
+      ? rawArgs.map((arg, idx) => (idx === 0 ? arg : resolveOpenUIRefsInWidgetValue(arg, new Map())))
+      : rawArgs;
   if (args.length < 1 || typeof args[0] !== 'string' || !args[0].trim()) {
     throw new SurfaceOpenUIError('syntax', `${sig.openUiName} requires a string widget id as its first argument`);
   }
@@ -702,15 +710,19 @@ export function parseReactiveOpenUISurface(
   });
 
   const visByWidget = new Map(visibilityBindings.map((v) => [v.widgetId, v.condition]));
+  const widgetVarToId = new Map<string, string>();
+  for (const [k, w] of widgetsByVar) widgetVarToId.set(k, w.id);
+  const defByTypeMap = new Map(options.catalog.widgets.map((w) => [w.type, w]));
   const expandedWidgetRefs = rawWidgets.flatMap((ref) => {
     if (!isOpenUIRefToken(ref)) throw new SurfaceOpenUIError('syntax', `Unresolved Widget reference "${String(ref)}"`);
     return ternaryAliasExpansion.get(ref.__ref) ?? [ref.__ref];
   });
   const widgets: SurfaceWidget[] = expandedWidgetRefs.map((varName) => {
-    const base = widgetsByVar.get(varName);
-    if (!base) {
+    const rawBase = widgetsByVar.get(varName);
+    if (!rawBase) {
       throw new SurfaceOpenUIError('syntax', `Unresolved Widget reference "${varName}"`);
     }
+    const base = remapContainerWidgetVarIds(rawBase, defByTypeMap.get(rawBase.type), widgetVarToId);
     const cond = visByWidget.get(base.id);
     return cond ? { ...base, visibleWhen: cond } : base;
   });

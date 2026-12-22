@@ -4,6 +4,11 @@
 
   export type SplitGroupPaneSpec = SplitGroupPaneSpecModel;
 
+  export interface SplitGroupCollapsibleOptions {
+    readonly start?: boolean | undefined;
+    readonly end?: boolean | undefined;
+  }
+
   export interface SplitGroupProps {
     direction?: 'horizontal' | 'vertical' | undefined;
     panes?: readonly SplitGroupPaneSpecModel[] | undefined;
@@ -11,6 +16,10 @@
     ratios?: number[] | undefined;
     defaultRatios?: readonly number[] | undefined;
     cascade?: boolean | undefined;
+    /** 开启幽灵参考线延迟布局提交模式：拖拽期间仅移动幽灵线，松手时一次性提交布局重排 */
+    lazy?: boolean | undefined;
+    /** 在分隔条上渲染一键收起/展开微按钮 */
+    collapsible?: boolean | SplitGroupCollapsibleOptions | undefined;
     disabled?: boolean | undefined;
     storageKey?: string | undefined;
     persistenceType?: 'localStorage' | 'sessionStorage' | undefined;
@@ -27,6 +36,7 @@
 </script>
 
 <script lang="ts">
+  import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from '@lucide/svelte';
   import { untrack } from 'svelte';
   import { isRtlDirection, useComponentConfig } from './component-config.js';
   import {
@@ -43,6 +53,8 @@
     ratios = $bindable<number[] | undefined>(undefined),
     defaultRatios,
     cascade = false,
+    lazy = false,
+    collapsible = false,
     disabled = false,
     storageKey,
     persistenceType = 'localStorage',
@@ -61,6 +73,16 @@
   let rootEl = $state<HTMLDivElement | null>(null);
   let containerPx = $state(0);
   let activeDragGutter = $state<number | null>(null);
+  let lazyGhostPercent = $state<number | null>(null);
+  let lazyPendingRatios: number[] | null = null;
+  let preCollapseSnapshot = $state<Record<string, number[]>>({});
+
+  const canCollapseStart = $derived(
+    collapsible === true || (typeof collapsible === 'object' && Boolean(collapsible.start)),
+  );
+  const canCollapseEnd = $derived(
+    collapsible === true || (typeof collapsible === 'object' && Boolean(collapsible.end)),
+  );
 
   const effectivePanes = $derived.by<readonly SplitGroupPaneSpecModel[]>(() => {
     if (panesProp && panesProp.length > 0) return panesProp;
@@ -129,7 +151,6 @@
       const nextSize = direction === 'horizontal' ? target.clientWidth : target.clientHeight;
       if (nextSize > 0 && nextSize !== containerPx) {
         containerPx = nextSize;
-        // 容器缩放时按最新 minPx 约束自动重新归一化，绝不溢出视口
         const clamped = normalizeSplitRatios(
           untrack(() => activeRatios),
           effectivePanes.length,
@@ -184,16 +205,56 @@
     }
   }
 
+  function toggleCollapsePane(gutterIndex: number, side: 'start' | 'end', event: MouseEvent): void {
+    event.stopPropagation();
+    if (disabled) return;
+    const targetPaneIdx = side === 'start' ? gutterIndex : gutterIndex + 1;
+    const snapKey = `${gutterIndex}:${side}`;
+    const currentRatio = activeRatios[targetPaneIdx] ?? 0;
+    const floorRatio = minRatios[targetPaneIdx] ?? 0;
+    const isCollapsed = currentRatio <= floorRatio + 1e-4;
+
+    if (isCollapsed && preCollapseSnapshot[snapKey]) {
+      const restored = normalizeSplitRatios(
+        preCollapseSnapshot[snapKey],
+        effectivePanes.length,
+        minRatios,
+        maxRatios,
+      );
+      preCollapseSnapshot = Object.fromEntries(
+        Object.entries(preCollapseSnapshot).filter(([k]) => k !== snapKey),
+      );
+      commitRatios(restored, true);
+      persist(restored);
+      onResizeEnd?.(restored);
+      return;
+    }
+
+    preCollapseSnapshot = { ...preCollapseSnapshot, [snapKey]: [...activeRatios] };
+    const delta = side === 'start' ? -(currentRatio - floorRatio) : currentRatio - floorRatio;
+    applyDelta(gutterIndex, delta, true);
+  }
+
   function resetToDefaults(): void {
     if (disabled) return;
+    preCollapseSnapshot = {};
     const reset = [...initialSeedRatios];
     commitRatios(reset, true);
     persist(reset);
     onResizeEnd?.(reset);
   }
 
+  function cumulativePercentBeforeGutter(ratioList: readonly number[], gutterIndex: number): number {
+    let sum = 0;
+    for (let i = 0; i <= gutterIndex; i += 1) {
+      sum += ratioList[i] ?? 0;
+    }
+    return Math.max(0, Math.min(100, sum * 100));
+  }
+
   function handlePointerDown(gutterIndex: number, event: PointerEvent): void {
     if (disabled || event.button !== 0 || !rootEl) return;
+    if ((event.target as HTMLElement | null)?.closest('[data-split-collapse]')) return;
     event.preventDefault();
     const totalPx =
       (direction === 'horizontal' ? rootEl.clientWidth : rootEl.clientHeight) || containerPx || 1;
@@ -202,10 +263,14 @@
     const rtlSign =
       direction === 'horizontal' && isRtlDirection(rootEl, config.direction) ? -1 : 1;
     activeDragGutter = gutterIndex;
+    lazyPendingRatios = null;
+    if (lazy) {
+      lazyGhostPercent = cumulativePercentBeforeGutter(startRatios, gutterIndex);
+    }
 
     const onMove = (moveEvent: PointerEvent) => {
       const currentCoord = direction === 'horizontal' ? moveEvent.clientX : moveEvent.clientY;
-      const deltaRatio = (((currentCoord - startCoord) * rtlSign) / totalPx);
+      const deltaRatio = ((currentCoord - startCoord) * rtlSign) / totalPx;
       const next = dragSplitSeparator({
         ratios: startRatios,
         gutterIndex,
@@ -214,13 +279,23 @@
         maxRatios,
         cascade,
       });
-      commitRatios(next, true);
+      if (lazy) {
+        lazyPendingRatios = next;
+        lazyGhostPercent = cumulativePercentBeforeGutter(next, gutterIndex);
+      } else {
+        commitRatios(next, true);
+      }
     };
 
     const onUp = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       activeDragGutter = null;
+      if (lazy && lazyPendingRatios) {
+        commitRatios(lazyPendingRatios, true);
+      }
+      lazyPendingRatios = null;
+      lazyGhostPercent = null;
       persist(activeRatios);
       onResizeEnd?.([...activeRatios]);
     };
@@ -267,16 +342,30 @@
 <div
   bind:this={rootEl}
   class={cn(
-    'svadmin-split-group flex h-full w-full min-h-24 overflow-hidden rounded-md border border-border bg-card',
+    'svadmin-split-group relative flex h-full w-full min-h-24 overflow-hidden rounded-md border border-border bg-card',
     direction === 'vertical' ? 'flex-col' : 'flex-row',
     className,
   )}
   {style}
   data-svadmin-component="SplitGroup"
   data-direction={direction}
+  data-lazy={lazy ? 'true' : undefined}
   data-pane-count={effectivePanes.length}
   data-ratio-sum={activeRatios.reduce((a, b) => a + b, 0).toFixed(4)}
 >
+  {#if lazy && lazyGhostPercent !== null}
+    <div
+      aria-hidden="true"
+      data-split-ghost-divider
+      data-ghost-percent={lazyGhostPercent.toFixed(2)}
+      class={cn(
+        'pointer-events-none absolute z-30 bg-primary/80 shadow-sm',
+        direction === 'horizontal' ? 'top-0 bottom-0 w-0.5' : 'left-0 right-0 h-0.5',
+      )}
+      style={direction === 'horizontal' ? `inset-inline-start: ${lazyGhostPercent}%;` : `top: ${lazyGhostPercent}%;`}
+    ></div>
+  {/if}
+
   {#each effectivePanes as paneItem, idx (paneItem.id)}
     {@const ratio = activeRatios[idx] ?? 1 / effectivePanes.length}
     <div
@@ -315,12 +404,32 @@
         onkeydown={(e) => handleSeparatorKeydown(idx, e)}
         class={cn(
           'svadmin-split-group__gutter relative z-10 flex shrink-0 items-center justify-center bg-border/60 transition-colors select-none touch-none outline-none focus-visible:bg-primary focus-visible:ring-2 focus-visible:ring-ring',
-          direction === 'horizontal' ? 'w-1.5 cursor-col-resize' : 'h-1.5 cursor-row-resize',
+          direction === 'horizontal'
+            ? (canCollapseStart || canCollapseEnd ? 'w-3 flex-col gap-1 cursor-col-resize' : 'w-1.5 cursor-col-resize')
+            : (canCollapseStart || canCollapseEnd ? 'h-3 flex-row gap-1 cursor-row-resize' : 'h-1.5 cursor-row-resize'),
           !disabled && 'hover:bg-primary/60',
           activeDragGutter === idx && 'bg-primary',
           disabled && 'cursor-not-allowed opacity-50',
         )}
       >
+        {#if canCollapseStart}
+          <button
+            type="button"
+            tabindex={-1}
+            {disabled}
+            aria-label="Toggle collapse start pane"
+            data-split-collapse="start"
+            onclick={(ev) => toggleCollapsePane(idx, 'start', ev)}
+            class="inline-flex size-3.5 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:bg-primary hover:text-primary-foreground cursor-pointer"
+          >
+            {#if direction === 'horizontal'}
+              <ChevronLeft size={10} class="rtl:rotate-180" aria-hidden="true" />
+            {:else}
+              <ChevronUp size={10} aria-hidden="true" />
+            {/if}
+          </button>
+        {/if}
+
         <span
           aria-hidden="true"
           class={cn(
@@ -328,6 +437,24 @@
             direction === 'horizontal' ? 'h-6 w-0.5' : 'h-0.5 w-6',
           )}
         ></span>
+
+        {#if canCollapseEnd}
+          <button
+            type="button"
+            tabindex={-1}
+            {disabled}
+            aria-label="Toggle collapse end pane"
+            data-split-collapse="end"
+            onclick={(ev) => toggleCollapsePane(idx, 'end', ev)}
+            class="inline-flex size-3.5 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:bg-primary hover:text-primary-foreground cursor-pointer"
+          >
+            {#if direction === 'horizontal'}
+              <ChevronRight size={10} class="rtl:rotate-180" aria-hidden="true" />
+            {:else}
+              <ChevronDown size={10} aria-hidden="true" />
+            {/if}
+          </button>
+        {/if}
       </div>
     {/if}
   {/each}

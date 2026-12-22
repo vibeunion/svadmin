@@ -33,6 +33,8 @@ export {
 export {
   CHART_CONFIG_CONTEXT_KEY,
   CHART_BRUSH_CONTEXT_KEY,
+  DARK_SAFE_CHART_PALETTE,
+  buildAdaptiveDarkChartConfig,
   createSvadminChartConfig,
   resolveChartSeriesColor,
   resolveChartSeriesLabel,
@@ -43,6 +45,7 @@ export {
   sanitizeChartCssKey,
   buildChartThemeCss,
   buildChartInlineStyle,
+  type AdaptiveDarkChartConfigOptions,
   type ChartConfig,
   type ChartConfigEntry,
   type ChartThemeColors,

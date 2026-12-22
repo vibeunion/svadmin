@@ -290,3 +290,18 @@ export function createIncrementalMarkdownProcessor(maxCachedSections = 128): Inc
     },
   };
 }
+
+export {
+  createGraphemeTypewriterController,
+  createIncrementalHeadingMarkdownCache,
+  escapeUntrustedMarkdownHtml,
+  extractIncompleteMarkdownSkeletons,
+  segmentGraphemeSafeUnits,
+  splitMarkdownAtSafeAtxHeadings,
+  type GraphemeTypewriterOptions,
+  type IncompleteMarkdownSkeleton,
+  type IncompleteMarkdownSkeletonKind,
+  type IncrementalHeadingMarkdownOptions,
+  type IncrementalHeadingMarkdownSnapshot,
+  type MarkdownIncrementalSection,
+} from './markdown-incremental-engine.js';
