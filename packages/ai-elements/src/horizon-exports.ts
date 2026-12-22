@@ -272,3 +272,33 @@ export {
   type WorkspaceArtifactTab,
   type WorkspaceArtifactVersion,
 } from './components/ArtifactWorkspace.svelte';
+export {
+  extractStreamedArtifactsFromTurns,
+  createCopilotBranchArtifactController,
+  createCopilotBranchController,
+  createCopilotTurnBranchController,
+  type CopilotBranchGenerationRequest,
+  type CopilotBranchForkOptions,
+  type CopilotBranchForkResult,
+  type CopilotBranchSwitchResult,
+  type CopilotBranchArtifactControllerOptions,
+  type CopilotBranchArtifactController,
+} from './copilot-branch-artifact-controller.js';
+export {
+  detectVendorChunkFormat,
+  createUnifiedVendorStreamParser,
+  adaptVendorChatStream,
+  createInferenceTelemetryTracker,
+  type VendorProtocol,
+  type NormalizedVendorUsage,
+  type NormalizedVendorEventType,
+  type NormalizedVendorStreamEvent,
+  type UnifiedVendorStreamParser,
+  type AdaptVendorChatStreamOptions,
+  type InferencePricingEntry,
+  type InferencePricingConfig,
+  type TurnInferenceTelemetry,
+  type InferenceTelemetryTrackerOptions,
+  type InferenceTelemetryTracker,
+} from './chat-vendor-adapters.js';
+export { default as InferenceMetricsBar } from './components/InferenceMetricsBar.svelte';

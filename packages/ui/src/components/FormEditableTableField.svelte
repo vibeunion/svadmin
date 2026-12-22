@@ -24,6 +24,7 @@
     rowKey?: string | undefined;
     allowAdd?: boolean | undefined;
     allowDelete?: boolean | undefined;
+    enableMatrixPaste?: boolean | undefined;
     editableMode?: 'always' | 'single' | 'multiple' | 'cell' | undefined;
     title?: string | undefined;
     class?: string | undefined;
@@ -40,6 +41,7 @@
     rowKey: rowKeyProp,
     allowAdd: allowAddProp,
     allowDelete: allowDeleteProp,
+    enableMatrixPaste,
     editableMode = 'always',
     title,
     class: className = '',
@@ -134,6 +136,7 @@
     {editableMode}
     allowAdd={!disabled && (allowAddProp ?? true)}
     allowDelete={!disabled && (allowDeleteProp ?? true)}
+    enableMatrixPaste={enableMatrixPaste ?? true}
     onchange={(next) => emitRows(next)}
   />
 

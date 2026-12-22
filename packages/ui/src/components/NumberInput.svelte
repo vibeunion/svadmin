@@ -8,6 +8,8 @@
   import type { NumericInputLocale } from './numeric-format.js';
 
   interface Props {
+    /** 步进器呈现模式：`embed` 右侧悬浮上下微调，`button` 左右方形 -/+ 按钮。 */
+    mode?: 'embed' | 'button' | undefined;
     value?: number | null | undefined;
     locale?: NumericInputLocale | undefined;
     min?: number | undefined;
@@ -46,8 +48,18 @@
   let {
     value = $bindable(null),
     stringValue = $bindable(null),
+    mode,
+    controlsMode,
+    controls,
     ...props
   }: Props = $props();
 </script>
 
-<NumericInput {...props} bind:value bind:stringValue mode={'number' satisfies NumericInputMode} />
+<NumericInput
+  {...props}
+  controls={controls ?? (mode ? true : undefined)}
+  controlsMode={controlsMode ?? mode}
+  bind:value
+  bind:stringValue
+  mode={'number' satisfies NumericInputMode}
+/>

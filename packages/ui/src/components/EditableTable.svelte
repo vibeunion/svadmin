@@ -19,6 +19,7 @@
   import { useComponentConfig } from './component-config.js';
   import { componentText } from './component-messages.js';
   import { observeHorizontalScrollEdges } from './auto-table-helpers.js';
+  import { resolveMatrixClipboardPaste } from '../editable-table-clipboard.js';
   import EditableTableCell from './EditableTableCell.svelte';
   import {
     computeEditableStickyMeta,
@@ -39,6 +40,7 @@
     fillDownEditableColumnRange,
     findNextEditableTableCell,
     focusEditableTableCellControl,
+    mergeMatrixPasteErrors,
     reorderEditableTableRows,
     resolveEditableTsvClipboardPaste,
     stripEditableErrorsForRow,
@@ -74,6 +76,7 @@
   const summaryColumns = $derived(p.summaryColumns);
   const onsave = $derived(p.onsave);
   const rangeSelection = $derived(p.rangeSelection ?? true);
+  const enableMatrixPaste = $derived(p.enableMatrixPaste ?? true);
   const virtual = $derived(Boolean(p.virtual));
   const virtualRowHeight = $derived(p.virtualRowHeight ?? 44);
   const virtualViewportHeight = $derived(p.virtualViewportHeight ?? 420);
@@ -280,6 +283,23 @@
   }
 
   function handleCellTsvPaste(event: ClipboardEvent, startRowIdx: number, startColIdx: number): void {
+    const startColKey = columns[startColIdx]?.key;
+    if (enableMatrixPaste && startColKey) {
+      const pasted = resolveMatrixClipboardPaste({
+        event, rows, columns, startRowIndex: startRowIdx, startColumnKey: startColKey,
+        allowPasteAppendRows: (p.autoAppendOnPaste ?? true) && allowAdd,
+        ...(maxLength !== undefined ? { maxLength } : {}), rowKey,
+      });
+      if (!pasted) return;
+      if (editor?.onCell) { for (const cell of pasted.appliedCells) editor.onCell(cell.rowIndex, cell.colKey, cell.value); }
+      else { data = pasted.nextRows; p.onchange?.(pasted.nextRows); }
+      validationErrors = mergeMatrixPasteErrors(validationErrors, pasted, getRowId);
+      for (const rIdx of new Set(pasted.appliedCells.map((c) => c.rowIndex))) {
+        const r = pasted.nextRows[rIdx];
+        if (r) validateRowSync(r, rIdx);
+      }
+      return;
+    }
     const pasted = resolveEditableTsvClipboardPaste({
       event,
       rows,

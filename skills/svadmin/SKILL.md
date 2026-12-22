@@ -10,8 +10,9 @@ Use this skill whenever writing or modifying Svelte 5 pages, resources, data tab
 ## Progressive Context Loading Order
 1. **Tier-1 Architecture & Tokens**: Read `overview/architecture-and-tokens.md` first for package boundaries, 5-tier elevation variables, WCAG/APCA contrast guards, and formulaic `compact` density.
 2. **Tier-2 Enterprise Recipes & Migration Diffs**: Read `patterns/enterprise-b2b-and-migration.md` for wide-table, non-blocking form, OpenUI `$var` cross-filtering, structured slot capsule, and legacy migration diffs.
-3. **Tier-3 Exact Component APIs**: Read `references/components-catalog.md` for exact import paths, key props, `$bindable` properties, and semantic `anatomySlots`.
-4. **Tier-4 Guardrails & SSR Gates**: Read `references/pitfalls-and-gates.md` before authoring custom CSS, pure-Node SSR routes, timezone pickers, or OpenUI security policies.
+3. **Tier-2.5 Horizon-13/14 Capability Recipes**: Read `references/horizon-13-14-capabilities.md` for `Trigger alignPoint`, crop/tag/picker/form/table upgrades, OpenUI 1.0/1.1 (`root = Widget`, `@Each`, zero-eval AST, Web Component, A2UI v1.0, stateful `in_place` callbacks, Email compiler, quality telemetry), AI workbench (`Bubble`, `Sources.activeKey`, `ArtifactWorkspace`, vendor SSE adapter), and progressive `--color-data-1..20` palette.
+4. **Tier-3 Exact Component APIs**: Read `references/components-catalog.md` for exact import paths, key props, `$bindable` properties, and semantic `anatomySlots`.
+5. **Tier-4 Guardrails & SSR Gates**: Read `references/pitfalls-and-gates.md` before authoring custom CSS, pure-Node SSR routes, timezone pickers, or OpenUI security policies.
 
 ## Indexed Component Coverage
 - `ai-workspace`: **416** components
@@ -28,3 +29,4 @@ Use this skill whenever writing or modifying Svelte 5 pages, resources, data tab
 - Compare local edits against upstream block registry: `svadmin block diff <block-name>`
 - Compile dual-mode OKLCH / DTCG / Figma theme CSS: `svadmin theme build --seed "#2563eb" --out src/theme.css`
 - Refresh this tiered AI coding skill pack: `svadmin setup-agent --write`
+- Query offline component/OpenUI/AI guidance via MCP: `svadmin_design_list`, `svadmin_design_info`, `svadmin_design_demo` (`openui-each`, `ai-artifact`).

@@ -4,6 +4,7 @@
   import { cn } from '../utils.js';
   import { hasComponentConfig, useComponentConfig } from './component-config.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
+  import { joinInlineStyles, resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
 
   interface Props {
     target?: Date | string | number;
@@ -14,7 +15,10 @@
     title?: string | Snippet;
     format?: string;
     onfinish?: () => void;
+    suffix?: string;
     class?: string;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Countdown'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Countdown'>> | undefined;
   }
 
   let {
@@ -26,7 +30,10 @@
     title,
     format = 'full',
     onfinish,
+    suffix,
     class: className = '',
+    classNames,
+    styles: slotStyles,
   }: Props = $props();
 
   const i18n = useTranslation();
@@ -44,6 +51,16 @@
   const effectiveTarget = $derived(value ?? target);
   let remaining = $state(0);
   let finished = $state(false);
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'Countdown',
+      props: { target: effectiveTarget, finished, format, title, hasTitle: Boolean(title), hasSuffix: Boolean(suffix), start },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles: slotStyles,
+    }),
+  );
 
   function resolveRemaining(): number {
     if (duration !== undefined) return Math.max(0, duration * 1000);
@@ -95,13 +112,16 @@
   });
 </script>
 
-<div class={cn('svadmin-countdown', className)} data-finished={finished ? 'true' : 'false'}>
+<div class={cn('svadmin-countdown', anatomy.classes.root, className)} style={anatomy.styles.root} data-finished={finished ? 'true' : 'false'} data-svadmin-component="Countdown">
   {#if title}
-    <div class="svadmin-countdown__title">
+    <div data-slot="countdown-label" class={cn('svadmin-countdown__title', anatomy.classes.label)} style={anatomy.styles.label}>
       {#if typeof title === 'string'}{title}{:else}{@render title()}{/if}
     </div>
   {/if}
-  <time class="svadmin-countdown__value" aria-live="off">{formatTime(remaining)}</time>
+  <time data-slot="countdown-value" class={cn('svadmin-countdown__value', anatomy.classes.value)} style={joinInlineStyles(anatomy.styles.value)} aria-live="off">{formatTime(remaining)}</time>
+  {#if suffix}
+    <span data-slot="countdown-suffix" class={cn('svadmin-countdown__suffix', anatomy.classes.suffix)} style={anatomy.styles.suffix}>{suffix}</span>
+  {/if}
   <span class="svadmin-countdown__sr" aria-live="polite">{finished ? finishedLabel : ''}</span>
 </div>
 

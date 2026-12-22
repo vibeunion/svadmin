@@ -17,7 +17,7 @@
 <script lang="ts">
   import { definedOptions } from '@svadmin/core/options';
   import { captureAdminContext, useParsed, type ResourceDefinition } from '@svadmin/core';
-  import { History, Paperclip, Plus, RefreshCcw, Send, Sparkles, Square, Trash2, X } from '@lucide/svelte';
+  import { Paperclip, Send, Square } from '@lucide/svelte';
   import { tick, untrack, type Snippet } from 'svelte';
   import { slide } from 'svelte/transition';
   import type { PendingGenerativeApproval } from '../chat-session.svelte.js';
@@ -39,10 +39,10 @@
   import {
     activeBranchOfTurn,
     buildCopilotLeafUserMessage,
-    extractApprovalDiffEntries,
     resolveSemanticAnatomy,
     type CopilotSemanticResolver as PanelSemanticResolver,
   } from '../copilot-panel-helpers.js';
+  import { extractStreamedArtifactsFromTurns } from '../copilot-artifact-extractor.js';
   import {
     applyComposerSuggestion,
     buildCopilotSuggestionItems,
@@ -70,7 +70,7 @@
     type PromptSlotValues,
   } from '../prompt-slots.js';
   import CopilotConversationsDrawer from './CopilotConversationsDrawer.svelte';
-  import CopilotPromptPlaybook, { type CopilotPromptGroup as PromptGroup } from './CopilotPromptPlaybook.svelte';
+  import type { CopilotPromptGroup as PromptGroup } from './CopilotPromptPlaybook.svelte';
   import CopilotReferenceDrawer, { type CopilotReferenceItem as ReferenceItem } from './CopilotReferenceDrawer.svelte';
   import CopilotSkillBar from './CopilotSkillBar.svelte';
   import CopilotSuggestionMenu from './CopilotSuggestionMenu.svelte';
@@ -79,6 +79,13 @@
     type CopilotBranchedTurn,
     type CopilotTurnBranchVersion,
   } from './CopilotTurnItem.svelte';
+  import CopilotPanelApprovals from './CopilotPanelApprovals.svelte';
+  import CopilotPanelArtifactDock from './CopilotPanelArtifactDock.svelte';
+  import CopilotPanelContextBar from './CopilotPanelContextBar.svelte';
+  import CopilotPanelHeader from './CopilotPanelHeader.svelte';
+  import CopilotPanelStyles from './CopilotPanelStyles.svelte';
+  import CopilotPanelThreadPrompts from './CopilotPanelThreadPrompts.svelte';
+  import type { WorkspaceArtifactVersion } from './ArtifactWorkspace.svelte';
   import PromptSlotBar from './PromptSlotBar.svelte';
   import VoiceInput from './VoiceInput.svelte';
   import { cn } from '../utils.js';
@@ -118,6 +125,14 @@
     pendingApprovals?: readonly PendingGenerativeApproval[];
     onResolveApproval?: (approvalId: string, approved: boolean) => void;
     artifactAutoOpen?: boolean;
+    enableTurnBranching?: boolean;
+    enableArtifactStudio?: boolean;
+    onEditTurn?: (turnId: string, editedPrompt: string) => void;
+    onOpenArtifactStudio?: (payload: {
+      readonly turnId: string;
+      readonly artifacts: readonly WorkspaceArtifactVersion[];
+      readonly selectedArtifactId: string;
+    }) => void;
     onArtifactAutoOpen?: (state: StreamedSurfaceTurnState) => void;
     onSurfaceTurnStateChange?: (state: StreamedSurfaceTurnState) => void;
     onFeedback?: (turnId: string, rating: CopilotFeedbackRating, prompt: string, responseText: string) => void;
@@ -154,6 +169,10 @@
     onRemoveReference,
     pendingApprovals = [],
     artifactAutoOpen = true,
+    enableTurnBranching = true,
+    enableArtifactStudio = true,
+    onEditTurn,
+    onOpenArtifactStudio,
     onArtifactAutoOpen,
     onSurfaceTurnStateChange,
     onResolveApproval,
@@ -210,6 +229,7 @@
   let turns = $state<CopilotBranchedTurn[]>(untrack(() => [...initialTurns]));
   let turnSeq = 0;
   let branchSeq = 0;
+  let artifactStudioOpen = $state(false);
   let attachSeq = 0;
   let sessionSeq = 1;
 
@@ -282,6 +302,7 @@
     },
   });
 
+  const extractedArtifacts = $derived(enableArtifactStudio ? extractStreamedArtifactsFromTurns(turns) : []);
   const hasActiveStream = $derived(turns.some((t) => t.branches.some((b) => b.status === 'streaming')));
   const queuedCount = $derived(turns.reduce((acc, t) => acc + t.branches.filter((b) => b.status === 'queued').length, 0));
 
@@ -544,24 +565,7 @@
     ondrop={(e) => { e.preventDefault(); dragActive = false; const files = Array.from(e.dataTransfer?.files ?? []); if (files.length > 0) void ingestFiles(files); }}
     transition:slide={{ axis: 'x', duration: 240 }}
   >
-    <header class={cn('flex min-h-14 items-center justify-between border-b border-border bg-muted/20 px-4', slotMap.classes.header)} style={slotMap.styles.header} data-slot="copilot-panel-header">
-      <div class="flex items-center gap-2">
-        <h2 class="flex items-center gap-2 font-semibold"><Sparkles class="size-4 text-primary" aria-hidden="true" />Copilot</h2>
-        {#if queuedCount > 0}
-          <span class="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-medium text-primary" data-testid="copilot-queue-badge">+{queuedCount} queued</span>
-        {/if}
-      </div>
-      <div class="flex items-center gap-1">
-        {#if persistSessions}
-          <button type="button" class="svadmin-ai__icon-button" aria-label="New conversation" title="New conversation (Alt+N)" data-testid="copilot-header-new-session" onclick={createNewSession}><Plus size={13} strokeWidth={1.75} aria-hidden="true" /></button>
-          <button type="button" class="svadmin-ai__icon-button" aria-label="Toggle conversations" aria-expanded={sessionsDrawerOpen} title="Conversations (Cmd/Ctrl+K)" data-testid="copilot-header-sessions-toggle" onclick={() => { sessionsDrawerOpen = !sessionsDrawerOpen; }}><History size={13} strokeWidth={1.75} aria-hidden="true" /></button>
-        {/if}
-        {#if turns.length > 0}
-          <button type="button" class="svadmin-ai__icon-button" aria-label="Clear conversation" title="Clear conversation" onclick={clearScope}><Trash2 size={13} strokeWidth={1.75} aria-hidden="true" /></button>
-        {/if}
-        <button type="button" class="svadmin-ai__icon-button svadmin-ai__icon-button--close" aria-label="Close copilot" title="Close copilot" onclick={close}><X size={14} strokeWidth={1.75} aria-hidden="true" /></button>
-      </div>
-    </header>
+    <CopilotPanelHeader {queuedCount} {persistSessions} {sessionsDrawerOpen} hasTurns={turns.length > 0} headerClass={cn('flex min-h-14 items-center justify-between border-b border-border bg-muted/20 px-4', slotMap.classes.header)} headerStyle={slotMap.styles.header} onCreateSession={createNewSession} onToggleSessions={() => { sessionsDrawerOpen = !sessionsDrawerOpen; }} onClear={clearScope} onClose={close} />
 
     {#if persistSessions && sessionsDrawerOpen}
       <CopilotConversationsDrawer
@@ -573,13 +577,13 @@
       />
     {/if}
 
-    <dl class={cn('grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-b border-border bg-muted/10 px-4 py-3 text-xs', slotMap.classes.contextBar)} style={slotMap.styles.contextBar} data-slot="copilot-panel-context-bar">
-      <dt class="text-muted-foreground">Resource</dt><dd class="truncate font-mono text-foreground">{chatContext.currentResource ?? 'Dashboard'}</dd>
-      <dt class="text-muted-foreground">View</dt><dd class="truncate font-mono capitalize text-foreground">{chatContext.currentView ?? 'List'}</dd>
-      {#if chatContext.selectedRecordId !== undefined}
-        <dt class="text-muted-foreground">Record ID</dt><dd class="truncate font-mono text-foreground">{chatContext.selectedRecordId}</dd>
-      {/if}
-    </dl>
+    <CopilotPanelContextBar
+      resource={chatContext.currentResource}
+      view={chatContext.currentView}
+      selectedRecordId={chatContext.selectedRecordId}
+      barClass={cn('grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-b border-border bg-muted/10 px-4 py-3 text-xs', slotMap.classes.contextBar)}
+      barStyle={slotMap.styles.contextBar}
+    />
 
     <div
       bind:this={threadViewportEl}
@@ -596,42 +600,16 @@
         stickToBottom = shouldStickCopilotThreadToBottom(el.scrollTop, el.scrollHeight, el.clientHeight);
       }}
     >
-      {#if pendingApprovals.length > 0}
-        <div class="svadmin-copilot-approvals" role="region" aria-label="Pending mutation approvals">
-          {#each pendingApprovals as item (item.id)}
-            {@const diffRows = extractApprovalDiffEntries(item.operation)}
-            <div class="svadmin-copilot-approval-card" data-testid="copilot-approval-{item.id}">
-              <div class="svadmin-copilot-approval-title">Confirm <code>{item.operation.kind}</code> on <code>{item.operation.resource}</code></div>
-              {#if diffRows.length > 0}
-                <dl class="svadmin-copilot-diff-list" data-testid="copilot-approval-diff-{item.id}">
-                  {#each diffRows as row (row.key)}<div class="svadmin-copilot-diff-row"><dt>{row.key}</dt><dd>{row.nextVal}</dd></div>{/each}
-                </dl>
-              {/if}
-              <div class="svadmin-copilot-approval-actions">
-                <button type="button" class="svadmin-copilot-btn svadmin-copilot-btn--primary" onclick={() => onResolveApproval?.(item.id, true)}>Approve</button>
-                <button type="button" class="svadmin-copilot-btn" onclick={() => onResolveApproval?.(item.id, false)}>Reject</button>
-              </div>
-            </div>
-          {/each}
-        </div>
-      {/if}
-
-      <div class="mb-3 flex items-center justify-between">
-        <h3 class="text-xs font-semibold uppercase text-muted-foreground">Smart insights & Thread</h3>
-        <button type="button" class="svadmin-ai__button svadmin-ai__button--ghost min-h-8 px-2" aria-label="Refresh insights" disabled={!provider} onclick={refresh}>
-          <RefreshCcw class={cn('size-3.5', hasActiveStream && 'animate-spin')} aria-hidden="true" />
-        </button>
-      </div>
-
-      {#if provider && promptGroups.length > 0}
-        <CopilotPromptPlaybook groups={promptGroups} onSelectPrompt={(item) => submitDraft(item.prompt)} />
-      {:else if provider && effectiveSuggestions.length > 0}
-        <div class="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Suggested prompts" data-testid="copilot-suggestions">
-          {#each effectiveSuggestions as suggestion (suggestion)}
-            <button type="button" class="svadmin-copilot-chip" data-copilot-suggestion={suggestion} onclick={() => submitDraft(suggestion)}>{suggestion}</button>
-          {/each}
-        </div>
-      {/if}
+      <CopilotPanelStyles />
+      <CopilotPanelApprovals {pendingApprovals} {onResolveApproval} />
+      <CopilotPanelThreadPrompts
+        provider={Boolean(provider)}
+        {hasActiveStream}
+        {promptGroups}
+        suggestions={effectiveSuggestions}
+        onSelectPrompt={(prompt) => submitDraft(prompt)}
+        onRefresh={refresh}
+      />
 
       {#if !provider}
         <p class="svadmin-ai__muted py-4 text-center text-sm">ChatProvider is not configured.</p>
@@ -648,10 +626,22 @@
                 {turn}
                 {...(toolRenderers ? { toolRenderers } : {})}
                 {enableStructuredToolCards}
+                editable={enableTurnBranching}
+                {enableTurnBranching}
+                {enableArtifactStudio}
+                artifacts={extractedArtifacts}
+                onOpenArtifactStudio={(payload) => {
+                  if (!enableArtifactStudio) return;
+                  
+                  artifactStudioOpen = true;
+                  onOpenArtifactStudio?.(payload);
+                }}
                 {...(liveSurfaceSnippet ? { liveSurfaceSnippet } : {})}
                 onCancelQueued={(reqId) => { if (provider) controllerPool.ensure(provider, activeSessionId).cancelQueued(reqId); turns = turns.map((t) => ({ ...t, branches: t.branches.map((b) => (b.requestId === reqId ? { ...b, status: 'cancelled' } : b)) })); }}
                 onPromoteQueued={(reqId) => { if (provider) controllerPool.ensure(provider, activeSessionId).promoteQueued(reqId, { interruptActive: true }); }}
                 onEditSubmit={(tid, editedPrompt) => {
+                  if (!enableTurnBranching) return;
+                  if (onEditTurn) { onEditTurn(tid, editedPrompt); return; }
                   if (!provider) return;
                   const target = turns.find((t) => t.id === tid);
                   if (target) enqueuePrompt(provider, chatContext, expandInlineSlotTokens(editedPrompt, slotValues), editedPrompt, target.attachments, tid);
@@ -673,6 +663,8 @@
         </div>
       {/if}
     </div>
+
+    <CopilotPanelArtifactDock open={enableArtifactStudio && artifactStudioOpen} artifacts={extractedArtifacts} onClose={() => { artifactStudioOpen = false; }} />
 
     {#if provider}
       <form class={cn('svadmin-copilot-composer border-t border-border p-4', slotMap.classes.composer)} style={slotMap.styles.composer} data-slot="copilot-panel-composer" onsubmit={(e) => { e.preventDefault(); submitDraft(); }}>
@@ -764,32 +756,3 @@
     {/if}
   </aside>
 {/if}
-
-<style>
-  .svadmin-copilot-approvals { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.75rem; }
-  .svadmin-copilot-approval-card { padding: 0.625rem 0.75rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--card); font-size: 0.75rem; }
-  .svadmin-copilot-approval-title { margin-bottom: 0.375rem; color: var(--foreground); font-weight: 500; }
-  .svadmin-copilot-diff-list { margin: 0 0 0.5rem; padding: 0.375rem 0.5rem; border-radius: 0.25rem; background: var(--muted); display: grid; gap: 0.1875rem; font-family: ui-monospace, monospace; font-size: 0.6875rem; }
-  .svadmin-copilot-diff-row { display: flex; justify-content: space-between; gap: 0.5rem; }
-  .svadmin-copilot-diff-row dt { color: var(--muted-foreground); }
-  .svadmin-copilot-diff-row dd { margin: 0; color: var(--foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .svadmin-copilot-approval-actions { display: flex; gap: 0.5rem; }
-  .svadmin-copilot-chip { padding: 0.25rem 0.5rem; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--muted-foreground); font-size: 0.6875rem; cursor: pointer; text-align: start; }
-  .svadmin-copilot-chip:hover { border-color: var(--primary); color: var(--primary); }
-  .svadmin-copilot-slot-pill { padding: 0.125rem 0.375rem; border: 1px dashed var(--border); border-radius: 0.25rem; background: transparent; color: var(--muted-foreground); font-family: ui-monospace, monospace; font-size: 0.625rem; cursor: pointer; }
-  .svadmin-copilot-slot-pill:hover { border-color: var(--primary); color: var(--primary); }
-  .svadmin-copilot-inline-fill { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.375rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--muted); font-size: 0.6875rem; color: var(--foreground); }
-  .svadmin-copilot-inline-fill input { width: 5.5rem; border: 0; background: transparent; color: var(--primary); font-family: ui-monospace, monospace; font-size: 0.6875rem; outline: none; }
-  .svadmin-copilot-att-chip { display: inline-flex; align-items: center; gap: 0.3125rem; padding: 0.125rem 0.5rem; border: 1px solid var(--border); border-radius: 999px; background: var(--muted); font-size: 0.6875rem; color: var(--foreground); }
-  .svadmin-copilot-att-mini-thumb { width: 1.125rem; height: 1.125rem; object-fit: cover; border-radius: 0.1875rem; }
-  .svadmin-copilot-composer { display: flex; flex-direction: column; gap: 0.375rem; background: var(--card); }
-  .svadmin-copilot-input-row { display: flex; align-items: center; gap: 0.375rem; }
-  .svadmin-copilot-input { flex: 1; min-width: 0; height: 2rem; padding: 0 0.625rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--background, transparent); color: var(--foreground); font-size: 0.8125rem; outline: none; }
-  .svadmin-copilot-input:focus { border-color: var(--primary); }
-  .svadmin-copilot-budget { display: inline-flex; align-items: center; height: 1.5rem; padding: 0 0.375rem; border: 1px solid var(--border); border-radius: 999px; font-family: ui-monospace, monospace; font-size: 0.6875rem; color: var(--muted-foreground); }
-  .svadmin-copilot-budget[data-budget-status='warning'] { border-color: var(--warning); color: var(--warning); }
-  .svadmin-copilot-budget[data-budget-status='critical'] { border-color: var(--destructive); color: var(--destructive); }
-  .svadmin-copilot-btn { display: inline-flex; align-items: center; justify-content: center; height: 2rem; padding: 0 0.625rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--card); color: var(--foreground); font-size: 0.75rem; font-weight: 500; cursor: pointer; }
-  .svadmin-copilot-btn--primary { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground, #ffffff); }
-  .svadmin-copilot-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-</style>

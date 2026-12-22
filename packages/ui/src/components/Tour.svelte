@@ -29,6 +29,11 @@
     pushOverlayEscapeLayer,
   } from './scroll-lock.js';
   import { observeBatchedResize } from '../raf-resize-batcher.js';
+  import { waitForTourStepTarget } from '../tour-async-target.js';
+
+  export type TourStepGuard =
+    | ((nextIndex: number) => boolean | Promise<boolean>)
+    | ((nextIndex: number) => void | Promise<void>);
 
   export interface TourStep {
     target?: string | (() => HTMLElement | null);
@@ -39,8 +44,10 @@
     cover?: Snippet;
     /** Optional async hook executed before focusing the step (e.g. navigating routes or opening a Drawer). */
     prepare?: () => void | Promise<void>;
-    /** Bounded timeout in ms to await a lazy/animated target element via `MutationObserver` (default 2400). */
+    /** Bounded timeout in ms to await a lazy/animated target element via `MutationObserver` (default 1200). */
     waitForTargetMs?: number;
+    /** Optional async guard executed before switching to this step; return `false` to cancel. */
+    beforeStepChange?: TourStepGuard;
   }
 
   interface Props {
@@ -67,6 +74,10 @@
     onclose?: () => void;
     onChange?: (index: number) => void;
     onstepchange?: (index: number) => void;
+    /** Optional async guard executed before committing a step change; return `false` to cancel. */
+    beforeStepChange?: TourStepGuard;
+    /** Bounded wait in ms for async target DOM mount before measuring spotlight (default 1200). */
+    waitForTargetMs?: number;
     storageKey?: string;
     portal?: boolean | HTMLElement | string | undefined;
     arrow?: boolean | undefined;
@@ -103,6 +114,8 @@
     onclose,
     onChange,
     onstepchange,
+    beforeStepChange,
+    waitForTargetMs,
     classNames,
     styles,
     class: className = '',
@@ -257,11 +270,36 @@
     emitClose();
   }
 
-  function jumpTo(index: number): void {
-    const next = Math.max(0, Math.min(index, steps.length - 1));
-    if (next === current) return;
+  let stepChangePending = false;
+  function commitStepChange(next: number): void {
     current = next;
     emitStepChange(next);
+  }
+  function jumpTo(index: number): void {
+    const next = Math.max(0, Math.min(index, steps.length - 1));
+    if (next === current || stepChangePending) return;
+    const hook = steps[next]?.beforeStepChange ?? beforeStepChange;
+    if (!hook) {
+      commitStepChange(next);
+      return;
+    }
+    let hookResult: unknown;
+    try {
+      hookResult = hook(next);
+    } catch {
+      return;
+    }
+    if (hookResult && typeof (hookResult as Promise<unknown>).then === 'function') {
+      stepChangePending = true;
+      void (hookResult as Promise<unknown>).then((allowed) => {
+        stepChangePending = false;
+        if (allowed !== false) commitStepChange(next);
+      }).catch(() => {
+        stepChangePending = false;
+      });
+      return;
+    }
+    if (hookResult !== false) commitStepChange(next);
   }
 
   function move(delta: number): void {
@@ -382,8 +420,6 @@
     };
 
     let stopTargetResize: (() => void) | undefined;
-    let targetMutationObserver: MutationObserver | undefined;
-    let waitTimeoutId: ReturnType<typeof setTimeout> | undefined;
 
     const bindResolvedTarget = (resolvedTarget: HTMLElement) => {
       stopAutoUpdate?.();
@@ -414,22 +450,12 @@
         }
         measureRect();
         panel?.focus();
-        if (activeTargetSpec && typeof MutationObserver === 'function' && typeof document !== 'undefined') {
-          const waitMs = Math.max(100, activeStepObj?.waitForTargetMs ?? 2400);
-          targetMutationObserver = new MutationObserver(() => {
-            const lateTarget = resolveStepTarget(activeTargetSpec);
-            if (lateTarget) {
-              targetMutationObserver?.disconnect();
-              targetMutationObserver = undefined;
-              if (waitTimeoutId !== undefined) clearTimeout(waitTimeoutId);
-              bindResolvedTarget(lateTarget);
-            }
+        if (activeTargetSpec) {
+          const waitMs = Math.max(100, activeStepObj?.waitForTargetMs ?? waitForTargetMs ?? 1200);
+          void waitForTourStepTarget(activeTargetSpec, waitMs).then((lateTarget) => {
+            if (!active || !lateTarget) return;
+            bindResolvedTarget(lateTarget);
           });
-          targetMutationObserver.observe(document.body, { childList: true, subtree: true });
-          waitTimeoutId = setTimeout(() => {
-            targetMutationObserver?.disconnect();
-            targetMutationObserver = undefined;
-          }, waitMs);
         }
       };
       const prep = activeStepObj?.prepare?.();
@@ -453,8 +479,6 @@
       positionGen += 1;
       stopAutoUpdate?.();
       stopTargetResize?.();
-      targetMutationObserver?.disconnect();
-      if (waitTimeoutId !== undefined) clearTimeout(waitTimeoutId);
       cancelAnimationFrame(rafId);
       clearTimeout(timerA);
       releaseEscapeLayer();

@@ -13,6 +13,7 @@
     type SurfaceTelemetrySpanEvent,
   } from '../openui-telemetry-canvas.js';
   import type { SurfaceParamValues } from '../reactive-params.js';
+  import type { OpenUIQualityTelemetrySnapshot } from '../openui-quality-telemetry.js';
   import type { JsonObject, JsonPrimitive, SurfaceDataProvider, SurfaceGridSpan, SurfacePolicy } from '../types.js';
   import LiveOpenUISurfaceBridge from './LiveOpenUISurfaceBridge.svelte';
   import OpenUIStreamSelfHealPlayground from './OpenUIStreamSelfHealPlayground.svelte';
@@ -44,6 +45,7 @@
     /** 沙箱写回操作默认审批策略（默认 `'approve'`） */
     readonly mockMutationDecision?: 'approve' | 'reject' | undefined;
     readonly initialTab?: OpenUIDevtoolsTab | undefined;
+    readonly telemetrySnapshot?: OpenUIQualityTelemetrySnapshot | undefined;
     readonly onSourceChange?: ((updatedDsl: string) => void) | undefined;
     readonly class?: string | undefined;
   }
@@ -57,6 +59,7 @@
     mockDatasets = {},
     mockMutationDecision: initialDecision = 'approve',
     initialTab = 'replay',
+    telemetrySnapshot,
     onSourceChange,
     class: className = '',
   }: OpenUIDevtoolsProps = $props();
@@ -273,6 +276,16 @@
       {/each}
     </nav>
   </header>
+
+  {#if telemetrySnapshot}
+    <div class="svadmin-openui-devtools__quality" data-testid="openui-devtools-quality-telemetry">
+      <span data-testid="openui-quality-ttfc">TTFC {telemetrySnapshot.firstWidgetMountMs ?? '—'} ms</span>
+      <span data-testid="openui-quality-tokens">Tokens {telemetrySnapshot.estimatedDslTokens} / {telemetrySnapshot.estimatedEquivalentJsonTokens} ({telemetrySnapshot.tokenCompressionRatio}×)</span>
+      <span data-testid="openui-quality-repairs">Repairs {telemetrySnapshot.sanitizerRepairCount}</span>
+      <span data-testid="openui-quality-unknown">Unknown {telemetrySnapshot.unknownWidgetCount}</span>
+      <span data-testid="openui-quality-conversion">Actions {telemetrySnapshot.actionClickCount} ({telemetrySnapshot.actionConversionRate})</span>
+    </div>
+  {/if}
 
   <div class="svadmin-openui-devtools__replay-bar">
     <button
@@ -729,4 +742,5 @@
   .svadmin-openui-devtools__param-name { min-width: 9rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   .svadmin-openui-devtools__empty { color: var(--muted-foreground); margin: 0.5rem 0; }
   .svadmin-openui-devtools__log { margin: 0; padding-inline-start: 1rem; display: flex; flex-direction: column; gap: 0.25rem; }
+  .svadmin-openui-devtools__quality { display: flex; flex-wrap: wrap; gap: 0.75rem; padding: 0.375rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--muted); color: var(--muted-foreground); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.6875rem; }
 </style>

@@ -43,6 +43,8 @@ export interface EditableTableProps {
   ) => Record<string, string> | string | undefined | Promise<Record<string, string> | string | undefined>;
   rangeSelection?: boolean;
   autoAppendOnPaste?: boolean;
+  /** 开启 N×M 电子表格矩阵粘贴（默认 `true`）。 */
+  enableMatrixPaste?: boolean | undefined;
   /** 开启大数据量虚拟滚动窗口裁剪（支持 1,000~10,000+ 行可编辑数据）。 */
   virtual?: boolean | undefined;
   /** 虚拟滚动单行基准高度（px，默认 `44`）。 */
@@ -207,6 +209,23 @@ export function applyCancelEditableTableRow(options: {
     return { unsavedNewRowKeys, nextData: next };
   }
   return { unsavedNewRowKeys };
+}
+
+export function mergeMatrixPasteErrors(
+  validationErrors: Record<string, string>,
+  pasted: {
+    nextRows: readonly Record<string, unknown>[];
+    errors: ReadonlyArray<{ rowIndex: number; colKey: string; message: string }>;
+  },
+  getRowId: (row: Record<string, unknown>, rowIndex: number) => string | number,
+): Record<string, string> {
+  if (pasted.errors.length === 0) return validationErrors;
+  const nextErrors = { ...validationErrors };
+  for (const err of pasted.errors) {
+    const idKey = String(getRowId(pasted.nextRows[err.rowIndex] ?? {}, err.rowIndex));
+    nextErrors[`${idKey}:${err.colKey}`] = err.message;
+  }
+  return nextErrors;
 }
 
 export function resolveEditableTsvClipboardPaste(options: {

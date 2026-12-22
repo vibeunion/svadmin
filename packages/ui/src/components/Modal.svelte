@@ -5,6 +5,7 @@
   import { Loader2 } from '@lucide/svelte';
   import { cn } from '../utils.js';
   import {
+    mergeSemanticClassNamesConfig,
     resolveSemanticAnatomy,
     type SemanticSlotResolver,
     type SemanticSlotsFor,
@@ -128,7 +129,7 @@
   const anatomy = $derived(
     resolveSemanticAnatomy({
       component: 'Modal',
-      props: { open: effectiveOpen, size, loading, draggable, fullscreen },
+      props: { open: effectiveOpen, size, loading, draggable, fullscreen, title, closable, mask: maskCfg.visible, blurred: maskCfg.blur },
       baseClasses: { body: 'svadmin-modal__body svadmin-dialog-body', ...(maskCfg.blur ? { overlay: 'backdrop-blur-xs' } : {}) },
       configClassNames: config.semanticClassNames,
       configStyles: config.semanticStyles,
@@ -136,6 +137,14 @@
       styles: slotStyles,
     }),
   );
+  const dialogClassNames = $derived.by(() => {
+    if (!maskCfg.blur) return classNames;
+    const merged = mergeSemanticClassNamesConfig(
+      { Modal: classNames ?? {} },
+      { Modal: { overlay: anatomy.classes.overlay } },
+    )['Modal'];
+    return merged;
+  });
 
   function setModalOpen(next: boolean): void {
     open = next;
@@ -231,7 +240,7 @@
     {zIndex}
     {afterOpen}
     {afterClose}
-    classNames={maskCfg.blur ? { overlay: anatomy.classes.overlay } : classNames}
+    classNames={dialogClassNames}
     styles={slotStyles}
     class={cn('svadmin-modal', className)}
   >

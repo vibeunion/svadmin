@@ -47,6 +47,8 @@
     /** Optional high-contrast ink used automatically when dark theme is active. */
     darkColor?: string;
     antiTamper?: boolean;
+    /** 篡改自愈开关（默认 `true`）：移除水印节点或修改其样式/类名/隐藏属性时立即修复。 */
+    tamperProof?: boolean | undefined;
     /** 防篡改自愈触发时的安全审计回调（用于记录 DOM 移除或样式篡改事件） */
     onTamper?: ((detail: WatermarkTamperDetail) => void) | undefined;
     inherit?: boolean;
@@ -75,6 +77,7 @@
     fontColor: explicitFontColor,
     darkColor: explicitDarkColor,
     antiTamper = true,
+    tamperProof = true,
     onTamper,
     inherit = true,
     componentName,
@@ -87,11 +90,12 @@
 
   const config = useComponentConfig();
   let isDarkSurface = $state(false);
+  const effectiveTamperProof = $derived(Boolean(antiTamper || tamperProof));
 
   const anatomy = $derived(
     resolveSemanticAnatomy({
       component: 'Watermark',
-      props: { antiTamper, inherit, isDarkSurface },
+      props: { antiTamper: effectiveTamperProof, inherit, isDarkSurface },
       baseStyles: { root: style },
       configClassNames: config.semanticClassNames,
       configStyles: config.semanticStyles,
@@ -337,7 +341,7 @@
       });
     }
 
-    if (antiTamper && typeof MutationObserver !== 'undefined' && containerEl && overlayEl) {
+    if (effectiveTamperProof && typeof MutationObserver !== 'undefined' && containerEl && overlayEl) {
       observer = new MutationObserver((mutations) => {
         if (isCleaningUp || !containerEl || !overlayEl) return;
         let needRestore = false;
@@ -377,9 +381,16 @@
         if (needRestore) {
           observer?.disconnect();
           if (!containerEl.contains(overlayEl)) {
-            // 防篡改恢复：被恶意移除时重新挂载水印遮罩节点
+            // 防篡改恢复：被恶意移除时立即重建并插入全新水印遮罩节点
+            const freshOverlay = document.createElement('div');
+            freshOverlay.setAttribute('data-slot', 'watermark-overlay');
+            freshOverlay.setAttribute('data-svadmin-watermark', '');
+            freshOverlay.setAttribute('data-svadmin-watermark-overlay', 'true');
+            freshOverlay.setAttribute('aria-hidden', 'true');
+            freshOverlay.className = expectedOverlayClass;
             // eslint-disable-next-line svelte/no-dom-manipulating
-            containerEl.appendChild(overlayEl);
+            containerEl.insertBefore(freshOverlay, containerEl.firstChild);
+            overlayEl = freshOverlay;
           }
           applyOverlayStyle();
           observeDom();

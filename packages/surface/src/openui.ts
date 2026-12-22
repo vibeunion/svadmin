@@ -590,6 +590,18 @@ export {
   type BuildToAssistantActionPayloadInput,
 } from './openui-context-hydration.js';
 export {
+  createOpenUIQualityTelemetry,
+  type OpenUIQualityTelemetry,
+  type OpenUIQualityTelemetryOptions,
+  type OpenUIQualityTelemetrySnapshot,
+} from './openui-quality-telemetry.js';
+export {
+  registerOpenUISurfaceCustomElement,
+  ensureOpenUISurfaceCustomElementRegistered,
+  type RegisterOpenUISurfaceCustomElementOptions,
+  type OpenUISurfaceCustomElementTagName,
+} from './openui-web-component.js';
+export {
   handleOpenUIChannelActionCallback,
   type OpenUIChannelPlatform,
   type OpenUIChannelSessionState,

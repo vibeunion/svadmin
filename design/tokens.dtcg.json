@@ -1810,7 +1810,7 @@
     "generator": "scripts/sync-design-tokens.ts",
     "componentGroupCount": 47,
     "componentTokenCount": 184,
-    "semanticAliasCount": 108
+    "semanticAliasCount": 109
   },
   "semanticAliases": {
     "--color-background": {
@@ -2196,6 +2196,10 @@
     "--svadmin-grid-size": {
       "$type": "dimension",
       "$value": "40px"
+    },
+    "--svadmin-icon-stroke-width": {
+      "$type": "string",
+      "$value": "1.6"
     },
     "--primary-light-1": {
       "$type": "string",

@@ -5,6 +5,8 @@
   import Image from './Image.svelte';
   import { Avatar } from './ui/avatar/index.js';
   import { useCheckCardGroup } from './check-card-context.js';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
+  import { useComponentConfig } from './component-config.js';
 
   export interface CheckCardProps {
     /** Whether the card is selected */
@@ -37,6 +39,8 @@
     onchange?: (checked: boolean) => void;
     /** Additional CSS classes */
     class?: string;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'CheckCard'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'CheckCard'>> | undefined;
     [key: string]: unknown;
   }
 
@@ -56,9 +60,12 @@
     children,
     onchange,
     class: className = '',
+    classNames,
+    styles: slotStyles,
     ...restProps
   }: CheckCardProps = $props();
 
+  const config = useComponentConfig();
   const groupCtx = useCheckCardGroup();
   let internalChecked = $state(untrack(() => defaultChecked));
   const effectiveDisabled = $derived(disabled || Boolean(groupCtx?.disabled));
@@ -70,6 +77,16 @@
       : groupCtx && value !== undefined
         ? groupCtx.isChecked(value)
         : internalChecked,
+  );
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'CheckCard',
+      props: { checked: isChecked, disabled: effectiveDisabled, loading: effectiveLoading, size: effectiveSize, bordered, title, description },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles: slotStyles,
+    }),
   );
 
   function handleClick() {
@@ -109,6 +126,7 @@
   data-size={effectiveSize}
   data-bordered={bordered ? 'true' : 'false'}
   class={cn(
+    anatomy.classes.root,
     'svadmin-check-card relative flex flex-col justify-between transition-all select-none cursor-pointer rounded-[4px] bg-card text-card-foreground',
     bordered ? 'border' : 'border border-transparent',
     effectiveSize === 'small'
@@ -125,6 +143,7 @@
     effectiveLoading && 'cursor-wait',
     className
   )}
+  style={anatomy.styles.root}
   {...restProps}
 >
   {#if cover}
@@ -143,12 +162,14 @@
     </div>
   {/if}
   {#if effectiveLoading}
-    <Loader2 class="absolute end-3 top-3 h-4 w-4 animate-spin text-muted-foreground" aria-hidden="true" />
+    <Loader2 class={cn('absolute end-3 top-3 h-4 w-4 animate-spin text-muted-foreground', anatomy.classes.indicator)} style={anatomy.styles.indicator} aria-hidden="true" />
   {/if}
   <!-- Active checkmark ribbon in the top-right corner -->
   {#if isChecked}
     <div
-      class="absolute top-0 end-0 w-0 h-0 border-t-[22px] border-s-[22px] border-t-primary border-s-transparent rounded-se-[3px]"
+      data-slot="check-card-indicator"
+      class={cn('absolute top-0 end-0 w-0 h-0 border-t-[22px] border-s-[22px] border-t-primary border-s-transparent rounded-se-[3px]', anatomy.classes.indicator)}
+      style={anatomy.styles.indicator}
       aria-hidden="true"
     >
       <svg
@@ -165,10 +186,10 @@
 
   <!-- Header: Avatar + Title + Extra -->
   {#if title || avatar || extra}
-    <div class="flex items-start justify-between gap-2.5 mb-1.5">
+    <div data-slot="check-card-header" class={cn('flex items-start justify-between gap-2.5 mb-1.5', anatomy.classes.header)} style={anatomy.styles.header}>
       <div class="flex items-center gap-2.5 min-w-0">
         {#if avatar}
-          <div class="shrink-0 flex items-center justify-center" data-check-card-avatar>
+          <div class={cn('shrink-0 flex items-center justify-center', anatomy.classes.avatar)} style={anatomy.styles.avatar} data-slot="check-card-avatar" data-check-card-avatar>
             {#if typeof avatar === 'string'}
               <Avatar
                 src={avatar}
@@ -184,13 +205,13 @@
         {#if typeof title === 'function'}
           {@render title()}
         {:else if title}
-          <span class="font-semibold text-foreground truncate leading-snug">
+          <span data-slot="check-card-title" class={cn('font-semibold text-foreground truncate leading-snug', anatomy.classes.title)} style={anatomy.styles.title}>
             {title}
           </span>
         {/if}
       </div>
       {#if extra}
-        <div class="shrink-0 text-muted-foreground text-xs">
+        <div data-slot="check-card-extra" class={cn('shrink-0 text-muted-foreground text-xs', anatomy.classes.extra)} style={anatomy.styles.extra}>
           {@render extra()}
         </div>
       {/if}
@@ -199,11 +220,11 @@
 
   <!-- Description -->
   {#if typeof description === 'function'}
-    <div class="text-xs text-muted-foreground leading-relaxed line-clamp-2 mt-0.5">
+    <div data-slot="check-card-description" class={cn('text-xs text-muted-foreground leading-relaxed line-clamp-2 mt-0.5', anatomy.classes.description)} style={anatomy.styles.description}>
       {@render description()}
     </div>
   {:else if description}
-    <p class="text-xs text-muted-foreground leading-relaxed line-clamp-2 mt-0.5">
+    <p data-slot="check-card-description" class={cn('text-xs text-muted-foreground leading-relaxed line-clamp-2 mt-0.5', anatomy.classes.description)} style={anatomy.styles.description}>
       {description}
     </p>
   {/if}

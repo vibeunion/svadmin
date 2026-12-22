@@ -13,6 +13,15 @@ export { default as WaterfallChart } from './components/WaterfallChart.svelte';
 export { default as RoseChart } from './components/RoseChart.svelte';
 export { default as DonutChart } from './components/DonutChart.svelte';
 export {
+  LIGHT_DATA_PALETTE_20,
+  DARK_DATA_PALETTE_20,
+  resolveProgressiveDataPalette,
+  buildDataPaletteCssVariables,
+  observeDataPaletteThemeChanges,
+  type DataPaletteMode,
+  type ProgressiveDataPaletteOptions,
+} from './progressive-data-palette.js';
+export {
   CHART_PALETTE,
   observeChartWidth,
   smoothLinePath,

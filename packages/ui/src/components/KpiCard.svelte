@@ -4,6 +4,8 @@
   import TrendIndicator from './TrendIndicator.svelte';
   import { formatAdminNumber } from '@svadmin/core';
   import { cn } from '../utils.js';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
+  import { useComponentConfig } from './component-config.js';
 
   export interface KpiCardProps {
     /** KPI 标题 / 指标名称，如 "季度总营收"、"API 响应成功率" */
@@ -42,6 +44,8 @@
     extra?: Snippet | undefined;
     children?: Snippet | undefined;
     class?: string | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'KpiCard'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'KpiCard'>> | undefined;
   }
 
   let {
@@ -64,7 +68,21 @@
     extra,
     children,
     class: className = '',
+    classNames,
+    styles: slotStyles,
   }: KpiCardProps = $props();
+
+  const config = useComponentConfig();
+  const anatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'KpiCard',
+      props: { title, value, loading, alertStatus, hasTrend: typeof prevValue === 'number', hasSparkline: Boolean(sparklineData?.length), hasFooter: Boolean(children) },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles: slotStyles,
+    }),
+  );
 
   const subtitleLineCount = $derived.by(() => {
     if (typeof subtitleLines !== 'number' || !Number.isFinite(subtitleLines)) return undefined;
@@ -133,8 +151,10 @@
   class={cn(
     'relative flex h-full flex-col justify-between rounded-md border p-5 shadow-xs transition-all hover:shadow-sm',
     alertClasses,
+    anatomy.classes.root,
     className
   )}
+  style={anatomy.styles.root}
 >
   {#if loading}
     <!-- Loading skeleton state -->
@@ -148,10 +168,10 @@
     </div>
   {:else}
     <!-- Header -->
-    <div class="flex items-start justify-between gap-3">
+    <div data-slot="kpi-card-header" class={cn('flex items-start justify-between gap-3', anatomy.classes.header)} style={anatomy.styles.header}>
       <div class="space-y-1 min-w-0">
         <div class="flex items-center flex-wrap gap-2 min-w-0">
-          <span class="text-xs font-medium text-muted-foreground tracking-wide truncate" title={title}>{title}</span>
+          <span data-slot="kpi-card-title" class={cn('text-xs font-medium text-muted-foreground tracking-wide truncate', anatomy.classes.title)} style={anatomy.styles.title} title={title}>{title}</span>
           {#if badge}
             <span class="shrink-0 whitespace-nowrap rounded-sm bg-primary/10 border border-primary/20 px-1.5 py-0.5 text-xs font-medium text-primary" title={badge}>
               {badge}
@@ -184,7 +204,9 @@
     <!-- Main Metric Value & Trend / Sparkline -->
     <div class="my-3 flex items-baseline justify-between gap-3 min-w-0">
       <div
-        class="flex items-baseline gap-1 font-mono tabular-nums tracking-tight whitespace-nowrap min-w-0"
+        data-slot="kpi-card-value"
+        class={cn('flex items-baseline gap-1 font-mono tabular-nums tracking-tight whitespace-nowrap min-w-0', anatomy.classes.value)}
+        style={anatomy.styles.value}
         title={`${prefix ?? ''}${formattedValue}${suffix ? ` ${suffix}` : ''}`}
       >
         {#if prefix}
@@ -198,7 +220,7 @@
 
       <!-- Sparkline Mini Chart -->
       {#if sparklinePoints}
-        <div class="shrink-0 flex items-center" title="历史走势">
+        <div data-slot="kpi-card-sparkline" class={cn('shrink-0 flex items-center', anatomy.classes.sparkline)} style={anatomy.styles.sparkline} title="历史走势">
           <svg class="h-9 w-24 max-w-full overflow-visible" viewBox="0 0 120 36">
             <polyline
               fill="none"
@@ -216,7 +238,7 @@
     <!-- Trend, Progress & Alerts -->
     <div class="space-y-2.5 pt-1">
       {#if typeof prevValue === 'number' && typeof value === 'number'}
-        <div class="flex items-center gap-2 text-xs">
+        <div data-slot="kpi-card-trend" class={cn('flex items-center gap-2 text-xs', anatomy.classes.trend)} style={anatomy.styles.trend}>
           <TrendIndicator
             {value}
             {prevValue}
@@ -265,7 +287,7 @@
       {/if}
 
       {#if children}
-        <div class="pt-2 border-t border-border/50 text-xs">
+        <div data-slot="kpi-card-footer" class={cn('pt-2 border-t border-border/50 text-xs', anatomy.classes.footer)} style={anatomy.styles.footer}>
           {@render children()}
         </div>
       {/if}

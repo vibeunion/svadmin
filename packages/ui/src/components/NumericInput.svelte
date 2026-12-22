@@ -581,7 +581,7 @@
     <button
       type="button"
       class={cn(
-        'svadmin-button shrink-0 border border-border bg-card text-foreground rounded-[2px] inline-flex items-center justify-center hover:bg-muted disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)]',
+        'svadmin-button shrink-0 border border-border bg-card bg-[var(--svadmin-fill-2)] text-foreground rounded-[2px] inline-flex items-center justify-center hover:bg-muted disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)]',
         stepperHeightClass,
         slotMap.classes.decrement,
       )}
@@ -717,7 +717,7 @@
     <button
       type="button"
       class={cn(
-        'svadmin-button shrink-0 border border-border bg-card text-foreground rounded-[2px] inline-flex items-center justify-center hover:bg-muted disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)]',
+        'svadmin-button shrink-0 border border-border bg-card bg-[var(--svadmin-fill-2)] text-foreground rounded-[2px] inline-flex items-center justify-center hover:bg-muted disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)]',
         stepperHeightClass,
         slotMap.classes.increment,
       )}
@@ -728,7 +728,7 @@
       onclick={() => stepBy(1)}
     >+</button>
   {:else if controls && effectiveControlsMode === 'embed'}
-    <div class={cn("svadmin-numeric-steppers flex flex-col shrink-0 border border-border rounded-[2px] overflow-hidden bg-card", slotMap.classes.stepper)} style={slotMap.styles.stepper}>
+    <div data-slot="numeric-stepper" class={cn("svadmin-numeric-steppers flex flex-col shrink-0 border border-border rounded-[2px] overflow-hidden bg-card", slotMap.classes.stepper)} style={slotMap.styles.stepper}>
       <button
         type="button"
         class={cn(

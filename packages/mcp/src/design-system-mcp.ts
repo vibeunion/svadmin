@@ -8,6 +8,11 @@
 
 import type { MCPPropertySchema, MCPTool } from './index';
 import { GENERATED_DESIGN_COMPONENT_CATALOG } from './generated-design-catalog';
+import {
+  HORIZON_COMPONENT_CATALOG,
+  HORIZON_DEMO_TEMPLATES,
+  HORIZON_SEMANTIC_GUIDANCE,
+} from './design-system-horizon-catalog';
 
 export type DesignComponentCategory =
   | 'shell-layout'
@@ -304,11 +309,19 @@ const CURATED_DESIGN_COMPONENT_CATALOG: readonly DesignComponentSpec[] = [
 const CURATED_COMPONENT_NAMES = new Set(
   CURATED_DESIGN_COMPONENT_CATALOG.map((spec) => spec.name.toLowerCase()),
 );
+const HORIZON_COMPONENT_NAMES = new Set(
+  HORIZON_COMPONENT_CATALOG.map((spec) => spec.name.toLowerCase()),
+);
 
 export const DESIGN_COMPONENT_CATALOG: readonly DesignComponentSpec[] = [
-  ...CURATED_DESIGN_COMPONENT_CATALOG,
+  ...HORIZON_COMPONENT_CATALOG,
+  ...CURATED_DESIGN_COMPONENT_CATALOG.filter(
+    (spec) => !HORIZON_COMPONENT_NAMES.has(spec.name.toLowerCase()),
+  ),
   ...GENERATED_DESIGN_COMPONENT_CATALOG.filter(
-    (spec) => !CURATED_COMPONENT_NAMES.has(spec.name.toLowerCase()),
+    (spec) =>
+      !HORIZON_COMPONENT_NAMES.has(spec.name.toLowerCase()) &&
+      !CURATED_COMPONENT_NAMES.has(spec.name.toLowerCase()),
   ),
 ];
 
@@ -384,11 +397,13 @@ export function renderCanonicalLlmsSemanticMd(): string {
     '4. **Unified Table & Compact Form Ergonomics**: Use `AutoTable` with `virtual`, `editable`, `tree`, and `summary` props rather than switching table packages; use `FormItem` `errorDisplay="popover"` in dense filter toolbars and `fieldCodecs` / `fieldTransforms` (`convertValue` / `transform`) for date-range tuple serialization.',
     '5. **Agent-Ready Web & Generative Surface**: `AutoTable` and `AutoForm` auto-register W3C WebMCP tools (`fill` vs confirmation-gated `submit`). For streaming AI dashboards, emit compact positional OpenUI Lang declarations into `@svadmin/surface/openui` with `$param` bindings mapped to `reactive-params.ts`.',
     '6. **Module Ceiling**: Keep every `.ts` and `.svelte` source module focused and under 800 lines (target < 650 lines by extracting pure runtime helpers).',
+    ...HORIZON_SEMANTIC_GUIDANCE,
     '',
   ].join('\n');
 }
 
 const DEMO_TEMPLATES: Readonly<Record<string, string>> = {
+  ...HORIZON_DEMO_TEMPLATES,
   'crud-table': `<script lang="ts">
   import { AutoTable } from '@svadmin/ui';
   const columns = [
