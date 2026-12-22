@@ -81,7 +81,7 @@
     tagRender?: Snippet<[{ label: string; value: PathValue; closable: boolean; onClose: () => void }]> | undefined;
     displayRender?: ((labels: string[], selectedOptions: OptionItem[][]) => string) | undefined;
     loadChildren?: ((node: OptionItem) => Promise<OptionItem[]>) | undefined;
-    loadData?: ((selectedOptions: OptionItem[]) => Promise<OptionItem[] | void>) | undefined;
+    loadData?: ((selectedOptions: OptionItem[]) => Promise<OptionItem[] | undefined>) | undefined;
     size?: 'mini' | 'small' | 'default' | 'large' | undefined;
     variant?: ControlVariant | undefined;
     fieldNames?: TreeFieldNames | undefined;

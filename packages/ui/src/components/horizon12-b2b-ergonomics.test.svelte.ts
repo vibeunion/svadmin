@@ -23,8 +23,8 @@ describe('Horizon-12 P1 (h12-5..h12-7): B2B table light-filter, multi-unit picke
         title: 'Orders',
         pollingIntervalMs: 5000,
         tabs: [
-          { key: 'all', label: 'All Orders', badge: 42 },
-          { key: 'pending', label: 'Pending', badge: 7 },
+          { key: 'all', label: 'All Orders', count: 42 },
+          { key: 'pending', label: 'Pending', count: 7 },
         ],
         activeTab: 'all',
         onTabChange,
@@ -85,15 +85,17 @@ describe('Horizon-12 P1 (h12-5..h12-7): B2B table light-filter, multi-unit picke
     });
 
     const trigger = monthView.container.querySelector<HTMLElement>('.svadmin-date-picker__trigger');
-    expect(trigger).toBeTruthy();
-    await fireEvent.click(trigger!);
+    expect(trigger).not.toBeNull();
+    if (!trigger) throw new Error('DatePicker trigger missing');
+    await fireEvent.click(trigger);
 
     await waitFor(() => {
       expect(document.querySelectorAll('button[data-grid-key]').length).toBe(12);
     });
     const marchBtn = document.querySelector<HTMLButtonElement>('button[data-grid-key="2026-03"]');
-    expect(marchBtn).toBeTruthy();
-    await fireEvent.click(marchBtn!);
+    expect(marchBtn).not.toBeNull();
+    if (!marchBtn) throw new Error('March cell missing');
+    await fireEvent.click(marchBtn);
 
     expect(onChangeMultiple).toHaveBeenLastCalledWith(['2026-01', '2026-03']);
     // With maxTagCount=1 and 2 selected items, overflow popover trigger renders +1
@@ -122,11 +124,16 @@ describe('Horizon-12 P1 (h12-5..h12-7): B2B table light-filter, multi-unit picke
     });
     expect(quarterView.container.querySelector('[data-custom-date-tag="2026-Q1"]')).toBeTruthy();
     const qTrigger = quarterView.container.querySelector<HTMLElement>('.svadmin-date-picker__trigger');
-    await fireEvent.click(qTrigger!);
+    expect(qTrigger).not.toBeNull();
+    if (!qTrigger) throw new Error('Quarter trigger missing');
+    await fireEvent.click(qTrigger);
     await waitFor(() => {
       expect(document.querySelector('button[data-grid-key="2026-Q3"]')).toBeTruthy();
     });
-    await fireEvent.click(document.querySelector<HTMLButtonElement>('button[data-grid-key="2026-Q3"]')!);
+    const q3Btn = document.querySelector<HTMLButtonElement>('button[data-grid-key="2026-Q3"]');
+    expect(q3Btn).not.toBeNull();
+    if (!q3Btn) throw new Error('Q3 cell missing');
+    await fireEvent.click(q3Btn);
     expect(quarterChanges).toHaveBeenLastCalledWith(['2026-Q1', '2026-Q3']);
   });
 
@@ -181,23 +188,26 @@ describe('Horizon-12 P1 (h12-5..h12-7): B2B table light-filter, multi-unit picke
       customers: { search: 'tier:enterprise', scrollTop: 140 },
       invoices: { search: '', scrollTop: 0 },
     };
-    const restoredLog: Array<{ tabId: string; scrollTop: number; search: string; draftTitle?: string }> = [];
+    const restoredLog: Array<{ tabId: string; scrollTop: number; search: string; draftTitle?: string | undefined }> = [];
 
     const view = render(MultiTabKeepAlive, {
       props: {
         tabs: initialTabs,
         activeTabId: 'orders',
         routeSnapshotRegistry: registry,
-        onCaptureRouteState: (tab) => ({
-          tableState: {
-            searchText: livePageStates[tab.id]?.search ?? '',
-            scrollTop: livePageStates[tab.id]?.scrollTop ?? 0,
-            pagination: { current: 2, pageSize: 50 },
-          },
-          ...(livePageStates[tab.id]?.draftTitle
-            ? { formDrafts: { editForm: { title: livePageStates[tab.id]!.draftTitle! } }, dirty: true }
-            : {}),
-        }),
+        onCaptureRouteState: (tab) => {
+          const draftTitle = livePageStates[tab.id]?.draftTitle;
+          return {
+            tableState: {
+              searchText: livePageStates[tab.id]?.search ?? '',
+              scrollTop: livePageStates[tab.id]?.scrollTop ?? 0,
+              pagination: { current: 2, pageSize: 50 },
+            },
+            ...(draftTitle
+              ? { formDrafts: { editForm: { title: draftTitle } }, dirty: true }
+              : {}),
+          };
+        },
         onRestoreRouteState: (tab, snap) => {
           restoredLog.push({
             tabId: tab.id,
@@ -227,9 +237,12 @@ describe('Horizon-12 P1 (h12-5..h12-7): B2B table light-filter, multi-unit picke
     expect(reordered.map((t) => t.id)).toEqual(['orders', 'invoices', 'customers']);
 
     // Close right from customers removes invoices and clears its snapshot
-    registry.capture(initialTabs[2]!, { tableState: { scrollTop: 88 } });
-    expect(registry.restore(initialTabs[2]!)).toBeDefined();
+    const invoicesTab = initialTabs[2];
+    expect(invoicesTab).toBeDefined();
+    if (!invoicesTab) throw new Error('Invoices tab missing');
+    registry.capture(invoicesTab, { tableState: { scrollTop: 88 } });
+    expect(registry.restore(invoicesTab)).toBeDefined();
     await (view.component as unknown as { closeRight: (id: string) => Promise<boolean> }).closeRight('customers');
-    expect(registry.restore(initialTabs[2]!)).toBeUndefined();
+    expect(registry.restore(invoicesTab)).toBeUndefined();
   });
 });

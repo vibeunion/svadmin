@@ -189,8 +189,10 @@ function splitEnvelopeSections(envelopeSlice: string): readonly EnvelopeSectionS
   }
   const sections: EnvelopeSectionSlice[] = [];
   for (let i = 0; i < headers.length; i += 1) {
-    const cur = headers[i]!;
-    const nextStart = i + 1 < headers.length ? headers[i + 1]!.start : envelopeSlice.length;
+    const cur = headers[i];
+    if (!cur) continue;
+    const nextHeader = headers[i + 1];
+    const nextStart = nextHeader ? nextHeader.start : envelopeSlice.length;
     const rawBody = envelopeSlice.slice(cur.headerEnd, nextStart).replace(/^[ \t]*\r?\n?/u, '').trim();
     sections.push({ kind: cur.kind, query: cur.query, body: rawBody });
   }
@@ -295,6 +297,7 @@ export function parseOpenUIV1Message(
           };
         }
       } catch {
+        // ignore malformed persisted context payload
       }
     }
   }
@@ -418,7 +421,8 @@ function resolveContainerSlotKey(
     throw new Error(`Slot target "${rawKey}" references unknown container widget "${rawKey}"`);
   }
   const matchingPrior = Object.keys(priorSlots).filter((k) => k.startsWith(`${rawKey}.`));
-  if (matchingPrior.length === 1) return matchingPrior[0]!;
+  const singlePrior = matchingPrior[0];
+  if (matchingPrior.length === 1 && singlePrior !== undefined) return singlePrior;
   if (matchingPrior.length > 1) {
     throw new Error(
       `Shorthand slot target "${rawKey}" is ambiguous across multiple slots (${matchingPrior.join(', ')}); specify "${rawKey}.<slotProp>" explicitly`,
@@ -429,8 +433,9 @@ function resolveContainerSlotKey(
     const arrayProps = Object.entries(propsObj as Record<string, unknown>)
       .filter(([, schema]) => Boolean(schema && typeof schema === 'object' && (schema as Record<string, unknown>)['type'] === 'array'))
       .map(([propName]) => propName);
-    if (arrayProps.length === 1) {
-      return `${rawKey}.${arrayProps[0]!}`;
+    const singleArrayProp = arrayProps[0];
+    if (arrayProps.length === 1 && singleArrayProp !== undefined) {
+      return `${rawKey}.${singleArrayProp}`;
     }
     if (arrayProps.length > 1) {
       throw new Error(
