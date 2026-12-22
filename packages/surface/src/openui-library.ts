@@ -11,7 +11,7 @@ import {
   type SurfaceRenderCatalog,
   type SurfaceWidgetRegistration,
   type SurfaceWidgetRendererProps,
-} from './catalog.js';
+} from './render-catalog.js';
 import {
   createCompactOpenUISignatureManifest,
   parseReactiveOpenUISurface,

@@ -1,6 +1,6 @@
 import { requireValue } from '../test/assertions';
 
-import { beforeEach,describe,expect,mock,test } from 'bun:test';
+import { afterEach,beforeEach,describe,expect,mock,test } from 'bun:test';
 import type { RouterProvider } from './router-provider';
 import { createHashRouterProvider } from './router-provider';
 import type { Filter } from './types';
@@ -17,6 +17,24 @@ mock.module('./options.svelte',() => ({
 }));
 
 const { appendListQueryFromPath,readURLState,sanitizeListQueryParams,writeURLState }=await import('./url-sync');
+
+const originalGlobals={
+  window: Object.getOwnPropertyDescriptor(globalThis,'window'),
+  history: Object.getOwnPropertyDescriptor(globalThis,'history'),
+  HashChangeEvent: Object.getOwnPropertyDescriptor(globalThis,'HashChangeEvent'),
+};
+
+function restoreGlobal(key: 'window'|'history'|'HashChangeEvent') {
+  const descriptor=originalGlobals[key];
+  if (descriptor) Object.defineProperty(globalThis,key,descriptor);
+  else Reflect.deleteProperty(globalThis,key);
+}
+
+afterEach(() => {
+  restoreGlobal('window');
+  restoreGlobal('history');
+  restoreGlobal('HashChangeEvent');
+});
 
 function installMockWindow() {
   let href='http://localhost/#/posts';
