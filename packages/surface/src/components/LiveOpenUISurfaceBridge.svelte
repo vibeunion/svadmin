@@ -13,6 +13,13 @@
     type OpenUIControlledApprovalDecision,
     type OpenUIControlledApprovalRequest,
   } from '../openui-expressions.js';
+  import { onDestroy } from 'svelte';
+  import {
+    buildLiveSurfaceQueryDescriptors,
+    createLiveSurfaceQueryBridge,
+    type HostSurfaceQueryConfig,
+  } from '../openui-live-query-bridge.js';
+  import type { ReactiveQuerySnapshot } from '../openui-query-pushdown.js';
   import {
     mergeOpenUIStatements,
     type ExecutedClientRunAction,
@@ -27,6 +34,11 @@
   } from '../openui-security-eval.js';
   import { checkOpenUIActionCommitSafety } from '../openui-stream-hardening.js';
   import { parseStreamingOpenUISurface, type StreamingOpenUISurfaceSnapshot } from '../openui-streaming.js';
+  import {
+    buildOpenUIV1Message,
+    parseOpenUIV1Message,
+    type OpenUIV1PersistedContext,
+  } from '../openui-v1-envelope.js';
   import type { SurfaceParamValues } from '../reactive-params.js';
   import type { JsonObject, JsonPrimitive, SurfaceDataProvider, SurfacePolicy } from '../types.js';
   import SurfaceRenderer, { type SurfaceRendererError } from './SurfaceRenderer.svelte';
@@ -34,7 +46,9 @@
   const DEFAULT_RICH_CATALOG = styledSurfaceCatalog;
 
   export interface LiveOpenUISurfaceBridgeProps {
-    readonly dsl: string;
+    readonly dsl?: string;
+    readonly persistedMessage?: string;
+    readonly initialState?: SurfaceParamValues;
     readonly baseProgram?: string;
     readonly streaming?: boolean;
     readonly policy: SurfacePolicy;
@@ -59,6 +73,9 @@
     readonly showEjectAction?: boolean;
     readonly showRevisionBar?: boolean;
     readonly onRevisionRollback?: (entry: OpenUIRevisionEntry) => void;
+    readonly queryConfigs?: Readonly<Record<string, HostSurfaceQueryConfig>>;
+    readonly searchDebounceMs?: number;
+    readonly onQuerySnapshotsChange?: (snapshots: Readonly<Record<string, ReactiveQuerySnapshot>>) => void;
     readonly onEjectSvelte?: (artifact: CompiledSurfaceSvelteArtifact) => void;
     readonly onError?: (error: SurfaceRendererError) => void;
     readonly locale?: string;
@@ -66,7 +83,9 @@
   }
 
   let {
-    dsl,
+    dsl = '',
+    persistedMessage,
+    initialState,
     baseProgram = '',
     streaming = false,
     policy,
@@ -86,6 +105,9 @@
     onToAssistant,
     showEjectAction = true,
     showRevisionBar = true,
+    queryConfigs,
+    searchDebounceMs = 250,
+    onQuerySnapshotsChange,
     onRevisionRollback,
     onEjectSvelte,
     onError,
@@ -104,18 +126,27 @@
   const executedActionFingerprints = new Set<string>();
   let lastStableSnapshot = $state<StreamingOpenUISurfaceSnapshot | null>(null);
 
+  const parsedEnvelope = $derived(
+    persistedMessage !== undefined ? parseOpenUIV1Message(persistedMessage, { streaming }) : null,
+  );
+  const hydratedInitialParams = $derived<SurfaceParamValues>({
+    ...(parsedEnvelope?.initialState ?? {}),
+    ...(initialState ?? {}),
+  });
+
   const computedEffectiveProgram = $derived.by<string>(() => {
-    const trimmedDsl = dsl.trim();
-    if (!trimmedDsl) return baseProgram.trim();
-    if (baseProgram.trim() && !/^\s*root\s*=\s*Surface\s*\(/mu.test(trimmedDsl)) {
-      return mergeOpenUIStatements(baseProgram, trimmedDsl).mergedProgram;
+    const resolvedDsl = (dsl.trim() || parsedEnvelope?.dsl || '').trim();
+    if (!resolvedDsl) return baseProgram.trim();
+    if (baseProgram.trim() && !/^\s*root\s*=\s*Surface\s*\(/mu.test(resolvedDsl)) {
+      return mergeOpenUIStatements(baseProgram, resolvedDsl).mergedProgram;
     }
-    return trimmedDsl;
+    return resolvedDsl;
   });
 
   $effect(() => {
-    // Reset rollback override whenever upstream `dsl` or `baseProgram` advances to a new turn
+    // Reset rollback override whenever upstream `dsl`, `persistedMessage`, or `baseProgram` advances to a new turn
     void dsl;
+    void persistedMessage;
     void baseProgram;
     overrideProgram = null;
   });
@@ -205,8 +236,64 @@
 
   const activeParams = $derived<SurfaceParamValues>({
     ...Object.fromEntries(streamSnapshot.paramBindings.params.map((p) => [p.name, p.defaultValue])),
+    ...hydratedInitialParams,
     ...internalParams,
     ...(paramValues ?? {}),
+  });
+
+  export function serializePersistedMessage(
+    assistantContent = parsedEnvelope?.content ?? '',
+    extraContext?: Omit<OpenUIV1PersistedContext, 'params'>,
+  ): string {
+    return buildOpenUIV1Message({
+      content: assistantContent,
+      ...(effectiveProgram ? { dsl: effectiveProgram } : {}),
+      context: {
+        ...(parsedEnvelope?.context ?? {}),
+        ...(extraContext ?? {}),
+        params: activeParams,
+        ...(activeRevisionNum > 0 ? { revision: activeRevisionNum } : {}),
+      },
+    });
+  }
+
+  let querySnapshots = $state<Readonly<Record<string, ReactiveQuerySnapshot>>>({});
+  const liveQueryBridge = createLiveSurfaceQueryBridge({
+    getToolProvider: () => toolProvider,
+    getDataProvider: () => dataProvider,
+    get searchDebounceMs() { return searchDebounceMs; },
+    onSourceRefreshed: (queryId) => {
+      if (rendererRef?.refresh) void rendererRef.refresh(queryId);
+    },
+    onSnapshotChange: (snaps) => {
+      querySnapshots = snaps;
+      onQuerySnapshotsChange?.(snaps);
+    },
+  });
+
+  const failedQueries = $derived(
+    Object.values(querySnapshots).filter((q) => q.status === 'error'),
+  );
+
+  $effect(() => {
+    if (streaming) return;
+    const descriptors = buildLiveSurfaceQueryDescriptors({
+      program: effectiveProgram,
+      spec: streamSnapshot.spec,
+      paramValues: activeParams,
+      ...(queryConfigs ? { queryConfigs } : {}),
+    });
+    if (descriptors.length === 0) return;
+    void liveQueryBridge.syncQueries(descriptors);
+  });
+
+  export async function retryQuery(queryId: string): Promise<void> {
+    await liveQueryBridge.retryQuery(queryId);
+    if (rendererRef?.refresh) await rendererRef.refresh(queryId);
+  }
+
+  onDestroy(() => {
+    liveQueryBridge.dispose();
   });
 
   function handleParamChange(next: SurfaceParamValues): void {
@@ -333,6 +420,16 @@
         {/if}
       </div>
     {/if}
+    {#if failedQueries.length > 0}
+      <div class="svadmin-live-openui-bridge__query-errors" role="alert" data-testid="live-openui-query-error-banner">
+        {#each failedQueries as fq (fq.id)}
+          <div class="svadmin-live-openui-bridge__query-error-row" data-testid="live-openui-query-error-{fq.id}">
+            <span>Query <code>{fq.id}</code> failed: {fq.error ?? 'Execution error'}</span>
+            <button type="button" class="svadmin-live-openui-bridge__eject-btn" data-testid="live-openui-query-retry-{fq.id}" onclick={() => void retryQuery(fq.id)}>Retry</button>
+          </div>
+        {/each}
+      </div>
+    {/if}
     <SurfaceRenderer
       bind:this={rendererRef}
       spec={streamSnapshot.spec}
@@ -423,6 +520,24 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.6875rem;
     white-space: pre;
+  }
+  .svadmin-live-openui-bridge__query-errors {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    margin-bottom: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--destructive);
+    border-radius: 0.375rem;
+    background: var(--card);
+    color: var(--destructive);
+    font-size: 0.75rem;
+  }
+  .svadmin-live-openui-bridge__query-error-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
   }
   .svadmin-live-openui-bridge__boot {
     padding: 0.75rem 1rem;

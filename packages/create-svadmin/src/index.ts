@@ -32,6 +32,7 @@ import { buildProStarterFiles } from './pro-starter';
 import { addCommand, buildRegistryInstallInvocation, writeRegistryNpmrc } from './add-command';
 import { surfaceCommand } from './surface-command';
 import { vibeCommand } from './vibe-command';
+import { mcpDesignSystemCommand } from './agent-mcp-installer';
 import { designLintCommand } from './design-lint-command';
 import { tokensCommand } from './tokens-command';
 import {
@@ -728,6 +729,8 @@ if (isCliEntrypoint()) {
     runCommand(() => themeCommand(rest));
   } else if (subcommand === 'setup-agent') {
     runCommand(() => setupAgentCommand(rest));
+  } else if (subcommand === 'mcp') {
+    runCommand(() => mcpDesignSystemCommand(rest));
   } else if (subcommand === 'upgrade') {
     runCommand(() => upgrade(rest));
   } else if (subcommand === 'migrate') {

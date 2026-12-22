@@ -1,7 +1,7 @@
 import { definedOptions } from './defined-options';
-import { Value } from 'typebox/value';
 import {
   AuditError, createAuditEntry, decodeAuditCreate, decodeAuditEntries, decodeAuditEntry, decodeAuditQuery,
+  equalPlainAuditValues,
   type AuditCreateParams, type AuditDraft, type AuditEntry, type AuditQueryParams,
 } from './audit-contract';
 
@@ -73,7 +73,7 @@ async function callProvider(provider: AuditLogTransport, input: AuditCreateParam
   for (const [key, expected] of Object.entries(input)) {
     const descriptor = Object.getOwnPropertyDescriptor(receipt, key);
     const actual: unknown = descriptor && 'value' in descriptor ? descriptor.value : undefined;
-    if (!descriptor || !Value.Equal(expected, actual)) throw new AuditError('INVALID_AUDIT_RESPONSE', true);
+    if (!descriptor || !equalPlainAuditValues(expected, actual)) throw new AuditError('INVALID_AUDIT_RESPONSE', true);
   }
   return receipt;
 }

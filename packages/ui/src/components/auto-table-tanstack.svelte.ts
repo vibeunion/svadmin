@@ -38,6 +38,7 @@ interface TanStackTableOptions {
   primaryKey: () => string;
   initialSorters: () => Sort[];
   defaultExpandedRowKeys: () => (string | number)[] | undefined;
+  onExpandAll?: () => ((expanded: boolean, records: TableRecord[]) => void) | undefined;
   expandedRowKeys: () => (string | number)[] | undefined;
   onExpandedRowsChange: () => ((keys: (string | number)[]) => void) | undefined;
   pageRecordsData: () => TableRecord[];
@@ -190,6 +191,28 @@ export function createAutoTableModel(options: TanStackTableOptions) {
     options.onExpandedRowsChange()?.(nextIds);
   }
 
+  function areAllRowsExpanded(): boolean {
+    const rows = table_getRowModel(tbl).flatRows;
+    return rows.length > 0 && rows.every((r) => rowIsExpanded(r.id));
+  }
+
+  function toggleAllRowsExpanded(): void {
+    const rows = table_getRowModel(tbl).flatRows;
+    if (rows.length === 0) return;
+    const pk = options.primaryKey();
+    const pageRowIds = new Set(rows.map((r) => r.id));
+    const nextExpand = !areAllRowsExpanded();
+    const existing = expandedRecordIds();
+    const nextIds = nextExpand
+      ? [...existing, ...rows.filter((r) => !rowIsExpanded(r.id)).map((r) => resolveRowId(r.original, pk))]
+      : existing.filter((id) => !pageRowIds.has(tableRowKey(id)));
+    if (options.expandedRowKeys() === undefined) {
+      expandedAtom.set(Object.fromEntries(nextIds.map((id) => [tableRowKey(id), true])));
+    }
+    options.onExpandAll?.()?.(nextExpand, nextExpand ? rows.map((r) => r.original) : []);
+    options.onExpandedRowsChange()?.(nextIds);
+  }
+
   function toggleColumnSort(column: Column<TableFeatures, TableRecord, unknown>, event?: MouseEvent): void {
     options.markSavedViewDirty();
     if (!options.multiSort() && !event?.shiftKey) {
@@ -239,7 +262,9 @@ export function createAutoTableModel(options: TanStackTableOptions) {
     get stickyEdgeIds() { return stickyEdgeIds; },
     isColumnVisible,
     rowIsExpanded,
+    areAllRowsExpanded,
     toggleRowExpanded,
+    toggleAllRowsExpanded,
     toggleColumnSort,
     togglePinColumn,
     moveColumnOrder,

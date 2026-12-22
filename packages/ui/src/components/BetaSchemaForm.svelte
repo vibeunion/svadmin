@@ -8,6 +8,7 @@
   import type { SchemaFormLayoutType } from './auto-form-values.js';
   import type { SchemaFormIssue } from './enterprise/json-schema-form.js';
   import type { ProFormInstance, ProFormSubmitterConfig } from './pro-form/pro-form-context.svelte.js';
+  import type { SyncToUrlConfig } from './pro-form/schema-form-runtime-helpers.js';
 
   export interface BetaSchemaFormProps {
     columns: readonly BetaSchemaColumn[] | readonly (readonly BetaSchemaColumn[])[];
@@ -30,8 +31,9 @@
     onRequestError?: ((error: unknown) => void) | undefined;
     formRef?: ((form: ProFormInstance) => void) | undefined;
     omitNil?: boolean | undefined;
-    syncToUrl?: boolean | undefined;
+    syncToUrl?: SyncToUrlConfig | undefined;
     syncToUrlAsImportant?: boolean | undefined;
+    extraUrlParams?: Record<string, unknown> | undefined;
     onValuesChange?: ((changed: Record<string, unknown>, allValues: Record<string, unknown>) => void) | undefined;
     onReset?: (() => void) | undefined;
     onvalidationerror?: ((issues: SchemaFormIssue[]) => void) | undefined;
@@ -86,6 +88,7 @@
     omitNil = false,
     syncToUrl = false,
     syncToUrlAsImportant = false,
+    extraUrlParams,
     onValuesChange,
     onReset,
     onvalidationerror,
@@ -168,6 +171,7 @@
     {validateTrigger}
     {autoFocusFirstInput}
     {...definedOptions({
+      extraUrlParams,
       steps,
       onStepChange,
       stepsRender,

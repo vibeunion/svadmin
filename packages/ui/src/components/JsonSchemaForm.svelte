@@ -48,6 +48,7 @@
     readSchemaUrlOverrides,
     resolveSchemaDependencyNodeNames,
     writeSchemaUrlParam,
+    writeSchemaUrlSnapshot,
     type JsonSchemaFormProps,
   } from './pro-form/schema-form-runtime-helpers.js';
   import { omitNilValues } from './auto-form-pro-utils.js';
@@ -69,6 +70,7 @@
     omitNil = false,
     syncToUrl = false,
     syncToUrlAsImportant = false,
+    extraUrlParams,
     onValuesChange,
     onReset,
     submitText = 'Submit Form',
@@ -334,7 +336,7 @@
       if (path.length > 0) {
         const k = path.join('.');
         onValuesChange?.({ [k]: nextValue }, value);
-        writeSchemaUrlParam(syncToUrl, syncToUrlAsImportant, k, nextValue, urlSyncedKeys);
+        writeSchemaUrlParam(syncToUrl, syncToUrlAsImportant, k, nextValue, urlSyncedKeys, applyBetaTransforms(value, schemaMeta), extraUrlParams);
         if (triggerList.includes('change')) void validateTriggerPath(path);
       }
       return true;
@@ -466,6 +468,7 @@
       if (!verdict.ok) { await reportInvalidVerdict(verdict.problems, verdict.messages); return; }
       const transformed = applyBetaTransforms(verdict.payload, schemaMeta);
       payload = omitNil ? omitNilValues(transformed) : transformed;
+      writeSchemaUrlSnapshot(syncToUrl, syncToUrlAsImportant, payload, urlSyncedKeys, extraUrlParams);
     } catch { invalid([{ path: '', code: 'invalid-value' }]); return; }
     const currentValue = value, currentSchema = schema, handler = onsubmit, revision = authorityRevision;
     const fingerprint = JSON.stringify(schemaFormSnapshot(prepared.value));
@@ -506,7 +509,7 @@
     const fresh = applyBetaConvertValues(buildFreshSchemaValues(resolvedSchema), schemaMeta);
     value = fresh; internalValue = fresh; failure = null;
     validationIssues = []; ruleErrorMessages = {}; parseIssues = [];
-    clearSchemaUrlParams(syncToUrl, syncToUrlAsImportant, urlSyncedKeys, Object.keys(resolvedSchema.properties ?? {}));
+    clearSchemaUrlParams(syncToUrl, syncToUrlAsImportant, urlSyncedKeys, Object.keys(resolvedSchema.properties ?? {}), extraUrlParams);
     onReset?.();
   }
   const rootGroups = $derived(prepared.ok && resolvedSchema ? layoutGroups(resolvedSchema) : []);

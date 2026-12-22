@@ -7,6 +7,10 @@ import type { SchemaFormIssue } from '../enterprise/json-schema-form.js';
 import type { SchemaFormReferenceDocuments } from '../enterprise/schema-form-references.js';
 import type { JsonSchema } from '../json-schema-form-helpers.js';
 
+export type SyncToUrlConfig =
+  | boolean
+  | ((values: Record<string, unknown>, type: 'get' | 'set') => Record<string, unknown>);
+
 export interface SchemaStepRenderItem extends BetaSchemaStepConfig {
   title: string;
   fields: string[];
@@ -26,8 +30,9 @@ export interface JsonSchemaFormProps {
   onRequestError?: ((error: unknown) => void) | undefined;
   formRef?: ((form: ProFormInstance) => void) | undefined;
   omitNil?: boolean | undefined;
-  syncToUrl?: boolean | undefined;
+  syncToUrl?: SyncToUrlConfig | undefined;
   syncToUrlAsImportant?: boolean | undefined;
+  extraUrlParams?: Record<string, unknown> | undefined;
   onValuesChange?: ((changed: Record<string, unknown>, allValues: Record<string, unknown>) => void) | undefined;
   onReset?: (() => void) | undefined;
   submitText?: string;
@@ -68,8 +73,8 @@ export interface JsonSchemaFormProps {
 }
 
 export function readSchemaUrlOverrides(
-  syncToUrl: boolean,
-  syncToUrlAsImportant: boolean,
+  syncToUrl: SyncToUrlConfig | undefined,
+  syncToUrlAsImportant: boolean | undefined,
   template: Record<string, unknown>,
   urlSyncedKeys: Set<string>,
 ): Record<string, unknown> {
@@ -80,17 +85,51 @@ export function readSchemaUrlOverrides(
     out[key] = deserializeProFormUrlValue(raw, template[key]);
     urlSyncedKeys.add(key);
   });
-  return out;
+  return typeof syncToUrl === 'function' ? syncToUrl(out, 'get') : out;
+}
+
+export function writeSchemaUrlSnapshot(
+  syncToUrl: SyncToUrlConfig | undefined,
+  syncToUrlAsImportant: boolean | undefined,
+  values: Record<string, unknown>,
+  urlSyncedKeys: Set<string>,
+  extraUrlParams?: Record<string, unknown>,
+): void {
+  if ((!syncToUrl && !syncToUrlAsImportant) || typeof window === 'undefined' || typeof window.history?.replaceState !== 'function') return;
+  const base = { ...values, ...(extraUrlParams ?? {}) };
+  const mapped = typeof syncToUrl === 'function' ? syncToUrl(base, 'set') : base;
+  const url = new URL(window.location.href);
+  const nextKeys = new Set<string>();
+  for (const [k, v] of Object.entries(mapped)) {
+    if (v === undefined || v === null || v === '') {
+      url.searchParams.delete(k);
+    } else {
+      url.searchParams.set(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+      nextKeys.add(k);
+    }
+  }
+  for (const prevKey of urlSyncedKeys) {
+    if (!nextKeys.has(prevKey)) url.searchParams.delete(prevKey);
+  }
+  urlSyncedKeys.clear();
+  for (const k of nextKeys) urlSyncedKeys.add(k);
+  window.history.replaceState(null, '', url.toString());
 }
 
 export function writeSchemaUrlParam(
-  syncToUrl: boolean,
-  syncToUrlAsImportant: boolean,
+  syncToUrl: SyncToUrlConfig | undefined,
+  syncToUrlAsImportant: boolean | undefined,
   key: string,
   nextValue: unknown,
   urlSyncedKeys: Set<string>,
+  allValues?: Record<string, unknown>,
+  extraUrlParams?: Record<string, unknown>,
 ): void {
   if ((!syncToUrl && !syncToUrlAsImportant) || typeof window === 'undefined' || typeof window.history?.replaceState !== 'function') return;
+  if (allValues && (typeof syncToUrl === 'function' || extraUrlParams)) {
+    writeSchemaUrlSnapshot(syncToUrl, syncToUrlAsImportant, allValues, urlSyncedKeys, extraUrlParams);
+    return;
+  }
   urlSyncedKeys.add(key);
   const url = new URL(window.location.href);
   if (nextValue === undefined || nextValue === null || nextValue === '') url.searchParams.delete(key);
@@ -99,15 +138,25 @@ export function writeSchemaUrlParam(
 }
 
 export function clearSchemaUrlParams(
-  syncToUrl: boolean,
-  syncToUrlAsImportant: boolean,
+  syncToUrl: SyncToUrlConfig | undefined,
+  syncToUrlAsImportant: boolean | undefined,
   urlSyncedKeys: Set<string>,
   schemaPropertyKeys: readonly string[],
+  extraUrlParams?: Record<string, unknown>,
 ): void {
   if ((!syncToUrl && !syncToUrlAsImportant) || typeof window === 'undefined' || typeof window.history?.replaceState !== 'function') return;
   const url = new URL(window.location.href);
   for (const k of urlSyncedKeys) url.searchParams.delete(k);
   for (const k of schemaPropertyKeys) url.searchParams.delete(k);
+  urlSyncedKeys.clear();
+  if (extraUrlParams) {
+    for (const [k, v] of Object.entries(extraUrlParams)) {
+      if (v !== undefined && v !== null && v !== '') {
+        url.searchParams.set(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+        urlSyncedKeys.add(k);
+      }
+    }
+  }
   window.history.replaceState(null, '', url.toString());
 }
 

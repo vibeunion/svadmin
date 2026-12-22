@@ -72,7 +72,7 @@
     selectable = true, allowSelectAllMatching = false, density: densityProp, showHeader = true, title,
     showFilterTags = true, showDensitySwitcher = true, showRefresh = true, showFullscreen = true,
     headerActions, columns: customColumns, defaultCellRenderer, rowActions, emptyState, expandedRowRender,
-    expandedRowKeys, defaultExpandedRowKeys, onExpandedRowsChange, batchActions, summary, summaryColumns, summaryFixed,
+    expandedRowKeys, defaultExpandedRowKeys, showExpandAll = false, onExpandAll, onExpandedRowsChange, batchActions, summary, summaryColumns, summaryFixed,
     childrenColumnName, defaultExpandAllRows = false, loadChildren, canLoadChildren, virtual = false, virtualThreshold = 150, virtualRowHeight = 44,
     virtualViewportHeight = 480, pagination: externalPagination, sorters: externalSorters,
     initialListState, onListStateChange, deleteVariables, savedViewProvider, applyRemoteDefaultView = false,
@@ -388,7 +388,7 @@
   const tableModel = createAutoTableModel({
     primaryKey: () => primaryKey,
     initialSorters: () => sorters, defaultExpandedRowKeys: () => defaultExpandedRowKeys,
-    expandedRowKeys: () => expandedRowKeys, onExpandedRowsChange: () => onExpandedRowsChange,
+    expandedRowKeys: () => expandedRowKeys, onExpandAll: () => onExpandAll, onExpandedRowsChange: () => onExpandedRowsChange,
     pageRecordsData: () => combinedRecordsData, visibleFields: () => visibleFields,
     selectionColumnVisible: () => selectionColumnVisible, expandedRowRender: () => expandedRowRender,
     resizableColumns: () => resizableColumns, actionsLabel: () => i18n.t('common.actions'),
@@ -756,9 +756,9 @@
           {activeFilters} draggableRows={effectiveDraggableRows} {dragSortKey} {cellSpanMatrix} {treeMetaMap} {expandedTreeKeys}
           {editableConfig} {editableCtrl}
           {...definedOptions({ dragSortHandlerRender, columnGroups, customColumns, defaultCellRenderer: effectiveDesktopCellRenderer, rowActions, emptyState, expandedRowRender, summary, summaryColumns, summaryFixed, rowClassName, onRowClick, onRowDoubleClick, onCellCopy })}
-          {defaultRowActions} {defaultEmptyState} {isColumnVisible} {rowIsSelected} {rowIsExpanded}
+          {defaultRowActions} {defaultEmptyState} {isColumnVisible} {rowIsSelected} {rowIsExpanded} {showExpandAll} allRowsExpanded={tableModel.areAllRowsExpanded()}
           {isRowSelectableRecord} {rowDisabledTooltip}
-          onSetColumnOrder={setColumnOrder} onToggleAllRows={toggleAllRowsSelection}
+          onSetColumnOrder={setColumnOrder} onToggleAllRows={toggleAllRowsSelection} onToggleExpandAll={tableModel.toggleAllRowsExpanded}
           onToggleRowSelection={toggleRowSelection} onToggleRowExpanded={toggleRowExpanded}
           onToggleTreeRow={toggleTreeRow} onToggleColumnSort={toggleColumnSort}
           onApplyHeaderFilter={applyHeaderFilter} onClearHeaderFilter={clearHeaderFilter}

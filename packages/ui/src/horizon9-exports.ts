@@ -30,12 +30,19 @@ export type {
 } from './components/Watermark.svelte';
 export {
   defineUnifiedEntitySchema,
+  defineUnifiedEntitySchemaFromResource,
+  extractUnifiedFieldsFromResourceDefinition,
+  projectUnifiedFieldsToMCPJsonSchema,
+  projectUnifiedFieldsToResourceDefinition,
+  type ProjectedUnifiedMCPJsonSchema,
   type UnifiedAutoTableProjectedColumn,
   type UnifiedEntityFieldSchema,
   type UnifiedEntitySchemaRegistry,
   type UnifiedErrorRevealContainer,
+  type UnifiedMCPInputProjectionMode,
   type UnifiedProDescriptionsProjectedItem,
   type UnifiedSchemaValueType,
+  type UnifiedToResourceDefinitionOptions,
   type UnifiedValueEnumItem,
   type UnifiedValueEnumMap,
 } from './components/unified-schema-registry.js';
@@ -74,3 +81,13 @@ export {
   type ImportedW3cDtcgResult,
   type W3cDtcgTokenDocument,
 } from './theme-dtcg-tokens.js';
+
+// Horizon-11 P1/P2 Exports
+export { MINI_DENSITY_METRICS, resolveMiniDensityStyleVars } from './semantic-anatomy.js';
+export { default as ResponsiveOverflowTagsPopover } from './components/ResponsiveOverflowTagsPopover.svelte';
+export { default as TooltipSingletonGroup, useTooltipSingleton, type TooltipSingletonContextValue, type TooltipSingletonTriggerActionParams } from './components/TooltipSingletonGroup.svelte';
+export { computeSingletonTooltipCoordinates, createTooltipSingletonController, type TooltipSingletonControllerOptions, type TooltipSingletonEntry, type TooltipSingletonItemRect } from './components/tooltip-singleton.svelte.js';
+export { default as ModalContextHolder } from './components/ModalContextHolder.svelte';
+export { clampModalDragOffsetToViewport, resolveOverlayMaskConfig, useModal as useContextModal, type ActiveImperativeModalItem, type ImperativeModalController, type ImperativeModalOptions, type OverlayMaskProp } from './components/use-modal.svelte.js';
+export { fillDownEditableColumnRange } from './components/editable-table-runtime.js';
+export type { SyncToUrlConfig } from './components/pro-form/schema-form-runtime-helpers.js';

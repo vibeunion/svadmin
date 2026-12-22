@@ -98,6 +98,14 @@ export const SEMANTIC_SLOT_CATALOG: Readonly<Record<SemanticComponentName, reado
   ThoughtChain: ['root', 'item', 'icon', 'header', 'content', 'footer'],
   PromptInput: ['root', 'header', 'textarea', 'toolbar', 'submit'],
   Bubble: ['root', 'avatar', 'header', 'content', 'footer', 'extra'],
+  SplitGroup: ['root', 'pane', 'resizer', 'handle'],
+  TreeTable: ['root', 'toolbar', 'header', 'row', 'cell', 'indent', 'switcher', 'empty'],
+  CheckCard: ['root', 'header', 'avatar', 'title', 'description', 'extra', 'indicator'],
+  LightFilter: ['root', 'item', 'trigger', 'clear', 'dropdown', 'footer'],
+  KpiCard: ['root', 'header', 'title', 'value', 'trend', 'sparkline', 'footer'],
+  Divider: ['root', 'line', 'text'],
+  Countdown: ['root', 'label', 'value', 'separator', 'suffix'],
+  TooltipSingleton: ['root', 'floater', 'content', 'arrow'],
 });
 
 export type TokenOverrideMap = Readonly<Record<string, Readonly<Record<string, string>>>>;

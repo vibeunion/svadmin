@@ -1,5 +1,5 @@
 <script lang="ts" generics="T extends Record<string, unknown> = Record<string, unknown>">
-  import { ArrowDown, ArrowUp, ArrowUpDown, Filter } from '@lucide/svelte';
+  import { ArrowDown, ArrowUp, ArrowUpDown, ChevronsDownUp, ChevronsUpDown, Filter } from '@lucide/svelte';
   import { cn } from '../utils.js';
   import * as TableUI from './ui/table/index.js';
   import { Checkbox } from './ui/checkbox/index.js';
@@ -22,6 +22,10 @@
       columnMeta: StickyColMeta[];
     };
     hasDetailExpandCol: boolean;
+    showExpandAll?: boolean | undefined;
+    allRowsExpanded?: boolean | undefined;
+    expandableRowCount?: number | undefined;
+    onToggleExpandAll?: (() => void) | undefined;
     hasCellBorder: boolean;
     stickyHeader: boolean;
     rowSelection?: DataTableRowSelection<T> | undefined;
@@ -45,6 +49,10 @@
     leafColumns,
     stickyMeta,
     hasDetailExpandCol,
+    showExpandAll = false,
+    allRowsExpanded = false,
+    expandableRowCount = 0,
+    onToggleExpandAll,
     hasCellBorder,
     stickyHeader,
     rowSelection,
@@ -73,7 +81,21 @@
           class={cn('w-10 text-center', hasCellBorder && 'border-e border-border')}
           style={stickyMeta.expandStyle}
           aria-label="Expand"
-        ></TableUI.Head>
+        >
+          {#if showExpandAll && onToggleExpandAll}
+            <button
+              type="button"
+              data-testid="data-table-expand-all-btn"
+              disabled={expandableRowCount === 0}
+              aria-expanded={allRowsExpanded}
+              aria-label={allRowsExpanded ? 'Collapse all rows' : 'Expand all rows'}
+              class="inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40 cursor-pointer"
+              onclick={(e) => { e.stopPropagation(); onToggleExpandAll(); }}
+            >
+              {#if allRowsExpanded}<ChevronsDownUp class="size-3.5" aria-hidden="true" />{:else}<ChevronsUpDown class="size-3.5" aria-hidden="true" />{/if}
+            </button>
+          {/if}
+        </TableUI.Head>
       {/if}
       {#if headerRowIdx === 0 && rowSelection}
         <TableUI.Head

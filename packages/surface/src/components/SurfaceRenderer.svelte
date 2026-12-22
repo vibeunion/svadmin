@@ -14,7 +14,7 @@
     type SurfaceMutationBinding,
     type SurfaceMutationResult,
   } from '../mutations.js';
-  import { createSurfaceWidgetMemoizer, sanitizeChartSeriesProps } from '../openui-render-isolation.js';
+  import { createSurfaceWidgetMemoizer, sanitizeWidgetPropsForStreaming } from '../openui-render-isolation.js';
   import {
     getSurfaceTelemetryBus,
     packSurfaceGridOrphanSpans,
@@ -517,7 +517,7 @@
           >@widget:{widget.id}</button>
         {/if}
         {#if WidgetComponent}
-          {@const sanitizedProps = sanitizeChartSeriesProps(semantic ? withoutSurfaceAppearance(widget.props) : widget.props).props}
+          {@const sanitizedProps = sanitizeWidgetPropsForStreaming(semantic ? withoutSurfaceAppearance(widget.props) : widget.props, pendingWidgets.length > 0 || partialWidget !== null).props}
           <SurfaceWidgetBoundary widgetId={widget.id} widgetType={widget.type} astHash={computeSurfaceWidgetAstHash(widget.type, sanitizedProps, widget.binding)} isStreaming={pendingWidgets.length > 0 || partialWidget !== null}>
             <WidgetComponent widgetId={widget.id} widgetType={widget.type} props={sanitizedProps}
               data={presentSurfaceData(resolveSurfaceSourceData(widget, widget.binding ? sourceStates.get(widget.binding.sourceId) : undefined))}

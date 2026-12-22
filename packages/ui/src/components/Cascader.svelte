@@ -14,9 +14,11 @@
     type SemanticSlotResolver,
     type SemanticSlotsFor,
   } from '../semantic-anatomy.js';
+  import { computeResponsiveVisibleTagCount, observeContainerInlineWidth } from '../responsive-tag-collapse.js';
   import { Button } from './ui/button/index.js';
   import * as Popover from './ui/popover/index.js';
   import CascaderPanel from './CascaderPanel.svelte';
+  import ResponsiveOverflowTagsPopover from './ResponsiveOverflowTagsPopover.svelte';
   import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
   import { hasComponentConfig, resolveSizeToken, useComponentConfig, type ControlVariant } from './component-config.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
@@ -196,7 +198,7 @@
   const isErrorStatus = $derived(invalid || status === 'error');
   const resolvedSide = $derived<'top' | 'bottom'>(placement.startsWith('top') ? 'top' : 'bottom');
   const resolvedAlign = $derived<'start' | 'end'>(placement.endsWith('Right') ? 'end' : 'start');
-  const effectiveMaxTagCount = $derived(maxTagCount === 'responsive' ? 2 : maxTagCount);
+  let cascaderDisplayWidthPx = $state(0);
   let searchTerm = $state('');
   let activePath = $state<(string | number)[]>([]);
   let triggerElement = $state<HTMLButtonElement>();
@@ -237,6 +239,12 @@
   );
 
   const selectedMultiOptions = $derived(displayedMultiPaths.map((path) => getOptionsForPath(path)));
+  const multiTagLeafLabels = $derived(selectedMultiOptions.map((opts) => opts.at(-1)?.label ?? ''));
+  const effectiveMaxTagCount = $derived(
+    maxTagCount === 'responsive'
+      ? computeResponsiveVisibleTagCount(cascaderDisplayWidthPx, multiTagLeafLabels, { reservedTrailingPx: 52 }).visibleCount
+      : maxTagCount,
+  );
 
   const displayLabel = $derived.by(() => {
     if (multi) {
@@ -388,7 +396,12 @@
           </button>
         {/snippet}
       </Popover.Trigger>
-      <div class={cn(slots.display, disabled ? 'text-[var(--svadmin-text-4)]' : (displayLabel ? 'text-foreground' : 'text-muted-foreground'))} style={anatomy.styles.display}>
+      <div
+        use:observeContainerInlineWidth={(w) => { cascaderDisplayWidthPx = w; }}
+        data-responsive-tags={maxTagCount === 'responsive' ? 'true' : undefined}
+        class={cn(slots.display, disabled ? 'text-[var(--svadmin-text-4)]' : (displayLabel ? 'text-foreground' : 'text-muted-foreground'))}
+        style={anatomy.styles.display}
+      >
         {#if multi && selectedMultiOptions.length > 0}
           {#each (effectiveMaxTagCount !== undefined ? selectedMultiOptions.slice(0, effectiveMaxTagCount) : selectedMultiOptions) as tagOptions, tagIndex (tagIndex)}
             {@const tagPath = tagOptions.map((o) => nodeValue(o))}
@@ -414,7 +427,18 @@
           {/each}
           {#if effectiveMaxTagCount !== undefined && selectedMultiOptions.length > effectiveMaxTagCount}
             {@const omitted = selectedMultiOptions.slice(effectiveMaxTagCount)}
-            <span class={slots.tag} style={anatomy.styles.tag}>{maxTagPlaceholder ? maxTagPlaceholder(omitted) : `+${omitted.length}`}</span>
+            {#if maxTagPlaceholder}
+              <span class={slots.tag} style={anatomy.styles.tag}>{maxTagPlaceholder(omitted)}</span>
+            {:else}
+              <ResponsiveOverflowTagsPopover
+                items={omitted.map((opts) => ({ key: opts.map((o) => String(nodeValue(o))).join('/'), label: opts.map((o) => o.label).join(separator), rawValue: opts.map((o) => nodeValue(o)) }))}
+                {disabled}
+                badgeClass={slots.tag}
+                {...(anatomy.styles.tag ? { badgeStyle: anatomy.styles.tag } : {})}
+                removeAriaLabel={(lbl) => `${componentText(i18n, activeLocale, 'common.delete', config.localeMessages)} ${lbl}`.trim()}
+                onRemove={(path) => removeMultiPath(path)}
+              />
+            {/if}
           {/if}
         {:else}
           <span class="truncate">{displayLabel || selectPlaceholderText}</span>

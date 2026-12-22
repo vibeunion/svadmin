@@ -23,6 +23,7 @@
     type ProFormSubmitterConfig,
     type ProFormValueHook,
   } from './pro-form/pro-form-context.svelte.js';
+  import { clearSchemaUrlParams, readSchemaUrlOverrides, writeSchemaUrlSnapshot, type SyncToUrlConfig } from './pro-form/schema-form-runtime-helpers.js';
   import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
   import { collectQueryFilterItemElements, restoreQueryFilterDetachedOverflow } from './pro-form/query-filter-helpers.js';
   import { cn } from '../utils';
@@ -74,6 +75,12 @@
     initialValues?: Record<string, unknown> | undefined;
     /** Sync draft values when initialValues changes */
     syncToInitialValues?: boolean | undefined;
+    /** Sync filter values with URL query parameters (boolean or custom get/set mapper). */
+    syncToUrl?: SyncToUrlConfig | undefined;
+    /** Give URL query parameters higher priority than initialValues on mount. */
+    syncToUrlAsImportant?: boolean | undefined;
+    /** Extra static URL query parameters preserved during URL sync. */
+    extraUrlParams?: Record<string, unknown> | undefined;
     /** Form ref */
     formRef?: ((form: ProFormInstance) => void) | undefined;
     /** Whether to show the expand/collapse toggle button (default: true) */
@@ -134,6 +141,9 @@
     size,
     initialValues = {},
     syncToInitialValues = false,
+    syncToUrl = false,
+    syncToUrlAsImportant = false,
+    extraUrlParams,
     formRef,
     showCollapseButton = true,
     showResetButton = true,
@@ -204,6 +214,20 @@
   const qfRules = new Map<string, { path: ProFormFieldName; getRules: () => readonly FormRule[] }>();
   const qfTransforms = new Map<string, { path: ProFormFieldName; fn: ProFormValueHook }>();
   const qfConvertValues = new Map<string, { path: ProFormFieldName; fn: ProFormValueHook }>();
+  const qfUrlSyncedKeys = new Set<string>();
+  let qfUrlSeeded = false;
+  $effect(() => {
+    if (qfUrlSeeded || parentProCtx) return;
+    qfUrlSeeded = true;
+    const patch = readSchemaUrlOverrides(syncToUrl, syncToUrlAsImportant, localValues, qfUrlSyncedKeys);
+    if (Object.keys(patch).length > 0) {
+      const next = syncToUrlAsImportant ? { ...localValues, ...patch } : { ...patch, ...localValues };
+      for (const [k, entry] of qfConvertValues) {
+        if (k in next) next[k] = entry.fn(next[k], next);
+      }
+      localValues = next;
+    }
+  });
 
   function hasQfTrigger(trigger: 'change' | 'blur' | 'submit'): boolean {
     return Array.isArray(validateTrigger) ? validateTrigger.includes(trigger) : validateTrigger === trigger;
@@ -543,6 +567,7 @@
     if (effectiveDisabled) return;
     try {
       const payload = await validateQfFields();
+      writeSchemaUrlSnapshot(syncToUrl, syncToUrlAsImportant, payload, qfUrlSyncedKeys, extraUrlParams);
       onsubmit?.(event, payload);
       onSearch?.(event, payload);
     } catch (err) {
@@ -557,8 +582,10 @@
 
   function handleReset() {
     const prevInitSig = JSON.stringify(initialValues);
+    const knownKeys = Object.keys(localValues);
     if (parentProCtx) parentProCtx.reset();
     else { localValues = { ...initialValues }; localErrors = {}; }
+    clearSchemaUrlParams(syncToUrl, syncToUrlAsImportant, qfUrlSyncedKeys, knownKeys, extraUrlParams);
     onreset?.();
     onReset?.();
     if (!parentProCtx) {

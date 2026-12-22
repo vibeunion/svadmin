@@ -1,5 +1,6 @@
 <script module lang="ts">
   import type { Snippet } from 'svelte';
+  import type { SemanticSlotResolver, SemanticSlotsFor } from '../semantic-anatomy.js';
   import type { SplitGroupPaneSpec as SplitGroupPaneSpecModel } from './split-group-math.js';
 
   export type SplitGroupPaneSpec = SplitGroupPaneSpecModel;
@@ -23,6 +24,8 @@
     disabled?: boolean | undefined;
     storageKey?: string | undefined;
     persistenceType?: 'localStorage' | 'sessionStorage' | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'SplitGroup'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'SplitGroup'>> | undefined;
     class?: string | undefined;
     style?: string | undefined;
     pane?: Snippet<[{ pane: SplitGroupPaneSpecModel; index: number; ratio: number }]> | undefined;
@@ -36,6 +39,7 @@
 </script>
 
 <script lang="ts">
+  import { joinInlineStyles, resolveSemanticAnatomy } from '../semantic-anatomy.js';
   import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from '@lucide/svelte';
   import { untrack } from 'svelte';
   import { isRtlDirection, useComponentConfig } from './component-config.js';
@@ -58,6 +62,8 @@
     disabled = false,
     storageKey,
     persistenceType = 'localStorage',
+    classNames,
+    styles,
     class: className = '',
     style,
     pane: paneSnippet,
@@ -70,6 +76,17 @@
   }: SplitGroupProps = $props();
 
   const config = useComponentConfig();
+  const sgAnatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'SplitGroup',
+      props: { direction, lazy, disabled },
+      baseStyles: { root: style },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
   let rootEl = $state<HTMLDivElement | null>(null);
   let containerPx = $state(0);
   let activeDragGutter = $state<number | null>(null);
@@ -344,9 +361,10 @@
   class={cn(
     'svadmin-split-group relative flex h-full w-full min-h-24 overflow-hidden rounded-md border border-border bg-card',
     direction === 'vertical' ? 'flex-col' : 'flex-row',
+    sgAnatomy.classes.root,
     className,
   )}
-  {style}
+  style={sgAnatomy.styles.root}
   data-svadmin-component="SplitGroup"
   data-direction={direction}
   data-lazy={lazy ? 'true' : undefined}
@@ -369,11 +387,11 @@
   {#each effectivePanes as paneItem, idx (paneItem.id)}
     {@const ratio = activeRatios[idx] ?? 1 / effectivePanes.length}
     <div
-      class="svadmin-split-group__pane min-w-0 min-h-0 overflow-auto"
+      class={cn('svadmin-split-group__pane min-w-0 min-h-0 overflow-auto', sgAnatomy.classes.pane)}
       data-split-pane={paneItem.id}
       data-pane-index={idx}
       data-pane-ratio={ratio.toFixed(6)}
-      style={`flex: ${ratio} ${ratio} 0%;`}
+      style={joinInlineStyles(`flex: ${ratio} ${ratio} 0%;`, sgAnatomy.styles.pane)}
     >
       {#if paneSnippet}
         {@render paneSnippet({ pane: paneItem, index: idx, ratio })}
@@ -410,7 +428,9 @@
           !disabled && 'hover:bg-primary/60',
           activeDragGutter === idx && 'bg-primary',
           disabled && 'cursor-not-allowed opacity-50',
+          sgAnatomy.classes.resizer,
         )}
+        style={sgAnatomy.styles.resizer}
       >
         {#if canCollapseStart}
           <button
@@ -435,7 +455,9 @@
           class={cn(
             'rounded-full bg-muted-foreground/50',
             direction === 'horizontal' ? 'h-6 w-0.5' : 'h-0.5 w-6',
+            sgAnatomy.classes.handle,
           )}
+          style={sgAnatomy.styles.handle}
         ></span>
 
         {#if canCollapseEnd}

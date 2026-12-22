@@ -298,3 +298,60 @@ export function projectMCPToolSchema(tool: MCPTool): MCPTool {
     ...(tool._meta !== undefined ? { _meta: tool._meta } : {}),
   };
 }
+
+export interface ProjectedResourceMCPJsonSchema {
+  readonly type: 'object';
+  readonly properties: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  readonly required?: readonly string[];
+  readonly additionalProperties: false;
+}
+
+/**
+ * Projects a `@svadmin/core` `ResourceDefinition` (including one derived from `defineUnifiedEntitySchema`)
+ * into a typed JSON Schema for MCP `create` / `update` / `filter` operations.
+ */
+export function projectResourceMCPJsonSchema(
+  resource: import('@svadmin/core').ResourceDefinition,
+  mode: 'create' | 'update' | 'filter' = 'create',
+): ProjectedResourceMCPJsonSchema {
+  const properties: Record<string, Readonly<Record<string, unknown>>> = {};
+  const required: string[] = [];
+
+  for (const field of resource.fields) {
+    if (mode === 'filter' && field.searchable === false && field.filterable === false) continue;
+    if ((mode === 'create' || mode === 'update') && field.showInForm === false) continue;
+    const prop: Record<string, unknown> = { description: field.label };
+    if (field.type === 'number' || field.type === 'currency' || field.type === 'money' || field.type === 'percent') {
+      prop['type'] = 'number';
+    } else if (field.type === 'boolean') {
+      prop['type'] = 'boolean';
+    } else if (
+      field.type === 'multiselect' ||
+      field.type === 'tags' ||
+      field.type === 'cascader' ||
+      field.type === 'daterange' ||
+      field.type === 'dateTimeRange'
+    ) {
+      prop['type'] = 'array';
+      prop['items'] = { type: 'string' };
+    } else if (field.type === 'json' || field.type === 'jsonCode') {
+      prop['type'] = 'object';
+    } else {
+      prop['type'] = 'string';
+    }
+    if (prop['type'] === 'string' && field.options && field.options.length > 0) {
+      prop['enum'] = field.options.map((opt) => String(opt.value));
+    }
+    properties[field.key] = prop;
+    if (mode === 'create' && field.required) {
+      required.push(field.key);
+    }
+  }
+
+  return {
+    type: 'object',
+    properties,
+    ...(required.length > 0 ? { required } : {}),
+    additionalProperties: false,
+  };
+}

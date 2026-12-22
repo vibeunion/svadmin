@@ -68,10 +68,12 @@ export interface DataTableExpandable<T extends Record<string, unknown> = Record<
   expandedRowKeys?: (string | number)[] | undefined;
   defaultExpandedRowKeys?: (string | number)[] | undefined;
   defaultExpandAllRows?: boolean | undefined;
+  showExpandAll?: boolean | undefined;
   columnWidth?: number | string | undefined;
   expandedRowRender?: Snippet<[{ record: T; index: number }]> | undefined;
   rowExpandable?: ((record: T) => boolean) | undefined;
   onExpand?: ((expanded: boolean, record: T) => void) | undefined;
+  onExpandAll?: ((expanded: boolean, expandedRecords: T[]) => void) | undefined;
   onExpandedRowsChange?: ((expandedKeys: (string | number)[]) => void) | undefined;
 }
 

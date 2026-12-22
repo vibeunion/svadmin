@@ -21,7 +21,7 @@ import { schemaAllowsNull } from './openui-delta-lexer.js';
 import {
   remapContainerWidgetVarIds,
   resolveOpenUIRefsInWidgetValue,
-} from './openui-nested-containers.js';
+} from './openui-container-refs.js';
 import {
   compileTernaryConditionToVisibility,
   isMultiLineStatementContinuation,

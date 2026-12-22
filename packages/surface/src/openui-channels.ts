@@ -604,3 +604,15 @@ export function buildMcpAppSandboxDescriptor(
     cspHeader: directives.join('; '),
   };
 }
+
+export {
+  escapeNotificationHtml,
+  projectOpenUIToEmailHtml,
+  projectOpenUIToFeishuCardV2,
+  projectOpenUIToSlackBlockKit,
+  projectOpenUIToTeamsAdaptiveCard,
+  type EnterpriseChannelCompileOptions,
+  type FeishuInteractiveCardV2,
+  type SlackBlockKitPayload,
+  type TeamsAdaptiveCardV15,
+} from './openui-enterprise-channels.js';

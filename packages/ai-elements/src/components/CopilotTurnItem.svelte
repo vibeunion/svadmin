@@ -5,6 +5,7 @@
   import type { ThoughtToolRendererRegistry } from '../copilot-tool-cards.js';
   import { speakWithWebSpeech, stopWebSpeech } from '../inline-prompt-slots.js';
   import type { LiveOpenUIFenceSnapshot } from '../live-openui-fence.js';
+  import type { ArtifactLifecycleStatusPill } from '../openui-tool-stream-state.js';
   import type { ThoughtChainNode } from '../thought-chain.js';
   import MessageBranch from './MessageBranch.svelte';
   import Response from './Response.svelte';
@@ -28,6 +29,7 @@
     text: string;
     displayMarkdown?: string;
     openUIProgram?: string | null;
+    artifactStatusPill?: ArtifactLifecycleStatusPill;
     thoughtNodes?: readonly ThoughtChainNode[];
     thoughtClocks?: ThoughtStepClockMap;
     status: 'queued' | 'streaming' | 'complete' | 'error' | 'cancelled';
@@ -234,6 +236,9 @@
         Analyzing…
       </p>
     {:else if effectiveMarkdown}
+      {#if activeBranch.artifactStatusPill}
+        <div class="flex items-center justify-end"><span class="rounded-full border border-border bg-card px-2 py-0.5 font-mono text-[10px] text-muted-foreground" data-testid="copilot-artifact-status-pill" data-status-pill={activeBranch.artifactStatusPill}>{activeBranch.artifactStatusPill}</span></div>
+      {/if}
       <div class="rounded border border-primary/10 bg-primary/5 p-3 text-sm">
         <Response
           text={effectiveMarkdown}

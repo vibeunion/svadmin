@@ -13,7 +13,7 @@
     row_getVisibleCells,
     table_getIsAllRowsSelected,
   } from '@tanstack/table-core/static-functions';
-  import { ChevronDown, ChevronRight, GripVertical } from '@lucide/svelte';
+  import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, GripVertical } from '@lucide/svelte';
   import type { BaseRecord, CrudOperator, Filter, FieldDefinition } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
   import { joinInlineStyles, type ResolvedSemanticAnatomy, type SemanticSlotsFor } from '../semantic-anatomy.js';
@@ -116,6 +116,9 @@
     emptyState?: Snippet;
     defaultEmptyState: Snippet;
     expandedRowRender?: Snippet<[{ record: Record<string, unknown> }]>;
+    showExpandAll?: boolean | undefined;
+    allRowsExpanded?: boolean | undefined;
+    onToggleExpandAll?: (() => void) | undefined;
     summary?: Snippet<[{ data: BaseRecord[]; total: number; visibleColumnsCount: number }]>;
     summaryColumns?: readonly AutoTableSummaryColumn[];
     summaryFixed?: boolean | 'top' | 'bottom' | undefined;
@@ -160,7 +163,7 @@
     primaryKey, resourceName, multiSort, headerFilter, tableSorting, activeFilters, draggableRows, dragSortKey,
     dragSortHandlerRender, cellSpanMatrix, treeMetaMap, expandedTreeKeys, editableConfig, editableCtrl,
     currentPage = 1, pageSize = 10, customColumns, defaultCellRenderer, rowActions, defaultRowActions,
-    emptyState, defaultEmptyState, expandedRowRender, summary, summaryColumns, summaryFixed, rowClassName, onRowClick,
+    emptyState, defaultEmptyState, expandedRowRender, showExpandAll = false, allRowsExpanded = false, onToggleExpandAll, summary, summaryColumns, summaryFixed, rowClassName, onRowClick,
     onRowDoubleClick, isColumnVisible, rowIsSelected, rowIsExpanded, isRowSelectableRecord, rowDisabledTooltip,
     onSetColumnOrder, onToggleAllRows, onToggleRowSelection, onToggleRowExpanded, onToggleTreeRow,
     onToggleColumnSort, onApplyHeaderFilter, columnEmptyText, columnVirtualization = false, columnOverscan = 2,
@@ -358,25 +361,13 @@
                 {#if header.id === '_select'}
                   {@const allRowsChecked = allMatchingSelected || table_getIsAllRowsSelected(tbl)}
                   {@const someRowsChecked = !allRowsChecked && displayTableRows.some((r) => rowIsSelected(r.id))}
-                  {#if selectionMode !== 'radio'}
-                    {#if hasBatchSelectionHandler}
-                      <Checkbox
-                        aria-label={i18n.t(allMatchingSelected ? 'common.clearSelection' : 'common.selectAllOnPage')}
-                        checked={allRowsChecked}
-                        indeterminate={someRowsChecked}
-                        onCheckedChange={onToggleAllRows}
-                      />
-                    {:else if !acEnabled || deleteResourceLoading || deleteResourceAllowed}
-                      <Checkbox
-                        aria-label={i18n.t(allMatchingSelected ? 'common.clearSelection' : 'common.selectAllOnPage')}
-                        checked={allRowsChecked}
-                        indeterminate={someRowsChecked}
-                        onCheckedChange={onToggleAllRows}
-                      />
-                    {/if}
+                  {#if selectionMode !== 'radio' && (hasBatchSelectionHandler || !acEnabled || deleteResourceLoading || deleteResourceAllowed)}
+                    <Checkbox aria-label={i18n.t(allMatchingSelected ? 'common.clearSelection' : 'common.selectAllOnPage')} checked={allRowsChecked} indeterminate={someRowsChecked} onCheckedChange={onToggleAllRows} />
                   {/if}
                 {:else if header.id === '_expand'}
-                  <!-- empty -->
+                  {#if showExpandAll && onToggleExpandAll}
+                    <button type="button" data-testid="auto-table-expand-all-btn" disabled={displayTableRows.length === 0} aria-expanded={allRowsExpanded} aria-label={allRowsExpanded ? 'Collapse all rows' : 'Expand all rows'} class="inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40 cursor-pointer" onclick={(e) => { e.stopPropagation(); onToggleExpandAll(); }}>{#if allRowsExpanded}<ChevronsDownUp class="size-3.5" aria-hidden="true" />{:else}<ChevronsUpDown class="size-3.5" aria-hidden="true" />{/if}</button>
+                  {/if}
                 {:else if header.id === '_actions'}
                   <span class="text-end block">{i18n.t('common.actions')}</span>
                 {:else}
@@ -439,23 +430,13 @@
                   {#if isGroupHeader}
                     {typeof header.column.columnDef.header === 'function' ? header.column.columnDef.header(header.getContext()) : header.id}
                   {:else if header.id === '_select'}
-                    {#if selectionMode !== 'radio'}
-                      {#if hasBatchSelectionHandler}
-                        <Checkbox
-                          aria-label={i18n.t(allMatchingSelected ? 'common.clearSelection' : 'common.selectAllOnPage')}
-                          checked={allMatchingSelected || table_getIsAllRowsSelected(tbl)}
-                          onCheckedChange={onToggleAllRows}
-                        />
-                      {:else if !acEnabled || deleteResourceLoading || deleteResourceAllowed}
-                        <Checkbox
-                          aria-label={i18n.t(allMatchingSelected ? 'common.clearSelection' : 'common.selectAllOnPage')}
-                          checked={allMatchingSelected || table_getIsAllRowsSelected(tbl)}
-                          onCheckedChange={onToggleAllRows}
-                        />
-                      {/if}
+                    {#if selectionMode !== 'radio' && (hasBatchSelectionHandler || !acEnabled || deleteResourceLoading || deleteResourceAllowed)}
+                      <Checkbox aria-label={i18n.t(allMatchingSelected ? 'common.clearSelection' : 'common.selectAllOnPage')} checked={allMatchingSelected || table_getIsAllRowsSelected(tbl)} onCheckedChange={onToggleAllRows} />
                     {/if}
                   {:else if header.id === '_expand'}
-                    <!-- empty -->
+                    {#if showExpandAll && onToggleExpandAll}
+                      <button type="button" data-testid="auto-table-expand-all-btn" disabled={displayTableRows.length === 0} aria-expanded={allRowsExpanded} aria-label={allRowsExpanded ? 'Collapse all rows' : 'Expand all rows'} class="inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40 cursor-pointer" onclick={(e) => { e.stopPropagation(); onToggleExpandAll(); }}>{#if allRowsExpanded}<ChevronsDownUp class="size-3.5" aria-hidden="true" />{:else}<ChevronsUpDown class="size-3.5" aria-hidden="true" />{/if}</button>
+                    {/if}
                   {:else if header.id === '_actions'}
                     <span class="text-end block">{i18n.t('common.actions')}</span>
                   {:else}

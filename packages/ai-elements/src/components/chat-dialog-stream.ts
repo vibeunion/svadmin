@@ -15,6 +15,11 @@ import {
   type GeneratedComponentProps as GeneratedProps,
   type GeneratedComponentRegistry as ComponentRegistry,
 } from '../generated-components.js';
+import {
+  createInitialStreamedSurfaceTurnState,
+  reduceStreamedSurfaceTurn,
+  type StreamedSurfaceTurnState,
+} from '../openui-tool-stream-state.js';
 import { stripPendingApprovals } from './chat-dialog-persistence.js';
 
 export type ResolvedGeneratedComponent = {
@@ -300,6 +305,7 @@ export interface ChatRunHost {
   approvalErrors: SvelteMap<string, string>;
   pendingApprovalEntries: SvelteMap<string, PendingApprovalEntry>;
   getOnApproveAction?: () => ((approvalId: string, editedArgs: Record<string, unknown>) => void | Promise<void>) | undefined;
+  onSurfaceTurnStateChange?: (state: StreamedSurfaceTurnState) => void;
 }
 
 function applyAgentEventWithHost(
@@ -351,17 +357,48 @@ async function consumeAgentEventsWithHost(
   epoch: number,
 ): Promise<ChatMessage> {
   let current = assistant;
-  for await (const event of activeAgent.chat(sentMessages, {
-    signal: controller.signal,
-    context: host.getChatContext(),
-  })) {
-    if (!host.isCurrentRun(epoch, controller)) break;
-    if (event.type === 'done') break;
-    const latest = host.getMessages().find((message) => message.id === assistant.id) ?? current;
-    current = applyAgentEventWithHost(host, latest, event, activeAgent, controller, epoch);
-    host.replaceMessage(current);
+  let turnState = reduceStreamedSurfaceTurn(createInitialStreamedSurfaceTurnState(), { type: 'TURN_START', turnId: assistant.id });
+  host.onSurfaceTurnStateChange?.(turnState);
+  try {
+    for await (const event of activeAgent.chat(sentMessages, {
+      signal: controller.signal,
+      context: host.getChatContext(),
+    })) {
+      if (!host.isCurrentRun(epoch, controller)) break;
+      if (event.type === 'done') break;
+      if (event.type === 'tool_call') {
+        const callId = ('callId' in event && typeof event.callId === 'string' ? event.callId : undefined) ?? `${event.tool}:${assistant.id}`;
+        turnState = reduceStreamedSurfaceTurn(turnState, {
+          type: 'TOOL_CALL_CHUNK',
+          toolCallId: callId,
+          toolName: event.tool,
+          argsDelta: event.args ? JSON.stringify(event.args) : '',
+        });
+        host.onSurfaceTurnStateChange?.(turnState);
+      } else if (event.type === 'tool_result') {
+        const callId = ('callId' in event && typeof event.callId === 'string' ? event.callId : undefined) ?? `${event.tool}:${assistant.id}`;
+        turnState = reduceStreamedSurfaceTurn(turnState, {
+          type: 'TOOL_CALL_RESULT',
+          toolCallId: callId,
+          result: event.result.data ?? event.result.error,
+        });
+        host.onSurfaceTurnStateChange?.(turnState);
+      }
+      const latest = host.getMessages().find((message) => message.id === assistant.id) ?? current;
+      current = applyAgentEventWithHost(host, latest, event, activeAgent, controller, epoch);
+      host.replaceMessage(current);
+    }
+    turnState = reduceStreamedSurfaceTurn(turnState, { type: 'TURN_END' });
+    host.onSurfaceTurnStateChange?.(turnState);
+    return current;
+  } catch (err) {
+    turnState = reduceStreamedSurfaceTurn(turnState, {
+      type: 'RUN_ERROR',
+      message: err instanceof Error ? err.message : 'Agent stream failed',
+    });
+    host.onSurfaceTurnStateChange?.(turnState);
+    throw err;
   }
-  return current;
 }
 
 async function consumeChatResultWithHost(

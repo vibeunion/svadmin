@@ -60,6 +60,14 @@
       "types": "./dist/thought-chain.d.ts",
       "default": "./dist/thought-chain.js"
     },
+    "./streaming-state": {
+      "types": "./dist/streaming-state-entry.d.ts",
+      "default": "./dist/streaming-state-entry.js"
+    },
+    "./markdown-engine": {
+      "types": "./dist/markdown-engine-entry.d.ts",
+      "default": "./dist/markdown-engine-entry.js"
+    },
     "./parity": {
       "types": "./dist/parity-manifest.d.ts",
       "default": "./dist/parity-manifest.js"
