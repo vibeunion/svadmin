@@ -7,6 +7,7 @@
   import FieldRenderer from './FieldRenderer.svelte';
   import RichSelect from './RichSelect.svelte';
   import { Checkbox } from './ui/checkbox/index.js';
+  import PopupPortal from './ui/popup-portal.svelte';
   import {
     NATIVE_EDITABLE_INLINE_TYPES,
     resolveEditableColumnOptions,
@@ -53,6 +54,7 @@
     onCancelCellEdit,
     onNavigateCell,
   }: Props = $props();
+  let cellWrapEl = $state<HTMLElement | null>(null);
 
   const resolvedType = $derived(col.valueType ?? col.type);
   const resolvedOptions = $derived(resolveEditableColumnOptions(col, fieldProps));
@@ -97,6 +99,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
 <div
+  bind:this={cellWrapEl}
   class={cn('svadmin-editable-cell-item', formItemClass)}
   style={formItemStyle}
   data-editable-cell={`${String(rowId)}:${col.key}`}
@@ -230,5 +233,16 @@
   {/if}
 </div>
 {#if cellError}
-  <p class="mt-0.5 text-[11px] text-destructive" data-editable-cell-error={`${String(rowId)}:${col.key}`}>{cellError}</p>
+  {#if col.errorType === 'popover'}
+    <PopupPortal anchor={cellWrapEl}>
+      <div
+        role="alert"
+        class="rounded border border-destructive bg-card px-2 py-1 text-[11px] text-destructive shadow-sm"
+        data-editable-cell-error={`${String(rowId)}:${col.key}`}
+        data-error-type="popover"
+      >{cellError}</div>
+    </PopupPortal>
+  {:else}
+    <p class="mt-0.5 text-[11px] text-destructive" data-editable-cell-error={`${String(rowId)}:${col.key}`} data-error-type="inline">{cellError}</p>
+  {/if}
 {/if}

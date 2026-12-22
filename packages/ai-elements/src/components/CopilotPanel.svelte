@@ -46,6 +46,7 @@
     readMultimodalCopilotFiles,
     type CopilotSuggestionItem,
   } from '../copilot-rich-ux.js';
+  import { estimateContextTokenBudget } from '../conversation-virtual-budget.js';
   import { createCopilotSessionControllerPool } from '../copilot-session-runtime.js';
   import type { ThoughtToolRendererRegistry } from '../copilot-tool-cards.js';
   import {
@@ -97,6 +98,8 @@
     toolRenderers?: ThoughtToolRendererRegistry;
     enableStructuredToolCards?: boolean;
     virtualizeThreshold?: number;
+    /** Optional context window token budget limit (displays live utilization badge in composer). */
+    maxContextTokens?: number;
     fallbackProviders?: readonly ChatProvider[];
     suggestions?: readonly string[];
     pendingApprovals?: readonly PendingGenerativeApproval[];
@@ -126,6 +129,7 @@
     toolRenderers,
     enableStructuredToolCards = true,
     virtualizeThreshold = 40,
+    maxContextTokens = 128_000,
     fallbackProviders = [],
     suggestions,
     pendingApprovals = [],
@@ -697,6 +701,15 @@
           {#if enableVoiceInput || speechConfig}
             <VoiceInput class="h-8 px-2 text-xs" {...(speechConfig ? { speechConfig } : {})} onresult={(tr) => { const t = tr.trim(); if (t) followUpDraft = followUpDraft.trim() ? `${followUpDraft.trim()} ${t}` : t; }} />
           {/if}
+          {#if maxContextTokens > 0}
+            {@const budget = estimateContextTokenBudget({ draftText: followUpDraft, historyTexts: turns.map((t) => { const br = activeBranchOfTurn(t); return br ? `${br.prompt}\n${br.text}` : ''; }), attachmentCount: draftAttachments.length, maxTokens: maxContextTokens })}
+            <span
+              class="svadmin-copilot-budget"
+              data-testid="copilot-token-budget"
+              data-budget-status={budget.status}
+              title={`${budget.usedTokens.toLocaleString()} / ${budget.maxTokens.toLocaleString()} tokens (${budget.percent}%)`}
+            >{budget.percent}%</span>
+          {/if}
           {#if hasActiveStream}
             <button type="button" class="svadmin-copilot-btn" aria-label="Stop active stream" data-testid="copilot-stop-active" onclick={() => controllerPool.cancelSession(activeSessionId)}><Square size={12} aria-hidden="true" /></button>
           {/if}
@@ -728,6 +741,9 @@
   .svadmin-copilot-input-row { display: flex; align-items: center; gap: 0.375rem; }
   .svadmin-copilot-input { flex: 1; min-width: 0; height: 2rem; padding: 0 0.625rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--background, transparent); color: var(--foreground); font-size: 0.8125rem; outline: none; }
   .svadmin-copilot-input:focus { border-color: var(--primary); }
+  .svadmin-copilot-budget { display: inline-flex; align-items: center; height: 1.5rem; padding: 0 0.375rem; border: 1px solid var(--border); border-radius: 999px; font-family: ui-monospace, monospace; font-size: 0.6875rem; color: var(--muted-foreground); }
+  .svadmin-copilot-budget[data-budget-status='warning'] { border-color: var(--warning); color: var(--warning); }
+  .svadmin-copilot-budget[data-budget-status='critical'] { border-color: var(--destructive); color: var(--destructive); }
   .svadmin-copilot-btn { display: inline-flex; align-items: center; justify-content: center; height: 2rem; padding: 0 0.625rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--card); color: var(--foreground); font-size: 0.75rem; font-weight: 500; cursor: pointer; }
   .svadmin-copilot-btn--primary { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground, #ffffff); }
   .svadmin-copilot-btn:disabled { opacity: 0.5; cursor: not-allowed; }

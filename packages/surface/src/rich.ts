@@ -1,4 +1,5 @@
 import { defineSurfaceCatalog, styledSurfaceCatalog, type SurfaceRenderCatalog } from './catalog.js';
+import { enterpriseB2bWidgetDefinitions } from './enterprise-b2b-definitions.js';
 import { enterpriseDrilldownWidgetDefinitions } from './enterprise-drilldown-definitions.js';
 import { createRichSurfaceDefinitions } from './rich-definitions.js';
 import CalloutWidget from './components/CalloutWidget.svelte';
@@ -8,6 +9,7 @@ import SplitContainerWidget from './components/SplitContainerWidget.svelte';
 import PieChartWidget from './components/PieChartWidget.svelte';
 import SurfaceFormWidget from './components/SurfaceFormWidget.svelte';
 import EnterpriseDrilldownWidget from './components/EnterpriseDrilldownWidget.svelte';
+import EnterpriseB2bWidget from './components/EnterpriseB2bWidget.svelte';
 
 export {
   calloutPropsSchema,
@@ -46,9 +48,28 @@ export {
   type StepsProgressWidgetProps,
 } from './enterprise-drilldown-definitions.js';
 
+export {
+  STRICT_SANDBOX_ARTIFACT_CSP,
+  buildStrictSandboxArtifactSrcDoc,
+  calendarSchedulePropsSchema,
+  comparisonMatrixPropsSchema,
+  enterpriseB2bWidgetDefinitions,
+  kanbanBoardPropsSchema,
+  parseSandboxArtifactRpcMessage,
+  sandboxArtifactPropsSchema,
+  sqlSandboxPropsSchema,
+  type CalendarScheduleWidgetProps,
+  type ComparisonMatrixWidgetProps,
+  type KanbanBoardWidgetProps,
+  type ParsedSandboxRpcMessage,
+  type SandboxArtifactWidgetProps,
+  type SqlSandboxWidgetProps,
+} from './enterprise-b2b-definitions.js';
+
 /**
  * 组装支持递归容器（Tabs/Collapse/Split/DrawerBlock/ModalBlock/Callout）、进阶图表（Pie/Area/StackedBar/Scatter）、
- * 流程时间轴（StepsProgress/AuditTimeline）、行内编辑表（InlineEditableTable）与受控参数表单（SurfaceForm）的渲染目录。
+ * 流程时间轴（StepsProgress/AuditTimeline）、行内编辑表（InlineEditableTable）、企业业务工作台
+ * （KanbanBoard/ComparisonMatrix/CalendarSchedule/SqlSandbox/SandboxArtifact）与受控参数表单（SurfaceForm）的渲染目录。
  */
 export function createRichSurfaceCatalog(
   base: SurfaceRenderCatalog = styledSurfaceCatalog,
@@ -63,6 +84,9 @@ export function createRichSurfaceCatalog(
   components.set('surface-form', SurfaceFormWidget);
   for (const ent of enterpriseDrilldownWidgetDefinitions) {
     components.set(ent.type, EnterpriseDrilldownWidget);
+  }
+  for (const b2b of enterpriseB2bWidgetDefinitions) {
+    components.set(b2b.type, EnterpriseB2bWidget);
   }
 
   return defineSurfaceCatalog({

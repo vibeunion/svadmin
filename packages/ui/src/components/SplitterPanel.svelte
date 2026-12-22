@@ -86,12 +86,22 @@
   function handleGutterKey(e: KeyboardEvent): void {
     if (!ctx || !gutterResizable) return;
     const rtl = isRtlDirection(e.currentTarget as Element, config.direction);
+    const step = e.shiftKey ? 15 : 5;
     if ((isHorizontal && e.key === 'ArrowLeft') || (!isHorizontal && e.key === 'ArrowUp')) {
       e.preventDefault();
-      ctx.stepResize(panelIndex, isHorizontal && rtl ? 5 : -5);
+      ctx.stepResize(panelIndex, isHorizontal && rtl ? step : -step);
     } else if ((isHorizontal && e.key === 'ArrowRight') || (!isHorizontal && e.key === 'ArrowDown')) {
       e.preventDefault();
-      ctx.stepResize(panelIndex, isHorizontal && rtl ? -5 : 5);
+      ctx.stepResize(panelIndex, isHorizontal && rtl ? -step : step);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      ctx.setPanelSize(panelId, min);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      ctx.setPanelSize(panelId, max);
+    } else if (e.key === 'Enter' && collapsible) {
+      e.preventDefault();
+      ctx.toggleCollapse(panelIndex);
     }
   }
 </script>
@@ -131,6 +141,7 @@
     data-svadmin-splitter-bar={panelIndex}
     data-resizable={gutterResizable ? 'true' : 'false'}
     onpointerdown={(e) => { if (gutterResizable) ctx.startDrag(panelIndex, e); }}
+    ondblclick={() => { if (collapsible) ctx.toggleCollapse(panelIndex); }}
     onkeydown={handleGutterKey}
   >
     {#if collapsible}

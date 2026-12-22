@@ -27,21 +27,31 @@ function escapeLineHtmlTags(line: string): string {
 }
 
 /**
- * 在非代码区保护形如 `$19.99`、`$1,200`、`$50k` 的字面量货币符号：
- * 当同一行出现两个及以上未转义单 `$` 且紧邻数字货币格式时，将其转义为 `\$`，
- * 同时完整保留 `$$...$$` 块级公式与合法的 `$x + 1$` 数学内联公式。
+ * 在非代码区保护字面量货币符号、电子表格单元格引用（如 `$A$1`、`$x$2`）及不满足 Pandoc 定界规则的孤立单 `$`：
+ * 1. 货币格式（`$19.99`、`$-42.50`、`$1,200`、`$50k`）；
+ * 2. 电子表格绝对引用（`$A$1`、`Sheet1!$B$12`）与紧跟数字的闭合 `$`（`$x$2`）；
+ * 3. 违反 Pandoc 紧邻规则的空格包裹单美元对（如 `$ 19.99 and $ 49.99`），同时完整保留 `$$...$$` 块级公式与合法的 `$x + 1$` 内联数学公式。
  */
 export function protectCurrencyDollarAmounts(line: string): string {
   if (!line.includes('$')) return line;
-  // 按行内反引号与双美元块公式切分，仅在普通正文片段中检测货币字面量
   const segments = line.split(/(`+[^`]*`+|\$\$[^$]*\$\$)/gu);
   return segments
     .map((segment, idx) => {
       if (idx % 2 === 1) return segment;
-      return segment.replace(
-        /(?<!\\|\$)\$(?=\d[\d,]*(?:\.\d+)?(?:\s*[kKmMbB%])?(?:[^\w$]|$))/gu,
-        '\\$',
-      );
+      const guarded = segment
+        // 1. Spreadsheet absolute refs & Pandoc closing-digit rule ($A$1, $AA$12, $x$2)
+        .replace(/(?<!\\|\$)\$([A-Za-z][A-Za-z0-9_]{0,7})\$(?=\d+)/gu, '\\$$$1\\$')
+        // 2. Pandoc rule: closing `$` immediately followed by a digit on multi-token spans (`$a + b$2`)
+        .replace(/(?<!\\|\$)\$([^\s$][^$]*?[^\s$\\])\$(?=\d)/gu, '\\$$$1\\$')
+        // 3. Standard & signed currency amounts ($19.99, $-42.50, $1,200k)
+        .replace(
+          /(?<!\\|\$)\$(?=-?\d[\d,]*(?:\.\d+)?(?:\s*[kKmMbB%])?(?:[^\w$]|$))/gu,
+          '\\$',
+        )
+        // 4. Pandoc rule: opening `$` followed immediately by whitespace + digit (`$ 10`) is never inline math
+        .replace(/(?<!\\|\$)\$(?=\s+\d)/gu, '\\$');
+
+      return guarded;
     })
     .join('');
 }

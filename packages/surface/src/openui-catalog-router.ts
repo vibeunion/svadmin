@@ -9,6 +9,7 @@
  *    most relevant widgets while preserving 100% container/child-slot closure.
  */
 
+import { shouldExposeAnalyticsFunctions } from './openui-analytics-functions.js';
 import { createCompactOpenUISignatureManifest, type CompactWidgetSignature } from './openui-compact.js';
 import type { SurfaceCatalog, SurfacePolicy } from './types.js';
 
@@ -64,6 +65,13 @@ export const DEFAULT_OPENUI_COMPONENT_GROUPS: readonly OpenUIComponentGroupSpec[
     notes: 'Pair write forms with Mutation(formWidgetId, resource, "create"|"update", allowedFields) per resource policy.',
     intentKeywords: ['form', 'create', 'update', 'submit', 'filter', 'input', 'new', '表单', '新建', '创建', '提交', '筛选'],
   },
+  {
+    id: 'enterprise-workbenches',
+    name: 'Enterprise Workbenches & Sandboxed Micro-Apps',
+    widgetTypes: ['kanban-board', 'comparison-matrix', 'calendar-schedule', 'sql-sandbox', 'sandbox-artifact'],
+    notes: 'Use KanbanBoard for lane workflows, ComparisonMatrix for plan/config diffs, CalendarSchedule for shifts, SqlSandbox for governed SQL, and SandboxArtifact for isolated micro-apps.',
+    intentKeywords: ['kanban', 'board', 'lane', 'matrix', 'diff', 'compare', 'schedule', 'calendar', 'shift', 'sql', 'query', 'sandbox', 'simulator', '看板', '泳道', '对比矩阵', '差异', '排班', '日历', '沙盒'],
+  },
 ];
 
 function formatDeterministicSignatureLine(sig: CompactWidgetSignature, description: string): string {
@@ -82,6 +90,7 @@ export interface GroupedOpenUISystemPromptOptions {
   readonly policy: SurfacePolicy;
   readonly groups?: readonly OpenUIComponentGroupSpec[];
   readonly includeFunctions?: boolean;
+  readonly query?: string;
   readonly editMode?: 'full' | 'delta';
 }
 
@@ -170,6 +179,9 @@ export function generateGroupedOpenUISystemPrompt(
     options.editMode === 'delta'
       ? 'Mode: DELTA PATCH — emit only added/updated statements or `// delete <id>`.'
       : 'Mode: FULL SURFACE — emit complete `root = Surface(...)` and all referenced declarations.',
+    ...(options.query && shouldExposeAnalyticsFunctions(options.query)
+      ? ['Analytics Functions Enabled: `@GroupBy(rows, keyField, valField?, op?)`, `@Pivot(rows, rowField, colField, valField?, op?)`, `@Top(rows, field, limit, dir?)`, `@MovingAvg(rows, win, field?)`, `@Cumulative(rows, field?)`, `@Join(left, right, leftKey, rightKey?, "left"|"inner")`.']
+      : []),
   ];
   const dynamicPolicySuffix = suffixLines.join('\n');
   const fullSystemPrompt = `${staticCacheablePrefix}\n\n${dynamicPolicySuffix}`;

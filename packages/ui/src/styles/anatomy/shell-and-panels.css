@@ -1265,3 +1265,68 @@ html[data-svadmin-custom-menu-width="true"] .svadmin-sidebar-expanded {
     transform: translateY(0);
   }
 }
+
+@layer components {
+  @media (forced-colors: active) {
+    [data-slot="popover-content"],
+    [data-slot="dialog-content"],
+    [data-slot="drawer-content"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="select-content"],
+    [data-slot="tooltip-content"],
+    [data-slot="hover-card-content"],
+    [data-slot="card"],
+    .svadmin-card,
+    .svadmin-popover,
+    .svadmin-modal,
+    .svadmin-drawer,
+    .svadmin-tour__panel {
+      border: 1px solid CanvasText;
+      background-color: Canvas;
+      color: CanvasText;
+    }
+
+    :is(
+      [data-slot="button"],
+      [data-slot="input"],
+      [data-slot="textarea"],
+      [data-slot="select-trigger"],
+      [data-slot="checkbox"],
+      [data-slot="switch"],
+      [data-slot="tabs-trigger"],
+      [data-slot="splitter-bar"],
+      [role="separator"],
+      [role="spinbutton"],
+      .svadmin-button,
+      .svadmin-link
+    ):focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+
+    [data-slot="skeleton"],
+    .svadmin-skeleton {
+      border: 1px dashed GrayText;
+      background-color: Canvas;
+      animation: none;
+    }
+
+    [data-slot="button"],
+    .svadmin-button {
+      border: 1px solid ButtonText;
+    }
+
+    [data-slot="button"]:disabled,
+    .svadmin-button:disabled,
+    [aria-disabled="true"] {
+      border-color: GrayText;
+      color: GrayText;
+    }
+
+    [data-slot="splitter-bar"],
+    .svadmin-splitter-bar,
+    .svadmin-table-resizer {
+      background-color: ButtonText;
+    }
+  }
+}

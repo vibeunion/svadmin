@@ -28,6 +28,7 @@
     isTopmostOverlayLayer,
     pushOverlayEscapeLayer,
   } from './scroll-lock.js';
+  import { observeBatchedResize } from '../raf-resize-batcher.js';
 
   export interface TourStep {
     target?: string | (() => HTMLElement | null);
@@ -36,6 +37,10 @@
     placement?: 'top' | 'bottom' | 'left' | 'right' | 'auto';
     type?: 'default' | 'primary';
     cover?: Snippet;
+    /** Optional async hook executed before focusing the step (e.g. navigating routes or opening a Drawer). */
+    prepare?: () => void | Promise<void>;
+    /** Bounded timeout in ms to await a lazy/animated target element via `MutationObserver` (default 2400). */
+    waitForTargetMs?: number;
   }
 
   interface Props {
@@ -376,16 +381,62 @@
       };
     };
 
-    untrack(() => {
-      void _stepIdx;
-      const target = resolveStepTarget(activeTargetSpec);
-      target?.scrollIntoView?.({ block: 'center', inline: 'center', behavior: 'smooth' });
-      const resolvedTarget = measureRect();
+    let stopTargetResize: (() => void) | undefined;
+    let targetMutationObserver: MutationObserver | undefined;
+    let waitTimeoutId: ReturnType<typeof setTimeout> | undefined;
+
+    const bindResolvedTarget = (resolvedTarget: HTMLElement) => {
+      stopAutoUpdate?.();
+      stopTargetResize?.();
+      resolvedTarget.scrollIntoView?.({ block: 'center', inline: 'center', behavior: 'smooth' });
+      measureRect();
       panel?.focus();
-      if (resolvedTarget && floatingPanel) {
+      stopTargetResize = observeBatchedResize(resolvedTarget, () => {
+        const t = measureRect();
+        if (t) void updateFloating(t);
+      });
+      if (floatingPanel) {
         stopAutoUpdate = autoUpdate(resolvedTarget, floatingPanel, () => {
           void updateFloating(resolvedTarget);
         });
+      }
+    };
+
+    untrack(() => {
+      void _stepIdx;
+      const activeStepObj = steps[_stepIdx];
+      const engageTarget = () => {
+        if (!active) return;
+        const initial = resolveStepTarget(activeTargetSpec);
+        if (initial) {
+          bindResolvedTarget(initial);
+          return;
+        }
+        measureRect();
+        panel?.focus();
+        if (activeTargetSpec && typeof MutationObserver === 'function' && typeof document !== 'undefined') {
+          const waitMs = Math.max(100, activeStepObj?.waitForTargetMs ?? 2400);
+          targetMutationObserver = new MutationObserver(() => {
+            const lateTarget = resolveStepTarget(activeTargetSpec);
+            if (lateTarget) {
+              targetMutationObserver?.disconnect();
+              targetMutationObserver = undefined;
+              if (waitTimeoutId !== undefined) clearTimeout(waitTimeoutId);
+              bindResolvedTarget(lateTarget);
+            }
+          });
+          targetMutationObserver.observe(document.body, { childList: true, subtree: true });
+          waitTimeoutId = setTimeout(() => {
+            targetMutationObserver?.disconnect();
+            targetMutationObserver = undefined;
+          }, waitMs);
+        }
+      };
+      const prep = activeStepObj?.prepare?.();
+      if (prep && typeof (prep as Promise<void>).then === 'function') {
+        void (prep as Promise<void>).finally(engageTarget);
+      } else {
+        engageTarget();
       }
     });
 
@@ -401,6 +452,9 @@
       active = false;
       positionGen += 1;
       stopAutoUpdate?.();
+      stopTargetResize?.();
+      targetMutationObserver?.disconnect();
+      if (waitTimeoutId !== undefined) clearTimeout(waitTimeoutId);
       cancelAnimationFrame(rafId);
       clearTimeout(timerA);
       releaseEscapeLayer();

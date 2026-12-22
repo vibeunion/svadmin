@@ -15,6 +15,7 @@ import {
 } from './codegen.js';
 import { isJsonValue } from './json.js';
 import type { SurfaceMutationBinding } from './mutations.js';
+import { BUILTIN_ANALYTICS_FUNCTIONS } from './openui-analytics-functions.js';
 import {
   createCompactOpenUISignatureManifest,
   parseReactiveOpenUISurface,
@@ -94,9 +95,11 @@ export interface OpenUIExpressionContext {
   readonly functionRegistry?: OpenUIFunctionRegistry;
 }
 
+const EXTENDED_DEFAULT_REGISTRY = DEFAULT_OPENUI_FUNCTION_REGISTRY.extend(BUILTIN_ANALYTICS_FUNCTIONS);
+
 export function isOpenUIComputedFunctionName(
   name: string,
-  registry: OpenUIFunctionRegistry = DEFAULT_OPENUI_FUNCTION_REGISTRY,
+  registry: OpenUIFunctionRegistry = EXTENDED_DEFAULT_REGISTRY,
 ): boolean {
   return OPENUI_COMPUTED_FUNCTIONS.has(name) || registry.has(name);
 }
@@ -419,7 +422,7 @@ export function evaluateOpenUIComputed(
       return rows.filter(isJsonValue);
     }
     default: {
-      const registry = context.functionRegistry ?? DEFAULT_OPENUI_FUNCTION_REGISTRY;
+      const registry = context.functionRegistry ?? EXTENDED_DEFAULT_REGISTRY;
       const evaluatedArgs = rawArgs.map((a) => evaluateOpenUIValue(a, context));
       return registry.invoke(fn, evaluatedArgs, context.params).value;
     }

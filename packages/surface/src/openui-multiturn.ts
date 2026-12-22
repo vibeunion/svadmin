@@ -1,11 +1,7 @@
 /**
  * Statement-Level Multi-Turn OpenUI Incremental Merger, Client-Side `@Run` Executor,
- * and `]]>openui:` Message Envelope Protocol (`@svadmin/surface/openui`).
- *
- * Enables follow-up turns to emit only 2-3 changed or newly added `identifier = Widget(...)`
- * statements instead of regenerating the entire dashboard program, executes client-bound
- * `@Run(targetId, args?)` queries/mutations without an LLM round-trip, and dehydrates
- * persisted UI state markers before sending conversation history back to the model.
+ * Human Dirty-Binding Preservation, Post-Stream BFS Orphan GC & Date-Safe Envelope Protocol
+ * (`@svadmin/surface/openui` — Horizon-8 `h8-3`).
  */
 
 import { isJsonValue } from './json.js';
@@ -20,6 +16,22 @@ import { SurfaceOpenUIError } from './workflows/openui-guard.js';
 export interface MergeOpenUIStatementsOptions {
   /** Automatically append newly declared `Source(...)` and widget statements into `root = Surface(...)`. Defaults to `true`. */
   readonly autoAttachToRoot?: boolean;
+  /**
+   * Identifiers (with or without leading `$`, e.g. `"$region"` or `"region"`) modified by human
+   * interaction since the last turn. LLM delta re-declarations of these bindings are skipped
+   * unless listed in `forceOverwriteBindings`.
+   */
+  readonly dirtyBindings?: ReadonlySet<string> | readonly string[];
+  /** Explicit allowlist of dirty binding identifiers that an LLM delta is permitted to overwrite. */
+  readonly forceOverwriteBindings?: ReadonlySet<string> | readonly string[];
+  /**
+   * Run BFS reachability garbage collection from `root` + active `$` state/control statements
+   * to prune orphaned widgets/computed nodes left unreachable after edits/deletions.
+   * Automatically suppressed when `isStreaming === true` so forward references are never dropped mid-stream.
+   */
+  readonly gcOrphans?: boolean;
+  /** True while tokens are actively streaming; suppresses premature BFS orphan GC. */
+  readonly isStreaming?: boolean;
 }
 
 export interface MergedOpenUIProgramResult {
@@ -27,9 +39,13 @@ export interface MergedOpenUIProgramResult {
   readonly updatedIdentifiers: readonly string[];
   readonly addedIdentifiers: readonly string[];
   readonly deletedIdentifiers: readonly string[];
+  readonly preservedDirtyIdentifiers: readonly string[];
+  readonly garbageCollectedIdentifiers: readonly string[];
 }
 
 const DELETE_COMMENT_RE = /^(?:\/\/|#)\s*delete\s+(\$?[A-Za-z_][A-Za-z0-9_]{0,63})\s*$/iu;
+const NULL_DELETE_ASSIGN_RE = /^(\$?[A-Za-z_][A-Za-z0-9_]{0,63})\s*=\s*null\s*$/u;
+
 const NON_WIDGET_CALLEES = new Set([
   'Surface',
   'Source',
@@ -43,9 +59,31 @@ const NON_WIDGET_CALLEES = new Set([
   'BindAction',
   'TriggerSlot',
   'Delete',
+  'Literal',
 ]);
 
+const SIDE_EFFECT_ROOT_CALLEES = new Set([
+  'Param',
+  'Literal',
+  'BindFilter',
+  'VisibleWhen',
+  'OnSelect',
+  'BindAction',
+  'TriggerSlot',
+  'Mutation',
+]);
+
+const LITERAL_BINDING_ASSIGN_RE = /^(\$[A-Za-z_][A-Za-z0-9_]{0,63})\s*=\s*(.+)$/su;
+
+function normalizeBindingId(id: string): string {
+  return id.startsWith('$') ? id : `$${id}`;
+}
+
 function extractStatementLhs(stmtText: string): { lhs: string; callee: string } | null {
+  const nullDel = NULL_DELETE_ASSIGN_RE.exec(stmtText.trim());
+  if (nullDel?.[1]) {
+    return { lhs: nullDel[1], callee: 'Delete' };
+  }
   const maybeTernary = parseTopLevelTernaryStatement(stmtText);
   if (maybeTernary) {
     return { lhs: maybeTernary.lhs, callee: 'Ternary' };
@@ -54,8 +92,29 @@ function extractStatementLhs(stmtText: string): { lhs: string; callee: string } 
     const parsed = parseOpenUIStatement(stmtText);
     return { lhs: parsed.lhs, callee: parsed.callee };
   } catch {
+    const litMatch = LITERAL_BINDING_ASSIGN_RE.exec(stmtText.trim());
+    if (litMatch?.[1]) {
+      return { lhs: litMatch[1], callee: 'Literal' };
+    }
     return null;
   }
+}
+
+function extractReferencedIdentifiers(stmtText: string, selfLhs: string): readonly string[] {
+  const stripped = stmtText.replace(/"(?:\\.|[^"\\])*"/gu, '""');
+  const eqIdx = stripped.indexOf('=');
+  const rhs = eqIdx >= 0 ? stripped.slice(eqIdx + 1) : stripped;
+  const refs = new Set<string>();
+  for (const m of rhs.matchAll(/\$?[A-Za-z_][A-Za-z0-9_]{0,63}/gu)) {
+    const token = m[0];
+    if (token && token !== selfLhs && token !== 'true' && token !== 'false' && token !== 'null') {
+      refs.add(token);
+      if (!token.startsWith('$')) {
+        refs.add(`$${token}`);
+      }
+    }
+  }
+  return [...refs];
 }
 
 function serializeRefList(refs: readonly string[]): string {
@@ -100,9 +159,9 @@ function rebuildRootStatementWithRefs(
 }
 
 /**
- * Merges a concise multi-turn delta program (only changed/added/deleted OpenUI statements)
- * into an existing OpenUI program while preserving statement order, `$param` declarations,
- * and automatically attaching newly declared sources/widgets to `root = Surface(...)`.
+ * Merges a concise multi-turn delta program into an existing OpenUI program while
+ * preserving statement order, protecting human-edited `$dirtyBindings`, supporting
+ * `name = null` / `Delete` / `# delete` removal, and optionally running post-stream BFS orphan GC.
  */
 export function mergeOpenUIStatements(
   baseProgram: string,
@@ -110,6 +169,13 @@ export function mergeOpenUIStatements(
   options: MergeOpenUIStatementsOptions = {},
 ): MergedOpenUIProgramResult {
   const autoAttach = options.autoAttachToRoot ?? true;
+  const dirtyNormalized = new Set<string>(
+    options.dirtyBindings ? [...options.dirtyBindings].map(normalizeBindingId) : [],
+  );
+  const forceNormalized = new Set<string>(
+    options.forceOverwriteBindings ? [...options.forceOverwriteBindings].map(normalizeBindingId) : [],
+  );
+
   const baseSplit = splitBalancedOpenUIStatements(baseProgram);
   const orderedLhs: string[] = [];
   const stmtByLhs = new Map<string, { text: string; callee: string }>();
@@ -131,6 +197,7 @@ export function mergeOpenUIStatements(
 
   const updatedIdentifiers: string[] = [];
   const addedIdentifiers: string[] = [];
+  const preservedDirtyIdentifiers: string[] = [];
   const newlyAddedSources: string[] = [];
   const newlyAddedWidgets: string[] = [];
   let deltaProvidedExplicitRoot = false;
@@ -143,6 +210,21 @@ export function mergeOpenUIStatements(
       deletedSet.add(info.lhs);
       continue;
     }
+
+    const normLhs = normalizeBindingId(info.lhs);
+    const isProtectedDirtyBinding =
+      (info.lhs.startsWith('$') || info.callee === 'Param') &&
+      stmtByLhs.has(info.lhs) &&
+      dirtyNormalized.has(normLhs) &&
+      !forceNormalized.has(normLhs);
+
+    if (isProtectedDirtyBinding) {
+      if (!preservedDirtyIdentifiers.includes(info.lhs)) {
+        preservedDirtyIdentifiers.push(info.lhs);
+      }
+      continue;
+    }
+
     deletedSet.delete(info.lhs);
     if (info.lhs === 'root') {
       deltaProvidedExplicitRoot = true;
@@ -156,7 +238,10 @@ export function mergeOpenUIStatements(
       addedIdentifiers.push(info.lhs);
       if (info.callee === 'Source' || info.callee === 'Query') {
         newlyAddedSources.push(info.lhs);
-      } else if (!info.lhs.startsWith('$') && (!NON_WIDGET_CALLEES.has(info.callee) || OPENUI_CONTROL_MACROS.has(info.callee))) {
+      } else if (
+        !info.lhs.startsWith('$') &&
+        (!NON_WIDGET_CALLEES.has(info.callee) || OPENUI_CONTROL_MACROS.has(info.callee))
+      ) {
         newlyAddedWidgets.push(info.lhs);
       }
     }
@@ -185,6 +270,35 @@ export function mergeOpenUIStatements(
     }
   }
 
+  const garbageCollectedIdentifiers: string[] = [];
+  if ((options.gcOrphans ?? false) && !options.isStreaming && stmtByLhs.has('root')) {
+    const reachable = new Set<string>(['root']);
+    for (const [lhs, entry] of stmtByLhs.entries()) {
+      if (lhs.startsWith('$') || SIDE_EFFECT_ROOT_CALLEES.has(entry.callee)) {
+        reachable.add(lhs);
+      }
+    }
+    const queue = [...reachable];
+    while (queue.length > 0) {
+      const current = queue.shift();
+      if (!current) continue;
+      const entry = stmtByLhs.get(current);
+      if (!entry) continue;
+      for (const ref of extractReferencedIdentifiers(entry.text, current)) {
+        if (stmtByLhs.has(ref) && !reachable.has(ref)) {
+          reachable.add(ref);
+          queue.push(ref);
+        }
+      }
+    }
+    for (const lhs of orderedLhs) {
+      if (stmtByLhs.has(lhs) && !reachable.has(lhs)) {
+        stmtByLhs.delete(lhs);
+        garbageCollectedIdentifiers.push(lhs);
+      }
+    }
+  }
+
   const finalLines: string[] = [];
   for (const lhs of orderedLhs) {
     const entry = stmtByLhs.get(lhs);
@@ -196,7 +310,48 @@ export function mergeOpenUIStatements(
     updatedIdentifiers,
     addedIdentifiers,
     deletedIdentifiers,
+    preservedDirtyIdentifiers,
+    garbageCollectedIdentifiers,
   };
+}
+
+/**
+ * Date-safe emptiness check avoiding `Object.keys(new Date()).length === 0` false-empty bugs.
+ */
+export function isSurfaceFieldValueEmpty(value: unknown): boolean {
+  if (value === null || value === undefined) return true;
+  if (value instanceof Date) return Number.isNaN(value.getTime());
+  if (typeof value === 'string') return value.trim().length === 0;
+  if (typeof value === 'number') return Number.isNaN(value);
+  if (typeof value === 'boolean') return false;
+  if (Array.isArray(value)) return value.length === 0;
+  if (typeof value === 'object') return Object.keys(value as Record<string, unknown>).length === 0;
+  return false;
+}
+
+/**
+ * Normalizes UI `$param` and form state snapshots into JSON-safe primitives (`Date -> ISO-8601` string,
+ * skipping invalid `Date(NaN)` / `NaN` values) before writing `]]>openui:state` envelopes.
+ */
+export function normalizeSurfaceStateForSerialization(
+  rawValues: Readonly<Record<string, unknown>>,
+): Record<string, JsonPrimitive> {
+  const out: Record<string, JsonPrimitive> = {};
+  for (const [key, val] of Object.entries(rawValues)) {
+    if (val === undefined) continue;
+    if (val instanceof Date) {
+      out[key] = Number.isNaN(val.getTime()) ? null : val.toISOString();
+      continue;
+    }
+    if (val === null || typeof val === 'string' || typeof val === 'boolean') {
+      out[key] = val;
+      continue;
+    }
+    if (typeof val === 'number') {
+      out[key] = Number.isFinite(val) ? val : null;
+    }
+  }
+  return out;
 }
 
 export interface OpenUIToolExecutionContext {
@@ -232,10 +387,6 @@ function isStructuredToolResult(val: unknown): val is OpenUIToolExecutionResult 
   return 'paramPatch' in rec || 'invalidateSourceIds' in rec || 'data' in rec;
 }
 
-/**
- * Executes a validated client-side `@Run(targetId, optionalArgsObj?)` action against a
- * host-registered `OpenUIToolProvider` without requiring an LLM round-trip.
- */
 export async function executeOpenUIClientRunAction(
   invocation: OpenUIActionInvocation,
   toolProvider: OpenUIToolProvider,
@@ -287,46 +438,50 @@ export async function executeOpenUIClientRunAction(
       data: null,
       paramPatch: {},
       invalidateSourceIds: [],
-      errorMessage: err instanceof Error ? err.message : 'Client @Run execution failed',
+      errorMessage: err instanceof Error ? err.message : 'Client @Run tool failed',
     };
   }
-}
-
-export interface OpenUIMessageStateEnvelope {
-  readonly surfaceId?: string;
-  readonly paramValues: Readonly<Record<string, JsonPrimitive>>;
-  readonly lastAction?: string;
-}
-
-export interface ParsedOpenUIMessageEnvelope {
-  readonly content: string;
-  readonly state: OpenUIMessageStateEnvelope | null;
 }
 
 const ENVELOPE_START = ']]>openui:state';
 const ENVELOPE_END = ']]>openui:end';
 
-/**
- * Wraps an assistant message containing an OpenUI surface with a trailing `]]>openui:state`
- * block so persisted transcripts can restore live `$param` state on page reload.
- */
+export interface OpenUIMessageStateEnvelope {
+  readonly surfaceId?: string;
+  readonly paramValues: Readonly<Record<string, JsonPrimitive | Date>>;
+  readonly dirtyBindings?: readonly string[];
+  readonly lastAction?: string;
+}
+
+export interface ParsedOpenUIMessageEnvelope {
+  readonly content: string;
+  readonly state: {
+    readonly surfaceId?: string;
+    readonly paramValues: Readonly<Record<string, JsonPrimitive>>;
+    readonly dirtyBindings?: readonly string[];
+    readonly lastAction?: string;
+  } | null;
+}
+
 export function buildOpenUIMessageEnvelope(
   content: string,
   state: OpenUIMessageStateEnvelope,
 ): string {
   const cleanContent = parseOpenUIMessageEnvelope(content).content;
+  const normalizedParams = normalizeSurfaceStateForSerialization(
+    state.paramValues as Readonly<Record<string, unknown>>,
+  );
   const serialized = JSON.stringify({
     ...(state.surfaceId ? { surfaceId: state.surfaceId } : {}),
-    paramValues: state.paramValues,
+    paramValues: normalizedParams,
+    ...(state.dirtyBindings && state.dirtyBindings.length > 0
+      ? { dirtyBindings: [...state.dirtyBindings] }
+      : {}),
     ...(state.lastAction ? { lastAction: state.lastAction } : {}),
   });
   return `${cleanContent}\n${ENVELOPE_START}\n${serialized}\n${ENVELOPE_END}`;
 }
 
-/**
- * Strips any `]]>openui:state ... ]]>openui:end` envelope from stored message text and
- * returns both the clean display/model content and the parsed UI state snapshot.
- */
 export function parseOpenUIMessageEnvelope(storedText: string): ParsedOpenUIMessageEnvelope {
   const startIdx = storedText.indexOf(ENVELOPE_START);
   if (startIdx < 0) {
@@ -348,19 +503,19 @@ export function parseOpenUIMessageEnvelope(storedText: string): ParsedOpenUIMess
     }
     const rec = parsed as Record<string, unknown>;
     const rawParams = rec['paramValues'];
-    const paramValues: Record<string, JsonPrimitive> = {};
-    if (rawParams && typeof rawParams === 'object' && !Array.isArray(rawParams)) {
-      for (const [k, v] of Object.entries(rawParams as Record<string, unknown>)) {
-        if (v === null || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
-          paramValues[k] = v;
-        }
-      }
-    }
+    const paramValues =
+      rawParams && typeof rawParams === 'object' && !Array.isArray(rawParams)
+        ? normalizeSurfaceStateForSerialization(rawParams as Record<string, unknown>)
+        : {};
+    const rawDirty = Array.isArray(rec['dirtyBindings'])
+      ? (rec['dirtyBindings'] as unknown[]).filter((x): x is string => typeof x === 'string')
+      : undefined;
     return {
       content: cleanContent,
       state: {
         ...(typeof rec['surfaceId'] === 'string' ? { surfaceId: rec['surfaceId'] } : {}),
         paramValues,
+        ...(rawDirty && rawDirty.length > 0 ? { dirtyBindings: rawDirty } : {}),
         ...(typeof rec['lastAction'] === 'string' ? { lastAction: rec['lastAction'] } : {}),
       },
     };
@@ -374,11 +529,6 @@ export interface ModelHistoryTurn {
   readonly content: string;
 }
 
-/**
- * Prepares persisted conversation turns for the next LLM call: strips `]]>openui:`
- * markers from assistant messages and attaches any mutated `$param` state snapshot
- * as concise plain-text context onto the following user turn.
- */
 export function stripOpenUIHistoryForModel(
   turns: readonly ModelHistoryTurn[],
 ): readonly ModelHistoryTurn[] {
@@ -391,7 +541,7 @@ export function stripOpenUIHistoryForModel(
       out.push({ role: 'assistant', content: parsed.content });
       if (parsed.state && Object.keys(parsed.state.paramValues).length > 0) {
         const pairs = Object.entries(parsed.state.paramValues)
-          .map(([k, v]) => `$${k}=${JSON.stringify(v)}`)
+          .map(([k, v]) => `$${k.replace(/^\$/u, '')}=${JSON.stringify(v)}`)
           .join(', ');
         pendingStateNote = `[Active UI State${parsed.state.surfaceId ? ` (${parsed.state.surfaceId})` : ''}: ${pairs}]`;
       }

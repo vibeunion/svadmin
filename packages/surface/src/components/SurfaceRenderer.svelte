@@ -38,6 +38,8 @@
   import { validateSurfaceSpec } from '../validation.js';
   import { createSurfaceSourceCache, sameSourceIdentity, snapshotSurfaceSource } from '../source-cache.js';
   import type { SurfaceSourceRequest } from '../source-cache.js';
+  import { createSurfaceWidgetMemoizer, sanitizeChartSeriesProps } from '../openui-render-isolation.js';
+  import SurfaceWidgetBoundary from './SurfaceWidgetBoundary.svelte';
   import { surfaceMetric } from '../recipes.js';
   import '../styles.css';
   import { withoutSurfaceAppearance } from '../workflows/catalog.js';
@@ -151,9 +153,13 @@
       : baseValidation,
   );
 
+  const widgetMemoizer = createSurfaceWidgetMemoizer();
+  const stabilizedWidgets = $derived(
+    validation.ok ? widgetMemoizer.stabilizeAll(validation.value.widgets) : [],
+  );
   const widgetRegistrations = $derived(new Map(catalog.widgets.map((widget) => [widget.type, widget])));
   const widgetsById = $derived(
-    validation.ok ? new Map(validation.value.widgets.map((w) => [w.id, w])) : new Map<string, SurfaceWidget>(),
+    new Map(stabilizedWidgets.map((w) => [w.id, w])),
   );
   const claimedChildIds = $derived.by<ReadonlySet<string>>(() => {
     if (!validation.ok) return new Set<string>();
@@ -172,7 +178,7 @@
 
   const renderSlots: readonly RenderSlot[] = $derived.by(() => {
     if (!validation.ok) return [];
-    const resolved = validation.value.widgets.filter((w) => !claimedChildIds.has(w.id));
+    const resolved = stabilizedWidgets.filter((w) => !claimedChildIds.has(w.id));
     if (pendingWidgets.length === 0 && droppedWidgets.length === 0) {
       return resolved.map((widget): RenderSlot => ({ kind: 'widget', key: widget.id, widget }));
     }
@@ -299,7 +305,7 @@
     set: (id, state) => { sourceStates.set(id, state); },
     remove: (id) => { sourceStates.delete(id); },
     onError: (state, diagnostic) => { onError?.({ type: 'data', error: diagnostic ?? state.error }); },
-  });
+  }, { keepPreviousData: true });
 
   function providerError(sourceId: string): SurfaceSourceDataState {
     return { status: 'error', sourceId, error: {
@@ -420,16 +426,19 @@
           >@widget:{widget.id}</button>
         {/if}
         {#if WidgetComponent}
-          <WidgetComponent widgetId={widget.id} widgetType={widget.type} props={semantic ? withoutSurfaceAppearance(widget.props) : widget.props}
-            data={presentSurfaceData(resolveSurfaceSourceData(widget, widget.binding ? sourceStates.get(widget.binding.sourceId) : undefined))}
-            locale={activeLocale} messages={activeMessages}
-            {...(registration?.getChildWidgetIds ? { renderChildWidgets: childWidgetsSlot } : {})}
-            {...(onInteraction === undefined && !widgetHasParamAction(widget.id, 'select-record') ? {} : {
-              onSelectRecord: (record: JsonObject) => recordSelected(validSurface.surfaceId, widget.id, widget.binding?.sourceId, record),
-            })}
-            {...(onInteraction === undefined && !widgetHasParamAction(widget.id, 'submit-values') && !widgetHasMutationBinding(widget.id) ? {} : {
-              onSubmitValues: (values: JsonObject) => valuesSubmitted(validSurface.surfaceId, widget.id, widget.binding?.sourceId, values),
-            })} />
+          {@const sanitizedProps = sanitizeChartSeriesProps(semantic ? withoutSurfaceAppearance(widget.props) : widget.props).props}
+          <SurfaceWidgetBoundary widgetId={widget.id} widgetType={widget.type} isStreaming={pendingWidgets.length > 0 || partialWidget !== null}>
+            <WidgetComponent widgetId={widget.id} widgetType={widget.type} props={sanitizedProps}
+              data={presentSurfaceData(resolveSurfaceSourceData(widget, widget.binding ? sourceStates.get(widget.binding.sourceId) : undefined))}
+              locale={activeLocale} messages={activeMessages}
+              {...(registration?.getChildWidgetIds ? { renderChildWidgets: childWidgetsSlot } : {})}
+              {...(onInteraction === undefined && !widgetHasParamAction(widget.id, 'select-record') ? {} : {
+                onSelectRecord: (record: JsonObject) => recordSelected(validSurface.surfaceId, widget.id, widget.binding?.sourceId, record),
+              })}
+              {...(onInteraction === undefined && !widgetHasParamAction(widget.id, 'submit-values') && !widgetHasMutationBinding(widget.id) ? {} : {
+                onSubmitValues: (values: JsonObject) => valuesSubmitted(validSurface.surfaceId, widget.id, widget.binding?.sourceId, values),
+              })} />
+          </SurfaceWidgetBoundary>
         {/if}
       </div>
     {/if}

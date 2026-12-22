@@ -31,6 +31,7 @@
     alt?: string;
     images?: PreviewImage[];
     initialIndex?: number;
+    onIndexChange?: ((current: number, prev: number) => void) | undefined;
     hideTrigger?: boolean;
     open?: boolean;
     actions?: Snippet | undefined;
@@ -52,6 +53,7 @@
     alt = '',
     images = [],
     initialIndex = 0,
+    onIndexChange,
     hideTrigger = false,
     open = $bindable(false),
     actions,
@@ -162,8 +164,11 @@
   }
 
   function move(delta: number): void {
-    index = (index + delta + gallery.length) % gallery.length;
+    const prev = index;
+    const next = (index + delta + gallery.length) % gallery.length;
+    index = next;
     resetView();
+    if (next !== prev) onIndexChange?.(next, prev);
   }
 
   function handlePointerDown(event: PointerEvent): void {

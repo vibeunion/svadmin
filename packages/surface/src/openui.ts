@@ -35,7 +35,9 @@ export {
 export {
   buildOpenUIMessageEnvelope,
   executeOpenUIClientRunAction,
+  isSurfaceFieldValueEmpty,
   mergeOpenUIStatements,
+  normalizeSurfaceStateForSerialization,
   parseOpenUIMessageEnvelope,
   stripOpenUIHistoryForModel,
   type ExecutedClientRunAction,
@@ -198,6 +200,34 @@ export {
   type OpenUIProgramEvalReport,
   type StreamPrefixConsistencyReport,
 } from './openui-bench-evaluator.js';
+export {
+  MAX_RENDERS_SAME_DEPTH,
+  MIN_RESERVED_WIDGET_HEIGHT_PX,
+  createSurfaceWidgetMemoizer,
+  rendersSameSurfaceNode,
+  resolveIntrinsicWidgetMinHeight,
+  sanitizeChartSeriesProps,
+  sanitizeUnionNumericSeries,
+  type SanitizedNumericSeriesResult,
+} from './openui-render-isolation.js';
+export {
+  buildStableQueryCacheKey,
+  createReactiveQueryPushdownManager,
+  stableQueryStringify,
+  type ReactiveQueryDescriptor,
+  type ReactiveQueryPushdownOptions,
+  type ReactiveQuerySnapshot,
+  type ReactiveQueryStatus,
+} from './openui-query-pushdown.js';
+export {
+  ANALYTICS_INTENT_KEYWORDS,
+  BUILTIN_ANALYTICS_FUNCTIONS,
+  evaluateOpenUIGroupBy,
+  evaluateOpenUIHashJoin,
+  evaluateOpenUIPivot,
+  shouldExposeAnalyticsFunctions,
+  type AnalyticsAggregateOp,
+} from './openui-analytics-functions.js';
 
 /** Structural subset of @openuidev/lang-core's public types. The actual parser
  * factory is injected by the trusted host, avoiding a React/Zod/runtime dependency

@@ -150,3 +150,17 @@ export {
   type StreamRequestTimeoutPhase,
   type StreamSseFrame,
 } from './stream-request.js';
+export {
+  createConversationVirtualWindow,
+  estimateContextTokenBudget,
+  estimateTextTokenCount,
+  evaluateConversationScrollLock,
+  type ContextTokenBudgetSnapshot,
+  type ContextTokenBudgetStatus,
+  type ConversationScrollLockInput,
+  type ConversationScrollLockVerdict,
+  type ConversationVirtualizerOptions,
+  type EstimateContextTokenBudgetInput,
+  type VirtualConversationItemSlice,
+  type VirtualConversationWindowResult,
+} from './conversation-virtual-budget.js';

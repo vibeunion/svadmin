@@ -48,7 +48,12 @@
     if (typeof config?.showTotal === 'function') return config.showTotal(total, [rangeStart, rangeEnd]);
     return i18n.t('common.total', { total });
   });
-  const shouldRender = $derived(!disabled && totalPages > 0 && !(hideOnSinglePage && totalPages <= 1));
+  const isCursorMode = $derived(config?.type === 'cursor');
+  const canCursorPrev = $derived(Boolean(config?.hasPreviousCursor ?? currentPage > 1));
+  const canCursorNext = $derived(Boolean(config?.nextCursor));
+  const shouldRender = $derived(
+    !disabled && (isCursorMode ? (canCursorPrev || canCursorNext || total > 0) : (totalPages > 0 && !(hideOnSinglePage && totalPages <= 1))),
+  );
 
   function commitJump(): void {
     const parsed = Number(jumpInput);
@@ -60,9 +65,9 @@
 </script>
 
 {#if shouldRender}
-  <div class="flex flex-col sm:flex-row items-center justify-between gap-3 px-1 py-2 text-sm text-muted-foreground" data-svadmin-pagination>
+  <div class="flex flex-col sm:flex-row items-center justify-between gap-3 px-1 py-2 text-sm text-muted-foreground" data-svadmin-pagination data-pagination-mode={isCursorMode ? 'cursor' : 'offset'}>
     <div class="flex shrink-0 items-center gap-3">
-      {#if totalText !== null}
+      {#if !isCursorMode && totalText !== null}
         <span class="shrink-0 whitespace-nowrap tabular-nums leading-8" data-pagination-total>{totalText}</span>
       {/if}
       {#if showSizeChanger && !simple}
@@ -85,44 +90,61 @@
     <div class="flex flex-wrap items-center gap-2">
       <PaginationUI.Root>
         <PaginationUI.Content>
-          <PaginationUI.Item>
-            <PaginationUI.Previous
-              onclick={() => onGoToPage(Math.max(1, currentPage - 1))}
-              disabled={currentPage <= 1}
-            />
-          </PaginationUI.Item>
-          {#if simple}
+          {#if isCursorMode}
             <PaginationUI.Item>
-              <span class="px-2 text-xs tabular-nums" data-pagination-simple>
-                {currentPage} / {totalPages}
-              </span>
+              <PaginationUI.Previous
+                data-cursor-prev
+                onclick={() => { if (config?.onPreviousCursor) config.onPreviousCursor(); else onGoToPage(Math.max(1, currentPage - 1)); }}
+                disabled={!canCursorPrev}
+              />
+            </PaginationUI.Item>
+            <PaginationUI.Item>
+              <PaginationUI.Next
+                data-cursor-next
+                onclick={() => { if (config?.onNextCursor) config.onNextCursor(); else onGoToPage(currentPage + 1); }}
+                disabled={!canCursorNext}
+              />
             </PaginationUI.Item>
           {:else}
-            {#each pages as page, _i (_i)}
+            <PaginationUI.Item>
+              <PaginationUI.Previous
+                onclick={() => onGoToPage(Math.max(1, currentPage - 1))}
+                disabled={currentPage <= 1}
+              />
+            </PaginationUI.Item>
+            {#if simple}
               <PaginationUI.Item>
-                {#if page === '...'}
-                  <PaginationUI.Ellipsis />
-                {:else}
-                  <PaginationUI.Link
-                    class="tabular-nums"
-                    isActive={page === currentPage}
-                    onclick={() => { if (typeof page === 'number') onGoToPage(page); }}
-                  >
-                    {page}
-                  </PaginationUI.Link>
-                {/if}
+                <span class="px-2 text-xs tabular-nums" data-pagination-simple>
+                  {currentPage} / {totalPages}
+                </span>
               </PaginationUI.Item>
-            {/each}
+            {:else}
+              {#each pages as page, _i (_i)}
+                <PaginationUI.Item>
+                  {#if page === '...'}
+                    <PaginationUI.Ellipsis />
+                  {:else}
+                    <PaginationUI.Link
+                      class="tabular-nums"
+                      isActive={page === currentPage}
+                      onclick={() => { if (typeof page === 'number') onGoToPage(page); }}
+                    >
+                      {page}
+                    </PaginationUI.Link>
+                  {/if}
+                </PaginationUI.Item>
+              {/each}
+            {/if}
+            <PaginationUI.Item>
+              <PaginationUI.Next
+                onclick={() => onGoToPage(Math.min(totalPages, currentPage + 1))}
+                disabled={currentPage >= totalPages}
+              />
+            </PaginationUI.Item>
           {/if}
-          <PaginationUI.Item>
-            <PaginationUI.Next
-              onclick={() => onGoToPage(Math.min(totalPages, currentPage + 1))}
-              disabled={currentPage >= totalPages}
-            />
-          </PaginationUI.Item>
         </PaginationUI.Content>
       </PaginationUI.Root>
-      {#if showQuickJumper && !simple}
+      {#if !isCursorMode && showQuickJumper && !simple}
         <div class="flex items-center gap-1.5 text-xs">
           <Input
             type="number"

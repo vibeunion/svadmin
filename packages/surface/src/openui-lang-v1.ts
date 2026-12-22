@@ -19,7 +19,13 @@ export type OpenUIBuiltinV1FunctionName =
   | '@FormatPercent'
   | '@FormatDate'
   | '@Coalesce'
-  | '@Concat';
+  | '@Concat'
+  | '@GroupBy'
+  | '@Pivot'
+  | '@Top'
+  | '@MovingAvg'
+  | '@Cumulative'
+  | '@Join';
 
 export const OPENUI_V1_EXTRA_FUNCTIONS: ReadonlySet<string> = new Set<OpenUIBuiltinV1FunctionName>([
   '@First',
@@ -31,6 +37,12 @@ export const OPENUI_V1_EXTRA_FUNCTIONS: ReadonlySet<string> = new Set<OpenUIBuil
   '@FormatDate',
   '@Coalesce',
   '@Concat',
+  '@GroupBy',
+  '@Pivot',
+  '@Top',
+  '@MovingAvg',
+  '@Cumulative',
+  '@Join',
 ]);
 
 export interface OpenUITernaryExpr {
