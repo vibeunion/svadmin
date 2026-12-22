@@ -2,7 +2,8 @@
  * `svadmin-block-registry/v1` — 开放式 JSON 页面区块物料注册中心协议（CLI 文件系统桥接层）。
  *
  * 底层 JSON Schema、SHA-256 摘要算法、拓扑依赖图（`requires` DAG）与 Unified Diff 补丁引擎直接共享自
- * `@svadmin/core/block-registry`，确保 CLI（`@svadmin/create`）与浏览器端（`BlockGalleryShowcase`）100% 同构对齐。\n */
+ * `@svadmin/core/block-registry`，确保 CLI（`@svadmin/create`）与浏览器端（`BlockGalleryShowcase`）100% 同构对齐。
+ */
 import fs from 'node:fs';
 import path from 'node:path';
 import {
