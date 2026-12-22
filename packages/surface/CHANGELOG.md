@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.29.0](https://github.com/vibeunion/svadmin/compare/surface-v0.28.0...surface-v0.29.0) (2026-12-22)
+
+
+### 🚀 Features
+
+* **horizon6:** OpenUI v1 reactivity/security, dynamic overlays, B2B ergonomics & contrast ([#1036](https://github.com/vibeunion/svadmin/issues/1036)) ([270110c](https://github.com/vibeunion/svadmin/commit/270110c8db33e572c857712c6f2cd728122c5f33))
+* **ui:** complete horizon-5 openui copilot sessions, styled xlsx, devtools, and cli ([#1035](https://github.com/vibeunion/svadmin/issues/1035)) ([5c5f87e](https://github.com/vibeunion/svadmin/commit/5c5f87ee320c32e07b74020b386462b47df83c7f))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped from >=0.82.0 <0.93.0 to >=0.93.0
+    * @svadmin/ui bumped from >=0.127.0 <0.153.0 to >=0.153.0
+
 ## [0.28.0](https://github.com/vibeunion/svadmin/compare/surface-v0.27.0...surface-v0.28.0) (2026-12-21)
 
 

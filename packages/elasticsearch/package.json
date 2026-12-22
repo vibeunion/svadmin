@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/elasticsearch",
-  "version": "0.2.29",
+  "version": "0.2.30",
   "description": "Elasticsearch & OpenSearch DataProvider for svadmin",
   "type": "module",
   "sideEffects": false,

@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.73.0](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.72.0...create-svadmin-v0.73.0) (2026-12-22)
+
+
+### 🚀 Features
+
+* **horizon6:** OpenUI v1 reactivity/security, dynamic overlays, B2B ergonomics & contrast ([#1036](https://github.com/vibeunion/svadmin/issues/1036)) ([270110c](https://github.com/vibeunion/svadmin/commit/270110c8db33e572c857712c6f2cd728122c5f33))
+* **ui:** complete horizon-5 openui copilot sessions, styled xlsx, devtools, and cli ([#1035](https://github.com/vibeunion/svadmin/issues/1035)) ([5c5f87e](https://github.com/vibeunion/svadmin/commit/5c5f87ee320c32e07b74020b386462b47df83c7f))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/core bumped to 0.93.0
+    * @svadmin/mcp bumped to 0.12.0
+    * @svadmin/surface bumped to 0.29.0
+
 ## [0.72.0](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.71.0...create-svadmin-v0.72.0) (2026-12-21)
 
 

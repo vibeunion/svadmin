@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/cerbos",
-  "version": "0.2.25",
+  "version": "0.2.26",
   "description": "Cerbos Cloud-Native Policy PDP AccessControl adapter for svadmin",
   "type": "module",
   "sideEffects": false,

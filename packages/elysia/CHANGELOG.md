@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.14.56](https://github.com/vibeunion/svadmin/compare/elysia-v0.14.55...elysia-v0.14.56) (2026-12-22)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.93.0
+
 ## [0.14.55](https://github.com/vibeunion/svadmin/compare/elysia-v0.14.54...elysia-v0.14.55) (2026-12-21)
 
 
