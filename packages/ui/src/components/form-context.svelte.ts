@@ -390,7 +390,8 @@ export async function runFieldValidationDetailed(
     if (rule.type === 'decimal' && !isValidDecimalString(value)) {
       return fail(rule.message ?? tOr('validation.invalidNumber', 'Expected a valid decimal string'));
     }
-    if (\n      rule.type === 'number' &&
+    if (
+      rule.type === 'number' &&
       !(rule.stringMode && isValidDecimalString(value)) &&
       (typeof value !== 'number' || Number.isNaN(value))
     ) {
