@@ -600,8 +600,8 @@ export function applyAgUiStateDelta(
 
   try {
     for (const rawOp of delta) {
-      const op = rawOp.op;
-      const path = typeof rawOp.path === 'string' ? rawOp.path : null;
+      const op = rawOp['op'];
+      const path = typeof rawOp['path'] === 'string' ? rawOp['path'] : null;
       if (typeof op !== 'string' || path === null) {
         throw new Error('Invalid JSON Patch operation structure');
       }
@@ -609,14 +609,14 @@ export function applyAgUiStateDelta(
 
       if (op === 'test') {
         const actual = readPointerTarget(working, tokens);
-        if (!deepJsonEqual(actual, rawOp.value)) {
+        if (!deepJsonEqual(actual, rawOp['value'])) {
           throw new Error(`RFC 6902 test failed at path "${path}"`);
         }
         continue;
       }
 
       if (op === 'add' || op === 'replace') {
-        const nextVal = deepCloneJsonValue(rawOp.value);
+        const nextVal = deepCloneJsonValue(rawOp['value']);
         const { parent, key } = resolveParentContainer(working, tokens);
         if (Array.isArray(parent)) {
           if (op === 'add' && key === '-') {
@@ -657,13 +657,14 @@ export function applyAgUiStateDelta(
       }
 
       if (op === 'copy' || op === 'move') {
-        if (typeof rawOp.from !== 'string') {
+        const rawFrom = rawOp['from'];
+        if (typeof rawFrom !== 'string') {
           throw new Error(`JSON Patch "${op}" requires string "from" pointer`);
         }
-        if (op === 'move' && (path === rawOp.from || path.startsWith(`${rawOp.from}/`))) {
-          throw new Error(`Cannot move "${rawOp.from}" into its own subtree "${path}"`);
+        if (op === 'move' && (path === rawFrom || path.startsWith(`${rawFrom}/`))) {
+          throw new Error(`Cannot move "${rawFrom}" into its own subtree "${path}"`);
         }
-        const fromTokens = parseJsonPointer(rawOp.from);
+        const fromTokens = parseJsonPointer(rawFrom);
         const copied = deepCloneJsonValue(readPointerTarget(working, fromTokens));
         if (op === 'move') {
           const src = resolveParentContainer(working, fromTokens);

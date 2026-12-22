@@ -25,6 +25,8 @@
     interceptPlainCodeFences?: boolean;
     /** 在围栏闭合后是否继续将 `openui` / `openui-lang` 代码块渲染为渐进式结构画布（默认 false；传入 liveSurfaceSnippet 时默认启用）。 */
     renderCompletedOpenUI?: boolean;
+    /** 在围栏闭合后是否将 ```mermaid 代码块直接渲染为交互式 `<MermaidCanvas>`（默认 false）。 */
+    renderCompletedMermaid?: boolean;
     /** 可选宿主渲染桥（例如直接接入 `@svadmin/surface` 的 `createIncrementalOpenUISurfaceStream` + `<SurfaceRenderer>`）。 */
     liveSurfaceSnippet?: Snippet<[LiveOpenUIFenceSnapshot]>;
     class?: string;
@@ -43,6 +45,7 @@
   import { createIncrementalMarkdownProcessor } from '../markdown-stream.js';
   import { extractStreamingFenceSkeletons } from '../streaming-fence-skeletons.js';
   import { cn } from '../utils.js';
+  import MermaidCanvas from './MermaidCanvas.svelte';
 
   let {
     content = '',
@@ -55,6 +58,7 @@
     fenceSkeletonMap,
     interceptPlainCodeFences = false,
     renderCompletedOpenUI,
+    renderCompletedMermaid = false,
     liveSurfaceSnippet,
     class: className = '',
     baseTheme = 'shadcn',
@@ -77,6 +81,12 @@
     if (!raw.includes('```openui')) return null;
     const tag = raw.includes('```openui-lang') ? 'openui-lang' : 'openui';
     return splitInlineSurfaceDslSegments(raw, tag);
+  });
+
+  const completedMermaidSegments = $derived.by(() => {
+    const raw = text ?? content;
+    if (!renderCompletedMermaid || streaming || !raw.includes('```mermaid')) return null;
+    return splitInlineSurfaceDslSegments(raw, 'mermaid');
   });
 
   const fenceSplit = $derived.by(() => {
@@ -209,6 +219,26 @@
     {:else}
       {@const completedSnap = parseLiveOpenUIFencePreview(seg.dsl, { language: 'openui', complete: seg.complete })}
       {@render renderOpenUICanvas(completedSnap)}
+    {/if}
+  {/each}
+{:else if completedMermaidSegments}
+  {#each completedMermaidSegments as seg, idx (idx)}
+    {#if seg.kind === 'markdown'}
+      <Streamdown
+        {...rest}
+        {...contextBinding}
+        content={markdownProcessor.process(seg.text, { streaming: false, escapeHtml: true, incremental, protectCurrencyMath })}
+        class={cn('svadmin-ai__markdown', className)}
+        mode="static"
+        isAnimating={false}
+        caret="block"
+        {baseTheme}
+        {skipHtml}
+        {controls}
+        translations={{ copyCode: 'Copy code', copied: 'Copied', ...translations }}
+      />
+    {:else}
+      <MermaidCanvas code={seg.dsl} streaming={!seg.complete} />
     {/if}
   {/each}
 {:else}
