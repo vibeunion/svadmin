@@ -60,6 +60,10 @@
   let selectedComponent = $state<OverrideComponentName>('Button');
   let componentOverrides = $state<Record<string, { colorPrimary?: string; borderRadiusPx?: number }>>({});
 
+  const LIVE_SANDBOX_TEMPLATES = ['dashboard', 'table-crud', 'form', 'copilot'] as const;
+  type LiveSandboxTemplateId = (typeof LIVE_SANDBOX_TEMPLATES)[number];
+  let activeSandboxTemplate = $state<LiveSandboxTemplateId>('dashboard');
+
   const effectiveBrandHex = $derived.by(() => {
     const normalized = /^#[0-9a-fA-F]{6}$/u.test(brandColor.trim()) ? brandColor.trim() : '#2563eb';
     if (!autoClamp) return normalized;
@@ -91,6 +95,12 @@
       { algorithms: activeAlgorithms, componentSeeds: componentSeedsMap, autoClampContrast: autoClamp },
     ),
   );
+
+  const splitPreviewScopes = $derived([
+    { id: 'light', label: 'Light', tokens: deriveThemeTokens({ colorPrimary: effectiveBrandHex, borderRadiusPx, fontSizePx }, { algorithms: ['default'], componentSeeds: componentSeedsMap, autoClampContrast: autoClamp }), compact: false, dark: false },
+    { id: 'dark', label: 'Dark', tokens: deriveThemeTokens({ colorPrimary: effectiveBrandHex, borderRadiusPx, fontSizePx }, { algorithms: ['default', 'dark'], componentSeeds: componentSeedsMap, autoClampContrast: autoClamp }), compact: false, dark: true },
+    { id: 'compact', label: 'Compact', tokens: deriveThemeTokens({ colorPrimary: effectiveBrandHex, borderRadiusPx, fontSizePx }, { algorithms: ['default', 'compact'], componentSeeds: componentSeedsMap, autoClampContrast: autoClamp }), compact: true, dark: false },
+  ] as const);
 
   const primaryBtnAudit = $derived(
     auditColorPairContrast(selectOptimalContrastForeground(derivedTokens.aliases['--primary'] ?? effectiveBrandHex), derivedTokens.aliases['--primary'] ?? effectiveBrandHex),
@@ -389,6 +399,75 @@
       </p>
     {/if}
   </div>
+
+  <div class="svadmin-designlab__sandbox" data-testid="designlab-live-page-sandbox" data-active-template={activeSandboxTemplate}>
+    <div class="svadmin-designlab__sandbox-head">
+      <span class="svadmin-designlab__state-label">Live Multi-Template Split Sandbox (Light / Dark / Compact)</span>
+      <div class="svadmin-designlab__comp-tabs" role="tablist" aria-label="Live template preview">
+        {#each LIVE_SANDBOX_TEMPLATES as tpl (tpl)}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSandboxTemplate === tpl}
+            class="svadmin-designlab__comp-tab"
+            class:is-active={activeSandboxTemplate === tpl}
+            data-testid="designlab-template-tab-{tpl}"
+            onclick={() => { activeSandboxTemplate = tpl; }}
+          >{tpl}</button>
+        {/each}
+      </div>
+    </div>
+    <div class="svadmin-designlab__sandbox-grid">
+      {#each splitPreviewScopes as scope (scope.id)}
+        {@const primaryHex = scope.tokens.aliases['--primary'] ?? effectiveBrandHex}
+        {@const primaryFg = selectOptimalContrastForeground(primaryHex)}
+        {@const bgHex = scope.dark ? '#0f172a' : '#ffffff'}
+        {@const surfaceHex = scope.dark ? '#1e293b' : '#f8fafc'}
+        {@const textHex = scope.dark ? '#f8fafc' : '#0f172a'}
+        {@const borderHex = scope.dark ? '#334155' : '#e2e8f0'}
+        {@const padRem = scope.compact ? '0.35rem' : '0.55rem'}
+        <div
+          class="svadmin-designlab__sandbox-pane"
+          data-testid="designlab-sandbox-pane-{scope.id}"
+          data-scope-mode={scope.id}
+          style="background:{bgHex};color:{textHex};border-color:{borderHex};border-radius:{borderRadiusPx}px;padding:{padRem};font-size:{Math.max(10, (scope.compact ? fontSizePx - 2 : fontSizePx) - 2)}px;"
+        >
+          <div class="svadmin-designlab__pane-head" style="border-bottom:1px solid {borderHex};">
+            <strong>{scope.label}</strong>
+            <span style="color:{primaryHex};font-family:ui-monospace,monospace;">{primaryHex}</span>
+          </div>
+          {#if activeSandboxTemplate === 'dashboard'}
+            <div class="svadmin-designlab__mini-kpis">
+              <div style="background:{surfaceHex};border:1px solid {borderHex};border-radius:{Math.max(2, borderRadiusPx - 2)}px;padding:{padRem};">
+                <div style="opacity:0.7;">MRR</div>
+                <strong style="color:{primaryHex};">$128.4k</strong>
+              </div>
+              <div style="background:{surfaceHex};border:1px solid {borderHex};border-radius:{Math.max(2, borderRadiusPx - 2)}px;padding:{padRem};">
+                <div style="opacity:0.7;">SLA</div>
+                <strong>99.98%</strong>
+              </div>
+            </div>
+          {:else if activeSandboxTemplate === 'table-crud'}
+            <div class="svadmin-designlab__mini-table" style="border:1px solid {borderHex};border-radius:{Math.max(2, borderRadiusPx - 2)}px;">
+              <div class="svadmin-designlab__mini-row" style="background:{surfaceHex};border-bottom:1px solid {borderHex};font-weight:600;"><span>Order</span><span>Status</span></div>
+              <div class="svadmin-designlab__mini-row"><span>#ORD-901</span><span style="color:{primaryHex};">Active</span></div>
+              <div class="svadmin-designlab__mini-row"><span>#ORD-902</span><span>Queued</span></div>
+            </div>
+          {:else if activeSandboxTemplate === 'form'}
+            <div class="svadmin-designlab__mini-form">
+              <div style="border:1px solid {borderHex};background:{surfaceHex};border-radius:{Math.max(2, borderRadiusPx - 2)}px;padding:0.2rem 0.35rem;">tenant-prod-01</div>
+              <span style="display:inline-block;text-align:center;background:{primaryHex};color:{primaryFg};border-radius:{Math.max(2, borderRadiusPx - 2)}px;padding:0.2rem 0.4rem;font-weight:600;">Submit</span>
+            </div>
+          {:else}
+            <div class="svadmin-designlab__mini-copilot">
+              <div style="background:{surfaceHex};border:1px solid {borderHex};border-radius:{Math.max(2, borderRadiusPx - 2)}px;padding:0.25rem 0.35rem;">Analyze Q4 margin drift</div>
+              <div style="border-left:2px solid {primaryHex};padding-left:0.35rem;opacity:0.9;">Generated 3 live KPI widgets</div>
+            </div>
+          {/if}
+        </div>
+      {/each}
+    </div>
+  </div>
 </section>
 
 <style>
@@ -422,4 +501,12 @@
   .svadmin-designlab__btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; flex: 1 1 auto; min-height: 1.75rem; padding: 0 0.5rem; border: 1px solid var(--border); border-radius: var(--radius-sm, 0.25rem); background: var(--background); color: var(--foreground); font-size: 0.6875rem; font-weight: 500; cursor: pointer; }
   .svadmin-designlab__btn--primary { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground, #ffffff); }
   .svadmin-designlab__status { margin: 0; font-size: 0.6875rem; color: var(--primary); }
+  .svadmin-designlab__sandbox { display: grid; gap: 0.375rem; padding-top: 0.375rem; border-top: 1px solid var(--border); }
+  .svadmin-designlab__sandbox-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.375rem; }
+  .svadmin-designlab__sandbox-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.375rem; }
+  .svadmin-designlab__sandbox-pane { display: grid; gap: 0.35rem; border: 1px solid var(--border); min-width: 0; }
+  .svadmin-designlab__pane-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 0.2rem; font-size: 0.625rem; }
+  .svadmin-designlab__mini-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem; }
+  .svadmin-designlab__mini-table, .svadmin-designlab__mini-form, .svadmin-designlab__mini-copilot { display: grid; gap: 0.25rem; }
+  .svadmin-designlab__mini-row { display: flex; justify-content: space-between; padding: 0.18rem 0.35rem; }
 </style>

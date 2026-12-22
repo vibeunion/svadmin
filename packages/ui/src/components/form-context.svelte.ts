@@ -1,4 +1,5 @@
 import { getContext, setContext, untrack } from 'svelte';
+import { compareDecimalStrings, isValidDecimalString } from '../decimal-precision.js';
 import type { FormValidateFieldsOptions } from '../form-validation-ergonomics.js';
 import { useOptionalFormValuesContext, type FormValuesContext } from './form-values-context.js';
 export interface FormRule {
@@ -10,10 +11,16 @@ export interface FormRule {
   message?: string | undefined;
   min?: number | undefined;
   max?: number | undefined;
+  /** Arbitrary-precision decimal lower bound (avoids IEEE-754 float truncation in `stringMode`). */
+  minDecimal?: string | undefined;
+  /** Arbitrary-precision decimal upper bound (avoids IEEE-754 float truncation in `stringMode`). */
+  maxDecimal?: string | undefined;
+  /** When true with `type: 'number'`, accepts exact decimal strings without coercing via `Number(...)`. */
+  stringMode?: boolean | undefined;
   minLength?: number | undefined;
   maxLength?: number | undefined;
   pattern?: RegExp | undefined;
-  type?: 'string' | 'number' | 'email' | 'url' | 'array' | 'boolean' | undefined;
+  type?: 'string' | 'number' | 'decimal' | 'email' | 'url' | 'array' | 'boolean' | undefined;
   validator?: (
     | ((value: unknown, model: Record<string, unknown>) => string | boolean | undefined)
     | ((value: unknown, model: Record<string, unknown>) => Promise<string | boolean | undefined>)
@@ -73,7 +80,7 @@ function setAtSegments(container: unknown, segments: (string | number)[], idx: n
   const isArrTarget = typeof seg === 'number';
   const base: Record<string | number, unknown> = Array.isArray(container)
     ? ([...container] as unknown as Record<string | number, unknown>)
-    : (container && typeof container === 'object' ? { ...(container as Record<string | number, unknown>) } : (isArrTarget ? ([] as unknown as Record<string | number, unknown>) : {}));
+    : (container && typeof container === 'object' ? { ...(container as Record<string, unknown>) } : (isArrTarget ? ([] as unknown as Record<string | number, unknown>) : {}));
   if (idx === segments.length - 1) {
     base[seg] = value;
   } else {
@@ -380,7 +387,14 @@ export async function runFieldValidationDetailed(
     if (rule.type === 'url' && (typeof value !== 'string' || !/^https?:\/\/\S+/.test(value))) {
       return fail(rule.message ?? tOr('validation.invalidUrl', 'Invalid URL format'));
     }
-    if (rule.type === 'number' && (typeof value !== 'number' || Number.isNaN(value))) {
+    if (rule.type === 'decimal' && !isValidDecimalString(value)) {
+      return fail(rule.message ?? tOr('validation.invalidNumber', 'Expected a valid decimal string'));
+    }
+    if (
+      rule.type === 'number' &&
+      !(rule.stringMode && isValidDecimalString(value)) &&
+      (typeof value !== 'number' || Number.isNaN(value))
+    ) {
       return fail(rule.message ?? tOr('validation.invalidNumber', 'Expected a valid number'));
     }
     if (rule.enum && !rule.enum.includes(value)) {
@@ -402,11 +416,19 @@ export async function runFieldValidationDetailed(
     if (rule.maxLength !== undefined && String(value).length > rule.maxLength) {
       return fail(rule.message ?? tOr('validation.maxLength', `Maximum length is ${rule.maxLength}`, { max: rule.maxLength }));
     }
-    if (rule.min !== undefined && Number(value) < rule.min) {
-      return fail(rule.message ?? tOr('form.minValue', `Minimum value is ${rule.min}`, { min: rule.min }));
+    if (rule.minDecimal !== undefined && isValidDecimalString(String(value)) && compareDecimalStrings(String(value), rule.minDecimal) < 0) {
+      return fail(rule.message ?? tOr('form.minValue', `Minimum value is ${rule.minDecimal}`, { min: rule.minDecimal }));
     }
-    if (rule.max !== undefined && Number(value) > rule.max) {
-      return fail(rule.message ?? tOr('form.maxValue', `Maximum value is ${rule.max}`, { max: rule.max }));
+    if (rule.maxDecimal !== undefined && isValidDecimalString(String(value)) && compareDecimalStrings(String(value), rule.maxDecimal) > 0) {
+      return fail(rule.message ?? tOr('form.maxValue', `Maximum value is ${rule.maxDecimal}`, { max: rule.maxDecimal }));
+    }
+    if (rule.min !== undefined) {
+      const tooSmall = isValidDecimalString(value) ? compareDecimalStrings(value, rule.min) < 0 : Number(value) < rule.min;
+      if (tooSmall) return fail(rule.message ?? tOr('form.minValue', `Minimum value is ${rule.min}`, { min: rule.min }));
+    }
+    if (rule.max !== undefined) {
+      const tooLarge = isValidDecimalString(value) ? compareDecimalStrings(value, rule.max) > 0 : Number(value) > rule.max;
+      if (tooLarge) return fail(rule.message ?? tOr('form.maxValue', `Maximum value is ${rule.max}`, { max: rule.max }));
     }
     if (rule.pattern && !rule.pattern.test(String(value))) {
       return fail(rule.message ?? tOr('validation.invalidFormat', 'Invalid format'));
